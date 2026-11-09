@@ -4,7 +4,7 @@
 - **Tipo:** código | decisão
 - **Itens:** `TODO.md` 0.8 e 4.1 (contorno da IR-07); FC-120; IR-07 (doc 09); doc 03 ANX-10
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `38009e7`
 
 ## Contexto
 O web grava a voz em `audio/webm` com Opus (`useAudioRecording.ts`), e o Iron não toca esse áudio: o symphonia dele não tem Opus nem o demuxer WebM (IR-07, P0). O P4 escolhe o caminho e prova a duração e a posição. A gravação do `MediaRecorder` não traz a duração (doc 03 ANX-10).

@@ -22,7 +22,7 @@
 > **Segurança (vale em todas as linhas):** certificado sempre validado (nada de "aceitar tudo"); nunca guardar a senha, nem com cifra reversível; só o token, com DPAPI; nada de token, senha ou conteúdo de mensagem no registro; identificador vindo do servidor validado antes de virar caminho de arquivo; vídeo e tela **nunca** enviados sem ação explícita.
 > **Iron:** o que faltar é uma IR-nn, feita **só** na worktree `C:\Users\danie\Desktop\GIT\iron-conversa` (nunca na árvore principal `C:\Users\danie\Desktop\GIT\iron`), com a bateria "antes do commit" do Iron (doc 09 §1.5), registrada no `AJUSTES-PENDENTES.md` da worktree e no histórico (fluxo "Iron"); commit na `iron-conversa` só com a autorização do responsável; push e junção na `main` do Iron, só pelo autor do Iron.
 > **Disco:** o C: já chegou a menos de 1 GB. Conferir o espaço antes de builds longos e parar abaixo de ~1 GB; `cargo clean` no fim de uma sessão longa; nunca apagar nada fora do projeto.
-> **Estado em 2026-11-09:** auditoria pronta (`docs/auditoria-2026-11/`, docs 00–09); ADR 0003 aceito quanto à direção; ADR 0004 proposto; ainda não há código Rust. A Etapa 0 espera a autorização do responsável (doc 00 §4, decisão 1).
+> **Estado em 2026-11-09:** auditoria pronta (`docs/auditoria-2026-11/`, docs 00–09); ADR 0003 aceito, com as decisões abertas respondidas; ADR 0004 com a exceção da licença aceita. Etapa 0: protótipos P1–P4 feitos. Faltam os testes 👤 (0.7 e 0.8), o SDK 10.0.26100 (administrador) e as *issues* da 0.9 (a lista passa pelo responsável). A Etapa 1 começou em 2026-11-09 (responsável: "Sim, começa a Etapa 1").
 
 ---
 
@@ -35,17 +35,17 @@
 - [x] Decisão 1 — autorizar a Etapa 0 (repositório + protótipos P1–P4; o P3 é uma chamada de verdade entre duas contas de teste e toca como chamada real) ✔ 2026-11-09 (responsável: "Ok, as outras duas estão autorizadas... Pode iniciar o desenvolvimento..."; o aviso antes do P3 continua valendo)
 - [x] Decisão 2 — onde fica o Delphi: `git mv` da nova base Delphi para `delphi/` com a tag `delphi-nova-base-final` (o `legado/` fica onde está) e recriar aqui a branch `legado/abril-2026` e a tag `legado-v1-final` em `9678749` — a preservação (branch e tags) feita e enviada em 2026-11-09 (responsável: "Pode enviar..."); o `git mv` para `delphi/` feito no mesmo dia (responsável: "Pode mover") ✔ 17a93c7
 - [x] Decisão 3 — repositório no GitHub: criar o `conversa-desktop`, **privado**, na organização `conversa-projeto` ✔ 2026-11-09 (responsável: "Crie um novo repositório, consegue? Na mesma organização, e privado..."); `origin` = `conversa-desktop`, o `conversa-windows-fmx` virou o remoto `fmx`
-- [ ] Decisão 4 — commits no Iron: commits locais na `iron-conversa` a cada IR pronta, com a autorização dele; push e junção na `main` do Iron só pelo autor do Iron ⛔ aguardando o responsável (recomendação: assim)
+- [x] Decisão 4 — commits no Iron: commits locais na `iron-conversa` a cada IR pronta, com a autorização dele; push e junção na `main` do Iron só pelo autor do Iron ✔ 2026-11-09, a recomendação (responsável: "Sim, começa a Etapa 1", à pergunta "Começo a Etapa 1 com as recomendações valendo para as decisões em aberto?"); cada commit na `iron-conversa` continua pedindo a autorização dele
 - [x] Decisão 5 — ferramentas para mexer no Iron: instalar o alvo `wasm32-unknown-unknown` e o `cargo-ndk` ✔ 2026-11-09 (responsável: "vc consegue fazer a instalação sozinho?"); instalado também o alvo `x86_64-linux-android` (0.4)
-- [ ] Decisão 6 — reconfirmar para o Rust as decisões do FMX: não guardar a senha (login uma vez por dia até o S13; D13, E8) e fechar o WebSocket ao bloquear, suspender, depois de 10 min parado e no primeiro 401 enquanto o servidor não tem S2/S18 (D14, E2; doc 08 §6 item 3) ⛔ aguardando o responsável (recomendação: reconfirmar)
+- [ ] Decisão 6 — reconfirmar para o Rust as decisões do FMX: não guardar a senha (login uma vez por dia até o S13; D13, E8) e fechar o WebSocket ao bloquear, suspender, depois de 10 min parado e no primeiro 401 enquanto o servidor não tem S2/S18 (D14, E2; doc 08 §6 item 3) ✔ 2026-11-09, reconfirmadas (a recomendação, na mesma resposta da decisão 4)
 - [x] Decisão 7 — mídia (ADR 0004): autorizar o protótipo da libwebrtc da LiveKit, que baixa um binário pré-compilado de dezenas de MB no build ✔ 2026-11-09 (junto com a decisão 1)
-- [ ] Decisão 8 — abrir as pendências no servidor (S2+S18, S13, S45, S28, S4…) e no web (W1–W5) ⛔ aguardando o responsável (recomendação: abrir; os pedidos estão na 0.9)
+- [x] Decisão 8 — abrir as pendências no servidor (S2+S18, S13, S45, S28, S4…) e no web (W1–W5) ✔ 2026-11-09, aceita a recomendação "abrir" (na mesma resposta da decisão 4); abrir as *issues* publica em outros repositórios, então a lista de cada uma passa pelo responsável antes (0.9)
 - [x] Decisão 9 — push da branch `iron` com os documentos ✔ 2026-11-09, para o `conversa-desktop` (junto com a decisão 3)
-- [ ] Decisão 10 — escolhas de detalhe E1–E9 (doc 07 §11) e as prioridades que mudaram em relação ao Android (doc 06 "Dúvidas" 10: FC-215 e FC-953 sobem para P0; FC-417 desce para P1; FC-519 sobe para P1; FC-812/FC-815/FC-817 sobem para P2) ⛔ aguardando o responsável (sem resposta, valem as recomendações)
-- [ ] Registrar as respostas no ADR 0003 (decisões abertas 1–4) e as reconfirmações de D13/D14 ⛔ depende das respostas acima
+- [ ] Decisão 10 — escolhas de detalhe E1–E9 (doc 07 §11) e as prioridades que mudaram em relação ao Android (doc 06 "Dúvidas" 10: FC-215 e FC-953 sobem para P0; FC-417 desce para P1; FC-519 sobe para P1; FC-812/FC-815/FC-817 sobem para P2) ✔ 2026-11-09, valem as recomendações (na mesma resposta da decisão 4)
+- [x] Registrar as respostas no ADR 0003 (decisões abertas 1–4) e as reconfirmações de D13/D14
 - [x] Marcar os ADR 0001 e 0002 como "substituído por 0003/0004" ✔ 26ef7d6
-- [ ] Registrar as decisões no histórico (fluxo "Planejamento e documentação")
-- [ ] **Teste:** ADR 0003 com as decisões abertas respondidas e commitado; ADR 0001/0002 com "substituído por 0003/0004"; registro no histórico
+- [x] Registrar as decisões no histórico (fluxo "Planejamento e documentação")
+- [x] **Teste:** ADR 0003 com as decisões abertas respondidas e commitado; ADR 0001/0002 com "substituído por 0003/0004"; registro no histórico
 
 ### 0.2 Repositório (FC-009, FC-006, FC-002, FC-004)
 
