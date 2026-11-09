@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Gravador do P4</title>
+</head>
+<body>
+<!-- Protótipo P4 (TODO 0.8): grava um áudio como o web grava (useAudioRecording.ts: new MediaRecorder(stream),
+     sem opções, start(250)), mas de um tom sintético, sem microfone: 440 Hz, 880 Hz e 660 Hz, 1 s cada. -->
+<button id="gravar">Gravar as amostras</button>
+<pre id="saida"></pre>
+<script>
+const saida = document.getElementById('saida');
+const registrar = (texto) => { saida.textContent += texto + '\n'; };
+
+async function gravar(mime, tipo) {
+  const ctx = new AudioContext({ sampleRate: 48000 });
+  await ctx.resume();
+  const destino = ctx.createMediaStreamDestination();
+  const osc = ctx.createOscillator();
+  const ganho = ctx.createGain();
+  ganho.gain.value = 0.3;
+  osc.connect(ganho).connect(destino);
+  const gravador = mime ? new MediaRecorder(destino.stream, { mimeType: mime }) : new MediaRecorder(destino.stream);
+  const partes = [];
+  gravador.ondataavailable = (e) => { if (e.data.size) partes.push(e.data); };
+  const parou = new Promise((r) => { gravador.onstop = r; });
+  const t = ctx.currentTime;
+  osc.frequency.setValueAtTime(440, t);
+  osc.frequency.setValueAtTime(880, t + 1);
+  osc.frequency.setValueAtTime(660, t + 2);
+  osc.start(t);
+  gravador.start(250);
+  await new Promise((r) => setTimeout(r, 3000));
+  gravador.stop();
+  await parou;
+  osc.stop();
+  await ctx.close();
+  const blob = new Blob(partes, { type: gravador.mimeType });
+  registrar(`${tipo}: ${gravador.mimeType}, ${blob.size} bytes, ${partes.length} partes`);
+  const resposta = await fetch('/salvar?tipo=' + tipo, { method: 'POST', body: blob });
+  registrar(`${tipo}: salvo, HTTP ${resposta.status}`);
+}
+
+document.getElementById('gravar').onclick = async () => {
+  try {
+    registrar('navegador: ' + navigator.userAgent);
+    const ogg = MediaRecorder.isTypeSupported('audio/ogg;codecs=opus');
+    registrar('audio/ogg;codecs=opus suportado: ' + ogg);
+    await gravar(null, 'webm');
+    if (ogg) await gravar('audio/ogg;codecs=opus', 'ogg');
+    registrar('pronto');
+  } catch (e) {
+    registrar('ERRO: ' + e);
+  }
+  await fetch('/fim', { method: 'POST' });
+};
+</script>
+</body>
+</html>

@@ -31,7 +31,7 @@
 | IR-04 | Área de transferência com **imagem**, **arquivos** e HTML (ler e gravar) + evento de colar no `Memo` | **P0** | `iron-core` (`platform.rs`), `iron-platform-winit` | 4 (anexos) | nenhum (só soltar arquivos) |
 | IR-05 | IME com composição no campo e posição da janela do IME | P2 | `iron-platform-winit`, `iron-controls-base` | — | só o texto final |
 | IR-06 | `Memo` de chat: altura automática até um máximo, `submit_on_enter` (Shift+Enter quebra), sugestões ancoradas no cursor (menção `@`) | P1 | `iron-controls-base` (`memo.rs`) | 3, 7 | `on_key_down` + `suppress_key`; altura calculada no `on_change` |
-| IR-07 | **Tocar WebM e Opus** (áudio gravado no web, vídeo da câmera do web) no `MediaPlayer` e no `VideoPlayer` | **P0** | `iron-media` | 4 | nenhum (o áudio de voz do web não toca) |
+| IR-07 | **Tocar WebM e Opus** (áudio gravado no web, vídeo da câmera do web) no `MediaPlayer` e no `VideoPlayer` | **P0** | `iron-media` | 4 | a própria `AudioSource` (WebM/Ogg + Opus) no `AudioPlayer::open` do `iron-media`, sem o componente `MediaPlayer` (provado no P4, 2026-11-09) |
 | IR-08 | Gravar comprimido: voz em AAC/M4A (ou Opus/WebM) e vídeo com áudio | P1 | `iron-media` | 4 | WAV (grande: ~11 MB por minuto em 48 kHz estéreo) |
 | IR-09 | Velocidade de reprodução no `MediaPlayer` (1×, 1,5×, 2× e 3×, como o web), com o tom preservado | P2 | `iron-media` | — (ANX, P2; feita na F8) | sem velocidade |
 | IR-10 | Mermaid (diagrama) nos blocos de código do `Markdown` | P3 | `iron-markdown` | — (P3; F8) | mostrar o código |
@@ -95,6 +95,16 @@
 - **Por que é P0:** o web grava a voz como `audio/webm` (Opus) (`conversa-web/src/composables/useAudioRecording.ts:13`) e o vídeo da câmera como `video/webm;codecs=vp9,opus` (`CameraModal.vue:235-239`): sem isso o desktop não toca a maior parte dos áudios do sistema.
 - **Proposta:** decodificador Opus (libopus, BSD-3, por um crate de *binding*, ou um decodificador em Rust) + demuxer WebM/Matroska (feature `mkv` do symphonia) atrás de um componente provedor (diretriz do Iron); vídeo WebM/VP9 pelo Media Foundation quando houver o codec, com aviso claro quando não houver.
 - **Pronto quando:** `audio-<ts>.webm` gravado no web e `.ogg`/`.opus` tocam no `MediaPlayer` com posição e duração certas (a gravação WebM do navegador não traz a duração: doc 03 ANX-10).
+- **Caminho escolhido (P4, 2026-11-09; registro `2026-11-09-12`; `ferramentas/prototipo-audio/`):**
+  - **Demuxer:** features `mkv` e `ogg` do symphonia 0.5, que já é a versão do Iron.
+  - **Decodificador:** **`unsafe-libopus` 0.2**, a libopus 1.3.1 traduzida para Rust pelo c2rust (BSD-3).
+    - Não precisa de C nem de CMake, o que serve ao wasm e ao Android do Iron. Nesta máquina não há CMake, e o `opusic-sys`/`symphonia-adapter-libopus` precisaria dele.
+    - Não exporta símbolos C (`#[no_mangle]`): não briga com a libopus que vem dentro do binário da libwebrtc no mesmo executável.
+  - **Duração:** contada pela soma das amostras de cada pacote (`opus_packet_get_nb_samples`, sem decodificar), porque o WebM do `MediaRecorder` não traz a duração.
+  - **Busca:** reabre a leitura e pula pacotes inteiros até 80 ms antes do alvo (o *pre-roll* da RFC 7845), porque o demuxer `mkv` só busca para a frente sem o índice (*Cues*). Erro medido de 0,00 ms, para a frente e para trás.
+  - **Atenção:** com uma duração declarada no WebM, o `n_frames` do `mkv` do symphonia vem em unidades da base de tempo do contêiner (ms), não em amostras. A conta do `SymphoniaSource` (`n_frames / sample_rate`) daria errado.
+  - **Hoje:** com o `mkv` ligado, o `SymphoniaSource` do Iron abre o contêiner, mas falha com "codec de áudio não suportado".
+- **Contorno sem mexer no Iron (provado no P4):** o app entrega a própria `AudioSource` (WebM/Ogg + Opus) ao `AudioPlayer::open` do `iron-media`. É o mesmo motor de saída do `MediaPlayer`, com posição, busca e `on_end`; só não passa pelo componente `MediaPlayer`, que abre o arquivo pelo `SymphoniaSource`.
 
 ### IR-08 · P1 · Gravar comprimido
 - `Microphone` grava só WAV PCM em memória (`capture.rs:118-131`). Proposta: gravar AAC/M4A pelo Media Foundation (o Android grava M4A) ou Opus/WebM, em arquivo, com o nível para a onda; vídeo com áudio para a câmera (ANX-20).

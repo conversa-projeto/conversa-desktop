@@ -1,0 +1,22 @@
+# Protótipo P4 (TODO 0.8, FC-120): tocar o áudio gravado no web (`audio-<ts>.webm`, Opus) pelo
+# iron-media, pelos caminhos da IR-07. Descartável; o que ele provar vai para a IR-07 (Iron) ou para
+# o contorno no app (Etapa 4). Uso e resultados: LEIA.md.
+[package]
+name = "prototipo-audio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+# O motor de áudio do Iron (AudioPlayer, AudioSource: a saída do MediaPlayer), pela junção do app até a
+# worktree iron-conversa; só leitura, o Iron não muda.
+iron-media = { path = "../../app/.iron/sdk/crates/iron-media" }
+# O demuxer WebM/Matroska e o Ogg do symphonia (a mesma 0.5 do Iron: as features se somam à dele).
+symphonia = { version = "0.5", default-features = false, features = ["mkv", "ogg"] }
+# O decodificador Opus: a libopus 1.3.1 traduzida para Rust (c2rust), BSD-3. Sem C nem CMake, o que
+# serve ao Iron em todas as plataformas (wasm e Android também).
+unsafe-libopus = "0.2"
+# `ogg`: os mesmos pacotes num Ogg Opus (o contêiner do Firefox), BSD-3.
+ogg = "0.9"

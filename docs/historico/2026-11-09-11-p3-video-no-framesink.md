@@ -4,7 +4,7 @@
 - **Tipo:** código | build
 - **Itens:** `TODO.md` 0.7 (vídeo num `FrameSink`) e 6.1 (contorno da IR-25); FC-119; ADR 0004 (critério 3)
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `18919d9`
 
 ## Contexto
 O critério 3 do ADR 0004 pede o vídeo remoto num `FrameSink` do Iron (`VideoPlayer::sink`), o contorno da IR-25 até o Iron ter um controle de vídeo para a chamada. O loopback do P3 (registro `2026-11-09-09`) já recebia o vídeo pelo WHEP, mas só contava os quadros. Faltava ver o vídeo numa janela do Iron, sem mudar o Iron. A chamada com a câmera do web continua no teste 👤.
