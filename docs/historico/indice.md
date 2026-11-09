@@ -59,6 +59,7 @@ _(nada ainda)_
 
 ## Iron (worktree `iron-conversa`)
 _(worktree criada em 2026-11-08 a partir do `db6f961`, sem mudanças no Iron ainda; ver o registro da auditoria de novembro)_
+- 2026-11-09 · [Ferramentas para a bateria do Iron](2026-11-09-04-ferramentas-do-iron.md) — alvos `wasm32-unknown-unknown` e `x86_64-linux-android` e `cargo-ndk` 4.1.2 instalados (decisão 5); conferidos com um crate vazio
 
 ## App legado (remendos opcionais)
 _(nada ainda)_

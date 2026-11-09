@@ -36,7 +36,7 @@
 - [x] Decisão 2 — onde fica o Delphi: `git mv` da nova base Delphi para `delphi/` com a tag `delphi-nova-base-final` (o `legado/` fica onde está) e recriar aqui a branch `legado/abril-2026` e a tag `legado-v1-final` em `9678749` — a preservação (branch e tags) feita e enviada em 2026-11-09 (responsável: "Pode enviar..."); o `git mv` para `delphi/` feito no mesmo dia (responsável: "Pode mover") ✔ 17a93c7
 - [x] Decisão 3 — repositório no GitHub: criar o `conversa-desktop`, **privado**, na organização `conversa-projeto` ✔ 2026-11-09 (responsável: "Crie um novo repositório, consegue? Na mesma organização, e privado..."); `origin` = `conversa-desktop`, o `conversa-windows-fmx` virou o remoto `fmx`
 - [ ] Decisão 4 — commits no Iron: commits locais na `iron-conversa` a cada IR pronta, com a autorização dele; push e junção na `main` do Iron só pelo autor do Iron ⛔ aguardando o responsável (recomendação: assim)
-- [ ] Decisão 5 — ferramentas para mexer no Iron: instalar o alvo `wasm32-unknown-unknown` e o `cargo-ndk` ⛔ aguardando o responsável (recomendação: instalar na 0.4)
+- [x] Decisão 5 — ferramentas para mexer no Iron: instalar o alvo `wasm32-unknown-unknown` e o `cargo-ndk` ✔ 2026-11-09 (responsável: "vc consegue fazer a instalação sozinho?"); instalado também o alvo `x86_64-linux-android` (0.4)
 - [ ] Decisão 6 — reconfirmar para o Rust as decisões do FMX: não guardar a senha (login uma vez por dia até o S13; D13, E8) e fechar o WebSocket ao bloquear, suspender, depois de 10 min parado e no primeiro 401 enquanto o servidor não tem S2/S18 (D14, E2; doc 08 §6 item 3) ⛔ aguardando o responsável (recomendação: reconfirmar)
 - [ ] Decisão 7 — mídia (ADR 0004): autorizar o protótipo da libwebrtc da LiveKit, que baixa um binário pré-compilado de dezenas de MB no build ⛔ aguardando o responsável (recomendação: autorizar)
 - [ ] Decisão 8 — abrir as pendências no servidor (S2+S18, S13, S45, S28, S4…) e no web (W1–W5) ⛔ aguardando o responsável (recomendação: abrir; os pedidos estão na 0.9)
@@ -98,10 +98,11 @@
 
 > Depende da decisão 5. A worktree `iron-conversa` fica **sem mudanças** nesta seção: a linha de base é do `db6f961`.
 
-- [ ] Conferir o espaço livre no C: e parar abaixo de ~1 GB
-- [ ] `rustup target add wasm32-unknown-unknown`
-- [ ] `cargo install cargo-ndk`
-- [ ] `ANDROID_NDK_HOME` apontando para o NDK `30.0.16248370` (`%LOCALAPPDATA%\Android\Sdk\ndk\30.0.16248370`) na sessão do shell que roda a bateria
+- [x] Conferir o espaço livre no C: e parar abaixo de ~1 GB ✔ 2026-11-09 (38,3 GB livres antes; 38,1 GB depois)
+- [x] `rustup target add wasm32-unknown-unknown` ✔ 2026-11-09
+- [x] `cargo install cargo-ndk` ✔ 2026-11-09 (`cargo-ndk` 4.1.2, `--locked`, 34 s)
+- [x] `rustup target add x86_64-linux-android` (o `cargo ndk -t x86_64` da bateria precisa dele) ✔ 2026-11-09
+- [x] `ANDROID_NDK_HOME` apontando para o NDK `30.0.16248370` (`%LOCALAPPDATA%\Android\Sdk\ndk\30.0.16248370`) na sessão do shell que roda a bateria ✔ 2026-11-09: conferido com um crate vazio fora do projeto (`cargo check --target wasm32-unknown-unknown` e `cargo ndk -t x86_64 -P 26 check` passam); a variável não fica gravada no Windows
 - [ ] Conferir a worktree: `git -C C:\Users\danie\Desktop\GIT\iron-conversa status` limpo, branch `iron-conversa` e `git rev-parse HEAD` = `db6f961`
 - [ ] Na `iron-conversa`: `cargo test --workspace --exclude iron-platform-winit` (anotar tempo, espaço usado e falhas)
 - [ ] `cargo test --release -p iron-controls --test giant_screen` (anotar)
