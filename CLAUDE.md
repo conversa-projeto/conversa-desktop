@@ -76,7 +76,7 @@ Instruções para quem trabalha neste repositório, pessoas ou agentes de IA. Le
   - `cargo test --workspace`
   - `cargo clippy --workspace --all-targets -- -D warnings`
   - `cargo fmt --check` (**sem** `--all`: o `--all` inclui as dependências por caminho e passaria pelo Iron)
-  - depois de `iron-tool generate` (ou "Gerar código" na IDE): `cargo fmt`, porque o gerador reescreve o `app/rust/generated/mod.rs` fora do estilo do `rustfmt`
+  - depois de mexer num form ou num handler: `iron-tool generate app/Conversa.ironproj` (ou "Gerar código" na IDE), para o `app/code-sync.json` acompanhar o código, e então `cargo fmt`, porque o gerador reescreve o `app/rust/generated/mod.rs` fora do estilo do `rustfmt`. O `iron-tool` é o da `iron-conversa` (`target\release\iron-tool.exe` dela; README, "Como compilar")
   - `cargo deny check` (licenças: nada de GPL/LGPL ligado ao app)
   - o app com o canal da IDE do Iron: `iron-tool run app/Conversa.ironproj` (feature `dev`); instalador: `iron-tool publish app/Conversa.ironproj --installer` (`iron-conversa/crates/iron-tools/src/main.rs:5-6, 355`).
 - **Disco:** o C: já chegou a menos de 1 GB. Conferir o espaço antes de builds longos e **parar abaixo de ~1 GB**; o `target/` passa de 1,4 GB (a libwebrtc soma mais). `cargo clean` no fim de uma sessão longa. Nunca apagar nada fora do projeto.

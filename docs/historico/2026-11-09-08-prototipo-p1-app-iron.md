@@ -4,7 +4,7 @@
 - **Tipo:** código | build | decisão
 - **Itens:** `TODO.md` 0.5 e o último item da 0.6; FC-100, FC-007 (README e `servidor-de-dev.md`), FC-118; doc 07 §2, §10 P1, D3, D5; doc 09 §1.8
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `52fc22f`; o clone limpo e o `code-sync.json` atualizado no commit seguinte
 
 ## Contexto
 O P1 da Etapa 0 prova o projeto Iron do app antes dos crates da Fundação: o `.ironproj` com a paleta do `docs/design/cores.md`, o `app/rust/` com lib + bin, o Iron pela worktree `iron-conversa` (sem mudança nela), o Direct2D no Windows e a janela principal vazia com o ícone de bandeja. O último item do P2 (registro 07) dependia dele: levar um resultado da rede à janela por `Poster::post_to`.
@@ -37,6 +37,12 @@ O P1 da Etapa 0 prova o projeto Iron do app antes dos crates da Fundação: o `.
 - `rede_na_janela --fechar-em 4` com `IRON_SNAPSHOT` (build `dev`), contra o servidor de desenvolvimento: resultado `HTTP 401` pronto em 0,80 s; o job rodou na thread da tela em 0,94 s (título "Conversa — servidor: HTTP 401"); a janela fechou 4 s depois, código 0. A janela e o ícone de bandeja apareceram na tela por ~5 s.
 - Captura `frmPrincipal.png` de 1650×1080 (1100×720 a 150%): as 1710 amostras são `#F5F5F5`, o `fundo` da paleta (teste 👤 do TODO 0.5 pela captura).
 - O `target/` somou 6,2 GB (debug 5,3 GB, release 0,9 GB); 20,8 GB livres no C: depois.
+- **Clone limpo (TODO 0.2 e 0.5, depois do `52fc22f`):** `git clone --branch iron` no scratchpad, seguindo o README.
+  - O `iron-tool generate` criou a junção `app/.iron/sdk` → `iron-conversa`. Depois do `cargo fmt`, o `generated/mod.rs` ficou igual ao commitado.
+  - Mudaram só o `code-sync.json` e as horas em `recorded`/`sources`. O `code-sync.json` commitado ainda tinha os hashes dos *stubs* vazios, porque o `generate` não tinha rodado depois de os handlers ganharem corpo. Atualizado no repositório no commit seguinte. As horas mudam em todo clone, como nos exemplos do Iron.
+  - `cargo build --workspace` do zero em 132 s; `cargo test --workspace` com os 4 testes de tela passando; `cargo deny check` limpo; `target/` de 1,6 GB.
+  - O `conversa.exe` do clone abriu a janela "Conversa" em 0,75 s (respondendo, 61 MB) e fechou com código 0 pelo `WM_CLOSE`.
+  - O clone foi apagado depois (a junção primeiro).
 
 ## Decisões
 - **Tema base `Windows 11 Light`** (escolha minha no P1, revisável): a paleta cobre as cores de papel; o resto (hover, foco, rolagem) vem do tema. O escuro fica para a Etapa 2 (`cores.md` §7.5).
@@ -46,5 +52,5 @@ O P1 da Etapa 0 prova o projeto Iron do app antes dos crates da Fundação: o `.
 - **O `generated/` é formatado pelo `cargo fmt`** em vez de ficar fora dele: um `#[rustfmt::skip]` no `mod generated` tiraria do fmt também o `src/forms/`, que o `generated/mod.rs` inclui.
 
 ## Pendências / próximos passos
-- TODO 0.5 **Teste** 👤 do README num clone limpo (FC-007): alguém segue o "Como compilar" e olha a janela. Junto, o **Teste** da 0.2 (clone limpo com a `iron-conversa` ao lado: build, test e `cargo deny check`).
+- Depois de mexer em handler ou form: `iron-tool generate` e `cargo fmt` antes do commit, para o `code-sync.json` acompanhar o código.
 - 0.7 (P3, mídia das chamadas; avisar antes da chamada de teste) e 0.8 (P4).

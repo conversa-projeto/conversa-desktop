@@ -1,5 +1,8 @@
 {
-  "revisions": {},
+  "revisions": {
+    "frmPrincipal.trayIcone_click": 1,
+    "frmPrincipal.trayIcone_menu": 1
+  },
   "languages": {
     "rust": {
       "bindings": {
@@ -8,12 +11,12 @@
       },
       "handlers": {
         "frmPrincipal.trayIcone_click": {
-          "hash": "76ea002342292b66",
-          "seen": 0
+          "hash": "0dd6db3251f346c1",
+          "seen": 1
         },
         "frmPrincipal.trayIcone_menu": {
-          "hash": "76ea002342292b66",
-          "seen": 0
+          "hash": "81121b4274e177ea",
+          "seen": 1
         }
       }
     }

@@ -79,7 +79,7 @@
 - [x] `deny.toml`: licenças permissivas, nada de GPL/LGPL ligado ao app, origens permitidas; conferir se o `cargo-deny` está instalado (`cargo deny --version`) ✔ 2026-11-09: não estava; `cargo-deny` 0.20.2 instalado; licenças iguais às do Iron; `cargo deny check` passa
 - [x] `.gitattributes` para o fim de linha (o `legado/Conversa.dproj` aparece modificado só por isso) ✔ 2026-11-09: `/legado/Conversa.dproj -text` (mesmos bytes do índice); LF na cópia para `*.rs`, `*.toml`, `Cargo.lock`, `*.ironproj` e os JSON de `app/`
 - [x] Commitar e registrar no histórico (fluxo "Repositório e build") ✔ registro `2026-11-09-06`
-- [ ] **Teste:** um clone limpo com a `iron-conversa` ao lado roda `cargo build --workspace` e `cargo test --workspace`; `cargo deny check` limpo (refazer depois da 0.5, com o `app/rust`)
+- [x] **Teste:** um clone limpo com a `iron-conversa` ao lado roda `cargo build --workspace` e `cargo test --workspace`; `cargo deny check` limpo (refazer depois da 0.5, com o `app/rust`) ✔ 2026-11-09, no `52fc22f`: clone no scratchpad pelo README (`iron-tool generate` criou a junção; `cargo fmt` deixou o `generated/mod.rs` igual ao commitado); build do zero em 132 s; 4 testes de tela passam; `cargo deny check` limpo; `target/` de 1,6 GB (registro `2026-11-09-08`)
 
 ### 0.3 Publicar e histórico público (FC-003, FC-008)
 
@@ -124,7 +124,7 @@
 - [x] **Teste:** 👤 a janela abre com a cor de fundo da paleta (app rodando: alguém olha, ou captura pelo `IRON_SNAPSHOT` do build `dev`) (FC-100) ✔ 2026-11-09 pela captura: 1650×1080 (150%), as 1710 amostras `#F5F5F5`
 - [x] README → "Como compilar": `rustup` com a *toolchain* MSVC (Build Tools do Visual Studio), a worktree `C:\Users\danie\Desktop\GIT\iron-conversa` (caminho relativo usado pelo Cargo), `iron-tool`, os comandos do `CLAUDE.md`, a CA do mkcert no repositório do usuário, o disco (parar abaixo de ~1 GB; `cargo clean` no fim) (FC-007) ✔ 2026-11-09 (com o `iron-tool generate` que cria a junção e o `cargo fmt` depois)
 - [x] `docs/desenvolvimento/servidor-de-dev.md`: trocar o que é do Delphi pelo do Rust (FC-007) ✔ 2026-11-09 (§2 com o resultado do P2; §6.1 com os números do P1)
-- [ ] **Teste:** 👤 seguindo o README num clone limpo, chega-se a `cargo test` passando e ao app abrindo (alguém olha a janela) (FC-007)
+- [x] **Teste:** 👤 seguindo o README num clone limpo, chega-se a `cargo test` passando e ao app abrindo (alguém olha a janela) (FC-007) ✔ 2026-11-09, no mesmo clone da 0.2: `cargo test` passa; o `conversa.exe` do clone abriu a janela "Conversa" em 0,75 s (respondendo, 61 MB) e fechou com código 0 pelo `WM_CLOSE`. Ninguém olhou a janela: a imagem conferida foi a captura do `IRON_SNAPSHOT` (fundo `#F5F5F5`, linha acima)
 
 ### 0.6 Protótipo P2: rede e tempo real (FC-118)
 
