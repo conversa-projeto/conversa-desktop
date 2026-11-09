@@ -4,7 +4,7 @@
 - **Tipo:** decisão | configuração
 - **Itens:** decisões 3 e 9 da Etapa 0 (`TODO.md` 0.1 e 0.3; doc 00 §4); FC-003
 - **Branch:** `iron`
-- **Commits:** (preencher depois do commit)
+- **Commits:** `33ef274` (registro e docs); o hash no commit seguinte
 
 ## Contexto
 Depois do commit da auditoria (`26ef7d6`, `1923fc7`), a pergunta foi para onde enviar a branch `iron`: o `conversa-windows-fmx` ou um repositório novo (decisão 3). Resposta do responsável: "Crie um novo repositório, consegue? Na mesma organização, e privado...".
