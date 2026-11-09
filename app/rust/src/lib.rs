@@ -12,6 +12,9 @@ pub mod telas;
 /// Os componentes base: avatar, diálogos, faixa de aviso e estados (TODO 1.6).
 pub mod componentes;
 
+/// Os textos que a tela mostra para os erros do núcleo (TODO 1.7: o certificado recusado).
+pub mod mensagens;
+
 use conversa_dados::Nucleo;
 
 /// Cria o aplicativo: tema, idioma, assets e os forms marcados como "criar no início",

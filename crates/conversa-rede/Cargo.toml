@@ -9,3 +9,19 @@ license.workspace = true
 publish = false
 
 [dependencies]
+# TLS (TODO 1.7, FC-106; doc 07 D10): o `rustls` com o `ring` (o mesmo do Iron) e o verificador do
+# sistema, que confia na CA do mkcert instalada no repositório do usuário. Um `ClientConfig` só
+# para o REST e o WebSocket.
+reqwest = { workspace = true, features = ["rustls-no-provider"] }
+rustls = { workspace = true, features = ["ring", "std", "tls12"] }
+rustls-platform-verifier.workspace = true
+tokio = { workspace = true, features = ["net", "time"] }
+tokio-rustls = { workspace = true, features = ["ring", "tls12"] }
+# Só o *handshake* do WebSocket: o TLS é o daqui, e não o do tungstenite.
+tokio-tungstenite = { workspace = true, features = ["handshake"] }
+tracing.workspace = true
+
+[dev-dependencies]
+# O servidor TLS de teste, com o certificado autoassinado gerado na hora (pelo `ring`).
+rcgen = { workspace = true, features = ["crypto", "ring"] }
+tokio = { workspace = true, features = ["macros", "rt", "net", "time", "io-util"] }

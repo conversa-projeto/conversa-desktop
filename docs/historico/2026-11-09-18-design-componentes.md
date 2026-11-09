@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 1.6; FC-104; GER-01, GER-03, GER-07; IR-31 (nova)
 - **Branch:** `iron`
-- **Commits:** _(preencher)_
+- **Commits:** `2084d96`
 
 ## Contexto
 A 1.6 entrega o que toda tela vai usar, com as regras de cor e de texto conferidas por teste:

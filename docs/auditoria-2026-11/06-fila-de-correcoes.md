@@ -256,6 +256,11 @@
 - [ ] **FC-106 · TLS correto** — P0 · F0 · `conversa-rede` · depende de: FC-118
   - **Fazer:** `rustls` com as raízes do sistema (o verificador escolhido no FC-118), para a CA do mkcert valer no desenvolvimento; **proibido** aceitar qualquer certificado (nenhum `danger_accept_invalid_certs` ou verificador próprio que aceite tudo); certificado não confiável → mensagem clara com o guia do mkcert. O mesmo verificador no `reqwest` e no `tokio-tungstenite`.
   - **Aceite:** conecta ao servidor de desenvolvimento com a CA instalada; recusa, com a mensagem, um servidor TLS local de certificado autoassinado (teste automatizado); `grep` sem `danger_` no código.
+  - **Como ficou (2026-11-09, registro `2026-11-09-19`):**
+    - `conversa_rede::tls::Tls` é a configuração única do REST e do WebSocket, com o `ring` na própria configuração, sem nada instalado no processo;
+    - o núcleo devolve o motivo do certificado recusado, e o app monta a mensagem pelo catálogo (`mensagens.rs`);
+    - a confiança no primeiro uso do `ConfiancaServidor.kt` (só no debug do Android) **não** entrou;
+    - o "`grep`" do aceite é o teste `certificado_sempre_validado`, que também barra um verificador próprio.
   - **Ref.:** doc 07 D10; K `core/network` `ConfiancaServidor.kt` (+ teste); WIN-02.
 
 - [ ] **FC-107 · Cliente HTTP** — P0 · F0 · `conversa-rede` · depende de: FC-101, FC-953

@@ -4,6 +4,8 @@
 //! `EventoSocket`). Só depende do `conversa-modelo` (doc 07 §2). Entra nas linhas 1.7 a 1.14 do
 //! `TODO.md`.
 
+pub mod tls;
+
 #[cfg(test)]
 mod regras {
     include!("../../regras-de-dependencia.rs");
