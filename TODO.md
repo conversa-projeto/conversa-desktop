@@ -43,7 +43,7 @@
 - [ ] Decisão 9 — push da branch `iron` com os documentos ⛔ aguardando o responsável (nada foi enviado; o push é dele, 0.3)
 - [ ] Decisão 10 — escolhas de detalhe E1–E9 (doc 07 §11) e as prioridades que mudaram em relação ao Android (doc 06 "Dúvidas" 10: FC-215 e FC-953 sobem para P0; FC-417 desce para P1; FC-519 sobe para P1; FC-812/FC-815/FC-817 sobem para P2) ⛔ aguardando o responsável (sem resposta, valem as recomendações)
 - [ ] Registrar as respostas no ADR 0003 (decisões abertas 1–4) e as reconfirmações de D13/D14 ⛔ depende das respostas acima
-- [x] Marcar os ADR 0001 e 0002 como "substituído por 0003/0004" ✔ HASHDOC
+- [x] Marcar os ADR 0001 e 0002 como "substituído por 0003/0004" ✔ 26ef7d6
 - [ ] Registrar as decisões no histórico (fluxo "Planejamento e documentação")
 - [ ] **Teste:** ADR 0003 com as decisões abertas respondidas e commitado; ADR 0001/0002 com "substituído por 0003/0004"; registro no histórico
 
@@ -54,14 +54,14 @@
 #### Documentação no Git (FC-009, FC-006)
 - [x] Reescrever o `CLAUDE.md` para Rust + Iron ✔ 2026-11-08, sem commit (doc 06 FC-009: "já reescrito")
 - [x] Escrever os docs da auditoria de novembro (`docs/auditoria-2026-11/`, 00–09 e `apoio/`) e os ADR 0003/0004 ✔ 2026-11-08/09, sem commit (doc 06 FC-009: "hoje não rastreados")
-- [x] Escrever o `TODO.md` novo a partir da fila (este arquivo, escrito em 2026-11-09) ✔ HASHDOC
-- [x] TODO antigo fora da raiz: movido com `git mv` para `docs/auditoria-2026-10/TODO-base-delphi.md`, com o aviso de congelado; a fila (FC-006, FC-009) alinhada a esse lugar ✔ HASHDOC
-- [x] Aviso no topo de cada documento de `docs/auditoria-2026-10/` ("substituído pela auditoria de novembro; base Delphi congelada"), do 00 ao 08 e no TODO antigo (FC-006) ✔ HASHDOC
-- [x] README: o que é, "em reescrita em Rust + Iron", links para `docs/auditoria-2026-11/00-LEIAME.md`, o `CLAUDE.md` e o `TODO.md` (FC-006) ✔ HASHDOC
-- [x] Commit da documentação: `CLAUDE.md`, `README.md`, `TODO.md`, o TODO antigo movido, `docs/auditoria-2026-11/`, `docs/adr/0001`–`0004`, os avisos de `docs/auditoria-2026-10/` e o resto do registro `2026-11-08-01` (sem o `legado/Conversa.dproj`) ✔ HASHDOC
-- [ ] Preencher o hash no campo **Commits** do registro `docs/historico/2026-11-08-01-auditoria-rust-iron.md` (pode ir no commit seguinte)
-- [ ] **Teste:** `git status` sem os docs da auditoria não rastreados; `TODO.md` novo com as etapas na ordem da "Ordem macro" do doc 06; hash no histórico (FC-009)
-- [ ] **Teste:** README novo; `grep -L -i substitu docs/auditoria-2026-10/*.md` vazio (FC-006)
+- [x] Escrever o `TODO.md` novo a partir da fila (este arquivo, escrito em 2026-11-09) ✔ 26ef7d6
+- [x] TODO antigo fora da raiz: movido com `git mv` para `docs/auditoria-2026-10/TODO-base-delphi.md`, com o aviso de congelado; a fila (FC-006, FC-009) alinhada a esse lugar ✔ 26ef7d6
+- [x] Aviso no topo de cada documento de `docs/auditoria-2026-10/` ("substituído pela auditoria de novembro; base Delphi congelada"), do 00 ao 08 e no TODO antigo (FC-006) ✔ 26ef7d6
+- [x] README: o que é, "em reescrita em Rust + Iron", links para `docs/auditoria-2026-11/00-LEIAME.md`, o `CLAUDE.md` e o `TODO.md` (FC-006) ✔ 26ef7d6
+- [x] Commit da documentação: `CLAUDE.md`, `README.md`, `TODO.md`, o TODO antigo movido, `docs/auditoria-2026-11/`, `docs/adr/0001`–`0004`, os avisos de `docs/auditoria-2026-10/` e o resto do registro `2026-11-08-01` (sem o `legado/Conversa.dproj`) ✔ 26ef7d6
+- [x] Preencher o hash no campo **Commits** do registro `docs/historico/2026-11-08-01-auditoria-rust-iron.md` ✔ no commit seguinte ao 26ef7d6
+- [x] **Teste:** `git status` sem os docs da auditoria não rastreados; `TODO.md` novo com as etapas na ordem da "Ordem macro" do doc 06; hash no histórico (FC-009) ✔ 2026-11-09
+- [x] **Teste:** README novo; `grep -L -i substitu docs/auditoria-2026-10/*.md` vazio (FC-006) ✔ 2026-11-09
 
 #### Delphi congelado em `delphi/` (FC-002)
 - [x] Conferir onde estão a branch `legado/abril-2026`, a tag `legado-v1-final`, as 27 tags `legado/stash-NN` e a `legado/alteracao-base` ✔ conferido em 2026-11-09 (doc 06 FC-002 e "Dúvidas" 5): nem este clone nem o `origin` (`git ls-remote`) as têm; o `9678749` está na `origin/chamada`; os 27 *stashes* estão em `docs/legado/stashes/`

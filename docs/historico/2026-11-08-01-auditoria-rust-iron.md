@@ -4,7 +4,7 @@
 - **Tipo:** documentação | decisão
 - **Itens:** ADR 0003, ADR 0004; docs 00–09 de `docs/auditoria-2026-11/`; IR-01…IR-30; S1–S49
 - **Branch:** `iron` (criada da `nova-base`); no Iron, a worktree `iron-conversa` (branch `iron-conversa`, do `db6f961`)
-- **Commits:** (preencher depois do commit)
+- **Commits:** `26ef7d6` (documentação da auditoria); o hash e as marcas do `TODO.md` no commit seguinte
 
 ## Contexto
 O responsável pediu uma versão desktop do projeto sobre o framework **Iron** (`C:\Users\danie\Desktop\GIT\iron`), clonando o `conversa-windows-fmx` na pasta `conversa-desktop`, com o mesmo levantamento feito no Kotlin e no FMX, "acrescentando apenas o conhecimento do Iron". Decisões dele no mesmo dia: Rust; Windows primeiro; Delphi "congelar como referência, mas, a maior referencia deve vir da versão Web e da Versão Kotlin"; "Pode alterar o Iron, fazendo é claro, uma worktree nova (iron-conversa)".
