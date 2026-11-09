@@ -32,13 +32,13 @@
 
 ### 0.1 Decisões do responsável (FC-001; doc 00 §4)
 - [x] ADR 0003 escrito ("aceito quanto à direção", 2026-11-08) e ADR 0004 proposto ✔ 2026-11-08, sem commit (o commit é a 0.2)
-- [ ] Decisão 1 — autorizar a Etapa 0 (repositório + protótipos P1–P4; o P3 é uma chamada de verdade entre duas contas de teste e toca como chamada real) ⛔ aguardando o responsável (recomendação: autorizar)
+- [x] Decisão 1 — autorizar a Etapa 0 (repositório + protótipos P1–P4; o P3 é uma chamada de verdade entre duas contas de teste e toca como chamada real) ✔ 2026-11-09 (responsável: "Ok, as outras duas estão autorizadas... Pode iniciar o desenvolvimento..."; o aviso antes do P3 continua valendo)
 - [x] Decisão 2 — onde fica o Delphi: `git mv` da nova base Delphi para `delphi/` com a tag `delphi-nova-base-final` (o `legado/` fica onde está) e recriar aqui a branch `legado/abril-2026` e a tag `legado-v1-final` em `9678749` — a preservação (branch e tags) feita e enviada em 2026-11-09 (responsável: "Pode enviar..."); o `git mv` para `delphi/` feito no mesmo dia (responsável: "Pode mover") ✔ 17a93c7
 - [x] Decisão 3 — repositório no GitHub: criar o `conversa-desktop`, **privado**, na organização `conversa-projeto` ✔ 2026-11-09 (responsável: "Crie um novo repositório, consegue? Na mesma organização, e privado..."); `origin` = `conversa-desktop`, o `conversa-windows-fmx` virou o remoto `fmx`
 - [ ] Decisão 4 — commits no Iron: commits locais na `iron-conversa` a cada IR pronta, com a autorização dele; push e junção na `main` do Iron só pelo autor do Iron ⛔ aguardando o responsável (recomendação: assim)
 - [x] Decisão 5 — ferramentas para mexer no Iron: instalar o alvo `wasm32-unknown-unknown` e o `cargo-ndk` ✔ 2026-11-09 (responsável: "vc consegue fazer a instalação sozinho?"); instalado também o alvo `x86_64-linux-android` (0.4)
 - [ ] Decisão 6 — reconfirmar para o Rust as decisões do FMX: não guardar a senha (login uma vez por dia até o S13; D13, E8) e fechar o WebSocket ao bloquear, suspender, depois de 10 min parado e no primeiro 401 enquanto o servidor não tem S2/S18 (D14, E2; doc 08 §6 item 3) ⛔ aguardando o responsável (recomendação: reconfirmar)
-- [ ] Decisão 7 — mídia (ADR 0004): autorizar o protótipo da libwebrtc da LiveKit, que baixa um binário pré-compilado de dezenas de MB no build ⛔ aguardando o responsável (recomendação: autorizar)
+- [x] Decisão 7 — mídia (ADR 0004): autorizar o protótipo da libwebrtc da LiveKit, que baixa um binário pré-compilado de dezenas de MB no build ✔ 2026-11-09 (junto com a decisão 1)
 - [ ] Decisão 8 — abrir as pendências no servidor (S2+S18, S13, S45, S28, S4…) e no web (W1–W5) ⛔ aguardando o responsável (recomendação: abrir; os pedidos estão na 0.9)
 - [x] Decisão 9 — push da branch `iron` com os documentos ✔ 2026-11-09, para o `conversa-desktop` (junto com a decisão 3)
 - [ ] Decisão 10 — escolhas de detalhe E1–E9 (doc 07 §11) e as prioridades que mudaram em relação ao Android (doc 06 "Dúvidas" 10: FC-215 e FC-953 sobem para P0; FC-417 desce para P1; FC-519 sobe para P1; FC-812/FC-815/FC-817 sobem para P2) ⛔ aguardando o responsável (sem resposta, valem as recomendações)
@@ -103,14 +103,15 @@
 - [x] `cargo install cargo-ndk` ✔ 2026-11-09 (`cargo-ndk` 4.1.2, `--locked`, 34 s)
 - [x] `rustup target add x86_64-linux-android` (o `cargo ndk -t x86_64` da bateria precisa dele) ✔ 2026-11-09
 - [x] `ANDROID_NDK_HOME` apontando para o NDK `30.0.16248370` (`%LOCALAPPDATA%\Android\Sdk\ndk\30.0.16248370`) na sessão do shell que roda a bateria ✔ 2026-11-09: conferido com um crate vazio fora do projeto (`cargo check --target wasm32-unknown-unknown` e `cargo ndk -t x86_64 -P 26 check` passam); a variável não fica gravada no Windows
-- [ ] Conferir a worktree: `git -C C:\Users\danie\Desktop\GIT\iron-conversa status` limpo, branch `iron-conversa` e `git rev-parse HEAD` = `db6f961`
-- [ ] Na `iron-conversa`: `cargo test --workspace --exclude iron-platform-winit` (anotar tempo, espaço usado e falhas)
-- [ ] `cargo test --release -p iron-controls --test giant_screen` (anotar)
-- [ ] `cargo check --target wasm32-unknown-unknown` de um crate de cada tipo (anotar quais e o resultado)
-- [ ] `cargo ndk -t x86_64 -P 26 check` de um crate de cada tipo (anotar quais e o resultado)
-- [ ] `cargo clean` na worktree no fim
-- [ ] Registrar no histórico (fluxo "Iron") o resultado de cada comando no `db6f961`, com tempos, espaço e as falhas que já existem
-- [ ] **Teste:** registro no histórico com o resultado de cada comando e as falhas preexistentes listadas (para não serem atribuídas às IR-nn depois)
+- [x] Conferir a worktree: `git -C C:\Users\danie\Desktop\GIT\iron-conversa status` limpo, branch `iron-conversa` e `git rev-parse HEAD` = `db6f961` ✔ 2026-11-09
+- [x] Na `iron-conversa`: `cargo test --workspace --exclude iron-platform-winit` (anotar tempo, espaço usado e falhas) ✔ 2026-11-09: 1142 passam, 6 falham (1 do código no `iron-demos`, 5 da máquina no `iron-host`: sem Python, Java 8 no `PATH`); 480 s; `target/` de 22,6 GB
+- [x] `cargo test --release -p iron-controls --test giant_screen` (anotar) ✔ 2026-11-09: passa, 67 s
+- [x] `cargo check --target wasm32-unknown-unknown` de um crate de cada tipo (anotar quais e o resultado) ✔ 2026-11-09: os 8 (`iron-core`, `-controls-base`, `-controls`, `-controls-charts`, `-media`, `-vector`, `-platform-winit`, `iron`) passam
+- [x] `cargo ndk -t x86_64 -P 26 check` de um crate de cada tipo (anotar quais e o resultado) ✔ 2026-11-09: os mesmos 8 passam
+- [x] `cargo clean` na worktree no fim ✔ 2026-11-09 (24,9 GB)
+- [x] Registrar no histórico (fluxo "Iron") o resultado de cada comando no `db6f961`, com tempos, espaço e as falhas que já existem ✔ registro `2026-11-09-05`
+- [x] **Teste:** registro no histórico com o resultado de cada comando e as falhas preexistentes listadas (para não serem atribuídas às IR-nn depois) ✔ 2026-11-09
+- [x] Combinado depois da rodada: sem mudança no Iron, os testes do Iron não rodam; a bateria só volta com uma IR de fato necessária, com aviso antes ✔ 2026-11-09 (responsável: "Não estamos alterando nada no iron, certo? Então não precisamos rodar testes no PROJETO IRON, certo?")
 
 ### 0.5 Protótipo P1: projeto Iron do app (FC-100, FC-007)
 - [ ] `app/Conversa.ironproj`: paleta de `docs/design/cores.md`, idioma pt-BR, ícone, publicação (FC-100)

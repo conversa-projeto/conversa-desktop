@@ -176,7 +176,7 @@
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
 
-1. **Etapa 0:** preparar o ambiente do Iron (`wasm32`, `cargo-ndk`) e rodar a bateria "antes do commit" do Iron na `iron-conversa` sem mudanças (linha de base).
+1. **Etapa 0:** preparar o ambiente do Iron (`wasm32`, `cargo-ndk`) e rodar a bateria "antes do commit" do Iron na `iron-conversa` sem mudanças (linha de base). ✔ 2026-11-09 no `db6f961`: 1142 testes passam e 6 falham antes de qualquer IR (1 do código, `iron-demos` `every_web_class_is_in_exactly_one_family`; 5 da máquina, no `iron-host`: sem Python e com o Java 8 no `PATH`); `giant_screen`, wasm e `cargo ndk` passam (`docs/historico/2026-11-09-05-linha-de-base-do-iron.md`). Combinado com o responsável: a bateria só volta quando uma IR for de fato necessária, com aviso antes.
 2. **Etapa 1:** IR-28 (para testar o resto), IR-16, IR-18, IR-23 (manifesto e AUMID).
 3. **Etapa 3:** IR-01, IR-03, IR-02, IR-06.
 4. **Etapa 4:** IR-04, IR-07, IR-11, IR-12, IR-08.

@@ -60,6 +60,7 @@ _(nada ainda)_
 ## Iron (worktree `iron-conversa`)
 _(worktree criada em 2026-11-08 a partir do `db6f961`, sem mudanças no Iron ainda; ver o registro da auditoria de novembro)_
 - 2026-11-09 · [Ferramentas para a bateria do Iron](2026-11-09-04-ferramentas-do-iron.md) — alvos `wasm32-unknown-unknown` e `x86_64-linux-android` e `cargo-ndk` 4.1.2 instalados (decisão 5); conferidos com um crate vazio
+- 2026-11-09 · [Linha de base da bateria do Iron no `db6f961`](2026-11-09-05-linha-de-base-do-iron.md) — 1142 testes passam e 6 falham (1 do código no `iron-demos`, 5 da máquina: sem Python e Java 8 no `PATH`); `giant_screen`, wasm e `cargo ndk` dos 8 crates passam; `target/` de 24,9 GB apagado; testes do Iron só quando o Iron mudar
 
 ## App legado (remendos opcionais)
 _(nada ainda)_
