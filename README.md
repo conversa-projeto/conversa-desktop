@@ -16,11 +16,11 @@ Links:
 - **Contrato do servidor (fonte da verdade):** [`docs/auditoria-2026-11/01-contrato-servidor-atual.md`](docs/auditoria-2026-11/01-contrato-servidor-atual.md)
 - **Arquitetura:** [`docs/auditoria-2026-11/07-plano-nova-base.md`](docs/auditoria-2026-11/07-plano-nova-base.md)
 - **Regras para quem trabalha no repositório (pessoas e agentes de IA):** [`CLAUDE.md`](CLAUDE.md)
-- **Delphi (congelado):** a nova base Delphi na branch `nova-base`; o app de abril em `legado/`, na branch `legado/abril-2026` e na tag `legado-v1-final`. **Não distribuir o app de abril a novos usuários.**
+- **Delphi (congelado):** a nova base Delphi em [`delphi/`](delphi/LEIA.md) (tag `delphi-nova-base-final`); o app de abril em `legado/`, na branch `legado/abril-2026` e na tag `legado-v1-final`. **Não distribuir o app de abril a novos usuários.**
 
 ## Como compilar
 
-> O código Rust nasce na Etapa 0 do [`TODO.md`](TODO.md). Até lá, este repositório tem só a documentação e o Delphi congelado.
+> O código Rust nasce na Etapa 0 do [`TODO.md`](TODO.md). Até lá, este repositório tem só a documentação e o Delphi congelado (`delphi/` e `legado/`).
 
 Requisitos:
 - **Rust estável** (`rustup`), alvo `x86_64-pc-windows-msvc`, com as *Build Tools* do Visual Studio (MSVC).

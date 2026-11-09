@@ -26,7 +26,7 @@ Portanto:
 6. Desktop × celular: enquanto o servidor não tiver S2/S18, o desktop fecha o WebSocket ao bloquear, suspender, depois de 10 min parado e no primeiro 401, e manda a presença com `conversa_id: null` ao sair da janela (`07-plano-nova-base.md` D14; `08-pendencias-servidor.md` §2).
 
 ## Decisões abertas (esperam o responsável; doc 00 §4)
-1. **Onde fica o código Delphi:** proposta — na Etapa 0, `git mv` da nova base Delphi para `delphi/` (fora do build), com a tag `delphi-nova-base-final`; o `legado/` fica como está.
+1. **Onde fica o código Delphi:** proposta — na Etapa 0, `git mv` da nova base Delphi para `delphi/` (fora do build), com a tag `delphi-nova-base-final`; o `legado/` fica como está. **Decidido e feito em 2026-11-09** (o responsável: "Pode mover"): ver `delphi/LEIA.md` e o registro `2026-11-09-03`.
 2. **Repositório no GitHub:** continuar no `conversa-windows-fmx` (branch `iron`) ou criar `conversa-desktop` e mudar o `origin`.
 3. **Commits no Iron:** o `CLAUDE.md` do Iron diz "commit só quando o autor pedir; push também". Proposta: commits locais na `iron-conversa` com a autorização do responsável, a cada pendência IR-nn pronta; push e junção na `main` do Iron só pelo autor do Iron.
 4. **Início da Etapa 0** (protótipos P1–P4) só com a autorização do responsável, como no FMX.

@@ -83,9 +83,10 @@ A `legado/bin/` **não foi montada em Win64** na Etapa 0: o app atual fica conge
 
 ### 6.2 Delphi (congelado)
 
+- O código da nova base Delphi está em `delphi/` desde 2026-11-09 (`delphi/LEIA.md`): os scripts e o `verificar-uses` rodam **de dentro de `delphi/`** (`build\compilar.cmd`, `node ferramentas/verificar-uses/verificar.mjs`).
 - **Delphi 12.1 Athens, edição Community** nesta máquina (registro: `Edition = Starter`): **compila só pelo IDE**. `msbuild`, `dcc32` e `dcc64` respondem "This version of the product does not support command line compiling" — e **o MSBuild sai com código 0** mesmo assim. Os `dcc32.exe`/`dcc64.exe` da pasta `bin` são *stubs* de 23 KB.
 - O `DelphiLSP.exe` (diagnósticos do *Error Insight*) também não serve fora do IDE nesta edição: testado em 2026-10-09 com um cliente LSP mínimo, respondeu "A valid license was not found. Please contact Embarcadero Support." e não publicou diagnósticos.
-- **Decisão (ADR 0001, 2026-10-09):** o código é escrito e revisado sem compilar (APIs conferidas no fonte do Delphi; `uses` conferidos por `ferramentas/verificar-uses`), e o responsável compila no IDE ("build geral") e devolve os erros.
+- **Decisão (ADR 0001, 2026-10-09):** o código é escrito e revisado sem compilar (APIs conferidas no fonte do Delphi; `uses` conferidos por `delphi/ferramentas/verificar-uses`), e o responsável compila no IDE ("build geral") e devolve os erros.
 - Com licença Professional ou superior:
   ```
   cmd /c "call ""C:\Program Files (x86)\Embarcadero\Studio\23.0\bin\rsvars.bat"" && msbuild Conversa.dproj /t:Build /p:Config=Debug /p:Platform=Win64"

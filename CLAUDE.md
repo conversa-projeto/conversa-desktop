@@ -9,7 +9,7 @@ Instruções para quem trabalha neste repositório, pessoas ou agentes de IA. Le
   - `../conversa-web`: cliente web Vue, a **referência de comportamento**;
   - `../conversa-android-kotlin` (branch `reescrita`): o app Android, a **segunda referência** e o **modelo de arquitetura** (os crates daqui espelham os módulos de lá);
   - `C:\Users\danie\Desktop\GIT\iron-conversa`: a worktree do Iron usada por este app (ver "Iron").
-- **Situação (2026-11-08):** a auditoria de novembro (`docs/auditoria-2026-11/`) trocou a base Delphi FMX por Rust + Iron ([ADR 0003](docs/adr/0003-rust-iron.md), direção aceita pelo responsável em 2026-11-08). O trabalho segue o `TODO.md`, na branch `iron`. O Delphi fica **congelado**, só para consulta: a nova base Delphi na branch `nova-base` (e em `delphi/` depois da Etapa 0) e o app de abril em `legado/` (e na branch `legado/abril-2026`). **Nenhum código Delphi entra na nova base.**
+- **Situação (2026-11-08):** a auditoria de novembro (`docs/auditoria-2026-11/`) trocou a base Delphi FMX por Rust + Iron ([ADR 0003](docs/adr/0003-rust-iron.md), direção aceita pelo responsável em 2026-11-08). O trabalho segue o `TODO.md`, na branch `iron`. O Delphi fica **congelado**, só para consulta: a nova base Delphi em `delphi/` (desde 2026-11-09; o estado original na tag `delphi-nova-base-final`; ver `delphi/LEIA.md`) e o app de abril em `legado/` (branch `legado/abril-2026`, tag `legado-v1-final`). **Nenhum código Delphi entra na nova base.**
 - **Referências, nesta ordem:** web → Kotlin → contrato do servidor (doc 01). O Delphi só para ver como algo de Windows foi feito.
 
 ## Onde está cada coisa
@@ -35,6 +35,7 @@ Instruções para quem trabalha neste repositório, pessoas ou agentes de IA. Le
 | Contrato publicado pelo servidor (OpenAPI) | `docs/contrato/openapi.json` |
 | Auditoria de outubro (base Delphi; **substituída**, só histórico) | `docs/auditoria-2026-10/` |
 | Documentação antiga do app de abril (não usar como referência) | `docs/legado/` |
+| Nova base Delphi congelada (só consulta; fora do build) | `delphi/` (`delphi/LEIA.md`) |
 
 ## Regra obrigatória: histórico de alterações
 
