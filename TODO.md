@@ -89,7 +89,7 @@
 - [x] Push da `iron` para o `conversa-desktop` (`git push -u origin iron`; vira a branch padrão) ✔ 2026-11-09
 - [x] Push da branch `legado/abril-2026` e das tags `delphi-nova-base-final` e `legado-v1-final` para o `conversa-desktop` (`git push origin legado/abril-2026 delphi-nova-base-final legado-v1-final`) ✔ 2026-11-09 (responsável: "Pode enviar...")
 - [ ] Publicar a branch `iron-conversa` do Iron, se o responsável e o autor do Iron quiserem ⛔ decisão deles (em 2026-11-09 ela ainda não tem mudanças: está no `db6f961`, que já existe no `e-rust/iron`; o push lá é do autor do Iron)
-- [ ] **Teste:** branch e tags no `origin` (`git ls-remote origin`) (FC-003)
+- [x] **Teste:** branch e tags no `origin` (`git ls-remote origin`) (FC-003) ✔ 2026-11-09: `iron`, `legado/abril-2026` (`9678749`), `legado-v1-final` (`9678749`), `delphi-nova-base-final` (`b1f5283`)
 - [x] Conferir as branches `keen-buck` e `vigorous-lichterman` do FMX ✔ conferido em 2026-11-09 (doc 06 FC-008): não estão neste clone nem no `origin`; nada a apagar aqui
 - [ ] Decidir sobre o fonte proprietário `src/fmx/FMX.Platform.Win.pas` no histórico público: reescrever o histórico (quebra clones) ou não ⛔ só com autorização do responsável
 - [ ] **Teste:** decisão do histórico público registrada no histórico (FC-008)
