@@ -6,13 +6,30 @@
 #[path = "../generated/mod.rs"]
 pub mod generated;
 
+/// A ligação das telas com o núcleo: o estado da tela, a ponte e os ViewModels (TODO 1.5).
+pub mod telas;
+
+use conversa_dados::Nucleo;
+
 /// Cria o aplicativo: tema, idioma, assets e os forms marcados como "criar no início",
-/// com os handlers de todos os forms registrados.
+/// com os handlers de todos os forms registrados. Sem o núcleo: para os testes de tela que não
+/// precisam dele (o `main` usa o [`app_com`]).
 ///
 /// No desenvolvimento os arquivos vêm da pasta do projeto; no aplicativo publicado,
 /// de dentro do executável.
 pub fn app() -> Result<iron::Application, iron::Error> {
+    montar(None)
+}
+
+/// O aplicativo com o núcleo (doc 07 §3.8): as telas o pegam do `Ui` com [`telas::nucleo`].
+pub fn app_com(nucleo: Nucleo) -> Result<iron::Application, iron::Error> {
+    montar(Some(nucleo))
+}
+
+fn montar(nucleo: Option<Nucleo>) -> Result<iron::Application, iron::Error> {
     let mut app = iron::Application::bundled(iron::include_project!())?;
+    // Antes do registro dos forms: o principal já existe, e a instância dele nasce no `register`.
+    app.ui.extension::<telas::NucleoDoApp>().0 = nucleo;
     generated::register(&mut app.ui);
     Ok(app)
 }

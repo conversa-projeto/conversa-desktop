@@ -178,16 +178,14 @@ let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build()?;   //
 let nucleo = Nucleo::montar(rt.handle().clone(), config)?;                   // repositórios, socket, chamadas
 iron::run(app_conversa(nucleo));                                            // thread da interface
 
-// numa tela: assina o estado e devolve à interface pelo Poster
-let poster = ui.poster();
-let mut estado = nucleo.conversas.lista();          // watch::Receiver<ListaConversas>
-nucleo.rt.spawn(async move {
-    while estado.changed().await.is_ok() {
-        let lista = estado.borrow_and_update().clone();
-        if !poster.post_to(form, move |ui, frm| frm.mostrar_lista(ui, lista)) { break; } // form fechado
-    }
-});
+// numa tela (no form_show): a Ponte fica no Data do form, assina e devolve à interface pelo Poster
+let mut ponte = Ponte::new(ui, self.form.id, nucleo.rt().clone());
+ponte.estado_no_form(vm.estado(), FrmConversas::mostrar_lista);   // watch::Receiver<EstadoDaTela<…>>
+self.data.ponte = Some(ponte);
+// por dentro, uma tarefa no tokio: `while origem.changed().await.is_ok() { poster.post_to(form, …) }`
 ```
+
+> **Corrigido em 2026-11-09 (registro `2026-11-09-17`):** o `post_to` do Iron não devolve nada. Ele descarta calado a entrega para um form liberado (`iron-core/src/tasks.rs:25`), e o `close` só esconde: quem libera é o `free`. Por isso, a tarefa não para pela entrega. Ela para pelo `Drop` da `Ponte`, que cai com o `Data` quando o Iron libera o form. O form que deve parar ao fechar chama `ui.free` no `on_close`. Mudanças seguidas viram uma entrega só, com o valor mais novo. A implementação está em `app/rust/src/telas/ponte.rs`, e o exemplo em `frmExemplo`.
 
 - Handler de clique **nunca** espera rede: chama o núcleo (`rt.spawn`) e volta; o resultado chega pelo canal.
 - Listas grandes por `VirtualList` (IR-01/IR-02); a tela recebe modelos imutáveis.

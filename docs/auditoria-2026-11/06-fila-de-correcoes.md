@@ -239,7 +239,7 @@
 
 - [ ] **FC-103 · Composição e ponte do núcleo para o Iron** — P0 · F0 · `app/rust` (`main.rs`, `telas/`), `conversa-dados` · depende de: FC-101
   - **Fazer:** runtime `tokio` *multi-thread* criado no `main` antes do Iron; `Nucleo::montar(handle, config)` com os repositórios, o socket e as chamadas; `watch` para estado atual e `broadcast` para eventos (D8); uma ponte por form que assina e entrega por `Poster::post_to` e para quando o form fecha; um *ViewModel* por tela (struct + canal), handlers sem E/S; estado de tela Carregando/Conteúdo/Vazio/Erro (≈ `UiState`). CPU pesado sem rede: `iron::background`.
-  - **Aceite:** tela de exemplo com teste sem janela: o estado muda no núcleo e a tela mostra; fechar o form encerra a tarefa da ponte (`post_to` devolve falso) sem vazamento nem *panic*.
+  - **Aceite:** tela de exemplo com teste sem janela: o estado muda no núcleo e a tela mostra; fechar o form encerra a tarefa da ponte sem vazamento nem *panic*. O `post_to` do Iron não devolve nada: quem encerra é o `Drop` da ponte, que cai com o `Data` do form liberado (corrigido em 2026-11-09, registro `2026-11-09-17`).
   - **Ref.:** doc 07 D6–D8, §3.8; K `core/ui` `UiState.kt`, `EventosUnicos.kt`; FMX FC-103 (barramento).
 
 - [ ] **FC-104 · Design: paleta, textos e componentes base** — P0 · F0 · `app/` (`Conversa.ironproj`, `locales/pt-BR.json`, forms) · depende de: FC-100

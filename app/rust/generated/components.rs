@@ -6,6 +6,11 @@
 
 use iron::prelude::handles::{self, Handle};
 use iron::prelude::{ComponentId, PropValue, Ui};
+include!("components/classes/Button.rs");
 include!("components/classes/Form.rs");
+include!("components/classes/Label.rs");
+include!("components/classes/Memo.rs");
+include!("components/classes/Panel.rs");
 include!("components/classes/TrayIcon.rs");
 include!("components/forms/principal.rs");
+include!("components/forms/exemplo.rs");

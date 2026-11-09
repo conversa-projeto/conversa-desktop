@@ -856,11 +856,15 @@ dependencies = [
 name = "conversa"
 version = "0.1.0"
 dependencies = [
+ "conversa-dados",
+ "conversa-registro",
  "iron",
  "iron-build",
  "reqwest",
  "rustls",
+ "tempfile",
  "tokio",
+ "tracing",
 ]
 
 [[package]]
@@ -874,6 +878,10 @@ version = "0.1.0"
 [[package]]
 name = "conversa-dados"
 version = "0.1.0"
+dependencies = [
+ "conversa-registro",
+ "tokio",
+]
 
 [[package]]
 name = "conversa-midia"

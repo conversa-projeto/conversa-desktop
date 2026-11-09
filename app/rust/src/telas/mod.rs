@@ -1,0 +1,33 @@
+//! A ligação das telas com o núcleo (TODO 1.5; doc 07 §3.8, D7 e D8).
+//!
+//! O desenho de toda tela:
+//! - **o núcleo** ([`Nucleo`], `conversa-dados`) roda no `tokio` e mostra o que sabe por canais
+//!   (`Estado`, `Eventos`);
+//! - **o ViewModel** da tela (uma struct com os canais dela) pede ao núcleo e guarda o
+//!   [`EstadoDaTela`]. Quem espera rede ou disco é ele, no `tokio`, nunca o handler;
+//! - **a [`Ponte`]**, no `Data` do form, assina os canais do ViewModel e entrega à tela por
+//!   `Poster::post_to`. Quando o form é liberado, a ponte cai e as tarefas param;
+//! - **os handlers** só leem a tela e chamam o ViewModel (sem E/S). Um cálculo pesado sem rede vai
+//!   para o `iron::background`.
+//!
+//! O exemplo completo é o `frmExemplo` ([`exemplo`] e `src/forms/exemplo.rs`).
+
+mod estado;
+pub mod exemplo;
+mod ponte;
+
+pub use estado::EstadoDaTela;
+pub use ponte::Ponte;
+
+use conversa_dados::Nucleo;
+use iron::core::Ui;
+
+/// O núcleo guardado no `Ui` (um por `Ui`, não um global do processo): o [`crate::app_com`] põe,
+/// as telas leem com [`nucleo`].
+#[derive(Default)]
+pub(crate) struct NucleoDoApp(pub(crate) Option<Nucleo>);
+
+/// O núcleo do app. `None` no [`crate::app`] sem núcleo: os testes de tela que não precisam dele.
+pub fn nucleo(ui: &Ui) -> Option<Nucleo> {
+    ui.extension_ref::<NucleoDoApp>().and_then(|n| n.0.clone())
+}

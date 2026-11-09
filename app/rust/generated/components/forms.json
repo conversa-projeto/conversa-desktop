@@ -1,1 +1,1 @@
-{"principal":{"form":"frmPrincipal","handlers":["trayIcone_click","trayIcone_menu"],"questions":[],"classes":["Form","TrayIcon"],"cited":[]}}
+{"exemplo":{"form":"frmExemplo","handlers":["form_show","form_close","btnRecarregar_click"],"questions":[],"classes":["Form","Panel","Button","Label","Memo"],"cited":[]},"principal":{"form":"frmPrincipal","handlers":["trayIcone_click","trayIcone_menu"],"questions":[],"classes":["Form","TrayIcon"],"cited":[]}}

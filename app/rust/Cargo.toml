@@ -22,6 +22,11 @@ path = "src/main.rs"
 # as que os forms usam; a IDE atualiza a lista a cada "Gerar código".
 [dependencies]
 iron = { path = "../.iron/sdk/crates/iron", default-features = false, features = ["tray"] }
+# O núcleo (doc 07 §2): só o app/ depende do Iron. O tokio multi-thread é o do `main` (doc 07 D7).
+conversa-dados.workspace = true
+conversa-registro.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "sync"] }
+tracing.workspace = true
 
 [features]
 # Ligada pela IDE ao executar: o canal cifrado com a IDE (inspetor, hot reload,
@@ -34,7 +39,8 @@ dev = ["iron/dev"]
 [dev-dependencies]
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
-tokio = { version = "1.54", features = ["rt", "time"] }
+tokio = { workspace = true, features = ["time"] }
+tempfile.workspace = true
 
 # Embute forms, temas e assets no executável (e o ícone no .exe do Windows).
 [build-dependencies]

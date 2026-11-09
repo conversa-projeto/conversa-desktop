@@ -8,9 +8,15 @@
       "name": "frmPrincipal",
       "file": "forms/principal.json",
       "auto_create": true
+    },
+    {
+      "name": "frmExemplo",
+      "file": "forms/exemplo.json",
+      "auto_create": false
     }
   ],
   "theme": "Windows 11 Light",
+  "font": "Inter",
   "colors": {
     "background": "fundo",
     "surface": "superficie",
@@ -22,63 +28,174 @@
     "danger": "erro",
     "on_danger": "sobre_erro",
     "presence_online": "online",
-
     "primaria": "#007DFF",
     "sobre_primaria": "#FFFFFF",
-    "fundo": { "light": "#F5F5F5", "dark": "#323232" },
-    "superficie": { "light": "#FFFFFF", "dark": "#3C3C3C" },
-    "topo": { "light": "#F0F0F0", "dark": "#323232" },
-    "menu_lateral": { "light": "#C8C8C8", "dark": "#282828" },
-    "texto_primario": { "light": "#141414", "dark": "#F0F0F0" },
-    "texto_secundario": { "light": "#646464", "dark": "#B4B4B4" },
-    "texto_titulo": { "light": "#333333", "dark": "#F0F0F0" },
-    "divisor": { "light": "#DBDBDB", "dark": "#464646" },
-    "erro": { "light": "#E53935", "dark": "#EF5350" },
+    "fundo": {
+      "light": "#F5F5F5",
+      "dark": "#323232"
+    },
+    "superficie": {
+      "light": "#FFFFFF",
+      "dark": "#3C3C3C"
+    },
+    "topo": {
+      "light": "#F0F0F0",
+      "dark": "#323232"
+    },
+    "menu_lateral": {
+      "light": "#C8C8C8",
+      "dark": "#282828"
+    },
+    "texto_primario": {
+      "light": "#141414",
+      "dark": "#F0F0F0"
+    },
+    "texto_secundario": {
+      "light": "#646464",
+      "dark": "#B4B4B4"
+    },
+    "texto_titulo": {
+      "light": "#333333",
+      "dark": "#F0F0F0"
+    },
+    "divisor": {
+      "light": "#DBDBDB",
+      "dark": "#464646"
+    },
+    "erro": {
+      "light": "#E53935",
+      "dark": "#EF5350"
+    },
     "sobre_erro": "#FFFFFF",
-    "texto_aviso_conexao": { "light": "#410002", "dark": "#FFDAD6" },
-
-    "bolha_propria": { "light": "#CFE7FF", "dark": "#16406B" },
-    "bolha_outro": { "light": "#EDEDED", "dark": "#3C3C3C" },
-    "texto_bolha_propria": { "light": "#000000", "dark": "#F0F0F0" },
-    "texto_bolha_outro": { "light": "#000000", "dark": "#F0F0F0" },
-    "hora_bolha": { "light": "#00000080", "dark": "#FFFFFF99" },
-    "status_entregue": { "light": "#808080", "dark": "#9E9E9E" },
-    "status_lida": { "light": "#007DFF", "dark": "#4DA3FF" },
-    "link": { "light": "#0000EE", "dark": "#8AB4F8" },
+    "texto_aviso_conexao": {
+      "light": "#410002",
+      "dark": "#FFDAD6"
+    },
+    "bolha_propria": {
+      "light": "#CFE7FF",
+      "dark": "#16406B"
+    },
+    "bolha_outro": {
+      "light": "#EDEDED",
+      "dark": "#3C3C3C"
+    },
+    "texto_bolha_propria": {
+      "light": "#000000",
+      "dark": "#F0F0F0"
+    },
+    "texto_bolha_outro": {
+      "light": "#000000",
+      "dark": "#F0F0F0"
+    },
+    "hora_bolha": {
+      "light": "#00000080",
+      "dark": "#FFFFFF99"
+    },
+    "status_entregue": {
+      "light": "#808080",
+      "dark": "#9E9E9E"
+    },
+    "status_lida": {
+      "light": "#007DFF",
+      "dark": "#4DA3FF"
+    },
+    "link": {
+      "light": "#0000EE",
+      "dark": "#8AB4F8"
+    },
     "badge_nao_lidas": "#007DFF",
     "texto_badge": "#FFFFFF",
-    "item_selecionado": { "light": "#E3F1FF", "dark": "#2B3A4A" },
-    "item_pressionado": { "light": "#E6E6E6", "dark": "#464646" },
-    "divisor_lista": { "light": "#00000032", "dark": "#FFFFFF33" },
-    "separador_nao_lidas": { "light": "#B0C4DE", "dark": "#3A4A5E" },
-    "separador_data": { "light": "#E0E0E0", "dark": "#464646" },
-    "campo_entrada": { "light": "#E0E0E0", "dark": "#464646" },
-    "texto_campo": { "light": "#545454", "dark": "#DCDCDC" },
+    "item_selecionado": {
+      "light": "#E3F1FF",
+      "dark": "#2B3A4A"
+    },
+    "item_pressionado": {
+      "light": "#E6E6E6",
+      "dark": "#464646"
+    },
+    "divisor_lista": {
+      "light": "#00000032",
+      "dark": "#FFFFFF33"
+    },
+    "separador_nao_lidas": {
+      "light": "#B0C4DE",
+      "dark": "#3A4A5E"
+    },
+    "separador_data": {
+      "light": "#E0E0E0",
+      "dark": "#464646"
+    },
+    "campo_entrada": {
+      "light": "#E0E0E0",
+      "dark": "#464646"
+    },
+    "texto_campo": {
+      "light": "#545454",
+      "dark": "#DCDCDC"
+    },
     "icone_acao": "#007DFF",
-    "icone_discreto": { "light": "#808080", "dark": "#9E9E9E" },
-    "avatar_fundo": { "light": "#F5F5F5", "dark": "#464646" },
-    "avatar_letra": { "light": "#007DFF", "dark": "#4DA3FF" },
-    "texto_terciario": { "light": "#9E9E9E", "dark": "#8C8C8C" },
-    "gravando_audio": { "light": "#FF0000", "dark": "#FF5252" },
-    "chamada_fundo": { "light": "#F5F5F5", "dark": "#282828" },
-    "chamada_barra_inferior": { "light": "#E0E0E0", "dark": "#3C3C3C" },
-    "chamada_botao": { "light": "#FFFFFF", "dark": "#464646" },
-    "chamada_icone_botao": { "light": "#000000", "dark": "#F0F0F0" },
+    "icone_discreto": {
+      "light": "#808080",
+      "dark": "#9E9E9E"
+    },
+    "avatar_fundo": {
+      "light": "#F5F5F5",
+      "dark": "#464646"
+    },
+    "avatar_letra": {
+      "light": "#007DFF",
+      "dark": "#4DA3FF"
+    },
+    "texto_terciario": {
+      "light": "#9E9E9E",
+      "dark": "#8C8C8C"
+    },
+    "gravando_audio": {
+      "light": "#FF0000",
+      "dark": "#FF5252"
+    },
+    "chamada_fundo": {
+      "light": "#F5F5F5",
+      "dark": "#282828"
+    },
+    "chamada_barra_inferior": {
+      "light": "#E0E0E0",
+      "dark": "#3C3C3C"
+    },
+    "chamada_botao": {
+      "light": "#FFFFFF",
+      "dark": "#464646"
+    },
+    "chamada_icone_botao": {
+      "light": "#000000",
+      "dark": "#F0F0F0"
+    },
     "chamada_encerrar": "#D44242",
-    "chamada_atender": { "light": "#008000", "dark": "#43A047" },
-    "chamada_em_andamento": { "light": "#85FF85", "dark": "#2E7D32" },
+    "chamada_atender": {
+      "light": "#008000",
+      "dark": "#43A047"
+    },
+    "chamada_em_andamento": {
+      "light": "#85FF85",
+      "dark": "#2E7D32"
+    },
     "waveform": "#00D26A",
-    "chamada_realizada": { "light": "#007DFF", "dark": "#4DA3FF" },
+    "chamada_realizada": {
+      "light": "#007DFF",
+      "dark": "#4DA3FF"
+    },
     "chamada_recebida": "#00C853",
     "chamada_perdida": "#FF5252",
     "botao_recusar": "#E53935",
     "botao_atender": "#43A047",
-    "aviso_conexao": { "light": "#F08080", "dark": "#8C1D18" },
+    "aviso_conexao": {
+      "light": "#F08080",
+      "dark": "#8C1D18"
+    },
     "overlay_modal": "#00000064",
     "fundo_visualizador_midia": "#000000C8",
     "online": "#43A047"
   },
-  "font": "Inter",
   "locale": "pt-BR",
   "publish": {
     "app_name": "Conversa",

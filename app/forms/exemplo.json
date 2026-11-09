@@ -1,0 +1,43 @@
+{
+  "iron": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmExemplo",
+    "caption": "Exemplo: o registro do app",
+    "on_show": "form_show",
+    "on_close": "form_close",
+    "width": 720,
+    "padding": 12,
+    "children": [
+      {
+        "class": "Panel",
+        "name": "pnlTopo",
+        "height": 40,
+        "align": "top",
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnRecarregar",
+            "text": "Recarregar",
+            "width": 120,
+            "align": "right",
+            "on_click": "btnRecarregar_click"
+          },
+          {
+            "class": "Label",
+            "name": "lblEstado",
+            "text": "Carregando...",
+            "align": "client"
+          }
+        ]
+      },
+      {
+        "class": "Memo",
+        "name": "memLinhas",
+        "read_only": true,
+        "align": "client",
+        "margins": [0, 8, 0, 0]
+      }
+    ]
+  }
+}

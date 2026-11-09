@@ -1,15 +1,33 @@
 {
   "revisions": {
+    "frmExemplo.btnRecarregar_click": 1,
+    "frmExemplo.form_close": 1,
+    "frmExemplo.form_show": 1,
     "frmPrincipal.trayIcone_click": 1,
     "frmPrincipal.trayIcone_menu": 1
   },
   "languages": {
     "rust": {
       "bindings": {
+        "frmExemplo/btnRecarregar.on_click": "btnRecarregar_click",
+        "frmExemplo/frmExemplo.on_close": "form_close",
+        "frmExemplo/frmExemplo.on_show": "form_show",
         "frmPrincipal/trayIcone.on_click": "trayIcone_click",
         "frmPrincipal/trayIcone.on_menu": "trayIcone_menu"
       },
       "handlers": {
+        "frmExemplo.btnRecarregar_click": {
+          "hash": "c1225467a649b0ef",
+          "seen": 1
+        },
+        "frmExemplo.form_close": {
+          "hash": "cc9e3a8af454c7ea",
+          "seen": 1
+        },
+        "frmExemplo.form_show": {
+          "hash": "b9e4f3080e713924",
+          "seen": 1
+        },
         "frmPrincipal.trayIcone_click": {
           "hash": "0dd6db3251f346c1",
           "seen": 1
@@ -22,7 +40,12 @@
     }
   },
   "components": [
+    "btnRecarregar",
+    "frmExemplo",
     "frmPrincipal",
+    "lblEstado",
+    "memLinhas",
+    "pnlTopo",
     "trayIcone"
   ]
 }

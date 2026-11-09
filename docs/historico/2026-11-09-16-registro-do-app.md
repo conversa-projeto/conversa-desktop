@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 1.4; FC-953 (parte P0); DSK-21; começo do FC-958 (segurança)
 - **Branch:** `iron`
-- **Commits:** _(preencher)_
+- **Commits:** `4f98e4c`
 
 ## Contexto
 O registro vem antes do cliente HTTP (FC-107), que registra cada requisição. O modelo é o `:core:registro` do Kotlin (branch `reescrita`):
