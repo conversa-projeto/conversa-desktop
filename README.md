@@ -70,7 +70,8 @@ O servidor de desenvolvimento roda em contêineres (repositório `conversa`) e r
 - [Servidor](https://github.com/conversa-projeto/conversa) — Bun + Elysia, Postgres, MinIO, MediaMTX, coturn
 - [Cliente web](https://github.com/conversa-projeto/conversa-web) — Vue (referência de comportamento)
 - [Cliente Android](https://github.com/conversa-projeto/conversa-android-kotlin) — Kotlin (modelo de arquitetura do desktop)
-- [Cliente desktop](https://github.com/conversa-projeto/conversa-windows-fmx) — este repositório
+- [Cliente desktop](https://github.com/conversa-projeto/conversa-desktop) — este repositório (Rust + Iron)
+- [Cliente Windows em Delphi FMX](https://github.com/conversa-projeto/conversa-windows-fmx) — congelado, só referência (de onde veio a história deste repositório)
 
 ## 💻 Quem contribui
 

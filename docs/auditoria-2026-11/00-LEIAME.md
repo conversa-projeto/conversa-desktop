@@ -69,13 +69,13 @@ Respostas do responsável em 2026-11-08: "Rust (Recomendado)"; "Windows primeiro
 |---|---|---|
 | 1 | **Autorizar a Etapa 0** do `TODO.md` (repositório + protótipos P1–P4). O P3 é uma chamada de verdade entre duas contas de teste (toca como chamada real) | Autorizar |
 | 2 | **Onde fica o Delphi:** `git mv` da nova base Delphi para `delphi/` com a tag `delphi-nova-base-final` (o `legado/` fica onde está). Neste clone (feito do GitHub) faltam a branch `legado/abril-2026` e a tag `legado-v1-final` da preservação de outubro; o commit delas (`9678749`) está na `origin/chamada` e os 27 *stashes* estão em `docs/legado/stashes/`: dá para recriar as duas aqui | Sim, recriando a branch e a tag |
-| 3 | **Repositório no GitHub:** seguir no `conversa-windows-fmx` (branch `iron`) ou criar `conversa-desktop` | Criar `conversa-desktop` quando a F0 estiver de pé; até lá, branch `iron` local |
+| 3 | **Repositório no GitHub:** seguir no `conversa-windows-fmx` (branch `iron`) ou criar `conversa-desktop` | ✅ **Decidido em 2026-11-09:** `conversa-desktop` criado, privado, na `conversa-projeto` |
 | 4 | **Commits no Iron:** o `CLAUDE.md` do Iron diz "commit só quando o autor pedir". Commits locais na `iron-conversa` a cada IR pronta, com a sua autorização; push e junção na `main` do Iron só pelo autor do Iron | Assim |
 | 5 | **Ferramentas para mexer no Iron:** instalar o alvo `wasm32-unknown-unknown` e o `cargo-ndk` (a bateria "antes do commit" do Iron pede os dois) | Instalar na Etapa 0 |
 | 6 | **Reconfirmar para o Rust** as decisões do FMX: não guardar a senha (login uma vez por dia até o S13) e fechar o WebSocket ao bloquear, suspender, depois de 10 min parado e no primeiro 401, enquanto o servidor não tem S2/S18 | Reconfirmar |
 | 7 | **Mídia** (ADR 0004): autorizar o protótipo da libwebrtc da LiveKit (baixa um binário pré-compilado de dezenas de MB no build) | Autorizar |
 | 8 | **Abrir as pendências no servidor** (S2+S18, S13, S45, S28, S4…) e no web (W1–W5) | Abrir |
-| 9 | **Push** da branch `iron` com estes documentos | Quando quiser; nada foi enviado |
+| 9 | **Push** da branch `iron` com estes documentos | ✅ **Feito em 2026-11-09:** a `iron` foi para o `conversa-desktop` |
 | 10 | **Escolhas de detalhe** E1–E9 do doc 07 §11 (toque de 45 s sem recusar com o usuário longe, pré-conexão sem câmera, janela que manda a presença, Office, dispositivos…) e as **prioridades que mudaram** em relação ao Android (doc 06, "Dúvidas" 10: FC-215 e FC-953 sobem para P0; FC-417 desce para P1; FC-519 sobe para P1; FC-812/815/817 sobem para P2) | Valem as recomendações, salvo se você mudar |
 
 ### 5. Dependências do servidor (detalhe no doc 08)

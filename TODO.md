@@ -34,13 +34,13 @@
 - [x] ADR 0003 escrito ("aceito quanto à direção", 2026-11-08) e ADR 0004 proposto ✔ 2026-11-08, sem commit (o commit é a 0.2)
 - [ ] Decisão 1 — autorizar a Etapa 0 (repositório + protótipos P1–P4; o P3 é uma chamada de verdade entre duas contas de teste e toca como chamada real) ⛔ aguardando o responsável (recomendação: autorizar)
 - [ ] Decisão 2 — onde fica o Delphi: `git mv` da nova base Delphi para `delphi/` com a tag `delphi-nova-base-final` (o `legado/` fica onde está) e recriar aqui a branch `legado/abril-2026` e a tag `legado-v1-final` em `9678749` ⛔ aguardando o responsável (recomendação: sim, recriando a branch e a tag)
-- [ ] Decisão 3 — repositório no GitHub: seguir no `conversa-windows-fmx` (branch `iron`) ou criar `conversa-desktop` ⛔ aguardando o responsável (recomendação: criar `conversa-desktop` quando a F0 estiver de pé; até lá, branch `iron` local)
+- [x] Decisão 3 — repositório no GitHub: criar o `conversa-desktop`, **privado**, na organização `conversa-projeto` ✔ 2026-11-09 (responsável: "Crie um novo repositório, consegue? Na mesma organização, e privado..."); `origin` = `conversa-desktop`, o `conversa-windows-fmx` virou o remoto `fmx`
 - [ ] Decisão 4 — commits no Iron: commits locais na `iron-conversa` a cada IR pronta, com a autorização dele; push e junção na `main` do Iron só pelo autor do Iron ⛔ aguardando o responsável (recomendação: assim)
 - [ ] Decisão 5 — ferramentas para mexer no Iron: instalar o alvo `wasm32-unknown-unknown` e o `cargo-ndk` ⛔ aguardando o responsável (recomendação: instalar na 0.4)
 - [ ] Decisão 6 — reconfirmar para o Rust as decisões do FMX: não guardar a senha (login uma vez por dia até o S13; D13, E8) e fechar o WebSocket ao bloquear, suspender, depois de 10 min parado e no primeiro 401 enquanto o servidor não tem S2/S18 (D14, E2; doc 08 §6 item 3) ⛔ aguardando o responsável (recomendação: reconfirmar)
 - [ ] Decisão 7 — mídia (ADR 0004): autorizar o protótipo da libwebrtc da LiveKit, que baixa um binário pré-compilado de dezenas de MB no build ⛔ aguardando o responsável (recomendação: autorizar)
 - [ ] Decisão 8 — abrir as pendências no servidor (S2+S18, S13, S45, S28, S4…) e no web (W1–W5) ⛔ aguardando o responsável (recomendação: abrir; os pedidos estão na 0.9)
-- [ ] Decisão 9 — push da branch `iron` com os documentos ⛔ aguardando o responsável (nada foi enviado; o push é dele, 0.3)
+- [x] Decisão 9 — push da branch `iron` com os documentos ✔ 2026-11-09, para o `conversa-desktop` (junto com a decisão 3)
 - [ ] Decisão 10 — escolhas de detalhe E1–E9 (doc 07 §11) e as prioridades que mudaram em relação ao Android (doc 06 "Dúvidas" 10: FC-215 e FC-953 sobem para P0; FC-417 desce para P1; FC-519 sobe para P1; FC-812/FC-815/FC-817 sobem para P2) ⛔ aguardando o responsável (sem resposta, valem as recomendações)
 - [ ] Registrar as respostas no ADR 0003 (decisões abertas 1–4) e as reconfirmações de D13/D14 ⛔ depende das respostas acima
 - [x] Marcar os ADR 0001 e 0002 como "substituído por 0003/0004" ✔ 26ef7d6
@@ -83,10 +83,11 @@
 
 ### 0.3 Publicar e histórico público (FC-003, FC-008)
 
-> ⛔ O push é feito pelo responsável. Sem a `iron-conversa` publicada, nenhum outro computador nem o CI compila o app (risco R2 do doc 04).
+> Push só com a autorização do responsável. Remotos: `origin` = `conversa-desktop` (privado); `fmx` = `conversa-windows-fmx` (Delphi, só leitura; a `fmx/chamada` tem o `9678749`). Sem a `iron-conversa` publicada, nenhum outro computador nem o CI compila o app (risco R2 do doc 04).
 
-- [ ] Nome do repositório (`conversa-windows-fmx` × `conversa-desktop`) e o `origin` ⛔ decisão 3 da 0.1
-- [ ] Push da `iron`, da branch `legado/abril-2026` e das tags `delphi-nova-base-final` e `legado-v1-final` ⛔ o push é feito pelo responsável: `git push origin iron legado/abril-2026 delphi-nova-base-final legado-v1-final`
+- [x] Nome do repositório e o `origin`: `conversa-desktop`, privado; o remoto antigo renomeado para `fmx` ✔ 2026-11-09 (decisão 3)
+- [x] Push da `iron` para o `conversa-desktop` (`git push -u origin iron`; vira a branch padrão) ✔ 2026-11-09
+- [ ] Push da branch `legado/abril-2026` e das tags `delphi-nova-base-final` e `legado-v1-final` ⛔ depois do FC-002 (0.2) e com a autorização do responsável: `git push origin legado/abril-2026 delphi-nova-base-final legado-v1-final`
 - [ ] Publicar a branch `iron-conversa` do Iron, se o responsável e o autor do Iron quiserem ⛔ decisão deles
 - [ ] **Teste:** branch e tags no `origin` (`git ls-remote origin`) (FC-003)
 - [x] Conferir as branches `keen-buck` e `vigorous-lichterman` do FMX ✔ conferido em 2026-11-09 (doc 06 FC-008): não estão neste clone nem no `origin`; nada a apagar aqui

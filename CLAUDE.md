@@ -63,6 +63,7 @@ Instruções para quem trabalha neste repositório, pessoas ou agentes de IA. Le
 ## Git
 
 - **Não** misture alterações: commite só os arquivos do assunto (`git commit -- <arquivos>` quando houver outras alterações preparadas). Ex.: o `legado/Conversa.dproj` aparece modificado só por fim de linha; não entra em commit nenhum.
+- **Remotos:** `origin` = `github.com/conversa-projeto/conversa-desktop` (privado, criado em 2026-11-09; branch padrão `iron`); `fmx` = `conversa-windows-fmx` (a base Delphi, só leitura: nada daqui vai para lá).
 - **Push** e operações destrutivas (apagar branch, `stash drop`, reescrever histórico, apagar arquivos locais não versionados) **só com autorização** do responsável.
 - Mensagens no imperativo/descritivas em português ("Corrige …", "Adiciona …"); prefixos `feat:`, `fix:`, `chore:`, `docs:` aceitos.
 

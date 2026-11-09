@@ -23,6 +23,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 
 ## Repositório e build
 - 2026-10-09 · [Etapa 0 — preservação, `.gitignore` e documentação antiga](2026-10-09-05-etapa-0-repositorio.md) — *staged* commitado (`9678749`); branch `legado/abril-2026`, tag `legado-v1-final`, 27 *stashes* em tags e patches, tag `legado/alteracao-base`; `.gitignore` revisto; docs antigos em `docs/legado/`; README novo; SHA-256 das DLLs
+- 2026-11-09 · [Repositório `conversa-desktop` no GitHub](2026-11-09-01-repositorio-conversa-desktop.md) — criado privado na `conversa-projeto`; `origin` aponta para ele, o antigo virou `fmx`; push da `iron` (decisões 3 e 9)
 
 ## Fundação (etapa 1)
 - 2026-10-10 · [Branch `nova-base` e o app atual em `legado/`](2026-10-10-01-nova-base-legado.md) — 261 arquivos com `git mv`; restos locais movidos (nada apagado); `.gitignore` com `**/bin/...` para continuar ignorando os dados do app atual
