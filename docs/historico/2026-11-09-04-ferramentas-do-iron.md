@@ -4,7 +4,7 @@
 - **Tipo:** configuração | decisão
 - **Itens:** decisão 5 da Etapa 0; `TODO.md` 0.4 (só a preparação; a linha de base não foi rodada); FC-117 (parte)
 - **Branch:** `iron`; na `iron-conversa`, nada mudou
-- **Commits:** (preencher depois do commit)
+- **Commits:** `b789021` (registro e docs); o hash no commit seguinte
 
 ## Contexto
 A bateria "antes do commit" do Iron (`CLAUDE.md` da `iron-conversa`, "Antes do commit") pede `cargo check --target wasm32-unknown-unknown` e `cargo ndk -t x86_64 -P 26 check` dos crates mexidos. Nada disso estava instalado. Longe do computador, o responsável perguntou: "vc consegue fazer a instalação sozinho?".
