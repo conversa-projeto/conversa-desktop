@@ -1,0 +1,633 @@
+# 05 — Matriz de paridade do novo cliente desktop (Rust + Iron)
+
+**Data:** 2026-11-08.
+
+**O quê:** uma linha por funcionalidade do inventário do web (doc 03, **178 IDs**), com a situação no Kotlin, o que o Iron já oferece, o caminho no desktop e a fase do plano (doc 07 §7); depois, os requisitos próprios do desktop (**DSK-01 a DSK-41**).
+
+**Escopo:** o cliente novo em Rust + Iron, Windows primeiro (doc 07 §1). O cliente Delphi/FMX está congelado e serviu só de consulta: a lista WIN-01 a WIN-33 do `docs/auditoria-2026-10/05-matriz-paridade.md` virou DSK-01 a DSK-33, com o texto sem nada do Delphi.
+
+**Bases:**
+
+| Base | Onde | Commit | Papel |
+|---|---|---|---|
+| Web | `conversa-web` | `1dab7dd` (HEAD) | referência de comportamento 1 (doc 03) |
+| Kotlin | `conversa-android-kotlin`, branch `reescrita` | `35fd51d` (HEAD) | referência 2: coluna "Nova base" da matriz do Android (`docs/auditoria-2026-10/05-matriz-paridade.md`) conferida com o `TODO.md` |
+| Iron | worktree `C:\Users\danie\Desktop\GIT\iron-conversa` | `db6f961` | o que existe hoje (doc 04 e doc 09) |
+| Servidor | contrato dos docs 01 e 08 | `331083b` | o que o servidor faz hoje (S1–S49, doc 08) |
+| Desktop | `conversa-desktop` | — | nenhum código do app em Rust ainda: "Desktop hoje" é ⬜ em todas as linhas |
+
+Também usados: a §7 do doc 03 (comportamentos de desktop, revalidada contra o `1dab7dd`; as referências "doc 03 §7.x" são dela), doc 04 (auditoria do Iron), doc 07 (plano: decisões D-nn e fases F0–F8), doc 08 (pendências do servidor), doc 09 (pendências do Iron, IR-01 a IR-28) e o `apoio/I2-iron-controles-para-chat.md`.
+
+---
+
+## 1. Legenda
+
+### Prioridade
+
+**P0** = obrigatório para substituir o app atual (o Delphi; o corte é o fim da F6 com todos os P0, doc 07 §7) · **P1** = paridade essencial · **P2** = paridade completa · **P3** = opcional ou avaliar · **—** = não replicar. São as definições da matriz do Android.
+
+A base é a prioridade da matriz do Android; **↑** e **↓** marcam a que foi ajustada ao desktop, com o motivo na §3. Célula com duas prioridades (partes do mesmo item) conta, no resumo, pela primeira.
+
+### Kotlin (coluna "Nova base" da matriz do Android, conferida com o `TODO.md`)
+
+| Símbolo | Significado |
+|---|---|
+| ✅ | Pronto na `reescrita` (`35fd51d`) |
+| 🟡 | Pronto em parte; a célula diz o que falta |
+| ⛔ | Bloqueado por algo fora do app (Firebase, servidor ou decisão) |
+| ⬜ | Ainda não feito (etapa futura ou fora do TODO) |
+| ➖ | Não se aplica ao celular ou foi decidido não fazer |
+
+Depois do símbolo: a seção do `TODO.md` · o módulo com a classe principal (`feature/…`, `core/…`, `app/…`) · o commit, quando há. "falta conferir…" é um teste que ficou pendente (emulador, servidor de IA).
+
+### Iron (`db6f961`)
+
+| Símbolo | Significado |
+|---|---|
+| ✅ pronto | O Iron já tem o necessário, ou o item não depende dele (rede, banco, regra do app) |
+| 🟡 com ajuste | A peça existe, mas falta um IR-nn ou um contorno no app para o item ficar como no web |
+| ⬜ falta | Sem um IR-nn ou um componente novo, o item não sai |
+| ➖ | Não se aplica ao desktop; a coluna Caminho diz a adaptação |
+
+A rede, o SQLite, a DPAPI e a mídia da chamada (`libwebrtc`, ADR 0004) são **app** ou **ext** e não pesam nesta coluna; os itens que dependem da mídia externa estão contados na §5.6.
+
+### Caminho
+
+`Componente` = do Iron · **app** = código nosso nos crates `conversa-*` (doc 07 §2) · **ext** = crate ou biblioteca de fora · **IR-nn** em negrito = pendência do Iron (doc 09) que o item espera; IR-nn sem negrito = risco ou melhoria que não bloqueia · "a conferir" = não verificado nem no código do Iron nem nos docs.
+
+### Fase (doc 07 §7)
+
+| Fase | Escopo |
+|---|---|
+| F0 | Fundação (app Iron vazio com tema, janela e bandeja; registro; sessão DPAPI; `ConversaApi`; `RealtimeClient` com reconexão; SQLite) |
+| F1 | Sessão e conversas (servidor, login, lista viva, contatos, grupos, "Sair", regra D14) |
+| F2 | Mensagens: núcleo (lista virtual, paginação, envio otimista, status, oculta, chamada, *links*, digitando, respostas de postagem) |
+| F3 | Anexos (imagens, áudios, vídeos, arquivos, visualizador, PDF, transcrição, arrastar e soltar, colar) |
+| F4 | Ações (menu, reações, responder, encaminhar, ocultar, menções, figurinhas, código e Markdown, agendar, votação, rascunho, resumos) |
+| F5 | Notificações e Windows (toasts com resposta, sons, "não perturbe", contador, piscar, iniciar com o Windows, instância única com *deep link*) |
+| F6 | Chamadas (`GerenciadorChamadas` + mídia do ADR 0004; tela por ação explícita, ponteiro, histórico) |
+| F7 | Restante (atividades, pesquisa, perfil, configurações, mapa) |
+| F8 | Extras e distribuição (janela de conversa separada, SIP, instalador assinado, atualização automática) |
+
+"—" = sem fase própria (coberto por outro item, ou não replicar). Célula com duas fases conta, no resumo, pela primeira.
+
+### Desktop hoje
+
+⬜ não feito (todas as linhas, hoje) · 🟡 feito em parte · ✅ feito, com evidência (§6) · ➖ não se aplica.
+
+---
+
+## 2. Matriz principal (178 funcionalidades)
+
+### 2.1 AUT — Autenticação, sessão, perfil (11)
+
+| ID | Funcionalidade | Prioridade | Kotlin | Iron | Caminho | Fase | Desktop hoje |
+|---|---|---|---|---|---|---|---|
+| AUT-01 | Login | P0 | ✅ 2.1 · `feature/auth` (`LoginTela`) | ✅ | form do Iron (`Edit`, `Button`); **app**: `conversa-rede` (`POST /login` com o `dispositivo_id` salvo) e `conversa-sessao` (token com DPAPI, DSK-23) | F1 | ⬜ |
+| AUT-02 | Cadastro ("Criar conta", escondido com o cadastro fechado) | P1 | ✅ 2.4 · `feature/auth` (`CadastroTela`) · `f427612` | ✅ | form; **app** (`GET /cadastro`) | F1 | ⬜ |
+| AUT-03 | Sessão resiliente (401 → login; outro erro → tenta de novo) | P0 | ✅ 1.8, 2.3 · `core/data` (`CicloSessao`, `SessaoRepositorio`) · falta conferir que não há notificação depois do logout | ✅ | **app**: interceptador do `reqwest`; no primeiro 401, fechar o WebSocket antes de tudo (DSK-35) | F1 | ⬜ |
+| AUT-04 | Registro do dispositivo (`PATCH /dispositivo`) | P1 ↓ | ✅ 2.2 · `core/data` (`AutenticacaoRepositorio`) | ✅ | **app**: nome do computador (≤ 50), `modelo: 'Desktop'`, versão do sistema (≤ 15) e `plataforma: 'Windows'`, sem `token_fcm` (doc 03 §7.12) | F1 | ⬜ |
+| AUT-05 | Logout ("Sair da conta") | P0 | ✅ 2.3 · `core/data` (`CicloSessao`) | ✅ | **app**: encerra a chamada, fecha o socket, apaga o token, limpa toasts e cache, mantém o `dispositivo_id`; diferente de "Sair do Conversa" (DSK-04) | F1 | ⬜ |
+| AUT-06 | Editar perfil (nome, e-mail) | P1 | ✅ 8.3 · `feature/config` (`PerfilTela`) · `143d8d6` | ✅ | form | F7 | ⬜ |
+| AUT-07 | Alterar senha | P1 | ✅ 8.3 · `143d8d6` | ✅ | form (`Edit` de senha) | F7 | ⬜ |
+| AUT-08 | Avatar (enviar, recortar, remover) | P1 | ✅ 8.3 · `core/data` (`PreparadorAvatar`) · `143d8d6` | ✅ | `OpenDialog`, `CropBox`, `ImageView`; JPEG 256×256 no **app** | F7 | ⬜ |
+| AUT-09 | Permissões do sistema do usuário (mostrar Sistema e Acessos) | P2 | ✅ 8.5 · `afd3269` | ✅ | **app** (`GET /usuario/permissoes`) | F7 | ⬜ |
+| AUT-10 | Ver perfil de outro usuário | P1 | ✅ 8.4 · `core/ui` (`PerfilUsuario`) · `4d53ba8` | ✅ | `SideSheet` ou form próprio | F7 | ⬜ |
+| AUT-11 | "Usuário desde" | P3 | ✅ 8.3–8.5 · `08e2e77` | ✅ | **app** | F7 | ⬜ |
+
+### 2.2 CON — Conversas (18)
+
+| ID | Funcionalidade | Prioridade | Kotlin | Iron | Caminho | Fase | Desktop hoje |
+|---|---|---|---|---|---|---|---|
+| CON-01 | Lista de conversas (avatar, presença, prévia, não lidas, fixadas, arquivadas, "Chamadas (N)", digitando e gravando) | P0 | ✅ 2.6 · `feature/conversas` (`ConversasTela`), `core/model` (`ListaConversas`) · `08e2e77`, `04c5c14` | ✅ | `VirtualList` com form de item, `Avatar` (`presence`), `Badge`, `ActivityIndicator` | F1 | ⬜ |
+| CON-02 | Filtro local e "Nova conversa" | P1 | ✅ 2.7 · `feature/conversas` (`NovaConversa`) | ✅ | `Edit` + `VirtualList` | F1 | ⬜ |
+| CON-03 | Fixar, desafixar e reordenar (arrastar) | P1 | ✅ 2.8 · `feature/conversas` | 🟡 | menu ✅; arrastar o item com a linha de posição (doc 03 §7.2): a conferir na `VirtualList` (não avaliado no doc 04); contorno "Mover para cima/baixo" | F1 | ⬜ |
+| CON-04 | Arquivar e desarquivar | P1 | ✅ 2.8 · `199ce1b` | ✅ | `PopupMenu`; seção "Arquivadas (N)" | F1 | ⬜ |
+| CON-05 | Menu de contexto da conversa | P1 | ✅ 2.8 | ✅ | `PopupMenu` no clique direito e no botão "Mais opções" do *hover* | F1 | ⬜ |
+| CON-06 | Obter ou criar conversa direta | P0 | ✅ 2.9 · `core/data` (`ConversasRepositorio`) | ✅ | **app** | F1 | ⬜ |
+| CON-07 | Criar grupo (nome, membros, imagem ou emoji) | P1 | ✅ 2.10 · `feature/conversas` (`CriarGrupo`) | ✅ | form, `EmojiPicker`, `OpenDialog`; Esc cancela | F1 | ⬜ |
+| CON-08 | Dados do grupo: renomear, adicionar e remover membros | P1 | 🟡 2.10 · `feature/conversas` (`Membros`) · remover outro membro ⛔ (S15) | ✅ | `SideSheet` "Dados do grupo" | F1 | ⬜ |
+| CON-09 | Cabeçalho do chat (avatar, presença, membros, digitando, botões) | P0 | ✅ 3.1 · `feature/chat` (`ChatTela`) | ✅ | `AppBar`, `Avatar`, `ActivityIndicator`; pesquisa no próprio cabeçalho (PES-01) | F2 | ⬜ |
+| CON-10 | Abrir a conversa em outra janela | P2 ↑ | ⬜ etapa 9 (Bubbles, avaliar) | ✅ | vários forms e instâncias do mesmo form, `remember_placement`; **app**: um processo, um socket, um cache (DSK-16, DSK-39) | F8 | ⬜ |
+| CON-11 | Contatos (relidos no WS 66 e na reconexão) | P0 | ✅ 2.9 · `core/data` (`ContatosRepositorio`) · `08e2e77` | ✅ | **app** | F1 | ⬜ |
+| CON-12 | Abrir a conversa pela notificação ou por âncora (`conversa://conversa/<id>?mensagem=<id>`) | P0 | ✅ 3.11 · `app/navegacao` · `2a4cc59` | 🟡 | clique no toast com o app aberto ✅ (`Notification`, `on_click`); `AppLink.on_link` ✅; repasse à instância aberta **IR-16**; registro do protocolo **IR-17**; clique com o app fechado **IR-19** | F2/F5 | ⬜ |
+| CON-13 | Conversa atualizada em tempo real (WS 40) | P0 | ✅ 2.6 · `core/data` (`SyncManager`) | ✅ | **app** (`RealtimeClient` sobre **ext** `tokio-tungstenite`) | F1 | ⬜ |
+| CON-14 | Resumo da conversa por IA | P2 | ✅ 8.8 · `feature/chat` (`ResumoConversa`) · `110f742` · falta conferir com um servidor de IA | ✅ | `SideSheet`; só com `recursos.ia` | F4 | ⬜ |
+| CON-15 | Imagem ou emoji do grupo | P2 | ✅ 2.10 · `feature/conversas` (`EscolhaAvatarGrupo`) · `04c5c14`, `943dbdb` | ✅ | `EmojiPicker`, `OpenDialog`, `Avatar` | F1 | ⬜ |
+| CON-16 | Conversa com bot de IA (pílula "Bot") | P2 | ✅ 2.9 · `9594d53` | ✅ | `Chip` | F1 | ⬜ |
+| CON-17 | Pastas de mensagens na direta (criar, renomear, cor, compartilhar, excluir; WS 67) | P2 | ✅ 7.14 · `feature/chat` (`Pastas`) · `2a58133` | ✅ | `SideSheet`, `ColorPicker` | F4 | ⬜ |
+| CON-18 | Sugestões de pasta pela IA | P3 | ✅ 7.14 · `b8695b5` · falta conferir com um servidor de IA | ✅ | — | F4 | ⬜ |
+
+### 2.3 MSG — Mensagens: exibição e leitura (26)
+
+| ID | Funcionalidade | Prioridade | Kotlin | Iron | Caminho | Fase | Desktop hoje |
+|---|---|---|---|---|---|---|---|
+| MSG-01 | Carregamento e paginação nos dois sentidos | P0 | ✅ 3.2 · `core/data` (`MensagensRepositorio`), `core/ui` (`ManterNoTopo`) | 🟡 | `VirtualList` + **IR-01** (abrir no fim, carregar no topo sem a tela pular) | F2 | ⬜ |
+| MSG-02 | Separadores de dia e nome do remetente no grupo | P0 | ✅ 3.6 | ✅ | item próprio na `VirtualList` | F2 | ⬜ |
+| MSG-03 | Linha "Últimas" (não lidas) | P1 | ✅ 3.9 | ✅ | item na lista; regra do foco da janela (doc 03 §7.11) | F2 | ⬜ |
+| MSG-04 | Marcar como visualizada (só as visíveis, com a janela focada) | P0 | ✅ 3.8 | 🟡 | `VirtualList` (`visible()`) e o foco do form ✅; sessão bloqueada e ausência **IR-18** (contorno pelo `hwnd`) | F2 | ⬜ |
+| MSG-05 | "Ir para o final" e "Há novas mensagens" | P1 | ✅ 3.9 | 🟡 | **IR-01** (seguir o fim); `Badge` | F2 | ⬜ |
+| MSG-06 | Ir para uma mensagem (contexto e destaque) | P1 | ✅ 7.5 · `2a4cc59`, `923297f` | 🟡 | **IR-01** (`scroll_to` com deslocamento; inserir no topo sem pular); faixa com `Ui::animate` | F4 | ⬜ |
+| MSG-07 | Classificação das bolhas (oculta, chamada, imagem, figurinha, código, emoji, referência, curta, padrão) | P0 | ✅ 3.3 · `feature/chat` (`Bolhas`), `core/model` (`Mensagem`) | 🟡 | um form de item por tipo de bolha; altura **IR-02** (contorno: cálculo no app); texto **IR-03** (contorno: `Label` sem seleção); GIF animado **IR-11** (contorno: primeiro quadro) | F2–F4 | ⬜ |
+| MSG-08 | Ícone de status (enviando → ✓ → ✓✓ → ✓✓ azul) | P0 | ✅ 3.8 | ✅ | `Icon` | F2 | ⬜ |
+| MSG-09 | Detalhe do status (quem recebeu, viu, ouviu) | P2 | ✅ 7.10 · `feature/chat` (`StatusEAgendamento`) · `f3cab38` | ✅ | popup no *hover* de 300 ms (`Timer` + form; doc 03 §7.4) | F4 | ⬜ |
+| MSG-10 | Status em tempo real (WS 3) | P0 | ✅ 3.8 | ✅ | **app** | F2 | ⬜ |
+| MSG-11 | Links clicáveis | P1 | ✅ 3.9 | ⬜ | **IR-03** (trechos clicáveis no texto da bolha) | F2 | ⬜ |
+| MSG-12 | Menções `@[Nome](id)` (cartão no *hover*, clique abre a direta) | P1 | ✅ 7.7 · `core/model` (`Mencoes`) · `76a7357` | ⬜ | **IR-03** (menção destacada e clicável); cartão no *hover*: popup do app | F4 | ⬜ |
+| MSG-13 | Mensagem de chamada (tipo 6) | P0 | ✅ 3.5 | ✅ | form de bolha | F2 | ⬜ |
+| MSG-14 | Mensagem só de emojis (fonte grande) | P2 | ✅ 3.3 | ✅ | emoji colorido pelo Direct2D (risco no modo de texto `core`: IR-13) | F2 | ⬜ |
+| MSG-15 | Blocos de código (realce, copiar, recolher, Markdown, Mermaid) | P1 (código e Markdown) · P2 (Mermaid) | ✅ 7.9 · `feature/chat` (`BlocoCodigo`, `DiagramaMermaid`) · `74ce225`, `26f4ea2`, `cba9d66` | 🟡 | `Markdown` (realce de 9 linguagens, Copiar) + **IR-03** (altura automática; linguagens que faltam); Mermaid **IR-10** | F4 | ⬜ |
+| MSG-16 | Mensagem oculta ("Mensagem oculta", revelar com clique, Enter ou Espaço) | P0 | ✅ 3.4 | ✅ | form de bolha | F2 | ⬜ |
+| MSG-17 | Agendadas (relógio no campo, folha "Mensagens agendadas") | P2 | ✅ 7.10 · `f3cab38` | ✅ | `SideSheet` | F4 | ⬜ |
+| MSG-18 | Modo conexão lenta | P3 | ✅ 4.10 · `core/data` (`EconomiaDados`) · `d9d03f1` | ➖ | não há `navigator.connection` no desktop: omitir ou opção manual "baixar mídia só ao clicar" (doc 03 §7.10); rede tarifada pela WinRT: a conferir | F3 | ⬜ |
+| MSG-19 | Citação de resposta e de encaminhada (recursiva até 5) | P1 | ✅ 7.5 · `2a4cc59` | ✅ | forms aninhados no item | F4 | ⬜ |
+| MSG-20 | Bolha de votação (tipo 8, WS 62) | P1 (marcador P0) | ✅ 7.12 · `feature/chat` (`BolhaEnquete`) · `b6d8631` | ✅ | controles comuns (`ProgressBar`, `CheckBox`) | F4 (marcador F2) | ⬜ |
+| MSG-21 | Confirmação de leitura na bolha (WS 8, WS 65) | P1 | ✅ 3.8 · `32de350` | ✅ | `Chip` | F2 | ⬜ |
+| MSG-22 | Postagem em grupo com as respostas embaixo (WS 64) | P0 (contador) · P1 | ✅ 7.13 · `feature/chat` (`BolhaPostagem`) · `2033b39`; o contador (FC-316) na 8.7 | ✅ | form de bolha | F2 (contador) · F4 | ⬜ |
+| MSG-23 | Marcas das pastas na bolha | P3 | ✅ 7.14 · `2a58133` | ✅ | — | F4 | ⬜ |
+| MSG-24 | Pasta aberta por cima do chat | P2 | ✅ 7.14 · `2a58133` | ✅ | `VirtualList` (50 por página) | F4 | ⬜ |
+| MSG-25 | Localização e trajeto na conversa (tipo 9) | P1 | ✅ 4.12 · `feature/chat` (`LocalizacaoNaConversa`, `Mapa`) · `eaa4f42` | 🟡 | `MapView` (OpenStreetMap, marcadores) ✅; o trajeto é a **IR-29**: o `MapView` não desenha linha (conferido em `iron-controls-charts/src/map.rs`, só marcadores); satélite: a conferir | F7 | ⬜ |
+| MSG-26 | Tabelas CSV e TSV nos blocos de código | P3 | ✅ 7.9 · `core/model` (`TabelaCsv`) · `9db5551` | 🟡 | tabela do `Markdown` + **IR-03**; conversão no **app** (porte do `TabelaCsv`) | F4 | ⬜ |
+
+### 2.4 ENV — Composição e ações (30)
+
+| ID | Funcionalidade | Prioridade | Kotlin | Iron | Caminho | Fase | Desktop hoje |
+|---|---|---|---|---|---|---|---|
+| ENV-01 | Enviar texto (otimista, fila, reenviar) | P0 | ✅ 3.7 · `core/data` (`EnvioMensagens`) | 🟡 | `Memo` + **IR-06** (Enter envia, altura automática; contorno `on_key_down` + `suppress_key`); IME: IR-05 (P2) | F2 | ⬜ |
+| ENV-02 | Atalhos de emoji (`:)` → 🙂) | P2 ↑ | ✅ 7.11 · `core/model` (`Atalhos`) · `c2a31d6` | ✅ | `on_change` do `Memo` | F4 | ⬜ |
+| ENV-03 | Seletor de emoji | P2 ↑ | ✅ teclado do sistema; nas reações, `core/ui` (`SeletorEmojis`) · `5d17a71` | 🟡 | `EmojiPicker` + **IR-13** (lista do web, sem tons de pele) | F4 | ⬜ |
+| ENV-04 | Figurinhas Lottie (pacote Noto, `noto/<nome>`) | P1 | ✅ 7.8 · `core/model` (`Figurinhas`) · `61d6a2c`, `a7a6c8a` | 🟡 | `Lottie` + **IR-14** (conferir o pacote do web; evento de fim) | F4 | ⬜ |
+| ENV-05 | Menções no campo (`@` → lista) | P1 | ✅ 7.7 · `76a7357` | 🟡 | **IR-06** (sugestões no cursor, destaque no campo) | F4 | ⬜ |
+| ENV-06 | Responder | P0 | ✅ 7.3 · `cdfb8cf` | ✅ | faixa acima do campo | F4 | ⬜ |
+| ENV-07 | Responder no privado | P2 | ✅ 7.6 · `19add2b` | ✅ | — | F4 | ⬜ |
+| ENV-08 | Encaminhar | P1 | ✅ 7.6 · `feature/chat` (`Encaminhar`) · `19add2b` | ✅ | form de destino | F4 | ⬜ |
+| ENV-09 | Colar texto longo → janela de código; texto com cara de código entra cercado | P2 ↑ | ✅ 7.11 · `core/model` (`PareceCodigo`) · `c2a31d6` | 🟡 | texto ✅ (`get_text`); o evento de colar no `Memo` e a tabela colada (HTML) **IR-04** (contorno: Ctrl+V no `on_key_down`) | F4 | ⬜ |
+| ENV-10 | Janela "Inserir código" | P2 ↑ | ✅ 7.11 · `feature/chat` (`InserirCodigo`) | ✅ | `Memo` monoespaçado + `ComboBox`; Ctrl+Enter envia | F4 | ⬜ |
+| ENV-11 | Colar imagem (captura de tela) | P1 ↑ | ✅ 4.10 · `d9d03f1` | ⬜ | **IR-04** (imagem na área de transferência) | F3 | ⬜ |
+| ENV-12 | Atalhos de teclado do campo (Enter, Shift+Enter, Tab, letra fora do campo) | P1 ↑ | ➖ não previsto (teclado físico) | ✅ | `key_preview`, `on_key_down`, `suppress_key` | F2 | ⬜ |
+| ENV-13 | Agendar mensagem (`visivel_em`) | P2 | ✅ 7.10 · `core/model` (`Agendamento`) · `f3cab38` | ✅ | `Calendar` e `TimePicker` existem no catálogo do Iron (`iron-build`); o comportamento: a conferir (não avaliados no doc 04) | F4 | ⬜ |
+| ENV-14 | Cancelar agendada | P2 | ✅ 7.4, 7.10 · `f3cab38` | ✅ | — | F4 | ⬜ |
+| ENV-15 | Digitando (enviar e receber) | P1 | ✅ 3.10 | ✅ | `ActivityIndicator` (`dots`), desligado ao parar | F2 | ⬜ |
+| ENV-16 | Gravando áudio (indicador) | P1 | ✅ 4.6 · `399bae5` | ✅ | `ActivityIndicator` | F3 | ⬜ |
+| ENV-17 | Reações (até 5 por pessoa, chips, "+N", quem reagiu) | P0 | ✅ 7.2 · `core/model` (`Reacoes`) · `52d6d03`, `5d17a71` | 🟡 | `Chip`, `PopupMenu` ✅; "Mais emojis": `EmojiPicker` + **IR-13**; *tooltip* com foto: popup do app | F4 | ⬜ |
+| ENV-18 | Ocultar mensagem (com confirmação) | P0 | ✅ 7.4 · `52d6d03` | ✅ | `confirm` com o foco em Cancelar | F4 | ⬜ |
+| ENV-19 | Copiar (texto, imagem) | P1 | ✅ 7.6 · `52d6d03` | 🟡 | texto ✅ (`set_text`); trecho selecionado **IR-03**; imagem **IR-04** | F4 | ⬜ |
+| ENV-20 | Menu de ações da mensagem (clique direito, Ctrl + clique direito, botão no *hover*) | P0 | ✅ 7.1 · `feature/chat` (`AcoesMensagem`) · `52d6d03` | ✅ | `PopupMenu`; barra de reações num popup do app (doc 03 §7.4) | F4 | ⬜ |
+| ENV-21 | Campo de mensagem rico (anexo, figurinha e menção no meio do texto) | P1 | ⛔ 4.11 · decisão FC-416 | ⬜ | o `RichEditor` não tem peças nem menção: **IR-30** (P2); antes, `Memo` + fila de anexos (doc 04 §3.4) | F3 | ⬜ |
+| ENV-22 | Criar votação (só em grupo) | P1 | ✅ 7.12 · `feature/chat` (`NovaVotacao`) · `b6d8631` | ✅ | form | F4 | ⬜ |
+| ENV-23 | Rascunho por conversa | P1 ↑ | ✅ 7.11 · `core/data` (`RascunhosRepositorio`) · `217be62`, `d615b0b` | ✅ | **app** (SQLite) | F4 | ⬜ |
+| ENV-24 | Pedir confirmação de leitura no envio | P1 | ✅ 3.8 · `32de350` | ✅ | — | F2 | ⬜ |
+| ENV-25 | Sugestão de texto da IA (Tab aceita, Esc descarta) | P3 | ✅ 8.8 · `feature/chat` (`SugestaoIa`) · `f392ce4` · falta conferir com um servidor de IA | 🟡 | texto-fantasma no cursor do `Memo`: a conferir (não avaliado no doc 04); contorno: chip acima do campo, como o Kotlin | F7 | ⬜ |
+| ENV-26 | Criar postagem em grupo | P1 | ✅ 7.13 · `2033b39` | ✅ | — | F4 | ⬜ |
+| ENV-27 | Pedir confirmação depois do envio (até 24 h) | P2 | ✅ 7.1 · `32de350` | ✅ | — | F4 | ⬜ |
+| ENV-28 | Código como peça no campo | P3 | ⛔ 4.11 · decisão FC-416 | ⬜ | depende do campo rico (ENV-21) | F4 | ⬜ |
+| ENV-29 | Selecionar mensagens e pôr na pasta (arrastar, Ctrl, Esc) | P2 | ✅ 7.14 · `2a58133` (toque longo › "Selecionar") | 🟡 | seleção de vários itens na `VirtualList` com arraste e Ctrl: a conferir (não avaliado no doc 04) | F4 | ⬜ |
+| ENV-30 | Enviar localização ou trajeto | P2 | ✅ 4.12 · `feature/chat` (`EnviarLocalizacao`) · `e0d3300` | 🟡 | `MapView` ✅; trajeto sem linha (IR-29); "minha posição": a API de localização do Windows, a conferir | F7 | ⬜ |
+
+### 2.5 ANX — Anexos e mídia (20)
+
+| ID | Funcionalidade | Prioridade | Kotlin | Iron | Caminho | Fase | Desktop hoje |
+|---|---|---|---|---|---|---|---|
+| ANX-01 | Fila de anexos (no web, substituída pelo ENV-21) | P0 | ✅ 4.2 · `feature/chat` (`Anexos`) · `389e66d` | ✅ | `OpenDialog` (vários), `ImageView` | F3 | ⬜ |
+| ANX-02 | Upload com SHA-256 (sem repetir), URL assinada e progresso | P0 | ✅ 4.1 · `core/data` (`AnexosRepositorio`) | ✅ | `ProgressBar` e o progresso no `Taskbar`; **app** (`sha2`, envio em *streaming*); com upload ativo, confirmar ao fechar a janela principal (no lugar do `beforeunload`, doc 03 §7.8) | F3 | ⬜ |
+| ANX-03 | Tipo de conteúdo por arquivo (gravação = 5) | P0 | ✅ 4.2 · `389e66d` | ✅ | **app** | F3 | ⬜ |
+| ANX-04 | Visualizador de imagens e vídeos (galeria, zoom, legenda) | P0 | ✅ 4.4 · `0168bd6`, `b3bcb0c` | ⬜ | **IR-12** (contorno: abrir no programa do sistema); vídeo pelo `VideoPlayer` | F3 | ⬜ |
+| ANX-05 | Vídeo na conversa (prévia e play) | P1 | ✅ 4.4 · `0168bd6` | 🟡 | MP4/H.264 pelo `VideoPlayer` ✅; WebM da câmera do web **IR-07**; miniatura do primeiro quadro: a conferir | F3 | ⬜ |
+| ANX-06 | Visualizador de PDF | P2 | ✅ 4.10 · `feature/chat` (`VisualizadorPdf`) · `d9d03f1` | ✅ | `DocViewer` | F3 | ⬜ |
+| ANX-07 | HTML isolado | P3 | ✅ 4.10 · `d9d03f1` | ✅ | navegador padrão a partir de um arquivo temporário (`AppLink.open_url`), sem token nem cookies da sessão, com "Ver fonte" no app (doc 03 §7.12) | F3 | ⬜ |
+| ANX-08 | Markdown e Mermaid em blocos (= MSG-15) | P2 | ✅ = MSG-15 (7.9) | 🟡 | = MSG-15 (**IR-03**, **IR-10**) | F4 | ⬜ |
+| ANX-09 | Download (salvar, abrir) | P0 | ✅ 4.7 · `core/data` (`DownloadsRepositorio`) | ✅ | `SaveDialog`; **app**: copiar do cache, Mark-of-the-Web, identificador validado (DSK-31); arrastar para o Explorer: IR-27 (P3) | F3 | ⬜ |
+| ANX-10 | Player de áudio (um por vez, posição, onda, "não ouvido") | P0 | ✅ 4.5 · `core/media` (`PlayerAudio`) · `1ceaad0`, `2f0b29d` | ⬜ | `MediaPlayer` e `Waveform` ✅ para M4A e MP3; **IR-07**: a voz gravada no web (`audio/webm`, Opus) não toca | F3 | ⬜ |
+| ANX-11 | Gravação de áudio (segurar, travar, pausar, ouvir antes) | P0 | ✅ 4.6 · `core/media` (`GravadorAudio`) · `399bae5`, `2f0b29d` | 🟡 | `Microphone`, `RecordButton`, `LevelMeter` ✅; só grava WAV na memória: **IR-08** (comprimido) | F3 | ⬜ |
+| ANX-12 | Transcrição de áudio | P1 | ✅ 4.8 · `f5d1501`, `db8bc35` | ✅ | — | F3 | ⬜ |
+| ANX-13 | Página de Anexos (filtros, grade, paginação) | P2 | 🟡 8.6 · `feature/chat` (`AnexosDaConversaTela`) · falta a de todas as conversas (FC-424) | ✅ | `VirtualList` em grade (`columns`) | F7 | ⬜ |
+| ANX-14 | URLs assinadas e renovação | P0 | ✅ 4.3 | ✅ | **app** | F3 | ⬜ |
+| ANX-15 | Pré-visualização de imagem antes de enviar | P3 | ✅ a fila de anexos mostra a prévia (4.2) | ✅ | `ImageView` | — | ⬜ |
+| ANX-16 | Visualizador do Office (`.docx`, `.xlsx`, `.pptx`) | P3 | ➖ no celular, "Abrir com…" | 🟡 | `DocViewer` (planilhas; DOCX e ODT só o texto; sem PPTX); o resto abre no programa do sistema; visualizador próprio ou programa do sistema: decisão (doc 03 §7.12) | F3 | ⬜ |
+| ANX-17 | Espaço usado | P3 | ✅ 8.3 · `feature/config` (`Armazenamento`) · `08e2e77` | ✅ | — | F7 | ⬜ |
+| ANX-18 | Velocidade do áudio (1x a 3x) | P3 | ✅ 4.5 · `08e2e77` | 🟡 | **IR-09** | F8 | ⬜ |
+| ANX-19 | Áudios em sequência | P3 | ✅ 4.5 · `core/model` (`AudiosEmSequencia`) · `8935111` | ✅ | `on_end` do `MediaPlayer` (`iron-media/src/components.rs:95`) | F3 | ⬜ |
+| ANX-20 | Câmera no "+": foto ou vídeo, com prévia e legenda | P3 | ✅ 4.2 · `feature/chat` (`CameraDoCampo`) · `0128e8a` | 🟡 | `CameraView`: foto ✅; vídeo com áudio **IR-08** | F3 | ⬜ |
+
+### 2.6 PES — Pesquisa (2)
+
+| ID | Funcionalidade | Prioridade | Kotlin | Iron | Caminho | Fase | Desktop hoje |
+|---|---|---|---|---|---|---|---|
+| PES-01 | Pesquisa na conversa (inclui os chats das ligações) | P1 | ✅ 8.2 · `feature/chat` (`PesquisaNaConversa`) · `28cef66`, `923297f` | 🟡 | `Edit` no cabeçalho e `Label` com `highlight` ✅; ir até o resultado **IR-01** | F7 | ⬜ |
+| PES-02 | Pesquisa em todos os chats | P1 | ✅ 8.2 · `feature/pesquisa` (`PesquisaTela`) · `28cef66` | ✅ | `VirtualList`, `Label` com `highlight` | F7 | ⬜ |
+
+### 2.7 CHA — Chamadas (27)
+
+| ID | Funcionalidade | Prioridade | Kotlin | Iron | Caminho | Fase | Desktop hoje |
+|---|---|---|---|---|---|---|---|
+| CHA-01 | Iniciar chamada de voz ou de vídeo | P0 | ✅ 6.4 · `feature/chamada` (`Ligar`, `GerenciadorChamadas`), `core/webrtc` · `cf43b1f` | ✅ | botões; mídia pela **ext** `libwebrtc` (ADR 0004, protótipo P3) | F6 | ⬜ |
+| CHA-02 | Iniciar compartilhando a tela | P3 | ⬜ etapa 9 | 🟡 | seletor de tela no **app**; captura pela **ext** (`desktop_capturer` da libwebrtc); vídeo **IR-25** | F6 | ⬜ |
+| CHA-03 | Chamada recebida (toque, aviso, janela, 30 s) | P0 | ✅ 6.5 · `feature/chamada` (`SistemaChamada`) | 🟡 | form próprio `topmost` e toque em loop ✅; toast de chamada **IR-19**; piscar **IR-20** | F6 | ⬜ |
+| CHA-04 | Atender (sem mídia se falhar; "Atender só assistindo") | P0 | ✅ 6.5 | ✅ | mídia pela **ext** `libwebrtc` | F6 | ⬜ |
+| CHA-05 | Recusar | P0 | ✅ 6.5 | ✅ | **app** | F6 | ⬜ |
+| CHA-06 | Ocupado → recusa automática com `nao_atendeu` | P0 | ✅ 6.6 · `ceeec72` | ✅ | **app** (`conversa-chamada`) | F6 | ⬜ |
+| CHA-07 | Atendida ou recusada em outro aparelho (WS 53/54) | P0 | ✅ 6.6 · `ceeec72` | ✅ | **app** | F6 | ⬜ |
+| CHA-08 | Chamadas pendentes ao conectar (> 25 s → perdida) | P0 | ✅ 6.6 · `ceeec72` | ✅ | **app** | F6 | ⬜ |
+| CHA-09 | Cancelar enquanto chama | P0 | ✅ 6.2 · `ceeec72` | ✅ | **app** | F6 | ⬜ |
+| CHA-10 | Entrada e saída dos outros, fim, sincronização a cada 4 s | P0 | ✅ 6.7 · `ceeec72` | ✅ | **app** | F6 | ⬜ |
+| CHA-11 | Controles (microfone, câmera, saída, sair; "Conectando o vídeo...") | P0 | ✅ 6.9 · `feature/chamada` (`TelaChamada`) · `5b4032f` · falta o teste com TalkBack em aparelho | 🟡 | botões e `Switch` ✅; vídeo nos tiles **IR-25**; mídia pela **ext** `libwebrtc` | F6 | ⬜ |
+| CHA-12 | Modos de exibição (grade, destaque, tela única) | P1 | ✅ 6.11 · `cf43b1f` | 🟡 | layout dos tiles ✅; vídeo **IR-25** (quadros da **ext** `libwebrtc`) | F6 | ⬜ |
+| CHA-13 | Janela flutuante e barra da chamada | P1 | ✅ 6.12 (Picture-in-Picture) · `add5196` | ✅ | form `topmost`, sem borda (`TitleBar`), arrastável e redimensionável (doc 03 §7.6) | F6 | ⬜ |
+| CHA-14 | Adicionar participante | P1 | ✅ 6.13 | ✅ | — | F6 | ⬜ |
+| CHA-15 | Compartilhar a tela (com o áudio do sistema) | P2 ↑ | ⬜ etapa 9 | 🟡 | captura pela **ext** (`desktop_capturer` da libwebrtc; áudio do sistema por *loopback*: a conferir); seletor no **app**; vídeo **IR-25** | F6 | ⬜ |
+| CHA-16 | Troca de áudio para vídeo (WS 56, "Apenas assistir / Transmitir também", 15 s) | P1 | ✅ 6.11 · `cf43b1f`, `af5d9e1` | 🟡 | diálogo com prazo ✅; vídeo **IR-25** (câmera pela **ext** `libwebrtc`) | F6 | ⬜ |
+| CHA-17 | Ponteiro remoto (WS 57; `escolhendo`, `vendo`) | P2 | ✅ 6.13 · `5b4032f` | 🟡 | enviar com o mouse ✅; desenhar por cima do vídeo **IR-25** | F6 | ⬜ |
+| CHA-18 | Chat da chamada | P2 | ✅ 6.13 · `18495c2` | ✅ | painel lateral (`Splitter`, `SideSheet`) | F6 | ⬜ |
+| CHA-19 | Indicador de fala | P2 | ✅ 6.13 · `core/webrtc` (`DetectorDeFala`) | ✅ | anel no tile e no `Avatar`; nível pela **ext** (`audioLevel` da `libwebrtc`) | F6 | ⬜ |
+| CHA-20 | Qualidade da chamada (ruído, eco, ganho, bitrate, resolução, fps) | P2 | ✅ 8.5 · `feature/config` (`QualidadeChamadas`) · `705ee2e` | ✅ | form; o cancelamento de eco em si é obrigatório (doc 07 §8, critério 6) e vem da **ext** (APM da `libwebrtc`) | F7 | ⬜ |
+| CHA-21 | Somente recepção | P2 | ✅ 6.13 | ✅ | mídia pela **ext** `libwebrtc` | F6 | ⬜ |
+| CHA-22 | Histórico de chamadas (abas, filtros, "ligar de novo") | P0 | ✅ 6.10 · `feature/chamada` (`HistoricoChamadas`) · `b952923` | ✅ | `TabControl`, `VirtualList` | F6 | ⬜ |
+| CHA-23 | Áudio remoto estável (independe da janela) | P0 | ✅ 6.12 · `add5196` | ✅ | **ext** (ADM da `libwebrtc`, WASAPI) | F6 | ⬜ |
+| CHA-24 | Chat completo da chamada | P2 | ✅ 6.13 · `3a9f39d` | ✅ | o form do chat num painel (`Frame`); depende do MSG-01 (IR-01) | F6 | ⬜ |
+| CHA-25 | Convidados fora da chamada na grade ("Chamando...", "Chamar de novo") | P2 | ✅ 6.13 · `15844e4` | ✅ | tiles | F6 | ⬜ |
+| CHA-26 | Chat da ligação só leitura (bolha e histórico) | P2 | ✅ 3.5, 6.10 · `e773a8e` | ✅ | — | F6 | ⬜ |
+| CHA-27 | Chamada já conectada enquanto toca (pré-conexão) | P2 ↑ | 🟡 6.x (FC-729) · `f2e2b10`: atende já publicando; não prepara a chamada durante o toque | ✅ | **app** (`GerenciadorChamadas`; doc 03 §5.10) com a **ext** `libwebrtc`; decisão: publicar enquanto toca abre microfone e câmera antes de atender; o mínimo é pré-assinar mudo e publicar no clique (doc 03 §7.12) | F6 | ⬜ |
+| **Gravação** | Publicar o vídeo em H264/VP9 (o MediaMTX não grava VP8) | P0 | ✅ 6.1 · `cf43b1f` | ✅ | **ext** `libwebrtc` (preferência de codec; doc 07 §3.7) | F6 | ⬜ |
+
+> A linha **Gravação** não é um ID do doc 03 (vem da matriz do Android) e fica fora das contagens.
+
+### 2.8 SIP — Telefonia (ramal) (6)
+
+| ID | Funcionalidade | Prioridade | Kotlin | Iron | Caminho | Fase | Desktop hoje |
+|---|---|---|---|---|---|---|---|
+| SIP-01 | Ramal (só leitura: ramal, estado do registro, "Reconectar") | P2 | ⬜ etapa 9 | ✅ | form | F8 | ⬜ |
+| SIP-02 | Registro automático | P3 | ⬜ etapa 9 · spike Linphone × PJSIP pendente | ✅ | **ext**: pilha SIP sobre WSS — a conferir (não há decisão; nada de GPL ligado, D19) | F8 | ⬜ |
+| SIP-03 | Discador com DTMF | P3 | ⬜ etapa 9 | ✅ | form pequeno `topmost` e arrastável (doc 03 §7.7) | F8 | ⬜ |
+| SIP-04 | Chamada SIP recebida | P3 | ⬜ etapa 9 | ✅ | a janela de chamada recebida (CHA-03); mídia pela **ext** `libwebrtc` | F8 | ⬜ |
+| SIP-05 | Mídia do SIP pelo STUN e TURN do PABX | P3 | ⬜ etapa 9 | ✅ | **ext** `libwebrtc` | F8 | ⬜ |
+| SIP-06 | Ramal de cada pessoa pelo administrador (permissão `sip`) | P3 | ⬜ etapa 9 (FC-817) | ✅ | form | F8 | ⬜ |
+
+### 2.9 NOT — Notificações (6)
+
+| ID | Funcionalidade | Prioridade | Kotlin | Iron | Caminho | Fase | Desktop hoje |
+|---|---|---|---|---|---|---|---|
+| NOT-01 | Som de mensagem (menos a conversa aberta e focada, e as arquivadas) | P0 | ✅ 5.4 · `app/notificacoes` (`NotificadorMensagens`) · `199ce1b` | ✅ | `MediaPlayer` (`notification.mp3`); "janela focada" pelo foco do form (doc 03 §7.11) | F5 | ⬜ |
+| NOT-02 | Notificação por conversa (título, corpo resumido, avatar, ações) | P0 | ✅ 5.4 · `ef281e4`, `6f9a298` | 🟡 | `Notification` (toast, substituir por id, `on_click`) ✅; "Responder" digitado **IR-19**; AUMID **IR-23** | F5 | ⬜ |
+| NOT-03 | Fechar a notificação ao ler ou arquivar | P1 | ✅ 5.6 · `199ce1b` | ✅ | `cancel(id)` do toast (`iron-platform-winit/src/notify.rs:131`); tirar da Central de Notificações: a conferir | F5 | ⬜ |
+| NOT-04 | Avisos com o app em segundo plano (no web e no Android: push FCM) | P1 ↓ | 🟡 5.9 (A): conexão própria em segundo plano, `f4a9be3`; FCM ⛔ (5.1) | ➖ | sem FCM no desktop: app residente na bandeja (DSK-03, DSK-08) com o socket aberto e *polling* com o socket fechado pela regra D14 (DSK-36) | F5 | ⬜ |
+| NOT-05 | Notificação de chamada | P0 | ✅ 6.5 · `ceeec72` | 🟡 | janela `topmost` ✅; toast de chamada **IR-19**; piscar **IR-20** | F6 | ⬜ |
+| NOT-06 | Pedido de permissão (notificação, microfone, câmera) | P2 ↓ | ✅ 5.3 e a tela Permissões (8.5, `ee1237c`) | ➖ | app Win32 não tem pedido de permissão por app: estado na Privacidade do Windows e `ms-settings:` (CFG-04) | F7 | ⬜ |
+
+### 2.10 PRE — Presença (3)
+
+| ID | Funcionalidade | Prioridade | Kotlin | Iron | Caminho | Fase | Desktop hoje |
+|---|---|---|---|---|---|---|---|
+| PRE-01 | Presença: ativo, ausente, offline (`GET /contatos/presenca`, WS 60) | P0 | ✅ 2.11 · `core/data` (`PresencaRepositorio`) · `c7bef01` | ✅ | `Avatar` (`presence`) | F1 | ⬜ |
+| PRE-02 | Presença enviada pelo cliente (WS 63) e o próprio status | P0 ↑ | ✅ 2.11 · `core/data` (`UsoDoApp`) · `c7bef01`, `7726b40` | ⬜ | **IR-18** (bloqueio, ociosidade, suspensão; contorno pelo `hwnd`); janela visível, minimizada ou na bandeja pelo form; regra no **app** (DSK-34) | F1 | ⬜ |
+| PRE-03 | "Visto por último" e "nesta conversa" | P2 | ✅ 2.11 · `7726b40` | ✅ | — | F1 | ⬜ |
+
+### 2.11 ATV — Atividades (5)
+
+| ID | Funcionalidade | Prioridade | Kotlin | Iron | Caminho | Fase | Desktop hoje |
+|---|---|---|---|---|---|---|---|
+| ATV-01 | Tela de atividades | P1 | ✅ 8.1 · `feature/atividades` (`AtividadesTela`) · `84a6ec3`, `2219208` | ✅ | `VirtualList` | F7 | ⬜ |
+| ATV-02 | Contador de novas (WS 61) | P1 | ✅ 8.1 · `84a6ec3` | ✅ | `Badge` na `NavigationRail` | F7 | ⬜ |
+| ATV-03 | Gerar chamada perdida (`nao_atendeu: true`) | P0 | ✅ 6.5, 6.6 · `ceeec72` | ✅ | **app** | F6 | ⬜ |
+| ATV-04 | Concluir a atividade à mão | P1 | ✅ 8.1 · `2219208` | ✅ | — | F7 | ⬜ |
+| ATV-05 | Reação vista na tela conclui a atividade | P1 | ✅ 8.1 · `2219208` | ✅ | `VirtualList` (`visible()`) | F7 | ⬜ |
+
+### 2.12 CFG — Configurações e administração (14)
+
+| ID | Funcionalidade | Prioridade | Kotlin | Iron | Caminho | Fase | Desktop hoje |
+|---|---|---|---|---|---|---|---|
+| CFG-01 | Configurações (menus e abas; no desktop, mais Servidor, Notificações e sons, Inicialização) | P1 | ✅ 8.5 · `feature/config` (`ConfiguracoesTela`) · `afd3269` | ✅ | `NavigationRail` ou `TabControl`; Ctrl+, abre (DSK-12) | F7 | ⬜ |
+| CFG-02 | Tema claro e escuro | P2 | ✅ 8.5 · `5214cce` (padrão Claro) | 🟡 | paleta clara e escura ✅; seguir o Windows **IR-15** | F7 | ⬜ |
+| CFG-03 | Dispositivos (sessão atual; microfones, saídas, câmeras) | P3 | ⬜ fora do TODO (P3) | ✅ | listar: `input_devices`, `AudioOutput`, `cameras()`; "Sessão atual" com o nome do computador, "Desktop", a versão e a plataforma. Para a paridade basta listar (o web não escolhe; doc 03 §7.9); escolher é o DSK-30 | F7 | ⬜ |
+| CFG-04 | Permissões | P2 ↓ | ✅ 8.5 · `feature/config` (`PermissoesTela`) · `ee1237c` | ✅ | **app**: estado da Privacidade do Windows e botões `ms-settings:` (`AppLink.open_url`); ler o estado: a conferir (doc 03 §7.9) | F7 | ⬜ |
+| CFG-05 | Cores personalizadas | P3 | ➖ só as cores do `cores.md` | ✅ | paleta em execução (`ui.set_palette`); doc 03 §7.9: paridade mínima claro/escuro, com a permissão `cores`; regra do projeto: só as cores de `docs/design/cores.md` | F8 | ⬜ |
+| CFG-06 | Qualidade das chamadas (= CHA-20) | P2 | ✅ 8.5 · `705ee2e` | ✅ | = CHA-20 | F7 | ⬜ |
+| CFG-07 | Sistema: parâmetros do servidor (permissão `parametros`) | P2 | 🟡 8.5 · `afd3269`, `f427612` · falta a seção "Inteligência artificial" (FC-812) | ✅ | form | F7 | ⬜ |
+| CFG-08 | Acessos: permissões por pessoa (permissão `permissoes`) | P2 | ✅ 8.5 · `feature/config` (`AcessosTela`) · `91d5681`, `08e2e77` | ✅ | lista de pessoas que se abre, `CheckBox` | F7 | ⬜ |
+| CFG-09 | Privacidade | P2 | ✅ 8.5 · `feature/config` (`PrivacidadeTela`) · `ab62486`, `7726b40` | ✅ | `Switch` | F7 | ⬜ |
+| CFG-10 | Temas prontos e cores dos balões | P3 ↑ | ➖ só as cores do FMX | ✅ | troca de tema e paleta em execução (doc 04 §3.2); doc 03 §7.9: temas com tokens sobrepostos gravados localmente; decisão: a regra das cores do projeto | F8 | ⬜ |
+| CFG-11 | Usuários: cadastrar pessoas e bots | P3 | ⬜ 8.5 · avaliar (FC-815) | ✅ | form | F7 | ⬜ |
+| CFG-12 | Bots de IA (instruções, ferramentas, conhecimento, permissões) | P3 | ⬜ 8.5 · avaliar (FC-815) | ✅ | form | F7 | ⬜ |
+| CFG-13 | Ferramentas externas dos bots | P3 | ⬜ 8.5 · avaliar (FC-815) | ✅ | form (`Memo` para o JSON) | F7 | ⬜ |
+| CFG-14 | Base de conhecimento dos bots | P3 | ⬜ 8.5 · avaliar (FC-815) | ✅ | `OpenDialog` e lista | F7 | ⬜ |
+
+### 2.13 GER — UX geral (10)
+
+| ID | Funcionalidade | Prioridade | Kotlin | Iron | Caminho | Fase | Desktop hoje |
+|---|---|---|---|---|---|---|---|
+| GER-01 | Erro global (mensagens amigáveis) | P0 | ✅ 1.5 · `core/ui` (`AvisosGlobais`) | ✅ | `Snackbar`, `Banner` | F0 | ⬜ |
+| GER-02 | Faixa "Conexão em tempo real indisponível" | P1 | ✅ 2.11 | ✅ | `Banner` | F1 | ⬜ |
+| GER-03 | Diálogo de confirmação próprio (variante perigo) | P1 | ✅ 1.5 · `core/ui` (`Dialogos`) | ✅ | `MessageDialog` ou `confirm` (foco em Cancelar nas destrutivas: a conferir) | F0 | ⬜ |
+| GER-04 | Arrastar e soltar arquivos ("Solte para enviar o arquivo") | P1 | ✅ 4.9 (receber compartilhamento) · `1fbfc38` | ✅ | `ui.drop_files`, `FileDropZone` | F3 | ⬜ |
+| GER-05 | Menu de contexto (clique direito; menu nativo só nos campos) | P1 ↑ | ✅ toque longo (2.8, 7.1) | ✅ | `PopupMenu` | F1 | ⬜ |
+| GER-06 | Tela "Em desenvolvimento" | — | ➖ não replicar | ➖ | não replicar | — | ⬜ |
+| GER-07 | Avatares com fallback (inicial, inclusive emoji) | P0 | ✅ 1.5 · `core/ui` (`Avatar`) | ✅ | `Avatar` (iniciais e cor pelo nome; inicial que é emoji: a conferir) | F0 | ⬜ |
+| GER-08 | Recursos do servidor (`GET /recursos`) | P2 | ✅ 8.8 · `core/data` (`RecursosRepositorio`) · `db8bc35` | ✅ | **app** | F7 | ⬜ |
+| GER-09 | Permissões de uso (esconder, travar, mostrar o 403) | P1 | ✅ 8.9 · `core/ui` (`PermissoesDeUsoLocal`) · `946c410` | ✅ | **app**; o 403 no envio já na F2 (doc 07 §3.4) | F7 | ⬜ |
+| GER-10 | Ocultar a barra de navegação no computador | P3 ↑ | ➖ só no web (tela larga) | ✅ | `NavigationRail` recolhível | F7 | ⬜ |
+
+---
+
+## 3. Ajustes ao desktop
+
+### 3.1 Prioridade diferente da do Android
+
+Nas outras 160 linhas a prioridade é a da matriz do Android.
+
+| ID | Android | Desktop | Motivo |
+|---|---|---|---|
+| AUT-04 | P0 | P1 ↓ | Sem FCM no desktop, o `PATCH /dispositivo` não leva `token_fcm`: só dá nome, modelo e versão ao aparelho, e o app funciona sem ele. É o P1 do FMX. |
+| CON-10 | P3 | P2 ↑ | Conversa em janela própria é uso comum no computador (WIN-16, P2 no FMX); no celular era o Bubbles, "avaliar". |
+| ENV-02 | P3 | P2 ↑ | Com teclado físico não há o painel de emojis do teclado do celular; os atalhos de texto são o caminho rápido. P2 no FMX. |
+| ENV-03 | P3 | P2 ↑ | No celular o teclado do sistema já traz os emojis; no computador o seletor do app é o caminho principal, como no web. P2 no FMX. |
+| ENV-09 | P3 | P2 ↑ | Colar texto longo e código (de editor, terminal) é frequente no computador. P2 no FMX. |
+| ENV-10 | P3 | P2 ↑ | Pelo mesmo motivo do ENV-09. P2 no FMX. |
+| ENV-11 | P2 | P1 ↑ | Captura de tela + Ctrl+V é o jeito comum de mandar imagem no computador. P1 no FMX. |
+| ENV-12 | P3 | P1 ↑ | Teclado físico: Enter envia e Shift+Enter quebra a linha; sem isso o campo não serve. No Android não se aplicava (Kotlin ➖); P2 no FMX. |
+| ENV-23 | P2 | P1 ↑ | Mesma prioridade do FMX (P1): no computador se troca de conversa com o texto pela metade. |
+| CHA-15 | P3 | P2 ↑ | Compartilhar a tela é uso típico do computador, e o doc 07 põe a "tela por ação explícita" na F6; continua fora do corte (P2). |
+| CHA-27 | P3 | P2 ↑ | O `GerenciadorChamadas` do desktop nasce agora (porte do Kotlin, D17): fazer a pré-conexão do web (doc 03 §5.10) desde o início custa menos que encaixar depois; o Kotlin só tem a metade (FC-729). |
+| NOT-04 | P0 | P1 ↓ | Sem FCM no desktop: o aviso em segundo plano é o app residente na bandeja com a regra D14 (DSK-03, DSK-08, DSK-35, DSK-36), já P0 nos DSK. P1 no FMX. |
+| NOT-06 | P0 | P2 ↓ | App Win32 não tem pedido de permissão por app como o do Android 13; só mostrar o estado e levar à Privacidade do Windows (CFG-04). P2 no FMX. |
+| PRE-02 | P1 | P0 ↑ | O tipo 63 com `conversa_id: null` é parte da regra D14 (doc 08 §2.2, item 2): sem ele, o usuário aparece com a conversa aberta o dia todo e o contorno de S2/S18 não fecha. Entra no corte. |
+| CFG-04 | P1 | P2 ↓ | Como o NOT-06: a tela só mostra o estado da Privacidade do Windows e abre o `ms-settings:`. P2 no FMX. |
+| CFG-10 | — | P3 ↑ | Não se aplicava no Android (só as cores do `cores.md`). O Iron troca a paleta em execução, mas a regra do projeto continua: P3 até o responsável decidir. |
+| GER-05 | — | P1 ↑ | O clique direito é o caminho principal das ações no computador (no Android, o toque longo, sem linha própria). P1 no FMX. |
+| GER-10 | — | P3 ↑ | Só existe no web com tela larga, e o desktop é sempre tela larga. No Android não se aplicava. |
+
+### 3.2 Fase diferente da do Android
+
+| ID | Android | Desktop | Motivo |
+|---|---|---|---|
+| CON-14 | F7 | F4 | o doc 07 põe os resumos na F4 |
+| MSG-22 | F4 | F2 (contador) · F4 | o doc 07 põe as respostas de postagem na F2; o contador é o FC-316 do Kotlin |
+| MSG-25 | F3 | F7 | o doc 07 põe o mapa na F7 |
+| ENV-12 | — | F2 | vai junto do envio (ENV-01) |
+| ENV-30 | F4 | F7 | o doc 07 põe o mapa na F7 |
+| ANX-18 | F3 | F8 | o doc 07 põe o IR-09 na F8 |
+| CHA-02 | F8 | F6 | o doc 07 põe a tela por ação explícita na F6 |
+| CHA-15 | F8 | F6 | o doc 07 põe a tela por ação explícita na F6 |
+| CHA-17 | F8 | F6 | o doc 07 põe o ponteiro na F6 |
+| NOT-06 | F1 | F7 | sem pedido de permissão no primeiro uso; fica com as configurações (CFG-04) |
+| CFG-10 | — | F8 | extra, depende de decisão |
+| GER-05 | — | F1 | vem com o menu da lista de conversas (CON-05) |
+| GER-10 | — | F7 | vem com as configurações de aparência |
+
+### 3.3 DSK diferente do WIN
+
+| DSK | WIN (prioridade · fase) | DSK (prioridade · fase) | Motivo |
+|---|---|---|---|
+| DSK-03 | P0 · F1 | P0 · F0 | Fase: o doc 07 põe a bandeja na F0 ("app Iron vazio (tema, janela, bandeja)"). |
+| DSK-09 | P1 · F0 | P0 ↑ · F0 | Prioridade: dois processos são dois sockets do mesmo usuário, o que quebra a regra D14 (DSK-39) e repete sons e toasts (S47); o doc 07 põe o IR-16 na F0. |
+| DSK-14 | P2 · F5 | P0 ↑ · F1 | Prioridade e fase: é a base da regra D14 (DSK-34, DSK-35) e do MSG-04; o doc 07 põe a regra D14 na F1 e o IR-18 na F0. |
+| DSK-18 | P1 · F0 | P1 · F0 (AUMID) · F8 | Fase: o AUMID do atalho vem na F0 (IR-23); o instalador assinado, na F8 (doc 07 §7). |
+| DSK-23 | P0 · F1 | P0 · F0 | Fase: o doc 07 põe a "sessão DPAPI" na F0. |
+| DSK-24 | P0 · F1 | P0 · F0 | Fase: o doc 07 põe o `RealtimeClient` "conectando com reconexão" na F0. |
+| DSK-25 | P0 · F0 | P2 ↓ · F0 | Prioridade: no FMX o P0 vinha dos 64 bits, que agora são o DSK-26; o Iron já tem `border_style = custom` + `TitleBar`, e a barra do sistema também serve. |
+| DSK-28 | P3 · F8 | P3 · F5 (protocolo) · F8 | Fase: o protocolo (IR-17) vem na F5 com o *deep link*; o resto, na F8. |
+| DSK-31 | P2 · F3 | P0 (identificador validado) ↑ · P2 (cache) · F3 | Prioridade: validar o identificador do anexo é critério de aceite global (doc 07 §8, item 2) e S45 🔒; o cache com limite continua P2. |
+
+---
+
+## 4. Requisitos próprios do desktop (DSK)
+
+O que o desktop precisa e o doc 03 não tem (o web não roda como app residente). DSK-nn = WIN-nn para os 33 primeiros, na mesma ordem; o texto foi generalizado (sem Delphi nem FMX). Os DSK não entram nas contagens das funcionalidades; têm a própria na §5.7. Coluna "Desktop hoje": ⬜ em todos.
+
+### 4.1 DSK-01 a DSK-33 (= WIN-01 a WIN-33)
+
+| ID | Requisito | Prioridade | Iron | Caminho | Fase |
+|---|---|---|---|---|---|
+| DSK-01 | Configurar o servidor: um campo "Endereço do servidor" do qual derivam `/api/`, `/ws/` (com a barra final) e `/webrtc/`; "Testar conexão" (401 com `{error}` sem token prova que é o Conversa); assistente na primeira execução e aba "Servidor" depois; trocar de servidor = sair da conta | P0 | ✅ | **app** (`ServerConfig`, doc 07 §3.1); form do Iron | F0 |
+| DSK-02 | TLS com validação sempre ligada, pelas raízes do sistema; no desenvolvimento, a CA do mkcert instalada no repositório do usuário; nada de "aceitar tudo"; a mesma pilha para REST, WebSocket e mídia | P0 | ✅ | **ext** `rustls` + `rustls-platform-verifier` (D10, D11); protótipo P2 com o certificado do mkcert (doc 07 §10); o `curl` do Windows recusa esse certificado pela checagem de revogação, e o verificador escolhido não pode fazer o mesmo (doc 04 §3.1) | F0 |
+| DSK-03 | Ícone na bandeja: menu "Abrir Conversa", "Não perturbe" e "Sair do Conversa"; dica e selo com as não lidas; clique abre, clique direito mostra o menu; volta sozinho se o Explorer reiniciar | P0 | ✅ | `TrayIcon` (`badge`, `menu_items`); voltar depois do reinício do Explorer: a conferir | F0 |
+| DSK-04 | Fechar (X, Alt+F4) esconde na bandeja (aviso na primeira vez, configurável); "Sair do Conversa" encerra de verdade (sai da chamada, fecha o socket); "Sair da conta" é outra coisa (AUT-05) | P0 | 🟡 | **app** (`on_close_query` + esconder: no Iron, fechar o form principal encerra o app; doc 04 §3.5) | F1 |
+| DSK-05 | Notificações nativas do sistema (toast na Central de Notificações), uma por conversa, com "Responder" e "Marcar como lida"; chamada com destaque próprio (D15) | P1 | 🟡 | `Notification` + **IR-19** (resposta digitada, clique com o app fechado) + **IR-23** (AUMID) | F5 |
+| DSK-06 | Sons do web (`notification.mp3`, `toque.mp3`, `chamando.mp3`), mudo geral e por conversa, volume e dispositivo de saída | P1 | ✅ | `MediaPlayer`, `AudioOutput` | F5 |
+| DSK-07 | "Não perturbe" do app (no menu da bandeja, com prazo) e respeito ao "não perturbe", à apresentação e à tela cheia do sistema: sem toast nem som; chamadas configuráveis | P2 | ⬜ | **IR-18** (`quiet_hours()`, proposta do doc 09) ou **app** (`SHQueryUserNotificationState`) | F5 |
+| DSK-08 | Iniciar com o sistema (ligado por padrão no instalador), aberto minimizado na bandeja; ligar e desligar nas Configurações | P1 | 🟡 | **IR-21** (contorno: `HKCU\…\Run` pelo app); o instalador do Iron já põe o início com o sistema (doc 04 §3.7) | F5 |
+| DSK-09 | Instância única por sessão do sistema: a segunda abertura traz a janela da primeira, repassa os argumentos (deep link) e sai; nunca dois processos, e dois sockets, do mesmo usuário | P0 ↑ | ⬜ | **IR-16** (contorno: *mutex* + `WM_COPYDATA` pelo `hwnd`) | F0 |
+| DSK-10 | Vários monitores e DPI alto: PerMonitorV2; janelas secundárias (chamada, conversa separada, visualizador) e avisos no monitor da principal; posição lembrada; testar de 100 % a 200 % e a troca entre monitores de escalas diferentes | P1 | 🟡 | `remember_placement`, `monitors`, `ScaleFactorChanged` ✅ (DPI misto não testado); manifesto **IR-23** | F0 |
+| DSK-11 | Barra de tarefas: contador de não lidas (sem as arquivadas) e piscar em mensagem nova (algumas vezes) e em chamada recebida (até atender ou recusar) | P1 | 🟡 | `Taskbar` (`badge`) ✅; piscar **IR-20** (contorno: `FlashWindowEx`) | F5 |
+| DSK-12 | Atalhos de teclado globais: Ctrl+F (pesquisar na conversa), Ctrl+Shift+F (em todos), Ctrl+K ou Ctrl+N (nova conversa), Ctrl+Shift+N (novo grupo), Alt+↑/↓ ou Ctrl+Tab (trocar de conversa), Ctrl+, (configurações), Esc (fechar painel), Ctrl+Shift+M (mudo na chamada), zoom (DSK-27); tabela dos atalhos em "Sobre". São melhoria sobre o web, que não tem atalhos globais | P1 | ✅ | `shortcut`, `key_preview`, `on_key_down` | F7 |
+| DSK-13 | Tema claro e escuro com as cores centralizadas (tokens do `docs/design/cores.md`), seguindo o sistema se a pessoa quiser; nada gravado na pasta do executável | P2 | 🟡 | paleta do `.ironproj` ✅; seguir o sistema **IR-15** | F7 |
+| DSK-14 | Ociosidade e ausência: segundos sem entrada e bloqueio da sessão, num laço leve; base da presença (DSK-34), do fechamento do socket (DSK-35) e de não marcar como visualizada com o usuário longe (MSG-04) | P0 ↑ | ⬜ | **IR-18** (`idle_seconds()`, `on_session_lock`, proposta do doc 09; contorno: `GetLastInputInfo` e `WTSRegisterSessionNotification`) | F1 |
+| DSK-15 | Contador da barra de tarefas com descrição acessível ("3 mensagens não lidas"), zerado ao iniciar e ao sair | P1 | 🟡 | `Taskbar` (`badge`) ✅; descrição para o Narrador: a conferir (IR-26) | F5 |
+| DSK-16 | Janela de conversa separada: um processo, um socket e um cache para todas as janelas (= CON-10) | P2 | ✅ | vários forms (`remember_placement`); **app** (DSK-39) | F8 |
+| DSK-17 | Arrastar arquivos do Explorer para a conversa e para o campo, e colar arquivos copiados no Explorer (além de imagem) | P1 | 🟡 | soltar ✅ (`ui.drop_files`, `FileDropZone`); colar arquivos **IR-04** | F3 |
+| DSK-18 | Instalador por usuário (sem administrador), atalho no Menu Iniciar com o AppUserModelID, opção de iniciar com o sistema, desinstalação limpa (tira o início automático e o ícone); configuração em `%APPDATA%`, cache em `%LOCALAPPDATA%` | P1 | 🟡 | `iron-tool publish --installer` ✅ (NSIS ou Inno, por usuário); AUMID no atalho **IR-23** | F0 (AUMID) · F8 |
+| DSK-19 | Atualização automática: verificar a versão no início e de tempos em tempos, baixar, validar a assinatura e reiniciar | P2 | ⬜ | **IR-23** (P2) ou **app**; onde publicar a versão: S49 (doc 08) | F8 |
+| DSK-20 | Assinatura de código do executável, das bibliotecas e do instalador; versão, empresa e descrição preenchidas | P2 | ⬜ | **IR-23** (P2); certificado do responsável | F8 |
+| DSK-21 | Registro e diagnóstico: níveis, arquivo diário com rotação, sem token, senha nem conteúdo de mensagem; falhas não tratadas com a pilha; "Abrir pasta do registro" e "Copiar diagnóstico" em "Sobre" | P1 | 🟡 | **ext** `tracing` + `conversa-registro` (`Sigilo`, como o `:core:registro` do Kotlin); o `EventRecorder` do Iron é de uso, não de diagnóstico (doc 04 §3.1) | F0 |
+| DSK-22 | Acessibilidade: tudo operável pelo teclado (foco visível, Tab, Enter e Espaço, Esc), dicas nos ícones, contraste AA, escala de texto do sistema e leitura pelo Narrador (doc 07 §8, critério 8) | P1 | 🟡 | AccessKit → UI Automation, nunca conferido com leitor de tela: **IR-26** | todas |
+| DSK-23 | Credenciais: só o token, cifrado no cofre do sistema (DPAPI no Windows); nunca a senha, nem com cifra reversível; "Sair da conta" apaga | P0 | ✅ | **app** `conversa-sessao` (DPAPI pelo crate `windows`; D13) | F0 |
+| DSK-24 | Suspensão, troca de rede e reconexão: espera de 1 s a 30 s com *jitter*, ressincronização ao conectar (doc 01 §6.7), *polling* de 8 s com o socket fora, reconexão na hora ao retomar e quando a rede volta | P0 | 🟡 | **ext** `tokio-tungstenite` + `RealtimeClient` e `SyncManager` no **app** (D11); retomar e rede **IR-18** | F0 |
+| DSK-25 | Janela principal com barra de título (própria ou do sistema) que respeita o Snap Layouts, o arrastar, o duplo clique, o menu do sistema (Alt+Espaço) e as cores do tema | P2 ↓ | ✅ | `border_style = custom` + `TitleBar` (doc 04 §3.2); Snap Layouts: a conferir | F0 |
+| DSK-26 | Alvo único x64 e dependências nativas coerentes (todas x64, com versão fixa) | P0 | ✅ | `x86_64-pc-windows-msvc` (D3); binário da libwebrtc com versão e SHA-256 fixos (D19) | F0 |
+| DSK-27 | Zoom da interface: Ctrl+= / Ctrl+− / Ctrl+0 e Ctrl+roda, sem mudar o tamanho da janela, valendo também nas janelas secundárias | P3 | 🟡 | escala do `Ui`: a conferir (doc 04 §3.2) | F7 |
+| DSK-28 | Integração com o shell: AppUserModelID fixo, atalho no Menu Iniciar, Jump List ("Nova conversa", "Sair") e protocolo `conversa://` (CON-12) | P3 | 🟡 | Jump List no `Taskbar` ✅; AUMID **IR-23**; protocolo **IR-17** | F5 (protocolo) · F8 |
+| DSK-29 | Rede e disco fora da thread da interface: toda E/S em tarefas, com "carregando" e cancelamento; a tela só aplica o resultado | P0 | ✅ | `tokio` numa thread própria + `Poster::post_to` (D7, D8) | F0 |
+| DSK-30 | Dispositivos de áudio e vídeo: escolher microfone, alto-falante e câmera, lembrar a escolha, seguir o dispositivo de comunicação padrão do sistema e reagir a fone conectado ou desconectado. É melhoria sobre o web, que usa sempre o padrão do sistema (doc 03 §7.9) | P1 | 🟡 | `input_devices`, `AudioOutput`, `cameras()` ✅; a libwebrtc usa os próprios dispositivos: alinhar no protótipo P3 (doc 04 §3.6) | F6 |
+| DSK-31 | Dados locais e cache: cache em `%LOCALAPPDATA%` com limite e limpeza (LRU); salvar = copiar, nunca mover, com Mark-of-the-Web e aviso para extensões perigosas; todo identificador vindo do servidor validado antes de virar caminho de arquivo (S45 🔒) | P0 (identificador validado) ↑ · P2 (cache) | ✅ | `app_data_dir` ✅; **app** (`conversa-dados`, `conversa-sistema`; doc 07 §3.5) | F3 |
+| DSK-32 | Avisos de licença de terceiros em "Sobre" e no instalador | P2 | ✅ | **app** (lista das licenças das dependências; o `cargo-deny` confere, D19) | F8 |
+| DSK-33 | Idioma e formatos: só pt-BR, como o web, com os textos centralizados e datas e horas em formato pt-BR fixo (não pela localidade do sistema) | P2 | ✅ | `locales/pt-BR.json` e `iron::tr`; formatos no **app** (`time`) | todas |
+
+### 4.2 DSK-34 em diante (doc 08 §2.2 e doc 07 D13/D14)
+
+O contorno combinado do doc 08 §2.2 para as bloqueantes S2/S18 (push suprimido pelo desktop conectado) e S13 (JWT de 12 h sem renovação), que a lista WIN não tinha. Valem enquanto o servidor não fizer o pedido do doc 08 §2.3; quando fizer, rever (§6).
+
+| ID | Requisito | Prioridade | Iron | Caminho | Fase |
+|---|---|---|---|---|---|
+| DSK-34 | Presença pelo tipo 63, mandada só quando muda: `ativo` com a janela visível, a sessão desbloqueada e entrada nos últimos 30 s; `conversa_id` da conversa aberta enquanto a janela está visível, mesmo parada; **`conversa_id: null`** ao minimizar, esconder na bandeja ou bloquear a sessão (doc 08 §2.2, item 2; D14) | P0 | ⬜ | **IR-18**; minimizar e esconder pelo form; `ConexaoTempoReal` no **app** | F1 |
+| DSK-35 | Fechar o WebSocket ao bloquear a sessão, ao suspender, depois de 10 min sem entrada e **no primeiro 401** (antes de qualquer outra coisa: o servidor só confere o token no login do socket); reabrir ao desbloquear, ao retomar e na primeira entrada, com a sequência de reconexão do doc 01 §6.7 (doc 08 §2.2, item 3; D14) | P0 | ⬜ | **IR-18**; `ConexaoTempoReal` no **app** | F1 |
+| DSK-36 | Com o socket fechado: *polling* REST a cada 30–60 s de `/mensagens/novas?desde=`, `/chamadas/pendentes` e `/atividades/novas`, com notificação local (doc 08 §2.2, item 4; D14) | P0 | ✅ | **app** (`SyncManager`); o toast do DSK-05 | F1 |
+| DSK-37 | Aviso nas Configurações: "Com o Conversa aberto e em uso neste computador, o celular não recebe notificações"; opcional, escolher o tempo da regra dos 10 min (doc 08 §2.2, item 5; D14) | P1 | ✅ | texto no `pt-BR.json` | F1 |
+| DSK-38 | Sessão sem renovação (S13): ler o `exp` do JWT e avisar ~15 min antes pela bandeja ("Sua sessão vence às hh:mm"); ao vencer, fechar o socket (DSK-35) e pedir login (doc 08 §2.2, item 6; D13) | P0 | ✅ | `TrayIcon` ou `Notification`; **app** (`conversa-sessao`) | F1 |
+| DSK-39 | Um WebSocket por instância: as janelas extras (conversa separada, chamada) usam o mesmo socket e o mesmo cache; o WS 2 repetido (S47) não repete som nem toast (doc 08 §2.2, item 1; D14) | P0 | ✅ | **app** (uma `ConexaoTempoReal` por processo); a segunda instância é o DSK-09 | F0 |
+| DSK-40 | Login sempre com o `dispositivo_id` salvo (sem ele, cada login cria um dispositivo novo) e nunca relogar em laço (S14); a senha não fica guardada para relogar sozinho (doc 08 §2.2, item 6; D13) | P0 | ✅ | **app** (`conversa-sessao`, `AutenticacaoRepositorio`) | F1 |
+| DSK-41 | Com uma chamada em andamento, o socket fica aberto mesmo quando a regra D14 mandaria fechar (a `ConexaoTempoReal` conecta "quando a regra D14 deixa — ou com chamada ativa", doc 07 §3.2) | P0 | ✅ | **app** (`ConexaoTempoReal`, `GerenciadorChamadas`) | F6 |
+
+---
+
+## 5. Resumo
+
+Contagens tiradas das linhas da §2 (178 IDs; a linha "Gravação" fora). Prioridade e fase pela primeira da célula.
+
+### 5.1 Por área
+
+| Área | Total | Kotlin ✅ | 🟡 | ⛔ | ⬜ | ➖ | Iron ✅ | 🟡 | ⬜ | ➖ |
+|---|---|---|---|---|---|---|---|---|---|---|
+| AUT | 11 | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 |
+| CON | 18 | 16 | 1 | 0 | 1 | 0 | 16 | 2 | 0 | 0 |
+| MSG | 26 | 26 | 0 | 0 | 0 | 0 | 15 | 8 | 2 | 1 |
+| ENV | 30 | 27 | 0 | 2 | 0 | 1 | 17 | 10 | 3 | 0 |
+| ANX | 20 | 18 | 1 | 0 | 0 | 1 | 12 | 6 | 2 | 0 |
+| PES | 2 | 2 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 |
+| CHA | 27 | 24 | 1 | 0 | 2 | 0 | 20 | 7 | 0 | 0 |
+| SIP | 6 | 0 | 0 | 0 | 6 | 0 | 6 | 0 | 0 | 0 |
+| NOT | 6 | 5 | 1 | 0 | 0 | 0 | 2 | 2 | 0 | 2 |
+| PRE | 3 | 3 | 0 | 0 | 0 | 0 | 2 | 0 | 1 | 0 |
+| ATV | 5 | 5 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
+| CFG | 14 | 6 | 1 | 0 | 5 | 2 | 13 | 1 | 0 | 0 |
+| GER | 10 | 8 | 0 | 0 | 0 | 2 | 9 | 0 | 0 | 1 |
+| **Total** | **178** | **151** | **5** | **2** | **14** | **6** | **129** | **37** | **8** | **4** |
+
+### 5.2 Prioridade × Kotlin
+
+| Prioridade | ✅ | 🟡 | ⛔ | ⬜ | ➖ | Total |
+|---|---|---|---|---|---|---|
+| P0 | 51 | 0 | 0 | 0 | 0 | 51 |
+| P1 | 51 | 2 | 1 | 0 | 1 | 55 |
+| P2 | 37 | 3 | 0 | 3 | 0 | 43 |
+| P3 | 12 | 0 | 1 | 11 | 4 | 28 |
+| — | 0 | 0 | 0 | 0 | 1 | 1 |
+| **Total** | **151** | **5** | **2** | **14** | **6** | **178** |
+
+### 5.3 Prioridade × Iron
+
+| Prioridade | ✅ | 🟡 | ⬜ | ➖ | Total |
+|---|---|---|---|---|---|
+| P0 | 37 | 11 | 3 | 0 | 51 |
+| P1 | 38 | 12 | 4 | 1 | 55 |
+| P2 | 34 | 8 | 0 | 1 | 43 |
+| P3 | 20 | 6 | 1 | 1 | 28 |
+| — | 0 | 0 | 0 | 1 | 1 |
+| **Total** | **129** | **37** | **8** | **4** | **178** |
+
+Kotlin ✅ e Iron ✅ ao mesmo tempo: **109** (falta só escrever o app). P0 com o Iron fora do ✅: **14** de 51 (CON-12 🟡, MSG-01 🟡, MSG-04 🟡, MSG-07 🟡, ENV-01 🟡, ENV-17 🟡, ANX-04 ⬜, ANX-10 ⬜, ANX-11 🟡, CHA-03 🟡, CHA-11 🟡, NOT-02 🟡, NOT-05 🟡, PRE-02 ⬜).
+
+### 5.4 Por fase
+
+| Fase | Total | P0 | P1 | P2 | P3 | Iron ✅ | Iron 🟡 | Iron ⬜ | Iron ➖ | Kotlin ✅ |
+|---|---|---|---|---|---|---|---|---|---|---|
+| F0 | 3 | 2 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 3 |
+| F1 | 22 | 9 | 10 | 3 | 0 | 20 | 1 | 1 | 0 | 21 |
+| F2 | 20 | 12 | 7 | 1 | 0 | 13 | 6 | 1 | 0 | 19 |
+| F3 | 20 | 8 | 6 | 1 | 5 | 11 | 4 | 4 | 1 | 18 |
+| F4 | 35 | 4 | 12 | 15 | 4 | 22 | 11 | 2 | 0 | 34 |
+| F5 | 4 | 2 | 2 | 0 | 0 | 2 | 1 | 0 | 1 | 3 |
+| F6 | 28 | 14 | 4 | 9 | 1 | 20 | 8 | 0 | 0 | 25 |
+| F7 | 34 | 0 | 13 | 12 | 9 | 28 | 5 | 0 | 1 | 26 |
+| F8 | 10 | 0 | 0 | 2 | 8 | 9 | 1 | 0 | 0 | 1 |
+| — | 2 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 1 | 1 |
+| **Total** | **178** | **51** | **55** | **43** | **28** | **129** | **37** | **8** | **4** | **151** |
+
+P0 com fase depois do corte (F7 ou F8): **nenhum**.
+
+### 5.5 IR-nn que bloqueiam (negrito na coluna Caminho)
+
+Ordem: mais funcionalidades P0 + P1 bloqueadas primeiro.
+
+| IR-nn | O quê | Prioridade (doc 09) · fase (doc 07) | P0 | P1 | P2 | P3 | Total | P0 e P1 bloqueados | DSK que dependem |
+|---|---|---|---|---|---|---|---|---|---|
+| **IR-03** | texto rico selecionável | P0 · F2 | 1 | 4 | 1 | 1 | 7 | MSG-07, MSG-11, MSG-12, MSG-15, ENV-19 | — |
+| **IR-19** | toast completo | P1 · F5 | 4 | 0 | 0 | 0 | 4 | CON-12, CHA-03, NOT-02, NOT-05 | DSK-05 |
+| **IR-01** | `VirtualList` para chat | P0 · F2 | 1 | 3 | 0 | 0 | 4 | MSG-01, MSG-05, MSG-06, PES-01 | — |
+| **IR-25** | superfície de vídeo | P0 · F6 | 1 | 2 | 2 | 1 | 6 | CHA-11, CHA-12, CHA-16 | — |
+| **IR-18** | eventos do sistema | P0 · F0 | 2 | 0 | 0 | 0 | 2 | MSG-04, PRE-02 | DSK-07, DSK-14, DSK-24, DSK-34, DSK-35 |
+| **IR-20** | piscar | P1 · F5 | 2 | 0 | 0 | 0 | 2 | CHA-03, NOT-05 | DSK-11 |
+| **IR-06** | `Memo` de chat | P1 · F2 | 1 | 1 | 0 | 0 | 2 | ENV-01, ENV-05 | — |
+| **IR-07** | WebM e Opus | P0 · F3 | 1 | 1 | 0 | 0 | 2 | ANX-10, ANX-05 | — |
+| **IR-04** | área de transferência completa | P0 · F3 | 0 | 2 | 1 | 0 | 3 | ENV-11, ENV-19 | DSK-17 |
+| **IR-23** | distribuição: manifesto, AUMID, assinatura, atualização | P1 · F0 (manifesto, AUMID); P2 · F8 (assinatura, atualização) | 1 | 0 | 0 | 0 | 1 | NOT-02 | DSK-05, DSK-10, DSK-18, DSK-19, DSK-20, DSK-28 |
+| **IR-16** | instância única | P0 · F0 | 1 | 0 | 0 | 0 | 1 | CON-12 | DSK-09 |
+| **IR-02** | medir o item pelo modelo | P1 · F2 | 1 | 0 | 0 | 0 | 1 | MSG-07 | — |
+| **IR-08** | gravar comprimido | P1 · F3 | 1 | 0 | 0 | 1 | 2 | ANX-11 | — |
+| **IR-11** | GIF/WebP animado | P1 · F3 | 1 | 0 | 0 | 0 | 1 | MSG-07 | — |
+| **IR-12** | visualizador de imagens | P1 · F3 | 1 | 0 | 0 | 0 | 1 | ANX-04 | — |
+| **IR-13** | emoji: lista do web, sem tons de pele | P2 · F4 | 1 | 0 | 1 | 0 | 2 | ENV-17 | — |
+| **IR-17** | protocolo `conversa://` | P2 · F5 | 1 | 0 | 0 | 0 | 1 | CON-12 | DSK-28 |
+| **IR-10** | Mermaid | P3 · F8 | 0 | 1 | 1 | 0 | 2 | MSG-15 | — |
+| **IR-14** | figurinhas no `Lottie` | P1 · F4 | 0 | 1 | 0 | 0 | 1 | ENV-04 | — |
+| **IR-21** | iniciar com o sistema | P1 · F5 | 0 | 0 | 0 | 0 | 0 | — | DSK-08 |
+| **IR-26** | acessibilidade conferida | P1 · F7 | 0 | 0 | 0 | 0 | 0 | — | DSK-22 |
+| **IR-09** | velocidade no `MediaPlayer` | P2 · F8 | 0 | 0 | 0 | 1 | 1 | — | — |
+| **IR-15** | tema do sistema | P2 · F7 | 0 | 0 | 1 | 0 | 1 | — | DSK-13 |
+
+**Os que mais bloqueiam P0 e P1:** IR-03 (5: 1 P0, 4 P1), IR-19 (4: 4 P0, 0 P1), IR-01 (4: 1 P0, 3 P1), IR-25 (3: 1 P0, 2 P1). Contando os DSK P0 e P1, sobem o IR-18 (+4 DSK) e o IR-23 (+3 DSK).
+
+Sem nenhuma linha que dependa deles (em negrito): IR-05, IR-22, IR-24, IR-27, IR-28 (o IR-28 é ferramenta de teste; o IR-24, só da reserva B; o IR-05 e o IR-27 aparecem sem negrito, como melhoria, no ENV-01 e no ANX-09; o IR-22 não aparece).
+
+**Item à frente do IR-nn de que depende** (prioridade do item maior que a do IR-nn, ou fase do item antes da do IR-nn):
+
+| Item | Prioridade · fase | IR-nn | O quê | IR-nn: prioridade · fase | Diferença |
+|---|---|---|---|---|---|
+| CON-12 | P0 · F2/F5 | **IR-17** | protocolo `conversa://` | P2 · F5 | prioridade e fase |
+| CON-12 | P0 · F2/F5 | **IR-19** | toast completo | P1 · F5 | prioridade e fase |
+| MSG-07 | P0 · F2–F4 | **IR-02** | medir o item pelo modelo | P1 · F2 | prioridade |
+| MSG-07 | P0 · F2–F4 | **IR-11** | GIF/WebP animado | P1 · F3 | prioridade e fase |
+| MSG-15 | P1 · F4 | **IR-10** | Mermaid | P3 · F8 | prioridade e fase |
+| ENV-01 | P0 · F2 | **IR-06** | `Memo` de chat | P1 · F2 | prioridade |
+| ENV-17 | P0 · F4 | **IR-13** | emoji: lista do web, sem tons de pele | P2 · F4 | prioridade |
+| ANX-04 | P0 · F3 | **IR-12** | visualizador de imagens | P1 · F3 | prioridade |
+| ANX-08 | P2 · F4 | **IR-10** | Mermaid | P3 · F8 | prioridade e fase |
+| ANX-11 | P0 · F3 | **IR-08** | gravar comprimido | P1 · F3 | prioridade |
+| CHA-03 | P0 · F6 | **IR-19** | toast completo | P1 · F5 | prioridade |
+| CHA-03 | P0 · F6 | **IR-20** | piscar | P1 · F5 | prioridade |
+| NOT-02 | P0 · F5 | **IR-19** | toast completo | P1 · F5 | prioridade |
+| NOT-02 | P0 · F5 | **IR-23** | distribuição: manifesto, AUMID, assinatura, atualização | P1 · F0 (manifesto, AUMID); P2 · F8 (assinatura, atualização) | prioridade |
+| NOT-05 | P0 · F6 | **IR-19** | toast completo | P1 · F5 | prioridade |
+| NOT-05 | P0 · F6 | **IR-20** | piscar | P1 · F5 | prioridade |
+
+### 5.6 Dependem da mídia externa (`libwebrtc`, ADR 0004, protótipo P3)
+
+**14** funcionalidades (P0: 4 · P1: 2 · P2: 5 · P3: 3): CHA-01, CHA-02, CHA-04, CHA-11, CHA-12, CHA-15, CHA-16, CHA-19, CHA-20, CHA-21, CHA-23, CHA-27, SIP-04, SIP-05, mais a linha "Gravação". Se o protótipo P3 falhar, a reserva é a opção B do doc 07 §6 (WebView2, IR-24).
+
+### 5.7 DSK: prioridade × Iron
+
+| Prioridade | ✅ | 🟡 | ⬜ | ➖ | Total |
+|---|---|---|---|---|---|
+| P0 | 12 | 2 | 4 | 0 | 18 |
+| P1 | 3 | 10 | 0 | 0 | 13 |
+| P2 | 4 | 1 | 3 | 0 | 8 |
+| P3 | 0 | 2 | 0 | 0 | 2 |
+| — | 0 | 0 | 0 | 0 | 0 |
+| **Total** | **19** | **15** | **7** | **0** | **41** |
+
+### 5.8 Desktop hoje
+
+⬜ em **178** de 178 funcionalidades e em **41** de 41 DSK: ainda não há código do app.
+
+### 5.9 "a conferir"
+
+Funcionalidades com algum ponto "a conferir" no Caminho (14): CON-03, MSG-18, MSG-25, ENV-13, ENV-25, ENV-29, ENV-30, ANX-05, CHA-15, SIP-02, NOT-03, CFG-04, GER-03, GER-07. DSK (4): DSK-03, DSK-15, DSK-25, DSK-27.
+
+---
+
+## 6. Como manter
+
+1. **A cada fase (doc 07 §8, critério 10).** Ao fechar uma fase, rever as linhas dela e dos DSK da mesma fase. "Desktop hoje" só vira ✅ com **evidência** na célula: o commit do `conversa-desktop` e o teste (nome do `cargo test` ou do teste de interface) ou o roteiro manual com a data. Sem evidência, fica 🟡. A coluna Kotlin é a referência de comportamento, não evidência do desktop.
+2. **Quando um IR-nn fechar** na `iron-conversa`: procurar `**IR-nn**` nesta matriz, rever o Iron e o Caminho de cada linha e anotar o commit do Iron. Trocar o commit fixado do Iron (critério 9) = rever a coluna Iron inteira e o cabeçalho.
+3. **Quando o web mudar** (depois do `1dab7dd`): o doc 03 recebe os 🆕 e os IDs novos; cada ID novo entra aqui na mesma área, com todas as colunas; um ID que mudou de comportamento tem as colunas revistas, e o "Desktop hoje" volta para 🟡 se o desktop já tinha feito.
+4. **Quando o servidor mudar** (depois do `331083b`): rever os docs 01 e 08 e as linhas que citam S-nn. Com o S2/S18 e o S13 resolvidos (doc 08 §2.3), os DSK-34 a DSK-38 e o DSK-40 mudam ou saem (a regra D14 deixa de valer); o NOT-04 e o AUT-04 também.
+5. **Quando o Kotlin andar:** a coluna Kotlin segue a coluna "Nova base" da matriz do Android e o `TODO.md`; atualizar junto o HEAD no cabeçalho.
+6. **Conferência a cada revisão:** uma linha por ID do doc 03 na §2, sem repetição, e o resumo recontado a partir da tabela (as §3 e §5 também citam IDs no começo da linha; por isso a contagem olha só a §2). Na pasta `docs/auditoria-2026-11`:
+
+   ```bash
+   P='(AUT|CON|MSG|ENV|ANX|PES|CHA|SIP|NOT|PRE|ATV|CFG|GER)-[0-9]+'
+   awk '/^## 2\./,/^## 3\./' 05-matriz-paridade.md | grep -oE "^\| $P " | grep -oE "$P" | sort > /tmp/m.txt
+   grep -oE "^(\*\*|### |- \*\*)$P" 03-inventario-web.md | grep -oE "$P" | sort -u > /tmp/d.txt
+   uniq -d /tmp/m.txt          # vazio: nenhum ID repetido
+   wc -l /tmp/m.txt /tmp/d.txt # os dois com o total do doc 03
+   diff /tmp/m.txt /tmp/d.txt  # vazio: os mesmos IDs
+   ```
+
+   O padrão do doc 03 pega só as definições (`**ID Nome**` na §3, `### ID` e `- **ID` nas seções dos commits), não as citações como "(e não CFG-15)".
+
+---
+
+## 7. Inconsistências e pontos a conferir
+
+1. **NOT-04, status do Kotlin contraditório.** A matriz do Android diz ⛔ (FCM), mas o `TODO.md` tem a 5.9 (A), conexão própria em segundo plano, feita (`f4a9be3`), e o teste "app fechado + mensagem → notificação chega" marcado. Aqui ficou 🟡: feito sem FCM, FCM ⛔ (5.1).
+2. **IDs do doc 03 × matriz do Android:** nenhum faltando nem sobrando (178 = 178, mesma numeração). Cinco IDs não estão na §3 do doc 03, só nas seções dos commits: ENV-21, ENV-22, MSG-20 e CHA-24 (§10) e ENV-23 (§12).
+3. **§7 do doc 03 × esta matriz:** nada do que a §7.14 diz que "vale no desktop" ficou ➖ aqui, e os ➖ da coluna Iron (MSG-18, NOT-04, NOT-06, GER-06) são os da §7.13. Pela §7.9, o CFG-03 só precisa listar os dispositivos (o web não escolhe; escolher é melhoria, DSK-30) e como ler o estado das permissões do Windows (CFG-04) não foi confirmado. O web mostra "Imagens mostrarao uma previa antes de enviar" ao arrastar, texto antigo que o desktop não deve copiar (§7.2, GER-04).
+4. **Prioridade do item × do IR-nn** (tabela da §5.5): o CON-12 (P0 · F2/F5) depende do IR-17 (P2) e do IR-19 (P1); o MSG-07 (P0 · F2–F4) depende do IR-02 (P1) e do IR-11 (P1); o MSG-15 (P1 · F4) depende do IR-10 (P3); o ENV-01 (P0 · F2) depende do IR-06 (P1); o ENV-17 (P0 · F4) depende do IR-13 (P2); o ANX-04 (P0 · F3) depende do IR-12 (P1); o ANX-08 (P2 · F4) depende do IR-10 (P3); o ANX-11 (P0 · F3) depende do IR-08 (P1); o CHA-03 (P0 · F6) depende do IR-19 (P1) e do IR-20 (P1); o NOT-02 (P0 · F5) depende do IR-19 (P1) e do IR-23 (P1); o NOT-05 (P0 · F6) depende do IR-19 (P1) e do IR-20 (P1). Ou o IR-nn sobe, ou o item aceita o contorno do Caminho (abrir no programa do sistema, gravar WAV, janela própria sem o toast de chamada, primeiro quadro do GIF…). O ENV-17 só depende do IR-13 no "Mais emojis", e o MSG-15 e o ANX-08, do IR-10 no Mermaid. Decisão do responsável.
+5. **Fase do item × do IR-nn:** o CON-12 (P0 · F2/F5) depende do IR-17 (F5) e do IR-19 (F5); o MSG-07 (P0 · F2–F4) depende do IR-11 (F3); o MSG-15 (P1 · F4) depende do IR-10 (F8); o ANX-08 (P2 · F4) depende do IR-10 (F8). O CON-12 começa na F2 (âncora dentro do app) e só a parte de fora (protocolo, toast) espera a F5; o Mermaid vai com o contorno "mostrar o código" até o IR-10.
+6. **Doc 09 × doc 07.** As etapas do doc 09 casam com as fases pelo doc 07 §7 (1 = F0, 2 = F1, 3 = F2, 4 = F3, 5 = F5, 6 = F6, 7 = F4, 8 = F7, 9 = F8). A coluna "Bloqueia" do doc 09 diz a etapa que precisa do IR-nn; a contradição é fazê-lo "Depois" dela. Na tabela do doc 09, o IR-09 bloqueia a etapa 4 (F3), mas a ordem sugerida (doc 09 §4) o põe em "Depois" e o doc 07, na F8 (aqui o ANX-18 ficou na F8); o IR-10, o IR-13 e o IR-14 bloqueiam a etapa 7 (F4), o doc 07 põe o IR-13 e o IR-14 na F4 e o IR-10 na F8, e a ordem sugerida deixa os três em "Depois"; o IR-15 (etapa 8 = F7) e o IR-26 (todas) também estão em "Depois", e o doc 07 os põe na F7. O IR-16 bloqueia a etapa 5 e é feito antes, na etapa 1 (F0), pela ordem e pelo doc 07: sem contradição. Aqui valeram as fases do doc 07. ✅ **Resolvido (2026-11-09):** a ordem do doc 09 §4 agora tem as etapas 7, 8 e 9 (IR-13/14 na 7; IR-15, IR-29 e a conferência da IR-26 na 8; IR-09, IR-10, IR-22, IR-05, IR-27 na 9), e a coluna "Bloqueia" do IR-09 e do IR-10 passou a "— (F8)".
+7. ✅ **Resolvido (2026-11-09):** "pastas" saiu da F1 do doc 07 (as pastas são de mensagens, F4).
+8. ✅ **Resolvido (2026-11-09):** trajeto no mapa (MSG-25, ENV-30) virou a **IR-29** (P2, etapa 8) no doc 09.
+9. ✅ **Resolvido (2026-11-09):** campo rico (ENV-21, ENV-28) virou a **IR-30** (P2) no doc 09, com o `Memo` + faixa de anexos como contorno.
+10. ✅ **Encaminhado (2026-11-09):** pilha SIP = escolha E9 do doc 07 §11 (decidir na F8 com protótipo: SIP sobre WSS, mídia pela libwebrtc, nada de GPL).
+11. **WIN-25 e WIN-26** perdem quase todo o peso no Rust: x64 é o alvo único (D3) e o Iron já tem a barra de título própria; por isso o DSK-25 desceu para P2 (§3.3).
+12. **Kotlin ✅ com teste pendente:** CHA-11 (TalkBack em aparelho; e o FC-730, "avaliar o vídeo da câmera inteiro", ainda aberto no `TODO.md`), CON-14, CON-18 e ENV-25 (servidor de IA), AUT-03 e AUT-05 (sem notificação depois do logout). Contados como ✅, como na matriz do Android.
+13. **Numeração das decisões:** o doc 08 §2.2 (item 3, "10 min sem entrada (D13)") e o doc 09 (IR-18, "D13 do plano") chamam de D13 a regra de fechar o socket, que o doc 07 numera **D14** (no doc 07, D13 é a sessão). O doc 08 diz manter as "decisões D11 e D13 do FMX"; aqui valeu a numeração do doc 07. ✅ **Resolvido (2026-11-09):** o doc 09 (IR-18) diz D14, e o doc 08 §2.2 diz "D13 do FMX = D14 do doc 07".
+14. **Não avaliados no doc 04** e marcados "a conferir": arrastar e seleção de vários itens na `VirtualList` (CON-03, ENV-29), texto-fantasma no `Memo` (ENV-25), `Calendar` e `TimePicker` (ENV-13, só vistos no catálogo do `iron-build`), escala do `Ui` para o zoom (DSK-27). A lista completa está na §5.9.
+

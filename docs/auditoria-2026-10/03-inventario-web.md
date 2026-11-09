@@ -1,5 +1,7 @@
 # 03 — Inventário de funcionalidades e comportamento do cliente web (conversa-web) — checklist de paridade para o cliente Windows (FMX)
 
+> ⚠️ **Substituído em 2026-11-08** pela auditoria de novembro (base **Rust + Iron**, [ADR 0003](../adr/0003-rust-iron.md)): ver [`../auditoria-2026-11/`](../auditoria-2026-11/00-LEIAME.md). Fica como histórico da base Delphi, congelada. As pendências do servidor S17–S24 daqui viraram S43–S49 (ou S18) no doc 08 novo (§0 dele).
+
 > **Cópia de 2026-10-08** do documento `docs/auditoria-2026-10/03-inventario-web.md` do repositório `conversa-android-kotlin`, **revalidada** contra o `conversa-web` em **`e8d82cb`** (2026-10-08 20:29, "Campo de mensagem no Tiptap; 'mais emojis' na barra de reações rápidas"), que vem depois de **`7322e83`** (2026-10-08 19:50, "Campo de mensagem: seleção, desfazer e rascunho; reações rápidas e agendadas"). Na revalidação:
 > - os **137 IDs** foram conferidos (sem lacuna nem duplicata);
 > - **82 itens, de todos os 13 grupos**, foram conferidos com o código, junto com as seções gerais (§1, §2), os endpoints (§4.1) e os eventos (§4.2);

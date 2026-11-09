@@ -1,5 +1,7 @@
 # 06 — Fila de correções e implementação (FC)
 
+> ⚠️ **Substituído em 2026-11-08** pela auditoria de novembro (base **Rust + Iron**, [ADR 0003](../adr/0003-rust-iron.md)): ver [`../auditoria-2026-11/`](../auditoria-2026-11/00-LEIAME.md). Fica como histórico da base Delphi, congelada. As pendências do servidor S17–S24 daqui viraram S43–S49 (ou S18) no doc 08 novo (§0 dele).
+
 **Data:** 2026-10-08 · **Premissa:** recomendação do doc 04 §8 e do doc 07 (nova base Delphi FMX Win64, interface transplantada), **sujeita à aprovação do ADR 0001**. O app atual só recebe higiene e, opcionalmente, os remendos do Bloco B.
 
 ## Como ler

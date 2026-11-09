@@ -1,68 +1,54 @@
-# CLAUDE.md — conversa-windows-fmx
+# CLAUDE.md — conversa-desktop
 
 Instruções para quem trabalha neste repositório, pessoas ou agentes de IA. Leia antes de qualquer alteração.
 
 ## O projeto
 
-- Cliente **Windows (Delphi 12 / FireMonkey)** do Conversa. Os repositórios irmãos:
+- Cliente **desktop** do Conversa, em **Rust** com a interface no framework **Iron**, **Windows primeiro** (Linux e macOS depois, pelo mesmo código). Os repositórios irmãos:
   - `../conversa`: servidor Bun + Elysia + Postgres + MinIO + MediaMTX + coturn;
-  - `../conversa-web`: cliente web Vue, que é a **referência de comportamento**;
-  - `../conversa-android-kotlin`: o app Android (nova base em Kotlin). **As cores do Android vêm deste app** (`docs/design/cores.md`).
-- **Situação (2026-10-09):** o app atual foi escrito para o servidor Delphi (parou em abril de 2026). A auditoria de outubro decidiu **recomeçar o núcleo numa nova base Delphi FMX Win64 e transplantar a interface** (`docs/adr/0001-nova-base.md`, **aceito** em 2026-10-09). O trabalho segue o `TODO.md`, na branch `nova-base`; o app atual fica em `legado/` e na branch `legado/abril-2026`.
-- **Trabalho autônomo sem compilar:** o responsável pediu que o trabalho siga sozinho, como no Android, e ele compila no IDE depois ("build geral"). Como esta máquina não compila por linha de comando (ver Build), **todo código novo passa por revisão antes do commit**:
-  - cada identificador da RTL/FMX conferido no fonte do Delphi (`C:\Program Files (x86)\Embarcadero\Studio\23.0\source`), com a unit que o declara;
-  - `uses` conferidos por `node ferramentas/verificar-uses/verificar.mjs` (sem nada faltando, sem unit inexistente);
-  - estrutura conferida (cada `begin`/`try`/`case`/`record`/`class` fechado; `interface`/`implementation` coerentes com as declarações).
-  - Erros que o build revelar são corrigidos com registro no histórico (fluxo "Repositório e build").
-  - Cada lote de código passa também por uma revisão independente, que confere as assinaturas no fonte da RTL antes do commit.
-- **Armadilhas já encontradas (não repetir):**
-  - `.pas`/`.dpr` sempre em **UTF-8 com BOM** e CRLF. Sem BOM, o compilador lê em ANSI (1252) e corrompe os acentos. O verificador acusa.
-  - Nunca `{` dentro de um comentário `{ }` (o primeiro `}` fecha o comentário). Use texto ou `//`.
-  - FMX: `Application.CreateForm` antes do `Run` só **registra** a classe. Para usar a janela antes do `Run`, chame `Application.RealCreateForms`.
-  - A janela principal só é destruída depois do fim do `.dpr`: ela solta os serviços (`Finalizar`) antes de a composição ser liberada.
-  - `TThreadedQueue<T>.PopItem` depois do `DoShutDown` devolve `wrSignaled` com o item vazio.
-  - DUnitX no Win64: `Assert.AreEqual(n, Integer(Length(x)))` (o `Length` é `NativeInt` e a sobrecarga fica ambígua).
-  - `TJSONNumber` herda de `TJSONString`: teste `is TJSONNumber` antes.
-  - `FormatDateTime` com separadores entre aspas (`'yyyy"-"mm"-"dd'`): sem aspas, `/` e `:` seguem a localidade do Windows.
-  - Não usar `with` (o verificador não confere membros dentro dele).
-  - Métodos genéricos declarados na `interface` não podem usar símbolos que só existem na `implementation` (E2506).
-  - `ISO8601ToDate(x, False)` devolve hora **local**; para UTC é `True` (ou `TDatas.TentarLerIso`).
+  - `../conversa-web`: cliente web Vue, a **referência de comportamento**;
+  - `../conversa-android-kotlin` (branch `reescrita`): o app Android, a **segunda referência** e o **modelo de arquitetura** (os crates daqui espelham os módulos de lá);
+  - `C:\Users\danie\Desktop\GIT\iron-conversa`: a worktree do Iron usada por este app (ver "Iron").
+- **Situação (2026-11-08):** a auditoria de novembro (`docs/auditoria-2026-11/`) trocou a base Delphi FMX por Rust + Iron ([ADR 0003](docs/adr/0003-rust-iron.md), direção aceita pelo responsável em 2026-11-08). O trabalho segue o `TODO.md`, na branch `iron`. O Delphi fica **congelado**, só para consulta: a nova base Delphi na branch `nova-base` (e em `delphi/` depois da Etapa 0) e o app de abril em `legado/` (e na branch `legado/abril-2026`). **Nenhum código Delphi entra na nova base.**
+- **Referências, nesta ordem:** web → Kotlin → contrato do servidor (doc 01). O Delphi só para ver como algo de Windows foi feito.
 
 ## Onde está cada coisa
 
 | O quê | Onde |
 |---|---|
-| Visão geral, decisão e índice da auditoria | `docs/auditoria-2026-10/00-LEIAME.md` |
-| **Contrato do servidor (fonte da verdade)**: rotas, WebSocket, push, anexos, chamadas, pegadinhas (inclusive as de cliente desktop sempre conectado) | `docs/auditoria-2026-10/01-contrato-servidor-atual.md` |
-| O que mudou no servidor e as quebras do FMX (Q1–Q14) | `docs/auditoria-2026-10/02-mudancas-servidor-desde-abril.md` |
-| Funcionalidades do web (IDs AUT/CON/MSG/ENV/ANX/PES/CHA/SIP/NOT/PRE/ATV/CFG/GER) e comportamentos de desktop (§7) | `docs/auditoria-2026-10/03-inventario-web.md` |
-| Problemas do app atual (#1–#103) | `docs/auditoria-2026-10/04-auditoria-fmx.md` |
-| Paridade web × Windows e requisitos de desktop (WIN-01–WIN-33) | `docs/auditoria-2026-10/05-matriz-paridade.md` |
-| Fila de correções (FC-xxx) | `docs/auditoria-2026-10/06-fila-de-correcoes.md` |
-| Arquitetura da nova base | `docs/auditoria-2026-10/07-plano-nova-base.md` |
-| Pendências do servidor (S1–S24) e achados no web (W1–W4) | `docs/auditoria-2026-10/08-pendencias-servidor.md` |
-| Relatórios de varredura com todas as evidências | `docs/auditoria-2026-10/apoio/` |
+| Visão geral, decisão e índice da auditoria | `docs/auditoria-2026-11/00-LEIAME.md` |
+| **Contrato do servidor (fonte da verdade)**: rotas, WebSocket, push, anexos, chamadas, pegadinhas (inclusive as de cliente desktop sempre conectado, marcadas com 🖥️) | `docs/auditoria-2026-11/01-contrato-servidor-atual.md` |
+| O que mudou no servidor, no web e no Kotlin desde a auditoria do FMX | `docs/auditoria-2026-11/02-mudancas-desde-a-auditoria-fmx.md` |
+| Funcionalidades do web (IDs AUT/CON/MSG/ENV/ANX/…) e comportamentos de desktop (§7) | `docs/auditoria-2026-11/03-inventario-web.md` |
+| O que o Iron tem e o que falta para o Conversa | `docs/auditoria-2026-11/04-auditoria-iron.md` |
+| Paridade web × Kotlin × desktop e requisitos de desktop (DSK-xx) | `docs/auditoria-2026-11/05-matriz-paridade.md` |
+| Fila de trabalho (FC-xxx) | `docs/auditoria-2026-11/06-fila-de-correcoes.md` |
+| **Arquitetura da nova base** (crates, threads, tempo real, chamadas, fases) | `docs/auditoria-2026-11/07-plano-nova-base.md` |
+| Pendências do servidor (S1–S49) e achados no web (W1–W5) | `docs/auditoria-2026-11/08-pendencias-servidor.md` |
+| **Pendências do Iron (IR-01–IR-30)** e regras para mexer no Iron | `docs/auditoria-2026-11/09-pendencias-iron.md` |
+| Relatórios de varredura do Iron com as evidências | `docs/auditoria-2026-11/apoio/` |
 | **Passo a passo do trabalho** | `TODO.md` |
 | **Histórico de alterações** | `docs/historico/indice.md` + `docs/historico/*.md` |
-| Decisões de arquitetura | `docs/adr/NNNN-*.md` |
-| Cores (este app é a fonte) | `docs/design/cores.md` |
-| Rodar contra o servidor de desenvolvimento, certificado, contas de teste, build | `docs/desenvolvimento/servidor-de-dev.md` |
+| Decisões de arquitetura | `docs/adr/NNNN-*.md` (0001/0002 são da base Delphi, substituídos pelos 0003/0004) |
+| Cores (este app é a fonte das cores do projeto) | `docs/design/cores.md` |
+| Servidor de desenvolvimento, certificado, contas de teste | `docs/desenvolvimento/servidor-de-dev.md` |
 | Contrato publicado pelo servidor (OpenAPI) | `docs/contrato/openapi.json` |
-| Documentação antiga e *stashes* do app atual (não usar como referência) | `docs/legado/` (`LEIA.md` tem o mapa) |
+| Auditoria de outubro (base Delphi; **substituída**, só histórico) | `docs/auditoria-2026-10/` |
+| Documentação antiga do app de abril (não usar como referência) | `docs/legado/` |
 
 ## Regra obrigatória: histórico de alterações
 
-**Toda alteração** gera um registro em `docs/historico/`, **no mesmo commit da alteração**. Vale para código, documentação, configuração, build, dependências e decisões.
+**Toda alteração** gera um registro em `docs/historico/`, **no mesmo commit da alteração**. Vale para código, documentação, configuração, build, dependências, mudanças no Iron e decisões.
 
 1. **Arquivo de detalhe:** `docs/historico/AAAA-MM-DD-NN-assunto-curto.md`.
    - `NN` é a sequência do dia (01, 02, …); o assunto vai em kebab-case, sem acentos.
-   - Use o modelo `docs/historico/_modelo.md`: fluxo, tipo, itens (FC/TODO/IDs/#n), branch, commits, contexto, o que foi feito (com arquivos), como foi verificado, decisões e pendências.
+   - Use o modelo `docs/historico/_modelo.md`: fluxo, tipo, itens (FC/TODO/IDs/IR/S), branch, commits, contexto, o que foi feito (com arquivos), como foi verificado, decisões e pendências.
 2. **Índice:** acrescente **uma linha** em `docs/historico/indice.md`, **na seção do fluxo** correspondente, em ordem cronológica (mais recente embaixo). Formato:
    `- AAAA-MM-DD · [Título](AAAA-MM-DD-NN-assunto.md) — resumo de uma linha`
-   - Se a alteração toca mais de um fluxo, registre no fluxo principal e cite os outros no detalhe.
-   - Se surgir um fluxo novo, crie a seção no índice.
+   - Se a alteração toca mais de um fluxo, registre no fluxo principal e cite os outros no detalhe. Fluxo novo → seção nova no índice.
 3. **Commit:** depois de commitar, preencha o hash no campo **Commits** do detalhe (pode ir no commit seguinte).
-4. **Mudou o servidor ou o web?** Registre no fluxo "Sincronização com servidor e web" e atualize os docs afetados (01, 02, 03, 05, 06, 08, `TODO.md`), marcando o que mudou com 🆕 e o commit de origem.
+4. **Mudou o servidor, o web ou o Kotlin?** Registre no fluxo "Sincronização com servidor e web" e atualize os docs afetados (01, 02, 03, 05, 06, 08, `TODO.md`), marcando o que mudou com 🆕 e o commit de origem.
+5. **Mudou o Iron (na `iron-conversa`)?** Registre no fluxo "Iron", com o commit da worktree, e atualize o doc 09.
 
 ## Como trabalhar com o `TODO.md`
 
@@ -70,39 +56,58 @@ Instruções para quem trabalha neste repositório, pessoas ou agentes de IA. Le
 - Só passe de seção depois de marcar as linhas **Teste:**.
 - Ao fazer algo que não está no TODO, inclua a linha no lugar certo (e registre no histórico).
 - Itens bloqueados: deixe `[ ]` e acrescente `⛔ motivo` na mesma linha.
-- Toda semana: atualize a matriz de paridade (doc 05) e confira se o servidor/web mudaram:
+- Toda semana: atualize a matriz de paridade (doc 05) e confira se o servidor, o web e o Kotlin mudaram:
   - `git -C ../conversa fetch && git -C ../conversa log HEAD..origin/main --oneline`
-  - o mesmo para `../conversa-web`.
+  - o mesmo para `../conversa-web` e para `../conversa-android-kotlin` (branch `reescrita`).
 
 ## Git
 
-- **Não** misture alterações: commite só os arquivos do assunto (`git commit -- <arquivos>` quando houver outras alterações preparadas).
+- **Não** misture alterações: commite só os arquivos do assunto (`git commit -- <arquivos>` quando houver outras alterações preparadas). Ex.: o `legado/Conversa.dproj` aparece modificado só por fim de linha; não entra em commit nenhum.
 - **Push** e operações destrutivas (apagar branch, `stash drop`, reescrever histórico, apagar arquivos locais não versionados) **só com autorização** do responsável.
 - Mensagens no imperativo/descritivas em português ("Corrige …", "Adiciona …"); prefixos `feat:`, `fix:`, `chore:`, `docs:` aceitos.
 
-## Build
+## Build e testes
 
-- **Delphi 12.1 Athens** (`C:\Program Files (x86)\Embarcadero\Studio\23.0`). A edição instalada é **Community**: **não compila por linha de comando** (o MSBuild responde "This version of the product does not support command line compiling" e **sai com código 0**). Com uma edição que permita:
-  `cmd /c "call ""C:\Program Files (x86)\Embarcadero\Studio\23.0\bin\rsvars.bat"" && msbuild Conversa.dproj /t:Build /p:Config=Debug /p:Platform=Win64"`
-  — e conferir o exe e o log, nunca só o código de saída.
-- **Alvo: Win64.** O app atual tem Win32 como padrão e DLLs de mídia x64 com *import* estático: em Win32 o exe não abre. Dependências em tempo de execução e como montar a `bin/`: `docs/desenvolvimento/servidor-de-dev.md` §5.
-- O *PreBuild* do `.dproj` atual mata qualquer `Conversa.exe` aberto na máquina.
-- Antes de builds longos, conferir o espaço livre do C:.
+- **Rust estável** com o alvo `x86_64-pc-windows-msvc` (versão fixada no `rust-toolchain.toml` a partir da Etapa 0; o Iron pede 1.88, edição 2024). Nesta máquina: Rust 1.99.0.
+- Na raiz do *workspace*:
+  - `cargo build` / `cargo build --release`
+  - `cargo test --workspace`
+  - `cargo clippy --workspace --all-targets -- -D warnings`
+  - `cargo fmt --all --check`
+  - `cargo deny check` (licenças: nada de GPL/LGPL ligado ao app)
+  - o app com o canal da IDE do Iron: `iron-tool run app/Conversa.ironproj` (feature `dev`); instalador: `iron-tool publish app/Conversa.ironproj --installer` (`iron-conversa/crates/iron-tools/src/main.rs:5-6, 355`).
+- **Disco:** o C: já chegou a menos de 1 GB. Conferir o espaço antes de builds longos e **parar abaixo de ~1 GB**; o `target/` passa de 1,4 GB (a libwebrtc soma mais). `cargo clean` no fim de uma sessão longa. Nunca apagar nada fora do projeto.
+- Perfil de desenvolvimento copiado do Iron (dependências com `opt-level = 2`), senão a tela não acompanha o monitor no debug.
+
+## Iron
+
+- O app depende do Iron **pelo caminho** da worktree `C:\Users\danie\Desktop\GIT\iron-conversa` (branch `iron-conversa`, criada do `db6f961`), com `default-features = false` e só as *features* usadas.
+- **Nunca** mexer na árvore principal do Iron (`C:\Users\danie\Desktop\GIT\iron`): outras sessões trabalham lá.
+- O que faltar no Iron é uma pendência **IR-nn** (doc 09) e é feita **na worktree**, seguindo o `CLAUDE.md` do Iron: texto em pt-BR e nomes em inglês; núcleo sem sistema operacional; toda operação com nome no registro; classe nova completa (registro, `CLASSES`, catálogo, traduções, exemplo, docs, teste); a bateria "antes do commit" do Iron (`cargo test --workspace --exclude iron-platform-winit`, `giant_screen`, `wasm32`, `cargo ndk`). Detalhe: doc 09 §1.
+- **Commit na `iron-conversa` só com a autorização do responsável; push e junção na `main` do Iron, só pelo autor do Iron.** Registrar no `AJUSTES-PENDENTES.md` da worktree e no histórico daqui (fluxo "Iron").
+- Atualizar o Iron do app = trazer commits da `main` do Iron para a `iron-conversa` de propósito, rodar os testes do app e registrar.
 
 ## Convenções
 
-- **Idioma:** português do Brasil em código de domínio, textos de UI, commits e documentação, como nos repositórios irmãos.
-- **Contrato:** nunca deduza formatos do código legado. Consulte o doc 01 e, em caso de dúvida, o código do servidor (`../conversa/src`) e o cliente web (`../conversa-web/src`).
+- **Idioma:** português do Brasil em código de domínio (tipos, funções, campos, como no Kotlin), textos de UI, commits e documentação. Nomes do Rust/serde/Iron e das bibliotecas ficam como são; campos de DTO com os nomes do JSON do servidor.
+- **Contrato:** nunca deduza formatos do código legado. Consulte o doc 01 e, em caso de dúvida, o código do servidor (`../conversa/src`) e o web (`../conversa-web/src`).
 - **Segurança:**
-  - nunca desligar a validação de certificado (no desenvolvimento, instalar a CA do mkcert no repositório do usuário);
-  - nunca registrar em log token, senha ou conteúdo de mensagem;
-  - nunca guardar a senha do usuário em texto ou com cifra reversível (sessão com DPAPI; ver ADR 0001);
+  - nunca desligar a validação de certificado (no desenvolvimento, a CA do mkcert instalada no repositório do usuário; `rustls` com as raízes do sistema);
+  - nunca registrar em log token, senha ou conteúdo de mensagem (redação no `conversa-registro`);
+  - nunca guardar a senha do usuário, nem em texto nem com cifra reversível; só o token, com DPAPI (ADR 0003);
   - validar todo identificador vindo do servidor antes de usá-lo como caminho de arquivo;
   - vídeo e tela **nunca** são enviados sem ação explícita do usuário.
-- **Threads:** nenhuma E/S de rede ou disco pesada na thread da interface; resultados voltam pelo barramento (`TThread.Queue`/`ForceQueue`); nenhum objeto se libera dentro do próprio evento (`FreeAndNil(Self)` é proibido).
-- **Textos de UI:** centralizados (`resourcestring`); quando existir no web, use o mesmo texto (doc 03 §6), acentuado.
-- **Cores:** só as de `docs/design/cores.md`, por tokens; nada de cor solta em `.fmx`/`.pas` na nova base.
-- **Testes:** parsers, mapeadores, regras de domínio e a máquina de estados de chamada sempre com teste DUnitX. *Fixtures* JSON em `testes/fixtures/`: exemplos do doc 01 ou respostas do servidor de desenvolvimento com as contas de teste, **higienizadas** (sem token, assinatura de URL nem credencial).
-- **Nomes das units:** `Conversa.Dominio.*` (`core/dominio`), `Conversa.Contrato.*` (`core/contrato`), `Conversa.Infra.*` (`core/infra/...`), `Conversa.Aplicacao.*` (`core/aplicacao`), `Conversa.Eventos.*` (`core/eventos`), `Conversa.UI.*` (`ui`), `Conversa.App.*` (`app`), `Conversa.Testes.*` (`testes`). `dominio` e `aplicacao` não usam `FMX.*` nem `System.Net.*`.
-- **Projetos:** toda unit nova entra no `.dpr` (com `in '...'`) **e** no `.dproj` (`DCCReference`) dos projetos que a usam (app e testes). Não há caminho de busca.
-- **Datas:** o servidor manda ISO-8601 UTC com `Z`; converter para o fuso local só na tela; formatos pt-BR fixos (`TFormatSettings`), não os da localidade do Windows.
+- **Arquitetura:** os crates e as regras de dependência do doc 07 §2. Só o `app/` depende do Iron (o `conversa-midia` e o `conversa-webrtc` podem usar o `iron-media`). Nada de estado global mutável.
+- **Threads:** o `Ui` do Iron não é `Send`. Rede e disco no runtime do `tokio` (thread própria); a volta à tela é **sempre** por `Poster::post_to`. Nenhum handler de tela espera rede. Sem `unwrap()`/`expect()` em código de produção fora de invariantes comentadas.
+- **Textos de UI:** em `app/locales/pt-BR.json`; quando existir no web, use o mesmo texto (doc 03 §6), acentuado.
+- **Cores:** só as de `docs/design/cores.md`, pela paleta do projeto Iron; nada de cor solta nos forms nem no código.
+- **Testes:** DTOs, mapeadores, regras de domínio, `RealtimeClient`, `SyncManager`, fila de envio, sessão e a máquina de estados da chamada sempre com teste; telas principais com teste sem janela (`app()` do Iron). *Fixtures* JSON em `testes/fixtures/`: exemplos do doc 01 ou respostas do servidor de desenvolvimento com as contas de teste, **higienizadas** (sem token, assinatura de URL nem credencial).
+- **Datas:** o servidor manda ISO-8601 UTC com `Z`; converter para o fuso local só na tela; formatos pt-BR fixos.
+- **Testes que parecem ação real** (chamada que toca, notificação, mensagem para outra conta): avisar o responsável antes.
+
+## Armadilhas já encontradas (não repetir)
+
+- O `curl` do Windows (Schannel) recusa o certificado do mkcert pela checagem de revogação: use `curl --ssl-no-revoke` (a validação continua ligada). Conferir o mesmo no verificador do `rustls` (protótipo P2).
+- O Bash desta máquina come a barra invertida em *heredoc*, `sed` e `printf`: texto com `\` vai pelo editor de arquivos, não pelo shell.
+- O `Cargo.toml` gerado pelo Iron avisa que a IDE reescreve a linha do `iron` e o bloco `iron:render` a cada "Gerar código": conferir que o caminho da `iron-conversa` continua lá.
+- Variáveis antigas do *docker compose* no shell sobrepõem o `.env` do servidor (`docs/desenvolvimento/servidor-de-dev.md`).

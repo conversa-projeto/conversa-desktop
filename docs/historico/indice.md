@@ -4,6 +4,8 @@
 > Regras de registro: `CLAUDE.md`, seção "Regra obrigatória: histórico de alterações". Modelo: [`_modelo.md`](_modelo.md).
 >
 > Formato: `- AAAA-MM-DD · [Título](arquivo.md) — resumo`
+>
+> **Base do app:** até 2026-10-10, os registros são da base **Delphi FMX** (ADR 0001, hoje congelada). A partir de 2026-11-08, da base **Rust + Iron** (ADR 0003, branch `iron`); as seções por etapa seguem a mesma numeração no `TODO.md` novo.
 
 ---
 
@@ -14,9 +16,10 @@
 - 2026-10-09 · [Commit da auditoria e correção do estado do `4759ba5`](2026-10-09-03-commit-da-auditoria.md) — docs commitados em `6d53c23` sem tocar no *staged*; o `4759ba5` já estava no `origin` (push do responsável em 2026-10-08), docs 00/04/06 e TODO corrigidos
 - 2026-10-09 · [ADR 0001 aceito e decisões da Etapa 0.1](2026-10-09-04-decisoes-adr-0001.md) — início autorizado; senha não guardada; WebSocket fecha com o usuário longe (10 min); build pelo IDE feito pelo responsável (o `DelphiLSP` fora do IDE exige licença); branch `nova-base`
 - 2026-10-09 · [Protótipo do tempo real (WebSocket do WinHTTP)](2026-10-09-06-prototipo-tempo-real.md) — `ferramentas/prototipo-ws/`: 101 com mkcert, WS 2 depois de 325 s ocioso, reconexão em 3,2 s após `docker restart api`; *keepalive* só no *handle* do WebSocket; sem *ping* de aplicação
+- 2026-11-08 · [Auditoria de novembro: cliente desktop em Rust + Iron](2026-11-08-01-auditoria-rust-iron.md) — `docs/auditoria-2026-11/` (00–09 + apoio I1–I4), ADR 0003 (direção aceita) e 0004 (proposto), `CLAUDE.md`/`README.md`/`TODO.md` novos; worktree `iron-conversa` do Iron criada; Delphi congelado
 
 ## Sincronização com servidor e web
-_(nada ainda — a auditoria foi feita com o servidor em `779c8ed` e o web em `e8d82cb`)_
+_(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8ed` e o web em `e8d82cb`; a de novembro sincronizou com o servidor `331083b`, o web `1dab7dd` e o Kotlin `35fd51d`, no doc 02 dela)_
 
 ## Repositório e build
 - 2026-10-09 · [Etapa 0 — preservação, `.gitignore` e documentação antiga](2026-10-09-05-etapa-0-repositorio.md) — *staged* commitado (`9678749`); branch `legado/abril-2026`, tag `legado-v1-final`, 27 *stashes* em tags e patches, tag `legado/alteracao-base`; `.gitignore` revisto; docs antigos em `docs/legado/`; README novo; SHA-256 das DLLs
@@ -50,6 +53,9 @@ _(nada ainda)_
 
 ## Qualidade, segurança e publicação
 - 2026-10-09 · [Verificador estático das units](2026-10-09-07-verificador-de-uses.md) — `ferramentas/verificar-uses/`: `uses`, identificadores sem unit, blocos, métodos × implementação, `.fmx`; calibrado no legado (1.963 → só acertos reais)
+
+## Iron (worktree `iron-conversa`)
+_(worktree criada em 2026-11-08 a partir do `db6f961`, sem mudanças no Iron ainda; ver o registro da auditoria de novembro)_
 
 ## App legado (remendos opcionais)
 _(nada ainda)_

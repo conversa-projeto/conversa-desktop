@@ -1,810 +1,1613 @@
-# TODO — Cliente Windows Conversa (Delphi 12 / FireMonkey)
+# TODO — Cliente desktop Conversa (Rust + Iron, Windows primeiro)
 
 > **Como usar:** cada linha é **uma ação concreta**, pequena (de 5 min a 2 h), que dá para marcar como feita.
-> **Ao concluir:** marcar `[x]` **assim que terminar o item** e, quando houver, anotar o commit ao lado (`✔ abc1234`).
+> **Ao concluir:** marcar `[x]` **assim que terminar o item** e anotar o commit ao lado (`✔ abc1234`); sem commit, a data e quem fez (`✔ 2026-11-09, responsável`).
 > As linhas **Teste:** provam que a seção terminou. Só passe para a seção seguinte com elas marcadas.
-> Itens bloqueados: deixar `[ ]` e acrescentar `⛔ motivo` na mesma linha.
-> **Referências:**
-> - `FC-xxx` = item da fila (`docs/auditoria-2026-10/06-fila-de-correcoes.md`)
-> - `#n` = problema da auditoria do FMX (`04`)
-> - `Qn` = quebra contra o servidor (`02` §10)
-> - `§x` = contrato do servidor (`01`)
-> - `AUT-01` etc. = funcionalidade do web (`03`/`05`); `WIN-nn` = requisito do desktop (`05`)
-> - `Sn` = pendência do servidor (`08`); `Dn` = decisão do plano (`07` §1)
+> Itens bloqueados: deixar `[ ]` e acrescentar `⛔ motivo` na mesma linha. Fez algo que não está aqui? Inclua a linha no lugar certo e registre no histórico (`CLAUDE.md`).
+> **Avisos nas linhas:**
+> - ⚠️ = avisar o responsável **antes**: o teste parece ação real (chamada que toca, toast, mensagem para outra conta, push no celular).
+> - 👤 = só se prova com o app rodando e **uma pessoa olhando ou ouvindo** (eco, toque, som, Narrador, imagem, vários monitores): o agente prepara, pede ao responsável e anota o resultado.
 >
-> **Ordem:** seguir as etapas na ordem. Dentro de cada etapa, a ordem das linhas é a sugerida.
-> **Estado em 2026-10-09:** ADR 0001 **aceito**; Etapa 0 em andamento. O trabalho segue sozinho, sem compilar nesta máquina: o responsável compila no IDE ("build geral") e devolve os erros (decisão da 0.1). Itens que só se provam rodando o app ficam com ⛔ até o build.
+> **Referências:**
+> - `FC-xxx` = item da fila (`docs/auditoria-2026-11/06-fila-de-correcoes.md`)
+> - `IR-nn` = pendência do Iron (`09`; regras para mexer no Iron no §1 dele)
+> - `Sn` = pendência do servidor e `Wn` = achado no web (`08`)
+> - `AUT-01`, `CON-…`, `MSG-…`, `ENV-…`, `ANX-…`, `PES-…`, `CHA-…`, `SIP-…`, `NOT-…`, `PRE-…`, `ATV-…`, `CFG-…`, `GER-…` = funcionalidade do web (`03`/`05`); "doc 03 §7.n" = comportamento de desktop do web
+> - `DSK-nn` = requisito de desktop (`05` §4; é o `WIN-nn` da fila e do FMX, com o mesmo número)
+> - `Dn` = decisão do plano (`07` §1); `En` = escolha de detalhe (`07` §11); `P1`–`P4` = protótipos (`07` §10)
+> - `§x` = contrato do servidor (`01`)
+> - `K` = app Kotlin (`../conversa-android-kotlin`, branch `reescrita`): `K core/data X.kt` é o arquivo `X.kt` do módulo (ache pelo nome); os testes do Kotlin (`…Test.kt`) são a **especificação** do porte. `W` = `../conversa-web/src` (sons e figurinhas em `public/`)
+>
+> **Ordem:** seguir as etapas na ordem (doc 07 §7): 0 = decisões, repositório e protótipos; 1 = F0; 2 = F1; 3 = F2; 4 = F3; 5 = F5; 6 = F6; **7 = F4** (as ações sobre mensagens vêm depois das chamadas); 8 = F7; 9 = F8. Dentro de cada etapa, a ordem das linhas é a sugerida; onde a fila listava um item antes de outro do qual ele depende, a ordem aqui já foi corrigida (nota na seção).
+> **Segurança (vale em todas as linhas):** certificado sempre validado (nada de "aceitar tudo"); nunca guardar a senha, nem com cifra reversível; só o token, com DPAPI; nada de token, senha ou conteúdo de mensagem no registro; identificador vindo do servidor validado antes de virar caminho de arquivo; vídeo e tela **nunca** enviados sem ação explícita.
+> **Iron:** o que faltar é uma IR-nn, feita **só** na worktree `C:\Users\danie\Desktop\GIT\iron-conversa` (nunca na árvore principal `C:\Users\danie\Desktop\GIT\iron`), com a bateria "antes do commit" do Iron (doc 09 §1.5), registrada no `AJUSTES-PENDENTES.md` da worktree e no histórico (fluxo "Iron"); commit na `iron-conversa` só com a autorização do responsável; push e junção na `main` do Iron, só pelo autor do Iron.
+> **Disco:** o C: já chegou a menos de 1 GB. Conferir o espaço antes de builds longos e parar abaixo de ~1 GB; `cargo clean` no fim de uma sessão longa; nunca apagar nada fora do projeto.
+> **Estado em 2026-11-09:** auditoria pronta (`docs/auditoria-2026-11/`, docs 00–09); ADR 0003 aceito quanto à direção; ADR 0004 proposto; ainda não há código Rust. A Etapa 0 espera a autorização do responsável (doc 00 §4, decisão 1).
 
 ---
 
-## Etapa 0 — Decisões, preservação e preparação do repositório
+## Etapa 0 — Decisões, repositório, Iron e protótipos
 
-### 0.1 Decisões do responsável (FC-001)
-- [x] Ler `docs/auditoria-2026-10/00-LEIAME.md` (resumo e §5 "O que depende de você") ✔ responsável, 2026-10-09 ("Pode iniciar… Prossiga sozinho")
-- [x] Decidir o ADR 0001 (recomeçar o núcleo, transplantar a interface); se aceito, mudar o status para "aceito" em `docs/adr/0001-nova-base.md` ✔ ccc8138 (aceito)
-- [x] Decidir a **senha** (D11): não guardar (recomendado) ou "Manter conectado" com DPAPI; registrar no ADR 0001 ✔ ccc8138 (não guardar)
-- [x] Decidir **desktop × celular** (D13): fechar o WebSocket ao bloquear/suspender/ocioso (recomendado, N = 10 min); registrar no ADR 0001 ✔ ccc8138 (sim, 10 min)
-- [x] Decidir **como compilar e testar** (D16): licença com compilação por linha de comando (Professional ou superior) ou fluxo pelo IDE; registrar no histórico ✔ ccc8138 (pelo IDE, pelo responsável; o `DelphiLSP` fora do IDE também exige licença)
-- [x] Decidir o nome da branch da nova base (proposta: `nova-base`) e a estrutura (`legado/` + `app/`, `core/`, `ui/`, `midia/`, `testes/`, `build/`) ✔ ccc8138 (`nova-base`, estrutura do doc 07 §2)
-- [x] Registrar as decisões em `docs/historico/` (fluxo "Planejamento e documentação") ✔ ccc8138 (2026-10-09-04)
-- [x] **Teste:** ADR 0001 com status "aceito" (ou "recusado", com o motivo e o novo rumo) ✔ ccc8138
+> Bloco A da fila + FC-117–FC-120 (preparar o Iron e os protótipos P1–P4). Nada da 0.2 em diante começa sem a decisão 1 da 0.1. A branch `iron` já existe (é a atual, criada da `nova-base`).
 
-### 0.2 Salvar tudo o que existe (FC-002)
-- [x] Conferir em que branch estou: `git branch --show-current` (deve ser `chamada`) ✔ `chamada`
-- [x] Ver o que está pendente: `git status` (esperado: *staged* em `Conversa.Dados.pas` e `src/chamada/Conversa.Chamada.WebRTC.pas`; não rastreados: DLLs em `bin/` e `docs/todo.md`; os docs da auditoria já foram commitados em `6d53c23`) ✔ como esperado
-- [x] Commitar **só** as alterações *staged* num commit próprio: `git commit -m "Usa wss://host/ws/ no WebSocket (servidor atual) e atualiza o cabeçalho do WebRTC"` (elas compilaram no IDE em 2026-06-27; doc 04 §1.2) ✔ 9678749
-- [x] Criar a branch de preservação nesse commit: `git branch legado/abril-2026 HEAD` ✔ 9678749
-- [x] Criar a tag anotada: `git tag -a legado-v1-final legado/abril-2026 -m "Estado final do app FMX antes da nova base"` ✔ 9678749
-- [x] Criar a pasta: `mkdir -p docs/legado/stashes` ✔ ccc8138
-- [x] Listar os *stashes*: `git stash list` (esperado: **27**) ✔ 27
-- [x] Guardar cada *stash* sem perda numa tag: `git tag legado/stash-NN stash@{N}` (00…26) ✔ 27 tags
-- [x] Exportar cada *stash* como patch de texto, sem binários (`*.dll`, `*.exe`, `*.dcu`, `*.res`, imagens): `docs/legado/stashes/NN.patch` ✔ ccc8138 (5,3 MB; fora só `bin/sk4d.dll` e `Conversa_Icon.ico`)
-- [x] Conferir os patches: sem senhas, tokens nem chaves (os *stashes* `{11}`/`{12}`/`{14}` têm logs e marcador do Syncthing — conferir) ✔ limpos (registro 2026-10-09-05)
-- [x] Guardar o commit exclusivo da `alteracao-base` (`a8dcfe8`): `git tag legado/alteracao-base a8dcfe8` ✔ a8dcfe8
-- [x] **Teste:** 27 patches na pasta, 27 tags `legado/stash-*`, tag `legado/alteracao-base`, `git status` sem nada *staged* ✔ ccc8138
+### 0.1 Decisões do responsável (FC-001; doc 00 §4)
+- [x] ADR 0003 escrito ("aceito quanto à direção", 2026-11-08) e ADR 0004 proposto ✔ 2026-11-08, sem commit (o commit é a 0.2)
+- [ ] Decisão 1 — autorizar a Etapa 0 (repositório + protótipos P1–P4; o P3 é uma chamada de verdade entre duas contas de teste e toca como chamada real) ⛔ aguardando o responsável (recomendação: autorizar)
+- [ ] Decisão 2 — onde fica o Delphi: `git mv` da nova base Delphi para `delphi/` com a tag `delphi-nova-base-final` (o `legado/` fica onde está) e recriar aqui a branch `legado/abril-2026` e a tag `legado-v1-final` em `9678749` ⛔ aguardando o responsável (recomendação: sim, recriando a branch e a tag)
+- [ ] Decisão 3 — repositório no GitHub: seguir no `conversa-windows-fmx` (branch `iron`) ou criar `conversa-desktop` ⛔ aguardando o responsável (recomendação: criar `conversa-desktop` quando a F0 estiver de pé; até lá, branch `iron` local)
+- [ ] Decisão 4 — commits no Iron: commits locais na `iron-conversa` a cada IR pronta, com a autorização dele; push e junção na `main` do Iron só pelo autor do Iron ⛔ aguardando o responsável (recomendação: assim)
+- [ ] Decisão 5 — ferramentas para mexer no Iron: instalar o alvo `wasm32-unknown-unknown` e o `cargo-ndk` ⛔ aguardando o responsável (recomendação: instalar na 0.4)
+- [ ] Decisão 6 — reconfirmar para o Rust as decisões do FMX: não guardar a senha (login uma vez por dia até o S13; D13, E8) e fechar o WebSocket ao bloquear, suspender, depois de 10 min parado e no primeiro 401 enquanto o servidor não tem S2/S18 (D14, E2; doc 08 §6 item 3) ⛔ aguardando o responsável (recomendação: reconfirmar)
+- [ ] Decisão 7 — mídia (ADR 0004): autorizar o protótipo da libwebrtc da LiveKit, que baixa um binário pré-compilado de dezenas de MB no build ⛔ aguardando o responsável (recomendação: autorizar)
+- [ ] Decisão 8 — abrir as pendências no servidor (S2+S18, S13, S45, S28, S4…) e no web (W1–W5) ⛔ aguardando o responsável (recomendação: abrir; os pedidos estão na 0.9)
+- [ ] Decisão 9 — push da branch `iron` com os documentos ⛔ aguardando o responsável (nada foi enviado; o push é dele, 0.3)
+- [ ] Decisão 10 — escolhas de detalhe E1–E9 (doc 07 §11) e as prioridades que mudaram em relação ao Android (doc 06 "Dúvidas" 10: FC-215 e FC-953 sobem para P0; FC-417 desce para P1; FC-519 sobe para P1; FC-812/FC-815/FC-817 sobem para P2) ⛔ aguardando o responsável (sem resposta, valem as recomendações)
+- [ ] Registrar as respostas no ADR 0003 (decisões abertas 1–4) e as reconfirmações de D13/D14 ⛔ depende das respostas acima
+- [x] Marcar os ADR 0001 e 0002 como "substituído por 0003/0004" ✔ HASHDOC
+- [ ] Registrar as decisões no histórico (fluxo "Planejamento e documentação")
+- [ ] **Teste:** ADR 0003 com as decisões abertas respondidas e commitado; ADR 0001/0002 com "substituído por 0003/0004"; registro no histórico
 
-### 0.3 Publicar (FC-003)
-- [ ] Enviar `chamada` (o `4759ba5` já foi enviado em 2026-10-08; faltam os commits da auditoria a partir do `6d53c23`, o `9678749` do *staged* e os da Etapa 0), `legado/abril-2026`, `legado-v1-final`, `legado/alteracao-base`, as tags dos *stashes* e, depois da Etapa 1.1, a `nova-base` ⛔ o push é feito pelo responsável:
-  `git push origin chamada legado/abril-2026 legado-v1-final legado/alteracao-base` e `git push origin "refs/tags/legado/stash-*"`
-- [ ] Decidir se a `main` avança para a `chamada` (o branch padrão do GitHub está 14 meses atrás) ⛔ decisão do responsável
-- [ ] **Teste:** branch e tags aparecem no GitHub
+### 0.2 Repositório (FC-009, FC-006, FC-002, FC-004)
 
-### 0.4 Build (FC-001, D16, #16)
-- [x] Registrar a edição do Delphi em uso (hoje: 12.1 Athens Community, sem linha de comando) e a decisão de 0.1 ✔ ccc8138 (`servidor-de-dev.md` §6)
-- [ ] Se houver licença com linha de comando: rodar `msbuild Conversa.dproj /t:Build /p:Config=Debug /p:Platform=Win64` e conferir o exe e o log (o código de saída não basta) ⛔ não há licença (Community)
-- [ ] Se não houver: testar `bds.exe -b` numa **cópia** do repositório (pode regravar o `.dproj`) e registrar se funciona ⛔ desnecessário pela decisão de 0.1: o responsável compila no IDE
-- [ ] Montar a `bin/` do legado em Win64 (doc `desenvolvimento/servidor-de-dev.md` §5): `pion_whep.dll`, FFmpeg 8.x x64, `sk4d.dll` x64 de `Studio\23.0\bin64`, `bin/tema/default.pss` ⛔ app atual congelado (ADR 0001); só se alguém precisar rodá-lo
-- [x] Anotar a versão e o SHA-256 de cada DLL em `docs/desenvolvimento/servidor-de-dev.md` ✔ ccc8138 (§5.1, 7 DLLs)
-- [ ] **Teste:** um exe Win64 do legado abre e faz login no servidor de desenvolvimento (`https://localhost/api/`) ⛔ teste de interface feito pelo responsável
+> Depende das decisões 1 e 2. Commitar só os arquivos do assunto (`git commit -- <arquivos>`); o `legado/Conversa.dproj` aparece modificado só por fim de linha e não entra em commit nenhum. O FC-005 do Android (lixo versionado) não se aplica: conferido em 2026-11-09 (doc 06 §0.5).
 
-### 0.5 `.gitignore` (FC-004)
-- [x] Acrescentar `*.dll` (exceções explícitas só para o que for decidido versionar) ✔ ccc8138 (o `bin/sk4d.dll` x86 já versionado continua)
-- [x] Acrescentar `bin/Conversa/`, `bin/clipboard/`, `bin/dcu/`, `bin/dcp/` ✔ ccc8138 (+ `bin/Win32/`, `bin/Win64/`)
-- [x] Acrescentar `Android64/`, `Win32/`, `Win64/`, `__astcache/` ✔ ccc8138
-- [x] Acrescentar `*.log`, `log.txt`, `.claude/`, `*.deployproj`, `Serializer/` ✔ ccc8138 (+ `.vscode/`, `*.delphilsp.json`)
-- [x] Liberar a documentação: `!docs/**/*.json` e `!docs/**/*.png` (hoje o `docs/contrato/openapi.json` está ignorado) ✔ ccc8138 (+ `testes/fixtures/`, `ui/recursos/`, `app/recursos/`, `ferramentas/`; `anexos` → `bin/**/anexos/`)
-- [x] Limpar o `conversa-webrtc/.gitignore` (copiado de outro projeto: regras `LOJAS/MD006/…`) ✔ ccc8138
-- [x] **Teste:** `git status` mostra só o que deve ser versionado; `git check-ignore docs/contrato/openapi.json` não acusa nada ✔ ccc8138
+#### Documentação no Git (FC-009, FC-006)
+- [x] Reescrever o `CLAUDE.md` para Rust + Iron ✔ 2026-11-08, sem commit (doc 06 FC-009: "já reescrito")
+- [x] Escrever os docs da auditoria de novembro (`docs/auditoria-2026-11/`, 00–09 e `apoio/`) e os ADR 0003/0004 ✔ 2026-11-08/09, sem commit (doc 06 FC-009: "hoje não rastreados")
+- [x] Escrever o `TODO.md` novo a partir da fila (este arquivo, escrito em 2026-11-09) ✔ HASHDOC
+- [x] TODO antigo fora da raiz: movido com `git mv` para `docs/auditoria-2026-10/TODO-base-delphi.md`, com o aviso de congelado; a fila (FC-006, FC-009) alinhada a esse lugar ✔ HASHDOC
+- [x] Aviso no topo de cada documento de `docs/auditoria-2026-10/` ("substituído pela auditoria de novembro; base Delphi congelada"), do 00 ao 08 e no TODO antigo (FC-006) ✔ HASHDOC
+- [x] README: o que é, "em reescrita em Rust + Iron", links para `docs/auditoria-2026-11/00-LEIAME.md`, o `CLAUDE.md` e o `TODO.md` (FC-006) ✔ HASHDOC
+- [x] Commit da documentação: `CLAUDE.md`, `README.md`, `TODO.md`, o TODO antigo movido, `docs/auditoria-2026-11/`, `docs/adr/0001`–`0004`, os avisos de `docs/auditoria-2026-10/` e o resto do registro `2026-11-08-01` (sem o `legado/Conversa.dproj`) ✔ HASHDOC
+- [ ] Preencher o hash no campo **Commits** do registro `docs/historico/2026-11-08-01-auditoria-rust-iron.md` (pode ir no commit seguinte)
+- [ ] **Teste:** `git status` sem os docs da auditoria não rastreados; `TODO.md` novo com as etapas na ordem da "Ordem macro" do doc 06; hash no histórico (FC-009)
+- [ ] **Teste:** README novo; `grep -L -i substitu docs/auditoria-2026-10/*.md` vazio (FC-006)
 
-### 0.6 Documentação (FC-005, FC-006, FC-007)
-- [x] Mover para `docs/legado/` (com `git mv`): `docs/ALTERACOES_TCP_RECONEXAO.md`, `docs/waveform-spec.md`, `src/notificacao/refatoracao_notificacao.md`, `conversa-webrtc/whep-viewer-spec.md` ✔ ccc8138
-- [x] Mover `docs/todo.md` (não versionado) para `docs/legado/revisao-docs-2026-06.md` e versionar ✔ ccc8138
-- [x] Criar `docs/legado/LEIA.md` (aviso de desatualizado + mapa dos *stashes* com data e branch de origem + onde está o código legado) ✔ ccc8138
-- [x] Reescrever o `README.md`: o que é o app, "em reescrita" (se o ADR for aceito), links para os docs, ecossistema (servidor, web, Android Kotlin) ✔ ccc8138
-- [x] README → "Como compilar" (Delphi 12, Win64, dependências, licença) ✔ ccc8138
-- [x] README → "Servidor de desenvolvimento" (`https://localhost`, mkcert, link para `docs/desenvolvimento/servidor-de-dev.md`) ✔ ccc8138
-- [x] Commitar a auditoria: `docs: auditoria de 2026-10 (docs 00–08, apoio, ADRs, cores, contrato), histórico, CLAUDE.md e TODO` ✔ 6d53c23 (antecipado a pedido do responsável, antes da 0.2; o *staged* ficou intacto; `openapi.json` com `git add -f` até a 0.5)
-- [x] Preencher os hashes no histórico (commit seguinte) ✔ commit seguinte ao 6d53c23 (`docs: hash da auditoria no histórico e no TODO`)
-- [ ] **Teste:** nenhum doc antigo fora de `docs/legado/` (✔ ccc8138); um clone limpo, seguindo o README, sabe como compilar ⛔ depende da nova base (1.1) e do build no IDE
+#### Delphi congelado em `delphi/` (FC-002)
+- [x] Conferir onde estão a branch `legado/abril-2026`, a tag `legado-v1-final`, as 27 tags `legado/stash-NN` e a `legado/alteracao-base` ✔ conferido em 2026-11-09 (doc 06 FC-002 e "Dúvidas" 5): nem este clone nem o `origin` (`git ls-remote`) as têm; o `9678749` está na `origin/chamada`; os 27 *stashes* estão em `docs/legado/stashes/`
+- [ ] Criar a tag anotada no último commit Delphi da `nova-base`, antes do `git mv`: `git tag -a delphi-nova-base-final b1f5283 -m "Último estado da nova base Delphi (congelada)"`
+- [ ] Conferir que o `9678749` existe (`git cat-file -t 9678749`) e recriar a preservação: `git branch legado/abril-2026 9678749` e `git tag -a legado-v1-final 9678749 -m "Estado final do app FMX antes da nova base"` (doc 00 §4, decisão 2)
+- [ ] Listar o que vai para `delphi/`: `app/`, `core/`, `ui/`, os `.pas`/`.dpr`/`.dproj` de `testes/`, `build/` e `ferramentas/verificar-uses/` (`git ls-files` dessas pastas)
+- [ ] `git mv` dessa lista para `delphi/`, fora do build; ficam onde estão o `legado/`, o `testes/fixtures/` (o Rust usa), o `ferramentas/prototipo-ws/` (referência) e o `docs/legado/stashes/`
+- [ ] Commitar e registrar no histórico (fluxo "Repositório e build") a situação das tags de preservação: as 27 tags dos *stashes* e a `legado/alteracao-base` só sobrevivem como patch de texto
+- [ ] **Teste:** `git ls-files | grep -E '\.(pas|dpr|dproj)$' | grep -v -E '^(delphi|legado)/'` vazio; `git rev-parse delphi-nova-base-final^{commit}` = o commit anterior ao `git mv`; situação das tags registrada no histórico
 
-### 0.7 Protótipo de tempo real (doc 07 §10, D9)
-- [x] Projeto descartável `ferramentas/prototipo-ws` (console Win64): WebSocket do WinHTTP (`WinHttpWebSocketCompleteUpgrade`) ✔ 9b796ef (PowerShell + C# com as mesmas chamadas do WinHTTP, porque não há compilação Delphi por linha de comando)
-- [x] Conectar em `wss://localhost/ws/` (a CA do mkcert já está no repositório do usuário nesta máquina) ✔ 9b796ef (101 em 25 ms)
-- [x] Login: `POST https://localhost/api/login` com `teste.android.a` (senha em `../conversa-android-kotlin/docs/desenvolvimento/emulador.md`); logar **só o tamanho** do token ✔ 9b796ef
-- [x] Enviar `{"tipo":1,"token":"…"}` (`tipo` como número JSON) ✔ 9b796ef
-- [x] Mandar uma mensagem pelo web (usuário B) e conferir o WS 2 no console ✔ 9b796ef (B por REST, `PUT /api/mensagem`)
-- [x] Ficar 5 minutos ocioso (*ping*) e conferir que a conexão continua ✔ 9b796ef (280 s e 325 s; *keepalive* do WinHTTP)
-- [x] `docker restart api` e conferir que o protótipo reconecta com *backoff* ✔ 9b796ef (erro 12030 em ~1,2 s; 502 do nginx; reconectou em 3,2 s)
-- [x] Anotar: tempo de conexão, comportamento do *ping*, erros; registrar no histórico ✔ 9b796ef (`ferramentas/prototipo-ws/LEIA.md`; *keepalive* só no *handle* do WebSocket)
-- [x] **Teste:** WS 2 recebido depois de 5 minutos ocioso e depois de reiniciar a API ✔ 9b796ef
+#### *Workspace* Cargo e build reprodutível (FC-004, DSK-26)
+- [ ] `Cargo.toml` da raiz: *workspace* com os membros `crates/*` e `app/rust`; perfil `dev` copiado do Iron (dependências com `opt-level = 2`); `[workspace.dependencies]` com o Iron pela worktree (`path = "../../iron-conversa/crates/iron"`, `default-features = false`; o mesmo para o `iron-build`; doc 09 §1.8)
+- [ ] `rust-toolchain.toml` com a versão fixa e o alvo `x86_64-pc-windows-msvc` (nesta máquina, 1.99; o Iron pede ≥ 1.88, edição 2024)
+- [ ] `Cargo.lock` versionado; `.gitignore` com `target/` (revisar o `.gitignore` herdado do Delphi)
+- [ ] `deny.toml`: licenças permissivas, nada de GPL/LGPL ligado ao app, origens permitidas; conferir se o `cargo-deny` está instalado (`cargo deny --version`)
+- [ ] `.gitattributes` para o fim de linha (o `legado/Conversa.dproj` aparece modificado só por isso)
+- [ ] Commitar e registrar no histórico (fluxo "Repositório e build")
+- [ ] **Teste:** um clone limpo com a `iron-conversa` ao lado roda `cargo build --workspace` e `cargo test --workspace`; `cargo deny check` limpo (refazer depois da 0.5, com o `app/rust`)
 
-### 0.8 Protótipo da mídia de chamada (FC-700, ADR 0002)
-- [ ] Combinar com o web uma rota de "chamada embutida" (página só com o módulo de chamada de `src/stores/call.ts`, recebendo token e chamada) ⛔ mudança no `conversa-web`, com aprovação
-- [ ] Protótipo FMX: janela com `TWebBrowser` em modo Edge (WebView2) carregando a página
-- [ ] Conceder microfone e câmera à própria origem sem aviso (API de permissões do WebView2) — conferir no FMX do Delphi 12
-- [ ] Ponte JS ↔ Delphi: iniciar/atender/sair, estado (chamando, em chamada, encerrando), erro
-- [ ] Chamada FMX ↔ web (Chrome de teste) em áudio, via TURN
-- [ ] Testar com alto-falante: o outro lado **não** pode ouvir eco
-- [ ] Vídeo da câmera nos dois sentidos
-- [ ] Conferir a gravação no MediaMTX (`docker run --rm -v conversa-gravacoes:/g:ro alpine ls -R /g`)
-- [ ] Se A falhar: protótipo da opção B (libwebrtc) e registrar o motivo
-- [ ] Escrever o resultado no ADR 0002 e mudar o status
-- [ ] **Teste:** os 6 critérios do ADR 0002 passam
+### 0.3 Publicar e histórico público (FC-003, FC-008)
 
-### 0.9 Pedidos ao servidor e ao web (doc 08) — ⛔ abrir *issues* depende de aprovação do responsável
-- [ ] S2 + S18 — push e presença por aparelho; sinal de "ausente" do desktop
-- [ ] S13 — *refresh token*
-- [ ] S4 — autenticação no MediaMTX; checar participação em `GET /anexo` e em `mensagem_referencia`
-- [ ] S20 — validar o identificador nos conteúdos de anexo
-- [ ] S17, S19, S22, S23 — coerência entre aparelhos do mesmo usuário
-- [ ] S21 — opções explícitas de *keepalive* do WebSocket
-- [ ] S24 — onde publicar a versão do desktop
-- [ ] Web: W1 (pesquisa com `v-html` sem escapar), W2 (rascunhos depois do logout), W4 (acentos)
-- [ ] Copiar S17–S24 para o doc 08 do Android (`conversa-android-kotlin/docs/auditoria-2026-10/08-pendencias-servidor.md`) ⛔ outro repositório: com autorização
+> ⛔ O push é feito pelo responsável. Sem a `iron-conversa` publicada, nenhum outro computador nem o CI compila o app (risco R2 do doc 04).
 
-### 0.10 Limpeza do histórico (FC-008) — ⛔ só com autorização
-- [ ] Apagar as branches `keen-buck` e `vigorous-lichterman` (já contidas na `chamada`)
-- [ ] Apagar a `alteracao-base` (depois da tag do 0.2)
-- [ ] `git gc` (2.795 objetos soltos)
-- [ ] Decidir sobre o fonte proprietário `src/fmx/FMX.Platform.Win.pas` no histórico público (#94)
-- [ ] Apagar do disco os restos ignorados (`Android64/` 211 MB, `.dcu`/`.o` espalhados 57 MB, `Serializer/`, `api/`, `bin/bin-2/`, `bin/dcp/`) — a critério do responsável (`__history/` são cópias de segurança do IDE)
+- [ ] Nome do repositório (`conversa-windows-fmx` × `conversa-desktop`) e o `origin` ⛔ decisão 3 da 0.1
+- [ ] Push da `iron`, da branch `legado/abril-2026` e das tags `delphi-nova-base-final` e `legado-v1-final` ⛔ o push é feito pelo responsável: `git push origin iron legado/abril-2026 delphi-nova-base-final legado-v1-final`
+- [ ] Publicar a branch `iron-conversa` do Iron, se o responsável e o autor do Iron quiserem ⛔ decisão deles
+- [ ] **Teste:** branch e tags no `origin` (`git ls-remote origin`) (FC-003)
+- [x] Conferir as branches `keen-buck` e `vigorous-lichterman` do FMX ✔ conferido em 2026-11-09 (doc 06 FC-008): não estão neste clone nem no `origin`; nada a apagar aqui
+- [ ] Decidir sobre o fonte proprietário `src/fmx/FMX.Platform.Win.pas` no histórico público: reescrever o histórico (quebra clones) ou não ⛔ só com autorização do responsável
+- [ ] **Teste:** decisão do histórico público registrada no histórico (FC-008)
+
+### 0.4 Preparar o Iron e tirar a linha de base (FC-117)
+
+> Depende da decisão 5. A worktree `iron-conversa` fica **sem mudanças** nesta seção: a linha de base é do `db6f961`.
+
+- [ ] Conferir o espaço livre no C: e parar abaixo de ~1 GB
+- [ ] `rustup target add wasm32-unknown-unknown`
+- [ ] `cargo install cargo-ndk`
+- [ ] `ANDROID_NDK_HOME` apontando para o NDK `30.0.16248370` (`%LOCALAPPDATA%\Android\Sdk\ndk\30.0.16248370`) na sessão do shell que roda a bateria
+- [ ] Conferir a worktree: `git -C C:\Users\danie\Desktop\GIT\iron-conversa status` limpo, branch `iron-conversa` e `git rev-parse HEAD` = `db6f961`
+- [ ] Na `iron-conversa`: `cargo test --workspace --exclude iron-platform-winit` (anotar tempo, espaço usado e falhas)
+- [ ] `cargo test --release -p iron-controls --test giant_screen` (anotar)
+- [ ] `cargo check --target wasm32-unknown-unknown` de um crate de cada tipo (anotar quais e o resultado)
+- [ ] `cargo ndk -t x86_64 -P 26 check` de um crate de cada tipo (anotar quais e o resultado)
+- [ ] `cargo clean` na worktree no fim
+- [ ] Registrar no histórico (fluxo "Iron") o resultado de cada comando no `db6f961`, com tempos, espaço e as falhas que já existem
+- [ ] **Teste:** registro no histórico com o resultado de cada comando e as falhas preexistentes listadas (para não serem atribuídas às IR-nn depois)
+
+### 0.5 Protótipo P1: projeto Iron do app (FC-100, FC-007)
+- [ ] `app/Conversa.ironproj`: paleta de `docs/design/cores.md`, idioma pt-BR, ícone, publicação (FC-100)
+- [ ] `app/rust/`: lib + bin, `build.rs` com o `iron-build`, `src/main.rs` (doc 07 §2)
+- [ ] Iron pela worktree (`default-features = false`, só as *features* usadas), renderizador Direct2D no Windows
+- [ ] Janela principal vazia com o tema e o ícone de bandeja
+- [ ] Rodar `iron-tool generate` (ou "Gerar código" na IDE) e conferir que a linha do `iron` continua apontando para a `iron-conversa`; anotar qual dos dois caminhos ele respeita (`../../` na raiz ou `../../../../` no `app/rust/Cargo.toml`; doc 09 §1.8)
+- [ ] Anotar o tamanho do exe em *release*; registrar o P1 no histórico
+- [ ] **Teste:** `cargo build`, `cargo build --release`, `cargo test`, `cargo clippy --workspace --all-targets -- -D warnings` e `cargo fmt --all --check` passam (FC-100)
+- [ ] **Teste:** 👤 a janela abre com a cor de fundo da paleta (app rodando: alguém olha, ou captura pelo `IRON_SNAPSHOT` do build `dev`) (FC-100)
+- [ ] README → "Como compilar": `rustup` com a *toolchain* MSVC (Build Tools do Visual Studio), a worktree `C:\Users\danie\Desktop\GIT\iron-conversa` (caminho relativo usado pelo Cargo), `iron-tool`, os comandos do `CLAUDE.md`, a CA do mkcert no repositório do usuário, o disco (parar abaixo de ~1 GB; `cargo clean` no fim) (FC-007)
+- [ ] `docs/desenvolvimento/servidor-de-dev.md`: trocar o que é do Delphi pelo do Rust (FC-007)
+- [ ] **Teste:** 👤 seguindo o README num clone limpo, chega-se a `cargo test` passando e ao app abrindo (alguém olha a janela) (FC-007)
+
+### 0.6 Protótipo P2: rede e tempo real (FC-118)
+
+> Programa descartável em `ferramentas/`. Contas de teste: `docs/desenvolvimento/servidor-de-dev.md` §3 (as senhas nunca entram no repositório nem no registro).
+
+- [ ] `reqwest` com `rustls-platform-verifier`: `POST https://localhost/api/login` com uma conta de teste e o certificado do mkcert, **sem desligar nada**; registrar só o tamanho do token
+- [ ] Conferir o que o verificador faz com a checagem de revogação que derruba o `curl` do Windows (lá, `curl --ssl-no-revoke`; aqui, a validação não pode cair)
+- [ ] `tokio-tungstenite` com o mesmo `rustls` em `wss://localhost/ws/`, mandando `{"tipo":1,"token":…}` com o `tipo` como número (§6.5)
+- [ ] ⚠️ Avisar antes: mandar uma mensagem pelo web com outra conta de teste e conferir o WS 2 no protótipo
+- [ ] Ficar 5 min ocioso (*ping*) e conferir que a conexão continua (o que o servidor faz com *ping*: `ferramentas/prototipo-ws/`; doc 01 §1 e §6.7)
+- [ ] `docker restart api` e conferir a reconexão (cuidado com as variáveis antigas do *docker compose* no shell: `docs/desenvolvimento/servidor-de-dev.md`)
+- [ ] Levar o resultado à janela do P1 por `Poster::post_to`
+- [ ] Decidir entre `rustls-platform-verifier` e `rustls-native-certs` e registrar o motivo
+- [ ] Registrar as provas no histórico
+- [ ] **Teste:** as quatro provas registradas (login com o mkcert sem desligar a validação; WS 2 recebido; 5 min ocioso; `docker restart api`), com o comportamento da checagem de revogação e a decisão do verificador
+
+### 0.7 Protótipo P3: mídia das chamadas e ADR 0004 (FC-119)
+
+> Depende da decisão 7 e da 0.6. Programa descartável em `ferramentas/`. A IR-24 só entra se a reserva B for testada. A libwebrtc soma dezenas de MB ao `target/`.
+
+- [ ] Conferir o espaço no C: antes de baixar a libwebrtc; parar abaixo de ~1 GB
+- [ ] Opção A: crates `libwebrtc`/`webrtc-sys` da LiveKit, com o binário em versão e SHA-256 fixos (ou de um cache próprio por `LK_CUSTOM_WEBRTC`)
+- [ ] Sinalização própria por `reqwest`: `GET /api/ice`, publicar o microfone por WHIP via TURN numa chamada criada pelo web e assistir o web por WHEP, com alto-falante (K `core/webrtc` `FabricaWebRtc.kt`, `ClienteWhipWhep.kt`, `SdpOpus.kt`; W `stores/call.ts`)
+- [ ] Áudio pelo ADM com cancelamento de eco: conferir se dá sem o resto do SDK da LiveKit (ou com o crate `livekit` só para o áudio)
+- [ ] Vídeo do web num `FrameSink` (`VideoPlayer::sink`, contorno da IR-25)
+- [ ] `cargo deny check` com as licenças (Apache-2.0 da LiveKit, BSD-3 da libwebrtc); anotar o tamanho que o binário soma ao instalador e o tempo de build
+- [ ] ⚠️ **Avisar o responsável antes da chamada de teste:** é uma chamada entre duas contas de teste e toca como chamada real
+- [ ] 👤 Chamada desktop ↔ web em redes diferentes pelo TURN, áudio nos dois sentidos, com alto-falante: o outro lado não ouve eco (só se prova com uma pessoa ouvindo em cada ponta)
+- [ ] 👤 Vídeo da câmera nos dois sentidos, o remoto no `FrameSink` (alguém olha as duas telas); tela só por ação explícita
+- [ ] Conferir a gravação no MediaMTX do servidor de desenvolvimento (H264 ou VP9 + Opus)
+- [ ] Se A falhar (AEC sem o SDK, binário, licença): protótipo da B (WebView2 com a página de chamada do web; IR-24 na worktree) ⛔ a B exige uma rota "chamada embutida" no web (outro repositório: aprovação do responsável)
+- [ ] Escrever o resultado no ADR 0004 e mudar o status (A aceita, ou a B escolhida com o motivo); registrar no histórico
+- [ ] **Teste:** os 6 critérios do ADR 0004 passam: áudio nos dois sentidos desktop ↔ web em redes diferentes pelo TURN; **sem eco** com alto-falante; vídeo nos dois sentidos com o remoto no `FrameSink` e tela só por ação explícita; gravação no MediaMTX; binário com versão e SHA-256 fixos e `cargo deny` limpo; tamanho do instalador e tempo de build registrados
+
+### 0.8 Protótipo P4: áudio gravado no web (FC-120)
+- [ ] Gravar no web um `audio-<ts>.webm` (Opus) com uma conta de teste e separar um `.ogg`/`.opus` de teste (W `composables/useAudioRecording.ts`)
+- [ ] Programa de teste em `ferramentas/` tocando no `MediaPlayer` do Iron pelos caminhos da IR-07: feature `mkv` do symphonia + decodificador Opus por *binding* da libopus ou em Rust
+- [ ] Conferir a duração (a gravação WebM do navegador não traz a duração: doc 03 ANX-10) e a licença (libopus BSD-3)
+- [ ] Registrar o caminho escolhido na IR-07 do doc 09 e no histórico
+- [ ] **Teste:** 👤 um áudio do web toca com posição e duração certas no programa de teste (alguém ouve)
+
+### 0.9 Pedidos ao servidor e ao web (doc 08 §5) — ⛔ abrir *issues* depende de aprovação do responsável (decisão 8)
+- [ ] 1 · S2 + S18 — push e presença por aparelho; o desktop conectado (mesmo "ausente") não pode segurar o push dos outros ⛔ aprovação
+- [ ] 2 · S13 — sessão sem renovação nem logout (*refresh token*, `POST /logout`) ⛔ aprovação
+- [ ] 3 · 🔒 S4 (MediaMTX e `GET /anexo`), S45 (identificador do anexo), S22 (tipo 63 com conversa alheia), S28 (itens 1, 5 e 8), S29, S39, S40 (itens 2 e 3), S36 ⛔ aprovação
+- [ ] 4 · S43, S44, S47, S48, S3 — coerência entre os aparelhos do mesmo usuário ⛔ aprovação
+- [ ] 5 · S7, S8, S9, S11, S12, S14, S17, S41, S27, S46 — robustez ⛔ aprovação
+- [ ] 6 · S1, S5, S6, S10, S15, S16, S19, S20, S21, S25, S26, S30, S31, S32, S33, S34, S35, S37, S38, S40 (itens 1 e 4), S42, S49 — higiene e evolução ⛔ aprovação
+- [ ] Web: W1 (pesquisa com `v-html` sem escapar), W2 (logout não apaga rascunhos nem resumos), W3 (nunca chama `POST /anexo/confirmar`), W4 (textos sem acento), W5 (logout não limpa o `token_fcm`) ⛔ aprovação (outro repositório)
+- [ ] Levar S43–S49 para o doc 08 do Android e atualizar as referências antigas S17–S24 dos docs de outubro (doc 08 §6 item 4) ⛔ outro repositório e decisão do responsável
+- [ ] **Teste:** cada pedido aprovado aberto, com o link anotado no doc 08 ⛔ depende da aprovação
 
 ---
+## Etapa 1 — Fundação (F0)
 
-## Etapa 1 — Fundação da nova base
+> Bloco C (FC-101–FC-116) e, do Bloco L, o FC-953 (o crate de registro), o começo do FC-950 (testes) e do FC-958 (segurança). Iron: IR-28, IR-16, IR-18, IR-23 (manifesto e AUMID).
+> **Entrega (doc 07 §7):** *workspace* com o app Iron vazio (tema, janela, bandeja), registro com redação, preferências, sessão DPAPI, `ConversaApi` tipada, `RealtimeClient` conectando **com reconexão**, SQLite, testes e *clippy* rodando.
+> **Ordem corrigida:** o FC-953 (registro) vem antes do FC-107 (o cliente HTTP depende dele); o FC-105 vem depois do FC-107 e do FC-111 (a fila o lista antes deles).
 
-> Depende do ADR 0001 aceito (0.1) e de conseguir compilar (0.4). Detalhe de arquitetura no doc 07.
+### 1.1 Iron da etapa (IR-28, IR-16, IR-18, IR-23)
+- [ ] Conferir o espaço no C: (parar abaixo de ~1 GB) e que a `iron-conversa` está limpa, no commit da linha de base da 0.4
+- [ ] IR-28 no Iron (worktree `iron-conversa`): ferramenta `ui_snapshot(form)` no `McpServer` (`iron-remote`, `mcp/mod.rs`) com `ui.render_png`, a janela em PNG para um agente ver o app sem a IDE; teste; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico (fluxo "Iron"); ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-16 no Iron (worktree `iron-conversa`): `Application::single_instance(id)` (se já há uma instância, manda os argumentos e sai) e `on_second_instance(args)` na primeira, que traz a janela; no Windows, *mutex* nomeado por sessão + janela de mensagem/`WM_COPYDATA` (ou *named pipe*); com nome no registro; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-18 no Iron (worktree `iron-conversa`): serviço `SystemEvents` (componente não visual, classe nova completa: doc 09 §1.4) com `on_suspend`, `on_resume`, `on_session_lock`, `on_session_unlock`, `idle_seconds()`, `on_network_changed` e `quiet_hours()`; o núcleo só com a *trait* em `platform.rs`, o Windows em `iron-platform-winit` (`WM_POWERBROADCAST`, `WTSRegisterSessionNotification`, `GetLastInputInfo`, `NotifyAddrChange`/`INetworkListManager`, `SHQueryUserNotificationState`); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-23 (parte P1) no Iron (worktree `iron-conversa`): manifesto do Windows (PerMonitorV2, `supportedOS` Windows 10/11, `asInvoker`) e `SetCurrentProcessExplicitAppUserModelID` pelo `iron-build`/`iron-tools` (o AUMID no atalho do instalador fica na Etapa 9); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] Para cada IR ainda sem commit autorizado, usar no app o contorno do doc 09 §2 (IR-16: *mutex* + `WM_COPYDATA` pelo `hwnd`; IR-18: `on_message` do `hwnd`; IR-23: manifesto pelo `build.rs` do app; IR-28: `IRON_SNAPSHOT` com o build `dev`) e anotar no histórico qual foi usado
+- [ ] **Teste:** a bateria do Iron passa com as quatro IR, sem falha nova em relação à linha de base da 0.4; as quatro estão no `AJUSTES-PENDENTES.md`
+- [ ] **Teste:** um agente obtém o PNG da janela do app pelo `ui_snapshot` do `McpServer` (IR-28)
 
-### 1.1 Projeto (FC-100)
-- [x] Criar a branch `nova-base` a partir da `chamada` (depois da Etapa 0) ✔ a partir de 320d524
-- [x] Mover o app atual para `legado/` com `git mv` (fonte, `.fmx`, `lib/`, `src/`, `conversa-webrtc/`, `.dproj`/`.dpr`), fora do build ✔ LEGADO (261 arquivos + `bin/`, `res/`, `teste/`)
-- [x] Criar `app/Conversa.dpr` + `app/Conversa.dproj`: FMX, **só Win64**, Windows 10 1809+ ✔ FUND1
-- [x] Manifesto próprio: PerMonitorV2, `asInvoker`, `supportedOS` do Windows 10/11, nome e descrição ✔ FUND1 (`app/Conversa.manifest`; nome e descrição no VersionInfo)
-- [x] Saída por `$(Platform)\$(Config)` (`bin\Win64\Debug`, `bin\Win64\Release`), `.dcu` em pasta própria ✔ FUND1 (`bin\dcu\Win64\<config>\app` e `\testes`)
-- [x] *PreBuild* sem `taskkill` ✔ FUND1
-- [x] *Locale* pt-BR (1046) no VersionInfo (versão 0.1.0) ✔ FUND1
-- [ ] Versão automática (data/tag): junto com a assinatura de código (Etapa 9)
-- [ ] **Teste:** compila e abre uma janela vazia; o exe mostra a versão certa ⛔ depende do build no IDE (responsável)
+### 1.2 Crates do *workspace* (FC-101)
+- [ ] Criar os 11 crates do doc 07 §2 em `crates/` (`conversa-modelo`, `conversa-rede`, `conversa-banco`, `conversa-sessao`, `conversa-registro`, `conversa-dados`, `conversa-midia`, `conversa-webrtc`, `conversa-chamada`, `conversa-sistema`, `conversa-testes`), cada um com um teste
+- [ ] Regras de dependência nos `Cargo.toml`: `modelo` sem dependência interna; `rede`, `banco`, `sessao` e `registro` só de `modelo`; `dados` junta os quatro; `midia`, `webrtc` e `chamada` usam `dados`; só o `app/` depende do `iron` (além do `iron-media` em `midia`/`webrtc`) (doc 07 D6; K `CLAUDE.md` "Estrutura dos módulos")
+- [ ] `conversa-testes`: *fakes* da `ConversaApi` e do socket, leitura das *fixtures* de `testes/fixtures/` e relógio controlado (K `core/testing` `Testes.kt`)
+- [ ] **Teste:** `cargo tree` confirma as regras (nenhum crate do núcleo puxa o `iron`), sem ciclos; `cargo test --workspace` passa sem abrir janela
 
-### 1.2 Estrutura (FC-101)
-- [x] Criar as pastas `core/dominio`, `core/contrato`, `core/infra/{http,tempo-real,banco,sessao,anexos,windows,log}`, `core/aplicacao`, `core/eventos`, `ui/`, `midia/`, `testes/`, `build/` ✔ FUND1 (criadas conforme as units chegam; o Git não guarda pasta vazia)
-- [x] Convenção de nomes de units (`Conversa.Dominio.*`, `Conversa.Contrato.*`, `Conversa.Infra.*`, `Conversa.Aplicacao.*`, `Conversa.UI.*`) ✔ FUND1 (no `CLAUDE.md`, com `Conversa.Eventos.*`, `Conversa.App.*` e `Conversa.Testes.*`)
-- [x] **Teste:** nenhuma unit de `core/dominio` e `core/aplicacao` usa `FMX.*` nem `System.Net.*` (conferir os `uses`) ✔ FUND1 (conferido com `grep`)
+### 1.3 Qualidade automática e CI (FC-102)
+- [ ] Script `ferramentas/verificar.ps1` (nome a decidir) que roda `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (com os testes de tela sem janela, `app()` do Iron) e `cargo deny check`
+- [ ] Registrar no histórico como um agente vê a janela nos testes manuais: `ui_snapshot` da IR-28 (ou o `IRON_SNAPSHOT` do build `dev`, enquanto a IR-28 não tiver commit)
+- [ ] O mesmo script no GitHub Actions (`windows-latest`; modelo: K `.github/workflows/android.yml`) ⛔ só com a `iron-conversa` acessível ao CI (FC-003; doc 06 "Dúvidas" 13)
+- [ ] **Teste:** o script sai com erro quando um teste falha e quando há aviso do *clippy* (provocar cada caso de propósito e desfazer)
+- [ ] **Teste:** um PR mostra o status do CI ⛔ quando o CI existir
 
-### 1.3 Build e testes (FC-102)
-- [x] Projeto DUnitX em `testes/ConversaTestes.dproj` (Win64, console) ✔ FUND1
-- [ ] TestInsight no IDE (opcional) ⛔ opcional; não instalado
-- [x] `build/compilar.cmd`: `rsvars` + `msbuild` Win64 Debug/Release; confere a data do exe e procura `error`/`Fatal` no log (não confia no código de saída) ✔ FUND1 (apaga o exe antes e confere se nasceu um novo; testado aqui: detecta a recusa da Community e sai com erro)
-- [x] `build/testar.cmd`: compila e roda os testes, devolvendo erro se algum falhar ✔ FUND1
-- [ ] **Teste:** os testes rodam (linha de comando ou IDE, conforme 0.4) ⛔ depende de 0.4
+### 1.4 Registro do app: o crate (FC-953, DSK-21)
 
-### 1.4 Barramento de eventos (FC-103)
-- [x] `TBarramento`: assinar por tipo, publicar de qualquer thread, entregar na thread principal (fila) ✔ FUND1 (sempre pela fila (`ForceQueue`), também quando publicado na thread principal)
-- [x] Assinatura devolve `IInterface` (cancela ao liberar) ✔ FUND1 (nada é entregue depois de cancelar, nem o que já estava na fila)
-- [x] Exceção num assinante não impede os outros (vai para o *logger*) ✔ FUND1
-- [x] "Último valor" para estados (quem assina depois recebe o atual) ✔ FUND1 (`PublicarEstado`/`TentarObterEstado`)
-- [ ] **Teste:** testes de ordem, cancelamento, exceção e publicação de outra thread ⛔ 13 testes escritos (`Conversa.Testes.Barramento`); rodar depende do build
+> A parte P0 (redação) é da F0; a tela "Registro do app" é P1 e fica na Etapa 8. Vem antes do FC-107, que registra cada requisição.
 
-### 1.5 Design (FC-104)
-- [x] `ui/Conversa.UI.Cores.pas` com os tokens de `docs/design/cores.md` §7 (claro; escuro como proposta, desligado) ✔ FUND1 (83 tokens, os dois temas conferidos por *script*)
-- [x] `ui/Conversa.UI.Textos.pas` (`resourcestring`): textos do web acentuados (doc 03 §6) ✔ FUND1 (criada; os textos entram com cada tela)
-- [ ] Componente `Avatar` (foto; senão a inicial pelo primeiro grafema; cores `AvatarFundo`/`AvatarLetra` — o web não usa cor por id) (GER-07)
-- [ ] `DialogoConfirmacao` (título, mensagem, Cancelar/OK; variante perigo com foco em Cancelar; Esc/Enter) (GER-03)
-- [ ] `FaixaAviso` não modal com "×" para erros (GER-01)
-- [ ] Estados `Carregando`, `Vazio`, `Erro` (com "Tentar de novo")
-- [ ] Botões focáveis por Tab, com foco visível e `Hint` (WIN-22)
-- [ ] Transplantar a barra de título própria (`legado/src/base/Conversa.FormularioBase.*`) com `SetWindowLongPtr` (#28) e as cores dos tokens
-- [ ] **Teste:** tela de exemplo com todos os componentes; nenhuma cor nem texto literal fora das units de tokens e textos
+- [ ] `conversa-registro`: `tracing` → arquivo diário em `%LOCALAPPDATA%\Conversa\registro\AAAA-MM-DD.log`, com rotação (o Kotlin guarda 7 dias, até 60 MB) (K `core/registro` `ArquivosDoRegistro.kt` + teste)
+- [ ] `Sigilo`: redação de token, senha e conteúdo de mensagem **por padrão** (K `Sigilo.kt` + teste)
+- [ ] `ResumoDoErro` (classe, mensagem, causas) (K `ResumoDoErro.kt` + teste) e *panic* com a pilha no registro
+- [ ] O que entra no registro: HTTP (tempos, status), tempo real (eventos sem conteúdo), sessão, sincronização, fila, notificações, chamadas e mídia (ICE, WHIP/WHEP), energia, rede e sessão do Windows; nunca token, senha nem conteúdo de mensagem
+- [ ] **Teste:** um token, uma senha e um texto de mensagem não aparecem no arquivo (teste de redação)
+- [ ] **Teste:** um *panic* provocado fica registrado com a pilha
 
-### 1.6 Endereço do servidor (FC-105)
-- [x] `TEnderecoServidor`: a partir de `https://host[:porta]` derivar `api` (`/api/`), `ws` (`wss://…/ws/`) e `webrtc` (`/webrtc/`) ✔ FUND1 (`core/dominio/Conversa.Dominio.Endereco.pas`; aceita `/api` no fim, sem esquema, IPv6)
-- [x] Testes: `https://x` → `wss://x/ws/`; `http://x:8080` → `ws://x:8080/ws/`; barra final sempre; sem `:443`; com e sem barra no fim da entrada ✔ FUND1 (10 testes; rodar depende do build)
-- [ ] Guardar o endereço na configuração (`%APPDATA%\Conversa\configuracao.json`, gravação atômica)
-- [ ] Tela "Servidor": campo "Endereço do servidor", "Testar conexão", "Salvar"
-- [x] "Testar conexão": rota protegida sem token deve dar 401 com `{error}`; mensagens para certificado não confiável, host inacessível, não é um Conversa, sem conexão ✔ FUND1 (lógica e mensagens em `TTesteDeServidor`; a tela vem com "Tela Servidor")
-- [ ] Assistente da primeira execução; trocar de servidor = sair da conta
-- [ ] **Teste:** trocar o endereço em tempo de execução muda HTTP, WebSocket e mídia sem reiniciar
+### 1.5 Composição e ponte do núcleo para o Iron (FC-103)
+- [ ] `app/rust/src/main.rs`: runtime `tokio` *multi-thread* criado antes do Iron (doc 07 D7)
+- [ ] `Nucleo::montar(handle, config)` em `conversa-dados`, com os repositórios, o socket e as chamadas (o que ainda não existe é ligado na etapa dele)
+- [ ] `watch` para o estado atual e `broadcast` para os eventos (doc 07 D8)
+- [ ] Uma ponte por form em `app/rust/src/telas/`: assina os canais, entrega por `Poster::post_to` e para quando o form fecha (`post_to` devolve falso) (doc 07 §3.8)
+- [ ] Um *ViewModel* por tela (struct + canal), handlers sem E/S; estado de tela Carregando/Conteúdo/Vazio/Erro (≈ K `core/ui` `UiState.kt`; eventos únicos ≈ `EventosUnicos.kt`); CPU pesado sem rede em `iron::background`
+- [ ] **Teste:** tela de exemplo com teste sem janela: o estado muda no núcleo e a tela mostra; fechar o form encerra a tarefa da ponte sem vazamento nem *panic*
 
-### 1.7 TLS (FC-106)
-- [x] Busca no código novo: nenhum `OnValidateServerCertificate` que aceite tudo, nenhum OpenSSL ✔ FUND1 (conferido com `grep`; o WinHTTP valida pelo repositório do Windows)
-- [ ] **Teste:** conecta a `https://localhost` (CA do mkcert instalada); um certificado não confiável é recusado com mensagem clara
+### 1.6 Design: paleta, textos e componentes base (FC-104, GER-01, GER-03, GER-07)
+- [ ] Tokens de `docs/design/cores.md` §7 na paleta do `Conversa.ironproj` (claro; escuro como proposta) (K `core/ui` `Cores.kt`, `Tema.kt`)
+- [ ] `locales/pt-BR.json` com os textos do web, acentuados (doc 03 §6; o web tem textos sem acento: W4)
+- [ ] Avatar: inicial pelo grafema (emoji incluso), cor estável, volta para a inicial quando a imagem falha (GER-07; `Avatar` do Iron com `presence`; K `Avatar.kt`)
+- [ ] Diálogo de confirmação com variante perigo, foco em "Cancelar", Esc e Enter (GER-03; `MessageDialog`; K `Dialogos.kt`; W `components/DialogoConfirmacao.vue`)
+- [ ] Faixa de aviso não modal (GER-01; `Banner`/`Snackbar`; K `AvisosGlobais.kt`) e os componentes de estado Carregando/Vazio/Erro
+- [ ] Tela de exemplo com todos os componentes
+- [ ] **Teste:** a tela de exemplo passa no teste sem janela e na captura (`ui_snapshot` ou `IRON_SNAPSHOT`)
+- [ ] **Teste:** nenhum literal de cor nos forms e no código (só nomes da paleta) e nenhum texto de interface fora do `locales` (`grep`)
+
+### 1.7 TLS correto (FC-106, DSK-02)
+- [ ] `conversa-rede`: `rustls` com as raízes do sistema, pelo verificador escolhido na 0.6, para a CA do mkcert valer no desenvolvimento (K `core/network` `ConfiancaServidor.kt` + teste)
+- [ ] O mesmo verificador no `reqwest` e no `tokio-tungstenite`
+- [ ] Certificado não confiável → mensagem clara com o guia do mkcert
+- [ ] **Certificado sempre validado:** nenhum `danger_accept_invalid_certs` nem verificador próprio que aceite tudo
+- [ ] **Teste:** conecta ao servidor de desenvolvimento com a CA instalada; um teste automatizado recusa, com a mensagem, um servidor TLS local de certificado autoassinado
+- [ ] **Teste:** `grep` sem `danger_` no código
 
 ### 1.8 Cliente HTTP (FC-107)
-- [x] `IConversaApi` + `TConversaApi` sobre `THTTPClient` (um por serviço, reaproveitado) ✔ FUND1 (transporte separado (`ITransporteHttp`) com um pequeno conjunto de clientes reaproveitados, seguro entre threads)
-- [x] UTF-8 explícito em corpo e resposta; `Content-Type: application/json` ✔ FUND1
-- [x] *Query* montada com `TNetEncoding.URL` por parâmetro ✔ FUND1
-- [x] *Timeouts* explícitos (conexão e resposta) ✔ FUND1 (10 s e 30 s)
-- [x] Repetição com espera só em GET e em rotas idempotentes ✔ FUND1 (só GET (`Obter`), 2 repetições, em falha de rede ou 502/503/504)
-- [x] `EApiErro` com status e a mensagem de `{error}` ✔ FUND1
-- [x] 401 → evento "sessão expirada" (rotas públicas marcadas não disparam) ✔ FUND1 (`EnviarPublico` para login e cadastro)
-- [x] HTML do nginx (502/503/504/413) → "Servidor indisponível" / "Muitas tentativas. Aguarde um minuto e tente de novo." / "Arquivo grande demais" ✔ FUND1 (também o 502 em texto puro do desenvolvimento (pegadinha 54))
-- [x] O token só vai para `<base>/api/` (nunca para as URLs assinadas do MinIO) ✔ FUND1
-- [ ] **Teste:** servidor HTTP falso local: sucesso, 401, `{error}`, HTML 502, 503, *timeout*, JSON inválido, acentos e emoji de ida e volta ⛔ 20 testes com transporte falso (`Conversa.Testes.Api`); rodar depende do build
+- [ ] **Um** `reqwest::Client` para REST, WHIP/WHEP, downloads e uploads em *streaming*, com o `rustls` da 1.7
+- [ ] `Authorization: Bearer` por camada (K `Interceptadores.kt`), **nunca** nas URLs assinadas; UTF-8; *query* codificada; *timeouts*; repetição só nos métodos idempotentes
+- [ ] `ConversaApi` tipada com as rotas do doc 01 (K `core/network` `ConversaApi.kt`): o esqueleto e as rotas de sessão aqui; cada etapa acrescenta as rotas que usa
+- [ ] Cada requisição no registro com tempo e status, **sem token nem corpo** (K `RegistroHttp.kt`)
+- [ ] Testes com servidor HTTP falso local, portados de K `RedeTest.kt`
+- [ ] **Teste:** sucesso, 401, `{error}`, HTML 502, 503, *timeout*, JSON inválido, acentos e emoji de ida e volta passam; o registro de um teste não contém o token
 
-### 1.9 Modelos do contrato (FC-108)
-- [x] Atualizar `docs/contrato/openapi.json` (`GET https://localhost/api/docs/json`) e conferir as 69 operações ✔ FUND1 (69 operações; o `additionalProperties:false` caiu de 17 para 2 corpos no mesmo servidor — doc 01 D13)
-- [x] *Fixtures* JSON em `testes/fixtures/` a partir do doc 01 e de respostas reais do servidor de desenvolvimento (sem dados pessoais) ✔ FUND1 (31 arquivos; capturas com as contas de teste, sem token nem credencial)
-- [x] Conversor de data: ISO-8601 com `Z` → UTC; tolerante (sem `Z`, com espaço); hora local só na tela ✔ FUND1 (`TDatas` próprio; o doc 01 dizia `ISO8601ToDate(x, False)` para UTC, que devolve hora local — corrigido (D16))
-- [x] Conversor de id tolerante (número ou texto → `Int64`) ✔ FUND1
-- [x] DTO login: `{id, nome, email, telefone, avatar_identificador, dispositivo{…}, token}` ✔ FUND1
-- [x] DTO conversa (§11.2: `fixada_ordem`, `arquivada_em`, `mensagens_sem_visualizar`…) ✔ FUND1
-- [x] DTO mensagem (§10.2: `excluida_em`, `visivel_em`, `mensagem_referencia` recursiva e opcional, `reacoes` opcional, conteúdos 1–8 com `transcricao_*`) ✔ FUND1 (a referência recursiva vira lista de níveis)
-- [x] DTO conteúdo de chamada (tipo 6, datas sem fuso, §9.8) ✔ FUND1
-- [x] DTOs de status (`/mensagem/status` booleanos; `/mensagem/status/detalhe` datas) ✔ FUND1
-- [x] DTOs de anexo (`PUT /anexo` nos dois formatos; `GET /anexo` → `{url}`; `/anexos`) ✔ FUND1
-- [x] DTOs de chamada (dados; pendentes **sem `usuarios`**; histórico `ChamadaHistoricoItem`) ✔ FUND1
-- [x] DTO ICE (camelCase: `iceServers`, `iceTransportPolicy`, `urls`, `username`, `credential`) ✔ FUND1 (`urls` em texto ou lista)
-- [x] DTOs de atividade, permissões, parâmetros, SIP, contatos, membros ✔ FUND1
-- [x] DTO `Enquete` (com `encerra_em`, `encerrada_em`, `encerrada`, `pode_encerrar`, `pode_alterar_prazo`) ✔ FUND1
-- [x] Mapeadores DTO → domínio em `core/contrato` ✔ FUND1 (records de domínio em `core/dominio`, lidos direto do JSON (sem camada de DTO intermediária))
-- [ ] **Teste:** um teste de desserialização por DTO com *fixture* ⛔ 21 testes de mapeador + 9 de JSON/datas (26 execuções com os casos) escritos; rodar depende do build
+### 1.9 Tratamento de erro padrão (FC-109, GER-09)
+- [ ] `ErroApi` em `conversa-rede` (K `core/network` `ErroApi.kt`): o erro do servidor é `{error}` (doc 01 §3)
+- [ ] 401 → evento global "sessão expirada" (rotas públicas não disparam) e **fechar o socket antes de tudo** (doc 08 §2.2 item 3)
+- [ ] HTML do nginx (502/504) → "Servidor indisponível"; 503 do login (limite do nginx, HTML) e 429 → "aguarde" (S14); 403 de permissão de uso → a mensagem do servidor (GER-09); 400/404/500 → mensagem amigável + registro
+- [ ] **Teste:** um teste de mapeamento por caso
+- [ ] **Teste:** com o token invalidado no servidor, o app fecha o socket e vai ao login ⛔ a tela de login é o FC-202 (Etapa 2): fazer este teste no fecho da Etapa 2
 
-### 1.10 Banco local (FC-109)
-- [ ] Confirmar que a edição do Delphi tem o driver SQLite do FireDAC (senão, decidir a alternativa e registrar)
-- [ ] Banco em `%LOCALAPPDATA%\Conversa\<usuario>\conversa.db`
-- [ ] Tabelas: conversa, mensagem, conteudo, reacao, usuario, atividade, chamada_historico, envio_pendente, rascunho, cursor
-- [ ] Migrações versionadas (tabela de versão)
-- [ ] **Teste:** inserir e ler cada entidade (banco em memória)
+### 1.10 Modelos do contrato: DTOs, mapeadores, *fixtures* (FC-108)
+- [ ] DTOs `serde` em `conversa-rede`, um por rota do doc 01, com os nomes do JSON do servidor (K `*Dtos.kt`, `ConversaJson.kt`)
+- [ ] Conversores tolerantes: id número ou texto; campo ausente; `null`; `urls` do ICE em texto ou lista; campos que somem quando vazios, com padrão
+- [ ] Datas ISO-8601 UTC com `Z` (`time`), com a exceção do JSON do conteúdo tipo 6 (doc 01 §9.8)
+- [ ] Mapeadores DTO → `conversa-modelo` (K `Mapeadores.kt`)
+- [ ] Ferramenta de captura em `ferramentas/`: pega as respostas do servidor de desenvolvimento com as contas de teste e as **higieniza** (sem token, assinatura de URL nem credencial)
+- [ ] *Fixtures*: as 31 da `nova-base` em `testes/fixtures/` mais o que mudou desde `779c8ed` (presença com estado, `chamada`/`emoji` da conversa, tipo 9, permissões de uso, enquete com prazo, confirmação com lista…; doc 02 §5)
+- [ ] Um teste de desserialização por DTO com *fixture* real (K `DesserializacaoTest.kt`)
+- [ ] **Teste:** todo DTO tem teste com *fixture* real (critério 1 do doc 07 §8); `grep` nas *fixtures* sem token, assinatura de URL nem credencial
 
-### 1.11 Sessão (FC-110)
-- [ ] `TSessaoDPAPI`: token, id do usuário, nome e `dispositivo_id` com `CryptProtectData` (escopo do usuário)
-- [ ] `dispositivo_id` por login (mapa login → id), mantido ao sair da conta
-- [ ] **Nunca** salvar a senha (salvo decisão do ADR 0001)
-- [ ] Configuração gravada de forma atômica (temporário + renomear) (#92)
-- [ ] **Teste:** fechar e reabrir mantém a sessão; o arquivo não tem o token em texto; outro usuário do Windows não lê a sessão
+### 1.11 Banco local SQLite (FC-110)
+- [ ] `conversa-banco`: `rusqlite` (`bundled`) em `%LOCALAPPDATA%\Conversa\conversa.db`, migrações versionadas no código, nada de rede (K `core/database` `ConversaBanco.kt`)
+- [ ] Tabelas de conversas, mensagens, conteúdos, reações, usuários e contatos (K `Entidades.kt`, `Daos.kt`)
+- [ ] Tabelas de atividades, histórico de chamadas, fila de envio, rascunhos, resumos e cursor de sincronização (`ate`)
+- [ ] Anotar as diferenças em relação ao esquema do Room do Kotlin
+- [ ] **Teste:** inserir e ler cada entidade; o mesmo esquema do Room, com as diferenças anotadas
+- [ ] **Teste:** migração a partir de um banco criado na versão anterior (K `MigracoesTest.kt`) ⛔ quando houver a segunda versão do esquema
 
-### 1.12 Tempo real (FC-111)
-- [ ] `TParserEventos`: todos os tipos (0, 2, 3, 4, 5, 7, 9, 40, 51–57, 60, 61, 62) e `Desconhecido`
-- [ ] Testes do parser com um *payload* real de cada tipo (§6.6)
-- [ ] `TTempoRealWinHttp` numa thread própria (dona única do socket)
-- [ ] Estados `Desconectado` / `Conectando` / `Autenticando` / `Conectado` / `Aguardando`
-- [ ] Geração por conexão; eventos de gerações antigas descartados
-- [ ] Ao abrir: `{"tipo":1,"token":…}` (número JSON); tipo 0 → "sessão expirada"
-- [ ] Conexão viva: `WINHTTP_OPTION_WEB_SOCKET_KEEPALIVE_INTERVAL` = 30 s **no *handle* do WebSocket** (na sessão e no pedido dá 12018). O servidor não tem *ping* de aplicação, então a conexão morta aparece como erro no `Receive`. Para encerrar, fechar o *handle* a partir de outra thread (protótipo 0.7)
-- [ ] *Backoff* `min(30 s, 1 s × 2^n)` com *jitter*
-- [ ] Reconectar já ao voltar de suspensão (`PBT_APMRESUMEAUTOMATIC`) e quando a rede volta
-- [ ] `EnviarSinal(chamada, dados)` → `{tipo:57, chamada_id, dados}`
-- [ ] Nenhum log de quadro com token ou conteúdo
-- [ ] **Teste:** testes da máquina de estados; no servidor de desenvolvimento, `docker restart api` → reconecta sozinho; 5 min ocioso → continua recebendo; nunca dois sockets
+### 1.12 Sessão segura (DPAPI) e preferências (FC-111, DSK-23, DSK-38, DSK-40)
+- [ ] `SessaoStore` em `conversa-sessao` com **só o token**, cifrado por DPAPI (`CryptProtectData`, escopo do usuário; crate `windows`) (K `core/datastore` `SessaoStore.kt`, `Cifrador.kt`)
+- [ ] **Nunca guardar a senha**, nem com cifra reversível: nenhuma API do `SessaoStore` recebe a senha
+- [ ] `dispositivo_id` salvo por conta e mantido no "Sair da conta" (DSK-40); `exp` do JWT lido para o aviso do FC-202 (DSK-38)
+- [ ] `PreferenciasStore` em `%APPDATA%\Conversa\preferencias.json`, gravado de forma atômica (temporário + renomear) (K `PreferenciasStore.kt`)
+- [ ] Portar `SessaoStoreTest.kt`
+- [ ] **Teste:** fechar e abrir mantém a sessão; o arquivo não contém o token em texto (`grep` do token); gravação interrompida não corrompe as preferências
+- [ ] **Teste:** `CryptUnprotectData` em outra conta do Windows falha — teste manual feito pelo responsável (precisa de outra conta do Windows), registrado no histórico
 
-### 1.13 Sincronização (FC-112)
-- [ ] `TSyncManager.Ressincronizar` ao conectar e ao voltar do segundo plano
-- [ ] `GET /mensagens/novas?desde=<cursor>` → buscar o que falta por conversa (referência = última salva) → banco → avançar o cursor (nunca para o futuro)
-- [ ] `GET /conversas` → banco (sempre adotando `mensagens_sem_visualizar`)
-- [ ] `GET /contatos/online` → presença
-- [ ] `GET /atividades/novas` → contador
-- [ ] `GET /chamadas/pendentes` → gerenciador de chamadas (etapa 6)
-- [ ] WS 2 como gatilho com *debounce* de 300 ms; uma busca por conversa por vez (sem "Mensagem já adicionada!")
-- [ ] *Polling* de 8 s (mensagens novas + pendentes) só com o socket fora
-- [ ] **Teste:** desligar a rede por 2 minutos, mandar mensagens pelo web, religar → tudo aparece, sem duplicar
+### 1.13 Endereço do servidor (FC-105, DSK-01)
+- [ ] `ServerConfig` em `conversa-rede` (K `core/network` `ServerConfig.kt` + `ServerConfigTest.kt`): um campo só, "Endereço do servidor" (sem `/api` e sem `:443`)
+- [ ] Derivar `<base>/api/`, `wss://host[:porta]/ws/` (barra final obrigatória: `/ws` recebe 301, que o cliente não segue) e `<base>/webrtc/`
+- [ ] "Testar conexão": rota protegida sem token → 401 com `{error}` (é um Conversa); HTML (não é a API); erro de TLS (certificado não confiável, com o guia do mkcert; a validação nunca é desligada)
+- [ ] `GET /recursos` para saber o que o servidor tem (usado pelo FC-419; S10)
+- [ ] Assistente na primeira execução (K `feature/auth` `ServidorViewModel.kt`); a aba "Servidor" fica no FC-804 (Etapa 8)
+- [ ] Trocar o servidor reconfigura REST, WebSocket e mídia sem reiniciar; trocar de servidor = sair da conta
+- [ ] **Teste:** testes da derivação (`https://x` → `wss://x/ws/`; `http://x:8080` → `ws://x:8080/ws/`; barra final; `:443` removido)
+- [ ] **Teste:** trocar o servidor reconfigura REST, WebSocket e mídia sem reiniciar
 
-### 1.14 *Logger* e diagnóstico (FC-113)
-- [x] `TLogger` com fila e thread própria, níveis, rotação, em `%LOCALAPPDATA%\Conversa\logs` ✔ FUND1 (`TLoggerArquivo`: arquivo por dia, 5 MB, 10 arquivos; nunca bloqueia quem chama)
-- [x] Redação por padrão (token, senha, conteúdo de mensagem) ✔ FUND1
-- [ ] Exceções não tratadas registradas com a pilha
-- [x] `ReportMemoryLeaksOnShutdown` só em Debug ✔ FUND1
-- [ ] **Teste:** teste de redação ⛔ 9 testes escritos (`Conversa.Testes.Log`); rodar depende do build
+### 1.14 `RealtimeClient` (FC-112, DSK-39)
+- [ ] `tokio-tungstenite` com o `rustls` da 1.7, em `wss://host/ws/` (da 1.13); ao abrir, `{"tipo":1,"token":…}` com `tipo` **número** (§6.5); sem confirmação de login: tipo 0 → sessão expirada; tipo 9 → registrar
+- [ ] **Geração** por conexão: mensagens e quedas de gerações antigas ignoradas
+- [ ] *Ping* do protocolo a cada 20 s (conexão morta = erro na leitura ou *pong* que não volta); *pong* aos *pings* do servidor, inclusive os vazios (S46; 20 s × "~30 s" do doc 01: doc 06 "Dúvidas" 9)
+- [ ] *Backoff* `min(30 s, 1 s × 2^n)` + *jitter*; reconectar na hora ao desbloquear, retomar ou a rede voltar (ligado na 1.18)
+- [ ] `EventoSocket` com um caso por tipo (0, 2, 3, 4, 5, 7, 8, 9, 40, 51–57, 60–67) mais `Desconhecido{tipo, json}`; ação desconhecida do 57 ignorada (doc 02 §4.5) (K `core/network` `EventoSocket.kt`)
+- [ ] Envio só dos tipos 1, 57 e 63; `watch` do estado + `broadcast` dos eventos; **um socket por instância** (D14); no registro, o resumo do evento, nunca o conteúdo nem o token
+- [ ] Portar `RealtimeClientTest.kt` e `EventoSocketParserTest.kt`
+- [ ] **Teste:** parser com um *payload* real por tipo; máquina de estados com relógio controlado (geração antiga, *backoff*)
+- [ ] **Teste:** no servidor de desenvolvimento, `docker restart api` → reconecta sozinho; 5 min ocioso → continua recebendo; nunca dois sockets abertos
 
-### 1.15 Nada de E/S na interface (FC-114)
-- [ ] Serviços assíncronos com `TCancellationToken`; *ViewModels* recebem estado só pelo barramento
-- [ ] **Teste:** com um servidor que demora 30 s, a janela continua respondendo e mostra "carregando"
+### 1.15 Ressincronização: `SyncManager` (FC-113)
+- [ ] `SyncManager` em `conversa-dados` (K `core/data` `SyncManager.kt`): ao conectar, ao desbloquear/retomar e no *polling*, em paralelo e de forma idempotente (doc 01 §6.7)
+- [ ] Mensagens: `GET /mensagens/novas?desde=<cursor>` → buscar o que falta com referência = última mensagem **salva** → SQLite → avançar o cursor (`ate`, nunca para o futuro)
+- [ ] `GET /conversas` (adotar `mensagens_sem_visualizar`); `GET /contatos/presenca` e `GET /usuario/contatos`; `GET /atividades/novas`
+- [ ] `GET /chamadas/pendentes` → `GerenciadorChamadas::avaliar_pendentes` ⛔ o gerenciador é o FC-700 (Etapa 6): até lá, só a busca; ligar na Etapa 6
+- [ ] WS 2 (sem `conversa_id`, possivelmente repetido) é só **gatilho**: *debounce* e uma busca por vez por conversa (S3, S47)
+- [ ] Portar `SyncManagerTest.kt`
+- [ ] **Teste:** três WS 2 seguidos → uma busca (teste com *fakes*)
+- [ ] **Teste:** ⚠️ derrubar a rede por 2 min, mandar mensagens pelo web com outra conta de teste e religar → tudo aparece no banco local, sem duplicar
 
-### 1.16 Base de janela e Windows (FC-115)
-- [ ] Instância única por *mutex* `Local\Conversa-<usuário>`; a segunda instância traz a janela e repassa os argumentos (`WM_COPYDATA`)
-- [ ] `RegisterWindowMessage` para as mensagens próprias (nada de `WM_USER+1` duplicado)
-- [ ] Posição e tamanho da janela salvos; ao restaurar, conferir se o monitor ainda existe
-- [ ] **Teste:** abrir duas vezes traz a janela existente; arrastar entre monitores com escalas diferentes mantém o tamanho certo
+### 1.16 Nenhuma E/S na thread da interface (FC-114, DSK-29)
+- [ ] Rede e disco só no runtime do `tokio`; o handler de clique chama o núcleo (`rt.spawn`) e volta; o resultado vem pelo canal da 1.5
+- [ ] Sem `unwrap()`/`expect()` em produção fora de invariantes comentadas (`CLAUDE.md`); conferir com `grep`
+- [ ] Servidor falso que demora 30 s, no `conversa-testes`
+- [ ] **Teste:** com o servidor falso lento, a tela continua respondendo e mostra "carregando" (teste sem janela; critério 3 do doc 07 §8)
+- [ ] **Teste:** 👤 a mesma conferência à mão: arrastar, rolar e clicar na janela com o servidor lento (alguém usa a janela)
+
+### 1.17 Base de janela e Windows (FC-115, DSK-09, DSK-10, DSK-25, DSK-28)
+- [ ] Manifesto (PerMonitorV2, `supportedOS` Windows 10/11, `asInvoker`) e AppUserModelID no processo: pela IR-23 da 1.1 ou pelo contorno no `build.rs` do app
+- [ ] **Instância única** por sessão do Windows com repasse dos argumentos (IR-16, ou o contorno *mutex* nomeado + `WM_COPYDATA`): a segunda instância traz a janela e sai
+- [ ] Posição e tamanho lembrados, conferindo se o monitor ainda existe (`remember_placement`)
+- [ ] Ícone na bandeja com "Abrir Conversa" e "Sair do Conversa" (o resto do menu é o FC-227)
+- [ ] Barra de título: a do sistema; a `TitleBar` do Iron só se o responsável decidir assim (decisão de design; o FMX tinha a própria, DSK-25)
+- [ ] **Teste:** abrir duas vezes traz a janela existente e não abre outro socket
+- [ ] **Teste:** 👤 arrastar entre monitores com 100% e 150% mantém o tamanho certo (precisa de dois monitores e de alguém olhando)
+- [ ] **Teste:** ⚠️ 👤 um toast de teste mostra o nome "Conversa" (AUMID) (alguém olha o toast)
+
+### 1.18 Eventos do sistema: `conversa-sistema` (FC-116, DSK-14, DSK-24)
+- [ ] *Trait* em `conversa-sistema` com suspender, retomar, bloquear e desbloquear a sessão, segundos sem entrada, rede caiu/voltou e "não perturbe"/apresentação, entregues ao núcleo por canal (doc 07 §3.9, D4)
+- [ ] Implementação do Windows atrás de `cfg(windows)`: o `SystemEvents` da IR-18 ou o contorno (`on_message` do `hwnd`: `WM_POWERBROADCAST`, `WTSRegisterSessionNotification`, `GetLastInputInfo`, `NotifyAddrChange`, `SHQueryUserNotificationState`); nada de *polling* de 100 ms (FMX #75)
+- [ ] *Fake* no `conversa-testes` e os testes com ele
+- [ ] Ligar os eventos ao `RealtimeClient` (reconectar na hora ao desbloquear, retomar e a rede voltar) e ao `SyncManager` (ressincronizar ao desbloquear e retomar); cada evento no registro com a hora
+- [ ] **Teste:** os testes com o *fake* passam
+- [ ] **Teste:** à mão — Win+L, suspender e voltar, desligar a rede e ficar parado: cada evento aparece no registro com a hora (Win+L e suspender travam a sessão: feitos pelo responsável)
+
+### 1.19 Fecho da Etapa 1
+- [ ] Testes (FC-950, seção Q.1): os testes do Kotlin dos itens desta etapa portados; cobertura do núcleo medida e registrada
+- [ ] Segurança (FC-958, seção Q.2): conferir e registrar no histórico, com os testes que provam — registro sem token, senha nem conteúdo (1.4); certificado sempre validado (1.7); só o token, com DPAPI, e nunca a senha (1.12); `cargo deny` limpo
+- [ ] Doc 05: marcar o que a etapa entrega, com evidência (critério 10 do doc 07 §8)
+- [ ] **Teste:** entrega da F0 (doc 07 §7): o app abre com tema, janela e bandeja; registro com redação; preferências; sessão DPAPI; `ConversaApi` tipada; `RealtimeClient` conectando com reconexão; SQLite; o script da 1.3 limpo
+
+---
+## Etapa 2 — Sessão, conversas, contatos e presença (F1)
+
+> Bloco D, com a regra D14 (FC-609) e as permissões de uso (FC-814) puxadas para cá (doc 06 "Dúvidas" 12). Iron: nenhuma IR nesta etapa (doc 09 §4).
+> **Entrega (doc 07 §7):** servidor e login; lista de conversas viva (fixar, arquivar, presença, digitando); contatos; grupos; "Sair"; regra D14.
+> **Ordem corrigida:** o FC-210 (contatos) vem antes do FC-206, que depende dele. Dois itens dependem de etapas posteriores e ficam com a parte afetada ⛔: FC-217 (imagem do grupo precisa do FC-400, Etapa 4) e FC-224 (precisa do FC-312, Etapa 3).
+> **Segurança:** a senha só passa pela memória (nunca no disco nem no registro); só o token, com DPAPI; o 401 fecha o socket antes de tudo.
+
+### 2.1 Janela principal e navegação (FC-228)
+- [ ] Barra lateral (`NavigationRail`) com Conversas, Chamadas, Atividades (com contador), Pesquisa e Configurações (Ramal só com SIP, Etapa 9) (W `components/NavBar.vue`; K `app` `PrincipalTela.kt`)
+- [ ] Lista e conversa lado a lado; janela estreita reduz colunas e painéis, sem virar o layout de celular do web (doc 07 §4; doc 03 §7.13)
+- [ ] **Teste:** teste sem janela navegando por todas as seções; captura em 1280×800 e na largura mínima
+
+### 2.2 Login (FC-200, AUT-01)
+- [ ] `AutenticacaoRepositorio` em `conversa-dados` (K `core/data` `AutenticacaoRepositorio.kt`): `POST /login {login, senha, dispositivo_id}` → guardar só o token (DPAPI, 1.12) e o `dispositivo.id`; `trim()` no login
+- [ ] **A senha só passa pela memória:** nunca no disco, nunca no registro
+- [ ] Tela de login com os textos do web ("Usuário", "Senha", "Entrar"/"Entrando..."), assíncrona, erro em linha (K `feature/auth` `LoginViewModel.kt` + teste; W `components/LoginForm.vue`, `stores/auth.ts`)
+- [ ] 503/429 → "aguarde" (em desenvolvimento todos os clientes chegam com o IP do gateway: S14)
+- [ ] **Teste:** login, "Sair do Conversa", reabrir → entra direto, sem pedir senha
+- [ ] **Teste:** o registro não tem a senha (teste automatizado)
+
+### 2.3 Dispositivo (FC-201, AUT-04)
+- [ ] A cada início de sessão, `PATCH /dispositivo {id, nome, modelo, versao_so, plataforma}` **sem `token_fcm`** (K `core/data` `sessao/CicloSessao.kt`; doc 01 §7.3)
+- [ ] Valores pelo `conversa-sistema`: nome do computador (≤ 50), `modelo: "Desktop"`, versão do Windows (ex.: `10.0.22621`, ≤ 15), `plataforma: "Windows"` (≤ 15); cortar no limite (acima dele o servidor dá 500)
+- [ ] **Teste:** teste dos cortes de tamanho; linha do dispositivo conferida no banco de desenvolvimento
+
+### 2.4 Sessão resiliente e saída (FC-202, AUT-03, AUT-05)
+- [ ] 401 em qualquer lugar → fechar o socket, depois login com "Sua sessão expirou. Entre novamente."; outros erros mantêm a sessão e tentam de novo; nunca relogar em laço (S14) (K `core/data` `SessaoRepositorio.kt`)
+- [ ] Aviso pela bandeja ~15 min antes do `exp` ("Sua sessão vence às hh:mm"); ao vencer, fechar o socket e pedir login (S13: login de novo uma vez por dia; a senha nunca é guardada)
+- [ ] "**Sair da conta**" (≠ "Sair do Conversa"): encerrar a chamada, fechar o socket, apagar toasts, contador, cache de anexos, banco, rascunhos e resumos da conta (W2), manter o `dispositivo_id` (o que ainda não existe é ligado na etapa dele: chamada na 6, toasts na 5, anexos na 4)
+- [ ] **Teste:** depois de sair, nenhuma notificação chega e o banco da conta não existe mais
+- [ ] **Teste:** com o token invalidado no servidor, o app avisa e volta ao login, e o socket já está fechado; fazer também o teste pendente da 1.9 (FC-109)
+- [ ] **Teste:** ⚠️ 👤 com o token invalidado, o celular volta a receber push (precisa do celular do responsável com o Conversa)
+
+### 2.5 Cadastro (FC-203, AUT-02)
+- [ ] Tela "Crie sua conta" com os limites (nome 100, login 50, e-mail 100) (K `feature/auth` `CadastroViewModel.kt` + teste; W `components/RegisterForm.vue`)
+- [ ] `PUT /usuario {nome, login, email, senha}`; e-mail duplicado (hoje 500 com a mensagem do Postgres: S7) → "E-mail já cadastrado"; a senha não vai para o registro
+- [ ] **Teste:** cadastro novo entra; duplicado mostra o texto (teste com o *fake* e no servidor de desenvolvimento)
+
+### 2.6 Lista de conversas (FC-204, CON-01)
+- [ ] Regras em `conversa-modelo` (K `core/model` `ListaConversas.kt` + `ListaConversasTest.kt`): ordem fixadas por `fixada_ordem`, depois `mensagem_id` desc; título `descricao || nome || "Conversa #id"`
+- [ ] Prévia como o web: `@Nome`, `Código (linguagem)`, "Sem mensagens", resumo por tipo, nunca caminho de arquivo (S16: prévia montada no cliente)
+- [ ] Hora: hoje `HH:mm`, "Ontem", `dd/MM/aa`, comparando a **data** (FMX #82); contador oculto nas arquivadas
+- [ ] Tela: do banco local, numa `VirtualList` com um form de item; `GET /conversas`; bolinha de presença, alfinete, pontinhos de digitando (K `feature/conversas` `ConversasViewModel.kt`; W `components/ChatSidebar.vue`)
+- [ ] **Teste:** testes de ordem e prévia portados do Kotlin
+- [ ] **Teste:** comparação lado a lado com o web nos casos do doc 03 CON-01 (capturas dos dois)
+
+### 2.7 Lista em tempo real (FC-205, CON-13)
+- [ ] `ConversasRepositorio` (K `core/data` `ConversasRepositorio.kt`): WS 2, 3, 40 e 61, envio e leitura atualizam sem *spinner*; conversa que o usuário deixou sai da lista
+- [ ] Contorno da S43: recarregar `GET /conversas` ao focar a janela e a cada ~2 min com ela visível
+- [ ] **Teste:** ⚠️ mensagem e leitura feitas no web (outra conta de teste) aparecem na lista em ≤ 2 s com o socket aberto
+- [ ] **Teste:** fixar no web aparece no desktop ao focar a janela
+
+### 2.8 Contatos e conversa direta (FC-210, CON-06, CON-11)
+- [ ] `ContatosRepositorio` (K `core/data` `ContatosRepositorio.kt`): `GET /usuario/contatos`, sem o próprio usuário
+- [ ] Abrir a direta: reaproveitar a existente (`tipo=1 && destinatario_id`); senão `PUT /conversa {descricao:"", tipo:1}` → `PUT /conversa/usuario` para mim **e** para o contato → recarregar; falha parcial com aviso (S8)
+- [ ] **Teste:** abrir a direta duas vezes não cria duas; falha no segundo `PUT` (*fake*) mostra o aviso
+
+### 2.9 Filtro e "Nova conversa" (FC-206, CON-02)
+- [ ] "Pesquisar..." filtrando a lista; arquivadas com etiqueta (W `components/ChatSidebar.vue`)
+- [ ] Seção "Nova conversa" com os contatos sem direta (K `feature/conversas` `NovaConversa.kt`)
+- [ ] **Teste:** teste sem janela do filtro (com acentos) e da seção
+
+### 2.10 Fixar, desafixar e reordenar (FC-207, CON-03)
+- [ ] "Fixar"/"Desafixar" pelo menu; `PATCH /conversa/fixadas {conversas:[ids na ordem]}` com a lista inteira, otimista, com *rollback* por `GET /conversas`; sem mudança, sem chamada
+- [ ] Arrastar uma fixada sobre outra com a linha indicadora (metade de cima = antes); sem arraste com termo no filtro (doc 03 §7.2)
+- [ ] **Teste:** reordenar no desktop aparece no web; erro do servidor (*fake*) volta a ordem
+
+### 2.11 Arquivar (FC-208, CON-04)
+- [ ] `PATCH /conversa/arquivada {conversa, arquivada}`; seção "Arquivadas (N)" (K `core/model` `ListaConversas.kt`)
+- [ ] Arquivada não notifica, não toca som, não conta e fecha o toast existente (regra no núcleo; toast e som são da Etapa 5)
+- [ ] **Teste:** mensagem numa arquivada não gera toast nem som (teste com *fake*)
+- [ ] **Teste:** 👤 a mesma conferência à mão, depois da Etapa 5 (alguém confere que não há toast nem som)
+
+### 2.12 Menu da conversa (FC-209, CON-05)
+- [ ] Clique direito no ponto do clique (recuado para caber), botão "Mais opções" no *hover*, Shift+F10/tecla Menu, Esc fecha (doc 03 §7.4)
+- [ ] Itens "Fixar"/"Desafixar" e "Arquivar"/"Desarquivar"; Enter/Espaço no item abre a conversa ("Abrir em nova janela" entra com o FC-903, Etapa 9)
+- [ ] **Teste:** teste sem janela por teclado (Shift+F10, setas, Enter, Esc)
+
+### 2.13 Criar grupo (FC-211, CON-07)
+- [ ] Tela com os textos e regras do web ("Criar grupo", "Nome do grupo", ≥ 1 participante, Esc cancela) (K `feature/conversas` `CriarGrupo.kt`; W `components/CreateGroupModal.vue`)
+- [ ] `PUT /conversa {descricao, tipo:2}` → `PUT /conversa/usuario` para cada membro, **inclusive o criador**; abrir o grupo criado; falha parcial com aviso (S8)
+- [ ] **Teste:** portar `CriarGrupoViewModelTest.kt`; o grupo criado aparece no web com todos
+
+### 2.14 Dados do grupo (FC-212, CON-08)
+- [ ] Painel à direita aberto pelo avatar do grupo no cabeçalho (K `feature/conversas` `membros/Membros.kt`; W `components/ChatHeader.vue`) — o cabeçalho do chat é da Etapa 3: até lá, abrir pela lista
+- [ ] Renomear (`PATCH /conversa {id, descricao}`); participantes com bolinha e "(você)"; adicionar
+- [ ] Remover com `DELETE /conversa/usuario?id=<conversa_usuario_id>` (**não** o `usuario_id`); "Sair do grupo" com o próprio vínculo (S15)
+- [ ] Anexos do grupo ⛔ são o FC-809 (Etapa 8)
+- [ ] **Teste:** teste do mapeamento `conversa_usuario_id`; remover um membro some no web
+
+### 2.15 Presença dos contatos (FC-213, PRE-01, PRE-02)
+- [ ] `PresencaRepositorio` (K `core/data` `presenca/PresencaRepositorio.kt` + teste; K `core/model` `Presenca.kt`): `GET /contatos/presenca` ao conectar + WS 60 `{usuario_id, online, estado, visto_em}`; guardar o último `visto_em` (`null` não apaga); chega também o meu próprio estado; só contatos de conversa direta
+- [ ] Bolinha verde (ativo) e amarela (ausente, proposta de `cores.md`) na lista, no cabeçalho, nos contatos e no painel do grupo (W `components/IndicadorPresenca.vue`)
+- [ ] **Teste:** teste do repositório
+- [ ] **Teste:** com uma conta no web ativa, parada 30 s e fechada, o desktop mostra verde, amarela e offline (manual, conferível pelo `ui_snapshot`)
+
+### 2.16 Minha presença pelo WS 63 (FC-215, PRE-02, DSK-34)
+- [ ] Na `ConexaoTempoReal` (K `core/data` `tempoReal/ConexaoTempoReal.kt`, `presenca/UsoDoApp.kt`): mandar `{tipo:63, ativo, conversa_id}` **só quando muda** e logo depois de cada login no socket
+- [ ] `ativo:true` com a janela **visível**, a sessão desbloqueada e entrada nos últimos **30 s** (eventos da 1.18)
+- [ ] `conversa_id` = a conversa aberta enquanto a janela estiver visível, mesmo parada; **`conversa_id: null`** ao minimizar, esconder na bandeja ou bloquear (desde o `331083b`); só a conversa aberta (o servidor não confere: S22)
+- [ ] Com várias janelas (FC-903, Etapa 9), vale a janela ativa que mostra a conversa (E4)
+- [ ] **Teste:** testes da regra com relógio controlado
+- [ ] **Teste:** à mão, com outra conta no web: ativo → ausente 30 s depois → "nesta conversa" some ao minimizar e ao Win+L (o Win+L é feito pelo responsável)
+
+### 2.17 Desktop × celular: regra D14 (FC-609, DSK-35, DSK-36, DSK-41)
+- [ ] **Fechar o WebSocket** ao bloquear a sessão, ao suspender, depois de **10 min** sem entrada e no primeiro 401 (doc 07 D14, §3.2; K `app` `conexao/ConexaoEmSegundoPlano.kt`)
+- [ ] Com ele fechado, *polling* REST de 30–60 s (`/mensagens/novas`, `/chamadas/pendentes`, `/atividades/novas`); a notificação local é o toast do FC-603 ⛔ Etapa 5 (até lá, só a lista e o registro)
+- [ ] Reabrir e ressincronizar ao desbloquear, ao retomar e na primeira entrada; manter aberto com chamada ativa (ligar na Etapa 6)
+- [ ] Aviso nas Configurações "Com o Conversa aberto e em uso neste computador, o celular não recebe notificações" (opcional: escolher o tempo) ⛔ a tela é o FC-804 (Etapa 8): o texto entra no `locales` agora
+- [ ] **Teste:** testes da regra com relógio controlado e o *fake* dos eventos do sistema
+- [ ] **Teste:** ⚠️ 👤 com o desktop aberto e a sessão bloqueada (ou parado há 10 min), uma mensagem gera push no celular; ao voltar, o desktop recupera tudo sem duplicar (critério 5 do doc 07 §8; precisa do celular do responsável)
+- [ ] Remover a regra quando o servidor tiver S2/S18 ⛔ depende do servidor (seção "Dependências do servidor")
+
+### 2.18 Faixa "sem conexão em tempo real" (FC-214, GER-02)
+- [ ] Depois de 5 s sem socket (e fora da regra D14), "Conexão em tempo real indisponível — usando atualização periódica" (acentuado; W4), com "Tentar agora" (W `App.vue`; K `core/ui` `AvisosGlobais.kt`)
+- [ ] *Polling* de 8 s só nesse período
+- [ ] **Teste:** `docker stop api` → faixa em ~5 s; ao voltar, some e ressincroniza
+
+### 2.19 Bandeja e encerramento (FC-227, DSK-03, DSK-04)
+- [ ] Menu da bandeja "Abrir Conversa", "Não perturbe" (o item é ligado no FC-614, Etapa 5) e "Sair do Conversa"; clique simples abre; dica com o número de não lidas
+- [ ] O X fecha para a bandeja (configurável, aviso na primeira vez) pelo `on_close_query`; Alt+F4 = X
+- [ ] "Sair do Conversa" encerra o processo e tira o ícone
+- [ ] O ícone volta se o Explorer reiniciar: conferir no `TrayIcon` do Iron; senão, `TaskbarCreated` (doc 04 §3.5)
+- [ ] **Teste:** sair pelo menu encerra o processo e o ícone some; X esconde e mantém o socket (dentro da regra D14)
+- [ ] **Teste:** ⚠️ reiniciar o Explorer não perde o ícone (avisar antes: a barra de tarefas some por alguns segundos)
+
+### 2.20 Permissões de uso (FC-814, GER-09)
+- [ ] `PermissoesDeUso` em `conversa-modelo` (K `core/model` `PermissoesDeUso.kt` + teste; W `utils/permissoesUso.ts`): `GET /usuario/permissoes` no início da sessão
+- [ ] No `app/`, a conferência por tela (≈ K `core/ui` `PermissoesDeUsoLocal.kt`): esconder ou travar cada ação que a pessoa não pode, **em cada tela que nascer depois desta**
+- [ ] 403 da rota → a mensagem do servidor, sem quebrar; no perfil, mandar só as chaves que mudaram (perfil: Etapa 8)
+- [ ] **Teste:** antes, copiar `permissao_usuario` (restaurar no `psql` depois); com uma conta de teste sem `enviar_anexo`, o botão some e um envio forçado mostra a mensagem do 403 ⛔ o botão de anexo é da Etapa 4: até lá, provar com uma ação desta etapa
+
+### 2.21 "Visto por último" e "nesta conversa" (FC-216, PRE-03)
+- [ ] `subtitulo_presenca` em `conversa-modelo` (K `core/model` `Presenca.kt` `subtituloPresenca` + `PresencaTest.kt`): "nesta conversa", "ativo agora", "ausente", "visto por último hoje/ontem/em dd/MM às HH:MM"
+- [ ] `GET /conversa/presentes` ao abrir e WS 63 `aberta`; " · nesta conversa" nos membros do grupo; o subtítulo vai no cabeçalho do chat (Etapa 3)
+- [ ] **Teste:** teste do `subtitulo_presenca` com os casos do Kotlin
+
+### 2.22 Ausente com o visto por último (FC-226, PRE-03, CFG-09)
+- [ ] "ausente · visto por último …" e, com a conversa aberta e a pessoa ausente, "nesta conversa · visto por último …" (K FC-226)
+- [ ] Texto da Privacidade "…ausente quando ele está escondido ou parado há 30 segundos…" no `locales` (a aba é da Etapa 8); o parado de 30 s do próprio desktop não é opcional: está na 2.16
+- [ ] **Teste:** com o B parado 30 s no web, o cabeçalho do A mostra "nesta conversa · visto por último hoje às HH:MM" ⛔ o cabeçalho do chat é da Etapa 3: fazer no fecho da Etapa 3
+
+### 2.23 Imagem ou emoji do grupo (FC-217, CON-15, GER-07)
+- [ ] Mostrar `emoji`/`avatar_url` do grupo em todos os avatares (K `core/data` `AvatarDoGrupo.kt`)
+- [ ] Editar nos dados do grupo e ao criar: "Emoji" e "Remover"; `PATCH /conversa {id, avatar_anexo_id, emoji}` (um tira o outro) (K `feature/conversas` `EscolhaAvatarGrupo.kt`)
+- [ ] "Imagem" com recorte 256 px JPEG; só anexo próprio e concluído (S19) ⛔ precisa do envio de anexo (FC-400, Etapa 4): voltar aqui na Etapa 4
+- [ ] **Teste:** trocar no desktop aparece no web (e o WS 40 atualiza o outro lado) — o emoji agora; a imagem ⛔ com o FC-400
+
+### 2.24 Seção "Chamadas (N)" na lista (FC-218, CON-01)
+- [ ] Conversas `chamada:true` não fixadas nem arquivadas, recolhível, antes de "Arquivadas"; com termo no filtro, tudo junto (K `core/model` `ListaConversas.kt`)
+- [ ] **Teste:** teste da montagem das seções
+
+### 2.25 Ícone de grupo na lista (FC-219, CON-01)
+- [ ] Ícone de pessoas com o nome acessível "Conversa em grupo" no lugar da etiqueta "Grupo"
+- [ ] **Teste:** 👤 o Narrador lê "Conversa em grupo" (alguém ouve o Narrador)
+
+### 2.26 Cadastro fechado (FC-220, AUT-02)
+- [ ] `GET /cadastro` → `{aberto}` (pública) antes de mostrar "Não tem conta? Criar conta"; fechado, o link some
+- [ ] **Teste:** com o cadastro fechado no servidor de desenvolvimento, o link não aparece (reabrir o cadastro depois)
+
+### 2.27 Bots de IA (FC-221, CON-16)
+- [ ] `bot` nos contatos e na conversa; pílula "Bot" na direta (K FC-221)
+- [ ] Nada de ligar para bot; bot fora da lista de confirmação (S27)
+- [ ] **Teste:** com um bot no servidor de desenvolvimento, sem botão de chamada e com a pílula
+
+### 2.28 Contatos pelo WS 66 e na reconexão (FC-222, CON-11, AUT-11)
+- [ ] `{"tipo":66}` → `GET /usuario/contatos`; reler também ao reconectar (S34: reler de novo depois de alguns segundos, a conferir); guardar o `criado_em` ("Usuário desde") (doc 01 §6.6)
+- [ ] **Teste:** renomear uma conta no web atualiza o desktop sem reiniciar
+
+### 2.29 "Gravando áudio…" na lista (FC-224, CON-01, ENV-16)
+- [ ] Pontinhos e texto na cor de gravando, com prioridade sobre o "digitando" ⛔ depende do FC-312 (Etapa 3): voltar aqui na Etapa 3
+- [ ] **Teste:** gravar no web mostra o texto na lista do desktop ⛔ com o FC-312
+
+### 2.30 Ocultar a barra de navegação (FC-229, GER-10)
+- [ ] Botão "Ocultar menu" no pé da barra e "Mostrar menu" para voltar, guardado nas preferências (W `components/NavBar.vue`)
+- [ ] **Teste:** a escolha sobrevive a reabrir o app
+
+### 2.31 Fecho da Etapa 2
+- [ ] Fazer o **Teste** pendente da 1.9 (token invalidado → socket fechado e login), agora com o FC-202
+- [ ] Segurança (FC-958, Q.2): a senha não aparece no registro nem no disco (2.2, 2.5); o 401 fecha o socket antes de tudo (2.4); só a conversa aberta no 63 (2.16); registrar no histórico com os testes
+- [ ] Acessibilidade (FC-951, Q.3): 👤 login e lista de conversas só pelo teclado e com o Narrador (alguém ouve)
+- [ ] Doc 05: marcar o que a etapa entrega, com evidência
+- [ ] **Teste:** entrega da F1 (doc 07 §7): servidor e login; lista de conversas viva (fixar, arquivar, presença, digitando); contatos; grupos; "Sair"; regra D14; o script da 1.3 limpo
+
+---
+## Etapa 3 — Mensagens: núcleo (F2)
+
+> Bloco E. Iron: IR-01, IR-03, IR-02, IR-06 (as mais pesadas; sem a IR-01 não há lista de mensagens boa: doc 04 R4).
+> **Entrega (doc 07 §7):** chat com lista virtual, paginação correta, envio otimista, status, oculta, bolha de chamada, *links*, digitando, respostas de postagem.
+> **Ordem corrigida:** o FC-223 (pastas) vem antes do FC-318, que depende dele. O FC-225 depende do FC-419 (Etapa 4) e fica ⛔ até lá.
+> **Segurança:** texto de mensagem sempre como texto, nunca como HTML (W1); só `http`/`https` abrem no navegador; conteúdo de mensagem nunca no registro.
+
+### 3.1 Iron da etapa (IR-01, IR-03, IR-02, IR-06)
+- [ ] Conferir o espaço no C: (parar abaixo de ~1 GB)
+- [ ] IR-01, parte 1 (worktree `iron-conversa`, `iron-controls-base` `recycler.rs`): propriedades `anchor = top|bottom` e `load_more_at = end|start|both`, com o evento `on_load_more` dizendo o lado
+- [ ] IR-01, parte 2: `insert_items(at, count)` mantendo a âncora e `invalidate_sizes(from, count)` refazendo as somas das alturas
+- [ ] IR-01, parte 3: `scroll_to(index, align, offset)` e barra de rolagem do tema
+- [ ] IR-01 no Iron (worktree `iron-conversa`): `VirtualList` para chat com as partes acima, todas com nome no registro; teste em `crates/iron-controls/tests/virtual_list.rs`; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico (fluxo "Iron"); ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-03 no Iron (worktree `iron-conversa`, `iron-controls-base`/`iron-markdown`): `auto_size` e `selectable` no `Markdown` (ou um `RichText` só de leitura), trechos com estilo do tema (`mention`, `highlight`) e evento `on_span_click` (tipo + valor); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-02 no Iron (worktree `iron-conversa`, `iron-controls-base`/`iron-core`): `measure_item(index, width)` monta o modelo fora da tela, chama o `on_bind` e devolve a altura do layout, com cache por índice e largura; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-06 no Iron (worktree `iron-conversa`, `memo.rs`): `Memo` de chat com `auto_size`/`max_height`, `submit_on_enter` (evento `on_submit`; Shift+Enter e Ctrl+Enter quebram), sugestões ancoradas no cursor para `@` (a `show_suggestions` do editor de código, generalizada) e `set_highlights` para as menções; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] Para cada IR sem commit autorizado, usar o contorno do doc 09 §2 (IR-02: altura calculada com `measure_text_wrapped`; IR-03: `Label` sem seleção + "Copiar texto" no menu; IR-06: `on_key_down` + `suppress_key` e altura no `on_change`; a IR-01 não tem contorno bom) e anotar no histórico
+- [ ] **Teste:** IR-01 — com 100 mil itens de altura variável, inserir 60 no topo mantém o mesmo item no mesmo pixel; `giant_screen` sem regressão
+- [ ] **Teste:** IR-03 — teste de selecionar e copiar; altura igual em Direct2D e Skia (`partial_paint`)
+- [ ] **Teste:** a bateria do Iron passa com as quatro IR, sem falha nova em relação à linha de base
+
+### 3.2 Tela de chat e cabeçalho (FC-300, CON-09)
+- [ ] Form do chat com o *ViewModel* (K `feature/chat` `ChatTela.kt`, `ChatViewModel.kt`; W `components/ChatHeader.vue`)
+- [ ] Cabeçalho: avatar clicável (abre o painel da 2.14), bolinha, subtítulo (membros / digitando / gravando / presença, da 2.21), membros por `GET /conversa/usuarios`
+- [ ] Botões "Chamada de voz", "Chamada de vídeo" (ligados na Etapa 6), "Participantes e anexos" e "Pesquisar na conversa" (FC-505, Etapa 7)
+- [ ] **Teste:** teste sem janela do cabeçalho de direta e de grupo
+
+### 3.3 Carregar e paginar (FC-301, MSG-01)
+- [ ] `MensagensRepositorio` (K `core/data` `mensagens/MensagensRepositorio.kt`): `GET /mensagens?conversa&mensagemreferencia&mensagensprevias&mensagensseguintes` (máximo 100); abrir com 80 prévias; 60 para cima; 60 para baixo depois de um salto
+- [ ] Referência = primeira/última mensagem **salva**; descartar a repetida; parar quando vier menos que o pedido; ordem `coalesce(visivel_em, inserida)`, depois `id` (W `utils/ordemMensagens.ts`)
+- [ ] Lista de mensagens na `VirtualList` da IR-01: abrir no fim, carregar no topo **sem a tela pular** (K `core/ui` `ManterNoTopo.kt` + teste; W `composables/useScrollManager.ts`); "Carregando mensagens…"
+- [ ] Altura das bolhas pela IR-02 ou calculada no app
+- [ ] **Teste:** rolar até o início com 1.000 itens *fake* sem travar nem pular (teste sem janela)
+- [ ] **Teste:** 👤 rolar até o início de uma conversa com 1.000+ mensagens sem travar nem pular (alguém rola e olha)
+
+### 3.4 Modelo de mensagem completo (FC-302, doc 01 §10.2)
+- [ ] `Mensagem` em `conversa-modelo` (K `core/model` `Mensagem.kt`; K `core/network` `MensagemDtos.kt`): `remetente` (só o primeiro nome); status `recebida/visualizada/reproduzida` booleanos; `excluida_em`, `visivel_em`
+- [ ] `mensagem_referencia{tipo, mensagem}` recursiva, `reacoes[]`, `postagem`, `pastas`, `confirmacao`
+- [ ] Conteúdos 1–9 com `transcricao_*`, `duracao`, `intensidade`; tipo desconhecido vira marcador, nunca bolha vazia; a figurinha mostra "Figurinha" até a Etapa 7 e a localização mostra "Localização" até a Etapa 8
+- [ ] **Teste:** testes com as *fixtures* de mensagens (inclusive tipos 6–9 e um desconhecido)
+
+### 3.5 Classificação das bolhas (FC-303, MSG-07)
+- [ ] `classificar_mensagem` em `conversa-modelo` com a prioridade do web: oculta > chamada > postagem > imagem > enquete (tipo 8, mesmo com referência) > figurinha > código > emoji > com referência > texto curto > padrão (W `utils/classificarMensagem.ts`; K `core/model` `Chat.kt` + `ChatTest.kt`)
+- [ ] Bolhas no `app/` (K `feature/chat` `Bolhas.kt`): texto **selecionável** com quebra e trechos clicáveis (IR-03; contorno: `Label` + "Copiar texto" no menu)
+- [ ] Texto de mensagem sempre como texto, **nunca como HTML** (W1)
+- [ ] **Teste:** testes portados de `classificarMensagem.ts` (os do Kotlin)
+- [ ] **Teste:** um texto com `<b>` aparece literal
+
+### 3.6 Mensagem oculta (FC-304, MSG-16)
+- [ ] Bolha "Mensagem oculta" + clique (ou Enter/Espaço com foco) para revelar; sem menu e sem reações; fora da galeria; citação de oculta aparece como "Mensagem oculta" (W `components/BolhaExcluida.vue`)
+- [ ] **Teste:** ocultar no web troca a bolha no desktop pelo WS 3
+
+### 3.7 Bolha de chamada (FC-305, MSG-13)
+- [ ] Parser do JSON tipo 6 `{chamada_id, tipo, status, iniciada, finalizada, duracao, participantes[]}` com as datas **sem** o padrão ISO-Z (§9.8) (K `core/model` `HistoricoChamadas.kt` + `ResumoDaChamadaTest.kt`)
+- [ ] Bolha com os textos e cores do web e "Ligar de novo" (ligado na Etapa 6) (W `components/BolhaChamada.vue`)
+- [ ] **Teste:** teste do parser com as datas do §9.8; comparação visual com o web (capturas dos dois)
+
+### 3.8 Separadores e remetente (FC-306, MSG-02)
+- [ ] "Hoje"/"Ontem"/"seg., 05/10/2026" com formatos pt-BR fixos, não os da localidade do Windows (K `core/model` `Texto.kt`)
+- [ ] Nome só nas recebidas de grupo, quando muda o remetente; hora local convertida só na tela
+- [ ] **Teste:** testes com fuso e virada de dia
+
+### 3.9 Enviar texto: otimista, com fila (FC-307, ENV-01)
+- [ ] `EnvioMensagens` em `conversa-dados` (doc 07 §3.4; K `core/data` `mensagens/EnvioMensagens.kt`): mensagem otimista (id negativo) gravada no SQLite antes da rede; fila persistente numa tarefa
+- [ ] `PUT /mensagem {conversa_id, conteudos:[{ordem, tipo:1, conteudo}]}` → troca do id; erro definitivo → "Reenviar"/"Apagar"; sem rede, espera; 403 de permissão → o motivo
+- [ ] Campo de mensagem (K `feature/chat` `CampoMensagem.kt`; W `components/MessageInput.vue`): Enter envia, Shift+Enter quebra, Tab = 4 espaços, "Digite uma mensagem", altura automática (IR-06; contorno: `on_key_down` + `suppress_key`)
+- [ ] **Teste:** enviar com a API fora → sai sozinha quando ela volta, sem duplicar
+- [ ] **Teste:** fechar o app com uma pendente → sai ao reabrir
+
+### 3.10 Marcar como visualizada (FC-308, MSG-04)
+- [ ] `POST /mensagem/visualizar {conversa, mensagem}` para cada mensagem de outro, não visualizada e totalmente visível, **só com a janela ativa** e o form da conversa ativo e não minimizado (doc 03 §7.11); uma chamada por mensagem (S9)
+- [ ] Reavaliar ao voltar o foco; descontar o contador depois do sucesso; fechar o toast ao zerar (o toast é da Etapa 5)
+- [ ] **Teste:** com a janela minimizada, nada é marcado (o web continua mostrando ✓✓ cinza); ao focar, marca
+
+### 3.11 Status de entrega (FC-309, MSG-08, MSG-10)
+- [ ] Relógio/✓/✓✓/✓✓ na cor primária
+- [ ] WS 3 `{grupo, mensagens:"12,13"}` → `GET /mensagem/status?conversa=&mensagem=12,13` (só nas minhas), inclusive `excluida_em`; bot fora da confirmação (S27)
+- [ ] **Teste:** ler no web muda o ícone no desktop
+
+### 3.12 Respostas de postagem não prendem o contador (FC-316, MSG-22 mínimo)
+- [ ] Ler `postagem` no DTO; `POST /postagem/visualizar {postagem_id}` quando a postagem aparece (K `MensagensRepositorio.kt` `visualizarPostagem`)
+- [ ] Tratar o WS 64; os ids do WS 3 que são respostas (fora do fluxo) são procurados uma vez, nunca em laço (S17)
+- [ ] **Teste:** abrir um grupo com resposta de postagem não lida zera o contador (teste com *fake*)
+
+### 3.13 Abrir conversa por *link* ou notificação (FC-314, CON-12)
+- [ ] Abrir a conversa **recarregando as mensagens**; `?mensagem=` vai à mensagem (o salto é o FC-505, Etapa 7); a entrada externa (`conversa://`, instância aberta) é o FC-617 (Etapa 5)
+- [ ] **Teste:** abrir pela lista uma conversa que recebeu mensagem enquanto estava fechada mostra a mensagem nova já carregada
+- [ ] **Teste:** ⚠️ clique num toast abre a conversa com a mensagem nova já carregada ⛔ o toast é o FC-603 (Etapa 5): fazer no fecho da Etapa 5
+
+### 3.14 Marcador da votação (FC-315, MSG-20)
+- [ ] Até a Etapa 7, a bolha tipo 8 mostra "📊 Votação" + "Abra a votação no web" (nunca vazia)
+- [ ] **Teste:** uma votação criada no web aparece com o marcador
+
+### 3.15 "Últimas" e botões de rolagem (FC-310, MSG-03, MSG-05)
+- [ ] Linha "Últimas" com as regras do web: sem linha com a janela focada e a ≤ 500 px do fim; reposicionar ao perder o foco (W `components/MessageList.vue`; doc 03 §7.11)
+- [ ] "Ir para o final"; "Há novas mensagens"; rolar ao fim só se perto do fim
+- [ ] **Teste:** teste das regras portado
+- [ ] **Teste:** 👤 manual com a janela sem foco (alguém olha a linha "Últimas")
+
+### 3.16 *Links* (FC-311, MSG-11)
+- [ ] Regras de `parseLinks` (pontuação, `www.`) em `conversa-modelo` (W `utils/formatters.ts`; K `core/model` `Texto.kt` + `TextoTest.kt`)
+- [ ] Abrir no navegador padrão (`AppLink.open_url`) **só `http`/`https`**, pelo `on_span_click` da IR-03
+- [ ] **Teste:** testes portados das regras; `javascript:` não abre
+
+### 3.17 Digitando e gravando (FC-312, ENV-15, ENV-16)
+- [ ] `POST /conversa/digitando {id}` a cada 2,5 s (o último adiado, não perdido) (K `feature/chat` `ChatViewModel.kt`; W `stores/chat.ts`)
+- [ ] WS 4/5 com expiração de 4 s, some quando chega mensagem; textos de grupo do web; bot "digitando" a cada 3 s
+- [ ] Voltar à 2.29 (FC-224, "Gravando áudio…" na lista) e fazer o que esperava este item
+- [ ] **Teste:** testes do *throttle* e da expiração com relógio controlado
+
+### 3.18 Bolha de postagem com respostas (FC-317, MSG-22, MSG-07)
+- [ ] Cartão na largura toda: "Postagem · <remetente>", título, contagem ("Nenhuma resposta ainda"/"1 resposta"/"N respostas"), selo "N novas", avatar em cada resposta (K `feature/chat` `BolhaPostagem.kt`; W `components/BolhaPostagem.vue`)
+- [ ] As 2 últimas respostas, "Ver todas as N"/"Mostrar menos" (`GET /postagem/respostas?id=`), "Mensagem apagada"
+- [ ] "Responder à postagem" leva ao campo com a faixa "Respondendo à postagem de <remetente>" (`PUT /mensagem {…, postagem_id}`)
+- [ ] **Teste:** responder no desktop aparece embaixo da postagem no web
+
+### 3.19 Teclado do chat (FC-320, ENV-12)
+- [ ] `key_preview` do form: letra/número/símbolo digitado fora de um campo vai para o campo de mensagem, no fim (ignorar Ctrl/Alt sem AltGr, IME, campo focado, diálogo aberto) (doc 03 §7.1)
+- [ ] Esc fecha painéis; foco no campo ao trocar de conversa e ao responder
+- [ ] **Teste:** teste sem janela: com o foco na lista, digitar "a" põe "a" no campo
+
+### 3.20 Mensagem só de emojis (FC-313, MSG-14)
+- [ ] Detecção por *code point* em `conversa-modelo` (K `core/model` `Emojis.kt`); bolha com fonte grande, sem fundo (W `components/BolhaEmoji.vue`)
+- [ ] **Teste:** testes da detecção (com ZWJ e bandeiras)
+
+### 3.21 Pastas de mensagens (FC-223, CON-17)
+- [ ] `PastasRepositorio` (K `core/data` `pastas/PastasRepositorio.kt` + teste; W `stores/pastas.ts`): só na direta; criar (nome ≤ 60), renomear, cor (paleta do web), compartilhar com a outra pessoa, excluir (só o dono, com confirmação)
+- [ ] WS 67 relê a pasta inteira (S31, S32, S33); limites e mensagens do servidor
+- [ ] Painel "Pastas de mensagens" no menu do cabeçalho (W `components/PainelPastas.vue`)
+- [ ] **Teste:** criar no desktop aparece no web (pasta compartilhada)
+
+### 3.22 Pasta aberta e marcas nas bolhas (FC-318, MSG-23, MSG-24)
+- [ ] Até 3 bolinhas na cor da pasta nas bolhas
+- [ ] Tela da pasta com `GET /pasta/mensagens` (50 por página, `antes`), "Ver na conversa", "Tirar da pasta" (um ou vários; `DELETE` com corpo JSON), sem "Pedir confirmação" nem "Ocultar" (K `feature/chat` `Pastas.kt`; W `components/ChatDaPasta.vue`)
+- [ ] **Teste:** pôr na pasta no web marca a bolha no desktop (WS 67)
+
+### 3.23 Sugestões de pasta pela IA (FC-225, CON-18)
+- [ ] Com a IA ligada, "Sugerir pastas"; `POST /pastas/sugerir` (com `ignorar`) e `GET /pastas/sugestao` até sair de "processando" (K `core/data` `ia/SugestoesRepositorio.kt`) ⛔ "IA ligada" vem do FC-419 (Etapa 4): voltar aqui na Etapa 4
+- [ ] ✓ põe na pasta, ✕ ignora (guardado por pessoa e conversa, no banco local: S21, S42); "Aceitar todas"; nada entra sem a pessoa confirmar
+- [ ] **Teste:** com um servidor de IA, sugerir e aceitar ⛔ depende de servidor de IA (a conferir) e do FC-419
+
+### 3.24 Fecho da Etapa 3
+- [ ] Fazer o **Teste** pendente da 2.22 (FC-226: "nesta conversa · visto por último" no cabeçalho)
+- [ ] Segurança (FC-958, Q.2): texto como texto, nunca HTML (3.5); só `http`/`https` (3.16); conteúdo de mensagem fora do registro (conferir o registro de uma sessão com envio e recebimento); registrar no histórico
+- [ ] Acessibilidade (FC-951, Q.3): 👤 abrir uma conversa e mandar uma mensagem só pelo teclado e com o Narrador (alguém ouve)
+- [ ] Testes (FC-950, Q.1): cobertura medida e registrada
+- [ ] Doc 05: marcar o que a etapa entrega, com evidência
+- [ ] **Teste:** entrega da F2 (doc 07 §7): chat com lista virtual, paginação correta, envio otimista, status, oculta, bolha de chamada, *links*, digitando, respostas de postagem; o script da 1.3 limpo
+
+---
+## Etapa 4 — Anexos e mídia (F3)
+
+> Bloco F + FC-956 (dados locais, do Bloco L). Iron: IR-04, IR-07, IR-11, IR-12, IR-08 (a IR-07 é P0: o web grava a voz em `audio/webm` com Opus). A IR-30 (campo com peças) fica na Etapa 7, como no doc 09 §4; aqui só a decisão (FC-416).
+> **Entrega (doc 07 §7):** enviar e receber imagens, áudios (gravação tipo 5), vídeos e arquivos; visualizador; PDF; transcrição; arrastar e soltar; colar.
+> **Ordem corrigida:** o FC-416 (decisão) vem antes do FC-415, que depende dele. O FC-412 usa a janela "Inserir código" do FC-515 (Etapa 7): essa parte fica ⛔.
+> **Segurança:** identificador de anexo aceito só se casar com `^[0-9a-f]{64}$` (S45), antes de virar caminho, cache ou URL; SHA-256 conferido no download; arquivo salvo com Mark-of-the-Web; `Authorization` nunca na URL assinada; câmera e microfone só por ação explícita; nenhum token sai com um HTML anexado.
+
+### 4.1 Iron da etapa (IR-04, IR-07, IR-11, IR-12, IR-08)
+- [ ] Conferir o espaço no C: (parar abaixo de ~1 GB)
+- [ ] IR-04 no Iron (worktree `iron-conversa`, `iron-core` `platform.rs` + `iron-platform-winit`): `ClipboardService` com `get_image`/`set_image`, `get_files` e `get_html`/`set_html` (Windows: `CF_DIB`/`CF_HDROP`/`CF_HTML`) e evento `on_paste` no `Memo`/`Edit` com o tipo do conteúdo (e `suppress` para o app tratar); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico (fluxo "Iron"); ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-07 no Iron (worktree `iron-conversa`, `iron-media`): decodificador Opus (o caminho escolhido no P4, 0.8) + demuxer WebM/Matroska (feature `mkv` do symphonia) atrás de um componente provedor; vídeo WebM/VP9 pelo Media Foundation quando houver o codec, com aviso claro quando não houver; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-11 no Iron (worktree `iron-conversa`, `iron-core`/`iron-d2d`/`iron-skia`): GIF e WebP animados no `ImageView`, com o relógio rodando só enquanto visível ("parado não gasta"); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-12 no Iron (worktree `iron-conversa`, `iron-controls-base`): componente `ImageViewer` (classe nova completa: doc 09 §1.4) com zoom (roda, pinça, duplo clique), arrastar, ajustar à janela, setas para a galeria, girar, fundo escuro, Esc fecha e eventos para "Baixar", "Encaminhar" e "Ir para a mensagem"; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-08 no Iron (worktree `iron-conversa`, `iron-media`): gravar comprimido em arquivo — voz em AAC/M4A pelo Media Foundation (como o Android) ou Opus/WebM, com o nível para a onda; vídeo com áudio para a câmera; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] Para cada IR sem commit autorizado, usar o contorno do doc 09 §2 (IR-11: primeiro quadro; IR-12: abrir no programa do sistema; IR-08: WAV, ~11 MB por minuto; IR-04 e IR-07 não têm contorno) e anotar no histórico
+- [ ] **Teste:** IR-07 — `audio-<ts>.webm` gravado no web e um `.ogg`/`.opus` tocam no `MediaPlayer` com posição e duração certas
+- [ ] **Teste:** a bateria do Iron passa com as cinco IR, sem falha nova em relação à linha de base
+
+### 4.2 Upload (FC-400, ANX-02)
+- [ ] `AnexosRepositorio` em `conversa-dados` (doc 07 §3.5; doc 01 §8.2; K `core/data` `anexos/AnexosRepositorio.kt` + teste): SHA-256 em *streaming* (`sha2`) → `PUT /anexo {identificador, tipo, nome, extensao (≤ 10), tamanho, duracao?, intensidade?}`
+- [ ] Se não existe, `PUT` em *streaming* na URL assinada (**sem `Authorization`**, em até 300 s, pedindo outra se vencer) → `POST /anexo/confirmar?identificador=` (na *query*); `existe` com `upload_status` ≠ concluído → refazer (W3)
+- [ ] Tudo dentro da fila de envio (3.9), com progresso na bolha (W `composables/useUploadProgress.ts`); fechar o app com upload ativo → confirmar (ou seguir na bandeja)
+- [ ] Voltar à 2.23 (FC-217, imagem do grupo) e fazer a parte que esperava o upload
+- [ ] **Teste:** um arquivo de 200 MB sobe sem estourar a memória; o mesmo arquivo de novo não sobe; a URL vencida no meio é renovada (teste com *fake*)
+
+### 4.3 Anexar arquivos (FC-401, ANX-01)
+- [ ] Seletor de arquivos múltiplo (`OpenDialog`); fila na ordem escolhida, com miniaturas e remover (K `feature/chat` `Anexos.kt`; W `composables/useAttachments.ts`)
+- [ ] Ordem dos conteúdos [encaminhados] → texto → figurinha → arquivos (até a decisão do FC-416); erro em qualquer upload cancela a mensagem inteira
+- [ ] **Teste:** três arquivos enviados chegam no web na ordem
+
+### 4.4 Tipos de conteúdo (FC-402, ANX-03)
+- [ ] Em `conversa-modelo`/`conversa-dados` (K `core/data` `anexos/ArquivosLocais.kt` + teste): imagem → 2, áudio → 4, **gravação → 5**, resto → 3 (vídeo = 3 com extensão), pelo conteúdo (assinatura) e pelo MIME
+- [ ] **Teste:** testes por tipo, inclusive arquivo com extensão errada
+
+### 4.5 URLs assinadas e cache (FC-403, ANX-14)
+- [ ] `DownloadsRepositorio` (K `core/data` `anexos/DownloadsRepositorio.kt` + teste): `GET /anexo?identificador=` → `{url}`, com cache até 1 min antes dos 600 s e pedido de outra uma vez se vencer
+- [ ] Baixar para temporário → conferir o SHA-256 contra o identificador → renomear para `cache\<identificador>`
+- [ ] **Aceitar só `^[0-9a-f]{64}$`** antes de usar o identificador em caminho, cache ou URL (S45, S4); nunca montar caminho com o `nome` do servidor sem sanitizar
+- [ ] **Teste:** identificador `..\..\x` é recusado; arquivo corrompido no download não entra no cache (testes)
+
+### 4.6 Dados locais (FC-956, DSK-31)
+- [ ] Cache de anexos em `%LOCALAPPDATA%` (não no perfil móvel), com cota e limpeza LRU; nada na pasta do exe; preferências em `%APPDATA%` (doc 07 D12, §3.5)
+- [ ] "Limpar cache" no núcleo; o botão nas Configurações entra com o FC-804 (Etapa 8)
+- [ ] **Teste:** passar da cota apaga os mais antigos (teste)
+- [ ] **Teste:** o app instalado não escreve em `Program Files` ⛔ o instalador é o FC-909 (Etapa 9): fazer lá
+
+### 4.7 Imagens (FC-404, ANX-04)
+- [ ] Bolha com a hora sobre a imagem; miniatura gerada no app
+- [ ] Visualizador (IR-12; contorno: abrir no programa do sistema) com a galeria da conversa (sem ocultas), zoom (roda, duplo clique, +/−), ←/→, legenda, Esc fecha (W `composables/useImageViewer.ts`, `components/ImageViewerModal.vue`; doc 03 §7.1)
+- [ ] "Copiar imagem (Ctrl+C)" pela IR-04
+- [ ] GIF/WebP animado pela IR-11 (contorno: primeiro quadro)
+- [ ] **Teste:** teste sem janela das teclas do visualizador
+- [ ] **Teste:** 👤 um GIF do web anima (com a IR-11; alguém olha)
+
+### 4.8 Áudio (FC-405, ANX-10)
+- [ ] `PlayerAudio` em `conversa-midia` (K `core/media` `PlayerAudio.kt`): *player* único (um áudio por vez), `mm:ss`, posição; toca o WebM/Opus do web (IR-07)
+- [ ] Bolha (K `feature/chat` `Audio.kt`; W `composables/useAudioPlayer.ts`, `useAudioManager.ts`): áudio não ouvido em verde; `POST /mensagem/reproduzir {conversa, mensagem}` no primeiro *play*
+- [ ] Para ao sair da conversa e ao entrar em chamada (a chamada liga na Etapa 6); onda e duração do servidor (FC-421, 4.19)
+- [ ] **Teste:** 👤 um áudio gravado no web toca com a duração certa (alguém ouve); o web passa a mostrar "Ouvida"
+
+### 4.9 Gravação de voz (FC-406, ANX-11)
+- [ ] `GravadorAudio` em `conversa-midia` (K `core/media` `GravadorAudio.kt`): formato comprimido (IR-08: AAC/M4A como o Kotlin, ou Opus/WebM; contorno: WAV); **microfone só enquanto grava**
+- [ ] Interação (K `feature/chat` `Gravacao.kt` + `GravacaoTest.kt`): segurar ≥ 300 ms e soltar envia; clique curto trava; barra com "Descartar", "Pausar gravação", "Ouvir gravação", "Enviar áudio"
+- [ ] Conteúdo **tipo 5**, nome `audio-<timestamp>.<ext>`; `POST /conversa/gravando {id}` a cada 2,5 s
+- [ ] **Teste:** teste da regra dos 300 ms
+- [ ] **Teste:** 👤 uma gravação do desktop toca no web e no Android (alguém fala no microfone e ouve nos outros dois)
+
+### 4.10 Baixar e salvar (FC-407, ANX-09, DSK-31)
+- [ ] Salvar em `Downloads\Conversa` (ou "Salvar como"), **copiando** do cache (nunca movendo) (doc 07 §3.5; K `DownloadsRepositorio.kt`)
+- [ ] **Mark-of-the-Web** (`Zone.Identifier`) pelo `conversa-sistema`; aviso para extensões perigosas; nome sanitizado
+- [ ] "Abrir" e "Abrir pasta"; erro "Não foi possível baixar"
+- [ ] **Teste:** o arquivo salvo tem o `Zone.Identifier` (`Get-Item -Stream`); o cache continua com o original
+
+### 4.11 Vídeo (FC-408, ANX-05)
+- [ ] `ReprodutorVideo` em `conversa-midia` (K `core/media` `ReprodutorVideo.kt`): primeiro quadro na bolha; reprodução no visualizador (`VideoPlayer`: MP4/H.264 pelo Media Foundation)
+- [ ] WebM/VP9 da câmera do web pela IR-07, com aviso claro quando o codec não existir
+- [ ] **Teste:** 👤 um vídeo MP4 e um WebM do web tocam, ou o WebM mostra o aviso (alguém olha e ouve)
+
+### 4.12 Recursos do servidor (FC-419, GER-08)
+- [ ] `RecursosRepositorio` (K `core/data` `sistema/RecursosRepositorio.kt`; W `composables/useRecursos.ts`): `GET /recursos` → `{transcricao, ia, conhecimento}` uma vez por sessão e ao reconectar (S10); esconde o que o servidor não tem
+- [ ] Voltar à 3.23 (FC-225, sugestões de pasta pela IA) e fazer a parte que esperava este item
+- [ ] **Teste:** sem transcritor no servidor de desenvolvimento, "Transcrever" some e o já transcrito continua aparecendo (depois da 4.13)
+
+### 4.13 Transcrição (FC-409, ANX-12)
+- [ ] "Transcrever" → `PUT /anexo/transcricao {identificador}`; `GET /anexo/transcricao?identificador=` a cada 3 s → `{status 0..3, texto, erro}` (K `core/data` `anexos/TranscricoesRepositorio.kt` + teste)
+- [ ] **Teste:** com transcritor, o texto aparece sob o áudio (a conferir: depende do serviço no servidor de desenvolvimento)
+
+### 4.14 Arrastar e soltar arquivos (FC-410, GER-04, DSK-17)
+- [ ] Soltar do Explorer sobre a conversa mostra a camada "Solte para enviar o arquivo" (sem a frase antiga da prévia) e põe os arquivos no campo, sem enviar sozinho (`ui.drop_files`/`FileDropZone`; W `composables/useDragAndDrop.ts`; doc 03 §7.2)
+- [ ] Solto sobre o campo entra no ponto do mouse; sem conversa ativa, nada
+- [ ] **Teste:** 👤 soltar três arquivos do Explorer os põe na fila na ordem (alguém arrasta)
+
+### 4.15 Colar (FC-412, ENV-11, ENV-09)
+- [ ] Pela IR-04, na ordem do web: arquivos da área de transferência (`CF_HDROP`) e imagem (captura → `print-<ms>.png`) entram no campo (como peças com o campo completo; na faixa de anexos com o simplificado: FC-416)
+- [ ] Texto com cara de código → cercado com a linguagem (K `core/model` `PareceCodigo.kt`; W `utils/codeBlocks.ts`); senão texto sem formatação, `@[Nome](id)` vira menção; Ctrl+V, Shift+Insert e o menu
+- [ ] Texto com mais de 10 linhas → "Inserir código" já preenchida ("Cancelar" cola o texto como estava) ⛔ a janela é o FC-515 (Etapa 7): voltar aqui na Etapa 7
+- [ ] **Teste:** testes de `pareceCodigo` portados
+- [ ] **Teste:** 👤 colar uma captura de tela (Win+Shift+S) põe a imagem no campo (alguém faz a captura)
+
+### 4.16 Decisão: campo completo × simplificado (FC-416, ADR)
+- [ ] Levar a decisão ao responsável, de preferência a mesma do Android (que está ⛔ aguardando): simplificado = faixa de anexos + texto, enviado como [anexos…, texto]; completo = igual ao web, com a IR-30. Recomendação herdada: começar simplificado (mensagens intercaladas recebidas do web aparecem certas de qualquer forma) ⛔ aguardando o responsável
+- [ ] Escrever o ADR em `docs/adr/` com a decisão
+- [ ] **Teste:** ADR registrado
+
+### 4.17 Campo de mensagem rico (FC-415, ENV-21)
+- [ ] Com o simplificado: o contorno do doc 09 IR-30 (`Memo` + faixa de anexos acima do campo; código e localização enviados sozinhos)
+- [ ] Com o completo: texto e peças (imagem, vídeo, áudio, arquivo, figurinha, código) intercalados, enviados na ordem do campo; Backspace no início de um bloco tira a peça anterior ⛔ depende da decisão do FC-416 e da IR-30 (Etapa 7): o `RichEditor` do Iron não tem peças, código em linha nem menção (doc 04 §3.4)
+- [ ] **Teste:** enviar [texto, imagem, texto, figurinha] e conferir a mesma ordem no web ⛔ só com o campo completo
+
+### 4.18 PDF (FC-411, ANX-06)
+- [ ] `DocViewer` do Iron com o PDF do cache, com "Abrir" (programa do sistema), "Baixar" e Esc; erros com os textos do web (doc 04 §3.3; K `feature/chat` `VisualizadorPdf.kt`; W `components/VisualizadorPdf.vue`)
+- [ ] **Teste:** um PDF de várias páginas abre e navega
+
+### 4.19 Duração e onda do áudio (FC-421, ANX-10, ANX-11)
+- [ ] Mandar `duracao` e `intensidade` no `PUT /anexo` da gravação (K `core/data` `MedidorAudio.kt`)
+- [ ] Ler nos conteúdos; duração antes de tocar e onda (`Waveform`) sem baixar (K `core/model` `DadosAudio.kt` + teste; W `utils/dadosAudio.ts`)
+- [ ] **Teste:** teste do cálculo da intensidade; o áudio do desktop aparece no web com a onda
+
+### 4.20 Áudios em sequência (FC-425, ANX-19)
+- [ ] O áudio que termina toca o próximo da mesma mensagem ou o primeiro da mensagem de baixo (K `core/model` `AudiosEmSequencia.kt`)
+- [ ] **Teste:** teste portado de `AudiosEmSequenciaTest.kt`
+
+### 4.21 HTML isolado (FC-413, ANX-07)
+- [ ] Abrir no navegador padrão a partir de um arquivo temporário (ou num WebView isolado, sem ponte, **sem token e sem cookies**) (doc 03 §7.12; W `components/VisualizadorHtml.vue`)
+- [ ] **Teste:** um `.html` anexado abre fora do app; nenhum token vai junto
+
+### 4.22 Rede tarifada (FC-414, MSG-18)
+- [ ] Opção manual "baixar mídia só ao clicar" ("Clique para abrir"/"Clique para carregar"); detectar rede tarifada é opcional (doc 03 §7.10; K `core/data` `rede/EconomiaDados.kt`)
+- [ ] **Teste:** com a opção ligada, imagens não baixam até o clique
+
+### 4.23 Zoom no ponto do ponteiro (FC-420, ANX-04)
+- [ ] A roda (e a pinça do *touchpad*) amplia em torno do ponteiro, como o web (IR-12)
+- [ ] **Teste:** o ponto sob o ponteiro não se move ao ampliar (portar `ZoomImagemTest.kt`)
+
+### 4.24 Câmera: foto ou vídeo com prévia e legenda (FC-426, ANX-20, ENV-21)
+- [ ] "+" › Câmera (`CameraView` do Iron): foto, ou vídeo com áudio (IR-08); **câmera só por ação explícita** (K `feature/chat` `CameraDoCampo.kt`; W `components/CameraModal.vue`)
+- [ ] Prévia com "Adicione uma legenda...", "Refazer" e "Enviar", que manda na hora [arquivo, legenda]
+- [ ] **Teste:** ⚠️ 👤 uma foto tirada no desktop chega no web com a legenda depois (avisar antes: a webcam liga; alguém na frente)
+
+### 4.25 Visualizador do Office (FC-427, ANX-16)
+- [ ] "Abrir" em `.docx`, `.xlsx`, `.pptx`: o `DocViewer` do Iron cobre planilhas e o texto de DOCX/ODT; PPTX e o resto abrem no programa do sistema (E6; doc 04 §3.3; W `components/VisualizadorOffice.vue`)
+- [ ] **Teste:** uma planilha abre no app; um `.pptx` abre no programa do sistema
+
+### 4.26 Fecho da Etapa 4
+- [ ] Segurança (FC-958, Q.2): identificador validado (4.5); SHA-256 conferido; Mark-of-the-Web (4.10); `Authorization` fora da URL assinada (4.2); microfone e câmera só por ação explícita (4.9, 4.24); HTML sem token (4.21); registrar no histórico com os testes
+- [ ] Acessibilidade (FC-951, Q.3): 👤 anexar e abrir um anexo só pelo teclado e com o Narrador (alguém ouve)
+- [ ] Testes (FC-950, Q.1): cobertura medida e registrada
+- [ ] Doc 05: marcar o que a etapa entrega, com evidência
+- [ ] **Teste:** entrega da F3 (doc 07 §7): enviar e receber imagens, áudios (gravação tipo 5), vídeos e arquivos; visualizador; PDF; transcrição; arrastar e soltar; colar; o script da 1.3 limpo
+
+---
+## Etapa 5 — Notificações e Windows (F5)
+
+> Bloco H; começam aqui as matrizes FC-957 e FC-959 (seção "Qualidade"). Iron: IR-19, IR-20, IR-21, IR-17. A instância única (IR-16) já veio na 1.17 e a regra D14 na 2.17.
+> **Entrega (doc 07 §7):** toasts com resposta, sons, "não perturbe", contador, piscar, iniciar com o Windows, instância única com *deep link*.
+> **Ordem corrigida:** o FC-613 (sons) vem antes do FC-603, que depende dele.
+> **Segurança:** argumentos do `conversa://` validados (só ids numéricos); conteúdo de mensagem vai ao toast, nunca ao registro.
+> ⚠️ Os testes desta etapa mostram toasts e tocam sons de verdade: avisar o responsável antes.
+
+### 5.1 Iron da etapa (IR-19, IR-20, IR-21, IR-17)
+- [ ] IR-19 no Iron (worktree `iron-conversa`, `iron-platform-winit` `notify.rs`): toast com resposta digitada (`<input>` do toast, texto no `on_action`), ativação com o app fechado (ativador COM com o AUMID) e cenário `incomingCall` (botões grandes, som em loop); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico (fluxo "Iron"); ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-20 no Iron (worktree `iron-conversa`, `iron-core` `WindowCommand` + `iron-platform-winit`): `WindowCommand::Flash { count, until_focus }` + método no registro; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-21 no Iron (worktree `iron-conversa`, `iron` + `iron-platform-winit`): `Application::autostart()`/`set_autostart(bool, args)` (Windows: `HKCU\…\Run`; Linux: `~/.config/autostart`; macOS: *login item*); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-17 no Iron (worktree `iron-conversa`, `iron-platform-winit` + `iron-tools`): registrar `HKCU\Software\Classes\conversa` (pelo app e pelo instalador) e entregar no `AppLink.on_link`; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] Para cada IR sem commit autorizado, usar o contorno do doc 09 §2 (IR-19: ações sem texto e janela própria para a chamada; IR-20: `FlashWindowEx` pelo `hwnd`; IR-21: `HKCU\…\Run` pelo app; IR-17: chave em `HKCU\Software\Classes` pelo app) e anotar no histórico
+- [ ] **Teste:** a bateria do Iron passa com as quatro IR, sem falha nova em relação à linha de base
+
+### 5.2 Sons (FC-613, DSK-06, NOT-01)
+- [ ] Os arquivos do web como recursos em `app/assets/` (`notification.mp3`, `toque.mp3`, `chamando.mp3`, `aguardando.mp3`; W `public/*.mp3`, `utils/sound.ts`)
+- [ ] Em `conversa-midia`: um som por lote; mudo global (por conversa: a conferir no web); dispositivo de saída (`AudioOutput`); o toast vai em silêncio (o som é do app)
+- [ ] **Teste:** um lote de três mensagens toca uma vez; com o mudo, nenhuma (teste com *fake*)
+- [ ] **Teste:** ⚠️ 👤 a mesma conferência com mensagens reais do web (alguém ouve)
+
+### 5.3 Toast de mensagem (FC-603, NOT-01, NOT-02)
+- [ ] Toast do Iron (`Notification`), **um por conversa** (substitui pelo id): título = nome completo do remetente (ou "Nova mensagem"), corpo = resumo do web por tipo ("Imagem", "Gravação de áudio", "Áudio", "Figurinha", "Votação", "Arquivo", `@Nome`, `Código (linguagem)`), avatar, `HH:mm` (K `app` `notificacoes/NotificadorMensagens.kt`; W `stores/chat.ts`)
+- [ ] Quem notifica: não minhas, não da conversa aberta com a janela focada, não arquivadas (2.11) (doc 07 D15; doc 03 §7.8)
+- [ ] O conteúdo vem do `GET /mensagens` depois do `/mensagens/novas` (o WS 2 não diz a conversa); chave por `mensagem_id`, para o WS 2 repetido não repetir (S3, S47)
+- [ ] Clique abre a conversa recarregando (FC-314, 3.13); ligar o toast ao *polling* da regra D14 (a parte ⛔ da 2.17)
+- [ ] **Teste:** ⚠️ com o web mandando três mensagens em duas conversas, dois toasts e um som; com a conversa aberta e focada, nenhum
+- [ ] **Teste:** ⚠️ herdado do FMX FC-600: o toast mostra o nome "Conversa" (AUMID); com o "não perturbe" do Windows, vai em silêncio para a Central; com tela cheia, comportamento registrado (o "não perturbe" e a tela cheia do Windows são ligados pelo responsável)
+
+### 5.4 Ações no toast: "Responder" e "Marcar como lida" (FC-604, NOT-02)
+- [ ] "Marcar como lida": `POST /mensagem/visualizar` das não lidas (K `app` `notificacoes/AcoesNotificacaoReceiver.kt`)
+- [ ] "Responder" com o texto digitado no toast (IR-19; contorno: ações sem texto, "Responder" abre a conversa); a resposta passa pela fila de envio (3.9)
+- [ ] **Teste:** ⚠️ responder pelo toast chega no web; "Marcar como lida" zera o contador nos dois lados
+
+### 5.5 Fechar o toast (FC-605, NOT-03)
+- [ ] Fechar ao zerar o contador da conversa (inclusive pela leitura em outro aparelho, percebida ao recarregar `/conversas`: S43), ao arquivar e ao abrir a conversa (doc 03 §7.8)
+- [ ] **Teste:** ⚠️ ler no web apaga o toast do desktop no próximo recarregamento (≤ 2 min ou ao focar)
+
+### 5.6 Barra de tarefas: contador e piscar (FC-616, DSK-11, DSK-15)
+- [ ] Contador (`Taskbar` do Iron), sem as arquivadas, com descrição acessível ("3 mensagens não lidas"); o mesmo contador na dica da bandeja (2.19) (doc 04 §3.5)
+- [ ] Piscar em mensagem nova com a janela sem foco e contínuo em chamada recebida (IR-20; contorno: `FlashWindowEx` pelo `hwnd`)
+- [ ] **Teste:** o contador bate com a soma da lista (teste)
+- [ ] **Teste:** 👤 ao focar, para de piscar (alguém olha a barra de tarefas)
+
+### 5.7 Iniciar com o Windows (FC-615, DSK-08)
+- [ ] `--minimizado` abre na bandeja, sem janela; ligar/desligar pela IR-21 (contorno: `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`)
+- [ ] Opção nas Configurações › Inicialização ⛔ a tela é o FC-804 (Etapa 8); o padrão ligado no instalador é do FC-909 (Etapa 9)
+- [ ] **Teste:** reiniciar o Windows com a opção ligada deixa o app na bandeja, sem janela — feito pelo responsável (reinicia o computador)
+
+### 5.8 Protocolo `conversa://` e entrada externa (FC-617, CON-12, DSK-28)
+- [ ] Registrar `conversa://` em `HKCU\Software\Classes` (IR-17; também no instalador, Etapa 9)
+- [ ] `conversa://conversa/<id>?mensagem=<id>` chega à instância aberta (IR-16, 1.17) e abre a conversa (3.13); **argumentos validados: só ids numéricos**
+- [ ] **Teste:** `start conversa://conversa/12?mensagem=345` com o app aberto abre a conversa na mensagem; com o app fechado, abre e vai à mensagem (o salto à mensagem é o FC-505, Etapa 7: até lá, só a conversa)
+
+### 5.9 Notificação de resposta a postagem (FC-610, NOT-02)
+- [ ] WS 64 → "<nome> respondeu a uma postagem", exceto com a conversa aberta, arquivada ou resposta minha (K FC-610)
+- [ ] **Teste:** ⚠️ responder a uma postagem no web gera o toast no desktop
+
+### 5.10 "Não perturbe" (FC-614, DSK-07)
+- [ ] Modo do app com prazo, ligado ao item "Não perturbe" do menu da bandeja (2.19) (doc 07 D15)
+- [ ] Respeitar o "não incomodar", a apresentação e a tela cheia do Windows (`SHQueryUserNotificationState`, pela IR-18 ou o contorno): sem toast nem som de mensagem; chamadas configuráveis (tocar ou só piscar)
+- [ ] **Teste:** com o modo ligado, nenhuma mensagem toca; ao acabar o prazo, volta sozinho (teste com relógio controlado + ⚠️ conferência à mão)
+
+### 5.11 Fecho da Etapa 5
+- [ ] Fazer os **Testes** pendentes: 2.11 (arquivada sem toast nem som, 👤), 3.13 (clique no toast abre a conversa) e a notificação local do *polling* da regra D14 (2.17)
+- [ ] Começar as matrizes manuais do desktop (FC-957, Q.4) e do consumo parado (FC-959, Q.5)
+- [ ] Segurança (FC-958, Q.2): argumentos do `conversa://` validados (5.8); nenhum conteúdo de mensagem no registro dos toasts; registrar no histórico
+- [ ] Acessibilidade (FC-951, Q.3): 👤 o contador da barra de tarefas e os toasts lidos pelo Narrador (alguém ouve)
+- [ ] Doc 05: marcar o que a etapa entrega, com evidência
+- [ ] **Teste:** entrega da F5 (doc 07 §7): toasts com resposta, sons, "não perturbe", contador, piscar, iniciar com o Windows, instância única com *deep link*; o script da 1.3 limpo
+
+---
+## Etapa 6 — Chamadas (F6)
+
+> Bloco I + FC-955 (matriz de chamadas, do Bloco L). Antes: ADR 0004 decidido (0.7). Iron: IR-25 (P0 nesta etapa); IR-24 só se a reserva B do ADR 0004 for usada. Em qualquer opção, o gerenciador, o toque, a chamada recebida, a bandeja, os atalhos, o ocupado, as pendentes e o histórico ficam em Rust/Iron (doc 07 §6).
+> **Entrega (doc 07 §7):** `GerenciadorChamadas` + mídia do ADR 0004; recebida/efetuada, grupo, vídeo, tela por ação explícita, ponteiro, histórico.
+> **Ordem corrigida:** o FC-719 (chat da chamada) vem antes do FC-725, que depende dele. O FC-713 (P0) depende do FC-818 (Etapa 8, P2): a parte "escolha de dispositivos lembrada" fica ⛔ até lá.
+> **Segurança:** câmera só depois de atender ou por escolha de vídeo (E3), nunca antes do clique; tela **só por clique**, com indicador permanente e "Parar"; binário da libwebrtc com versão e SHA-256 fixos e DLL carregada por caminho completo; nada de SDP, credencial do TURN ou token no registro (só o resumo: ICE, WHIP/WHEP).
+> ⚠️ **Avisar o responsável antes de cada teste com outra conta: toca como chamada real.** Os testes de áudio e vídeo são 👤 (precisam de uma pessoa ouvindo ou olhando em cada ponta).
+
+### 6.1 Iron da etapa (IR-25; IR-24 só na reserva)
+- [ ] Conferir o espaço no C: (parar abaixo de ~1 GB; a libwebrtc soma dezenas de MB ao `target/`)
+- [ ] IR-25 no Iron (worktree `iron-conversa`, `iron-media`): controle leve de vídeo para a chamada sobre o `VideoPlayer::sink`/`FrameSink::push_frame` — sem barra de *player*, `mirror`, `fit = cover|contain`, `radius`, quadro I420 convertido sem cópia extra, nome e indicador de fala por cima (classe nova completa: doc 09 §1.4); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico (fluxo "Iron"); ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-24 no Iron (worktree `iron-conversa`, `iron-platform-winit` `native.rs` + `iron-webview`): `PermissionRequested` (microfone/câmera/tela só para a própria origem), script antes da carga, pasta de dados do WebView2 (`WebContext`); bateria do Iron; registrar no `AJUSTES-PENDENTES.md`; ⛔ só se o ADR 0004 escolher a reserva B; ⛔ commit no Iron com a autorização do responsável
+- [ ] Enquanto a IR-25 não tiver commit autorizado, usar o contorno `VideoPlayer::sink` e anotar no histórico
+- [ ] **Teste:** a bateria do Iron passa, sem falha nova em relação à linha de base; 👤 um quadro I420 de teste aparece espelhado, com `cover` e cantos arredondados (alguém olha, ou captura pelo `ui_snapshot`)
+
+### 6.2 `GerenciadorChamadas` (FC-700)
+- [ ] Porte do Kotlin em `conversa-chamada` (K `feature/chamada` `GerenciadorChamadas.kt`, `EstadoChamada.kt`; doc 07 §3.6, D17): fases `Inativo`, `Chamando`, `Recebendo`, `Conectando`, `Ativa`, `Encerrando`
+- [ ] Um `watch::Sender<EstadoChamada>` como única fonte (participantes, mídia local, microfone, câmera, `ativa_desde`, pedido de vídeo, chat, modo de exibição, tela, ponteiros)
+- [ ] Dono único da chamada e da mídia (*trait* `MidiaChamada`); geração conferida na volta de cada chamada de rede; fonte única dos eventos 51–57
+- [ ] `encerrar()` idempotente: `DELETE` WHIP/WHEP → mídia → toque → toasts → janelas → estado
+- [ ] Ligar ao resto: socket aberto com chamada ativa (regra D14, 2.17; DSK-41) e "Sair da conta" encerra a chamada (2.4)
+- [ ] Portar `GerenciadorChamadasTest.kt`
+- [ ] **Teste:** testes de **todas** as transições, inclusive eventos fora de ordem e repetidos, com relógio controlado
+
+### 6.3 ICE/TURN (FC-702)
+- [ ] `GET /api/ice` (camelCase) **antes de cada** PC; `urls` em lista (ou texto); a `iceTransportPolicy` que vier (`relay` quando o servidor força o TURN) (K `core/webrtc` `FabricaWebRtc.kt`; doc 07 §3.7)
+- [ ] Coleta única até 5 s ou 1 s depois do primeiro candidato do TURN, sem *trickle* (K `EsperaColeta` + `EsperaColetaTest.kt`; S41)
+- [ ] **Teste:** testes da espera da coleta portados
+- [ ] **Teste:** ⚠️ 👤 chamada entre redes diferentes com áudio nos dois lados (alguém ouve em cada ponta); tempo da oferta medido e registrado (no Kotlin caiu de 5,3 s para 1,3 s)
+
+### 6.4 WHIP/WHEP (FC-703)
+- [ ] `conversa-webrtc` (K `core/webrtc` `ClienteWhipWhep.kt`, `MidiaWebRtc.kt`): publicar em `<base>/webrtc/call-<chamada>-u-<eu>/whip`, assistir `…-u-<outro>/whep` (**sem Bearer**); ler o `Location` e `DELETE` ao sair
+- [ ] WHEP 404 → repetir (vídeo 40 × 1 s, áudio 12 × 0,8 s); assinante registrado **antes** do `setRemoteDescription`
+- [ ] Uma *factory* por processo; trava só para estado, nunca durante a rede; ICE `failed` → refazer o PC daquele participante; nunca publicar duas vezes da mesma instância (S48)
+- [ ] **Teste:** testes do cliente WHIP/WHEP com servidor falso, portados de `WhipWhepTest.kt`
+- [ ] **Teste:** ⚠️ 👤 derrubar a rede 10 s numa chamada → volta sozinha (alguém ouve o áudio voltar)
+
+### 6.5 Mídia correta: codec gravável e áudio limpo (FC-704)
+- [ ] Preferência de codec **H264 → VP9** (o MediaMTX não grava VP8) e Opus (32/64/128 kbps, FC-807) (K `core/webrtc` `SdpOpus.kt` + teste)
+- [ ] Áudio pelo ADM (WASAPI) com cancelamento de eco, supressão de ruído e ganho automático ligados
+- [ ] Binário da libwebrtc com versão e SHA-256 fixos; DLL (se houver) carregada por caminho completo; licenças no `cargo deny`
+- [ ] **Teste:** ⚠️ a gravação aparece no MediaMTX do servidor de desenvolvimento
+- [ ] **Teste:** ⚠️ 👤 sem eco com alto-falante (matriz FC-955, 6.34; uma pessoa ouvindo do outro lado)
+
+### 6.6 Iniciar (FC-705, CHA-01)
+- [ ] "Chamada de voz"/"Chamada de vídeo" no cabeçalho (3.2) e "Ligar de novo" na bolha (3.7); membros por `/conversa/usuarios`
+- [ ] `PUT /chamada/iniciar {tipo, usuarios:[{id}] (incluindo eu), conversa_id}` com o `tipo` como o web manda (S11); "Já existe uma chamada em andamento"; desfazer em erro (K `feature/chamada` `Ligar.kt` + `LigarViewModelTest.kt`)
+- [ ] `chamando.mp3` em loop; câmera só se a pessoa escolheu vídeo; sem chamada para bot; 45 s sem atender → cancelar
+- [ ] **Teste:** portar `LigarViewModelTest.kt`
+- [ ] **Teste:** ⚠️ ligar do desktop para o web toca no web e conecta ao atender
+
+### 6.7 Chamada recebida (FC-706, CHA-03, NOT-05)
+- [ ] WS 51 → `GET /chamada/dados?id=`; **janela própria no topo** sem roubar o teclado ("<nome> está ligando...", "Vídeo + Áudio"/"Somente Áudio", botões grandes) + toast (IR-19) (W `components/IncomingCallModal.vue`, `composables/useCallPopup.ts`)
+- [ ] `toque.mp3` em loop que **só para** ao atender, recusar ou encerrar; piscar (IR-20); "×" só esconde
+- [ ] **Toca 45 s** e então recusa com `nao_atendeu` (E1, contorno da S44); com o usuário longe (sessão bloqueada, parado há mais de 10 min, socket fechado pela D14), **não toca nem recusa**
+- [ ] **Teste:** testes das regras de tempo e de "usuário longe" com relógio controlado
+- [ ] **Teste:** ⚠️ 👤 ligar do web toca no desktop com a janela no topo; recusar para o toque no web e no celular (alguém olha e ouve)
+- [ ] **Teste:** ⚠️ 👤 com um celular de teste tocando junto, o desktop não corta o toque dele antes dos 30 s do celular; com a sessão bloqueada (feito pelo responsável), o desktop não recusa
+
+### 6.8 Atender e recusar (FC-707, CHA-04, CHA-05)
+- [ ] `POST /chamada/entrar {id}`; *fallback* vídeo+áudio → só áudio → só recepção; "Atender só assistindo"
+- [ ] Recusar = **um** `POST /chamada/recusar`
+- [ ] **Teste:** teste do *fallback*; ⚠️ atender sem câmera entra só com áudio
+
+### 6.9 Ocupado (FC-708, CHA-06)
+- [ ] 51 durante outra chamada → `recusar {nao_atendeu:true}` sem tocar; 51 da chamada atual (participante novo) → só sincronizar; 51 repetido → ignorar
+- [ ] **Teste:** testes das três regras
+
+### 6.10 Atendida ou recusada em outro aparelho (FC-709, CHA-07)
+- [ ] 53/54 com o meu id enquanto toca → parar e voltar a `Inativo`, sem REST e sem publicar (S48)
+- [ ] **Teste:** teste da regra; ⚠️ com a mesma conta no web e no desktop, atender no web para o toque do desktop
+
+### 6.11 Pendentes (FC-710, CHA-08)
+- [ ] `GET /chamadas/pendentes` (sem `usuarios`) ao conectar, ao reconectar, ao voltar da suspensão e no *polling* da regra D14: ligar o `avaliar_pendentes` que ficou ⛔ na 1.15
+- [ ] Mais de 25 s → perdida **sem recusar** (o web recusa; o desktop não, para não cortar o toque do celular: E1, S44); senão, tocar (se o usuário estiver presente) (K `GerenciadorChamadas.kt` `IDADE_MAXIMA_PENDENTE_MS`)
+- [ ] **Teste:** testes das idades com relógio controlado
+- [ ] **Teste:** ⚠️ ligar com o desktop suspenso e retomar em 10 s → toca; em 40 s → não toca, não manda `recusar` e aparece como perdida quando o servidor marcar (suspender: feito pelo responsável)
+
+### 6.12 Cancelar e sair (FC-711, CHA-09)
+- [ ] `POST /chamada/cancelar {id}` enquanto chama; `sair` na ativa
+- [ ] Comandos únicos para a janela, a bandeja e os botões da miniatura da barra de tarefas
+- [ ] **Teste:** ⚠️ cancelar para o toque no web; sair pela miniatura encerra
+
+### 6.13 Eventos da chamada ativa (FC-712, CHA-10)
+- [ ] 54 → assinar; 55 → tirar o participante e `GET /chamada/dados` → **sair se ninguém mais "Entrou"** (o servidor não manda o 52 nesse caso: S11); 53 em 1:1 → encerrar; 52 → encerrar; sincronizar a cada 4 s (doc 01 §9.2)
+- [ ] **Teste:** testes de cada evento; ⚠️ o outro sair numa 1:1 encerra no desktop
+
+### 6.14 Áudio e dispositivos da chamada (FC-713, CHA-11, CHA-23, DSK-30)
+- [ ] Mudo por *flag* na trilha; saída escolhida; seguir o dispositivo de comunicação padrão; reagir a fone conectado/desconectado (alinhar com os dispositivos da libwebrtc: doc 04 §3.6)
+- [ ] Parar o áudio de mensagem ao entrar (4.8); áudio remoto estável por participante, independente da janela
+- [ ] Escolha de dispositivos lembrada ⛔ depende do FC-818 (Etapa 8): voltar aqui na Etapa 8
+- [ ] **Teste:** ⚠️ 👤 tirar o fone no meio da chamada passa para o alto-falante sem cair (alguém tira o fone e ouve)
+
+### 6.15 Controles da chamada (FC-714, CHA-11)
+- [ ] Cabeçalho ("Chamando..."/"Em chamada"/"Encerrando...", duração `mm:ss`, tipo, pessoas) (K `feature/chamada` `TelaChamada.kt` + teste; W `components/CallControlButton.vue`)
+- [ ] Pílulas com estado: microfone, câmera e som **vermelhos quando desligados**; tela, chat e ponteiro **azuis quando ligados**
+- [ ] Atalhos (ex.: Ctrl+Shift+M para o mudo; o resto no FC-819, Etapa 8); acessível pelo teclado e pelo Narrador (FC-951)
+- [ ] **Teste:** teste sem janela dos estados das pílulas; atender e desligar só pelo teclado
+
+### 6.16 Histórico de chamadas (FC-715, CHA-22)
+- [ ] `GET /chamadas?participante=0&de=&ate=`; "Todas"/"Perdidas" (perdida = recebida em que eu não entrei) (K `core/model` `HistoricoChamadas.kt`)
+- [ ] Busca por contato; período; "Hoje"/"Ontem"/data; "Ligar novamente" — na seção Chamadas da barra lateral (2.1)
+- [ ] **Teste:** testes portados de `HistoricoChamadasTest.kt`
+
+### 6.17 Janela flutuante e "voltar para a chamada" (FC-717, CHA-13)
+- [ ] Form próprio sem borda, no topo (opcional), arrastável pelo cabeçalho e redimensionável (mínimo 320×240; posição inicial no canto superior direito da tela, 420×350); minimizar/expandir (doc 03 §7.6; W `CallWindow.vue`)
+- [ ] Faixa "voltar para a chamada" na janela principal (K `BannerChamada.kt`; W `components/CallBar.vue`); botões na miniatura da barra de tarefas (mudo, câmera, sair)
+- [ ] **Teste:** ⚠️ 👤 arrastar a janela para outro monitor; fechar a principal para a bandeja não derruba a chamada (precisa de dois monitores e de alguém olhando)
+
+### 6.18 Vídeo (FC-716, CHA-12, CHA-16)
+- [ ] Câmera (360p/720p a 15/24 fps, FC-807) **só por ação explícita**; trocar câmera
+- [ ] Grade (1–4 colunas)/destaque/tela única, no controle leve da IR-25 (sem barra de *player*, espelho, `cover`/`contain`) (K `core/ui` `QuadroVideo.kt`)
+- [ ] "Ativar vídeo" (`POST /chamada/video`); WS 56 → "Apenas assistir / Transmitir também" (15 s)
+- [ ] **Teste:** ⚠️ 👤 subir de áudio para vídeo no meio da chamada; o web vê a câmera e a gravação tem vídeo (alguém olha)
+
+### 6.19 Adicionar participante (FC-718, CHA-14)
+- [ ] "Adicionar à chamada"; `PUT /chamada/usuario {chamada_id, usuario_id}` um por vez (W `components/AddUserToCallModal.vue`)
+- [ ] **Teste:** ⚠️ o terceiro recebe a chamada no web
+
+### 6.20 "Chamar de novo" precisa tocar (FC-724, CHA-25)
+- [ ] Um WS 51 de uma chamada que este aparelho já recusou ou perdeu → `GET /chamada/dados` e tocar se o meu status voltou a pendente, com `recusou_em` preenchido e a chamada em andamento; as encerradas pelo 52 nem consultam (doc 02 §4.3; K `chamadoDeNovo`)
+- [ ] **Teste:** os 3 testes do Kotlin portados; ⚠️ recusar no desktop e "Chamar de novo" no web toca de novo
+
+### 6.21 Chat da chamada: painel simples (FC-719, CHA-18)
+- [ ] O grupo é criado no **primeiro clique no campo** (`PUT /chamada/chat {id}` → `{conversa_id}`) e abre o chat completo (FC-723, 6.24); WS 57 `{acao:"chat"}`; Enter envia, Shift+Enter quebra (K `core/ui` `ChatDaChamada.kt`; W `components/ChatDaChamada.vue`)
+- [ ] **Teste:** ⚠️ escrever no chat da chamada do desktop aparece no web
+
+### 6.22 Chat da chamada reaproveitado (FC-725, CHA-18, CHA-24)
+- [ ] Abrir o `conversa_id` que vier no `PUT /chamada/chat` (pode ser a conversa de origem, sem WS 40); avisar no 403 (S20)
+- [ ] **Teste:** ⚠️ ligação feita dentro do chat de outra ligação abre o chat certo
+
+### 6.23 Chamada já conectada enquanto toca (FC-729, CHA-27)
+- [ ] Seguir o protocolo do web (doc 03 §5.10) com o mínimo: publicar só o **áudio**, mudo, antes do `entrar` (o Kotlin espera a publicação até 2 s); assinar mudo enquanto toca, consumindo o áudio com volume zero (`30035bb`); a voz sai no clique (S48)
+- [ ] Som de espera (`aguardando.mp3`, até 10 s) até o primeiro áudio do outro lado; **câmera nunca antes do clique** (E3)
+- [ ] **Teste:** ⚠️ 👤 com o web ligando, o som de espera do web ao atender no desktop fica perto do medido no Kotlin (1,24 s); a mesma conta no web e no desktop tocando juntos não derruba a publicação de quem atendeu (alguém ouve)
+
+### 6.24 Chat completo da chamada (FC-723, CHA-24)
+- [ ] Com o grupo existente, o painel usa a própria tela de chat (3.2), com lista e campo completos
+- [ ] **Teste:** ⚠️ mandar uma imagem no chat da chamada
+
+### 6.25 Indicador de fala (FC-720, CHA-19)
+- [ ] `DetectorDeFala` (nível > 0,02, segura 400 ms, anel verde) pelo `audioLevel` da libwebrtc (K `core/webrtc` `DetectorDeFala.kt`; W `composables/useFalaChamada.ts`)
+- [ ] **Teste:** testes portados de `DetectorDeFalaTest.kt`
+
+### 6.26 Somente recepção (FC-721, CHA-21)
+- [ ] Entrar sem dispositivos; "Ativar microfone"/"Ativar câmera" depois (só por clique)
+- [ ] **Teste:** ⚠️ 👤 entrar sem microfone ouve o outro lado (alguém ouve)
+
+### 6.27 Tela e ponteiro remotos (FC-722, CHA-17)
+- [ ] A tela compartilhada em destaque (IR-25); ponteiros com nome e cor (`id % 5`) (doc 03 §7.12)
+- [ ] Mandar o ponteiro pelo mouse: WS 57 `{acao:"ponteiro", alvo, x, y}`, relativos à imagem, no máximo a cada 40 ms
+- [ ] **Teste:** ⚠️ 👤 o ponteiro do desktop aparece na tela do web que compartilha (alguém olha)
+
+### 6.28 Convidados fora da chamada (FC-726, CHA-25)
+- [ ] Na grade, "Chamando..." e "Não atendeu" com "Chamar de novo" (`POST /chamada/chamar-novamente {chamada_id, usuario_id}`); WS 57 `{acao:"participantes"}` → reler `GET /chamada/dados`
+- [ ] **Teste:** ⚠️ chamar de novo pelo desktop toca no web
+
+### 6.29 Chat da ligação só leitura (FC-727, CHA-26, MSG-13, CHA-22)
+- [ ] "Ver chat da chamada"/"Esconder o chat da chamada" na bolha da ligação (`chat_chamada_id`, 3.7) e no histórico (`conversa_chat_id`, 6.16); "Ninguém escreveu no chat da chamada."; "Abrir o chat completo"; conteúdos como no chat
+- [ ] **Teste:** abrir o chat de uma ligação antiga pela bolha
+
+### 6.30 Vídeo e tela: conectando, escolhendo e vendo (FC-731, CHA-11, CHA-17, CHA-15)
+- [ ] "Conectando o vídeo..." até o primeiro quadro; WS 57 `escolhendo` → "Ana está escolhendo a tela..." até `tela`, `ativa:false` ou a pessoa sair (K `EstadoChamada.kt`)
+- [ ] Ao ver a tela de alguém, mandar uma vez `{acao:"vendo", alvo}`
+- [ ] **Teste:** ⚠️ 👤 o web compartilha a tela; o desktop mostra "… está escolhendo a tela...", depois a tela, e o web mostra o desktop com ✓ em "Vendo sua tela:" (alguém olha as duas telas)
+
+### 6.31 Compartilhar a tela por ação explícita (FC-902, CHA-02, CHA-15)
+- [ ] Seletor de monitor ou janela (`desktop_capturer` da libwebrtc) **só por clique**; indicador permanente e "Parar" (doc 07 §3.7; S4, S28)
+- [ ] `escolhendo` ao abrir a escolha e `{acao:"tela"}` ao começar; "Vendo sua tela:" com quem já vê
+- [ ] Prioridade Nitidez/Fluidez (FC-807); áudio do sistema opcional (a conferir na libwebrtc); iniciar chamada já com a tela (CHA-02)
+- [ ] **Teste:** nenhuma captura sem o clique (teste do gerenciador)
+- [ ] **Teste:** ⚠️ 👤 o web vê a tela e o ponteiro do web aparece no desktop (alguém olha)
+
+### 6.32 Etapas ao ligar o vídeo (FC-728, CHA-16)
+- [ ] "Abrindo a câmera...", "Enviando o vídeo...", "Recebendo o vídeo dos participantes..."; republicar sem derrubar o áudio
+- [ ] **Teste:** ⚠️ 👤 ligar o vídeo não corta o áudio (manual: alguém ouve)
+
+### 6.33 Vídeo da câmera inteiro (FC-730, CHA-11)
+- [ ] Seguir o web (`object-contain`, sem corte) com o `fit = contain` da IR-25
+- [ ] **Teste:** 👤 uma câmera 4:3 aparece inteira num *tile* 16:9 (alguém olha, ou captura pelo `ui_snapshot`)
+
+### 6.34 Matriz de testes manuais de chamada (FC-955)
+- [ ] Criar `docs/testes/chamadas.md` com a matriz do Android onde couber (K `docs/testes/chamadas.md`): rede (Wi-Fi, cabo, redes diferentes, TURN por UDP e TCP), suspender e bloquear durante a chamada, Bluetooth e fone com fio, 1:1 e grupo de 4, subir para vídeo, adicionar, atender em outro aparelho, chamada de mais de 1 h (credencial TURN de 1 h: doc 08 §6 item 2), gravação conferida no servidor
+- [ ] ⚠️ 👤 Preencher a matriz com data e resultado, com o responsável (cada linha é uma chamada real entre contas de teste; suspender e bloquear são feitos por ele)
+- [ ] **Teste:** matriz preenchida com data e resultado antes do corte (7.6)
+
+### 6.35 Fecho da Etapa 6
+- [ ] Segurança (FC-958, Q.2): nenhuma captura de vídeo nem de tela sem o comando (testes do gerenciador, 6.18 e 6.31); câmera nunca antes do clique (6.23); DLL da libwebrtc por caminho completo e `cargo deny` limpo (6.5); nada de SDP, credencial ou token no registro; registrar no histórico
+- [ ] Acessibilidade (FC-951, Q.3): 👤 atender e desligar uma chamada só pelo teclado e com o Narrador (alguém ouve)
+- [ ] Testes (FC-950, Q.1): cobertura do núcleo e do gerenciador medida (meta ≥ 70%) e registrada
+- [ ] Doc 05: marcar o que a etapa entrega, com evidência
+- [ ] **Teste:** entrega da F6 (doc 07 §7): `GerenciadorChamadas` + mídia do ADR 0004; recebida/efetuada, grupo, vídeo, tela por ação explícita, ponteiro, histórico; o script da 1.3 limpo
+
+> O corte para substituir o app Delphi não é aqui: ele vem na 7.6, depois dos 4 P0 do Bloco G (doc 06 "Ordem macro").
+
+---
+## Etapa 7 — Ações sobre mensagens (F4) e o corte
+
+> Bloco G. Iron: IR-13, IR-14; IR-30 só se o campo completo (FC-416) entrar antes do corte (doc 09 §4). A IR-03 e a IR-06 já vieram na 3.1.
+> **Corte para substituir o app Delphi** (doc 07 §7): fim da F6 com todos os P0. Como a F4 vem depois das chamadas, os 4 P0 do Bloco G (FC-500–FC-503) entram antes do corte (doc 06 "Ordem macro"): 7.2–7.5, e o corte é a 7.6. Eles não dependem das IR desta etapa: a 7.1 pode ficar para depois do corte.
+> **Entrega (doc 07 §7):** menu (clique direito, botão de ações), reações, responder, encaminhar, ocultar, menções, figurinhas, código/Markdown, agendar, votação, rascunho, resumos.
+> **Ordem corrigida:** o FC-417 (pacote de figurinhas) vem antes do FC-509, que depende dele.
+> **Segurança:** encaminhar confere a permissão de uso no cliente (S28: o servidor deixa passar); rascunhos e resumos apagados no "Sair da conta" (W2); conteúdo de mensagem fora do registro.
+
+### 7.1 Iron da etapa (IR-13, IR-14, IR-30 se for o caso)
+- [ ] IR-14 no Iron (worktree `iron-conversa`, `iron-vector`): conferir cada figurinha do pacote Noto do web no `Lottie` (sem texto, imagens, efeitos nem expressões), evento `on_end`, carregar de arquivo do cache; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico (fluxo "Iron"); ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-13 no Iron (worktree `iron-conversa`, `emoji.rs`/`textcore.rs`): lista e grupos do `EmojiPicker` iguais aos do web ("todos os emojis", `d202c06`) e emoji colorido garantido no modo de texto `core`; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [x] Tom de pele fora da IR-13, como no web e no FC-418 (a reação não se divide da do web); o `EmojiPicker` já não tem tom de pele ✔ alinhado na auditoria em 2026-11-09 (doc 09 §3 IR-13)
+- [ ] IR-30 no Iron (worktree `iron-conversa`, `RichEditor`/`memo.rs`): "peças" com um modelo de documento (texto + peças com id e tipo), desenho da peça pelo app (componente filho), `on_piece_click`/`on_piece_removed`, apagar como um caractere, arrastar, desfazer, e a lista de sugestões ancorada no cursor (a da IR-06); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ só se o FC-416 (4.16) escolher o campo completo; ⛔ commit no Iron com a autorização do responsável
+- [ ] Com a IR-30 pronta, voltar à 4.17 (FC-415) e fazer a parte do campo completo
+- [ ] Para cada IR sem commit autorizado, usar o contorno do doc 09 §2 (IR-13: Segoe UI Emoji pelo Direct2D; IR-14: só as 55 do Iron; IR-30: `Memo` + faixa de anexos) e anotar no histórico
+- [ ] **Teste:** a bateria do Iron passa, sem falha nova em relação à linha de base
+
+### 7.2 Menu de ações (FC-500, ENV-20, GER-05)
+- [ ] Clique direito = menu completo: reações rápidas 👍 ❤️ 😂 😮 😢 👏 🔥 + "Mais emojis"; Responder, Responder no privado, Encaminhar, Copiar, Ocultar (K `feature/chat` `AcoesMensagem.kt` + teste; W `components/MensagemAcoes.vue`, `MessageBubble.vue`; doc 03 §7.4)
+- [ ] **Ctrl + clique direito = só a barra de reações**, centrada no ponto; botão de ações (seta) no *hover*, à esquerda das minhas e à direita das outras
+- [ ] Fecha com clique fora, Esc e rolagem; sem menu para chamada, oculta e mensagem sem id real; sem "Encaminhar" em votação (FC-518); menu nativo só nos campos de texto
+- [ ] **Teste:** teste sem janela dos itens por tipo de mensagem; abrir pelo teclado (Shift+F10) também
+
+### 7.3 Reações (FC-501, ENV-17)
+- [ ] `PUT /mensagem/reacao {mensagem_id, emoji}` otimista → `{acao:"add"|"remove"}`; WS 7 (K `core/model` `Reacoes.kt`)
+- [ ] Chips com contagem e destaque se eu reagi; *tooltip* com foto, nome e hora; 5 chips + "+N"
+- [ ] No máximo **5 emojis por pessoa** ("Você já reagiu com 5 emojis nesta mensagem.", conferido antes); emoji ≤ 10 *code points*
+- [ ] **Teste:** testes portados de `ReacoesTest.kt`; reagir no desktop aparece no web
+
+### 7.4 Responder (FC-502, ENV-06)
+- [ ] Barra acima do campo; `mensagem_referencia {tipo:1, origem_mensagem_id}` (`origem_mensagem_id` = a mensagem respondida, §10.3); a otimista já mostra a citação (W `utils/messageReferences.ts`; K `ChatViewModel.kt`)
+- [ ] **Teste:** responder no desktop aparece citado no web
+
+### 7.5 Ocultar (FC-503, ENV-18)
+- [ ] Confirmação com os textos exatos do web, foco em "Cancelar" (diálogo da 1.6; W `components/DialogoConfirmacao.vue`)
+- [ ] `DELETE /mensagem?id=` → com `excluida_em` (oculta) ou sem (agendada, que some) → "Cancelar mensagem agendada" nesse caso
+- [ ] **Teste:** ocultar no desktop vira "Mensagem oculta" no web
+
+### 7.6 Corte: o app novo substitui o Delphi (doc 07 §7 e §8)
+- [ ] Conferir neste TODO que os 83 P0 da fila (doc 06 "Conferência": A 5, C 21, D 11, E 13, F 8, G 4, H 1, I 16, L 4) estão `[x]`, ou ⛔ só por servidor ou pelo responsável; listar no histórico os que não estão
+- [ ] Matrizes preenchidas: chamadas (FC-955, 6.34) e desktop (FC-957, Q.4)
+- [ ] **Teste:** critério 1 — todo DTO tem teste de desserialização com JSON real
+- [ ] **Teste:** critério 2 — segurança: validação de certificado sempre ligada; sem senha salva; só o token, com DPAPI; sem token, senha ou conteúdo de mensagem no registro; identificador de anexo validado; vídeo e tela nunca enviados sem ação explícita (lista do FC-958, Q.2)
+- [ ] **Teste:** critério 3 — nenhuma E/S na thread da interface (teste com servidor lento: a janela continua respondendo)
+- [ ] **Teste:** critério 4 — derrubar a API, suspender o PC e trocar de rede → reconecta sozinho e recupera o que perdeu, sem duplicar (suspender e trocar de rede: com o responsável)
+- [ ] **Teste:** critério 5 — ⚠️ 👤 com o desktop na bandeja, bloqueado ou parado há 10 min, o celular volta a receber push (regra D14; celular do responsável)
+- [ ] **Teste:** critério 6 — ⚠️ 👤 a matriz de chamadas passa (sem eco no alto-falante) e a gravação aparece no servidor
+- [ ] **Teste:** critério 7 — 👤 bandeja com "Sair"; instância única; DPI e vários monitores; atalhos do doc 03 §7
+- [ ] **Teste:** critério 8 — 👤 login → conversa → mensagem → atender chamada só pelo teclado e lido pelo Narrador (FC-951, Q.3)
+- [ ] **Teste:** critério 9 — `cargo test`, `cargo clippy -- -D warnings`, `cargo fmt --check` e `cargo deny check` limpos; Iron fixo num commit conhecido da `iron-conversa`
+- [ ] **Teste:** critério 10 — doc 05 atualizado em todas as etapas, com evidência por item marcado ✅
+- [ ] Registrar o corte no histórico
+- [ ] Trocar o app Delphi pelo novo no uso do dia a dia ⛔ decisão do responsável
+
+### 7.7 Citação recursiva (FC-504, MSG-19)
+- [ ] Até 5 níveis; "Encaminhado de <nome>"; não repetir conteúdos (`semCopiasDaReferencia`; W `utils/messageReferences.ts`)
+- [ ] **Teste:** testes portados
+
+### 7.8 Ir para a mensagem (FC-505, MSG-06)
+- [ ] Contexto 30/30 (senão 120/120), centralizar e destacar (`scroll_to` da IR-01); erro "Não foi possível localizar esta mensagem no contexto da conversa."
+- [ ] Ligar o `?mensagem=` da 3.13 e do `conversa://` (5.8)
+- [ ] **Teste:** clicar numa citação antiga leva à mensagem destacada
+
+### 7.9 Encaminhar (FC-506, ENV-08)
+- [ ] "Encaminhar mensagem" com busca (conversas + contatos sem direta); `tipo:2`; conteúdos reordenados 1..n (K `feature/chat` `Encaminhar.kt` + teste)
+- [ ] Conferir a permissão de uso antes de encaminhar (S28: encaminhar dribla no servidor)
+- [ ] **Teste:** encaminhar uma imagem chega no web como encaminhada
+
+### 7.10 Copiar (FC-507, ENV-19)
+- [ ] Texto, com seleção parcial (IR-03), e imagem como PNG (IR-04); o que se copia depende de onde foi o clique (doc 03 §7.4)
+- [ ] **Teste:** 👤 colar no Bloco de Notas e no Paint traz o texto e a imagem (alguém confere)
+
+### 7.11 Menções (FC-508, ENV-05, MSG-12)
+- [ ] "@" abre até 6 contatos (↑/↓, Enter/Tab, Esc), ancorados no cursor (IR-06); `@[Nome](id)` no envio (K `core/model` `Mencoes.kt` + teste; W `utils/mencoesTexto.ts`)
+- [ ] `@Nome` destacado com cartão no *hover* e clique que abre a direta (IR-03; W `components/MencaoLink.vue`)
+- [ ] **Teste:** testes portados de `mencoesTexto.ts`
+
+### 7.12 Pacote Noto do web (FC-417, ENV-04)
+- [ ] Embutir as 55 figurinhas do web em `app/assets/` (`public/figurinhas/noto/`, ids `noto/<nome>`), com o crédito "Animated Noto Emoji © Google, CC BY 4.0" (S5) (K `core/model` `Figurinhas.kt` + teste; W `utils/figurinhasNoto.ts`)
+- [ ] Seletor só com elas; os pacotes antigos só para desenhar mensagens antigas (a conferir se o desktop precisa deles)
+- [ ] Conferir cada uma no `Lottie` do Iron (IR-14)
+- [ ] **Teste:** as 55 abrem no `Lottie`; 👤 uma figurinha do web aparece animada no desktop e vice-versa (alguém olha)
+
+### 7.13 Figurinhas: bolha e seletor (FC-509, ENV-04)
+- [ ] Tipo 7 `pacote/nome`; bolha de 160 px; seletor (K `feature/chat` `Figurinhas.kt`; W `components/BolhaFigurinha.vue`, `FigurinhaLottie.vue`)
+- [ ] Animar só enquanto visível ("parado não gasta"); respeitar "reduzir animações"
+- [ ] **Teste:** 👤 mandar uma figurinha do desktop anima no web (alguém olha)
+
+### 7.14 Código e Markdown (FC-510, MSG-15)
+- [ ] Porte de `codeBlocks.ts` com os testes (W `utils/codeBlocks.ts`; K `core/model` `DestaqueCodigo.kt`)
+- [ ] Cabeçalho com a linguagem, "Copiar"/"Copiado!", destaque de sintaxe, "Expandir código"/"Recolher código" (K `feature/chat` `BlocoCodigo.kt`)
+- [ ] Markdown renderizado (`Markdown` do Iron com altura automática, IR-03; W `composables/useMarkdown.ts`)
+- [ ] **Teste:** testes portados; um bloco de código do web aparece com o realce
+
+### 7.15 Bolha de votação (FC-516, MSG-20)
+- [ ] `EnquetesRepositorio` (K `core/data` `enquetes/EnquetesRepositorio.kt`; K `core/model` `Enquetes.kt`; W `stores/enquetes.ts`): `GET /enquete?id=` com cache e leituras simultâneas juntadas; WS 62 relê só se carregada
+- [ ] Bolha no lugar do marcador da 3.14 (W `components/BolhaEnquete.vue`, `utils/prazoEnquete.ts`): única/múltipla; contagem, barra e votantes; votar com a lista completa (`POST /enquete/votar`)
+- [ ] Data final, "Encerrar votação", "🔒 Votação encerrada", 🏆; votação oculta revelada como resumo
+- [ ] **Teste:** testes portados de `EnquetesTest.kt`; votar no desktop atualiza o web
+
+### 7.16 Criar votação (FC-517, ENV-22)
+- [ ] "+" › "Votação" (só grupo): pergunta (≤ 300), 2–12 opções (≤ 200), "Permitir várias escolhas", data final opcional; `PUT /enquete`; erro do servidor à mostra (K `feature/chat` `NovaVotacao.kt`; W `components/EnqueteModal.vue`)
+- [ ] **Teste:** votação criada no desktop aparece no web
+
+### 7.17 Esconder "Encaminhar" em votação (FC-518)
+- [ ] Tirar o item do menu (7.2) nas votações: o servidor recusa tipo 8 em `PUT /mensagem` (400)
+- [ ] **Teste:** o item não aparece no menu de uma votação
+
+### 7.18 Rascunho por conversa (FC-519, ENV-23)
+- [ ] `RascunhosRepositorio` em `conversa-dados` + tabela no `conversa-banco` (K `core/data` `rascunhos/RascunhosRepositorio.kt` + teste; W `services/rascunhos.ts`): texto com menções, anexos e resposta pendente por conversa
+- [ ] Restaurar ao abrir; apagar ao enviar e no "Sair da conta" (W2, 2.4)
+- [ ] **Teste:** trocar de conversa e voltar mantém o rascunho; sair da conta apaga
+
+### 7.19 Confirmação de leitura (FC-521, ENV-24, MSG-21)
+- [ ] Pedir pelo "+" › "Confirmar leitura" (com a lista "Quem precisa confirmar" em grupo; bot fora: S27) (K `core/model` `Confirmacao.kt` + teste; W `components/ConfirmacaoLeituraModal.vue`)
+- [ ] Na bolha, "Confirmar leitura" → "Leitura confirmada" (`POST /mensagem/confirmar`); quem enviou vê "Aguardando confirmação"/"Confirmada por N de T"; WS 8 e 65; o 403 com a mensagem do web (S25)
+- [ ] **Teste:** pedir no desktop e confirmar no web muda a bolha do desktop
+
+### 7.20 Criar postagem (FC-522, ENV-26)
+- [ ] "+" › "Postagem" (só grupo), faixa "Postagem: as respostas ficam embaixo dela" com "Título (opcional)" (≤ 150) e "Não postar"; a próxima mensagem vira a postagem (K FC-522)
+- [ ] **Teste:** postagem criada no desktop aparece no web com respostas
+
+### 7.21 Resumo da conversa por IA (FC-811, CON-14)
+- [ ] "Resumir conversa" só com `recursos.ia` (4.12); períodos "Últimas 24 horas", "7 dias", "30 dias", "Últimas 400 mensagens"; `POST /conversa/resumo` e `GET /conversa/resumo?id=` a cada 2 s (K `core/data` `ia/ResumosRepositorio.kt`; K `feature/chat` `ResumoConversa.kt`; W `components/ResumoConversaModal.vue`)
+- [ ] Assuntos, pendências e "Ver na conversa" (7.8); último resumo por conversa no banco local (S21), apagado no "Sair da conta" (W2; W `services/resumosSalvos.ts`)
+- [ ] **Teste:** com um servidor de IA, resumir e ir à mensagem (a conferir: depende de servidor de IA)
+
+### 7.22 Responder no privado (FC-512, ENV-07)
+- [ ] Só em grupo e em mensagem de outro: abre a direta (2.8) com a citação (K FC-512)
+- [ ] **Teste:** a citação chega na direta no web
+
+### 7.23 Detalhe do status (FC-513, MSG-09)
+- [ ] *Hover* de 300 ms no ✓ (e clique): direta "Enviada/Recebida/Visualizada/Ouvida/Oculta/Aguardando"; grupo "Visualizada por (N)"…; `GET /mensagem/status/detalhe?id=` (aqui são **datas**) (W `components/DetalheStatusMensagem.vue`; K `feature/chat` `StatusEAgendamento.kt`)
+- [ ] **Teste:** teste do mapeamento; *hover* abre o detalhe (teste sem janela)
+
+### 7.24 Agendar e cancelar agendada (FC-514, ENV-13, ENV-14, MSG-17)
+- [ ] "Agendar mensagem" (padrão amanhã 08:00; entre 5 min e 1 ano; `visivel_em` em ISO UTC); a agendada fica fora do chat até a hora (K `core/model` `Agendamento.kt`)
+- [ ] Relógio com o número ao lado do microfone abre "Mensagens agendadas" com "Cancelar" (7.5)
+- [ ] **Teste:** testes portados de `AgendamentoTest.kt`; a agendada sai na hora no web
+
+### 7.25 Encaminhada de encaminhada (FC-520, MSG-19)
+- [ ] Na citação aninhada, não repetir o que a citação de baixo já mostra (K FC-520)
+- [ ] **Teste:** teste portado
+
+### 7.26 Pedir confirmação depois do envio (FC-525, ENV-27)
+- [ ] "Pedir confirmação de leitura" no menu (minha mensagem salva, não oculta, até 24 h); em grupo, o modal; `POST /mensagem/pedir-confirmacao`; erro "Não foi possível pedir a confirmação" (K FC-525)
+- [ ] **Teste:** pedir no desktop gera a atividade no web
+
+### 7.27 Selecionar mensagens e pôr na pasta (FC-527, ENV-29)
+- [ ] "Selecionar" no menu (e clique direito na seleção, `d244fc8`); barra "N selecionadas" com "Pôr na pasta" e "×"; só ids > 0; `PUT /pasta/mensagens` (até 500) (W `composables/useSelecaoMensagens.ts`)
+- [ ] **Teste:** três mensagens selecionadas aparecem na pasta no web
+
+### 7.28 Seletor de emojis como o do web (FC-418, ENV-03, ENV-17)
+- [ ] Sem tons de pele, bandeiras nem FE0F sobrando (a reação não pode se dividir da do web); "Pesquisar emoji", categorias e "Recentes" (até 32) (W `composables/useEmojis.ts`; K `core/ui` `SeletorEmojis.kt`; K `core/model` `Emojis.kt`)
+- [ ] Conferir a lista do `EmojiPicker` do Iron (IR-13) com a do web (`public/emojis/`)
+- [ ] **Teste:** reagir com o mesmo emoji no web e no desktop soma no mesmo chip
+
+### 7.29 Extras do campo (FC-515, ENV-02, ENV-09, ENV-10)
+- [ ] Atalhos `:)` → 🙂 (fora de código) (W `utils/emojiAtalhos.ts`)
+- [ ] Janela "Inserir código" (seletor de linguagens do web, Ctrl+Enter envia, Esc = Cancelar) (W `components/CodigoModal.vue`; K `feature/chat` `InserirCodigo.kt`)
+- [ ] Voltar à 4.15 (FC-412) e ligar o "texto com mais de 10 linhas → Inserir código"
+- [ ] **Teste:** testes portados de `emojiAtalhos.ts`
+
+### 7.30 Sugestão de texto da IA (FC-523, ENV-25)
+- [ ] `POST /ia/sugestao` depois de 600 ms parado, com ≥ 3 caracteres e o cursor no fim; Tab aceita (como o web no computador) (W `composables/useSugestaoIa.ts`; K `feature/chat` `SugestaoIa.kt`)
+- [ ] Chave "Sugerir a continuação ao digitar" na Privacidade (a aba é do FC-804, Etapa 8)
+- [ ] **Teste:** com um servidor de IA, a sugestão aparece e o Tab aceita (a conferir: depende de servidor de IA)
+
+### 7.31 Código como peça no campo (FC-526, ENV-28)
+- [ ] "Inserir na mensagem" na janela de código (7.29): no campo simplificado, o bloco cercado entra como texto no cursor; no completo, a peça com prévia (IR-30) — conforme a decisão do FC-416
+- [ ] **Teste:** o bloco chega no web como código
+
+### 7.32 Tabelas CSV e TSV (FC-529, MSG-26)
+- [ ] Porte de `tabelaCsv.ts` com os testes (K `core/model` `TabelaCsv.kt`)
+- [ ] A tabela como terceiro visual do bloco de código ("Visualizar", rolagem horizontal, "Copiar" com os dados originais; `DataGrid` ou tabela do `Markdown`); colar tabela abre "Inserir código" já com a linguagem (7.29)
+- [ ] **Teste:** testes portados de `TabelaCsvTest.kt`
+
+### 7.33 Fecho da Etapa 7
+- [ ] Segurança (FC-958, Q.2): permissão conferida no encaminhar (7.9); rascunhos e resumos apagados no "Sair da conta"; registrar no histórico
+- [ ] Acessibilidade (FC-951, Q.3): 👤 menu de ações e reações pelo teclado (Shift+F10) e com o Narrador (alguém ouve)
+- [ ] Testes (FC-950, Q.1): cobertura medida e registrada
+- [ ] Doc 05: marcar o que a etapa entrega, com evidência
+- [ ] **Teste:** entrega da F4 (doc 07 §7): menu (clique direito, botão de ações), reações, responder, encaminhar, ocultar, menções, figurinhas, código/Markdown, agendar, votação, rascunho, resumos; o script da 1.3 limpo
+
+---
+## Etapa 8 — Atividades, pesquisa, perfil e configurações (F7)
+
+> Bloco J + a tela do FC-953 (registro) + a conferência completa do FC-951 (acessibilidade). Iron: IR-15, IR-29; IR-26 conferida por inteiro. A localização (FC-319, FC-528) é o "mapa" da F7.
+> **Entrega (doc 07 §7):** atividades, pesquisa, perfil, configurações (inclusive Sistema e Acessos), mapa.
+> **Ordem corrigida:** o FC-808 (Sistema e Acessos) vem antes do FC-813, que depende dele. O **Teste** do FC-817 depende do FC-900 (Etapa 9) e fica ⛔ até lá.
+> **Segurança:** a senha nova só passa pela memória (nunca no registro); tokens de administração ("O token salvo nunca é mostrado.") e senhas do SIP nunca voltam à tela nem ao registro; termo da pesquisa destacado **escapando o texto** (W1); User-Agent próprio nos serviços públicos de mapa (S36).
+
+### 8.1 Iron da etapa (IR-15, IR-29, IR-26)
+- [ ] IR-15 no Iron (worktree `iron-conversa`, `iron-core` + `iron-platform-winit`): ler o claro/escuro do Windows (`AppsUseLightTheme`) e avisar na troca; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico (fluxo "Iron"); ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-29 no Iron (worktree `iron-conversa`, `iron-controls-charts` `map.rs`): camada de linha (`polyline` em lat/lng, cor e espessura do tema), camada de imagens trocável (OSM/satélite, com as ruas por cima) e `fit_bounds`; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-26 no Iron (worktree `iron-conversa`, `iron-platform-winit` `access.rs`): conferir com o Narrador nomes, papéis e foco nos controles que o Conversa usa; corrigir o que faltar; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] Para cada IR sem commit autorizado, usar o contorno do doc 09 §2 (IR-15: escolha manual; IR-29: só os marcadores + "Abrir no Google Maps") e anotar no histórico
+- [ ] **Teste:** 👤 IR-26 — login → conversa → mensagem → atender chamada com o Narrador e só o teclado (alguém ouve o Narrador)
+- [ ] **Teste:** a bateria do Iron passa, sem falha nova em relação à linha de base
+
+### 8.2 Configurações (FC-804, CFG-01)
+- [ ] Janela ou painel (Ctrl+,) com as abas do doc 07 §4, em menus com sub-abas como o web (`f351190`): Perfil / Aparência / Notificações e sons / Chamadas e dispositivos / Inicialização / Servidor / Privacidade / Sistema* / Acessos* / Ramal SIP / Registro do app / Sobre (* só com a permissão: 2.20); rótulos não selecionáveis (K `feature/config` `ConfiguracoesTela.kt`, `SubTela.kt`; W `components/ProfileSettingsModal.vue`)
+- [ ] Ligar o que esperava esta tela: aba Servidor (1.13), aviso da regra D14 (2.17), Inicialização (5.7), "Limpar cache" (4.6), chave da sugestão da IA (7.30) e o texto da Privacidade (2.22)
+- [ ] **Teste:** teste sem janela abrindo cada aba; as com permissão somem sem ela
+
+### 8.3 Tela "Registro do app" (FC-953, a parte P1)
+- [ ] Aba "Registro do app": últimas entradas, só avisos e erros, "Abrir pasta", "Copiar diagnóstico", apagar (K `feature/config` `RegistroTela.kt`)
+- [ ] "Copiar diagnóstico" passa pelo `Sigilo` (1.4): nada de token, senha nem conteúdo
+- [ ] **Teste:** teste sem janela da tela; o diagnóstico copiado de uma sessão com login e mensagens não tem token, senha nem conteúdo
+
+### 8.4 Atividades (FC-800, ATV-01, ATV-02, ATV-04, ATV-05)
+- [ ] `AtividadesRepositorio` (K `core/data` `atividades/AtividadesRepositorio.kt` + teste; K `core/model` `Atividades.kt`; W `stores/atividades.ts`): `GET /atividades?antes=&limite=30`; `GET /atividades/novas`; `POST /atividade/concluir`, `POST /atividades/reacoes-vistas`; tipo 5 (pedido de confirmação); WS 61
+- [ ] Item "Atividades" da barra lateral (2.1) com contador (`99+`) de **pendentes** (S26); tela com os textos e selos do web; ir para a mensagem (7.8) (W `components/AtividadesPage.vue`)
+- [ ] **Teste:** uma menção no web aparece em Atividades e some ao ler no chat
+
+### 8.5 Pesquisa em todos os chats (FC-801, PES-02)
+- [ ] `GET /pesquisar?texto=&conversa=<id|0>`; resultados agrupados; ir para a mensagem, inclusive em outra conversa (K `feature/pesquisa` `PesquisaViewModel.kt` + teste; W `components/PesquisaAvancada.vue`)
+- [ ] Termo destacado **escapando o texto** (o web tem o W1; W `utils/destacarTermos.ts`)
+- [ ] **Teste:** pesquisar um termo dentro de uma mensagem com `<img onerror>` mostra o texto literal
+
+### 8.6 Pesquisa na conversa e destaque (FC-524, PES-01, MSG-06)
+- [ ] Painel com "N resultados para “termo”"/"Nenhuma mensagem com “termo”", autor, quando e trecho destacado; ir à mensagem com a faixa de destaque (K `feature/chat` `PesquisaNaConversa.kt`)
+- [ ] Incluir os chats das ligações feitas na conversa (selo "no chat da ligação"): **não filtrar por `conversa_id`** (o erro do Android)
+- [ ] **Teste:** um termo escrito no chat de uma ligação aparece na pesquisa da conversa e abre a conversa certa
+
+### 8.7 Perfil (FC-802, AUT-06, AUT-07, AUT-08)
+- [ ] `PerfilRepositorio` (K `core/data` `perfil/PerfilRepositorio.kt`; K `feature/config` `PerfilViewModel.kt` + teste): nome/e-mail por `PATCH /usuario {id, …}`, só as chaves que mudaram (2.20)
+- [ ] Senha: `POST /alterar-senha {senha_atual, senha}`, mínimo 6; **nada dela no registro** e nada guardado
+- [ ] Avatar: 256×256 JPEG 85% → upload (4.2) → `avatar_anexo_id` (W `utils/imageResize.ts`)
+- [ ] **Teste:** teste do *ViewModel*; trocar o avatar aparece no web
+
+### 8.8 Perfil de outro usuário (FC-803, AUT-10, AUT-11)
+- [ ] Foto, nome, "E-mail", "Telefone" ("Não informado"), "Usuário desde" (2.28), "Ver anexos", "Ligar" (não para bot) (W `components/UserInfoModal.vue`; K `core/ui` `PerfilUsuario.kt`)
+- [ ] **Teste:** abrir pelo avatar na direta
+
+### 8.9 Permissões do Windows (FC-806, CFG-04, NOT-06)
+- [ ] Estado do acesso a microfone, câmera e notificações (Privacidade do Windows; como ler o "Permitir que aplicativos da área de trabalho…": a conferir), com botões que abrem `ms-settings:privacy-microphone`, `ms-settings:privacy-webcam` e `ms-settings:notifications` (doc 03 §7.9; K `feature/config` `PermissoesTela.kt`)
+- [ ] Aviso no momento do uso quando bloqueado (gravar, chamar, toast)
+- [ ] **Teste:** com o microfone bloqueado no Windows, gravar mostra o aviso e o botão abre a página certa — bloquear e desbloquear o microfone é mudança no Windows: feito pelo responsável
+
+### 8.10 Atalhos de teclado (FC-819, DSK-12)
+- [ ] Ctrl+F (na conversa), Ctrl+Shift+F (todos), Ctrl+K/Ctrl+N (nova conversa), Ctrl+Shift+N (novo grupo), Alt+↑/↓ ou Ctrl+Tab (trocar de conversa), Ctrl+, (configurações), Esc (fechar), Ctrl+Shift+M (mudo na chamada) (doc 03 §7.1; K `core/model` `Atalhos.kt`)
+- [ ] Tabela dos atalhos no "Sobre"
+- [ ] **Teste:** teste sem janela de cada atalho
+
+### 8.11 Sistema e Acessos (FC-808, CFG-07, CFG-08, AUT-09)
+- [ ] Abas visíveis conforme `GET /usuario/permissoes` (2.20); `GET/PATCH /parametros`; `GET /permissoes`, `PUT/DELETE /permissao/usuario`; textos do web (K `feature/config` `SistemaTela.kt`, `AcessosTela.kt`; W `components/ConfiguracaoSistema.vue`)
+- [ ] **Teste:** com a conta administradora de teste, as duas abas aparecem e salvam (copiar antes o que for mudado e restaurar depois)
+
+### 8.12 Acessos com as permissões de uso (FC-813, CFG-08)
+- [ ] As permissões de uso (`uso` no `GET /permissoes`) numa lista de pessoas que se abre, com os grupos e os nomes curtos do web (`localizacao` em "Enviar"; "Pessoas") (K `feature/config` `AcessosTela.kt` + `AcessosViewModelTest.kt`; W `components/ConfiguracaoAcessos.vue`)
+- [ ] Espaço usado, "Usuário desde" e selo "Bot" na lista; as próprias marcadas ficam travadas (inclui o FC-816 do Android)
+- [ ] **Teste:** tirar uma permissão de uma conta de teste no desktop vale no web (antes, copiar `permissao_usuario`; restaurar depois pelo `psql`)
+
+### 8.13 Tema (FC-805, CFG-02, DSK-13)
+- [ ] Claro / escuro / seguir o Windows (IR-15; contorno: `AppsUseLightTheme` + `WM_SETTINGCHANGE`), em todas as janelas (K `core/model` `Aparencia.kt` + teste; W `composables/useTheme.ts`)
+- [ ] **Teste:** teste do modelo; trocar o tema do Windows com o app aberto troca o app — a troca do tema do Windows é feita pelo responsável
+
+### 8.14 Qualidade das chamadas (FC-807, CFG-06, CHA-20)
+- [ ] Modelo em `conversa-modelo` (K `core/model` `ConfigChamada.kt`; W `composables/useConfigChamada.ts`): redução de ruído, eco e ganho (ligados); áudio 32/64/128 kbps (estéreo na próxima chamada); câmera 360p/720p/1080p (720p) e 15/24/30 fps (24); banda Automático/0,5/3 Mbps; tela Nitidez (até 15 fps)/Fluidez (até 30 fps); "Restaurar padrão"
+- [ ] Aba na tela de Configurações (K `feature/config` `QualidadeChamadas.kt`); valem na hora durante a chamada
+- [ ] **Teste:** teste do modelo; mudar o *bitrate* aparece no SDP (teste do `SdpOpus`, 6.5)
+
+### 8.15 Anexos da conversa (FC-809, ANX-13)
+- [ ] `GET /anexos?conversa=&direcao=&tipos=&antes=&limite=60`; filtros, grade, paginação (K `feature/chat` `AnexosDaConversaTela.kt` + testes; W `components/AnexosPage.vue`)
+- [ ] Também no painel do grupo: voltar à 2.14 (a parte ⛔ "Anexos do grupo")
+- [ ] **Teste:** testes portados; a grade bate com a do web (capturas dos dois)
+
+### 8.16 Privacidade (FC-810, CFG-09)
+- [ ] "Aparecer offline", "Mostrar o visto por último", "Mostrar quando estou na conversa" (textos do web); `GET /usuario/privacidade`, `PATCH /usuario`; com "Aparecer offline", as outras desabilitadas (K `feature/config` `PrivacidadeTela.kt` + teste; W `components/ConfiguracaoPrivacidade.vue`)
+- [ ] **Teste:** com "Aparecer offline", o web vê o desktop offline
+
+### 8.17 Sistema › Inteligência artificial (FC-812, CFG-07)
+- [ ] Endereço, modelo, token ("O token salvo nunca é mostrado."), "Testar conexão"; servidor de embeddings (endereço, token, "Testar embeddings") (W `components/ConfiguracaoSistema.vue`; S39)
+- [ ] **Teste:** salvar e testar com a conta administradora; o token nunca volta na tela nem no registro
+
+### 8.18 Administração de usuários, bots, ferramentas e conhecimento (FC-815, CFG-11…14)
+- [ ] As telas do web (Usuários, Bots, Ferramentas, Conhecimento), com as mensagens do servidor (W `components/ConfiguracaoUsuarios.vue`, `ConfiguracaoBots.vue`, `ConfiguracaoFerramentas.vue`, `ConfiguracaoConhecimento.vue`; S29, S30)
+- [ ] **Teste:** criar um usuário e um bot de teste pelo desktop (apagar depois)
+
+### 8.19 Telefonia (SIP) de cada pessoa pelo administrador (FC-817, SIP-06)
+- [ ] Com a permissão `sip`, a aba "Telefonia (SIP)" no painel da pessoa: ramal, senha, domínio, WebSocket, usuário de autenticação, nome de exibição, TURN do PABX, ativo; `GET`/`PUT`/`DELETE /sip/usuario` (W `components/ConfiguracaoSipUsuario.vue`)
+- [ ] **As senhas nunca voltam** à tela (S40) nem vão ao registro
+- [ ] **Teste:** configurar o ramal de uma conta de teste e vê-lo na aba Voip dela ⛔ a aba é o FC-900 (Etapa 9): fazer lá
+
+### 8.20 Dispositivos (FC-818, CFG-03, DSK-30)
+- [ ] "Sessão atual" (nome do computador, "Desktop", versão do Windows, "Windows"; os mesmos valores da 2.3)
+- [ ] Lista de microfones, saídas e câmeras com "Atualizar lista" e as etiquetas "Padrão"/"Comunicação"; **escolha** lembrada (melhoria em relação ao web), aplicada na chamada e na gravação (doc 03 §7.9)
+- [ ] Voltar à 6.14 (FC-713) e ligar a escolha lembrada na chamada
+- [ ] **Teste:** ⚠️ 👤 escolher outro microfone vale na próxima gravação e na próxima chamada (alguém fala e ouve)
+
+### 8.21 Zoom da interface e formatos (FC-820, DSK-27, DSK-33)
+- [ ] Ctrl+= / Ctrl+− / Ctrl+0 e Ctrl+roda sem mudar o tamanho da janela (escala do `Ui`: a conferir no Iron, doc 04 §3.2)
+- [ ] Datas sempre em pt-BR fixo (3.8)
+- [ ] **Teste:** zoom de 150% sobrevive a reabrir; a janela não muda de tamanho
+
+### 8.22 Temas prontos e cores dos balões (FC-821, CFG-10)
+- [ ] Os temas prontos do web e as cores próprias dos balões, pela troca de paleta em execução do Iron, sempre a partir dos tokens de `docs/design/cores.md` (W `utils/temasPredefinidos.ts`, `components/ConfiguracaoCores.vue`; doc 04 §3.2)
+- [ ] **Teste:** trocar o tema pronto muda todas as janelas abertas
+
+### 8.23 Localização na conversa (FC-319, MSG-25)
+- [ ] Conteúdo tipo 9 (`{"pontos":[…],"rota"?,"distancia"?,"duracao"?}`) e as fórmulas de distância e tempo do web em `conversa-modelo` (K `core/model` `Localizacao.kt`, `ProjecaoMapa.kt`; W `utils/localizacao.ts`)
+- [ ] Bolha com mapa (`MapView` do Iron, *tiles* do OSM com User-Agent do app e "© OpenStreetMap"; o trajeto como linha pela IR-29); abrir num mapa externo (K `feature/chat` `LocalizacaoNaConversa.kt`; W `components/BolhaLocalizacao.vue`; S36)
+- [ ] Rótulo "Localização" nas prévias, citações e atividades (no lugar do marcador da 3.4)
+- [ ] **Teste:** testes portados de `LocalizacaoTest.kt` e `LocalizacaoJsonTest.kt`; 👤 um trajeto do web aparece com a linha (alguém olha)
+
+### 8.24 Enviar localização ou trajeto (FC-528, ENV-30)
+- [ ] "+" › "Localização" (permissão de uso `localizacao`); Local ou Trajeto (K `feature/chat` `EnviarLocalizacao.kt` + teste)
+- [ ] Busca de endereço (Nominatim), coordenadas digitadas, rota de carro (OSRM), com User-Agent próprio e cache (S36) (K `core/data` `mapas/MapasRepositorio.kt`; W `services/mapas.ts`)
+- [ ] Posição do computador só se o Windows tiver (a conferir); JSON no formato que o servidor confere, sem `null` (S37)
+- [ ] **Teste:** um trajeto mandado do desktop abre no web
+
+### 8.25 Espaço usado (FC-423, ANX-17)
+- [ ] `GET /usuario/espaco` → "Armazenamento" no Perfil, com o texto do web (K `feature/config` `Armazenamento.kt`; S38)
+- [ ] **Teste:** o número bate com o do web
+
+### 8.26 Anexos de todas as conversas (FC-424, ANX-13)
+- [ ] `GET /anexos?conversa=0`, com o nome da conversa em cada item (o web tem a aba Anexos na barra) (W `components/AnexosPage.vue`)
+- [ ] **Teste:** a lista mostra anexos de duas conversas diferentes
+
+### 8.27 Fecho da Etapa 8
+- [ ] Acessibilidade conferida por inteiro (FC-951, Q.3, e IR-26): 👤 as telas desta etapa com o Narrador e só pelo teclado (alguém ouve)
+- [ ] Segurança (FC-958, Q.2): senha do perfil fora do registro (8.7); tokens e senhas de administração nunca voltam (8.17, 8.19); pesquisa escapada (8.5); diagnóstico sem segredos (8.3); registrar no histórico
+- [ ] Testes (FC-950, Q.1): cobertura medida e registrada
+- [ ] Doc 05: marcar o que a etapa entrega, com evidência
+- [ ] **Teste:** entrega da F7 (doc 07 §7): atividades, pesquisa, perfil, configurações (inclusive Sistema e Acessos), mapa; o script da 1.3 limpo
 
 ---
 
-## Etapa 2 — Sessão, conversas, contatos e presença
+## Etapa 9 — Extras e distribuição (F8)
 
-### 2.1 Login e entrada (FC-200, AUT-01)
-- [ ] Decisão de abertura: sem servidor → Servidor; sem sessão → Login; com sessão → Principal
-- [ ] Tela Login (transplantar o visual de `legado/Conversa.Login.fmx`): "Usuário", "Senha", "Entrar"/"Entrando...", "Não tem conta? Criar conta", servidor atual com "Trocar"
-- [ ] `POST /api/login {login, senha, dispositivo_id?}` em segundo plano; `trim()` no login
-- [ ] Erro inline; 503 do nginx → "Muitas tentativas. Aguarde um minuto e tente de novo."; resposta sem token → "Resposta de login inválida: token ausente."
-- [ ] **Teste:** logar, fechar o app, abrir → entra direto (pela sessão, sem senha)
+> Bloco K, depois do corte (7.6). Iron: IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27.
+> **Entrega (doc 07 §7):** janela de conversa separada, SIP, instalador assinado, atualização automática, Linux/macOS.
+> **Segurança:** certificado de assinatura do responsável **fora do Git**; a atualização confere a assinatura e o *hash* antes de instalar; arquivo arrastado para fora com Mark-of-the-Web; no Linux e no macOS, só o token, no Secret Service ou no Keychain (nunca a senha).
 
-### 2.2 Dispositivo (FC-201, AUT-04)
-- [ ] A cada início de sessão: `PATCH /dispositivo {id, nome, modelo, versao_so, plataforma:"Windows"}` (sem `token_fcm`)
-- [ ] `versao_so` por `RtlGetVersion` (≤ 15), nome do computador (≤ 50), modelo pelo WMI em segundo plano (≤ 50)
-- [ ] **Teste:** conferir a linha do dispositivo no banco de desenvolvimento
+### 9.1 Iron da etapa (IR-23 P2, IR-09, IR-10, IR-22, IR-05, IR-27)
+- [ ] IR-23 (parte P2) no Iron (worktree `iron-conversa`, `iron-build`/`iron-tools`): assinatura Authenticode no `publish` (certificado do responsável) e atualização automática (verificar a versão publicada, baixar, validar a assinatura, reiniciar; o servidor não expõe a versão: S49); o mesmo AUMID no atalho do instalador; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico (fluxo "Iron"); ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-09 no Iron (worktree `iron-conversa`, `iron-media`): `rate` no `MediaPlayer` com *time-stretch* (tom preservado) — 1×, 1,5×, 2× e 3×, como o web e o FC-422; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-10 no Iron (worktree `iron-conversa`, `iron-markdown`): Mermaid (diagrama) nos blocos de código do `Markdown`; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-22 no Iron (worktree `iron-conversa`, `iron-controls-base` `Form`): `invoke(form, "hide" | "show" | "set_topmost" | "flash")` com nome no registro (opcional: hoje o FC-227 faz pelo Rust); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-05 no Iron (worktree `iron-conversa`, `iron-platform-winit`/`iron-controls-base`): IME com *preedit* no campo e `set_ime_cursor_area`; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] IR-27 no Iron (worktree `iron-conversa`, `iron-platform-winit`): arrastar um anexo do app para o Explorer (`DoDragDrop` com `CF_HDROP`); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
+- [ ] Para cada IR sem commit autorizado, usar o contorno do doc 09 §2 (IR-09: sem velocidade; IR-10: mostrar o código; IR-05: só o texto final; IR-27: "Salvar como…"; IR-23: manifesto pelo `build.rs`) e anotar no histórico
+- [ ] **Teste:** a bateria do Iron passa, sem falha nova em relação à linha de base
 
-### 2.3 Sessão expirada e saída (FC-202, AUT-03, AUT-05)
-- [ ] 401 em qualquer lugar → limpar a sessão → Login com "Sua sessão expirou. Entre novamente."
-- [ ] Outros erros na abertura mantêm a sessão e tentam de novo a cada 5 s ("… (tentando de novo...)")
-- [ ] "Sair da conta": encerrar chamada, fechar o WebSocket, limpar notificações, contador, banco, cache e rascunhos do usuário; manter o `dispositivo_id`
-- [ ] **Teste:** depois de sair, mensagens do web não geram notificação; invalidar o token no servidor → o app avisa e volta ao login
+### 9.2 Instalador (FC-909, DSK-18)
+- [ ] `iron-tool publish --installer` por usuário, sem administrador (doc 07 D19; doc 04 §3.7)
+- [ ] Atalho no Menu Iniciar com o mesmo AUMID; o protocolo `conversa://` (5.8) e a inicialização com o Windows ligada por padrão (5.7)
+- [ ] O binário da libwebrtc (ou o *bootstrapper* do WebView2 na reserva do ADR 0004)
+- [ ] Desinstalação limpa (dados do usuário só se ele pedir)
+- [ ] Voltar à 4.6 (FC-956) e fazer o **Teste** "o app instalado não escreve em `Program Files`"
+- [ ] **Teste:** ⚠️ instalar numa conta sem administrador, abrir pelo Menu Iniciar, receber um toast com o nome certo e desinstalar sem sobras em `Program Files` — a conta sem administrador é do responsável (outra conta do Windows)
 
-### 2.4 Cadastro (FC-203, AUT-02)
-- [ ] Tela "Crie sua conta": Nome, Usuário, E-mail, Senha (≥ 4); limites 100/50/100
-- [ ] `PUT /api/usuario {nome, login, email, senha}` (rota pública)
-- [ ] E-mail duplicado (500 do Postgres, S7) → "E-mail já cadastrado."
-- [ ] Sucesso → "Conta criada com sucesso!" → Login com o usuário preenchido
+### 9.3 Versão e assinatura de código (FC-906, DSK-20)
+- [ ] Versão automática no exe e no instalador
+- [ ] Assinatura Authenticode no `publish` com o certificado do responsável, **fora do Git** ⛔ o certificado é do responsável
+- [ ] **Teste:** `Get-AuthenticodeSignature` válido no exe e no instalador ⛔ com o certificado
 
-### 2.5 Tela principal e navegação
-- [ ] Tela principal com barra lateral (transplantar `legado/src/principal/*`): Conversas, Chamadas, Atividades (contador), Configurações; avatar do usuário
-- [ ] Abrir conversa por argumento/protocolo `conversa://conversa/<id>?mensagem=<id>` (sem sessão: abre depois do login)
+### 9.4 Atualização automática (FC-905, DSK-19)
+- [ ] Procurar a versão nova pelas *releases* do GitHub (proposta do doc 08 S49, como o `publicar.ps1` do Android: K `publicar.ps1`, `docs/desenvolvimento/versoes-e-release.md`)
+- [ ] Baixar, **conferir a assinatura e o *hash***, reiniciar
+- [ ] **Teste:** uma versão de teste publicada atualiza um app instalado ⛔ publicar uma *release* só com a autorização do responsável
 
-### 2.6 Lista de conversas (FC-204, FC-205, CON-01, CON-13)
-- [ ] Repositório: banco como fonte; `GET /conversas` para atualizar
-- [ ] Ordem: fixadas por `fixada_ordem`, depois as demais (sem mensagem por último)
-- [ ] Título: `descricao || nome || "Conversa #id"`
-- [ ] Item (transplantar `legado/src/chat/Conversa.Chat.Listagem.Item.*`): avatar com bolinha (direta), título, "Grupo", alfinete, contador (oculto em arquivadas, "99+"), hora
-- [ ] Prévia: porte de `resumirTexto` (`@Nome`, `Código (linguagem)`), resumo por tipo, "Sem mensagens"; nunca caminho de arquivo (#42)
-- [ ] Hora: hoje `HH:mm`, "Ontem", `dd/MM/aa` — comparando a **data**, com `TFormatSettings` pt-BR (#82)
-- [ ] Pontinhos de digitando na conversa
-- [ ] Lista virtual (sem um *frame* por item carregado de uma vez)
-- [ ] Atualizar sem *spinner* em WS 2, 3 e 40, ao enviar e ao ler; tirar da lista a conversa que o usuário deixou
-- [ ] **Teste:** comparar lado a lado com o web nos casos do doc 03 CON-01
+### 9.5 Avisos de terceiros (FC-907, DSK-32)
+- [ ] Lista das licenças dos crates e binários (libwebrtc BSD-3, crates da LiveKit Apache-2.0, figurinhas Noto CC BY 4.0, OpenStreetMap…), gerada a partir do `Cargo.lock` (ferramenta a escolher), no "Sobre" e no instalador (doc 07 D19)
+- [ ] **Teste:** toda dependência do `cargo deny list` aparece no "Sobre"
 
-### 2.7 Filtro e "Nova conversa" (FC-206, CON-02)
-- [ ] Campo "Pesquisar..." (Ctrl+F/Ctrl+K): filtra por título e prévia, sem acento e sem maiúscula
-- [ ] Com termo, mostrar também as arquivadas (etiqueta "Arquivada")
-- [ ] Seção "Nova conversa" com contatos sem conversa direta (só com termo digitado, como o web)
+### 9.6 Janela de conversa separada (FC-903, CON-10, DSK-16)
+- [ ] "Abrir em nova janela" no menu (2.12) e no *hover* da lista: um form por conversa, reaproveitado se já aberto, 900×700 centrado na principal, posição lembrada (doc 03 §7.5; W `chat-popup.ts`, `components/ChatPopup.vue`)
+- [ ] **Mesmo processo, mesmo socket e mesmo banco** (sem som nem toast em dobro); "conversa aberta e focada" considera qualquer janela (2.16, 3.10, 5.3; E4 para o 63)
+- [ ] Chamadas pela principal; botões do cabeçalho funcionando (encaminhados à principal) ou escondidos — não copiar a falha do web
+- [ ] **Teste:** ⚠️ com a conversa aberta na janela separada e focada, uma mensagem nela não gera toast; um só socket no servidor
 
-### 2.8 Menu da conversa, fixar e arquivar (FC-207, FC-208, FC-209)
-- [ ] Clique direito, botão "⋯" no *hover*, Shift+F10/tecla Menu → "Fixar"/"Desafixar", "Arquivar"/"Desarquivar"
-- [ ] Fixar: `PATCH /conversa/fixadas {conversas:[ids na ordem]}`, otimista, com *rollback* por `GET /conversas`
-- [ ] Reordenar fixadas arrastando (linha indicadora)
-- [ ] Arquivar: `PATCH /conversa/arquivada {conversa, arquivada}`; desfixar; cancelar a notificação
-- [ ] Seção recolhível "Arquivadas (N)"; arquivada sem som nem notificação
+### 9.7 Ramal SIP, só leitura (FC-900, SIP-01)
+- [ ] `GET /sip`: o ramal, o estado do registro e "Reconectar", como a aba Voip do web (W `components/ConfiguracaoVoip.vue`); as rotas `PUT`/`PATCH /sip` não existem mais; item "Ramal" na barra lateral (2.1) e aba "Ramal SIP" (8.2)
+- [ ] Voltar à 8.19 (FC-817) e fazer o **Teste** que esperava esta aba
+- [ ] **Teste:** o ramal configurado pelo administrador aparece
 
-### 2.9 Contatos e conversa direta (FC-210, CON-06, CON-11)
-- [ ] `GET /usuario/contatos` **sem o próprio usuário**
-- [ ] "Obter ou criar direta": procurar `tipo=1 && destinatario_id`; senão `PUT /conversa {descricao:"", tipo:1}` → `PUT /conversa/usuario` para mim → para o contato → `GET /conversas` → abrir
-- [ ] Falha no meio → aviso + log com o id da conversa incompleta (S8)
+### 9.8 Velocidade do áudio (FC-422, ANX-18)
+- [ ] Botão 1x → 1,5x → 2x → 3x, a mesma para todos os áudios, guardada no aparelho; tom preservado (IR-09)
+- [ ] **Teste:** a velocidade sobrevive a reabrir; 👤 voz sem tom de esquilo (alguém ouve)
 
-### 2.10 Grupos (FC-211, FC-212, CON-07, CON-08)
-- [ ] "Criar grupo" (transplantar o visual de `legado/src/novo/grupo/*`): "Nome do grupo", "Filtrar contatos", ≥ 1 usuário ("Selecione ao menos um usuário."), "Criar"
-- [ ] `PUT /conversa {descricao, tipo:2}` → `PUT /conversa/usuario` para cada membro **e para mim** → abrir o grupo
-- [ ] Painel "Dados do grupo" (avatar do grupo no cabeçalho ou "Participantes e anexos"): nome com "Renomear", participantes com bolinha e "(você)", "Adicionar pessoas", "Sair do grupo" (só o próprio vínculo, S15), anexos do grupo (etapa 8)
-- [ ] Renomear: `PATCH /conversa {id, descricao}` → "Grupo renomeado com sucesso."
+### 9.9 Mermaid (FC-511, ANX-08)
+- [ ] Diagrama nos blocos `mermaid` (IR-10; contorno: mostrar o código) (K `feature/chat` `DiagramaMermaid.kt`; W `composables/useMermaid.ts`)
+- [ ] **Teste:** um diagrama do web aparece desenhado (captura pelo `ui_snapshot`)
 
-### 2.11 Presença e conexão (FC-213, FC-214, PRE-01, GER-02)
-- [ ] `TPresenca`: `GET /contatos/online` + WS 60
-- [ ] Bolinha na lista, no cabeçalho, nos contatos e no painel do grupo
-- [ ] Faixa "Conexão em tempo real indisponível — usando atualização periódica" depois de 5 s desconectado, com "Tentar agora"
-- [ ] **Teste:** abrir e fechar o web com outro usuário → a bolinha acende e apaga no desktop
+### 9.10 Jump List (FC-908, DSK-28)
+- [ ] "Nova conversa" e "Sair do Conversa" no menu do ícone da barra de tarefas (`Taskbar` do Iron; doc 04 §3.5)
+- [ ] **Teste:** 👤 clicar em "Nova conversa" na Jump List abre a seção (alguém clica)
 
-### 2.12 Bandeja e encerramento (FC-215, WIN-03, WIN-04)
-- [ ] Ícone na bandeja com menu: "Abrir Conversa", "Não perturbe" (etapa 5), "Sair do Conversa"
-- [ ] Clique simples abre; dica com o número de não lidas
-- [ ] X fecha para a bandeja (configurável); aviso "O Conversa continua aberto na bandeja" na primeira vez; Alt+F4 = X
-- [ ] "Sair do Conversa" encerra de verdade (sai da chamada, fecha o WebSocket); `NIM_DELETE` ao sair
-- [ ] Recriar o ícone no `TaskbarCreated`
-- [ ] **Teste:** sair pelo menu encerra o processo e o ícone some; reiniciar o Explorer não perde o ícone
+### 9.11 Telefonia SIP (FC-901, SIP-02…05)
+- [ ] Protótipo antes (E9: SIP sobre WSS como o `sip.js` do web, ou WebView2 com `sip.js`; mídia pela mesma libwebrtc das chamadas; licença permissiva, nada de GPL ligado: D19); registrar a escolha num ADR ⛔ a escolha da pilha é decisão do responsável (E9)
+- [ ] Mídia pelo STUN/TURN **do PABX** (`turn_server`, `turn_user`, `turn_password` do `GET /sip`); destino com o número ou o endereço SIP (W `stores/sip.ts`)
+- [ ] Discador pequeno no topo, arrastável (288 px) (doc 03 §7.7; W `components/SipDialerModal.vue`)
+- [ ] **Teste:** ⚠️ ligar para um ramal de teste ⛔ depende de um PABX de teste (a conferir)
+
+### 9.12 Cores personalizadas (FC-904, CFG-05)
+- [ ] Editar cores por grupo e tema, gravadas localmente, sobre os tokens de `cores.md`; "Restaurar" (W `composables/useCoresPersonalizadas.ts`)
+- [ ] **Teste:** uma cor mudada vale em todas as janelas
+
+### 9.13 IME com composição (FC-911)
+- [ ] Composição no campo e posição da janela do IME (IR-05; doc 04 R9)
+- [ ] **Teste:** digitar em japonês pelo IME do Windows mostra a composição no campo — instalar o IME japonês é mudança no Windows: feito pelo responsável
+
+### 9.14 Arrastar um anexo para o Explorer (FC-912)
+- [ ] Arrastar do chat para uma pasta copia o arquivo do cache, com Mark-of-the-Web (IR-27; mesma regra da 4.10)
+- [ ] **Teste:** 👤 o arquivo aparece na pasta com o `Zone.Identifier` (alguém arrasta; conferir com `Get-Item -Stream`)
+
+### 9.15 Linux e macOS (FC-910)
+- [ ] Implementar as *traits* de `conversa-sistema` no Linux (logind/D-Bus para a regra D14; autostart; protocolo) (doc 07 D4; doc 08 §2.2 item 3)
+- [ ] `conversa-sessao` no Linux com o Secret Service, **só o token**
+- [ ] O mesmo no macOS (`NSWorkspace`, Keychain) e conferir o Iron lá (o macOS nunca rodou: doc 04 §1, R8) ⛔ precisa de uma máquina macOS
+- [ ] **Teste:** o fluxo login → conversa → mensagem num Linux ⛔ a conferir a máquina de teste
+
+### 9.16 Fecho da Etapa 9
+- [ ] Segurança (FC-958, Q.2): certificado fora do Git (9.3); atualização confere assinatura e *hash* (9.4); Mark-of-the-Web no arrastar (9.14); senhas do SIP nunca voltam; registrar no histórico
+- [ ] Acessibilidade (FC-951, Q.3): 👤 a janela separada e o discador com o Narrador (alguém ouve)
+- [ ] Doc 05: marcar o que a etapa entrega, com evidência
+- [ ] **Teste:** entrega da F8 (doc 07 §7): janela de conversa separada, SIP, instalador assinado, atualização automática, Linux/macOS (as partes ⛔ registradas com o motivo); o script da 1.3 limpo
+
+---
+## Qualidade (junto, ao longo de tudo)
+
+> Bloco L. Os itens com lugar certo estão nas etapas: FC-953 (registro) na 1.4 e na 8.3; FC-956 (dados locais) na 4.6; FC-955 (matriz de chamadas) na 6.34. Os contínuos ficam aqui e são conferidos no fecho de cada etapa.
+
+### Q.1 Testes (FC-950)
+- [ ] Escolher a ferramenta de cobertura (a fila deixa "a escolher") e registrar a escolha no histórico ⛔ instalar a ferramenta só com a autorização do responsável
+- [ ] Unitários de DTOs, mapeadores, parsers (WS, datas, código, menções, classificação), regras de domínio, `RealtimeClient`, `SyncManager`, fila de envio, sessão, validação de identificador e máquina de estados da chamada — os testes do Kotlin portados como especificação, cada etapa com os seus
+- [ ] Telas principais com teste sem janela (`app()` do Iron) e captura pelo `ui_snapshot` (IR-28)
+- [ ] Medir a cobertura no fecho de cada etapa (meta ≥ 70% no núcleo e no gerenciador de chamadas) e registrar no histórico
+- [ ] **Teste:** `cargo test --workspace` limpo a cada commit; a cobertura medida a cada fase
+
+### Q.2 Segurança (FC-958)
+- [ ] Lista de conferência por fase, no histórico: nada de token, senha ou conteúdo no registro (teste do FC-953, 1.4); identificador validado (FC-403, 4.5); Mark-of-the-Web (FC-407, 4.10); validação de certificado sempre ligada (FC-106, 1.7); só o token, com DPAPI, e nunca a senha (FC-111, 1.12); vídeo e tela só por ação explícita (testes do gerenciador: nenhuma captura sem o comando, 6.18 e 6.31); DLLs (a da libwebrtc, se houver) carregadas por caminho completo
+- [ ] `cargo deny check` (licenças e avisos de segurança) no fecho de cada etapa
+- [ ] **Teste:** lista de conferência de cada fase registrada no histórico, com os testes que a provam
+
+### Q.3 Acessibilidade (FC-951, DSK-22)
+- [ ] Em cada tela que nascer (desde a Etapa 3; as da Etapa 8 como P1): componentes focáveis, Tab/Shift+Tab, foco visível, nome acessível em todo ícone, contraste AA
+- [ ] 👤 Conferência com o Narrador no fecho de cada etapa (alguém ouve o Narrador)
+- [ ] **Teste:** 👤 login → conversa → mensagem → atender chamada só pelo teclado e lido pelo Narrador (critério 8 do doc 07 §8), antes do corte (7.6); conferência completa com a IR-26 na 8.27
+
+### Q.4 Matriz de testes manuais do desktop (FC-957)
+- [ ] Criar `docs/testes/desktop.md`: Windows 10 e 11; 100/125/150/200%; vários monitores; suspender e bloquear (regra D14 com o celular); servidor fora; troca de rede; instalação limpa; Explorer reiniciado; duas instâncias
+- [ ] ⚠️ 👤 Preencher com data e resultado, com o responsável (Windows 10, escalas, monitores, suspender, bloquear e o celular dependem dele), a partir da Etapa 5
+- [ ] Linha "instalação limpa" ⛔ o instalador é o FC-909 (Etapa 9), mas a matriz deve estar preenchida antes do corte (7.6): até lá, registrar como pendente
+- [ ] **Teste:** matriz preenchida antes do corte (critérios 4, 5 e 7 do doc 07 §8)
+
+### Q.5 Consumo com o app parado (FC-959)
+- [ ] Conferir, a partir da Etapa 5: nada de temporizador rodando com a janela escondida (diretriz "parado não gasta" do Iron), animações e figurinhas paradas fora da tela, *polling* só o da regra D14
+- [ ] Medir 8 h na bandeja com amostras de `Get-Process` (CPU e memória) registradas — combinar o horário com o responsável (o computador fica 8 h ligado com o app)
+- [ ] **Teste:** 8 h na bandeja com CPU média perto de 0% e memória estável, registrado no histórico
 
 ---
 
-## Etapa 3 — Mensagens (núcleo)
+## Dependências do servidor (Bloco M) — ⛔
 
-### 3.1 Tela de chat (FC-300, CON-09)
-- [ ] Transplantar o visual de `legado/src/chat/Conversa.Chat.*` e `legado/src/chat/chat/**`
-- [ ] Cabeçalho: avatar (clique → perfil na direta, "Dados do grupo" no grupo), título, bolinha (direta), subtítulo (membros / digitando / gravando)
-- [ ] Membros do grupo por `GET /conversa/usuarios?conversa=` (#23, Q4)
-- [ ] Botões "Chamada de voz", "Chamada de vídeo" (etapa 6), "Pesquisar na conversa" (etapa 8), "Participantes e anexos"
+> Pedidos na 0.9, na ordem do doc 08 §5 (S2/S18 e S13 primeiro); abrir *issues* no `conversa` ⛔ depende de aprovação do responsável. Cada linha fica ⛔ até o servidor resolver; quando resolver, rever os FCs da linha e tirar o contorno. Sem efeito no desktop: S1 (o desktop não usa push), S6, S23 e S24 (só Android).
 
-### 3.2 Carregar e paginar (FC-301, MSG-01)
-- [ ] Abrir: `GET /mensagens?conversa=X&mensagemreferencia=0&mensagensprevias=80&mensagensseguintes=0`
-- [ ] Mostrar o banco antes da rede
-- [ ] Anteriores: referência = a mais antiga **salva**, `mensagensprevias=60`; descartar a repetida; parar quando vierem menos que o pedido
-- [ ] Seguintes (depois de um salto): referência = a mais nova salva, `mensagensseguintes=60`
-- [ ] Uma requisição por vez por conversa e direção
-- [ ] Ordem: `coalesce(visivel_em, inserida)`, depois `id`; ids negativos (enviando) no fim
-- [ ] Preservar a âncora ao inserir no topo (a tela não pula, #21)
-- [ ] "Carregando mensagens anteriores…"
-- [ ] **Teste:** rolar até o início de uma conversa com 1.000+ mensagens sem travar nem pular
-
-### 3.3 Classificação e bolhas (FC-302, FC-303, MSG-07)
-- [ ] Modelo de mensagem completo (doc 01 §10.2)
-- [ ] Porte de `classificarMensagem.ts`: oculta > chamada > imagem > enquete > figurinha > código > emoji > com referência > texto curto > padrão
-- [ ] Testes copiando os casos do web
-- [ ] Bolha padrão e bolha curta (≤ 60 caracteres, hora ao lado)
-- [ ] Marcadores para imagem, figurinha, código e citação (preenchidos nas etapas seguintes); tipo desconhecido nunca quebra (#22)
-- [ ] Marcador da votação: "📊 Votação" + "Abra a votação no web" (FC-315)
-
-### 3.4 Mensagem oculta (FC-304, MSG-16)
-- [ ] `excluida_em` → bolha "Mensagem oculta"; clique alterna revelar/ocultar (*tooltips* do web)
-- [ ] Sem menu e sem reações; fora do visualizador; citação mostra "Mensagem oculta"
-
-### 3.5 Bolha de chamada (FC-305, MSG-13)
-- [ ] Ler o JSON do tipo 6 (datas sem fuso; JSON inválido → nulo)
-- [ ] "Chamada de áudio"/"Chamada de vídeo" (+ " em grupo"); direta: "<remetente> · mm:ss" ou o status; grupo: participantes com duração ou status
-- [ ] Cores do FMX (encerrada × recusada/perdida); sem status de entrega; clique → ligar de novo (etapa 6)
-
-### 3.6 Separadores e hora (FC-306, MSG-02)
-- [ ] "Hoje"/"Ontem"/"seg., 05/10/2026" pela data efetiva
-- [ ] Grupo: primeiro nome do remetente acima das recebidas, só quando muda o remetente (#100)
-- [ ] Hora `HH:mm` a partir do UTC, no fuso local
-
-### 3.7 Enviar texto (FC-307, ENV-01)
-- [ ] Mensagem otimista com id negativo e relógio, gravada no banco
-- [ ] Fila de envio (`envio_pendente`) processada numa thread; `PUT /mensagem {conversa_id, conteudos:[{ordem:1, tipo:1, conteudo}]}` → trocar pelo id real
-- [ ] Erro definitivo (4xx ou N erros do servidor) → "falhou" com "Reenviar"/"Apagar"; sem rede, espera
-- [ ] O campo só limpa depois de gravar no banco
-- [ ] Enter envia; Shift+Enter quebra; Tab = 4 espaços; placeholder "Digite uma mensagem"
-- [ ] **Teste:** enviar com a API fora (`docker stop api`) → a mensagem sai sozinha quando ela volta, sem duplicar
-
-### 3.8 Lida e status (FC-308, FC-309, MSG-04, MSG-08, MSG-10)
-- [ ] Detectar mensagens de outros **totalmente** visíveis, com a janela ativa e não minimizada (#53)
-- [ ] `POST /mensagem/visualizar {conversa, mensagem}` numa fila serial (lote quando houver S9)
-- [ ] Descontar o contador depois do sucesso; ao zerar, fechar a notificação da conversa
-- [ ] Ícone de status nas minhas: relógio → ✓ → ✓✓ → ✓✓ cor primária; ⚠ se falhou
-- [ ] WS 3 → `GET /mensagem/status?conversa=&mensagem=` → aplicar só nas minhas (status agregado); `excluida_em` em todas
-- [ ] Id do WS 3 que não está no banco → buscar as seguintes da conversa
-- [ ] **Teste:** ler no web → o ✓✓ do desktop muda sem recarregar; ler no desktop → o web mostra "Visualizada"
-
-### 3.9 "Últimas", botões de rolagem e *links* (FC-310, FC-311, MSG-03, MSG-05, MSG-11)
-- [ ] Linha "Últimas" com as 5 regras do web (fixada ao abrir; fica até sair; com a janela sem foco, sobe para a mensagem nova)
-- [ ] Abrir com a primeira não lida no topo; sem não lidas, no fim
-- [ ] "Ir para o final" longe do fim; "Há novas mensagens" quando chegar mensagem longe do fim
-- [ ] Rolar ao fim sozinho só se estava perto do fim
-- [ ] *Links* com as regras de `parseLinks` (`www.` ganha `https://`); abrir no navegador só `http`/`https` (#56)
-
-### 3.10 Digitando e gravando (FC-312, ENV-15, ENV-16)
-- [ ] Ao digitar texto: `POST /conversa/digitando {id}`, no máximo 1 a cada 2,5 s (o último adiado)
-- [ ] Receber WS 4/5; ignorar o meu; expirar em 4 s; sumir ao chegar mensagem
-- [ ] Textos do web ("Digitando...", "Ana está digitando...", "Ana e Beto estão digitando...", "… e outras N pessoas…"; "Gravando áudio..." com prioridade)
-
-### 3.11 Abrir por *link* e teclado (FC-314, FC-316, CON-12, ENV-12)
-- [ ] Abrir pela notificação ou por `conversa://` → recarregar as mensagens; `?mensagem=` vai à mensagem (7.5)
-- [ ] Letra digitada fora do campo vai para o campo (regras do web, doc 03 §7.1)
-- [ ] Foco no campo ao trocar de conversa; Esc fecha painéis
+- [ ] **S2 + S18** (bloqueia) — FC-609, FC-112, FC-215 — enquanto isso: regra D14 (2.17) e presença pelo 63 (2.16); quando resolver: **remover a regra D14** ⛔ depende do servidor
+- [ ] **S13** (bloqueia) — FC-111, FC-202 — enquanto isso: só o token; aviso ~15 min antes do `exp`; login de novo ao vencer (um por dia; a senha nunca é guardada) ⛔ depende do servidor
+- [ ] **S4** 🔒 — FC-403, FC-703, FC-902 — enquanto isso: defesa em profundidade; tela só por ação explícita ⛔ depende do servidor
+- [ ] **S45** 🔒 — FC-403, FC-400 — enquanto isso: `^[0-9a-f]{64}$` e SHA-256 conferido ⛔ depende do servidor
+- [ ] **S22** 🔒 — FC-215 — enquanto isso: mandar só a conversa aberta (o servidor não confere) ⛔ depende do servidor
+- [ ] **S28** 🔒 — FC-814, FC-506, FC-902 — enquanto isso: conferir no cliente o que o servidor deixa passar ⛔ depende do servidor
+- [ ] **S43** (atrapalha forte) — FC-205, FC-605, FC-309 — enquanto isso: recarregar `/conversas` ao focar e a cada ~2 min; apagar toasts das conversas zeradas ⛔ depende do servidor
+- [ ] **S44** — FC-706, FC-710 — enquanto isso: toque de 45 s e nada de recusar com o usuário longe (E1) ⛔ depende do servidor
+- [ ] **S3, S47** — FC-113, FC-603 — enquanto isso: WS 2 como gatilho com *debounce*; toast chaveado por `mensagem_id` ⛔ depende do servidor
+- [ ] **S48** — FC-703, FC-709, FC-729 — enquanto isso: publicar só depois do próprio `entrar` (ou só o áudio, mudo, na pré-conexão); parar no 54 com o meu id ⛔ depende do servidor
+- [ ] **S17** — FC-316, FC-204 — enquanto isso: o FC-316 (3.12) ⛔ depende do servidor
+- [ ] **S11** — FC-705, FC-712 — enquanto isso: `tipo` como o web; sair no 55 se ninguém mais "Entrou" ⛔ depende do servidor
+- [ ] **S12** — FC-108 — enquanto isso: *fixtures* reais e revisão semanal do contrato ⛔ depende do servidor
+- [ ] **S14** — FC-200 — enquanto isso: "aguarde"; nunca relogar em laço ⛔ depende do servidor
+- [ ] **S7** — FC-203, FC-109 — enquanto isso: "E-mail já cadastrado" pelo texto do 500 ⛔ depende do servidor
+- [ ] **S8** — FC-210, FC-211 — enquanto isso: aviso de falha parcial ⛔ depende do servidor
+- [ ] **S9** — FC-308 — enquanto isso: uma chamada por mensagem ⛔ depende do servidor
+- [ ] **S41** — FC-702 — enquanto isso: oferta 1 s depois do primeiro candidato do TURN ⛔ depende do servidor
+- [ ] **S27** — FC-221, FC-309, FC-521 — enquanto isso: bot fora da confirmação e da chamada ⛔ depende do servidor
+- [ ] **S10** — FC-105, FC-419 — enquanto isso: `GET /recursos` ⛔ depende do servidor
+- [ ] **S49** (indiferente) — FC-905 — enquanto isso: *releases* do GitHub ⛔ depende do servidor
+- [ ] **S46** (indiferente) — FC-112 — enquanto isso: *ping* próprio de 20 s ⛔ depende do servidor
+- [ ] **S16** — FC-204 — enquanto isso: prévia montada no cliente ⛔ depende do servidor
+- [ ] **S15** (indiferente) — FC-212 — enquanto isso: "Sair do grupo" com o próprio vínculo ⛔ depende do servidor
+- [ ] **S19** — FC-217 — enquanto isso: mandar só anexo próprio e concluído ⛔ depende do servidor
+- [ ] **S20** (raro) — FC-725 — enquanto isso: abrir o `conversa_id` que vier; avisar no 403 ⛔ depende do servidor
+- [ ] **S21, S42** — FC-811, FC-225 — enquanto isso: guardar no banco local; ignoradas no cliente ⛔ depende do servidor
+- [ ] **S25** — FC-521 — enquanto isso: mensagens do servidor ⛔ depende do servidor
+- [ ] **S26** (indiferente) — FC-800 — enquanto isso: `pendente` ⛔ depende do servidor
+- [ ] **S29, S30, S39** 🔒 (indiferente) — FC-812, FC-815 — enquanto isso: telas de administração como o web ⛔ depende do servidor
+- [ ] **S31, S32, S33** — FC-223, FC-318 — enquanto isso: reler a pasta inteira no WS 67 ⛔ depende do servidor
+- [ ] **S34** — FC-222 — enquanto isso: reler contatos de novo depois de alguns segundos (a conferir) ⛔ depende do servidor
+- [ ] **S35** (indiferente) — FC-813 — enquanto isso: o app nasce depois da junção ⛔ depende do servidor
+- [ ] **S36** 🔒, **S37** — FC-319, FC-528 — enquanto isso: User-Agent próprio e cache; JSON sem `null` ⛔ depende do servidor
+- [ ] **S38** (indiferente) — FC-423 — enquanto isso: mostrar como o servidor manda ⛔ depende do servidor
+- [ ] **S40** 🔒 — FC-817 — enquanto isso: senhas nunca voltam à tela ⛔ depende do servidor
+- [ ] **S5** (indiferente) — FC-417, FC-509 — enquanto isso: pacote embutido ⛔ depende do servidor
 
 ---
 
-## Etapa 4 — Anexos e mídia
-
-### 4.1 Upload (FC-400, ANX-02)
-- [ ] SHA-256 em *streaming* (`THashSHA2` por blocos, sem carregar o arquivo inteiro) (#54)
-- [ ] `PUT /anexo {identificador, tipo, nome (≤ 255), extensao (≤ 10, minúscula), tamanho}`; acima de 1 GiB nem começa
-- [ ] Resposta "não existe" → URL assinada de upload (vale 300 s)
-- [ ] Resposta "já existe" → `id` (texto) + URL de leitura → pular o upload
-- [ ] `PUT` do arquivo na URL assinada em *streaming* (`TFileStream`), sem `Authorization`, com `Content-Length` e progresso
-- [ ] `POST /anexo/confirmar?identificador=` (na *query*)
-- [ ] URL vencida (403 do MinIO) → pedir outra uma vez
-- [ ] Tudo dentro da fila de envio (sobrevive a fechar o app); identificador gravado assim que sobe
-- [ ] **Teste:** um arquivo de 200 MB sobe sem estourar a memória; o mesmo arquivo de novo não sobe
-
-### 4.2 Anexar e enviar (FC-401, FC-402, ANX-01, ANX-03)
-- [ ] Botão "Anexar" ("+") → seletor de arquivos múltiplo (transplantar o visual da fila de `legado/src/chat/chat/frames/chat.editor.anexo*`)
-- [ ] Fila acima do campo na **ordem escolhida** (#51): miniatura (imagem), ícone + nome + tamanho (B/KB/MB/GB), "Remover"
-- [ ] Tipo por MIME/assinatura: `image/*` → 2; `audio/*` → 4; gravação → **5**; resto → 3 (vídeo = 3 com extensão)
-- [ ] Ordem dos conteúdos: [encaminhados] → texto → figurinha → arquivos (até a decisão do FC-416)
-- [ ] Erro em qualquer upload cancela a mensagem inteira (como o web)
-- [ ] Barra de envio na bolha otimista (nome e progresso)
-
-### 4.3 URLs assinadas e cache (FC-403, ANX-14)
-- [ ] `GET /anexo?identificador=` → `{url}`; cache da URL até 1 min antes dos 600 s
-- [ ] Validar o identificador (`^[0-9a-f]{64}$`) antes de qualquer uso como nome de arquivo (#26)
-- [ ] Download para temporário → validar (tamanho; assinatura do tipo) → renomear para `cache\<identificador>` em `%LOCALAPPDATA%`
-- [ ] Imagem/arquivo com URL vencida → pedir outra e tentar uma vez
-- [ ] Na primeira execução da nova base, ignorar o cache do app antigo (envenenado com JSON, #9)
-- [ ] Cota e limpeza do cache (LRU) (FC-955)
-
-### 4.4 Imagens e vídeos (FC-404, FC-408, ANX-04, ANX-05)
-- [ ] Bolha de imagem (proporção preservada, hora sobre a imagem; com texto, bolha padrão)
-- [ ] Visualizador (transplantar `legado/src/visualizadormidia/*`, sem `FreeAndNil(Self)`): galeria da conversa (sem ocultas), miniaturas, ←/→, roda e duplo clique para zoom, +/−, legenda, "Copiar imagem (Ctrl+C)", Esc
-- [ ] GIF/WebP/SVG pelo Skia do Delphi, decidindo pela `extensao` do conteúdo (#87)
-- [ ] Vídeo na bolha: primeiro quadro + play; reprodução no visualizador
-- [ ] "Baixar", "Abrir com…", "Copiar"
-
-### 4.5 Áudio (FC-405, ANX-10)
-- [ ] *Player* único: um áudio por vez; para ao sair da conversa e ao entrar em chamada
-- [ ] Bolha de áudio: play/pause, barra com arraste, `mm:ss` (#57); nome do arquivo (tipo 4) ou só o *player* (tipo 5)
-- [ ] Tocar as gravações Opus/WebM do web (conferir o decodificador escolhido)
-- [ ] Download sob demanda no primeiro *play*
-- [ ] Áudio de outro não ouvido: destaque verde; primeiro *play* → `POST /mensagem/reproduzir {conversa, mensagem}`
-
-### 4.6 Gravação de áudio (FC-406, ANX-11, ENV-16)
-- [ ] Segurar o microfone ≥ 300 ms e soltar → envia; menos de 1 s descarta com aviso
-- [ ] Clique curto (ou arrastar para cima) → modo travado com "Descartar", tempo, "Pausar gravação"/"Continuar gravação", "Ouvir gravação", "Enviar áudio"
-- [ ] Arrastar para o lado → cancelar
-- [ ] Formato real e declarado (Opus/WebM ou M4A/AAC), `audio-<timestamp>.<ext>`, **tipo 5**
-- [ ] `POST /conversa/gravando {id}` a cada 2,5 s
-- [ ] Sem microfone ou com o acesso bloqueado na Privacidade do Windows → mensagem clara com atalho para `ms-settings:privacy-microphone`
-- [ ] Trocar de conversa para a gravação (#48)
-
-### 4.7 Arquivos, download e abrir (FC-407, ANX-09)
-- [ ] Bolha de arquivo: ícone pela extensão (`SHGetFileInfoW`, #98), nome, "Baixar"/"Abrir" (sem o "10 KB" falso, #50)
-- [ ] Baixar: para `Downloads\Conversa` (ou "Salvar como"), nome sanitizado (sem `..`, separadores), **copiar** do cache (nunca mover)
-- [ ] Mark-of-the-Web (`Zone.Identifier`) no arquivo salvo; aviso para `.exe/.bat/.cmd/.lnk/.js/.vbs/.ps1/.msi`
-- [ ] Aviso "Salvo em Downloads\Conversa" com "Abrir" e "Abrir pasta"
-
-### 4.8 Transcrição (FC-409, ANX-12)
-- [ ] Abaixo dos áudios (4 e 5): estado inicial de `transcricao_status`/`transcricao`
-- [ ] "Transcrever" → `PUT /anexo/transcricao {identificador}`; "Transcrevendo…" → `GET` a cada 3 s
-- [ ] Resultado em todas as mensagens com o mesmo anexo; "(nenhuma fala reconhecida)"; erro com "Tentar de novo"
-- [ ] Esconder o botão se o servidor não tiver transcritor (400 de configuração; S10)
-
-### 4.9 Arrastar, soltar e colar (FC-410, FC-411, GER-04, ENV-11, ENV-09)
-- [ ] Arrastar arquivos do Explorer sobre a conversa → camada "Solte para enviar o arquivo" → entram na fila
-- [ ] Soltar sobre o campo → entram na fila
-- [ ] Colar (Ctrl+V, Shift+Insert, menu): imagem → `print-<ms>.png` no temporário; arquivos copiados no Explorer (`CF_HDROP`); texto com mais de 10 linhas → "Inserir código"; texto com cara de código → cercado
-- [ ] Temporários apagados depois do envio (#52)
-
-### 4.10 Extras de mídia (FC-412, FC-413, FC-414)
-- [ ] PDF: visualizador (WebView2 com o arquivo local) ou o app padrão
-- [ ] HTML: abrir no navegador padrão a partir de arquivo temporário
-- [ ] Rede tarifada: "Clique para carregar" (opcional)
-
-### 4.11 Campo de mensagem rico (FC-415, FC-416, ENV-21)
-- [ ] Escrever o ADR com a decisão: **simplificado** (fila + texto, enviado como [anexos…, texto]) agora × **completo** (blocos intercalados, igual ao web) ⛔ decisão do responsável
-- [ ] Simplificado: faixa de peças acima do campo na ordem de inserção; envio = peças + texto por último
-- [ ] Completo: modelo de blocos (texto ↔ peça); inserir peça no cursor; Backspace no início do bloco remove a peça anterior; envio na ordem
-- [ ] Figurinha e gravação com o campo vazio vão na hora; com algo escrito, entram como peça
-- [ ] **Teste:** enviar [texto, imagem, texto, figurinha] e conferir a mesma ordem no web
-
----
-
-## Etapa 5 — Notificações e integração com o Windows
-
-### 5.1 Mecanismo (FC-600, D12, WIN-05)
-- [ ] Protótipo do toast nativo (FMX `TNotificationCenter` ou WinRT): AppUserModelID e atalho no Menu Iniciar
-- [ ] Testar com "não perturbe", tela cheia e a Central de Notificações
-- [ ] Decidir: mensagens por toast nativo; chamada recebida por janela própria no topo (transplantar `legado/src/notificacao/Conversa.Notificacao.Item.Chamada.*`, fechando pelo gerenciador depois do *handler*, #7)
-- [ ] Registrar a decisão (ADR ou histórico)
-
-### 5.2 Notificação de mensagem (FC-601, FC-602, NOT-01, NOT-02)
-- [ ] `TSyncManager` avisa as conversas com mensagem nova de outra pessoa → `TNotificador`
-- [ ] Uma notificação por conversa (substituída a cada lote): título = remetente (ou "Nova mensagem"), corpo = resumo do web por tipo, avatar, `HH:mm`
-- [ ] Regras: nada com a conversa aberta e a janela ativa; nada em arquivadas; um som por lote; com o usuário ausente, a notificação espera
-- [ ] Clique → restaurar a janela e abrir a conversa recarregando
-- [ ] **Teste:** app na bandeja + mensagem pelo web → notificação; clique abre a conversa certa
-
-### 5.3 Fechar e agir (FC-603, FC-604, NOT-03)
-- [ ] Fechar ao zerar o contador da conversa, ao arquivar e ao abrir a conversa
-- [ ] Ações "Responder" (entra na fila de envio) e "Marcar como lida" (se o mecanismo permitir)
-
-### 5.4 Sons, "não perturbe", inicialização (FC-605, FC-606, FC-607, WIN-06, WIN-07, WIN-08)
-- [ ] Sons de mensagem, toque e chamando (os mesmos arquivos do web) como recursos, tocados fora da thread da interface
-- [ ] Mudo global e por conversa
-- [ ] "Não perturbe" no menu da bandeja (com prazo) + respeito ao "Não incomodar" do Windows (`SHQueryUserNotificationState`)
-- [ ] "Iniciar com o Windows" (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, com `--minimizado`), desligável
-
-### 5.5 Barra de tarefas (FC-608, WIN-11, WIN-15)
-- [ ] Contador sobre o ícone (transplantar `legado/lib/windows/Conversa.Windows.Overlay.pas` com `DeleteObject`, #41), sem arquivadas, "99+"
-- [ ] Descrição acessível ("3 mensagens não lidas")
-- [ ] `FlashWindowEx` em mensagem nova com a janela sem foco; contínuo em chamada recebida
-
-### 5.6 Desktop × celular (FC-609, D13, #15)
-- [ ] `WTSRegisterSessionNotification`: ao bloquear a sessão, fechar o WebSocket e passar ao *polling*; ao desbloquear, reconectar e ressincronizar
-- [ ] `WM_POWERBROADCAST`: ao suspender, fechar; ao voltar, reconectar
-- [ ] Inatividade (`GetLastInputInfo`, sem *poll* de 100 ms): depois de N minutos (padrão 10, configurável), fechar; ao voltar, reconectar
-- [ ] **Teste:** com o desktop aberto e a sessão bloqueada, uma mensagem gera push no celular (app Android); ao desbloquear, o desktop recupera tudo ⛔ depende do FCM no Android/servidor
-- [ ] Remover este paliativo quando o servidor tiver S2/S18
-
-### 5.7 Protocolo e privacidade (FC-610, FC-612, WIN-28, CFG-04)
-- [ ] Registrar o protocolo `conversa://` (por usuário); repassar à instância aberta
-- [ ] Tela "Privacidade do Windows": estado de microfone, câmera e notificações, com botões para `ms-settings:`
-
----
-
-## Etapa 6 — Chamadas
-
-> Depende do protótipo e do ADR 0002 (0.8).
-
-### 6.1 Gerenciador de chamadas (FC-701)
-- [ ] `IChamadasApi` (as rotas do §9.2) para o gerenciador (interface, para os testes usarem um falso)
-- [ ] Estados `Ocioso`, `Chamando`, `Recebendo`, `Conectando`, `EmAndamento`, `Encerrando`; despacho numa vez única; geração conferida na volta de cada chamada de rede
-- [ ] Estado publicado no barramento: chamada, participantes, tipo, quem ligou, mídia local, microfone, câmera, duração, modo de exibição
-- [ ] Única fonte dos eventos 51–57 e das pendentes; liga o "WebSocket sempre ligado durante a chamada" (sem o paliativo do 5.6)
-- [ ] `Encerrar()` idempotente: mídia → toque → notificações → janela → estado
-- [ ] Testes de **todas** as transições (51 duplicado, 51 depois do 52, o meu 54 durante o atender, 52 durante o entrar, desligar durante o iniciar, 55 sem 52, pendente repetida…)
-
-### 6.2 Mídia (FC-702, FC-703, FC-704, ADR 0002)
-- [ ] Implementar `IMidiaChamada` com a opção escolhida (A: janela WebView2 com a página de chamada embutida e a ponte; B: libwebrtc)
-- [ ] ICE: `GET /api/ice` a cada conexão, `relay`, *gathering* ≤ 5 s (na opção A, conferir que a página faz)
-- [ ] Retentativas de WHEP (áudio 12 × 0,8 s, vídeo 40 × 1 s); sincronização a cada 4 s; republicar e reassinar em falha
-- [ ] Codec gravável (H264/VP9) e Opus; cancelamento de eco, supressão de ruído e ganho automático
-- [ ] Vídeo **desligado por padrão**; tela só por ação explícita (#1)
-- [ ] **Teste:** a gravação aparece no MediaMTX
-
-### 6.3 Iniciar (FC-705, CHA-01)
-- [ ] Botões "Chamada de voz" e "Chamada de vídeo" no cabeçalho; "Ligar de novo" na bolha de chamada e no histórico
-- [ ] Participantes: direta = [eu, outro]; grupo = `GET /conversa/usuarios` (todos, inclusive eu)
-- [ ] `PUT /chamada/iniciar {tipo, usuarios:[{id}], conversa_id}` → publicar
-- [ ] Janela "Chamando..." + som de chamando em loop
-- [ ] "Já existe uma chamada em andamento"; desfazer se a API falhar
-- [ ] Cancelar enquanto chama: `POST /chamada/cancelar {id}`; 45 s sem atender → cancelar
-
-### 6.4 Chamada recebida (FC-706, FC-707, CHA-03, CHA-04, CHA-05)
-- [ ] WS 51 → `GET /chamada/dados?id=` → `Recebendo`
-- [ ] Janela no topo sem roubar o teclado: "<nome> está ligando...", "Vídeo + Áudio"/"Somente Áudio", "Recusar", "Atender", "Atender só assistindo" (vídeo)
-- [ ] Toque em loop (só para ao atender, recusar, encerrar remoto, outro aparelho ou 30 s); `FlashWindowEx`
-- [ ] 30 s sem resposta → `POST /chamada/recusar {id, nao_atendeu:true}`
-- [ ] Atender: mídia vídeo+áudio → só áudio → só recepção → `POST /chamada/entrar {id}` → publicar → assinar os outros
-- [ ] Recusar: **um** `POST /chamada/recusar {id}`; "×" só esconde
-
-### 6.5 Regras automáticas (FC-708, FC-709, FC-710)
-- [ ] 51 durante outra chamada ou toque → `recusar {nao_atendeu:true}` sem tocar
-- [ ] 51 da minha própria chamada ou duplicado → ignorar; 51 da chamada atual (participante adicionado) → só sincronizar
-- [ ] 53/54 com o **meu** `usuario_id` enquanto toca → parar e voltar a `Ocioso`, sem REST
-- [ ] Ao conectar, reconectar e voltar da suspensão: `GET /chamadas/pendentes` (sem `usuarios`); > 25 s → `recusar {nao_atendeu:true}`; senão, tocar
-
-### 6.6 Durante a chamada (FC-711, FC-712, CHA-09, CHA-10)
-- [ ] 54 de outro: se `Chamando` → `EmAndamento` + cronômetro; assinar quem entrou
-- [ ] 55: remover o *peer* → `GET /chamada/dados` → se ninguém mais "Entrou", sair (`POST /chamada/sair`; o servidor não manda 52)
-- [ ] 53 em 1:1 → encerrar; 52 → encerrar
-- [ ] A cada 4 s em `EmAndamento`: `GET /chamada/dados` e reconectar quem caiu
-- [ ] "Sair da chamada" único para janela, barra e miniatura da barra de tarefas
-
-### 6.7 Áudio e dispositivos (FC-713, CHA-11, CHA-23, WIN-30)
-- [ ] Microfone (mute por *flag*, sem fechar o dispositivo), saída de áudio, câmera
-- [ ] Escolha de microfone, saída e câmera lembrada; seguir o dispositivo de comunicação padrão; reagir a fone conectado/desconectado
-- [ ] Parar qualquer áudio de mensagem ao entrar em chamada
-
-### 6.8 Janela e controles (FC-714, CHA-11, CHA-13)
-- [ ] Janela flutuante (arrastável pelo cabeçalho, redimensionável, mínimo 320×240, "Sempre no topo" opcional), no monitor da janela principal
-- [ ] Cabeçalho: "Chamando..."/"Em chamada"/"Encerrando...", duração `mm:ss`/`hh:mm:ss` (atualizada a cada 1 s), tipo, "N pessoas"
-- [ ] Controles: microfone, câmera, saída, tela, adicionar, chat, sair; vermelhos quando desligados (cores do FMX); `Hint` e estado lido pelo Narrador
-- [ ] Atalhos (ex.: Ctrl+D microfone, Ctrl+E câmera); botões na miniatura da barra de tarefas (`ThumbBarAddButtons`)
-- [ ] Indicador na janela principal ("Toque para voltar à chamada", com a duração) que reabre a janela
-- [ ] **Teste:** atender e desligar só pelo teclado
-
-### 6.9 Histórico de chamadas (FC-715, CHA-22)
-- [ ] `GET /chamadas?participante=0&de=&ate=` → `ChamadaHistoricoItem` (sem filtro 25, com período até 250)
-- [ ] Abas "Todas"/"Perdidas" (perdida = recebida em que eu não entrei; o status 5 nunca é gravado)
-- [ ] Busca por contato; período
-- [ ] Agrupar "Hoje"/"Ontem"/`dd/MM/aaaa` pelo dia local
-- [ ] Item (transplantar o visual de `legado/src/chamada/Conversa.Chamada.Listagem.Item.*`): avatar ("Grupo (N)"), seta efetuada/recebida, hora, "Vídeo"/"Áudio" · duração ou status, cores do FMX
-- [ ] Clique → abrir a conversa; "Ligar novamente"
-
-### 6.10 Vídeo (FC-716, CHA-12, CHA-16)
-- [ ] Câmera (padrão de desktop do web: 720p, 24 fps)
-- [ ] Grade (1/2/3/4 colunas), destaque, tela única; duplo clique destaca; F11 tela cheia
-- [ ] "Ativar vídeo" → `POST /chamada/video {id}` (proteger contra clique duplo)
-- [ ] WS 56: já em vídeo → reassinar; senão, "<nome> ativou o vídeo" com "Apenas assistir"/"Transmitir também" (15 s → "Apenas assistir")
-
-### 6.11 Extras de chamada (FC-717 a FC-723)
-- [ ] Adicionar participante: "Adicionar à chamada" → `PUT /chamada/usuario` um por vez
-- [ ] Compartilhar a tela por ação explícita: seletor de monitor/janela, indicador permanente, WS 57 `{acao:"tela"}`
-- [ ] Chat da chamada: grupo criado no primeiro clique no campo (`PUT /chamada/chat`, WS 57 `{acao:"chat"}`); painel lateral com a tela de chat
-- [ ] Indicador de fala (> 0,02, segura 400 ms) → anel verde
-- [ ] Somente recepção: "Ativar microfone"/"Ativar câmera"
-- [ ] Tela e ponteiro remotos (WS 57): tela em destaque; ponteiros com nome e cor; enviar o ponteiro pelo mouse
-- [ ] Qualidade (aba "Chamadas"): ruído, eco, ganho, 32/64/128 kbps, resolução, fps, banda, prioridade da tela
-
-### 6.12 Matriz de testes manuais (FC-724)
-- [ ] Criar `docs/testes/chamadas.md` com a matriz (rede, suspensão, bloqueio, Bluetooth, fone, 1:1, grupo de 4, upgrade, adicionar, atender em outro aparelho, gravação)
-- [ ] Rodar a matriz contra o servidor de desenvolvimento com o outro lado no web
-
----
-
-## Etapa 7 — Ações sobre mensagens
-
-### 7.1 Menu de ações (FC-500, ENV-20)
-- [ ] Clique direito na bolha → reações rápidas 👍 ❤️ 😂 😮 😢 👏 🔥 + "Mais emojis" + "Responder", "Responder no privado" (grupo, de outro), "Encaminhar", "Copiar", "Ocultar" (minha)
-- [ ] **Ctrl + clique direito** → só a barra de reações, centrada no clique
-- [ ] Botão de ações (seta) ao passar o mouse, ao lado da bolha; fecha com clique fora, Esc e rolagem
-- [ ] Sem menu para chamada, oculta e mensagem sem id real; sem "Encaminhar" em votação
-
-### 7.2 Reações (FC-501, ENV-17)
-- [ ] `PUT /mensagem/reacao {mensagem_id, emoji}` (alterna), otimista
-- [ ] Chips abaixo da bolha (emoji + contagem; destaque se eu reagi; clique alterna); *tooltip* com foto, nome e hora de quem reagiu
-- [ ] No máximo 5 emojis diferentes por pessoa ("Você já reagiu com 5 emojis nesta mensagem.")
-- [ ] 5 chips à mostra + "+N" (com a lista dos demais)
-- [ ] WS 7 (relê a mensagem, se estiver no banco); seletor completo de emoji (≤ 10 *code points*)
-
-### 7.3 Responder (FC-502, ENV-06)
-- [ ] "Responder" no menu (e atalho); barra acima do campo com nome, resumo e "×"
-- [ ] `mensagem_referencia {tipo:1, origem_mensagem_id}`; a otimista já mostra a citação; a gravação também responde
-
-### 7.4 Ocultar (FC-503, ENV-18, ENV-14)
-- [ ] Confirmação: "Ocultar mensagem" / "Ela continua na conversa, marcada como oculta." / "Ocultar" (perigo) / "Cancelar"
-- [ ] `DELETE /mensagem?id=` → com `excluida_em`: oculta; sem: removida (agendada)
-- [ ] Agendada futura: "Cancelar mensagem agendada" / "Ela não será enviada." / "Cancelar envio" / "Voltar"
-
-### 7.5 Citação e ir para a mensagem (FC-504, FC-505, FC-520, MSG-19, MSG-06)
-- [ ] Bloco de citação (remetente · hora, ou "Encaminhado de <nome>"; conteúdos da original); recursivo até 5 níveis
-- [ ] Encaminhada não repete conteúdos iguais (`semCopiasDaReferencia`), inclusive nos níveis aninhados
-- [ ] Clique na citação → ir para a original: buscar o contexto (30/30, senão 120/120), centralizar, destacar 1,2 s; de outra conversa (se participo) → abrir aquela conversa
-- [ ] Erro → "Não foi possível localizar esta mensagem no contexto da conversa."
-
-### 7.6 Encaminhar, copiar e responder no privado (FC-506, FC-507, FC-512)
-- [ ] "Encaminhar mensagem" com busca (conversas exceto a de origem + contatos sem direta)
-- [ ] `PUT /mensagem` no destino com os conteúdos copiados (1..n) e `{tipo:2, origem_mensagem_id}`; contato sem conversa → criar a direta
-- [ ] Copiar: texto (com seleção parcial) e imagem (PNG) (#49)
-- [ ] "Responder no privado": abrir/criar a direta com o remetente, com a mensagem pendente como encaminhada
-
-### 7.7 Menções (FC-508, ENV-05, MSG-12)
-- [ ] "@" + texto → até 6 contatos/membros (↑/↓, Enter/Tab, Esc)
-- [ ] Inserir "@Nome" destacado; guardar o id; no envio, `@[Nome](id)` ("@Ana" não casa com "@Anabela")
-- [ ] Render `@[Nome](id)` → `@Nome` com cartão no *hover* e clique que abre a direta
-- [ ] Testes portados de `mencoesTexto.ts`
-
-### 7.8 Figurinhas (FC-509, ENV-04)
-- [ ] Embutir os 24 JSON de `conversa-web/public/figurinhas/**` como recurso (o servidor não serve, S5)
-- [ ] Seletor por pacote no "+"; clique envia tipo 7 `pacote/nome`
-- [ ] Bolha de 160 px com Skottie (Skia do Delphi); animar só visível; falha → "Figurinha"
-
-### 7.9 Código e Markdown (FC-510, FC-511, MSG-15)
-- [ ] Porte de `codeBlocks.ts` com testes
-- [ ] Bloco de código: cabeçalho com a linguagem, "Copiar" → "Copiado!", destaque de sintaxe (tokenizador próprio), recolher acima de ~240 px ("Expandir código"/"Recolher código")
-- [ ] ` ```md ` → Markdown renderizado, com "Visualizar"/"Código"
-- [ ] ` ```mermaid ` → WebView2 isolado com mermaid.js embutido, ou só o código (P2)
-
-### 7.10 Detalhe de status e agendamento (FC-513, FC-514)
-- [ ] *Hover* de 300 ms (e clique) no ✓ → `GET /mensagem/status/detalhe?id=` (datas): direta "Enviada/Recebida/Visualizada/Ouvida/Oculta/Aguardando"; grupo "Visualizada por (N)", "Recebida por (N)", "Aguardando (N)"
-- [ ] "Agendar mensagem" (data e hora; padrão amanhã 08:00; ≥ 5 min; ≤ 1 ano) → `visivel_em` em ISO UTC
-- [ ] Agendadas fora do chat: relógio com o número ao lado do microfone; "Mensagens agendadas" com horário, resumo e "Cancelar"; na hora, entra no chat
-
-### 7.11 Pequenos extras (FC-515, FC-519)
-- [ ] Atalhos `:)` → 🙂 (tabela do `emojiAtalhos.ts`), só como palavra solta e fora de código
-- [ ] Seletor de emoji próprio (a tabela `legado/src/chat/chat/chat.emoji.pas`), sem `SendInput`
-- [ ] "Inserir código" (linguagem + texto monoespaçado; Ctrl+Enter envia; Esc cancela)
-- [ ] Rascunho por conversa (texto com menções, anexos, resposta pendente) no banco; restaurar ao abrir; apagar ao enviar e no "Sair da conta"
-
-### 7.12 Votação (FC-516, FC-517, FC-518, MSG-20, ENV-22)
-- [ ] Repositório de enquetes com cache por id e leituras simultâneas deduplicadas; WS 62 relê só o que está em cache/na tela
-- [ ] Bolha: "Carregando votação..."; "📊 <pergunta>"; "Escolha uma opção"/"Escolha uma ou mais opções"; círculo ou quadrado + ✓; contagem; barra `round(votos / total_votantes × 100)%`; nomes dos votantes; "1 pessoa votou"/"N pessoas votaram"
-- [ ] Votar: `POST /enquete/votar {enquete_id, opcoes:[lista completa]}`; desabilitar durante o voto; erro "Não foi possível votar"
-- [ ] Data final: "· encerra hoje 18:00"; "Definir/Alterar data final", "Tirar data" (`PATCH /enquete`); "Encerrar votação" com confirmação (`POST /enquete/encerrar`); encerrada: "🔒 Votação encerrada <quando>", 🏆 na mais votada
-- [ ] Votação oculta revelada → resumo só de leitura
-- [ ] Criar: "+" → "Votação" (só em grupo) → "Nova votação" (Pergunta ≤ 300, Opções 2–12 ≤ 200, "Permitir várias escolhas", "Definir data final") → `PUT /enquete`
-- [ ] **Teste:** criar no desktop, votar no web → a barra atualiza no desktop sem recarregar
-
----
-
-## Etapa 8 — Atividades, pesquisa, perfil e configurações
-
-### 8.1 Atividades (FC-800, ATV-01, ATV-02)
-- [ ] Item "Atividades" na barra lateral: `GET /atividades?antes=0&limite=30`, paginação, "Hoje"/"Ontem"/data
-- [ ] Item: avatar com selo, "**autor** descrição", "em <grupo>", prévia, hora, "Nova"; clique → mensagem ou conversa
-- [ ] Contador: `GET /atividades/novas` ao conectar e a cada WS 61 (`99+`); abrir → `POST /atividades/vistas`
-- [ ] Vazio: "Nenhuma atividade ainda." / "Reações, respostas, menções e chamadas perdidas aparecem aqui."
-
-### 8.2 Pesquisa (FC-801, PES-01, PES-02)
-- [ ] Na conversa (Ctrl+F): `GET /pesquisar?texto=&conversa=<id>` → resultados → ir para a mensagem
-- [ ] Global (Ctrl+Shift+F): `GET /pesquisar?texto=&conversa=0`, agrupado por conversa, termo destacado **sem interpretar HTML**
-- [ ] "Pesquisando…" / "Nenhum resultado encontrado."
-
-### 8.3 Perfil (FC-802, FC-803, AUT-06, AUT-07, AUT-08, AUT-10)
-- [ ] Nome e e-mail → `PATCH /usuario {id, nome, email}` → "Dados atualizados com sucesso."
-- [ ] Senha: atual, nova (≥ 6), confirmação → `POST /alterar-senha {senha_atual, senha}`; mensagens do web (acentuadas)
-- [ ] Avatar: seletor de arquivo (ou arrastar) → recorte quadrado 256×256 → JPEG 85% → upload → `PATCH /usuario {id, avatar_anexo_id}`; remover → `null`
-- [ ] Perfil de outro usuário: foto, nome, "E-mail", "Telefone" ("Não informado"), "Ver anexos", "Ligar"
-
-### 8.4 Configurações (FC-804 a FC-810)
-- [ ] Janela/painel "Configurações" (Ctrl+,): Usuário, Servidor, Notificações e sons, Inicialização, Dispositivos, Privacidade do Windows, Chamadas, Voip, Sistema*, Acessos*, Sobre
-- [ ] Tema: claro / escuro / seguir o Windows (`AppsUseLightTheme` + `WM_SETTINGCHANGE`)
-- [ ] Dispositivos: sessão atual + microfones, saídas e câmeras, com escolha
-- [ ] Atalhos de teclado e a tabela no "Sobre" (WIN-12)
-- [ ] `GET /usuario/permissoes` → mostrar Sistema (`parametros`) e Acessos (`permissoes`) só para quem tem
-- [ ] Sistema: `GET/PATCH /parametros` (Firebase, forçar relay, dias de gravação, transcritor), só o que mudou
-- [ ] Acessos: `GET /permissoes` → tabela usuário × permissão com busca; `PUT`/`DELETE /permissao/usuario`; aviso real do web
-- [ ] Zoom (Ctrl+= / Ctrl+− / Ctrl+0 e Ctrl+roda) sem mudar o tamanho da janela; formatos pt-BR fixos
-- [ ] "Sobre": versão, data do build, servidor conectado, licenças de terceiros, "Copiar diagnóstico", "Abrir pasta de logs"
-
-### 8.5 Anexos da conversa (FC-809, ANX-13)
-- [ ] "Ver anexos" (perfil e painel do grupo): `GET /anexos?conversa=&direcao=&tipos=2,3,4,5&antes=&limite=60`
-- [ ] Filtros Todos/Enviados/Recebidos e Todos/Imagens/Arquivos/Áudios/Gravações; grade de imagens; lista dos demais; "Abrir mensagem", "Baixar"; paginação
-
----
-
-## Etapa 9 — Extras e distribuição (avaliar antes de fazer)
-
-- [ ] Janela de conversa separada (CON-10, WIN-16): mesmo processo, mesmo WebSocket e banco, 900×700, posição lembrada
-- [ ] Ramal SIP — configuração: `GET /sip`; `PUT /sip` (se não existe) ou `PATCH /sip {id, …}`
-- [ ] Ramal SIP — protótipo: pilha nativa sobre WSS ou WebView2 com `sip.js`; discador flutuante; integração com a chamada recebida
-- [ ] Cores personalizadas (CFG-05)
-- [ ] Instalador por usuário (Inno Setup ou MSIX): atalho no Menu Iniciar (AUMID), WebView2 *bootstrapper* (se a opção A), dependências, "Iniciar com o Windows", desinstalação limpa
-- [ ] Versão automática e assinatura de código (exe, DLLs e instalador)
-- [ ] Atualização automática (S24)
-- [ ] Avisos de licenças de terceiros no "Sobre" e no instalador
-- [ ] Jump List ("Nova conversa", "Sair")
-
----
-
-## Qualidade (fazer junto, ao longo de tudo)
-
-- [ ] Testes unitários: parsers (WS, datas, código, menções, classificação), mapeadores, gerenciador de chamadas, `SyncManager`, fila de envio, validação de identificador, sessão (FC-950)
-- [ ] Meta de cobertura: ≥ 70% no `core`
-- [ ] Acessibilidade: navegação por teclado, foco visível, `Hint` em todos os ícones, contraste AA, teste com o Narrador (FC-951)
-- [ ] Segurança: nada de token/senha/conteúdo em log; identificador validado; Mark-of-the-Web; `SetDefaultDllDirectories` e DLLs por caminho completo; vídeo/tela só por ação explícita (FC-952)
-- [ ] Diagnóstico: "Copiar diagnóstico" e "Abrir pasta de logs" (FC-953)
-- [ ] Matriz de testes manuais do desktop: Windows 10 e 11; 100/125/150/200%; vários monitores; suspender/bloquear; servidor fora; instalação limpa (FC-954)
-- [ ] Dados locais: cota e limpeza do cache; nada na pasta do exe (FC-955)
-- [ ] FastMM em modo *full debug* nos testes; relatório de vazamento só em Debug
-
----
-
-## Opcional — Remendos no app ATUAL (só se alguém depende dele até a nova base ficar pronta)
-
-> Na branch `legado/abril-2026`. Mesmo corrigido, o app atual **não deve ser distribuído a novos usuários**.
-
-- [ ] Nada de vídeo automático: `PublicarLocalNaSala(ChamadaId, MeuId, False, True)` (`src/chamada/Conversa.Chamada.pas:502`) (FC-020, #1)
-- [ ] Parar de salvar a senha e de entrar sozinho (`Conversa.Login.pas:68-73`, `:82`); apagar `Senha` dos `conversa.json` existentes (FC-021, #6)
-- [ ] Validar o identificador de anexo; `TFile.Copy` em vez de `Move` (FC-022, #26)
-- [ ] `POST /mensagem/visualizar` com corpo (FC-023, Q3)
-- [ ] `excluida_em` → "Mensagem oculta" (FC-024, Q6)
-- [ ] Download pela URL assinada + limpar o cache envenenado (FC-025, Q1)
-- [ ] Upload pelo fluxo novo, antes do `PUT /mensagem` (FC-026, Q2)
-- [ ] `/conversa/usuarios` no lugar de `/conversa/dados` (FC-027, Q4)
-- [ ] `/mensagens/novas?desde=` e *upsert* sem reanexar (FC-028, Q8, #11)
-- [ ] Marcadores para os tipos 5–8 e tolerância a tipo desconhecido (FC-029, Q7)
-- [ ] WebSocket mínimo: OpenSSL na pasta do app + verificação + quadro de tamanho 0 + reconexão fora da UI (FC-030, #2, #3, #5)
-- [ ] `Continue` nas notificações; vazamento só em Debug; `DeleteObject`; "Sair" na bandeja; `SetWindowLongPtr` (FC-031)
-- [ ] Win64 fixo e dependências documentadas (FC-032)
-- [ ] **Teste:** login, texto, imagem nos dois sentidos com o web, "visualizada" no web, mensagem oculta, reconexão depois de `docker restart api`, chamada sem tela automática
-
----
-
-## Revisão periódica
-- [ ] Marcar o que foi feito neste TODO (com o commit)
-- [ ] Atualizar `docs/auditoria-2026-10/05-matriz-paridade.md`
-- [ ] Ver se o servidor mudou: `git -C ../conversa log --since="1 week ago" --oneline`; se mudou o contrato → atualizar os docs 01/02, as *fixtures* e o OpenAPI
-- [ ] Ver se o web ganhou funcionalidade nova: `git -C ../conversa-web log --since="1 week ago" --oneline` → acrescentar aqui e no doc 03
-- [ ] Conferir as pendências do servidor (doc 08): o que foi resolvido libera itens com ⛔ (ex.: S2/S18 → remover o paliativo do 5.6)
+## Revisão periódica (semanal)
+- [ ] Marcar o que foi feito neste TODO (com o commit) e conferir que nenhuma linha de uma etapa posterior foi feita antes da sua vez
+- [ ] Servidor: `git -C ../conversa fetch` e `git -C ../conversa log HEAD..origin/main --oneline` (só ler); se mudou o contrato → docs 01/02, DTOs e *fixtures* (1.10) e o OpenAPI
+- [ ] Doc 08: o que o servidor resolveu libera itens ⛔ (seção "Dependências do servidor"; ex.: S2/S18 → remover a regra D14 da 2.17; S13 → rever a 2.4)
+- [ ] Web: `git -C ../conversa-web fetch` e `git -C ../conversa-web log HEAD..origin/main --oneline` → funcionalidade nova entra aqui e no doc 03; conferir W1–W5
+- [ ] Kotlin: `git -C ../conversa-android-kotlin fetch` e `git -C ../conversa-android-kotlin log reescrita..origin/reescrita --oneline` → regra ou teste novo que o desktop deve portar entra aqui
+- [ ] Matriz de paridade (doc 05): atualizar com o que mudou no web, no Kotlin e aqui, com evidência por item ✅
+- [ ] Iron: `git -C C:\Users\danie\Desktop\GIT\iron-conversa log --oneline iron-conversa..main` (só ler); trazer da `main` para a `iron-conversa` **de propósito**, nunca sozinho: rodar a bateria do Iron e os testes do app, registrar no histórico (fluxo "Iron") e no doc 09 ⛔ o commit da junção na `iron-conversa` só com a autorização do responsável
+- [ ] Doc 09: IR-nn pronta, contorno que pode sair, IR nova que apareceu
+- [ ] Fila (doc 06): conferir que todo FC dela está neste TODO (`grep -o '^- \[ \] \*\*FC-[0-9]\{3\}'` na fila × `grep -o 'FC-[0-9]\{3\}'` aqui, comparados com `comm`)
+- [ ] Disco: conferir o espaço livre no C: antes de builds longos e parar abaixo de ~1 GB; `cargo clean` no fim de sessões longas (no projeto e na `iron-conversa`); nunca apagar nada fora do projeto

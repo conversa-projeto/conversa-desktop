@@ -4,6 +4,12 @@
 > (`conversa-android-kotlin/docs/design/cores.md`) usa **estas** cores, e não as do cliente web.
 > **Toda cor nova entra primeiro aqui** (hex, ARGB, papel e `arquivo:linha`), depois no código do
 > FMX e só então no Android.
+>
+> **2026-11-08 — base Rust + Iron (ADR 0003):** as cores continuam valendo e este arquivo continua
+> sendo a fonte. Os tokens do §7 (pensados para a unit `Conversa.Cores.pas` do Delphi) passam a ser
+> a **paleta do projeto Iron** (`app/Conversa.ironproj`), com os mesmos nomes de papel, no claro e no
+> escuro; "código do FMX" acima passa a ser "paleta do app desktop". Os `arquivo:linha` das §3–§6
+> apontam para o app de abril (`legado/`), que fica congelado.
 
 | | |
 |---|---|

@@ -1,5 +1,7 @@
 # 08 — Pendências no servidor (`conversa`) que afetam o cliente Windows
 
+> ⚠️ **Substituído em 2026-11-08** pela auditoria de novembro (base **Rust + Iron**, [ADR 0003](../adr/0003-rust-iron.md)): ver [`../auditoria-2026-11/`](../auditoria-2026-11/00-LEIAME.md). Fica como histórico da base Delphi, congelada. As pendências do servidor S17–S24 daqui viraram S43–S49 (ou S18) no doc 08 novo (§0 dele).
+
 **Data:** 2026-10-08 · **Servidor lido:** `conversa` em `779c8ed` · **Origem:** relatórios `apoio/A3` (§8), `apoio/A4` (§10), `apoio/A7` (§4) e a lista S1–S16 da auditoria do Android (`conversa-android-kotlin/docs/auditoria-2026-10/08-pendencias-servidor.md`).
 
 > **Nenhuma alteração foi feita no servidor.** Esta lista serve para planejar o trabalho no repositório `conversa`.

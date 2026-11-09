@@ -1,0 +1,187 @@
+# 09 — Pendências do Iron para o Conversa (IR-01 … IR-30)
+
+**Data:** 2026-11-08 · **Base:** doc 04 desta pasta e `apoio/I1`–`I4` · **Iron:** `db6f961`.
+**Decisão do responsável (2026-11-08):** o que faltar no Iron pode ser feito **no próprio Iron**, sempre numa worktree nova: `C:\Users\danie\Desktop\GIT\iron-conversa` (branch `iron-conversa`, criada em 2026-11-08 a partir do `db6f961`). A árvore principal do Iron (`C:\Users\danie\Desktop\GIT\iron`) não é tocada: outras sessões trabalham lá.
+
+> Este documento é o equivalente, para o Iron, do doc 08 (pendências do servidor): o que o Conversa precisa que o Iron tenha, com prioridade, o lugar no Iron, o contorno no app enquanto não existe e como provar que ficou pronto.
+
+---
+
+## 1. Regras para mexer no Iron (resumo do `CLAUDE.md` do Iron)
+
+1. **Onde:** só na worktree `iron-conversa`. Nada na `main` do Iron, nem na pasta `C:\Users\danie\Desktop\GIT\iron`.
+2. **Idioma e nomes:** texto em pt-BR (comentários, docs, mensagens, commits); **nomes em inglês** (funções, tipos, propriedades, eventos, testes, chaves de JSON).
+3. **Diretrizes de arquitetura:** núcleo (`iron-core`) sem sistema operacional (o que é do sistema vira *trait* de serviço em `platform.rs`, implementado em `iron-platform-winit`); toda operação com nome no registro (propriedade, evento ou método do `invoke`), para valer no JSON, no protocolo, na API C e nos clientes; biblioteca de terceiros por componente provedor; cores só do tema; repintura do núcleo; listas virtualizadas; "parado não gasta"; sem `unsafe` fora de FFI de plataforma/renderizador (com `// SAFETY:`).
+4. **Classe nova completa:** registro em `iron_controls::register`, `iron_build::CLASSES` e `iron::classes` (o teste `crates/iron/tests/classes.rs` confere); `iron_build::CLASS_PLATFORMS` se depender de plataforma; `iron-tool update-catalog`; rótulos traduzidos (`iron-tool translations`, 11 idiomas); conteúdo de exemplo em `iron::samples`; `iron-tool docs`; teste. Guia: `docs/criar-componente.md` do Iron.
+5. **Antes de cada commit no Iron** (nesta ordem): `cargo test --workspace --exclude iron-platform-winit`; `cargo test --release -p iron-controls --test giant_screen`; `cargo check -p <crate> --target wasm32-unknown-unknown` dos crates mexidos; `cargo ndk -t x86_64 -P 26 check -p <crate>` com `ANDROID_NDK_HOME`; se mudou tela da IDE de propósito, `IRON_UPDATE_VISUAL=1 cargo test -p iron-ide --test visual`.
+   - **Preparar nesta máquina (Etapa 0):** `rustup target add wasm32-unknown-unknown` e `cargo install cargo-ndk` (hoje não estão instalados); o NDK `30.0.16248370` já está em `%LOCALAPPDATA%\Android\Sdk\ndk`.
+6. **Registro das mudanças no Iron:** cada pendência feita entra no `AJUSTES-PENDENTES.md` da worktree (é onde o Iron registra "o que espera o autor confirmar") e no histórico deste repositório (`docs/historico/`, fluxo "Iron").
+7. **Commit e push no Iron:** o `CLAUDE.md` do Iron diz "commit só quando o autor pedir; push também". Proposta (decisão do responsável, doc 00 §4): commits locais na branch `iron-conversa` com a autorização do responsável; push e junção na `main` do Iron só pelo autor do Iron.
+8. **O app aponta para a worktree:** no `Cargo.toml` da raiz do *workspace* (`conversa-desktop/`), `iron = { path = "../../iron-conversa/crates/iron", default-features = false, features = [...] }`; no `app/rust/Cargo.toml` gerado pelo Iron, o mesmo caminho fica `../../../../iron-conversa/crates/iron` (quatro níveis). O mesmo vale para o `iron-build`. Conferir no protótipo P1 (FC-100) qual dos dois o `iron-tool generate` respeita. Atualizar o Iron do app = trazer commits da `main` do Iron para a `iron-conversa` de propósito, rodar os testes do app e registrar no histórico (risco R1 do doc 04).
+
+---
+
+## 2. Resumo
+
+| # | Pendência | Prioridade | Crate(s) do Iron | Bloqueia (etapa do TODO) | Contorno no app enquanto não existe |
+|---|---|---|---|---|---|
+| IR-01 | `VirtualList` para chat: ancorar no fim, carregar no topo mantendo a posição, rolar até item com deslocamento, refazer alturas de um trecho, barra de rolagem | **P0** | `iron-controls-base` (`recycler.rs`) | 3 (mensagens) | nenhum bom (o `ChatView` é só texto e O(n)) |
+| IR-02 | Medir a altura de um item pelo próprio modelo (fora da tela) | P1 | `iron-controls-base`, `iron-core` | 3 | o app calcula com `measure_text_wrapped` |
+| IR-03 | Texto rico **selecionável** com altura automática e trechos clicáveis (link, menção, código em linha), para as bolhas; `Markdown` com `auto_size` | **P0** | `iron-controls-base`, `iron-markdown` | 3 | `Label` sem seleção + "Copiar texto" no menu |
+| IR-04 | Área de transferência com **imagem**, **arquivos** e HTML (ler e gravar) + evento de colar no `Memo` | **P0** | `iron-core` (`platform.rs`), `iron-platform-winit` | 4 (anexos) | nenhum (só soltar arquivos) |
+| IR-05 | IME com composição no campo e posição da janela do IME | P2 | `iron-platform-winit`, `iron-controls-base` | — | só o texto final |
+| IR-06 | `Memo` de chat: altura automática até um máximo, `submit_on_enter` (Shift+Enter quebra), sugestões ancoradas no cursor (menção `@`) | P1 | `iron-controls-base` (`memo.rs`) | 3, 7 | `on_key_down` + `suppress_key`; altura calculada no `on_change` |
+| IR-07 | **Tocar WebM e Opus** (áudio gravado no web, vídeo da câmera do web) no `MediaPlayer` e no `VideoPlayer` | **P0** | `iron-media` | 4 | nenhum (o áudio de voz do web não toca) |
+| IR-08 | Gravar comprimido: voz em AAC/M4A (ou Opus/WebM) e vídeo com áudio | P1 | `iron-media` | 4 | WAV (grande: ~11 MB por minuto em 48 kHz estéreo) |
+| IR-09 | Velocidade de reprodução no `MediaPlayer` (1×, 1,5×, 2× e 3×, como o web), com o tom preservado | P2 | `iron-media` | — (ANX, P2; feita na F8) | sem velocidade |
+| IR-10 | Mermaid (diagrama) nos blocos de código do `Markdown` | P3 | `iron-markdown` | — (P3; F8) | mostrar o código |
+| IR-11 | GIF e WebP **animados** no `ImageView` | P1 | `iron-core` (imagem), `iron-d2d`, `iron-skia` | 4 | primeiro quadro |
+| IR-12 | Visualizador de imagens (zoom, arrastar, galeria com setas, girar) | P1 | `iron-controls-base` | 4 | abrir no programa do sistema |
+| IR-13 | Emoji: lista e grupos do `EmojiPicker` iguais aos do web (sem tons de pele nem bandeiras, como o web), emoji colorido garantido nos modos de texto do projeto | P2 | `iron-controls-base` (`emoji.rs`), `iron-core` (`textcore.rs`) | 7 | Segoe UI Emoji pelo Direct2D |
+| IR-14 | `Lottie`: conferir o pacote de figurinhas Noto do web (recursos usados), evento de fim | P1 | `iron-vector` | 7 | só as 55 do Iron |
+| IR-15 | Seguir o claro/escuro do sistema (e avisar quando muda) | P2 | `iron-core`, `iron-platform-winit` | 8 | escolha manual |
+| IR-16 | **Instância única** com repasse dos argumentos à instância aberta | **P0** | `iron` (`Application`), `iron-platform-winit` | 5 (desktop) | *mutex* + `WM_COPYDATA` pelo `hwnd` no app |
+| IR-17 | Registrar o protocolo `conversa://` no Windows (e no instalador) | P2 | `iron-platform-winit`, `iron-tools` | 5 | chave em `HKCU\Software\Classes` pelo app |
+| IR-18 | **Eventos do sistema:** suspender/retomar, bloquear/desbloquear a sessão, segundos sem uso, rede caiu/voltou, "não perturbe"/apresentação | **P0** | `iron-core` (serviço), `iron-platform-winit` | 2 (presença), 5 | `on_message` do `hwnd` no app (só Windows) |
+| IR-19 | Toast: resposta digitada ("Responder"), clique com o app fechado (ativador COM), cenário de chamada | P1 | `iron-platform-winit` (`notify.rs`) | 5 | ações sem texto; janela própria para a chamada |
+| IR-20 | Piscar na barra de tarefas (`FlashWindowEx`) | P1 | `iron-core` (`WindowCommand`), `iron-platform-winit` | 5 | `FlashWindowEx` pelo `hwnd` no app |
+| IR-21 | Iniciar com o sistema ligado/desligado em execução | P1 | `iron`, `iron-platform-winit` | 5 | `HKCU\…\Run` pelo app |
+| IR-22 | Comandos de janela (esconder, mostrar, por cima, piscar) com nome no registro (método `invoke`) | P2 | `iron-controls-base` (`Form`) | — | `ui.window_command` em Rust |
+| IR-23 | Distribuição: manifesto do Windows (PerMonitorV2, Windows 10/11), AppUserModelID no processo e no atalho, assinatura Authenticode no `publish`, atualização automática | P1 (manifesto, AUMID) · P2 (assinatura, atualização) | `iron-build`, `iron-tools` | 9 | manifesto pelo `build.rs` do app |
+| IR-24 | `WebView`: conceder microfone/câmera/tela (`PermissionRequested`), script antes da carga, pasta de dados | P3 (só se o ADR 0004 cair na reserva) | `iron-platform-winit` (`native.rs`), `iron-webview` | 6 | — |
+| IR-25 | Superfície de vídeo leve para quadros de fora (WebRTC): sem controles de player, espelho, `cover`, cantos arredondados, troca de quadro sem cópia extra | **P0** para a etapa 6 | `iron-media` | 6 (chamadas) | `VideoPlayer::sink` |
+| IR-26 | Acessibilidade conferida com o Narrador (nomes, papéis, foco) nos controles que o Conversa usa | P1 | `iron-platform-winit` (`access.rs`) | todas | — |
+| IR-27 | Arrastar um anexo do app para o Explorer | P3 | `iron-platform-winit` | — | "Salvar como…" |
+| IR-28 | `ui_snapshot` no `McpServer` (a janela em PNG), para um agente ver o app sem a IDE | P1 | `iron-remote` (`mcp/mod.rs`) | todas (testes) | `IRON_SNAPSHOT` com o build `dev` |
+| IR-29 | `MapView`: linha de trajeto (polyline com a rota), imagens de satélite com as ruas por cima, ajustar à área do trajeto | P2 | `iron-controls-charts` (`map.rs`) | 8 (MSG-25, ENV-30) | só os marcadores + "Abrir no Google Maps" |
+| IR-30 | Campo de mensagem com **peças**: blocos não-texto (anexo, figurinha, código, localização) e menção no meio do texto, apagados como um caractere, arrastáveis, com desfazer | P2 | `iron-controls-base` (`RichEditor`/`memo.rs`) | 4 (ENV-21), 7 (ENV-28) | `Memo` + faixa de anexos acima do campo (como o Kotlin antes do FC-416) |
+
+**P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
+
+---
+
+## 3. Detalhe
+
+### IR-01 · P0 · `VirtualList` para chat
+- **Problema:** a lista não ancora no fim, só avisa "carregar mais" no fim, perde a fração rolada ao inserir no começo (`scroll_to(n)`), `refresh()` não refaz as somas das alturas e não desenha barra (`apoio/I2` §1, `recycler.rs:226-240, 405-407`).
+- **O que o Conversa precisa** (o mesmo que o Kotlin resolveu com `LazyColumn` + `ManterNoTopo`): abrir no fim (ou numa mensagem, com deslocamento), seguir o fim quando chega mensagem e o usuário está no fim, avisar quando chega perto do **topo** para carregar as antigas, inserir no começo **sem a tela pular**, rolar até um item (citação, "ir para a mensagem", pesquisa) com destaque, refazer a altura de um item que mudou (imagem carregou, reação nova).
+- **Proposta:** propriedades `anchor = top|bottom`, `load_more_at = end|start|both` (evento `on_load_more` com o lado), método `insert_items(at, count)` que mantém a âncora, `invalidate_sizes(from, count)`, `scroll_to(index, align, offset)`, barra de rolagem do tema. Com nome no registro.
+- **Pronto quando:** teste no `crates/iron-controls/tests/virtual_list.rs` com 100 mil itens de altura variável: inserir 60 no topo mantém o mesmo item no mesmo pixel; `giant_screen` sem regressão.
+
+### IR-02 · P1 · Medir o item pelo modelo
+- **Problema:** com altura variável, o app calcula a altura antes (`set_sizer` + `measure_text_wrapped`); uma bolha tem texto, imagem, citação, reações, rodapé.
+- **Proposta:** `measure_item(index, width)`: monta o modelo fora da tela, chama o `on_bind` e devolve a altura do layout (com cache por índice e largura).
+- **Contorno:** cálculo no app por tipo de bolha (como o Kotlin não precisa, porque o Compose mede).
+
+### IR-03 · P0 · Texto rico selecionável
+- **Problema:** `Label` não seleciona; `Markdown` seleciona e copia, mas rola por dentro e não tem altura automática (`apoio/I2` §2).
+- **O que o Conversa precisa:** texto com quebra, negrito/itálico/riscado/código em linha, links clicáveis (`on_link`), menções destacadas e clicáveis (`@Nome` → perfil), destaque de pesquisa, seleção com o mouse e Ctrl+C, altura pelo conteúdo, e o `Markdown` completo (código com realce, tabelas) na mesma bolha.
+- **Proposta:** `auto_size` e `selectable` no `Markdown` (ou um `RichText` só de leitura), trechos com estilo do tema (`mention`, `highlight`) e evento `on_span_click` (tipo + valor).
+- **Pronto quando:** teste de selecionar e copiar; altura igual em Direct2D e Skia (`partial_paint`).
+
+### IR-04 · P0 · Área de transferência completa
+- **Problema:** só texto (`crates/iron-core/src/platform.rs:42-45`; arboard sem features).
+- **O que o Conversa precisa** (doc 03 §7.3): colar imagem (captura de tela) e arquivos copiados no Explorer (`CF_HDROP`) no campo; colar HTML/tabela (MSG-26); copiar imagem de uma mensagem.
+- **Proposta:** `ClipboardService` com `get_image`/`set_image`, `get_files`, `get_html`/`set_html` (Windows: `CF_DIB`/`CF_HDROP`/`CF_HTML`); evento `on_paste` no `Memo`/`Edit` com o tipo do conteúdo (e `suppress` para o app tratar).
+
+### IR-05 · P2 · IME
+- Só `Ime::Commit` (`crates/iron-platform-winit/src/lib.rs:1452`). Preedit no campo e `set_ime_cursor_area`. Pouco usado em pt-BR; necessário para nomes em japonês/chinês.
+
+### IR-06 · P1 · `Memo` de chat
+- Altura automática (`auto_size`, `max_height`), `submit_on_enter` (evento `on_submit`; Shift+Enter e Ctrl+Enter quebram), sugestões ancoradas no cursor para `@` (a API `show_suggestions` do editor de código, generalizada), destaque das menções no campo (`set_highlights`).
+
+### IR-07 · P0 · WebM e Opus
+- **Problema:** o symphonia do Iron não tem Opus nem o demuxer MKV/WebM; o `VideoPlayer` cai no Media Foundation, que depende das extensões instaladas (`apoio/I3` §1).
+- **Por que é P0:** o web grava a voz como `audio/webm` (Opus) (`conversa-web/src/composables/useAudioRecording.ts:13`) e o vídeo da câmera como `video/webm;codecs=vp9,opus` (`CameraModal.vue:235-239`): sem isso o desktop não toca a maior parte dos áudios do sistema.
+- **Proposta:** decodificador Opus (libopus, BSD-3, por um crate de *binding*, ou um decodificador em Rust) + demuxer WebM/Matroska (feature `mkv` do symphonia) atrás de um componente provedor (diretriz do Iron); vídeo WebM/VP9 pelo Media Foundation quando houver o codec, com aviso claro quando não houver.
+- **Pronto quando:** `audio-<ts>.webm` gravado no web e `.ogg`/`.opus` tocam no `MediaPlayer` com posição e duração certas (a gravação WebM do navegador não traz a duração: doc 03 ANX-10).
+
+### IR-08 · P1 · Gravar comprimido
+- `Microphone` grava só WAV PCM em memória (`capture.rs:118-131`). Proposta: gravar AAC/M4A pelo Media Foundation (o Android grava M4A) ou Opus/WebM, em arquivo, com o nível para a onda; vídeo com áudio para a câmera (ANX-20).
+
+### IR-09 · P2 · Velocidade no `MediaPlayer`
+- O web tem velocidade do áudio: 1×, 1,5×, 2× e 3× (`f351190`; doc 06 FC-422). Proposta: `rate` com *time-stretch* (tom preservado).
+
+### IR-10 · P3 · Mermaid
+- O web e o Kotlin desenham Mermaid nos blocos de código. Fase tardia.
+
+### IR-11 · P1 · GIF/WebP animado
+- Direct2D decodifica só o primeiro quadro pelo WIC (`iron-d2d/src/lib.rs:2005-2010`). Proposta: animação de quadros no `ImageView` (o relógio só roda enquanto visível: "parado não gasta").
+
+### IR-12 · P1 · Visualizador de imagens
+- Componente `ImageViewer`: zoom (roda, pinça, duplo clique), arrastar, ajustar à janela, setas para a galeria, girar, fundo escuro, Esc fecha; eventos para "Baixar", "Encaminhar", "Ir para a mensagem".
+
+### IR-13 · P2 · Emoji
+- Conferir a lista e os grupos do web ("todos os emojis", `d202c06`) e garantir cor no modo de texto `core` (`textcore.rs:294-302`).
+- **Tom de pele não é pedido ao Iron:** o web não tem tons de pele nem bandeiras, e o FC-418 segue o web para a reação não se dividir (👍 e 👍🏽 virariam chips diferentes). O `EmojiPicker` já tira as variações (`resources/emoji/emoji.tsv`), o que serve como está.
+
+### IR-14 · P1 · Figurinhas no `Lottie`
+- O web usa só o pacote Noto (`d202c06`). Conferir cada figurinha do pacote do web no `Lottie` do Iron (sem texto, imagens, efeitos nem expressões); evento `on_end`; carregar de arquivo do cache.
+
+### IR-15 · P2 · Tema do sistema
+- Ler o claro/escuro do Windows (`AppsUseLightTheme`) e avisar na troca.
+
+### IR-16 · P0 · Instância única
+- **Problema:** nada no Iron. Duas instâncias = dois WebSockets do mesmo usuário (eventos em dobro, presença errada).
+- **Proposta:** `Application::single_instance(id)` → se já há uma, manda os argumentos e sai; a primeira recebe `on_second_instance(args)` e traz a janela. Windows: *mutex* nomeado por sessão + janela de mensagem/`WM_COPYDATA` (ou *named pipe*); Linux/macOS: *socket* local.
+
+### IR-17 · P2 · Protocolo `conversa://`
+- Registrar `HKCU\Software\Classes\conversa` (app e instalador) e entregar no `AppLink.on_link` (que já recebe argumentos com `://`).
+
+### IR-18 · P0 · Eventos do sistema
+- **Por que é P0:** a presença (WS 63: ativo/ausente, `conversa_id: null` ao sair) e a regra de desktop × celular (D14 do plano: fechar o WebSocket ao bloquear/suspender/ocioso enquanto o servidor não tiver S2/S18) dependem disso; a reconexão precisa saber quando a máquina voltou e quando a rede voltou.
+- **Proposta:** serviço `SystemEvents` (componente não visual) com `on_suspend`, `on_resume`, `on_session_lock`, `on_session_unlock`, `idle_seconds()`, `on_network_changed`, `quiet_hours()`/"não perturbe" (`SHQueryUserNotificationState`). Windows: `WM_POWERBROADCAST`, `WTSRegisterSessionNotification`, `GetLastInputInfo`, `NotifyAddrChange`/`INetworkListManager`.
+
+### IR-19 · P1 · Toast completo
+- Resposta digitada (`<input>` do toast) com o texto no `on_action`; ativação com o app fechado (ativador COM com o AUMID); cenário `incomingCall` (botões grandes, som em loop) — a chamada recebida pode continuar numa janela própria no topo.
+
+### IR-20 · P1 · Piscar
+- `WindowCommand::Flash { count, until_focus }` + método no registro.
+
+### IR-21 · P1 · Iniciar com o sistema
+- `Application::autostart()`/`set_autostart(bool, args)` (Windows: `HKCU\…\Run`; Linux: `~/.config/autostart`; macOS: *login item*).
+
+### IR-22 · P2 · Comandos de janela no registro
+- `invoke(form, "hide" | "show" | "set_topmost" | "flash")`, como pede a diretriz "a tela é o frontend".
+
+### IR-23 · Distribuição
+- **P1:** manifesto (PerMonitorV2, `supportedOS` Windows 10/11, `asInvoker`), `SetCurrentProcessExplicitAppUserModelID` e o mesmo AUMID no atalho do instalador (o toast mostra o nome certo e agrupa).
+- **P2:** assinatura Authenticode no `publish` (certificado do responsável); atualização automática (verificar a versão publicada — o servidor não expõe: S49 do doc 08 —, baixar, validar a assinatura, reiniciar).
+
+### IR-24 · P3 · `WebView` para chamada (só na reserva do ADR 0004)
+- `PermissionRequested` (conceder microfone/câmera/tela à própria origem), script antes da carga (token), pasta de dados do WebView2 (`WebContext`).
+
+### IR-25 · P0 (etapa 6) · Superfície de vídeo
+- `VideoPlayer::sink` → `FrameSink::push_frame` já aceita quadros de qualquer thread (`apoio/I3` §1). Falta um controle leve para a chamada: sem barra de player, `mirror`, `fit = cover|contain`, `radius`, quadro I420 convertido sem cópia extra, nome e indicador de fala por cima (controles do Iron por cima do vídeo — o que o `WebView` não permite).
+
+### IR-26 · P1 · Acessibilidade conferida
+- Login → conversa → mensagem → atender chamada com o Narrador e só o teclado (critério 8 do plano, "Acessibilidade"). O Iron nunca conferiu com leitor de tela (`docs/testes-em-dispositivos.md:118-135`).
+
+### IR-27 · P3 · Arrastar para fora
+- Arrastar um anexo do chat para o Explorer (`DoDragDrop` com `CF_HDROP`).
+
+### IR-28 · P1 · `ui_snapshot` no `McpServer`
+- Hoje o `McpServer` não captura a tela (`apoio/I1` §6). Uma ferramenta `ui_snapshot(form)` com `ui.render_png` deixa um agente **ver** o app sem a IDE — o que faltava para testar a interface sozinho.
+
+### IR-29 · P2 · Trajeto no `MapView`
+- O `MapView` desenha só marcadores (`crates/iron-controls-charts/src/map.rs`, conferido na matriz do doc 05). O web desenha o trajeto de carro (a linha do OSRM guardada no conteúdo tipo 9), tem Satélite/Mapa (Esri World Imagery com as ruas por cima) e amplia num visualizador (doc 03, MSG-25/ENV-30).
+- Proposta: camada de linha (`polyline` em lat/lng, cor e espessura do tema), camada de imagens trocável (OSM/satélite), `fit_bounds`. Serviços públicos (OSM, OSRM, Nominatim, Esri): S36 do doc 08.
+
+### IR-30 · P2 · Campo de mensagem com peças
+- O web usa o Tiptap: imagem, vídeo, áudio, arquivo, figurinha, código e localização são blocos no meio do texto, a menção é uma peça, e o editor cuida de apagar como um caractere, selecionar, desfazer e arrastar (doc 03, ENV-21/ENV-28). O `RichEditor` do Iron não tem peças nem menção (doc 04 §3.4).
+- Proposta: "peças" (*inline objects*) no `RichEditor` com um modelo de documento (texto + peças com id e tipo), desenho da peça pelo app (componente filho), eventos `on_piece_click`/`on_piece_removed`, e a lista de sugestões ancorada no cursor (a mesma da IR-06).
+- Contorno até lá (o Kotlin fez o mesmo antes de decidir o FC-416): `Memo` + faixa de anexos acima do campo; código e localização enviados sozinhos.
+
+---
+
+## 4. Ordem sugerida (casada com o `TODO.md`)
+
+1. **Etapa 0:** preparar o ambiente do Iron (`wasm32`, `cargo-ndk`) e rodar a bateria "antes do commit" do Iron na `iron-conversa` sem mudanças (linha de base).
+2. **Etapa 1:** IR-28 (para testar o resto), IR-16, IR-18, IR-23 (manifesto e AUMID).
+3. **Etapa 3:** IR-01, IR-03, IR-02, IR-06.
+4. **Etapa 4:** IR-04, IR-07, IR-11, IR-12, IR-08.
+5. **Etapa 5:** IR-19, IR-20, IR-21, IR-17.
+6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
+7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
+8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27.

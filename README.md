@@ -1,38 +1,41 @@
-# Conversa — cliente Windows (Delphi FMX)
+# Conversa — cliente desktop (Rust + Iron)
 
-Cliente Windows (Delphi 12 / FireMonkey) do **Conversa**, um serviço de mensagens instantâneas aberto: conversas diretas e em grupo, anexos, chamadas de áudio e vídeo, notificações e integração com o Windows (bandeja, barra de tarefas, iniciar com o Windows). Fala com o servidor [`conversa`](https://github.com/conversa-projeto/conversa) (Bun + Elysia) e busca paridade com o cliente web [`conversa-web`](https://github.com/conversa-projeto/conversa-web), que é a referência de comportamento.
+Cliente desktop do **Conversa**, um serviço de mensagens instantâneas aberto: conversas diretas e em grupo, anexos, chamadas de áudio e vídeo, notificações e integração com o sistema (bandeja, barra de tarefas, iniciar com o sistema). Fala com o servidor [`conversa`](https://github.com/conversa-projeto/conversa) (Bun + Elysia) e busca paridade com o cliente web [`conversa-web`](https://github.com/conversa-projeto/conversa-web), que é a referência de comportamento.
 
 > ⚠️ Este repositório é só o cliente. Ele precisa de um servidor Conversa.
 
-## Estado atual: em reescrita (branch `nova-base`)
+## Estado atual: nova base em Rust + Iron (branch `iron`)
 
-Em 2026-10-08 uma auditoria concluiu que o app atual, escrito para o antigo servidor Delphi e parado desde abril de 2026, não funciona mais com o servidor atual: anexos, "visualizada", membros de grupo, mensagens ocultas, tempo real e chamadas estão quebrados. A decisão foi **recomeçar o núcleo numa nova base Delphi FMX Win64 e transplantar a interface** ([ADR 0001](docs/adr/0001-nova-base.md), aceito em 2026-10-09).
+- **Outubro de 2026:** uma auditoria concluiu que o app de abril (Delphi FMX, escrito para o antigo servidor Delphi) não funciona mais com o servidor atual, e começou uma nova base Delphi ([ADR 0001](docs/adr/0001-nova-base.md)).
+- **Novembro de 2026:** a base passou a ser **Rust**, com a interface no framework **Iron**, **Windows primeiro** (Linux e macOS depois, pelo mesmo código). A arquitetura segue a do app Android em Kotlin; o comportamento segue o web e o Kotlin ([ADR 0003](docs/adr/0003-rust-iron.md)). Todo o Delphi fica congelado, só para consulta.
 
-- **Comece por:** [`docs/auditoria-2026-10/00-LEIAME.md`](docs/auditoria-2026-10/00-LEIAME.md)
+Links:
+- **Comece por:** [`docs/auditoria-2026-11/00-LEIAME.md`](docs/auditoria-2026-11/00-LEIAME.md)
 - **O que fazer, passo a passo:** [`TODO.md`](TODO.md)
 - **O que já foi feito:** [`docs/historico/indice.md`](docs/historico/indice.md)
-- **Contrato do servidor (fonte da verdade):** [`docs/auditoria-2026-10/01-contrato-servidor-atual.md`](docs/auditoria-2026-10/01-contrato-servidor-atual.md)
+- **Contrato do servidor (fonte da verdade):** [`docs/auditoria-2026-11/01-contrato-servidor-atual.md`](docs/auditoria-2026-11/01-contrato-servidor-atual.md)
+- **Arquitetura:** [`docs/auditoria-2026-11/07-plano-nova-base.md`](docs/auditoria-2026-11/07-plano-nova-base.md)
 - **Regras para quem trabalha no repositório (pessoas e agentes de IA):** [`CLAUDE.md`](CLAUDE.md)
-- **App atual (legado):** branch `legado/abril-2026` e tag `legado-v1-final`; documentação antiga e *stashes* em [`docs/legado/`](docs/legado/LEIA.md) (desatualizada). **Não distribuir o app atual a novos usuários.**
+- **Delphi (congelado):** a nova base Delphi na branch `nova-base`; o app de abril em `legado/`, na branch `legado/abril-2026` e na tag `legado-v1-final`. **Não distribuir o app de abril a novos usuários.**
 
 ## Como compilar
 
+> O código Rust nasce na Etapa 0 do [`TODO.md`](TODO.md). Até lá, este repositório tem só a documentação e o Delphi congelado.
+
 Requisitos:
-- **Delphi 12 Athens** (testado com a 12.1) com FireMonkey, FireDAC (driver SQLite) e DUnitX.
-- **Plataforma: Windows 64 bits (Win64)**, Windows 10 1809 ou mais novo. A nova base não tem alvo Win32.
-- Para as chamadas, a mídia depende da decisão do [ADR 0002](docs/adr/0002-midia-chamadas.md) (preferência: WebView2, que já vem no Windows 10/11 atualizado).
+- **Rust estável** (`rustup`), alvo `x86_64-pc-windows-msvc`, com as *Build Tools* do Visual Studio (MSVC).
+- **Windows 10 (1809+) ou 11, 64 bits.**
+- O **Iron** numa pasta irmã: a worktree `iron-conversa` (branch `iron-conversa`) do repositório do Iron, ao lado da pasta deste projeto (ver [`CLAUDE.md`](CLAUDE.md), "Iron").
+- Em tempo de execução: WebView2 Runtime e Media Foundation (já vêm no Windows 10/11 atualizado; nas edições "N", o *Media Feature Pack*).
 
-Pelo IDE: abrir o projeto (`app/Conversa.dproj` na nova base), escolher **Win64** e **Debug**, e compilar. Os testes ficam em `testes/ConversaTestes.dproj` (console DUnitX).
+Comandos, na raiz:
 
-Pela linha de comando (exige Delphi **Professional ou superior**; a edição Community não compila por linha de comando e o MSBuild sai com código 0 mesmo assim):
-
-```bat
-build\compilar.cmd
+```bash
+cargo build --release
+cargo test --workspace
 ```
 
-Os *scripts* de `build/` conferem o exe gerado e procuram erros no log, sem confiar no código de saída. Detalhes, dependências em tempo de execução e a lista de DLLs com *hash*: [`docs/desenvolvimento/servidor-de-dev.md`](docs/desenvolvimento/servidor-de-dev.md).
-
-> **Licença do Delphi:** a edição Community tem limites de uso comercial (receita anual e número de desenvolvedores). Confira a licença antes de distribuir.
+Detalhes, o certificado de desenvolvimento e os limites de teste: [`docs/desenvolvimento/servidor-de-dev.md`](docs/desenvolvimento/servidor-de-dev.md).
 
 ## Servidor de desenvolvimento
 
@@ -53,20 +56,21 @@ O servidor de desenvolvimento roda em contêineres (repositório `conversa`) e r
 
 | Pasta | Conteúdo |
 |---|---|
-| `docs/auditoria-2026-10/` | Auditoria, contrato do servidor, mudanças desde abril, inventário do web, auditoria do app atual, matriz de paridade, fila de correções, plano da nova base, pendências do servidor |
+| `docs/auditoria-2026-11/` | Auditoria para a base Rust + Iron: contrato do servidor, mudanças desde outubro, inventário do web, auditoria do Iron, matriz de paridade, fila de trabalho, plano da nova base, pendências do servidor e do Iron |
 | `docs/historico/` | Registro de **toda** alteração, separado por fluxo |
-| `docs/adr/` | Decisões de arquitetura |
-| `docs/design/cores.md` | Paleta de cores (este app é a fonte das cores do Android) |
+| `docs/adr/` | Decisões de arquitetura (0003 e 0004 valem; 0001 e 0002 eram da base Delphi) |
+| `docs/design/cores.md` | Paleta de cores (este app é a fonte das cores do projeto) |
 | `docs/contrato/openapi.json` | Contrato publicado pelo servidor (OpenAPI) |
-| `docs/desenvolvimento/` | Servidor de desenvolvimento, build e dependências |
-| `docs/legado/` | Documentação e *stashes* do app atual (só referência histórica) |
+| `docs/desenvolvimento/` | Servidor de desenvolvimento, build e limites de teste |
+| `docs/auditoria-2026-10/` | Auditoria de outubro (base Delphi; substituída, só histórico) |
+| `docs/legado/` | Documentação e *stashes* do app de abril (só referência histórica) |
 
 ## Ecossistema
 
 - [Servidor](https://github.com/conversa-projeto/conversa) — Bun + Elysia, Postgres, MinIO, MediaMTX, coturn
 - [Cliente web](https://github.com/conversa-projeto/conversa-web) — Vue (referência de comportamento)
-- [Cliente Android](https://github.com/conversa-projeto/conversa-android-kotlin) — Kotlin (nova base)
-- [Cliente Windows](https://github.com/conversa-projeto/conversa-windows-fmx) — este repositório
+- [Cliente Android](https://github.com/conversa-projeto/conversa-android-kotlin) — Kotlin (modelo de arquitetura do desktop)
+- [Cliente desktop](https://github.com/conversa-projeto/conversa-windows-fmx) — este repositório
 
 ## 💻 Quem contribui
 

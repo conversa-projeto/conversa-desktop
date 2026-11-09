@@ -1,6 +1,6 @@
 # ADR 0001 — Recomeçar o núcleo do cliente Windows numa nova base Delphi FMX
 
-- **Status:** **aceito** em 2026-10-09 (FC-001). O responsável autorizou o início ("Pode iniciar… Prossiga sozinho, assim como foi o desenvolvimento do Android, depois eu faço um build geral") e delegou as decisões abertas, fechadas abaixo pela recomendação da auditoria; qualquer uma pode ser revista por ele.
+- **Status:** **substituído** em 2026-11-08 pelo [ADR 0003](0003-rust-iron.md) (Rust + Iron; Delphi congelado). Antes: **aceito** em 2026-10-09 (FC-001). O responsável autorizou o início ("Pode iniciar… Prossiga sozinho, assim como foi o desenvolvimento do Android, depois eu faço um build geral") e delegou as decisões abertas, fechadas abaixo pela recomendação da auditoria; qualquer uma pode ser revista por ele.
 - **Data:** 2026-10-08
 - **Base:** `docs/auditoria-2026-10/00-LEIAME.md`, `04-auditoria-fmx.md` §8 e `07-plano-nova-base.md`
 

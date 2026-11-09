@@ -1,6 +1,6 @@
 # ADR 0002 — Pilha de mídia das chamadas no cliente Windows
 
-- **Status:** **proposto** — a decisão depende do protótipo da etapa 0.5 do `TODO.md` (FC-700)
+- **Status:** **substituído** em 2026-11-08 pelo [ADR 0004](0004-midia-chamadas-rust.md) (a mídia no cliente Rust). Antes: **proposto** — a decisão dependia do protótipo da etapa 0.5 do `TODO.md` (FC-700)
 - **Data:** 2026-10-08
 - **Base:** `docs/auditoria-2026-10/04-auditoria-fmx.md` (#1, #8, #12–#14, #35–#38, #63–#65), `07-plano-nova-base.md` §6, `apoio/A4-chamadas-midia.md` §8
 

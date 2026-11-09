@@ -1,5 +1,7 @@
 # 05 — Matriz de paridade Web × Windows (FMX)
 
+> ⚠️ **Substituído em 2026-11-08** pela auditoria de novembro (base **Rust + Iron**, [ADR 0003](../adr/0003-rust-iron.md)): ver [`../auditoria-2026-11/`](../auditoria-2026-11/00-LEIAME.md). Fica como histórico da base Delphi, congelada. As pendências do servidor S17–S24 daqui viraram S43–S49 (ou S18) no doc 08 novo (§0 dele).
+
 **Base:** inventário do web (doc 03, 137 funcionalidades, web `e8d82cb`) × auditoria do FMX (doc 04; relatórios `apoio/A4`, `A5a`, `A5b`) × contrato atual (docs 01 e 02, servidor `779c8ed`).
 **Data:** 2026-10-08. **Estado auditado:** `conversa-windows-fmx`, branch `chamada`, HEAD `4759ba5` + alterações *staged*.
 

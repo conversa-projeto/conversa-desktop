@@ -1,5 +1,7 @@
 # 02 — Mudanças no servidor desde abril/2026 e o contrato que o FMX usa
 
+> ⚠️ **Substituído em 2026-11-08** pela auditoria de novembro (base **Rust + Iron**, [ADR 0003](../adr/0003-rust-iron.md)): ver [`../auditoria-2026-11/`](../auditoria-2026-11/00-LEIAME.md). Fica como histórico da base Delphi, congelada. As pendências do servidor S17–S24 daqui viraram S43–S49 (ou S18) no doc 08 novo (§0 dele).
+
 **Data:** 2026-10-08 · **Cliente:** `conversa-windows-fmx`, branch `chamada`, HEAD **`4759ba5`** (2026-04-26) + alterações *staged* em `Conversa.Dados.pas` (URL do WebSocket) e `src/chamada/Conversa.Chamada.WebRTC.pas` (só o comentário do cabeçalho) · **Servidor:** abril **`56e7cc0`** (2026-04-19, Delphi/Horse) → atual **`779c8ed`** (2026-10-08, Bun/Elysia) · **Web (referência):** `conversa-web` **`e8d82cb`**.
 **Modo:** somente leitura nos quatro repositórios. O build por linha de comando **não foi possível** (Delphi 12.1 Community bloqueia `msbuild`/`dcc32`/`dcc64`, doc 04 §2.3): tudo aqui vem da leitura do código, e o que depende de execução está marcado como **"não confirmado"**.
 

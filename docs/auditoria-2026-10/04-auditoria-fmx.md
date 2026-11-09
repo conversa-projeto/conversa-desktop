@@ -1,5 +1,7 @@
 # 04 — Auditoria do cliente Windows (Delphi 12 / FireMonkey)
 
+> ⚠️ **Substituído em 2026-11-08** pela auditoria de novembro (base **Rust + Iron**, [ADR 0003](../adr/0003-rust-iron.md)): ver [`../auditoria-2026-11/`](../auditoria-2026-11/00-LEIAME.md). Fica como histórico da base Delphi, congelada. As pendências do servidor S17–S24 daqui viraram S43–S49 (ou S18) no doc 08 novo (§0 dele).
+
 **Repositório:** `conversa-windows-fmx` · **Data da auditoria:** 2026-10-08 · **Branch auditada:** `chamada` (HEAD `4759ba5`, 2026-04-26) + alterações *staged* em 2 arquivos.
 **Comparado com:** servidor `conversa` em `779c8ed` (Bun + Elysia; contrato no doc 01) e cliente web `conversa-web` em `e8d82cb` (comportamento no doc 03). O servidor de abril (Delphi/Horse, `56e7cc0`) foi usado para separar o que quebrou na reescrita do que já não funcionava.
 **Escopo:** todo o código próprio (`*.pas`, `*.dpr` e o necessário dos `*.fmx`), o `Conversa.dproj`, o histórico Git (branches, *stashes*, *staged*), as DLLs de tempo de execução (só lidas, nunca executadas), a documentação existente e os projetos auxiliares (`conversa-webrtc/`, `teste/`). O código vendorizado (Skia4Delphi, DCPcrypt, dados de emoji e de imagem) foi avaliado só quanto ao uso e à licença.

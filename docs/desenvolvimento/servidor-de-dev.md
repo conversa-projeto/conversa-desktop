@@ -1,6 +1,8 @@
-# Rodar o cliente Windows contra o servidor de desenvolvimento
+# Rodar o cliente desktop contra o servidor de desenvolvimento
 
-Como compilar o FMX e testá-lo de ponta a ponta contra o servidor local (`../conversa`), com o outro lado no cliente web.
+Como compilar o cliente desktop (Rust + Iron) e testá-lo de ponta a ponta contra o servidor local (`../conversa`), com o outro lado no cliente web.
+
+> **Atualizado em 2026-11-08** para a base Rust + Iron (ADR 0003). As partes do Delphi (o app de abril em `legado/` e a nova base Delphi congelada) ficaram nas §5 e §6.2, só para consulta.
 
 ## 1. O servidor de desenvolvimento
 
@@ -22,6 +24,7 @@ Como compilar o FMX e testá-lo de ponta a ponta contra o servidor local (`../co
   - O WebSocket do WinHTTP (nova base) também usa esse repositório: conferido com o protótipo `ferramentas/prototipo-ws/` em 2026-10-09.
   - O `curl` do Git Bash usa o SChannel (o mesmo repositório), mas **confere revogação**, e o mkcert não publica lista de revogação. Por isso o `curl` falha com `CRYPT_E_NO_REVOCATION_CHECK (0x80092012)`. Use `curl --ssl-no-revoke https://localhost/...`, que continua validando a cadeia (nunca `-k`).
   - O Indy/OpenSSL (o WebSocket do app atual) também **não** usa: precisa das DLLs do OpenSSL e não valida o certificado (doc 04 #5).
+  - **Cliente Rust (nova base):** `reqwest` e `tokio-tungstenite` com `rustls` e as **raízes do sistema** (`rustls-platform-verifier`), que no Windows consulta esse mesmo repositório do usuário. Falta conferir no protótipo P2 da Etapa 0 se ele também tropeça na falta de lista de revogação do mkcert (como o `curl`); se tropeçar, a saída é ajustar a política de revogação do verificador, **nunca** desligar a validação (`docs/auditoria-2026-11/07-plano-nova-base.md` D10).
 - Em outro PC: copiar o `rootCA.pem` (pasta de `mkcert -CAROOT` da máquina do servidor) e importar no repositório do usuário: `certutil -user -addstore Root rootCA.pem`. **Nunca** desligar a validação de certificado no código.
 
 ## 3. Contas de teste
@@ -38,9 +41,9 @@ chrome.exe --user-data-dir=<pasta temporária> --use-fake-device-for-media-strea
 
 O guia completo (inclusive como comandar o web por *scripts* pelo DevTools Protocol) está em `../conversa-android-kotlin/docs/desenvolvimento/emulador.md`, seção "Chamadas".
 
-## 5. O app atual (legado) contra o servidor de desenvolvimento
+## 5. O app de abril (legado, Delphi) contra o servidor de desenvolvimento
 
-O app atual foi escrito para o servidor Delphi. Para rodá-lo hoje:
+> Congelado (ADR 0003): só para consulta. O app foi escrito para o servidor Delphi. Para rodá-lo hoje:
 
 1. **Compilar em Win64** no IDE (a plataforma padrão do `.dproj` é Win32, e as DLLs de mídia são x64).
 2. **Montar a pasta `legado/bin/`** (na branch `legado/abril-2026`, é `bin/`; nada disso está no Git):
@@ -70,6 +73,16 @@ A `legado/bin/` **não foi montada em Win64** na Etapa 0: o app atual fica conge
 
 ## 6. Compilar
 
+### 6.1 Cliente desktop (Rust + Iron)
+
+- **Rust 1.99.0** estável, alvo `x86_64-pc-windows-msvc` (conferido em 2026-11-08; o Iron pede 1.88). O Iron fica na worktree `C:\Users\danie\Desktop\GIT\iron-conversa` (branch `iron-conversa`); o app aponta para ela pelo caminho.
+- Build do exemplo `OlaNome` do Iron nesta máquina, do zero: **2 min 16 s**, `target/` com **1,4 GB**, exe de 12,6 MB em debug (`docs/auditoria-2026-11/apoio/I4-build-e-webrtc-externo.md` §1).
+- Comandos (a partir da Etapa 0, na raiz do *workspace*): `cargo build`, `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --all --check`, `cargo deny check`; o app com a IDE do Iron: `iron-tool run app/Conversa.ironproj`; instalador: `iron-tool publish app/Conversa.ironproj --installer`.
+- Para mexer no próprio Iron (doc 09 §1), a bateria do Iron pede também `rustup target add wasm32-unknown-unknown` e `cargo install cargo-ndk` (os dois **não** estão instalados; o NDK `30.0.16248370` está em `%LOCALAPPDATA%\Android\Sdk\ndk`).
+- **Disco:** antes de builds longos, conferir o espaço livre do C: (`(Get-PSDrive C).Free`) e parar abaixo de ~1 GB; `cargo clean` no fim.
+
+### 6.2 Delphi (congelado)
+
 - **Delphi 12.1 Athens, edição Community** nesta máquina (registro: `Edition = Starter`): **compila só pelo IDE**. `msbuild`, `dcc32` e `dcc64` respondem "This version of the product does not support command line compiling" — e **o MSBuild sai com código 0** mesmo assim. Os `dcc32.exe`/`dcc64.exe` da pasta `bin` são *stubs* de 23 KB.
 - O `DelphiLSP.exe` (diagnósticos do *Error Insight*) também não serve fora do IDE nesta edição: testado em 2026-10-09 com um cliente LSP mínimo, respondeu "A valid license was not found. Please contact Embarcadero Support." e não publicou diagnósticos.
 - **Decisão (ADR 0001, 2026-10-09):** o código é escrito e revisado sem compilar (APIs conferidas no fonte do Delphi; `uses` conferidos por `ferramentas/verificar-uses`), e o responsável compila no IDE ("build geral") e devolve os erros.
@@ -83,5 +96,9 @@ A `legado/bin/` **não foi montada em Win64** na Etapa 0: o app atual fica conge
 
 ## 7. Limites de teste nesta máquina
 
-- O agente de IA que trabalha no repositório **não consegue clicar na janela do app** (só tem ferramentas de navegador): testes de interface ficam com a pessoa, ou com uma automação a montar (ex.: um *hook* de diagnóstico no próprio app).
-- A lógica deve ter testes DUnitX (doc 07 D17), que dependem de conseguir compilar (§6).
+- **Cliente Rust + Iron:** o agente opera o app de três jeitos, sem clicar na tela (`docs/auditoria-2026-11/apoio/I1-iron-modelo-de-app-e-sistema.md` §6):
+  - testes de tela **sem janela** (`app()` do Iron no `cargo test`): achar componentes, mudar propriedades, disparar eventos;
+  - roteiros (`iron-tool script <projeto> roteiro.json --output estado.json`) e o `McpServer` com `expose_ui` (árvore, clicar, digitar, ler dados) com o app rodando;
+  - `IRON_SNAPSHOT` para ver a tela em PNG (a ferramenta `ui_snapshot` no `McpServer` é a IR-28).
+- O que continua com a pessoa: ouvir (eco, toque), falar no microfone, olhar a câmera, a Central de Notificações e o Narrador.
+- **Base Delphi (congelada):** o agente não clicava na janela e a lógica dependia de testes DUnitX que não compilavam aqui (§6.2).

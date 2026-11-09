@@ -1,5 +1,7 @@
 # 07 — Plano da nova base do cliente Windows (Delphi 12 / FireMonkey)
 
+> ⚠️ **Substituído em 2026-11-08** pela auditoria de novembro (base **Rust + Iron**, [ADR 0003](../adr/0003-rust-iron.md)): ver [`../auditoria-2026-11/`](../auditoria-2026-11/00-LEIAME.md). Fica como histórico da base Delphi, congelada. As pendências do servidor S17–S24 daqui viraram S43–S49 (ou S18) no doc 08 novo (§0 dele).
+
 **Data:** 2026-10-08 · **Base:** docs 01–06 desta pasta e relatórios `apoio/A1`–`A7`.
 **Objetivo:** um cliente Windows nativo, testável e distribuível, em paridade com o `conversa-web`, que tolere o servidor Bun/Elysia atual e reaja bem a mudanças futuras do contrato — sem perder o visual e as integrações de desktop que o FMX já tem.
 **Status:** **proposta**. A decisão de recomeçar (ADR 0001) e a da pilha de mídia (ADR 0002) dependem do responsável pelo projeto.

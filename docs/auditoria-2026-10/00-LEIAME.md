@@ -1,5 +1,7 @@
 # Auditoria do cliente Windows (FMX) — outubro/2026 (LEIA PRIMEIRO)
 
+> ⚠️ **Substituída em 2026-11-08** pela auditoria de novembro, para a base **Rust + Iron**: [`../auditoria-2026-11/00-LEIAME.md`](../auditoria-2026-11/00-LEIAME.md) ([ADR 0003](../adr/0003-rust-iron.md)). Esta pasta fica como histórico. Atenção à numeração: as pendências do servidor S17–S24 daqui viraram S43–S49 (ou S18) no doc 08 novo (§0 dele).
+
 **Data:** 2026-10-08
 **Escopo:** `conversa-windows-fmx` (Delphi 12 / FireMonkey; branch `chamada`, HEAD `4759ba5` de 2026-04-26 + alterações *staged*), comparado ao servidor `conversa` (Bun + Elysia, HEAD `779c8ed`) e ao cliente web `conversa-web` (HEAD `e8d82cb`), que é a referência de comportamento.
 **Método:**
