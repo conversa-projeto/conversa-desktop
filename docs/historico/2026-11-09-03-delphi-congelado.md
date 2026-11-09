@@ -4,7 +4,7 @@
 - **Tipo:** configuração | decisão
 - **Itens:** FC-002 (concluído); decisão 2 da Etapa 0 (concluída); `TODO.md` 0.1 e 0.2
 - **Branch:** `iron`
-- **Commits:** (preencher depois do commit)
+- **Commits:** `17a93c7` (`git mv` e docs); o hash no commit seguinte
 
 ## Contexto
 Resto da decisão 2: tirar a nova base Delphi da raiz para o Rust nascer lá (doc 07 §2, D2). A preservação (branch `legado/abril-2026`, tags `legado-v1-final` e `delphi-nova-base-final`) já tinha sido feita e enviada (registro `2026-11-09-02`). O responsável autorizou: "Pode mover".
