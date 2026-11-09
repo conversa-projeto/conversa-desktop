@@ -1,0 +1,15 @@
+//! A integração com o sistema (só desktop; doc 07 §3.9): instância única, suspender e retomar,
+//! bloquear e desbloquear a sessão, segundos sem entrada, rede caiu ou voltou e "não perturbe",
+//! entregues ao núcleo por canal. O Windows fica atrás de `cfg(windows)`, com os contornos até as
+//! IR-16/17/18/20/21 existirem no Iron. Só depende do `conversa-modelo` e do `conversa-registro`
+//! (doc 07 §2). Entra nas linhas 1.17 e 1.18 do `TODO.md`.
+
+#[cfg(test)]
+mod regras {
+    include!("../../regras-de-dependencia.rs");
+
+    #[test]
+    fn respeita_as_regras_de_dependencia() {
+        conferir_dependencias(env!("CARGO_PKG_NAME"), include_str!("../Cargo.toml"));
+    }
+}

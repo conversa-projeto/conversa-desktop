@@ -1,0 +1,11 @@
+# Mídia da chamada (≈ `:core:webrtc` do Kotlin): MidiaChamada, WHIP/WHEP, libwebrtc da LiveKit
+# (ADR 0004). Usa o `conversa-dados`; do Iron, só o `iron-media` (doc 07 §2; o teste confere).
+[package]
+name = "conversa-webrtc"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]

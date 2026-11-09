@@ -1,0 +1,11 @@
+# Chamadas, a lógica (≈ `:feature:chamada` do Kotlin, sem tela): GerenciadorChamadas e EstadoChamada.
+# Usa o `conversa-dados`, a `conversa-midia` e o `conversa-webrtc` (doc 07 §2; o teste confere).
+[package]
+name = "conversa-chamada"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]

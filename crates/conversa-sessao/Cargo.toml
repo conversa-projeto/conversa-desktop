@@ -1,0 +1,11 @@
+# Sessão e preferências (≈ `:core:datastore` do Kotlin): o token com DPAPI (nunca a senha) e as
+# preferências em JSON atômico. Só do `conversa-modelo` (doc 07 §2; o teste do crate confere).
+[package]
+name = "conversa-sessao"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]

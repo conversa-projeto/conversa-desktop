@@ -1,0 +1,12 @@
+# Tipos do domínio e regras puras (≈ `:core:model` do Kotlin). Não depende de nenhum crate interno
+# (doc 07 §2; o teste do crate confere).
+[package]
+name = "conversa-modelo"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+time.workspace = true

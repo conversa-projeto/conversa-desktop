@@ -78,6 +78,13 @@ conversa-desktop/
 
 **Regras de dependência:** `modelo` não depende de ninguém; `rede`, `banco`, `sessao`, `registro` dependem só de `modelo`; `dados` junta os quatro; `midia`, `webrtc` e `chamada` usam `dados`; **só o `app/` depende do Iron** (o `conversa-midia` e o `conversa-webrtc` podem usar o `iron-media` direto para tocar e para o `FrameSink`). Assim o núcleo compila e testa sem janela e sem o Iron.
 
+Acrescentado na Etapa 1.2 (2026-11-09, registro `2026-11-09-14`):
+- `sistema` depende só de `modelo` e `registro`;
+- a `chamada` também usa a `midia` e o `webrtc`, porque o `GerenciadorChamadas` é o dono da mídia;
+- o `testes` pode usar todos.
+
+As regras estão em `crates/regras-de-dependencia.rs`. O teste de cada crate inclui esse arquivo e confere o próprio `Cargo.toml`.
+
 > **Pegadinha a conferir na Etapa 0:** o `Cargo.toml` gerado pelo Iron diz que a IDE reescreve a linha do `iron` e o bloco `iron:render` a cada "Gerar código" (`examples/OlaNome/rust/Cargo.toml`). Confirmar que o `iron-tool generate` mantém o caminho da worktree `iron-conversa`.
 
 ---

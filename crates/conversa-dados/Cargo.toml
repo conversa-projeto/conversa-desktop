@@ -1,0 +1,11 @@
+# Dados (≈ `:core:data` do Kotlin): repositórios, SyncManager, EnvioMensagens, ConexaoTempoReal.
+# Junta modelo, rede, banco, sessão e registro (doc 07 §2; o teste do crate confere).
+[package]
+name = "conversa-dados"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]

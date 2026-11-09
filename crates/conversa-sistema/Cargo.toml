@@ -1,0 +1,11 @@
+# Integração com o sistema (só desktop): instância única, energia, sessão do Windows, ocioso, rede e
+# "não perturbe". Só do `conversa-modelo` e do `conversa-registro` (doc 07 §2; o teste confere).
+[package]
+name = "conversa-sistema"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]

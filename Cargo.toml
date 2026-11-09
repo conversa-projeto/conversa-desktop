@@ -2,7 +2,23 @@
 # docs/auditoria-2026-11/07-plano-nova-base.md §2.
 [workspace]
 resolver = "3"
-members = ["app/rust", "ferramentas/prototipo-rede", "ferramentas/prototipo-audio"]
+# Os crates do núcleo um a um (não `crates/*`: o arquivo das regras de dependência fica em crates/).
+members = [
+    "app/rust",
+    "crates/conversa-modelo",
+    "crates/conversa-rede",
+    "crates/conversa-banco",
+    "crates/conversa-sessao",
+    "crates/conversa-registro",
+    "crates/conversa-dados",
+    "crates/conversa-midia",
+    "crates/conversa-webrtc",
+    "crates/conversa-chamada",
+    "crates/conversa-sistema",
+    "crates/conversa-testes",
+    "ferramentas/prototipo-rede",
+    "ferramentas/prototipo-audio",
+]
 # A junção app/.iron/sdk (até a worktree iron-conversa) fica dentro desta pasta: sem o `exclude`, o
 # cargo toma os crates do Iron por membros (e o `--workspace` testaria e lintaria o Iron).
 # O protótipo P3 (libwebrtc da LiveKit: binário de 109 MB e C++) fica fora, com Cargo.lock e target/
@@ -15,6 +31,22 @@ edition = "2024"
 rust-version = "1.88"
 license = "MIT"
 publish = false
+
+# Versões num lugar só: cada crate pede com `nome.workspace = true` (e acrescenta features).
+[workspace.dependencies]
+conversa-modelo = { path = "crates/conversa-modelo" }
+conversa-rede = { path = "crates/conversa-rede" }
+conversa-banco = { path = "crates/conversa-banco" }
+conversa-sessao = { path = "crates/conversa-sessao" }
+conversa-registro = { path = "crates/conversa-registro" }
+conversa-dados = { path = "crates/conversa-dados" }
+conversa-midia = { path = "crates/conversa-midia" }
+conversa-webrtc = { path = "crates/conversa-webrtc" }
+conversa-chamada = { path = "crates/conversa-chamada" }
+conversa-sistema = { path = "crates/conversa-sistema" }
+conversa-testes = { path = "crates/conversa-testes" }
+serde_json = "1"
+time = "0.3"
 
 # Os perfis valem também para o Iron, que entra por caminho (worktree iron-conversa): copiados do
 # Cargo.toml do Iron, para a tela acompanhar o monitor no modo de desenvolvimento.

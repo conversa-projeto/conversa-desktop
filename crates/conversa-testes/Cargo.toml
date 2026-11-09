@@ -1,0 +1,15 @@
+# Apoio aos testes (≈ `:core:testing` do Kotlin): fixtures do contrato, relógio controlado e, quando
+# existirem, os fakes da `ConversaApi` (1.8) e do socket (1.14). Só para testes: os outros crates o
+# usam em `[dev-dependencies]`. Pode usar todos os crates do núcleo, nunca o Iron (doc 07 §2).
+[package]
+name = "conversa-testes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+conversa-modelo.workspace = true
+serde_json.workspace = true
+time = { workspace = true, features = ["macros"] }

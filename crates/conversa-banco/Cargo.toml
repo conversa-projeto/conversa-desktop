@@ -1,0 +1,11 @@
+# Banco local (≈ `:core:database` do Kotlin): SQLite com rusqlite, tabelas, migrações e consultas;
+# nada de rede. Só do `conversa-modelo` (doc 07 §2; o teste do crate confere).
+[package]
+name = "conversa-banco"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]

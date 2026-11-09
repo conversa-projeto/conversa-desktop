@@ -1,0 +1,11 @@
+# Registro do app (≈ `:core:registro` do Kotlin): tracing num arquivo diário com rotação, Sigilo e
+# ResumoDoErro. Só do `conversa-modelo` (doc 07 §2; o teste do crate confere).
+[package]
+name = "conversa-registro"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]

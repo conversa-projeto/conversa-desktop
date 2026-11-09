@@ -37,6 +37,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 
 ## Fundação (etapa 1)
 - 2026-10-10 · [Branch `nova-base` e o app atual em `legado/`](2026-10-10-01-nova-base-legado.md) — 261 arquivos com `git mv`; restos locais movidos (nada apagado); `.gitignore` com `**/bin/...` para continuar ignorando os dados do app atual
+- 2026-11-09 · [Etapa 1.2: os 11 crates do núcleo e as regras de dependência](2026-11-09-14-crates-do-workspace.md) — `crates/conversa-*` com um teste cada, que confere a própria regra (`crates/regras-de-dependencia.rs`); `Relogio` e `RelogioControlado`, *fixtures*; nenhum crate do núcleo puxa o Iron; IR da 1.1 adiadas (contornos)
 
 ## Sessão, conversas, contatos e presença (etapa 2)
 _(nada ainda)_

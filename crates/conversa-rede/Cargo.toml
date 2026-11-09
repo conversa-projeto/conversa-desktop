@@ -1,0 +1,11 @@
+# Rede (≈ `:core:network` do Kotlin): ServerConfig, ConversaApi, DTOs e mapeadores, ErroApi,
+# RealtimeClient e EventoSocket. Só do `conversa-modelo` (doc 07 §2; o teste do crate confere).
+[package]
+name = "conversa-rede"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]

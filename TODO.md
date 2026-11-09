@@ -189,7 +189,8 @@
 > **Ordem corrigida:** o FC-953 (registro) vem antes do FC-107 (o cliente HTTP depende dele); o FC-105 vem depois do FC-107 e do FC-111 (a fila o lista antes deles).
 
 ### 1.1 Iron da etapa (IR-28, IR-16, IR-18, IR-23)
-- [ ] Conferir o espaço no C: (parar abaixo de ~1 GB) e que a `iron-conversa` está limpa, no commit da linha de base da 0.4
+- [x] Conferir o espaço no C: (parar abaixo de ~1 GB) e que a `iron-conversa` está limpa, no commit da linha de base da 0.4 ✔ 2026-11-09: 36,4 GB livres; `iron-conversa` limpa no `db6f961`
+> **2026-11-09:** as quatro IR abaixo mexem no Iron. Cada uma pede a bateria "antes do commit" do Iron (o `target/` dela passou de 24,9 GB na 0.4, e roda por horas) e a autorização do commit (decisão 4). Até o responsável pedir, o app segue pelos contornos da última linha desta seção.
 - [ ] IR-28 no Iron (worktree `iron-conversa`): ferramenta `ui_snapshot(form)` no `McpServer` (`iron-remote`, `mcp/mod.rs`) com `ui.render_png`, a janela em PNG para um agente ver o app sem a IDE; teste; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico (fluxo "Iron"); ⛔ commit no Iron com a autorização do responsável
 - [ ] IR-16 no Iron (worktree `iron-conversa`): `Application::single_instance(id)` (se já há uma instância, manda os argumentos e sai) e `on_second_instance(args)` na primeira, que traz a janela; no Windows, *mutex* nomeado por sessão + janela de mensagem/`WM_COPYDATA` (ou *named pipe*); com nome no registro; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
 - [ ] IR-18 no Iron (worktree `iron-conversa`): serviço `SystemEvents` (componente não visual, classe nova completa: doc 09 §1.4) com `on_suspend`, `on_resume`, `on_session_lock`, `on_session_unlock`, `idle_seconds()`, `on_network_changed` e `quiet_hours()`; o núcleo só com a *trait* em `platform.rs`, o Windows em `iron-platform-winit` (`WM_POWERBROADCAST`, `WTSRegisterSessionNotification`, `GetLastInputInfo`, `NotifyAddrChange`/`INetworkListManager`, `SHQueryUserNotificationState`); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
@@ -199,10 +200,11 @@
 - [ ] **Teste:** um agente obtém o PNG da janela do app pelo `ui_snapshot` do `McpServer` (IR-28)
 
 ### 1.2 Crates do *workspace* (FC-101)
-- [ ] Criar os 11 crates do doc 07 §2 em `crates/` (`conversa-modelo`, `conversa-rede`, `conversa-banco`, `conversa-sessao`, `conversa-registro`, `conversa-dados`, `conversa-midia`, `conversa-webrtc`, `conversa-chamada`, `conversa-sistema`, `conversa-testes`), cada um com um teste
-- [ ] Regras de dependência nos `Cargo.toml`: `modelo` sem dependência interna; `rede`, `banco`, `sessao` e `registro` só de `modelo`; `dados` junta os quatro; `midia`, `webrtc` e `chamada` usam `dados`; só o `app/` depende do `iron` (além do `iron-media` em `midia`/`webrtc`) (doc 07 D6; K `CLAUDE.md` "Estrutura dos módulos")
-- [ ] `conversa-testes`: *fakes* da `ConversaApi` e do socket, leitura das *fixtures* de `testes/fixtures/` e relógio controlado (K `core/testing` `Testes.kt`)
-- [ ] **Teste:** `cargo tree` confirma as regras (nenhum crate do núcleo puxa o `iron`), sem ciclos; `cargo test --workspace` passa sem abrir janela
+- [x] Criar os 11 crates do doc 07 §2 em `crates/` (`conversa-modelo`, `conversa-rede`, `conversa-banco`, `conversa-sessao`, `conversa-registro`, `conversa-dados`, `conversa-midia`, `conversa-webrtc`, `conversa-chamada`, `conversa-sistema`, `conversa-testes`), cada um com um teste ✔ 2026-11-09: o teste de cada um confere a própria regra de dependência; o `conversa-modelo` ganha o `Relogio`
+- [x] Regras de dependência nos `Cargo.toml`: `modelo` sem dependência interna; `rede`, `banco`, `sessao` e `registro` só de `modelo`; `dados` junta os quatro; `midia`, `webrtc` e `chamada` usam `dados`; só o `app/` depende do `iron` (além do `iron-media` em `midia`/`webrtc`) (doc 07 D6; K `CLAUDE.md` "Estrutura dos módulos") ✔ 2026-11-09, em `crates/regras-de-dependencia.rs`, que cada crate inclui no teste. Acrescentados: `sistema` só de `modelo` e `registro`; a `chamada` também usa a `midia` e o `webrtc` (o `GerenciadorChamadas` é o dono da mídia); o `testes` usa todos
+- [x] `conversa-testes`: leitura das *fixtures* de `testes/fixtures/` e relógio controlado (K `core/testing` `Testes.kt`) ✔ 2026-11-09: `fixtures::ler`/`ler_json`/`nomes` (só nomes simples, sem `..`) e `RelogioControlado`; o tempo dos *timers* é o do tokio (`start_paused`)
+- [ ] `conversa-testes`: *fakes* da `ConversaApi` e do socket ⛔ entram com a `ConversaApi` (1.8) e o `RealtimeClient` (1.14)
+- [x] **Teste:** `cargo tree` confirma as regras (nenhum crate do núcleo puxa o `iron`), sem ciclos; `cargo test --workspace` passa sem abrir janela ✔ 2026-11-09 (registro `2026-11-09-14`)
 
 ### 1.3 Qualidade automática e CI (FC-102)
 - [ ] Script `ferramentas/verificar.ps1` (nome a decidir) que roda `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (com os testes de tela sem janela, `app()` do Iron) e `cargo deny check`
