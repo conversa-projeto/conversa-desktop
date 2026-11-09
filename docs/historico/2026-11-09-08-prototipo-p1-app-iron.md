@@ -4,7 +4,7 @@
 - **Tipo:** código | build | decisão
 - **Itens:** `TODO.md` 0.5 e o último item da 0.6; FC-100, FC-007 (README e `servidor-de-dev.md`), FC-118; doc 07 §2, §10 P1, D3, D5; doc 09 §1.8
 - **Branch:** `iron`
-- **Commits:** `52fc22f`; o clone limpo e o `code-sync.json` atualizado no commit seguinte
+- **Commits:** `52fc22f`; o clone limpo e o `code-sync.json` atualizado em `6d54795`
 
 ## Contexto
 O P1 da Etapa 0 prova o projeto Iron do app antes dos crates da Fundação: o `.ironproj` com a paleta do `docs/design/cores.md`, o `app/rust/` com lib + bin, o Iron pela worktree `iron-conversa` (sem mudança nela), o Direct2D no Windows e a janela principal vazia com o ícone de bandeja. O último item do P2 (registro 07) dependia dele: levar um resultado da rede à janela por `Poster::post_to`.

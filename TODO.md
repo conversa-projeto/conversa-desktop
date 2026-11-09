@@ -145,12 +145,16 @@
 
 > Depende da decisão 7 e da 0.6. Programa descartável em `ferramentas/`. A IR-24 só entra se a reserva B for testada. A libwebrtc soma dezenas de MB ao `target/`.
 
-- [ ] Conferir o espaço no C: antes de baixar a libwebrtc; parar abaixo de ~1 GB
-- [ ] Opção A: crates `libwebrtc`/`webrtc-sys` da LiveKit, com o binário em versão e SHA-256 fixos (ou de um cache próprio por `LK_CUSTOM_WEBRTC`)
-- [ ] Sinalização própria por `reqwest`: `GET /api/ice`, publicar o microfone por WHIP via TURN numa chamada criada pelo web e assistir o web por WHEP, com alto-falante (K `core/webrtc` `FabricaWebRtc.kt`, `ClienteWhipWhep.kt`, `SdpOpus.kt`; W `stores/call.ts`)
-- [ ] Áudio pelo ADM com cancelamento de eco: conferir se dá sem o resto do SDK da LiveKit (ou com o crate `livekit` só para o áudio)
+- [x] Conferir o espaço no C: antes de baixar a libwebrtc; parar abaixo de ~1 GB ✔ 2026-11-09 (conferido antes de cada build longo: 17,6 GB livres com o binário já no cache; o `target/` do protótipo chegou a 4,5 GB em debug e mais 1,1 GB em *release*; com o disco perto dos 10 GB, os dois foram apagados com `cargo clean`)
+- [x] Opção A: crates `libwebrtc`/`webrtc-sys` da LiveKit, com o binário em versão e SHA-256 fixos (ou de um cache próprio por `LK_CUSTOM_WEBRTC`) ✔ 2026-11-09: `libwebrtc` `=0.4.0` (`webrtc-sys` 0.3.53, `WEBRTC_TAG` `webrtc-a545de4`) e o cache conferido pelo `ferramentas/prototipo-midia/baixar-webrtc.ps1` (o `build.rs` da LiveKit baixaria sem conferir nada); `+crt-static` obrigatório (a libwebrtc vem com `/MT`)
+- [ ] ⛔ Windows SDK 10.0.26100 (Visual Studio Installer, com administrador; o responsável instala): o binário foi compilado com ele e a ponte em C++ não compila com o 10.0.22621 desta máquina. Até lá, o contorno `NTDDI_WIN11_GE` do `.cargo/config.toml` do protótipo
+- [x] Loopback sem chamada: tom de 440 Hz e vídeo sintético publicados por WHIP e assistidos por WHEP pelo TURN, num caminho fora de `call-*` (sem gravação, sem toque, sem microfone nem câmera) ✔ 2026-11-09: H264 (OpenH264 → FFmpeg) e VP9 (libvpx), par `relay/udp`, 0 pacotes perdidos, o tom de volta em 439,9 Hz; o MediaMTX aceitou `(H264, Opus)` e `(VP9, Opus)` (`ferramentas/prototipo-midia/LEIA.md`)
+- [ ] O TURN em endereço de loopback não serve à libwebrtc nativa: com `https://localhost`, o `/api/ice` manda `turn:localhost:3478` e a coleta não acha candidato nenhum (o loopback fica fora da coleta e a ponte não deixa mudar isso); pelo IP da placa (`--turn-host 192.168.2.6` no protótipo), funciona. Para a chamada de teste com o web: servidor de desenvolvimento por um endereço da rede local, com o certificado do mkcert cobrindo esse nome ⛔ mexe no certificado do servidor (outro repositório): decisão do responsável
+- [ ] Sinalização própria por `reqwest`: `GET /api/ice`, publicar o microfone por WHIP via TURN numa chamada criada pelo web e assistir o web por WHEP, com alto-falante (K `core/webrtc` `FabricaWebRtc.kt`, `ClienteWhipWhep.kt`, `SdpOpus.kt`; W `stores/call.ts`) — a sinalização já passou no loopback; falta o microfone numa chamada de verdade (⚠️ aviso antes)
+- [ ] Áudio pelo ADM com cancelamento de eco: conferir se dá sem o resto do SDK da LiveKit (ou com o crate `livekit` só para o áudio) — o ADM do sistema sobe pela `libwebrtc` sozinha (`acquire_platform_adm`, sem abrir o microfone) e diz ter AEC do aparelho (`builtin_aec_is_available` = `true`); falta ouvir
 - [ ] Vídeo do web num `FrameSink` (`VideoPlayer::sink`, contorno da IR-25)
-- [ ] `cargo deny check` com as licenças (Apache-2.0 da LiveKit, BSD-3 da libwebrtc); anotar o tamanho que o binário soma ao instalador e o tempo de build
+- [x] `cargo deny check` com as licenças (Apache-2.0 da LiveKit, BSD-3 da libwebrtc); anotar o tamanho que o binário soma ao instalador e o tempo de build ✔ 2026-11-09: `cargo deny check licenses bans sources` limpo no protótipo (só os crates); exe *release* de 22,9 MB (9,5 MB comprimido; o app do P1 tem 10,2 MB); build *release* do zero em 83 s com o binário já no cache; cache da libwebrtc com 537 MB (o zip tem 109 MB)
+- [ ] ⛔ Licença do que vem **dentro** do binário (o `cargo deny` não vê): o `LICENSE.md` dele lista 26 componentes, entre eles o **FFmpeg** (decodificador H.264; `ffmpeg_branding = "Chrome"`, `rtc_use_h264 = true`), LGPL, contra a regra "nada de GPL/LGPL ligado ao app", e o OpenH264 (BSD-2, mas sem a licença de patentes do binário da Cisco). Decisão do responsável: aceitar (app MIT de código aberto, o LGPL permite religar), compilar a libwebrtc sem H.264 (VP9 + Opus, que o MediaMTX grava; exige o `depot_tools`, ~30 GB e horas: só em CI) ou a reserva B
 - [ ] ⚠️ **Avisar o responsável antes da chamada de teste:** é uma chamada entre duas contas de teste e toca como chamada real
 - [ ] 👤 Chamada desktop ↔ web em redes diferentes pelo TURN, áudio nos dois sentidos, com alto-falante: o outro lado não ouve eco (só se prova com uma pessoa ouvindo em cada ponta)
 - [ ] 👤 Vídeo da câmera nos dois sentidos, o remoto no `FrameSink` (alguém olha as duas telas); tela só por ação explícita
@@ -934,12 +938,13 @@
 
 ### 6.3 ICE/TURN (FC-702)
 - [ ] `GET /api/ice` (camelCase) **antes de cada** PC; `urls` em lista (ou texto); a `iceTransportPolicy` que vier (`relay` quando o servidor força o TURN) (K `core/webrtc` `FabricaWebRtc.kt`; doc 07 §3.7)
-- [ ] Coleta única até 5 s ou 1 s depois do primeiro candidato do TURN, sem *trickle* (K `EsperaColeta` + `EsperaColetaTest.kt`; S41)
+- [ ] Coleta única até 5 s ou 1 s depois do primeiro candidato do TURN, sem *trickle* (K `EsperaColeta` + `EsperaColetaTest.kt`; S41). No P3 os candidatos do TURN vieram em ~55 ms, e a coleta só termina quando a conexão sobe ou, sozinha, em ~40 s (STUN e TURN esgotando o tempo pelas outras interfaces): esperar a coleta inteira custa sempre o limite
+- [ ] `continual_gathering_policy = GatherOnce` (com o padrão da LiveKit, `GatherContinually`, a coleta nunca chega a `Complete`) e o SDP da oferta montado com os candidatos do `on_ice_candidate`: a `libwebrtc` 0.4.0 só expõe o `current_local_description`, vazio até a resposta (P3, `ferramentas/prototipo-midia/src/loopback.rs`)
 - [ ] **Teste:** testes da espera da coleta portados
 - [ ] **Teste:** ⚠️ 👤 chamada entre redes diferentes com áudio nos dois lados (alguém ouve em cada ponta); tempo da oferta medido e registrado (no Kotlin caiu de 5,3 s para 1,3 s)
 
 ### 6.4 WHIP/WHEP (FC-703)
-- [ ] `conversa-webrtc` (K `core/webrtc` `ClienteWhipWhep.kt`, `MidiaWebRtc.kt`): publicar em `<base>/webrtc/call-<chamada>-u-<eu>/whip`, assistir `…-u-<outro>/whep` (**sem Bearer**); ler o `Location` e `DELETE` ao sair
+- [ ] `conversa-webrtc` (K `core/webrtc` `ClienteWhipWhep.kt`, `MidiaWebRtc.kt`): publicar em `<base>/webrtc/call-<chamada>-u-<eu>/whip`, assistir `…-u-<outro>/whep` (**sem Bearer**); ler o `Location` e `DELETE` ao sair (o `Location` vem da raiz do MediaMTX, `/<caminho>/whip/<id>`, sem o `/webrtc` do nginx: conferido no P3)
 - [ ] WHEP 404 → repetir (vídeo 40 × 1 s, áudio 12 × 0,8 s); assinante registrado **antes** do `setRemoteDescription`
 - [ ] Uma *factory* por processo; trava só para estado, nunca durante a rede; ICE `failed` → refazer o PC daquele participante; nunca publicar duas vezes da mesma instância (S48)
 - [ ] **Teste:** testes do cliente WHIP/WHEP com servidor falso, portados de `WhipWhepTest.kt`

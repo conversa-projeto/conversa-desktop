@@ -5,7 +5,9 @@ resolver = "3"
 members = ["app/rust", "ferramentas/prototipo-rede"]
 # A junção app/.iron/sdk (até a worktree iron-conversa) fica dentro desta pasta: sem o `exclude`, o
 # cargo toma os crates do Iron por membros (e o `--workspace` testaria e lintaria o Iron).
-exclude = ["app/.iron"]
+# O protótipo P3 (libwebrtc da LiveKit: binário de 109 MB e C++) fica fora, com Cargo.lock e target/
+# próprios, para o `--workspace` do dia a dia não baixar nem compilar a libwebrtc.
+exclude = ["app/.iron", "ferramentas/prototipo-midia"]
 
 [workspace.package]
 version = "0.1.0"

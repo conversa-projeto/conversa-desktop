@@ -81,6 +81,10 @@ log.txt
 
 ### Rust + Iron ###
 /target/
+# O protótipo P3 fica fora do workspace, com o target/ dele; o cache da libwebrtc baixada e conferida
+# (ferramentas/prototipo-midia/baixar-webrtc.ps1).
+/ferramentas/prototipo-midia/target/
+/.cache/
 # A pasta local do Iron em cada projeto: a junção .iron/sdk até a worktree iron-conversa e as
 # marcas de hora dos forms (o próprio Iron a deixa fora do controle de versão).
 **/.iron/

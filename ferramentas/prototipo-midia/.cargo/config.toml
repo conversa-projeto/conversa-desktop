@@ -1,0 +1,16 @@
+# Vale para o cargo rodado de dentro desta pasta (protótipo P3; LEIA.md).
+[env]
+# A libwebrtc do cache conferido pelo baixar-webrtc.ps1.
+LK_CUSTOM_WEBRTC = { value = "../../.cache/livekit-webrtc/webrtc-a545de4/win-x64-release", relative = true }
+# O binário da LiveKit foi compilado com o Windows SDK 10.0.26100 e passa NTDDI_VERSION=NTDDI_WIN11_GE
+# (webrtc.ninja), que o SDK desta máquina (10.0.22621, em C:\Embarcadero\, o KitsRoot10 do registro)
+# não conhece: os cabeçalhos param em NTDDI_WIN10_NI e a ponte em C++ do webrtc-sys não compila
+# (FILE_INFO_BY_HANDLE_CLASS). Contorno só do protótipo: o valor do 26100. O certo é instalar o SDK
+# 10.0.26100 (Visual Studio Installer).
+CXXFLAGS_x86_64_pc_windows_msvc = "-DNTDDI_WIN11_GE=0x0A000010"
+
+# A libwebrtc vem com o CRT estático (/MT): sem isto, o link dá LNK2038 (RuntimeLibrary MT_StaticRelease
+# contra MD_DynamicRelease). O cc-rs segue a feature e compila a ponte em C++ com /MT também. Num app
+# que ligue a libwebrtc, vale para o executável inteiro.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
