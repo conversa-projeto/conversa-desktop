@@ -4,7 +4,7 @@
 - **Tipo:** configuração
 - **Itens:** FC-002 (parte da preservação), FC-003; decisão 2 da Etapa 0 (parte); `TODO.md` 0.2 e 0.3
 - **Branch:** `iron`; criadas a branch `legado/abril-2026` e as tags `legado-v1-final` e `delphi-nova-base-final`
-- **Commits:** (preencher depois do commit)
+- **Commits:** `ec24495` (registro e docs); o hash no commit seguinte
 
 ## Contexto
 A preservação de outubro (branch `legado/abril-2026`, tag `legado-v1-final`) foi feita num clone que não existe mais e nunca chegou ao GitHub (registro `2026-11-08-01`). Depois da criação do `conversa-desktop` (registro `2026-11-09-01`), o responsável autorizou: "Pode enviar...".
