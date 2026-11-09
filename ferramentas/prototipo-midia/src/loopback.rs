@@ -1,7 +1,8 @@
-//! `loopback`: publica por WHIP um tom de 440 Hz e um vídeo sintético (barra andando sobre um
-//! degradê, 640×360 a 15 quadros/s) e assiste o mesmo caminho por WHEP, as duas pontas pelo TURN do
-//! servidor, como numa chamada (doc 01 §9.5 e §9.9). Confere o que volta: quadros e resolução do
-//! vídeo, e a frequência do áudio contada pelas subidas por zero.
+//! `loopback`: publica por WHIP um tom de 440 Hz e um vídeo sintético (barra vermelha andando sobre
+//! um degradê cinza, 640×360 a 15 quadros/s) e assiste o mesmo caminho por WHEP, as duas pontas pelo
+//! TURN do servidor, como numa chamada (doc 01 §9.5 e §9.9). Confere o que volta: quadros e resolução
+//! do vídeo, e a frequência do áudio contada pelas subidas por zero. Com `--janela`, o vídeo recebido
+//! aparece num `VideoPlayer` do Iron (`janela.rs`).
 //!
 //! **Não é uma chamada:** nenhuma rota de chamada é usada, ninguém recebe toque nem aviso, e o caminho
 //! `prototipo-p3-u-<usuário>` não começa por `call-`, então o MediaMTX não grava. Sem microfone e sem
@@ -17,15 +18,20 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use futures_util::StreamExt;
+use iron_media::{Frame, FrameSink};
 use libwebrtc::audio_source::native::NativeAudioSource;
 use libwebrtc::audio_stream::native::NativeAudioStream;
 use libwebrtc::peer_connection::{IceCandidateError, TrackEvent};
 use libwebrtc::peer_connection_factory::native::PeerConnectionFactoryExt;
 use libwebrtc::prelude::*;
 use libwebrtc::stats::RtcStats;
+use libwebrtc::video_frame::VideoFormatType;
+use libwebrtc::video_frame::native::VideoFrameBufferExt;
 use libwebrtc::video_source::native::NativeVideoSource;
 use libwebrtc::video_stream::native::NativeVideoStream;
 use serde_json::{Value, json};
+
+use crate::janela::{self, Tela};
 
 const TAXA: u32 = 48_000;
 const AMOSTRAS_10MS: usize = (TAXA / 100) as usize;
@@ -70,6 +76,8 @@ struct Opcoes {
     politica: Option<IceTransportsType>,
     /// `--turn-host H`: diagnóstico; troca o host das URLs do TURN (a credencial não depende dele).
     turn_host: Option<String>,
+    /// `--janela`: o vídeo recebido num `VideoPlayer` do Iron.
+    janela: bool,
 }
 
 struct Ice {
@@ -95,6 +103,11 @@ struct Recebido {
     soma_quadrados: f64,
     ultima_amostra: i16,
     primeiro_audio: Option<Instant>,
+    /// `--janela`: quadros convertidos para BGRA e entregues ao `FrameSink`, e o tempo da conversão.
+    quadros_na_tela: u64,
+    conversao: Duration,
+    /// Quadros que não vieram em I420 (a decodificação por hardware daria outro tipo).
+    quadros_sem_i420: u64,
 }
 
 fn registrar(t0: Instant, texto: impl std::fmt::Display) {
@@ -130,9 +143,11 @@ fn ler_opcoes(args: Vec<String>) -> Result<Opcoes, String> {
     let mut prazo_coleta = PRAZO_COLETA;
     let mut politica = None;
     let mut turn_host = None;
+    let mut janela = false;
     let mut args = args.into_iter();
     while let Some(a) = args.next() {
         match a.as_str() {
+            "--janela" => janela = true,
             "--turn-host" => turn_host = Some(args.next().ok_or("--turn-host precisa de um host")?),
             "--coleta" => {
                 let s: u64 = args
@@ -174,6 +189,7 @@ fn ler_opcoes(args: Vec<String>) -> Result<Opcoes, String> {
         prazo_coleta,
         politica,
         turn_host,
+        janela,
     })
 }
 
@@ -199,7 +215,23 @@ pub fn executar(args: Vec<String>) -> Result<(), String> {
         .build()
         .map_err(|e| format!("runtime: {e}"))?;
     let t0 = Instant::now();
-    let resultado = runtime.block_on(rodar(&opcoes, t0));
+    if opcoes.janela {
+        let titulo = format!("Protótipo P3: vídeo recebido pelo WHEP ({})", opcoes.video.mime());
+        // Do tamanho do vídeo: em 100% de escala, um pixel do vídeo por pixel da tela.
+        return janela::abrir(&titulo, LARGURA as f32, ALTURA as f32, move |tela| {
+            rodar_no_runtime(runtime, &opcoes, t0, Some(tela))
+        });
+    }
+    rodar_no_runtime(runtime, &opcoes, t0, None)
+}
+
+fn rodar_no_runtime(
+    runtime: tokio::runtime::Runtime,
+    op: &Opcoes,
+    t0: Instant,
+    tela: Option<Tela>,
+) -> Result<(), String> {
+    let resultado = runtime.block_on(rodar(op, t0, tela));
     if let Err(e) = &resultado {
         registrar(t0, format!("ERRO: {e}"));
     }
@@ -563,26 +595,40 @@ async fn gerar_audio(fonte: NativeAudioSource, parar: Arc<AtomicBool>) {
     }
 }
 
-/// Barra clara andando sobre um degradê vertical (o codificador precisa de movimento).
+/// Barra vermelha andando sobre um degradê cinza vertical: o codificador precisa de movimento, e a
+/// cor confere, na janela, a ordem dos canais da conversão para BGRA.
 async fn gerar_video(fonte: NativeVideoSource, parar: Arc<AtomicBool>) {
+    // Vermelho puro na BT.601 de faixa limitada (a da libyuv): Y 81, U 90, V 240.
+    const BARRA: (u8, u8, u8) = (81, 90, 240);
     let mut intervalo = tokio::time::interval(Duration::from_millis(1000 / QUADROS_POR_SEGUNDO));
     let relogio = Instant::now();
     let mut n: u64 = 0;
     while !parar.load(Ordering::Relaxed) {
         intervalo.tick().await;
         let mut buffer = I420Buffer::new(LARGURA, ALTURA);
-        let (passo_y, _, _) = buffer.strides();
+        let (passo_y, passo_u, passo_v) = buffer.strides();
         let (y, u, v) = buffer.data_mut();
         let barra = (n * 8 % u64::from(LARGURA)) as usize;
+        let na_barra = |coluna: usize| coluna.abs_diff(barra) < 16;
         for linha in 0..ALTURA as usize {
             let fundo = 16 + (linha * 200 / ALTURA as usize) as u8;
             let inicio = linha * passo_y as usize;
             for (coluna, px) in y[inicio..inicio + LARGURA as usize].iter_mut().enumerate() {
-                *px = if coluna.abs_diff(barra) < 16 { 235 } else { fundo };
+                *px = if na_barra(coluna) { BARRA.0 } else { fundo };
             }
         }
-        u.fill(128);
-        v.fill(128);
+        // Cor em meia resolução (4:2:0): cada amostra vale para 2×2 pixels.
+        for linha in 0..(ALTURA / 2) as usize {
+            for coluna in 0..(LARGURA / 2) as usize {
+                let (cu, cv) = if na_barra(coluna * 2) {
+                    (BARRA.1, BARRA.2)
+                } else {
+                    (128, 128)
+                };
+                u[linha * passo_u as usize + coluna] = cu;
+                v[linha * passo_v as usize + coluna] = cv;
+            }
+        }
         // A hora da captura num relógio próprio: a ponte a alinha ao da libwebrtc (`TimestampAligner`).
         // O OpenH264 avisa uma vez, no primeiro quadro, "Actual input framerate 0" (com 0 fixo ou com
         // a hora real): é a conta dele antes de haver dois quadros.
@@ -597,25 +643,57 @@ async fn gerar_video(fonte: NativeVideoSource, parar: Arc<AtomicBool>) {
     }
 }
 
-/// Lê as trilhas que chegam pelo WHEP e conta o que veio.
+/// O quadro decodificado em BGRA, entregue ao `VideoPlayer` do Iron. Devolve o tempo da conversão,
+/// ou `None` se o quadro não veio em I420.
+fn mostrar_quadro(sink: &FrameSink, buffer: &dyn VideoBuffer) -> Option<Duration> {
+    let inicio = Instant::now();
+    let i420 = buffer.as_i420()?;
+    let (largura, altura) = (i420.width(), i420.height());
+    let mut bgra = vec![0u8; largura as usize * altura as usize * 4];
+    // O "ARGB" da libyuv é little-endian: na memória, B, G, R, A, o que o `Frame::bgra` espera.
+    i420.to_argb(
+        VideoFormatType::ARGB,
+        &mut bgra,
+        largura * 4,
+        largura as i32,
+        altura as i32,
+    );
+    // Ao vivo, o `VideoPlayer` mostra o último quadro empurrado, sem relógio: o tempo não importa.
+    sink.push_frame(Frame::bgra(largura, altura, bgra, 0.0));
+    Some(inicio.elapsed())
+}
+
+/// Lê as trilhas que chegam pelo WHEP e conta o que veio. Com `sink`, o vídeo vai para a janela.
 fn ao_receber_trilha(
     runtime: tokio::runtime::Handle,
     recebido: Arc<Mutex<Recebido>>,
+    sink: Option<FrameSink>,
     t0: Instant,
 ) -> Box<dyn FnMut(TrackEvent) + Send + Sync> {
+    let sink = Arc::new(Mutex::new(sink));
     Box::new(move |evento: TrackEvent| {
         let recebido = Arc::clone(&recebido);
         match evento.track {
             MediaStreamTrack::Video(trilha) => {
                 registrar(t0, "assinatura: chegou a trilha de vídeo");
+                let sink = sink.lock().ok().and_then(|s| s.clone());
                 runtime.spawn(async move {
                     let mut fluxo = NativeVideoStream::new(trilha);
                     while let Some(quadro) = fluxo.next().await {
+                        let na_tela = sink.as_ref().map(|s| mostrar_quadro(s, quadro.buffer.as_ref()));
                         if let Ok(mut r) = recebido.lock() {
                             r.quadros_video += 1;
                             r.largura = quadro.buffer.width();
                             r.altura = quadro.buffer.height();
                             r.primeiro_quadro.get_or_insert_with(Instant::now);
+                            match na_tela {
+                                Some(Some(tempo)) => {
+                                    r.quadros_na_tela += 1;
+                                    r.conversao += tempo;
+                                }
+                                Some(None) => r.quadros_sem_i420 += 1,
+                                None => {}
+                            }
                         }
                     }
                 });
@@ -762,7 +840,9 @@ async fn encerrar_sessao(http: &reqwest::Client, sessao: &SessaoMediaMtx, nome: 
     }
 }
 
-async fn rodar(op: &Opcoes, t0: Instant) -> Result<(), String> {
+async fn rodar(op: &Opcoes, t0: Instant, tela: Option<Tela>) -> Result<(), String> {
+    let janela_fechada = tela.as_ref().map(|t| Arc::clone(&t.fechada));
+    let sink = tela.map(|t| t.sink);
     let http = reqwest::Client::builder()
         .user_agent(concat!("conversa-desktop/prototipo-midia ", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(10))
@@ -863,6 +943,7 @@ async fn rodar(op: &Opcoes, t0: Instant) -> Result<(), String> {
     assinatura.on_track(Some(ao_receber_trilha(
         tokio::runtime::Handle::current(),
         Arc::clone(&recebido),
+        sink,
         t0,
     )));
     let sdp = oferta_com_candidatos(&assinatura, &candidatos_ass, op.prazo_coleta, "assinatura", t0).await?;
@@ -893,6 +974,10 @@ async fn rodar(op: &Opcoes, t0: Instant) -> Result<(), String> {
     );
 
     for _ in 0..op.segundos.div_ceil(2) {
+        if janela_fechada.as_ref().is_some_and(|f| f.load(Ordering::SeqCst)) {
+            registrar(t0, "a janela foi fechada: encerrando antes do fim");
+            break;
+        }
         tokio::time::sleep(Duration::from_secs(2)).await;
         if let Ok(r) = recebido.lock() {
             registrar(
@@ -958,6 +1043,24 @@ async fn rodar(op: &Opcoes, t0: Instant) -> Result<(), String> {
             depois_do_whep(r.primeiro_audio)
         ),
     );
+    if op.janela {
+        let media_ms = if r.quadros_na_tela > 0 {
+            r.conversao.as_secs_f64() * 1000.0 / r.quadros_na_tela as f64
+        } else {
+            0.0
+        };
+        registrar(
+            t0,
+            format!(
+                "RESULTADO: janela: {} quadros entregues ao FrameSink (conversão I420 → BGRA em {media_ms:.2} ms \
+                 por quadro, em média), {} fora de I420",
+                r.quadros_na_tela, r.quadros_sem_i420
+            ),
+        );
+        if r.quadros_na_tela == 0 {
+            return Err("nenhum quadro chegou à janela".into());
+        }
+    }
     if r.quadros_video == 0 || r.amostras_com_som == 0 {
         return Err("a mídia não voltou pelo WHEP".into());
     }

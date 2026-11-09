@@ -6,7 +6,9 @@
 //!   gravação e a reprodução do ADM ficam desligadas antes de ele ser criado.
 //! - `loopback`: tom e vídeo sintéticos publicados por WHIP e assistidos por WHEP no MediaMTX do
 //!   servidor de desenvolvimento, pelo TURN (`loopback.rs`). Sem microfone, câmera nem chamada.
+//!   Com `--janela`, o vídeo recebido aparece num `VideoPlayer` do Iron (`janela.rs`).
 
+mod janela;
 mod loopback;
 
 use std::time::Instant;
@@ -20,7 +22,7 @@ fn main() -> Result<(), String> {
     match comando.as_str() {
         "codecs" => codecs(),
         "loopback" => loopback::executar(args.collect()),
-        _ => Err("uso: prototipo-midia codecs | loopback [--video h264|vp9] [--segundos N]".into()),
+        _ => Err("uso: prototipo-midia codecs | loopback [--video h264|vp9] [--segundos N] [--janela]".into()),
     }
 }
 

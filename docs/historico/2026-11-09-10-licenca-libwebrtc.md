@@ -4,7 +4,7 @@
 - **Tipo:** decisão | documentação
 - **Itens:** `TODO.md` 0.7 (licença do que vem dentro do binário; TURN em loopback) e 9.5; ADR 0004; FC-119
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `ecff3b2`
 
 ## Contexto
 O P3 (registro `2026-11-09-09`) deixou duas pendências para o responsável:
