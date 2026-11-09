@@ -1,0 +1,24 @@
+# Protótipo P2 (TODO 0.6, FC-118): rede e tempo real. Descartável; o que ele provar vai para o
+# conversa-rede (Etapa 1.7–1.14). Uso e resultados: LEIA.md.
+[package]
+name = "prototipo-rede"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+# TLS: rustls com o `ring` (o mesmo que o Iron já usa) e o verificador do sistema, que confia na CA
+# do mkcert instalada no repositório do usuário. Nada de aws-lc-rs (C e mais tempo de build).
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+rustls-platform-verifier = "0.7"
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
+# REST: sem as features padrão (que trazem o aws-lc-rs); o verificador do sistema vem junto.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "json"] }
+# Tempo real: o TLS é montado aqui (mesmo ClientConfig), o tokio-tungstenite só faz o WebSocket.
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "time", "net", "sync", "signal"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+serde_json = "1"
+url = "2"

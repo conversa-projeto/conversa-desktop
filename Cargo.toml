@@ -1,0 +1,47 @@
+# Workspace do cliente desktop do Conversa (Rust + Iron). Estrutura e regras de dependência:
+# docs/auditoria-2026-11/07-plano-nova-base.md §2.
+[workspace]
+resolver = "3"
+members = ["ferramentas/prototipo-rede"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+publish = false
+
+# Os perfis valem também para o Iron, que entra por caminho (worktree iron-conversa): copiados do
+# Cargo.toml do Iron, para a tela acompanhar o monitor no modo de desenvolvimento.
+
+# O código do app só com as linhas (backtrace com arquivo e linha, passo a passo por linha).
+[profile.dev]
+debug = "line-tables-only"
+
+# Dependências sem informação de depuração e otimizadas: os .pdb delas são a maior parte do
+# target, e sem otimização o Rust fica de 10 a 50 vezes mais lento.
+[profile.dev.package."*"]
+debug = false
+opt-level = 2
+
+# O que pinta cada quadro no Iron: otimização leve, que ainda deixa o passo a passo por linha.
+[profile.dev.package.iron-core]
+opt-level = 1
+[profile.dev.package.iron-controls]
+opt-level = 1
+[profile.dev.package.iron-controls-base]
+opt-level = 1
+[profile.dev.package.iron-controls-charts]
+opt-level = 1
+[profile.dev.package.iron-controls-device]
+opt-level = 1
+[profile.dev.package.iron-controls-editors]
+opt-level = 1
+[profile.dev.package.iron-controls-industrial]
+opt-level = 1
+[profile.dev.package.iron-skia]
+opt-level = 1
+[profile.dev.package.iron-d2d]
+opt-level = 1
+[profile.dev.package.iron-platform-winit]
+opt-level = 1

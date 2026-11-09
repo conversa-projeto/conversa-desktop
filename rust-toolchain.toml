@@ -1,0 +1,7 @@
+# Versão fixa do Rust para o app (doc 07 D3). O Iron pede 1.88 ou mais (edição 2024).
+# Trocar a versão = commit próprio, com a bateria do app (cargo test, clippy, fmt) rodada nela.
+[toolchain]
+channel = "1.99.0"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
+targets = ["x86_64-pc-windows-msvc"]

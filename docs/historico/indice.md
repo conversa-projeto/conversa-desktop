@@ -17,6 +17,7 @@
 - 2026-10-09 · [ADR 0001 aceito e decisões da Etapa 0.1](2026-10-09-04-decisoes-adr-0001.md) — início autorizado; senha não guardada; WebSocket fecha com o usuário longe (10 min); build pelo IDE feito pelo responsável (o `DelphiLSP` fora do IDE exige licença); branch `nova-base`
 - 2026-10-09 · [Protótipo do tempo real (WebSocket do WinHTTP)](2026-10-09-06-prototipo-tempo-real.md) — `ferramentas/prototipo-ws/`: 101 com mkcert, WS 2 depois de 325 s ocioso, reconexão em 3,2 s após `docker restart api`; *keepalive* só no *handle* do WebSocket; sem *ping* de aplicação
 - 2026-11-08 · [Auditoria de novembro: cliente desktop em Rust + Iron](2026-11-08-01-auditoria-rust-iron.md) — `docs/auditoria-2026-11/` (00–09 + apoio I1–I4), ADR 0003 (direção aceita) e 0004 (proposto), `CLAUDE.md`/`README.md`/`TODO.md` novos; worktree `iron-conversa` do Iron criada; Delphi congelado
+- 2026-11-09 · [Protótipo P2: rede e tempo real em Rust](2026-11-09-07-prototipo-p2-rede.md) — `ferramentas/prototipo-rede/`: login com o mkcert sem desligar nada (nomes fora do certificado recusados), WS 2 na hora, pings de 0 bytes do servidor a cada ~104 s, reconexão em 1–3 s após `docker restart api`; `rustls-platform-verifier` + `ring`
 
 ## Sincronização com servidor e web
 _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8ed` e o web em `e8d82cb`; a de novembro sincronizou com o servidor `331083b`, o web `1dab7dd` e o Kotlin `35fd51d`, no doc 02 dela)_
@@ -26,6 +27,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-09 · [Repositório `conversa-desktop` no GitHub](2026-11-09-01-repositorio-conversa-desktop.md) — criado privado na `conversa-projeto`; `origin` aponta para ele, o antigo virou `fmx`; push da `iron` (decisões 3 e 9)
 - 2026-11-09 · [Preservação do FMX no `conversa-desktop`](2026-11-09-02-preservacao-fmx.md) — branch `legado/abril-2026` e tags `legado-v1-final` (`9678749`) e `delphi-nova-base-final` (`b1f5283`) recriadas e enviadas
 - 2026-11-09 · [Nova base Delphi congelada em `delphi/`](2026-11-09-03-delphi-congelado.md) — `git mv` de `app/`, `core/`, `ui/`, testes Delphi, `build/` e `verificar-uses` (37 arquivos) para `delphi/`; `delphi/LEIA.md`; FC-002 concluído
+- 2026-11-09 · [*Workspace* Cargo, toolchain fixa, `cargo-deny` e fim de linha](2026-11-09-06-workspace-cargo.md) — `Cargo.toml` (perfis do Iron), `rust-toolchain.toml` 1.99.0, `rustfmt.toml`, `deny.toml` (licenças do Iron) e `cargo-deny` 0.20.2; `.gitignore` sem o `*.json`/`*.png` global; `.gitattributes` acaba com o `legado/Conversa.dproj` modificado; o Iron entra pela junção `.iron/sdk` do `iron-tool` da worktree
 
 ## Fundação (etapa 1)
 - 2026-10-10 · [Branch `nova-base` e o app atual em `legado/`](2026-10-10-01-nova-base-legado.md) — 261 arquivos com `git mv`; restos locais movidos (nada apagado); `.gitignore` com `**/bin/...` para continuar ignorando os dados do app atual

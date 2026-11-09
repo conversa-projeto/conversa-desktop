@@ -11,6 +11,18 @@
 *.manifest  text eol=crlf
 *.ps1       text eol=crlf
 
+# O .dproj do app de abril foi guardado sem normalizar (o Git o vê como binário): sem conversão,
+# senão ele aparece modificado em todo clone só pelo fim de linha (os bytes são os do índice).
+/legado/Conversa.dproj -text
+
+# App Rust + Iron: LF também na cópia de trabalho, que é o que o cargo, o rustfmt e o iron-tool
+# escrevem (sem isso, o core.autocrlf do Windows troca para CRLF e o "Gerar código" reescreve tudo).
+*.rs        text eol=lf
+*.toml      text eol=lf
+Cargo.lock  text eol=lf
+*.ironproj  text eol=lf
+/app/**/*.json text eol=lf
+
 # Binários
 *.ico   binary
 *.png   binary
@@ -19,3 +31,9 @@
 *.res   binary
 *.dll   binary
 *.exe   binary
+*.ttf   binary
+*.otf   binary
+*.woff2 binary
+*.webm  binary
+*.ogg   binary
+*.opus  binary

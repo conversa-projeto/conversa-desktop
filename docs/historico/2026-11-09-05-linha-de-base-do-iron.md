@@ -4,7 +4,7 @@
 - **Tipo:** build | decisão
 - **Itens:** `TODO.md` 0.4; FC-117; decisão 1 da Etapa 0
 - **Branch:** `iron`; na `iron-conversa`, nada mudou (`db6f961`, sem commit)
-- **Commits:** (preencher)
+- **Commits:** `18ccfcb`
 
 ## Contexto
 O responsável autorizou a Etapa 0 ("Ok, as outras duas estão autorizadas... Pode iniciar o desenvolvimento...", 2026-11-09: decisões 1 e 7). A 0.4 pede a bateria "antes do commit" do Iron rodada **sem nenhuma mudança** na worktree, para que as falhas que já existem não sejam atribuídas depois às IR-nn do app.

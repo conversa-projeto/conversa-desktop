@@ -1,0 +1,64 @@
+# cargo-deny (TODO 0.2, FC-004): licenças, origens e avisos de segurança de todas as dependências.
+# Rodar na raiz: `cargo deny check`. Regra do projeto (CLAUDE.md): nada de GPL/LGPL ligado ao app.
+# Ponto de partida: o deny.toml do Iron (iron-conversa, db6f961), porque o app liga o Iron inteiro.
+
+[graph]
+# Windows primeiro; Linux e macOS depois, pelo mesmo código (ADR 0003): já conferidos aqui.
+targets = [
+    "x86_64-pc-windows-msvc",
+    "x86_64-unknown-linux-gnu",
+    "aarch64-apple-darwin",
+]
+all-features = false
+
+[advisories]
+version = 2
+# Avisos da RustSec (https://rustsec.org). Versão retirada do crates.io: falha.
+yanked = "deny"
+# Crate sem manutenção: falha só se for dependência direta deste workspace.
+unmaintained = "workspace"
+# Exceções, cada uma com o motivo (e o registro no histórico).
+ignore = []
+
+[licenses]
+version = 2
+confidence-threshold = 0.9
+# As do Iron: permissivas, mais a MPL-2.0 (cópia livre por arquivo, não contamina o app) e as de
+# fonte (OFL-1.1, Ubuntu-font-1.0). Nada de GPL/LGPL/AGPL. Uma nova entra com motivo e registro.
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "CC0-1.0",
+    "0BSD",
+    "MPL-2.0",
+    "CDLA-Permissive-2.0",
+    "OFL-1.1",
+    "Ubuntu-font-1.0",
+    "NCSA",
+]
+
+# Os crates do workspace e os do Iron pela worktree (publish = false) não são conferidos como
+# dependência de terceiros.
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+# Versão `*` é proibida; caminho (o Iron pela worktree, os crates do workspace) é permitido.
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

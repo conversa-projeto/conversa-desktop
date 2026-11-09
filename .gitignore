@@ -68,14 +68,19 @@ log.txt
 .vscode/
 *.delphilsp.json
 
-# Dados do app atual: anexos baixados e configuração (o conversa.json do legado guarda a senha)
+# Dados dos apps Delphi (legado/ e delphi/): anexos baixados e configuração (o conversa.json do
+# legado guarda a senha). Até 2026-11-09 valia para o repositório inteiro (*.json, *.png); com o
+# app Rust + Iron na raiz (forms, traduções e ícones em JSON/PNG), ficou só nas pastas do Delphi.
 **/bin/**/anexos/
-*.json
-*.png
-# ...com exceção do que é documentação, teste ou recurso da nova base
-!docs/**/*.json
-!docs/**/*.png
-!testes/fixtures/**/*.json
-!ui/recursos/**
-!app/recursos/**
-!ferramentas/**/*.json
+/legado/**/*.json
+/legado/**/*.png
+/delphi/**/*.json
+/delphi/**/*.png
+!/delphi/ui/recursos/**
+!/delphi/app/recursos/**
+
+### Rust + Iron ###
+/target/
+# A pasta local do Iron em cada projeto: a junção .iron/sdk até a worktree iron-conversa e as
+# marcas de hora dos forms (o próprio Iron a deixa fora do controle de versão).
+**/.iron/

@@ -73,12 +73,12 @@
 - [x] **Teste:** `git ls-files | grep -E '\.(pas|dpr|dproj)$' | grep -v -E '^(delphi|legado)/'` vazio; `git rev-parse delphi-nova-base-final^{commit}` = o commit anterior ao `git mv`; situação das tags registrada no histórico ✔ 2026-11-09: vazio; a tag = `b1f5283`, e do `b1f5283` ao commit anterior ao `git mv` (`e3cb279`) só mudou documentação (`git diff b1f5283 e3cb279` fora de `docs/` e dos `.md` da raiz: vazio)
 
 #### *Workspace* Cargo e build reprodutível (FC-004, DSK-26)
-- [ ] `Cargo.toml` da raiz: *workspace* com os membros `crates/*` e `app/rust`; perfil `dev` copiado do Iron (dependências com `opt-level = 2`); `[workspace.dependencies]` com o Iron pela worktree (`path = "../../iron-conversa/crates/iron"`, `default-features = false`; o mesmo para o `iron-build`; doc 09 §1.8)
-- [ ] `rust-toolchain.toml` com a versão fixa e o alvo `x86_64-pc-windows-msvc` (nesta máquina, 1.99; o Iron pede ≥ 1.88, edição 2024)
-- [ ] `Cargo.lock` versionado; `.gitignore` com `target/` (revisar o `.gitignore` herdado do Delphi)
-- [ ] `deny.toml`: licenças permissivas, nada de GPL/LGPL ligado ao app, origens permitidas; conferir se o `cargo-deny` está instalado (`cargo deny --version`)
-- [ ] `.gitattributes` para o fim de linha (o `legado/Conversa.dproj` aparece modificado só por isso)
-- [ ] Commitar e registrar no histórico (fluxo "Repositório e build")
+- [x] `Cargo.toml` da raiz: *workspace* com os membros `crates/*` e `app/rust`; perfil `dev` copiado do Iron (dependências com `opt-level = 2`); `[workspace.dependencies]` com o Iron pela worktree (`path = "../../iron-conversa/crates/iron"`, `default-features = false`; o mesmo para o `iron-build`; doc 09 §1.8) ✔ 2026-11-09, com o membro `ferramentas/prototipo-rede` (o `app/rust` entra no P1, os `crates/*` na 1.2). O Iron **não** vai para `[workspace.dependencies]`: o "Gerar código" reescreve a linha do `iron` com `../.iron/sdk/…`, a junção que o `iron-tool` da `iron-conversa` cria (registro `2026-11-09-06`)
+- [x] `rust-toolchain.toml` com a versão fixa e o alvo `x86_64-pc-windows-msvc` (nesta máquina, 1.99; o Iron pede ≥ 1.88, edição 2024) ✔ 2026-11-09 (`1.99.0`; mais o `rustfmt.toml` com 120 colunas)
+- [x] `Cargo.lock` versionado; `.gitignore` com `target/` (revisar o `.gitignore` herdado do Delphi) ✔ 2026-11-09: o `*.json`/`*.png` global do Delphi ficou só em `legado/` e `delphi/`; `/target/` e `**/.iron/`
+- [x] `deny.toml`: licenças permissivas, nada de GPL/LGPL ligado ao app, origens permitidas; conferir se o `cargo-deny` está instalado (`cargo deny --version`) ✔ 2026-11-09: não estava; `cargo-deny` 0.20.2 instalado; licenças iguais às do Iron; `cargo deny check` passa
+- [x] `.gitattributes` para o fim de linha (o `legado/Conversa.dproj` aparece modificado só por isso) ✔ 2026-11-09: `/legado/Conversa.dproj -text` (mesmos bytes do índice); LF na cópia para `*.rs`, `*.toml`, `Cargo.lock`, `*.ironproj` e os JSON de `app/`
+- [x] Commitar e registrar no histórico (fluxo "Repositório e build") ✔ registro `2026-11-09-06`
 - [ ] **Teste:** um clone limpo com a `iron-conversa` ao lado roda `cargo build --workspace` e `cargo test --workspace`; `cargo deny check` limpo (refazer depois da 0.5, com o `app/rust`)
 
 ### 0.3 Publicar e histórico público (FC-003, FC-008)
@@ -130,16 +130,16 @@
 
 > Programa descartável em `ferramentas/`. Contas de teste: `docs/desenvolvimento/servidor-de-dev.md` §3 (as senhas nunca entram no repositório nem no registro).
 
-- [ ] `reqwest` com `rustls-platform-verifier`: `POST https://localhost/api/login` com uma conta de teste e o certificado do mkcert, **sem desligar nada**; registrar só o tamanho do token
-- [ ] Conferir o que o verificador faz com a checagem de revogação que derruba o `curl` do Windows (lá, `curl --ssl-no-revoke`; aqui, a validação não pode cair)
-- [ ] `tokio-tungstenite` com o mesmo `rustls` em `wss://localhost/ws/`, mandando `{"tipo":1,"token":…}` com o `tipo` como número (§6.5)
-- [ ] ⚠️ Avisar antes: mandar uma mensagem pelo web com outra conta de teste e conferir o WS 2 no protótipo
-- [ ] Ficar 5 min ocioso (*ping*) e conferir que a conexão continua (o que o servidor faz com *ping*: `ferramentas/prototipo-ws/`; doc 01 §1 e §6.7)
-- [ ] `docker restart api` e conferir a reconexão (cuidado com as variáveis antigas do *docker compose* no shell: `docs/desenvolvimento/servidor-de-dev.md`)
+- [x] `reqwest` com `rustls-platform-verifier`: `POST https://localhost/api/login` com uma conta de teste e o certificado do mkcert, **sem desligar nada**; registrar só o tamanho do token ✔ 2026-11-09 (`ferramentas/prototipo-rede/`; token de 172 caracteres; `https://[::1]` e o nome da máquina recusados com `NotValidForName`)
+- [x] Conferir o que o verificador faz com a checagem de revogação que derruba o `curl` do Windows (lá, `curl --ssl-no-revoke`; aqui, a validação não pode cair) ✔ 2026-11-09: confere a revogação do certificado final e ignora "revogação desconhecida" (`rustls-platform-verifier` 0.7.1, `windows.rs:162-164, 459-466`)
+- [x] `tokio-tungstenite` com o mesmo `rustls` em `wss://localhost/ws/`, mandando `{"tipo":1,"token":…}` com o `tipo` como número (§6.5) ✔ 2026-11-09 (101 em 5–17 ms; WS 60 do próprio usuário em 0–11 ms)
+- [x] ⚠️ Avisar antes: mandar uma mensagem pelo web com outra conta de teste e conferir o WS 2 no protótipo ✔ 2026-11-09 (avisado no chat; mandada pela API da `teste.android.c` para a `teste.android.a`; WS 2 de 93 bytes nas duas conexões)
+- [x] Ficar 5 min ocioso (*ping*) e conferir que a conexão continua (o que o servidor faz com *ping*: `ferramentas/prototipo-ws/`; doc 01 §1 e §6.7) ✔ 2026-11-09: mais de 6 min; sem ping próprio, o servidor manda ping de 0 bytes a cada 101–104 s (doc 01 §6.7 e pegadinha 120 atualizados)
+- [x] `docker restart api` e conferir a reconexão (cuidado com as variáveis antigas do *docker compose* no shell: `docs/desenvolvimento/servidor-de-dev.md`) ✔ 2026-11-09: reconexão em 1,2 s, ou 502 do nginx na 1ª tentativa e conexão 2,4 s depois
 - [ ] Levar o resultado à janela do P1 por `Poster::post_to`
-- [ ] Decidir entre `rustls-platform-verifier` e `rustls-native-certs` e registrar o motivo
-- [ ] Registrar as provas no histórico
-- [ ] **Teste:** as quatro provas registradas (login com o mkcert sem desligar a validação; WS 2 recebido; 5 min ocioso; `docker restart api`), com o comportamento da checagem de revogação e a decisão do verificador
+- [x] Decidir entre `rustls-platform-verifier` e `rustls-native-certs` e registrar o motivo ✔ 2026-11-09: `rustls-platform-verifier`, com o `ring` (registro `2026-11-09-07`)
+- [x] Registrar as provas no histórico ✔ registro `2026-11-09-07` e `ferramentas/prototipo-rede/LEIA.md`
+- [x] **Teste:** as quatro provas registradas (login com o mkcert sem desligar a validação; WS 2 recebido; 5 min ocioso; `docker restart api`), com o comportamento da checagem de revogação e a decisão do verificador ✔ 2026-11-09
 
 ### 0.7 Protótipo P3: mídia das chamadas e ADR 0004 (FC-119)
 

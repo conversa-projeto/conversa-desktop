@@ -1,0 +1,3 @@
+# `cargo fmt --all --check` no CLAUDE.md. Linhas de até 120 colunas (os nomes em português são
+# longos); o resto é o padrão do rustfmt da toolchain fixada.
+max_width = 120
