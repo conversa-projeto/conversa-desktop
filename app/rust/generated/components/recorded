@@ -1,4 +1,16 @@
 {
+  "rust/frmComponentes": {
+    "nanos": 1794246567208789100,
+    "len": 8214
+  },
+  "rust/frmConfirmacao": {
+    "nanos": 1794246688233123900,
+    "len": 1056
+  },
+  "rust/frmEstado": {
+    "nanos": 1794245119592203700,
+    "len": 1042
+  },
   "rust/frmExemplo": {
     "nanos": 1794243728146015000,
     "len": 3047

@@ -1,4 +1,4 @@
-# 09 — Pendências do Iron para o Conversa (IR-01 … IR-30)
+# 09 — Pendências do Iron para o Conversa (IR-01 … IR-31)
 
 **Data:** 2026-11-08 · **Base:** doc 04 desta pasta e `apoio/I1`–`I4` · **Iron:** `db6f961`.
 **Decisão do responsável (2026-11-08):** o que faltar no Iron pode ser feito **no próprio Iron**, sempre numa worktree nova: `C:\Users\danie\Desktop\GIT\iron-conversa` (branch `iron-conversa`, criada em 2026-11-08 a partir do `db6f961`). A árvore principal do Iron (`C:\Users\danie\Desktop\GIT\iron`) não é tocada: outras sessões trabalham lá.
@@ -55,6 +55,7 @@
 | IR-28 | `ui_snapshot` no `McpServer` (a janela em PNG), para um agente ver o app sem a IDE | P1 | `iron-remote` (`mcp/mod.rs`) | todas (testes) | `IRON_SNAPSHOT` com o build `dev` |
 | IR-29 | `MapView`: linha de trajeto (polyline com a rota), imagens de satélite com as ruas por cima, ajustar à área do trajeto | P2 | `iron-controls-charts` (`map.rs`) | 8 (MSG-25, ENV-30) | só os marcadores + "Abrir no Google Maps" |
 | IR-30 | Campo de mensagem com **peças**: blocos não-texto (anexo, figurinha, código, localização) e menção no meio do texto, apagados como um caractere, arrastáveis, com desfazer | P2 | `iron-controls-base` (`RichEditor`/`memo.rs`) | 4 (ENV-21), 7 (ENV-28) | `Memo` + faixa de anexos acima do campo (como o Kotlin antes do FC-416) |
+| IR-31 🆕 | Componentes base no jeito do app: `MessageDialog`/`confirm` (Esc, foco na variante perigo, texto do "Cancelar", sem ícone), `Snackbar` com as cores do tema, `Avatar` (inicial pelo grafema, cor própria, volta para a inicial quando a imagem falha), `menu_items` traduzível | P3 | `iron-controls-base` (`system.rs`, `feedback.rs`, `widgets.rs`), `iron-core` (`i18n.rs`) | — (contornos prontos na 1.6) | `frmConfirmacao`, `Banner` e `AvatarConversa` do app (`app/rust/src/componentes/`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -182,6 +183,14 @@
 - Proposta: "peças" (*inline objects*) no `RichEditor` com um modelo de documento (texto + peças com id e tipo), desenho da peça pelo app (componente filho), eventos `on_piece_click`/`on_piece_removed`, e a lista de sugestões ancorada no cursor (a mesma da IR-06).
 - Contorno até lá (o Kotlin fez o mesmo antes de decidir o FC-416): `Memo` + faixa de anexos acima do campo; código e localização enviados sozinhos.
 
+### IR-31 · P3 · Componentes base no jeito do app 🆕 (TODO 1.6, 2026-11-09)
+Achado ao fazer os componentes base (registro `2026-11-09-18`). Nada bloqueia: o app tem os contornos, e a IR só serve para eles virarem do Iron.
+- **`MessageDialog`/`confirm`** (`iron-controls-base`, `system.rs`): não fecha com o Esc (só pelo X); na variante perigo o foco fica no botão vermelho, e um Enter sem pensar confirma; o texto do "Cancelar" é fixo (o web troca: "Voltar", "Cancelar envio"); põe um ícone que o web e o Kotlin não têm. Contorno: o `frmConfirmacao` e o `componentes::dialogos` do app.
+- **`Snackbar`** (`feedback.rs`): as cores são dele, fora da paleta. Contorno: o `Banner` com a variante `danger` e o `danger_soft` da paleta (`componentes::faixa`).
+- **`Avatar`** (`widgets.rs`): as iniciais são dois caracteres (o web e o Kotlin usam um grafema, e um emoji inteiro), a cor vem do nome (o Conversa usa a do tema) e a imagem que não se lê fica em branco (deve voltar para a inicial). Contorno: a classe `AvatarConversa` do app.
+- **`menu_items` da `TrayIcon`** fora do `TRANSLATABLE` (`iron-core`, `i18n.rs`): o menu da bandeja não segue o idioma. Contorno: hoje só há pt-BR; o teste `textos_e_cores` já põe os itens no catálogo.
+- **Pronto quando:** cada componente com teste no Iron; o app troca o contorno pelo componente sem mudar o que o teste `componentes` confere.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -194,4 +203,4 @@
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
-9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27.
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31.

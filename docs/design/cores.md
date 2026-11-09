@@ -394,6 +394,7 @@ Vale para a evolução deste cliente ou para uma nova base FMX. **Nada disto est
 | `OverlayModal` | `$64000000` | `$64000000` | `Conversa.ModalView.fmx:7` |
 | `FundoVisualizadorMidia` | `$C8000000` | `$C8000000` | `Conversa.Visualizador.Midia.fmx:5` |
 | `Online` | `#43A047` (**provisório**, não existe no FMX) | `#43A047` | — (§9, pergunta 1) |
+| `Ausente` | `#FFB300` (**provisório**, não existe no FMX; o do Android) | `#FFB300` | — (§9, pergunta 18; Android `Cores.kt` `ausente`) |
 
 **Tokens só do desktop.** Não existem no Android (barra de título própria, popup, bandeja). A coluna "Sugestão" propõe reaproveitar um token existente quando a diferença é imperceptível ou pequena. Isso precisa de aprovação (§9, pergunta 15).
 
@@ -679,6 +680,7 @@ Para os dois clientes ficarem iguais. No Android, os tokens do app são lidos co
 | Scrim de modal | `ConversaCores.overlayModal` | `OverlayModal` |
 | Fundo do visualizador de mídia | `ConversaCores.fundoVisualizadorMidia` | `FundoVisualizadorMidia` |
 | Online | `ConversaCores.online` (provisório) | `Online` |
+| Ausente | `ConversaCores.ausente` (provisório) | `Ausente` |
 | Barra de título, popup, bandeja, hovers de janela | — (só desktop) | ver "Tokens só do desktop" (§7.2) |
 
 ### 7.8 Paleta do projeto Iron (`app/Conversa.ironproj`, desde 2026-11-09)
@@ -690,6 +692,10 @@ O protótipo P1 da Etapa 0 levou os tokens da §7.2 para o `colors` do projeto I
 - **Alfa:** o `$AARRGGBB` do Delphi vira `#RRGGBBAA` (`HoraBolha` `$80000000` → `#00000080`; `DivisorLista` `$32000000` → `#00000032`; `OverlayModal` `$64000000` → `#00000064`).
 - **Entraram:** todos os tokens das tabelas "Base" e "Tokens do app" da §7.2 (53), **menos** os "só no doc", que entram quando uma tela precisar deles. Os "Tokens só do desktop" ficam de fora até a decisão da §9, pergunta 15.
 - **Cores do tema do Iron apontando para a paleta:** `background` → `fundo`, `surface` → `superficie`, `text` → `texto_primario`, `text_muted` → `texto_secundario`, `border` → `divisor`, `primary` → `primaria`, `on_primary` → `sobre_primaria`, `danger` → `erro`, `on_danger` → `sobre_erro`, `presence_online` → `online`. Assim os controles do Iron usam a paleta sem cor solta nos forms.
+- **Acrescentados em 2026-11-09 (TODO 1.6):**
+  - o token `ausente` (`#FFB300`, da tabela "Tokens do app");
+  - o papel `presence_away` → `ausente` (a bolinha de "ausente" do avatar);
+  - o papel `danger_soft` → `{"light": "erro/10", "dark": "erro/16"}`: o fundo da faixa de erro (`Banner` na variante `danger`). É o `erro` com transparência, sem cor nova (como os papéis derivados da §7.6), na mesma proporção do tema do Iron (10 % no claro, 16 % no escuro).
 - **Tema base:** `Windows 11 Light`, escolhido no P1 (revisável). As cores que a paleta não cobre (hover dos botões, foco, rolagem…) vêm dele. O escuro (§7.5) fica para a Etapa 2.
 - **Conferido:** o teste sem janela `app/rust/tests/janela_principal.rs` confere as cores do tema contra esta tabela, e a captura da janela (`IRON_SNAPSHOT`) deu `#F5F5F5` em todas as amostras.
 
@@ -752,3 +758,5 @@ Respostas já existentes estão marcadas com **Situação (2026-10-08)**. As fon
 15. **Tokens só do desktop:** aprovar as unificações sugeridas na §7.2. Por exemplo, `#DCDCDC → Divisor`, `#666666/#696969 → TextoSecundario`, `#999999 → TextoTerciario`, `#E6F2FF → ItemSelecionado`, `#FFFAFA → Superficie`, `#0000FF` do loading → `Primaria`.
 16. **Escuro do cabeçalho:** o `EsquemaEscuro` do Android não define `surfaceContainer` e cai no padrão do Material 3, que não é cor do FMX. Proposta: `Topo` escuro = `#323232` (o `default.pss` mapeava o cabeçalho para `@cores.fundo`). Alinhar o Android.
 17. **Contraste dos cinzas:** `#9E9E9E`, `#999999` e `#808080` em texto pequeno reprovam (§5). Manter a fidelidade ou escurecer (por exemplo, `TextoTerciario` → `#757575`, que é cor nova)?
+18. **Presença "ausente":** o FMX não tem presença nem cor amarela. O desktop usa o âmbar provisório do Android, `#FFB300` nos dois temas (a pergunta 13 do `cores.md` do Android). Confirmar a cor junto com a do `Online` (pergunta 1).
+19. **Fundo do avatar igual ao fundo do app:** o `AvatarFundo` (`#F5F5F5`) é o mesmo `Fundo` das telas, então o círculo do avatar sem foto some quando ele fica direto no fundo (vitrine da 1.6, `TODO.md`): só a letra aparece, como no FMX, onde a lista também é `#F5F5F5`. O web pinta o círculo de cinza (`bg-surface-400`) com a letra escura (`text-surface-700`). Manter o FMX ou dar ao círculo uma cor que se veja no fundo? A decisão pode esperar a lista de conversas (Etapa 3), onde o avatar aparece de verdade.

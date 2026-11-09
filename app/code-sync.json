@@ -1,5 +1,18 @@
 {
   "revisions": {
+    "frmComponentes.bnrAviso_close": 1,
+    "frmComponentes.btnAviso_click": 1,
+    "frmComponentes.btnCarregando_click": 1,
+    "frmComponentes.btnConfirmar_click": 1,
+    "frmComponentes.btnConteudo_click": 1,
+    "frmComponentes.btnErro_click": 1,
+    "frmComponentes.btnFaixa_click": 1,
+    "frmComponentes.btnPerigo_click": 1,
+    "frmComponentes.btnVazio_click": 1,
+    "frmComponentes.form_close": 1,
+    "frmComponentes.form_show": 1,
+    "frmConfirmacao.form_key_down": 3,
+    "frmEstado.estErro_action": 1,
     "frmExemplo.btnRecarregar_click": 1,
     "frmExemplo.form_close": 1,
     "frmExemplo.form_show": 1,
@@ -9,6 +22,19 @@
   "languages": {
     "rust": {
       "bindings": {
+        "frmComponentes/bnrAviso.on_close": "bnrAviso_close",
+        "frmComponentes/btnAviso.on_click": "btnAviso_click",
+        "frmComponentes/btnCarregando.on_click": "btnCarregando_click",
+        "frmComponentes/btnConfirmar.on_click": "btnConfirmar_click",
+        "frmComponentes/btnConteudo.on_click": "btnConteudo_click",
+        "frmComponentes/btnErro.on_click": "btnErro_click",
+        "frmComponentes/btnFaixa.on_click": "btnFaixa_click",
+        "frmComponentes/btnPerigo.on_click": "btnPerigo_click",
+        "frmComponentes/btnVazio.on_click": "btnVazio_click",
+        "frmComponentes/frmComponentes.on_close": "form_close",
+        "frmComponentes/frmComponentes.on_show": "form_show",
+        "frmConfirmacao/frmConfirmacao.on_key_down": "form_key_down",
+        "frmEstado/estErro.on_action": "estErro_action",
         "frmExemplo/btnRecarregar.on_click": "btnRecarregar_click",
         "frmExemplo/frmExemplo.on_close": "form_close",
         "frmExemplo/frmExemplo.on_show": "form_show",
@@ -16,6 +42,58 @@
         "frmPrincipal/trayIcone.on_menu": "trayIcone_menu"
       },
       "handlers": {
+        "frmComponentes.bnrAviso_close": {
+          "hash": "f17b133cb717b8fc",
+          "seen": 1
+        },
+        "frmComponentes.btnAviso_click": {
+          "hash": "6255499c0a6356d7",
+          "seen": 1
+        },
+        "frmComponentes.btnCarregando_click": {
+          "hash": "0b2a152eccd57df3",
+          "seen": 1
+        },
+        "frmComponentes.btnConfirmar_click": {
+          "hash": "3638eeaaca6a733d",
+          "seen": 1
+        },
+        "frmComponentes.btnConteudo_click": {
+          "hash": "a57e14cab4d6020f",
+          "seen": 1
+        },
+        "frmComponentes.btnErro_click": {
+          "hash": "82449fb453dbb641",
+          "seen": 1
+        },
+        "frmComponentes.btnFaixa_click": {
+          "hash": "c7756c41cd74f60f",
+          "seen": 1
+        },
+        "frmComponentes.btnPerigo_click": {
+          "hash": "a5f3e67eabc7e252",
+          "seen": 1
+        },
+        "frmComponentes.btnVazio_click": {
+          "hash": "7860016ba1d51b82",
+          "seen": 1
+        },
+        "frmComponentes.form_close": {
+          "hash": "cc9e3a8af454c7ea",
+          "seen": 1
+        },
+        "frmComponentes.form_show": {
+          "hash": "deefdc0130c3f171",
+          "seen": 1
+        },
+        "frmConfirmacao.form_key_down": {
+          "hash": "4c58ce5afb35786c",
+          "seen": 3
+        },
+        "frmEstado.estErro_action": {
+          "hash": "6789aff7376b5b1c",
+          "seen": 1
+        },
         "frmExemplo.btnRecarregar_click": {
           "hash": "c1225467a649b0ef",
           "seen": 1
@@ -40,12 +118,43 @@
     }
   },
   "components": [
+    "bnrAviso",
+    "btnAviso",
+    "btnCancelar",
+    "btnCarregando",
+    "btnConfirmar",
+    "btnConteudo",
+    "btnErro",
+    "btnFaixa",
+    "btnPerigo",
     "btnRecarregar",
+    "btnVazio",
+    "estErro",
+    "estVazio",
+    "frmComponentes",
+    "frmConfirmacao",
+    "frmEstado",
     "frmExemplo",
     "frmPrincipal",
+    "lblAvatares",
+    "lblCarregando",
+    "lblConteudo",
+    "lblDialogos",
     "lblEstado",
+    "lblEstados",
+    "lblMensagem",
+    "lblResposta",
+    "lblTitulo",
+    "lytAvatares",
+    "lytBotoes",
+    "lytCarregando",
+    "lytCarregandoMeio",
+    "lytDialogos",
+    "lytEstados",
     "memLinhas",
+    "pnlEstado",
     "pnlTopo",
+    "prgCarregando",
     "trayIcone"
   ]
 }

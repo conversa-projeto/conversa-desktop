@@ -52,6 +52,7 @@ time = "0.3"
 # Sem features aqui: cada crate pede as dele (o núcleo, `rt` e `sync`; o app, o `rt-multi-thread`).
 tokio = { version = "1.54", default-features = false }
 tracing = "0.1"
+unicode-segmentation = "1"
 # Só o registro de camadas: a formatação e o filtro são os do conversa-registro (com o Sigilo).
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
 

@@ -860,11 +860,14 @@ dependencies = [
  "conversa-registro",
  "iron",
  "iron-build",
+ "regex",
  "reqwest",
  "rustls",
+ "serde_json",
  "tempfile",
  "tokio",
  "tracing",
+ "unicode-segmentation",
 ]
 
 [[package]]

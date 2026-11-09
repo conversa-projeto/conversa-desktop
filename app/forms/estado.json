@@ -1,0 +1,69 @@
+{
+  "iron": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmEstado",
+    "width": 400,
+    "height": 300,
+    "padding": 24,
+    "fill": "transparent",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytCarregando",
+        "align": "client",
+        "children": [
+          {
+            "class": "Layout",
+            "name": "lytCarregandoMeio",
+            "width": 280,
+            "height": 96,
+            "align": "center",
+            "children": [
+              {
+                "class": "ProgressCircle",
+                "name": "prgCarregando",
+                "indeterminate": true,
+                "show_value": false,
+                "height": 40,
+                "align": "top",
+                "style": "spinner"
+              },
+              {
+                "class": "Label",
+                "name": "lblCarregando",
+                "text": "Carregando...",
+                "h_align": "center",
+                "height": 32,
+                "align": "top",
+                "margins": [0, 16, 0, 0],
+                "text_color": "texto_secundario"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "EmptyState",
+        "name": "estVazio",
+        "icon": "chat",
+        "title": "",
+        "text": "",
+        "action": "",
+        "align": "client",
+        "visible": false
+      },
+      {
+        "class": "EmptyState",
+        "name": "estErro",
+        "icon": "warning",
+        "title": "",
+        "text": "",
+        "action": "Tentar de novo",
+        "on_action": "estErro_action",
+        "align": "client",
+        "visible": false
+      }
+    ]
+  }
+}

@@ -34,6 +34,18 @@ fn as_cores_do_tema_vem_da_paleta_do_conversa() {
     assert_eq!(tema.color("danger"), cor("#E53935"), "danger = erro");
     assert_eq!(tema.color("bolha_propria"), cor("#CFE7FF"));
     assert_eq!(tema.color("hora_bolha"), cor("#00000080"));
+    // A presença do avatar e o fundo da faixa de erro (1.6, cores.md §7.8).
+    assert_eq!(
+        tema.color("presence_online"),
+        cor("#43A047"),
+        "presence_online = online"
+    );
+    assert_eq!(tema.color("presence_away"), cor("#FFB300"), "presence_away = ausente");
+    assert_eq!(
+        tema.color("danger_soft"),
+        cor("#E53935").with_opacity(0.10),
+        "danger_soft = erro/10"
+    );
 }
 
 #[test]

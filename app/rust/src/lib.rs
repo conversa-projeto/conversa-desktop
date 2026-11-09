@@ -9,6 +9,9 @@ pub mod generated;
 /// A ligação das telas com o núcleo: o estado da tela, a ponte e os ViewModels (TODO 1.5).
 pub mod telas;
 
+/// Os componentes base: avatar, diálogos, faixa de aviso e estados (TODO 1.6).
+pub mod componentes;
+
 use conversa_dados::Nucleo;
 
 /// Cria o aplicativo: tema, idioma, assets e os forms marcados como "criar no início",
@@ -30,6 +33,9 @@ fn montar(nucleo: Option<Nucleo>) -> Result<iron::Application, iron::Error> {
     let mut app = iron::Application::bundled(iron::include_project!())?;
     // Antes do registro dos forms: o principal já existe, e a instância dele nasce no `register`.
     app.ui.extension::<telas::NucleoDoApp>().0 = nucleo;
+    // As classes do app (o `AvatarConversa`). Os forms do JSON não as usam (a tela cria pelo
+    // código: `componentes::avatar`), então vir depois dos forms do início não atrapalha.
+    componentes::registrar(&mut app.ui);
     generated::register(&mut app.ui);
     Ok(app)
 }

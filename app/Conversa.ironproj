@@ -13,6 +13,21 @@
       "name": "frmExemplo",
       "file": "forms/exemplo.json",
       "auto_create": false
+    },
+    {
+      "name": "frmConfirmacao",
+      "file": "forms/confirmacao.json",
+      "auto_create": false
+    },
+    {
+      "name": "frmEstado",
+      "file": "forms/estado.json",
+      "auto_create": false
+    },
+    {
+      "name": "frmComponentes",
+      "file": "forms/componentes.json",
+      "auto_create": false
     }
   ],
   "theme": "Windows 11 Light",
@@ -194,7 +209,13 @@
     },
     "overlay_modal": "#00000064",
     "fundo_visualizador_midia": "#000000C8",
-    "online": "#43A047"
+    "online": "#43A047",
+    "ausente": "#FFB300",
+    "presence_away": "ausente",
+    "danger_soft": {
+      "light": "erro/10",
+      "dark": "erro/16"
+    }
   },
   "locale": "pt-BR",
   "publish": {

@@ -27,6 +27,8 @@ conversa-dados.workspace = true
 conversa-registro.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "sync"] }
 tracing.workspace = true
+# A inicial do avatar pelo grafema (GER-07; o `BreakIterator` do Kotlin).
+unicode-segmentation.workspace = true
 
 [features]
 # Ligada pela IDE ao executar: o canal cifrado com a IDE (inspetor, hot reload,
@@ -41,6 +43,9 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
 tokio = { workspace = true, features = ["time"] }
 tempfile.workspace = true
+# O teste `textos_e_cores` (TODO 1.6): lê os forms e o catálogo de textos e procura cor solta.
+regex.workspace = true
+serde_json.workspace = true
 
 # Embute forms, temas e assets no executável (e o ícone no .exe do Windows).
 [build-dependencies]

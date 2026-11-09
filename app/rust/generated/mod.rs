@@ -14,6 +14,15 @@ pub mod principal;
 #[path = "../src/forms/exemplo.rs"]
 pub mod exemplo;
 
+#[path = "../src/forms/confirmacao.rs"]
+pub mod confirmacao;
+
+#[path = "../src/forms/estado.rs"]
+pub mod estado;
+
+#[path = "../src/forms/componentes.rs"]
+pub mod componentes;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -32,5 +41,51 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmExemplo.btnRecarregar_click",
         form_handler(FrmExemplo::btnRecarregar_click),
+    );
+    ui.register_form_class("frmConfirmacao", FrmConfirmacao::bind);
+    ui.register_handler(
+        "frmConfirmacao.form_key_down",
+        form_handler(FrmConfirmacao::form_key_down),
+    );
+    ui.register_form_class("frmEstado", FrmEstado::bind);
+    ui.register_handler("frmEstado.estErro_action", form_handler(FrmEstado::estErro_action));
+    ui.register_form_class("frmComponentes", FrmComponentes::bind);
+    ui.register_handler("frmComponentes.form_show", form_handler(FrmComponentes::form_show));
+    ui.register_handler("frmComponentes.form_close", form_handler(FrmComponentes::form_close));
+    ui.register_handler(
+        "frmComponentes.bnrAviso_close",
+        form_handler(FrmComponentes::bnrAviso_close),
+    );
+    ui.register_handler(
+        "frmComponentes.btnConfirmar_click",
+        form_handler(FrmComponentes::btnConfirmar_click),
+    );
+    ui.register_handler(
+        "frmComponentes.btnPerigo_click",
+        form_handler(FrmComponentes::btnPerigo_click),
+    );
+    ui.register_handler(
+        "frmComponentes.btnAviso_click",
+        form_handler(FrmComponentes::btnAviso_click),
+    );
+    ui.register_handler(
+        "frmComponentes.btnFaixa_click",
+        form_handler(FrmComponentes::btnFaixa_click),
+    );
+    ui.register_handler(
+        "frmComponentes.btnCarregando_click",
+        form_handler(FrmComponentes::btnCarregando_click),
+    );
+    ui.register_handler(
+        "frmComponentes.btnVazio_click",
+        form_handler(FrmComponentes::btnVazio_click),
+    );
+    ui.register_handler(
+        "frmComponentes.btnErro_click",
+        form_handler(FrmComponentes::btnErro_click),
+    );
+    ui.register_handler(
+        "frmComponentes.btnConteudo_click",
+        form_handler(FrmComponentes::btnConteudo_click),
     );
 }

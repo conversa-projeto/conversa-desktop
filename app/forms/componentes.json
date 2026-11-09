@@ -1,0 +1,172 @@
+{
+  "iron": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmComponentes",
+    "caption": "Componentes do Conversa",
+    "on_show": "form_show",
+    "on_close": "form_close",
+    "width": 960,
+    "height": 680,
+    "padding": 16,
+    "children": [
+      {
+        "class": "Banner",
+        "name": "bnrAviso",
+        "title": "",
+        "closable": true,
+        "on_close": "bnrAviso_close",
+        "height": 56,
+        "align": "top",
+        "margins": [0, 0, 0, 12],
+        "visible": false,
+        "style": "danger"
+      },
+      {
+        "class": "Label",
+        "name": "lblAvatares",
+        "text": "Avatares",
+        "height": 28,
+        "align": "top",
+        "style": "heading"
+      },
+      {
+        "class": "Layout",
+        "name": "lytAvatares",
+        "height": 64,
+        "align": "top",
+        "margins": [0, 8, 0, 0]
+      },
+      {
+        "class": "Label",
+        "name": "lblDialogos",
+        "text": "Diálogos e avisos",
+        "height": 28,
+        "align": "top",
+        "margins": [0, 16, 0, 0],
+        "style": "heading"
+      },
+      {
+        "class": "Layout",
+        "name": "lytDialogos",
+        "height": 32,
+        "align": "top",
+        "margins": [0, 8, 0, 0],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnConfirmar",
+            "text": "Confirmação",
+            "width": 180,
+            "align": "left",
+            "margins": [0, 0, 8, 0],
+            "on_click": "btnConfirmar_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnPerigo",
+            "text": "Confirmação perigosa",
+            "width": 180,
+            "align": "left",
+            "margins": [0, 0, 8, 0],
+            "on_click": "btnPerigo_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnAviso",
+            "text": "Só aviso",
+            "width": 180,
+            "align": "left",
+            "margins": [0, 0, 8, 0],
+            "on_click": "btnAviso_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnFaixa",
+            "text": "Faixa de erro",
+            "width": 180,
+            "align": "left",
+            "on_click": "btnFaixa_click"
+          }
+        ]
+      },
+      {
+        "class": "Label",
+        "name": "lblResposta",
+        "height": 24,
+        "align": "top",
+        "margins": [0, 8, 0, 0],
+        "text_color": "texto_secundario"
+      },
+      {
+        "class": "Label",
+        "name": "lblEstados",
+        "text": "Estados da tela",
+        "height": 28,
+        "align": "top",
+        "margins": [0, 16, 0, 0],
+        "style": "heading"
+      },
+      {
+        "class": "Layout",
+        "name": "lytEstados",
+        "height": 32,
+        "align": "top",
+        "margins": [0, 8, 0, 0],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnCarregando",
+            "text": "Carregando",
+            "width": 180,
+            "align": "left",
+            "margins": [0, 0, 8, 0],
+            "on_click": "btnCarregando_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnVazio",
+            "text": "Vazio",
+            "width": 180,
+            "align": "left",
+            "margins": [0, 0, 8, 0],
+            "on_click": "btnVazio_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnErro",
+            "text": "Erro",
+            "width": 180,
+            "align": "left",
+            "margins": [0, 0, 8, 0],
+            "on_click": "btnErro_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnConteudo",
+            "text": "Conteúdo",
+            "width": 180,
+            "align": "left",
+            "on_click": "btnConteudo_click"
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlEstado",
+        "align": "client",
+        "margins": [0, 8, 0, 0],
+        "style": "card",
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblConteudo",
+            "h_align": "center",
+            "align": "client",
+            "visible": false
+          }
+        ]
+      }
+    ]
+  }
+}
