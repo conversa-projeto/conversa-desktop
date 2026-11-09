@@ -22,6 +22,8 @@
 Cargo.lock  text eol=lf
 *.ironproj  text eol=lf
 /app/**/*.json text eol=lf
+# Os arquivos de controle do gerador (sem extensão), que o iron-tool compara byte a byte.
+/app/rust/generated/** text eol=lf
 
 # Binários
 *.ico   binary

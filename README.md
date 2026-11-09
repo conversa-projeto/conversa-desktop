@@ -20,22 +20,44 @@ Links:
 
 ## Como compilar
 
-> O código Rust nasce na Etapa 0 do [`TODO.md`](TODO.md). Até lá, este repositório tem só a documentação e o Delphi congelado (`delphi/` e `legado/`).
+> Etapa 0 do [`TODO.md`](TODO.md): por enquanto, o app é a janela principal vazia com o tema e o ícone de bandeja (protótipo P1).
 
 Requisitos:
-- **Rust estável** (`rustup`), alvo `x86_64-pc-windows-msvc`, com as *Build Tools* do Visual Studio (MSVC).
 - **Windows 10 (1809+) ou 11, 64 bits.**
-- O **Iron** numa pasta irmã: a worktree `iron-conversa` (branch `iron-conversa`) do repositório do Iron, ao lado da pasta deste projeto (ver [`CLAUDE.md`](CLAUDE.md), "Iron").
+- **Rust** pelo `rustup`, com as *Build Tools* do Visual Studio (MSVC, "Desenvolvimento para desktop com C++"). A versão fica no [`rust-toolchain.toml`](rust-toolchain.toml) (1.99.0): o `rustup` a instala na primeira chamada do `cargo`.
+- O **Iron**: a worktree `iron-conversa` (branch `iron-conversa`) do repositório do Iron, em `C:\Users\danie\Desktop\GIT\iron-conversa` nesta máquina (ver [`CLAUDE.md`](CLAUDE.md), "Iron"). O app chega a ela por `app/.iron/sdk`, uma junção que fica fora do git.
+- **Disco:** uns 7 GB livres para o `target/` (debug, release, clippy e a feature `dev` somavam 6,2 GB em 2026-11-09). Abaixo de ~1 GB livre no C:, pare; `cargo clean` no fim de uma sessão longa.
 - Em tempo de execução: WebView2 Runtime e Media Foundation (já vêm no Windows 10/11 atualizado; nas edições "N", o *Media Feature Pack*).
 
-Comandos, na raiz:
+Primeira vez num clone limpo (PowerShell):
 
-```bash
-cargo build --release
-cargo test --workspace
+```powershell
+# 1. O iron-tool, compilado da própria iron-conversa: ele liga o app/.iron/sdk à pasta de onde foi compilado.
+cargo build --release -p iron-tools --manifest-path C:\Users\danie\Desktop\GIT\iron-conversa\Cargo.toml
+
+# 2. Na raiz deste repositório: cria a junção app/.iron/sdk e refaz o app/rust/generated/.
+C:\Users\danie\Desktop\GIT\iron-conversa\target\release\iron-tool.exe generate app\Conversa.ironproj
+cargo fmt
 ```
 
-Detalhes, o certificado de desenvolvimento e os limites de teste: [`docs/desenvolvimento/servidor-de-dev.md`](docs/desenvolvimento/servidor-de-dev.md).
+Sem o `iron-tool`, a junção também pode ser criada à mão: `New-Item -ItemType Junction -Path app\.iron\sdk -Target C:\Users\danie\Desktop\GIT\iron-conversa`.
+
+Comandos, na raiz (os mesmos do [`CLAUDE.md`](CLAUDE.md), "Build e testes"):
+
+```powershell
+cargo build                                            # debug: target\debug\conversa.exe
+cargo build --release                                  # target\release\conversa.exe (~10 MB)
+cargo test --workspace                                 # inclui os testes de tela sem janela (app() do Iron)
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --check                                      # sem --all: o --all passaria pelo Iron
+cargo deny check                                       # licenças, avisos de segurança e origens das dependências
+```
+
+- Rodar o app: `cargo run -p conversa`. Com a IDE do Iron (inspetor, *hot reload*): `iron-tool run app\Conversa.ironproj`.
+- Depois de mudar um form ou rodar `iron-tool generate` (ou "Gerar código" na IDE): `cargo fmt`, e conferir que a linha do `iron` no `app/rust/Cargo.toml` continua apontando para `../.iron/sdk`.
+- O servidor de desenvolvimento usa o certificado do **mkcert**: a CA dele precisa estar no repositório de certificados do usuário (`mkcert -install`, ou `certutil -user -addstore Root rootCA.pem` em outro PC). **Nunca** desligue a validação de certificado.
+
+Detalhes, tempos de build, as contas de teste e os limites de teste: [`docs/desenvolvimento/servidor-de-dev.md`](docs/desenvolvimento/servidor-de-dev.md).
 
 ## Servidor de desenvolvimento
 

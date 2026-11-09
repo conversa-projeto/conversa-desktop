@@ -114,16 +114,16 @@
 - [x] Combinado depois da rodada: sem mudança no Iron, os testes do Iron não rodam; a bateria só volta com uma IR de fato necessária, com aviso antes ✔ 2026-11-09 (responsável: "Não estamos alterando nada no iron, certo? Então não precisamos rodar testes no PROJETO IRON, certo?")
 
 ### 0.5 Protótipo P1: projeto Iron do app (FC-100, FC-007)
-- [ ] `app/Conversa.ironproj`: paleta de `docs/design/cores.md`, idioma pt-BR, ícone, publicação (FC-100)
-- [ ] `app/rust/`: lib + bin, `build.rs` com o `iron-build`, `src/main.rs` (doc 07 §2)
-- [ ] Iron pela worktree (`default-features = false`, só as *features* usadas), renderizador Direct2D no Windows
-- [ ] Janela principal vazia com o tema e o ícone de bandeja
-- [ ] Rodar `iron-tool generate` (ou "Gerar código" na IDE) e conferir que a linha do `iron` continua apontando para a `iron-conversa`; anotar qual dos dois caminhos ele respeita (`../../` na raiz ou `../../../../` no `app/rust/Cargo.toml`; doc 09 §1.8)
-- [ ] Anotar o tamanho do exe em *release*; registrar o P1 no histórico
-- [ ] **Teste:** `cargo build`, `cargo build --release`, `cargo test`, `cargo clippy --workspace --all-targets -- -D warnings` e `cargo fmt --all --check` passam (FC-100)
-- [ ] **Teste:** 👤 a janela abre com a cor de fundo da paleta (app rodando: alguém olha, ou captura pelo `IRON_SNAPSHOT` do build `dev`) (FC-100)
-- [ ] README → "Como compilar": `rustup` com a *toolchain* MSVC (Build Tools do Visual Studio), a worktree `C:\Users\danie\Desktop\GIT\iron-conversa` (caminho relativo usado pelo Cargo), `iron-tool`, os comandos do `CLAUDE.md`, a CA do mkcert no repositório do usuário, o disco (parar abaixo de ~1 GB; `cargo clean` no fim) (FC-007)
-- [ ] `docs/desenvolvimento/servidor-de-dev.md`: trocar o que é do Delphi pelo do Rust (FC-007)
+- [x] `app/Conversa.ironproj`: paleta de `docs/design/cores.md`, idioma pt-BR, ícone, publicação (FC-100) ✔ 2026-11-09 (criado pelo `iron-tool new` da `iron-conversa`; 63 cores: as 10 do tema do Iron apontando para os 53 tokens da `cores.md` §7.2, regra na nova §7.8; tema base `Windows 11 Light`; ícone = logo do web em 256×256)
+- [x] `app/rust/`: lib + bin, `build.rs` com o `iron-build`, `src/main.rs` (doc 07 §2) ✔ 2026-11-09 (os perfis gerados saíram: num membro o cargo os ignora)
+- [x] Iron pela worktree (`default-features = false`, só as *features* usadas), renderizador Direct2D no Windows ✔ 2026-11-09 (*feature* `tray`; `d2d` no bloco `iron:render`)
+- [x] Janela principal vazia com o tema e o ícone de bandeja ✔ 2026-11-09 (`frmPrincipal` 1100×720; `trayIcone` com "Abrir Conversa" e "Sair do Conversa"; testes sem janela em `app/rust/tests/janela_principal.rs`)
+- [x] Rodar `iron-tool generate` (ou "Gerar código" na IDE) e conferir que a linha do `iron` continua apontando para a `iron-conversa`; anotar qual dos dois caminhos ele respeita (`../../` na raiz ou `../../../../` no `app/rust/Cargo.toml`; doc 09 §1.8) ✔ 2026-11-09: **nenhum dos dois**; o gerador escreve `../.iron/sdk/crates/iron`, e `app/.iron/sdk` é a junção até a pasta de onde o `iron-tool` foi compilado (doc 09 §1.8 atualizado). Daí o `exclude = ["app/.iron"]` no `Cargo.toml` da raiz (sem ele, os crates do Iron viravam membros do *workspace*)
+- [x] Anotar o tamanho do exe em *release*; registrar o P1 no histórico ✔ 2026-11-09: 10,2 MB (10.740.736 bytes, sem LTO nem `strip`; 11,8 MB em debug); registro `2026-11-09-08`
+- [x] **Teste:** `cargo build`, `cargo build --release`, `cargo test`, `cargo clippy --workspace --all-targets -- -D warnings` e `cargo fmt --check` passam (FC-100) ✔ 2026-11-09 (mais o `clippy` com `--features dev` e o `cargo deny check`; o `fmt` sem `--all`, que passaria pelo Iron)
+- [x] **Teste:** 👤 a janela abre com a cor de fundo da paleta (app rodando: alguém olha, ou captura pelo `IRON_SNAPSHOT` do build `dev`) (FC-100) ✔ 2026-11-09 pela captura: 1650×1080 (150%), as 1710 amostras `#F5F5F5`
+- [x] README → "Como compilar": `rustup` com a *toolchain* MSVC (Build Tools do Visual Studio), a worktree `C:\Users\danie\Desktop\GIT\iron-conversa` (caminho relativo usado pelo Cargo), `iron-tool`, os comandos do `CLAUDE.md`, a CA do mkcert no repositório do usuário, o disco (parar abaixo de ~1 GB; `cargo clean` no fim) (FC-007) ✔ 2026-11-09 (com o `iron-tool generate` que cria a junção e o `cargo fmt` depois)
+- [x] `docs/desenvolvimento/servidor-de-dev.md`: trocar o que é do Delphi pelo do Rust (FC-007) ✔ 2026-11-09 (§2 com o resultado do P2; §6.1 com os números do P1)
 - [ ] **Teste:** 👤 seguindo o README num clone limpo, chega-se a `cargo test` passando e ao app abrindo (alguém olha a janela) (FC-007)
 
 ### 0.6 Protótipo P2: rede e tempo real (FC-118)
@@ -136,7 +136,7 @@
 - [x] ⚠️ Avisar antes: mandar uma mensagem pelo web com outra conta de teste e conferir o WS 2 no protótipo ✔ 2026-11-09 (avisado no chat; mandada pela API da `teste.android.c` para a `teste.android.a`; WS 2 de 93 bytes nas duas conexões)
 - [x] Ficar 5 min ocioso (*ping*) e conferir que a conexão continua (o que o servidor faz com *ping*: `ferramentas/prototipo-ws/`; doc 01 §1 e §6.7) ✔ 2026-11-09: mais de 6 min; sem ping próprio, o servidor manda ping de 0 bytes a cada 101–104 s (doc 01 §6.7 e pegadinha 120 atualizados)
 - [x] `docker restart api` e conferir a reconexão (cuidado com as variáveis antigas do *docker compose* no shell: `docs/desenvolvimento/servidor-de-dev.md`) ✔ 2026-11-09: reconexão em 1,2 s, ou 502 do nginx na 1ª tentativa e conexão 2,4 s depois
-- [ ] Levar o resultado à janela do P1 por `Poster::post_to`
+- [x] Levar o resultado à janela do P1 por `Poster::post_to` ✔ 2026-11-09: `app/rust/examples/rede_na_janela.rs` (`GET /api/usuario/permissoes` sem token num runtime do tokio em thread própria; 401 no título da janela em 0,94 s; registro `2026-11-09-08`)
 - [x] Decidir entre `rustls-platform-verifier` e `rustls-native-certs` e registrar o motivo ✔ 2026-11-09: `rustls-platform-verifier`, com o `ring` (registro `2026-11-09-07`)
 - [x] Registrar as provas no histórico ✔ registro `2026-11-09-07` e `ferramentas/prototipo-rede/LEIA.md`
 - [x] **Teste:** as quatro provas registradas (login com o mkcert sem desligar a validação; WS 2 recebido; 5 min ocioso; `docker restart api`), com o comportamento da checagem de revogação e a decisão do verificador ✔ 2026-11-09
@@ -201,7 +201,7 @@
 - [ ] **Teste:** `cargo tree` confirma as regras (nenhum crate do núcleo puxa o `iron`), sem ciclos; `cargo test --workspace` passa sem abrir janela
 
 ### 1.3 Qualidade automática e CI (FC-102)
-- [ ] Script `ferramentas/verificar.ps1` (nome a decidir) que roda `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (com os testes de tela sem janela, `app()` do Iron) e `cargo deny check`
+- [ ] Script `ferramentas/verificar.ps1` (nome a decidir) que roda `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (com os testes de tela sem janela, `app()` do Iron) e `cargo deny check`
 - [ ] Registrar no histórico como um agente vê a janela nos testes manuais: `ui_snapshot` da IR-28 (ou o `IRON_SNAPSHOT` do build `dev`, enquanto a IR-28 não tiver commit)
 - [ ] O mesmo script no GitHub Actions (`windows-latest`; modelo: K `.github/workflows/android.yml`) ⛔ só com a `iron-conversa` acessível ao CI (FC-003; doc 06 "Dúvidas" 13)
 - [ ] **Teste:** o script sai com erro quando um teste falha e quando há aviso do *clippy* (provocar cada caso de propósito e desfazer)

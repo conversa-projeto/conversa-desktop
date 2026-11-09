@@ -681,6 +681,20 @@ Para os dois clientes ficarem iguais. No Android, os tokens do app são lidos co
 | Online | `ConversaCores.online` (provisório) | `Online` |
 | Barra de título, popup, bandeja, hovers de janela | — (só desktop) | ver "Tokens só do desktop" (§7.2) |
 
+### 7.8 Paleta do projeto Iron (`app/Conversa.ironproj`, desde 2026-11-09)
+
+O protótipo P1 da Etapa 0 levou os tokens da §7.2 para o `colors` do projeto Iron (registro `docs/historico/2026-11-09-08-prototipo-p1-app-iron.md`):
+
+- **Nome:** o token em `snake_case`, sem o "Token Delphi" (`BolhaPropria` → `bolha_propria`, `HoraBolha` → `hora_bolha`).
+- **Valor:** `{"light": "#…", "dark": "#…"}` com as colunas "Claro" e "Escuro (proposta)"; um valor só quando os dois são iguais (`primaria`, `waveform`…).
+- **Alfa:** o `$AARRGGBB` do Delphi vira `#RRGGBBAA` (`HoraBolha` `$80000000` → `#00000080`; `DivisorLista` `$32000000` → `#00000032`; `OverlayModal` `$64000000` → `#00000064`).
+- **Entraram:** todos os tokens das tabelas "Base" e "Tokens do app" da §7.2 (53), **menos** os "só no doc", que entram quando uma tela precisar deles. Os "Tokens só do desktop" ficam de fora até a decisão da §9, pergunta 15.
+- **Cores do tema do Iron apontando para a paleta:** `background` → `fundo`, `surface` → `superficie`, `text` → `texto_primario`, `text_muted` → `texto_secundario`, `border` → `divisor`, `primary` → `primaria`, `on_primary` → `sobre_primaria`, `danger` → `erro`, `on_danger` → `sobre_erro`, `presence_online` → `online`. Assim os controles do Iron usam a paleta sem cor solta nos forms.
+- **Tema base:** `Windows 11 Light`, escolhido no P1 (revisável). As cores que a paleta não cobre (hover dos botões, foco, rolagem…) vêm dele. O escuro (§7.5) fica para a Etapa 2.
+- **Conferido:** o teste sem janela `app/rust/tests/janela_principal.rs` confere as cores do tema contra esta tabela, e a captura da janela (`IRON_SNAPSHOT`) deu `#F5F5F5` em todas as amostras.
+
+Cor nova: entra aqui primeiro (§8) e depois no `colors` do `.ironproj`, com o mesmo nome em `snake_case`.
+
 ## 8. Regras
 
 1. **Cor nova entra primeiro aqui.** Se faltar um papel:

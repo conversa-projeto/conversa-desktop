@@ -1,0 +1,22 @@
+{
+  "iron": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmPrincipal",
+    "caption": "Conversa",
+    "width": 1100,
+    "height": 720,
+    "padding": 0,
+    "children": [
+      {
+        "class": "TrayIcon",
+        "name": "trayIcone",
+        "icons": "assets/images/icone.png",
+        "hint": "Conversa",
+        "menu_items": "Abrir Conversa;-;Sair do Conversa",
+        "on_click": "trayIcone_click",
+        "on_menu": "trayIcone_menu"
+      }
+    ]
+  }
+}

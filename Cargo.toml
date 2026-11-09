@@ -2,7 +2,10 @@
 # docs/auditoria-2026-11/07-plano-nova-base.md §2.
 [workspace]
 resolver = "3"
-members = ["ferramentas/prototipo-rede"]
+members = ["app/rust", "ferramentas/prototipo-rede"]
+# A junção app/.iron/sdk (até a worktree iron-conversa) fica dentro desta pasta: sem o `exclude`, o
+# cargo toma os crates do Iron por membros (e o `--workspace` testaria e lintaria o Iron).
+exclude = ["app/.iron"]
 
 [workspace.package]
 version = "0.1.0"

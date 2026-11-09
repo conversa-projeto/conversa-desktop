@@ -75,7 +75,8 @@ Instruções para quem trabalha neste repositório, pessoas ou agentes de IA. Le
   - `cargo build` / `cargo build --release`
   - `cargo test --workspace`
   - `cargo clippy --workspace --all-targets -- -D warnings`
-  - `cargo fmt --all --check`
+  - `cargo fmt --check` (**sem** `--all`: o `--all` inclui as dependências por caminho e passaria pelo Iron)
+  - depois de `iron-tool generate` (ou "Gerar código" na IDE): `cargo fmt`, porque o gerador reescreve o `app/rust/generated/mod.rs` fora do estilo do `rustfmt`
   - `cargo deny check` (licenças: nada de GPL/LGPL ligado ao app)
   - o app com o canal da IDE do Iron: `iron-tool run app/Conversa.ironproj` (feature `dev`); instalador: `iron-tool publish app/Conversa.ironproj --installer` (`iron-conversa/crates/iron-tools/src/main.rs:5-6, 355`).
 - **Disco:** o C: já chegou a menos de 1 GB. Conferir o espaço antes de builds longos e **parar abaixo de ~1 GB**; o `target/` passa de 1,4 GB (a libwebrtc soma mais). `cargo clean` no fim de uma sessão longa. Nunca apagar nada fora do projeto.
@@ -112,4 +113,5 @@ Instruções para quem trabalha neste repositório, pessoas ou agentes de IA. Le
 - O `curl` do Windows (Schannel) recusa o certificado do mkcert pela checagem de revogação: use `curl --ssl-no-revoke` (a validação continua ligada). Conferir o mesmo no verificador do `rustls` (protótipo P2).
 - O Bash desta máquina come a barra invertida em *heredoc*, `sed` e `printf`: texto com `\` vai pelo editor de arquivos, não pelo shell.
 - O `Cargo.toml` gerado pelo Iron avisa que a IDE reescreve a linha do `iron` e o bloco `iron:render` a cada "Gerar código": conferir que o caminho da `iron-conversa` continua lá.
+- A junção `app/.iron/sdk` (até a `iron-conversa`) fica dentro da pasta do *workspace*: sem o `exclude = ["app/.iron"]` do `Cargo.toml` da raiz, o cargo toma os crates do Iron por membros, e `cargo test --workspace` rodaria os testes do Iron (que só rodam com mudança no Iron). Conferir com `cargo metadata --no-deps` se aparecer crate `iron-*` entre os membros.
 - Variáveis antigas do *docker compose* no shell sobrepõem o `.env` do servidor (`docs/desenvolvimento/servidor-de-dev.md`).

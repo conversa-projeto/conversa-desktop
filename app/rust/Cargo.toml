@@ -1,0 +1,67 @@
+# O app desktop: o projeto Iron (app/Conversa.ironproj). Criado pelo `iron-tool new` da
+# worktree iron-conversa; o "Gerar código" reescreve as linhas do `iron` e o bloco
+# `iron:render` (o caminho `../.iron/sdk` é a junção até a iron-conversa: README, "Como compilar").
+[package]
+name = "conversa"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# lib: o aplicativo (forms, handlers, entradas do Android e da web).
+# bin: o executável do desktop (e do iOS).
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "conversa"
+path = "src/main.rs"
+
+# O iron fica nesta pasta (a da instalação da IDE). As features (dados, mídia...) são
+# as que os forms usam; a IDE atualiza a lista a cada "Gerar código".
+[dependencies]
+iron = { path = "../.iron/sdk/crates/iron", default-features = false, features = ["tray"] }
+
+[features]
+# Ligada pela IDE ao executar: o canal cifrado com a IDE (inspetor, hot reload,
+# rastro). Fica fora do app publicado.
+dev = ["iron/dev"]
+
+# Só o exemplo `rede_na_janela` (protótipo P2 na janela do P1; TODO 0.6). No app, a rede vem do
+# conversa-rede (Etapa 1): o app não depende do reqwest. As mesmas versões e features do
+# ferramentas/prototipo-rede (rustls com o `ring` e o verificador do sistema).
+[dev-dependencies]
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+tokio = { version = "1.54", features = ["rt", "time"] }
+
+# Embute forms, temas e assets no executável (e o ícone no .exe do Windows).
+[build-dependencies]
+iron-build = { path = "../.iron/sdk/crates/iron-build" }
+
+# Os perfis (Iron otimizado no modo de depuração) ficam no Cargo.toml da raiz do workspace:
+# num membro o cargo os ignora.
+
+# iron:render: o renderizador de cada plataforma (Projeto → Opções; a IDE reescreve este bloco)
+# Windows: Direct2D
+[target.'cfg(windows)'.dependencies]
+iron = { path = "../.iron/sdk/crates/iron", default-features = false, features = ["d2d"] }
+
+# Linux: Automático (Skia GPU, senão CPU)
+[target.'cfg(target_os = "linux")'.dependencies]
+iron = { path = "../.iron/sdk/crates/iron", default-features = false, features = ["skia-gpu", "skia-cpu"] }
+
+# macOS: Automático (Skia GPU, senão CPU)
+[target.'cfg(target_os = "macos")'.dependencies]
+iron = { path = "../.iron/sdk/crates/iron", default-features = false, features = ["skia-gpu", "skia-cpu"] }
+
+# Android: Automático (Skia GPU, senão CPU)
+[target.'cfg(target_os = "android")'.dependencies]
+iron = { path = "../.iron/sdk/crates/iron", default-features = false, features = ["skia-gpu", "skia-cpu"] }
+
+# iOS: Skia CPU
+[target.'cfg(target_os = "ios")'.dependencies]
+iron = { path = "../.iron/sdk/crates/iron", default-features = false, features = ["skia-cpu"] }
+
+# iron:render-end

@@ -4,7 +4,7 @@
 - **Tipo:** build | configuração
 - **Itens:** `TODO.md` 0.2 (*Workspace* Cargo e build reprodutível); FC-004; DSK-26
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `37137d5` (junto com o P2, registro 07); o `exclude = ["app/.iron"]` e o `wildcards = "allow"` vieram no P1 (registro 08)
 
 ## Contexto
 Primeiro código Rust do repositório (o protótipo P2, registro `2026-11-09-07`): precisa do *workspace* na raiz, da versão do Rust fixa e da conferência de licenças antes de entrar qualquer dependência.

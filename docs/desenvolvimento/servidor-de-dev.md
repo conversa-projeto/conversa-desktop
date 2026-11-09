@@ -2,7 +2,7 @@
 
 Como compilar o cliente desktop (Rust + Iron) e testá-lo de ponta a ponta contra o servidor local (`../conversa`), com o outro lado no cliente web.
 
-> **Atualizado em 2026-11-08** para a base Rust + Iron (ADR 0003). As partes do Delphi (o app de abril em `legado/` e a nova base Delphi congelada) ficaram nas §5 e §6.2, só para consulta.
+> **Atualizado em 2026-11-08** para a base Rust + Iron (ADR 0003) e em **2026-11-09** com os protótipos P1 e P2 da Etapa 0. As partes do Delphi (o app de abril em `legado/` e a nova base Delphi congelada) ficaram nas §5 e §6.2, só para consulta.
 
 ## 1. O servidor de desenvolvimento
 
@@ -20,11 +20,9 @@ Como compilar o cliente desktop (Rust + Iron) e testá-lo de ponta a ponta contr
 
 - O certificado do nginx de desenvolvimento é do **mkcert** (`conversa/bin/setup-cert.bat`), com os nomes `localhost`, `127.0.0.1` e o IP digitado no *script*.
 - **Nesta máquina a CA do mkcert já está instalada** no repositório "Autoridades de Certificação Raiz Confiáveis" do **usuário atual** (conferido com `certutil -user -store Root` em 2026-10-08).
-  - O `THTTPClient`/`TNetHTTPClient` (WinHTTP) usa esse repositório: o REST funciona com `https://localhost` sem nada extra. O WinHTTP **não confere revogação** por padrão, e a RTL do Delphi não liga essa checagem (`System.Net.HttpClient.Win.pas` não usa `WINHTTP_ENABLE_SSL_REVOCATION`).
-  - O WebSocket do WinHTTP (nova base) também usa esse repositório: conferido com o protótipo `ferramentas/prototipo-ws/` em 2026-10-09.
+  - **Cliente Rust:** `reqwest` e `tokio-tungstenite` com `rustls` (provedor `ring`) e o verificador do sistema (`rustls-platform-verifier` 0.7), que no Windows consulta esse mesmo repositório do usuário. **Conferido no protótipo P2 em 2026-11-09** (`ferramentas/prototipo-rede/`): login e `wss://localhost/ws/` com o certificado do mkcert **sem desligar nada**; `https://[::1]` e o nome da máquina recusados (`NotValidForName`). O verificador confere a revogação só do certificado final e ignora "revogação desconhecida" (`rustls-platform-verifier` `src/verification/windows.rs:162-164, 459-466`), por isso não tropeça na falta de lista de revogação do mkcert, como o `curl` tropeça. Também conferido na janela do app: `cargo run -p conversa --example rede_na_janela` (401 sem token, no título).
   - O `curl` do Git Bash usa o SChannel (o mesmo repositório), mas **confere revogação**, e o mkcert não publica lista de revogação. Por isso o `curl` falha com `CRYPT_E_NO_REVOCATION_CHECK (0x80092012)`. Use `curl --ssl-no-revoke https://localhost/...`, que continua validando a cadeia (nunca `-k`).
-  - O Indy/OpenSSL (o WebSocket do app atual) também **não** usa: precisa das DLLs do OpenSSL e não valida o certificado (doc 04 #5).
-  - **Cliente Rust (nova base):** `reqwest` e `tokio-tungstenite` com `rustls` e as **raízes do sistema** (`rustls-platform-verifier`), que no Windows consulta esse mesmo repositório do usuário. Falta conferir no protótipo P2 da Etapa 0 se ele também tropeça na falta de lista de revogação do mkcert (como o `curl`); se tropeçar, a saída é ajustar a política de revogação do verificador, **nunca** desligar a validação (`docs/auditoria-2026-11/07-plano-nova-base.md` D10).
+  - Delphi (congelado, só consulta): o WinHTTP do `THTTPClient` e o WebSocket da nova base Delphi usam esse repositório e não conferem revogação; o Indy/OpenSSL do app de abril não usa o repositório e não valida o certificado (doc 04 #5 da auditoria de outubro).
 - Em outro PC: copiar o `rootCA.pem` (pasta de `mkcert -CAROOT` da máquina do servidor) e importar no repositório do usuário: `certutil -user -addstore Root rootCA.pem`. **Nunca** desligar a validação de certificado no código.
 
 ## 3. Contas de teste
@@ -75,9 +73,12 @@ A `legado/bin/` **não foi montada em Win64** na Etapa 0: o app atual fica conge
 
 ### 6.1 Cliente desktop (Rust + Iron)
 
-- **Rust 1.99.0** estável, alvo `x86_64-pc-windows-msvc` (conferido em 2026-11-08; o Iron pede 1.88). O Iron fica na worktree `C:\Users\danie\Desktop\GIT\iron-conversa` (branch `iron-conversa`); o app aponta para ela pelo caminho.
+- **Rust 1.99.0** estável, alvo `x86_64-pc-windows-msvc` (fixado no `rust-toolchain.toml`; o Iron pede 1.88). O Iron fica na worktree `C:\Users\danie\Desktop\GIT\iron-conversa` (branch `iron-conversa`); o app chega a ela pela junção `app/.iron/sdk` (criada pelo `iron-tool generate`; passo a passo no README, "Como compilar").
+- O `iron-tool` vem da própria worktree (`cargo build --release -p iron-tools --manifest-path C:\Users\danie\Desktop\GIT\iron-conversa\Cargo.toml`; `target\release\iron-tool.exe` dela): ele aponta a junção para a pasta de onde foi compilado. Não há `iron-tool` no `PATH`.
 - Build do exemplo `OlaNome` do Iron nesta máquina, do zero: **2 min 16 s**, `target/` com **1,4 GB**, exe de 12,6 MB em debug (`docs/auditoria-2026-11/apoio/I4-build-e-webrtc-externo.md` §1).
-- Comandos (a partir da Etapa 0, na raiz do *workspace*): `cargo build`, `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --all --check`, `cargo deny check`; o app com a IDE do Iron: `iron-tool run app/Conversa.ironproj`; instalador: `iron-tool publish app/Conversa.ironproj --installer`.
+- **Protótipo P1 (2026-11-09):** `cargo build -p conversa` do zero em **119 s**; `cargo build --release` em **97 s**; exe de **11,8 MB** em debug e **10,2 MB** em release (10.740.736 bytes, sem LTO nem `strip`); o `target/` com debug, release, clippy e a feature `dev` somou **6,2 GB**.
+- Comandos (na raiz do *workspace*): `cargo build`, `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --check` (sem `--all`, que passaria pelo Iron), `cargo deny check`; o app com a IDE do Iron: `iron-tool run app/Conversa.ironproj`; instalador: `iron-tool publish app/Conversa.ironproj --installer`.
+- O `cargo test --workspace` **não** roda os testes do Iron: o `exclude = ["app/.iron"]` do `Cargo.toml` da raiz tira os crates da junção do *workspace* (sem ele, o cargo os tomava por membros).
 - Para mexer no próprio Iron (doc 09 §1), a bateria do Iron pede também `rustup target add wasm32-unknown-unknown` e `cargo install cargo-ndk` — **instalados em 2026-11-09**, junto com o alvo `x86_64-linux-android` (o `cargo ndk -t x86_64` precisa dele); `cargo-ndk` 4.1.2. O NDK `30.0.16248370` está em `%LOCALAPPDATA%\Android\Sdk\ndk`; a variável `ANDROID_NDK_HOME` **não** está definida no Windows: defina-a na sessão do shell que roda a bateria (`$env:ANDROID_NDK_HOME = "$env:LOCALAPPDATA\Android\Sdk\ndk\30.0.16248370"`).
 - **Disco:** antes de builds longos, conferir o espaço livre do C: (`(Get-PSDrive C).Free`) e parar abaixo de ~1 GB; `cargo clean` no fim.
 

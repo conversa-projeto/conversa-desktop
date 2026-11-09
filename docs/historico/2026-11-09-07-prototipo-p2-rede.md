@@ -4,7 +4,7 @@
 - **Tipo:** código | decisão
 - **Itens:** `TODO.md` 0.6; FC-118; doc 07 D10 e D11; doc 01 §2.1, §6, pegadinhas 120–122
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `37137d5`; o último item da 0.6 (a volta à janela por `post_to`) no registro 08
 
 ## Contexto
 Antes de escrever o `conversa-rede`, provar contra o servidor de desenvolvimento que `reqwest` e `tokio-tungstenite` sobre o mesmo `rustls` aceitam o certificado do mkcert **sem desligar nenhuma validação**, recebem os eventos e sobrevivem a ociosidade e queda da API. O protótipo do Delphi (`ferramentas/prototipo-ws/`, 2026-10-09) fez o mesmo com o WinHTTP.
@@ -31,5 +31,5 @@ Duas execuções de 10 min ao mesmo tempo com `teste.android.a` (uma com ping pr
 - **Um `ClientConfig` só** para REST e WebSocket no `conversa-rede`; no WebSocket, sem ALPN.
 
 ## Pendências / próximos passos
-- Levar um resultado da rede à janela do P1 por `Poster::post_to` (último item da 0.6, depende do P1).
+- Levar um resultado da rede à janela do P1 por `Poster::post_to` (último item da 0.6, depende do P1). ✔ feito no registro `2026-11-09-08` (`app/rust/examples/rede_na_janela.rs`).
 - O pong e o *flush* ficam como regra do `RealtimeClient` (Etapa 1.14).

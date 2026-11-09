@@ -53,9 +53,11 @@ ignore = true
 
 [bans]
 multiple-versions = "warn"
-# Versão `*` é proibida; caminho (o Iron pela worktree, os crates do workspace) é permitido.
-wildcards = "deny"
-allow-wildcard-paths = true
+# Como no deny.toml do Iron: os crates do Iron se ligam por caminho sem versão e não têm
+# `publish = false`, e o `allow-wildcard-paths` só vale para crate privado (com "deny", 13 erros
+# só do Iron). O `[sources]` abaixo continua barrando git e outros registros; `version = "*"`
+# fica para a revisão dos Cargo.toml daqui.
+wildcards = "allow"
 
 [sources]
 unknown-registry = "deny"

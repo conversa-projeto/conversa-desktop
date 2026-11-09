@@ -1,0 +1,103 @@
+//! Protótipo P1 (TODO 0.5): a janela principal sem janela de verdade (`app()` do Iron).
+//! A paleta do projeto vale no tema, a bandeja tem o menu e a volta de outra thread à tela
+//! (`Poster::post_to`, a regra do CLAUDE.md para rede e disco) chega ao form.
+
+use iron::core::{Color, EventArgs, PropValue, Ui};
+
+fn cor(hex: &str) -> Color {
+    Color::from_hex(hex).expect("hex válido")
+}
+
+fn texto(ui: &Ui, caminho: &str, prop: &str) -> String {
+    let id = ui.find_path(caminho).expect("componente existe");
+    match ui.get_prop(id, prop).expect("propriedade existe") {
+        PropValue::String(s) => s,
+        outro => format!("{outro:?}"),
+    }
+}
+
+#[test]
+fn as_cores_do_tema_vem_da_paleta_do_conversa() {
+    let app = conversa::app().expect("o app abre");
+    let tema = app.ui.theme();
+    // docs/design/cores.md §7.2, claro.
+    assert_eq!(tema.color("background"), cor("#F5F5F5"), "background = fundo");
+    assert_eq!(tema.color("surface"), cor("#FFFFFF"), "surface = superficie");
+    assert_eq!(tema.color("text"), cor("#141414"), "text = texto_primario");
+    assert_eq!(
+        tema.color("text_muted"),
+        cor("#646464"),
+        "text_muted = texto_secundario"
+    );
+    assert_eq!(tema.color("border"), cor("#DBDBDB"), "border = divisor");
+    assert_eq!(tema.color("primary"), cor("#007DFF"), "primary = primaria");
+    assert_eq!(tema.color("danger"), cor("#E53935"), "danger = erro");
+    assert_eq!(tema.color("bolha_propria"), cor("#CFE7FF"));
+    assert_eq!(tema.color("hora_bolha"), cor("#00000080"));
+}
+
+#[test]
+fn a_janela_principal_tem_o_titulo_e_a_bandeja() {
+    let app = conversa::app().expect("o app abre");
+    let ui = &app.ui;
+    assert_eq!(texto(ui, "frmPrincipal", "caption"), "Conversa");
+    assert_eq!(texto(ui, "frmPrincipal.trayIcone", "hint"), "Conversa");
+    assert_eq!(
+        texto(ui, "frmPrincipal.trayIcone", "menu_items"),
+        format!(
+            "{};-;{}",
+            conversa::generated::principal::MENU_ABRIR,
+            conversa::generated::principal::MENU_SAIR
+        )
+    );
+}
+
+#[test]
+fn sair_pela_bandeja_fecha_a_janela_principal() {
+    let mut app = conversa::app().expect("o app abre");
+    let ui = &mut app.ui;
+    let form = ui.find_path("frmPrincipal").expect("form principal");
+    ui.show(form).expect("abre");
+    assert!(ui.is_open(form));
+    let bandeja = ui.find_path("frmPrincipal.trayIcone").expect("bandeja");
+    // "Abrir" com a janela aberta não fecha nada.
+    ui.fire(
+        bandeja,
+        "on_menu",
+        &EventArgs::Text(conversa::generated::principal::MENU_ABRIR.into()),
+    );
+    assert!(ui.is_open(form));
+    ui.fire(
+        bandeja,
+        "on_menu",
+        &EventArgs::Text(conversa::generated::principal::MENU_SAIR.into()),
+    );
+    assert!(
+        !ui.is_open(form),
+        "Sair do Conversa fecha o form principal (e com ele o app)"
+    );
+}
+
+#[test]
+fn o_resultado_de_outra_thread_chega_a_janela_pelo_poster() {
+    let mut app = conversa::app().expect("o app abre");
+    let ui = &mut app.ui;
+    let form = ui.find_path("frmPrincipal").expect("form principal");
+    let poster = ui.poster();
+    // Como o runtime do tokio vai fazer: o trabalho fora da thread da tela, a volta pelo post_to.
+    std::thread::spawn(move || {
+        let resultado = String::from("Conversa — servidor: HTTP 401");
+        poster.post_to(form, move |ui| {
+            let _ = ui.set_prop(form, "caption", resultado);
+        });
+    })
+    .join()
+    .expect("a thread termina");
+    assert_eq!(
+        texto(ui, "frmPrincipal", "caption"),
+        "Conversa",
+        "nada muda antes de a tela rodar o que chegou"
+    );
+    assert_eq!(ui.process_posted(), 1);
+    assert_eq!(texto(ui, "frmPrincipal", "caption"), "Conversa — servidor: HTTP 401");
+}

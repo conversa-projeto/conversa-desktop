@@ -209,7 +209,7 @@
 
 - [ ] **FC-100 · Projeto Iron do app (protótipo P1)** — P0 · Etapa 0 · `app/`, raiz · depende de: FC-004, FC-117
   - **Fazer:** `app/Conversa.ironproj` (paleta de `docs/design/cores.md`, idioma pt-BR, ícone, publicação); `app/rust` (lib + bin, `build.rs` com o `iron-build`, `src/main.rs`); janela principal vazia com o tema e o ícone de bandeja; Iron pela worktree, `default-features = false`, renderizador Direct2D no Windows.
-  - **Aceite:** `cargo build` e `--release`, `cargo test`, `cargo clippy --workspace --all-targets -- -D warnings` e `cargo fmt --all --check` passam; tamanho do exe em *release* anotado; depois de `iron-tool generate` (ou "Gerar código" na IDE), **a linha do `iron` continua apontando para a `iron-conversa`** (pegadinha do doc 07 §2); a janela abre com a cor de fundo da paleta.
+  - **Aceite:** `cargo build` e `--release`, `cargo test`, `cargo clippy --workspace --all-targets -- -D warnings` e `cargo fmt --check` passam (🆕 2026-11-09: sem `--all`, que inclui as dependências por caminho, o Iron); tamanho do exe em *release* anotado; depois de `iron-tool generate` (ou "Gerar código" na IDE), **a linha do `iron` continua apontando para a `iron-conversa`** (pegadinha do doc 07 §2); a janela abre com a cor de fundo da paleta.
   - **Ref.:** doc 07 §10 P1, D3, D5, D18; doc 04 §2.
 
 - [ ] **FC-118 · Protótipo P2: rede e tempo real** — P0 · Etapa 0 · `ferramentas/` (descartável) · depende de: FC-100
@@ -233,7 +233,7 @@
   - **Ref.:** doc 07 §2, D6; K CLAUDE.md "Estrutura dos módulos"; K `core/testing` `Testes.kt`.
 
 - [ ] **FC-102 · Qualidade automática e CI** — P0 · F0 · raiz, `ferramentas/`, `.github/` · depende de: FC-101; IR-28
-  - **Fazer:** um script (`ferramentas/verificar.ps1`, nome a decidir) que roda `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (com os testes de tela sem janela, `app()` do Iron) e `cargo deny check`; o mesmo no GitHub Actions (`windows-latest`) — ⛔ só com a `iron-conversa` acessível ao CI (FC-003); IR-28 (`ui_snapshot` no `McpServer`) para um agente ver a janela nos testes manuais.
+  - **Fazer:** um script (`ferramentas/verificar.ps1`, nome a decidir) que roda `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (com os testes de tela sem janela, `app()` do Iron) e `cargo deny check`; o mesmo no GitHub Actions (`windows-latest`) — ⛔ só com a `iron-conversa` acessível ao CI (FC-003); IR-28 (`ui_snapshot` no `McpServer`) para um agente ver a janela nos testes manuais.
   - **Aceite:** o script sai com erro quando um teste falha ou há aviso do *clippy*; um PR mostra o status (quando o CI existir).
   - **Ref.:** doc 07 D20, §8 item 9; doc 04 §2 e R2; K `.github/workflows/android.yml`; FMX FC-102.
 
