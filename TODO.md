@@ -33,7 +33,7 @@
 ### 0.1 Decisões do responsável (FC-001; doc 00 §4)
 - [x] ADR 0003 escrito ("aceito quanto à direção", 2026-11-08) e ADR 0004 proposto ✔ 2026-11-08, sem commit (o commit é a 0.2)
 - [ ] Decisão 1 — autorizar a Etapa 0 (repositório + protótipos P1–P4; o P3 é uma chamada de verdade entre duas contas de teste e toca como chamada real) ⛔ aguardando o responsável (recomendação: autorizar)
-- [ ] Decisão 2 — onde fica o Delphi: `git mv` da nova base Delphi para `delphi/` com a tag `delphi-nova-base-final` (o `legado/` fica onde está) e recriar aqui a branch `legado/abril-2026` e a tag `legado-v1-final` em `9678749` ⛔ aguardando o responsável (recomendação: sim, recriando a branch e a tag)
+- [ ] Decisão 2 — onde fica o Delphi: `git mv` da nova base Delphi para `delphi/` com a tag `delphi-nova-base-final` (o `legado/` fica onde está) e recriar aqui a branch `legado/abril-2026` e a tag `legado-v1-final` em `9678749` — a preservação (branch e tags) feita e enviada em 2026-11-09 (responsável: "Pode enviar..."); ⛔ o `git mv` para `delphi/` aguarda o responsável (recomendação: sim)
 - [x] Decisão 3 — repositório no GitHub: criar o `conversa-desktop`, **privado**, na organização `conversa-projeto` ✔ 2026-11-09 (responsável: "Crie um novo repositório, consegue? Na mesma organização, e privado..."); `origin` = `conversa-desktop`, o `conversa-windows-fmx` virou o remoto `fmx`
 - [ ] Decisão 4 — commits no Iron: commits locais na `iron-conversa` a cada IR pronta, com a autorização dele; push e junção na `main` do Iron só pelo autor do Iron ⛔ aguardando o responsável (recomendação: assim)
 - [ ] Decisão 5 — ferramentas para mexer no Iron: instalar o alvo `wasm32-unknown-unknown` e o `cargo-ndk` ⛔ aguardando o responsável (recomendação: instalar na 0.4)
@@ -65,8 +65,8 @@
 
 #### Delphi congelado em `delphi/` (FC-002)
 - [x] Conferir onde estão a branch `legado/abril-2026`, a tag `legado-v1-final`, as 27 tags `legado/stash-NN` e a `legado/alteracao-base` ✔ conferido em 2026-11-09 (doc 06 FC-002 e "Dúvidas" 5): nem este clone nem o `origin` (`git ls-remote`) as têm; o `9678749` está na `origin/chamada`; os 27 *stashes* estão em `docs/legado/stashes/`
-- [ ] Criar a tag anotada no último commit Delphi da `nova-base`, antes do `git mv`: `git tag -a delphi-nova-base-final b1f5283 -m "Último estado da nova base Delphi (congelada)"`
-- [ ] Conferir que o `9678749` existe (`git cat-file -t 9678749`) e recriar a preservação: `git branch legado/abril-2026 9678749` e `git tag -a legado-v1-final 9678749 -m "Estado final do app FMX antes da nova base"` (doc 00 §4, decisão 2)
+- [x] Criar a tag anotada no último commit Delphi da `nova-base`, antes do `git mv`: `git tag -a delphi-nova-base-final b1f5283 -m "Último estado da nova base Delphi (congelada)"` ✔ 2026-11-09
+- [x] Conferir que o `9678749` existe (`git cat-file -t 9678749`: `commit`, já na história da `iron`) e recriar a preservação: `git branch legado/abril-2026 9678749` e `git tag -a legado-v1-final 9678749 -m "Estado final do app FMX antes da nova base"` (doc 00 §4, decisão 2) ✔ 2026-11-09
 - [ ] Listar o que vai para `delphi/`: `app/`, `core/`, `ui/`, os `.pas`/`.dpr`/`.dproj` de `testes/`, `build/` e `ferramentas/verificar-uses/` (`git ls-files` dessas pastas)
 - [ ] `git mv` dessa lista para `delphi/`, fora do build; ficam onde estão o `legado/`, o `testes/fixtures/` (o Rust usa), o `ferramentas/prototipo-ws/` (referência) e o `docs/legado/stashes/`
 - [ ] Commitar e registrar no histórico (fluxo "Repositório e build") a situação das tags de preservação: as 27 tags dos *stashes* e a `legado/alteracao-base` só sobrevivem como patch de texto
@@ -87,8 +87,8 @@
 
 - [x] Nome do repositório e o `origin`: `conversa-desktop`, privado; o remoto antigo renomeado para `fmx` ✔ 2026-11-09 (decisão 3)
 - [x] Push da `iron` para o `conversa-desktop` (`git push -u origin iron`; vira a branch padrão) ✔ 2026-11-09
-- [ ] Push da branch `legado/abril-2026` e das tags `delphi-nova-base-final` e `legado-v1-final` ⛔ depois do FC-002 (0.2) e com a autorização do responsável: `git push origin legado/abril-2026 delphi-nova-base-final legado-v1-final`
-- [ ] Publicar a branch `iron-conversa` do Iron, se o responsável e o autor do Iron quiserem ⛔ decisão deles
+- [x] Push da branch `legado/abril-2026` e das tags `delphi-nova-base-final` e `legado-v1-final` para o `conversa-desktop` (`git push origin legado/abril-2026 delphi-nova-base-final legado-v1-final`) ✔ 2026-11-09 (responsável: "Pode enviar...")
+- [ ] Publicar a branch `iron-conversa` do Iron, se o responsável e o autor do Iron quiserem ⛔ decisão deles (em 2026-11-09 ela ainda não tem mudanças: está no `db6f961`, que já existe no `e-rust/iron`; o push lá é do autor do Iron)
 - [ ] **Teste:** branch e tags no `origin` (`git ls-remote origin`) (FC-003)
 - [x] Conferir as branches `keen-buck` e `vigorous-lichterman` do FMX ✔ conferido em 2026-11-09 (doc 06 FC-008): não estão neste clone nem no `origin`; nada a apagar aqui
 - [ ] Decidir sobre o fonte proprietário `src/fmx/FMX.Platform.Win.pas` no histórico público: reescrever o histórico (quebra clones) ou não ⛔ só com autorização do responsável
