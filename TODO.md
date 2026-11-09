@@ -22,7 +22,7 @@
 > **Segurança (vale em todas as linhas):** certificado sempre validado (nada de "aceitar tudo"); nunca guardar a senha, nem com cifra reversível; só o token, com DPAPI; nada de token, senha ou conteúdo de mensagem no registro; identificador vindo do servidor validado antes de virar caminho de arquivo; vídeo e tela **nunca** enviados sem ação explícita.
 > **Iron:** o que faltar é uma IR-nn, feita **só** na worktree `C:\Users\danie\Desktop\GIT\iron-conversa` (nunca na árvore principal `C:\Users\danie\Desktop\GIT\iron`), com a bateria "antes do commit" do Iron (doc 09 §1.5), registrada no `AJUSTES-PENDENTES.md` da worktree e no histórico (fluxo "Iron"); commit na `iron-conversa` só com a autorização do responsável; push e junção na `main` do Iron, só pelo autor do Iron.
 > **Disco:** o C: já chegou a menos de 1 GB. Conferir o espaço antes de builds longos e parar abaixo de ~1 GB; `cargo clean` no fim de uma sessão longa; nunca apagar nada fora do projeto.
-> **Estado em 2026-11-09:** auditoria pronta (`docs/auditoria-2026-11/`, docs 00–09); ADR 0003 aceito, com as decisões abertas respondidas; ADR 0004 com a exceção da licença aceita. Etapa 0: protótipos P1–P4 feitos. Faltam os testes 👤 (0.7 e 0.8), o SDK 10.0.26100 (administrador) e as *issues* da 0.9 (a lista passa pelo responsável). A Etapa 1 começou em 2026-11-09 (responsável: "Sim, começa a Etapa 1").
+> **Estado em 2026-11-09:** auditoria pronta (`docs/auditoria-2026-11/`, docs 00–09); ADR 0003 aceito, com as decisões abertas respondidas; ADR 0004 com a exceção da licença aceita. Etapa 0: protótipos P1–P4 feitos. Faltam os testes 👤 (0.7 e 0.8), o SDK 10.0.26100 (administrador) e as *issues* da 0.9 (a lista passa pelo responsável). A Etapa 1 começou em 2026-11-09 (responsável: "Sim, começa a Etapa 1"): 1.2 a 1.4 prontas (crates, `verificar.ps1`, `conversa-registro`); as IR da 1.1 seguem pelos contornos.
 
 ---
 
@@ -207,22 +207,22 @@
 - [x] **Teste:** `cargo tree` confirma as regras (nenhum crate do núcleo puxa o `iron`), sem ciclos; `cargo test --workspace` passa sem abrir janela ✔ b9fb252 (registro `2026-11-09-14`)
 
 ### 1.3 Qualidade automática e CI (FC-102)
-- [x] Script `ferramentas/verificar.ps1` (nome a decidir) que roda `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (com os testes de tela sem janela, `app()` do Iron) e `cargo deny check` ✔ 2026-11-09: roda os quatro mesmo depois de uma falha (`-Parar` para no primeiro), sai com 1 se algum falhou e não começa com menos de 1 GB livre
-- [x] Registrar no histórico como um agente vê a janela nos testes manuais: `ui_snapshot` da IR-28 (ou o `IRON_SNAPSHOT` do build `dev`, enquanto a IR-28 não tiver commit) ✔ 2026-11-09 (registro `2026-11-09-15`): o `IRON_SNAPSHOT`; com a IDE aberta pelo MCP `iron-sessao`, também o `app_command` `{"cmd": "tree"}`
+- [x] Script `ferramentas/verificar.ps1` (nome a decidir) que roda `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (com os testes de tela sem janela, `app()` do Iron) e `cargo deny check` ✔ 26b0481: roda os quatro mesmo depois de uma falha (`-Parar` para no primeiro), sai com 1 se algum falhou e não começa com menos de 1 GB livre
+- [x] Registrar no histórico como um agente vê a janela nos testes manuais: `ui_snapshot` da IR-28 (ou o `IRON_SNAPSHOT` do build `dev`, enquanto a IR-28 não tiver commit) ✔ 26b0481 (registro `2026-11-09-15`): o `IRON_SNAPSHOT`; com a IDE aberta pelo MCP `iron-sessao`, também o `app_command` `{"cmd": "tree"}`
 - [ ] O mesmo script no GitHub Actions (`windows-latest`; modelo: K `.github/workflows/android.yml`) ⛔ só com a `iron-conversa` acessível ao CI (FC-003; doc 06 "Dúvidas" 13)
-- [x] **Teste:** o script sai com erro quando um teste falha e quando há aviso do *clippy* (provocar cada caso de propósito e desfazer) ✔ 2026-11-09 (registro `2026-11-09-15`): limpo → 0; teste falhando → 1; variável sem uso → 1 (só o *clippy* pega; os testes passam)
+- [x] **Teste:** o script sai com erro quando um teste falha e quando há aviso do *clippy* (provocar cada caso de propósito e desfazer) ✔ 26b0481 (registro `2026-11-09-15`): limpo → 0; teste falhando → 1; variável sem uso → 1 (só o *clippy* pega; os testes passam)
 - [ ] **Teste:** um PR mostra o status do CI ⛔ quando o CI existir
 
 ### 1.4 Registro do app: o crate (FC-953, DSK-21)
 
 > A parte P0 (redação) é da F0; a tela "Registro do app" é P1 e fica na Etapa 8. Vem antes do FC-107, que registra cada requisição.
 
-- [ ] `conversa-registro`: `tracing` → arquivo diário em `%LOCALAPPDATA%\Conversa\registro\AAAA-MM-DD.log`, com rotação (o Kotlin guarda 7 dias, até 60 MB) (K `core/registro` `ArquivosDoRegistro.kt` + teste)
-- [ ] `Sigilo`: redação de token, senha e conteúdo de mensagem **por padrão** (K `Sigilo.kt` + teste)
-- [ ] `ResumoDoErro` (classe, mensagem, causas) (K `ResumoDoErro.kt` + teste) e *panic* com a pilha no registro
-- [ ] O que entra no registro: HTTP (tempos, status), tempo real (eventos sem conteúdo), sessão, sincronização, fila, notificações, chamadas e mídia (ICE, WHIP/WHEP), energia, rede e sessão do Windows; nunca token, senha nem conteúdo de mensagem
-- [ ] **Teste:** um token, uma senha e um texto de mensagem não aparecem no arquivo (teste de redação)
-- [ ] **Teste:** um *panic* provocado fica registrado com a pilha
+- [x] `conversa-registro`: `tracing` → arquivo diário em `%LOCALAPPDATA%\Conversa\registro\AAAA-MM-DD.log`, com rotação (o Kotlin guarda 7 dias, até 60 MB) (K `core/registro` `ArquivosDoRegistro.kt` + teste) ✔ 2026-11-09 (registro `2026-11-09-16`): a camada do `tracing` (`CamadaDoRegistro`), fila com uma thread que grava, partes de 5 MB (`AAAA-MM-DD.2.log`), 7 dias e 60 MB; o dia é o do fuso local; o zip para enviar fica com a tela (Etapa 8)
+- [x] `Sigilo`: redação de token, senha e conteúdo de mensagem **por padrão** (K `Sigilo.kt` + teste) ✔ 2026-11-09: os segredos em uso, `Bearer …` e as chaves sensíveis em toda linha; os campos do `tracing` de nome sensível (`texto`, `conteudo`, `senha`, `token`, `sdp`…) saem `***` seja qual for o valor; `Sigiloso` para valores avulsos
+- [x] `ResumoDoErro` (classe, mensagem, causas) (K `ResumoDoErro.kt` + teste) e *panic* com a pilha no registro ✔ 2026-11-09: `resumo_do_erro` (o tipo vai só no erro de fora: o Rust não tem o tipo das causas) e `Registro::capturar_panicos`, que grava na hora e desiste do arquivo em 1 s se a trava estiver presa
+- [x] O que entra no registro: HTTP (tempos, status), tempo real (eventos sem conteúdo), sessão, sincronização, fila, notificações, chamadas e mídia (ICE, WHIP/WHEP), energia, rede e sessão do Windows; nunca token, senha nem conteúdo de mensagem ✔ 2026-11-09: a convenção na documentação do crate (`lib.rs`); cada etapa registra o seu
+- [x] **Teste:** um token, uma senha e um texto de mensagem não aparecem no arquivo (teste de redação) ✔ 2026-11-09: `tests/redacao.rs`, provocado sem o token no `Sigilo` e sem esconder os campos (os dois falham)
+- [x] **Teste:** um *panic* provocado fica registrado com a pilha ✔ 2026-11-09: `tests/panico.rs` (mensagem, lugar, pilha com a função, e o token escondido)
 
 ### 1.5 Composição e ponte do núcleo para o Iron (FC-103)
 - [ ] `app/rust/src/main.rs`: runtime `tokio` *multi-thread* criado antes do Iron (doc 07 D7)

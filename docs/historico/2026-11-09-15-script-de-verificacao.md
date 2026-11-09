@@ -4,7 +4,7 @@
 - **Tipo:** build
 - **Itens:** `TODO.md` 1.3; FC-102; doc 07 D20
 - **Branch:** `iron`
-- **Commits:** _(preencher)_
+- **Commits:** `26b0481`
 
 ## Contexto
 A 1.3 junta num comando só as quatro conferências do `CLAUDE.md` ("Build e testes"), para rodar antes de cada commit e, depois, no CI.

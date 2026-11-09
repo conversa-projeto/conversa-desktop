@@ -9,3 +9,12 @@ license.workspace = true
 publish = false
 
 [dependencies]
+conversa-modelo.workspace = true
+regex.workspace = true
+time = { workspace = true, features = ["formatting", "parsing", "macros", "local-offset"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+conversa-testes.workspace = true
+tempfile.workspace = true
