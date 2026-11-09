@@ -29,6 +29,11 @@
 5. o binário da libwebrtc é obtido com versão e SHA-256 fixos (ou de um cache próprio por `LK_CUSTOM_WEBRTC`), e as licenças passam no `cargo deny`;
 6. o tamanho do instalador e o tempo de build ficam registrados (o disco desta máquina é curto).
 
+**Licença do que vem dentro do binário (2026-11-09, registro `2026-11-09-10`):** o `cargo deny` passa nos crates (Apache-2.0), mas o binário pré-compilado (`webrtc-a545de4`, `ffmpeg_branding = "Chrome"`, `rtc_use_h264 = true`) traz o **FFmpeg** (LGPL, o decodificador H.264) e o **OpenH264** (BSD-2), entre os 26 componentes do `LICENSE.md` dele. O responsável aceitou a exceção à regra "nada de GPL/LGPL ligado ao app" ("Ok, prossiga, pode fazer", resposta à pergunta que tinha "aceitar" como primeira opção), com estas condições:
+- o app continua MIT e de código aberto, com o build reproduzível pelo README (quem recebe o instalador pode religar a libwebrtc, como pede a LGPL);
+- o `LICENSE.md` do binário vai nos avisos de terceiros do "Sobre" e do instalador (TODO 9.5);
+- antes do primeiro instalador publicado, rever as patentes do H.264 (o OpenH264 compilado do código não traz a licença de patentes do binário da Cisco) e a alternativa de uma libwebrtc própria sem H.264 (VP9 + Opus, que o MediaMTX também grava; só em CI: `depot_tools`, ~30 GB).
+
 ## Consequências (se A for aceita)
 - A interface da chamada é 100% Iron, com controles por cima do vídeo (IR-25).
 - O desktop e o Android passam a ter o mesmo desenho de mídia: uma correção numa ponta se copia na outra.

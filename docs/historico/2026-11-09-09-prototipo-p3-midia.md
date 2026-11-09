@@ -4,7 +4,7 @@
 - **Tipo:** código | build | decisão
 - **Itens:** `TODO.md` 0.7 (e notas em 6.3 e 6.4); FC-119; ADR 0004 (opção A, decisão 7); doc 01 §9.5, §9.9 e §9.10; S41
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `ca754ed`
 
 ## Contexto
 A decisão 7 autorizou o protótipo da opção A do ADR 0004: os crates `libwebrtc`/`webrtc-sys` da LiveKit, que ligam uma libwebrtc pré-compilada de dezenas de MB. Antes da chamada de teste com o web (que toca como chamada real e precisa de alguém ouvindo em cada ponta), provar o que dá para provar sozinho: o binário fixo e conferido, o build no Windows, os codecs e a ida e volta pelo MediaMTX e pelo TURN do servidor de desenvolvimento, sem microfone, sem câmera e sem chamada.

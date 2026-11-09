@@ -1,5 +1,7 @@
 # cargo-deny (TODO 0.2, FC-004): licenças, origens e avisos de segurança de todas as dependências.
 # Rodar na raiz: `cargo deny check`. Regra do projeto (CLAUDE.md): nada de GPL/LGPL ligado ao app.
+# O cargo-deny só vê os crates: a exceção aceita em 2026-11-09 (o FFmpeg LGPL e o OpenH264 dentro do
+# binário da libwebrtc da LiveKit; ADR 0004) não passa por aqui.
 # Ponto de partida: o deny.toml do Iron (iron-conversa, db6f961), porque o app liga o Iron inteiro.
 
 [graph]
