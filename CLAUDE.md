@@ -72,6 +72,7 @@ Instruções para quem trabalha neste repositório, pessoas ou agentes de IA. Le
 
 - **Rust estável** com o alvo `x86_64-pc-windows-msvc` (versão fixada no `rust-toolchain.toml` a partir da Etapa 0; o Iron pede 1.88, edição 2024). Nesta máquina: Rust 1.99.0.
 - Na raiz do *workspace*:
+  - **tudo de uma vez:** `powershell -NoProfile -ExecutionPolicy Bypass -File ferramentas\verificar.ps1` roda a formatação, o *clippy*, os testes e o `cargo deny`, e sai com 1 se algum falhar (`-Parar` para no primeiro erro)
   - `cargo build` / `cargo build --release`
   - `cargo test --workspace`
   - `cargo clippy --workspace --all-targets -- -D warnings`

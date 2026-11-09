@@ -65,6 +65,7 @@ _(nada ainda)_
 
 ## Qualidade, segurança e publicação
 - 2026-10-09 · [Verificador estático das units](2026-10-09-07-verificador-de-uses.md) — `ferramentas/verificar-uses/`: `uses`, identificadores sem unit, blocos, métodos × implementação, `.fmx`; calibrado no legado (1.963 → só acertos reais)
+- 2026-11-09 · [Etapa 1.3: o script de verificação e como um agente vê a janela](2026-11-09-15-script-de-verificacao.md) — `ferramentas/verificar.ps1`: fmt, *clippy* `-D warnings`, testes e `cargo deny`, saída 1 com qualquer falha (provocado: teste e aviso); a janela pelo `IRON_SNAPSHOT` e o `app_command` da IDE pelo `iron-sessao`
 
 ## Iron (worktree `iron-conversa`)
 _(worktree criada em 2026-11-08 a partir do `db6f961`, sem mudanças no Iron ainda; ver o registro da auditoria de novembro)_

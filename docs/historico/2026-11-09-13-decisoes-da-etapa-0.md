@@ -4,7 +4,7 @@
 - **Tipo:** decisão
 - **Itens:** `TODO.md` 0.1 (decisões 4, 6, 8 e 10; registrar no ADR e no histórico; o teste da 0.1); ADR 0003 (decisões abertas 1–4; D13/D14); doc 00 §4
 - **Branch:** `iron`
-- **Commits:** _(preencher)_
+- **Commits:** `42bdabd`
 
 ## Contexto
 As decisões 4, 6, 8 e 10 do doc 00 §4 esperavam o responsável desde a auditoria de novembro. Com os protótipos P1–P4 prontos, perguntei: "Começo a Etapa 1 com as recomendações valendo para as decisões em aberto?". O responsável respondeu: "Sim, começa a Etapa 1".

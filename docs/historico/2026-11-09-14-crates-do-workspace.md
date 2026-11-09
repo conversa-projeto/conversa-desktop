@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 1.1 (o espaço e a `iron-conversa`; o adiamento das IR) e 1.2; FC-101; doc 07 §2 e D6
 - **Branch:** `iron`
-- **Commits:** _(preencher)_
+- **Commits:** `b9fb252`
 
 ## Contexto
 A Etapa 1 começou em 2026-11-09 (registro `2026-11-09-13`). A 1.2 cria os crates do núcleo do doc 07 §2, os mesmos módulos do Kotlin, com as regras de quem pode depender de quem. A 1.1 abre a etapa com a conferência do disco e da worktree do Iron.
