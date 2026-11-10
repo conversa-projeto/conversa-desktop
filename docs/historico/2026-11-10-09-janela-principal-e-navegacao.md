@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-228; TODO 2.1; GER-06, ATV-02 (o contador), PRE-02 (a bolinha do próprio avatar), DSK-22 (teclado na barra); IR-32 (nova)
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `ed625fb` (a janela, o tema, os testes e os docs); as marcas do TODO no commit seguinte
 
 ## Contexto
 Este é o primeiro item da Etapa 2 (F1): a janela principal, com a barra lateral e a seção Chat. O Chat traz a lista e a conversa lado a lado, e as próximas telas (login, lista de conversas, chat) vão preenchê-lo.
@@ -84,7 +84,7 @@ Referências:
   - o `Layout` não pinta o `fill`, e a lista sumia no fundo; ela virou um `Panel`;
   - o `Panel` vem do tema com borda e canto redondo; ganhou `stroke_width` e `radius` 0;
   - a captura logo depois da troca saía com as cores da animação pela metade; daí a espera no exemplo.
-- `ferramentas/verificar.ps1` (formatação, *clippy*, produção sem `unwrap`/`expect`/`panic`, testes e `cargo deny`): o resultado está no commit.
+- `ferramentas/verificar.ps1` (formatação, *clippy*, produção sem `unwrap`/`expect`/`panic`, testes e `cargo deny`): tudo certo, antes do `ed625fb`.
 
 ## Decisões
 - **Os itens e os textos do web, não os do TODO:**

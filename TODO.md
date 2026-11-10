@@ -365,9 +365,9 @@
 > **Segurança:** a senha só passa pela memória (nunca no disco nem no registro); só o token, com DPAPI; o 401 fecha o socket antes de tudo.
 
 ### 2.1 Janela principal e navegação (FC-228)
-- [ ] Barra lateral (`NavigationRail`) com Conversas, Chamadas, Atividades (com contador), Pesquisa e Configurações (Ramal só com SIP, Etapa 9) (W `components/NavBar.vue`; K `app` `PrincipalTela.kt`)
-- [ ] Lista e conversa lado a lado; janela estreita reduz colunas e painéis, sem virar o layout de celular do web (doc 07 §4; doc 03 §7.13)
-- [ ] **Teste:** teste sem janela navegando por todas as seções; captura em 1280×800 e na largura mínima
+- [x] Barra lateral (`NavigationRail`) com Conversas, Chamadas, Atividades (com contador), Pesquisa e Configurações (Ramal só com SIP, Etapa 9) (W `components/NavBar.vue`; K `app` `PrincipalTela.kt`) ✔ ed625fb: os itens e os textos do web: o avatar (Configurações), Chat, Atividades (contador, "99+"), Chamadas e Anexos. Sem Pesquisa, que fica na lista (PES-02, 8.5). Tudo no form (`forms/principal.json`), não no `NavigationRail` (IR-32): um `Button` por seção no estilo `secao` do tema novo do projeto (`themes/conversa-claro.json`), o `Badge` e o `Avatar`. As seções são páginas de um `TabControl` sem abas, e as que ainda não têm tela mostram o "Em desenvolvimento" (andaime, conferido no fecho da Etapa 8)
+- [x] Lista e conversa lado a lado; janela estreita reduz colunas e painéis, sem virar o layout de celular do web (doc 07 §4; doc 03 §7.13) ✔ ed625fb: lista de 290 px ao lado da conversa. A vista `estreita` do form (até 899 px) passa a lista para 240. O mínimo é de 720×480. `telas::principal::colunas` traz a regra dos painéis da direita (Etapas 3 e 7)
+- [x] **Teste:** teste sem janela navegando por todas as seções; captura em 1280×800 e na largura mínima ✔ ed625fb: `tests/navegacao.rs`, 7 testes: clique, teclado (Enter, Tab, Espaço), contador, troca pelo código, larguras e mínimo. As capturas saem do exemplo `janela_principal` (Chat em 1280×800 e em 720×480, Atividades em 1280×800) e foram conferidas na tela. A conferência com o Narrador fica para o Q.3
 
 ### 2.2 Login (FC-200, AUT-01)
 - [ ] `AutenticacaoRepositorio` em `conversa-dados` (K `core/data` `AutenticacaoRepositorio.kt`): `POST /login {login, senha, dispositivo_id}` → guardar só o token (DPAPI, 1.12) e o `dispositivo.id`; `trim()` no login
