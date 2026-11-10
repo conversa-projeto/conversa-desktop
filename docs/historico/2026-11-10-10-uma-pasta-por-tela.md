@@ -4,7 +4,7 @@
 - **Tipo:** código (organização, sem mudar comportamento) e decisão
 - **Itens:** TODO 2.1 (linha nova); doc 07 §2 (a árvore do `app/`)
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `9d25972`; a marca do TODO no commit seguinte
 
 ## Contexto
 O responsável pediu: "Não esqueça de separar os fontes em pastas... Converse com a sessão Tabernáculo, refatoração rust... Ela acabou de realizar uma definição assim... Faça como ela".
