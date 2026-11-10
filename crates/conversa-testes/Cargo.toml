@@ -1,5 +1,5 @@
 # Apoio aos testes (≈ `:core:testing` do Kotlin): fixtures do contrato, relógio controlado, o servidor
-# HTTP falso e o registro capturado (1.8) e o *fake* do socket (1.14). Só para
+# HTTP falso e o registro capturado (1.8), o *fake* do socket (1.14) e o dos eventos do sistema (1.18). Só para
 # testes: os outros crates o usam em `[dev-dependencies]`. Pode usar todos os crates do núcleo,
 # nunca o Iron (doc 07 §2).
 [package]
@@ -14,6 +14,8 @@ publish = false
 conversa-modelo.workspace = true
 # O *fake* do socket implementa o `AbrirSocket` do `RealtimeClient` (TODO 1.14).
 conversa-rede.workspace = true
+# O *fake* dos eventos do sistema implementa o `EventosDoSistema` (TODO 1.18).
+conversa-sistema.workspace = true
 futures-util = { workspace = true, features = ["sink"] }
 serde_json.workspace = true
 time = { workspace = true, features = ["macros"] }

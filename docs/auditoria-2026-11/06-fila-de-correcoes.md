@@ -366,11 +366,22 @@
   - **Fazer:** manifesto (PerMonitorV2, `supportedOS` Windows 10/11, `asInvoker`) e AppUserModelID no processo (IR-23; contorno: manifesto pelo `build.rs` do app); **instância única** por sessão do Windows com repasse dos argumentos (IR-16; contorno: *mutex* nomeado + `WM_COPYDATA` pelo `hwnd`), a segunda instância traz a janela e sai; posição e tamanho lembrados conferindo se o monitor ainda existe (`remember_placement`); ícone na bandeja com "Abrir Conversa" e "Sair do Conversa" (o resto no FC-227); barra de título: a do sistema ou a `TitleBar` do Iron (decisão de design; o FMX tinha a própria, WIN-25).
   - **Aceite:** abrir duas vezes traz a janela existente e não abre outro socket; arrastar entre monitores com 100% e 150% mantém o tamanho certo; um toast de teste mostra o nome "Conversa" (AUMID).
   - **Ref.:** doc 07 §3.9; doc 09 IR-16, IR-23; WIN-09, WIN-10, WIN-25, WIN-28; FMX #28, #79.
+  - **Como ficou (2026-11-10, registro `2026-11-10-06`):**
+    - o manifesto pelo `build.rs` do app (PerMonitorV2, Windows 10/11, `asInvoker`), lido de dentro do `.exe` no teste; o AUMID `Conversa.Desktop` no começo do `main`;
+    - a instância única no `conversa-sistema` (*mutex* `Local\Conversa.Desktop` + `WM_COPYDATA` com a marca, até 64 KiB): a segunda repassa e sai antes de montar o núcleo, e com a primeira presa desiste em 5 s; o teste abre o `conversa.exe` de verdade como segunda instância;
+    - a janela vem para a frente pelo pedido e pela bandeja (`WindowCommand::Show`); `remember_placement` no `frmPrincipal`; a barra de título é a do sistema;
+    - falta à mão (👤): dois monitores com 100% e 150%, o toast com o nome "Conversa" (`examples/toast_de_teste.rs`) e abrir o app duas vezes de verdade.
 
 - [ ] **FC-116 · Eventos do sistema (`conversa-sistema`)** — P0 · F0 · `conversa-sistema` · depende de: FC-101; IR-18
   - **Fazer:** *trait* com suspender, retomar, bloquear e desbloquear a sessão, segundos sem entrada, rede caiu/voltou e "não perturbe"/apresentação, entregues ao núcleo por canal; implementação do Windows pelo `SystemEvents` da IR-18 quando existir, ou pelo contorno (`on_message` do `hwnd`: `WM_POWERBROADCAST`, `WTSRegisterSessionNotification`, `GetLastInputInfo`, `NotifyAddrChange`, `SHQueryUserNotificationState`), atrás de `cfg(windows)`; nada de *polling* de 100 ms (FMX #75).
   - **Aceite:** testes com *fake*; à mão: Win+L, suspender e voltar, desligar a rede e ficar parado — cada evento aparece no registro com a hora.
   - **Ref.:** doc 07 §3.9, D4; doc 09 IR-18; WIN-14, WIN-24.
+  - **Como ficou (2026-11-10, registro `2026-11-10-07`):**
+    - os tipos (`EventoDoSistema`, `Atencao`) no `conversa-modelo`, porque o `conversa-dados` não enxerga o `conversa-sistema`; a *trait* `EventosDoSistema` no `conversa-sistema` (o `broadcast` só com as mudanças, e as perguntas `segundos_sem_entrada`, `atencao` e `tem_rede`);
+    - no Windows, uma thread e uma janela de cima invisível próprias, em vez do `on_message` do form: `WM_POWERBROADCAST` (+ `RegisterSuspendResumeNotification`), `WM_WTSSESSION_CHANGE` (só desta sessão), `NotifyRouteChange2`/`NotifyIpInterfaceChange` com a conferência 1 s depois da rajada (rota padrão numa interface ligada), `GetLastInputInfo` e `SHQueryUserNotificationState`; nenhum *polling*;
+    - o núcleo reage (`conversa_dados::reagir_ao_sistema`, `Nucleo::ouvir_o_sistema`): retomar e a rede voltar reabrem o socket na hora; o desbloqueio ressincroniza com o socket aberto e reabre fora do ar; o resto só no registro (a regra D14 é o FC-609); cada evento no registro em `INFO`;
+    - o `SistemaFalso` no `conversa-testes`; 25 testes novos, do Windows de verdade ao socket do núcleo (provocados);
+    - falta à mão (👤): Win+L, suspender, a rede e ficar parado; o `SyncManager` entra no `Nucleo` (e na reação) na Etapa 2.
 
 ## Bloco D — Sessão, conversas, contatos, presença (F1)
 

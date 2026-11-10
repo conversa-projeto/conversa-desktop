@@ -16,6 +16,7 @@ mod nucleo;
 mod presenca;
 mod servidor;
 mod sincronizacao;
+mod sistema;
 
 pub use atividades::AtividadesRepositorio;
 pub use canais::{CAPACIDADE_EVENTOS, Estado, Eventos};
@@ -24,6 +25,7 @@ pub use nucleo::{ConfigDoNucleo, ErroDoNucleo, Nucleo};
 pub use presenca::{PorConversa, PresencaRepositorio};
 pub use servidor::{ServidorRepositorio, TrocaDeServidor};
 pub use sincronizacao::{CURSOR_MENSAGENS, ConfigSincronizacao, RespostaDePostagem, SyncManager};
+pub use sistema::{ReacaoAoSistema, reagir_ao_sistema};
 
 #[cfg(test)]
 mod regras {

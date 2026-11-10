@@ -18,6 +18,7 @@ pub mod protegido;
 mod relogio;
 pub mod resumo;
 pub mod sessao;
+pub mod sistema;
 
 pub use protegido::{Segredo, UrlAssinada};
 pub use relogio::{Relogio, RelogioDoSistema};

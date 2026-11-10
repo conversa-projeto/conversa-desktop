@@ -14,12 +14,14 @@ use conversa_banco::Banco;
 use conversa_banco::entidades::{MensagemCompleta, MensagemEntidade};
 use conversa_dados::{
     CURSOR_MENSAGENS, ConfigDoNucleo, ConfigSincronizacao, Estado, Nucleo, RespostaDePostagem, SyncManager,
+    reagir_ao_sistema,
 };
 use conversa_modelo::presenca::{EstadoPresenca, PresencaContato};
+use conversa_modelo::sistema::EventoDoSistema;
 use conversa_rede::http::ConfigHttp;
 use conversa_rede::tempo_real::{AbrirSocket, ConfigTempoReal, EstadoConexao};
 use conversa_rede::{ServerConfig, Token};
-use conversa_testes::{ConexaoFalsa, RequisicaoRecebida, RespostaFalsa, ServidorHttpFalso, SocketFalso};
+use conversa_testes::{ConexaoFalsa, RequisicaoRecebida, RespostaFalsa, ServidorHttpFalso, SistemaFalso, SocketFalso};
 use time::macros::datetime;
 use tokio::sync::broadcast::error::TryRecvError;
 
@@ -733,4 +735,38 @@ async fn o_contador_das_atividades_fica_se_a_busca_falha() {
     amb.rotas.json("atividades/novas", r#"{"quantidade":-2}"#);
     assert!(amb.sync.atividades().atualizar_novas().await);
     assert_eq!(amb.sync.atividades().novas().atual(), 0, "nunca negativo");
+}
+
+/// Os eventos do sistema (TODO 1.18): o desbloqueio com o socket aberto ressincroniza sem reabrir;
+/// a volta da suspensão reabre, e a conexão nova ressincroniza; o bloqueio não busca nada. O resto
+/// da tabela (sem o `SyncManager`) está no `tests/eventos_do_sistema.rs`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn desbloquear_e_retomar_ressincronizam() {
+    let amb = ambiente().await;
+    amb.preparar_para_eventos();
+    amb.sync.iniciar();
+    let _antes = amb.conectar().await;
+    amb.esperar_ressincronizacao(1).await;
+    let sistema = SistemaFalso::novo();
+    let _tarefa = reagir_ao_sistema(
+        &tokio::runtime::Handle::current(),
+        sistema.assinar(),
+        amb.nucleo.tempo_real().clone(),
+        Some(amb.sync.clone()),
+    );
+
+    sistema.acontecer(EventoDoSistema::SessaoDesbloqueada);
+    amb.esperar_ressincronizacao(2).await;
+    assert_eq!(amb.socket.pedidas(), 1, "o socket continua o mesmo");
+
+    sistema.acontecer(EventoDoSistema::Retomou);
+    let mut depois = amb.socket.proxima().await;
+    assert_eq!(depois.texto().await, LOGIN);
+    amb.esperar_ressincronizacao(3).await;
+
+    sistema.acontecer(EventoDoSistema::SessaoBloqueada);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    for rota in ROTAS_DA_RESSINCRONIZACAO {
+        assert_eq!(amb.pedidos(rota), 3, "{rota}: uma por conexão e uma pelo desbloqueio");
+    }
 }

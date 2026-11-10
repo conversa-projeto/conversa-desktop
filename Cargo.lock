@@ -1023,6 +1023,8 @@ dependencies = [
 name = "conversa-sistema"
 version = "0.1.0"
 dependencies = [
+ "conversa-modelo",
+ "tokio",
  "tracing",
  "windows",
 ]
@@ -1033,6 +1035,7 @@ version = "0.1.0"
 dependencies = [
  "conversa-modelo",
  "conversa-rede",
+ "conversa-sistema",
  "futures-util",
  "serde_json",
  "time",

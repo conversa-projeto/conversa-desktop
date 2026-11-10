@@ -9,7 +9,9 @@
 //! - [`SocketFalso`]: o *fake* do socket: o `RealtimeClient` de verdade abre por ele um
 //!   WebSocket na memória, e o teste faz o papel do servidor (`TODO.md` 1.14);
 //! - [`ServidorLento`]: o servidor que aceita e não responde por 30 s, nem o *handshake* do TLS
-//!   (`TODO.md` 1.16: a tela continua respondendo enquanto a rede espera).
+//!   (`TODO.md` 1.16: a tela continua respondendo enquanto a rede espera);
+//! - [`SistemaFalso`]: o *fake* dos eventos do sistema (suspender, bloquear, a rede, a entrada e a
+//!   atenção; `TODO.md` 1.18).
 //!
 //! Para os *timers* do tokio (*backoff*, *ping*, *debounce*), o tempo virtual é o do próprio tokio:
 //! `#[tokio::test(start_paused = true)]` e `tokio::time::advance` (≈ o `TestDispatcher` do Kotlin).
@@ -28,12 +30,14 @@ mod registro_capturado;
 mod relogio;
 mod servidor_http;
 mod servidor_lento;
+mod sistema_falso;
 mod socket_falso;
 
 pub use registro_capturado::RegistroCapturado;
 pub use relogio::RelogioControlado;
 pub use servidor_http::{RequisicaoRecebida, RespostaFalsa, ServidorHttpFalso};
 pub use servidor_lento::{DEMORA_DO_SERVIDOR_LENTO, ServidorLento};
+pub use sistema_falso::SistemaFalso;
 pub use socket_falso::{ConexaoFalsa, PRAZO_DO_SOCKET_FALSO, SocketFalso};
 
 #[cfg(test)]

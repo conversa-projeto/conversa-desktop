@@ -15,7 +15,10 @@ pub mod componentes;
 /// Os textos que a tela mostra para os erros do núcleo (TODO 1.7: o certificado recusado).
 pub mod mensagens;
 
+use std::sync::Arc;
+
 use conversa_dados::Nucleo;
+use conversa_sistema::EventosDoSistema;
 
 /// O AppUserModelID do Conversa (TODO 1.17): o nome com que o Windows agrupa as janelas na barra de
 /// tarefas e mostra os toasts. A Etapa 5 põe o mesmo no `app_id` das notificações, e a Etapa 9 no
@@ -37,6 +40,23 @@ pub fn nome_da_instancia() -> String {
         }
     }
     NOME_DA_INSTANCIA.to_string()
+}
+
+/// Liga os eventos do sistema (TODO 1.18) e os entrega ao `nucleo`: a thread do
+/// `conversa-sistema` avisa, e o núcleo reabre o socket na hora ao retomar, ao desbloquear e quando
+/// a rede volta. O que volta fica guardado enquanto o app roda (largar desliga a thread). Sem os
+/// eventos o app segue: a reconexão fica com o *backoff* e o *ping*.
+pub fn ouvir_o_sistema(nucleo: &Nucleo) -> Option<Arc<dyn EventosDoSistema>> {
+    match conversa_sistema::eventos::ligar() {
+        Ok(sistema) => {
+            nucleo.ouvir_o_sistema(sistema.assinar());
+            Some(sistema)
+        }
+        Err(erro) => {
+            tracing::warn!(%erro, "os eventos do sistema não ligaram: a reconexão fica com o backoff");
+            None
+        }
+    }
 }
 
 /// Cria o aplicativo: tema, idioma, assets e os forms marcados como "criar no início",

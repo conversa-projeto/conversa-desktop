@@ -12,9 +12,10 @@ use conversa_sistema::{Inicio, InstanciaUnica, OutraInstancia};
 /// Quanto o fim do app espera as tarefas do núcleo terminarem.
 const ESPERA_NO_FIM: Duration = Duration::from_secs(2);
 
-/// A ordem do começo (doc 07 D7, TODO 1.5 e 1.17): o registro; o AppUserModelID e a instância
-/// única (a segunda instância repassa e sai aqui, antes do núcleo: nunca dois sockets); o `tokio`,
-/// o núcleo e, por último, o Iron na thread principal. No fim, o contrário.
+/// A ordem do começo (doc 07 D7, TODO 1.5, 1.17 e 1.18): o registro; o AppUserModelID e a
+/// instância única (a segunda instância repassa e sai aqui, antes do núcleo: nunca dois sockets);
+/// o `tokio`, o núcleo, os eventos do sistema e, por último, o Iron na thread principal. No fim,
+/// o contrário.
 fn main() -> ExitCode {
     // O registro antes de tudo: o que der errado daqui em diante fica no arquivo.
     let registro = match Registro::iniciar() {
@@ -94,6 +95,8 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
             return ExitCode::FAILURE;
         }
     };
+    // Numa thread própria (nada na da tela): suspender, bloquear e a rede chegam ao núcleo.
+    let sistema = conversa::ouvir_o_sistema(&nucleo);
     let resultado = conversa::app_com(nucleo).and_then(|app| {
         if let Some(instancia) = instancia {
             let poster = app.ui.poster();
@@ -103,6 +106,8 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
         }
         app.run()
     });
+    // A thread dos eventos sai antes do runtime: a tarefa do núcleo vê o canal fechar.
+    drop(sistema);
     rt.shutdown_timeout(ESPERA_NO_FIM);
     match resultado {
         Ok(()) => {

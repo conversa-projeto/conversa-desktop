@@ -1,6 +1,7 @@
 use std::fmt;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
+use conversa_modelo::sistema::EventoDoSistema;
 use conversa_rede::http::{ClienteHttp, ConfigHttp};
 use conversa_rede::tempo_real::{AbrirSocket, ConfigTempoReal};
 use conversa_rede::tls::Tls;
@@ -8,9 +9,12 @@ use conversa_rede::{AvisoDeSessao, ConversaApi, RealtimeClient, Token};
 use conversa_registro::Registro;
 use conversa_sessao::PreferenciasStore;
 use tokio::runtime::Handle;
+use tokio::sync::broadcast;
+use tokio::task::JoinHandle;
 
 use crate::Estado;
 use crate::servidor::ServidorRepositorio;
+use crate::sistema::reagir_ao_sistema;
 
 /// O que o `main` entrega ao núcleo. Cresce a cada etapa (o servidor e as preferências na 1.13;
 /// o tempo real na 1.14; o banco e a sessão com o login, na Etapa 2).
@@ -90,6 +94,16 @@ struct Interno {
     http: ClienteHttp,
     api: ConversaApi,
     tempo_real: RealtimeClient,
+    /// A tarefa que reage aos eventos do sistema (1.18), se alguém os ligou.
+    sistema: Mutex<Option<JoinHandle<()>>>,
+}
+
+impl Drop for Interno {
+    fn drop(&mut self) {
+        if let Some(tarefa) = self.sistema.get_mut().unwrap_or_else(PoisonError::into_inner).take() {
+            tarefa.abort();
+        }
+    }
 }
 
 impl Nucleo {
@@ -138,6 +152,7 @@ impl Nucleo {
                 http,
                 api,
                 tempo_real,
+                sistema: Mutex::new(None),
             }),
         })
     }
@@ -174,6 +189,23 @@ impl Nucleo {
     /// O aviso de sessão expirada (o 401 de uma requisição que levou o token, o tipo 0 do socket).
     pub fn sessao(&self) -> &AvisoDeSessao {
         &self.interno.sessao
+    }
+
+    /// Reage aos eventos do sistema (1.18, `crate::sistema`): o socket reabre na hora ao retomar, ao
+    /// desbloquear e quando a rede volta, e cada evento vai ao registro. Chamar de novo troca a
+    /// fonte. O desbloqueio com o socket aberto ressincroniza quando o `SyncManager` entrar no
+    /// núcleo (Etapa 2); até lá, quem o tem usa o [`reagir_ao_sistema`].
+    pub fn ouvir_o_sistema(&self, eventos: broadcast::Receiver<EventoDoSistema>) {
+        let tarefa = reagir_ao_sistema(&self.interno.rt, eventos, self.interno.tempo_real.clone(), None);
+        let antiga = self
+            .interno
+            .sistema
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .replace(tarefa);
+        if let Some(antiga) = antiga {
+            antiga.abort();
+        }
     }
 
     /// Troca o token que vai nas requisições (o login e o "Sair da conta", Etapa 2).

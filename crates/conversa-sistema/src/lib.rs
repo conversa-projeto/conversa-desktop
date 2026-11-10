@@ -6,11 +6,17 @@
 //!
 //! - [`instancia`]: a instância única por sessão do Windows, com o repasse dos argumentos (1.17;
 //!   o contorno da IR-16);
-//! - [`processo`]: o AppUserModelID do processo (1.17; o contorno da IR-23).
+//! - [`processo`]: o AppUserModelID do processo (1.17; o contorno da IR-23);
+//! - [`eventos`]: suspender e retomar, bloquear e desbloquear, a rede, os segundos sem entrada e a
+//!   atenção (1.18; o contorno da IR-18).
 
+pub mod eventos;
 pub mod instancia;
 pub mod processo;
 
+#[cfg(windows)]
+pub use eventos::{AvisosLigados, EventosDoWindows};
+pub use eventos::{ErroDosEventos, EventosDoSistema};
 pub use instancia::{ErroDaInstancia, Inicio, InstanciaUnica, OutraInstancia};
 
 #[cfg(test)]
