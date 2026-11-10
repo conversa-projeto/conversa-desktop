@@ -263,7 +263,7 @@
 - [x] 401 → evento global "sessão expirada" (rotas públicas não disparam) e **fechar o socket antes de tudo** (doc 08 §2.2 item 3) ✔ 3f13774: `AvisoDeSessao` (`antes_de_tudo` roda na hora, antes de o erro voltar: o `RealtimeClient` da 1.14 fecha o socket ali; `assinar` para o resto do app); o `ClienteHttp` avisa no 401 de uma requisição que levou o token, um aviso por token, e não avisa se o token já foi trocado no meio (login novo)
 - [x] HTML do nginx (502/504) → "Servidor indisponível"; 503 do login (limite do nginx, HTML) e 429 → "aguarde" (S14); 403 de permissão de uso → a mensagem do servidor (GER-09); 400/404/500 → mensagem amigável + registro ✔ 3f13774: os textos do Kotlin em `app/rust/src/mensagens.rs` (`erro_api`, pelo catálogo); o 5xx, a validação de esquema, o JSON malformado e a rota inexistente ficam com a mensagem própria e vão ao registro sem os valores entre aspas
 - [x] **Teste:** um teste de mapeamento por caso ✔ 3f13774: 8 de unidade no `erro.rs`, 1 do aviso, 10 de integração (`tests/erro_api.rs`) e 2 dos textos no app. Provocado: avisar mesmo com o token trocado (o teste falha)
-- [ ] **Teste:** com o token invalidado no servidor, o app fecha o socket e vai ao login ⛔ a tela de login é o FC-202 (Etapa 2): fazer este teste no fecho da Etapa 2
+- [x] **Teste:** com o token invalidado no servidor, o app fecha o socket e vai ao login ✔ d3f3ef9 (2.4, registro `2026-11-10-13`): com o servidor falso, o 401 fecha o socket antes de o erro voltar e a janela vai ao login com "Sua sessão expirou. Entre novamente." (`o_401_fecha_o_socket_acaba_a_sessao_e_apaga_os_dados_da_conta`, `o_401_volta_ao_login_com_o_aviso_de_sessao_expirada`; provocados); o mesmo com o servidor de desenvolvimento é 👤 no fecho da Etapa 2 (2.31)
 
 ### 1.10 Modelos do contrato: DTOs, mapeadores, *fixtures* (FC-108)
 - [x] DTOs `serde` em `conversa-rede`, um por rota do doc 01, com os nomes do JSON do servidor (K `*Dtos.kt`, `ConversaJson.kt`) ✔ e8115c8 (registro `2026-11-09-22`): todos os DTOs do Kotlin (`dto::{sessao, usuario, conversa, mensagem, anexo, chamada, sistema, pastas, ia}`), num espaço só (`dto::MensagemDto`), mais os campos que o Kotlin não tem (`conhecimento` dos recursos, os `ia_*` dos parâmetros, o `criado_em` da conta); senha, token, chave e credencial do TURN e do SIP como `Segredo`, URL do MinIO como `UrlAssinada` (o `Debug` não mostra). As rotas de administração (bots, conhecimento, ferramentas, `/usuario/novo`, `/sip/usuario`) entram com as telas delas (8.18, 8.19)
@@ -299,7 +299,7 @@
 - [x] `GET /recursos` para saber o que o servidor tem (usado pelo FC-419; S10) ✔ bdc211f: `ConversaApi::recursos` (rota autenticada) com o `RecursosDto` da 1.10; quem usa é o FC-419
 - [x] Assistente na primeira execução (K `feature/auth` `ServidorViewModel.kt`); a aba "Servidor" fica no FC-804 (Etapa 8) ✔ bdc211f: `frmServidor` (designer) + `ServidorViewModel` (`telas::servidor`): o endereço como será usado embaixo do campo, "Testar conexão" e "Salvar" (testa antes e só grava o `Conversa`), um teste por vez, Enter salva e Esc cancela; a janela principal abre o assistente (modal) quando não há servidor, e fechar sem salvar fecha o app (no Kotlin, voltar da primeira tela sai)
 - [x] Trocar o servidor reconfigura REST, WebSocket e mídia sem reiniciar ✔ bdc211f: `conversa_dados::ServidorRepositorio` é a fonte única: o `ClienteHttp` lê a base da API a cada requisição (`endereco_da_api`); o WebSocket (1.14) e a mídia (Etapa 6) leem o `atual()` a cada conexão e assinam a troca (`assinar()`, `watch`); salvar grava nas preferências antes de trocar na memória
-- [ ] Trocar de servidor = sair da conta ⛔ espera a 2.4: o `salvar` já devolve `TrocaDeServidor::Outro { anterior }`; quem salvou chama o "Sair da conta" quando ele existir (linha na 2.4). Hoje não há conta para sair (o login é da Etapa 2)
+- [x] Trocar de servidor = sair da conta ✔ d3f3ef9 (2.4): o assistente salva pelo `Nucleo::trocar_servidor`, que sai da conta antes de gravar outro servidor (`trocar_para_outro_servidor_sai_da_conta_e_o_mesmo_nao`)
 - [x] **Teste:** testes da derivação (`https://x` → `wss://x/ws/`; `http://x:8080` → `ws://x:8080/ws/`; barra final; `:443` removido) ✔ bdc211f: os 8 casos do `ServerConfigTest.kt` (com mais endereços recusados: espaço no meio, `file://`, usuário/senha) e mais 3 (`Debug` e texto, só o `https` usa TLS, o campo `error`) no `conversa-rede/src/servidor.rs` (provocado: sem o `set_scheme`, 5 falham)
 - [x] **Teste:** trocar o servidor reconfigura REST, WebSocket e mídia sem reiniciar ✔ bdc211f: `trocar_o_servidor_reconfigura_rest_websocket_e_midia_sem_reiniciar` (`conversa-dados/tests/servidor.rs`): dois servidores falsos, a requisição seguinte vai ao novo (com o token), e quem assina recebe o `ws`/`webrtc` novos (provocado: com o endereço congelado, falha); a reconexão de verdade do socket é o teste da 1.14
 
@@ -384,13 +384,13 @@
 - [ ] **Teste:** teste dos cortes de tamanho; linha do dispositivo conferida no banco de desenvolvimento — os cortes ✔ 6fb7e11 (`conversa-dados/tests/dispositivo.rs`, 5 testes provocados; 2 no `conversa-modelo`, 1 no `conversa-sistema`); 👤 falta a linha no banco de desenvolvimento (precisa entrar com uma conta de teste)
 
 ### 2.4 Sessão resiliente e saída (FC-202, AUT-03, AUT-05)
-- [ ] 401 em qualquer lugar → fechar o socket, depois login com "Sua sessão expirou. Entre novamente."; outros erros mantêm a sessão e tentam de novo; nunca relogar em laço (S14) (K `core/data` `SessaoRepositorio.kt`)
-- [ ] Aviso pela bandeja ~15 min antes do `exp` ("Sua sessão vence às hh:mm"); ao vencer, fechar o socket e pedir login (S13: login de novo uma vez por dia; a senha nunca é guardada)
-- [ ] "**Sair da conta**" (≠ "Sair do Conversa"): encerrar a chamada, fechar o socket, apagar toasts, contador, cache de anexos, banco, rascunhos e resumos da conta (W2), manter o `dispositivo_id` (o que ainda não existe é ligado na etapa dele: chamada na 6, toasts na 5, anexos na 4)
-- [ ] Trocar de servidor = sair da conta (o resto da 1.13): quando o `ServidorRepositorio::salvar` devolver `TrocaDeServidor::Outro`, chamar o "Sair da conta" antes de entrar no novo
-- [ ] **Teste:** depois de sair, nenhuma notificação chega e o banco da conta não existe mais
-- [ ] **Teste:** com o token invalidado no servidor, o app avisa e volta ao login, e o socket já está fechado; fazer também o teste pendente da 1.9 (FC-109)
-- [ ] **Teste:** ⚠️ 👤 com o token invalidado, o celular volta a receber push (precisa do celular do responsável com o Conversa)
+- [x] 401 em qualquer lugar → fechar o socket, depois login com "Sua sessão expirou. Entre novamente."; outros erros mantêm a sessão e tentam de novo; nunca relogar em laço (S14) (K `core/data` `SessaoRepositorio.kt`) ✔ d3f3ef9 (registro `2026-11-10-13`): o `encerrar_no_401` do núcleo (`conversa-dados/src/fim.rs`) acaba com a sessão a cada aviso do `AvisoDeSessao` (o socket já fechou no 401, desde a 1.9), apaga os dados da conta e a janela volta ao login com o aviso (`ErroDoLogin::SessaoExpirou`); 500, 502 em HTML e sem rede mantêm a sessão, com as repetições do cliente HTTP (a carga do início da sessão com repetição vem com a lista, 2.6); nunca entra sozinho de novo (um `POST /login` só)
+- [x] Aviso pela bandeja ~15 min antes do `exp` ("Sua sessão vence às hh:mm"); ao vencer, fechar o socket e pedir login (S13: login de novo uma vez por dia; a senha nunca é guardada) ✔ d3f3ef9: o `vigiar_o_vencimento` confere a hora a cada 30 s pelo relógio do sistema (acerta depois de suspender); a 15 min do `exp`, o `Nucleo::vencimento()` e a notificação do Windows no form (`ntfSessao`, `Notification`, com a hora local); no `exp`, o fim; a sessão guardada vencida acaba ao abrir. A notificação de verdade na tela fica 👤 (nos testes sem janela, o Iron a mostra dentro do app)
+- [x] "**Sair da conta**" (≠ "Sair do Conversa"): encerrar a chamada, fechar o socket, apagar toasts, contador, cache de anexos, banco, rascunhos e resumos da conta (W2), manter o `dispositivo_id` (o que ainda não existe é ligado na etapa dele: chamada na 6, toasts na 5, anexos na 4) ✔ d3f3ef9: o `btnSairDaConta` no pé das Configurações (estilo `perigo` do tema) chama o `Nucleo::sair_da_conta`: fecha o socket, apaga o token, o cofre e o banco local (conversas, mensagens, rascunhos e resumos), mantém o `dispositivo_id` e o último login, e nada vai ao servidor; a chamada (6.x), os toasts e o contador (5.5) e o cache de anexos (4.6) têm linha na etapa deles
+- [x] Trocar de servidor = sair da conta (o resto da 1.13): quando o `ServidorRepositorio::salvar` devolver `TrocaDeServidor::Outro`, chamar o "Sair da conta" antes de entrar no novo ✔ d3f3ef9: o `Nucleo::trocar_servidor`, com a sessão aberta, sai da conta antes de salvar outro servidor; o mesmo servidor, escrito de outro jeito, mantém a sessão
+- [x] **Teste:** depois de sair, nenhuma notificação chega e o banco da conta não existe mais ✔ d3f3ef9: `sair_da_conta_fecha_o_socket_e_apaga_tudo_menos_o_dispositivo` (o banco vazio, o cofre apagado, o socket fechado e sem reabrir) e `sair_da_conta_nas_configuracoes_volta_ao_login_sem_aviso` (provocados); com o socket fechado nada chega, e o teste dos toasts depois de sair entra no fecho da Etapa 5 (5.11)
+- [x] **Teste:** com o token invalidado no servidor, o app avisa e volta ao login, e o socket já está fechado; fazer também o teste pendente da 1.9 (FC-109) ✔ d3f3ef9: com o servidor falso (`conversa-dados` e app, `fim_da_sessao.rs`; a 1.9 marcada); com o servidor de desenvolvimento, 👤 no fecho da Etapa 2 (2.31)
+- [ ] **Teste:** ⚠️ 👤 com o token invalidado, o celular volta a receber push (precisa do celular do responsável com o Conversa) ⛔ espera o responsável (o celular dele com o Conversa)
 
 ### 2.5 Cadastro (FC-203, AUT-02)
 - [ ] Tela "Crie sua conta" com os limites (nome 100, login 50, e-mail 100) (K `feature/auth` `CadastroViewModel.kt` + teste; W `components/RegisterForm.vue`)
@@ -538,7 +538,7 @@
 - [ ] **Teste:** a escolha sobrevive a reabrir o app
 
 ### 2.31 Fecho da Etapa 2
-- [ ] Fazer o **Teste** pendente da 1.9 (token invalidado → socket fechado e login), agora com o FC-202
+- [ ] Fazer o **Teste** pendente da 1.9 (token invalidado → socket fechado e login), agora com o FC-202: com o servidor falso, feito na 2.4 (`d3f3ef9`); falta 👤 o mesmo com o servidor de desenvolvimento (invalidar o token de uma conta de teste) e o push do celular (2.4)
 - [ ] Segurança (FC-958, Q.2): a senha não aparece no registro nem no disco (2.2, 2.5); o 401 fecha o socket antes de tudo (2.4); só a conversa aberta no 63 (2.16); registrar no histórico com os testes
 - [ ] Acessibilidade (FC-951, Q.3): 👤 login e lista de conversas só pelo teclado e com o Narrador (alguém ouve)
 - [ ] Doc 05: marcar o que a etapa entrega, com evidência
@@ -738,6 +738,7 @@
 ### 4.6 Dados locais (FC-956, DSK-31)
 - [ ] Cache de anexos em `%LOCALAPPDATA%` (não no perfil móvel), com cota e limpeza LRU; nada na pasta do exe; preferências em `%APPDATA%` (doc 07 D12, §3.5)
 - [ ] "Limpar cache" no núcleo; o botão nas Configurações entra com o FC-804 (Etapa 8)
+- [ ] O fim da sessão apaga o cache de anexos da conta: o `Encerramento` do núcleo (`conversa-dados/src/fim.rs`, 2.4) chama o "Limpar cache" depois do banco (o 401, o vencimento e o "Sair da conta"; W2, AUT-05)
 - [ ] **Teste:** passar da cota apaga os mais antigos (teste)
 - [ ] **Teste:** o app instalado não escreve em `Program Files` ⛔ o instalador é o FC-909 (Etapa 9): fazer lá
 
@@ -883,6 +884,7 @@
 
 ### 5.5 Fechar o toast (FC-605, NOT-03)
 - [ ] Fechar ao zerar o contador da conversa (inclusive pela leitura em outro aparelho, percebida ao recarregar `/conversas`: S43), ao arquivar e ao abrir a conversa (doc 03 §7.8)
+- [ ] Fechar todos os toasts da conta e zerar o contador da barra de tarefas no fim da sessão: o `Encerramento` do núcleo (`conversa-dados/src/fim.rs`, 2.4; o 401, o vencimento e o "Sair da conta"; AUT-05)
 - [ ] **Teste:** ⚠️ ler no web apaga o toast do desktop no próximo recarregamento (≤ 2 min ou ao focar)
 
 ### 5.6 Barra de tarefas: contador e piscar (FC-616, DSK-11, DSK-15)
@@ -911,7 +913,7 @@
 - [ ] **Teste:** com o modo ligado, nenhuma mensagem toca; ao acabar o prazo, volta sozinho (teste com relógio controlado + ⚠️ conferência à mão)
 
 ### 5.11 Fecho da Etapa 5
-- [ ] Fazer os **Testes** pendentes: 2.11 (arquivada sem toast nem som, 👤), 3.13 (clique no toast abre a conversa) e a notificação local do *polling* da regra D14 (2.17)
+- [ ] Fazer os **Testes** pendentes: 2.11 (arquivada sem toast nem som, 👤), 3.13 (clique no toast abre a conversa), a notificação local do *polling* da regra D14 (2.17) e o da 2.4 (depois do "Sair da conta", nenhum toast chega e os abertos somem)
 - [ ] Começar as matrizes manuais do desktop (FC-957, Q.4) e do consumo parado (FC-959, Q.5)
 - [ ] Segurança (FC-958, Q.2): argumentos do `conversa://` validados (5.8); nenhum conteúdo de mensagem no registro dos toasts; registrar no histórico
 - [ ] Acessibilidade (FC-951, Q.3): 👤 o contador da barra de tarefas e os toasts lidos pelo Narrador (alguém ouve)

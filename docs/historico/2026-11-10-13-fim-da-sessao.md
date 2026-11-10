@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-202; TODO 2.4 (e as linhas pendentes da 1.9 e da 1.13); AUT-03, AUT-05, DSK-35, DSK-38, DSK-40; S13, S14; W2
 - **Branch:** `iron`
-- **Commits:** (preencher depois do commit); as marcas do TODO no commit seguinte
+- **Commits:** `d3f3ef9`; as marcas do TODO no commit seguinte
 
 ## Contexto
 É o quarto item da Etapa 2. A sessão acaba por três caminhos:
