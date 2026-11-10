@@ -11,7 +11,7 @@ use std::time::Duration;
 use comum::{Cenario, login};
 use conversa_rede::dto::CadastroRequisicao;
 use conversa_rede::{ErroApi, SessaoExpirada, Token};
-use conversa_testes::{RegistroCapturado, RespostaFalsa};
+use conversa_testes::RespostaFalsa;
 
 const VENCIDO: &str = r#"{"error":"Token inválido ou expirado"}"#;
 
@@ -165,56 +165,6 @@ async fn os_textos_do_servidor_para_a_pessoa() {
     };
     let erro = c.api.cadastrar(&cadastro).await.expect_err("400");
     assert_eq!(erro.texto_do_servidor(), Some("Login já cadastrado!"));
-}
-
-#[tokio::test]
-async fn o_erro_cru_do_banco_vai_ao_registro_sem_os_valores_e_nao_a_tela() {
-    let c = Cenario::novo().await;
-    let (registro, _guarda) = RegistroCapturado::instalar();
-    c.servidor.responder(RespostaFalsa::json(
-        500,
-        r#"{"error":"invalid input syntax for type integer: \"o segredo da reunião\""}"#,
-    ));
-    c.servidor.responder(RespostaFalsa::json(
-        400,
-        r#"{"error":"Campo \"conversa\" é obrigatório e não foi informado!"}"#,
-    ));
-
-    let erro = c.api.minhas_permissoes().await.expect_err("500");
-    assert!(matches!(erro, ErroApi::Servidor { status: 500, .. }), "{erro:?}");
-    assert_eq!(erro.texto_do_servidor(), None, "o 500 não vai para a tela");
-    let erro = c.api.minhas_permissoes().await.expect_err("400");
-    assert_eq!(
-        erro.texto_do_servidor(),
-        None,
-        "a validação de esquema não vai para a tela"
-    );
-
-    let linhas = registro.com("erro da API");
-    assert_eq!(linhas.len(), 2, "{linhas:#?}");
-    assert!(linhas[0].starts_with("WARN "), "{linhas:#?}");
-    assert!(
-        linhas[0].contains(r#"Servidor 500: invalid input syntax for type integer: "…""#),
-        "{linhas:#?}"
-    );
-    assert!(linhas[1].contains("Servidor 400: Campo"), "{linhas:#?}");
-    let todas = registro.linhas();
-    assert!(
-        todas.iter().all(|linha| !linha.contains("segredo")),
-        "o valor no registro: {todas:#?}"
-    );
-}
-
-#[tokio::test]
-async fn os_textos_da_pessoa_nao_vao_ao_registro_de_novo() {
-    let c = Cenario::novo().await;
-    let (registro, _guarda) = RegistroCapturado::instalar();
-    c.servidor
-        .responder(RespostaFalsa::json(401, r#"{"error":"Senha incorreta!"}"#));
-
-    let _ = c.api.login(&login("x")).await;
-
-    assert!(registro.com("erro da API").is_empty(), "{:#?}", registro.linhas());
 }
 
 #[tokio::test]

@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 1.14 (e a linha do *fake* do socket da 1.2, e o teste que sobrou da 1.13); FC-112; DSK-39; doc 07 D11, D14, §3.2; doc 01 §6; S46
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `5619f03`
 
 ## Contexto
 O núcleo já tinha o TLS (1.7), o cliente HTTP (1.8), o aviso de sessão expirada (1.9) e o endereço do servidor com o `ServidorRepositorio` (1.13), mas não tinha tempo real. As referências:

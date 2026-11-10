@@ -6,7 +6,7 @@
 //!   login recusado, o mesmo token, desconectar;
 //! - os do desktop: a geração antiga, o *ping*, o *pong* que não volta, o *ping* vazio do
 //!   servidor, o *backoff*, o 401 antes de tudo, a troca de token e de servidor, o envio dos tipos
-//!   57 e 63 (o registro sem o token nem o conteúdo está em `tempo_real_registro.rs`).
+//!   57 e 63 (o registro sem o token nem o conteúdo está no `registro.rs`).
 
 mod comum;
 

@@ -3,7 +3,12 @@
 //! registro o que não pode (o token, a senha, o texto de uma mensagem): se mandasse, o `Sigilo`
 //! esconderia parte, e o teste não veria o erro.
 //!
-//! Vale na thread do teste (`set_default`): use o `#[tokio::test]` de uma thread só, o padrão.
+//! Vale na thread do teste (`set_default`): use o `#[tokio::test]` de uma thread só, o padrão. E
+//! comece o teste por ela, num binário em que nenhum teste sem captura passe pelos mesmos pontos
+//! de registro (os do `conversa-rede` ficam todos no `tests/registro.rs`): o `tracing` guarda,
+//! para cada ponto, se algum assinante o ouve, e um teste sem captura em outra thread, passando
+//! por um ponto pela primeira vez bem na hora em que a captura começa, deixa o ponto marcado como
+//! "ninguém ouve" (uma linha some do registro).
 
 use std::fmt;
 use std::sync::{Arc, Mutex, PoisonError};

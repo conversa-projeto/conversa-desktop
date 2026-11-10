@@ -1,5 +1,5 @@
-//! O cenário dos testes de integração do `conversa-rede` (`http.rs`, `erro_api.rs` e
-//! `servidor.rs`): o servidor HTTP falso, o endereço e o token que o cliente lê a cada requisição,
+//! O cenário dos testes de integração do `conversa-rede` (`http.rs`, `erro_api.rs`, `registro.rs`
+//! e `servidor.rs`): o servidor HTTP falso, o endereço e o token que o cliente lê a cada requisição,
 //! o aviso de sessão e o cliente; o servidor TLS autoassinado ([`autoassinado`], também do
 //! `tls.rs`); e o cenário do tempo real ([`tempo_real`]). Cada arquivo de teste é um crate e usa
 //! uma parte daqui.

@@ -1,19 +1,20 @@
 //! Testes da 1.8 (`TODO.md`, FC-107; porte de K `RedeTest.kt`): o cliente HTTP de verdade contra o
 //! servidor HTTP falso do `conversa-testes`. Sucesso, 401, `{error}`, HTML 502 e 503, prazo, JSON
-//! inválido, acentos e emoji de ida e volta, o token só na API e o registro sem token nem corpo.
-//! O que a `ConversaApi` faz com a falha (o `ErroApi` da 1.9) está no `erro_api.rs`.
+//! inválido, acentos e emoji de ida e volta, o token só na API e as tentativas com o servidor fora
+//! do ar. O que a `ConversaApi` faz com a falha (o `ErroApi` da 1.9) está no `erro_api.rs`; o que
+//! vai ao registro (uma linha por requisição, sem token nem corpo), no `registro.rs`.
 
 mod comum;
 
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use comum::{Cenario, TOKEN, api_de, login, status, url};
+use comum::{Cenario, api_de, login, status, url};
 use conversa_rede::dto::LoginResposta;
 use conversa_rede::http::{ClienteHttp, ConfigHttp, FalhaHttp, Method, Requisicao};
 use conversa_rede::tls::Tls;
 use conversa_rede::{AvisoDeSessao, ConversaApi, ErroApi, Token};
-use conversa_testes::{RegistroCapturado, RespostaFalsa, ServidorHttpFalso};
+use conversa_testes::{RespostaFalsa, ServidorHttpFalso};
 use serde::{Deserialize, Serialize};
 
 #[tokio::test]
@@ -337,36 +338,6 @@ async fn get_que_perdeu_a_conexao_e_repetido_e_post_nao() {
 }
 
 #[tokio::test]
-async fn servidor_fora_do_ar_e_sem_conexao_depois_das_tentativas() {
-    // No Windows, a conexão recusada numa porta local leva uns 2 s (ele tenta o SYN de novo), e o
-    // prazo de leitura do `reqwest` conta desde o envio: com 1 s, viraria prazo.
-    let c = Cenario::com(ConfigHttp {
-        leitura: Duration::from_secs(10),
-        repetir_apos: vec![Duration::from_millis(10)],
-        ..ConfigHttp::default()
-    })
-    .await;
-    // Uma porta que acabou de ser liberada: ninguém escuta nela.
-    let porta = {
-        let ouvinte = std::net::TcpListener::bind("127.0.0.1:0").expect("porta");
-        ouvinte.local_addr().expect("endereço").port()
-    };
-    c.trocar_servidor(Some(url(&format!("http://127.0.0.1:{porta}/api/"))));
-    let (registro, _guarda) = RegistroCapturado::instalar();
-
-    let falha = c.permissoes().await.expect_err("fora do ar");
-
-    assert!(matches!(falha, FalhaHttp::Conexao(_)), "{falha:?}");
-    let linhas = registro.com("/api/usuario/permissoes");
-    assert_eq!(linhas.len(), 2, "duas tentativas: {linhas:?}");
-    assert!(
-        linhas[0].contains("✗ sem conexão") && linhas[0].contains("de novo em 10 ms"),
-        "{linhas:?}"
-    );
-    assert!(!linhas[1].contains("de novo"), "{linhas:?}");
-}
-
-#[tokio::test]
 async fn download_e_upload_em_partes() {
     let c = Cenario::novo().await;
     let arquivo: Vec<u8> = (0..1_048_576u32).map(|i| (i % 251) as u8).collect();
@@ -406,88 +377,6 @@ async fn download_e_upload_em_partes() {
     assert!(recebida.corpo == arquivo, "o arquivo chegou inteiro");
     assert_eq!(recebida.cabecalho("content-length"), Some("1048576"));
     assert_eq!(recebida.cabecalho("authorization"), None);
-}
-
-#[tokio::test]
-async fn o_registro_tem_uma_linha_por_requisicao_sem_token_nem_corpo() {
-    let c = Cenario::novo().await;
-    let (registro, _guarda) = RegistroCapturado::instalar();
-    c.servidor.responder(RespostaFalsa::json(200, r#"["mensagens"]"#));
-    c.servidor
-        .responder(RespostaFalsa::json(401, r#"{"error":"Senha incorreta!"}"#));
-    c.servidor
-        .responder(RespostaFalsa::json(200, r#"[1, "o segredo da reunião"]"#));
-    c.servidor.responder(RespostaFalsa::json(200, "[]"));
-    c.servidor.responder(RespostaFalsa::html(502, "<html>502</html>"));
-    c.servidor.responder(RespostaFalsa::vazia(200));
-
-    c.permissoes().await.expect("permissões");
-    let _ = c.entrar(&login("senha-secreta-da-ana")).await;
-    let _ = c
-        .http
-        .json::<Vec<i64>>(Requisicao::api(Method::GET, "contatos/online"))
-        .await;
-    let pesquisa = Requisicao::api(Method::GET, "pesquisar")
-        .consulta("conversa", 0)
-        .consulta("texto", "reunião confidencial");
-    let _: Vec<i64> = c.http.json(pesquisa).await.expect("pesquisa");
-    let _ = c.cadastro().await;
-    let assinada = url(&c
-        .servidor
-        .url("/storage/x.jpg?X-Amz-Credential=AK123&X-Amz-Signature=abc123"));
-    c.http
-        .sem_resposta(Requisicao::url(Method::GET, assinada))
-        .await
-        .expect("storage");
-
-    // As linhas do cliente; as da biblioteca (o `hyper_util` registra a conexão em `trace` e
-    // `debug`) também entram na procura do que não pode aparecer.
-    let linhas = registro.do_alvo("conversa_rede");
-    let todas = registro.linhas();
-    let porta = c.servidor.porta();
-    let esperadas = [
-        format!("GET http://127.0.0.1:{porta}/api/usuario/permissoes → 200"),
-        format!("POST http://127.0.0.1:{porta}/api/login → 401"),
-        format!("GET http://127.0.0.1:{porta}/api/contatos/online → 200"),
-        format!("GET http://127.0.0.1:{porta}/api/pesquisar?conversa=0&texto=… → 200"),
-        format!("GET http://127.0.0.1:{porta}/api/cadastro → 502"),
-        format!("GET http://127.0.0.1:{porta}/storage/x.jpg?X-Amz-Credential=…&X-Amz-Signature=… → 200"),
-    ];
-    for proibido in [
-        TOKEN,
-        "Bearer",
-        "senha-secreta",
-        "segredo",
-        "confidencial",
-        "reunião",
-        "abc123",
-        "AK123",
-    ] {
-        assert!(
-            todas.iter().all(|linha| !linha.contains(proibido)),
-            "{proibido:?} no registro: {todas:#?}"
-        );
-    }
-    assert!(
-        todas
-            .iter()
-            .all(|linha| !linha.to_lowercase().contains("authorization")),
-        "cabeçalho no registro: {todas:#?}"
-    );
-    for esperada in &esperadas {
-        assert_eq!(
-            registro.com(esperada).len(),
-            1,
-            "falta a linha {esperada:?} em {linhas:#?}"
-        );
-    }
-    assert_eq!(linhas.len(), esperadas.len(), "uma linha por requisição: {linhas:#?}");
-    // O nível sobe com o problema.
-    assert!(registro.com(" → 200 ")[0].starts_with("DEBUG "), "{linhas:#?}");
-    assert!(registro.com(" → 401 ")[0].starts_with("INFO "), "{linhas:#?}");
-    assert!(registro.com(" → 502 ")[0].starts_with("WARN "), "{linhas:#?}");
-    assert!(registro.com("resposta inválida")[0].starts_with("WARN "), "{linhas:#?}");
-    assert!(registro.com("/api/login → 401")[0].contains("enviou "), "{linhas:#?}");
 }
 
 /// Com o servidor de desenvolvimento no ar (`CONVERSA_SERVIDOR`, padrão `https://localhost`), pelo

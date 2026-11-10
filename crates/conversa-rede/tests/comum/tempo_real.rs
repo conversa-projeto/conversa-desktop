@@ -1,4 +1,4 @@
-//! O cenário dos testes do `RealtimeClient` (`tempo_real.rs` e `tempo_real_registro.rs`): o
+//! O cenário dos testes do `RealtimeClient` (`tempo_real.rs` e o do `registro.rs`): o
 //! cliente de verdade sobre o socket falso do `conversa-testes`, com o servidor num `watch`, e os
 //! auxiliares de espera.
 
