@@ -102,6 +102,14 @@ Instruções para quem trabalha neste repositório, pessoas ou agentes de IA. Le
   - validar todo identificador vindo do servidor antes de usá-lo como caminho de arquivo;
   - vídeo e tela **nunca** são enviados sem ação explícita do usuário.
 - **Arquitetura:** os crates e as regras de dependência do doc 07 §2. Só o `app/` depende do Iron (o `conversa-midia` e o `conversa-webrtc` podem usar o `iron-media`). Nada de estado global mutável.
+- **Uma pasta por tela no app** (2026-11-10, o mesmo jeito do console do Tabernáculo; registro `2026-11-10-10`):
+  - `app/forms/<tela>/*.json`: o form da tela e os frames dela. Na raiz fica só a casca (`principal.json`), e os forms dos componentes base ficam em `forms/componentes/`;
+  - `app/rust/src/forms/<form>.rs`: só o `Data` e os handlers. O Iron exige esse lugar: um arquivo por form, com o nome do `.json`. Por isso o nome do `.json` não se repete entre as pastas;
+  - `app/rust/src/telas/<tela>/mod.rs`: as regras e o ViewModel;
+  - `app/rust/src/telas/<tela>/ligacao.rs`: o que mexe nos componentes do form;
+  - o comum das telas fica em `telas/` (`ponte`, `estado`) e em `componentes/`;
+  - o "Novo form" da IDE cria o `.json` na raiz de `forms/`. Com o projeto fechado na IDE, mova-o para a pasta da tela (`git mv`) e acerte o `file` dele no `.ironproj`.
+- **Visual no form:** a tela inteira fica no JSON do form, com as classes do Iron, os estilos do tema do projeto (`app/themes/`) e os nomes da paleta. O código só decide. Uma classe com `paint` próprio ou `ui.create` só em último caso, com o motivo no registro (decisão do responsável, 2026-11-10).
 - **Threads:** o `Ui` do Iron não é `Send`. Rede e disco no runtime do `tokio` (thread própria); a volta à tela é **sempre** por `Poster::post_to`. Nenhum handler de tela espera rede (teste: `app/rust/tests/servidor_lento.rs`, com o `ServidorLento` do `conversa-testes`). Sem `unwrap()`/`expect()`/`panic!` em código de produção fora de invariantes comentadas, marcadas com `#[allow(clippy::expect_used, reason = "invariante: …")]` (o `verificar.ps1` recusa o resto; o `conversa-testes` é código de teste e fica de fora).
 - **Textos de UI:** em `app/locales/pt-BR.json`; quando existir no web, use o mesmo texto (doc 03 §6), acentuado.
 - **Cores:** só as de `docs/design/cores.md`, pela paleta do projeto Iron; nada de cor solta nos forms nem no código.

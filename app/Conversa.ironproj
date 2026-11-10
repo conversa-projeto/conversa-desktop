@@ -11,27 +11,27 @@
     },
     {
       "name": "frmExemplo",
-      "file": "forms/exemplo.json",
+      "file": "forms/exemplo/exemplo.json",
       "auto_create": false
     },
     {
       "name": "frmConfirmacao",
-      "file": "forms/confirmacao.json",
+      "file": "forms/componentes/confirmacao.json",
       "auto_create": false
     },
     {
       "name": "frmEstado",
-      "file": "forms/estado.json",
+      "file": "forms/componentes/estado.json",
       "auto_create": false
     },
     {
       "name": "frmComponentes",
-      "file": "forms/componentes.json",
+      "file": "forms/componentes/componentes.json",
       "auto_create": false
     },
     {
       "name": "frmServidor",
-      "file": "forms/servidor.json",
+      "file": "forms/servidor/servidor.json",
       "auto_create": false
     }
   ],

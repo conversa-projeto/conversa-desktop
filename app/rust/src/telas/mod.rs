@@ -10,7 +10,16 @@
 //! - **os handlers** só leem a tela e chamam o ViewModel (sem E/S). Um cálculo pesado sem rede vai
 //!   para o `iron::background`.
 //!
-//! O exemplo completo é o `frmExemplo` ([`exemplo`] e `src/forms/exemplo.rs`).
+//! **Uma pasta por tela**, nos forms e no código (o mesmo jeito do console do Tabernáculo):
+//! - `app/forms/<tela>/*.json`: o form da tela e os frames dela. Na raiz fica só a casca, o
+//!   `principal.json`; os forms dos componentes base ficam em `forms/componentes/`;
+//! - `src/forms/<form>.rs`: só o `Data` e os handlers. O Iron exige o lugar (um arquivo por form,
+//!   com o nome do `.json`, que por isso não se repete entre as pastas);
+//! - `src/telas/<tela>/mod.rs`: as regras e o ViewModel, sem mexer nos componentes;
+//! - `src/telas/<tela>/ligacao.rs`: o que mexe nos componentes do form (mostrar o estado, abrir,
+//!   trocar a página).
+//!
+//! O exemplo completo é o `frmExemplo`: [`exemplo`], o `ligacao` dele e `src/forms/exemplo.rs`.
 
 mod estado;
 pub mod exemplo;

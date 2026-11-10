@@ -3,13 +3,14 @@
 //!
 //! A tela de exemplo da Etapa 1 (TODO 1.5): as últimas linhas do registro do app, pelo desenho
 //! de toda tela (o ViewModel, a ponte e o `EstadoDaTela`: `crate::telas`). Nenhum menu do app
-//! leva a ela; os testes abrem.
+//! leva a ela; os testes abrem. É também o modelo das pastas: aqui só o `Data` e os handlers; o
+//! ViewModel em `crate::telas::exemplo` e, no `ligacao` dela, o que mexe nos componentes.
 
 #[allow(unused_imports)]
 use iron::prelude::*;
 
 use crate::generated::FrmExemplo;
-use crate::telas::exemplo::{EstadoDoExemplo, ExemploViewModel};
+use crate::telas::exemplo::ExemploViewModel;
 use crate::telas::{self, EstadoDaTela, Ponte};
 
 /// O estado do form: cada janela aberta dele tem o seu (`self.data`).
@@ -47,28 +48,5 @@ impl FrmExemplo {
         if let Some((vm, _)) = &self.data.tela {
             vm.recarregar();
         }
-    }
-
-    /// O estado do ViewModel na tela (a ponte chama, na thread da tela).
-    fn mostrar(&mut self, ui: &mut Ui, estado: EstadoDoExemplo) {
-        let (situacao, linhas) = match estado {
-            EstadoDaTela::Carregando => (ui.tr("Carregando..."), String::new()),
-            EstadoDaTela::Vazio => (ui.tr("O registro está vazio."), String::new()),
-            EstadoDaTela::Erro(mensagem) => (mensagem, String::new()),
-            EstadoDaTela::Conteudo { dados, atualizando } => {
-                let quantas = match dados.len() {
-                    1 => ui.tr("1 linha"),
-                    n => iron::tr_with("{0} linhas", &[&n]),
-                };
-                let situacao = if atualizando {
-                    iron::tr_with("{0} (atualizando...)", &[&quantas])
-                } else {
-                    quantas
-                };
-                (situacao, dados.join("\n"))
-            }
-        };
-        self.lblEstado.set_text(ui, situacao);
-        self.memLinhas.set_text(ui, linhas);
     }
 }

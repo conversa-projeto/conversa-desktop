@@ -1,7 +1,7 @@
 //! Os estados de uma tela que carrega (K `core/ui` `Estados.kt`): Carregando, Vazio e Erro, por
 //! cima do conteúdo.
 //!
-//! O painel é o `frmEstado` (`forms/estado.json`), embutido na tela num `Panel` próprio
+//! O painel é o `frmEstado` (`forms/componentes/estado.json`), embutido na tela num `Panel` próprio
 //! (`FrmEstado::create_in`), com:
 //! - o `ProgressCircle` girando e o texto, no Carregando;
 //! - o `EmptyState` do Iron no Vazio e no Erro; o do Erro tem o "Tentar de novo" quando a tela

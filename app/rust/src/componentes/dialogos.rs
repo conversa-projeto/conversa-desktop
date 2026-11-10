@@ -28,9 +28,9 @@ pub const LARGURA: f64 = 420.0;
 /// são curtas).
 const ALTURA_MAXIMA_DA_MENSAGEM: f64 = 360.0;
 /// A altura do resto do form: o padding (20 + 20), o título (28), a margem da mensagem (8), a
-/// dos botões (16) e os botões (32). As medidas são as de `forms/confirmacao.json`.
+/// dos botões (16) e os botões (32). As medidas são as de `forms/componentes/confirmacao.json`.
 const ALTURA_FORA_DA_MENSAGEM: f64 = 20.0 + 28.0 + 8.0 + 16.0 + 32.0 + 20.0;
-/// O padding dos dois lados (`forms/confirmacao.json`).
+/// O padding dos dois lados (`forms/componentes/confirmacao.json`).
 const PADDING_HORIZONTAL: f64 = 40.0;
 
 /// O que a confirmação mostra.

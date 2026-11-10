@@ -59,6 +59,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 
 ## Sessão, conversas, contatos e presença (etapa 2)
 - 2026-11-10 · [Etapa 2.1: janela principal e navegação](2026-11-10-09-janela-principal-e-navegacao.md) — tudo no form: a barra do web (avatar, Chat, Atividades com o contador, Chamadas, Anexos; sem Pesquisa, que fica na lista) com `Button`s no estilo `secao` do tema novo do projeto (`themes/conversa-claro.json`), `Badge` e `Avatar`; as seções num `TabControl` sem abas; a janela estreita como vista do form (lista de 290 para 240 px, mínimo 720×480); IR-32; 7 testes sem janela (clique, teclado, contador, larguras) e as capturas
+- 2026-11-10 · [Uma pasta por tela no app](2026-11-10-10-uma-pasta-por-tela.md) — como o console do Tabernáculo: os forms em `forms/<tela>/` (na raiz só a casca `principal.json`; `forms/componentes/` para os componentes base), `src/forms/<form>.rs` só com o `Data` e os handlers, e `src/telas/<tela>/{mod.rs, ligacao.rs}`; provado com a IDE (salvar e gerar na subpasta) e com uma provocação; a regra no `CLAUDE.md`
 
 ## Mensagens (etapa 3)
 _(nada ainda)_

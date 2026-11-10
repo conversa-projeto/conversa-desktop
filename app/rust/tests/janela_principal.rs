@@ -58,8 +58,8 @@ fn a_janela_principal_tem_o_titulo_e_a_bandeja() {
         texto(ui, "frmPrincipal.trayIcone", "menu_items"),
         format!(
             "{};-;{}",
-            conversa::generated::principal::MENU_ABRIR,
-            conversa::generated::principal::MENU_SAIR
+            conversa::telas::principal::ligacao::MENU_ABRIR,
+            conversa::telas::principal::ligacao::MENU_SAIR
         )
     );
 }
@@ -76,13 +76,13 @@ fn sair_pela_bandeja_fecha_a_janela_principal() {
     ui.fire(
         bandeja,
         "on_menu",
-        &EventArgs::Text(conversa::generated::principal::MENU_ABRIR.into()),
+        &EventArgs::Text(conversa::telas::principal::ligacao::MENU_ABRIR.into()),
     );
     assert!(ui.is_open(form));
     ui.fire(
         bandeja,
         "on_menu",
-        &EventArgs::Text(conversa::generated::principal::MENU_SAIR.into()),
+        &EventArgs::Text(conversa::telas::principal::ligacao::MENU_SAIR.into()),
     );
     assert!(
         !ui.is_open(form),

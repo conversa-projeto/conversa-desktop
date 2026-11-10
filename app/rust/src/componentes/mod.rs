@@ -3,7 +3,7 @@
 //! - [`avatar`]: a classe `AvatarConversa` (GER-07), registrada no `Ui` por [`registrar`];
 //! - [`dialogos`]: a confirmação, com a variante perigo, e o aviso (GER-03);
 //! - [`faixa`]: a faixa de aviso não modal, no `Banner` do Iron (GER-01);
-//! - [`estado`]: Carregando, Vazio e Erro, no `frmEstado` (`forms/estado.json`) embutido na tela
+//! - [`estado`]: Carregando, Vazio e Erro, no `frmEstado` (`forms/componentes/estado.json`) embutido na tela
 //!   que precisa.
 //!
 //! Cores só pelos nomes da paleta (`docs/design/cores.md` §7.8) e textos só pelo `tr`

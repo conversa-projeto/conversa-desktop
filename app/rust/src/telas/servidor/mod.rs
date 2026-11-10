@@ -5,6 +5,10 @@
 //! Diferenças do Kotlin: sem o "Confiar neste certificado" (no desktop, o certificado é sempre
 //! validado pelo sistema: no desenvolvimento, pela CA do mkcert) e sem tentar o `http` quando o
 //! `https` falha (o app só conecta com TLS: [`ResultadoDoTeste::SemTls`]).
+//!
+//! O que mexe nos componentes do form (e abre o assistente) está no [`ligacao`].
+
+pub mod ligacao;
 
 use std::future::Future;
 use std::pin::Pin;

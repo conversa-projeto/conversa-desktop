@@ -101,7 +101,7 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
         if let Some(instancia) = instancia {
             let poster = app.ui.poster();
             instancia.ao_receber(move |argumentos| {
-                poster.post(move |ui| conversa::generated::principal::abrir_de_novo(ui, argumentos));
+                poster.post(move |ui| conversa::telas::principal::ligacao::abrir_de_novo(ui, argumentos));
             });
         }
         app.run()

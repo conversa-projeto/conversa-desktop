@@ -6,6 +6,10 @@
 //! conversa lado a lado): a janela estreita só estreita a lista e fecha os painéis da direita
 //! (os dados do grupo e as pastas, das Etapas 3 e 7), sem trocar para a coluna única do celular
 //! (doc 03 §7.13). As medidas da lista são as do web (`ChatSidebar.vue`, `md:max-w-[290px]`).
+//!
+//! O que mexe nos componentes do form está no [`ligacao`].
+
+pub mod ligacao;
 
 /// Uma seção da janela principal, com o id do web (`secaoAtiva` do `App.vue`), na ordem da
 /// barra e das páginas do `tabSecoes`.

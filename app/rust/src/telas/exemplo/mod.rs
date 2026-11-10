@@ -1,6 +1,10 @@
 //! O ViewModel da tela de exemplo (`frmExemplo`, TODO 1.5): as últimas linhas do registro do app.
 //! É o desenho de toda tela em pequeno: o estado num `Estado` do núcleo, a carga no `tokio` (o
 //! disco numa thread de bloqueio) e o handler, que só pede.
+//!
+//! O que mexe nos componentes do form está no [`ligacao`].
+
+pub mod ligacao;
 
 use std::sync::Arc;
 

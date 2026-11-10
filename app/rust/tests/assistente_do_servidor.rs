@@ -12,7 +12,8 @@
 
 use std::time::{Duration, Instant};
 
-use conversa::generated::{FrmServidor, FrmServidorComponents, servidor};
+use conversa::generated::{FrmServidor, FrmServidorComponents};
+use conversa::telas::servidor::ligacao as servidor;
 use conversa_dados::{ConfigDoNucleo, Nucleo};
 use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;

@@ -63,12 +63,15 @@ conversa-desktop/
 │   └── conversa-testes     ≈ :core:testing   fakes da ConversaApi e do socket, fixtures, relógio controlado
 ├── app/                    projeto Iron (≈ app/ + feature/* do Kotlin)
 │   ├── Conversa.ironproj   paleta (docs/design/cores.md), idioma, ícone, publicação
-│   ├── forms/*.json        principal, entrada (servidor, login, cadastro), chat, chamada, chamada recebida,
-│   │                       visualizador, configurações…
+│   ├── forms/              principal.json (a casca) e uma pasta por tela: servidor/, login/, chat/, chamada/,
+│   │                       visualizador/, configuracoes/…; componentes/ (os forms dos componentes base)
+│   ├── themes/             o tema do projeto (estilos próprios, só com os nomes da paleta; TODO 2.1)
 │   ├── locales/pt-BR.json  textos (os do web, doc 03 §6)
 │   ├── assets/             sons, ícones, figurinhas
 │   └── rust/               Cargo.toml (lib + bin), build.rs (iron-build), src/main.rs (tokio + composição),
-│                           src/forms/*.rs (handlers), src/telas/* (ViewModels por tela), tests/ (telas sem janela)
+│                           src/forms/*.rs (só o Data e os handlers, onde o Iron exige), src/telas/<tela>/
+│                           (mod.rs: regras e ViewModel; ligacao.rs: o que mexe no form), src/componentes/,
+│                           tests/ (telas sem janela). Uma pasta por tela: CLAUDE.md, "Convenções" (2026-11-10)
 ├── testes/fixtures/        JSON do contrato capturado do servidor de desenvolvimento, higienizado
 ├── ferramentas/            captura de fixtures, publicação, prototipo-ws (do FMX, referência)
 ├── delphi/                 a nova base Delphi congelada (D2), fora do build

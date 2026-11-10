@@ -19,8 +19,8 @@ use std::time::Duration;
 
 use conversa::componentes::avatar::inicial_do_nome;
 use conversa::generated::FrmPrincipal;
-use conversa::generated::principal::{mostrar_atividades, mostrar_secao};
 use conversa::telas::principal::Secao;
+use conversa::telas::principal::ligacao::{mostrar_atividades, mostrar_secao};
 use iron::core::{ComponentId, Ui};
 
 /// Quanto esperar a janela abrir (e a plataforma pôr o desenho fora da tela) antes das capturas.

@@ -92,7 +92,7 @@ fn outra_instancia_traz_a_janela_principal_escondida_ou_minimizada() {
     ui.window_command(form, WindowCommand::Hide);
     let _ = ui.take_window_commands();
 
-    conversa::generated::principal::abrir_de_novo(ui, vec!["conversa://conversa/8".into()]);
+    conversa::telas::principal::ligacao::abrir_de_novo(ui, vec!["conversa://conversa/8".into()]);
     assert!(ui.is_open(form));
     assert_eq!(
         pedidos_de_mostrar(ui, form),
@@ -107,7 +107,7 @@ fn outra_instancia_abre_a_janela_principal_que_ainda_nao_abriu() {
     let ui = &mut app.ui;
     let form = principal(ui);
     assert!(!ui.is_open(form));
-    conversa::generated::principal::abrir_de_novo(ui, Vec::new());
+    conversa::telas::principal::ligacao::abrir_de_novo(ui, Vec::new());
     assert!(ui.is_open(form));
     assert_eq!(pedidos_de_mostrar(ui, form), 1);
 }
@@ -123,7 +123,7 @@ fn abrir_conversa_na_bandeja_tambem_restaura_a_minimizada() {
     ui.fire(
         bandeja,
         "on_menu",
-        &EventArgs::Text(conversa::generated::principal::MENU_ABRIR.into()),
+        &EventArgs::Text(conversa::telas::principal::ligacao::MENU_ABRIR.into()),
     );
     assert_eq!(pedidos_de_mostrar(ui, form), 1);
     ui.fire(bandeja, "on_click", &EventArgs::None);
