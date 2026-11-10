@@ -343,12 +343,12 @@
 - [ ] **Teste:** ⚠️ 👤 um toast de teste mostra o nome "Conversa" (AUMID) (alguém olha o toast) ⛔ precisa de alguém olhando: `cargo run -p conversa --example toast_de_teste` (registro `2026-11-10-06`)
 
 ### 1.18 Eventos do sistema: `conversa-sistema` (FC-116, DSK-14, DSK-24)
-- [ ] *Trait* em `conversa-sistema` com suspender, retomar, bloquear e desbloquear a sessão, segundos sem entrada, rede caiu/voltou e "não perturbe"/apresentação, entregues ao núcleo por canal (doc 07 §3.9, D4)
-- [ ] Implementação do Windows atrás de `cfg(windows)`: o `SystemEvents` da IR-18 ou o contorno (`on_message` do `hwnd`: `WM_POWERBROADCAST`, `WTSRegisterSessionNotification`, `GetLastInputInfo`, `NotifyAddrChange`, `SHQueryUserNotificationState`); nada de *polling* de 100 ms (FMX #75)
-- [ ] *Fake* no `conversa-testes` e os testes com ele
-- [ ] Ligar os eventos ao `RealtimeClient` (reconectar na hora ao desbloquear, retomar e a rede voltar) e ao `SyncManager` (ressincronizar ao desbloquear e retomar); cada evento no registro com a hora
-- [ ] **Teste:** os testes com o *fake* passam
-- [ ] **Teste:** à mão — Win+L, suspender e voltar, desligar a rede e ficar parado: cada evento aparece no registro com a hora (Win+L e suspender travam a sessão: feitos pelo responsável)
+- [x] *Trait* em `conversa-sistema` com suspender, retomar, bloquear e desbloquear a sessão, segundos sem entrada, rede caiu/voltou e "não perturbe"/apresentação, entregues ao núcleo por canal (doc 07 §3.9, D4) ✔ 582cc3f (registro `2026-11-10-07`): `conversa_sistema::EventosDoSistema` (o `broadcast` só com as mudanças; `segundos_sem_entrada`, `atencao`, `tem_rede`); os tipos (`EventoDoSistema`, `Atencao`) no `conversa-modelo::sistema`, porque o núcleo não enxerga o `conversa-sistema`
+- [x] Implementação do Windows atrás de `cfg(windows)`: o `SystemEvents` da IR-18 ou o contorno (`on_message` do `hwnd`: `WM_POWERBROADCAST`, `WTSRegisterSessionNotification`, `GetLastInputInfo`, `NotifyAddrChange`, `SHQueryUserNotificationState`); nada de *polling* de 100 ms (FMX #75) ✔ 582cc3f: `EventosDoWindows`, numa thread e janela de cima invisível próprias (em vez do `on_message` do form: não depende do Iron e se testa sem a tela); `WM_POWERBROADCAST` + `RegisterSuspendResumeNotification`, `WM_WTSSESSION_CHANGE` só desta sessão, `NotifyRouteChange2`/`NotifyIpInterfaceChange` com a conferência 1 s depois da rajada (rota padrão numa interface ligada), `GetLastInputInfo`, `SHQueryUserNotificationState`; nenhum *polling*
+- [x] *Fake* no `conversa-testes` e os testes com ele ✔ 582cc3f: `conversa_testes::SistemaFalso` (`acontecer`, `ficar_sem_entrada`, `definir_atencao`)
+- [x] Ligar os eventos ao `RealtimeClient` (reconectar na hora ao desbloquear, retomar e a rede voltar) e ao `SyncManager` (ressincronizar ao desbloquear e retomar); cada evento no registro com a hora ✔ 582cc3f: `conversa_dados::reagir_ao_sistema` e `Nucleo::ouvir_o_sistema`: retomar e a rede voltar reabrem na hora (a conexão nova ressincroniza); o desbloqueio ressincroniza com o socket aberto e reabre fora do ar; suspender, bloquear e a rede cair só no registro (a D14 é a 2.17); cada evento no registro em `INFO`, com a reação; o `main` liga pelo `conversa::ouvir_o_sistema`; o `SyncManager` vai à reação quando entrar no `Nucleo` (Etapa 2)
+- [x] **Teste:** os testes com o *fake* passam ✔ 582cc3f: 8 no `conversa-dados/tests/eventos_do_sistema.rs` e 1 no `sincronizacao.rs`; mais 6 com o Windows de verdade (`conversa-sistema/tests/eventos.rs`) e o do app, da janela ao socket do núcleo (`app/rust/tests/eventos_do_sistema.rs`); 11 provocações, todas pegas
+- [ ] **Teste:** à mão — Win+L, suspender e voltar, desligar a rede e ficar parado: cada evento aparece no registro com a hora (Win+L e suspender travam a sessão: feitos pelo responsável) ⛔ precisa do responsável: procurar "evento do sistema" no registro do dia (registro `2026-11-10-07`)
 
 ### 1.19 Fecho da Etapa 1
 - [ ] Testes (FC-950, seção Q.1): os testes do Kotlin dos itens desta etapa portados; cobertura do núcleo medida e registrada
@@ -465,7 +465,7 @@
 ### 2.17 Desktop × celular: regra D14 (FC-609, DSK-35, DSK-36, DSK-41)
 - [ ] **Fechar o WebSocket** ao bloquear a sessão, ao suspender, depois de **10 min** sem entrada e no primeiro 401 (doc 07 D14, §3.2; K `app` `conexao/ConexaoEmSegundoPlano.kt`)
 - [ ] Com ele fechado, *polling* REST de 30–60 s (`/mensagens/novas`, `/chamadas/pendentes`, `/atividades/novas`); a notificação local é o toast do FC-603 ⛔ Etapa 5 (até lá, só a lista e o registro)
-- [ ] Reabrir e ressincronizar ao desbloquear, ao retomar e na primeira entrada; manter aberto com chamada ativa (ligar na Etapa 6)
+- [ ] Reabrir e ressincronizar ao desbloquear, ao retomar e na primeira entrada; manter aberto com chamada ativa (ligar na Etapa 6) (a reação da 1.18 já reabre e ressincroniza: passar o `SyncManager` do `Nucleo` ao `reagir_ao_sistema`)
 - [ ] Aviso nas Configurações "Com o Conversa aberto e em uso neste computador, o celular não recebe notificações" (opcional: escolher o tempo) ⛔ a tela é o FC-804 (Etapa 8): o texto entra no `locales` agora
 - [ ] **Teste:** testes da regra com relógio controlado e o *fake* dos eventos do sistema
 - [ ] **Teste:** ⚠️ 👤 com o desktop aberto e a sessão bloqueada (ou parado há 10 min), uma mensagem gera push no celular; ao voltar, o desktop recupera tudo sem duplicar (critério 5 do doc 07 §8; precisa do celular do responsável)

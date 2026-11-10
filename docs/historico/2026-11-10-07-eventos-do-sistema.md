@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 1.18; FC-116; DSK-14, DSK-24 (e a base de DSK-07, DSK-34, DSK-35, MSG-04 e PRE-02); IR-18 pelo contorno
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `582cc3f`
 
 ## Contexto
 O desktop fica conectado o dia todo, e o computador suspende, bloqueia e troca de rede. Depois da suspensão, o socket de antes está morto mesmo parecendo aberto: só o *ping* (até 40 s) ou o *backoff* (até 30 s) o perceberiam. A 1.14 deixou o `reconectar_agora()` pronto, e a 1.15 a ressincronização a cada conexão. Faltava quem avisasse. O Iron ainda não tem o `SystemEvents` (IR-18): vai o contorno, atrás de `cfg(windows)`. Nem o web nem o Kotlin têm esses eventos (no Android, o ciclo de vida faz esse papel); a tabela das reações segue o DSK-24 do doc 05.
