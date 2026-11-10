@@ -1,4 +1,4 @@
-# 09 — Pendências do Iron para o Conversa (IR-01 … IR-31)
+# 09 — Pendências do Iron para o Conversa (IR-01 … IR-32)
 
 **Data:** 2026-11-08 · **Base:** doc 04 desta pasta e `apoio/I1`–`I4` · **Iron:** `db6f961`.
 **Decisão do responsável (2026-11-08):** o que faltar no Iron pode ser feito **no próprio Iron**, sempre numa worktree nova: `C:\Users\danie\Desktop\GIT\iron-conversa` (branch `iron-conversa`, criada em 2026-11-08 a partir do `db6f961`). A árvore principal do Iron (`C:\Users\danie\Desktop\GIT\iron`) não é tocada: outras sessões trabalham lá.
@@ -56,6 +56,7 @@
 | IR-29 | `MapView`: linha de trajeto (polyline com a rota), imagens de satélite com as ruas por cima, ajustar à área do trajeto | P2 | `iron-controls-charts` (`map.rs`) | 8 (MSG-25, ENV-30) | só os marcadores + "Abrir no Google Maps" |
 | IR-30 | Campo de mensagem com **peças**: blocos não-texto (anexo, figurinha, código, localização) e menção no meio do texto, apagados como um caractere, arrastáveis, com desfazer | P2 | `iron-controls-base` (`RichEditor`/`memo.rs`) | 4 (ENV-21), 7 (ENV-28) | `Memo` + faixa de anexos acima do campo (como o Kotlin antes do FC-416) |
 | IR-31 🆕 | Componentes base no jeito do app: `MessageDialog`/`confirm` (Esc, foco na variante perigo, texto do "Cancelar", sem ícone), `Snackbar` com as cores do tema, `Avatar` (inicial pelo grafema, cor própria, volta para a inicial quando a imagem falha), `menu_items` traduzível | P3 | `iron-controls-base` (`system.rs`, `feedback.rs`, `widgets.rs`), `iron-core` (`i18n.rs`) | — (contornos prontos na 1.6) | `frmConfirmacao`, `Banner` e `AvatarConversa` do app (`app/rust/src/componentes/`) |
+| IR-32 🆕 | `NavigationRail` com contador por item (com o nome acessível) e um cabeçalho em cima (o avatar da pessoa); estilo com a borda de um lado só | P3 | `iron-controls-base` (`platform.rs`), `iron-core` (`theme.rs`) | — (contorno pronto na 2.1) | a barra montada no form: `Button`s no estilo `secao`, `Badge` e `Avatar` (`forms/principal.json`, `themes/conversa-claro.json`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -191,6 +192,13 @@ Achado ao fazer os componentes base (registro `2026-11-09-18`). Nada bloqueia: o
 - **`menu_items` da `TrayIcon`** fora do `TRANSLATABLE` (`iron-core`, `i18n.rs`): o menu da bandeja não segue o idioma. Contorno: hoje só há pt-BR; o teste `textos_e_cores` já põe os itens no catálogo.
 - **Pronto quando:** cada componente com teste no Iron; o app troca o contorno pelo componente sem mudar o que o teste `componentes` confere.
 
+### IR-32 · P3 · Trilho de navegação com contador e cabeçalho 🆕 (TODO 2.1, 2026-11-10)
+Achado ao fazer a janela principal (registro `2026-11-10-09`). Nada bloqueia: o app tem o contorno.
+- O `NavigationRail` (`iron-controls-base`, `platform.rs`) só tem `items`, `icons`, `item_index` e o `fab_icon`, com `on_change` e `on_fab`. Falta o **contador por item** (as atividades pendentes, ATV-02, com o "99+" do web): o `Badge` do Iron se prende a um controle (`target`), e os itens do trilho são só desenho. Falta também um **cabeçalho** no lugar do FAB: o web põe em cima o avatar da pessoa, com a bolinha da presença (PRE-02), que abre as Configurações.
+- Contorno, todo no form (`forms/principal.json`): um `Button` por seção (ícone em cima, `checkable`) no estilo `secao` do tema do projeto (`themes/conversa-claro.json`: o fundo do menu, o da superfície e a cor principal quando marcado), o `Badge` `live` preso ao botão das Atividades e o `Avatar` sobre o botão das Configurações. O contador fica fora do nome do botão (o leitor de tela lê o `Badge` à parte).
+- Também falta no estilo do tema a **borda de um lado só**: o web marca a seção escolhida com um traço de 1 px à esquerda (`w-px bg-primary-500`), e o `StyleProps` só tem a borda em volta. Sem ele, a escolhida fica só com o fundo e a cor.
+- **Pronto quando:** o trilho do Iron tem o contador por item (texto, "99+") no nome acessível e um cabeçalho (um controle filho), ou o estilo aceita a borda de um lado; o app troca o contorno sem mudar o que o teste `navegacao` confere.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -203,4 +211,4 @@ Achado ao fazer os componentes base (registro `2026-11-09-18`). Nada bloqueia: o
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
-9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31.
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32.

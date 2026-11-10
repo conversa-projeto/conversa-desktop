@@ -35,7 +35,7 @@
       "auto_create": false
     }
   ],
-  "theme": "Windows 11 Light",
+  "theme": "themes/conversa-claro.json",
   "font": "Inter",
   "colors": {
     "background": "fundo",

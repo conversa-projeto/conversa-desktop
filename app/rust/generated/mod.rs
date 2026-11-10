@@ -39,6 +39,10 @@ pub fn register(ui: &mut Ui) {
         "frmPrincipal.trayIcone_menu",
         form_handler(FrmPrincipal::trayIcone_menu),
     );
+    ui.register_handler(
+        "frmPrincipal.btnSecao_click",
+        form_handler(FrmPrincipal::btnSecao_click),
+    );
     ui.register_form_class("frmExemplo", FrmExemplo::bind);
     ui.register_handler("frmExemplo.form_show", form_handler(FrmExemplo::form_show));
     ui.register_handler("frmExemplo.form_close", form_handler(FrmExemplo::form_close));

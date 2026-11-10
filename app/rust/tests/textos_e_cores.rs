@@ -5,8 +5,9 @@
 //!   "Atualizar traduções") e os itens do menu da bandeja; o catálogo não guarda texto que
 //!   ninguém usa;
 //! - o código não põe texto na tela sem o `tr` (`set_text(ui, "...")` com letra);
-//! - nenhuma cor solta: nada de `#RRGGBB` nos forms nem de `Color::rgb`/`from_hex`/`"#..."` no
-//!   código do app. As cores vêm da paleta do projeto (`docs/design/cores.md` §7.8).
+//! - nenhuma cor solta: nada de `#RRGGBB` nos forms e nos temas do projeto (`themes/`) nem de
+//!   `Color::rgb`/`from_hex`/`"#..."` no código do app. As cores vêm da paleta do projeto
+//!   (`docs/design/cores.md` §7.8).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -128,7 +129,11 @@ fn o_codigo_nao_poe_texto_na_tela_sem_o_tr() {
 fn nenhuma_cor_solta_nos_forms_nem_no_codigo() {
     let hex = Regex::new(r##""#[0-9A-Fa-f]{3,8}""##).expect("regex");
     let mut problemas = Vec::new();
-    for form in arquivos(&pasta_do_projeto().join("forms"), "json") {
+    // Os forms e os temas do projeto (os estilos de `themes/`, da 2.1, também só com nomes).
+    let forms = arquivos(&pasta_do_projeto().join("forms"), "json");
+    let temas = arquivos(&pasta_do_projeto().join("themes"), "json");
+    assert!(!temas.is_empty(), "o tema do projeto está em themes/");
+    for form in forms.into_iter().chain(temas) {
         for (n, linha) in ler(&form).lines().enumerate() {
             if hex.is_match(linha) {
                 problemas.push(format!("{}:{}: {}", form.display(), n + 1, linha.trim()));

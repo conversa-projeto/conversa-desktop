@@ -390,6 +390,7 @@
 - [ ] **FC-228 · Janela principal e navegação** — P0 · F1 · `app/` · depende de: FC-104, FC-115
   - **Fazer:** barra lateral (`NavigationRail`) com Conversas, Chamadas, Atividades (contador), Pesquisa e Configurações (e Ramal, com SIP); lista e conversa lado a lado; janela estreita reduz colunas e painéis, sem virar o layout de celular do web.
   - **Aceite:** teste sem janela navegando por todas as seções; captura em 1280×800 e na largura mínima.
+  - **Como ficou (2026-11-10, registro `2026-11-10-09`):** tudo no form (`forms/principal.json`): a barra com um `Button` por seção no estilo `secao` do tema do projeto (`themes/conversa-claro.json`), o `Badge` do contador e o `Avatar`, e as seções como páginas de um `TabControl` sem abas; não o `NavigationRail` do Iron (sem contador por item nem o avatar em cima: IR-32). A ordem e os textos são os do web: o avatar (Configurações), Chat, Atividades (com o contador), Chamadas e Anexos. Não há o item Pesquisa: nem o web nem o Kotlin têm (a pesquisa em todos os chats fica na lista de conversas, PES-02, 8.5). A janela estreita (abaixo de 900 px) é a vista `estreita` do form: a lista passa de 290 para 240 px; a janela não fica menor que 720×480. As seções sem tela ainda mostram o "Em desenvolvimento" do web, até a etapa de cada uma.
   - **Ref.:** doc 07 §4; Desktop (doc 03 §7.13); W `components/NavBar.vue`; K `app` `PrincipalTela.kt`.
 
 - [ ] **FC-200 · Login** (AUT-01) — P0 · F1 · `conversa-dados`, `app/` · depende de: FC-105, FC-109, FC-111; S14

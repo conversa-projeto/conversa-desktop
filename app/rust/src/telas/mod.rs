@@ -15,6 +15,7 @@
 mod estado;
 pub mod exemplo;
 mod ponte;
+pub mod principal;
 pub mod servidor;
 
 pub use estado::EstadoDaTela;

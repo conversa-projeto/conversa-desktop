@@ -227,6 +227,8 @@ Entrada externa: argumentos / conversa://conversa/<id>?mensagem=<id> → instân
 
 As abas de Configurações seguem as do Kotlin (`feature/config`), com as do desktop (Inicialização, Dispositivos de áudio e vídeo).
 
+**A barra, como ficou (TODO 2.1, 2026-11-10, registro `2026-11-10-09`):** a ordem e os textos do web (`NavBar.vue`): o avatar da pessoa (abre as Configurações), Chat, Atividades (contador), Chamadas e Anexos; o Ramal entra com o SIP (Etapa 9). A Pesquisa do desenho acima **não** é um item da barra: o web e o Kotlin põem a pesquisa em todos os chats na lista de conversas (PES-02, 8.5).
+
 ---
 
 ## 5. O que reaproveitar

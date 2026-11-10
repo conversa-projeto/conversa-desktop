@@ -1,0 +1,23 @@
+{
+  "name": "Conversa Claro",
+  "base": "Windows 11 Light",
+  "family": "Conversa",
+  "dark": false,
+  "fonts": {
+    "barra": { "size": 11 }
+  },
+  "styles": {
+    "Button.secao": {
+      "fill": "menu_lateral",
+      "text": "texto_titulo",
+      "border": ["menu_lateral", 0],
+      "radius": 0,
+      "shadow": "none",
+      "padding": [2, 6],
+      "font": "barra",
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" },
+      "checked": { "fill": "superficie", "text": "primaria" }
+    }
+  }
+}

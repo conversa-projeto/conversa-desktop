@@ -58,7 +58,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-10 · [Etapa 1.19: fecho da Etapa 1 (F0)](2026-11-10-08-fecho-da-etapa-1.md) — os testes do Kotlin da etapa portados (13 de 16; os outros 3 esperam a Etapa 2, a 8 e a segunda versão do esquema); cobertura do núcleo 92,5% das linhas pelo `ferramentas/cobertura.ps1` (o LLVM já instalado, nada novo); a lista de segurança da F0 com os testes; o doc 05 com o "Desktop hoje" e a evidência (GER-03, GER-07, DSK-09 e DSK-29 ✅); o app aberto de verdade
 
 ## Sessão, conversas, contatos e presença (etapa 2)
-_(nada ainda)_
+- 2026-11-10 · [Etapa 2.1: janela principal e navegação](2026-11-10-09-janela-principal-e-navegacao.md) — tudo no form: a barra do web (avatar, Chat, Atividades com o contador, Chamadas, Anexos; sem Pesquisa, que fica na lista) com `Button`s no estilo `secao` do tema novo do projeto (`themes/conversa-claro.json`), `Badge` e `Avatar`; as seções num `TabControl` sem abas; a janela estreita como vista do form (lista de 290 para 240 px, mínimo 720×480); IR-32; 7 testes sem janela (clique, teclado, contador, larguras) e as capturas
 
 ## Mensagens (etapa 3)
 _(nada ainda)_

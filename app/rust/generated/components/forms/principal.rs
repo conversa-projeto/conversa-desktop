@@ -5,6 +5,30 @@
 pub struct FrmPrincipal {
     pub form: Form,
     pub trayIcone: TrayIcon,
+    pub pnlBarra: Panel,
+    pub pnlDivisorBarra: Panel,
+    pub lytPerfil: Layout,
+    pub btnConfiguracoes: Button,
+    pub avtPerfil: Avatar,
+    pub btnChat: Button,
+    pub btnAtividades: Button,
+    pub bdgAtividades: Badge,
+    pub btnChamadas: Button,
+    pub btnAnexos: Button,
+    pub tabSecoes: TabControl,
+    pub tabConfiguracoes: TabItem,
+    pub estConfiguracoes: EmptyState,
+    pub tabChat: TabItem,
+    pub pnlLista: Panel,
+    pub pnlDivisorLista: Panel,
+    pub lytConversa: Layout,
+    pub estConversa: EmptyState,
+    pub tabAtividades: TabItem,
+    pub estAtividades: EmptyState,
+    pub tabChamadas: TabItem,
+    pub estChamadas: EmptyState,
+    pub tabAnexos: TabItem,
+    pub estAnexos: EmptyState,
     pub data: super::principal::Data,
 }
 
@@ -14,6 +38,30 @@ pub struct FrmPrincipal {
 pub struct FrmPrincipalComponents {
     pub form: Form,
     pub trayIcone: TrayIcon,
+    pub pnlBarra: Panel,
+    pub pnlDivisorBarra: Panel,
+    pub lytPerfil: Layout,
+    pub btnConfiguracoes: Button,
+    pub avtPerfil: Avatar,
+    pub btnChat: Button,
+    pub btnAtividades: Button,
+    pub bdgAtividades: Badge,
+    pub btnChamadas: Button,
+    pub btnAnexos: Button,
+    pub tabSecoes: TabControl,
+    pub tabConfiguracoes: TabItem,
+    pub estConfiguracoes: EmptyState,
+    pub tabChat: TabItem,
+    pub pnlLista: Panel,
+    pub pnlDivisorLista: Panel,
+    pub lytConversa: Layout,
+    pub estConversa: EmptyState,
+    pub tabAtividades: TabItem,
+    pub estAtividades: EmptyState,
+    pub tabChamadas: TabItem,
+    pub estChamadas: EmptyState,
+    pub tabAnexos: TabItem,
+    pub estAnexos: EmptyState,
 }
 
 impl std::ops::Deref for FrmPrincipal {
@@ -31,6 +79,30 @@ impl FrmPrincipal {
         let instance = Self {
             form: Form { id: root },
             trayIcone: TrayIcon { id: handles::resolve(ui, root, "trayIcone", "TrayIcon", &mut problems) },
+            pnlBarra: Panel { id: handles::resolve(ui, root, "pnlBarra", "Panel", &mut problems) },
+            pnlDivisorBarra: Panel { id: handles::resolve(ui, root, "pnlDivisorBarra", "Panel", &mut problems) },
+            lytPerfil: Layout { id: handles::resolve(ui, root, "lytPerfil", "Layout", &mut problems) },
+            btnConfiguracoes: Button { id: handles::resolve(ui, root, "btnConfiguracoes", "Button", &mut problems) },
+            avtPerfil: Avatar { id: handles::resolve(ui, root, "avtPerfil", "Avatar", &mut problems) },
+            btnChat: Button { id: handles::resolve(ui, root, "btnChat", "Button", &mut problems) },
+            btnAtividades: Button { id: handles::resolve(ui, root, "btnAtividades", "Button", &mut problems) },
+            bdgAtividades: Badge { id: handles::resolve(ui, root, "bdgAtividades", "Badge", &mut problems) },
+            btnChamadas: Button { id: handles::resolve(ui, root, "btnChamadas", "Button", &mut problems) },
+            btnAnexos: Button { id: handles::resolve(ui, root, "btnAnexos", "Button", &mut problems) },
+            tabSecoes: TabControl { id: handles::resolve(ui, root, "tabSecoes", "TabControl", &mut problems) },
+            tabConfiguracoes: TabItem { id: handles::resolve(ui, root, "tabConfiguracoes", "TabItem", &mut problems) },
+            estConfiguracoes: EmptyState { id: handles::resolve(ui, root, "estConfiguracoes", "EmptyState", &mut problems) },
+            tabChat: TabItem { id: handles::resolve(ui, root, "tabChat", "TabItem", &mut problems) },
+            pnlLista: Panel { id: handles::resolve(ui, root, "pnlLista", "Panel", &mut problems) },
+            pnlDivisorLista: Panel { id: handles::resolve(ui, root, "pnlDivisorLista", "Panel", &mut problems) },
+            lytConversa: Layout { id: handles::resolve(ui, root, "lytConversa", "Layout", &mut problems) },
+            estConversa: EmptyState { id: handles::resolve(ui, root, "estConversa", "EmptyState", &mut problems) },
+            tabAtividades: TabItem { id: handles::resolve(ui, root, "tabAtividades", "TabItem", &mut problems) },
+            estAtividades: EmptyState { id: handles::resolve(ui, root, "estAtividades", "EmptyState", &mut problems) },
+            tabChamadas: TabItem { id: handles::resolve(ui, root, "tabChamadas", "TabItem", &mut problems) },
+            estChamadas: EmptyState { id: handles::resolve(ui, root, "estChamadas", "EmptyState", &mut problems) },
+            tabAnexos: TabItem { id: handles::resolve(ui, root, "tabAnexos", "TabItem", &mut problems) },
+            estAnexos: EmptyState { id: handles::resolve(ui, root, "estAnexos", "EmptyState", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -39,6 +111,30 @@ impl FrmPrincipal {
         ui.set_form_components(root, Box::new(FrmPrincipalComponents {
             form: instance.form,
             trayIcone: instance.trayIcone,
+            pnlBarra: instance.pnlBarra,
+            pnlDivisorBarra: instance.pnlDivisorBarra,
+            lytPerfil: instance.lytPerfil,
+            btnConfiguracoes: instance.btnConfiguracoes,
+            avtPerfil: instance.avtPerfil,
+            btnChat: instance.btnChat,
+            btnAtividades: instance.btnAtividades,
+            bdgAtividades: instance.bdgAtividades,
+            btnChamadas: instance.btnChamadas,
+            btnAnexos: instance.btnAnexos,
+            tabSecoes: instance.tabSecoes,
+            tabConfiguracoes: instance.tabConfiguracoes,
+            estConfiguracoes: instance.estConfiguracoes,
+            tabChat: instance.tabChat,
+            pnlLista: instance.pnlLista,
+            pnlDivisorLista: instance.pnlDivisorLista,
+            lytConversa: instance.lytConversa,
+            estConversa: instance.estConversa,
+            tabAtividades: instance.tabAtividades,
+            estAtividades: instance.estAtividades,
+            tabChamadas: instance.tabChamadas,
+            estChamadas: instance.estChamadas,
+            tabAnexos: instance.tabAnexos,
+            estAnexos: instance.estAnexos,
         }));
         Ok(Box::new(instance))
     }
@@ -82,6 +178,126 @@ impl FrmPrincipal {
     pub fn get_mut(ui: &mut Ui) -> Option<&mut FrmPrincipal> {
         let form = ui.find_path("frmPrincipal")?;
         ui.form_instance_mut(form)
+    }
+
+    /// O Avatar deste form com o nome (`None` se não há um Avatar com ele).
+    pub fn find_avatar(&self, name: &str) -> Option<Avatar> {
+        match name {
+            "avtPerfil" => Some(self.avtPerfil),
+            _ => None,
+        }
+    }
+
+    /// O Avatar que disparou o evento (`None` se o `sender` não é um Avatar deste form).
+    pub fn sender_as_avatar(&self, ui: &Ui, sender: ComponentId) -> Option<Avatar> {
+        self.find_avatar(ui.name(sender)?)
+    }
+
+    /// O Badge deste form com o nome (`None` se não há um Badge com ele).
+    pub fn find_badge(&self, name: &str) -> Option<Badge> {
+        match name {
+            "bdgAtividades" => Some(self.bdgAtividades),
+            _ => None,
+        }
+    }
+
+    /// O Badge que disparou o evento (`None` se o `sender` não é um Badge deste form).
+    pub fn sender_as_badge(&self, ui: &Ui, sender: ComponentId) -> Option<Badge> {
+        self.find_badge(ui.name(sender)?)
+    }
+
+    /// O Button deste form com o nome (`None` se não há um Button com ele).
+    pub fn find_button(&self, name: &str) -> Option<Button> {
+        match name {
+            "btnConfiguracoes" => Some(self.btnConfiguracoes),
+            "btnChat" => Some(self.btnChat),
+            "btnAtividades" => Some(self.btnAtividades),
+            "btnChamadas" => Some(self.btnChamadas),
+            "btnAnexos" => Some(self.btnAnexos),
+            _ => None,
+        }
+    }
+
+    /// O Button que disparou o evento (`None` se o `sender` não é um Button deste form).
+    pub fn sender_as_button(&self, ui: &Ui, sender: ComponentId) -> Option<Button> {
+        self.find_button(ui.name(sender)?)
+    }
+
+    /// O EmptyState deste form com o nome (`None` se não há um EmptyState com ele).
+    pub fn find_empty_state(&self, name: &str) -> Option<EmptyState> {
+        match name {
+            "estConfiguracoes" => Some(self.estConfiguracoes),
+            "estConversa" => Some(self.estConversa),
+            "estAtividades" => Some(self.estAtividades),
+            "estChamadas" => Some(self.estChamadas),
+            "estAnexos" => Some(self.estAnexos),
+            _ => None,
+        }
+    }
+
+    /// O EmptyState que disparou o evento (`None` se o `sender` não é um EmptyState deste form).
+    pub fn sender_as_empty_state(&self, ui: &Ui, sender: ComponentId) -> Option<EmptyState> {
+        self.find_empty_state(ui.name(sender)?)
+    }
+
+    /// O Layout deste form com o nome (`None` se não há um Layout com ele).
+    pub fn find_layout(&self, name: &str) -> Option<Layout> {
+        match name {
+            "lytPerfil" => Some(self.lytPerfil),
+            "lytConversa" => Some(self.lytConversa),
+            _ => None,
+        }
+    }
+
+    /// O Layout que disparou o evento (`None` se o `sender` não é um Layout deste form).
+    pub fn sender_as_layout(&self, ui: &Ui, sender: ComponentId) -> Option<Layout> {
+        self.find_layout(ui.name(sender)?)
+    }
+
+    /// O Panel deste form com o nome (`None` se não há um Panel com ele).
+    pub fn find_panel(&self, name: &str) -> Option<Panel> {
+        match name {
+            "pnlBarra" => Some(self.pnlBarra),
+            "pnlDivisorBarra" => Some(self.pnlDivisorBarra),
+            "pnlLista" => Some(self.pnlLista),
+            "pnlDivisorLista" => Some(self.pnlDivisorLista),
+            _ => None,
+        }
+    }
+
+    /// O Panel que disparou o evento (`None` se o `sender` não é um Panel deste form).
+    pub fn sender_as_panel(&self, ui: &Ui, sender: ComponentId) -> Option<Panel> {
+        self.find_panel(ui.name(sender)?)
+    }
+
+    /// O TabControl deste form com o nome (`None` se não há um TabControl com ele).
+    pub fn find_tab_control(&self, name: &str) -> Option<TabControl> {
+        match name {
+            "tabSecoes" => Some(self.tabSecoes),
+            _ => None,
+        }
+    }
+
+    /// O TabControl que disparou o evento (`None` se o `sender` não é um TabControl deste form).
+    pub fn sender_as_tab_control(&self, ui: &Ui, sender: ComponentId) -> Option<TabControl> {
+        self.find_tab_control(ui.name(sender)?)
+    }
+
+    /// O TabItem deste form com o nome (`None` se não há um TabItem com ele).
+    pub fn find_tab_item(&self, name: &str) -> Option<TabItem> {
+        match name {
+            "tabConfiguracoes" => Some(self.tabConfiguracoes),
+            "tabChat" => Some(self.tabChat),
+            "tabAtividades" => Some(self.tabAtividades),
+            "tabChamadas" => Some(self.tabChamadas),
+            "tabAnexos" => Some(self.tabAnexos),
+            _ => None,
+        }
+    }
+
+    /// O TabItem que disparou o evento (`None` se o `sender` não é um TabItem deste form).
+    pub fn sender_as_tab_item(&self, ui: &Ui, sender: ComponentId) -> Option<TabItem> {
+        self.find_tab_item(ui.name(sender)?)
     }
 
     /// O TrayIcon deste form com o nome (`None` se não há um TrayIcon com ele).

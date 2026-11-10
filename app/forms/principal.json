@@ -8,6 +8,19 @@
     "on_show": "form_show",
     "width": 1100,
     "height": 720,
+    "min_width": 720,
+    "min_height": 480,
+    "views": [
+      {
+        "name": "estreita",
+        "max_width": 899,
+        "changes": {
+          "pnlLista": {
+            "width": 240
+          }
+        }
+      }
+    ],
     "children": [
       {
         "class": "TrayIcon",
@@ -17,6 +30,235 @@
         "menu_items": "Abrir Conversa;-;Sair do Conversa",
         "on_click": "trayIcone_click",
         "on_menu": "trayIcone_menu"
+      },
+      {
+        "class": "Panel",
+        "name": "pnlBarra",
+        "width": 64,
+        "align": "left",
+        "fill": "menu_lateral",
+        "stroke_width": 0,
+        "radius": 0,
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlDivisorBarra",
+            "width": 1,
+            "align": "right",
+            "fill": "divisor",
+            "stroke_width": 0,
+            "radius": 0
+          },
+          {
+            "class": "Layout",
+            "name": "lytPerfil",
+            "height": 64,
+            "align": "top",
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnConfiguracoes",
+                "hint": "Configurações",
+                "align": "client",
+                "style": "secao",
+                "checkable": true,
+                "on_click": "btnSecao_click"
+              },
+              {
+                "class": "Avatar",
+                "name": "avtPerfil",
+                "display_name": "",
+                "width": 44,
+                "height": 44,
+                "align": "center",
+                "fill": "avatar_fundo",
+                "text_color": "avatar_letra"
+              }
+            ]
+          },
+          {
+            "class": "Button",
+            "name": "btnChat",
+            "text": "Chat",
+            "icon": "chat",
+            "icon_position": "top",
+            "icon_size": 20,
+            "height": 54,
+            "align": "top",
+            "style": "secao",
+            "checkable": true,
+            "checked": true,
+            "on_click": "btnSecao_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnAtividades",
+            "text": "Atividades",
+            "icon": "bell",
+            "icon_position": "top",
+            "icon_size": 20,
+            "height": 54,
+            "align": "top",
+            "style": "secao",
+            "checkable": true,
+            "on_click": "btnSecao_click"
+          },
+          {
+            "class": "Badge",
+            "name": "bdgAtividades",
+            "text": "",
+            "target": "btnAtividades",
+            "style": "live",
+            "visible": false
+          },
+          {
+            "class": "Button",
+            "name": "btnChamadas",
+            "text": "Chamadas",
+            "icon": "phone",
+            "icon_position": "top",
+            "icon_size": 20,
+            "height": 54,
+            "align": "top",
+            "style": "secao",
+            "checkable": true,
+            "on_click": "btnSecao_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnAnexos",
+            "text": "Anexos",
+            "icon": "attach",
+            "icon_position": "top",
+            "icon_size": 20,
+            "height": 54,
+            "align": "top",
+            "style": "secao",
+            "checkable": true,
+            "on_click": "btnSecao_click"
+          }
+        ]
+      },
+      {
+        "class": "TabControl",
+        "name": "tabSecoes",
+        "tab_index": 1,
+        "show_tabs": false,
+        "align": "client",
+        "children": [
+          {
+            "class": "TabItem",
+            "name": "tabConfiguracoes",
+            "caption": "Configurações",
+            "padding": 0,
+            "children": [
+              {
+                "class": "EmptyState",
+                "name": "estConfiguracoes",
+                "icon": "settings",
+                "title": "Em desenvolvimento",
+                "text": "",
+                "action": "",
+                "align": "client"
+              }
+            ]
+          },
+          {
+            "class": "TabItem",
+            "name": "tabChat",
+            "caption": "Chat",
+            "padding": 0,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlLista",
+                "width": 290,
+                "align": "left",
+                "fill": "superficie",
+                "stroke_width": 0,
+                "radius": 0,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlDivisorLista",
+                    "width": 1,
+                    "align": "right",
+                    "fill": "divisor_lista",
+                    "stroke_width": 0,
+                    "radius": 0
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytConversa",
+                "align": "client",
+                "children": [
+                  {
+                    "class": "EmptyState",
+                    "name": "estConversa",
+                    "icon": "chat",
+                    "title": "",
+                    "text": "Selecione uma conversa.",
+                    "action": "",
+                    "align": "client"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "TabItem",
+            "name": "tabAtividades",
+            "caption": "Atividades",
+            "padding": 0,
+            "children": [
+              {
+                "class": "EmptyState",
+                "name": "estAtividades",
+                "icon": "settings",
+                "title": "Em desenvolvimento",
+                "text": "",
+                "action": "",
+                "align": "client"
+              }
+            ]
+          },
+          {
+            "class": "TabItem",
+            "name": "tabChamadas",
+            "caption": "Chamadas",
+            "padding": 0,
+            "children": [
+              {
+                "class": "EmptyState",
+                "name": "estChamadas",
+                "icon": "settings",
+                "title": "Em desenvolvimento",
+                "text": "",
+                "action": "",
+                "align": "client"
+              }
+            ]
+          },
+          {
+            "class": "TabItem",
+            "name": "tabAnexos",
+            "caption": "Anexos",
+            "padding": 0,
+            "children": [
+              {
+                "class": "EmptyState",
+                "name": "estAnexos",
+                "icon": "settings",
+                "title": "Em desenvolvimento",
+                "text": "",
+                "action": "",
+                "align": "client"
+              }
+            ]
+          }
+        ]
       }
     ]
   }

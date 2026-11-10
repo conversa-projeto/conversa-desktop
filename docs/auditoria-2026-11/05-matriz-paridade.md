@@ -319,7 +319,7 @@ A rede, o SQLite, a DPAPI e a mídia da chamada (`libwebrtc`, ADR 0004) são **a
 | GER-03 | Diálogo de confirmação próprio (variante perigo) | P1 | ✅ 1.5 · `core/ui` (`Dialogos`) | ✅ | `MessageDialog` ou `confirm` (foco em Cancelar nas destrutivas: a conferir) | F0 | ✅ `2084d96`: `app/rust/tests/componentes.rs` (`a_confirmacao_perigosa_comeca_no_cancelar_e_o_esc_cancela`, `o_enter_aciona_o_botao_com_foco`, `um_dialogo_novo_responde_nao_ao_anterior`) |
 | GER-04 | Arrastar e soltar arquivos ("Solte para enviar o arquivo") | P1 | ✅ 4.9 (receber compartilhamento) · `1fbfc38` | ✅ | `ui.drop_files`, `FileDropZone` | F3 | ⬜ |
 | GER-05 | Menu de contexto (clique direito; menu nativo só nos campos) | P1 ↑ | ✅ toque longo (2.8, 7.1) | ✅ | `PopupMenu` | F1 | ⬜ |
-| GER-06 | Tela "Em desenvolvimento" | — | ➖ não replicar | ➖ | não replicar | — | ⬜ |
+| GER-06 | Tela "Em desenvolvimento" | — | ➖ não replicar | ➖ | não replicar | — | ➖ a 2.1 usa a tela como andaime nas seções que ainda não existem; sai com a etapa de cada uma (conferido no fecho da Etapa 8, 8.27) |
 | GER-07 | Avatares com fallback (inicial, inclusive emoji) | P0 | ✅ 1.5 · `core/ui` (`Avatar`) | ✅ | `Avatar` (iniciais e cor pelo nome; inicial que é emoji: a conferir) | F0 | ✅ `2084d96`: `app/rust/tests/componentes.rs` (`os_avatares_mostram_a_inicial_o_emoji_e_a_presenca`) e os testes do grafema no `componentes/avatar.rs` (acento, tom de pele, família, bandeira) |
 | GER-08 | Recursos do servidor (`GET /recursos`) | P2 | ✅ 8.8 · `core/data` (`RecursosRepositorio`) · `db8bc35` | ✅ | **app** | F7 | ⬜ |
 | GER-09 | Permissões de uso (esconder, travar, mostrar o 403) | P1 | ✅ 8.9 · `core/ui` (`PermissoesDeUsoLocal`) · `946c410` | ✅ | **app**; o 403 no envio já na F2 (doc 07 §3.4) | F7 | ⬜ |

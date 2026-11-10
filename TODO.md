@@ -1437,6 +1437,7 @@
 - [ ] **Teste:** a lista mostra anexos de duas conversas diferentes
 
 ### 8.27 Fecho da Etapa 8
+- [ ] Nenhuma seção da barra mostra mais o "Em desenvolvimento" (GER-06 é "não replicar"; a 2.1 usa a tela até a etapa de cada seção)
 - [ ] Acessibilidade conferida por inteiro (FC-951, Q.3, e IR-26): 👤 as telas desta etapa com o Narrador e só pelo teclado (alguém ouve)
 - [ ] Segurança (FC-958, Q.2): senha do perfil fora do registro (8.7); tokens e senhas de administração nunca voltam (8.17, 8.19); pesquisa escapada (8.5); diagnóstico sem segredos (8.3); registrar no histórico
 - [ ] Testes (FC-950, Q.1): cobertura medida e registrada

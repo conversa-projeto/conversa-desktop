@@ -1,18 +1,69 @@
 //! Os eventos do form frmPrincipal: o código é seu. A IDE só acrescenta, no fim do `impl`,
 //! os handlers novos (os componentes e o registro ficam em `generated/`).
 //!
-//! Protótipo P1 (TODO 0.5): a janela principal vazia, com o tema do projeto e o ícone de
-//! bandeja. O que a bandeja faz de verdade (fechar para a bandeja, contador) é a Etapa 2.19.
+//! A janela principal (TODO 2.1, FC-228), toda desenhada no form (`forms/principal.json`), no
+//! desenho de computador do web (W `App.vue`, `NavBar.vue`): a barra `pnlBarra` (o avatar, que
+//! abre as Configurações, e os botões Chat, Atividades com o contador, Chamadas e Anexos, no
+//! estilo `secao` do tema do projeto) e as páginas do `tabSecoes` (sem as abas). No Chat, a lista
+//! e a conversa lado a lado; a janela estreita é a vista `estreita` do form. As outras seções
+//! mostram o "Em desenvolvimento" do web até a etapa delas.
+//!
+//! Aqui fica só a lógica: marcar o botão e trocar a página, e o número do contador.
+//!
+//! A bandeja (TODO 0.5): o que ela faz de verdade (fechar para a bandeja, contador) é a 2.19.
 
 #[allow(unused_imports)]
 use iron::prelude::*;
 
-use crate::generated::{FrmPrincipal, servidor};
+use crate::generated::{Button, FrmPrincipal, FrmPrincipalComponents, servidor};
 use crate::telas;
+use crate::telas::principal::{Secao, texto_do_contador};
 
 /// Os itens do menu da bandeja (`menu_items` do `trayIcone` em `forms/principal.json`).
 pub const MENU_ABRIR: &str = "Abrir Conversa";
 pub const MENU_SAIR: &str = "Sair do Conversa";
+
+/// Os botões da barra, cada um com a sua seção.
+fn botoes(c: &FrmPrincipalComponents) -> [(Secao, Button); 5] {
+    [
+        (Secao::Configuracoes, c.btnConfiguracoes),
+        (Secao::Chat, c.btnChat),
+        (Secao::Atividades, c.btnAtividades),
+        (Secao::Chamadas, c.btnChamadas),
+        (Secao::Anexos, c.btnAnexos),
+    ]
+}
+
+/// Mostra a `secao`: marca o botão dela (e só ele) e passa à página dela. Também é a troca pelo
+/// código (o clique numa notificação, Etapa 2.20).
+pub fn mostrar_secao(ui: &mut Ui, secao: Secao) {
+    let Some(c) = FrmPrincipal::components(ui) else {
+        return;
+    };
+    for (outra, botao) in botoes(&c) {
+        botao.set_checked(ui, outra == secao);
+    }
+    c.tabSecoes.set_tab_index(ui, secao.pagina() as i64);
+}
+
+/// A seção à mostra (a página do `tabSecoes`).
+pub fn secao_atual(ui: &Ui) -> Secao {
+    FrmPrincipal::components(ui).map_or(Secao::Chat, |c| Secao::da_pagina(c.tabSecoes.tab_index(ui)))
+}
+
+/// O contador das atividades pendentes na barra (ATV-02): some sem pendentes e para em "99+".
+pub fn mostrar_atividades(ui: &mut Ui, pendentes: i64) {
+    let Some(c) = FrmPrincipal::components(ui) else {
+        return;
+    };
+    match texto_do_contador(pendentes) {
+        Some(numero) => {
+            c.bdgAtividades.set_text(ui, numero);
+            c.bdgAtividades.set_visible(ui, true);
+        }
+        None => c.bdgAtividades.set_visible(ui, false),
+    }
+}
 
 /// Traz a janela principal para a frente: abre se não estiver aberta e mostra a escondida (na
 /// bandeja) ou minimizada (`WindowCommand::Show`, que também a passa à frente). É o "Abrir
@@ -89,6 +140,17 @@ impl FrmPrincipal {
         });
         if let Err(erro) = aberto {
             tracing::error!(%erro, "o assistente do servidor não abriu");
+        }
+    }
+
+    /// Clique num botão da barra (os cinco usam este handler): mostra a seção dele. O botão já
+    /// marcado continua marcado (o `mostrar_secao` marca de novo).
+    pub fn btnSecao_click(&mut self, ui: &mut Ui, sender: ComponentId, _args: &EventArgs) {
+        let Some(c) = FrmPrincipal::components(ui) else {
+            return;
+        };
+        if let Some((secao, _)) = botoes(&c).into_iter().find(|(_, botao)| botao.id == sender) {
+            mostrar_secao(ui, secao);
         }
     }
 }
