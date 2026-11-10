@@ -9,3 +9,20 @@ license.workspace = true
 publish = false
 
 [dependencies]
+tracing.workspace = true
+
+# A instância única (o *mutex* por sessão e a janela de mensagens que recebe o `WM_COPYDATA`), a
+# AppUserModelID do processo (TODO 1.17; os contornos da IR-16 e da IR-23).
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    # Só pelo `WNDCLASSEXW`/`RegisterClassExW` (o pincel e o ícone da classe são do GDI).
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }

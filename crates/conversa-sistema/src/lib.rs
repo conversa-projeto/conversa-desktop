@@ -3,6 +3,15 @@
 //! entregues ao núcleo por canal. O Windows fica atrás de `cfg(windows)`, com os contornos até as
 //! IR-16/17/18/20/21 existirem no Iron. Só depende do `conversa-modelo` e do `conversa-registro`
 //! (doc 07 §2). Entra nas linhas 1.17 e 1.18 do `TODO.md`.
+//!
+//! - [`instancia`]: a instância única por sessão do Windows, com o repasse dos argumentos (1.17;
+//!   o contorno da IR-16);
+//! - [`processo`]: o AppUserModelID do processo (1.17; o contorno da IR-23).
+
+pub mod instancia;
+pub mod processo;
+
+pub use instancia::{ErroDaInstancia, Inicio, InstanciaUnica, OutraInstancia};
 
 #[cfg(test)]
 mod regras {

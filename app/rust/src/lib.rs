@@ -17,6 +17,28 @@ pub mod mensagens;
 
 use conversa_dados::Nucleo;
 
+/// O AppUserModelID do Conversa (TODO 1.17): o nome com que o Windows agrupa as janelas na barra de
+/// tarefas e mostra os toasts. A Etapa 5 põe o mesmo no `app_id` das notificações, e a Etapa 9 no
+/// atalho do instalador.
+pub const AUMID: &str = "Conversa.Desktop";
+
+/// O nome da instância única: o *mutex* `Local\Conversa.Desktop`, um por sessão do Windows
+/// (`conversa_sistema::instancia`).
+pub const NOME_DA_INSTANCIA: &str = "Conversa.Desktop";
+
+/// O nome da instância deste processo: o [`NOME_DA_INSTANCIA`]. Só no build de desenvolvimento a
+/// variável `CONVERSA_INSTANCIA` troca o nome: o teste `instancia_unica` abre o executável como a
+/// segunda instância de uma primeira só dele, sem esbarrar num Conversa aberto. No publicado, nunca.
+pub fn nome_da_instancia() -> String {
+    if cfg!(debug_assertions) {
+        let do_teste = std::env::var("CONVERSA_INSTANCIA").ok();
+        if let Some(nome) = do_teste.filter(|n| !n.trim().is_empty()) {
+            return nome;
+        }
+    }
+    NOME_DA_INSTANCIA.to_string()
+}
+
 /// Cria o aplicativo: tema, idioma, assets e os forms marcados como "criar no início",
 /// com os handlers de todos os forms registrados. Sem o núcleo: para os testes de tela que não
 /// precisam dele (o `main` usa o [`app_com`]).

@@ -125,6 +125,9 @@ impl Nucleo {
             sessao.clone(),
             config.tempo_real.clone(),
         );
+        // A ordem do começo fica no registro (e o teste `instancia_unica` do app confere que a
+        // segunda instância sai antes daqui).
+        tracing::info!(com_servidor = servidor.atual().is_some(), "núcleo montado");
         Ok(Nucleo {
             interno: Arc::new(Interno {
                 rt,

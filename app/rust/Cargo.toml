@@ -27,6 +27,8 @@ conversa-dados.workspace = true
 # Os tipos do TLS (o certificado recusado vira a mensagem da tela: `mensagens.rs`, TODO 1.7).
 conversa-rede.workspace = true
 conversa-registro.workspace = true
+# A instância única e o AppUserModelID (TODO 1.17): o `main` pergunta antes de montar o núcleo.
+conversa-sistema.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "sync"] }
 tracing.workspace = true
 # A inicial do avatar pelo grafema (GER-07; o `BreakIterator` do Kotlin).
@@ -50,6 +52,10 @@ tempfile.workspace = true
 # O teste `textos_e_cores` (TODO 1.6): lê os forms e o catálogo de textos e procura cor solta.
 regex.workspace = true
 serde_json.workspace = true
+
+# O teste `instancia_unica` (TODO 1.17): o laço de mensagens da primeira instância e um *mutex* preso.
+[target.'cfg(windows)'.dev-dependencies]
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 
 # Embute forms, temas e assets no executável (e o ícone no .exe do Windows).
 [build-dependencies]

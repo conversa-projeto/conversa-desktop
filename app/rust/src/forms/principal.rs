@@ -14,6 +14,26 @@ use crate::telas;
 pub const MENU_ABRIR: &str = "Abrir Conversa";
 pub const MENU_SAIR: &str = "Sair do Conversa";
 
+/// Traz a janela principal para a frente: abre se não estiver aberta e mostra a escondida (na
+/// bandeja) ou minimizada (`WindowCommand::Show`, que também a passa à frente). É o "Abrir
+/// Conversa" da bandeja e o pedido de outra instância (TODO 1.17).
+pub fn trazer_para_frente(ui: &mut Ui, principal: ComponentId) {
+    // Já aberto, o `show` só sobe o form na pilha do Iron.
+    let _ = ui.show(principal);
+    ui.window_command(principal, WindowCommand::Show);
+}
+
+/// Outra instância do Conversa foi aberta nesta sessão do Windows e repassou os `argumentos`
+/// (`conversa_sistema::instancia`): a janela desta vem para a frente. Os argumentos (o
+/// `conversa://` da Etapa 5, validado lá) ainda não têm uso; no registro, só quantos são.
+pub fn abrir_de_novo(ui: &mut Ui, argumentos: Vec<String>) {
+    tracing::info!(argumentos = argumentos.len(), "outra instância pediu a janela");
+    let Some(principal) = FrmPrincipal::get(ui).map(|f| f.form.id) else {
+        return;
+    };
+    trazer_para_frente(ui, principal);
+}
+
 /// O estado do form: cada janela aberta dele tem o seu (`self.data`).
 #[derive(Default)]
 pub struct Data {
@@ -43,8 +63,7 @@ impl FrmPrincipal {
     }
 
     fn trazer_para_frente(&self, ui: &mut Ui) {
-        // Já aberto, o `show` só traz para a frente.
-        let _ = ui.show(self.form.id);
+        trazer_para_frente(ui, self.form.id);
     }
 
     /// Ao mostrar a janela pela primeira vez: sem servidor salvo, o assistente do servidor

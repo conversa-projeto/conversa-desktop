@@ -7,12 +7,14 @@ use std::time::Duration;
 
 use conversa_dados::{ConfigDoNucleo, Nucleo};
 use conversa_registro::{Registro, resumo_do_erro, resumo_do_erro_dyn};
+use conversa_sistema::{Inicio, InstanciaUnica, OutraInstancia};
 
 /// Quanto o fim do app espera as tarefas do núcleo terminarem.
 const ESPERA_NO_FIM: Duration = Duration::from_secs(2);
 
-/// A ordem do começo (doc 07 D7, TODO 1.5): o registro, o `tokio`, o núcleo e, por último, o Iron
-/// na thread principal. No fim, o contrário.
+/// A ordem do começo (doc 07 D7, TODO 1.5 e 1.17): o registro; o AppUserModelID e a instância
+/// única (a segunda instância repassa e sai aqui, antes do núcleo: nunca dois sockets); o `tokio`,
+/// o núcleo e, por último, o Iron na thread principal. No fim, o contrário.
 fn main() -> ExitCode {
     // O registro antes de tudo: o que der errado daqui em diante fica no arquivo.
     let registro = match Registro::iniciar() {
@@ -22,14 +24,55 @@ fn main() -> ExitCode {
             None
         }
     };
-    let saida = rodar(registro.clone());
+    let saida = comecar(registro.clone());
     if let Some(registro) = registro {
         registro.descarregar();
     }
     saida
 }
 
-fn rodar(registro: Option<Registro>) -> ExitCode {
+fn comecar(registro: Option<Registro>) -> ExitCode {
+    // Antes de qualquer janela: o Windows lê o AppUserModelID ao criar o botão na barra de tarefas.
+    if let Err(erro) = conversa_sistema::processo::marcar_aumid(conversa::AUMID) {
+        tracing::warn!(%erro, "o AppUserModelID não foi marcado");
+    }
+    let instancia = match InstanciaUnica::tentar(&conversa::nome_da_instancia()) {
+        Ok(Inicio::Primeira(instancia)) => Some(instancia),
+        Ok(Inicio::JaAberta(outra)) => return repassar(&outra),
+        // Sem a instância única o app ainda abre (melhor que não abrir); fica no registro.
+        Err(erro) => {
+            tracing::warn!(%erro, "a instância única não ligou: o app abre sem ela");
+            None
+        }
+    };
+    rodar(registro, instancia.as_ref())
+}
+
+/// Já há um Conversa aberto nesta sessão do Windows: os argumentos vão para ele, que vem para a
+/// frente, e esta instância sai sem montar o núcleo (nenhum socket, nenhuma janela).
+fn repassar(outra: &OutraInstancia) -> ExitCode {
+    let argumentos: Vec<String> = std::env::args_os()
+        .skip(1)
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
+    match outra.repassar(&argumentos) {
+        Ok(()) => {
+            tracing::info!(
+                argumentos = argumentos.len(),
+                "o Conversa já estava aberto nesta sessão: a janela dele vem para a frente"
+            );
+            ExitCode::SUCCESS
+        }
+        Err(erro) => {
+            tracing::warn!(%erro, "o Conversa já estava aberto nesta sessão e não atendeu: esta instância sai");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// A primeira instância: a janela de mensagens dela (`instancia`) é atendida pelo laço do Iron,
+/// nesta mesma thread, e o pedido de outra instância volta à tela pelo `Poster`.
+fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> ExitCode {
     // O tokio nas threads dele: rede, disco e o que espera nunca rodam na thread da tela.
     let rt = match tokio::runtime::Builder::new_multi_thread()
         .enable_all()
@@ -51,7 +94,15 @@ fn rodar(registro: Option<Registro>) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let resultado = conversa::app_com(nucleo).and_then(|app| app.run());
+    let resultado = conversa::app_com(nucleo).and_then(|app| {
+        if let Some(instancia) = instancia {
+            let poster = app.ui.poster();
+            instancia.ao_receber(move |argumentos| {
+                poster.post(move |ui| conversa::generated::principal::abrir_de_novo(ui, argumentos));
+            });
+        }
+        app.run()
+    });
     rt.shutdown_timeout(ESPERA_NO_FIM);
     match resultado {
         Ok(()) => {

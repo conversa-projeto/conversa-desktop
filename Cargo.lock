@@ -911,6 +911,7 @@ dependencies = [
  "conversa-dados",
  "conversa-rede",
  "conversa-registro",
+ "conversa-sistema",
  "conversa-testes",
  "iron",
  "iron-build",
@@ -922,6 +923,7 @@ dependencies = [
  "tokio",
  "tracing",
  "unicode-segmentation",
+ "windows",
 ]
 
 [[package]]
@@ -1020,6 +1022,10 @@ dependencies = [
 [[package]]
 name = "conversa-sistema"
 version = "0.1.0"
+dependencies = [
+ "tracing",
+ "windows",
+]
 
 [[package]]
 name = "conversa-testes"
