@@ -393,9 +393,9 @@
 - [ ] **Teste:** ⚠️ 👤 com o token invalidado, o celular volta a receber push (precisa do celular do responsável com o Conversa) ⛔ espera o responsável (o celular dele com o Conversa)
 
 ### 2.5 Cadastro (FC-203, AUT-02)
-- [ ] Tela "Crie sua conta" com os limites (nome 100, login 50, e-mail 100) (K `feature/auth` `CadastroViewModel.kt` + teste; W `components/RegisterForm.vue`)
-- [ ] `PUT /usuario {nome, login, email, senha}`; e-mail duplicado (hoje 500 com a mensagem do Postgres: S7) → "E-mail já cadastrado"; a senha não vai para o registro
-- [ ] **Teste:** cadastro novo entra; duplicado mostra o texto (teste com o *fake* e no servidor de desenvolvimento)
+- [x] Tela "Crie sua conta" com os limites (nome 100, login 50, e-mail 100) (K `feature/auth` `CadastroViewModel.kt` + teste; W `components/RegisterForm.vue`) ✔ 9802a98 (registro `2026-11-10-14`): o `frmCadastro` (`forms/cadastro/cadastro.json`), o mesmo cartão do login, com o `max_length` de cada campo, a ajuda "Pelo menos 4 caracteres." e o erro no cartão; as conferências do Kotlin no `conversa-modelo` (`cadastro.rs`); o Enter passa de campo e, na senha, cadastra; a conta criada volta ao login com o usuário e "Conta criada com sucesso!" (`success_soft`, cor nova da paleta)
+- [x] `PUT /usuario {nome, login, email, senha}`; e-mail duplicado (hoje 500 com a mensagem do Postgres: S7) → "E-mail já cadastrado"; a senha não vai para o registro ✔ 9802a98: o `AutenticacaoRepositorio::cadastrar` manda os campos cortados nos limites; o registro só leva o login (nem a senha nem o e-mail); o 500 com "email" no texto vira o `ErroCadastro::EmailJaCadastrado`, e o resto volta com o texto do servidor
+- [ ] **Teste:** cadastro novo entra; duplicado mostra o texto (teste com o *fake* e no servidor de desenvolvimento) — com o *fake* ✔ 9802a98 (`conversa-dados/tests/cadastro.rs`, 4; `login_registro.rs`; `app/rust/tests/tela_de_cadastro.rs`, 4 sem janela; todos provocados; capturas do exemplo `tela_de_login`); 👤 falta o servidor de desenvolvimento (cria uma conta de teste: no fecho da Etapa 2, 2.31)
 
 ### 2.6 Lista de conversas (FC-204, CON-01)
 - [ ] Regras em `conversa-modelo` (K `core/model` `ListaConversas.kt` + `ListaConversasTest.kt`): ordem fixadas por `fixada_ordem`, depois `mensagem_id` desc; título `descricao || nome || "Conversa #id"`
@@ -517,7 +517,7 @@
 - [ ] **Teste:** 👤 o Narrador lê "Conversa em grupo" (alguém ouve o Narrador)
 
 ### 2.26 Cadastro fechado (FC-220, AUT-02)
-- [ ] `GET /cadastro` → `{aberto}` (pública) antes de mostrar "Não tem conta? Criar conta"; fechado, o link some
+- [x] `GET /cadastro` → `{aberto}` (pública) antes de mostrar "Não tem conta? Criar conta"; fechado, o link some ✔ 9802a98 (feito com a 2.5): o login pergunta ao abrir e ao trocar de servidor; sem resposta, o link fica; teste sem janela `com_o_cadastro_fechado_o_criar_conta_some` (provocado)
 - [ ] **Teste:** com o cadastro fechado no servidor de desenvolvimento, o link não aparece (reabrir o cadastro depois)
 
 ### 2.27 Bots de IA (FC-221, CON-16)
@@ -539,6 +539,7 @@
 
 ### 2.31 Fecho da Etapa 2
 - [ ] Fazer o **Teste** pendente da 1.9 (token invalidado → socket fechado e login), agora com o FC-202: com o servidor falso, feito na 2.4 (`d3f3ef9`); falta 👤 o mesmo com o servidor de desenvolvimento (invalidar o token de uma conta de teste) e o push do celular (2.4)
+- [ ] 👤 Com o servidor de desenvolvimento: um cadastro novo e um repetido (2.5), e o cadastro fechado esconde o link (2.26; reabrir depois). Com o servidor falso, feitos (`9802a98`)
 - [ ] Segurança (FC-958, Q.2): a senha não aparece no registro nem no disco (2.2, 2.5); o 401 fecha o socket antes de tudo (2.4); só a conversa aberta no 63 (2.16); registrar no histórico com os testes
 - [ ] Acessibilidade (FC-951, Q.3): 👤 login e lista de conversas só pelo teclado e com o Narrador (alguém ouve)
 - [ ] Doc 05: marcar o que a etapa entrega, com evidência
