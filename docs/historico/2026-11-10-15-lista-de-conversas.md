@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-204 (e partes da FC-208, FC-218, FC-219 e FC-224); TODO 2.6, a 2.24, a 2.25 e a primeira parte da 2.11; CON-01; S16, S17. Iron: IR-34 (nova, P3)
 - **Branch:** `iron`
-- **Commits:** a preencher; as marcas do TODO no commit seguinte
+- **Commits:** `c4d03c8`; as marcas do TODO no commit seguinte
 
 ## Contexto
 É o sexto item da Etapa 2: a lista de conversas à esquerda, assim que a conta abre.

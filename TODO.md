@@ -398,12 +398,13 @@
 - [ ] **Teste:** cadastro novo entra; duplicado mostra o texto (teste com o *fake* e no servidor de desenvolvimento) — com o *fake* ✔ 9802a98 (`conversa-dados/tests/cadastro.rs`, 4; `login_registro.rs`; `app/rust/tests/tela_de_cadastro.rs`, 4 sem janela; todos provocados; capturas do exemplo `tela_de_login`); 👤 falta o servidor de desenvolvimento (cria uma conta de teste: no fecho da Etapa 2, 2.31)
 
 ### 2.6 Lista de conversas (FC-204, CON-01)
-- [ ] Regras em `conversa-modelo` (K `core/model` `ListaConversas.kt` + `ListaConversasTest.kt`): ordem fixadas por `fixada_ordem`, depois `mensagem_id` desc; título `descricao || nome || "Conversa #id"`
-- [ ] Prévia como o web: `@Nome`, `Código (linguagem)`, "Sem mensagens", resumo por tipo, nunca caminho de arquivo (S16: prévia montada no cliente)
-- [ ] Hora: hoje `HH:mm`, "Ontem", `dd/MM/aa`, comparando a **data** (FMX #82); contador oculto nas arquivadas
-- [ ] Tela: do banco local, numa `VirtualList` com um form de item; `GET /conversas`; bolinha de presença, alfinete, pontinhos de digitando (K `feature/conversas` `ConversasViewModel.kt`; W `components/ChatSidebar.vue`)
-- [ ] **Teste:** testes de ordem e prévia portados do Kotlin
-- [ ] **Teste:** comparação lado a lado com o web nos casos do doc 03 CON-01 (capturas dos dois)
+- [x] Regras em `conversa-modelo` (K `core/model` `ListaConversas.kt` + `ListaConversasTest.kt`): ordem fixadas por `fixada_ordem`, depois `mensagem_id` desc; título `descricao || nome || "Conversa #id"` ✔ c4d03c8: `conversa-modelo/src/lista.rs` (o título já estava no `Conversa::titulo`)
+- [x] Prévia como o web: `@Nome`, `Código (linguagem)`, "Sem mensagens", resumo por tipo, nunca caminho de arquivo (S16: prévia montada no cliente) ✔ c4d03c8: `PreviaConversa` e o `texto.rs` (menção e bloco de código, sem `regex`); anexo e chamada aparecem como "Anexo ou chamada"
+- [x] Hora: hoje `HH:mm`, "Ontem", `dd/MM/aa`, comparando a **data** (FMX #82); contador oculto nas arquivadas ✔ c4d03c8: `rotulo_data` com o fuso local na tela; `nao_lidas_na_lista`
+- [x] Tela: do banco local, numa `VirtualList` com um form de item; `GET /conversas`; bolinha de presença, alfinete, pontinhos de digitando (K `feature/conversas` `ConversasViewModel.kt`; W `components/ChatSidebar.vue`) ✔ c4d03c8: o `ConversasRepositorio` segue o banco; o `frmConversas` (`forms/conversas/conversas.json`) com a linha toda no form, o avatar do app no modelo da linha; o vazio e o erro pelo `PainelDeEstado` (o título do erro curto, IR-34). A presença chega na 2.15 e o digitando e o gravando com o socket (2.7): a tela já os mostra (`definir_sinais`). A foto do avatar entra na Etapa 4, e o clique que abre a conversa na Etapa 3 (FC-300)
+- [x] **Teste:** testes de ordem e prévia portados do Kotlin ✔ c4d03c8: `lista.rs` (7) e `texto.rs` (6); mais 6 do núcleo (`conversa-dados/tests/conversas.rs`), 3 de unidade e 4 de tela sem janela (`app/rust/tests/lista_de_conversas.rs`); 8 provocações pegas
+- [ ] **Teste:** comparação lado a lado com o web nos casos do doc 03 CON-01 (capturas dos dois) 👤 as do desktop estão no exemplo `lista_de_conversas` (`--capturas`); falta a do web e a conferência
+- [ ] Refazer a captura `lista-erro` depois da correção do título (IR-34) ⛔ em 2026-11-10 a sessão do Windows ficou lenta depois da espera, e a janela do exemplo não aparecia (registro `2026-11-10-15`); refazer com a máquina normal
 
 ### 2.7 Lista em tempo real (FC-205, CON-13)
 - [ ] `ConversasRepositorio` (K `core/data` `ConversasRepositorio.kt`): WS 2, 3, 40 e 61, envio e leitura atualizam sem *spinner*; conversa que o usuário deixou sai da lista
@@ -428,7 +429,7 @@
 - [ ] **Teste:** reordenar no desktop aparece no web; erro do servidor (*fake*) volta a ordem
 
 ### 2.11 Arquivar (FC-208, CON-04)
-- [ ] `PATCH /conversa/arquivada {conversa, arquivada}`; seção "Arquivadas (N)" (K `core/model` `ListaConversas.kt`)
+- [ ] `PATCH /conversa/arquivada {conversa, arquivada}`; seção "Arquivadas (N)" (K `core/model` `ListaConversas.kt`) — a seção recolhível já veio com a 2.6 (c4d03c8); falta o `PATCH`
 - [ ] Arquivada não notifica, não toca som, não conta e fecha o toast existente (regra no núcleo; toast e som são da Etapa 5)
 - [ ] **Teste:** mensagem numa arquivada não gera toast nem som (teste com *fake*)
 - [ ] **Teste:** 👤 a mesma conferência à mão, depois da Etapa 5 (alguém confere que não há toast nem som)
@@ -509,11 +510,11 @@
 - [ ] **Teste:** trocar no desktop aparece no web (e o WS 40 atualiza o outro lado) — o emoji agora; a imagem ⛔ com o FC-400
 
 ### 2.24 Seção "Chamadas (N)" na lista (FC-218, CON-01)
-- [ ] Conversas `chamada:true` não fixadas nem arquivadas, recolhível, antes de "Arquivadas"; com termo no filtro, tudo junto (K `core/model` `ListaConversas.kt`)
-- [ ] **Teste:** teste da montagem das seções
+- [x] Conversas `chamada:true` não fixadas nem arquivadas, recolhível, antes de "Arquivadas"; com termo no filtro, tudo junto (K `core/model` `ListaConversas.kt`) ✔ c4d03c8 (feito com a 2.6): `separar_secoes` e o cabeçalho no form; o "com termo, tudo junto" entra com o filtro (2.9)
+- [x] **Teste:** teste da montagem das seções ✔ c4d03c8: `lista.rs` `as_secoes_chamadas_e_arquivadas`, `telas/conversas` `as_secoes_ficam_no_fim_fechadas_e_abrem_com_as_conversas_delas` e o clique no teste de tela
 
 ### 2.25 Ícone de grupo na lista (FC-219, CON-01)
-- [ ] Ícone de pessoas com o nome acessível "Conversa em grupo" no lugar da etiqueta "Grupo"
+- [x] Ícone de pessoas com o nome acessível "Conversa em grupo" no lugar da etiqueta "Grupo" ✔ c4d03c8 (feito com a 2.6): o `icoGrupo` (`fluent:people`, dica "Conversa em grupo")
 - [ ] **Teste:** 👤 o Narrador lê "Conversa em grupo" (alguém ouve o Narrador)
 
 ### 2.26 Cadastro fechado (FC-220, AUT-02)
@@ -1487,6 +1488,7 @@
 
 ### 9.5 Avisos de terceiros (FC-907, DSK-32)
 - [ ] Lista das licenças dos crates e binários (libwebrtc BSD-3, crates da LiveKit Apache-2.0, figurinhas Noto CC BY 4.0, OpenStreetMap…), gerada a partir do `Cargo.lock` (ferramenta a escolher), no "Sobre" e no instalador (doc 07 D19); com o `LICENSE.md` inteiro do binário da libwebrtc (FFmpeg LGPL, OpenH264 e os outros 24: condição da exceção do ADR 0004)
+- [ ] Os pacotes de ícones que o "Gerar código" grava em `app/assets/icons/` (o Fluent, MIT, desde a 2.6, com o cabeçalho da licença no `fluent.txt`) nos avisos de terceiros
 - [ ] Antes do primeiro instalador publicado: rever as patentes do H.264 (OpenH264 compilado do código, sem a licença de patentes da Cisco) e a libwebrtc própria sem H.264 (ADR 0004)
 - [ ] **Teste:** toda dependência do `cargo deny list` aparece no "Sobre"
 
