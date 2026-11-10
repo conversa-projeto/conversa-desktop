@@ -42,7 +42,15 @@ fn rodar(registro: Option<Registro>) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let nucleo = Nucleo::montar(rt.handle().clone(), ConfigDoNucleo { registro });
+    // O núcleo: as preferências (o servidor salvo), o TLS do sistema e o cliente HTTP.
+    let nucleo = match Nucleo::montar(rt.handle().clone(), ConfigDoNucleo::do_sistema(registro)) {
+        Ok(nucleo) => nucleo,
+        Err(erro) => {
+            tracing::error!(%erro, "o núcleo não montou");
+            rt.shutdown_timeout(ESPERA_NO_FIM);
+            return ExitCode::FAILURE;
+        }
+    };
     let resultado = conversa::app_com(nucleo).and_then(|app| app.run());
     rt.shutdown_timeout(ESPERA_NO_FIM);
     match resultado {

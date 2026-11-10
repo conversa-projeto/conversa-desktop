@@ -66,8 +66,10 @@ fn a_tela_mostra_o_registro_e_fechar_encerra_a_ponte() {
         rt.handle().clone(),
         ConfigDoNucleo {
             registro: Some(registro.clone()),
+            ..ConfigDoNucleo::default()
         },
-    );
+    )
+    .expect("núcleo");
     let mut app = conversa::app_com(nucleo).expect("o app abre");
     let ui = &mut app.ui;
 
@@ -131,8 +133,10 @@ fn registro_vazio_mostra_o_vazio() {
         rt.handle().clone(),
         ConfigDoNucleo {
             registro: Some(registro),
+            ..ConfigDoNucleo::default()
         },
-    );
+    )
+    .expect("núcleo");
     let mut app = conversa::app_com(nucleo).expect("o app abre");
     let ui = &mut app.ui;
     abrir(ui);

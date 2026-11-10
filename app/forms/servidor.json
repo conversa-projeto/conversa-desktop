@@ -1,0 +1,89 @@
+{
+  "iron": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmServidor",
+    "caption": "Conversa",
+    "border_style": "single",
+    "key_preview": true,
+    "on_show": "form_show",
+    "width": 520,
+    "height": 360,
+    "padding": 24,
+    "fill": "superficie",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Label",
+        "name": "lblTitulo",
+        "text": "Endereço do servidor",
+        "height": 28,
+        "align": "top",
+        "style": "heading"
+      },
+      {
+        "class": "Label",
+        "name": "lblExplicacao",
+        "text": "Informe o endereço do servidor Conversa. Ex.: o endereço que você usa no navegador.",
+        "wrap": true,
+        "color": "texto_secundario",
+        "height": 40,
+        "align": "top",
+        "margins": [0, 4, 0, 0]
+      },
+      {
+        "class": "Edit",
+        "name": "edtEndereco",
+        "placeholder": "conversa.empresa.com.br",
+        "on_change": "edtEndereco_change",
+        "align": "top",
+        "margins": [0, 16, 0, 0],
+        "on_key_down": "edtEndereco_key_down"
+      },
+      {
+        "class": "Label",
+        "name": "lblNormalizado",
+        "color": "texto_secundario",
+        "align": "top",
+        "margins": [0, 6, 0, 0]
+      },
+      {
+        "class": "Layout",
+        "name": "lytBotoes",
+        "height": 32,
+        "align": "bottom",
+        "margins": [0, 16, 0, 0],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnSalvar",
+            "text": "Salvar",
+            "width": 120,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "accent",
+            "on_click": "btnSalvar_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnTestar",
+            "text": "Testar conexão",
+            "width": 140,
+            "align": "right",
+            "style": "flat",
+            "text_color": "texto_secundario",
+            "on_click": "btnTestar_click"
+          }
+        ]
+      },
+      {
+        "class": "Label",
+        "name": "lblAviso",
+        "v_align": "leading",
+        "wrap": true,
+        "align": "client",
+        "margins": [0, 12, 0, 0]
+      }
+    ]
+  }
+}

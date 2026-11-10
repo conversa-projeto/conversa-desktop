@@ -941,8 +941,13 @@ version = "0.1.0"
 name = "conversa-dados"
 version = "0.1.0"
 dependencies = [
+ "conversa-rede",
  "conversa-registro",
+ "conversa-sessao",
+ "conversa-testes",
+ "tempfile",
  "tokio",
+ "tracing",
 ]
 
 [[package]]

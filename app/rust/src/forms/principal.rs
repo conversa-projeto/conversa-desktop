@@ -7,7 +7,8 @@
 #[allow(unused_imports)]
 use iron::prelude::*;
 
-use crate::generated::FrmPrincipal;
+use crate::generated::{FrmPrincipal, servidor};
+use crate::telas;
 
 /// Os itens do menu da bandeja (`menu_items` do `trayIcone` em `forms/principal.json`).
 pub const MENU_ABRIR: &str = "Abrir Conversa";
@@ -15,7 +16,10 @@ pub const MENU_SAIR: &str = "Sair do Conversa";
 
 /// O estado do form: cada janela aberta dele tem o seu (`self.data`).
 #[derive(Default)]
-pub struct Data {}
+pub struct Data {
+    /// O assistente do servidor já foi conferido (mostrar de novo, pela bandeja, não reabre).
+    assistente_visto: bool,
+}
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
 #[allow(non_snake_case)]
@@ -41,5 +45,31 @@ impl FrmPrincipal {
     fn trazer_para_frente(&self, ui: &mut Ui) {
         // Já aberto, o `show` só traz para a frente.
         let _ = ui.show(self.form.id);
+    }
+
+    /// Ao mostrar a janela pela primeira vez: sem servidor salvo, o assistente do servidor
+    /// (TODO 1.13). Fechar o assistente sem salvar fecha o app, como voltar da primeira tela no
+    /// Kotlin: sem o servidor, nada funciona.
+    pub fn form_show(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if self.data.assistente_visto {
+            return;
+        }
+        self.data.assistente_visto = true;
+        let Some(nucleo) = telas::nucleo(ui) else {
+            return; // os testes de tela sem o núcleo
+        };
+        if nucleo.servidor().atual().is_some() {
+            return;
+        }
+        let principal = self.form.id;
+        let aberto = servidor::abrir_assistente(ui, move |ui, salvo| {
+            if !salvo {
+                tracing::info!("o assistente do servidor fechou sem salvar: o app fecha");
+                ui.close(principal);
+            }
+        });
+        if let Err(erro) = aberto {
+            tracing::error!(%erro, "o assistente do servidor não abriu");
+        }
     }
 }

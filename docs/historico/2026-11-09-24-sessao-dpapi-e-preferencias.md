@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 1.12; FC-111; DSK-23, DSK-38, DSK-40; doc 07 D13
 - **Branch:** `iron`
-- **Commits:** _(preencher)_
+- **Commits:** `7b222a4`
 
 ## Contexto
 O `conversa-sessao` estava vazio, só com o teste das regras de dependência. As referências, do Kotlin:

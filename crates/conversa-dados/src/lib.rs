@@ -9,9 +9,11 @@
 
 mod canais;
 mod nucleo;
+mod servidor;
 
 pub use canais::{CAPACIDADE_EVENTOS, Estado, Eventos};
-pub use nucleo::{ConfigDoNucleo, Nucleo};
+pub use nucleo::{ConfigDoNucleo, ErroDoNucleo, Nucleo};
+pub use servidor::{ServidorRepositorio, TrocaDeServidor};
 
 #[cfg(test)]
 mod regras {

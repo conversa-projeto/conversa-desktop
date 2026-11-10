@@ -2,8 +2,65 @@
 //! núcleo diz o que houve (tipos, sem texto de tela); daqui sai o que a pessoa lê e o que ela
 //! pode fazer.
 
-use conversa_rede::ErroApi;
 use conversa_rede::tls::{CertificadoRecusado, MotivoDoCertificado};
+use conversa_rede::{ErroApi, ResultadoDoTeste, ServerConfig};
+
+use crate::telas::servidor::AvisoDoServidor;
+
+/// O aviso do assistente do servidor (TODO 1.13; os textos do Kotlin, `servidor_aviso_*`) e se é
+/// um erro (a cor dele). O certificado recusado traz a mensagem e o guia do [`certificado_recusado`].
+pub fn aviso_do_servidor(aviso: &AvisoDoServidor) -> (String, bool) {
+    let resultado = match aviso {
+        AvisoDoServidor::EnderecoInvalido => return (iron::tr("Endereço inválido."), true),
+        AvisoDoServidor::NaoGravou => {
+            return (iron::tr("Não foi possível salvar o endereço. Tente de novo."), true);
+        }
+        AvisoDoServidor::Teste { servidor, resultado } => (servidor, resultado),
+    };
+    match resultado {
+        (_, ResultadoDoTeste::Conversa) => (iron::tr("Conexão OK: é um servidor Conversa."), false),
+        (_, ResultadoDoTeste::SemTls) => (
+            iron::tr("O Conversa só conecta com segurança (HTTPS). Use o endereço com https://."),
+            true,
+        ),
+        (_, ResultadoDoTeste::NaoEConversa) => {
+            (iron::tr("O endereço respondeu, mas não é um servidor Conversa."), true)
+        }
+        (servidor, ResultadoDoTeste::Certificado(recusa)) => {
+            let aviso = certificado_recusado(recusa, &servidor_e_porta(servidor));
+            let texto = match aviso.guia {
+                Some(guia) => format!("{}\n\n{}", aviso.mensagem, guia),
+                None => aviso.mensagem,
+            };
+            (texto, true)
+        }
+        (_, ResultadoDoTeste::HostNaoEncontrado) => {
+            (iron::tr("Endereço não encontrado. Confira o nome ou o IP."), true)
+        }
+        (_, ResultadoDoTeste::Indisponivel) => (
+            iron::tr("O servidor está fora do ar. Tente de novo em instantes."),
+            true,
+        ),
+        (_, ResultadoDoTeste::SemResposta) => (
+            iron::tr("O servidor não respondeu a tempo. Verifique a rede e o endereço."),
+            true,
+        ),
+        (_, ResultadoDoTeste::SemConexao(_)) => (
+            iron::tr("Não foi possível conectar. Verifique a rede e o endereço."),
+            true,
+        ),
+    }
+}
+
+/// O servidor como a pessoa o reconhece: o nome (ou o IP) e a porta, sem o esquema e o caminho.
+fn servidor_e_porta(servidor: &ServerConfig) -> String {
+    let base = servidor.base();
+    let nome = base.host_str().unwrap_or_default();
+    match base.port() {
+        Some(porta) => format!("{nome}:{porta}"),
+        None => nome.to_owned(),
+    }
+}
 
 /// O texto da tela para um erro da API (TODO 1.9, FC-109; os do Kotlin, `mensagemAmigavel`).
 /// O texto do servidor entra quando é para a pessoa ("Senha incorreta!", "Você não tem permissão
@@ -198,5 +255,43 @@ mod testes {
             erro_api(&erros[5], "conversa.exemplo").contains("conversa.exemplo"),
             "o certificado diz o endereço"
         );
+    }
+
+    #[test]
+    fn cada_aviso_do_servidor_tem_o_seu_texto() {
+        let servidor = ServerConfig::a_partir_de("https://conversa.exemplo:8443/api").expect("válido");
+        let teste = |resultado| AvisoDoServidor::Teste {
+            servidor: servidor.clone(),
+            resultado,
+        };
+        let avisos = [
+            AvisoDoServidor::EnderecoInvalido,
+            AvisoDoServidor::NaoGravou,
+            teste(ResultadoDoTeste::Conversa),
+            teste(ResultadoDoTeste::SemTls),
+            teste(ResultadoDoTeste::NaoEConversa),
+            teste(ResultadoDoTeste::Certificado(recusa(
+                MotivoDoCertificado::AutoridadeDesconhecida,
+            ))),
+            teste(ResultadoDoTeste::HostNaoEncontrado),
+            teste(ResultadoDoTeste::Indisponivel),
+            teste(ResultadoDoTeste::SemResposta),
+            teste(ResultadoDoTeste::SemConexao("connection refused".into())),
+        ];
+        let mut textos = std::collections::BTreeSet::new();
+        for aviso in &avisos {
+            let (texto, erro) = aviso_do_servidor(aviso);
+            assert!(!texto.is_empty(), "{aviso:?}");
+            // O motivo técnico vai para o registro, não para a tela.
+            assert!(!texto.contains("connection refused"), "{aviso:?}: {texto}");
+            assert_eq!(erro, *aviso != teste(ResultadoDoTeste::Conversa), "{aviso:?}");
+            textos.insert(texto);
+        }
+        assert_eq!(textos.len(), avisos.len(), "dois avisos com o mesmo texto: {textos:#?}");
+        // O certificado: o servidor com a porta (sem o esquema nem o caminho) e o guia do mkcert.
+        let (certificado, _) = aviso_do_servidor(&avisos[5]);
+        assert!(certificado.contains("conversa.exemplo:8443"), "{certificado}");
+        assert!(!certificado.contains("https://"), "{certificado}");
+        assert!(certificado.contains("mkcert -CAROOT"), "{certificado}");
     }
 }

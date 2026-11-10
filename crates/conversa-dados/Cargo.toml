@@ -10,7 +10,15 @@ publish = false
 
 [dependencies]
 conversa-registro.workspace = true
+# O servidor configurado e o cliente HTTP do núcleo (TODO 1.13).
+conversa-rede.workspace = true
+# As preferências, onde fica o endereço do servidor (TODO 1.12 e 1.13).
+conversa-sessao.workspace = true
 tokio = { workspace = true, features = ["rt", "sync"] }
+tracing.workspace = true
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["macros", "rt"] }
+# O servidor HTTP falso (o teste da troca de servidor, TODO 1.13).
+conversa-testes.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "time"] }

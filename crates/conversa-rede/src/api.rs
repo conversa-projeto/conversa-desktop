@@ -8,7 +8,7 @@
 
 use serde::de::DeserializeOwned;
 
-use crate::dto::{CadastroDto, CadastroRequisicao, LoginRequisicao, LoginResposta, UsuarioDto};
+use crate::dto::{CadastroDto, CadastroRequisicao, LoginRequisicao, LoginResposta, RecursosDto, UsuarioDto};
 use crate::erro::{ErroApi, Rota};
 use crate::http::{ClienteHttp, FalhaHttp, Method, Requisicao};
 
@@ -64,6 +64,17 @@ impl ConversaApi {
             Ok(Requisicao::api(Method::GET, "usuario/permissoes")),
         )
         .await
+    }
+
+    // --- Sistema (doc 01 §13) ---
+
+    /// `GET /recursos` (§13.3; linha 75 do §4): o que está configurado no servidor (a transcrição,
+    /// a IA de conversa e a base de conhecimento), para qualquer conta. Diz se está configurado,
+    /// não se responde. Quem guarda e mostra é o FC-419; `conhecimento` não quer dizer `ia`
+    /// (pegadinha 102).
+    pub async fn recursos(&self) -> Result<RecursosDto, ErroApi> {
+        self.json(Rota::Autenticada, Ok(Requisicao::api(Method::GET, "recursos")))
+            .await
     }
 
     // --- Por baixo ---

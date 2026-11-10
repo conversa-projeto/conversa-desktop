@@ -28,6 +28,11 @@
       "name": "frmComponentes",
       "file": "forms/componentes.json",
       "auto_create": false
+    },
+    {
+      "name": "frmServidor",
+      "file": "forms/servidor.json",
+      "auto_create": false
     }
   ],
   "theme": "Windows 11 Light",

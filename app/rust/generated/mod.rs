@@ -23,10 +23,14 @@ pub mod estado;
 #[path = "../src/forms/componentes.rs"]
 pub mod componentes;
 
+#[path = "../src/forms/servidor.rs"]
+pub mod servidor;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
     ui.register_form_class("frmPrincipal", FrmPrincipal::bind);
+    ui.register_handler("frmPrincipal.form_show", form_handler(FrmPrincipal::form_show));
     ui.register_handler(
         "frmPrincipal.trayIcone_click",
         form_handler(FrmPrincipal::trayIcone_click),
@@ -87,5 +91,24 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmComponentes.btnConteudo_click",
         form_handler(FrmComponentes::btnConteudo_click),
+    );
+    ui.register_form_class("frmServidor", FrmServidor::bind);
+    ui.register_handler("frmServidor.form_show", form_handler(FrmServidor::form_show));
+    ui.register_handler("frmServidor.form_key_down", form_handler(FrmServidor::form_key_down));
+    ui.register_handler(
+        "frmServidor.edtEndereco_change",
+        form_handler(FrmServidor::edtEndereco_change),
+    );
+    ui.register_handler(
+        "frmServidor.edtEndereco_key_down",
+        form_handler(FrmServidor::edtEndereco_key_down),
+    );
+    ui.register_handler(
+        "frmServidor.btnSalvar_click",
+        form_handler(FrmServidor::btnSalvar_click),
+    );
+    ui.register_handler(
+        "frmServidor.btnTestar_click",
+        form_handler(FrmServidor::btnTestar_click),
     );
 }

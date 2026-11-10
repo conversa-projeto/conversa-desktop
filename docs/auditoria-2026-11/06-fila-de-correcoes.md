@@ -252,6 +252,13 @@
   - **Fazer:** um campo só, "Endereço do servidor" (sem `/api` e sem `:443`); derivar `<base>/api/`, `wss://host[:porta]/ws/` (barra final obrigatória: `/ws` recebe 301, que o cliente não segue) e `<base>/webrtc/`; "Testar conexão": rota protegida sem token → 401 com `{error}` (é um Conversa), HTML (não é a API), erro de TLS (certificado não confiável, com o guia do mkcert); `GET /recursos` para saber o que o servidor tem (FC-419); assistente na primeira execução e aba "Servidor" (FC-804); trocar de servidor = sair da conta.
   - **Aceite:** testes da derivação (`https://x` → `wss://x/ws/`; `http://x:8080` → `ws://x:8080/ws/`; barra final; `:443` removido); trocar o servidor reconfigura REST, WebSocket e mídia sem reiniciar.
   - **Ref.:** doc 07 §3.1; K `core/network` `ServerConfig.kt` (+ `ServerConfigTest.kt`); K `feature/auth` `ServidorViewModel.kt`; WIN-01.
+  - **Como ficou (2026-11-09, registro `2026-11-09-25`):**
+    - `ServerConfig` no `conversa-rede` (`servidor.rs`), com a derivação do Kotlin. Recusa também o espaço no meio e o usuário/senha no endereço;
+    - "Testar conexão" (`testar_servidor`): só o 401 com `error` é um Conversa. **Diferente do Kotlin:** o `http://` não é testado (`SemTls`), sem *fallback* para HTTP e sem confiar no certificado na primeira vez; o certificado recusado dá o motivo e o guia do mkcert;
+    - `ConversaApi::recursos` (`GET /recursos`), para o FC-419;
+    - o endereço fica no `ServidorRepositorio` (`conversa-dados`), a fonte única. O REST lê a base a cada requisição; o WebSocket (FC-112) e a mídia assinam a troca;
+    - o assistente do primeiro uso é o `frmServidor` com o `ServidorViewModel`, aberto pela janela principal quando não há servidor; fechar sem salvar fecha o app. A aba "Servidor" fica no FC-804;
+    - "trocar de servidor = sair da conta" espera o "Sair da conta" do FC-202 (TODO 2.4): o `salvar` já diz quando o servidor é outro (`TrocaDeServidor::Outro`).
 
 - [ ] **FC-106 · TLS correto** — P0 · F0 · `conversa-rede` · depende de: FC-118
   - **Fazer:** `rustls` com as raízes do sistema (o verificador escolhido no FC-118), para a CA do mkcert valer no desenvolvimento; **proibido** aceitar qualquer certificado (nenhum `danger_accept_invalid_certs` ou verificador próprio que aceite tudo); certificado não confiável → mensagem clara com o guia do mkcert. O mesmo verificador no `reqwest` e no `tokio-tungstenite`.

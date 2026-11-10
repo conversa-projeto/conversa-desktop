@@ -17,7 +17,13 @@
     "frmExemplo.form_close": 1,
     "frmExemplo.form_show": 1,
     "frmPrincipal.trayIcone_click": 1,
-    "frmPrincipal.trayIcone_menu": 1
+    "frmPrincipal.trayIcone_menu": 1,
+    "frmServidor.btnSalvar_click": 1,
+    "frmServidor.btnTestar_click": 1,
+    "frmServidor.edtEndereco_change": 1,
+    "frmServidor.edtEndereco_key_down": 2,
+    "frmServidor.form_key_down": 2,
+    "frmServidor.form_show": 1
   },
   "languages": {
     "rust": {
@@ -38,8 +44,15 @@
         "frmExemplo/btnRecarregar.on_click": "btnRecarregar_click",
         "frmExemplo/frmExemplo.on_close": "form_close",
         "frmExemplo/frmExemplo.on_show": "form_show",
+        "frmPrincipal/frmPrincipal.on_show": "form_show",
         "frmPrincipal/trayIcone.on_click": "trayIcone_click",
-        "frmPrincipal/trayIcone.on_menu": "trayIcone_menu"
+        "frmPrincipal/trayIcone.on_menu": "trayIcone_menu",
+        "frmServidor/btnSalvar.on_click": "btnSalvar_click",
+        "frmServidor/btnTestar.on_click": "btnTestar_click",
+        "frmServidor/edtEndereco.on_change": "edtEndereco_change",
+        "frmServidor/edtEndereco.on_key_down": "edtEndereco_key_down",
+        "frmServidor/frmServidor.on_key_down": "form_key_down",
+        "frmServidor/frmServidor.on_show": "form_show"
       },
       "handlers": {
         "frmComponentes.bnrAviso_close": {
@@ -106,12 +119,40 @@
           "hash": "b9e4f3080e713924",
           "seen": 1
         },
+        "frmPrincipal.form_show": {
+          "hash": "76ea002342292b66",
+          "seen": 0
+        },
         "frmPrincipal.trayIcone_click": {
           "hash": "0dd6db3251f346c1",
           "seen": 1
         },
         "frmPrincipal.trayIcone_menu": {
           "hash": "81121b4274e177ea",
+          "seen": 1
+        },
+        "frmServidor.btnSalvar_click": {
+          "hash": "218e80b97fe4d1d0",
+          "seen": 1
+        },
+        "frmServidor.btnTestar_click": {
+          "hash": "64985069dd609a92",
+          "seen": 1
+        },
+        "frmServidor.edtEndereco_change": {
+          "hash": "63bb8608f2161eb3",
+          "seen": 1
+        },
+        "frmServidor.edtEndereco_key_down": {
+          "hash": "bc14245a07530e78",
+          "seen": 2
+        },
+        "frmServidor.form_key_down": {
+          "hash": "4c58ce5afb35786c",
+          "seen": 2
+        },
+        "frmServidor.form_show": {
+          "hash": "5cc7ce35d7f2c0e7",
           "seen": 1
         }
       }
@@ -128,7 +169,10 @@
     "btnFaixa",
     "btnPerigo",
     "btnRecarregar",
+    "btnSalvar",
+    "btnTestar",
     "btnVazio",
+    "edtEndereco",
     "estErro",
     "estVazio",
     "frmComponentes",
@@ -136,13 +180,17 @@
     "frmEstado",
     "frmExemplo",
     "frmPrincipal",
+    "frmServidor",
     "lblAvatares",
+    "lblAviso",
     "lblCarregando",
     "lblConteudo",
     "lblDialogos",
     "lblEstado",
     "lblEstados",
+    "lblExplicacao",
     "lblMensagem",
+    "lblNormalizado",
     "lblResposta",
     "lblTitulo",
     "lytAvatares",

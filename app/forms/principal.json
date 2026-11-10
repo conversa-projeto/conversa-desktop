@@ -4,9 +4,9 @@
     "class": "Form",
     "name": "frmPrincipal",
     "caption": "Conversa",
+    "on_show": "form_show",
     "width": 1100,
     "height": 720,
-    "padding": 0,
     "children": [
       {
         "class": "TrayIcon",
