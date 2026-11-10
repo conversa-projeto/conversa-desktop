@@ -34,6 +34,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-09 · [Preservação do FMX no `conversa-desktop`](2026-11-09-02-preservacao-fmx.md) — branch `legado/abril-2026` e tags `legado-v1-final` (`9678749`) e `delphi-nova-base-final` (`b1f5283`) recriadas e enviadas
 - 2026-11-09 · [Nova base Delphi congelada em `delphi/`](2026-11-09-03-delphi-congelado.md) — `git mv` de `app/`, `core/`, `ui/`, testes Delphi, `build/` e `verificar-uses` (37 arquivos) para `delphi/`; `delphi/LEIA.md`; FC-002 concluído
 - 2026-11-09 · [*Workspace* Cargo, toolchain fixa, `cargo-deny` e fim de linha](2026-11-09-06-workspace-cargo.md) — `Cargo.toml` (perfis do Iron), `rust-toolchain.toml` 1.99.0, `rustfmt.toml`, `deny.toml` (licenças do Iron) e `cargo-deny` 0.20.2; `.gitignore` sem o `*.json`/`*.png` global; `.gitattributes` acaba com o `legado/Conversa.dproj` modificado; o Iron entra pela junção `.iron/sdk` do `iron-tool` da worktree
+- 2026-11-10 · [A IDE do Iron reaberta e os registros dela em dia](2026-11-10-03-ide-reaberta.md) — a IDE nova (com o rustup do usuário em dia) refez o código ao abrir e trocou a junção, refeita para a `iron-conversa`; o `code-sync.json` e o `recorded` alcançaram a 1.13; o cache `checked.json` no `.gitignore`
 
 ## Fundação (etapa 1)
 - 2026-10-10 · [Branch `nova-base` e o app atual em `legado/`](2026-10-10-01-nova-base-legado.md) — 261 arquivos com `git mv`; restos locais movidos (nada apagado); `.gitignore` com `**/bin/...` para continuar ignorando os dados do app atual

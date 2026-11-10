@@ -16,6 +16,7 @@
     "frmExemplo.btnRecarregar_click": 1,
     "frmExemplo.form_close": 1,
     "frmExemplo.form_show": 1,
+    "frmPrincipal.form_show": 1,
     "frmPrincipal.trayIcone_click": 1,
     "frmPrincipal.trayIcone_menu": 1,
     "frmServidor.btnSalvar_click": 1,
@@ -120,8 +121,8 @@
           "seen": 1
         },
         "frmPrincipal.form_show": {
-          "hash": "76ea002342292b66",
-          "seen": 0
+          "hash": "d35d8f8f4a74014d",
+          "seen": 1
         },
         "frmPrincipal.trayIcone_click": {
           "hash": "0dd6db3251f346c1",
