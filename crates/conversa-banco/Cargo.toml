@@ -9,3 +9,10 @@ license.workspace = true
 publish = false
 
 [dependencies]
+conversa-modelo.workspace = true
+rusqlite.workspace = true
+time.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+time = { workspace = true, features = ["macros"] }

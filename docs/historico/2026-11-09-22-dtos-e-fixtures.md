@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 1.10 (e duas linhas novas nas 8.18 e 8.19); FC-108; doc 07 D9 e §8 critério 1; S12
 - **Branch:** `iron`
-- **Commits:** _(preencher)_
+- **Commits:** `e8115c8`
 
 ## Contexto
 A 1.8 trouxe só os DTOs da sessão. A 1.10 traz o resto do contrato. As referências:

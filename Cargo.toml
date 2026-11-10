@@ -51,6 +51,9 @@ bytes = "1"
 futures-core = { version = "0.3", default-features = false }
 futures-util = { version = "0.3", default-features = false }
 regex = "1"
+# O banco local (TODO 1.11, doc 07 D12): o SQLite compilado junto (`bundled`), sem depender do
+# sqlite3 do sistema; o `array` dá o `rarray(?)` para as listas de ids nas consultas.
+rusqlite = { version = "0.41", features = ["bundled", "array"] }
 # Rede e TLS (TODO 1.7; as versões do protótipo P2, `ferramentas/prototipo-rede`): o `rustls` com o
 # `ring` e o verificador do sistema. Sem as features padrão, que trazem o aws-lc-rs (C e mais tempo
 # de build); nada de OpenSSL nem de `webpki-roots`.

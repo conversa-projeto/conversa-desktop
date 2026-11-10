@@ -300,6 +300,12 @@
   - **Fazer:** `rusqlite` (`bundled`) em `%LOCALAPPDATA%\Conversa\conversa.db`: conversas, mensagens, conteúdos, reações, usuários e contatos, atividades, histórico de chamadas, fila de envio, rascunhos, resumos, cursor de sincronização (`ate`); migrações versionadas no código; nada de rede.
   - **Aceite:** inserir e ler cada entidade; migração testada a partir de um banco criado na versão anterior (quando houver a segunda); o mesmo esquema do Room do Kotlin, com as diferenças anotadas.
   - **Ref.:** doc 07 D12; K `core/database` `ConversaBanco.kt`, `Entidades.kt`, `Daos.kt`, `MigracoesTest.kt`; FMX #68.
+  - **Como ficou (2026-11-09, registro `2026-11-09-23`):**
+    - `conversa-banco` com o `rusqlite` 0.41 (`bundled`): `Banco::abrir_padrao` em `%LOCALAPPDATA%\Conversa\conversa.db`, com WAL, chaves estrangeiras e `synchronous = FULL` (a mensagem otimista e a fila não se perdem);
+    - o esquema é o do Room na versão 13, com os mesmos nomes; o teste `o_esquema_e_o_do_room_na_versao_13` compara tabela a tabela com o `13.json`. As diferenças estão no `esquema.rs`: a versão começa em 1 e não há a `room_master_table`;
+    - as consultas dos 9 DAOs do Kotlin em `impl Banco`, síncronas (do `tokio`, pelo `spawn_blocking`), e o `ao_mudar` no lugar do `Flow`: depois de cada escrita, as tabelas que mudaram;
+    - as migrações no `PRAGMA user_version`, uma transação por versão. O mecanismo foi testado com uma versão 2 de mentira; o teste com a segunda versão de verdade fica para quando ela existir;
+    - `apagar_tudo` (o "Sair da conta") esvazia as tabelas e faz o `VACUUM`, e o texto apagado não fica no arquivo (teste).
 
 - [ ] **FC-111 · Sessão segura (DPAPI) e preferências** — P0 · F0 · `conversa-sessao` · depende de: FC-101
   - **Fazer:** `SessaoStore` com **só o token**, cifrado por DPAPI (`CryptProtectData`, escopo do usuário; crate `windows`); **nunca a senha**, nem com cifra reversível; `dispositivo_id` salvo por conta e mantido no "Sair da conta"; `exp` do JWT lido para o aviso do FC-202; `PreferenciasStore` em `%APPDATA%\Conversa\preferencias.json` gravado de forma atômica (temporário + renomear).
