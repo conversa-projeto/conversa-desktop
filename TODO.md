@@ -351,10 +351,10 @@
 - [ ] **Teste:** à mão — Win+L, suspender e voltar, desligar a rede e ficar parado: cada evento aparece no registro com a hora (Win+L e suspender travam a sessão: feitos pelo responsável) ⛔ precisa do responsável: procurar "evento do sistema" no registro do dia (registro `2026-11-10-07`)
 
 ### 1.19 Fecho da Etapa 1
-- [ ] Testes (FC-950, seção Q.1): os testes do Kotlin dos itens desta etapa portados; cobertura do núcleo medida e registrada
-- [ ] Segurança (FC-958, seção Q.2): conferir e registrar no histórico, com os testes que provam — registro sem token, senha nem conteúdo (1.4); certificado sempre validado (1.7); só o token, com DPAPI, e nunca a senha (1.12); `cargo deny` limpo
-- [ ] Doc 05: marcar o que a etapa entrega, com evidência (critério 10 do doc 07 §8)
-- [ ] **Teste:** entrega da F0 (doc 07 §7): o app abre com tema, janela e bandeja; registro com redação; preferências; sessão DPAPI; `ConversaApi` tipada; `RealtimeClient` conectando com reconexão; SQLite; o script da 1.3 limpo
+- [x] Testes (FC-950, seção Q.1): os testes do Kotlin dos itens desta etapa portados; cobertura do núcleo medida e registrada ✔ 8ef014d (registro `2026-11-10-08`): 13 dos 16 arquivos de teste do Kotlin da etapa portados (o `MigracoesTest` ⛔ até a segunda versão do esquema; o `PresencaRepositorioTest` e o `AtividadesRepositorioTest` nas Etapas 2 e 8); cobertura do núcleo 92,5% das linhas e 90,2% das regiões (`ferramentas/cobertura.ps1`)
+- [x] Segurança (FC-958, seção Q.2): conferir e registrar no histórico, com os testes que provam — registro sem token, senha nem conteúdo (1.4); certificado sempre validado (1.7); só o token, com DPAPI, e nunca a senha (1.12); `cargo deny` limpo ✔ 8ef014d: a lista da F0 no registro `2026-11-10-08`, com os testes de cada regra (e as entradas de fora validadas: o `WM_COPYDATA` e os avisos do sistema); `cargo deny` "advisories ok, bans ok, licenses ok, sources ok"
+- [x] Doc 05: marcar o que a etapa entrega, com evidência (critério 10 do doc 07 §8) ✔ 8ef014d: "Desktop hoje" com o commit e o teste na célula, e a coluna nova nas tabelas dos DSK; GER-03, GER-07, DSK-09 e DSK-29 ✅; GER-01 e 16 DSK 🟡, com o que falta escrito
+- [x] **Teste:** entrega da F0 (doc 07 §7): o app abre com tema, janela e bandeja; registro com redação; preferências; sessão DPAPI; `ConversaApi` tipada; `RealtimeClient` conectando com reconexão; SQLite; o script da 1.3 limpo ✔ 8ef014d: cada parte com o teste que a prova (registro `2026-11-10-08`); o `conversa.exe` aberto de verdade (janela principal, bandeja e o assistente sem servidor; fechar o assistente fecha o app, saída 0); `verificar.ps1` "Tudo certo" (71 s), 409 testes
 
 ---
 ## Etapa 2 — Sessão, conversas, contatos e presença (F1)
@@ -1543,16 +1543,16 @@
 > Bloco L. Os itens com lugar certo estão nas etapas: FC-953 (registro) na 1.4 e na 8.3; FC-956 (dados locais) na 4.6; FC-955 (matriz de chamadas) na 6.34. Os contínuos ficam aqui e são conferidos no fecho de cada etapa.
 
 ### Q.1 Testes (FC-950)
-- [ ] Escolher a ferramenta de cobertura (a fila deixa "a escolher") e registrar a escolha no histórico ⛔ instalar a ferramenta só com a autorização do responsável
-- [ ] Unitários de DTOs, mapeadores, parsers (WS, datas, código, menções, classificação), regras de domínio, `RealtimeClient`, `SyncManager`, fila de envio, sessão, validação de identificador e máquina de estados da chamada — os testes do Kotlin portados como especificação, cada etapa com os seus
+- [x] Escolher a ferramenta de cobertura (a fila deixa "a escolher") e registrar a escolha no histórico ✔ 8ef014d: a instrumentação do rustc com o `llvm-profdata`/`llvm-cov` do LLVM 23 já instalado (`ferramentas/cobertura.ps1`), sem instalar nada; o `cargo-llvm-cov` só com a autorização do responsável (registro `2026-11-10-08`)
+- [ ] Unitários de DTOs, mapeadores, parsers (WS, datas, código, menções, classificação), regras de domínio, `RealtimeClient`, `SyncManager`, fila de envio, sessão, validação de identificador e máquina de estados da chamada — os testes do Kotlin portados como especificação, cada etapa com os seus (Etapa 1 ✔ 8ef014d: 13 arquivos, registro `2026-11-10-08`)
 - [ ] Telas principais com teste sem janela (`app()` do Iron) e captura pelo `ui_snapshot` (IR-28)
-- [ ] Medir a cobertura no fecho de cada etapa (meta ≥ 70% no núcleo e no gerenciador de chamadas) e registrar no histórico
-- [ ] **Teste:** `cargo test --workspace` limpo a cada commit; a cobertura medida a cada fase
+- [ ] Medir a cobertura no fecho de cada etapa (meta ≥ 70% no núcleo e no gerenciador de chamadas) e registrar no histórico (Etapa 1 ✔ 8ef014d: 92,5% das linhas do núcleo)
+- [ ] **Teste:** `cargo test --workspace` limpo a cada commit; a cobertura medida a cada fase (F0 ✔ 8ef014d)
 
 ### Q.2 Segurança (FC-958)
-- [ ] Lista de conferência por fase, no histórico: nada de token, senha ou conteúdo no registro (teste do FC-953, 1.4); identificador validado (FC-403, 4.5); Mark-of-the-Web (FC-407, 4.10); validação de certificado sempre ligada (FC-106, 1.7); só o token, com DPAPI, e nunca a senha (FC-111, 1.12); vídeo e tela só por ação explícita (testes do gerenciador: nenhuma captura sem o comando, 6.18 e 6.31); DLLs (a da libwebrtc, se houver) carregadas por caminho completo
-- [ ] `cargo deny check` (licenças e avisos de segurança) no fecho de cada etapa
-- [ ] **Teste:** lista de conferência de cada fase registrada no histórico, com os testes que a provam
+- [ ] Lista de conferência por fase, no histórico: nada de token, senha ou conteúdo no registro (teste do FC-953, 1.4); identificador validado (FC-403, 4.5); Mark-of-the-Web (FC-407, 4.10); validação de certificado sempre ligada (FC-106, 1.7); só o token, com DPAPI, e nunca a senha (FC-111, 1.12); vídeo e tela só por ação explícita (testes do gerenciador: nenhuma captura sem o comando, 6.18 e 6.31); DLLs (a da libwebrtc, se houver) carregadas por caminho completo (F0 ✔ 8ef014d, registro `2026-11-10-08`)
+- [ ] `cargo deny check` (licenças e avisos de segurança) no fecho de cada etapa (Etapa 1 ✔ 8ef014d)
+- [ ] **Teste:** lista de conferência de cada fase registrada no histórico, com os testes que a provam (F0 ✔ 8ef014d)
 
 ### Q.3 Acessibilidade (FC-951, DSK-22)
 - [ ] Em cada tela que nascer (desde a Etapa 3; as da Etapa 8 como P1): componentes focáveis, Tab/Shift+Tab, foco visível, nome acessível em todo ícone, contraste AA

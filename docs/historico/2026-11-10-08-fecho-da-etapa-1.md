@@ -4,7 +4,7 @@
 - **Tipo:** documentação e ferramenta (a medida da cobertura)
 - **Itens:** `TODO.md` 1.19, Q.1 (a ferramenta de cobertura e a medida da Etapa 1) e Q.2 (a lista da F0 e o `cargo deny`); FC-950, FC-958; doc 05 ("Desktop hoje"); doc 07 §7 (entrega da F0) e §8 critério 10
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `8ef014d`
 
 ## Contexto
 A Etapa 1 é a F0 do doc 07: o *workspace* com o app Iron vazio, o registro, a sessão, a rede, o tempo real, o banco e os testes. As 1.1 a 1.18 estão feitas; os testes 👤 que dependem do responsável ficaram ⛔ nas linhas deles. O fecho pede:
