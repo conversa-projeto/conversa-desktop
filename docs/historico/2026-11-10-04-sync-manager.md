@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 1.15; FC-113; doc 01 §6.7, §9.8, §10.4, §10.5, §10.10, §10.15, §11.2, §15.1; S3, S17, S47
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `cbdd32d`
 
 ## Contexto
 O núcleo já tinha o banco local (1.11), o cliente HTTP (1.8) e o tempo real (1.14), mas nada que os ligasse: o servidor não guarda fila de eventos, e o que acontece com o socket fechado se perde (§6.7). A 1.15 é a ressincronização a cada conexão e o tratamento dos eventos que mudam o banco. As referências:
