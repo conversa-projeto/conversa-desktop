@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 1.16; FC-114; DSK-29; doc 07 D7, §3.8 e o critério 3 do §8
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `bc9195d`
 
 ## Contexto
 O FMX esperava a rede na thread da tela (FMX #24): com o servidor lento, a janela congelava. A nova base nasceu com a regra (doc 07 D7): rede e disco no runtime do `tokio`, a volta à tela só pelo `Poster::post_to`, e nenhum handler espera rede. A 1.16 confere a regra, põe a checagem de `unwrap`/`expect` no script de verificação e prova com um servidor que não responde.
