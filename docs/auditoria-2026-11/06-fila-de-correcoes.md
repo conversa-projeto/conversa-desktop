@@ -460,6 +460,20 @@
   - **Fazer:** do banco local, numa `VirtualList` com um form de item; `GET /conversas`; ordem: fixadas por `fixada_ordem`, depois `mensagem_id` desc; título `descricao || nome || "Conversa #id"`; prévia como o web (`@Nome`, `Código (linguagem)`, "Sem mensagens", resumo por tipo, nunca caminho de arquivo); contador oculto nas arquivadas; hora: hoje `HH:mm`, "Ontem", `dd/MM/aa`, comparando a **data** (FMX #82); bolinha de presença; alfinete; pontinhos de digitando.
   - **Aceite:** comparação lado a lado com o web nos casos do doc 03 CON-01; teste das regras de ordem e prévia portado do Kotlin.
   - **Ref.:** K `core/model` `ListaConversas.kt` (+ `ListaConversasTest.kt`); K `feature/conversas` `ConversasViewModel.kt`; W `components/ChatSidebar.vue`.
+  - **Como ficou (2026-11-10, registro `2026-11-10-15`):**
+    - **As regras** no `conversa-modelo` (`lista.rs`, `texto.rs`): a prévia (nunca o caminho do arquivo), a hora pela data, a ordem e as seções, com os casos do `ListaConversasTest.kt`.
+    - **O núcleo** (`ConversasRepositorio`): a lista segue o banco (cada escrita na tabela `conversa` a relê). A cópia local aparece antes da rede, e o `GET /conversas` a troca. O erro volta para a tela, e o fim da sessão limpa a lista.
+    - **A tela** `frmConversas` (`forms/conversas/conversas.json`), a linha toda no form:
+      - o avatar (o `AvatarConversa` do app), o título, a hora, o alfinete, o ícone de grupo com "Conversa em grupo" (FC-219), a prévia e o contador;
+      - os pontinhos de digitando e de gravando, o gravando por cima (FC-224);
+      - "Chamadas (N)" (FC-218) e "Arquivadas (N)", recolhíveis.
+    - **O estado:** o painel com o carregando, o vazio "Nenhuma conversa ainda" e o erro. O título do erro é curto, "Erro ao carregar", com a mensagem embaixo (IR-34).
+    - **Testes:** 13 de regras, 6 do núcleo, 3 de unidade e 4 de tela sem janela; 8 provocações pegas.
+    - **Falta:**
+      - o tempo real (FC-205) e a presença (2.15);
+      - a foto do avatar (Etapa 4) e o clique que abre a conversa (FC-300);
+      - a captura do erro depois da correção;
+      - a comparação lado a lado com o web (👤).
 
 - [ ] **FC-205 · Lista em tempo real** (CON-13) — P0 · F1 · `conversa-dados` · depende de: FC-204; S43
   - **Fazer:** WS 2, 3, 40 e 61, envio e leitura atualizam sem *spinner*; conversa que o usuário deixou sai da lista; contorno da S43: recarregar `GET /conversas` ao focar a janela e a cada ~2 min com ela visível.

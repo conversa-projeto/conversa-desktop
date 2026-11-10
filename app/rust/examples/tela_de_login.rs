@@ -49,6 +49,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     servidor.despachar(move |requisicao| match requisicao.caminho() {
         "/api/login" => Some(RespostaFalsa::json(401, r#"{"error":"Senha incorreta!"}"#).com_atraso(DEMORA_DO_LOGIN)),
         "/api/cadastro" => Some(RespostaFalsa::json(200, r#"{"aberto":true}"#)),
+        "/api/conversas" => Some(RespostaFalsa::json(200, "[]")),
         "/api/usuario" if requisicao.metodo == "PUT" => Some(RespostaFalsa::json(200, &usuario)),
         _ => None,
     });

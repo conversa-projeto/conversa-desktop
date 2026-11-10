@@ -33,7 +33,7 @@ conversa-registro.workspace = true
 conversa-sistema.workspace = true
 # A hora local do aviso do vencimento da sessão (TODO 2.4; o fuso é do `conversa-registro`).
 time.workspace = true
-tokio = { workspace = true, features = ["rt-multi-thread", "sync"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "sync"] }
 tracing.workspace = true
 # A inicial do avatar pelo grafema (GER-07; o `BreakIterator` do Kotlin).
 unicode-segmentation.workspace = true

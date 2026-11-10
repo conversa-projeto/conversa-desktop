@@ -8,7 +8,7 @@ use iron::prelude::*;
 use time::OffsetDateTime;
 
 use super::{Secao, hora_local, texto_do_contador};
-use crate::generated::{Button, FrmLogin, FrmPrincipal, FrmPrincipalComponents};
+use crate::generated::{Button, FrmConversas, FrmLogin, FrmPrincipal, FrmPrincipalComponents};
 use crate::telas::Ponte;
 
 /// Os itens do menu da bandeja (`menu_items` do `trayIcone` em `forms/principal.json`).
@@ -72,6 +72,7 @@ pub fn mostrar_login(ui: &mut Ui, nucleo: &Nucleo) {
     let Some(c) = FrmPrincipal::components(ui) else {
         return;
     };
+    fechar_a_lista(ui, &c);
     c.pnlBarra.set_visible(ui, false);
     c.tabSecoes.set_visible(ui, false);
     c.pnlEntrada.set_visible(ui, true);
@@ -124,7 +125,40 @@ pub fn mostrar_conta(ui: &mut Ui) {
     c.pnlEntrada.set_visible(ui, false);
     c.pnlBarra.set_visible(ui, true);
     c.tabSecoes.set_visible(ui, true);
+    abrir_a_lista(ui, &c);
     mostrar_secao(ui, Secao::Chat);
+}
+
+/// A lista de conversas (2.6) no `pnlLista`, uma por sessão: já aberta, fica. Sem o núcleo (os
+/// testes de tela que não precisam dele), o painel fica vazio.
+fn abrir_a_lista(ui: &mut Ui, c: &FrmPrincipalComponents) {
+    let Some(nucleo) = crate::telas::nucleo(ui) else {
+        return;
+    };
+    let aberta = ui
+        .children(c.pnlLista.id)
+        .iter()
+        .any(|&form| FrmConversas::components_of(ui, form).is_some());
+    if aberta {
+        return;
+    }
+    if let Err(erro) = crate::telas::conversas::ligacao::embutir(ui, c.pnlLista.id, &nucleo) {
+        tracing::error!(%erro, "a lista de conversas não abriu");
+    }
+}
+
+/// O fim da sessão tira a lista (o ViewModel e a ponte dela caem junto); a próxima conta abre
+/// outra.
+fn fechar_a_lista(ui: &mut Ui, c: &FrmPrincipalComponents) {
+    let listas: Vec<ComponentId> = ui
+        .children(c.pnlLista.id)
+        .iter()
+        .copied()
+        .filter(|&form| FrmConversas::components_of(ui, form).is_some())
+        .collect();
+    for form in listas {
+        ui.free(form);
+    }
 }
 
 /// O login à mostra (o `pnlEntrada` visível).

@@ -1,0 +1,237 @@
+{
+  "iron": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmConversas",
+    "width": 290,
+    "height": 600,
+    "fill": "transparent",
+    "children": [
+      {
+        "class": "Panel",
+        "name": "pnlEstadoLista",
+        "align": "client",
+        "fill": "transparent",
+        "stroke_width": 0,
+        "radius": 0
+      },
+      {
+        "class": "VirtualList",
+        "name": "lstConversas",
+        "align": "client",
+        "item_height": 54,
+        "visible": false,
+        "on_bind": "lstConversas_bind",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlLinha",
+            "width": 290,
+            "height": 54,
+            "fill": "transparent",
+            "stroke_width": 0,
+            "radius": 0,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlDivisorLinha",
+                "height": 1,
+                "align": "bottom",
+                "fill": "divisor_lista",
+                "stroke_width": 0,
+                "radius": 0,
+                "hit_test": false
+              },
+              {
+                "class": "Panel",
+                "name": "pnlSecao",
+                "height": 32,
+                "align": "top",
+                "style": "secao_lista",
+                "padding": [12, 0, 12, 0],
+                "cursor": "pointer",
+                "visible": false,
+                "children": [
+                  {
+                    "class": "Icon",
+                    "name": "icoSecaoFechada",
+                    "icon": "chevron-right",
+                    "width": 16,
+                    "align": "left",
+                    "margins": [0, 0, 6, 0],
+                    "color": "texto_secundario",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Icon",
+                    "name": "icoSecaoAberta",
+                    "icon": "chevron-down",
+                    "width": 16,
+                    "align": "left",
+                    "margins": [0, 0, 6, 0],
+                    "color": "texto_secundario",
+                    "visible": false,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblSecao",
+                    "text": "",
+                    "align": "client",
+                    "v_align": "center",
+                    "text_case": "upper",
+                    "letter_spacing": 0.5,
+                    "bold": true,
+                    "font_size": 12,
+                    "trimming": "character",
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Panel",
+                "name": "pnlItem",
+                "align": "client",
+                "style": "item_lista",
+                "padding": [12, 8, 12, 8],
+                "cursor": "pointer",
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytAvatar",
+                    "width": 32,
+                    "align": "left",
+                    "margins": [0, 0, 10, 0],
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTextosItem",
+                    "align": "client",
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Layout",
+                        "name": "lytLinhaTitulo",
+                        "height": 20,
+                        "align": "top",
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblHora",
+                            "text": "",
+                            "width": 56,
+                            "align": "right",
+                            "h_align": "trailing",
+                            "v_align": "center",
+                            "font_size": 11,
+                            "text_color": "texto_terciario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Icon",
+                            "name": "icoFixada",
+                            "icon": "pin",
+                            "hint": "Fixada",
+                            "width": 14,
+                            "align": "right",
+                            "margins": [6, 3, 0, 3],
+                            "color": "icone_discreto",
+                            "visible": false,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Icon",
+                            "name": "icoGrupo",
+                            "icon": "fluent:people",
+                            "hint": "Conversa em grupo",
+                            "width": 14,
+                            "align": "right",
+                            "margins": [6, 3, 0, 3],
+                            "color": "icone_discreto",
+                            "visible": false,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblTitulo",
+                            "text": "",
+                            "align": "client",
+                            "v_align": "center",
+                            "font_size": 14,
+                            "trimming": "character",
+                            "text_color": "texto_primario",
+                            "hit_test": false
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytLinhaPrevia",
+                        "align": "client",
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Badge",
+                            "name": "bdgNaoLidas",
+                            "text": "",
+                            "style": "nao_lidas",
+                            "width": 26,
+                            "height": 16,
+                            "align": "right",
+                            "margins": [6, 1, 0, 1],
+                            "visible": false,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "ActivityIndicator",
+                            "name": "actDigitando",
+                            "kind": "dots",
+                            "width": 24,
+                            "align": "right",
+                            "margins": [6, 0, 0, 0],
+                            "accent_color": "primaria",
+                            "hint": "Digitando...",
+                            "active": false,
+                            "visible": false,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "ActivityIndicator",
+                            "name": "actGravando",
+                            "kind": "dots",
+                            "width": 24,
+                            "align": "right",
+                            "margins": [6, 0, 0, 0],
+                            "accent_color": "gravando_audio",
+                            "hint": "Gravando áudio...",
+                            "active": false,
+                            "visible": false,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblPrevia",
+                            "text": "",
+                            "align": "client",
+                            "v_align": "center",
+                            "font_size": 12,
+                            "trimming": "character",
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

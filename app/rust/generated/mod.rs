@@ -32,6 +32,9 @@ pub mod login;
 #[path = "../src/forms/cadastro.rs"]
 pub mod cadastro;
 
+#[path = "../src/forms/conversas.rs"]
+pub mod conversas;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -163,5 +166,10 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmCadastro.btnJaTenhoConta_click",
         form_handler(FrmCadastro::btnJaTenhoConta_click),
+    );
+    ui.register_form_class("frmConversas", FrmConversas::bind);
+    ui.register_handler(
+        "frmConversas.lstConversas_bind",
+        form_handler(FrmConversas::lstConversas_bind),
     );
 }

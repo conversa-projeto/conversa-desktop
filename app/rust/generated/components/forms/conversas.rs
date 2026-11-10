@@ -1,0 +1,271 @@
+
+/// O form frmConversas: os componentes (resolvidos ao abrir; os que só existem em algumas
+/// plataformas são `Option`) e o estado dele (`Data`, no arquivo do form). Cada janela
+/// aberta tem a sua; os handlers são métodos dela.
+pub struct FrmConversas {
+    pub form: Form,
+    pub pnlEstadoLista: Panel,
+    pub lstConversas: VirtualList,
+    pub pnlLinha: Panel,
+    pub pnlDivisorLinha: Panel,
+    pub pnlSecao: Panel,
+    pub icoSecaoFechada: Icon,
+    pub icoSecaoAberta: Icon,
+    pub lblSecao: Label,
+    pub pnlItem: Panel,
+    pub lytAvatar: Layout,
+    pub lytTextosItem: Layout,
+    pub lytLinhaTitulo: Layout,
+    pub lblHora: Label,
+    pub icoFixada: Icon,
+    pub icoGrupo: Icon,
+    pub lblTitulo: Label,
+    pub lytLinhaPrevia: Layout,
+    pub bdgNaoLidas: Badge,
+    pub actDigitando: ActivityIndicator,
+    pub actGravando: ActivityIndicator,
+    pub lblPrevia: Label,
+    pub data: super::conversas::Data,
+}
+
+/// Os componentes do frmConversas sem o estado, para o código fora dos handlers
+/// (`FrmConversas::components(ui)`): uma cópia, que se usa à vontade com o `ui`.
+#[derive(Clone, Copy, Debug)]
+pub struct FrmConversasComponents {
+    pub form: Form,
+    pub pnlEstadoLista: Panel,
+    pub lstConversas: VirtualList,
+    pub pnlLinha: Panel,
+    pub pnlDivisorLinha: Panel,
+    pub pnlSecao: Panel,
+    pub icoSecaoFechada: Icon,
+    pub icoSecaoAberta: Icon,
+    pub lblSecao: Label,
+    pub pnlItem: Panel,
+    pub lytAvatar: Layout,
+    pub lytTextosItem: Layout,
+    pub lytLinhaTitulo: Layout,
+    pub lblHora: Label,
+    pub icoFixada: Icon,
+    pub icoGrupo: Icon,
+    pub lblTitulo: Label,
+    pub lytLinhaPrevia: Layout,
+    pub bdgNaoLidas: Badge,
+    pub actDigitando: ActivityIndicator,
+    pub actGravando: ActivityIndicator,
+    pub lblPrevia: Label,
+}
+
+impl std::ops::Deref for FrmConversas {
+    type Target = Form;
+    fn deref(&self) -> &Form {
+        &self.form
+    }
+}
+
+impl FrmConversas {
+    /// Monta a instância de um frmConversas recém-criado (o `register` liga). Um componente que
+    /// sumiu do form ou mudou de classe impede o form de abrir, com a lista do que não bate.
+    pub fn bind(ui: &mut Ui, root: ComponentId) -> Result<Box<dyn std::any::Any>, String> {
+        let mut problems: Vec<String> = Vec::new();
+        let instance = Self {
+            form: Form { id: root },
+            pnlEstadoLista: Panel { id: handles::resolve(ui, root, "pnlEstadoLista", "Panel", &mut problems) },
+            lstConversas: VirtualList { id: handles::resolve(ui, root, "lstConversas", "VirtualList", &mut problems) },
+            pnlLinha: Panel { id: handles::resolve(ui, root, "pnlLinha", "Panel", &mut problems) },
+            pnlDivisorLinha: Panel { id: handles::resolve(ui, root, "pnlDivisorLinha", "Panel", &mut problems) },
+            pnlSecao: Panel { id: handles::resolve(ui, root, "pnlSecao", "Panel", &mut problems) },
+            icoSecaoFechada: Icon { id: handles::resolve(ui, root, "icoSecaoFechada", "Icon", &mut problems) },
+            icoSecaoAberta: Icon { id: handles::resolve(ui, root, "icoSecaoAberta", "Icon", &mut problems) },
+            lblSecao: Label { id: handles::resolve(ui, root, "lblSecao", "Label", &mut problems) },
+            pnlItem: Panel { id: handles::resolve(ui, root, "pnlItem", "Panel", &mut problems) },
+            lytAvatar: Layout { id: handles::resolve(ui, root, "lytAvatar", "Layout", &mut problems) },
+            lytTextosItem: Layout { id: handles::resolve(ui, root, "lytTextosItem", "Layout", &mut problems) },
+            lytLinhaTitulo: Layout { id: handles::resolve(ui, root, "lytLinhaTitulo", "Layout", &mut problems) },
+            lblHora: Label { id: handles::resolve(ui, root, "lblHora", "Label", &mut problems) },
+            icoFixada: Icon { id: handles::resolve(ui, root, "icoFixada", "Icon", &mut problems) },
+            icoGrupo: Icon { id: handles::resolve(ui, root, "icoGrupo", "Icon", &mut problems) },
+            lblTitulo: Label { id: handles::resolve(ui, root, "lblTitulo", "Label", &mut problems) },
+            lytLinhaPrevia: Layout { id: handles::resolve(ui, root, "lytLinhaPrevia", "Layout", &mut problems) },
+            bdgNaoLidas: Badge { id: handles::resolve(ui, root, "bdgNaoLidas", "Badge", &mut problems) },
+            actDigitando: ActivityIndicator { id: handles::resolve(ui, root, "actDigitando", "ActivityIndicator", &mut problems) },
+            actGravando: ActivityIndicator { id: handles::resolve(ui, root, "actGravando", "ActivityIndicator", &mut problems) },
+            lblPrevia: Label { id: handles::resolve(ui, root, "lblPrevia", "Label", &mut problems) },
+            data: Default::default(),
+        };
+        if !problems.is_empty() {
+            return Err(format!("o form frmConversas não bate com o código: {}", problems.join("; ")));
+        }
+        ui.set_form_components(root, Box::new(FrmConversasComponents {
+            form: instance.form,
+            pnlEstadoLista: instance.pnlEstadoLista,
+            lstConversas: instance.lstConversas,
+            pnlLinha: instance.pnlLinha,
+            pnlDivisorLinha: instance.pnlDivisorLinha,
+            pnlSecao: instance.pnlSecao,
+            icoSecaoFechada: instance.icoSecaoFechada,
+            icoSecaoAberta: instance.icoSecaoAberta,
+            lblSecao: instance.lblSecao,
+            pnlItem: instance.pnlItem,
+            lytAvatar: instance.lytAvatar,
+            lytTextosItem: instance.lytTextosItem,
+            lytLinhaTitulo: instance.lytLinhaTitulo,
+            lblHora: instance.lblHora,
+            icoFixada: instance.icoFixada,
+            icoGrupo: instance.icoGrupo,
+            lblTitulo: instance.lblTitulo,
+            lytLinhaPrevia: instance.lytLinhaPrevia,
+            bdgNaoLidas: instance.bdgNaoLidas,
+            actDigitando: instance.actDigitando,
+            actGravando: instance.actGravando,
+            lblPrevia: instance.lblPrevia,
+        }));
+        Ok(Box::new(instance))
+    }
+
+    /// Os componentes do frmConversas aberto (o primeiro, se houver dois), sem o estado: valem
+    /// também enquanto um handler dele roda, quando o `get` dá `None`.
+    pub fn components(ui: &Ui) -> Option<FrmConversasComponents> {
+        ui.form_components(ui.find_path("frmConversas")?)
+    }
+
+    /// Cria o frmConversas (ou devolve o que já está criado, como o `CreateForm`); mostrar é com
+    /// `ui.show`.
+    pub fn create(ui: &mut Ui) -> Result<ComponentId, iron::prelude::Error> {
+        ui.create_form("frmConversas")
+    }
+
+    /// Cria mais um frmConversas dentro de `parent` (uma linha, um cartão: cada um com a sua
+    /// instância e os handlers falando com ela) e devolve os componentes dele. O nome
+    /// segue livre no form de `parent` (`frmConversas`, `frmConversas2`...).
+    pub fn create_in(ui: &mut Ui, parent: ComponentId) -> Result<FrmConversasComponents, iron::prelude::Error> {
+        let root = ui.create_form_instance("frmConversas")?;
+        let name = ui.free_name_in(parent, "frmConversas");
+        if let Err(e) = ui.set_name(root, &name).and_then(|_| ui.set_parent(root, Some(parent))) {
+            ui.free(root);
+            return Err(e);
+        }
+        ui.form_components(root).ok_or(iron::prelude::Error::InvalidId)
+    }
+
+    /// Os componentes de uma instância do frmConversas (a raiz dela: o `form.id` de um
+    /// [`create_in`](Self::create_in)).
+    pub fn components_of(ui: &Ui, root: ComponentId) -> Option<FrmConversasComponents> {
+        ui.form_components(root)
+    }
+
+    /// O frmConversas aberto (o primeiro, se houver dois), para outro form ler ou mexer nele.
+    pub fn get(ui: &Ui) -> Option<&FrmConversas> {
+        ui.form_instance(ui.find_path("frmConversas")?)
+    }
+
+    pub fn get_mut(ui: &mut Ui) -> Option<&mut FrmConversas> {
+        let form = ui.find_path("frmConversas")?;
+        ui.form_instance_mut(form)
+    }
+
+    /// O ActivityIndicator deste form com o nome (`None` se não há um ActivityIndicator com ele).
+    pub fn find_activity_indicator(&self, name: &str) -> Option<ActivityIndicator> {
+        match name {
+            "actDigitando" => Some(self.actDigitando),
+            "actGravando" => Some(self.actGravando),
+            _ => None,
+        }
+    }
+
+    /// O ActivityIndicator que disparou o evento (`None` se o `sender` não é um ActivityIndicator deste form).
+    pub fn sender_as_activity_indicator(&self, ui: &Ui, sender: ComponentId) -> Option<ActivityIndicator> {
+        self.find_activity_indicator(ui.name(sender)?)
+    }
+
+    /// O Badge deste form com o nome (`None` se não há um Badge com ele).
+    pub fn find_badge(&self, name: &str) -> Option<Badge> {
+        match name {
+            "bdgNaoLidas" => Some(self.bdgNaoLidas),
+            _ => None,
+        }
+    }
+
+    /// O Badge que disparou o evento (`None` se o `sender` não é um Badge deste form).
+    pub fn sender_as_badge(&self, ui: &Ui, sender: ComponentId) -> Option<Badge> {
+        self.find_badge(ui.name(sender)?)
+    }
+
+    /// O Icon deste form com o nome (`None` se não há um Icon com ele).
+    pub fn find_icon(&self, name: &str) -> Option<Icon> {
+        match name {
+            "icoSecaoFechada" => Some(self.icoSecaoFechada),
+            "icoSecaoAberta" => Some(self.icoSecaoAberta),
+            "icoFixada" => Some(self.icoFixada),
+            "icoGrupo" => Some(self.icoGrupo),
+            _ => None,
+        }
+    }
+
+    /// O Icon que disparou o evento (`None` se o `sender` não é um Icon deste form).
+    pub fn sender_as_icon(&self, ui: &Ui, sender: ComponentId) -> Option<Icon> {
+        self.find_icon(ui.name(sender)?)
+    }
+
+    /// O Label deste form com o nome (`None` se não há um Label com ele).
+    pub fn find_label(&self, name: &str) -> Option<Label> {
+        match name {
+            "lblSecao" => Some(self.lblSecao),
+            "lblHora" => Some(self.lblHora),
+            "lblTitulo" => Some(self.lblTitulo),
+            "lblPrevia" => Some(self.lblPrevia),
+            _ => None,
+        }
+    }
+
+    /// O Label que disparou o evento (`None` se o `sender` não é um Label deste form).
+    pub fn sender_as_label(&self, ui: &Ui, sender: ComponentId) -> Option<Label> {
+        self.find_label(ui.name(sender)?)
+    }
+
+    /// O Layout deste form com o nome (`None` se não há um Layout com ele).
+    pub fn find_layout(&self, name: &str) -> Option<Layout> {
+        match name {
+            "lytAvatar" => Some(self.lytAvatar),
+            "lytTextosItem" => Some(self.lytTextosItem),
+            "lytLinhaTitulo" => Some(self.lytLinhaTitulo),
+            "lytLinhaPrevia" => Some(self.lytLinhaPrevia),
+            _ => None,
+        }
+    }
+
+    /// O Layout que disparou o evento (`None` se o `sender` não é um Layout deste form).
+    pub fn sender_as_layout(&self, ui: &Ui, sender: ComponentId) -> Option<Layout> {
+        self.find_layout(ui.name(sender)?)
+    }
+
+    /// O Panel deste form com o nome (`None` se não há um Panel com ele).
+    pub fn find_panel(&self, name: &str) -> Option<Panel> {
+        match name {
+            "pnlEstadoLista" => Some(self.pnlEstadoLista),
+            "pnlLinha" => Some(self.pnlLinha),
+            "pnlDivisorLinha" => Some(self.pnlDivisorLinha),
+            "pnlSecao" => Some(self.pnlSecao),
+            "pnlItem" => Some(self.pnlItem),
+            _ => None,
+        }
+    }
+
+    /// O Panel que disparou o evento (`None` se o `sender` não é um Panel deste form).
+    pub fn sender_as_panel(&self, ui: &Ui, sender: ComponentId) -> Option<Panel> {
+        self.find_panel(ui.name(sender)?)
+    }
+
+    /// O VirtualList deste form com o nome (`None` se não há um VirtualList com ele).
+    pub fn find_virtual_list(&self, name: &str) -> Option<VirtualList> {
+        match name {
+            "lstConversas" => Some(self.lstConversas),
+            _ => None,
+        }
+    }
+
+    /// O VirtualList que disparou o evento (`None` se o `sender` não é um VirtualList deste form).
+    pub fn sender_as_virtual_list(&self, ui: &Ui, sender: ComponentId) -> Option<VirtualList> {
+        self.find_virtual_list(ui.name(sender)?)
+    }
+}

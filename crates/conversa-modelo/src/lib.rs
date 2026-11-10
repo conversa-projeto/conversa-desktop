@@ -12,6 +12,7 @@ pub mod chamada;
 pub mod conversa;
 pub mod dispositivo;
 pub mod enquete;
+pub mod lista;
 pub mod localizacao;
 pub mod mensagem;
 pub mod pasta;
@@ -21,6 +22,7 @@ mod relogio;
 pub mod resumo;
 pub mod sessao;
 pub mod sistema;
+pub mod texto;
 
 pub use protegido::{Segredo, UrlAssinada};
 pub use relogio::{Relogio, RelogioDoSistema};

@@ -1,7 +1,7 @@
 {
   "rust/frmCadastro": {
-    "nanos": 1794316417094490700,
-    "len": 3413
+    "nanos": 1794317199863350100,
+    "len": 3453
   },
   "rust/frmComponentes": {
     "nanos": 1794246567208789100,
@@ -10,6 +10,10 @@
   "rust/frmConfirmacao": {
     "nanos": 1794246688233123900,
     "len": 1056
+  },
+  "rust/frmConversas": {
+    "nanos": 1794318862383024300,
+    "len": 1714
   },
   "rust/frmEstado": {
     "nanos": 1794245119592203700,
@@ -20,7 +24,7 @@
     "len": 2164
   },
   "rust/frmLogin": {
-    "nanos": 1794316319579835100,
+    "nanos": 1794316516283270700,
     "len": 3499
   },
   "rust/frmPrincipal": {

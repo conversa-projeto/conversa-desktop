@@ -64,7 +64,12 @@ fn nucleo(rt: &tokio::runtime::Runtime, pasta: &Path, servidor: &ServidorHttpFal
     let config = ServerConfig::a_partir_de(&servidor.url("/")).expect("endereço");
     nucleo.servidor().salvar(config).expect("servidor");
     let corpo = format!(r#"{{"aberto":{aberto}}}"#);
-    servidor.despachar(move |r| (r.alvo == "/api/cadastro").then(|| RespostaFalsa::json(200, &corpo)));
+    servidor.despachar(move |r| match r.caminho() {
+        "/api/cadastro" => Some(RespostaFalsa::json(200, &corpo)),
+        // A lista de conversas (2.6), quando a conta aparece.
+        "/api/conversas" => Some(RespostaFalsa::json(200, "[]")),
+        _ => None,
+    });
     nucleo
 }
 

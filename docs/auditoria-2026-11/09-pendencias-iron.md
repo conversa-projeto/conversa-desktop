@@ -1,4 +1,4 @@
-# 09 — Pendências do Iron para o Conversa (IR-01 … IR-33)
+# 09 — Pendências do Iron para o Conversa (IR-01 … IR-34)
 
 **Data:** 2026-11-08 · **Base:** doc 04 desta pasta e `apoio/I1`–`I4` · **Iron:** `db6f961`.
 **Decisão do responsável (2026-11-08):** o que faltar no Iron pode ser feito **no próprio Iron**, sempre numa worktree nova: `C:\Users\danie\Desktop\GIT\iron-conversa` (branch `iron-conversa`, criada em 2026-11-08 a partir do `db6f961`). A árvore principal do Iron (`C:\Users\danie\Desktop\GIT\iron`) não é tocada: outras sessões trabalham lá.
@@ -59,6 +59,7 @@
 | IR-32 🆕 | `NavigationRail` com contador por item (com o nome acessível) e um cabeçalho em cima (o avatar da pessoa); estilo com a borda de um lado só | P3 | `iron-controls-base` (`platform.rs`), `iron-core` (`theme.rs`) | — (contorno pronto na 2.1) | a barra montada no form: `Button`s no estilo `secao`, `Badge` e `Avatar` (`forms/principal.json`, `themes/conversa-claro.json`) |
 
 | IR-33 🆕 | `Button.link` do tema base com a borda do botão (o link aparece numa caixa) | P3 | `iron-core` (`theme.rs`) | — (contorno pronto na 2.2) | o estilo `text` (sem borda) no "Trocar" do login (`forms/login/login.json`) |
+| IR-34 🆕 | `EmptyState` com o título numa linha só (não quebra): a mensagem longa sai cortada num painel estreito | P3 | `iron-controls-base` (`feedback.rs`) | — (contorno pronto na 2.6) | título curto e a mensagem no `text`, que quebra (`TextosDoEstado::erro`, `app/rust/src/componentes/estado.rs`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -208,6 +209,12 @@ Achado na captura do login (registro `2026-11-10-11`). Nada bloqueia: o app tem 
 - Contorno: o "Trocar" do login usa o estilo `text` (`forms/login/login.json`).
 - **Pronto quando:** o `Button.link` não tem borda em nenhum tema; o app volta ao `link`, e a captura do login sai igual.
 
+### IR-34 · P3 · O título do `EmptyState` numa linha só 🆕 (TODO 2.6, 2026-11-10)
+Achado na captura do erro da lista de conversas (registro `2026-11-10-15`). Nada bloqueia: o app tem o contorno.
+- O `EmptyState` (`iron-controls-base`, `feedback.rs`, `paint`) desenha o título numa caixa de 26 px de altura, sem quebra; só o `text` quebra (numa caixa de 40 px). No painel da lista (290 px), "O servidor encontrou um erro. Tente de novo." sai como "O servidor encontrou um...". O Kotlin põe a mensagem no título (`EstadoErro`), e lá o texto quebra.
+- Contorno: o `TextosDoEstado` ganhou o `erro` (título curto); com ele, a mensagem vai para o `text` (`PainelDeEstado::erro_com_titulo`). A lista usa "Erro ao carregar"; as outras telas seguem com a mensagem no título.
+- **Pronto quando:** o título do `EmptyState` quebra linha (e a altura das caixas acompanha o texto); o app volta à mensagem no título, e a captura `lista-erro` sai inteira.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -220,4 +227,4 @@ Achado na captura do login (registro `2026-11-10-11`). Nada bloqueia: o app tem 
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
-9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33.
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34.

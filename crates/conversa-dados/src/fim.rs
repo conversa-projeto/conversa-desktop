@@ -35,6 +35,7 @@ use tokio::sync::{broadcast, watch};
 use tokio::task::JoinHandle;
 
 use crate::Estado;
+use crate::conversas::ConversasRepositorio;
 use crate::sessao::{MotivoDoFim, SessaoRepositorio};
 
 /// Quanto antes do `exp` o aviso aparece e de quanto em quanto a hora é conferida.
@@ -61,6 +62,8 @@ pub(crate) struct Encerramento {
     pub(crate) sessao: SessaoRepositorio,
     pub(crate) tempo_real: RealtimeClient,
     pub(crate) banco: Option<Arc<Banco>>,
+    /// A lista de conversas da tela (2.6): some com os dados da conta.
+    pub(crate) conversas: ConversasRepositorio,
 }
 
 impl Encerramento {
@@ -72,6 +75,7 @@ impl Encerramento {
         self.tempo_real.desconectar();
         self.sessao.encerrar(motivo).await;
         self.apagar_os_dados_da_conta().await;
+        self.conversas.limpar();
     }
 
     async fn apagar_os_dados_da_conta(&self) {

@@ -30,6 +30,10 @@ pub struct TextosDoEstado {
     pub vazio_descricao: String,
     /// O ícone do vazio (os do Iron: `chat`, `search`, `folder`, `phone`...).
     pub icone_vazio: String,
+    /// O título do erro, com a mensagem embaixo. Vazio, a mensagem é o título, como no Kotlin. Na
+    /// tela estreita, um título curto: o título do `EmptyState` não quebra linha (o texto quebra;
+    /// IR-34).
+    pub erro: String,
 }
 
 impl Default for TextosDoEstado {
@@ -39,6 +43,7 @@ impl Default for TextosDoEstado {
             vazio: iron::tr("Nada por aqui"),
             vazio_descricao: String::new(),
             icone_vazio: "chat".into(),
+            erro: String::new(),
         }
     }
 }
@@ -83,10 +88,21 @@ impl PainelDeEstado {
         self.so(ui, Qual::Vazio);
     }
 
-    /// O erro, com o "Tentar de novo" quando `tentar_de_novo` vem.
+    /// O erro, com a mensagem no título, e o "Tentar de novo" quando `tentar_de_novo` vem.
     pub fn erro(&self, ui: &mut Ui, mensagem: &str, tentar_de_novo: Option<TentarDeNovo>) {
-        self.c.estErro.set_title(ui, mensagem);
-        self.c.estErro.set_text(ui, "");
+        self.erro_com_titulo(ui, "", mensagem, tentar_de_novo);
+    }
+
+    /// O erro com `titulo` em cima e a mensagem embaixo (o texto quebra linha). Com `titulo`
+    /// vazio, é o [`Self::erro`].
+    pub fn erro_com_titulo(&self, ui: &mut Ui, titulo: &str, mensagem: &str, tentar_de_novo: Option<TentarDeNovo>) {
+        let (titulo, texto) = if titulo.is_empty() {
+            (mensagem, "")
+        } else {
+            (titulo, mensagem)
+        };
+        self.c.estErro.set_title(ui, titulo);
+        self.c.estErro.set_text(ui, texto);
         let acao = if tentar_de_novo.is_some() {
             iron::tr("Tentar de novo")
         } else {
@@ -118,7 +134,7 @@ impl PainelDeEstado {
         match estado {
             EstadoDaTela::Carregando => self.carregando(ui, &textos.carregando),
             EstadoDaTela::Vazio => self.vazio(ui, &textos.vazio, &textos.vazio_descricao, &textos.icone_vazio),
-            EstadoDaTela::Erro(mensagem) => self.erro(ui, mensagem, tentar_de_novo),
+            EstadoDaTela::Erro(mensagem) => self.erro_com_titulo(ui, &textos.erro, mensagem, tentar_de_novo),
             EstadoDaTela::Conteudo { .. } => {
                 self.esconder(ui);
                 return true;

@@ -17,6 +17,7 @@ use tokio::sync::{broadcast, watch};
 use tokio::task::JoinHandle;
 
 use crate::autenticacao::AutenticacaoRepositorio;
+use crate::conversas::ConversasRepositorio;
 use crate::fim::{ConfigDoVencimento, Encerramento};
 use crate::servidor::{ServidorRepositorio, TrocaDeServidor};
 use crate::sessao::{MotivoDoFim, SessaoRepositorio};
@@ -135,6 +136,8 @@ struct Interno {
     http: ClienteHttp,
     api: ConversaApi,
     tempo_real: RealtimeClient,
+    /// A lista de conversas (2.6).
+    conversas: ConversasRepositorio,
     /// O fim da sessão: o socket, a sessão e os dados da conta (2.4).
     encerramento: Encerramento,
     /// O `exp` do token quando falta pouco para ele (o aviso da 2.4).
@@ -199,10 +202,12 @@ impl Nucleo {
             aviso_de_sessao.clone(),
             config.tempo_real.clone(),
         );
+        let conversas = ConversasRepositorio::new(api.clone(), config.banco.clone());
         let encerramento = Encerramento {
             sessao: sessao.clone(),
             tempo_real: tempo_real.clone(),
             banco: config.banco.clone(),
+            conversas: conversas.clone(),
         };
         let vencimento = Arc::new(Estado::new(None));
         let relogio = config
@@ -242,6 +247,7 @@ impl Nucleo {
                 http,
                 api,
                 tempo_real,
+                conversas,
                 encerramento,
                 vencimento,
                 sistema: Mutex::new(None),
@@ -277,6 +283,12 @@ impl Nucleo {
     /// O tempo real: o socket único do app (1.14).
     pub fn tempo_real(&self) -> &RealtimeClient {
         &self.interno.tempo_real
+    }
+
+    /// A lista de conversas da conta (2.6): segue o banco local; o `atualizar` faz o `GET
+    /// /conversas`.
+    pub fn conversas(&self) -> &ConversasRepositorio {
+        &self.interno.conversas
     }
 
     /// O aviso de sessão expirada (o 401 de uma requisição que levou o token, o tipo 0 do socket).

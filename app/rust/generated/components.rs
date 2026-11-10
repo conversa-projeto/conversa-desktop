@@ -6,6 +6,7 @@
 
 use iron::prelude::handles::{self, Handle};
 use iron::prelude::{ComponentId, PropValue, Ui};
+include!("components/classes/ActivityIndicator.rs");
 include!("components/classes/Avatar.rs");
 include!("components/classes/Badge.rs");
 include!("components/classes/Banner.rs");
@@ -13,6 +14,7 @@ include!("components/classes/Button.rs");
 include!("components/classes/Edit.rs");
 include!("components/classes/EmptyState.rs");
 include!("components/classes/Form.rs");
+include!("components/classes/Icon.rs");
 include!("components/classes/Image.rs");
 include!("components/classes/Label.rs");
 include!("components/classes/Layout.rs");
@@ -24,6 +26,7 @@ include!("components/classes/ScrollBox.rs");
 include!("components/classes/TabControl.rs");
 include!("components/classes/TabItem.rs");
 include!("components/classes/TrayIcon.rs");
+include!("components/classes/VirtualList.rs");
 include!("components/forms/principal.rs");
 include!("components/forms/exemplo.rs");
 include!("components/forms/confirmacao.rs");
@@ -32,3 +35,4 @@ include!("components/forms/componentes.rs");
 include!("components/forms/servidor.rs");
 include!("components/forms/login.rs");
 include!("components/forms/cadastro.rs");
+include!("components/forms/conversas.rs");
