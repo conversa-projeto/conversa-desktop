@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-201; TODO 2.3; AUT-04; DSK-40
 - **Branch:** `iron`
-- **Commits:** (preencher depois do commit); as marcas do TODO no commit seguinte
+- **Commits:** `6fb7e11` (o núcleo, o sistema, os testes e os docs); as marcas do TODO no commit seguinte
 
 ## Contexto
 É o terceiro item da Etapa 2. A cada início de sessão, o app diz ao servidor que aparelho é este: o nome do computador, o modelo, a versão do sistema e a plataforma. A linha aparece assim na lista de aparelhos da conta, e não como "desconhecido", que é o que o login cria. O desktop não usa FCM, então o `PATCH` não leva o `token_fcm`.

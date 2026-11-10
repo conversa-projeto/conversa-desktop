@@ -379,9 +379,9 @@
 - [x] **Teste:** o registro não tem a senha (teste automatizado) ✔ 58f386d: `conversa-dados/tests/login_registro.rs` captura o `tracing` inteiro, antes da redação, num login recusado e num aceito (provocado: com a senha na linha, falha)
 
 ### 2.3 Dispositivo (FC-201, AUT-04)
-- [ ] A cada início de sessão, `PATCH /dispositivo {id, nome, modelo, versao_so, plataforma}` **sem `token_fcm`** (K `core/data` `sessao/CicloSessao.kt`; doc 01 §7.3)
-- [ ] Valores pelo `conversa-sistema`: nome do computador (≤ 50), `modelo: "Desktop"`, versão do Windows (ex.: `10.0.22621`, ≤ 15), `plataforma: "Windows"` (≤ 15); cortar no limite (acima dele o servidor dá 500)
-- [ ] **Teste:** teste dos cortes de tamanho; linha do dispositivo conferida no banco de desenvolvimento
+- [x] A cada início de sessão, `PATCH /dispositivo {id, nome, modelo, versao_so, plataforma}` **sem `token_fcm`** (K `core/data` `sessao/CicloSessao.kt`; doc 01 §7.3) ✔ 6fb7e11: o ciclo da sessão (`conversa-dados/src/ciclo.rs`, ≈ K `IniciadorSessao`) chama o `AutenticacaoRepositorio::registrar_dispositivo` a cada sessão nova (outra conta ou outro dispositivo), no login e ao abrir com a sessão guardada; sem o `dispositivo_id`, nada vai; a falha só vai ao registro; o `ConfigDoNucleo.aparelho` liga o ciclo (o `main` passa o computador). O socket não entrou: é a 2.7
+- [x] Valores pelo `conversa-sistema`: nome do computador (≤ 50), `modelo: "Desktop"`, versão do Windows (ex.: `10.0.22621`, ≤ 15), `plataforma: "Windows"` (≤ 15); cortar no limite (acima dele o servidor dá 500) ✔ 6fb7e11: `conversa_sistema::computador::descricao` (`GetComputerNameExW` com o nome DNS, `RtlGetVersion` só com os números); a `DescricaoDoAparelho` e os limites no `conversa-modelo` (o `conversa-dados` não pode usar o `conversa-sistema`), com o corte contando caracteres; o campo vazio não vai
+- [ ] **Teste:** teste dos cortes de tamanho; linha do dispositivo conferida no banco de desenvolvimento — os cortes ✔ 6fb7e11 (`conversa-dados/tests/dispositivo.rs`, 5 testes provocados; 2 no `conversa-modelo`, 1 no `conversa-sistema`); 👤 falta a linha no banco de desenvolvimento (precisa entrar com uma conta de teste)
 
 ### 2.4 Sessão resiliente e saída (FC-202, AUT-03, AUT-05)
 - [ ] 401 em qualquer lugar → fechar o socket, depois login com "Sua sessão expirou. Entre novamente."; outros erros mantêm a sessão e tentam de novo; nunca relogar em laço (S14) (K `core/data` `SessaoRepositorio.kt`)
