@@ -1341,6 +1341,10 @@
   - **Fazer:** unitários de DTOs, mapeadores, parsers (WS, datas, código, menções, classificação), regras de domínio, `RealtimeClient`, `SyncManager`, fila de envio, sessão, validação de identificador e máquina de estados da chamada — os testes do Kotlin portados como especificação; telas principais com teste sem janela (`app()` do Iron); meta ≥ 70% no núcleo e no gerenciador (ferramenta de cobertura a escolher).
   - **Aceite:** `cargo test --workspace` limpo a cada commit; a cobertura medida a cada fase.
   - **Ref.:** doc 07 D20, §8 item 9; K FC-950.
+  - **Como ficou na F0 (2026-11-10, registro `2026-11-10-08`):**
+    - a ferramenta: a instrumentação do próprio rustc com o `llvm-profdata`/`llvm-cov` do LLVM 23 já instalado, pelo `ferramentas/cobertura.ps1` (nada foi instalado);
+    - os testes do Kotlin da Etapa 1 portados (13 arquivos; o `MigracoesTest` espera a segunda versão do esquema, e o `PresencaRepositorioTest` e o `AtividadesRepositorioTest` são das Etapas 2 e 8);
+    - cobertura do núcleo: **92,5%** das linhas (90,2% das regiões); a do gerenciador de chamadas começa na Etapa 6.
 
 - [ ] **FC-953 · Registro do app e diagnóstico** — P0 · F0 (a tela, na F7, é P1) · `conversa-registro`, `app/` · depende de: FC-101
   - **Fazer:** `tracing` → arquivo diário em `%LOCALAPPDATA%\Conversa\registro\AAAA-MM-DD.log`, com rotação (o Kotlin guarda 7 dias, até 60 MB); **`Sigilo`**: redação de token, senha e conteúdo de mensagem por padrão; `ResumoDoErro` (classe, mensagem, causas); *panic* com pilha; o que entra: HTTP (tempos, status), tempo real (eventos sem conteúdo), sessão, sincronização, fila, notificações, chamadas e mídia (ICE, WHIP/WHEP), energia, rede e sessão do Windows. Tela "Registro do app" (últimas entradas, só avisos e erros, "Abrir pasta", "Copiar diagnóstico", apagar).
@@ -1351,6 +1355,7 @@
   - **Fazer:** conferir a cada fase: nada de token/senha/conteúdo no registro (teste do FC-953); identificador validado (FC-403); Mark-of-the-Web (FC-407); validação de certificado sempre ligada (FC-106); vídeo e tela só por ação explícita (testes do gerenciador: nenhuma captura sem o comando); DLLs (a da libwebrtc, se houver) carregadas por caminho completo; `cargo deny` (licenças e avisos de segurança).
   - **Aceite:** lista de conferência por fase registrada no histórico, com os testes que a provam.
   - **Ref.:** doc 07 §8 item 2; CLAUDE.md "Segurança"; FMX FC-952.
+  - **Como ficou na F0 (2026-11-10, registro `2026-11-10-08`):** a lista da F0 com os testes que a provam: o registro sem token, senha nem conteúdo; o certificado sempre validado; só o token, com a DPAPI, e nenhuma função que receba a senha; as entradas de fora validadas (o `WM_COPYDATA` e os avisos do sistema); o `cargo deny` limpo. O identificador validado (FC-403), o Mark-of-the-Web (FC-407), a captura só por ação explícita e a DLL da libwebrtc entram nas Etapas 4 e 6.
 
 - [ ] **FC-951 · Acessibilidade** (WIN-22) — P0 · F2–F6 (as telas da F7 entram como P1) · `app/` · depende de: FC-104; IR-26
   - **Fazer:** componentes focáveis, Tab/Shift+Tab, foco visível, nome acessível em todo ícone, contraste AA, conferência com o Narrador (IR-26).
