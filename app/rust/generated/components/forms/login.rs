@@ -14,7 +14,10 @@ pub struct FrmLogin {
     pub edtSenha: Edit,
     pub pnlErro: Panel,
     pub lblErro: Label,
+    pub pnlSucesso: Panel,
+    pub lblSucesso: Label,
     pub btnEntrar: Button,
+    pub btnCriarConta: Button,
     pub lytServidor: Layout,
     pub btnTrocarServidor: Button,
     pub lblServidor: Label,
@@ -36,7 +39,10 @@ pub struct FrmLoginComponents {
     pub edtSenha: Edit,
     pub pnlErro: Panel,
     pub lblErro: Label,
+    pub pnlSucesso: Panel,
+    pub lblSucesso: Label,
     pub btnEntrar: Button,
+    pub btnCriarConta: Button,
     pub lytServidor: Layout,
     pub btnTrocarServidor: Button,
     pub lblServidor: Label,
@@ -66,7 +72,10 @@ impl FrmLogin {
             edtSenha: Edit { id: handles::resolve(ui, root, "edtSenha", "Edit", &mut problems) },
             pnlErro: Panel { id: handles::resolve(ui, root, "pnlErro", "Panel", &mut problems) },
             lblErro: Label { id: handles::resolve(ui, root, "lblErro", "Label", &mut problems) },
+            pnlSucesso: Panel { id: handles::resolve(ui, root, "pnlSucesso", "Panel", &mut problems) },
+            lblSucesso: Label { id: handles::resolve(ui, root, "lblSucesso", "Label", &mut problems) },
             btnEntrar: Button { id: handles::resolve(ui, root, "btnEntrar", "Button", &mut problems) },
+            btnCriarConta: Button { id: handles::resolve(ui, root, "btnCriarConta", "Button", &mut problems) },
             lytServidor: Layout { id: handles::resolve(ui, root, "lytServidor", "Layout", &mut problems) },
             btnTrocarServidor: Button { id: handles::resolve(ui, root, "btnTrocarServidor", "Button", &mut problems) },
             lblServidor: Label { id: handles::resolve(ui, root, "lblServidor", "Label", &mut problems) },
@@ -87,7 +96,10 @@ impl FrmLogin {
             edtSenha: instance.edtSenha,
             pnlErro: instance.pnlErro,
             lblErro: instance.lblErro,
+            pnlSucesso: instance.pnlSucesso,
+            lblSucesso: instance.lblSucesso,
             btnEntrar: instance.btnEntrar,
+            btnCriarConta: instance.btnCriarConta,
             lytServidor: instance.lytServidor,
             btnTrocarServidor: instance.btnTrocarServidor,
             lblServidor: instance.lblServidor,
@@ -140,6 +152,7 @@ impl FrmLogin {
     pub fn find_button(&self, name: &str) -> Option<Button> {
         match name {
             "btnEntrar" => Some(self.btnEntrar),
+            "btnCriarConta" => Some(self.btnCriarConta),
             "btnTrocarServidor" => Some(self.btnTrocarServidor),
             _ => None,
         }
@@ -184,6 +197,7 @@ impl FrmLogin {
             "lblUsuario" => Some(self.lblUsuario),
             "lblSenha" => Some(self.lblSenha),
             "lblErro" => Some(self.lblErro),
+            "lblSucesso" => Some(self.lblSucesso),
             "lblServidor" => Some(self.lblServidor),
             _ => None,
         }
@@ -212,6 +226,7 @@ impl FrmLogin {
         match name {
             "pnlCartao" => Some(self.pnlCartao),
             "pnlErro" => Some(self.pnlErro),
+            "pnlSucesso" => Some(self.pnlSucesso),
             _ => None,
         }
     }

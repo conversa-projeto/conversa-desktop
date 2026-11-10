@@ -6,15 +6,16 @@
 //! o servidor atual e o "Trocar" do Kotlin. Quem embute é o `telas::login::ligacao::embutir` (o
 //! `frmPrincipal`, sem sessão guardada); o resto da tela está em `crate::telas::login`.
 //!
-//! A senha só sai do campo no "Entrar", direto para o ViewModel, que a passa ao núcleo.
+//! A senha só sai do campo no "Entrar", direto para o ViewModel, que a passa ao núcleo. O "Criar
+//! conta" leva ao cadastro (2.5, `crate::telas::cadastro`).
 
 #[allow(unused_imports)]
 use iron::prelude::*;
 
 use crate::generated::FrmLogin;
-use crate::telas::Ponte;
 use crate::telas::login::{LoginViewModel, ligacao};
 use crate::telas::servidor::ligacao::abrir_assistente;
+use crate::telas::{self, Ponte};
 
 /// O estado do form: cada janela aberta dele tem o seu (`self.data`).
 #[derive(Default)]
@@ -55,6 +56,13 @@ impl FrmLogin {
 
     pub fn btnEntrar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         self.entrar(ui);
+    }
+
+    /// "Não tem conta? Criar conta" (2.5): o cadastro no lugar do login.
+    pub fn btnCriarConta_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(nucleo) = telas::nucleo(ui) {
+            telas::principal::ligacao::mostrar_cadastro(ui, &nucleo);
+        }
     }
 
     /// "Trocar": o assistente do servidor, com o atual no campo. Salvo, o login mostra o novo.

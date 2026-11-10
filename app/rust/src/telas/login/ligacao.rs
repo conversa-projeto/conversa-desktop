@@ -11,11 +11,20 @@ use crate::mensagens;
 use crate::telas::Ponte;
 
 /// Põe um `frmLogin` dentro de `pai`, ocupando tudo, com o ViewModel e a ponte no `Data` dele. O
-/// foco vai ao usuário ou, com o último login já no campo, à senha.
-pub fn embutir(ui: &mut Ui, pai: ComponentId, nucleo: &Nucleo) -> Result<FrmLoginComponents, iron::Error> {
+/// foco vai ao usuário ou, com o último login já no campo, à senha. Com `conta_criada` (o login
+/// da conta que o cadastro acabou de criar, 2.5), ele vai no campo, com o aviso de sucesso.
+pub fn embutir(
+    ui: &mut Ui,
+    pai: ComponentId,
+    nucleo: &Nucleo,
+    conta_criada: Option<&str>,
+) -> Result<FrmLoginComponents, iron::Error> {
     let c = FrmLogin::create_in(ui, pai)?;
     c.form.set_align(ui, "client");
     let vm = LoginViewModel::new(nucleo.clone());
+    if let Some(usuario) = conta_criada {
+        vm.veio_do_cadastro(usuario);
+    }
     let usuario = vm.estado().borrow().usuario.clone();
     let foco = if usuario.is_empty() {
         c.edtUsuario.id
@@ -48,6 +57,9 @@ impl FrmLogin {
         self.edtSenha.set_enabled(ui, livre);
         self.btnEntrar.set_enabled(ui, livre);
         self.btnTrocarServidor.set_enabled(ui, livre);
+        self.btnCriarConta.set_visible(ui, estado.cadastro_aberto);
+        self.btnCriarConta.set_enabled(ui, livre);
+        self.pnlSucesso.set_visible(ui, estado.conta_criada);
         let entrar = if estado.entrando {
             ui.tr("Entrando...")
         } else {

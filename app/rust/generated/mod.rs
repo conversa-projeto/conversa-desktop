@@ -29,6 +29,9 @@ pub mod servidor;
 #[path = "../src/forms/login.rs"]
 pub mod login;
 
+#[path = "../src/forms/cadastro.rs"]
+pub mod cadastro;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -128,7 +131,37 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler("frmLogin.edtSenha_change", form_handler(FrmLogin::edtSenha_change));
     ui.register_handler("frmLogin.btnEntrar_click", form_handler(FrmLogin::btnEntrar_click));
     ui.register_handler(
+        "frmLogin.btnCriarConta_click",
+        form_handler(FrmLogin::btnCriarConta_click),
+    );
+    ui.register_handler(
         "frmLogin.btnTrocarServidor_click",
         form_handler(FrmLogin::btnTrocarServidor_click),
+    );
+    ui.register_form_class("frmCadastro", FrmCadastro::bind);
+    ui.register_handler("frmCadastro.edtNome_change", form_handler(FrmCadastro::edtNome_change));
+    ui.register_handler(
+        "frmCadastro.edtCampo_key_down",
+        form_handler(FrmCadastro::edtCampo_key_down),
+    );
+    ui.register_handler(
+        "frmCadastro.edtUsuario_change",
+        form_handler(FrmCadastro::edtUsuario_change),
+    );
+    ui.register_handler(
+        "frmCadastro.edtEmail_change",
+        form_handler(FrmCadastro::edtEmail_change),
+    );
+    ui.register_handler(
+        "frmCadastro.edtSenha_change",
+        form_handler(FrmCadastro::edtSenha_change),
+    );
+    ui.register_handler(
+        "frmCadastro.btnCadastrar_click",
+        form_handler(FrmCadastro::btnCadastrar_click),
+    );
+    ui.register_handler(
+        "frmCadastro.btnJaTenhoConta_click",
+        form_handler(FrmCadastro::btnJaTenhoConta_click),
     );
 }

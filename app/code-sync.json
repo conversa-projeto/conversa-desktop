@@ -1,5 +1,12 @@
 {
   "revisions": {
+    "frmCadastro.btnCadastrar_click": 1,
+    "frmCadastro.btnJaTenhoConta_click": 1,
+    "frmCadastro.edtCampo_key_down": 1,
+    "frmCadastro.edtEmail_change": 1,
+    "frmCadastro.edtNome_change": 1,
+    "frmCadastro.edtSenha_change": 1,
+    "frmCadastro.edtUsuario_change": 1,
     "frmComponentes.bnrAviso_close": 1,
     "frmComponentes.btnAviso_click": 1,
     "frmComponentes.btnCarregando_click": 1,
@@ -16,6 +23,7 @@
     "frmExemplo.btnRecarregar_click": 1,
     "frmExemplo.form_close": 1,
     "frmExemplo.form_show": 1,
+    "frmLogin.btnCriarConta_click": 1,
     "frmLogin.btnEntrar_click": 1,
     "frmLogin.btnTrocarServidor_click": 1,
     "frmLogin.edtCampo_key_down": 2,
@@ -36,6 +44,16 @@
   "languages": {
     "rust": {
       "bindings": {
+        "frmCadastro/btnCadastrar.on_click": "btnCadastrar_click",
+        "frmCadastro/btnJaTenhoConta.on_click": "btnJaTenhoConta_click",
+        "frmCadastro/edtEmail.on_change": "edtEmail_change",
+        "frmCadastro/edtEmail.on_key_down": "edtCampo_key_down",
+        "frmCadastro/edtNome.on_change": "edtNome_change",
+        "frmCadastro/edtNome.on_key_down": "edtCampo_key_down",
+        "frmCadastro/edtSenha.on_change": "edtSenha_change",
+        "frmCadastro/edtSenha.on_key_down": "edtCampo_key_down",
+        "frmCadastro/edtUsuario.on_change": "edtUsuario_change",
+        "frmCadastro/edtUsuario.on_key_down": "edtCampo_key_down",
         "frmComponentes/bnrAviso.on_close": "bnrAviso_close",
         "frmComponentes/btnAviso.on_click": "btnAviso_click",
         "frmComponentes/btnCarregando.on_click": "btnCarregando_click",
@@ -52,6 +70,7 @@
         "frmExemplo/btnRecarregar.on_click": "btnRecarregar_click",
         "frmExemplo/frmExemplo.on_close": "form_close",
         "frmExemplo/frmExemplo.on_show": "form_show",
+        "frmLogin/btnCriarConta.on_click": "btnCriarConta_click",
         "frmLogin/btnEntrar.on_click": "btnEntrar_click",
         "frmLogin/btnTrocarServidor.on_click": "btnTrocarServidor_click",
         "frmLogin/edtSenha.on_change": "edtSenha_change",
@@ -75,6 +94,34 @@
         "frmServidor/frmServidor.on_show": "form_show"
       },
       "handlers": {
+        "frmCadastro.btnCadastrar_click": {
+          "hash": "658bc4888256a432",
+          "seen": 1
+        },
+        "frmCadastro.btnJaTenhoConta_click": {
+          "hash": "a4c12c0d5129429d",
+          "seen": 1
+        },
+        "frmCadastro.edtCampo_key_down": {
+          "hash": "f25f3e5ed30c9434",
+          "seen": 1
+        },
+        "frmCadastro.edtEmail_change": {
+          "hash": "80c97ca509850275",
+          "seen": 1
+        },
+        "frmCadastro.edtNome_change": {
+          "hash": "ef4687413cd1a37b",
+          "seen": 1
+        },
+        "frmCadastro.edtSenha_change": {
+          "hash": "d272cf1b05d0db24",
+          "seen": 1
+        },
+        "frmCadastro.edtUsuario_change": {
+          "hash": "f4f6819c2770b9f1",
+          "seen": 1
+        },
         "frmComponentes.bnrAviso_close": {
           "hash": "f17b133cb717b8fc",
           "seen": 1
@@ -137,6 +184,10 @@
         },
         "frmExemplo.form_show": {
           "hash": "b9e4f3080e713924",
+          "seen": 1
+        },
+        "frmLogin.btnCriarConta_click": {
+          "hash": "6aff292a9ed438da",
           "seen": 1
         },
         "frmLogin.btnEntrar_click": {
@@ -213,6 +264,7 @@
     "btnAnexos",
     "btnAtividades",
     "btnAviso",
+    "btnCadastrar",
     "btnCancelar",
     "btnCarregando",
     "btnChamadas",
@@ -220,9 +272,11 @@
     "btnConfiguracoes",
     "btnConfirmar",
     "btnConteudo",
+    "btnCriarConta",
     "btnEntrar",
     "btnErro",
     "btnFaixa",
+    "btnJaTenhoConta",
     "btnPerigo",
     "btnRecarregar",
     "btnSairDaConta",
@@ -230,7 +284,9 @@
     "btnTestar",
     "btnTrocarServidor",
     "btnVazio",
+    "edtEmail",
     "edtEndereco",
+    "edtNome",
     "edtSenha",
     "edtUsuario",
     "estAnexos",
@@ -241,6 +297,7 @@
     "estErro",
     "estSecao",
     "estVazio",
+    "frmCadastro",
     "frmComponentes",
     "frmConfirmacao",
     "frmEstado",
@@ -254,15 +311,19 @@
     "lblCarregando",
     "lblConteudo",
     "lblDialogos",
+    "lblEmail",
     "lblErro",
     "lblEstado",
     "lblEstados",
     "lblExplicacao",
     "lblMensagem",
+    "lblNome",
     "lblNormalizado",
     "lblResposta",
     "lblSenha",
     "lblServidor",
+    "lblSubtitulo",
+    "lblSucesso",
     "lblTitulo",
     "lblUsuario",
     "lytAvatares",
@@ -289,8 +350,10 @@
     "pnlEstado",
     "pnlLista",
     "pnlSairDaConta",
+    "pnlSucesso",
     "pnlTopo",
     "prgCarregando",
+    "scrCadastro",
     "scrLogin",
     "tabAnexos",
     "tabAtividades",

@@ -27,6 +27,20 @@ impl Cifrador for CifradorFalso {
     }
 }
 
+/// Cifrador que demora, como um disco lento: a gravação do cofre leva um tempo.
+struct CifradorLento;
+
+impl Cifrador for CifradorLento {
+    fn cifrar(&self, dados: &[u8]) -> Result<Vec<u8>, ErroCifra> {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        CifradorFalso.cifrar(dados)
+    }
+
+    fn decifrar(&self, dados: &[u8]) -> Result<Vec<u8>, ErroCifra> {
+        CifradorFalso.decifrar(dados)
+    }
+}
+
 const SENHA: &str = "senha-de-teste-que-nao-fica";
 const TOKEN_DA_FIXTURE: &str =
     "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI3IiwiaXNzIjoiY29udmVyc2EubG9naW4ifQ.YXNzaW5hdHVyYS1mYWxzYQ";
@@ -124,6 +138,52 @@ async fn o_proximo_login_reenvia_o_dispositivo_da_conta() {
     let login = servidor.recebidas_em("POST", "/api/login");
     let corpo: serde_json::Value = serde_json::from_str(login[1].corpo_texto().expect("corpo")).expect("JSON");
     assert_eq!(corpo["dispositivo_id"], 12);
+}
+
+/// A correção da 2.5 (registro `2026-11-10-14`): a sessão só vale depois de gravada. A janela
+/// mostra a conta assim que a sessão vale (2.4), e um fim logo depois do login não pode ser
+/// desfeito por uma gravação atrasada.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quem_ve_a_sessao_nova_ja_a_encontra_no_cofre() {
+    let servidor = ServidorHttpFalso::subir().await;
+    let pasta = tempfile::tempdir().expect("pasta");
+    let arquivo = pasta.path().join("sessao.dat");
+    let nucleo = Nucleo::montar(
+        tokio::runtime::Handle::current(),
+        ConfigDoNucleo {
+            sessao: Some(Arc::new(SessaoStore::novo(arquivo.clone(), CifradorLento))),
+            http: ConfigHttp {
+                repetir_apos: Vec::new(),
+                ..ConfigHttp::default()
+            },
+            ..ConfigDoNucleo::default()
+        },
+    )
+    .expect("núcleo");
+    let config = ServerConfig::a_partir_de(&servidor.url("/")).expect("endereço");
+    nucleo.servidor().salvar(config).expect("servidor salvo");
+
+    let mut sessoes = nucleo.sessao().assinar();
+    let vigia = tokio::spawn(async move {
+        loop {
+            if sessoes.borrow_and_update().is_some() {
+                return arquivo.exists();
+            }
+            if sessoes.changed().await.is_err() {
+                return false;
+            }
+        }
+    });
+    servidor.responder(login_aceito());
+    nucleo
+        .autenticacao()
+        .entrar("ana.souza", SENHA)
+        .await
+        .expect("login aceito");
+    assert!(
+        vigia.await.expect("a vigia termina"),
+        "a sessão valeu antes de o cofre ser gravado"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

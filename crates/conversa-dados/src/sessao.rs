@@ -101,8 +101,8 @@ impl SessaoRepositorio {
         self.atual.assinar()
     }
 
-    /// A sessão nova do login: vale na hora (o token nas requisições) e fica guardada para a
-    /// próxima abertura. Se o cofre não gravar, a sessão vale até fechar o app, e o motivo vai
+    /// A sessão nova do login: fica guardada para a próxima abertura e, logo depois, vale (o token
+    /// nas requisições). Se o cofre não gravar, a sessão vale até fechar o app, e o motivo vai
     /// para o registro: a pessoa entra de novo na próxima vez.
     pub async fn salvar(&self, sessao: Sessao) {
         tracing::info!(
@@ -110,17 +110,19 @@ impl SessaoRepositorio {
             dispositivo = ?sessao.dispositivo_id,
             "sessão nova"
         );
-        *trava(&self.fim) = None;
-        self.usar(Some(sessao.clone()));
-        let Some(store) = self.store.clone() else {
-            return;
-        };
-        let gravou = tokio::task::spawn_blocking(move || store.salvar(&sessao)).await;
-        match gravou {
-            Ok(Ok(())) => {}
-            Ok(Err(erro)) => avisar_que_nao_gravou(&erro),
-            Err(erro) => tracing::error!(%erro, "a gravação da sessão não terminou"),
+        // Grava antes de publicar: quem vê a sessão (a janela, o fim da sessão da 2.4) já a encontra
+        // no cofre, e um fim logo depois do login não é desfeito por uma gravação atrasada.
+        if let Some(store) = self.store.clone() {
+            let guardada = sessao.clone();
+            let gravou = tokio::task::spawn_blocking(move || store.salvar(&guardada)).await;
+            match gravou {
+                Ok(Ok(())) => {}
+                Ok(Err(erro)) => avisar_que_nao_gravou(&erro),
+                Err(erro) => tracing::error!(%erro, "a gravação da sessão não terminou"),
+            }
         }
+        *trava(&self.fim) = None;
+        self.usar(Some(sessao));
     }
 
     /// Por que a última sessão acabou (`None`: nenhuma acabou desde que o app abriu, ou já há uma

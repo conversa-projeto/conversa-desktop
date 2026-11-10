@@ -23,7 +23,7 @@ mod sincronizacao;
 mod sistema;
 
 pub use atividades::AtividadesRepositorio;
-pub use autenticacao::AutenticacaoRepositorio;
+pub use autenticacao::{AutenticacaoRepositorio, ErroCadastro};
 pub use canais::{CAPACIDADE_EVENTOS, Estado, Eventos};
 pub use contatos::ContatosRepositorio;
 pub use fim::ConfigDoVencimento;

@@ -696,6 +696,7 @@ O protótipo P1 da Etapa 0 levou os tokens da §7.2 para o `colors` do projeto I
   - o token `ausente` (`#FFB300`, da tabela "Tokens do app");
   - o papel `presence_away` → `ausente` (a bolinha de "ausente" do avatar);
   - o papel `danger_soft` → `{"light": "erro/10", "dark": "erro/16"}`: o fundo da faixa de erro (`Banner` na variante `danger`). É o `erro` com transparência, sem cor nova (como os papéis derivados da §7.6), na mesma proporção do tema do Iron (10 % no claro, 16 % no escuro).
+- **Acrescentado em 2026-11-10 (TODO 2.5):** o papel `success_soft` → `{"light": "online/10", "dark": "online/16"}`, o fundo do aviso de sucesso ("Conta criada com sucesso!" no login, o `success-50` do web). É o verde de apoio (`online`, `#43A047`) com transparência, sem cor nova, na proporção do `danger_soft`. O texto do aviso fica no `texto_primario`: o verde sobre o próprio fundo dá cerca de 3,1:1, abaixo dos 4,5:1 do texto pequeno.
 - **Tema base:** `Windows 11 Light`, escolhido no P1 (revisável). As cores que a paleta não cobre (hover dos botões, foco, rolagem…) vêm dele. O escuro (§7.5) fica para a Etapa 2.
 - **Conferido:** o teste sem janela `app/rust/tests/janela_principal.rs` confere as cores do tema contra esta tabela, e a captura da janela (`IRON_SNAPSHOT`) deu `#F5F5F5` em todas as amostras.
 

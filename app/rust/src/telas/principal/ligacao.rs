@@ -8,7 +8,7 @@ use iron::prelude::*;
 use time::OffsetDateTime;
 
 use super::{Secao, hora_local, texto_do_contador};
-use crate::generated::{Button, FrmPrincipal, FrmPrincipalComponents};
+use crate::generated::{Button, FrmLogin, FrmPrincipal, FrmPrincipalComponents};
 use crate::telas::Ponte;
 
 /// Os itens do menu da bandeja (`menu_items` do `trayIcone` em `forms/principal.json`).
@@ -66,7 +66,8 @@ pub fn mostrar_entrada(ui: &mut Ui) {
 }
 
 /// O login (o `frmLogin` embutido no `pnlEntrada`) no lugar da barra e das seções. Já aberto, só
-/// mostra o servidor de agora (o assistente pode ter acabado de salvar).
+/// mostra o servidor de agora (o assistente pode ter acabado de salvar); o cadastro aberto dá
+/// lugar a ele.
 pub fn mostrar_login(ui: &mut Ui, nucleo: &Nucleo) {
     let Some(c) = FrmPrincipal::components(ui) else {
         return;
@@ -74,13 +75,39 @@ pub fn mostrar_login(ui: &mut Ui, nucleo: &Nucleo) {
     c.pnlBarra.set_visible(ui, false);
     c.tabSecoes.set_visible(ui, false);
     c.pnlEntrada.set_visible(ui, true);
-    match ui.children(c.pnlEntrada.id).first().copied() {
+    let aberto = ui.children(c.pnlEntrada.id).first().copied();
+    match aberto.filter(|&form| FrmLogin::components_of(ui, form).is_some()) {
         Some(login) => crate::telas::login::ligacao::atualizar_servidor(ui, login),
-        None => {
-            if let Err(erro) = crate::telas::login::ligacao::embutir(ui, c.pnlEntrada.id, nucleo) {
-                tracing::error!(%erro, "a tela de login não abriu");
-            }
-        }
+        None => voltar_ao_login(ui, nucleo, None),
+    }
+}
+
+/// O cadastro (o `frmCadastro`, 2.5) no lugar do login, pelo "Criar conta".
+pub fn mostrar_cadastro(ui: &mut Ui, nucleo: &Nucleo) {
+    trocar_a_entrada(ui, "o cadastro", |ui, pai| {
+        crate::telas::cadastro::ligacao::embutir(ui, pai, nucleo).map(|_| ())
+    });
+}
+
+/// O login no lugar do que estiver no `pnlEntrada` (o cadastro, 2.5). Com `conta_criada`, o login
+/// da conta nova vai no campo, com o aviso de sucesso.
+pub fn voltar_ao_login(ui: &mut Ui, nucleo: &Nucleo, conta_criada: Option<&str>) {
+    trocar_a_entrada(ui, "o login", |ui, pai| {
+        crate::telas::login::ligacao::embutir(ui, pai, nucleo, conta_criada).map(|_| ())
+    });
+}
+
+/// Libera o que está no `pnlEntrada` (o ViewModel e a ponte caem junto) e põe a tela nova.
+fn trocar_a_entrada(ui: &mut Ui, tela: &str, embutir: impl FnOnce(&mut Ui, ComponentId) -> Result<(), iron::Error>) {
+    let Some(c) = FrmPrincipal::components(ui) else {
+        return;
+    };
+    let abertos: Vec<ComponentId> = ui.children(c.pnlEntrada.id).to_vec();
+    for form in abertos {
+        ui.free(form);
+    }
+    if let Err(erro) = embutir(ui, c.pnlEntrada.id) {
+        tracing::error!(%erro, tela, "a tela de entrada não abriu");
     }
 }
 

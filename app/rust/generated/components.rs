@@ -31,3 +31,4 @@ include!("components/forms/estado.rs");
 include!("components/forms/componentes.rs");
 include!("components/forms/servidor.rs");
 include!("components/forms/login.rs");
+include!("components/forms/cadastro.rs");

@@ -1,4 +1,8 @@
 {
+  "rust/frmCadastro": {
+    "nanos": 1794316417094490700,
+    "len": 3413
+  },
   "rust/frmComponentes": {
     "nanos": 1794246567208789100,
     "len": 8214
@@ -16,11 +20,11 @@
     "len": 2164
   },
   "rust/frmLogin": {
-    "nanos": 1794312601252663700,
-    "len": 3111
+    "nanos": 1794316319579835100,
+    "len": 3499
   },
   "rust/frmPrincipal": {
-    "nanos": 1794314787481759200,
+    "nanos": 1794315179486963800,
     "len": 5179
   },
   "rust/frmServidor": {

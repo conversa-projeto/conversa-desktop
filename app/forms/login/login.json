@@ -20,7 +20,7 @@
             "stroke_width": 1,
             "radius": 16,
             "width": 320,
-            "height": 484,
+            "height": 524,
             "align": "top",
             "margins": [0, 40],
             "padding": 24,
@@ -104,6 +104,29 @@
                 ]
               },
               {
+                "class": "Panel",
+                "name": "pnlSucesso",
+                "fill": "success_soft",
+                "stroke_width": 0,
+                "radius": 12,
+                "align": "top",
+                "margins": [0, 12, 0, 0],
+                "padding": [12, 8],
+                "visible": false,
+                "auto_size": true,
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblSucesso",
+                    "text": "Conta criada com sucesso!",
+                    "wrap": true,
+                    "color": "texto_primario",
+                    "align": "top",
+                    "auto_size": true
+                  }
+                ]
+              },
+              {
                 "class": "Button",
                 "name": "btnEntrar",
                 "text": "Entrar",
@@ -112,6 +135,16 @@
                 "margins": [0, 16, 0, 0],
                 "style": "accent",
                 "on_click": "btnEntrar_click"
+              },
+              {
+                "class": "Button",
+                "name": "btnCriarConta",
+                "text": "Não tem conta? Criar conta",
+                "height": 32,
+                "align": "top",
+                "margins": [0, 8, 0, 0],
+                "style": "text",
+                "on_click": "btnCriarConta_click"
               },
               {
                 "class": "Layout",

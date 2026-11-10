@@ -59,11 +59,25 @@ async fn o_registro_nao_tem_a_senha() {
     servidor.responder(RespostaFalsa::json(200, &fixtures::ler("login.json")));
     nucleo.autenticacao().entrar("ana.souza", SENHA).await.expect("aceito");
 
+    // O cadastro (2.5), recusado e aceito: nem a senha nem o e-mail vão ao registro.
+    let email = "ana.que.nao.vai@exemplo.test";
+    servidor.responder(RespostaFalsa::json(400, r#"{"error":"Login já cadastrado!"}"#));
+    let recusado = nucleo.autenticacao().cadastrar("Ana", "ana.nova", email, SENHA).await;
+    assert!(recusado.is_err());
+    servidor.responder(RespostaFalsa::json(200, &fixtures::ler("usuario.json")));
+    nucleo
+        .autenticacao()
+        .cadastrar("Ana", "ana.nova", email, SENHA)
+        .await
+        .expect("aceito");
+
     let linhas = registro.linhas();
     assert!(
-        !registro.com("login").is_empty(),
-        "o login foi registrado (senão o teste não prova nada): {linhas:#?}"
+        !registro.com("login").is_empty() && !registro.com("cadastro").is_empty(),
+        "o login e o cadastro foram registrados (senão o teste não prova nada): {linhas:#?}"
     );
     let com_a_senha = registro.com(SENHA);
     assert!(com_a_senha.is_empty(), "a senha no registro: {com_a_senha:#?}");
+    let com_o_email = registro.com(email);
+    assert!(com_o_email.is_empty(), "o e-mail no registro: {com_o_email:#?}");
 }

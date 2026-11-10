@@ -2,9 +2,12 @@
 //! núcleo diz o que houve (tipos, sem texto de tela); daqui sai o que a pessoa lê e o que ela
 //! pode fazer.
 
+use conversa_dados::ErroCadastro;
+use conversa_modelo::cadastro::ProblemaDoCadastro;
 use conversa_rede::tls::{CertificadoRecusado, MotivoDoCertificado};
 use conversa_rede::{ErroApi, ResultadoDoTeste, ServerConfig};
 
+use crate::telas::cadastro::ErroDoCadastro;
 use crate::telas::login::ErroDoLogin;
 use crate::telas::servidor::AvisoDoServidor;
 
@@ -102,14 +105,44 @@ pub fn erro_do_login(erro: &ErroDoLogin, servidor: &str) -> String {
         ErroApi::Servidor { status, .. } if *status < 500 && erro.texto_do_servidor().is_none() => {
             iron::tr("Erro ao efetuar login")
         }
-        ErroApi::Certificado(recusa) => {
-            let aviso = certificado_recusado(recusa, servidor);
-            match aviso.guia {
-                Some(guia) => format!("{}\n\n{}", aviso.mensagem, guia),
-                None => aviso.mensagem,
-            }
-        }
+        ErroApi::Certificado(recusa) => certificado_com_o_guia(recusa, servidor),
         _ => erro_api(erro, servidor),
+    }
+}
+
+/// O aviso do cadastro (TODO 2.5, AUT-02; os textos do Kotlin e do web), com `servidor` (o nome do
+/// servidor atual) no do certificado:
+/// - as conferências antes de ir ao servidor, do Kotlin ("Preencha todos os campos.");
+/// - o e-mail repetido, "E-mail já cadastrado." (o 500 do Postgres não vai à tela, S7);
+/// - o texto do servidor quando é para a pessoa ("Login já cadastrado!", o cadastro fechado);
+/// - a recusa sem esse texto, o "Erro ao cadastrar" do web;
+/// - o certificado recusado com o guia, como no login;
+/// - o resto, o [`erro_api`].
+pub fn erro_do_cadastro(erro: &ErroDoCadastro, servidor: &str) -> String {
+    let erro = match erro {
+        ErroDoCadastro::Conferencia(ProblemaDoCadastro::Preencha) => return iron::tr("Preencha todos os campos."),
+        ErroDoCadastro::Conferencia(ProblemaDoCadastro::EmailInvalido) => return iron::tr("Informe um e-mail válido."),
+        ErroDoCadastro::Conferencia(ProblemaDoCadastro::SenhaCurta) => {
+            return iron::tr("A senha deve ter pelo menos 4 caracteres.");
+        }
+        ErroDoCadastro::Recusado(ErroCadastro::EmailJaCadastrado) => return iron::tr("E-mail já cadastrado."),
+        ErroDoCadastro::Recusado(ErroCadastro::Api(erro)) => erro,
+    };
+    match erro {
+        ErroApi::Servidor { status, .. } if *status < 500 && erro.texto_do_servidor().is_none() => {
+            iron::tr("Erro ao cadastrar")
+        }
+        ErroApi::Certificado(recusa) => certificado_com_o_guia(recusa, servidor),
+        _ => erro_api(erro, servidor),
+    }
+}
+
+/// O certificado recusado numa linha da tela (o login e o cadastro): a mensagem e o guia.
+fn certificado_com_o_guia(recusa: &CertificadoRecusado, servidor: &str) -> String {
+    let aviso = certificado_recusado(recusa, servidor);
+    match aviso.guia {
+        Some(guia) => format!("{}\n\n{}", aviso.mensagem, guia),
+        None => aviso.mensagem,
     }
 }
 
@@ -316,6 +349,45 @@ mod testes {
             MotivoDoCertificado::AutoridadeDesconhecida,
         )));
         assert!(certificado.contains("conversa.exemplo"), "{certificado}");
+        assert!(certificado.contains("mkcert -CAROOT"), "o guia: {certificado}");
+    }
+
+    #[test]
+    fn o_aviso_do_cadastro() {
+        let conferencia = |p| erro_do_cadastro(&ErroDoCadastro::Conferencia(p), "x");
+        assert_eq!(conferencia(ProblemaDoCadastro::Preencha), "Preencha todos os campos.");
+        assert_eq!(
+            conferencia(ProblemaDoCadastro::EmailInvalido),
+            "Informe um e-mail válido."
+        );
+        assert_eq!(
+            conferencia(ProblemaDoCadastro::SenhaCurta),
+            "A senha deve ter pelo menos 4 caracteres."
+        );
+        let recusado = |erro| erro_do_cadastro(&ErroDoCadastro::Recusado(erro), "conversa.exemplo");
+        assert_eq!(recusado(ErroCadastro::EmailJaCadastrado), "E-mail já cadastrado.");
+        let do_servidor = |status, detalhe: &str| {
+            recusado(ErroCadastro::Api(ErroApi::Servidor {
+                status,
+                detalhe: detalhe.into(),
+            }))
+        };
+        assert_eq!(do_servidor(400, "Login já cadastrado!"), "Login já cadastrado!");
+        let fechado = "O cadastro está fechado: peça a um administrador para criar sua conta.";
+        assert_eq!(do_servidor(403, fechado), fechado);
+        // A recusa sem um texto para a pessoa: o do web.
+        assert_eq!(
+            do_servidor(400, "Campo \"email\" é obrigatório e não foi informado!"),
+            "Erro ao cadastrar"
+        );
+        // O 500 cru do Postgres não vai à tela.
+        assert_eq!(
+            do_servidor(500, "value too long for type character varying(100)"),
+            "O servidor encontrou um erro. Tente de novo."
+        );
+        let certificado = recusado(ErroCadastro::Api(ErroApi::Certificado(recusa(
+            MotivoDoCertificado::AutoridadeDesconhecida,
+        ))));
         assert!(certificado.contains("mkcert -CAROOT"), "o guia: {certificado}");
     }
 

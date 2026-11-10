@@ -448,6 +448,13 @@
   - **Fazer:** "Crie sua conta" com os limites (nome 100, login 50, e-mail 100); `PUT /usuario {nome, login, email, senha}`; e-mail duplicado (500 com a mensagem do Postgres hoje) → "E-mail já cadastrado".
   - **Aceite:** cadastro novo entra; duplicado mostra o texto (teste com o *fake* e no servidor de desenvolvimento).
   - **Ref.:** K `feature/auth` `CadastroViewModel.kt` (+ teste); W `components/RegisterForm.vue`.
+  - **Como ficou (2026-11-10, registro `2026-11-10-14`):**
+    - **As regras** no `conversa-modelo` (`cadastro.rs`): os limites e as conferências do Kotlin, nesta ordem: "Preencha todos os campos.", "Informe um e-mail válido.", "A senha deve ter pelo menos 4 caracteres.".
+    - **O núcleo** (`AutenticacaoRepositorio::cadastrar`): os campos vão cortados nos limites, e a senha como foi digitada. O registro só leva o login. O 500 com "email" no texto (S7) vira o `ErroCadastro::EmailJaCadastrado`; o resto volta com o texto do servidor.
+    - **A tela** `frmCadastro` (`forms/cadastro/cadastro.json`), o mesmo cartão do login, toda no form: os quatro campos com o `max_length`, a ajuda "Pelo menos 4 caracteres." na senha, o erro no painel `danger_soft`, o "Cadastrar" e o "Já tem conta? Entrar". O Enter passa de campo e, na senha, cadastra.
+    - **A conta criada não entra sozinha:** volta ao login com o usuário no campo e "Conta criada com sucesso!" no painel `success_soft` (cor nova da paleta), como no Kotlin.
+    - **Testes:** 2 de regras, 4 do núcleo, 1 do registro, 5 de unidade no app e 4 de tela sem janela, todos provocados.
+    - **Falta (👤):** o cadastro novo e o repetido no servidor de desenvolvimento.
 
 - [ ] **FC-204 · Lista de conversas** (CON-01) — P0 · F1 · `conversa-modelo`, `conversa-dados`, `app/` · depende de: FC-110, FC-113, FC-228; S16, S17
   - **Fazer:** do banco local, numa `VirtualList` com um form de item; `GET /conversas`; ordem: fixadas por `fixada_ordem`, depois `mensagem_id` desc; título `descricao || nome || "Conversa #id"`; prévia como o web (`@Nome`, `Código (linguagem)`, "Sem mensagens", resumo por tipo, nunca caminho de arquivo); contador oculto nas arquivadas; hora: hoje `HH:mm`, "Ontem", `dd/MM/aa`, comparando a **data** (FMX #82); bolinha de presença; alfinete; pontinhos de digitando.
@@ -553,6 +560,7 @@
   - **Fazer:** `GET /cadastro` → `{aberto}` (pública) antes de mostrar "Não tem conta? Criar conta"; fechado, o link some.
   - **Aceite:** com o cadastro fechado no servidor de desenvolvimento, o link não aparece.
   - **Ref.:** K FC-220.
+  - **Como ficou (2026-11-10, com a FC-203, registro `2026-11-10-14`):** o login pergunta o `GET /cadastro` ao abrir e ao trocar de servidor, e o `btnCriarConta` some com o cadastro fechado. Sem resposta, o link fica. Teste sem janela `com_o_cadastro_fechado_o_criar_conta_some` (provocado). Falta (👤) o cadastro fechado no servidor de desenvolvimento.
 
 - [ ] **FC-221 · Bots de IA** (CON-16) — P2 · F1 · `conversa-modelo`, `app/` · depende de: FC-210; S27
   - **Fazer:** `bot` nos contatos e na conversa; pílula "Bot" na direta; nada de ligar para bot; bot fora da lista de confirmação.

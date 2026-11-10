@@ -68,6 +68,8 @@ fn nucleo(rt: &tokio::runtime::Runtime, pasta: &Path, servidor: &ServidorHttpFal
         let config = ServerConfig::a_partir_de(&servidor.url("/")).expect("endereço");
         nucleo.servidor().salvar(config).expect("servidor");
     }
+    // O `GET /cadastro` que o login faz ao abrir (2.5) tem a resposta dele, fora da fila.
+    servidor.despachar(|r| (r.alvo == "/api/cadastro").then(|| RespostaFalsa::json(200, r#"{"aberto":true}"#)));
     nucleo
 }
 
