@@ -92,6 +92,23 @@ pub(crate) fn data_opcional<'de, D: Deserializer<'de>>(entrada: D) -> Result<Opt
     }
 }
 
+/// A volta do [`data`]: as respostas que o app guarda em JSON no banco (a citação, a postagem, a
+/// confirmação, as reações: TODO 1.15) escrevem a data como o servidor (`serialize_with`).
+pub(crate) fn escrever_data<S: Serializer>(data: &OffsetDateTime, saida: S) -> Result<S::Ok, S::Error> {
+    saida.serialize_str(&escrever_instante(*data))
+}
+
+/// A volta do [`data_opcional`]: `None` vai como `null`.
+pub(crate) fn escrever_data_opcional<S: Serializer>(
+    data: &Option<OffsetDateTime>,
+    saida: S,
+) -> Result<S::Ok, S::Error> {
+    match data {
+        Some(data) => escrever_data(data, saida),
+        None => saida.serialize_none(),
+    }
+}
+
 /// O id em número ou em texto numérico (`#[serde(deserialize_with = "id_flexivel")]`).
 pub(crate) fn id_flexivel<'de, D: Deserializer<'de>>(entrada: D) -> Result<i64, D::Error> {
     id_do_valor(serde_json::Value::deserialize(entrada)?).map_err(D::Error::custom)

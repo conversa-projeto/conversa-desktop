@@ -7,13 +7,23 @@
 //! `StateFlow`) e [`Eventos`] (o que acontece uma vez, ≈ `SharedFlow`). Ninguém do núcleo chama a
 //! tela: a ponte de cada form assina e entrega por `Poster::post_to` (`app/rust/src/telas/`).
 
+mod atividades;
 mod canais;
+mod contatos;
+mod mapeadores;
+mod no_banco;
 mod nucleo;
+mod presenca;
 mod servidor;
+mod sincronizacao;
 
+pub use atividades::AtividadesRepositorio;
 pub use canais::{CAPACIDADE_EVENTOS, Estado, Eventos};
+pub use contatos::ContatosRepositorio;
 pub use nucleo::{ConfigDoNucleo, ErroDoNucleo, Nucleo};
+pub use presenca::{PorConversa, PresencaRepositorio};
 pub use servidor::{ServidorRepositorio, TrocaDeServidor};
+pub use sincronizacao::{CURSOR_MENSAGENS, ConfigSincronizacao, RespostaDePostagem, SyncManager};
 
 #[cfg(test)]
 mod regras {

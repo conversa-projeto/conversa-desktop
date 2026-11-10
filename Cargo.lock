@@ -941,11 +941,16 @@ version = "0.1.0"
 name = "conversa-dados"
 version = "0.1.0"
 dependencies = [
+ "conversa-banco",
+ "conversa-modelo",
  "conversa-rede",
  "conversa-registro",
  "conversa-sessao",
  "conversa-testes",
+ "serde",
+ "serde_json",
  "tempfile",
+ "time",
  "tokio",
  "tracing",
 ]

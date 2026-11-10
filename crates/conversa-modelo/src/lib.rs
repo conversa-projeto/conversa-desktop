@@ -13,6 +13,7 @@ pub mod enquete;
 pub mod localizacao;
 pub mod mensagem;
 pub mod pasta;
+pub mod presenca;
 pub mod protegido;
 mod relogio;
 pub mod resumo;

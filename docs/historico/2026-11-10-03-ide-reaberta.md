@@ -4,7 +4,7 @@
 - **Tipo:** configuração
 - **Itens:** o projeto Iron do app (`app/`); a junção `app/.iron/sdk` (registro `2026-11-09-17`)
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `325e091`
 
 ## Contexto
 O responsável pediu para reabrir a IDE do Iron com a mesma correção da sessão do Tabernáculo. A correção (dela, para o usuário inteiro) foi esta: a IDE que o MCP abre nasce sem o `CARGO_HOME` e o `RUSTUP_HOME`, e o `cargo` dela caía no rustup de `C:\Users\danie\.rustup`, sem versão padrão. O "Verificar ambiente" dizia "Rust (cargo) não encontrado". Ela pôs `default_toolchain = "1.99.0-x86_64-pc-windows-msvc"` no `settings.toml` daquele rustup; nada mudou em `C:\Rust`. Aqui só faltava reabrir: a IDE antiga ainda tinha o ambiente completo.

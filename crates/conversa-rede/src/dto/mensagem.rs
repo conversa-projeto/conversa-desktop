@@ -5,9 +5,9 @@ use conversa_modelo::UrlAssinada;
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 
-use crate::json::{data, data_opcional, nulo_e_padrao};
+use crate::json::{data, data_opcional, escrever_data, escrever_data_opcional, nulo_e_padrao};
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ConteudoDto {
     pub id: Option<i64>,
     pub ordem: i32,
@@ -29,40 +29,52 @@ pub struct ConteudoDto {
 }
 
 /// A mensagem dentro de uma referência.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MensagemResumidaDto {
     pub id: i64,
     #[serde(default, deserialize_with = "nulo_e_padrao")]
     pub conversa_id: i64,
     #[serde(default, deserialize_with = "nulo_e_padrao")]
     pub remetente: String,
-    #[serde(default, deserialize_with = "data_opcional")]
+    #[serde(
+        default,
+        deserialize_with = "data_opcional",
+        serialize_with = "escrever_data_opcional"
+    )]
     pub inserida: Option<OffsetDateTime>,
-    #[serde(default, deserialize_with = "data_opcional")]
+    #[serde(
+        default,
+        deserialize_with = "data_opcional",
+        serialize_with = "escrever_data_opcional"
+    )]
     pub excluida_em: Option<OffsetDateTime>,
     #[serde(default, deserialize_with = "nulo_e_padrao")]
     pub conteudos: Vec<ConteudoDto>,
     pub mensagem_referencia: Option<ReferenciaDto>,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ReferenciaDto {
     pub tipo: i32,
     /// Falta quando a referenciada não existe mais.
     pub mensagem: Option<Box<MensagemResumidaDto>>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UsuarioReacaoDto {
     pub usuario_id: i64,
     #[serde(default, deserialize_with = "nulo_e_padrao")]
     pub nome: String,
-    #[serde(default, deserialize_with = "data_opcional")]
+    #[serde(
+        default,
+        deserialize_with = "data_opcional",
+        serialize_with = "escrever_data_opcional"
+    )]
     pub reagido_em: Option<OffsetDateTime>,
     pub avatar_url: Option<UrlAssinada>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReacaoDto {
     pub emoji: String,
     #[serde(default, deserialize_with = "nulo_e_padrao")]
@@ -74,20 +86,32 @@ pub struct ReacaoDto {
 }
 
 /// A `MensagemResposta` do servidor (doc 01 §10.2).
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MensagemDto {
     pub id: i64,
     pub remetente_id: i64,
     #[serde(default, deserialize_with = "nulo_e_padrao")]
     pub remetente: String,
     pub conversa_id: i64,
-    #[serde(deserialize_with = "data")]
+    #[serde(deserialize_with = "data", serialize_with = "escrever_data")]
     pub inserida: OffsetDateTime,
-    #[serde(default, deserialize_with = "data_opcional")]
+    #[serde(
+        default,
+        deserialize_with = "data_opcional",
+        serialize_with = "escrever_data_opcional"
+    )]
     pub alterada: Option<OffsetDateTime>,
-    #[serde(default, deserialize_with = "data_opcional")]
+    #[serde(
+        default,
+        deserialize_with = "data_opcional",
+        serialize_with = "escrever_data_opcional"
+    )]
     pub visivel_em: Option<OffsetDateTime>,
-    #[serde(default, deserialize_with = "data_opcional")]
+    #[serde(
+        default,
+        deserialize_with = "data_opcional",
+        serialize_with = "escrever_data_opcional"
+    )]
     pub excluida_em: Option<OffsetDateTime>,
     pub mensagem_referencia: Option<ReferenciaDto>,
     #[serde(default, deserialize_with = "nulo_e_padrao")]
@@ -112,7 +136,7 @@ pub struct MensagemDto {
     pub pastas: Vec<i64>,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PostagemDto {
     pub titulo: Option<String>,
     #[serde(default, deserialize_with = "nulo_e_padrao")]
@@ -124,7 +148,7 @@ pub struct PostagemDto {
     pub ultimas: Vec<MensagemDto>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConfirmacaoDto {
     /// Quantas pessoas precisam confirmar (o tamanho da lista).
     #[serde(default, deserialize_with = "nulo_e_padrao")]
@@ -139,20 +163,24 @@ pub struct ConfirmacaoDto {
     pub usuarios: Vec<ConfirmouDto>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DestinatarioConfirmacaoDto {
     pub usuario_id: i64,
     #[serde(default, deserialize_with = "nulo_e_padrao")]
     pub nome: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConfirmouDto {
     pub usuario_id: i64,
     #[serde(default, deserialize_with = "nulo_e_padrao")]
     pub nome: String,
     pub avatar_url: Option<UrlAssinada>,
-    #[serde(default, deserialize_with = "data_opcional")]
+    #[serde(
+        default,
+        deserialize_with = "data_opcional",
+        serialize_with = "escrever_data_opcional"
+    )]
     pub confirmada_em: Option<OffsetDateTime>,
 }
 

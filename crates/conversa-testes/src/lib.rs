@@ -2,7 +2,8 @@
 //! - [`fixtures`]: os JSONs do contrato, em `testes/fixtures/`;
 //! - [`RelogioControlado`]: a hora que só anda quando o teste manda;
 //! - [`ServidorHttpFalso`]: o *fake* da `ConversaApi` (≈ o `MockWebServer`): o cliente HTTP de
-//!   verdade aponta para ele, que responde o que o teste enfileirou (`TODO.md` 1.8);
+//!   verdade aponta para ele, que responde o que o teste enfileirou (`TODO.md` 1.8) ou, com as
+//!   requisições em paralelo, pelo caminho e pelos parâmetros (o despachante, 1.15);
 //! - [`RegistroCapturado`]: o que o código mandou ao registro, sem a redação, para provar que o
 //!   token, a senha e o texto das mensagens não vão para lá;
 //! - [`SocketFalso`]: o *fake* do socket: o `RealtimeClient` de verdade abre por ele um

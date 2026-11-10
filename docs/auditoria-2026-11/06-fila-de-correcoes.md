@@ -342,6 +342,14 @@
   - **Fazer:** ao conectar, ao desbloquear/retomar e no *polling*, em paralelo e de forma idempotente (doc 01 §6.7): `GET /mensagens/novas?desde=<cursor>` → buscar o que falta com referência = última mensagem **salva** → SQLite → avançar o cursor (`ate`, nunca para o futuro); `GET /conversas` (adotar `mensagens_sem_visualizar`); `GET /contatos/presenca` e `GET /usuario/contatos`; `GET /atividades/novas`; `GET /chamadas/pendentes` → `GerenciadorChamadas::avaliar_pendentes`. O WS 2 (sem `conversa_id`, possivelmente repetido) é só **gatilho**, com *debounce* e uma busca por vez por conversa.
   - **Aceite:** derrubar a rede por 2 min, mandar mensagens pelo web e religar → tudo aparece, sem duplicar; três WS 2 seguidos → uma busca (teste com *fakes*).
   - **Ref.:** doc 07 §3.3; K `core/data` `SyncManager.kt`, `SyncManagerTest.kt`; FMX #19, #20, #44.
+  - **Como ficou (2026-11-10, registro `2026-11-10-04`):**
+    - `conversa_dados::SyncManager`: ressincroniza a cada `Conectado` (também se já estava conectado ao iniciar), uma por vez, com as seis partes em paralelo; uma parte que falha não derruba as outras;
+    - mensagens: o que falta depois da última salva, de 100 em 100 (até 10 páginas; sem nada salvo, as 80 últimas); o cursor é o maior `ate`, como veio, e **só avança com todas as conversas da lista gravadas** (o Kotlin avança mesmo com uma busca falhando) e nunca volta;
+    - o WS 2 é gatilho com *debounce* de 300 ms; a busca do WS 2 e a do WS 3 passam pela trava da ressincronização (uma busca por vez);
+    - WS 3 (o que falta, o status só nas minhas, o oculto em todas, as respostas de postagem lembradas), 7/8/65 (relê a mensagem se está no banco), 64 (avisa a resposta de outra pessoa), 40, 61 e 66; o `Lagged` ressincroniza;
+    - o acesso ao banco no `spawn_blocking`; os mapeadores DTO → linha; o mínimo da presença, dos contatos e das atividades;
+    - o aceite passou: "três WS 2 seguidos → uma busca" com os *fakes*, e no servidor de desenvolvimento (`sincronizacao_desenvolvimento`, `--ignored`) as mensagens mandadas com o socket fora apareceram ao religar, sem duplicar;
+    - falta: `avaliar_pendentes` (FC-700, Etapa 6), o 62 e o 67 (Etapa 7), ressincronizar ao desbloquear/retomar (FC-116), o *polling* com o socket fora e o `SyncManager` no `Nucleo` com o banco da sessão (Etapa 2).
 
 - [ ] **FC-114 · Nenhuma E/S na thread da interface** — P0 · F0 · `app/`, todos os crates · depende de: FC-103
   - **Fazer:** rede e disco só no runtime do `tokio`; handler de clique chama o núcleo (`rt.spawn`) e volta; resultado pelo canal; sem `unwrap()`/`expect()` em produção fora de invariantes comentadas (CLAUDE.md).

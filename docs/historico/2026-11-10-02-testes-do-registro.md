@@ -4,7 +4,7 @@
 - **Tipo:** correção
 - **Itens:** TODO 1.8, 1.9 e 1.14 (os testes do registro); `conversa-testes` (`RegistroCapturado`)
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `faf4d0e`
 
 ## Contexto
 Na última rodada do `verificar.ps1` da 1.14, falhou uma vez `o_registro_tem_uma_linha_por_requisicao_sem_token_nem_corpo` (`tests/http.rs`, da 1.8). Faltava a primeira linha, a do `GET …/usuario/permissoes → 200`, e as outras cinco estavam lá, inclusive duas do mesmo ponto de registro (o `debug!` do `http/registro.rs`). Sozinho, o binário passou em 8 rodadas seguidas. Era o mesmo problema que a 1.14 já tinha contornado, pondo o teste do registro do `RealtimeClient` num binário próprio (`tempo_real_registro.rs`).

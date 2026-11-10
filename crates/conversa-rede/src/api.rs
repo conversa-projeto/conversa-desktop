@@ -8,7 +8,10 @@
 
 use serde::de::DeserializeOwned;
 
-use crate::dto::{CadastroDto, CadastroRequisicao, LoginRequisicao, LoginResposta, RecursosDto, UsuarioDto};
+use crate::dto::{
+    CadastroDto, CadastroRequisicao, ChamadaPendenteDto, ContatoDto, ConversaDto, LoginRequisicao, LoginResposta,
+    MensagemDto, NovaMensagemDto, PresencaContatoDto, QuantidadeDto, RecursosDto, StatusMensagemDto, UsuarioDto,
+};
 use crate::erro::{ErroApi, Rota};
 use crate::http::{ClienteHttp, FalhaHttp, Method, Requisicao};
 
@@ -64,6 +67,90 @@ impl ConversaApi {
             Ok(Requisicao::api(Method::GET, "usuario/permissoes")),
         )
         .await
+    }
+
+    // --- Contatos e presença (doc 01 §5.1 e §15.1; a ressincronização da 1.15) ---
+
+    /// `GET /usuario/contatos`: todas as contas que posso ver (é também a tabela de usuários).
+    pub async fn contatos(&self) -> Result<Vec<ContatoDto>, ErroApi> {
+        self.json(Rota::Autenticada, Ok(Requisicao::api(Method::GET, "usuario/contatos")))
+            .await
+    }
+
+    /// `GET /contatos/presenca`: o estado (ativo, ausente, offline) e o "visto por último" de quem
+    /// tem direta comigo. Não traz o meu (servidor `769bd7d`).
+    pub async fn contatos_presenca(&self) -> Result<Vec<PresencaContatoDto>, ErroApi> {
+        self.json(Rota::Autenticada, Ok(Requisicao::api(Method::GET, "contatos/presenca")))
+            .await
+    }
+
+    // --- Conversas (doc 01 §11) ---
+
+    /// `GET /conversas` (§11.2): a lista inteira, com o `mensagens_sem_visualizar` de cada uma.
+    pub async fn conversas(&self) -> Result<Vec<ConversaDto>, ErroApi> {
+        self.json(Rota::Autenticada, Ok(Requisicao::api(Method::GET, "conversas")))
+            .await
+    }
+
+    // --- Mensagens (doc 01 §10) ---
+
+    /// `GET /mensagens` (§10.4): até 100 por chamada, sempre em ordem crescente. Com
+    /// `referencia` 0, as `previas` últimas; senão, as `previas` antes e as `seguintes` depois da
+    /// referência (ela junto).
+    pub async fn mensagens(
+        &self,
+        conversa_id: i64,
+        referencia: i64,
+        previas: u32,
+        seguintes: u32,
+    ) -> Result<Vec<MensagemDto>, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "mensagens")
+            .consulta("conversa", conversa_id)
+            .consulta("mensagemreferencia", referencia)
+            .consulta("mensagensprevias", previas)
+            .consulta("mensagensseguintes", seguintes);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
+    /// `GET /mensagens/novas?desde=` (§10.10): as conversas com mensagem depois de `desde` (o
+    /// `ate` da última vez, como veio; vazio na primeira).
+    pub async fn mensagens_novas(&self, desde: &str) -> Result<Vec<NovaMensagemDto>, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "mensagens/novas").consulta("desde", desde);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
+    /// `GET /mensagem/status?conversa=&mensagem=1,2,3` (§10.5): o status agregado de todos os
+    /// destinatários e o `excluida_em`.
+    pub async fn status_mensagens(
+        &self,
+        conversa_id: i64,
+        mensagens: &[i64],
+    ) -> Result<Vec<StatusMensagemDto>, ErroApi> {
+        let ids = mensagens.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
+        let requisicao = Requisicao::api(Method::GET, "mensagem/status")
+            .consulta("conversa", conversa_id)
+            .consulta("mensagem", ids);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
+    // --- Chamadas (doc 01 §9) ---
+
+    /// `GET /chamadas/pendentes` (§9.6): as que estão tocando para mim (quem trata é o
+    /// gerenciador de chamadas, Etapa 6).
+    pub async fn chamadas_pendentes(&self) -> Result<Vec<ChamadaPendenteDto>, ErroApi> {
+        self.json(
+            Rota::Autenticada,
+            Ok(Requisicao::api(Method::GET, "chamadas/pendentes")),
+        )
+        .await
+    }
+
+    // --- Atividades (doc 01 §12) ---
+
+    /// `GET /atividades/novas`: quantas estão pendentes (o contador da aba).
+    pub async fn atividades_novas(&self) -> Result<QuantidadeDto, ErroApi> {
+        self.json(Rota::Autenticada, Ok(Requisicao::api(Method::GET, "atividades/novas")))
+            .await
     }
 
     // --- Sistema (doc 01 §13) ---

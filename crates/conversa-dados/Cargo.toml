@@ -9,16 +9,24 @@ license.workspace = true
 publish = false
 
 [dependencies]
+# O cache local que o SyncManager mantém em dia (TODO 1.15).
+conversa-banco.workspace = true
+# A presença e a chamada pendente que o SyncManager entrega (TODO 1.15).
+conversa-modelo.workspace = true
 conversa-registro.workspace = true
 # O servidor configurado e o cliente HTTP do núcleo (TODO 1.13).
 conversa-rede.workspace = true
 # As preferências, onde fica o endereço do servidor (TODO 1.12 e 1.13).
 conversa-sessao.workspace = true
-tokio = { workspace = true, features = ["rt", "sync"] }
+# A citação, a postagem, a confirmação e as reações vão em JSON para o banco (TODO 1.15).
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
 tracing.workspace = true
 
 [dev-dependencies]
 # O servidor HTTP falso (o teste da troca de servidor, TODO 1.13).
 conversa-testes.workspace = true
 tempfile.workspace = true
-tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "time"] }
+time = { workspace = true, features = ["macros"] }
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "time", "test-util"] }

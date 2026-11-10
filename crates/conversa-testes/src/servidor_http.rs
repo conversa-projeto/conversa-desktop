@@ -2,6 +2,10 @@
 //! o que o teste enfileirou, na ordem, e guarda cada requisição que chegou. É o *fake* da
 //! `ConversaApi`: o teste aponta o cliente de verdade para ele.
 //!
+//! Quando as requisições vão em paralelo (a ressincronização do `SyncManager`, 1.15), a ordem de
+//! chegada não é fixa: o [`ServidorHttpFalso::despachar`] responde pela requisição (o método, o
+//! caminho, os parâmetros), como o `Dispatcher` do `MockWebServer`.
+//!
 //! Uma requisição por conexão (`Connection: close`), o que deixa cada caso previsível.
 
 use std::collections::VecDeque;
@@ -118,8 +122,12 @@ impl RequisicaoRecebida {
     }
 }
 
+/// Quem responde pela requisição: `None` passa para a fila.
+type Despachante = dyn Fn(&RequisicaoRecebida) -> Option<RespostaFalsa> + Send + Sync;
+
 #[derive(Default)]
 struct Estado {
+    despachante: Option<Arc<Despachante>>,
     fila: VecDeque<RespostaFalsa>,
     recebidas: Vec<RequisicaoRecebida>,
 }
@@ -180,9 +188,28 @@ impl ServidorHttpFalso {
         trava(&self.estado).fila.push_back(resposta);
     }
 
+    /// Responde cada requisição pelo que `despachante` devolver para ela; quando ele devolve
+    /// `None`, vale a fila. Chamar de novo troca o despachante (a resposta muda no meio do teste).
+    pub fn despachar(
+        &self,
+        despachante: impl Fn(&RequisicaoRecebida) -> Option<RespostaFalsa> + Send + Sync + 'static,
+    ) {
+        trava(&self.estado).despachante = Some(Arc::new(despachante));
+    }
+
     /// As requisições que chegaram até agora, na ordem.
     pub fn recebidas(&self) -> Vec<RequisicaoRecebida> {
         trava(&self.estado).recebidas.clone()
+    }
+
+    /// As que chegaram com o método e o caminho dados (sem a *query*): `("GET", "/api/conversas")`.
+    pub fn recebidas_em(&self, metodo: &str, caminho: &str) -> Vec<RequisicaoRecebida> {
+        trava(&self.estado)
+            .recebidas
+            .iter()
+            .filter(|r| r.metodo == metodo && r.caminho() == caminho)
+            .cloned()
+            .collect()
     }
 
     /// Espera chegar a `n`-ésima requisição (contando de 1) e a devolve; até 5 s.
@@ -215,10 +242,13 @@ async fn atender(conexao: TcpStream, estado: &Mutex<Estado>, chegou: &Notify) {
     let Some(requisicao) = ler_requisicao(&mut leitor).await else {
         return;
     };
+    // O despachante roda fora da trava: ele pode olhar o que já chegou.
+    let despachante = trava(estado).despachante.clone();
+    let despachada = despachante.and_then(|despachar| despachar(&requisicao));
     let resposta = {
         let mut estado = trava(estado);
         estado.recebidas.push(requisicao);
-        estado.fila.pop_front()
+        despachada.or_else(|| estado.fila.pop_front())
     };
     chegou.notify_waiters();
     let resposta = resposta.unwrap_or_else(|| {
@@ -378,5 +408,47 @@ mod testes {
         assert_eq!(recebida.parametro("texto").as_deref(), Some("olá"));
         assert_eq!(recebida.cabecalho("content-length"), Some("2"));
         assert_eq!(recebida.corpo_texto(), Some("{}"));
+    }
+
+    async fn pedir(servidor: &ServidorHttpFalso, alvo: &str) -> String {
+        let mut conexao = TcpStream::connect(("127.0.0.1", servidor.porta()))
+            .await
+            .expect("conecta");
+        conexao
+            .write_all(format!("GET {alvo} HTTP/1.1\r\nHost: a\r\n\r\n").as_bytes())
+            .await
+            .expect("escreve");
+        let mut resposta = String::new();
+        conexao.read_to_string(&mut resposta).await.expect("lê");
+        resposta
+    }
+
+    #[tokio::test]
+    async fn o_despachante_responde_pela_requisicao_e_o_resto_vai_para_a_fila() {
+        let servidor = ServidorHttpFalso::subir().await;
+        servidor.despachar(|r| match (r.caminho(), r.parametro("conversa").as_deref()) {
+            ("/api/mensagens", Some("42")) => Some(RespostaFalsa::json(200, "[42]")),
+            ("/api/conversas", _) => Some(RespostaFalsa::json(200, "[]")),
+            _ => None,
+        });
+        servidor.responder(RespostaFalsa::json(200, r#""da fila""#));
+
+        assert!(pedir(&servidor, "/api/conversas").await.ends_with("[]"));
+        assert!(pedir(&servidor, "/api/mensagens?conversa=42").await.ends_with("[42]"));
+        assert!(pedir(&servidor, "/api/conversas").await.ends_with("[]"), "vale sempre");
+        assert!(
+            pedir(&servidor, "/api/mensagens?conversa=50")
+                .await
+                .ends_with(r#""da fila""#)
+        );
+        assert!(
+            pedir(&servidor, "/api/outra").await.starts_with("HTTP/1.1 500 "),
+            "a fila acabou"
+        );
+
+        assert_eq!(servidor.recebidas().len(), 5);
+        assert_eq!(servidor.recebidas_em("GET", "/api/conversas").len(), 2);
+        assert_eq!(servidor.recebidas_em("GET", "/api/mensagens").len(), 2);
+        assert!(servidor.recebidas_em("POST", "/api/conversas").is_empty());
     }
 }
