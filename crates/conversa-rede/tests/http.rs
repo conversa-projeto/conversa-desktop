@@ -1,97 +1,20 @@
 //! Testes da 1.8 (`TODO.md`, FC-107; porte de K `RedeTest.kt`): o cliente HTTP de verdade contra o
 //! servidor HTTP falso do `conversa-testes`. Sucesso, 401, `{error}`, HTML 502 e 503, prazo, JSON
 //! inválido, acentos e emoji de ida e volta, o token só na API e o registro sem token nem corpo.
+//! O que a `ConversaApi` faz com a falha (o `ErroApi` da 1.9) está no `erro_api.rs`.
+
+mod comum;
 
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use conversa_rede::dto::{LoginRequisicao, LoginResposta};
-use conversa_rede::http::{ClienteHttp, ConfigHttp, FalhaHttp, Method, Requisicao, Url};
+use comum::{Cenario, TOKEN, api_de, login, status, url};
+use conversa_rede::dto::LoginResposta;
+use conversa_rede::http::{ClienteHttp, ConfigHttp, FalhaHttp, Method, Requisicao};
 use conversa_rede::tls::Tls;
-use conversa_rede::{ConversaApi, Token};
+use conversa_rede::{AvisoDeSessao, ConversaApi, ErroApi, Token};
 use conversa_testes::{RegistroCapturado, RespostaFalsa, ServidorHttpFalso};
 use serde::{Deserialize, Serialize};
-
-const TOKEN: &str = "tok-secreto-123";
-
-/// O servidor falso, o endereço e o token que o cliente lê a cada requisição, e o cliente.
-struct Cenario {
-    servidor: ServidorHttpFalso,
-    base: Arc<Mutex<Option<Url>>>,
-    token: Arc<Mutex<Option<Token>>>,
-    http: ClienteHttp,
-    api: ConversaApi,
-}
-
-impl Cenario {
-    /// Com 1 s de prazo de leitura e duas repetições de 10 ms.
-    async fn novo() -> Self {
-        Self::com(ConfigHttp {
-            leitura: Duration::from_secs(1),
-            repetir_apos: vec![Duration::from_millis(10), Duration::from_millis(10)],
-            ..ConfigHttp::default()
-        })
-        .await
-    }
-
-    async fn com(config: ConfigHttp) -> Self {
-        let servidor = ServidorHttpFalso::subir().await;
-        let base = Arc::new(Mutex::new(Some(api_de(&servidor))));
-        let token = Arc::new(Mutex::new(Some(Token::new(TOKEN))));
-        let http = ClienteHttp::novo(
-            &Tls::do_sistema().expect("tls"),
-            config,
-            {
-                let base = Arc::clone(&base);
-                move || base.lock().unwrap_or_else(PoisonError::into_inner).clone()
-            },
-            {
-                let token = Arc::clone(&token);
-                move || token.lock().unwrap_or_else(PoisonError::into_inner).clone()
-            },
-        )
-        .expect("cliente");
-        let api = ConversaApi::new(http.clone());
-        Self {
-            servidor,
-            base,
-            token,
-            http,
-            api,
-        }
-    }
-
-    fn trocar_servidor(&self, base: Option<Url>) {
-        *self.base.lock().unwrap_or_else(PoisonError::into_inner) = base;
-    }
-
-    fn trocar_token(&self, token: Option<Token>) {
-        *self.token.lock().unwrap_or_else(PoisonError::into_inner) = token;
-    }
-}
-
-fn api_de(servidor: &ServidorHttpFalso) -> Url {
-    Url::parse(&servidor.url("/api/")).expect("url da api")
-}
-
-fn url(texto: &str) -> Url {
-    Url::parse(texto).expect("url")
-}
-
-fn status(falha: &FalhaHttp) -> (u16, Option<String>, bool) {
-    match falha {
-        FalhaHttp::Status(resposta) => (resposta.status, resposta.campo_error(), resposta.eh_html()),
-        outra => panic!("esperava um status, veio {outra:?}"),
-    }
-}
-
-fn login(senha: &str) -> LoginRequisicao {
-    LoginRequisicao {
-        login: "ana".into(),
-        senha: senha.into(),
-        dispositivo_id: Some(12),
-    }
-}
 
 #[tokio::test]
 async fn sucesso_monta_o_endereco_e_manda_o_token() {
@@ -99,7 +22,7 @@ async fn sucesso_monta_o_endereco_e_manda_o_token() {
     c.servidor
         .responder(RespostaFalsa::json(200, r#"["mensagens","imagens"]"#));
 
-    let permissoes = c.api.minhas_permissoes().await.expect("permissões");
+    let permissoes = c.permissoes().await.expect("permissões");
 
     assert_eq!(permissoes, ["mensagens", "imagens"]);
     let recebida = c.servidor.esperar(1).await;
@@ -117,7 +40,7 @@ async fn sem_sessao_nao_manda_authorization() {
     c.servidor
         .responder(RespostaFalsa::json(401, r#"{"error":"Token não informado"}"#));
 
-    let falha = c.api.minhas_permissoes().await.expect_err("401");
+    let falha = c.permissoes().await.expect_err("401");
 
     assert_eq!(status(&falha), (401, Some("Token não informado".into()), false));
     assert_eq!(c.servidor.esperar(1).await.cabecalho("authorization"), None);
@@ -190,9 +113,9 @@ async fn trocar_o_servidor_vale_na_proxima_requisicao_sem_refazer_o_cliente() {
     c.servidor.responder(RespostaFalsa::json(200, r#"["a"]"#));
     outro.responder(RespostaFalsa::json(200, r#"["b"]"#));
 
-    assert_eq!(c.api.minhas_permissoes().await.expect("primeiro"), ["a"]);
+    assert_eq!(c.permissoes().await.expect("primeiro"), ["a"]);
     c.trocar_servidor(Some(api_de(&outro)));
-    assert_eq!(c.api.minhas_permissoes().await.expect("segundo"), ["b"]);
+    assert_eq!(c.permissoes().await.expect("segundo"), ["b"]);
 
     let recebida = outro.esperar(1).await;
     assert_eq!(recebida.caminho(), "/api/usuario/permissoes");
@@ -204,7 +127,7 @@ async fn sem_servidor_configurado_nada_e_enviado() {
     let c = Cenario::novo().await;
     c.trocar_servidor(None);
 
-    assert_eq!(c.api.minhas_permissoes().await, Err(FalhaHttp::SemServidor));
+    assert_eq!(c.permissoes().await, Err(FalhaHttp::SemServidor));
     assert!(c.servidor.recebidas().is_empty());
 }
 
@@ -267,7 +190,7 @@ async fn login_e_publico_e_o_401_dele_traz_o_error() {
     c.servidor
         .responder(RespostaFalsa::json(401, r#"{"error":"Senha incorreta!"}"#));
 
-    let falha = c.api.login(&login("x")).await.expect_err("senha errada");
+    let falha = c.entrar(&login("x")).await.expect_err("senha errada");
 
     assert_eq!(status(&falha), (401, Some("Senha incorreta!".into()), false));
     let recebida = c.servidor.esperar(1).await;
@@ -285,7 +208,7 @@ async fn login_e_publico_e_o_401_dele_traz_o_error() {
 }
 
 #[tokio::test]
-async fn login_com_sucesso_e_sem_token() {
+async fn login_com_sucesso() {
     let c = Cenario::novo().await;
     c.servidor.responder(RespostaFalsa::json(
         200,
@@ -293,16 +216,11 @@ async fn login_com_sucesso_e_sem_token() {
            "dispositivo":{"id":12,"nome":"desconhecido","modelo":"desconhecido","versao_so":"desconhecido",
            "plataforma":"desconhecido","ativo":true},"token":"eyJ.novo"}"#,
     ));
-    c.servidor
-        .responder(RespostaFalsa::json(200, r#"{"id":7,"nome":"Ana","token":""}"#));
 
-    let resposta: LoginResposta = c.api.login(&login("x")).await.expect("login");
+    let resposta: LoginResposta = c.entrar(&login("x")).await.expect("login");
     assert_eq!((resposta.id, resposta.nome.as_str()), (7, "Ana Souza"));
     assert_eq!(resposta.token.valor(), "eyJ.novo");
     assert_eq!(resposta.dispositivo.map(|d| d.id), Some(12));
-
-    let falha = c.api.login(&login("x")).await.expect_err("sem token");
-    assert!(matches!(falha, FalhaHttp::RespostaInvalida(_)), "{falha:?}");
 }
 
 #[tokio::test]
@@ -311,7 +229,7 @@ async fn token_vencido_e_401_com_o_error() {
     c.servidor
         .responder(RespostaFalsa::json(401, r#"{"error":"Token inválido ou expirado"}"#));
 
-    let falha = c.api.minhas_permissoes().await.expect_err("401");
+    let falha = c.permissoes().await.expect_err("401");
 
     assert_eq!(status(&falha), (401, Some("Token inválido ou expirado".into()), false));
 }
@@ -324,7 +242,7 @@ async fn erro_do_servidor_traz_o_campo_error() {
         r#"{"error":"Você não tem permissão para: enviar imagens."}"#,
     ));
 
-    let falha = c.api.minhas_permissoes().await.expect_err("403");
+    let falha = c.permissoes().await.expect_err("403");
 
     assert_eq!(
         status(&falha),
@@ -338,7 +256,7 @@ async fn pagina_html_do_nginx_no_502() {
     c.servidor
         .responder(RespostaFalsa::html(502, "<html><body>502 Bad Gateway</body></html>"));
 
-    let falha = c.api.minhas_permissoes().await.expect_err("502");
+    let falha = c.permissoes().await.expect_err("502");
 
     assert_eq!(status(&falha), (502, None, true));
 }
@@ -351,7 +269,7 @@ async fn html_503_do_limite_do_login() {
         "<html>503 Service Temporarily Unavailable</html>",
     ));
 
-    let falha = c.api.login(&login("x")).await.expect_err("503");
+    let falha = c.entrar(&login("x")).await.expect_err("503");
 
     assert_eq!(status(&falha), (503, None, true));
     assert_eq!(c.servidor.recebidas().len(), 1, "o POST não é repetido");
@@ -364,7 +282,7 @@ async fn tempo_esgotado_vira_prazo() {
         .responder(RespostaFalsa::json(200, "[]").com_atraso(Duration::from_secs(3)));
     let inicio = Instant::now();
 
-    let falha = c.api.minhas_permissoes().await.expect_err("prazo");
+    let falha = c.permissoes().await.expect_err("prazo");
 
     assert_eq!(falha, FalhaHttp::Prazo);
     assert!(inicio.elapsed() < Duration::from_millis(2500), "{:?}", inicio.elapsed());
@@ -380,7 +298,7 @@ async fn json_inesperado_vira_resposta_invalida_sem_os_textos() {
     c.servidor.responder(RespostaFalsa::json(200, "isto não é json"));
 
     for _ in 0..3 {
-        let falha = c.api.minhas_permissoes().await.expect_err("inválida");
+        let falha = c.permissoes().await.expect_err("inválida");
         let FalhaHttp::RespostaInvalida(texto) = &falha else {
             panic!("esperava resposta inválida, veio {falha:?}");
         };
@@ -395,7 +313,7 @@ async fn nao_segue_redirecionamento() {
     c.servidor
         .responder(RespostaFalsa::vazia(301).cabecalho("Location", &outro.url("/api/usuario/permissoes")));
 
-    let falha = c.api.minhas_permissoes().await.expect_err("301");
+    let falha = c.permissoes().await.expect_err("301");
 
     assert_eq!(status(&falha).0, 301);
     tokio::time::sleep(Duration::from_millis(100)).await;
@@ -408,11 +326,11 @@ async fn get_que_perdeu_a_conexao_e_repetido_e_post_nao() {
     c.servidor.responder(RespostaFalsa::fechar_sem_responder());
     c.servidor.responder(RespostaFalsa::json(200, r#"["mensagens"]"#));
 
-    assert_eq!(c.api.minhas_permissoes().await.expect("na segunda"), ["mensagens"]);
+    assert_eq!(c.permissoes().await.expect("na segunda"), ["mensagens"]);
     assert_eq!(c.servidor.recebidas().len(), 2);
 
     c.servidor.responder(RespostaFalsa::fechar_sem_responder());
-    let falha = c.api.login(&login("x")).await.expect_err("POST sem resposta");
+    let falha = c.entrar(&login("x")).await.expect_err("POST sem resposta");
     assert!(matches!(falha, FalhaHttp::Conexao(_)), "{falha:?}");
     tokio::time::sleep(Duration::from_millis(100)).await;
     assert_eq!(c.servidor.recebidas().len(), 3, "o POST foi uma vez só");
@@ -436,7 +354,7 @@ async fn servidor_fora_do_ar_e_sem_conexao_depois_das_tentativas() {
     c.trocar_servidor(Some(url(&format!("http://127.0.0.1:{porta}/api/"))));
     let (registro, _guarda) = RegistroCapturado::instalar();
 
-    let falha = c.api.minhas_permissoes().await.expect_err("fora do ar");
+    let falha = c.permissoes().await.expect_err("fora do ar");
 
     assert!(matches!(falha, FalhaHttp::Conexao(_)), "{falha:?}");
     let linhas = registro.com("/api/usuario/permissoes");
@@ -503,8 +421,8 @@ async fn o_registro_tem_uma_linha_por_requisicao_sem_token_nem_corpo() {
     c.servidor.responder(RespostaFalsa::html(502, "<html>502</html>"));
     c.servidor.responder(RespostaFalsa::vazia(200));
 
-    c.api.minhas_permissoes().await.expect("permissões");
-    let _ = c.api.login(&login("senha-secreta-da-ana")).await;
+    c.permissoes().await.expect("permissões");
+    let _ = c.entrar(&login("senha-secreta-da-ana")).await;
     let _ = c
         .http
         .json::<Vec<i64>>(Requisicao::api(Method::GET, "contatos/online"))
@@ -513,7 +431,7 @@ async fn o_registro_tem_uma_linha_por_requisicao_sem_token_nem_corpo() {
         .consulta("conversa", 0)
         .consulta("texto", "reunião confidencial");
     let _: Vec<i64> = c.http.json(pesquisa).await.expect("pesquisa");
-    let _ = c.api.cadastro().await;
+    let _ = c.cadastro().await;
     let assinada = url(&c
         .servidor
         .url("/storage/x.jpg?X-Amz-Credential=AK123&X-Amz-Signature=abc123"));
@@ -574,13 +492,16 @@ async fn o_registro_tem_uma_linha_por_requisicao_sem_token_nem_corpo() {
 
 /// Com o servidor de desenvolvimento no ar (`CONVERSA_SERVIDOR`, padrão `https://localhost`), pelo
 /// TLS de verdade: `cargo test -p conversa-rede --test http -- --ignored`. Só rotas que não mudam
-/// nada (sem login: o limite de login do nginx vale para a rede inteira no desenvolvimento).
+/// nada (sem login: o limite de login do nginx vale para a rede inteira no desenvolvimento). Passa
+/// pela `ConversaApi`, com o `ErroApi` e o aviso de sessão expirada.
 #[tokio::test]
 #[ignore = "precisa do servidor de desenvolvimento no ar"]
 async fn conversa_com_o_servidor_de_desenvolvimento() {
     let servidor = std::env::var("CONVERSA_SERVIDOR").unwrap_or_else(|_| "https://localhost".into());
     let base = url(&format!("{}/api/", servidor.trim_end_matches('/')));
     let token = Arc::new(Mutex::new(None::<Token>));
+    let sessao = AvisoDeSessao::new();
+    let mut avisos = sessao.assinar();
     let http = ClienteHttp::novo(
         &Tls::do_sistema().expect("tls"),
         ConfigHttp::default(),
@@ -589,6 +510,7 @@ async fn conversa_com_o_servidor_de_desenvolvimento() {
             let token = Arc::clone(&token);
             move || token.lock().unwrap_or_else(PoisonError::into_inner).clone()
         },
+        sessao,
     )
     .expect("cliente");
     let api = ConversaApi::new(http);
@@ -596,10 +518,22 @@ async fn conversa_com_o_servidor_de_desenvolvimento() {
     let cadastro = api.cadastro().await.expect("GET /cadastro é pública");
     println!("cadastro aberto: {}", cadastro.aberto);
 
-    let falha = api.minhas_permissoes().await.expect_err("sem token");
-    assert_eq!(status(&falha), (401, Some("Token não informado".into()), false));
+    let erro = api.minhas_permissoes().await.expect_err("sem token");
+    assert_eq!(
+        erro,
+        ErroApi::SessaoExpirada {
+            detalhe: Some("Token não informado".into())
+        }
+    );
+    assert!(avisos.try_recv().is_err(), "sem token, não há sessão para avisar");
 
     *token.lock().unwrap_or_else(PoisonError::into_inner) = Some(Token::new("nao.e.um.jwt"));
-    let falha = api.minhas_permissoes().await.expect_err("token falso");
-    assert_eq!(status(&falha), (401, Some("Token inválido ou expirado".into()), false));
+    let erro = api.minhas_permissoes().await.expect_err("token falso");
+    assert_eq!(
+        erro,
+        ErroApi::SessaoExpirada {
+            detalhe: Some("Token inválido ou expirado".into())
+        }
+    );
+    assert!(avisos.try_recv().is_ok(), "o token recusado avisa a sessão expirada");
 }

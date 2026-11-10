@@ -1,8 +1,31 @@
 //! Os textos que a tela mostra para os erros do núcleo, pelo catálogo (`locales/pt-BR.json`). O
 //! núcleo diz o que houve (tipos, sem texto de tela); daqui sai o que a pessoa lê e o que ela
-//! pode fazer. Os do `ErroApi` entram na 1.9.
+//! pode fazer.
 
+use conversa_rede::ErroApi;
 use conversa_rede::tls::{CertificadoRecusado, MotivoDoCertificado};
+
+/// O texto da tela para um erro da API (TODO 1.9, FC-109; os do Kotlin, `mensagemAmigavel`).
+/// O texto do servidor entra quando é para a pessoa ("Senha incorreta!", "Você não tem permissão
+/// para: enviar imagens."); o técnico (o 5xx, a validação de esquema) fica no registro. O
+/// certificado recusado traz a mensagem do aviso, com `endereco` (o servidor como a pessoa
+/// digitou); o guia vem de [`certificado_recusado`].
+pub fn erro_api(erro: &ErroApi, endereco: &str) -> String {
+    if let Some(texto) = erro.texto_do_servidor() {
+        return texto.to_owned();
+    }
+    match erro {
+        ErroApi::SessaoExpirada { .. } => iron::tr("Sua sessão expirou. Entre novamente."),
+        ErroApi::Servidor { status, .. } if *status >= 500 => iron::tr("O servidor encontrou um erro. Tente de novo."),
+        ErroApi::ServidorIndisponivel { .. } => iron::tr("Servidor indisponível. Tente de novo em instantes."),
+        ErroApi::MuitasTentativas => iron::tr("Muitas tentativas. Aguarde um minuto e tente de novo."),
+        ErroApi::SemConexao { .. } => iron::tr("Sem conexão com o servidor. Verifique a internet e o endereço."),
+        ErroApi::Certificado(recusa) => certificado_recusado(recusa, endereco).mensagem,
+        ErroApi::ServidorNaoConfigurado => iron::tr("Configure o endereço do servidor."),
+        ErroApi::RespostaInvalida { .. } => iron::tr("Resposta inesperada do servidor."),
+        ErroApi::Servidor { .. } | ErroApi::Interno { .. } => iron::tr("Algo deu errado. Tente de novo."),
+    }
+}
 
 /// O aviso de certificado recusado (TODO 1.7, FC-106; a tela "Servidor" da 1.13 mostra). A
 /// validação nunca é desligada: o caminho é instalar a autoridade ou corrigir o certificado.
@@ -116,5 +139,64 @@ mod testes {
         assert!(guia(MotivoDoCertificado::OutroEndereco).is_some_and(|g| g.contains("setup-cert.bat")));
         assert!(guia(MotivoDoCertificado::ForaDaValidade).is_some_and(|g| g.contains("data e a hora")));
         assert_eq!(guia(MotivoDoCertificado::Revogado), None);
+    }
+
+    #[test]
+    fn erro_da_api_mostra_o_texto_do_servidor_so_quando_e_para_a_pessoa() {
+        let servidor = |status: u16, detalhe: &str| ErroApi::Servidor {
+            status,
+            detalhe: detalhe.into(),
+        };
+        assert_eq!(erro_api(&servidor(401, "Senha incorreta!"), "x"), "Senha incorreta!");
+        assert_eq!(
+            erro_api(&servidor(403, "Você não tem permissão para: enviar imagens."), "x"),
+            "Você não tem permissão para: enviar imagens."
+        );
+        assert_eq!(
+            erro_api(&servidor(500, "relation \"mensagem\" does not exist"), "x"),
+            "O servidor encontrou um erro. Tente de novo."
+        );
+        assert_eq!(
+            erro_api(&servidor(400, "Corpo da requisição inválido!"), "x"),
+            "Algo deu errado. Tente de novo."
+        );
+    }
+
+    #[test]
+    fn cada_erro_da_api_tem_o_seu_texto() {
+        let erros = [
+            ErroApi::SessaoExpirada { detalhe: None },
+            ErroApi::Servidor {
+                status: 502,
+                detalhe: "Erro 502".into(),
+            },
+            ErroApi::ServidorIndisponivel { status: Some(502) },
+            ErroApi::MuitasTentativas,
+            ErroApi::SemConexao {
+                motivo: "connection refused".into(),
+            },
+            ErroApi::Certificado(recusa(MotivoDoCertificado::AutoridadeDesconhecida)),
+            ErroApi::ServidorNaoConfigurado,
+            ErroApi::RespostaInvalida {
+                motivo: "invalid type".into(),
+            },
+            ErroApi::Interno {
+                motivo: "caminho de rota inválido".into(),
+            },
+        ];
+        let mut textos = std::collections::BTreeSet::new();
+        for erro in &erros {
+            let texto = erro_api(erro, "conversa.exemplo");
+            // O motivo técnico vai para o registro, não para a tela.
+            for tecnico in ["connection refused", "invalid", "caminho de rota", "Erro 502"] {
+                assert!(!texto.contains(tecnico), "{erro:?}: {texto}");
+            }
+            textos.insert(texto);
+        }
+        assert_eq!(textos.len(), erros.len(), "dois erros com o mesmo texto: {textos:#?}");
+        assert!(
+            erro_api(&erros[5], "conversa.exemplo").contains("conversa.exemplo"),
+            "o certificado diz o endereço"
+        );
     }
 }

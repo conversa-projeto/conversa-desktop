@@ -14,6 +14,7 @@ use serde::de::DeserializeOwned;
 use super::consulta;
 use super::falha::{FalhaHttp, MAXIMO_DO_CORPO_DE_ERRO, RespostaDeErro};
 use super::registro::{LinhaHttp, registrar_falha, resumo_da_url};
+use crate::sessao::AvisoDeSessao;
 use crate::tls::Tls;
 use crate::token::Token;
 
@@ -93,7 +94,18 @@ struct Interno {
     http: reqwest::Client,
     api: Box<dyn EnderecoDaApi>,
     tokens: Box<dyn FonteDoToken>,
+    sessao: AvisoDeSessao,
     repetir_apos: Vec<Duration>,
+}
+
+/// O pedido pronto para sair.
+struct Montado {
+    pedido: reqwest::Request,
+    /// O endereço para o registro, sem segredos.
+    resumo: String,
+    enviados: Option<u64>,
+    /// O token que foi no `Authorization`, para o aviso de sessão expirada no 401.
+    token: Option<Token>,
 }
 
 impl fmt::Debug for ClienteHttp {
@@ -104,12 +116,13 @@ impl fmt::Debug for ClienteHttp {
 
 impl ClienteHttp {
     /// O cliente sobre o TLS da 1.7, com os prazos de `config`. HTTP/1.1, sem seguir
-    /// redirecionamento.
+    /// redirecionamento. O 401 de uma requisição que levou o token vai para `sessao`.
     pub fn novo(
         tls: &Tls,
         config: ConfigHttp,
         api: impl EnderecoDaApi + 'static,
         tokens: impl FonteDoToken + 'static,
+        sessao: AvisoDeSessao,
     ) -> Result<Self, reqwest::Error> {
         let http = tls
             .cliente_http()
@@ -124,17 +137,24 @@ impl ClienteHttp {
                 http,
                 api: Box::new(api),
                 tokens: Box::new(tokens),
+                sessao,
                 repetir_apos: config.repetir_apos,
             }),
         })
     }
 
     /// Envia e devolve a resposta 2xx, com o corpo ainda por ler ([`Resposta::parte`] para ler
-    /// aos pedaços). Fora do 2xx, [`FalhaHttp::Status`] com o corpo.
+    /// aos pedaços). Fora do 2xx, [`FalhaHttp::Status`] com o corpo; se for um 401 de uma
+    /// requisição que levou o token, a sessão expirada é avisada antes.
     pub async fn enviar(&self, requisicao: Requisicao) -> Result<Resposta, FalhaHttp> {
         let inicio = Instant::now();
         let metodo = requisicao.metodo.clone();
-        let (pedido, url, enviados) = match self.montar(requisicao) {
+        let Montado {
+            mut pedido,
+            resumo: url,
+            enviados,
+            token,
+        } = match self.montar(requisicao) {
             Ok(montado) => montado,
             Err((falha, alvo)) => {
                 registrar_falha(&metodo, &alvo, &falha, inicio, None);
@@ -142,7 +162,6 @@ impl ClienteHttp {
             }
         };
         let repetivel = metodo == Method::GET || metodo == Method::HEAD;
-        let mut pedido = pedido;
         let mut tentativa = 0;
         loop {
             let inicio = Instant::now();
@@ -160,12 +179,18 @@ impl ClienteHttp {
                         observacao: (tentativa > 0).then(|| format!("{}ª tentativa", tentativa + 1)),
                         falha: None,
                     };
-                    return Resposta {
+                    let resultado = Resposta {
                         interna: resposta,
                         linha,
                     }
                     .conferir_status()
                     .await;
+                    if let (Err(FalhaHttp::Status(erro)), Some(token)) = (&resultado, &token)
+                        && erro.status == 401
+                    {
+                        self.token_recusado(token, erro);
+                    }
+                    return resultado;
                 }
                 Err(erro) => {
                     let falha = FalhaHttp::do_reqwest(erro);
@@ -197,9 +222,20 @@ impl ClienteHttp {
         self.enviar(requisicao).await?.bytes().await.map(|_| ())
     }
 
-    /// O pedido do `reqwest`, o endereço resumido para o registro e o tamanho do corpo. Na falha, o
-    /// que descreve o alvo no registro (sem a URL inteira).
-    fn montar(&self, requisicao: Requisicao) -> Result<(reqwest::Request, String, Option<u64>), (FalhaHttp, String)> {
+    /// O servidor recusou o token que foi: a sessão expirou. Se o token já foi trocado no meio
+    /// (um login novo enquanto a requisição ia), o 401 é do token velho e não derruba a sessão
+    /// nova.
+    fn token_recusado(&self, enviado: &Token, erro: &RespostaDeErro) {
+        if self.interno.tokens.token().as_ref() == Some(enviado) {
+            self.interno.sessao.avisar(enviado, erro.campo_error());
+        } else {
+            tracing::debug!("401 de um token que já foi trocado: a sessão de agora continua");
+        }
+    }
+
+    /// O pedido do `reqwest`, o endereço resumido para o registro, o tamanho do corpo e o token
+    /// que foi. Na falha, o que descreve o alvo no registro (sem a URL inteira).
+    fn montar(&self, requisicao: Requisicao) -> Result<Montado, (FalhaHttp, String)> {
         let alvo = requisicao.alvo.para_registro();
         let url = self.endereco(&requisicao).map_err(|falha| (falha, alvo.clone()))?;
         let resumo = resumo_da_url(&url);
@@ -217,7 +253,7 @@ impl ClienteHttp {
             }
             pedido = pedido.header(nome, valor);
         }
-        if let Some(token) = token {
+        if let Some(token) = &token {
             let mut valor = HeaderValue::from_str(&format!("Bearer {}", token.valor())).map_err(|_| {
                 let falha = FalhaHttp::RequisicaoInvalida("o token tem caracteres que não vão num cabeçalho".into());
                 (falha, resumo.clone())
@@ -240,7 +276,12 @@ impl ClienteHttp {
         let pedido = pedido
             .build()
             .map_err(|erro| (FalhaHttp::do_reqwest(erro), resumo.clone()))?;
-        Ok((pedido, resumo, enviados))
+        Ok(Montado {
+            pedido,
+            resumo,
+            enviados,
+            token,
+        })
     }
 
     /// O endereço completo: a rota na base da API de agora, ou a URL pronta; mais a *query*.
@@ -567,6 +608,7 @@ mod testes {
             ConfigHttp::default(),
             move || api.clone(),
             || Some(Token::new("tok")),
+            AvisoDeSessao::new(),
         )
         .expect("cliente")
     }

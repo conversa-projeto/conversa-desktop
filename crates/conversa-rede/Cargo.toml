@@ -21,7 +21,7 @@ rustls-platform-verifier.workspace = true
 # Os DTOs do contrato (TODO 1.8: os da sessão; 1.10: o resto).
 serde.workspace = true
 serde_json.workspace = true
-tokio = { workspace = true, features = ["net", "time"] }
+tokio = { workspace = true, features = ["net", "sync", "time"] }
 tokio-rustls = { workspace = true, features = ["ring", "tls12"] }
 # Só o *handshake* do WebSocket: o TLS é o daqui, e não o do tungstenite.
 tokio-tungstenite = { workspace = true, features = ["handshake"] }

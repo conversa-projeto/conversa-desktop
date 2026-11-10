@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 1.8 e 1.2 (o *fake* da `ConversaApi`); FC-107; doc 07 D10
 - **Branch:** `iron`
-- **Commits:** _(preencher)_
+- **Commits:** `6482058`
 
 ## Contexto
 A 1.8 põe sobre o TLS da 1.7 o cliente HTTP que todo o núcleo vai usar: o REST, o WHIP/WHEP, os downloads e os uploads. As referências são o Kotlin:

@@ -2,10 +2,14 @@
 //! caminho relativo a `<base>/api/`, o DTO de ida e o de volta.
 //!
 //! Na 1.8, o esqueleto e as rotas da sessão. Cada etapa acrescenta as rotas que usa, no bloco da
-//! área (como no Kotlin). O token, a *query*, os prazos e o registro são do [`ClienteHttp`]; as
-//! rotas públicas são marcadas com [`Requisicao::publica`].
+//! área (como no Kotlin). O token, a *query*, os prazos e o registro são do [`ClienteHttp`]; cada
+//! rota diz a sua [`Rota`] (autenticada, pública ou o login), que marca as públicas e classifica a
+//! falha como [`ErroApi`] (1.9).
+
+use serde::de::DeserializeOwned;
 
 use crate::dto::{CadastroDto, CadastroRequisicao, LoginRequisicao, LoginResposta, UsuarioDto};
+use crate::erro::{ErroApi, Rota};
 use crate::http::{ClienteHttp, FalhaHttp, Method, Requisicao};
 
 /// As rotas do servidor. Clonar é barato (o mesmo [`ClienteHttp`]).
@@ -27,32 +31,69 @@ impl ConversaApi {
     // --- Sessão (doc 01 §2) ---
 
     /// `POST /login` (pública, §2.1). Sem token na resposta = resposta inválida (AUT-01).
-    pub async fn login(&self, corpo: &LoginRequisicao) -> Result<LoginResposta, FalhaHttp> {
+    pub async fn login(&self, corpo: &LoginRequisicao) -> Result<LoginResposta, ErroApi> {
         let resposta: LoginResposta = self
-            .http
-            .json(Requisicao::api(Method::POST, "login").publica().json(corpo)?)
+            .json(Rota::Login, Requisicao::api(Method::POST, "login").json(corpo))
             .await?;
         if resposta.token.esta_vazio() {
-            return Err(FalhaHttp::RespostaInvalida("o login veio sem o token".into()));
+            tracing::warn!("o login respondeu 200 sem o token");
+            return Err(ErroApi::RespostaInvalida {
+                motivo: "o login veio sem o token".into(),
+            });
         }
         Ok(resposta)
     }
 
     /// `GET /cadastro` (pública, §2.6): o cadastro pela tela de login está aberto?
-    pub async fn cadastro(&self) -> Result<CadastroDto, FalhaHttp> {
-        self.http.json(Requisicao::api(Method::GET, "cadastro").publica()).await
+    pub async fn cadastro(&self) -> Result<CadastroDto, ErroApi> {
+        self.json(Rota::Publica, Ok(Requisicao::api(Method::GET, "cadastro")))
+            .await
     }
 
     /// `PUT /usuario` (pública, §2.5). Não devolve token: depois, o login.
-    pub async fn cadastrar(&self, corpo: &CadastroRequisicao) -> Result<UsuarioDto, FalhaHttp> {
-        self.http
-            .json(Requisicao::api(Method::PUT, "usuario").publica().json(corpo)?)
+    pub async fn cadastrar(&self, corpo: &CadastroRequisicao) -> Result<UsuarioDto, ErroApi> {
+        self.json(Rota::Publica, Requisicao::api(Method::PUT, "usuario").json(corpo))
             .await
     }
 
     /// `GET /usuario/permissoes` (linha 47 do §4): os códigos das permissões da conta, as de uso
     /// e as de administração (§13.1).
-    pub async fn minhas_permissoes(&self) -> Result<Vec<String>, FalhaHttp> {
-        self.http.json(Requisicao::api(Method::GET, "usuario/permissoes")).await
+    pub async fn minhas_permissoes(&self) -> Result<Vec<String>, ErroApi> {
+        self.json(
+            Rota::Autenticada,
+            Ok(Requisicao::api(Method::GET, "usuario/permissoes")),
+        )
+        .await
     }
+
+    // --- Por baixo ---
+
+    /// Envia a requisição de uma rota do tipo `rota` (a pública sem o token) e lê o JSON. A
+    /// requisição chega como `Result` porque o corpo JSON pode não montar.
+    async fn json<T: DeserializeOwned>(
+        &self,
+        rota: Rota,
+        requisicao: Result<Requisicao, FalhaHttp>,
+    ) -> Result<T, ErroApi> {
+        let requisicao = requisicao.map_err(|falha| classificar(falha, rota))?;
+        let requisicao = if rota.e_publica() {
+            requisicao.publica()
+        } else {
+            requisicao
+        };
+        self.http
+            .json(requisicao)
+            .await
+            .map_err(|falha| classificar(falha, rota))
+    }
+}
+
+/// O [`ErroApi`] da falha, com o texto técnico do servidor no registro (a pessoa vê a mensagem
+/// própria; o status já está na linha do cliente HTTP).
+fn classificar(falha: FalhaHttp, rota: Rota) -> ErroApi {
+    let erro = ErroApi::classificar(falha, rota);
+    if erro.vale_registrar() {
+        tracing::warn!("erro da API: {}", erro.para_registro());
+    }
+    erro
 }

@@ -20,8 +20,10 @@
 //!    o corpo (o token, a senha, o texto das mensagens). O nível sobe com o problema: 2xx em
 //!    `debug`, 4xx em `info`, 5xx e falhas em `warn`.
 //!
-//! O que o servidor respondeu fora do 2xx volta como [`FalhaHttp::Status`], com o corpo para a
-//! 1.9 (`ErroApi`) classificar: o `{error}` do servidor, a página HTML do nginx, o 401.
+//! O que o servidor respondeu fora do 2xx volta como [`FalhaHttp::Status`], com o corpo para o
+//! [`ErroApi`](crate::ErroApi) classificar (1.9): o `{error}` do servidor, a página HTML do nginx,
+//! o 401. O 401 de uma requisição que levou o token avisa a sessão expirada na hora
+//! ([`AvisoDeSessao`](crate::AvisoDeSessao)), antes de a falha voltar.
 //! Redirecionamento não é seguido (a API não redireciona; um 301 é endereço errado).
 
 mod cliente;
@@ -30,6 +32,7 @@ mod falha;
 mod registro;
 
 pub use cliente::{AGENTE_DO_APP, ClienteHttp, ConfigHttp, EnderecoDaApi, FonteDoToken, Requisicao, Resposta};
+pub(crate) use falha::sem_valores;
 pub use falha::{FalhaHttp, RespostaDeErro};
 pub use registro::{resumo_da_url, tamanho};
 pub use reqwest::{Method, Url};
