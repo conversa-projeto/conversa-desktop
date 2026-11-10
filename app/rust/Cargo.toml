@@ -45,6 +45,8 @@ dev = ["iron/dev"]
 [dev-dependencies]
 # O servidor lento (o teste da 1.16: a tela continua respondendo enquanto a rede espera).
 conversa-testes.workspace = true
+# As preferências e o cofre da sessão numa pasta temporária (os testes do login, 2.2).
+conversa-sessao.workspace = true
 rustls ={ version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
 tokio = { workspace = true, features = ["time"] }

@@ -8,6 +8,9 @@
 //! e a conversa lado a lado; a janela estreita é a vista `estreita` do form. As outras seções
 //! mostram o "Em desenvolvimento" do web até a etapa delas.
 //!
+//! Sem sessão, a barra e as seções dão lugar ao login (`pnlEntrada`, com o `frmLogin` embutido;
+//! TODO 2.2), e entrar volta a elas.
+//!
 //! Aqui ficam só o `Data` e os handlers; o resto da tela está em `crate::telas::principal` (as
 //! regras) e no `ligacao` dela (o que mexe nos componentes).
 //!
@@ -50,7 +53,8 @@ impl FrmPrincipal {
     }
 
     /// Ao mostrar a janela pela primeira vez: sem servidor salvo, o assistente do servidor
-    /// (TODO 1.13). Fechar o assistente sem salvar fecha o app, como voltar da primeira tela no
+    /// (TODO 1.13); depois dele (ou já com o servidor), o login sem sessão guardada ou a conta
+    /// com ela (2.2). Fechar o assistente sem salvar fecha o app, como voltar da primeira tela no
     /// Kotlin: sem o servidor, nada funciona.
     pub fn form_show(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if self.data.assistente_visto {
@@ -60,12 +64,16 @@ impl FrmPrincipal {
         let Some(nucleo) = telas::nucleo(ui) else {
             return; // os testes de tela sem o núcleo
         };
+        // Sem servidor, o login fica atrás do assistente (sem servidor, não há sessão).
+        ligacao::mostrar_entrada(ui);
         if nucleo.servidor().atual().is_some() {
             return;
         }
         let principal = self.form.id;
         let aberto = abrir_assistente(ui, move |ui, salvo| {
-            if !salvo {
+            if salvo {
+                ligacao::mostrar_entrada(ui);
+            } else {
                 tracing::info!("o assistente do servidor fechou sem salvar: o app fecha");
                 ui.close(principal);
             }

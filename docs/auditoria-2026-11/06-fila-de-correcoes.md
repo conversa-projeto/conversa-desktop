@@ -397,6 +397,12 @@
   - **Fazer:** `POST /login {login, senha, dispositivo_id}` → guardar o token e `dispositivo.id`; textos do web ("Usuário", "Senha", "Entrar"/"Entrando..."); assíncrono, erro em linha; `trim()`; 503/429 → "aguarde" (em desenvolvimento todos os clientes chegam com o IP do gateway: S14); a senha só passa pela memória e não vai para o registro.
   - **Aceite:** login, "Sair do Conversa", reabrir → entra direto, sem pedir senha; o registro não tem a senha (teste).
   - **Ref.:** K `core/data` `AutenticacaoRepositorio.kt`; K `feature/auth` `LoginViewModel.kt` (+ teste); W `components/LoginForm.vue`, `stores/auth.ts`; FMX #4, #46.
+  - **Como ficou (2026-11-10, registro `2026-11-10-11`):**
+    - no núcleo (`conversa-dados`), a `SessaoRepositorio` (a sessão de agora, guardada no cofre com a DPAPI e lida de volta ao abrir; o token dela vai nas requisições e no `Sigilo` do registro) e a `AutenticacaoRepositorio` (`entrar`, `ultimo_login`). O `dispositivo_id` vai pela conta digitada, e o login digitado fica nas preferências, para o campo;
+    - a tela é o `frmLogin` (`forms/login/login.json`), embutido na janela principal no lugar da barra e das seções enquanto não há sessão. É o cartão do web (logo, "Conversa", "Usuário", "Senha", o erro em linha no `danger_soft`, "Entrar"/"Entrando..."), mais o servidor atual e o "Trocar" do Kotlin;
+    - a senha só sai do campo no "Entrar", direto para o ViewModel e o núcleo, e o form cai ao entrar;
+    - os textos: "Informe o usuário e a senha." (Kotlin) em branco; o do servidor ("Senha incorreta!"); "Erro ao efetuar login" (web) na recusa sem texto para a pessoa; o 503 do nginx e o 429 pedem para aguardar; o certificado recusado traz o guia do mkcert;
+    - o "Criar conta" é a FC-203 (2.5). O socket e o `PATCH /dispositivo` ficam para o ciclo da sessão (FC-201, 2.3), e o "Sair da conta" para a 2.4.
 
 - [ ] **FC-201 · Dispositivo** (AUT-04) — P0 · F1 · `conversa-dados`, `conversa-sistema` · depende de: FC-200
   - **Fazer:** a cada início de sessão, `PATCH /dispositivo {id, nome, modelo, versao_so, plataforma}` **sem `token_fcm`**: nome do computador (≤ 50), `modelo: "Desktop"`, versão do Windows (ex.: `10.0.22621`, ≤ 15), `plataforma: "Windows"` (≤ 15); acima do limite dá 500.

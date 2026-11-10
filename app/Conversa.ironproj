@@ -33,6 +33,11 @@
       "name": "frmServidor",
       "file": "forms/servidor/servidor.json",
       "auto_create": false
+    },
+    {
+      "name": "frmLogin",
+      "file": "forms/login/login.json",
+      "auto_create": false
     }
   ],
   "theme": "themes/conversa-claro.json",

@@ -1,4 +1,4 @@
-# 09 — Pendências do Iron para o Conversa (IR-01 … IR-32)
+# 09 — Pendências do Iron para o Conversa (IR-01 … IR-33)
 
 **Data:** 2026-11-08 · **Base:** doc 04 desta pasta e `apoio/I1`–`I4` · **Iron:** `db6f961`.
 **Decisão do responsável (2026-11-08):** o que faltar no Iron pode ser feito **no próprio Iron**, sempre numa worktree nova: `C:\Users\danie\Desktop\GIT\iron-conversa` (branch `iron-conversa`, criada em 2026-11-08 a partir do `db6f961`). A árvore principal do Iron (`C:\Users\danie\Desktop\GIT\iron`) não é tocada: outras sessões trabalham lá.
@@ -57,6 +57,8 @@
 | IR-30 | Campo de mensagem com **peças**: blocos não-texto (anexo, figurinha, código, localização) e menção no meio do texto, apagados como um caractere, arrastáveis, com desfazer | P2 | `iron-controls-base` (`RichEditor`/`memo.rs`) | 4 (ENV-21), 7 (ENV-28) | `Memo` + faixa de anexos acima do campo (como o Kotlin antes do FC-416) |
 | IR-31 🆕 | Componentes base no jeito do app: `MessageDialog`/`confirm` (Esc, foco na variante perigo, texto do "Cancelar", sem ícone), `Snackbar` com as cores do tema, `Avatar` (inicial pelo grafema, cor própria, volta para a inicial quando a imagem falha), `menu_items` traduzível | P3 | `iron-controls-base` (`system.rs`, `feedback.rs`, `widgets.rs`), `iron-core` (`i18n.rs`) | — (contornos prontos na 1.6) | `frmConfirmacao`, `Banner` e `AvatarConversa` do app (`app/rust/src/componentes/`) |
 | IR-32 🆕 | `NavigationRail` com contador por item (com o nome acessível) e um cabeçalho em cima (o avatar da pessoa); estilo com a borda de um lado só | P3 | `iron-controls-base` (`platform.rs`), `iron-core` (`theme.rs`) | — (contorno pronto na 2.1) | a barra montada no form: `Button`s no estilo `secao`, `Badge` e `Avatar` (`forms/principal.json`, `themes/conversa-claro.json`) |
+
+| IR-33 🆕 | `Button.link` do tema base com a borda do botão (o link aparece numa caixa) | P3 | `iron-core` (`theme.rs`) | — (contorno pronto na 2.2) | o estilo `text` (sem borda) no "Trocar" do login (`forms/login/login.json`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -199,6 +201,12 @@ Achado ao fazer a janela principal (registro `2026-11-10-09`). Nada bloqueia: o 
 - Também falta no estilo do tema a **borda de um lado só**: o web marca a seção escolhida com um traço de 1 px à esquerda (`w-px bg-primary-500`), e o `StyleProps` só tem a borda em volta. Sem ele, a escolhida fica só com o fundo e a cor.
 - **Pronto quando:** o trilho do Iron tem o contador por item (texto, "99+") no nome acessível e um cabeçalho (um controle filho), ou o estilo aceita a borda de um lado; o app troca o contorno sem mudar o que o teste `navegacao` confere.
 
+### IR-33 · P3 · O `Button.link` com a borda do botão 🆕 (TODO 2.2, 2026-11-10)
+Achado na captura do login (registro `2026-11-10-11`). Nada bloqueia: o app tem o contorno.
+- O estilo `Button.link` do tema base (`iron-core`, `theme.rs`) troca o fundo e a cor do texto, mas não tira a borda do botão. No tema do Windows 11 claro, o link sai numa caixa de 1 px; o `Button.text`, logo abaixo no mesmo arquivo, zera a borda.
+- Contorno: o "Trocar" do login usa o estilo `text` (`forms/login/login.json`).
+- **Pronto quando:** o `Button.link` não tem borda em nenhum tema; o app volta ao `link`, e a captura do login sai igual.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -211,4 +219,4 @@ Achado ao fazer a janela principal (registro `2026-11-10-09`). Nada bloqueia: o 
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
-9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32.
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33.

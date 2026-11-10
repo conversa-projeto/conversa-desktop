@@ -259,6 +259,15 @@
             ]
           }
         ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlEntrada",
+        "align": "client",
+        "fill": "fundo",
+        "stroke_width": 0,
+        "radius": 0,
+        "visible": false
       }
     ]
   }

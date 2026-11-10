@@ -26,6 +26,9 @@ pub mod componentes;
 #[path = "../src/forms/servidor.rs"]
 pub mod servidor;
 
+#[path = "../src/forms/login.rs"]
+pub mod login;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -114,5 +117,14 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmServidor.btnTestar_click",
         form_handler(FrmServidor::btnTestar_click),
+    );
+    ui.register_form_class("frmLogin", FrmLogin::bind);
+    ui.register_handler("frmLogin.edtUsuario_change", form_handler(FrmLogin::edtUsuario_change));
+    ui.register_handler("frmLogin.edtCampo_key_down", form_handler(FrmLogin::edtCampo_key_down));
+    ui.register_handler("frmLogin.edtSenha_change", form_handler(FrmLogin::edtSenha_change));
+    ui.register_handler("frmLogin.btnEntrar_click", form_handler(FrmLogin::btnEntrar_click));
+    ui.register_handler(
+        "frmLogin.btnTrocarServidor_click",
+        form_handler(FrmLogin::btnTrocarServidor_click),
     );
 }

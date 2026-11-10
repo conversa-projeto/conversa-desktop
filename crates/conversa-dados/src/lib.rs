@@ -8,6 +8,7 @@
 //! tela: a ponte de cada form assina e entrega por `Poster::post_to` (`app/rust/src/telas/`).
 
 mod atividades;
+mod autenticacao;
 mod canais;
 mod contatos;
 mod mapeadores;
@@ -15,15 +16,18 @@ mod no_banco;
 mod nucleo;
 mod presenca;
 mod servidor;
+mod sessao;
 mod sincronizacao;
 mod sistema;
 
 pub use atividades::AtividadesRepositorio;
+pub use autenticacao::AutenticacaoRepositorio;
 pub use canais::{CAPACIDADE_EVENTOS, Estado, Eventos};
 pub use contatos::ContatosRepositorio;
 pub use nucleo::{ConfigDoNucleo, ErroDoNucleo, Nucleo};
 pub use presenca::{PorConversa, PresencaRepositorio};
 pub use servidor::{ServidorRepositorio, TrocaDeServidor};
+pub use sessao::SessaoRepositorio;
 pub use sincronizacao::{CURSOR_MENSAGENS, ConfigSincronizacao, RespostaDePostagem, SyncManager};
 pub use sistema::{ReacaoAoSistema, reagir_ao_sistema};
 

@@ -7,17 +7,19 @@ use conversa_rede::tempo_real::{AbrirSocket, ConfigTempoReal};
 use conversa_rede::tls::Tls;
 use conversa_rede::{AvisoDeSessao, ConversaApi, RealtimeClient, Token};
 use conversa_registro::Registro;
-use conversa_sessao::PreferenciasStore;
+use conversa_sessao::{PreferenciasStore, SessaoStore};
 use tokio::runtime::Handle;
 use tokio::sync::broadcast;
 use tokio::task::JoinHandle;
 
 use crate::Estado;
+use crate::autenticacao::AutenticacaoRepositorio;
 use crate::servidor::ServidorRepositorio;
+use crate::sessao::SessaoRepositorio;
 use crate::sistema::reagir_ao_sistema;
 
 /// O que o `main` entrega ao núcleo. Cresce a cada etapa (o servidor e as preferências na 1.13;
-/// o tempo real na 1.14; o banco e a sessão com o login, na Etapa 2).
+/// o tempo real na 1.14; a sessão com o login na 2.2; o banco na Etapa 2).
 #[derive(Clone, Default)]
 pub struct ConfigDoNucleo {
     /// O registro do app, se ligou (o `Sigilo` dele recebe o token da sessão; a tela "Registro do
@@ -26,6 +28,9 @@ pub struct ConfigDoNucleo {
     /// As preferências do app (o endereço do servidor, 1.13). `None`: só na memória (os testes, ou
     /// a pasta que não abriu: o assistente aparece a cada abertura).
     pub preferencias: Option<Arc<PreferenciasStore>>,
+    /// Onde a sessão fica guardada (o token com a DPAPI, 2.2). `None`: só na memória (os testes, ou
+    /// o cofre que não abriu: a pessoa entra de novo a cada abertura).
+    pub sessao: Option<Arc<SessaoStore>>,
     /// Os prazos e as repetições do cliente HTTP (o padrão é o do Kotlin).
     pub http: ConfigHttp,
     /// Os tempos do tempo real (o *ping* de 20 s, o *backoff*).
@@ -36,10 +41,10 @@ pub struct ConfigDoNucleo {
 }
 
 impl ConfigDoNucleo {
-    /// A do app: o `registro` e as preferências do usuário
-    /// (`%APPDATA%\Conversa\preferencias.json`). Se as preferências não abrirem, o app segue só
-    /// com a memória (o assistente do servidor aparece a cada abertura) e o motivo vai ao
-    /// registro.
+    /// A do app: o `registro`, as preferências do usuário (`%APPDATA%\Conversa\preferencias.json`)
+    /// e o cofre da sessão (`%LOCALAPPDATA%\Conversa\sessao.dat`, com a DPAPI). O que não abrir
+    /// fica só na memória, e o motivo vai ao registro: sem as preferências, o assistente do
+    /// servidor aparece a cada abertura; sem o cofre, a pessoa entra de novo a cada abertura.
     pub fn do_sistema(registro: Option<Registro>) -> Self {
         let preferencias = match PreferenciasStore::abrir_padrao() {
             Ok(preferencias) => Some(Arc::new(preferencias)),
@@ -48,9 +53,17 @@ impl ConfigDoNucleo {
                 None
             }
         };
+        let sessao = match SessaoStore::do_sistema() {
+            Ok(store) => Some(Arc::new(store)),
+            Err(erro) => {
+                tracing::error!(%erro, "o cofre da sessão não abriu: a pessoa entra de novo a cada abertura");
+                None
+            }
+        };
         Self {
             registro,
             preferencias,
+            sessao,
             ..Self::default()
         }
     }
@@ -88,9 +101,12 @@ struct Interno {
     rt: Handle,
     config: ConfigDoNucleo,
     servidor: ServidorRepositorio,
-    /// O token da sessão, que o cliente HTTP lê a cada requisição. Quem põe é o login (Etapa 2).
+    /// O token da sessão, que o cliente HTTP lê a cada requisição. Quem põe é a
+    /// [`SessaoRepositorio`].
     token: Arc<Estado<Option<Token>>>,
-    sessao: AvisoDeSessao,
+    aviso_de_sessao: AvisoDeSessao,
+    sessao: SessaoRepositorio,
+    autenticacao: AutenticacaoRepositorio,
     http: ClienteHttp,
     api: ConversaApi,
     tempo_real: RealtimeClient,
@@ -110,12 +126,13 @@ impl Nucleo {
     /// Monta o núcleo sobre o runtime `rt` (o `tokio` *multi-thread* do `main`, doc 07 D7): o
     /// servidor salvo, o TLS do sistema, **um** cliente HTTP, que lê o servidor e o token a cada
     /// requisição, e **um** socket do tempo real, que reconecta quando o servidor muda e fecha
-    /// antes de tudo quando a sessão expira (ainda desligado: quem liga é o login, Etapa 2).
+    /// antes de tudo quando a sessão expira (ainda desligado: quem liga é o ciclo da sessão, 2.3). A
+    /// sessão guardada volta aqui, com o token dela nas requisições (2.2).
     pub fn montar(rt: Handle, config: ConfigDoNucleo) -> Result<Nucleo, ErroDoNucleo> {
         let servidor = ServidorRepositorio::carregar(config.preferencias.clone());
         let tls = Tls::do_sistema().map_err(|erro| ErroDoNucleo::Tls(erro.to_string()))?;
         let token: Arc<Estado<Option<Token>>> = Arc::new(Estado::new(None));
-        let sessao = AvisoDeSessao::new();
+        let aviso_de_sessao = AvisoDeSessao::new();
         let http = ClienteHttp::novo(
             &tls,
             config.http.clone(),
@@ -124,10 +141,16 @@ impl Nucleo {
                 let token = Arc::clone(&token);
                 move || token.atual()
             },
-            sessao.clone(),
+            aviso_de_sessao.clone(),
         )
         .map_err(|erro| ErroDoNucleo::Http(erro.to_string()))?;
         let api = ConversaApi::new(http.clone());
+        let sessao = SessaoRepositorio::carregar(
+            config.sessao.clone(),
+            Arc::clone(&token),
+            config.registro.as_ref().map(|r| r.sigilo().clone()),
+        );
+        let autenticacao = AutenticacaoRepositorio::new(api.clone(), sessao.clone(), config.preferencias.clone());
         let abrir_socket = config
             .abrir_socket
             .clone()
@@ -136,19 +159,25 @@ impl Nucleo {
             rt.clone(),
             abrir_socket,
             servidor.assinar(),
-            sessao.clone(),
+            aviso_de_sessao.clone(),
             config.tempo_real.clone(),
         );
         // A ordem do começo fica no registro (e o teste `instancia_unica` do app confere que a
         // segunda instância sai antes daqui).
-        tracing::info!(com_servidor = servidor.atual().is_some(), "núcleo montado");
+        tracing::info!(
+            com_servidor = servidor.atual().is_some(),
+            com_sessao = sessao.atual().is_some(),
+            "núcleo montado"
+        );
         Ok(Nucleo {
             interno: Arc::new(Interno {
                 rt,
                 config,
                 servidor,
                 token,
+                aviso_de_sessao,
                 sessao,
+                autenticacao,
                 http,
                 api,
                 tempo_real,
@@ -187,8 +216,18 @@ impl Nucleo {
     }
 
     /// O aviso de sessão expirada (o 401 de uma requisição que levou o token, o tipo 0 do socket).
-    pub fn sessao(&self) -> &AvisoDeSessao {
+    pub fn aviso_de_sessao(&self) -> &AvisoDeSessao {
+        &self.interno.aviso_de_sessao
+    }
+
+    /// A sessão de quem entrou (2.2): a de agora, a troca e o salvar.
+    pub fn sessao(&self) -> &SessaoRepositorio {
         &self.interno.sessao
+    }
+
+    /// O login (2.2).
+    pub fn autenticacao(&self) -> &AutenticacaoRepositorio {
+        &self.interno.autenticacao
     }
 
     /// Reage aos eventos do sistema (1.18, `crate::sistema`): o socket reabre na hora ao retomar, ao
@@ -208,7 +247,8 @@ impl Nucleo {
         }
     }
 
-    /// Troca o token que vai nas requisições (o login e o "Sair da conta", Etapa 2).
+    /// Troca o token que vai nas requisições, sem mexer na sessão (os testes do núcleo; o app usa a
+    /// [`SessaoRepositorio`]).
     pub fn definir_token(&self, token: Option<Token>) {
         self.interno.token.definir(token);
     }

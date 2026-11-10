@@ -5,6 +5,7 @@
 use conversa_rede::tls::{CertificadoRecusado, MotivoDoCertificado};
 use conversa_rede::{ErroApi, ResultadoDoTeste, ServerConfig};
 
+use crate::telas::login::ErroDoLogin;
 use crate::telas::servidor::AvisoDoServidor;
 
 /// O aviso do assistente do servidor (TODO 1.13; os textos do Kotlin, `servidor_aviso_*`) e se é
@@ -81,6 +82,33 @@ pub fn erro_api(erro: &ErroApi, endereco: &str) -> String {
         ErroApi::ServidorNaoConfigurado => iron::tr("Configure o endereço do servidor."),
         ErroApi::RespostaInvalida { .. } => iron::tr("Resposta inesperada do servidor."),
         ErroApi::Servidor { .. } | ErroApi::Interno { .. } => iron::tr("Algo deu errado. Tente de novo."),
+    }
+}
+
+/// O aviso do login (TODO 2.2, AUT-01; os textos do web e do Kotlin), com `servidor` (o nome do
+/// servidor atual) no do certificado:
+/// - em branco, o "Informe o usuário e a senha." do Kotlin;
+/// - o texto do servidor quando é para a pessoa ("Senha incorreta!");
+/// - a recusa sem esse texto, o "Erro ao efetuar login" do web;
+/// - o certificado recusado com o guia (o mesmo do assistente);
+/// - o resto, o [`erro_api`] (o limite de tentativas pede para aguardar).
+pub fn erro_do_login(erro: &ErroDoLogin, servidor: &str) -> String {
+    let erro = match erro {
+        ErroDoLogin::Preencha => return iron::tr("Informe o usuário e a senha."),
+        ErroDoLogin::Recusado(erro) => erro,
+    };
+    match erro {
+        ErroApi::Servidor { status, .. } if *status < 500 && erro.texto_do_servidor().is_none() => {
+            iron::tr("Erro ao efetuar login")
+        }
+        ErroApi::Certificado(recusa) => {
+            let aviso = certificado_recusado(recusa, servidor);
+            match aviso.guia {
+                Some(guia) => format!("{}\n\n{}", aviso.mensagem, guia),
+                None => aviso.mensagem,
+            }
+        }
+        _ => erro_api(erro, servidor),
     }
 }
 
@@ -255,6 +283,39 @@ mod testes {
             erro_api(&erros[5], "conversa.exemplo").contains("conversa.exemplo"),
             "o certificado diz o endereço"
         );
+    }
+
+    #[test]
+    fn o_aviso_do_login() {
+        let recusado = |erro| erro_do_login(&ErroDoLogin::Recusado(erro), "conversa.exemplo");
+        assert_eq!(
+            erro_do_login(&ErroDoLogin::Preencha, "x"),
+            "Informe o usuário e a senha."
+        );
+        assert_eq!(
+            recusado(ErroApi::Servidor {
+                status: 401,
+                detalhe: "Senha incorreta!".into(),
+            }),
+            "Senha incorreta!"
+        );
+        // A recusa sem um texto para a pessoa: o do web.
+        assert_eq!(
+            recusado(ErroApi::Servidor {
+                status: 400,
+                detalhe: "Corpo da requisição inválido!".into(),
+            }),
+            "Erro ao efetuar login"
+        );
+        assert_eq!(
+            recusado(ErroApi::MuitasTentativas),
+            "Muitas tentativas. Aguarde um minuto e tente de novo."
+        );
+        let certificado = recusado(ErroApi::Certificado(recusa(
+            MotivoDoCertificado::AutoridadeDesconhecida,
+        )));
+        assert!(certificado.contains("conversa.exemplo"), "{certificado}");
+        assert!(certificado.contains("mkcert -CAROOT"), "o guia: {certificado}");
     }
 
     #[test]

@@ -29,6 +29,7 @@ pub struct FrmPrincipal {
     pub estChamadas: EmptyState,
     pub tabAnexos: TabItem,
     pub estAnexos: EmptyState,
+    pub pnlEntrada: Panel,
     pub data: super::principal::Data,
 }
 
@@ -62,6 +63,7 @@ pub struct FrmPrincipalComponents {
     pub estChamadas: EmptyState,
     pub tabAnexos: TabItem,
     pub estAnexos: EmptyState,
+    pub pnlEntrada: Panel,
 }
 
 impl std::ops::Deref for FrmPrincipal {
@@ -103,6 +105,7 @@ impl FrmPrincipal {
             estChamadas: EmptyState { id: handles::resolve(ui, root, "estChamadas", "EmptyState", &mut problems) },
             tabAnexos: TabItem { id: handles::resolve(ui, root, "tabAnexos", "TabItem", &mut problems) },
             estAnexos: EmptyState { id: handles::resolve(ui, root, "estAnexos", "EmptyState", &mut problems) },
+            pnlEntrada: Panel { id: handles::resolve(ui, root, "pnlEntrada", "Panel", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -135,6 +138,7 @@ impl FrmPrincipal {
             estChamadas: instance.estChamadas,
             tabAnexos: instance.tabAnexos,
             estAnexos: instance.estAnexos,
+            pnlEntrada: instance.pnlEntrada,
         }));
         Ok(Box::new(instance))
     }
@@ -261,6 +265,7 @@ impl FrmPrincipal {
             "pnlDivisorBarra" => Some(self.pnlDivisorBarra),
             "pnlLista" => Some(self.pnlLista),
             "pnlDivisorLista" => Some(self.pnlDivisorLista),
+            "pnlEntrada" => Some(self.pnlEntrada),
             _ => None,
         }
     }

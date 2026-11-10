@@ -1,0 +1,147 @@
+{
+  "iron": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmLogin",
+    "caption": "Conversa",
+    "width": 800,
+    "height": 600,
+    "fill": "transparent",
+    "children": [
+      {
+        "class": "ScrollBox",
+        "name": "scrLogin",
+        "align": "client",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlCartao",
+            "fill": "superficie",
+            "stroke_width": 1,
+            "radius": 16,
+            "width": 320,
+            "height": 484,
+            "align": "top",
+            "margins": [0, 40],
+            "padding": 24,
+            "self_align": "center",
+            "auto_size": true,
+            "border_color": "divisor",
+            "children": [
+              {
+                "class": "Image",
+                "name": "imgLogo",
+                "image": "assets/images/icone.png",
+                "width": 160,
+                "height": 160,
+                "align": "top",
+                "hit_test": false,
+                "self_align": "center"
+              },
+              {
+                "class": "Label",
+                "name": "lblTitulo",
+                "text": "Conversa",
+                "h_align": "center",
+                "height": 36,
+                "align": "top",
+                "margins": [0, 4, 0, 8],
+                "style": "title"
+              },
+              {
+                "class": "Label",
+                "name": "lblUsuario",
+                "text": "Usuário",
+                "focus_control": "edtUsuario",
+                "align": "top",
+                "margins": [0, 12, 0, 0]
+              },
+              {
+                "class": "Edit",
+                "name": "edtUsuario",
+                "on_change": "edtUsuario_change",
+                "align": "top",
+                "margins": [0, 4, 0, 0],
+                "on_key_down": "edtCampo_key_down"
+              },
+              {
+                "class": "Label",
+                "name": "lblSenha",
+                "text": "Senha",
+                "focus_control": "edtSenha",
+                "align": "top",
+                "margins": [0, 12, 0, 0]
+              },
+              {
+                "class": "Edit",
+                "name": "edtSenha",
+                "password": true,
+                "on_change": "edtSenha_change",
+                "align": "top",
+                "margins": [0, 4, 0, 0],
+                "on_key_down": "edtCampo_key_down"
+              },
+              {
+                "class": "Panel",
+                "name": "pnlErro",
+                "fill": "danger_soft",
+                "stroke_width": 0,
+                "radius": 12,
+                "align": "top",
+                "margins": [0, 12, 0, 0],
+                "padding": [12, 8],
+                "visible": false,
+                "auto_size": true,
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblErro",
+                    "wrap": true,
+                    "color": "erro",
+                    "align": "top",
+                    "auto_size": true
+                  }
+                ]
+              },
+              {
+                "class": "Button",
+                "name": "btnEntrar",
+                "text": "Entrar",
+                "height": 40,
+                "align": "top",
+                "margins": [0, 16, 0, 0],
+                "style": "accent",
+                "on_click": "btnEntrar_click"
+              },
+              {
+                "class": "Layout",
+                "name": "lytServidor",
+                "height": 28,
+                "align": "top",
+                "margins": [0, 12, 0, 0],
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnTrocarServidor",
+                    "text": "Trocar",
+                    "width": 64,
+                    "align": "right",
+                    "style": "text",
+                    "on_click": "btnTrocarServidor_click"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblServidor",
+                    "h_align": "trailing",
+                    "color": "texto_secundario",
+                    "align": "client"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
