@@ -4,20 +4,23 @@
 //! - [`ServidorHttpFalso`]: o *fake* da `ConversaApi` (≈ o `MockWebServer`): o cliente HTTP de
 //!   verdade aponta para ele, que responde o que o teste enfileirou (`TODO.md` 1.8);
 //! - [`RegistroCapturado`]: o que o código mandou ao registro, sem a redação, para provar que o
-//!   token, a senha e o texto das mensagens não vão para lá.
+//!   token, a senha e o texto das mensagens não vão para lá;
+//! - [`SocketFalso`]: o *fake* do socket: o `RealtimeClient` de verdade abre por ele um
+//!   WebSocket na memória, e o teste faz o papel do servidor (`TODO.md` 1.14).
 //!
 //! Para os *timers* do tokio (*backoff*, *ping*, *debounce*), o tempo virtual é o do próprio tokio:
 //! `#[tokio::test(start_paused = true)]` e `tokio::time::advance` (≈ o `TestDispatcher` do Kotlin).
-//! O *fake* do socket entra aqui com o `RealtimeClient` (`TODO.md` 1.14).
 
 pub mod fixtures;
 mod registro_capturado;
 mod relogio;
 mod servidor_http;
+mod socket_falso;
 
 pub use registro_capturado::RegistroCapturado;
 pub use relogio::RelogioControlado;
 pub use servidor_http::{RequisicaoRecebida, RespostaFalsa, ServidorHttpFalso};
+pub use socket_falso::{ConexaoFalsa, PRAZO_DO_SOCKET_FALSO, SocketFalso};
 
 #[cfg(test)]
 mod regras {

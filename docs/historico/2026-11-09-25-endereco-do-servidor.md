@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 1.13; FC-105; DSK-01; doc 07 §3.1; WIN-01
 - **Branch:** `iron`
-- **Commits:** _(preencher)_
+- **Commits:** `bdc211f`
 
 ## Contexto
 O app ainda não sabia aonde se conectar: o `ClienteHttp` da 1.8 recebia o endereço da API de fora, e o núcleo da 1.6 não tinha servidor nem preferências. As referências:

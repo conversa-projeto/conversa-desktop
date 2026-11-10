@@ -85,16 +85,8 @@ impl Tls {
 
     async fn abrir_websocket_sem_prazo(&self, url: &str) -> Result<WebSocketTls, ErroDeConexao> {
         let endereco = reqwest::Url::parse(url).map_err(|e| ErroDeConexao::EnderecoInvalido(format!("{url}: {e}")))?;
-        if endereco.scheme() != "wss" {
-            return Err(ErroDeConexao::EnderecoInvalido(format!(
-                "{url}: o WebSocket com TLS é wss://"
-            )));
-        }
-        let host = endereco
-            .host_str()
-            .ok_or_else(|| ErroDeConexao::EnderecoInvalido(format!("{url}: sem o servidor")))?;
-        let porta = endereco.port_or_known_default().unwrap_or(443);
-        let tls = self.conectar_sem_prazo(host, porta).await?;
+        let (host, porta) = destino_wss(&endereco)?;
+        let tls = self.conectar_sem_prazo(&host, porta).await?;
         let pedido = url
             .into_client_request()
             .map_err(|e| ErroDeConexao::EnderecoInvalido(format!("{url}: {}", descrever(&e))))?;
@@ -104,7 +96,11 @@ impl Tls {
         Ok(ws)
     }
 
-    async fn conectar_sem_prazo(&self, host: &str, porta: u16) -> Result<TlsStream<TcpStream>, ErroDeConexao> {
+    pub(crate) async fn conectar_sem_prazo(
+        &self,
+        host: &str,
+        porta: u16,
+    ) -> Result<TlsStream<TcpStream>, ErroDeConexao> {
         let host = host.trim_start_matches('[').trim_end_matches(']');
         let nome = ServerName::try_from(host.to_string())
             .map_err(|e| ErroDeConexao::EnderecoInvalido(format!("{host}: {e}")))?;
@@ -130,6 +126,20 @@ impl Tls {
             }
         }
     }
+}
+
+/// O servidor e a porta de um WebSocket com TLS. Só o `wss://`: o tempo real nunca vai sem TLS
+/// (o `ws://` que o `ServerConfig` deriva de um `http://` é recusado aqui).
+pub(crate) fn destino_wss(url: &reqwest::Url) -> Result<(String, u16), ErroDeConexao> {
+    if url.scheme() != "wss" {
+        return Err(ErroDeConexao::EnderecoInvalido(format!(
+            "{url}: o WebSocket com TLS é wss://"
+        )));
+    }
+    let host = url
+        .host_str()
+        .ok_or_else(|| ErroDeConexao::EnderecoInvalido(format!("{url}: sem o servidor")))?;
+    Ok((host.to_string(), url.port_or_known_default().unwrap_or(443)))
 }
 
 /// Por que o certificado do servidor foi recusado (o que a pessoa pode fazer muda com o motivo).

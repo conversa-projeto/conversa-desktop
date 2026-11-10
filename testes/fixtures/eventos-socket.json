@@ -1,0 +1,32 @@
+[
+  { "tipo": 0, "message": "Token inválido ou expirado" },
+  { "tipo": 2, "titulo": "Teste B", "mensagem": "Olá, tudo bem?" },
+  { "tipo": 3, "grupo": 42, "mensagens": "12,13,14" },
+  { "tipo": 4, "conversa_id": 42, "usuario_id": 8 },
+  { "tipo": 5, "conversa_id": 42, "usuario_id": 8 },
+  { "tipo": 7, "conversa_id": 42, "mensagem_id": 101, "usuario_id": 8, "emoji": "👍", "acao": "add" },
+  { "tipo": 8, "conversa_id": 3, "mensagem_id": 1170, "usuario_id": 9, "nome": "Teste C", "confirmada_em": "2026-10-15T12:00:00.000Z" },
+  { "tipo": 9, "message": "Erro ao ler os dados do WebSocket: JSON inválido!" },
+  { "tipo": 40, "conversa_id": 42, "usuario_id": 7 },
+  { "tipo": 51, "chamada_id": 10, "usuario_id": 7 },
+  { "tipo": 52, "chamada_id": 10, "usuario_id": 7 },
+  { "tipo": 53, "chamada_id": 10, "usuario_id": 8 },
+  { "tipo": 54, "chamada_id": 10, "usuario_id": 8 },
+  { "tipo": 55, "chamada_id": 10, "usuario_id": 8 },
+  { "tipo": 56, "chamada_id": 10, "usuario_id": 7 },
+  { "tipo": 57, "chamada_id": 10, "usuario_id": 7, "dados": { "acao": "chat", "conversa_id": 99 } },
+  { "tipo": 60, "usuario_id": 8, "online": true, "estado": "ativo", "visto_em": null },
+  { "tipo": 61 },
+  { "tipo": 62, "enquete_id": 42, "conversa_id": 50 },
+  { "tipo": 63, "conversa_id": 42, "usuario_id": 8, "aberta": true },
+  { "tipo": 64, "conversa_id": 3, "postagem_id": 1170, "usuario_id": 8 },
+  {
+    "tipo": 65,
+    "conversa_id": 3,
+    "mensagem_id": 1170,
+    "usuario_id": 8,
+    "confirmacao": { "total": 2, "confirmou": false, "pode_confirmar": true, "destinatarios": 2, "usuarios": [] }
+  },
+  { "tipo": 66 },
+  { "tipo": 67, "conversa_id": 5, "pasta_id": 2, "mensagens": [10, 11], "acao": "incluir" }
+]

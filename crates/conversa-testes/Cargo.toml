@@ -1,5 +1,5 @@
 # Apoio aos testes (≈ `:core:testing` do Kotlin): fixtures do contrato, relógio controlado, o servidor
-# HTTP falso e o registro capturado (1.8) e, quando existir, o *fake* do socket (1.14). Só para
+# HTTP falso e o registro capturado (1.8) e o *fake* do socket (1.14). Só para
 # testes: os outros crates o usam em `[dev-dependencies]`. Pode usar todos os crates do núcleo,
 # nunca o Iron (doc 07 §2).
 [package]
@@ -12,6 +12,9 @@ publish = false
 
 [dependencies]
 conversa-modelo.workspace = true
+# O *fake* do socket implementa o `AbrirSocket` do `RealtimeClient` (TODO 1.14).
+conversa-rede.workspace = true
+futures-util = { workspace = true, features = ["sink"] }
 serde_json.workspace = true
 time = { workspace = true, features = ["macros"] }
 # O servidor HTTP falso (o *fake* da `ConversaApi`, TODO 1.8).
@@ -19,3 +22,5 @@ tokio = { workspace = true, features = ["net", "io-util", "rt", "sync", "time", 
 # O registro capturado dos testes (sem a redação do `conversa-registro`).
 tracing.workspace = true
 tracing-subscriber.workspace = true
+# O servidor WebSocket do *fake* do socket (só o *handshake*: o fluxo é na memória).
+tokio-tungstenite = { workspace = true, features = ["handshake"] }

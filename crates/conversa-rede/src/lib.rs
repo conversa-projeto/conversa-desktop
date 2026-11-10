@@ -13,7 +13,8 @@
 //! - [`json`]: os conversores tolerantes, as datas do servidor e o [`Campo`] dos pedidos (1.10);
 //! - [`ErroApi`]: o erro da API classificado para a tela (1.9);
 //! - [`AvisoDeSessao`]: o aviso de sessão expirada, que fecha o socket antes de tudo (1.9);
-//! - [`Token`]: o token da sessão, que não aparece em `Debug`.
+//! - [`Token`]: o token da sessão, que não aparece em `Debug`;
+//! - [`tempo_real`]: o [`RealtimeClient`] do WebSocket e os [`EventoSocket`] (1.14).
 
 pub mod api;
 pub mod dto;
@@ -22,6 +23,7 @@ pub mod http;
 pub mod json;
 mod servidor;
 mod sessao;
+pub mod tempo_real;
 pub mod tls;
 mod token;
 
@@ -30,6 +32,7 @@ pub use erro::{ErroApi, Rota};
 pub use json::Campo;
 pub use servidor::{PRAZO_DO_TESTE, ResultadoDoTeste, ServerConfig, testar_servidor};
 pub use sessao::{AvisoDeSessao, SessaoExpirada};
+pub use tempo_real::{EstadoConexao, EventoSocket, RealtimeClient};
 pub use token::Token;
 
 #[cfg(test)]

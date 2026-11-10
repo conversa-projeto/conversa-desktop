@@ -1,10 +1,12 @@
 //! O cenário dos testes de integração do `conversa-rede` (`http.rs`, `erro_api.rs` e
 //! `servidor.rs`): o servidor HTTP falso, o endereço e o token que o cliente lê a cada requisição,
-//! o aviso de sessão e o cliente; e o servidor TLS autoassinado ([`autoassinado`], também do
-//! `tls.rs`). Cada arquivo de teste é um crate e usa uma parte daqui.
+//! o aviso de sessão e o cliente; o servidor TLS autoassinado ([`autoassinado`], também do
+//! `tls.rs`); e o cenário do tempo real ([`tempo_real`]). Cada arquivo de teste é um crate e usa
+//! uma parte daqui.
 #![allow(dead_code)]
 
 pub mod autoassinado;
+pub mod tempo_real;
 
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;

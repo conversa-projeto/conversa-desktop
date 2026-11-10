@@ -1020,9 +1020,12 @@ name = "conversa-testes"
 version = "0.1.0"
 dependencies = [
  "conversa-modelo",
+ "conversa-rede",
+ "futures-util",
  "serde_json",
  "time",
  "tokio",
+ "tokio-tungstenite",
  "tracing",
  "tracing-subscriber",
 ]

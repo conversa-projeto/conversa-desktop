@@ -63,6 +63,8 @@ fn dto_de_cada_fixture() -> Vec<LeituraDaFixture> {
         "conversas.json" => Vec<ConversaDto>,
         "enquete.json" => EnqueteDto,
         "espaco.json" => EspacoDto,
+        // Um evento do WebSocket de cada tipo: quem lê é o `EventoSocket` (`evento_socket.rs`).
+        "eventos-socket.json" => Vec<serde_json::Value>,
         "ice-lista.json" => IceDto,
         "ice.json" => IceDto,
         "login.json" => LoginResposta,

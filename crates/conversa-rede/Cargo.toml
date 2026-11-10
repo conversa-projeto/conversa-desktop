@@ -14,6 +14,8 @@ conversa-modelo.workspace = true
 # O corpo das respostas em partes e o *stream* dos uploads (TODO 1.8).
 bytes.workspace = true
 futures-core.workspace = true
+# O `Stream` e o `Sink` do WebSocket (TODO 1.14).
+futures-util = { workspace = true, features = ["sink"] }
 # TLS (TODO 1.7, FC-106; doc 07 D10): o `rustls` com o `ring` (o mesmo do Iron) e o verificador do
 # sistema, que confia na CA do mkcert instalada no repositório do usuário. Um `ClientConfig` só
 # para o REST e o WebSocket. O `stream` do `reqwest` é o upload em partes (TODO 1.8).
@@ -25,7 +27,8 @@ serde.workspace = true
 serde_json.workspace = true
 # As datas do servidor (ISO-8601 em UTC, doc 01 §3), lidas e escritas pelo conversor flexível.
 time = { workspace = true, features = ["parsing", "formatting"] }
-tokio = { workspace = true, features = ["net", "sync", "time"] }
+# As tarefas do `RealtimeClient` (`rt`) e o `select!` dele (`macros`), TODO 1.14.
+tokio = { workspace = true, features = ["macros", "net", "rt", "sync", "time"] }
 tokio-rustls = { workspace = true, features = ["ring", "tls12"] }
 # Só o *handshake* do WebSocket: o TLS é o daqui, e não o do tungstenite.
 tokio-tungstenite = { workspace = true, features = ["handshake"] }
@@ -38,4 +41,5 @@ futures-util.workspace = true
 # O servidor TLS de teste, com o certificado autoassinado gerado na hora (pelo `ring`).
 rcgen = { workspace = true, features = ["crypto", "ring"] }
 time = { workspace = true, features = ["macros"] }
-tokio = { workspace = true, features = ["macros", "rt", "net", "time", "io-util"] }
+# O relógio parado dos testes do tempo real (`start_paused`, TODO 1.14).
+tokio = { workspace = true, features = ["macros", "rt", "net", "time", "io-util", "test-util"] }

@@ -70,6 +70,9 @@ fn a_tela_mostra_o_registro_e_fechar_encerra_a_ponte() {
         },
     )
     .expect("núcleo");
+    // As tarefas do próprio núcleo, que vivem enquanto ele vive (a do tempo real que vigia a troca
+    // de servidor, 1.14).
+    let do_nucleo = rt.metrics().num_alive_tasks();
     let mut app = conversa::app_com(nucleo).expect("o app abre");
     let ui = &mut app.ui;
 
@@ -92,7 +95,7 @@ fn a_tela_mostra_o_registro_e_fechar_encerra_a_ponte() {
     assert!(esperar(ui, |ui| texto(ui, "frmExemplo.lblEstado") == "3 linhas"));
     assert!(texto(ui, "frmExemplo.memLinhas").ends_with("terceira"));
     assert!(
-        esperar(ui, |_| rt.metrics().num_alive_tasks() == 1),
+        esperar(ui, |_| rt.metrics().num_alive_tasks() == do_nucleo + 1),
         "só a tarefa da ponte fica viva com a tela aberta"
     );
 
@@ -100,9 +103,9 @@ fn a_tela_mostra_o_registro_e_fechar_encerra_a_ponte() {
     assert!(ui.close(form));
     assert!(!ui.contains(form), "fechar libera o form de exemplo");
     assert!(
-        esperar(ui, |_| rt.metrics().num_alive_tasks() == 0),
+        esperar(ui, |_| rt.metrics().num_alive_tasks() == do_nucleo),
         "a tarefa da ponte não terminou: {} vivas",
-        rt.metrics().num_alive_tasks()
+        rt.metrics().num_alive_tasks() - do_nucleo
     );
     assert_eq!(ui.process_posted(), 0);
 

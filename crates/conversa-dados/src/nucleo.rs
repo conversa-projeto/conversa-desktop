@@ -2,8 +2,9 @@ use std::fmt;
 use std::sync::Arc;
 
 use conversa_rede::http::{ClienteHttp, ConfigHttp};
+use conversa_rede::tempo_real::{AbrirSocket, ConfigTempoReal};
 use conversa_rede::tls::Tls;
-use conversa_rede::{AvisoDeSessao, ConversaApi, Token};
+use conversa_rede::{AvisoDeSessao, ConversaApi, RealtimeClient, Token};
 use conversa_registro::Registro;
 use conversa_sessao::PreferenciasStore;
 use tokio::runtime::Handle;
@@ -12,7 +13,7 @@ use crate::Estado;
 use crate::servidor::ServidorRepositorio;
 
 /// O que o `main` entrega ao núcleo. Cresce a cada etapa (o servidor e as preferências na 1.13;
-/// o banco e a sessão com o login, na Etapa 2).
+/// o tempo real na 1.14; o banco e a sessão com o login, na Etapa 2).
 #[derive(Clone, Default)]
 pub struct ConfigDoNucleo {
     /// O registro do app, se ligou (o `Sigilo` dele recebe o token da sessão; a tela "Registro do
@@ -23,6 +24,11 @@ pub struct ConfigDoNucleo {
     pub preferencias: Option<Arc<PreferenciasStore>>,
     /// Os prazos e as repetições do cliente HTTP (o padrão é o do Kotlin).
     pub http: ConfigHttp,
+    /// Os tempos do tempo real (o *ping* de 20 s, o *backoff*).
+    pub tempo_real: ConfigTempoReal,
+    /// Quem abre o socket. `None`: o TLS do sistema, só `wss://` (o app); os testes passam o
+    /// socket falso do `conversa-testes`.
+    pub abrir_socket: Option<Arc<dyn AbrirSocket>>,
 }
 
 impl ConfigDoNucleo {
@@ -41,7 +47,7 @@ impl ConfigDoNucleo {
         Self {
             registro,
             preferencias,
-            http: ConfigHttp::default(),
+            ..Self::default()
         }
     }
 }
@@ -83,12 +89,14 @@ struct Interno {
     sessao: AvisoDeSessao,
     http: ClienteHttp,
     api: ConversaApi,
+    tempo_real: RealtimeClient,
 }
 
 impl Nucleo {
     /// Monta o núcleo sobre o runtime `rt` (o `tokio` *multi-thread* do `main`, doc 07 D7): o
-    /// servidor salvo, o TLS do sistema e **um** cliente HTTP, que lê o servidor e o token a cada
-    /// requisição.
+    /// servidor salvo, o TLS do sistema, **um** cliente HTTP, que lê o servidor e o token a cada
+    /// requisição, e **um** socket do tempo real, que reconecta quando o servidor muda e fecha
+    /// antes de tudo quando a sessão expira (ainda desligado: quem liga é o login, Etapa 2).
     pub fn montar(rt: Handle, config: ConfigDoNucleo) -> Result<Nucleo, ErroDoNucleo> {
         let servidor = ServidorRepositorio::carregar(config.preferencias.clone());
         let tls = Tls::do_sistema().map_err(|erro| ErroDoNucleo::Tls(erro.to_string()))?;
@@ -106,6 +114,17 @@ impl Nucleo {
         )
         .map_err(|erro| ErroDoNucleo::Http(erro.to_string()))?;
         let api = ConversaApi::new(http.clone());
+        let abrir_socket = config
+            .abrir_socket
+            .clone()
+            .unwrap_or_else(|| Arc::new(tls) as Arc<dyn AbrirSocket>);
+        let tempo_real = RealtimeClient::novo(
+            rt.clone(),
+            abrir_socket,
+            servidor.assinar(),
+            sessao.clone(),
+            config.tempo_real.clone(),
+        );
         Ok(Nucleo {
             interno: Arc::new(Interno {
                 rt,
@@ -115,6 +134,7 @@ impl Nucleo {
                 sessao,
                 http,
                 api,
+                tempo_real,
             }),
         })
     }
@@ -143,7 +163,12 @@ impl Nucleo {
         &self.interno.api
     }
 
-    /// O aviso de sessão expirada (o 401 de uma requisição que levou o token).
+    /// O tempo real: o socket único do app (1.14).
+    pub fn tempo_real(&self) -> &RealtimeClient {
+        &self.interno.tempo_real
+    }
+
+    /// O aviso de sessão expirada (o 401 de uma requisição que levou o token, o tipo 0 do socket).
     pub fn sessao(&self) -> &AvisoDeSessao {
         &self.interno.sessao
     }
