@@ -9,12 +9,18 @@ license.workspace = true
 publish = false
 
 [dependencies]
+# O corpo das respostas em partes e o *stream* dos uploads (TODO 1.8).
+bytes.workspace = true
+futures-core.workspace = true
 # TLS (TODO 1.7, FC-106; doc 07 D10): o `rustls` com o `ring` (o mesmo do Iron) e o verificador do
 # sistema, que confia na CA do mkcert instalada no repositório do usuário. Um `ClientConfig` só
-# para o REST e o WebSocket.
-reqwest = { workspace = true, features = ["rustls-no-provider"] }
+# para o REST e o WebSocket. O `stream` do `reqwest` é o upload em partes (TODO 1.8).
+reqwest = { workspace = true, features = ["rustls-no-provider", "stream"] }
 rustls = { workspace = true, features = ["ring", "std", "tls12"] }
 rustls-platform-verifier.workspace = true
+# Os DTOs do contrato (TODO 1.8: os da sessão; 1.10: o resto).
+serde.workspace = true
+serde_json.workspace = true
 tokio = { workspace = true, features = ["net", "time"] }
 tokio-rustls = { workspace = true, features = ["ring", "tls12"] }
 # Só o *handshake* do WebSocket: o TLS é o daqui, e não o do tungstenite.
@@ -22,6 +28,9 @@ tokio-tungstenite = { workspace = true, features = ["handshake"] }
 tracing.workspace = true
 
 [dev-dependencies]
+# O servidor HTTP falso e o registro capturado (TODO 1.8).
+conversa-testes.workspace = true
+futures-util.workspace = true
 # O servidor TLS de teste, com o certificado autoassinado gerado na hora (pelo `ring`).
 rcgen = { workspace = true, features = ["crypto", "ring"] }
 tokio = { workspace = true, features = ["macros", "rt", "net", "time", "io-util"] }

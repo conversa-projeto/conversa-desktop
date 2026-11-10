@@ -1,15 +1,23 @@
 //! Apoio aos testes do núcleo (≈ `:core:testing` do Kotlin, `Testes.kt`):
 //! - [`fixtures`]: os JSONs do contrato, em `testes/fixtures/`;
-//! - [`RelogioControlado`]: a hora que só anda quando o teste manda.
+//! - [`RelogioControlado`]: a hora que só anda quando o teste manda;
+//! - [`ServidorHttpFalso`]: o *fake* da `ConversaApi` (≈ o `MockWebServer`): o cliente HTTP de
+//!   verdade aponta para ele, que responde o que o teste enfileirou (`TODO.md` 1.8);
+//! - [`RegistroCapturado`]: o que o código mandou ao registro, sem a redação, para provar que o
+//!   token, a senha e o texto das mensagens não vão para lá.
 //!
 //! Para os *timers* do tokio (*backoff*, *ping*, *debounce*), o tempo virtual é o do próprio tokio:
 //! `#[tokio::test(start_paused = true)]` e `tokio::time::advance` (≈ o `TestDispatcher` do Kotlin).
-//! Os *fakes* da `ConversaApi` e do socket entram aqui quando eles existirem (`TODO.md` 1.8 e 1.14).
+//! O *fake* do socket entra aqui com o `RealtimeClient` (`TODO.md` 1.14).
 
 pub mod fixtures;
+mod registro_capturado;
 mod relogio;
+mod servidor_http;
 
+pub use registro_capturado::RegistroCapturado;
 pub use relogio::RelogioControlado;
+pub use servidor_http::{RequisicaoRecebida, RespostaFalsa, ServidorHttpFalso};
 
 #[cfg(test)]
 mod regras {

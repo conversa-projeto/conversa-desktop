@@ -45,6 +45,10 @@ conversa-webrtc = { path = "crates/conversa-webrtc" }
 conversa-chamada = { path = "crates/conversa-chamada" }
 conversa-sistema = { path = "crates/conversa-sistema" }
 conversa-testes = { path = "crates/conversa-testes" }
+# O corpo das respostas em partes (`reqwest`) e o *stream* dos uploads (TODO 1.8).
+bytes = "1"
+futures-core = { version = "0.3", default-features = false }
+futures-util = { version = "0.3", default-features = false }
 regex = "1"
 # Rede e TLS (TODO 1.7; as versões do protótipo P2, `ferramentas/prototipo-rede`): o `rustls` com o
 # `ring` e o verificador do sistema. Sem as features padrão, que trazem o aws-lc-rs (C e mais tempo
@@ -55,6 +59,8 @@ rustls = { version = "0.23", default-features = false }
 rustls-platform-verifier = "0.7"
 tokio-rustls = { version = "0.26", default-features = false }
 tokio-tungstenite = { version = "0.30", default-features = false }
+# Os DTOs do contrato (doc 07 D9; TODO 1.8 e 1.10).
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tempfile = "3"
 time = "0.3"

@@ -1,6 +1,7 @@
-# Apoio aos testes (≈ `:core:testing` do Kotlin): fixtures do contrato, relógio controlado e, quando
-# existirem, os fakes da `ConversaApi` (1.8) e do socket (1.14). Só para testes: os outros crates o
-# usam em `[dev-dependencies]`. Pode usar todos os crates do núcleo, nunca o Iron (doc 07 §2).
+# Apoio aos testes (≈ `:core:testing` do Kotlin): fixtures do contrato, relógio controlado, o servidor
+# HTTP falso e o registro capturado (1.8) e, quando existir, o *fake* do socket (1.14). Só para
+# testes: os outros crates o usam em `[dev-dependencies]`. Pode usar todos os crates do núcleo,
+# nunca o Iron (doc 07 §2).
 [package]
 name = "conversa-testes"
 version.workspace = true
@@ -13,3 +14,8 @@ publish = false
 conversa-modelo.workspace = true
 serde_json.workspace = true
 time = { workspace = true, features = ["macros"] }
+# O servidor HTTP falso (o *fake* da `ConversaApi`, TODO 1.8).
+tokio = { workspace = true, features = ["net", "io-util", "rt", "sync", "time", "macros"] }
+# O registro capturado dos testes (sem a redação do `conversa-registro`).
+tracing.workspace = true
+tracing-subscriber.workspace = true

@@ -267,6 +267,10 @@
   - **Fazer:** **um** `reqwest::Client` (REST, WHIP/WHEP, downloads e uploads em *streaming*) com `rustls`; `Authorization: Bearer` por camada (nunca nas URLs assinadas); UTF-8; *query* codificada; *timeouts*; repetição só em idempotentes; `ConversaApi` tipada (as rotas do doc 01); cada requisição no registro com tempo e status, **sem token nem corpo**.
   - **Aceite:** testes com servidor HTTP falso local: sucesso, 401, `{error}`, HTML 502, 503, *timeout*, JSON inválido, acentos e emoji de ida e volta; o registro de um teste não contém o token.
   - **Ref.:** doc 07 D10; K `core/network` `ConversaApi.kt`, `Interceptadores.kt`, `RegistroHttp.kt`, `RedeTest.kt`; FMX #24, #25, #39.
+  - **Como ficou (2026-11-09, registro `2026-11-09-20`):**
+    - `conversa_rede::http::ClienteHttp`, com as camadas de endereço (a base da API lida a cada requisição), token (só na `/api/` do servidor configurado e fora das rotas públicas), repetição (só GET e HEAD sem resposta) e registro (uma linha por requisição, sem cabeçalho nem corpo);
+    - o que veio fora do 2xx volta como `FalhaHttp::Status`, com o corpo: a classificação para a tela (sessão expirada, servidor indisponível, "aguarde") é o FC-109 (TODO 1.9);
+    - a `ConversaApi` com as rotas da sessão; o *fake* é o `ServidorHttpFalso` do `conversa-testes`, e o teste do registro usa o `RegistroCapturado` (o `tracing` sem a redação, para o `Sigilo` não esconder um vazamento).
 
 - [ ] **FC-109 · Tratamento de erro padrão (`ErroApi`)** — P0 · F0 · `conversa-rede`, `conversa-dados` · depende de: FC-107
   - **Fazer:** erro do servidor é `{error}` (§3); 401 → evento global "sessão expirada" (rotas públicas não disparam) e **fechar o socket antes de tudo** (doc 08 §2.2 item 3); HTML do nginx (502/504) → "Servidor indisponível"; 503 do login (limite do nginx, HTML) e 429 → "aguarde" (S14); 403 de permissão de uso → a mensagem do servidor (GER-09); 400/404/500 → mensagem amigável + registro.

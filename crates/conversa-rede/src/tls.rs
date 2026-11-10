@@ -237,7 +237,7 @@ impl fmt::Display for ErroDeConexao {
 impl Error for ErroDeConexao {}
 
 /// O erro com as causas, numa linha (o `reqwest` e o `tungstenite` escondem o motivo nelas).
-fn descrever(erro: &(dyn Error + 'static)) -> String {
+pub(crate) fn descrever(erro: &(dyn Error + 'static)) -> String {
     let mut texto = erro.to_string();
     let mut causa = erro.source();
     while let Some(c) = causa {
