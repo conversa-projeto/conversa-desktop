@@ -37,6 +37,10 @@ if ($LivreGB -lt 10) {
 $Passos = @(
     @{ Nome = 'Formatação (cargo fmt --check)'; Argumentos = @('fmt', '--check') },
     @{ Nome = 'Clippy, com aviso valendo como erro'; Argumentos = @('clippy', '--workspace', '--all-targets', '--', '-D', 'warnings') },
+    # FC-114 (TODO 1.16): o código de produção (só as bibliotecas e os executáveis; os testes ficam
+    # de fora) sem unwrap, expect nem panic. A invariante comentada leva um
+    # `#[allow(clippy::expect_used, reason = "invariante: ...")]`.
+    @{ Nome = 'Produção sem unwrap, expect nem panic (clippy)'; Argumentos = @('clippy', '--workspace', '--lib', '--bins', '--', '-D', 'clippy::unwrap_used', '-D', 'clippy::expect_used', '-D', 'clippy::panic', '-D', 'clippy::todo', '-D', 'clippy::unimplemented') },
     @{ Nome = 'Testes do workspace (as telas sem janela)'; Argumentos = @('test', '--workspace') },
     @{ Nome = 'Licenças, origens e avisos de segurança (cargo deny)'; Argumentos = @('deny', 'check') }
 )

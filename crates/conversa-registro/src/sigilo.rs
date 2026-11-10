@@ -9,9 +9,17 @@ const TAMANHO_MINIMO: usize = 6;
 
 // Invariante: os dois padrões são constantes e válidos (o teste do módulo os usa); um erro aqui é
 // de programação, não de execução.
+#[allow(
+    clippy::expect_used,
+    reason = "invariante: padrão constante, usado pelos testes do módulo"
+)]
 static BEARER: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)(Bearer\s+)[A-Za-z0-9._~+/=-]+").expect("padrão constante do Bearer"));
 
+#[allow(
+    clippy::expect_used,
+    reason = "invariante: padrão constante, usado pelos testes do módulo"
+)]
 static CHAVE_SENSIVEL: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
         r#"(?i)((?:token|senha|password|passwd|secret|segredo|signature|credential|authorization|apikey|api_key)"#,

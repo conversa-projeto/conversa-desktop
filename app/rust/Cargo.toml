@@ -41,7 +41,9 @@ dev = ["iron/dev"]
 # conversa-rede (Etapa 1): o app não depende do reqwest. As mesmas versões e features do
 # ferramentas/prototipo-rede (rustls com o `ring` e o verificador do sistema).
 [dev-dependencies]
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+# O servidor lento (o teste da 1.16: a tela continua respondendo enquanto a rede espera).
+conversa-testes.workspace = true
+rustls ={ version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
 tokio = { workspace = true, features = ["time"] }
 tempfile.workspace = true

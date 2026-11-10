@@ -72,7 +72,7 @@ Instruções para quem trabalha neste repositório, pessoas ou agentes de IA. Le
 
 - **Rust estável** com o alvo `x86_64-pc-windows-msvc` (versão fixada no `rust-toolchain.toml` a partir da Etapa 0; o Iron pede 1.88, edição 2024). Nesta máquina: Rust 1.99.0.
 - Na raiz do *workspace*:
-  - **tudo de uma vez:** `powershell -NoProfile -ExecutionPolicy Bypass -File ferramentas\verificar.ps1` roda a formatação, o *clippy*, os testes e o `cargo deny`, e sai com 1 se algum falhar (`-Parar` para no primeiro erro)
+  - **tudo de uma vez:** `powershell -NoProfile -ExecutionPolicy Bypass -File ferramentas\verificar.ps1` roda a formatação, o *clippy*, a checagem de produção sem `unwrap`/`expect`/`panic` (o *clippy* só nas bibliotecas e nos executáveis), os testes e o `cargo deny`, e sai com 1 se algum falhar (`-Parar` para no primeiro erro)
   - `cargo build` / `cargo build --release`
   - `cargo test --workspace`
   - `cargo clippy --workspace --all-targets -- -D warnings`
@@ -102,7 +102,7 @@ Instruções para quem trabalha neste repositório, pessoas ou agentes de IA. Le
   - validar todo identificador vindo do servidor antes de usá-lo como caminho de arquivo;
   - vídeo e tela **nunca** são enviados sem ação explícita do usuário.
 - **Arquitetura:** os crates e as regras de dependência do doc 07 §2. Só o `app/` depende do Iron (o `conversa-midia` e o `conversa-webrtc` podem usar o `iron-media`). Nada de estado global mutável.
-- **Threads:** o `Ui` do Iron não é `Send`. Rede e disco no runtime do `tokio` (thread própria); a volta à tela é **sempre** por `Poster::post_to`. Nenhum handler de tela espera rede. Sem `unwrap()`/`expect()` em código de produção fora de invariantes comentadas.
+- **Threads:** o `Ui` do Iron não é `Send`. Rede e disco no runtime do `tokio` (thread própria); a volta à tela é **sempre** por `Poster::post_to`. Nenhum handler de tela espera rede (teste: `app/rust/tests/servidor_lento.rs`, com o `ServidorLento` do `conversa-testes`). Sem `unwrap()`/`expect()`/`panic!` em código de produção fora de invariantes comentadas, marcadas com `#[allow(clippy::expect_used, reason = "invariante: …")]` (o `verificar.ps1` recusa o resto; o `conversa-testes` é código de teste e fica de fora).
 - **Textos de UI:** em `app/locales/pt-BR.json`; quando existir no web, use o mesmo texto (doc 03 §6), acentuado.
 - **Cores:** só as de `docs/design/cores.md`, pela paleta do projeto Iron; nada de cor solta nos forms nem no código.
 - **Testes:** DTOs, mapeadores, regras de domínio, `RealtimeClient`, `SyncManager`, fila de envio, sessão e a máquina de estados da chamada sempre com teste; telas principais com teste sem janela (`app()` do Iron). *Fixtures* JSON em `testes/fixtures/`: exemplos do doc 01 ou respostas do servidor de desenvolvimento com as contas de teste, **higienizadas** (sem token, assinatura de URL nem credencial).

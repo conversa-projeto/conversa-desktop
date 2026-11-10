@@ -7,20 +7,33 @@
 //! - [`RegistroCapturado`]: o que o código mandou ao registro, sem a redação, para provar que o
 //!   token, a senha e o texto das mensagens não vão para lá;
 //! - [`SocketFalso`]: o *fake* do socket: o `RealtimeClient` de verdade abre por ele um
-//!   WebSocket na memória, e o teste faz o papel do servidor (`TODO.md` 1.14).
+//!   WebSocket na memória, e o teste faz o papel do servidor (`TODO.md` 1.14);
+//! - [`ServidorLento`]: o servidor que aceita e não responde por 30 s, nem o *handshake* do TLS
+//!   (`TODO.md` 1.16: a tela continua respondendo enquanto a rede espera).
 //!
 //! Para os *timers* do tokio (*backoff*, *ping*, *debounce*), o tempo virtual é o do próprio tokio:
 //! `#[tokio::test(start_paused = true)]` e `tokio::time::advance` (≈ o `TestDispatcher` do Kotlin).
+//!
+//! É código de teste: aqui o pânico é a falha do teste (a checagem de produção sem `unwrap`,
+//! `expect` e `panic` do `verificar.ps1`, FC-114, não vale para este crate).
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "apoio de teste: o pânico é a falha do teste"
+)]
 
 pub mod fixtures;
 mod registro_capturado;
 mod relogio;
 mod servidor_http;
+mod servidor_lento;
 mod socket_falso;
 
 pub use registro_capturado::RegistroCapturado;
 pub use relogio::RelogioControlado;
 pub use servidor_http::{RequisicaoRecebida, RespostaFalsa, ServidorHttpFalso};
+pub use servidor_lento::{DEMORA_DO_SERVIDOR_LENTO, ServidorLento};
 pub use socket_falso::{ConexaoFalsa, PRAZO_DO_SOCKET_FALSO, SocketFalso};
 
 #[cfg(test)]

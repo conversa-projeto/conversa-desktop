@@ -911,6 +911,7 @@ dependencies = [
  "conversa-dados",
  "conversa-rede",
  "conversa-registro",
+ "conversa-testes",
  "iron",
  "iron-build",
  "regex",

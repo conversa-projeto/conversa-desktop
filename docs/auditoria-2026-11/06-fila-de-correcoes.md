@@ -355,6 +355,12 @@
   - **Fazer:** rede e disco só no runtime do `tokio`; handler de clique chama o núcleo (`rt.spawn`) e volta; resultado pelo canal; sem `unwrap()`/`expect()` em produção fora de invariantes comentadas (CLAUDE.md).
   - **Aceite:** com um servidor falso que demora 30 s, a janela continua respondendo (arrastar, rolar, clicar) e mostra "carregando" (critério 3 do doc 07 §8; teste sem janela com o *fake* lento + verificação manual).
   - **Ref.:** doc 07 D7, §3.8; WIN-29; FMX #24.
+  - **Como ficou (2026-11-10, registro `2026-11-10-05`):**
+    - a conferência do app: os handlers só chamam o ViewModel, e a rede e o disco das telas rodam no `rt.spawn`/`spawn_blocking`; o único disco da thread principal é o do começo, antes de a janela existir (a pasta do registro, as preferências, os forms do desenvolvimento);
+    - o `verificar.ps1` tem o passo "Produção sem unwrap, expect nem panic" (o *clippy* só nas bibliotecas e nos executáveis); a invariante comentada leva `#[allow(clippy::expect_used, reason = "invariante: …")]` (os dois padrões do `Sigilo`);
+    - o `ServidorLento` no `conversa-testes` (aceita, lê e não responde por 30 s, nem o *handshake* do TLS);
+    - o aceite sem janela passou (`app/rust/tests/servidor_lento.rs`): o clique volta na hora, a tela mostra "Testando...", o que outra thread posta roda logo com a rede esperando (o maior atraso, 5,6 ms), o aviso aparece no prazo, e fechar no meio fecha na hora; provocado com o `block_on` no clique;
+    - falta a conferência à mão (👤): arrastar, mudar o tamanho e clicar na janela com um endereço que não responde.
 
 - [ ] **FC-115 · Base de janela e Windows** — P0 · F0 · `app/`, `conversa-sistema` · depende de: FC-100; IR-16, IR-23
   - **Fazer:** manifesto (PerMonitorV2, `supportedOS` Windows 10/11, `asInvoker`) e AppUserModelID no processo (IR-23; contorno: manifesto pelo `build.rs` do app); **instância única** por sessão do Windows com repasse dos argumentos (IR-16; contorno: *mutex* nomeado + `WM_COPYDATA` pelo `hwnd`), a segunda instância traz a janela e sai; posição e tamanho lembrados conferindo se o monitor ainda existe (`remember_placement`); ícone na bandeja com "Abrir Conversa" e "Sair do Conversa" (o resto no FC-227); barra de título: a do sistema ou a `TitleBar` do Iron (decisão de design; o FMX tinha a própria, WIN-25).
