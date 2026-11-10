@@ -1,6 +1,7 @@
 use std::fmt;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use conversa_modelo::dispositivo::DescricaoDoAparelho;
 use conversa_modelo::sistema::EventoDoSistema;
 use conversa_rede::http::{ClienteHttp, ConfigHttp};
 use conversa_rede::tempo_real::{AbrirSocket, ConfigTempoReal};
@@ -12,11 +13,11 @@ use tokio::runtime::Handle;
 use tokio::sync::broadcast;
 use tokio::task::JoinHandle;
 
-use crate::Estado;
 use crate::autenticacao::AutenticacaoRepositorio;
 use crate::servidor::ServidorRepositorio;
 use crate::sessao::SessaoRepositorio;
 use crate::sistema::reagir_ao_sistema;
+use crate::{Estado, ciclo};
 
 /// O que o `main` entrega ao núcleo. Cresce a cada etapa (o servidor e as preferências na 1.13;
 /// o tempo real na 1.14; a sessão com o login na 2.2; o banco na Etapa 2).
@@ -38,6 +39,10 @@ pub struct ConfigDoNucleo {
     /// Quem abre o socket. `None`: o TLS do sistema, só `wss://` (o app); os testes passam o
     /// socket falso do `conversa-testes`.
     pub abrir_socket: Option<Arc<dyn AbrirSocket>>,
+    /// O computador no `PATCH /dispositivo` de cada início de sessão (2.3; o app passa o do
+    /// `conversa-sistema`). `None`: o ciclo da sessão não manda o aparelho (os testes que não são
+    /// dele).
+    pub aparelho: Option<DescricaoDoAparelho>,
 }
 
 impl ConfigDoNucleo {
@@ -112,11 +117,16 @@ struct Interno {
     tempo_real: RealtimeClient,
     /// A tarefa que reage aos eventos do sistema (1.18), se alguém os ligou.
     sistema: Mutex<Option<JoinHandle<()>>>,
+    /// O ciclo da sessão (2.3), se o `main` deu o aparelho.
+    ciclo: Option<JoinHandle<()>>,
 }
 
 impl Drop for Interno {
     fn drop(&mut self) {
         if let Some(tarefa) = self.sistema.get_mut().unwrap_or_else(PoisonError::into_inner).take() {
+            tarefa.abort();
+        }
+        if let Some(tarefa) = self.ciclo.take() {
             tarefa.abort();
         }
     }
@@ -126,8 +136,9 @@ impl Nucleo {
     /// Monta o núcleo sobre o runtime `rt` (o `tokio` *multi-thread* do `main`, doc 07 D7): o
     /// servidor salvo, o TLS do sistema, **um** cliente HTTP, que lê o servidor e o token a cada
     /// requisição, e **um** socket do tempo real, que reconecta quando o servidor muda e fecha
-    /// antes de tudo quando a sessão expira (ainda desligado: quem liga é o ciclo da sessão, 2.3). A
-    /// sessão guardada volta aqui, com o token dela nas requisições (2.2).
+    /// antes de tudo quando a sessão expira (ainda desligado: quem liga é o ciclo da sessão, 2.7). A
+    /// sessão guardada volta aqui, com o token dela nas requisições (2.2), e, com o
+    /// [`ConfigDoNucleo::aparelho`], o ciclo da sessão manda o computador a cada sessão nova (2.3).
     pub fn montar(rt: Handle, config: ConfigDoNucleo) -> Result<Nucleo, ErroDoNucleo> {
         let servidor = ServidorRepositorio::carregar(config.preferencias.clone());
         let tls = Tls::do_sistema().map_err(|erro| ErroDoNucleo::Tls(erro.to_string()))?;
@@ -162,6 +173,10 @@ impl Nucleo {
             aviso_de_sessao.clone(),
             config.tempo_real.clone(),
         );
+        let ciclo = config
+            .aparelho
+            .clone()
+            .map(|aparelho| ciclo::iniciar(&rt, sessao.assinar(), autenticacao.clone(), aparelho));
         // A ordem do começo fica no registro (e o teste `instancia_unica` do app confere que a
         // segunda instância sai antes daqui).
         tracing::info!(
@@ -182,6 +197,7 @@ impl Nucleo {
                 api,
                 tempo_real,
                 sistema: Mutex::new(None),
+                ciclo,
             }),
         })
     }

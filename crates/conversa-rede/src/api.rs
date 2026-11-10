@@ -9,8 +9,9 @@
 use serde::de::DeserializeOwned;
 
 use crate::dto::{
-    CadastroDto, CadastroRequisicao, ChamadaPendenteDto, ContatoDto, ConversaDto, LoginRequisicao, LoginResposta,
-    MensagemDto, NovaMensagemDto, PresencaContatoDto, QuantidadeDto, RecursosDto, StatusMensagemDto, UsuarioDto,
+    AlterarDispositivoRequisicao, CadastroDto, CadastroRequisicao, ChamadaPendenteDto, ContatoDto, ConversaDto,
+    DispositivoDto, LoginRequisicao, LoginResposta, MensagemDto, NovaMensagemDto, PresencaContatoDto, QuantidadeDto,
+    RecursosDto, StatusMensagemDto, UsuarioDto,
 };
 use crate::erro::{ErroApi, Rota};
 use crate::http::{ClienteHttp, FalhaHttp, Method, Requisicao};
@@ -57,6 +58,17 @@ impl ConversaApi {
     pub async fn cadastrar(&self, corpo: &CadastroRequisicao) -> Result<UsuarioDto, ErroApi> {
         self.json(Rota::Publica, Requisicao::api(Method::PUT, "usuario").json(corpo))
             .await
+    }
+
+    /// `PATCH /dispositivo` (§7.3): o nome, o modelo, a versão do sistema e a plataforma do
+    /// aparelho, sem o `token_fcm` (o desktop não usa FCM). Só o dono altera (403). Volta a linha
+    /// do dispositivo.
+    pub async fn alterar_dispositivo(&self, corpo: &AlterarDispositivoRequisicao) -> Result<DispositivoDto, ErroApi> {
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::PATCH, "dispositivo").json(corpo),
+        )
+        .await
     }
 
     /// `GET /usuario/permissoes` (linha 47 do §4): os códigos das permissões da conta, as de uso

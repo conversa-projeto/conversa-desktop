@@ -20,6 +20,8 @@ tracing.workspace = true
 # (TODO 1.18; o contorno da IR-18): energia, sessão, rede, entrada e atenção.
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = [
+    # O `RtlGetVersion` (a versão do Windows sem depender do manifesto; TODO 2.3).
+    "Wdk_System_SystemServices",
     "Win32_Foundation",
     # Só pelo `WNDCLASSEXW`/`RegisterClassExW` (o pincel e o ícone da classe são do GDI).
     "Win32_Graphics_Gdi",

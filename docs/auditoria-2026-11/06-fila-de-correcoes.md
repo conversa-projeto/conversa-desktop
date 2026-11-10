@@ -408,6 +408,13 @@
   - **Fazer:** a cada início de sessão, `PATCH /dispositivo {id, nome, modelo, versao_so, plataforma}` **sem `token_fcm`**: nome do computador (≤ 50), `modelo: "Desktop"`, versão do Windows (ex.: `10.0.22621`, ≤ 15), `plataforma: "Windows"` (≤ 15); acima do limite dá 500.
   - **Aceite:** linha do dispositivo conferida no banco de desenvolvimento; teste dos cortes de tamanho.
   - **Ref.:** doc 01 §7.3; K `core/data` `sessao/CicloSessao.kt`; FMX #86.
+  - **Como ficou (2026-11-10, registro `2026-11-10-12`):**
+    - o `conversa-sistema` descreve o computador (`computador::descricao`): o nome na rede (`GetComputerNameExW`), `Desktop`, a versão pelo `RtlGetVersion` (só os números) e `Windows`. A `DescricaoDoAparelho` e os limites ficam no `conversa-modelo`, porque o `conversa-dados` não pode depender do `conversa-sistema`; o `main` entrega a descrição ao núcleo (`ConfigDoNucleo.aparelho`);
+    - o ciclo da sessão (`conversa-dados/src/ciclo.rs`, ≈ K `IniciadorSessao`) chama o `AutenticacaoRepositorio::registrar_dispositivo` a cada sessão nova (outra conta ou outro dispositivo), no login e ao abrir com a sessão guardada;
+    - o `PATCH` vai cortado nos limites (contando caracteres), sem o campo vazio e sem o `token_fcm`; sem o `dispositivo_id`, nada vai; a falha só vai ao registro;
+    - testes: `conversa-dados/tests/dispositivo.rs` (5), mais os do corte (`conversa-modelo`) e o deste computador (`conversa-sistema`);
+    - o socket não entrou no ciclo: ele vem com a `ConexaoTempoReal` na 2.7, e a regra D14 na 2.17;
+    - falta (👤) conferir a linha no banco de desenvolvimento, com uma conta de teste.
 
 - [ ] **FC-202 · Sessão resiliente e saída** (AUT-03, AUT-05) — P0 · F1 · `conversa-dados`, `app/` · depende de: FC-109, FC-111, FC-112; S13
   - **Fazer:** 401 em qualquer lugar → fechar o socket, depois login com "Sua sessão expirou. Entre novamente."; outros erros mantêm a sessão e tentam de novo; aviso pela bandeja ~15 min antes do `exp` ("Sua sessão vence às hh:mm") e, ao vencer, fechar o socket e pedir login; nunca relogar em laço (S14). "**Sair da conta**" (≠ "Sair do Conversa"): encerrar a chamada, fechar o socket, apagar toasts, contador, cache de anexos, banco, rascunhos e resumos da conta (W2), manter o `dispositivo_id`.

@@ -4,12 +4,14 @@
 //! IR-16/17/18/20/21 existirem no Iron. Só depende do `conversa-modelo` e do `conversa-registro`
 //! (doc 07 §2). Entra nas linhas 1.17 e 1.18 do `TODO.md`.
 //!
+//! - [`computador`]: o nome, a versão do sistema e a plataforma do `PATCH /dispositivo` (2.3);
 //! - [`instancia`]: a instância única por sessão do Windows, com o repasse dos argumentos (1.17;
 //!   o contorno da IR-16);
 //! - [`processo`]: o AppUserModelID do processo (1.17; o contorno da IR-23);
 //! - [`eventos`]: suspender e retomar, bloquear e desbloquear, a rede, os segundos sem entrada e a
 //!   atenção (1.18; o contorno da IR-18).
 
+pub mod computador;
 pub mod eventos;
 pub mod instancia;
 pub mod processo;

@@ -10,6 +10,7 @@
 mod atividades;
 mod autenticacao;
 mod canais;
+mod ciclo;
 mod contatos;
 mod mapeadores;
 mod no_banco;

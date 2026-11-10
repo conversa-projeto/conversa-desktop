@@ -86,8 +86,13 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
             return ExitCode::FAILURE;
         }
     };
-    // O núcleo: as preferências (o servidor salvo), o TLS do sistema e o cliente HTTP.
-    let nucleo = match Nucleo::montar(rt.handle().clone(), ConfigDoNucleo::do_sistema(registro)) {
+    // O núcleo: as preferências (o servidor salvo), o TLS do sistema, o cliente HTTP, a sessão e
+    // o computador que vai no `PATCH /dispositivo` de cada sessão nova (2.3).
+    let config = ConfigDoNucleo {
+        aparelho: Some(conversa_sistema::computador::descricao()),
+        ..ConfigDoNucleo::do_sistema(registro)
+    };
+    let nucleo = match Nucleo::montar(rt.handle().clone(), config) {
         Ok(nucleo) => nucleo,
         Err(erro) => {
             tracing::error!(%erro, "o núcleo não montou");

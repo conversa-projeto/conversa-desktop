@@ -408,6 +408,7 @@
 ### 2.7 Lista em tempo real (FC-205, CON-13)
 - [ ] `ConversasRepositorio` (K `core/data` `ConversasRepositorio.kt`): WS 2, 3, 40 e 61, envio e leitura atualizam sem *spinner*; conversa que o usuário deixou sai da lista
 - [ ] Contorno da S43: recarregar `GET /conversas` ao focar a janela e a cada ~2 min com ela visível
+- [ ] `ConexaoTempoReal` (doc 07 §3.2): o ciclo da sessão (`conversa-dados/src/ciclo.rs`, da 2.3) liga o socket com o token a cada sessão nova e o desliga no fim; a regra D14 entra na 2.17 (decisão da 2.3, registro `2026-11-10-12`)
 - [ ] **Teste:** ⚠️ mensagem e leitura feitas no web (outra conta de teste) aparecem na lista em ≤ 2 s com o socket aberto
 - [ ] **Teste:** fixar no web aparece no desktop ao focar a janela
 

@@ -9,6 +9,7 @@
 pub mod atividade;
 pub mod chamada;
 pub mod conversa;
+pub mod dispositivo;
 pub mod enquete;
 pub mod localizacao;
 pub mod mensagem;
