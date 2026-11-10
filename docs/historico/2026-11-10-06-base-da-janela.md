@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 1.17; FC-115; DSK-09, DSK-10, DSK-25, DSK-28; IR-16 e IR-23 pelos contornos (TODO 1.1, última linha)
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `45b089c`
 
 ## O que foi feito
 - **Manifesto (o contorno da IR-23):** `app/rust/conversa.manifest` (PerMonitorV2 com o `true/pm`, `supportedOS` do Windows 10/11, `asInvoker`), embutido pelo `build.rs` do app (`/MANIFEST:EMBED`, `/MANIFESTINPUT`, `/MANIFESTUAC:NO`, só nos executáveis). O ícone do `iron-build` é outro recurso e não se mistura. O "Gerar código" só cria o `build.rs` se faltar.

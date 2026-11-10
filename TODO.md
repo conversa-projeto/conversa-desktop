@@ -333,14 +333,14 @@
 - [ ] **Teste:** 👤 a mesma conferência à mão: arrastar, rolar e clicar na janela com o servidor lento (alguém usa a janela) ⛔ precisa de alguém na janela: no assistente, o endereço `10.255.255.1` (não responde) e "Testar conexão"; durante o "Testando..." (10 s), arrastar, mudar o tamanho e clicar (registro `2026-11-10-05`)
 
 ### 1.17 Base de janela e Windows (FC-115, DSK-09, DSK-10, DSK-25, DSK-28)
-- [ ] Manifesto (PerMonitorV2, `supportedOS` Windows 10/11, `asInvoker`) e AppUserModelID no processo: pela IR-23 da 1.1 ou pelo contorno no `build.rs` do app
-- [ ] **Instância única** por sessão do Windows com repasse dos argumentos (IR-16, ou o contorno *mutex* nomeado + `WM_COPYDATA`): a segunda instância traz a janela e sai
-- [ ] Posição e tamanho lembrados, conferindo se o monitor ainda existe (`remember_placement`)
-- [ ] Ícone na bandeja com "Abrir Conversa" e "Sair do Conversa" (o resto do menu é o FC-227)
-- [ ] Barra de título: a do sistema; a `TitleBar` do Iron só se o responsável decidir assim (decisão de design; o FMX tinha a própria, DSK-25)
-- [ ] **Teste:** abrir duas vezes traz a janela existente e não abre outro socket
-- [ ] **Teste:** 👤 arrastar entre monitores com 100% e 150% mantém o tamanho certo (precisa de dois monitores e de alguém olhando)
-- [ ] **Teste:** ⚠️ 👤 um toast de teste mostra o nome "Conversa" (AUMID) (alguém olha o toast)
+- [x] Manifesto (PerMonitorV2, `supportedOS` Windows 10/11, `asInvoker`) e AppUserModelID no processo: pela IR-23 da 1.1 ou pelo contorno no `build.rs` do app ✔ 45b089c (registro `2026-11-10-06`): pelo contorno, `app/rust/conversa.manifest` embutido pelo `build.rs` (`/MANIFEST:EMBED`); o AUMID `Conversa.Desktop` (`conversa::AUMID`) marcado no começo do `main` (`conversa_sistema::processo`)
+- [x] **Instância única** por sessão do Windows com repasse dos argumentos (IR-16, ou o contorno *mutex* nomeado + `WM_COPYDATA`): a segunda instância traz a janela e sai ✔ 45b089c: pelo contorno, `conversa_sistema::instancia` (`Local\Conversa.Desktop` + janela de mensagens atendida pelo laço do Iron; o pedido com marca, até 64 KiB); a segunda sai antes de montar o núcleo; a primeira traz a janela (`principal::abrir_de_novo`, `WindowCommand::Show`); os argumentos ficam para a Etapa 5
+- [x] Posição e tamanho lembrados, conferindo se o monitor ainda existe (`remember_placement`) ✔ 45b089c: no `frmPrincipal`; o Iron descarta a posição de um monitor que sumiu (teste)
+- [x] Ícone na bandeja com "Abrir Conversa" e "Sair do Conversa" (o resto do menu é o FC-227) ✔ desde o P1 (0.5, teste `janela_principal`); o "Abrir Conversa" agora também restaura a minimizada (45b089c)
+- [x] Barra de título: a do sistema; a `TitleBar` do Iron só se o responsável decidir assim (decisão de design; o FMX tinha a própria, DSK-25) ✔ a do sistema (a borda padrão do form)
+- [x] **Teste:** abrir duas vezes traz a janela existente e não abre outro socket ✔ 45b089c: `app/rust/tests/instancia_unica.rs` abre o `conversa.exe` como segunda instância (repassa, sai em 0,7 s, sem "núcleo montado" no registro) e com a primeira presa (desiste em 5 s); `base_da_janela.rs` (a janela vem para a frente) e os 8 do `conversa-sistema/tests/instancia.rs` (provocados)
+- [ ] **Teste:** 👤 arrastar entre monitores com 100% e 150% mantém o tamanho certo (precisa de dois monitores e de alguém olhando) ⛔ precisa de alguém com dois monitores (o manifesto já está: teste `base_da_janela`)
+- [ ] **Teste:** ⚠️ 👤 um toast de teste mostra o nome "Conversa" (AUMID) (alguém olha o toast) ⛔ precisa de alguém olhando: `cargo run -p conversa --example toast_de_teste` (registro `2026-11-10-06`)
 
 ### 1.18 Eventos do sistema: `conversa-sistema` (FC-116, DSK-14, DSK-24)
 - [ ] *Trait* em `conversa-sistema` com suspender, retomar, bloquear e desbloquear a sessão, segundos sem entrada, rede caiu/voltou e "não perturbe"/apresentação, entregues ao núcleo por canal (doc 07 §3.9, D4)
