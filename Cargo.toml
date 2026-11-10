@@ -46,6 +46,8 @@ conversa-webrtc = { path = "crates/conversa-webrtc" }
 conversa-chamada = { path = "crates/conversa-chamada" }
 conversa-sistema = { path = "crates/conversa-sistema" }
 conversa-testes = { path = "crates/conversa-testes" }
+# O `exp` do JWT da sessão (TODO 1.12, DSK-38): a carga em base64url.
+base64 = "0.23"
 # O corpo das respostas em partes (`reqwest`) e o *stream* dos uploads (TODO 1.8).
 bytes = "1"
 futures-core = { version = "0.3", default-features = false }
@@ -72,6 +74,8 @@ time = "0.3"
 tokio = { version = "1.54", default-features = false }
 tracing = "0.1"
 unicode-segmentation = "1"
+# A DPAPI da sessão (TODO 1.12, D13): cada crate pede só as features que usa.
+windows = "0.62"
 # Só o registro de camadas: a formatação e o filtro são os do conversa-registro (com o Sigilo).
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
 

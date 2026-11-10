@@ -9,3 +9,16 @@ license.workspace = true
 publish = false
 
 [dependencies]
+base64.workspace = true
+conversa-modelo.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+time.workspace = true
+
+# A DPAPI (`CryptProtectData`, escopo do usuário) e o `LocalFree` da saída dela.
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+time = { workspace = true, features = ["macros"] }

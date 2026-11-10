@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 1.11; FC-110; doc 07 D12
 - **Branch:** `iron`
-- **Commits:** _(preencher)_
+- **Commits:** `e67536a`
 
 ## Contexto
 O `conversa-banco` estava vazio, só com o teste das regras de dependência. As referências, do Kotlin (`core/database`):

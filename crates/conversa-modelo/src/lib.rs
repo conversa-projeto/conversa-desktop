@@ -16,6 +16,7 @@ pub mod pasta;
 pub mod protegido;
 mod relogio;
 pub mod resumo;
+pub mod sessao;
 
 pub use protegido::{Segredo, UrlAssinada};
 pub use relogio::{Relogio, RelogioDoSistema};
