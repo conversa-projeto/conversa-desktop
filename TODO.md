@@ -371,12 +371,12 @@
 - [x] Uma pasta por tela, como o console do Tabernáculo (pedido do responsável, 2026-11-10): `forms/<tela>/*.json`; `src/forms/<form>.rs` só com o `Data` e os handlers; `src/telas/<tela>/{mod.rs, ligacao.rs}`. A regra está no `CLAUDE.md`, em "Convenções" ✔ 9d25972: servidor, exemplo e componentes em pastas, e a casca `principal.json` na raiz. Provado com a IDE (salvar e gerar na subpasta) e com a provocação do caminho antigo. Nenhum comportamento mudou
 
 ### 2.2 Login (FC-200, AUT-01)
-- [ ] `AutenticacaoRepositorio` em `conversa-dados` (K `core/data` `AutenticacaoRepositorio.kt`): `POST /login {login, senha, dispositivo_id}` → guardar só o token (DPAPI, 1.12) e o `dispositivo.id`; `trim()` no login
-- [ ] **A senha só passa pela memória:** nunca no disco, nunca no registro
-- [ ] Tela de login com os textos do web ("Usuário", "Senha", "Entrar"/"Entrando..."), assíncrona, erro em linha (K `feature/auth` `LoginViewModel.kt` + teste; W `components/LoginForm.vue`, `stores/auth.ts`)
-- [ ] 503/429 → "aguarde" (em desenvolvimento todos os clientes chegam com o IP do gateway: S14)
-- [ ] **Teste:** login, "Sair do Conversa", reabrir → entra direto, sem pedir senha
-- [ ] **Teste:** o registro não tem a senha (teste automatizado)
+- [x] `AutenticacaoRepositorio` em `conversa-dados` (K `core/data` `AutenticacaoRepositorio.kt`): `POST /login {login, senha, dispositivo_id}` → guardar só o token (DPAPI, 1.12) e o `dispositivo.id`; `trim()` no login ✔ 58f386d: mais a `SessaoRepositorio` (a sessão de agora, lida do cofre ao abrir; o token nas requisições e no `Sigilo` do registro). O `dispositivo_id` vai pela conta digitada, e o login digitado fica nas preferências, para o campo
+- [x] **A senha só passa pela memória:** nunca no disco, nunca no registro ✔ 58f386d: a senha fica no `Edit` até o "Entrar", vai ao ViewModel e ao corpo do `POST /login` (`Debug` `***`) e é largada; o form do login é liberado ao entrar. Testes: nem a senha nem o token em texto nos arquivos (`conversa-dados/tests/login.rs` e `app/rust/tests/tela_de_login.rs`)
+- [x] Tela de login com os textos do web ("Usuário", "Senha", "Entrar"/"Entrando..."), assíncrona, erro em linha (K `feature/auth` `LoginViewModel.kt` + teste; W `components/LoginForm.vue`, `stores/auth.ts`) ✔ 58f386d: o `frmLogin` (`forms/login/login.json`), todo no form, embutido na janela principal no lugar da barra e das seções enquanto não há sessão. É o cartão do web, mais o servidor atual e o "Trocar" do Kotlin. "Informe o usuário e a senha." em branco, sem ir ao servidor. Capturas no exemplo `tela_de_login`. O "Trocar" com o estilo `text`: o `link` do Iron sai com borda (IR-33)
+- [x] 503/429 → "aguarde" (em desenvolvimento todos os clientes chegam com o IP do gateway: S14) ✔ 58f386d: os dois viram `MuitasTentativas` ("Muitas tentativas. Aguarde um minuto e tente de novo."), teste `o_limite_de_tentativas_pede_para_aguardar`
+- [x] **Teste:** login, "Sair do Conversa", reabrir → entra direto, sem pedir senha ✔ 58f386d: `reabrir_o_app_entra_direto_sem_a_senha` (o núcleo) e `com_a_sessao_guardada_vai_direto_a_conta_e_sem_ela_o_login_lembra_o_usuario` (a janela), sem um segundo `POST /login`. O login contra o servidor de desenvolvimento fica com o responsável 👤
+- [x] **Teste:** o registro não tem a senha (teste automatizado) ✔ 58f386d: `conversa-dados/tests/login_registro.rs` captura o `tracing` inteiro, antes da redação, num login recusado e num aceito (provocado: com a senha na linha, falha)
 
 ### 2.3 Dispositivo (FC-201, AUT-04)
 - [ ] A cada início de sessão, `PATCH /dispositivo {id, nome, modelo, versao_so, plataforma}` **sem `token_fcm`** (K `core/data` `sessao/CicloSessao.kt`; doc 01 §7.3)
