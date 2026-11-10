@@ -16,9 +16,14 @@
     "frmExemplo.btnRecarregar_click": 1,
     "frmExemplo.form_close": 1,
     "frmExemplo.form_show": 1,
-    "frmLogin.edtCampo_key_down": 1,
+    "frmLogin.btnEntrar_click": 1,
+    "frmLogin.btnTrocarServidor_click": 1,
+    "frmLogin.edtCampo_key_down": 2,
+    "frmLogin.edtSenha_change": 1,
+    "frmLogin.edtUsuario_change": 1,
+    "frmPrincipal.btnSairDaConta_click": 1,
     "frmPrincipal.btnSecao_click": 1,
-    "frmPrincipal.form_show": 2,
+    "frmPrincipal.form_show": 3,
     "frmPrincipal.trayIcone_click": 2,
     "frmPrincipal.trayIcone_menu": 2,
     "frmServidor.btnSalvar_click": 1,
@@ -58,6 +63,7 @@
         "frmPrincipal/btnChamadas.on_click": "btnSecao_click",
         "frmPrincipal/btnChat.on_click": "btnSecao_click",
         "frmPrincipal/btnConfiguracoes.on_click": "btnSecao_click",
+        "frmPrincipal/btnSairDaConta.on_click": "btnSairDaConta_click",
         "frmPrincipal/frmPrincipal.on_show": "form_show",
         "frmPrincipal/trayIcone.on_click": "trayIcone_click",
         "frmPrincipal/trayIcone.on_menu": "trayIcone_menu",
@@ -134,32 +140,36 @@
           "seen": 1
         },
         "frmLogin.btnEntrar_click": {
-          "hash": "76ea002342292b66",
-          "seen": 0
-        },
-        "frmLogin.btnTrocarServidor_click": {
-          "hash": "76ea002342292b66",
-          "seen": 0
-        },
-        "frmLogin.edtCampo_key_down": {
-          "hash": "714d1d87248c09d6",
+          "hash": "2bb6c5a2f34e9a9d",
           "seen": 1
         },
+        "frmLogin.btnTrocarServidor_click": {
+          "hash": "2fba9a2e2bc433a7",
+          "seen": 1
+        },
+        "frmLogin.edtCampo_key_down": {
+          "hash": "298e1751e248d582",
+          "seen": 2
+        },
         "frmLogin.edtSenha_change": {
-          "hash": "76ea002342292b66",
-          "seen": 0
+          "hash": "d272cf1b05d0db24",
+          "seen": 1
         },
         "frmLogin.edtUsuario_change": {
-          "hash": "76ea002342292b66",
-          "seen": 0
+          "hash": "f4f6819c2770b9f1",
+          "seen": 1
+        },
+        "frmPrincipal.btnSairDaConta_click": {
+          "hash": "9694b9640a8ac1b3",
+          "seen": 1
         },
         "frmPrincipal.btnSecao_click": {
           "hash": "3d0212eab0a5c582",
           "seen": 1
         },
         "frmPrincipal.form_show": {
-          "hash": "0f0032328a4c2601",
-          "seen": 2
+          "hash": "2b075ba0f835b704",
+          "seen": 3
         },
         "frmPrincipal.trayIcone_click": {
           "hash": "4fedda58207ba6fe",
@@ -215,6 +225,7 @@
     "btnFaixa",
     "btnPerigo",
     "btnRecarregar",
+    "btnSairDaConta",
     "btnSalvar",
     "btnTestar",
     "btnTrocarServidor",
@@ -268,6 +279,7 @@
     "lytSecao",
     "lytServidor",
     "memLinhas",
+    "ntfSessao",
     "pnlBarra",
     "pnlCartao",
     "pnlDivisorBarra",
@@ -276,6 +288,7 @@
     "pnlErro",
     "pnlEstado",
     "pnlLista",
+    "pnlSairDaConta",
     "pnlTopo",
     "prgCarregando",
     "scrLogin",

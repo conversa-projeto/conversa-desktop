@@ -11,6 +11,8 @@
 
 pub mod ligacao;
 
+use time::{OffsetDateTime, UtcOffset};
+
 /// Uma seção da janela principal, com o id do web (`secaoAtiva` do `App.vue`), na ordem da
 /// barra e das páginas do `tabSecoes`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -72,6 +74,13 @@ pub fn texto_do_contador(pendentes: i64) -> Option<String> {
     }
 }
 
+/// A hora de `momento` no `fuso` local, como "14:05" (o aviso do vencimento da sessão, 2.4). O
+/// servidor manda UTC; o fuso local é só da tela.
+pub fn hora_local(momento: OffsetDateTime, fuso: UtcOffset) -> String {
+    let local = momento.to_offset(fuso);
+    format!("{:02}:{:02}", local.hour(), local.minute())
+}
+
 /// A largura da barra lateral (a do web é 60 px; aqui o nome vai um pouco maior).
 pub const LARGURA_DA_BARRA: f32 = 64.0;
 /// A janela não fica mais estreita que isto: a barra, a lista estreita e a conversa mínima.
@@ -116,6 +125,16 @@ pub fn colunas(largura: f32) -> Colunas {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn a_hora_do_vencimento_vai_no_fuso_local_com_dois_digitos() {
+        let vence = OffsetDateTime::from_unix_timestamp(1_794_330_300).expect("data"); // 2026-11-10 17:05 UTC
+        let brasilia = UtcOffset::from_hms(-3, 0, 0).expect("fuso");
+        assert_eq!(hora_local(vence, brasilia), "14:05");
+        assert_eq!(hora_local(vence, UtcOffset::UTC), "17:05");
+        let cedo = OffsetDateTime::from_unix_timestamp(1_794_294_060).expect("data"); // 07:01 UTC
+        assert_eq!(hora_local(cedo, UtcOffset::UTC), "07:01");
+    }
 
     #[test]
     fn as_secoes_tem_os_ids_do_web_na_ordem_da_barra() {

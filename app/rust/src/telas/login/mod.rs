@@ -12,7 +12,7 @@ pub mod ligacao;
 
 use std::sync::Arc;
 
-use conversa_dados::{Estado, Eventos, Nucleo};
+use conversa_dados::{Estado, Eventos, MotivoDoFim, Nucleo};
 use conversa_rede::ErroApi;
 use tokio::sync::{broadcast, watch};
 
@@ -32,6 +32,9 @@ pub struct EstadoDoLogin {
 pub enum ErroDoLogin {
     /// O usuário ou a senha em branco: nem chega ao servidor.
     Preencha,
+    /// A sessão de antes expirou (o 401 ou o `exp` do token; 2.4): "Sua sessão expirou. Entre
+    /// novamente." Some quando a pessoa digita.
+    SessaoExpirou,
     /// A recusa do servidor ou a falha da rede, como veio (a tela escolhe o texto).
     Recusado(ErroApi),
 }
@@ -50,11 +53,14 @@ pub struct LoginViewModel {
 }
 
 impl LoginViewModel {
-    /// Começa com o último login digitado e o servidor atual.
+    /// Começa com o último login digitado, o servidor atual e, se a sessão de antes expirou, o
+    /// aviso (2.4; ≈ K `AvisoLogin.SESSAO_EXPIRADA`).
     pub fn new(nucleo: Nucleo) -> Self {
+        let expirou = nucleo.sessao().ultimo_fim() == Some(MotivoDoFim::Expirou);
         let estado = EstadoDoLogin {
             usuario: nucleo.autenticacao().ultimo_login().unwrap_or_default(),
             servidor: nome_do_servidor(&nucleo),
+            erro: expirou.then_some(ErroDoLogin::SessaoExpirou),
             ..EstadoDoLogin::default()
         };
         Self {

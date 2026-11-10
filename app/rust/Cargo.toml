@@ -29,6 +29,8 @@ conversa-rede.workspace = true
 conversa-registro.workspace = true
 # A instância única e o AppUserModelID (TODO 1.17): o `main` pergunta antes de montar o núcleo.
 conversa-sistema.workspace = true
+# A hora local do aviso do vencimento da sessão (TODO 2.4; o fuso é do `conversa-registro`).
+time.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "sync"] }
 tracing.workspace = true
 # A inicial do avatar pelo grafema (GER-07; o `BreakIterator` do Kotlin).
@@ -47,6 +49,8 @@ dev = ["iron/dev"]
 conversa-testes.workspace = true
 # As preferências e o cofre da sessão numa pasta temporária (os testes do login, 2.2).
 conversa-sessao.workspace = true
+# A sessão montada à mão, com o token que vence (o teste do fim da sessão, 2.4).
+conversa-modelo.workspace = true
 rustls ={ version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
 tokio = { workspace = true, features = ["time"] }

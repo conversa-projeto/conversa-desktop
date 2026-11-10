@@ -32,6 +32,14 @@
         "on_menu": "trayIcone_menu"
       },
       {
+        "class": "Notification",
+        "name": "ntfSessao",
+        "title": "Conversa",
+        "app_name": "Conversa",
+        "app_id": "Conversa.Desktop",
+        "notification_id": 1
+      },
+      {
         "class": "Panel",
         "name": "pnlBarra",
         "width": 64,
@@ -152,6 +160,28 @@
             "caption": "Configurações",
             "padding": 0,
             "children": [
+              {
+                "class": "Panel",
+                "name": "pnlSairDaConta",
+                "align": "bottom",
+                "height": 56,
+                "padding": 12,
+                "fill": "fundo",
+                "stroke_width": 0,
+                "radius": 0,
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnSairDaConta",
+                    "text": "Sair da conta",
+                    "icon": "logout",
+                    "width": 140,
+                    "align": "left",
+                    "style": "perigo",
+                    "on_click": "btnSairDaConta_click"
+                  }
+                ]
+              },
               {
                 "class": "EmptyState",
                 "name": "estConfiguracoes",

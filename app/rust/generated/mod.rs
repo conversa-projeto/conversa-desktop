@@ -46,6 +46,10 @@ pub fn register(ui: &mut Ui) {
         "frmPrincipal.btnSecao_click",
         form_handler(FrmPrincipal::btnSecao_click),
     );
+    ui.register_handler(
+        "frmPrincipal.btnSairDaConta_click",
+        form_handler(FrmPrincipal::btnSairDaConta_click),
+    );
     ui.register_form_class("frmExemplo", FrmExemplo::bind);
     ui.register_handler("frmExemplo.form_show", form_handler(FrmExemplo::form_show));
     ui.register_handler("frmExemplo.form_close", form_handler(FrmExemplo::form_close));

@@ -909,6 +909,7 @@ name = "conversa"
 version = "0.1.0"
 dependencies = [
  "conversa-dados",
+ "conversa-modelo",
  "conversa-rede",
  "conversa-registro",
  "conversa-sessao",
@@ -921,6 +922,7 @@ dependencies = [
  "rustls",
  "serde_json",
  "tempfile",
+ "time",
  "tokio",
  "tracing",
  "unicode-segmentation",
@@ -945,6 +947,7 @@ version = "0.1.0"
 name = "conversa-dados"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "conversa-banco",
  "conversa-modelo",
  "conversa-rede",

@@ -259,6 +259,7 @@
     - o endereço fica no `ServidorRepositorio` (`conversa-dados`), a fonte única. O REST lê a base a cada requisição; o WebSocket (FC-112) e a mídia assinam a troca;
     - o assistente do primeiro uso é o `frmServidor` com o `ServidorViewModel`, aberto pela janela principal quando não há servidor; fechar sem salvar fecha o app. A aba "Servidor" fica no FC-804;
     - "trocar de servidor = sair da conta" espera o "Sair da conta" do FC-202 (TODO 2.4): o `salvar` já diz quando o servidor é outro (`TrocaDeServidor::Outro`).
+    - **2026-11-10 (registro `2026-11-10-13`):** o assistente salva pelo `Nucleo::trocar_servidor`. Com a sessão aberta, outro servidor sai da conta antes de salvar, e o mesmo servidor escrito de outro jeito mantém a sessão (`conversa-dados/tests/fim_da_sessao.rs`).
 
 - [ ] **FC-106 · TLS correto** — P0 · F0 · `conversa-rede` · depende de: FC-118
   - **Fazer:** `rustls` com as raízes do sistema (o verificador escolhido no FC-118), para a CA do mkcert valer no desenvolvimento; **proibido** aceitar qualquer certificado (nenhum `danger_accept_invalid_certs` ou verificador próprio que aceite tudo); certificado não confiável → mensagem clara com o guia do mkcert. O mesmo verificador no `reqwest` e no `tokio-tungstenite`.
@@ -289,6 +290,7 @@
     - o texto do servidor só vai para a tela quando é para a pessoa (`texto_do_servidor`); o 5xx e os textos que o servidor gera sozinho (validação de esquema, JSON malformado, rota inexistente) ficam com a mensagem própria e vão ao registro sem os valores entre aspas;
     - os textos da tela são os do Kotlin, no `app` (`mensagens::erro_api`); o certificado recusado usa o aviso da 1.7;
     - falta o teste de ponta a ponta (o token invalidado leva ao login), que depende da tela de login (FC-202) e fica para o fecho da Etapa 2.
+    - **2026-11-10 (registro `2026-11-10-13`):** feito com o servidor falso. O 401 fecha o socket antes de o erro voltar, e a janela vai ao login com "Sua sessão expirou. Entre novamente." (`conversa-dados/tests/fim_da_sessao.rs`, `app/rust/tests/fim_da_sessao.rs`). Falta (👤) o mesmo com o token invalidado no servidor de desenvolvimento.
 
 - [ ] **FC-108 · Modelos do contrato (DTOs, mapeadores, *fixtures*)** — P0 · F0 · `conversa-rede`, `conversa-modelo`, `testes/fixtures/`, `ferramentas/` · depende de: FC-101
   - **Fazer:** `serde` com um DTO por rota (doc 01), nomes do JSON do servidor; conversores tolerantes (id número ou texto; campo ausente; `null`; `urls` do ICE em texto ou lista); datas ISO-8601 UTC com `Z` (`time`), com a exceção do JSON do conteúdo tipo 6 (§9.8); campos que somem quando vazios com padrão; mapeadores DTO → `conversa-modelo`. *Fixtures*: as 31 da `nova-base` em `testes/fixtures/` mais o que mudou desde `779c8ed` (presença com estado, `chamada`/`emoji` da conversa, tipo 9, permissões de uso, enquete com prazo, confirmação com lista…; doc 02 §5), capturadas do servidor de desenvolvimento com as contas de teste e **higienizadas**; ferramenta de captura em `ferramentas/`.
@@ -420,6 +422,27 @@
   - **Fazer:** 401 em qualquer lugar → fechar o socket, depois login com "Sua sessão expirou. Entre novamente."; outros erros mantêm a sessão e tentam de novo; aviso pela bandeja ~15 min antes do `exp` ("Sua sessão vence às hh:mm") e, ao vencer, fechar o socket e pedir login; nunca relogar em laço (S14). "**Sair da conta**" (≠ "Sair do Conversa"): encerrar a chamada, fechar o socket, apagar toasts, contador, cache de anexos, banco, rascunhos e resumos da conta (W2), manter o `dispositivo_id`.
   - **Aceite:** depois de sair, nenhuma notificação chega e o banco da conta não existe mais; com o token invalidado no servidor, o app avisa e volta ao login, e o socket já está fechado (o celular volta a receber push).
   - **Ref.:** doc 07 D13; doc 08 §2.2 item 6; K `core/data` `SessaoRepositorio.kt`, `sessao/CicloSessao.kt`; FMX #4.
+  - **Como ficou (2026-11-10, registro `2026-11-10-13`):**
+    - **Um caminho só no núcleo** para os três fins (`conversa-dados/src/fim.rs`): o 401 (pelo `AvisoDeSessao`), o vencimento do token e o "Sair da conta". Nesta ordem:
+      1. o socket fecha;
+      2. a sessão acaba (`SessaoRepositorio::encerrar`, com o `MotivoDoFim`): o token sai das requisições e o cofre é apagado;
+      3. o banco local é apagado, com as conversas, as mensagens, os rascunhos e os resumos (W2).
+
+      O `dispositivo_id` fica. Como no Kotlin, o fim pelo 401 e pelo vencimento também apaga os dados.
+    - **Os outros erros mantêm a sessão:** 500, 502 em HTML e sem rede. As repetições são as do cliente HTTP. A carga do início da sessão com repetição entra com a lista (2.6).
+    - **O vencimento:** a hora é conferida a cada 30 s pelo relógio do sistema, que acerta depois de o computador suspender.
+      - A 15 min do `exp`, o `Nucleo::vencimento()` traz a hora, e a janela mostra "Sua sessão vence às hh:mm" no `ntfSessao` (`Notification` do form).
+      - No `exp`, a sessão acaba. A sessão guardada que já venceu acaba ao abrir.
+    - **A tela:**
+      - o fim volta ao login, e o expirado traz "Sua sessão expirou. Entre novamente.";
+      - nunca entra sozinho de novo: a senha não fica guardada;
+      - o "Sair da conta" fica no pé das Configurações, no estilo `perigo` do tema, como o "Sair" do web, e nada vai ao servidor.
+    - **Trocar de servidor** sai da conta (FC-105).
+    - **Testes:** 6 no núcleo, 3 na janela sem janela e 1 da hora local, todos provocados.
+    - **Falta:**
+      - na etapa de cada um, a chamada (6), os toasts e o contador (5) e o cache de anexos (4);
+      - 👤 o token invalidado no servidor de desenvolvimento e o push do celular;
+      - 👤 ver a notificação de verdade no Windows.
 
 - [ ] **FC-203 · Cadastro** (AUT-02) — P1 · F1 · `app/`, `conversa-dados` · depende de: FC-200; S7
   - **Fazer:** "Crie sua conta" com os limites (nome 100, login 50, e-mail 100); `PUT /usuario {nome, login, email, senha}`; e-mail duplicado (500 com a mensagem do Postgres hoje) → "E-mail já cadastrado".

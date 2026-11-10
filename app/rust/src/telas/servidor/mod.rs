@@ -141,7 +141,7 @@ impl ServidorViewModel {
             Arc::clone(&self.eventos),
             Arc::clone(&self.testador),
         );
-        let repositorio = self.nucleo.servidor().clone();
+        let nucleo = self.nucleo.clone();
         self.nucleo.rt().spawn(async move {
             let resultado = testador(servidor.clone()).await;
             if resultado != ResultadoDoTeste::Conversa {
@@ -151,22 +151,14 @@ impl ServidorViewModel {
                 });
                 return;
             }
-            // As preferências são um arquivo: fora das threads do tokio.
-            let gravacao = tokio::task::spawn_blocking(move || repositorio.salvar(servidor)).await;
-            match gravacao {
-                Ok(Ok(troca)) => {
+            // Outro servidor com a sessão aberta sai da conta antes (2.4).
+            match nucleo.trocar_servidor(servidor).await {
+                Ok(troca) => {
                     estado.alterar(|e| e.salvando = false);
                     eventos.enviar(EventoDoServidor::Salvo(troca));
                 }
-                Ok(Err(erro)) => {
-                    tracing::error!(%erro, "o endereço do servidor não foi gravado");
-                    estado.alterar(|e| {
-                        e.salvando = false;
-                        e.aviso = Some(AvisoDoServidor::NaoGravou);
-                    });
-                }
                 Err(erro) => {
-                    tracing::error!(%erro, "a gravação do endereço do servidor parou");
+                    tracing::error!(%erro, "o endereço do servidor não foi gravado");
                     estado.alterar(|e| {
                         e.salvando = false;
                         e.aviso = Some(AvisoDoServidor::NaoGravou);

@@ -9,7 +9,9 @@
 //! mostram o "Em desenvolvimento" do web até a etapa delas.
 //!
 //! Sem sessão, a barra e as seções dão lugar ao login (`pnlEntrada`, com o `frmLogin` embutido;
-//! TODO 2.2), e entrar volta a elas.
+//! TODO 2.2), e entrar volta a elas. O fim da sessão (o 401, o vencimento do token e o "Sair da
+//! conta" do pé das Configurações; 2.4) volta ao login, e o vencimento perto avisa pelo
+//! `ntfSessao` (a notificação do Windows).
 //!
 //! Aqui ficam só o `Data` e os handlers; o resto da tela está em `crate::telas::principal` (as
 //! regras) e no `ligacao` dela (o que mexe nos componentes).
@@ -20,15 +22,17 @@
 use iron::prelude::*;
 
 use crate::generated::FrmPrincipal;
-use crate::telas;
 use crate::telas::principal::ligacao::{self, MENU_ABRIR, MENU_SAIR};
 use crate::telas::servidor::ligacao::abrir_assistente;
+use crate::telas::{self, Ponte};
 
 /// O estado do form: cada janela aberta dele tem o seu (`self.data`).
 #[derive(Default)]
 pub struct Data {
     /// O assistente do servidor já foi conferido (mostrar de novo, pela bandeja, não reabre).
     assistente_visto: bool,
+    /// A sessão e o vencimento do núcleo na janela (2.4): o fim da sessão volta ao login.
+    ponte: Option<Ponte>,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -66,6 +70,7 @@ impl FrmPrincipal {
         };
         // Sem servidor, o login fica atrás do assistente (sem servidor, não há sessão).
         ligacao::mostrar_entrada(ui);
+        self.data.ponte = Some(ligacao::seguir_a_sessao(ui, self.form.id, &nucleo));
         if nucleo.servidor().atual().is_some() {
             return;
         }
@@ -89,5 +94,16 @@ impl FrmPrincipal {
         if let Some(secao) = ligacao::secao_do_botao(ui, sender) {
             ligacao::mostrar_secao(ui, secao);
         }
+    }
+
+    /// "Sair da conta", no pé das Configurações (2.4, AUT-05; ≠ o "Sair do Conversa" da
+    /// bandeja). O núcleo fecha o socket, acaba com a sessão e apaga os dados da conta, longe da
+    /// thread da tela; a janela vai ao login quando a sessão acaba (a ponte da sessão).
+    pub fn btnSairDaConta_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        let Some(nucleo) = telas::nucleo(ui) else {
+            return;
+        };
+        let rt = nucleo.rt().clone();
+        rt.spawn(async move { nucleo.sair_da_conta().await });
     }
 }

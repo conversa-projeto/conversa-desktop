@@ -21,10 +21,14 @@ conversa-sessao.workspace = true
 # A citação, a postagem, a confirmação e as reações vão em JSON para o banco (TODO 1.15).
 serde.workspace = true
 serde_json.workspace = true
+# O `exp` do token e o relógio do vencimento da sessão (TODO 2.4).
+time.workspace = true
 tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
 tracing.workspace = true
 
 [dev-dependencies]
+# O JWT com o `exp` dos testes do vencimento da sessão (TODO 2.4).
+base64.workspace = true
 # O servidor HTTP falso (o teste da troca de servidor, TODO 1.13).
 conversa-testes.workspace = true
 tempfile.workspace = true

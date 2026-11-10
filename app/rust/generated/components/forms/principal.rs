@@ -5,6 +5,7 @@
 pub struct FrmPrincipal {
     pub form: Form,
     pub trayIcone: TrayIcon,
+    pub ntfSessao: Notification,
     pub pnlBarra: Panel,
     pub pnlDivisorBarra: Panel,
     pub lytPerfil: Layout,
@@ -17,6 +18,8 @@ pub struct FrmPrincipal {
     pub btnAnexos: Button,
     pub tabSecoes: TabControl,
     pub tabConfiguracoes: TabItem,
+    pub pnlSairDaConta: Panel,
+    pub btnSairDaConta: Button,
     pub estConfiguracoes: EmptyState,
     pub tabChat: TabItem,
     pub pnlLista: Panel,
@@ -39,6 +42,7 @@ pub struct FrmPrincipal {
 pub struct FrmPrincipalComponents {
     pub form: Form,
     pub trayIcone: TrayIcon,
+    pub ntfSessao: Notification,
     pub pnlBarra: Panel,
     pub pnlDivisorBarra: Panel,
     pub lytPerfil: Layout,
@@ -51,6 +55,8 @@ pub struct FrmPrincipalComponents {
     pub btnAnexos: Button,
     pub tabSecoes: TabControl,
     pub tabConfiguracoes: TabItem,
+    pub pnlSairDaConta: Panel,
+    pub btnSairDaConta: Button,
     pub estConfiguracoes: EmptyState,
     pub tabChat: TabItem,
     pub pnlLista: Panel,
@@ -81,6 +87,7 @@ impl FrmPrincipal {
         let instance = Self {
             form: Form { id: root },
             trayIcone: TrayIcon { id: handles::resolve(ui, root, "trayIcone", "TrayIcon", &mut problems) },
+            ntfSessao: Notification { id: handles::resolve(ui, root, "ntfSessao", "Notification", &mut problems) },
             pnlBarra: Panel { id: handles::resolve(ui, root, "pnlBarra", "Panel", &mut problems) },
             pnlDivisorBarra: Panel { id: handles::resolve(ui, root, "pnlDivisorBarra", "Panel", &mut problems) },
             lytPerfil: Layout { id: handles::resolve(ui, root, "lytPerfil", "Layout", &mut problems) },
@@ -93,6 +100,8 @@ impl FrmPrincipal {
             btnAnexos: Button { id: handles::resolve(ui, root, "btnAnexos", "Button", &mut problems) },
             tabSecoes: TabControl { id: handles::resolve(ui, root, "tabSecoes", "TabControl", &mut problems) },
             tabConfiguracoes: TabItem { id: handles::resolve(ui, root, "tabConfiguracoes", "TabItem", &mut problems) },
+            pnlSairDaConta: Panel { id: handles::resolve(ui, root, "pnlSairDaConta", "Panel", &mut problems) },
+            btnSairDaConta: Button { id: handles::resolve(ui, root, "btnSairDaConta", "Button", &mut problems) },
             estConfiguracoes: EmptyState { id: handles::resolve(ui, root, "estConfiguracoes", "EmptyState", &mut problems) },
             tabChat: TabItem { id: handles::resolve(ui, root, "tabChat", "TabItem", &mut problems) },
             pnlLista: Panel { id: handles::resolve(ui, root, "pnlLista", "Panel", &mut problems) },
@@ -114,6 +123,7 @@ impl FrmPrincipal {
         ui.set_form_components(root, Box::new(FrmPrincipalComponents {
             form: instance.form,
             trayIcone: instance.trayIcone,
+            ntfSessao: instance.ntfSessao,
             pnlBarra: instance.pnlBarra,
             pnlDivisorBarra: instance.pnlDivisorBarra,
             lytPerfil: instance.lytPerfil,
@@ -126,6 +136,8 @@ impl FrmPrincipal {
             btnAnexos: instance.btnAnexos,
             tabSecoes: instance.tabSecoes,
             tabConfiguracoes: instance.tabConfiguracoes,
+            pnlSairDaConta: instance.pnlSairDaConta,
+            btnSairDaConta: instance.btnSairDaConta,
             estConfiguracoes: instance.estConfiguracoes,
             tabChat: instance.tabChat,
             pnlLista: instance.pnlLista,
@@ -218,6 +230,7 @@ impl FrmPrincipal {
             "btnAtividades" => Some(self.btnAtividades),
             "btnChamadas" => Some(self.btnChamadas),
             "btnAnexos" => Some(self.btnAnexos),
+            "btnSairDaConta" => Some(self.btnSairDaConta),
             _ => None,
         }
     }
@@ -258,11 +271,25 @@ impl FrmPrincipal {
         self.find_layout(ui.name(sender)?)
     }
 
+    /// O Notification deste form com o nome (`None` se não há um Notification com ele).
+    pub fn find_notification(&self, name: &str) -> Option<Notification> {
+        match name {
+            "ntfSessao" => Some(self.ntfSessao),
+            _ => None,
+        }
+    }
+
+    /// O Notification que disparou o evento (`None` se o `sender` não é um Notification deste form).
+    pub fn sender_as_notification(&self, ui: &Ui, sender: ComponentId) -> Option<Notification> {
+        self.find_notification(ui.name(sender)?)
+    }
+
     /// O Panel deste form com o nome (`None` se não há um Panel com ele).
     pub fn find_panel(&self, name: &str) -> Option<Panel> {
         match name {
             "pnlBarra" => Some(self.pnlBarra),
             "pnlDivisorBarra" => Some(self.pnlDivisorBarra),
+            "pnlSairDaConta" => Some(self.pnlSairDaConta),
             "pnlLista" => Some(self.pnlLista),
             "pnlDivisorLista" => Some(self.pnlDivisorLista),
             "pnlEntrada" => Some(self.pnlEntrada),

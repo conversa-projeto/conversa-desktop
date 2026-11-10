@@ -6,7 +6,8 @@
 //! ```
 //!
 //! - `--capturas <pasta>`: grava `principal-chat-1280x800.png`, `principal-chat-720x480.png`
-//!   (a largura mínima) e `principal-atividades-1280x800.png` (uma seção ainda sem tela) e
+//!   (a largura mínima), `principal-atividades-1280x800.png` (uma seção ainda sem tela) e
+//!   `principal-config-1280x800.png` (as Configurações, com o "Sair da conta" no pé; 2.4) e
 //!   fecha. Sem ele, a janela fica aberta;
 //! - `--atividades N`: o contador da barra (padrão: 3).
 //!
@@ -29,10 +30,11 @@ const ESPERA_PARA_ABRIR: Duration = Duration::from_millis(800);
 const ESPERA_DA_TROCA: Duration = Duration::from_millis(500);
 
 /// As capturas: a seção, a largura e a altura.
-const CAPTURAS: [(Secao, f32, f32); 3] = [
+const CAPTURAS: [(Secao, f32, f32); 4] = [
     (Secao::Chat, 1280.0, 800.0),
     (Secao::Chat, 720.0, 480.0),
     (Secao::Atividades, 1280.0, 800.0),
+    (Secao::Configuracoes, 1280.0, 800.0),
 ];
 
 #[derive(Debug)]

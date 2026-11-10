@@ -5,9 +5,11 @@
 //! entra direto, sem a senha. O token em uso também fica no [`Sigilo`] do registro: se ele aparecer
 //! em alguma linha, vira `***`.
 //!
-//! O fim da sessão (o 401, o vencimento e o "Sair da conta") é a 2.4.
+//! O fim da sessão (o 401, o vencimento e o "Sair da conta", 2.4) passa pelo
+//! [`SessaoRepositorio::encerrar`]; quem o chama, com o socket e os dados da conta, é o
+//! encerramento do núcleo (`crate::fim`).
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use conversa_modelo::sessao::Sessao;
 use conversa_rede::Token;
@@ -30,6 +32,28 @@ pub struct SessaoRepositorio {
     /// abertura).
     store: Option<Arc<SessaoStore>>,
     sigilo: Option<Sigilo>,
+    /// Por que a última sessão acabou.
+    fim: Arc<Mutex<Option<MotivoDoFim>>>,
+}
+
+/// Por que a sessão acabou (≈ K `MotivoFimSessao`): a tela de login avisa a que expirou.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MotivoDoFim {
+    /// A pessoa saiu da conta (ou trocou de servidor).
+    Saiu,
+    /// O servidor recusou o token (o 401) ou o `exp` dele passou: "Sua sessão expirou. Entre
+    /// novamente."
+    Expirou,
+}
+
+impl MotivoDoFim {
+    /// O nome no registro.
+    pub fn nome(self) -> &'static str {
+        match self {
+            Self::Saiu => "saiu",
+            Self::Expirou => "expirou",
+        }
+    }
 }
 
 impl SessaoRepositorio {
@@ -61,6 +85,7 @@ impl SessaoRepositorio {
             token,
             store,
             sigilo,
+            fim: Arc::new(Mutex::new(None)),
         };
         repositorio.usar(guardada);
         repositorio
@@ -71,7 +96,7 @@ impl SessaoRepositorio {
         self.atual.atual()
     }
 
-    /// A sessão de agora e cada troca (entrar; a 2.4 acrescenta o fim).
+    /// A sessão de agora e cada troca (entrar e o fim).
     pub fn assinar(&self) -> watch::Receiver<Option<Sessao>> {
         self.atual.assinar()
     }
@@ -85,6 +110,7 @@ impl SessaoRepositorio {
             dispositivo = ?sessao.dispositivo_id,
             "sessão nova"
         );
+        *trava(&self.fim) = None;
         self.usar(Some(sessao.clone()));
         let Some(store) = self.store.clone() else {
             return;
@@ -94,6 +120,36 @@ impl SessaoRepositorio {
             Ok(Ok(())) => {}
             Ok(Err(erro)) => avisar_que_nao_gravou(&erro),
             Err(erro) => tracing::error!(%erro, "a gravação da sessão não terminou"),
+        }
+    }
+
+    /// Por que a última sessão acabou (`None`: nenhuma acabou desde que o app abriu, ou já há uma
+    /// nova). A tela de login mostra o aviso da que expirou.
+    pub fn ultimo_fim(&self) -> Option<MotivoDoFim> {
+        *trava(&self.fim)
+    }
+
+    /// Acaba com a sessão (2.4; ≈ K `SessaoRepositorio.encerrar`): o token sai das requisições e
+    /// do [`Sigilo`], o cofre é apagado (o `dispositivo_id` fica nas preferências, DSK-40) e quem
+    /// assina vê o `None` (a tela vai para o login). Quem fecha o socket e apaga os dados da conta
+    /// antes e depois disto é o encerramento do núcleo (`crate::fim`). Sem sessão, nada muda.
+    pub async fn encerrar(&self, motivo: MotivoDoFim) {
+        let Some(sessao) = self.atual() else {
+            return;
+        };
+        tracing::info!(usuario = sessao.usuario_id, motivo = motivo.nome(), "fim da sessão");
+        *trava(&self.fim) = Some(motivo);
+        self.usar(None);
+        let Some(store) = self.store.clone() else {
+            return;
+        };
+        let apagou = tokio::task::spawn_blocking(move || store.limpar()).await;
+        match apagou {
+            Ok(Ok(())) => {}
+            // O token vencido no disco não serve para nada (o servidor recusa), mas, na próxima
+            // abertura, o app entraria com ele e cairia no 401 de novo.
+            Ok(Err(erro)) => tracing::error!(%erro, "o cofre da sessão não foi apagado"),
+            Err(erro) => tracing::error!(%erro, "o apagar do cofre da sessão não terminou"),
         }
     }
 
@@ -110,4 +166,8 @@ impl SessaoRepositorio {
 
 fn avisar_que_nao_gravou(erro: &ErroSessao) {
     tracing::error!(%erro, "a sessão não foi guardada: vale até fechar o app");
+}
+
+fn trava<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }

@@ -95,6 +95,7 @@ pub fn erro_api(erro: &ErroApi, endereco: &str) -> String {
 pub fn erro_do_login(erro: &ErroDoLogin, servidor: &str) -> String {
     let erro = match erro {
         ErroDoLogin::Preencha => return iron::tr("Informe o usuário e a senha."),
+        ErroDoLogin::SessaoExpirou => return iron::tr("Sua sessão expirou. Entre novamente."),
         ErroDoLogin::Recusado(erro) => erro,
     };
     match erro {

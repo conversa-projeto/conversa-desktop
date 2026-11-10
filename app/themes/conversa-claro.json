@@ -18,6 +18,14 @@
       "hover": { "fill": "item_pressionado" },
       "pressed": { "fill": "item_pressionado" },
       "checked": { "fill": "superficie", "text": "primaria" }
+    },
+    "Button.perigo": {
+      "fill": "transparent",
+      "text": "danger",
+      "border": ["transparent", 0],
+      "shadow": "none",
+      "hover": { "fill": "danger_soft" },
+      "pressed": { "fill": "danger_soft" }
     }
   }
 }

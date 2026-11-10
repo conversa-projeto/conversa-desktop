@@ -1,23 +1,27 @@
 use std::fmt;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use conversa_banco::Banco;
 use conversa_modelo::dispositivo::DescricaoDoAparelho;
 use conversa_modelo::sistema::EventoDoSistema;
+use conversa_modelo::{Relogio, RelogioDoSistema};
 use conversa_rede::http::{ClienteHttp, ConfigHttp};
 use conversa_rede::tempo_real::{AbrirSocket, ConfigTempoReal};
 use conversa_rede::tls::Tls;
-use conversa_rede::{AvisoDeSessao, ConversaApi, RealtimeClient, Token};
+use conversa_rede::{AvisoDeSessao, ConversaApi, RealtimeClient, ServerConfig, Token};
 use conversa_registro::Registro;
-use conversa_sessao::{PreferenciasStore, SessaoStore};
+use conversa_sessao::{ErroPreferencias, PreferenciasStore, SessaoStore};
+use time::OffsetDateTime;
 use tokio::runtime::Handle;
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, watch};
 use tokio::task::JoinHandle;
 
 use crate::autenticacao::AutenticacaoRepositorio;
-use crate::servidor::ServidorRepositorio;
-use crate::sessao::SessaoRepositorio;
+use crate::fim::{ConfigDoVencimento, Encerramento};
+use crate::servidor::{ServidorRepositorio, TrocaDeServidor};
+use crate::sessao::{MotivoDoFim, SessaoRepositorio};
 use crate::sistema::reagir_ao_sistema;
-use crate::{Estado, ciclo};
+use crate::{Estado, ciclo, fim};
 
 /// O que o `main` entrega ao núcleo. Cresce a cada etapa (o servidor e as preferências na 1.13;
 /// o tempo real na 1.14; a sessão com o login na 2.2; o banco na Etapa 2).
@@ -43,13 +47,21 @@ pub struct ConfigDoNucleo {
     /// `conversa-sistema`). `None`: o ciclo da sessão não manda o aparelho (os testes que não são
     /// dele).
     pub aparelho: Option<DescricaoDoAparelho>,
+    /// O banco local da conta, que o fim da sessão apaga (2.4; as telas da Etapa 2 o leem).
+    /// `None`: sem banco (os testes que não são dele, ou o banco que não abriu).
+    pub banco: Option<Arc<Banco>>,
+    /// O relógio do vencimento do token (2.4). `None`: o do sistema.
+    pub relogio: Option<Arc<dyn Relogio>>,
+    /// O aviso antes do `exp` e a conferência da hora (2.4).
+    pub vencimento: ConfigDoVencimento,
 }
 
 impl ConfigDoNucleo {
-    /// A do app: o `registro`, as preferências do usuário (`%APPDATA%\Conversa\preferencias.json`)
-    /// e o cofre da sessão (`%LOCALAPPDATA%\Conversa\sessao.dat`, com a DPAPI). O que não abrir
-    /// fica só na memória, e o motivo vai ao registro: sem as preferências, o assistente do
-    /// servidor aparece a cada abertura; sem o cofre, a pessoa entra de novo a cada abertura.
+    /// A do app: o `registro`, as preferências do usuário (`%APPDATA%\Conversa\preferencias.json`),
+    /// o cofre da sessão (`%LOCALAPPDATA%\Conversa\sessao.dat`, com a DPAPI) e o banco local
+    /// (`%LOCALAPPDATA%\Conversa\conversa.db`). O que não abrir fica só na memória, e o motivo vai
+    /// ao registro: sem as preferências, o assistente do servidor aparece a cada abertura; sem o
+    /// cofre, a pessoa entra de novo a cada abertura; sem o banco, nada fica no computador.
     pub fn do_sistema(registro: Option<Registro>) -> Self {
         let preferencias = match PreferenciasStore::abrir_padrao() {
             Ok(preferencias) => Some(Arc::new(preferencias)),
@@ -65,10 +77,18 @@ impl ConfigDoNucleo {
                 None
             }
         };
+        let banco = match Banco::abrir_padrao() {
+            Ok(banco) => Some(Arc::new(banco)),
+            Err(erro) => {
+                tracing::error!(%erro, "o banco local não abriu: o app segue sem guardar nada no computador");
+                None
+            }
+        };
         Self {
             registro,
             preferencias,
             sessao,
+            banco,
             ..Self::default()
         }
     }
@@ -115,10 +135,15 @@ struct Interno {
     http: ClienteHttp,
     api: ConversaApi,
     tempo_real: RealtimeClient,
+    /// O fim da sessão: o socket, a sessão e os dados da conta (2.4).
+    encerramento: Encerramento,
+    /// O `exp` do token quando falta pouco para ele (o aviso da 2.4).
+    vencimento: Arc<Estado<Option<OffsetDateTime>>>,
     /// A tarefa que reage aos eventos do sistema (1.18), se alguém os ligou.
     sistema: Mutex<Option<JoinHandle<()>>>,
-    /// O ciclo da sessão (2.3), se o `main` deu o aparelho.
-    ciclo: Option<JoinHandle<()>>,
+    /// As tarefas que vivem com o núcleo: o fim pelo 401 e pelo vencimento (2.4) e o ciclo da
+    /// sessão (2.3, se o `main` deu o aparelho).
+    tarefas: Vec<JoinHandle<()>>,
 }
 
 impl Drop for Interno {
@@ -126,7 +151,7 @@ impl Drop for Interno {
         if let Some(tarefa) = self.sistema.get_mut().unwrap_or_else(PoisonError::into_inner).take() {
             tarefa.abort();
         }
-        if let Some(tarefa) = self.ciclo.take() {
+        for tarefa in &self.tarefas {
             tarefa.abort();
         }
     }
@@ -139,6 +164,7 @@ impl Nucleo {
     /// antes de tudo quando a sessão expira (ainda desligado: quem liga é o ciclo da sessão, 2.7). A
     /// sessão guardada volta aqui, com o token dela nas requisições (2.2), e, com o
     /// [`ConfigDoNucleo::aparelho`], o ciclo da sessão manda o computador a cada sessão nova (2.3).
+    /// O 401 e o `exp` do token acabam com a sessão (2.4, `crate::fim`).
     pub fn montar(rt: Handle, config: ConfigDoNucleo) -> Result<Nucleo, ErroDoNucleo> {
         let servidor = ServidorRepositorio::carregar(config.preferencias.clone());
         let tls = Tls::do_sistema().map_err(|erro| ErroDoNucleo::Tls(erro.to_string()))?;
@@ -173,10 +199,30 @@ impl Nucleo {
             aviso_de_sessao.clone(),
             config.tempo_real.clone(),
         );
-        let ciclo = config
-            .aparelho
+        let encerramento = Encerramento {
+            sessao: sessao.clone(),
+            tempo_real: tempo_real.clone(),
+            banco: config.banco.clone(),
+        };
+        let vencimento = Arc::new(Estado::new(None));
+        let relogio = config
+            .relogio
             .clone()
-            .map(|aparelho| ciclo::iniciar(&rt, sessao.assinar(), autenticacao.clone(), aparelho));
+            .unwrap_or_else(|| Arc::new(RelogioDoSistema) as Arc<dyn Relogio>);
+        let mut tarefas = vec![
+            fim::encerrar_no_401(&rt, aviso_de_sessao.assinar(), encerramento.clone()),
+            fim::vigiar_o_vencimento(
+                &rt,
+                sessao.assinar(),
+                encerramento.clone(),
+                Arc::clone(&vencimento),
+                relogio,
+                config.vencimento,
+            ),
+        ];
+        if let Some(aparelho) = config.aparelho.clone() {
+            tarefas.push(ciclo::iniciar(&rt, sessao.assinar(), autenticacao.clone(), aparelho));
+        }
         // A ordem do começo fica no registro (e o teste `instancia_unica` do app confere que a
         // segunda instância sai antes daqui).
         tracing::info!(
@@ -196,8 +242,10 @@ impl Nucleo {
                 http,
                 api,
                 tempo_real,
+                encerramento,
+                vencimento,
                 sistema: Mutex::new(None),
-                ciclo,
+                tarefas,
             }),
         })
     }
@@ -244,6 +292,42 @@ impl Nucleo {
     /// O login (2.2).
     pub fn autenticacao(&self) -> &AutenticacaoRepositorio {
         &self.interno.autenticacao
+    }
+
+    /// O banco local da conta, se abriu.
+    pub fn banco(&self) -> Option<&Arc<Banco>> {
+        self.interno.config.banco.as_ref()
+    }
+
+    /// O `exp` do token quando faltam 15 min ou menos para ele (`None` no resto do tempo e sem
+    /// sessão): a tela avisa "Sua sessão vence às hh:mm" (2.4, DSK-38).
+    pub fn vencimento(&self) -> watch::Receiver<Option<OffsetDateTime>> {
+        self.interno.vencimento.assinar()
+    }
+
+    /// "Sair da conta" (2.4, AUT-05; ≠ "Sair do Conversa"): o socket fecha, a sessão acaba e os
+    /// dados da conta somem do computador (`crate::fim`); o `dispositivo_id` fica. Não há rota de
+    /// saída no servidor, e o desktop não tem o `token_fcm` que o Kotlin limpa ao sair: nada vai
+    /// ao servidor.
+    pub async fn sair_da_conta(&self) {
+        tracing::info!("sair da conta (pedido da pessoa)");
+        self.interno.encerramento.encerrar(MotivoDoFim::Saiu).await;
+    }
+
+    /// Salva o servidor (1.13) e, se for outro com a sessão aberta, sai da conta antes (2.4): o
+    /// token de um servidor não vale no outro, e os dados da conta são de lá. O mesmo servidor
+    /// (escrito de outro jeito) mantém a sessão.
+    pub async fn trocar_servidor(&self, config: ServerConfig) -> Result<TrocaDeServidor, ErroPreferencias> {
+        let outro = self.servidor().atual().is_some_and(|anterior| anterior != config);
+        if outro && self.sessao().atual().is_some() {
+            tracing::info!("outro servidor com a sessão aberta: sai da conta antes");
+            self.interno.encerramento.encerrar(MotivoDoFim::Saiu).await;
+        }
+        let repositorio = self.servidor().clone();
+        // As preferências são um arquivo: fora das threads do tokio.
+        tokio::task::spawn_blocking(move || repositorio.salvar(config))
+            .await
+            .unwrap_or_else(|erro| Err(ErroPreferencias::Arquivo(std::io::Error::other(erro))))
     }
 
     /// Reage aos eventos do sistema (1.18, `crate::sistema`): o socket reabre na hora ao retomar, ao

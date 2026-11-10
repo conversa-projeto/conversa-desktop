@@ -17,6 +17,7 @@ include!("components/classes/Image.rs");
 include!("components/classes/Label.rs");
 include!("components/classes/Layout.rs");
 include!("components/classes/Memo.rs");
+include!("components/classes/Notification.rs");
 include!("components/classes/Panel.rs");
 include!("components/classes/ProgressCircle.rs");
 include!("components/classes/ScrollBox.rs");

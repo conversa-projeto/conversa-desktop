@@ -5,9 +5,11 @@
 
 use conversa_dados::Nucleo;
 use iron::prelude::*;
+use time::OffsetDateTime;
 
-use super::{Secao, texto_do_contador};
+use super::{Secao, hora_local, texto_do_contador};
 use crate::generated::{Button, FrmPrincipal, FrmPrincipalComponents};
+use crate::telas::Ponte;
 
 /// Os itens do menu da bandeja (`menu_items` do `trayIcone` em `forms/principal.json`).
 pub const MENU_ABRIR: &str = "Abrir Conversa";
@@ -101,6 +103,46 @@ pub fn mostrar_conta(ui: &mut Ui) {
 /// O login à mostra (o `pnlEntrada` visível).
 pub fn no_login(ui: &Ui) -> bool {
     FrmPrincipal::components(ui).is_some_and(|c| c.pnlEntrada.visible(ui))
+}
+
+/// A janela `principal` segue a sessão do núcleo (2.4): o fim dela (o 401, o vencimento, o "Sair
+/// da conta") volta ao login, com o aviso da que expirou, e o vencimento perto avisa pela
+/// notificação. A ponte fica no `Data` do form.
+pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Ponte {
+    let mut ponte = Ponte::new(ui, principal, nucleo.rt().clone());
+    ponte.estado(nucleo.sessao().assinar(), |ui, sessao| {
+        mudou_a_sessao(ui, sessao.is_some())
+    });
+    ponte.estado(nucleo.vencimento(), avisar_o_vencimento);
+    ponte
+}
+
+/// A sessão começou ou acabou: a conta ou o login, se a janela ainda não está nele. Entrar pelo
+/// login já mostra a conta (o evento dele); aqui, o fim e a sessão que chega por outro caminho.
+fn mudou_a_sessao(ui: &mut Ui, com_sessao: bool) {
+    match (com_sessao, no_login(ui)) {
+        (true, true) => mostrar_conta(ui),
+        (false, false) => {
+            if let Some(nucleo) = crate::telas::nucleo(ui) {
+                mostrar_login(ui, &nucleo);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Faltam 15 min ou menos para o token vencer: "Sua sessão vence às hh:mm" na notificação do
+/// Windows (DSK-38). Uma vez por sessão: o núcleo só muda o valor quando o vencimento muda.
+fn avisar_o_vencimento(ui: &mut Ui, vencimento: Option<OffsetDateTime>) {
+    let (Some(vence), Some(c)) = (vencimento, FrmPrincipal::components(ui)) else {
+        return;
+    };
+    let hora = hora_local(vence, conversa_registro::fuso_local(vence));
+    c.ntfSessao
+        .set_text(ui, iron::tr_with("Sua sessão vence às {0}", &[&hora]));
+    if let Err(erro) = iron::controls::Notification::show(ui, c.ntfSessao.id) {
+        tracing::warn!(%erro, "o aviso do vencimento da sessão não apareceu");
+    }
 }
 
 /// O contador das atividades pendentes na barra (ATV-02): some sem pendentes e para em "99+".
