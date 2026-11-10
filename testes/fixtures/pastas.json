@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "conversa_id": 42,
+    "dono_id": 7,
+    "nome": "Contratos",
+    "cor": "#f59e0b",
+    "compartilhada": false,
+    "mensagens": 4
+  },
+  {
+    "id": 3,
+    "conversa_id": 42,
+    "dono_id": 8,
+    "nome": "Viagem",
+    "cor": "",
+    "compartilhada": true,
+    "mensagens": 0
+  }
+]

@@ -1,0 +1,101 @@
+//! O resumo da conversa pela IA (CON-14; ≈ K `core/model` `Resumo.kt`; doc 01 §13.5).
+
+/// Os períodos, na ordem das pílulas do web. Código desconhecido = 24 h.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PeriodoResumo {
+    Horas24,
+    Dias7,
+    Dias30,
+    /// "Últimas 400 mensagens": sem limite de data.
+    Recentes,
+}
+
+impl PeriodoResumo {
+    pub fn de(codigo: &str) -> Self {
+        match codigo {
+            "7d" => Self::Dias7,
+            "30d" => Self::Dias30,
+            "recentes" => Self::Recentes,
+            _ => Self::Horas24,
+        }
+    }
+
+    /// O que vai ao servidor.
+    pub fn codigo(self) -> &'static str {
+        match self {
+            Self::Horas24 => "24h",
+            Self::Dias7 => "7d",
+            Self::Dias30 => "30d",
+            Self::Recentes => "recentes",
+        }
+    }
+}
+
+/// Código desconhecido = processando.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum StatusResumo {
+    Processando,
+    Concluido,
+    Erro,
+}
+
+impl StatusResumo {
+    pub fn de(codigo: &str) -> Self {
+        match codigo {
+            "concluido" => Self::Concluido,
+            "erro" => Self::Erro,
+            _ => Self::Processando,
+        }
+    }
+
+    pub fn codigo(self) -> &'static str {
+        match self {
+            Self::Processando => "processando",
+            Self::Concluido => "concluido",
+            Self::Erro => "erro",
+        }
+    }
+}
+
+/// Um assunto: o que se disse, o que ficou pendente e as mensagens dele (em ordem crescente).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AssuntoResumo {
+    pub titulo: String,
+    pub resumo: String,
+    pub pendencias: Vec<String>,
+    pub mensagens: Vec<i64>,
+}
+
+/// `mensagens` = quantas foram mandadas à IA; `erro` preenchido com o status de erro.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResumoConversa {
+    pub id: String,
+    pub conversa_id: i64,
+    pub periodo: PeriodoResumo,
+    pub status: StatusResumo,
+    pub mensagens: i32,
+    pub assuntos: Vec<AssuntoResumo>,
+    pub erro: String,
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn os_codigos_de_ida_e_volta() {
+        for periodo in [
+            PeriodoResumo::Horas24,
+            PeriodoResumo::Dias7,
+            PeriodoResumo::Dias30,
+            PeriodoResumo::Recentes,
+        ] {
+            assert_eq!(PeriodoResumo::de(periodo.codigo()), periodo);
+        }
+        for status in [StatusResumo::Processando, StatusResumo::Concluido, StatusResumo::Erro] {
+            assert_eq!(StatusResumo::de(status.codigo()), status);
+        }
+        assert_eq!(PeriodoResumo::de("1a"), PeriodoResumo::Horas24);
+        assert_eq!(StatusResumo::de("?"), StatusResumo::Processando);
+    }
+}

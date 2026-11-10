@@ -1,0 +1,159 @@
+[
+  {
+    "id": 1170,
+    "remetente_id": 8,
+    "remetente": "Bruno Lima",
+    "conversa_id": 3,
+    "inserida": "2026-10-13T23:08:00.000Z",
+    "alterada": null,
+    "visivel_em": null,
+    "excluida_em": null,
+    "recebida": true,
+    "visualizada": true,
+    "reproduzida": false,
+    "conteudos": [
+      {
+        "id": 900,
+        "ordem": 1,
+        "tipo": 1,
+        "conteudo": "Aviso para todos",
+        "nome": "",
+        "extensao": "",
+        "transcricao_status": 0,
+        "transcricao": "",
+        "duracao": null,
+        "intensidade": null
+      }
+    ],
+    "reacoes": [
+      {
+        "emoji": "👍",
+        "quantidade": 1,
+        "reagiu": false,
+        "usuarios": [
+          {
+            "usuario_id": 9,
+            "nome": "Carla Dias",
+            "reagido_em": "2026-10-13T23:09:30.000Z",
+            "avatar_url": "https://localhost/storage/chat/avatar/2026/10/01/c4a1?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=CREDENCIAL&X-Amz-Signature=ASSINATURA"
+          }
+        ]
+      }
+    ],
+    "postagem": {
+      "titulo": "Teste de postagem",
+      "respostas": 2,
+      "nao_lidas": 1,
+      "ultimas": [
+        {
+          "id": 1171,
+          "remetente_id": 9,
+          "remetente": "Carla Dias",
+          "conversa_id": 3,
+          "inserida": "2026-10-13T23:09:00.000Z",
+          "alterada": null,
+          "visivel_em": null,
+          "excluida_em": null,
+          "recebida": true,
+          "visualizada": false,
+          "reproduzida": false,
+          "postagem_id": 1170,
+          "conteudos": [
+            {
+              "id": 901,
+              "ordem": 1,
+              "tipo": 1,
+              "conteudo": "Resposta",
+              "nome": "",
+              "extensao": "",
+              "transcricao_status": 0,
+              "transcricao": ""
+            }
+          ]
+        }
+      ]
+    },
+    "confirmacao": {
+      "total": 2,
+      "confirmou": false,
+      "pode_confirmar": true,
+      "destinatarios": [
+        {
+          "usuario_id": 7,
+          "nome": "Ana Souza"
+        },
+        {
+          "usuario_id": 9,
+          "nome": "Carla Dias"
+        }
+      ],
+      "usuarios": [
+        {
+          "usuario_id": 9,
+          "nome": "Carla Dias",
+          "avatar_url": null,
+          "confirmada_em": "2026-10-13T23:10:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "id": 1180,
+    "remetente_id": 7,
+    "remetente": "Ana Souza",
+    "conversa_id": 42,
+    "inserida": "2026-10-16T22:50:00.000Z",
+    "alterada": null,
+    "visivel_em": null,
+    "excluida_em": null,
+    "recebida": true,
+    "visualizada": false,
+    "reproduzida": false,
+    "conteudos": [
+      {
+        "id": 911,
+        "ordem": 3,
+        "tipo": 6,
+        "conteudo": "{\"chamada_id\":60,\"tipo\":2,\"status\":4,\"iniciada\":\"2026-10-16T22:40:00\",\"finalizada\":\"2026-10-16T22:45:00\",\"duracao\":300,\"participantes\":[{\"usuario_id\":7,\"nome\":\"Ana Souza\",\"status\":4,\"duracao\":300},{\"usuario_id\":8,\"nome\":\"Bruno Lima\",\"status\":4,\"duracao\":290}]}",
+        "nome": "",
+        "extensao": "",
+        "transcricao_status": 0,
+        "transcricao": "",
+        "chat_chamada_id": 15
+      },
+      {
+        "id": 910,
+        "ordem": 2,
+        "tipo": 5,
+        "conteudo": "0f343b0931126a20f133d67c2b018a3b5f3bd3b1d9c0d0a3e0b1c2a3b4c5d6e7",
+        "nome": "gravacao.m4a",
+        "extensao": "m4a",
+        "transcricao_status": 2,
+        "transcricao": "chego em dez minutos",
+        "duracao": 4.5,
+        "intensidade": [0, 12, 80, 100, 35]
+      },
+      {
+        "id": 909,
+        "ordem": 1,
+        "tipo": 9,
+        "conteudo": "{\"pontos\":[{\"lat\":-23.5505,\"lng\":-46.6333,\"nome\":\"Praça da Sé\"},{\"lat\":-23.5614,\"lng\":-46.6559}],\"rota\":\"_p~iF~ps|U_ulLnnqC\",\"distancia\":3120,\"duracao\":540}",
+        "nome": "",
+        "extensao": "",
+        "transcricao_status": 0,
+        "transcricao": ""
+      },
+      {
+        "id": 912,
+        "ordem": 4,
+        "tipo": 99,
+        "conteudo": "tipo que ainda não existe",
+        "nome": "",
+        "extensao": "",
+        "transcricao_status": 0,
+        "transcricao": ""
+      }
+    ],
+    "pastas": [3, 1, 3]
+  }
+]

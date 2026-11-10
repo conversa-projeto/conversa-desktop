@@ -9,6 +9,8 @@ license.workspace = true
 publish = false
 
 [dependencies]
+# Os tipos do domínio, que os mapeadores dos DTOs produzem (TODO 1.10).
+conversa-modelo.workspace = true
 # O corpo das respostas em partes e o *stream* dos uploads (TODO 1.8).
 bytes.workspace = true
 futures-core.workspace = true
@@ -21,6 +23,8 @@ rustls-platform-verifier.workspace = true
 # Os DTOs do contrato (TODO 1.8: os da sessão; 1.10: o resto).
 serde.workspace = true
 serde_json.workspace = true
+# As datas do servidor (ISO-8601 em UTC, doc 01 §3), lidas e escritas pelo conversor flexível.
+time = { workspace = true, features = ["parsing", "formatting"] }
 tokio = { workspace = true, features = ["net", "sync", "time"] }
 tokio-rustls = { workspace = true, features = ["ring", "tls12"] }
 # Só o *handshake* do WebSocket: o TLS é o daqui, e não o do tungstenite.
@@ -33,4 +37,5 @@ conversa-testes.workspace = true
 futures-util.workspace = true
 # O servidor TLS de teste, com o certificado autoassinado gerado na hora (pelo `ring`).
 rcgen = { workspace = true, features = ["crypto", "ring"] }
+time = { workspace = true, features = ["macros"] }
 tokio = { workspace = true, features = ["macros", "rt", "net", "time", "io-util"] }

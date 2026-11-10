@@ -1,0 +1,14 @@
+{
+  "id": 3,
+  "usuario_id": 7,
+  "sip_user": "1001",
+  "auth_user": null,
+  "sip_password": "senha-de-teste",
+  "display_name": "Ana",
+  "domain": "pbx.test",
+  "ws_server": "wss://pbx.test:8089/ws",
+  "ativo": true,
+  "turn_server": "turns:pbx.test:443",
+  "turn_user": "webrtc",
+  "turn_password": "senha-de-teste"
+}

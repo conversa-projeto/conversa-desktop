@@ -1,0 +1,17 @@
+{
+  "fcm_project_id": "",
+  "fcm_client_email": "",
+  "fcm_private_key_configurada": false,
+  "turn_forcar_relay": false,
+  "transcritor_url": "http://transcritor:8000",
+  "transcritor_idioma": "pt",
+  "gravacao_dias": 0,
+  "s3_bucket": "chat",
+  "ia_url": "http://ia.local:1234/v1",
+  "ia_modelo": "modelo-de-teste",
+  "ia_token_configurado": true,
+  "cadastro_aberto": false,
+  "ia_modelo_embeddings": "embeddings-de-teste",
+  "ia_embeddings_url": "",
+  "ia_embeddings_token_configurado": false
+}

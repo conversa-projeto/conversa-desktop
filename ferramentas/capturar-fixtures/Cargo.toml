@@ -1,0 +1,17 @@
+# Captura as respostas do servidor de desenvolvimento como *fixtures*, já higienizadas (TODO 1.10,
+# FC-108). Ferramenta de desenvolvimento: não vai no instalador. Uso: LEIA.md.
+[package]
+name = "capturar-fixtures"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+# O cliente HTTP do app (TLS validado pelas raízes do sistema, a CA do mkcert no dev) e o login.
+conversa-rede.workspace = true
+# A higienização e a conferência de segredos, as mesmas do teste das *fixtures*.
+conversa-testes.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt", "macros"] }

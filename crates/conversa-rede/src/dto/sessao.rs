@@ -3,7 +3,9 @@
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 
+use crate::json::{data_opcional, verdadeiro};
 use crate::token::Token;
 
 /// `POST /login` (doc 01 §2.1). O `dispositivo_id` é o salvo no computador para esta conta
@@ -52,15 +54,11 @@ pub struct DispositivoDto {
 }
 
 /// `GET /cadastro` (pública, doc 01 §2.6): a tela de login só mostra "Cadastre-se" com
-/// `aberto: true`. Sem o campo, aberto (o padrão do servidor e do Kotlin).
+/// `aberto: true`. Sem o campo ou com `null`, aberto (o padrão do servidor e do Kotlin).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 pub struct CadastroDto {
-    #[serde(default = "aberto_por_padrao")]
+    #[serde(default = "verdadeiro::padrao", deserialize_with = "verdadeiro::ou_nulo")]
     pub aberto: bool,
-}
-
-fn aberto_por_padrao() -> bool {
-    true
 }
 
 /// `PUT /usuario` (pública, doc 01 §2.5): a resposta não traz token (entrar depois pelo login).
@@ -86,7 +84,7 @@ impl fmt::Debug for CadastroRequisicao {
     }
 }
 
-/// A conta (a linha `usuario` sem a senha). As datas (`criado_em`) entram com a 1.10.
+/// A conta (a linha `usuario` sem a senha): a resposta do `PUT /usuario` e do `PATCH /usuario`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct UsuarioDto {
     pub id: i64,
@@ -95,6 +93,8 @@ pub struct UsuarioDto {
     pub email: Option<String>,
     pub telefone: Option<String>,
     pub avatar_anexo_id: Option<i64>,
+    #[serde(default, deserialize_with = "data_opcional")]
+    pub criado_em: Option<OffsetDateTime>,
 }
 
 #[cfg(test)]

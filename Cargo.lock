@@ -730,6 +730,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "capturar-fixtures"
+version = "0.1.0"
+dependencies = [
+ "conversa-rede",
+ "conversa-testes",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "cc"
 version = "1.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -937,6 +947,8 @@ version = "0.1.0"
 name = "conversa-modelo"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "time",
 ]
 
@@ -945,6 +957,7 @@ name = "conversa-rede"
 version = "0.1.0"
 dependencies = [
  "bytes",
+ "conversa-modelo",
  "conversa-testes",
  "futures-core",
  "futures-util",
@@ -954,6 +967,7 @@ dependencies = [
  "rustls-platform-verifier",
  "serde",
  "serde_json",
+ "time",
  "tokio",
  "tokio-rustls",
  "tokio-tungstenite",

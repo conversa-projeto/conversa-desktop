@@ -1,0 +1,15 @@
+{
+  "id": "6f1c2e8a-0b7d-4c55-9a51-2d0f3b8e4a10",
+  "conversa_id": 42,
+  "status": "concluido",
+  "analisadas": 2,
+  "sugestoes": [
+    {
+      "mensagem_id": 1201,
+      "pasta_id": 1,
+      "autor": "Bruno Lima",
+      "texto": "Segue a minuta do contrato"
+    }
+  ],
+  "erro": ""
+}

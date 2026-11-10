@@ -7,7 +7,8 @@
 //! - [`tls`]: o TLS único do REST e do WebSocket (1.7);
 //! - [`http`]: o cliente HTTP, com as camadas de endereço, token, repetição e registro (1.8);
 //! - [`api`]: a `ConversaApi` tipada (1.8: as rotas da sessão; cada etapa traz as dela);
-//! - [`dto`]: os DTOs do contrato (1.8: os da sessão; 1.10: o resto);
+//! - [`dto`]: os DTOs do contrato e os mapeadores (1.8: os da sessão; 1.10: o resto);
+//! - [`json`]: os conversores tolerantes, as datas do servidor e o [`Campo`] dos pedidos (1.10);
 //! - [`ErroApi`]: o erro da API classificado para a tela (1.9);
 //! - [`AvisoDeSessao`]: o aviso de sessão expirada, que fecha o socket antes de tudo (1.9);
 //! - [`Token`]: o token da sessão, que não aparece em `Debug`.
@@ -16,12 +17,14 @@ pub mod api;
 pub mod dto;
 mod erro;
 pub mod http;
+pub mod json;
 mod sessao;
 pub mod tls;
 mod token;
 
 pub use api::ConversaApi;
 pub use erro::{ErroApi, Rota};
+pub use json::Campo;
 pub use sessao::{AvisoDeSessao, SessaoExpirada};
 pub use token::Token;
 

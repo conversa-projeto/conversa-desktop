@@ -1,0 +1,138 @@
+//! A conversa da lista, o contato e o membro (≈ K `core/model` `Conversa.kt`; doc 01 §11).
+
+use time::OffsetDateTime;
+
+use crate::protegido::UrlAssinada;
+
+/// Direta (duas pessoas) ou grupo. Código desconhecido = direta, como no Kotlin.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TipoConversa {
+    Direta,
+    Grupo,
+}
+
+impl TipoConversa {
+    pub fn de(codigo: i32) -> Self {
+        match codigo {
+            2 => Self::Grupo,
+            _ => Self::Direta,
+        }
+    }
+
+    pub fn codigo(self) -> i32 {
+        match self {
+            Self::Direta => 1,
+            Self::Grupo => 2,
+        }
+    }
+}
+
+/// Item da lista de conversas (`GET /conversas`, doc 01 §11.2).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Conversa {
+    pub id: i64,
+    pub tipo: TipoConversa,
+    pub descricao: Option<String>,
+    /// O nome do outro participante (só na direta).
+    pub nome: Option<String>,
+    /// O id do outro participante (só na direta).
+    pub destinatario_id: Option<i64>,
+    /// O id da última mensagem (0 sem mensagens).
+    pub ultima_mensagem_id: i64,
+    pub ultima_mensagem_em: Option<OffsetDateTime>,
+    /// O texto cru do primeiro conteúdo da última mensagem (a prévia sai dele).
+    pub ultima_mensagem_texto: Option<String>,
+    pub nao_lidas: i32,
+    /// A posição entre as fixadas (1 = a primeira); `None` se não está fixada.
+    pub fixada_ordem: Option<i32>,
+    pub arquivada_em: Option<OffsetDateTime>,
+    /// URL assinada (vale 600 s); só na direta.
+    pub avatar_url: Option<UrlAssinada>,
+    /// Grupo: o emoji no lugar da inicial (com imagem, vale a imagem).
+    pub emoji: Option<String>,
+    /// O chat de uma ligação: fica na seção "Chamadas (N)" se não está fixado (CON-01).
+    pub chamada: bool,
+}
+
+impl Conversa {
+    /// A regra do web: a descrição, senão o nome, senão "Conversa #id".
+    pub fn titulo(&self) -> String {
+        [&self.descricao, &self.nome]
+            .into_iter()
+            .flatten()
+            .find(|texto| !texto.trim().is_empty())
+            .cloned()
+            .unwrap_or_else(|| format!("Conversa #{}", self.id))
+    }
+
+    pub fn fixada(&self) -> bool {
+        self.fixada_ordem.is_some()
+    }
+
+    pub fn arquivada(&self) -> bool {
+        self.arquivada_em.is_some()
+    }
+}
+
+/// Um contato (`GET /usuario/contatos`: hoje o servidor devolve todos os usuários).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Contato {
+    pub id: i64,
+    pub nome: String,
+    pub login: String,
+    pub email: Option<String>,
+    pub telefone: Option<String>,
+    pub avatar_url: Option<UrlAssinada>,
+    /// Bot de IA (CON-16): conversa por mensagens comuns, mas nunca atende nem confirma.
+    pub bot: bool,
+    /// "Usuário desde"; `None` em contato antigo.
+    pub criado_em: Option<OffsetDateTime>,
+}
+
+/// Um membro da conversa (`GET /conversa/usuarios`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MembroConversa {
+    /// O id do vínculo `conversa_usuario` (para remover e sair).
+    pub vinculo_id: i64,
+    pub usuario_id: i64,
+    pub nome: String,
+    pub avatar_url: Option<UrlAssinada>,
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    fn conversa(descricao: Option<&str>, nome: Option<&str>) -> Conversa {
+        Conversa {
+            id: 42,
+            tipo: TipoConversa::Direta,
+            descricao: descricao.map(Into::into),
+            nome: nome.map(Into::into),
+            destinatario_id: None,
+            ultima_mensagem_id: 0,
+            ultima_mensagem_em: None,
+            ultima_mensagem_texto: None,
+            nao_lidas: 0,
+            fixada_ordem: None,
+            arquivada_em: None,
+            avatar_url: None,
+            emoji: None,
+            chamada: false,
+        }
+    }
+
+    #[test]
+    fn o_titulo_e_a_descricao_o_nome_ou_o_numero() {
+        assert_eq!(conversa(Some("Projeto"), Some("Ana")).titulo(), "Projeto");
+        assert_eq!(conversa(Some("  "), Some("Ana")).titulo(), "Ana");
+        assert_eq!(conversa(None, None).titulo(), "Conversa #42");
+    }
+
+    #[test]
+    fn os_codigos_do_tipo() {
+        assert_eq!(TipoConversa::de(2), TipoConversa::Grupo);
+        assert_eq!(TipoConversa::de(9), TipoConversa::Direta);
+        assert_eq!(TipoConversa::Grupo.codigo(), 2);
+    }
+}

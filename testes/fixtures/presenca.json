@@ -1,0 +1,17 @@
+[
+  {
+    "usuario_id": 8,
+    "estado": "ativo",
+    "visto_em": "2026-10-09T18:00:00.000Z"
+  },
+  {
+    "usuario_id": 9,
+    "estado": "ausente",
+    "visto_em": "2026-10-09T17:40:00.000Z"
+  },
+  {
+    "usuario_id": 35,
+    "estado": "offline",
+    "visto_em": null
+  }
+]

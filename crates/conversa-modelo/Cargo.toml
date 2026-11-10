@@ -9,4 +9,10 @@ license.workspace = true
 publish = false
 
 [dependencies]
+# Só o `derive` do `Segredo` e da `UrlAssinada`, que os DTOs do `conversa-rede` usam (TODO 1.10).
+serde.workspace = true
 time.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+time = { workspace = true, features = ["macros"] }

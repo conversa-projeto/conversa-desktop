@@ -1,0 +1,53 @@
+[
+  {
+    "id": 15,
+    "descricao": "Ana Souza, Bruno Lima",
+    "tipo": 2,
+    "inserida": "2026-10-13T20:00:00.000Z",
+    "nome": null,
+    "destinatario_id": null,
+    "mensagem_id": 1190,
+    "ultima_mensagem": "2026-10-13T20:05:00.000Z",
+    "ultima_mensagem_texto": "chamada",
+    "mensagens_sem_visualizar": 0,
+    "fixada_ordem": null,
+    "arquivada_em": null,
+    "avatar_url": null,
+    "emoji": "🎉",
+    "chamada": true
+  },
+  {
+    "id": 3,
+    "descricao": "  Grupo criado pelo B  ",
+    "tipo": 2,
+    "inserida": "2026-10-07T16:02:00.261Z",
+    "nome": null,
+    "destinatario_id": null,
+    "mensagem_id": 1170,
+    "ultima_mensagem": "2026-10-13T23:08:00.000Z",
+    "ultima_mensagem_texto": "Aviso para todos",
+    "mensagens_sem_visualizar": 1,
+    "fixada_ordem": 2,
+    "arquivada_em": null,
+    "avatar_url": "https://localhost/storage/chat/avatar/2026/10/07/9d1f?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=CREDENCIAL&X-Amz-Signature=ASSINATURA",
+    "emoji": null,
+    "chamada": false
+  },
+  {
+    "id": 42,
+    "descricao": "Bruno Lima",
+    "tipo": 1,
+    "inserida": "2026-10-01T10:00:00.000Z",
+    "nome": "Bruno Lima",
+    "destinatario_id": 8,
+    "mensagem_id": 1180,
+    "ultima_mensagem": "2026-10-16T22:50:00.000Z",
+    "ultima_mensagem_texto": "localização",
+    "mensagens_sem_visualizar": 0,
+    "fixada_ordem": null,
+    "arquivada_em": null,
+    "avatar_url": null,
+    "emoji": null,
+    "chamada": false
+  }
+]

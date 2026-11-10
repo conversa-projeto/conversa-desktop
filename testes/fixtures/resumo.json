@@ -1,0 +1,16 @@
+{
+  "id": "1d0c7b52-9e3a-4f61-8c2e-7a4b5d6e8f90",
+  "conversa_id": 42,
+  "periodo": "7d",
+  "status": "concluido",
+  "mensagens": 37,
+  "assuntos": [
+    {
+      "titulo": "Orçamento",
+      "resumo": "Bruno fecha até quinta.",
+      "pendencias": ["Fechar orçamento"],
+      "mensagens": [101, 105]
+    }
+  ],
+  "erro": ""
+}

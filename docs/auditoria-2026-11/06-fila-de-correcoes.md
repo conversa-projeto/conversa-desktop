@@ -287,6 +287,14 @@
   - **Fazer:** `serde` com um DTO por rota (doc 01), nomes do JSON do servidor; conversores tolerantes (id número ou texto; campo ausente; `null`; `urls` do ICE em texto ou lista); datas ISO-8601 UTC com `Z` (`time`), com a exceção do JSON do conteúdo tipo 6 (§9.8); campos que somem quando vazios com padrão; mapeadores DTO → `conversa-modelo`. *Fixtures*: as 31 da `nova-base` em `testes/fixtures/` mais o que mudou desde `779c8ed` (presença com estado, `chamada`/`emoji` da conversa, tipo 9, permissões de uso, enquete com prazo, confirmação com lista…; doc 02 §5), capturadas do servidor de desenvolvimento com as contas de teste e **higienizadas**; ferramenta de captura em `ferramentas/`.
   - **Aceite:** um teste de desserialização por DTO com *fixture* real (critério 1 do doc 07 §8); `grep` nas *fixtures* sem token, assinatura de URL nem credencial.
   - **Ref.:** doc 07 D9; K `core/network` `*Dtos.kt`, `Mapeadores.kt`, `ConversaJson.kt`, `DesserializacaoTest.kt`; S12.
+  - **Como ficou (2026-11-09, registro `2026-11-09-22`):**
+    - os tipos do domínio no `conversa-modelo` (conversa, mensagem, chamada, atividade, enquete, resumo, pasta, localização), com `Segredo` e `UrlAssinada`, cujo `Debug` não mostra a senha nem a assinatura;
+    - os DTOs do Kotlin em `conversa_rede::dto`, num espaço só, mais o que o Kotlin não tem (`conhecimento` dos recursos, os `ia_*` dos parâmetros, o `criado_em` da conta); as rotas de administração (bots, conhecimento, ferramentas, `/usuario/novo`, `/sip/usuario`) entram com as telas delas (TODO 8.18, 8.19);
+    - os conversores tolerantes em `conversa_rede::json`: o `null` e o campo ausente viram o padrão, o id vem em número ou texto, o `urls` do ICE em texto ou lista, e as datas aceitam o `Z`, outro fuso, nenhum fuso e o espaço; nos pedidos, o `null` de propósito é o `Campo::Nulo`;
+    - os mapeadores (`para_modelo`), o tipo 6 (`ler_chamada_da_mensagem`) e o tipo 9 (`ler_localizacao`, `localizacao_para_json`), este com o nome em até 300 unidades UTF-16, como o servidor confere;
+    - 18 *fixtures* novas, escritas dos exemplos do doc 01; as 31 antigas são do servidor de outubro e conferem a tolerância;
+    - `tests/desserializacao.rs` com a tabela *fixture* → DTO (*fixture* sem DTO reprova) e, no `conversa-testes`, o `segredos_em`, que reprova *fixture* com segredo de verdade, e o `higienizar`;
+    - a ferramenta `ferramentas/capturar-fixtures` grava as respostas do servidor de desenvolvimento já higienizadas; a captura com as contas de teste ainda não foi feita (pede login no dev).
 
 - [ ] **FC-110 · Banco local (SQLite)** — P0 · F0 · `conversa-banco` · depende de: FC-101
   - **Fazer:** `rusqlite` (`bundled`) em `%LOCALAPPDATA%\Conversa\conversa.db`: conversas, mensagens, conteúdos, reações, usuários e contatos, atividades, histórico de chamadas, fila de envio, rascunhos, resumos, cursor de sincronização (`ate`); migrações versionadas no código; nada de rede.

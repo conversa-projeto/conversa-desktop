@@ -1,0 +1,26 @@
+[
+  {
+    "id": 70,
+    "tipo": 5,
+    "criado_em": "2026-10-15T12:00:00.000Z",
+    "pendente": true,
+    "autor_id": 8,
+    "autor_nome": "Bruno Lima",
+    "autor_avatar_url": null,
+    "conversa_id": 3,
+    "conversa_tipo": 2,
+    "conversa_descricao": "Grupo criado pelo B",
+    "mensagem_id": 1170,
+    "conteudo_tipo": 1,
+    "texto": "Aviso para todos",
+    "chamada_id": null,
+    "chamada_tipo": null,
+    "emoji": null
+  },
+  {
+    "id": 71,
+    "tipo": 9,
+    "criado_em": "2026-10-15T12:05:00.000Z",
+    "pendente": false
+  }
+]

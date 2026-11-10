@@ -1,9 +1,23 @@
 //! Os tipos do domínio do Conversa (≈ `:core:model` do Kotlin): conversas, mensagens, conteúdos,
 //! usuários, chamadas, atividades… e as regras puras sobre eles (bolhas, menções, ordenação).
 //! Sem rede, sem banco e sem Iron (doc 07 §2).
+//!
+//! Na 1.10 entram os tipos que os mapeadores do `conversa-rede` produzem, com as regras pequenas
+//! que moram neles (o título da conversa, a mensagem oculta, a chamada perdida); as regras de cada
+//! tela entram com a etapa dela. As datas são `OffsetDateTime` em UTC: o fuso local é só da tela.
 
+pub mod atividade;
+pub mod chamada;
+pub mod conversa;
+pub mod enquete;
+pub mod localizacao;
+pub mod mensagem;
+pub mod pasta;
+pub mod protegido;
 mod relogio;
+pub mod resumo;
 
+pub use protegido::{Segredo, UrlAssinada};
 pub use relogio::{Relogio, RelogioDoSistema};
 
 #[cfg(test)]

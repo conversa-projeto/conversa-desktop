@@ -1,0 +1,40 @@
+{
+  "permissoes": [
+    {
+      "codigo": "enviar_mensagem",
+      "descricao": "Enviar mensagens",
+      "uso": true
+    },
+    {
+      "codigo": "localizacao",
+      "descricao": "Enviar localização e trajeto",
+      "uso": true
+    },
+    {
+      "codigo": "permissoes",
+      "descricao": "Conceder e retirar permissões dos usuários",
+      "uso": false
+    }
+  ],
+  "usuarios": [
+    {
+      "id": 7,
+      "nome": "Ana Souza",
+      "login": "ana",
+      "criado_em": "2026-10-01T09:00:00.000Z",
+      "bot": false,
+      "permissoes": ["enviar_mensagem", "localizacao", "permissoes"],
+      "espaco": 1048576.5
+    },
+    {
+      "id": 40,
+      "nome": "Assistente",
+      "login": "assistente",
+      "criado_em": null,
+      "bot": true,
+      "permissoes": ["enviar_mensagem"],
+      "espaco": 0
+    }
+  ],
+  "modo_aberto": false
+}

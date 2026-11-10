@@ -1,0 +1,35 @@
+[
+  {
+    "id": 60,
+    "tipo": 2,
+    "status": 4,
+    "criado_em": "2026-10-16T22:39:50.000Z",
+    "criado_por": 7,
+    "conversa_id": 42,
+    "iniciada": "2026-10-16T22:40:00.000Z",
+    "finalizada": "2026-10-16T22:45:00.000Z",
+    "duracao": 300,
+    "participantes": [
+      {
+        "usuario_id": 8,
+        "nome": "Bruno Lima",
+        "status": 4,
+        "duracao": 290,
+        "avatar_url": "https://localhost/storage/chat/avatar/2026/10/02/b2c3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=CREDENCIAL&X-Amz-Signature=ASSINATURA"
+      }
+    ],
+    "conversa_chat_id": 15
+  },
+  {
+    "id": 61,
+    "tipo": 1,
+    "status": 2,
+    "criado_em": "2026-10-16T23:00:00.000Z",
+    "criado_por": 8,
+    "conversa_id": 0,
+    "iniciada": null,
+    "finalizada": null,
+    "duracao": null,
+    "participantes": []
+  }
+]

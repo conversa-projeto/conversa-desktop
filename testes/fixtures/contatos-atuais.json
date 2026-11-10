@@ -1,0 +1,22 @@
+[
+  {
+    "id": 7,
+    "nome": "Ana Souza",
+    "login": "ana",
+    "email": "ana@exemplo.test",
+    "telefone": null,
+    "avatar_url": null,
+    "criado_em": "2026-10-01T09:00:00.000Z",
+    "bot": false
+  },
+  {
+    "id": 40,
+    "nome": "Assistente",
+    "login": "assistente",
+    "email": null,
+    "telefone": null,
+    "avatar_url": "https://localhost/storage/chat/avatar/2026/10/15/b07a?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=CREDENCIAL&X-Amz-Signature=ASSINATURA",
+    "criado_em": null,
+    "bot": true
+  }
+]
