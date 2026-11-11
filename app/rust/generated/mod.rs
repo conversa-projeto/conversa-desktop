@@ -35,6 +35,9 @@ pub mod cadastro;
 #[path = "../src/forms/conversas.rs"]
 pub mod conversas;
 
+#[path = "../src/forms/criar_grupo.rs"]
+pub mod criar_grupo;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -170,6 +173,10 @@ pub fn register(ui: &mut Ui) {
     );
     ui.register_form_class("frmConversas", FrmConversas::bind);
     ui.register_handler(
+        "frmConversas.btnNovoGrupo_click",
+        form_handler(FrmConversas::btnNovoGrupo_click),
+    );
+    ui.register_handler(
         "frmConversas.edtBusca_change",
         form_handler(FrmConversas::edtBusca_change),
     );
@@ -196,5 +203,26 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmConversas.lstConversas_bind",
         form_handler(FrmConversas::lstConversas_bind),
+    );
+    ui.register_form_class("frmCriarGrupo", FrmCriarGrupo::bind);
+    ui.register_handler(
+        "frmCriarGrupo.form_key_down",
+        form_handler(FrmCriarGrupo::form_key_down),
+    );
+    ui.register_handler(
+        "frmCriarGrupo.edtNome_change",
+        form_handler(FrmCriarGrupo::edtNome_change),
+    );
+    ui.register_handler(
+        "frmCriarGrupo.edtFiltro_change",
+        form_handler(FrmCriarGrupo::edtFiltro_change),
+    );
+    ui.register_handler(
+        "frmCriarGrupo.btnCriar_click",
+        form_handler(FrmCriarGrupo::btnCriar_click),
+    );
+    ui.register_handler(
+        "frmCriarGrupo.lstMembros_bind",
+        form_handler(FrmCriarGrupo::lstMembros_bind),
     );
 }

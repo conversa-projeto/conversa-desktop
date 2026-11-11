@@ -46,6 +46,16 @@
       "hover": { "fill": "campo_entrada", "text": "texto_secundario" },
       "pressed": { "fill": "campo_entrada", "text": "texto_secundario" }
     },
+    "Button.acao_da_busca": {
+      "fill": "transparent",
+      "text": "icone_discreto",
+      "border": ["transparent", 0],
+      "radius": 14,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "text": "texto_secundario" },
+      "pressed": { "text": "texto_secundario" }
+    },
     "Panel.secao_lista": {
       "fill": "transparent",
       "border": ["transparent", 0],

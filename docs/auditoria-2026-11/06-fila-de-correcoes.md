@@ -546,6 +546,15 @@
   - **Fazer:** textos e regras do web ("Criar grupo", "Nome do grupo", ≥ 1 participante, Esc cancela); `PUT /conversa {descricao, tipo:2}` → `PUT /conversa/usuario` para cada membro, **inclusive o criador**; abrir o grupo criado.
   - **Aceite:** grupo criado aparece no web com todos; teste do *ViewModel*.
   - **Ref.:** K `feature/conversas` `CriarGrupo.kt` (+ `CriarGrupoViewModelTest.kt`); W `components/CreateGroupModal.vue`.
+  - **Como ficou (2026-11-11, registro `2026-11-11-07`):**
+    - **O núcleo:** `ConversasRepositorio::criar_grupo` manda o `PUT /conversa` com o nome sem os espaços, depois eu e cada membro, um por vez, e a lista de novo. Se um membro falha, o `ErroDoGrupo::Incompleto` diz quem falta, e o `completar_grupo` põe só esses no mesmo grupo.
+    - **A tela:** o `frmCriarGrupo`, aberto pelo "Novo grupo" da lista, com os textos e as conferências do web e o Esc que fecha. O ViewModel (`telas/criar_grupo`) mantém os marcados à vista fora do filtro, como o Kotlin. No grupo pela metade, a janela diz quem ficou de fora, trava o nome e a lista e troca o "Criar" por "Tentar de novo".
+    - **Testes:** 3 do núcleo, 3 do ViewModel e 3 sem janela; 16 provocações pegas.
+    - **Falta:**
+      - abrir o grupo criado (3.2, FC-300);
+      - a imagem e o emoji (2.23, FC-217);
+      - esconder o "Novo grupo" sem a permissão `grupo` (2.20, FC-814);
+      - 👤 o grupo criado aparece no web com todos.
 
 - [ ] **FC-212 · Dados do grupo** (CON-08) — P1 · F1 · `app/`, `conversa-dados` · depende de: FC-211; S15
   - **Fazer:** painel à direita aberto pelo avatar do grupo no cabeçalho: renomear (`PATCH /conversa {id, descricao}`); participantes com bolinha e "(você)"; adicionar; remover com `DELETE /conversa/usuario?id=<conversa_usuario_id>` (**não** o `usuario_id`); "Sair do grupo"; anexos do grupo (FC-809).

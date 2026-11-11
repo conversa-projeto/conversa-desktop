@@ -48,6 +48,11 @@
       "name": "frmConversas",
       "file": "forms/conversas/conversas.json",
       "auto_create": false
+    },
+    {
+      "name": "frmCriarGrupo",
+      "file": "forms/criar_grupo/criar_grupo.json",
+      "auto_create": false
     }
   ],
   "theme": "themes/conversa-claro.json",

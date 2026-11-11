@@ -15,6 +15,19 @@
         "padding": [12, 10, 12, 10],
         "children": [
           {
+            "class": "Button",
+            "name": "btnNovoGrupo",
+            "text": "",
+            "icon": "fluent:people-community",
+            "icon_size": 16,
+            "hint": "Novo grupo",
+            "style": "acao_da_busca",
+            "width": 28,
+            "align": "right",
+            "margins": [4, 2, 0, 2],
+            "on_click": "btnNovoGrupo_click"
+          },
+          {
             "class": "Edit",
             "name": "edtBusca",
             "placeholder": "Pesquisar...",

@@ -1,0 +1,206 @@
+{
+  "iron": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmCriarGrupo",
+    "caption": "Conversa",
+    "border_style": "single",
+    "show_in_taskbar": false,
+    "key_preview": true,
+    "width": 448,
+    "height": 540,
+    "padding": 16,
+    "fill": "superficie",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Label",
+        "name": "lblTitulo",
+        "text": "Criar grupo",
+        "height": 28,
+        "align": "top",
+        "margins": [0, 0, 0, 12],
+        "style": "heading"
+      },
+      {
+        "class": "Label",
+        "name": "lblNome",
+        "text": "Nome do grupo",
+        "focus_control": "edtNome",
+        "align": "top"
+      },
+      {
+        "class": "Edit",
+        "name": "edtNome",
+        "placeholder": "Ex: Projeto Alpha",
+        "max_length": 100,
+        "align": "top",
+        "margins": [0, 4, 0, 12],
+        "on_change": "edtNome_change"
+      },
+      {
+        "class": "Label",
+        "name": "lblSelecionar",
+        "text": "Selecionar usuários",
+        "focus_control": "edtFiltro",
+        "bold": true,
+        "align": "top",
+        "margins": [0, 0, 0, 8]
+      },
+      {
+        "class": "Edit",
+        "name": "edtFiltro",
+        "placeholder": "Filtrar contatos",
+        "align": "top",
+        "margins": [0, 0, 0, 8],
+        "on_change": "edtFiltro_change"
+      },
+      {
+        "class": "Layout",
+        "name": "lytBotoes",
+        "height": 32,
+        "align": "bottom",
+        "margins": [0, 16, 0, 0],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnCriar",
+            "text": "Criar",
+            "width": 140,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "accent",
+            "on_click": "btnCriar_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnCancelar",
+            "text": "Cancelar",
+            "modal_result": "cancel",
+            "width": 120,
+            "align": "right",
+            "style": "flat",
+            "text_color": "texto_secundario"
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlErro",
+        "fill": "danger_soft",
+        "stroke_width": 0,
+        "radius": 8,
+        "align": "bottom",
+        "margins": [0, 8, 0, 0],
+        "padding": [8, 4],
+        "visible": false,
+        "auto_size": true,
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblErro",
+            "wrap": true,
+            "color": "erro",
+            "align": "top",
+            "auto_size": true
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlMembros",
+        "align": "client",
+        "fill": "transparent",
+        "stroke_width": 1,
+        "border_color": "divisor",
+        "radius": 6,
+        "padding": 1,
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblNenhumContato",
+            "text": "Nenhum contato encontrado.",
+            "align": "top",
+            "height": 36,
+            "margins": [12, 0, 12, 0],
+            "v_align": "center",
+            "text_color": "texto_secundario",
+            "visible": false
+          },
+          {
+            "class": "VirtualList",
+            "name": "lstMembros",
+            "align": "client",
+            "item_height": 49,
+            "on_bind": "lstMembros_bind",
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlLinhaMembro",
+                "width": 414,
+                "height": 49,
+                "fill": "transparent",
+                "stroke_width": 0,
+                "radius": 0,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlDivisorMembro",
+                    "height": 1,
+                    "align": "bottom",
+                    "fill": "divisor_lista",
+                    "stroke_width": 0,
+                    "radius": 0,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlMembro",
+                    "align": "client",
+                    "style": "item_lista",
+                    "padding": [12, 8, 12, 8],
+                    "cursor": "pointer",
+                    "can_focus": true,
+                    "tab_stop": true,
+                    "children": [
+                      {
+                        "class": "CheckBox",
+                        "name": "chkMembro",
+                        "text": "",
+                        "width": 20,
+                        "align": "left",
+                        "margins": [0, 0, 8, 0],
+                        "hit_test": false,
+                        "can_focus": false,
+                        "tab_stop": false
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytAvatarMembro",
+                        "width": 32,
+                        "align": "left",
+                        "margins": [0, 0, 8, 0],
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblMembro",
+                        "text": "",
+                        "align": "client",
+                        "v_align": "center",
+                        "font_size": 14,
+                        "trimming": "character",
+                        "text_color": "texto_primario",
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

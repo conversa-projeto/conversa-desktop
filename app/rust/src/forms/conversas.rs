@@ -115,4 +115,14 @@ impl FrmConversas {
             tela.vm.definir_termo(&termo);
         }
     }
+
+    /// "Novo grupo" (2.13, CON-07): o "Criar grupo" por cima da janela.
+    pub fn btnNovoGrupo_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) -> Result<(), String> {
+        let Some(nucleo) = crate::telas::nucleo(ui) else {
+            return Ok(());
+        };
+        crate::telas::criar_grupo::ligacao::abrir(ui, &nucleo)
+            .map(|_| ())
+            .map_err(|erro| erro.to_string())
+    }
 }
