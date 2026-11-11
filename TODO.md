@@ -430,9 +430,9 @@
 - [ ] **Teste:** reordenar no desktop aparece no web; erro do servidor (*fake*) volta a ordem — o erro com o *fake* ✔ d130e4f (`conversa-dados/tests/fixadas.rs`, 6, e `app/rust/tests/fixar_e_arrastar.rs`, 3 sem janela, com o menu e o arraste; 16 provocações pegas); 👤 falta reordenar no desktop e conferir no web (com o servidor de desenvolvimento: no fecho da Etapa 2, 2.31)
 
 ### 2.11 Arquivar (FC-208, CON-04)
-- [ ] `PATCH /conversa/arquivada {conversa, arquivada}`; seção "Arquivadas (N)" (K `core/model` `ListaConversas.kt`) — a seção recolhível já veio com a 2.6 (c4d03c8); falta o `PATCH`
-- [ ] Arquivada não notifica, não toca som, não conta e fecha o toast existente (regra no núcleo; toast e som são da Etapa 5)
-- [ ] **Teste:** mensagem numa arquivada não gera toast nem som (teste com *fake*)
+- [x] `PATCH /conversa/arquivada {conversa, arquivada}`; seção "Arquivadas (N)" (K `core/model` `ListaConversas.kt`) — a seção recolhível já veio com a 2.6 (c4d03c8) ✔ fb0185a: pela fila das fixadas (2.10), com a arquivada e a desfixada na hora e a lista do servidor de volta no erro; "Arquivar"/"Desarquivar" no menu da linha (na arquivada, só "Desarquivar", como o web)
+- [x] Arquivada não notifica, não toca som, não conta e fecha o toast existente (regra no núcleo; toast e som são da Etapa 5) ✔ fb0185a: `conversa_modelo::aviso` e o `AvisosDeMensagem` (`Nucleo::avisos()`): cada lote da sincronização vira `Aviso::Mostrar` (um som por lote), sem a arquivada nem a aberta com a janela focada; `Aviso::Fechar` ao arquivar; `total_de_nao_lidas` sem as arquivadas (para a 5.6)
+- [x] **Teste:** mensagem numa arquivada não gera toast nem som (teste com *fake*) ✔ fb0185a: `conversa-dados/tests/avisos.rs` (3, pelo socket falso e a sincronização), `tests/arquivar.rs` (5), 3 da regra (`aviso.rs`) e `app/rust/tests/arquivar.rs` (2 sem janela); 11 provocações pegas
 - [ ] **Teste:** 👤 a mesma conferência à mão, depois da Etapa 5 (alguém confere que não há toast nem som)
 
 ### 2.12 Menu da conversa (FC-209, CON-05)
@@ -876,7 +876,7 @@
 
 ### 5.3 Toast de mensagem (FC-603, NOT-01, NOT-02)
 - [ ] Toast do Iron (`Notification`), **um por conversa** (substitui pelo id): título = nome completo do remetente (ou "Nova mensagem"), corpo = resumo do web por tipo ("Imagem", "Gravação de áudio", "Áudio", "Figurinha", "Votação", "Arquivo", `@Nome`, `Código (linguagem)`), avatar, `HH:mm` (K `app` `notificacoes/NotificadorMensagens.kt`; W `stores/chat.ts`)
-- [ ] Quem notifica: não minhas, não da conversa aberta com a janela focada, não arquivadas (2.11) (doc 07 D15; doc 03 §7.8)
+- [ ] Quem notifica: não minhas, não da conversa aberta com a janela focada, não arquivadas (2.11) (doc 07 D15; doc 03 §7.8) — a regra já está no núcleo (`AvisosDeMensagem`, fb0185a): o toast segue os `Aviso`, e a tela da conversa (Etapa 3) diz a aberta pelo `definir_em_foco`
 - [ ] O conteúdo vem do `GET /mensagens` depois do `/mensagens/novas` (o WS 2 não diz a conversa); chave por `mensagem_id`, para o WS 2 repetido não repetir (S3, S47)
 - [ ] Clique abre a conversa recarregando (FC-314, 3.13); ligar o toast ao *polling* da regra D14 (a parte ⛔ da 2.17)
 - [ ] **Teste:** ⚠️ com o web mandando três mensagens em duas conversas, dois toasts e um som; com a conversa aberta e focada, nenhum
