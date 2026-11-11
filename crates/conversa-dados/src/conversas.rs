@@ -8,22 +8,26 @@
 //!
 //! A conversa direta (2.8, CON-06): [`ConversasRepositorio::obter_ou_criar_direta`]. Fixar,
 //! desafixar e reordenar as fixadas (2.10, CON-03): [`ConversasRepositorio::fixar`],
-//! [`ConversasRepositorio::desafixar`] e [`ConversasRepositorio::mover_fixada`].
+//! [`ConversasRepositorio::desafixar`] e [`ConversasRepositorio::mover_fixada`]. Arquivar e
+//! desarquivar (2.11, CON-04): [`ConversasRepositorio::arquivar`].
 //!
-//! As mudanças da lista da conta (as fixadas) valem na hora, na cópia local, e vão ao servidor
-//! por uma fila, na ordem em que foram pedidas, cada uma depois da resposta da outra. Duas
-//! mudanças seguidas não chegam trocadas ao servidor: o `PATCH` das fixadas leva a lista inteira,
-//! e o último que chega fica valendo. Depois de um erro, a recarga (o `GET /conversas`) espera o
-//! fim da fila (`enviar_em_ordem`).
+//! As mudanças da lista da conta (as fixadas e o arquivar) valem na hora, na cópia local, e vão ao
+//! servidor por uma fila, na ordem em que foram pedidas, cada uma depois da resposta da outra.
+//! Duas mudanças seguidas não chegam trocadas ao servidor: o `PATCH` das fixadas leva a lista
+//! inteira, e o último que chega fica valendo; o arquivar desfixa, e um "fixar" que chegasse depois
+//! dele fixaria a arquivada. Depois de um erro, a recarga (o `GET /conversas`) espera o fim da fila
+//! (`enviar_em_ordem`).
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use conversa_banco::{Banco, ConversaEntidade, Tabela};
+use conversa_modelo::Relogio;
 use conversa_modelo::conversa::Conversa;
 use conversa_modelo::lista::{direta_com, fixadas, fixadas_ao_desafixar, fixadas_ao_fixar, fixadas_ao_mover};
-use conversa_rede::dto::{CriarConversaRequisicao, FixadasDto, IncluirMembroRequisicao};
+use conversa_rede::dto::{ArquivarRequisicao, CriarConversaRequisicao, FixadasDto, IncluirMembroRequisicao};
 use conversa_rede::{ConversaApi, ErroApi};
+use time::OffsetDateTime;
 use tokio::runtime::Handle;
 use tokio::sync::{mpsc, oneshot, watch};
 
@@ -56,6 +60,8 @@ pub struct ConversasRepositorio {
 struct Interno {
     api: ConversaApi,
     banco: Option<Arc<Banco>>,
+    /// A data da arquivada na cópia local (o servidor guarda a dele; a próxima carga a traz).
+    relogio: Arc<dyn Relogio>,
     /// O usuário da sessão (o ciclo da sessão põe, 2.7).
     usuario: Arc<Estado<Option<i64>>>,
     lista: Estado<Vec<Conversa>>,
@@ -76,6 +82,8 @@ struct Interno {
 enum Pedido {
     /// `PATCH /conversa/fixadas` com a ordem inteira.
     Fixadas(Vec<i64>),
+    /// `PATCH /conversa/arquivada`.
+    Arquivar(ArquivarRequisicao),
 }
 
 impl Pedido {
@@ -83,6 +91,8 @@ impl Pedido {
     fn nome(&self) -> &'static str {
         match self {
             Self::Fixadas(_) => "as fixadas",
+            Self::Arquivar(ArquivarRequisicao { arquivada: true, .. }) => "arquivar",
+            Self::Arquivar(_) => "desarquivar",
         }
     }
 }
@@ -99,12 +109,14 @@ impl ConversasRepositorio {
         api: ConversaApi,
         banco: Option<Arc<Banco>>,
         usuario: Arc<Estado<Option<i64>>>,
+        relogio: Arc<dyn Relogio>,
     ) -> Self {
         let (fila, pedidos) = mpsc::unbounded_channel();
         let repositorio = Self {
             interno: Arc::new(Interno {
                 api,
                 banco: banco.clone(),
+                relogio,
                 usuario,
                 lista: Estado::new(Vec::new()),
                 carregada: Estado::new(false),
@@ -242,6 +254,7 @@ impl ConversasRepositorio {
                 .ordenar_fixadas(&FixadasDto { conversas: ordem })
                 .await
                 .map(drop),
+            Pedido::Arquivar(corpo) => self.interno.api.arquivar_conversa(&corpo).await.map(drop),
         }
     }
 
@@ -258,12 +271,47 @@ impl ConversasRepositorio {
                 return;
             }
         }
+        self.interno.lista.alterar(|lista| ordenar_na_memoria(lista, &ordem));
+    }
+
+    // --- Arquivar (2.11, CON-04) ---
+
+    /// Arquiva (`arquivada`) ou desarquiva a conversa (≈ K `arquivar`; W `arquivarConversa`): na
+    /// hora na cópia local, com a data de agora (arquivar também desfixa, e as fixadas de baixo
+    /// sobem), e o `PATCH /conversa/arquivada` pela fila; se o servidor recusa, o `GET /conversas`
+    /// do fim da fila traz a lista dele de volta, e o erro volta para quem pediu. O pedido vai
+    /// mesmo quando a cópia local já está assim, como no web e no Kotlin (ela pode estar atrasada).
+    pub async fn arquivar(&self, id: i64, arquivada: bool) -> Result<(), ErroApi> {
+        let espera = {
+            let _uma_por_vez = self.interno.mudar.lock().await;
+            let arquivada_em = arquivada.then(|| self.interno.relogio.agora());
+            self.aplicar_arquivada(id, arquivada_em).await;
+            self.na_fila(Pedido::Arquivar(ArquivarRequisicao {
+                conversa: id,
+                arquivada,
+            }))
+        };
+        resposta_da_fila(espera).await
+    }
+
+    /// A arquivada na cópia local: no banco (que também desfixa) ou, sem ele, na lista da memória.
+    async fn aplicar_arquivada(&self, id: i64, arquivada_em: Option<OffsetDateTime>) {
+        if let Some(banco) = self.interno.banco.clone() {
+            let gravou = no_banco(&banco, "arquivada", move |banco| {
+                banco.marcar_arquivada(id, arquivada_em)
+            })
+            .await;
+            if gravou.is_some() {
+                return;
+            }
+        }
+        let ordem = arquivada_em.map(|_| fixadas_ao_desafixar(&self.atuais(), id));
         self.interno.lista.alterar(|lista| {
-            for conversa in lista.iter_mut() {
-                conversa.fixada_ordem = ordem
-                    .iter()
-                    .position(|&id| id == conversa.id)
-                    .and_then(|posicao| i32::try_from(posicao + 1).ok());
+            if let Some(conversa) = lista.iter_mut().find(|c| c.id == id) {
+                conversa.arquivada_em = arquivada_em;
+            }
+            if let Some(ordem) = &ordem {
+                ordenar_na_memoria(lista, ordem);
             }
         });
     }
@@ -390,6 +438,16 @@ async fn enviar_em_ordem(fraco: Weak<Interno>, mut pedidos: mpsc::UnboundedRecei
         }
         // Quem pediu pode já ter desistido de esperar: o pedido foi do mesmo jeito.
         let _ = resposta.send(resultado);
+    }
+}
+
+/// A ordem das fixadas na lista da memória (posição = índice + 1); as outras ficam sem ordem.
+fn ordenar_na_memoria(lista: &mut [Conversa], ordem: &[i64]) {
+    for conversa in lista {
+        conversa.fixada_ordem = ordem
+            .iter()
+            .position(|&id| id == conversa.id)
+            .and_then(|posicao| i32::try_from(posicao + 1).ok());
     }
 }
 

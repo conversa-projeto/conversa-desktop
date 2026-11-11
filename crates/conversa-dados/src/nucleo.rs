@@ -17,6 +17,7 @@ use tokio::sync::{broadcast, watch};
 use tokio::task::JoinHandle;
 
 use crate::autenticacao::AutenticacaoRepositorio;
+use crate::avisos::AvisosDeMensagem;
 use crate::ciclo::CicloDaSessao;
 use crate::contatos::ContatosRepositorio;
 use crate::conversas::ConversasRepositorio;
@@ -150,6 +151,8 @@ struct Interno {
     usuario: Arc<Estado<Option<i64>>>,
     /// A sincronização com o servidor (2.7), quando há banco: ela escreve nele, e a lista segue.
     sincronizacao: Option<SyncManager>,
+    /// A regra dos avisos de mensagem (2.11): sem a sincronização, nenhum aviso.
+    avisos: AvisosDeMensagem,
     /// A recarga da lista sem aviso (2.7, S43).
     recarga: RecargaDaLista,
     /// O fim da sessão: o socket, a sessão e os dados da conta (2.4).
@@ -218,7 +221,17 @@ impl Nucleo {
             config.tempo_real.clone(),
         );
         let usuario: Arc<Estado<Option<i64>>> = Arc::new(Estado::new(None));
-        let conversas = ConversasRepositorio::new(&rt, api.clone(), config.banco.clone(), Arc::clone(&usuario));
+        let relogio = config
+            .relogio
+            .clone()
+            .unwrap_or_else(|| Arc::new(RelogioDoSistema) as Arc<dyn Relogio>);
+        let conversas = ConversasRepositorio::new(
+            &rt,
+            api.clone(),
+            config.banco.clone(),
+            Arc::clone(&usuario),
+            Arc::clone(&relogio),
+        );
         let sincronizacao = config.banco.clone().map(|banco| {
             SyncManager::novo(
                 rt.clone(),
@@ -228,6 +241,11 @@ impl Nucleo {
                 Arc::clone(&usuario),
                 config.sincronizacao.clone(),
             )
+        });
+        // Assinados antes de a sincronização começar: nenhum lote passa sem a regra dos avisos.
+        let avisos = AvisosDeMensagem::new();
+        let tarefas_dos_avisos = sincronizacao.as_ref().map_or_else(Vec::new, |sincronizacao| {
+            avisos.iniciar(&rt, sincronizacao.novas_de_outros().assinar(), conversas.clone())
         });
         if let Some(sincronizacao) = &sincronizacao {
             sincronizacao.iniciar();
@@ -241,10 +259,6 @@ impl Nucleo {
             sincronizacao: sincronizacao.clone(),
         };
         let vencimento = Arc::new(Estado::new(None));
-        let relogio = config
-            .relogio
-            .clone()
-            .unwrap_or_else(|| Arc::new(RelogioDoSistema) as Arc<dyn Relogio>);
         let mut tarefas = vec![
             fim::encerrar_no_401(&rt, aviso_de_sessao.assinar(), encerramento.clone()),
             fim::vigiar_o_vencimento(
@@ -267,6 +281,7 @@ impl Nucleo {
             },
         ));
         tarefas.push(recarga.iniciar());
+        tarefas.extend(tarefas_dos_avisos);
         // A ordem do começo fica no registro (e o teste `instancia_unica` do app confere que a
         // segunda instância sai antes daqui).
         tracing::info!(
@@ -289,6 +304,7 @@ impl Nucleo {
                 conversas,
                 usuario,
                 sincronizacao,
+                avisos,
                 recarga,
                 encerramento,
                 vencimento,
@@ -325,6 +341,11 @@ impl Nucleo {
     /// O tempo real: o socket único do app (1.14).
     pub fn tempo_real(&self) -> &RealtimeClient {
         &self.interno.tempo_real
+    }
+
+    /// Os avisos de mensagem nova e os que fecham (2.11; o toast e o som são da Etapa 5).
+    pub fn avisos(&self) -> &AvisosDeMensagem {
+        &self.interno.avisos
     }
 
     /// A lista de conversas da conta (2.6): segue o banco local; o `atualizar` faz o `GET

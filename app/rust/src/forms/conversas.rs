@@ -2,8 +2,9 @@
 //! os handlers novos (os componentes e o registro ficam em `generated/`).
 //!
 //! A lista de conversas (TODO 2.6, FC-204, CON-01), com o "Pesquisar..." e a "Nova conversa"
-//! (2.9, FC-206, CON-02) e o "Fixar"/"Desafixar" no menu da linha (2.10, FC-207, CON-03),
-//! embutida no `pnlLista` da janela principal quando a conta aparece.
+//! (2.9, FC-206, CON-02), o "Fixar"/"Desafixar" no menu da linha (2.10, FC-207, CON-03) e o
+//! "Arquivar"/"Desarquivar" (2.11, FC-208, CON-04), embutida no `pnlLista` da janela principal
+//! quando a conta aparece.
 //! Quem embute é o `telas::principal::ligacao::mostrar_conta`; o resto da tela está em
 //! `crate::telas::conversas`.
 
@@ -55,7 +56,8 @@ impl FrmConversas {
     }
 
     /// O menu da conversa vai abrir (o clique direito na linha; 2.10, CON-03): "Fixar" ou
-    /// "Desafixar", conforme ela. O resto do menu (o botão no *hover*, o teclado) é da 2.12.
+    /// "Desafixar", conforme ela, e "Arquivar"; na arquivada, só "Desarquivar" (2.11, CON-04, como
+    /// o web). O resto do menu (o botão no *hover*, o teclado) é da 2.12.
     pub fn pmnConversa_popup(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
         let EventArgs::Value(PropValue::Component(Some(origem))) = args else {
             return;
@@ -67,9 +69,12 @@ impl FrmConversas {
                 _ => None,
             });
         self.data.menu = item.map(|item| item.id);
+        let arquivada = item.is_some_and(|item| item.arquivada);
         let fixada = item.is_some_and(|item| item.fixada);
-        self.mniFixar.set_visible(ui, !fixada);
-        self.mniDesafixar.set_visible(ui, fixada);
+        self.mniFixar.set_visible(ui, !arquivada && !fixada);
+        self.mniDesafixar.set_visible(ui, !arquivada && fixada);
+        self.mniArquivar.set_visible(ui, !arquivada);
+        self.mniDesarquivar.set_visible(ui, arquivada);
     }
 
     /// "Fixar": a conversa entra no fim das fixadas.
@@ -83,6 +88,20 @@ impl FrmConversas {
     pub fn mniDesafixar_click(&mut self, _ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let (Some(tela), Some(id)) = (&self.data.tela, self.data.menu) {
             tela.vm.desafixar(id);
+        }
+    }
+
+    /// "Arquivar": a conversa vai para "Arquivadas (N)", desfixada (2.11).
+    pub fn mniArquivar_click(&mut self, _ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let (Some(tela), Some(id)) = (&self.data.tela, self.data.menu) {
+            tela.vm.arquivar(id, true);
+        }
+    }
+
+    /// "Desarquivar": a conversa volta para a lista, sem fixar de novo.
+    pub fn mniDesarquivar_click(&mut self, _ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let (Some(tela), Some(id)) = (&self.data.tela, self.data.menu) {
+            tela.vm.arquivar(id, false);
         }
     }
 

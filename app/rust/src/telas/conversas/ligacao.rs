@@ -480,12 +480,12 @@ pub(crate) fn preencher(ui: &mut Ui, contexto: ContextoDaLinha, linha: Component
 }
 
 /// O menu da conversa (o clique direito; o resto do menu vem na 2.12) e o arraste da fixada.
-/// A arquivada fica sem menu até a 2.11 ("Desarquivar"). Só a fixada sem termo arrasta; as
-/// metades dela recebem as outras fixadas.
+/// A arquivada também tem menu, só com o "Desarquivar" (2.11; quem escolhe os itens é o
+/// `on_popup`). Só a fixada sem termo arrasta; as metades dela recebem as outras fixadas.
 fn ligar_o_menu_e_o_arraste(ui: &mut Ui, l: &ComponentesDaLinha, item: &ItemConversa, contexto: ContextoDaLinha) {
     // Pelo id: o nome do menu não está no escopo da cópia da linha.
     if let Some(base) = ui.control_mut(l.pnl_item.id) {
-        base.set_popup_menu((!item.arquivada).then_some(contexto.menu));
+        base.set_popup_menu(Some(contexto.menu));
     }
     l.pnl_item.set_draggable(ui, item.arrastavel);
     mostrar_o_arraste(ui, l, item, contexto.arraste);

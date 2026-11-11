@@ -186,6 +186,14 @@ pub fn register(ui: &mut Ui) {
         form_handler(FrmConversas::mniDesafixar_click),
     );
     ui.register_handler(
+        "frmConversas.mniArquivar_click",
+        form_handler(FrmConversas::mniArquivar_click),
+    );
+    ui.register_handler(
+        "frmConversas.mniDesarquivar_click",
+        form_handler(FrmConversas::mniDesarquivar_click),
+    );
+    ui.register_handler(
         "frmConversas.lstConversas_bind",
         form_handler(FrmConversas::lstConversas_bind),
     );

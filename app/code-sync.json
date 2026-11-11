@@ -21,9 +21,11 @@
     "frmConfirmacao.form_key_down": 3,
     "frmConversas.edtBusca_change": 1,
     "frmConversas.lstConversas_bind": 2,
+    "frmConversas.mniArquivar_click": 1,
     "frmConversas.mniDesafixar_click": 1,
+    "frmConversas.mniDesarquivar_click": 1,
     "frmConversas.mniFixar_click": 1,
-    "frmConversas.pmnConversa_popup": 1,
+    "frmConversas.pmnConversa_popup": 2,
     "frmEstado.estErro_action": 1,
     "frmExemplo.btnRecarregar_click": 1,
     "frmExemplo.form_close": 1,
@@ -74,7 +76,9 @@
         "frmConfirmacao/frmConfirmacao.on_key_down": "form_key_down",
         "frmConversas/edtBusca.on_change": "edtBusca_change",
         "frmConversas/lstConversas.on_bind": "lstConversas_bind",
+        "frmConversas/mniArquivar.on_click": "mniArquivar_click",
         "frmConversas/mniDesafixar.on_click": "mniDesafixar_click",
+        "frmConversas/mniDesarquivar.on_click": "mniDesarquivar_click",
         "frmConversas/mniFixar.on_click": "mniFixar_click",
         "frmConversas/pmnConversa.on_popup": "pmnConversa_popup",
         "frmEstado/estErro.on_action": "estErro_action",
@@ -190,8 +194,16 @@
           "hash": "65a409a6b6b48d9e",
           "seen": 2
         },
+        "frmConversas.mniArquivar_click": {
+          "hash": "55c1f5d25dd6360b",
+          "seen": 1
+        },
         "frmConversas.mniDesafixar_click": {
           "hash": "a1128660656d90c7",
+          "seen": 1
+        },
+        "frmConversas.mniDesarquivar_click": {
+          "hash": "b348a5ffaca1995a",
           "seen": 1
         },
         "frmConversas.mniFixar_click": {
@@ -199,8 +211,8 @@
           "seen": 1
         },
         "frmConversas.pmnConversa_popup": {
-          "hash": "87e71a960b3fd04e",
-          "seen": 1
+          "hash": "174849675ce91927",
+          "seen": 2
         },
         "frmEstado.estErro_action": {
           "hash": "6789aff7376b5b1c",
@@ -401,7 +413,9 @@
     "lytSoltar",
     "lytTextosItem",
     "memLinhas",
+    "mniArquivar",
     "mniDesafixar",
+    "mniDesarquivar",
     "mniFixar",
     "ntfSessao",
     "pmnConversa",

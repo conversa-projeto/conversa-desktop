@@ -9,10 +9,10 @@
 use serde::de::DeserializeOwned;
 
 use crate::dto::{
-    AlterarDispositivoRequisicao, CadastroDto, CadastroRequisicao, ChamadaPendenteDto, ContatoDto, ConversaCriadaDto,
-    ConversaDto, CriarConversaRequisicao, DispositivoDto, FixadasDto, IncluirMembroRequisicao, LoginRequisicao,
-    LoginResposta, MensagemDto, NovaMensagemDto, PresencaContatoDto, QuantidadeDto, RecursosDto, StatusMensagemDto,
-    UsuarioDto, VinculoConversaDto,
+    AlterarDispositivoRequisicao, ArquivadaResposta, ArquivarRequisicao, CadastroDto, CadastroRequisicao,
+    ChamadaPendenteDto, ContatoDto, ConversaCriadaDto, ConversaDto, CriarConversaRequisicao, DispositivoDto,
+    FixadasDto, IncluirMembroRequisicao, LoginRequisicao, LoginResposta, MensagemDto, NovaMensagemDto,
+    PresencaContatoDto, QuantidadeDto, RecursosDto, StatusMensagemDto, UsuarioDto, VinculoConversaDto,
 };
 use crate::erro::{ErroApi, Rota};
 use crate::http::{ClienteHttp, FalhaHttp, Method, Requisicao};
@@ -131,6 +131,17 @@ impl ConversaApi {
         self.json(
             Rota::Autenticada,
             Requisicao::api(Method::PATCH, "conversa/fixadas").json(corpo),
+        )
+        .await
+    }
+
+    /// `PATCH /conversa/arquivada` (§11.7, a linha 17 do §4): arquiva ou desarquiva, só para mim.
+    /// Arquivar também desfixa; a arquivada não desarquiva sozinha com mensagem nova. Nenhum
+    /// evento sai (como as fixadas, S43).
+    pub async fn arquivar_conversa(&self, corpo: &ArquivarRequisicao) -> Result<ArquivadaResposta, ErroApi> {
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::PATCH, "conversa/arquivada").json(corpo),
         )
         .await
     }

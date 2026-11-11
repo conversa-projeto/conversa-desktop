@@ -48,6 +48,18 @@
             "name": "mniDesafixar",
             "text": "Desafixar",
             "on_click": "mniDesafixar_click"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniArquivar",
+            "text": "Arquivar",
+            "on_click": "mniArquivar_click"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniDesarquivar",
+            "text": "Desarquivar",
+            "on_click": "mniDesarquivar_click"
           }
         ]
       },

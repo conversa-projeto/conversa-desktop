@@ -409,6 +409,16 @@ impl ConversasViewModel {
         });
     }
 
+    /// "Arquivar" (`arquivada`) ou "Desarquivar" no menu (CON-04): na hora, a conversa vai para
+    /// "Arquivadas (N)", desfixada, ou volta para a lista sem fixar (2.11). Pela mesma fila das
+    /// fixadas; no erro, a lista do servidor volta (sem aviso, como o web).
+    pub fn arquivar(&self, id: i64, arquivada: bool) {
+        let conversas = self.nucleo.conversas().clone();
+        self.nucleo.rt().spawn(async move {
+            let _ = conversas.arquivar(id, arquivada).await;
+        });
+    }
+
     /// A fixada `id` solta sobre a fixada `alvo`: antes dela, ou depois com `depois` (a metade de
     /// baixo da linha). Sem mudança, nada vai ao servidor.
     pub fn mover_fixada(&self, id: i64, alvo: i64, depois: bool) {

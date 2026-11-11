@@ -9,6 +9,7 @@
 
 mod atividades;
 mod autenticacao;
+mod avisos;
 mod canais;
 mod ciclo;
 mod contatos;
@@ -26,6 +27,7 @@ mod sistema;
 
 pub use atividades::AtividadesRepositorio;
 pub use autenticacao::{AutenticacaoRepositorio, ErroCadastro};
+pub use avisos::{Aviso, AvisosDeMensagem};
 pub use canais::{CAPACIDADE_EVENTOS, Estado, Eventos};
 pub use contatos::ContatosRepositorio;
 pub use conversas::{ConversasRepositorio, ErroDaDireta};

@@ -510,6 +510,11 @@
   - **Fazer:** `PATCH /conversa/arquivada {conversa, arquivada}`; arquivada não notifica, não toca som, não conta e fecha o toast existente; seção "Arquivadas (N)".
   - **Aceite:** mensagem numa arquivada não gera toast nem som (teste com *fake* + manual).
   - **Ref.:** K `core/model` `ListaConversas.kt`; W `stores/chat.ts`.
+  - **Como ficou (2026-11-11, registro `2026-11-11-05`):**
+    - **O núcleo:** `ConversasRepositorio::arquivar` pela fila da 2.10 (a data de agora e a desfixada na hora, no banco ou na memória; no erro, o `GET /conversas` no fim da fila). A regra fica em `conversa_modelo::aviso`: as conversas que avisam (não a arquivada, nem a aberta com a janela focada), os avisos que fecham e o total sem as arquivadas. O `AvisosDeMensagem` (`Nucleo::avisos()`) passa cada lote da sincronização pela regra e solta `Aviso::Mostrar` (um som por lote) e `Aviso::Fechar` (ao arquivar).
+    - **A tela:** "Arquivar" e "Desarquivar" no `pmnConversa`; na arquivada, só "Desarquivar", como o web. No erro, sem aviso.
+    - **Testes:** 3 de regra, 8 do núcleo (5 do arquivar e 3 dos avisos, pelo socket e pela sincronização) e 2 sem janela; provocações no registro.
+    - **Falta:** o toast e o som que seguem os `Aviso` (Etapa 5); os outros fechamentos (5.5); a conferência à mão depois da Etapa 5 (👤).
 
 - [ ] **FC-209 · Menu da conversa** (CON-05) — P1 · F1 · `app/` · depende de: FC-207, FC-208
   - **Fazer:** clique direito no ponto do clique (recuado para caber), botão "Mais opções" no *hover*, Shift+F10/tecla Menu, Esc fecha; itens "Fixar"/"Desafixar" + "Arquivar"/"Desarquivar" (e "Abrir em nova janela" quando o FC-903 existir); Enter/Espaço no item abre a conversa.
