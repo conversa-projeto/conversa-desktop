@@ -17,10 +17,13 @@ use tokio::sync::{broadcast, watch};
 use tokio::task::JoinHandle;
 
 use crate::autenticacao::AutenticacaoRepositorio;
+use crate::ciclo::CicloDaSessao;
 use crate::conversas::ConversasRepositorio;
 use crate::fim::{ConfigDoVencimento, Encerramento};
+use crate::recarga::{ConfigDaRecarga, RecargaDaLista};
 use crate::servidor::{ServidorRepositorio, TrocaDeServidor};
 use crate::sessao::{MotivoDoFim, SessaoRepositorio};
+use crate::sincronizacao::{ConfigSincronizacao, SyncManager};
 use crate::sistema::reagir_ao_sistema;
 use crate::{Estado, ciclo, fim};
 
@@ -55,6 +58,10 @@ pub struct ConfigDoNucleo {
     pub relogio: Option<Arc<dyn Relogio>>,
     /// O aviso antes do `exp` e a conferência da hora (2.4).
     pub vencimento: ConfigDoVencimento,
+    /// Os tempos da sincronização (o *debounce* do WS 2).
+    pub sincronizacao: ConfigSincronizacao,
+    /// A recarga da lista ao focar a janela e de 2 em 2 min (2.7, o contorno da S43).
+    pub recarga: ConfigDaRecarga,
 }
 
 impl ConfigDoNucleo {
@@ -138,14 +145,20 @@ struct Interno {
     tempo_real: RealtimeClient,
     /// A lista de conversas (2.6).
     conversas: ConversasRepositorio,
+    /// O usuário da sessão (o ciclo da sessão põe, 2.7).
+    usuario: Arc<Estado<Option<i64>>>,
+    /// A sincronização com o servidor (2.7), quando há banco: ela escreve nele, e a lista segue.
+    sincronizacao: Option<SyncManager>,
+    /// A recarga da lista sem aviso (2.7, S43).
+    recarga: RecargaDaLista,
     /// O fim da sessão: o socket, a sessão e os dados da conta (2.4).
     encerramento: Encerramento,
     /// O `exp` do token quando falta pouco para ele (o aviso da 2.4).
     vencimento: Arc<Estado<Option<OffsetDateTime>>>,
     /// A tarefa que reage aos eventos do sistema (1.18), se alguém os ligou.
     sistema: Mutex<Option<JoinHandle<()>>>,
-    /// As tarefas que vivem com o núcleo: o fim pelo 401 e pelo vencimento (2.4) e o ciclo da
-    /// sessão (2.3, se o `main` deu o aparelho).
+    /// As tarefas que vivem com o núcleo: o fim pelo 401 e pelo vencimento (2.4), o ciclo da
+    /// sessão (2.3, 2.7) e a recarga periódica da lista (2.7).
     tarefas: Vec<JoinHandle<()>>,
 }
 
@@ -164,10 +177,11 @@ impl Nucleo {
     /// Monta o núcleo sobre o runtime `rt` (o `tokio` *multi-thread* do `main`, doc 07 D7): o
     /// servidor salvo, o TLS do sistema, **um** cliente HTTP, que lê o servidor e o token a cada
     /// requisição, e **um** socket do tempo real, que reconecta quando o servidor muda e fecha
-    /// antes de tudo quando a sessão expira (ainda desligado: quem liga é o ciclo da sessão, 2.7). A
-    /// sessão guardada volta aqui, com o token dela nas requisições (2.2), e, com o
-    /// [`ConfigDoNucleo::aparelho`], o ciclo da sessão manda o computador a cada sessão nova (2.3).
-    /// O 401 e o `exp` do token acabam com a sessão (2.4, `crate::fim`).
+    /// antes de tudo quando a sessão expira. A sessão guardada volta aqui, com o token dela nas
+    /// requisições (2.2). O ciclo da sessão liga o socket com o token de cada sessão e o desliga no
+    /// fim (2.7) e, com o [`ConfigDoNucleo::aparelho`], manda o computador a cada sessão nova
+    /// (2.3). Com o banco, a sincronização mantém o banco em dia pelo socket (2.7), e a lista segue
+    /// o banco. O 401 e o `exp` do token acabam com a sessão (2.4, `crate::fim`).
     pub fn montar(rt: Handle, config: ConfigDoNucleo) -> Result<Nucleo, ErroDoNucleo> {
         let servidor = ServidorRepositorio::carregar(config.preferencias.clone());
         let tls = Tls::do_sistema().map_err(|erro| ErroDoNucleo::Tls(erro.to_string()))?;
@@ -203,11 +217,27 @@ impl Nucleo {
             config.tempo_real.clone(),
         );
         let conversas = ConversasRepositorio::new(api.clone(), config.banco.clone());
+        let usuario: Arc<Estado<Option<i64>>> = Arc::new(Estado::new(None));
+        let sincronizacao = config.banco.clone().map(|banco| {
+            SyncManager::novo(
+                rt.clone(),
+                api.clone(),
+                tempo_real.clone(),
+                banco,
+                Arc::clone(&usuario),
+                config.sincronizacao.clone(),
+            )
+        });
+        if let Some(sincronizacao) = &sincronizacao {
+            sincronizacao.iniciar();
+        }
+        let recarga = RecargaDaLista::new(rt.clone(), conversas.clone(), sessao.clone(), config.recarga);
         let encerramento = Encerramento {
             sessao: sessao.clone(),
             tempo_real: tempo_real.clone(),
             banco: config.banco.clone(),
             conversas: conversas.clone(),
+            sincronizacao: sincronizacao.clone(),
         };
         let vencimento = Arc::new(Estado::new(None));
         let relogio = config
@@ -225,9 +255,17 @@ impl Nucleo {
                 config.vencimento,
             ),
         ];
-        if let Some(aparelho) = config.aparelho.clone() {
-            tarefas.push(ciclo::iniciar(&rt, sessao.assinar(), autenticacao.clone(), aparelho));
-        }
+        tarefas.push(ciclo::iniciar(
+            &rt,
+            sessao.assinar(),
+            CicloDaSessao {
+                autenticacao: autenticacao.clone(),
+                aparelho: config.aparelho.clone(),
+                tempo_real: tempo_real.clone(),
+                usuario: Arc::clone(&usuario),
+            },
+        ));
+        tarefas.push(recarga.iniciar());
         // A ordem do começo fica no registro (e o teste `instancia_unica` do app confere que a
         // segunda instância sai antes daqui).
         tracing::info!(
@@ -248,6 +286,9 @@ impl Nucleo {
                 api,
                 tempo_real,
                 conversas,
+                usuario,
+                sincronizacao,
+                recarga,
                 encerramento,
                 vencimento,
                 sistema: Mutex::new(None),
@@ -289,6 +330,29 @@ impl Nucleo {
     /// /conversas`.
     pub fn conversas(&self) -> &ConversasRepositorio {
         &self.interno.conversas
+    }
+
+    /// A sincronização com o servidor (2.7), quando há banco: os eventos do socket, a
+    /// ressincronização a cada conexão, a presença, os contatos e as atividades.
+    pub fn sincronizacao(&self) -> Option<&SyncManager> {
+        self.interno.sincronizacao.as_ref()
+    }
+
+    /// O usuário da sessão (`None` sem sessão).
+    pub fn usuario(&self) -> watch::Receiver<Option<i64>> {
+        self.interno.usuario.assinar()
+    }
+
+    /// A janela ganhou o foco: a lista vem de novo, sem aviso (2.7, o contorno da S43), se a última
+    /// recarga não foi agora há pouco.
+    pub fn janela_focada(&self) {
+        self.interno.recarga.janela_focada();
+    }
+
+    /// A janela está à mostra (`false`: escondida na bandeja, 2.19). Só à mostra a lista vem de
+    /// novo a cada 2 min (2.7, S43).
+    pub fn definir_janela_visivel(&self, visivel: bool) {
+        self.interno.recarga.definir_janela_visivel(visivel);
     }
 
     /// O aviso de sessão expirada (o 401 de uma requisição que levou o token, o tipo 0 do socket).
@@ -343,11 +407,15 @@ impl Nucleo {
     }
 
     /// Reage aos eventos do sistema (1.18, `crate::sistema`): o socket reabre na hora ao retomar, ao
-    /// desbloquear e quando a rede volta, e cada evento vai ao registro. Chamar de novo troca a
-    /// fonte. O desbloqueio com o socket aberto ressincroniza quando o `SyncManager` entrar no
-    /// núcleo (Etapa 2); até lá, quem o tem usa o [`reagir_ao_sistema`].
+    /// desbloquear e quando a rede volta, e cada evento vai ao registro. Com o banco, o desbloqueio
+    /// com o socket aberto ressincroniza (2.7). Chamar de novo troca a fonte.
     pub fn ouvir_o_sistema(&self, eventos: broadcast::Receiver<EventoDoSistema>) {
-        let tarefa = reagir_ao_sistema(&self.interno.rt, eventos, self.interno.tempo_real.clone(), None);
+        let tarefa = reagir_ao_sistema(
+            &self.interno.rt,
+            eventos,
+            self.interno.tempo_real.clone(),
+            self.interno.sincronizacao.clone(),
+        );
         let antiga = self
             .interno
             .sistema

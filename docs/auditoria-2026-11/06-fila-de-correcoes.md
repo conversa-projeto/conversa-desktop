@@ -479,6 +479,12 @@
   - **Fazer:** WS 2, 3, 40 e 61, envio e leitura atualizam sem *spinner*; conversa que o usuário deixou sai da lista; contorno da S43: recarregar `GET /conversas` ao focar a janela e a cada ~2 min com ela visível.
   - **Aceite:** mensagem e leitura feitas no web aparecem na lista em ≤ 2 s com o socket aberto; fixar no web aparece no desktop ao focar a janela.
   - **Ref.:** doc 08 S43; K `core/data` `ConversasRepositorio.kt`.
+  - **Como ficou (2026-11-10, registro `2026-11-10-16`):**
+    - **O socket** é do ciclo da sessão (`conversa-dados/src/ciclo.rs`): liga com o token de cada sessão, reabre com outro token e desliga no fim.
+    - **A sincronização** (`SyncManager`) entrou no núcleo, com o banco: a ressincronização a cada conexão e os WS 2, 3 e 40 trazem a lista de novo, pelo banco, sem *spinner*; quem não veio sai. O 61 só mexe nas atividades, como no web e no Kotlin.
+    - **O contorno da S43** (`conversa-dados/src/recarga.rs`): o foco da janela (`on_activate` do `frmPrincipal`), se a última recarga tem mais de 10 s, e a cada 2 min com a janela à mostra. Minimizada, a recarga continua (IR-35).
+    - **Testes:** 4 do núcleo e 1 de tela sem janela; 6 provocações pegas.
+    - **Falta:** a conferência com o web (⚠️ outra conta, 👤); o envio e a leitura (Etapa 3); a faixa sem tempo real e a D14 (2.17).
 
 - [ ] **FC-206 · Filtro e "Nova conversa"** (CON-02) — P1 · F1 · `app/` · depende de: FC-204, FC-210
   - **Fazer:** "Pesquisar..." filtrando a lista; arquivadas com etiqueta; seção "Nova conversa" com os contatos sem direta.

@@ -88,6 +88,15 @@ impl FrmPrincipal {
         }
     }
 
+    /// A janela ganhou o foco (2.7, o contorno da S43 no doc 08: o servidor não avisa o que a
+    /// própria conta fez em outro aparelho). A lista de conversas vem de novo, sem aviso, se a
+    /// última recarga não foi agora há pouco; o núcleo decide, longe da thread da tela.
+    pub fn form_activate(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(nucleo) = telas::nucleo(ui) {
+            nucleo.janela_focada();
+        }
+    }
+
     /// Clique num botão da barra (os cinco usam este handler): mostra a seção dele. O botão já
     /// marcado continua marcado (o `mostrar_secao` marca de novo).
     pub fn btnSecao_click(&mut self, ui: &mut Ui, sender: ComponentId, _args: &EventArgs) {

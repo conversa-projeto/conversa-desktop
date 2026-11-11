@@ -32,6 +32,7 @@
     "frmLogin.edtUsuario_change": 1,
     "frmPrincipal.btnSairDaConta_click": 1,
     "frmPrincipal.btnSecao_click": 1,
+    "frmPrincipal.form_activate": 1,
     "frmPrincipal.form_show": 3,
     "frmPrincipal.trayIcone_click": 2,
     "frmPrincipal.trayIcone_menu": 2,
@@ -85,6 +86,7 @@
         "frmPrincipal/btnChat.on_click": "btnSecao_click",
         "frmPrincipal/btnConfiguracoes.on_click": "btnSecao_click",
         "frmPrincipal/btnSairDaConta.on_click": "btnSairDaConta_click",
+        "frmPrincipal/frmPrincipal.on_activate": "form_activate",
         "frmPrincipal/frmPrincipal.on_show": "form_show",
         "frmPrincipal/trayIcone.on_click": "trayIcone_click",
         "frmPrincipal/trayIcone.on_menu": "trayIcone_menu",
@@ -222,6 +224,10 @@
         },
         "frmPrincipal.btnSecao_click": {
           "hash": "3d0212eab0a5c582",
+          "seen": 1
+        },
+        "frmPrincipal.form_activate": {
+          "hash": "73b9ee2258c714fd",
           "seen": 1
         },
         "frmPrincipal.form_show": {

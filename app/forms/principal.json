@@ -6,6 +6,7 @@
     "caption": "Conversa",
     "remember_placement": true,
     "on_show": "form_show",
+    "on_activate": "form_activate",
     "width": 1100,
     "height": 720,
     "min_width": 720,

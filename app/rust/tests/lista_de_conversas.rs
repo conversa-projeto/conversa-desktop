@@ -279,6 +279,54 @@ fn o_erro_da_carga_mostra_tentar_de_novo_e_ele_carrega_de_novo() {
 }
 
 #[test]
+fn focar_a_janela_traz_a_lista_de_novo_sem_aviso() {
+    // 2.7 (FC-205, S43): o que a conta fez em outro aparelho não chega pelo socket; o foco da
+    // janela traz a lista de novo, sem o "Carregando", e dois focos seguidos não repetem o pedido.
+    let rt = runtime();
+    let servidor = rt.block_on(ServidorHttpFalso::subir());
+    let pasta = tempfile::tempdir().expect("pasta");
+    let pedidos = Arc::new(AtomicUsize::new(0));
+    let contador = Arc::clone(&pedidos);
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, move || {
+        if contador.fetch_add(1, Ordering::SeqCst) == 0 {
+            RespostaFalsa::json(200, &fixtures::ler("conversas-casos.json"))
+        } else {
+            // No outro aparelho, a pessoa saiu das outras e a equipe mudou de nome.
+            RespostaFalsa::json(
+                200,
+                r#"[{"id":42,"descricao":"Equipe nova","tipo":2,"mensagens_sem_visualizar":0}]"#,
+            )
+        }
+    });
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    abrir_principal(ui);
+    assert!(esperar(ui, |ui| linhas(ui).len() == 3), "a lista: {:?}", linhas(ui));
+    assert_eq!(pedidos.load(Ordering::SeqCst), 1, "mostrar a janela não recarrega");
+
+    let principal = ui.find_path("frmPrincipal").expect("form principal");
+    ui.fire(principal, "on_activate", &EventArgs::None);
+    let com_aviso = std::cell::Cell::new(false);
+    let nova = |ui: &Ui| {
+        com_aviso.set(com_aviso.get() || painel(ui).is_some());
+        linhas(ui) == ["Equipe nova | Sem mensagens | grupo"]
+    };
+    assert!(esperar(ui, nova), "a lista nova: {:?}", linhas(ui));
+    assert!(!com_aviso.get(), "a recarga não mostra o painel de estado");
+    assert_eq!(pedidos.load(Ordering::SeqCst), 2);
+
+    // Trocar de janela de novo logo em seguida não pede a lista outra vez.
+    ui.fire(principal, "on_activate", &EventArgs::None);
+    ui.fire(principal, "on_activate", &EventArgs::None);
+    let fim = Instant::now() + Duration::from_millis(300);
+    while Instant::now() < fim {
+        ui.process_posted();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(pedidos.load(Ordering::SeqCst), 2);
+}
+
+#[test]
 fn sair_da_conta_tira_a_lista() {
     let rt = runtime();
     let servidor = rt.block_on(ServidorHttpFalso::subir());

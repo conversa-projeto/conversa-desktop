@@ -22,9 +22,11 @@ use conversa_modelo::Segredo;
 use conversa_modelo::sessao::Sessao;
 use conversa_rede::http::ConfigHttp;
 use conversa_rede::tempo_real::{AbrirSocket, EstadoConexao};
-use conversa_rede::{ErroApi, RealtimeClient, ServerConfig, Token};
+use conversa_rede::{ErroApi, RealtimeClient, ServerConfig};
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
-use conversa_testes::{RelogioControlado, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures};
+use conversa_testes::{
+    RelogioControlado, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures, sincronizacao_vazia,
+};
 use time::OffsetDateTime;
 use time::macros::datetime;
 
@@ -81,6 +83,8 @@ fn montar(pasta: &Path, socket: Option<&Arc<SocketFalso>>) -> Montagem {
 }
 
 fn usar_o_servidor(nucleo: &Nucleo, servidor: &ServidorHttpFalso) {
+    // Com o banco, o socket conectado ressincroniza (2.7): esses pedidos não tomam a fila.
+    servidor.despachar(sincronizacao_vazia);
     let config = ServerConfig::a_partir_de(&servidor.url("/")).expect("endereço");
     nucleo.servidor().salvar(config).expect("servidor salvo");
 }
@@ -169,9 +173,13 @@ async fn o_401_fecha_o_socket_acaba_a_sessao_e_apaga_os_dados_da_conta() {
     usar_o_servidor(&m.nucleo, &servidor);
     let sessao = entrar(&m.nucleo, &servidor).await;
     guardar_um_rascunho(&m.banco);
-    m.nucleo.tempo_real().conectar(Token::new(sessao.token.valor()));
+    // O ciclo da sessão liga o socket com o token do login (2.7).
     let mut conexao = socket.proxima().await;
-    let _login_do_socket = conexao.texto().await;
+    let login_do_socket = conexao.texto().await;
+    assert!(
+        login_do_socket.contains(sessao.token.valor()),
+        "o socket entra com o token da sessão"
+    );
     esperar_o_socket(m.nucleo.tempo_real(), EstadoConexao::Conectado).await;
 
     servidor.responder(RespostaFalsa::json(401, r#"{"error":"Token inválido ou expirado"}"#));
@@ -224,9 +232,13 @@ async fn sair_da_conta_fecha_o_socket_e_apaga_tudo_menos_o_dispositivo() {
     usar_o_servidor(&m.nucleo, &servidor);
     let sessao = entrar(&m.nucleo, &servidor).await;
     guardar_um_rascunho(&m.banco);
-    m.nucleo.tempo_real().conectar(Token::new(sessao.token.valor()));
+    // O ciclo da sessão liga o socket com o token do login (2.7).
     let mut conexao = socket.proxima().await;
-    let _login_do_socket = conexao.texto().await;
+    let login_do_socket = conexao.texto().await;
+    assert!(
+        login_do_socket.contains(sessao.token.valor()),
+        "o socket entra com o token da sessão"
+    );
     esperar_o_socket(m.nucleo.tempo_real(), EstadoConexao::Conectado).await;
 
     m.nucleo.sair_da_conta().await;
@@ -247,8 +259,15 @@ async fn sair_da_conta_fecha_o_socket_e_apaga_tudo_menos_o_dispositivo() {
         Some("ana.souza"),
         "o login digitado fica para o campo"
     );
-    // Sem rota de saída e sem o `token_fcm` para limpar: nada vai ao servidor além do login.
-    assert_eq!(servidor.recebidas().len(), 1);
+    // Sem rota de saída e sem o `token_fcm` para limpar: nada vai ao servidor além do login e
+    // das leituras da ressincronização.
+    let escritas: Vec<_> = servidor
+        .recebidas()
+        .into_iter()
+        .filter(|r| r.metodo != "GET")
+        .map(|r| format!("{} {}", r.metodo, r.caminho()))
+        .collect();
+    assert_eq!(escritas, ["POST /api/login"]);
     // O token não vai mais nas requisições.
     servidor.responder(RespostaFalsa::json(200, r#"["enviar"]"#));
     let _ = m.nucleo.api().minhas_permissoes().await;

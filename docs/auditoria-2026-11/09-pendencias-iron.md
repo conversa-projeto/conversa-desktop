@@ -1,4 +1,4 @@
-# 09 — Pendências do Iron para o Conversa (IR-01 … IR-34)
+# 09 — Pendências do Iron para o Conversa (IR-01 … IR-35)
 
 **Data:** 2026-11-08 · **Base:** doc 04 desta pasta e `apoio/I1`–`I4` · **Iron:** `db6f961`.
 **Decisão do responsável (2026-11-08):** o que faltar no Iron pode ser feito **no próprio Iron**, sempre numa worktree nova: `C:\Users\danie\Desktop\GIT\iron-conversa` (branch `iron-conversa`, criada em 2026-11-08 a partir do `db6f961`). A árvore principal do Iron (`C:\Users\danie\Desktop\GIT\iron`) não é tocada: outras sessões trabalham lá.
@@ -60,6 +60,7 @@
 
 | IR-33 🆕 | `Button.link` do tema base com a borda do botão (o link aparece numa caixa) | P3 | `iron-core` (`theme.rs`) | — (contorno pronto na 2.2) | o estilo `text` (sem borda) no "Trocar" do login (`forms/login/login.json`) |
 | IR-34 🆕 | `EmptyState` com o título numa linha só (não quebra): a mensagem longa sai cortada num painel estreito | P3 | `iron-controls-base` (`feedback.rs`) | — (contorno pronto na 2.6) | título curto e a mensagem no `text`, que quebra (`TextosDoEstado::erro`, `app/rust/src/componentes/estado.rs`) |
+| IR-35 🆕 | O `Form` não avisa nem diz quando a janela está minimizada ou encoberta (o `document.visibilityState` do web): só há o foco (`on_activate`/`on_deactivate`) | P3 | `iron-platform-winit` (`lib.rs`), `iron-controls-base` (`basic.rs`, os eventos do `Form`) | — (contorno pronto na 2.7) | a recarga periódica da lista segue com a janela minimizada; só a bandeja (2.19) a para (`Nucleo::definir_janela_visivel`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -215,6 +216,12 @@ Achado na captura do erro da lista de conversas (registro `2026-11-10-15`). Nada
 - Contorno: o `TextosDoEstado` ganhou o `erro` (título curto); com ele, a mensagem vai para o `text` (`PainelDeEstado::erro_com_titulo`). A lista usa "Erro ao carregar"; as outras telas seguem com a mensagem no título.
 - **Pronto quando:** o título do `EmptyState` quebra linha (e a altura das caixas acompanha o texto); o app volta à mensagem no título, e a captura `lista-erro` sai inteira.
 
+### IR-35 · P3 · O `Form` não diz se a janela está minimizada 🆕 (TODO 2.7, 2026-11-10)
+Achado na 2.7 (registro `2026-11-10-16`). Nada bloqueia: o app tem o contorno.
+- O contorno da S43 recarrega a lista a cada ~2 min com a janela à mostra (o web olha o `document.visibilityState`). O `Form` do Iron tem o `on_activate`/`on_deactivate`, que vêm do foco (`iron-platform-winit`, `lib.rs`, `WindowEvent::Focused`), mas nenhum evento nem consulta para a janela minimizada ou encoberta. O `winit` sabe (`is_minimized`, `WindowEvent::Occluded`), e o Iron só usa isso por dentro (os diálogos com a dona minimizada).
+- Contorno: o núcleo recebe a visibilidade do app (`Nucleo::definir_janela_visivel`), que começa à mostra; a bandeja (2.19) a desliga ao esconder a janela. Minimizada, a lista segue vindo de novo a cada 2 min (um `GET /conversas`, sem mexer na tela).
+- **Pronto quando:** o `Form` tem os eventos de minimizar e restaurar (ou um evento de visibilidade com o estado) e a consulta `minimized`, no desktop; o app para a recarga com a janela minimizada.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -227,4 +234,4 @@ Achado na captura do erro da lista de conversas (registro `2026-11-10-15`). Nada
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
-9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34.
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35.

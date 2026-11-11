@@ -40,6 +40,7 @@ pub mod conversas;
 pub fn register(ui: &mut Ui) {
     ui.register_form_class("frmPrincipal", FrmPrincipal::bind);
     ui.register_handler("frmPrincipal.form_show", form_handler(FrmPrincipal::form_show));
+    ui.register_handler("frmPrincipal.form_activate", form_handler(FrmPrincipal::form_activate));
     ui.register_handler(
         "frmPrincipal.trayIcone_click",
         form_handler(FrmPrincipal::trayIcone_click),

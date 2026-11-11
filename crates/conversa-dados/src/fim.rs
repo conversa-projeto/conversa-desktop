@@ -37,6 +37,7 @@ use tokio::task::JoinHandle;
 use crate::Estado;
 use crate::conversas::ConversasRepositorio;
 use crate::sessao::{MotivoDoFim, SessaoRepositorio};
+use crate::sincronizacao::SyncManager;
 
 /// Quanto antes do `exp` o aviso aparece e de quanto em quanto a hora é conferida.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,6 +65,9 @@ pub(crate) struct Encerramento {
     pub(crate) banco: Option<Arc<Banco>>,
     /// A lista de conversas da tela (2.6): some com os dados da conta.
     pub(crate) conversas: ConversasRepositorio,
+    /// A sincronização (2.7): o que ela guarda só na memória (a presença, as atividades, as
+    /// chamadas pendentes) some também.
+    pub(crate) sincronizacao: Option<SyncManager>,
 }
 
 impl Encerramento {
@@ -76,6 +80,9 @@ impl Encerramento {
         self.sessao.encerrar(motivo).await;
         self.apagar_os_dados_da_conta().await;
         self.conversas.limpar();
+        if let Some(sincronizacao) = &self.sincronizacao {
+            sincronizacao.limpar();
+        }
     }
 
     async fn apagar_os_dados_da_conta(&self) {

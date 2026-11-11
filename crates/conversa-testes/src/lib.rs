@@ -35,7 +35,7 @@ mod socket_falso;
 
 pub use registro_capturado::RegistroCapturado;
 pub use relogio::RelogioControlado;
-pub use servidor_http::{RequisicaoRecebida, RespostaFalsa, ServidorHttpFalso};
+pub use servidor_http::{RequisicaoRecebida, RespostaFalsa, ServidorHttpFalso, sincronizacao_vazia};
 pub use servidor_lento::{DEMORA_DO_SERVIDOR_LENTO, ServidorLento};
 pub use sistema_falso::SistemaFalso;
 pub use socket_falso::{ConexaoFalsa, PRAZO_DO_SOCKET_FALSO, SocketFalso};
