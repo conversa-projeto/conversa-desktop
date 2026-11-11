@@ -317,7 +317,9 @@ async fn a_sessao_guardada_que_ja_venceu_acaba_ao_abrir() {
     let m = montar(pasta.path(), None);
     esperar_que("a sessão vencida acabar", || m.nucleo.sessao().atual().is_none()).await;
     assert_eq!(m.nucleo.sessao().ultimo_fim(), Some(MotivoDoFim::Expirou));
-    assert!(!cofre_tem_sessao(pasta.path()));
+    // A sessão some antes (a tela vai para o login) e o cofre é apagado logo depois, em outra
+    // thread: com a máquina ocupada, ele ainda pode estar lá na hora do `None`.
+    esperar_que("o cofre ser apagado", || !cofre_tem_sessao(pasta.path())).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
