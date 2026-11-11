@@ -560,6 +560,16 @@
   - **Fazer:** painel à direita aberto pelo avatar do grupo no cabeçalho: renomear (`PATCH /conversa {id, descricao}`); participantes com bolinha e "(você)"; adicionar; remover com `DELETE /conversa/usuario?id=<conversa_usuario_id>` (**não** o `usuario_id`); "Sair do grupo"; anexos do grupo (FC-809).
   - **Aceite:** remover um membro some no web; teste do mapeamento `conversa_usuario_id`.
   - **Ref.:** K `feature/conversas` `membros/Membros.kt`; W `components/ChatHeader.vue`.
+  - **Como ficou (2026-11-11, registro `2026-11-11-08`):**
+    - **O núcleo:** o `ConversasRepositorio` traz os `membros` pelo nome, com o id do vínculo, e tem o `renomear_grupo`, o `adicionar_membro` e o `sair_do_grupo`. Este último tira o **meu vínculo** (o `meu_vinculo`, e não o meu id), e a conversa some da lista na hora.
+    - **A tela:** o `frmDadosDoGrupo`, embutido à direita da conversa e aberto pelo "Dados do grupo" do menu da linha (só no grupo), um de cada vez. Ele tem o nome com o "Renomear" (e o Enter), os participantes pelo nome com "(você)", o "Adicionar pessoas" com a busca, e o "Sair do grupo" com a confirmação do Kotlin. Os participantes vêm de novo a cada WS 40 do grupo, e o painel fecha quando o grupo sai da lista e no fim da sessão.
+    - **Sem o "Remover" dos outros:** o servidor só aceita o próprio vínculo (S15), como no Kotlin.
+    - **Testes:** 2 do modelo, 5 do núcleo, 3 do ViewModel e 5 sem janela. As provocações e o `verificar.ps1` ficaram para a volta da pausa.
+    - **Falta:**
+      - abrir pelo avatar no cabeçalho do chat (Etapa 3);
+      - a bolinha da presença (2.15, FC-213);
+      - os anexos do grupo (FC-809);
+      - 👤 a conferência com o web.
 
 - [ ] **FC-213 · Presença dos contatos** (PRE-01, PRE-02) — P0 · F1 · `conversa-modelo`, `conversa-dados`, `app/` · depende de: FC-112, FC-113
   - **Fazer:** `GET /contatos/presenca` ao conectar + WS 60 `{usuario_id, online, estado, visto_em}` (guardar o último `visto_em`; `null` não apaga; chega também o meu próprio estado); bolinha verde (ativo) e amarela (ausente, proposta de `cores.md`) na lista, no cabeçalho, nos contatos e no painel do grupo; só contatos de conversa direta.

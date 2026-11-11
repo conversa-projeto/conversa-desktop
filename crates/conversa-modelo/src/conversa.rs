@@ -99,6 +99,17 @@ pub struct MembroConversa {
     pub avatar_url: Option<UrlAssinada>,
 }
 
+/// Os membros pelo nome, sem diferenciar acentos nem maiúsculas (o servidor manda sem ordem; ≈ K
+/// `membros`, que ordena pelo nome). Nomes iguais ficam na ordem do usuário.
+pub fn ordenar_membros(membros: &mut [MembroConversa]) {
+    membros.sort_by_cached_key(|m| (crate::lista::normalizar_busca(&m.nome), m.usuario_id));
+}
+
+/// O meu vínculo com a conversa (o que o "Sair do grupo" tira), entre os `membros`.
+pub fn meu_vinculo(membros: &[MembroConversa], eu: i64) -> Option<i64> {
+    membros.iter().find(|m| m.usuario_id == eu).map(|m| m.vinculo_id)
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -134,5 +145,35 @@ mod testes {
         assert_eq!(TipoConversa::de(2), TipoConversa::Grupo);
         assert_eq!(TipoConversa::de(9), TipoConversa::Direta);
         assert_eq!(TipoConversa::Grupo.codigo(), 2);
+    }
+
+    fn membro(vinculo_id: i64, usuario_id: i64, nome: &str) -> MembroConversa {
+        MembroConversa {
+            vinculo_id,
+            usuario_id,
+            nome: nome.into(),
+            avatar_url: None,
+        }
+    }
+
+    #[test]
+    fn os_membros_pelo_nome_sem_acento_nem_maiuscula() {
+        let mut membros = vec![
+            membro(31, 7, "bruno"),
+            membro(32, 8, "Ângela"),
+            membro(33, 9, "Carla"),
+            membro(34, 10, "Ana"),
+            membro(35, 6, "bruno"),
+        ];
+        ordenar_membros(&mut membros);
+        let ordem: Vec<_> = membros.iter().map(|m| m.vinculo_id).collect();
+        assert_eq!(ordem, [34, 32, 35, 31, 33]);
+    }
+
+    #[test]
+    fn o_meu_vinculo_e_o_id_da_linha_e_nao_o_do_usuario() {
+        let membros = [membro(31, 8, "Bruno"), membro(32, 7, "Ana")];
+        assert_eq!(meu_vinculo(&membros, 7), Some(32));
+        assert_eq!(meu_vinculo(&membros, 9), None);
     }
 }

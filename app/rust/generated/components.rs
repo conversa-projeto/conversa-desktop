@@ -40,3 +40,4 @@ include!("components/forms/login.rs");
 include!("components/forms/cadastro.rs");
 include!("components/forms/conversas.rs");
 include!("components/forms/criar_grupo.rs");
+include!("components/forms/dados_do_grupo.rs");

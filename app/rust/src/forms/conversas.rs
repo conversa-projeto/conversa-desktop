@@ -74,10 +74,28 @@ impl FrmConversas {
         self.data.menu = item.map(|item| item.id);
         let arquivada = item.is_some_and(|item| item.arquivada);
         let fixada = item.is_some_and(|item| item.fixada);
+        let grupo = item.is_some_and(|item| item.grupo);
         self.mniFixar.set_visible(ui, !arquivada && !fixada);
         self.mniDesafixar.set_visible(ui, !arquivada && fixada);
         self.mniArquivar.set_visible(ui, !arquivada);
         self.mniDesarquivar.set_visible(ui, arquivada);
+        self.mniDadosDoGrupo.set_visible(ui, grupo);
+    }
+
+    /// "Dados do grupo" (só no grupo): o painel à direita (2.14). Na Etapa 3, ele também abre pelo
+    /// avatar do grupo no cabeçalho do chat.
+    pub fn mniDadosDoGrupo_click(
+        &mut self,
+        ui: &mut Ui,
+        _sender: ComponentId,
+        _args: &EventArgs,
+    ) -> Result<(), String> {
+        let (Some(id), Some(nucleo)) = (self.data.menu, crate::telas::nucleo(ui)) else {
+            return Ok(());
+        };
+        crate::telas::dados_do_grupo::ligacao::abrir(ui, &nucleo, id)
+            .map(drop)
+            .map_err(|erro| erro.to_string())
     }
 
     /// "Fixar": a conversa entra no fim das fixadas.

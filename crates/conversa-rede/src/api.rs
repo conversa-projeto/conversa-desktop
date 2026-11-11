@@ -9,10 +9,10 @@
 use serde::de::DeserializeOwned;
 
 use crate::dto::{
-    AlterarDispositivoRequisicao, ArquivadaResposta, ArquivarRequisicao, CadastroDto, CadastroRequisicao,
-    ChamadaPendenteDto, ContatoDto, ConversaCriadaDto, ConversaDto, CriarConversaRequisicao, DispositivoDto,
-    FixadasDto, IncluirMembroRequisicao, LoginRequisicao, LoginResposta, MensagemDto, NovaMensagemDto,
-    PresencaContatoDto, QuantidadeDto, RecursosDto, StatusMensagemDto, UsuarioDto, VinculoConversaDto,
+    AlterarConversaRequisicao, AlterarDispositivoRequisicao, ArquivadaResposta, ArquivarRequisicao, CadastroDto,
+    CadastroRequisicao, ChamadaPendenteDto, ContatoDto, ConversaCriadaDto, ConversaDto, CriarConversaRequisicao,
+    DispositivoDto, FixadasDto, IncluirMembroRequisicao, LoginRequisicao, LoginResposta, MembroDto, MensagemDto,
+    NovaMensagemDto, PresencaContatoDto, QuantidadeDto, RecursosDto, StatusMensagemDto, UsuarioDto, VinculoConversaDto,
 };
 use crate::erro::{ErroApi, Rota};
 use crate::http::{ClienteHttp, FalhaHttp, Method, Requisicao};
@@ -122,6 +122,33 @@ impl ConversaApi {
             Requisicao::api(Method::PUT, "conversa/usuario").json(corpo),
         )
         .await
+    }
+
+    /// `GET /conversa/usuarios?conversa=` (§11.4): os membros, sem ordem. O `id` de cada um é o
+    /// do vínculo `conversa_usuario` (o que o `DELETE` pede), e não o do usuário. Quem não é
+    /// membro recebe a lista vazia, sem erro.
+    pub async fn membros(&self, conversa_id: i64) -> Result<Vec<MembroDto>, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "conversa/usuarios").consulta("conversa", conversa_id);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
+    /// `PATCH /conversa` (§11, a linha 13 do §4): o nome, a imagem ou o emoji do grupo. Só um
+    /// membro muda (403); o servidor não recusa o nome vazio (quem chama confere). Os outros
+    /// membros recebem o WS 40. Volta a linha da conversa.
+    pub async fn alterar_conversa(&self, corpo: &AlterarConversaRequisicao) -> Result<ConversaCriadaDto, ErroApi> {
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::PATCH, "conversa").json(corpo),
+        )
+        .await
+    }
+
+    /// `DELETE /conversa/usuario?id=` (§11.4): tira o vínculo `id` (o `id` do
+    /// [`MembroDto`], **não** o `usuario_id`). Hoje o servidor só aceita o próprio vínculo, o
+    /// "Sair do grupo" (S15): o de outra pessoa volta 403. Nenhum evento sai.
+    pub async fn remover_vinculo(&self, vinculo_id: i64) -> Result<VinculoConversaDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::DELETE, "conversa/usuario").consulta("id", vinculo_id);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
     }
 
     /// `PATCH /conversa/fixadas` (§11, a linha 16 do §4): a ordem completa das minhas fixadas

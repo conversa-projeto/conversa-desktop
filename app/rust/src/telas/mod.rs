@@ -24,6 +24,7 @@
 pub mod cadastro;
 pub mod conversas;
 pub mod criar_grupo;
+pub mod dados_do_grupo;
 mod estado;
 pub mod exemplo;
 pub mod login;

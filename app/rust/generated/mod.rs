@@ -38,6 +38,9 @@ pub mod conversas;
 #[path = "../src/forms/criar_grupo.rs"]
 pub mod criar_grupo;
 
+#[path = "../src/forms/dados_do_grupo.rs"]
+pub mod dados_do_grupo;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -201,6 +204,10 @@ pub fn register(ui: &mut Ui) {
         form_handler(FrmConversas::mniDesarquivar_click),
     );
     ui.register_handler(
+        "frmConversas.mniDadosDoGrupo_click",
+        form_handler(FrmConversas::mniDadosDoGrupo_click),
+    );
+    ui.register_handler(
         "frmConversas.lstConversas_bind",
         form_handler(FrmConversas::lstConversas_bind),
     );
@@ -224,5 +231,42 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmCriarGrupo.lstMembros_bind",
         form_handler(FrmCriarGrupo::lstMembros_bind),
+    );
+    ui.register_form_class("frmDadosDoGrupo", FrmDadosDoGrupo::bind);
+    ui.register_handler(
+        "frmDadosDoGrupo.btnFechar_click",
+        form_handler(FrmDadosDoGrupo::btnFechar_click),
+    );
+    ui.register_handler(
+        "frmDadosDoGrupo.btnRenomear_click",
+        form_handler(FrmDadosDoGrupo::btnRenomear_click),
+    );
+    ui.register_handler(
+        "frmDadosDoGrupo.edtNome_change",
+        form_handler(FrmDadosDoGrupo::edtNome_change),
+    );
+    ui.register_handler(
+        "frmDadosDoGrupo.edtNome_key_down",
+        form_handler(FrmDadosDoGrupo::edtNome_key_down),
+    );
+    ui.register_handler(
+        "frmDadosDoGrupo.btnAdicionar_click",
+        form_handler(FrmDadosDoGrupo::btnAdicionar_click),
+    );
+    ui.register_handler(
+        "frmDadosDoGrupo.edtBuscaContato_change",
+        form_handler(FrmDadosDoGrupo::edtBuscaContato_change),
+    );
+    ui.register_handler(
+        "frmDadosDoGrupo.lstCandidatos_bind",
+        form_handler(FrmDadosDoGrupo::lstCandidatos_bind),
+    );
+    ui.register_handler(
+        "frmDadosDoGrupo.btnSairDoGrupo_click",
+        form_handler(FrmDadosDoGrupo::btnSairDoGrupo_click),
+    );
+    ui.register_handler(
+        "frmDadosDoGrupo.lstMembros_bind",
+        form_handler(FrmDadosDoGrupo::lstMembros_bind),
     );
 }

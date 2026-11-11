@@ -12,12 +12,16 @@
     "len": 1056
   },
   "rust/frmConversas": {
-    "nanos": 1794397830299500900,
-    "len": 5549
+    "nanos": 1794399623635825800,
+    "len": 6204
   },
   "rust/frmCriarGrupo": {
-    "nanos": 1794397825101561500,
+    "nanos": 1794398230637000000,
     "len": 2982
+  },
+  "rust/frmDadosDoGrupo": {
+    "nanos": 1794399572014414000,
+    "len": 4843
   },
   "rust/frmEstado": {
     "nanos": 1794245119592203700,

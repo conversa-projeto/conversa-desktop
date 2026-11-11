@@ -73,6 +73,12 @@
             "name": "mniDesarquivar",
             "text": "Desarquivar",
             "on_click": "mniDesarquivar_click"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniDadosDoGrupo",
+            "text": "Dados do grupo",
+            "on_click": "mniDadosDoGrupo_click"
           }
         ]
       },

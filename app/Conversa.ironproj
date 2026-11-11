@@ -53,6 +53,11 @@
       "name": "frmCriarGrupo",
       "file": "forms/criar_grupo/criar_grupo.json",
       "auto_create": false
+    },
+    {
+      "name": "frmDadosDoGrupo",
+      "file": "forms/dados_do_grupo/dados_do_grupo.json",
+      "auto_create": false
     }
   ],
   "theme": "themes/conversa-claro.json",

@@ -7,7 +7,10 @@
 //! lista fica só na memória.
 //!
 //! A conversa direta (2.8, CON-06): [`ConversasRepositorio::obter_ou_criar_direta`]. O grupo
-//! (2.13, CON-07): [`ConversasRepositorio::criar_grupo`] e [`ConversasRepositorio::completar_grupo`]. Fixar,
+//! (2.13, CON-07): [`ConversasRepositorio::criar_grupo`] e [`ConversasRepositorio::completar_grupo`]. Os
+//! dados do grupo (2.14, CON-08): [`ConversasRepositorio::membros`],
+//! [`ConversasRepositorio::renomear_grupo`], [`ConversasRepositorio::adicionar_membro`] e
+//! [`ConversasRepositorio::sair_do_grupo`]. Fixar,
 //! desafixar e reordenar as fixadas (2.10, CON-03): [`ConversasRepositorio::fixar`],
 //! [`ConversasRepositorio::desafixar`] e [`ConversasRepositorio::mover_fixada`]. Arquivar e
 //! desarquivar (2.11, CON-04): [`ConversasRepositorio::arquivar`].
@@ -24,9 +27,12 @@ use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use conversa_banco::{Banco, ConversaEntidade, Tabela};
 use conversa_modelo::Relogio;
-use conversa_modelo::conversa::Conversa;
+use conversa_modelo::conversa::{Conversa, MembroConversa, ordenar_membros};
 use conversa_modelo::lista::{direta_com, fixadas, fixadas_ao_desafixar, fixadas_ao_fixar, fixadas_ao_mover};
-use conversa_rede::dto::{ArquivarRequisicao, CriarConversaRequisicao, FixadasDto, IncluirMembroRequisicao};
+use conversa_rede::dto::{
+    AlterarConversaRequisicao, ArquivarRequisicao, CriarConversaRequisicao, FixadasDto, IncluirMembroRequisicao,
+    MembroDto,
+};
 use conversa_rede::{ConversaApi, ErroApi};
 use time::OffsetDateTime;
 use tokio::runtime::Handle;
@@ -473,6 +479,95 @@ impl ConversasRepositorio {
         // O grupo já existe: a recarga que falha não o desfaz (o erro já foi ao registro).
         let _ = self.atualizar().await;
         Ok(conversa_id)
+    }
+
+    // --- Dados do grupo (2.14, CON-08) ---
+
+    /// Os membros da conversa, pelo nome (`GET /conversa/usuarios`; ≈ K `membros`; W
+    /// `carregarUsuariosConversa`). O servidor manda sem ordem; o Kotlin ordena pelo nome, e aqui
+    /// também. Cada um leva o id do vínculo (o que o "Sair do grupo" tira).
+    pub async fn membros(&self, conversa_id: i64) -> Result<Vec<MembroConversa>, ErroApi> {
+        let lista = self.interno.api.membros(conversa_id).await.inspect_err(|erro| {
+            tracing::info!(
+                conversa = conversa_id,
+                "os membros não vieram: {}",
+                erro.para_registro()
+            );
+        })?;
+        let mut membros: Vec<MembroConversa> = lista.into_iter().map(MembroDto::para_modelo).collect();
+        ordenar_membros(&mut membros);
+        Ok(membros)
+    }
+
+    /// Renomeia o grupo (`PATCH /conversa {id, descricao}`; ≈ K `renomear`; W `renomearGrupo`),
+    /// com o nome sem os espaços, e recarrega a lista. Devolve o nome que o servidor guardou.
+    /// Quem chama confere o nome vazio (o servidor aceitaria).
+    pub async fn renomear_grupo(&self, conversa_id: i64, nome: &str) -> Result<String, ErroApi> {
+        let nome = nome.trim().to_owned();
+        let alterada = self
+            .interno
+            .api
+            .alterar_conversa(&AlterarConversaRequisicao {
+                id: conversa_id,
+                descricao: Some(nome.clone()),
+                ..AlterarConversaRequisicao::default()
+            })
+            .await
+            .inspect_err(|erro| {
+                tracing::info!(
+                    conversa = conversa_id,
+                    "o grupo não foi renomeado: {}",
+                    erro.para_registro()
+                );
+            })?;
+        // O nome novo já vale no servidor: a recarga que falha não o desfaz.
+        let _ = self.atualizar().await;
+        Ok(alterada.descricao.unwrap_or(nome))
+    }
+
+    /// Põe a pessoa no grupo (`PUT /conversa/usuario`; ≈ K `adicionarMembro`; W
+    /// `adicionarMembroGrupo`). A lista das conversas não muda; quem mostra os membros os pede de
+    /// novo.
+    pub async fn adicionar_membro(&self, conversa_id: i64, usuario_id: i64) -> Result<(), ErroApi> {
+        self.interno
+            .api
+            .incluir_membro(&IncluirMembroRequisicao {
+                conversa_id,
+                usuario_id,
+            })
+            .await
+            .map(|_| ())
+            .inspect_err(|erro| {
+                tracing::info!(conversa = conversa_id, "o membro não entrou: {}", erro.para_registro());
+            })
+    }
+
+    /// Sai do grupo (`DELETE /conversa/usuario?id=<vínculo>`; ≈ K `sair`; S15): `meu_vinculo` é
+    /// o id do **meu vínculo** (o `vinculo_id` do [`MembroConversa`]), e não o meu id. A conversa
+    /// some da lista na hora (como o Kotlin, que a apaga do Room), e a lista é recarregada.
+    pub async fn sair_do_grupo(&self, conversa_id: i64, meu_vinculo: i64) -> Result<(), ErroApi> {
+        self.interno
+            .api
+            .remover_vinculo(meu_vinculo)
+            .await
+            .inspect_err(|erro| {
+                tracing::info!(conversa = conversa_id, "não saiu do grupo: {}", erro.para_registro());
+            })?;
+        match self.interno.banco.clone() {
+            Some(banco) => {
+                no_banco(&banco, "sair do grupo", move |banco| {
+                    banco.remover_conversa(conversa_id)
+                })
+                .await;
+            }
+            None => {
+                let sem_ela = self.atuais().into_iter().filter(|c| c.id != conversa_id).collect();
+                self.interno.lista.definir(sem_ela);
+            }
+        }
+        // A conversa já saiu da lista: a recarga que falha não a traz de volta.
+        let _ = self.atualizar().await;
+        Ok(())
     }
 
     /// O fim da sessão (2.4): a lista some (o banco já foi apagado) e a próxima sessão começa

@@ -1,0 +1,353 @@
+//! O painel "Dados do grupo" no form (`forms/dados_do_grupo/dados_do_grupo.json`): embutir o
+//! `frmDadosDoGrupo` à direita da conversa (o `lytConversa` da janela principal), um de cada vez, e
+//! mostrar nele o estado do [`super::DadosDoGrupoViewModel`]. Os handlers ficam no
+//! `src/forms/dados_do_grupo.rs`.
+//!
+//! As duas listas (os participantes e o "Adicionar pessoas") são como as outras do app: as linhas
+//! são cópias do modelo desenhado dentro da `VirtualList`, e os componentes de uma linha são
+//! achados pelo nome dentro dela. A linha do contato recebe o foco pelo Tab; o clique, o Enter e o
+//! Espaço nela põem a pessoa no grupo.
+
+use conversa_dados::Nucleo;
+use iron::controls::VirtualList;
+use iron::prelude::*;
+
+use super::{
+    CandidatoNaTela, CargaDosMembros, DadosDoGrupoViewModel, EstadoDoPainel, EventoDoPainel, MembroNaTela,
+    MensagemDoPainel, SemCandidatos,
+};
+use crate::componentes::avatar;
+use crate::componentes::dialogos::{self, Confirmacao};
+use crate::componentes::estado::PainelDeEstado;
+use crate::generated::{FrmDadosDoGrupo, FrmDadosDoGrupoComponents, FrmPrincipal, Label, Panel};
+use crate::telas::Ponte;
+
+/// O avatar do grupo, no alto do painel.
+const AVATAR_DO_GRUPO: &str = "avtGrupo";
+/// O avatar no modelo da linha do participante (e nas cópias).
+const AVATAR_DO_PARTICIPANTE: &str = "avtParticipante";
+/// O avatar no modelo da linha do contato do "Adicionar pessoas".
+const AVATAR_DO_CANDIDATO: &str = "avtCandidato";
+
+/// O que fica no `Data` do form enquanto ele vive (cai com ele).
+pub(crate) struct Tela {
+    pub(crate) vm: DadosDoGrupoViewModel,
+    _ponte: Ponte,
+}
+
+/// O painel aberto e o grupo dele (no `Ui`, como o diálogo aberto dos `dialogos`).
+#[derive(Default)]
+struct PainelAberto(Option<(ComponentId, i64)>);
+
+/// O painel aberto agora, se houver: o form e o grupo dele.
+pub fn aberto(ui: &Ui) -> Option<(FrmDadosDoGrupoComponents, i64)> {
+    let (form, conversa_id) = ui.extension_ref::<PainelAberto>().and_then(|p| p.0)?;
+    let c = FrmDadosDoGrupo::components_of(ui, form)?;
+    Some((c, conversa_id))
+}
+
+/// Abre o painel do grupo `conversa_id` à direita da conversa. O do mesmo grupo já aberto fica
+/// (só recebe o foco); o de outro grupo dá lugar a este. Devolve o form do painel.
+pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<ComponentId, iron::Error> {
+    if let Some((c, id)) = aberto(ui) {
+        if id == conversa_id {
+            ui.set_focus(c.edtNome.id);
+            return Ok(c.form.id);
+        }
+        fechar(ui);
+    }
+    let Some(principal) = FrmPrincipal::components(ui) else {
+        return Err(iron::tr("O painel do grupo não abriu.").into());
+    };
+    let c = FrmDadosDoGrupo::create_in(ui, principal.lytConversa.id)?;
+    c.form.set_align(ui, "right");
+    if let Err(erro) = por_os_avatares(ui, &c) {
+        ui.free(c.form.id);
+        return Err(erro);
+    }
+    let estado_dos_membros = match PainelDeEstado::embutir(ui, c.pnlEstadoMembros.id) {
+        Ok(painel) => painel,
+        Err(erro) => {
+            ui.free(c.form.id);
+            return Err(erro);
+        }
+    };
+    let vm = DadosDoGrupoViewModel::new(nucleo.clone(), conversa_id);
+    c.edtNome.set_text(ui, vm.formulario().nome);
+    let form = c.form.id;
+    let mut ponte = Ponte::new(ui, form, nucleo.rt().clone());
+    ponte.estado(vm.estado(), move |ui, estado| {
+        mostrar(ui, c, estado_dos_membros, estado);
+    });
+    ponte.eventos(vm.eventos(), move |ui, evento| ao_evento(ui, c, evento));
+    ui.with_form::<FrmDadosDoGrupo>(form, move |frm, _| {
+        frm.data.tela = Some(Tela { vm, _ponte: ponte });
+    });
+    ui.extension::<PainelAberto>().0 = Some((form, conversa_id));
+    ui.set_focus(c.edtNome.id);
+    Ok(form)
+}
+
+/// Fecha o painel aberto (o X, a saída do grupo, o grupo que sumiu, o fim da sessão). Fora de um
+/// handler do próprio painel: o X fecha pelo [`Poster`](iron::core::Poster), depois do clique.
+pub fn fechar(ui: &mut Ui) {
+    if let Some((form, _)) = ui.extension::<PainelAberto>().0.take()
+        && ui.contains(form)
+    {
+        ui.free(form);
+    }
+}
+
+/// O avatar do app nos três lugares dele: o do grupo e os dos modelos das linhas, antes de as
+/// listas fazerem as cópias.
+fn por_os_avatares(ui: &mut Ui, c: &FrmDadosDoGrupoComponents) -> Result<(), iron::Error> {
+    for (lugar, nome) in [
+        (c.lytAvatarGrupo.id, AVATAR_DO_GRUPO),
+        (c.lytAvatarParticipante.id, AVATAR_DO_PARTICIPANTE),
+        (c.lytAvatarCandidato.id, AVATAR_DO_CANDIDATO),
+    ] {
+        let id = ui.create(avatar::CLASSE, Some(lugar))?;
+        ui.set_name(id, nome)?;
+        if let Some(base) = ui.control_mut(id) {
+            base.set_align(Align::Client);
+            base.set_hit_test(false);
+        }
+    }
+    Ok(())
+}
+
+/// O estado do ViewModel na tela (a ponte chama, na thread da tela).
+fn mostrar(ui: &mut Ui, c: FrmDadosDoGrupoComponents, estado_dos_membros: PainelDeEstado, estado: EstadoDoPainel) {
+    if let Some(grupo) = &estado.grupo
+        && let Some(id) = ui.find_in(c.lytAvatarGrupo.id, AVATAR_DO_GRUPO)
+        && let Some(a) = ui.get_mut::<avatar::AvatarConversa>(id)
+    {
+        a.display_name = grupo.titulo.clone();
+        a.emoji = grupo.emoji.clone().unwrap_or_default();
+    }
+    c.edtNome.set_enabled(ui, !estado.renomeando);
+    c.btnRenomear.set_enabled(ui, estado.pode_renomear);
+    c.btnRenomear.set_text(ui, texto_do_renomear(&estado));
+    c.lblParticipantes
+        .set_text(ui, texto_de_participantes(estado.membros.len()));
+    c.btnSairDoGrupo.set_enabled(ui, estado.pode_sair && !estado.saindo);
+    c.btnSairDoGrupo.set_text(ui, texto_do_sair(&estado));
+    mostrar_a_mensagem(ui, &c, estado.mensagem.as_ref());
+    mostrar_os_participantes(ui, &c, estado_dos_membros, &estado);
+    mostrar_o_adicionar(ui, &c, &estado);
+    ui.invalidate();
+}
+
+fn mostrar_a_mensagem(ui: &mut Ui, c: &FrmDadosDoGrupoComponents, mensagem: Option<&MensagemDoPainel>) {
+    let (sucesso, erro) = match mensagem {
+        Some(MensagemDoPainel::Renomeado) => (Some(iron::tr("Grupo renomeado com sucesso.")), None),
+        Some(MensagemDoPainel::Adicionado) => (Some(iron::tr("Participante adicionado com sucesso.")), None),
+        Some(MensagemDoPainel::Erro(texto)) => (None, Some(texto.clone())),
+        None => (None, None),
+    };
+    c.pnlSucesso.set_visible(ui, sucesso.is_some());
+    c.lblSucesso.set_text(ui, sucesso.unwrap_or_default());
+    c.pnlErro.set_visible(ui, erro.is_some());
+    c.lblErro.set_text(ui, erro.unwrap_or_default());
+}
+
+fn mostrar_os_participantes(
+    ui: &mut Ui,
+    c: &FrmDadosDoGrupoComponents,
+    estado_dos_membros: PainelDeEstado,
+    estado: &EstadoDoPainel,
+) {
+    let com_lista = match &estado.carga {
+        CargaDosMembros::Carregando => {
+            estado_dos_membros.carregando(ui, "");
+            false
+        }
+        CargaDosMembros::Erro(texto) => {
+            let form = c.form.id;
+            let tentar: crate::componentes::estado::TentarDeNovo = std::rc::Rc::new(move |ui: &mut Ui| {
+                ui.with_form::<FrmDadosDoGrupo>(form, |frm, _| {
+                    if let Some(tela) = &frm.data.tela {
+                        tela.vm.carregar();
+                    }
+                });
+            });
+            estado_dos_membros.erro(ui, texto, Some(tentar));
+            false
+        }
+        CargaDosMembros::Pronta(_) if estado.membros.is_empty() => {
+            estado_dos_membros.vazio(ui, &iron::tr("Nenhum membro"), "", "user");
+            false
+        }
+        CargaDosMembros::Pronta(_) => {
+            estado_dos_membros.esconder(ui);
+            true
+        }
+    };
+    c.pnlEstadoMembros.set_visible(ui, !com_lista);
+    c.lstMembros.set_visible(ui, com_lista);
+    let quantos = i64::try_from(estado.membros.len()).unwrap_or(i64::MAX);
+    let membros = estado.membros.clone();
+    ui.with_form::<FrmDadosDoGrupo>(c.form.id, move |frm, _| frm.data.membros = membros);
+    c.lstMembros.set_item_count(ui, quantos);
+    VirtualList::refresh(ui, c.lstMembros.id);
+}
+
+fn mostrar_o_adicionar(ui: &mut Ui, c: &FrmDadosDoGrupoComponents, estado: &EstadoDoPainel) {
+    c.pnlAdicionar.set_visible(ui, estado.adicionar_aberto);
+    let vazio = estado.sem_candidatos.map(|motivo| match motivo {
+        SemCandidatos::NenhumEncontrado => iron::tr("Nenhum contato encontrado"),
+        SemCandidatos::TodosNoGrupo => iron::tr("Todos os contatos já estão no grupo"),
+    });
+    c.lblSemCandidatos.set_visible(ui, vazio.is_some());
+    c.lblSemCandidatos.set_text(ui, vazio.unwrap_or_default());
+    c.lstCandidatos.set_visible(ui, !estado.candidatos.is_empty());
+    let quantos = i64::try_from(estado.candidatos.len()).unwrap_or(i64::MAX);
+    let candidatos = estado.candidatos.clone();
+    let adicionando = estado.adicionando;
+    ui.with_form::<FrmDadosDoGrupo>(c.form.id, move |frm, _| {
+        frm.data.candidatos = candidatos;
+        frm.data.adicionando = adicionando;
+    });
+    c.lstCandidatos.set_item_count(ui, quantos);
+    // O "Adicionando..." muda sem mudar a quantidade: as linhas à vista são preenchidas de novo.
+    VirtualList::refresh(ui, c.lstCandidatos.id);
+}
+
+/// O que acontece uma vez no painel (a ponte chama, na thread da tela).
+fn ao_evento(ui: &mut Ui, c: FrmDadosDoGrupoComponents, evento: EventoDoPainel) {
+    match evento {
+        EventoDoPainel::Renomeado(nome) => c.edtNome.set_text(ui, nome),
+        EventoDoPainel::BuscaLimpa => c.edtBuscaContato.set_text(ui, ""),
+        EventoDoPainel::Saiu | EventoDoPainel::Sumiu => {
+            if aberto(ui).is_some_and(|(aberto, _)| aberto.form.id == c.form.id) {
+                fechar(ui);
+            }
+        }
+    }
+}
+
+/// "Renomear", ou "Salvando..." enquanto vai.
+pub fn texto_do_renomear(estado: &EstadoDoPainel) -> String {
+    if estado.renomeando {
+        iron::tr("Salvando...")
+    } else {
+        iron::tr("Renomear")
+    }
+}
+
+/// "Sair do grupo", ou "Saindo..." enquanto vai.
+pub fn texto_do_sair(estado: &EstadoDoPainel) -> String {
+    if estado.saindo {
+        iron::tr("Saindo...")
+    } else {
+        iron::tr("Sair do grupo")
+    }
+}
+
+/// "1 participante" ou "N participantes" (o web põe sempre o plural).
+pub fn texto_de_participantes(quantos: usize) -> String {
+    if quantos == 1 {
+        iron::tr("1 participante")
+    } else {
+        iron::tr_with("{0} participantes", &[&quantos.to_string()])
+    }
+}
+
+/// O "Adicionar pessoas" (do handler do botão): abre ou fecha a lista, com a busca vazia; aberta,
+/// o foco vai à busca (web).
+pub fn alternar_adicionar(ui: &mut Ui, c: &FrmDadosDoGrupoComponents, vm: &DadosDoGrupoViewModel) {
+    let abrir = !c.pnlAdicionar.visible(ui);
+    c.edtBuscaContato.set_text(ui, "");
+    vm.alternar_adicionar();
+    c.pnlAdicionar.set_visible(ui, abrir);
+    if abrir {
+        ui.set_focus(c.edtBuscaContato.id);
+    }
+}
+
+/// A confirmação do "Sair do grupo" (o texto do Kotlin), com o botão vermelho e o foco no
+/// "Cancelar"; o "Sair do grupo" dela tira o meu vínculo.
+pub fn confirmar_a_saida(ui: &mut Ui, form: ComponentId) -> Result<(), iron::Error> {
+    let confirmacao = Confirmacao::new(
+        iron::tr("Sair do grupo"),
+        iron::tr("Você deixa de receber as mensagens deste grupo e só volta se alguém adicionar você de novo."),
+    )
+    .confirmar_com(iron::tr("Sair do grupo"))
+    .perigosa();
+    dialogos::confirmar(ui, confirmacao, move |ui, sim| {
+        if sim {
+            ui.with_form::<FrmDadosDoGrupo>(form, |frm, _| {
+                if let Some(tela) = &frm.data.tela {
+                    tela.vm.sair();
+                }
+            });
+        }
+    })
+    .map(drop)
+}
+
+/// Preenche a linha do participante: o nome, com "(você)" no meu, e o avatar.
+pub(crate) fn preencher_participante(ui: &mut Ui, linha: ComponentId, membro: &MembroNaTela) {
+    let (Some(lbl), Some(avatar_id)) = (
+        ui.find_in(linha, "lblParticipante"),
+        ui.find_in(linha, AVATAR_DO_PARTICIPANTE),
+    ) else {
+        tracing::warn!("a linha do participante não tem os componentes do modelo");
+        return;
+    };
+    let nome = if membro.voce {
+        iron::tr_with("{0} (você)", &[&membro.nome])
+    } else {
+        membro.nome.clone()
+    };
+    Label { id: lbl }.set_text(ui, nome);
+    // A inicial (como o web). A foto chega na Etapa 4, e a presença na 2.15.
+    if let Some(a) = ui.get_mut::<avatar::AvatarConversa>(avatar_id) {
+        a.display_name = membro.nome.clone();
+        a.emoji = String::new();
+    }
+}
+
+/// Preenche a linha do contato do "Adicionar pessoas". O clique, o Enter e o Espaço são ligados a
+/// cada preenchimento: a cópia não leva as closures do modelo, e o novo substitui o anterior.
+pub(crate) fn preencher_candidato(ui: &mut Ui, form: ComponentId, linha: ComponentId, candidato: &CandidatoNaTela) {
+    let (Some(pnl), Some(lbl), Some(adicionando), Some(avatar_id)) = (
+        ui.find_in(linha, "pnlCandidato"),
+        ui.find_in(linha, "lblCandidato"),
+        ui.find_in(linha, "lblAdicionando"),
+        ui.find_in(linha, AVATAR_DO_CANDIDATO),
+    ) else {
+        tracing::warn!("a linha do contato não tem os componentes do modelo");
+        return;
+    };
+    Label { id: lbl }.set_text(ui, candidato.nome.as_str());
+    Label { id: adicionando }.set_visible(ui, candidato.adicionando);
+    if let Some(a) = ui.get_mut::<avatar::AvatarConversa>(avatar_id) {
+        a.display_name = candidato.nome.clone();
+        a.emoji = String::new();
+    }
+    let id = candidato.id;
+    let painel = Panel { id: pnl };
+    ui.on(painel.id, "on_click", move |ui, _, _| adicionar(ui, form, id));
+    ui.on(painel.id, "on_key_down", move |ui, _, args| {
+        if let EventArgs::Key(tecla) = args
+            && matches!(tecla.key, Key::Space | Key::Enter)
+            && !tecla.repeat
+        {
+            adicionar(ui, form, id);
+            ui.reply("handled", true);
+        }
+    });
+}
+
+/// Põe o contato `id` no grupo; com alguém entrando, nada (a lista fica travada).
+fn adicionar(ui: &mut Ui, form: ComponentId, id: i64) {
+    ui.with_form::<FrmDadosDoGrupo>(form, move |frm, _| {
+        if frm.data.adicionando {
+            return;
+        }
+        if let Some(tela) = &frm.data.tela {
+            tela.vm.adicionar(id);
+        }
+    });
+}

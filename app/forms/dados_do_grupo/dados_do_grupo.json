@@ -1,0 +1,339 @@
+{
+  "iron": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmDadosDoGrupo",
+    "width": 320,
+    "height": 600,
+    "fill": "superficie",
+    "children": [
+      {
+        "class": "Panel",
+        "name": "pnlDivisorPainel",
+        "width": 1,
+        "align": "left",
+        "fill": "divisor_lista",
+        "stroke_width": 0,
+        "radius": 0
+      },
+      {
+        "class": "Layout",
+        "name": "lytCabecalho",
+        "height": 52,
+        "align": "top",
+        "padding": [16, 10, 10, 10],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFechar",
+            "text": "",
+            "icon": "close",
+            "icon_size": 16,
+            "hint": "Fechar",
+            "width": 32,
+            "align": "right",
+            "style": "mais_opcoes",
+            "on_click": "btnFechar_click"
+          },
+          {
+            "class": "Label",
+            "name": "lblTitulo",
+            "text": "Dados do grupo",
+            "align": "client",
+            "v_align": "center",
+            "style": "heading"
+          }
+        ]
+      },
+      {
+        "class": "Layout",
+        "name": "lytAvatarGrupo",
+        "height": 72,
+        "align": "top",
+        "margins": [124, 4, 124, 12],
+        "hit_test": false
+      },
+      {
+        "class": "Layout",
+        "name": "lytNome",
+        "height": 32,
+        "align": "top",
+        "margins": [16, 0, 16, 12],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnRenomear",
+            "text": "Renomear",
+            "width": 96,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "accent",
+            "enabled": false,
+            "on_click": "btnRenomear_click"
+          },
+          {
+            "class": "Edit",
+            "name": "edtNome",
+            "placeholder": "Nome do grupo",
+            "max_length": 100,
+            "align": "client",
+            "on_change": "edtNome_change",
+            "on_key_down": "edtNome_key_down"
+          }
+        ]
+      },
+      {
+        "class": "Layout",
+        "name": "lytParticipantes",
+        "height": 32,
+        "align": "top",
+        "margins": [16, 0, 12, 4],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnAdicionar",
+            "text": "Adicionar pessoas",
+            "icon": "plus",
+            "icon_size": 14,
+            "width": 156,
+            "align": "right",
+            "style": "flat",
+            "on_click": "btnAdicionar_click"
+          },
+          {
+            "class": "Label",
+            "name": "lblParticipantes",
+            "text": "",
+            "align": "client",
+            "v_align": "center",
+            "font_size": 12,
+            "bold": true,
+            "text_color": "texto_secundario"
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlAdicionar",
+        "height": 228,
+        "align": "top",
+        "margins": [16, 0, 16, 8],
+        "fill": "transparent",
+        "stroke_width": 1,
+        "border_color": "divisor",
+        "radius": 6,
+        "padding": 1,
+        "visible": false,
+        "children": [
+          {
+            "class": "Edit",
+            "name": "edtBuscaContato",
+            "placeholder": "Buscar contato...",
+            "align": "top",
+            "margins": [8, 8, 8, 4],
+            "on_change": "edtBuscaContato_change"
+          },
+          {
+            "class": "Label",
+            "name": "lblSemCandidatos",
+            "text": "",
+            "align": "top",
+            "height": 36,
+            "margins": [12, 0, 12, 0],
+            "v_align": "center",
+            "text_color": "texto_secundario",
+            "visible": false
+          },
+          {
+            "class": "VirtualList",
+            "name": "lstCandidatos",
+            "align": "client",
+            "item_height": 44,
+            "on_bind": "lstCandidatos_bind",
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlLinhaCandidato",
+                "width": 286,
+                "height": 44,
+                "fill": "transparent",
+                "stroke_width": 0,
+                "radius": 0,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlCandidato",
+                    "align": "client",
+                    "style": "item_lista",
+                    "padding": [10, 6, 10, 6],
+                    "cursor": "pointer",
+                    "can_focus": true,
+                    "tab_stop": true,
+                    "children": [
+                      {
+                        "class": "Layout",
+                        "name": "lytAvatarCandidato",
+                        "width": 32,
+                        "align": "left",
+                        "margins": [0, 0, 8, 0],
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblAdicionando",
+                        "text": "Adicionando...",
+                        "width": 96,
+                        "align": "right",
+                        "v_align": "center",
+                        "h_align": "trailing",
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "hit_test": false,
+                        "visible": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblCandidato",
+                        "text": "",
+                        "align": "client",
+                        "v_align": "center",
+                        "font_size": 14,
+                        "trimming": "character",
+                        "text_color": "texto_primario",
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Layout",
+        "name": "lytSair",
+        "height": 36,
+        "align": "bottom",
+        "margins": [16, 8, 16, 16],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnSairDoGrupo",
+            "text": "Sair do grupo",
+            "icon": "logout",
+            "icon_size": 16,
+            "align": "client",
+            "style": "perigo",
+            "enabled": false,
+            "on_click": "btnSairDoGrupo_click"
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlErro",
+        "fill": "danger_soft",
+        "stroke_width": 0,
+        "radius": 8,
+        "align": "bottom",
+        "margins": [16, 8, 16, 0],
+        "padding": [8, 4],
+        "visible": false,
+        "auto_size": true,
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblErro",
+            "wrap": true,
+            "color": "erro",
+            "align": "top",
+            "auto_size": true
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlSucesso",
+        "fill": "success_soft",
+        "stroke_width": 0,
+        "radius": 8,
+        "align": "bottom",
+        "margins": [16, 8, 16, 0],
+        "padding": [8, 4],
+        "visible": false,
+        "auto_size": true,
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblSucesso",
+            "wrap": true,
+            "color": "online",
+            "align": "top",
+            "auto_size": true
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlMembros",
+        "align": "client",
+        "margins": [16, 0, 16, 0],
+        "fill": "transparent",
+        "stroke_width": 0,
+        "radius": 0,
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlEstadoMembros",
+            "align": "client",
+            "fill": "transparent",
+            "stroke_width": 0,
+            "radius": 0
+          },
+          {
+            "class": "VirtualList",
+            "name": "lstMembros",
+            "align": "client",
+            "item_height": 44,
+            "visible": false,
+            "on_bind": "lstMembros_bind",
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlLinhaParticipante",
+                "width": 288,
+                "height": 44,
+                "fill": "transparent",
+                "stroke_width": 0,
+                "radius": 0,
+                "padding": [0, 6, 0, 6],
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytAvatarParticipante",
+                    "width": 32,
+                    "align": "left",
+                    "margins": [0, 0, 8, 0],
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblParticipante",
+                    "text": "",
+                    "align": "client",
+                    "v_align": "center",
+                    "font_size": 14,
+                    "trimming": "character",
+                    "text_color": "texto_primario",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,314 @@
+
+/// O form frmDadosDoGrupo: os componentes (resolvidos ao abrir; os que só existem em algumas
+/// plataformas são `Option`) e o estado dele (`Data`, no arquivo do form). Cada janela
+/// aberta tem a sua; os handlers são métodos dela.
+pub struct FrmDadosDoGrupo {
+    pub form: Form,
+    pub pnlDivisorPainel: Panel,
+    pub lytCabecalho: Layout,
+    pub btnFechar: Button,
+    pub lblTitulo: Label,
+    pub lytAvatarGrupo: Layout,
+    pub lytNome: Layout,
+    pub btnRenomear: Button,
+    pub edtNome: Edit,
+    pub lytParticipantes: Layout,
+    pub btnAdicionar: Button,
+    pub lblParticipantes: Label,
+    pub pnlAdicionar: Panel,
+    pub edtBuscaContato: Edit,
+    pub lblSemCandidatos: Label,
+    pub lstCandidatos: VirtualList,
+    pub pnlLinhaCandidato: Panel,
+    pub pnlCandidato: Panel,
+    pub lytAvatarCandidato: Layout,
+    pub lblAdicionando: Label,
+    pub lblCandidato: Label,
+    pub lytSair: Layout,
+    pub btnSairDoGrupo: Button,
+    pub pnlErro: Panel,
+    pub lblErro: Label,
+    pub pnlSucesso: Panel,
+    pub lblSucesso: Label,
+    pub pnlMembros: Panel,
+    pub pnlEstadoMembros: Panel,
+    pub lstMembros: VirtualList,
+    pub pnlLinhaParticipante: Panel,
+    pub lytAvatarParticipante: Layout,
+    pub lblParticipante: Label,
+    pub data: super::dados_do_grupo::Data,
+}
+
+/// Os componentes do frmDadosDoGrupo sem o estado, para o código fora dos handlers
+/// (`FrmDadosDoGrupo::components(ui)`): uma cópia, que se usa à vontade com o `ui`.
+#[derive(Clone, Copy, Debug)]
+pub struct FrmDadosDoGrupoComponents {
+    pub form: Form,
+    pub pnlDivisorPainel: Panel,
+    pub lytCabecalho: Layout,
+    pub btnFechar: Button,
+    pub lblTitulo: Label,
+    pub lytAvatarGrupo: Layout,
+    pub lytNome: Layout,
+    pub btnRenomear: Button,
+    pub edtNome: Edit,
+    pub lytParticipantes: Layout,
+    pub btnAdicionar: Button,
+    pub lblParticipantes: Label,
+    pub pnlAdicionar: Panel,
+    pub edtBuscaContato: Edit,
+    pub lblSemCandidatos: Label,
+    pub lstCandidatos: VirtualList,
+    pub pnlLinhaCandidato: Panel,
+    pub pnlCandidato: Panel,
+    pub lytAvatarCandidato: Layout,
+    pub lblAdicionando: Label,
+    pub lblCandidato: Label,
+    pub lytSair: Layout,
+    pub btnSairDoGrupo: Button,
+    pub pnlErro: Panel,
+    pub lblErro: Label,
+    pub pnlSucesso: Panel,
+    pub lblSucesso: Label,
+    pub pnlMembros: Panel,
+    pub pnlEstadoMembros: Panel,
+    pub lstMembros: VirtualList,
+    pub pnlLinhaParticipante: Panel,
+    pub lytAvatarParticipante: Layout,
+    pub lblParticipante: Label,
+}
+
+impl std::ops::Deref for FrmDadosDoGrupo {
+    type Target = Form;
+    fn deref(&self) -> &Form {
+        &self.form
+    }
+}
+
+impl FrmDadosDoGrupo {
+    /// Monta a instância de um frmDadosDoGrupo recém-criado (o `register` liga). Um componente que
+    /// sumiu do form ou mudou de classe impede o form de abrir, com a lista do que não bate.
+    pub fn bind(ui: &mut Ui, root: ComponentId) -> Result<Box<dyn std::any::Any>, String> {
+        let mut problems: Vec<String> = Vec::new();
+        let instance = Self {
+            form: Form { id: root },
+            pnlDivisorPainel: Panel { id: handles::resolve(ui, root, "pnlDivisorPainel", "Panel", &mut problems) },
+            lytCabecalho: Layout { id: handles::resolve(ui, root, "lytCabecalho", "Layout", &mut problems) },
+            btnFechar: Button { id: handles::resolve(ui, root, "btnFechar", "Button", &mut problems) },
+            lblTitulo: Label { id: handles::resolve(ui, root, "lblTitulo", "Label", &mut problems) },
+            lytAvatarGrupo: Layout { id: handles::resolve(ui, root, "lytAvatarGrupo", "Layout", &mut problems) },
+            lytNome: Layout { id: handles::resolve(ui, root, "lytNome", "Layout", &mut problems) },
+            btnRenomear: Button { id: handles::resolve(ui, root, "btnRenomear", "Button", &mut problems) },
+            edtNome: Edit { id: handles::resolve(ui, root, "edtNome", "Edit", &mut problems) },
+            lytParticipantes: Layout { id: handles::resolve(ui, root, "lytParticipantes", "Layout", &mut problems) },
+            btnAdicionar: Button { id: handles::resolve(ui, root, "btnAdicionar", "Button", &mut problems) },
+            lblParticipantes: Label { id: handles::resolve(ui, root, "lblParticipantes", "Label", &mut problems) },
+            pnlAdicionar: Panel { id: handles::resolve(ui, root, "pnlAdicionar", "Panel", &mut problems) },
+            edtBuscaContato: Edit { id: handles::resolve(ui, root, "edtBuscaContato", "Edit", &mut problems) },
+            lblSemCandidatos: Label { id: handles::resolve(ui, root, "lblSemCandidatos", "Label", &mut problems) },
+            lstCandidatos: VirtualList { id: handles::resolve(ui, root, "lstCandidatos", "VirtualList", &mut problems) },
+            pnlLinhaCandidato: Panel { id: handles::resolve(ui, root, "pnlLinhaCandidato", "Panel", &mut problems) },
+            pnlCandidato: Panel { id: handles::resolve(ui, root, "pnlCandidato", "Panel", &mut problems) },
+            lytAvatarCandidato: Layout { id: handles::resolve(ui, root, "lytAvatarCandidato", "Layout", &mut problems) },
+            lblAdicionando: Label { id: handles::resolve(ui, root, "lblAdicionando", "Label", &mut problems) },
+            lblCandidato: Label { id: handles::resolve(ui, root, "lblCandidato", "Label", &mut problems) },
+            lytSair: Layout { id: handles::resolve(ui, root, "lytSair", "Layout", &mut problems) },
+            btnSairDoGrupo: Button { id: handles::resolve(ui, root, "btnSairDoGrupo", "Button", &mut problems) },
+            pnlErro: Panel { id: handles::resolve(ui, root, "pnlErro", "Panel", &mut problems) },
+            lblErro: Label { id: handles::resolve(ui, root, "lblErro", "Label", &mut problems) },
+            pnlSucesso: Panel { id: handles::resolve(ui, root, "pnlSucesso", "Panel", &mut problems) },
+            lblSucesso: Label { id: handles::resolve(ui, root, "lblSucesso", "Label", &mut problems) },
+            pnlMembros: Panel { id: handles::resolve(ui, root, "pnlMembros", "Panel", &mut problems) },
+            pnlEstadoMembros: Panel { id: handles::resolve(ui, root, "pnlEstadoMembros", "Panel", &mut problems) },
+            lstMembros: VirtualList { id: handles::resolve(ui, root, "lstMembros", "VirtualList", &mut problems) },
+            pnlLinhaParticipante: Panel { id: handles::resolve(ui, root, "pnlLinhaParticipante", "Panel", &mut problems) },
+            lytAvatarParticipante: Layout { id: handles::resolve(ui, root, "lytAvatarParticipante", "Layout", &mut problems) },
+            lblParticipante: Label { id: handles::resolve(ui, root, "lblParticipante", "Label", &mut problems) },
+            data: Default::default(),
+        };
+        if !problems.is_empty() {
+            return Err(format!("o form frmDadosDoGrupo não bate com o código: {}", problems.join("; ")));
+        }
+        ui.set_form_components(root, Box::new(FrmDadosDoGrupoComponents {
+            form: instance.form,
+            pnlDivisorPainel: instance.pnlDivisorPainel,
+            lytCabecalho: instance.lytCabecalho,
+            btnFechar: instance.btnFechar,
+            lblTitulo: instance.lblTitulo,
+            lytAvatarGrupo: instance.lytAvatarGrupo,
+            lytNome: instance.lytNome,
+            btnRenomear: instance.btnRenomear,
+            edtNome: instance.edtNome,
+            lytParticipantes: instance.lytParticipantes,
+            btnAdicionar: instance.btnAdicionar,
+            lblParticipantes: instance.lblParticipantes,
+            pnlAdicionar: instance.pnlAdicionar,
+            edtBuscaContato: instance.edtBuscaContato,
+            lblSemCandidatos: instance.lblSemCandidatos,
+            lstCandidatos: instance.lstCandidatos,
+            pnlLinhaCandidato: instance.pnlLinhaCandidato,
+            pnlCandidato: instance.pnlCandidato,
+            lytAvatarCandidato: instance.lytAvatarCandidato,
+            lblAdicionando: instance.lblAdicionando,
+            lblCandidato: instance.lblCandidato,
+            lytSair: instance.lytSair,
+            btnSairDoGrupo: instance.btnSairDoGrupo,
+            pnlErro: instance.pnlErro,
+            lblErro: instance.lblErro,
+            pnlSucesso: instance.pnlSucesso,
+            lblSucesso: instance.lblSucesso,
+            pnlMembros: instance.pnlMembros,
+            pnlEstadoMembros: instance.pnlEstadoMembros,
+            lstMembros: instance.lstMembros,
+            pnlLinhaParticipante: instance.pnlLinhaParticipante,
+            lytAvatarParticipante: instance.lytAvatarParticipante,
+            lblParticipante: instance.lblParticipante,
+        }));
+        Ok(Box::new(instance))
+    }
+
+    /// Os componentes do frmDadosDoGrupo aberto (o primeiro, se houver dois), sem o estado: valem
+    /// também enquanto um handler dele roda, quando o `get` dá `None`.
+    pub fn components(ui: &Ui) -> Option<FrmDadosDoGrupoComponents> {
+        ui.form_components(ui.find_path("frmDadosDoGrupo")?)
+    }
+
+    /// Cria o frmDadosDoGrupo (ou devolve o que já está criado, como o `CreateForm`); mostrar é com
+    /// `ui.show`.
+    pub fn create(ui: &mut Ui) -> Result<ComponentId, iron::prelude::Error> {
+        ui.create_form("frmDadosDoGrupo")
+    }
+
+    /// Cria mais um frmDadosDoGrupo dentro de `parent` (uma linha, um cartão: cada um com a sua
+    /// instância e os handlers falando com ela) e devolve os componentes dele. O nome
+    /// segue livre no form de `parent` (`frmDadosDoGrupo`, `frmDadosDoGrupo2`...).
+    pub fn create_in(ui: &mut Ui, parent: ComponentId) -> Result<FrmDadosDoGrupoComponents, iron::prelude::Error> {
+        let root = ui.create_form_instance("frmDadosDoGrupo")?;
+        let name = ui.free_name_in(parent, "frmDadosDoGrupo");
+        if let Err(e) = ui.set_name(root, &name).and_then(|_| ui.set_parent(root, Some(parent))) {
+            ui.free(root);
+            return Err(e);
+        }
+        ui.form_components(root).ok_or(iron::prelude::Error::InvalidId)
+    }
+
+    /// Os componentes de uma instância do frmDadosDoGrupo (a raiz dela: o `form.id` de um
+    /// [`create_in`](Self::create_in)).
+    pub fn components_of(ui: &Ui, root: ComponentId) -> Option<FrmDadosDoGrupoComponents> {
+        ui.form_components(root)
+    }
+
+    /// O frmDadosDoGrupo aberto (o primeiro, se houver dois), para outro form ler ou mexer nele.
+    pub fn get(ui: &Ui) -> Option<&FrmDadosDoGrupo> {
+        ui.form_instance(ui.find_path("frmDadosDoGrupo")?)
+    }
+
+    pub fn get_mut(ui: &mut Ui) -> Option<&mut FrmDadosDoGrupo> {
+        let form = ui.find_path("frmDadosDoGrupo")?;
+        ui.form_instance_mut(form)
+    }
+
+    /// O Button deste form com o nome (`None` se não há um Button com ele).
+    pub fn find_button(&self, name: &str) -> Option<Button> {
+        match name {
+            "btnFechar" => Some(self.btnFechar),
+            "btnRenomear" => Some(self.btnRenomear),
+            "btnAdicionar" => Some(self.btnAdicionar),
+            "btnSairDoGrupo" => Some(self.btnSairDoGrupo),
+            _ => None,
+        }
+    }
+
+    /// O Button que disparou o evento (`None` se o `sender` não é um Button deste form).
+    pub fn sender_as_button(&self, ui: &Ui, sender: ComponentId) -> Option<Button> {
+        self.find_button(ui.name(sender)?)
+    }
+
+    /// O Edit deste form com o nome (`None` se não há um Edit com ele).
+    pub fn find_edit(&self, name: &str) -> Option<Edit> {
+        match name {
+            "edtNome" => Some(self.edtNome),
+            "edtBuscaContato" => Some(self.edtBuscaContato),
+            _ => None,
+        }
+    }
+
+    /// O Edit que disparou o evento (`None` se o `sender` não é um Edit deste form).
+    pub fn sender_as_edit(&self, ui: &Ui, sender: ComponentId) -> Option<Edit> {
+        self.find_edit(ui.name(sender)?)
+    }
+
+    /// O Label deste form com o nome (`None` se não há um Label com ele).
+    pub fn find_label(&self, name: &str) -> Option<Label> {
+        match name {
+            "lblTitulo" => Some(self.lblTitulo),
+            "lblParticipantes" => Some(self.lblParticipantes),
+            "lblSemCandidatos" => Some(self.lblSemCandidatos),
+            "lblAdicionando" => Some(self.lblAdicionando),
+            "lblCandidato" => Some(self.lblCandidato),
+            "lblErro" => Some(self.lblErro),
+            "lblSucesso" => Some(self.lblSucesso),
+            "lblParticipante" => Some(self.lblParticipante),
+            _ => None,
+        }
+    }
+
+    /// O Label que disparou o evento (`None` se o `sender` não é um Label deste form).
+    pub fn sender_as_label(&self, ui: &Ui, sender: ComponentId) -> Option<Label> {
+        self.find_label(ui.name(sender)?)
+    }
+
+    /// O Layout deste form com o nome (`None` se não há um Layout com ele).
+    pub fn find_layout(&self, name: &str) -> Option<Layout> {
+        match name {
+            "lytCabecalho" => Some(self.lytCabecalho),
+            "lytAvatarGrupo" => Some(self.lytAvatarGrupo),
+            "lytNome" => Some(self.lytNome),
+            "lytParticipantes" => Some(self.lytParticipantes),
+            "lytAvatarCandidato" => Some(self.lytAvatarCandidato),
+            "lytSair" => Some(self.lytSair),
+            "lytAvatarParticipante" => Some(self.lytAvatarParticipante),
+            _ => None,
+        }
+    }
+
+    /// O Layout que disparou o evento (`None` se o `sender` não é um Layout deste form).
+    pub fn sender_as_layout(&self, ui: &Ui, sender: ComponentId) -> Option<Layout> {
+        self.find_layout(ui.name(sender)?)
+    }
+
+    /// O Panel deste form com o nome (`None` se não há um Panel com ele).
+    pub fn find_panel(&self, name: &str) -> Option<Panel> {
+        match name {
+            "pnlDivisorPainel" => Some(self.pnlDivisorPainel),
+            "pnlAdicionar" => Some(self.pnlAdicionar),
+            "pnlLinhaCandidato" => Some(self.pnlLinhaCandidato),
+            "pnlCandidato" => Some(self.pnlCandidato),
+            "pnlErro" => Some(self.pnlErro),
+            "pnlSucesso" => Some(self.pnlSucesso),
+            "pnlMembros" => Some(self.pnlMembros),
+            "pnlEstadoMembros" => Some(self.pnlEstadoMembros),
+            "pnlLinhaParticipante" => Some(self.pnlLinhaParticipante),
+            _ => None,
+        }
+    }
+
+    /// O Panel que disparou o evento (`None` se o `sender` não é um Panel deste form).
+    pub fn sender_as_panel(&self, ui: &Ui, sender: ComponentId) -> Option<Panel> {
+        self.find_panel(ui.name(sender)?)
+    }
+
+    /// O VirtualList deste form com o nome (`None` se não há um VirtualList com ele).
+    pub fn find_virtual_list(&self, name: &str) -> Option<VirtualList> {
+        match name {
+            "lstCandidatos" => Some(self.lstCandidatos),
+            "lstMembros" => Some(self.lstMembros),
+            _ => None,
+        }
+    }
+
+    /// O VirtualList que disparou o evento (`None` se o `sender` não é um VirtualList deste form).
+    pub fn sender_as_virtual_list(&self, ui: &Ui, sender: ComponentId) -> Option<VirtualList> {
+        self.find_virtual_list(ui.name(sender)?)
+    }
+}

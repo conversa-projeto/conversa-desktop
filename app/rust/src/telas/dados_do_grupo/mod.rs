@@ -1,0 +1,640 @@
+//! "Dados do grupo" (TODO 2.14, FC-212, CON-08; ≈ K `feature/conversas` `membros/Membros.kt`; W
+//! `components/PainelGrupo.vue`): o painel à direita com o nome, os participantes, o "Adicionar
+//! pessoas" e o "Sair do grupo".
+//!
+//! - **Renomear** (como o web e o Kotlin): o botão só vale com o nome mudado e não vazio; manda o
+//!   nome sem os espaços e mostra "Grupo renomeado com sucesso.".
+//! - **Os participantes** vêm do servidor ao abrir, depois de adicionar e a cada WS 40 do grupo
+//!   (o web e o Kotlin só pedem ao abrir: o desktop fica aberto, e quem entrou pelo outro lado
+//!   aparece). Pelo nome, com "(você)" no meu.
+//! - **Adicionar pessoas** abre, no painel, os contatos que não estão no grupo, com a busca (sem
+//!   diferenciar acentos, como as outras buscas daqui); um clique põe a pessoa, e a lista continua
+//!   aberta para a próxima (web).
+//! - **Remover outra pessoa não existe:** o servidor só aceita o próprio vínculo (S15). O web
+//!   mostra o "Remover", que sempre volta 403; o Kotlin não o mostra, e aqui também não.
+//! - **Sair do grupo** (Kotlin; o web não tem): tira o meu vínculo, e a conversa some da lista. O
+//!   painel fecha ([`EventoDoPainel::Saiu`]), como fecha quando o grupo some da lista por outro
+//!   caminho ([`EventoDoPainel::Sumiu`]).
+//! - As mensagens (de sucesso e de erro) ficam no painel até a próxima ação, como no web.
+//! - A presença dos participantes é da 2.15 (FC-213), o "nesta conversa" da 2.21 (FC-216), a
+//!   imagem e o emoji da 2.23 (FC-217) e os anexos do grupo do FC-809 (Etapa 8).
+//!
+//! O que mexe nos componentes do form está no [`ligacao`].
+
+pub mod ligacao;
+
+use std::sync::Arc;
+
+use conversa_dados::{Estado, Eventos, Nucleo};
+use conversa_modelo::conversa::{Contato, Conversa, MembroConversa, meu_vinculo};
+use conversa_modelo::lista::contato_combina;
+use conversa_rede::tempo_real::EventoSocket;
+use tokio::sync::broadcast::error::RecvError;
+use tokio::sync::{broadcast, watch};
+
+use crate::mensagens;
+use crate::telas::login::nome_do_servidor;
+
+/// Um participante, como a linha mostra.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MembroNaTela {
+    pub usuario_id: i64,
+    pub nome: String,
+    /// O meu: "(você)" depois do nome.
+    pub voce: bool,
+}
+
+/// Um contato que pode entrar no grupo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CandidatoNaTela {
+    pub id: i64,
+    pub nome: String,
+    /// O que está entrando agora ("Adicionando...").
+    pub adicionando: bool,
+}
+
+/// Os participantes: chegando, a falha da primeira vez, ou já na tela.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum CargaDosMembros {
+    #[default]
+    Carregando,
+    /// A primeira carga falhou: o texto do erro, com o "Tentar de novo".
+    Erro(String),
+    Pronta(Vec<MembroConversa>),
+}
+
+/// A mensagem no fim do painel, até a próxima ação (web).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MensagemDoPainel {
+    Renomeado,
+    Adicionado,
+    /// O texto do erro, para a pessoa.
+    Erro(String),
+}
+
+/// Por que a lista do "Adicionar pessoas" está vazia.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SemCandidatos {
+    /// A busca não achou ninguém.
+    NenhumEncontrado,
+    /// Sem busca: todos os contatos já estão no grupo.
+    TodosNoGrupo,
+}
+
+/// O grupo, como a lista das conversas o tem agora (para o avatar).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GrupoNaTela {
+    pub titulo: String,
+    pub emoji: Option<String>,
+}
+
+/// O que a tela mostra.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct EstadoDoPainel {
+    /// `None` antes de a lista das conversas ter o grupo.
+    pub grupo: Option<GrupoNaTela>,
+    pub pode_renomear: bool,
+    pub renomeando: bool,
+    pub carga: CargaDosMembros,
+    pub membros: Vec<MembroNaTela>,
+    pub adicionar_aberto: bool,
+    pub candidatos: Vec<CandidatoNaTela>,
+    /// Só com a lista do "Adicionar pessoas" vazia.
+    pub sem_candidatos: Option<SemCandidatos>,
+    /// Alguém entrando: a lista fica travada.
+    pub adicionando: bool,
+    pub mensagem: Option<MensagemDoPainel>,
+    pub saindo: bool,
+    /// O meu vínculo já é conhecido (os participantes chegaram, comigo neles).
+    pub pode_sair: bool,
+}
+
+/// O que acontece uma vez.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EventoDoPainel {
+    /// O nome que o servidor guardou: o campo passa a mostrá-lo.
+    Renomeado(String),
+    /// A pessoa entrou: a busca do "Adicionar pessoas" fica vazia (web).
+    BuscaLimpa,
+    /// Eu saí do grupo: o painel fecha.
+    Saiu,
+    /// O grupo saiu da lista das conversas (por outro caminho): o painel fecha.
+    Sumiu,
+}
+
+/// O que a pessoa preencheu, o que chegou do servidor e o andamento (só o ViewModel muda).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Formulario {
+    /// O nome no campo.
+    pub nome: String,
+    /// O nome do grupo de quando o painel abriu (ou do último renomear): o botão só vale com outro.
+    pub original: String,
+    pub renomeando: bool,
+    pub carga: CargaDosMembros,
+    pub adicionar_aberto: bool,
+    pub termo: String,
+    /// O contato que está entrando.
+    pub adicionando: Option<i64>,
+    pub mensagem: Option<MensagemDoPainel>,
+    pub saindo: bool,
+}
+
+/// O "Renomear" vale com o nome mudado e não vazio, fora do salvamento (web e Kotlin).
+pub fn pode_renomear(formulario: &Formulario) -> bool {
+    let nome = formulario.nome.trim();
+    !formulario.renomeando && !nome.is_empty() && nome != formulario.original.trim()
+}
+
+/// Os contatos que não estão no grupo e combinam com a busca, na ordem dos contatos.
+pub fn candidatos(contatos: &[Contato], membros: &[MembroConversa], formulario: &Formulario) -> Vec<CandidatoNaTela> {
+    contatos
+        .iter()
+        .filter(|c| !membros.iter().any(|m| m.usuario_id == c.id))
+        .filter(|c| contato_combina(c, &formulario.termo))
+        .map(|c| CandidatoNaTela {
+            id: c.id,
+            nome: c.nome.clone(),
+            adicionando: formulario.adicionando == Some(c.id),
+        })
+        .collect()
+}
+
+/// O estado da tela a partir do grupo na lista, dos contatos, do formulário e de quem sou eu.
+pub fn montar_estado(
+    grupo: Option<&Conversa>,
+    contatos: &[Contato],
+    formulario: &Formulario,
+    eu: Option<i64>,
+) -> EstadoDoPainel {
+    let membros: &[MembroConversa] = match &formulario.carga {
+        CargaDosMembros::Pronta(membros) => membros,
+        _ => &[],
+    };
+    let candidatos = candidatos(contatos, membros, formulario);
+    let sem_candidatos = candidatos.is_empty().then(|| {
+        if formulario.termo.trim().is_empty() {
+            SemCandidatos::TodosNoGrupo
+        } else {
+            SemCandidatos::NenhumEncontrado
+        }
+    });
+    EstadoDoPainel {
+        grupo: grupo.map(|c| GrupoNaTela {
+            titulo: c.titulo(),
+            emoji: c.emoji.clone(),
+        }),
+        pode_renomear: pode_renomear(formulario),
+        renomeando: formulario.renomeando,
+        carga: formulario.carga.clone(),
+        membros: membros
+            .iter()
+            .map(|m| MembroNaTela {
+                usuario_id: m.usuario_id,
+                nome: m.nome.clone(),
+                voce: Some(m.usuario_id) == eu,
+            })
+            .collect(),
+        adicionar_aberto: formulario.adicionar_aberto,
+        candidatos,
+        sem_candidatos,
+        adicionando: formulario.adicionando.is_some(),
+        mensagem: formulario.mensagem.clone(),
+        saindo: formulario.saindo,
+        pode_sair: eu.is_some_and(|eu| meu_vinculo(membros, eu).is_some()),
+    }
+}
+
+pub struct DadosDoGrupoViewModel {
+    nucleo: Nucleo,
+    conversa_id: i64,
+    formulario: Arc<Estado<Formulario>>,
+    estado: Arc<Estado<EstadoDoPainel>>,
+    eventos: Arc<Eventos<EventoDoPainel>>,
+    tarefas: Vec<tokio::task::AbortHandle>,
+}
+
+impl DadosDoGrupoViewModel {
+    /// O painel do grupo `conversa_id`: o nome vem da lista das conversas (uma vez, como o
+    /// Kotlin), e os participantes começam a chegar.
+    pub fn new(nucleo: Nucleo, conversa_id: i64) -> Self {
+        let nome = nucleo
+            .conversas()
+            .atuais()
+            .into_iter()
+            .find(|c| c.id == conversa_id)
+            .and_then(|c| c.descricao)
+            .unwrap_or_default();
+        let formulario = Arc::new(Estado::new(Formulario {
+            nome: nome.clone(),
+            original: nome,
+            ..Formulario::default()
+        }));
+        let estado = Arc::new(Estado::new(EstadoDoPainel::default()));
+        let eventos = Arc::new(Eventos::new());
+        let mut vm = Self {
+            nucleo,
+            conversa_id,
+            formulario,
+            estado,
+            eventos,
+            tarefas: Vec::new(),
+        };
+        let juntar = vm.nucleo.rt().spawn(juntar(
+            conversa_id,
+            vm.nucleo.conversas().assinar(),
+            vm.nucleo.contatos().map(|c| c.assinar_outros()),
+            vm.formulario.assinar(),
+            vm.nucleo.usuario(),
+            Arc::clone(&vm.estado),
+            Arc::clone(&vm.eventos),
+        ));
+        let ouvir = vm.nucleo.rt().spawn(ouvir_o_socket(
+            vm.nucleo.clone(),
+            conversa_id,
+            vm.nucleo.tempo_real().assinar(),
+            Arc::clone(&vm.formulario),
+        ));
+        vm.tarefas = vec![juntar.abort_handle(), ouvir.abort_handle()];
+        vm.carregar();
+        vm
+    }
+
+    pub fn conversa_id(&self) -> i64 {
+        self.conversa_id
+    }
+
+    pub fn estado(&self) -> watch::Receiver<EstadoDoPainel> {
+        self.estado.assinar()
+    }
+
+    pub fn eventos(&self) -> broadcast::Receiver<EventoDoPainel> {
+        self.eventos.assinar()
+    }
+
+    /// O formulário de agora (o nome do campo ao abrir, e os testes).
+    pub fn formulario(&self) -> Formulario {
+        self.formulario.atual()
+    }
+
+    /// Pede os participantes de novo (o "Tentar de novo" da primeira carga).
+    pub fn carregar(&self) {
+        carregar_os_membros(&self.nucleo, self.conversa_id, &self.formulario);
+    }
+
+    /// O campo do nome mudou.
+    pub fn alterar_nome(&self, nome: &str) {
+        let nome = nome.to_owned();
+        self.formulario.alterar(|f| {
+            if f.nome != nome {
+                f.nome = nome;
+            }
+        });
+    }
+
+    /// "Renomear": só com o nome mudado e não vazio.
+    pub fn renomear(&self) {
+        let mut nome = None;
+        self.formulario.alterar(|f| {
+            if pode_renomear(f) {
+                f.renomeando = true;
+                f.mensagem = None;
+                nome = Some(f.nome.clone());
+            }
+        });
+        let Some(nome) = nome else {
+            return;
+        };
+        let nucleo = self.nucleo.clone();
+        let id = self.conversa_id;
+        let formulario = Arc::clone(&self.formulario);
+        let eventos = Arc::clone(&self.eventos);
+        self.nucleo.rt().spawn(async move {
+            match nucleo.conversas().renomear_grupo(id, &nome).await {
+                Ok(novo) => {
+                    formulario.alterar(|f| {
+                        f.renomeando = false;
+                        f.nome = novo.clone();
+                        f.original = novo.clone();
+                        f.mensagem = Some(MensagemDoPainel::Renomeado);
+                    });
+                    eventos.enviar(EventoDoPainel::Renomeado(novo));
+                }
+                Err(erro) => {
+                    let texto = mensagens::erro_api(&erro, &nome_do_servidor(&nucleo));
+                    formulario.alterar(|f| {
+                        f.renomeando = false;
+                        f.mensagem = Some(MensagemDoPainel::Erro(texto));
+                    });
+                }
+            }
+        });
+    }
+
+    /// "Adicionar pessoas": abre ou fecha a lista dos contatos, com a busca vazia (web).
+    pub fn alternar_adicionar(&self) {
+        self.formulario.alterar(|f| {
+            f.adicionar_aberto = !f.adicionar_aberto;
+            f.termo.clear();
+        });
+    }
+
+    /// A busca do "Adicionar pessoas" mudou.
+    pub fn alterar_termo(&self, termo: &str) {
+        let termo = termo.to_owned();
+        self.formulario.alterar(|f| {
+            if f.termo != termo {
+                f.termo = termo;
+            }
+        });
+    }
+
+    /// Põe o contato no grupo. Com outro entrando, nada (um por vez, como o web e o Kotlin).
+    pub fn adicionar(&self, usuario_id: i64) {
+        let mut vai = false;
+        self.formulario.alterar(|f| {
+            if f.adicionando.is_none() {
+                f.adicionando = Some(usuario_id);
+                f.mensagem = None;
+                vai = true;
+            }
+        });
+        if !vai {
+            return;
+        }
+        let nucleo = self.nucleo.clone();
+        let id = self.conversa_id;
+        let formulario = Arc::clone(&self.formulario);
+        let eventos = Arc::clone(&self.eventos);
+        self.nucleo.rt().spawn(async move {
+            match nucleo.conversas().adicionar_membro(id, usuario_id).await {
+                Ok(()) => {
+                    formulario.alterar(|f| {
+                        f.adicionando = None;
+                        f.termo.clear();
+                        f.mensagem = Some(MensagemDoPainel::Adicionado);
+                    });
+                    eventos.enviar(EventoDoPainel::BuscaLimpa);
+                    carregar_os_membros(&nucleo, id, &formulario);
+                }
+                Err(erro) => {
+                    let texto = mensagens::erro_api(&erro, &nome_do_servidor(&nucleo));
+                    formulario.alterar(|f| {
+                        f.adicionando = None;
+                        f.mensagem = Some(MensagemDoPainel::Erro(texto));
+                    });
+                }
+            }
+        });
+    }
+
+    /// "Sair do grupo" (depois da confirmação): tira o meu vínculo. Sem ele (os participantes não
+    /// chegaram, ou eu não estou neles), nada (Kotlin).
+    pub fn sair(&self) {
+        let eu = *self.nucleo.usuario().borrow();
+        let mut vinculo = None;
+        self.formulario.alterar(|f| {
+            if f.saindo {
+                return;
+            }
+            let CargaDosMembros::Pronta(membros) = &f.carga else {
+                return;
+            };
+            vinculo = eu.and_then(|eu| meu_vinculo(membros, eu));
+            if vinculo.is_some() {
+                f.saindo = true;
+                f.mensagem = None;
+            }
+        });
+        let Some(vinculo) = vinculo else {
+            return;
+        };
+        let nucleo = self.nucleo.clone();
+        let id = self.conversa_id;
+        let formulario = Arc::clone(&self.formulario);
+        let eventos = Arc::clone(&self.eventos);
+        self.nucleo.rt().spawn(async move {
+            match nucleo.conversas().sair_do_grupo(id, vinculo).await {
+                Ok(()) => eventos.enviar(EventoDoPainel::Saiu),
+                Err(erro) => {
+                    let texto = mensagens::erro_api(&erro, &nome_do_servidor(&nucleo));
+                    formulario.alterar(|f| {
+                        f.saindo = false;
+                        f.mensagem = Some(MensagemDoPainel::Erro(texto));
+                    });
+                }
+            }
+        });
+    }
+}
+
+impl Drop for DadosDoGrupoViewModel {
+    fn drop(&mut self) {
+        for tarefa in &self.tarefas {
+            tarefa.abort();
+        }
+    }
+}
+
+/// Pede os participantes. Só a primeira falha aparece (com o "Tentar de novo"); depois, a lista
+/// de antes fica, e o erro vai só ao registro.
+fn carregar_os_membros(nucleo: &Nucleo, conversa_id: i64, formulario: &Arc<Estado<Formulario>>) {
+    let nucleo = nucleo.clone();
+    let formulario = Arc::clone(formulario);
+    nucleo.rt().clone().spawn(async move {
+        formulario.alterar(|f| {
+            if matches!(f.carga, CargaDosMembros::Erro(_)) {
+                f.carga = CargaDosMembros::Carregando;
+            }
+        });
+        let resultado = nucleo.conversas().membros(conversa_id).await;
+        let texto = resultado
+            .as_ref()
+            .err()
+            .map(|erro| mensagens::erro_api(erro, &nome_do_servidor(&nucleo)));
+        formulario.alterar(|f| match (resultado, texto) {
+            (Ok(membros), _) => f.carga = CargaDosMembros::Pronta(membros),
+            (Err(_), Some(texto)) if !matches!(f.carga, CargaDosMembros::Pronta(_)) => {
+                f.carga = CargaDosMembros::Erro(texto);
+            }
+            (Err(_), _) => {}
+        });
+    });
+}
+
+/// O WS 40 do grupo (alguém entrou, saiu do jeito dele ou mudou o nome): os participantes de novo.
+/// Os eventos perdidos (o canal cheio) também pedem de novo.
+async fn ouvir_o_socket(
+    nucleo: Nucleo,
+    conversa_id: i64,
+    mut eventos: broadcast::Receiver<EventoSocket>,
+    formulario: Arc<Estado<Formulario>>,
+) {
+    loop {
+        match eventos.recv().await {
+            Ok(EventoSocket::ConversaAtualizada { conversa_id: id, .. }) if id == conversa_id => {
+                carregar_os_membros(&nucleo, conversa_id, &formulario);
+            }
+            Ok(_) => {}
+            Err(RecvError::Lagged(_)) => carregar_os_membros(&nucleo, conversa_id, &formulario),
+            Err(RecvError::Closed) => return,
+        }
+    }
+}
+
+/// Junta o grupo na lista, os contatos, o formulário e quem sou eu, e publica o estado a cada
+/// mudança. O grupo que estava na lista e saiu dela manda o [`EventoDoPainel::Sumiu`], uma vez.
+#[allow(clippy::too_many_arguments, reason = "as fontes do estado, cada uma no seu canal")]
+async fn juntar(
+    conversa_id: i64,
+    mut conversas: watch::Receiver<Vec<Conversa>>,
+    mut contatos: Option<watch::Receiver<Vec<Contato>>>,
+    mut formulario: watch::Receiver<Formulario>,
+    mut usuario: watch::Receiver<Option<i64>>,
+    estado: Arc<Estado<EstadoDoPainel>>,
+    eventos: Arc<Eventos<EventoDoPainel>>,
+) {
+    let mut visto = false;
+    loop {
+        let grupo = conversas
+            .borrow_and_update()
+            .iter()
+            .find(|c| c.id == conversa_id)
+            .cloned();
+        match (&grupo, visto) {
+            (Some(_), _) => visto = true,
+            (None, true) => {
+                visto = false;
+                eventos.enviar(EventoDoPainel::Sumiu);
+            }
+            (None, false) => {}
+        }
+        let lista = contatos
+            .as_mut()
+            .map(|c| c.borrow_and_update().clone())
+            .unwrap_or_default();
+        let eu = *usuario.borrow_and_update();
+        estado.definir(montar_estado(
+            grupo.as_ref(),
+            &lista,
+            &formulario.borrow_and_update(),
+            eu,
+        ));
+        let mudou = tokio::select! {
+            r = formulario.changed() => r,
+            r = conversas.changed() => r,
+            r = usuario.changed() => r,
+            r = async {
+                match contatos.as_mut() {
+                    Some(c) => c.changed().await,
+                    None => std::future::pending().await,
+                }
+            } => r,
+        };
+        if mudou.is_err() {
+            return;
+        }
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    fn contato(id: i64, nome: &str, login: &str) -> Contato {
+        Contato {
+            id,
+            nome: nome.into(),
+            login: login.into(),
+            email: None,
+            telefone: None,
+            avatar_url: None,
+            bot: false,
+            criado_em: None,
+        }
+    }
+
+    fn membro(vinculo_id: i64, usuario_id: i64, nome: &str) -> MembroConversa {
+        MembroConversa {
+            vinculo_id,
+            usuario_id,
+            nome: nome.into(),
+            avatar_url: None,
+        }
+    }
+
+    #[test]
+    fn renomear_so_com_o_nome_mudado_e_nao_vazio() {
+        let mut f = Formulario {
+            nome: "Projeto".into(),
+            original: "Projeto".into(),
+            ..Formulario::default()
+        };
+        assert!(!pode_renomear(&f), "sem mudança");
+        f.nome = " Projeto  ".into();
+        assert!(!pode_renomear(&f), "só os espaços mudaram");
+        f.nome = "   ".into();
+        assert!(!pode_renomear(&f), "vazio");
+        f.nome = "Time".into();
+        assert!(pode_renomear(&f));
+        f.renomeando = true;
+        assert!(!pode_renomear(&f), "salvando");
+    }
+
+    #[test]
+    fn os_candidatos_sao_os_contatos_de_fora_com_a_busca() {
+        let contatos = [
+            contato(8, "Bruno Lima", "bruno"),
+            contato(9, "Conceição Dias", "conceicao"),
+            contato(10, "Carla Ávila", "carla"),
+        ];
+        let membros = [membro(301, 7, "Ana"), membro(302, 8, "Bruno Lima")];
+        let mut f = Formulario {
+            adicionando: Some(10),
+            ..Formulario::default()
+        };
+        let lista = candidatos(&contatos, &membros, &f);
+        assert_eq!(
+            lista,
+            [
+                CandidatoNaTela {
+                    id: 9,
+                    nome: "Conceição Dias".into(),
+                    adicionando: false
+                },
+                CandidatoNaTela {
+                    id: 10,
+                    nome: "Carla Ávila".into(),
+                    adicionando: true
+                },
+            ]
+        );
+        f.termo = "CONCEICAO".into();
+        let ids: Vec<i64> = candidatos(&contatos, &membros, &f).iter().map(|c| c.id).collect();
+        assert_eq!(ids, [9], "sem diferenciar acentos");
+    }
+
+    #[test]
+    fn o_estado_marca_voce_o_vinculo_e_por_que_a_lista_esta_vazia() {
+        let contatos = [contato(8, "Bruno Lima", "bruno")];
+        let mut f = Formulario {
+            carga: CargaDosMembros::Pronta(vec![membro(301, 7, "Ana"), membro(302, 8, "Bruno Lima")]),
+            ..Formulario::default()
+        };
+        let estado = montar_estado(None, &contatos, &f, Some(7));
+        let nomes: Vec<_> = estado.membros.iter().map(|m| (m.nome.as_str(), m.voce)).collect();
+        assert_eq!(nomes, [("Ana", true), ("Bruno Lima", false)]);
+        assert!(estado.pode_sair);
+        assert_eq!(estado.sem_candidatos, Some(SemCandidatos::TodosNoGrupo));
+        f.termo = "zé".into();
+        let estado = montar_estado(None, &contatos, &f, Some(7));
+        assert_eq!(estado.sem_candidatos, Some(SemCandidatos::NenhumEncontrado));
+        // Sem mim entre os participantes, não há o que tirar.
+        let estado = montar_estado(None, &contatos, &f, Some(99));
+        assert!(!estado.pode_sair);
+        // Antes de os participantes chegarem, também não.
+        f.carga = CargaDosMembros::Carregando;
+        let estado = montar_estado(None, &contatos, &f, Some(7));
+        assert!(!estado.pode_sair);
+        assert!(estado.membros.is_empty());
+    }
+}
