@@ -414,13 +414,14 @@
 - [ ] **Teste:** fixar no web aparece no desktop ao focar a janela 👤 com o servidor de desenvolvimento. O foco sem aviso está testado com os *fakes* (`app/rust/tests/lista_de_conversas.rs`, 99fdeb1)
 
 ### 2.8 Contatos e conversa direta (FC-210, CON-06, CON-11)
-- [ ] `ContatosRepositorio` (K `core/data` `ContatosRepositorio.kt`): `GET /usuario/contatos`, sem o próprio usuário
-- [ ] Abrir a direta: reaproveitar a existente (`tipo=1 && destinatario_id`); senão `PUT /conversa {descricao:"", tipo:1}` → `PUT /conversa/usuario` para mim **e** para o contato → recarregar; falha parcial com aviso (S8)
-- [ ] **Teste:** abrir a direta duas vezes não cria duas; falha no segundo `PUT` (*fake*) mostra o aviso
+- [x] `ContatosRepositorio` (K `core/data` `ContatosRepositorio.kt`): `GET /usuario/contatos`, sem o próprio usuário ✔ c17a3c3: segue o banco (a ressincronização e o WS 66 trocam a cópia local), os outros sem o próprio usuário e o próprio pelo `eu`; relido a cada troca de sessão
+- [x] Abrir a direta: reaproveitar a existente (`tipo=1 && destinatario_id`); senão `PUT /conversa {descricao:"", tipo:1}` → `PUT /conversa/usuario` para mim **e** para o contato → recarregar; falha parcial com aviso (S8) ✔ c17a3c3: `ConversasRepositorio::obter_ou_criar_direta`; a incompleta volta como `ErroDaDireta::Incompleta`, fica guardada e a nova tentativa só põe os membros nela. O aviso na tela vem com a "Nova conversa" (2.9)
+- [x] **Teste:** abrir a direta duas vezes não cria duas; falha no segundo `PUT` (*fake*) mostra o aviso ✔ c17a3c3: no núcleo (`conversa-dados/tests/contatos_e_direta.rs`, 5 testes; 6 provocações pegas). O aviso na tela fica no teste da 2.9
 
 ### 2.9 Filtro e "Nova conversa" (FC-206, CON-02)
 - [ ] "Pesquisar..." filtrando a lista; arquivadas com etiqueta (W `components/ChatSidebar.vue`)
 - [ ] Seção "Nova conversa" com os contatos sem direta (K `feature/conversas` `NovaConversa.kt`)
+- [ ] O aviso da direta incompleta (S8) na tela, com "Tentar de novo" (da 2.8)
 - [ ] **Teste:** teste sem janela do filtro (com acentos) e da seção
 
 ### 2.10 Fixar, desafixar e reordenar (FC-207, CON-03)

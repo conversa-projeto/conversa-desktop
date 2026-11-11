@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-210; TODO 2.8; CON-06, CON-11; S8
 - **Branch:** `iron`
-- **Commits:** (preencher); as marcas do TODO no commit seguinte
+- **Commits:** `c17a3c3`; as marcas do TODO no commit seguinte
 
 ## Contexto
 É o oitavo item da Etapa 2: o que a "Nova conversa" (2.9) e o @ vão usar.
