@@ -20,7 +20,7 @@
     "frmComponentes.form_show": 1,
     "frmConfirmacao.form_key_down": 3,
     "frmConversas.edtBusca_change": 1,
-    "frmConversas.lstConversas_bind": 2,
+    "frmConversas.lstConversas_bind": 3,
     "frmConversas.mniArquivar_click": 1,
     "frmConversas.mniDesafixar_click": 1,
     "frmConversas.mniDesarquivar_click": 1,
@@ -191,8 +191,8 @@
           "seen": 1
         },
         "frmConversas.lstConversas_bind": {
-          "hash": "65a409a6b6b48d9e",
-          "seen": 2
+          "hash": "b5247517f629321a",
+          "seen": 3
         },
         "frmConversas.mniArquivar_click": {
           "hash": "55c1f5d25dd6360b",
@@ -329,6 +329,7 @@
     "btnErro",
     "btnFaixa",
     "btnJaTenhoConta",
+    "btnMaisOpcoes",
     "btnPerigo",
     "btnRecarregar",
     "btnSairDaConta",

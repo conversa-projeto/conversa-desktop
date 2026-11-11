@@ -27,6 +27,7 @@ pub struct FrmConversas {
     pub lblContato: Label,
     pub pnlItem: Panel,
     pub lytAvatar: Layout,
+    pub btnMaisOpcoes: Button,
     pub lytTextosItem: Layout,
     pub lytLinhaTitulo: Layout,
     pub lblHora: Label,
@@ -76,6 +77,7 @@ pub struct FrmConversasComponents {
     pub lblContato: Label,
     pub pnlItem: Panel,
     pub lytAvatar: Layout,
+    pub btnMaisOpcoes: Button,
     pub lytTextosItem: Layout,
     pub lytLinhaTitulo: Layout,
     pub lblHora: Label,
@@ -133,6 +135,7 @@ impl FrmConversas {
             lblContato: Label { id: handles::resolve(ui, root, "lblContato", "Label", &mut problems) },
             pnlItem: Panel { id: handles::resolve(ui, root, "pnlItem", "Panel", &mut problems) },
             lytAvatar: Layout { id: handles::resolve(ui, root, "lytAvatar", "Layout", &mut problems) },
+            btnMaisOpcoes: Button { id: handles::resolve(ui, root, "btnMaisOpcoes", "Button", &mut problems) },
             lytTextosItem: Layout { id: handles::resolve(ui, root, "lytTextosItem", "Layout", &mut problems) },
             lytLinhaTitulo: Layout { id: handles::resolve(ui, root, "lytLinhaTitulo", "Layout", &mut problems) },
             lblHora: Label { id: handles::resolve(ui, root, "lblHora", "Label", &mut problems) },
@@ -181,6 +184,7 @@ impl FrmConversas {
             lblContato: instance.lblContato,
             pnlItem: instance.pnlItem,
             lytAvatar: instance.lytAvatar,
+            btnMaisOpcoes: instance.btnMaisOpcoes,
             lytTextosItem: instance.lytTextosItem,
             lytLinhaTitulo: instance.lytLinhaTitulo,
             lblHora: instance.lblHora,
@@ -269,6 +273,19 @@ impl FrmConversas {
     /// O Badge que disparou o evento (`None` se o `sender` não é um Badge deste form).
     pub fn sender_as_badge(&self, ui: &Ui, sender: ComponentId) -> Option<Badge> {
         self.find_badge(ui.name(sender)?)
+    }
+
+    /// O Button deste form com o nome (`None` se não há um Button com ele).
+    pub fn find_button(&self, name: &str) -> Option<Button> {
+        match name {
+            "btnMaisOpcoes" => Some(self.btnMaisOpcoes),
+            _ => None,
+        }
+    }
+
+    /// O Button que disparou o evento (`None` se o `sender` não é um Button deste form).
+    pub fn sender_as_button(&self, ui: &Ui, sender: ComponentId) -> Option<Button> {
+        self.find_button(ui.name(sender)?)
     }
 
     /// O Edit deste form com o nome (`None` se não há um Edit com ele).

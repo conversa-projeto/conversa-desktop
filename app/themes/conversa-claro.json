@@ -33,7 +33,18 @@
       "radius": 0,
       "shadow": "none",
       "hover": { "fill": "item_pressionado" },
-      "pressed": { "fill": "item_pressionado" }
+      "pressed": { "fill": "item_pressionado" },
+      "focused": { "border": ["primaria", 2] }
+    },
+    "Button.mais_opcoes": {
+      "fill": "transparent",
+      "text": "icone_discreto",
+      "border": ["transparent", 0],
+      "radius": 4,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "campo_entrada", "text": "texto_secundario" },
+      "pressed": { "fill": "campo_entrada", "text": "texto_secundario" }
     },
     "Panel.secao_lista": {
       "fill": "transparent",

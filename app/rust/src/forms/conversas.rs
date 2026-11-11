@@ -28,6 +28,8 @@ pub struct Data {
     pub(crate) arraste: Option<Arraste>,
     /// A conversa do menu aberto (o `on_popup` põe; os itens usam).
     pub(crate) menu: Option<i64>,
+    /// A conversa da linha sob o mouse, que mostra o "Mais opções" (2.12).
+    pub(crate) sob_o_mouse: Option<i64>,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -51,13 +53,14 @@ impl FrmConversas {
             form: self.form.id,
             menu: self.pmnConversa.id,
             arraste: self.data.arraste,
+            sob_o_mouse: self.data.sob_o_mouse,
         };
         ligacao::preencher(ui, contexto, linha, conteudo);
     }
 
-    /// O menu da conversa vai abrir (o clique direito na linha; 2.10, CON-03): "Fixar" ou
-    /// "Desafixar", conforme ela, e "Arquivar"; na arquivada, só "Desarquivar" (2.11, CON-04, como
-    /// o web). O resto do menu (o botão no *hover*, o teclado) é da 2.12.
+    /// O menu da conversa vai abrir (o clique direito na linha, o "Mais opções" ou o Shift+F10;
+    /// 2.10, 2.12): "Fixar" ou "Desafixar", conforme ela, e "Arquivar"; na arquivada, só
+    /// "Desarquivar" (2.11, CON-04, como o web). A origem é a linha ou o botão dentro dela.
     pub fn pmnConversa_popup(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
         let EventArgs::Value(PropValue::Component(Some(origem))) = args else {
             return;

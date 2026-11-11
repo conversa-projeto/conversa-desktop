@@ -520,6 +520,17 @@
   - **Fazer:** clique direito no ponto do clique (recuado para caber), botão "Mais opções" no *hover*, Shift+F10/tecla Menu, Esc fecha; itens "Fixar"/"Desafixar" + "Arquivar"/"Desarquivar" (e "Abrir em nova janela" quando o FC-903 existir); Enter/Espaço no item abre a conversa.
   - **Aceite:** teste sem janela por teclado (Shift+F10, setas, Enter, Esc).
   - **Ref.:** Desktop (doc 03 §7.4); W `components/ChatSidebar.vue`.
+  - **Como ficou (2026-11-11, registro `2026-11-11-06`):**
+    - **O clique direito** fica como estava: o Iron já abre o menu no ponto do clique e o põe dentro da janela.
+    - **O "Mais opções"** (`btnMaisOpcoes`) aparece só na linha sob o mouse, em qualquer largura, e abre o menu logo abaixo dele. O `sob_o_mouse` do form o mantém na linha preenchida de novo.
+    - **O teclado:** a linha entra no Tab, com a borda de foco só pelo teclado. O Shift+F10 nela abre o menu abaixo da linha; as setas, o Enter e o Esc são os do menu do Iron.
+    - **Testes:** 2 sem janela (`menu_da_conversa.rs`); 7 provocações pegas.
+    - **Falta:**
+      - a tecla Menu (IR-36);
+      - o Enter/Espaço na linha, que abre a conversa (3.2, FC-300);
+      - o "Abrir em nova janela" (FC-903);
+      - o foco de volta na linha depois do menu (IR-37);
+      - a conferência à mão (👤).
 
 - [ ] **FC-210 · Contatos e conversa direta** (CON-06, CON-11) — P0 · F1 · `conversa-dados`, `app/` · depende de: FC-113; S8
   - **Fazer:** `GET /usuario/contatos` (sem o próprio usuário); reaproveitar a direta (`tipo=1 && destinatario_id`); senão `PUT /conversa {descricao:"", tipo:1}` → `PUT /conversa/usuario` para mim **e** para o contato → recarregar; falha parcial com aviso.

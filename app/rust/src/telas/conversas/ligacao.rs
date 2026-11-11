@@ -29,7 +29,9 @@ use super::{
 use crate::componentes::avatar;
 use crate::componentes::dialogos::{self, Confirmacao};
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo, TextosDoEstado};
-use crate::generated::{ActivityIndicator, Badge, FrmConversas, FrmConversasComponents, Icon, Label, Layout, Panel};
+use crate::generated::{
+    ActivityIndicator, Badge, Button, FrmConversas, FrmConversasComponents, Icon, Label, Layout, Panel,
+};
 use crate::telas::principal::texto_do_contador;
 use crate::telas::{EstadoDaTela, Ponte};
 
@@ -237,6 +239,8 @@ pub(crate) struct ContextoDaLinha {
     pub(crate) form: ComponentId,
     pub(crate) menu: ComponentId,
     pub(crate) arraste: Option<Arraste>,
+    /// A conversa da linha sob o mouse (a que mostra o "Mais opções", 2.12).
+    pub(crate) sob_o_mouse: Option<i64>,
 }
 
 /// O id da fixada no texto do arraste (`None`: não é o arraste de uma fixada).
@@ -335,6 +339,58 @@ fn mostrar_o_arraste(ui: &mut Ui, l: &ComponentesDaLinha, item: &ItemConversa, a
 /// A opacidade da fixada enquanto é arrastada (W `opacity-50`).
 const OPACIDADE_DA_ARRASTADA: f64 = 0.5;
 
+/// O mouse entrou numa linha de conversa (`Some`) ou saiu dela: o "Mais opções" aparece só na
+/// linha sob o mouse (W `group-hover/conv`). Fica guardado no form, para a linha preenchida de
+/// novo (a lista muda a cada evento) continuar com o botão.
+fn mudar_o_mouse(ui: &mut Ui, form: ComponentId, conversa: Option<i64>) {
+    ui.with_form::<FrmConversas>(form, move |frm, ui| {
+        if frm.data.sob_o_mouse == conversa {
+            return;
+        }
+        frm.data.sob_o_mouse = conversa;
+        let lista = frm.lstConversas.id;
+        for indice in VirtualList::visible(ui, lista) {
+            let (Some(LinhaDaLista::Conversa(item)), Some(linha)) =
+                (frm.data.linhas.get(indice), VirtualList::item(ui, lista, indice))
+            else {
+                continue;
+            };
+            if let Some(l) = ComponentesDaLinha::de(ui, linha) {
+                l.btn_mais_opcoes.set_visible(ui, conversa == Some(item.id));
+            }
+        }
+        ui.invalidate();
+    });
+}
+
+/// O "Mais opções": o menu da conversa abre embaixo do botão (o web abre no ponto do clique,
+/// que fica dentro do botão). A conversa vem do botão, que está na linha.
+fn abrir_o_menu_pelo_botao(ui: &mut Ui, botao: ComponentId) {
+    if let Some(r) = ui.absolute_rect(botao) {
+        ui.open_popup_menu(botao, PointF::new(r.x, r.y + r.height));
+    }
+}
+
+/// O teclado na linha com o foco: o Shift+F10 abre o menu da conversa embaixo do começo dela
+/// (doc 03 §7.4). A tecla Menu o Iron ainda não manda (IR-36); o Enter e o Espaço abrem a
+/// conversa com a tela dela (3.2, FC-300).
+fn teclado_na_linha(ui: &mut Ui, linha: ComponentId, args: &EventArgs) {
+    let EventArgs::Key(tecla) = args else {
+        return;
+    };
+    let menu = tecla.key == Key::F(10) && tecla.modifiers.shift && !tecla.modifiers.ctrl && !tecla.modifiers.alt;
+    if !menu {
+        return;
+    }
+    if let Some(r) = ui.absolute_rect(linha) {
+        ui.open_popup_menu(linha, PointF::new(r.x + RECUO_DO_MENU_PELO_TECLADO, r.y + r.height));
+    }
+    ui.reply("handled", true);
+}
+
+/// Onde o menu aberto pelo teclado começa, a partir da borda esquerda da linha (o recuo dela).
+const RECUO_DO_MENU_PELO_TECLADO: f32 = 12.0;
+
 /// Os componentes de uma linha (uma cópia do modelo), achados pelo nome dentro dela.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ComponentesDaLinha {
@@ -347,6 +403,7 @@ pub(crate) struct ComponentesDaLinha {
     pub(crate) avatar_do_contato: ComponentId,
     pub(crate) lbl_contato: Label,
     pub(crate) pnl_item: Panel,
+    pub(crate) btn_mais_opcoes: Button,
     pub(crate) avatar: ComponentId,
     pub(crate) lbl_titulo: Label,
     pub(crate) lbl_hora: Label,
@@ -388,6 +445,9 @@ impl ComponentesDaLinha {
                 id: achar("lblContato")?,
             },
             pnl_item: Panel { id: achar("pnlItem")? },
+            btn_mais_opcoes: Button {
+                id: achar("btnMaisOpcoes")?,
+            },
             avatar: achar(AVATAR)?,
             lbl_titulo: Label {
                 id: achar("lblTitulo")?,
@@ -479,7 +539,9 @@ pub(crate) fn preencher(ui: &mut Ui, contexto: ContextoDaLinha, linha: Component
     }
 }
 
-/// O menu da conversa (o clique direito; o resto do menu vem na 2.12) e o arraste da fixada.
+/// O menu da conversa e o arraste da fixada. O menu abre pelo clique direito (no ponto, e o Iron
+/// o recua para caber na janela), pelo "Mais opções" que aparece com o mouse sobre a linha e pelo
+/// Shift+F10 na linha com o foco (2.12, CON-05); o Esc, o clique fora e a perda do foco o fecham.
 /// A arquivada também tem menu, só com o "Desarquivar" (2.11; quem escolhe os itens é o
 /// `on_popup`). Só a fixada sem termo arrasta; as metades dela recebem as outras fixadas.
 fn ligar_o_menu_e_o_arraste(ui: &mut Ui, l: &ComponentesDaLinha, item: &ItemConversa, contexto: ContextoDaLinha) {
@@ -490,6 +552,21 @@ fn ligar_o_menu_e_o_arraste(ui: &mut Ui, l: &ComponentesDaLinha, item: &ItemConv
     l.pnl_item.set_draggable(ui, item.arrastavel);
     mostrar_o_arraste(ui, l, item, contexto.arraste);
     let (form, id, arrastavel) = (contexto.form, item.id, item.arrastavel);
+    l.btn_mais_opcoes.set_visible(ui, contexto.sob_o_mouse == Some(id));
+    // O Iron dá o *hover* só ao controle sob o mouse: sair da linha para o botão é um
+    // `on_pointer_leave` da linha seguido do `on_pointer_enter` do botão, no mesmo movimento.
+    for alvo in [l.pnl_item.id, l.btn_mais_opcoes.id] {
+        ui.on(alvo, "on_pointer_enter", move |ui, _, _| {
+            mudar_o_mouse(ui, form, Some(id))
+        });
+        ui.on(alvo, "on_pointer_leave", move |ui, _, _| mudar_o_mouse(ui, form, None));
+    }
+    let botao = l.btn_mais_opcoes.id;
+    ui.on(botao, "on_click", move |ui, _, _| abrir_o_menu_pelo_botao(ui, botao));
+    let linha = l.pnl_item.id;
+    ui.on(linha, "on_key_down", move |ui, _, args| {
+        teclado_na_linha(ui, linha, args)
+    });
     let titulo = item.titulo.clone();
     ui.on(l.pnl_item.id, "on_drag_start", move |ui, _, _| {
         if arrastavel {

@@ -216,6 +216,8 @@
                 "padding": [12, 8, 12, 8],
                 "cursor": "pointer",
                 "popup_menu": "pmnConversa",
+                "can_focus": true,
+                "tab_stop": true,
                 "children": [
                   {
                     "class": "Layout",
@@ -224,6 +226,20 @@
                     "align": "left",
                     "margins": [0, 0, 10, 0],
                     "hit_test": false
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnMaisOpcoes",
+                    "text": "",
+                    "icon": "more",
+                    "icon_size": 16,
+                    "hint": "Mais opções",
+                    "style": "mais_opcoes",
+                    "width": 24,
+                    "align": "right",
+                    "margins": [6, 7, 0, 7],
+                    "tab_stop": false,
+                    "visible": false
                   },
                   {
                     "class": "Layout",

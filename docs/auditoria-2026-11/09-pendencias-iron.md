@@ -1,4 +1,4 @@
-# 09 — Pendências do Iron para o Conversa (IR-01 … IR-35)
+# 09 — Pendências do Iron para o Conversa (IR-01 … IR-37)
 
 **Data:** 2026-11-08 · **Base:** doc 04 desta pasta e `apoio/I1`–`I4` · **Iron:** `db6f961`.
 **Decisão do responsável (2026-11-08):** o que faltar no Iron pode ser feito **no próprio Iron**, sempre numa worktree nova: `C:\Users\danie\Desktop\GIT\iron-conversa` (branch `iron-conversa`, criada em 2026-11-08 a partir do `db6f961`). A árvore principal do Iron (`C:\Users\danie\Desktop\GIT\iron`) não é tocada: outras sessões trabalham lá.
@@ -61,6 +61,8 @@
 | IR-33 🆕 | `Button.link` do tema base com a borda do botão (o link aparece numa caixa) | P3 | `iron-core` (`theme.rs`) | — (contorno pronto na 2.2) | o estilo `text` (sem borda) no "Trocar" do login (`forms/login/login.json`) |
 | IR-34 🆕 | `EmptyState` com o título numa linha só (não quebra): a mensagem longa sai cortada num painel estreito | P3 | `iron-controls-base` (`feedback.rs`) | — (contorno pronto na 2.6) | título curto e a mensagem no `text`, que quebra (`TextosDoEstado::erro`, `app/rust/src/componentes/estado.rs`) |
 | IR-35 🆕 | O `Form` não avisa nem diz quando a janela está minimizada ou encoberta (o `document.visibilityState` do web): só há o foco (`on_activate`/`on_deactivate`) | P3 | `iron-platform-winit` (`lib.rs`), `iron-controls-base` (`basic.rs`, os eventos do `Form`) | — (contorno pronto na 2.7) | a recarga periódica da lista segue com a janela minimizada; só a bandeja (2.19) a para (`Nucleo::definir_janela_visivel`) |
+| IR-36 🆕 | A tecla Menu (a "tecla de aplicativo") não chega ao app: o `winit` a entrega como `NamedKey::ContextMenu`, e o Iron a traduz para `Key::Unknown` | P3 | `iron-platform-winit` (`input.rs`, a tradução das teclas), `iron-core` (`Key`) | — (contorno pronto na 2.12) | o Shift+F10 na linha com o foco abre o menu (`teclado_na_linha`, `app/rust/src/telas/conversas/ligacao.rs`) |
+| IR-37 🆕 | O `PopupMenu` não fecha quando a janela muda de tamanho, e, fechado (Esc, item ou clique fora), não devolve o foco a quem o abriu: o foco fica em nenhum | P3 | `iron-controls-base` (`menus.rs`, o `MenuOverlay`) | — | sem contorno: depois do menu, o Tab recomeça do começo da janela |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -222,6 +224,19 @@ Achado na 2.7 (registro `2026-11-10-16`). Nada bloqueia: o app tem o contorno.
 - Contorno: o núcleo recebe a visibilidade do app (`Nucleo::definir_janela_visivel`), que começa à mostra; a bandeja (2.19) a desliga ao esconder a janela. Minimizada, a lista segue vindo de novo a cada 2 min (um `GET /conversas`, sem mexer na tela).
 - **Pronto quando:** o `Form` tem os eventos de minimizar e restaurar (ou um evento de visibilidade com o estado) e a consulta `minimized`, no desktop; o app para a recarga com a janela minimizada.
 
+### IR-36 · P3 · A tecla Menu não chega ao app 🆕 (TODO 2.12, 2026-11-11)
+Achado na 2.12 (registro `2026-11-11-06`). Nada bloqueia: o app tem o contorno.
+- O doc 03 §7.4 pede o Shift+F10 e a tecla Menu para abrir o menu da conversa. O `winit` entrega a tecla Menu como `NamedKey::ContextMenu`, mas a tradução das teclas do Iron (`iron-platform-winit`, `input.rs:36-77`, a função `key`) não a conhece, e ela chega como `Key::Unknown`. O `Key` do `iron-core` não tem uma variante para ela.
+- Contorno: o Shift+F10 na linha com o foco abre o menu (`teclado_na_linha`, `app/rust/src/telas/conversas/ligacao.rs`).
+- **Pronto quando:** o `Key` tem a tecla Menu (por exemplo, `Key::ContextMenu`), traduzida do `winit`; melhor ainda, ela abre o `popup_menu` do componente com o foco, como o clique direito, sem código no app. O app passa a abrir o menu da linha também por ela.
+
+### IR-37 · P3 · O menu não fecha ao mudar o tamanho e não devolve o foco 🆕 (TODO 2.12, 2026-11-11)
+Achado na 2.12 (registro `2026-11-11-06`). Nada bloqueia; não há contorno.
+- O `MenuOverlay` (`iron-controls-base`, `menus.rs`) fecha com o Esc, com o item escolhido, com o clique fora e com a perda de foco (`focus_exit`), mas não quando a janela muda de tamanho: o menu fica onde estava, e pode sair da janela. O web fecha o menu da bolha com a rolagem da lista (doc 03 §7.4).
+- O `close` (`menus.rs:444`) libera o *overlay* e avisa o dono (`MenuClosed`), mas não devolve o foco a quem o abriu. Depois do Esc (ou do item), o foco fica em nenhum, e o Tab recomeça do começo da janela. Quem abriu o menu pelo Shift+F10 na linha perde o lugar na lista.
+- Sem contorno no app: devolver o foco só nos itens (o app não sabe do Esc) resolveria metade, e a linha muda de lugar quando o item mexe na lista.
+- **Pronto quando:** o menu fecha quando a janela muda de tamanho; ao fechar, o foco volta ao componente que tinha o foco antes de o menu abrir (se ainda existir). O teste `app/rust/tests/menu_da_conversa.rs` passa a conferir o foco na linha depois do Esc, sem o `tab_ate_a_linha`.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -234,4 +249,4 @@ Achado na 2.7 (registro `2026-11-10-16`). Nada bloqueia: o app tem o contorno.
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
-9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35.
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37.
