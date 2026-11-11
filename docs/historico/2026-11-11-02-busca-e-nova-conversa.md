@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-206; TODO 2.9; CON-02; S8 (o aviso da direta da 2.8)
 - **Branch:** `iron`
-- **Commits:** (preencher); as marcas do TODO no commit seguinte
+- **Commits:** `cf960b3`; as marcas do TODO no commit seguinte
 
 ## Contexto
 É o nono item da Etapa 2. A lista (2.6) já mostrava as conversas e as seções. Faltava procurar nela e começar a conversa com quem ainda não tem direta. A 2.8 deixou o núcleo pronto (os contatos e o `obter_ou_criar_direta`), mas sem a tela e sem o aviso da direta pela metade.

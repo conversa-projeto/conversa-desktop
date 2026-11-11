@@ -419,10 +419,10 @@
 - [x] **Teste:** abrir a direta duas vezes não cria duas; falha no segundo `PUT` (*fake*) mostra o aviso ✔ c17a3c3: no núcleo (`conversa-dados/tests/contatos_e_direta.rs`, 5 testes; 6 provocações pegas). O aviso na tela fica no teste da 2.9
 
 ### 2.9 Filtro e "Nova conversa" (FC-206, CON-02)
-- [ ] "Pesquisar..." filtrando a lista; arquivadas com etiqueta (W `components/ChatSidebar.vue`)
-- [ ] Seção "Nova conversa" com os contatos sem direta (K `feature/conversas` `NovaConversa.kt`)
-- [ ] O aviso da direta incompleta (S8) na tela, com "Tentar de novo" (da 2.8)
-- [ ] **Teste:** teste sem janela do filtro (com acentos) e da seção
+- [x] "Pesquisar..." filtrando a lista; arquivadas com etiqueta (W `components/ChatSidebar.vue`) ✔ cf960b3: o `edtBusca` no topo do `frmConversas` (estilo `busca` do tema); a busca sem acento no `conversa_modelo::lista::buscar` (como o Kotlin; o web só ignora as maiúsculas), pelo título e pela prévia que a linha mostra; com termo, uma lista só, com a etiqueta "Arquivada"
+- [x] Seção "Nova conversa" com os contatos sem direta (K `feature/conversas` `NovaConversa.kt`) ✔ cf960b3: só com termo e com algum contato, no fim da lista, como o web; os contatos pelo nome, login ou e-mail. O clique limpa a busca e abre a direta (2.8); a bolinha acende com a presença (2.15)
+- [x] O aviso da direta incompleta (S8) na tela, com "Tentar de novo" (da 2.8) ✔ cf960b3: o diálogo "Não foi possível abrir a conversa", com o nome na incompleta; o "Tentar de novo" termina a mesma conversa
+- [x] **Teste:** teste sem janela do filtro (com acentos) e da seção ✔ cf960b3: `app/rust/tests/busca_e_nova_conversa.rs` (3), mais 4 da regra (`lista.rs`) e 2 do ViewModel; 8 provocações pegas
 
 ### 2.10 Fixar, desafixar e reordenar (FC-207, CON-03)
 - [ ] "Fixar"/"Desafixar" pelo menu; `PATCH /conversa/fixadas {conversas:[ids na ordem]}` com a lista inteira, otimista, com *rollback* por `GET /conversas`; sem mudança, sem chamada
@@ -571,6 +571,7 @@
 
 ### 3.2 Tela de chat e cabeçalho (FC-300, CON-09)
 - [ ] Form do chat com o *ViewModel* (K `feature/chat` `ChatTela.kt`, `ChatViewModel.kt`; W `components/ChatHeader.vue`)
+- [ ] Abrir a direta que a "Nova conversa" criou (o `EventoDaLista::DiretaAberta`, da 2.9)
 - [ ] Cabeçalho: avatar clicável (abre o painel da 2.14), bolinha, subtítulo (membros / digitando / gravando / presença, da 2.21), membros por `GET /conversa/usuarios`
 - [ ] Botões "Chamada de voz", "Chamada de vídeo" (ligados na Etapa 6), "Participantes e anexos" e "Pesquisar na conversa" (FC-505, Etapa 7)
 - [ ] **Teste:** teste sem janela do cabeçalho de direta e de grupo
