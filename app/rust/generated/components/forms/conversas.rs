@@ -4,6 +4,8 @@
 /// aberta tem a sua; os handlers são métodos dela.
 pub struct FrmConversas {
     pub form: Form,
+    pub lytBusca: Layout,
+    pub edtBusca: Edit,
     pub pnlEstadoLista: Panel,
     pub lstConversas: VirtualList,
     pub pnlLinha: Panel,
@@ -12,12 +14,20 @@ pub struct FrmConversas {
     pub icoSecaoFechada: Icon,
     pub icoSecaoAberta: Icon,
     pub lblSecao: Label,
+    pub pnlSecaoNova: Panel,
+    pub lblNovaConversa: Label,
+    pub pnlTracoNovaConversa: Panel,
+    pub pnlContato: Panel,
+    pub lytAvatarContato: Layout,
+    pub lblContato: Label,
     pub pnlItem: Panel,
     pub lytAvatar: Layout,
     pub lytTextosItem: Layout,
     pub lytLinhaTitulo: Layout,
     pub lblHora: Label,
     pub icoFixada: Icon,
+    pub pnlArquivada: Panel,
+    pub lblArquivada: Label,
     pub icoGrupo: Icon,
     pub lblTitulo: Label,
     pub lytLinhaPrevia: Layout,
@@ -33,6 +43,8 @@ pub struct FrmConversas {
 #[derive(Clone, Copy, Debug)]
 pub struct FrmConversasComponents {
     pub form: Form,
+    pub lytBusca: Layout,
+    pub edtBusca: Edit,
     pub pnlEstadoLista: Panel,
     pub lstConversas: VirtualList,
     pub pnlLinha: Panel,
@@ -41,12 +53,20 @@ pub struct FrmConversasComponents {
     pub icoSecaoFechada: Icon,
     pub icoSecaoAberta: Icon,
     pub lblSecao: Label,
+    pub pnlSecaoNova: Panel,
+    pub lblNovaConversa: Label,
+    pub pnlTracoNovaConversa: Panel,
+    pub pnlContato: Panel,
+    pub lytAvatarContato: Layout,
+    pub lblContato: Label,
     pub pnlItem: Panel,
     pub lytAvatar: Layout,
     pub lytTextosItem: Layout,
     pub lytLinhaTitulo: Layout,
     pub lblHora: Label,
     pub icoFixada: Icon,
+    pub pnlArquivada: Panel,
+    pub lblArquivada: Label,
     pub icoGrupo: Icon,
     pub lblTitulo: Label,
     pub lytLinhaPrevia: Layout,
@@ -70,6 +90,8 @@ impl FrmConversas {
         let mut problems: Vec<String> = Vec::new();
         let instance = Self {
             form: Form { id: root },
+            lytBusca: Layout { id: handles::resolve(ui, root, "lytBusca", "Layout", &mut problems) },
+            edtBusca: Edit { id: handles::resolve(ui, root, "edtBusca", "Edit", &mut problems) },
             pnlEstadoLista: Panel { id: handles::resolve(ui, root, "pnlEstadoLista", "Panel", &mut problems) },
             lstConversas: VirtualList { id: handles::resolve(ui, root, "lstConversas", "VirtualList", &mut problems) },
             pnlLinha: Panel { id: handles::resolve(ui, root, "pnlLinha", "Panel", &mut problems) },
@@ -78,12 +100,20 @@ impl FrmConversas {
             icoSecaoFechada: Icon { id: handles::resolve(ui, root, "icoSecaoFechada", "Icon", &mut problems) },
             icoSecaoAberta: Icon { id: handles::resolve(ui, root, "icoSecaoAberta", "Icon", &mut problems) },
             lblSecao: Label { id: handles::resolve(ui, root, "lblSecao", "Label", &mut problems) },
+            pnlSecaoNova: Panel { id: handles::resolve(ui, root, "pnlSecaoNova", "Panel", &mut problems) },
+            lblNovaConversa: Label { id: handles::resolve(ui, root, "lblNovaConversa", "Label", &mut problems) },
+            pnlTracoNovaConversa: Panel { id: handles::resolve(ui, root, "pnlTracoNovaConversa", "Panel", &mut problems) },
+            pnlContato: Panel { id: handles::resolve(ui, root, "pnlContato", "Panel", &mut problems) },
+            lytAvatarContato: Layout { id: handles::resolve(ui, root, "lytAvatarContato", "Layout", &mut problems) },
+            lblContato: Label { id: handles::resolve(ui, root, "lblContato", "Label", &mut problems) },
             pnlItem: Panel { id: handles::resolve(ui, root, "pnlItem", "Panel", &mut problems) },
             lytAvatar: Layout { id: handles::resolve(ui, root, "lytAvatar", "Layout", &mut problems) },
             lytTextosItem: Layout { id: handles::resolve(ui, root, "lytTextosItem", "Layout", &mut problems) },
             lytLinhaTitulo: Layout { id: handles::resolve(ui, root, "lytLinhaTitulo", "Layout", &mut problems) },
             lblHora: Label { id: handles::resolve(ui, root, "lblHora", "Label", &mut problems) },
             icoFixada: Icon { id: handles::resolve(ui, root, "icoFixada", "Icon", &mut problems) },
+            pnlArquivada: Panel { id: handles::resolve(ui, root, "pnlArquivada", "Panel", &mut problems) },
+            lblArquivada: Label { id: handles::resolve(ui, root, "lblArquivada", "Label", &mut problems) },
             icoGrupo: Icon { id: handles::resolve(ui, root, "icoGrupo", "Icon", &mut problems) },
             lblTitulo: Label { id: handles::resolve(ui, root, "lblTitulo", "Label", &mut problems) },
             lytLinhaPrevia: Layout { id: handles::resolve(ui, root, "lytLinhaPrevia", "Layout", &mut problems) },
@@ -98,6 +128,8 @@ impl FrmConversas {
         }
         ui.set_form_components(root, Box::new(FrmConversasComponents {
             form: instance.form,
+            lytBusca: instance.lytBusca,
+            edtBusca: instance.edtBusca,
             pnlEstadoLista: instance.pnlEstadoLista,
             lstConversas: instance.lstConversas,
             pnlLinha: instance.pnlLinha,
@@ -106,12 +138,20 @@ impl FrmConversas {
             icoSecaoFechada: instance.icoSecaoFechada,
             icoSecaoAberta: instance.icoSecaoAberta,
             lblSecao: instance.lblSecao,
+            pnlSecaoNova: instance.pnlSecaoNova,
+            lblNovaConversa: instance.lblNovaConversa,
+            pnlTracoNovaConversa: instance.pnlTracoNovaConversa,
+            pnlContato: instance.pnlContato,
+            lytAvatarContato: instance.lytAvatarContato,
+            lblContato: instance.lblContato,
             pnlItem: instance.pnlItem,
             lytAvatar: instance.lytAvatar,
             lytTextosItem: instance.lytTextosItem,
             lytLinhaTitulo: instance.lytLinhaTitulo,
             lblHora: instance.lblHora,
             icoFixada: instance.icoFixada,
+            pnlArquivada: instance.pnlArquivada,
+            lblArquivada: instance.lblArquivada,
             icoGrupo: instance.icoGrupo,
             lblTitulo: instance.lblTitulo,
             lytLinhaPrevia: instance.lytLinhaPrevia,
@@ -191,6 +231,19 @@ impl FrmConversas {
         self.find_badge(ui.name(sender)?)
     }
 
+    /// O Edit deste form com o nome (`None` se não há um Edit com ele).
+    pub fn find_edit(&self, name: &str) -> Option<Edit> {
+        match name {
+            "edtBusca" => Some(self.edtBusca),
+            _ => None,
+        }
+    }
+
+    /// O Edit que disparou o evento (`None` se o `sender` não é um Edit deste form).
+    pub fn sender_as_edit(&self, ui: &Ui, sender: ComponentId) -> Option<Edit> {
+        self.find_edit(ui.name(sender)?)
+    }
+
     /// O Icon deste form com o nome (`None` se não há um Icon com ele).
     pub fn find_icon(&self, name: &str) -> Option<Icon> {
         match name {
@@ -211,7 +264,10 @@ impl FrmConversas {
     pub fn find_label(&self, name: &str) -> Option<Label> {
         match name {
             "lblSecao" => Some(self.lblSecao),
+            "lblNovaConversa" => Some(self.lblNovaConversa),
+            "lblContato" => Some(self.lblContato),
             "lblHora" => Some(self.lblHora),
+            "lblArquivada" => Some(self.lblArquivada),
             "lblTitulo" => Some(self.lblTitulo),
             "lblPrevia" => Some(self.lblPrevia),
             _ => None,
@@ -226,6 +282,8 @@ impl FrmConversas {
     /// O Layout deste form com o nome (`None` se não há um Layout com ele).
     pub fn find_layout(&self, name: &str) -> Option<Layout> {
         match name {
+            "lytBusca" => Some(self.lytBusca),
+            "lytAvatarContato" => Some(self.lytAvatarContato),
             "lytAvatar" => Some(self.lytAvatar),
             "lytTextosItem" => Some(self.lytTextosItem),
             "lytLinhaTitulo" => Some(self.lytLinhaTitulo),
@@ -246,7 +304,11 @@ impl FrmConversas {
             "pnlLinha" => Some(self.pnlLinha),
             "pnlDivisorLinha" => Some(self.pnlDivisorLinha),
             "pnlSecao" => Some(self.pnlSecao),
+            "pnlSecaoNova" => Some(self.pnlSecaoNova),
+            "pnlTracoNovaConversa" => Some(self.pnlTracoNovaConversa),
+            "pnlContato" => Some(self.pnlContato),
             "pnlItem" => Some(self.pnlItem),
+            "pnlArquivada" => Some(self.pnlArquivada),
             _ => None,
         }
     }

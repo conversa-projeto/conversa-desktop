@@ -8,6 +8,23 @@
     "fill": "transparent",
     "children": [
       {
+        "class": "Layout",
+        "name": "lytBusca",
+        "height": 52,
+        "align": "top",
+        "padding": [12, 10, 12, 10],
+        "children": [
+          {
+            "class": "Edit",
+            "name": "edtBusca",
+            "placeholder": "Pesquisar...",
+            "style": "busca",
+            "align": "client",
+            "on_change": "edtBusca_change"
+          }
+        ]
+      },
+      {
         "class": "Panel",
         "name": "pnlEstadoLista",
         "align": "client",
@@ -91,6 +108,77 @@
               },
               {
                 "class": "Panel",
+                "name": "pnlSecaoNova",
+                "height": 32,
+                "align": "top",
+                "fill": "transparent",
+                "stroke_width": 0,
+                "radius": 0,
+                "padding": [16, 0, 12, 0],
+                "visible": false,
+                "hit_test": false,
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblNovaConversa",
+                    "text": "Nova conversa",
+                    "width": 108,
+                    "align": "left",
+                    "margins": [0, 0, 8, 0],
+                    "v_align": "center",
+                    "text_case": "upper",
+                    "letter_spacing": 0.5,
+                    "bold": true,
+                    "font_size": 12,
+                    "trimming": "character",
+                    "text_color": "texto_terciario",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlTracoNovaConversa",
+                    "height": 1,
+                    "align": "vert_center",
+                    "fill": "divisor_lista",
+                    "stroke_width": 0,
+                    "radius": 0,
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Panel",
+                "name": "pnlContato",
+                "height": 47,
+                "align": "top",
+                "style": "item_lista",
+                "padding": [12, 8, 12, 8],
+                "cursor": "pointer",
+                "visible": false,
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytAvatarContato",
+                    "width": 32,
+                    "align": "left",
+                    "margins": [0, 0, 8, 0],
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblContato",
+                    "text": "",
+                    "align": "client",
+                    "v_align": "center",
+                    "font_size": 14,
+                    "trimming": "character",
+                    "text_color": "texto_primario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Panel",
                 "name": "pnlItem",
                 "align": "client",
                 "style": "item_lista",
@@ -141,6 +229,34 @@
                             "color": "icone_discreto",
                             "visible": false,
                             "hit_test": false
+                          },
+                          {
+                            "class": "Panel",
+                            "name": "pnlArquivada",
+                            "width": 68,
+                            "align": "right",
+                            "margins": [6, 2, 0, 2],
+                            "fill": "campo_entrada",
+                            "stroke_width": 0,
+                            "radius": 8,
+                            "visible": false,
+                            "hit_test": false,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblArquivada",
+                                "text": "Arquivada",
+                                "align": "client",
+                                "h_align": "center",
+                                "v_align": "center",
+                                "text_case": "upper",
+                                "letter_spacing": 0.4,
+                                "bold": true,
+                                "font_size": 9,
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              }
+                            ]
                           },
                           {
                             "class": "Icon",

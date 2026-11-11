@@ -52,6 +52,10 @@ base64 = "0.23"
 bytes = "1"
 futures-core = { version = "0.3", default-features = false }
 futures-util = { version = "0.3", default-features = false }
+# A busca sem acento (TODO 2.9, CON-02; K `normalizarBusca`): a decomposição NFD e a categoria Mn.
+# Os dois já vinham pelo `url` (o `idna`), com os dados embutidos: nenhum crate novo.
+icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }
+icu_properties = { version = "2.4", default-features = false, features = ["compiled_data"] }
 regex = "1"
 # O banco local (TODO 1.11, doc 07 D12): o SQLite compilado junto (`bundled`), sem depender do
 # sqlite3 do sistema; o `array` dá o `rarray(?)` para as listas de ids nas consultas.

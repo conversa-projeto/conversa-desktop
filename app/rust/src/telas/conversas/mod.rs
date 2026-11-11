@@ -1,29 +1,36 @@
-//! A lista de conversas (TODO 2.6, FC-204, CON-01; ≈ K `feature/conversas` `ConversasViewModel.kt`;
-//! W `components/ChatSidebar.vue`): o que cada linha mostra e o ViewModel que junta as entradas.
+//! A lista de conversas (TODO 2.6, FC-204, CON-01; 2.9, FC-206, CON-02; ≈ K `feature/conversas`
+//! `ConversasViewModel.kt`; W `components/ChatSidebar.vue`): o que cada linha mostra e o
+//! ViewModel que junta as entradas.
 //!
 //! As entradas da lista:
 //! - as conversas do [`ConversasRepositorio`](conversa_dados::ConversasRepositorio), que segue o
 //!   banco local, e a primeira carga da sessão (sem ela, a lista vazia é "carregando");
-//! - o controle da tela: a carga em andamento, o erro dela e as seções abertas;
+//! - os contatos sem o próprio usuário (o `ContatosRepositorio`, 2.8), para a "Nova conversa";
+//! - o controle da tela: a carga em andamento, o erro dela, as seções abertas e o termo da busca;
 //! - os sinais de cada conversa ([`SinaisDaLista`]: a presença do outro da direta, quem digita e
-//!   quem grava áudio). Quem os preenche chega na 2.7 (o socket) e na 2.15 (a presença); até lá
-//!   ficam vazios, e a tela já sabe mostrar.
+//!   quem grava áudio). Quem os preenche chega na 2.15 (a presença) e na 3.17 (o digitando e o
+//!   gravando); até lá ficam vazios, e a tela já sabe mostrar.
 //!
-//! As regras puras (a ordem, a prévia, o rótulo da hora e as seções) estão no
+//! Com termo na busca, a lista é uma só (sem as seções, as arquivadas com a etiqueta) e, no fim,
+//! a "Nova conversa": os contatos sem direta que combinam. O clique num deles abre a direta
+//! (`obter_ou_criar_direta`, 2.8); a falha vira o aviso com "Tentar de novo" (S8).
+//!
+//! As regras puras (a ordem, a prévia, o rótulo da hora, as seções e a busca) estão no
 //! `conversa_modelo::lista`. O que mexe nos componentes está no [`ligacao`].
 
 pub mod ligacao;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
-use conversa_dados::{Estado, Nucleo};
-use conversa_modelo::conversa::{Conversa, TipoConversa};
+use conversa_dados::{ErroDaDireta, Estado, Eventos, Nucleo};
+use conversa_modelo::conversa::{Contato, Conversa, TipoConversa};
 use conversa_modelo::lista::{
-    PreviaConversa, RotuloData, nao_lidas_na_lista, previa_da_conversa, rotulo_data, separar_secoes,
+    PreviaConversa, RotuloData, buscar, nao_lidas_na_lista, previa_da_conversa, rotulo_data, separar_secoes,
 };
 use time::OffsetDateTime;
-use tokio::sync::watch;
+use tokio::sync::{broadcast, watch};
 
 use super::EstadoDaTela;
 use super::login::nome_do_servidor;
@@ -57,6 +64,17 @@ pub struct ItemConversa {
     pub digitando: bool,
     /// Gravando vence digitando (ENV-16, web `f351190`).
     pub gravando: bool,
+    /// A etiqueta "Arquivada": só com termo na busca, quando a arquivada aparece no meio das
+    /// outras (CON-02).
+    pub etiqueta_arquivada: bool,
+}
+
+/// Um contato da "Nova conversa" como a linha mostra: o nome e a bolinha (CON-02, PRE-01).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ItemContato {
+    pub id: i64,
+    pub nome: String,
+    pub presenca: Presenca,
 }
 
 /// As seções recolhíveis no fim da lista (CON-01; web `769bd7d`).
@@ -66,7 +84,8 @@ pub enum SecaoDaLista {
     Arquivadas,
 }
 
-/// Uma linha da lista: uma conversa ou o cabeçalho de uma seção.
+/// Uma linha da lista: uma conversa, o cabeçalho de uma seção, o da "Nova conversa" ou um contato
+/// dela.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LinhaDaLista {
     Conversa(ItemConversa),
@@ -75,6 +94,9 @@ pub enum LinhaDaLista {
         quantas: usize,
         aberta: bool,
     },
+    /// O cabeçalho "Nova conversa", que não recolhe (só aparece com termo na busca).
+    NovaConversa,
+    Contato(ItemContato),
 }
 
 /// O estado da tela: as linhas, na ordem.
@@ -100,6 +122,29 @@ pub struct ControleDaLista {
     pub erro: Option<String>,
     /// As seções abertas (começam fechadas, como no web).
     pub abertas: HashSet<SecaoDaLista>,
+    /// O que está no "Pesquisar..." (em branco, a lista com as seções).
+    pub termo: String,
+}
+
+/// O que acontece uma vez na lista.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EventoDaLista {
+    /// A direta com o contato da "Nova conversa" está pronta e na lista. Abrir a conversa é da
+    /// Etapa 3 (3.2, FC-300).
+    DiretaAberta(i64),
+    /// A direta não abriu: o aviso, com "Tentar de novo".
+    FalhaNaDireta(FalhaNaDireta),
+}
+
+/// A falha ao abrir a direta com um contato (S8).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FalhaNaDireta {
+    pub contato_id: i64,
+    pub nome: String,
+    /// O texto do erro, para a pessoa (`mensagens::erro_api`).
+    pub erro: String,
+    /// A conversa foi criada, mas os membros não entraram todos: a nova tentativa termina essa.
+    pub incompleta: bool,
 }
 
 /// A conversa como a linha mostra, com `agora` no fuso local (o rótulo da hora).
@@ -125,20 +170,55 @@ pub fn item_da_conversa(conversa: &Conversa, sinais: &SinaisDaLista, agora: Offs
         presenca,
         digitando: !gravando && sinais.digitando.contains(&conversa.id),
         gravando,
+        etiqueta_arquivada: false,
     }
 }
 
-/// As linhas da lista: as principais e, no fim, "Chamadas (N)" e "Arquivadas (N)", cada uma com
-/// as conversas dela quando aberta (K `ConversasViewModel.montarEstado`, sem termo; o filtro é
-/// da 2.9).
+/// O contato da "Nova conversa" como a linha mostra.
+pub fn item_do_contato(contato: &Contato, sinais: &SinaisDaLista) -> ItemContato {
+    ItemContato {
+        id: contato.id,
+        nome: contato.nome.clone(),
+        presenca: sinais.presenca.get(&contato.id).copied().unwrap_or_default(),
+    }
+}
+
+/// As linhas da lista (K `ConversasViewModel.montarEstado`; W `itensLista`):
+/// - sem termo, as principais e, no fim, "Chamadas (N)" e "Arquivadas (N)", cada uma com as
+///   conversas dela quando aberta;
+/// - com termo, as conversas que combinam numa lista só (a arquivada com a etiqueta) e, depois,
+///   a "Nova conversa" com os contatos sem direta que combinam (só se houver algum).
 pub fn montar_linhas(
     conversas: &[Conversa],
+    contatos: &[Contato],
     sinais: &SinaisDaLista,
-    abertas: &HashSet<SecaoDaLista>,
+    controle: &ControleDaLista,
     agora: OffsetDateTime,
 ) -> Vec<LinhaDaLista> {
-    let secoes = separar_secoes(conversas);
     let item = |c: &Conversa| LinhaDaLista::Conversa(item_da_conversa(c, sinais, agora));
+    if let Some(achou) = buscar(conversas, contatos, &controle.termo) {
+        let mut linhas: Vec<LinhaDaLista> = achou
+            .conversas
+            .iter()
+            .map(|c| {
+                LinhaDaLista::Conversa(ItemConversa {
+                    etiqueta_arquivada: c.arquivada(),
+                    ..item_da_conversa(c, sinais, agora)
+                })
+            })
+            .collect();
+        if !achou.contatos.is_empty() {
+            linhas.push(LinhaDaLista::NovaConversa);
+            linhas.extend(
+                achou
+                    .contatos
+                    .iter()
+                    .map(|c| LinhaDaLista::Contato(item_do_contato(c, sinais))),
+            );
+        }
+        return linhas;
+    }
+    let secoes = separar_secoes(conversas);
     let mut linhas: Vec<LinhaDaLista> = secoes.principais.iter().map(item).collect();
     for (secao, lista) in [
         (SecaoDaLista::Chamadas, &secoes.chamadas),
@@ -147,7 +227,7 @@ pub fn montar_linhas(
         if lista.is_empty() {
             continue;
         }
-        let aberta = abertas.contains(&secao);
+        let aberta = controle.abertas.contains(&secao);
         linhas.push(LinhaDaLista::Secao {
             secao,
             quantas: lista.len(),
@@ -162,15 +242,19 @@ pub fn montar_linhas(
 
 /// O estado da tela a partir das entradas. A lista vazia é "carregando" até a primeira carga da
 /// sessão terminar; depois, o erro dela ou o vazio. Com conversas, o erro não tira a lista da
-/// tela (ele fica no registro, e a próxima carga tenta de novo).
+/// tela (ele fica no registro, e a próxima carga tenta de novo). Sem conversas, a busca que acha
+/// um contato também mostra a lista (a "Nova conversa" da conta nova). Com conversas, a busca que
+/// não acha nada deixa a lista vazia, como no web.
 pub fn montar_estado(
     conversas: &[Conversa],
+    contatos: &[Contato],
     carregada: bool,
     controle: &ControleDaLista,
     sinais: &SinaisDaLista,
     agora: OffsetDateTime,
 ) -> EstadoDaLista {
-    if conversas.is_empty() {
+    let linhas = montar_linhas(conversas, contatos, sinais, controle, agora);
+    if conversas.is_empty() && linhas.is_empty() {
         return match &controle.erro {
             Some(erro) if !controle.atualizando => EstadoDaTela::Erro(erro.clone()),
             _ if !carregada || controle.atualizando => EstadoDaTela::Carregando,
@@ -178,7 +262,7 @@ pub fn montar_estado(
         };
     }
     EstadoDaTela::Conteudo {
-        dados: montar_linhas(conversas, sinais, &controle.abertas, agora),
+        dados: linhas,
         atualizando: controle.atualizando,
     }
 }
@@ -199,6 +283,9 @@ pub struct ConversasViewModel {
     estado: Arc<Estado<EstadoDaLista>>,
     controle: Arc<Estado<ControleDaLista>>,
     sinais: Arc<Estado<SinaisDaLista>>,
+    eventos: Arc<Eventos<EventoDaLista>>,
+    /// Uma direta abrindo: o clique em outro contato espera (K `NovaConversaViewModel.abrindo`).
+    abrindo: Arc<AtomicBool>,
     juntar: tokio::task::AbortHandle,
 }
 
@@ -207,13 +294,18 @@ impl ConversasViewModel {
         let estado = Arc::new(Estado::new(EstadoDaTela::Carregando));
         let controle = Arc::new(Estado::new(ControleDaLista::default()));
         let sinais = Arc::new(Estado::new(SinaisDaLista::default()));
+        // Sem o banco, não há contatos (2.8): a "Nova conversa" fica vazia.
+        let contatos = nucleo.contatos().map(|c| c.assinar_outros());
         let juntar = nucleo
             .rt()
             .spawn(juntar(
-                nucleo.conversas().assinar(),
-                nucleo.conversas().assinar_carregada(),
-                controle.assinar(),
-                sinais.assinar(),
+                Entradas {
+                    conversas: nucleo.conversas().assinar(),
+                    carregada: nucleo.conversas().assinar_carregada(),
+                    contatos,
+                    controle: controle.assinar(),
+                    sinais: sinais.assinar(),
+                },
                 Arc::clone(&estado),
             ))
             .abort_handle();
@@ -222,12 +314,64 @@ impl ConversasViewModel {
             estado,
             controle,
             sinais,
+            eventos: Arc::new(Eventos::new()),
+            abrindo: Arc::new(AtomicBool::new(false)),
             juntar,
         }
     }
 
     pub fn estado(&self) -> watch::Receiver<EstadoDaLista> {
         self.estado.assinar()
+    }
+
+    pub fn eventos(&self) -> broadcast::Receiver<EventoDaLista> {
+        self.eventos.assinar()
+    }
+
+    /// O "Pesquisar..." mudou (o mesmo texto não muda nada).
+    pub fn definir_termo(&self, termo: &str) {
+        if self.controle.atual().termo != termo {
+            let termo = termo.to_owned();
+            self.controle.alterar(|c| c.termo = termo);
+        }
+    }
+
+    /// O clique num contato da "Nova conversa" (W `selecionarContatoNovaConversa`): a direta que
+    /// existe ou uma nova (2.8). Pronta, ela está na lista e sai o [`EventoDaLista::DiretaAberta`];
+    /// a falha sai como [`EventoDaLista::FalhaNaDireta`]. Sem sessão, nada. Quem chama limpa a
+    /// busca antes, como o web.
+    pub fn abrir_contato(&self, contato_id: i64) {
+        if self.abrindo.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let nome = self
+            .nucleo
+            .contatos()
+            .and_then(|c| c.outros().into_iter().find(|c| c.id == contato_id))
+            .map(|c| c.nome)
+            .unwrap_or_default();
+        let conversas = self.nucleo.conversas().clone();
+        let eventos = Arc::clone(&self.eventos);
+        let abrindo = Arc::clone(&self.abrindo);
+        let servidor = nome_do_servidor(&self.nucleo);
+        self.nucleo.rt().spawn(async move {
+            let resultado = conversas.obter_ou_criar_direta(contato_id).await;
+            abrindo.store(false, Ordering::Release);
+            let falha = |erro: &conversa_rede::ErroApi, incompleta: bool| {
+                EventoDaLista::FalhaNaDireta(FalhaNaDireta {
+                    contato_id,
+                    nome: nome.clone(),
+                    erro: mensagens::erro_api(erro, &servidor),
+                    incompleta,
+                })
+            };
+            match resultado {
+                Ok(id) => eventos.enviar(EventoDaLista::DiretaAberta(id)),
+                Err(ErroDaDireta::SemSessao) => {}
+                Err(ErroDaDireta::Api(erro)) => eventos.enviar(falha(&erro, false)),
+                Err(ErroDaDireta::Incompleta { erro, .. }) => eventos.enviar(falha(&erro, true)),
+            }
+        });
     }
 
     /// A tela abriu: a cópia local primeiro (a lista aparece antes da rede, como no Kotlin) e,
@@ -300,32 +444,53 @@ async fn carregar_do_servidor(
     });
 }
 
+/// O que a lista junta.
+struct Entradas {
+    conversas: watch::Receiver<Vec<Conversa>>,
+    carregada: watch::Receiver<bool>,
+    /// `None` sem o banco.
+    contatos: Option<watch::Receiver<Vec<Contato>>>,
+    controle: watch::Receiver<ControleDaLista>,
+    sinais: watch::Receiver<SinaisDaLista>,
+}
+
 /// Junta as entradas e publica o estado a cada mudança de qualquer uma.
-async fn juntar(
-    mut conversas: watch::Receiver<Vec<Conversa>>,
-    mut carregada: watch::Receiver<bool>,
-    mut controle: watch::Receiver<ControleDaLista>,
-    mut sinais: watch::Receiver<SinaisDaLista>,
-    estado: Arc<Estado<EstadoDaLista>>,
-) {
+async fn juntar(mut e: Entradas, estado: Arc<Estado<EstadoDaLista>>) {
     loop {
+        let contatos = e
+            .contatos
+            .as_mut()
+            .map(|c| c.borrow_and_update().clone())
+            .unwrap_or_default();
         let novo = montar_estado(
-            &conversas.borrow_and_update(),
-            *carregada.borrow_and_update(),
-            &controle.borrow_and_update(),
-            &sinais.borrow_and_update(),
+            &e.conversas.borrow_and_update(),
+            &contatos,
+            *e.carregada.borrow_and_update(),
+            &e.controle.borrow_and_update(),
+            &e.sinais.borrow_and_update(),
             agora_local(),
         );
         estado.definir(novo);
         let mudou = tokio::select! {
-            r = conversas.changed() => r,
-            r = carregada.changed() => r,
-            r = controle.changed() => r,
-            r = sinais.changed() => r,
+            r = e.conversas.changed() => r,
+            r = e.carregada.changed() => r,
+            r = mudanca_dos_contatos(&mut e.contatos) => r,
+            r = e.controle.changed() => r,
+            r = e.sinais.changed() => r,
         };
         if mudou.is_err() {
             return;
         }
+    }
+}
+
+/// A próxima mudança dos contatos; sem o banco, nunca.
+async fn mudanca_dos_contatos(
+    contatos: &mut Option<watch::Receiver<Vec<Contato>>>,
+) -> Result<(), watch::error::RecvError> {
+    match contatos {
+        Some(contatos) => contatos.changed().await,
+        None => std::future::pending().await,
     }
 }
 
@@ -358,12 +523,35 @@ mod testes {
         linhas
             .iter()
             .map(|l| match l {
+                LinhaDaLista::Conversa(item) if item.etiqueta_arquivada => format!("{} (arquivada)", item.id),
                 LinhaDaLista::Conversa(item) => item.id.to_string(),
                 LinhaDaLista::Secao { secao, quantas, aberta } => {
                     format!("{secao:?}({quantas}){}", if *aberta { "+" } else { "" })
                 }
+                LinhaDaLista::NovaConversa => "Nova conversa".into(),
+                LinhaDaLista::Contato(contato) => format!("@{}", contato.nome),
             })
             .collect()
+    }
+
+    fn contato(id: i64, nome: &str) -> Contato {
+        Contato {
+            id,
+            nome: nome.into(),
+            login: nome.to_lowercase(),
+            email: None,
+            telefone: None,
+            avatar_url: None,
+            bot: false,
+            criado_em: None,
+        }
+    }
+
+    fn com_termo(termo: &str) -> ControleDaLista {
+        ControleDaLista {
+            termo: termo.into(),
+            ..ControleDaLista::default()
+        }
     }
 
     const AGORA: OffsetDateTime = datetime!(2026-10-07 15:00 UTC);
@@ -381,16 +569,84 @@ mod testes {
         let lista = [arquivada, ligacao, conversa(3, 90), conversa(4, 10)];
         let sinais = SinaisDaLista::default();
 
-        let fechadas = montar_linhas(&lista, &sinais, &HashSet::new(), AGORA);
+        let fechadas = montar_linhas(&lista, &[], &sinais, &ControleDaLista::default(), AGORA);
         assert_eq!(ids(&fechadas), ["3", "4", "Chamadas(1)", "Arquivadas(1)"]);
 
-        let abertas = HashSet::from([SecaoDaLista::Chamadas, SecaoDaLista::Arquivadas]);
-        let todas = montar_linhas(&lista, &sinais, &abertas, AGORA);
+        let abertas = ControleDaLista {
+            abertas: HashSet::from([SecaoDaLista::Chamadas, SecaoDaLista::Arquivadas]),
+            ..ControleDaLista::default()
+        };
+        let todas = montar_linhas(&lista, &[], &sinais, &abertas, AGORA);
         assert_eq!(ids(&todas), ["3", "4", "Chamadas(1)+", "2", "Arquivadas(1)+", "1"]);
 
         // Sem conversa numa seção, o cabeçalho dela não aparece.
-        let so_comuns = montar_linhas(&[conversa(3, 90)], &sinais, &abertas, AGORA);
+        let so_comuns = montar_linhas(&[conversa(3, 90)], &[], &sinais, &abertas, AGORA);
         assert_eq!(ids(&so_comuns), ["3"]);
+    }
+
+    #[test]
+    fn com_termo_a_lista_e_uma_so_com_a_etiqueta_e_a_nova_conversa_no_fim() {
+        let arquivada = Conversa {
+            descricao: Some("Família antiga".into()),
+            arquivada_em: Some(datetime!(2026-10-01 0:00 UTC)),
+            ..conversa(1, 80)
+        };
+        let ligacao = Conversa {
+            descricao: Some("Família na ligação".into()),
+            chamada: true,
+            ..conversa(2, 70)
+        };
+        let outra = Conversa {
+            descricao: Some("Trabalho".into()),
+            ..conversa(3, 90)
+        };
+        let lista = [arquivada, ligacao, outra];
+        let contatos = [contato(8, "Fábio"), contato(9, "Familiar Souza"), contato(10, "Zé")];
+        let sinais = SinaisDaLista {
+            presenca: HashMap::from([(9, Presenca::Ativo)]),
+            ..SinaisDaLista::default()
+        };
+
+        // Com as seções fechadas, o termo acha a arquivada e a da ligação; a "Nova conversa" só
+        // com quem combina.
+        let linhas = montar_linhas(&lista, &contatos, &sinais, &com_termo("FAMILIA"), AGORA);
+        assert_eq!(ids(&linhas), ["1 (arquivada)", "2", "Nova conversa", "@Familiar Souza"]);
+        let LinhaDaLista::Contato(contato) = &linhas[3] else {
+            panic!("a última linha é o contato");
+        };
+        assert_eq!(contato.presenca, Presenca::Ativo);
+
+        // Sem contato que combine, sem o cabeçalho; o termo em branco volta às seções.
+        let so_conversa = montar_linhas(&lista, &contatos, &sinais, &com_termo("trab"), AGORA);
+        assert_eq!(ids(&so_conversa), ["3"]);
+        let sem_termo = montar_linhas(&lista, &contatos, &sinais, &com_termo("  "), AGORA);
+        assert_eq!(ids(&sem_termo), ["3", "Chamadas(1)", "Arquivadas(1)"]);
+    }
+
+    #[test]
+    fn a_busca_sem_conversas_mostra_os_contatos_e_sem_achar_deixa_a_lista_vazia() {
+        let sinais = SinaisDaLista::default();
+        let contatos = [contato(8, "Bruno")];
+        // A conta nova, sem conversas: a busca acha o contato.
+        let EstadoDaTela::Conteudo { dados, .. } =
+            montar_estado(&[], &contatos, true, &com_termo("bru"), &sinais, AGORA)
+        else {
+            panic!("a busca que acha o contato mostra a lista");
+        };
+        assert_eq!(ids(&dados), ["Nova conversa", "@Bruno"]);
+        // Sem achar nada e sem conversas, o vazio de sempre.
+        assert_eq!(
+            montar_estado(&[], &contatos, true, &com_termo("xyz"), &sinais, AGORA),
+            EstadoDaTela::Vazio
+        );
+        // Com conversas, a busca que não acha nada deixa a lista vazia (como no web).
+        assert_eq!(
+            montar_estado(&[conversa(1, 5)], &contatos, true, &com_termo("xyz"), &sinais, AGORA),
+            EstadoDaTela::Conteudo {
+                dados: Vec::new(),
+                atualizando: false
+            }
+        );
     }
 
     #[test]
@@ -457,26 +713,30 @@ mod testes {
         let sinais = SinaisDaLista::default();
         let mut controle = ControleDaLista::default();
         assert_eq!(
-            montar_estado(&[], false, &controle, &sinais, AGORA),
+            montar_estado(&[], &[], false, &controle, &sinais, AGORA),
             EstadoDaTela::Carregando
         );
-        assert_eq!(montar_estado(&[], true, &controle, &sinais, AGORA), EstadoDaTela::Vazio);
+        assert_eq!(
+            montar_estado(&[], &[], true, &controle, &sinais, AGORA),
+            EstadoDaTela::Vazio
+        );
 
         controle.erro = Some("Sem conexão".into());
         assert_eq!(
-            montar_estado(&[], true, &controle, &sinais, AGORA),
+            montar_estado(&[], &[], true, &controle, &sinais, AGORA),
             EstadoDaTela::Erro("Sem conexão".into())
         );
         // O "Tentar de novo" volta ao carregando.
         controle.atualizando = true;
         assert_eq!(
-            montar_estado(&[], true, &controle, &sinais, AGORA),
+            montar_estado(&[], &[], true, &controle, &sinais, AGORA),
             EstadoDaTela::Carregando
         );
 
         // Com conversas, a lista fica (marcada "atualizando" durante a carga), mesmo com erro.
         let lista = [conversa(1, 5)];
-        let EstadoDaTela::Conteudo { dados, atualizando } = montar_estado(&lista, false, &controle, &sinais, AGORA)
+        let EstadoDaTela::Conteudo { dados, atualizando } =
+            montar_estado(&lista, &[], false, &controle, &sinais, AGORA)
         else {
             panic!("a lista com conversas é conteúdo");
         };
@@ -484,7 +744,7 @@ mod testes {
         assert!(atualizando);
         controle.atualizando = false;
         assert!(matches!(
-            montar_estado(&lista, true, &controle, &sinais, AGORA),
+            montar_estado(&lista, &[], true, &controle, &sinais, AGORA),
             EstadoDaTela::Conteudo { atualizando: false, .. }
         ));
     }

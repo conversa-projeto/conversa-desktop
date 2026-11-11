@@ -490,6 +490,11 @@
   - **Fazer:** "Pesquisar..." filtrando a lista; arquivadas com etiqueta; seção "Nova conversa" com os contatos sem direta.
   - **Aceite:** teste sem janela do filtro (com acentos) e da seção.
   - **Ref.:** K `feature/conversas` `NovaConversa.kt`; W `components/ChatSidebar.vue`.
+  - **Como ficou (2026-11-11, registro `2026-11-11-02`):**
+    - **A busca** (`conversa_modelo::lista`): `normalizar_busca` (a NFD sem as marcas Mn, em minúsculas), `conversa_combina`, `contato_combina` e `buscar`, que junta as seções e separa os contatos sem direta. O termo em branco volta às seções.
+    - **A tela:** o `edtBusca` no topo do `frmConversas`; com termo, a etiqueta "Arquivada" e, no fim, a "Nova conversa" (só com algum contato). O clique limpa a busca e abre a direta (2.8); a falha mostra o aviso com "Tentar de novo", que termina a mesma conversa.
+    - **Testes:** 4 de regra, 2 do ViewModel e 3 sem janela; provocações no registro.
+    - **Falta:** a bolinha dos contatos (2.15) e abrir a conversa criada (3.2).
 
 - [ ] **FC-207 · Fixar, desafixar e reordenar** (CON-03) — P1 · F1 · `conversa-dados`, `app/` · depende de: FC-204
   - **Fazer:** menu + arrastar uma fixada sobre outra com a linha indicadora (metade de cima = antes); sem arraste com termo no filtro; `PATCH /conversa/fixadas {conversas:[ids na ordem]}` com a lista inteira, otimista, com *rollback* por `GET /conversas`; sem mudança, sem chamada.

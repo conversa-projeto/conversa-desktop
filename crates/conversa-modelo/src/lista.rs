@@ -1,9 +1,13 @@
-//! As regras puras da lista de conversas (CON-01; ≈ K `core/model` `ListaConversas.kt`),
-//! separadas da tela para testar sem janela: a prévia, o rótulo da hora, a ordem e as seções.
+//! As regras puras da lista de conversas (CON-01, CON-02; ≈ K `core/model` `ListaConversas.kt`),
+//! separadas da tela para testar sem janela: a prévia, o rótulo da hora, a ordem, as seções e a
+//! busca.
 
+use icu_normalizer::DecomposingNormalizerBorrowed;
+use icu_properties::CodePointMapData;
+use icu_properties::props::GeneralCategory;
 use time::{Date, OffsetDateTime};
 
-use crate::conversa::{Conversa, TipoConversa};
+use crate::conversa::{Contato, Conversa, TipoConversa};
 use crate::texto::resumir_texto;
 
 /// O que aparece na segunda linha de um item da lista. Os textos fixos ficam no catálogo do app.
@@ -86,7 +90,7 @@ pub fn ordenar_conversas(conversas: &[Conversa]) -> Vec<Conversa> {
 
 /// As conversas da lista, já em ordem, em três partes (CON-01): a lista principal, a seção
 /// "Chamadas (N)" (o chat de uma ligação que não está fixado nem arquivado; 🆕 web `769bd7d`) e a
-/// seção "Arquivadas (N)". O filtro com termo (2.9) junta tudo na principal.
+/// seção "Arquivadas (N)". Com termo, a lista é a da [`buscar`], sem as seções.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SecoesDaLista {
     pub principais: Vec<Conversa>,
@@ -131,6 +135,83 @@ pub fn direta_com(conversas: &[Conversa], contato_id: i64) -> Option<&Conversa> 
     conversas
         .iter()
         .find(|c| c.tipo == TipoConversa::Direta && c.destinatario_id == Some(contato_id))
+}
+
+/// O texto para a busca, sem diferenciar maiúsculas nem acentos (K `normalizarBusca`): sem os
+/// espaços das pontas, decomposto (NFD) e sem as marcas que não ocupam lugar (a categoria Mn: o
+/// acento, o til, a cedilha), em minúsculas. "Conceição" e "CONCEICAO" ficam iguais.
+pub fn normalizar_busca(texto: &str) -> String {
+    let categoria = CodePointMapData::<GeneralCategory>::new();
+    DecomposingNormalizerBorrowed::new_nfd()
+        .normalize(texto.trim())
+        .chars()
+        .filter(|&c| categoria.get(c) != GeneralCategory::NonspacingMark)
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+/// A conversa combina com o termo (CON-02; K `conversaCombina`): o título ou a prévia de texto
+/// (a que a linha mostra). O termo em branco combina com todas.
+pub fn conversa_combina(conversa: &Conversa, termo: &str) -> bool {
+    combina_conversa(conversa, &normalizar_busca(termo))
+}
+
+/// O contato combina com o termo (CON-02, CON-07; K `contatoCombina`): o nome, o login ou o
+/// e-mail. O termo em branco combina com todos.
+pub fn contato_combina(contato: &Contato, termo: &str) -> bool {
+    combina_contato(contato, &normalizar_busca(termo))
+}
+
+fn combina_conversa(conversa: &Conversa, alvo: &str) -> bool {
+    if alvo.is_empty() {
+        return true;
+    }
+    let previa = match previa_da_conversa(conversa) {
+        PreviaConversa::Texto(texto) => texto,
+        _ => String::new(),
+    };
+    normalizar_busca(&conversa.titulo()).contains(alvo) || normalizar_busca(&previa).contains(alvo)
+}
+
+fn combina_contato(contato: &Contato, alvo: &str) -> bool {
+    if alvo.is_empty() {
+        return true;
+    }
+    [Some(&contato.nome), Some(&contato.login), contato.email.as_ref()]
+        .into_iter()
+        .flatten()
+        .any(|texto| normalizar_busca(texto).contains(alvo))
+}
+
+/// A lista com um termo na busca (CON-02; W `ChatSidebar.vue`, `itensLista` e
+/// `contatosSemConversa`).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ResultadoDaBusca {
+    /// As conversas que combinam, numa lista só e na ordem dela: sem as seções, com as
+    /// arquivadas e os chats de ligação junto.
+    pub conversas: Vec<Conversa>,
+    /// A "Nova conversa": os contatos sem conversa direta que combinam, na ordem recebida.
+    pub contatos: Vec<Contato>,
+}
+
+/// O que a busca acha. Com o termo em branco, `None`: a lista volta às seções, e a "Nova
+/// conversa" some (como no web; no Kotlin, ela fica numa tela própria).
+pub fn buscar(conversas: &[Conversa], contatos: &[Contato], termo: &str) -> Option<ResultadoDaBusca> {
+    let alvo = normalizar_busca(termo);
+    if alvo.is_empty() {
+        return None;
+    }
+    Some(ResultadoDaBusca {
+        conversas: ordenar_conversas(conversas)
+            .into_iter()
+            .filter(|c| combina_conversa(c, &alvo))
+            .collect(),
+        contatos: contatos
+            .iter()
+            .filter(|c| direta_com(conversas, c.id).is_none() && combina_contato(c, &alvo))
+            .cloned()
+            .collect(),
+    })
 }
 
 #[cfg(test)]
@@ -326,5 +407,100 @@ mod testes {
         assert_eq!(direta_com(&lista, 8).map(|c| c.id), Some(3));
         assert_eq!(direta_com(&lista, 9).map(|c| c.id), Some(2));
         assert_eq!(direta_com(&lista, 20), None);
+    }
+
+    fn contato(id: i64, nome: &str, login: &str, email: Option<&str>) -> Contato {
+        Contato {
+            id,
+            nome: nome.into(),
+            login: login.into(),
+            email: email.map(Into::into),
+            telefone: None,
+            avatar_url: None,
+            bot: false,
+            criado_em: None,
+        }
+    }
+
+    #[test]
+    fn a_busca_ignora_maiusculas_acentos_e_as_pontas() {
+        assert_eq!(normalizar_busca("  Conceição ÁGUA  "), "conceicao agua");
+        assert_eq!(normalizar_busca("Pão, maçã e ÜBER"), "pao, maca e uber");
+        // O "ñ" e o "ç" já compostos e os decompostos dão o mesmo.
+        assert_eq!(normalizar_busca("Espan\u{0303}a"), normalizar_busca("España"));
+        // O emoji e o que não tem acento passam como estão.
+        assert_eq!(normalizar_busca("📊 Votação"), "📊 votacao");
+        assert_eq!(normalizar_busca("   "), "");
+    }
+
+    #[test]
+    fn filtro_por_titulo_e_previa_sem_acento_e_sem_maiuscula() {
+        let c = Conversa {
+            descricao: Some("Família".into()),
+            ..com_texto(3, Some("Reunião amanhã"))
+        };
+        assert!(conversa_combina(&c, "familia"));
+        assert!(conversa_combina(&c, "REUNIAO"));
+        assert!(!conversa_combina(&c, "trabalho"));
+        assert!(conversa_combina(&c, "   "));
+        // A prévia é a que a linha mostra: a menção resumida, e nada das imagens.
+        let mencao = com_texto(3, Some("oi @[Ana Lúcia](7)"));
+        assert!(conversa_combina(&mencao, "@ana lucia"));
+        assert!(!conversa_combina(&mencao, "(7)"));
+        assert!(!conversa_combina(&com_texto(3, Some("imagem")), "imagem"));
+    }
+
+    #[test]
+    fn filtro_de_contato_por_nome_login_e_email() {
+        let c = contato(8, "Bruno Lima", "blima", Some("bruno@x.com"));
+        assert!(contato_combina(&c, "lima"));
+        assert!(contato_combina(&c, "blim"));
+        assert!(contato_combina(&c, "@x.com"));
+        assert!(!contato_combina(&c, "ana"));
+        assert!(contato_combina(&contato(9, "João Ávila", "joao", None), "avila"));
+    }
+
+    #[test]
+    fn a_busca_junta_as_secoes_e_traz_os_contatos_sem_direta() {
+        let arquivada = Conversa {
+            descricao: Some("Equipe antiga".into()),
+            arquivada_em: Some(datetime!(2026-10-01 0:00 UTC)),
+            ..com_mensagem(1, 90, None)
+        };
+        let ligacao = Conversa {
+            descricao: Some("Equipe da ligação".into()),
+            chamada: true,
+            ..com_mensagem(2, 80, None)
+        };
+        let fixada = Conversa {
+            descricao: Some("Equipe".into()),
+            ..com_mensagem(3, 10, Some(1))
+        };
+        let direta = Conversa {
+            nome: Some("Bruno Lima".into()),
+            destinatario_id: Some(8),
+            ..com_mensagem(4, 50, None)
+        };
+        let conversas = [arquivada, ligacao, fixada, direta];
+        let contatos = [
+            contato(8, "Bruno Lima", "bruno", None),
+            contato(9, "Érica Equipe", "erica", None),
+            contato(10, "Carla", "carla", Some("carla@equipe.test")),
+            contato(11, "Davi", "davi", None),
+        ];
+
+        // A fixada primeiro; a arquivada e a da ligação junto, pela última mensagem.
+        let achou = buscar(&conversas, &contatos, " EQUIPE ").expect("com termo");
+        assert_eq!(ids(&achou.conversas), [3, 1, 2]);
+        // O Bruno já tem a direta; os outros combinam pelo nome (sem acento) ou pelo e-mail.
+        assert_eq!(achou.contatos.iter().map(|c| c.id).collect::<Vec<_>>(), [9, 10]);
+
+        // O contato com a direta fica de fora mesmo combinando, e a direta aparece.
+        let bruno = buscar(&conversas, &contatos, "bruno").expect("com termo");
+        assert_eq!(ids(&bruno.conversas), [4]);
+        assert!(bruno.contatos.is_empty());
+
+        // Sem termo, nada: a lista volta às seções.
+        assert_eq!(buscar(&conversas, &contatos, "  "), None);
     }
 }

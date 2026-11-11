@@ -43,6 +43,13 @@
       "hover": { "fill": "item_pressionado" },
       "pressed": { "fill": "item_pressionado" }
     },
+    "Edit.busca": {
+      "fill": "fundo",
+      "border": ["divisor", 1],
+      "radius": 16,
+      "padding": [14, 0, 10, 0],
+      "focused": { "border": ["primaria", 1] }
+    },
     "Badge.nao_lidas": {
       "fill": "badge_nao_lidas",
       "text": "texto_badge",

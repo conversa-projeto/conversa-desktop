@@ -170,6 +170,10 @@ pub fn register(ui: &mut Ui) {
     );
     ui.register_form_class("frmConversas", FrmConversas::bind);
     ui.register_handler(
+        "frmConversas.edtBusca_change",
+        form_handler(FrmConversas::edtBusca_change),
+    );
+    ui.register_handler(
         "frmConversas.lstConversas_bind",
         form_handler(FrmConversas::lstConversas_bind),
     );

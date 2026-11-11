@@ -1,9 +1,10 @@
 //! Os eventos do form frmConversas: o código é seu. A IDE só acrescenta, no fim do `impl`,
 //! os handlers novos (os componentes e o registro ficam em `generated/`).
 //!
-//! A lista de conversas (TODO 2.6, FC-204, CON-01), embutida no `pnlLista` da janela principal
-//! quando a conta aparece. Quem embute é o `telas::principal::ligacao::mostrar_conta`; o resto da
-//! tela está em `crate::telas::conversas`.
+//! A lista de conversas (TODO 2.6, FC-204, CON-01), com o "Pesquisar..." e a "Nova conversa"
+//! (2.9, FC-206, CON-02), embutida no `pnlLista` da janela principal quando a conta aparece.
+//! Quem embute é o `telas::principal::ligacao::mostrar_conta`; o resto da tela está em
+//! `crate::telas::conversas`.
 
 #[allow(unused_imports)]
 use iron::prelude::*;
@@ -41,5 +42,13 @@ impl FrmConversas {
             return;
         };
         ligacao::preencher(ui, self.form.id, linha, conteudo);
+    }
+
+    /// O "Pesquisar..." mudou: a lista filtra a cada letra (2.9, CON-02).
+    pub fn edtBusca_change(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        let termo = self.edtBusca.text(ui);
+        if let Some(tela) = &self.data.tela {
+            tela.vm.definir_termo(&termo);
+        }
     }
 }

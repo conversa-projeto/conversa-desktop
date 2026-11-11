@@ -908,6 +908,7 @@ dependencies = [
 name = "conversa"
 version = "0.1.0"
 dependencies = [
+ "conversa-banco",
  "conversa-dados",
  "conversa-modelo",
  "conversa-rede",
@@ -970,6 +971,8 @@ version = "0.1.0"
 name = "conversa-modelo"
 version = "0.1.0"
 dependencies = [
+ "icu_normalizer",
+ "icu_properties",
  "serde",
  "serde_json",
  "time",

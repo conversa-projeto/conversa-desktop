@@ -12,8 +12,8 @@
     "len": 1056
   },
   "rust/frmConversas": {
-    "nanos": 1794318862383024300,
-    "len": 1714
+    "nanos": 1794370591081549100,
+    "len": 2097
   },
   "rust/frmEstado": {
     "nanos": 1794245119592203700,
@@ -28,7 +28,7 @@
     "len": 3499
   },
   "rust/frmPrincipal": {
-    "nanos": 1794368812203836300,
+    "nanos": 1794368986857000000,
     "len": 5660
   },
   "rust/frmServidor": {

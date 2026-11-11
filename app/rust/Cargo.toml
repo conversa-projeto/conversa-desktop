@@ -51,6 +51,8 @@ dev = ["iron/dev"]
 conversa-testes.workspace = true
 # As preferências e o cofre da sessão numa pasta temporária (os testes do login, 2.2).
 conversa-sessao.workspace = true
+# O banco em memória dos testes que precisam dos contatos (a busca da lista, 2.9).
+conversa-banco.workspace = true
 rustls ={ version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
 tokio = { workspace = true, features = ["time"] }
