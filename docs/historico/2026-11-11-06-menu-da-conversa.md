@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-209; TODO 2.12; CON-05; IR-36 e IR-37 (novas)
 - **Branch:** `iron`
-- **Commits:** _(preencher)_
+- **Commits:** `7e82d0f`; as marcas do TODO no commit seguinte
 
 ## Contexto
 É o 12º item da Etapa 2. O menu da linha já existia: o `pmnConversa`, com "Fixar"/"Desafixar" (2.10) e "Arquivar"/"Desarquivar" (2.11), pelo clique direito. Faltavam três coisas: o botão "Mais opções" no *hover*, o teclado (Shift+F10 e a tecla Menu) e o teste sem janela por teclado.

@@ -436,9 +436,12 @@
 - [ ] **Teste:** 👤 a mesma conferência à mão, depois da Etapa 5 (alguém confere que não há toast nem som)
 
 ### 2.12 Menu da conversa (FC-209, CON-05)
-- [ ] Clique direito no ponto do clique (recuado para caber), botão "Mais opções" no *hover*, Shift+F10/tecla Menu, Esc fecha (doc 03 §7.4)
-- [ ] Itens "Fixar"/"Desafixar" e "Arquivar"/"Desarquivar"; Enter/Espaço no item abre a conversa ("Abrir em nova janela" entra com o FC-903, Etapa 9)
-- [ ] **Teste:** teste sem janela por teclado (Shift+F10, setas, Enter, Esc)
+- [x] Clique direito no ponto do clique (recuado para caber), botão "Mais opções" no *hover*, Shift+F10/tecla Menu, Esc fecha (doc 03 §7.4) ✔ 7e82d0f: o clique direito como estava (o Iron já põe o menu dentro da janela); o `btnMaisOpcoes` só na linha sob o mouse (o `sob_o_mouse` do form o mantém na linha preenchida de novo), que abre o menu abaixo dele; a linha no Tab, com a borda de foco pelo teclado, e o Shift+F10 nela; o Esc do menu do Iron
+- [ ] A tecla Menu abre o menu da linha com o foco ⛔ IR-36 (o Iron a traduz para `Key::Unknown`; o Shift+F10 faz o mesmo)
+- [x] Itens "Fixar"/"Desafixar" e "Arquivar"/"Desarquivar" ("Abrir em nova janela" entra com o FC-903, Etapa 9) ✔ 7e82d0f: os das 2.10 e 2.11, pelo clique direito, pelo botão e pelo Shift+F10
+- [ ] Enter/Espaço na linha abre a conversa ⛔ depende da tela da conversa (3.2, FC-300)
+- [x] **Teste:** teste sem janela por teclado (Shift+F10, setas, Enter, Esc) ✔ 7e82d0f: `app/rust/tests/menu_da_conversa.rs` (2 testes, o mouse e o teclado; 7 provocações pegas). O foco não volta para a linha depois do menu (IR-37)
+- [ ] **Teste:** 👤 numa janela de verdade: o *hover*, o botão, o Shift+F10 e a borda de foco
 
 ### 2.13 Criar grupo (FC-211, CON-07)
 - [ ] Tela com os textos e regras do web ("Criar grupo", "Nome do grupo", ≥ 1 participante, Esc cancela) (K `feature/conversas` `CriarGrupo.kt`; W `components/CreateGroupModal.vue`)
