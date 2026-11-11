@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-207; TODO 2.10; CON-03
 - **Branch:** `iron`
-- **Commits:** (preencher); as marcas do TODO no commit seguinte
+- **Commits:** `d130e4f`; as marcas do TODO no commit seguinte
 
 ## Contexto
 É o décimo item da Etapa 2. A lista (2.6) já mostrava as fixadas primeiro, com o alfinete, e o banco já sabia aplicar a ordem delas (`Banco::aplicar_fixadas`, da 1.12). Faltavam a chamada ao servidor, o menu e o arraste.

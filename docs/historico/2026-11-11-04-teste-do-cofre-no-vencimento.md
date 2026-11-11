@@ -4,7 +4,7 @@
 - **Tipo:** correção
 - **Itens:** TODO 2.4 (o teste); achado na verificação da 2.10
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `bcc519d`
 
 ## Contexto
 Na verificação da 2.10 (`ferramentas\verificar.ps1`), o teste `a_sessao_guardada_que_ja_venceu_acaba_ao_abrir` (`crates/conversa-dados/tests/fim_da_sessao.rs`, da 2.4) falhou uma vez em `assert!(!cofre_tem_sessao(...))`; sozinho, ele passa.

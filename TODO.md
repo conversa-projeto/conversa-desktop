@@ -425,9 +425,9 @@
 - [x] **Teste:** teste sem janela do filtro (com acentos) e da seção ✔ cf960b3: `app/rust/tests/busca_e_nova_conversa.rs` (3), mais 4 da regra (`lista.rs`) e 2 do ViewModel; 8 provocações pegas
 
 ### 2.10 Fixar, desafixar e reordenar (FC-207, CON-03)
-- [ ] "Fixar"/"Desafixar" pelo menu; `PATCH /conversa/fixadas {conversas:[ids na ordem]}` com a lista inteira, otimista, com *rollback* por `GET /conversas`; sem mudança, sem chamada
-- [ ] Arrastar uma fixada sobre outra com a linha indicadora (metade de cima = antes); sem arraste com termo no filtro (doc 03 §7.2)
-- [ ] **Teste:** reordenar no desktop aparece no web; erro do servidor (*fake*) volta a ordem
+- [x] "Fixar"/"Desafixar" pelo menu; `PATCH /conversa/fixadas {conversas:[ids na ordem]}` com a lista inteira, otimista, com *rollback* por `GET /conversas`; sem mudança, sem chamada ✔ d130e4f: o `pmnConversa` (`PopupMenu` do Iron) na linha, com "Fixar" ou "Desafixar"; no núcleo, os pedidos vão por uma fila, na ordem das mudanças, um depois da resposta do outro (duas mudanças seguidas chegavam trocadas ao servidor), e a recarga do erro espera o fim da fila. A arquivada fica sem menu até a 2.11
+- [x] Arrastar uma fixada sobre outra com a linha indicadora (metade de cima = antes); sem arraste com termo no filtro (doc 03 §7.2) ✔ d130e4f: com os eventos de arraste do Iron; como o `on_drag_over` só vem na troca de destino e o `on_drag_drop` não traz a posição, a linha tem duas metades que recebem, à mostra só durante o arraste, com a linha de posição de cada uma; a arrastada fica com opacidade 0,5. Tudo no form
+- [ ] **Teste:** reordenar no desktop aparece no web; erro do servidor (*fake*) volta a ordem — o erro com o *fake* ✔ d130e4f (`conversa-dados/tests/fixadas.rs`, 6, e `app/rust/tests/fixar_e_arrastar.rs`, 3 sem janela, com o menu e o arraste; 16 provocações pegas); 👤 falta reordenar no desktop e conferir no web (com o servidor de desenvolvimento: no fecho da Etapa 2, 2.31)
 
 ### 2.11 Arquivar (FC-208, CON-04)
 - [ ] `PATCH /conversa/arquivada {conversa, arquivada}`; seção "Arquivadas (N)" (K `core/model` `ListaConversas.kt`) — a seção recolhível já veio com a 2.6 (c4d03c8); falta o `PATCH`
@@ -542,6 +542,7 @@
 ### 2.31 Fecho da Etapa 2
 - [ ] Fazer o **Teste** pendente da 1.9 (token invalidado → socket fechado e login), agora com o FC-202: com o servidor falso, feito na 2.4 (`d3f3ef9`); falta 👤 o mesmo com o servidor de desenvolvimento (invalidar o token de uma conta de teste) e o push do celular (2.4)
 - [ ] 👤 Com o servidor de desenvolvimento: um cadastro novo e um repetido (2.5), e o cadastro fechado esconde o link (2.26; reabrir depois). Com o servidor falso, feitos (`9802a98`)
+- [ ] 👤 Com o servidor de desenvolvimento e o web: fixar, desafixar e arrastar as fixadas no desktop aparece no web na próxima carga (2.10; o servidor não avisa as outras sessões, S43). Com o servidor falso, feito (`d130e4f`)
 - [ ] Segurança (FC-958, Q.2): a senha não aparece no registro nem no disco (2.2, 2.5); o 401 fecha o socket antes de tudo (2.4); só a conversa aberta no 63 (2.16); registrar no histórico com os testes
 - [ ] Acessibilidade (FC-951, Q.3): 👤 login e lista de conversas só pelo teclado e com o Narrador (alguém ouve)
 - [ ] Doc 05: marcar o que a etapa entrega, com evidência
