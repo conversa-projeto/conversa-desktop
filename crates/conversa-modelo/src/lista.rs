@@ -3,7 +3,7 @@
 
 use time::{Date, OffsetDateTime};
 
-use crate::conversa::Conversa;
+use crate::conversa::{Conversa, TipoConversa};
 use crate::texto::resumir_texto;
 
 /// O que aparece na segunda linha de um item da lista. Os textos fixos ficam no catálogo do app.
@@ -124,12 +124,20 @@ pub fn nao_lidas_na_lista(conversa: &Conversa) -> i32 {
     }
 }
 
+/// A conversa direta com o contato, se já existe (K `diretaCom`; CON-06): o servidor não procura
+/// a existente ao criar (S8), então o app procura antes. A arquivada também conta: abrir a direta
+/// com a pessoa não cria outra.
+pub fn direta_com(conversas: &[Conversa], contato_id: i64) -> Option<&Conversa> {
+    conversas
+        .iter()
+        .find(|c| c.tipo == TipoConversa::Direta && c.destinatario_id == Some(contato_id))
+}
+
 #[cfg(test)]
 mod testes {
     use time::macros::datetime;
 
     use super::*;
-    use crate::conversa::TipoConversa;
 
     fn conversa(id: i64) -> Conversa {
         Conversa {
@@ -296,5 +304,27 @@ mod testes {
             }),
             3
         );
+    }
+
+    #[test]
+    fn a_direta_com_o_contato_e_a_do_destinatario_mesmo_arquivada() {
+        let grupo = Conversa {
+            tipo: TipoConversa::Grupo,
+            destinatario_id: Some(8),
+            ..conversa(1)
+        };
+        let com_outro = Conversa {
+            destinatario_id: Some(9),
+            ..conversa(2)
+        };
+        let arquivada = Conversa {
+            destinatario_id: Some(8),
+            arquivada_em: Some(datetime!(2026-10-07 12:00 UTC)),
+            ..conversa(3)
+        };
+        let lista = [grupo, com_outro, arquivada];
+        assert_eq!(direta_com(&lista, 8).map(|c| c.id), Some(3));
+        assert_eq!(direta_com(&lista, 9).map(|c| c.id), Some(2));
+        assert_eq!(direta_com(&lista, 20), None);
     }
 }

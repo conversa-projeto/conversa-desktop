@@ -9,9 +9,10 @@
 use serde::de::DeserializeOwned;
 
 use crate::dto::{
-    AlterarDispositivoRequisicao, CadastroDto, CadastroRequisicao, ChamadaPendenteDto, ContatoDto, ConversaDto,
-    DispositivoDto, LoginRequisicao, LoginResposta, MensagemDto, NovaMensagemDto, PresencaContatoDto, QuantidadeDto,
-    RecursosDto, StatusMensagemDto, UsuarioDto,
+    AlterarDispositivoRequisicao, CadastroDto, CadastroRequisicao, ChamadaPendenteDto, ContatoDto, ConversaCriadaDto,
+    ConversaDto, CriarConversaRequisicao, DispositivoDto, IncluirMembroRequisicao, LoginRequisicao, LoginResposta,
+    MensagemDto, NovaMensagemDto, PresencaContatoDto, QuantidadeDto, RecursosDto, StatusMensagemDto, UsuarioDto,
+    VinculoConversaDto,
 };
 use crate::erro::{ErroApi, Rota};
 use crate::http::{ClienteHttp, FalhaHttp, Method, Requisicao};
@@ -102,6 +103,25 @@ impl ConversaApi {
     pub async fn conversas(&self) -> Result<Vec<ConversaDto>, ErroApi> {
         self.json(Rota::Autenticada, Ok(Requisicao::api(Method::GET, "conversas")))
             .await
+    }
+
+    /// `PUT /conversa` (§11.3): cria a conversa, com o criador já dentro. Nenhum evento sai. O
+    /// grupo (`tipo` 2) pede a permissão de uso `grupo` (o 403 traz a mensagem para a pessoa). O
+    /// servidor não procura a direta que já existe (S8): quem chama procura antes.
+    pub async fn criar_conversa(&self, corpo: &CriarConversaRequisicao) -> Result<ConversaCriadaDto, ErroApi> {
+        self.json(Rota::Autenticada, Requisicao::api(Method::PUT, "conversa").json(corpo))
+            .await
+    }
+
+    /// `PUT /conversa/usuario` (§11.4): põe a pessoa na conversa. Quem já é membro recebe a linha
+    /// que existe, sem erro e sem evento; o membro novo gera o WS 40 aos outros. Só um membro põe
+    /// outro (403).
+    pub async fn incluir_membro(&self, corpo: &IncluirMembroRequisicao) -> Result<VinculoConversaDto, ErroApi> {
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::PUT, "conversa/usuario").json(corpo),
+        )
+        .await
     }
 
     // --- Mensagens (doc 01 §10) ---

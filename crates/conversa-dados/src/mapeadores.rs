@@ -2,13 +2,13 @@
 //! a linha da tabela. A citação, a postagem, a confirmação e os usuários de cada reação vão em JSON,
 //! no formato do servidor (os mesmos DTOs leem de volta, com as mesmas tolerâncias).
 //!
-//! Da entidade para o domínio (o `paraModelo` do Kotlin): a conversa entrou com a lista (2.6); o
-//! resto entra com as telas que leem o banco (Etapas 2 e 3).
+//! Da entidade para o domínio (o `paraModelo` do Kotlin): a conversa entrou com a lista (2.6) e o
+//! contato com a 2.8; o resto entra com as telas que leem o banco (Etapas 2 e 3).
 
 use conversa_banco::entidades::{
     ContatoEntidade, ConteudoEntidade, ConversaEntidade, MensagemCompleta, MensagemEntidade, ReacaoEntidade,
 };
-use conversa_modelo::conversa::{Conversa, TipoConversa};
+use conversa_modelo::conversa::{Contato, Conversa, TipoConversa};
 use conversa_rede::dto::{ContatoDto, ConversaDto, MensagemDto};
 use serde::Serialize;
 
@@ -132,6 +132,19 @@ pub(crate) fn mensagem_para_entidade(dto: MensagemDto) -> MensagemCompleta {
         },
         conteudos,
         reacoes,
+    }
+}
+
+pub(crate) fn entidade_para_contato(e: ContatoEntidade) -> Contato {
+    Contato {
+        id: e.id,
+        nome: e.nome,
+        login: e.login,
+        email: e.email,
+        telefone: e.telefone,
+        avatar_url: e.avatar_url,
+        bot: e.bot,
+        criado_em: e.criado_em,
     }
 }
 

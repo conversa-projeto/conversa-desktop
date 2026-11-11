@@ -5,17 +5,38 @@
 //! /conversas` daqui, a ressincronização e os eventos do socket, 2.7, e o fim da sessão, que
 //! apaga tudo), a lista é relida e publicada. Sem banco (os testes, ou o banco que não abriu), a
 //! lista fica só na memória.
+//!
+//! A conversa direta (2.8, CON-06): [`ConversasRepositorio::obter_ou_criar_direta`].
 
-use std::sync::{Arc, Weak};
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use conversa_banco::{Banco, ConversaEntidade, Tabela};
 use conversa_modelo::conversa::Conversa;
+use conversa_modelo::lista::direta_com;
+use conversa_rede::dto::{CriarConversaRequisicao, IncluirMembroRequisicao};
 use conversa_rede::{ConversaApi, ErroApi};
 use tokio::sync::watch;
 
 use crate::Estado;
 use crate::mapeadores::{conversa_para_entidade, entidade_para_conversa};
 use crate::no_banco::no_banco;
+
+/// O `tipo` da conversa direta no `PUT /conversa`.
+const TIPO_DIRETA: i32 = 1;
+
+/// Por que a direta não abriu (CON-06, S8).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ErroDaDireta {
+    /// Sem sessão (a tela da conta não fica aberta sem ela).
+    SemSessao,
+    /// A conversa não foi criada: nada mudou no servidor.
+    Api(ErroApi),
+    /// A conversa foi criada, mas alguém não entrou nela (S8: o servidor cria a conversa e põe os
+    /// membros em pedidos separados). Tentar de novo com o mesmo contato põe os membros nela,
+    /// sem criar outra.
+    Incompleta { conversa_id: i64, erro: ErroApi },
+}
 
 /// A lista de conversas. Clonar é barato (a mesma lista).
 #[derive(Clone)]
@@ -26,20 +47,26 @@ pub struct ConversasRepositorio {
 struct Interno {
     api: ConversaApi,
     banco: Option<Arc<Banco>>,
+    /// O usuário da sessão (o ciclo da sessão põe, 2.7).
+    usuario: Arc<Estado<Option<i64>>>,
     lista: Estado<Vec<Conversa>>,
     /// A primeira carga desde o começo da sessão terminou (com ou sem sucesso): sem ela, a lista
     /// vazia é "carregando", e não "nenhuma conversa".
     carregada: Estado<bool>,
+    /// A direta criada sem todos os membros, por contato (S8): a próxima tentativa termina esta.
+    incompletas: Mutex<HashMap<i64, i64>>,
 }
 
 impl ConversasRepositorio {
-    pub(crate) fn new(api: ConversaApi, banco: Option<Arc<Banco>>) -> Self {
+    pub(crate) fn new(api: ConversaApi, banco: Option<Arc<Banco>>, usuario: Arc<Estado<Option<i64>>>) -> Self {
         let repositorio = Self {
             interno: Arc::new(Interno {
                 api,
                 banco: banco.clone(),
+                usuario,
                 lista: Estado::new(Vec::new()),
                 carregada: Estado::new(false),
+                incompletas: Mutex::new(HashMap::new()),
             }),
         };
         if let Some(banco) = banco {
@@ -113,11 +140,78 @@ impl ConversasRepositorio {
         Ok(())
     }
 
+    /// O id da conversa direta com o contato, criada se ainda não existe (≈ K
+    /// `obterOuCriarDireta`; W `obterOuCriarConversaDireta`; CON-06):
+    /// - a que já existe na lista (`tipo` 1 com o `destinatario_id` do contato), sem nada ir ao
+    ///   servidor: ele não procura a existente ao criar (S8);
+    /// - senão, `PUT /conversa {descricao:"", tipo:1}`, `PUT /conversa/usuario` para mim e para
+    ///   o contato, nessa ordem, e o `GET /conversas` (a direta entra na lista com o nome dele).
+    ///
+    /// A falha depois de criar volta como [`ErroDaDireta::Incompleta`], e a conversa criada fica
+    /// guardada: a próxima tentativa com o contato só põe os membros nela.
+    pub async fn obter_ou_criar_direta(&self, contato_id: i64) -> Result<i64, ErroDaDireta> {
+        if let Some(direta) = direta_com(&self.atuais(), contato_id) {
+            return Ok(direta.id);
+        }
+        let Some(eu) = self.interno.usuario.atual() else {
+            return Err(ErroDaDireta::SemSessao);
+        };
+        let incompleta = trava(&self.interno.incompletas).get(&contato_id).copied();
+        let conversa_id = match incompleta {
+            Some(conversa_id) => {
+                tracing::info!(conversa = conversa_id, "a direta incompleta de antes: só os membros");
+                conversa_id
+            }
+            None => {
+                let criada = self
+                    .interno
+                    .api
+                    .criar_conversa(&CriarConversaRequisicao {
+                        descricao: Some(String::new()),
+                        tipo: TIPO_DIRETA,
+                    })
+                    .await
+                    .map_err(ErroDaDireta::Api)?;
+                criada.id
+            }
+        };
+        let membros = if contato_id == eu {
+            vec![eu]
+        } else {
+            vec![eu, contato_id]
+        };
+        for usuario_id in membros {
+            let incluido = self
+                .interno
+                .api
+                .incluir_membro(&IncluirMembroRequisicao {
+                    conversa_id,
+                    usuario_id,
+                })
+                .await;
+            if let Err(erro) = incluido {
+                tracing::warn!(
+                    conversa = conversa_id,
+                    "a direta foi criada, mas os membros não entraram (S8): {}",
+                    erro.para_registro()
+                );
+                trava(&self.interno.incompletas).insert(contato_id, conversa_id);
+                return Err(ErroDaDireta::Incompleta { conversa_id, erro });
+            }
+        }
+        trava(&self.interno.incompletas).remove(&contato_id);
+        // A direta já existe: a recarga que falha não a desfaz (o erro já foi ao registro, e a
+        // próxima recarga a traz).
+        let _ = self.atualizar().await;
+        Ok(conversa_id)
+    }
+
     /// O fim da sessão (2.4): a lista some (o banco já foi apagado) e a próxima sessão começa
     /// "carregando".
     pub(crate) fn limpar(&self) {
         self.interno.carregada.definir(false);
         self.interno.lista.definir(Vec::new());
+        trava(&self.interno.incompletas).clear();
     }
 }
 
@@ -137,4 +231,9 @@ impl Interno {
         self.lista
             .definir(lista.into_iter().map(entidade_para_conversa).collect());
     }
+}
+
+/// Trava sem pânico: um pânico em outra thread com a trava na mão não apaga o que ela guarda.
+fn trava<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
 }

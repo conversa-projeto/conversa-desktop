@@ -18,6 +18,7 @@ use tokio::task::JoinHandle;
 
 use crate::autenticacao::AutenticacaoRepositorio;
 use crate::ciclo::CicloDaSessao;
+use crate::contatos::ContatosRepositorio;
 use crate::conversas::ConversasRepositorio;
 use crate::fim::{ConfigDoVencimento, Encerramento};
 use crate::recarga::{ConfigDaRecarga, RecargaDaLista};
@@ -216,8 +217,8 @@ impl Nucleo {
             aviso_de_sessao.clone(),
             config.tempo_real.clone(),
         );
-        let conversas = ConversasRepositorio::new(api.clone(), config.banco.clone());
         let usuario: Arc<Estado<Option<i64>>> = Arc::new(Estado::new(None));
+        let conversas = ConversasRepositorio::new(api.clone(), config.banco.clone(), Arc::clone(&usuario));
         let sincronizacao = config.banco.clone().map(|banco| {
             SyncManager::novo(
                 rt.clone(),
@@ -336,6 +337,11 @@ impl Nucleo {
     /// ressincronização a cada conexão, a presença, os contatos e as atividades.
     pub fn sincronizacao(&self) -> Option<&SyncManager> {
         self.interno.sincronizacao.as_ref()
+    }
+
+    /// Os contatos sem o próprio usuário (2.8), com o banco (eles ficam nele, pela sincronização).
+    pub fn contatos(&self) -> Option<&ContatosRepositorio> {
+        self.interno.sincronizacao.as_ref().map(SyncManager::contatos)
     }
 
     /// O usuário da sessão (`None` sem sessão).

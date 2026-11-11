@@ -130,7 +130,7 @@ impl SyncManager {
         Self {
             interno: Arc::new(Interno {
                 presenca: PresencaRepositorio::new(api.clone(), Arc::clone(&usuario)),
-                contatos: ContatosRepositorio::new(api.clone(), Arc::clone(&banco)),
+                contatos: ContatosRepositorio::new(api.clone(), Arc::clone(&banco), Arc::clone(&usuario)),
                 atividades: AtividadesRepositorio::new(api.clone()),
                 rt,
                 api,
@@ -184,13 +184,26 @@ impl SyncManager {
     }
 
     /// Liga as tarefas: a ressincronização a cada conexão (também se já está conectado), o
-    /// *debounce* do WS 2 e os eventos do socket. Chamar de novo não faz nada.
+    /// *debounce* do WS 2, os eventos do socket e a lista de contatos do banco, de novo a cada
+    /// troca de sessão (sem o próprio usuário, 2.8). Chamar de novo não faz nada.
     pub fn iniciar(&self) {
         if self.interno.iniciado.swap(true, Ordering::SeqCst) {
             return;
         }
         let fraco = Arc::downgrade(&self.interno);
-        let mut tarefas = Vec::with_capacity(3);
+        let mut tarefas = Vec::with_capacity(4);
+
+        let mut usuario = self.interno.usuario.assinar();
+        usuario.mark_changed();
+        tarefas.push(self.interno.rt.spawn({
+            let fraco = Weak::clone(&fraco);
+            async move {
+                while usuario.changed().await.is_ok() {
+                    let Some(sync) = SyncManager::de(&fraco) else { break };
+                    sync.interno.contatos.carregar().await;
+                }
+            }
+        }));
 
         let mut estado = self.interno.tempo_real.assinar_estado();
         estado.mark_changed();

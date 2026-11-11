@@ -510,6 +510,11 @@
   - **Fazer:** `GET /usuario/contatos` (sem o próprio usuário); reaproveitar a direta (`tipo=1 && destinatario_id`); senão `PUT /conversa {descricao:"", tipo:1}` → `PUT /conversa/usuario` para mim **e** para o contato → recarregar; falha parcial com aviso.
   - **Aceite:** abrir a direta duas vezes não cria duas; falha no segundo `PUT` (*fake*) mostra o aviso.
   - **Ref.:** K `core/data` `ContatosRepositorio.kt`, `ConversasRepositorio.kt`; FMX #60, #74.
+  - **Como ficou (2026-11-11, registro `2026-11-11-01`):**
+    - **Os contatos** (`ContatosRepositorio`) seguem o banco, sem o próprio usuário e por nome; o próprio sai pelo `eu`. A troca de sessão separa o novo.
+    - **A direta** (`ConversasRepositorio::obter_ou_criar_direta`): a existente sem pedido; senão `PUT /conversa {descricao:"", tipo:1}`, a pessoa, o contato e o `GET /conversas`. A falha depois de criar volta como `ErroDaDireta::Incompleta`, e a nova tentativa só põe os membros na mesma conversa (sem órfã nova).
+    - **Testes:** 1 de regra e 5 do núcleo; 6 provocações pegas.
+    - **Falta:** o aviso na tela, com a "Nova conversa" (2.9).
 
 - [ ] **FC-211 · Criar grupo** (CON-07) — P1 · F1 · `app/`, `conversa-dados` · depende de: FC-210; S8
   - **Fazer:** textos e regras do web ("Criar grupo", "Nome do grupo", ≥ 1 participante, Esc cancela); `PUT /conversa {descricao, tipo:2}` → `PUT /conversa/usuario` para cada membro, **inclusive o criador**; abrir o grupo criado.

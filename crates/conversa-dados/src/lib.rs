@@ -28,7 +28,7 @@ pub use atividades::AtividadesRepositorio;
 pub use autenticacao::{AutenticacaoRepositorio, ErroCadastro};
 pub use canais::{CAPACIDADE_EVENTOS, Estado, Eventos};
 pub use contatos::ContatosRepositorio;
-pub use conversas::ConversasRepositorio;
+pub use conversas::{ConversasRepositorio, ErroDaDireta};
 pub use fim::ConfigDoVencimento;
 pub use nucleo::{ConfigDoNucleo, ErroDoNucleo, Nucleo};
 pub use presenca::{PorConversa, PresencaRepositorio};
