@@ -444,9 +444,11 @@
 - [ ] **Teste:** 👤 numa janela de verdade: o *hover*, o botão, o Shift+F10 e a borda de foco
 
 ### 2.13 Criar grupo (FC-211, CON-07)
-- [ ] Tela com os textos e regras do web ("Criar grupo", "Nome do grupo", ≥ 1 participante, Esc cancela) (K `feature/conversas` `CriarGrupo.kt`; W `components/CreateGroupModal.vue`)
-- [ ] `PUT /conversa {descricao, tipo:2}` → `PUT /conversa/usuario` para cada membro, **inclusive o criador**; abrir o grupo criado; falha parcial com aviso (S8)
-- [ ] **Teste:** portar `CriarGrupoViewModelTest.kt`; o grupo criado aparece no web com todos
+- [x] Tela com os textos e regras do web ("Criar grupo", "Nome do grupo", ≥ 1 participante, Esc cancela) (K `feature/conversas` `CriarGrupo.kt`; W `components/CreateGroupModal.vue`) ✔ df3014a
+- [x] `PUT /conversa {descricao, tipo:2}` → `PUT /conversa/usuario` para cada membro, **inclusive o criador**; falha parcial com aviso (S8): quem ficou de fora, e o "Tentar de novo" põe só os que faltam ✔ df3014a
+- [ ] Abrir o grupo criado ⛔ depende da tela da conversa (3.2, FC-300): até lá, a janela só fecha
+- [x] **Teste:** portar `CriarGrupoViewModelTest.kt` (3 do núcleo, 3 do ViewModel e 3 sem janela; 16 provocações pegas) ✔ df3014a
+- [ ] **Teste:** 👤 o grupo criado no desktop aparece no web com todos
 
 ### 2.14 Dados do grupo (FC-212, CON-08)
 - [ ] Painel à direita aberto pelo avatar do grupo no cabeçalho (K `feature/conversas` `membros/Membros.kt`; W `components/ChatHeader.vue`) — o cabeçalho do chat é da Etapa 3: até lá, abrir pela lista
