@@ -451,11 +451,15 @@
 - [ ] **Teste:** 👤 o grupo criado no desktop aparece no web com todos
 
 ### 2.14 Dados do grupo (FC-212, CON-08)
-- [ ] Painel à direita aberto pelo avatar do grupo no cabeçalho (K `feature/conversas` `membros/Membros.kt`; W `components/ChatHeader.vue`) — o cabeçalho do chat é da Etapa 3: até lá, abrir pela lista
-- [ ] Renomear (`PATCH /conversa {id, descricao}`); participantes com bolinha e "(você)"; adicionar
-- [ ] Remover com `DELETE /conversa/usuario?id=<conversa_usuario_id>` (**não** o `usuario_id`); "Sair do grupo" com o próprio vínculo (S15)
+- [x] Painel à direita (K `feature/conversas` `membros/Membros.kt`; W `components/PainelGrupo.vue`), aberto pelo "Dados do grupo" do menu da linha (só no grupo) ✔ ef4577b
+- [ ] Abrir pelo avatar do grupo no cabeçalho (W `components/ChatHeader.vue`) ⛔ o cabeçalho do chat é da Etapa 3
+- [x] Renomear (`PATCH /conversa {id, descricao}`); participantes com "(você)", de novo a cada WS 40 do grupo; adicionar ✔ ef4577b
+- [ ] A bolinha nos participantes ⛔ é da 2.15 (FC-213)
+- [ ] Remover outro membro ⛔ o servidor só aceita o próprio vínculo (S15): sem o botão, como o Kotlin
+- [x] "Sair do grupo" com o próprio vínculo (`DELETE /conversa/usuario?id=<vínculo>`, **não** o `usuario_id`) (S15) ✔ ef4577b
 - [ ] Anexos do grupo ⛔ são o FC-809 (Etapa 8)
-- [ ] **Teste:** teste do mapeamento `conversa_usuario_id`; remover um membro some no web
+- [ ] **Teste:** teste do mapeamento `conversa_usuario_id` (2 do modelo, 5 do núcleo, 3 do ViewModel e 5 sem janela, ✔ ef4577b) — faltam as provocações (`provocar214.js`) e o `verificar.ps1`, deixados para a volta da pausa
+- [ ] **Teste:** 👤 o nome novo e quem entrou aparecem no web, e a saída daqui tira o grupo da lista do web
 
 ### 2.15 Presença dos contatos (FC-213, PRE-01, PRE-02)
 - [ ] `PresencaRepositorio` (K `core/data` `presenca/PresencaRepositorio.kt` + teste; K `core/model` `Presenca.kt`): `GET /contatos/presenca` ao conectar + WS 60 `{usuario_id, online, estado, visto_em}`; guardar o último `visto_em` (`null` não apaga); chega também o meu próprio estado; só contatos de conversa direta

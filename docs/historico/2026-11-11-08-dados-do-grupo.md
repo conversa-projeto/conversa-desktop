@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-212; TODO 2.14; CON-08; S15
 - **Branch:** `iron`
-- **Commits:** (a preencher); as marcas do TODO no commit seguinte
+- **Commits:** `ef4577b`; as marcas do TODO no commit seguinte
 
 ## Contexto
 É o 14º item da Etapa 2: o painel "Dados do grupo", com o nome, os participantes, o "Adicionar pessoas" e o "Sair do grupo". A presença dos participantes é da 2.15 (FC-213), o "nesta conversa" da 2.21 (FC-216), a imagem e o emoji da 2.23 (FC-217) e os anexos do grupo do FC-809 (Etapa 8).
