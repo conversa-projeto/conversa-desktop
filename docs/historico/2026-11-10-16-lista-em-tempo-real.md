@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-205; TODO 2.7; CON-13; S43. Iron: IR-35 (nova, P3)
 - **Branch:** `iron`
-- **Commits:** (preencher); as marcas do TODO no commit seguinte
+- **Commits:** `99fdeb1`; as marcas do TODO no commit seguinte
 
 ## Contexto
 É o sétimo item da Etapa 2. A lista da 2.6 já seguia o banco local, mas nada a atualizava depois da primeira carga. Faltavam três coisas:
