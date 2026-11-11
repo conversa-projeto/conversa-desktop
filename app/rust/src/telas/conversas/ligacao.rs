@@ -8,6 +8,12 @@
 //! ([`ComponentesDaLinha`]). Uma linha mostra uma conversa (`pnlItem`), o cabeçalho de uma
 //! seção (`pnlSecao`), o da "Nova conversa" (`pnlSecaoNova`) ou um contato dela (`pnlContato`);
 //! a altura de cada uma vem do form.
+//!
+//! O arraste das fixadas (2.10, CON-03): o `on_drag_over` do Iron só vem quando o destino muda,
+//! e o `on_drag_drop` não diz onde o mouse está. Por isso a linha da conversa tem, por cima, duas
+//! metades que recebem (`pnlSoltarAntes` e `pnlSoltarDepois`, no `lytSoltar`), à mostra só
+//! durante o arraste (fora dele, o mouse fica com a linha, e o *hover* dela continua): passar de
+//! uma metade para a outra troca o destino, e soltar numa diz antes ou depois.
 
 use std::rc::Rc;
 
@@ -23,7 +29,7 @@ use super::{
 use crate::componentes::avatar;
 use crate::componentes::dialogos::{self, Confirmacao};
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo, TextosDoEstado};
-use crate::generated::{ActivityIndicator, Badge, FrmConversas, FrmConversasComponents, Icon, Label, Panel};
+use crate::generated::{ActivityIndicator, Badge, FrmConversas, FrmConversasComponents, Icon, Label, Layout, Panel};
 use crate::telas::principal::texto_do_contador;
 use crate::telas::{EstadoDaTela, Ponte};
 
@@ -212,6 +218,123 @@ impl Alturas {
     }
 }
 
+/// O que vem antes do texto do arraste de uma fixada (o resto é o id dela). Outro arraste que
+/// passe pela lista (os da Etapa 3) não cai nas linhas.
+const ARRASTE_DE_FIXADA: &str = "fixada:";
+
+/// O arraste de uma fixada em andamento (2.10, CON-03; W `arraste`): qual é e onde a linha de
+/// posição está (a conversa sob o mouse e se é a metade de baixo).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Arraste {
+    pub(crate) id: i64,
+    pub(crate) alvo: Option<(i64, bool)>,
+}
+
+/// O que o preenchimento de uma linha precisa além do conteúdo dela: o menu da conversa e o
+/// arraste em andamento (uma linha preenchida no meio dele já aparece como as outras).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ContextoDaLinha {
+    pub(crate) form: ComponentId,
+    pub(crate) menu: ComponentId,
+    pub(crate) arraste: Option<Arraste>,
+}
+
+/// O id da fixada no texto do arraste (`None`: não é o arraste de uma fixada).
+fn fixada_arrastada(args: &EventArgs) -> Option<i64> {
+    match args {
+        EventArgs::Text(texto) => texto.strip_prefix(ARRASTE_DE_FIXADA)?.parse().ok(),
+        _ => None,
+    }
+}
+
+/// O índice do item da linha que contém `componente` (ou que é ele), se ela está à vista.
+pub(crate) fn indice_da_linha(ui: &Ui, lista: ComponentId, componente: ComponentId) -> Option<usize> {
+    let mut atual = componente;
+    let linha = loop {
+        let pai = ui.parent(atual)?;
+        if pai == lista {
+            break atual;
+        }
+        atual = pai;
+    };
+    VirtualList::visible(ui, lista)
+        .into_iter()
+        .find(|&i| VirtualList::item(ui, lista, i) == Some(linha))
+}
+
+/// A fixada começou a ser arrastada: as outras fixadas à vista passam a receber.
+fn comecar_o_arraste(ui: &mut Ui, form: ComponentId, id: i64) {
+    mudar_o_arraste(ui, form, move |arraste| *arraste = Some(Arraste { id, alvo: None }));
+}
+
+/// O arraste passou para a metade de uma linha (o `on_drag_over`, que só vem quando o destino
+/// muda): a linha de posição vai para lá. Outro arraste, ou a própria fixada, não cai ali.
+fn sobre_a_linha(ui: &mut Ui, form: ComponentId, alvo: i64, depois: bool, args: &EventArgs) {
+    if fixada_arrastada(args).is_none_or(|id| id == alvo) {
+        ui.reject_drop();
+        return;
+    }
+    mudar_o_arraste(ui, form, move |arraste| {
+        if let Some(arraste) = arraste {
+            arraste.alvo = Some((alvo, depois));
+        }
+    });
+}
+
+/// Soltou numa metade: antes da conversa da linha, ou depois na metade de baixo (o
+/// `on_drag_end` da origem limpa a marcação em seguida).
+fn soltar_na_linha(ui: &mut Ui, form: ComponentId, alvo: i64, depois: bool, args: &EventArgs) {
+    let Some(id) = fixada_arrastada(args).filter(|&id| id != alvo) else {
+        return;
+    };
+    ui.with_form::<FrmConversas>(form, move |frm, _| {
+        if let Some(tela) = &frm.data.tela {
+            tela.vm.mover_fixada(id, alvo, depois);
+        }
+    });
+}
+
+/// O arraste acabou (solto, fora ou com Esc): as linhas voltam ao normal.
+fn terminar_o_arraste(ui: &mut Ui, form: ComponentId) {
+    mudar_o_arraste(ui, form, |arraste| *arraste = None);
+}
+
+/// Muda o arraste guardado no form e mostra o novo nas linhas à vista.
+fn mudar_o_arraste(ui: &mut Ui, form: ComponentId, mudar: impl FnOnce(&mut Option<Arraste>) + 'static) {
+    ui.with_form::<FrmConversas>(form, move |frm, ui| {
+        mudar(&mut frm.data.arraste);
+        let lista = frm.lstConversas.id;
+        for indice in VirtualList::visible(ui, lista) {
+            let (Some(LinhaDaLista::Conversa(item)), Some(linha)) =
+                (frm.data.linhas.get(indice), VirtualList::item(ui, lista, indice))
+            else {
+                continue;
+            };
+            if let Some(l) = ComponentesDaLinha::de(ui, linha) {
+                mostrar_o_arraste(ui, &l, item, frm.data.arraste);
+            }
+        }
+    });
+}
+
+/// O arraste na linha da conversa: a fixada arrastada fica apagada (W `opacity-50`); as outras
+/// fixadas recebem (as duas metades à mostra), e a que tem o mouse mostra a linha de posição em
+/// cima ou embaixo.
+fn mostrar_o_arraste(ui: &mut Ui, l: &ComponentesDaLinha, item: &ItemConversa, arraste: Option<Arraste>) {
+    let recebe = item.arrastavel && arraste.is_some_and(|a| a.id != item.id);
+    l.lyt_soltar.set_visible(ui, recebe);
+    let alvo = arraste.and_then(|a| a.alvo).filter(|_| recebe);
+    l.pnl_linha_antes.set_visible(ui, alvo == Some((item.id, false)));
+    l.pnl_linha_depois.set_visible(ui, alvo == Some((item.id, true)));
+    let arrastada = arraste.is_some_and(|a| a.id == item.id);
+    l.pnl_item
+        .set_opacity(ui, if arrastada { OPACIDADE_DA_ARRASTADA } else { 1.0 });
+    ui.invalidate();
+}
+
+/// A opacidade da fixada enquanto é arrastada (W `opacity-50`).
+const OPACIDADE_DA_ARRASTADA: f64 = 0.5;
+
 /// Os componentes de uma linha (uma cópia do modelo), achados pelo nome dentro dela.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ComponentesDaLinha {
@@ -234,6 +357,11 @@ pub(crate) struct ComponentesDaLinha {
     pub(crate) bdg_nao_lidas: Badge,
     pub(crate) act_digitando: ActivityIndicator,
     pub(crate) act_gravando: ActivityIndicator,
+    pub(crate) lyt_soltar: Layout,
+    pub(crate) pnl_soltar_antes: Panel,
+    pub(crate) pnl_soltar_depois: Panel,
+    pub(crate) pnl_linha_antes: Panel,
+    pub(crate) pnl_linha_depois: Panel,
 }
 
 impl ComponentesDaLinha {
@@ -284,14 +412,30 @@ impl ComponentesDaLinha {
             act_gravando: ActivityIndicator {
                 id: achar("actGravando")?,
             },
+            lyt_soltar: Layout {
+                id: achar("lytSoltar")?,
+            },
+            pnl_soltar_antes: Panel {
+                id: achar("pnlSoltarAntes")?,
+            },
+            pnl_soltar_depois: Panel {
+                id: achar("pnlSoltarDepois")?,
+            },
+            pnl_linha_antes: Panel {
+                id: achar("pnlLinhaAntes")?,
+            },
+            pnl_linha_depois: Panel {
+                id: achar("pnlLinhaDepois")?,
+            },
         })
     }
 }
 
 /// Preenche a linha `linha` da lista com `conteudo` (o `on_bind`). Os cliques (o do cabeçalho,
-/// que abre e fecha a seção, e o do contato, que abre a direta) são ligados a cada
-/// preenchimento: a cópia não leva as closures do modelo, e o novo substitui o anterior.
-pub(crate) fn preencher(ui: &mut Ui, form: ComponentId, linha: ComponentId, conteudo: &LinhaDaLista) {
+/// que abre e fecha a seção, e o do contato, que abre a direta) e o arraste da fixada são ligados
+/// a cada preenchimento: a cópia não leva as closures do modelo, e o novo substitui o anterior.
+pub(crate) fn preencher(ui: &mut Ui, contexto: ContextoDaLinha, linha: ComponentId, conteudo: &LinhaDaLista) {
+    let form = contexto.form;
     let Some(l) = ComponentesDaLinha::de(ui, linha) else {
         tracing::warn!("a linha da lista de conversas não tem os componentes do modelo");
         return;
@@ -328,7 +472,41 @@ pub(crate) fn preencher(ui: &mut Ui, form: ComponentId, linha: ComponentId, cont
                 abrir_contato(ui, form, id)
             });
         }
-        LinhaDaLista::Conversa(item) => preencher_item(ui, &l, item),
+        LinhaDaLista::Conversa(item) => {
+            preencher_item(ui, &l, item);
+            ligar_o_menu_e_o_arraste(ui, &l, item, contexto);
+        }
+    }
+}
+
+/// O menu da conversa (o clique direito; o resto do menu vem na 2.12) e o arraste da fixada.
+/// A arquivada fica sem menu até a 2.11 ("Desarquivar"). Só a fixada sem termo arrasta; as
+/// metades dela recebem as outras fixadas.
+fn ligar_o_menu_e_o_arraste(ui: &mut Ui, l: &ComponentesDaLinha, item: &ItemConversa, contexto: ContextoDaLinha) {
+    // Pelo id: o nome do menu não está no escopo da cópia da linha.
+    if let Some(base) = ui.control_mut(l.pnl_item.id) {
+        base.set_popup_menu((!item.arquivada).then_some(contexto.menu));
+    }
+    l.pnl_item.set_draggable(ui, item.arrastavel);
+    mostrar_o_arraste(ui, l, item, contexto.arraste);
+    let (form, id, arrastavel) = (contexto.form, item.id, item.arrastavel);
+    let titulo = item.titulo.clone();
+    ui.on(l.pnl_item.id, "on_drag_start", move |ui, _, _| {
+        if arrastavel {
+            ui.begin_drag(format!("{ARRASTE_DE_FIXADA}{id}"), titulo.clone());
+            comecar_o_arraste(ui, form, id);
+        }
+    });
+    ui.on(l.pnl_item.id, "on_drag_end", move |ui, _, _| {
+        terminar_o_arraste(ui, form)
+    });
+    for (metade, depois) in [(l.pnl_soltar_antes, false), (l.pnl_soltar_depois, true)] {
+        ui.on(metade.id, "on_drag_over", move |ui, _, args| {
+            sobre_a_linha(ui, form, id, depois, args)
+        });
+        ui.on(metade.id, "on_drag_drop", move |ui, _, args| {
+            soltar_na_linha(ui, form, id, depois, args)
+        });
     }
 }
 

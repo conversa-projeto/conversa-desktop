@@ -500,6 +500,11 @@
   - **Fazer:** menu + arrastar uma fixada sobre outra com a linha indicadora (metade de cima = antes); sem arraste com termo no filtro; `PATCH /conversa/fixadas {conversas:[ids na ordem]}` com a lista inteira, otimista, com *rollback* por `GET /conversas`; sem mudança, sem chamada.
   - **Aceite:** reordenar no desktop aparece no web; erro do servidor (*fake*) volta a ordem.
   - **Ref.:** Desktop (doc 03 §7.2); K `core/data` `ConversasRepositorio.kt`.
+  - **Como ficou (2026-11-11, registro `2026-11-11-03`):**
+    - **O núcleo:** `conversa_modelo::lista` (`fixadas`, `fixadas_ao_fixar`, `fixadas_ao_desafixar`, `fixadas_ao_mover`) e o `ConversasRepositorio` (`fixar`, `desafixar`, `mover_fixada`): a lista inteira no `PATCH`, a ordem nova na hora (no banco ou na memória) e o `GET /conversas` no erro; sem mudança, sem chamada. Os pedidos vão por uma fila, na ordem das mudanças, um depois da resposta do outro (duas mudanças seguidas chegavam trocadas ao servidor), e a recarga do erro espera o fim da fila.
+    - **A tela:** o `pmnConversa` com "Fixar"/"Desafixar"; a fixada (sem termo) arrasta, e as duas metades da linha, à mostra só durante o arraste, dizem antes ou depois, com a linha de posição; a arrastada fica com opacidade 0,5. No erro, sem aviso, como o web.
+    - **Testes:** 2 de regra, 6 do núcleo, 1 do ViewModel e 3 sem janela; provocações no registro.
+    - **Falta:** a conferência com o web (👤); o "Arquivar" no menu (2.11) e o resto do menu (2.12).
 
 - [ ] **FC-208 · Arquivar** (CON-04) — P1 · F1 · `conversa-dados`, `app/` · depende de: FC-204
   - **Fazer:** `PATCH /conversa/arquivada {conversa, arquivada}`; arquivada não notifica, não toca som, não conta e fecha o toast existente; seção "Arquivadas (N)".

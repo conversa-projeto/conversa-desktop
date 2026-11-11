@@ -6,17 +6,26 @@
 //! apaga tudo), a lista é relida e publicada. Sem banco (os testes, ou o banco que não abriu), a
 //! lista fica só na memória.
 //!
-//! A conversa direta (2.8, CON-06): [`ConversasRepositorio::obter_ou_criar_direta`].
+//! A conversa direta (2.8, CON-06): [`ConversasRepositorio::obter_ou_criar_direta`]. Fixar,
+//! desafixar e reordenar as fixadas (2.10, CON-03): [`ConversasRepositorio::fixar`],
+//! [`ConversasRepositorio::desafixar`] e [`ConversasRepositorio::mover_fixada`].
+//!
+//! As mudanças da lista da conta (as fixadas) valem na hora, na cópia local, e vão ao servidor
+//! por uma fila, na ordem em que foram pedidas, cada uma depois da resposta da outra. Duas
+//! mudanças seguidas não chegam trocadas ao servidor: o `PATCH` das fixadas leva a lista inteira,
+//! e o último que chega fica valendo. Depois de um erro, a recarga (o `GET /conversas`) espera o
+//! fim da fila (`enviar_em_ordem`).
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use conversa_banco::{Banco, ConversaEntidade, Tabela};
 use conversa_modelo::conversa::Conversa;
-use conversa_modelo::lista::direta_com;
-use conversa_rede::dto::{CriarConversaRequisicao, IncluirMembroRequisicao};
+use conversa_modelo::lista::{direta_com, fixadas, fixadas_ao_desafixar, fixadas_ao_fixar, fixadas_ao_mover};
+use conversa_rede::dto::{CriarConversaRequisicao, FixadasDto, IncluirMembroRequisicao};
 use conversa_rede::{ConversaApi, ErroApi};
-use tokio::sync::watch;
+use tokio::runtime::Handle;
+use tokio::sync::{mpsc, oneshot, watch};
 
 use crate::Estado;
 use crate::mapeadores::{conversa_para_entidade, entidade_para_conversa};
@@ -55,10 +64,43 @@ struct Interno {
     carregada: Estado<bool>,
     /// A direta criada sem todos os membros, por contato (S8): a próxima tentativa termina esta.
     incompletas: Mutex<HashMap<i64, i64>>,
+    /// Uma mudança da lista da conta por vez: a cópia local muda e o pedido entra na fila juntos,
+    /// e a recarga do fim da fila não passa no meio de uma mudança.
+    mudar: tokio::sync::Mutex<()>,
+    /// A fila dos pedidos ao servidor (a tarefa `enviar_em_ordem`).
+    fila: mpsc::UnboundedSender<NaFila>,
+}
+
+/// Uma mudança da lista da conta, a caminho do servidor.
+#[derive(Debug)]
+enum Pedido {
+    /// `PATCH /conversa/fixadas` com a ordem inteira.
+    Fixadas(Vec<i64>),
+}
+
+impl Pedido {
+    /// O que é, para o registro.
+    fn nome(&self) -> &'static str {
+        match self {
+            Self::Fixadas(_) => "as fixadas",
+        }
+    }
+}
+
+/// Um pedido na fila e quem espera a resposta dele.
+struct NaFila {
+    pedido: Pedido,
+    resposta: oneshot::Sender<Result<(), ErroApi>>,
 }
 
 impl ConversasRepositorio {
-    pub(crate) fn new(api: ConversaApi, banco: Option<Arc<Banco>>, usuario: Arc<Estado<Option<i64>>>) -> Self {
+    pub(crate) fn new(
+        rt: &Handle,
+        api: ConversaApi,
+        banco: Option<Arc<Banco>>,
+        usuario: Arc<Estado<Option<i64>>>,
+    ) -> Self {
+        let (fila, pedidos) = mpsc::unbounded_channel();
         let repositorio = Self {
             interno: Arc::new(Interno {
                 api,
@@ -67,8 +109,12 @@ impl ConversasRepositorio {
                 lista: Estado::new(Vec::new()),
                 carregada: Estado::new(false),
                 incompletas: Mutex::new(HashMap::new()),
+                mudar: tokio::sync::Mutex::new(()),
+                fila,
             }),
         };
+        // Fraco: a fila acaba com o repositório (o último clone leva a ponta que manda).
+        rt.spawn(enviar_em_ordem(Arc::downgrade(&repositorio.interno), pedidos));
         if let Some(banco) = banco {
             // Fraco: o aviso fica guardado no banco, que o `Interno` segura.
             let fraco: Weak<Interno> = Arc::downgrade(&repositorio.interno);
@@ -138,6 +184,88 @@ impl ConversasRepositorio {
         }
         self.interno.carregada.definir(true);
         Ok(())
+    }
+
+    // --- Fixar (2.10, CON-03) ---
+
+    /// Fixa a conversa: ela entra no fim das fixadas (≈ K `fixar`; W `fixarConversa`).
+    pub async fn fixar(&self, id: i64) -> Result<(), ErroApi> {
+        self.mudar_fixadas(|conversas| fixadas_ao_fixar(conversas, id)).await
+    }
+
+    /// Desafixa a conversa: as de baixo sobem.
+    pub async fn desafixar(&self, id: i64) -> Result<(), ErroApi> {
+        self.mudar_fixadas(|conversas| fixadas_ao_desafixar(conversas, id))
+            .await
+    }
+
+    /// Leva a fixada `id` para antes de `alvo`, ou depois com `depois` (o arraste; W
+    /// `moverFixada`).
+    pub async fn mover_fixada(&self, id: i64, alvo: i64, depois: bool) -> Result<(), ErroApi> {
+        self.mudar_fixadas(|conversas| fixadas_ao_mover(conversas, id, alvo, depois))
+            .await
+    }
+
+    /// `PATCH /conversa/fixadas` com a lista inteira, na ordem que `calcular` dá a partir da lista
+    /// de agora (≈ K e W `salvarFixadas`). A ordem nova vale na hora (o banco, que a lista segue)
+    /// e vai ao servidor pela fila; se ele recusa, o `GET /conversas` do fim da fila traz a dele de
+    /// volta, e o erro volta para quem pediu. Sem mudança, nada vai ao servidor.
+    async fn mudar_fixadas(&self, calcular: impl FnOnce(&[Conversa]) -> Vec<i64>) -> Result<(), ErroApi> {
+        let espera = {
+            let _uma_por_vez = self.interno.mudar.lock().await;
+            let atuais = self.atuais();
+            let ordem = calcular(&atuais);
+            if ordem == fixadas(&atuais) {
+                return Ok(());
+            }
+            self.aplicar_fixadas(ordem.clone()).await;
+            self.na_fila(Pedido::Fixadas(ordem))
+        };
+        resposta_da_fila(espera).await
+    }
+
+    /// Põe o pedido na fila, com a trava `mudar` na mão e logo depois de mudar a cópia local: a
+    /// ordem da fila é a das mudanças.
+    fn na_fila(&self, pedido: Pedido) -> oneshot::Receiver<Result<(), ErroApi>> {
+        let (resposta, espera) = oneshot::channel();
+        // Sem a tarefa da fila (o runtime acabou), a espera volta com o erro.
+        let _ = self.interno.fila.send(NaFila { pedido, resposta });
+        espera
+    }
+
+    /// Manda o pedido ao servidor (a tarefa da fila, um por vez).
+    async fn enviar(&self, pedido: Pedido) -> Result<(), ErroApi> {
+        match pedido {
+            Pedido::Fixadas(ordem) => self
+                .interno
+                .api
+                .ordenar_fixadas(&FixadasDto { conversas: ordem })
+                .await
+                .map(drop),
+        }
+    }
+
+    /// A ordem das fixadas na cópia local: no banco (a lista chega pelo aviso dele) ou, sem
+    /// ele, na lista da memória.
+    async fn aplicar_fixadas(&self, ordem: Vec<i64>) {
+        if let Some(banco) = self.interno.banco.clone() {
+            let gravou = no_banco(&banco, "fixadas", {
+                let ordem = ordem.clone();
+                move |banco| banco.aplicar_fixadas(&ordem)
+            })
+            .await;
+            if gravou.is_some() {
+                return;
+            }
+        }
+        self.interno.lista.alterar(|lista| {
+            for conversa in lista.iter_mut() {
+                conversa.fixada_ordem = ordem
+                    .iter()
+                    .position(|&id| id == conversa.id)
+                    .and_then(|posicao| i32::try_from(posicao + 1).ok());
+            }
+        });
     }
 
     /// O id da conversa direta com o contato, criada se ainda não existe (≈ K
@@ -231,6 +359,47 @@ impl Interno {
         self.lista
             .definir(lista.into_iter().map(entidade_para_conversa).collect());
     }
+}
+
+/// A tarefa da fila: manda os pedidos na ordem, cada um depois da resposta do outro. Depois de um
+/// erro, a recarga (o `GET /conversas`, que traz a lista do servidor de volta) espera o fim da
+/// fila: os pedidos de depois já mudaram a lista local e vão mudar a do servidor, e a recarga no
+/// meio apagaria da tela o que eles mudaram. Acaba com o repositório.
+async fn enviar_em_ordem(fraco: Weak<Interno>, mut pedidos: mpsc::UnboundedReceiver<NaFila>) {
+    let mut recarregar = false;
+    while let Some(NaFila { pedido, resposta }) = pedidos.recv().await {
+        let Some(interno) = fraco.upgrade() else {
+            break;
+        };
+        let repositorio = ConversasRepositorio { interno };
+        let nome = pedido.nome();
+        let resultado = repositorio.enviar(pedido).await;
+        if let Err(erro) = &resultado {
+            tracing::info!("{nome}: o servidor não mudou: {}", erro.para_registro());
+            recarregar = true;
+        }
+        if recarregar {
+            // Com a trava das mudanças, nenhuma entra na fila entre olhar e recarregar.
+            let _uma_por_vez = repositorio.interno.mudar.lock().await;
+            if pedidos.is_empty() {
+                recarregar = false;
+                // A recarga que também falha deixa a lista local até a próxima carga (o erro dela
+                // já foi ao registro).
+                let _ = repositorio.atualizar().await;
+            }
+        }
+        // Quem pediu pode já ter desistido de esperar: o pedido foi do mesmo jeito.
+        let _ = resposta.send(resultado);
+    }
+}
+
+/// A resposta do servidor ao pedido da fila.
+async fn resposta_da_fila(espera: oneshot::Receiver<Result<(), ErroApi>>) -> Result<(), ErroApi> {
+    espera.await.unwrap_or_else(|_| {
+        Err(ErroApi::Interno {
+            motivo: "a fila da lista de conversas acabou antes da resposta".to_string(),
+        })
+    })
 }
 
 /// Trava sem pânico: um pânico em outra thread com a trava na mão não apaga o que ela guarda.

@@ -218,7 +218,7 @@ impl Nucleo {
             config.tempo_real.clone(),
         );
         let usuario: Arc<Estado<Option<i64>>> = Arc::new(Estado::new(None));
-        let conversas = ConversasRepositorio::new(api.clone(), config.banco.clone(), Arc::clone(&usuario));
+        let conversas = ConversasRepositorio::new(&rt, api.clone(), config.banco.clone(), Arc::clone(&usuario));
         let sincronizacao = config.banco.clone().map(|banco| {
             SyncManager::novo(
                 rt.clone(),

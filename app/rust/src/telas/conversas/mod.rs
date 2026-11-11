@@ -15,6 +15,9 @@
 //! a "Nova conversa": os contatos sem direta que combinam. O clique num deles abre a direta
 //! (`obter_ou_criar_direta`, 2.8); a falha vira o aviso com "Tentar de novo" (S8).
 //!
+//! "Fixar" e "Desafixar" pelo menu da linha e o arraste das fixadas, sem termo (2.10, CON-03):
+//! a ordem nova vale na hora, e o erro do servidor traz a dele de volta.
+//!
 //! As regras puras (a ordem, a prévia, o rótulo da hora, as seções e a busca) estão no
 //! `conversa_modelo::lista`. O que mexe nos componentes está no [`ligacao`].
 
@@ -67,6 +70,11 @@ pub struct ItemConversa {
     /// A etiqueta "Arquivada": só com termo na busca, quando a arquivada aparece no meio das
     /// outras (CON-02).
     pub etiqueta_arquivada: bool,
+    /// A conversa está arquivada (com ou sem termo): o menu dela é outro (2.11).
+    pub arquivada: bool,
+    /// A fixada sem termo na busca: arrasta para mudar de lugar entre as fixadas (CON-03; W
+    /// `podeArrastar`).
+    pub arrastavel: bool,
 }
 
 /// Um contato da "Nova conversa" como a linha mostra: o nome e a bolinha (CON-02, PRE-01).
@@ -171,6 +179,8 @@ pub fn item_da_conversa(conversa: &Conversa, sinais: &SinaisDaLista, agora: Offs
         digitando: !gravando && sinais.digitando.contains(&conversa.id),
         gravando,
         etiqueta_arquivada: false,
+        arquivada: conversa.arquivada(),
+        arrastavel: false,
     }
 }
 
@@ -188,6 +198,8 @@ pub fn item_do_contato(contato: &Contato, sinais: &SinaisDaLista) -> ItemContato
 ///   conversas dela quando aberta;
 /// - com termo, as conversas que combinam numa lista só (a arquivada com a etiqueta) e, depois,
 ///   a "Nova conversa" com os contatos sem direta que combinam (só se houver algum).
+///
+/// Só sem termo a fixada arrasta (doc 03 §7.2).
 pub fn montar_linhas(
     conversas: &[Conversa],
     contatos: &[Contato],
@@ -195,7 +207,13 @@ pub fn montar_linhas(
     controle: &ControleDaLista,
     agora: OffsetDateTime,
 ) -> Vec<LinhaDaLista> {
-    let item = |c: &Conversa| LinhaDaLista::Conversa(item_da_conversa(c, sinais, agora));
+    let item = |c: &Conversa| {
+        let item = item_da_conversa(c, sinais, agora);
+        LinhaDaLista::Conversa(ItemConversa {
+            arrastavel: item.fixada,
+            ..item
+        })
+    };
     if let Some(achou) = buscar(conversas, contatos, &controle.termo) {
         let mut linhas: Vec<LinhaDaLista> = achou
             .conversas
@@ -371,6 +389,32 @@ impl ConversasViewModel {
                 Err(ErroDaDireta::Api(erro)) => eventos.enviar(falha(&erro, false)),
                 Err(ErroDaDireta::Incompleta { erro, .. }) => eventos.enviar(falha(&erro, true)),
             }
+        });
+    }
+
+    /// "Fixar" no menu (CON-03): a conversa entra no fim das fixadas, na hora (2.10).
+    pub fn fixar(&self, id: i64) {
+        let conversas = self.nucleo.conversas().clone();
+        self.nucleo.rt().spawn(async move {
+            // A falha já foi ao registro, e a ordem do servidor voltou (sem aviso, como o web).
+            let _ = conversas.fixar(id).await;
+        });
+    }
+
+    /// "Desafixar" no menu: as fixadas de baixo sobem.
+    pub fn desafixar(&self, id: i64) {
+        let conversas = self.nucleo.conversas().clone();
+        self.nucleo.rt().spawn(async move {
+            let _ = conversas.desafixar(id).await;
+        });
+    }
+
+    /// A fixada `id` solta sobre a fixada `alvo`: antes dela, ou depois com `depois` (a metade de
+    /// baixo da linha). Sem mudança, nada vai ao servidor.
+    pub fn mover_fixada(&self, id: i64, alvo: i64, depois: bool) {
+        let conversas = self.nucleo.conversas().clone();
+        self.nucleo.rt().spawn(async move {
+            let _ = conversas.mover_fixada(id, alvo, depois).await;
         });
     }
 
@@ -621,6 +665,50 @@ mod testes {
         assert_eq!(ids(&so_conversa), ["3"]);
         let sem_termo = montar_linhas(&lista, &contatos, &sinais, &com_termo("  "), AGORA);
         assert_eq!(ids(&sem_termo), ["3", "Chamadas(1)", "Arquivadas(1)"]);
+    }
+
+    #[test]
+    fn so_a_fixada_sem_termo_arrasta_e_a_arquivada_e_marcada() {
+        let arquivada = Conversa {
+            arquivada_em: Some(datetime!(2026-10-01 0:00 UTC)),
+            fixada_ordem: Some(3),
+            ..conversa(4, 50)
+        };
+        let lista = [
+            Conversa {
+                fixada_ordem: Some(2),
+                ..conversa(2, 10)
+            },
+            Conversa {
+                fixada_ordem: Some(1),
+                ..conversa(1, 20)
+            },
+            conversa(3, 90),
+            arquivada,
+        ];
+        let sinais = SinaisDaLista::default();
+        let itens = |linhas: Vec<LinhaDaLista>| -> Vec<(i64, bool, bool)> {
+            linhas
+                .into_iter()
+                .filter_map(|l| match l {
+                    LinhaDaLista::Conversa(item) => Some((item.id, item.arrastavel, item.arquivada)),
+                    _ => None,
+                })
+                .collect()
+        };
+        let abertas = ControleDaLista {
+            abertas: HashSet::from([SecaoDaLista::Arquivadas]),
+            ..ControleDaLista::default()
+        };
+        // Sem termo, as fixadas arrastam; a comum e a arquivada (que deixa de ser fixada), não.
+        assert_eq!(
+            itens(montar_linhas(&lista, &[], &sinais, &abertas, AGORA)),
+            [(1, true, false), (2, true, false), (3, false, false), (4, false, true)]
+        );
+        // Com termo, nenhuma arrasta (doc 03 §7.2).
+        let com = itens(montar_linhas(&lista, &[], &sinais, &com_termo("conversa"), AGORA));
+        assert_eq!(com.len(), 4);
+        assert!(com.iter().all(|(_, arrasta, _)| !arrasta));
     }
 
     #[test]

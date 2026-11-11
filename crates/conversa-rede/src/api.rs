@@ -10,9 +10,9 @@ use serde::de::DeserializeOwned;
 
 use crate::dto::{
     AlterarDispositivoRequisicao, CadastroDto, CadastroRequisicao, ChamadaPendenteDto, ContatoDto, ConversaCriadaDto,
-    ConversaDto, CriarConversaRequisicao, DispositivoDto, IncluirMembroRequisicao, LoginRequisicao, LoginResposta,
-    MensagemDto, NovaMensagemDto, PresencaContatoDto, QuantidadeDto, RecursosDto, StatusMensagemDto, UsuarioDto,
-    VinculoConversaDto,
+    ConversaDto, CriarConversaRequisicao, DispositivoDto, FixadasDto, IncluirMembroRequisicao, LoginRequisicao,
+    LoginResposta, MensagemDto, NovaMensagemDto, PresencaContatoDto, QuantidadeDto, RecursosDto, StatusMensagemDto,
+    UsuarioDto, VinculoConversaDto,
 };
 use crate::erro::{ErroApi, Rota};
 use crate::http::{ClienteHttp, FalhaHttp, Method, Requisicao};
@@ -120,6 +120,17 @@ impl ConversaApi {
         self.json(
             Rota::Autenticada,
             Requisicao::api(Method::PUT, "conversa/usuario").json(corpo),
+        )
+        .await
+    }
+
+    /// `PATCH /conversa/fixadas` (§11, a linha 16 do §4): a ordem completa das minhas fixadas
+    /// (posição = índice + 1); a fixada que não vem deixa de ser fixada, e `[]` desafixa todas.
+    /// Vale só para mim, e nenhum evento sai (as outras sessões veem na próxima carga, S43).
+    pub async fn ordenar_fixadas(&self, corpo: &FixadasDto) -> Result<FixadasDto, ErroApi> {
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::PATCH, "conversa/fixadas").json(corpo),
         )
         .await
     }

@@ -7,6 +7,9 @@ pub struct FrmConversas {
     pub lytBusca: Layout,
     pub edtBusca: Edit,
     pub pnlEstadoLista: Panel,
+    pub pmnConversa: PopupMenu,
+    pub mniFixar: MenuItem,
+    pub mniDesafixar: MenuItem,
     pub lstConversas: VirtualList,
     pub pnlLinha: Panel,
     pub pnlDivisorLinha: Panel,
@@ -35,6 +38,11 @@ pub struct FrmConversas {
     pub actDigitando: ActivityIndicator,
     pub actGravando: ActivityIndicator,
     pub lblPrevia: Label,
+    pub lytSoltar: Layout,
+    pub pnlSoltarAntes: Panel,
+    pub pnlLinhaAntes: Panel,
+    pub pnlSoltarDepois: Panel,
+    pub pnlLinhaDepois: Panel,
     pub data: super::conversas::Data,
 }
 
@@ -46,6 +54,9 @@ pub struct FrmConversasComponents {
     pub lytBusca: Layout,
     pub edtBusca: Edit,
     pub pnlEstadoLista: Panel,
+    pub pmnConversa: PopupMenu,
+    pub mniFixar: MenuItem,
+    pub mniDesafixar: MenuItem,
     pub lstConversas: VirtualList,
     pub pnlLinha: Panel,
     pub pnlDivisorLinha: Panel,
@@ -74,6 +85,11 @@ pub struct FrmConversasComponents {
     pub actDigitando: ActivityIndicator,
     pub actGravando: ActivityIndicator,
     pub lblPrevia: Label,
+    pub lytSoltar: Layout,
+    pub pnlSoltarAntes: Panel,
+    pub pnlLinhaAntes: Panel,
+    pub pnlSoltarDepois: Panel,
+    pub pnlLinhaDepois: Panel,
 }
 
 impl std::ops::Deref for FrmConversas {
@@ -93,6 +109,9 @@ impl FrmConversas {
             lytBusca: Layout { id: handles::resolve(ui, root, "lytBusca", "Layout", &mut problems) },
             edtBusca: Edit { id: handles::resolve(ui, root, "edtBusca", "Edit", &mut problems) },
             pnlEstadoLista: Panel { id: handles::resolve(ui, root, "pnlEstadoLista", "Panel", &mut problems) },
+            pmnConversa: PopupMenu { id: handles::resolve(ui, root, "pmnConversa", "PopupMenu", &mut problems) },
+            mniFixar: MenuItem { id: handles::resolve(ui, root, "mniFixar", "MenuItem", &mut problems) },
+            mniDesafixar: MenuItem { id: handles::resolve(ui, root, "mniDesafixar", "MenuItem", &mut problems) },
             lstConversas: VirtualList { id: handles::resolve(ui, root, "lstConversas", "VirtualList", &mut problems) },
             pnlLinha: Panel { id: handles::resolve(ui, root, "pnlLinha", "Panel", &mut problems) },
             pnlDivisorLinha: Panel { id: handles::resolve(ui, root, "pnlDivisorLinha", "Panel", &mut problems) },
@@ -121,6 +140,11 @@ impl FrmConversas {
             actDigitando: ActivityIndicator { id: handles::resolve(ui, root, "actDigitando", "ActivityIndicator", &mut problems) },
             actGravando: ActivityIndicator { id: handles::resolve(ui, root, "actGravando", "ActivityIndicator", &mut problems) },
             lblPrevia: Label { id: handles::resolve(ui, root, "lblPrevia", "Label", &mut problems) },
+            lytSoltar: Layout { id: handles::resolve(ui, root, "lytSoltar", "Layout", &mut problems) },
+            pnlSoltarAntes: Panel { id: handles::resolve(ui, root, "pnlSoltarAntes", "Panel", &mut problems) },
+            pnlLinhaAntes: Panel { id: handles::resolve(ui, root, "pnlLinhaAntes", "Panel", &mut problems) },
+            pnlSoltarDepois: Panel { id: handles::resolve(ui, root, "pnlSoltarDepois", "Panel", &mut problems) },
+            pnlLinhaDepois: Panel { id: handles::resolve(ui, root, "pnlLinhaDepois", "Panel", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -131,6 +155,9 @@ impl FrmConversas {
             lytBusca: instance.lytBusca,
             edtBusca: instance.edtBusca,
             pnlEstadoLista: instance.pnlEstadoLista,
+            pmnConversa: instance.pmnConversa,
+            mniFixar: instance.mniFixar,
+            mniDesafixar: instance.mniDesafixar,
             lstConversas: instance.lstConversas,
             pnlLinha: instance.pnlLinha,
             pnlDivisorLinha: instance.pnlDivisorLinha,
@@ -159,6 +186,11 @@ impl FrmConversas {
             actDigitando: instance.actDigitando,
             actGravando: instance.actGravando,
             lblPrevia: instance.lblPrevia,
+            lytSoltar: instance.lytSoltar,
+            pnlSoltarAntes: instance.pnlSoltarAntes,
+            pnlLinhaAntes: instance.pnlLinhaAntes,
+            pnlSoltarDepois: instance.pnlSoltarDepois,
+            pnlLinhaDepois: instance.pnlLinhaDepois,
         }));
         Ok(Box::new(instance))
     }
@@ -288,6 +320,7 @@ impl FrmConversas {
             "lytTextosItem" => Some(self.lytTextosItem),
             "lytLinhaTitulo" => Some(self.lytLinhaTitulo),
             "lytLinhaPrevia" => Some(self.lytLinhaPrevia),
+            "lytSoltar" => Some(self.lytSoltar),
             _ => None,
         }
     }
@@ -295,6 +328,20 @@ impl FrmConversas {
     /// O Layout que disparou o evento (`None` se o `sender` não é um Layout deste form).
     pub fn sender_as_layout(&self, ui: &Ui, sender: ComponentId) -> Option<Layout> {
         self.find_layout(ui.name(sender)?)
+    }
+
+    /// O MenuItem deste form com o nome (`None` se não há um MenuItem com ele).
+    pub fn find_menu_item(&self, name: &str) -> Option<MenuItem> {
+        match name {
+            "mniFixar" => Some(self.mniFixar),
+            "mniDesafixar" => Some(self.mniDesafixar),
+            _ => None,
+        }
+    }
+
+    /// O MenuItem que disparou o evento (`None` se o `sender` não é um MenuItem deste form).
+    pub fn sender_as_menu_item(&self, ui: &Ui, sender: ComponentId) -> Option<MenuItem> {
+        self.find_menu_item(ui.name(sender)?)
     }
 
     /// O Panel deste form com o nome (`None` se não há um Panel com ele).
@@ -309,6 +356,10 @@ impl FrmConversas {
             "pnlContato" => Some(self.pnlContato),
             "pnlItem" => Some(self.pnlItem),
             "pnlArquivada" => Some(self.pnlArquivada),
+            "pnlSoltarAntes" => Some(self.pnlSoltarAntes),
+            "pnlLinhaAntes" => Some(self.pnlLinhaAntes),
+            "pnlSoltarDepois" => Some(self.pnlSoltarDepois),
+            "pnlLinhaDepois" => Some(self.pnlLinhaDepois),
             _ => None,
         }
     }
@@ -316,6 +367,19 @@ impl FrmConversas {
     /// O Panel que disparou o evento (`None` se o `sender` não é um Panel deste form).
     pub fn sender_as_panel(&self, ui: &Ui, sender: ComponentId) -> Option<Panel> {
         self.find_panel(ui.name(sender)?)
+    }
+
+    /// O PopupMenu deste form com o nome (`None` se não há um PopupMenu com ele).
+    pub fn find_popup_menu(&self, name: &str) -> Option<PopupMenu> {
+        match name {
+            "pmnConversa" => Some(self.pmnConversa),
+            _ => None,
+        }
+    }
+
+    /// O PopupMenu que disparou o evento (`None` se o `sender` não é um PopupMenu deste form).
+    pub fn sender_as_popup_menu(&self, ui: &Ui, sender: ComponentId) -> Option<PopupMenu> {
+        self.find_popup_menu(ui.name(sender)?)
     }
 
     /// O VirtualList deste form com o nome (`None` se não há um VirtualList com ele).

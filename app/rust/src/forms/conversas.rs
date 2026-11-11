@@ -2,7 +2,8 @@
 //! os handlers novos (os componentes e o registro ficam em `generated/`).
 //!
 //! A lista de conversas (TODO 2.6, FC-204, CON-01), com o "Pesquisar..." e a "Nova conversa"
-//! (2.9, FC-206, CON-02), embutida no `pnlLista` da janela principal quando a conta aparece.
+//! (2.9, FC-206, CON-02) e o "Fixar"/"Desafixar" no menu da linha (2.10, FC-207, CON-03),
+//! embutida no `pnlLista` da janela principal quando a conta aparece.
 //! Quem embute é o `telas::principal::ligacao::mostrar_conta`; o resto da tela está em
 //! `crate::telas::conversas`.
 
@@ -13,7 +14,7 @@ use iron::controls::VirtualList;
 
 use crate::generated::FrmConversas;
 use crate::telas::conversas::LinhaDaLista;
-use crate::telas::conversas::ligacao::{self, Tela};
+use crate::telas::conversas::ligacao::{self, Arraste, ContextoDaLinha, Tela};
 
 /// O estado do form: cada janela aberta dele tem o seu (`self.data`).
 #[derive(Default)]
@@ -22,6 +23,10 @@ pub struct Data {
     pub(crate) tela: Option<Tela>,
     /// As linhas à mostra, na ordem da lista (o `on_bind` preenche a linha `i` com a `i`).
     pub(crate) linhas: Vec<LinhaDaLista>,
+    /// O arraste de uma fixada em andamento (2.10).
+    pub(crate) arraste: Option<Arraste>,
+    /// A conversa do menu aberto (o `on_popup` põe; os itens usam).
+    pub(crate) menu: Option<i64>,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -41,7 +46,44 @@ impl FrmConversas {
         ) else {
             return;
         };
-        ligacao::preencher(ui, self.form.id, linha, conteudo);
+        let contexto = ContextoDaLinha {
+            form: self.form.id,
+            menu: self.pmnConversa.id,
+            arraste: self.data.arraste,
+        };
+        ligacao::preencher(ui, contexto, linha, conteudo);
+    }
+
+    /// O menu da conversa vai abrir (o clique direito na linha; 2.10, CON-03): "Fixar" ou
+    /// "Desafixar", conforme ela. O resto do menu (o botão no *hover*, o teclado) é da 2.12.
+    pub fn pmnConversa_popup(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        let EventArgs::Value(PropValue::Component(Some(origem))) = args else {
+            return;
+        };
+        let item = ligacao::indice_da_linha(ui, self.lstConversas.id, *origem)
+            .and_then(|i| self.data.linhas.get(i))
+            .and_then(|linha| match linha {
+                LinhaDaLista::Conversa(item) => Some(item),
+                _ => None,
+            });
+        self.data.menu = item.map(|item| item.id);
+        let fixada = item.is_some_and(|item| item.fixada);
+        self.mniFixar.set_visible(ui, !fixada);
+        self.mniDesafixar.set_visible(ui, fixada);
+    }
+
+    /// "Fixar": a conversa entra no fim das fixadas.
+    pub fn mniFixar_click(&mut self, _ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let (Some(tela), Some(id)) = (&self.data.tela, self.data.menu) {
+            tela.vm.fixar(id);
+        }
+    }
+
+    /// "Desafixar": as fixadas de baixo sobem.
+    pub fn mniDesafixar_click(&mut self, _ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let (Some(tela), Some(id)) = (&self.data.tela, self.data.menu) {
+            tela.vm.desafixar(id);
+        }
     }
 
     /// O "Pesquisar..." mudou: a lista filtra a cada letra (2.9, CON-02).

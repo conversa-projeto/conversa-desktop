@@ -20,7 +20,10 @@
     "frmComponentes.form_show": 1,
     "frmConfirmacao.form_key_down": 3,
     "frmConversas.edtBusca_change": 1,
-    "frmConversas.lstConversas_bind": 1,
+    "frmConversas.lstConversas_bind": 2,
+    "frmConversas.mniDesafixar_click": 1,
+    "frmConversas.mniFixar_click": 1,
+    "frmConversas.pmnConversa_popup": 1,
     "frmEstado.estErro_action": 1,
     "frmExemplo.btnRecarregar_click": 1,
     "frmExemplo.form_close": 1,
@@ -71,6 +74,9 @@
         "frmConfirmacao/frmConfirmacao.on_key_down": "form_key_down",
         "frmConversas/edtBusca.on_change": "edtBusca_change",
         "frmConversas/lstConversas.on_bind": "lstConversas_bind",
+        "frmConversas/mniDesafixar.on_click": "mniDesafixar_click",
+        "frmConversas/mniFixar.on_click": "mniFixar_click",
+        "frmConversas/pmnConversa.on_popup": "pmnConversa_popup",
         "frmEstado/estErro.on_action": "estErro_action",
         "frmExemplo/btnRecarregar.on_click": "btnRecarregar_click",
         "frmExemplo/frmExemplo.on_close": "form_close",
@@ -181,7 +187,19 @@
           "seen": 1
         },
         "frmConversas.lstConversas_bind": {
-          "hash": "db9dcc6fa3d501f8",
+          "hash": "65a409a6b6b48d9e",
+          "seen": 2
+        },
+        "frmConversas.mniDesafixar_click": {
+          "hash": "a1128660656d90c7",
+          "seen": 1
+        },
+        "frmConversas.mniFixar_click": {
+          "hash": "4a21336c7f7581ee",
+          "seen": 1
+        },
+        "frmConversas.pmnConversa_popup": {
+          "hash": "87e71a960b3fd04e",
           "seen": 1
         },
         "frmEstado.estErro_action": {
@@ -380,9 +398,13 @@
     "lytPerfil",
     "lytSecao",
     "lytServidor",
+    "lytSoltar",
     "lytTextosItem",
     "memLinhas",
+    "mniDesafixar",
+    "mniFixar",
     "ntfSessao",
+    "pmnConversa",
     "pnlArquivada",
     "pnlBarra",
     "pnlCartao",
@@ -396,10 +418,14 @@
     "pnlEstadoLista",
     "pnlItem",
     "pnlLinha",
+    "pnlLinhaAntes",
+    "pnlLinhaDepois",
     "pnlLista",
     "pnlSairDaConta",
     "pnlSecao",
     "pnlSecaoNova",
+    "pnlSoltarAntes",
+    "pnlSoltarDepois",
     "pnlSucesso",
     "pnlTopo",
     "pnlTracoNovaConversa",

@@ -1,6 +1,6 @@
-//! As regras puras da lista de conversas (CON-01, CON-02; ≈ K `core/model` `ListaConversas.kt`),
-//! separadas da tela para testar sem janela: a prévia, o rótulo da hora, a ordem, as seções e a
-//! busca.
+//! As regras puras da lista de conversas (CON-01, CON-02, CON-03; ≈ K `core/model`
+//! `ListaConversas.kt`), separadas da tela para testar sem janela: a prévia, o rótulo da hora, a
+//! ordem, as seções, a busca e a ordem nova das fixadas.
 
 use icu_normalizer::DecomposingNormalizerBorrowed;
 use icu_properties::CodePointMapData;
@@ -212,6 +212,47 @@ pub fn buscar(conversas: &[Conversa], contatos: &[Contato], termo: &str) -> Opti
             .cloned()
             .collect(),
     })
+}
+
+/// As fixadas de agora, na ordem da lista (CON-03; K `fixadasAtuais`; W `conversasFixadas`). A
+/// arquivada fica de fora: arquivar desfixa (CON-04).
+pub fn fixadas(conversas: &[Conversa]) -> Vec<i64> {
+    let mut fixadas: Vec<&Conversa> = conversas.iter().filter(|c| c.fixada() && !c.arquivada()).collect();
+    fixadas.sort_by(|a, b| a.fixada_ordem.cmp(&b.fixada_ordem).then(b.id.cmp(&a.id)));
+    fixadas.into_iter().map(|c| c.id).collect()
+}
+
+/// A ordem nova das fixadas ao fixar `id`: ela entra no fim (CON-03; K `fixadasAoFixar`; W
+/// `fixarConversa`). A que já é fixada vai para o fim.
+pub fn fixadas_ao_fixar(conversas: &[Conversa], id: i64) -> Vec<i64> {
+    let mut ordem = fixadas_sem(conversas, id);
+    ordem.push(id);
+    ordem
+}
+
+/// A ordem nova ao desafixar `id`: as de baixo sobem (K `fixadasAoDesafixar`).
+pub fn fixadas_ao_desafixar(conversas: &[Conversa], id: i64) -> Vec<i64> {
+    fixadas_sem(conversas, id)
+}
+
+/// A ordem nova ao soltar a fixada `id` sobre a fixada `alvo` (o arraste, W `moverFixada`):
+/// antes dela, ou depois com `depois` (a metade de baixo da linha). Se `id` ou `alvo` não é
+/// fixada, ou se é a mesma, a ordem fica como está (e quem salva não chama a API).
+pub fn fixadas_ao_mover(conversas: &[Conversa], id: i64, alvo: i64, depois: bool) -> Vec<i64> {
+    let atual = fixadas(conversas);
+    if !atual.contains(&id) {
+        return atual;
+    }
+    let mut ordem = fixadas_sem(conversas, id);
+    let Some(posicao) = ordem.iter().position(|&f| f == alvo) else {
+        return atual;
+    };
+    ordem.insert(posicao + usize::from(depois), id);
+    ordem
+}
+
+fn fixadas_sem(conversas: &[Conversa], id: i64) -> Vec<i64> {
+    fixadas(conversas).into_iter().filter(|&f| f != id).collect()
 }
 
 #[cfg(test)]
@@ -502,5 +543,50 @@ mod testes {
 
         // Sem termo, nada: a lista volta às seções.
         assert_eq!(buscar(&conversas, &contatos, "  "), None);
+    }
+
+    // O caso do `ListaConversasTest.kt` e os do arraste do web (`moverFixada`).
+
+    #[test]
+    fn fixar_entra_no_fim_desafixar_tira_e_a_arquivada_fica_de_fora() {
+        let arquivada = Conversa {
+            arquivada_em: Some(datetime!(2026-10-01 0:00 UTC)),
+            ..com_mensagem(4, 0, Some(3))
+        };
+        let conversas = [
+            com_mensagem(2, 0, Some(2)),
+            com_mensagem(1, 0, Some(1)),
+            com_mensagem(3, 0, None),
+            arquivada,
+        ];
+        assert_eq!(fixadas(&conversas), [1, 2]);
+        assert_eq!(fixadas_ao_fixar(&conversas, 3), [1, 2, 3]);
+        // A que já é fixada vai para o fim (como o web).
+        assert_eq!(fixadas_ao_fixar(&conversas, 1), [2, 1]);
+        assert_eq!(fixadas_ao_desafixar(&conversas, 1), [2]);
+        // Desafixar a que não é fixada não muda nada.
+        assert_eq!(fixadas_ao_desafixar(&conversas, 3), [1, 2]);
+    }
+
+    #[test]
+    fn soltar_antes_ou_depois_do_alvo_e_sem_mudanca_quando_nao_vale() {
+        let conversas = [
+            com_mensagem(1, 0, Some(1)),
+            com_mensagem(2, 0, Some(2)),
+            com_mensagem(3, 0, Some(3)),
+            com_mensagem(4, 0, None),
+        ];
+        // A metade de cima põe antes; a de baixo, depois.
+        assert_eq!(fixadas_ao_mover(&conversas, 3, 1, false), [3, 1, 2]);
+        assert_eq!(fixadas_ao_mover(&conversas, 1, 3, true), [2, 3, 1]);
+        assert_eq!(fixadas_ao_mover(&conversas, 1, 2, true), [2, 1, 3]);
+        assert_eq!(fixadas_ao_mover(&conversas, 3, 2, false), [1, 3, 2]);
+        // Soltar logo antes da de baixo (ou logo depois da de cima) deixa onde estava.
+        assert_eq!(fixadas_ao_mover(&conversas, 1, 2, false), [1, 2, 3]);
+        assert_eq!(fixadas_ao_mover(&conversas, 2, 1, true), [1, 2, 3]);
+        // Sobre ela mesma, sobre uma que não é fixada, ou arrastando a que não é: nada muda.
+        assert_eq!(fixadas_ao_mover(&conversas, 2, 2, true), [1, 2, 3]);
+        assert_eq!(fixadas_ao_mover(&conversas, 2, 4, false), [1, 2, 3]);
+        assert_eq!(fixadas_ao_mover(&conversas, 4, 1, false), [1, 2, 3]);
     }
 }

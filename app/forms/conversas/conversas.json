@@ -33,6 +33,25 @@
         "radius": 0
       },
       {
+        "class": "PopupMenu",
+        "name": "pmnConversa",
+        "on_popup": "pmnConversa_popup",
+        "children": [
+          {
+            "class": "MenuItem",
+            "name": "mniFixar",
+            "text": "Fixar",
+            "on_click": "mniFixar_click"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniDesafixar",
+            "text": "Desafixar",
+            "on_click": "mniDesafixar_click"
+          }
+        ]
+      },
+      {
         "class": "VirtualList",
         "name": "lstConversas",
         "align": "client",
@@ -184,6 +203,7 @@
                 "style": "item_lista",
                 "padding": [12, 8, 12, 8],
                 "cursor": "pointer",
+                "popup_menu": "pmnConversa",
                 "children": [
                   {
                     "class": "Layout",
@@ -336,6 +356,60 @@
                             "font_size": 12,
                             "trimming": "character",
                             "text_color": "texto_secundario",
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytSoltar",
+                    "align": "contents",
+                    "visible": false,
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Panel",
+                        "name": "pnlSoltarAntes",
+                        "height": 26,
+                        "align": "top",
+                        "fill": "transparent",
+                        "stroke_width": 0,
+                        "radius": 0,
+                        "accepts_drops": true,
+                        "children": [
+                          {
+                            "class": "Panel",
+                            "name": "pnlLinhaAntes",
+                            "height": 2,
+                            "align": "top",
+                            "fill": "primaria",
+                            "stroke_width": 0,
+                            "radius": 0,
+                            "visible": false,
+                            "hit_test": false
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlSoltarDepois",
+                        "align": "client",
+                        "fill": "transparent",
+                        "stroke_width": 0,
+                        "radius": 0,
+                        "accepts_drops": true,
+                        "children": [
+                          {
+                            "class": "Panel",
+                            "name": "pnlLinhaDepois",
+                            "height": 2,
+                            "align": "bottom",
+                            "fill": "primaria",
+                            "stroke_width": 0,
+                            "radius": 0,
+                            "visible": false,
                             "hit_test": false
                           }
                         ]

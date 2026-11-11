@@ -174,6 +174,18 @@ pub fn register(ui: &mut Ui) {
         form_handler(FrmConversas::edtBusca_change),
     );
     ui.register_handler(
+        "frmConversas.pmnConversa_popup",
+        form_handler(FrmConversas::pmnConversa_popup),
+    );
+    ui.register_handler(
+        "frmConversas.mniFixar_click",
+        form_handler(FrmConversas::mniFixar_click),
+    );
+    ui.register_handler(
+        "frmConversas.mniDesafixar_click",
+        form_handler(FrmConversas::mniDesafixar_click),
+    );
+    ui.register_handler(
         "frmConversas.lstConversas_bind",
         form_handler(FrmConversas::lstConversas_bind),
     );
