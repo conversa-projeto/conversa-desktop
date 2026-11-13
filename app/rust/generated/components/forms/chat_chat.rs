@@ -28,9 +28,9 @@ pub struct FrmChat {
     pub lstMensagens: VirtualList,
     pub pnlMensagem: Panel,
     pub pnlBolhaOutro: Panel,
-    pub lblTextoOutro: Label,
+    pub mdTextoOutro: Markdown,
     pub pnlBolhaPropria: Panel,
-    pub lblTextoPropria: Label,
+    pub mdTextoPropria: Markdown,
     pub pnlEstadoMensagens: Panel,
     pub lytAnteriores: Layout,
     pub pnlAnteriores: Panel,
@@ -69,9 +69,9 @@ pub struct FrmChatComponents {
     pub lstMensagens: VirtualList,
     pub pnlMensagem: Panel,
     pub pnlBolhaOutro: Panel,
-    pub lblTextoOutro: Label,
+    pub mdTextoOutro: Markdown,
     pub pnlBolhaPropria: Panel,
-    pub lblTextoPropria: Label,
+    pub mdTextoPropria: Markdown,
     pub pnlEstadoMensagens: Panel,
     pub lytAnteriores: Layout,
     pub pnlAnteriores: Panel,
@@ -118,9 +118,9 @@ impl FrmChat {
             lstMensagens: VirtualList { id: handles::resolve(ui, root, "lstMensagens", "VirtualList", &mut problems) },
             pnlMensagem: Panel { id: handles::resolve(ui, root, "pnlMensagem", "Panel", &mut problems) },
             pnlBolhaOutro: Panel { id: handles::resolve(ui, root, "pnlBolhaOutro", "Panel", &mut problems) },
-            lblTextoOutro: Label { id: handles::resolve(ui, root, "lblTextoOutro", "Label", &mut problems) },
+            mdTextoOutro: Markdown { id: handles::resolve(ui, root, "mdTextoOutro", "Markdown", &mut problems) },
             pnlBolhaPropria: Panel { id: handles::resolve(ui, root, "pnlBolhaPropria", "Panel", &mut problems) },
-            lblTextoPropria: Label { id: handles::resolve(ui, root, "lblTextoPropria", "Label", &mut problems) },
+            mdTextoPropria: Markdown { id: handles::resolve(ui, root, "mdTextoPropria", "Markdown", &mut problems) },
             pnlEstadoMensagens: Panel { id: handles::resolve(ui, root, "pnlEstadoMensagens", "Panel", &mut problems) },
             lytAnteriores: Layout { id: handles::resolve(ui, root, "lytAnteriores", "Layout", &mut problems) },
             pnlAnteriores: Panel { id: handles::resolve(ui, root, "pnlAnteriores", "Panel", &mut problems) },
@@ -158,9 +158,9 @@ impl FrmChat {
             lstMensagens: instance.lstMensagens,
             pnlMensagem: instance.pnlMensagem,
             pnlBolhaOutro: instance.pnlBolhaOutro,
-            lblTextoOutro: instance.lblTextoOutro,
+            mdTextoOutro: instance.mdTextoOutro,
             pnlBolhaPropria: instance.pnlBolhaPropria,
-            lblTextoPropria: instance.lblTextoPropria,
+            mdTextoPropria: instance.mdTextoPropria,
             pnlEstadoMensagens: instance.pnlEstadoMensagens,
             lytAnteriores: instance.lytAnteriores,
             pnlAnteriores: instance.pnlAnteriores,
@@ -282,8 +282,6 @@ impl FrmChat {
             "lblDigitando" => Some(self.lblDigitando),
             "lblNestaConversa" => Some(self.lblNestaConversa),
             "lblSubtitulo" => Some(self.lblSubtitulo),
-            "lblTextoOutro" => Some(self.lblTextoOutro),
-            "lblTextoPropria" => Some(self.lblTextoPropria),
             "lblAnteriores" => Some(self.lblAnteriores),
             _ => None,
         }
@@ -310,6 +308,20 @@ impl FrmChat {
     /// O Layout que disparou o evento (`None` se o `sender` não é um Layout deste form).
     pub fn sender_as_layout(&self, ui: &Ui, sender: ComponentId) -> Option<Layout> {
         self.find_layout(ui.name(sender)?)
+    }
+
+    /// O Markdown deste form com o nome (`None` se não há um Markdown com ele).
+    pub fn find_markdown(&self, name: &str) -> Option<Markdown> {
+        match name {
+            "mdTextoOutro" => Some(self.mdTextoOutro),
+            "mdTextoPropria" => Some(self.mdTextoPropria),
+            _ => None,
+        }
+    }
+
+    /// O Markdown que disparou o evento (`None` se o `sender` não é um Markdown deste form).
+    pub fn sender_as_markdown(&self, ui: &Ui, sender: ComponentId) -> Option<Markdown> {
+        self.find_markdown(ui.name(sender)?)
     }
 
     /// O Panel deste form com o nome (`None` se não há um Panel com ele).

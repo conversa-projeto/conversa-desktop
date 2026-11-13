@@ -524,6 +524,7 @@ dependencies = [
  "aylis-core",
  "aylis-devlink",
  "aylis-json",
+ "aylis-markdown",
  "aylis-platform-winit",
  "aylis-project",
  "aylis-remote",

@@ -283,15 +283,16 @@
                     "radius": 8,
                     "children": [
                       {
-                        "class": "Label",
-                        "name": "lblTextoOutro",
+                        "class": "Markdown",
+                        "name": "mdTextoOutro",
                         "text": "",
                         "align": "top",
                         "auto_size": true,
-                        "wrap": true,
-                        "trimming": "none",
-                        "text_color": "texto_bolha_outro",
-                        "hit_test": false
+                        "padding": [0, 0, 0, 0],
+                        "tab_stop": false,
+                        "selectable": true,
+                        "spans": "mention",
+                        "text_color": "texto_bolha_outro"
                       }
                     ]
                   },
@@ -310,15 +311,16 @@
                     "visible": false,
                     "children": [
                       {
-                        "class": "Label",
-                        "name": "lblTextoPropria",
+                        "class": "Markdown",
+                        "name": "mdTextoPropria",
                         "text": "",
                         "align": "top",
                         "auto_size": true,
-                        "wrap": true,
-                        "trimming": "none",
-                        "text_color": "texto_bolha_propria",
-                        "hit_test": false
+                        "padding": [0, 0, 0, 0],
+                        "tab_stop": false,
+                        "selectable": true,
+                        "spans": "mention",
+                        "text_color": "texto_bolha_propria"
                       }
                     ]
                   }

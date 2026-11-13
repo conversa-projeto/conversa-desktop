@@ -88,32 +88,84 @@ pub fn separar_blocos_de_codigo(texto: &str) -> Vec<SegmentoCodigo> {
     segmentos
 }
 
+/// Um pedaço do texto da mensagem na bolha: texto comum ou a menção `@[Nome](id)` (o
+/// `parseLinks` do web, sem os *links*, que chegam com a 3.16).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TrechoDeTexto {
+    Texto(String),
+    Mencao { nome: String, usuario_id: i64 },
+}
+
+/// O texto em pedaços: o texto comum e as menções, na ordem (W `parseLinks`, a parte das
+/// menções; K `separarMencoes`).
+pub fn separar_mencoes(texto: &str) -> Vec<TrechoDeTexto> {
+    let mut trechos = Vec::new();
+    let mut comum = String::new();
+    percorrer_mencoes(texto, |pedaco| match pedaco {
+        Pedaco::Texto(t) => comum.push_str(t),
+        Pedaco::Mencao(nome, usuario_id) => {
+            if !comum.is_empty() {
+                trechos.push(TrechoDeTexto::Texto(std::mem::take(&mut comum)));
+            }
+            trechos.push(TrechoDeTexto::Mencao {
+                nome: nome.to_string(),
+                usuario_id,
+            });
+        }
+    });
+    if !comum.is_empty() {
+        trechos.push(TrechoDeTexto::Texto(comum));
+    }
+    trechos
+}
+
 /// `@[Nome](123)` vira `@Nome` (o `@\[([^\]]+)\]\((\d+)\)` do web e do Kotlin).
 fn trocar_mencoes(texto: &str) -> String {
     let mut saida = String::with_capacity(texto.len());
+    percorrer_mencoes(texto, |pedaco| match pedaco {
+        Pedaco::Texto(t) => saida.push_str(t),
+        Pedaco::Mencao(nome, _) => {
+            saida.push('@');
+            saida.push_str(nome);
+        }
+    });
+    saida
+}
+
+/// O que o [`percorrer_mencoes`] encontra.
+enum Pedaco<'a> {
+    Texto(&'a str),
+    Mencao(&'a str, i64),
+}
+
+/// Passa a `f` os pedaços de `texto`, na ordem: o texto comum e as menções.
+fn percorrer_mencoes<'a>(texto: &'a str, mut f: impl FnMut(Pedaco<'a>)) {
     let mut resto = texto;
     while let Some(posicao) = resto.find("@[") {
-        saida.push_str(&resto[..posicao]);
+        if posicao > 0 {
+            f(Pedaco::Texto(&resto[..posicao]));
+        }
         let depois = &resto[posicao..];
         match ler_mencao(depois) {
-            Some((nome, tamanho)) => {
-                saida.push('@');
-                saida.push_str(nome);
+            Some((nome, usuario_id, tamanho)) => {
+                f(Pedaco::Mencao(nome, usuario_id));
                 resto = &depois[tamanho..];
             }
             None => {
                 // Não é menção: o "@" fica, e a busca segue do "[".
-                saida.push('@');
+                f(Pedaco::Texto("@"));
                 resto = &depois[1..];
             }
         }
     }
-    saida.push_str(resto);
-    saida
+    if !resto.is_empty() {
+        f(Pedaco::Texto(resto));
+    }
 }
 
-/// Lê `@[Nome](123)` no começo de `texto`: o nome e quantos bytes a menção ocupa.
-fn ler_mencao(texto: &str) -> Option<(&str, usize)> {
+/// Lê `@[Nome](123)` no começo de `texto`: o nome, o id e quantos bytes a menção ocupa. Um id
+/// que não cabe num `i64` não é menção.
+fn ler_mencao(texto: &str) -> Option<(&str, i64, usize)> {
     let corpo = texto.strip_prefix("@[")?;
     let fecha = corpo.find(']')?;
     let nome = &corpo[..fecha];
@@ -125,8 +177,9 @@ fn ler_mencao(texto: &str) -> Option<(&str, usize)> {
     if digitos == 0 || id.as_bytes().get(digitos) != Some(&b')') {
         return None;
     }
+    let usuario_id = id[..digitos].parse().ok()?;
     // "@[" + nome + "](" + dígitos + ")"
-    Some((nome, 2 + fecha + 2 + digitos + 1))
+    Some((nome, usuario_id, 2 + fecha + 2 + digitos + 1))
 }
 
 /// O `\s` da JVM (o Kotlin), que o padrão da cerca usa: só os espaços ASCII.
@@ -315,6 +368,37 @@ mod testes {
         assert_eq!(resumir_texto("@[Ana Souza](12) e @[Bruno](3)!"), "@Ana Souza e @Bruno!");
         // Sem o número, ou sem o nome, fica como está.
         assert_eq!(resumir_texto("@[Ana](x) @[](7) @[Ana]"), "@[Ana](x) @[](7) @[Ana]");
+    }
+
+    #[test]
+    fn separa_o_texto_e_as_mencoes() {
+        let mencao = |nome: &str, usuario_id| TrechoDeTexto::Mencao {
+            nome: nome.into(),
+            usuario_id,
+        };
+        let texto = |t: &str| TrechoDeTexto::Texto(t.into());
+        assert_eq!(
+            separar_mencoes("oi @[Ana Souza](12), e @[Bruno](3)!"),
+            vec![
+                texto("oi "),
+                mencao("Ana Souza", 12),
+                texto(", e "),
+                mencao("Bruno", 3),
+                texto("!")
+            ]
+        );
+        assert_eq!(separar_mencoes("@[Ana](7)"), vec![mencao("Ana", 7)]);
+        // O que não é menção fica no texto, inteiro: sem o número, sem o nome, sem fechar, o
+        // id grande demais e o "@" sozinho.
+        let nenhuma = "@[Ana](x) @[](7) @[Ana] @[Ana](99999999999999999999) a@b @";
+        assert_eq!(separar_mencoes(nenhuma), vec![texto(nenhuma)]);
+        assert_eq!(separar_mencoes(""), Vec::new());
+        // Como o regex do web: o nome vai até o primeiro "]", com o "@[" de dentro.
+        assert_eq!(separar_mencoes("@[@[Ana](7)"), vec![mencao("@[Ana", 7)]);
+        assert_eq!(
+            separar_mencoes("@[Ana] e @[Bia](8)"),
+            vec![texto("@[Ana] e "), mencao("Bia", 8)]
+        );
     }
 
     #[test]

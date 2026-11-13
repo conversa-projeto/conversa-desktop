@@ -25,8 +25,14 @@
 //! aparece já ao abrir, e a carga das recentes acrescenta o que faltar. Perto do topo, as
 //! anteriores, uma carga de cada vez, até o começo da conversa. A lista vazia mostra "Carregando
 //! mensagens" (ou o erro da carga, com "Tentar de novo"); com mensagens, o erro vai para a faixa do
-//! chat ([`EventoDoChat::Erro`]). As bolhas aqui são provisórias (o texto, ou um marcador): as de
-//! cada tipo chegam na 3.5.
+//! chat ([`EventoDoChat::Erro`]).
+//!
+//! A bolha (3.5, FC-303; ≈ K `feature/chat` `Bolhas.kt`; W `components/MessageContent.vue`): o
+//! texto num `Markdown` da IR-03, selecionável, com a quebra da mensagem e as menções como trecho
+//! próprio; o texto vai escapado ([`markdown_da_bolha`]) e aparece como foi escrito, nunca como
+//! HTML nem formatação (W1). Os conteúdos sem a bolha própria mostram um marcador em itálico. A
+//! classificação do web (`conversa_modelo::chat::classificar_mensagem`) escolhe a bolha de cada
+//! tipo à medida que elas chegam (a oculta na 3.6, a chamada na 3.7, os emojis na 3.20...).
 //!
 //! O que mexe nos componentes do form está no [`ligacao`].
 
@@ -42,6 +48,7 @@ use conversa_modelo::conversa::{Contato, Conversa, MembroConversa, TipoConversa,
 use conversa_modelo::mensagem::{Mensagem, TipoConteudo};
 use conversa_modelo::permissoes::{PermissoesDeUso, codigo};
 use conversa_modelo::presenca::{PresencaContato, SubtituloPresenca, subtitulo_presenca};
+use conversa_modelo::texto::{TrechoDeTexto, separar_mencoes};
 use conversa_rede::ErroApi;
 use conversa_rede::tempo_real::EventoSocket;
 use time::{OffsetDateTime, UtcOffset};
@@ -189,6 +196,116 @@ pub fn partes_da_bolha(mensagem: &Mensagem) -> Vec<ParteDaBolha> {
         vec![ParteDaBolha::Marcador(Marcador::Desconhecido)]
     } else {
         partes
+    }
+}
+
+/// Um pedaço de uma linha da bolha, com o visual dele.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Trecho {
+    /// O texto como foi escrito (nunca HTML nem formatação: W1).
+    Texto(String),
+    /// A menção `@[Nome](id)`: `@Nome` com o visual do tema (o cartão e o clique são da 7.11).
+    Mencao { nome: String, usuario_id: i64 },
+    /// O texto de um [`Marcador`], em itálico (como o Kotlin, `Bolhas.kt`).
+    Marcador(String),
+}
+
+/// As linhas da bolha: cada parte começa numa linha, e o texto quebra onde a mensagem quebra. A
+/// linha vazia do meio do texto fica (vazia).
+pub fn linhas_da_bolha(partes: &[ParteDaBolha], texto_do_marcador: impl Fn(Marcador) -> String) -> Vec<Vec<Trecho>> {
+    let mut linhas = Vec::new();
+    for parte in partes {
+        match parte {
+            ParteDaBolha::Marcador(marcador) => {
+                linhas.push(vec![Trecho::Marcador(texto_do_marcador(*marcador))]);
+            }
+            ParteDaBolha::Texto(texto) => {
+                let texto = texto.replace("\r\n", "\n").replace('\r', "\n");
+                let mut linha = Vec::new();
+                for trecho in separar_mencoes(&texto) {
+                    match trecho {
+                        // O nome da menção pode ter quebra (o regex do web aceita): na bolha, um
+                        // espaço.
+                        TrechoDeTexto::Mencao { nome, usuario_id } => linha.push(Trecho::Mencao {
+                            nome: nome.replace('\n', " "),
+                            usuario_id,
+                        }),
+                        TrechoDeTexto::Texto(t) => {
+                            for (i, pedaco) in t.split('\n').enumerate() {
+                                if i > 0 {
+                                    linhas.push(std::mem::take(&mut linha));
+                                }
+                                if !pedaco.is_empty() {
+                                    linha.push(Trecho::Texto(pedaco.to_owned()));
+                                }
+                            }
+                        }
+                    }
+                }
+                linhas.push(linha);
+            }
+        }
+    }
+    linhas
+}
+
+/// O espaço que não quebra: o Markdown tira os espaços do começo da linha e parte o parágrafo na
+/// linha vazia; com ele, o recuo e a linha vazia ficam como foram escritos.
+const ESPACO_FIXO: char = '\u{A0}';
+
+/// O Markdown da bolha (o `text` do `Markdown`):
+/// - cada caractere de pontuação ASCII vai escapado (`\<`, `\*`, `\#`…): o texto aparece como foi
+///   escrito, sem HTML, sem formatação e sem *link* (W1; os *links* chegam com a 3.16);
+/// - a menção vira `[@Nome](mention:id)`, o trecho do `spans` do `Markdown`;
+/// - o marcador vai em itálico;
+/// - cada linha termina com a quebra forçada (`\` no fim). O recuo (espaços e tabs) e a linha
+///   vazia viram o [`ESPACO_FIXO`].
+pub fn markdown_da_bolha(linhas: &[Vec<Trecho>]) -> String {
+    let mut saida = String::new();
+    for (i, linha) in linhas.iter().enumerate() {
+        if i > 0 {
+            saida.push_str("\\\n");
+        }
+        if linha.is_empty() {
+            saida.push(ESPACO_FIXO);
+            continue;
+        }
+        for (j, trecho) in linha.iter().enumerate() {
+            match trecho {
+                Trecho::Texto(texto) if j == 0 => {
+                    let resto = texto.trim_start_matches([' ', '\t']);
+                    for c in texto[..texto.len() - resto.len()].chars() {
+                        let quantos = if c == '\t' { 4 } else { 1 };
+                        saida.extend(std::iter::repeat_n(ESPACO_FIXO, quantos));
+                    }
+                    escapar_markdown(resto, &mut saida);
+                }
+                Trecho::Texto(texto) => escapar_markdown(texto, &mut saida),
+                Trecho::Mencao { nome, usuario_id } => {
+                    saida.push_str("[@");
+                    escapar_markdown(nome, &mut saida);
+                    saida.push_str("](mention:");
+                    saida.push_str(&usuario_id.to_string());
+                    saida.push(')');
+                }
+                Trecho::Marcador(texto) => {
+                    saida.push('*');
+                    escapar_markdown(texto.trim(), &mut saida);
+                    saida.push('*');
+                }
+            }
+        }
+    }
+    saida
+}
+
+/// `texto` com a pontuação ASCII escapada (o CommonMark aceita a barra antes de qualquer uma).
+fn escapar_markdown(texto: &str, saida: &mut String) {
+    for c in texto.chars() {
+        if c.is_ascii_punctuation() {
+            saida.push('\\');
+        }
+        saida.push(c);
     }
 }
 
@@ -1007,6 +1124,136 @@ mod testes {
             [ParteDaBolha::Marcador(Marcador::Oculta)],
             "a oculta não mostra o texto"
         );
+    }
+
+    fn marcador_de_teste(marcador: Marcador) -> String {
+        format!("[{marcador:?}]")
+    }
+
+    #[test]
+    fn as_linhas_da_bolha_quebram_onde_a_mensagem_quebra_com_as_mencoes() {
+        let t = |s: &str| Trecho::Texto(s.into());
+        let partes = [
+            ParteDaBolha::Marcador(Marcador::Imagem),
+            ParteDaBolha::Texto("oi @[Ana](7),\r\n\r\n  tudo @[Bia\nLima](8)\rcerto?".into()),
+        ];
+        assert_eq!(
+            linhas_da_bolha(&partes, marcador_de_teste),
+            vec![
+                vec![Trecho::Marcador("[Imagem]".into())],
+                vec![
+                    t("oi "),
+                    Trecho::Mencao {
+                        nome: "Ana".into(),
+                        usuario_id: 7
+                    },
+                    t(",")
+                ],
+                vec![],
+                vec![
+                    t("  tudo "),
+                    Trecho::Mencao {
+                        nome: "Bia Lima".into(),
+                        usuario_id: 8
+                    }
+                ],
+                vec![t("certo?")],
+            ]
+        );
+    }
+
+    #[test]
+    fn o_markdown_da_bolha_escapa_a_pontuacao_e_monta_mencao_marcador_e_quebras() {
+        let linhas = vec![
+            vec![Trecho::Marcador(" 📊 Votação ".into())],
+            vec![
+                Trecho::Texto("<b>oi</b> ".into()),
+                Trecho::Mencao {
+                    nome: "Ana_B".into(),
+                    usuario_id: 7,
+                },
+            ],
+            vec![],
+            vec![Trecho::Texto(" \tx".into())],
+        ];
+        assert_eq!(
+            markdown_da_bolha(&linhas),
+            "*📊 Votação*\\\n\\<b\\>oi\\<\\/b\\> [@Ana\\_B](mention:7)\\\n\u{A0}\\\n\u{A0}\u{A0}\u{A0}\u{A0}\u{A0}x"
+        );
+    }
+
+    /// W1: nada do que a pessoa escreve vira HTML, formatação, título, lista, citação, tabela,
+    /// código ou *link*. O Markdown da bolha, lido pelo mesmo leitor do `Markdown` do Aylis, dá
+    /// um parágrafo só, com o texto de cada linha como foi escrito.
+    #[test]
+    fn o_texto_da_mensagem_aparece_como_foi_escrito_nunca_como_html_nem_formatacao() {
+        use aylis::markdown::{Block, Inline, parse};
+        let casos = [
+            "<b>negrito?</b> <script>alert(1)</script> <img src=x onerror=y>",
+            "**negrito** _itálico_ ~~riscado~~ `código` ***os dois***",
+            "# título\n## outro\nTítulo\n===\nSub\n---",
+            "1. um\n2) dois\n- três\n+ quatro\n* cinco\n- [ ] tarefa",
+            "> citação\n>> dentro",
+            "| a | b |\n|---|---|\n| 1 | 2 |",
+            "```js\nconst a = 1\n```\n~~~\nb\n~~~",
+            "x\n    recuado como código\n\tcom tab\n  - lista recuada",
+            "[link](http://exemplo.com) <http://exemplo.com> ![img](x.png) [ref]\n\n[ref]: http://x",
+            "&amp; &lt;b&gt; &#65; \\* \\ fim\\",
+            "a\n\n\nb\n***\n___",
+            "@[Ana](7) <b>@[<i>x</i>](8)</b>",
+            "linha com espaços no fim   \nfim",
+        ];
+        for texto in casos {
+            // O texto chega aparado (`partes_da_bolha`).
+            assert_eq!(texto, texto.trim(), "o caso {texto:?} já vem aparado");
+            let linhas = linhas_da_bolha(&[ParteDaBolha::Texto(texto.into())], marcador_de_teste);
+            let blocos = parse(&markdown_da_bolha(&linhas));
+            let [Block::Paragraph(inlines)] = blocos.as_slice() else {
+                panic!("{texto:?} não deu um parágrafo só: {blocos:?}");
+            };
+            let mut lido = String::new();
+            for inline in inlines {
+                match inline {
+                    Inline::Text { text, emphasis, link } => {
+                        assert!(
+                            !emphasis.bold && !emphasis.italic && !emphasis.code && !emphasis.strike,
+                            "{texto:?}: formatação em {text:?}"
+                        );
+                        if let Some(link) = link {
+                            assert!(link.starts_with("mention:"), "{texto:?}: link {link:?}");
+                        }
+                        lido.push_str(text);
+                    }
+                    Inline::Break => lido.push('\n'),
+                    Inline::Image { .. } => panic!("{texto:?}: imagem"),
+                }
+            }
+            // O que deve aparecer: as menções como @Nome, o recuo e a linha vazia com o espaço
+            // fixo.
+            let esperado: String = conversa_modelo::texto::separar_mencoes(texto)
+                .into_iter()
+                .map(|t| match t {
+                    TrechoDeTexto::Texto(t) => t,
+                    TrechoDeTexto::Mencao { nome, .. } => format!("@{nome}"),
+                })
+                .collect::<String>()
+                .split('\n')
+                .map(|linha| {
+                    let resto = linha.trim_start_matches([' ', '\t']);
+                    let recuo: String = linha[..linha.len() - resto.len()]
+                        .chars()
+                        .map(|c| if c == '\t' { "\u{A0}".repeat(4) } else { "\u{A0}".into() })
+                        .collect();
+                    if linha.is_empty() {
+                        "\u{A0}".to_string()
+                    } else {
+                        format!("{recuo}{resto}")
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            assert_eq!(lido, esperado, "{texto:?}");
+        }
     }
 
     /// As mensagens das *fixtures* (TODO 3.4: os tipos 1 a 9 e um desconhecido): toda bolha tem

@@ -687,6 +687,8 @@
     "lytSubtitulo",
     "lytTextos",
     "lytTextosItem",
+    "mdTextoOutro",
+    "mdTextoPropria",
     "memLinhas",
     "mniArquivar",
     "mniDadosDoGrupo",

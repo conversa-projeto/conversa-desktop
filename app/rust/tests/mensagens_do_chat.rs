@@ -11,14 +11,14 @@
 //!   que falham vão para a faixa, e a pílula do topo oferece "Tentar de novo".
 
 use std::path::Path;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use aylis::controls::VirtualList;
 use aylis::core::pages::{Op, RecordingCanvas};
-use aylis::core::{ComponentId, PointF, PointerEvent, RectF, TextMode, Ui, WheelEvent};
-use conversa::generated::{FrmChatComponents, FrmPrincipal, Label, Panel};
+use aylis::core::{ComponentId, FontWeight, PointF, PointerEvent, RectF, TextMode, Ui, WheelEvent};
+use conversa::generated::{FrmChatComponents, FrmPrincipal, Markdown, Panel};
 use conversa::telas::chat::ligacao as chat;
 use conversa_banco::Banco;
 use conversa_dados::{ConfigDoNucleo, Nucleo, PAGINA, RECENTES};
@@ -60,16 +60,19 @@ fn runtime() -> tokio::runtime::Runtime {
 }
 
 /// O servidor falso: a lista da *fixture*, os contatos e a direta 42 com as 1.000 mensagens da
-/// [`ConversaFalsa`]. Com `falhar` ligado, o `GET /mensagens` responde 500.
+/// [`ConversaFalsa`]. Com `falhar` ligado, o `GET /mensagens` responde 500; com `fixas`, responde
+/// sempre aquelas mensagens (o JSON da lista).
 struct Servidor {
     http: ServidorHttpFalso,
     falhar: Arc<AtomicBool>,
+    fixas: Arc<Mutex<Option<String>>>,
 }
 
 impl Servidor {
     async fn subir() -> Self {
         let http = ServidorHttpFalso::subir().await;
         let falhar = Arc::new(AtomicBool::new(false));
+        let fixas = Arc::new(Mutex::new(None::<String>));
         let conversa = ConversaFalsa::new(DIRETA, TOTAL);
         let contatos = r#"[
             {"id":7,"nome":"Ana Souza","login":"ana.souza"},
@@ -77,9 +80,16 @@ impl Servidor {
         ]"#;
         http.despachar({
             let falhar = Arc::clone(&falhar);
+            let fixas = Arc::clone(&fixas);
             move |r| {
                 if r.metodo == "GET" && r.caminho() == "/api/mensagens" && falhar.load(Ordering::SeqCst) {
                     return Some(RespostaFalsa::json(500, r#"{"error":"Erro interno"}"#));
+                }
+                if r.metodo == "GET"
+                    && r.caminho() == "/api/mensagens"
+                    && let Some(lista) = fixas.lock().unwrap_or_else(PoisonError::into_inner).as_deref()
+                {
+                    return Some(RespostaFalsa::json(200, lista));
                 }
                 if let Some(resposta) = conversa.responder(r) {
                     return Some(resposta);
@@ -92,7 +102,7 @@ impl Servidor {
                 }
             }
         });
-        Self { http, falhar }
+        Self { http, falhar, fixas }
     }
 
     /// Os pedidos do `GET /mensagens` da direta: (referência, prévias, seguintes).
@@ -184,8 +194,8 @@ fn quantas(ui: &Ui, c: &FrmChatComponents) -> usize {
     usize::try_from(c.lstMensagens.item_count(ui)).unwrap_or(0)
 }
 
-/// A bolha à mostra na linha do item `i` e o texto dela: (minha, texto).
-fn bolha(ui: &Ui, c: &FrmChatComponents, i: usize) -> Option<(bool, String)> {
+/// O texto (o `Markdown`) da bolha à mostra na linha do item `i`: (minha, o texto dela).
+fn texto_da_bolha(ui: &Ui, c: &FrmChatComponents, i: usize) -> Option<(bool, Markdown)> {
     let lista = c.lstMensagens.id;
     let parte = |p: ComponentId| VirtualList::part(ui, lista, i, p);
     let propria = Panel {
@@ -197,23 +207,26 @@ fn bolha(ui: &Ui, c: &FrmChatComponents, i: usize) -> Option<(bool, String)> {
     match (propria.visible(ui), outra.visible(ui)) {
         (true, false) => Some((
             true,
-            Label {
-                id: parte(c.lblTextoPropria.id)?,
-            }
-            .text(ui),
+            Markdown {
+                id: parte(c.mdTextoPropria.id)?,
+            },
         )),
         (false, true) => Some((
             false,
-            Label {
-                id: parte(c.lblTextoOutro.id)?,
-            }
-            .text(ui),
+            Markdown {
+                id: parte(c.mdTextoOutro.id)?,
+            },
         )),
         _ => None,
     }
 }
 
-/// O número da mensagem no texto da bolha ("Mensagem 12" ou "Mensagem 14. Este é...").
+/// A bolha à mostra na linha do item `i` e o texto dela (o Markdown escapado): (minha, texto).
+fn bolha(ui: &Ui, c: &FrmChatComponents, i: usize) -> Option<(bool, String)> {
+    texto_da_bolha(ui, c, i).map(|(minha, md)| (minha, md.text(ui)))
+}
+
+/// O número da mensagem no texto da bolha ("Mensagem 12" ou "Mensagem 14\. Este é...").
 fn numero(texto: &str) -> Option<i64> {
     let resto = texto.strip_prefix("Mensagem ")?;
     let fim = resto.find(|c: char| !c.is_ascii_digit()).unwrap_or(resto.len());
@@ -334,6 +347,27 @@ fn abrir_traz_as_recentes_no_fim_e_rolar_ate_o_comeco_nao_pula() {
         );
     }
 
+    // A roda sobre o texto de uma bolha rola a lista: o `Markdown` da bolha (3.5) tem a altura do
+    // texto e não rola por dentro, então não fica com a roda.
+    let meio = VirtualList::visible(ui, lista)[VirtualList::visible(ui, lista).len() / 2];
+    let (_, md) = texto_da_bolha(ui, &c, meio).expect("a bolha do meio");
+    let r = ui.absolute_rect(md.id).expect("o texto da bolha");
+    let antes = VirtualList::scroll_offset(ui, lista);
+    ui.wheel(
+        principal,
+        WheelEvent {
+            position: PointF::new(r.x + r.width / 2.0, r.y + r.height / 2.0),
+            delta: PointF::new(0.0, RODA),
+            ..Default::default()
+        },
+    );
+    ui.process_posted();
+    ui.update_layout();
+    assert!(
+        (VirtualList::scroll_offset(ui, lista) - antes).abs() > 1.0,
+        "a roda sobre o texto da bolha {r:?} rola a lista (de {antes})"
+    );
+
     // Rolar até o começo: a roda sobe; entre uma volta e outra, a mensagem do topo não sai do
     // pixel dela (as anteriores entram por cima, e as bolhas novas são medidas).
     let inicio = Instant::now();
@@ -439,6 +473,115 @@ fn clicar_no_texto(ui: &mut Ui, form: ComponentId, texto: &str) {
     ui.pointer_down(form, evento);
     ui.pointer_up(form, evento);
     ui.process_posted();
+}
+
+/// TODO 3.5 (W1): o texto da mensagem aparece como foi escrito, nunca como HTML nem formatação; a
+/// menção sai como `@Nome` em seminegrito; o marcador, em itálico; e a bolha de uma linha não
+/// quebra (a largura medida é a do desenho).
+#[test]
+fn as_bolhas_mostram_o_texto_como_foi_escrito() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let mensagem = |id: i64, remetente_id: i64, conteudos: serde_json::Value| {
+        serde_json::json!({
+            "id": id,
+            "remetente_id": remetente_id,
+            "remetente": if remetente_id == 7 { "Ana" } else { "Bruno" },
+            "conversa_id": DIRETA,
+            "inserida": format!("2026-11-01T10:0{id}:00.000Z"),
+            "recebida": true,
+            "visualizada": true,
+            "conteudos": conteudos,
+        })
+    };
+    let lista = serde_json::json!([
+        mensagem(
+            1,
+            8,
+            serde_json::json!([{"id": 101, "ordem": 1, "tipo": 1,
+                "conteudo": "<b>negrito?</b> **não** # nem título\n  recuado"}])
+        ),
+        mensagem(
+            2,
+            7,
+            // O nome comprido: em seminegrito, passa da folga da largura medida.
+            serde_json::json!([{"id": 102, "ordem": 1, "tipo": 1,
+                "conteudo": "oi @[Maria Eduarda Albuquerque Figueiredo dos Santos](8)"}])
+        ),
+        mensagem(
+            3,
+            8,
+            serde_json::json!([
+                {"id": 103, "ordem": 1, "tipo": 2, "conteudo": "abc", "nome": "foto", "extensao": "png"},
+                {"id": 104, "ordem": 2, "tipo": 1, "conteudo": "legenda"}
+            ])
+        ),
+    ]);
+    *servidor.fixas.lock().unwrap_or_else(PoisonError::into_inner) = Some(lista.to_string());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let (mut app, principal, c) = abrir_o_chat(&nucleo);
+    let ui = &mut app.ui;
+    ui.set_text_mode(TextMode::Native);
+    assert!(
+        esperar(ui, |ui| quantas(ui, &c) == 3
+            && VirtualList::visible(ui, c.lstMensagens.id).len() == 3),
+        "as 3 mensagens: {}",
+        quantas(ui, &c)
+    );
+
+    // O texto vai escapado para o `Markdown`.
+    let (minha, texto) = bolha(ui, &c, 0).expect("a primeira");
+    assert!(!minha);
+    assert!(
+        texto.starts_with("\\<b\\>negrito\\?\\<\\/b\\>"),
+        "o texto vai escapado: {texto:?}"
+    );
+
+    // O desenho: o HTML e os asteriscos literais, sem negrito; o recuo fica.
+    let ops = pintar(ui, principal);
+    let desenhado: Vec<(&str, &aylis::core::TextStyle)> = ops
+        .iter()
+        .filter_map(|op| match op {
+            Op::Text { text, style, .. } => Some((text.as_str(), style)),
+            _ => None,
+        })
+        .collect();
+    let achar = |pedaco: &str| {
+        desenhado
+            .iter()
+            .find(|(t, _)| t.contains(pedaco))
+            .unwrap_or_else(|| panic!("{pedaco:?} desenhado em {desenhado:?}"))
+            .1
+    };
+    for literal in ["<b>negrito?</b>", "**não**", "#", "\u{A0}\u{A0}recuado"] {
+        let estilo = achar(literal);
+        assert!(
+            estilo.font.weight == FontWeight::Normal && !estilo.font.italic,
+            "{literal:?} sem formatação: {estilo:?}"
+        );
+    }
+    // A menção em seminegrito; o marcador em itálico; a legenda, normal.
+    assert_eq!(achar("@Maria").font.weight, FontWeight::SemiBold);
+    assert!(achar("Imagem").font.italic, "o marcador em itálico");
+    assert!(!achar("legenda").font.italic);
+
+    // A bolha de uma linha (a menção, mais larga em seminegrito) não quebra: tem metade da
+    // altura da de duas linhas.
+    let altura = |ui: &Ui, i: usize| {
+        let (_, md) = texto_da_bolha(ui, &c, i).expect("a bolha");
+        ui.absolute_rect(md.id).expect("o texto").height
+    };
+    let (duas, uma) = (altura(ui, 0), altura(ui, 1));
+    assert!(
+        (duas - 2.0 * uma).abs() < 2.0,
+        "uma linha ({uma}) é metade de duas ({duas})"
+    );
+    assert!(
+        (altura(ui, 2) - duas).abs() < 1.0,
+        "o marcador e a legenda, duas linhas"
+    );
 }
 
 #[test]

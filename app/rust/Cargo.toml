@@ -22,7 +22,7 @@ path = "src/main.rs"
 # O aylis fica nesta pasta (a da instalação da IDE). As features (dados, mídia...) são
 # as que os forms usam; a IDE atualiza a lista a cada "Gerar código".
 [dependencies]
-aylis = { path = "../.aylis/sdk/crates/aylis", default-features = false, features = ["tray"] }
+aylis = { path = "../.aylis/sdk/crates/aylis", default-features = false, features = ["markdown", "tray"] }
 # O núcleo (doc 07 §2): só o app/ depende do Aylis. O tokio multi-thread é o do `main` (doc 07 D7).
 conversa-dados.workspace = true
 # As regras do cadastro (os limites e as conferências, TODO 2.5).

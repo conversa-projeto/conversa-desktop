@@ -20,6 +20,7 @@ include!("components/classes/Icon.rs");
 include!("components/classes/Image.rs");
 include!("components/classes/Label.rs");
 include!("components/classes/Layout.rs");
+include!("components/classes/Markdown.rs");
 include!("components/classes/Memo.rs");
 include!("components/classes/MenuItem.rs");
 include!("components/classes/Notification.rs");

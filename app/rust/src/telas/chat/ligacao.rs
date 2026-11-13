@@ -15,7 +15,7 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use aylis::controls::VirtualList;
-use aylis::core::TextStyle;
+use aylis::core::{FontSpec, FontWeight, TextStyle};
 use aylis::prelude::*;
 use conversa_dados::{ListaDeMensagens, Nucleo};
 use conversa_modelo::mensagem::Mensagem;
@@ -23,11 +23,11 @@ use conversa_modelo::presenca::{SubtituloPresenca, VistoPorUltimo};
 
 use super::{
     AtividadeNaConversa, CabecalhoDoChat, ChatViewModel, EstadoDoChat, EventoDoChat, Marcador, MensagensDoChat,
-    MudancaNaLista, ParteDaBolha, SubtituloDoChat, comparar_listas, partes_da_bolha,
+    MudancaNaLista, SubtituloDoChat, Trecho, comparar_listas, linhas_da_bolha, markdown_da_bolha, partes_da_bolha,
 };
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
-use crate::generated::{FrmChat, FrmChatComponents, FrmPrincipal, Label, Panel};
+use crate::generated::{FrmChat, FrmChatComponents, FrmPrincipal, Markdown, Panel};
 use crate::telas::Ponte;
 use crate::telas::{conversas, dados_do_grupo};
 
@@ -235,44 +235,110 @@ fn mostrar_as_mensagens(
 }
 
 /// Preenche a linha do item `indice` com `mensagem` (o `on_bind` da `lstMensagens`): a bolha do
-/// lado de quem mandou, com a largura do texto até [`LARGURA_DA_BOLHA`] da linha.
+/// lado de quem mandou, com o texto no `Markdown` (escapado: W1; [`super::markdown_da_bolha`]) e
+/// a largura do texto até [`LARGURA_DA_BOLHA`] da linha.
 pub(crate) fn preencher_a_bolha(ui: &mut Ui, c: &FrmChatComponents, indice: usize, mensagem: &Mensagem, eu: i64) {
     let lista = c.lstMensagens.id;
     let parte = |ui: &Ui, modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
     let (Some(outro), Some(propria), Some(texto_outro), Some(texto_propria)) = (
         parte(ui, c.pnlBolhaOutro.id),
         parte(ui, c.pnlBolhaPropria.id),
-        parte(ui, c.lblTextoOutro.id),
-        parte(ui, c.lblTextoPropria.id),
+        parte(ui, c.mdTextoOutro.id),
+        parte(ui, c.mdTextoPropria.id),
     ) else {
         return;
     };
     let minha = mensagem.remetente_id == eu;
-    let (bolha, rotulo, outra) = if minha {
-        (Panel { id: propria }, Label { id: texto_propria }, Panel { id: outro })
+    let (bolha, texto, outra) = if minha {
+        (
+            Panel { id: propria },
+            Markdown { id: texto_propria },
+            Panel { id: outro },
+        )
     } else {
-        (Panel { id: outro }, Label { id: texto_outro }, Panel { id: propria })
+        (Panel { id: outro }, Markdown { id: texto_outro }, Panel { id: propria })
     };
     outra.set_visible(ui, false);
     bolha.set_visible(ui, true);
-    let texto = texto_da_bolha(&partes_da_bolha(mensagem));
-    // A largura: a do texto mais o padding da bolha e o do rótulo, até a máxima (o texto quebra
-    // nela). O `auto_size` do rótulo quebra o texto, mas não encolhe a bolha a ele.
+    let linhas = linhas_da_bolha(&partes_da_bolha(mensagem), texto_do_marcador);
+    // A largura: a da linha mais larga mais o padding da bolha e o do texto, até a máxima (o
+    // texto quebra nela). O `auto_size` do `Markdown` dá a altura, não a largura.
     let disponivel = VirtualList::item_extent(ui, lista) - folga_horizontal(ui, c.pnlMensagem.id);
     let maxima = (disponivel * LARGURA_DA_BOLHA).floor().max(1.0);
-    let estilo = TextStyle {
-        font: ui.font_of(rotulo.id),
-        ..TextStyle::default()
-    };
-    let do_texto = texto
-        .lines()
-        .map(|l| ui.measure_text(l, &estilo).width)
-        .fold(0.0_f32, f32::max);
-    let folga =
-        folga_horizontal(ui, bolha.id) + folga_horizontal(ui, rotulo.id) + ui.style_padding(rotulo.id).horizontal();
+    let do_texto = largura_das_linhas(ui, texto.id, &linhas);
+    let folga = folga_horizontal(ui, bolha.id) + folga_horizontal(ui, texto.id);
     let largura = (do_texto + folga + 2.0).ceil().min(maxima);
-    rotulo.set_text(ui, texto);
+    texto.set_text(ui, markdown_da_bolha(&linhas));
     bolha.set_width(ui, f64::from(largura));
+}
+
+/// A largura da linha mais larga, medida como o `Markdown` `id` desenha: o texto na fonte do
+/// corpo, a menção em seminegrito e o marcador em itálico.
+fn largura_das_linhas(ui: &Ui, id: ComponentId, linhas: &[Vec<Trecho>]) -> f32 {
+    let corpo = fonte_do_markdown(ui, id);
+    let medir = |texto: &str, font: FontSpec| {
+        ui.measure_text(
+            texto,
+            &TextStyle {
+                font,
+                ..TextStyle::default()
+            },
+        )
+        .width
+    };
+    linhas
+        .iter()
+        .map(|linha| {
+            linha
+                .iter()
+                .enumerate()
+                .map(|(j, trecho)| match trecho {
+                    // O recuo vai com o espaço fixo, da largura de um espaço (o tab, quatro).
+                    Trecho::Texto(texto) if j == 0 => {
+                        let resto = texto.trim_start_matches([' ', '\t']);
+                        let recuo: usize = texto[..texto.len() - resto.len()]
+                            .chars()
+                            .map(|c| if c == '\t' { 4 } else { 1 })
+                            .sum();
+                        medir(&format!("{}{resto}", "\u{A0}".repeat(recuo)), corpo.clone())
+                    }
+                    Trecho::Texto(texto) => medir(texto, corpo.clone()),
+                    Trecho::Mencao { nome, .. } => medir(
+                        &format!("@{nome}"),
+                        FontSpec {
+                            weight: FontWeight::SemiBold,
+                            ..corpo.clone()
+                        },
+                    ),
+                    Trecho::Marcador(texto) => medir(
+                        texto.trim(),
+                        FontSpec {
+                            italic: true,
+                            ..corpo.clone()
+                        },
+                    ),
+                })
+                .sum::<f32>()
+        })
+        .fold(0.0_f32, f32::max)
+}
+
+/// A fonte do corpo do `Markdown` `id`, como ele mede a altura: a fonte resolvida do controle, no
+/// tamanho próprio dele ou no da fonte `default` do tema, na escala de texto da vista.
+fn fonte_do_markdown(ui: &Ui, id: ComponentId) -> FontSpec {
+    let resolvida = ui.font_of(id);
+    let do_tema = ui
+        .theme_of(id)
+        .fonts
+        .get("default")
+        .map_or(FontSpec::default().size, |f| f.size);
+    let (propria, escala) = ui
+        .control(id)
+        .map_or((None, 1.0), |cb| (cb.font().size, cb.text_scale()));
+    FontSpec {
+        size: propria.unwrap_or(do_tema) * escala,
+        ..resolvida
+    }
 }
 
 /// O padding próprio de `id` dos dois lados (o do form).
@@ -280,19 +346,8 @@ fn folga_horizontal(ui: &Ui, id: ComponentId) -> f32 {
     ui.control(id).map_or(0.0, |cb| cb.padding().horizontal())
 }
 
-/// O texto da bolha provisória: as partes, uma por linha.
-pub fn texto_da_bolha(partes: &[ParteDaBolha]) -> String {
-    partes
-        .iter()
-        .map(|parte| match parte {
-            ParteDaBolha::Texto(texto) => texto.clone(),
-            ParteDaBolha::Marcador(marcador) => texto_do_marcador(*marcador),
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
-/// O texto do marcador (os da prévia da lista, 2.6; o do tipo desconhecido é o do Kotlin).
+/// O texto do marcador (os da prévia da lista, 2.6; o do tipo desconhecido é o do Kotlin). Na
+/// bolha, em itálico.
 pub fn texto_do_marcador(marcador: Marcador) -> String {
     match marcador {
         Marcador::Oculta => aylis::tr("Mensagem oculta"),
