@@ -14,6 +14,9 @@
 //! metades que recebem (`pnlSoltarAntes` e `pnlSoltarDepois`, no `lytSoltar`), à mostra só
 //! durante o arraste (fora dele, o mouse fica com a linha, e o *hover* dela continua): passar de
 //! uma metade para a outra troca o destino, e soltar numa diz antes ou depois.
+//!
+//! As permissões de uso (2.20): sem a `grupo`, o "Novo grupo" some. Cada tela que nascer depois
+//! confere as ações dela do mesmo jeito (`Nucleo::permissoes`).
 
 use std::rc::Rc;
 
@@ -21,6 +24,7 @@ use aylis::controls::{Presence, VirtualList};
 use aylis::prelude::*;
 use conversa_dados::Nucleo;
 use conversa_modelo::lista::{PreviaConversa, RotuloData};
+use conversa_modelo::permissoes::codigo;
 
 use super::{
     ConversasViewModel, EstadoDaLista, EventoDaLista, FalhaNaDireta, ItemContato, ItemConversa, LinhaDaLista, Presenca,
@@ -57,6 +61,10 @@ pub fn embutir(ui: &mut Ui, pai: ComponentId, nucleo: &Nucleo) -> Result<FrmConv
     let vm = ConversasViewModel::new(nucleo.clone());
     let mut ponte = Ponte::new(ui, c.form.id, nucleo.rt().clone());
     ponte.estado(vm.estado(), move |ui, estado| mostrar(ui, c, painel, estado));
+    // Sem a permissão de criar grupos, o "Novo grupo" some (2.20, GER-09; como o web).
+    ponte.estado(nucleo.permissoes().de_uso().assinar(), move |ui, permissoes| {
+        c.btnNovoGrupo.set_visible(ui, permissoes.pode(codigo::GRUPO));
+    });
     let form = c.form.id;
     ponte.eventos(vm.eventos(), move |ui, evento| ao_evento(ui, form, evento));
     vm.iniciar();

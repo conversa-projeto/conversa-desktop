@@ -24,6 +24,7 @@ use crate::conexao::{ConexaoTempoReal, ConfigDaConexao};
 use crate::contatos::ContatosRepositorio;
 use crate::conversas::ConversasRepositorio;
 use crate::fim::{ConfigDoVencimento, Encerramento};
+use crate::permissoes::PermissoesRepositorio;
 use crate::recarga::{ConfigDaRecarga, RecargaDaLista};
 use crate::servidor::{ServidorRepositorio, TrocaDeServidor};
 use crate::sessao::{MotivoDoFim, SessaoRepositorio};
@@ -71,6 +72,9 @@ pub struct ConfigDoNucleo {
     pub uso: ConfigDoUso,
     /// A busca pelo REST com o socket fechado pela regra D14 (30 s, 2.17).
     pub conexao: ConfigDaConexao,
+    /// Ler as minhas permissões de uso a cada sessão e a cada volta da janela (2.20; o app liga).
+    /// Desligado: tudo pode, e nada é pedido (os testes que não são delas).
+    pub ler_as_permissoes: bool,
 }
 
 impl ConfigDoNucleo {
@@ -106,6 +110,7 @@ impl ConfigDoNucleo {
             preferencias,
             sessao,
             banco,
+            ler_as_permissoes: true,
             ..Self::default()
         }
     }
@@ -166,6 +171,8 @@ struct Interno {
     uso: UsoDoApp,
     /// Quando o socket fica ligado: a sessão e a regra D14 (2.17).
     conexao: ConexaoTempoReal,
+    /// As minhas permissões de uso (2.20).
+    permissoes: PermissoesRepositorio,
     /// O fim da sessão: o socket, a sessão e os dados da conta (2.4).
     encerramento: Encerramento,
     /// O `exp` do token quando falta pouco para ele (o aviso da 2.4).
@@ -298,6 +305,10 @@ impl Nucleo {
         ));
         let conexao = ConexaoTempoReal::new(sessao.clone(), tempo_real.clone());
         tarefas.extend(conexao.iniciar(&rt, &usuario, &uso, sincronizacao.clone(), config.conexao));
+        let permissoes = PermissoesRepositorio::new(api.clone());
+        if config.ler_as_permissoes {
+            tarefas.push(permissoes.iniciar(&rt, usuario.assinar()));
+        }
         tarefas.push(recarga.iniciar());
         tarefas.extend(tarefas_dos_avisos);
         // A ordem do começo fica no registro (e o teste `instancia_unica` do app confere que a
@@ -326,6 +337,7 @@ impl Nucleo {
                 recarga,
                 uso,
                 conexao,
+                permissoes,
                 encerramento,
                 vencimento,
                 aviso_da_bandeja: AtomicBool::new(false),
@@ -399,10 +411,14 @@ impl Nucleo {
 
     /// A janela está à mostra (`false`: minimizada, ou escondida na bandeja, 2.19). Só à mostra a
     /// lista vem de novo a cada 2 min (2.7, S43), e a minha presença vai ativa e com a conversa
-    /// aberta (2.16).
+    /// aberta (2.16). A que volta a aparecer lê de novo as minhas permissões (2.20).
     pub fn definir_janela_visivel(&self, visivel: bool) {
+        let voltou = visivel && !self.interno.uso.situacao().atual().janela_a_mostra;
         self.interno.recarga.definir_janela_visivel(visivel);
         self.interno.uso.definir_janela_a_mostra(visivel);
+        if voltou {
+            self.interno.permissoes.janela_voltou();
+        }
     }
 
     /// A conversa aberta na tela (`None`: nenhuma), que vai na minha presença enquanto a janela
@@ -420,6 +436,12 @@ impl Nucleo {
     /// real" com o "Tentar agora" (2.18).
     pub fn conexao(&self) -> &ConexaoTempoReal {
         &self.interno.conexao
+    }
+
+    /// As minhas permissões de uso (2.20, GER-09): o que cada tela mostra ou esconde. Tudo pode
+    /// enquanto não chegaram; o servidor confere cada uma de qualquer jeito (403).
+    pub fn permissoes(&self) -> &PermissoesRepositorio {
+        &self.interno.permissoes
     }
 
     /// O X (e o Alt+F4) da janela principal esconde na bandeja em vez de fechar o app (DSK-04,

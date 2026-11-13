@@ -18,6 +18,7 @@ pub mod lista;
 pub mod localizacao;
 pub mod mensagem;
 pub mod pasta;
+pub mod permissoes;
 pub mod presenca;
 pub mod protegido;
 mod relogio;

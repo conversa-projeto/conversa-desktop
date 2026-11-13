@@ -322,7 +322,7 @@ A rede, o SQLite, a DPAPI e a mídia da chamada (`libwebrtc`, ADR 0004) são **a
 | GER-06 | Tela "Em desenvolvimento" | — | ➖ não replicar | ➖ | não replicar | — | ➖ a 2.1 usa a tela como andaime nas seções que ainda não existem; sai com a etapa de cada uma (conferido no fecho da Etapa 8, 8.27) |
 | GER-07 | Avatares com fallback (inicial, inclusive emoji) | P0 | ✅ 1.5 · `core/ui` (`Avatar`) | ✅ | `Avatar` (iniciais e cor pelo nome; inicial que é emoji: a conferir) | F0 | ✅ `2084d96`: `app/rust/tests/componentes.rs` (`os_avatares_mostram_a_inicial_o_emoji_e_a_presenca`) e os testes do grafema no `componentes/avatar.rs` (acento, tom de pele, família, bandeira) |
 | GER-08 | Recursos do servidor (`GET /recursos`) | P2 | ✅ 8.8 · `core/data` (`RecursosRepositorio`) · `db8bc35` | ✅ | **app** | F7 | ⬜ |
-| GER-09 | Permissões de uso (esconder, travar, mostrar o 403) | P1 | ✅ 8.9 · `core/ui` (`PermissoesDeUsoLocal`) · `946c410` | ✅ | **app**; o 403 no envio já na F2 (doc 07 §3.4) | F7 | ⬜ |
+| GER-09 | Permissões de uso (esconder, travar, mostrar o 403) | P1 | ✅ 8.9 · `core/ui` (`PermissoesDeUsoLocal`) · `946c410` | ✅ | **app**; o 403 no envio já na F2 (doc 07 §3.4) | F7 | 🟡 2.20: o `PermissoesDeUso` no `conversa-modelo` (com o código de cada anexo) e o `GET /usuario/permissoes` a cada sessão e a cada volta da janela, presas ao usuário (`Nucleo::permissoes`); a lista esconde o "Novo grupo" sem a `grupo`; o 403 mostra a mensagem do servidor (`ErroApi`, 1.12); as ações das Etapas 3 a 8 conferem cada uma com a tela delas |
 | GER-10 | Ocultar a barra de navegação no computador | P3 ↑ | ➖ só no web (tela larga) | ✅ | `NavigationRail` recolhível | F7 | ⬜ |
 
 ---
