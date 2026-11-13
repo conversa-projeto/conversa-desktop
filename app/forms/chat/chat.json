@@ -308,6 +308,52 @@
                   },
                   {
                     "class": "Layout",
+                    "name": "lytUltimas",
+                    "height": 32,
+                    "align": "top",
+                    "padding": [0, 8, 0, 8],
+                    "visible": false,
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Panel",
+                        "name": "pnlTracoUltimas",
+                        "height": 1,
+                        "align": "vert_center",
+                        "fill": "separador_nao_lidas",
+                        "stroke_width": 0,
+                        "radius": 0,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlRotuloUltimas",
+                        "width": 76,
+                        "height": 16,
+                        "align": "center",
+                        "fill": "fundo",
+                        "stroke_width": 0,
+                        "radius": 0,
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblUltimas",
+                            "text": "Últimas",
+                            "align": "client",
+                            "h_align": "center",
+                            "v_align": "center",
+                            "font_size": 11,
+                            "font_weight": "medium",
+                            "text_color": "primaria",
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Layout",
                     "name": "lytVaoRemetente",
                     "height": 9,
                     "align": "top",
@@ -970,6 +1016,54 @@
                     "on_click": "btnAnteriores_click"
                   }
                 ]
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytNovasMensagens",
+            "align": "contents",
+            "padding": [0, 0, 0, 8],
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnNovasMensagens",
+                "text": "Há novas mensagens",
+                "icon": "arrow-down",
+                "icon_size": 14,
+                "icon_position": "right",
+                "width": 196,
+                "height": 30,
+                "align": "bottom",
+                "self_align": "center",
+                "style": "ha_novas",
+                "visible": false,
+                "on_click": "btnNovasMensagens_click"
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytIrAoFinal",
+            "align": "contents",
+            "padding": [0, 0, 20, 16],
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnIrAoFinal",
+                "text": "",
+                "icon": "arrow-down",
+                "icon_size": 18,
+                "hint": "Ir para o final",
+                "width": 36,
+                "height": 36,
+                "align": "bottom",
+                "self_align": "end",
+                "style": "ir_ao_final",
+                "visible": false,
+                "on_click": "btnIrAoFinal_click"
               }
             ]
           }

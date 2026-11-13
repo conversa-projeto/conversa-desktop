@@ -28,11 +28,11 @@ use conversa_modelo::presenca::{SubtituloPresenca, VistoPorUltimo};
 use time::OffsetDateTime;
 
 use super::{
-    AtividadeNaConversa, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada,
-    EstadoDoChat, EventoDoChat, Marcador, MensagensDoChat, MudancaNaLista, ParteDaBolha, SituacaoDaChamada,
-    StatusEntrega, SubtituloDoChat, Trecho, a_marcar_como_vista, arranjo_da_linha, bolha_de_chamada, coluna_do_status,
-    comparar_listas, fim_a_mostra, hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe,
-    partes_da_bolha, partes_do_conteudo,
+    AoChegar, AtividadeNaConversa, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada,
+    EstadoDoChat, EventoDoChat, LONGE_DO_FIM, LinhaUltimas, Marcador, MensagensDoChat, MudancaNaLista, PERTO_DO_FIM,
+    ParteDaBolha, SituacaoDaChamada, StatusEntrega, SubtituloDoChat, Trecho, a_marcar_como_vista, a_ultimas_segura,
+    ao_chegar, arranjo_da_linha, bolha_de_chamada, coluna_do_status, comparar_listas, distancia_do_fim, fim_a_mostra,
+    hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
 };
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
@@ -56,6 +56,20 @@ const AVATAR: &str = "avtChat";
 
 /// A margem entre o título e a pílula "Bot" (a esquerda dela, no form).
 const ANTES_DA_PILULA: f64 = 8.0;
+
+/// Na abertura com não lidas, a primeira delas fica no alto da lista, com este respiro acima (3.15).
+const RESPIRO_NO_ALTO: f32 = 8.0;
+
+/// Quantas das que chegaram no fim são medidas para saber se a linha "Últimas" segura a lista
+/// (3.15): mais que isso de uma vez passa da tela, e a lista estimada já basta.
+const MEDIR_AO_CHEGAR: usize = 20;
+
+/// O que as linhas mostram além da mensagem, do `Data` do form: as ocultas reveladas (3.6) e antes
+/// de qual mensagem vai a linha "Últimas" (3.15).
+pub(crate) struct EstadoDasLinhas<'a> {
+    pub(crate) reveladas: &'a HashSet<i64>,
+    pub(crate) ultimas: Option<i64>,
+}
 
 /// O que fica no `Data` do form enquanto ele vive (cai com ele).
 pub(crate) struct Tela {
@@ -222,38 +236,280 @@ pub(crate) fn com_o_vm(ui: &mut Ui, form: ComponentId, f: impl FnOnce(&ChatViewM
     });
 }
 
+/// Roda `f` com o form do chat `form` e devolve o que ela devolveu (`None`: o form já foi, ou
+/// está ocupado com um handler e `f` fica para depois dele).
+fn com_o_chat<R: 'static>(ui: &mut Ui, form: ComponentId, f: impl FnOnce(&mut FrmChat) -> R + 'static) -> Option<R> {
+    let saida = Rc::new(RefCell::new(None));
+    let guarda = Rc::clone(&saida);
+    ui.with_form::<FrmChat>(form, move |frm, _| {
+        *guarda.borrow_mut() = Some(f(frm));
+    });
+    saida.borrow_mut().take()
+}
+
 /// Os chats que já pediram para ver o que está à mostra nesta volta da tela.
 #[derive(Default)]
-struct VistasAgendadas(HashSet<ComponentId>);
+struct OlhadasAgendadas(HashSet<ComponentId>);
 
-/// O chat `form` vê o que está à mostra e marca como vistas as mensagens de outros (3.10): depois
-/// do handler, quando a lista já pôs as linhas no lugar. Vários pedidos na mesma volta (uma linha
-/// nova, a roda, a lista que chegou, a janela que ganhou o foco) viram um só.
+/// O chat `form` vê o que está à mostra: os botões de rolagem acompanham a distância do fim (3.15)
+/// e as mensagens de outros à mostra vão como vistas (3.10). Depois do handler, quando a lista já
+/// pôs as linhas no lugar. Vários pedidos na mesma volta (uma linha nova, a roda, a lista que
+/// chegou, a janela que ganhou o foco) viram um só.
 ///
 /// Quem pede: o `on_bind` da lista (uma linha entrou à vista, inclusive rolando pela barra ou pelo
 /// teclado, e a lista que chegou, que sempre refaz linhas), a roda sobre a lista, a lista que mudou
-/// de tamanho e a janela que voltou. A `VirtualList` não avisa a rolagem em si (IR-38): a linha cortada que fica inteira
-/// sem a roda nem linha nova espera o próximo pedido.
-pub(crate) fn agendar_as_vistas(ui: &mut Ui, form: ComponentId) {
-    if !ui.extension::<VistasAgendadas>().0.insert(form) {
+/// de tamanho e a janela que voltou. A `VirtualList` não avisa a rolagem em si (IR-38): a linha
+/// cortada que fica inteira sem a roda nem linha nova espera o próximo pedido.
+pub(crate) fn agendar_a_olhada(ui: &mut Ui, form: ComponentId) {
+    if !ui.extension::<OlhadasAgendadas>().0.insert(form) {
         return;
     }
     ui.poster().post(move |ui| {
-        ui.extension::<VistasAgendadas>().0.remove(&form);
+        ui.extension::<OlhadasAgendadas>().0.remove(&form);
+        if let Some(c) = FrmChat::components_of(ui, form) {
+            atualizar_a_rolagem(ui, &c);
+        }
         marcar_as_vistas(ui, form);
     });
+}
+
+/// A janela perdeu o foco (3.15; doc 03 §7.11): com a linha "Últimas" na tela, a próxima mensagem
+/// de outra pessoa a leva para cima dela ([`LinhaUltimas::perdeu_o_foco`]).
+pub fn perdeu_o_foco(ui: &mut Ui) {
+    if let Some((c, _)) = aberto(ui) {
+        com_o_chat(ui, c.form.id, |frm| frm.data.ultimas.perdeu_o_foco());
+    }
+}
+
+/// "Ir para o final" e "Há novas mensagens" (3.15, MSG-05): a lista do chat `form` vai ao fim,
+/// sem animação (a `VirtualList` não anima a rolagem, IR-39). Depois do handler do clique: com
+/// ele rodando, as linhas novas esperariam para ser preenchidas.
+pub(crate) fn ir_ao_fim(ui: &mut Ui, form: ComponentId) {
+    ui.poster().post(move |ui| {
+        let Some(c) = FrmChat::components_of(ui, form) else {
+            return;
+        };
+        if let Some(ultima) = usize::try_from(c.lstMensagens.item_count(ui))
+            .ok()
+            .and_then(|n| n.checked_sub(1))
+        {
+            VirtualList::scroll_to_item(ui, c.lstMensagens.id, ultima, ScrollAlign::End, 0.0);
+        }
+        agendar_a_olhada(ui, form);
+    });
+}
+
+/// Quanto falta para o fim da lista do chat ([`distancia_do_fim`]).
+fn distancia_da_lista(ui: &Ui, c: &FrmChatComponents) -> f32 {
+    let lista = c.lstMensagens.id;
+    let Some(ultima) = usize::try_from(c.lstMensagens.item_count(ui))
+        .ok()
+        .and_then(|n| n.checked_sub(1))
+    else {
+        return 0.0;
+    };
+    let Some((inicio, tamanho)) = VirtualList::item_span(ui, lista, ultima) else {
+        return 0.0;
+    };
+    let altura = ui.control(lista).map_or(0.0, |l| l.bounds().height);
+    distancia_do_fim(inicio + tamanho, VirtualList::scroll_offset(ui, lista), altura)
+}
+
+/// Os botões de rolagem do chat (3.15, MSG-05): "Ir para o final" longe do fim ([`LONGE_DO_FIM`]);
+/// "Há novas mensagens" enquanto houver o aviso, que sai com a lista de volta perto do fim
+/// ([`PERTO_DO_FIM`]).
+fn atualizar_a_rolagem(ui: &mut Ui, c: &FrmChatComponents) {
+    let distancia = distancia_da_lista(ui, c);
+    let longe = distancia > LONGE_DO_FIM;
+    if c.btnIrAoFinal.visible(ui) != longe {
+        c.btnIrAoFinal.set_visible(ui, longe);
+    }
+    let perto = distancia <= PERTO_DO_FIM;
+    let novas = com_o_chat(ui, c.form.id, move |frm| {
+        if perto {
+            frm.data.ha_novas = false;
+        }
+        frm.data.ha_novas
+    });
+    if let Some(novas) = novas
+        && c.btnNovasMensagens.visible(ui) != novas
+    {
+        c.btnNovasMensagens.set_visible(ui, novas);
+    }
+}
+
+/// Quantas não lidas a conversa tem agora, pela lista das conversas (o contador do servidor).
+fn nao_lidas_da_conversa(ui: &Ui, conversa_id: i64) -> i32 {
+    telas::nucleo(ui)
+        .and_then(|n| {
+            n.conversas()
+                .atuais()
+                .iter()
+                .find(|c| c.id == conversa_id)
+                .map(|c| c.nao_lidas)
+        })
+        .unwrap_or(0)
+}
+
+/// A abertura (3.15, MSG-03; W `posicionarEIndicar`), uma vez, com a primeira carga feita e a
+/// lista já com o que ela trouxe: com não lidas, a linha "Últimas" vai antes da primeira
+/// ([`LinhaUltimas::na_abertura`]) e ela fica no alto da lista, com [`RESPIRO_NO_ALTO`] acima;
+/// sem, a lista continua no fim (a `anchor: end`). Daí em diante, o que está à mostra pode ser
+/// visto.
+fn posicionar_na_abertura(ui: &mut Ui, c: &FrmChatComponents, lista: &[Mensagem], eu: i64) {
+    let form = c.form.id;
+    let Some((false, conversa_id)) = com_o_chat(ui, form, |frm| {
+        (frm.data.posicionou, frm.data.tela.as_ref().map(|t| t.vm.conversa_id()))
+    }) else {
+        return;
+    };
+    let nao_lidas = conversa_id.map_or(0, |id| nao_lidas_da_conversa(ui, id));
+    let ultimas = LinhaUltimas::na_abertura(lista, eu, nao_lidas);
+    com_o_chat(ui, form, move |frm| {
+        frm.data.posicionou = true;
+        frm.data.ultimas = ultimas;
+    });
+    let indice = ultimas.antes_de().and_then(|id| lista.iter().position(|m| m.id == id));
+    if let Some(indice) = indice {
+        let id = c.lstMensagens.id;
+        // A linha da primeira não lida ganha a "Últimas" (e cresce): preenchida e medida de novo.
+        VirtualList::refresh(ui, id);
+        VirtualList::scroll_to_item(ui, id, indice, ScrollAlign::Start, RESPIRO_NO_ALTO);
+    }
+    agendar_a_olhada(ui, form);
+}
+
+/// Chegaram as mensagens do índice `inicio` em diante no fim da lista (3.15, MSG-03 e MSG-05; W o
+/// `watch` das mensagens do `MessageList.vue` e do `useScrollManager.ts`). Antes de elas entrarem:
+/// a distância do fim e se a pessoa está olhando. A linha "Últimas" segue as regras
+/// ([`LinhaUltimas::chegaram`]); a lista vai ao fim, fica ou avisa ([`ao_chegar`]). Antes da
+/// abertura, só a minha leva ao fim (as que chegam durante a carga são da abertura).
+fn chegaram_no_fim(ui: &mut Ui, c: &FrmChatComponents, m: &MensagensDoChat, inicio: usize, linha: AntesDeChegar) {
+    let id = c.lstMensagens.id;
+    let quantas = m.lista.len();
+    let distancia = distancia_da_lista(ui, c);
+    let olhando = telas::olhando_para(ui, id);
+    // A primeira linha à vista e onde ela está: para a lista ficar onde está.
+    let primeira = VirtualList::visible(ui, id).first().copied().and_then(|i| {
+        VirtualList::item_span(ui, id, i).map(|(comeco, _)| (i, comeco - VirtualList::scroll_offset(ui, id)))
+    });
+    // Com a lista no fim, a `anchor: end` a leva ao novo fim já na entrada delas.
+    let deslocamento = VirtualList::scroll_offset(ui, id);
+    let novas = m.lista.get(inicio..).unwrap_or_default();
+    let minha = m.lista.last().is_some_and(|n| n.remetente_id == m.eu);
+    let mut ultimas = linha.ultimas;
+    let antiga = ultimas.antes_de();
+    let mudou = linha.posicionou && ultimas.chegaram(novas, m.eu, olhando, distancia);
+    if mudou {
+        com_o_chat(ui, c.form.id, move |frm| frm.data.ultimas = ultimas);
+    }
+    VirtualList::insert_items(ui, id, inicio, quantas - inicio);
+    if mudou && let Some(anterior) = antiga.and_then(|a| m.lista.iter().position(|n| n.id == a)) {
+        // A linha que tinha a "Últimas" fica sem ela (e encolhe).
+        preencher_a_linha(ui, c, anterior, &m.lista, (m.eu, m.grupo), linha.estado(ultimas));
+        VirtualList::invalidate_sizes(ui, id, anterior, 1);
+    }
+    if !linha.posicionou {
+        if minha {
+            VirtualList::scroll_to_item(ui, id, quantas - 1, ScrollAlign::End, 0.0);
+        }
+        return;
+    }
+    let segura = !minha
+        && distancia <= PERTO_DO_FIM
+        && a_linha_segura(ui, c, m, (inicio, deslocamento), ultimas, linha.nao_lidas);
+    match ao_chegar(minha, distancia, segura) {
+        AoChegar::Rolar => VirtualList::scroll_to_item(ui, id, quantas - 1, ScrollAlign::End, 0.0),
+        AoChegar::Ficar => {
+            if let Some((i, topo)) = primeira {
+                VirtualList::scroll_to_item(ui, id, i, ScrollAlign::Start, topo);
+            }
+        }
+        AoChegar::AvisarNovas => {
+            com_o_chat(ui, c.form.id, |frm| frm.data.ha_novas = true);
+        }
+    }
+}
+
+/// O que a chegada no fim precisa do form, lido antes de a lista mudar.
+struct AntesDeChegar<'a> {
+    ultimas: LinhaUltimas,
+    posicionou: bool,
+    reveladas: &'a HashSet<i64>,
+    /// As não lidas da conversa (a linha "Últimas" só segura a lista com não lidas).
+    nao_lidas: i32,
+}
+
+impl<'a> AntesDeChegar<'a> {
+    fn estado(&self, ultimas: LinhaUltimas) -> EstadoDasLinhas<'a> {
+        EstadoDasLinhas {
+            reveladas: self.reveladas,
+            ultimas: ultimas.antes_de(),
+        }
+    }
+}
+
+/// A linha "Últimas" segura a lista onde está ([`a_ultimas_segura`]): ela ainda conta (a conversa
+/// tem não lidas), estava à mostra com a lista rolada `deslocamento` (antes de as novas entrarem)
+/// e a lista no fim a tiraria da tela. As que chegaram (do índice `inicio` em diante, até
+/// [`MEDIR_AO_CHEGAR`]) são medidas antes (até lá, a altura delas é a estimada), para o fim do
+/// conteúdo ser o de verdade.
+fn a_linha_segura(
+    ui: &mut Ui,
+    c: &FrmChatComponents,
+    m: &MensagensDoChat,
+    (inicio, deslocamento): (usize, f32),
+    ultimas: LinhaUltimas,
+    nao_lidas: i32,
+) -> bool {
+    let id = c.lstMensagens.id;
+    let Some(indice) = ultimas
+        .antes_de()
+        .filter(|_| nao_lidas > 0)
+        .and_then(|a| m.lista.iter().position(|n| n.id == a))
+    else {
+        return false;
+    };
+    let quantas = m.lista.len();
+    for i in inicio.max(quantas.saturating_sub(MEDIR_AO_CHEGAR))..quantas {
+        VirtualList::measure_item(ui, id, i, 0.0);
+    }
+    let (Some((comeco, _)), Some((ultima, tamanho))) = (
+        VirtualList::item_span(ui, id, indice),
+        VirtualList::item_span(ui, id, quantas - 1),
+    ) else {
+        return false;
+    };
+    let topo = comeco + topo_das_ultimas(ui, c, indice);
+    let altura = ui.control(id).map_or(0.0, |l| l.bounds().height);
+    a_ultimas_segura(topo, deslocamento, ultima + tamanho, altura)
+}
+
+/// Onde a "Últimas" começa dentro da linha do item `indice`: depois do padding da linha e do
+/// separador de dia, quando ele aparece. Pelas medidas do form, não pelo `bounds`: a linha que
+/// acabou de ser preenchida ainda não passou pelo layout.
+fn topo_das_ultimas(ui: &Ui, c: &FrmChatComponents, indice: usize) -> f32 {
+    let lista = c.lstMensagens.id;
+    let da_linha = ui.control(c.pnlMensagem.id).map_or(0.0, |cb| cb.padding().top);
+    let dia = VirtualList::part(ui, lista, indice, c.lytDia.id)
+        .and_then(|p| ui.control(p))
+        .filter(|cb| cb.visible())
+        .map_or(0.0, |cb| cb.height() + cb.margins().vertical());
+    da_linha + dia
 }
 
 /// Com a pessoa olhando ([`telas::olhando_para`]: a janela com o foco, não minimizada, o chat à
 /// mostra), as mensagens com o fim à mostra ([`fim_a_mostra`]) que ainda não foram vistas
 /// ([`a_marcar_como_vista`]) vão ao ViewModel, e as postagens à mostra com respostas não lidas
-/// ([`PostagemAMostra::da`], 3.12) também. Minimizada, sem foco ou na bandeja, nada vai.
+/// ([`PostagemAMostra::da`], 3.12) também. Minimizada, sem foco ou na bandeja, nada vai. Antes da
+/// abertura pôr a lista no lugar (3.15), também não: a linha "Últimas" é decidida com as não lidas
+/// de antes.
 fn marcar_as_vistas(ui: &mut Ui, form: ComponentId) {
     let Some(c) = FrmChat::components_of(ui, form) else {
         return;
     };
     let lista = c.lstMensagens.id;
-    if !telas::olhando_para(ui, lista) {
+    if !telas::olhando_para(ui, lista) || com_o_chat(ui, form, |frm| frm.data.posicionou) != Some(true) {
         return;
     }
     let altura = ui.control(lista).map_or(0.0, |l| l.bounds().height);
@@ -311,24 +567,47 @@ fn mostrar_as_mensagens(
     c.lblAnteriores.set_visible(ui, m.carregando_anteriores);
     c.btnAnteriores.set_visible(ui, falharam);
 
-    let antiga = {
+    let trocou = {
         let mut guarda = na_tela.lock().unwrap_or_else(PoisonError::into_inner);
-        if Arc::ptr_eq(&guarda, &m.lista) {
-            ui.invalidate();
-            return;
-        }
-        std::mem::replace(&mut *guarda, Arc::clone(&m.lista))
+        (!Arc::ptr_eq(&guarda, &m.lista)).then(|| std::mem::replace(&mut *guarda, Arc::clone(&m.lista)))
     };
-    let mudanca = comparar_listas(&antiga, &m.lista);
+    if let Some(antiga) = trocou {
+        aplicar_a_lista(ui, &c, &antiga, &m);
+    }
+    // A primeira carga feita (a lista vazia que falhou espera o "Tentar de novo").
+    if m.carregou && m.falha.is_none() {
+        posicionar_na_abertura(ui, &c, &m.lista, m.eu);
+    }
+    // Os botões de rolagem e as vistas, com a lista no lugar.
+    agendar_a_olhada(ui, form);
+    ui.invalidate();
+}
+
+/// A lista nova na `lstMensagens`, que recebe só o que mudou desde a `antiga`: as anteriores no
+/// topo, as que chegaram no fim ([`chegaram_no_fim`]), o conteúdo que mudou; outra lista, inteira.
+fn aplicar_a_lista(ui: &mut Ui, c: &FrmChatComponents, antiga: &[Mensagem], m: &MensagensDoChat) {
+    let form = c.form.id;
+    let mudanca = comparar_listas(antiga, &m.lista);
     let (lista, eu, grupo, quantas) = (Arc::clone(&m.lista), m.eu, m.grupo, m.lista.len());
-    let reveladas = Rc::new(RefCell::new(HashSet::new()));
-    let saida = Rc::clone(&reveladas);
-    ui.with_form::<FrmChat>(form, move |frm, _| {
+    // As mensagens no form antes de a lista refazer as linhas (o `on_bind` lê de lá).
+    let (reveladas, ultimas, posicionou, conversa_id) = com_o_chat(ui, form, move |frm| {
         frm.data.mensagens = lista;
         frm.data.eu = eu;
         frm.data.grupo = grupo;
-        *saida.borrow_mut() = frm.data.reveladas.clone();
-    });
+        (
+            frm.data.reveladas.clone(),
+            frm.data.ultimas,
+            frm.data.posicionou,
+            frm.data.tela.as_ref().map(|t| t.vm.conversa_id()),
+        )
+    })
+    .unwrap_or_default();
+    let antes_de_chegar = |ui: &Ui| AntesDeChegar {
+        ultimas,
+        posicionou,
+        reveladas: &reveladas,
+        nao_lidas: conversa_id.map_or(0, |id| nao_lidas_da_conversa(ui, id)),
+    };
     let id = c.lstMensagens.id;
     match mudanca {
         MudancaNaLista::Pontas {
@@ -346,24 +625,28 @@ fn mostrar_as_mensagens(
                     .flatten()
                     .map(|(inicio, _)| inicio - VirtualList::scroll_offset(ui, id));
                 VirtualList::insert_items(ui, id, 0, antes);
-                preencher_a_linha(ui, &c, antes, &m.lista, (eu, grupo), &reveladas.borrow());
+                let estado = EstadoDasLinhas {
+                    reveladas: &reveladas,
+                    ultimas: ultimas.antes_de(),
+                };
+                preencher_a_linha(ui, c, antes, &m.lista, (eu, grupo), estado);
                 VirtualList::invalidate_sizes(ui, id, antes, 1);
                 if let Some(distancia) = de_baixo {
                     VirtualList::scroll_to_item(ui, id, antes + 1, ScrollAlign::Start, distancia);
                 }
             }
             if depois > 0 {
-                VirtualList::insert_items(ui, id, antiga.len() + antes, depois);
-                // A última que chegou é minha: a lista vai até ela, mesmo com a pessoa mais acima
-                // (W `useScrollManager`, `eMinha`). Pelo remetente, não pelo id negativo: com o
-                // servidor rápido, a tela pode receber a real direto, sem ver a otimista.
-                if m.lista.last().is_some_and(|n| n.remetente_id == eu) {
-                    VirtualList::scroll_to_item(ui, id, quantas - 1, ScrollAlign::End, 0.0);
-                }
+                let linha = antes_de_chegar(ui);
+                chegaram_no_fim(ui, c, m, antiga.len() + antes, linha);
             }
             if conteudo {
                 VirtualList::refresh(ui, id);
             }
+        }
+        // A primeira mensagem da conversa vazia (depois da abertura): chegou no fim.
+        MudancaNaLista::Outra if antiga.is_empty() && posicionou => {
+            let linha = antes_de_chegar(ui);
+            chegaram_no_fim(ui, c, m, 0, linha);
         }
         MudancaNaLista::Outra => {
             c.lstMensagens
@@ -371,18 +654,18 @@ fn mostrar_as_mensagens(
             VirtualList::refresh(ui, id);
         }
     }
-    ui.invalidate();
 }
 
 /// Preenche a linha do item `indice` de `lista` (o `on_bind` da `lstMensagens`): o que vai antes
-/// da bolha (o separador de dia, o espaço e o nome no grupo; 3.8) e a bolha.
+/// da bolha (o separador de dia, a linha "Últimas" de 3.15, o espaço e o nome no grupo; 3.8) e a
+/// bolha.
 pub(crate) fn preencher_a_linha(
     ui: &mut Ui,
     c: &FrmChatComponents,
     indice: usize,
     lista: &[Mensagem],
     (eu, grupo): (i64, bool),
-    reveladas: &HashSet<i64>,
+    estado: EstadoDasLinhas<'_>,
 ) {
     let (Some(mensagem), Some(arranjo)) = (
         lista.get(indice),
@@ -390,30 +673,35 @@ pub(crate) fn preencher_a_linha(
     ) else {
         return;
     };
-    preencher_o_arranjo(ui, c, indice, mensagem, arranjo);
-    preencher_a_bolha(ui, c, indice, mensagem, eu, reveladas.contains(&mensagem.id));
+    let ultimas = estado.ultimas == Some(mensagem.id);
+    preencher_o_arranjo(ui, c, indice, mensagem, arranjo, ultimas);
+    preencher_a_bolha(ui, c, indice, mensagem, eu, estado.reveladas.contains(&mensagem.id));
 }
 
-/// O separador de dia ("Hoje", "Ontem" ou a data, numa pílula da largura do texto), o espaço a
-/// mais quando muda o remetente e o nome dele, na linha do item `indice`.
+/// O separador de dia ("Hoje", "Ontem" ou a data, numa pílula da largura do texto), a linha
+/// "Últimas" (com `ultimas`), o espaço a mais quando muda o remetente e o nome dele, na linha do
+/// item `indice`.
 fn preencher_o_arranjo(
     ui: &mut Ui,
     c: &FrmChatComponents,
     indice: usize,
     mensagem: &Mensagem,
     arranjo: ArranjoDaLinha,
+    ultimas: bool,
 ) {
     let lista = c.lstMensagens.id;
     let parte = |modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
-    let (Some(dia), Some(pilula), Some(rotulo), Some(vao), Some(remetente)) = (
+    let (Some(dia), Some(pilula), Some(rotulo), Some(linha_ultimas), Some(vao), Some(remetente)) = (
         parte(c.lytDia.id),
         parte(c.pnlDia.id),
         parte(c.lblDia.id),
+        parte(c.lytUltimas.id),
         parte(c.lytVaoRemetente.id),
         parte(c.lblRemetente.id),
     ) else {
         return;
     };
+    Layout { id: linha_ultimas }.set_visible(ui, ultimas);
     Layout { id: dia }.set_visible(ui, arranjo.dia.is_some());
     if let Some(data) = arranjo.dia {
         let agora = OffsetDateTime::now_utc();

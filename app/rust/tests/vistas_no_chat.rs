@@ -222,8 +222,9 @@ fn sossegar(ui: &mut Ui) {
 }
 
 /// O app com a janela principal (sem o foco ainda) e o chat da direta aberto, com as `n`
-/// mensagens à mostra e a lista no fim.
-fn abrir_o_chat(nucleo: &Nucleo, n: usize) -> (aylis::Application, ComponentId, FrmChatComponents) {
+/// mensagens na lista e a `a_vista` à mostra: a abertura com não lidas põe a primeira delas no
+/// alto (3.15).
+fn abrir_o_chat(nucleo: &Nucleo, n: usize, a_vista: usize) -> (aylis::Application, ComponentId, FrmChatComponents) {
     let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
     let ui = &mut app.ui;
     let principal = ui.find_path("frmPrincipal").expect("form principal");
@@ -234,8 +235,8 @@ fn abrir_o_chat(nucleo: &Nucleo, n: usize) -> (aylis::Application, ComponentId, 
     let lista = c.lstMensagens.id;
     assert!(
         esperar(ui, |ui| quantas(ui, &c) == n
-            && VirtualList::visible(ui, lista).contains(&(n - 1))),
-        "as {n}, no fim"
+            && VirtualList::visible(ui, lista).contains(&a_vista)),
+        "as {n}, com a {a_vista} à mostra"
     );
     (app, principal, c)
 }
@@ -293,7 +294,7 @@ fn so_com_a_janela_ativa_marca_e_o_contador_desce() {
     let pasta = tempfile::tempdir().expect("pasta");
     let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
     assert_eq!(nao_lidas(&nucleo), Some(3));
-    let (mut app, principal, c) = abrir_o_chat(&nucleo, 4);
+    let (mut app, principal, c) = abrir_o_chat(&nucleo, 4, 3);
     let ui = &mut app.ui;
 
     // A janela sem o foco (atrás de outro app): as três à mostra ficam não vistas.
@@ -373,7 +374,8 @@ fn so_vai_a_que_aparece_com_o_fim_e_a_roda_e_a_subida_mostram_as_outras() {
     let socket = SocketFalso::novo();
     let pasta = tempfile::tempdir().expect("pasta");
     let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
-    let (mut app, principal, c) = abrir_o_chat(&nucleo, 40);
+    // A abertura põe a primeira não lida (a 1) no alto (3.15).
+    let (mut app, principal, c) = abrir_o_chat(&nucleo, 40, 0);
     let ui = &mut app.ui;
     let lista = c.lstMensagens.id;
 

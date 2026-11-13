@@ -12,7 +12,8 @@
 //! conversa acabou para aquele lado ([`Pagina::ponta`]).
 //!
 //! Quem observa uma conversa ([`MensagensRepositorio::observar`]) recebe a lista do banco de agora
-//! e de novo a cada escrita nas mensagens: as cargas daqui, a sincronização, o envio.
+//! e de novo a cada escrita nas mensagens: as cargas daqui, a sincronização, o envio. A releitura
+//! vem depois da escrita; quem precisa da lista já com o que gravou espera por ela ([`EmDia`]).
 //!
 //! As que eu vi ([`MensagensRepositorio::marcar_vistas`], 3.10) vão ao servidor uma por uma, e só
 //! a que ele marcou fica vista no banco. As respostas das postagens que eu vi
@@ -20,7 +21,9 @@
 //! que o servidor marcou.
 
 use std::collections::HashSet;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::time::Duration;
 
 use conversa_banco::{Banco, Tabela};
 use conversa_modelo::mensagem::Mensagem;
@@ -37,6 +40,8 @@ use crate::no_banco::{Gravacao, no_banco, no_banco_da_conta};
 pub const RECENTES: u32 = 80;
 /// Rolando (para cima ou, depois de um salto, para baixo): quantas de cada vez, com a referência.
 pub const PAGINA: u32 = 60;
+/// O máximo que [`EmDia::esperar`] espera a releitura.
+pub const ESPERA_DA_RELEITURA: Duration = Duration::from_secs(2);
 
 /// A lista de uma conversa, na ordem do chat.
 pub type ListaDeMensagens = Arc<Vec<Mensagem>>;
@@ -153,6 +158,27 @@ struct Observada {
     conversa_id: i64,
     lista: Estado<Option<ListaDeMensagens>>,
     mudou: Notify,
+    /// Quantos avisos de mudança chegaram.
+    avisos: AtomicU64,
+    /// Até qual aviso a lista publicada já tem o banco: a releitura guarda quantos avisos havia
+    /// quando começou e publica esse número depois da lista (ou da falha da leitura).
+    lidos: watch::Sender<u64>,
+}
+
+/// Espera a lista de uma [`Observacao`] ficar em dia com o banco (3.15): quem gravou espera a
+/// releitura que vem depois da gravação. A carga das recentes avisa que terminou só depois, e a
+/// tela decide a linha "Últimas" com a lista que a carga trouxe, e não com a de antes.
+#[derive(Clone)]
+pub struct EmDia(Arc<Observada>);
+
+impl EmDia {
+    /// Até a lista publicada ter o que estava no banco agora (os avisos de até agora relidos),
+    /// por no máximo [`ESPERA_DA_RELEITURA`]: o banco travado não segura quem espera.
+    pub async fn esperar(&self) {
+        let alvo = self.0.avisos.load(Ordering::SeqCst);
+        let mut lidos = self.0.lidos.subscribe();
+        let _ = tokio::time::timeout(ESPERA_DA_RELEITURA, lidos.wait_for(|&n| n >= alvo)).await;
+    }
 }
 
 /// A lista de uma conversa enquanto alguém a guarda ([`MensagensRepositorio::observar`]). Cai com
@@ -166,6 +192,11 @@ impl Observacao {
     /// A lista na ordem do chat; `None` antes da primeira leitura do banco.
     pub fn assinar(&self) -> watch::Receiver<Option<ListaDeMensagens>> {
         self.observada.lista.assinar()
+    }
+
+    /// Para esperar a lista ficar em dia com o banco depois de uma gravação ([`EmDia`]).
+    pub fn em_dia(&self) -> EmDia {
+        EmDia(Arc::clone(&self.observada))
     }
 }
 
@@ -195,6 +226,7 @@ impl MensagensRepositorio {
                 && let Some(interno) = fraco.upgrade()
             {
                 for observada in travar(&interno.observadas).iter().filter_map(Weak::upgrade) {
+                    observada.avisos.fetch_add(1, Ordering::SeqCst);
                     observada.mudou.notify_one();
                 }
             }
@@ -209,6 +241,8 @@ impl MensagensRepositorio {
             conversa_id,
             lista: Estado::new(None),
             mudou: Notify::new(),
+            avisos: AtomicU64::new(0),
+            lidos: watch::Sender::new(0),
         });
         {
             let mut observadas = travar(&self.interno.observadas);
@@ -432,10 +466,12 @@ impl MensagensRepositorio {
 }
 
 /// Lê a lista da conversa do banco e publica; de novo a cada aviso de mudança (os avisos que
-/// chegam durante uma leitura viram uma leitura a mais, não uma por aviso).
+/// chegam durante uma leitura viram uma leitura a mais, não uma por aviso). Depois de cada
+/// leitura, até qual aviso ela foi ([`EmDia`]).
 async fn reler(banco: Arc<Banco>, observada: Arc<Observada>) {
     loop {
         let conversa_id = observada.conversa_id;
+        let avisos = observada.avisos.load(Ordering::SeqCst);
         let lista = no_banco(&banco, "as mensagens da conversa", move |b| {
             b.mensagens_da_conversa(conversa_id)
                 .map(|lista| lista.into_iter().map(entidade_para_mensagem).collect::<Vec<_>>())
@@ -444,6 +480,13 @@ async fn reler(banco: Arc<Banco>, observada: Arc<Observada>) {
         if let Some(lista) = lista {
             observada.lista.definir(Some(Arc::new(lista)));
         }
+        observada.lidos.send_if_modified(|lidos| {
+            let avancou = avisos > *lidos;
+            if avancou {
+                *lidos = avisos;
+            }
+            avancou
+        });
         observada.mudou.notified().await;
     }
 }

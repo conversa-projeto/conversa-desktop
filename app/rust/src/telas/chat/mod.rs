@@ -44,6 +44,13 @@
 //! fora do grupo, o remetente com a duração ou o status; no grupo, uma linha por participante
 //! ([`bolha_de_chamada`]). O "Ligar de novo" é da Etapa 6, e o chat da ligação, da 6.29.
 //!
+//! A linha "Últimas" e a rolagem (3.15, FC-310, MSG-03, MSG-05; W `MessageList.vue` e
+//! `useScrollManager.ts`; doc 03 §7.11): ao abrir com não lidas, a linha vai antes da primeira
+//! e ela fica no alto da lista; sem não lidas, a lista fica no fim. A mensagem nova de outra pessoa
+//! cria a linha, menos com a pessoa olhando perto do fim ([`LinhaUltimas`]). A lista vai até a nova
+//! só perto do fim e sem tirar a linha da tela ([`ao_chegar`]); longe, aparece "Há novas
+//! mensagens"; mais longe, "Ir para o final".
+//!
 //! O que mexe nos componentes do form está no [`ligacao`].
 
 pub mod ligacao;
@@ -52,8 +59,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use conversa_dados::{
-    EnvioMensagens, ErroEnvio, Estado, Eventos, ListaDeMensagens, MensagensRepositorio, Nucleo, Observacao, Pagina,
-    PorConversa, PostagemAMostra, RecusaEnvio,
+    EmDia, EnvioMensagens, ErroEnvio, Estado, Eventos, ListaDeMensagens, MensagensRepositorio, Nucleo, Observacao,
+    Pagina, PorConversa, PostagemAMostra, RecusaEnvio,
 };
 use conversa_modelo::chamada::TipoChamada;
 pub use conversa_modelo::chat::StatusEntrega;
@@ -147,6 +154,9 @@ pub struct MensagensDoChat {
     pub eu: i64,
     /// A conversa é um grupo (3.8): o nome de quem mandou vai acima das bolhas dos outros.
     pub grupo: bool,
+    /// A primeira carga das recentes terminou, bem ou mal, e a lista já tem o que ela trouxe: a
+    /// abertura põe a lista no lugar e decide a linha "Últimas" (3.15).
+    pub carregou: bool,
     /// A lista vazia e a primeira carga no caminho: "Carregando mensagens".
     pub carregando: bool,
     /// A lista vazia e a primeira carga falhou: o texto, com "Tentar de novo".
@@ -554,6 +564,127 @@ pub fn comparar_listas(antiga: &[Mensagem], nova: &[Mensagem]) -> MudancaNaLista
     }
 }
 
+/// Perto do fim (3.15; W `LIMIAR_AUTO_SCROLL`): a mensagem nova de outra pessoa, com a lista a esta
+/// distância do fim ou menos, faz a lista ir até ela e, com a pessoa olhando, não cria a linha
+/// "Últimas" (ela já vê). A lista que volta para perto do fim tira o "Há novas mensagens".
+pub const PERTO_DO_FIM: f32 = 500.0;
+
+/// Mais longe do fim que isto, o botão "Ir para o final" aparece (3.15, MSG-05; W
+/// `distanteDoFinal`).
+pub const LONGE_DO_FIM: f32 = 1000.0;
+
+/// Quanto falta rolar até o fim da lista: o conteúdo acaba em `fim_do_conteudo`, a lista está
+/// rolada `deslocamento` e tem a `altura` dada. A lista que não enche a área está no fim (0).
+pub fn distancia_do_fim(fim_do_conteudo: f32, deslocamento: f32, altura: f32) -> f32 {
+    (fim_do_conteudo - deslocamento - altura).max(0.0)
+}
+
+/// A linha "Últimas" do chat aberto (3.15, MSG-03; W `MessageList.vue`, o
+/// `primeiroIdNaoLidoSnapshot`; K `primeiraNaoLida`): antes de qual mensagem ela fica. Ela fica
+/// enquanto o chat está aberto, mesmo com tudo lido (sumir no meio da leitura faria o texto pular),
+/// e sai com ele.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct LinhaUltimas {
+    antes_de: Option<i64>,
+    /// A janela perdeu o foco com a linha na tela: a próxima de outra pessoa começa outro lote
+    /// não lido e leva a linha (o lote de antes já foi lido).
+    reposicionar: bool,
+}
+
+impl LinhaUltimas {
+    /// Ao abrir a conversa (W `posicionarEIndicar`): antes da primeira de outra pessoa ainda não
+    /// vista ([`a_marcar_como_vista`]), se o contador da conversa (`nao_lidas`) diz que há não
+    /// lidas. Uma mensagem pode ter ficado sem a marca de vista com o contador já em zero: aí, sem
+    /// linha (e a lista fica no fim).
+    pub fn na_abertura(lista: &[Mensagem], eu: i64, nao_lidas: i32) -> Self {
+        let antes_de = if nao_lidas > 0 {
+            lista.iter().find(|m| a_marcar_como_vista(m, eu)).map(|m| m.id)
+        } else {
+            None
+        };
+        Self {
+            antes_de,
+            reposicionar: false,
+        }
+    }
+
+    /// A mensagem que a linha precede (`None`: sem linha).
+    pub fn antes_de(&self) -> Option<i64> {
+        self.antes_de
+    }
+
+    /// Chegaram as `novas` no fim da lista (W o `watch` do último id). A primeira de outra pessoa
+    /// ainda não vista cria a linha, menos com a pessoa `olhando` e a lista a [`PERTO_DO_FIM`] do
+    /// fim ou menos (a `distancia`, de antes de elas chegarem): ela já vê. A linha que já está não
+    /// sai do lugar, menos depois de a janela perder o foco ([`Self::perdeu_o_foco`]): aí ela vai
+    /// para cima desta. Devolve se a linha mudou de lugar.
+    ///
+    /// Com várias de uma vez (a recarga depois de o socket cair), a linha vai antes da primeira
+    /// delas (o web a põe antes da última; todas são não lidas).
+    pub fn chegaram(&mut self, novas: &[Mensagem], eu: i64, olhando: bool, distancia: f32) -> bool {
+        let Some(nova) = novas.iter().find(|m| a_marcar_como_vista(m, eu)) else {
+            return false;
+        };
+        if olhando && distancia <= PERTO_DO_FIM {
+            return false;
+        }
+        if self.antes_de.is_some() && !self.reposicionar {
+            return false;
+        }
+        self.reposicionar = false;
+        let mudou = self.antes_de != Some(nova.id);
+        self.antes_de = Some(nova.id);
+        mudou
+    }
+
+    /// A janela perdeu o foco (W `aoDesfocarJanelaIndicador`; doc 03 §7.11: outro app na frente,
+    /// minimizada, na bandeja): com a linha na tela, a próxima que chegar a leva.
+    pub fn perdeu_o_foco(&mut self) {
+        if self.antes_de.is_some() {
+            self.reposicionar = true;
+        }
+    }
+}
+
+/// O que a lista faz quando chegam mensagens no fim (3.15, MSG-05; W `useScrollManager`, o
+/// `watch` das mensagens).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AoChegar {
+    /// Vai até o fim, onde a nova está.
+    Rolar,
+    /// Fica onde está: ir ao fim tiraria a linha "Últimas" da tela.
+    Ficar,
+    /// Fica onde está, e o botão "Há novas mensagens" aparece.
+    AvisarNovas,
+}
+
+/// A minha (`minha`) sempre leva ao fim: a pessoa mandou, mesmo de mais acima. A de outra pessoa
+/// leva ao fim com a lista a [`PERTO_DO_FIM`] ou menos (a `distancia`, de antes de ela chegar),
+/// menos quando isso tiraria da tela a linha "Últimas" (`segura`, [`a_ultimas_segura`]); mais
+/// longe, avisa.
+pub fn ao_chegar(minha: bool, distancia: f32, segura: bool) -> AoChegar {
+    if minha {
+        AoChegar::Rolar
+    } else if distancia > PERTO_DO_FIM {
+        AoChegar::AvisarNovas
+    } else if segura {
+        AoChegar::Ficar
+    } else {
+        AoChegar::Rolar
+    }
+}
+
+/// A linha "Últimas" segura a lista onde está (W o `indicadorTop`; 🆕 `8b43965`): ela está à
+/// mostra, com o `topo` (a partir do começo do conteúdo) abaixo do alto da lista rolada
+/// `deslocamento`, e a lista no fim (o `fim_do_conteudo` menos a `altura`) a deixaria acima do
+/// alto. Já fora da tela, por cima, ela não segura: a que chega leva ao fim normalmente. Quem
+/// chama confere antes que a linha ainda conta (a conversa tem não lidas; o
+/// `indicadorNaoLidasAtivo` do web).
+pub fn a_ultimas_segura(topo: f32, deslocamento: f32, fim_do_conteudo: f32, altura: f32) -> bool {
+    let no_fim = (fim_do_conteudo - altura).max(0.0);
+    topo >= deslocamento && topo < no_fim
+}
+
 /// Como estão as cargas das mensagens (≈ K `carga`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Carga {
@@ -583,15 +714,19 @@ struct Cargas {
     carga: Arc<Estado<Carga>>,
     mensagens: Arc<Estado<MensagensDoChat>>,
     eventos: Arc<Eventos<EventoDoChat>>,
+    /// A lista do banco em dia depois da carga (a releitura vem depois da gravação).
+    em_dia: EmDia,
 }
 
 impl Cargas {
     /// A primeira carga (as recentes), ou elas de novo ([`ChatViewModel::recarregar`]); depois,
-    /// as anteriores que a lista pediu antes.
+    /// as anteriores que a lista pediu antes. A carga só conta como feita com a lista já relida:
+    /// a abertura decide a linha "Últimas" com o que a carga trouxe (3.15).
     async fn recentes(self) {
         let resultado = self.repositorio.carregar_recentes(self.conversa_id).await;
         match resultado {
             Ok(pagina) => {
+                self.em_dia.esperar().await;
                 let mut pedida = false;
                 self.carga.alterar(|c| {
                     c.carregou = true;
@@ -789,14 +924,18 @@ impl ChatViewModel {
             ..Carga::default()
         }));
         let observacao = nucleo.mensagens().map(|r| r.observar(conversa_id));
-        let cargas = nucleo.mensagens().map(|repositorio| Cargas {
-            repositorio: repositorio.clone(),
-            conversa_id,
-            servidor: nome_do_servidor(&nucleo),
-            carga: Arc::clone(&carga),
-            mensagens: Arc::clone(&mensagens),
-            eventos: Arc::clone(&eventos),
-        });
+        let cargas = nucleo
+            .mensagens()
+            .zip(observacao.as_ref())
+            .map(|(repositorio, observacao)| Cargas {
+                repositorio: repositorio.clone(),
+                conversa_id,
+                servidor: nome_do_servidor(&nucleo),
+                carga: Arc::clone(&carga),
+                mensagens: Arc::clone(&mensagens),
+                eventos: Arc::clone(&eventos),
+                em_dia: observacao.em_dia(),
+            });
         let juntar_mensagens = nucleo.rt().spawn(juntar_as_mensagens(
             observacao.as_ref().map(Observacao::assinar),
             carga.assinar(),
@@ -1188,17 +1327,20 @@ async fn juntar_as_mensagens(
     saida: Arc<Estado<MensagensDoChat>>,
 ) {
     loop {
+        // A carga antes da lista: com a carga feita, a lista lida depois já tem o que ela trouxe
+        // (a carga só fica feita com a lista relida).
+        let c = carga.borrow_and_update().clone();
         // Antes da primeira leitura do banco, a lista de agora (vazia) fica.
         let atual = lista
             .as_mut()
             .and_then(|l| l.borrow_and_update().clone())
             .unwrap_or_else(|| saida.atual().lista);
-        let c = carga.borrow_and_update().clone();
         let vazia = atual.is_empty();
         saida.definir(MensagensDoChat {
             lista: atual,
             eu,
             grupo,
+            carregou: c.carregou,
             carregando: vazia && !c.carregou,
             falha: c.falha.filter(|_| vazia),
             carregando_anteriores: c.anteriores,
@@ -1964,6 +2106,134 @@ mod testes {
         assert_eq!(
             coluna_do_status(&otimista, true, false),
             ColunaDoStatus::Icone(StatusEntrega::Enviando)
+        );
+    }
+
+    /// Uma do Bruno (8) ainda não vista, ou uma minha (7).
+    fn do_bruno(id: i64) -> Mensagem {
+        Mensagem {
+            visualizada: false,
+            ..texto(id, "oi")
+        }
+    }
+
+    fn minha(id: i64) -> Mensagem {
+        Mensagem {
+            remetente_id: 7,
+            ..texto(id, "oi")
+        }
+    }
+
+    // Os testes do indicador "Últimas" do web (`tests/unit/MessageList.test.ts`), portados.
+
+    #[test]
+    fn ao_abrir_com_nao_lidas_a_linha_fica_acima_da_primeira_nao_lida() {
+        let lista = [texto(1, "oi"), minha(2), do_bruno(3), do_bruno(4)];
+        assert_eq!(LinhaUltimas::na_abertura(&lista, 7, 2).antes_de(), Some(3));
+        // O contador em zero: a marca que ficou sem a vista não cria a linha.
+        assert_eq!(LinhaUltimas::na_abertura(&lista, 7, 0).antes_de(), None);
+        // Só as minhas e as já vistas: sem linha.
+        assert_eq!(LinhaUltimas::na_abertura(&lista[..2], 7, 3).antes_de(), None);
+        assert_eq!(LinhaUltimas::na_abertura(&[], 7, 3).antes_de(), None);
+    }
+
+    #[test]
+    fn mensagem_nova_sem_foco_cria_a_linha_acima_dela_e_as_seguintes_nao_a_movem() {
+        let mut linha = LinhaUltimas::na_abertura(&[texto(1, "oi")], 7, 0);
+        assert!(linha.chegaram(&[do_bruno(2)], 7, false, 0.0), "sem foco, no fim");
+        assert_eq!(linha.antes_de(), Some(2));
+        assert!(!linha.chegaram(&[do_bruno(3)], 7, false, 0.0), "a seguinte não move");
+        assert_eq!(linha.antes_de(), Some(2));
+    }
+
+    #[test]
+    fn depois_de_perder_o_foco_a_proxima_leva_a_linha_para_ela() {
+        let mut linha = LinhaUltimas::default();
+        linha.chegaram(&[do_bruno(2)], 7, false, 0.0);
+        linha.perdeu_o_foco();
+        // Com a pessoa olhando perto do fim, a que chega não leva (e o pedido fica).
+        assert!(!linha.chegaram(&[do_bruno(3)], 7, true, 100.0));
+        assert_eq!(linha.antes_de(), Some(2));
+        assert!(linha.chegaram(&[do_bruno(4)], 7, false, 0.0));
+        assert_eq!(linha.antes_de(), Some(4));
+        // Levou uma vez: a seguinte não move mais.
+        assert!(!linha.chegaram(&[do_bruno(5)], 7, false, 0.0));
+        assert_eq!(linha.antes_de(), Some(4));
+        // Sem linha, perder o foco não muda nada.
+        let mut sem = LinhaUltimas::default();
+        sem.perdeu_o_foco();
+        assert_eq!(sem, LinhaUltimas::default());
+    }
+
+    #[test]
+    fn a_minha_ou_a_dos_outros_com_a_pessoa_olhando_perto_do_fim_nao_cria() {
+        let mut linha = LinhaUltimas::default();
+        assert!(!linha.chegaram(&[do_bruno(2)], 7, true, 0.0), "olhando, no fim");
+        assert!(!linha.chegaram(&[do_bruno(3)], 7, true, PERTO_DO_FIM), "olhando, a 500");
+        assert!(!linha.chegaram(&[minha(4)], 7, false, 0.0), "a minha");
+        assert!(
+            !linha.chegaram(&[texto(5, "oi")], 7, false, 0.0),
+            "já vista em outro aparelho"
+        );
+        assert_eq!(linha.antes_de(), None);
+        // Olhando, mas longe do fim: a pessoa não vê a que chegou.
+        assert!(linha.chegaram(&[do_bruno(6)], 7, true, PERTO_DO_FIM + 1.0));
+        assert_eq!(linha.antes_de(), Some(6));
+    }
+
+    #[test]
+    fn varias_de_uma_vez_a_linha_vai_antes_da_primeira_de_outra_pessoa() {
+        let mut linha = LinhaUltimas::default();
+        assert!(linha.chegaram(&[minha(2), do_bruno(3), do_bruno(4)], 7, false, 0.0));
+        assert_eq!(linha.antes_de(), Some(3));
+    }
+
+    // As regras da rolagem do web (`useScrollManager.ts`, o `watch` das mensagens).
+
+    #[test]
+    fn a_que_chega_leva_ao_fim_so_perto_do_fim_e_a_minha_sempre() {
+        assert_eq!(ao_chegar(false, 0.0, false), AoChegar::Rolar);
+        assert_eq!(ao_chegar(false, PERTO_DO_FIM, false), AoChegar::Rolar);
+        assert_eq!(ao_chegar(false, PERTO_DO_FIM + 1.0, false), AoChegar::AvisarNovas);
+        assert_eq!(ao_chegar(true, 5000.0, false), AoChegar::Rolar, "a minha, de longe");
+        assert_eq!(
+            ao_chegar(true, 0.0, true),
+            AoChegar::Rolar,
+            "a minha não respeita a linha"
+        );
+        assert_eq!(ao_chegar(false, 100.0, true), AoChegar::Ficar, "a linha segura");
+        assert_eq!(
+            ao_chegar(false, PERTO_DO_FIM + 1.0, true),
+            AoChegar::AvisarNovas,
+            "longe, avisa"
+        );
+    }
+
+    #[test]
+    fn a_linha_so_segura_a_lista_quando_esta_a_mostra_e_sairia_por_cima() {
+        // A lista de 400, rolada 1000; o conteúdo acaba em 1500 (no fim: rolada 1100).
+        assert!(
+            a_ultimas_segura(1050.0, 1000.0, 1500.0, 400.0),
+            "à mostra; no fim, sairia"
+        );
+        assert!(
+            !a_ultimas_segura(1200.0, 1000.0, 1500.0, 400.0),
+            "no fim, continua à mostra"
+        );
+        assert!(a_ultimas_segura(1000.0, 1000.0, 1500.0, 400.0), "bem no alto");
+        // 🆕 `8b43965`: já fora da tela, por cima, ela não segura.
+        assert!(!a_ultimas_segura(900.0, 1000.0, 1500.0, 400.0));
+        // O conteúdo que não enche a lista: no fim é rolada 0, e nada sai.
+        assert!(!a_ultimas_segura(10.0, 0.0, 300.0, 400.0));
+    }
+
+    #[test]
+    fn a_distancia_do_fim_nunca_e_negativa() {
+        assert!((distancia_do_fim(1500.0, 1000.0, 400.0) - 100.0).abs() < f32::EPSILON);
+        assert!(distancia_do_fim(1500.0, 1100.0, 400.0).abs() < f32::EPSILON, "no fim");
+        assert!(
+            distancia_do_fim(300.0, 0.0, 400.0).abs() < f32::EPSILON,
+            "não enche a lista"
         );
     }
 }

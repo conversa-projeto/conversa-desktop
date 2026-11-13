@@ -9,11 +9,13 @@
     "frmCadastro.edtUsuario_change": 1,
     "frmChat.btnAnteriores_click": 1,
     "frmChat.btnEnviar_click": 2,
+    "frmChat.btnIrAoFinal_click": 1,
+    "frmChat.btnNovasMensagens_click": 1,
     "frmChat.btnParticipantes_click": 1,
-    "frmChat.lstMensagens_bind": 4,
+    "frmChat.lstMensagens_bind": 5,
     "frmChat.lstMensagens_load_previous": 1,
-    "frmChat.lstMensagens_resize": 3,
-    "frmChat.lstMensagens_wheel": 1,
+    "frmChat.lstMensagens_resize": 4,
+    "frmChat.lstMensagens_wheel": 2,
     "frmChat.lytLinhaTitulo_resize": 1,
     "frmChat.memMensagem_change": 1,
     "frmChat.memMensagem_submit": 2,
@@ -76,8 +78,8 @@
     "frmPrincipal.btnTentarAgora_click": 1,
     "frmPrincipal.form_activate": 3,
     "frmPrincipal.form_close_query": 1,
-    "frmPrincipal.form_deactivate": 1,
-    "frmPrincipal.form_minimize": 1,
+    "frmPrincipal.form_deactivate": 2,
+    "frmPrincipal.form_minimize": 2,
     "frmPrincipal.form_restore": 3,
     "frmPrincipal.form_show": 4,
     "frmPrincipal.trayIcone_click": 2,
@@ -104,6 +106,8 @@
         "frmCadastro/edtUsuario.on_key_down": "edtCampo_key_down",
         "frmChat/btnAnteriores.on_click": "btnAnteriores_click",
         "frmChat/btnEnviar.on_click": "btnEnviar_click",
+        "frmChat/btnIrAoFinal.on_click": "btnIrAoFinal_click",
+        "frmChat/btnNovasMensagens.on_click": "btnNovasMensagens_click",
         "frmChat/btnParticipantes.on_click": "btnParticipantes_click",
         "frmChat/lstMensagens.on_bind": "lstMensagens_bind",
         "frmChat/lstMensagens.on_load_previous": "lstMensagens_load_previous",
@@ -226,25 +230,33 @@
           "hash": "v2:b629d1a210e69f4f",
           "seen": 2
         },
+        "frmChat.btnIrAoFinal_click": {
+          "hash": "v2:67b10af991c2b211",
+          "seen": 1
+        },
+        "frmChat.btnNovasMensagens_click": {
+          "hash": "v2:3c193133877613eb",
+          "seen": 1
+        },
         "frmChat.btnParticipantes_click": {
           "hash": "v2:84df0146eeaa35d8",
           "seen": 1
         },
         "frmChat.lstMensagens_bind": {
-          "hash": "v2:d0599037137aec05",
-          "seen": 4
+          "hash": "v2:0bfe5d8a4427daf4",
+          "seen": 5
         },
         "frmChat.lstMensagens_load_previous": {
           "hash": "v2:31146529d894eef8",
           "seen": 1
         },
         "frmChat.lstMensagens_resize": {
-          "hash": "v2:dc97f3b4ec8f21fe",
-          "seen": 3
+          "hash": "v2:a7ee7fdd924ffcbe",
+          "seen": 4
         },
         "frmChat.lstMensagens_wheel": {
-          "hash": "v2:2ab1afdcb23a2dfc",
-          "seen": 1
+          "hash": "v2:0fbeeb41e3e99bf4",
+          "seen": 2
         },
         "frmChat.lytLinhaTitulo_resize": {
           "hash": "v2:cf301a2dd4832620",
@@ -495,12 +507,12 @@
           "seen": 1
         },
         "frmPrincipal.form_deactivate": {
-          "hash": "v2:3b8c9b5df8d6cb6f",
-          "seen": 1
+          "hash": "v2:be5df525e4de926d",
+          "seen": 2
         },
         "frmPrincipal.form_minimize": {
-          "hash": "v2:b545ac22f8df3f14",
-          "seen": 1
+          "hash": "v2:bad782705a0a1cb2",
+          "seen": 2
         },
         "frmPrincipal.form_restore": {
           "hash": "v2:d995c89eaa8d9b2f",
@@ -582,9 +594,11 @@
     "btnErro",
     "btnFaixa",
     "btnFechar",
+    "btnIrAoFinal",
     "btnJaTenhoConta",
     "btnMaisOpcoes",
     "btnMostrarMenu",
+    "btnNovasMensagens",
     "btnNovoGrupo",
     "btnOcultarMenu",
     "btnParticipantes",
@@ -706,6 +720,7 @@
     "lblTitulo",
     "lblTituloChamadaOutro",
     "lblTituloChamadaPropria",
+    "lblUltimas",
     "lblUsuario",
     "lstCandidatos",
     "lstConversas",
@@ -739,12 +754,14 @@
     "lytEnviar",
     "lytEstados",
     "lytFalhaPropria",
+    "lytIrAoFinal",
     "lytLinhaPrevia",
     "lytLinhaPropria",
     "lytLinhaTitulo",
     "lytLista",
     "lytMensagens",
     "lytNome",
+    "lytNovasMensagens",
     "lytOcultaOutro",
     "lytOcultaPropria",
     "lytParticipantes",
@@ -762,6 +779,7 @@
     "lytTextosChamadaOutro",
     "lytTextosChamadaPropria",
     "lytTextosItem",
+    "lytUltimas",
     "lytVaoRemetente",
     "mdReveladaOutro",
     "mdReveladaPropria",
@@ -822,6 +840,7 @@
     "pnlMensagem",
     "pnlOcultaOutro",
     "pnlOcultaPropria",
+    "pnlRotuloUltimas",
     "pnlSairDaConta",
     "pnlSecao",
     "pnlSecaoNova",
@@ -831,6 +850,7 @@
     "pnlSucesso",
     "pnlTopo",
     "pnlTracoNovaConversa",
+    "pnlTracoUltimas",
     "prgCarregando",
     "scrCadastro",
     "scrLogin",

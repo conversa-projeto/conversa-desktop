@@ -102,6 +102,6 @@ pub(crate) fn olhando_para(ui: &Ui, id: ComponentId) -> bool {
 /// seção do chat voltou): ele vê de novo o que está à mostra (3.10, como o web ao voltar o foco).
 pub(crate) fn olhar_de_novo(ui: &mut Ui) {
     if let Some((c, _)) = chat::ligacao::aberto(ui) {
-        chat::ligacao::agendar_as_vistas(ui, c.form.id);
+        chat::ligacao::agendar_a_olhada(ui, c.form.id);
     }
 }

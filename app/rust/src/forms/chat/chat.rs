@@ -13,6 +13,7 @@ use std::collections::HashSet;
 use conversa_dados::ListaDeMensagens;
 
 use crate::generated::FrmChat;
+use crate::telas::chat::LinhaUltimas;
 use crate::telas::chat::ligacao::{self, Tela};
 
 /// O estado do form: cada chat aberto tem o seu (`self.data`).
@@ -32,6 +33,15 @@ pub struct Data {
     /// As ocultas com o conteúdo à mostra (3.6), pelo id: o clique revela, outro oculta. Valem
     /// enquanto o chat está aberto, como no web.
     pub(crate) reveladas: HashSet<i64>,
+    /// A linha "Últimas" (3.15): antes de qual mensagem ela fica. Vale enquanto o chat está
+    /// aberto.
+    pub(crate) ultimas: LinhaUltimas,
+    /// A abertura já pôs a lista no lugar (3.15): a primeira não lida no alto, ou o fim. Antes,
+    /// nada é marcado como visto: a linha "Últimas" é decidida com as não lidas da abertura.
+    pub(crate) posicionou: bool,
+    /// Chegou mensagem de outra pessoa com a lista longe do fim (3.15): o "Há novas mensagens"
+    /// fica até a lista voltar para perto do fim (ou o clique nele).
+    pub(crate) ha_novas: bool,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -78,16 +88,20 @@ impl FrmChat {
             return;
         };
         let conta = (self.data.eu, self.data.grupo);
-        ligacao::preencher_a_linha(ui, &c, indice, &self.data.mensagens, conta, &self.data.reveladas);
+        let estado = ligacao::EstadoDasLinhas {
+            reveladas: &self.data.reveladas,
+            ultimas: self.data.ultimas.antes_de(),
+        };
+        ligacao::preencher_a_linha(ui, &c, indice, &self.data.mensagens, conta, estado);
         // A linha entrou à vista (abrindo, rolando pela roda, pela barra ou pelo teclado): o que
-        // aparece pode ser visto (3.10).
-        ligacao::agendar_as_vistas(ui, self.form.id);
+        // aparece pode ser visto (3.10), e os botões de rolagem acompanham (3.15).
+        ligacao::agendar_a_olhada(ui, self.form.id);
     }
 
-    /// A roda sobre a lista (3.10): depois de rolar, o que ficou à mostra pode ser visto. A
-    /// `VirtualList` não avisa a rolagem (IR-38).
+    /// A roda sobre a lista (3.10): depois de rolar, o que ficou à mostra pode ser visto, e os
+    /// botões de rolagem acompanham (3.15). A `VirtualList` não avisa a rolagem (IR-38).
     pub fn lstMensagens_wheel(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
-        ligacao::agendar_as_vistas(ui, self.form.id);
+        ligacao::agendar_a_olhada(ui, self.form.id);
     }
 
     /// A lista chegou perto do topo: as mensagens anteriores.
@@ -110,8 +124,9 @@ impl FrmChat {
             return;
         };
         let lista = c.lstMensagens.id;
-        // Mais alta (o campo encolheu, a janela cresceu), a lista mostra mais (3.10).
-        ligacao::agendar_as_vistas(ui, self.form.id);
+        // Mais alta (o campo encolheu, a janela cresceu), a lista mostra mais (3.10) e fica mais
+        // perto do fim (3.15).
+        ligacao::agendar_a_olhada(ui, self.form.id);
         let largura = aylis::controls::VirtualList::item_extent(ui, lista);
         if (largura - self.data.largura_das_linhas).abs() < 0.5 {
             return;
@@ -129,6 +144,17 @@ impl FrmChat {
         if let Some(tela) = &self.data.tela {
             tela.vm.carregar_anteriores();
         }
+    }
+
+    /// "Ir para o final" (3.15, MSG-05): a lista vai ao fim.
+    pub fn btnIrAoFinal_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ligacao::ir_ao_fim(ui, self.form.id);
+    }
+
+    /// "Há novas mensagens" (3.15, MSG-05): a lista vai ao fim, e o aviso sai.
+    pub fn btnNovasMensagens_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        self.data.ha_novas = false;
+        ligacao::ir_ao_fim(ui, self.form.id);
     }
 
     /// O texto do campo mudou: o botão de enviar aparece ou some (3.9).

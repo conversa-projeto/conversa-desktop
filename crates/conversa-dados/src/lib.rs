@@ -39,7 +39,10 @@ pub use contatos::ContatosRepositorio;
 pub use conversas::{AvatarDoGrupo, ConversasRepositorio, ErroDaDireta, ErroDoGrupo};
 pub use envio::{ConfigDoEnvio, EnvioMensagens, ErroEnvio, MAX_TENTATIVAS, PacoteEnvio, RecusaEnvio};
 pub use fim::ConfigDoVencimento;
-pub use mensagens::{ListaDeMensagens, MensagensRepositorio, Observacao, PAGINA, Pagina, PostagemAMostra, RECENTES};
+pub use mensagens::{
+    ESPERA_DA_RELEITURA, EmDia, ListaDeMensagens, MensagensRepositorio, Observacao, PAGINA, Pagina, PostagemAMostra,
+    RECENTES,
+};
 pub use nucleo::{ConfigDoNucleo, ErroDoNucleo, Nucleo};
 pub use permissoes::PermissoesRepositorio;
 pub use presenca::{PorConversa, PresencaRepositorio};

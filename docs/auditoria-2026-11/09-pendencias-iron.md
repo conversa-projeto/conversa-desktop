@@ -1,4 +1,4 @@
-# 09 — Pendências do Iron para o Conversa (IR-01 … IR-38)
+# 09 — Pendências do Iron para o Conversa (IR-01 … IR-40)
 
 **Data:** 2026-11-08 · **Base:** doc 04 desta pasta e `apoio/I1`–`I4` · **Iron:** `db6f961`.
 **Decisão do responsável (2026-11-08):** o que faltar no Iron pode ser feito **no próprio Iron**, sempre numa worktree nova: `C:\Users\danie\Desktop\GIT\iron-conversa` (branch `iron-conversa`, criada em 2026-11-08 a partir do `db6f961`). A árvore principal do Iron (`C:\Users\danie\Desktop\GIT\iron`) não é tocada: outras sessões trabalham lá.
@@ -71,6 +71,8 @@
 | IR-36 🆕 | A tecla Menu (a "tecla de aplicativo") não chega ao app: o `winit` a entrega como `NamedKey::ContextMenu`, e o Iron a traduz para `Key::Unknown` | P3 | `iron-platform-winit` (`input.rs`, a tradução das teclas), `iron-core` (`Key`) | — (contorno pronto na 2.12) | o Shift+F10 na linha com o foco abre o menu (`teclado_na_linha`, `app/rust/src/telas/conversas/ligacao.rs`) |
 | IR-37 🆕 | O `PopupMenu` não fecha quando a janela muda de tamanho, e, fechado (Esc, item ou clique fora), não devolve o foco a quem o abriu: o foco fica em nenhum | P3 | `iron-controls-base` (`menus.rs`, o `MenuOverlay`) | — | sem contorno: depois do menu, o Tab recomeça do começo da janela |
 | IR-38 🆕 | A `VirtualList` não avisa a rolagem (o `on_scroll` que o `ScrollBox` tem): depois de rolar, quem precisa do que ficou à mostra só tem o `on_bind` (linha nova) e o `on_wheel` (a roda) | P3 | `aylis-controls-base` (`recycler.rs`) | — (contorno pronto na 3.10) | o chat vê o que está à mostra no `on_bind`, no `on_wheel` e no `on_resize` da lista e quando o chat volta a aparecer (registro `2026-11-13-32`) |
+| IR-39 🆕 | A `VirtualList` não anima a rolagem: o `scroll_to_item` salta (o web rola animado no "Ir para o final" e no "Há novas mensagens") | P3 | `aylis-controls-base` (`recycler.rs`) | — (contorno pronto na 3.15) | o salto, sem animação (registro `2026-11-13-37`) |
+| IR-40 🆕 | O `auto_size` do `Button` não mede a largura encaixado em cima ou embaixo com `self_align` (a faixa fica com a largura declarada): o botão no meio da faixa não acompanha o texto | P3 | `aylis-core` (`layout.rs`, o `auto_size` dos filhos e o `band_width`) | — (contorno pronto na 3.15) | a largura do "Há novas mensagens" no form (196), com o teste conferindo que o texto e a seta cabem (registro `2026-11-13-37`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -256,6 +258,18 @@ Achado na 3.10 (registro `2026-11-13-32`), já no tempo do Aylis. Nada bloqueia:
 - Contorno: o chat pede para ver o que está à mostra no `on_bind` (uma linha entrou à vista, pela roda, pela barra ou pelo teclado), no `on_wheel` da lista (a roda, que o Aylis entrega aos controles sob o ponteiro, subindo pelos pais, antes de a lista rolar), no `on_resize` dela e quando o chat volta a aparecer. Fica de fora a linha cortada que fica inteira pela barra ou pelo teclado sem linha nova entrar: ela espera o próximo pedido.
 - **Pronto quando:** a `VirtualList` tem um `on_scroll` (o deslocamento novo, como o do `ScrollBox`), disparado pela roda, pela barra, pelo teclado e pelo deslize; o app troca o `on_wheel` por ele.
 
+### IR-39 · P3 · A `VirtualList` não anima a rolagem 🆕 (TODO 3.15, 2026-11-13)
+Achado na 3.15 (registro `2026-11-13-37`). Nada bloqueia: o app tem o contorno.
+- O "Ir para o final" e o "Há novas mensagens" do web rolam animados até o fim (o `rolarParaFinalAnimado` do `useScrollManager.ts`, com *easing*). O `scroll_to_item` da `VirtualList` (`aylis-controls-base`, `recycler.rs`) salta direto para o lugar.
+- Contorno: o salto. A lista chega ao mesmo lugar, só sem a animação.
+- **Pronto quando:** o `scroll_to_item` tem a opção de rolar animado (com o tempo do tema e sem animação quando o sistema pede menos movimento), e as linhas que passam no caminho não ficam para trás; o app usa a opção nos dois botões.
+
+### IR-40 · P3 · O `auto_size` do `Button` não vale na faixa de cima ou de baixo 🆕 (TODO 3.15, 2026-11-13)
+Achado na 3.15 (registro `2026-11-13-37`). Nada bloqueia: o app tem o contorno.
+- O "Há novas mensagens" fica no meio da faixa de baixo da lista (`align: bottom` com `self_align: center`), com a largura do texto e da seta, como no web (`px-4`). O layout (`aylis-core`, `layout.rs`) só mede a largura do `auto_size` de quem encaixa à esquerda, à direita ou solto (`none`). Na faixa de cima ou de baixo com `self_align`, o `band_width` usa a largura declarada.
+- Contorno: a largura no form (196), com folga para o texto e a seta. O teste `ultimas_no_chat.rs` confere que a largura que o botão pede (`preferred_size`) cabe na declarada, na métrica sem janela e na do desenho (a foto). Com outra língua, a largura é revista.
+- **Pronto quando:** o filho com `auto_size` e `self_align` diferente de `stretch`, encaixado em cima ou embaixo, fica com a largura do conteúdo (dentro do `min_width` e do `max_width`); o app tira a largura do form.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -268,4 +282,4 @@ Achado na 3.10 (registro `2026-11-13-32`), já no tempo do Aylis. Nada bloqueia:
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
-9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38.
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40.

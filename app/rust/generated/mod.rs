@@ -399,6 +399,14 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmChat::btnAnteriores_click),
     );
     ui.register_handler(
+        "frmChat.btnNovasMensagens_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnNovasMensagens_click),
+    );
+    ui.register_handler(
+        "frmChat.btnIrAoFinal_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnIrAoFinal_click),
+    );
+    ui.register_handler(
         "frmChat.memMensagem_change",
         aylis::prelude::instances::form_handler(FrmChat::memMensagem_change),
     );

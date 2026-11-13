@@ -7,6 +7,7 @@
 //! - depois de um salto, rolar para baixo traz 60 a partir da última salva, até a mais nova;
 //! - quem observa a conversa recebe a lista do banco, na ordem do chat, a cada escrita (as cargas
 //!   daqui e a de outro, como a sincronização);
+//! - quem gravou e espera o [`conversa_dados::EmDia`] acha a lista já com o que gravou (3.15);
 //! - a resposta que chega depois de a conta sair não é gravada.
 
 use std::sync::Arc;
@@ -241,6 +242,31 @@ async fn depois_de_um_salto_rolar_para_baixo_traz_as_seguintes_ate_a_mais_nova()
         pedidos(&servidor),
         [(60, 0, PAGINA), (119, 0, PAGINA), (178, 0, PAGINA)]
     );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn depois_da_espera_a_lista_ja_tem_o_que_a_carga_gravou() {
+    let servidor = servidor_com(30).await;
+    let nucleo = nucleo(&servidor, Arc::new(Banco::em_memoria().expect("banco")));
+    let mensagens = nucleo.mensagens().expect("com o banco");
+    let observacao = mensagens.observar(CONVERSA);
+    let lista = observacao.assinar();
+    let em_dia = observacao.em_dia();
+
+    // Sem gravação nenhuma, a espera não segura (a primeira leitura basta).
+    tokio::time::timeout(PRAZO, em_dia.esperar())
+        .await
+        .expect("sem gravação, não espera");
+
+    // A carga grava as 30; depois da espera, a lista publicada já as tem, sem esperar mais nada.
+    for _ in 0..5 {
+        mensagens.carregar_recentes(CONVERSA).await.expect("as recentes");
+        tokio::time::timeout(PRAZO, em_dia.esperar())
+            .await
+            .expect("a releitura vem");
+        let ids: Option<Vec<i64>> = lista.borrow().as_ref().map(|l| l.iter().map(|m| m.id).collect());
+        assert_eq!(ids, Some((1..=30).collect()), "a lista em dia com a carga");
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

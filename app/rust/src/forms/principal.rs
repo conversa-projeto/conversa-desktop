@@ -147,17 +147,21 @@ impl FrmPrincipal {
     }
 
     /// A janela perdeu o foco (outro app, minimizada, escondida na bandeja): nada mais é marcado
-    /// como visto até ela voltar (3.10, doc 03 §7.11).
+    /// como visto até ela voltar (3.10, doc 03 §7.11), e a próxima mensagem de outra pessoa leva a
+    /// linha "Últimas" do chat aberto para cima dela (3.15).
     pub fn form_deactivate(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         telas::definir_janela_ativa(ui, self.form.id, false);
+        telas::chat::ligacao::perdeu_o_foco(ui);
     }
 
     /// A janela minimizou (2.16): para os outros, a minha presença vai inativa e sem a conversa
-    /// aberta, e a lista deixa de vir de 2 em 2 min (2.7).
+    /// aberta, e a lista deixa de vir de 2 em 2 min (2.7). Como sem o foco, a linha "Últimas" vai
+    /// para a próxima mensagem de outra pessoa (3.15).
     pub fn form_minimize(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let Some(nucleo) = telas::nucleo(ui) {
             nucleo.definir_janela_visivel(false);
         }
+        telas::chat::ligacao::perdeu_o_foco(ui);
     }
 
     /// A janela voltou de minimizada (2.16): a presença volta ativa, com a conversa aberta.

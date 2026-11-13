@@ -4,7 +4,8 @@
   "family": "Conversa",
   "dark": false,
   "fonts": {
-    "barra": { "size": 11 }
+    "barra": { "size": 11 },
+    "botao_flutuante": { "size": 12 }
   },
   "styles": {
     "Button.secao": {
@@ -184,6 +185,27 @@
       "radius": 16,
       "shadow": "none",
       "padding": [0, 0],
+      "hover": { "fill": "primaria/85" },
+      "pressed": { "fill": "primaria/70" }
+    },
+    "Button.ir_ao_final": {
+      "fill": "superficie",
+      "text": "texto_secundario",
+      "border": ["divisor", 1],
+      "radius": 18,
+      "shadow": "md",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado", "text": "texto_titulo" },
+      "pressed": { "fill": "item_pressionado", "text": "texto_titulo" }
+    },
+    "Button.ha_novas": {
+      "fill": "primaria",
+      "text": "sobre_primaria",
+      "border": ["transparent", 0],
+      "radius": 15,
+      "shadow": "lg",
+      "padding": [16, 0],
+      "font": "botao_flutuante",
       "hover": { "fill": "primaria/85" },
       "pressed": { "fill": "primaria/70" }
     }

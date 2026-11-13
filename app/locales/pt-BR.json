@@ -103,11 +103,13 @@
   "Gravando áudio...": "Gravando áudio...",
   "Grupo renomeado com sucesso.": "Grupo renomeado com sucesso.",
   "Hoje": "Hoje",
+  "Há novas mensagens": "Há novas mensagens",
   "Imagem": "Imagem",
   "Informe o endereço do servidor Conversa. Ex.: o endereço que você usa no navegador.": "Informe o endereço do servidor Conversa. Ex.: o endereço que você usa no navegador.",
   "Informe o nome do grupo.": "Informe o nome do grupo.",
   "Informe o usuário e a senha.": "Informe o usuário e a senha.",
   "Informe um e-mail válido.": "Informe um e-mail válido.",
+  "Ir para o final": "Ir para o final",
   "Já tem conta? Entrar": "Já tem conta? Entrar",
   "Localização": "Localização",
   "Mais opções": "Mais opções",
@@ -227,5 +229,6 @@
   "{0}, {1} e {2} {3}...": "{0}, {1} e {2} {3}...",
   "{0}, {1}, {2} e outra 1 pessoa {3}...": "{0}, {1}, {2} e outra 1 pessoa {3}...",
   "{0}, {1}, {2} e outras {3} pessoas {4}...": "{0}, {1}, {2} e outras {3} pessoas {4}...",
+  "Últimas": "Últimas",
   "📊 Votação": "📊 Votação"
 }
