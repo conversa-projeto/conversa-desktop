@@ -41,6 +41,12 @@ fn as_cores_do_tema_vem_da_paleta_do_conversa() {
         "presence_online = online"
     );
     assert_eq!(tema.color("presence_away"), cor("#FFB300"), "presence_away = ausente");
+    // O offline, só no meu avatar da barra (2.15, como o `com-offline` do web).
+    assert_eq!(
+        tema.color("presence_offline"),
+        cor("#808080"),
+        "presence_offline = icone_discreto"
+    );
     assert_eq!(
         tema.color("danger_soft"),
         cor("#E53935").with_opacity(0.10),

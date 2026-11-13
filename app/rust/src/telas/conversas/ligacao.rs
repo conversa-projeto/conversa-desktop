@@ -598,7 +598,9 @@ fn preencher_contato(ui: &mut Ui, l: &ComponentesDaLinha, contato: &ItemContato)
     ui.invalidate();
 }
 
-fn presenca_do_avatar(presenca: Presenca) -> Presence {
+/// A bolinha no avatar do Aylis: verde (`Online`), amarela (`Away`) ou nenhuma. Também a dos
+/// participantes do grupo.
+pub(crate) fn presenca_do_avatar(presenca: Presenca) -> Presence {
     match presenca {
         Presenca::Nenhuma => Presence::None,
         Presenca::Ativo => Presence::Online,

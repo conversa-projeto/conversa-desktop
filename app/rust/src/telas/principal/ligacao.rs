@@ -5,6 +5,7 @@
 
 use aylis::prelude::*;
 use conversa_dados::Nucleo;
+use conversa_modelo::presenca::EstadoPresenca;
 use time::OffsetDateTime;
 
 use super::{Secao, hora_local, texto_do_contador};
@@ -169,14 +170,40 @@ pub fn no_login(ui: &Ui) -> bool {
 
 /// A janela `principal` segue a sessão do núcleo (2.4): o fim dela (o 401, o vencimento, o "Sair
 /// da conta") volta ao login, com o aviso da que expirou, e o vencimento perto avisa pela
-/// notificação. A ponte fica no `Data` do form.
+/// notificação. Com a sincronização, o meu avatar segue a minha presença (2.15). A ponte fica no
+/// `Data` do form.
 pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Ponte {
     let mut ponte = Ponte::new(ui, principal, nucleo.rt().clone());
     ponte.estado(nucleo.sessao().assinar(), |ui, sessao| {
         mudou_a_sessao(ui, sessao.is_some())
     });
     ponte.estado(nucleo.vencimento(), avisar_o_vencimento);
+    if let Some(sync) = nucleo.sincronizacao() {
+        // A sessão nova começa com a presença vazia (o fim da outra a limpa), e o meu 60 muda o
+        // mapa: o usuário lido a cada mudança basta.
+        let usuario = nucleo.usuario();
+        ponte.estado(sync.presenca().presencas().assinar(), move |ui, presencas| {
+            let eu = *usuario.borrow();
+            mostrar_minha_presenca(ui, eu.and_then(|eu| presencas.get(&eu)).map(|p| p.estado));
+        });
+    }
     ponte
+}
+
+/// O meu avatar na barra mostra como os outros me veem (como o web): verde, amarelo ou cinza (o
+/// offline, também sem o socket). A dica do botão diz em palavras.
+fn mostrar_minha_presenca(ui: &mut Ui, estado: Option<EstadoPresenca>) {
+    let Some(c) = FrmPrincipal::components(ui) else {
+        return;
+    };
+    let (bolinha, texto) = match estado {
+        Some(EstadoPresenca::Ativo) => ("online", aylis::tr("Para os outros você aparece ativo")),
+        Some(EstadoPresenca::Ausente) => ("away", aylis::tr("Para os outros você aparece ausente")),
+        Some(EstadoPresenca::Offline) | None => ("offline", aylis::tr("Para os outros você aparece offline")),
+    };
+    c.avtPerfil.set_presence(ui, bolinha);
+    c.btnConfiguracoes
+        .set_hint(ui, format!("{}\n{}", aylis::tr("Configurações"), texto));
 }
 
 /// A sessão começou ou acabou: a conta ou o login, se a janela ainda não está nele. Entrar pelo

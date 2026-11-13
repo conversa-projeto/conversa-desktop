@@ -243,6 +243,7 @@
     "online": "#43A047",
     "ausente": "#FFB300",
     "presence_away": "ausente",
+    "presence_offline": "icone_discreto",
     "danger_soft": {
       "light": "erro/10",
       "dark": "erro/16"

@@ -134,6 +134,8 @@ fn a_janela_abre_no_chat_com_a_barra_a_esquerda() {
         !janela.visivel(janela.c.bdgAtividades.id),
         "sem pendentes, sem contador"
     );
+    // O meu avatar começa offline (o cinza), até a presença do núcleo dizer outra coisa (2.15).
+    assert_eq!(janela.c.avtPerfil.presence(&janela.app.ui), "offline");
 }
 
 #[test]

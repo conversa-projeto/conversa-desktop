@@ -286,7 +286,7 @@ pub fn confirmar_a_saida(ui: &mut Ui, form: ComponentId) -> Result<(), aylis::Er
     .map(drop)
 }
 
-/// Preenche a linha do participante: o nome, com "(você)" no meu, e o avatar.
+/// Preenche a linha do participante: o nome, com "(você)" no meu, e o avatar com a bolinha.
 pub(crate) fn preencher_participante(ui: &mut Ui, linha: ComponentId, membro: &MembroNaTela) {
     let (Some(lbl), Some(avatar_id)) = (
         ui.find_in(linha, "lblParticipante"),
@@ -301,11 +301,13 @@ pub(crate) fn preencher_participante(ui: &mut Ui, linha: ComponentId, membro: &M
         membro.nome.clone()
     };
     Label { id: lbl }.set_text(ui, nome);
-    // A inicial (como o web). A foto chega na Etapa 4, e a presença na 2.15.
+    // A inicial (como o web) e a bolinha (2.15). A foto chega na Etapa 4.
     if let Some(a) = ui.get_mut::<avatar::AvatarConversa>(avatar_id) {
         a.display_name = membro.nome.clone();
         a.emoji = String::new();
+        a.presence = crate::telas::conversas::ligacao::presenca_do_avatar(membro.presenca);
     }
+    ui.invalidate();
 }
 
 /// Preenche a linha do contato do "Adicionar pessoas". O clique, o Enter e o Espaço são ligados a

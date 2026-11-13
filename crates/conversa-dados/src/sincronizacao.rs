@@ -10,8 +10,9 @@
 //! 5. `GET /chamadas/pendentes`;
 //! 6. `GET /usuario/contatos` (uma conta pode ter sido criada ou renomeada com o socket fora).
 //!
-//! O WS 2 não traz a conversa e pode chegar repetido: é só um gatilho, com *debounce*. As pastas
-//! abertas (o 67 e o `recarregarAbertas` do Kotlin) e as enquetes (o 62) entram com a Etapa 7.
+//! O WS 2 não traz a conversa e pode chegar repetido: é só um gatilho, com *debounce*. O WS 60 vai
+//! direto à presença (2.15), e o socket que cai esquece o meu estado. As pastas abertas (o 67 e o
+//! `recarregarAbertas` do Kotlin) e as enquetes (o 62) entram com a Etapa 7.
 
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -211,10 +212,13 @@ impl SyncManager {
             let fraco = Weak::clone(&fraco);
             async move {
                 while estado.changed().await.is_ok() {
+                    let Some(sync) = SyncManager::de(&fraco) else { break };
+                    // Lido logo antes de esquecer: o 60 do novo login só vem depois do `Conectado`.
                     if *estado.borrow_and_update() != EstadoConexao::Conectado {
+                        // Sem o socket, os outros me veem offline (o `onclose` do web).
+                        sync.interno.presenca.esquecer_o_meu();
                         continue;
                     }
-                    let Some(sync) = SyncManager::de(&fraco) else { break };
                     sync.ressincronizar().await;
                 }
             }
@@ -542,8 +546,19 @@ impl SyncManager {
                     sync.interno.contatos.atualizar().await;
                 });
             }
-            // 62 (enquetes) e 67 (pastas) entram com a Etapa 7; 4, 5, 60 e 63, com a presença da
-            // Etapa 2; os de chamada, com a Etapa 6.
+            // 60: o estado de alguém (2.15); o meu chega logo depois do login no socket.
+            EventoSocket::StatusUsuario {
+                usuario_id,
+                online,
+                estado,
+                visto_em,
+            } => {
+                self.interno
+                    .presenca
+                    .ao_receber_status(usuario_id, online, estado.as_deref(), visto_em.as_deref());
+            }
+            // 62 (enquetes) e 67 (pastas) entram com a Etapa 7; o 63 (quem está na conversa) com a
+            // 2.21; o 4 e o 5 (digitando, gravando) com a 3.17; os de chamada, com a Etapa 6.
             _ => {}
         }
     }

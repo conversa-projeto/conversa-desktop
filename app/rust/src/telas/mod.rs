@@ -13,8 +13,8 @@
 //! **Uma pasta por tela**, nos forms e no código (o mesmo jeito do console do Tabernáculo):
 //! - `app/forms/<tela>/*.json`: o form da tela e os frames dela. Na raiz fica só a casca, o
 //!   `principal.json`; os forms dos componentes base ficam em `forms/componentes/`;
-//! - `src/forms/<form>.rs`: só o `Data` e os handlers. O Aylis exige o lugar (um arquivo por form,
-//!   com o nome do `.json`, que por isso não se repete entre as pastas);
+//! - `src/forms/<tela>/<form>.rs`: só o `Data` e os handlers. O Aylis exige o lugar (um arquivo
+//!   por form, na pasta e com o nome do `.json`);
 //! - `src/telas/<tela>/mod.rs`: as regras e o ViewModel, sem mexer nos componentes;
 //! - `src/telas/<tela>/ligacao.rs`: o que mexe nos componentes do form (mostrar o estado, abrir,
 //!   trocar a página).
@@ -37,6 +37,16 @@ pub use ponte::Ponte;
 
 use aylis::core::Ui;
 use conversa_dados::Nucleo;
+use tokio::sync::watch;
+
+/// A próxima mudança de um canal que pode não existir (sem o banco, não há contatos nem presença):
+/// sem ele, nunca.
+pub(crate) async fn mudanca_de<T>(canal: &mut Option<watch::Receiver<T>>) -> Result<(), watch::error::RecvError> {
+    match canal {
+        Some(canal) => canal.changed().await,
+        None => std::future::pending().await,
+    }
+}
 
 /// O núcleo guardado no `Ui` (um por `Ui`, não um global do processo): o [`crate::app_com`] põe,
 /// as telas leem com [`nucleo`].

@@ -77,6 +77,7 @@
                 "class": "Avatar",
                 "name": "avtPerfil",
                 "display_name": "",
+                "presence": "offline",
                 "width": 44,
                 "height": 44,
                 "align": "center",

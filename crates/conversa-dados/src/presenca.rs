@@ -1,9 +1,15 @@
 //! A presença dos contatos (≈ K `core/data` `PresencaRepositorio.kt`; doc 01 §15).
 //!
-//! Na 1.15, o que a ressincronização usa: reler `GET /contatos/presenca` e, quando chega mensagem
-//! numa conversa, esquecer quem digitava nela. O resto do Kotlin entra com a presença da Etapa 2:
-//! o 60 e o 63 do socket, o 4 e o 5 com a expiração do web, quem está com a conversa aberta e a
-//! minha presença (o 63 que o app manda só quando muda).
+//! - **O estado de cada um** (2.15, FC-213, PRE-01): a lista `GET /contatos/presenca` a cada
+//!   conexão do socket (a ressincronização) e cada WS 60 `{usuario_id, online, estado, visto_em}`.
+//!   O servidor só manda quem tem conversa direta comigo, e o meu próprio estado logo depois do
+//!   login no socket (é ele que a barra mostra).
+//! - **Sem o socket, o meu estado some** (como o `onclose` do web, `769bd7d`): os outros me veem
+//!   offline, e a barra também. O dos outros fica até a próxima lista.
+//! - Quando chega mensagem numa conversa, quem digitava nela terminou (1.15).
+//!
+//! O resto do Kotlin entra depois: a minha presença pelo WS 63 (2.16), quem está com a conversa
+//! aberta (2.21) e o 4 e o 5 com a expiração do web (3.17).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -92,6 +98,34 @@ impl PresencaRepositorio {
         true
     }
 
+    /// O WS 60: o estado de alguém (o meu também). O `visto_em` que não é data conta como se não
+    /// tivesse vindo.
+    pub(crate) fn ao_receber_status(
+        &self,
+        usuario_id: i64,
+        online: bool,
+        estado: Option<&str>,
+        visto_em: Option<&str>,
+    ) {
+        let visto = visto_em.and_then(conversa_rede::json::ler_instante);
+        self.interno.presencas.alterar(|atual| {
+            let novo = PresencaContato::do_status(estado, online, visto, atual.get(&usuario_id));
+            atual.insert(usuario_id, novo);
+        });
+    }
+
+    /// O socket caiu ou ainda não entrou: o meu estado fica desconhecido até o 60 do próximo login.
+    pub(crate) fn esquecer_o_meu(&self) {
+        let Some(eu) = self.interno.usuario.atual() else {
+            return;
+        };
+        if self.interno.presencas.atual().contains_key(&eu) {
+            self.interno.presencas.alterar(|atual| {
+                atual.remove(&eu);
+            });
+        }
+    }
+
     /// Chegou mensagem nessa conversa: quem digitava ou gravava terminou (como no web).
     pub fn limpar_digitando(&self, conversa_id: i64) {
         for mapa in [&self.interno.digitando, &self.interno.gravando] {
@@ -104,7 +138,7 @@ impl PresencaRepositorio {
     }
 
     /// Marca alguém digitando (`gravacao` falso) ou gravando numa conversa. Quem chama é o 4 e o 5
-    /// do socket, com a expiração, na Etapa 2.
+    /// do socket, com a expiração (3.17).
     pub fn marcar(&self, gravacao: bool, conversa_id: i64, usuario_id: i64) {
         let mapa = if gravacao {
             &self.interno.gravando

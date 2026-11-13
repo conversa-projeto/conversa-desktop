@@ -564,10 +564,10 @@
     - **O núcleo:** o `ConversasRepositorio` traz os `membros` pelo nome, com o id do vínculo, e tem o `renomear_grupo`, o `adicionar_membro` e o `sair_do_grupo`. Este último tira o **meu vínculo** (o `meu_vinculo`, e não o meu id), e a conversa some da lista na hora.
     - **A tela:** o `frmDadosDoGrupo`, embutido à direita da conversa e aberto pelo "Dados do grupo" do menu da linha (só no grupo), um de cada vez. Ele tem o nome com o "Renomear" (e o Enter), os participantes pelo nome com "(você)", o "Adicionar pessoas" com a busca, e o "Sair do grupo" com a confirmação do Kotlin. Os participantes vêm de novo a cada WS 40 do grupo, e o painel fecha quando o grupo sai da lista e no fim da sessão.
     - **Sem o "Remover" dos outros:** o servidor só aceita o próprio vínculo (S15), como no Kotlin.
-    - **Testes:** 2 do modelo, 5 do núcleo, 3 do ViewModel e 5 sem janela. As provocações e o `verificar.ps1` ficaram para a volta da pausa.
+    - **Testes:** 2 do modelo, 5 do núcleo, 3 do ViewModel e 5 sem janela. As provocações e o `verificar.ps1` ficaram para a volta da pausa, e rodaram em 2026-11-13 (registro `2026-11-13-02`: 29 das 30 pegas).
+    - **A bolinha da presença** de cada participante veio com a 2.15 (FC-213, registro `2026-11-13-03`).
     - **Falta:**
       - abrir pelo avatar no cabeçalho do chat (Etapa 3);
-      - a bolinha da presença (2.15, FC-213);
       - os anexos do grupo (FC-809);
       - 👤 a conferência com o web.
 
@@ -575,6 +575,13 @@
   - **Fazer:** `GET /contatos/presenca` ao conectar + WS 60 `{usuario_id, online, estado, visto_em}` (guardar o último `visto_em`; `null` não apaga; chega também o meu próprio estado); bolinha verde (ativo) e amarela (ausente, proposta de `cores.md`) na lista, no cabeçalho, nos contatos e no painel do grupo; só contatos de conversa direta.
   - **Aceite:** com uma conta no web ativa, parada 30 s e fechada, o desktop mostra verde, amarela e offline (manual); teste do repositório.
   - **Ref.:** K `core/data` `presenca/PresencaRepositorio.kt` (+ teste); K `core/model` `Presenca.kt`; W `components/IndicadorPresenca.vue`; FMX #45.
+  - **Como ficou (2026-11-13, registro `2026-11-13-03`):**
+    - **O núcleo:** o `PresencaRepositorio` relê a lista a cada conexão (a ressincronização, que guarda o meu estado) e recebe o WS 60 pelo `SyncManager`: o `estado`, ou o `online` do servidor antigo; o `visto_em` que não vem, ou não é data, deixa o de antes (`PresencaContato::do_status`). Sem o socket, o meu estado some, como o `onclose` do web.
+    - **A tela:** a bolinha verde (ativo) e a amarela (ausente) na direta da lista, nos contatos da "Nova conversa" e nos participantes do painel do grupo (eu também); o offline fica sem bolinha. O meu avatar na barra mostra como os outros me veem, com o cinza do offline (`presence_offline` → `icone_discreto`) e a dica "Para os outros você aparece ...".
+    - **Testes:** 3 do repositório, 2 do modelo, 1 de unidade na lista (e o do painel com a bolinha) e 1 sem janela, mais o tema e o avatar que começa offline; as provocações estão no registro.
+    - **Falta:**
+      - a bolinha do cabeçalho do chat (Etapa 3);
+      - 👤 a conferência com o web (ativo, parado 30 s e fechado).
 
 - [ ] **FC-215 · Minha presença pelo WS 63** (PRE-02) — P0 · F1 · `conversa-dados` (`ConexaoTempoReal`), `conversa-sistema` · depende de: FC-112, FC-116; S22
   - **Fazer:** mandar `{tipo:63, ativo, conversa_id}` **só quando muda** e logo depois de cada login no socket: `ativo:true` com a janela **visível**, a sessão desbloqueada e entrada nos últimos **30 s**; `conversa_id` = a conversa aberta enquanto a janela estiver visível, mesmo parada; **`conversa_id: null`** ao minimizar, esconder na bandeja ou bloquear (desde o `331083b`, sem o `null` a pessoa fica "nesta conversa" o dia todo). Com várias janelas (FC-903), vale a janela ativa que mostra a conversa.

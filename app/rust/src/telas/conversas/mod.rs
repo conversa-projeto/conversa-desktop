@@ -8,8 +8,9 @@
 //! - os contatos sem o próprio usuário (o `ContatosRepositorio`, 2.8), para a "Nova conversa";
 //! - o controle da tela: a carga em andamento, o erro dela, as seções abertas e o termo da busca;
 //! - os sinais de cada conversa ([`SinaisDaLista`]: a presença do outro da direta, quem digita e
-//!   quem grava áudio). Quem os preenche chega na 2.15 (a presença) e na 3.17 (o digitando e o
-//!   gravando); até lá ficam vazios, e a tela já sabe mostrar.
+//!   quem grava áudio). A presença vem do `PresencaRepositorio` (2.15: a bolinha da direta e a de
+//!   cada contato da "Nova conversa"); o digitando e o gravando chegam na 3.17, e até lá ficam
+//!   vazios.
 //!
 //! Com termo na busca, a lista é uma só (sem as seções, as arquivadas com a etiqueta) e, no fim,
 //! a "Nova conversa": os contatos sem direta que combinam. O clique num deles abre a direta
@@ -32,11 +33,12 @@ use conversa_modelo::conversa::{Contato, Conversa, TipoConversa};
 use conversa_modelo::lista::{
     PreviaConversa, RotuloData, buscar, nao_lidas_na_lista, previa_da_conversa, rotulo_data, separar_secoes,
 };
+use conversa_modelo::presenca::{EstadoPresenca, PresencaContato};
 use time::OffsetDateTime;
 use tokio::sync::{broadcast, watch};
 
-use super::EstadoDaTela;
 use super::login::nome_do_servidor;
+use super::{EstadoDaTela, mudanca_de};
 use crate::mensagens;
 
 /// A bolinha do avatar da direta (PRE-01): verde (ativo), amarela (ausente) ou nenhuma (offline).
@@ -46,6 +48,29 @@ pub enum Presenca {
     Nenhuma,
     Ativo,
     Ausente,
+}
+
+impl Presenca {
+    /// A bolinha da presença que o núcleo tem (quem não está nele está offline, sem bolinha).
+    pub fn de(presenca: Option<&PresencaContato>) -> Self {
+        match presenca.map(|p| p.estado) {
+            Some(EstadoPresenca::Ativo) => Self::Ativo,
+            Some(EstadoPresenca::Ausente) => Self::Ausente,
+            Some(EstadoPresenca::Offline) | None => Self::Nenhuma,
+        }
+    }
+}
+
+/// Junta a presença do núcleo aos `sinais` da tela: os que a tela já tem valem (o exemplo os põe à
+/// mão); o offline não entra (é a falta da bolinha).
+pub fn com_a_presenca(mut sinais: SinaisDaLista, presencas: &HashMap<i64, PresencaContato>) -> SinaisDaLista {
+    for (&usuario, presenca) in presencas {
+        let bolinha = Presenca::de(Some(presenca));
+        if bolinha != Presenca::Nenhuma {
+            sinais.presenca.entry(usuario).or_insert(bolinha);
+        }
+    }
+    sinais
 }
 
 /// Uma conversa como a linha mostra.
@@ -312,8 +337,10 @@ impl ConversasViewModel {
         let estado = Arc::new(Estado::new(EstadoDaTela::Carregando));
         let controle = Arc::new(Estado::new(ControleDaLista::default()));
         let sinais = Arc::new(Estado::new(SinaisDaLista::default()));
-        // Sem o banco, não há contatos (2.8): a "Nova conversa" fica vazia.
+        // Sem o banco, não há contatos (2.8) nem a sincronização (a presença, 2.15): a "Nova
+        // conversa" fica vazia, e a lista, sem as bolinhas.
         let contatos = nucleo.contatos().map(|c| c.assinar_outros());
+        let presencas = nucleo.sincronizacao().map(|s| s.presenca().presencas().assinar());
         let juntar = nucleo
             .rt()
             .spawn(juntar(
@@ -321,6 +348,7 @@ impl ConversasViewModel {
                     conversas: nucleo.conversas().assinar(),
                     carregada: nucleo.conversas().assinar_carregada(),
                     contatos,
+                    presencas,
                     controle: controle.assinar(),
                     sinais: sinais.assinar(),
                 },
@@ -461,7 +489,7 @@ impl ConversasViewModel {
         });
     }
 
-    /// Os sinais de agora (quem os manda chega na 2.7 e na 2.15).
+    /// Sinais postos à mão (o exemplo da vitrine): valem por cima da presença do núcleo.
     pub fn definir_sinais(&self, sinais: SinaisDaLista) {
         self.sinais.definir(sinais);
     }
@@ -504,6 +532,8 @@ struct Entradas {
     carregada: watch::Receiver<bool>,
     /// `None` sem o banco.
     contatos: Option<watch::Receiver<Vec<Contato>>>,
+    /// A presença do núcleo (`None` sem o banco).
+    presencas: Option<watch::Receiver<HashMap<i64, PresencaContato>>>,
     controle: watch::Receiver<ControleDaLista>,
     sinais: watch::Receiver<SinaisDaLista>,
 }
@@ -516,35 +546,31 @@ async fn juntar(mut e: Entradas, estado: Arc<Estado<EstadoDaLista>>) {
             .as_mut()
             .map(|c| c.borrow_and_update().clone())
             .unwrap_or_default();
+        let manuais = e.sinais.borrow_and_update().clone();
+        let sinais = match e.presencas.as_mut() {
+            Some(presencas) => com_a_presenca(manuais, &presencas.borrow_and_update()),
+            None => manuais,
+        };
         let novo = montar_estado(
             &e.conversas.borrow_and_update(),
             &contatos,
             *e.carregada.borrow_and_update(),
             &e.controle.borrow_and_update(),
-            &e.sinais.borrow_and_update(),
+            &sinais,
             agora_local(),
         );
         estado.definir(novo);
         let mudou = tokio::select! {
             r = e.conversas.changed() => r,
             r = e.carregada.changed() => r,
-            r = mudanca_dos_contatos(&mut e.contatos) => r,
+            r = mudanca_de(&mut e.contatos) => r,
+            r = mudanca_de(&mut e.presencas) => r,
             r = e.controle.changed() => r,
             r = e.sinais.changed() => r,
         };
         if mudou.is_err() {
             return;
         }
-    }
-}
-
-/// A próxima mudança dos contatos; sem o banco, nunca.
-async fn mudanca_dos_contatos(
-    contatos: &mut Option<watch::Receiver<Vec<Contato>>>,
-) -> Result<(), watch::error::RecvError> {
-    match contatos {
-        Some(contatos) => contatos.changed().await,
-        None => std::future::pending().await,
     }
 }
 
@@ -804,6 +830,28 @@ mod testes {
     fn hora_no_fuso_local(instante: OffsetDateTime) -> String {
         let local = no_fuso_local(instante);
         format!("{:02}:{:02}", local.hour(), local.minute())
+    }
+
+    #[test]
+    fn a_presenca_do_nucleo_vira_bolinha_sem_o_offline() {
+        let presenca = |estado| PresencaContato { estado, visto_em: None };
+        let presencas = HashMap::from([
+            (7, presenca(EstadoPresenca::Ativo)),
+            (8, presenca(EstadoPresenca::Ausente)),
+            (9, presenca(EstadoPresenca::Offline)),
+            (10, presenca(EstadoPresenca::Ativo)),
+        ]);
+        let mut manuais = SinaisDaLista::default();
+        manuais.presenca.insert(10, Presenca::Ausente);
+        manuais.digitando.insert(42);
+        let sinais = com_a_presenca(manuais, &presencas);
+        assert_eq!(
+            sinais.presenca,
+            HashMap::from([(7, Presenca::Ativo), (8, Presenca::Ausente), (10, Presenca::Ausente)]),
+            "o offline fica sem bolinha, e o posto à mão vale"
+        );
+        assert!(sinais.digitando.contains(&42), "o resto dos sinais fica");
+        assert_eq!(Presenca::de(None), Presenca::Nenhuma, "quem não está no núcleo");
     }
 
     #[test]
