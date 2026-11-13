@@ -462,7 +462,7 @@
 - [x] Painel à direita (K `feature/conversas` `membros/Membros.kt`; W `components/PainelGrupo.vue`), aberto pelo "Dados do grupo" do menu da linha (só no grupo) ✔ ef4577b
 - [ ] Abrir pelo avatar do grupo no cabeçalho (W `components/ChatHeader.vue`) ⛔ o cabeçalho do chat é da Etapa 3
 - [x] Renomear (`PATCH /conversa {id, descricao}`); participantes com "(você)", de novo a cada WS 40 do grupo; adicionar ✔ ef4577b
-- [ ] A bolinha nos participantes ⛔ é da 2.15 (FC-213)
+- [x] A bolinha nos participantes (na 2.15, FC-213; eu também, como o web) ✔ 4038366
 - [ ] Remover outro membro ⛔ o servidor só aceita o próprio vínculo (S15): sem o botão, como o Kotlin
 - [x] "Sair do grupo" com o próprio vínculo (`DELETE /conversa/usuario?id=<vínculo>`, **não** o `usuario_id`) (S15) ✔ ef4577b
 - [ ] Anexos do grupo ⛔ são o FC-809 (Etapa 8)
@@ -470,9 +470,11 @@
 - [ ] **Teste:** 👤 o nome novo e quem entrou aparecem no web, e a saída daqui tira o grupo da lista do web
 
 ### 2.15 Presença dos contatos (FC-213, PRE-01, PRE-02)
-- [ ] `PresencaRepositorio` (K `core/data` `presenca/PresencaRepositorio.kt` + teste; K `core/model` `Presenca.kt`): `GET /contatos/presenca` ao conectar + WS 60 `{usuario_id, online, estado, visto_em}`; guardar o último `visto_em` (`null` não apaga); chega também o meu próprio estado; só contatos de conversa direta
-- [ ] Bolinha verde (ativo) e amarela (ausente, proposta de `cores.md`) na lista, no cabeçalho, nos contatos e no painel do grupo (W `components/IndicadorPresenca.vue`)
-- [ ] **Teste:** teste do repositório
+- [x] `PresencaRepositorio` (K `core/data` `presenca/PresencaRepositorio.kt` + teste; K `core/model` `Presenca.kt`): `GET /contatos/presenca` ao conectar + WS 60 `{usuario_id, online, estado, visto_em}`; guardar o último `visto_em` (`null` não apaga); chega também o meu próprio estado; só contatos de conversa direta; sem o socket, o meu some (o `onclose` do web) ✔ 4038366
+- [x] Bolinha verde (ativo) e amarela (ausente, proposta de `cores.md`) na lista, nos contatos e no painel do grupo (W `components/IndicadorPresenca.vue`); o offline sem bolinha ✔ 4038366
+- [ ] A bolinha no cabeçalho do chat ⛔ o cabeçalho é da Etapa 3
+- [x] O meu status no avatar da barra (PRE-02; W `NavBar.vue`): verde, amarelo ou o cinza do offline (`presence_offline`), com a dica "Para os outros você aparece ..." no botão ✔ 4038366
+- [x] **Teste:** teste do repositório (3 do núcleo, 2 do modelo, 1 da lista e 1 sem janela; 24 provocações, todas pegas) ✔ 4038366
 - [ ] **Teste:** com uma conta no web ativa, parada 30 s e fechada, o desktop mostra verde, amarela e offline (manual, conferível pelo `ui_snapshot`)
 
 ### 2.16 Minha presença pelo WS 63 (FC-215, PRE-02, DSK-34)

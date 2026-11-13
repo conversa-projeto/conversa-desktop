@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-213; TODO 2.15 (e a "bolinha nos participantes" da 2.14); PRE-01, PRE-02 (o próprio status)
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `4038366`
 
 ## Contexto
 É o 15º item da Etapa 2: a bolinha da presença. A 1.15 já relia o `GET /contatos/presenca` a cada conexão, e a lista, a "Nova conversa" e o `AvatarConversa` já sabiam desenhar a bolinha (2.6, 2.9). Faltavam o WS 60, ligar a presença às telas e o meu próprio status na barra.
