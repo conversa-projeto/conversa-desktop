@@ -37,7 +37,7 @@
 | IR-03 🆕 feita na worktree, sem commit (`2026-11-13-17`) | Texto rico **selecionável** com altura automática e trechos clicáveis (link, menção, código em linha), para as bolhas; `Markdown` com `auto_size` | **P0** | `iron-controls-base`, `iron-markdown` | 3 | `Label` sem seleção + "Copiar texto" no menu |
 | IR-04 | Área de transferência com **imagem**, **arquivos** e HTML (ler e gravar) + evento de colar no `Memo` | **P0** | `iron-core` (`platform.rs`), `iron-platform-winit` | 4 (anexos) | nenhum (só soltar arquivos) |
 | IR-05 | IME com composição no campo e posição da janela do IME | P2 | `iron-platform-winit`, `iron-controls-base` | — | só o texto final |
-| IR-06 | `Memo` de chat: altura automática até um máximo, `submit_on_enter` (Shift+Enter quebra), sugestões ancoradas no cursor (menção `@`) | P1 | `iron-controls-base` (`memo.rs`) | 3, 7 | `on_key_down` + `suppress_key`; altura calculada no `on_change` |
+| IR-06 🆕 feita na worktree, sem commit (`2026-11-13-19`) | `Memo` de chat: altura automática até um máximo, `submit_on_enter` (Shift+Enter quebra), sugestões ancoradas no cursor (menção `@`) | P1 | `iron-controls-base` (`memo.rs`) | 3, 7 | `on_key_down` + `suppress_key`; altura calculada no `on_change` |
 | IR-07 | **Tocar WebM e Opus** (áudio gravado no web, vídeo da câmera do web) no `MediaPlayer` e no `VideoPlayer` | **P0** | `iron-media` | 4 | a própria `AudioSource` (WebM/Ogg + Opus) no `AudioPlayer::open` do `iron-media`, sem o componente `MediaPlayer` (provado no P4, 2026-11-09) |
 | IR-08 | Gravar comprimido: voz em AAC/M4A (ou Opus/WebM) e vídeo com áudio | P1 | `iron-media` | 4 | WAV (grande: ~11 MB por minuto em 48 kHz estéreo) |
 | IR-09 | Velocidade de reprodução no `MediaPlayer` (1×, 1,5×, 2× e 3×, como o web), com o tom preservado | P2 | `iron-media` | — (ANX, P2; feita na F8) | sem velocidade |
@@ -107,6 +107,7 @@
 
 ### IR-06 · P1 · `Memo` de chat
 - Altura automática (`auto_size`, `max_height`), `submit_on_enter` (evento `on_submit`; Shift+Enter e Ctrl+Enter quebram), sugestões ancoradas no cursor para `@` (a API `show_suggestions` do editor de código, generalizada), destaque das menções no campo (`set_highlights`).
+- 🆕 **Feita na `aylis-conversa` em 2026-11-13, sem commit** (o commit espera a autorização do responsável; registro `2026-11-13-19`), num submódulo do `Memo` (`memo_chat.rs`): `auto_size` com a altura de todas as linhas até a `max_height` (o form refaz o layout só quando o número de linhas muda); `submit_on_enter` com o evento `on_submit` (o **Ctrl+Enter envia**, como no web, `editor/pecas.ts`; o Shift+Enter quebra; o Enter não chega ao `default_button`); `suggest_triggers` (o `@` no começo de uma palavra) com os eventos `on_suggest` (o trecho com o gatilho) e `on_suggestion_pick`, a resposta pelo `show_suggestions(itens, tipo)` ou pelo `Memo::suggest` no Rust, e a lista por cima do form ancorada no gatilho (em cima do campo quando não cabe embaixo); e `highlight_words` no lugar do `set_highlights` (as palavras acompanham o texto; estilo `Memo.highlight` do tema). Testes em `crates/aylis-controls/tests/memo_chat.rs`.
 
 ### IR-07 · P0 · WebM e Opus
 - **Problema:** o symphonia do Iron não tem Opus nem o demuxer MKV/WebM; o `VideoPlayer` cai no Media Foundation, que depende das extensões instaladas (`apoio/I3` §1).
