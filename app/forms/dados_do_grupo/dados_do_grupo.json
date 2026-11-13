@@ -319,6 +319,19 @@
                   },
                   {
                     "class": "Label",
+                    "name": "lblNestaConversa",
+                    "text": "nesta conversa",
+                    "align": "right",
+                    "auto_size": true,
+                    "v_align": "center",
+                    "font_size": 12,
+                    "text_color": "primaria",
+                    "margins": [6, 0, 0, 0],
+                    "visible": false,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
                     "name": "lblParticipante",
                     "text": "",
                     "align": "client",

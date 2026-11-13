@@ -649,6 +649,11 @@
   - **Fazer:** subtítulo da direta ("nesta conversa", "ativo agora", "ausente", "visto por último hoje/ontem/em dd/MM às HH:MM"); `GET /conversa/presentes` ao abrir e WS 63 `aberta`; " · nesta conversa" nos membros do grupo.
   - **Aceite:** teste do `subtitulo_presenca` com os casos do Kotlin.
   - **Ref.:** K `core/model` `Presenca.kt` (`subtituloPresenca`, + `PresencaTest.kt`).
+  - **Como ficou (2026-11-13, registro `2026-11-13-09`):**
+    - **O subtítulo** (`conversa-modelo::presenca::subtitulo_presenca`): na ordem do web, "nesta conversa" (com o "visto por último" quando a pessoa está ausente), "ativo agora", "ausente" (com o visto quando se sabe) e o "visto por último" de hoje, de ontem ou `dd/MM` (`dd/MM/aaaa` de outro ano), sempre com a hora. O fuso vem de quem chama, por instante: o visto vai no deslocamento do dia em que foi (o horário de verão de outro dia não muda a hora). Já cobre a parte do modelo do FC-226.
+    - **Quem está com a conversa aberta** (`PresencaRepositorio::presentes`): o `GET /conversa/presentes` da conversa que a tela abre (`carregar_presentes`), cada WS 63 `aberta` (o meu, de outro aparelho, não conta) e, a cada conexão do socket, o pedido de novo das conversas pedidas; as que só o 63 trouxe saem. A falha deixa o que havia; a resposta de uma sessão que acabou no meio não fica; o fim da sessão apaga.
+    - **O painel do grupo** mostra "nesta conversa" (a cor `primaria`, à direita da linha) em quem está com o grupo aberto, nunca no meu.
+    - **Falta** o subtítulo no cabeçalho do chat, com os textos (Etapa 3).
 
 - [ ] **FC-226 · Ausente com o visto por último** (PRE-03, CFG-09) — P2 · F1 · `conversa-modelo` · depende de: FC-216
   - **Fazer:** "ausente · visto por último …" e, com a conversa aberta e a pessoa ausente, "nesta conversa · visto por último …"; texto da Privacidade "…ausente quando ele está escondido ou parado há 30 segundos…". O parado de 30 s do próprio desktop não é opcional aqui: está no FC-215.

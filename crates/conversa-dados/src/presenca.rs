@@ -12,13 +12,16 @@
 //!   servidor descarta o 63 que chega antes de ele terminar o login (`websocket.ts`: o 63 sem o
 //!   usuário da conexão não faz nada), e o 60 vem depois. Sem isso, o servidor me vê ativo, sem
 //!   conversa, enquanto o socket está aberto.
+//! - **Quem está com a conversa aberta** (2.21, FC-216, PRE-03): o `GET /conversa/presentes` da
+//!   conversa que a tela abre (o painel do grupo; o chat, Etapa 3) e cada WS 63 `aberta`. As
+//!   conversas pedidas vêm de novo a cada conexão do socket (o 63 de quem saiu com o socket fora
+//!   não chega); as que só o 63 trouxe saem, porque o começo delas nunca veio.
 //! - Quando chega mensagem numa conversa, quem digitava nela terminou (1.15).
 //!
-//! O resto do Kotlin entra depois: quem está com a conversa aberta (2.21) e o 4 e o 5 com a
-//! expiração do web (3.17).
+//! O resto do Kotlin entra depois: o 4 e o 5 com a expiração do web (3.17).
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use conversa_modelo::presenca::{EstadoPresenca, MinhaPresenca, PresencaContato};
 use conversa_rede::{ConversaApi, RealtimeClient};
@@ -44,6 +47,9 @@ struct Interno {
     presencas: Estado<HashMap<i64, PresencaContato>>,
     digitando: Estado<PorConversa>,
     gravando: Estado<PorConversa>,
+    presentes: Estado<PorConversa>,
+    /// As conversas cujo `GET /conversa/presentes` a tela pediu: a reconexão pede de novo.
+    seguidas: Mutex<HashSet<i64>>,
     /// A conexão do socket em que chegou o meu último WS 60: com ela aberta, o servidor já
     /// aceitou o login, e a minha presença pode ir.
     logado_em: Estado<Option<u64>>,
@@ -58,9 +64,81 @@ impl PresencaRepositorio {
                 presencas: Estado::default(),
                 digitando: Estado::default(),
                 gravando: Estado::default(),
+                presentes: Estado::default(),
+                seguidas: Mutex::default(),
                 logado_em: Estado::default(),
             }),
         }
+    }
+
+    /// Conversa → quem está com ela aberta agora (sem mim).
+    pub fn presentes(&self) -> &Estado<PorConversa> {
+        &self.interno.presentes
+    }
+
+    /// `GET /conversa/presentes` de `conversa_id`, que a tela abriu: o começo, que os WS 63
+    /// atualizam depois, e a reconexão pede de novo. `false` se falhou (o que havia continua: só
+    /// deixa de mostrar quem chegou, como o web).
+    pub async fn carregar_presentes(&self, conversa_id: i64) -> bool {
+        let eu = self.interno.usuario.atual();
+        trava(&self.interno.seguidas).insert(conversa_id);
+        match self.interno.api.presentes(conversa_id).await {
+            // A sessão que acabou no meio: a resposta é da conta anterior.
+            Ok(_) if self.interno.usuario.atual() != eu => false,
+            Ok(ids) => {
+                let quem: HashSet<i64> = ids.into_iter().filter(|id| Some(*id) != eu).collect();
+                self.interno.presentes.alterar(|mapa| {
+                    mapa.insert(conversa_id, quem);
+                });
+                true
+            }
+            Err(erro) => {
+                tracing::info!(
+                    conversa_id,
+                    "quem está com a conversa aberta não veio: {}",
+                    erro.para_registro()
+                );
+                false
+            }
+        }
+    }
+
+    /// A reconexão do socket: as conversas pedidas vêm de novo, e as que só o WS 63 trouxe saem.
+    pub(crate) async fn recarregar_presentes(&self) {
+        let seguidas: Vec<i64> = trava(&self.interno.seguidas).iter().copied().collect();
+        if self.interno.presentes.atual().keys().any(|id| !seguidas.contains(id)) {
+            self.interno
+                .presentes
+                .alterar(|mapa| mapa.retain(|id, _| seguidas.contains(id)));
+        }
+        for conversa_id in seguidas {
+            self.carregar_presentes(conversa_id).await;
+        }
+    }
+
+    /// O WS 63 `{conversa_id, usuario_id, aberta}`: alguém abriu (ou deixou) uma conversa de que
+    /// participo. O meu (de outro aparelho) não conta: "nesta conversa" é dos outros.
+    pub(crate) fn ao_ver_na_conversa(&self, conversa_id: i64, usuario_id: i64, aberta: bool) {
+        if self.interno.usuario.atual() == Some(usuario_id) {
+            return;
+        }
+        let ja_esta = self
+            .interno
+            .presentes
+            .atual()
+            .get(&conversa_id)
+            .is_some_and(|quem| quem.contains(&usuario_id));
+        if ja_esta == aberta {
+            return;
+        }
+        self.interno.presentes.alterar(|mapa| {
+            let quem = mapa.entry(conversa_id).or_default();
+            if aberta {
+                quem.insert(usuario_id);
+            } else {
+                quem.remove(&usuario_id);
+            }
+        });
     }
 
     /// Usuário → estado e "visto por último" (quem não está aqui está offline).
@@ -208,5 +286,11 @@ impl PresencaRepositorio {
         self.interno.presencas.definir(HashMap::new());
         self.interno.digitando.definir(HashMap::new());
         self.interno.gravando.definir(HashMap::new());
+        self.interno.presentes.definir(HashMap::new());
+        trava(&self.interno.seguidas).clear();
     }
+}
+
+fn trava<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }

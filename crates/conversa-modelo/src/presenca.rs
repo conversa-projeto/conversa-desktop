@@ -2,11 +2,13 @@
 //! - **a dos contatos:** ativo, ausente ou offline, e o "visto por último". Vem da lista (`GET
 //!   /contatos/presenca`) e de cada WS 60 ([`PresencaContato::do_status`], 2.15);
 //! - **a minha:** o WS 63 que o app manda ([`MinhaPresenca::de`], 2.16), com a janela, a sessão do
-//!   Windows, a conversa aberta e o tempo parado.
+//!   Windows, a conversa aberta e o tempo parado;
+//! - **o subtítulo da conversa direta** ([`subtitulo_presenca`], 2.21; W `ChatHeader.vue`): "nesta
+//!   conversa", "ativo agora", "ausente" e o "visto por último".
 
 use std::time::Duration;
 
-use time::OffsetDateTime;
+use time::{OffsetDateTime, UtcOffset};
 
 /// Sem teclado nem mouse por isso, a pessoa está parada: ausente para os outros, ainda com a
 /// conversa aberta (o `TEMPO_OCIOSO_MS` do web, `17c49a4`; o `TEMPO_PARADO_MS` do Kotlin).
@@ -104,11 +106,224 @@ impl MinhaPresenca {
     }
 }
 
+/// Um "visto por último …" (≈ K `VistoPorUltimo`): sozinho (offline) ou depois do "ausente" e do
+/// "nesta conversa" (" · "). A data e a hora já vão no fuso local, em pt-BR.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VistoPorUltimo {
+    /// "visto por último hoje às HH:MM".
+    Hoje { hora: String },
+    /// "visto por último ontem às HH:MM".
+    Ontem { hora: String },
+    /// "visto por último em dd/MM às HH:MM" (`dd/MM/aaaa` se não for deste ano).
+    Em { data: String, hora: String },
+}
+
+/// O subtítulo da conversa direta, na ordem do web (`ChatHeader.vue`; ≈ K `SubtituloPresenca`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SubtituloPresenca {
+    /// A outra pessoa está com esta conversa aberta; ausente, vem também o "visto por último"
+    /// (web `17c49a4`).
+    NestaConversa(Option<VistoPorUltimo>),
+    AtivoAgora,
+    /// "ausente", com o "visto por último" quando se sabe (web `17c49a4`).
+    Ausente(Option<VistoPorUltimo>),
+    /// Offline, com o "visto por último".
+    Visto(VistoPorUltimo),
+    /// Offline sem o "visto por último" (ou escondido), ou sem presença: nada.
+    Nenhum,
+}
+
+/// O subtítulo da direta com a pessoa de `presenca` (`None`: offline). `fuso` dá o deslocamento
+/// local de cada instante (o do sistema no app, `conversa_registro::fuso_local`): o "visto por
+/// último" vai no fuso do dia em que foi, e o "hoje" no de `agora`.
+pub fn subtitulo_presenca(
+    presenca: Option<&PresencaContato>,
+    nesta_conversa: bool,
+    agora: OffsetDateTime,
+    fuso: impl Fn(OffsetDateTime) -> UtcOffset,
+) -> SubtituloPresenca {
+    let visto = presenca
+        .and_then(|p| p.visto_em)
+        .map(|visto| visto_por_ultimo(visto, agora, &fuso));
+    let ausente = presenca.is_some_and(|p| p.estado == EstadoPresenca::Ausente);
+    if nesta_conversa {
+        // Ativa na conversa: só "nesta conversa", mesmo com o visto de uma saída anterior.
+        return SubtituloPresenca::NestaConversa(visto.filter(|_| ausente));
+    }
+    match presenca.map(|p| p.estado) {
+        Some(EstadoPresenca::Ativo) => SubtituloPresenca::AtivoAgora,
+        Some(EstadoPresenca::Ausente) => SubtituloPresenca::Ausente(visto),
+        _ => visto.map_or(SubtituloPresenca::Nenhum, SubtituloPresenca::Visto),
+    }
+}
+
+/// O "visto por último" de `visto`, pela **data** local dele e a de `agora` (como o Kotlin).
+fn visto_por_ultimo(
+    visto: OffsetDateTime,
+    agora: OffsetDateTime,
+    fuso: &impl Fn(OffsetDateTime) -> UtcOffset,
+) -> VistoPorUltimo {
+    let momento = visto.to_offset(fuso(visto));
+    let hoje = agora.to_offset(fuso(agora)).date();
+    let dia = momento.date();
+    let hora = format!("{:02}:{:02}", momento.hour(), momento.minute());
+    if dia == hoje {
+        VistoPorUltimo::Hoje { hora }
+    } else if hoje.previous_day() == Some(dia) {
+        VistoPorUltimo::Ontem { hora }
+    } else {
+        let dia_e_mes = format!("{:02}/{:02}", dia.day(), u8::from(dia.month()));
+        let data = if dia.year() == hoje.year() {
+            dia_e_mes
+        } else {
+            format!("{dia_e_mes}/{}", dia.year())
+        };
+        VistoPorUltimo::Em { data, hora }
+    }
+}
+
 #[cfg(test)]
 mod testes {
-    use time::macros::datetime;
+    use time::macros::{datetime, offset};
 
     use super::*;
+
+    /// São Paulo (sem horário de verão desde 2019), como o teste do Kotlin.
+    fn sao_paulo(_: OffsetDateTime) -> UtcOffset {
+        offset!(-3)
+    }
+
+    /// 12:00 em São Paulo.
+    const AGORA: OffsetDateTime = datetime!(2026-10-15 15:00 UTC);
+
+    fn contato(estado: EstadoPresenca, visto_em: Option<OffsetDateTime>) -> PresencaContato {
+        PresencaContato { estado, visto_em }
+    }
+
+    #[test]
+    fn nesta_conversa_vem_antes_do_estado_e_depois_ativo_e_ausente() {
+        let ativo = contato(EstadoPresenca::Ativo, None);
+        assert_eq!(
+            subtitulo_presenca(Some(&ativo), true, AGORA, sao_paulo),
+            SubtituloPresenca::NestaConversa(None)
+        );
+        assert_eq!(
+            subtitulo_presenca(Some(&ativo), false, AGORA, sao_paulo),
+            SubtituloPresenca::AtivoAgora
+        );
+        assert_eq!(
+            subtitulo_presenca(Some(&contato(EstadoPresenca::Ausente, None)), false, AGORA, sao_paulo),
+            SubtituloPresenca::Ausente(None)
+        );
+    }
+
+    #[test]
+    fn ausente_e_nesta_conversa_com_a_pessoa_ausente_levam_o_visto_por_ultimo() {
+        // 11:05 em São Paulo.
+        let visto = Some(datetime!(2026-10-15 14:05 UTC));
+        let hoje = VistoPorUltimo::Hoje { hora: "11:05".into() };
+        let ausente = contato(EstadoPresenca::Ausente, visto);
+        assert_eq!(
+            subtitulo_presenca(Some(&ausente), false, AGORA, sao_paulo),
+            SubtituloPresenca::Ausente(Some(hoje.clone()))
+        );
+        assert_eq!(
+            subtitulo_presenca(Some(&ausente), true, AGORA, sao_paulo),
+            SubtituloPresenca::NestaConversa(Some(hoje))
+        );
+        assert_eq!(
+            subtitulo_presenca(Some(&contato(EstadoPresenca::Ativo, visto)), true, AGORA, sao_paulo),
+            SubtituloPresenca::NestaConversa(None),
+            "ativa na conversa: só \"nesta conversa\", mesmo com o visto de uma saída anterior"
+        );
+    }
+
+    #[test]
+    fn offline_mostra_o_visto_por_ultimo_de_hoje_de_ontem_e_com_a_data_no_fuso_local() {
+        let visto = |instante| {
+            subtitulo_presenca(
+                Some(&contato(EstadoPresenca::Offline, Some(instante))),
+                false,
+                AGORA,
+                sao_paulo,
+            )
+        };
+        let hora = |h: &str| h.to_string();
+        assert_eq!(
+            visto(datetime!(2026-10-15 13:05 UTC)),
+            SubtituloPresenca::Visto(VistoPorUltimo::Hoje { hora: hora("10:05") })
+        );
+        assert_eq!(
+            visto(datetime!(2026-10-15 01:30 UTC)),
+            SubtituloPresenca::Visto(VistoPorUltimo::Ontem { hora: hora("22:30") }),
+            "01:30 UTC do dia 15 ainda é dia 14 em São Paulo: ontem"
+        );
+        assert_eq!(
+            visto(datetime!(2026-10-10 12:00 UTC)),
+            SubtituloPresenca::Visto(VistoPorUltimo::Em {
+                data: "10/10".into(),
+                hora: hora("09:00")
+            })
+        );
+        assert_eq!(
+            visto(datetime!(2025-12-31 12:00 UTC)),
+            SubtituloPresenca::Visto(VistoPorUltimo::Em {
+                data: "31/12/2025".into(),
+                hora: hora("09:00")
+            })
+        );
+        // 22:00 do dia 15 em São Paulo já é dia 16 em UTC: o "hoje" é o daqui.
+        let noite = datetime!(2026-10-16 01:00 UTC);
+        let offline = contato(EstadoPresenca::Offline, Some(datetime!(2026-10-15 13:05 UTC)));
+        assert_eq!(
+            subtitulo_presenca(Some(&offline), false, noite, sao_paulo),
+            SubtituloPresenca::Visto(VistoPorUltimo::Hoje { hora: hora("10:05") })
+        );
+    }
+
+    #[test]
+    fn o_visto_por_ultimo_vai_no_fuso_do_dia_em_que_foi() {
+        // Um fuso com horário de verão até o dia 14 (-02) e sem ele depois (-03).
+        let com_verao = |instante: OffsetDateTime| {
+            if instante < datetime!(2026-10-14 03:00 UTC) {
+                offset!(-2)
+            } else {
+                offset!(-3)
+            }
+        };
+        let offline = contato(EstadoPresenca::Offline, Some(datetime!(2026-10-13 12:00 UTC)));
+        assert_eq!(
+            subtitulo_presenca(Some(&offline), false, AGORA, com_verao),
+            SubtituloPresenca::Visto(VistoPorUltimo::Em {
+                data: "13/10".into(),
+                hora: "10:00".into()
+            }),
+            "o do dia 13 com o -02 daquele dia"
+        );
+        // 02:30 UTC do dia 15 é 23:30 do dia 14 no -03 de hoje.
+        let ontem = contato(EstadoPresenca::Offline, Some(datetime!(2026-10-15 02:30 UTC)));
+        assert_eq!(
+            subtitulo_presenca(Some(&ontem), false, AGORA, com_verao),
+            SubtituloPresenca::Visto(VistoPorUltimo::Ontem { hora: "23:30".into() })
+        );
+    }
+
+    #[test]
+    fn offline_sem_visto_por_ultimo_ou_sem_presenca_nao_mostra_nada() {
+        assert_eq!(
+            subtitulo_presenca(Some(&contato(EstadoPresenca::Offline, None)), false, AGORA, sao_paulo),
+            SubtituloPresenca::Nenhum
+        );
+        assert_eq!(
+            subtitulo_presenca(None, false, AGORA, sao_paulo),
+            SubtituloPresenca::Nenhum
+        );
+        assert_eq!(
+            subtitulo_presenca(None, true, AGORA, sao_paulo),
+            SubtituloPresenca::NestaConversa(None),
+            "sem presença, mas na conversa"
+        );
+    }
 
     #[test]
     fn a_minha_presenca_pela_janela_pela_sessao_e_pelo_parado() {

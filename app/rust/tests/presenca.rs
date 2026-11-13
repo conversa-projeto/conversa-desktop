@@ -6,9 +6,12 @@
 //!   mostram verde (ativo) e amarelo (ausente); o offline fica sem bolinha;
 //! - a presença vem do `GET /contatos/presenca` de cada conexão e muda a cada WS 60;
 //! - o meu avatar na barra mostra como os outros me veem, com o offline em cinza e a dica "Para os
-//!   outros você aparece ..."; o socket que cai volta o meu para offline (como o web).
+//!   outros você aparece ..."; o socket que cai volta o meu para offline (como o web);
+//! - (2.21, FC-216) os participantes com o grupo aberto têm o "nesta conversa": o começo do `GET
+//!   /conversa/presentes` ao abrir o painel, cada WS 63 do grupo, e o pedido de novo na
+//!   reconexão.
 //!
-//! O cabeçalho da conversa (Etapa 3) ainda não existe: a bolinha dele entra com ele.
+//! O cabeçalho da conversa (Etapa 3) ainda não existe: a bolinha e o subtítulo dele entram com ele.
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -62,10 +65,13 @@ const CONTATOS: &str = r#"[
 ]"#;
 
 /// O servidor falso: a lista da *fixture*, os contatos, o grupo "Projeto" (44) com a Ana, o Bruno
-/// e a Carla, e a presença que o teste muda. O resto da ressincronização volta vazio.
+/// e a Carla, a presença e quem está com o grupo aberto, que o teste muda. O resto da
+/// ressincronização volta vazio.
 struct Servidor {
     http: ServidorHttpFalso,
     presenca: Arc<Mutex<String>>,
+    /// O corpo do `GET /conversa/presentes` do grupo.
+    presentes: Arc<Mutex<String>>,
 }
 
 impl Servidor {
@@ -74,10 +80,15 @@ impl Servidor {
         let presenca = Arc::new(Mutex::new(
             r#"[{"usuario_id":8,"estado":"ativo"},{"usuario_id":10,"estado":"ausente"}]"#.to_string(),
         ));
+        let presentes = Arc::new(Mutex::new("[]".to_string()));
         let conversas = fixtures::ler("conversas-casos.json");
         http.despachar({
             let presenca = Arc::clone(&presenca);
+            let presentes = Arc::clone(&presentes);
             move |r| match (r.metodo.as_str(), r.caminho()) {
+                ("GET", "/api/conversa/presentes") if r.parametro("conversa").as_deref() == Some("44") => {
+                    Some(RespostaFalsa::json(200, &presentes.lock().expect("os presentes")))
+                }
                 ("GET", "/api/cadastro") => Some(RespostaFalsa::json(200, r#"{"aberto":true}"#)),
                 ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, &conversas)),
                 ("GET", "/api/usuario/contatos") => Some(RespostaFalsa::json(200, CONTATOS)),
@@ -93,7 +104,11 @@ impl Servidor {
                 _ => sincronizacao_vazia(r),
             }
         });
-        Self { http, presenca }
+        Self {
+            http,
+            presenca,
+            presentes,
+        }
     }
 }
 
@@ -312,6 +327,38 @@ fn participantes(ui: &Ui, p: &FrmDadosDoGrupoComponents) -> Vec<(String, Option<
         .collect()
 }
 
+/// Os participantes à vista com o "nesta conversa".
+fn nesta_conversa(ui: &Ui, p: &FrmDadosDoGrupoComponents) -> Vec<String> {
+    VirtualList::visible(ui, p.lstMembros.id)
+        .into_iter()
+        .filter_map(|i| {
+            let row = VirtualList::item(ui, p.lstMembros.id, i)?;
+            let aviso = Label {
+                id: ui.find_in(row, "lblNestaConversa")?,
+            };
+            if !aviso.visible(ui) {
+                return None;
+            }
+            Some(
+                Label {
+                    id: ui.find_in(row, "lblParticipante")?,
+                }
+                .text(ui),
+            )
+        })
+        .collect()
+}
+
+/// Deixa a tela andar um pouco, sem esperar nada (para conferir que algo **não** aconteceu).
+fn deixar_andar(ui: &mut Ui) {
+    let inicio = Instant::now();
+    while inicio.elapsed() < Duration::from_millis(400) {
+        ui.process_posted();
+        ui.layout();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
 const SEM_TERMO: [&str; 3] = ["Bruno Lima", "Projeto", "[Arquivadas (1)]"];
 
 #[test]
@@ -431,4 +478,65 @@ fn a_bolinha_segue_a_presenca_na_lista_nos_contatos_no_grupo_e_na_barra() {
         na_conversa(ui, 0)
     );
     assert_eq!(na_barra(ui).0, "offline");
+}
+
+#[test]
+fn quem_esta_com_o_grupo_aberto_aparece_nesta_conversa() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    // O Bruno com o grupo aberto, e eu também, de outro aparelho.
+    *servidor.presentes.lock().expect("os presentes") = "[8, 7]".to_string();
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let principal = abrir_principal(ui);
+    assert!(esperar(ui, |ui| conversas(ui) == SEM_TERMO));
+    let ws = conexao(&rt, &socket);
+
+    // O painel pede quem está com o grupo aberto: o "nesta conversa" só no Bruno, à direita.
+    let p = abrir_o_painel(ui, principal);
+    assert!(
+        esperar(ui, |ui| nesta_conversa(ui, &p) == ["Bruno Lima"]),
+        "nesta conversa: {:?}",
+        nesta_conversa(ui, &p)
+    );
+    let pedidos = servidor.http.recebidas_em("GET", "/api/conversa/presentes");
+    assert_eq!(pedidos.len(), 1);
+    assert_eq!(pedidos[0].parametro("conversa").as_deref(), Some("44"));
+    let linha = VirtualList::item(ui, p.lstMembros.id, 1).expect("a linha do Bruno");
+    let aviso = Label {
+        id: ui.find_in(linha, "lblNestaConversa").expect("o aviso"),
+    };
+    assert_eq!(aviso.text(ui), "nesta conversa");
+
+    // O Bruno deixou o grupo, e a Carla abriu (os WS 63).
+    ws.enviar(r#"{"tipo":63,"conversa_id":44,"usuario_id":8,"aberta":false}"#);
+    ws.enviar(r#"{"tipo":63,"conversa_id":44,"usuario_id":10,"aberta":true}"#);
+    assert!(
+        esperar(ui, |ui| nesta_conversa(ui, &p) == ["Carla Ávila"]),
+        "depois dos 63: {:?}",
+        nesta_conversa(ui, &p)
+    );
+
+    // O 63 de outra conversa não muda o painel.
+    ws.enviar(r#"{"tipo":63,"conversa_id":42,"usuario_id":8,"aberta":true}"#);
+    deixar_andar(ui);
+    assert_eq!(nesta_conversa(ui, &p), ["Carla Ávila"]);
+
+    // Com o socket fora, a Carla saiu: a conexão nova pede de novo.
+    *servidor.presentes.lock().expect("os presentes") = "[]".to_string();
+    ws.cair();
+    let _ws = conexao(&rt, &socket);
+    assert!(
+        esperar(ui, |ui| nesta_conversa(ui, &p).is_empty()),
+        "depois da reconexão: {:?}",
+        nesta_conversa(ui, &p)
+    );
+    let pedidos = servidor.http.recebidas_em("GET", "/api/conversa/presentes");
+    assert!(
+        pedidos.iter().all(|r| r.parametro("conversa").as_deref() == Some("44")),
+        "só o grupo pedido"
+    );
 }

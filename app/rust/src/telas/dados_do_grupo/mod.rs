@@ -18,17 +18,20 @@
 //! - As mensagens (de sucesso e de erro) ficam no painel até a próxima ação, como no web.
 //! - **A bolinha de cada participante** (2.15, FC-213; como o web), eu também: verde (ativo),
 //!   amarela (ausente), nenhuma (offline), da presença do núcleo.
-//! - O "nesta conversa" é da 2.21 (FC-216), a imagem e o emoji da 2.23 (FC-217) e os anexos do
-//!   grupo do FC-809 (Etapa 8).
+//! - **"nesta conversa"** (2.21, FC-216; o " · nesta conversa" do web) em quem está com o grupo
+//!   aberto agora: o `GET /conversa/presentes` ao abrir o painel e os WS 63, pela presença do
+//!   núcleo. No meu, nunca. Fica à direita da linha, e não logo depois do nome, como no web: o
+//!   painel é estreito, e o nome comprido termina em "…" sem empurrar o aviso para fora.
+//! - A imagem e o emoji são da 2.23 (FC-217), e os anexos do grupo do FC-809 (Etapa 8).
 //!
 //! O que mexe nos componentes do form está no [`ligacao`].
 
 pub mod ligacao;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use conversa_dados::{Estado, Eventos, Nucleo};
+use conversa_dados::{Estado, Eventos, Nucleo, PorConversa};
 use conversa_modelo::conversa::{Contato, Conversa, MembroConversa, meu_vinculo};
 use conversa_modelo::lista::contato_combina;
 use conversa_modelo::presenca::PresencaContato;
@@ -50,6 +53,8 @@ pub struct MembroNaTela {
     pub voce: bool,
     /// A bolinha do avatar (2.15).
     pub presenca: Presenca,
+    /// Com o grupo aberto agora (2.21): "nesta conversa". No meu, nunca.
+    pub nesta_conversa: bool,
 }
 
 /// Um contato que pode entrar no grupo.
@@ -167,14 +172,15 @@ pub fn candidatos(contatos: &[Contato], membros: &[MembroConversa], formulario: 
         .collect()
 }
 
-/// O estado da tela a partir do grupo na lista, dos contatos, do formulário, de quem sou eu e da
-/// presença de cada um.
+/// O estado da tela a partir do grupo na lista, dos contatos, do formulário, de quem sou eu, da
+/// presença de cada um e de quem está com o grupo aberto (`presentes`).
 pub fn montar_estado(
     grupo: Option<&Conversa>,
     contatos: &[Contato],
     formulario: &Formulario,
     eu: Option<i64>,
     presencas: &HashMap<i64, PresencaContato>,
+    presentes: &HashSet<i64>,
 ) -> EstadoDoPainel {
     let membros: &[MembroConversa] = match &formulario.carga {
         CargaDosMembros::Pronta(membros) => membros,
@@ -198,11 +204,15 @@ pub fn montar_estado(
         carga: formulario.carga.clone(),
         membros: membros
             .iter()
-            .map(|m| MembroNaTela {
-                usuario_id: m.usuario_id,
-                nome: m.nome.clone(),
-                voce: Some(m.usuario_id) == eu,
-                presenca: Presenca::de(presencas.get(&m.usuario_id)),
+            .map(|m| {
+                let voce = Some(m.usuario_id) == eu;
+                MembroNaTela {
+                    usuario_id: m.usuario_id,
+                    nome: m.nome.clone(),
+                    voce,
+                    presenca: Presenca::de(presencas.get(&m.usuario_id)),
+                    nesta_conversa: !voce && presentes.contains(&m.usuario_id),
+                }
             })
             .collect(),
         adicionar_aberto: formulario.adicionar_aberto,
@@ -257,9 +267,17 @@ impl DadosDoGrupoViewModel {
             vm.formulario.assinar(),
             vm.nucleo.usuario(),
             vm.nucleo.sincronizacao().map(|s| s.presenca().presencas().assinar()),
+            vm.nucleo.sincronizacao().map(|s| s.presenca().presentes().assinar()),
             Arc::clone(&vm.estado),
             Arc::clone(&vm.eventos),
         ));
+        // Quem está com o grupo aberto agora; depois, os WS 63 (2.21).
+        if let Some(sync) = vm.nucleo.sincronizacao() {
+            let presenca = sync.presenca().clone();
+            vm.nucleo.rt().spawn(async move {
+                presenca.carregar_presentes(conversa_id).await;
+            });
+        }
         let ouvir = vm.nucleo.rt().spawn(ouvir_o_socket(
             vm.nucleo.clone(),
             conversa_id,
@@ -493,9 +511,9 @@ async fn ouvir_o_socket(
     }
 }
 
-/// Junta o grupo na lista, os contatos, o formulário, quem sou eu e a presença (`None` sem o
-/// banco), e publica o estado a cada mudança. O grupo que estava na lista e saiu dela manda o
-/// [`EventoDoPainel::Sumiu`], uma vez.
+/// Junta o grupo na lista, os contatos, o formulário, quem sou eu, a presença e quem está com o
+/// grupo aberto (`None` sem o banco), e publica o estado a cada mudança. O grupo que estava na
+/// lista e saiu dela manda o [`EventoDoPainel::Sumiu`], uma vez.
 #[allow(clippy::too_many_arguments, reason = "as fontes do estado, cada uma no seu canal")]
 async fn juntar(
     conversa_id: i64,
@@ -504,6 +522,7 @@ async fn juntar(
     mut formulario: watch::Receiver<Formulario>,
     mut usuario: watch::Receiver<Option<i64>>,
     mut presencas: Option<watch::Receiver<HashMap<i64, PresencaContato>>>,
+    mut presentes: Option<watch::Receiver<PorConversa>>,
     estado: Arc<Estado<EstadoDoPainel>>,
     eventos: Arc<Eventos<EventoDoPainel>>,
 ) {
@@ -531,12 +550,17 @@ async fn juntar(
             .as_mut()
             .map(|p| p.borrow_and_update().clone())
             .unwrap_or_default();
+        let no_grupo = presentes
+            .as_mut()
+            .and_then(|p| p.borrow_and_update().get(&conversa_id).cloned())
+            .unwrap_or_default();
         estado.definir(montar_estado(
             grupo.as_ref(),
             &lista,
             &formulario.borrow_and_update(),
             eu,
             &presenca,
+            &no_grupo,
         ));
         let mudou = tokio::select! {
             r = formulario.changed() => r,
@@ -544,6 +568,7 @@ async fn juntar(
             r = usuario.changed() => r,
             r = mudanca_de(&mut contatos) => r,
             r = mudanca_de(&mut presencas) => r,
+            r = mudanca_de(&mut presentes) => r,
         };
         if mudou.is_err() {
             return;
@@ -642,30 +667,38 @@ mod testes {
                 visto_em: None,
             },
         )]);
-        let estado = montar_estado(None, &contatos, &f, Some(7), &presencas);
+        // O Bruno e eu (de outro aparelho) com o grupo aberto: o "nesta conversa" só no Bruno.
+        let presentes = HashSet::from([7, 8]);
+        let estado = montar_estado(None, &contatos, &f, Some(7), &presencas, &presentes);
         let nomes: Vec<_> = estado
             .membros
             .iter()
-            .map(|m| (m.nome.as_str(), m.voce, m.presenca))
+            .map(|m| (m.nome.as_str(), m.voce, m.presenca, m.nesta_conversa))
             .collect();
         assert_eq!(
             nomes,
             [
-                ("Ana", true, Presenca::Nenhuma),
-                ("Bruno Lima", false, Presenca::Ausente)
+                ("Ana", true, Presenca::Nenhuma, false),
+                ("Bruno Lima", false, Presenca::Ausente, true)
             ]
         );
         assert!(estado.pode_sair);
         assert_eq!(estado.sem_candidatos, Some(SemCandidatos::TodosNoGrupo));
+        let ninguem = HashSet::new();
+        let estado = montar_estado(None, &contatos, &f, Some(7), &presencas, &ninguem);
+        assert!(
+            estado.membros.iter().all(|m| !m.nesta_conversa),
+            "ninguém com o grupo aberto"
+        );
         f.termo = "zé".into();
-        let estado = montar_estado(None, &contatos, &f, Some(7), &presencas);
+        let estado = montar_estado(None, &contatos, &f, Some(7), &presencas, &ninguem);
         assert_eq!(estado.sem_candidatos, Some(SemCandidatos::NenhumEncontrado));
         // Sem mim entre os participantes, não há o que tirar.
-        let estado = montar_estado(None, &contatos, &f, Some(99), &presencas);
+        let estado = montar_estado(None, &contatos, &f, Some(99), &presencas, &ninguem);
         assert!(!estado.pode_sair);
         // Antes de os participantes chegarem, também não.
         f.carga = CargaDosMembros::Carregando;
-        let estado = montar_estado(None, &contatos, &f, Some(7), &presencas);
+        let estado = montar_estado(None, &contatos, &f, Some(7), &presencas, &ninguem);
         assert!(!estado.pode_sair);
         assert!(estado.membros.is_empty());
     }

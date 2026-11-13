@@ -81,6 +81,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-13 · [Etapa 2.18: a faixa "sem conexão em tempo real"](2026-11-13-06-faixa-sem-tempo-real.md) — o socket ligado e sem conectar há 5 s (fora da regra D14) mostra a faixa no alto da janela, com o "Tentar agora", e busca as mensagens novas e as chamadas pendentes a cada 8 s até voltar
 - 2026-11-13 · [Etapa 2.19: a bandeja e o encerramento](2026-11-13-07-bandeja-e-encerramento.md) — o X e o Alt+F4 escondem a janela na bandeja (preferência ligada por padrão), com o aviso da primeira vez; a dica do ícone diz quantas não lidas; só o "Sair do Conversa" fecha o app
 - 2026-11-13 · [Etapa 2.20: as permissões de uso](2026-11-13-08-permissoes-de-uso.md) — o `PermissoesDeUso` no modelo e o `GET /usuario/permissoes` a cada sessão e a cada volta da janela, presas à conta; a lista esconde o "Novo grupo" sem a permissão `grupo`
+- 2026-11-13 · [Etapa 2.21: o "visto por último" e o "nesta conversa"](2026-11-13-09-visto-por-ultimo-e-nesta-conversa.md) — o `subtitulo_presenca` no modelo (no fuso do dia do visto) e quem está com cada conversa aberta no núcleo (`GET /conversa/presentes`, o WS 63 e de novo a cada conexão, sem o meu id); o "nesta conversa" nos participantes do painel do grupo
 
 ## Mensagens (etapa 3)
 _(nada ainda)_

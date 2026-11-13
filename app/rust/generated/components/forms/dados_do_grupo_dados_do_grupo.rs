@@ -35,6 +35,7 @@ pub struct FrmDadosDoGrupo {
     pub lstMembros: VirtualList,
     pub pnlLinhaParticipante: Panel,
     pub lytAvatarParticipante: Layout,
+    pub lblNestaConversa: Label,
     pub lblParticipante: Label,
     pub data: super::dados_do_grupo_dados_do_grupo::Data,
 }
@@ -75,6 +76,7 @@ pub struct FrmDadosDoGrupoComponents {
     pub lstMembros: VirtualList,
     pub pnlLinhaParticipante: Panel,
     pub lytAvatarParticipante: Layout,
+    pub lblNestaConversa: Label,
     pub lblParticipante: Label,
 }
 
@@ -123,6 +125,7 @@ impl FrmDadosDoGrupo {
             lstMembros: VirtualList { id: handles::resolve(ui, root, "lstMembros", "VirtualList", &mut problems) },
             pnlLinhaParticipante: Panel { id: handles::resolve(ui, root, "pnlLinhaParticipante", "Panel", &mut problems) },
             lytAvatarParticipante: Layout { id: handles::resolve(ui, root, "lytAvatarParticipante", "Layout", &mut problems) },
+            lblNestaConversa: Label { id: handles::resolve(ui, root, "lblNestaConversa", "Label", &mut problems) },
             lblParticipante: Label { id: handles::resolve(ui, root, "lblParticipante", "Label", &mut problems) },
             data: Default::default(),
         };
@@ -162,6 +165,7 @@ impl FrmDadosDoGrupo {
             lstMembros: instance.lstMembros,
             pnlLinhaParticipante: instance.pnlLinhaParticipante,
             lytAvatarParticipante: instance.lytAvatarParticipante,
+            lblNestaConversa: instance.lblNestaConversa,
             lblParticipante: instance.lblParticipante,
         }));
         Ok(Box::new(instance))
@@ -252,6 +256,7 @@ impl FrmDadosDoGrupo {
             "lblCandidato" => Some(self.lblCandidato),
             "lblErro" => Some(self.lblErro),
             "lblSucesso" => Some(self.lblSucesso),
+            "lblNestaConversa" => Some(self.lblNestaConversa),
             "lblParticipante" => Some(self.lblParticipante),
             _ => None,
         }

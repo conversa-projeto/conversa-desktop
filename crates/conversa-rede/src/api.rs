@@ -11,8 +11,9 @@ use serde::de::DeserializeOwned;
 use crate::dto::{
     AlterarConversaRequisicao, AlterarDispositivoRequisicao, ArquivadaResposta, ArquivarRequisicao, CadastroDto,
     CadastroRequisicao, ChamadaPendenteDto, ContatoDto, ConversaCriadaDto, ConversaDto, CriarConversaRequisicao,
-    DispositivoDto, FixadasDto, IncluirMembroRequisicao, LoginRequisicao, LoginResposta, MembroDto, MensagemDto,
-    NovaMensagemDto, PresencaContatoDto, QuantidadeDto, RecursosDto, StatusMensagemDto, UsuarioDto, VinculoConversaDto,
+    DispositivoDto, FixadasDto, IdsDto, IncluirMembroRequisicao, LoginRequisicao, LoginResposta, MembroDto,
+    MensagemDto, NovaMensagemDto, PresencaContatoDto, QuantidadeDto, RecursosDto, StatusMensagemDto, UsuarioDto,
+    VinculoConversaDto,
 };
 use crate::erro::{ErroApi, Rota};
 use crate::http::{ClienteHttp, FalhaHttp, Method, Requisicao};
@@ -130,6 +131,15 @@ impl ConversaApi {
     pub async fn membros(&self, conversa_id: i64) -> Result<Vec<MembroDto>, ErroApi> {
         let requisicao = Requisicao::api(Method::GET, "conversa/usuarios").consulta("conversa", conversa_id);
         self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
+    /// `GET /conversa/presentes?conversa=` (§11.9): os **outros** membros com a conversa aberta
+    /// agora, entre os que mostram isso. É o estado inicial; depois, os WS 63. Quem não é membro
+    /// recebe 403.
+    pub async fn presentes(&self, conversa_id: i64) -> Result<Vec<i64>, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "conversa/presentes").consulta("conversa", conversa_id);
+        let IdsDto(ids) = self.json(Rota::Autenticada, Ok(requisicao)).await?;
+        Ok(ids)
     }
 
     /// `PATCH /conversa` (§11, a linha 13 do §4): o nome, a imagem ou o emoji do grupo. Só um

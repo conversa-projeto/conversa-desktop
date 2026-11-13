@@ -297,6 +297,7 @@ impl SyncManager {
             self.sincronizar_mensagens_novas_travado(),
             self.sincronizar_conversas(),
             self.interno.presenca.recarregar_online(),
+            self.interno.presenca.recarregar_presentes(),
             self.interno.atividades.atualizar_novas(),
             self.sincronizar_chamadas_pendentes(),
             self.interno.contatos.atualizar(),
@@ -595,8 +596,17 @@ impl SyncManager {
                     conexao,
                 );
             }
-            // 62 (enquetes) e 67 (pastas) entram com a Etapa 7; o 63 (quem está na conversa) com a
-            // 2.21; o 4 e o 5 (digitando, gravando) com a 3.17; os de chamada, com a Etapa 6.
+            // 63: alguém abriu ou deixou uma conversa de que participo (2.21).
+            EventoSocket::PresencaConversa {
+                conversa_id,
+                usuario_id,
+                aberta,
+            } => self
+                .interno
+                .presenca
+                .ao_ver_na_conversa(conversa_id, usuario_id, aberta),
+            // 62 (enquetes) e 67 (pastas) entram com a Etapa 7; o 4 e o 5 (digitando, gravando)
+            // com a 3.17; os de chamada, com a Etapa 6.
             _ => {}
         }
     }

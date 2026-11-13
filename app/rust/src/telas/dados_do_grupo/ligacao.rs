@@ -286,10 +286,12 @@ pub fn confirmar_a_saida(ui: &mut Ui, form: ComponentId) -> Result<(), aylis::Er
     .map(drop)
 }
 
-/// Preenche a linha do participante: o nome, com "(você)" no meu, e o avatar com a bolinha.
+/// Preenche a linha do participante: o nome, com "(você)" no meu, o "nesta conversa" de quem está
+/// com o grupo aberto (2.21) e o avatar com a bolinha.
 pub(crate) fn preencher_participante(ui: &mut Ui, linha: ComponentId, membro: &MembroNaTela) {
-    let (Some(lbl), Some(avatar_id)) = (
+    let (Some(lbl), Some(nesta_conversa), Some(avatar_id)) = (
         ui.find_in(linha, "lblParticipante"),
+        ui.find_in(linha, "lblNestaConversa"),
         ui.find_in(linha, AVATAR_DO_PARTICIPANTE),
     ) else {
         tracing::warn!("a linha do participante não tem os componentes do modelo");
@@ -301,6 +303,7 @@ pub(crate) fn preencher_participante(ui: &mut Ui, linha: ComponentId, membro: &M
         membro.nome.clone()
     };
     Label { id: lbl }.set_text(ui, nome);
+    Label { id: nesta_conversa }.set_visible(ui, membro.nesta_conversa);
     // A inicial (como o web) e a bolinha (2.15). A foto chega na Etapa 4.
     if let Some(a) = ui.get_mut::<avatar::AvatarConversa>(avatar_id) {
         a.display_name = membro.nome.clone();

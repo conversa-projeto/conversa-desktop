@@ -235,7 +235,8 @@ impl Drop for ServidorHttpFalso {
 
 /// As respostas vazias da ressincronização do `SyncManager` (2.7: com o banco, o núcleo
 /// ressincroniza a cada conexão do socket): nenhuma mensagem nova, nenhuma conversa, ninguém
-/// online, nenhuma atividade, nenhuma chamada tocando e nenhum contato. Para o despachante dos
+/// online, ninguém com a conversa aberta (2.21), nenhuma atividade, nenhuma chamada tocando e
+/// nenhum contato. Para o despachante dos
 /// testes que não são da sincronização, assim os pedidos dela não tomam as respostas da fila:
 /// `servidor.despachar(conversa_testes::sincronizacao_vazia)`. As outras rotas vão para a fila.
 pub fn sincronizacao_vazia(requisicao: &RequisicaoRecebida) -> Option<RespostaFalsa> {
@@ -246,6 +247,7 @@ pub fn sincronizacao_vazia(requisicao: &RequisicaoRecebida) -> Option<RespostaFa
         "/api/mensagens/novas"
         | "/api/conversas"
         | "/api/contatos/presenca"
+        | "/api/conversa/presentes"
         | "/api/chamadas/pendentes"
         | "/api/usuario/contatos" => Some(RespostaFalsa::json(200, "[]")),
         "/api/atividades/novas" => Some(RespostaFalsa::json(200, r#"{"quantidade":0}"#)),
