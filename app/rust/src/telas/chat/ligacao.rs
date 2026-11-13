@@ -20,7 +20,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use aylis::controls::{ScrollAlign, VirtualList};
 use aylis::core::{FontSpec, FontWeight, TextStyle};
 use aylis::prelude::*;
-use conversa_dados::{ListaDeMensagens, Nucleo};
+use conversa_dados::{ListaDeMensagens, Nucleo, PostagemAMostra};
 use conversa_modelo::chamada::TipoChamada;
 use conversa_modelo::chat::{ArranjoDaLinha, RotuloDia, TipoExibicao, classificar_mensagem, formatar_dia, rotulo_dia};
 use conversa_modelo::mensagem::Mensagem;
@@ -244,7 +244,8 @@ pub(crate) fn agendar_as_vistas(ui: &mut Ui, form: ComponentId) {
 
 /// Com a pessoa olhando ([`telas::olhando_para`]: a janela com o foco, não minimizada, o chat à
 /// mostra), as mensagens com o fim à mostra ([`fim_a_mostra`]) que ainda não foram vistas
-/// ([`a_marcar_como_vista`]) vão ao ViewModel. Minimizada, sem foco ou na bandeja, nada vai.
+/// ([`a_marcar_como_vista`]) vão ao ViewModel, e as postagens à mostra com respostas não lidas
+/// ([`PostagemAMostra::da`], 3.12) também. Minimizada, sem foco ou na bandeja, nada vai.
 fn marcar_as_vistas(ui: &mut Ui, form: ComponentId) {
     let Some(c) = FrmChat::components_of(ui, form) else {
         return;
@@ -267,14 +268,13 @@ fn marcar_as_vistas(ui: &mut Ui, form: ComponentId) {
     }
     ui.with_form::<FrmChat>(form, move |frm, _| {
         let eu = frm.data.eu;
-        let ids: Vec<i64> = a_mostra
-            .iter()
-            .filter_map(|&i| frm.data.mensagens.get(i))
-            .filter(|m| a_marcar_como_vista(m, eu))
-            .map(|m| m.id)
-            .collect();
+        let linhas = || a_mostra.iter().filter_map(|&i| frm.data.mensagens.get(i));
+        let ids: Vec<i64> = linhas().filter(|m| a_marcar_como_vista(m, eu)).map(|m| m.id).collect();
+        // A postagem à mostra com respostas não lidas (3.12): as respostas, fora do fluxo.
+        let postagens: Vec<PostagemAMostra> = linhas().filter_map(PostagemAMostra::da).collect();
         if let Some(tela) = &frm.data.tela {
             tela.vm.marcar_vistas(ids);
+            tela.vm.visualizar_postagens(postagens);
         }
     });
 }

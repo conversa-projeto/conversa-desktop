@@ -15,7 +15,9 @@
 //! e de novo a cada escrita nas mensagens: as cargas daqui, a sincronização, o envio.
 //!
 //! As que eu vi ([`MensagensRepositorio::marcar_vistas`], 3.10) vão ao servidor uma por uma, e só
-//! a que ele marcou fica vista no banco.
+//! a que ele marcou fica vista no banco. As respostas das postagens que eu vi
+//! ([`MensagensRepositorio::visualizar_postagens`], 3.12) vão por postagem, e o contador desce pelo
+//! que o servidor marcou.
 
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
@@ -72,6 +74,62 @@ struct Interno {
 struct Vistas {
     geracao: u64,
     ids: HashSet<i64>,
+    /// As postagens com as respostas pedidas como vistas (K `postagensVistas`), pela chave.
+    postagens: HashSet<PostagemAMostra>,
+}
+
+impl Vistas {
+    /// Esquece o que era da conta anterior, se a geração do banco mudou.
+    fn da_geracao(&mut self, geracao: u64) {
+        if self.geracao != geracao {
+            *self = Vistas {
+                geracao,
+                ..Vistas::default()
+            };
+        }
+    }
+}
+
+/// Uma postagem à mostra com respostas que eu não li (3.12, FC-316, MSG-22): o id dela e a
+/// resposta mais recente que a lista conhece. Uma resposta nova muda a chave, e a postagem vai de
+/// novo (K `visualizarPostagem`, o par `postagemId to ultimaResposta`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct PostagemAMostra {
+    pub postagem_id: i64,
+    pub ultima_resposta: i64,
+}
+
+impl PostagemAMostra {
+    /// A da mensagem, se ela é uma postagem do servidor com respostas não lidas (K
+    /// `ChatViewModel.marcarLidas`; W `BolhaPostagem.vue`, `nao_lidas > 0`). Vale para a postagem
+    /// de qualquer pessoa, a minha também: as respostas é que são de outros.
+    pub fn da(mensagem: &Mensagem) -> Option<Self> {
+        let postagem = mensagem.postagem.as_ref()?;
+        (mensagem.id > 0 && postagem.nao_lidas > 0).then(|| Self {
+            postagem_id: mensagem.id,
+            ultima_resposta: postagem.ultimas.iter().map(|r| r.id).max().unwrap_or(0),
+        })
+    }
+}
+
+/// Uma postagem que um [`MensagensRepositorio::visualizar_postagens`] reservou e o servidor ainda
+/// não marcou: sai das [`Vistas`] quando o pedido falha, ou quando ele cai no meio (a tarefa
+/// abortada). Só mexe nas da mesma conta.
+struct ReservaDePostagem {
+    interno: Arc<Interno>,
+    geracao: u64,
+    chave: Option<PostagemAMostra>,
+}
+
+impl Drop for ReservaDePostagem {
+    fn drop(&mut self) {
+        if let Some(chave) = self.chave.take() {
+            let mut vistas = travar(&self.interno.vistas);
+            if vistas.geracao == self.geracao {
+                vistas.postagens.remove(&chave);
+            }
+        }
+    }
 }
 
 /// As mensagens que um [`MensagensRepositorio::marcar_vistas`] reservou e o servidor ainda não
@@ -218,12 +276,7 @@ impl MensagensRepositorio {
         let geracao = banco.geracao();
         let mut reserva = {
             let mut vistas = travar(&self.interno.vistas);
-            if vistas.geracao != geracao {
-                *vistas = Vistas {
-                    geracao,
-                    ids: HashSet::new(),
-                };
-            }
+            vistas.da_geracao(geracao);
             let pendentes: Vec<i64> = ids.into_iter().filter(|&id| id > 0 && vistas.ids.insert(id)).collect();
             Reserva {
                 interno: Arc::clone(&self.interno),
@@ -261,6 +314,80 @@ impl MensagensRepositorio {
             }
             Gravacao::DeOutraConta | Gravacao::Falhou => 0,
         }
+    }
+
+    /// Eu vi as respostas das postagens à mostra na conversa `conversa_id` (3.12, FC-316, MSG-22
+    /// mínimo; K `MensagensRepositorio.visualizarPostagem`; W `BolhaPostagem.vue`). As respostas
+    /// ficam fora do fluxo do chat, mas contam nas não lidas da conversa: sem isto, o contador
+    /// ficava preso. Quem escolhe é a tela, com a regra das vistas (a pessoa olhando, o fim da
+    /// postagem à mostra).
+    ///
+    /// - um `POST /postagem/visualizar` por postagem;
+    /// - a mesma [`PostagemAMostra`] (a postagem e a resposta mais recente) não vai de novo nesta
+    ///   conta, nem com o pedido ainda no ar; uma resposta nova muda a chave e vai;
+    /// - só **depois** da resposta as não lidas da conversa descem, pelas que o servidor marcou, e
+    ///   a postagem é relida (o resumo dela, com as novas zeradas). A que falhou vai de novo no
+    ///   pedido seguinte da tela;
+    /// - a resposta que chega depois de a conta sair não volta ao banco.
+    ///
+    /// Devolve quantas respostas ficaram vistas.
+    pub async fn visualizar_postagens(&self, conversa_id: i64, postagens: Vec<PostagemAMostra>) -> i32 {
+        let banco = &self.interno.banco;
+        let geracao = banco.geracao();
+        let reservas: Vec<ReservaDePostagem> = {
+            let mut vistas = travar(&self.interno.vistas);
+            vistas.da_geracao(geracao);
+            postagens
+                .into_iter()
+                .filter(|p| p.postagem_id > 0 && vistas.postagens.insert(*p))
+                .map(|chave| ReservaDePostagem {
+                    interno: Arc::clone(&self.interno),
+                    geracao,
+                    chave: Some(chave),
+                })
+                .collect()
+        };
+        let mut total = 0;
+        for mut reserva in reservas {
+            let Some(PostagemAMostra { postagem_id, .. }) = reserva.chave else {
+                continue;
+            };
+            let vistas = match self.interno.api.visualizar_postagem(postagem_id).await {
+                Ok(vistas) => vistas.max(0),
+                Err(erro) => {
+                    // A reserva cai aqui: a próxima vez que a tela pedir, vai de novo.
+                    tracing::debug!(conversa_id, postagem_id, %erro, "as respostas da postagem não foram marcadas como vistas");
+                    continue;
+                }
+            };
+            // O servidor marcou: a chave fica, e a mesma não vai de novo.
+            reserva.chave = None;
+            let relida: Vec<_> = match self.interno.api.mensagens(conversa_id, postagem_id, 0, 0).await {
+                Ok(lista) => lista
+                    .into_iter()
+                    .filter(|m| m.id == postagem_id && m.conversa_id == conversa_id)
+                    .map(mensagem_para_entidade)
+                    .collect(),
+                Err(erro) => {
+                    // Só o contador muda; a postagem é relida no próximo WS 64 ou na sincronização.
+                    tracing::debug!(conversa_id, postagem_id, %erro, "a postagem vista não foi relida");
+                    Vec::new()
+                }
+            };
+            let gravacao = no_banco_da_conta(banco, geracao, "a postagem vista", move |b| {
+                b.descontar_nao_lidas(conversa_id, vistas)?;
+                b.salvar_completas(&relida)
+            })
+            .await;
+            match gravacao {
+                Gravacao::Feita(()) => {
+                    tracing::debug!(conversa_id, postagem_id, vistas, "respostas da postagem vistas");
+                    total += vistas;
+                }
+                Gravacao::DeOutraConta | Gravacao::Falhou => {}
+            }
+        }
+        total
     }
 
     /// Um `GET /mensagens` e a gravação no banco (a tela recebe pela releitura). A resposta que

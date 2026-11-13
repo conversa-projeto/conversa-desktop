@@ -13,7 +13,8 @@ use crate::dto::{
     CadastroRequisicao, ChamadaPendenteDto, ContatoDto, ConversaCriadaDto, ConversaDto, CriarConversaRequisicao,
     DispositivoDto, EnviarMensagemRequisicao, FixadasDto, IdsDto, IncluirMembroRequisicao, LoginRequisicao,
     LoginResposta, MarcarStatusRequisicao, MembroDto, MensagemCriadaDto, MensagemDto, NovaMensagemDto,
-    PresencaContatoDto, QuantidadeDto, RecursosDto, StatusMensagemDto, SucessoDto, UsuarioDto, VinculoConversaDto,
+    PresencaContatoDto, QuantidadeDto, RecursosDto, RespostasVistasDto, StatusMensagemDto, SucessoDto, UsuarioDto,
+    VinculoConversaDto, VisualizarPostagemRequisicao,
 };
 use crate::erro::{ErroApi, Rota};
 use crate::http::{ClienteHttp, FalhaHttp, Method, Requisicao};
@@ -238,6 +239,20 @@ impl ConversaApi {
             )
             .await?;
         Ok(())
+    }
+
+    /// `POST /postagem/visualizar` (§10.15): eu vi as respostas da postagem `postagem_id` (elas
+    /// ficam fora do fluxo do chat, mas contam nas não lidas da conversa). Volta quantas o servidor
+    /// marcou agora, que manda o WS 3 aos outros e o WS 61 a mim. O cliente HTTP não repete o POST.
+    pub async fn visualizar_postagem(&self, postagem_id: i64) -> Result<i32, ErroApi> {
+        let corpo = VisualizarPostagemRequisicao { postagem_id };
+        let resposta: RespostasVistasDto = self
+            .json(
+                Rota::Autenticada,
+                Requisicao::api(Method::POST, "postagem/visualizar").json(&corpo),
+            )
+            .await?;
+        Ok(resposta.vistas)
     }
 
     /// `PUT /mensagem` (§10.3): cria a mensagem. Volta a linha crua (o `id`, o `usuario_id`, a

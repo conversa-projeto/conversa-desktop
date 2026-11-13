@@ -53,7 +53,7 @@ use std::sync::Arc;
 
 use conversa_dados::{
     EnvioMensagens, ErroEnvio, Estado, Eventos, ListaDeMensagens, MensagensRepositorio, Nucleo, Observacao, Pagina,
-    PorConversa, RecusaEnvio,
+    PorConversa, PostagemAMostra, RecusaEnvio,
 };
 use conversa_modelo::chamada::TipoChamada;
 pub use conversa_modelo::chat::StatusEntrega;
@@ -891,6 +891,21 @@ impl ChatViewModel {
             let conversa_id = self.conversa_id;
             self.nucleo.rt().spawn(async move {
                 mensagens.marcar_vistas(conversa_id, ids).await;
+            });
+        }
+    }
+
+    /// As postagens com respostas não lidas que a pessoa viu, com a janela ativa (3.12, FC-316):
+    /// as respostas vão ao servidor como vistas, fora da thread da tela, e o contador da conversa
+    /// desce. A tela escolhe com a regra das vistas; a que já foi não vai de novo.
+    pub fn visualizar_postagens(&self, postagens: Vec<PostagemAMostra>) {
+        if postagens.is_empty() {
+            return;
+        }
+        if let Some(mensagens) = self.nucleo.mensagens().cloned() {
+            let conversa_id = self.conversa_id;
+            self.nucleo.rt().spawn(async move {
+                mensagens.visualizar_postagens(conversa_id, postagens).await;
             });
         }
     }
