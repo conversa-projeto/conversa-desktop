@@ -4,7 +4,7 @@
 - **Tipo:** correção
 - **Itens:** TODO 2.4 (linha nova), achado no fecho da Etapa 2 (2.31); FC-202, FC-958; AUT-05, W2
 - **Branch:** `iron`
-- **Commits:** (no commit seguinte)
+- **Commits:** `f2e71ab`
 
 ## Contexto
 No fecho da Etapa 2, o `verificar` falhou uma vez em `app/rust/tests/bandeja.rs`, no `a_dica_da_bandeja_diz_quantas_nao_lidas_e_volta_ao_nome_sem_sessao`: depois do "Sair da conta", a dica do ícone da bandeja ficou "Conversa — 3 mensagens não lidas", quando devia voltar a "Conversa". Rodando sozinho, o teste passava.
