@@ -206,6 +206,7 @@
   "Trocar": "Trocar",
   "Use o endereço que está no certificado ou um certificado que inclua este endereço. No servidor de desenvolvimento, rode de novo o bin/setup-cert.bat com ele.": "Use o endereço que está no certificado ou um certificado que inclua este endereço. No servidor de desenvolvimento, rode de novo o bin/setup-cert.bat com ele.",
   "Usuário": "Usuário",
+  "Usuário #{0}": "Usuário #{0}",
   "Vazio": "Vazio",
   "Você deixa de receber as mensagens deste grupo e só volta se alguém adicionar você de novo.": "Você deixa de receber as mensagens deste grupo e só volta se alguém adicionar você de novo.",
   "Voltar": "Voltar",

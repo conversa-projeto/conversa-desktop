@@ -15,6 +15,7 @@ mod ciclo;
 mod conexao;
 mod contatos;
 mod conversas;
+mod digitando;
 mod envio;
 mod fim;
 mod mapeadores;
@@ -37,6 +38,7 @@ pub use canais::{CAPACIDADE_EVENTOS, Estado, Eventos};
 pub use conexao::{ConexaoTempoReal, ConfigDaConexao};
 pub use contatos::ContatosRepositorio;
 pub use conversas::{AvatarDoGrupo, ConversasRepositorio, ErroDaDireta, ErroDoGrupo};
+pub use digitando::{AvisoDeDigitando, INTERVALO_DOS_AVISOS};
 pub use envio::{ConfigDoEnvio, EnvioMensagens, ErroEnvio, MAX_TENTATIVAS, PacoteEnvio, RecusaEnvio};
 pub use fim::ConfigDoVencimento;
 pub use mensagens::{

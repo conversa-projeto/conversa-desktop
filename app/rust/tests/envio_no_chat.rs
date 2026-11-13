@@ -7,7 +7,9 @@
 //! - o botão de enviar só aparece com texto e manda do mesmo jeito; o clique no campo, ao lado do
 //!   botão, chega ao campo (a camada do botão deixa passar);
 //! - a recusada (o 403 de permissão) mostra o motivo acima do campo e a bolha com "Não enviada",
-//!   "Reenviar" e "Apagar"; o "Reenviar" manda de novo, e o "Apagar" tira a mensagem.
+//!   "Reenviar" e "Apagar"; o "Reenviar" manda de novo, e o "Apagar" tira a mensagem;
+//! - digitar avisa os outros (3.17, ENV-15): o `POST /conversa/digitando` no máximo a cada 2,5 s,
+//!   o último adiado; só espaços e o campo vazio não avisam, e depois do envio o aviso sai na hora.
 
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -126,6 +128,7 @@ impl Servidor {
                     let lista = mensagens.lock().unwrap_or_else(PoisonError::into_inner).clone();
                     Some(RespostaFalsa::json(200, &serde_json::Value::from(lista).to_string()))
                 }
+                ("POST", "/api/conversa/digitando") => Some(RespostaFalsa::json(200, "{}")),
                 ("GET", "/api/cadastro") => Some(RespostaFalsa::json(200, r#"{"aberto":true}"#)),
                 ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, &fixtures::ler("conversas-casos.json"))),
                 ("GET", "/api/usuario/contatos") => Some(RespostaFalsa::json(200, contatos)),
@@ -151,6 +154,15 @@ impl Servidor {
                     .unwrap_or_default()
                     .to_owned()
             })
+            .collect()
+    }
+
+    /// Os corpos dos `POST /conversa/digitando` que chegaram, na ordem.
+    fn avisos_de_digitando(&self) -> Vec<String> {
+        self.http
+            .recebidas_em("POST", "/api/conversa/digitando")
+            .iter()
+            .map(|r| r.corpo_texto().unwrap_or_default().to_owned())
             .collect()
     }
 
@@ -577,6 +589,63 @@ fn enviar_com_a_lista_mais_acima_vai_ate_a_minha() {
             && minha(ui, &c, 40).as_deref() == Some("de volta ao fim")),
         "a lista foi até a minha: {:?}",
         VirtualList::visible(ui, lista)
+    );
+}
+
+#[test]
+fn digitar_avisa_os_outros_no_maximo_a_cada_dois_segundos_e_meio() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir(Modo::Aceitar));
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let (mut app, principal, c) = abrir_o_chat(&nucleo);
+    let ui = &mut app.ui;
+    let quantos = |s: &Servidor| s.avisos_de_digitando().len();
+
+    // Só espaços e o campo que esvazia não avisam.
+    digitar(ui, principal, &c, "   ");
+    c.memMensagem.set_text(ui, "");
+    ui.process_posted();
+    std::thread::sleep(Duration::from_millis(400));
+    assert_eq!(quantos(&servidor), 0, "sem texto, sem aviso");
+
+    // Três teclas seguidas: um aviso na hora; o resto espera a janela de 2,5 s.
+    for letra in ["O", "i", ","] {
+        digitar(ui, principal, &c, letra);
+    }
+    assert_eq!(c.memMensagem.text(ui), "Oi,");
+    assert!(esperar(ui, |_| quantos(&servidor) == 1), "o primeiro aviso, na hora");
+    let primeiro = Instant::now();
+    std::thread::sleep(Duration::from_millis(400));
+    assert_eq!(quantos(&servidor), 1, "o resto espera a janela");
+    // O último não se perde: sai quando a janela fecha.
+    assert!(esperar(ui, |_| quantos(&servidor) == 2), "o adiado sai");
+    assert!(
+        primeiro.elapsed() >= Duration::from_millis(2000),
+        "o segundo só depois da janela: {:?}",
+        primeiro.elapsed()
+    );
+    let segundo = Instant::now();
+
+    // A mensagem vai; a próxima tecla avisa na hora, sem esperar a janela aberta pelo segundo.
+    tecla(ui, principal, Key::Enter, false);
+    assert!(esperar(ui, |_| servidor.enviados() == ["Oi,"]), "a mensagem foi");
+    assert_eq!(quantos(&servidor), 2, "o campo limpo pelo envio não avisa");
+    digitar(ui, principal, &c, "e");
+    assert!(esperar(ui, |_| quantos(&servidor) == 3), "o aviso depois do envio");
+    assert!(
+        segundo.elapsed() < Duration::from_millis(2000),
+        "sem esperar a janela: {:?}",
+        segundo.elapsed()
+    );
+    assert!(
+        servidor
+            .avisos_de_digitando()
+            .iter()
+            .all(|corpo| corpo == r#"{"id":42}"#),
+        "o id da conversa: {:?}",
+        servidor.avisos_de_digitando()
     );
 }
 

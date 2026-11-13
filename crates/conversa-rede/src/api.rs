@@ -6,12 +6,12 @@
 //! rota diz a sua [`Rota`] (autenticada, pública ou o login), que marca as públicas e classifica a
 //! falha como [`ErroApi`] (1.9).
 
-use serde::de::DeserializeOwned;
+use serde::de::{DeserializeOwned, IgnoredAny};
 
 use crate::dto::{
     AlterarConversaRequisicao, AlterarDispositivoRequisicao, ArquivadaResposta, ArquivarRequisicao, CadastroDto,
     CadastroRequisicao, ChamadaPendenteDto, ContatoDto, ConversaCriadaDto, ConversaDto, CriarConversaRequisicao,
-    DispositivoDto, EnviarMensagemRequisicao, FixadasDto, IdsDto, IncluirMembroRequisicao, LoginRequisicao,
+    DispositivoDto, EnviarMensagemRequisicao, FixadasDto, IdDto, IdsDto, IncluirMembroRequisicao, LoginRequisicao,
     LoginResposta, MarcarStatusRequisicao, MembroDto, MensagemCriadaDto, MensagemDto, NovaMensagemDto,
     PresencaContatoDto, QuantidadeDto, RecursosDto, RespostasVistasDto, StatusMensagemDto, SucessoDto, UsuarioDto,
     VinculoConversaDto, VisualizarPostagemRequisicao,
@@ -141,6 +141,19 @@ impl ConversaApi {
         let requisicao = Requisicao::api(Method::GET, "conversa/presentes").consulta("conversa", conversa_id);
         let IdsDto(ids) = self.json(Rota::Autenticada, Ok(requisicao)).await?;
         Ok(ids)
+    }
+
+    /// `POST /conversa/digitando` (§15.3): estou digitando na conversa `conversa_id`, e o servidor
+    /// manda o WS 4 aos outros membros. Não há "parei de digitar": quem recebe expira o aviso.
+    /// Só um membro avisa (403). A resposta é `{}`. O cliente HTTP não repete o POST.
+    pub async fn avisar_digitando(&self, conversa_id: i64) -> Result<(), ErroApi> {
+        self.avisar("conversa/digitando", conversa_id).await
+    }
+
+    /// `POST /conversa/gravando` (§15.3): estou gravando áudio na conversa `conversa_id` (o WS 5
+    /// aos outros membros), como o [`avisar_digitando`](Self::avisar_digitando).
+    pub async fn avisar_gravando(&self, conversa_id: i64) -> Result<(), ErroApi> {
+        self.avisar("conversa/gravando", conversa_id).await
     }
 
     /// `PATCH /conversa` (§11, a linha 13 do §4): o nome, a imagem ou o emoji do grupo. Só um
@@ -295,6 +308,16 @@ impl ConversaApi {
     }
 
     // --- Por baixo ---
+
+    /// O `POST` com `{ "id": conversa_id }` dos avisos de digitando e gravando (a resposta, `{}`,
+    /// não importa).
+    async fn avisar(&self, caminho: &str, conversa_id: i64) -> Result<(), ErroApi> {
+        let corpo = IdDto { id: conversa_id };
+        let _: IgnoredAny = self
+            .json(Rota::Autenticada, Requisicao::api(Method::POST, caminho).json(&corpo))
+            .await?;
+        Ok(())
+    }
 
     /// Envia a requisição de uma rota do tipo `rota` (a pública sem o token) e lê o JSON. A
     /// requisição chega como `Result` porque o corpo JSON pode não montar.

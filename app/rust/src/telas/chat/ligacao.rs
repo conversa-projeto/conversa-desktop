@@ -29,8 +29,8 @@ use conversa_modelo::texto::abre_no_navegador;
 use time::OffsetDateTime;
 
 use super::{
-    AoChegar, AtividadeNaConversa, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada,
-    EstadoDoChat, EventoDoChat, LONGE_DO_FIM, LinhaUltimas, Marcador, MensagensDoChat, MudancaNaLista, PERTO_DO_FIM,
+    AoChegar, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada, EstadoDoChat,
+    EventoDoChat, LONGE_DO_FIM, LinhaUltimas, Marcador, MensagensDoChat, MudancaNaLista, NO_FIM, PERTO_DO_FIM,
     ParteDaBolha, SituacaoDaChamada, StatusEntrega, SubtituloDoChat, Trecho, a_marcar_como_vista, a_ultimas_segura,
     ao_chegar, arranjo_da_linha, bolha_de_chamada, coluna_do_status, comparar_listas, distancia_do_fim, fim_a_mostra,
     hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
@@ -133,19 +133,6 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     ui.extension::<ChatAberto>().0 = Some((form, conversa_id));
     conversas::ligacao::marcar_a_aberta(ui, Some(conversa_id));
     Ok(form)
-}
-
-/// Quem digita e quem grava agora na conversa aberta (o mesmo molde do `definir_sinais` da
-/// lista). Quem manda chega na 3.17 (os WS 4 e 5); até lá, só os testes.
-pub fn definir_atividade(ui: &mut Ui, atividade: AtividadeNaConversa) {
-    let Some((c, _)) = aberto(ui) else {
-        return;
-    };
-    ui.with_form::<FrmChat>(c.form.id, move |frm, _| {
-        if let Some(tela) = &frm.data.tela {
-            tela.vm.definir_atividade(atividade);
-        }
-    });
 }
 
 /// Fecha o chat aberto (o fim da sessão, a conversa que saiu da lista): volta o "Selecione uma
@@ -337,6 +324,7 @@ fn atualizar_a_rolagem(ui: &mut Ui, c: &FrmChatComponents) {
     {
         c.btnNovasMensagens.set_visible(ui, novas);
     }
+    ajustar_o_chip(ui, c);
 }
 
 /// Quantas não lidas a conversa tem agora, pela lista das conversas (o contador do servidor).
@@ -1378,6 +1366,7 @@ fn mostrar_o_subtitulo(ui: &mut Ui, c: &FrmChatComponents, cab: &CabecalhoDoChat
     c.actGravando.set_active(ui, gravando.is_some());
     c.actDigitando.set_visible(ui, digitando.is_some());
     c.actDigitando.set_active(ui, digitando.is_some());
+    mostrar_a_atividade_no_campo(ui, c, gravando.as_deref(), digitando.as_deref());
     let com_texto = gravando.is_some() || digitando.is_some() || nesta_conversa.is_some() || comum.is_some();
     for (rotulo, texto) in [
         (c.lblGravando, gravando),
@@ -1389,6 +1378,63 @@ fn mostrar_o_subtitulo(ui: &mut Ui, c: &FrmChatComponents, cab: &CabecalhoDoChat
         rotulo.set_text(ui, texto.unwrap_or_default());
     }
     c.lytSubtitulo.set_visible(ui, com_texto);
+}
+
+/// Acima do campo, como no web (`MessageInput.vue`, 3.17): a linha na borda de cima do campo, na
+/// cor de quem grava (vence) ou de quem digita, pulsando; e, com o chat no fim, o chip com os
+/// pontinhos e o texto do cabeçalho ([`ajustar_o_chip`]). O form desenha; aqui só se decide.
+fn mostrar_a_atividade_no_campo(ui: &mut Ui, c: &FrmChatComponents, gravando: Option<&str>, digitando: Option<&str>) {
+    let texto = gravando.or(digitando);
+    let com_atividade = texto.is_some();
+    let gravacao = gravando.is_some();
+    if c.lytLinhaAtividade.visible(ui) != com_atividade {
+        c.lytLinhaAtividade.set_visible(ui, com_atividade);
+        // O pulso (em laço) só anda com a linha à mostra: escondida, ela pintaria à toa.
+        if com_atividade {
+            if let Err(erro) = ui.start_animation(c.anmPulsoAtividade.id) {
+                tracing::debug!("o pulso da linha de quem digita não começou: {erro}");
+            }
+        } else {
+            ui.stop_animations(c.lytLinhaAtividade.id);
+        }
+    }
+    c.lytLinhaGravando.set_visible(ui, gravacao);
+    c.lytLinhaDigitando.set_visible(ui, com_atividade && !gravacao);
+    c.actChipGravando.set_visible(ui, gravacao);
+    c.actChipGravando.set_active(ui, gravacao);
+    c.actChipDigitando.set_visible(ui, com_atividade && !gravacao);
+    c.actChipDigitando.set_active(ui, com_atividade && !gravacao);
+    c.lblChipAtividade.set_text(ui, texto.unwrap_or_default());
+    ajustar_o_chip(ui, c);
+}
+
+/// O chip de quem digita ou grava: à mostra com a linha da atividade e o chat no fim ([`NO_FIM`],
+/// como o web), na largura do texto. O `Panel` não encolhe aos filhos (IR-42): a largura soma o
+/// padding do chip, os pontinhos com a margem e o texto, até a largura da área.
+fn ajustar_o_chip(ui: &mut Ui, c: &FrmChatComponents) {
+    let mostrar = c.lytLinhaAtividade.visible(ui) && distancia_da_lista(ui, c) <= NO_FIM;
+    if mostrar {
+        let por_fora = |id: ComponentId, ui: &Ui| ui.control(id).map_or(0.0, |cb| cb.margins().horizontal());
+        let pontos = c.actChipDigitando.width(ui) as f32 + por_fora(c.actChipDigitando.id, ui);
+        let padding = ui
+            .control(c.pnlChipAtividade.id)
+            .map_or(0.0, |cb| cb.padding().horizontal());
+        let texto = ui.preferred_size(c.lblChipAtividade.id).width;
+        let area = ui.control(c.lytAtividadeAcima.id).map_or(0.0, |cb| {
+            (cb.bounds().width - cb.padding().horizontal() - por_fora(c.pnlChipAtividade.id, ui)).max(0.0)
+        });
+        let mut largura = (padding + pontos + texto).ceil();
+        // Antes do primeiro layout, a área não tem largura: sem limite, e a rolagem acerta depois.
+        if area > 0.0 {
+            largura = largura.min(area);
+        }
+        if (c.pnlChipAtividade.width(ui) - f64::from(largura)).abs() >= 0.5 {
+            c.pnlChipAtividade.set_width(ui, f64::from(largura));
+        }
+    }
+    if c.pnlChipAtividade.visible(ui) != mostrar {
+        c.pnlChipAtividade.set_visible(ui, mostrar);
+    }
 }
 
 /// "Digitando..." e "Gravando áudio..." na direta; no grupo, quem (os textos do web, com o

@@ -16,17 +16,20 @@
 //!   conversa que a tela abre (o painel do grupo; o chat, Etapa 3) e cada WS 63 `aberta`. As
 //!   conversas pedidas vêm de novo a cada conexão do socket (o 63 de quem saiu com o socket fora
 //!   não chega); as que só o 63 trouxe saem, porque o começo delas nunca veio.
-//! - Quando chega mensagem numa conversa, quem digitava nela terminou (1.15).
-//!
-//! O resto do Kotlin entra depois: o 4 e o 5 com a expiração do web (3.17).
+//! - **Quem digita e quem grava** (3.17, FC-312, ENV-15, ENV-16): o WS 4 e o WS 5. Não há
+//!   "parei": cada aviso vale a expiração (4 s, a `ConfigSincronizacao`, como o web e o Kotlin), e o
+//!   aviso seguinte da mesma pessoa a recomeça (o bot avisa a cada 3 s enquanto pensa). O meu não
+//!   conta (como o web). Quando chega mensagem numa conversa, quem digitava ou gravava nela
+//!   terminou (1.15).
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::time::Duration;
 
 use conversa_modelo::presenca::{EstadoPresenca, MinhaPresenca, PresencaContato};
 use conversa_rede::{ConversaApi, RealtimeClient};
 use tokio::runtime::Handle;
-use tokio::task::JoinHandle;
+use tokio::task::{AbortHandle, JoinHandle};
 
 use crate::Estado;
 use crate::uso::UsoDoApp;
@@ -41,12 +44,18 @@ pub struct PresencaRepositorio {
 }
 
 struct Interno {
+    rt: Handle,
     api: ConversaApi,
     /// O usuário da sessão (o login põe; Etapa 2).
     usuario: Arc<Estado<Option<i64>>>,
     presencas: Estado<HashMap<i64, PresencaContato>>,
     digitando: Estado<PorConversa>,
     gravando: Estado<PorConversa>,
+    /// Quanto vale cada WS 4 e 5.
+    expiracao: Duration,
+    /// A expiração de cada aviso de digitando e de gravando. Quem mexe no `digitando` e no
+    /// `gravando` segura esta trava, para a expiração velha não apagar o aviso novo.
+    expiracoes: Mutex<Expiracoes>,
     presentes: Estado<PorConversa>,
     /// As conversas cujo `GET /conversa/presentes` a tela pediu: a reconexão pede de novo.
     seguidas: Mutex<HashSet<i64>>,
@@ -55,15 +64,48 @@ struct Interno {
     logado_em: Estado<Option<u64>>,
 }
 
+/// O aviso de alguém: se é a gravação, a conversa e o usuário.
+type Aviso = (bool, i64, i64);
+
+/// As expirações pendentes: cada aviso com o número dele (o que acorda com um número velho não
+/// apaga nada) e a tarefa que espera.
+#[derive(Default)]
+struct Expiracoes {
+    ultimo: u64,
+    pendentes: HashMap<Aviso, (u64, AbortHandle)>,
+}
+
+impl Expiracoes {
+    fn cancelar(&mut self, manter: impl Fn(&Aviso) -> bool) {
+        self.pendentes.retain(|aviso, (_, tarefa)| {
+            let fica = manter(aviso);
+            if !fica {
+                tarefa.abort();
+            }
+            fica
+        });
+    }
+}
+
+impl Drop for Interno {
+    fn drop(&mut self) {
+        trava(&self.expiracoes).cancelar(|_| false);
+    }
+}
+
 impl PresencaRepositorio {
-    pub fn new(api: ConversaApi, usuario: Arc<Estado<Option<i64>>>) -> Self {
+    /// Sobre o runtime `rt`, onde esperam as expirações dos WS 4 e 5 (cada um vale `expiracao`).
+    pub fn new(rt: Handle, api: ConversaApi, usuario: Arc<Estado<Option<i64>>>, expiracao: Duration) -> Self {
         Self {
             interno: Arc::new(Interno {
+                rt,
                 api,
                 usuario,
                 presencas: Estado::default(),
                 digitando: Estado::default(),
                 gravando: Estado::default(),
+                expiracao,
+                expiracoes: Mutex::default(),
                 presentes: Estado::default(),
                 seguidas: Mutex::default(),
                 logado_em: Estado::default(),
@@ -256,8 +298,11 @@ impl PresencaRepositorio {
         }
     }
 
-    /// Chegou mensagem nessa conversa: quem digitava ou gravava terminou (como no web).
+    /// Chegou mensagem nessa conversa: quem digitava ou gravava terminou (como no web), e as
+    /// expirações dela param.
     pub fn limpar_digitando(&self, conversa_id: i64) {
+        let mut expiracoes = trava(&self.interno.expiracoes);
+        expiracoes.cancelar(|&(_, conversa, _)| conversa != conversa_id);
         for mapa in [&self.interno.digitando, &self.interno.gravando] {
             if mapa.atual().contains_key(&conversa_id) {
                 mapa.alterar(|m| {
@@ -267,28 +312,83 @@ impl PresencaRepositorio {
         }
     }
 
-    /// Marca alguém digitando (`gravacao` falso) ou gravando numa conversa. Quem chama é o 4 e o 5
-    /// do socket, com a expiração (3.17).
+    /// Alguém digitando (`gravacao` falso) ou gravando numa conversa (o WS 4 e o 5): fica até a
+    /// expiração, que o aviso seguinte da mesma pessoa recomeça. O meu não conta.
     pub fn marcar(&self, gravacao: bool, conversa_id: i64, usuario_id: i64) {
-        let mapa = if gravacao {
-            &self.interno.gravando
-        } else {
-            &self.interno.digitando
-        };
-        mapa.alterar(|m| {
-            m.entry(conversa_id).or_default().insert(usuario_id);
+        if self.interno.usuario.atual() == Some(usuario_id) {
+            return;
+        }
+        let aviso = (gravacao, conversa_id, usuario_id);
+        let mut expiracoes = trava(&self.interno.expiracoes);
+        let mapa = self.interno.mapa(gravacao);
+        let ja_esta = mapa
+            .atual()
+            .get(&conversa_id)
+            .is_some_and(|quem| quem.contains(&usuario_id));
+        if !ja_esta {
+            mapa.alterar(|m| {
+                m.entry(conversa_id).or_default().insert(usuario_id);
+            });
+        }
+        expiracoes.ultimo += 1;
+        let numero = expiracoes.ultimo;
+        // A tarefa não segura o repositório: solto, ele cancela as que esperam.
+        let interno = Arc::downgrade(&self.interno);
+        let espera = self.interno.expiracao;
+        let tarefa = self.interno.rt.spawn(async move {
+            tokio::time::sleep(espera).await;
+            expirar(&interno, aviso, numero);
         });
+        if let Some((_, antiga)) = expiracoes.pendentes.insert(aviso, (numero, tarefa.abort_handle())) {
+            antiga.abort();
+        }
     }
 
     /// Fim da sessão.
     pub fn limpar(&self) {
         self.interno.logado_em.definir(None);
         self.interno.presencas.definir(HashMap::new());
-        self.interno.digitando.definir(HashMap::new());
-        self.interno.gravando.definir(HashMap::new());
+        {
+            let mut expiracoes = trava(&self.interno.expiracoes);
+            expiracoes.cancelar(|_| false);
+            self.interno.digitando.definir(HashMap::new());
+            self.interno.gravando.definir(HashMap::new());
+        }
         self.interno.presentes.definir(HashMap::new());
         trava(&self.interno.seguidas).clear();
     }
+}
+
+impl Interno {
+    fn mapa(&self, gravacao: bool) -> &Estado<PorConversa> {
+        if gravacao { &self.gravando } else { &self.digitando }
+    }
+}
+
+/// O aviso `numero` venceu: a pessoa sai do mapa, a não ser que um aviso dela tenha chegado depois
+/// (ou a conversa tenha sido limpa, ou a sessão tenha acabado).
+fn expirar(interno: &Weak<Interno>, aviso: Aviso, numero: u64) {
+    let Some(interno) = interno.upgrade() else {
+        return;
+    };
+    let mut expiracoes = trava(&interno.expiracoes);
+    if expiracoes
+        .pendentes
+        .get(&aviso)
+        .is_none_or(|(atual, _)| *atual != numero)
+    {
+        return;
+    }
+    expiracoes.pendentes.remove(&aviso);
+    let (gravacao, conversa_id, usuario_id) = aviso;
+    interno.mapa(gravacao).alterar(|m| {
+        if let Some(quem) = m.get_mut(&conversa_id) {
+            quem.remove(&usuario_id);
+            if quem.is_empty() {
+                m.remove(&conversa_id);
+            }
+        }
+    });
 }
 
 fn trava<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

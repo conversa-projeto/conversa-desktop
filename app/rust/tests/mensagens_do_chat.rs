@@ -824,6 +824,17 @@ fn pasta_das_fotos() -> std::path::PathBuf {
 /// Abre a conversa com as `mensagens` fixas no servidor falso e grava a foto da janela em
 /// `arquivo` (na [`pasta_das_fotos`]).
 fn fotografar(conversa: i64, mensagens: Vec<serde_json::Value>, arquivo: &str) {
+    fotografar_com(conversa, mensagens, arquivo, &[], |_, _| true);
+}
+
+/// O [`fotografar`] com os `eventos` do socket falso antes da foto, que espera o `pronto`.
+fn fotografar_com(
+    conversa: i64,
+    mensagens: Vec<serde_json::Value>,
+    arquivo: &str,
+    eventos: &[&str],
+    pronto: impl Fn(&Ui, &FrmChatComponents) -> bool,
+) {
     let rt = runtime();
     let servidor = rt.block_on(Servidor::subir());
     let quantas_sao = mensagens.len();
@@ -856,6 +867,24 @@ fn fotografar(conversa: i64, mensagens: Vec<serde_json::Value>, arquivo: &str) {
     }
     // A linha não sobra além da bolha (e do separador e do nome): a medida é a do desenho.
     assert_eq!(sobras(&h.ui, &c), [], "as linhas da foto do tamanho das bolhas");
+    if !eventos.is_empty() {
+        let mut ws = rt.block_on(async {
+            tokio::time::timeout(PRAZO, socket.proxima())
+                .await
+                .expect("o socket abre")
+        });
+        let login = rt.block_on(ws.texto());
+        assert!(login.contains(r#""tipo":1"#), "o login do socket: {login}");
+        for evento in eventos {
+            ws.enviar(evento);
+        }
+        assert!(esperar(&mut h.ui, |ui| pronto(ui, &c)), "a tela com os eventos");
+        for _ in 0..10 {
+            h.ui.process_posted();
+            h.settle();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
     let png = h.render_png_scaled(1.5).expect("o renderizador fora da tela");
     let pasta = pasta_das_fotos();
     std::fs::create_dir_all(&pasta).expect("a pasta das fotos");
@@ -1019,6 +1048,67 @@ fn fotos_dos_links() {
         })
         .collect();
     fotografar(DIRETA, direta, "chat-links.png");
+}
+
+/// A foto do digitando e do gravando (3.17): o grupo aberto com o Bruno digitando (o nome e os
+/// pontinhos no cabeçalho, os pontinhos na linha do grupo, o chip e a linha azul acima do campo)
+/// e, na linha da direta, os pontinhos vermelhos de quem grava. Os avisos valem 4 s: a foto sai
+/// antes. Não roda com os outros testes.
+#[test]
+#[ignore = "gera a foto em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
+fn fotos_do_digitando() {
+    let agora = time::OffsetDateTime::now_utc().replace_nanosecond(0).expect("agora");
+    let minuto = time::Duration::minutes(1);
+    let grupo = vec![
+        do_grupo(1, 8, "Bruno", agora - minuto * 6, "Pessoal, o relatório saiu?"),
+        do_grupo(2, 7, "Ana", agora - minuto * 4, "Saiu hoje cedo. Já mando o resumo."),
+        do_grupo(3, 8, "Bruno", agora - minuto * 2, "Ótimo, aguardo."),
+    ];
+    fotografar_com(
+        GRUPO,
+        grupo,
+        "chat-digitando.png",
+        &[
+            r#"{"tipo":4,"conversa_id":44,"usuario_id":8}"#,
+            r#"{"tipo":5,"conversa_id":42,"usuario_id":8}"#,
+        ],
+        |ui, c| {
+            c.actDigitando.visible(ui)
+                && c.lblDigitando.text(ui) == "Bruno Lima está digitando..."
+                && c.pnlChipAtividade.visible(ui)
+                && c.lytLinhaDigitando.visible(ui)
+        },
+    );
+}
+
+/// A foto de quem grava na direta (3.17): o cabeçalho, a linha e o chip em vermelho, e a linha
+/// da direta na lista com os pontinhos vermelhos.
+#[test]
+#[ignore = "gera a foto em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
+fn fotos_do_gravando() {
+    let agora = time::OffsetDateTime::now_utc().replace_nanosecond(0).expect("agora");
+    let minuto = time::Duration::minutes(1);
+    let direta = vec![
+        mensagem_em(
+            DIRETA,
+            (1, 8, "Bruno"),
+            agora - minuto * 5,
+            so_texto(1, "Te mando um áudio explicando."),
+        ),
+        mensagem_em(DIRETA, (2, 7, "Ana"), agora - minuto * 3, so_texto(2, "Pode mandar!")),
+    ];
+    fotografar_com(
+        DIRETA,
+        direta,
+        "chat-gravando.png",
+        &[r#"{"tipo":5,"conversa_id":42,"usuario_id":8}"#],
+        |ui, c| {
+            c.actGravando.visible(ui)
+                && c.lblGravando.text(ui) == "Gravando áudio..."
+                && c.pnlChipAtividade.visible(ui)
+                && c.lytLinhaGravando.visible(ui)
+        },
+    );
 }
 
 fn pintar(ui: &mut Ui, id: ComponentId) -> Vec<Op> {

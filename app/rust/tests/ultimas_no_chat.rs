@@ -10,7 +10,9 @@
 //! - com a pessoa olhando perto do fim, a que chega não cria a linha, e a lista vai ao fim;
 //! - longe do fim, o "Ir para o final" aparece, e a que chega fica no "Há novas mensagens"; os
 //!   dois levam ao fim, e o aviso sai com a lista de volta perto do fim;
-//! - a linha à mostra segura a lista quando ir ao fim a tiraria da tela.
+//! - a linha à mostra segura a lista quando ir ao fim a tiraria da tela;
+//! - o chip de quem digita (3.17) só aparece com a lista no fim (até 56 px dele, W
+//!   `usuarioNoFimDoChat`); longe, fica só a linha na borda do campo.
 
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -433,6 +435,43 @@ fn longe_do_fim_o_ir_para_o_final_e_o_ha_novas_mensagens_levam_ao_fim() {
         esperar(ui, |ui| no_fim(ui, &c) && !c.btnNovasMensagens.visible(ui)),
         "perto do fim, o aviso sai"
     );
+}
+
+#[test]
+fn o_chip_de_quem_digita_so_aparece_com_a_lista_no_fim() {
+    let cena = Cena::com((1..=60).map(|id| do_bruno(id, true)).collect());
+    let (mut app, _principal, c) = abrir_o_chat(&cena.nucleo, 60, 59);
+    let ui = &mut app.ui;
+    let lista = c.lstMensagens.id;
+    let presenca = cena.nucleo.sincronizacao().expect("a sincronização").presenca();
+    let chip = |ui: &Ui| c.pnlChipAtividade.visible(ui);
+    let linha = |ui: &Ui| c.lytLinhaAtividade.visible(ui);
+
+    // No fim, o Bruno digitando: a linha e o chip (W `usuarioNoFimDoChat`).
+    presenca.marcar(false, DIRETA, BRUNO);
+    assert!(esperar(ui, |ui| linha(ui) && chip(ui)), "no fim, a linha e o chip");
+    assert_eq!(c.lblChipAtividade.text(ui), "Digitando...");
+    // Lá em cima, só a linha: o chip ficaria por cima de mensagens que não são as últimas.
+    VirtualList::scroll_to_item(ui, lista, 0, ScrollAlign::Start, 0.0);
+    presenca.marcar(false, DIRETA, BRUNO);
+    assert!(
+        esperar(ui, |ui| inteira(ui, &c, 0) && !chip(ui)),
+        "longe do fim, sem o chip"
+    );
+    assert!(linha(ui), "a linha continua");
+    // De volta ao fim, o chip volta.
+    presenca.marcar(false, DIRETA, BRUNO);
+    assert!(ui.click(c.btnIrAoFinal.id), "o clique no \"Ir para o final\"");
+    assert!(esperar(ui, |ui| no_fim(ui, &c) && chip(ui)), "no fim, o chip de novo");
+    // Uns 40 px acima do fim ainda é o fim (o web conta até 56); a uns 120, não.
+    VirtualList::scroll_to_item(ui, lista, 59, ScrollAlign::End, -40.0);
+    presenca.marcar(false, DIRETA, BRUNO);
+    sossegar(ui);
+    assert!(chip(ui), "a 40 px do fim, o chip fica");
+    VirtualList::scroll_to_item(ui, lista, 59, ScrollAlign::End, -120.0);
+    presenca.marcar(false, DIRETA, BRUNO);
+    assert!(esperar(ui, |ui| !chip(ui)), "a 120 px do fim, sem o chip");
+    assert!(linha(ui));
 }
 
 #[test]

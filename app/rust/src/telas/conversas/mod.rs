@@ -8,9 +8,9 @@
 //! - os contatos sem o próprio usuário (o `ContatosRepositorio`, 2.8), para a "Nova conversa";
 //! - o controle da tela: a carga em andamento, o erro dela, as seções abertas e o termo da busca;
 //! - os sinais de cada conversa ([`SinaisDaLista`]: a presença do outro da direta, quem digita e
-//!   quem grava áudio). A presença vem do `PresencaRepositorio` (2.15: a bolinha da direta e a de
-//!   cada contato da "Nova conversa"); o digitando e o gravando chegam na 3.17, e até lá ficam
-//!   vazios.
+//!   quem grava áudio), do `PresencaRepositorio`: a presença (2.15: a bolinha da direta e a de
+//!   cada contato da "Nova conversa") e os WS 4 e 5 (3.17: os pontinhos da linha, e o gravando
+//!   vence o digitando, 2.29).
 //!
 //! Com termo na busca, a lista é uma só (sem as seções, as arquivadas com a etiqueta) e, no fim,
 //! a "Nova conversa": os contatos sem direta que combinam. O clique num deles abre a direta
@@ -28,7 +28,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use conversa_dados::{ErroDaDireta, Estado, Eventos, Nucleo};
+use conversa_dados::{ErroDaDireta, Estado, Eventos, Nucleo, PorConversa};
 use conversa_modelo::conversa::{Contato, Conversa, TipoConversa};
 use conversa_modelo::lista::{
     PreviaConversa, RotuloData, buscar, nao_lidas_na_lista, previa_da_conversa, rotulo_data, separar_secoes,
@@ -69,6 +69,15 @@ pub fn com_a_presenca(mut sinais: SinaisDaLista, presencas: &HashMap<i64, Presen
         if bolinha != Presenca::Nenhuma {
             sinais.presenca.entry(usuario).or_insert(bolinha);
         }
+    }
+    sinais
+}
+
+/// Junta aos `sinais` as conversas em que alguém digita ou grava agora (os WS 4 e 5 da presença,
+/// que nunca têm o meu).
+pub fn com_a_atividade(mut sinais: SinaisDaLista, digitando: &PorConversa, gravando: &PorConversa) -> SinaisDaLista {
+    for (conversas, quem) in [(&mut sinais.digitando, digitando), (&mut sinais.gravando, gravando)] {
+        conversas.extend(quem.iter().filter(|(_, ids)| !ids.is_empty()).map(|(id, _)| *id));
     }
     sinais
 }
@@ -341,6 +350,8 @@ impl ConversasViewModel {
         // conversa" fica vazia, e a lista, sem as bolinhas.
         let contatos = nucleo.contatos().map(|c| c.assinar_outros());
         let presencas = nucleo.sincronizacao().map(|s| s.presenca().presencas().assinar());
+        let digitando = nucleo.sincronizacao().map(|s| s.presenca().digitando().assinar());
+        let gravando = nucleo.sincronizacao().map(|s| s.presenca().gravando().assinar());
         let juntar = nucleo
             .rt()
             .spawn(juntar(
@@ -349,6 +360,8 @@ impl ConversasViewModel {
                     carregada: nucleo.conversas().assinar_carregada(),
                     contatos,
                     presencas,
+                    digitando,
+                    gravando,
                     controle: controle.assinar(),
                     sinais: sinais.assinar(),
                 },
@@ -534,6 +547,9 @@ struct Entradas {
     contatos: Option<watch::Receiver<Vec<Contato>>>,
     /// A presença do núcleo (`None` sem o banco).
     presencas: Option<watch::Receiver<HashMap<i64, PresencaContato>>>,
+    /// Quem digita e quem grava em cada conversa (`None` sem o banco).
+    digitando: Option<watch::Receiver<PorConversa>>,
+    gravando: Option<watch::Receiver<PorConversa>>,
     controle: watch::Receiver<ControleDaLista>,
     sinais: watch::Receiver<SinaisDaLista>,
 }
@@ -551,6 +567,12 @@ async fn juntar(mut e: Entradas, estado: Arc<Estado<EstadoDaLista>>) {
             Some(presencas) => com_a_presenca(manuais, &presencas.borrow_and_update()),
             None => manuais,
         };
+        let sinais = match (e.digitando.as_mut(), e.gravando.as_mut()) {
+            (Some(digitando), Some(gravando)) => {
+                com_a_atividade(sinais, &digitando.borrow_and_update(), &gravando.borrow_and_update())
+            }
+            _ => sinais,
+        };
         let novo = montar_estado(
             &e.conversas.borrow_and_update(),
             &contatos,
@@ -565,6 +587,8 @@ async fn juntar(mut e: Entradas, estado: Arc<Estado<EstadoDaLista>>) {
             r = e.carregada.changed() => r,
             r = mudanca_de(&mut e.contatos) => r,
             r = mudanca_de(&mut e.presencas) => r,
+            r = mudanca_de(&mut e.digitando) => r,
+            r = mudanca_de(&mut e.gravando) => r,
             r = e.controle.changed() => r,
             r = e.sinais.changed() => r,
         };
@@ -852,6 +876,34 @@ mod testes {
         );
         assert!(sinais.digitando.contains(&42), "o resto dos sinais fica");
         assert_eq!(Presenca::de(None), Presenca::Nenhuma, "quem não está no núcleo");
+    }
+
+    #[test]
+    fn quem_digita_e_quem_grava_viram_os_pontinhos_da_conversa() {
+        let por_conversa = |itens: &[(i64, &[i64])]| -> PorConversa {
+            itens
+                .iter()
+                .map(|(conversa, quem)| (*conversa, quem.iter().copied().collect()))
+                .collect()
+        };
+        let mut manuais = SinaisDaLista::default();
+        manuais.digitando.insert(50);
+        let sinais = com_a_atividade(
+            manuais,
+            &por_conversa(&[(42, &[8, 9]), (44, &[]), (46, &[8])]),
+            &por_conversa(&[(46, &[9]), (48, &[10])]),
+        );
+        assert_eq!(
+            sinais.digitando,
+            HashSet::from([42, 46, 50]),
+            "a conversa sem ninguém não conta"
+        );
+        assert_eq!(sinais.gravando, HashSet::from([46, 48]));
+        // Na linha, o gravando vence o digitando (2.29, ENV-16).
+        let item = item_da_conversa(&conversa(46, 0), &sinais, AGORA);
+        assert!(item.gravando && !item.digitando);
+        let item = item_da_conversa(&conversa(42, 0), &sinais, AGORA);
+        assert!(item.digitando && !item.gravando);
     }
 
     #[test]

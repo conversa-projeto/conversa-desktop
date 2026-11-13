@@ -168,10 +168,14 @@ impl FrmChat {
         ligacao::ir_ao_fim(ui, self.form.id);
     }
 
-    /// O texto do campo mudou: o botão de enviar aparece ou some (3.9).
+    /// O texto do campo mudou: o botão de enviar aparece ou some (3.9), e os outros sabem que
+    /// estou digitando (3.17; o campo que esvazia não avisa).
     pub fn memMensagem_change(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let Some(c) = FrmChat::components_of(ui, self.form.id) {
             ligacao::campo_mudou(ui, &c);
+            if let Some(tela) = &self.data.tela {
+                tela.vm.ao_digitar(&c.memMensagem.text(ui));
+            }
         }
     }
 

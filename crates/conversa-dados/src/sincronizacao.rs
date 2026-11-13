@@ -15,7 +15,8 @@
 //!
 //! O WS 2 não traz a conversa e pode chegar repetido: é só um gatilho, com *debounce*. O WS 60 vai
 //! direto à presença (2.15), com a conexão em que chegou (o meu diz que o login dela entrou, e a
-//! minha presença vai pelo 63, 2.16), e o socket que cai esquece o meu estado. As pastas abertas
+//! minha presença vai pelo 63, 2.16), e o socket que cai esquece o meu estado. O 4 e o 5 (quem
+//! digita e quem grava) vão à presença, com a expiração (3.17). As pastas abertas
 //! (o 67 e o `recarregarAbertas` do Kotlin) e as enquetes (o 62) entram com a Etapa 7.
 
 use std::collections::{BTreeSet, VecDeque};
@@ -62,6 +63,9 @@ pub struct ConfigSincronizacao {
     /// O WS 66 relê os contatos na hora e de novo depois de tanto tempo (1 s): o servidor avisa
     /// antes de gravar a conta nova (S34), e a primeira leitura pode não a trazer.
     pub segunda_leitura_dos_contatos: Duration,
+    /// Quanto vale cada WS 4 e 5 (digitando, gravando): não há "parei", e o aviso some sozinho
+    /// depois de tanto tempo sem outro (4 s, como o web e o Kotlin; 3.17).
+    pub expiracao_da_atividade: Duration,
 }
 
 impl Default for ConfigSincronizacao {
@@ -69,6 +73,7 @@ impl Default for ConfigSincronizacao {
         Self {
             espera_do_gatilho: Duration::from_millis(300),
             segunda_leitura_dos_contatos: Duration::from_secs(1),
+            expiracao_da_atividade: Duration::from_secs(4),
         }
     }
 }
@@ -151,7 +156,12 @@ impl SyncManager {
         let (gatilho, espera) = mpsc::channel(1);
         Self {
             interno: Arc::new(Interno {
-                presenca: PresencaRepositorio::new(api.clone(), Arc::clone(&usuario)),
+                presenca: PresencaRepositorio::new(
+                    rt.clone(),
+                    api.clone(),
+                    Arc::clone(&usuario),
+                    config.expiracao_da_atividade,
+                ),
                 contatos: ContatosRepositorio::new(api.clone(), Arc::clone(&banco), Arc::clone(&usuario)),
                 atividades: AtividadesRepositorio::new(api.clone()),
                 rt,
@@ -664,8 +674,17 @@ impl SyncManager {
                 .interno
                 .presenca
                 .ao_ver_na_conversa(conversa_id, usuario_id, aberta),
-            // 62 (enquetes) e 67 (pastas) entram com a Etapa 7; o 4 e o 5 (digitando, gravando)
-            // com a 3.17; os de chamada, com a Etapa 6.
+            // 4 e 5: alguém (ou um bot, a cada 3 s enquanto pensa) digitando ou gravando, até a
+            // expiração ou a próxima mensagem da conversa (3.17).
+            EventoSocket::Digitando {
+                conversa_id,
+                usuario_id,
+            } => self.interno.presenca.marcar(false, conversa_id, usuario_id),
+            EventoSocket::GravandoAudio {
+                conversa_id,
+                usuario_id,
+            } => self.interno.presenca.marcar(true, conversa_id, usuario_id),
+            // 62 (enquetes) e 67 (pastas) entram com a Etapa 7; os de chamada, com a Etapa 6.
             _ => {}
         }
     }

@@ -1,4 +1,4 @@
-# 09 — Pendências do Iron para o Conversa (IR-01 … IR-41)
+# 09 — Pendências do Iron para o Conversa (IR-01 … IR-43)
 
 **Data:** 2026-11-08 · **Base:** doc 04 desta pasta e `apoio/I1`–`I4` · **Iron:** `db6f961`.
 **Decisão do responsável (2026-11-08):** o que faltar no Iron pode ser feito **no próprio Iron**, sempre numa worktree nova: `C:\Users\danie\Desktop\GIT\iron-conversa` (branch `iron-conversa`, criada em 2026-11-08 a partir do `db6f961`). A árvore principal do Iron (`C:\Users\danie\Desktop\GIT\iron`) não é tocada: outras sessões trabalham lá.
@@ -74,6 +74,8 @@
 | IR-39 🆕 | A `VirtualList` não anima a rolagem: o `scroll_to_item` salta (o web rola animado no "Ir para o final" e no "Há novas mensagens") | P3 | `aylis-controls-base` (`recycler.rs`) | — (contorno pronto na 3.15) | o salto, sem animação (registro `2026-11-13-37`) |
 | IR-40 🆕 | O `auto_size` do `Button` não mede a largura encaixado em cima ou embaixo com `self_align` (a faixa fica com a largura declarada): o botão no meio da faixa não acompanha o texto | P3 | `aylis-core` (`layout.rs`, o `auto_size` dos filhos e o `band_width`) | — (contorno pronto na 3.15) | a largura do "Há novas mensagens" no form (196), com o teste conferindo que o texto e a seta cabem (registro `2026-11-13-37`) |
 | IR-41 🆕 | O `Markdown` troca o cursor sozinho ao passar o mouse: fora do *link* e do texto selecionável, volta à seta, e o `cursor` do controle (ou o do pai) não vale | P3 | `aylis-markdown` (`lib.rs`, o `pointer_move`) | — (só visual) | nenhum: sobre o texto revelado da oculta, a seta no lugar da mão (registro `2026-11-13-38`) |
+| IR-42 🆕 | O `Panel` (e o `Layout`) não encolhe à largura dos filhos: o `auto_size` de um contêiner só dá a altura | P3 | `aylis-core` (`layout.rs`, o `auto_width`), `aylis-controls-base` (`basic.rs`, o `Rectangle`/`Panel`) | — (contorno pronto na 3.17) | a largura do chip de quem digita sai do código: o padding, os pontinhos e o `preferred_size` do texto (`ajustar_o_chip`, registro `2026-11-13-39`) |
+| IR-43 🆕 | A sombra do tema (`shadows`) só aceita a cor em hex: nem um nome da paleta nem `nome/NN` | P3 | `aylis-json` (`theme.rs`, o `shadow`) | — (só visual) | nenhum: a linha de quem digita fica sem o brilho do web (o `box-shadow` azul ou vermelho), para não pôr cor solta no tema (registro `2026-11-13-39`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -277,6 +279,19 @@ Achado na 3.16 (registro `2026-11-13-38`). Nada bloqueia: é só o cursor.
 - O `pointer_move` do `Markdown` (`aylis-markdown`, `lib.rs`) escolhe o cursor sozinho: a mão no *link*, o de texto sobre o texto selecionável e, no resto, a seta (`CursorShape::Default`), por cima do `cursor` que o form deu ao controle.
 - **Pronto quando:** fora do *link* e do texto selecionável, o `Markdown` usa o `cursor` declarado nele (o padrão continua a seta); o app põe `"cursor": "pointer"` no `mdReveladaOutro` e no `mdReveladaPropria`.
 
+### IR-42 · P3 · Contêiner na largura dos filhos 🆕 (TODO 3.17, 2026-11-13)
+Achado na 3.17 (registro `2026-11-13-39`).
+- O chip de quem digita, acima do campo (W `MessageInput.vue`), é um `Panel` com os pontinhos e o texto, e no web ele tem a largura do conteúdo.
+- O `auto_size` do Aylis mede a largura só dos controles que se medem (o `Label`, o `Button`); num contêiner, ele só soma a altura dos filhos encaixados em cima e embaixo.
+- **Contorno:** o `ajustar_o_chip` (`app/rust/src/telas/chat/ligacao.rs`) soma o padding do chip, os pontinhos com a margem e o `preferred_size` do texto, até a largura da faixa.
+- **Pronto quando:** um `Panel` ou `Layout` com `auto_size`, encaixado à esquerda, à direita, solto ou com `self_align`, fica com a largura dos filhos encaixados à esquerda e à direita (mais o do meio, com a largura que ele mede) e o padding. O app tira o `ajustar_o_chip` e põe `auto_size` no `pnlChipAtividade`.
+
+### IR-43 · P3 · Sombra do tema com a cor da paleta 🆕 (TODO 3.17, 2026-11-13)
+Achado na 3.17 (registro `2026-11-13-39`). Só visual.
+- No web, a linha de quem digita, na borda do campo, tem um brilho (`box-shadow` em três camadas, na cor primária ou na de perigo, de 40% a 8%).
+- As cores do app vêm só da paleta (`docs/design/cores.md`), mas a sombra do tema só aceita a cor em hex (`aylis-json`, `theme.rs`, o `shadow`). Por isso a linha ficou sem o brilho, só com a cor e o pulso.
+- **Pronto quando:** a `color` de uma sombra do tema aceita um nome da paleta e o `nome/NN` (como as cores dos estilos, pelo `resolve_in`), e a sombra de um controle pode ter o `spread`. O app ganha as sombras `brilho_digitando` e `brilho_gravando` no tema e as põe no meio da linha.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -289,4 +304,4 @@ Achado na 3.16 (registro `2026-11-13-38`). Nada bloqueia: é só o cursor.
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
-9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41.
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43.

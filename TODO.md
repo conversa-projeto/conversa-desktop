@@ -690,6 +690,7 @@
 - [ ] `POST /conversa/digitando {id}` a cada 2,5 s (o último adiado, não perdido) (K `feature/chat` `ChatViewModel.kt`; W `stores/chat.ts`)
 - [ ] WS 4/5 com expiração de 4 s, some quando chega mensagem; textos de grupo do web; bot "digitando" a cada 3 s
 - [ ] Voltar à 2.29 (FC-224, "Gravando áudio…" na lista) e fazer o que esperava este item
+- [ ] 🆕 Acima do campo, como no web (`MessageInput.vue`): a linha na borda de cima do campo, azul ou vermelha, pulsando, e, com o chat no fim (`usuarioNoFimDoChat`, 56 px), o chip com os pontinhos e o texto do cabeçalho; a largura do chip pelo código (IR-42) e a linha sem o brilho (IR-43) (registro `2026-11-13-39`)
 - [ ] **Teste:** testes do *throttle* e da expiração com relógio controlado
 
 ### 3.18 Bolha de postagem com respostas (FC-317, MSG-22, MSG-07)

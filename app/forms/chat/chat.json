@@ -1072,14 +1072,74 @@
       {
         "class": "Panel",
         "name": "pnlCampo",
-        "height": 54,
+        "height": 72,
         "align": "bottom",
         "auto_size": true,
-        "padding": [12, 4, 12, 10],
+        "padding": [12, 2, 12, 10],
         "fill": "fundo",
         "stroke_width": 0,
         "radius": 0,
         "children": [
+          {
+            "class": "Layout",
+            "name": "lytAtividadeAcima",
+            "height": 20,
+            "align": "top",
+            "padding": [0, 0, 0, 2],
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlChipAtividade",
+                "width": 120,
+                "height": 18,
+                "align": "bottom",
+                "self_align": "start",
+                "padding": [8, 4, 8, 4],
+                "fill": "bolha_outro",
+                "stroke_width": 0,
+                "radius": 8,
+                "visible": false,
+                "children": [
+                  {
+                    "class": "ActivityIndicator",
+                    "name": "actChipGravando",
+                    "kind": "dots",
+                    "width": 14,
+                    "align": "left",
+                    "margins": [0, 0, 6, 0],
+                    "accent_color": "gravando_audio",
+                    "active": false,
+                    "visible": false,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "ActivityIndicator",
+                    "name": "actChipDigitando",
+                    "kind": "dots",
+                    "width": 14,
+                    "align": "left",
+                    "margins": [0, 0, 6, 0],
+                    "accent_color": "primaria",
+                    "active": false,
+                    "visible": false,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblChipAtividade",
+                    "text": "",
+                    "align": "client",
+                    "v_align": "center",
+                    "font_size": 10,
+                    "trimming": "character",
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
+          },
           {
             "class": "Banner",
             "name": "bnrErroCampo",
@@ -1141,6 +1201,112 @@
                         "style": "enviar",
                         "visible": false,
                         "on_click": "btnEnviar_click"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytLinhaAtividade",
+                "align": "contents",
+                "visible": false,
+                "hit_test": false,
+                "children": [
+                  {
+                    "class": "FloatAnimation",
+                    "name": "anmPulsoAtividade",
+                    "property": "opacity",
+                    "start_value": 0.4,
+                    "stop_value": 1,
+                    "duration": 1000,
+                    "easing": "in_out_quad",
+                    "auto_reverse": true,
+                    "looping": true
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytLinhaGravando",
+                    "height": 2,
+                    "align": "top",
+                    "visible": false,
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Rectangle",
+                        "name": "rctGravandoInicio",
+                        "width": 96,
+                        "align": "left",
+                        "fill": "gravando_audio/0",
+                        "fill2": "gravando_audio/60",
+                        "gradient_angle": 90,
+                        "stroke_width": 0,
+                        "radius": 0,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Rectangle",
+                        "name": "rctGravandoFim",
+                        "width": 96,
+                        "align": "right",
+                        "fill": "gravando_audio/60",
+                        "fill2": "gravando_audio/0",
+                        "gradient_angle": 90,
+                        "stroke_width": 0,
+                        "radius": 0,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Rectangle",
+                        "name": "rctGravandoMeio",
+                        "align": "client",
+                        "fill": "gravando_audio/60",
+                        "stroke_width": 0,
+                        "radius": 0,
+                        "hit_test": false
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytLinhaDigitando",
+                    "height": 2,
+                    "align": "top",
+                    "visible": false,
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Rectangle",
+                        "name": "rctDigitandoInicio",
+                        "width": 96,
+                        "align": "left",
+                        "fill": "primaria/0",
+                        "fill2": "primaria/60",
+                        "gradient_angle": 90,
+                        "stroke_width": 0,
+                        "radius": 0,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Rectangle",
+                        "name": "rctDigitandoFim",
+                        "width": 96,
+                        "align": "right",
+                        "fill": "primaria/60",
+                        "fill2": "primaria/0",
+                        "gradient_angle": 90,
+                        "stroke_width": 0,
+                        "radius": 0,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Rectangle",
+                        "name": "rctDigitandoMeio",
+                        "align": "client",
+                        "fill": "primaria/60",
+                        "stroke_width": 0,
+                        "radius": 0,
+                        "hit_test": false
                       }
                     ]
                   }

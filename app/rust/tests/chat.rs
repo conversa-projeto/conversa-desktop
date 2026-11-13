@@ -8,7 +8,11 @@
 //! - o grupo: o título, os participantes pelo nome (de novo a cada WS 40 do grupo), o avatar e o
 //!   "Participantes e anexos" abrem o "Dados do grupo";
 //! - a direta: a bolinha e a presença do outro ("ativo agora", "ausente", "nesta conversa" pelo
-//!   `GET /conversa/presentes` e pelo WS 63); quem digita e quem grava vencem a presença;
+//!   `GET /conversa/presentes` e pelo WS 63); quem digita e quem grava (os WS 4 e 5, 3.17) vencem a
+//!   presença até a expiração; no grupo, pelo nome (o do contato, o do participante ou "Usuário
+//!   #id"), sem o meu; na lista, os pontinhos da conversa, e o gravando vence (2.29); acima do
+//!   campo, como no web, a linha na borda (azul ou vermelha, pulsando no relógio da tela e parada
+//!   sem ninguém) e o chip com os pontinhos e o mesmo texto, na largura dele;
 //! - as chamadas seguem as permissões e somem na direta com bot, que tem a pílula "Bot"; os botões
 //!   das Etapas 6 e 7 ficam à mostra, travados;
 //! - a direta que a "Nova conversa" criou abre;
@@ -24,7 +28,6 @@ use conversa::componentes::avatar::AvatarConversa;
 use conversa::generated::{
     FrmChat, FrmChatComponents, FrmConversas, FrmConversasComponents, FrmPrincipal, Label, Panel,
 };
-use conversa::telas::chat::AtividadeNaConversa;
 use conversa::telas::chat::ligacao as chat;
 use conversa::telas::dados_do_grupo::ligacao as grupo;
 use conversa_banco::Banco;
@@ -419,6 +422,37 @@ fn subtitulo(ui: &Ui, c: &FrmChatComponents) -> String {
     .join(" + ")
 }
 
+/// Acima do campo (3.17): a linha (`linha digitando` ou `linha gravando`) e, com o chip à mostra,
+/// os pontinhos dele, que andam, e o texto (`chip gravando: ...`); vazio sem a linha.
+fn acima_do_campo(ui: &Ui, c: &FrmChatComponents) -> String {
+    if !c.lytLinhaAtividade.visible(ui) {
+        return String::new();
+    }
+    let mut partes = Vec::new();
+    for (linha, nome) in [(c.lytLinhaGravando, "gravando"), (c.lytLinhaDigitando, "digitando")] {
+        if linha.visible(ui) {
+            partes.push(format!("linha {nome}"));
+        }
+    }
+    if c.pnlChipAtividade.visible(ui) {
+        for (pontos, nome) in [(c.actChipGravando, "gravando"), (c.actChipDigitando, "digitando")] {
+            if pontos.visible(ui) && pontos.active(ui) {
+                partes.push(format!("chip {nome}: {}", c.lblChipAtividade.text(ui)));
+            }
+        }
+    }
+    partes.join(" + ")
+}
+
+/// O chip na largura do texto: o texto inteiro à mostra, e o chip bem menor que a área.
+fn chip_na_largura_do_texto(ui: &Ui, c: &FrmChatComponents) -> bool {
+    let texto = ui.preferred_size(c.lblChipAtividade.id).width;
+    let rotulo = ui.control(c.lblChipAtividade.id).map_or(0.0, |cb| cb.bounds().width);
+    let chip = c.pnlChipAtividade.width(ui) as f32;
+    let area = c.lytAtividadeAcima.width(ui) as f32;
+    texto > 0.0 && rotulo + 0.5 >= texto && chip < area * 0.75
+}
+
 /// O avatar do cabeçalho: o nome, o emoji e a bolinha.
 fn avatar(ui: &Ui, c: &FrmChatComponents) -> Option<(String, String, Presence)> {
     let id = ui.find_in(c.lytAvatarChat.id, "avtChat")?;
@@ -626,14 +660,10 @@ fn a_direta_mostra_a_presenca_quem_digita_e_o_teclado_abre() {
         subtitulo(ui, &c)
     );
 
-    // Quem digita vence a presença, com os pontinhos; quem grava vence quem digita.
-    chat::definir_atividade(
-        ui,
-        AtividadeNaConversa {
-            digitando: vec!["Bruno".into()],
-            gravando: Vec::new(),
-        },
-    );
+    // O WS 4 do Bruno: quem digita vence a presença, com os pontinhos no cabeçalho e na linha
+    // da direta; o meu (de outro aparelho) não conta.
+    ws.enviar(r#"{"tipo":4,"conversa_id":42,"usuario_id":7}"#);
+    ws.enviar(r#"{"tipo":4,"conversa_id":42,"usuario_id":8}"#);
     assert!(
         esperar(ui, |ui| subtitulo(ui, &c) == "digitando: Digitando..."),
         "digitando: {:?}",
@@ -641,13 +671,31 @@ fn a_direta_mostra_a_presenca_quem_digita_e_o_teclado_abre() {
     );
     assert!(c.actDigitando.visible(ui) && c.actDigitando.active(ui));
     assert!(!c.actGravando.visible(ui));
-    chat::definir_atividade(
-        ui,
-        AtividadeNaConversa {
-            digitando: vec!["Bruno".into()],
-            gravando: vec!["Bruno".into()],
-        },
+    assert!(
+        esperar(ui, |ui| visivel_na_linha(ui, 0, "actDigitando") == Some(true)),
+        "os pontinhos na linha da direta"
     );
+    assert_eq!(visivel_na_linha(ui, 0, "actGravando"), Some(false));
+    // Acima do campo, como no web: a linha azul na borda e, com o chat no fim, o chip.
+    assert!(
+        esperar(ui, |ui| acima_do_campo(ui, &c)
+            == "linha digitando + chip digitando: Digitando..."),
+        "acima do campo: {:?}",
+        acima_do_campo(ui, &c)
+    );
+    assert!(chip_na_largura_do_texto(ui, &c), "o chip na largura do texto");
+    // A linha pulsa no relógio da tela (de 0,4 a 1 em 1 s, e de volta).
+    ui.tick();
+    let comeco = c.lytLinhaAtividade.opacity(ui);
+    ui.advance(0.5);
+    ui.tick();
+    let meio = c.lytLinhaAtividade.opacity(ui);
+    assert!(
+        (comeco - 0.4).abs() < 0.01 && meio > 0.5 && meio < 0.9,
+        "o pulso: {comeco} e {meio}"
+    );
+    // O WS 5: quem grava vence quem digita, aqui e na linha (com a dica "Gravando áudio...").
+    ws.enviar(r#"{"tipo":5,"conversa_id":42,"usuario_id":8}"#);
     assert!(
         esperar(ui, |ui| subtitulo(ui, &c) == "gravando: Gravando áudio..."),
         "gravando: {:?}",
@@ -655,28 +703,64 @@ fn a_direta_mostra_a_presenca_quem_digita_e_o_teclado_abre() {
     );
     assert!(c.actGravando.visible(ui) && c.actGravando.active(ui));
     assert!(!c.actDigitando.visible(ui) && !c.actDigitando.active(ui));
-    // Ninguém mais: a presença volta.
-    chat::definir_atividade(ui, AtividadeNaConversa::default());
+    assert!(
+        esperar(ui, |ui| visivel_na_linha(ui, 0, "actGravando") == Some(true)
+            && visivel_na_linha(ui, 0, "actDigitando") == Some(false)),
+        "o gravando vence na linha"
+    );
+    let dica = na_linha(ui, 0, "actGravando").map(|id| Panel { id }.hint(ui));
+    assert_eq!(dica.as_deref(), Some("Gravando áudio..."));
+    assert_eq!(
+        acima_do_campo(ui, &c),
+        "linha gravando + chip gravando: Gravando áudio...",
+        "o gravando vence acima do campo"
+    );
+    assert!(chip_na_largura_do_texto(ui, &c));
+    // Sem outro aviso, os 4 s passam: a presença volta, e os pontinhos somem.
     assert!(esperar(ui, |ui| subtitulo(ui, &c) == "destaque: nesta conversa"));
     assert!(!c.actGravando.visible(ui) && !c.actGravando.active(ui));
+    assert!(esperar(ui, |ui| visivel_na_linha(ui, 0, "actGravando") == Some(false)
+        && visivel_na_linha(ui, 0, "actDigitando") == Some(false)));
+    // Acima do campo também some tudo, e o pulso para.
+    assert_eq!(acima_do_campo(ui, &c), "");
+    assert!(!c.pnlChipAtividade.visible(ui) && !c.actChipGravando.active(ui) && !c.actChipDigitando.active(ui));
+    let parado = c.lytLinhaAtividade.opacity(ui);
+    ui.advance(0.3);
+    ui.tick();
+    assert_eq!(c.lytLinhaAtividade.opacity(ui), parado, "sem a linha, o pulso para");
 
-    // O Espaço na linha do grupo abre o grupo; ali, quem digita pelo nome.
+    // O Espaço na linha do grupo abre o grupo; ali, quem digita pelo nome: a Carla é contato e
+    // não participa; o 77 ninguém conhece.
     tecla_na_linha(ui, principal, 1, Key::Space);
     assert!(esperar(ui, |ui| chat_de(ui, GRUPO).is_some()), "o Espaço abre");
     let g = chat_de(ui, GRUPO).expect("o chat do grupo");
     assert!(esperar(ui, |ui| subtitulo(ui, &g) == "Ana Souza, Bruno Lima"));
-    chat::definir_atividade(
-        ui,
-        AtividadeNaConversa {
-            digitando: vec!["Bruno".into(), "Carla".into()],
-            gravando: Vec::new(),
-        },
-    );
+    ws.enviar(r#"{"tipo":4,"conversa_id":44,"usuario_id":10}"#);
+    ws.enviar(r#"{"tipo":4,"conversa_id":44,"usuario_id":8}"#);
+    ws.enviar(r#"{"tipo":4,"conversa_id":44,"usuario_id":7}"#);
     assert!(
         esperar(ui, |ui| subtitulo(ui, &g)
-            == "digitando: Bruno e Carla estão digitando..."),
+            == "digitando: Bruno Lima e Carla Ávila estão digitando..."),
         "no grupo: {:?}",
         subtitulo(ui, &g)
+    );
+    assert!(
+        esperar(ui, |ui| acima_do_campo(ui, &g)
+            == "linha digitando + chip digitando: Bruno Lima e Carla Ávila estão digitando..."
+            && chip_na_largura_do_texto(ui, &g)),
+        "o chip do grupo: {:?}",
+        acima_do_campo(ui, &g)
+    );
+    ws.enviar(r#"{"tipo":5,"conversa_id":44,"usuario_id":77}"#);
+    assert!(
+        esperar(ui, |ui| subtitulo(ui, &g)
+            == "gravando: Usuário #77 está gravando áudio..."),
+        "quem ninguém conhece: {:?}",
+        subtitulo(ui, &g)
+    );
+    assert_eq!(
+        acima_do_campo(ui, &g),
+        "linha gravando + chip gravando: Usuário #77 está gravando áudio..."
     );
     // Os textos de quem digita e grava no grupo (os do web; uma pessoa a mais, no singular).
     let nomes = |n: usize| -> Vec<String> {

@@ -96,12 +96,27 @@ pub struct FrmChat {
     pub lytIrAoFinal: Layout,
     pub btnIrAoFinal: Button,
     pub pnlCampo: Panel,
+    pub lytAtividadeAcima: Layout,
+    pub pnlChipAtividade: Panel,
+    pub actChipGravando: ActivityIndicator,
+    pub actChipDigitando: ActivityIndicator,
+    pub lblChipAtividade: Label,
     pub bnrErroCampo: Banner,
     pub lytBarraCampo: Layout,
     pub memMensagem: Memo,
     pub lytEnviar: Layout,
     pub lytColunaEnviar: Layout,
     pub btnEnviar: Button,
+    pub lytLinhaAtividade: Layout,
+    pub anmPulsoAtividade: FloatAnimation,
+    pub lytLinhaGravando: Layout,
+    pub rctGravandoInicio: Rectangle,
+    pub rctGravandoFim: Rectangle,
+    pub rctGravandoMeio: Rectangle,
+    pub lytLinhaDigitando: Layout,
+    pub rctDigitandoInicio: Rectangle,
+    pub rctDigitandoFim: Rectangle,
+    pub rctDigitandoMeio: Rectangle,
     pub data: super::chat_chat::Data,
 }
 
@@ -202,12 +217,27 @@ pub struct FrmChatComponents {
     pub lytIrAoFinal: Layout,
     pub btnIrAoFinal: Button,
     pub pnlCampo: Panel,
+    pub lytAtividadeAcima: Layout,
+    pub pnlChipAtividade: Panel,
+    pub actChipGravando: ActivityIndicator,
+    pub actChipDigitando: ActivityIndicator,
+    pub lblChipAtividade: Label,
     pub bnrErroCampo: Banner,
     pub lytBarraCampo: Layout,
     pub memMensagem: Memo,
     pub lytEnviar: Layout,
     pub lytColunaEnviar: Layout,
     pub btnEnviar: Button,
+    pub lytLinhaAtividade: Layout,
+    pub anmPulsoAtividade: FloatAnimation,
+    pub lytLinhaGravando: Layout,
+    pub rctGravandoInicio: Rectangle,
+    pub rctGravandoFim: Rectangle,
+    pub rctGravandoMeio: Rectangle,
+    pub lytLinhaDigitando: Layout,
+    pub rctDigitandoInicio: Rectangle,
+    pub rctDigitandoFim: Rectangle,
+    pub rctDigitandoMeio: Rectangle,
 }
 
 impl std::ops::Deref for FrmChat {
@@ -316,12 +346,27 @@ impl FrmChat {
             lytIrAoFinal: Layout { id: handles::resolve(ui, root, "lytIrAoFinal", "Layout", &mut problems) },
             btnIrAoFinal: Button { id: handles::resolve(ui, root, "btnIrAoFinal", "Button", &mut problems) },
             pnlCampo: Panel { id: handles::resolve(ui, root, "pnlCampo", "Panel", &mut problems) },
+            lytAtividadeAcima: Layout { id: handles::resolve(ui, root, "lytAtividadeAcima", "Layout", &mut problems) },
+            pnlChipAtividade: Panel { id: handles::resolve(ui, root, "pnlChipAtividade", "Panel", &mut problems) },
+            actChipGravando: ActivityIndicator { id: handles::resolve(ui, root, "actChipGravando", "ActivityIndicator", &mut problems) },
+            actChipDigitando: ActivityIndicator { id: handles::resolve(ui, root, "actChipDigitando", "ActivityIndicator", &mut problems) },
+            lblChipAtividade: Label { id: handles::resolve(ui, root, "lblChipAtividade", "Label", &mut problems) },
             bnrErroCampo: Banner { id: handles::resolve(ui, root, "bnrErroCampo", "Banner", &mut problems) },
             lytBarraCampo: Layout { id: handles::resolve(ui, root, "lytBarraCampo", "Layout", &mut problems) },
             memMensagem: Memo { id: handles::resolve(ui, root, "memMensagem", "Memo", &mut problems) },
             lytEnviar: Layout { id: handles::resolve(ui, root, "lytEnviar", "Layout", &mut problems) },
             lytColunaEnviar: Layout { id: handles::resolve(ui, root, "lytColunaEnviar", "Layout", &mut problems) },
             btnEnviar: Button { id: handles::resolve(ui, root, "btnEnviar", "Button", &mut problems) },
+            lytLinhaAtividade: Layout { id: handles::resolve(ui, root, "lytLinhaAtividade", "Layout", &mut problems) },
+            anmPulsoAtividade: FloatAnimation { id: handles::resolve(ui, root, "anmPulsoAtividade", "FloatAnimation", &mut problems) },
+            lytLinhaGravando: Layout { id: handles::resolve(ui, root, "lytLinhaGravando", "Layout", &mut problems) },
+            rctGravandoInicio: Rectangle { id: handles::resolve(ui, root, "rctGravandoInicio", "Rectangle", &mut problems) },
+            rctGravandoFim: Rectangle { id: handles::resolve(ui, root, "rctGravandoFim", "Rectangle", &mut problems) },
+            rctGravandoMeio: Rectangle { id: handles::resolve(ui, root, "rctGravandoMeio", "Rectangle", &mut problems) },
+            lytLinhaDigitando: Layout { id: handles::resolve(ui, root, "lytLinhaDigitando", "Layout", &mut problems) },
+            rctDigitandoInicio: Rectangle { id: handles::resolve(ui, root, "rctDigitandoInicio", "Rectangle", &mut problems) },
+            rctDigitandoFim: Rectangle { id: handles::resolve(ui, root, "rctDigitandoFim", "Rectangle", &mut problems) },
+            rctDigitandoMeio: Rectangle { id: handles::resolve(ui, root, "rctDigitandoMeio", "Rectangle", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -421,12 +466,27 @@ impl FrmChat {
             lytIrAoFinal: instance.lytIrAoFinal,
             btnIrAoFinal: instance.btnIrAoFinal,
             pnlCampo: instance.pnlCampo,
+            lytAtividadeAcima: instance.lytAtividadeAcima,
+            pnlChipAtividade: instance.pnlChipAtividade,
+            actChipGravando: instance.actChipGravando,
+            actChipDigitando: instance.actChipDigitando,
+            lblChipAtividade: instance.lblChipAtividade,
             bnrErroCampo: instance.bnrErroCampo,
             lytBarraCampo: instance.lytBarraCampo,
             memMensagem: instance.memMensagem,
             lytEnviar: instance.lytEnviar,
             lytColunaEnviar: instance.lytColunaEnviar,
             btnEnviar: instance.btnEnviar,
+            lytLinhaAtividade: instance.lytLinhaAtividade,
+            anmPulsoAtividade: instance.anmPulsoAtividade,
+            lytLinhaGravando: instance.lytLinhaGravando,
+            rctGravandoInicio: instance.rctGravandoInicio,
+            rctGravandoFim: instance.rctGravandoFim,
+            rctGravandoMeio: instance.rctGravandoMeio,
+            lytLinhaDigitando: instance.lytLinhaDigitando,
+            rctDigitandoInicio: instance.rctDigitandoInicio,
+            rctDigitandoFim: instance.rctDigitandoFim,
+            rctDigitandoMeio: instance.rctDigitandoMeio,
         }));
         Ok(Box::new(instance))
     }
@@ -482,6 +542,8 @@ impl FrmChat {
             "actGravando" => Some(self.actGravando),
             "actDigitando" => Some(self.actDigitando),
             "actAnteriores" => Some(self.actAnteriores),
+            "actChipGravando" => Some(self.actChipGravando),
+            "actChipDigitando" => Some(self.actChipDigitando),
             _ => None,
         }
     }
@@ -540,6 +602,19 @@ impl FrmChat {
         self.find_button(ui.name(sender)?)
     }
 
+    /// O FloatAnimation deste form com o nome (`None` se não há um FloatAnimation com ele).
+    pub fn find_float_animation(&self, name: &str) -> Option<FloatAnimation> {
+        match name {
+            "anmPulsoAtividade" => Some(self.anmPulsoAtividade),
+            _ => None,
+        }
+    }
+
+    /// O FloatAnimation que disparou o evento (`None` se o `sender` não é um FloatAnimation deste form).
+    pub fn sender_as_float_animation(&self, ui: &Ui, sender: ComponentId) -> Option<FloatAnimation> {
+        self.find_float_animation(ui.name(sender)?)
+    }
+
     /// O Icon deste form com o nome (`None` se não há um Icon com ele).
     pub fn find_icon(&self, name: &str) -> Option<Icon> {
         match name {
@@ -590,6 +665,7 @@ impl FrmChat {
             "lblHoraChamadaPropria" => Some(self.lblHoraChamadaPropria),
             "lblNaoEnviada" => Some(self.lblNaoEnviada),
             "lblAnteriores" => Some(self.lblAnteriores),
+            "lblChipAtividade" => Some(self.lblChipAtividade),
             _ => None,
         }
     }
@@ -622,9 +698,13 @@ impl FrmChat {
             "lytAnteriores" => Some(self.lytAnteriores),
             "lytNovasMensagens" => Some(self.lytNovasMensagens),
             "lytIrAoFinal" => Some(self.lytIrAoFinal),
+            "lytAtividadeAcima" => Some(self.lytAtividadeAcima),
             "lytBarraCampo" => Some(self.lytBarraCampo),
             "lytEnviar" => Some(self.lytEnviar),
             "lytColunaEnviar" => Some(self.lytColunaEnviar),
+            "lytLinhaAtividade" => Some(self.lytLinhaAtividade),
+            "lytLinhaGravando" => Some(self.lytLinhaGravando),
+            "lytLinhaDigitando" => Some(self.lytLinhaDigitando),
             _ => None,
         }
     }
@@ -684,6 +764,7 @@ impl FrmChat {
             "pnlEstadoMensagens" => Some(self.pnlEstadoMensagens),
             "pnlAnteriores" => Some(self.pnlAnteriores),
             "pnlCampo" => Some(self.pnlCampo),
+            "pnlChipAtividade" => Some(self.pnlChipAtividade),
             _ => None,
         }
     }
@@ -691,6 +772,24 @@ impl FrmChat {
     /// O Panel que disparou o evento (`None` se o `sender` não é um Panel deste form).
     pub fn sender_as_panel(&self, ui: &Ui, sender: ComponentId) -> Option<Panel> {
         self.find_panel(ui.name(sender)?)
+    }
+
+    /// O Rectangle deste form com o nome (`None` se não há um Rectangle com ele).
+    pub fn find_rectangle(&self, name: &str) -> Option<Rectangle> {
+        match name {
+            "rctGravandoInicio" => Some(self.rctGravandoInicio),
+            "rctGravandoFim" => Some(self.rctGravandoFim),
+            "rctGravandoMeio" => Some(self.rctGravandoMeio),
+            "rctDigitandoInicio" => Some(self.rctDigitandoInicio),
+            "rctDigitandoFim" => Some(self.rctDigitandoFim),
+            "rctDigitandoMeio" => Some(self.rctDigitandoMeio),
+            _ => None,
+        }
+    }
+
+    /// O Rectangle que disparou o evento (`None` se o `sender` não é um Rectangle deste form).
+    pub fn sender_as_rectangle(&self, ui: &Ui, sender: ComponentId) -> Option<Rectangle> {
+        self.find_rectangle(ui.name(sender)?)
     }
 
     /// O VirtualList deste form com o nome (`None` se não há um VirtualList com ele).

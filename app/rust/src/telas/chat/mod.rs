@@ -8,10 +8,11 @@
 //!   que chega com ele (Etapa 8);
 //! - **o título** (`descricao`, `nome` ou "Conversa #id") e, na direta com um bot, a pílula "Bot"
 //!   com "Responde com a IA" (2.27);
-//! - **o subtítulo**, nesta ordem: quem digita ou grava áudio (gravar vence, como no web; quem
-//!   manda os nomes é a 3.17); no grupo, os nomes dos participantes (o `GET /conversa/usuarios`, de
-//!   novo a cada WS 40 do grupo); na direta, a presença do outro (2.21: "nesta conversa", "ativo
-//!   agora", "ausente" ou "visto por último ...");
+//! - **o subtítulo**, nesta ordem: quem digita ou grava áudio (gravar vence, como no web; os WS 4
+//!   e 5 da presença, 3.17, com o nome do contato ou do participante: [`atividade_na_conversa`]);
+//!   no grupo, os nomes dos participantes (o `GET /conversa/usuarios`, de novo a cada WS 40 do
+//!   grupo); na direta, a presença do outro (2.21: "nesta conversa", "ativo agora", "ausente" ou
+//!   "visto por último ...");
 //! - **os botões**: "Chamada de voz" e "Chamada de vídeo", cada um com a sua permissão (2.20) e
 //!   nunca na direta com bot (2.27), ligados na Etapa 6; "Participantes e anexos" no grupo (o mesmo
 //!   painel do avatar); "Pesquisar na conversa" (FC-505), ligado na Etapa 7.
@@ -19,6 +20,10 @@
 //! Abrir a conversa a marca como a aberta no núcleo (a minha presença manda o `conversa_id` no WS
 //! 63 enquanto a janela está à mostra) e pede quem está com ela aberta (`GET /conversa/presentes`);
 //! fechar desmarca.
+//!
+//! Digitar no campo avisa os outros (3.17, ENV-15; `ChatViewModel::ao_digitar`): o
+//! `POST /conversa/digitando` no máximo a cada 2,5 s, com o último adiado, não perdido (o
+//! `AvisoDeDigitando` do núcleo); a mensagem que vai fecha a janela.
 //!
 //! As mensagens (3.3, FC-301, MSG-01; ≈ K `ChatViewModel.carregarAnteriores`; W
 //! `components/MessageList.vue`): a lista do banco ([`MensagensDoChat::lista`], na ordem do chat)
@@ -29,8 +34,9 @@
 //!
 //! A bolha (3.5, FC-303; ≈ K `feature/chat` `Bolhas.kt`; W `components/MessageContent.vue`): o
 //! texto num `Markdown` da IR-03, selecionável, com a quebra da mensagem, as menções como trecho
-//! próprio e os *links* (3.16, MSG-11), que abrem no navegador só com `http`/`https`; o texto vai escapado ([`markdown_da_bolha`]) e aparece como foi escrito, nunca como
-//! HTML nem formatação (W1). Os conteúdos sem a bolha própria mostram um marcador em itálico. A
+//! próprio e os *links* (3.16, MSG-11), que abrem no navegador só com `http`/`https`; o texto
+//! vai escapado ([`markdown_da_bolha`]) e aparece como foi escrito, nunca como HTML nem
+//! formatação (W1). Os conteúdos sem a bolha própria mostram um marcador em itálico. A
 //! classificação do web (`conversa_modelo::chat::classificar_mensagem`) escolhe a bolha de cada
 //! tipo à medida que elas chegam (a postagem na 3.18, os emojis na 3.20...).
 //!
@@ -59,8 +65,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use conversa_dados::{
-    EmDia, EnvioMensagens, ErroEnvio, Estado, Eventos, ListaDeMensagens, MensagensRepositorio, Nucleo, Observacao,
-    Pagina, PorConversa, PostagemAMostra, RecusaEnvio,
+    AvisoDeDigitando, EmDia, EnvioMensagens, ErroEnvio, Estado, Eventos, ListaDeMensagens, MensagensRepositorio,
+    Nucleo, Observacao, Pagina, PorConversa, PostagemAMostra, RecusaEnvio,
 };
 use conversa_modelo::chamada::TipoChamada;
 pub use conversa_modelo::chat::StatusEntrega;
@@ -69,6 +75,7 @@ use conversa_modelo::chat::{
     status_entrega,
 };
 use conversa_modelo::conversa::{Contato, Conversa, MembroConversa, TipoConversa, ids_dos_bots};
+use conversa_modelo::lista::normalizar_busca;
 use conversa_modelo::mensagem::{ChamadaNaMensagem, Mensagem, TipoConteudo};
 use conversa_modelo::permissoes::{PermissoesDeUso, codigo};
 use conversa_modelo::presenca::{PresencaContato, SubtituloPresenca, subtitulo_presenca};
@@ -85,12 +92,59 @@ use crate::telas::conversas::Presenca;
 use crate::telas::login::nome_do_servidor;
 use crate::telas::mudanca_de;
 
-/// Quem digita e quem grava áudio na conversa agora (sem mim), pelo nome. Quem manda chega na
-/// 3.17; até lá, só os testes.
+/// Quem digita e quem grava áudio na conversa agora (sem mim), pelo nome ([`atividade_na_conversa`]).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AtividadeNaConversa {
     pub digitando: Vec<String>,
     pub gravando: Vec<String>,
+}
+
+/// O nome de cada um que pode digitar na conversa: o do contato e, de quem não é contato, o do
+/// participante (o web só tem o do contato; sem ele, "Usuário #id"). O nome em branco não conta:
+/// o contato sem nome não apaga o do participante.
+pub fn nomes_de_quem_digita(membros: &[MembroConversa], contatos: &[Contato]) -> HashMap<i64, String> {
+    let mut nomes = HashMap::new();
+    let com_nome = |nome: &String| !nome.trim().is_empty();
+    for membro in membros.iter().filter(|m| com_nome(&m.nome)) {
+        nomes.insert(membro.usuario_id, membro.nome.clone());
+    }
+    for contato in contatos.iter().filter(|c| com_nome(&c.nome)) {
+        nomes.insert(contato.id, contato.nome.clone());
+    }
+    nomes
+}
+
+/// Quem digita e quem grava, dos WS 4 e 5 da conversa, pelo nome (W `digitandoNaConversaAtiva`,
+/// K `atividadeDaConversa`): o dos `nomes` ([`nomes_de_quem_digita`]) ou "Usuário #id",
+/// sem mim. Em ordem de nome (sem diferenciar acentos nem maiúsculas, como os participantes), para
+/// ninguém trocar de lugar a cada aviso: o web e o Kotlin seguem a ordem de chegada.
+pub fn atividade_na_conversa(
+    eu: i64,
+    digitando: Option<&HashSet<i64>>,
+    gravando: Option<&HashSet<i64>>,
+    nomes: &HashMap<i64, String>,
+) -> AtividadeNaConversa {
+    let pelo_nome = |quem: Option<&HashSet<i64>>| -> Vec<String> {
+        let mut lista: Vec<(String, i64)> = quem
+            .into_iter()
+            .flatten()
+            .filter(|id| **id != eu)
+            .map(|id| {
+                let nome = nomes
+                    .get(id)
+                    .filter(|nome| !nome.trim().is_empty())
+                    .cloned()
+                    .unwrap_or_else(|| aylis::tr_with("Usuário #{0}", &[&id.to_string()]));
+                (nome, *id)
+            })
+            .collect();
+        lista.sort_by_cached_key(|(nome, id)| (normalizar_busca(nome), *id));
+        lista.into_iter().map(|(nome, _)| nome).collect()
+    };
+    AtividadeNaConversa {
+        digitando: pelo_nome(digitando),
+        gravando: pelo_nome(gravando),
+    }
 }
 
 /// A segunda linha do cabeçalho.
@@ -591,6 +645,10 @@ pub const PERTO_DO_FIM: f32 = 500.0;
 /// `distanteDoFinal`).
 pub const LONGE_DO_FIM: f32 = 1000.0;
 
+/// Até esta distância do fim, o chat está no fim (W `usuarioNoFimDoChat`): só então o chip de quem
+/// digita ou grava aparece acima do campo (3.17).
+pub const NO_FIM: f32 = 56.0;
+
 /// Quanto falta rolar até o fim da lista: o conteúdo acaba em `fim_do_conteudo`, a lista está
 /// rolada `deslocamento` e tem a `altura` dada. A lista que não enche a área está no fim (0).
 pub fn distancia_do_fim(fim_do_conteudo: f32, deslocamento: f32, altura: f32) -> f32 {
@@ -891,17 +949,15 @@ pub fn montar_cabecalho(
     }
 }
 
-/// O que só o ViewModel muda: os participantes e quem digita ou grava.
+/// O que só o ViewModel muda: os participantes.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Controle {
     membros: Option<Vec<MembroConversa>>,
-    atividade: AtividadeNaConversa,
 }
 
 pub struct ChatViewModel {
     nucleo: Nucleo,
     conversa_id: i64,
-    controle: Arc<Estado<Controle>>,
     estado: Arc<Estado<EstadoDoChat>>,
     eventos: Arc<Eventos<EventoDoChat>>,
     mensagens: Arc<Estado<MensagensDoChat>>,
@@ -912,6 +968,8 @@ pub struct ChatViewModel {
     /// Os textos para a fila de envio, na ordem em que a pessoa mandou (uma tarefa só os põe na
     /// fila, um de cada vez). `None` sem o banco: não há fila.
     envios: Option<mpsc::UnboundedSender<String>>,
+    /// O aviso de que estou digitando (3.17).
+    digitando: AvisoDeDigitando,
     tarefas: Vec<tokio::task::AbortHandle>,
 }
 
@@ -967,6 +1025,8 @@ impl ChatViewModel {
             controle: controle.assinar(),
             presencas: nucleo.sincronizacao().map(|s| s.presenca().presencas().assinar()),
             presentes: nucleo.sincronizacao().map(|s| s.presenca().presentes().assinar()),
+            digitando: nucleo.sincronizacao().map(|s| s.presenca().digitando().assinar()),
+            gravando: nucleo.sincronizacao().map(|s| s.presenca().gravando().assinar()),
             permissoes: nucleo.permissoes().de_uso().assinar(),
         };
         let juntar = nucleo.rt().spawn(juntar(
@@ -1008,26 +1068,38 @@ impl ChatViewModel {
                 .spawn(ouvir_as_recusas(envio.recusas(), conversa_id, Arc::clone(&eventos)));
             tarefas.extend([por.abort_handle(), recusas.abort_handle()]);
         }
+        let digitando = AvisoDeDigitando::da_conversa(nucleo.rt().clone(), nucleo.api().clone(), conversa_id);
         Self {
             nucleo,
             conversa_id,
-            controle,
             estado,
             eventos,
             mensagens,
             cargas,
             _observacao: observacao,
             envios,
+            digitando,
             tarefas,
         }
     }
 
     /// O Enter (ou o botão) no campo (3.9): o `texto` vai para a fila de envio, e a otimista entra
-    /// na lista pelo banco, antes da rede. Só espaços não vai (o `EnvioMensagens` confere).
+    /// na lista pelo banco, antes da rede. Só espaços não vai (o `EnvioMensagens` confere). O aviso
+    /// de digitando pendente não sai, e o próximo sai na hora (W `limparDigitandoConversaAtiva`).
     pub fn enviar_texto(&self, texto: String) {
+        self.digitando.reiniciar();
         if let Some(envios) = &self.envios {
             // Fechado, o chat já foi: não há a quem mandar.
             let _ = envios.send(texto);
+        }
+    }
+
+    /// O texto do campo mudou para `texto` (3.17, ENV-15): com algo além de espaços, os outros
+    /// sabem que estou digitando (no máximo um aviso a cada 2,5 s; K `aoDigitar`). O campo que
+    /// esvazia não avisa.
+    pub fn ao_digitar(&self, texto: &str) {
+        if !texto.trim().is_empty() {
+            self.digitando.avisar();
         }
     }
 
@@ -1150,15 +1222,6 @@ impl ChatViewModel {
     pub fn grupo(&self) -> bool {
         self.estado.atual().cabecalho.is_some_and(|c| c.grupo)
     }
-
-    /// Quem digita e quem grava agora (o socket, na 3.17).
-    pub fn definir_atividade(&self, atividade: AtividadeNaConversa) {
-        self.controle.alterar(|c| {
-            if c.atividade != atividade {
-                c.atividade = atividade;
-            }
-        });
-    }
 }
 
 impl Drop for ChatViewModel {
@@ -1258,6 +1321,9 @@ struct Fontes {
     controle: watch::Receiver<Controle>,
     presencas: Option<watch::Receiver<HashMap<i64, PresencaContato>>>,
     presentes: Option<watch::Receiver<PorConversa>>,
+    /// Quem digita e quem grava em cada conversa (os WS 4 e 5, 3.17).
+    digitando: Option<watch::Receiver<PorConversa>>,
+    gravando: Option<watch::Receiver<PorConversa>>,
     permissoes: watch::Receiver<PermissoesDeUso>,
 }
 
@@ -1296,12 +1362,25 @@ async fn juntar(
         }
         let controle = f.controle.borrow_and_update().clone();
         let permissoes = f.permissoes.borrow_and_update().clone();
+        let contatos = f
+            .contatos
+            .as_mut()
+            .map(|c| c.borrow_and_update().clone())
+            .unwrap_or_default();
+        let nomes = nomes_de_quem_digita(controle.membros.as_deref().unwrap_or_default(), &contatos);
+        let eu = nucleo.usuario().borrow().unwrap_or_default();
+        let atividade = {
+            let digitando = f.digitando.as_mut().map(|d| d.borrow_and_update().clone());
+            let gravando = f.gravando.as_mut().map(|g| g.borrow_and_update().clone());
+            atividade_na_conversa(
+                eu,
+                digitando.as_ref().and_then(|d| d.get(&conversa_id)),
+                gravando.as_ref().and_then(|g| g.get(&conversa_id)),
+                &nomes,
+            )
+        };
         let arredores = Arredores {
-            bots: f
-                .contatos
-                .as_mut()
-                .map(|c| ids_dos_bots(&c.borrow_and_update()))
-                .unwrap_or_default(),
+            bots: ids_dos_bots(&contatos),
             presencas: f
                 .presencas
                 .as_mut()
@@ -1313,7 +1392,7 @@ async fn juntar(
                 .and_then(|p| p.borrow_and_update().get(&conversa_id).cloned())
                 .unwrap_or_default(),
             membros: controle.membros,
-            atividade: controle.atividade,
+            atividade,
             pode_chamada_de_voz: permissoes.pode(codigo::CHAMADA_AUDIO),
             pode_chamada_de_video: permissoes.pode(codigo::CHAMADA_VIDEO),
         };
@@ -1330,6 +1409,8 @@ async fn juntar(
             r = mudanca_de(&mut f.contatos) => r,
             r = mudanca_de(&mut f.presencas) => r,
             r = mudanca_de(&mut f.presentes) => r,
+            r = mudanca_de(&mut f.digitando) => r,
+            r = mudanca_de(&mut f.gravando) => r,
         };
         if mudou.is_err() {
             return;
@@ -1472,6 +1553,65 @@ mod testes {
                 nomes: vec!["Carla".into()],
                 gravando: true
             }
+        );
+    }
+
+    #[test]
+    fn quem_digita_e_quem_grava_pelo_nome_do_contato_ou_do_participante() {
+        let contato = |id: i64, nome: &str| Contato {
+            id,
+            nome: nome.into(),
+            login: format!("u{id}"),
+            email: None,
+            telefone: None,
+            avatar_url: None,
+            bot: false,
+            criado_em: None,
+        };
+        let membros = [
+            membro(8, "Bruno (no grupo)"),
+            membro(9, "Davi"),
+            membro(10, "Carla"),
+            membro(12, " "),
+        ];
+        let contatos = [contato(8, "Bruno Lima"), contato(10, "  "), contato(11, "Elisa")];
+        let nomes = nomes_de_quem_digita(&membros, &contatos);
+        // O do contato vence; de quem não é contato, o do participante; o contato sem nome não
+        // apaga o do participante, e ninguém fica com nome em branco.
+        assert_eq!(
+            nomes,
+            HashMap::from([
+                (8, "Bruno Lima".to_string()),
+                (9, "Davi".to_string()),
+                (10, "Carla".to_string()),
+                (11, "Elisa".to_string()),
+            ])
+        );
+        let ids: HashSet<i64> = [8, 9, 10, 11, 12].into();
+        assert_eq!(
+            atividade_na_conversa(7, Some(&ids), None, &nomes).digitando,
+            ["Bruno Lima", "Carla", "Davi", "Elisa", "Usuário #12"]
+        );
+    }
+
+    #[test]
+    fn quem_digita_e_quem_grava_pelo_nome_sem_mim_e_na_ordem_do_nome() {
+        let nomes = HashMap::from([
+            (8, "Bruno Lima".to_string()),
+            (9, "álvaro Dias".to_string()),
+            (10, "Carla Ávila".to_string()),
+            (11, "  ".to_string()),
+        ]);
+        let ids = |lista: &[i64]| -> HashSet<i64> { lista.iter().copied().collect() };
+        let atividade = atividade_na_conversa(7, Some(&ids(&[7, 10, 8, 9])), Some(&ids(&[77, 11])), &nomes);
+        // Sem acento nem maiúscula na ordem (o "álvaro" antes do "Bruno"), e sem mim.
+        assert_eq!(atividade.digitando, ["álvaro Dias", "Bruno Lima", "Carla Ávila"]);
+        // Quem ninguém conhece (ou tem o nome em branco) fica com o id, como no web.
+        assert_eq!(atividade.gravando, ["Usuário #11", "Usuário #77"]);
+        // Só eu, ou ninguém: nada a mostrar.
+        assert_eq!(
+            atividade_na_conversa(7, Some(&ids(&[7])), None, &nomes),
+            AtividadeNaConversa::default()
         );
     }
 
