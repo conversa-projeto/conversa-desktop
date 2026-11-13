@@ -177,10 +177,11 @@ fn abrir_a_lista(ui: &mut Ui, c: &FrmPrincipalComponents) {
     }
 }
 
-/// O fim da sessão tira a lista e o painel do grupo (o ViewModel e a ponte de cada um caem
-/// junto); a próxima conta abre outra lista.
+/// O fim da sessão tira a lista, o chat aberto e o painel do grupo (o ViewModel e a ponte de cada
+/// um caem junto); a próxima conta abre outra lista.
 fn fechar_a_lista(ui: &mut Ui, c: &FrmPrincipalComponents) {
     crate::telas::dados_do_grupo::ligacao::fechar(ui);
+    crate::telas::chat::ligacao::fechar(ui);
     let listas: Vec<ComponentId> = ui
         .children(c.pnlLista.id)
         .iter()

@@ -8,7 +8,8 @@
 //!   usuário."), que somem quando a pessoa mexe;
 //! - o filtro, sem diferenciar acentos, mantém os marcados à vista; sem ninguém, "Nenhum contato
 //!   encontrado."; o clique e o Espaço na linha marcam;
-//! - criar põe eu e os marcados, na ordem, fecha a janela, e o grupo entra na lista;
+//! - criar põe eu e os marcados, na ordem, fecha a janela, e o grupo entra na lista e abre ao
+//!   lado dela (3.2);
 //! - o 403 (sem a permissão `grupo`) mostra a mensagem do servidor e libera o botão; o Esc fecha;
 //! - a falha no meio (S8) diz quem ficou de fora, trava o nome e a lista, e o "Tentar de novo" só
 //!   põe os que faltam no mesmo grupo;
@@ -28,6 +29,7 @@ use conversa::generated::{
     CheckBox, Edit, FrmConversas, FrmConversasComponents, FrmCriarGrupo, FrmCriarGrupoComponents, FrmPrincipal, Label,
     Panel,
 };
+use conversa::telas::chat::ligacao as chat;
 use conversa_banco::Banco;
 use conversa_dados::{ConfigDoNucleo, Nucleo};
 use conversa_rede::ServerConfig;
@@ -470,6 +472,17 @@ fn confere_filtra_marca_e_cria_com_eu_e_os_marcados() {
     );
     assert_eq!(servidor.criacoes(), [r#"{"descricao":"Equipe Alpha","tipo":2}"#]);
     assert_eq!(servidor.membros_incluidos(), [7, 9, 8]);
+    // O grupo criado abre ao lado da lista (3.2).
+    assert!(
+        esperar(ui, |ui| chat::aberto(ui).is_some_and(|(_, id)| id == CRIADO)),
+        "o grupo criado abre"
+    );
+    let (c, _) = chat::aberto(ui).expect("o chat");
+    assert!(
+        esperar(ui, |ui| c.lblTitulo.text(ui) == "Equipe Alpha"),
+        "o título: {:?}",
+        c.lblTitulo.text(ui)
+    );
 }
 
 #[test]

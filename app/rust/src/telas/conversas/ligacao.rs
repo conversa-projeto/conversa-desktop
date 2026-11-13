@@ -117,10 +117,52 @@ fn abrir_contato(ui: &mut Ui, form: ComponentId, contato_id: i64) {
 /// O que acontece uma vez na lista (a ponte chama, na thread da tela).
 fn ao_evento(ui: &mut Ui, form: ComponentId, evento: EventoDaLista) {
     match evento {
-        // A direta está na lista; abri-la é da Etapa 3 (3.2, FC-300).
-        EventoDaLista::DiretaAberta(_) => {}
+        // A direta já está na lista: o chat dela abre (3.2).
+        EventoDaLista::DiretaAberta(id) => abrir_a_conversa(ui, id),
         EventoDaLista::FalhaNaDireta(falha) => avisar_a_falha(ui, form, falha),
     }
+}
+
+/// Abre a conversa `id` ao lado da lista (3.2, FC-300): o clique, o Enter e o Espaço na linha e a
+/// direta da "Nova conversa".
+fn abrir_a_conversa(ui: &mut Ui, id: i64) {
+    let Some(nucleo) = crate::telas::nucleo(ui) else {
+        return;
+    };
+    if let Err(erro) = crate::telas::chat::ligacao::abrir(ui, &nucleo, id) {
+        tracing::error!(%erro, "a conversa não abriu");
+    }
+}
+
+/// A conversa aberta no chat (3.2; `None`: nenhuma): a linha dela fica marcada, como no web. Fica
+/// guardada no form, para a linha preenchida de novo (a lista muda a cada evento) continuar
+/// marcada.
+pub fn marcar_a_aberta(ui: &mut Ui, aberta: Option<i64>) {
+    let Some(form) = FrmConversas::components(ui).map(|c| c.form.id) else {
+        return;
+    };
+    ui.with_form::<FrmConversas>(form, move |frm, ui| {
+        if frm.data.aberta == aberta {
+            return;
+        }
+        frm.data.aberta = aberta;
+        let lista = frm.lstConversas.id;
+        for indice in VirtualList::visible(ui, lista) {
+            let (Some(conteudo), Some(linha)) = (frm.data.linhas.get(indice), VirtualList::item(ui, lista, indice))
+            else {
+                continue;
+            };
+            if let Some(l) = ComponentesDaLinha::de(ui, linha) {
+                l.pnl_aberta.set_visible(ui, e_a_aberta(conteudo, aberta));
+            }
+        }
+        ui.invalidate();
+    });
+}
+
+/// A linha é a da conversa aberta.
+fn e_a_aberta(conteudo: &LinhaDaLista, aberta: Option<i64>) -> bool {
+    matches!(conteudo, LinhaDaLista::Conversa(item) if aberta == Some(item.id))
 }
 
 /// O aviso da direta que não abriu (S8), com "Tentar de novo": a nova tentativa termina a
@@ -249,6 +291,8 @@ pub(crate) struct ContextoDaLinha {
     pub(crate) arraste: Option<Arraste>,
     /// A conversa da linha sob o mouse (a que mostra o "Mais opções", 2.12).
     pub(crate) sob_o_mouse: Option<i64>,
+    /// A conversa aberta no chat (3.2), com a linha marcada.
+    pub(crate) aberta: Option<i64>,
 }
 
 /// O id da fixada no texto do arraste (`None`: não é o arraste de uma fixada).
@@ -380,12 +424,20 @@ fn abrir_o_menu_pelo_botao(ui: &mut Ui, botao: ComponentId) {
 }
 
 /// O teclado na linha com o foco: o Shift+F10 abre o menu da conversa embaixo do começo dela
-/// (doc 03 §7.4). A tecla Menu o Aylis ainda não manda (IR-36); o Enter e o Espaço abrem a
-/// conversa com a tela dela (3.2, FC-300).
-fn teclado_na_linha(ui: &mut Ui, linha: ComponentId, args: &EventArgs) {
+/// (doc 03 §7.4; a tecla Menu o Aylis ainda não manda, IR-36), e o Enter e o Espaço abrem a
+/// conversa (3.2, FC-300).
+fn teclado_na_linha(ui: &mut Ui, linha: ComponentId, id: i64, args: &EventArgs) {
     let EventArgs::Key(tecla) = args else {
         return;
     };
+    let sem_modificador = !tecla.modifiers.shift && !tecla.modifiers.ctrl && !tecla.modifiers.alt;
+    if matches!(tecla.key, Key::Enter | Key::Space) && sem_modificador {
+        if !tecla.repeat {
+            abrir_a_conversa(ui, id);
+        }
+        ui.reply("handled", true);
+        return;
+    }
     let menu = tecla.key == Key::F(10) && tecla.modifiers.shift && !tecla.modifiers.ctrl && !tecla.modifiers.alt;
     if !menu {
         return;
@@ -402,6 +454,7 @@ const RECUO_DO_MENU_PELO_TECLADO: f32 = 12.0;
 /// Os componentes de uma linha (uma cópia do modelo), achados pelo nome dentro dela.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ComponentesDaLinha {
+    pub(crate) pnl_aberta: Panel,
     pub(crate) pnl_secao: Panel,
     pub(crate) ico_secao_fechada: Icon,
     pub(crate) ico_secao_aberta: Icon,
@@ -434,6 +487,9 @@ impl ComponentesDaLinha {
     pub(crate) fn de(ui: &Ui, linha: ComponentId) -> Option<Self> {
         let achar = |nome: &str| ui.find_in(linha, nome);
         Some(Self {
+            pnl_aberta: Panel {
+                id: achar("pnlAberta")?,
+            },
             pnl_secao: Panel { id: achar("pnlSecao")? },
             ico_secao_fechada: Icon {
                 id: achar("icoSecaoFechada")?,
@@ -518,6 +574,7 @@ pub(crate) fn preencher(ui: &mut Ui, contexto: ContextoDaLinha, linha: Component
     for outro in [l.pnl_secao, l.pnl_secao_nova, l.pnl_contato, l.pnl_item] {
         outro.set_visible(ui, outro.id == painel.id);
     }
+    l.pnl_aberta.set_visible(ui, e_a_aberta(conteudo, contexto.aberta));
     match conteudo {
         LinhaDaLista::Secao { secao, quantas, aberta } => {
             l.ico_secao_fechada.set_visible(ui, !aberta);
@@ -572,8 +629,9 @@ fn ligar_o_menu_e_o_arraste(ui: &mut Ui, l: &ComponentesDaLinha, item: &ItemConv
     let botao = l.btn_mais_opcoes.id;
     ui.on(botao, "on_click", move |ui, _, _| abrir_o_menu_pelo_botao(ui, botao));
     let linha = l.pnl_item.id;
+    ui.on(linha, "on_click", move |ui, _, _| abrir_a_conversa(ui, id));
     ui.on(linha, "on_key_down", move |ui, _, args| {
-        teclado_na_linha(ui, linha, args)
+        teclado_na_linha(ui, linha, id, args)
     });
     let titulo = item.titulo.clone();
     ui.on(l.pnl_item.id, "on_drag_start", move |ui, _, _| {

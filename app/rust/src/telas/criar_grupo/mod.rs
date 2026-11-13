@@ -7,8 +7,8 @@
 //!   (`conversa_modelo::lista::contato_combina`). Os marcados continuam à vista fora do filtro,
 //!   para poder desmarcar (Kotlin).
 //! - **Criar** chama o [`ConversasRepositorio::criar_grupo`](conversa_dados::ConversasRepositorio::criar_grupo):
-//!   eu e cada marcado, um por vez. Pronto, sai o [`EventoDoGrupo::Criado`], e a tela fecha; abrir
-//!   o grupo é da Etapa 3 (3.2, FC-300).
+//!   eu e cada marcado, um por vez. Pronto, sai o [`EventoDoGrupo::Criado`]: a tela fecha, e o
+//!   grupo abre ao lado da lista (3.2, FC-300).
 //! - **A falha parcial (S8):** o grupo já existe, sem todos. O aviso diz quem ficou de fora, o nome
 //!   e a lista ficam travados, e o "Criar" vira "Tentar de novo", que só põe os que faltam no
 //!   mesmo grupo.

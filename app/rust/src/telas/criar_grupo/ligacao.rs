@@ -33,7 +33,7 @@ pub(crate) struct Tela {
 }
 
 /// Abre o "Criar grupo" por cima da janela, com o foco no nome. O Esc, o "Cancelar" e o X fecham
-/// sem criar; o grupo pronto fecha a janela (abri-lo é da Etapa 3). Devolve o form aberto.
+/// sem criar; o grupo pronto fecha a janela e abre ao lado da lista (3.2). Devolve o form aberto.
 pub fn abrir(ui: &mut Ui, nucleo: &Nucleo) -> Result<ComponentId, aylis::Error> {
     let form = ui.create_form_instance("frmCriarGrupo")?;
     let Some(c) = FrmCriarGrupo::components_of(ui, form) else {
@@ -48,7 +48,10 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo) -> Result<ComponentId, aylis::Error> 
     let mut ponte = Ponte::new(ui, form, nucleo.rt().clone());
     ponte.estado(vm.estado(), move |ui, estado| mostrar(ui, c, estado));
     ponte.eventos(vm.eventos(), move |ui, evento| match evento {
-        EventoDoGrupo::Criado(_) => ui.set_modal_result(form, ModalResult::Ok),
+        EventoDoGrupo::Criado(id) => {
+            ui.set_modal_result(form, ModalResult::Ok);
+            abrir_o_grupo_criado(ui, id);
+        }
     });
     ui.with_form::<FrmCriarGrupo>(form, move |frm, _| {
         frm.data.tela = Some(Tela { vm, _ponte: ponte });
@@ -58,6 +61,17 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo) -> Result<ComponentId, aylis::Error> 
     })?;
     ui.set_focus(c.edtNome.id);
     Ok(form)
+}
+
+/// O grupo que acabou de ficar pronto (a lista já o tem: o núcleo recarrega antes) abre no chat
+/// (3.2, FC-300).
+fn abrir_o_grupo_criado(ui: &mut Ui, id: i64) {
+    let Some(nucleo) = crate::telas::nucleo(ui) else {
+        return;
+    };
+    if let Err(erro) = crate::telas::chat::ligacao::abrir(ui, &nucleo, id) {
+        tracing::error!(%erro, "o grupo criado não abriu");
+    }
 }
 
 /// O avatar do app nos lugares dele: o do grupo, no alto, e o do modelo da linha, antes de a

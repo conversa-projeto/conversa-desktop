@@ -40,6 +40,9 @@ pub mod criar_grupo_criar_grupo;
 #[path = "../src/forms/dados_do_grupo/dados_do_grupo.rs"]
 pub mod dados_do_grupo_dados_do_grupo;
 
+#[path = "../src/forms/chat/chat.rs"]
+pub mod chat_chat;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -357,5 +360,18 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmDadosDoGrupo.lstMembros_bind",
         aylis::prelude::instances::form_handler(FrmDadosDoGrupo::lstMembros_bind),
+    );
+    ui.register_form_class("frmChat", FrmChat::bind);
+    ui.register_handler(
+        "frmChat.btnParticipantes_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnParticipantes_click),
+    );
+    ui.register_handler(
+        "frmChat.pnlAvatar_click",
+        aylis::prelude::instances::form_handler(FrmChat::pnlAvatar_click),
+    );
+    ui.register_handler(
+        "frmChat.lytLinhaTitulo_resize",
+        aylis::prelude::instances::form_handler(FrmChat::lytLinhaTitulo_resize),
     );
 }

@@ -42,3 +42,4 @@ include!("components/forms/cadastro_cadastro.rs");
 include!("components/forms/conversas_conversas.rs");
 include!("components/forms/criar_grupo_criar_grupo.rs");
 include!("components/forms/dados_do_grupo_dados_do_grupo.rs");
+include!("components/forms/chat_chat.rs");

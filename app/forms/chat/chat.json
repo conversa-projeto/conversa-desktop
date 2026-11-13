@@ -1,0 +1,239 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmChat",
+    "width": 640,
+    "height": 600,
+    "fill": "fundo",
+    "children": [
+      {
+        "class": "Panel",
+        "name": "pnlCabecalho",
+        "height": 56,
+        "align": "top",
+        "fill": "topo",
+        "stroke_width": 0,
+        "radius": 0,
+        "padding": [16, 8, 12, 8],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnPesquisar",
+            "text": "",
+            "icon": "search",
+            "icon_size": 16,
+            "hint": "Pesquisar na conversa",
+            "width": 32,
+            "align": "right",
+            "margins": [4, 4, 0, 4],
+            "style": "acao_do_chat",
+            "enabled": false
+          },
+          {
+            "class": "Button",
+            "name": "btnParticipantes",
+            "text": "",
+            "icon": "fluent:people",
+            "icon_size": 16,
+            "hint": "Participantes e anexos",
+            "width": 32,
+            "align": "right",
+            "margins": [4, 4, 0, 4],
+            "style": "acao_do_chat",
+            "visible": false,
+            "on_click": "btnParticipantes_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnChamadaVideo",
+            "text": "",
+            "icon": "video",
+            "icon_size": 16,
+            "hint": "Chamada de vídeo",
+            "width": 32,
+            "align": "right",
+            "margins": [4, 4, 0, 4],
+            "style": "acao_do_chat",
+            "enabled": false,
+            "visible": false
+          },
+          {
+            "class": "Button",
+            "name": "btnChamadaVoz",
+            "text": "",
+            "icon": "phone",
+            "icon_size": 16,
+            "hint": "Chamada de voz",
+            "width": 32,
+            "align": "right",
+            "margins": [4, 4, 0, 4],
+            "style": "acao_do_chat",
+            "enabled": false,
+            "visible": false
+          },
+          {
+            "class": "Panel",
+            "name": "pnlAvatar",
+            "width": 40,
+            "align": "left",
+            "margins": [0, 0, 10, 0],
+            "fill": "transparent",
+            "stroke_width": 0,
+            "radius": 20,
+            "on_click": "pnlAvatar_click",
+            "children": [
+              {
+                "class": "Layout",
+                "name": "lytAvatarChat",
+                "align": "client",
+                "hit_test": false
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytTextos",
+            "align": "client",
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Layout",
+                "name": "lytLinhaTitulo",
+                "align": "client",
+                "hit_test": false,
+                "on_resize": "lytLinhaTitulo_resize",
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblTitulo",
+                    "text": "",
+                    "align": "left",
+                    "auto_size": true,
+                    "v_align": "center",
+                    "font_size": 16,
+                    "bold": true,
+                    "trimming": "character",
+                    "text_color": "texto_titulo",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Badge",
+                    "name": "bdgBot",
+                    "text": "Bot",
+                    "hint": "Responde com a IA",
+                    "style": "bot",
+                    "width": 34,
+                    "height": 16,
+                    "align": "left",
+                    "self_align": "center",
+                    "margins": [8, 0, 0, 0],
+                    "font_size": 10,
+                    "visible": false
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytSubtitulo",
+                "height": 18,
+                "align": "bottom",
+                "visible": false,
+                "hit_test": false,
+                "children": [
+                  {
+                    "class": "ActivityIndicator",
+                    "name": "actGravando",
+                    "kind": "dots",
+                    "width": 20,
+                    "align": "left",
+                    "margins": [0, 0, 6, 0],
+                    "accent_color": "gravando_audio",
+                    "active": false,
+                    "visible": false,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "ActivityIndicator",
+                    "name": "actDigitando",
+                    "kind": "dots",
+                    "width": 20,
+                    "align": "left",
+                    "margins": [0, 0, 6, 0],
+                    "accent_color": "primaria",
+                    "active": false,
+                    "visible": false,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblGravando",
+                    "text": "",
+                    "align": "client",
+                    "v_align": "center",
+                    "font_size": 12,
+                    "trimming": "character",
+                    "text_color": "gravando_audio",
+                    "visible": false,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblDigitando",
+                    "text": "",
+                    "align": "client",
+                    "v_align": "center",
+                    "font_size": 12,
+                    "trimming": "character",
+                    "text_color": "primaria",
+                    "visible": false,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblNestaConversa",
+                    "text": "",
+                    "align": "client",
+                    "v_align": "center",
+                    "font_size": 12,
+                    "trimming": "character",
+                    "text_color": "primaria",
+                    "visible": false,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblSubtitulo",
+                    "text": "",
+                    "align": "client",
+                    "v_align": "center",
+                    "font_size": 12,
+                    "trimming": "character",
+                    "text_color": "texto_secundario",
+                    "visible": false,
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlDivisorCabecalho",
+        "height": 1,
+        "align": "top",
+        "fill": "divisor_lista",
+        "stroke_width": 0,
+        "radius": 0,
+        "hit_test": false
+      },
+      {
+        "class": "Layout",
+        "name": "lytMensagens",
+        "align": "client"
+      }
+    ]
+  }
+}

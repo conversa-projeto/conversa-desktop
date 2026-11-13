@@ -90,7 +90,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-13 · [Etapa 2.31: fecho da Etapa 2 (F1)](2026-11-13-15-fecho-da-etapa-2.md) — os testes do Kotlin da etapa portados (mais o do login sem token), cobertura do núcleo 93,9% das linhas, a lista de segurança da F1 com os testes, o doc 05 recontado e a entrega da F1 com evidência; os 👤 com o servidor de desenvolvimento e o web ficam abertos
 
 ## Mensagens (etapa 3)
-_(nada ainda)_
+- 2026-11-13 · [Etapa 3.2: tela de chat e cabeçalho](2026-11-13-20-tela-de-chat-e-cabecalho.md) — a conversa abre ao lado da lista (o clique, o Enter e o Espaço na linha, a direta da "Nova conversa" e o grupo criado), com a linha marcada; o cabeçalho do web: o avatar com a bolinha (o do grupo abre o painel), o título com a pílula "Bot", o subtítulo (quem grava ou digita, os participantes, a presença com o "nesta conversa") e os botões, as chamadas pelas permissões e nunca com bot; 5 testes sem janela e 2 provocações pegas
 
 ## Anexos e mídia (etapa 4)
 _(nada ainda)_

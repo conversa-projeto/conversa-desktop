@@ -101,6 +101,16 @@
             "children": [
               {
                 "class": "Panel",
+                "name": "pnlAberta",
+                "align": "contents",
+                "fill": "item_selecionado",
+                "stroke_width": 0,
+                "radius": 0,
+                "visible": false,
+                "hit_test": false
+              },
+              {
+                "class": "Panel",
                 "name": "pnlDivisorLinha",
                 "height": 1,
                 "align": "bottom",

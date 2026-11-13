@@ -30,6 +30,8 @@ pub struct Data {
     pub(crate) menu: Option<i64>,
     /// A conversa da linha sob o mouse, que mostra o "Mais opções" (2.12).
     pub(crate) sob_o_mouse: Option<i64>,
+    /// A conversa aberta no chat, com a linha marcada (3.2).
+    pub(crate) aberta: Option<i64>,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -54,6 +56,7 @@ impl FrmConversas {
             menu: self.pmnConversa.id,
             arraste: self.data.arraste,
             sob_o_mouse: self.data.sob_o_mouse,
+            aberta: self.data.aberta,
         };
         ligacao::preencher(ui, contexto, linha, conteudo);
     }
