@@ -591,7 +591,7 @@
 - [ ] Para cada IR sem commit autorizado, usar o contorno do doc 09 §2 (IR-02: altura calculada com `measure_text_wrapped`; IR-03: `Label` sem seleção + "Copiar texto" no menu; IR-06: `on_key_down` + `suppress_key` e altura no `on_change`; a IR-01 não tem contorno bom) e anotar no histórico
 - [x] **Teste:** IR-01 — com 100 mil itens de altura variável, inserir 60 no topo mantém o mesmo item no mesmo pixel; `giant_screen` sem regressão ✔ 4382f88 (`inserting_60_at_the_top_keeps_the_same_item_on_the_same_pixel`, provocado; `giant_screen` em release passou)
 - [x] **Teste:** IR-03 — teste de selecionar e copiar; altura igual em Direct2D e Skia (`partial_paint`) ✔ eaa0003 (`the_text_is_selectable_and_copyable` e `without_selectable_nothing_is_selected_but_links_still_work`; `text_height.rs`: a altura do layout é a da pintura e a mesma no Skia e no DirectWrite, em cinco larguras; provocados)
-- [ ] **Teste:** a bateria do Iron passa com as quatro IR, sem falha nova em relação à linha de base
+- [x] **Teste:** a bateria do Iron passa com as quatro IR, sem falha nova em relação à linha de base (a do Aylis, na `aylis-conversa`: 1320 passam e 9 falham, todas da linha de base; `giant_screen`, `wasm32` e `cargo ndk` passaram; registro `2026-11-13-19`)
 
 ### 3.2 Tela de chat e cabeçalho (FC-300, CON-09)
 - [ ] Form do chat com o *ViewModel* (K `feature/chat` `ChatTela.kt`, `ChatViewModel.kt`; W `components/ChatHeader.vue`)
