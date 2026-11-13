@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-229; TODO 2.30; GER-10
 - **Branch:** `iron`
-- **Commits:** (preenchido no commit seguinte)
+- **Commits:** `c37c6e7`
 
 ## Contexto
 O web (`9c6e8a6`) deixa ocultar a barra de navegação no computador. O "Ocultar menu" do pé da barra a esconde; oculta, uma aba fina no pé da borda esquerda ("Mostrar menu") a traz de volta, com um ponto vermelho se há atividades pendentes. A escolha fica no navegador (`conversa.menuOculto`). O Kotlin não tem: o celular não tem a barra vertical. O desktop é sempre tela larga, então vale aqui.

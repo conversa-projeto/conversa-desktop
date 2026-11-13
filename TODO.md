@@ -558,8 +558,8 @@
 - [ ] **Teste:** gravar no web mostra o texto na lista do desktop ⛔ com o FC-312
 
 ### 2.30 Ocultar a barra de navegação (FC-229, GER-10)
-- [ ] Botão "Ocultar menu" no pé da barra e "Mostrar menu" para voltar, guardado nas preferências (W `components/NavBar.vue`)
-- [ ] **Teste:** a escolha sobrevive a reabrir o app
+- [x] Botão "Ocultar menu" no pé da barra e "Mostrar menu" para voltar, guardado nas preferências (W `components/NavBar.vue`) ✔ c37c6e7 (registro `2026-11-13-13`): o `btnOcultarMenu` no pé da barra e a aba `pnlAbaDoMenu` no pé da borda esquerda, com o ponto das atividades; a escolha no `menu_oculto` das preferências, para todas as contas
+- [x] **Teste:** a escolha sobrevive a reabrir o app ✔ c37c6e7: `app/rust/tests/menu_oculto.rs` (três aberturas com as mesmas preferências, o mouse e o teclado, o "Sair da conta" e o ponto), `conversa-dados/tests/menu_oculto.rs` (2) e `conversa-sessao/tests/sessao.rs`; 19 provocações pegas
 
 ### 2.31 Fecho da Etapa 2
 - [ ] Fazer o **Teste** pendente da 1.9 (token invalidado → socket fechado e login), agora com o FC-202: com o servidor falso, feito na 2.4 (`d3f3ef9`); falta 👤 o mesmo com o servidor de desenvolvimento (invalidar o token de uma conta de teste) e o push do celular (2.4)
