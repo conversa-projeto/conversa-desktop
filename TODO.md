@@ -634,9 +634,11 @@
 - [ ] **Teste:** 👤 comparação visual com o web (capturas dos dois)
 
 ### 3.8 Separadores e remetente (FC-306, MSG-02)
-- [ ] "Hoje"/"Ontem"/"seg., 05/10/2026" com formatos pt-BR fixos, não os da localidade do Windows (K `core/model` `Texto.kt`)
-- [ ] Nome só nas recebidas de grupo, quando muda o remetente; hora local convertida só na tela
-- [ ] **Teste:** testes com fuso e virada de dia
+- [x] "Hoje"/"Ontem"/"seg., 05/10/2026" com formatos pt-BR fixos, não os da localidade do Windows (K `core/model` `Texto.kt`) ✔ 3764e21 (🆕 a referência do Kotlin é o `rotuloDia` do `core/model/Chat.kt` e o `FORMATO_DIA` do `feature/chat/ChatTela.kt`; o `Texto.kt` não tem o dia; registro `2026-11-13-28`)
+- [x] Nome só nas recebidas de grupo, quando muda o remetente; hora local convertida só na tela ✔ 3764e21 (o dia e a hora pela data efetiva; o espaço a mais na troca de remetente, como o web; as anteriores do mesmo dia tiram o separador da que era a primeira sem a bolha pular)
+- [x] **Teste:** testes com fuso e virada de dia ✔ 3764e21
+- [ ] "Hoje" depois da meia-noite: com o chat aberto na virada do dia, os rótulos ficam como estavam até a lista refazer as linhas (refazer na virada)
+- [ ] **Teste:** 👤 comparação visual com o web (capturas dos dois)
 
 ### 3.9 Enviar texto: otimista, com fila (FC-307, ENV-01)
 - [ ] `EnvioMensagens` em `conversa-dados` (doc 07 §3.4; K `core/data` `mensagens/EnvioMensagens.kt`): mensagem otimista (id negativo) gravada no SQLite antes da rede; fila persistente numa tarefa

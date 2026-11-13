@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.8 (os rótulos do dia, o nome no grupo e a hora local, e o teste); FC-306; MSG-02
 - **Branch:** `iron`
-- **Commits:** a preencher (o código, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
+- **Commits:** `3764e21` (o código, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 Até a 3.7, as bolhas vinham uma atrás da outra, sem o dia, sem quem mandou e sem a hora. O web (`components/MessageList.vue` e `MessageBubble.vue`) e o Kotlin (`montarItensChat` e `rotuloDia` em `core/model/Chat.kt`; o `FORMATO_DIA` em `feature/chat/ChatTela.kt`) mostram:
