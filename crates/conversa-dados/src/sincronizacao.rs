@@ -324,8 +324,9 @@ impl SyncManager {
         feito
     }
 
-    /// Atualização periódica enquanto o socket está fora (o web faz a cada 8 s): mensagens novas e
-    /// chamadas pendentes. Quem chama é a `ConexaoTempoReal` (Etapa 2).
+    /// Atualização periódica enquanto o socket está fora do ar (2.18, FC-214; o `iniciarPolling`
+    /// do web): mensagens novas e chamadas pendentes. Quem chama é a `ConexaoTempoReal`, a cada
+    /// 8 s, só com o socket ligado e sem conectar.
     pub async fn atualizacao_periodica(&self) {
         tracing::debug!("atualização periódica (tempo real fora do ar)");
         self.sincronizar_mensagens_novas().await;

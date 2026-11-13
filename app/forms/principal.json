@@ -44,6 +44,54 @@
       },
       {
         "class": "Panel",
+        "name": "pnlSemTempoReal",
+        "height": 32,
+        "align": "top",
+        "fill": "aviso_conexao",
+        "stroke_width": 0,
+        "radius": 0,
+        "visible": false,
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnTentarAgora",
+            "text": "Tentar agora",
+            "width": 110,
+            "align": "right",
+            "margins": [0, 4, 8, 4],
+            "style": "faixa",
+            "on_click": "btnTentarAgora_click"
+          },
+          {
+            "class": "Layout",
+            "name": "lytSemTempoReal",
+            "width": 470,
+            "height": 32,
+            "align": "center",
+            "children": [
+              {
+                "class": "Icon",
+                "name": "icoSemTempoReal",
+                "icon": "warning",
+                "color": "texto_aviso_conexao",
+                "width": 16,
+                "align": "left",
+                "margins": [0, 8, 6, 8]
+              },
+              {
+                "class": "Label",
+                "name": "lblSemTempoReal",
+                "text": "Conexão em tempo real indisponível — usando atualização periódica",
+                "v_align": "center",
+                "color": "texto_aviso_conexao",
+                "align": "client"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Panel",
         "name": "pnlBarra",
         "width": 64,
         "align": "left",

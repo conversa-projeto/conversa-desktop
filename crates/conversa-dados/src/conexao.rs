@@ -20,13 +20,22 @@
 //!   o toast da Etapa 5; até lá, a lista e o registro.
 //! - **O primeiro 401** fecha o socket antes de tudo (1.9 e 1.14, o `antes_de_tudo` do
 //!   `AvisoDeSessao`): não passa por aqui.
+//! - **O socket fora do ar** (2.18, FC-214, GER-02; W `App.vue` e `stores/chat.ts`): ligado (com
+//!   sessão e fora da regra) e sem conectar há [`ConfigDaConexao::faixa_depois`] (5 s, como no
+//!   web), a faixa "sem conexão em tempo real" ([`ConexaoTempoReal::sem_tempo_real`]), com o
+//!   "Tentar agora" ([`ConexaoTempoReal::tentar_agora`]). Enquanto ele não volta, a cada
+//!   [`ConfigDaConexao::atualizar_fora_do_ar_a_cada`] (8 s, o `iniciarPolling` do web), as
+//!   mensagens novas e as chamadas pendentes ([`SyncManager::atualizacao_periodica`]). O socket
+//!   fechado pela regra não é falta de conexão: sem faixa, e a busca é a de 30 s.
 
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 use std::time::Duration;
 
 use conversa_modelo::conexao::MotivoDoFechamento;
+use conversa_rede::tempo_real::EstadoConexao;
 use conversa_rede::{RealtimeClient, Token};
 use tokio::runtime::Handle;
+use tokio::sync::watch;
 use tokio::task::JoinHandle;
 use tokio::time::Instant;
 
@@ -41,12 +50,19 @@ pub struct ConfigDaConexao {
     /// Com o socket fechado pela regra D14, de quanto em quanto buscar o que chegou (30 s; o doc
     /// 08 §2.2, item 4, pede de 30 a 60 s).
     pub atualizar_a_cada: Duration,
+    /// O socket ligado e sem conectar: depois de quanto tempo a faixa aparece (5 s, como no web).
+    pub faixa_depois: Duration,
+    /// O socket ligado e sem conectar: de quanto em quanto buscar as mensagens novas e as chamadas
+    /// pendentes (8 s, como no web).
+    pub atualizar_fora_do_ar_a_cada: Duration,
 }
 
 impl Default for ConfigDaConexao {
     fn default() -> Self {
         Self {
             atualizar_a_cada: Duration::from_secs(30),
+            faixa_depois: Duration::from_secs(5),
+            atualizar_fora_do_ar_a_cada: Duration::from_secs(8),
         }
     }
 }
@@ -59,28 +75,61 @@ pub struct ConexaoTempoReal {
 
 struct Interno {
     sessao: SessaoRepositorio,
+    tempo_real: RealtimeClient,
     chamada_ativa: Estado<bool>,
     suspenso: Estado<bool>,
     fechado_pela_regra: Estado<Option<MotivoDoFechamento>>,
+    /// O socket deveria estar aberto agora (com sessão e fora da regra, ou com chamada).
+    ligado: Estado<bool>,
+    sem_tempo_real: Estado<bool>,
 }
 
-/// O que acordou a tarefa.
+/// O que acordou a decisão do socket.
 enum Acordou {
     Mudanca,
     Atualizar,
     Fim,
 }
 
+/// O que acordou a vigia do socket fora do ar.
+enum NoAr {
+    Mudanca,
+    Faixa,
+    Atualizar,
+    Fim,
+}
+
 impl ConexaoTempoReal {
-    pub(crate) fn new(sessao: SessaoRepositorio) -> Self {
+    pub(crate) fn new(sessao: SessaoRepositorio, tempo_real: RealtimeClient) -> Self {
         Self {
             interno: Arc::new(Interno {
                 sessao,
+                tempo_real,
                 chamada_ativa: Estado::new(false),
                 suspenso: Estado::new(false),
                 fechado_pela_regra: Estado::new(None),
+                ligado: Estado::new(false),
+                sem_tempo_real: Estado::new(false),
             }),
         }
+    }
+
+    /// A faixa "sem conexão em tempo real" (2.18): o socket devia estar ligado e não conecta há
+    /// mais de [`ConfigDaConexao::faixa_depois`]. Fechado pela regra D14 ou sem sessão, `false`.
+    pub fn sem_tempo_real(&self) -> &Estado<bool> {
+        &self.interno.sem_tempo_real
+    }
+
+    /// O "Tentar agora" da faixa: abre o socket já, sem esperar o *backoff* (≈ K `tentarAgora`).
+    /// Conectado, não faz nada (não derruba o socket bom); sem o socket ligado (a regra fechou, sem
+    /// sessão), o cliente não tem token e também não.
+    pub fn tentar_agora(&self) {
+        let tempo_real = &self.interno.tempo_real;
+        if tempo_real.estado() == EstadoConexao::Conectado {
+            return;
+        }
+        tracing::info!("a faixa pediu para tentar agora");
+        tempo_real.reconectar_agora();
     }
 
     /// Há chamada: o socket fica aberto, mesmo com a pessoa longe (a Etapa 6 liga e desliga).
@@ -106,16 +155,38 @@ impl ConexaoTempoReal {
         antes
     }
 
-    /// Liga a tarefa que decide o socket, no runtime `rt`, até a conexão ser solta.
+    /// Liga as tarefas da conexão, no runtime `rt`, até ela ser solta: a que decide o socket e a
+    /// que vigia o socket fora do ar.
     pub(crate) fn iniciar(
         &self,
         rt: &Handle,
-        tempo_real: RealtimeClient,
+        usuario: &Estado<Option<i64>>,
+        uso: &UsoDoApp,
+        sincronizacao: Option<SyncManager>,
+        config: ConfigDaConexao,
+    ) -> [JoinHandle<()>; 2] {
+        let vigia = rt.spawn(vigiar_o_ar(
+            Arc::downgrade(&self.interno),
+            self.interno.ligado.assinar(),
+            self.interno.tempo_real.assinar_estado(),
+            rt.clone(),
+            sincronizacao.clone(),
+            config,
+        ));
+        [self.decidir(rt, usuario, uso, sincronizacao, config), vigia]
+    }
+
+    /// A decisão do socket: compara o desejado (a sessão, o usuário dela e a regra D14) com o
+    /// ligado a cada mudança, e busca pelo REST com ele fechado pela regra.
+    fn decidir(
+        &self,
+        rt: &Handle,
         usuario: &Estado<Option<i64>>,
         uso: &UsoDoApp,
         sincronizacao: Option<SyncManager>,
         config: ConfigDaConexao,
     ) -> JoinHandle<()> {
+        let tempo_real = self.interno.tempo_real.clone();
         let mut sessao = self.interno.sessao.assinar();
         let mut usuario = usuario.assinar();
         let mut situacao = uso.situacao().assinar();
@@ -164,6 +235,7 @@ impl ConexaoTempoReal {
                 {
                     let Some(interno) = fraco.upgrade() else { break };
                     interno.fechado_pela_regra.definir(fechado);
+                    interno.ligado.definir(ligado.is_some());
                 }
                 // A primeira busca é um período depois de fechar: até ali, o que havia chegou pelo
                 // socket.
@@ -200,6 +272,80 @@ impl ConexaoTempoReal {
 impl Acordou {
     fn de<E>(mudou: Result<(), E>) -> Self {
         if mudou.is_ok() { Self::Mudanca } else { Self::Fim }
+    }
+}
+
+impl NoAr {
+    fn de<E>(mudou: Result<(), E>) -> Self {
+        if mudou.is_ok() { Self::Mudanca } else { Self::Fim }
+    }
+}
+
+/// O socket ligado e sem conectar (≈ K o segundo `combine` da `ConexaoTempoReal`): a faixa depois
+/// de [`ConfigDaConexao::faixa_depois`] e, enquanto ele não volta, a busca a cada
+/// [`ConfigDaConexao::atualizar_fora_do_ar_a_cada`] (a primeira, um período depois de cair). Ao
+/// conectar, ou ao deixar de estar ligado (a regra D14 fechou, a sessão acabou), a faixa sai e a
+/// busca para.
+async fn vigiar_o_ar(
+    fraco: Weak<Interno>,
+    mut ligado: watch::Receiver<bool>,
+    mut estado: watch::Receiver<EstadoConexao>,
+    rt: Handle,
+    sincronizacao: Option<SyncManager>,
+    config: ConfigDaConexao,
+) {
+    let mut fora_desde: Option<Instant> = None;
+    let mut proxima_busca: Option<Instant> = None;
+    let mut com_faixa = false;
+    loop {
+        let fora = *ligado.borrow_and_update() && *estado.borrow_and_update() != EstadoConexao::Conectado;
+        match (fora, fora_desde) {
+            (true, None) => {
+                let agora = Instant::now();
+                fora_desde = Some(agora);
+                proxima_busca = Some(agora + config.atualizar_fora_do_ar_a_cada);
+            }
+            (false, Some(_)) => {
+                fora_desde = None;
+                proxima_busca = None;
+                if com_faixa {
+                    com_faixa = false;
+                    let Some(interno) = fraco.upgrade() else { break };
+                    tracing::info!("o tempo real voltou: a faixa sai");
+                    interno.sem_tempo_real.definir(false);
+                }
+            }
+            _ => {}
+        }
+        let faixa = fora_desde
+            .filter(|_| !com_faixa)
+            .map(|desde| desde + config.faixa_depois);
+        let acordou = tokio::select! {
+            mudou = ligado.changed() => NoAr::de(mudou),
+            mudou = estado.changed() => NoAr::de(mudou),
+            () = dormir_ate(faixa), if faixa.is_some() => NoAr::Faixa,
+            () = dormir_ate(proxima_busca), if proxima_busca.is_some() => NoAr::Atualizar,
+        };
+        match acordou {
+            NoAr::Mudanca => {}
+            NoAr::Faixa => {
+                com_faixa = true;
+                let Some(interno) = fraco.upgrade() else { break };
+                tracing::warn!(
+                    segundos = config.faixa_depois.as_secs(),
+                    "o tempo real está fora do ar: a faixa aparece"
+                );
+                interno.sem_tempo_real.definir(true);
+            }
+            NoAr::Atualizar => {
+                proxima_busca = Some(Instant::now() + config.atualizar_fora_do_ar_a_cada);
+                // À parte: o socket que volta não espera a busca terminar.
+                if let Some(sincronizacao) = sincronizacao.clone() {
+                    rt.spawn(async move { sincronizacao.atualizacao_periodica().await });
+                }
+            }
+            NoAr::Fim => break,
+        }
     }
 }
 
@@ -258,15 +404,8 @@ mod testes {
         let sessao = SessaoRepositorio::carregar(None, Arc::new(Estado::new(None)), None);
         let usuario = Estado::new(None);
         let uso = UsoDoApp::new(rt.clone(), ConfigDoUso::default());
-        let conexao = ConexaoTempoReal::new(sessao.clone());
-        let tarefa = conexao.iniciar(
-            &rt,
-            tempo_real.clone(),
-            &usuario,
-            &uso,
-            None,
-            ConfigDaConexao::default(),
-        );
+        let conexao = ConexaoTempoReal::new(sessao.clone(), tempo_real.clone());
+        let tarefas = conexao.iniciar(&rt, &usuario, &uso, None, ConfigDaConexao::default());
 
         sessao.salvar(sessao_da_ana()).await;
         tokio::time::sleep(UM_TEMPO).await;
@@ -281,7 +420,9 @@ mod testes {
         assert_eq!(aberta.texto().await, r#"{"tipo":1,"token":"tok-da-ana"}"#);
         assert_eq!(conexao.fechado_pela_regra().atual(), None);
 
-        tarefa.abort();
+        for tarefa in tarefas {
+            tarefa.abort();
+        }
         tempo_real.desconectar();
     }
 }

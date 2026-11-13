@@ -292,15 +292,8 @@ impl Nucleo {
                 usuario: Arc::clone(&usuario),
             },
         ));
-        let conexao = ConexaoTempoReal::new(sessao.clone());
-        tarefas.push(conexao.iniciar(
-            &rt,
-            tempo_real.clone(),
-            &usuario,
-            &uso,
-            sincronizacao.clone(),
-            config.conexao,
-        ));
+        let conexao = ConexaoTempoReal::new(sessao.clone(), tempo_real.clone());
+        tarefas.extend(conexao.iniciar(&rt, &usuario, &uso, sincronizacao.clone(), config.conexao));
         tarefas.push(recarga.iniciar());
         tarefas.extend(tarefas_dos_avisos);
         // A ordem do começo fica no registro (e o teste `instancia_unica` do app confere que a

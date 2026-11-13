@@ -69,6 +69,10 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmPrincipal::trayIcone_menu),
     );
     ui.register_handler(
+        "frmPrincipal.btnTentarAgora_click",
+        aylis::prelude::instances::form_handler(FrmPrincipal::btnTentarAgora_click),
+    );
+    ui.register_handler(
         "frmPrincipal.btnSecao_click",
         aylis::prelude::instances::form_handler(FrmPrincipal::btnSecao_click),
     );

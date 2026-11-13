@@ -13,6 +13,9 @@
 //! conta" do pé das Configurações; 2.4) volta ao login, e o vencimento perto avisa pelo
 //! `ntfSessao` (a notificação do Windows).
 //!
+//! Com o socket fora do ar há 5 s (fora da regra D14), a faixa `pnlSemTempoReal` no alto (W
+//! `App.vue`; TODO 2.18), com o "Tentar agora".
+//!
 //! Aqui ficam só o `Data` e os handlers; o resto da tela está em `crate::telas::principal` (as
 //! regras) e no `ligacao` dela (o que mexe nos componentes).
 //!
@@ -129,5 +132,13 @@ impl FrmPrincipal {
         };
         let rt = nucleo.rt().clone();
         rt.spawn(async move { nucleo.sair_da_conta().await });
+    }
+
+    /// "Tentar agora", na faixa "sem conexão em tempo real" (2.18, FC-214): o socket abre já, sem
+    /// esperar o *backoff*. A faixa sai quando ele conectar (a ponte da sessão).
+    pub fn btnTentarAgora_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(nucleo) = telas::nucleo(ui) {
+            nucleo.conexao().tentar_agora();
+        }
     }
 }

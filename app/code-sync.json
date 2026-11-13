@@ -54,6 +54,7 @@
     "frmLogin.edtUsuario_change": 1,
     "frmPrincipal.btnSairDaConta_click": 1,
     "frmPrincipal.btnSecao_click": 1,
+    "frmPrincipal.btnTentarAgora_click": 1,
     "frmPrincipal.form_activate": 1,
     "frmPrincipal.form_minimize": 1,
     "frmPrincipal.form_restore": 1,
@@ -132,6 +133,7 @@
         "frmPrincipal/btnChat.on_click": "btnSecao_click",
         "frmPrincipal/btnConfiguracoes.on_click": "btnSecao_click",
         "frmPrincipal/btnSairDaConta.on_click": "btnSairDaConta_click",
+        "frmPrincipal/btnTentarAgora.on_click": "btnTentarAgora_click",
         "frmPrincipal/frmPrincipal.on_activate": "form_activate",
         "frmPrincipal/frmPrincipal.on_minimize": "form_minimize",
         "frmPrincipal/frmPrincipal.on_restore": "form_restore",
@@ -362,6 +364,10 @@
           "hash": "v2:3d0212eab0a5c582",
           "seen": 1
         },
+        "frmPrincipal.btnTentarAgora_click": {
+          "hash": "v2:73dcad1b35cc71ec",
+          "seen": 1
+        },
         "frmPrincipal.form_activate": {
           "hash": "v2:73b9ee2258c714fd",
           "seen": 1
@@ -448,6 +454,7 @@
     "btnSairDaConta",
     "btnSairDoGrupo",
     "btnSalvar",
+    "btnTentarAgora",
     "btnTestar",
     "btnTrocarServidor",
     "btnVazio",
@@ -484,6 +491,7 @@
     "icoSecao",
     "icoSecaoAberta",
     "icoSecaoFechada",
+    "icoSemTempoReal",
     "imgLogo",
     "lblAdicionando",
     "lblArquivada",
@@ -513,6 +521,7 @@
     "lblSecao",
     "lblSelecionar",
     "lblSemCandidatos",
+    "lblSemTempoReal",
     "lblSenha",
     "lblServidor",
     "lblSubtitulo",
@@ -547,6 +556,7 @@
     "lytPerfil",
     "lytSair",
     "lytSecao",
+    "lytSemTempoReal",
     "lytServidor",
     "lytSoltar",
     "lytTextosItem",
@@ -587,6 +597,7 @@
     "pnlSairDaConta",
     "pnlSecao",
     "pnlSecaoNova",
+    "pnlSemTempoReal",
     "pnlSoltarAntes",
     "pnlSoltarDepois",
     "pnlSucesso",

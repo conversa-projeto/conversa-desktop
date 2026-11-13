@@ -27,6 +27,16 @@
       "hover": { "fill": "danger_soft" },
       "pressed": { "fill": "danger_soft" }
     },
+    "Button.faixa": {
+      "fill": "transparent",
+      "text": "texto_aviso_conexao",
+      "border": ["texto_aviso_conexao", 1],
+      "radius": 4,
+      "shadow": "none",
+      "padding": [8, 0],
+      "hover": { "fill": "superficie" },
+      "pressed": { "fill": "superficie" }
+    },
     "Panel.item_lista": {
       "fill": "transparent",
       "border": ["transparent", 0],

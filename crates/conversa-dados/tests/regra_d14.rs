@@ -87,6 +87,7 @@ async fn montar() -> Cena {
             uso: uso_rapido(),
             conexao: ConfigDaConexao {
                 atualizar_a_cada: A_CADA,
+                ..ConfigDaConexao::default()
             },
             ..ConfigDoNucleo::default()
         },

@@ -6,6 +6,11 @@ pub struct FrmPrincipal {
     pub form: Form,
     pub trayIcone: TrayIcon,
     pub ntfSessao: Notification,
+    pub pnlSemTempoReal: Panel,
+    pub btnTentarAgora: Button,
+    pub lytSemTempoReal: Layout,
+    pub icoSemTempoReal: Icon,
+    pub lblSemTempoReal: Label,
     pub pnlBarra: Panel,
     pub pnlDivisorBarra: Panel,
     pub lytPerfil: Layout,
@@ -43,6 +48,11 @@ pub struct FrmPrincipalComponents {
     pub form: Form,
     pub trayIcone: TrayIcon,
     pub ntfSessao: Notification,
+    pub pnlSemTempoReal: Panel,
+    pub btnTentarAgora: Button,
+    pub lytSemTempoReal: Layout,
+    pub icoSemTempoReal: Icon,
+    pub lblSemTempoReal: Label,
     pub pnlBarra: Panel,
     pub pnlDivisorBarra: Panel,
     pub lytPerfil: Layout,
@@ -88,6 +98,11 @@ impl FrmPrincipal {
             form: Form { id: root },
             trayIcone: TrayIcon { id: handles::resolve(ui, root, "trayIcone", "TrayIcon", &mut problems) },
             ntfSessao: Notification { id: handles::resolve(ui, root, "ntfSessao", "Notification", &mut problems) },
+            pnlSemTempoReal: Panel { id: handles::resolve(ui, root, "pnlSemTempoReal", "Panel", &mut problems) },
+            btnTentarAgora: Button { id: handles::resolve(ui, root, "btnTentarAgora", "Button", &mut problems) },
+            lytSemTempoReal: Layout { id: handles::resolve(ui, root, "lytSemTempoReal", "Layout", &mut problems) },
+            icoSemTempoReal: Icon { id: handles::resolve(ui, root, "icoSemTempoReal", "Icon", &mut problems) },
+            lblSemTempoReal: Label { id: handles::resolve(ui, root, "lblSemTempoReal", "Label", &mut problems) },
             pnlBarra: Panel { id: handles::resolve(ui, root, "pnlBarra", "Panel", &mut problems) },
             pnlDivisorBarra: Panel { id: handles::resolve(ui, root, "pnlDivisorBarra", "Panel", &mut problems) },
             lytPerfil: Layout { id: handles::resolve(ui, root, "lytPerfil", "Layout", &mut problems) },
@@ -124,6 +139,11 @@ impl FrmPrincipal {
             form: instance.form,
             trayIcone: instance.trayIcone,
             ntfSessao: instance.ntfSessao,
+            pnlSemTempoReal: instance.pnlSemTempoReal,
+            btnTentarAgora: instance.btnTentarAgora,
+            lytSemTempoReal: instance.lytSemTempoReal,
+            icoSemTempoReal: instance.icoSemTempoReal,
+            lblSemTempoReal: instance.lblSemTempoReal,
             pnlBarra: instance.pnlBarra,
             pnlDivisorBarra: instance.pnlDivisorBarra,
             lytPerfil: instance.lytPerfil,
@@ -229,6 +249,7 @@ impl FrmPrincipal {
     /// O Button deste form com o nome (`None` se não há um Button com ele).
     pub fn find_button(&self, name: &str) -> Option<Button> {
         match name {
+            "btnTentarAgora" => Some(self.btnTentarAgora),
             "btnConfiguracoes" => Some(self.btnConfiguracoes),
             "btnChat" => Some(self.btnChat),
             "btnAtividades" => Some(self.btnAtividades),
@@ -261,9 +282,36 @@ impl FrmPrincipal {
         self.find_empty_state(ui.name(sender)?)
     }
 
+    /// O Icon deste form com o nome (`None` se não há um Icon com ele).
+    pub fn find_icon(&self, name: &str) -> Option<Icon> {
+        match name {
+            "icoSemTempoReal" => Some(self.icoSemTempoReal),
+            _ => None,
+        }
+    }
+
+    /// O Icon que disparou o evento (`None` se o `sender` não é um Icon deste form).
+    pub fn sender_as_icon(&self, ui: &Ui, sender: ComponentId) -> Option<Icon> {
+        self.find_icon(ui.name(sender)?)
+    }
+
+    /// O Label deste form com o nome (`None` se não há um Label com ele).
+    pub fn find_label(&self, name: &str) -> Option<Label> {
+        match name {
+            "lblSemTempoReal" => Some(self.lblSemTempoReal),
+            _ => None,
+        }
+    }
+
+    /// O Label que disparou o evento (`None` se o `sender` não é um Label deste form).
+    pub fn sender_as_label(&self, ui: &Ui, sender: ComponentId) -> Option<Label> {
+        self.find_label(ui.name(sender)?)
+    }
+
     /// O Layout deste form com o nome (`None` se não há um Layout com ele).
     pub fn find_layout(&self, name: &str) -> Option<Layout> {
         match name {
+            "lytSemTempoReal" => Some(self.lytSemTempoReal),
             "lytPerfil" => Some(self.lytPerfil),
             "lytConversa" => Some(self.lytConversa),
             _ => None,
@@ -291,6 +339,7 @@ impl FrmPrincipal {
     /// O Panel deste form com o nome (`None` se não há um Panel com ele).
     pub fn find_panel(&self, name: &str) -> Option<Panel> {
         match name {
+            "pnlSemTempoReal" => Some(self.pnlSemTempoReal),
             "pnlBarra" => Some(self.pnlBarra),
             "pnlDivisorBarra" => Some(self.pnlDivisorBarra),
             "pnlSairDaConta" => Some(self.pnlSairDaConta),

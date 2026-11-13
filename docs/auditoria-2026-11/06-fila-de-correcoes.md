@@ -616,6 +616,12 @@
   - **Fazer:** depois de 5 s sem socket (e fora da regra D14), "Conexão em tempo real indisponível — usando atualização periódica" (acentuado; W4), com "Tentar agora"; *polling* de 8 s só nesse período.
   - **Aceite:** `docker stop api` → faixa em ~5 s; ao voltar, some e ressincroniza.
   - **Ref.:** doc 07 §3.2; W `App.vue`; K `core/ui` `AvisosGlobais.kt`.
+  - **Como ficou (2026-11-13, registro `2026-11-13-06`):**
+    - **No núcleo** (`ConexaoTempoReal`, `crates/conversa-dados/src/conexao.rs`, ≈ K `ConexaoTempoReal.kt`): uma vigia à parte olha se o socket devia estar ligado (com sessão e fora da regra D14, ou com chamada) e o estado do `RealtimeClient`. Sem conectar há 5 s, o `sem_tempo_real` liga (a faixa); enquanto isso, a cada 8 s, as mensagens novas e as chamadas pendentes (`SyncManager::atualizacao_periodica`), a primeira um período depois de cair. Conectado, ou fora do "ligado" (a regra fechou, a sessão acabou), a faixa sai e a busca para.
+    - **O "Tentar agora"** (`ConexaoTempoReal::tentar_agora`) abre o socket já, sem o *backoff*; com ele conectado, não faz nada.
+    - **Na janela** (`app/forms/principal.json`): o `pnlSemTempoReal` no alto, na cor `aviso_conexao` com o texto `texto_aviso_conexao` (o contraste do `docs/design/cores.md` §7.2), o ícone de aviso, o texto do web acentuado e o botão no estilo `faixa` do tema; a ponte da sessão mostra e esconde.
+    - **Testes:** 4 do núcleo com o socket falso e o servidor falso (`crates/conversa-dados/tests/sem_tempo_real.rs`) e 1 do app sem janela (`app/rust/tests/sem_tempo_real.rs`); as provocações estão no registro.
+    - **Falta:** ⚠️ 👤 o aceite com o servidor de desenvolvimento (`docker stop api`), que é compartilhado com outras sessões, e olhar a faixa na janela de verdade.
 
 - [ ] **FC-227 · Bandeja e encerramento** (WIN-03, WIN-04) — P0 · F1 · `app/` · depende de: FC-115, FC-202
   - **Fazer:** menu da bandeja "Abrir Conversa", "Não perturbe" (FC-614), "Sair do Conversa"; clique simples abre; dica com o número de não lidas; o X fecha para a bandeja (configurável, aviso na primeira vez) pelo `on_close_query`; Alt+F4 = X; "Sair do Conversa" encerra o processo e tira o ícone; o ícone volta se o Explorer reiniciar (conferir no `TrayIcon` do Iron; senão `TaskbarCreated`).

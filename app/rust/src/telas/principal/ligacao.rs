@@ -170,14 +170,15 @@ pub fn no_login(ui: &Ui) -> bool {
 
 /// A janela `principal` segue a sessão do núcleo (2.4): o fim dela (o 401, o vencimento, o "Sair
 /// da conta") volta ao login, com o aviso da que expirou, e o vencimento perto avisa pela
-/// notificação. Com a sincronização, o meu avatar segue a minha presença (2.15). A ponte fica no
-/// `Data` do form.
+/// notificação. O socket fora do ar mostra a faixa (2.18). Com a sincronização, o meu avatar segue
+/// a minha presença (2.15). A ponte fica no `Data` do form.
 pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Ponte {
     let mut ponte = Ponte::new(ui, principal, nucleo.rt().clone());
     ponte.estado(nucleo.sessao().assinar(), |ui, sessao| {
         mudou_a_sessao(ui, sessao.is_some())
     });
     ponte.estado(nucleo.vencimento(), avisar_o_vencimento);
+    ponte.estado(nucleo.conexao().sem_tempo_real().assinar(), mostrar_a_faixa);
     if let Some(sync) = nucleo.sincronizacao() {
         // A sessão nova começa com a presença vazia (o fim da outra a limpa), e o meu 60 muda o
         // mapa: o usuário lido a cada mudança basta.
@@ -188,6 +189,14 @@ pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Pont
         });
     }
     ponte
+}
+
+/// A faixa "sem conexão em tempo real" no alto da janela (2.18, FC-214, GER-02): o núcleo diz
+/// quando (o socket ligado e sem conectar há 5 s, fora da regra D14).
+fn mostrar_a_faixa(ui: &mut Ui, sem_tempo_real: bool) {
+    if let Some(c) = FrmPrincipal::components(ui) {
+        c.pnlSemTempoReal.set_visible(ui, sem_tempo_real);
+    }
 }
 
 /// O meu avatar na barra mostra como os outros me veem (como o web): verde, amarelo ou cinza (o
