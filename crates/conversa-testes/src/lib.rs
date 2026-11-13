@@ -4,6 +4,8 @@
 //! - [`ServidorHttpFalso`]: o *fake* da `ConversaApi` (≈ o `MockWebServer`): o cliente HTTP de
 //!   verdade aponta para ele, que responde o que o teste enfileirou (`TODO.md` 1.8) ou, com as
 //!   requisições em paralelo, pelo caminho e pelos parâmetros (o despachante, 1.15);
+//! - [`ConversaFalsa`]: uma conversa com muitas mensagens, que o despachante do servidor falso
+//!   responde no `GET /mensagens` como o servidor (a paginação, `TODO.md` 3.3);
 //! - [`RegistroCapturado`]: o que o código mandou ao registro, sem a redação, para provar que o
 //!   token, a senha e o texto das mensagens não vão para lá;
 //! - [`SocketFalso`]: o *fake* do socket: o `RealtimeClient` de verdade abre por ele um
@@ -25,6 +27,7 @@
     reason = "apoio de teste: o pânico é a falha do teste"
 )]
 
+mod conversa_falsa;
 pub mod fixtures;
 mod registro_capturado;
 mod relogio;
@@ -33,6 +36,7 @@ mod servidor_lento;
 mod sistema_falso;
 mod socket_falso;
 
+pub use conversa_falsa::ConversaFalsa;
 pub use registro_capturado::RegistroCapturado;
 pub use relogio::RelogioControlado;
 pub use servidor_http::{RequisicaoRecebida, RespostaFalsa, ServidorHttpFalso, sincronizacao_vazia};

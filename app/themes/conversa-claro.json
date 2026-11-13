@@ -120,6 +120,16 @@
       "padding": [0, 0],
       "hover": { "fill": "item_pressionado", "text": "texto_titulo" },
       "pressed": { "fill": "item_pressionado", "text": "texto_titulo" }
+    },
+    "Button.pilula": {
+      "fill": "transparent",
+      "text": "primaria",
+      "border": ["transparent", 0],
+      "radius": 15,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
     }
   }
 }

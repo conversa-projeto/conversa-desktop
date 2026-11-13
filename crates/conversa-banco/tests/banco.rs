@@ -198,6 +198,7 @@ fn mensagens_com_conteudos_e_reacoes_em_ordem_de_data() {
     assert_eq!(banco.ultima_salva(42).expect("última"), Some(2));
     assert_eq!(banco.primeira_salva(42).expect("primeira"), Some(1));
     assert_eq!(banco.ultima_salva(99).expect("última"), None);
+    assert_eq!(banco.primeira_salva(99).expect("primeira"), None);
 
     // Regravar troca os conteúdos por completo.
     let sem_filhos = MensagemCompleta {
@@ -484,6 +485,46 @@ fn nao_lidas_de_outros_para_a_notificacao() {
     assert_eq!(
         banco.nao_lidas_de_outros(42, eu, 10).expect("não lidas")[0].conteudos[0].conteudo,
         "texto 6"
+    );
+}
+
+/// A ordem do chat e a referência da paginação (TODO 3.3; W `utils/ordemMensagens.ts`): pela data
+/// efetiva e, no empate, pelo id; as otimistas no fim e nunca como referência; a resposta de
+/// postagem fora do fluxo. A referência é a primeira (ou a última) **na ordem**, não o menor (ou o
+/// maior) id: o servidor pagina pela posição dela.
+#[test]
+fn a_ordem_do_chat_e_a_referencia_da_paginacao() {
+    let banco = banco();
+    let mut agendada = mensagem(9, 42, AGORA + Duration::hours(1));
+    agendada.mensagem.visivel_em = Some(AGORA + Duration::hours(1));
+    let mut otimista_antiga = mensagem(-3, 42, AGORA - Duration::days(1));
+    otimista_antiga.mensagem.falhou = true;
+    let mut resposta = mensagem(12, 42, AGORA - Duration::days(2));
+    resposta.mensagem.postagem_id = Some(10);
+    banco
+        .salvar_completas(&[
+            mensagem(11, 42, AGORA),
+            mensagem(10, 42, AGORA),
+            agendada,
+            mensagem(13, 42, AGORA - Duration::minutes(5)),
+            otimista_antiga,
+            resposta,
+        ])
+        .expect("salvar");
+
+    assert_eq!(
+        ids_das(&banco.mensagens_da_conversa(42).expect("mensagens")),
+        [13, 10, 11, 9, -3]
+    );
+    assert_eq!(
+        banco.primeira_salva(42).expect("primeira"),
+        Some(13),
+        "a primeira na ordem"
+    );
+    assert_eq!(
+        banco.ultima_salva(42).expect("última"),
+        Some(9),
+        "a agendada vem depois na ordem"
     );
 }
 

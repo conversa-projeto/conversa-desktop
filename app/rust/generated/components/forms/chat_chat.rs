@@ -24,6 +24,19 @@ pub struct FrmChat {
     pub lblSubtitulo: Label,
     pub pnlDivisorCabecalho: Panel,
     pub lytMensagens: Layout,
+    pub bnrAvisoChat: Banner,
+    pub lstMensagens: VirtualList,
+    pub pnlMensagem: Panel,
+    pub pnlBolhaOutro: Panel,
+    pub lblTextoOutro: Label,
+    pub pnlBolhaPropria: Panel,
+    pub lblTextoPropria: Label,
+    pub pnlEstadoMensagens: Panel,
+    pub lytAnteriores: Layout,
+    pub pnlAnteriores: Panel,
+    pub actAnteriores: ActivityIndicator,
+    pub lblAnteriores: Label,
+    pub btnAnteriores: Button,
     pub data: super::chat_chat::Data,
 }
 
@@ -52,6 +65,19 @@ pub struct FrmChatComponents {
     pub lblSubtitulo: Label,
     pub pnlDivisorCabecalho: Panel,
     pub lytMensagens: Layout,
+    pub bnrAvisoChat: Banner,
+    pub lstMensagens: VirtualList,
+    pub pnlMensagem: Panel,
+    pub pnlBolhaOutro: Panel,
+    pub lblTextoOutro: Label,
+    pub pnlBolhaPropria: Panel,
+    pub lblTextoPropria: Label,
+    pub pnlEstadoMensagens: Panel,
+    pub lytAnteriores: Layout,
+    pub pnlAnteriores: Panel,
+    pub actAnteriores: ActivityIndicator,
+    pub lblAnteriores: Label,
+    pub btnAnteriores: Button,
 }
 
 impl std::ops::Deref for FrmChat {
@@ -88,6 +114,19 @@ impl FrmChat {
             lblSubtitulo: Label { id: handles::resolve(ui, root, "lblSubtitulo", "Label", &mut problems) },
             pnlDivisorCabecalho: Panel { id: handles::resolve(ui, root, "pnlDivisorCabecalho", "Panel", &mut problems) },
             lytMensagens: Layout { id: handles::resolve(ui, root, "lytMensagens", "Layout", &mut problems) },
+            bnrAvisoChat: Banner { id: handles::resolve(ui, root, "bnrAvisoChat", "Banner", &mut problems) },
+            lstMensagens: VirtualList { id: handles::resolve(ui, root, "lstMensagens", "VirtualList", &mut problems) },
+            pnlMensagem: Panel { id: handles::resolve(ui, root, "pnlMensagem", "Panel", &mut problems) },
+            pnlBolhaOutro: Panel { id: handles::resolve(ui, root, "pnlBolhaOutro", "Panel", &mut problems) },
+            lblTextoOutro: Label { id: handles::resolve(ui, root, "lblTextoOutro", "Label", &mut problems) },
+            pnlBolhaPropria: Panel { id: handles::resolve(ui, root, "pnlBolhaPropria", "Panel", &mut problems) },
+            lblTextoPropria: Label { id: handles::resolve(ui, root, "lblTextoPropria", "Label", &mut problems) },
+            pnlEstadoMensagens: Panel { id: handles::resolve(ui, root, "pnlEstadoMensagens", "Panel", &mut problems) },
+            lytAnteriores: Layout { id: handles::resolve(ui, root, "lytAnteriores", "Layout", &mut problems) },
+            pnlAnteriores: Panel { id: handles::resolve(ui, root, "pnlAnteriores", "Panel", &mut problems) },
+            actAnteriores: ActivityIndicator { id: handles::resolve(ui, root, "actAnteriores", "ActivityIndicator", &mut problems) },
+            lblAnteriores: Label { id: handles::resolve(ui, root, "lblAnteriores", "Label", &mut problems) },
+            btnAnteriores: Button { id: handles::resolve(ui, root, "btnAnteriores", "Button", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -115,6 +154,19 @@ impl FrmChat {
             lblSubtitulo: instance.lblSubtitulo,
             pnlDivisorCabecalho: instance.pnlDivisorCabecalho,
             lytMensagens: instance.lytMensagens,
+            bnrAvisoChat: instance.bnrAvisoChat,
+            lstMensagens: instance.lstMensagens,
+            pnlMensagem: instance.pnlMensagem,
+            pnlBolhaOutro: instance.pnlBolhaOutro,
+            lblTextoOutro: instance.lblTextoOutro,
+            pnlBolhaPropria: instance.pnlBolhaPropria,
+            lblTextoPropria: instance.lblTextoPropria,
+            pnlEstadoMensagens: instance.pnlEstadoMensagens,
+            lytAnteriores: instance.lytAnteriores,
+            pnlAnteriores: instance.pnlAnteriores,
+            actAnteriores: instance.actAnteriores,
+            lblAnteriores: instance.lblAnteriores,
+            btnAnteriores: instance.btnAnteriores,
         }));
         Ok(Box::new(instance))
     }
@@ -169,6 +221,7 @@ impl FrmChat {
         match name {
             "actGravando" => Some(self.actGravando),
             "actDigitando" => Some(self.actDigitando),
+            "actAnteriores" => Some(self.actAnteriores),
             _ => None,
         }
     }
@@ -191,6 +244,19 @@ impl FrmChat {
         self.find_badge(ui.name(sender)?)
     }
 
+    /// O Banner deste form com o nome (`None` se não há um Banner com ele).
+    pub fn find_banner(&self, name: &str) -> Option<Banner> {
+        match name {
+            "bnrAvisoChat" => Some(self.bnrAvisoChat),
+            _ => None,
+        }
+    }
+
+    /// O Banner que disparou o evento (`None` se o `sender` não é um Banner deste form).
+    pub fn sender_as_banner(&self, ui: &Ui, sender: ComponentId) -> Option<Banner> {
+        self.find_banner(ui.name(sender)?)
+    }
+
     /// O Button deste form com o nome (`None` se não há um Button com ele).
     pub fn find_button(&self, name: &str) -> Option<Button> {
         match name {
@@ -198,6 +264,7 @@ impl FrmChat {
             "btnParticipantes" => Some(self.btnParticipantes),
             "btnChamadaVideo" => Some(self.btnChamadaVideo),
             "btnChamadaVoz" => Some(self.btnChamadaVoz),
+            "btnAnteriores" => Some(self.btnAnteriores),
             _ => None,
         }
     }
@@ -215,6 +282,9 @@ impl FrmChat {
             "lblDigitando" => Some(self.lblDigitando),
             "lblNestaConversa" => Some(self.lblNestaConversa),
             "lblSubtitulo" => Some(self.lblSubtitulo),
+            "lblTextoOutro" => Some(self.lblTextoOutro),
+            "lblTextoPropria" => Some(self.lblTextoPropria),
+            "lblAnteriores" => Some(self.lblAnteriores),
             _ => None,
         }
     }
@@ -232,6 +302,7 @@ impl FrmChat {
             "lytLinhaTitulo" => Some(self.lytLinhaTitulo),
             "lytSubtitulo" => Some(self.lytSubtitulo),
             "lytMensagens" => Some(self.lytMensagens),
+            "lytAnteriores" => Some(self.lytAnteriores),
             _ => None,
         }
     }
@@ -247,6 +318,11 @@ impl FrmChat {
             "pnlCabecalho" => Some(self.pnlCabecalho),
             "pnlAvatar" => Some(self.pnlAvatar),
             "pnlDivisorCabecalho" => Some(self.pnlDivisorCabecalho),
+            "pnlMensagem" => Some(self.pnlMensagem),
+            "pnlBolhaOutro" => Some(self.pnlBolhaOutro),
+            "pnlBolhaPropria" => Some(self.pnlBolhaPropria),
+            "pnlEstadoMensagens" => Some(self.pnlEstadoMensagens),
+            "pnlAnteriores" => Some(self.pnlAnteriores),
             _ => None,
         }
     }
@@ -254,5 +330,18 @@ impl FrmChat {
     /// O Panel que disparou o evento (`None` se o `sender` não é um Panel deste form).
     pub fn sender_as_panel(&self, ui: &Ui, sender: ComponentId) -> Option<Panel> {
         self.find_panel(ui.name(sender)?)
+    }
+
+    /// O VirtualList deste form com o nome (`None` se não há um VirtualList com ele).
+    pub fn find_virtual_list(&self, name: &str) -> Option<VirtualList> {
+        match name {
+            "lstMensagens" => Some(self.lstMensagens),
+            _ => None,
+        }
+    }
+
+    /// O VirtualList que disparou o evento (`None` se o `sender` não é um VirtualList deste form).
+    pub fn sender_as_virtual_list(&self, ui: &Ui, sender: ComponentId) -> Option<VirtualList> {
+        self.find_virtual_list(ui.name(sender)?)
     }
 }

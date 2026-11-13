@@ -156,13 +156,15 @@ const REMOVER_CONTEUDOS: &str = "DELETE FROM conteudo WHERE mensagemId IN rarray
 const REMOVER_REACOES: &str = "DELETE FROM reacao WHERE mensagemId IN rarray(?1)";
 
 impl Banco {
-    /// O fluxo do chat, pela data efetiva: sem as respostas de postagem (7.13), que ficam embaixo da
-    /// postagem.
+    /// O fluxo do chat, na ordem do web (`utils/ordemMensagens.ts`, TODO 3.3): pela data efetiva
+    /// e, no empate, pelo id; as otimistas (id negativo, ainda saindo ou que falharam) no fim. Sem
+    /// as respostas de postagem (7.13), que ficam embaixo da postagem.
     pub fn mensagens_da_conversa(&self, conversa_id: i64) -> Result<Vec<MensagemCompleta>, ErroBanco> {
         self.ler(|c| {
             completas(
                 c,
-                "SELECT * FROM mensagem WHERE conversaId = ?1 AND postagemId IS NULL ORDER BY dataEfetiva, id",
+                "SELECT * FROM mensagem WHERE conversaId = ?1 AND postagemId IS NULL \
+                 ORDER BY id < 0, dataEfetiva, id",
                 [conversa_id],
             )
         })
@@ -368,22 +370,28 @@ impl Banco {
         })
     }
 
-    /// A mensagem do servidor mais antiga já salva da conversa (as otimistas, negativas, ficam fora).
+    /// A primeira mensagem do servidor já salva no fluxo do chat, na ordem dele (a data efetiva e o
+    /// id): a referência do `GET /mensagens` para trás, que o servidor acha pela posição dela (W
+    /// `primeiraMensagemSalva`, TODO 3.3). As otimistas (negativas, que o servidor não conhece) e as
+    /// respostas de postagem ficam fora.
     pub fn primeira_salva(&self, conversa_id: i64) -> Result<Option<i64>, ErroBanco> {
         self.ler(|c| {
             c.query_row(
-                "SELECT MIN(id) FROM mensagem WHERE conversaId = ?1 AND id > 0",
+                "SELECT (SELECT id FROM mensagem WHERE conversaId = ?1 AND id > 0 AND postagemId IS NULL \
+                 ORDER BY dataEfetiva, id LIMIT 1)",
                 [conversa_id],
                 |l| l.get(0),
             )
         })
     }
 
-    /// A mensagem do servidor mais nova já salva da conversa: a referência do `GET /mensagens`.
+    /// A última mensagem do servidor já salva no fluxo do chat, na ordem dele: a referência do
+    /// `GET /mensagens` para a frente (W `ultimaMensagemSalva`; a sincronização também a usa).
     pub fn ultima_salva(&self, conversa_id: i64) -> Result<Option<i64>, ErroBanco> {
         self.ler(|c| {
             c.query_row(
-                "SELECT MAX(id) FROM mensagem WHERE conversaId = ?1 AND id > 0",
+                "SELECT (SELECT id FROM mensagem WHERE conversaId = ?1 AND id > 0 AND postagemId IS NULL \
+                 ORDER BY dataEfetiva DESC, id DESC LIMIT 1)",
                 [conversa_id],
                 |l| l.get(0),
             )

@@ -24,6 +24,7 @@ use crate::conexao::{ConexaoTempoReal, ConfigDaConexao};
 use crate::contatos::ContatosRepositorio;
 use crate::conversas::ConversasRepositorio;
 use crate::fim::{ConfigDoVencimento, Encerramento};
+use crate::mensagens::MensagensRepositorio;
 use crate::permissoes::PermissoesRepositorio;
 use crate::recarga::{ConfigDaRecarga, RecargaDaLista};
 use crate::servidor::{ServidorRepositorio, TrocaDeServidor};
@@ -159,6 +160,8 @@ struct Interno {
     tempo_real: RealtimeClient,
     /// A lista de conversas (2.6).
     conversas: ConversasRepositorio,
+    /// As mensagens de cada conversa (3.3), quando há banco: ele é a fonte do chat.
+    mensagens: Option<MensagensRepositorio>,
     /// O usuário da sessão (o ciclo da sessão põe, 2.7).
     usuario: Arc<Estado<Option<i64>>>,
     /// A sincronização com o servidor (2.7), quando há banco: ela escreve nele, e a lista segue.
@@ -257,6 +260,10 @@ impl Nucleo {
             Arc::clone(&usuario),
             Arc::clone(&relogio),
         );
+        let mensagens = config
+            .banco
+            .clone()
+            .map(|banco| MensagensRepositorio::new(rt.clone(), api.clone(), banco));
         let sincronizacao = config.banco.clone().map(|banco| {
             SyncManager::novo(
                 rt.clone(),
@@ -335,6 +342,7 @@ impl Nucleo {
                 api,
                 tempo_real,
                 conversas,
+                mensagens,
                 usuario,
                 sincronizacao,
                 avisos,
@@ -390,6 +398,12 @@ impl Nucleo {
     /// /conversas`.
     pub fn conversas(&self) -> &ConversasRepositorio {
         &self.interno.conversas
+    }
+
+    /// As mensagens de cada conversa (3.3), quando há banco (ele é a fonte do chat): as cargas do
+    /// `GET /mensagens` e a lista da conversa aberta.
+    pub fn mensagens(&self) -> Option<&MensagensRepositorio> {
+        self.interno.mensagens.as_ref()
     }
 
     /// A sincronização com o servidor (2.7), quando há banco: os eventos do socket, a

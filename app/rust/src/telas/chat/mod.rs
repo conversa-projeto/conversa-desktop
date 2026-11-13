@@ -1,6 +1,6 @@
 //! A conversa aberta (TODO 3.2, FC-300, CON-09; ≈ K `feature/chat` `ChatTela.kt` e
-//! `ChatViewModel.kt`; W `components/ChatHeader.vue`): o form ao lado da lista, com o cabeçalho.
-//! As mensagens chegam na 3.3, e o campo de mensagem, na 3.9.
+//! `ChatViewModel.kt`; W `components/ChatHeader.vue`): o form ao lado da lista, com o cabeçalho e
+//! as mensagens (3.3). O campo de mensagem chega na 3.9.
 //!
 //! O cabeçalho (como o web):
 //! - **o avatar** com a inicial (ou o emoji do grupo) e, na direta, a bolinha do outro (2.15). O
@@ -20,6 +20,14 @@
 //! 63 enquanto a janela está à mostra) e pede quem está com ela aberta (`GET /conversa/presentes`);
 //! fechar desmarca.
 //!
+//! As mensagens (3.3, FC-301, MSG-01; ≈ K `ChatViewModel.carregarAnteriores`; W
+//! `components/MessageList.vue`): a lista do banco ([`MensagensDoChat::lista`], na ordem do chat)
+//! aparece já ao abrir, e a carga das recentes acrescenta o que faltar. Perto do topo, as
+//! anteriores, uma carga de cada vez, até o começo da conversa. A lista vazia mostra "Carregando
+//! mensagens" (ou o erro da carga, com "Tentar de novo"); com mensagens, o erro vai para a faixa do
+//! chat ([`EventoDoChat::Erro`]). As bolhas aqui são provisórias (o texto, ou um marcador): as de
+//! cada tipo chegam na 3.5.
+//!
 //! O que mexe nos componentes do form está no [`ligacao`].
 
 pub mod ligacao;
@@ -27,16 +35,22 @@ pub mod ligacao;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use conversa_dados::{Estado, Eventos, Nucleo, PorConversa};
+use conversa_dados::{
+    Estado, Eventos, ListaDeMensagens, MensagensRepositorio, Nucleo, Observacao, Pagina, PorConversa,
+};
 use conversa_modelo::conversa::{Contato, Conversa, MembroConversa, TipoConversa, ids_dos_bots};
+use conversa_modelo::mensagem::{Mensagem, TipoConteudo};
 use conversa_modelo::permissoes::{PermissoesDeUso, codigo};
 use conversa_modelo::presenca::{PresencaContato, SubtituloPresenca, subtitulo_presenca};
+use conversa_rede::ErroApi;
 use conversa_rede::tempo_real::EventoSocket;
 use time::{OffsetDateTime, UtcOffset};
 use tokio::sync::broadcast::error::RecvError;
 use tokio::sync::{broadcast, watch};
 
+use crate::mensagens;
 use crate::telas::conversas::Presenca;
+use crate::telas::login::nome_do_servidor;
 use crate::telas::mudanca_de;
 
 /// Quem digita e quem grava áudio na conversa agora (sem mim), pelo nome. Quem manda chega na
@@ -85,11 +99,216 @@ pub struct EstadoDoChat {
 }
 
 /// O que acontece uma vez.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EventoDoChat {
     /// A conversa saiu da lista das conversas (eu saí do grupo, por aqui ou por outro caminho): o
     /// chat fecha.
     Sumiu,
+    /// Uma carga das mensagens falhou com mensagens na tela: o texto vai para a faixa do chat (a
+    /// lista vazia mostra o erro no lugar dela).
+    Erro(String),
+}
+
+/// As mensagens da conversa na tela (3.3).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MensagensDoChat {
+    /// Na ordem do chat (a mais antiga primeiro; W `utils/ordemMensagens.ts`).
+    pub lista: ListaDeMensagens,
+    /// A conta da sessão (as minhas ficam à direita).
+    pub eu: i64,
+    /// A lista vazia e a primeira carga no caminho: "Carregando mensagens".
+    pub carregando: bool,
+    /// A lista vazia e a primeira carga falhou: o texto, com "Tentar de novo".
+    pub falha: Option<String>,
+    /// As anteriores estão vindo: a pílula "Carregando mensagens anteriores" no topo.
+    pub carregando_anteriores: bool,
+    /// A última carga das anteriores não trouxe nada e não chegou ao começo (a rede ou o banco
+    /// falharam): a pílula oferece "Tentar de novo" (a lista só pede de novo quando cresce).
+    pub anteriores_falharam: bool,
+    /// O começo da conversa já está na lista: rolar para cima não pede mais nada.
+    pub no_inicio: bool,
+}
+
+/// O texto da bolha provisória da 3.3 (as bolhas de cada tipo, na 3.5; a oculta, na 3.6).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TextoDaBolha {
+    /// Os conteúdos de texto, um por linha.
+    Texto(String),
+    Oculta,
+    Imagem,
+    Figurinha,
+    Votacao,
+    /// Anexo, áudio, chamada, localização ou um tipo que o app não conhece: um marcador, nunca a
+    /// bolha vazia (3.4).
+    SemTexto,
+}
+
+/// O texto da bolha de `mensagem`: os conteúdos de texto ou, sem eles, o marcador do primeiro
+/// conteúdo (os textos da prévia da lista, 2.6).
+pub fn texto_da_bolha(mensagem: &Mensagem) -> TextoDaBolha {
+    if mensagem.oculta() {
+        return TextoDaBolha::Oculta;
+    }
+    let textos: Vec<&str> = mensagem
+        .conteudos
+        .iter()
+        .filter(|c| c.tipo == TipoConteudo::Texto)
+        .map(|c| c.conteudo.trim())
+        .filter(|t| !t.is_empty())
+        .collect();
+    if !textos.is_empty() {
+        return TextoDaBolha::Texto(textos.join("\n"));
+    }
+    match mensagem.conteudos.first().map(|c| c.tipo) {
+        Some(TipoConteudo::Imagem) => TextoDaBolha::Imagem,
+        Some(TipoConteudo::Figurinha) => TextoDaBolha::Figurinha,
+        Some(TipoConteudo::Enquete) => TextoDaBolha::Votacao,
+        _ => TextoDaBolha::SemTexto,
+    }
+}
+
+/// Como a lista nova se compara à que está na tela (para a tela não pular: os itens que entram
+/// antes dos de agora vão com o `insert_items`, que deixa o primeiro à vista no mesmo pixel).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MudancaNaLista {
+    /// As de antes continuam, na mesma ordem: `antes` entraram antes delas (as anteriores) e
+    /// `depois`, depois delas (as novas); `conteudo`: alguma das de antes mudou por dentro.
+    Pontas {
+        antes: usize,
+        depois: usize,
+        conteudo: bool,
+    },
+    /// Outra lista (a de antes vazia, uma que saiu do meio, a otimista que virou a salva): tudo de
+    /// novo.
+    Outra,
+}
+
+/// Compara a lista que está na tela (`antiga`) com a `nova`, pelos ids.
+pub fn comparar_listas(antiga: &[Mensagem], nova: &[Mensagem]) -> MudancaNaLista {
+    let Some(primeira) = antiga.first() else {
+        return MudancaNaLista::Outra;
+    };
+    let Some(antes) = nova.iter().position(|m| m.id == primeira.id) else {
+        return MudancaNaLista::Outra;
+    };
+    let fim = antes + antiga.len();
+    let Some(meio) = nova.get(antes..fim) else {
+        return MudancaNaLista::Outra;
+    };
+    if !meio.iter().zip(antiga).all(|(n, a)| n.id == a.id) {
+        return MudancaNaLista::Outra;
+    }
+    MudancaNaLista::Pontas {
+        antes,
+        depois: nova.len() - fim,
+        conteudo: meio != antiga,
+    }
+}
+
+/// Como estão as cargas das mensagens (≈ K `carga`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct Carga {
+    /// A primeira carga (as recentes) terminou, bem ou mal.
+    carregou: bool,
+    /// A primeira carga falhou com a lista vazia: o texto do erro.
+    falha: Option<String>,
+    /// Uma carga das anteriores está no caminho.
+    anteriores: bool,
+    /// A última carga das anteriores não trouxe nada sem chegar ao começo.
+    anteriores_falharam: bool,
+    /// O começo da conversa já chegou.
+    inicio: bool,
+    /// A lista pediu as anteriores antes de a primeira carga terminar: vão depois dela (a lista
+    /// pede uma vez por quantidade, e a quantidade pode não mudar).
+    pedida: bool,
+}
+
+/// O que as cargas das mensagens usam (clonável para as tarefas).
+#[derive(Clone)]
+struct Cargas {
+    repositorio: MensagensRepositorio,
+    conversa_id: i64,
+    servidor: String,
+    carga: Arc<Estado<Carga>>,
+    mensagens: Arc<Estado<MensagensDoChat>>,
+    eventos: Arc<Eventos<EventoDoChat>>,
+}
+
+impl Cargas {
+    /// A primeira carga (as recentes); depois dela, as anteriores que a lista pediu antes.
+    async fn recentes(self) {
+        let resultado = self.repositorio.carregar_recentes(self.conversa_id).await;
+        match resultado {
+            Ok(pagina) => {
+                let mut pedida = false;
+                self.carga.alterar(|c| {
+                    c.carregou = true;
+                    c.inicio = pagina.ponta;
+                    pedida = std::mem::take(&mut c.pedida);
+                });
+                if pedida && self.comecar_anteriores() {
+                    self.anteriores().await;
+                }
+            }
+            Err(erro) => {
+                let texto = self.texto_do_erro(&erro);
+                let vazia = self.mensagens.atual().lista.is_empty();
+                self.carga.alterar(|c| {
+                    c.carregou = true;
+                    c.pedida = false;
+                    if vazia {
+                        c.falha = Some(texto.clone());
+                    }
+                });
+                if !vazia {
+                    self.eventos.enviar(EventoDoChat::Erro(texto));
+                }
+            }
+        }
+    }
+
+    /// Marca a carga das anteriores como começada, se cabe uma agora (uma de cada vez, depois da
+    /// primeira carga e antes do começo da conversa). Antes de a primeira carga terminar, fica
+    /// pedida.
+    fn comecar_anteriores(&self) -> bool {
+        let mut comecar = false;
+        self.carga.alterar(|c| {
+            if !c.carregou {
+                c.pedida = true;
+            } else if !(c.anteriores || c.inicio || c.falha.is_some()) {
+                c.anteriores = true;
+                c.anteriores_falharam = false;
+                comecar = true;
+            }
+        });
+        comecar
+    }
+
+    /// As anteriores: veio menos que o pedido, a conversa começa ali.
+    async fn anteriores(self) {
+        let resultado = self.repositorio.carregar_anteriores(self.conversa_id).await;
+        let pagina = match resultado {
+            Ok(pagina) => Some(pagina),
+            Err(erro) => {
+                self.eventos.enviar(EventoDoChat::Erro(self.texto_do_erro(&erro)));
+                None
+            }
+        };
+        self.carga.alterar(|c| {
+            c.anteriores = false;
+            match pagina {
+                Some(Pagina { ponta: true, .. }) => c.inicio = true,
+                // Nada novo sem chegar ao começo (a rede falhou, ou o banco não gravou e já foi ao
+                // registro): a lista não pede de novo sozinha.
+                Some(Pagina { novas: 0, .. }) | None => c.anteriores_falharam = true,
+                Some(_) => {}
+            }
+        });
+    }
+
+    fn texto_do_erro(&self, erro: &ErroApi) -> String {
+        mensagens::erro_api(erro, &self.servidor)
+    }
 }
 
 /// O que chega de fora da conversa para o cabeçalho.
@@ -177,17 +396,49 @@ pub struct ChatViewModel {
     controle: Arc<Estado<Controle>>,
     estado: Arc<Estado<EstadoDoChat>>,
     eventos: Arc<Eventos<EventoDoChat>>,
+    mensagens: Arc<Estado<MensagensDoChat>>,
+    /// As cargas das mensagens (`None` sem o banco: não há onde guardar, e a lista fica vazia).
+    cargas: Option<Cargas>,
+    /// A lista do banco desta conversa, enquanto o chat vive.
+    _observacao: Option<Observacao>,
     tarefas: Vec<tokio::task::AbortHandle>,
 }
 
 impl ChatViewModel {
-    /// A conversa `conversa_id` aberta: ela vira a aberta no núcleo, e o cabeçalho começa a
-    /// juntar o que mostra.
+    /// A conversa `conversa_id` aberta: ela vira a aberta no núcleo, o cabeçalho começa a juntar o
+    /// que mostra, e as mensagens chegam (as do banco e as recentes do servidor).
     pub fn new(nucleo: Nucleo, conversa_id: i64) -> Self {
         nucleo.definir_conversa_aberta(Some(conversa_id));
         let controle = Arc::new(Estado::new(Controle::default()));
         let estado = Arc::new(Estado::new(EstadoDoChat::default()));
         let eventos = Arc::new(Eventos::new());
+        let eu = nucleo.usuario().borrow().unwrap_or_default();
+        let mensagens = Arc::new(Estado::new(MensagensDoChat {
+            eu,
+            carregando: nucleo.mensagens().is_some(),
+            ..MensagensDoChat::default()
+        }));
+        let carga = Arc::new(Estado::new(Carga {
+            // Sem o banco, nada a carregar.
+            carregou: nucleo.mensagens().is_none(),
+            ..Carga::default()
+        }));
+        let observacao = nucleo.mensagens().map(|r| r.observar(conversa_id));
+        let cargas = nucleo.mensagens().map(|repositorio| Cargas {
+            repositorio: repositorio.clone(),
+            conversa_id,
+            servidor: nome_do_servidor(&nucleo),
+            carga: Arc::clone(&carga),
+            mensagens: Arc::clone(&mensagens),
+            eventos: Arc::clone(&eventos),
+        });
+        let juntar_mensagens = nucleo.rt().spawn(juntar_as_mensagens(
+            observacao.as_ref().map(Observacao::assinar),
+            carga.assinar(),
+            eu,
+            Arc::clone(&mensagens),
+        ));
+        let primeira_carga = cargas.clone().map(|c| nucleo.rt().spawn(c.recentes()).abort_handle());
         let fontes = Fontes {
             conversas: nucleo.conversas().assinar(),
             contatos: nucleo.contatos().map(|c| c.assinar_outros()),
@@ -217,13 +468,22 @@ impl ChatViewModel {
             nucleo.tempo_real().assinar(),
             Arc::clone(&controle),
         ));
+        let mut tarefas = vec![
+            juntar.abort_handle(),
+            ouvir.abort_handle(),
+            juntar_mensagens.abort_handle(),
+        ];
+        tarefas.extend(primeira_carga);
         Self {
             nucleo,
             conversa_id,
             controle,
             estado,
             eventos,
-            tarefas: vec![juntar.abort_handle(), ouvir.abort_handle()],
+            mensagens,
+            cargas,
+            _observacao: observacao,
+            tarefas,
         }
     }
 
@@ -233,6 +493,39 @@ impl ChatViewModel {
 
     pub fn estado(&self) -> watch::Receiver<EstadoDoChat> {
         self.estado.assinar()
+    }
+
+    pub fn mensagens(&self) -> watch::Receiver<MensagensDoChat> {
+        self.mensagens.assinar()
+    }
+
+    /// A lista chegou perto do topo (ou o "Tentar de novo" da pílula): as anteriores, uma carga
+    /// de cada vez, até o começo da conversa.
+    pub fn carregar_anteriores(&self) {
+        let Some(cargas) = &self.cargas else {
+            return;
+        };
+        if cargas.comecar_anteriores() {
+            self.nucleo.rt().spawn(cargas.clone().anteriores());
+        }
+    }
+
+    /// O "Tentar de novo" da lista vazia: a primeira carga de novo.
+    pub fn tentar_de_novo(&self) {
+        let Some(cargas) = &self.cargas else {
+            return;
+        };
+        let mut tentar = false;
+        cargas.carga.alterar(|c| {
+            if c.falha.is_some() {
+                c.falha = None;
+                c.carregou = false;
+                tentar = true;
+            }
+        });
+        if tentar {
+            self.nucleo.rt().spawn(cargas.clone().recentes());
+        }
     }
 
     pub fn eventos(&self) -> broadcast::Receiver<EventoDoChat> {
@@ -386,6 +679,40 @@ async fn juntar(
             r = mudanca_de(&mut f.contatos) => r,
             r = mudanca_de(&mut f.presencas) => r,
             r = mudanca_de(&mut f.presentes) => r,
+        };
+        if mudou.is_err() {
+            return;
+        }
+    }
+}
+
+/// Junta a lista do banco (`None` sem o banco) e o estado das cargas, e publica a cada mudança.
+async fn juntar_as_mensagens(
+    mut lista: Option<watch::Receiver<Option<ListaDeMensagens>>>,
+    mut carga: watch::Receiver<Carga>,
+    eu: i64,
+    saida: Arc<Estado<MensagensDoChat>>,
+) {
+    loop {
+        // Antes da primeira leitura do banco, a lista de agora (vazia) fica.
+        let atual = lista
+            .as_mut()
+            .and_then(|l| l.borrow_and_update().clone())
+            .unwrap_or_else(|| saida.atual().lista);
+        let c = carga.borrow_and_update().clone();
+        let vazia = atual.is_empty();
+        saida.definir(MensagensDoChat {
+            lista: atual,
+            eu,
+            carregando: vazia && !c.carregou,
+            falha: c.falha.filter(|_| vazia),
+            carregando_anteriores: c.anteriores,
+            anteriores_falharam: c.anteriores_falharam,
+            no_inicio: c.inicio,
+        });
+        let mudou = tokio::select! {
+            r = carga.changed() => r,
+            r = mudanca_de(&mut lista) => r,
         };
         if mudou.is_err() {
             return;
@@ -556,5 +883,138 @@ mod testes {
         let cab = montar_cabecalho(&grupo, &com_bot, AGORA, sao_paulo);
         assert!(!cab.com_bot);
         assert!(cab.chamada_de_voz && cab.chamada_de_video);
+    }
+
+    fn conteudo(tipo: TipoConteudo, texto: &str) -> conversa_modelo::mensagem::Conteudo {
+        conversa_modelo::mensagem::Conteudo {
+            id: None,
+            ordem: 1,
+            tipo,
+            conteudo: texto.into(),
+            nome: String::new(),
+            extensao: String::new(),
+            transcricao_status: conversa_modelo::mensagem::StatusTranscricao::Nenhuma,
+            transcricao: String::new(),
+            chat_chamada_id: None,
+            duracao: None,
+            intensidade: None,
+        }
+    }
+
+    fn mensagem(id: i64, conteudos: Vec<conversa_modelo::mensagem::Conteudo>) -> Mensagem {
+        Mensagem {
+            id,
+            remetente_id: 8,
+            remetente: "Bruno".into(),
+            conversa_id: 42,
+            inserida: AGORA,
+            visivel_em: None,
+            excluida_em: None,
+            referencia: None,
+            recebida: true,
+            visualizada: true,
+            reproduzida: false,
+            conteudos,
+            reacoes: Vec::new(),
+            enviando: false,
+            falhou: false,
+            postagem: None,
+            confirmacao: None,
+            postagem_id: None,
+            pastas: Vec::new(),
+        }
+    }
+
+    fn texto(id: i64, texto: &str) -> Mensagem {
+        mensagem(id, vec![conteudo(TipoConteudo::Texto, texto)])
+    }
+
+    #[test]
+    fn a_bolha_provisoria_mostra_o_texto_ou_um_marcador_nunca_vazia() {
+        let varios = mensagem(
+            1,
+            vec![
+                conteudo(TipoConteudo::Imagem, "abc"),
+                conteudo(TipoConteudo::Texto, " Olha a foto "),
+                conteudo(TipoConteudo::Texto, "   "),
+                conteudo(TipoConteudo::Texto, "<b>e esta</b>"),
+            ],
+        );
+        assert_eq!(
+            texto_da_bolha(&varios),
+            TextoDaBolha::Texto("Olha a foto\n<b>e esta</b>".into()),
+            "os textos, um por linha, e o HTML como texto"
+        );
+        for (tipo, esperado) in [
+            (TipoConteudo::Imagem, TextoDaBolha::Imagem),
+            (TipoConteudo::Figurinha, TextoDaBolha::Figurinha),
+            (TipoConteudo::Enquete, TextoDaBolha::Votacao),
+            (TipoConteudo::Arquivo, TextoDaBolha::SemTexto),
+            (TipoConteudo::Chamada, TextoDaBolha::SemTexto),
+            (TipoConteudo::Localizacao, TextoDaBolha::SemTexto),
+            (TipoConteudo::Desconhecido, TextoDaBolha::SemTexto),
+        ] {
+            assert_eq!(
+                texto_da_bolha(&mensagem(2, vec![conteudo(tipo, "x")])),
+                esperado,
+                "{tipo:?}"
+            );
+        }
+        assert_eq!(texto_da_bolha(&mensagem(3, Vec::new())), TextoDaBolha::SemTexto);
+        let oculta = Mensagem {
+            excluida_em: Some(AGORA),
+            ..texto(4, "segredo")
+        };
+        assert_eq!(
+            texto_da_bolha(&oculta),
+            TextoDaBolha::Oculta,
+            "a oculta não mostra o texto"
+        );
+    }
+
+    #[test]
+    fn a_comparacao_acha_as_anteriores_as_novas_e_o_que_mudou() {
+        let de = |ids: &[i64]| ids.iter().map(|&id| texto(id, "a")).collect::<Vec<_>>();
+        let tela = de(&[5, 6, 7]);
+        assert_eq!(comparar_listas(&[], &tela), MudancaNaLista::Outra, "a primeira lista");
+        assert_eq!(
+            comparar_listas(&tela, &tela),
+            MudancaNaLista::Pontas {
+                antes: 0,
+                depois: 0,
+                conteudo: false
+            }
+        );
+        assert_eq!(
+            comparar_listas(&tela, &de(&[2, 3, 4, 5, 6, 7, 8])),
+            MudancaNaLista::Pontas {
+                antes: 3,
+                depois: 1,
+                conteudo: false
+            },
+            "as anteriores no topo e uma nova no fim"
+        );
+        let mut mudou = de(&[1, 5, 6, 7]);
+        mudou[2] = texto(6, "editada");
+        assert_eq!(
+            comparar_listas(&tela, &mudou),
+            MudancaNaLista::Pontas {
+                antes: 1,
+                depois: 0,
+                conteudo: true
+            }
+        );
+        assert_eq!(
+            comparar_listas(&tela, &de(&[5, 7])),
+            MudancaNaLista::Outra,
+            "uma saiu do meio"
+        );
+        assert_eq!(
+            comparar_listas(&de(&[5, 6, -1]), &de(&[5, 6, 9])),
+            MudancaNaLista::Outra,
+            "a otimista virou a salva"
+        );
+        assert_eq!(comparar_listas(&tela, &de(&[6, 7, 8])), MudancaNaLista::Outra);
+        assert_eq!(comparar_listas(&tela, &[]), MudancaNaLista::Outra);
     }
 }

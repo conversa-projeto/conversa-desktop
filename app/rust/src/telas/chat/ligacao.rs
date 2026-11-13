@@ -5,16 +5,34 @@
 //! Quem abre: o clique, o Enter e o Espaço na linha da lista e a direta que a "Nova conversa"
 //! criou. A linha da conversa aberta fica marcada na lista. Fecha com o fim da sessão e quando a
 //! conversa sai da lista.
+//!
+//! As mensagens (3.3) ficam na `lstMensagens`, a `VirtualList` com `anchor: end` (abre no fim e
+//! segue o fim) e `measure_items` (cada linha mede a bolha preenchida; IR-01 e IR-02). A lista que
+//! chega é comparada com a da tela ([`super::comparar_listas`]): as anteriores entram com o
+//! `insert_items(0, n)`, que deixa o primeiro item à vista no mesmo pixel, e a tela não pula. As
+//! mensagens ficam no `Data` do form antes de a lista refazer as linhas (o `on_bind` lê de lá).
 
+use std::sync::{Arc, Mutex, PoisonError};
+
+use aylis::controls::VirtualList;
+use aylis::core::TextStyle;
 use aylis::prelude::*;
-use conversa_dados::Nucleo;
+use conversa_dados::{ListaDeMensagens, Nucleo};
+use conversa_modelo::mensagem::Mensagem;
 use conversa_modelo::presenca::{SubtituloPresenca, VistoPorUltimo};
 
-use super::{AtividadeNaConversa, CabecalhoDoChat, ChatViewModel, EstadoDoChat, EventoDoChat, SubtituloDoChat};
-use crate::componentes::avatar;
-use crate::generated::{FrmChat, FrmChatComponents, FrmPrincipal};
+use super::{
+    AtividadeNaConversa, CabecalhoDoChat, ChatViewModel, EstadoDoChat, EventoDoChat, MensagensDoChat, MudancaNaLista,
+    SubtituloDoChat, TextoDaBolha, comparar_listas, texto_da_bolha,
+};
+use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
+use crate::componentes::{avatar, faixa};
+use crate::generated::{FrmChat, FrmChatComponents, FrmPrincipal, Label, Panel};
 use crate::telas::Ponte;
 use crate::telas::{conversas, dados_do_grupo};
+
+/// A bolha ocupa até esta fração da largura da linha (como o web).
+const LARGURA_DA_BOLHA: f32 = 0.75;
 
 /// O avatar da conversa, no cabeçalho.
 const AVATAR: &str = "avtChat";
@@ -57,15 +75,23 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     };
     let c = FrmChat::create_in(ui, principal.lytConversa.id)?;
     c.form.set_align(ui, "client");
-    if let Err(erro) = por_o_avatar(ui, &c) {
-        ui.free(c.form.id);
-        return Err(erro);
-    }
+    let painel = match por_o_avatar(ui, &c).and_then(|()| PainelDeEstado::embutir(ui, c.pnlEstadoMensagens.id)) {
+        Ok(painel) => painel,
+        Err(erro) => {
+            ui.free(c.form.id);
+            return Err(erro);
+        }
+    };
     principal.estConversa.set_visible(ui, false);
     let vm = ChatViewModel::new(nucleo.clone(), conversa_id);
     let form = c.form.id;
     let mut ponte = Ponte::new(ui, form, nucleo.rt().clone());
     ponte.estado(vm.estado(), move |ui, estado| mostrar(ui, c, estado));
+    // A lista que está na tela, para comparar com a que chega.
+    let na_tela = Mutex::new(ListaDeMensagens::default());
+    ponte.estado(vm.mensagens(), move |ui, mensagens| {
+        mostrar_as_mensagens(ui, c, painel, &na_tela, mensagens);
+    });
     ponte.eventos(vm.eventos(), move |ui, evento| ao_evento(ui, form, evento));
     ui.with_form::<FrmChat>(form, move |frm, _| {
         frm.data.tela = Some(Tela { vm, _ponte: ponte });
@@ -121,6 +147,148 @@ fn ao_evento(ui: &mut Ui, form: ComponentId, evento: EventoDoChat) {
                 fechar(ui);
             }
         }
+        EventoDoChat::Erro(texto) => {
+            if let Some(c) = FrmChat::components_of(ui, form) {
+                faixa::mostrar_erro(ui, c.bnrAvisoChat, &texto);
+            }
+        }
+    }
+}
+
+/// Roda `f` com o ViewModel do chat do form `form` (os handlers e o "Tentar de novo").
+pub(crate) fn com_o_vm(ui: &mut Ui, form: ComponentId, f: impl FnOnce(&ChatViewModel) + 'static) {
+    ui.with_form::<FrmChat>(form, move |frm, _| {
+        if let Some(tela) = &frm.data.tela {
+            f(&tela.vm);
+        }
+    });
+}
+
+/// As mensagens na tela (a ponte chama, na thread da tela): o painel de estado com a lista vazia,
+/// a pílula do topo e a lista, que recebe só o que mudou.
+fn mostrar_as_mensagens(
+    ui: &mut Ui,
+    c: FrmChatComponents,
+    painel: PainelDeEstado,
+    na_tela: &Mutex<ListaDeMensagens>,
+    m: MensagensDoChat,
+) {
+    let form = c.form.id;
+    let vazia = m.lista.is_empty();
+    match (&m.falha, m.carregando) {
+        (Some(falha), _) if vazia => {
+            let tentar: TentarDeNovo =
+                std::rc::Rc::new(move |ui: &mut Ui| com_o_vm(ui, form, ChatViewModel::tentar_de_novo));
+            painel.erro(ui, falha, Some(tentar));
+        }
+        (_, true) if vazia => painel.carregando(ui, &aylis::tr("Carregando mensagens")),
+        _ => painel.esconder(ui),
+    }
+    c.pnlEstadoMensagens.set_visible(ui, painel.visivel(ui));
+    // A pílula do topo: carregando as anteriores, ou o "Tentar de novo" quando não vieram.
+    let falharam = m.anteriores_falharam && !m.carregando_anteriores;
+    c.lytAnteriores
+        .set_visible(ui, !vazia && (m.carregando_anteriores || falharam));
+    c.actAnteriores.set_visible(ui, m.carregando_anteriores);
+    c.actAnteriores.set_active(ui, m.carregando_anteriores);
+    c.lblAnteriores.set_visible(ui, m.carregando_anteriores);
+    c.btnAnteriores.set_visible(ui, falharam);
+
+    let antiga = {
+        let mut guarda = na_tela.lock().unwrap_or_else(PoisonError::into_inner);
+        if Arc::ptr_eq(&guarda, &m.lista) {
+            ui.invalidate();
+            return;
+        }
+        std::mem::replace(&mut *guarda, Arc::clone(&m.lista))
+    };
+    let mudanca = comparar_listas(&antiga, &m.lista);
+    let (lista, eu, quantas) = (Arc::clone(&m.lista), m.eu, m.lista.len());
+    ui.with_form::<FrmChat>(form, move |frm, _| {
+        frm.data.mensagens = lista;
+        frm.data.eu = eu;
+    });
+    let id = c.lstMensagens.id;
+    match mudanca {
+        MudancaNaLista::Pontas {
+            antes,
+            depois,
+            conteudo,
+        } => {
+            if antes > 0 {
+                VirtualList::insert_items(ui, id, 0, antes);
+            }
+            if depois > 0 {
+                VirtualList::insert_items(ui, id, antiga.len() + antes, depois);
+            }
+            if conteudo {
+                VirtualList::refresh(ui, id);
+            }
+        }
+        MudancaNaLista::Outra => {
+            c.lstMensagens
+                .set_item_count(ui, i64::try_from(quantas).unwrap_or(i64::MAX));
+            VirtualList::refresh(ui, id);
+        }
+    }
+    ui.invalidate();
+}
+
+/// Preenche a linha do item `indice` com `mensagem` (o `on_bind` da `lstMensagens`): a bolha do
+/// lado de quem mandou, com a largura do texto até [`LARGURA_DA_BOLHA`] da linha.
+pub(crate) fn preencher_a_bolha(ui: &mut Ui, c: &FrmChatComponents, indice: usize, mensagem: &Mensagem, eu: i64) {
+    let lista = c.lstMensagens.id;
+    let parte = |ui: &Ui, modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
+    let (Some(outro), Some(propria), Some(texto_outro), Some(texto_propria)) = (
+        parte(ui, c.pnlBolhaOutro.id),
+        parte(ui, c.pnlBolhaPropria.id),
+        parte(ui, c.lblTextoOutro.id),
+        parte(ui, c.lblTextoPropria.id),
+    ) else {
+        return;
+    };
+    let minha = mensagem.remetente_id == eu;
+    let (bolha, rotulo, outra) = if minha {
+        (Panel { id: propria }, Label { id: texto_propria }, Panel { id: outro })
+    } else {
+        (Panel { id: outro }, Label { id: texto_outro }, Panel { id: propria })
+    };
+    outra.set_visible(ui, false);
+    bolha.set_visible(ui, true);
+    let texto = texto_do_conteudo(&texto_da_bolha(mensagem));
+    // A largura: a do texto mais o padding da bolha e o do rótulo, até a máxima (o texto quebra
+    // nela). O `auto_size` do rótulo quebra o texto, mas não encolhe a bolha a ele.
+    let disponivel = VirtualList::item_extent(ui, lista) - folga_horizontal(ui, c.pnlMensagem.id);
+    let maxima = (disponivel * LARGURA_DA_BOLHA).floor().max(1.0);
+    let estilo = TextStyle {
+        font: ui.font_of(rotulo.id),
+        ..TextStyle::default()
+    };
+    let do_texto = texto
+        .lines()
+        .map(|l| ui.measure_text(l, &estilo).width)
+        .fold(0.0_f32, f32::max);
+    let folga =
+        folga_horizontal(ui, bolha.id) + folga_horizontal(ui, rotulo.id) + ui.style_padding(rotulo.id).horizontal();
+    let largura = (do_texto + folga + 2.0).ceil().min(maxima);
+    rotulo.set_text(ui, texto);
+    bolha.set_width(ui, f64::from(largura));
+}
+
+/// O padding próprio de `id` dos dois lados (o do form).
+fn folga_horizontal(ui: &Ui, id: ComponentId) -> f32 {
+    ui.control(id).map_or(0.0, |cb| cb.padding().horizontal())
+}
+
+/// O texto da bolha provisória (os marcadores são os da prévia da lista, 2.6).
+pub fn texto_do_conteudo(texto: &TextoDaBolha) -> String {
+    match texto {
+        TextoDaBolha::Texto(texto) => texto.clone(),
+        TextoDaBolha::Oculta => aylis::tr("Mensagem oculta"),
+        TextoDaBolha::Imagem => aylis::tr("Imagem"),
+        TextoDaBolha::Figurinha => aylis::tr("Figurinha"),
+        TextoDaBolha::Votacao => aylis::tr("📊 Votação"),
+        TextoDaBolha::SemTexto => aylis::tr("Anexo ou chamada"),
     }
 }
 

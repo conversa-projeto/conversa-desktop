@@ -494,8 +494,13 @@ fn o_clique_abre_o_grupo_ao_lado_da_lista_e_o_avatar_abre_o_painel() {
     assert_eq!(aberta_no_nucleo(&nucleo), Some(GRUPO));
 
     // O cabeçalho do grupo: o título, os participantes pelo nome (o servidor manda o Bruno
-    // antes), o avatar com a inicial e sem bolinha, nada de pílula.
-    assert_eq!(c.lblTitulo.text(ui), "Projeto");
+    // antes), o avatar com a inicial e sem bolinha, nada de pílula. O cabeçalho chega pela ponte,
+    // depois do form.
+    assert!(
+        esperar(ui, |ui| c.lblTitulo.text(ui) == "Projeto"),
+        "o título: {:?}",
+        c.lblTitulo.text(ui)
+    );
     assert!(
         esperar(ui, |ui| subtitulo(ui, &c) == "Ana Souza, Bruno Lima"),
         "o subtítulo: {:?}",
@@ -578,7 +583,12 @@ fn a_direta_mostra_a_presenca_quem_digita_e_o_teclado_abre() {
     tecla_na_linha(ui, principal, 0, Key::Enter);
     assert!(esperar(ui, |ui| chat_de(ui, DIRETA).is_some()), "o Enter abre");
     let c = chat_de(ui, DIRETA).expect("o chat");
-    assert_eq!(c.lblTitulo.text(ui), "Bruno Lima");
+    // O cabeçalho chega pela ponte, depois do form (a entrega é sempre pelo `post_to`).
+    assert!(
+        esperar(ui, |ui| c.lblTitulo.text(ui) == "Bruno Lima"),
+        "o título: {:?}",
+        c.lblTitulo.text(ui)
+    );
     assert!(
         esperar(ui, |ui| subtitulo(ui, &c) == "ativo agora"
             && avatar(ui, &c).map(|a| a.2) == Some(Presence::Online)),
@@ -831,7 +841,11 @@ fn a_direta_que_a_nova_conversa_criou_abre_no_chat() {
 
     assert!(esperar(ui, |ui| chat_de(ui, CRIADA).is_some()), "a direta nova abre");
     let d = chat_de(ui, CRIADA).expect("o chat");
-    assert_eq!(d.lblTitulo.text(ui), "Conceição Dias");
+    assert!(
+        esperar(ui, |ui| d.lblTitulo.text(ui) == "Conceição Dias"),
+        "o título: {:?}",
+        d.lblTitulo.text(ui)
+    );
     assert_eq!(aberta_no_nucleo(&nucleo), Some(CRIADA));
     assert!(
         esperar(ui, |ui| marcadas(ui) == ["Conceição Dias"]),

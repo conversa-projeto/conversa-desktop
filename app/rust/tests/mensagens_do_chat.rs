@@ -1,0 +1,498 @@
+//! Teste da 3.3 (`TODO.md`, FC-301, MSG-01; ≈ K `core/ui` `ManterNoTopo.kt` e o teste dele; W
+//! `composables/useScrollManager.ts`): as mensagens do chat sem janela de verdade, com o banco em
+//! memória, o servidor falso e a [`ConversaFalsa`] de 1.000 mensagens (nada sai da máquina).
+//!
+//! - abrir traz as 80 mais recentes e a lista abre no fim, cada bolha do lado de quem mandou e da
+//!   altura do texto (a comprida quebra em várias linhas);
+//! - rolar até o começo com a roda traz as anteriores, 60 de cada vez, até a mensagem 1, **sem a
+//!   tela pular**: enquanto a pessoa não rola, a mensagem do topo não sai do pixel dela (nem quando
+//!   as anteriores entram, nem quando as bolhas novas são medidas); no começo, não pede mais nada;
+//! - a primeira carga que falha com a lista vazia mostra o erro com "Tentar de novo"; as anteriores
+//!   que falham vão para a faixa, e a pílula do topo oferece "Tentar de novo".
+
+use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+use aylis::controls::VirtualList;
+use aylis::core::pages::{Op, RecordingCanvas};
+use aylis::core::{ComponentId, PointF, PointerEvent, RectF, TextMode, Ui, WheelEvent};
+use conversa::generated::{FrmChatComponents, Label, Panel};
+use conversa::telas::chat::ligacao as chat;
+use conversa_banco::Banco;
+use conversa_dados::{ConfigDoNucleo, Nucleo, PAGINA, RECENTES};
+use conversa_rede::ServerConfig;
+use conversa_rede::http::ConfigHttp;
+use conversa_rede::tempo_real::AbrirSocket;
+use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
+use conversa_testes::{ConversaFalsa, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures, sincronizacao_vazia};
+
+const PRAZO: Duration = Duration::from_secs(10);
+/// Rolar 1.000 mensagens, com as cargas, no debug.
+const PRAZO_DA_ROLAGEM: Duration = Duration::from_secs(120);
+const SENHA: &str = "senha-do-teste-das-mensagens";
+/// A direta com o Bruno, da *fixture* da lista.
+const DIRETA: i64 = 42;
+const TOTAL: i64 = 1000;
+/// O passo da roda (para cima).
+const RODA: f32 = 240.0;
+
+/// Cifrador de mentira: inverte bits (o arquivo não fica em texto puro).
+struct CifradorFalso;
+
+impl Cifrador for CifradorFalso {
+    fn cifrar(&self, dados: &[u8]) -> Result<Vec<u8>, ErroCifra> {
+        Ok(dados.iter().map(|b| b ^ 0x5A).collect())
+    }
+
+    fn decifrar(&self, dados: &[u8]) -> Result<Vec<u8>, ErroCifra> {
+        self.cifrar(dados)
+    }
+}
+
+fn runtime() -> tokio::runtime::Runtime {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .expect("runtime")
+}
+
+/// O servidor falso: a lista da *fixture*, os contatos e a direta 42 com as 1.000 mensagens da
+/// [`ConversaFalsa`]. Com `falhar` ligado, o `GET /mensagens` responde 500.
+struct Servidor {
+    http: ServidorHttpFalso,
+    falhar: Arc<AtomicBool>,
+}
+
+impl Servidor {
+    async fn subir() -> Self {
+        let http = ServidorHttpFalso::subir().await;
+        let falhar = Arc::new(AtomicBool::new(false));
+        let conversa = ConversaFalsa::new(DIRETA, TOTAL);
+        let contatos = r#"[
+            {"id":7,"nome":"Ana Souza","login":"ana.souza"},
+            {"id":8,"nome":"Bruno Lima","login":"bruno"}
+        ]"#;
+        http.despachar({
+            let falhar = Arc::clone(&falhar);
+            move |r| {
+                if r.metodo == "GET" && r.caminho() == "/api/mensagens" && falhar.load(Ordering::SeqCst) {
+                    return Some(RespostaFalsa::json(500, r#"{"error":"Erro interno"}"#));
+                }
+                if let Some(resposta) = conversa.responder(r) {
+                    return Some(resposta);
+                }
+                match (r.metodo.as_str(), r.caminho()) {
+                    ("GET", "/api/cadastro") => Some(RespostaFalsa::json(200, r#"{"aberto":true}"#)),
+                    ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, &fixtures::ler("conversas-casos.json"))),
+                    ("GET", "/api/usuario/contatos") => Some(RespostaFalsa::json(200, contatos)),
+                    _ => sincronizacao_vazia(r),
+                }
+            }
+        });
+        Self { http, falhar }
+    }
+
+    /// Os pedidos do `GET /mensagens` da direta: (referência, prévias, seguintes).
+    fn pedidos(&self) -> Vec<(i64, i64, i64)> {
+        let numero = |r: &conversa_testes::RequisicaoRecebida, nome: &str| {
+            r.parametro(nome).and_then(|v| v.parse().ok()).unwrap_or(0)
+        };
+        self.http
+            .recebidas_em("GET", "/api/mensagens")
+            .iter()
+            .filter(|r| r.parametro("conversa").as_deref() == Some("42"))
+            .map(|r| {
+                (
+                    numero(r, "mensagemreferencia"),
+                    numero(r, "mensagensprevias"),
+                    numero(r, "mensagensseguintes"),
+                )
+            })
+            .collect()
+    }
+}
+
+/// O núcleo com o banco em memória, o servidor e o socket falsos e a sessão da Ana (7).
+fn nucleo_na_conta(
+    rt: &tokio::runtime::Runtime,
+    pasta: &Path,
+    servidor: &Servidor,
+    socket: &Arc<SocketFalso>,
+) -> Nucleo {
+    let nucleo = Nucleo::montar(
+        rt.handle().clone(),
+        ConfigDoNucleo {
+            preferencias: Some(Arc::new(
+                PreferenciasStore::abrir(pasta.join("preferencias.json")).expect("preferências"),
+            )),
+            sessao: Some(Arc::new(SessaoStore::novo(pasta.join("sessao.dat"), CifradorFalso))),
+            banco: Some(Arc::new(Banco::em_memoria().expect("banco"))),
+            http: ConfigHttp {
+                repetir_apos: Vec::new(),
+                ..ConfigHttp::default()
+            },
+            abrir_socket: Some(Arc::clone(socket) as Arc<dyn AbrirSocket>),
+            ..ConfigDoNucleo::default()
+        },
+    )
+    .expect("núcleo");
+    let config = ServerConfig::a_partir_de(&servidor.http.url("/")).expect("endereço");
+    nucleo.servidor().salvar(config).expect("servidor");
+    servidor
+        .http
+        .responder(RespostaFalsa::json(200, &fixtures::ler("login.json")));
+    rt.block_on(nucleo.autenticacao().entrar("ana.souza", SENHA))
+        .expect("login aceito");
+    rt.block_on(async {
+        let mut usuario = nucleo.usuario();
+        usuario.wait_for(|u| *u == Some(7)).await.expect("o usuário da sessão");
+    });
+    nucleo
+}
+
+fn esperar(ui: &mut Ui, pronto: impl Fn(&Ui) -> bool) -> bool {
+    let inicio = Instant::now();
+    loop {
+        ui.process_posted();
+        ui.update_layout();
+        if pronto(ui) {
+            return true;
+        }
+        if inicio.elapsed() > PRAZO {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// O app com a janela principal e o chat da direta aberto.
+fn abrir_o_chat(nucleo: &Nucleo) -> (aylis::Application, ComponentId, FrmChatComponents) {
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let principal = ui.find_path("frmPrincipal").expect("form principal");
+    ui.show(principal).expect("abre");
+    ui.process_posted();
+    chat::abrir(ui, nucleo, DIRETA).expect("o chat abre");
+    let c = chat::aberto(ui).map(|(c, _)| c).expect("o chat aberto");
+    (app, principal, c)
+}
+
+fn quantas(ui: &Ui, c: &FrmChatComponents) -> usize {
+    usize::try_from(c.lstMensagens.item_count(ui)).unwrap_or(0)
+}
+
+/// A bolha à mostra na linha do item `i` e o texto dela: (minha, texto).
+fn bolha(ui: &Ui, c: &FrmChatComponents, i: usize) -> Option<(bool, String)> {
+    let lista = c.lstMensagens.id;
+    let parte = |p: ComponentId| VirtualList::part(ui, lista, i, p);
+    let propria = Panel {
+        id: parte(c.pnlBolhaPropria.id)?,
+    };
+    let outra = Panel {
+        id: parte(c.pnlBolhaOutro.id)?,
+    };
+    match (propria.visible(ui), outra.visible(ui)) {
+        (true, false) => Some((
+            true,
+            Label {
+                id: parte(c.lblTextoPropria.id)?,
+            }
+            .text(ui),
+        )),
+        (false, true) => Some((
+            false,
+            Label {
+                id: parte(c.lblTextoOutro.id)?,
+            }
+            .text(ui),
+        )),
+        _ => None,
+    }
+}
+
+/// O número da mensagem no texto da bolha ("Mensagem 12" ou "Mensagem 14. Este é...").
+fn numero(texto: &str) -> Option<i64> {
+    let resto = texto.strip_prefix("Mensagem ")?;
+    let fim = resto.find(|c: char| !c.is_ascii_digit()).unwrap_or(resto.len());
+    resto[..fim].parse().ok()
+}
+
+/// A mensagem no topo da lista (o primeiro item à vista) e o y da linha dela na tela.
+fn topo(ui: &Ui, c: &FrmChatComponents) -> Option<(i64, f32)> {
+    let lista = c.lstMensagens.id;
+    let i = *VirtualList::visible(ui, lista).first()?;
+    let (_, texto) = bolha(ui, c, i)?;
+    let linha = VirtualList::item(ui, lista, i)?;
+    Some((numero(&texto)?, ui.absolute_rect(linha)?.y))
+}
+
+/// O y na tela da linha da mensagem `n`, se ela está à vista.
+fn y_da_mensagem(ui: &Ui, c: &FrmChatComponents, n: i64) -> Option<f32> {
+    let lista = c.lstMensagens.id;
+    VirtualList::visible(ui, lista).into_iter().find_map(|i| {
+        let (_, texto) = bolha(ui, c, i)?;
+        (numero(&texto)? == n).then(|| ui.absolute_rect(VirtualList::item(ui, lista, i)?).map(|r| r.y))?
+    })
+}
+
+fn roda(ui: &mut Ui, form: ComponentId, c: &FrmChatComponents, dy: f32) {
+    let r = ui.absolute_rect(c.lstMensagens.id).expect("a lista tem lugar");
+    ui.wheel(
+        form,
+        WheelEvent {
+            position: PointF::new(r.x + r.width / 2.0, r.y + r.height / 2.0),
+            delta: PointF::new(0.0, dy),
+            ..Default::default()
+        },
+    );
+}
+
+#[test]
+fn abrir_traz_as_recentes_no_fim_e_rolar_ate_o_comeco_nao_pula() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let (mut app, principal, c) = abrir_o_chat(&nucleo);
+    let ui = &mut app.ui;
+    let lista = c.lstMensagens.id;
+    let recentes = RECENTES as usize;
+
+    // Abrir: as 80 mais recentes (921 a 1000), e a lista no fim, com a mais nova embaixo.
+    assert!(
+        esperar(ui, |ui| quantas(ui, &c) == recentes
+            && VirtualList::visible(ui, lista).last() == Some(&(recentes - 1))),
+        "as recentes: {} itens, à vista {:?}",
+        quantas(ui, &c),
+        VirtualList::visible(ui, lista)
+    );
+    assert_eq!(servidor.pedidos(), [(0, i64::from(RECENTES), 0)]);
+    assert!(
+        !c.pnlEstadoMensagens.visible(ui),
+        "com mensagens, sem o painel de estado"
+    );
+    let fim = ui.absolute_rect(lista).expect("a lista");
+    let ultima = ui
+        .absolute_rect(VirtualList::item(ui, lista, recentes - 1).expect("a última à vista"))
+        .expect("a linha");
+    assert!(
+        (ultima.y + ultima.height - (fim.y + fim.height)).abs() < 1.0,
+        "a mais nova encostada no fim: {ultima:?} na lista {fim:?}"
+    );
+    // Cada uma do lado de quem mandou: a 1000 é minha (a Ana), a 999 é do Bruno.
+    assert_eq!(bolha(ui, &c, recentes - 1), Some((true, "Mensagem 1000".into())));
+    assert_eq!(bolha(ui, &c, recentes - 2), Some((false, "Mensagem 999".into())));
+    // A bolha minha fica à direita e a do Bruno à esquerda, da largura do texto.
+    let lado = |ui: &Ui, i: usize, p: ComponentId| {
+        let parte = VirtualList::part(ui, lista, i, p).expect("a bolha");
+        ui.absolute_rect(parte).expect("o lugar da bolha")
+    };
+    let minha = lado(ui, recentes - 1, c.pnlBolhaPropria.id);
+    let dele = lado(ui, recentes - 2, c.pnlBolhaOutro.id);
+    assert!(minha.x > fim.x + fim.width / 2.0, "a minha à direita: {minha:?}");
+    assert!(dele.x < fim.x + fim.width / 4.0, "a dele à esquerda: {dele:?}");
+    assert!(minha.width < fim.width * 0.5, "a curta encolhe ao texto: {minha:?}");
+    // A 994 (múltipla de 7) tem o texto comprido: quebra, e a linha dela é mais alta que a da 995.
+    let (i994, i995) = (994 - 921, 995 - 921);
+    assert!(
+        esperar(ui, |ui| VirtualList::visible(ui, lista).contains(&i994)),
+        "a 994 à vista"
+    );
+    let alta = VirtualList::item_span(ui, lista, i994).expect("a 994").1;
+    let baixa = VirtualList::item_span(ui, lista, i995).expect("a 995").1;
+    assert!(alta > baixa + 10.0, "a comprida mais alta: {alta} contra {baixa}");
+    let comprida = lado(ui, i994, c.pnlBolhaPropria.id);
+    assert!(
+        comprida.width <= fim.width * 0.75 + 1.0 && comprida.width > fim.width * 0.6,
+        "a comprida vai até 75% da largura: {comprida:?}"
+    );
+
+    // Rolar até o começo: a roda sobe; entre uma volta e outra, a mensagem do topo não sai do
+    // pixel dela (as anteriores entram por cima, e as bolhas novas são medidas).
+    let inicio = Instant::now();
+    let mut voltas = 0;
+    loop {
+        assert!(
+            inicio.elapsed() < PRAZO_DA_ROLAGEM,
+            "a rolagem travou: {} itens, topo {:?}, pedidos {:?}",
+            quantas(ui, &c),
+            topo(ui, &c),
+            servidor.pedidos()
+        );
+        roda(ui, principal, &c, RODA);
+        voltas += 1;
+        ui.process_posted();
+        ui.update_layout();
+        let Some((n, y)) = topo(ui, &c) else {
+            panic!("sem a mensagem do topo à vista");
+        };
+        // Deixa as cargas e as medidas andarem sem rolar: a do topo fica no mesmo pixel.
+        let pedidos = servidor.pedidos().len();
+        let antes = quantas(ui, &c);
+        let parado = Instant::now();
+        loop {
+            ui.process_posted();
+            ui.update_layout();
+            let agora = y_da_mensagem(ui, &c, n);
+            assert!(
+                agora.is_some_and(|a| (a - y).abs() < 0.5),
+                "a tela pulou na volta {voltas}: a mensagem {n} estava em {y} e foi para {agora:?} ({} itens)",
+                quantas(ui, &c)
+            );
+            // Um pedido no caminho: espera as anteriores entrarem (ou a carga terminar).
+            let esperando = servidor.pedidos().len() > pedidos || quantas(ui, &c) > antes;
+            if parado.elapsed() > Duration::from_millis(if esperando { 40 } else { 10 })
+                && (!esperando || quantas(ui, &c) > antes || parado.elapsed() > PRAZO)
+            {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        if quantas(ui, &c) == TOTAL as usize
+            && VirtualList::scroll_offset(ui, lista) < 0.5
+            && topo(ui, &c).map(|(n, _)| n) == Some(1)
+        {
+            break;
+        }
+    }
+    // Chegou à mensagem 1, com todas as 1.000 na lista, em ordem.
+    assert_eq!(bolha(ui, &c, 0), Some((false, "Mensagem 1".into())));
+    for i in VirtualList::visible(ui, lista) {
+        let (_, texto) = bolha(ui, &c, i).expect("a bolha");
+        assert_eq!(numero(&texto), Some(i as i64 + 1), "o item {i}");
+    }
+    // Os pedidos: as recentes e, de 60 em 60, as anteriores até o começo (a referência é a
+    // primeira salva, e cada página traz 59 novas).
+    let pedidos = servidor.pedidos();
+    let mut esperados = vec![(0, i64::from(RECENTES), 0)];
+    let mut primeira = TOTAL - i64::from(RECENTES) + 1;
+    while primeira > 1 {
+        esperados.push((primeira, i64::from(PAGINA), 0));
+        primeira = (primeira - i64::from(PAGINA) + 1).max(1);
+    }
+    assert_eq!(pedidos, esperados);
+    // No começo, rolar mais não pede nada.
+    for _ in 0..5 {
+        roda(ui, principal, &c, RODA);
+    }
+    for _ in 0..20 {
+        ui.process_posted();
+        ui.update_layout();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(
+        servidor.pedidos().len(),
+        esperados.len(),
+        "no começo, nenhum pedido a mais"
+    );
+    assert!(!c.lytAnteriores.visible(ui), "sem a pílula no começo");
+}
+
+fn pintar(ui: &mut Ui, id: ComponentId) -> Vec<Op> {
+    let mut canvas = RecordingCanvas::new(None);
+    ui.paint(id, &mut canvas);
+    canvas.ops
+}
+
+/// O clique onde o texto `texto` foi desenhado no form `form`.
+fn clicar_no_texto(ui: &mut Ui, form: ComponentId, texto: &str) {
+    let ops = pintar(ui, form);
+    let r: RectF = ops
+        .iter()
+        .find_map(|op| match op {
+            Op::Text { text, rect, .. } if text == texto => Some(*rect),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("\"{texto}\" foi desenhado"));
+    let evento = PointerEvent {
+        position: PointF::new(r.x + r.width / 2.0, r.y + r.height / 2.0),
+        click_count: 1,
+        ..Default::default()
+    };
+    ui.pointer_down(form, evento);
+    ui.pointer_up(form, evento);
+    ui.process_posted();
+}
+
+#[test]
+fn as_falhas_mostram_o_erro_e_tentar_de_novo_traz_as_mensagens() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    servidor.falhar.store(true, Ordering::SeqCst);
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let (mut app, principal, c) = abrir_o_chat(&nucleo);
+    let ui = &mut app.ui;
+    // O texto desenhado como texto, para achar o "Tentar de novo" (como em `componentes.rs`).
+    ui.set_text_mode(TextMode::Native);
+
+    // A primeira carga falha com a lista vazia: o erro no lugar dela, com "Tentar de novo".
+    assert!(
+        esperar(ui, |ui| c.pnlEstadoMensagens.visible(ui)
+            && !servidor.pedidos().is_empty()),
+        "o painel de estado"
+    );
+    let desenhou = |ui: &mut Ui, texto: &str| {
+        pintar(ui, principal)
+            .iter()
+            .any(|op| matches!(op, Op::Text { text, .. } if text == texto))
+    };
+    let inicio = Instant::now();
+    while !desenhou(ui, "Tentar de novo") {
+        assert!(inicio.elapsed() < PRAZO, "o \"Tentar de novo\" do erro");
+        ui.process_posted();
+        ui.update_layout();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(quantas(ui, &c), 0);
+    assert!(
+        !c.bnrAvisoChat.visible(ui),
+        "com a lista vazia, o erro fica no painel, não na faixa"
+    );
+
+    // De volta o servidor, o "Tentar de novo" traz as recentes.
+    servidor.falhar.store(false, Ordering::SeqCst);
+    clicar_no_texto(ui, principal, "Tentar de novo");
+    assert!(
+        esperar(ui, |ui| quantas(ui, &c) == RECENTES as usize
+            && !c.pnlEstadoMensagens.visible(ui)),
+        "as recentes depois do \"Tentar de novo\": {}",
+        quantas(ui, &c)
+    );
+    assert_eq!(servidor.pedidos().len(), 2);
+
+    // As anteriores falham: o erro na faixa e o "Tentar de novo" na pílula do topo.
+    servidor.falhar.store(true, Ordering::SeqCst);
+    for _ in 0..60 {
+        roda(ui, principal, &c, 2000.0);
+        ui.process_posted();
+        ui.update_layout();
+        if servidor.pedidos().len() > 2 {
+            break;
+        }
+    }
+    assert!(
+        esperar(ui, |ui| c.bnrAvisoChat.visible(ui) && c.btnAnteriores.visible(ui)),
+        "a faixa e o \"Tentar de novo\" da pílula"
+    );
+    assert!(!c.bnrAvisoChat.title(ui).is_empty(), "a faixa diz o erro");
+    assert!(c.lytAnteriores.visible(ui) && !c.lblAnteriores.visible(ui));
+    assert_eq!(quantas(ui, &c), RECENTES as usize);
+    assert_eq!(servidor.pedidos().len(), 3, "uma carga só, sem repetir sozinha");
+
+    // De volta o servidor, o "Tentar de novo" da pílula traz as anteriores.
+    servidor.falhar.store(false, Ordering::SeqCst);
+    assert!(ui.click(c.btnAnteriores.id));
+    let com_as_anteriores = RECENTES as usize + PAGINA as usize - 1;
+    assert!(
+        esperar(ui, |ui| quantas(ui, &c) >= com_as_anteriores
+            && !c.lytAnteriores.visible(ui)),
+        "as anteriores depois do \"Tentar de novo\": {}",
+        quantas(ui, &c)
+    );
+}

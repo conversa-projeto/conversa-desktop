@@ -1,12 +1,14 @@
 //! Os eventos do form frmChat: o código é seu. A IDE só acrescenta, no fim do `impl`,
 //! os handlers novos (os componentes e o registro ficam em `generated/`).
 //!
-//! A conversa aberta (3.2, FC-300, CON-09), ao lado da lista. Quem abre e fecha é o
-//! `telas::chat::ligacao` (o clique na linha da lista e a direta da "Nova conversa"); as regras
-//! estão em `crate::telas::chat`.
+//! A conversa aberta (3.2, FC-300, CON-09), ao lado da lista, com as mensagens (3.3, FC-301).
+//! Quem abre e fecha é o `telas::chat::ligacao` (o clique na linha da lista e a direta da "Nova
+//! conversa"); as regras estão em `crate::telas::chat`.
 
 #[allow(unused_imports)]
 use aylis::prelude::*;
+
+use conversa_dados::ListaDeMensagens;
 
 use crate::generated::FrmChat;
 use crate::telas::chat::ligacao::{self, Tela};
@@ -16,6 +18,10 @@ use crate::telas::chat::ligacao::{self, Tela};
 pub struct Data {
     /// O ViewModel e a ponte, postos pelo `abrir`. Caem com o form.
     pub(crate) tela: Option<Tela>,
+    /// As mensagens à mostra, na ordem da lista (o `on_bind` preenche a linha `i` com a `i`).
+    pub(crate) mensagens: ListaDeMensagens,
+    /// A conta da sessão (as minhas ficam à direita).
+    pub(crate) eu: i64,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -47,6 +53,37 @@ impl FrmChat {
     pub fn lytLinhaTitulo_resize(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let Some(c) = FrmChat::components_of(ui, self.form.id) {
             ligacao::ajustar_o_titulo(ui, &c);
+        }
+    }
+
+    /// A lista pôs a mensagem `i` à vista (ou a reaproveitou para ela, ou mede a bolha dela).
+    pub fn lstMensagens_bind(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        let EventArgs::Value(PropValue::Int(indice)) = args else {
+            return;
+        };
+        let Ok(indice) = usize::try_from(*indice) else {
+            return;
+        };
+        let (Some(mensagem), Some(c)) = (
+            self.data.mensagens.get(indice),
+            FrmChat::components_of(ui, self.form.id),
+        ) else {
+            return;
+        };
+        ligacao::preencher_a_bolha(ui, &c, indice, mensagem, self.data.eu);
+    }
+
+    /// A lista chegou perto do topo: as mensagens anteriores.
+    pub fn lstMensagens_load_previous(&mut self, _ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            tela.vm.carregar_anteriores();
+        }
+    }
+
+    /// O "Tentar de novo" da pílula: as anteriores que não vieram.
+    pub fn btnAnteriores_click(&mut self, _ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            tela.vm.carregar_anteriores();
         }
     }
 }

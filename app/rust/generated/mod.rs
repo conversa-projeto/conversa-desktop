@@ -374,4 +374,16 @@ pub fn register(ui: &mut Ui) {
         "frmChat.lytLinhaTitulo_resize",
         aylis::prelude::instances::form_handler(FrmChat::lytLinhaTitulo_resize),
     );
+    ui.register_handler(
+        "frmChat.lstMensagens_bind",
+        aylis::prelude::instances::form_handler(FrmChat::lstMensagens_bind),
+    );
+    ui.register_handler(
+        "frmChat.lstMensagens_load_previous",
+        aylis::prelude::instances::form_handler(FrmChat::lstMensagens_load_previous),
+    );
+    ui.register_handler(
+        "frmChat.btnAnteriores_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnAnteriores_click),
+    );
 }

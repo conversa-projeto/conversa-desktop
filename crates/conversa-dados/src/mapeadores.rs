@@ -2,15 +2,19 @@
 //! a linha da tabela. A citação, a postagem, a confirmação e os usuários de cada reação vão em JSON,
 //! no formato do servidor (os mesmos DTOs leem de volta, com as mesmas tolerâncias).
 //!
-//! Da entidade para o domínio (o `paraModelo` do Kotlin): a conversa entrou com a lista (2.6) e o
-//! contato com a 2.8; o resto entra com as telas que leem o banco (Etapas 2 e 3).
+//! Da entidade para o domínio (o `paraModelo` do Kotlin): a conversa entrou com a lista (2.6), o
+//! contato com a 2.8 e a mensagem com o chat (3.3); o resto entra com as telas que leem o banco.
 
 use conversa_banco::entidades::{
     ContatoEntidade, ConteudoEntidade, ConversaEntidade, MensagemCompleta, MensagemEntidade, ReacaoEntidade,
 };
 use conversa_modelo::conversa::{Contato, Conversa, TipoConversa};
-use conversa_rede::dto::{ContatoDto, ConversaDto, MensagemDto};
+use conversa_modelo::mensagem::{Conteudo, Mensagem, StatusTranscricao, TipoConteudo};
+use conversa_rede::dto::{
+    ConfirmacaoDto, ContatoDto, ConversaDto, MensagemDto, PostagemDto, ReacaoDto, ReferenciaDto, UsuarioReacaoDto,
+};
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 
 /// O texto aparado, ou `None` se ficou vazio (a descrição e o emoji do grupo).
 fn aparado(texto: Option<String>) -> Option<String> {
@@ -24,6 +28,18 @@ fn em_json<T: Serialize>(valor: &T, coluna: &str) -> Option<String> {
         Ok(json) => Some(json),
         Err(erro) => {
             tracing::warn!(coluna, %erro, "a parte da mensagem não virou JSON");
+            None
+        }
+    }
+}
+
+/// Uma parte da mensagem de volta da coluna JSON. Se não ler (o banco de outra versão), a parte
+/// fica de fora e o motivo vai ao registro (sem o conteúdo).
+fn de_json<T: DeserializeOwned>(json: &str, coluna: &str) -> Option<T> {
+    match serde_json::from_str(json) {
+        Ok(valor) => Some(valor),
+        Err(erro) => {
+            tracing::warn!(coluna, %erro, "a parte da mensagem não leu do banco");
             None
         }
     }
@@ -135,6 +151,82 @@ pub(crate) fn mensagem_para_entidade(dto: MensagemDto) -> MensagemCompleta {
     }
 }
 
+/// A linha da tabela `mensagem`, com os conteúdos e as reações, para o chat (3.3). A citação, a
+/// postagem, a confirmação e os usuários das reações leem de volta pelos DTOs do servidor (as
+/// mesmas tolerâncias do `GET /mensagens`); os conteúdos e as reações vão pela `ordem`.
+pub(crate) fn entidade_para_mensagem(e: MensagemCompleta) -> Mensagem {
+    let MensagemCompleta {
+        mensagem: m,
+        mut conteudos,
+        mut reacoes,
+    } = e;
+    conteudos.sort_by_key(|c| c.ordem);
+    reacoes.sort_by_key(|r| r.ordem);
+    // Como o `MensagemDto::para_modelo`: as pastas em ordem, sem repetir.
+    let mut pastas = m.pastas;
+    pastas.sort_unstable();
+    pastas.dedup();
+    Mensagem {
+        id: m.id,
+        remetente_id: m.remetente_id,
+        remetente: m.remetente,
+        conversa_id: m.conversa_id,
+        inserida: m.inserida,
+        visivel_em: m.visivel_em,
+        excluida_em: m.excluida_em,
+        referencia: m
+            .referencia_json
+            .as_deref()
+            .and_then(|json| de_json::<ReferenciaDto>(json, "mensagem.referencia"))
+            .map(ReferenciaDto::para_modelo),
+        recebida: m.recebida,
+        visualizada: m.visualizada,
+        reproduzida: m.reproduzida,
+        conteudos: conteudos
+            .into_iter()
+            .map(|c| Conteudo {
+                id: c.id,
+                ordem: c.ordem,
+                tipo: TipoConteudo::de(c.tipo),
+                conteudo: c.conteudo,
+                nome: c.nome,
+                extensao: c.extensao,
+                transcricao_status: StatusTranscricao::de(c.transcricao_status),
+                transcricao: c.transcricao,
+                chat_chamada_id: c.chat_chamada_id,
+                duracao: c.duracao,
+                intensidade: c.intensidade,
+            })
+            .collect(),
+        reacoes: reacoes
+            .into_iter()
+            .map(|r| {
+                ReacaoDto {
+                    usuarios: de_json::<Vec<UsuarioReacaoDto>>(&r.usuarios_json, "reacao.usuarios").unwrap_or_default(),
+                    emoji: r.emoji,
+                    quantidade: r.quantidade,
+                    reagiu: r.reagiu,
+                }
+                .para_modelo()
+            })
+            .collect(),
+        enviando: m.enviando,
+        falhou: m.falhou,
+        postagem: m
+            .postagem_json
+            .as_deref()
+            .and_then(|json| de_json::<PostagemDto>(json, "mensagem.postagem"))
+            .map(PostagemDto::para_modelo),
+        confirmacao: m
+            .confirmacao_json
+            .as_deref()
+            .and_then(|json| de_json::<ConfirmacaoDto>(json, "mensagem.confirmacao"))
+            .map(ConfirmacaoDto::para_modelo),
+        postagem_id: m.postagem_id,
+        pastas,
+    }
+}
+
 pub(crate) fn entidade_para_contato(e: ContatoEntidade) -> Contato {
     Contato {
         id: e.id,
@@ -163,7 +255,6 @@ pub(crate) fn contato_para_entidade(dto: ContatoDto) -> ContatoEntidade {
 
 #[cfg(test)]
 mod testes {
-    use conversa_rede::dto::{ConfirmacaoDto, PostagemDto, ReferenciaDto, UsuarioReacaoDto};
     use time::macros::datetime;
 
     use super::*;
@@ -243,6 +334,43 @@ mod testes {
         let usuarios: Vec<UsuarioReacaoDto> = ler(&completa.reacoes[0].usuarios_json);
         assert_eq!(usuarios, original.reacoes[0].usuarios);
         assert_eq!(completa.reacoes[1].usuarios_json, "[]");
+
+        // E da linha para o chat (3.3): a mesma mensagem que o `para_modelo` do DTO dá.
+        assert_eq!(entidade_para_mensagem(completa), original.para_modelo());
+    }
+
+    /// As mensagens da *fixture* (todos os tipos de conteúdo) passam pelo banco sem mudar: a linha
+    /// volta como a mensagem que o `GET /mensagens` daria direto (3.3).
+    #[test]
+    fn a_linha_volta_a_mesma_mensagem_do_servidor() {
+        let lista: Vec<MensagemDto> =
+            serde_json::from_value(conversa_testes::fixtures::ler_json("mensagens.json")).expect("a fixture lê");
+        assert!(!lista.is_empty());
+        for dto in lista {
+            let direto = dto.clone().para_modelo();
+            assert_eq!(
+                entidade_para_mensagem(mensagem_para_entidade(dto)),
+                direto,
+                "a {}",
+                direto.id
+            );
+        }
+    }
+
+    /// A coluna que não lê (o banco de outra versão) fica de fora, e a mensagem continua.
+    #[test]
+    fn a_parte_que_nao_le_fica_de_fora() {
+        let dto: MensagemDto = ler(
+            r#"{"id":5,"remetente_id":8,"conversa_id":1,"inserida":"2026-10-06T12:00:00Z",
+                "reacoes":[{"emoji":"👍","quantidade":1,"reagiu":false,"usuarios":[]}]}"#,
+        );
+        let mut completa = mensagem_para_entidade(dto);
+        completa.mensagem.referencia_json = Some("{não é JSON".into());
+        completa.reacoes[0].usuarios_json = "42".into();
+        let m = entidade_para_mensagem(completa);
+        assert_eq!(m.referencia, None);
+        assert_eq!(m.reacoes.len(), 1, "a reação fica, sem os usuários");
+        assert!(m.reacoes[0].usuarios.is_empty());
     }
 
     #[test]

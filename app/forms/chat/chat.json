@@ -232,7 +232,165 @@
       {
         "class": "Layout",
         "name": "lytMensagens",
-        "align": "client"
+        "align": "client",
+        "children": [
+          {
+            "class": "Banner",
+            "name": "bnrAvisoChat",
+            "title": "",
+            "closable": true,
+            "height": 48,
+            "align": "top",
+            "margins": [12, 8, 12, 0],
+            "visible": false,
+            "style": "danger"
+          },
+          {
+            "class": "VirtualList",
+            "name": "lstMensagens",
+            "align": "client",
+            "item_height": 44,
+            "anchor": "end",
+            "load_more_at": "start",
+            "measure_items": true,
+            "scroll_bar": true,
+            "on_bind": "lstMensagens_bind",
+            "on_load_previous": "lstMensagens_load_previous",
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlMensagem",
+                "width": 600,
+                "height": 44,
+                "auto_size": true,
+                "padding": [16, 3, 16, 3],
+                "fill": "transparent",
+                "stroke_width": 0,
+                "radius": 0,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlBolhaOutro",
+                    "width": 240,
+                    "height": 38,
+                    "align": "top",
+                    "self_align": "start",
+                    "auto_size": true,
+                    "padding": [10, 6, 10, 6],
+                    "fill": "bolha_outro",
+                    "stroke_width": 0,
+                    "radius": 8,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblTextoOutro",
+                        "text": "",
+                        "align": "top",
+                        "auto_size": true,
+                        "wrap": true,
+                        "trimming": "none",
+                        "text_color": "texto_bolha_outro",
+                        "hit_test": false
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlBolhaPropria",
+                    "width": 240,
+                    "height": 38,
+                    "align": "top",
+                    "self_align": "end",
+                    "auto_size": true,
+                    "padding": [10, 6, 10, 6],
+                    "fill": "bolha_propria",
+                    "stroke_width": 0,
+                    "radius": 8,
+                    "visible": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblTextoPropria",
+                        "text": "",
+                        "align": "top",
+                        "auto_size": true,
+                        "wrap": true,
+                        "trimming": "none",
+                        "text_color": "texto_bolha_propria",
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlEstadoMensagens",
+            "align": "contents",
+            "fill": "transparent",
+            "stroke_width": 0,
+            "radius": 0,
+            "visible": false
+          },
+          {
+            "class": "Layout",
+            "name": "lytAnteriores",
+            "align": "contents",
+            "visible": false,
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlAnteriores",
+                "width": 260,
+                "height": 30,
+                "align": "top",
+                "self_align": "center",
+                "margins": [0, 8, 0, 0],
+                "padding": [12, 0, 12, 0],
+                "fill": "separador_data",
+                "stroke_width": 0,
+                "radius": 15,
+                "children": [
+                  {
+                    "class": "ActivityIndicator",
+                    "name": "actAnteriores",
+                    "kind": "ring",
+                    "width": 14,
+                    "align": "left",
+                    "margins": [0, 0, 8, 0],
+                    "accent_color": "texto_secundario",
+                    "active": false,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblAnteriores",
+                    "text": "Carregando mensagens anteriores",
+                    "align": "client",
+                    "v_align": "center",
+                    "font_size": 12,
+                    "trimming": "character",
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnAnteriores",
+                    "text": "Tentar de novo",
+                    "hint": "Carregar as mensagens anteriores",
+                    "align": "client",
+                    "style": "pilula",
+                    "visible": false,
+                    "on_click": "btnAnteriores_click"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     ]
   }
