@@ -661,9 +661,9 @@
 - [x] **Teste:** ler no web muda o ícone no desktop ✔ d89bd6f: `status_no_chat.rs` (`o_icone_segue_o_status_e_o_ws3_troca_na_hora`, com o WS 3 do socket falso), o do modelo e o de unidade, com 16 provocações; a leitura no web de verdade, na validação
 
 ### 3.12 Respostas de postagem não prendem o contador (FC-316, MSG-22 mínimo)
-- [ ] Ler `postagem` no DTO; `POST /postagem/visualizar {postagem_id}` quando a postagem aparece (K `MensagensRepositorio.kt` `visualizarPostagem`)
-- [ ] Tratar o WS 64; os ids do WS 3 que são respostas (fora do fluxo) são procurados uma vez, nunca em laço (S17)
-- [ ] **Teste:** abrir um grupo com resposta de postagem não lida zera o contador (teste com *fake*)
+- [x] Ler `postagem` no DTO; `POST /postagem/visualizar {postagem_id}` quando a postagem aparece (K `MensagensRepositorio.kt` `visualizarPostagem`) ✔ 86e393c (registro `2026-11-13-34`): o DTO já lia (e8115c8); o `visualizar_postagens` do núcleo, uma vez por (postagem, resposta mais recente), com a regra das vistas da 3.10; o contador desce pelo `vistas` do servidor, depois da resposta, e a postagem é relida
+- [x] Tratar o WS 64; os ids do WS 3 que são respostas (fora do fluxo) são procurados uma vez, nunca em laço (S17) ✔ 86e393c: já feito na sincronização (cbdd32d, `ws64_de_outra_pessoa_rele_a_postagem_e_a_lista_e_avisa_a_resposta_a_minha_nao` e `ws3_com_resposta_de_postagem_que_nao_esta_no_fluxo_busca_uma_vez_so`); a postagem relida pelo 64 refaz a linha, e a tela pede de novo
+- [x] **Teste:** abrir um grupo com resposta de postagem não lida zera o contador (teste com *fake*) ✔ 86e393c: `postagem_no_chat.rs` (`abrir_o_grupo_com_resposta_de_postagem_nao_lida_zera_o_contador`, com o WS 64 e a minimizada) e `postagens_vistas.rs` do núcleo, com 10 provocações
 
 ### 3.13 Abrir conversa por *link* ou notificação (FC-314, CON-12)
 - [ ] Abrir a conversa **recarregando as mensagens**; `?mensagem=` vai à mensagem (o salto é o FC-505, Etapa 7); a entrada externa (`conversa://`, instância aberta) é o FC-617 (Etapa 5)

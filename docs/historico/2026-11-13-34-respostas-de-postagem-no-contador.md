@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.12 (as três linhas); FC-316, MSG-22 (o mínimo); S17
 - **Branch:** `iron`
-- **Commits:** (preencher) (o código, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
+- **Commits:** `86e393c` (o código, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 As respostas de uma postagem (§10.15 do doc 01) são mensagens comuns com `postagem_id`. Elas ficam fora do fluxo do chat, embaixo da postagem, mas **contam nas não lidas da conversa**. Com a 3.10, o desktop marca como vistas só as mensagens do fluxo. Então, num grupo com resposta de postagem não lida, o contador ficava preso: abrir a conversa não o zerava.
