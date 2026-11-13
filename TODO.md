@@ -448,20 +448,20 @@
 - [x] Clique direito no ponto do clique (recuado para caber), botão "Mais opções" no *hover*, Shift+F10/tecla Menu, Esc fecha (doc 03 §7.4) ✔ 7e82d0f: o clique direito como estava (o Iron já põe o menu dentro da janela); o `btnMaisOpcoes` só na linha sob o mouse (o `sob_o_mouse` do form o mantém na linha preenchida de novo), que abre o menu abaixo dele; a linha no Tab, com a borda de foco pelo teclado, e o Shift+F10 nela; o Esc do menu do Iron
 - [ ] A tecla Menu abre o menu da linha com o foco ⛔ IR-36 (o Iron a traduz para `Key::Unknown`; o Shift+F10 faz o mesmo)
 - [x] Itens "Fixar"/"Desafixar" e "Arquivar"/"Desarquivar" ("Abrir em nova janela" entra com o FC-903, Etapa 9) ✔ 7e82d0f: os das 2.10 e 2.11, pelo clique direito, pelo botão e pelo Shift+F10
-- [ ] Enter/Espaço na linha abre a conversa ⛔ depende da tela da conversa (3.2, FC-300)
+- [x] Enter/Espaço na linha abre a conversa ✔ 1610c93 (na 3.2: sem modificador e sem a repetição da tecla; `app/rust/tests/chat.rs`)
 - [x] **Teste:** teste sem janela por teclado (Shift+F10, setas, Enter, Esc) ✔ 7e82d0f: `app/rust/tests/menu_da_conversa.rs` (2 testes, o mouse e o teclado; 7 provocações pegas). O foco não volta para a linha depois do menu (IR-37)
 - [ ] **Teste:** 👤 numa janela de verdade: o *hover*, o botão, o Shift+F10 e a borda de foco
 
 ### 2.13 Criar grupo (FC-211, CON-07)
 - [x] Tela com os textos e regras do web ("Criar grupo", "Nome do grupo", ≥ 1 participante, Esc cancela) (K `feature/conversas` `CriarGrupo.kt`; W `components/CreateGroupModal.vue`) ✔ df3014a
 - [x] `PUT /conversa {descricao, tipo:2}` → `PUT /conversa/usuario` para cada membro, **inclusive o criador**; falha parcial com aviso (S8): quem ficou de fora, e o "Tentar de novo" põe só os que faltam ✔ df3014a
-- [ ] Abrir o grupo criado ⛔ depende da tela da conversa (3.2, FC-300): até lá, a janela só fecha
+- [x] Abrir o grupo criado ✔ 1610c93 (na 3.2: o grupo pronto fecha a janela e abre no chat; `app/rust/tests/criar_grupo.rs`)
 - [x] **Teste:** portar `CriarGrupoViewModelTest.kt` (3 do núcleo, 3 do ViewModel e 3 sem janela; 16 provocações pegas) ✔ df3014a
 - [ ] **Teste:** 👤 o grupo criado no desktop aparece no web com todos
 
 ### 2.14 Dados do grupo (FC-212, CON-08)
 - [x] Painel à direita (K `feature/conversas` `membros/Membros.kt`; W `components/PainelGrupo.vue`), aberto pelo "Dados do grupo" do menu da linha (só no grupo) ✔ ef4577b
-- [ ] Abrir pelo avatar do grupo no cabeçalho (W `components/ChatHeader.vue`) ⛔ o cabeçalho do chat é da Etapa 3
+- [x] Abrir pelo avatar do grupo no cabeçalho (W `components/ChatHeader.vue`) ✔ 1610c93 (na 3.2; também pelo "Participantes e anexos")
 - [x] Renomear (`PATCH /conversa {id, descricao}`); participantes com "(você)", de novo a cada WS 40 do grupo; adicionar ✔ ef4577b
 - [x] A bolinha nos participantes (na 2.15, FC-213; eu também, como o web) ✔ 4038366
 - [ ] Remover outro membro ⛔ o servidor só aceita o próprio vínculo (S15): sem o botão, como o Kotlin
@@ -473,7 +473,7 @@
 ### 2.15 Presença dos contatos (FC-213, PRE-01, PRE-02)
 - [x] `PresencaRepositorio` (K `core/data` `presenca/PresencaRepositorio.kt` + teste; K `core/model` `Presenca.kt`): `GET /contatos/presenca` ao conectar + WS 60 `{usuario_id, online, estado, visto_em}`; guardar o último `visto_em` (`null` não apaga); chega também o meu próprio estado; só contatos de conversa direta; sem o socket, o meu some (o `onclose` do web) ✔ 4038366
 - [x] Bolinha verde (ativo) e amarela (ausente, proposta de `cores.md`) na lista, nos contatos e no painel do grupo (W `components/IndicadorPresenca.vue`); o offline sem bolinha ✔ 4038366
-- [ ] A bolinha no cabeçalho do chat ⛔ o cabeçalho é da Etapa 3
+- [x] A bolinha no cabeçalho do chat ✔ 1610c93 (na 3.2, a do outro da direta; o grupo não tem)
 - [x] O meu status no avatar da barra (PRE-02; W `NavBar.vue`): verde, amarelo ou o cinza do offline (`presence_offline`), com a dica "Para os outros você aparece ..." no botão ✔ 4038366
 - [x] **Teste:** teste do repositório (3 do núcleo, 2 do modelo, 1 da lista e 1 sem janela; 24 provocações, todas pegas) ✔ 4038366
 - [ ] **Teste:** com uma conta no web ativa, parada 30 s e fechada, o desktop mostra verde, amarela e offline (manual, conferível pelo `ui_snapshot`)
@@ -519,7 +519,7 @@
 
 ### 2.21 "Visto por último" e "nesta conversa" (FC-216, PRE-03)
 - [x] `subtitulo_presenca` em `conversa-modelo` (K `core/model` `Presenca.kt` `subtituloPresenca` + `PresencaTest.kt`): "nesta conversa", "ativo agora", "ausente", "visto por último hoje/ontem/em dd/MM às HH:MM" ✔ 99625b8 (o visto no fuso do dia em que foi)
-- [x] `GET /conversa/presentes` ao abrir e WS 63 `aberta`; " · nesta conversa" nos membros do grupo ✔ 99625b8 (`PresencaRepositorio::presentes`, também a cada conexão; à direita da linha no painel); o subtítulo vai no cabeçalho do chat ⛔ o cabeçalho é da Etapa 3 (3.2)
+- [x] `GET /conversa/presentes` ao abrir e WS 63 `aberta`; " · nesta conversa" nos membros do grupo ✔ 99625b8 (`PresencaRepositorio::presentes`, também a cada conexão; à direita da linha no painel); o subtítulo no cabeçalho do chat ✔ 1610c93 (na 3.2: "nesta conversa", em destaque, na direta)
 - [x] **Teste:** teste do `subtitulo_presenca` com os casos do Kotlin ✔ 99625b8 (e `conversa-dados/tests/presentes.rs`, `app/rust/tests/presenca.rs`; 33 provocações pegas)
 
 ### 2.22 Ausente com o visto por último (FC-226, PRE-03, CFG-09)
@@ -546,9 +546,9 @@
 - [ ] **Teste:** com o cadastro fechado no servidor de desenvolvimento, o link não aparece (reabrir o cadastro depois)
 
 ### 2.27 Bots de IA (FC-221, CON-16)
-- [ ] `bot` nos contatos e na conversa; pílula "Bot" na direta (K FC-221) — o `bot` nos contatos (1.10, `e8115c8`) e na conversa ✔ 13bef54 (`ids_dos_bots` e `Conversa::com_bot`, só a direta); a pílula ⛔ entra com o cabeçalho do chat (3.2, linha do cabeçalho)
-- [ ] Nada de ligar para bot; bot fora da lista de confirmação (S27) — a regra da lista ✔ 13bef54 (`confirmacao::lista_de_confirmacao`, do `Confirmacao.kt`); ⛔ as telas: os botões de chamada no cabeçalho (3.2), ligar (6.6) e o "Quem precisa confirmar" (7.19)
-- [ ] **Teste:** com um bot no servidor de desenvolvimento, sem botão de chamada e com a pílula — as regras com testes ✔ 13bef54 (`conversa-modelo`, 3; 10 provocações pegas); ⛔ o resto com o cabeçalho do chat (3.2) e 👤 um bot no servidor de desenvolvimento
+- [x] `bot` nos contatos e na conversa; pílula "Bot" na direta (K FC-221) — o `bot` nos contatos (1.10, `e8115c8`) e na conversa ✔ 13bef54 (`ids_dos_bots` e `Conversa::com_bot`, só a direta); a pílula ✔ 1610c93 (na 3.2: logo depois do nome, com "Responde com a IA")
+- [ ] Nada de ligar para bot; bot fora da lista de confirmação (S27) — a regra da lista ✔ 13bef54 (`confirmacao::lista_de_confirmacao`, do `Confirmacao.kt`); os botões de chamada do cabeçalho somem na direta com bot ✔ 1610c93 (3.2); ⛔ as outras telas: ligar (6.6) e o "Quem precisa confirmar" (7.19)
+- [ ] **Teste:** com um bot no servidor de desenvolvimento, sem botão de chamada e com a pílula — as regras com testes ✔ 13bef54 (`conversa-modelo`, 3; 10 provocações pegas); a tela sem janela, sem chamadas e com a pílula ✔ 1610c93 (`app/rust/tests/chat.rs`); ⛔ 👤 um bot no servidor de desenvolvimento
 
 ### 2.28 Contatos pelo WS 66 e na reconexão (FC-222, CON-11, AUT-11)
 - [x] `{"tipo":66}` → `GET /usuario/contatos`; reler também ao reconectar (S34: reler de novo depois de alguns segundos, a conferir); guardar o `criado_em` ("Usuário desde") (doc 01 §6.6) ✔ f90d8da: o 66 e a releitura a cada (re)conexão já vinham da 1.15 (`cbdd32d`), e o `criado_em` fica no banco desde a 1.10 (`e8115c8`); agora o 66 relê na hora e de novo 1 s depois (S34), uma vez só por rajada e não se a sessão mudou na espera
@@ -594,11 +594,12 @@
 - [x] **Teste:** a bateria do Iron passa com as quatro IR, sem falha nova em relação à linha de base (a do Aylis, na `aylis-conversa`: 1320 passam e 9 falham, todas da linha de base; `giant_screen`, `wasm32` e `cargo ndk` passaram; registro `2026-11-13-19`) ✔ afabf04
 
 ### 3.2 Tela de chat e cabeçalho (FC-300, CON-09)
-- [ ] Form do chat com o *ViewModel* (K `feature/chat` `ChatTela.kt`, `ChatViewModel.kt`; W `components/ChatHeader.vue`)
-- [ ] Abrir a direta que a "Nova conversa" criou (o `EventoDaLista::DiretaAberta`, da 2.9)
-- [ ] Cabeçalho: avatar clicável (abre o painel da 2.14), bolinha, subtítulo (membros / digitando / gravando / presença, da 2.21), membros por `GET /conversa/usuarios`; na direta com bot, a pílula "Bot" ao lado do nome, com a dica "Responde com a IA" (`Conversa::com_bot`, da 2.27; W `ChatHeader.vue`)
-- [ ] Botões "Chamada de voz", "Chamada de vídeo" (ligados na Etapa 6; nenhum na direta com bot, 2.27), "Participantes e anexos" e "Pesquisar na conversa" (FC-505, Etapa 7)
-- [ ] **Teste:** teste sem janela do cabeçalho de direta e de grupo
+- [x] Form do chat com o *ViewModel* (K `feature/chat` `ChatTela.kt`, `ChatViewModel.kt`; W `components/ChatHeader.vue`) ✔ 1610c93: o `frmChat` (`forms/chat/chat.json`) embutido no `lytConversa`, no lugar do "Selecione uma conversa.", uma conversa de cada vez; o clique, o Enter e o Espaço na linha abrem, e a linha da aberta fica marcada (`pnlAberta`); a aberta vai ao núcleo (`definir_conversa_aberta`); fecha quando a conversa sai da lista e com o fim da sessão
+- [x] Abrir a direta que a "Nova conversa" criou (o `EventoDaLista::DiretaAberta`, da 2.9) ✔ 1610c93 (e o grupo criado, da 2.13)
+- [x] Cabeçalho: avatar clicável (abre o painel da 2.14), bolinha, subtítulo (membros / digitando / gravando / presença, da 2.21), membros por `GET /conversa/usuarios`; na direta com bot, a pílula "Bot" ao lado do nome, com a dica "Responde com a IA" (`Conversa::com_bot`, da 2.27; W `ChatHeader.vue`) ✔ 1610c93: os participantes também a cada WS 40 do grupo; quem digita e quem grava pelo `definir_atividade`, que a 3.17 alimenta; o avatar da direta não abre nada até o perfil (Etapa 8)
+- [x] Botões "Chamada de voz", "Chamada de vídeo" (ligados na Etapa 6; nenhum na direta com bot, 2.27), "Participantes e anexos" e "Pesquisar na conversa" (FC-505, Etapa 7) ✔ 1610c93: as chamadas pela permissão de cada uma (2.20), à mostra e travadas até a Etapa 6; o "Pesquisar" travado até a Etapa 7; o "Participantes e anexos" só no grupo, abrindo o painel da 2.14
+- [x] **Teste:** teste sem janela do cabeçalho de direta e de grupo ✔ 1610c93 (`app/rust/tests/chat.rs`, 5; 3 de unidade do `montar_cabecalho`; 2 provocações pegas: o Enter e o layout dos textos)
+- [ ] **Teste:** 👤 numa janela de verdade: o cabeçalho com um título comprido, a pílula "Bot" e as cores do subtítulo
 
 ### 3.3 Carregar e paginar (FC-301, MSG-01)
 - [ ] `MensagensRepositorio` (K `core/data` `mensagens/MensagensRepositorio.kt`): `GET /mensagens?conversa&mensagemreferencia&mensagensprevias&mensagensseguintes` (máximo 100); abrir com 80 prévias; 60 para cima; 60 para baixo depois de um salto

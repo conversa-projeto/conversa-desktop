@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.2 e as linhas da Etapa 2 que esperavam esta tela: 2.12 (Enter e Espaço na linha), 2.13 (abrir o grupo criado), 2.14 (o avatar do grupo no cabeçalho), 2.15 (a bolinha no cabeçalho), 2.21 (o subtítulo "nesta conversa") e 2.27 (a pílula "Bot" e as chamadas na direta com bot); FC-300, CON-09; FC-213, FC-216, FC-221; o botão do FC-505 (travado)
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `1610c93` (a tela, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 A 3.2 abre a Etapa 3 na tela: a conversa aberta ao lado da lista, com o cabeçalho do web (`components/ChatHeader.vue`) e do Kotlin (`feature/chat` `ChatTela.kt`, `ChatViewModel.kt`).
