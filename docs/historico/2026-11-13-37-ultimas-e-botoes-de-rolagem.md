@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.15 (as duas linhas e o Teste das regras portadas; o Teste 👤 manual fica aberto); FC-310, MSG-03, MSG-05; doc 03 §7.11; IR-39 e IR-40 (novas, doc 09)
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `fc2bd48` (o código, os testes, o doc 09 e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 O web marca o lugar onde as não lidas começam com a linha "Últimas" (`MessageList.vue`, o `primeiroIdNaoLidoSnapshot` e o `posicionarEIndicar`). A rolagem da lista segue o `useScrollManager.ts`:

@@ -675,9 +675,9 @@
 - [x] **Teste:** uma votação criada no web aparece com o marcador ✔ ec590eb: `mensagens_do_chat.rs` (`a_votacao_aparece_com_o_marcador_e_onde_votar`, o conteúdo tipo 8 como o web cria: o Markdown, o itálico no desenho e as duas linhas de altura) e a foto do grupo, com 3 provocações
 
 ### 3.15 "Últimas" e botões de rolagem (FC-310, MSG-03, MSG-05)
-- [ ] Linha "Últimas" com as regras do web: sem linha com a janela focada e a ≤ 500 px do fim; reposicionar ao perder o foco (W `components/MessageList.vue`; doc 03 §7.11)
-- [ ] "Ir para o final"; "Há novas mensagens"; rolar ao fim só se perto do fim
-- [ ] **Teste:** teste das regras portado
+- [x] Linha "Últimas" com as regras do web: sem linha com a janela focada e a ≤ 500 px do fim; reposicionar ao perder o foco (W `components/MessageList.vue`; doc 03 §7.11) ✔ fc2bd48 (registro `2026-11-13-37`): a linha no form (o traço e o rótulo na linha da lista); a abertura com não lidas põe a linha acima da primeira e ela no alto; a que chega segue as regras, e a linha à mostra segura a lista; a carga espera a lista relida (`EmDia`), e nada é visto antes da abertura
+- [x] "Ir para o final"; "Há novas mensagens"; rolar ao fim só se perto do fim ✔ fc2bd48: os dois botões no form e no tema; a rolagem salta, sem animação (IR-39), e a largura do "Há novas mensagens" fica no form (IR-40)
+- [x] **Teste:** teste das regras portado ✔ fc2bd48: os 4 testes do indicador do web (`MessageList.test.ts`) e mais 4 nas regras; `ultimas_no_chat.rs` com a tela (6 testes e as fotos); o do `EmDia` no `conversa-dados`; 13 provocações
 - [ ] **Teste:** 👤 manual com a janela sem foco (alguém olha a linha "Últimas")
 
 ### 3.16 *Links* (FC-311, MSG-11)
