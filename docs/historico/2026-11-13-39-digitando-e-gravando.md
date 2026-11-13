@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.17 (as quatro linhas e a linha nova do que fica acima do campo) e 2.29 (as duas linhas, sem o ⛔); FC-312, FC-224; ENV-15, ENV-16, CON-01; IR-42 e IR-43 (novas, doc 09)
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `bc19756` (o código, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 O servidor manda o WS 4 (`{"tipo":4,"conversa_id","usuario_id"}`, alguém digitando) e o WS 5 (gravando áudio) a quem está na conversa, a cada `POST /conversa/digitando {id}` e `POST /conversa/gravando {id}` (doc 01 §15.3; o 403 para quem não participa; a resposta é `{}`). Não existe aviso de "parei": quem recebe faz o aviso valer um tempo.
