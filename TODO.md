@@ -681,10 +681,10 @@
 - [ ] **Teste:** 👤 manual com a janela sem foco (alguém olha a linha "Últimas")
 
 ### 3.16 *Links* (FC-311, MSG-11)
-- [ ] Regras de `parseLinks` (pontuação, `www.`) em `conversa-modelo` (W `utils/formatters.ts`; K `core/model` `Texto.kt` + `TextoTest.kt`)
-- [ ] Abrir no navegador padrão (`AppLink.open_url`) **só `http`/`https`**, pelo `on_link` do `Markdown` (🆕 a IR-03 deixou o `on_span_click` para as menções, `mention:id`; registro `2026-11-13-17`)
-- [ ] **Teste:** testes portados das regras; `javascript:` não abre
-- [ ] 🆕 Os *links* da oculta revelada (3.6) abrem sem ocultar a bolha (W `BolhaExcluida.vue`, o `CONTROLES`): o texto revelado recebe o mouse, com o `on_link` e um `on_click` que oculta só fora do *link*; o cursor fora do *link* fica com a IR-41 (registro `2026-11-13-38`)
+- [x] Regras de `parseLinks` (pontuação, `www.`) em `conversa-modelo` (W `utils/formatters.ts`; K `core/model` `Texto.kt` + `TextoTest.kt`) ✔ e980dee (registro `2026-11-13-38`): `separar_texto` (as menções primeiro, os *links* entre elas), `separar_links` com o `\s` do JavaScript e a pontuação do fim do web, `destino_do_link` e `abre_no_navegador`; no Kotlin, as regras ficam no `Chat.kt`
+- [x] Abrir no navegador padrão (`AppLink.open_url`) **só `http`/`https`**, pelo `on_link` do `Markdown` (🆕 a IR-03 deixou o `on_span_click` para as menções, `mention:id`; registro `2026-11-13-17`) ✔ e980dee: o `abrir_o_link` do `ligacao.rs`, ligado ao `on_link` dos dois lados no form; o *link* na cor `primaria` e sublinhado; o endereço não vai ao registro
+- [x] **Teste:** testes portados das regras; `javascript:` não abre ✔ e980dee: os do web e do Kotlin no `texto.rs`, o W1 com os *links*, `os_links_da_bolha_abrem_no_navegador_so_com_http_ou_https` (com o serviço de *links* falso) e a foto; 20 provocações pegas
+- [x] 🆕 Os *links* da oculta revelada (3.6) abrem sem ocultar a bolha (W `BolhaExcluida.vue`, o `CONTROLES`): o texto revelado recebe o mouse, com o `on_link` e um `on_click` que oculta só fora do *link*; o cursor fora do *link* fica com a IR-41 (registro `2026-11-13-38`) ✔ e980dee: `na_oculta_revelada_o_link_abre_e_nao_oculta`
 
 ### 3.17 Digitando e gravando (FC-312, ENV-15, ENV-16)
 - [ ] `POST /conversa/digitando {id}` a cada 2,5 s (o último adiado, não perdido) (K `feature/chat` `ChatViewModel.kt`; W `stores/chat.ts`)

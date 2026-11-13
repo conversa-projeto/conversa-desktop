@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.16 (as duas linhas, o Teste e a linha nova dos *links* da oculta revelada); FC-311, MSG-11; MSG-16 (a oculta, 3.6); W1 (texto como texto); IR-41 (nova, doc 09)
 - **Branch:** `iron`
-- **Commits:** (o código, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
+- **Commits:** `e980dee` (o código, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 No web, o texto da mensagem se separa em texto comum, menções e *links* (`utils/formatters.ts`):
