@@ -36,7 +36,9 @@ pub mod servidor;
 pub use estado::EstadoDaTela;
 pub use ponte::Ponte;
 
-use aylis::core::Ui;
+use std::collections::HashSet;
+
+use aylis::core::{ComponentId, Ui};
 use conversa_dados::Nucleo;
 use tokio::sync::watch;
 
@@ -57,4 +59,49 @@ pub(crate) struct NucleoDoApp(pub(crate) Option<Nucleo>);
 /// O núcleo do app. `None` no [`crate::app`] sem núcleo: os testes de tela que não precisam dele.
 pub fn nucleo(ui: &Ui) -> Option<Nucleo> {
     ui.extension_ref::<NucleoDoApp>().and_then(|n| n.0.clone())
+}
+
+/// As janelas do app com o foco agora (o form de cada uma). O Aylis avisa a mudança (o
+/// `on_activate` e o `on_deactivate` do form), mas não responde quem está com o foco: o app
+/// guarda. Começa sem nenhuma, até a janela receber o foco.
+#[derive(Default)]
+struct JanelasAtivas(HashSet<ComponentId>);
+
+/// A janela do form `janela` ganhou (`true`) ou perdeu o foco.
+pub(crate) fn definir_janela_ativa(ui: &mut Ui, janela: ComponentId, ativa: bool) {
+    let janelas = &mut ui.extension::<JanelasAtivas>().0;
+    if ativa {
+        janelas.insert(janela);
+    } else {
+        janelas.remove(&janela);
+    }
+}
+
+/// A pessoa pode estar olhando o controle `id` (3.10, doc 03 §7.11): a janela dele está com o foco
+/// e não está minimizada, e ele e os pais estão à mostra (a seção dele aberta). Minimizada ou só
+/// na bandeja, não.
+pub(crate) fn olhando_para(ui: &Ui, id: ComponentId) -> bool {
+    let janela = ui.root_of(id);
+    let ativa = ui
+        .extension_ref::<JanelasAtivas>()
+        .is_some_and(|j| j.0.contains(&janela));
+    if !ativa || ui.is_minimized(janela) {
+        return false;
+    }
+    let mut atual = Some(id);
+    while let Some(controle) = atual {
+        if !ui.control(controle).is_some_and(|c| c.visible()) {
+            return false;
+        }
+        atual = ui.parent(controle);
+    }
+    true
+}
+
+/// O chat aberto pode ter voltado a aparecer (a janela ganhou o foco ou voltou de minimizada, a
+/// seção do chat voltou): ele vê de novo o que está à mostra (3.10, como o web ao voltar o foco).
+pub(crate) fn olhar_de_novo(ui: &mut Ui) {
+    if let Some((c, _)) = chat::ligacao::aberto(ui) {
+        chat::ligacao::agendar_as_vistas(ui, c.form.id);
+    }
 }

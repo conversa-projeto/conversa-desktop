@@ -25,7 +25,7 @@ Instruções para quem trabalha neste repositório, pessoas ou agentes de IA. Le
 | Fila de trabalho (FC-xxx) | `docs/auditoria-2026-11/06-fila-de-correcoes.md` |
 | **Arquitetura da nova base** (crates, threads, tempo real, chamadas, fases) | `docs/auditoria-2026-11/07-plano-nova-base.md` |
 | Pendências do servidor (S1–S49) e achados no web (W1–W5) | `docs/auditoria-2026-11/08-pendencias-servidor.md` |
-| **Pendências do Aylis (IR-01–IR-37, do tempo do Iron)** e regras para mexer no Aylis | `docs/auditoria-2026-11/09-pendencias-iron.md` |
+| **Pendências do Aylis (IR-01–IR-37 do tempo do Iron; IR-38 em diante, do Aylis)** e regras para mexer no Aylis | `docs/auditoria-2026-11/09-pendencias-iron.md` |
 | Relatórios de varredura do Iron com as evidências | `docs/auditoria-2026-11/apoio/` |
 | **Passo a passo do trabalho** | `TODO.md` |
 | **Histórico de alterações** | `docs/historico/indice.md` + `docs/historico/*.md` |

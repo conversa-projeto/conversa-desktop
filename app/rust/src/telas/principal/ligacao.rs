@@ -47,6 +47,11 @@ pub fn mostrar_secao(ui: &mut Ui, secao: Secao) {
         botao.set_checked(ui, outra == secao);
     }
     c.tabSecoes.set_tab_index(ui, secao.pagina() as i64);
+    if secao == Secao::Chat {
+        // O chat aberto volta a aparecer: o que chegou enquanto a pessoa estava em outra seção
+        // fica visto agora (3.10).
+        crate::telas::olhar_de_novo(ui);
+    }
 }
 
 /// A seção à mostra (a página do `tabSecoes`).

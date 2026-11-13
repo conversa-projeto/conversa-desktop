@@ -257,6 +257,7 @@
             "on_bind": "lstMensagens_bind",
             "on_load_previous": "lstMensagens_load_previous",
             "on_resize": "lstMensagens_resize",
+            "on_wheel": "lstMensagens_wheel",
             "children": [
               {
                 "class": "Panel",

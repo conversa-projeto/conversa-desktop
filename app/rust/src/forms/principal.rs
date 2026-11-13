@@ -135,10 +135,21 @@ impl FrmPrincipal {
     /// A janela ganhou o foco (2.7, o contorno da S43 no doc 08: o servidor não avisa o que a
     /// própria conta fez em outro aparelho). A lista de conversas vem de novo, sem aviso, se a
     /// última recarga não foi agora há pouco; o núcleo decide, longe da thread da tela.
+    ///
+    /// A janela com o foco também é a condição para marcar as mensagens como vistas (3.10): o chat
+    /// aberto vê de novo o que está à mostra.
     pub fn form_activate(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let Some(nucleo) = telas::nucleo(ui) {
             nucleo.janela_focada();
         }
+        telas::definir_janela_ativa(ui, self.form.id, true);
+        telas::olhar_de_novo(ui);
+    }
+
+    /// A janela perdeu o foco (outro app, minimizada, escondida na bandeja): nada mais é marcado
+    /// como visto até ela voltar (3.10, doc 03 §7.11).
+    pub fn form_deactivate(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        telas::definir_janela_ativa(ui, self.form.id, false);
     }
 
     /// A janela minimizou (2.16): para os outros, a minha presença vai inativa e sem a conversa
@@ -154,6 +165,7 @@ impl FrmPrincipal {
         if let Some(nucleo) = telas::nucleo(ui) {
             nucleo.definir_janela_visivel(true);
         }
+        telas::olhar_de_novo(ui);
     }
 
     /// Clique num botão da barra (os cinco usam este handler): mostra a seção dele. O botão já

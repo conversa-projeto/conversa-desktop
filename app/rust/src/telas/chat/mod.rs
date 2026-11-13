@@ -488,6 +488,21 @@ pub enum MudancaNaLista {
     Outra,
 }
 
+/// A mensagem vai como vista quando aparece (3.10; W `marcarVisualizadas`, K `marcarLidas`): de
+/// outra pessoa, já no servidor (id positivo), ainda não vista e não saindo.
+pub fn a_marcar_como_vista(mensagem: &Mensagem, eu: i64) -> bool {
+    mensagem.id > 0 && mensagem.remetente_id != eu && !mensagem.visualizada && !mensagem.enviando
+}
+
+/// A linha que começa em `topo` (a partir do alto da lista) e tem `altura` conta como vista na
+/// lista de `altura_da_lista`: o fim dela está à mostra, com 2 de folga. Vale a inteira à mostra e
+/// a mais alta que a lista, com o fim à mostra (W `validarMensagensCompletamenteVisiveis`, o
+/// `totalmenteVisivel || fimVisivel`).
+pub fn fim_a_mostra(topo: f32, altura: f32, altura_da_lista: f32) -> bool {
+    let fim = topo + altura;
+    fim >= 0.0 && fim <= altura_da_lista + 2.0
+}
+
 /// Compara a lista que está na tela (`antiga`) com a `nova`, pelos ids.
 pub fn comparar_listas(antiga: &[Mensagem], nova: &[Mensagem]) -> MudancaNaLista {
     let Some(primeira) = antiga.first() else {
@@ -835,6 +850,22 @@ impl ChatViewModel {
     pub fn apagar(&self, id_local: i64) {
         if let Some(envio) = self.nucleo.envio().filter(|_| id_local < 0).cloned() {
             self.nucleo.rt().spawn(async move { envio.descartar(id_local).await });
+        }
+    }
+
+    /// As mensagens que a pessoa viu, com a janela ativa (3.10, MSG-04): vão ao servidor como
+    /// vistas, fora da thread da tela. Quem escolhe é a tela ([`a_marcar_como_vista`] e o que está
+    /// à mostra); a que já foi pedida não vai de novo. Não cai com o chat: a resposta ainda acerta
+    /// o banco e o contador.
+    pub fn marcar_vistas(&self, ids: Vec<i64>) {
+        if ids.is_empty() {
+            return;
+        }
+        if let Some(mensagens) = self.nucleo.mensagens().cloned() {
+            let conversa_id = self.conversa_id;
+            self.nucleo.rt().spawn(async move {
+                mensagens.marcar_vistas(conversa_id, ids).await;
+            });
         }
     }
 
@@ -1767,5 +1798,43 @@ mod testes {
             ..salva
         };
         assert_eq!(hora_da_mensagem(&agendada, |_| offset!(-3)), "07:30");
+    }
+
+    #[test]
+    fn so_a_de_outro_no_servidor_nao_vista_e_nao_saindo_vai_como_vista() {
+        let nao_vista = Mensagem {
+            visualizada: false,
+            ..texto(10, "oi")
+        };
+        assert!(a_marcar_como_vista(&nao_vista, 7));
+        assert!(!a_marcar_como_vista(&texto(10, "oi"), 7), "já vista");
+        assert!(!a_marcar_como_vista(&nao_vista, 8), "minha");
+        let otimista = Mensagem {
+            id: -1,
+            ..nao_vista.clone()
+        };
+        assert!(!a_marcar_como_vista(&otimista, 7), "ainda no aparelho");
+        let saindo = Mensagem {
+            enviando: true,
+            ..nao_vista
+        };
+        assert!(!a_marcar_como_vista(&saindo, 7), "saindo");
+    }
+
+    #[test]
+    fn a_linha_conta_como_vista_com_o_fim_a_mostra() {
+        // A lista tem 300; a linha tem 60.
+        assert!(fim_a_mostra(0.0, 60.0, 300.0), "inteira, no alto");
+        assert!(fim_a_mostra(240.0, 60.0, 300.0), "inteira, no fim");
+        assert!(fim_a_mostra(241.5, 60.0, 300.0), "a folga de 2");
+        assert!(!fim_a_mostra(250.0, 60.0, 300.0), "o fim cortado embaixo");
+        assert!(
+            fim_a_mostra(-30.0, 60.0, 300.0),
+            "o começo cortado em cima, o fim à mostra"
+        );
+        assert!(!fim_a_mostra(-70.0, 60.0, 300.0), "acima da lista");
+        // A mais alta que a lista: só com o fim à mostra.
+        assert!(fim_a_mostra(-200.0, 400.0, 300.0));
+        assert!(!fim_a_mostra(-50.0, 400.0, 300.0));
     }
 }

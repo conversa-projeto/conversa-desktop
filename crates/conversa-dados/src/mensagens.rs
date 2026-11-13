@@ -13,7 +13,11 @@
 //!
 //! Quem observa uma conversa ([`MensagensRepositorio::observar`]) recebe a lista do banco de agora
 //! e de novo a cada escrita nas mensagens: as cargas daqui, a sincronização, o envio.
+//!
+//! As que eu vi ([`MensagensRepositorio::marcar_vistas`], 3.10) vão ao servidor uma por uma, e só
+//! a que ele marcou fica vista no banco.
 
+use std::collections::HashSet;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
 use conversa_banco::{Banco, Tabela};
@@ -57,6 +61,33 @@ struct Interno {
     banco: Arc<Banco>,
     /// As conversas que alguma tela observa agora (as que caíram saem no próximo `observar`).
     observadas: Mutex<Vec<Weak<Observada>>>,
+    /// As mensagens que foram (ou estão indo) como vistas nesta conta.
+    vistas: Mutex<Vistas>,
+}
+
+/// As mensagens já pedidas como vistas (K `jaPedidas`; W `marcandoVisualizacao`). A tela pede de
+/// novo a cada rolagem, e a lista dela chega um pouco depois do banco: sem isto, a mesma iria duas
+/// vezes. A que falhou sai e pode ir de novo; tudo sai quando a conta muda (a geração do banco).
+#[derive(Default)]
+struct Vistas {
+    geracao: u64,
+    ids: HashSet<i64>,
+}
+
+/// As mensagens que um [`MensagensRepositorio::marcar_vistas`] reservou e o servidor ainda não
+/// marcou: saem das [`Vistas`] quando ele termina, ou quando cai no meio (a tarefa abortada).
+struct Reserva {
+    interno: Arc<Interno>,
+    pendentes: Vec<i64>,
+}
+
+impl Drop for Reserva {
+    fn drop(&mut self) {
+        let mut vistas = travar(&self.interno.vistas);
+        for id in &self.pendentes {
+            vistas.ids.remove(id);
+        }
+    }
 }
 
 /// Uma conversa observada: a lista dela e o aviso de que as mensagens do banco mudaram.
@@ -97,6 +128,7 @@ impl MensagensRepositorio {
             api,
             banco: Arc::clone(&banco),
             observadas: Mutex::new(Vec::new()),
+            vistas: Mutex::new(Vistas::default()),
         });
         // Fraco: o aviso fica guardado no banco, que o `Interno` segura.
         let fraco: Weak<Interno> = Arc::downgrade(&interno);
@@ -165,6 +197,69 @@ impl MensagensRepositorio {
         match ultima {
             Some(ultima) => self.trazer(conversa_id, ultima, 0, PAGINA).await,
             None => self.carregar_recentes(conversa_id).await,
+        }
+    }
+
+    /// Eu vi as mensagens `ids` da conversa `conversa_id`, de outras pessoas (3.10, MSG-04; W
+    /// `stores/chat.ts` `marcarVisualizadas`). Quem escolhe é a tela: só com a janela ativa, e só
+    /// as de outros, não vistas, à mostra.
+    ///
+    /// - um `POST /mensagem/visualizar` por mensagem (a rota marca uma só, S9), na ordem;
+    /// - a que já foi pedida nesta conta (marcada, ou ainda sem resposta) e a otimista (id
+    ///   negativo) ficam de fora;
+    /// - só **depois** da resposta a que o servidor marcou fica vista no banco, e as não lidas da
+    ///   conversa descem (como o web). A que falhou fica como estava e vai de novo da próxima vez
+    ///   que a tela pedir;
+    /// - a resposta que chega depois de a conta sair não volta ao banco.
+    ///
+    /// Devolve quantas ficaram vistas.
+    pub async fn marcar_vistas(&self, conversa_id: i64, ids: Vec<i64>) -> usize {
+        let banco = &self.interno.banco;
+        let geracao = banco.geracao();
+        let mut reserva = {
+            let mut vistas = travar(&self.interno.vistas);
+            if vistas.geracao != geracao {
+                *vistas = Vistas {
+                    geracao,
+                    ids: HashSet::new(),
+                };
+            }
+            let pendentes: Vec<i64> = ids.into_iter().filter(|&id| id > 0 && vistas.ids.insert(id)).collect();
+            Reserva {
+                interno: Arc::clone(&self.interno),
+                pendentes,
+            }
+        };
+        if reserva.pendentes.is_empty() {
+            return 0;
+        }
+        let mut marcadas = Vec::with_capacity(reserva.pendentes.len());
+        for id in reserva.pendentes.clone() {
+            match self.interno.api.visualizar_mensagem(conversa_id, id).await {
+                Ok(()) => {
+                    marcadas.push(id);
+                    reserva.pendentes.retain(|&p| p != id);
+                }
+                Err(erro) => {
+                    tracing::debug!(conversa_id, mensagem_id = id, %erro, "a mensagem não foi marcada como vista");
+                }
+            }
+        }
+        // As que falharam saem agora: a próxima vez que a tela pedir, vão de novo.
+        drop(reserva);
+        if marcadas.is_empty() {
+            return 0;
+        }
+        let gravacao = no_banco_da_conta(banco, geracao, "as mensagens vistas", move |b| {
+            b.marcar_vistas_por_mim(conversa_id, &marcadas)
+        })
+        .await;
+        match gravacao {
+            Gravacao::Feita(vistas) => {
+                tracing::debug!(conversa_id, vistas, "mensagens vistas");
+                vistas
+            }
+            Gravacao::DeOutraConta | Gravacao::Falhou => 0,
         }
     }
 

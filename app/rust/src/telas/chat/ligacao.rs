@@ -30,14 +30,14 @@ use time::OffsetDateTime;
 use super::{
     AtividadeNaConversa, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, DetalheDaChamada, EstadoDoChat, EventoDoChat,
     Marcador, MensagensDoChat, MudancaNaLista, ParteDaBolha, SituacaoDaChamada, SubtituloDoChat, Trecho,
-    arranjo_da_linha, bolha_de_chamada, comparar_listas, hora_da_mensagem, linhas_da_bolha, markdown_da_bolha,
-    nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
+    a_marcar_como_vista, arranjo_da_linha, bolha_de_chamada, comparar_listas, fim_a_mostra, hora_da_mensagem,
+    linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
 };
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
 use crate::generated::{FrmChat, FrmChatComponents, FrmPrincipal, Icon, Label, Layout, Markdown, Panel};
 use crate::telas::Ponte;
-use crate::telas::{conversas, dados_do_grupo};
+use crate::telas::{self, conversas, dados_do_grupo};
 
 /// A bolha ocupa até esta fração da largura da linha (como o web).
 const LARGURA_DA_BOLHA: f32 = 0.75;
@@ -215,6 +215,65 @@ pub(crate) fn com_o_vm(ui: &mut Ui, form: ComponentId, f: impl FnOnce(&ChatViewM
     ui.with_form::<FrmChat>(form, move |frm, _| {
         if let Some(tela) = &frm.data.tela {
             f(&tela.vm);
+        }
+    });
+}
+
+/// Os chats que já pediram para ver o que está à mostra nesta volta da tela.
+#[derive(Default)]
+struct VistasAgendadas(HashSet<ComponentId>);
+
+/// O chat `form` vê o que está à mostra e marca como vistas as mensagens de outros (3.10): depois
+/// do handler, quando a lista já pôs as linhas no lugar. Vários pedidos na mesma volta (uma linha
+/// nova, a roda, a lista que chegou, a janela que ganhou o foco) viram um só.
+///
+/// Quem pede: o `on_bind` da lista (uma linha entrou à vista, inclusive rolando pela barra ou pelo
+/// teclado, e a lista que chegou, que sempre refaz linhas), a roda sobre a lista, a lista que mudou
+/// de tamanho e a janela que voltou. A `VirtualList` não avisa a rolagem em si (IR-38): a linha cortada que fica inteira
+/// sem a roda nem linha nova espera o próximo pedido.
+pub(crate) fn agendar_as_vistas(ui: &mut Ui, form: ComponentId) {
+    if !ui.extension::<VistasAgendadas>().0.insert(form) {
+        return;
+    }
+    ui.poster().post(move |ui| {
+        ui.extension::<VistasAgendadas>().0.remove(&form);
+        marcar_as_vistas(ui, form);
+    });
+}
+
+/// Com a pessoa olhando ([`telas::olhando_para`]: a janela com o foco, não minimizada, o chat à
+/// mostra), as mensagens com o fim à mostra ([`fim_a_mostra`]) que ainda não foram vistas
+/// ([`a_marcar_como_vista`]) vão ao ViewModel. Minimizada, sem foco ou na bandeja, nada vai.
+fn marcar_as_vistas(ui: &mut Ui, form: ComponentId) {
+    let Some(c) = FrmChat::components_of(ui, form) else {
+        return;
+    };
+    let lista = c.lstMensagens.id;
+    if !telas::olhando_para(ui, lista) {
+        return;
+    }
+    let altura = ui.control(lista).map_or(0.0, |l| l.bounds().height);
+    let deslocamento = VirtualList::scroll_offset(ui, lista);
+    let a_mostra: Vec<usize> = VirtualList::visible(ui, lista)
+        .into_iter()
+        .filter(|&i| {
+            VirtualList::item_span(ui, lista, i)
+                .is_some_and(|(inicio, tamanho)| fim_a_mostra(inicio - deslocamento, tamanho, altura))
+        })
+        .collect();
+    if a_mostra.is_empty() {
+        return;
+    }
+    ui.with_form::<FrmChat>(form, move |frm, _| {
+        let eu = frm.data.eu;
+        let ids: Vec<i64> = a_mostra
+            .iter()
+            .filter_map(|&i| frm.data.mensagens.get(i))
+            .filter(|m| a_marcar_como_vista(m, eu))
+            .map(|m| m.id)
+            .collect();
+        if let Some(tela) = &frm.data.tela {
+            tela.vm.marcar_vistas(ids);
         }
     });
 }

@@ -300,6 +300,30 @@ impl Banco {
         })
     }
 
+    /// Eu vi as mensagens `ids` da conversa `conversa_id`, e o servidor marcou (3.10): ficam vistas,
+    /// e as não lidas da conversa descem quantas eram não vistas aqui (nunca abaixo de zero), numa
+    /// transação só. Devolve quantas desceram: a que já estava vista (a sincronização trouxe) não
+    /// desconta de novo.
+    pub fn marcar_vistas_por_mim(&self, conversa_id: i64, ids: &[i64]) -> Result<usize, ErroBanco> {
+        self.escrever(&[Tabela::Mensagem, Tabela::Conversa], |c| {
+            let mut vistas = 0;
+            for id in ids {
+                vistas += c.execute(
+                    "UPDATE mensagem SET recebida = 1, visualizada = 1 \
+                     WHERE id = ?1 AND conversaId = ?2 AND visualizada = 0",
+                    params![id, conversa_id],
+                )?;
+            }
+            if vistas > 0 {
+                c.execute(
+                    "UPDATE conversa SET naoLidas = MAX(0, naoLidas - ?2) WHERE id = ?1",
+                    params![conversa_id, i64::try_from(vistas).unwrap_or(i64::MAX)],
+                )?;
+            }
+            Ok(vistas)
+        })
+    }
+
     /// Eu ouvi o áudio de outra pessoa (otimista). Não marca como lida (o servidor também não).
     pub fn marcar_reproduzida_por_mim(&self, id: i64) -> Result<(), ErroBanco> {
         self.escrever(&[Tabela::Mensagem], |c| {

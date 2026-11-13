@@ -7,6 +7,7 @@
     "remember_placement": true,
     "on_show": "form_show",
     "on_activate": "form_activate",
+    "on_deactivate": "form_deactivate",
     "on_minimize": "form_minimize",
     "on_restore": "form_restore",
     "on_close_query": "form_close_query",

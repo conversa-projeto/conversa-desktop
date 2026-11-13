@@ -1,4 +1,4 @@
-# 09 — Pendências do Iron para o Conversa (IR-01 … IR-37)
+# 09 — Pendências do Iron para o Conversa (IR-01 … IR-38)
 
 **Data:** 2026-11-08 · **Base:** doc 04 desta pasta e `apoio/I1`–`I4` · **Iron:** `db6f961`.
 **Decisão do responsável (2026-11-08):** o que faltar no Iron pode ser feito **no próprio Iron**, sempre numa worktree nova: `C:\Users\danie\Desktop\GIT\iron-conversa` (branch `iron-conversa`, criada em 2026-11-08 a partir do `db6f961`). A árvore principal do Iron (`C:\Users\danie\Desktop\GIT\iron`) não é tocada: outras sessões trabalham lá.
@@ -8,7 +8,7 @@
 > - **Os nomes:** os crates são `aylis-*` (`iron-core` → `aylis-core`, `iron-platform-winit` → `aylis-platform-winit`...), a ferramenta é o `aylis-tool`, e as variáveis são `AYLIS_*` (`AYLIS_SNAPSHOT`, `AYLIS_UPDATE_VISUAL`).
 > - **O registro das IR:** vai para o `docs/ajustes-pendentes.md` da worktree.
 > - **O caminho do Aylis:** a junção `app/.aylis/sdk`. O `"sdk": ".aylis/sdk"` do `.aylisproj` faz o gerador manter esse caminho, sem trocar a junção.
-> - **O que fica igual:** os números IR-01 … IR-37 e o texto abaixo, que registram o tempo do Iron (`db6f961`).
+> - **O que fica igual:** os números IR-01 … IR-37 e o texto abaixo, que registram o tempo do Iron (`db6f961`). Da IR-38 em diante, as pendências já são do Aylis (`3255a77`).
 >
 > Este documento é o equivalente, para o Iron, do doc 08 (pendências do servidor): o que o Conversa precisa que o Iron tenha, com prioridade, o lugar no Iron, o contorno no app enquanto não existe e como provar que ficou pronto.
 
@@ -70,6 +70,7 @@
 | IR-35 🆕 | O `Form` não avisa nem diz quando a janela está minimizada ou encoberta (o `document.visibilityState` do web): só há o foco (`on_activate`/`on_deactivate`) | P3 | `iron-platform-winit` (`lib.rs`), `iron-controls-base` (`basic.rs`, os eventos do `Form`) | — (contorno pronto na 2.7) | a recarga periódica da lista segue com a janela minimizada; só a bandeja (2.19) a para (`Nucleo::definir_janela_visivel`) |
 | IR-36 🆕 | A tecla Menu (a "tecla de aplicativo") não chega ao app: o `winit` a entrega como `NamedKey::ContextMenu`, e o Iron a traduz para `Key::Unknown` | P3 | `iron-platform-winit` (`input.rs`, a tradução das teclas), `iron-core` (`Key`) | — (contorno pronto na 2.12) | o Shift+F10 na linha com o foco abre o menu (`teclado_na_linha`, `app/rust/src/telas/conversas/ligacao.rs`) |
 | IR-37 🆕 | O `PopupMenu` não fecha quando a janela muda de tamanho, e, fechado (Esc, item ou clique fora), não devolve o foco a quem o abriu: o foco fica em nenhum | P3 | `iron-controls-base` (`menus.rs`, o `MenuOverlay`) | — | sem contorno: depois do menu, o Tab recomeça do começo da janela |
+| IR-38 🆕 | A `VirtualList` não avisa a rolagem (o `on_scroll` que o `ScrollBox` tem): depois de rolar, quem precisa do que ficou à mostra só tem o `on_bind` (linha nova) e o `on_wheel` (a roda) | P3 | `aylis-controls-base` (`recycler.rs`) | — (contorno pronto na 3.10) | o chat vê o que está à mostra no `on_bind`, no `on_wheel` e no `on_resize` da lista e quando o chat volta a aparecer (registro `2026-11-13-32`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -234,6 +235,7 @@ Achado na 2.7 (registro `2026-11-10-16`). Nada bloqueia: o app tem o contorno.
 - O contorno da S43 recarrega a lista a cada ~2 min com a janela à mostra (o web olha o `document.visibilityState`). O `Form` do Iron tem o `on_activate`/`on_deactivate`, que vêm do foco (`iron-platform-winit`, `lib.rs`, `WindowEvent::Focused`), mas nenhum evento nem consulta para a janela minimizada ou encoberta. O `winit` sabe (`is_minimized`, `WindowEvent::Occluded`), e o Iron só usa isso por dentro (os diálogos com a dona minimizada).
 - Contorno: o núcleo recebe a visibilidade do app (`Nucleo::definir_janela_visivel`), que começa à mostra; a bandeja (2.19) a desliga ao esconder a janela. Minimizada, a lista segue vindo de novo a cada 2 min (um `GET /conversas`, sem mexer na tela).
 - **Pronto quando:** o `Form` tem os eventos de minimizar e restaurar (ou um evento de visibilidade com o estado) e a consulta `minimized`, no desktop; o app para a recarga com a janela minimizada.
+- 🆕 2026-11-13: o Aylis (`3255a77`) já tem o `on_minimize` e o `on_restore` do `Form` e a consulta `Ui::is_minimized`. O app usa os eventos na presença (2.16, registro `2026-11-13-04`) e a consulta na leitura (3.10, registro `2026-11-13-32`). Falta só a janela encoberta (o `Occluded` do `winit`).
 
 ### IR-36 · P3 · A tecla Menu não chega ao app 🆕 (TODO 2.12, 2026-11-11)
 Achado na 2.12 (registro `2026-11-11-06`). Nada bloqueia: o app tem o contorno.
@@ -248,6 +250,12 @@ Achado na 2.12 (registro `2026-11-11-06`). Nada bloqueia; não há contorno.
 - Sem contorno no app: devolver o foco só nos itens (o app não sabe do Esc) resolveria metade, e a linha muda de lugar quando o item mexe na lista.
 - **Pronto quando:** o menu fecha quando a janela muda de tamanho; ao fechar, o foco volta ao componente que tinha o foco antes de o menu abrir (se ainda existir). O teste `app/rust/tests/menu_da_conversa.rs` passa a conferir o foco na linha depois do Esc, sem o `tab_ate_a_linha`.
 
+### IR-38 · P3 · A `VirtualList` não avisa a rolagem 🆕 (TODO 3.10, 2026-11-13)
+Achado na 3.10 (registro `2026-11-13-32`), já no tempo do Aylis. Nada bloqueia: o app tem o contorno.
+- O chat marca como vistas as mensagens que aparecem com o fim à mostra; o web reavalia a cada rolagem (o `@scroll` do contêiner). A `VirtualList` (`aylis-controls-base`, `recycler.rs`) só tem o `on_bind`, o `on_load_more` e o `on_load_previous`. O `ScrollBox` tem o `on_scroll`, mas a lista não é um `ScrollBox`.
+- Contorno: o chat pede para ver o que está à mostra no `on_bind` (uma linha entrou à vista, pela roda, pela barra ou pelo teclado), no `on_wheel` da lista (a roda, que o Aylis entrega aos controles sob o ponteiro, subindo pelos pais, antes de a lista rolar), no `on_resize` dela e quando o chat volta a aparecer. Fica de fora a linha cortada que fica inteira pela barra ou pelo teclado sem linha nova entrar: ela espera o próximo pedido.
+- **Pronto quando:** a `VirtualList` tem um `on_scroll` (o deslocamento novo, como o do `ScrollBox`), disparado pela roda, pela barra, pelo teclado e pelo deslize; o app troca o `on_wheel` por ele.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -260,4 +268,4 @@ Achado na 2.12 (registro `2026-11-11-06`). Nada bloqueia; não há contorno.
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
-9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37.
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38.

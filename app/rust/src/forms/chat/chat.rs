@@ -79,6 +79,15 @@ impl FrmChat {
         };
         let conta = (self.data.eu, self.data.grupo);
         ligacao::preencher_a_linha(ui, &c, indice, &self.data.mensagens, conta, &self.data.reveladas);
+        // A linha entrou à vista (abrindo, rolando pela roda, pela barra ou pelo teclado): o que
+        // aparece pode ser visto (3.10).
+        ligacao::agendar_as_vistas(ui, self.form.id);
+    }
+
+    /// A roda sobre a lista (3.10): depois de rolar, o que ficou à mostra pode ser visto. A
+    /// `VirtualList` não avisa a rolagem (IR-38).
+    pub fn lstMensagens_wheel(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ligacao::agendar_as_vistas(ui, self.form.id);
     }
 
     /// A lista chegou perto do topo: as mensagens anteriores.
@@ -101,6 +110,8 @@ impl FrmChat {
             return;
         };
         let lista = c.lstMensagens.id;
+        // Mais alta (o campo encolheu, a janela cresceu), a lista mostra mais (3.10).
+        ligacao::agendar_as_vistas(ui, self.form.id);
         let largura = aylis::controls::VirtualList::item_extent(ui, lista);
         if (largura - self.data.largura_das_linhas).abs() < 0.5 {
             return;

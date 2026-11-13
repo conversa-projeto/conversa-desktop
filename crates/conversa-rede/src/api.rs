@@ -12,8 +12,8 @@ use crate::dto::{
     AlterarConversaRequisicao, AlterarDispositivoRequisicao, ArquivadaResposta, ArquivarRequisicao, CadastroDto,
     CadastroRequisicao, ChamadaPendenteDto, ContatoDto, ConversaCriadaDto, ConversaDto, CriarConversaRequisicao,
     DispositivoDto, EnviarMensagemRequisicao, FixadasDto, IdsDto, IncluirMembroRequisicao, LoginRequisicao,
-    LoginResposta, MembroDto, MensagemCriadaDto, MensagemDto, NovaMensagemDto, PresencaContatoDto, QuantidadeDto,
-    RecursosDto, StatusMensagemDto, UsuarioDto, VinculoConversaDto,
+    LoginResposta, MarcarStatusRequisicao, MembroDto, MensagemCriadaDto, MensagemDto, NovaMensagemDto,
+    PresencaContatoDto, QuantidadeDto, RecursosDto, StatusMensagemDto, SucessoDto, UsuarioDto, VinculoConversaDto,
 };
 use crate::erro::{ErroApi, Rota};
 use crate::http::{ClienteHttp, FalhaHttp, Method, Requisicao};
@@ -222,6 +222,22 @@ impl ConversaApi {
             .consulta("conversa", conversa_id)
             .consulta("mensagem", ids);
         self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
+    /// `POST /mensagem/visualizar` (§10.5): eu vi a mensagem `mensagem_id` de outra pessoa. A rota
+    /// marca uma só (pegadinha 22, S9) e manda o WS 3 aos outros. O cliente HTTP não repete o POST.
+    pub async fn visualizar_mensagem(&self, conversa_id: i64, mensagem_id: i64) -> Result<(), ErroApi> {
+        let corpo = MarcarStatusRequisicao {
+            conversa: conversa_id,
+            mensagem: mensagem_id,
+        };
+        let _: SucessoDto = self
+            .json(
+                Rota::Autenticada,
+                Requisicao::api(Method::POST, "mensagem/visualizar").json(&corpo),
+            )
+            .await?;
+        Ok(())
     }
 
     /// `PUT /mensagem` (§10.3): cria a mensagem. Volta a linha crua (o `id`, o `usuario_id`, a

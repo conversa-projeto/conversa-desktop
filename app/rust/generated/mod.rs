@@ -56,6 +56,10 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmPrincipal::form_activate),
     );
     ui.register_handler(
+        "frmPrincipal.form_deactivate",
+        aylis::prelude::instances::form_handler(FrmPrincipal::form_deactivate),
+    );
+    ui.register_handler(
         "frmPrincipal.form_minimize",
         aylis::prelude::instances::form_handler(FrmPrincipal::form_minimize),
     );
@@ -385,6 +389,10 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmChat.lstMensagens_resize",
         aylis::prelude::instances::form_handler(FrmChat::lstMensagens_resize),
+    );
+    ui.register_handler(
+        "frmChat.lstMensagens_wheel",
+        aylis::prelude::instances::form_handler(FrmChat::lstMensagens_wheel),
     );
     ui.register_handler(
         "frmChat.btnAnteriores_click",

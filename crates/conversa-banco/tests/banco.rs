@@ -551,6 +551,53 @@ fn marcas_otimistas() {
     assert!(m.recebida && m.visualizada && m.reproduzida);
 }
 
+#[test]
+fn as_vistas_descem_as_nao_lidas_so_pelas_que_eram_nao_vistas() {
+    let banco = banco();
+    banco.salvar_conversas(&[conversa(42)]).expect("salvar");
+    let mut ja_vista = mensagem(3, 42, AGORA);
+    ja_vista.mensagem.visualizada = true;
+    banco
+        .salvar_completas(&[
+            mensagem(1, 42, AGORA),
+            mensagem(2, 42, AGORA),
+            ja_vista,
+            mensagem(9, 43, AGORA),
+        ])
+        .expect("salvar");
+    let mudancas: Arc<Mutex<Vec<Vec<Tabela>>>> = Arc::default();
+    {
+        let mudancas = Arc::clone(&mudancas);
+        banco.ao_mudar(move |tabelas| mudancas.lock().expect("avisos").push(tabelas.to_vec()));
+    }
+
+    // A 3 já estava vista e a 9 é de outra conversa: só a 1 e a 2 descontam, de uma vez.
+    assert_eq!(banco.marcar_vistas_por_mim(42, &[1, 2, 3, 9]).expect("marcar"), 2);
+    assert_eq!(banco.conversa(42).expect("conversa").map(|c| c.nao_lidas), Some(0));
+    for id in [1, 2] {
+        let m = banco.mensagem(id).expect("mensagem").expect("existe").mensagem;
+        assert!(m.recebida && m.visualizada, "a {id} vista");
+    }
+    assert!(
+        !banco
+            .mensagem(9)
+            .expect("mensagem")
+            .expect("existe")
+            .mensagem
+            .visualizada
+    );
+    assert_eq!(
+        *mudancas.lock().expect("avisos"),
+        [vec![Tabela::Mensagem, Tabela::Conversa]],
+        "um aviso só"
+    );
+
+    // De novo: nada a descontar.
+    banco.salvar_conversas(&[conversa(42)]).expect("salvar");
+    assert_eq!(banco.marcar_vistas_por_mim(42, &[1, 2]).expect("marcar"), 0);
+    assert_eq!(banco.conversa(42).expect("conversa").map(|c| c.nao_lidas), Some(2));
+}
+
 /// A linha da fila de uma otimista (o id vem do `por_na_fila`).
 fn na_fila(payload: &str) -> EnvioPendenteEntidade {
     EnvioPendenteEntidade {

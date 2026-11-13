@@ -10,9 +10,10 @@
     "frmChat.btnAnteriores_click": 1,
     "frmChat.btnEnviar_click": 2,
     "frmChat.btnParticipantes_click": 1,
-    "frmChat.lstMensagens_bind": 3,
+    "frmChat.lstMensagens_bind": 4,
     "frmChat.lstMensagens_load_previous": 1,
-    "frmChat.lstMensagens_resize": 2,
+    "frmChat.lstMensagens_resize": 3,
+    "frmChat.lstMensagens_wheel": 1,
     "frmChat.lytLinhaTitulo_resize": 1,
     "frmChat.memMensagem_change": 1,
     "frmChat.memMensagem_submit": 2,
@@ -73,10 +74,11 @@
     "frmPrincipal.btnSairDaConta_click": 1,
     "frmPrincipal.btnSecao_click": 1,
     "frmPrincipal.btnTentarAgora_click": 1,
-    "frmPrincipal.form_activate": 1,
+    "frmPrincipal.form_activate": 3,
     "frmPrincipal.form_close_query": 1,
+    "frmPrincipal.form_deactivate": 1,
     "frmPrincipal.form_minimize": 1,
-    "frmPrincipal.form_restore": 1,
+    "frmPrincipal.form_restore": 3,
     "frmPrincipal.form_show": 4,
     "frmPrincipal.trayIcone_click": 2,
     "frmPrincipal.trayIcone_menu": 3,
@@ -106,6 +108,7 @@
         "frmChat/lstMensagens.on_bind": "lstMensagens_bind",
         "frmChat/lstMensagens.on_load_previous": "lstMensagens_load_previous",
         "frmChat/lstMensagens.on_resize": "lstMensagens_resize",
+        "frmChat/lstMensagens.on_wheel": "lstMensagens_wheel",
         "frmChat/lytLinhaTitulo.on_resize": "lytLinhaTitulo_resize",
         "frmChat/memMensagem.on_change": "memMensagem_change",
         "frmChat/memMensagem.on_submit": "memMensagem_submit",
@@ -173,6 +176,7 @@
         "frmPrincipal/btnTentarAgora.on_click": "btnTentarAgora_click",
         "frmPrincipal/frmPrincipal.on_activate": "form_activate",
         "frmPrincipal/frmPrincipal.on_close_query": "form_close_query",
+        "frmPrincipal/frmPrincipal.on_deactivate": "form_deactivate",
         "frmPrincipal/frmPrincipal.on_minimize": "form_minimize",
         "frmPrincipal/frmPrincipal.on_restore": "form_restore",
         "frmPrincipal/frmPrincipal.on_show": "form_show",
@@ -227,16 +231,20 @@
           "seen": 1
         },
         "frmChat.lstMensagens_bind": {
-          "hash": "v2:2ed31ee703c3ac10",
-          "seen": 3
+          "hash": "v2:d0599037137aec05",
+          "seen": 4
         },
         "frmChat.lstMensagens_load_previous": {
           "hash": "v2:31146529d894eef8",
           "seen": 1
         },
         "frmChat.lstMensagens_resize": {
-          "hash": "v2:b4b8ed19817090fb",
-          "seen": 2
+          "hash": "v2:dc97f3b4ec8f21fe",
+          "seen": 3
+        },
+        "frmChat.lstMensagens_wheel": {
+          "hash": "v2:2ab1afdcb23a2dfc",
+          "seen": 1
         },
         "frmChat.lytLinhaTitulo_resize": {
           "hash": "v2:cf301a2dd4832620",
@@ -479,11 +487,15 @@
           "seen": 1
         },
         "frmPrincipal.form_activate": {
-          "hash": "v2:73b9ee2258c714fd",
-          "seen": 1
+          "hash": "v2:8c2ea4a57336acd8",
+          "seen": 3
         },
         "frmPrincipal.form_close_query": {
           "hash": "v2:8146a2860ad00a08",
+          "seen": 1
+        },
+        "frmPrincipal.form_deactivate": {
+          "hash": "v2:3b8c9b5df8d6cb6f",
           "seen": 1
         },
         "frmPrincipal.form_minimize": {
@@ -491,8 +503,8 @@
           "seen": 1
         },
         "frmPrincipal.form_restore": {
-          "hash": "v2:5411aee488fb8ac5",
-          "seen": 1
+          "hash": "v2:d995c89eaa8d9b2f",
+          "seen": 3
         },
         "frmPrincipal.form_show": {
           "hash": "v2:6704a1bfbd10ca5e",
