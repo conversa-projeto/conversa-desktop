@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.9 (a bolha que falhou e o motivo da recusa; o campo de mensagem); FC-307, ENV-01; IR-06 (o `Memo` com `auto_size`, `max_height` e `submit_on_enter`, registro `2026-11-13-19`)
 - **Branch:** `iron`
-- **Commits:** (preencher) (o código, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
+- **Commits:** `36702aa` (o código, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 A segunda parte da 3.9, a tela. A primeira (registro `2026-11-13-30`) deixou no núcleo a otimista, a fila e o `PUT /mensagem`. Faltavam:

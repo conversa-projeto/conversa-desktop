@@ -645,8 +645,8 @@
 ### 3.9 Enviar texto: otimista, com fila (FC-307, ENV-01)
 - [x] `EnvioMensagens` em `conversa-dados` (doc 07 §3.4; K `core/data` `mensagens/EnvioMensagens.kt`): mensagem otimista (id negativo) gravada no SQLite antes da rede; fila persistente numa tarefa ✔ b84d484 (registro `2026-11-13-30`): a otimista e a linha da fila numa transação (`Banco::por_na_fila`); a tarefa acorda com a mensagem nova, a sessão, o socket que conecta e a espera (10 s a 5 min); a ordem das otimistas por `abs(id)`
 - [x] `PUT /mensagem {conversa_id, conteudos:[{ordem, tipo:1, conteudo}]}` → troca do id; erro definitivo → "Reenviar"/"Apagar"; sem rede, espera; 403 de permissão → o motivo ✔ b84d484: a troca pela real de uma vez (`GET /mensagens` só dela; sem ela, a otimista com o id do servidor), com a geração de antes do PUT; 5xx e 429 contam até 5 e marcam "falhou"; outro 4xx desiste na hora, e o 403 vai às `recusas()` com o motivo; `reenviar`/`descartar` no `EnvioMensagens`. A resposta perdida depois de gravar duplica: S50 (doc 08)
-- [ ] A bolha que falhou: "Não enviada" com "Reenviar" e "Apagar" embaixo (K `Bolhas.kt`, o `TextButton` na cor de erro); o motivo da recusa (403) acima do campo, como o `erro` do W `MessageInput.vue`
-- [ ] Campo de mensagem (K `feature/chat` `CampoMensagem.kt`; W `components/MessageInput.vue`): Enter envia, Shift+Enter quebra, Tab = 4 espaços, "Digite uma mensagem", altura automática (IR-06; contorno: `on_key_down` + `suppress_key`) (🆕 pela IR-06: o `Memo` com `auto_size`, `max_height` e `submit_on_enter`, o envio no `on_submit` e o campo limpo com `text` vazio; o Ctrl+Enter também envia, como no web; registro `2026-11-13-19`)
+- [x] A bolha que falhou: "Não enviada" com "Reenviar" e "Apagar" embaixo (K `Bolhas.kt`, o `TextButton` na cor de erro); o motivo da recusa (403) acima do campo, como o `erro` do W `MessageInput.vue` ✔ 36702aa (registro `2026-11-13-31`): o `lytFalhaPropria` no form, logo abaixo da minha que falhou; a faixa `bnrErroCampo` com o motivo do servidor (ou "Não foi possível enviar a mensagem."), fechada no envio seguinte. O relógio da otimista fica com a 3.11
+- [x] Campo de mensagem (K `feature/chat` `CampoMensagem.kt`; W `components/MessageInput.vue`): Enter envia, Shift+Enter quebra, Tab = 4 espaços, "Digite uma mensagem", altura automática (IR-06; contorno: `on_key_down` + `suppress_key`) (🆕 pela IR-06: o `Memo` com `auto_size`, `max_height` e `submit_on_enter`, o envio no `on_submit` e o campo limpo com `text` vazio; o Ctrl+Enter também envia, como no web; registro `2026-11-13-19`) ✔ 36702aa: o `memMensagem` (até 160) com o botão de enviar dentro dele, embaixo à direita, como no web (o `Button.enviar` e o `Memo.campo_mensagem` no tema); só espaços não manda; o envio vai para depois do handler, com a guarda do texto igual (dois Enter mandam uma); a lista vai até a minha pelo remetente (W `useScrollManager`). Teste: `tests/envio_no_chat.rs` (4 e as fotos)
 - [x] **Teste:** enviar com a API fora → sai sozinha quando ela volta, sem duplicar ✔ b84d484 (no núcleo: `crates/conversa-dados/tests/envio.rs`, `sem_rede_espera_e_sai_quando_o_servidor_volta_uma_vez_e_na_ordem`)
 - [x] **Teste:** fechar o app com uma pendente → sai ao reabrir ✔ b84d484 (no núcleo: `a_fila_que_ficou_sai_na_abertura_seguinte`, com o banco em arquivo e dois núcleos)
 
@@ -656,7 +656,7 @@
 - [ ] **Teste:** com a janela minimizada, nada é marcado (o web continua mostrando ✓✓ cinza); ao focar, marca
 
 ### 3.11 Status de entrega (FC-309, MSG-08, MSG-10)
-- [ ] Relógio/✓/✓✓/✓✓ na cor primária
+- [ ] Relógio/✓/✓✓/✓✓ na cor primária (o relógio inclui a otimista saindo da fila da 3.9, que hoje é a bolha comum)
 - [ ] WS 3 `{grupo, mensagens:"12,13"}` → `GET /mensagem/status?conversa=&mensagem=12,13` (só nas minhas), inclusive `excluida_em`; bot fora da confirmação (S27)
 - [ ] **Teste:** ler no web muda o ícone no desktop
 
