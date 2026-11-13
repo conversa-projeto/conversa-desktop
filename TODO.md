@@ -486,11 +486,11 @@
 - [ ] **Teste:** à mão, com outra conta no web: ativo → ausente 30 s depois → "nesta conversa" some ao minimizar e ao Win+L (o Win+L é feito pelo responsável)
 
 ### 2.17 Desktop × celular: regra D14 (FC-609, DSK-35, DSK-36, DSK-41)
-- [ ] **Fechar o WebSocket** ao bloquear a sessão, ao suspender, depois de **10 min** sem entrada e no primeiro 401 (doc 07 D14, §3.2; K `app` `conexao/ConexaoEmSegundoPlano.kt`)
-- [ ] Com ele fechado, *polling* REST de 30–60 s (`/mensagens/novas`, `/chamadas/pendentes`, `/atividades/novas`); a notificação local é o toast do FC-603 ⛔ Etapa 5 (até lá, só a lista e o registro)
-- [ ] Reabrir e ressincronizar ao desbloquear, ao retomar e na primeira entrada; manter aberto com chamada ativa (ligar na Etapa 6) (a reação da 1.18 já reabre e ressincroniza: passar o `SyncManager` do `Nucleo` ao `reagir_ao_sistema`)
-- [ ] Aviso nas Configurações "Com o Conversa aberto e em uso neste computador, o celular não recebe notificações" (opcional: escolher o tempo) ⛔ a tela é o FC-804 (Etapa 8): o texto entra no `locales` agora
-- [ ] **Teste:** testes da regra com relógio controlado e o *fake* dos eventos do sistema
+- [x] **Fechar o WebSocket** ao bloquear a sessão, ao suspender, depois de **10 min** sem entrada e no primeiro 401 (doc 07 D14, §3.2; K `app` `conexao/ConexaoEmSegundoPlano.kt`) ✔ ffc92b3 (a `ConexaoTempoReal` do `conversa-dados`; o primeiro 401 já fechava antes de tudo, 1.9 e 1.14)
+- [x] Com ele fechado, *polling* REST de 30–60 s (`/mensagens/novas`, `/chamadas/pendentes`, `/atividades/novas`) ✔ ffc92b3 (a cada 30 s); a notificação local é o toast do FC-603 ⛔ Etapa 5 (até lá, só a lista e o registro)
+- [x] Reabrir e ressincronizar ao desbloquear, ao retomar e na primeira entrada; manter aberto com chamada ativa (ligar na Etapa 6) ✔ ffc92b3 (a conexão nova ressincroniza, 1.15; o `Nucleo::definir_chamada_ativa` espera o `GerenciadorChamadas`)
+- [ ] Aviso nas Configurações "Com o Conversa aberto e em uso neste computador, o celular não recebe notificações" (opcional: escolher o tempo) ⛔ a tela é o FC-804 (Etapa 8): o texto está no "Fazer" do FC-804 (doc 06) e entra no `locales` com a aba (o `textos_e_cores` não aceita texto que nenhuma tela usa)
+- [x] **Teste:** testes da regra com relógio controlado e o *fake* dos eventos do sistema ✔ ffc92b3 (6 pelo núcleo em `tests/regra_d14.rs`, 7 do uso, 1 da conexão, 1 do modelo; 45 provocações pegas)
 - [ ] **Teste:** ⚠️ 👤 com o desktop aberto e a sessão bloqueada (ou parado há 10 min), uma mensagem gera push no celular; ao voltar, o desktop recupera tudo sem duplicar (critério 5 do doc 07 §8; precisa do celular do responsável)
 - [ ] Remover a regra quando o servidor tiver S2/S18 ⛔ depende do servidor (seção "Dependências do servidor")
 
