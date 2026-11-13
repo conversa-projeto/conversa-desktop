@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.5 (as bolhas no app, o texto nunca como HTML e o teste do `<b>`); FC-303; MSG-07; W1 (doc 08); IR-03
 - **Branch:** `iron`
-- **Commits:** a bolha, os testes e este registro; as marcas no `TODO.md` e este campo no seguinte
+- **Commits:** `e5faa61` (a bolha, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 A primeira metade da 3.5 (registro `2026-11-13-24`) trouxe a `classificar_mensagem` no `conversa-modelo`. Faltava o app:

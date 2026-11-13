@@ -617,10 +617,10 @@
 
 ### 3.5 Classificação das bolhas (FC-303, MSG-07)
 - [x] `classificar_mensagem` em `conversa-modelo` com a prioridade do web: oculta > chamada > postagem > imagem > enquete (tipo 8, mesmo com referência) > figurinha > código > emoji > com referência > texto curto > padrão (W `utils/classificarMensagem.ts`; K `core/model` `Chat.kt` + `ChatTest.kt`) ✔ 0185713 (registro `2026-11-13-24`): `conversa_modelo::chat`, com a localização do web depois da figurinha, a citação só quando a citada existe e o texto curto contado em UTF-16; a detecção dos emojis (3.20) veio junto
-- [ ] Bolhas no `app/` (K `feature/chat` `Bolhas.kt`): texto **selecionável** com quebra e trechos clicáveis (IR-03; contorno: `Label` + "Copiar texto" no menu)
-- [ ] Texto de mensagem sempre como texto, **nunca como HTML** (W1)
+- [x] Bolhas no `app/` (K `feature/chat` `Bolhas.kt`): texto **selecionável** com quebra e trechos clicáveis (IR-03; contorno: `Label` + "Copiar texto" no menu) ✔ e5faa61 (registro `2026-11-13-25`): a bolha de texto é o `Markdown` da IR-03 (`selectable`, sem parar no Tab), com as menções como trecho `mention:` (o clique e o visual do web na 7.11; os *links* na 3.16) e o marcador em itálico; a bolha de cada tipo chega na etapa dela (oculta 3.6, chamada 3.7, postagem 3.18, emojis 3.20, código e Markdown 7.14)
+- [x] Texto de mensagem sempre como texto, **nunca como HTML** (W1) ✔ e5faa61: `markdown_da_bolha` escapa toda a pontuação ASCII; o recuo e a linha vazia com o espaço fixo (U+00A0; o Copiar da 7.10 precisa devolvê-lo como espaço)
 - [x] **Teste:** testes portados de `classificarMensagem.ts` (os do Kotlin) ✔ 0185713 (`chat::testes`, 7, com os casos do web que o Kotlin não tem: a localização e o 𝔸 que vale 2; 3 provocações pegas)
-- [ ] **Teste:** um texto com `<b>` aparece literal
+- [x] **Teste:** um texto com `<b>` aparece literal ✔ e5faa61 (`telas::chat`: 13 textos maldosos lidos pelo `aylis::markdown::parse` dão um parágrafo só, sem formatação; `mensagens_do_chat.rs` `as_bolhas_mostram_o_texto_como_foi_escrito`: o `<b>` desenhado literal; 5 provocações pegas)
 
 ### 3.6 Mensagem oculta (FC-304, MSG-16)
 - [ ] Bolha "Mensagem oculta" + clique (ou Enter/Espaço com foco) para revelar; sem menu e sem reações; fora da galeria; citação de oculta aparece como "Mensagem oculta" (W `components/BolhaExcluida.vue`)
