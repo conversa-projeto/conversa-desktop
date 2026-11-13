@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-215; TODO 2.16; PRE-02, DSK-34 e o uso do DSK-14; W6 (doc 08, novo)
 - **Branch:** `iron`
-- **Commits:** _(a preencher)_
+- **Commits:** `cb8d190`
 
 ## Contexto
 É o 16º item da Etapa 2. Até aqui o desktop não mandava a minha presença: o servidor me via ativo, sem conversa, enquanto o socket estava aberto (a 2.15 só mostrava como os outros me veem). A 1.18 já trazia os eventos do sistema (bloqueio e desbloqueio da sessão, suspensão) e os segundos sem entrada (`GetLastInputInfo`), sem ninguém que os usasse.

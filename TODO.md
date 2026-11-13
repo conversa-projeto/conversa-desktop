@@ -478,11 +478,11 @@
 - [ ] **Teste:** com uma conta no web ativa, parada 30 s e fechada, o desktop mostra verde, amarela e offline (manual, conferível pelo `ui_snapshot`)
 
 ### 2.16 Minha presença pelo WS 63 (FC-215, PRE-02, DSK-34)
-- [ ] Na `ConexaoTempoReal` (K `core/data` `tempoReal/ConexaoTempoReal.kt`, `presenca/UsoDoApp.kt`): mandar `{tipo:63, ativo, conversa_id}` **só quando muda** e logo depois de cada login no socket
-- [ ] `ativo:true` com a janela **visível**, a sessão desbloqueada e entrada nos últimos **30 s** (eventos da 1.18)
-- [ ] `conversa_id` = a conversa aberta enquanto a janela estiver visível, mesmo parada; **`conversa_id: null`** ao minimizar, esconder na bandeja ou bloquear (desde o `331083b`); só a conversa aberta (o servidor não confere: S22)
-- [ ] Com várias janelas (FC-903, Etapa 9), vale a janela ativa que mostra a conversa (E4)
-- [ ] **Teste:** testes da regra com relógio controlado
+- [x] Na `ConexaoTempoReal` (K `core/data` `tempoReal/ConexaoTempoReal.kt`, `presenca/UsoDoApp.kt`): mandar `{tipo:63, ativo, conversa_id}` **só quando muda** e logo depois de cada login no socket (no desktop, o `PresencaRepositorio::enviar_a_minha`, depois do meu WS 60 em cada conexão: o servidor descarta o 63 que chega antes, W6) ✔ cb8d190
+- [x] `ativo:true` com a janela **visível**, a sessão desbloqueada e entrada nos últimos **30 s** (eventos da 1.18): o `UsoDoApp`, com o `on_minimize` e o `on_restore` do form e o `GetLastInputInfo` ✔ cb8d190
+- [x] `conversa_id` = a conversa aberta enquanto a janela estiver visível, mesmo parada; **`conversa_id: null`** ao minimizar, esconder na bandeja ou bloquear (desde o `331083b`); só a conversa aberta (o servidor não confere: S22). O `Nucleo::definir_conversa_aberta` está pronto: quem chama é a tela da conversa (Etapa 3); a bandeja chama o `definir_janela_visivel` (2.19) ✔ cb8d190
+- [ ] Com várias janelas (FC-903, Etapa 9), vale a janela ativa que mostra a conversa (E4) ⛔ as janelas da conversa são da Etapa 9
+- [x] **Teste:** testes da regra com relógio controlado (6 do uso, 2 do núcleo, 1 do modelo e 1 sem janela; 38 provocações, todas pegas) ✔ cb8d190
 - [ ] **Teste:** à mão, com outra conta no web: ativo → ausente 30 s depois → "nesta conversa" some ao minimizar e ao Win+L (o Win+L é feito pelo responsável)
 
 ### 2.17 Desktop × celular: regra D14 (FC-609, DSK-35, DSK-36, DSK-41)
