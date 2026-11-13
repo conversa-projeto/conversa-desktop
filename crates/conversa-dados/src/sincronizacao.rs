@@ -37,7 +37,7 @@ use tokio::task::JoinHandle;
 use crate::atividades::AtividadesRepositorio;
 use crate::contatos::ContatosRepositorio;
 use crate::mapeadores::{conversa_para_entidade, mensagem_para_entidade};
-use crate::no_banco::no_banco;
+use crate::no_banco::{Gravacao, no_banco, no_banco_da_conta};
 use crate::presenca::PresencaRepositorio;
 use crate::uso::UsoDoApp;
 use crate::{Estado, Eventos};
@@ -343,8 +343,10 @@ impl SyncManager {
         tracing::info!(ms = inicio.elapsed().as_millis() as u64, "sincronização completa");
     }
 
-    /// `GET /conversas` → troca a lista local (quem não veio saiu). `false` se falhou.
+    /// `GET /conversas` → troca a lista local (quem não veio saiu). `false` se falhou, ou se a
+    /// conta saiu enquanto a lista vinha (ela não volta ao disco).
     pub async fn sincronizar_conversas(&self) -> bool {
+        let geracao = self.interno.banco.geracao();
         let lista = match self.interno.api.conversas().await {
             Ok(lista) => lista,
             Err(erro) => {
@@ -354,13 +356,12 @@ impl SyncManager {
         };
         let quantas = lista.len();
         let entidades: Vec<_> = lista.into_iter().map(conversa_para_entidade).collect();
-        let feito = no_banco(&self.interno.banco, "conversas", move |banco| {
+        let gravou = no_banco_da_conta(&self.interno.banco, geracao, "conversas", move |banco| {
             banco.substituir_conversas(&entidades)
         })
-        .await
-        .is_some();
+        .await;
         tracing::debug!(quantas, "conversas");
-        feito
+        matches!(gravou, Gravacao::Feita(()))
     }
 
     /// Atualização periódica enquanto o socket está fora do ar (2.18, FC-214; o `iniciarPolling`
@@ -397,8 +398,11 @@ impl SyncManager {
         self.sincronizar_mensagens_novas_travado().await;
     }
 
+    /// A geração do banco fica anotada antes de tudo: o que chega depois de a conta sair não é
+    /// gravado (nem as mensagens, nem o cursor) e não vira aviso.
     async fn sincronizar_mensagens_novas_travado(&self) {
         let banco = &self.interno.banco;
+        let geracao = banco.geracao();
         let Some(desde) = no_banco(banco, "cursor", |b| b.ler_estado(CURSOR_MENSAGENS)).await else {
             return;
         };
@@ -419,7 +423,10 @@ impl SyncManager {
         let mut com_novas_de_outros = BTreeSet::new();
         let mut todas_salvas = true;
         for nova in &novas {
-            match self.buscar_seguintes(nova.conversa_id).await {
+            if banco.geracao() != geracao {
+                break;
+            }
+            match self.buscar_seguintes(nova.conversa_id, geracao).await {
                 Some(true) => {
                     com_novas_de_outros.insert(nova.conversa_id);
                 }
@@ -429,8 +436,12 @@ impl SyncManager {
             // Mensagem nova na conversa: quem estava digitando terminou (como no web).
             self.interno.presenca.limpar_digitando(nova.conversa_id);
         }
+        if banco.geracao() != geracao {
+            tracing::info!("a conta saiu enquanto as mensagens novas vinham: elas ficam de fora");
+            return;
+        }
         if todas_salvas {
-            self.avancar_cursor(&desde, &novas).await;
+            self.avancar_cursor(&desde, &novas, geracao).await;
         } else {
             tracing::info!("o cursor das mensagens novas fica: alguma conversa não chegou inteira");
         }
@@ -443,7 +454,7 @@ impl SyncManager {
 
     /// O cursor vira o maior `ate`, guardado como veio (§10.10), e nunca volta: um `ate` que não
     /// é data ou que não passa do de agora não muda nada.
-    async fn avancar_cursor(&self, desde: &str, novas: &[NovaMensagemDto]) {
+    async fn avancar_cursor(&self, desde: &str, novas: &[NovaMensagemDto], geracao: u64) {
         let Some((instante, ate)) = novas
             .iter()
             .filter_map(|n| ler_instante(&n.ate).map(|i| (i, n.ate.clone())))
@@ -455,7 +466,7 @@ impl SyncManager {
         if ler_instante(desde).is_some_and(|atual| instante <= atual) {
             return;
         }
-        no_banco(&self.interno.banco, "cursor", move |banco| {
+        no_banco_da_conta(&self.interno.banco, geracao, "cursor", move |banco| {
             banco.gravar_estado(CURSOR_MENSAGENS, &ate)
         })
         .await;
@@ -463,8 +474,9 @@ impl SyncManager {
 
     /// As mensagens depois da última salva da conversa (ou as [`LOTE_INICIAL`] últimas, se não há
     /// nenhuma), de [`LOTE`] em [`LOTE`]. `Some(true)` se chegou alguma de outra pessoa ainda não
-    /// lida; `None` se alguma busca ou gravação falhou.
-    async fn buscar_seguintes(&self, conversa_id: i64) -> Option<bool> {
+    /// lida; `None` se alguma busca ou gravação falhou, ou se a conta saiu (a `geracao`, anotada
+    /// antes de pedir).
+    async fn buscar_seguintes(&self, conversa_id: i64, geracao: u64) -> Option<bool> {
         let banco = &self.interno.banco;
         let ultima = no_banco(banco, "última salva", move |b| b.ultima_salva(conversa_id)).await?;
         let eu = self.interno.usuario.atual();
@@ -474,7 +486,7 @@ impl SyncManager {
         let Some(ultima) = ultima else {
             let lista = self.buscar(conversa_id, 0, LOTE_INICIAL, 0).await?;
             let tem = lista.iter().any(|m| de_outro_nao_lida(m, None));
-            self.salvar(lista).await?;
+            self.salvar(lista, geracao).await?;
             return Some(tem);
         };
         let mut referencia = ultima;
@@ -485,7 +497,7 @@ impl SyncManager {
             let cheia = lista.len() >= LOTE as usize;
             let maior = lista.iter().map(|m| m.id).max();
             tem |= lista.iter().any(|m| de_outro_nao_lida(m, Some(ultima)));
-            self.salvar(lista).await?;
+            self.salvar(lista, geracao).await?;
             match maior {
                 Some(maior) if cheia && maior > referencia => referencia = maior,
                 _ => return Some(tem),
@@ -516,15 +528,21 @@ impl SyncManager {
         }
     }
 
-    async fn salvar(&self, lista: Vec<MensagemDto>) -> Option<()> {
+    /// Grava as mensagens que chegaram, só na `geracao` em que foram pedidas. `None` se o banco
+    /// falhou ou se a conta saiu.
+    async fn salvar(&self, lista: Vec<MensagemDto>, geracao: u64) -> Option<()> {
         if lista.is_empty() {
             return Some(());
         }
         let completas: Vec<_> = lista.into_iter().map(mensagem_para_entidade).collect();
-        no_banco(&self.interno.banco, "mensagens", move |banco| {
+        match no_banco_da_conta(&self.interno.banco, geracao, "mensagens", move |banco| {
             banco.salvar_completas(&completas)
         })
         .await
+        {
+            Gravacao::Feita(()) => Some(()),
+            Gravacao::DeOutraConta | Gravacao::Falhou => None,
+        }
     }
 
     async fn sincronizar_chamadas_pendentes(&self) {
@@ -542,12 +560,13 @@ impl SyncManager {
     /// reagiu; o 8 e o 65 mudam a confirmação; o 64, a contagem das respostas).
     async fn reler(&self, conversa_id: i64, mensagem_id: i64) {
         let banco = &self.interno.banco;
+        let geracao = banco.geracao();
         let existe = no_banco(banco, "mensagem", move |b| b.mensagem(mensagem_id)).await;
         if !matches!(existe, Some(Some(_))) {
             return;
         }
         if let Some(lista) = self.buscar(conversa_id, mensagem_id, 0, 0).await {
-            self.salvar(lista.into_iter().filter(|m| m.id == mensagem_id).collect())
+            self.salvar(lista.into_iter().filter(|m| m.id == mensagem_id).collect(), geracao)
                 .await;
         }
     }
@@ -656,6 +675,7 @@ impl SyncManager {
         if mensagens.is_empty() {
             return;
         }
+        let geracao = self.interno.banco.geracao();
         // Id que ainda não está no banco: mensagem nova que chegou sem WS 2 — o resumo de chamada
         // (tipo 6), que só gera WS 3 (§9.8). Busca o que falta.
         let faltando = self.ausentes(&mensagens).await;
@@ -666,7 +686,7 @@ impl SyncManager {
         if !faltando.is_empty() {
             {
                 let _vez = self.interno.trava.lock().await;
-                self.buscar_seguintes(conversa_id).await;
+                self.buscar_seguintes(conversa_id, geracao).await;
             }
             // O que continua faltando não está no fluxo (resposta de postagem): não procurar de novo.
             let ainda = self.ausentes(&faltando).await;
@@ -675,7 +695,7 @@ impl SyncManager {
         match self.interno.api.status_mensagens(conversa_id, &mensagens).await {
             Ok(lista) => {
                 if let Some(eu) = self.interno.usuario.atual() {
-                    no_banco(&self.interno.banco, "status", move |banco| {
+                    no_banco_da_conta(&self.interno.banco, geracao, "status", move |banco| {
                         for s in &lista {
                             // O status desta rota é o agregado de todos: só vale nas minhas
                             // mensagens (§10.5). O oculto vale em todas.

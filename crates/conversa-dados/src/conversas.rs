@@ -41,7 +41,7 @@ use tokio::sync::{mpsc, oneshot, watch};
 
 use crate::Estado;
 use crate::mapeadores::{conversa_para_entidade, entidade_para_conversa};
-use crate::no_banco::no_banco;
+use crate::no_banco::{Gravacao, no_banco, no_banco_da_conta};
 
 /// O `tipo` da conversa direta no `PUT /conversa`.
 const TIPO_DIRETA: i32 = 1;
@@ -219,9 +219,16 @@ impl ConversasRepositorio {
 
     /// `GET /conversas` → troca a cópia local (quem não veio saiu: a conversa que a pessoa deixou,
     /// a apagada). Com banco, a lista nova chega pelo aviso dele. O erro volta para a tela, e a
-    /// lista de antes fica.
+    /// lista de antes fica. A resposta que chega depois de a conta sair é jogada fora: não volta
+    /// à tela nem ao disco (a geração do banco, anotada antes do pedido).
     pub async fn atualizar(&self) -> Result<(), ErroApi> {
+        let eu = self.interno.usuario.atual();
+        let geracao = self.interno.banco.as_ref().map(|banco| banco.geracao());
         let resultado = self.interno.api.conversas().await;
+        if self.interno.usuario.atual() != eu {
+            tracing::info!("a conta saiu enquanto as conversas vinham: a resposta fica de fora");
+            return Ok(());
+        }
         let lista = match resultado {
             Ok(lista) => lista,
             Err(erro) => {
@@ -232,19 +239,21 @@ impl ConversasRepositorio {
         };
         tracing::debug!(quantas = lista.len(), "conversas");
         let entidades: Vec<ConversaEntidade> = lista.into_iter().map(conversa_para_entidade).collect();
-        match self.interno.banco.clone() {
-            Some(banco) => {
-                let gravou = no_banco(&banco, "conversas", {
+        match (self.interno.banco.clone(), geracao) {
+            (Some(banco), Some(geracao)) => {
+                let gravou = no_banco_da_conta(&banco, geracao, "conversas", {
                     let entidades = entidades.clone();
                     move |banco| banco.substituir_conversas(&entidades)
                 })
                 .await;
-                // O banco que não gravou não deixa a tela sem a lista que chegou.
-                if gravou.is_none() {
-                    self.interno.publicar(entidades);
+                match gravou {
+                    Gravacao::Feita(()) => {}
+                    Gravacao::DeOutraConta => return Ok(()),
+                    // O banco que não gravou não deixa a tela sem a lista que chegou.
+                    Gravacao::Falhou => self.interno.publicar(entidades),
                 }
             }
-            None => self.interno.publicar(entidades),
+            _ => self.interno.publicar(entidades),
         }
         self.interno.carregada.definir(true);
         Ok(())

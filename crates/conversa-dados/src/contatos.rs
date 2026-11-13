@@ -16,7 +16,7 @@ use tokio::sync::watch;
 
 use crate::Estado;
 use crate::mapeadores::{contato_para_entidade, entidade_para_contato};
-use crate::no_banco::no_banco;
+use crate::no_banco::{Gravacao, no_banco, no_banco_da_conta};
 
 /// Os contatos. Clonar é barato (a mesma lista).
 #[derive(Clone)]
@@ -83,8 +83,11 @@ impl ContatosRepositorio {
         }
     }
 
-    /// Relê a lista inteira e troca a cópia local (quem não veio saiu). `false` se falhou.
+    /// Relê a lista inteira e troca a cópia local (quem não veio saiu). `false` se falhou, ou se a
+    /// conta saiu enquanto a lista vinha (ela não volta ao disco: a geração do banco, anotada antes
+    /// do pedido).
     pub async fn atualizar(&self) -> bool {
+        let geracao = self.interno.banco.geracao();
         let lista = match self.interno.api.contatos().await {
             Ok(lista) => lista,
             Err(erro) => {
@@ -93,11 +96,11 @@ impl ContatosRepositorio {
             }
         };
         let entidades: Vec<_> = lista.into_iter().map(contato_para_entidade).collect();
-        no_banco(&self.interno.banco, "contatos", move |banco| {
+        let gravou = no_banco_da_conta(&self.interno.banco, geracao, "contatos", move |banco| {
             banco.substituir_contatos(&entidades)
         })
-        .await
-        .is_some()
+        .await;
+        matches!(gravou, Gravacao::Feita(()))
     }
 }
 

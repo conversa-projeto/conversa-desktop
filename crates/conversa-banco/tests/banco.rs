@@ -836,6 +836,59 @@ fn apagar_tudo_esvazia_e_avisa() {
     assert_eq!(*vistos.lock().expect("vistos"), [Tabela::TODAS.to_vec()]);
 }
 
+/// A geração dos dados da conta (achado no fecho da Etapa 2, registro `2026-11-13-14`): a resposta
+/// pedida antes do "Sair da conta" não grava depois dele.
+#[test]
+fn a_gravacao_de_uma_geracao_anterior_ao_apagar_tudo_nao_entra() {
+    let banco = banco();
+    let antes = banco.geracao();
+    let gravou = banco
+        .na_geracao(antes, |b| b.salvar_conversas(&[conversa(1)]))
+        .expect("grava");
+    assert_eq!(gravou, Some(()), "na geração de agora, grava");
+
+    banco.apagar_tudo().expect("apagar");
+    let depois = banco.geracao();
+    assert_ne!(depois, antes, "o apagar passa à geração seguinte");
+    let gravou = banco
+        .na_geracao(antes, |b| b.salvar_conversas(&[conversa(2)]))
+        .expect("não falha");
+    assert_eq!(gravou, None, "a da conta que saiu não grava");
+    assert!(banco.conversas().expect("lê").is_empty());
+
+    // A conta seguinte grava na geração dela.
+    banco
+        .na_geracao(depois, |b| b.salvar_conversas(&[conversa(3)]))
+        .expect("grava")
+        .expect("na geração de agora");
+    assert_eq!(banco.conversas().expect("lê").len(), 1);
+}
+
+/// O `apagar_tudo` que chega durante uma gravação conferida espera ela acabar e apaga depois: a
+/// gravação nunca fica depois do apagar.
+#[test]
+fn o_apagar_tudo_espera_a_gravacao_conferida_e_apaga_depois() {
+    let banco = Arc::new(banco());
+    let geracao = banco.geracao();
+    let (comecou, gravando) = std::sync::mpsc::channel();
+    let gravacao = std::thread::spawn({
+        let banco = Arc::clone(&banco);
+        move || {
+            banco.na_geracao(geracao, |b| {
+                comecou.send(()).expect("avisa");
+                // O apagar chega agora, no meio da gravação.
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                b.salvar_conversas(&[conversa(1)])
+            })
+        }
+    });
+    gravando.recv().expect("a gravação começou");
+    banco.apagar_tudo().expect("apagar");
+    let gravou = gravacao.join().expect("a gravação terminou").expect("grava");
+    assert_eq!(gravou, Some(()), "conferida antes do apagar, gravou");
+    assert!(banco.conversas().expect("lê").is_empty(), "e o apagar veio depois");
+}
+
 #[test]
 fn o_arquivo_reaberto_continua_com_os_dados() {
     let pasta = tempfile::tempdir().expect("pasta");

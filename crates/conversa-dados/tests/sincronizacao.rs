@@ -42,9 +42,14 @@ const ROTAS_DA_RESSINCRONIZACAO: [&str; 6] = [
 #[derive(Clone)]
 enum Resposta {
     Json(String),
+    /// O JSON, com o corpo chegando só depois de [`ATRASO_DA_LENTA`].
+    Lenta(String),
     /// A conexão cai sem resposta (o `IOException("sem rede")` do Kotlin).
     SemRede,
 }
+
+/// O atraso da [`Resposta::Lenta`]: o teste faz o que precisa enquanto ela está no ar.
+const ATRASO_DA_LENTA: Duration = Duration::from_millis(800);
 
 /// As respostas por rota. A chave é o caminho sem o `/api/`; a do `GET /mensagens` leva os quatro
 /// parâmetros (`mensagens 42 100 0 100`: conversa, referência, prévias e seguintes) e a do
@@ -59,6 +64,13 @@ impl Rotas {
             .lock()
             .expect("rotas")
             .insert(chave.to_string(), Resposta::Json(corpo.to_string()));
+    }
+
+    fn lenta(&self, chave: &str, corpo: &str) {
+        self.0
+            .lock()
+            .expect("rotas")
+            .insert(chave.to_string(), Resposta::Lenta(corpo.to_string()));
     }
 
     fn sem_rede(&self, chave: &str) {
@@ -89,6 +101,7 @@ impl Rotas {
         let resposta = self.0.lock().expect("rotas").get(&chave).cloned();
         Some(match resposta {
             Some(Resposta::Json(corpo)) => RespostaFalsa::json(200, &corpo),
+            Some(Resposta::Lenta(corpo)) => RespostaFalsa::json(200, &corpo).com_atraso(ATRASO_DA_LENTA),
             Some(Resposta::SemRede) => RespostaFalsa::fechar_sem_responder(),
             None if chave.starts_with("mensagens ") || chave.starts_with("status ") => RespostaFalsa::json(200, "[]"),
             None => RespostaFalsa::json(500, &format!(r#"{{"error":"sem resposta para {chave}"}}"#)),
@@ -650,6 +663,49 @@ async fn avisa_as_conversas_com_mensagem_nova_de_outra_pessoa_nao_as_minhas_nem_
         .map(|m| m.mensagem.id)
         .collect();
     assert_eq!(salvas, vec![100, 101, 102]);
+}
+
+/// O que estava no ar quando a conta saiu não volta ao banco (2.4; achado no fecho da Etapa 2,
+/// 2.31, registro `2026-11-13-14`): nem as mensagens, nem a lista, nem os contatos, nem o cursor,
+/// e não vira aviso. A busca das conversas seguintes também para.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_que_estava_no_ar_quando_a_conta_saiu_nao_volta_ao_banco() {
+    let amb = ambiente().await;
+    amb.preparar_api();
+    amb.rotas
+        .lenta("mensagens 42 100 0 100", &lista(&[mensagem_json(101, 8, 42, false)]));
+    amb.rotas
+        .json("mensagens 50 0 80 0", &lista(&[mensagem_json(200, 8, 50, false)]));
+    amb.rotas.lenta(
+        "conversas",
+        r#"[{"id":42,"descricao":"Equipe","tipo":2,"mensagens_sem_visualizar":2}]"#,
+    );
+    amb.rotas
+        .lenta("usuario/contatos", r#"[{"id":8,"nome":"Bruno","login":"bruno"}]"#);
+    let mut avisos = amb.sync.novas_de_outros().assinar();
+
+    let carga = tokio::spawn({
+        let sync = amb.sync.clone();
+        async move { sync.ressincronizar().await }
+    });
+    amb.esperar_pedidos("mensagens 42 100 0 100", 1).await;
+    amb.esperar_pedidos("conversas", 1).await;
+    amb.esperar_pedidos("usuario/contatos", 1).await;
+    // A conta sai com as três no ar (o fim da sessão tira o usuário e apaga o banco, 2.4).
+    amb.usuario.definir(None);
+    amb.banco.apagar_tudo().expect("apaga");
+    carga.await.expect("a ressincronização termina");
+
+    assert!(amb.banco.conversas().expect("lê").is_empty(), "a lista voltou");
+    assert!(amb.banco.contatos().expect("lê").is_empty(), "os contatos voltaram");
+    assert!(amb.banco.mensagem(101).expect("lê").is_none(), "a mensagem voltou");
+    assert_eq!(amb.cursor(), None, "o cursor voltou");
+    assert_eq!(
+        amb.pedidos("mensagens 50 0 80 0"),
+        0,
+        "a busca seguiu depois de a conta sair"
+    );
+    assert_eq!(avisos.try_recv(), Err(TryRecvError::Empty), "avisou da conta que saiu");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

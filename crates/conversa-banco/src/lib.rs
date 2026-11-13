@@ -10,6 +10,10 @@
 //!   tabelas que mudaram, para a camada de dados reler o que a tela mostra.
 //! - É um cache do servidor (a fonte da verdade continua lá), mais o que só existe aqui: a fila de
 //!   envio, os rascunhos, os resumos e o cursor da sincronização.
+//! - **A [geração](Banco::geracao) dos dados da conta:** o [`Banco::apagar_tudo`] do "Sair da conta"
+//!   passa à seguinte. Quem grava a resposta de um pedido ao servidor anota a geração antes de
+//!   pedir e grava pelo [`Banco::na_geracao`]: a resposta que chega depois de a conta sair não
+//!   volta ao disco.
 
 mod atividades;
 mod chamadas;
@@ -24,7 +28,7 @@ mod mensagens;
 
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 use std::time::Duration;
 
 use rusqlite::{Connection, TransactionBehavior};
@@ -136,6 +140,9 @@ type Aviso = dyn Fn(&[Tabela]) + Send + Sync;
 pub struct Banco {
     conexao: Mutex<Connection>,
     avisos: Mutex<Vec<Arc<Aviso>>>,
+    /// A geração dos dados da conta. O `apagar_tudo` a avança com a trava de escrita; o
+    /// `na_geracao` confere e grava com a de leitura, então as duas coisas nunca se cruzam.
+    geracao: RwLock<u64>,
 }
 
 impl fmt::Debug for Banco {
@@ -183,6 +190,7 @@ impl Banco {
         Ok(Banco {
             conexao: Mutex::new(conexao),
             avisos: Mutex::new(Vec::new()),
+            geracao: RwLock::new(0),
         })
     }
 
@@ -197,10 +205,37 @@ impl Banco {
         travar(&self.avisos).push(Arc::new(aviso));
     }
 
-    /// Esvazia todas as tabelas (≈ `clearAllTables` do Room, no "Sair da conta"). Depois, o
-    /// `VACUUM` e o *checkpoint* do WAL: o que foi apagado não fica nas páginas livres do arquivo.
+    /// A geração dos dados da conta de agora. Quem vai gravar a resposta de um pedido ao servidor
+    /// a anota **antes** de pedir e grava pelo [`Banco::na_geracao`].
+    pub fn geracao(&self) -> u64 {
+        *self.geracao.read().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Roda `fazer` só se a geração ainda é a `geracao` anotada: `Ok(None)` se a conta saiu (o
+    /// [`Banco::apagar_tudo`]) depois da anotação, e nada foi gravado. Durante `fazer`, o
+    /// `apagar_tudo` espera: a gravação conferida nunca chega depois dele. `fazer`, e os avisos do
+    /// [`Banco::ao_mudar`] que ele dispara, não podem chamar o `geracao`, o `na_geracao` nem o
+    /// `apagar_tudo` (a trava não é reentrante).
+    pub fn na_geracao<T>(
+        &self,
+        geracao: u64,
+        fazer: impl FnOnce(&Banco) -> Result<T, ErroBanco>,
+    ) -> Result<Option<T>, ErroBanco> {
+        let atual = self.geracao.read().unwrap_or_else(PoisonError::into_inner);
+        if *atual != geracao {
+            return Ok(None);
+        }
+        fazer(self).map(Some)
+    }
+
+    /// Esvazia todas as tabelas (≈ `clearAllTables` do Room, no "Sair da conta") e passa à
+    /// geração seguinte: o que foi pedido ao servidor antes não grava mais. Depois, o `VACUUM` e o
+    /// *checkpoint* do WAL: o que foi apagado não fica nas páginas livres do arquivo.
     pub fn apagar_tudo(&self) -> Result<(), ErroBanco> {
         {
+            // A geração passa antes de apagar, e mesmo se o apagar falhar no meio.
+            let mut geracao = self.geracao.write().unwrap_or_else(PoisonError::into_inner);
+            *geracao = geracao.wrapping_add(1);
             let mut conexao = self.conexao();
             let transacao = conexao.transaction_with_behavior(TransactionBehavior::Immediate)?;
             transacao.execute_batch(esquema::APAGAR_TUDO)?;

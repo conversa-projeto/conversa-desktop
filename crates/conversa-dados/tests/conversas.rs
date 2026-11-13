@@ -213,3 +213,39 @@ async fn sair_da_conta_esvazia_a_lista_e_a_proxima_sessao_comeca_carregando() {
     assert!(banco.conversas().expect("lê").is_empty());
     assert!(!*nucleo.conversas().assinar_carregada().borrow());
 }
+
+/// A carga que estava no ar quando a sessão acabou não traz a lista de volta: os dados da conta
+/// não voltam ao disco depois do "Sair da conta" (2.4, W2; achado no fecho da Etapa 2, 2.31).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_carga_no_ar_quando_a_sessao_acaba_nao_volta_ao_banco() {
+    let servidor = ServidorHttpFalso::subir().await;
+    let banco = Arc::new(Banco::em_memoria().expect("banco"));
+    let nucleo = nucleo(&servidor, Some(Arc::clone(&banco)));
+    servidor.responder(RespostaFalsa::json(200, &fixtures::ler("login.json")));
+    nucleo
+        .autenticacao()
+        .entrar("ana.souza", "senha-do-teste-da-lista")
+        .await
+        .expect("login aceito");
+    servidor.responder(
+        RespostaFalsa::json(200, &fixtures::ler("conversas-casos.json")).com_atraso(Duration::from_millis(400)),
+    );
+    let carga = tokio::spawn({
+        let conversas = nucleo.conversas().clone();
+        async move { conversas.atualizar().await }
+    });
+    // O pedido chegou ao servidor, e a resposta ainda não voltou: a sessão acaba no meio.
+    let chegou = async {
+        while servidor.recebidas_em("GET", "/api/conversas").is_empty() {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    };
+    tokio::time::timeout(PRAZO, chegou).await.expect("o pedido chegou");
+    nucleo.sair_da_conta().await;
+    let _ = carga.await.expect("a carga terminou");
+
+    // Um pouco depois, nada voltou.
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(banco.conversas().expect("lê").is_empty(), "a lista voltou ao banco");
+    assert!(nucleo.conversas().atuais().is_empty(), "a lista voltou à tela");
+}
