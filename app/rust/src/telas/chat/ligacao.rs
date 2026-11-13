@@ -168,6 +168,45 @@ fn ao_evento(ui: &mut Ui, form: ComponentId, evento: EventoDoChat) {
                 faixa::mostrar_erro(ui, c.bnrAvisoChat, &texto);
             }
         }
+        EventoDoChat::NaoEnviada(motivo) => {
+            if let Some(c) = FrmChat::components_of(ui, form) {
+                let texto = motivo.unwrap_or_else(|| aylis::tr("Não foi possível enviar a mensagem."));
+                faixa::mostrar_erro(ui, c.bnrErroCampo, &texto);
+            }
+        }
+    }
+}
+
+/// O Enter do campo e o botão de enviar do chat `form` (3.9): o `texto` vai para a fila, o campo
+/// fica vazio e a faixa do campo sai (como o `erro` do web). Só espaços não vai, e o campo fica
+/// como está.
+///
+/// O envio e a limpeza vão juntos para depois do handler: o campo limpo dispara o `on_change`
+/// dele, que, com um handler do form rodando, o Aylis deixaria para depois (o aviso "adiado").
+/// Uma segunda tecla antes disso acha o campo já vazio e não manda de novo.
+pub(crate) fn enviar(ui: &mut Ui, form: ComponentId, texto: String) {
+    if texto.trim().is_empty() {
+        return;
+    }
+    ui.poster().post(move |ui| {
+        let Some(c) = FrmChat::components_of(ui, form) else {
+            return;
+        };
+        if c.memMensagem.text(ui) != texto {
+            return;
+        }
+        com_o_vm(ui, form, move |vm| vm.enviar_texto(texto));
+        c.memMensagem.set_text(ui, "");
+        c.btnEnviar.set_visible(ui, false);
+        faixa::esconder(ui, c.bnrErroCampo);
+    });
+}
+
+/// O texto do campo mudou: o botão de enviar aparece só com algo para enviar (W `temConteudo`).
+pub(crate) fn campo_mudou(ui: &mut Ui, c: &FrmChatComponents) {
+    let com_texto = !c.memMensagem.text(ui).trim().is_empty();
+    if c.btnEnviar.visible(ui) != com_texto {
+        c.btnEnviar.set_visible(ui, com_texto);
     }
 }
 
@@ -253,6 +292,12 @@ fn mostrar_as_mensagens(
             }
             if depois > 0 {
                 VirtualList::insert_items(ui, id, antiga.len() + antes, depois);
+                // A última que chegou é minha: a lista vai até ela, mesmo com a pessoa mais acima
+                // (W `useScrollManager`, `eMinha`). Pelo remetente, não pelo id negativo: com o
+                // servidor rápido, a tela pode receber a real direto, sem ver a otimista.
+                if m.lista.last().is_some_and(|n| n.remetente_id == eu) {
+                    VirtualList::scroll_to_item(ui, id, quantas - 1, ScrollAlign::End, 0.0);
+                }
             }
             if conteudo {
                 VirtualList::refresh(ui, id);
@@ -376,6 +421,7 @@ pub(crate) fn preencher_a_bolha(
     let Some(bolha) = bolha else {
         return;
     };
+    preencher_a_falha(ui, c, indice, mensagem, minha);
     // A largura: a do conteúdo mais o padding da bolha, até a máxima (o texto quebra nela). O
     // `auto_size` da bolha dá a altura, não a largura. A de chamada fica entre as larguras dela.
     let disponivel = VirtualList::item_extent(ui, lista) - folga_horizontal(ui, c.pnlMensagem.id);
@@ -428,6 +474,32 @@ pub(crate) fn preencher_a_bolha(
         .clamp(minima, teto)
         .min(maxima);
     bolha.set_width(ui, f64::from(largura));
+}
+
+/// A linha "Não enviada" embaixo da minha que falhou (3.9; K `Bolhas.kt`), com o "Reenviar" e o
+/// "Apagar" dela. Os cliques trocam a cada preenchimento (a linha passa a outra mensagem).
+fn preencher_a_falha(ui: &mut Ui, c: &FrmChatComponents, indice: usize, mensagem: &Mensagem, minha: bool) {
+    let lista = c.lstMensagens.id;
+    let parte = |modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
+    let (Some(linha), Some(reenviar), Some(apagar)) = (
+        parte(c.lytFalhaPropria.id),
+        parte(c.btnReenviarPropria.id),
+        parte(c.btnApagarPropria.id),
+    ) else {
+        return;
+    };
+    let falhou = minha && mensagem.falhou;
+    Layout { id: linha }.set_visible(ui, falhou);
+    if !falhou {
+        return;
+    }
+    let (form, id_local) = (c.form.id, mensagem.id);
+    ui.on(reenviar, "on_click", move |ui, _, _| {
+        com_o_vm(ui, form, move |vm| vm.reenviar(id_local));
+    });
+    ui.on(apagar, "on_click", move |ui, _, _| {
+        com_o_vm(ui, form, move |vm| vm.apagar(id_local));
+    });
 }
 
 /// As peças da bolha de chamada de um lado, na linha de um item.

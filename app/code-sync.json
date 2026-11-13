@@ -8,11 +8,14 @@
     "frmCadastro.edtSenha_change": 1,
     "frmCadastro.edtUsuario_change": 1,
     "frmChat.btnAnteriores_click": 1,
+    "frmChat.btnEnviar_click": 2,
     "frmChat.btnParticipantes_click": 1,
     "frmChat.lstMensagens_bind": 3,
     "frmChat.lstMensagens_load_previous": 1,
-    "frmChat.lstMensagens_resize": 1,
+    "frmChat.lstMensagens_resize": 2,
     "frmChat.lytLinhaTitulo_resize": 1,
+    "frmChat.memMensagem_change": 1,
+    "frmChat.memMensagem_submit": 2,
     "frmChat.pnlAvatar_click": 1,
     "frmComponentes.bnrAviso_close": 1,
     "frmComponentes.btnAviso_click": 1,
@@ -98,11 +101,14 @@
         "frmCadastro/edtUsuario.on_change": "edtUsuario_change",
         "frmCadastro/edtUsuario.on_key_down": "edtCampo_key_down",
         "frmChat/btnAnteriores.on_click": "btnAnteriores_click",
+        "frmChat/btnEnviar.on_click": "btnEnviar_click",
         "frmChat/btnParticipantes.on_click": "btnParticipantes_click",
         "frmChat/lstMensagens.on_bind": "lstMensagens_bind",
         "frmChat/lstMensagens.on_load_previous": "lstMensagens_load_previous",
         "frmChat/lstMensagens.on_resize": "lstMensagens_resize",
         "frmChat/lytLinhaTitulo.on_resize": "lytLinhaTitulo_resize",
+        "frmChat/memMensagem.on_change": "memMensagem_change",
+        "frmChat/memMensagem.on_submit": "memMensagem_submit",
         "frmChat/pnlAvatar.on_click": "pnlAvatar_click",
         "frmComponentes/bnrAviso.on_close": "bnrAviso_close",
         "frmComponentes/btnAviso.on_click": "btnAviso_click",
@@ -212,6 +218,10 @@
           "hash": "v2:31146529d894eef8",
           "seen": 1
         },
+        "frmChat.btnEnviar_click": {
+          "hash": "v2:b629d1a210e69f4f",
+          "seen": 2
+        },
         "frmChat.btnParticipantes_click": {
           "hash": "v2:84df0146eeaa35d8",
           "seen": 1
@@ -225,12 +235,20 @@
           "seen": 1
         },
         "frmChat.lstMensagens_resize": {
-          "hash": "v2:9f1815c801e586c4",
-          "seen": 1
+          "hash": "v2:b4b8ed19817090fb",
+          "seen": 2
         },
         "frmChat.lytLinhaTitulo_resize": {
           "hash": "v2:cf301a2dd4832620",
           "seen": 1
+        },
+        "frmChat.memMensagem_change": {
+          "hash": "v2:5ea6dc57395b0441",
+          "seen": 1
+        },
+        "frmChat.memMensagem_submit": {
+          "hash": "v2:8b028c8135d048a8",
+          "seen": 2
         },
         "frmChat.pnlAvatar_click": {
           "hash": "v2:84df0146eeaa35d8",
@@ -527,9 +545,11 @@
     "bdgNaoLidas",
     "bnrAviso",
     "bnrAvisoChat",
+    "bnrErroCampo",
     "btnAdicionar",
     "btnAnexos",
     "btnAnteriores",
+    "btnApagarPropria",
     "btnAtividades",
     "btnAviso",
     "btnCadastrar",
@@ -546,6 +566,7 @@
     "btnCriarConta",
     "btnEmoji",
     "btnEntrar",
+    "btnEnviar",
     "btnErro",
     "btnFaixa",
     "btnFechar",
@@ -558,6 +579,7 @@
     "btnPerigo",
     "btnPesquisar",
     "btnRecarregar",
+    "btnReenviarPropria",
     "btnRemoverAvatar",
     "btnRenomear",
     "btnSairDaConta",
@@ -636,6 +658,7 @@
     "lblHoraPropria",
     "lblMembro",
     "lblMensagem",
+    "lblNaoEnviada",
     "lblNenhumContato",
     "lblNestaConversa",
     "lblNome",
@@ -683,6 +706,7 @@
     "lytAvatarParticipante",
     "lytAvatares",
     "lytBarra",
+    "lytBarraCampo",
     "lytBotoes",
     "lytBusca",
     "lytCabecalho",
@@ -691,10 +715,13 @@
     "lytCarregando",
     "lytCarregandoMeio",
     "lytChat",
+    "lytColunaEnviar",
     "lytConversa",
     "lytDia",
     "lytDialogos",
+    "lytEnviar",
     "lytEstados",
+    "lytFalhaPropria",
     "lytLinhaPrevia",
     "lytLinhaTitulo",
     "lytLista",
@@ -722,6 +749,7 @@
     "mdTextoOutro",
     "mdTextoPropria",
     "memLinhas",
+    "memMensagem",
     "mniArquivar",
     "mniDadosDoGrupo",
     "mniDesafixar",
@@ -741,6 +769,7 @@
     "pnlBolhaOutro",
     "pnlBolhaPropria",
     "pnlCabecalho",
+    "pnlCampo",
     "pnlCandidato",
     "pnlCartao",
     "pnlChamadaOutro",

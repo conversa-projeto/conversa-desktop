@@ -70,12 +70,23 @@ pub struct FrmChat {
     pub lblTituloChamadaPropria: Label,
     pub lblParticipantesChamadaPropria: Label,
     pub lblHoraChamadaPropria: Label,
+    pub lytFalhaPropria: Layout,
+    pub btnApagarPropria: Button,
+    pub btnReenviarPropria: Button,
+    pub lblNaoEnviada: Label,
     pub pnlEstadoMensagens: Panel,
     pub lytAnteriores: Layout,
     pub pnlAnteriores: Panel,
     pub actAnteriores: ActivityIndicator,
     pub lblAnteriores: Label,
     pub btnAnteriores: Button,
+    pub pnlCampo: Panel,
+    pub bnrErroCampo: Banner,
+    pub lytBarraCampo: Layout,
+    pub memMensagem: Memo,
+    pub lytEnviar: Layout,
+    pub lytColunaEnviar: Layout,
+    pub btnEnviar: Button,
     pub data: super::chat_chat::Data,
 }
 
@@ -150,12 +161,23 @@ pub struct FrmChatComponents {
     pub lblTituloChamadaPropria: Label,
     pub lblParticipantesChamadaPropria: Label,
     pub lblHoraChamadaPropria: Label,
+    pub lytFalhaPropria: Layout,
+    pub btnApagarPropria: Button,
+    pub btnReenviarPropria: Button,
+    pub lblNaoEnviada: Label,
     pub pnlEstadoMensagens: Panel,
     pub lytAnteriores: Layout,
     pub pnlAnteriores: Panel,
     pub actAnteriores: ActivityIndicator,
     pub lblAnteriores: Label,
     pub btnAnteriores: Button,
+    pub pnlCampo: Panel,
+    pub bnrErroCampo: Banner,
+    pub lytBarraCampo: Layout,
+    pub memMensagem: Memo,
+    pub lytEnviar: Layout,
+    pub lytColunaEnviar: Layout,
+    pub btnEnviar: Button,
 }
 
 impl std::ops::Deref for FrmChat {
@@ -238,12 +260,23 @@ impl FrmChat {
             lblTituloChamadaPropria: Label { id: handles::resolve(ui, root, "lblTituloChamadaPropria", "Label", &mut problems) },
             lblParticipantesChamadaPropria: Label { id: handles::resolve(ui, root, "lblParticipantesChamadaPropria", "Label", &mut problems) },
             lblHoraChamadaPropria: Label { id: handles::resolve(ui, root, "lblHoraChamadaPropria", "Label", &mut problems) },
+            lytFalhaPropria: Layout { id: handles::resolve(ui, root, "lytFalhaPropria", "Layout", &mut problems) },
+            btnApagarPropria: Button { id: handles::resolve(ui, root, "btnApagarPropria", "Button", &mut problems) },
+            btnReenviarPropria: Button { id: handles::resolve(ui, root, "btnReenviarPropria", "Button", &mut problems) },
+            lblNaoEnviada: Label { id: handles::resolve(ui, root, "lblNaoEnviada", "Label", &mut problems) },
             pnlEstadoMensagens: Panel { id: handles::resolve(ui, root, "pnlEstadoMensagens", "Panel", &mut problems) },
             lytAnteriores: Layout { id: handles::resolve(ui, root, "lytAnteriores", "Layout", &mut problems) },
             pnlAnteriores: Panel { id: handles::resolve(ui, root, "pnlAnteriores", "Panel", &mut problems) },
             actAnteriores: ActivityIndicator { id: handles::resolve(ui, root, "actAnteriores", "ActivityIndicator", &mut problems) },
             lblAnteriores: Label { id: handles::resolve(ui, root, "lblAnteriores", "Label", &mut problems) },
             btnAnteriores: Button { id: handles::resolve(ui, root, "btnAnteriores", "Button", &mut problems) },
+            pnlCampo: Panel { id: handles::resolve(ui, root, "pnlCampo", "Panel", &mut problems) },
+            bnrErroCampo: Banner { id: handles::resolve(ui, root, "bnrErroCampo", "Banner", &mut problems) },
+            lytBarraCampo: Layout { id: handles::resolve(ui, root, "lytBarraCampo", "Layout", &mut problems) },
+            memMensagem: Memo { id: handles::resolve(ui, root, "memMensagem", "Memo", &mut problems) },
+            lytEnviar: Layout { id: handles::resolve(ui, root, "lytEnviar", "Layout", &mut problems) },
+            lytColunaEnviar: Layout { id: handles::resolve(ui, root, "lytColunaEnviar", "Layout", &mut problems) },
+            btnEnviar: Button { id: handles::resolve(ui, root, "btnEnviar", "Button", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -317,12 +350,23 @@ impl FrmChat {
             lblTituloChamadaPropria: instance.lblTituloChamadaPropria,
             lblParticipantesChamadaPropria: instance.lblParticipantesChamadaPropria,
             lblHoraChamadaPropria: instance.lblHoraChamadaPropria,
+            lytFalhaPropria: instance.lytFalhaPropria,
+            btnApagarPropria: instance.btnApagarPropria,
+            btnReenviarPropria: instance.btnReenviarPropria,
+            lblNaoEnviada: instance.lblNaoEnviada,
             pnlEstadoMensagens: instance.pnlEstadoMensagens,
             lytAnteriores: instance.lytAnteriores,
             pnlAnteriores: instance.pnlAnteriores,
             actAnteriores: instance.actAnteriores,
             lblAnteriores: instance.lblAnteriores,
             btnAnteriores: instance.btnAnteriores,
+            pnlCampo: instance.pnlCampo,
+            bnrErroCampo: instance.bnrErroCampo,
+            lytBarraCampo: instance.lytBarraCampo,
+            memMensagem: instance.memMensagem,
+            lytEnviar: instance.lytEnviar,
+            lytColunaEnviar: instance.lytColunaEnviar,
+            btnEnviar: instance.btnEnviar,
         }));
         Ok(Box::new(instance))
     }
@@ -404,6 +448,7 @@ impl FrmChat {
     pub fn find_banner(&self, name: &str) -> Option<Banner> {
         match name {
             "bnrAvisoChat" => Some(self.bnrAvisoChat),
+            "bnrErroCampo" => Some(self.bnrErroCampo),
             _ => None,
         }
     }
@@ -420,7 +465,10 @@ impl FrmChat {
             "btnParticipantes" => Some(self.btnParticipantes),
             "btnChamadaVideo" => Some(self.btnChamadaVideo),
             "btnChamadaVoz" => Some(self.btnChamadaVoz),
+            "btnApagarPropria" => Some(self.btnApagarPropria),
+            "btnReenviarPropria" => Some(self.btnReenviarPropria),
             "btnAnteriores" => Some(self.btnAnteriores),
+            "btnEnviar" => Some(self.btnEnviar),
             _ => None,
         }
     }
@@ -472,6 +520,7 @@ impl FrmChat {
             "lblTituloChamadaPropria" => Some(self.lblTituloChamadaPropria),
             "lblParticipantesChamadaPropria" => Some(self.lblParticipantesChamadaPropria),
             "lblHoraChamadaPropria" => Some(self.lblHoraChamadaPropria),
+            "lblNaoEnviada" => Some(self.lblNaoEnviada),
             "lblAnteriores" => Some(self.lblAnteriores),
             _ => None,
         }
@@ -498,7 +547,11 @@ impl FrmChat {
             "lytTextosChamadaOutro" => Some(self.lytTextosChamadaOutro),
             "lytCabecalhoChamadaPropria" => Some(self.lytCabecalhoChamadaPropria),
             "lytTextosChamadaPropria" => Some(self.lytTextosChamadaPropria),
+            "lytFalhaPropria" => Some(self.lytFalhaPropria),
             "lytAnteriores" => Some(self.lytAnteriores),
+            "lytBarraCampo" => Some(self.lytBarraCampo),
+            "lytEnviar" => Some(self.lytEnviar),
+            "lytColunaEnviar" => Some(self.lytColunaEnviar),
             _ => None,
         }
     }
@@ -524,6 +577,19 @@ impl FrmChat {
         self.find_markdown(ui.name(sender)?)
     }
 
+    /// O Memo deste form com o nome (`None` se não há um Memo com ele).
+    pub fn find_memo(&self, name: &str) -> Option<Memo> {
+        match name {
+            "memMensagem" => Some(self.memMensagem),
+            _ => None,
+        }
+    }
+
+    /// O Memo que disparou o evento (`None` se o `sender` não é um Memo deste form).
+    pub fn sender_as_memo(&self, ui: &Ui, sender: ComponentId) -> Option<Memo> {
+        self.find_memo(ui.name(sender)?)
+    }
+
     /// O Panel deste form com o nome (`None` se não há um Panel com ele).
     pub fn find_panel(&self, name: &str) -> Option<Panel> {
         match name {
@@ -542,6 +608,7 @@ impl FrmChat {
             "pnlIconeChamadaPropria" => Some(self.pnlIconeChamadaPropria),
             "pnlEstadoMensagens" => Some(self.pnlEstadoMensagens),
             "pnlAnteriores" => Some(self.pnlAnteriores),
+            "pnlCampo" => Some(self.pnlCampo),
             _ => None,
         }
     }

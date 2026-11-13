@@ -169,6 +169,23 @@
       "padding": [0, 0],
       "hover": { "fill": "item_pressionado" },
       "pressed": { "fill": "item_pressionado" }
+    },
+    "Memo.campo_mensagem": {
+      "fill": "superficie",
+      "border": ["divisor", 1],
+      "radius": 20,
+      "padding": [14, 10, 44, 10],
+      "focused": { "border": ["primaria", 1] }
+    },
+    "Button.enviar": {
+      "fill": "primaria",
+      "text": "sobre_primaria",
+      "border": ["transparent", 0],
+      "radius": 16,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "primaria/85" },
+      "pressed": { "fill": "primaria/70" }
     }
   }
 }

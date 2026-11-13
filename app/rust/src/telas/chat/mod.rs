@@ -52,7 +52,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use conversa_dados::{
-    Estado, Eventos, ListaDeMensagens, MensagensRepositorio, Nucleo, Observacao, Pagina, PorConversa,
+    EnvioMensagens, ErroEnvio, Estado, Eventos, ListaDeMensagens, MensagensRepositorio, Nucleo, Observacao, Pagina,
+    PorConversa, RecusaEnvio,
 };
 use conversa_modelo::chamada::TipoChamada;
 use conversa_modelo::chat::{
@@ -68,7 +69,7 @@ use conversa_rede::dto::ler_chamada_da_mensagem;
 use conversa_rede::tempo_real::EventoSocket;
 use time::{OffsetDateTime, UtcOffset};
 use tokio::sync::broadcast::error::RecvError;
-use tokio::sync::{broadcast, watch};
+use tokio::sync::{broadcast, mpsc, watch};
 
 use crate::mensagens;
 use crate::telas::conversas::Presenca;
@@ -129,6 +130,10 @@ pub enum EventoDoChat {
     /// Uma carga das mensagens falhou com mensagens na tela: o texto vai para a faixa do chat (a
     /// lista vazia mostra o erro no lugar dela).
     Erro(String),
+    /// Uma mensagem desta conversa não foi (3.9): o motivo do servidor (o 403 de permissão) ou,
+    /// sem ele, a que nem entrou na fila (o banco falhou). Vai para a faixa acima do campo (W
+    /// `MessageInput.vue`, o `erro`).
+    NaoEnviada(Option<String>),
 }
 
 /// As mensagens da conversa na tela (3.3).
@@ -701,6 +706,9 @@ pub struct ChatViewModel {
     cargas: Option<Cargas>,
     /// A lista do banco desta conversa, enquanto o chat vive.
     _observacao: Option<Observacao>,
+    /// Os textos para a fila de envio, na ordem em que a pessoa mandou (uma tarefa só os põe na
+    /// fila, um de cada vez). `None` sem o banco: não há fila.
+    envios: Option<mpsc::UnboundedSender<String>>,
     tarefas: Vec<tokio::task::AbortHandle>,
 }
 
@@ -781,6 +789,18 @@ impl ChatViewModel {
             juntar_mensagens.abort_handle(),
         ];
         tarefas.extend(primeira_carga);
+        let mut envios = None;
+        if let Some(envio) = nucleo.envio() {
+            let (fila, textos) = mpsc::unbounded_channel();
+            envios = Some(fila);
+            let por = nucleo
+                .rt()
+                .spawn(por_na_fila(envio.clone(), conversa_id, textos, Arc::clone(&eventos)));
+            let recusas = nucleo
+                .rt()
+                .spawn(ouvir_as_recusas(envio.recusas(), conversa_id, Arc::clone(&eventos)));
+            tarefas.extend([por.abort_handle(), recusas.abort_handle()]);
+        }
         Self {
             nucleo,
             conversa_id,
@@ -790,7 +810,31 @@ impl ChatViewModel {
             mensagens,
             cargas,
             _observacao: observacao,
+            envios,
             tarefas,
+        }
+    }
+
+    /// O Enter (ou o botão) no campo (3.9): o `texto` vai para a fila de envio, e a otimista entra
+    /// na lista pelo banco, antes da rede. Só espaços não vai (o `EnvioMensagens` confere).
+    pub fn enviar_texto(&self, texto: String) {
+        if let Some(envios) = &self.envios {
+            // Fechado, o chat já foi: não há a quem mandar.
+            let _ = envios.send(texto);
+        }
+    }
+
+    /// O "Reenviar" da que não foi: volta à fila, com as tentativas zeradas.
+    pub fn reenviar(&self, id_local: i64) {
+        if let Some(envio) = self.nucleo.envio().filter(|_| id_local < 0).cloned() {
+            self.nucleo.rt().spawn(async move { envio.reenviar(id_local).await });
+        }
+    }
+
+    /// O "Apagar" da que não foi: sai da fila e da lista.
+    pub fn apagar(&self, id_local: i64) {
+        if let Some(envio) = self.nucleo.envio().filter(|_| id_local < 0).cloned() {
+            self.nucleo.rt().spawn(async move { envio.descartar(id_local).await });
         }
     }
 
@@ -885,6 +929,43 @@ fn carregar_os_membros(nucleo: &Nucleo, conversa_id: i64, controle: &Arc<Estado<
             Err(erro) => tracing::warn!(conversa_id, %erro, "os participantes do cabeçalho não vieram"),
         }
     });
+}
+
+/// Põe os `textos` na fila de envio, um de cada vez, na ordem em que chegaram: a otimista de cada
+/// um ganha o id na mesma ordem. A que não entra (o banco falhou) vai para a faixa.
+async fn por_na_fila(
+    envio: EnvioMensagens,
+    conversa_id: i64,
+    mut textos: mpsc::UnboundedReceiver<String>,
+    eventos: Arc<Eventos<EventoDoChat>>,
+) {
+    while let Some(texto) = textos.recv().await {
+        match envio.enviar_texto(conversa_id, &texto).await {
+            Ok(_) | Err(ErroEnvio::Vazia) => {}
+            Err(erro) => {
+                tracing::warn!(conversa_id, ?erro, "a mensagem não entrou na fila de envio");
+                eventos.enviar(EventoDoChat::NaoEnviada(None));
+            }
+        }
+    }
+}
+
+/// As recusas do servidor (o 403 de permissão) das mensagens desta conversa: o motivo vai para a
+/// faixa. As perdidas (o canal cheio) ficam só com a bolha "Não enviada".
+async fn ouvir_as_recusas(
+    mut recusas: broadcast::Receiver<RecusaEnvio>,
+    conversa_id: i64,
+    eventos: Arc<Eventos<EventoDoChat>>,
+) {
+    loop {
+        match recusas.recv().await {
+            Ok(recusa) if recusa.conversa_id == conversa_id => {
+                eventos.enviar(EventoDoChat::NaoEnviada(Some(recusa.motivo)));
+            }
+            Ok(_) | Err(RecvError::Lagged(_)) => {}
+            Err(RecvError::Closed) => return,
+        }
+    }
 }
 
 /// O WS 40 da conversa (alguém entrou ou saiu do grupo): os participantes de novo. Os eventos

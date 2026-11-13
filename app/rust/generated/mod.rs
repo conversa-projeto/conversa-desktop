@@ -390,4 +390,16 @@ pub fn register(ui: &mut Ui) {
         "frmChat.btnAnteriores_click",
         aylis::prelude::instances::form_handler(FrmChat::btnAnteriores_click),
     );
+    ui.register_handler(
+        "frmChat.memMensagem_change",
+        aylis::prelude::instances::form_handler(FrmChat::memMensagem_change),
+    );
+    ui.register_handler(
+        "frmChat.memMensagem_submit",
+        aylis::prelude::instances::form_handler(FrmChat::memMensagem_submit),
+    );
+    ui.register_handler(
+        "frmChat.btnEnviar_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnEnviar_click),
+    );
 }

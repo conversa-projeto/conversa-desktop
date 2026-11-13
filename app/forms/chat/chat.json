@@ -778,6 +778,49 @@
                         "hit_test": false
                       }
                     ]
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytFalhaPropria",
+                    "width": 280,
+                    "height": 28,
+                    "align": "top",
+                    "self_align": "end",
+                    "margins": [0, 2, 0, 0],
+                    "visible": false,
+                    "children": [
+                      {
+                        "class": "Button",
+                        "name": "btnApagarPropria",
+                        "text": "Apagar",
+                        "hint": "Apagar a mensagem que não foi enviada",
+                        "width": 72,
+                        "align": "right",
+                        "style": "perigo"
+                      },
+                      {
+                        "class": "Button",
+                        "name": "btnReenviarPropria",
+                        "text": "Reenviar",
+                        "hint": "Enviar a mensagem de novo",
+                        "width": 84,
+                        "align": "right",
+                        "margins": [0, 0, 4, 0],
+                        "style": "pilula"
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblNaoEnviada",
+                        "text": "Não enviada",
+                        "align": "client",
+                        "margins": [0, 0, 8, 0],
+                        "h_align": "trailing",
+                        "v_align": "center",
+                        "font_size": 12,
+                        "text_color": "erro",
+                        "hit_test": false
+                      }
+                    ]
                   }
                 ]
               }
@@ -843,6 +886,87 @@
                     "style": "pilula",
                     "visible": false,
                     "on_click": "btnAnteriores_click"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlCampo",
+        "height": 54,
+        "align": "bottom",
+        "auto_size": true,
+        "padding": [12, 4, 12, 10],
+        "fill": "fundo",
+        "stroke_width": 0,
+        "radius": 0,
+        "children": [
+          {
+            "class": "Banner",
+            "name": "bnrErroCampo",
+            "title": "",
+            "closable": true,
+            "height": 48,
+            "align": "top",
+            "margins": [0, 0, 0, 6],
+            "visible": false,
+            "style": "danger"
+          },
+          {
+            "class": "Layout",
+            "name": "lytBarraCampo",
+            "height": 40,
+            "align": "top",
+            "auto_size": true,
+            "children": [
+              {
+                "class": "Memo",
+                "name": "memMensagem",
+                "height": 40,
+                "align": "top",
+                "auto_size": true,
+                "max_height": 160,
+                "style": "campo_mensagem",
+                "placeholder": "Digite uma mensagem",
+                "wrap": true,
+                "want_tabs": true,
+                "submit_on_enter": true,
+                "on_change": "memMensagem_change",
+                "on_submit": "memMensagem_submit"
+              },
+              {
+                "class": "Layout",
+                "name": "lytEnviar",
+                "align": "contents",
+                "hit_test": false,
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytColunaEnviar",
+                    "width": 40,
+                    "align": "right",
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Button",
+                        "name": "btnEnviar",
+                        "text": "",
+                        "icon": "send",
+                        "icon_size": 16,
+                        "hint": "Enviar",
+                        "width": 32,
+                        "height": 32,
+                        "align": "bottom",
+                        "self_align": "center",
+                        "margins": [0, 0, 0, 4],
+                        "style": "enviar",
+                        "visible": false,
+                        "on_click": "btnEnviar_click"
+                      }
+                    ]
                   }
                 ]
               }

@@ -119,4 +119,26 @@ impl FrmChat {
             tela.vm.carregar_anteriores();
         }
     }
+
+    /// O texto do campo mudou: o botão de enviar aparece ou some (3.9).
+    pub fn memMensagem_change(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(c) = FrmChat::components_of(ui, self.form.id) {
+            ligacao::campo_mudou(ui, &c);
+        }
+    }
+
+    /// O Enter (ou o Ctrl+Enter) no campo: a mensagem vai (3.9). O Shift+Enter quebra a linha.
+    pub fn memMensagem_submit(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        if let EventArgs::Text(texto) = args {
+            ligacao::enviar(ui, self.form.id, texto.clone());
+        }
+    }
+
+    /// O botão de enviar, dentro do campo, à direita.
+    pub fn btnEnviar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(c) = FrmChat::components_of(ui, self.form.id) {
+            let texto = c.memMensagem.text(ui);
+            ligacao::enviar(ui, self.form.id, texto);
+        }
+    }
 }
