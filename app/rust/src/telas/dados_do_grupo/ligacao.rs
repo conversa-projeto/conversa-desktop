@@ -8,9 +8,9 @@
 //! achados pelo nome dentro dela. A linha do contato recebe o foco pelo Tab; o clique, o Enter e o
 //! Espaço nela põem a pessoa no grupo.
 
+use aylis::controls::VirtualList;
+use aylis::prelude::*;
 use conversa_dados::Nucleo;
-use iron::controls::VirtualList;
-use iron::prelude::*;
 
 use super::{
     CandidatoNaTela, CargaDosMembros, DadosDoGrupoViewModel, EstadoDoPainel, EventoDoPainel, MembroNaTela,
@@ -48,7 +48,7 @@ pub fn aberto(ui: &Ui) -> Option<(FrmDadosDoGrupoComponents, i64)> {
 
 /// Abre o painel do grupo `conversa_id` à direita da conversa. O do mesmo grupo já aberto fica
 /// (só recebe o foco); o de outro grupo dá lugar a este. Devolve o form do painel.
-pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<ComponentId, iron::Error> {
+pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<ComponentId, aylis::Error> {
     if let Some((c, id)) = aberto(ui) {
         if id == conversa_id {
             ui.set_focus(c.edtNome.id);
@@ -57,7 +57,7 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
         fechar(ui);
     }
     let Some(principal) = FrmPrincipal::components(ui) else {
-        return Err(iron::tr("O painel do grupo não abriu.").into());
+        return Err(aylis::tr("O painel do grupo não abriu.").into());
     };
     let c = FrmDadosDoGrupo::create_in(ui, principal.lytConversa.id)?;
     c.form.set_align(ui, "right");
@@ -89,7 +89,7 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
 }
 
 /// Fecha o painel aberto (o X, a saída do grupo, o grupo que sumiu, o fim da sessão). Fora de um
-/// handler do próprio painel: o X fecha pelo [`Poster`](iron::core::Poster), depois do clique.
+/// handler do próprio painel: o X fecha pelo [`Poster`](aylis::core::Poster), depois do clique.
 pub fn fechar(ui: &mut Ui) {
     if let Some((form, _)) = ui.extension::<PainelAberto>().0.take()
         && ui.contains(form)
@@ -100,7 +100,7 @@ pub fn fechar(ui: &mut Ui) {
 
 /// O avatar do app nos três lugares dele: o do grupo e os dos modelos das linhas, antes de as
 /// listas fazerem as cópias.
-fn por_os_avatares(ui: &mut Ui, c: &FrmDadosDoGrupoComponents) -> Result<(), iron::Error> {
+fn por_os_avatares(ui: &mut Ui, c: &FrmDadosDoGrupoComponents) -> Result<(), aylis::Error> {
     for (lugar, nome) in [
         (c.lytAvatarGrupo.id, AVATAR_DO_GRUPO),
         (c.lytAvatarParticipante.id, AVATAR_DO_PARTICIPANTE),
@@ -140,8 +140,8 @@ fn mostrar(ui: &mut Ui, c: FrmDadosDoGrupoComponents, estado_dos_membros: Painel
 
 fn mostrar_a_mensagem(ui: &mut Ui, c: &FrmDadosDoGrupoComponents, mensagem: Option<&MensagemDoPainel>) {
     let (sucesso, erro) = match mensagem {
-        Some(MensagemDoPainel::Renomeado) => (Some(iron::tr("Grupo renomeado com sucesso.")), None),
-        Some(MensagemDoPainel::Adicionado) => (Some(iron::tr("Participante adicionado com sucesso.")), None),
+        Some(MensagemDoPainel::Renomeado) => (Some(aylis::tr("Grupo renomeado com sucesso.")), None),
+        Some(MensagemDoPainel::Adicionado) => (Some(aylis::tr("Participante adicionado com sucesso.")), None),
         Some(MensagemDoPainel::Erro(texto)) => (None, Some(texto.clone())),
         None => (None, None),
     };
@@ -175,7 +175,7 @@ fn mostrar_os_participantes(
             false
         }
         CargaDosMembros::Pronta(_) if estado.membros.is_empty() => {
-            estado_dos_membros.vazio(ui, &iron::tr("Nenhum membro"), "", "user");
+            estado_dos_membros.vazio(ui, &aylis::tr("Nenhum membro"), "", "user");
             false
         }
         CargaDosMembros::Pronta(_) => {
@@ -195,8 +195,8 @@ fn mostrar_os_participantes(
 fn mostrar_o_adicionar(ui: &mut Ui, c: &FrmDadosDoGrupoComponents, estado: &EstadoDoPainel) {
     c.pnlAdicionar.set_visible(ui, estado.adicionar_aberto);
     let vazio = estado.sem_candidatos.map(|motivo| match motivo {
-        SemCandidatos::NenhumEncontrado => iron::tr("Nenhum contato encontrado"),
-        SemCandidatos::TodosNoGrupo => iron::tr("Todos os contatos já estão no grupo"),
+        SemCandidatos::NenhumEncontrado => aylis::tr("Nenhum contato encontrado"),
+        SemCandidatos::TodosNoGrupo => aylis::tr("Todos os contatos já estão no grupo"),
     });
     c.lblSemCandidatos.set_visible(ui, vazio.is_some());
     c.lblSemCandidatos.set_text(ui, vazio.unwrap_or_default());
@@ -229,27 +229,27 @@ fn ao_evento(ui: &mut Ui, c: FrmDadosDoGrupoComponents, evento: EventoDoPainel) 
 /// "Renomear", ou "Salvando..." enquanto vai.
 pub fn texto_do_renomear(estado: &EstadoDoPainel) -> String {
     if estado.renomeando {
-        iron::tr("Salvando...")
+        aylis::tr("Salvando...")
     } else {
-        iron::tr("Renomear")
+        aylis::tr("Renomear")
     }
 }
 
 /// "Sair do grupo", ou "Saindo..." enquanto vai.
 pub fn texto_do_sair(estado: &EstadoDoPainel) -> String {
     if estado.saindo {
-        iron::tr("Saindo...")
+        aylis::tr("Saindo...")
     } else {
-        iron::tr("Sair do grupo")
+        aylis::tr("Sair do grupo")
     }
 }
 
 /// "1 participante" ou "N participantes" (o web põe sempre o plural).
 pub fn texto_de_participantes(quantos: usize) -> String {
     if quantos == 1 {
-        iron::tr("1 participante")
+        aylis::tr("1 participante")
     } else {
-        iron::tr_with("{0} participantes", &[&quantos.to_string()])
+        aylis::tr_with("{0} participantes", &[&quantos.to_string()])
     }
 }
 
@@ -267,12 +267,12 @@ pub fn alternar_adicionar(ui: &mut Ui, c: &FrmDadosDoGrupoComponents, vm: &Dados
 
 /// A confirmação do "Sair do grupo" (o texto do Kotlin), com o botão vermelho e o foco no
 /// "Cancelar"; o "Sair do grupo" dela tira o meu vínculo.
-pub fn confirmar_a_saida(ui: &mut Ui, form: ComponentId) -> Result<(), iron::Error> {
+pub fn confirmar_a_saida(ui: &mut Ui, form: ComponentId) -> Result<(), aylis::Error> {
     let confirmacao = Confirmacao::new(
-        iron::tr("Sair do grupo"),
-        iron::tr("Você deixa de receber as mensagens deste grupo e só volta se alguém adicionar você de novo."),
+        aylis::tr("Sair do grupo"),
+        aylis::tr("Você deixa de receber as mensagens deste grupo e só volta se alguém adicionar você de novo."),
     )
-    .confirmar_com(iron::tr("Sair do grupo"))
+    .confirmar_com(aylis::tr("Sair do grupo"))
     .perigosa();
     dialogos::confirmar(ui, confirmacao, move |ui, sim| {
         if sim {
@@ -296,7 +296,7 @@ pub(crate) fn preencher_participante(ui: &mut Ui, linha: ComponentId, membro: &M
         return;
     };
     let nome = if membro.voce {
-        iron::tr_with("{0} (você)", &[&membro.nome])
+        aylis::tr_with("{0} (você)", &[&membro.nome])
     } else {
         membro.nome.clone()
     };

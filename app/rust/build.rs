@@ -1,14 +1,14 @@
-//! Embute o projeto (forms, temas, assets) no executável. Gerado pela IDE do Iron (que só o cria
+//! Embute o projeto (forms, temas, assets) no executável. Gerado pela IDE do Aylis (que só o cria
 //! se faltar). O manifesto do Windows é do app (TODO 1.17).
 
 fn main() {
-    iron_build::project();
+    aylis_build::project();
     manifesto_do_windows();
 }
 
-/// O manifesto do Windows no `.exe` (TODO 1.17, FC-115; o contorno da IR-23 até o `iron-build`
+/// O manifesto do Windows no `.exe` (TODO 1.17, FC-115; o contorno da IR-23 até o `aylis-build`
 /// fazer): PerMonitorV2, Windows 10 e 11 no `supportedOS` e `asInvoker` (`conversa.manifest`).
-/// Pelo próprio link.exe, como faz o crate `embed-manifest`; o ícone que o `iron-build` põe é
+/// Pelo próprio link.exe, como faz o crate `embed-manifest`; o ícone que o `aylis-build` põe é
 /// outro recurso (`icon.res`) e não se mistura. Só nos executáveis: os testes ficam sem.
 fn manifesto_do_windows() {
     let windows = std::env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "windows");

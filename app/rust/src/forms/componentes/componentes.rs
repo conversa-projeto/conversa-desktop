@@ -10,7 +10,7 @@
 use std::rc::Rc;
 
 #[allow(unused_imports)]
-use iron::prelude::*;
+use aylis::prelude::*;
 
 use crate::componentes::avatar::{AvatarConversa, CLASSE};
 use crate::componentes::dialogos::{self, Confirmacao};
@@ -19,7 +19,7 @@ use crate::componentes::faixa;
 use crate::generated::FrmComponentes;
 
 /// O ícone do app, a foto que carrega.
-const ICONE: &[u8] = include_bytes!("../../../assets/images/icone.png");
+const ICONE: &[u8] = include_bytes!("../../../../assets/images/icone.png");
 
 /// A foto de um avatar da vitrine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -176,7 +176,7 @@ impl FrmComponentes {
         emoji: &str,
         presenca: Presence,
         foto: FotoDeExemplo,
-    ) -> Result<ComponentId, iron::Error> {
+    ) -> Result<ComponentId, aylis::Error> {
         let id = ui.create(CLASSE, Some(self.lytAvatares.id))?;
         if let Some(base) = ui.control_mut(id) {
             base.set_align(Align::Left)

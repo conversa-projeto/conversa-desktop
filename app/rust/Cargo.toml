@@ -1,6 +1,7 @@
-# O app desktop: o projeto Iron (app/Conversa.ironproj). Criado pelo `iron-tool new` da
-# worktree iron-conversa; o "Gerar código" reescreve as linhas do `iron` e o bloco
-# `iron:render` (o caminho `../.iron/sdk` é a junção até a iron-conversa: README, "Como compilar").
+# O app desktop: o projeto Aylis (app/Conversa.aylisproj; criado pelo `iron-tool new` e migrado do
+# Iron em 2026-11-13). O "Gerar código" reescreve as linhas do `aylis` e o bloco `aylis:render`.
+# O caminho `../.aylis/sdk` é a junção até a worktree aylis-conversa (README, "Como compilar"):
+# o `"sdk": ".aylis/sdk"` do projeto faz o gerador escrever esse caminho e não mexer na junção.
 [package]
 name = "conversa"
 version.workspace = true
@@ -18,11 +19,11 @@ path = "src/lib.rs"
 name = "conversa"
 path = "src/main.rs"
 
-# O iron fica nesta pasta (a da instalação da IDE). As features (dados, mídia...) são
+# O aylis fica nesta pasta (a da instalação da IDE). As features (dados, mídia...) são
 # as que os forms usam; a IDE atualiza a lista a cada "Gerar código".
 [dependencies]
-iron = { path = "../.iron/sdk/crates/iron", default-features = false, features = ["tray"] }
-# O núcleo (doc 07 §2): só o app/ depende do Iron. O tokio multi-thread é o do `main` (doc 07 D7).
+aylis = { path = "../.aylis/sdk/crates/aylis", default-features = false, features = ["tray"] }
+# O núcleo (doc 07 §2): só o app/ depende do Aylis. O tokio multi-thread é o do `main` (doc 07 D7).
 conversa-dados.workspace = true
 # As regras do cadastro (os limites e as conferências, TODO 2.5).
 conversa-modelo.workspace = true
@@ -41,7 +42,7 @@ unicode-segmentation.workspace = true
 [features]
 # Ligada pela IDE ao executar: o canal cifrado com a IDE (inspetor, hot reload,
 # rastro). Fica fora do app publicado.
-dev = ["iron/dev"]
+dev = ["aylis/dev"]
 
 # Só o exemplo `rede_na_janela` (protótipo P2 na janela do P1; TODO 0.6). No app, a rede vem do
 # conversa-rede (Etapa 1): o app não depende do reqwest. As mesmas versões e features do
@@ -67,30 +68,30 @@ windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security", 
 
 # Embute forms, temas e assets no executável (e o ícone no .exe do Windows).
 [build-dependencies]
-iron-build = { path = "../.iron/sdk/crates/iron-build" }
+aylis-build = { path = "../.aylis/sdk/crates/aylis-build" }
 
-# Os perfis (Iron otimizado no modo de depuração) ficam no Cargo.toml da raiz do workspace:
+# Os perfis (Aylis otimizado no modo de depuração) ficam no Cargo.toml da raiz do workspace:
 # num membro o cargo os ignora.
 
-# iron:render: o renderizador de cada plataforma (Projeto → Opções; a IDE reescreve este bloco)
+# aylis:render: o renderizador de cada plataforma (Projeto → Opções; a IDE reescreve este bloco)
 # Windows: Direct2D
 [target.'cfg(windows)'.dependencies]
-iron = { path = "../.iron/sdk/crates/iron", default-features = false, features = ["d2d"] }
+aylis = { path = "../.aylis/sdk/crates/aylis", default-features = false, features = ["d2d"] }
 
 # Linux: Automático (Skia GPU, senão CPU)
 [target.'cfg(target_os = "linux")'.dependencies]
-iron = { path = "../.iron/sdk/crates/iron", default-features = false, features = ["skia-gpu", "skia-cpu"] }
+aylis = { path = "../.aylis/sdk/crates/aylis", default-features = false, features = ["skia-gpu", "skia-cpu"] }
 
 # macOS: Automático (Skia GPU, senão CPU)
 [target.'cfg(target_os = "macos")'.dependencies]
-iron = { path = "../.iron/sdk/crates/iron", default-features = false, features = ["skia-gpu", "skia-cpu"] }
+aylis = { path = "../.aylis/sdk/crates/aylis", default-features = false, features = ["skia-gpu", "skia-cpu"] }
 
 # Android: Automático (Skia GPU, senão CPU)
 [target.'cfg(target_os = "android")'.dependencies]
-iron = { path = "../.iron/sdk/crates/iron", default-features = false, features = ["skia-gpu", "skia-cpu"] }
+aylis = { path = "../.aylis/sdk/crates/aylis", default-features = false, features = ["skia-gpu", "skia-cpu"] }
 
 # iOS: Skia CPU
 [target.'cfg(target_os = "ios")'.dependencies]
-iron = { path = "../.iron/sdk/crates/iron", default-features = false, features = ["skia-cpu"] }
+aylis = { path = "../.aylis/sdk/crates/aylis", default-features = false, features = ["skia-cpu"] }
 
-# iron:render-end
+# aylis:render-end

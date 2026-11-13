@@ -22,6 +22,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use aylis::controls::VirtualList;
+use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, PointF, PointerButton, PointerEvent, Ui};
 use conversa::componentes::dialogos;
 use conversa::generated::{
     FrmConfirmacao, FrmConversas, FrmConversasComponents, FrmDadosDoGrupoComponents, FrmEstado, FrmEstadoComponents,
@@ -35,8 +37,6 @@ use conversa_rede::http::ConfigHttp;
 use conversa_rede::tempo_real::AbrirSocket;
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
 use conversa_testes::{ConexaoFalsa, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures, sincronizacao_vazia};
-use iron::controls::VirtualList;
-use iron::core::{ComponentId, EventArgs, Key, KeyEvent, PointF, PointerButton, PointerEvent, Ui};
 
 const PRAZO: Duration = Duration::from_secs(10);
 /// Quanto esperar para ter certeza de que algo **não** aconteceu.

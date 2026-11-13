@@ -7,9 +7,9 @@
 //! dela. O clique na linha e o Espaço nela (a linha recebe o foco pelo Tab) marcam e desmarcam; a
 //! caixinha só mostra.
 
+use aylis::controls::VirtualList;
+use aylis::prelude::*;
 use conversa_dados::Nucleo;
-use iron::controls::VirtualList;
-use iron::prelude::*;
 
 use super::{AvisoDoGrupo, ContatoParaMarcar, CriarGrupoViewModel, EstadoDoGrupo, EventoDoGrupo};
 use crate::componentes::avatar;
@@ -17,7 +17,7 @@ use crate::generated::{CheckBox, FrmCriarGrupo, FrmCriarGrupoComponents, Label, 
 use crate::telas::Ponte;
 
 /// O nome do avatar no modelo da linha (e nas cópias): o `AvatarConversa` do app, que o form não
-/// cria (a IDE só conhece as classes do Iron).
+/// cria (a IDE só conhece as classes do Aylis).
 const AVATAR: &str = "avtMembro";
 
 /// O que fica no `Data` do form enquanto ele vive (cai com ele).
@@ -28,11 +28,11 @@ pub(crate) struct Tela {
 
 /// Abre o "Criar grupo" por cima da janela, com o foco no nome. O Esc, o "Cancelar" e o X fecham
 /// sem criar; o grupo pronto fecha a janela (abri-lo é da Etapa 3). Devolve o form aberto.
-pub fn abrir(ui: &mut Ui, nucleo: &Nucleo) -> Result<ComponentId, iron::Error> {
+pub fn abrir(ui: &mut Ui, nucleo: &Nucleo) -> Result<ComponentId, aylis::Error> {
     let form = ui.create_form_instance("frmCriarGrupo")?;
     let Some(c) = FrmCriarGrupo::components_of(ui, form) else {
         ui.free(form);
-        return Err(iron::tr("A janela de criar grupo não abriu.").into());
+        return Err(aylis::tr("A janela de criar grupo não abriu.").into());
     };
     if let Err(erro) = por_o_avatar_no_modelo(ui, &c) {
         ui.free(form);
@@ -55,7 +55,7 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo) -> Result<ComponentId, iron::Error> {
 }
 
 /// O avatar do app no lugar dele no modelo da linha, antes de a lista fazer as cópias.
-fn por_o_avatar_no_modelo(ui: &mut Ui, c: &FrmCriarGrupoComponents) -> Result<(), iron::Error> {
+fn por_o_avatar_no_modelo(ui: &mut Ui, c: &FrmCriarGrupoComponents) -> Result<(), aylis::Error> {
     let id = ui.create(avatar::CLASSE, Some(c.lytAvatarMembro.id))?;
     ui.set_name(id, AVATAR)?;
     if let Some(base) = ui.control_mut(id) {
@@ -95,26 +95,26 @@ fn mostrar(ui: &mut Ui, c: FrmCriarGrupoComponents, estado: EstadoDoGrupo) {
 /// "Criar", "Criando..." ou, com o grupo criado sem todos, "Tentar de novo".
 pub fn texto_do_botao(estado: &EstadoDoGrupo) -> String {
     if estado.criando {
-        iron::tr("Criando...")
+        aylis::tr("Criando...")
     } else if estado.incompleto {
-        iron::tr("Tentar de novo")
+        aylis::tr("Tentar de novo")
     } else {
-        iron::tr("Criar")
+        aylis::tr("Criar")
     }
 }
 
 /// O texto do aviso, com os do web nas conferências. No grupo incompleto, quem ficou de fora.
 pub fn texto_do_aviso(aviso: &AvisoDoGrupo) -> String {
     match aviso {
-        AvisoDoGrupo::SemNome => iron::tr("Informe o nome do grupo."),
-        AvisoDoGrupo::SemMembros => iron::tr("Selecione ao menos um usuário."),
+        AvisoDoGrupo::SemNome => aylis::tr("Informe o nome do grupo."),
+        AvisoDoGrupo::SemMembros => aylis::tr("Selecione ao menos um usuário."),
         AvisoDoGrupo::NaoCriado(erro) => erro.clone(),
         AvisoDoGrupo::Incompleto { de_fora, erro } => match de_fora.as_slice() {
-            [] => iron::tr_with("O grupo foi criado, mas não ficou pronto. {0}", &[erro]),
-            [um] => iron::tr_with("O grupo foi criado, mas {0} ficou de fora. {1}", &[um, erro]),
+            [] => aylis::tr_with("O grupo foi criado, mas não ficou pronto. {0}", &[erro]),
+            [um] => aylis::tr_with("O grupo foi criado, mas {0} ficou de fora. {1}", &[um, erro]),
             [antes @ .., ultimo] => {
-                let nomes = iron::tr_with("{0} e {1}", &[&antes.join(", "), ultimo]);
-                iron::tr_with("O grupo foi criado, mas {0} ficaram de fora. {1}", &[&nomes, erro])
+                let nomes = aylis::tr_with("{0} e {1}", &[&antes.join(", "), ultimo]);
+                aylis::tr_with("O grupo foi criado, mas {0} ficaram de fora. {1}", &[&nomes, erro])
             }
         },
     }

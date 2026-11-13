@@ -9,7 +9,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
-# TLS: rustls com o `ring` (o mesmo que o Iron já usa) e o verificador do sistema, que confia na CA
+# TLS: rustls com o `ring` (o mesmo que o Aylis já usa) e o verificador do sistema, que confia na CA
 # do mkcert instalada no repositório do usuário. Nada de aws-lc-rs (C e mais tempo de build).
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 rustls-platform-verifier = "0.7"

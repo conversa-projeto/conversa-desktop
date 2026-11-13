@@ -1,7 +1,8 @@
 {
-  "iron_project": 1,
+  "aylis_project": 1,
   "name": "Conversa",
   "language": "rust",
+  "sdk": ".aylis/sdk",
   "main_form": "frmPrincipal",
   "forms": [
     {

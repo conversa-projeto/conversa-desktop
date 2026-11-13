@@ -22,12 +22,12 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls-no-p
 tokio = { version = "1.54", features = ["rt-multi-thread", "time"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 serde_json = "1"
-# `loopback --janela`: o vídeo recebido num VideoPlayer do Iron (FrameSink), pela junção do app até a
-# worktree iron-conversa (README, "Como compilar"); só leitura, o Iron não muda. Direct2D, como o app,
-# e os diagnósticos (IRON_SNAPSHOT) que o app só liga com a feature `dev`.
-iron-core = { path = "../../app/.iron/sdk/crates/iron-core" }
-iron-controls-base = { path = "../../app/.iron/sdk/crates/iron-controls-base" }
-iron-media = { path = "../../app/.iron/sdk/crates/iron-media" }
-iron-platform-winit = { path = "../../app/.iron/sdk/crates/iron-platform-winit", default-features = false, features = ["d2d", "diagnostics"] }
+# `loopback --janela`: o vídeo recebido num VideoPlayer do Aylis (FrameSink), pela junção do app até a
+# worktree aylis-conversa (README, "Como compilar"); só leitura, o Aylis não muda. Direct2D, como o app,
+# e os diagnósticos (AYLIS_SNAPSHOT) que o app só liga com a feature `dev`.
+aylis-core = { path = "../../app/.aylis/sdk/crates/aylis-core" }
+aylis-controls-base = { path = "../../app/.aylis/sdk/crates/aylis-controls-base" }
+aylis-media = { path = "../../app/.aylis/sdk/crates/aylis-media" }
+aylis-platform-winit = { path = "../../app/.aylis/sdk/crates/aylis-platform-winit", default-features = false, features = ["d2d", "diagnostics"] }
 
 [workspace]

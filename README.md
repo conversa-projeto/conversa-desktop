@@ -1,13 +1,14 @@
-# Conversa — cliente desktop (Rust + Iron)
+# Conversa — cliente desktop (Rust + Aylis)
 
 Cliente desktop do **Conversa**, um serviço de mensagens instantâneas aberto: conversas diretas e em grupo, anexos, chamadas de áudio e vídeo, notificações e integração com o sistema (bandeja, barra de tarefas, iniciar com o sistema). Fala com o servidor [`conversa`](https://github.com/conversa-projeto/conversa) (Bun + Elysia) e busca paridade com o cliente web [`conversa-web`](https://github.com/conversa-projeto/conversa-web), que é a referência de comportamento.
 
 > ⚠️ Este repositório é só o cliente. Ele precisa de um servidor Conversa.
 
-## Estado atual: nova base em Rust + Iron (branch `iron`)
+## Estado atual: nova base em Rust + Aylis (branch `iron`)
 
 - **Outubro de 2026:** uma auditoria concluiu que o app de abril (Delphi FMX, escrito para o antigo servidor Delphi) não funciona mais com o servidor atual, e começou uma nova base Delphi ([ADR 0001](docs/adr/0001-nova-base.md)).
 - **Novembro de 2026:** a base passou a ser **Rust**, com a interface no framework **Iron**, **Windows primeiro** (Linux e macOS depois, pelo mesmo código). A arquitetura segue a do app Android em Kotlin; o comportamento segue o web e o Kotlin ([ADR 0003](docs/adr/0003-rust-iron.md)). Todo o Delphi fica congelado, só para consulta.
+- **13 de novembro de 2026:** o Iron passou a se chamar **Aylis** (`github.com/e-rust/aylis`), e o app foi migrado para ele ([ADR 0005](docs/adr/0005-iron-virou-aylis.md)). A branch deste repositório continua `iron`.
 
 Links:
 - **Comece por:** [`docs/auditoria-2026-11/00-LEIAME.md`](docs/auditoria-2026-11/00-LEIAME.md)
@@ -25,36 +26,37 @@ Links:
 Requisitos:
 - **Windows 10 (1809+) ou 11, 64 bits.**
 - **Rust** pelo `rustup`, com as *Build Tools* do Visual Studio (MSVC, "Desenvolvimento para desktop com C++"). A versão fica no [`rust-toolchain.toml`](rust-toolchain.toml) (1.99.0): o `rustup` a instala na primeira chamada do `cargo`.
-- O **Iron**: a worktree `iron-conversa` (branch `iron-conversa`) do repositório do Iron, em `C:\Users\danie\Desktop\GIT\iron-conversa` nesta máquina (ver [`CLAUDE.md`](CLAUDE.md), "Iron"). O app chega a ela por `app/.iron/sdk`, uma junção que fica fora do git.
+- O **Aylis**: a worktree `aylis-conversa` (branch `aylis-conversa`) do repositório do Aylis, em `C:\Users\danie\Desktop\GIT\aylis-conversa` nesta máquina (ver [`CLAUDE.md`](CLAUDE.md), "Aylis"). O app chega a ela por `app/.aylis/sdk`, uma junção que fica fora do git. O `"sdk": ".aylis/sdk"` do `app/Conversa.aylisproj` faz o gerador escrever esse caminho no `Cargo.toml` sem trocar a junção.
 - **Disco:** uns 7 GB livres para o `target/` (debug, release, clippy e a feature `dev` somavam 6,2 GB em 2026-11-09). Abaixo de ~1 GB livre no C:, pare; `cargo clean` no fim de uma sessão longa.
 - Em tempo de execução: WebView2 Runtime e Media Foundation (já vêm no Windows 10/11 atualizado; nas edições "N", o *Media Feature Pack*).
 
 Primeira vez num clone limpo (PowerShell):
 
 ```powershell
-# 1. O iron-tool, compilado da própria iron-conversa: ele liga o app/.iron/sdk à pasta de onde foi compilado.
-cargo build --release -p iron-tools --manifest-path C:\Users\danie\Desktop\GIT\iron-conversa\Cargo.toml
+# 1. A worktree do Aylis (uma vez por máquina; o repositório do Aylis em C:\Users\danie\Desktop\GIT\aylis).
+git -C C:\Users\danie\Desktop\GIT\aylis worktree add ..\aylis-conversa -b aylis-conversa main
 
-# 2. Na raiz deste repositório: cria a junção app/.iron/sdk e refaz o app/rust/generated/.
-C:\Users\danie\Desktop\GIT\iron-conversa\target\release\iron-tool.exe generate app\Conversa.ironproj
-cargo fmt
+# 2. Na raiz deste repositório: a junção app/.aylis/sdk até ela, e o app/rust/generated/ de novo.
+New-Item -ItemType Junction -Path app\.aylis\sdk -Target C:\Users\danie\Desktop\GIT\aylis-conversa
+& "$env:LOCALAPPDATA\Programs\aylis\aylis-tool.exe" generate app\Conversa.aylisproj
+cargo fmt -p conversa
 ```
 
-Sem o `iron-tool`, a junção também pode ser criada à mão: `New-Item -ItemType Junction -Path app\.iron\sdk -Target C:\Users\danie\Desktop\GIT\iron-conversa`.
+O `aylis-tool` instalado com a IDE serve enquanto for da mesma versão da worktree (o `GENERATOR_VERSION` e o catálogo iguais); senão, o da própria worktree (`cargo build --release -p aylis-tools --manifest-path C:\Users\danie\Desktop\GIT\aylis-conversa\Cargo.toml`).
 
 Comandos, na raiz (os mesmos do [`CLAUDE.md`](CLAUDE.md), "Build e testes"):
 
 ```powershell
 cargo build                                            # debug: target\debug\conversa.exe
 cargo build --release                                  # target\release\conversa.exe (~10 MB)
-cargo test --workspace                                 # inclui os testes de tela sem janela (app() do Iron)
+cargo test --workspace                                 # inclui os testes de tela sem janela (app() do Aylis)
 cargo clippy --workspace --all-targets -- -D warnings
-cargo fmt --check                                      # sem --all: o --all passaria pelo Iron
+cargo fmt --check                                      # sem --all: o --all passaria pelo Aylis
 cargo deny check                                       # licenças, avisos de segurança e origens das dependências
 ```
 
-- Rodar o app: `cargo run -p conversa`. Com a IDE do Iron (inspetor, *hot reload*): `iron-tool run app\Conversa.ironproj`.
-- Depois de mudar um form ou rodar `iron-tool generate` (ou "Gerar código" na IDE): `cargo fmt`, e conferir que a linha do `iron` no `app/rust/Cargo.toml` continua apontando para `../.iron/sdk`.
+- Rodar o app: `cargo run -p conversa`. Com a IDE do Aylis (inspetor, *hot reload*): `aylis-tool run app\Conversa.aylisproj`.
+- Depois de mudar um form ou rodar `aylis-tool generate` (ou "Gerar código" na IDE): `cargo fmt -p conversa`, e conferir que a linha do `aylis` no `app/rust/Cargo.toml` continua apontando para `../.aylis/sdk`.
 - O servidor de desenvolvimento usa o certificado do **mkcert**: a CA dele precisa estar no repositório de certificados do usuário (`mkcert -install`, ou `certutil -user -addstore Root rootCA.pem` em outro PC). **Nunca** desligue a validação de certificado.
 
 Detalhes, tempos de build, as contas de teste e os limites de teste: [`docs/desenvolvimento/servidor-de-dev.md`](docs/desenvolvimento/servidor-de-dev.md).
@@ -78,9 +80,9 @@ O servidor de desenvolvimento roda em contêineres (repositório `conversa`) e r
 
 | Pasta | Conteúdo |
 |---|---|
-| `docs/auditoria-2026-11/` | Auditoria para a base Rust + Iron: contrato do servidor, mudanças desde outubro, inventário do web, auditoria do Iron, matriz de paridade, fila de trabalho, plano da nova base, pendências do servidor e do Iron |
+| `docs/auditoria-2026-11/` | Auditoria para a base Rust + Iron (hoje Aylis): contrato do servidor, mudanças desde outubro, inventário do web, auditoria do Iron, matriz de paridade, fila de trabalho, plano da nova base, pendências do servidor e do Iron/Aylis |
 | `docs/historico/` | Registro de **toda** alteração, separado por fluxo |
-| `docs/adr/` | Decisões de arquitetura (0003 e 0004 valem; 0001 e 0002 eram da base Delphi) |
+| `docs/adr/` | Decisões de arquitetura (0003, 0004 e 0005 valem; 0001 e 0002 eram da base Delphi) |
 | `docs/design/cores.md` | Paleta de cores (este app é a fonte das cores do projeto) |
 | `docs/contrato/openapi.json` | Contrato publicado pelo servidor (OpenAPI) |
 | `docs/desenvolvimento/` | Servidor de desenvolvimento, build e limites de teste |
@@ -92,7 +94,7 @@ O servidor de desenvolvimento roda em contêineres (repositório `conversa`) e r
 - [Servidor](https://github.com/conversa-projeto/conversa) — Bun + Elysia, Postgres, MinIO, MediaMTX, coturn
 - [Cliente web](https://github.com/conversa-projeto/conversa-web) — Vue (referência de comportamento)
 - [Cliente Android](https://github.com/conversa-projeto/conversa-android-kotlin) — Kotlin (modelo de arquitetura do desktop)
-- [Cliente desktop](https://github.com/conversa-projeto/conversa-desktop) — este repositório (Rust + Iron)
+- [Cliente desktop](https://github.com/conversa-projeto/conversa-desktop) — este repositório (Rust + Aylis)
 - [Cliente Windows em Delphi FMX](https://github.com/conversa-projeto/conversa-windows-fmx) — congelado, só referência (de onde veio a história deste repositório)
 
 ## 💻 Quem contribui

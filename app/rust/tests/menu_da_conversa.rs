@@ -1,6 +1,6 @@
 //! Teste da 2.12 (`TODO.md`, FC-209, CON-05): o menu da conversa pelo mouse e pelo teclado, sem
 //! janela de verdade, com o banco em memória e o servidor falso do `conversa-testes` (nada sai da
-//! máquina). O mouse e o teclado são os do Iron (`pointer_move`, `pointer_down`, `key_down`).
+//! máquina). O mouse e o teclado são os do Aylis (`pointer_move`, `pointer_down`, `key_down`).
 //!
 //! - o "Mais opções" aparece só na linha sob o mouse (também com o mouse no botão, e depois de a
 //!   lista ser preenchida de novo) e abre o menu da conversa dela;
@@ -12,6 +12,8 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use aylis::controls::VirtualList;
+use aylis::core::{ComponentId, Key, KeyEvent, Modifiers, PointF, PointerButton, PointerEvent, Ui};
 use conversa::generated::{Button, FrmConversas, FrmConversasComponents, FrmPrincipal, Icon, Label, Panel};
 use conversa_banco::Banco;
 use conversa_dados::{ConfigDoNucleo, Nucleo};
@@ -19,8 +21,6 @@ use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
 use conversa_testes::{RespostaFalsa, ServidorHttpFalso, fixtures};
-use iron::controls::VirtualList;
-use iron::core::{ComponentId, Key, KeyEvent, Modifiers, PointF, PointerButton, PointerEvent, Ui};
 
 const PRAZO: Duration = Duration::from_secs(10);
 const SENHA: &str = "senha-do-teste-do-menu";

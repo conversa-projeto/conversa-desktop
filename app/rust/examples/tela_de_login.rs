@@ -23,11 +23,11 @@ use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use aylis::core::{ComponentId, EventArgs, Ui};
 use conversa::generated::{FrmCadastro, FrmCadastroComponents, FrmLogin, FrmLoginComponents, FrmPrincipal};
 use conversa_dados::{ConfigDoNucleo, Nucleo};
 use conversa_rede::ServerConfig;
 use conversa_testes::{RespostaFalsa, ServidorHttpFalso, fixtures};
-use iron::core::{ComponentId, EventArgs, Ui};
 
 /// Quanto esperar a janela abrir (e a plataforma pôr o desenho fora da tela) antes das capturas.
 const ESPERA_PARA_ABRIR: Duration = Duration::from_millis(800);

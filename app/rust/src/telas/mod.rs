@@ -8,12 +8,12 @@
 //! - **a [`Ponte`]**, no `Data` do form, assina os canais do ViewModel e entrega à tela por
 //!   `Poster::post_to`. Quando o form é liberado, a ponte cai e as tarefas param;
 //! - **os handlers** só leem a tela e chamam o ViewModel (sem E/S). Um cálculo pesado sem rede vai
-//!   para o `iron::background`.
+//!   para o `aylis::background`.
 //!
 //! **Uma pasta por tela**, nos forms e no código (o mesmo jeito do console do Tabernáculo):
 //! - `app/forms/<tela>/*.json`: o form da tela e os frames dela. Na raiz fica só a casca, o
 //!   `principal.json`; os forms dos componentes base ficam em `forms/componentes/`;
-//! - `src/forms/<form>.rs`: só o `Data` e os handlers. O Iron exige o lugar (um arquivo por form,
+//! - `src/forms/<form>.rs`: só o `Data` e os handlers. O Aylis exige o lugar (um arquivo por form,
 //!   com o nome do `.json`, que por isso não se repete entre as pastas);
 //! - `src/telas/<tela>/mod.rs`: as regras e o ViewModel, sem mexer nos componentes;
 //! - `src/telas/<tela>/ligacao.rs`: o que mexe nos componentes do form (mostrar o estado, abrir,
@@ -35,8 +35,8 @@ pub mod servidor;
 pub use estado::EstadoDaTela;
 pub use ponte::Ponte;
 
+use aylis::core::Ui;
 use conversa_dados::Nucleo;
-use iron::core::Ui;
 
 /// O núcleo guardado no `Ui` (um por `Ui`, não um global do processo): o [`crate::app_com`] põe,
 /// as telas leem com [`nucleo`].

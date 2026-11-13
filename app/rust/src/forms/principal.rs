@@ -19,7 +19,7 @@
 //! A bandeja (TODO 0.5): o que ela faz de verdade (fechar para a bandeja, contador) é a 2.19.
 
 #[allow(unused_imports)]
-use iron::prelude::*;
+use aylis::prelude::*;
 
 use crate::generated::FrmPrincipal;
 use crate::telas::principal::ligacao::{self, MENU_ABRIR, MENU_SAIR};

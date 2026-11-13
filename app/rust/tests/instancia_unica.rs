@@ -34,7 +34,7 @@ fn nome_novo() -> String {
     )
 }
 
-/// O laço de mensagens desta thread (o da primeira instância; no app, o do Iron).
+/// O laço de mensagens desta thread (o da primeira instância; no app, o do Aylis).
 fn atender_mensagens() {
     let mut msg = MSG::default();
     // SAFETY: o laço de sempre, nesta thread, sem esperar.
@@ -114,7 +114,7 @@ fn abrir_duas_vezes_repassa_a_primeira_e_sai_sem_montar_o_nucleo() {
         "{registro}"
     );
     assert!(!registro.contains("núcleo montado"), "nem o núcleo: {registro}");
-    assert!(!registro.contains("o app fechou"), "o Iron não rodou: {registro}");
+    assert!(!registro.contains("o app fechou"), "o Aylis não rodou: {registro}");
     assert!(
         !registro.contains("conversa://"),
         "os argumentos não vão para o registro: {registro}"

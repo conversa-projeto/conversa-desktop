@@ -1,5 +1,5 @@
-# Mídia (≈ `:core:media` do Kotlin): gravador e player de áudio, vídeo, sobre o iron-media. Usa o
-# `conversa-dados`; do Iron, só o `iron-media` (doc 07 §2; o teste do crate confere).
+# Mídia (≈ `:core:media` do Kotlin): gravador e player de áudio, vídeo, sobre o aylis-media. Usa o
+# `conversa-dados`; do Aylis, só o `aylis-media` (doc 07 §2; o teste do crate confere).
 [package]
 name = "conversa-midia"
 version.workspace = true

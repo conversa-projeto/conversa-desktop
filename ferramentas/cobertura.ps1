@@ -100,9 +100,9 @@ try {
     foreach ($Executavel in ($Executaveis | Select-Object -Skip 1)) {
         $Objetos += @('--object', $Executavel)
     }
-    # Só os fontes do núcleo: fora as dependências, o Rust, o Iron, o apoio de teste e os `tests/`.
+    # Só os fontes do núcleo: fora as dependências, o Rust, o Aylis, o apoio de teste e os `tests/`.
     # As duas barras: os fontes do Rust chegam com o caminho misturado (`lib\rustlib/src/...`).
-    $Ignorar = '([\\/]cargo[\\/]registry[\\/]|[\\/]rustc[\\/]|[\\/]rustlib[\\/]|iron-conversa|[\\/]conversa-testes[\\/]|[\\/]tests[\\/]|[\\/]examples[\\/]|[\\/]app[\\/])'
+    $Ignorar = '([\\/]cargo[\\/]registry[\\/]|[\\/]rustc[\\/]|[\\/]rustlib[\\/]|aylis-conversa|[\\/]conversa-testes[\\/]|[\\/]tests[\\/]|[\\/]examples[\\/]|[\\/]app[\\/])'
 
     Write-Host "== Cobertura ($($Executaveis.Count) executáveis de teste)" -ForegroundColor Cyan
     & $Cov report --instr-profile $Dados --ignore-filename-regex $Ignorar @Objetos

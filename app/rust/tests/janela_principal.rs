@@ -1,8 +1,8 @@
-//! Protótipo P1 (TODO 0.5): a janela principal sem janela de verdade (`app()` do Iron).
+//! Protótipo P1 (TODO 0.5): a janela principal sem janela de verdade (`app()` do Aylis).
 //! A paleta do projeto vale no tema, a bandeja tem o menu e a volta de outra thread à tela
 //! (`Poster::post_to`, a regra do CLAUDE.md para rede e disco) chega ao form.
 
-use iron::core::{Color, EventArgs, PropValue, Ui};
+use aylis::core::{Color, EventArgs, PropValue, Ui};
 
 fn cor(hex: &str) -> Color {
     Color::from_hex(hex).expect("hex válido")

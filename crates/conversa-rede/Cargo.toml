@@ -16,7 +16,7 @@ bytes.workspace = true
 futures-core.workspace = true
 # O `Stream` e o `Sink` do WebSocket (TODO 1.14).
 futures-util = { workspace = true, features = ["sink"] }
-# TLS (TODO 1.7, FC-106; doc 07 D10): o `rustls` com o `ring` (o mesmo do Iron) e o verificador do
+# TLS (TODO 1.7, FC-106; doc 07 D10): o `rustls` com o `ring` (o mesmo do Aylis) e o verificador do
 # sistema, que confia na CA do mkcert instalada no repositório do usuário. Um `ClientConfig` só
 # para o REST e o WebSocket. O `stream` do `reqwest` é o upload em partes (TODO 1.8).
 reqwest = { workspace = true, features = ["rustls-no-provider", "stream"] }

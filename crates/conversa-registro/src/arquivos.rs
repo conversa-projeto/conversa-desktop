@@ -46,7 +46,7 @@ pub fn fuso_local(momento: OffsetDateTime) -> UtcOffset {
     UtcOffset::local_offset_at(momento).unwrap_or(UtcOffset::UTC)
 }
 
-/// Os arquivos do registro, um por dia em `pasta` (`AAAA-MM-DD.log`), sem nada do Iron
+/// Os arquivos do registro, um por dia em `pasta` (`AAAA-MM-DD.log`), sem nada do Aylis
 /// (≈ `ArquivosDoRegistro` do Kotlin). Guarda os últimos [`Limites::dias`], contando hoje; um dia
 /// passa para a parte seguinte ao chegar em [`Limites::arquivo`], e o total nunca passa de
 /// [`Limites::total`] (sai o mais antigo, nunca o aberto).

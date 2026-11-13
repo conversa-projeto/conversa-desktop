@@ -1,6 +1,6 @@
 //! Teste da 2.10 (`TODO.md`, FC-207, CON-03): fixar, desafixar e arrastar as fixadas na lista,
 //! sem janela de verdade, com o banco em memória e o servidor falso do `conversa-testes` (nada
-//! sai da máquina). O mouse é o do Iron (`pointer_down`, `pointer_move`, `pointer_up`).
+//! sai da máquina). O mouse é o do Aylis (`pointer_down`, `pointer_move`, `pointer_up`).
 //!
 //! - o clique direito abre o menu com "Fixar" ou "Desafixar", conforme a conversa; a escolha
 //!   muda a lista e manda a lista inteira das fixadas;
@@ -14,6 +14,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use aylis::controls::VirtualList;
+use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, PointF, PointerButton, PointerEvent, Ui};
 use conversa::generated::{Edit, FrmConversas, FrmConversasComponents, FrmPrincipal, Icon, Label, Layout, Panel};
 use conversa_banco::Banco;
 use conversa_dados::{ConfigDoNucleo, Nucleo};
@@ -21,8 +23,6 @@ use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
 use conversa_testes::{RespostaFalsa, ServidorHttpFalso, fixtures};
-use iron::controls::VirtualList;
-use iron::core::{ComponentId, EventArgs, Key, KeyEvent, PointF, PointerButton, PointerEvent, Ui};
 
 const PRAZO: Duration = Duration::from_secs(10);
 const SENHA: &str = "senha-do-teste-das-fixadas";

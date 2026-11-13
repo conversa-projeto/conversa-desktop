@@ -48,7 +48,7 @@ pub struct FrmConversas {
     pub pnlLinhaAntes: Panel,
     pub pnlSoltarDepois: Panel,
     pub pnlLinhaDepois: Panel,
-    pub data: super::conversas::Data,
+    pub data: super::conversas_conversas::Data,
 }
 
 /// Os componentes do frmConversas sem o estado, para o código fora dos handlers
@@ -223,21 +223,25 @@ impl FrmConversas {
 
     /// Cria o frmConversas (ou devolve o que já está criado, como o `CreateForm`); mostrar é com
     /// `ui.show`.
-    pub fn create(ui: &mut Ui) -> Result<ComponentId, iron::prelude::Error> {
+    pub fn create(ui: &mut Ui) -> Result<ComponentId, aylis::prelude::Error> {
         ui.create_form("frmConversas")
     }
 
     /// Cria mais um frmConversas dentro de `parent` (uma linha, um cartão: cada um com a sua
     /// instância e os handlers falando com ela) e devolve os componentes dele. O nome
     /// segue livre no form de `parent` (`frmConversas`, `frmConversas2`...).
-    pub fn create_in(ui: &mut Ui, parent: ComponentId) -> Result<FrmConversasComponents, iron::prelude::Error> {
+    pub fn create_in(ui: &mut Ui, parent: ComponentId) -> Result<FrmConversasComponents, aylis::prelude::Error> {
         let root = ui.create_form_instance("frmConversas")?;
         let name = ui.free_name_in(parent, "frmConversas");
         if let Err(e) = ui.set_name(root, &name).and_then(|_| ui.set_parent(root, Some(parent))) {
             ui.free(root);
             return Err(e);
         }
-        ui.form_components(root).ok_or(iron::prelude::Error::InvalidId)
+        // Como o componente Frame: sem `fill` próprio, transparente (G05).
+        if matches!(ui.get_prop(root, "fill"), Ok(aylis::prelude::PropValue::Null)) {
+            let _ = ui.set_prop(root, "fill", aylis::prelude::Color::TRANSPARENT);
+        }
+        ui.form_components(root).ok_or(aylis::prelude::Error::InvalidId)
     }
 
     /// Os componentes de uma instância do frmConversas (a raiz dela: o `form.id` de um

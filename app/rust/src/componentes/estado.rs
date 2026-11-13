@@ -4,7 +4,7 @@
 //! O painel é o `frmEstado` (`forms/componentes/estado.json`), embutido na tela num `Panel` próprio
 //! (`FrmEstado::create_in`), com:
 //! - o `ProgressCircle` girando e o texto, no Carregando;
-//! - o `EmptyState` do Iron no Vazio e no Erro; o do Erro tem o "Tentar de novo" quando a tela
+//! - o `EmptyState` do Aylis no Vazio e no Erro; o do Erro tem o "Tentar de novo" quando a tela
 //!   sabe tentar.
 //!
 //! A tela chama [`PainelDeEstado::mostrar`] com o [`EstadoDaTela`] que chega pela ponte: com
@@ -12,7 +12,7 @@
 
 use std::rc::Rc;
 
-use iron::core::{ComponentId, Ui};
+use aylis::core::{ComponentId, Ui};
 
 use crate::generated::{FrmEstado, FrmEstadoComponents};
 use crate::telas::EstadoDaTela;
@@ -28,7 +28,7 @@ pub struct TextosDoEstado {
     pub vazio: String,
     /// A segunda linha do vazio; pode ficar vazia.
     pub vazio_descricao: String,
-    /// O ícone do vazio (os do Iron: `chat`, `search`, `folder`, `phone`...).
+    /// O ícone do vazio (os do Aylis: `chat`, `search`, `folder`, `phone`...).
     pub icone_vazio: String,
     /// O título do erro, com a mensagem embaixo. Vazio, a mensagem é o título, como no Kotlin. Na
     /// tela estreita, um título curto: o título do `EmptyState` não quebra linha (o texto quebra;
@@ -39,8 +39,8 @@ pub struct TextosDoEstado {
 impl Default for TextosDoEstado {
     fn default() -> Self {
         Self {
-            carregando: iron::tr("Carregando..."),
-            vazio: iron::tr("Nada por aqui"),
+            carregando: aylis::tr("Carregando..."),
+            vazio: aylis::tr("Nada por aqui"),
             vazio_descricao: String::new(),
             icone_vazio: "chat".into(),
             erro: String::new(),
@@ -56,11 +56,11 @@ pub struct PainelDeEstado {
 
 impl PainelDeEstado {
     /// Põe um `frmEstado` dentro de `pai`, ocupando tudo, no Carregando.
-    pub fn embutir(ui: &mut Ui, pai: ComponentId) -> Result<Self, iron::Error> {
+    pub fn embutir(ui: &mut Ui, pai: ComponentId) -> Result<Self, aylis::Error> {
         let c = FrmEstado::create_in(ui, pai)?;
         c.form.set_align(ui, "client");
         let painel = Self { c };
-        painel.carregando(ui, &iron::tr("Carregando..."));
+        painel.carregando(ui, &aylis::tr("Carregando..."));
         Ok(painel)
     }
 
@@ -104,7 +104,7 @@ impl PainelDeEstado {
         self.c.estErro.set_title(ui, titulo);
         self.c.estErro.set_text(ui, texto);
         let acao = if tentar_de_novo.is_some() {
-            iron::tr("Tentar de novo")
+            aylis::tr("Tentar de novo")
         } else {
             String::new()
         };

@@ -1,4 +1,4 @@
-//! Conversa: o ponto de entrada do desktop. Gerado pela IDE do Iron (pode editar).
+//! Conversa: o ponto de entrada do desktop. Gerado pela IDE do Aylis (pode editar).
 // Sem console no Windows quando publicado (em desenvolvimento, a saída vai para a IDE).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -14,7 +14,7 @@ const ESPERA_NO_FIM: Duration = Duration::from_secs(2);
 
 /// A ordem do começo (doc 07 D7, TODO 1.5, 1.17 e 1.18): o registro; o AppUserModelID e a
 /// instância única (a segunda instância repassa e sai aqui, antes do núcleo: nunca dois sockets);
-/// o `tokio`, o núcleo, os eventos do sistema e, por último, o Iron na thread principal. No fim,
+/// o `tokio`, o núcleo, os eventos do sistema e, por último, o Aylis na thread principal. No fim,
 /// o contrário.
 fn main() -> ExitCode {
     // O registro antes de tudo: o que der errado daqui em diante fica no arquivo.
@@ -71,7 +71,7 @@ fn repassar(outra: &OutraInstancia) -> ExitCode {
     }
 }
 
-/// A primeira instância: a janela de mensagens dela (`instancia`) é atendida pelo laço do Iron,
+/// A primeira instância: a janela de mensagens dela (`instancia`) é atendida pelo laço do Aylis,
 /// nesta mesma thread, e o pedido de outra instância volta à tela pelo `Poster`.
 fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> ExitCode {
     // O tokio nas threads dele: rede, disco e o que espera nunca rodam na thread da tela.

@@ -60,4 +60,13 @@ impl TrayIcon {
     pub fn set_menu_theme(self, ui: &mut Ui, value: impl Into<String>) {
         handles::write(ui, self.id, "menu_theme", Into::<String>::into(value))
     }
+    pub fn popup_menu(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "popup_menu"))
+    }
+    pub fn set_popup_menu(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "popup_menu", Into::<String>::into(value))
+    }
+    pub fn show_balloon(self, ui: &mut Ui, title: &str, text: &str) -> Result<(), String> {
+        handles::try_call(ui, self.id, "show_balloon", &[PropValue::String(title.to_string()), PropValue::String(text.to_string())]).map(|_| ())
+    }
 }

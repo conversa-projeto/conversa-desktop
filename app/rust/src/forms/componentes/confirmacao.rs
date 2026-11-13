@@ -5,7 +5,7 @@
 //! botões fecham pelo `modal_result` (`ok`, `cancel`), e aqui fica só o Esc.
 
 #[allow(unused_imports)]
-use iron::prelude::*;
+use aylis::prelude::*;
 
 use crate::generated::FrmConfirmacao;
 

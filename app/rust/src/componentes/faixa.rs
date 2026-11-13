@@ -1,14 +1,14 @@
 //! A faixa de aviso não modal (GER-01; W `App.vue`, o `erro` no topo com ×; K `AvisosGlobais.kt`).
 //!
-//! É o `Banner` do Iron que a tela põe no topo (`align: top`, `closable`, escondido no
+//! É o `Banner` do Aylis que a tela põe no topo (`align: top`, `closable`, escondido no
 //! começo). As cores vêm da paleta: na variante `danger`, o `erro` na faixa e no ícone e o
-//! `danger_soft` (o `erro` a 10 %) no fundo (`docs/design/cores.md` §7.8). O `Snackbar` do Iron
+//! `danger_soft` (o `erro` a 10 %) no fundo (`docs/design/cores.md` §7.8). O `Snackbar` do Aylis
 //! ficou de fora porque tem as cores dele, fora da paleta.
 //!
 //! Como no web, a faixa fica até a pessoa fechar no ×, e uma mensagem nova toma o lugar da
 //! anterior.
 
-use iron::core::Ui;
+use aylis::core::Ui;
 
 use crate::generated::Banner;
 

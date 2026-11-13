@@ -23,7 +23,7 @@ pub struct FrmCriarGrupo {
     pub chkMembro: CheckBox,
     pub lytAvatarMembro: Layout,
     pub lblMembro: Label,
-    pub data: super::criar_grupo::Data,
+    pub data: super::criar_grupo_criar_grupo::Data,
 }
 
 /// Os componentes do frmCriarGrupo sem o estado, para o código fora dos handlers
@@ -123,21 +123,25 @@ impl FrmCriarGrupo {
 
     /// Cria o frmCriarGrupo (ou devolve o que já está criado, como o `CreateForm`); mostrar é com
     /// `ui.show`.
-    pub fn create(ui: &mut Ui) -> Result<ComponentId, iron::prelude::Error> {
+    pub fn create(ui: &mut Ui) -> Result<ComponentId, aylis::prelude::Error> {
         ui.create_form("frmCriarGrupo")
     }
 
     /// Cria mais um frmCriarGrupo dentro de `parent` (uma linha, um cartão: cada um com a sua
     /// instância e os handlers falando com ela) e devolve os componentes dele. O nome
     /// segue livre no form de `parent` (`frmCriarGrupo`, `frmCriarGrupo2`...).
-    pub fn create_in(ui: &mut Ui, parent: ComponentId) -> Result<FrmCriarGrupoComponents, iron::prelude::Error> {
+    pub fn create_in(ui: &mut Ui, parent: ComponentId) -> Result<FrmCriarGrupoComponents, aylis::prelude::Error> {
         let root = ui.create_form_instance("frmCriarGrupo")?;
         let name = ui.free_name_in(parent, "frmCriarGrupo");
         if let Err(e) = ui.set_name(root, &name).and_then(|_| ui.set_parent(root, Some(parent))) {
             ui.free(root);
             return Err(e);
         }
-        ui.form_components(root).ok_or(iron::prelude::Error::InvalidId)
+        // Como o componente Frame: sem `fill` próprio, transparente (G05).
+        if matches!(ui.get_prop(root, "fill"), Ok(aylis::prelude::PropValue::Null)) {
+            let _ = ui.set_prop(root, "fill", aylis::prelude::Color::TRANSPARENT);
+        }
+        ui.form_components(root).ok_or(aylis::prelude::Error::InvalidId)
     }
 
     /// Os componentes de uma instância do frmCriarGrupo (a raiz dela: o `form.id` de um

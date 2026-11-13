@@ -1,4 +1,4 @@
-# Workspace do cliente desktop do Conversa (Rust + Iron). Estrutura e regras de dependência:
+# Workspace do cliente desktop do Conversa (Rust + Aylis). Estrutura e regras de dependência:
 # docs/auditoria-2026-11/07-plano-nova-base.md §2.
 [workspace]
 resolver = "3"
@@ -20,11 +20,11 @@ members = [
     "ferramentas/prototipo-rede",
     "ferramentas/prototipo-audio",
 ]
-# A junção app/.iron/sdk (até a worktree iron-conversa) fica dentro desta pasta: sem o `exclude`, o
-# cargo toma os crates do Iron por membros (e o `--workspace` testaria e lintaria o Iron).
+# A junção app/.aylis/sdk (até a worktree aylis-conversa) fica dentro desta pasta: sem o `exclude`, o
+# cargo toma os crates do Aylis por membros (e o `--workspace` testaria e lintaria o Aylis).
 # O protótipo P3 (libwebrtc da LiveKit: binário de 109 MB e C++) fica fora, com Cargo.lock e target/
 # próprios, para o `--workspace` do dia a dia não baixar nem compilar a libwebrtc.
-exclude = ["app/.iron", "ferramentas/prototipo-midia"]
+exclude = ["app/.aylis", "ferramentas/prototipo-midia"]
 
 [workspace.package]
 version = "0.1.0"
@@ -83,8 +83,8 @@ windows = "0.62"
 # Só o registro de camadas: a formatação e o filtro são os do conversa-registro (com o Sigilo).
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
 
-# Os perfis valem também para o Iron, que entra por caminho (worktree iron-conversa): copiados do
-# Cargo.toml do Iron, para a tela acompanhar o monitor no modo de desenvolvimento.
+# Os perfis valem também para o Aylis, que entra por caminho (worktree aylis-conversa): copiados do
+# Cargo.toml do Aylis, para a tela acompanhar o monitor no modo de desenvolvimento.
 
 # O código do app só com as linhas (backtrace com arquivo e linha, passo a passo por linha).
 [profile.dev]
@@ -96,24 +96,24 @@ debug = "line-tables-only"
 debug = false
 opt-level = 2
 
-# O que pinta cada quadro no Iron: otimização leve, que ainda deixa o passo a passo por linha.
-[profile.dev.package.iron-core]
+# O que pinta cada quadro no Aylis: otimização leve, que ainda deixa o passo a passo por linha.
+[profile.dev.package.aylis-core]
 opt-level = 1
-[profile.dev.package.iron-controls]
+[profile.dev.package.aylis-controls]
 opt-level = 1
-[profile.dev.package.iron-controls-base]
+[profile.dev.package.aylis-controls-base]
 opt-level = 1
-[profile.dev.package.iron-controls-charts]
+[profile.dev.package.aylis-controls-charts]
 opt-level = 1
-[profile.dev.package.iron-controls-device]
+[profile.dev.package.aylis-controls-device]
 opt-level = 1
-[profile.dev.package.iron-controls-editors]
+[profile.dev.package.aylis-controls-editors]
 opt-level = 1
-[profile.dev.package.iron-controls-industrial]
+[profile.dev.package.aylis-controls-industrial]
 opt-level = 1
-[profile.dev.package.iron-skia]
+[profile.dev.package.aylis-skia]
 opt-level = 1
-[profile.dev.package.iron-d2d]
+[profile.dev.package.aylis-d2d]
 opt-level = 1
-[profile.dev.package.iron-platform-winit]
+[profile.dev.package.aylis-platform-winit]
 opt-level = 1

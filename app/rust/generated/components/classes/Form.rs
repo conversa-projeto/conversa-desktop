@@ -30,6 +30,12 @@ impl Form {
     pub fn set_border_style(self, ui: &mut Ui, value: impl Into<String>) {
         handles::write(ui, self.id, "border_style", Into::<String>::into(value))
     }
+    pub fn window_corners(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "window_corners"))
+    }
+    pub fn set_window_corners(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "window_corners", Into::<String>::into(value))
+    }
     pub fn window_state(self, ui: &Ui) -> String {
         handles::text(ui, handles::read(ui, self.id, "window_state"))
     }
@@ -132,6 +138,42 @@ impl Form {
     pub fn set_remember_placement(self, ui: &mut Ui, value: bool) {
         handles::write(ui, self.id, "remember_placement", value)
     }
+    pub fn gpu(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "gpu"))
+    }
+    pub fn set_gpu(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "gpu", Into::<String>::into(value))
+    }
+    pub fn activate_on_show(self, ui: &Ui) -> bool {
+        handles::read(ui, self.id, "activate_on_show").and_then(|v| v.to_bool().ok()).unwrap_or_default()
+    }
+    pub fn set_activate_on_show(self, ui: &mut Ui, value: bool) {
+        handles::write(ui, self.id, "activate_on_show", value)
+    }
+    pub fn close_action(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "close_action"))
+    }
+    pub fn set_close_action(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "close_action", Into::<String>::into(value))
+    }
+    pub fn frame_rate(self, ui: &Ui) -> f64 {
+        handles::read(ui, self.id, "frame_rate").and_then(|v| v.to_f64().ok()).unwrap_or_default()
+    }
+    pub fn set_frame_rate(self, ui: &mut Ui, value: f64) {
+        handles::write(ui, self.id, "frame_rate", value)
+    }
+    pub fn client_width(self, ui: &Ui) -> f64 {
+        handles::read(ui, self.id, "client_width").and_then(|v| v.to_f64().ok()).unwrap_or_default()
+    }
+    pub fn set_client_width(self, ui: &mut Ui, value: f64) {
+        handles::write(ui, self.id, "client_width", value)
+    }
+    pub fn client_height(self, ui: &Ui) -> f64 {
+        handles::read(ui, self.id, "client_height").and_then(|v| v.to_f64().ok()).unwrap_or_default()
+    }
+    pub fn set_client_height(self, ui: &mut Ui, value: f64) {
+        handles::write(ui, self.id, "client_height", value)
+    }
     pub fn left(self, ui: &Ui) -> f64 {
         handles::read(ui, self.id, "left").and_then(|v| v.to_f64().ok()).unwrap_or_default()
     }
@@ -162,6 +204,24 @@ impl Form {
     pub fn set_align(self, ui: &mut Ui, value: impl Into<String>) {
         handles::write(ui, self.id, "align", Into::<String>::into(value))
     }
+    pub fn anchors(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "anchors"))
+    }
+    pub fn set_anchors(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "anchors", Into::<String>::into(value))
+    }
+    pub fn margins(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "margins"))
+    }
+    pub fn set_margins(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "margins", Into::<String>::into(value))
+    }
+    pub fn padding(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "padding"))
+    }
+    pub fn set_padding(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "padding", Into::<String>::into(value))
+    }
     pub fn visible(self, ui: &Ui) -> bool {
         handles::read(ui, self.id, "visible").and_then(|v| v.to_bool().ok()).unwrap_or_default()
     }
@@ -185,6 +245,18 @@ impl Form {
     }
     pub fn set_clip_children(self, ui: &mut Ui, value: bool) {
         handles::write(ui, self.id, "clip_children", value)
+    }
+    pub fn inherit_state(self, ui: &Ui) -> bool {
+        handles::read(ui, self.id, "inherit_state").and_then(|v| v.to_bool().ok()).unwrap_or_default()
+    }
+    pub fn set_inherit_state(self, ui: &mut Ui, value: bool) {
+        handles::write(ui, self.id, "inherit_state", value)
+    }
+    pub fn translate(self, ui: &Ui) -> bool {
+        handles::read(ui, self.id, "translate").and_then(|v| v.to_bool().ok()).unwrap_or_default()
+    }
+    pub fn set_translate(self, ui: &mut Ui, value: bool) {
+        handles::write(ui, self.id, "translate", value)
     }
     pub fn captures_wheel(self, ui: &Ui) -> bool {
         handles::read(ui, self.id, "captures_wheel").and_then(|v| v.to_bool().ok()).unwrap_or_default()
@@ -324,6 +396,30 @@ impl Form {
     pub fn set_column_span(self, ui: &mut Ui, value: i64) {
         handles::write(ui, self.id, "column_span", value)
     }
+    pub fn grid_row(self, ui: &Ui) -> i64 {
+        handles::read(ui, self.id, "grid_row").and_then(|v| v.to_i64().ok()).unwrap_or_default()
+    }
+    pub fn set_grid_row(self, ui: &mut Ui, value: i64) {
+        handles::write(ui, self.id, "grid_row", value)
+    }
+    pub fn grid_column(self, ui: &Ui) -> i64 {
+        handles::read(ui, self.id, "grid_column").and_then(|v| v.to_i64().ok()).unwrap_or_default()
+    }
+    pub fn set_grid_column(self, ui: &mut Ui, value: i64) {
+        handles::write(ui, self.id, "grid_column", value)
+    }
+    pub fn row_span(self, ui: &Ui) -> i64 {
+        handles::read(ui, self.id, "row_span").and_then(|v| v.to_i64().ok()).unwrap_or_default()
+    }
+    pub fn set_row_span(self, ui: &mut Ui, value: i64) {
+        handles::write(ui, self.id, "row_span", value)
+    }
+    pub fn grow(self, ui: &Ui) -> f64 {
+        handles::read(ui, self.id, "grow").and_then(|v| v.to_f64().ok()).unwrap_or_default()
+    }
+    pub fn set_grow(self, ui: &mut Ui, value: f64) {
+        handles::write(ui, self.id, "grow", value)
+    }
     pub fn shadow(self, ui: &Ui) -> String {
         handles::text(ui, handles::read(ui, self.id, "shadow"))
     }
@@ -432,6 +528,18 @@ impl Form {
     pub fn set_tag(self, ui: &mut Ui, value: i64) {
         handles::write(ui, self.id, "tag", value)
     }
+    pub fn tag_string(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "tag_string"))
+    }
+    pub fn set_tag_string(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "tag_string", Into::<String>::into(value))
+    }
+    pub fn accessible_name(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "accessible_name"))
+    }
+    pub fn set_accessible_name(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "accessible_name", Into::<String>::into(value))
+    }
     pub fn popup_menu(self, ui: &Ui) -> String {
         handles::text(ui, handles::read(ui, self.id, "popup_menu"))
     }
@@ -440,6 +548,14 @@ impl Form {
     }
     pub fn move_to_monitor(self, ui: &mut Ui, monitor: i64) -> Result<(), String> {
         handles::try_call(ui, self.id, "move_to_monitor", &[monitor.into()]).map(|_| ())
+    }
+    pub fn gpu_adapter(self, ui: &mut Ui) -> Result<String, String> {
+        let v = handles::try_call(ui, self.id, "gpu_adapter", &[])?;
+        Ok(handles::text(ui, Some(v)))
+    }
+    pub fn gpu_adapters(self, ui: &mut Ui) -> Result<String, String> {
+        let v = handles::try_call(ui, self.id, "gpu_adapters", &[])?;
+        Ok(handles::text(ui, Some(v)))
     }
     pub fn show(self, ui: &mut Ui) {
         let _ = ui.show(self.id);

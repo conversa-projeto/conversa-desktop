@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use iron::core::{ComponentId, Poster, Ui};
+use aylis::core::{ComponentId, Poster, Ui};
 use tokio::runtime::Handle;
 use tokio::sync::broadcast::error::RecvError;
 use tokio::sync::{broadcast, watch};
@@ -11,12 +11,12 @@ use tokio::task::AbortHandle;
 /// espera o canal e entrega à tela por `Poster::post_to(form, …)`, a única volta à tela (o `Ui` não
 /// é `Send`).
 ///
-/// **Fica no `Data` do form.** Quando o Iron libera o form (`ui.free`), a instância e o `Data`
+/// **Fica no `Data` do form.** Quando o Aylis libera o form (`ui.free`), a instância e o `Data`
 /// caem, e o `Drop` daqui encerra as tarefas. Uma entrega que já estava na fila da tela quando o
-/// form saiu é descartada pelo `post_to`. O `post_to` do Iron não avisa quem postou que descartou
+/// form saiu é descartada pelo `post_to`. O `post_to` do Aylis não avisa quem postou que descartou
 /// (não devolve nada): quem encerra a tarefa é o `Drop`, não a entrega.
 ///
-/// Fechar um form não o libera no Iron (o `close` só esconde). O form que deve parar ao fechar
+/// Fechar um form não o libera no Aylis (o `close` só esconde). O form que deve parar ao fechar
 /// chama `ui.free` no `on_close`, como o `frmExemplo`. O principal, que fecha para a bandeja,
 /// continua recebendo.
 pub struct Ponte {

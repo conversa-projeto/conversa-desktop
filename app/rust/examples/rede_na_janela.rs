@@ -12,7 +12,7 @@
 //! cargo run -p conversa --example rede_na_janela -- --fechar-em 5  # fecha 5 s depois do resultado
 //! ```
 //!
-//! `CONVERSA_SERVIDOR` (padrão `https://localhost`). Com a feature `dev`, `IRON_SNAPSHOT=<pasta>`
+//! `CONVERSA_SERVIDOR` (padrão `https://localhost`). Com a feature `dev`, `AYLIS_SNAPSHOT=<pasta>`
 //! grava o último quadro da janela em `<pasta>/frmPrincipal.png`.
 
 use std::error::Error;

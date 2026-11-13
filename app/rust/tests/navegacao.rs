@@ -2,13 +2,13 @@
 //! seção (pelo clique e pelo teclado), o Chat tem a lista e a conversa lado a lado, e a janela
 //! estreita estreita a lista sem apertar a conversa.
 
+use aylis::core::{ComponentId, Key, KeyEvent, PointF, PointerEvent, RectF, Ui};
 use conversa::generated::{Button, FrmPrincipal, FrmPrincipalComponents};
 use conversa::telas::principal::ligacao::{mostrar_atividades, mostrar_secao, secao_atual};
 use conversa::telas::principal::{self as regras, Secao, colunas};
-use iron::core::{ComponentId, Key, KeyEvent, PointF, PointerEvent, RectF, Ui};
 
 struct Janela {
-    app: iron::Application,
+    app: aylis::Application,
     c: FrmPrincipalComponents,
 }
 

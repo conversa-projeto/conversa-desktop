@@ -2,7 +2,7 @@
 //! `components/DialogoConfirmacao.vue`): a confirmação, com a variante perigo, e o aviso só com
 //! "OK".
 //!
-//! O form é o `frmConfirmacao` do projeto, e não a caixa de mensagem do Iron (`confirm`,
+//! O form é o `frmConfirmacao` do projeto, e não a caixa de mensagem do Aylis (`confirm`,
 //! `MessageDialog`), que no `db6f961`:
 //! - não fecha com o Esc (só pelo X da janela);
 //! - na variante perigo, põe o foco no botão vermelho, e o Enter confirmaria a exclusão;
@@ -18,7 +18,7 @@
 //! - o Esc e o X cancelam, e o Enter aciona o botão com foco;
 //! - um diálogo novo responde "não" ao que estava aberto.
 
-use iron::core::{ComponentId, ModalResult, TextStyle, Ui};
+use aylis::core::{ComponentId, ModalResult, TextStyle, Ui};
 
 use crate::generated::FrmConfirmacao;
 
@@ -51,8 +51,8 @@ impl Confirmacao {
         Self {
             titulo: titulo.into(),
             mensagem: mensagem.into(),
-            confirmar: iron::tr("OK"),
-            cancelar: iron::tr("Cancelar"),
+            confirmar: aylis::tr("OK"),
+            cancelar: aylis::tr("Cancelar"),
             perigo: false,
         }
     }
@@ -93,7 +93,7 @@ pub fn confirmar(
     ui: &mut Ui,
     confirmacao: Confirmacao,
     responder: impl FnOnce(&mut Ui, bool) + 'static,
-) -> Result<ComponentId, iron::Error> {
+) -> Result<ComponentId, aylis::Error> {
     abrir(ui, confirmacao, false, Box::new(responder))
 }
 
@@ -104,14 +104,14 @@ pub fn avisar(
     titulo: impl Into<String>,
     mensagem: impl Into<String>,
     ao_fechar: impl FnOnce(&mut Ui) + 'static,
-) -> Result<ComponentId, iron::Error> {
+) -> Result<ComponentId, aylis::Error> {
     let aviso = Confirmacao::new(titulo, mensagem);
     abrir(ui, aviso, true, Box::new(move |ui, _| ao_fechar(ui)))
 }
 
 type Resposta = Box<dyn FnOnce(&mut Ui, bool)>;
 
-fn abrir(ui: &mut Ui, dialogo: Confirmacao, so_aviso: bool, responder: Resposta) -> Result<ComponentId, iron::Error> {
+fn abrir(ui: &mut Ui, dialogo: Confirmacao, so_aviso: bool, responder: Resposta) -> Result<ComponentId, aylis::Error> {
     // Um diálogo novo responde "não" ao anterior (GER-03).
     if let Some(anterior) = aberto(ui) {
         ui.set_modal_result(anterior, ModalResult::Cancel);
@@ -119,7 +119,7 @@ fn abrir(ui: &mut Ui, dialogo: Confirmacao, so_aviso: bool, responder: Resposta)
     let form = ui.create_form_instance("frmConfirmacao")?;
     let Some(c) = FrmConfirmacao::components_of(ui, form) else {
         ui.free(form);
-        return Err(iron::tr("O diálogo de confirmação não abriu.").into());
+        return Err(aylis::tr("O diálogo de confirmação não abriu.").into());
     };
     c.lblTitulo.set_text(ui, dialogo.titulo.as_str());
     c.lblMensagem.set_text(ui, dialogo.mensagem.as_str());

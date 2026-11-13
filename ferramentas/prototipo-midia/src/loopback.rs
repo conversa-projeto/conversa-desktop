@@ -2,7 +2,7 @@
 //! um degradê cinza, 640×360 a 15 quadros/s) e assiste o mesmo caminho por WHEP, as duas pontas pelo
 //! TURN do servidor, como numa chamada (doc 01 §9.5 e §9.9). Confere o que volta: quadros e resolução
 //! do vídeo, e a frequência do áudio contada pelas subidas por zero. Com `--janela`, o vídeo recebido
-//! aparece num `VideoPlayer` do Iron (`janela.rs`).
+//! aparece num `VideoPlayer` do Aylis (`janela.rs`).
 //!
 //! **Não é uma chamada:** nenhuma rota de chamada é usada, ninguém recebe toque nem aviso, e o caminho
 //! `prototipo-p3-u-<usuário>` não começa por `call-`, então o MediaMTX não grava. Sem microfone e sem
@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use futures_util::StreamExt;
-use iron_media::{Frame, FrameSink};
+use aylis_media::{Frame, FrameSink};
 use libwebrtc::audio_source::native::NativeAudioSource;
 use libwebrtc::audio_stream::native::NativeAudioStream;
 use libwebrtc::peer_connection::{IceCandidateError, TrackEvent};
@@ -76,7 +76,7 @@ struct Opcoes {
     politica: Option<IceTransportsType>,
     /// `--turn-host H`: diagnóstico; troca o host das URLs do TURN (a credencial não depende dele).
     turn_host: Option<String>,
-    /// `--janela`: o vídeo recebido num `VideoPlayer` do Iron.
+    /// `--janela`: o vídeo recebido num `VideoPlayer` do Aylis.
     janela: bool,
 }
 
@@ -643,7 +643,7 @@ async fn gerar_video(fonte: NativeVideoSource, parar: Arc<AtomicBool>) {
     }
 }
 
-/// O quadro decodificado em BGRA, entregue ao `VideoPlayer` do Iron. Devolve o tempo da conversão,
+/// O quadro decodificado em BGRA, entregue ao `VideoPlayer` do Aylis. Devolve o tempo da conversão,
 /// ou `None` se o quadro não veio em I420.
 fn mostrar_quadro(sink: &FrameSink, buffer: &dyn VideoBuffer) -> Option<Duration> {
     let inicio = Instant::now();

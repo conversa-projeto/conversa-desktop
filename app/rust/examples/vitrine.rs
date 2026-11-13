@@ -10,15 +10,15 @@
 //! - `--dialogo comum|perigo|aviso`: abre o diálogo por cima;
 //! - `--fechar-em N`: fecha N segundos depois de montar (sem ele, fica aberta).
 //!
-//! Com a feature `dev`, `IRON_SNAPSHOT=<pasta>` grava o último quadro de cada janela em
+//! Com a feature `dev`, `AYLIS_SNAPSHOT=<pasta>` grava o último quadro de cada janela em
 //! `<pasta>/frmComponentes.png` (e `<pasta>/frmConfirmacao.png` com o diálogo).
 
 use std::error::Error;
 use std::time::Duration;
 
+use aylis::core::{ModalResult, Ui};
 use conversa::componentes::dialogos;
 use conversa::generated::{FrmComponentes, FrmComponentesComponents};
-use iron::core::{ModalResult, Ui};
 
 /// Quanto esperar a janela abrir (e o `form_show` montar os avatares) antes dos cliques.
 const ESPERA_PARA_MONTAR: Duration = Duration::from_millis(600);

@@ -15,14 +15,14 @@
 # senão ele aparece modificado em todo clone só pelo fim de linha (os bytes são os do índice).
 /legado/Conversa.dproj -text
 
-# App Rust + Iron: LF também na cópia de trabalho, que é o que o cargo, o rustfmt e o iron-tool
+# App Rust + Aylis: LF também na cópia de trabalho, que é o que o cargo, o rustfmt e o aylis-tool
 # escrevem (sem isso, o core.autocrlf do Windows troca para CRLF e o "Gerar código" reescreve tudo).
 *.rs        text eol=lf
 *.toml      text eol=lf
 Cargo.lock  text eol=lf
-*.ironproj  text eol=lf
+*.aylisproj  text eol=lf
 /app/**/*.json text eol=lf
-# Os arquivos de controle do gerador (sem extensão), que o iron-tool compara byte a byte.
+# Os arquivos de controle do gerador (sem extensão), que o aylis-tool compara byte a byte.
 /app/rust/generated/** text eol=lf
 
 # Binários

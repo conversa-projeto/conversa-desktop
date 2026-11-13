@@ -15,7 +15,7 @@
 use std::error::Error;
 use std::time::Duration;
 
-use iron::core::platform::SystemNotification;
+use aylis::core::platform::SystemNotification;
 
 /// Quanto esperar a janela abrir antes do toast, e quanto deixar aberta depois.
 const ESPERA_PARA_ABRIR: Duration = Duration::from_millis(800);

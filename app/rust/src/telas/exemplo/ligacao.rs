@@ -2,7 +2,7 @@
 //! [`super::ExemploViewModel`]. Os handlers ficam no `src/forms/exemplo.rs` (o arquivo que a IDE
 //! liga ao form).
 
-use iron::prelude::*;
+use aylis::prelude::*;
 
 use super::EstadoDoExemplo;
 use crate::generated::FrmExemplo;
@@ -18,10 +18,10 @@ impl FrmExemplo {
             EstadoDaTela::Conteudo { dados, atualizando } => {
                 let quantas = match dados.len() {
                     1 => ui.tr("1 linha"),
-                    n => iron::tr_with("{0} linhas", &[&n]),
+                    n => aylis::tr_with("{0} linhas", &[&n]),
                 };
                 let situacao = if atualizando {
-                    iron::tr_with("{0} (atualizando...)", &[&quantas])
+                    aylis::tr_with("{0} (atualizando...)", &[&quantas])
                 } else {
                     quantas
                 };

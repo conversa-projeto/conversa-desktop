@@ -45,7 +45,7 @@ impl ExemploViewModel {
         let registro = self.nucleo.registro().cloned();
         self.nucleo.rt().spawn(async move {
             let Some(registro) = registro else {
-                estado.definir(EstadoDaTela::Erro(iron::tr("O registro do app não está ligado.")));
+                estado.definir(EstadoDaTela::Erro(aylis::tr("O registro do app não está ligado.")));
                 return;
             };
             let leitura =
@@ -54,7 +54,7 @@ impl ExemploViewModel {
                 Ok(linhas) => EstadoDaTela::da_lista(linhas),
                 Err(erro) => {
                     tracing::error!(erro = %resumo_do_erro(&erro), "não deu para ler o registro do app");
-                    EstadoDaTela::Erro(iron::tr("Não foi possível ler o registro do app."))
+                    EstadoDaTela::Erro(aylis::tr("Não foi possível ler o registro do app."))
                 }
             };
             estado.definir(novo);

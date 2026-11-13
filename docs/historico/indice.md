@@ -100,10 +100,11 @@ _(nada ainda)_
 - 2026-10-09 · [Verificador estático das units](2026-10-09-07-verificador-de-uses.md) — `ferramentas/verificar-uses/`: `uses`, identificadores sem unit, blocos, métodos × implementação, `.fmx`; calibrado no legado (1.963 → só acertos reais)
 - 2026-11-09 · [Etapa 1.3: o script de verificação e como um agente vê a janela](2026-11-09-15-script-de-verificacao.md) — `ferramentas/verificar.ps1`: fmt, *clippy* `-D warnings`, testes e `cargo deny`, saída 1 com qualquer falha (provocado: teste e aviso); a janela pelo `IRON_SNAPSHOT` e o `app_command` da IDE pelo `iron-sessao`
 
-## Iron (worktree `iron-conversa`)
-_(worktree criada em 2026-11-08 a partir do `db6f961`, sem mudanças no Iron ainda; ver o registro da auditoria de novembro)_
+## Aylis (antes Iron; worktree `aylis-conversa`)
+_(a `iron-conversa` foi criada em 2026-11-08 a partir do `db6f961`, sem mudanças no Iron; em 2026-11-12 o Iron virou o Aylis, e a `aylis-conversa` saiu do `3255a77` em 2026-11-13, também sem mudanças)_
 - 2026-11-09 · [Ferramentas para a bateria do Iron](2026-11-09-04-ferramentas-do-iron.md) — alvos `wasm32-unknown-unknown` e `x86_64-linux-android` e `cargo-ndk` 4.1.2 instalados (decisão 5); conferidos com um crate vazio
 - 2026-11-09 · [Linha de base da bateria do Iron no `db6f961`](2026-11-09-05-linha-de-base-do-iron.md) — 1142 testes passam e 6 falham (1 do código no `iron-demos`, 5 da máquina: sem Python e Java 8 no `PATH`); `giant_screen`, wasm e `cargo ndk` dos 8 crates passam; `target/` de 24,9 GB apagado; testes do Iron só quando o Iron mudar
+- 2026-11-13 · [O app migrado do Iron para o Aylis](2026-11-13-01-migracao-para-o-aylis.md) — o Iron virou o Aylis (`e-rust/aylis`, 0.2.0-beta.5) e a `iron-conversa` sumiu; worktree `aylis-conversa`, junção `app/.aylis/sdk` e `"sdk": ".aylis/sdk"` no `.aylisproj` (o gerador não mexe mais na junção); `iron` → `aylis` à mão em todo o código, os forms e a configuração; os handlers em `src/forms/<tela>/<form>.rs`, pelo gerador novo; ADR 0005
 
 ## App legado (remendos opcionais)
 _(nada ainda)_

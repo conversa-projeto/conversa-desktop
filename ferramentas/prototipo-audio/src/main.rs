@@ -1,9 +1,9 @@
 //! Protótipo P4 (TODO 0.8, FC-120): o áudio gravado no web (`audio-<ts>.webm`, Opus) no motor de áudio
-//! do Iron, pelos caminhos da IR-07 (symphonia `mkv` + Opus). Descartável. Uso e resultados: LEIA.md.
+//! do Aylis, pelos caminhos da IR-07 (symphonia `mkv` + Opus). Descartável. Uso e resultados: LEIA.md.
 //!
 //! - `verificar <arquivo>`: duração (a declarada e a contada), a linha do tempo do tom de teste
 //!   (440, 880 e 660 Hz) e a precisão da busca, para a frente e para trás.
-//! - `player <arquivo> [--ouvir]`: toca pelo `AudioPlayer` do iron-media (a saída do `MediaPlayer`),
+//! - `player <arquivo> [--ouvir]`: toca pelo `AudioPlayer` do aylis-media (a saída do `MediaPlayer`),
 //!   **mudo** a não ser com `--ouvir`; acompanha a posição, uma busca no meio e o fim.
 //! - `ogg <entrada.webm> <saida.opus>`: os mesmos pacotes Opus num Ogg (RFC 7845), o contêiner que o
 //!   Firefox grava (o Chromium não grava Ogg).
@@ -14,7 +14,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use iron_media::{AudioOpener, AudioPlayer, AudioSource};
+use aylis_media::{AudioOpener, AudioPlayer, AudioSource};
 use ogg::writing::{PacketWriteEndInfo, PacketWriter};
 
 use fonte::{FonteOpus, Pacotes, TAXA, amostras_do_pacote};
@@ -105,15 +105,15 @@ fn ler_tudo(fonte: &mut FonteOpus, ate_segundos: Option<f64>) -> Vec<f32> {
 fn verificar(arquivo: &str) -> Result<(), String> {
     let (bytes, extensao) = ler(arquivo)?;
     let tamanho = bytes.len();
-    // O caminho de hoje do MediaPlayer do Iron (o symphonia com os codecs padrão), com o `mkv` e o `ogg`
+    // O caminho de hoje do MediaPlayer do Aylis (o symphonia com os codecs padrão), com o `mkv` e o `ogg`
     // já ligados por este protótipo: o que a IR-07 precisa acrescentar.
-    match iron_media::SymphoniaSource::open(bytes.clone(), Some(&extensao)) {
+    match aylis_media::SymphoniaSource::open(bytes.clone(), Some(&extensao)) {
         Ok(s) => println!(
-            "MediaPlayer do Iron hoje (SymphoniaSource): abre; {} Hz, duração {:?}",
+            "MediaPlayer do Aylis hoje (SymphoniaSource): abre; {} Hz, duração {:?}",
             s.sample_rate(),
             s.duration()
         ),
-        Err(e) => println!("MediaPlayer do Iron hoje (SymphoniaSource): {e}"),
+        Err(e) => println!("MediaPlayer do Aylis hoje (SymphoniaSource): {e}"),
     }
     let t = Instant::now();
     let mut f = FonteOpus::abrir(bytes, &extensao)?;
@@ -224,7 +224,7 @@ fn player(arquivo: &str, ouvir: bool) -> Result<(), String> {
     let (bytes, extensao) = ler(arquivo)?;
     let fim: Arc<Mutex<Option<Instant>>> = Arc::default();
     let fim_audio = Arc::clone(&fim);
-    // A fonte abre na thread do áudio do Iron, como o MediaPlayer faz.
+    // A fonte abre na thread do áudio do Aylis, como o MediaPlayer faz.
     let abridor: AudioOpener =
         Box::new(move || FonteOpus::abrir(bytes, &extensao).map(|f| Box::new(f) as Box<dyn AudioSource>));
     let player = AudioPlayer::open(
@@ -238,7 +238,7 @@ fn player(arquivo: &str, ouvir: bool) -> Result<(), String> {
     player.set_volume(if ouvir { 0.8 } else { 0.0 });
     let duracao = player.duration().ok_or("o AudioPlayer não deu a duração")?;
     println!(
-        "AudioPlayer do Iron: duração {duracao:.3} s; volume {}",
+        "AudioPlayer do Aylis: duração {duracao:.3} s; volume {}",
         if ouvir { "0,8 (--ouvir)" } else { "0 (mudo)" }
     );
     let t0 = Instant::now();

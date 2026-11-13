@@ -5,9 +5,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use aylis::core::{ComponentId, PropValue, Ui};
 use conversa::telas::Ponte;
 use conversa_dados::{Estado, Eventos};
-use iron::core::{ComponentId, PropValue, Ui};
 
 const PRAZO: Duration = Duration::from_secs(5);
 

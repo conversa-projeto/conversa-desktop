@@ -1,27 +1,27 @@
 //! O avatar do Conversa (GER-07 e a bolinha do PRE-01): a foto, ou a inicial do nome sobre as
 //! cores da paleta (`avatar_fundo` e `avatar_letra`), com a presença no canto.
 //!
-//! Não é o `Avatar` do Iron por três diferenças com o web e o Kotlin (K `core/ui`
+//! Não é o `Avatar` do Aylis por três diferenças com o web e o Kotlin (K `core/ui`
 //! `Avatar.kt`):
-//! - o do Iron põe duas iniciais (primeiro e último nome), cada uma pelo primeiro *caractere*.
+//! - o do Aylis põe duas iniciais (primeiro e último nome), cada uma pelo primeiro *caractere*.
 //!   Aqui é uma só, pelo primeiro **grafema**: o emoji inteiro (com o tom de pele, a família, a
 //!   bandeira) e a letra com o acento combinado;
-//! - o do Iron tira a cor do nome, numa lista de cores dele, que não estão em
+//! - o do Aylis tira a cor do nome, numa lista de cores dele, que não estão em
 //!   `docs/design/cores.md` (§8, regra 1). Aqui a cor é a da paleta, a mesma para todos, como
 //!   no FMX e no Kotlin;
 //! - a foto que não se lê (arquivo estragado, formato sem decodificador) deixa o avatar do
-//!   Iron vazio. Aqui o desenho volta para a inicial.
+//!   Aylis vazio. Aqui o desenho volta para a inicial.
 //!
 //! O grupo com emoji (CON-15) mostra o emoji no lugar da inicial, maior.
 //!
 //! A classe é do app e entra no `Ui` por [`registrar`](super::registrar). O gerador de código
-//! da IDE só conhece as classes do Iron, então a tela cria o avatar pelo código
+//! da IDE só conhece as classes do Aylis, então a tela cria o avatar pelo código
 //! (`ui.create(CLASSE, Some(pai))`) e não no JSON do form.
 
 use std::cell::Cell;
 
-use iron::controls::Presence;
-use iron::core::{
+use aylis::controls::Presence;
+use aylis::core::{
     Brush, Canvas, Component, ControlBase, FontWeight, Image, PaintCtx, RectF, TextAlign, leaf_control, properties,
 };
 use unicode_segmentation::UnicodeSegmentation;

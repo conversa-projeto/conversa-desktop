@@ -1,6 +1,6 @@
 //! O processo no Windows (TODO 1.17, FC-115): o AppUserModelID (o contorno da IR-23), o nome que
 //! o toast e a barra de tarefas mostram e o que agrupa as janelas do app. Trazer a janela para a
-//! frente é do Iron (`WindowCommand::Show`).
+//! frente é do Aylis (`WindowCommand::Show`).
 
 /// O que deu errado ao marcar o AppUserModelID.
 #[derive(Debug, Clone, PartialEq, Eq)]

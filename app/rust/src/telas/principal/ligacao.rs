@@ -1,10 +1,10 @@
 //! A janela principal no form (`forms/principal.json`): o que mexe nos componentes do
 //! `frmPrincipal`. Troca o login pela conta (2.2), marca o botão da seção e passa à página dela,
-//! põe o número do contador e traz a janela para a frente. As regras ficam no [`super`] (sem o Iron), e os handlers no
+//! põe o número do contador e traz a janela para a frente. As regras ficam no [`super`] (sem o Aylis), e os handlers no
 //! `src/forms/principal.rs` (o arquivo que a IDE liga ao form).
 
+use aylis::prelude::*;
 use conversa_dados::Nucleo;
-use iron::prelude::*;
 use time::OffsetDateTime;
 
 use super::{Secao, hora_local, texto_do_contador};
@@ -99,7 +99,7 @@ pub fn voltar_ao_login(ui: &mut Ui, nucleo: &Nucleo, conta_criada: Option<&str>)
 }
 
 /// Libera o que está no `pnlEntrada` (o ViewModel e a ponte caem junto) e põe a tela nova.
-fn trocar_a_entrada(ui: &mut Ui, tela: &str, embutir: impl FnOnce(&mut Ui, ComponentId) -> Result<(), iron::Error>) {
+fn trocar_a_entrada(ui: &mut Ui, tela: &str, embutir: impl FnOnce(&mut Ui, ComponentId) -> Result<(), aylis::Error>) {
     let Some(c) = FrmPrincipal::components(ui) else {
         return;
     };
@@ -201,8 +201,8 @@ fn avisar_o_vencimento(ui: &mut Ui, vencimento: Option<OffsetDateTime>) {
     };
     let hora = hora_local(vence, conversa_registro::fuso_local(vence));
     c.ntfSessao
-        .set_text(ui, iron::tr_with("Sua sessão vence às {0}", &[&hora]));
-    if let Err(erro) = iron::controls::Notification::show(ui, c.ntfSessao.id) {
+        .set_text(ui, aylis::tr_with("Sua sessão vence às {0}", &[&hora]));
+    if let Err(erro) = aylis::controls::Notification::show(ui, c.ntfSessao.id) {
         tracing::warn!(%erro, "o aviso do vencimento da sessão não apareceu");
     }
 }
@@ -225,7 +225,7 @@ pub fn mostrar_atividades(ui: &mut Ui, pendentes: i64) {
 /// bandeja) ou minimizada (`WindowCommand::Show`, que também a passa à frente). É o "Abrir
 /// Conversa" da bandeja e o pedido de outra instância (TODO 1.17).
 pub fn trazer_para_frente(ui: &mut Ui, principal: ComponentId) {
-    // Já aberto, o `show` só sobe o form na pilha do Iron.
+    // Já aberto, o `show` só sobe o form na pilha do Aylis.
     let _ = ui.show(principal);
     ui.window_command(principal, WindowCommand::Show);
 }

@@ -2,7 +2,7 @@
 //! e mostrar nele o estado e os eventos do [`super::ServidorViewModel`]. Os handlers ficam no
 //! `src/forms/servidor.rs` (o arquivo que a IDE liga ao form).
 
-use iron::prelude::*;
+use aylis::prelude::*;
 
 use super::{EstadoDoServidor, EventoDoServidor};
 use crate::generated::FrmServidor;
@@ -13,7 +13,7 @@ use crate::mensagens;
 pub fn abrir_assistente(
     ui: &mut Ui,
     ao_fechar: impl FnOnce(&mut Ui, bool) + 'static,
-) -> Result<ComponentId, iron::Error> {
+) -> Result<ComponentId, aylis::Error> {
     let form = ui.create_form_instance("frmServidor")?;
     ui.show_modal(form, move |ui, resultado| {
         // Liberar o form derruba o `Data` e, com ele, a ponte.
@@ -27,7 +27,7 @@ impl FrmServidor {
     /// O estado do ViewModel na tela (a ponte chama, na thread da tela).
     pub(crate) fn mostrar(&mut self, ui: &mut Ui, estado: EstadoDoServidor) {
         let normalizado = match &estado.normalizado {
-            Some(base) => iron::tr_with("Será usado: {0}", &[base]),
+            Some(base) => aylis::tr_with("Será usado: {0}", &[base]),
             None => String::new(),
         };
         self.lblNormalizado.set_text(ui, normalizado);

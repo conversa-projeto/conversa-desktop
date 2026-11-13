@@ -70,7 +70,7 @@ log.txt
 
 # Dados dos apps Delphi (legado/ e delphi/): anexos baixados e configuração (o conversa.json do
 # legado guarda a senha). Até 2026-11-09 valia para o repositório inteiro (*.json, *.png); com o
-# app Rust + Iron na raiz (forms, traduções e ícones em JSON/PNG), ficou só nas pastas do Delphi.
+# app Rust + Aylis na raiz (forms, traduções e ícones em JSON/PNG), ficou só nas pastas do Delphi.
 **/bin/**/anexos/
 /legado/**/*.json
 /legado/**/*.png
@@ -79,15 +79,15 @@ log.txt
 !/delphi/ui/recursos/**
 !/delphi/app/recursos/**
 
-### Rust + Iron ###
+### Rust + Aylis ###
 /target/
 # O protótipo P3 fica fora do workspace, com o target/ dele; o cache da libwebrtc baixada e conferida
 # (ferramentas/prototipo-midia/baixar-webrtc.ps1).
 /ferramentas/prototipo-midia/target/
 /.cache/
-# A pasta local do Iron em cada projeto: a junção .iron/sdk até a worktree iron-conversa e as
-# marcas de hora dos forms (o próprio Iron a deixa fora do controle de versão).
-**/.iron/
-# O cache da verificação dos forms da IDE do Iron (as marcas de hora de cada arquivo: muda a cada
+# A pasta local do Aylis em cada projeto: a junção .aylis/sdk até a worktree aylis-conversa e as
+# marcas de hora dos forms (o próprio Aylis a deixa fora do controle de versão).
+**/.aylis/
+# O cache da verificação dos forms da IDE do Aylis (as marcas de hora de cada arquivo: muda a cada
 # máquina e a cada abertura; sem ele, a IDE só confere tudo de novo). Registro 2026-11-10-03.
 /app/rust/generated/components/checked.json

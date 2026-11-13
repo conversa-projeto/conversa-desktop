@@ -1,7 +1,7 @@
 //! A integração com o sistema (só desktop; doc 07 §3.9): instância única, suspender e retomar,
 //! bloquear e desbloquear a sessão, segundos sem entrada, rede caiu ou voltou e "não perturbe",
 //! entregues ao núcleo por canal. O Windows fica atrás de `cfg(windows)`, com os contornos até as
-//! IR-16/17/18/20/21 existirem no Iron. Só depende do `conversa-modelo` e do `conversa-registro`
+//! IR-16/17/18/20/21 existirem no Aylis. Só depende do `conversa-modelo` e do `conversa-registro`
 //! (doc 07 §2). Entra nas linhas 1.17 e 1.18 do `TODO.md`.
 //!
 //! - [`computador`]: o nome, a versão do sistema e a plataforma do `PATCH /dispositivo` (2.3);

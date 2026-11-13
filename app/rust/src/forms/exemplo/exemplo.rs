@@ -7,7 +7,7 @@
 //! ViewModel em `crate::telas::exemplo` e, no `ligacao` dela, o que mexe nos componentes.
 
 #[allow(unused_imports)]
-use iron::prelude::*;
+use aylis::prelude::*;
 
 use crate::generated::FrmExemplo;
 use crate::telas::exemplo::ExemploViewModel;

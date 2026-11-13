@@ -59,25 +59,25 @@ mod regras {
     }
 
     #[test]
-    #[should_panic(expected = "conversa-dados não pode depender do Iron (iron)")]
-    fn recusa_o_iron_no_nucleo() {
+    #[should_panic(expected = "conversa-dados não pode depender do Aylis (aylis)")]
+    fn recusa_o_aylis_no_nucleo() {
         conferir_dependencias(
             "conversa-dados",
-            "[target.'cfg(windows)'.dependencies]\niron = { path = \"x\", default-features = false }\n",
+            "[target.'cfg(windows)'.dependencies]\naylis = { path = \"x\", default-features = false }\n",
         );
     }
 
     #[test]
-    #[should_panic(expected = "conversa-rede não pode depender do Iron (iron-media)")]
-    fn so_a_midia_e_o_webrtc_usam_o_iron_media() {
-        conferir_dependencias("conversa-rede", "[dependencies]\niron-media = { path = \"x\" }\n");
+    #[should_panic(expected = "conversa-rede não pode depender do Aylis (aylis-media)")]
+    fn so_a_midia_e_o_webrtc_usam_o_aylis_media() {
+        conferir_dependencias("conversa-rede", "[dependencies]\naylis-media = { path = \"x\" }\n");
     }
 
     #[test]
-    fn aceita_o_iron_media_na_midia_e_os_testes_em_desenvolvimento() {
+    fn aceita_o_aylis_media_na_midia_e_os_testes_em_desenvolvimento() {
         conferir_dependencias(
             "conversa-midia",
-            "[dependencies]\nconversa-dados.workspace = true\niron-media = { path = \"x\" }\n\n[dev-dependencies]\nconversa-testes.workspace = true\n",
+            "[dependencies]\nconversa-dados.workspace = true\naylis-media = { path = \"x\" }\n\n[dev-dependencies]\nconversa-testes.workspace = true\n",
         );
     }
 

@@ -1,4 +1,4 @@
-//! Conversa: o aplicativo. Criado pela IDE do Iron (o código é seu; o que a IDE refaz fica
+//! Conversa: o aplicativo. Criado pela IDE do Aylis (o código é seu; o que a IDE refaz fica
 //! em `generated/`).
 
 /// O que a IDE gera: as structs dos forms, o acesso tipado e o registro (e os arquivos
@@ -65,17 +65,17 @@ pub fn ouvir_o_sistema(nucleo: &Nucleo) -> Option<Arc<dyn EventosDoSistema>> {
 ///
 /// No desenvolvimento os arquivos vêm da pasta do projeto; no aplicativo publicado,
 /// de dentro do executável.
-pub fn app() -> Result<iron::Application, iron::Error> {
+pub fn app() -> Result<aylis::Application, aylis::Error> {
     montar(None)
 }
 
 /// O aplicativo com o núcleo (doc 07 §3.8): as telas o pegam do `Ui` com [`telas::nucleo`].
-pub fn app_com(nucleo: Nucleo) -> Result<iron::Application, iron::Error> {
+pub fn app_com(nucleo: Nucleo) -> Result<aylis::Application, aylis::Error> {
     montar(Some(nucleo))
 }
 
-fn montar(nucleo: Option<Nucleo>) -> Result<iron::Application, iron::Error> {
-    let mut app = iron::Application::bundled(iron::include_project!())?;
+fn montar(nucleo: Option<Nucleo>) -> Result<aylis::Application, aylis::Error> {
+    let mut app = aylis::Application::bundled(aylis::include_project!())?;
     // Antes do registro dos forms: o principal já existe, e a instância dele nasce no `register`.
     app.ui.extension::<telas::NucleoDoApp>().0 = nucleo;
     // As classes do app (o `AvatarConversa`). Os forms do JSON não as usam (a tela cria pelo
@@ -88,13 +88,13 @@ fn montar(nucleo: Option<Nucleo>) -> Result<iron::Application, iron::Error> {
 /// Android: a NativeActivity carrega a biblioteca e chama esta função.
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
-fn android_main(android: iron::platform::android::AndroidApp) {
-    iron::run_android(android, app);
+fn android_main(android: aylis::platform::android::AndroidApp) {
+    aylis::run_android(android, app);
 }
 
 /// Navegador: a página chama esta função depois de carregar o WebAssembly.
 #[cfg(target_arch = "wasm32")]
 #[unsafe(no_mangle)]
-pub extern "C" fn iron_start() {
-    iron::run_web(app);
+pub extern "C" fn aylis_start() {
+    aylis::run_web(app);
 }

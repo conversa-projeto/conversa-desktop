@@ -16,13 +16,13 @@
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, Modifiers, Ui};
 use conversa::generated::{FrmServidor, FrmServidorComponents};
 use conversa::telas::servidor::ligacao as servidor;
 use conversa_dados::{ConfigDoNucleo, Nucleo};
 use conversa_rede::PRAZO_DO_TESTE;
 use conversa_rede::http::ConfigHttp;
 use conversa_testes::{DEMORA_DO_SERVIDOR_LENTO, ServidorLento};
-use iron::core::{ComponentId, EventArgs, Key, KeyEvent, Modifiers, Ui};
 
 /// O que um clique pode levar na thread da tela (sem rede, é coisa de microssegundos; a folga é
 /// para a máquina ocupada).

@@ -143,259 +143,259 @@
       },
       "handlers": {
         "frmCadastro.btnCadastrar_click": {
-          "hash": "658bc4888256a432",
+          "hash": "v2:658bc4888256a432",
           "seen": 1
         },
         "frmCadastro.btnJaTenhoConta_click": {
-          "hash": "a4c12c0d5129429d",
+          "hash": "v2:a4c12c0d5129429d",
           "seen": 1
         },
         "frmCadastro.edtCampo_key_down": {
-          "hash": "36265ee3df9c05a3",
+          "hash": "v2:48574afd588de3c9",
           "seen": 2
         },
         "frmCadastro.edtEmail_change": {
-          "hash": "80c97ca509850275",
+          "hash": "v2:80c97ca509850275",
           "seen": 1
         },
         "frmCadastro.edtNome_change": {
-          "hash": "ef4687413cd1a37b",
+          "hash": "v2:ef4687413cd1a37b",
           "seen": 1
         },
         "frmCadastro.edtSenha_change": {
-          "hash": "d272cf1b05d0db24",
+          "hash": "v2:d272cf1b05d0db24",
           "seen": 1
         },
         "frmCadastro.edtUsuario_change": {
-          "hash": "f4f6819c2770b9f1",
+          "hash": "v2:f4f6819c2770b9f1",
           "seen": 1
         },
         "frmComponentes.bnrAviso_close": {
-          "hash": "f17b133cb717b8fc",
+          "hash": "v2:d1ad65f99696a826",
           "seen": 1
         },
         "frmComponentes.btnAviso_click": {
-          "hash": "6255499c0a6356d7",
+          "hash": "v2:05519dc14cd9a2dd",
           "seen": 1
         },
         "frmComponentes.btnCarregando_click": {
-          "hash": "0b2a152eccd57df3",
+          "hash": "v2:9f8f621f504f2d27",
           "seen": 1
         },
         "frmComponentes.btnConfirmar_click": {
-          "hash": "3638eeaaca6a733d",
+          "hash": "v2:2f292a051ff33c99",
           "seen": 1
         },
         "frmComponentes.btnConteudo_click": {
-          "hash": "a57e14cab4d6020f",
+          "hash": "v2:bd9a58113523df71",
           "seen": 1
         },
         "frmComponentes.btnErro_click": {
-          "hash": "82449fb453dbb641",
+          "hash": "v2:8bfca4140fa67f17",
           "seen": 1
         },
         "frmComponentes.btnFaixa_click": {
-          "hash": "c7756c41cd74f60f",
+          "hash": "v2:29c82b4369971b2d",
           "seen": 1
         },
         "frmComponentes.btnPerigo_click": {
-          "hash": "a5f3e67eabc7e252",
+          "hash": "v2:f8cc2363257fafac",
           "seen": 1
         },
         "frmComponentes.btnVazio_click": {
-          "hash": "7860016ba1d51b82",
+          "hash": "v2:47c1383437265b60",
           "seen": 1
         },
         "frmComponentes.form_close": {
-          "hash": "cc9e3a8af454c7ea",
+          "hash": "v2:cc9e3a8af454c7ea",
           "seen": 1
         },
         "frmComponentes.form_show": {
-          "hash": "deefdc0130c3f171",
+          "hash": "v2:bdffe6fe4a598151",
           "seen": 1
         },
         "frmConfirmacao.form_key_down": {
-          "hash": "4c58ce5afb35786c",
+          "hash": "v2:4c58ce5afb35786c",
           "seen": 3
         },
         "frmConversas.btnNovoGrupo_click": {
-          "hash": "422b9a9bf7afc776",
+          "hash": "v2:422b9a9bf7afc776",
           "seen": 1
         },
         "frmConversas.edtBusca_change": {
-          "hash": "439ad4e86bf354ad",
+          "hash": "v2:439ad4e86bf354ad",
           "seen": 1
         },
         "frmConversas.lstConversas_bind": {
-          "hash": "b5247517f629321a",
+          "hash": "v2:ac5d7edf5bd1b100",
           "seen": 3
         },
         "frmConversas.mniArquivar_click": {
-          "hash": "55c1f5d25dd6360b",
+          "hash": "v2:55c1f5d25dd6360b",
           "seen": 1
         },
         "frmConversas.mniDadosDoGrupo_click": {
-          "hash": "e721fe021093823d",
+          "hash": "v2:e721fe021093823d",
           "seen": 1
         },
         "frmConversas.mniDesafixar_click": {
-          "hash": "a1128660656d90c7",
+          "hash": "v2:a1128660656d90c7",
           "seen": 1
         },
         "frmConversas.mniDesarquivar_click": {
-          "hash": "b348a5ffaca1995a",
+          "hash": "v2:b348a5ffaca1995a",
           "seen": 1
         },
         "frmConversas.mniFixar_click": {
-          "hash": "4a21336c7f7581ee",
+          "hash": "v2:4a21336c7f7581ee",
           "seen": 1
         },
         "frmConversas.pmnConversa_popup": {
-          "hash": "dbeaceffe999399c",
+          "hash": "v2:b23dfcd6a5e9e2e6",
           "seen": 3
         },
         "frmCriarGrupo.btnCriar_click": {
-          "hash": "00cc8aacb31cea37",
+          "hash": "v2:00cc8aacb31cea37",
           "seen": 1
         },
         "frmCriarGrupo.edtFiltro_change": {
-          "hash": "a747a7702f5b82af",
+          "hash": "v2:a747a7702f5b82af",
           "seen": 1
         },
         "frmCriarGrupo.edtNome_change": {
-          "hash": "cf72156c3ef03ca6",
+          "hash": "v2:cf72156c3ef03ca6",
           "seen": 1
         },
         "frmCriarGrupo.form_key_down": {
-          "hash": "4c58ce5afb35786c",
+          "hash": "v2:4c58ce5afb35786c",
           "seen": 1
         },
         "frmCriarGrupo.lstMembros_bind": {
-          "hash": "ed5660908c7ebddb",
+          "hash": "v2:ae309a920b237683",
           "seen": 1
         },
         "frmDadosDoGrupo.btnAdicionar_click": {
-          "hash": "a4de107ee64f37f7",
+          "hash": "v2:a4de107ee64f37f7",
           "seen": 1
         },
         "frmDadosDoGrupo.btnFechar_click": {
-          "hash": "8f0d3c479a82897e",
+          "hash": "v2:8f0d3c479a82897e",
           "seen": 1
         },
         "frmDadosDoGrupo.btnRenomear_click": {
-          "hash": "b19c301708cd8325",
+          "hash": "v2:b19c301708cd8325",
           "seen": 1
         },
         "frmDadosDoGrupo.btnSairDoGrupo_click": {
-          "hash": "6a3b0a299de3172c",
+          "hash": "v2:6a3b0a299de3172c",
           "seen": 1
         },
         "frmDadosDoGrupo.edtBuscaContato_change": {
-          "hash": "7952ae556fc47e79",
+          "hash": "v2:7952ae556fc47e79",
           "seen": 1
         },
         "frmDadosDoGrupo.edtNome_change": {
-          "hash": "cf72156c3ef03ca6",
+          "hash": "v2:cf72156c3ef03ca6",
           "seen": 1
         },
         "frmDadosDoGrupo.edtNome_key_down": {
-          "hash": "4a1a2d2017b6b43b",
+          "hash": "v2:4a1a2d2017b6b43b",
           "seen": 1
         },
         "frmDadosDoGrupo.lstCandidatos_bind": {
-          "hash": "9868508b656da07b",
+          "hash": "v2:391a4716bedf975d",
           "seen": 1
         },
         "frmDadosDoGrupo.lstMembros_bind": {
-          "hash": "7c1bb943e696ac27",
+          "hash": "v2:66ea49b9d67a6b8f",
           "seen": 1
         },
         "frmEstado.estErro_action": {
-          "hash": "6789aff7376b5b1c",
+          "hash": "v2:6789aff7376b5b1c",
           "seen": 1
         },
         "frmExemplo.btnRecarregar_click": {
-          "hash": "c1225467a649b0ef",
+          "hash": "v2:c1225467a649b0ef",
           "seen": 1
         },
         "frmExemplo.form_close": {
-          "hash": "cc9e3a8af454c7ea",
+          "hash": "v2:cc9e3a8af454c7ea",
           "seen": 1
         },
         "frmExemplo.form_show": {
-          "hash": "b9e4f3080e713924",
+          "hash": "v2:924b2c606d928deb",
           "seen": 1
         },
         "frmLogin.btnCriarConta_click": {
-          "hash": "6aff292a9ed438da",
+          "hash": "v2:6aff292a9ed438da",
           "seen": 1
         },
         "frmLogin.btnEntrar_click": {
-          "hash": "2bb6c5a2f34e9a9d",
+          "hash": "v2:2bb6c5a2f34e9a9d",
           "seen": 1
         },
         "frmLogin.btnTrocarServidor_click": {
-          "hash": "2fba9a2e2bc433a7",
+          "hash": "v2:07783cece06b72e3",
           "seen": 1
         },
         "frmLogin.edtCampo_key_down": {
-          "hash": "298e1751e248d582",
+          "hash": "v2:298e1751e248d582",
           "seen": 2
         },
         "frmLogin.edtSenha_change": {
-          "hash": "d272cf1b05d0db24",
+          "hash": "v2:d272cf1b05d0db24",
           "seen": 1
         },
         "frmLogin.edtUsuario_change": {
-          "hash": "f4f6819c2770b9f1",
+          "hash": "v2:f4f6819c2770b9f1",
           "seen": 1
         },
         "frmPrincipal.btnSairDaConta_click": {
-          "hash": "9694b9640a8ac1b3",
+          "hash": "v2:9694b9640a8ac1b3",
           "seen": 1
         },
         "frmPrincipal.btnSecao_click": {
-          "hash": "3d0212eab0a5c582",
+          "hash": "v2:3d0212eab0a5c582",
           "seen": 1
         },
         "frmPrincipal.form_activate": {
-          "hash": "73b9ee2258c714fd",
+          "hash": "v2:73b9ee2258c714fd",
           "seen": 1
         },
         "frmPrincipal.form_show": {
-          "hash": "2b075ba0f835b704",
+          "hash": "v2:32dc031c9fdd9fb3",
           "seen": 3
         },
         "frmPrincipal.trayIcone_click": {
-          "hash": "4fedda58207ba6fe",
+          "hash": "v2:4fedda58207ba6fe",
           "seen": 2
         },
         "frmPrincipal.trayIcone_menu": {
-          "hash": "06b346da1ae8581d",
+          "hash": "v2:9063e44495290519",
           "seen": 2
         },
         "frmServidor.btnSalvar_click": {
-          "hash": "218e80b97fe4d1d0",
+          "hash": "v2:218e80b97fe4d1d0",
           "seen": 1
         },
         "frmServidor.btnTestar_click": {
-          "hash": "64985069dd609a92",
+          "hash": "v2:64985069dd609a92",
           "seen": 1
         },
         "frmServidor.edtEndereco_change": {
-          "hash": "63bb8608f2161eb3",
+          "hash": "v2:63bb8608f2161eb3",
           "seen": 1
         },
         "frmServidor.edtEndereco_key_down": {
-          "hash": "bc14245a07530e78",
+          "hash": "v2:bc14245a07530e78",
           "seen": 2
         },
         "frmServidor.form_key_down": {
-          "hash": "4c58ce5afb35786c",
+          "hash": "v2:4c58ce5afb35786c",
           "seen": 2
         },
         "frmServidor.form_show": {
-          "hash": "5cc7ce35d7f2c0e7",
+          "hash": "v2:5e68367df45cff62",
           "seen": 1
         }
       }

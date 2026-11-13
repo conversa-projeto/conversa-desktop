@@ -1,7 +1,7 @@
-//! `loopback --janela`: o vídeo recebido pelo WHEP num `VideoPlayer` do Iron, pelo `FrameSink`
-//! (TODO 0.7; o contorno da IR-25 até o Iron ter um componente de vídeo ao vivo).
+//! `loopback --janela`: o vídeo recebido pelo WHEP num `VideoPlayer` do Aylis, pelo `FrameSink`
+//! (TODO 0.7; o contorno da IR-25 até o Aylis ter um componente de vídeo ao vivo).
 //!
-//! A janela do Iron fica na thread principal (o laço de eventos do winit). A mídia roda noutra
+//! A janela do Aylis fica na thread principal (o laço de eventos do winit). A mídia roda noutra
 //! thread, no runtime do tokio, e empurra os quadros convertidos para BGRA no `FrameSink`, que
 //! aceita qualquer thread e pede a repintura. Quando a mídia termina, a janela fecha. Se o usuário
 //! fechar a janela antes, a mídia para no próximo ciclo e encerra as sessões do mesmo jeito.
@@ -11,10 +11,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::Duration;
 
-use iron_controls_base::Form;
-use iron_core::Ui;
-use iron_media::{FrameSink, VideoPlayer};
-use iron_platform_winit::{Options, Waker};
+use aylis_controls_base::Form;
+use aylis_core::Ui;
+use aylis_media::{FrameSink, VideoPlayer};
+use aylis_platform_winit::{Options, Waker};
 
 /// O que a mídia recebe da janela.
 pub struct Tela {
@@ -31,7 +31,7 @@ where
 {
     let mut ui = Ui::new();
     let form = ui.add_root(Form::new(titulo, largura, altura));
-    // O nome do form é o do arquivo da captura (`IRON_SNAPSHOT`/janelaP3.png).
+    // O nome do form é o do arquivo da captura (`AYLIS_SNAPSHOT`/janelaP3.png).
     ui.set_name(form, "janelaP3").map_err(|e| format!("form: nome: {e}"))?;
     let player = ui.add(VideoPlayer::default(), form);
     ui.set_prop(player, "align", "client")
@@ -61,7 +61,7 @@ where
         .map_err(|e| format!("thread da mídia: {e}"))?;
 
     let terminou_janela = Arc::clone(&terminou);
-    let janela = iron_platform_winit::run_with_pump(ui, form, Options::default(), move |waker| {
+    let janela = aylis_platform_winit::run_with_pump(ui, form, Options::default(), move |waker| {
         let _ = envia_waker.send(waker);
         Box::new(move |ui: &mut Ui| {
             if terminou_janela.load(Ordering::SeqCst) {
@@ -71,6 +71,6 @@ where
     });
     fechada.store(true, Ordering::SeqCst);
     let resultado = thread_midia.join().map_err(|_| "a thread da mídia entrou em pânico")?;
-    janela.map_err(|e| format!("janela do Iron: {e}"))?;
+    janela.map_err(|e| format!("janela do Aylis: {e}"))?;
     resultado
 }

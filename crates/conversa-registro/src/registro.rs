@@ -87,7 +87,7 @@ pub fn pasta_padrao() -> Option<PathBuf> {
 
 impl Registro {
     /// Liga o registro do app: os arquivos em [`pasta_padrao`], a camada do `tracing` como assinante
-    /// do processo e a captura de *panic*. Uma vez, no começo do `main`, antes do Iron e do tokio. No
+    /// do processo e a captura de *panic*. Uma vez, no começo do `main`, antes do Aylis e do tokio. No
     /// build de desenvolvimento, as mesmas linhas (já com o [`Sigilo`]) também saem no terminal.
     pub fn iniciar() -> Result<Registro, ErroAoIniciar> {
         let pasta = pasta_padrao().ok_or(ErroAoIniciar::SemPasta)?;

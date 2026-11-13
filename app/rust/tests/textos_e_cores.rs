@@ -1,7 +1,7 @@
 //! Teste da 1.6 (`TODO.md`, FC-104): os textos e as cores da interface ficam num lugar só.
 //!
 //! - todo texto da interface está no `locales/pt-BR.json` com o valor preenchido: as propriedades
-//!   de texto dos forms e os `tr("...")` do código (a mesma lista que a IDE do Iron junta no
+//!   de texto dos forms e os `tr("...")` do código (a mesma lista que a IDE do Aylis junta no
 //!   "Atualizar traduções") e os itens do menu da bandeja; o catálogo não guarda texto que
 //!   ninguém usa;
 //! - o código não põe texto na tela sem o `tr` (`set_text(ui, "...")` com letra);
@@ -12,7 +12,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use iron::project::{Project, i18n};
+use aylis::project::{Project, i18n};
 use regex::Regex;
 use serde_json::Value;
 
@@ -41,10 +41,10 @@ fn ler(caminho: &Path) -> String {
     std::fs::read_to_string(caminho).unwrap_or_else(|e| panic!("{}: {e}", caminho.display()))
 }
 
-/// Os textos que o Iron não traduz por estarem fora do `TRANSLATABLE` (IR-31): os itens dos
+/// Os textos que o Aylis não traduz por estarem fora do `TRANSLATABLE` (IR-31): os itens dos
 /// menus (`menu_items` da `TrayIcon`), sem os separadores, e a ajuda dos campos (`helper` do
 /// `Edit`, 2.5).
-fn textos_fora_do_iron(no: &Value, saida: &mut BTreeSet<String>) {
+fn textos_fora_do_aylis(no: &Value, saida: &mut BTreeSet<String>) {
     if let Some(itens) = no.get("menu_items").and_then(Value::as_str) {
         saida.extend(
             itens
@@ -62,17 +62,17 @@ fn textos_fora_do_iron(no: &Value, saida: &mut BTreeSet<String>) {
         saida.insert(ajuda.trim().to_string());
     }
     for filho in no.get("children").and_then(Value::as_array).into_iter().flatten() {
-        textos_fora_do_iron(filho, saida);
+        textos_fora_do_aylis(filho, saida);
     }
 }
 
-/// Os textos da interface: os que o Iron junta, os dos menus e as ajudas dos campos.
+/// Os textos da interface: os que o Aylis junta, os dos menus e as ajudas dos campos.
 fn textos_da_interface() -> BTreeSet<String> {
-    let projeto = Project::open(pasta_do_projeto().join("Conversa.ironproj")).expect("o projeto abre");
+    let projeto = Project::open(pasta_do_projeto().join("Conversa.aylisproj")).expect("o projeto abre");
     let mut textos = i18n::texts(&projeto).expect("os textos do projeto");
     for form in arquivos(&pasta_do_projeto().join("forms"), "json") {
         let doc: Value = serde_json::from_str(&ler(&form)).expect("form em JSON");
-        textos_fora_do_iron(&doc["root"], &mut textos);
+        textos_fora_do_aylis(&doc["root"], &mut textos);
     }
     textos
 }

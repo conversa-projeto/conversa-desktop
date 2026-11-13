@@ -9,7 +9,7 @@
 //! seção (`pnlSecao`), o da "Nova conversa" (`pnlSecaoNova`) ou um contato dela (`pnlContato`);
 //! a altura de cada uma vem do form.
 //!
-//! O arraste das fixadas (2.10, CON-03): o `on_drag_over` do Iron só vem quando o destino muda,
+//! O arraste das fixadas (2.10, CON-03): o `on_drag_over` do Aylis só vem quando o destino muda,
 //! e o `on_drag_drop` não diz onde o mouse está. Por isso a linha da conversa tem, por cima, duas
 //! metades que recebem (`pnlSoltarAntes` e `pnlSoltarDepois`, no `lytSoltar`), à mostra só
 //! durante o arraste (fora dele, o mouse fica com a linha, e o *hover* dela continua): passar de
@@ -17,10 +17,10 @@
 
 use std::rc::Rc;
 
+use aylis::controls::{Presence, VirtualList};
+use aylis::prelude::*;
 use conversa_dados::Nucleo;
 use conversa_modelo::lista::{PreviaConversa, RotuloData};
-use iron::controls::{Presence, VirtualList};
-use iron::prelude::*;
 
 use super::{
     ConversasViewModel, EstadoDaLista, EventoDaLista, FalhaNaDireta, ItemContato, ItemConversa, LinhaDaLista, Presenca,
@@ -36,7 +36,7 @@ use crate::telas::principal::texto_do_contador;
 use crate::telas::{EstadoDaTela, Ponte};
 
 /// O nome do avatar no modelo da linha (e nas cópias): o `AvatarConversa` do app, que o form não
-/// cria (a IDE só conhece as classes do Iron).
+/// cria (a IDE só conhece as classes do Aylis).
 const AVATAR: &str = "avtConversa";
 /// O avatar da linha do contato ("Nova conversa"), do mesmo jeito.
 const AVATAR_DO_CONTATO: &str = "avtContato";
@@ -49,7 +49,7 @@ pub(crate) struct Tela {
 
 /// Põe um `frmConversas` dentro de `pai`, ocupando tudo, com o ViewModel e a ponte no `Data` dele,
 /// e começa a carga (a cópia local e o `GET /conversas`).
-pub fn embutir(ui: &mut Ui, pai: ComponentId, nucleo: &Nucleo) -> Result<FrmConversasComponents, iron::Error> {
+pub fn embutir(ui: &mut Ui, pai: ComponentId, nucleo: &Nucleo) -> Result<FrmConversasComponents, aylis::Error> {
     let c = FrmConversas::create_in(ui, pai)?;
     c.form.set_align(ui, "client");
     por_o_avatar_no_modelo(ui, &c)?;
@@ -81,7 +81,7 @@ pub fn definir_sinais(ui: &mut Ui, sinais: SinaisDaLista) {
 
 /// O avatar do app no lugar dele no modelo (o `lytAvatar` da conversa e o `lytAvatarContato` do
 /// contato), antes de a lista fazer as cópias.
-fn por_o_avatar_no_modelo(ui: &mut Ui, c: &FrmConversasComponents) -> Result<(), iron::Error> {
+fn por_o_avatar_no_modelo(ui: &mut Ui, c: &FrmConversasComponents) -> Result<(), aylis::Error> {
     for (lugar, nome) in [(c.lytAvatar.id, AVATAR), (c.lytAvatarContato.id, AVATAR_DO_CONTATO)] {
         let id = ui.create(avatar::CLASSE, Some(lugar))?;
         ui.set_name(id, nome)?;
@@ -119,7 +119,7 @@ fn ao_evento(ui: &mut Ui, form: ComponentId, evento: EventoDaLista) {
 /// incompleta, sem criar outra (2.8).
 fn avisar_a_falha(ui: &mut Ui, form: ComponentId, falha: FalhaNaDireta) {
     let (titulo, mensagem) = textos_da_falha(&falha);
-    let aviso = Confirmacao::new(titulo, mensagem).confirmar_com(iron::tr("Tentar de novo"));
+    let aviso = Confirmacao::new(titulo, mensagem).confirmar_com(aylis::tr("Tentar de novo"));
     let contato_id = falha.contato_id;
     let aberto = dialogos::confirmar(ui, aviso, move |ui, tentar| {
         if tentar {
@@ -137,11 +137,11 @@ fn avisar_a_falha(ui: &mut Ui, form: ComponentId, falha: FalhaNaDireta) {
 
 /// O título e a mensagem do aviso da direta. A incompleta diz que a conversa foi criada.
 pub fn textos_da_falha(falha: &FalhaNaDireta) -> (String, String) {
-    let titulo = iron::tr("Não foi possível abrir a conversa");
+    let titulo = aylis::tr("Não foi possível abrir a conversa");
     let mensagem = match (falha.incompleta, falha.nome.trim()) {
         (false, _) => falha.erro.clone(),
-        (true, "") => iron::tr_with("A conversa foi criada, mas não ficou pronta. {0}", &[&falha.erro]),
-        (true, nome) => iron::tr_with(
+        (true, "") => aylis::tr_with("A conversa foi criada, mas não ficou pronta. {0}", &[&falha.erro]),
+        (true, nome) => aylis::tr_with(
             "A conversa com {0} foi criada, mas não ficou pronta. {1}",
             &[&nome, &falha.erro],
         ),
@@ -152,9 +152,9 @@ pub fn textos_da_falha(falha: &FalhaNaDireta) -> (String, String) {
 /// Os textos do painel de estado da lista.
 fn textos() -> TextosDoEstado {
     TextosDoEstado {
-        vazio: iron::tr("Nenhuma conversa ainda"),
+        vazio: aylis::tr("Nenhuma conversa ainda"),
         // A lista tem 290 px: a mensagem vai embaixo, onde quebra linha.
-        erro: iron::tr("Erro ao carregar"),
+        erro: aylis::tr("Erro ao carregar"),
         ..TextosDoEstado::default()
     }
 }
@@ -372,7 +372,7 @@ fn abrir_o_menu_pelo_botao(ui: &mut Ui, botao: ComponentId) {
 }
 
 /// O teclado na linha com o foco: o Shift+F10 abre o menu da conversa embaixo do começo dela
-/// (doc 03 §7.4). A tecla Menu o Iron ainda não manda (IR-36); o Enter e o Espaço abrem a
+/// (doc 03 §7.4). A tecla Menu o Aylis ainda não manda (IR-36); o Enter e o Espaço abrem a
 /// conversa com a tela dela (3.2, FC-300).
 fn teclado_na_linha(ui: &mut Ui, linha: ComponentId, args: &EventArgs) {
     let EventArgs::Key(tecla) = args else {
@@ -539,7 +539,7 @@ pub(crate) fn preencher(ui: &mut Ui, contexto: ContextoDaLinha, linha: Component
     }
 }
 
-/// O menu da conversa e o arraste da fixada. O menu abre pelo clique direito (no ponto, e o Iron
+/// O menu da conversa e o arraste da fixada. O menu abre pelo clique direito (no ponto, e o Aylis
 /// o recua para caber na janela), pelo "Mais opções" que aparece com o mouse sobre a linha e pelo
 /// Shift+F10 na linha com o foco (2.12, CON-05); o Esc, o clique fora e a perda do foco o fecham.
 /// A arquivada também tem menu, só com o "Desarquivar" (2.11; quem escolhe os itens é o
@@ -553,7 +553,7 @@ fn ligar_o_menu_e_o_arraste(ui: &mut Ui, l: &ComponentesDaLinha, item: &ItemConv
     mostrar_o_arraste(ui, l, item, contexto.arraste);
     let (form, id, arrastavel) = (contexto.form, item.id, item.arrastavel);
     l.btn_mais_opcoes.set_visible(ui, contexto.sob_o_mouse == Some(id));
-    // O Iron dá o *hover* só ao controle sob o mouse: sair da linha para o botão é um
+    // O Aylis dá o *hover* só ao controle sob o mouse: sair da linha para o botão é um
     // `on_pointer_leave` da linha seguido do `on_pointer_enter` do botão, no mesmo movimento.
     for alvo in [l.pnl_item.id, l.btn_mais_opcoes.id] {
         ui.on(alvo, "on_pointer_enter", move |ui, _, _| {
@@ -638,19 +638,19 @@ fn preencher_item(ui: &mut Ui, l: &ComponentesDaLinha, item: &ItemConversa) {
 /// "Chamadas (N)" ou "Arquivadas (N)" (o form põe em maiúsculas, como o web).
 pub fn texto_da_secao(secao: SecaoDaLista, quantas: usize) -> String {
     match secao {
-        SecaoDaLista::Chamadas => iron::tr_with("Chamadas ({0})", &[&quantas]),
-        SecaoDaLista::Arquivadas => iron::tr_with("Arquivadas ({0})", &[&quantas]),
+        SecaoDaLista::Chamadas => aylis::tr_with("Chamadas ({0})", &[&quantas]),
+        SecaoDaLista::Arquivadas => aylis::tr_with("Arquivadas ({0})", &[&quantas]),
     }
 }
 
 /// A segunda linha do item (os textos do Kotlin).
 pub fn texto_da_previa(previa: &PreviaConversa) -> String {
     match previa {
-        PreviaConversa::SemMensagens => iron::tr("Sem mensagens"),
-        PreviaConversa::Imagem => iron::tr("Imagem"),
-        PreviaConversa::Figurinha => iron::tr("Figurinha"),
-        PreviaConversa::Votacao => iron::tr("📊 Votação"),
-        PreviaConversa::SemTexto => iron::tr("Anexo ou chamada"),
+        PreviaConversa::SemMensagens => aylis::tr("Sem mensagens"),
+        PreviaConversa::Imagem => aylis::tr("Imagem"),
+        PreviaConversa::Figurinha => aylis::tr("Figurinha"),
+        PreviaConversa::Votacao => aylis::tr("📊 Votação"),
+        PreviaConversa::SemTexto => aylis::tr("Anexo ou chamada"),
         PreviaConversa::Texto(texto) => texto.clone(),
     }
 }
@@ -659,7 +659,7 @@ pub fn texto_da_previa(previa: &PreviaConversa) -> String {
 pub fn texto_do_rotulo(rotulo: &RotuloData) -> String {
     match rotulo {
         RotuloData::Hora(hora) => hora.clone(),
-        RotuloData::Ontem => iron::tr("Ontem"),
+        RotuloData::Ontem => aylis::tr("Ontem"),
         RotuloData::Data(data) => data.clone(),
     }
 }

@@ -5,7 +5,7 @@
 //! `componentes::estado::PainelDeEstado`; aqui fica só o "Tentar de novo".
 
 #[allow(unused_imports)]
-use iron::prelude::*;
+use aylis::prelude::*;
 
 use crate::componentes::estado::TentarDeNovo;
 use crate::generated::FrmEstado;

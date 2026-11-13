@@ -9,7 +9,7 @@
 // - `conversa-midia`, `conversa-webrtc` e `conversa-chamada` usam o `dados` (e o que ele usa); a
 //   `chamada` também usa a `midia` e o `webrtc` (o `GerenciadorChamadas` é o dono da mídia);
 // - `conversa-testes` pode usar todos;
-// - **só o `app/` depende do Iron**; a exceção é o `iron-media`, no `conversa-midia` e no
+// - **só o `app/` depende do Aylis**; a exceção é o `aylis-media`, no `conversa-midia` e no
 //   `conversa-webrtc` (para tocar e para o `FrameSink`).
 //
 // Mudou uma regra? Mude aqui, no doc 07 §2 e registre no histórico.
@@ -66,10 +66,10 @@ fn internas_permitidas(nome: &str) -> &'static [&'static str] {
     }
 }
 
-/// Os crates do Iron que `nome` pode usar (só o `app/` usa o Iron inteiro).
-fn iron_permitido(nome: &str) -> &'static [&'static str] {
+/// Os crates do Aylis que `nome` pode usar (só o `app/` usa o Aylis inteiro).
+fn aylis_permitido(nome: &str) -> &'static [&'static str] {
     match nome {
-        "conversa-midia" | "conversa-webrtc" => &["iron-media"],
+        "conversa-midia" | "conversa-webrtc" => &["aylis-media"],
         _ => &[],
     }
 }
@@ -105,12 +105,12 @@ fn dependencias_do_manifesto(manifesto: &str) -> Vec<(String, bool)> {
 /// Confere o `Cargo.toml` do crate `nome` contra as regras.
 fn conferir_dependencias(nome: &str, manifesto: &str) {
     let internas = internas_permitidas(nome);
-    let iron = iron_permitido(nome);
+    let aylis = aylis_permitido(nome);
     for (dep, so_desenvolvimento) in dependencias_do_manifesto(manifesto) {
-        if dep == "iron" || dep.starts_with("iron-") {
+        if dep == "aylis" || dep.starts_with("aylis-") {
             assert!(
-                !so_desenvolvimento && iron.contains(&dep.as_str()),
-                "{nome} não pode depender do Iron ({dep}): só o app/ usa o Iron (doc 07 §2)"
+                !so_desenvolvimento && aylis.contains(&dep.as_str()),
+                "{nome} não pode depender do Aylis ({dep}): só o app/ usa o Aylis (doc 07 §2)"
             );
         } else if dep.starts_with("conversa-") {
             let permitida = internas.contains(&dep.as_str()) || (so_desenvolvimento && dep == "conversa-testes");

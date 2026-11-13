@@ -44,7 +44,7 @@ fn fontes(pasta: &Path, saida: &mut Vec<PathBuf>) {
         let caminho = entrada.path();
         if caminho.is_dir() {
             // O `target/` dos protótipos (o P3 tem o dele) e o que o cargo baixou não são nossos.
-            if caminho.file_name().is_some_and(|n| n == "target" || n == ".iron") {
+            if caminho.file_name().is_some_and(|n| n == "target" || n == ".aylis") {
                 continue;
             }
             fontes(&caminho, saida);

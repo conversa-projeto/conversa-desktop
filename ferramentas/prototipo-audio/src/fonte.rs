@@ -1,5 +1,5 @@
 //! `FonteOpus`: Opus num WebM/Matroska (o `audio-<ts>.webm` do web) ou num Ogg, como `AudioSource` do
-//! iron-media. O symphonia (features `mkv` e `ogg`) separa os pacotes; a `unsafe-libopus` decodifica.
+//! aylis-media. O symphonia (features `mkv` e `ogg`) separa os pacotes; a `unsafe-libopus` decodifica.
 //!
 //! O WebM que o `MediaRecorder` do navegador grava não traz a duração nem o índice (*Cues*), e o
 //! demuxer do symphonia só busca para a frente sem ele. Por isso a duração sai da soma das amostras
@@ -9,7 +9,7 @@
 use std::io::Cursor;
 use std::sync::Arc;
 
-use iron_media::AudioSource;
+use aylis_media::AudioSource;
 use symphonia::core::codecs::CODEC_TYPE_OPUS;
 use symphonia::core::formats::{FormatOptions, FormatReader};
 use symphonia::core::io::MediaSourceStream;
@@ -20,7 +20,7 @@ use unsafe_libopus::{
     OpusDecoder, opus_decode_float, opus_decoder_create, opus_decoder_destroy, opus_packet_get_nb_samples,
 };
 
-/// O Opus decodifica sempre a 48 kHz aqui (a taxa da mistura do Iron).
+/// O Opus decodifica sempre a 48 kHz aqui (a taxa da mistura do Aylis).
 pub const TAXA: u32 = 48_000;
 /// 120 ms a 48 kHz: o maior pacote Opus.
 const MAX_AMOSTRAS: usize = 5_760;
@@ -158,7 +158,7 @@ impl Drop for Opus {
     }
 }
 
-/// Opus de um arquivo em memória (as mensagens de voz são pequenas), como `AudioSource` do Iron.
+/// Opus de um arquivo em memória (as mensagens de voz são pequenas), como `AudioSource` do Aylis.
 pub struct FonteOpus {
     bytes: Arc<[u8]>,
     extensao: String,

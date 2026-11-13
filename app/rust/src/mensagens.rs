@@ -15,20 +15,20 @@ use crate::telas::servidor::AvisoDoServidor;
 /// um erro (a cor dele). O certificado recusado traz a mensagem e o guia do [`certificado_recusado`].
 pub fn aviso_do_servidor(aviso: &AvisoDoServidor) -> (String, bool) {
     let resultado = match aviso {
-        AvisoDoServidor::EnderecoInvalido => return (iron::tr("Endereço inválido."), true),
+        AvisoDoServidor::EnderecoInvalido => return (aylis::tr("Endereço inválido."), true),
         AvisoDoServidor::NaoGravou => {
-            return (iron::tr("Não foi possível salvar o endereço. Tente de novo."), true);
+            return (aylis::tr("Não foi possível salvar o endereço. Tente de novo."), true);
         }
         AvisoDoServidor::Teste { servidor, resultado } => (servidor, resultado),
     };
     match resultado {
-        (_, ResultadoDoTeste::Conversa) => (iron::tr("Conexão OK: é um servidor Conversa."), false),
+        (_, ResultadoDoTeste::Conversa) => (aylis::tr("Conexão OK: é um servidor Conversa."), false),
         (_, ResultadoDoTeste::SemTls) => (
-            iron::tr("O Conversa só conecta com segurança (HTTPS). Use o endereço com https://."),
+            aylis::tr("O Conversa só conecta com segurança (HTTPS). Use o endereço com https://."),
             true,
         ),
         (_, ResultadoDoTeste::NaoEConversa) => {
-            (iron::tr("O endereço respondeu, mas não é um servidor Conversa."), true)
+            (aylis::tr("O endereço respondeu, mas não é um servidor Conversa."), true)
         }
         (servidor, ResultadoDoTeste::Certificado(recusa)) => {
             let aviso = certificado_recusado(recusa, &servidor_e_porta(servidor));
@@ -39,18 +39,18 @@ pub fn aviso_do_servidor(aviso: &AvisoDoServidor) -> (String, bool) {
             (texto, true)
         }
         (_, ResultadoDoTeste::HostNaoEncontrado) => {
-            (iron::tr("Endereço não encontrado. Confira o nome ou o IP."), true)
+            (aylis::tr("Endereço não encontrado. Confira o nome ou o IP."), true)
         }
         (_, ResultadoDoTeste::Indisponivel) => (
-            iron::tr("O servidor está fora do ar. Tente de novo em instantes."),
+            aylis::tr("O servidor está fora do ar. Tente de novo em instantes."),
             true,
         ),
         (_, ResultadoDoTeste::SemResposta) => (
-            iron::tr("O servidor não respondeu a tempo. Verifique a rede e o endereço."),
+            aylis::tr("O servidor não respondeu a tempo. Verifique a rede e o endereço."),
             true,
         ),
         (_, ResultadoDoTeste::SemConexao(_)) => (
-            iron::tr("Não foi possível conectar. Verifique a rede e o endereço."),
+            aylis::tr("Não foi possível conectar. Verifique a rede e o endereço."),
             true,
         ),
     }
@@ -76,15 +76,15 @@ pub fn erro_api(erro: &ErroApi, endereco: &str) -> String {
         return texto.to_owned();
     }
     match erro {
-        ErroApi::SessaoExpirada { .. } => iron::tr("Sua sessão expirou. Entre novamente."),
-        ErroApi::Servidor { status, .. } if *status >= 500 => iron::tr("O servidor encontrou um erro. Tente de novo."),
-        ErroApi::ServidorIndisponivel { .. } => iron::tr("Servidor indisponível. Tente de novo em instantes."),
-        ErroApi::MuitasTentativas => iron::tr("Muitas tentativas. Aguarde um minuto e tente de novo."),
-        ErroApi::SemConexao { .. } => iron::tr("Sem conexão com o servidor. Verifique a internet e o endereço."),
+        ErroApi::SessaoExpirada { .. } => aylis::tr("Sua sessão expirou. Entre novamente."),
+        ErroApi::Servidor { status, .. } if *status >= 500 => aylis::tr("O servidor encontrou um erro. Tente de novo."),
+        ErroApi::ServidorIndisponivel { .. } => aylis::tr("Servidor indisponível. Tente de novo em instantes."),
+        ErroApi::MuitasTentativas => aylis::tr("Muitas tentativas. Aguarde um minuto e tente de novo."),
+        ErroApi::SemConexao { .. } => aylis::tr("Sem conexão com o servidor. Verifique a internet e o endereço."),
         ErroApi::Certificado(recusa) => certificado_recusado(recusa, endereco).mensagem,
-        ErroApi::ServidorNaoConfigurado => iron::tr("Configure o endereço do servidor."),
-        ErroApi::RespostaInvalida { .. } => iron::tr("Resposta inesperada do servidor."),
-        ErroApi::Servidor { .. } | ErroApi::Interno { .. } => iron::tr("Algo deu errado. Tente de novo."),
+        ErroApi::ServidorNaoConfigurado => aylis::tr("Configure o endereço do servidor."),
+        ErroApi::RespostaInvalida { .. } => aylis::tr("Resposta inesperada do servidor."),
+        ErroApi::Servidor { .. } | ErroApi::Interno { .. } => aylis::tr("Algo deu errado. Tente de novo."),
     }
 }
 
@@ -97,13 +97,13 @@ pub fn erro_api(erro: &ErroApi, endereco: &str) -> String {
 /// - o resto, o [`erro_api`] (o limite de tentativas pede para aguardar).
 pub fn erro_do_login(erro: &ErroDoLogin, servidor: &str) -> String {
     let erro = match erro {
-        ErroDoLogin::Preencha => return iron::tr("Informe o usuário e a senha."),
-        ErroDoLogin::SessaoExpirou => return iron::tr("Sua sessão expirou. Entre novamente."),
+        ErroDoLogin::Preencha => return aylis::tr("Informe o usuário e a senha."),
+        ErroDoLogin::SessaoExpirou => return aylis::tr("Sua sessão expirou. Entre novamente."),
         ErroDoLogin::Recusado(erro) => erro,
     };
     match erro {
         ErroApi::Servidor { status, .. } if *status < 500 && erro.texto_do_servidor().is_none() => {
-            iron::tr("Erro ao efetuar login")
+            aylis::tr("Erro ao efetuar login")
         }
         ErroApi::Certificado(recusa) => certificado_com_o_guia(recusa, servidor),
         _ => erro_api(erro, servidor),
@@ -120,17 +120,19 @@ pub fn erro_do_login(erro: &ErroDoLogin, servidor: &str) -> String {
 /// - o resto, o [`erro_api`].
 pub fn erro_do_cadastro(erro: &ErroDoCadastro, servidor: &str) -> String {
     let erro = match erro {
-        ErroDoCadastro::Conferencia(ProblemaDoCadastro::Preencha) => return iron::tr("Preencha todos os campos."),
-        ErroDoCadastro::Conferencia(ProblemaDoCadastro::EmailInvalido) => return iron::tr("Informe um e-mail válido."),
-        ErroDoCadastro::Conferencia(ProblemaDoCadastro::SenhaCurta) => {
-            return iron::tr("A senha deve ter pelo menos 4 caracteres.");
+        ErroDoCadastro::Conferencia(ProblemaDoCadastro::Preencha) => return aylis::tr("Preencha todos os campos."),
+        ErroDoCadastro::Conferencia(ProblemaDoCadastro::EmailInvalido) => {
+            return aylis::tr("Informe um e-mail válido.");
         }
-        ErroDoCadastro::Recusado(ErroCadastro::EmailJaCadastrado) => return iron::tr("E-mail já cadastrado."),
+        ErroDoCadastro::Conferencia(ProblemaDoCadastro::SenhaCurta) => {
+            return aylis::tr("A senha deve ter pelo menos 4 caracteres.");
+        }
+        ErroDoCadastro::Recusado(ErroCadastro::EmailJaCadastrado) => return aylis::tr("E-mail já cadastrado."),
         ErroDoCadastro::Recusado(ErroCadastro::Api(erro)) => erro,
     };
     match erro {
         ErroApi::Servidor { status, .. } if *status < 500 && erro.texto_do_servidor().is_none() => {
-            iron::tr("Erro ao cadastrar")
+            aylis::tr("Erro ao cadastrar")
         }
         ErroApi::Certificado(recusa) => certificado_com_o_guia(recusa, servidor),
         _ => erro_api(erro, servidor),
@@ -161,41 +163,41 @@ pub struct AvisoDeCertificado {
 pub fn certificado_recusado(recusa: &CertificadoRecusado, endereco: &str) -> AvisoDeCertificado {
     let (mensagem, guia) = match recusa.motivo {
         MotivoDoCertificado::AutoridadeDesconhecida => (
-            iron::tr_with(
+            aylis::tr_with(
                 "O certificado de {0} não foi emitido por uma autoridade em que este computador confia. A conexão foi recusada para proteger seus dados.",
                 &[&endereco],
             ),
-            Some(iron::tr(
+            Some(aylis::tr(
                 "Se for um servidor de desenvolvimento com certificado do mkcert, instale a autoridade dele neste computador: copie o rootCA.pem da pasta que o comando mkcert -CAROOT mostra no computador do servidor e rode certutil -user -addstore Root rootCA.pem. Depois, tente de novo.",
             )),
         ),
         MotivoDoCertificado::OutroEndereco => (
-            iron::tr_with(
+            aylis::tr_with(
                 "O certificado do servidor não vale para o endereço {0}. A conexão foi recusada para proteger seus dados.",
                 &[&endereco],
             ),
-            Some(iron::tr(
+            Some(aylis::tr(
                 "Use o endereço que está no certificado ou um certificado que inclua este endereço. No servidor de desenvolvimento, rode de novo o bin/setup-cert.bat com ele.",
             )),
         ),
         MotivoDoCertificado::ForaDaValidade => (
-            iron::tr_with(
+            aylis::tr_with(
                 "O certificado de {0} está vencido ou ainda não começou a valer. A conexão foi recusada para proteger seus dados.",
                 &[&endereco],
             ),
-            Some(iron::tr(
+            Some(aylis::tr(
                 "Confira a data e a hora deste computador. Se estiverem certas, o certificado do servidor precisa ser renovado.",
             )),
         ),
         MotivoDoCertificado::Revogado => (
-            iron::tr_with(
+            aylis::tr_with(
                 "O certificado de {0} foi revogado por quem o emitiu. A conexão foi recusada para proteger seus dados.",
                 &[&endereco],
             ),
             None,
         ),
         MotivoDoCertificado::Outro => (
-            iron::tr_with(
+            aylis::tr_with(
                 "O certificado de {0} não passou na verificação. A conexão foi recusada para proteger seus dados.",
                 &[&endereco],
             ),
@@ -203,7 +205,7 @@ pub fn certificado_recusado(recusa: &CertificadoRecusado, endereco: &str) -> Avi
         ),
     };
     AvisoDeCertificado {
-        titulo: iron::tr("Certificado não confiável"),
+        titulo: aylis::tr("Certificado não confiável"),
         mensagem,
         guia,
     }

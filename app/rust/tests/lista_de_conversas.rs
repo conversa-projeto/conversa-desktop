@@ -12,14 +12,14 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
+use aylis::controls::VirtualList;
+use aylis::core::{ComponentId, EventArgs, Ui};
 use conversa::generated::{Badge, FrmConversas, FrmConversasComponents, FrmEstado, FrmPrincipal, Icon, Label, Panel};
 use conversa_dados::{ConfigDoNucleo, Nucleo};
 use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
 use conversa_testes::{RespostaFalsa, ServidorHttpFalso, fixtures};
-use iron::controls::VirtualList;
-use iron::core::{ComponentId, EventArgs, Ui};
 
 const PRAZO: Duration = Duration::from_secs(10);
 const SENHA: &str = "senha-do-teste-da-lista-de-conversas";

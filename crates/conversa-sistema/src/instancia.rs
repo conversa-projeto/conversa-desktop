@@ -4,7 +4,7 @@
 //! Por isso o começo do app pergunta [`InstanciaUnica::tentar`]:
 //! - a **primeira** segue abrindo e fica com um *mutex* nomeado (`Local\<nome>`, um por sessão do
 //!   Windows) e uma janela de mensagens invisível, que recebe o pedido das próximas pelo
-//!   `WM_COPYDATA`. O laço de mensagens é o do Iron (a janela é criada na thread da tela), e o que
+//!   `WM_COPYDATA`. O laço de mensagens é o do Aylis (a janela é criada na thread da tela), e o que
 //!   chega vai para quem [`InstanciaUnica::ao_receber`] indicou;
 //! - a **próxima** encontra o *mutex*, repassa os argumentos à janela da primeira
 //!   ([`OutraInstancia::repassar`]), deixa a primeira passar à frente e sai, antes de montar o
@@ -25,7 +25,7 @@ pub const MAXIMO_DE_BYTES: usize = 64 * 1024;
 #[cfg_attr(not(windows), allow(dead_code))]
 const MARCA: usize = 0x434F_4E56;
 
-/// Quantos pedidos guardar enquanto ninguém os recebe (o tempo entre abrir e o Iron começar).
+/// Quantos pedidos guardar enquanto ninguém os recebe (o tempo entre abrir e o Aylis começar).
 #[cfg_attr(not(windows), allow(dead_code))]
 const PENDENTES_NO_MAXIMO: usize = 16;
 
@@ -180,7 +180,7 @@ mod windows_impl {
     }
 
     /// A primeira instância: enquanto existe, as próximas da sessão repassam e saem. Fica na
-    /// thread que a criou (a da tela: o laço de mensagens do Iron atende a janela dela).
+    /// thread que a criou (a da tela: o laço de mensagens do Aylis atende a janela dela).
     pub struct InstanciaUnica {
         nome: String,
         mutex: HANDLE,

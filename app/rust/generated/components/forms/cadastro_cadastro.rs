@@ -1,159 +1,162 @@
 
-/// O form frmLogin: os componentes (resolvidos ao abrir; os que só existem em algumas
+/// O form frmCadastro: os componentes (resolvidos ao abrir; os que só existem em algumas
 /// plataformas são `Option`) e o estado dele (`Data`, no arquivo do form). Cada janela
 /// aberta tem a sua; os handlers são métodos dela.
-pub struct FrmLogin {
+pub struct FrmCadastro {
     pub form: Form,
-    pub scrLogin: ScrollBox,
+    pub scrCadastro: ScrollBox,
     pub pnlCartao: Panel,
     pub imgLogo: Image,
     pub lblTitulo: Label,
+    pub lblSubtitulo: Label,
+    pub lblNome: Label,
+    pub edtNome: Edit,
     pub lblUsuario: Label,
     pub edtUsuario: Edit,
+    pub lblEmail: Label,
+    pub edtEmail: Edit,
     pub lblSenha: Label,
     pub edtSenha: Edit,
     pub pnlErro: Panel,
     pub lblErro: Label,
-    pub pnlSucesso: Panel,
-    pub lblSucesso: Label,
-    pub btnEntrar: Button,
-    pub btnCriarConta: Button,
-    pub lytServidor: Layout,
-    pub btnTrocarServidor: Button,
-    pub lblServidor: Label,
-    pub data: super::login::Data,
+    pub btnCadastrar: Button,
+    pub btnJaTenhoConta: Button,
+    pub data: super::cadastro_cadastro::Data,
 }
 
-/// Os componentes do frmLogin sem o estado, para o código fora dos handlers
-/// (`FrmLogin::components(ui)`): uma cópia, que se usa à vontade com o `ui`.
+/// Os componentes do frmCadastro sem o estado, para o código fora dos handlers
+/// (`FrmCadastro::components(ui)`): uma cópia, que se usa à vontade com o `ui`.
 #[derive(Clone, Copy, Debug)]
-pub struct FrmLoginComponents {
+pub struct FrmCadastroComponents {
     pub form: Form,
-    pub scrLogin: ScrollBox,
+    pub scrCadastro: ScrollBox,
     pub pnlCartao: Panel,
     pub imgLogo: Image,
     pub lblTitulo: Label,
+    pub lblSubtitulo: Label,
+    pub lblNome: Label,
+    pub edtNome: Edit,
     pub lblUsuario: Label,
     pub edtUsuario: Edit,
+    pub lblEmail: Label,
+    pub edtEmail: Edit,
     pub lblSenha: Label,
     pub edtSenha: Edit,
     pub pnlErro: Panel,
     pub lblErro: Label,
-    pub pnlSucesso: Panel,
-    pub lblSucesso: Label,
-    pub btnEntrar: Button,
-    pub btnCriarConta: Button,
-    pub lytServidor: Layout,
-    pub btnTrocarServidor: Button,
-    pub lblServidor: Label,
+    pub btnCadastrar: Button,
+    pub btnJaTenhoConta: Button,
 }
 
-impl std::ops::Deref for FrmLogin {
+impl std::ops::Deref for FrmCadastro {
     type Target = Form;
     fn deref(&self) -> &Form {
         &self.form
     }
 }
 
-impl FrmLogin {
-    /// Monta a instância de um frmLogin recém-criado (o `register` liga). Um componente que
+impl FrmCadastro {
+    /// Monta a instância de um frmCadastro recém-criado (o `register` liga). Um componente que
     /// sumiu do form ou mudou de classe impede o form de abrir, com a lista do que não bate.
     pub fn bind(ui: &mut Ui, root: ComponentId) -> Result<Box<dyn std::any::Any>, String> {
         let mut problems: Vec<String> = Vec::new();
         let instance = Self {
             form: Form { id: root },
-            scrLogin: ScrollBox { id: handles::resolve(ui, root, "scrLogin", "ScrollBox", &mut problems) },
+            scrCadastro: ScrollBox { id: handles::resolve(ui, root, "scrCadastro", "ScrollBox", &mut problems) },
             pnlCartao: Panel { id: handles::resolve(ui, root, "pnlCartao", "Panel", &mut problems) },
             imgLogo: Image { id: handles::resolve(ui, root, "imgLogo", "Image", &mut problems) },
             lblTitulo: Label { id: handles::resolve(ui, root, "lblTitulo", "Label", &mut problems) },
+            lblSubtitulo: Label { id: handles::resolve(ui, root, "lblSubtitulo", "Label", &mut problems) },
+            lblNome: Label { id: handles::resolve(ui, root, "lblNome", "Label", &mut problems) },
+            edtNome: Edit { id: handles::resolve(ui, root, "edtNome", "Edit", &mut problems) },
             lblUsuario: Label { id: handles::resolve(ui, root, "lblUsuario", "Label", &mut problems) },
             edtUsuario: Edit { id: handles::resolve(ui, root, "edtUsuario", "Edit", &mut problems) },
+            lblEmail: Label { id: handles::resolve(ui, root, "lblEmail", "Label", &mut problems) },
+            edtEmail: Edit { id: handles::resolve(ui, root, "edtEmail", "Edit", &mut problems) },
             lblSenha: Label { id: handles::resolve(ui, root, "lblSenha", "Label", &mut problems) },
             edtSenha: Edit { id: handles::resolve(ui, root, "edtSenha", "Edit", &mut problems) },
             pnlErro: Panel { id: handles::resolve(ui, root, "pnlErro", "Panel", &mut problems) },
             lblErro: Label { id: handles::resolve(ui, root, "lblErro", "Label", &mut problems) },
-            pnlSucesso: Panel { id: handles::resolve(ui, root, "pnlSucesso", "Panel", &mut problems) },
-            lblSucesso: Label { id: handles::resolve(ui, root, "lblSucesso", "Label", &mut problems) },
-            btnEntrar: Button { id: handles::resolve(ui, root, "btnEntrar", "Button", &mut problems) },
-            btnCriarConta: Button { id: handles::resolve(ui, root, "btnCriarConta", "Button", &mut problems) },
-            lytServidor: Layout { id: handles::resolve(ui, root, "lytServidor", "Layout", &mut problems) },
-            btnTrocarServidor: Button { id: handles::resolve(ui, root, "btnTrocarServidor", "Button", &mut problems) },
-            lblServidor: Label { id: handles::resolve(ui, root, "lblServidor", "Label", &mut problems) },
+            btnCadastrar: Button { id: handles::resolve(ui, root, "btnCadastrar", "Button", &mut problems) },
+            btnJaTenhoConta: Button { id: handles::resolve(ui, root, "btnJaTenhoConta", "Button", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
-            return Err(format!("o form frmLogin não bate com o código: {}", problems.join("; ")));
+            return Err(format!("o form frmCadastro não bate com o código: {}", problems.join("; ")));
         }
-        ui.set_form_components(root, Box::new(FrmLoginComponents {
+        ui.set_form_components(root, Box::new(FrmCadastroComponents {
             form: instance.form,
-            scrLogin: instance.scrLogin,
+            scrCadastro: instance.scrCadastro,
             pnlCartao: instance.pnlCartao,
             imgLogo: instance.imgLogo,
             lblTitulo: instance.lblTitulo,
+            lblSubtitulo: instance.lblSubtitulo,
+            lblNome: instance.lblNome,
+            edtNome: instance.edtNome,
             lblUsuario: instance.lblUsuario,
             edtUsuario: instance.edtUsuario,
+            lblEmail: instance.lblEmail,
+            edtEmail: instance.edtEmail,
             lblSenha: instance.lblSenha,
             edtSenha: instance.edtSenha,
             pnlErro: instance.pnlErro,
             lblErro: instance.lblErro,
-            pnlSucesso: instance.pnlSucesso,
-            lblSucesso: instance.lblSucesso,
-            btnEntrar: instance.btnEntrar,
-            btnCriarConta: instance.btnCriarConta,
-            lytServidor: instance.lytServidor,
-            btnTrocarServidor: instance.btnTrocarServidor,
-            lblServidor: instance.lblServidor,
+            btnCadastrar: instance.btnCadastrar,
+            btnJaTenhoConta: instance.btnJaTenhoConta,
         }));
         Ok(Box::new(instance))
     }
 
-    /// Os componentes do frmLogin aberto (o primeiro, se houver dois), sem o estado: valem
+    /// Os componentes do frmCadastro aberto (o primeiro, se houver dois), sem o estado: valem
     /// também enquanto um handler dele roda, quando o `get` dá `None`.
-    pub fn components(ui: &Ui) -> Option<FrmLoginComponents> {
-        ui.form_components(ui.find_path("frmLogin")?)
+    pub fn components(ui: &Ui) -> Option<FrmCadastroComponents> {
+        ui.form_components(ui.find_path("frmCadastro")?)
     }
 
-    /// Cria o frmLogin (ou devolve o que já está criado, como o `CreateForm`); mostrar é com
+    /// Cria o frmCadastro (ou devolve o que já está criado, como o `CreateForm`); mostrar é com
     /// `ui.show`.
-    pub fn create(ui: &mut Ui) -> Result<ComponentId, iron::prelude::Error> {
-        ui.create_form("frmLogin")
+    pub fn create(ui: &mut Ui) -> Result<ComponentId, aylis::prelude::Error> {
+        ui.create_form("frmCadastro")
     }
 
-    /// Cria mais um frmLogin dentro de `parent` (uma linha, um cartão: cada um com a sua
+    /// Cria mais um frmCadastro dentro de `parent` (uma linha, um cartão: cada um com a sua
     /// instância e os handlers falando com ela) e devolve os componentes dele. O nome
-    /// segue livre no form de `parent` (`frmLogin`, `frmLogin2`...).
-    pub fn create_in(ui: &mut Ui, parent: ComponentId) -> Result<FrmLoginComponents, iron::prelude::Error> {
-        let root = ui.create_form_instance("frmLogin")?;
-        let name = ui.free_name_in(parent, "frmLogin");
+    /// segue livre no form de `parent` (`frmCadastro`, `frmCadastro2`...).
+    pub fn create_in(ui: &mut Ui, parent: ComponentId) -> Result<FrmCadastroComponents, aylis::prelude::Error> {
+        let root = ui.create_form_instance("frmCadastro")?;
+        let name = ui.free_name_in(parent, "frmCadastro");
         if let Err(e) = ui.set_name(root, &name).and_then(|_| ui.set_parent(root, Some(parent))) {
             ui.free(root);
             return Err(e);
         }
-        ui.form_components(root).ok_or(iron::prelude::Error::InvalidId)
+        // Como o componente Frame: sem `fill` próprio, transparente (G05).
+        if matches!(ui.get_prop(root, "fill"), Ok(aylis::prelude::PropValue::Null)) {
+            let _ = ui.set_prop(root, "fill", aylis::prelude::Color::TRANSPARENT);
+        }
+        ui.form_components(root).ok_or(aylis::prelude::Error::InvalidId)
     }
 
-    /// Os componentes de uma instância do frmLogin (a raiz dela: o `form.id` de um
+    /// Os componentes de uma instância do frmCadastro (a raiz dela: o `form.id` de um
     /// [`create_in`](Self::create_in)).
-    pub fn components_of(ui: &Ui, root: ComponentId) -> Option<FrmLoginComponents> {
+    pub fn components_of(ui: &Ui, root: ComponentId) -> Option<FrmCadastroComponents> {
         ui.form_components(root)
     }
 
-    /// O frmLogin aberto (o primeiro, se houver dois), para outro form ler ou mexer nele.
-    pub fn get(ui: &Ui) -> Option<&FrmLogin> {
-        ui.form_instance(ui.find_path("frmLogin")?)
+    /// O frmCadastro aberto (o primeiro, se houver dois), para outro form ler ou mexer nele.
+    pub fn get(ui: &Ui) -> Option<&FrmCadastro> {
+        ui.form_instance(ui.find_path("frmCadastro")?)
     }
 
-    pub fn get_mut(ui: &mut Ui) -> Option<&mut FrmLogin> {
-        let form = ui.find_path("frmLogin")?;
+    pub fn get_mut(ui: &mut Ui) -> Option<&mut FrmCadastro> {
+        let form = ui.find_path("frmCadastro")?;
         ui.form_instance_mut(form)
     }
 
     /// O Button deste form com o nome (`None` se não há um Button com ele).
     pub fn find_button(&self, name: &str) -> Option<Button> {
         match name {
-            "btnEntrar" => Some(self.btnEntrar),
-            "btnCriarConta" => Some(self.btnCriarConta),
-            "btnTrocarServidor" => Some(self.btnTrocarServidor),
+            "btnCadastrar" => Some(self.btnCadastrar),
+            "btnJaTenhoConta" => Some(self.btnJaTenhoConta),
             _ => None,
         }
     }
@@ -166,7 +169,9 @@ impl FrmLogin {
     /// O Edit deste form com o nome (`None` se não há um Edit com ele).
     pub fn find_edit(&self, name: &str) -> Option<Edit> {
         match name {
+            "edtNome" => Some(self.edtNome),
             "edtUsuario" => Some(self.edtUsuario),
+            "edtEmail" => Some(self.edtEmail),
             "edtSenha" => Some(self.edtSenha),
             _ => None,
         }
@@ -194,11 +199,12 @@ impl FrmLogin {
     pub fn find_label(&self, name: &str) -> Option<Label> {
         match name {
             "lblTitulo" => Some(self.lblTitulo),
+            "lblSubtitulo" => Some(self.lblSubtitulo),
+            "lblNome" => Some(self.lblNome),
             "lblUsuario" => Some(self.lblUsuario),
+            "lblEmail" => Some(self.lblEmail),
             "lblSenha" => Some(self.lblSenha),
             "lblErro" => Some(self.lblErro),
-            "lblSucesso" => Some(self.lblSucesso),
-            "lblServidor" => Some(self.lblServidor),
             _ => None,
         }
     }
@@ -208,25 +214,11 @@ impl FrmLogin {
         self.find_label(ui.name(sender)?)
     }
 
-    /// O Layout deste form com o nome (`None` se não há um Layout com ele).
-    pub fn find_layout(&self, name: &str) -> Option<Layout> {
-        match name {
-            "lytServidor" => Some(self.lytServidor),
-            _ => None,
-        }
-    }
-
-    /// O Layout que disparou o evento (`None` se o `sender` não é um Layout deste form).
-    pub fn sender_as_layout(&self, ui: &Ui, sender: ComponentId) -> Option<Layout> {
-        self.find_layout(ui.name(sender)?)
-    }
-
     /// O Panel deste form com o nome (`None` se não há um Panel com ele).
     pub fn find_panel(&self, name: &str) -> Option<Panel> {
         match name {
             "pnlCartao" => Some(self.pnlCartao),
             "pnlErro" => Some(self.pnlErro),
-            "pnlSucesso" => Some(self.pnlSucesso),
             _ => None,
         }
     }
@@ -239,7 +231,7 @@ impl FrmLogin {
     /// O ScrollBox deste form com o nome (`None` se não há um ScrollBox com ele).
     pub fn find_scroll_box(&self, name: &str) -> Option<ScrollBox> {
         match name {
-            "scrLogin" => Some(self.scrLogin),
+            "scrCadastro" => Some(self.scrCadastro),
             _ => None,
         }
     }

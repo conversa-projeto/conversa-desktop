@@ -1,5 +1,5 @@
 //! A instância única de verdade, com o Windows (TODO 1.17): a primeira numa thread com laço de
-//! mensagens (no app, o laço é o do Iron), a próxima nesta. Cada teste usa um nome só dele.
+//! mensagens (no app, o laço é o do Aylis), a próxima nesta. Cada teste usa um nome só dele.
 #![cfg(windows)]
 
 use std::sync::atomic::{AtomicUsize, Ordering};

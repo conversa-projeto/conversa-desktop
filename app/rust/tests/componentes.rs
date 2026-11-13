@@ -13,17 +13,17 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use aylis::core::pages::{Op, RecordingCanvas};
+use aylis::core::{Color, ComponentId, Image, Key, KeyEvent, Modifiers, PointF, PointerEvent, RectF, TextMode, Ui};
 use conversa::componentes::avatar::AvatarConversa;
 use conversa::componentes::dialogos::{self, Confirmacao};
 use conversa::componentes::estado::{PainelDeEstado, TextosDoEstado};
-use conversa::generated::componentes::AVATARES;
+use conversa::generated::componentes_componentes::AVATARES;
 use conversa::generated::{FrmComponentes, FrmComponentesComponents, FrmConfirmacao, FrmConfirmacaoComponents};
 use conversa::telas::EstadoDaTela;
-use iron::core::pages::{Op, RecordingCanvas};
-use iron::core::{Color, ComponentId, Image, Key, KeyEvent, Modifiers, PointF, PointerEvent, RectF, TextMode, Ui};
 
 struct Vitrine {
-    app: iron::Application,
+    app: aylis::Application,
     form: ComponentId,
     c: FrmComponentesComponents,
 }
@@ -58,7 +58,7 @@ fn abrir() -> Vitrine {
     let mut app = conversa::app().expect("o app abre");
     let ui = &mut app.ui;
     // O projeto desenha o texto no modo `core` (cada letra vira um caminho: `text` do
-    // `.ironproj`). Aqui fica o `native`, para o canvas que grava guardar o texto e o teste ler
+    // `.aylisproj`). Aqui fica o `native`, para o canvas que grava guardar o texto e o teste ler
     // qual foi; o desenho de verdade, a captura do exemplo `vitrine` mostra.
     ui.set_text_mode(TextMode::Native);
     let form = FrmComponentes::create(ui).expect("a vitrine existe");

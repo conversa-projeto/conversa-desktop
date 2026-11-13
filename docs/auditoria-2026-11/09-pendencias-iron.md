@@ -3,6 +3,13 @@
 **Data:** 2026-11-08 · **Base:** doc 04 desta pasta e `apoio/I1`–`I4` · **Iron:** `db6f961`.
 **Decisão do responsável (2026-11-08):** o que faltar no Iron pode ser feito **no próprio Iron**, sempre numa worktree nova: `C:\Users\danie\Desktop\GIT\iron-conversa` (branch `iron-conversa`, criada em 2026-11-08 a partir do `db6f961`). A árvore principal do Iron (`C:\Users\danie\Desktop\GIT\iron`) não é tocada: outras sessões trabalham lá.
 
+> 🆕 **2026-11-13: o Iron virou o Aylis** ([ADR 0005](../adr/0005-iron-virou-aylis.md); registro `2026-11-13-01`). Em 2026-11-12 o framework passou a se chamar Aylis (`github.com/e-rust/aylis`, clone em `C:\Users\danie\Desktop\GIT\aylis`), com histórico novo, e a `iron-conversa` saiu da máquina sem nenhuma IR feita nela. Daqui em diante, onde está escrito Iron leia-se Aylis:
+> - **A worktree:** `C:\Users\danie\Desktop\GIT\aylis-conversa`, branch `aylis-conversa`, criada do `main` em `3255a77` (0.2.0-beta.5).
+> - **Os nomes:** os crates são `aylis-*` (`iron-core` → `aylis-core`, `iron-platform-winit` → `aylis-platform-winit`...), a ferramenta é o `aylis-tool`, e as variáveis são `AYLIS_*` (`AYLIS_SNAPSHOT`, `AYLIS_UPDATE_VISUAL`).
+> - **O registro das IR:** vai para o `docs/ajustes-pendentes.md` da worktree.
+> - **O caminho do Aylis:** a junção `app/.aylis/sdk`. O `"sdk": ".aylis/sdk"` do `.aylisproj` faz o gerador manter esse caminho, sem trocar a junção.
+> - **O que fica igual:** os números IR-01 … IR-37 e o texto abaixo, que registram o tempo do Iron (`db6f961`).
+>
 > Este documento é o equivalente, para o Iron, do doc 08 (pendências do servidor): o que o Conversa precisa que o Iron tenha, com prioridade, o lugar no Iron, o contorno no app enquanto não existe e como provar que ficou pronto.
 
 ---

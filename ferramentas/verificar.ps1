@@ -5,11 +5,11 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File ferramentas\verificar.ps1
 #   powershell -NoProfile -ExecutionPolicy Bypass -File ferramentas\verificar.ps1 -Parar   # para no 1º erro
 #
-# - Os testes de tela do app rodam sem janela (o `app()` do Iron).
-# - Os testes do Iron não rodam aqui: a junção app\.iron fica fora do workspace (`exclude` no
-#   Cargo.toml), e eles só rodam quando o Iron muda (doc 09 §1.5).
-# - Para ver a janela num teste manual, um agente usa a captura do IRON_SNAPSHOT do build `dev`
-#   (o `ui_snapshot` do McpServer é a IR-28, ainda sem commit) e, com a IDE do Iron aberta pelo MCP,
+# - Os testes de tela do app rodam sem janela (o `app()` do Aylis).
+# - Os testes do Aylis não rodam aqui: a junção app\.aylis fica fora do workspace (`exclude` no
+#   Cargo.toml), e eles só rodam quando o Aylis muda (doc 09 §1.5).
+# - Para ver a janela num teste manual, um agente usa a captura do AYLIS_SNAPSHOT do build `dev`
+#   (o `ui_snapshot` do McpServer é a IR-28, ainda sem commit) e, com a IDE do Aylis aberta pelo MCP,
 #   o `app_command` {"cmd": "tree"} para ler a tela do app rodando.
 # - Disco: o C: já chegou a menos de 1 GB. Abaixo de 1 GB livre o script não começa; abaixo de 10 GB,
 #   avisa (limpar os caches de build: `cargo clean`).

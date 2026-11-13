@@ -2,7 +2,7 @@
 //!
 //! - [`avatar`]: a classe `AvatarConversa` (GER-07), registrada no `Ui` por [`registrar`];
 //! - [`dialogos`]: a confirmação, com a variante perigo, e o aviso (GER-03);
-//! - [`faixa`]: a faixa de aviso não modal, no `Banner` do Iron (GER-01);
+//! - [`faixa`]: a faixa de aviso não modal, no `Banner` do Aylis (GER-01);
 //! - [`estado`]: Carregando, Vazio e Erro, no `frmEstado` (`forms/componentes/estado.json`) embutido na tela
 //!   que precisa.
 //!
@@ -14,7 +14,7 @@ pub mod dialogos;
 pub mod estado;
 pub mod faixa;
 
-use iron::core::Ui;
+use aylis::core::Ui;
 
 /// Põe no `Ui` as classes do app, antes de os forms carregarem (`app()` em `lib.rs`).
 pub fn registrar(ui: &mut Ui) {

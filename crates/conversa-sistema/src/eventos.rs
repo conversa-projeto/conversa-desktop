@@ -250,7 +250,7 @@ mod windows_impl {
 
         fn emitir(&self, evento: Option<EventoDoSistema>) {
             if let Some(evento) = evento {
-                // Sem ninguém ouvindo, o evento só se perde (o núcleo assina antes do Iron abrir).
+                // Sem ninguém ouvindo, o evento só se perde (o núcleo assina antes do Aylis abrir).
                 let _ = self.eventos.send(evento);
             }
         }

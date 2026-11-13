@@ -2,14 +2,14 @@
 //! lembrada (e esquecida quando o monitor sumiu), a janela principal trazida para a frente pelo
 //! pedido de outra instância e pelo "Abrir Conversa" da bandeja, e os nomes do processo.
 
-use iron::core::monitors::{Monitor, SavedPlacement, restore_placement};
-use iron::core::{EventArgs, PropValue, Ui, WindowCommand, WindowPlacement};
+use aylis::core::monitors::{Monitor, SavedPlacement, restore_placement};
+use aylis::core::{EventArgs, PropValue, Ui, WindowCommand, WindowPlacement};
 
-fn principal(ui: &Ui) -> iron::core::ComponentId {
+fn principal(ui: &Ui) -> aylis::core::ComponentId {
     ui.find_path("frmPrincipal").expect("form principal")
 }
 
-fn pedidos_de_mostrar(ui: &mut Ui, form: iron::core::ComponentId) -> usize {
+fn pedidos_de_mostrar(ui: &mut Ui, form: aylis::core::ComponentId) -> usize {
     ui.take_window_commands()
         .into_iter()
         .filter(|&(f, c)| f == form && c == WindowCommand::Show)
@@ -45,7 +45,7 @@ fn a_janela_principal_lembra_a_posicao_e_o_tamanho() {
     );
 }
 
-/// O que o Iron faz com a posição guardada (o `remember_placement`), conferido aqui porque o app
+/// O que o Aylis faz com a posição guardada (o `remember_placement`), conferido aqui porque o app
 /// conta com isso: um monitor que sumiu, ou a barra de título fora de todos, abre no principal.
 #[test]
 fn a_posicao_num_monitor_que_sumiu_ou_fora_da_tela_nao_vale() {
@@ -97,7 +97,7 @@ fn outra_instancia_traz_a_janela_principal_escondida_ou_minimizada() {
     assert_eq!(
         pedidos_de_mostrar(ui, form),
         1,
-        "mostra e passa à frente (o Show do Iron)"
+        "mostra e passa à frente (o Show do Aylis)"
     );
 }
 

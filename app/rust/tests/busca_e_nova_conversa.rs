@@ -13,6 +13,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use aylis::controls::VirtualList;
+use aylis::core::{ComponentId, EventArgs, Ui};
 use conversa::componentes::dialogos;
 use conversa::generated::{Edit, FrmConfirmacao, FrmConversas, FrmConversasComponents, FrmPrincipal, Label, Panel};
 use conversa_banco::Banco;
@@ -21,8 +23,6 @@ use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
 use conversa_testes::{RespostaFalsa, ServidorHttpFalso, fixtures};
-use iron::controls::VirtualList;
-use iron::core::{ComponentId, EventArgs, Ui};
 
 const PRAZO: Duration = Duration::from_secs(10);
 const SENHA: &str = "senha-do-teste-da-busca";

@@ -18,11 +18,11 @@ use std::error::Error;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use aylis::core::{ComponentId, Ui};
 use conversa::componentes::avatar::inicial_do_nome;
 use conversa::generated::FrmPrincipal;
 use conversa::telas::principal::Secao;
 use conversa::telas::principal::ligacao::{mostrar_atividades, mostrar_secao};
-use iron::core::{ComponentId, Ui};
 
 /// Quanto esperar a janela abrir (e a plataforma pôr o desenho fora da tela) antes das capturas.
 const ESPERA_PARA_ABRIR: Duration = Duration::from_millis(800);
@@ -72,7 +72,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 
 /// A pessoa de exemplo na barra (a inicial e a bolinha) e as atividades pendentes. O `Avatar`
-/// do Iron põe duas iniciais (IR-31): recebe só a primeira, como no web.
+/// do Aylis põe duas iniciais (IR-31): recebe só a primeira, como no web.
 fn preencher(ui: &mut Ui, atividades: i64) {
     if let Some(c) = FrmPrincipal::components(ui) {
         c.avtPerfil.set_display_name(ui, inicial_do_nome("Ana Souza"));

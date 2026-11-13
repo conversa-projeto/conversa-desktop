@@ -125,7 +125,7 @@ impl fmt::Display for ErroDoNucleo {
 impl std::error::Error for ErroDoNucleo {}
 
 /// O núcleo do app (doc 07 §3.8): o runtime do `tokio` e o que roda nele (repositórios, o socket,
-/// as chamadas, cada um ligado na etapa dele). Um só, montado no `main` antes do Iron; as telas o
+/// as chamadas, cada um ligado na etapa dele). Um só, montado no `main` antes do Aylis; as telas o
 /// recebem pelo `Ui` e cada ViewModel guarda um clone (os clones são o mesmo núcleo).
 #[derive(Clone)]
 pub struct Nucleo {

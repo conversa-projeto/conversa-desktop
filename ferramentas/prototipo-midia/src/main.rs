@@ -6,7 +6,7 @@
 //!   gravação e a reprodução do ADM ficam desligadas antes de ele ser criado.
 //! - `loopback`: tom e vídeo sintéticos publicados por WHIP e assistidos por WHEP no MediaMTX do
 //!   servidor de desenvolvimento, pelo TURN (`loopback.rs`). Sem microfone, câmera nem chamada.
-//!   Com `--janela`, o vídeo recebido aparece num `VideoPlayer` do Iron (`janela.rs`).
+//!   Com `--janela`, o vídeo recebido aparece num `VideoPlayer` do Aylis (`janela.rs`).
 
 mod janela;
 mod loopback;
