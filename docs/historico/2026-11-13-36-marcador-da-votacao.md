@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.14 (as duas linhas); FC-315, MSG-20 (o provisório)
 - **Branch:** `iron`
-- **Commits:** (preencher) (o código, o teste e este registro); as marcas no `TODO.md` e este campo no seguinte
+- **Commits:** `ec590eb` (o código, o teste e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 A bolha de votação (o `BolhaEnquete.vue` do web, MSG-20) chega na Etapa 7 (7.12). Até lá, a FC-315 pede que a mensagem tipo 8 nunca apareça vazia. Ela deve mostrar "📊 Votação" e "Abra a votação no web", para a pessoa saber onde votar.

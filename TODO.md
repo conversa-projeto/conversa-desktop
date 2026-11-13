@@ -671,8 +671,8 @@
 - [ ] **Teste:** ⚠️ clique num toast abre a conversa com a mensagem nova já carregada ⛔ o toast é o FC-603 (Etapa 5): fazer no fecho da Etapa 5
 
 ### 3.14 Marcador da votação (FC-315, MSG-20)
-- [ ] Até a Etapa 7, a bolha tipo 8 mostra "📊 Votação" + "Abra a votação no web" (nunca vazia)
-- [ ] **Teste:** uma votação criada no web aparece com o marcador
+- [x] Até a Etapa 7, a bolha tipo 8 mostra "📊 Votação" + "Abra a votação no web" (nunca vazia) ✔ ec590eb (registro `2026-11-13-36`): as duas linhas em itálico, uma linha da bolha para cada (`texto_do_marcador` e `linhas_da_bolha`); a prévia da lista continua só com "📊 Votação"
+- [x] **Teste:** uma votação criada no web aparece com o marcador ✔ ec590eb: `mensagens_do_chat.rs` (`a_votacao_aparece_com_o_marcador_e_onde_votar`, o conteúdo tipo 8 como o web cria: o Markdown, o itálico no desenho e as duas linhas de altura) e a foto do grupo, com 3 provocações
 
 ### 3.15 "Últimas" e botões de rolagem (FC-310, MSG-03, MSG-05)
 - [ ] Linha "Últimas" com as regras do web: sem linha com a janela focada e a ≤ 500 px do fim; reposicionar ao perder o foco (W `components/MessageList.vue`; doc 03 §7.11)
