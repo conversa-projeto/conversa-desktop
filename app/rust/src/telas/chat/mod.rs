@@ -376,13 +376,16 @@ pub enum Trecho {
 }
 
 /// As linhas da bolha: cada parte começa numa linha, e o texto quebra onde a mensagem quebra. A
-/// linha vazia do meio do texto fica (vazia).
+/// linha vazia do meio do texto fica (vazia). O marcador de mais de uma linha (a votação, 3.14)
+/// fica com uma linha da bolha para cada.
 pub fn linhas_da_bolha(partes: &[ParteDaBolha], texto_do_marcador: impl Fn(Marcador) -> String) -> Vec<Vec<Trecho>> {
     let mut linhas = Vec::new();
     for parte in partes {
         match parte {
             ParteDaBolha::Marcador(marcador) => {
-                linhas.push(vec![Trecho::Marcador(texto_do_marcador(*marcador))]);
+                for linha in texto_do_marcador(*marcador).lines() {
+                    linhas.push(vec![Trecho::Marcador(linha.to_owned())]);
+                }
             }
             ParteDaBolha::Texto(texto) => {
                 let texto = texto.replace("\r\n", "\n").replace('\r', "\n");
@@ -1610,6 +1613,28 @@ mod testes {
                 ],
                 vec![t("certo?")],
             ]
+        );
+    }
+
+    /// O marcador de mais de uma linha (a votação, 3.14): uma linha da bolha para cada.
+    #[test]
+    fn o_marcador_de_duas_linhas_fica_com_duas_linhas_na_bolha() {
+        let partes = [
+            ParteDaBolha::Marcador(Marcador::Votacao),
+            ParteDaBolha::Texto("e aí?".into()),
+        ];
+        let linhas = linhas_da_bolha(&partes, |_| "📊 Votação\nAbra a votação no web".into());
+        assert_eq!(
+            linhas,
+            vec![
+                vec![Trecho::Marcador("📊 Votação".into())],
+                vec![Trecho::Marcador("Abra a votação no web".into())],
+                vec![Trecho::Texto("e aí?".into())],
+            ]
+        );
+        assert_eq!(
+            markdown_da_bolha(&linhas),
+            "*📊 Votação*\\\n*Abra a votação no web*\\\ne aí\\?"
         );
     }
 

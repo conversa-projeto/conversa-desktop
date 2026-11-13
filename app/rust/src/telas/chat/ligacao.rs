@@ -956,14 +956,15 @@ fn folga_horizontal(ui: &Ui, id: ComponentId) -> f32 {
 }
 
 /// O texto do marcador (os da prévia da lista, 2.6; o do tipo desconhecido é o do Kotlin). Na
-/// bolha, em itálico.
+/// bolha, em itálico; cada linha do texto é uma linha da bolha.
 pub fn texto_do_marcador(marcador: Marcador) -> String {
     match marcador {
         Marcador::Oculta => aylis::tr("Mensagem oculta"),
         Marcador::Imagem => aylis::tr("Imagem"),
         Marcador::AnexoOuChamada => aylis::tr("Anexo ou chamada"),
         Marcador::Figurinha => aylis::tr("Figurinha"),
-        Marcador::Votacao => aylis::tr("📊 Votação"),
+        // Até a bolha da votação (7.12), o marcador e onde votar (3.14, FC-315).
+        Marcador::Votacao => format!("{}\n{}", aylis::tr("📊 Votação"), aylis::tr("Abra a votação no web")),
         Marcador::Localizacao => aylis::tr("Localização"),
         Marcador::Desconhecido => aylis::tr("Conteúdo que esta versão ainda não mostra"),
     }
