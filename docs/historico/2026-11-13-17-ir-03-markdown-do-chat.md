@@ -4,7 +4,7 @@
 - **Tipo:** código (no Aylis) | documentação
 - **Itens:** IR-03 (doc 09); `TODO.md` 3.1 (IR-03 e o teste da IR-03)
 - **Branch:** `iron`; na `aylis-conversa`, sem commit (o commit espera a autorização do responsável, doc 00 §4)
-- **Commits:** a preencher (neste repositório); na `aylis-conversa`, nenhum ainda
+- **Commits:** `eaa0003` (neste repositório); na `aylis-conversa`, nenhum ainda
 
 ## Contexto
 A bolha de mensagem precisa de texto com quebra, negrito, itálico, riscado e código em linha, links e menções clicáveis, o destaque da pesquisa, seleção com o mouse e Ctrl+C, e a altura pelo conteúdo (doc 09, IR-03). O `Label` do Aylis não seleciona; o `Markdown` seleciona e copia, mas rolava por dentro, sem altura automática, e não tinha menção. No web, a menção é o `MencaoLink.vue` (seminegrito, cor e fundo próprios, outros na bolha da própria mensagem); o link da própria mensagem também muda de cor (`MessageContent.vue`).
