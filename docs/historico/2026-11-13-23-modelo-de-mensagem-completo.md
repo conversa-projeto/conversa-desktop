@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.4; FC-302; doc 01 §10.2
 - **Branch:** `iron`
-- **Commits:** _(preencher)_
+- **Commits:** `bc82507` (os marcadores, o teste e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 A 3.4 pede a `Mensagem` completa no `conversa-modelo` (≈ K `core/model` `Mensagem.kt` e `core/network` `MensagemDtos.kt`) e testes com as *fixtures*, inclusive os tipos 6 a 9 e um desconhecido.

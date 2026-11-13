@@ -4,7 +4,7 @@
 - **Tipo:** correção
 - **Itens:** `TODO.md` 3.3 (a largura da bolha, da linha da IR-02); FC-301
 - **Branch:** `iron`
-- **Commits:** _(preencher)_
+- **Commits:** `8aa464f` (a correção, o teste e este registro); a marca no `TODO.md` e este campo no seguinte
 
 ## Contexto
 Na 3.3 (registro `2026-11-13-21`), a largura da bolha passou a ser calculada no `on_bind`: o texto medido na fonte do rótulo, até 75% da largura das linhas. Com `wrap`, o `Label` do Aylis não tem largura automática.
