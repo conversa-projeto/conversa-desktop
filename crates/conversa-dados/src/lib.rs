@@ -34,7 +34,7 @@ pub use avisos::{Aviso, AvisosDeMensagem};
 pub use canais::{CAPACIDADE_EVENTOS, Estado, Eventos};
 pub use conexao::{ConexaoTempoReal, ConfigDaConexao};
 pub use contatos::ContatosRepositorio;
-pub use conversas::{ConversasRepositorio, ErroDaDireta, ErroDoGrupo};
+pub use conversas::{AvatarDoGrupo, ConversasRepositorio, ErroDaDireta, ErroDoGrupo};
 pub use fim::ConfigDoVencimento;
 pub use nucleo::{ConfigDoNucleo, ErroDoNucleo, Nucleo};
 pub use permissoes::PermissoesRepositorio;

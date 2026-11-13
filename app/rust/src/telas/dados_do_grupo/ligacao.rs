@@ -84,6 +84,7 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
         frm.data.tela = Some(Tela { vm, _ponte: ponte });
     });
     ui.extension::<PainelAberto>().0 = Some((form, conversa_id));
+    ui.extension::<FocoNoEmoji>().0 = false;
     ui.set_focus(c.edtNome.id);
     Ok(form)
 }
@@ -102,7 +103,7 @@ pub fn fechar(ui: &mut Ui) {
 /// listas fazerem as cópias.
 fn por_os_avatares(ui: &mut Ui, c: &FrmDadosDoGrupoComponents) -> Result<(), aylis::Error> {
     for (lugar, nome) in [
-        (c.lytAvatarGrupo.id, AVATAR_DO_GRUPO),
+        (c.lytAvatarDoGrupo.id, AVATAR_DO_GRUPO),
         (c.lytAvatarParticipante.id, AVATAR_DO_PARTICIPANTE),
         (c.lytAvatarCandidato.id, AVATAR_DO_CANDIDATO),
     ] {
@@ -119,12 +120,13 @@ fn por_os_avatares(ui: &mut Ui, c: &FrmDadosDoGrupoComponents) -> Result<(), ayl
 /// O estado do ViewModel na tela (a ponte chama, na thread da tela).
 fn mostrar(ui: &mut Ui, c: FrmDadosDoGrupoComponents, estado_dos_membros: PainelDeEstado, estado: EstadoDoPainel) {
     if let Some(grupo) = &estado.grupo
-        && let Some(id) = ui.find_in(c.lytAvatarGrupo.id, AVATAR_DO_GRUPO)
+        && let Some(id) = ui.find_in(c.lytAvatarDoGrupo.id, AVATAR_DO_GRUPO)
         && let Some(a) = ui.get_mut::<avatar::AvatarConversa>(id)
     {
         a.display_name = grupo.titulo.clone();
         a.emoji = grupo.emoji.clone().unwrap_or_default();
     }
+    mostrar_o_avatar(ui, &c, &estado);
     c.edtNome.set_enabled(ui, !estado.renomeando);
     c.btnRenomear.set_enabled(ui, estado.pode_renomear);
     c.btnRenomear.set_text(ui, texto_do_renomear(&estado));
@@ -137,6 +139,46 @@ fn mostrar(ui: &mut Ui, c: FrmDadosDoGrupoComponents, estado_dos_membros: Painel
     mostrar_o_adicionar(ui, &c, &estado);
     ui.invalidate();
 }
+
+/// O "Emoji", o "Remover" (com a imagem ou o emoji), o "Salvando..." e o seletor, que recebe o
+/// foco ao abrir (as letras vão para a busca dele) e o devolve ao "Emoji" ao fechar. Escolher
+/// fecha o seletor e trava o "Emoji" até a resposta (o travado não recebe o foco): o foco volta a
+/// ele quando ele destravar, se ninguém o tiver pegado antes.
+fn mostrar_o_avatar(ui: &mut Ui, c: &FrmDadosDoGrupoComponents, estado: &EstadoDoPainel) {
+    let tem_avatar = estado.grupo.as_ref().is_some_and(|g| g.tem_avatar);
+    c.btnEmoji.set_enabled(ui, !estado.alterando_avatar);
+    c.btnRemoverAvatar.set_visible(ui, tem_avatar);
+    c.btnRemoverAvatar.set_enabled(ui, !estado.alterando_avatar);
+    c.lblSalvandoAvatar.set_visible(ui, estado.alterando_avatar);
+    // O painel fica embutido na janela: o foco é o da janela (a raiz).
+    let janela = ui.root_of(c.form.id);
+    let abriu = estado.escolhendo_emoji && !c.pkrEmoji.visible(ui);
+    let fechou_com_o_foco =
+        !estado.escolhendo_emoji && c.pkrEmoji.visible(ui) && ui.focused(janela) == Some(c.pkrEmoji.id);
+    c.pkrEmoji.set_visible(ui, estado.escolhendo_emoji);
+    if abriu {
+        ui.extension::<FocoNoEmoji>().0 = false;
+        ui.set_focus(c.pkrEmoji.id);
+        return;
+    }
+    let pendente = {
+        let foco = ui.extension::<FocoNoEmoji>();
+        foco.0 |= fechou_com_o_foco;
+        foco.0
+    };
+    if pendente && !estado.alterando_avatar {
+        ui.extension::<FocoNoEmoji>().0 = false;
+        // Ninguém pegou o foco: ou ele sumiu, ou ficou no seletor, já escondido.
+        if ui.focused(janela).is_none_or(|foco| foco == c.pkrEmoji.id) {
+            ui.set_focus(c.btnEmoji.id);
+        }
+    }
+}
+
+/// O seletor de emoji fechou com o foco nele, para o foco voltar ao "Emoji" quando ele destravar
+/// (no `Ui`, como o [`PainelAberto`]: um painel por vez; o `abrir` zera).
+#[derive(Default)]
+struct FocoNoEmoji(bool);
 
 fn mostrar_a_mensagem(ui: &mut Ui, c: &FrmDadosDoGrupoComponents, mensagem: Option<&MensagemDoPainel>) {
     let (sucesso, erro) = match mensagem {

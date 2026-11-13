@@ -27,14 +27,38 @@ pub struct Data {
 #[allow(non_snake_case)]
 impl FrmCriarGrupo {
     /// `on_key_down` (com `key_preview`, o form recebe antes dos campos): o Esc cancela, como o
-    /// web.
+    /// web; com o seletor de emoji aberto, o Esc só fecha o seletor (o `close` do seletor do web).
     pub fn form_key_down(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) -> Result<(), String> {
         if let EventArgs::Key(tecla) = args
             && tecla.key == Key::Escape
         {
-            ui.set_modal_result(self.form.id, ModalResult::Cancel);
+            match &self.data.tela {
+                Some(tela) if tela.vm.formulario().escolhendo_emoji => tela.vm.alternar_emoji(),
+                _ => ui.set_modal_result(self.form.id, ModalResult::Cancel),
+            }
         }
         Ok(())
+    }
+
+    /// "Emoji": abre ou fecha o seletor (2.23).
+    pub fn btnEmoji_click(&mut self, _ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            tela.vm.alternar_emoji();
+        }
+    }
+
+    /// "Remover": volta a inicial do nome.
+    pub fn btnRemoverAvatar_click(&mut self, _ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            tela.vm.remover_avatar();
+        }
+    }
+
+    /// O emoji escolhido no seletor.
+    pub fn pkrEmoji_select(&mut self, _ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        if let (EventArgs::Text(emoji), Some(tela)) = (args, &self.data.tela) {
+            tela.vm.escolher_emoji(emoji);
+        }
     }
 
     /// O "Nome do grupo" mudou.

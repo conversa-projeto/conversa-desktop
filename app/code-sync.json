@@ -29,12 +29,17 @@
     "frmConversas.mniFixar_click": 1,
     "frmConversas.pmnConversa_popup": 3,
     "frmCriarGrupo.btnCriar_click": 1,
+    "frmCriarGrupo.btnEmoji_click": 1,
+    "frmCriarGrupo.btnRemoverAvatar_click": 1,
     "frmCriarGrupo.edtFiltro_change": 1,
     "frmCriarGrupo.edtNome_change": 1,
-    "frmCriarGrupo.form_key_down": 1,
+    "frmCriarGrupo.form_key_down": 2,
     "frmCriarGrupo.lstMembros_bind": 1,
+    "frmCriarGrupo.pkrEmoji_select": 1,
     "frmDadosDoGrupo.btnAdicionar_click": 1,
+    "frmDadosDoGrupo.btnEmoji_click": 1,
     "frmDadosDoGrupo.btnFechar_click": 1,
+    "frmDadosDoGrupo.btnRemoverAvatar_click": 1,
     "frmDadosDoGrupo.btnRenomear_click": 1,
     "frmDadosDoGrupo.btnSairDoGrupo_click": 1,
     "frmDadosDoGrupo.edtBuscaContato_change": 1,
@@ -42,6 +47,7 @@
     "frmDadosDoGrupo.edtNome_key_down": 1,
     "frmDadosDoGrupo.lstCandidatos_bind": 1,
     "frmDadosDoGrupo.lstMembros_bind": 1,
+    "frmDadosDoGrupo.pkrEmoji_select": 1,
     "frmEstado.estErro_action": 1,
     "frmExemplo.btnRecarregar_click": 1,
     "frmExemplo.form_close": 1,
@@ -104,12 +110,17 @@
         "frmConversas/mniFixar.on_click": "mniFixar_click",
         "frmConversas/pmnConversa.on_popup": "pmnConversa_popup",
         "frmCriarGrupo/btnCriar.on_click": "btnCriar_click",
+        "frmCriarGrupo/btnEmoji.on_click": "btnEmoji_click",
+        "frmCriarGrupo/btnRemoverAvatar.on_click": "btnRemoverAvatar_click",
         "frmCriarGrupo/edtFiltro.on_change": "edtFiltro_change",
         "frmCriarGrupo/edtNome.on_change": "edtNome_change",
         "frmCriarGrupo/frmCriarGrupo.on_key_down": "form_key_down",
         "frmCriarGrupo/lstMembros.on_bind": "lstMembros_bind",
+        "frmCriarGrupo/pkrEmoji.on_select": "pkrEmoji_select",
         "frmDadosDoGrupo/btnAdicionar.on_click": "btnAdicionar_click",
+        "frmDadosDoGrupo/btnEmoji.on_click": "btnEmoji_click",
         "frmDadosDoGrupo/btnFechar.on_click": "btnFechar_click",
+        "frmDadosDoGrupo/btnRemoverAvatar.on_click": "btnRemoverAvatar_click",
         "frmDadosDoGrupo/btnRenomear.on_click": "btnRenomear_click",
         "frmDadosDoGrupo/btnSairDoGrupo.on_click": "btnSairDoGrupo_click",
         "frmDadosDoGrupo/edtBuscaContato.on_change": "edtBuscaContato_change",
@@ -117,6 +128,7 @@
         "frmDadosDoGrupo/edtNome.on_key_down": "edtNome_key_down",
         "frmDadosDoGrupo/lstCandidatos.on_bind": "lstCandidatos_bind",
         "frmDadosDoGrupo/lstMembros.on_bind": "lstMembros_bind",
+        "frmDadosDoGrupo/pkrEmoji.on_select": "pkrEmoji_select",
         "frmEstado/estErro.on_action": "estErro_action",
         "frmExemplo/btnRecarregar.on_click": "btnRecarregar_click",
         "frmExemplo/frmExemplo.on_close": "form_close",
@@ -266,6 +278,14 @@
           "hash": "v2:00cc8aacb31cea37",
           "seen": 1
         },
+        "frmCriarGrupo.btnEmoji_click": {
+          "hash": "v2:58d1977e94716f16",
+          "seen": 1
+        },
+        "frmCriarGrupo.btnRemoverAvatar_click": {
+          "hash": "v2:74754afb8208045c",
+          "seen": 1
+        },
         "frmCriarGrupo.edtFiltro_change": {
           "hash": "v2:a747a7702f5b82af",
           "seen": 1
@@ -275,19 +295,31 @@
           "seen": 1
         },
         "frmCriarGrupo.form_key_down": {
-          "hash": "v2:4c58ce5afb35786c",
-          "seen": 1
+          "hash": "v2:a3a69b7d36044bdc",
+          "seen": 2
         },
         "frmCriarGrupo.lstMembros_bind": {
           "hash": "v2:ae309a920b237683",
+          "seen": 1
+        },
+        "frmCriarGrupo.pkrEmoji_select": {
+          "hash": "v2:ffc38287321f5e1c",
           "seen": 1
         },
         "frmDadosDoGrupo.btnAdicionar_click": {
           "hash": "v2:a4de107ee64f37f7",
           "seen": 1
         },
+        "frmDadosDoGrupo.btnEmoji_click": {
+          "hash": "v2:58d1977e94716f16",
+          "seen": 1
+        },
         "frmDadosDoGrupo.btnFechar_click": {
           "hash": "v2:8f0d3c479a82897e",
+          "seen": 1
+        },
+        "frmDadosDoGrupo.btnRemoverAvatar_click": {
+          "hash": "v2:74754afb8208045c",
           "seen": 1
         },
         "frmDadosDoGrupo.btnRenomear_click": {
@@ -316,6 +348,10 @@
         },
         "frmDadosDoGrupo.lstMembros_bind": {
           "hash": "v2:66ea49b9d67a6b8f",
+          "seen": 1
+        },
+        "frmDadosDoGrupo.pkrEmoji_select": {
+          "hash": "v2:ffc38287321f5e1c",
           "seen": 1
         },
         "frmEstado.estErro_action": {
@@ -447,6 +483,7 @@
     "btnConteudo",
     "btnCriar",
     "btnCriarConta",
+    "btnEmoji",
     "btnEntrar",
     "btnErro",
     "btnFaixa",
@@ -456,6 +493,7 @@
     "btnNovoGrupo",
     "btnPerigo",
     "btnRecarregar",
+    "btnRemoverAvatar",
     "btnRenomear",
     "btnSairDaConta",
     "btnSairDoGrupo",
@@ -525,6 +563,7 @@
     "lblParticipantes",
     "lblPrevia",
     "lblResposta",
+    "lblSalvandoAvatar",
     "lblSecao",
     "lblSelecionar",
     "lblSemCandidatos",
@@ -541,6 +580,7 @@
     "lytAvatar",
     "lytAvatarCandidato",
     "lytAvatarContato",
+    "lytAvatarDoGrupo",
     "lytAvatarGrupo",
     "lytAvatarMembro",
     "lytAvatarParticipante",
@@ -575,6 +615,7 @@
     "mniFixar",
     "ntfBandeja",
     "ntfSessao",
+    "pkrEmoji",
     "pmnConversa",
     "pnlAdicionar",
     "pnlArquivada",

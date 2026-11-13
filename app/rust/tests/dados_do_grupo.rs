@@ -25,6 +25,7 @@ use std::time::{Duration, Instant};
 
 use aylis::controls::VirtualList;
 use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, PointF, PointerButton, PointerEvent, Ui};
+use conversa::componentes::avatar::AvatarConversa;
 use conversa::componentes::dialogos;
 use conversa::generated::{
     FrmConfirmacao, FrmConversas, FrmConversasComponents, FrmDadosDoGrupoComponents, FrmEstado, FrmEstadoComponents,
@@ -86,13 +87,15 @@ fn membro(usuario_id: i64, nome: &str) -> serde_json::Value {
 /// - os membros do grupo (o Bruno antes de mim: o servidor manda sem ordem), que o `PUT` aumenta;
 /// - o `DELETE` que só aceita o meu vínculo (302), como o servidor de hoje (S15).
 ///
-/// Com `recusar`, o `PATCH` volta 403; com `membros_fora`, os membros voltam 500. O resto da
+/// Com `recusar`, o `PATCH` volta 403; com `lento`, ele demora; com `membros_fora`, os membros
+/// voltam 500. O `PATCH` muda o nome ou o emoji do grupo na lista (o que vier). O resto da
 /// ressincronização do socket volta vazio.
 struct Servidor {
     http: ServidorHttpFalso,
     conversas: Arc<Mutex<serde_json::Value>>,
     membros: Arc<Mutex<Vec<serde_json::Value>>>,
     recusar: Arc<AtomicBool>,
+    lento: Arc<AtomicBool>,
     membros_fora: Arc<AtomicBool>,
 }
 
@@ -104,11 +107,13 @@ impl Servidor {
         let conversas = Arc::new(Mutex::new(fixture));
         let membros = Arc::new(Mutex::new(vec![membro(8, "Bruno Lima"), membro(7, "Ana Souza")]));
         let recusar = Arc::new(AtomicBool::new(false));
+        let lento = Arc::new(AtomicBool::new(false));
         let membros_fora = Arc::new(AtomicBool::new(false));
         http.despachar({
             let conversas = Arc::clone(&conversas);
             let membros = Arc::clone(&membros);
             let recusar = Arc::clone(&recusar);
+            let lento = Arc::clone(&lento);
             let membros_fora = Arc::clone(&membros_fora);
             move |r| match (r.metodo.as_str(), r.caminho()) {
                 ("GET", "/api/cadastro") => Some(RespostaFalsa::json(200, r#"{"aberto":true}"#)),
@@ -130,18 +135,29 @@ impl Servidor {
                 ("PATCH", "/api/conversa") => {
                     let corpo: serde_json::Value = serde_json::from_str(r.corpo_texto().unwrap_or("{}")).ok()?;
                     let mut lista = conversas.lock().expect("a lista");
+                    let mut descricao = serde_json::Value::Null;
                     if let Some(grupo) = lista
                         .as_array_mut()?
                         .iter_mut()
                         .find(|c| c["id"].as_i64() == Some(GRUPO))
                     {
-                        grupo["descricao"] = corpo["descricao"].clone();
+                        for campo in ["descricao", "emoji"] {
+                            if let Some(valor) = corpo.get(campo) {
+                                grupo[campo] = valor.clone();
+                            }
+                        }
+                        descricao = grupo["descricao"].clone();
                     }
-                    Some(RespostaFalsa::json(
+                    let resposta = RespostaFalsa::json(
                         200,
-                        &serde_json::json!({"id": GRUPO, "descricao": corpo["descricao"], "tipo": 2, "criado_por": 7})
+                        &serde_json::json!({"id": GRUPO, "descricao": descricao, "tipo": 2, "criado_por": 7})
                             .to_string(),
-                    ))
+                    );
+                    Some(if lento.load(Ordering::SeqCst) {
+                        resposta.com_atraso(Duration::from_millis(600))
+                    } else {
+                        resposta
+                    })
                 }
                 ("PUT", "/api/conversa/usuario") => {
                     let corpo: serde_json::Value = serde_json::from_str(r.corpo_texto().unwrap_or("{}")).ok()?;
@@ -178,6 +194,7 @@ impl Servidor {
             conversas,
             membros,
             recusar,
+            lento,
             membros_fora,
         }
     }
@@ -481,6 +498,22 @@ fn mensagem(ui: &Ui, p: &FrmDadosDoGrupoComponents) -> String {
     }
 }
 
+/// O emoji do avatar do grupo, no alto do painel ("" sem emoji).
+fn emoji_no_painel(ui: &Ui, p: &FrmDadosDoGrupoComponents) -> String {
+    ui.find_in(p.lytAvatarDoGrupo.id, "avtGrupo")
+        .and_then(|id| ui.get::<AvatarConversa>(id))
+        .map(|a| a.emoji.clone())
+        .unwrap_or_else(|| "?".into())
+}
+
+/// O emoji do avatar da linha `indice` da lista ("" sem emoji).
+fn emoji_na_linha(ui: &Ui, indice: usize) -> String {
+    na_linha(ui, indice, "avtConversa")
+        .and_then(|id| ui.get::<AvatarConversa>(id))
+        .map(|a| a.emoji.clone())
+        .unwrap_or_else(|| "?".into())
+}
+
 /// O painel de estado dos participantes, quando à mostra.
 fn estado_dos_membros(ui: &Ui, p: &FrmDadosDoGrupoComponents) -> Option<FrmEstadoComponents> {
     if !p.pnlEstadoMembros.visible(ui) {
@@ -582,6 +615,110 @@ fn abre_pelo_menu_do_grupo_renomeia_e_o_x_fecha() {
     assert!(ui.click(p.btnFechar.id));
     assert!(esperar(ui, |ui| painel(ui).is_none()), "o painel fecha");
     assert!(!ui.contains(p.form.id));
+}
+
+#[test]
+fn o_emoji_vai_na_hora_aparece_no_painel_e_na_lista_e_o_remover_tira() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let principal = abrir_principal(ui);
+    assert!(esperar(ui, |ui| conversas(ui) == SEM_TERMO));
+    let p = abrir_o_painel(ui, principal);
+    assert!(esperar(ui, |ui| participantes(ui, &p) == NO_COMECO));
+
+    // Sem imagem nem emoji: a inicial, o "Emoji" e nada de "Remover"; o seletor fechado.
+    assert_eq!(p.btnEmoji.text(ui), "Emoji");
+    assert_eq!(emoji_no_painel(ui, &p), "");
+    assert!(!p.btnRemoverAvatar.visible(ui));
+    assert!(!p.lblSalvandoAvatar.visible(ui));
+    assert!(!p.pkrEmoji.visible(ui));
+
+    // O "Emoji" abre o seletor, com o foco nele (as letras vão para a busca); o emoji em branco
+    // não conta; de novo o "Emoji", fecha. Nada foi ao servidor.
+    assert!(ui.click(p.btnEmoji.id));
+    assert!(esperar(ui, |ui| p.pkrEmoji.visible(ui)), "o seletor abre");
+    assert_eq!(ui.focused(principal), Some(p.pkrEmoji.id));
+    ui.fire(p.pkrEmoji.id, "on_select", &EventArgs::Text("  ".into()));
+    assert!(ui.click(p.btnEmoji.id));
+    assert!(esperar(ui, |ui| !p.pkrEmoji.visible(ui)), "o seletor fecha");
+    assert!(servidor.mudancas().is_empty());
+
+    // Escolher manda na hora (um tira o outro: a imagem vai null), com "Salvando..." e os botões
+    // travados até a resposta; o seletor fecha, e o emoji aparece no painel e na lista.
+    servidor.lento.store(true, Ordering::SeqCst);
+    assert!(ui.click(p.btnEmoji.id));
+    assert!(esperar(ui, |ui| p.pkrEmoji.visible(ui)));
+    ui.fire(p.pkrEmoji.id, "on_select", &EventArgs::Text("🏠".into()));
+    assert!(esperar(ui, |ui| p.lblSalvandoAvatar.visible(ui)), "o salvando aparece");
+    assert_eq!(p.lblSalvandoAvatar.text(ui), "Salvando...");
+    assert!(!p.btnEmoji.enabled(ui));
+    assert!(!p.pkrEmoji.visible(ui), "o seletor fechou");
+    assert!(
+        esperar(ui, |ui| emoji_no_painel(ui, &p) == "🏠"),
+        "o emoji no painel: {}",
+        emoji_no_painel(ui, &p)
+    );
+    assert!(esperar(ui, |ui| !p.lblSalvandoAvatar.visible(ui)));
+    assert!(p.btnEmoji.enabled(ui));
+    assert_eq!(
+        ui.focused(principal),
+        Some(p.btnEmoji.id),
+        "destravado, o foco volta ao Emoji"
+    );
+    assert!(p.btnRemoverAvatar.visible(ui), "com o emoji, o Remover");
+    assert_eq!(p.btnRemoverAvatar.text(ui), "Remover");
+    assert!(esperar(ui, |ui| emoji_na_linha(ui, 1) == "🏠"), "o emoji na lista");
+    assert_eq!(
+        servidor.mudancas(),
+        [format!(
+            r#"PATCH /api/conversa {{"id":{GRUPO},"avatar_anexo_id":null,"emoji":"🏠"}}"#
+        )]
+    );
+    assert_eq!(mensagem(ui, &p), "", "o web não mostra mensagem");
+    servidor.lento.store(false, Ordering::SeqCst);
+
+    // "Remover" tira os dois: volta a inicial, aqui e na lista, e o "Remover" some.
+    assert!(ui.click(p.btnRemoverAvatar.id));
+    assert!(
+        esperar(ui, |ui| emoji_no_painel(ui, &p).is_empty()
+            && !p.btnRemoverAvatar.visible(ui)),
+        "o emoji sai"
+    );
+    assert!(esperar(ui, |ui| emoji_na_linha(ui, 1).is_empty()));
+    assert_eq!(
+        servidor.mudancas().get(1).map(String::as_str),
+        Some(format!(r#"PATCH /api/conversa {{"id":{GRUPO},"avatar_anexo_id":null,"emoji":null}}"#).as_str())
+    );
+
+    // O 403: a mensagem do servidor, e o avatar fica como estava.
+    servidor.recusar.store(true, Ordering::SeqCst);
+    assert!(ui.click(p.btnEmoji.id));
+    assert!(esperar(ui, |ui| p.pkrEmoji.visible(ui)));
+    ui.fire(p.pkrEmoji.id, "on_select", &EventArgs::Text("🚀".into()));
+    assert!(
+        esperar(ui, |ui| mensagem(ui, &p) == "erro: Acesso negado!"),
+        "a mensagem: {}",
+        mensagem(ui, &p)
+    );
+    assert!(!p.lblSalvandoAvatar.visible(ui));
+    assert!(p.btnEmoji.enabled(ui), "dá para tentar de novo");
+    assert_eq!(emoji_no_painel(ui, &p), "");
+
+    // De novo, já com a permissão: a mensagem antiga sai no pedido (ainda no "Salvando..."), e o
+    // emoji vai.
+    servidor.recusar.store(false, Ordering::SeqCst);
+    servidor.lento.store(true, Ordering::SeqCst);
+    assert!(ui.click(p.btnEmoji.id));
+    assert!(esperar(ui, |ui| p.pkrEmoji.visible(ui)));
+    ui.fire(p.pkrEmoji.id, "on_select", &EventArgs::Text("🚀".into()));
+    assert!(esperar(ui, |ui| p.lblSalvandoAvatar.visible(ui)));
+    assert_eq!(mensagem(ui, &p), "", "a mensagem antiga sai já no pedido");
+    assert!(esperar(ui, |ui| emoji_no_painel(ui, &p) == "🚀"));
 }
 
 #[test]

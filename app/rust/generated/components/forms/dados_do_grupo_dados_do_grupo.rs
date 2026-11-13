@@ -9,6 +9,11 @@ pub struct FrmDadosDoGrupo {
     pub btnFechar: Button,
     pub lblTitulo: Label,
     pub lytAvatarGrupo: Layout,
+    pub lytAvatarDoGrupo: Layout,
+    pub btnEmoji: Button,
+    pub btnRemoverAvatar: Button,
+    pub lblSalvandoAvatar: Label,
+    pub pkrEmoji: EmojiPicker,
     pub lytNome: Layout,
     pub btnRenomear: Button,
     pub edtNome: Edit,
@@ -50,6 +55,11 @@ pub struct FrmDadosDoGrupoComponents {
     pub btnFechar: Button,
     pub lblTitulo: Label,
     pub lytAvatarGrupo: Layout,
+    pub lytAvatarDoGrupo: Layout,
+    pub btnEmoji: Button,
+    pub btnRemoverAvatar: Button,
+    pub lblSalvandoAvatar: Label,
+    pub pkrEmoji: EmojiPicker,
     pub lytNome: Layout,
     pub btnRenomear: Button,
     pub edtNome: Edit,
@@ -99,6 +109,11 @@ impl FrmDadosDoGrupo {
             btnFechar: Button { id: handles::resolve(ui, root, "btnFechar", "Button", &mut problems) },
             lblTitulo: Label { id: handles::resolve(ui, root, "lblTitulo", "Label", &mut problems) },
             lytAvatarGrupo: Layout { id: handles::resolve(ui, root, "lytAvatarGrupo", "Layout", &mut problems) },
+            lytAvatarDoGrupo: Layout { id: handles::resolve(ui, root, "lytAvatarDoGrupo", "Layout", &mut problems) },
+            btnEmoji: Button { id: handles::resolve(ui, root, "btnEmoji", "Button", &mut problems) },
+            btnRemoverAvatar: Button { id: handles::resolve(ui, root, "btnRemoverAvatar", "Button", &mut problems) },
+            lblSalvandoAvatar: Label { id: handles::resolve(ui, root, "lblSalvandoAvatar", "Label", &mut problems) },
+            pkrEmoji: EmojiPicker { id: handles::resolve(ui, root, "pkrEmoji", "EmojiPicker", &mut problems) },
             lytNome: Layout { id: handles::resolve(ui, root, "lytNome", "Layout", &mut problems) },
             btnRenomear: Button { id: handles::resolve(ui, root, "btnRenomear", "Button", &mut problems) },
             edtNome: Edit { id: handles::resolve(ui, root, "edtNome", "Edit", &mut problems) },
@@ -139,6 +154,11 @@ impl FrmDadosDoGrupo {
             btnFechar: instance.btnFechar,
             lblTitulo: instance.lblTitulo,
             lytAvatarGrupo: instance.lytAvatarGrupo,
+            lytAvatarDoGrupo: instance.lytAvatarDoGrupo,
+            btnEmoji: instance.btnEmoji,
+            btnRemoverAvatar: instance.btnRemoverAvatar,
+            lblSalvandoAvatar: instance.lblSalvandoAvatar,
+            pkrEmoji: instance.pkrEmoji,
             lytNome: instance.lytNome,
             btnRenomear: instance.btnRenomear,
             edtNome: instance.edtNome,
@@ -220,6 +240,8 @@ impl FrmDadosDoGrupo {
     pub fn find_button(&self, name: &str) -> Option<Button> {
         match name {
             "btnFechar" => Some(self.btnFechar),
+            "btnEmoji" => Some(self.btnEmoji),
+            "btnRemoverAvatar" => Some(self.btnRemoverAvatar),
             "btnRenomear" => Some(self.btnRenomear),
             "btnAdicionar" => Some(self.btnAdicionar),
             "btnSairDoGrupo" => Some(self.btnSairDoGrupo),
@@ -246,10 +268,24 @@ impl FrmDadosDoGrupo {
         self.find_edit(ui.name(sender)?)
     }
 
+    /// O EmojiPicker deste form com o nome (`None` se não há um EmojiPicker com ele).
+    pub fn find_emoji_picker(&self, name: &str) -> Option<EmojiPicker> {
+        match name {
+            "pkrEmoji" => Some(self.pkrEmoji),
+            _ => None,
+        }
+    }
+
+    /// O EmojiPicker que disparou o evento (`None` se o `sender` não é um EmojiPicker deste form).
+    pub fn sender_as_emoji_picker(&self, ui: &Ui, sender: ComponentId) -> Option<EmojiPicker> {
+        self.find_emoji_picker(ui.name(sender)?)
+    }
+
     /// O Label deste form com o nome (`None` se não há um Label com ele).
     pub fn find_label(&self, name: &str) -> Option<Label> {
         match name {
             "lblTitulo" => Some(self.lblTitulo),
+            "lblSalvandoAvatar" => Some(self.lblSalvandoAvatar),
             "lblParticipantes" => Some(self.lblParticipantes),
             "lblSemCandidatos" => Some(self.lblSemCandidatos),
             "lblAdicionando" => Some(self.lblAdicionando),
@@ -272,6 +308,7 @@ impl FrmDadosDoGrupo {
         match name {
             "lytCabecalho" => Some(self.lytCabecalho),
             "lytAvatarGrupo" => Some(self.lytAvatarGrupo),
+            "lytAvatarDoGrupo" => Some(self.lytAvatarDoGrupo),
             "lytNome" => Some(self.lytNome),
             "lytParticipantes" => Some(self.lytParticipantes),
             "lytAvatarCandidato" => Some(self.lytAvatarCandidato),

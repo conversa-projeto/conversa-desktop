@@ -5,6 +5,11 @@
 pub struct FrmCriarGrupo {
     pub form: Form,
     pub lblTitulo: Label,
+    pub lytAvatarGrupo: Layout,
+    pub lytAvatarDoGrupo: Layout,
+    pub btnEmoji: Button,
+    pub btnRemoverAvatar: Button,
+    pub pkrEmoji: EmojiPicker,
     pub lblNome: Label,
     pub edtNome: Edit,
     pub lblSelecionar: Label,
@@ -32,6 +37,11 @@ pub struct FrmCriarGrupo {
 pub struct FrmCriarGrupoComponents {
     pub form: Form,
     pub lblTitulo: Label,
+    pub lytAvatarGrupo: Layout,
+    pub lytAvatarDoGrupo: Layout,
+    pub btnEmoji: Button,
+    pub btnRemoverAvatar: Button,
+    pub pkrEmoji: EmojiPicker,
     pub lblNome: Label,
     pub edtNome: Edit,
     pub lblSelecionar: Label,
@@ -67,6 +77,11 @@ impl FrmCriarGrupo {
         let instance = Self {
             form: Form { id: root },
             lblTitulo: Label { id: handles::resolve(ui, root, "lblTitulo", "Label", &mut problems) },
+            lytAvatarGrupo: Layout { id: handles::resolve(ui, root, "lytAvatarGrupo", "Layout", &mut problems) },
+            lytAvatarDoGrupo: Layout { id: handles::resolve(ui, root, "lytAvatarDoGrupo", "Layout", &mut problems) },
+            btnEmoji: Button { id: handles::resolve(ui, root, "btnEmoji", "Button", &mut problems) },
+            btnRemoverAvatar: Button { id: handles::resolve(ui, root, "btnRemoverAvatar", "Button", &mut problems) },
+            pkrEmoji: EmojiPicker { id: handles::resolve(ui, root, "pkrEmoji", "EmojiPicker", &mut problems) },
             lblNome: Label { id: handles::resolve(ui, root, "lblNome", "Label", &mut problems) },
             edtNome: Edit { id: handles::resolve(ui, root, "edtNome", "Edit", &mut problems) },
             lblSelecionar: Label { id: handles::resolve(ui, root, "lblSelecionar", "Label", &mut problems) },
@@ -93,6 +108,11 @@ impl FrmCriarGrupo {
         ui.set_form_components(root, Box::new(FrmCriarGrupoComponents {
             form: instance.form,
             lblTitulo: instance.lblTitulo,
+            lytAvatarGrupo: instance.lytAvatarGrupo,
+            lytAvatarDoGrupo: instance.lytAvatarDoGrupo,
+            btnEmoji: instance.btnEmoji,
+            btnRemoverAvatar: instance.btnRemoverAvatar,
+            pkrEmoji: instance.pkrEmoji,
             lblNome: instance.lblNome,
             edtNome: instance.edtNome,
             lblSelecionar: instance.lblSelecionar,
@@ -163,6 +183,8 @@ impl FrmCriarGrupo {
     /// O Button deste form com o nome (`None` se não há um Button com ele).
     pub fn find_button(&self, name: &str) -> Option<Button> {
         match name {
+            "btnEmoji" => Some(self.btnEmoji),
+            "btnRemoverAvatar" => Some(self.btnRemoverAvatar),
             "btnCriar" => Some(self.btnCriar),
             "btnCancelar" => Some(self.btnCancelar),
             _ => None,
@@ -201,6 +223,19 @@ impl FrmCriarGrupo {
         self.find_edit(ui.name(sender)?)
     }
 
+    /// O EmojiPicker deste form com o nome (`None` se não há um EmojiPicker com ele).
+    pub fn find_emoji_picker(&self, name: &str) -> Option<EmojiPicker> {
+        match name {
+            "pkrEmoji" => Some(self.pkrEmoji),
+            _ => None,
+        }
+    }
+
+    /// O EmojiPicker que disparou o evento (`None` se o `sender` não é um EmojiPicker deste form).
+    pub fn sender_as_emoji_picker(&self, ui: &Ui, sender: ComponentId) -> Option<EmojiPicker> {
+        self.find_emoji_picker(ui.name(sender)?)
+    }
+
     /// O Label deste form com o nome (`None` se não há um Label com ele).
     pub fn find_label(&self, name: &str) -> Option<Label> {
         match name {
@@ -222,6 +257,8 @@ impl FrmCriarGrupo {
     /// O Layout deste form com o nome (`None` se não há um Layout com ele).
     pub fn find_layout(&self, name: &str) -> Option<Layout> {
         match name {
+            "lytAvatarGrupo" => Some(self.lytAvatarGrupo),
+            "lytAvatarDoGrupo" => Some(self.lytAvatarDoGrupo),
             "lytBotoes" => Some(self.lytBotoes),
             "lytAvatarMembro" => Some(self.lytAvatarMembro),
             _ => None,

@@ -4,14 +4,16 @@
 //!   outro, e recarrega a lista, com o grupo nela;
 //! - a falha num membro deixa o grupo incompleto (S8), com os que faltam, e a lista recarregada; o
 //!   "Tentar de novo" só põe os que faltam, no mesmo grupo;
-//! - a falha ao criar (o 403 sem a permissão `grupo`) não põe ninguém; sem sessão, nada sai.
+//! - a falha ao criar (o 403 sem a permissão `grupo`) não põe ninguém; sem sessão, nada sai;
+//! - o emoji escolhido (2.23, CON-15) vai depois dos membros e antes da recarga; se só ele falha,
+//!   o grupo fica pronto; com o grupo incompleto, ele vai no "Tentar de novo".
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use conversa_banco::Banco;
-use conversa_dados::{ConfigDoNucleo, ErroDoGrupo, Nucleo};
+use conversa_dados::{AvatarDoGrupo, ConfigDoNucleo, ErroDoGrupo, Nucleo};
 use conversa_modelo::Segredo;
 use conversa_modelo::sessao::Sessao;
 use conversa_rede::http::ConfigHttp;
@@ -29,12 +31,14 @@ fn grupo(id: i64, nome: &str) -> String {
 }
 
 /// O servidor falso: a lista que o teste troca, o `PUT /conversa` que cria o 77 (ou recusa com o
-/// 403) e o `PUT /conversa/usuario` que falha para o 9 quando o teste manda.
+/// 403), o `PUT /conversa/usuario` que falha para o 9 quando o teste manda e o `PATCH /conversa`
+/// do emoji (que falha com `avatar_fora`).
 struct Servidor {
     http: ServidorHttpFalso,
     conversas: Arc<Mutex<String>>,
     recusar_o_membro: Arc<AtomicBool>,
     sem_permissao: Arc<AtomicBool>,
+    avatar_fora: Arc<AtomicBool>,
 }
 
 impl Servidor {
@@ -43,12 +47,21 @@ impl Servidor {
         let conversas = Arc::new(Mutex::new(format!("[{}]", grupo(1, "Família"))));
         let recusar_o_membro = Arc::new(AtomicBool::new(false));
         let sem_permissao = Arc::new(AtomicBool::new(false));
+        let avatar_fora = Arc::new(AtomicBool::new(false));
         http.despachar({
             let conversas = Arc::clone(&conversas);
             let recusar_o_membro = Arc::clone(&recusar_o_membro);
             let sem_permissao = Arc::clone(&sem_permissao);
+            let avatar_fora = Arc::clone(&avatar_fora);
             move |r| match (r.metodo.as_str(), r.caminho()) {
                 ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, &conversas.lock().expect("lista"))),
+                ("PATCH", "/api/conversa") if avatar_fora.load(Ordering::SeqCst) => {
+                    Some(RespostaFalsa::json(500, r#"{"error":"erro interno"}"#))
+                }
+                ("PATCH", "/api/conversa") => Some(RespostaFalsa::json(
+                    200,
+                    &format!(r#"{{"id":{CRIADO},"descricao":"Projeto","tipo":2,"criado_por":{EU}}}"#),
+                )),
                 ("PUT", "/api/conversa") if sem_permissao.load(Ordering::SeqCst) => {
                     Some(RespostaFalsa::json(403, r#"{"error":"Acesso negado!"}"#))
                 }
@@ -78,6 +91,7 @@ impl Servidor {
             conversas,
             recusar_o_membro,
             sem_permissao,
+            avatar_fora,
         }
     }
 
@@ -105,6 +119,11 @@ impl Servidor {
 
 fn membro(usuario: i64) -> String {
     format!(r#"PUT /api/conversa/usuario {{"conversa_id":{CRIADO},"usuario_id":{usuario}}}"#)
+}
+
+/// O `PATCH` do emoji: os dois campos, a imagem `null`.
+fn com_o_emoji(emoji: &str) -> String {
+    format!(r#"PATCH /api/conversa {{"id":{CRIADO},"avatar_anexo_id":null,"emoji":"{emoji}"}}"#)
 }
 
 fn sessao(usuario_id: i64) -> Sessao {
@@ -164,7 +183,7 @@ async fn cria_poe_eu_e_cada_membro_um_por_vez_e_recarrega_a_lista() {
     // O nome sem os espaços das pontas; eu e o 8 repetidos entram uma vez só.
     let criado = nucleo
         .conversas()
-        .criar_grupo("  Projeto ", &[8, RECUSADO, 8, EU])
+        .criar_grupo("  Projeto ", &[8, RECUSADO, 8, EU], None)
         .await;
     assert_eq!(criado, Ok(CRIADO));
     assert_eq!(
@@ -188,7 +207,12 @@ async fn a_falha_num_membro_deixa_o_grupo_incompleto_e_tentar_de_novo_so_poe_os_
     servidor.recusar_o_membro.store(true, Ordering::SeqCst);
     let antes = servidor.pedidos().len();
 
-    let erro = nucleo.conversas().criar_grupo("Projeto", &[8, RECUSADO, 10]).await;
+    // Com um emoji escolhido: ele só vai quando todos entrarem.
+    let emoji = AvatarDoGrupo::Emoji("🚀".into());
+    let erro = nucleo
+        .conversas()
+        .criar_grupo("Projeto", &[8, RECUSADO, 10], Some(&emoji))
+        .await;
     match erro {
         Err(ErroDoGrupo::Incompleto {
             conversa_id,
@@ -214,18 +238,60 @@ async fn a_falha_num_membro_deixa_o_grupo_incompleto_e_tentar_de_novo_so_poe_os_
     );
     assert!(tem_o_grupo(&nucleo));
 
-    // Tentar de novo: só os que faltam, no mesmo grupo.
+    // Tentar de novo: só os que faltam, no mesmo grupo, e o emoji depois deles.
     servidor.recusar_o_membro.store(false, Ordering::SeqCst);
     let antes = servidor.pedidos().len();
     assert_eq!(
-        nucleo.conversas().completar_grupo(CRIADO, &[RECUSADO, 10]).await,
+        nucleo
+            .conversas()
+            .completar_grupo(CRIADO, &[RECUSADO, 10], Some(&emoji))
+            .await,
         Ok(CRIADO)
     );
     assert_eq!(servidor.criacoes(), 1, "não criou outro");
     assert_eq!(
         servidor.pedidos()[antes..],
-        [membro(RECUSADO), membro(10), "GET /api/conversas".to_string()]
+        [
+            membro(RECUSADO),
+            membro(10),
+            com_o_emoji("🚀"),
+            "GET /api/conversas".to_string()
+        ]
     );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_emoji_vai_depois_dos_membros_e_se_so_ele_falha_o_grupo_fica_pronto() {
+    let servidor = Servidor::subir().await;
+    let nucleo = montar(&servidor, Some(EU)).await;
+    servidor.com_o_grupo();
+    let antes = servidor.pedidos().len();
+
+    let emoji = AvatarDoGrupo::Emoji("🏠".into());
+    let criado = nucleo.conversas().criar_grupo("Projeto", &[8], Some(&emoji)).await;
+    assert_eq!(criado, Ok(CRIADO));
+    assert_eq!(
+        servidor.pedidos()[antes..],
+        [
+            r#"PUT /api/conversa {"descricao":"Projeto","tipo":2}"#.to_string(),
+            membro(EU),
+            membro(8),
+            com_o_emoji("🏠"),
+            "GET /api/conversas".to_string(),
+        ],
+        "o grupo entra na lista já com o emoji"
+    );
+
+    // O emoji que falha não desfaz o grupo: ele fica pronto, e a lista vem.
+    servidor.avatar_fora.store(true, Ordering::SeqCst);
+    let antes = servidor.pedidos().len();
+    let criado = nucleo.conversas().criar_grupo("Projeto", &[8], Some(&emoji)).await;
+    assert_eq!(criado, Ok(CRIADO));
+    assert_eq!(
+        servidor.pedidos()[antes..].last().map(String::as_str),
+        Some("GET /api/conversas")
+    );
+    assert!(tem_o_grupo(&nucleo));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -234,7 +300,7 @@ async fn sem_a_permissao_nada_e_criado_e_sem_sessao_nada_sai() {
     let nucleo = montar(&servidor, Some(EU)).await;
     servidor.sem_permissao.store(true, Ordering::SeqCst);
 
-    let erro = nucleo.conversas().criar_grupo("Projeto", &[8]).await;
+    let erro = nucleo.conversas().criar_grupo("Projeto", &[8], None).await;
     match &erro {
         Err(ErroDoGrupo::Api(erro @ ErroApi::Servidor { status: 403, .. })) => {
             assert_eq!(erro.texto_do_servidor(), Some("Acesso negado!"));
@@ -252,11 +318,11 @@ async fn sem_a_permissao_nada_e_criado_e_sem_sessao_nada_sai() {
     let sem_sessao = Servidor::subir().await;
     let nucleo = montar(&sem_sessao, None).await;
     assert_eq!(
-        nucleo.conversas().criar_grupo("Projeto", &[8]).await,
+        nucleo.conversas().criar_grupo("Projeto", &[8], None).await,
         Err(ErroDoGrupo::SemSessao)
     );
     assert_eq!(
-        nucleo.conversas().completar_grupo(CRIADO, &[8]).await,
+        nucleo.conversas().completar_grupo(CRIADO, &[8], None).await,
         Err(ErroDoGrupo::SemSessao)
     );
     assert_eq!(sem_sessao.criacoes(), 0);

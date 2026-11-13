@@ -50,8 +50,61 @@
         "name": "lytAvatarGrupo",
         "height": 72,
         "align": "top",
-        "margins": [124, 4, 124, 12],
-        "hit_test": false
+        "margins": [16, 4, 16, 12],
+        "children": [
+          {
+            "class": "Layout",
+            "name": "lytAvatarDoGrupo",
+            "width": 72,
+            "align": "left",
+            "hit_test": false
+          },
+          {
+            "class": "Button",
+            "name": "btnEmoji",
+            "text": "Emoji",
+            "icon": "emoji",
+            "icon_size": 14,
+            "width": 84,
+            "align": "left",
+            "margins": [12, 20, 0, 20],
+            "style": "flat",
+            "on_click": "btnEmoji_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnRemoverAvatar",
+            "text": "Remover",
+            "width": 84,
+            "align": "left",
+            "margins": [4, 20, 0, 20],
+            "style": "perigo",
+            "visible": false,
+            "on_click": "btnRemoverAvatar_click"
+          },
+          {
+            "class": "Label",
+            "name": "lblSalvandoAvatar",
+            "text": "Salvando...",
+            "align": "client",
+            "v_align": "center",
+            "margins": [8, 0, 0, 0],
+            "font_size": 12,
+            "text_color": "texto_secundario",
+            "trimming": "character",
+            "visible": false,
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "EmojiPicker",
+        "name": "pkrEmoji",
+        "height": 240,
+        "align": "top",
+        "margins": [16, 0, 16, 12],
+        "visible": false,
+        "on_select": "pkrEmoji_select"
       },
       {
         "class": "Layout",

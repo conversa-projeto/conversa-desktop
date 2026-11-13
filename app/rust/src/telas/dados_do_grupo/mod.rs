@@ -22,7 +22,11 @@
 //!   aberto agora: o `GET /conversa/presentes` ao abrir o painel e os WS 63, pela presença do
 //!   núcleo. No meu, nunca. Fica à direita da linha, e não logo depois do nome, como no web: o
 //!   painel é estreito, e o nome comprido termina em "…" sem empurrar o aviso para fora.
-//! - A imagem e o emoji são da 2.23 (FC-217), e os anexos do grupo do FC-809 (Etapa 8).
+//! - **O emoji do grupo** (2.23, FC-217; como o web): o "Emoji" abre o seletor embaixo do avatar, e
+//!   escolher manda o emoji na hora (o `PATCH /conversa`, que tira a imagem), com "Salvando..." ao
+//!   lado e os botões travados; o "Remover" (com a imagem ou o emoji) tira os dois. A lista
+//!   recarregada traz o avatar novo, aqui e na lista das conversas; o WS 40 leva aos outros. A
+//!   imagem espera o envio de anexo (Etapa 4), e os anexos do grupo, o FC-809 (Etapa 8).
 //!
 //! O que mexe nos componentes do form está no [`ligacao`].
 
@@ -31,7 +35,7 @@ pub mod ligacao;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use conversa_dados::{Estado, Eventos, Nucleo, PorConversa};
+use conversa_dados::{AvatarDoGrupo, Estado, Eventos, Nucleo, PorConversa};
 use conversa_modelo::conversa::{Contato, Conversa, MembroConversa, meu_vinculo};
 use conversa_modelo::lista::contato_combina;
 use conversa_modelo::presenca::PresencaContato;
@@ -99,6 +103,8 @@ pub enum SemCandidatos {
 pub struct GrupoNaTela {
     pub titulo: String,
     pub emoji: Option<String>,
+    /// Com a imagem ou o emoji: o "Remover" aparece.
+    pub tem_avatar: bool,
 }
 
 /// O que a tela mostra.
@@ -108,6 +114,10 @@ pub struct EstadoDoPainel {
     pub grupo: Option<GrupoNaTela>,
     pub pode_renomear: bool,
     pub renomeando: bool,
+    /// O seletor de emoji aberto.
+    pub escolhendo_emoji: bool,
+    /// A imagem ou o emoji indo ao servidor: "Salvando...", e os botões travados.
+    pub alterando_avatar: bool,
     pub carga: CargaDosMembros,
     pub membros: Vec<MembroNaTela>,
     pub adicionar_aberto: bool,
@@ -143,6 +153,8 @@ pub struct Formulario {
     /// O nome do grupo de quando o painel abriu (ou do último renomear): o botão só vale com outro.
     pub original: String,
     pub renomeando: bool,
+    pub escolhendo_emoji: bool,
+    pub alterando_avatar: bool,
     pub carga: CargaDosMembros,
     pub adicionar_aberto: bool,
     pub termo: String,
@@ -195,12 +207,18 @@ pub fn montar_estado(
         }
     });
     EstadoDoPainel {
-        grupo: grupo.map(|c| GrupoNaTela {
-            titulo: c.titulo(),
-            emoji: c.emoji.clone(),
+        grupo: grupo.map(|c| {
+            let emoji = c.emoji.clone().filter(|e| !e.trim().is_empty());
+            GrupoNaTela {
+                titulo: c.titulo(),
+                tem_avatar: emoji.is_some() || c.avatar_url.is_some(),
+                emoji,
+            }
         }),
         pode_renomear: pode_renomear(formulario),
         renomeando: formulario.renomeando,
+        escolhendo_emoji: formulario.escolhendo_emoji,
+        alterando_avatar: formulario.alterando_avatar,
         carga: formulario.carga.clone(),
         membros: membros
             .iter()
@@ -357,6 +375,58 @@ impl DadosDoGrupoViewModel {
                     });
                 }
             }
+        });
+    }
+
+    /// "Emoji": abre ou fecha o seletor. Salvando, nada.
+    pub fn alternar_emoji(&self) {
+        self.formulario.alterar(|f| {
+            if !f.alterando_avatar {
+                f.escolhendo_emoji = !f.escolhendo_emoji;
+            }
+        });
+    }
+
+    /// O emoji escolhido no seletor: o seletor fecha, e o emoji vai ao servidor na hora (web).
+    pub fn escolher_emoji(&self, emoji: &str) {
+        let emoji = emoji.trim();
+        if !emoji.is_empty() {
+            self.alterar_avatar(Some(AvatarDoGrupo::Emoji(emoji.to_owned())));
+        }
+    }
+
+    /// "Remover": tira a imagem e o emoji (volta a inicial do nome).
+    pub fn remover_avatar(&self) {
+        self.alterar_avatar(None);
+    }
+
+    /// Manda a imagem ou o emoji (`None` tira os dois). Um por vez; a mensagem de antes some, e a
+    /// falha mostra a do servidor.
+    fn alterar_avatar(&self, avatar: Option<AvatarDoGrupo>) {
+        let mut vai = false;
+        self.formulario.alterar(|f| {
+            if !f.alterando_avatar {
+                f.alterando_avatar = true;
+                f.escolhendo_emoji = false;
+                f.mensagem = None;
+                vai = true;
+            }
+        });
+        if !vai {
+            return;
+        }
+        let nucleo = self.nucleo.clone();
+        let id = self.conversa_id;
+        let formulario = Arc::clone(&self.formulario);
+        self.nucleo.rt().spawn(async move {
+            let resultado = nucleo.conversas().alterar_avatar_do_grupo(id, avatar.as_ref()).await;
+            let mensagem = resultado
+                .err()
+                .map(|erro| MensagemDoPainel::Erro(mensagens::erro_api(&erro, &nome_do_servidor(&nucleo))));
+            formulario.alterar(|f| {
+                f.alterando_avatar = false;
+                f.mensagem = mensagem;
+            });
         });
     }
 
@@ -701,5 +771,53 @@ mod testes {
         let estado = montar_estado(None, &contatos, &f, Some(7), &presencas, &ninguem);
         assert!(!estado.pode_sair);
         assert!(estado.membros.is_empty());
+    }
+
+    #[test]
+    fn o_remover_aparece_com_a_imagem_ou_o_emoji_e_o_emoji_em_branco_nao_conta() {
+        let grupo = Conversa {
+            id: 77,
+            tipo: conversa_modelo::conversa::TipoConversa::Grupo,
+            descricao: Some("Equipe".into()),
+            nome: None,
+            destinatario_id: None,
+            ultima_mensagem_id: 0,
+            ultima_mensagem_em: None,
+            ultima_mensagem_texto: None,
+            nao_lidas: 0,
+            fixada_ordem: None,
+            arquivada_em: None,
+            avatar_url: None,
+            emoji: None,
+            chamada: false,
+        };
+        let no_painel = |grupo: &Conversa| {
+            let estado = montar_estado(
+                Some(grupo),
+                &[],
+                &Formulario::default(),
+                Some(7),
+                &HashMap::new(),
+                &HashSet::new(),
+            );
+            estado.grupo.map(|g| (g.titulo, g.emoji, g.tem_avatar))
+        };
+        assert_eq!(no_painel(&grupo), Some(("Equipe".into(), None, false)), "a inicial");
+        let em_branco = Conversa {
+            emoji: Some("  ".into()),
+            ..grupo.clone()
+        };
+        assert_eq!(no_painel(&em_branco), Some(("Equipe".into(), None, false)));
+        let com_emoji = Conversa {
+            emoji: Some("🏠".into()),
+            ..grupo.clone()
+        };
+        assert_eq!(no_painel(&com_emoji), Some(("Equipe".into(), Some("🏠".into()), true)));
+        // A imagem (enviada pelo web; o desktop ainda não envia) também tem o que remover.
+        let com_imagem = Conversa {
+            avatar_url: Some(conversa_modelo::protegido::UrlAssinada::new("/api/anexo/12")),
+            ..grupo
+        };
+        assert_eq!(no_painel(&com_imagem), Some(("Equipe".into(), None, true)));
     }
 }

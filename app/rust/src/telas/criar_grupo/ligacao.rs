@@ -6,6 +6,10 @@
 //! `lstMembros` (o `pnlLinhaMembro`), e os componentes de uma linha são achados pelo nome dentro
 //! dela. O clique na linha e o Espaço nela (a linha recebe o foco pelo Tab) marcam e desmarcam; a
 //! caixinha só mostra.
+//!
+//! O avatar do grupo (2.23) é o mesmo `AvatarConversa`, no `lytAvatarDoGrupo`, com a inicial do
+//! nome (ou o emoji escolhido). O seletor de emoji (o `EmojiPicker` do Aylis) recebe o foco ao abrir:
+//! as letras vão para a busca dele.
 
 use aylis::controls::VirtualList;
 use aylis::prelude::*;
@@ -19,6 +23,8 @@ use crate::telas::Ponte;
 /// O nome do avatar no modelo da linha (e nas cópias): o `AvatarConversa` do app, que o form não
 /// cria (a IDE só conhece as classes do Aylis).
 const AVATAR: &str = "avtMembro";
+/// O nome do avatar do grupo, no alto.
+const AVATAR_DO_GRUPO: &str = "avtGrupo";
 
 /// O que fica no `Data` do form enquanto ele vive (cai com ele).
 pub(crate) struct Tela {
@@ -54,13 +60,16 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo) -> Result<ComponentId, aylis::Error> 
     Ok(form)
 }
 
-/// O avatar do app no lugar dele no modelo da linha, antes de a lista fazer as cópias.
+/// O avatar do app nos lugares dele: o do grupo, no alto, e o do modelo da linha, antes de a
+/// lista fazer as cópias.
 fn por_o_avatar_no_modelo(ui: &mut Ui, c: &FrmCriarGrupoComponents) -> Result<(), aylis::Error> {
-    let id = ui.create(avatar::CLASSE, Some(c.lytAvatarMembro.id))?;
-    ui.set_name(id, AVATAR)?;
-    if let Some(base) = ui.control_mut(id) {
-        base.set_align(Align::Client);
-        base.set_hit_test(false);
+    for (lugar, nome) in [(c.lytAvatarDoGrupo.id, AVATAR_DO_GRUPO), (c.lytAvatarMembro.id, AVATAR)] {
+        let id = ui.create(avatar::CLASSE, Some(lugar))?;
+        ui.set_name(id, nome)?;
+        if let Some(base) = ui.control_mut(id) {
+            base.set_align(Align::Client);
+            base.set_hit_test(false);
+        }
     }
     Ok(())
 }
@@ -74,6 +83,7 @@ fn mostrar(ui: &mut Ui, c: FrmCriarGrupoComponents, estado: EstadoDoGrupo) {
     c.edtFiltro.set_enabled(ui, !estado.criando);
     c.btnCriar.set_enabled(ui, !estado.criando);
     c.btnCriar.set_text(ui, texto_do_botao(&estado));
+    mostrar_o_avatar(ui, &c, &estado);
     match &estado.aviso {
         Some(aviso) => {
             c.lblErro.set_text(ui, texto_do_aviso(aviso));
@@ -90,6 +100,29 @@ fn mostrar(ui: &mut Ui, c: FrmCriarGrupoComponents, estado: EstadoDoGrupo) {
     c.lstMembros.set_item_count(ui, quantos);
     // A marca mudou sem mudar a quantidade: as linhas à vista são preenchidas de novo.
     VirtualList::refresh(ui, c.lstMembros.id);
+}
+
+/// O avatar do grupo, o "Remover" (só com o emoji) e o seletor, que recebe o foco ao abrir.
+fn mostrar_o_avatar(ui: &mut Ui, c: &FrmCriarGrupoComponents, estado: &EstadoDoGrupo) {
+    if let Some(id) = ui.find_in(c.lytAvatarDoGrupo.id, AVATAR_DO_GRUPO)
+        && let Some(a) = ui.get_mut::<avatar::AvatarConversa>(id)
+    {
+        a.display_name = estado.nome_do_avatar.clone();
+        a.emoji = estado.emoji.clone().unwrap_or_default();
+    }
+    c.btnEmoji.set_enabled(ui, !estado.criando);
+    c.btnRemoverAvatar.set_visible(ui, estado.emoji.is_some());
+    c.btnRemoverAvatar.set_enabled(ui, !estado.criando);
+    let abriu = estado.escolhendo_emoji && !c.pkrEmoji.visible(ui);
+    // O seletor que fecha com o foco nele devolve o foco ao "Emoji" (senão ficaria em ninguém).
+    let fechou_com_o_foco =
+        !estado.escolhendo_emoji && c.pkrEmoji.visible(ui) && ui.focused(c.form.id) == Some(c.pkrEmoji.id);
+    c.pkrEmoji.set_visible(ui, estado.escolhendo_emoji);
+    if abriu {
+        ui.set_focus(c.pkrEmoji.id);
+    } else if fechou_com_o_foco {
+        ui.set_focus(c.btnEmoji.id);
+    }
 }
 
 /// "Criar", "Criando..." ou, com o grupo criado sem todos, "Tentar de novo".

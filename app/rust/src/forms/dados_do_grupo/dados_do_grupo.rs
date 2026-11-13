@@ -64,6 +64,27 @@ impl FrmDadosDoGrupo {
         }
     }
 
+    /// "Emoji": abre ou fecha o seletor (2.23).
+    pub fn btnEmoji_click(&mut self, _ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            tela.vm.alternar_emoji();
+        }
+    }
+
+    /// "Remover": tira a imagem e o emoji do grupo.
+    pub fn btnRemoverAvatar_click(&mut self, _ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            tela.vm.remover_avatar();
+        }
+    }
+
+    /// O emoji escolhido no seletor: vai ao servidor na hora.
+    pub fn pkrEmoji_select(&mut self, _ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        if let (EventArgs::Text(emoji), Some(tela)) = (args, &self.data.tela) {
+            tela.vm.escolher_emoji(emoji);
+        }
+    }
+
     /// "Adicionar pessoas": abre ou fecha a lista dos contatos, com a busca vazia e o foco nela.
     pub fn btnAdicionar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let (Some(c), Some(tela)) = (FrmDadosDoGrupo::components_of(ui, self.form.id), &self.data.tela) {

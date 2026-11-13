@@ -552,7 +552,7 @@
     - **Testes:** 3 do núcleo, 3 do ViewModel e 3 sem janela; 16 provocações pegas.
     - **Falta:**
       - abrir o grupo criado (3.2, FC-300);
-      - a imagem e o emoji (2.23, FC-217);
+      - a imagem do grupo (FC-217: o emoji veio com a 2.23, registro `2026-11-13-10`; a imagem espera o FC-400);
       - esconder o "Novo grupo" sem a permissão `grupo` (2.20, FC-814);
       - 👤 o grupo criado aparece no web com todos.
 
@@ -664,6 +664,12 @@
   - **Fazer:** mostrar `emoji`/`avatar_url` do grupo em todos os avatares; editar nos dados do grupo e ao criar ("Imagem" com recorte 256 px JPEG, "Emoji", "Remover"; `PATCH /conversa {id, avatar_anexo_id, emoji}`, um tira o outro).
   - **Aceite:** trocar no desktop aparece no web (e o WS 40 atualiza o outro lado).
   - **Ref.:** K `core/data` `AvatarDoGrupo.kt`; K `feature/conversas` `EscolhaAvatarGrupo.kt`.
+  - **Como ficou (2026-11-13, registro `2026-11-13-10`):**
+    - **O núcleo** (`ConversasRepositorio::alterar_avatar_do_grupo` e o `AvatarDoGrupo`): o `PATCH /conversa` com os dois campos, um deles `null` (os dois no "Remover"), e a lista recarregada. Na criação (`criar_grupo` e `completar_grupo`), o escolhido vai depois dos membros e antes da recarga; se só ele falha, o grupo fica pronto (Kotlin).
+    - **O painel do grupo:** o avatar à esquerda com "Emoji" e "Remover" (com a imagem ou o emoji) ao lado, como o web e o Kotlin; o seletor (o `EmojiPicker` do Aylis) abre embaixo, com o foco, e escolher manda na hora, com "Salvando..." e os botões travados; a falha mostra a mensagem do servidor.
+    - **O "Criar grupo":** o mesmo avatar no alto (o "G" sem nome), com o "Emoji" e o "Remover"; o Esc com o seletor aberto fecha só ele.
+    - **O emoji já aparecia** na lista (2.6) e no painel (2.14); o WS 40 traz o do outro lado (2.7).
+    - **Falta:** a imagem ("Imagem", com o recorte de 256 px em JPEG, e a foto nos avatares), que espera o envio de anexo (FC-400, Etapa 4); a lista do `EmojiPicker` igual à do web é a IR-13 (7.28).
 
 - [ ] **FC-218 · Seção "Chamadas (N)" na lista** (CON-01) — P2 · F1 · `conversa-modelo`, `app/` · depende de: FC-204
   - **Fazer:** conversas `chamada:true` não fixadas nem arquivadas, recolhível, antes de "Arquivadas"; com termo no filtro, tudo junto.

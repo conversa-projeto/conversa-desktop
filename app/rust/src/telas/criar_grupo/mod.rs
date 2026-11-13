@@ -12,7 +12,11 @@
 //! - **A falha parcial (S8):** o grupo já existe, sem todos. O aviso diz quem ficou de fora, o nome
 //!   e a lista ficam travados, e o "Criar" vira "Tentar de novo", que só põe os que faltam no
 //!   mesmo grupo.
-//! - A imagem ou o emoji do grupo chegam na 2.23 (FC-217).
+//! - **O emoji do grupo** (2.23, FC-217; como o web): o "Emoji" abre o seletor embaixo do avatar,
+//!   escolher fecha o seletor e põe o emoji no avatar (no lugar da inicial do nome, ou do "G"), e o
+//!   "Remover" tira. Ele vai com o grupo, depois dos membros (o
+//!   [`ConversasRepositorio::criar_grupo`](conversa_dados::ConversasRepositorio::criar_grupo)); com o
+//!   grupo incompleto, no "Tentar de novo". A imagem espera o envio de anexo (Etapa 4).
 //!
 //! O que mexe nos componentes do form está no [`ligacao`].
 
@@ -20,7 +24,7 @@ pub mod ligacao;
 
 use std::sync::Arc;
 
-use conversa_dados::{ErroDoGrupo, Estado, Eventos, Nucleo};
+use conversa_dados::{AvatarDoGrupo, ErroDoGrupo, Estado, Eventos, Nucleo};
 use conversa_modelo::conversa::Contato;
 use conversa_modelo::lista::contato_combina;
 use tokio::sync::{broadcast, watch};
@@ -59,6 +63,12 @@ pub struct EstadoDoGrupo {
     pub aviso: Option<AvisoDoGrupo>,
     /// O grupo já existe, sem todos: o nome e a lista travados, e o "Tentar de novo".
     pub incompleto: bool,
+    /// O nome no avatar: o do campo, ou "G" com ele em branco (web e Kotlin).
+    pub nome_do_avatar: String,
+    /// O emoji escolhido, no lugar da inicial.
+    pub emoji: Option<String>,
+    /// O seletor de emoji aberto.
+    pub escolhendo_emoji: bool,
 }
 
 /// O que acontece uma vez.
@@ -79,6 +89,9 @@ pub struct Formulario {
     pub aviso: Option<AvisoDoGrupo>,
     /// O grupo criado sem todos (S8).
     pub incompleto: Option<GrupoIncompleto>,
+    /// O emoji escolhido (2.23).
+    pub emoji: Option<String>,
+    pub escolhendo_emoji: bool,
 }
 
 /// O grupo criado sem todos: o "Tentar de novo" põe os que faltam nele.
@@ -119,6 +132,12 @@ pub fn montar_estado(contatos: &[Contato], formulario: &Formulario) -> EstadoDoG
         criando: formulario.criando,
         aviso: formulario.aviso.clone(),
         incompleto: formulario.incompleto.is_some(),
+        nome_do_avatar: match formulario.nome.trim() {
+            "" => "G".to_owned(),
+            nome => nome.to_owned(),
+        },
+        emoji: formulario.emoji.clone(),
+        escolhendo_emoji: formulario.escolhendo_emoji,
     }
 }
 
@@ -199,6 +218,36 @@ impl CriarGrupoViewModel {
         });
     }
 
+    /// "Emoji": abre ou fecha o seletor. Criando, nada.
+    pub fn alternar_emoji(&self) {
+        self.formulario.alterar(|f| {
+            if !f.criando {
+                f.escolhendo_emoji = !f.escolhendo_emoji;
+            }
+        });
+    }
+
+    /// O emoji escolhido no seletor: vai no avatar, e o seletor fecha.
+    pub fn escolher_emoji(&self, emoji: &str) {
+        let emoji = emoji.trim().to_owned();
+        self.formulario.alterar(|f| {
+            if f.criando || emoji.is_empty() {
+                return;
+            }
+            f.emoji = Some(emoji);
+            f.escolhendo_emoji = false;
+        });
+    }
+
+    /// "Remover": volta a inicial do nome.
+    pub fn remover_avatar(&self) {
+        self.formulario.alterar(|f| {
+            if !f.criando {
+                f.emoji = None;
+            }
+        });
+    }
+
     /// "Criar" (ou "Tentar de novo", com o grupo já criado sem todos). Criando, nada.
     pub fn criar(&self) {
         let mut pedido = None;
@@ -213,9 +262,11 @@ impl CriarGrupoViewModel {
                 return;
             }
             f.criando = true;
-            pedido = Some((f.nome.clone(), f.selecionados.clone(), f.incompleto.clone()));
+            f.escolhendo_emoji = false;
+            let avatar = f.emoji.clone().map(AvatarDoGrupo::Emoji);
+            pedido = Some((f.nome.clone(), f.selecionados.clone(), f.incompleto.clone(), avatar));
         });
-        let Some((nome, selecionados, incompleto)) = pedido else {
+        let Some((nome, selecionados, incompleto, avatar)) = pedido else {
             return;
         };
         let nucleo = self.nucleo.clone();
@@ -224,8 +275,12 @@ impl CriarGrupoViewModel {
         self.nucleo.rt().spawn(async move {
             let conversas = nucleo.conversas();
             let resultado = match incompleto {
-                Some(grupo) => conversas.completar_grupo(grupo.conversa_id, &grupo.faltam).await,
-                None => conversas.criar_grupo(&nome, &selecionados).await,
+                Some(grupo) => {
+                    conversas
+                        .completar_grupo(grupo.conversa_id, &grupo.faltam, avatar.as_ref())
+                        .await
+                }
+                None => conversas.criar_grupo(&nome, &selecionados, avatar.as_ref()).await,
             };
             let servidor = nome_do_servidor(&nucleo);
             match resultado {
@@ -390,5 +445,22 @@ mod testes {
         assert!(estado.incompleto);
         assert_eq!(estado.aviso, Some(AvisoDoGrupo::NaoCriado("Acesso negado!".into())));
         assert_eq!(estado.contatos.len(), 2);
+    }
+
+    #[test]
+    fn o_avatar_tem_a_inicial_do_nome_ou_o_g_e_o_emoji_escolhido() {
+        let mut f = Formulario::default();
+        let estado = montar_estado(&[], &f);
+        assert_eq!(estado.nome_do_avatar, "G", "sem nome, o G do web");
+        assert_eq!(estado.emoji, None);
+        f.nome = "   ".into();
+        assert_eq!(montar_estado(&[], &f).nome_do_avatar, "G", "só espaços é em branco");
+        f.nome = " projeto ".into();
+        f.emoji = Some("🚀".into());
+        f.escolhendo_emoji = true;
+        let estado = montar_estado(&[], &f);
+        assert_eq!(estado.nome_do_avatar, "projeto");
+        assert_eq!(estado.emoji.as_deref(), Some("🚀"));
+        assert!(estado.escolhendo_emoji);
     }
 }

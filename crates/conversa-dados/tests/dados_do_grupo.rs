@@ -6,6 +6,8 @@
 //! - adicionar põe a pessoa, sem recarregar a lista;
 //! - sair do grupo tira o **meu vínculo** (o `id` da linha, e não o meu id), e a conversa some da
 //!   lista na hora, mesmo que a recarga falhe;
+//! - a imagem ou o emoji (2.23, CON-15) manda os dois campos, um deles `null` (os dois no
+//!   "Remover"), e recarrega a lista;
 //! - o 403 do servidor volta com a mensagem dele, e nada muda.
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -13,7 +15,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use conversa_banco::Banco;
-use conversa_dados::{ConfigDoNucleo, Nucleo};
+use conversa_dados::{AvatarDoGrupo, ConfigDoNucleo, Nucleo};
 use conversa_modelo::Segredo;
 use conversa_modelo::conversa::meu_vinculo;
 use conversa_modelo::sessao::Sessao;
@@ -156,6 +158,15 @@ async fn montar(servidor: &Servidor) -> Nucleo {
     nucleo
 }
 
+fn emoji_do_grupo(nucleo: &Nucleo) -> Option<String> {
+    nucleo
+        .conversas()
+        .atuais()
+        .into_iter()
+        .find(|c| c.id == GRUPO)
+        .and_then(|c| c.emoji)
+}
+
 fn nome_do_grupo(nucleo: &Nucleo) -> Option<String> {
     nucleo
         .conversas()
@@ -211,6 +222,49 @@ async fn renomear_manda_o_nome_sem_os_espacos_e_recarrega_a_lista() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_imagem_ou_o_emoji_manda_os_dois_campos_e_recarrega_a_lista() {
+    let servidor = Servidor::subir().await;
+    let nucleo = montar(&servidor).await;
+    *servidor.conversas.lock().expect("lista") = lista("Projeto").replace(r#""tipo":2,"#, r#""tipo":2,"emoji":"🏠","#);
+    let antes = servidor.quantos();
+
+    let emoji = Some(AvatarDoGrupo::Emoji("🏠".into()));
+    assert_eq!(
+        nucleo.conversas().alterar_avatar_do_grupo(GRUPO, emoji.as_ref()).await,
+        Ok(())
+    );
+    assert_eq!(
+        servidor.pedidos_desde(antes),
+        [
+            format!(r#"PATCH /api/conversa {{"id":{GRUPO},"avatar_anexo_id":null,"emoji":"🏠"}}"#),
+            "GET /api/conversas".to_owned(),
+        ],
+        "um tira o outro: a imagem vai null"
+    );
+    assert_eq!(emoji_do_grupo(&nucleo).as_deref(), Some("🏠"), "a lista recarregada");
+
+    // A imagem (um anexo meu já enviado) tira o emoji; "Remover" manda os dois null.
+    *servidor.conversas.lock().expect("lista") = lista("Projeto");
+    let antes = servidor.quantos();
+    let imagem = Some(AvatarDoGrupo::Imagem(12));
+    assert_eq!(
+        nucleo.conversas().alterar_avatar_do_grupo(GRUPO, imagem.as_ref()).await,
+        Ok(())
+    );
+    assert_eq!(nucleo.conversas().alterar_avatar_do_grupo(GRUPO, None).await, Ok(()));
+    assert_eq!(
+        servidor.pedidos_desde(antes),
+        [
+            format!(r#"PATCH /api/conversa {{"id":{GRUPO},"avatar_anexo_id":12,"emoji":null}}"#),
+            "GET /api/conversas".to_owned(),
+            format!(r#"PATCH /api/conversa {{"id":{GRUPO},"avatar_anexo_id":null,"emoji":null}}"#),
+            "GET /api/conversas".to_owned(),
+        ]
+    );
+    assert_eq!(emoji_do_grupo(&nucleo), None);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn adicionar_poe_a_pessoa_sem_recarregar_a_lista() {
     let servidor = Servidor::subir().await;
     let nucleo = montar(&servidor).await;
@@ -258,6 +312,10 @@ async fn o_403_volta_com_a_mensagem_e_nada_muda() {
 
     for erro in [
         nucleo.conversas().renomear_grupo(GRUPO, "Time").await.map(drop),
+        nucleo
+            .conversas()
+            .alterar_avatar_do_grupo(GRUPO, Some(&AvatarDoGrupo::Emoji("🏠".into())))
+            .await,
         nucleo.conversas().adicionar_membro(GRUPO, 10).await,
         // O vínculo de outra pessoa (o do Bruno): o servidor de hoje só aceita o próprio (S15).
         nucleo.conversas().sair_do_grupo(GRUPO, 303).await,

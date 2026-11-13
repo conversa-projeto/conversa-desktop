@@ -274,6 +274,18 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmCriarGrupo::form_key_down),
     );
     ui.register_handler(
+        "frmCriarGrupo.btnEmoji_click",
+        aylis::prelude::instances::form_handler(FrmCriarGrupo::btnEmoji_click),
+    );
+    ui.register_handler(
+        "frmCriarGrupo.btnRemoverAvatar_click",
+        aylis::prelude::instances::form_handler(FrmCriarGrupo::btnRemoverAvatar_click),
+    );
+    ui.register_handler(
+        "frmCriarGrupo.pkrEmoji_select",
+        aylis::prelude::instances::form_handler(FrmCriarGrupo::pkrEmoji_select),
+    );
+    ui.register_handler(
         "frmCriarGrupo.edtNome_change",
         aylis::prelude::instances::form_handler(FrmCriarGrupo::edtNome_change),
     );
@@ -293,6 +305,18 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmDadosDoGrupo.btnFechar_click",
         aylis::prelude::instances::form_handler(FrmDadosDoGrupo::btnFechar_click),
+    );
+    ui.register_handler(
+        "frmDadosDoGrupo.btnEmoji_click",
+        aylis::prelude::instances::form_handler(FrmDadosDoGrupo::btnEmoji_click),
+    );
+    ui.register_handler(
+        "frmDadosDoGrupo.btnRemoverAvatar_click",
+        aylis::prelude::instances::form_handler(FrmDadosDoGrupo::btnRemoverAvatar_click),
+    );
+    ui.register_handler(
+        "frmDadosDoGrupo.pkrEmoji_select",
+        aylis::prelude::instances::form_handler(FrmDadosDoGrupo::pkrEmoji_select),
     );
     ui.register_handler(
         "frmDadosDoGrupo.btnRenomear_click",

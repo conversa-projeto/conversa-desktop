@@ -11,7 +11,10 @@
 //! - criar põe eu e os marcados, na ordem, fecha a janela, e o grupo entra na lista;
 //! - o 403 (sem a permissão `grupo`) mostra a mensagem do servidor e libera o botão; o Esc fecha;
 //! - a falha no meio (S8) diz quem ficou de fora, trava o nome e a lista, e o "Tentar de novo" só
-//!   põe os que faltam no mesmo grupo.
+//!   põe os que faltam no mesmo grupo;
+//! - o emoji (2.23): o "Emoji" abre o seletor (o Esc fecha só ele), escolher põe o emoji no avatar
+//!   no lugar da inicial (o em branco não conta), o "Remover" tira, e ele vai com o grupo, depois
+//!   dos membros; com o grupo pela metade, no "Tentar de novo".
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -20,6 +23,7 @@ use std::time::{Duration, Instant};
 
 use aylis::controls::VirtualList;
 use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, Ui};
+use conversa::componentes::avatar::AvatarConversa;
 use conversa::generated::{
     CheckBox, Edit, FrmConversas, FrmConversasComponents, FrmCriarGrupo, FrmCriarGrupoComponents, FrmPrincipal, Label,
     Panel,
@@ -91,6 +95,22 @@ impl Servidor {
                 &conversas.lock().expect("a lista").to_string(),
             )),
             ("GET", "/api/usuario/contatos") => Some(RespostaFalsa::json(200, CONTATOS)),
+            ("PATCH", "/api/conversa") => {
+                let corpo: serde_json::Value = serde_json::from_str(r.corpo_texto().unwrap_or("{}")).ok()?;
+                if let Some(grupo) = conversas
+                    .lock()
+                    .expect("a lista")
+                    .as_array_mut()?
+                    .iter_mut()
+                    .find(|c| c["id"].as_i64() == Some(CRIADO))
+                {
+                    grupo["emoji"] = corpo["emoji"].clone();
+                }
+                Some(RespostaFalsa::json(
+                    200,
+                    &format!(r#"{{"id":{CRIADO},"descricao":"","tipo":2,"criado_por":7}}"#),
+                ))
+            }
             ("PUT", "/api/conversa") if sem.load(Ordering::SeqCst) => {
                 Some(RespostaFalsa::json(403, r#"{"error":"Acesso negado!"}"#))
             }
@@ -137,6 +157,20 @@ impl Servidor {
             .filter_map(|r| {
                 let corpo: serde_json::Value = serde_json::from_str(r.corpo_texto()?).ok()?;
                 corpo["usuario_id"].as_i64()
+            })
+            .collect()
+    }
+
+    /// Os pedidos que mudam algo, na ordem, sem o login: `PUT /api/conversa/usuario`, `PATCH
+    /// /api/conversa {..}`.
+    fn mudancas(&self) -> Vec<String> {
+        self.http
+            .recebidas()
+            .into_iter()
+            .filter(|r| r.metodo != "GET" && r.caminho() != "/api/login")
+            .map(|r| match r.metodo.as_str() {
+                "PATCH" => format!("PATCH {} {}", r.caminho(), r.corpo_texto().unwrap_or_default()),
+                _ => format!("{} {}", r.metodo, r.caminho()),
             })
             .collect()
     }
@@ -313,6 +347,26 @@ fn aviso(ui: &Ui, j: &FrmCriarGrupoComponents) -> String {
     }
 }
 
+/// O avatar do grupo, no alto da janela: (o nome que dá a inicial, o emoji).
+fn avatar_do_grupo(ui: &Ui, j: &FrmCriarGrupoComponents) -> (String, String) {
+    ui.find_in(j.lytAvatarDoGrupo.id, "avtGrupo")
+        .and_then(|id| ui.get::<AvatarConversa>(id))
+        .map(|a| (a.display_name.clone(), a.emoji.clone()))
+        .unwrap_or_default()
+}
+
+/// O emoji do avatar da linha `indice` da lista ("" sem emoji).
+fn emoji_na_linha(ui: &Ui, indice: usize) -> String {
+    let Some(c) = lista(ui) else {
+        return "?".into();
+    };
+    VirtualList::item(ui, c.lstConversas.id, indice)
+        .and_then(|row| ui.find_in(row, "avtConversa"))
+        .and_then(|id| ui.get::<AvatarConversa>(id))
+        .map(|a| a.emoji.clone())
+        .unwrap_or_else(|| "?".into())
+}
+
 const SEM_TERMO: [&str; 3] = ["Bruno Lima", "Projeto", "[Arquivadas (1)]"];
 const TODOS: [&str; 3] = ["[ ] Bruno Lima", "[ ] Carla Ávila", "[ ] Conceição Dias"];
 
@@ -470,7 +524,8 @@ fn o_grupo_pela_metade_diz_quem_ficou_de_fora_e_tentar_de_novo_so_poe_os_que_fal
         conversas(ui)
     );
 
-    // A Carla e o Bruno, nessa ordem; a conexão cai no PUT da Carla.
+    // A Carla e o Bruno, nessa ordem, e o 🚀; a conexão cai no PUT da Carla. O "Criar" com o
+    // seletor aberto fecha o seletor.
     let j = abrir_o_criar_grupo(ui);
     digitar(ui, j.edtNome, "Equipe Alpha");
     assert!(esperar(ui, |ui| contatos(ui, &j) == TODOS));
@@ -478,6 +533,12 @@ fn o_grupo_pela_metade_diz_quem_ficou_de_fora_e_tentar_de_novo_so_poe_os_que_fal
         let linha = linha_do(ui, &j, nome);
         ui.fire(linha, "on_click", &EventArgs::None);
     }
+    assert!(ui.click(j.btnEmoji.id));
+    assert!(esperar(ui, |ui| j.pkrEmoji.visible(ui)));
+    ui.fire(j.pkrEmoji.id, "on_select", &EventArgs::Text("🚀".into()));
+    assert!(esperar(ui, |ui| avatar_do_grupo(ui, &j).1 == "🚀"));
+    assert!(ui.click(j.btnEmoji.id));
+    assert!(esperar(ui, |ui| j.pkrEmoji.visible(ui)));
     assert!(ui.click(j.btnCriar.id));
     let comeco = "O grupo foi criado, mas Carla Ávila e Bruno Lima ficaram de fora. ";
     assert!(
@@ -488,6 +549,11 @@ fn o_grupo_pela_metade_diz_quem_ficou_de_fora_e_tentar_de_novo_so_poe_os_que_fal
     assert_eq!(j.btnCriar.text(ui), "Tentar de novo");
     assert!(j.btnCriar.enabled(ui));
     assert!(!j.edtNome.enabled(ui), "o nome fica travado");
+    assert!(!j.pkrEmoji.visible(ui), "o Criar fechou o seletor");
+    assert!(
+        !servidor.mudancas().iter().any(|m| m.starts_with("PATCH")),
+        "o emoji espera o grupo ficar pronto"
+    );
     // O grupo já existe, comigo nele: entra na lista.
     let com_o_grupo = ["Bruno Lima", "Projeto", "Equipe Alpha", "[Arquivadas (1)]"];
     assert!(
@@ -515,11 +581,90 @@ fn o_grupo_pela_metade_diz_quem_ficou_de_fora_e_tentar_de_novo_so_poe_os_que_fal
         contatos(ui, &j)
     );
 
-    // De volta a conexão, "Tentar de novo" põe os dois que faltam no mesmo grupo e fecha.
+    // De volta a conexão, "Tentar de novo" põe os dois que faltam no mesmo grupo, e o emoji
+    // depois deles, e fecha.
     servidor.recusar_a_carla.store(false, Ordering::SeqCst);
     assert!(ui.click(j.btnCriar.id));
     assert!(esperar(ui, |ui| janela(ui).is_none()), "a janela fecha");
     assert_eq!(servidor.criacoes().len(), 1, "não criou outro grupo");
     assert_eq!(servidor.membros_incluidos(), [7, 10, 10, 8]);
+    assert_eq!(
+        servidor.mudancas().last(),
+        Some(&format!(
+            r#"PATCH /api/conversa {{"id":{CRIADO},"avatar_anexo_id":null,"emoji":"🚀"}}"#
+        ))
+    );
     assert_eq!(conversas(ui), com_o_grupo);
+}
+
+#[test]
+fn o_emoji_escolhido_vai_com_o_grupo_depois_dos_membros() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    abrir_principal(ui);
+    assert!(esperar(ui, |ui| conversas(ui) == SEM_TERMO));
+
+    // Sem nome, o "G" (web e Kotlin); com nome, a inicial dele. Sem emoji, nada de "Remover".
+    let j = abrir_o_criar_grupo(ui);
+    assert!(esperar(ui, |ui| avatar_do_grupo(ui, &j) == ("G".into(), String::new())));
+    assert_eq!(j.btnEmoji.text(ui), "Emoji");
+    assert!(!j.btnRemoverAvatar.visible(ui));
+    assert!(!j.pkrEmoji.visible(ui));
+    digitar(ui, j.edtNome, "Equipe Alpha");
+    assert!(esperar(ui, |ui| avatar_do_grupo(ui, &j).0 == "Equipe Alpha"));
+
+    // O "Emoji" abre o seletor com o foco nele; o emoji em branco não conta (o seletor fica); o Esc
+    // fecha só o seletor, e a janela fica.
+    assert!(ui.click(j.btnEmoji.id));
+    assert!(esperar(ui, |ui| j.pkrEmoji.visible(ui)), "o seletor abre");
+    assert_eq!(ui.focused(j.form.id), Some(j.pkrEmoji.id));
+    ui.fire(j.pkrEmoji.id, "on_select", &EventArgs::Text("  ".into()));
+    tecla(ui, j.form.id, Key::Escape);
+    assert!(esperar(ui, |ui| !j.pkrEmoji.visible(ui)), "o Esc fecha o seletor");
+    assert!(janela(ui).is_some(), "a janela fica");
+    assert_eq!(ui.focused(j.form.id), Some(j.btnEmoji.id), "o foco volta ao Emoji");
+
+    // Escolher fecha o seletor e põe o emoji no lugar da inicial; o "Remover" tira.
+    assert!(ui.click(j.btnEmoji.id));
+    assert!(esperar(ui, |ui| j.pkrEmoji.visible(ui)));
+    ui.fire(j.pkrEmoji.id, "on_select", &EventArgs::Text("🚀".into()));
+    assert!(esperar(ui, |ui| avatar_do_grupo(ui, &j).1 == "🚀" && !j.pkrEmoji.visible(ui)));
+    assert!(j.btnRemoverAvatar.visible(ui));
+    assert_eq!(j.btnRemoverAvatar.text(ui), "Remover");
+    assert!(ui.click(j.btnRemoverAvatar.id));
+    assert!(esperar(ui, |ui| avatar_do_grupo(ui, &j).1.is_empty()
+        && !j.btnRemoverAvatar.visible(ui)));
+    assert!(ui.click(j.btnEmoji.id));
+    assert!(esperar(ui, |ui| j.pkrEmoji.visible(ui)));
+    ui.fire(j.pkrEmoji.id, "on_select", &EventArgs::Text("🏠".into()));
+    assert!(esperar(ui, |ui| avatar_do_grupo(ui, &j).1 == "🏠"));
+    assert!(servidor.mudancas().is_empty(), "nada vai antes de criar");
+
+    // Criar: o emoji vai depois dos membros (um tira o outro: a imagem vai null), e o grupo entra
+    // na lista já com ele.
+    assert!(esperar(ui, |ui| contatos(ui, &j) == TODOS));
+    let bruno = linha_do(ui, &j, "Bruno Lima");
+    ui.fire(bruno, "on_click", &EventArgs::None);
+    assert!(ui.click(j.btnCriar.id));
+    assert!(esperar(ui, |ui| janela(ui).is_none()), "a janela fecha");
+    assert_eq!(
+        servidor.mudancas(),
+        [
+            "PUT /api/conversa".to_owned(),
+            "PUT /api/conversa/usuario".to_owned(),
+            "PUT /api/conversa/usuario".to_owned(),
+            format!(r#"PATCH /api/conversa {{"id":{CRIADO},"avatar_anexo_id":null,"emoji":"🏠"}}"#),
+        ]
+    );
+    let com_o_grupo = ["Bruno Lima", "Projeto", "Equipe Alpha", "[Arquivadas (1)]"];
+    assert!(esperar(ui, |ui| conversas(ui) == com_o_grupo));
+    assert!(
+        esperar(ui, |ui| emoji_na_linha(ui, 2) == "🏠"),
+        "o emoji na lista: {}",
+        emoji_na_linha(ui, 2)
+    );
 }

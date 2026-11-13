@@ -8,7 +8,7 @@
     "show_in_taskbar": false,
     "key_preview": true,
     "width": 448,
-    "height": 540,
+    "height": 620,
     "padding": 16,
     "fill": "superficie",
     "on_key_down": "form_key_down",
@@ -21,6 +21,54 @@
         "align": "top",
         "margins": [0, 0, 0, 12],
         "style": "heading"
+      },
+      {
+        "class": "Layout",
+        "name": "lytAvatarGrupo",
+        "height": 56,
+        "align": "top",
+        "margins": [0, 0, 0, 12],
+        "children": [
+          {
+            "class": "Layout",
+            "name": "lytAvatarDoGrupo",
+            "width": 56,
+            "align": "left",
+            "hit_test": false
+          },
+          {
+            "class": "Button",
+            "name": "btnEmoji",
+            "text": "Emoji",
+            "icon": "emoji",
+            "icon_size": 14,
+            "width": 84,
+            "align": "left",
+            "margins": [12, 12, 0, 12],
+            "style": "flat",
+            "on_click": "btnEmoji_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnRemoverAvatar",
+            "text": "Remover",
+            "width": 84,
+            "align": "left",
+            "margins": [4, 12, 0, 12],
+            "style": "perigo",
+            "visible": false,
+            "on_click": "btnRemoverAvatar_click"
+          }
+        ]
+      },
+      {
+        "class": "EmojiPicker",
+        "name": "pkrEmoji",
+        "height": 220,
+        "align": "top",
+        "margins": [0, 0, 0, 12],
+        "visible": false,
+        "on_select": "pkrEmoji_select"
       },
       {
         "class": "Label",

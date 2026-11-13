@@ -13,6 +13,7 @@ include!("components/classes/Banner.rs");
 include!("components/classes/Button.rs");
 include!("components/classes/CheckBox.rs");
 include!("components/classes/Edit.rs");
+include!("components/classes/EmojiPicker.rs");
 include!("components/classes/EmptyState.rs");
 include!("components/classes/Form.rs");
 include!("components/classes/Icon.rs");

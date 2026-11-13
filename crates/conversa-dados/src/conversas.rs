@@ -10,7 +10,8 @@
 //! (2.13, CON-07): [`ConversasRepositorio::criar_grupo`] e [`ConversasRepositorio::completar_grupo`]. Os
 //! dados do grupo (2.14, CON-08): [`ConversasRepositorio::membros`],
 //! [`ConversasRepositorio::renomear_grupo`], [`ConversasRepositorio::adicionar_membro`] e
-//! [`ConversasRepositorio::sair_do_grupo`]. Fixar,
+//! [`ConversasRepositorio::sair_do_grupo`]; a imagem ou o emoji (2.23, CON-15):
+//! [`ConversasRepositorio::alterar_avatar_do_grupo`] e o `avatar` da criação. Fixar,
 //! desafixar e reordenar as fixadas (2.10, CON-03): [`ConversasRepositorio::fixar`],
 //! [`ConversasRepositorio::desafixar`] e [`ConversasRepositorio::mover_fixada`]. Arquivar e
 //! desarquivar (2.11, CON-04): [`ConversasRepositorio::arquivar`].
@@ -33,7 +34,7 @@ use conversa_rede::dto::{
     AlterarConversaRequisicao, ArquivarRequisicao, CriarConversaRequisicao, FixadasDto, IncluirMembroRequisicao,
     MembroDto,
 };
-use conversa_rede::{ConversaApi, ErroApi};
+use conversa_rede::{Campo, ConversaApi, ErroApi};
 use time::OffsetDateTime;
 use tokio::runtime::Handle;
 use tokio::sync::{mpsc, oneshot, watch};
@@ -76,6 +77,30 @@ pub enum ErroDaDireta {
     /// membros em pedidos separados). Tentar de novo com o mesmo contato põe os membros nela,
     /// sem criar outra.
     Incompleta { conversa_id: i64, erro: ErroApi },
+}
+
+/// A imagem ou o emoji do grupo, no lugar da inicial (CON-15; ≈ K `AvatarGrupo`): um tira o
+/// outro. "Remover" é a falta dos dois (`None`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AvatarDoGrupo {
+    /// O id de um anexo de imagem meu, já enviado (o envio de anexo é da Etapa 4).
+    Imagem(i64),
+    Emoji(String),
+}
+
+/// O `PATCH /conversa` da imagem ou do emoji: os dois campos vão, um deles (ou os dois) `null`.
+fn pedido_do_avatar(conversa_id: i64, avatar: Option<&AvatarDoGrupo>) -> AlterarConversaRequisicao {
+    let (avatar_anexo_id, emoji) = match avatar {
+        Some(AvatarDoGrupo::Imagem(anexo_id)) => (Campo::Valor(*anexo_id), Campo::Nulo),
+        Some(AvatarDoGrupo::Emoji(emoji)) => (Campo::Nulo, Campo::Valor(emoji.clone())),
+        None => (Campo::Nulo, Campo::Nulo),
+    };
+    AlterarConversaRequisicao {
+        id: conversa_id,
+        descricao: None,
+        avatar_anexo_id,
+        emoji,
+    }
 }
 
 /// A lista de conversas. Clonar é barato (a mesma lista).
@@ -417,7 +442,17 @@ impl ConversasRepositorio {
     /// que já existe sem erro). Os membros vão um por vez, e não juntos como no web, para saber
     /// quem ficou de fora (S8): a falha depois de criar volta como [`ErroDoGrupo::Incompleto`],
     /// com os que faltam, e a lista é recarregada mesmo assim (o grupo existe, comigo nele).
-    pub async fn criar_grupo(&self, nome: &str, membros: &[i64]) -> Result<i64, ErroDoGrupo> {
+    ///
+    /// O `avatar` escolhido (2.23) vai depois dos membros e antes da recarga, como o web e o
+    /// Kotlin: o grupo entra na lista já com ele. Se só ele falhar, o grupo fica pronto assim
+    /// mesmo (Kotlin; a linha `WARN` vai ao registro). Com o grupo incompleto, ele vai no
+    /// [`ConversasRepositorio::completar_grupo`].
+    pub async fn criar_grupo(
+        &self,
+        nome: &str,
+        membros: &[i64],
+        avatar: Option<&AvatarDoGrupo>,
+    ) -> Result<i64, ErroDoGrupo> {
         let Some(eu) = self.interno.usuario.atual() else {
             return Err(ErroDoGrupo::SemSessao);
         };
@@ -436,21 +471,31 @@ impl ConversasRepositorio {
                 todos.push(membro);
             }
         }
-        self.incluir_no_grupo(criado.id, &todos).await
+        self.incluir_no_grupo(criado.id, &todos, avatar).await
     }
 
     /// O "Tentar de novo" do grupo incompleto (S8): põe os que `faltam` no grupo que já existe,
-    /// sem criar outro, e recarrega a lista.
-    pub async fn completar_grupo(&self, conversa_id: i64, faltam: &[i64]) -> Result<i64, ErroDoGrupo> {
+    /// sem criar outro, depois o `avatar` escolhido, e recarrega a lista.
+    pub async fn completar_grupo(
+        &self,
+        conversa_id: i64,
+        faltam: &[i64],
+        avatar: Option<&AvatarDoGrupo>,
+    ) -> Result<i64, ErroDoGrupo> {
         if self.interno.usuario.atual().is_none() {
             return Err(ErroDoGrupo::SemSessao);
         }
-        self.incluir_no_grupo(conversa_id, faltam).await
+        self.incluir_no_grupo(conversa_id, faltam, avatar).await
     }
 
     /// Põe os membros no grupo, um por vez; no primeiro que falha, para e devolve ele e os de
-    /// depois. A lista é recarregada nos dois casos.
-    async fn incluir_no_grupo(&self, conversa_id: i64, membros: &[i64]) -> Result<i64, ErroDoGrupo> {
+    /// depois. Com todos dentro, o `avatar`. A lista é recarregada nos dois casos.
+    async fn incluir_no_grupo(
+        &self,
+        conversa_id: i64,
+        membros: &[i64],
+        avatar: Option<&AvatarDoGrupo>,
+    ) -> Result<i64, ErroDoGrupo> {
         for (feitos, &usuario_id) in membros.iter().enumerate() {
             let incluido = self
                 .interno
@@ -475,6 +520,19 @@ impl ConversasRepositorio {
                     erro,
                 });
             }
+        }
+        if let Some(avatar) = avatar
+            && let Err(erro) = self
+                .interno
+                .api
+                .alterar_conversa(&pedido_do_avatar(conversa_id, Some(avatar)))
+                .await
+        {
+            tracing::warn!(
+                conversa = conversa_id,
+                "o grupo ficou pronto sem a imagem ou o emoji: {}",
+                erro.para_registro()
+            );
         }
         // O grupo já existe: a recarga que falha não o desfaz (o erro já foi ao registro).
         let _ = self.atualizar().await;
@@ -523,6 +581,31 @@ impl ConversasRepositorio {
         // O nome novo já vale no servidor: a recarga que falha não o desfaz.
         let _ = self.atualizar().await;
         Ok(alterada.descricao.unwrap_or(nome))
+    }
+
+    /// Troca a imagem ou o emoji do grupo (`PATCH /conversa {id, avatar_anexo_id, emoji}`, os dois
+    /// campos, um deles `null`; `None` tira os dois; ≈ K `AvatarDoGrupo.alterar`; W
+    /// `alterarAvatarGrupo`) e recarrega a lista, que o painel e a lista mostram. Os outros membros
+    /// recebem o WS 40.
+    pub async fn alterar_avatar_do_grupo(
+        &self,
+        conversa_id: i64,
+        avatar: Option<&AvatarDoGrupo>,
+    ) -> Result<(), ErroApi> {
+        self.interno
+            .api
+            .alterar_conversa(&pedido_do_avatar(conversa_id, avatar))
+            .await
+            .inspect_err(|erro| {
+                tracing::info!(
+                    conversa = conversa_id,
+                    "a imagem ou o emoji do grupo não mudou: {}",
+                    erro.para_registro()
+                );
+            })?;
+        // Já vale no servidor: a recarga que falha não desfaz (a próxima traz).
+        let _ = self.atualizar().await;
+        Ok(())
     }
 
     /// Põe a pessoa no grupo (`PUT /conversa/usuario`; ≈ K `adicionarMembro`; W
