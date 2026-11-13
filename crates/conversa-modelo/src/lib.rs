@@ -10,6 +10,7 @@ pub mod atividade;
 pub mod aviso;
 pub mod cadastro;
 pub mod chamada;
+pub mod chat;
 pub mod conexao;
 pub mod confirmacao;
 pub mod conversa;
