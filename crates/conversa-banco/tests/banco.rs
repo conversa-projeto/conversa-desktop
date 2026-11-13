@@ -551,6 +551,78 @@ fn marcas_otimistas() {
     assert!(m.recebida && m.visualizada && m.reproduzida);
 }
 
+/// A linha da fila de uma otimista (o id vem do `por_na_fila`).
+fn na_fila(payload: &str) -> EnvioPendenteEntidade {
+    EnvioPendenteEntidade {
+        id_fila: 0,
+        conversa_id: 42,
+        mensagem_id_local: 0,
+        payload_json: payload.into(),
+        tentativas: 0,
+        criado_em: AGORA,
+    }
+}
+
+#[test]
+fn a_fila_poe_a_otimista_com_a_linha_e_troca_pela_real_de_uma_vez() {
+    let banco = banco();
+    let mudancas: Arc<Mutex<Vec<Vec<Tabela>>>> = Arc::default();
+    {
+        let mudancas = Arc::clone(&mudancas);
+        banco.ao_mudar(move |tabelas| mudancas.lock().expect("avisos").push(tabelas.to_vec()));
+    }
+    banco.salvar_completas(&[mensagem(10, 42, AGORA)]).expect("salvar");
+
+    // A primeira otimista é a -1 (o menor id é positivo), com os filhos e a linha no mesmo id.
+    let mut otimista = mensagem(0, 42, AGORA);
+    otimista.mensagem.enviando = true;
+    let primeira = banco
+        .por_na_fila(otimista.clone(), na_fila("{\"a\":1}"))
+        .expect("na fila");
+    assert_eq!(primeira, -1);
+    let gravada = banco.mensagem(-1).expect("mensagem").expect("existe");
+    assert!(gravada.mensagem.enviando);
+    assert_eq!(gravada.conteudos[0].mensagem_id, -1);
+    assert_eq!(gravada.reacoes[0].mensagem_id, -1);
+    let linha = banco.envio_pendente(-1).expect("fila").expect("existe");
+    assert_eq!(linha.payload_json, "{\"a\":1}");
+    // A segunda fica abaixo da primeira; a gravação avisa as duas tabelas de uma vez.
+    let segunda = banco.por_na_fila(otimista, na_fila("{\"a\":2}")).expect("na fila");
+    assert_eq!(segunda, -2);
+    assert_eq!(
+        mudancas.lock().expect("avisos").last(),
+        Some(&vec![Tabela::Mensagem, Tabela::EnvioPendente])
+    );
+    assert_eq!(ids_das(&banco.mensagens_da_conversa(42).expect("chat")), [10, -1, -2]);
+
+    // A linha repetida desfaz a otimista junto: as duas ou nenhuma.
+    let repetida = EnvioPendenteEntidade {
+        id_fila: linha.id_fila,
+        ..na_fila("{}")
+    };
+    banco
+        .por_na_fila(mensagem(0, 42, AGORA), repetida)
+        .expect_err("a mesma linha da fila");
+    assert_eq!(banco.menor_id().expect("menor"), Some(-2));
+
+    // A troca: a -1 sai com a linha dela, e a 11 entra; a -2 continua na fila.
+    banco.trocar_pela_real(-1, &mensagem(11, 42, AGORA)).expect("trocar");
+    assert_eq!(ids_das(&banco.mensagens_da_conversa(42).expect("chat")), [10, 11, -2]);
+    assert_eq!(banco.envio_pendente(-1).expect("fila"), None);
+    assert_eq!(banco.envios_pendentes().expect("fila").len(), 1);
+
+    // Falhou, reenviar volta a sair do zero; apagar tira a otimista e a linha.
+    banco.marcar_envio(-2, false, true).expect("falhou");
+    banco.contar_tentativa(-2).expect("tentativa");
+    banco.reenviar(-2).expect("reenviar");
+    let m = banco.mensagem(-2).expect("mensagem").expect("existe").mensagem;
+    assert!(m.enviando && !m.falhou);
+    assert_eq!(banco.envio_pendente(-2).expect("fila").expect("existe").tentativas, 0);
+    banco.descartar_envio(-2).expect("apagar");
+    assert_eq!(banco.mensagem(-2).expect("mensagem"), None);
+    assert!(banco.envios_pendentes().expect("fila").is_empty());
+}
+
 #[test]
 fn contatos_atividades_historico_fila_e_estado() {
     let banco = banco();

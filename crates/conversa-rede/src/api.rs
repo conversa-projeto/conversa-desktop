@@ -11,9 +11,9 @@ use serde::de::DeserializeOwned;
 use crate::dto::{
     AlterarConversaRequisicao, AlterarDispositivoRequisicao, ArquivadaResposta, ArquivarRequisicao, CadastroDto,
     CadastroRequisicao, ChamadaPendenteDto, ContatoDto, ConversaCriadaDto, ConversaDto, CriarConversaRequisicao,
-    DispositivoDto, FixadasDto, IdsDto, IncluirMembroRequisicao, LoginRequisicao, LoginResposta, MembroDto,
-    MensagemDto, NovaMensagemDto, PresencaContatoDto, QuantidadeDto, RecursosDto, StatusMensagemDto, UsuarioDto,
-    VinculoConversaDto,
+    DispositivoDto, EnviarMensagemRequisicao, FixadasDto, IdsDto, IncluirMembroRequisicao, LoginRequisicao,
+    LoginResposta, MembroDto, MensagemCriadaDto, MensagemDto, NovaMensagemDto, PresencaContatoDto, QuantidadeDto,
+    RecursosDto, StatusMensagemDto, UsuarioDto, VinculoConversaDto,
 };
 use crate::erro::{ErroApi, Rota};
 use crate::http::{ClienteHttp, FalhaHttp, Method, Requisicao};
@@ -222,6 +222,14 @@ impl ConversaApi {
             .consulta("conversa", conversa_id)
             .consulta("mensagem", ids);
         self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
+    /// `PUT /mensagem` (§10.3): cria a mensagem. Volta a linha crua (o `id`, o `usuario_id`, a
+    /// conversa e as datas), sem os conteúdos nem o status: quem mandou já tem o resto. O 403 diz a
+    /// permissão de uso que falta, num texto para a pessoa. O cliente HTTP não repete o PUT.
+    pub async fn enviar_mensagem(&self, corpo: &EnviarMensagemRequisicao) -> Result<MensagemCriadaDto, ErroApi> {
+        self.json(Rota::Autenticada, Requisicao::api(Method::PUT, "mensagem").json(corpo))
+            .await
     }
 
     // --- Chamadas (doc 01 §9) ---

@@ -91,6 +91,7 @@
 | S47 | WS 2 uma vez por conexão (FMX S22) | Aberta | Atrapalha | Média |
 | S48 | Uma publicação por usuário em cada chamada (FMX S23) | Aberta (agravada pelo web `d244fc8`) | Atrapalha | Média |
 | S49 | Onde o desktop descobre a versão nova (FMX S24) | Aberta | Indiferente | Baixa |
+| S50 🆕 | O `PUT /mensagem` sem chave de idempotência | Aberta | Atrapalha (raro) | Baixa |
 
 **Nenhuma pendência fechou por completo desde as listas de origem.** O que andou (detalhes em cada item):
 - `b8ea0c2` (2026-10-09): presença com ativo/ausente/offline e o tipo 63 — resolve a **metade da FMX S18**; e `GET /recursos` — S10 em parte.
@@ -602,6 +603,14 @@ Mantém as decisões D11 e D13 do FMX (`docs/auditoria-2026-10/`, ADR 0001), que
 - **Efeito no desktop:** *Indiferente* para começar.
 - **Contorno no cliente:** atualização pelas *releases* do GitHub do próprio repositório, como o Android faz com a versão de teste (`publicar.ps1`, *pre-release*), com instalador assinado e *hash* conferido; um arquivo por plataforma (Windows agora; Linux/macOS depois).
 - **Pedido ao servidor** (só se a instalação precisar de controle próprio): um arquivo estático no nginx (ex.: `/downloads/<plataforma>/versao.json` com versão, URL e *hash*) ou um campo em `/recursos`; e a versão mínima aceita da API (S10/S12).
+
+### S50 · O `PUT /mensagem` sem chave de idempotência 🆕
+
+- **Origem:** desktop, na 3.9 (2026-11-13; registro `2026-11-13-30`). **Estado:** Aberta em `331083b`.
+- **Evidência:** o corpo do `PUT /mensagem` (`src/esquemas.ts:72`, `incluirMensagem`) não traz um identificador do cliente, e o `incluirMensagem` (`src/mensagens.ts:312`, pela rota em `src/rotas.ts:125`) grava sempre uma mensagem nova.
+- **Efeito no desktop:** *Atrapalha*, num caso raro. Quando a resposta se perde depois de o servidor gravar (o prazo esgota, ou a conexão cai no meio da resposta), a fila não sabe se a mensagem chegou. Ela tenta de novo, e a mensagem sai duas vezes. O Kotlin tem o mesmo caso.
+- **Contorno no cliente:** a fila repete o que não chegou ao servidor e o que ele recusou com 5xx ou 429. A resposta ilegível não repete: a mensagem fica "Não enviada", com o "Reenviar". O prazo esgotado e a conexão caída no meio continuam repetindo, porque não dá para separá-los do "não chegou".
+- **Pedido ao servidor:** um campo opcional no `PUT /mensagem` com um identificador do cliente (UUID), único por usuário. Com um repetido, o servidor devolve a mensagem já gravada em vez de gravar outra.
 
 ---
 

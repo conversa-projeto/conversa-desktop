@@ -155,16 +155,67 @@ fn salvar_reacoes(conexao: &Connection, reacoes: &[ReacaoEntidade]) -> rusqlite:
 const REMOVER_CONTEUDOS: &str = "DELETE FROM conteudo WHERE mensagemId IN rarray(?1)";
 const REMOVER_REACOES: &str = "DELETE FROM reacao WHERE mensagemId IN rarray(?1)";
 
+/// O corpo do [`Banco::salvar_completas`], dentro da transação de quem chama (a fila de envio grava
+/// a otimista junto da linha dela).
+pub(crate) fn gravar_completas(c: &Connection, mensagens: &[MensagemCompleta]) -> rusqlite::Result<()> {
+    let mut salvar = c.prepare_cached(SALVAR_MENSAGEM)?;
+    for MensagemCompleta { mensagem: m, .. } in mensagens {
+        salvar.execute(params![
+            m.id,
+            m.conversa_id,
+            m.remetente_id,
+            m.remetente,
+            Ms(m.inserida),
+            ms(m.visivel_em),
+            ms(m.excluida_em),
+            Ms(m.data_efetiva),
+            m.referencia_json,
+            m.recebida,
+            m.visualizada,
+            m.reproduzida,
+            m.enviando,
+            m.falhou,
+            m.postagem_json,
+            m.confirmacao_json,
+            m.postagem_id,
+            lista_em_texto(&m.pastas),
+        ])?;
+    }
+    let gravadas: Vec<i64> = mensagens.iter().map(|m| m.mensagem.id).collect();
+    remover_filhos(c, REMOVER_CONTEUDOS, &gravadas)?;
+    remover_filhos(c, REMOVER_REACOES, &gravadas)?;
+    let mut salvar = c.prepare_cached(SALVAR_CONTEUDO)?;
+    for x in mensagens.iter().flat_map(|m| &m.conteudos) {
+        salvar.execute(params![
+            x.mensagem_id,
+            x.ordem,
+            x.id,
+            x.tipo,
+            x.conteudo,
+            x.nome,
+            x.extensao,
+            x.transcricao_status,
+            x.transcricao,
+            x.chat_chamada_id,
+            x.duracao,
+            x.intensidade.as_deref().map(lista_em_texto),
+        ])?;
+    }
+    let reacoes: Vec<ReacaoEntidade> = mensagens.iter().flat_map(|m| m.reacoes.iter().cloned()).collect();
+    salvar_reacoes(c, &reacoes)
+}
+
 impl Banco {
     /// O fluxo do chat, na ordem do web (`utils/ordemMensagens.ts`, TODO 3.3): pela data efetiva
     /// e, no empate, pelo id; as otimistas (id negativo, ainda saindo ou que falharam) no fim. Sem
-    /// as respostas de postagem (7.13), que ficam embaixo da postagem.
+    /// as respostas de postagem (7.13), que ficam embaixo da postagem. O empate das otimistas vai
+    /// pelo id sem o sinal: a mais nova tem o id mais negativo (3.9) e fica depois.
     pub fn mensagens_da_conversa(&self, conversa_id: i64) -> Result<Vec<MensagemCompleta>, ErroBanco> {
         self.ler(|c| {
             completas(
                 c,
                 "SELECT * FROM mensagem WHERE conversaId = ?1 AND postagemId IS NULL \
-                 ORDER BY id < 0, dataEfetiva, id",
+                 ORDER BY id < 0, dataEfetiva, abs(id)",
                 [conversa_id],
             )
         })
@@ -191,53 +242,7 @@ impl Banco {
         if mensagens.is_empty() {
             return Ok(());
         }
-        self.escrever(&[Tabela::Mensagem], |c| {
-            let mut salvar = c.prepare_cached(SALVAR_MENSAGEM)?;
-            for MensagemCompleta { mensagem: m, .. } in mensagens {
-                salvar.execute(params![
-                    m.id,
-                    m.conversa_id,
-                    m.remetente_id,
-                    m.remetente,
-                    Ms(m.inserida),
-                    ms(m.visivel_em),
-                    ms(m.excluida_em),
-                    Ms(m.data_efetiva),
-                    m.referencia_json,
-                    m.recebida,
-                    m.visualizada,
-                    m.reproduzida,
-                    m.enviando,
-                    m.falhou,
-                    m.postagem_json,
-                    m.confirmacao_json,
-                    m.postagem_id,
-                    lista_em_texto(&m.pastas),
-                ])?;
-            }
-            let gravadas: Vec<i64> = mensagens.iter().map(|m| m.mensagem.id).collect();
-            remover_filhos(c, REMOVER_CONTEUDOS, &gravadas)?;
-            remover_filhos(c, REMOVER_REACOES, &gravadas)?;
-            let mut salvar = c.prepare_cached(SALVAR_CONTEUDO)?;
-            for x in mensagens.iter().flat_map(|m| &m.conteudos) {
-                salvar.execute(params![
-                    x.mensagem_id,
-                    x.ordem,
-                    x.id,
-                    x.tipo,
-                    x.conteudo,
-                    x.nome,
-                    x.extensao,
-                    x.transcricao_status,
-                    x.transcricao,
-                    x.chat_chamada_id,
-                    x.duracao,
-                    x.intensidade.as_deref().map(lista_em_texto),
-                ])?;
-            }
-            let reacoes: Vec<ReacaoEntidade> = mensagens.iter().flat_map(|m| m.reacoes.iter().cloned()).collect();
-            salvar_reacoes(c, &reacoes)
-        })
+        self.escrever(&[Tabela::Mensagem], |c| gravar_completas(c, mensagens))
     }
 
     /// Status vindo de `GET /mensagem/status`, que é sempre o agregado de **todos** os destinatários

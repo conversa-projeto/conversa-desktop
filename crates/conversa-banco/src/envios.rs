@@ -1,9 +1,25 @@
 //! A fila de envio (≈ `EnvioPendenteDao`): a mensagem otimista espera aqui até o servidor aceitar.
 
-use rusqlite::{OptionalExtension, Row, params};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::colunas::Ms;
-use crate::{Banco, EnvioPendenteEntidade, ErroBanco, Tabela};
+use crate::mensagens::gravar_completas;
+use crate::{Banco, EnvioPendenteEntidade, ErroBanco, MensagemCompleta, Tabela};
+
+const INSERIR_ENVIO: &str = "INSERT INTO envio_pendente (idFila, conversaId, mensagemIdLocal, payloadJson, tentativas, criadoEm) \
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+
+fn inserir(c: &Connection, envio: &EnvioPendenteEntidade) -> rusqlite::Result<i64> {
+    c.prepare_cached(INSERIR_ENVIO)?.execute(params![
+        (envio.id_fila != 0).then_some(envio.id_fila),
+        envio.conversa_id,
+        envio.mensagem_id_local,
+        envio.payload_json,
+        envio.tentativas,
+        Ms(envio.criado_em),
+    ])?;
+    Ok(c.last_insert_rowid())
+}
 
 fn da_linha(linha: &Row<'_>) -> rusqlite::Result<EnvioPendenteEntidade> {
     Ok(EnvioPendenteEntidade {
@@ -29,20 +45,63 @@ impl Banco {
     /// Põe na fila e devolve o `id_fila` (`id_fila` 0 = o banco escolhe). A mesma mensagem duas vezes
     /// é erro (o índice único de `mensagemIdLocal`).
     pub fn inserir_envio(&self, envio: &EnvioPendenteEntidade) -> Result<i64, ErroBanco> {
-        self.escrever(&[Tabela::EnvioPendente], |c| {
-            c.prepare_cached(
-                "INSERT INTO envio_pendente (idFila, conversaId, mensagemIdLocal, payloadJson, tentativas, criadoEm) \
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            )?
-            .execute(params![
-                (envio.id_fila != 0).then_some(envio.id_fila),
-                envio.conversa_id,
-                envio.mensagem_id_local,
-                envio.payload_json,
-                envio.tentativas,
-                Ms(envio.criado_em),
-            ])?;
-            Ok(c.last_insert_rowid())
+        self.escrever(&[Tabela::EnvioPendente], |c| inserir(c, envio))
+    }
+
+    /// Põe a mensagem `otimista` e o `envio` dela na fila numa transação só (as duas ou nenhuma) e
+    /// devolve o id local: um abaixo do menor id do banco, e abaixo de zero, escolhido dentro da
+    /// transação (duas otimistas ao mesmo tempo não pegam o mesmo). O id que vier na `otimista`,
+    /// nos conteúdos, nas reações e no `envio` é trocado por ele.
+    pub fn por_na_fila(
+        &self,
+        mut otimista: MensagemCompleta,
+        mut envio: EnvioPendenteEntidade,
+    ) -> Result<i64, ErroBanco> {
+        self.escrever(&[Tabela::Mensagem, Tabela::EnvioPendente], |c| {
+            let menor: Option<i64> = c.query_row("SELECT MIN(id) FROM mensagem", [], |l| l.get(0))?;
+            let id = menor.unwrap_or(0).min(0) - 1;
+            otimista.mensagem.id = id;
+            for conteudo in &mut otimista.conteudos {
+                conteudo.mensagem_id = id;
+            }
+            for reacao in &mut otimista.reacoes {
+                reacao.mensagem_id = id;
+            }
+            envio.mensagem_id_local = id;
+            gravar_completas(c, std::slice::from_ref(&otimista))?;
+            inserir(c, &envio)?;
+            Ok(id)
+        })
+    }
+
+    /// O servidor aceitou: a otimista `id_local` sai, com a linha dela na fila, e a `real` entra,
+    /// numa transação só (a tela nunca vê as duas, nem nenhuma, e a mensagem não volta à fila se o
+    /// app cair no meio).
+    pub fn trocar_pela_real(&self, id_local: i64, real: &MensagemCompleta) -> Result<(), ErroBanco> {
+        self.escrever(&[Tabela::Mensagem, Tabela::EnvioPendente], |c| {
+            c.execute("DELETE FROM envio_pendente WHERE mensagemIdLocal = ?1", [id_local])?;
+            c.execute("DELETE FROM mensagem WHERE id = ?1", [id_local])?;
+            gravar_completas(c, std::slice::from_ref(real))
+        })
+    }
+
+    /// A otimista que falhou e a pessoa apagou ("Apagar"): ela sai, com a linha dela na fila.
+    pub fn descartar_envio(&self, id_local: i64) -> Result<(), ErroBanco> {
+        self.escrever(&[Tabela::Mensagem, Tabela::EnvioPendente], |c| {
+            c.execute("DELETE FROM envio_pendente WHERE mensagemIdLocal = ?1", [id_local])?;
+            c.execute("DELETE FROM mensagem WHERE id = ?1", [id_local]).map(drop)
+        })
+    }
+
+    /// "Reenviar": a otimista volta a sair, com as tentativas do zero.
+    pub fn reenviar(&self, id_local: i64) -> Result<(), ErroBanco> {
+        self.escrever(&[Tabela::Mensagem, Tabela::EnvioPendente], |c| {
+            c.execute(
+                "UPDATE envio_pendente SET tentativas = 0 WHERE mensagemIdLocal = ?1",
+                [id_local],
+            )?;
+            c.execute("UPDATE mensagem SET enviando = 1, falhou = 0 WHERE id = ?1", [id_local])
+                .map(drop)
         })
     }
 

@@ -23,6 +23,7 @@ use crate::ciclo::CicloDaSessao;
 use crate::conexao::{ConexaoTempoReal, ConfigDaConexao};
 use crate::contatos::ContatosRepositorio;
 use crate::conversas::ConversasRepositorio;
+use crate::envio::{ConfigDoEnvio, EnvioMensagens};
 use crate::fim::{ConfigDoVencimento, Encerramento};
 use crate::mensagens::MensagensRepositorio;
 use crate::permissoes::PermissoesRepositorio;
@@ -76,6 +77,8 @@ pub struct ConfigDoNucleo {
     /// Ler as minhas permissões de uso a cada sessão e a cada volta da janela (2.20; o app liga).
     /// Desligado: tudo pode, e nada é pedido (os testes que não são delas).
     pub ler_as_permissoes: bool,
+    /// Quando a fila de envio tenta de novo depois de uma falha (3.9).
+    pub envio: ConfigDoEnvio,
 }
 
 impl ConfigDoNucleo {
@@ -162,6 +165,8 @@ struct Interno {
     conversas: ConversasRepositorio,
     /// As mensagens de cada conversa (3.3), quando há banco: ele é a fonte do chat.
     mensagens: Option<MensagensRepositorio>,
+    /// O envio das mensagens (3.9), quando há banco: a fila fica nele.
+    envio: Option<EnvioMensagens>,
     /// O usuário da sessão (o ciclo da sessão põe, 2.7).
     usuario: Arc<Estado<Option<i64>>>,
     /// A sincronização com o servidor (2.7), quando há banco: ela escreve nele, e a lista segue.
@@ -264,6 +269,16 @@ impl Nucleo {
             .banco
             .clone()
             .map(|banco| MensagensRepositorio::new(rt.clone(), api.clone(), banco));
+        let envio = config.banco.clone().map(|banco| {
+            EnvioMensagens::new(
+                api.clone(),
+                banco,
+                sessao.clone(),
+                conversas.clone(),
+                Arc::clone(&relogio),
+                config.envio.clone(),
+            )
+        });
         let sincronizacao = config.banco.clone().map(|banco| {
             SyncManager::novo(
                 rt.clone(),
@@ -321,6 +336,9 @@ impl Nucleo {
         }
         tarefas.push(recarga.iniciar());
         tarefas.extend(tarefas_dos_avisos);
+        if let Some(envio) = &envio {
+            tarefas.push(envio.iniciar(&rt, usuario.assinar(), tempo_real.assinar_estado()));
+        }
         // A ordem do começo fica no registro (e o teste `instancia_unica` do app confere que a
         // segunda instância sai antes daqui).
         tracing::info!(
@@ -343,6 +361,7 @@ impl Nucleo {
                 tempo_real,
                 conversas,
                 mensagens,
+                envio,
                 usuario,
                 sincronizacao,
                 avisos,
@@ -404,6 +423,12 @@ impl Nucleo {
     /// `GET /mensagens` e a lista da conversa aberta.
     pub fn mensagens(&self) -> Option<&MensagensRepositorio> {
         self.interno.mensagens.as_ref()
+    }
+
+    /// O envio das mensagens (3.9), quando há banco: a otimista e a fila ficam nele, e a tarefa da
+    /// fila vive com o núcleo.
+    pub fn envio(&self) -> Option<&EnvioMensagens> {
+        self.interno.envio.as_ref()
     }
 
     /// A sincronização com o servidor (2.7), quando há banco: os eventos do socket, a

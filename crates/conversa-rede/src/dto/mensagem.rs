@@ -196,7 +196,7 @@ pub struct RespostasVistasDto {
     pub vistas: i32,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConteudoEnvioDto {
     pub ordem: i32,
     pub tipo: i32,
@@ -205,7 +205,7 @@ pub struct ConteudoEnvioDto {
 }
 
 /// `origem_mensagem_id` = a mensagem respondida ou encaminhada (o nome é o contrário do banco).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReferenciaEnvioDto {
     pub tipo: i32,
     pub origem_mensagem_id: i64,
@@ -213,14 +213,14 @@ pub struct ReferenciaEnvioDto {
 
 /// A `postagem` do `PUT /mensagem`: a mensagem vira uma postagem do grupo, com o título opcional
 /// (sem ele, vai `{}`).
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct PostagemEnvioDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub titulo: Option<String>,
 }
 
-/// `PUT /mensagem`.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
+/// `PUT /mensagem`. É também o que a fila de envio guarda no banco (por isso lê de volta).
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct EnviarMensagemRequisicao {
     pub conversa_id: i64,
     pub conteudos: Vec<ConteudoEnvioDto>,
