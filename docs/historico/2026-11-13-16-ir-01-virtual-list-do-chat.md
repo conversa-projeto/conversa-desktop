@@ -4,7 +4,7 @@
 - **Tipo:** código (no Aylis) | documentação
 - **Itens:** IR-01 (doc 09); `TODO.md` 3.1 (IR-01, partes 1 a 3, e o teste da IR-01)
 - **Branch:** `iron`; na `aylis-conversa`, sem commit (o commit espera a autorização do responsável, doc 00 §4)
-- **Commits:** (preencher)
+- **Commits:** `4382f88` (neste repositório); na `aylis-conversa`, nenhum ainda
 
 ## Contexto
 A Etapa 3 começa pela 3.1: as pendências do Aylis que a lista de mensagens precisa. Sem a IR-01 não há lista de mensagens boa (doc 04, R4): a `VirtualList` do Aylis não ancorava no fim, só avisava "carregar mais" no fim, perdia a fração rolada ao inserir no começo, o `refresh()` refazia as somas inteiras e ela não desenhava barra. O Kotlin resolve com `LazyColumn` + `ManterNoTopo`; o web, com o `useScrollManager`.

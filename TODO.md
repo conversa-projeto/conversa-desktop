@@ -580,16 +580,16 @@
 > **Segurança:** texto de mensagem sempre como texto, nunca como HTML (W1); só `http`/`https` abrem no navegador; conteúdo de mensagem nunca no registro.
 
 ### 3.1 Iron da etapa (IR-01, IR-03, IR-02, IR-06)
-- [ ] Conferir o espaço no C: (parar abaixo de ~1 GB)
-- [ ] IR-01, parte 1 (worktree `iron-conversa`, `iron-controls-base` `recycler.rs`): propriedades `anchor = top|bottom` e `load_more_at = end|start|both`, com o evento `on_load_more` dizendo o lado
-- [ ] IR-01, parte 2: `insert_items(at, count)` mantendo a âncora e `invalidate_sizes(from, count)` refazendo as somas das alturas
-- [ ] IR-01, parte 3: `scroll_to(index, align, offset)` e barra de rolagem do tema
-- [ ] IR-01 no Iron (worktree `iron-conversa`): `VirtualList` para chat com as partes acima, todas com nome no registro; teste em `crates/iron-controls/tests/virtual_list.rs`; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico (fluxo "Iron"); ⛔ commit no Iron com a autorização do responsável
+- [x] Conferir o espaço no C: (parar abaixo de ~1 GB) ✔ 4382f88 (20,3 GB livres no começo da IR-01; `cargo clean` do app antes da bateria, 17,2 GB no fim)
+- [x] IR-01, parte 1 (worktree `iron-conversa`, `iron-controls-base` `recycler.rs`): propriedades `anchor = top|bottom` e `load_more_at = end|start|both`, com o evento `on_load_more` dizendo o lado ✔ 4382f88 (na `aylis-conversa`, sem commit lá: `anchor` = `start`|`end`, e o começo num evento próprio, `on_load_previous`; registro `2026-11-13-16`)
+- [x] IR-01, parte 2: `insert_items(at, count)` mantendo a âncora e `invalidate_sizes(from, count)` refazendo as somas das alturas ✔ 4382f88 (na `aylis-conversa`, sem commit lá)
+- [x] IR-01, parte 3: `scroll_to(index, align, offset)` e barra de rolagem do tema ✔ 4382f88 (na `aylis-conversa`, sem commit lá)
+- [ ] IR-01 no Iron (worktree `iron-conversa`): `VirtualList` para chat com as partes acima, todas com nome no registro; teste em `crates/iron-controls/tests/virtual_list.rs`; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico (fluxo "Iron"); ⛔ commit no Iron com a autorização do responsável — feito na `aylis-conversa` (teste, bateria, `ajustes-pendentes.md` e registro `2026-11-13-16`, ✔ 4382f88); ⛔ falta só o commit lá, que espera a autorização do responsável
 - [ ] IR-03 no Iron (worktree `iron-conversa`, `iron-controls-base`/`iron-markdown`): `auto_size` e `selectable` no `Markdown` (ou um `RichText` só de leitura), trechos com estilo do tema (`mention`, `highlight`) e evento `on_span_click` (tipo + valor); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
 - [ ] IR-02 no Iron (worktree `iron-conversa`, `iron-controls-base`/`iron-core`): `measure_item(index, width)` monta o modelo fora da tela, chama o `on_bind` e devolve a altura do layout, com cache por índice e largura; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
 - [ ] IR-06 no Iron (worktree `iron-conversa`, `memo.rs`): `Memo` de chat com `auto_size`/`max_height`, `submit_on_enter` (evento `on_submit`; Shift+Enter e Ctrl+Enter quebram), sugestões ancoradas no cursor para `@` (a `show_suggestions` do editor de código, generalizada) e `set_highlights` para as menções; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
 - [ ] Para cada IR sem commit autorizado, usar o contorno do doc 09 §2 (IR-02: altura calculada com `measure_text_wrapped`; IR-03: `Label` sem seleção + "Copiar texto" no menu; IR-06: `on_key_down` + `suppress_key` e altura no `on_change`; a IR-01 não tem contorno bom) e anotar no histórico
-- [ ] **Teste:** IR-01 — com 100 mil itens de altura variável, inserir 60 no topo mantém o mesmo item no mesmo pixel; `giant_screen` sem regressão
+- [x] **Teste:** IR-01 — com 100 mil itens de altura variável, inserir 60 no topo mantém o mesmo item no mesmo pixel; `giant_screen` sem regressão ✔ 4382f88 (`inserting_60_at_the_top_keeps_the_same_item_on_the_same_pixel`, provocado; `giant_screen` em release passou)
 - [ ] **Teste:** IR-03 — teste de selecionar e copiar; altura igual em Direct2D e Skia (`partial_paint`)
 - [ ] **Teste:** a bateria do Iron passa com as quatro IR, sem falha nova em relação à linha de base
 
