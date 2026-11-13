@@ -666,8 +666,8 @@
 - [x] **Teste:** abrir um grupo com resposta de postagem não lida zera o contador (teste com *fake*) ✔ 86e393c: `postagem_no_chat.rs` (`abrir_o_grupo_com_resposta_de_postagem_nao_lida_zera_o_contador`, com o WS 64 e a minimizada) e `postagens_vistas.rs` do núcleo, com 10 provocações
 
 ### 3.13 Abrir conversa por *link* ou notificação (FC-314, CON-12)
-- [ ] Abrir a conversa **recarregando as mensagens**; `?mensagem=` vai à mensagem (o salto é o FC-505, Etapa 7); a entrada externa (`conversa://`, instância aberta) é o FC-617 (Etapa 5)
-- [ ] **Teste:** abrir pela lista uma conversa que recebeu mensagem enquanto estava fechada mostra a mensagem nova já carregada
+- [x] Abrir a conversa **recarregando as mensagens**; `?mensagem=` vai à mensagem (o salto é o FC-505, Etapa 7); a entrada externa (`conversa://`, instância aberta) é o FC-617 (Etapa 5) ✔ e50a1e9 (registro `2026-11-13-35`): a outra conversa já recarregava (o chat novo começa pelas recentes); a que já está aberta recarrega no mesmo chat (`ChatViewModel::recarregar`, como o `selecionarConversa` do web), um pedido por vez; o `?mensagem=` fica com o salto
+- [x] **Teste:** abrir pela lista uma conversa que recebeu mensagem enquanto estava fechada mostra a mensagem nova já carregada ✔ e50a1e9: `abrir_conversa.rs` (o socket mudo, o clique na linha; também a aberta, os dois cliques e a falha), com 5 provocações
 - [ ] **Teste:** ⚠️ clique num toast abre a conversa com a mensagem nova já carregada ⛔ o toast é o FC-603 (Etapa 5): fazer no fecho da Etapa 5
 
 ### 3.14 Marcador da votação (FC-315, MSG-20)

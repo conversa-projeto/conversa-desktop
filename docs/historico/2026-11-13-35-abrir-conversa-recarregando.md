@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.13 (a primeira linha e o primeiro **Teste:**; o do toast fica na Etapa 5); FC-314, CON-12
 - **Branch:** `iron`
-- **Commits:** (preencher) (o código, o teste e este registro); as marcas no `TODO.md` e este campo no seguinte
+- **Commits:** `e50a1e9` (o código, o teste e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 A FC-314 pede que abrir uma conversa (pela lista, pelo toast ou por *link*) **recarregue as mensagens**: a que chegou com a conversa fechada, ou com o socket fora, tem de aparecer já carregada.
