@@ -22,8 +22,8 @@ use conversa_modelo::mensagem::Mensagem;
 use conversa_modelo::presenca::{SubtituloPresenca, VistoPorUltimo};
 
 use super::{
-    AtividadeNaConversa, CabecalhoDoChat, ChatViewModel, EstadoDoChat, EventoDoChat, MensagensDoChat, MudancaNaLista,
-    SubtituloDoChat, TextoDaBolha, comparar_listas, texto_da_bolha,
+    AtividadeNaConversa, CabecalhoDoChat, ChatViewModel, EstadoDoChat, EventoDoChat, Marcador, MensagensDoChat,
+    MudancaNaLista, ParteDaBolha, SubtituloDoChat, comparar_listas, partes_da_bolha,
 };
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
@@ -255,7 +255,7 @@ pub(crate) fn preencher_a_bolha(ui: &mut Ui, c: &FrmChatComponents, indice: usiz
     };
     outra.set_visible(ui, false);
     bolha.set_visible(ui, true);
-    let texto = texto_do_conteudo(&texto_da_bolha(mensagem));
+    let texto = texto_da_bolha(&partes_da_bolha(mensagem));
     // A largura: a do texto mais o padding da bolha e o do rótulo, até a máxima (o texto quebra
     // nela). O `auto_size` do rótulo quebra o texto, mas não encolhe a bolha a ele.
     let disponivel = VirtualList::item_extent(ui, lista) - folga_horizontal(ui, c.pnlMensagem.id);
@@ -280,15 +280,28 @@ fn folga_horizontal(ui: &Ui, id: ComponentId) -> f32 {
     ui.control(id).map_or(0.0, |cb| cb.padding().horizontal())
 }
 
-/// O texto da bolha provisória (os marcadores são os da prévia da lista, 2.6).
-pub fn texto_do_conteudo(texto: &TextoDaBolha) -> String {
-    match texto {
-        TextoDaBolha::Texto(texto) => texto.clone(),
-        TextoDaBolha::Oculta => aylis::tr("Mensagem oculta"),
-        TextoDaBolha::Imagem => aylis::tr("Imagem"),
-        TextoDaBolha::Figurinha => aylis::tr("Figurinha"),
-        TextoDaBolha::Votacao => aylis::tr("📊 Votação"),
-        TextoDaBolha::SemTexto => aylis::tr("Anexo ou chamada"),
+/// O texto da bolha provisória: as partes, uma por linha.
+pub fn texto_da_bolha(partes: &[ParteDaBolha]) -> String {
+    partes
+        .iter()
+        .map(|parte| match parte {
+            ParteDaBolha::Texto(texto) => texto.clone(),
+            ParteDaBolha::Marcador(marcador) => texto_do_marcador(*marcador),
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// O texto do marcador (os da prévia da lista, 2.6; o do tipo desconhecido é o do Kotlin).
+pub fn texto_do_marcador(marcador: Marcador) -> String {
+    match marcador {
+        Marcador::Oculta => aylis::tr("Mensagem oculta"),
+        Marcador::Imagem => aylis::tr("Imagem"),
+        Marcador::AnexoOuChamada => aylis::tr("Anexo ou chamada"),
+        Marcador::Figurinha => aylis::tr("Figurinha"),
+        Marcador::Votacao => aylis::tr("📊 Votação"),
+        Marcador::Localizacao => aylis::tr("Localização"),
+        Marcador::Desconhecido => aylis::tr("Conteúdo que esta versão ainda não mostra"),
     }
 }
 

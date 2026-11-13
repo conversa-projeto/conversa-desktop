@@ -129,41 +129,66 @@ pub struct MensagensDoChat {
     pub no_inicio: bool,
 }
 
-/// O texto da bolha provisória da 3.3 (as bolhas de cada tipo, na 3.5; a oculta, na 3.6).
+/// Uma parte da bolha provisória (3.3 e 3.4; as bolhas de cada tipo vêm da 3.5 em diante): o
+/// texto de um conteúdo ou o marcador do tipo dele.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum TextoDaBolha {
-    /// Os conteúdos de texto, um por linha.
+pub enum ParteDaBolha {
+    /// O texto aparado (como texto, nunca HTML: W1).
     Texto(String),
-    Oculta,
-    Imagem,
-    Figurinha,
-    Votacao,
-    /// Anexo, áudio, chamada, localização ou um tipo que o app não conhece: um marcador, nunca a
-    /// bolha vazia (3.4).
-    SemTexto,
+    Marcador(Marcador),
 }
 
-/// O texto da bolha de `mensagem`: os conteúdos de texto ou, sem eles, o marcador do primeiro
-/// conteúdo (os textos da prévia da lista, 2.6).
-pub fn texto_da_bolha(mensagem: &Mensagem) -> TextoDaBolha {
+/// O que a bolha mostra no lugar de um conteúdo que ainda não tem a bolha própria (os textos da
+/// prévia da lista, 2.6, e os do Kotlin, `Bolhas.kt`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Marcador {
+    /// A mensagem oculta, sem o conteúdo (a bolha dela e o "revelar" são da 3.6).
+    Oculta,
+    /// Até as bolhas de imagem (Etapa 4).
+    Imagem,
+    /// Arquivo, áudio e chamada, até as bolhas deles (Etapa 4 e 3.7).
+    AnexoOuChamada,
+    /// Até a figurinha da Etapa 7.
+    Figurinha,
+    /// Até a votação da Etapa 7.
+    Votacao,
+    /// Até o mapa da Etapa 8.
+    Localizacao,
+    /// Um tipo que esta versão não conhece, ou a mensagem sem nada a mostrar: nunca a bolha vazia.
+    Desconhecido,
+}
+
+/// As partes da bolha de `mensagem`, um conteúdo por parte, na ordem deles: o texto (os vazios
+/// ficam de fora) ou o marcador. A oculta mostra só o marcador dela. Nunca vem vazia (3.4).
+pub fn partes_da_bolha(mensagem: &Mensagem) -> Vec<ParteDaBolha> {
     if mensagem.oculta() {
-        return TextoDaBolha::Oculta;
+        return vec![ParteDaBolha::Marcador(Marcador::Oculta)];
     }
-    let textos: Vec<&str> = mensagem
+    let partes: Vec<ParteDaBolha> = mensagem
         .conteudos
         .iter()
-        .filter(|c| c.tipo == TipoConteudo::Texto)
-        .map(|c| c.conteudo.trim())
-        .filter(|t| !t.is_empty())
+        .filter_map(|c| {
+            let marcador = match c.tipo {
+                TipoConteudo::Texto => {
+                    let texto = c.conteudo.trim();
+                    return (!texto.is_empty()).then(|| ParteDaBolha::Texto(texto.to_owned()));
+                }
+                TipoConteudo::Imagem => Marcador::Imagem,
+                TipoConteudo::Arquivo | TipoConteudo::Audio | TipoConteudo::GravacaoAudio | TipoConteudo::Chamada => {
+                    Marcador::AnexoOuChamada
+                }
+                TipoConteudo::Figurinha => Marcador::Figurinha,
+                TipoConteudo::Enquete => Marcador::Votacao,
+                TipoConteudo::Localizacao => Marcador::Localizacao,
+                TipoConteudo::Desconhecido => Marcador::Desconhecido,
+            };
+            Some(ParteDaBolha::Marcador(marcador))
+        })
         .collect();
-    if !textos.is_empty() {
-        return TextoDaBolha::Texto(textos.join("\n"));
-    }
-    match mensagem.conteudos.first().map(|c| c.tipo) {
-        Some(TipoConteudo::Imagem) => TextoDaBolha::Imagem,
-        Some(TipoConteudo::Figurinha) => TextoDaBolha::Figurinha,
-        Some(TipoConteudo::Enquete) => TextoDaBolha::Votacao,
-        _ => TextoDaBolha::SemTexto,
+    if partes.is_empty() {
+        vec![ParteDaBolha::Marcador(Marcador::Desconhecido)]
+    } else {
+        partes
     }
 }
 
@@ -941,34 +966,103 @@ mod testes {
             ],
         );
         assert_eq!(
-            texto_da_bolha(&varios),
-            TextoDaBolha::Texto("Olha a foto\n<b>e esta</b>".into()),
-            "os textos, um por linha, e o HTML como texto"
+            partes_da_bolha(&varios),
+            [
+                ParteDaBolha::Marcador(Marcador::Imagem),
+                ParteDaBolha::Texto("Olha a foto".into()),
+                ParteDaBolha::Texto("<b>e esta</b>".into()),
+            ],
+            "um conteúdo por parte, na ordem, sem os vazios, e o HTML como texto"
         );
         for (tipo, esperado) in [
-            (TipoConteudo::Imagem, TextoDaBolha::Imagem),
-            (TipoConteudo::Figurinha, TextoDaBolha::Figurinha),
-            (TipoConteudo::Enquete, TextoDaBolha::Votacao),
-            (TipoConteudo::Arquivo, TextoDaBolha::SemTexto),
-            (TipoConteudo::Chamada, TextoDaBolha::SemTexto),
-            (TipoConteudo::Localizacao, TextoDaBolha::SemTexto),
-            (TipoConteudo::Desconhecido, TextoDaBolha::SemTexto),
+            (TipoConteudo::Imagem, Marcador::Imagem),
+            (TipoConteudo::Arquivo, Marcador::AnexoOuChamada),
+            (TipoConteudo::Audio, Marcador::AnexoOuChamada),
+            (TipoConteudo::GravacaoAudio, Marcador::AnexoOuChamada),
+            (TipoConteudo::Chamada, Marcador::AnexoOuChamada),
+            (TipoConteudo::Figurinha, Marcador::Figurinha),
+            (TipoConteudo::Enquete, Marcador::Votacao),
+            (TipoConteudo::Localizacao, Marcador::Localizacao),
+            (TipoConteudo::Desconhecido, Marcador::Desconhecido),
         ] {
             assert_eq!(
-                texto_da_bolha(&mensagem(2, vec![conteudo(tipo, "x")])),
-                esperado,
+                partes_da_bolha(&mensagem(2, vec![conteudo(tipo, "x")])),
+                [ParteDaBolha::Marcador(esperado)],
                 "{tipo:?}"
             );
         }
-        assert_eq!(texto_da_bolha(&mensagem(3, Vec::new())), TextoDaBolha::SemTexto);
+        // Sem nada a mostrar (sem conteúdo, ou só texto em branco): o marcador, nunca vazia.
+        for vazia in [mensagem(3, Vec::new()), texto(3, " \n ")] {
+            assert_eq!(
+                partes_da_bolha(&vazia),
+                [ParteDaBolha::Marcador(Marcador::Desconhecido)]
+            );
+        }
         let oculta = Mensagem {
             excluida_em: Some(AGORA),
             ..texto(4, "segredo")
         };
         assert_eq!(
-            texto_da_bolha(&oculta),
-            TextoDaBolha::Oculta,
+            partes_da_bolha(&oculta),
+            [ParteDaBolha::Marcador(Marcador::Oculta)],
             "a oculta não mostra o texto"
+        );
+    }
+
+    /// As mensagens das *fixtures* (TODO 3.4: os tipos 1 a 9 e um desconhecido): toda bolha tem
+    /// o que mostrar, e cada tipo sem a bolha própria tem o marcador dele.
+    #[test]
+    fn as_mensagens_das_fixtures_nunca_dao_bolha_vazia() {
+        let ler = |nome: &str| -> Vec<Mensagem> {
+            serde_json::from_value::<Vec<conversa_rede::dto::MensagemDto>>(conversa_testes::fixtures::ler_json(nome))
+                .unwrap_or_else(|erro| panic!("{nome}: {erro}"))
+                .into_iter()
+                .map(conversa_rede::dto::MensagemDto::para_modelo)
+                .collect()
+        };
+        let antigas = ler("mensagens.json");
+        let atuais = ler("mensagens-atuais.json");
+        let mut tipos = std::collections::HashSet::new();
+        for m in antigas.iter().chain(&atuais) {
+            tipos.extend(m.conteudos.iter().map(|c| c.tipo));
+            let partes = partes_da_bolha(m);
+            assert!(!partes.is_empty(), "a {}", m.id);
+            assert!(
+                partes
+                    .iter()
+                    .all(|p| !matches!(p, ParteDaBolha::Texto(t) if t.trim().is_empty())),
+                "a {}: {partes:?}",
+                m.id
+            );
+        }
+        // Os tipos 6 a 9 e um desconhecido (os outros estão no teste de cima).
+        assert!(
+            (6..=9).all(|codigo| tipos.contains(&TipoConteudo::de(codigo)))
+                && tipos.contains(&TipoConteudo::Desconhecido),
+            "as fixtures têm os tipos 6 a 9 e um desconhecido: {tipos:?}"
+        );
+        let marcadores = |m: &Mensagem| -> Vec<Marcador> {
+            partes_da_bolha(m)
+                .into_iter()
+                .filter_map(|p| match p {
+                    ParteDaBolha::Marcador(marcador) => Some(marcador),
+                    ParteDaBolha::Texto(_) => None,
+                })
+                .collect()
+        };
+        assert_eq!(marcadores(&antigas[2]), [Marcador::Oculta]);
+        assert_eq!(
+            marcadores(&antigas[5]),
+            [Marcador::Votacao, Marcador::Localizacao, Marcador::Figurinha]
+        );
+        assert_eq!(
+            marcadores(&atuais[1]),
+            [
+                Marcador::Localizacao,
+                Marcador::AnexoOuChamada,
+                Marcador::AnexoOuChamada,
+                Marcador::Desconhecido
+            ]
         );
     }
 
