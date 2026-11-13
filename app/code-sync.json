@@ -55,6 +55,8 @@
     "frmPrincipal.btnSairDaConta_click": 1,
     "frmPrincipal.btnSecao_click": 1,
     "frmPrincipal.form_activate": 1,
+    "frmPrincipal.form_minimize": 1,
+    "frmPrincipal.form_restore": 1,
     "frmPrincipal.form_show": 3,
     "frmPrincipal.trayIcone_click": 2,
     "frmPrincipal.trayIcone_menu": 2,
@@ -131,6 +133,8 @@
         "frmPrincipal/btnConfiguracoes.on_click": "btnSecao_click",
         "frmPrincipal/btnSairDaConta.on_click": "btnSairDaConta_click",
         "frmPrincipal/frmPrincipal.on_activate": "form_activate",
+        "frmPrincipal/frmPrincipal.on_minimize": "form_minimize",
+        "frmPrincipal/frmPrincipal.on_restore": "form_restore",
         "frmPrincipal/frmPrincipal.on_show": "form_show",
         "frmPrincipal/trayIcone.on_click": "trayIcone_click",
         "frmPrincipal/trayIcone.on_menu": "trayIcone_menu",
@@ -360,6 +364,14 @@
         },
         "frmPrincipal.form_activate": {
           "hash": "v2:73b9ee2258c714fd",
+          "seen": 1
+        },
+        "frmPrincipal.form_minimize": {
+          "hash": "v2:b545ac22f8df3f14",
+          "seen": 1
+        },
+        "frmPrincipal.form_restore": {
+          "hash": "v2:5411aee488fb8ac5",
           "seen": 1
         },
         "frmPrincipal.form_show": {

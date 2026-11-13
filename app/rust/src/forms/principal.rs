@@ -97,6 +97,21 @@ impl FrmPrincipal {
         }
     }
 
+    /// A janela minimizou (2.16): para os outros, a minha presença vai inativa e sem a conversa
+    /// aberta, e a lista deixa de vir de 2 em 2 min (2.7).
+    pub fn form_minimize(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(nucleo) = telas::nucleo(ui) {
+            nucleo.definir_janela_visivel(false);
+        }
+    }
+
+    /// A janela voltou de minimizada (2.16): a presença volta ativa, com a conversa aberta.
+    pub fn form_restore(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(nucleo) = telas::nucleo(ui) {
+            nucleo.definir_janela_visivel(true);
+        }
+    }
+
     /// Clique num botão da barra (os cinco usam este handler): mostra a seção dele. O botão já
     /// marcado continua marcado (o `mostrar_secao` marca de novo).
     pub fn btnSecao_click(&mut self, ui: &mut Ui, sender: ComponentId, _args: &EventArgs) {

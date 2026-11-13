@@ -1,8 +1,16 @@
-//! A presença dos contatos (≈ K `core/model` `Presenca.kt`; doc 01 §15.1): ativo, ausente ou
-//! offline, e o "visto por último". Vem da lista (`GET /contatos/presenca`) e de cada WS 60
-//! ([`PresencaContato::do_status`], 2.15).
+//! A presença (≈ K `core/model` `Presenca.kt`; doc 01 §15.1):
+//! - **a dos contatos:** ativo, ausente ou offline, e o "visto por último". Vem da lista (`GET
+//!   /contatos/presenca`) e de cada WS 60 ([`PresencaContato::do_status`], 2.15);
+//! - **a minha:** o WS 63 que o app manda ([`MinhaPresenca::de`], 2.16), com a janela, a sessão do
+//!   Windows, a conversa aberta e o tempo parado.
+
+use std::time::Duration;
 
 use time::OffsetDateTime;
+
+/// Sem teclado nem mouse por isso, a pessoa está parada: ausente para os outros, ainda com a
+/// conversa aberta (o `TEMPO_OCIOSO_MS` do web, `17c49a4`; o `TEMPO_PARADO_MS` do Kotlin).
+pub const TEMPO_PARADO: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum EstadoPresenca {
@@ -52,11 +60,92 @@ impl PresencaContato {
     }
 }
 
+/// Onde o app está, para a minha presença (2.16, DSK-34).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SituacaoDoApp {
+    /// A janela está à mostra: nem minimizada nem escondida na bandeja. Coberta por outra janela
+    /// ainda conta como à mostra (como a aba visível do web).
+    pub janela_a_mostra: bool,
+    /// A sessão do Windows está bloqueada (Win+L).
+    pub sessao_bloqueada: bool,
+    /// A conversa aberta na tela (com várias janelas, a da janela ativa: E4, Etapa 9).
+    pub conversa_aberta: Option<i64>,
+}
+
+impl Default for SituacaoDoApp {
+    /// A janela aparece ao abrir o app, sem conversa aberta.
+    fn default() -> Self {
+        Self {
+            janela_a_mostra: true,
+            sessao_bloqueada: false,
+            conversa_aberta: None,
+        }
+    }
+}
+
+/// A minha presença, o WS 63 `{ativo, conversa_id}` (PRE-02).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MinhaPresenca {
+    pub ativo: bool,
+    pub conversa_id: Option<i64>,
+}
+
+impl MinhaPresenca {
+    /// A regra do web e do Kotlin: ativo com o app à mostra (a janela, com a sessão desbloqueada)
+    /// e em uso; a conversa aberta enquanto o app está à mostra, mesmo parado. Escondido ou
+    /// bloqueado, a conversa vai `null` (servidor `331083b`: sem o `null`, a pessoa fica "nesta
+    /// conversa" o dia todo). Só a aberta: o servidor não confere (S22).
+    pub fn de(situacao: &SituacaoDoApp, parado: bool) -> Self {
+        let a_mostra = situacao.janela_a_mostra && !situacao.sessao_bloqueada;
+        Self {
+            ativo: a_mostra && !parado,
+            conversa_id: situacao.conversa_aberta.filter(|_| a_mostra),
+        }
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use time::macros::datetime;
 
     use super::*;
+
+    #[test]
+    fn a_minha_presenca_pela_janela_pela_sessao_e_pelo_parado() {
+        let na_conversa = SituacaoDoApp {
+            conversa_aberta: Some(42),
+            ..SituacaoDoApp::default()
+        };
+        let presenca = |ativo, conversa_id| MinhaPresenca { ativo, conversa_id };
+        assert_eq!(MinhaPresenca::de(&na_conversa, false), presenca(true, Some(42)));
+        assert_eq!(
+            MinhaPresenca::de(&na_conversa, true),
+            presenca(false, Some(42)),
+            "parado à mostra: ausente, ainda na conversa"
+        );
+        let minimizada = SituacaoDoApp {
+            janela_a_mostra: false,
+            ..na_conversa
+        };
+        let bloqueada = SituacaoDoApp {
+            sessao_bloqueada: true,
+            ..na_conversa
+        };
+        for situacao in [minimizada, bloqueada] {
+            for parado in [false, true] {
+                assert_eq!(
+                    MinhaPresenca::de(&situacao, parado),
+                    presenca(false, None),
+                    "{situacao:?} parado={parado}"
+                );
+            }
+        }
+        assert_eq!(
+            MinhaPresenca::de(&SituacaoDoApp::default(), false),
+            presenca(true, None),
+            "o começo: à mostra, sem conversa"
+        );
+    }
 
     #[test]
     fn o_60_usa_o_estado_e_sem_ele_o_online() {

@@ -11,8 +11,9 @@
 //! 6. `GET /usuario/contatos` (uma conta pode ter sido criada ou renomeada com o socket fora).
 //!
 //! O WS 2 não traz a conversa e pode chegar repetido: é só um gatilho, com *debounce*. O WS 60 vai
-//! direto à presença (2.15), e o socket que cai esquece o meu estado. As pastas abertas (o 67 e o
-//! `recarregarAbertas` do Kotlin) e as enquetes (o 62) entram com a Etapa 7.
+//! direto à presença (2.15), com a conexão em que chegou (o meu diz que o login dela entrou, e a
+//! minha presença vai pelo 63, 2.16), e o socket que cai esquece o meu estado. As pastas abertas
+//! (o 67 e o `recarregarAbertas` do Kotlin) e as enquetes (o 62) entram com a Etapa 7.
 
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -35,6 +36,7 @@ use crate::contatos::ContatosRepositorio;
 use crate::mapeadores::{conversa_para_entidade, mensagem_para_entidade};
 use crate::no_banco::no_banco;
 use crate::presenca::PresencaRepositorio;
+use crate::uso::UsoDoApp;
 use crate::{Estado, Eventos};
 
 /// A chave do cursor do `GET /mensagens/novas` no `sync_estado` (o `ate` da última vez, como veio).
@@ -101,6 +103,8 @@ struct Interno {
     gatilho: mpsc::Sender<()>,
     espera_gatilho: Mutex<Option<mpsc::Receiver<()>>>,
     iniciado: AtomicBool,
+    /// A minha presença já vai pelo 63 (2.16).
+    enviando_a_presenca: AtomicBool,
     tarefas: Mutex<Vec<JoinHandle<()>>>,
 }
 
@@ -147,9 +151,24 @@ impl SyncManager {
                 gatilho,
                 espera_gatilho: Mutex::new(Some(espera)),
                 iniciado: AtomicBool::new(false),
+                enviando_a_presenca: AtomicBool::new(false),
                 tarefas: Mutex::new(Vec::new()),
             }),
         }
+    }
+
+    /// Manda a minha presença pelo WS 63 com o `uso` do app (2.16, `crate::presenca`): só quando
+    /// muda e de novo a cada login no socket. O núcleo liga com o uso dele; chamar de novo não faz
+    /// nada.
+    pub fn enviar_a_minha_presenca(&self, uso: &UsoDoApp) {
+        if self.interno.enviando_a_presenca.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let tarefa = self
+            .interno
+            .presenca
+            .enviar_a_minha(&self.interno.rt, self.interno.tempo_real.clone(), uso);
+        trava(&self.interno.tarefas).push(tarefa);
     }
 
     pub fn presenca(&self) -> &PresencaRepositorio {
@@ -553,9 +572,15 @@ impl SyncManager {
                 estado,
                 visto_em,
             } => {
-                self.interno
-                    .presenca
-                    .ao_receber_status(usuario_id, online, estado.as_deref(), visto_em.as_deref());
+                // A conexão de agora: o evento acabou de chegar por ela.
+                let conexao = self.interno.tempo_real.conexao();
+                self.interno.presenca.ao_receber_status(
+                    usuario_id,
+                    online,
+                    estado.as_deref(),
+                    visto_em.as_deref(),
+                    conexao,
+                );
             }
             // 62 (enquetes) e 67 (pastas) entram com a Etapa 7; o 63 (quem está na conversa) com a
             // 2.21; o 4 e o 5 (digitando, gravando) com a 3.17; os de chamada, com a Etapa 6.

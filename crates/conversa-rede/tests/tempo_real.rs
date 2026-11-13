@@ -45,22 +45,30 @@ async fn conecta_em_wss_manda_o_login_e_repassa_os_eventos() {
 async fn reconecta_sozinho_quando_o_servidor_fecha_ou_a_conexao_cai() {
     let m = montar(rapido());
     m.cliente.conectar(Token::new("tok"));
+    assert_eq!(m.cliente.conexao(), None, "abrindo, ainda sem conexão");
     let mut primeira = m.socket.proxima().await;
     primeira.texto().await;
     esperar(&m.cliente, EstadoConexao::Conectado).await;
+    let numero_da_primeira = m.cliente.conexao().expect("a primeira aberta");
 
     // O `docker restart api`: o servidor fecha com 1001.
     primeira.fechar(1001, "reinício");
     assert_eq!(primeira.fim().await, Some(1001), "o cliente respondeu ao close");
+    esperar(&m.cliente, EstadoConexao::Aguardando).await;
+    assert_eq!(m.cliente.conexao(), None, "caiu: nenhuma aberta");
     let mut segunda = m.socket.proxima().await;
     assert_eq!(segunda.texto().await, login("tok"), "o login vai de novo");
     esperar(&m.cliente, EstadoConexao::Conectado).await;
+    let numero_da_segunda = m.cliente.conexao().expect("a segunda aberta");
+    assert_ne!(numero_da_segunda, numero_da_primeira, "cada conexão tem o seu número");
 
     // O TCP que some, sem close.
     segunda.cair();
     let mut terceira = m.socket.proxima().await;
     terceira.texto().await;
     esperar(&m.cliente, EstadoConexao::Conectado).await;
+    let numero_da_terceira = m.cliente.conexao().expect("a terceira aberta");
+    assert!(![numero_da_primeira, numero_da_segunda].contains(&numero_da_terceira));
     assert_eq!(m.socket.pedidas(), 3);
     assert_eq!(m.socket.maximo_de_abertas(), 1, "nunca dois sockets abertos");
 }
@@ -139,8 +147,10 @@ async fn desconectar_fecha_e_para_de_tentar() {
     conexao.texto().await;
     esperar(&m.cliente, EstadoConexao::Conectado).await;
 
+    assert!(m.cliente.conexao().is_some());
     m.cliente.desconectar();
     assert_eq!(m.cliente.estado(), EstadoConexao::Desconectado, "na hora");
+    assert_eq!(m.cliente.conexao(), None, "na hora também");
     assert!(!m.cliente.enviar_sinal(10, serde_json::Map::new()));
     assert_eq!(conexao.fim().await, Some(1000));
     tokio::time::sleep(Duration::from_secs(60)).await;

@@ -195,6 +195,22 @@ impl ConexaoFalsa {
         }
     }
 
+    /// Os textos que o cliente já mandou e ninguém leu, sem esperar (para conferir que nada mais
+    /// foi).
+    ///
+    /// # Panics
+    /// Se a conexão tiver acabado no meio.
+    pub fn ja_chegados(&mut self) -> Vec<String> {
+        let mut textos = Vec::new();
+        while let Ok(recebido) = self.recebidos.try_recv() {
+            match recebido {
+                Recebido::Texto(texto) => textos.push(texto),
+                Recebido::Fim(codigo) => panic!("a conexão acabou (código {codigo:?}) com {textos:?}"),
+            }
+        }
+        textos
+    }
+
     /// Espera o WebSocket acabar e devolve o código do *close* do cliente (`None`: caiu sem ele).
     /// Os textos que chegarem antes são descartados.
     ///

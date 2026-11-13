@@ -587,6 +587,14 @@
   - **Fazer:** mandar `{tipo:63, ativo, conversa_id}` **só quando muda** e logo depois de cada login no socket: `ativo:true` com a janela **visível**, a sessão desbloqueada e entrada nos últimos **30 s**; `conversa_id` = a conversa aberta enquanto a janela estiver visível, mesmo parada; **`conversa_id: null`** ao minimizar, esconder na bandeja ou bloquear (desde o `331083b`, sem o `null` a pessoa fica "nesta conversa" o dia todo). Com várias janelas (FC-903), vale a janela ativa que mostra a conversa.
   - **Aceite:** testes da regra com relógio controlado; à mão, com outra conta no web: ativo → ausente 30 s depois → "nesta conversa" some ao minimizar e ao Win+L.
   - **Ref.:** doc 07 §3.2, D14; doc 08 §2.2 item 2; doc 02 §4.6; K `core/data` `tempoReal/ConexaoTempoReal.kt`, `presenca/UsoDoApp.kt`; W `stores/chat.ts` (tipo 63); FMX FC-611.
+  - **Como ficou (2026-11-13, registro `2026-11-13-04`):**
+    - **A regra** (`MinhaPresenca::de`, no `conversa-modelo`): ativo com a janela à mostra, a sessão desbloqueada e sem 30 s parado; a conversa aberta só com a janela à mostra e a sessão desbloqueada, mesmo parado.
+    - **O uso do app** (`UsoDoApp`, `crates/conversa-dados/src/uso.rs`): a janela pelo `definir_janela_visivel` (o `on_minimize` e o `on_restore` do `frmPrincipal`), o bloqueio pelos eventos do sistema (1.18) e o parado pelo `GetLastInputInfo`, lido de novo a cada 1 s depois de parado; escondida ou bloqueada, não lê, e a volta começa em uso.
+    - **O envio** (`PresencaRepositorio::enviar_a_minha`): só quando muda, e só depois do meu WS 60 na conexão aberta (`RealtimeClient::conexao()`), porque o servidor descarta o 63 que chega antes de ele terminar o login (W6, doc 08); a conexão nova manda de novo.
+    - **Testes:** 2 do núcleo com o socket falso (a regra do login; a janela, a conversa, o bloqueio e o parado pelo núcleo), 6 do uso com o relógio controlado, 1 do modelo, 1 sem janela (minimizar e restaurar) e o número da conexão no `tempo_real.rs`; as provocações estão no registro.
+    - **Falta:**
+      - a conversa aberta (a tela da conversa, Etapa 3), esconder na bandeja (2.19) e várias janelas (E4, FC-903);
+      - 👤 a conferência com o web (ativo, ausente 30 s depois, e o "nesta conversa" que some ao minimizar e ao Win+L).
 
 - [ ] **FC-609 · Desktop × celular: regra D14** — P0 · F1 · `conversa-dados` (`ConexaoTempoReal`) · depende de: FC-112, FC-113, FC-116, FC-215; S2, S18, S44
   - **Fazer:** **fechar o WebSocket** ao bloquear a sessão, ao suspender, depois de **10 min** sem entrada e no primeiro 401; com ele fechado, *polling* REST de 30–60 s (`/mensagens/novas`, `/chamadas/pendentes`, `/atividades/novas`) com notificação local; reabrir e ressincronizar ao desbloquear, ao retomar e na primeira entrada; manter aberto com chamada ativa; aviso nas Configurações: "Com o Conversa aberto e em uso neste computador, o celular não recebe notificações" (opcional: escolher o tempo).

@@ -27,6 +27,7 @@ use crate::servidor::{ServidorRepositorio, TrocaDeServidor};
 use crate::sessao::{MotivoDoFim, SessaoRepositorio};
 use crate::sincronizacao::{ConfigSincronizacao, SyncManager};
 use crate::sistema::reagir_ao_sistema;
+use crate::uso::{ConfigDoUso, SegundosSemEntrada, UsoDoApp};
 use crate::{Estado, ciclo, fim};
 
 /// O que o `main` entrega ao núcleo. Cresce a cada etapa (o servidor e as preferências na 1.13;
@@ -64,6 +65,8 @@ pub struct ConfigDoNucleo {
     pub sincronizacao: ConfigSincronizacao,
     /// A recarga da lista ao focar a janela e de 2 em 2 min (2.7, o contorno da S43).
     pub recarga: ConfigDaRecarga,
+    /// O tempo parado da minha presença (30 s, 2.16).
+    pub uso: ConfigDoUso,
 }
 
 impl ConfigDoNucleo {
@@ -155,6 +158,8 @@ struct Interno {
     avisos: AvisosDeMensagem,
     /// A recarga da lista sem aviso (2.7, S43).
     recarga: RecargaDaLista,
+    /// A janela, a sessão do Windows, a conversa aberta e o tempo parado: a minha presença (2.16).
+    uso: UsoDoApp,
     /// O fim da sessão: o socket, a sessão e os dados da conta (2.4).
     encerramento: Encerramento,
     /// O `exp` do token quando falta pouco para ele (o aviso da 2.4).
@@ -247,8 +252,10 @@ impl Nucleo {
         let tarefas_dos_avisos = sincronizacao.as_ref().map_or_else(Vec::new, |sincronizacao| {
             avisos.iniciar(&rt, sincronizacao.novas_de_outros().assinar(), conversas.clone())
         });
+        let uso = UsoDoApp::new(rt.clone(), config.uso);
         if let Some(sincronizacao) = &sincronizacao {
             sincronizacao.iniciar();
+            sincronizacao.enviar_a_minha_presenca(&uso);
         }
         let recarga = RecargaDaLista::new(rt.clone(), conversas.clone(), sessao.clone(), config.recarga);
         let encerramento = Encerramento {
@@ -306,6 +313,7 @@ impl Nucleo {
                 sincronizacao,
                 avisos,
                 recarga,
+                uso,
                 encerramento,
                 vencimento,
                 sistema: Mutex::new(None),
@@ -376,10 +384,30 @@ impl Nucleo {
         self.interno.recarga.janela_focada();
     }
 
-    /// A janela está à mostra (`false`: escondida na bandeja, 2.19). Só à mostra a lista vem de
-    /// novo a cada 2 min (2.7, S43).
+    /// A janela está à mostra (`false`: minimizada, ou escondida na bandeja, 2.19). Só à mostra a
+    /// lista vem de novo a cada 2 min (2.7, S43), e a minha presença vai ativa e com a conversa
+    /// aberta (2.16).
     pub fn definir_janela_visivel(&self, visivel: bool) {
         self.interno.recarga.definir_janela_visivel(visivel);
+        self.interno.uso.definir_janela_a_mostra(visivel);
+    }
+
+    /// A conversa aberta na tela (`None`: nenhuma), que vai na minha presença enquanto a janela
+    /// está à mostra (2.16; quem diz é a tela da conversa, Etapa 3).
+    pub fn definir_conversa_aberta(&self, conversa: Option<i64>) {
+        self.interno.uso.definir_conversa_aberta(conversa);
+    }
+
+    /// O uso do app: a janela, a sessão do Windows, a conversa aberta e o tempo parado (2.16).
+    pub fn uso(&self) -> &UsoDoApp {
+        &self.interno.uso
+    }
+
+    /// Lê há quanto tempo ninguém mexe no computador por `fonte` (o app passa o
+    /// `GetLastInputInfo` do `conversa-sistema`): 30 s sem entrada, a minha presença vai ausente
+    /// (2.16). Sem a fonte, nunca parado. Chamar de novo troca a fonte.
+    pub fn medir_a_entrada(&self, fonte: SegundosSemEntrada) {
+        self.interno.uso.medir_a_entrada(fonte);
     }
 
     /// O aviso de sessão expirada (o 401 de uma requisição que levou o token, o tipo 0 do socket).
@@ -435,8 +463,10 @@ impl Nucleo {
 
     /// Reage aos eventos do sistema (1.18, `crate::sistema`): o socket reabre na hora ao retomar, ao
     /// desbloquear e quando a rede volta, e cada evento vai ao registro. Com o banco, o desbloqueio
-    /// com o socket aberto ressincroniza (2.7). Chamar de novo troca a fonte.
+    /// com o socket aberto ressincroniza (2.7). O bloqueio da sessão vai ao uso do app: bloqueada,
+    /// a minha presença vai inativa e sem conversa (2.16). Chamar de novo troca a fonte.
     pub fn ouvir_o_sistema(&self, eventos: broadcast::Receiver<EventoDoSistema>) {
+        self.interno.uso.ouvir_o_bloqueio(eventos.resubscribe());
         let tarefa = reagir_ao_sistema(
             &self.interno.rt,
             eventos,

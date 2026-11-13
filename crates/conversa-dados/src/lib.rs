@@ -24,6 +24,7 @@ mod servidor;
 mod sessao;
 mod sincronizacao;
 mod sistema;
+mod uso;
 
 pub use atividades::AtividadesRepositorio;
 pub use autenticacao::{AutenticacaoRepositorio, ErroCadastro};
@@ -39,6 +40,7 @@ pub use servidor::{ServidorRepositorio, TrocaDeServidor};
 pub use sessao::{MotivoDoFim, SessaoRepositorio};
 pub use sincronizacao::{CURSOR_MENSAGENS, ConfigSincronizacao, RespostaDePostagem, SyncManager};
 pub use sistema::{ReacaoAoSistema, reagir_ao_sistema};
+pub use uso::{ConfigDoUso, SegundosSemEntrada, UsoDoApp};
 
 #[cfg(test)]
 mod regras {

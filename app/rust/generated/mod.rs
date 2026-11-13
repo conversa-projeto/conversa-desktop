@@ -53,6 +53,14 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmPrincipal::form_activate),
     );
     ui.register_handler(
+        "frmPrincipal.form_minimize",
+        aylis::prelude::instances::form_handler(FrmPrincipal::form_minimize),
+    );
+    ui.register_handler(
+        "frmPrincipal.form_restore",
+        aylis::prelude::instances::form_handler(FrmPrincipal::form_restore),
+    );
+    ui.register_handler(
         "frmPrincipal.trayIcone_click",
         aylis::prelude::instances::form_handler(FrmPrincipal::trayIcone_click),
     );

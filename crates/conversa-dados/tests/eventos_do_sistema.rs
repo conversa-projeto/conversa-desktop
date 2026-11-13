@@ -5,7 +5,8 @@
 //!
 //! Cada teste começa pela captura do registro e roda numa thread só (o aviso do
 //! `RegistroCapturado`). O desbloqueio que ressincroniza, com o `SyncManager`, está no
-//! `tests/sincronizacao.rs`.
+//! `tests/sincronizacao.rs`. Desde a 2.16 o núcleo ouve os eventos por dois: a reação do socket e o
+//! uso do app (o bloqueio na minha presença, no `tests/minha_presenca.rs`).
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -106,7 +107,11 @@ async fn retomar_reabre_o_socket_na_hora_mesmo_parecendo_aberto() {
     let sistema = SistemaFalso::novo();
     nucleo.ouvir_o_sistema(sistema.assinar());
 
-    assert_eq!(sistema.acontecer(EventoDoSistema::Retomou), 1, "o núcleo ouvia");
+    assert_eq!(
+        sistema.acontecer(EventoDoSistema::Retomou),
+        2,
+        "o núcleo ouvia: a reação do socket e o uso do app (o bloqueio, 2.16)"
+    );
     let _depois = reabriu_na_hora(&socket).await;
     esperar(nucleo.tempo_real(), EstadoConexao::Conectado).await;
     let _ = antes.fim().await;
@@ -266,12 +271,12 @@ async fn ouvir_de_novo_troca_a_fonte_e_o_nucleo_largado_para_de_ouvir() {
     let nucleo = nucleo(&socket);
     let um = SistemaFalso::novo();
     nucleo.ouvir_o_sistema(um.assinar());
-    assert_eq!(um.assinantes(), 1);
+    assert_eq!(um.assinantes(), 2, "a reação do socket e o uso do app");
 
     let outro = SistemaFalso::novo();
     nucleo.ouvir_o_sistema(outro.assinar());
-    ate_que("a tarefa antiga largar o canal", || um.assinantes() == 0).await;
-    assert_eq!(outro.assinantes(), 1);
+    ate_que("as tarefas antigas largarem o canal", || um.assinantes() == 0).await;
+    assert_eq!(outro.assinantes(), 2);
 
     drop(nucleo);
     ate_que("o núcleo largado largar o canal", || outro.assinantes() == 0).await;

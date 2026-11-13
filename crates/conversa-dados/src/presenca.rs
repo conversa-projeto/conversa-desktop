@@ -6,18 +6,27 @@
 //!   login no socket (é ele que a barra mostra).
 //! - **Sem o socket, o meu estado some** (como o `onclose` do web, `769bd7d`): os outros me veem
 //!   offline, e a barra também. O dos outros fica até a próxima lista.
+//! - **A minha presença** (2.16, FC-215, PRE-02, DSK-34): o WS 63 `{ativo, conversa_id}`, pela
+//!   regra do [`MinhaPresenca::de`] com o uso do app (`crate::uso`), **só quando muda** e de novo
+//!   a cada login no socket. Só depois do meu WS 60 **nesta** conexão (o `logado` do Kotlin): o
+//!   servidor descarta o 63 que chega antes de ele terminar o login (`websocket.ts`: o 63 sem o
+//!   usuário da conexão não faz nada), e o 60 vem depois. Sem isso, o servidor me vê ativo, sem
+//!   conversa, enquanto o socket está aberto.
 //! - Quando chega mensagem numa conversa, quem digitava nela terminou (1.15).
 //!
-//! O resto do Kotlin entra depois: a minha presença pelo WS 63 (2.16), quem está com a conversa
-//! aberta (2.21) e o 4 e o 5 com a expiração do web (3.17).
+//! O resto do Kotlin entra depois: quem está com a conversa aberta (2.21) e o 4 e o 5 com a
+//! expiração do web (3.17).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use conversa_modelo::presenca::{EstadoPresenca, PresencaContato};
-use conversa_rede::ConversaApi;
+use conversa_modelo::presenca::{EstadoPresenca, MinhaPresenca, PresencaContato};
+use conversa_rede::{ConversaApi, RealtimeClient};
+use tokio::runtime::Handle;
+use tokio::task::JoinHandle;
 
 use crate::Estado;
+use crate::uso::UsoDoApp;
 
 /// Conversa → os usuários fazendo algo nela (digitando, gravando).
 pub type PorConversa = HashMap<i64, HashSet<i64>>;
@@ -35,6 +44,9 @@ struct Interno {
     presencas: Estado<HashMap<i64, PresencaContato>>,
     digitando: Estado<PorConversa>,
     gravando: Estado<PorConversa>,
+    /// A conexão do socket em que chegou o meu último WS 60: com ela aberta, o servidor já
+    /// aceitou o login, e a minha presença pode ir.
+    logado_em: Estado<Option<u64>>,
 }
 
 impl PresencaRepositorio {
@@ -46,6 +58,7 @@ impl PresencaRepositorio {
                 presencas: Estado::default(),
                 digitando: Estado::default(),
                 gravando: Estado::default(),
+                logado_em: Estado::default(),
             }),
         }
     }
@@ -98,20 +111,59 @@ impl PresencaRepositorio {
         true
     }
 
-    /// O WS 60: o estado de alguém (o meu também). O `visto_em` que não é data conta como se não
-    /// tivesse vindo.
+    /// O WS 60, que chegou na `conexao` do socket: o estado de alguém (o meu também). O `visto_em`
+    /// que não é data conta como se não tivesse vindo. O meu diz que o login dessa conexão entrou.
     pub(crate) fn ao_receber_status(
         &self,
         usuario_id: i64,
         online: bool,
         estado: Option<&str>,
         visto_em: Option<&str>,
+        conexao: Option<u64>,
     ) {
         let visto = visto_em.and_then(conversa_rede::json::ler_instante);
         self.interno.presencas.alterar(|atual| {
             let novo = PresencaContato::do_status(estado, online, visto, atual.get(&usuario_id));
             atual.insert(usuario_id, novo);
         });
+        if self.interno.usuario.atual() == Some(usuario_id) {
+            self.interno.logado_em.definir(conexao);
+        }
+    }
+
+    /// Manda a minha presença pelo `tempo_real`, com o `uso` do app, até o repositório ser solto
+    /// (a tarefa só segura os canais). A conexão nova manda de novo, depois do meu 60 nela: é ele
+    /// que acorda a tarefa (o número da conexão muda), sem precisar seguir o estado do socket.
+    pub(crate) fn enviar_a_minha(&self, rt: &Handle, tempo_real: RealtimeClient, uso: &UsoDoApp) -> JoinHandle<()> {
+        let mut logado = self.interno.logado_em.assinar();
+        let mut situacao = uso.situacao().assinar();
+        let mut parado = uso.parado().assinar();
+        rt.spawn(async move {
+            // A última mandada e a conexão em que foi (a de outra conexão não vale para esta).
+            let mut enviada: Option<(u64, MinhaPresenca)> = None;
+            loop {
+                let logado_em = *logado.borrow_and_update();
+                let agora = MinhaPresenca::de(&situacao.borrow_and_update(), *parado.borrow_and_update());
+                let desejada = tempo_real
+                    .conexao()
+                    .filter(|conexao| logado_em == Some(*conexao))
+                    .map(|conexao| (conexao, agora));
+                if desejada != enviada {
+                    if let Some((_, presenca)) = desejada {
+                        tempo_real.enviar_presenca(presenca.ativo, presenca.conversa_id);
+                    }
+                    enviada = desejada;
+                }
+                let mudou = tokio::select! {
+                    mudou = logado.changed() => mudou,
+                    mudou = situacao.changed() => mudou,
+                    mudou = parado.changed() => mudou,
+                };
+                if mudou.is_err() {
+                    break;
+                }
+            }
+        })
     }
 
     /// O socket caiu ou ainda não entrou: o meu estado fica desconhecido até o 60 do próximo login.
@@ -152,6 +204,7 @@ impl PresencaRepositorio {
 
     /// Fim da sessão.
     pub fn limpar(&self) {
+        self.interno.logado_em.definir(None);
         self.interno.presencas.definir(HashMap::new());
         self.interno.digitando.definir(HashMap::new());
         self.interno.gravando.definir(HashMap::new());

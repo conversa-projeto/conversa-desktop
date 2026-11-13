@@ -7,7 +7,10 @@
 //! | retomou | reabre o socket na hora: o de antes da suspensão morreu, mesmo que pareça aberto (a conexão nova ressincroniza, 1.15) |
 //! | rede voltou | reabre na hora (o endereço pode ter mudado; a conexão nova ressincroniza) |
 //! | sessão desbloqueada | com o socket aberto, ressincroniza; fora do ar, reabre na hora |
-//! | suspendeu, sessão bloqueada, rede caiu | só o registro: fechar o socket nesses casos é a regra D14 (FC-609), e a presença, o FC-215 (Etapa 2) |
+//! | suspendeu, sessão bloqueada, rede caiu | só o registro: fechar o socket nesses casos é a regra D14 (FC-609, 2.17) |
+//!
+//! O bloqueio e o desbloqueio também vão ao uso do app, pelo `Nucleo::ouvir_o_sistema`: bloqueada,
+//! a minha presença vai inativa e sem conversa (2.16, `crate::uso`).
 //!
 //! Sem token, reabrir não faz nada (o `reconectar_agora` só vale com sessão).
 

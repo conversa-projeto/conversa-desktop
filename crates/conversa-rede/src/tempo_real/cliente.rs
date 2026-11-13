@@ -266,6 +266,14 @@ impl RealtimeClient {
         self.interno().eventos.subscribe()
     }
 
+    /// O número da conexão aberta agora (`None` sem ela). Cada conexão tem o seu: quem guarda o
+    /// número sabe depois se o socket ainda é o mesmo (a minha presença só vai depois do login
+    /// **desta** conexão, 2.16).
+    pub fn conexao(&self) -> Option<u64> {
+        let c = self.interno().trava();
+        c.saida.as_ref().map(|_| c.geracao)
+    }
+
     /// Liga, ou troca o token (reabre o socket: o servidor não aceita outro login na mesma
     /// conexão, doc 01 §6.2). Com o mesmo token, abrindo ou aberto, não faz nada.
     pub fn conectar(&self, token: Token) {
