@@ -684,6 +684,7 @@
 - [ ] Regras de `parseLinks` (pontuação, `www.`) em `conversa-modelo` (W `utils/formatters.ts`; K `core/model` `Texto.kt` + `TextoTest.kt`)
 - [ ] Abrir no navegador padrão (`AppLink.open_url`) **só `http`/`https`**, pelo `on_link` do `Markdown` (🆕 a IR-03 deixou o `on_span_click` para as menções, `mention:id`; registro `2026-11-13-17`)
 - [ ] **Teste:** testes portados das regras; `javascript:` não abre
+- [ ] 🆕 Os *links* da oculta revelada (3.6) abrem sem ocultar a bolha (W `BolhaExcluida.vue`, o `CONTROLES`): o texto revelado recebe o mouse, com o `on_link` e um `on_click` que oculta só fora do *link*; o cursor fora do *link* fica com a IR-41 (registro `2026-11-13-38`)
 
 ### 3.17 Digitando e gravando (FC-312, ENV-15, ENV-16)
 - [ ] `POST /conversa/digitando {id}` a cada 2,5 s (o último adiado, não perdido) (K `feature/chat` `ChatViewModel.kt`; W `stores/chat.ts`)

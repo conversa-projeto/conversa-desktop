@@ -28,8 +28,8 @@
 //! chat ([`EventoDoChat::Erro`]).
 //!
 //! A bolha (3.5, FC-303; ≈ K `feature/chat` `Bolhas.kt`; W `components/MessageContent.vue`): o
-//! texto num `Markdown` da IR-03, selecionável, com a quebra da mensagem e as menções como trecho
-//! próprio; o texto vai escapado ([`markdown_da_bolha`]) e aparece como foi escrito, nunca como
+//! texto num `Markdown` da IR-03, selecionável, com a quebra da mensagem, as menções como trecho
+//! próprio e os *links* (3.16, MSG-11), que abrem no navegador só com `http`/`https`; o texto vai escapado ([`markdown_da_bolha`]) e aparece como foi escrito, nunca como
 //! HTML nem formatação (W1). Os conteúdos sem a bolha própria mostram um marcador em itálico. A
 //! classificação do web (`conversa_modelo::chat::classificar_mensagem`) escolhe a bolha de cada
 //! tipo à medida que elas chegam (a postagem na 3.18, os emojis na 3.20...).
@@ -72,7 +72,7 @@ use conversa_modelo::conversa::{Contato, Conversa, MembroConversa, TipoConversa,
 use conversa_modelo::mensagem::{ChamadaNaMensagem, Mensagem, TipoConteudo};
 use conversa_modelo::permissoes::{PermissoesDeUso, codigo};
 use conversa_modelo::presenca::{PresencaContato, SubtituloPresenca, subtitulo_presenca};
-use conversa_modelo::texto::{TrechoDeTexto, separar_mencoes};
+use conversa_modelo::texto::{TrechoDeTexto, destino_do_link, separar_texto};
 use conversa_rede::ErroApi;
 use conversa_rede::dto::ler_chamada_da_mensagem;
 use conversa_rede::tempo_real::EventoSocket;
@@ -383,6 +383,9 @@ pub enum Trecho {
     Mencao { nome: String, usuario_id: i64 },
     /// O texto de um [`Marcador`], em itálico (como o Kotlin, `Bolhas.kt`).
     Marcador(String),
+    /// O *link* (3.16): `texto` como foi escrito e o `destino` que ele abre (o `www.` com o
+    /// `https://`; [`destino_do_link`]).
+    Link { texto: String, destino: String },
 }
 
 /// As linhas da bolha: cada parte começa numa linha, e o texto quebra onde a mensagem quebra. A
@@ -400,13 +403,18 @@ pub fn linhas_da_bolha(partes: &[ParteDaBolha], texto_do_marcador: impl Fn(Marca
             ParteDaBolha::Texto(texto) => {
                 let texto = texto.replace("\r\n", "\n").replace('\r', "\n");
                 let mut linha = Vec::new();
-                for trecho in separar_mencoes(&texto) {
+                for trecho in separar_texto(&texto) {
                     match trecho {
                         // O nome da menção pode ter quebra (o regex do web aceita): na bolha, um
                         // espaço.
                         TrechoDeTexto::Mencao { nome, usuario_id } => linha.push(Trecho::Mencao {
                             nome: nome.replace('\n', " "),
                             usuario_id,
+                        }),
+                        // O *link* nunca tem quebra (o `\s` termina o *link*).
+                        TrechoDeTexto::Link(url) => linha.push(Trecho::Link {
+                            destino: destino_do_link(&url),
+                            texto: url,
                         }),
                         TrechoDeTexto::Texto(t) => {
                             for (i, pedaco) in t.split('\n').enumerate() {
@@ -433,8 +441,11 @@ const ESPACO_FIXO: char = '\u{A0}';
 
 /// O Markdown da bolha (o `text` do `Markdown`):
 /// - cada caractere de pontuação ASCII vai escapado (`\<`, `\*`, `\#`…): o texto aparece como foi
-///   escrito, sem HTML, sem formatação e sem *link* (W1; os *links* chegam com a 3.16);
+///   escrito, sem HTML, sem formatação e sem os *links* do Markdown (W1);
 /// - a menção vira `[@Nome](mention:id)`, o trecho do `spans` do `Markdown`;
+/// - o *link* vira `[texto](<destino>)`, os dois escapados: o destino entre `<` e `>` aceita
+///   qualquer caractere que o *link* pode ter (ele não tem `<`, `>` nem quebra), e o `\&` não
+///   deixa o `&amp;` virar `&`;
 /// - o marcador vai em itálico;
 /// - cada linha termina com a quebra forçada (`\` no fim). O recuo (espaços e tabs) e a linha
 ///   vazia viram o [`ESPACO_FIXO`].
@@ -465,6 +476,13 @@ pub fn markdown_da_bolha(linhas: &[Vec<Trecho>]) -> String {
                     saida.push_str("](mention:");
                     saida.push_str(&usuario_id.to_string());
                     saida.push(')');
+                }
+                Trecho::Link { texto, destino } => {
+                    saida.push('[');
+                    escapar_markdown(texto, &mut saida);
+                    saida.push_str("](<");
+                    escapar_markdown(destino, &mut saida);
+                    saida.push_str(">)");
                 }
                 Trecho::Marcador(texto) => {
                     saida.push('*');
@@ -1800,12 +1818,60 @@ mod testes {
         );
     }
 
+    /// O *link* (3.16): um trecho com o texto como foi escrito e o destino, e no Markdown o
+    /// `[texto](<destino>)` escapado.
+    #[test]
+    fn o_link_vira_trecho_da_bolha_e_link_do_markdown() {
+        let t = |s: &str| Trecho::Texto(s.into());
+        let link = |texto: &str, destino: &str| Trecho::Link {
+            texto: texto.into(),
+            destino: destino.into(),
+        };
+        let partes = [ParteDaBolha::Texto(
+            "veja www.a.com/x_y.\nhttps://b.com/(c) @[Ana](7)".into(),
+        )];
+        let linhas = linhas_da_bolha(&partes, marcador_de_teste);
+        assert_eq!(
+            linhas,
+            vec![
+                vec![t("veja "), link("www.a.com/x_y", "https://www.a.com/x_y"), t(".")],
+                vec![
+                    link("https://b.com/(c)", "https://b.com/(c)"),
+                    t(" "),
+                    Trecho::Mencao {
+                        nome: "Ana".into(),
+                        usuario_id: 7
+                    }
+                ],
+            ]
+        );
+        assert_eq!(
+            markdown_da_bolha(&linhas),
+            "veja [www\\.a\\.com\\/x\\_y](<https\\:\\/\\/www\\.a\\.com\\/x\\_y>)\\.\\\n\
+             [https\\:\\/\\/b\\.com\\/\\(c\\)](<https\\:\\/\\/b\\.com\\/\\(c\\)>) [@Ana](mention:7)"
+        );
+    }
+
     /// W1: nada do que a pessoa escreve vira HTML, formatação, título, lista, citação, tabela,
-    /// código ou *link*. O Markdown da bolha, lido pelo mesmo leitor do `Markdown` do Aylis, dá
-    /// um parágrafo só, com o texto de cada linha como foi escrito.
+    /// código ou *link* do Markdown. O Markdown da bolha, lido pelo mesmo leitor do `Markdown` do
+    /// Aylis, dá um parágrafo só, com o texto de cada linha como foi escrito. Os únicos *links*
+    /// são as menções e os da regra do web (3.16), na ordem e com o destino exato, e todos abrem
+    /// só no navegador.
     #[test]
     fn o_texto_da_mensagem_aparece_como_foi_escrito_nunca_como_html_nem_formatacao() {
         use aylis::markdown::{Block, Inline, parse};
+        use conversa_modelo::texto::abre_no_navegador;
+        // Os *links* seguidos com o mesmo destino contam como um (o leitor parte o texto de um
+        // *link* em vários pedaços).
+        fn sem_repetir(destinos: Vec<String>) -> Vec<String> {
+            let mut saida: Vec<String> = Vec::new();
+            for destino in destinos {
+                if saida.last() != Some(&destino) {
+                    saida.push(destino);
+                }
+            }
+            saida
+        }
         let casos = [
             "<b>negrito?</b> <script>alert(1)</script> <img src=x onerror=y>",
             "**negrito** _itálico_ ~~riscado~~ `código` ***os dois***",
@@ -1820,6 +1886,15 @@ mod testes {
             "a\n\n\nb\n***\n___",
             "@[Ana](7) <b>@[<i>x</i>](8)</b>",
             "linha com espaços no fim   \nfim",
+            // Os *links* (3.16): o `javascript:` e o *link* do Markdown nunca viram *link*.
+            "[x](javascript:alert(1)) javascript:alert(1) <javascript:alert(1)> [y](<javascript:x>)",
+            "veja https://a.com/x_(y)*z~`[]\\&amp;?q=1, e www.b.com.",
+            "(https://pt.wikipedia.org/wiki/Java_(linguagem)) <https://c.com> \"https://d.com\"",
+            "recuados:\n  https://a.com\n\twww.b.com/<b>\n@[Ana](7)https://c.com/@[Bia](8)",
+            "[https://a.com](https://b.com) ![i](https://c.com/x.png) https://d.com/**x**",
+            // O caractere de controle fica no link (o `\s` não o tira): o destino entre `<` e `>`
+            // o aceita.
+            "controle: https://a.com/\u{7}x\u{1F}y fim",
         ];
         for texto in casos {
             // O texto chega aparado (`partes_da_bolha`).
@@ -1830,6 +1905,7 @@ mod testes {
                 panic!("{texto:?} não deu um parágrafo só: {blocos:?}");
             };
             let mut lido = String::new();
+            let mut links = Vec::new();
             for inline in inlines {
                 match inline {
                     Inline::Text { text, emphasis, link } => {
@@ -1838,7 +1914,11 @@ mod testes {
                             "{texto:?}: formatação em {text:?}"
                         );
                         if let Some(link) = link {
-                            assert!(link.starts_with("mention:"), "{texto:?}: link {link:?}");
+                            assert!(
+                                link.starts_with("mention:") || abre_no_navegador(link),
+                                "{texto:?}: link {link:?}"
+                            );
+                            links.push(link.clone());
                         }
                         lido.push_str(text);
                     }
@@ -1846,12 +1926,22 @@ mod testes {
                     Inline::Image { .. } => panic!("{texto:?}: imagem"),
                 }
             }
-            // O que deve aparecer: as menções como @Nome, o recuo e a linha vazia com o espaço
-            // fixo.
-            let esperado: String = conversa_modelo::texto::separar_mencoes(texto)
+            let trechos = separar_texto(texto);
+            let destinos: Vec<String> = trechos
+                .iter()
+                .filter_map(|t| match t {
+                    TrechoDeTexto::Texto(_) => None,
+                    TrechoDeTexto::Mencao { usuario_id, .. } => Some(format!("mention:{usuario_id}")),
+                    TrechoDeTexto::Link(url) => Some(destino_do_link(url)),
+                })
+                .collect();
+            assert_eq!(sem_repetir(links), sem_repetir(destinos), "{texto:?}: os links");
+            // O que deve aparecer: as menções como @Nome, os *links* como foram escritos, o
+            // recuo e a linha vazia com o espaço fixo.
+            let esperado: String = trechos
                 .into_iter()
                 .map(|t| match t {
-                    TrechoDeTexto::Texto(t) => t,
+                    TrechoDeTexto::Texto(t) | TrechoDeTexto::Link(t) => t,
                     TrechoDeTexto::Mencao { nome, .. } => format!("@{nome}"),
                 })
                 .collect::<String>()

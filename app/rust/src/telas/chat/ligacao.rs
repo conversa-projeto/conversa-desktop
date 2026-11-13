@@ -12,12 +12,12 @@
 //! `insert_items(0, n)`, que deixa o primeiro item à vista no mesmo pixel, e a tela não pula. As
 //! mensagens ficam no `Data` do form antes de a lista refazer as linhas (o `on_bind` lê de lá).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use aylis::controls::{ScrollAlign, VirtualList};
+use aylis::controls::{AppLink, ScrollAlign, VirtualList};
 use aylis::core::{FontSpec, FontWeight, TextStyle};
 use aylis::prelude::*;
 use conversa_dados::{ListaDeMensagens, Nucleo, PostagemAMostra};
@@ -25,6 +25,7 @@ use conversa_modelo::chamada::TipoChamada;
 use conversa_modelo::chat::{ArranjoDaLinha, RotuloDia, TipoExibicao, classificar_mensagem, formatar_dia, rotulo_dia};
 use conversa_modelo::mensagem::Mensagem;
 use conversa_modelo::presenca::{SubtituloPresenca, VistoPorUltimo};
+use conversa_modelo::texto::abre_no_navegador;
 use time::OffsetDateTime;
 
 use super::{
@@ -806,6 +807,29 @@ pub(crate) fn preencher_a_bolha(
         ui.on(painel, "on_key_down", move |ui, _, args| {
             teclado_na_oculta(ui, form, painel, mensagem_id, args)
         });
+        // O texto revelado recebe o mouse: o *link* abre e não oculta (3.16; W
+        // `BolhaExcluida.vue`, o `CONTROLES`), e o clique fora dele oculta, como o da bolha. O
+        // `on_link` chega antes do `on_click` do mesmo clique (os dois vão para a fila de eventos,
+        // nessa ordem); o botão que desce zera a marca (o `on_link` sem o clique depois, como o
+        // do toque longo, não a deixa presa).
+        let no_link = Rc::new(Cell::new(false));
+        let texto = pecas.conteudo.id;
+        ui.on(texto, "on_pointer_down", {
+            let no_link = Rc::clone(&no_link);
+            move |_, _, _| no_link.set(false)
+        });
+        ui.on(texto, "on_link", {
+            let no_link = Rc::clone(&no_link);
+            move |ui, _, args| {
+                no_link.set(true);
+                abrir_o_link(ui, args);
+            }
+        });
+        ui.on(texto, "on_click", move |ui, _, _| {
+            if !no_link.replace(false) {
+                alternar_a_oculta(ui, form, painel, mensagem_id);
+            }
+        });
         let conteudo = preencher_a_oculta(ui, &pecas, mensagem, revelada);
         // Fechada, a hora vai ao lado do "Mensagem oculta"; revelada, embaixo do conteúdo.
         por_a_hora(ui, pecas.hora, &hora, conteudo, !revelada, cabe)
@@ -1021,6 +1045,24 @@ fn preencher_o_texto(ui: &mut Ui, texto: Markdown, partes: &[ParteDaBolha]) -> f
     largura_das_linhas(ui, texto.id, &linhas) + folga_horizontal(ui, texto.id)
 }
 
+/// O clique num *link* da bolha (3.16, MSG-11; o `on_link` do `Markdown`, com o endereço): só
+/// `http` e `https` abrem, no navegador padrão (o `AppLink`); o resto (`javascript:`, `file:`…)
+/// fica sem efeito. A bolha só monta *links* `http`/`https` ([`super::markdown_da_bolha`]), e a
+/// conferência aqui vale para o que vier por outro caminho. O endereço é conteúdo de mensagem: não
+/// vai ao registro, nem no erro (o do `AppLink` traz o endereço).
+pub(crate) fn abrir_o_link(ui: &mut Ui, args: &EventArgs) {
+    let EventArgs::Text(endereco) = args else {
+        return;
+    };
+    if !abre_no_navegador(endereco) {
+        tracing::warn!("um link da bolha que não é http nem https não foi aberto");
+        return;
+    }
+    if AppLink::open_url(ui, endereco).is_err() {
+        tracing::warn!("o link da bolha não abriu no navegador");
+    }
+}
+
 /// As peças da bolha oculta de um lado, na linha de um item.
 struct PecasDaOculta {
     /// "Mensagem oculta" pequeno, em cima do conteúdo revelado.
@@ -1169,8 +1211,8 @@ fn teclado_na_oculta(ui: &mut Ui, form: ComponentId, painel: ComponentId, mensag
     ui.reply("handled", true);
 }
 
-/// A largura da linha mais larga, medida como o `Markdown` `id` desenha: o texto na fonte do
-/// corpo, a menção em seminegrito e o marcador em itálico.
+/// A largura da linha mais larga, medida como o `Markdown` `id` desenha: o texto e o *link* na
+/// fonte do corpo, a menção em seminegrito e o marcador em itálico.
 fn largura_das_linhas(ui: &Ui, id: ComponentId, linhas: &[Vec<Trecho>]) -> f32 {
     let corpo = fonte_do_markdown(ui, id);
     let medir = |texto: &str, font: FontSpec| {
@@ -1199,7 +1241,8 @@ fn largura_das_linhas(ui: &Ui, id: ComponentId, linhas: &[Vec<Trecho>]) -> f32 {
                             .sum();
                         medir(&format!("{}{resto}", "\u{A0}".repeat(recuo)), corpo.clone())
                     }
-                    Trecho::Texto(texto) => medir(texto, corpo.clone()),
+                    // O *link* só ganha a cor e o sublinhado: a fonte é a do corpo.
+                    Trecho::Texto(texto) | Trecho::Link { texto, .. } => medir(texto, corpo.clone()),
                     Trecho::Mencao { nome, .. } => medir(
                         &format!("@{nome}"),
                         FontSpec {

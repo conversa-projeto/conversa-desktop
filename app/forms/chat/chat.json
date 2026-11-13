@@ -396,7 +396,8 @@
                         "tab_stop": false,
                         "selectable": true,
                         "spans": "mention",
-                        "text_color": "texto_bolha_outro"
+                        "text_color": "texto_bolha_outro",
+                        "on_link": "mdTextoOutro_link"
                       },
                       {
                         "class": "Label",
@@ -452,8 +453,7 @@
                         "selectable": false,
                         "spans": "mention",
                         "text_color": "texto_bolha_outro",
-                        "visible": false,
-                        "hit_test": false
+                        "visible": false
                       },
                       {
                         "class": "Layout",
@@ -632,7 +632,8 @@
                             "tab_stop": false,
                             "selectable": true,
                             "spans": "mention",
-                            "text_color": "texto_bolha_propria"
+                            "text_color": "texto_bolha_propria",
+                            "on_link": "mdTextoPropria_link"
                           },
                           {
                             "class": "Label",
@@ -688,8 +689,7 @@
                             "selectable": false,
                             "spans": "mention",
                             "text_color": "texto_bolha_propria",
-                            "visible": false,
-                            "hit_test": false
+                            "visible": false
                           },
                           {
                             "class": "Layout",

@@ -395,6 +395,14 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmChat::lstMensagens_wheel),
     );
     ui.register_handler(
+        "frmChat.mdTextoOutro_link",
+        aylis::prelude::instances::form_handler(FrmChat::mdTextoOutro_link),
+    );
+    ui.register_handler(
+        "frmChat.mdTextoPropria_link",
+        aylis::prelude::instances::form_handler(FrmChat::mdTextoPropria_link),
+    );
+    ui.register_handler(
         "frmChat.btnAnteriores_click",
         aylis::prelude::instances::form_handler(FrmChat::btnAnteriores_click),
     );

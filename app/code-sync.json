@@ -17,6 +17,8 @@
     "frmChat.lstMensagens_resize": 4,
     "frmChat.lstMensagens_wheel": 2,
     "frmChat.lytLinhaTitulo_resize": 1,
+    "frmChat.mdTextoOutro_link": 1,
+    "frmChat.mdTextoPropria_link": 1,
     "frmChat.memMensagem_change": 1,
     "frmChat.memMensagem_submit": 2,
     "frmChat.pnlAvatar_click": 1,
@@ -114,6 +116,8 @@
         "frmChat/lstMensagens.on_resize": "lstMensagens_resize",
         "frmChat/lstMensagens.on_wheel": "lstMensagens_wheel",
         "frmChat/lytLinhaTitulo.on_resize": "lytLinhaTitulo_resize",
+        "frmChat/mdTextoOutro.on_link": "mdTextoOutro_link",
+        "frmChat/mdTextoPropria.on_link": "mdTextoPropria_link",
         "frmChat/memMensagem.on_change": "memMensagem_change",
         "frmChat/memMensagem.on_submit": "memMensagem_submit",
         "frmChat/pnlAvatar.on_click": "pnlAvatar_click",
@@ -260,6 +264,14 @@
         },
         "frmChat.lytLinhaTitulo_resize": {
           "hash": "v2:cf301a2dd4832620",
+          "seen": 1
+        },
+        "frmChat.mdTextoOutro_link": {
+          "hash": "v2:3ed2ddf2341b050b",
+          "seen": 1
+        },
+        "frmChat.mdTextoPropria_link": {
+          "hash": "v2:3ed2ddf2341b050b",
           "seen": 1
         },
         "frmChat.memMensagem_change": {

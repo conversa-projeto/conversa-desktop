@@ -55,6 +55,17 @@ impl FrmChat {
         ligacao::abrir_o_grupo(ui, &tela.vm).map_err(|erro| erro.to_string())
     }
 
+    /// O clique num *link* da bolha de outra pessoa (3.16): só `http`/`https` abrem, no
+    /// navegador.
+    pub fn mdTextoOutro_link(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        ligacao::abrir_o_link(ui, args);
+    }
+
+    /// O clique num *link* da bolha da própria mensagem (3.16): o mesmo da de outra pessoa.
+    pub fn mdTextoPropria_link(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        ligacao::abrir_o_link(ui, args);
+    }
+
     /// "Participantes e anexos" (só no grupo): o mesmo painel do avatar.
     pub fn btnParticipantes_click(
         &mut self,

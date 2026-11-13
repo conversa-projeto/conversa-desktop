@@ -1,6 +1,9 @@
 //! As regras de texto das mensagens que as prévias usam (≈ K `core/model` `Texto.kt`, que porta
 //! as do web para dar o mesmo resultado):
 //! - a menção `@[Nome](id)` vira `@Nome` (W `utils/formatters.ts`);
+//! - na bolha, o texto se separa em texto comum, menções e *links* (W `parseTextSegments` e
+//!   `parseLinks`; K `core/model` `Chat.kt`, `separarTexto`), e só `http`/`https` abrem no
+//!   navegador ([`abre_no_navegador`]);
 //! - o bloco de código: uma cerca de 3 ou mais crases, com a linguagem opcional (W
 //!   `utils/codeBlocks.ts`), vira "Código (linguagem)".
 //!
@@ -88,16 +91,125 @@ pub fn separar_blocos_de_codigo(texto: &str) -> Vec<SegmentoCodigo> {
     segmentos
 }
 
-/// Um pedaço do texto da mensagem na bolha: texto comum ou a menção `@[Nome](id)` (o
-/// `parseLinks` do web, sem os *links*, que chegam com a 3.16).
+/// Um pedaço do texto da mensagem na bolha: texto comum, a menção `@[Nome](id)` ou o *link* (W
+/// `parseTextSegments`; K `SegmentoTexto`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TrechoDeTexto {
     Texto(String),
-    Mencao { nome: String, usuario_id: i64 },
+    Mencao {
+        nome: String,
+        usuario_id: i64,
+    },
+    /// O *link* como está no texto (`www.a.com`); o endereço que ele abre é o
+    /// [`destino_do_link`].
+    Link(String),
 }
 
-/// O texto em pedaços: o texto comum e as menções, na ordem (W `parseLinks`, a parte das
-/// menções; K `separarMencoes`).
+/// O texto em pedaços: o texto comum, as menções e os *links*, na ordem (W `parseTextSegments`;
+/// K `separarTexto`). As menções vêm primeiro: os *links* só no texto entre elas.
+pub fn separar_texto(texto: &str) -> Vec<TrechoDeTexto> {
+    separar_mencoes(texto)
+        .into_iter()
+        .flat_map(|trecho| match trecho {
+            TrechoDeTexto::Texto(t) => separar_links(&t),
+            outro => vec![outro],
+        })
+        .collect()
+}
+
+/// O texto em pedaços de texto comum e *links*, na ordem (W `parseLinks`; K `separarLinks`). O
+/// *link* é o `https?://[^\s<>"]+|www\.[^\s<>"]+` do web, sem a pontuação do fim
+/// ([`sem_a_pontuacao_do_fim`]); a busca do próximo segue logo depois dele.
+pub fn separar_links(texto: &str) -> Vec<TrechoDeTexto> {
+    let mut trechos = Vec::new();
+    let mut ultimo = 0;
+    while let Some((inicio, fim)) = achar_link(texto, ultimo) {
+        if inicio > ultimo {
+            trechos.push(TrechoDeTexto::Texto(texto[ultimo..inicio].to_string()));
+        }
+        let url = sem_a_pontuacao_do_fim(&texto[inicio..fim]);
+        trechos.push(TrechoDeTexto::Link(url.to_string()));
+        ultimo = inicio + url.len();
+    }
+    if ultimo < texto.len() {
+        trechos.push(TrechoDeTexto::Texto(texto[ultimo..].to_string()));
+    }
+    trechos
+}
+
+/// O endereço que o *link* abre: o que começa por `www.` ganha o `https://` (W `formatarUrl`; K
+/// `SegmentoTexto.Link.destino`).
+pub fn destino_do_link(url: &str) -> String {
+    if url.starts_with("http://") || url.starts_with("https://") {
+        url.to_string()
+    } else {
+        format!("https://{url}")
+    }
+}
+
+/// Só `http` e `https` abrem no navegador (o esquema sem diferença de maiúsculas, e com algo
+/// depois dele): `javascript:`, `file:`, `mention:` e o resto, não.
+pub fn abre_no_navegador(endereco: &str) -> bool {
+    ["http://", "https://"].iter().any(|esquema| {
+        endereco
+            .get(..esquema.len())
+            .is_some_and(|inicio| inicio.eq_ignore_ascii_case(esquema))
+            && endereco.len() > esquema.len()
+    })
+}
+
+/// O começo (`http://`, `https://` ou `www.`) e o fim, em bytes, do primeiro *link* de `texto`
+/// a partir de `busca`. Como o regex do web, o *link* começa em qualquer lugar (`xwww.a.com`
+/// também) e precisa de pelo menos um caractere depois do começo.
+fn achar_link(texto: &str, busca: usize) -> Option<(usize, usize)> {
+    texto[busca..].char_indices().find_map(|(i, _)| {
+        let inicio = busca + i;
+        let resto = &texto[inicio..];
+        let comeco = ["https://", "http://", "www."]
+            .into_iter()
+            .find(|comeco| resto.starts_with(comeco))?;
+        let corpo: usize = resto[comeco.len()..]
+            .chars()
+            .take_while(|&c| parte_do_link(c))
+            .map(char::len_utf8)
+            .sum();
+        (corpo > 0).then_some((inicio, inicio + comeco.len() + corpo))
+    })
+}
+
+/// O `[^\s<>"]` do web: o `\s` do JavaScript (os espaços do Unicode e o `\u{FEFF}`), o `<`, o
+/// `>` e as aspas duplas terminam o *link*.
+fn parte_do_link(c: char) -> bool {
+    // O `\s` do JavaScript, fora a faixa do U+2000 ao U+200A.
+    const ESPACOS_DO_JS: [char; 14] = [
+        '\t', '\n', '\u{0B}', '\u{0C}', '\r', ' ', '\u{A0}', '\u{1680}', '\u{2028}', '\u{2029}', '\u{202F}',
+        '\u{205F}', '\u{3000}', '\u{FEFF}',
+    ];
+    let espaco = ESPACOS_DO_JS.contains(&c) || ('\u{2000}'..='\u{200A}').contains(&c);
+    !espaco && !matches!(c, '<' | '>' | '"')
+}
+
+/// A pontuação do texto logo depois do *link* sai dele (W e K `removerPontuacaoFinal`): o `.`,
+/// `,`, `;`, `:`, `!`, `?` e `'` do fim, e o `)` que não fecha um `(` do próprio *link*
+/// (`https://pt.wikipedia.org/wiki/Java_(linguagem)` fica inteiro).
+fn sem_a_pontuacao_do_fim(url: &str) -> &str {
+    let mut url = url;
+    while url.len() > 1 {
+        let sai = match url.as_bytes().last() {
+            Some(b'.' | b',' | b';' | b':' | b'!' | b'?' | b'\'') => true,
+            Some(b')') => url.matches(')').count() > url.matches('(').count(),
+            _ => false,
+        };
+        if !sai {
+            break;
+        }
+        url = &url[..url.len() - 1];
+    }
+    url
+}
+
+/// O texto em pedaços: o texto comum e as menções, na ordem (a parte das menções do W
+/// `parseTextSegments`; K `separarMencoes`).
 pub fn separar_mencoes(texto: &str) -> Vec<TrechoDeTexto> {
     let mut trechos = Vec::new();
     let mut comum = String::new();
@@ -399,6 +511,165 @@ mod testes {
             separar_mencoes("@[Ana] e @[Bia](8)"),
             vec![texto("@[Ana] e "), mencao("Bia", 8)]
         );
+    }
+
+    fn texto(t: &str) -> TrechoDeTexto {
+        TrechoDeTexto::Texto(t.into())
+    }
+
+    fn link(url: &str) -> TrechoDeTexto {
+        TrechoDeTexto::Link(url.into())
+    }
+
+    /// Os testes do `parseLinks` do web (`tests/unit/formatters.test.ts`).
+    #[test]
+    fn os_links_do_web() {
+        assert_eq!(
+            separar_links("veja https://a.com agora"),
+            vec![texto("veja "), link("https://a.com"), texto(" agora")]
+        );
+        // A pontuação do fim fica fora do link.
+        assert_eq!(
+            separar_links("abra https://a.com/x."),
+            vec![texto("abra "), link("https://a.com/x"), texto(".")]
+        );
+        // O parêntese do próprio link fica; o de fora sai.
+        assert_eq!(
+            separar_links("https://pt.wikipedia.org/wiki/Java_(linguagem)"),
+            vec![link("https://pt.wikipedia.org/wiki/Java_(linguagem)")]
+        );
+        assert_eq!(
+            separar_links("(ver https://a.com)"),
+            vec![texto("(ver "), link("https://a.com"), texto(")")]
+        );
+        assert_eq!(separar_links("www.a.com"), vec![link("www.a.com")]);
+        // Uma chamada não herda nada da anterior (o `lastIndex` do regex global do web).
+        separar_links("https://a.com https://b.com");
+        assert_eq!(separar_links("https://c.com"), vec![link("https://c.com")]);
+        // O `formatarUrl`.
+        assert_eq!(destino_do_link("www.a.com"), "https://www.a.com");
+        assert_eq!(destino_do_link("http://a.com"), "http://a.com");
+    }
+
+    /// Os testes do `separarLinks` e do `separarTexto` do Kotlin (`core/model` `ChatTest.kt`) e
+    /// o do `parseTextSegments` do web.
+    #[test]
+    fn os_links_do_kotlin_e_as_mencoes() {
+        assert_eq!(
+            separar_links("veja https://x.com/a, depois"),
+            vec![texto("veja "), link("https://x.com/a"), texto(", depois")]
+        );
+        assert_eq!(
+            separar_links("(https://pt.wikipedia.org/wiki/Java_(linguagem))"),
+            vec![
+                texto("("),
+                link("https://pt.wikipedia.org/wiki/Java_(linguagem)"),
+                texto(")")
+            ]
+        );
+        let trechos = separar_links("site www.exemplo.com.");
+        assert_eq!(trechos, vec![texto("site "), link("www.exemplo.com"), texto(".")]);
+        assert_eq!(destino_do_link("www.exemplo.com"), "https://www.exemplo.com");
+        let mencao = |nome: &str, usuario_id| TrechoDeTexto::Mencao {
+            nome: nome.into(),
+            usuario_id,
+        };
+        assert_eq!(
+            separar_texto("oi @[Ana Souza](7), olha http://a.b"),
+            vec![
+                texto("oi "),
+                mencao("Ana Souza", 7),
+                texto(", olha "),
+                link("http://a.b")
+            ]
+        );
+        assert_eq!(
+            separar_texto("oi @[Ana](7) veja https://a.com"),
+            vec![texto("oi "), mencao("Ana", 7), texto(" veja "), link("https://a.com")]
+        );
+        // A menção vem primeiro: a do meio do endereço não faz parte do link.
+        assert_eq!(
+            separar_texto("https://a.com/@[Ana](7)/x"),
+            vec![link("https://a.com/"), mencao("Ana", 7), texto("/x")]
+        );
+    }
+
+    /// Onde o link começa e acaba, como o regex do web.
+    #[test]
+    fn o_comeco_e_o_fim_do_link() {
+        // Sem nada depois do começo, ou com outro esquema, não é link.
+        for nenhum in [
+            "http://",
+            "https:// a",
+            "www.",
+            "ftp://a.com",
+            "HTTPS://A.COM",
+            "javascript:alert(1)",
+            "a.com",
+        ] {
+            assert_eq!(separar_links(nenhum), vec![texto(nenhum)], "{nenhum:?}");
+        }
+        // Começa em qualquer lugar, até no meio da palavra (sem fronteira, como no web).
+        assert_eq!(separar_links("xwww.a.com"), vec![texto("x"), link("www.a.com")]);
+        assert_eq!(separar_links("wwww.a.com"), vec![texto("w"), link("www.a.com")]);
+        // O `\s` do JavaScript (o espaço que não quebra, o ideográfico, o U+FEFF), o `<`, o `>`
+        // e as aspas duplas terminam o link; o resto do Unicode fica nele.
+        for fim in ['\u{A0}', '\u{3000}', '\u{FEFF}', '\u{2028}', '\t', '\n', '<', '>', '"'] {
+            let texto_com = format!("https://a.com/x{fim}y");
+            assert_eq!(
+                separar_links(&texto_com),
+                vec![link("https://a.com/x"), texto(&format!("{fim}y"))],
+                "{fim:?}"
+            );
+        }
+        assert_eq!(
+            separar_links("https://a.com/ação?q=é"),
+            vec![link("https://a.com/ação?q=é")]
+        );
+        // Toda a pontuação do fim sai, uma de cada vez; a do meio fica.
+        assert_eq!(
+            separar_links("https://a.com/x?y=1;z!?.'"),
+            vec![link("https://a.com/x?y=1;z"), texto("!?.'")]
+        );
+        assert_eq!(
+            separar_links("https://a.com/(x))"),
+            vec![link("https://a.com/(x)"), texto(")")]
+        );
+        // Dois links seguidos e o texto entre eles.
+        assert_eq!(
+            separar_links("https://a.com, www.b.com"),
+            vec![link("https://a.com"), texto(", "), link("www.b.com")]
+        );
+        assert_eq!(separar_links(""), Vec::new());
+    }
+
+    /// Só `http` e `https` abrem no navegador (MSG-11; W1).
+    #[test]
+    fn so_http_e_https_abrem_no_navegador() {
+        for abre in ["https://a.com", "http://a.com/x?y", "HTTPS://A.COM", "Http://a"] {
+            assert!(abre_no_navegador(abre), "{abre:?}");
+        }
+        for nao in [
+            "javascript:alert(1)",
+            "JavaScript:alert(1)",
+            "file:///C:/Windows/System32/calc.exe",
+            "mention:7",
+            "mailto:a@b.com",
+            "data:text/html,oi",
+            "vbscript:x",
+            "www.a.com",
+            "https://",
+            "http:",
+            "",
+            " https://a.com",
+            "httpx://a.com",
+        ] {
+            assert!(!abre_no_navegador(nao), "{nao:?}");
+        }
+        // O que a bolha manda abrir sempre passa.
+        for url in ["www.a.com", "https://a.com", "http://a.b"] {
+            assert!(abre_no_navegador(&destino_do_link(url)), "{url:?}");
+        }
     }
 
     #[test]

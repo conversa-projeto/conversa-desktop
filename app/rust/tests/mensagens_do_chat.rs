@@ -8,16 +8,23 @@
 //!   tela pular**: enquanto a pessoa não rola, a mensagem do topo não sai do pixel dela (nem quando
 //!   as anteriores entram, nem quando as bolhas novas são medidas); no começo, não pede mais nada;
 //! - a primeira carga que falha com a lista vazia mostra o erro com "Tentar de novo"; as anteriores
-//!   que falham vão para a faixa, e a pílula do topo oferece "Tentar de novo".
+//!   que falham vão para a faixa, e a pílula do topo oferece "Tentar de novo";
+//! - os *links* da bolha (3.16) abrem no navegador só com `http`/`https` (o serviço de *links* da
+//!   plataforma é falso: nenhum navegador abre), também na oculta revelada.
 
+use std::cell::RefCell;
 use std::path::Path;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use aylis::controls::VirtualList;
 use aylis::core::pages::{Op, RecordingCanvas};
-use aylis::core::{ComponentId, FontWeight, Key, KeyEvent, PointF, PointerEvent, RectF, TextMode, Ui, WheelEvent};
+use aylis::core::platform::LinkService;
+use aylis::core::{
+    ComponentId, EventArgs, FontWeight, Key, KeyEvent, PointF, PointerEvent, RectF, TextMode, Ui, WheelEvent,
+};
 use conversa::generated::{FrmChatComponents, FrmPrincipal, Label, Markdown, Panel};
 use conversa::telas::chat::ligacao as chat;
 use conversa_banco::Banco;
@@ -977,6 +984,43 @@ fn fotos_do_chat() {
     fotografar(DIRETA, direta, "chat-direta.png");
 }
 
+/// A foto dos *links* da 3.16 (o link dos dois lados, o `www.`, a pontuação do fim, o parêntese
+/// do próprio link, o link comprido e o `javascript:` que fica texto). Não roda com os outros
+/// testes: `cargo test -p conversa --test mensagens_do_chat fotos -- --ignored`.
+#[test]
+#[ignore = "gera a foto dos links em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
+fn fotos_dos_links() {
+    let agora = time::OffsetDateTime::now_utc().replace_nanosecond(0).expect("agora");
+    let minuto = time::Duration::minutes(1);
+    let (bruno, ana) = ((8, "Bruno"), (7, "Ana"));
+    let mensagens = [
+        (
+            bruno,
+            "Olha o documento: https://docs.exemplo.com.br/relatorio/2026?aba=resumo",
+        ),
+        (ana, "Vi! E o site novo é www.exemplo.com.br."),
+        (
+            bruno,
+            "A página (https://pt.wikipedia.org/wiki/Java_(linguagem)) explica bem.",
+        ),
+        (
+            bruno,
+            "https://exemplo.com/um/caminho/bem/comprido/que/nao/cabe/numa/linha/so?com=parametros&e=mais",
+        ),
+        (ana, "Isto não vira link: javascript:alert(1)"),
+    ];
+    let direta = mensagens
+        .into_iter()
+        .enumerate()
+        .map(|(i, ((quem, nome), texto))| {
+            let id = i64::try_from(i).expect("poucas") + 1;
+            let quando = agora - minuto * (10 - i32::try_from(i).expect("poucas"));
+            mensagem_em(DIRETA, (id, quem, nome), quando, so_texto(id, texto))
+        })
+        .collect();
+    fotografar(DIRETA, direta, "chat-links.png");
+}
+
 fn pintar(ui: &mut Ui, id: ComponentId) -> Vec<Op> {
     let mut canvas = RecordingCanvas::new(None);
     ui.paint(id, &mut canvas);
@@ -1162,6 +1206,131 @@ fn a_votacao_aparece_com_o_marcador_e_onde_votar() {
         votacao > 1.8 * uma,
         "a votação em duas linhas ({votacao}) e a de uma ({uma})"
     );
+}
+
+/// Os endereços que o app mandou abrir no navegador (pelo `AppLink`).
+type Abertos = Rc<RefCell<Vec<String>>>;
+
+/// O serviço de *links* da plataforma, falso: só anota o endereço (nenhum navegador abre).
+struct LinksFalsos(Abertos);
+
+impl LinkService for LinksFalsos {
+    fn open_url(&mut self, url: &str) -> Result<(), String> {
+        self.0.borrow_mut().push(url.to_string());
+        Ok(())
+    }
+}
+
+/// O clique no meio do primeiro texto desenhado em `form` que contém `pedaco`.
+fn clicar_no_que_tem(ui: &mut Ui, form: ComponentId, pedaco: &str) {
+    let ops = pintar(ui, form);
+    let r: RectF = ops
+        .iter()
+        .find_map(|op| match op {
+            Op::Text { text, rect, .. } if text.contains(pedaco) => Some(*rect),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("algo com \"{pedaco}\" foi desenhado"));
+    let evento = PointerEvent {
+        position: PointF::new(r.x + r.width / 2.0, r.y + r.height / 2.0),
+        click_count: 1,
+        ..Default::default()
+    };
+    ui.pointer_down(form, evento);
+    ui.pointer_up(form, evento);
+    ui.process_posted();
+}
+
+/// TODO 3.16 (FC-311, MSG-11): os *links* da bolha, de outra pessoa e da própria, aparecem
+/// inteiros, na cor do *link* e sublinhados, e o clique abre no navegador o destino (o `www.` com
+/// o `https://`, sem a pontuação do fim). O `javascript:` e o *link* do Markdown ficam texto, e o
+/// clique neles não abre nada; o `on_link` com um endereço que não é `http`/`https` também não.
+#[test]
+fn os_links_da_bolha_abrem_no_navegador_so_com_http_ou_https() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let texto = |id: i64, t: &str| serde_json::json!([{"id": 100 + id, "ordem": 1, "tipo": 1, "conteudo": t}]);
+    let lista = serde_json::json!([
+        mensagem_json(1, 8, texto(1, "veja https://a.com/x_(y) e www.b.com.")),
+        mensagem_json(2, 7, texto(2, "o meu: http://c.com/d")),
+        mensagem_json(3, 8, texto(3, "javascript:alert(1) [abrir](javascript:z)")),
+    ]);
+    *servidor.fixas.lock().unwrap_or_else(PoisonError::into_inner) = Some(lista.to_string());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let (mut app, principal, c) = abrir_o_chat(&nucleo);
+    let ui = &mut app.ui;
+    ui.set_text_mode(TextMode::Native);
+    let abertos = Abertos::default();
+    ui.services_mut().links = Some(Box::new(LinksFalsos(Rc::clone(&abertos))));
+    assert!(
+        esperar(ui, |ui| quantas(ui, &c) == 3
+            && VirtualList::visible(ui, c.lstMensagens.id).len() == 3),
+        "as 3 mensagens: {}",
+        quantas(ui, &c)
+    );
+
+    // O desenho: cada link inteiro, na cor do link do Markdown (a `primaria`, como o web), com o
+    // sublinhado embaixo; o resto do texto na cor da bolha.
+    let ops = pintar(ui, principal);
+    let cor_do_link = ui.theme().color("primary");
+    assert_eq!(
+        cor_do_link,
+        ui.theme().color("primaria"),
+        "a cor do link é a primária do projeto"
+    );
+    for link in ["https://a.com/x_(y)", "www.b.com", "http://c.com/d"] {
+        let (rect, cor) = ops
+            .iter()
+            .find_map(|op| match op {
+                Op::Text { text, rect, style } if text == link => Some((*rect, style.color)),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("{link:?} desenhado inteiro"));
+        assert_eq!(cor, cor_do_link, "{link:?} na cor do link");
+        assert!(
+            ops.iter().any(|op| matches!(op, Op::Line { from, to, .. }
+                if from.y == to.y && from.x == rect.x && to.x == rect.right()
+                    && from.y > rect.y + rect.height / 2.0 && from.y < rect.bottom())),
+            "{link:?} sublinhado"
+        );
+    }
+    for texto in ["veja", "javascript:alert(1)", "[abrir](javascript:z)"] {
+        let cor = ops
+            .iter()
+            .find_map(|op| match op {
+                Op::Text { text, style, .. } if text.contains(texto) => Some(style.color),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("{texto:?} desenhado"));
+        assert_ne!(cor, cor_do_link, "{texto:?} é texto, não link");
+    }
+
+    // O clique abre o destino no navegador; nos dois lados da conversa.
+    for link in ["https://a.com/x_(y)", "www.b.com", "http://c.com/d"] {
+        clicar_no_texto(ui, principal, link);
+    }
+    assert_eq!(
+        *abertos.borrow(),
+        ["https://a.com/x_(y)", "https://www.b.com", "http://c.com/d"],
+        "os três abriram, com o https:// no www."
+    );
+
+    // O que não é link não abre nada: nem o clique no texto, nem o `on_link` de outro esquema.
+    clicar_no_que_tem(ui, principal, "javascript:alert(1)");
+    clicar_no_que_tem(ui, principal, "[abrir](javascript:z)");
+    let (_, md) = texto_da_bolha(ui, &c, 0).expect("a bolha com os links");
+    for endereco in [
+        "javascript:alert(1)",
+        "file:///C:/Windows/System32/calc.exe",
+        "mention:8",
+        "",
+    ] {
+        ui.fire(md.id, "on_link", &EventArgs::Text(endereco.into()));
+        ui.process_posted();
+    }
+    assert_eq!(abertos.borrow().len(), 3, "nada além dos três: {:?}", abertos.borrow());
 }
 
 /// Uma mensagem da direta no JSON do `GET /mensagens`.
@@ -1408,6 +1577,106 @@ fn ocultar_em_outro_lugar_troca_a_bolha_pelo_ws_3_e_o_clique_revela() {
     assert!(desenhou(ui, "segredo").is_none());
     tecla(ui, principal, Key::Space);
     assert!(esperar(ui, |ui| revelado(ui, &c, 0).is_some()), "o Espaço revela");
+}
+
+/// O texto revelado da oculta da linha do item `i` (o da própria ou o da de outra pessoa), se à
+/// mostra.
+fn revelado_de(ui: &Ui, c: &FrmChatComponents, i: usize, minha: bool) -> Option<String> {
+    let modelo = if minha {
+        c.mdReveladaPropria.id
+    } else {
+        c.mdReveladaOutro.id
+    };
+    let md = Markdown {
+        id: VirtualList::part(ui, c.lstMensagens.id, i, modelo)?,
+    };
+    md.visible(ui).then(|| md.text(ui))
+}
+
+/// TODO 3.16 com a 3.6 (W `BolhaExcluida.vue`, o `CONTROLES`): na oculta revelada, dos dois lados,
+/// o clique no *link* abre no navegador e não oculta; o clique no texto fora dele oculta, como o
+/// da bolha.
+#[test]
+fn na_oculta_revelada_o_link_abre_e_nao_oculta() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let oculta_de = |id: i64, remetente_id: i64, texto: &str| {
+        let mut m = mensagem_json(
+            id,
+            remetente_id,
+            serde_json::json!([{"id": 100 + id, "ordem": 1, "tipo": 1, "conteudo": texto}]),
+        );
+        m["excluida_em"] = "2026-11-01T11:00:00.000Z".into();
+        m
+    };
+    let lista = serde_json::json!([
+        oculta_de(1, 8, "segredo em https://a.com/s"),
+        oculta_de(2, 7, "meu segredo www.b.com"),
+    ]);
+    *servidor.fixas.lock().unwrap_or_else(PoisonError::into_inner) = Some(lista.to_string());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let (mut app, principal, c) = abrir_o_chat(&nucleo);
+    let ui = &mut app.ui;
+    ui.set_text_mode(TextMode::Native);
+    let abertos = Abertos::default();
+    ui.services_mut().links = Some(Box::new(LinksFalsos(Rc::clone(&abertos))));
+    assert!(
+        esperar(ui, |ui| oculta(ui, &c, 0).is_some() && oculta(ui, &c, 1).is_some()),
+        "as duas ocultas"
+    );
+
+    for (i, minha, link, destino, fora) in [
+        (0, false, "https://a.com/s", "https://a.com/s", "segredo em"),
+        (1, true, "www.b.com", "https://www.b.com", "meu segredo"),
+    ] {
+        // O clique na bolha fechada revela.
+        let (lado, painel) = oculta(ui, &c, i).expect("a oculta");
+        assert_eq!(lado, minha);
+        let r = ui.absolute_rect(painel.id).expect("a oculta tem lugar");
+        let evento = PointerEvent {
+            position: PointF::new(r.x + r.width / 2.0, r.y + r.height / 2.0),
+            click_count: 1,
+            ..Default::default()
+        };
+        ui.pointer_down(principal, evento);
+        ui.pointer_up(principal, evento);
+        assert!(
+            esperar(ui, |ui| revelado_de(ui, &c, i, minha).is_some()),
+            "{i}: o clique revela"
+        );
+
+        // O link abre e a bolha continua revelada.
+        let antes = abertos.borrow().len();
+        clicar_no_texto(ui, principal, link);
+        for _ in 0..5 {
+            ui.process_posted();
+            ui.update_layout();
+        }
+        assert_eq!(abertos.borrow()[antes..], [destino.to_string()], "{i}: o link abriu");
+        assert!(
+            revelado_de(ui, &c, i, minha).is_some(),
+            "{i}: o clique no link não oculta"
+        );
+
+        // Um `on_link` sem o clique depois (o toque longo) não deixa a marca presa: o clique no
+        // texto fora do link oculta.
+        let modelo = if minha {
+            c.mdReveladaPropria.id
+        } else {
+            c.mdReveladaOutro.id
+        };
+        let texto = VirtualList::part(ui, c.lstMensagens.id, i, modelo).expect("o texto revelado");
+        ui.fire(texto, "on_link", &EventArgs::Text(destino.into()));
+        ui.process_posted();
+        clicar_no_que_tem(ui, principal, fora);
+        assert!(
+            esperar(ui, |ui| revelado_de(ui, &c, i, minha).is_none()),
+            "{i}: o clique no texto oculta"
+        );
+        assert_eq!(abertos.borrow().len(), antes + 2, "{i}: o texto não abre nada");
+    }
 }
 
 /// A bolha de chamada à mostra na linha do item `i`, se for a de uma chamada: (minha, o painel, o
