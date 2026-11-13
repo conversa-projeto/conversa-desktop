@@ -517,13 +517,13 @@
 - [x] **Teste:** antes, copiar `permissao_usuario` (restaurar no `psql` depois); com uma conta de teste sem `enviar_anexo`, o botão some e um envio forçado mostra a mensagem do 403 ⛔ o botão de anexo é da Etapa 4: até lá, provar com uma ação desta etapa — provado com o "Novo grupo" e o servidor falso (`app/rust/tests/permissoes_de_uso.rs`, `crates/conversa-dados/tests/permissoes.rs`) ✔ 79cce5e; no servidor de desenvolvimento ⚠️ 👤 (mexe no banco compartilhado)
 
 ### 2.21 "Visto por último" e "nesta conversa" (FC-216, PRE-03)
-- [ ] `subtitulo_presenca` em `conversa-modelo` (K `core/model` `Presenca.kt` `subtituloPresenca` + `PresencaTest.kt`): "nesta conversa", "ativo agora", "ausente", "visto por último hoje/ontem/em dd/MM às HH:MM"
-- [ ] `GET /conversa/presentes` ao abrir e WS 63 `aberta`; " · nesta conversa" nos membros do grupo; o subtítulo vai no cabeçalho do chat (Etapa 3)
-- [ ] **Teste:** teste do `subtitulo_presenca` com os casos do Kotlin
+- [x] `subtitulo_presenca` em `conversa-modelo` (K `core/model` `Presenca.kt` `subtituloPresenca` + `PresencaTest.kt`): "nesta conversa", "ativo agora", "ausente", "visto por último hoje/ontem/em dd/MM às HH:MM" ✔ 99625b8 (o visto no fuso do dia em que foi)
+- [x] `GET /conversa/presentes` ao abrir e WS 63 `aberta`; " · nesta conversa" nos membros do grupo ✔ 99625b8 (`PresencaRepositorio::presentes`, também a cada conexão; à direita da linha no painel); o subtítulo vai no cabeçalho do chat ⛔ o cabeçalho é da Etapa 3 (3.2)
+- [x] **Teste:** teste do `subtitulo_presenca` com os casos do Kotlin ✔ 99625b8 (e `conversa-dados/tests/presentes.rs`, `app/rust/tests/presenca.rs`; 33 provocações pegas)
 
 ### 2.22 Ausente com o visto por último (FC-226, PRE-03, CFG-09)
-- [ ] "ausente · visto por último …" e, com a conversa aberta e a pessoa ausente, "nesta conversa · visto por último …" (K FC-226)
-- [ ] Texto da Privacidade "…ausente quando ele está escondido ou parado há 30 segundos…" no `locales` (a aba é da Etapa 8); o parado de 30 s do próprio desktop não é opcional: está na 2.16
+- [x] "ausente · visto por último …" e, com a conversa aberta e a pessoa ausente, "nesta conversa · visto por último …" (K FC-226) ✔ 99625b8 (o `SubtituloPresenca` da 2.21; os textos vão com o cabeçalho, Etapa 3)
+- [ ] Texto da Privacidade "…ausente quando ele está escondido ou parado há 30 segundos…" no `locales` (a aba é da Etapa 8); o parado de 30 s do próprio desktop não é opcional: está na 2.16 ⛔ o catálogo não guarda texto que nenhuma tela usa (`textos_e_cores.rs`): entra com a aba (8.x, "Ligar o que esperava esta tela")
 - [ ] **Teste:** com o B parado 30 s no web, o cabeçalho do A mostra "nesta conversa · visto por último hoje às HH:MM" ⛔ o cabeçalho do chat é da Etapa 3: fazer no fecho da Etapa 3
 
 ### 2.23 Imagem ou emoji do grupo (FC-217, CON-15, GER-07)

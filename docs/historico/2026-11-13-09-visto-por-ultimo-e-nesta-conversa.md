@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-216 (e a parte do modelo do FC-226); TODO 2.21; PRE-03
 - **Branch:** `iron`
-- **Commits:** a preencher
+- **Commits:** `99625b8` (o código, os testes e os docs); as marcas no `TODO.md` (2.21 e a primeira linha da 2.22) e este campo no commit seguinte
 
 ## Contexto
 É o 21º item da Etapa 2. A presença dos contatos (2.15) já tinha o estado e o `visto_em`; faltavam o texto do "visto por último" e quem está com cada conversa aberta. O servidor junta o WS 63 de cada aparelho: devolve quem está com a conversa aberta no `GET /conversa/presentes?conversa=N` e avisa cada mudança pelo WS 63 (`conversa_id`, `usuario_id`, `aberta`) a quem é da conversa (doc 01 §6).
