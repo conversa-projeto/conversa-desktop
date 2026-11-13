@@ -4,7 +4,7 @@
 - **Tipo:** build | decisão
 - **Itens:** ADR 0005; README ("Como compilar"); `CLAUDE.md` ("Aylis (antes Iron)"); doc 09 (nota)
 - **Branch:** `iron`; no Aylis, `aylis-conversa` (criada do `main` em `3255a77`, sem commit)
-- **Commits:** (preencher)
+- **Commits:** `0a2a3d7`
 
 ## Contexto
 - Ao retomar a 2.14, o app não compilava: "no matching package named `iron` found". A junção `app/.iron/sdk` apontava para a `iron-conversa`, que tinha saído da máquina.

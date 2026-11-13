@@ -118,8 +118,8 @@
 - [x] Registrar no histórico (fluxo "Iron") o resultado de cada comando no `db6f961`, com tempos, espaço e as falhas que já existem ✔ registro `2026-11-09-05`
 - [x] **Teste:** registro no histórico com o resultado de cada comando e as falhas preexistentes listadas (para não serem atribuídas às IR-nn depois) ✔ 2026-11-09
 - [x] Combinado depois da rodada: sem mudança no Iron, os testes do Iron não rodam; a bateria só volta com uma IR de fato necessária, com aviso antes ✔ 2026-11-09 (responsável: "Não estamos alterando nada no iron, certo? Então não precisamos rodar testes no PROJETO IRON, certo?")
-- [x] 🆕 Migrar o app do Iron para o Aylis (o Iron mudou de nome em 2026-11-12, e a `iron-conversa` saiu da máquina): a worktree `aylis-conversa` do `3255a77`, a junção `app/.aylis/sdk`, o `"sdk": ".aylis/sdk"` no `.aylisproj`, `iron` → `aylis` em todo o código, e o código gerado de novo (ADR 0005, registro `2026-11-13-01`) ✔ 2026-11-13 (responsável: "Sim, migre")
-- [x] **Teste:** `verificar.ps1` contra o Aylis: fmt, *clippy*, 570 testes e `cargo deny` ✔ 2026-11-13
+- [x] 🆕 Migrar o app do Iron para o Aylis (o Iron mudou de nome em 2026-11-12, e a `iron-conversa` saiu da máquina): a worktree `aylis-conversa` do `3255a77`, a junção `app/.aylis/sdk`, o `"sdk": ".aylis/sdk"` no `.aylisproj`, `iron` → `aylis` em todo o código, e o código gerado de novo (ADR 0005, registro `2026-11-13-01`) ✔ 0a2a3d7 (responsável: "Sim, migre")
+- [x] **Teste:** `verificar.ps1` contra o Aylis: fmt, *clippy*, 570 testes e `cargo deny` ✔ 0a2a3d7
 
 ### 0.5 Protótipo P1: projeto Iron do app (FC-100, FC-007)
 - [x] `app/Conversa.ironproj`: paleta de `docs/design/cores.md`, idioma pt-BR, ícone, publicação (FC-100) ✔ 2026-11-09 (criado pelo `iron-tool new` da `iron-conversa`; 63 cores: as 10 do tema do Iron apontando para os 53 tokens da `cores.md` §7.2, regra na nova §7.8; tema base `Windows 11 Light`; ícone = logo do web em 256×256)
