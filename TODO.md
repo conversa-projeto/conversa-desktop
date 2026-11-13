@@ -495,9 +495,10 @@
 - [ ] Remover a regra quando o servidor tiver S2/S18 ⛔ depende do servidor (seção "Dependências do servidor")
 
 ### 2.18 Faixa "sem conexão em tempo real" (FC-214, GER-02)
-- [ ] Depois de 5 s sem socket (e fora da regra D14), "Conexão em tempo real indisponível — usando atualização periódica" (acentuado; W4), com "Tentar agora" (W `App.vue`; K `core/ui` `AvisosGlobais.kt`)
-- [ ] *Polling* de 8 s só nesse período
-- [ ] **Teste:** `docker stop api` → faixa em ~5 s; ao voltar, some e ressincroniza
+- [x] Depois de 5 s sem socket (e fora da regra D14), "Conexão em tempo real indisponível — usando atualização periódica" (acentuado; W4), com "Tentar agora" (W `App.vue`; K `core/ui` `AvisosGlobais.kt`) ✔ 24ad689 (a vigia da `ConexaoTempoReal` e o `pnlSemTempoReal` do `principal.json`)
+- [x] *Polling* de 8 s só nesse período ✔ 24ad689 (as mensagens novas e as chamadas pendentes, a primeira um período depois de cair)
+- [x] **Teste:** com o servidor e o socket falsos ✔ 24ad689: 4 pelo núcleo (`conversa-dados/tests/sem_tempo_real.rs`) e 1 sem janela (`app/rust/tests/sem_tempo_real.rs`); 25 provocações, 24 pegas e 1 equivalente
+- [ ] **Teste:** ⚠️ 👤 `docker stop api` → faixa em ~5 s; ao voltar, some e ressincroniza (o servidor de desenvolvimento é compartilhado com outras sessões); olhar a faixa na janela de verdade
 
 ### 2.19 Bandeja e encerramento (FC-227, DSK-03, DSK-04)
 - [ ] Menu da bandeja "Abrir Conversa", "Não perturbe" (o item é ligado no FC-614, Etapa 5) e "Sair do Conversa"; clique simples abre; dica com o número de não lidas

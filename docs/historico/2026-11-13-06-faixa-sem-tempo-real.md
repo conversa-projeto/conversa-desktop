@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-214; TODO 2.18; GER-02; W4 (doc 08)
 - **Branch:** `iron`
-- **Commits:** _(a preencher)_
+- **Commits:** `24ad689` (o código, os testes e os docs); as marcas no `TODO.md` e este campo no commit seguinte
 
 ## Contexto
 É o 18º item da Etapa 2. Até aqui, com o servidor fora do ar, o socket tentava de novo pelo *backoff* (1.14) e nada avisava: a lista ficava parada, sem dizer por quê. A regra D14 (2.17) fecha o socket de propósito, e esse fechamento não é falta de conexão.
