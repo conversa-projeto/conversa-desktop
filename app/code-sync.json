@@ -56,11 +56,12 @@
     "frmPrincipal.btnSecao_click": 1,
     "frmPrincipal.btnTentarAgora_click": 1,
     "frmPrincipal.form_activate": 1,
+    "frmPrincipal.form_close_query": 1,
     "frmPrincipal.form_minimize": 1,
     "frmPrincipal.form_restore": 1,
-    "frmPrincipal.form_show": 3,
+    "frmPrincipal.form_show": 4,
     "frmPrincipal.trayIcone_click": 2,
-    "frmPrincipal.trayIcone_menu": 2,
+    "frmPrincipal.trayIcone_menu": 3,
     "frmServidor.btnSalvar_click": 1,
     "frmServidor.btnTestar_click": 1,
     "frmServidor.edtEndereco_change": 1,
@@ -135,6 +136,7 @@
         "frmPrincipal/btnSairDaConta.on_click": "btnSairDaConta_click",
         "frmPrincipal/btnTentarAgora.on_click": "btnTentarAgora_click",
         "frmPrincipal/frmPrincipal.on_activate": "form_activate",
+        "frmPrincipal/frmPrincipal.on_close_query": "form_close_query",
         "frmPrincipal/frmPrincipal.on_minimize": "form_minimize",
         "frmPrincipal/frmPrincipal.on_restore": "form_restore",
         "frmPrincipal/frmPrincipal.on_show": "form_show",
@@ -372,6 +374,10 @@
           "hash": "v2:73b9ee2258c714fd",
           "seen": 1
         },
+        "frmPrincipal.form_close_query": {
+          "hash": "v2:8146a2860ad00a08",
+          "seen": 1
+        },
         "frmPrincipal.form_minimize": {
           "hash": "v2:b545ac22f8df3f14",
           "seen": 1
@@ -381,16 +387,16 @@
           "seen": 1
         },
         "frmPrincipal.form_show": {
-          "hash": "v2:32dc031c9fdd9fb3",
-          "seen": 3
+          "hash": "v2:6704a1bfbd10ca5e",
+          "seen": 4
         },
         "frmPrincipal.trayIcone_click": {
           "hash": "v2:4fedda58207ba6fe",
           "seen": 2
         },
         "frmPrincipal.trayIcone_menu": {
-          "hash": "v2:9063e44495290519",
-          "seen": 2
+          "hash": "v2:71a25a27067ba51f",
+          "seen": 3
         },
         "frmServidor.btnSalvar_click": {
           "hash": "v2:218e80b97fe4d1d0",
@@ -566,6 +572,7 @@
     "mniDesafixar",
     "mniDesarquivar",
     "mniFixar",
+    "ntfBandeja",
     "ntfSessao",
     "pmnConversa",
     "pnlAdicionar",

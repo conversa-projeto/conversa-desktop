@@ -74,6 +74,27 @@ pub fn texto_do_contador(pendentes: i64) -> Option<String> {
     }
 }
 
+/// A dica do ícone da bandeja (DSK-03, TODO 2.19): o nome do app e, com mensagens não lidas,
+/// quantas (o texto é o do `ligacao`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DicaDaBandeja {
+    /// "Conversa": nenhuma não lida.
+    SoONome,
+    /// "Conversa — 1 mensagem não lida".
+    UmaNaoLida,
+    /// "Conversa — N mensagens não lidas".
+    NaoLidas(i64),
+}
+
+/// A dica para o total de `nao_lidas` (o `total_de_nao_lidas` do modelo, sem as arquivadas).
+pub fn dica_da_bandeja(nao_lidas: i64) -> DicaDaBandeja {
+    match nao_lidas {
+        ..=0 => DicaDaBandeja::SoONome,
+        1 => DicaDaBandeja::UmaNaoLida,
+        _ => DicaDaBandeja::NaoLidas(nao_lidas),
+    }
+}
+
 /// A hora de `momento` no `fuso` local, como "14:05" (o aviso do vencimento da sessão, 2.4). O
 /// servidor manda UTC; o fuso local é só da tela.
 pub fn hora_local(momento: OffsetDateTime, fuso: UtcOffset) -> String {
@@ -157,6 +178,15 @@ mod testes {
         assert_eq!(texto_do_contador(1).as_deref(), Some("1"));
         assert_eq!(texto_do_contador(99).as_deref(), Some("99"));
         assert_eq!(texto_do_contador(100).as_deref(), Some("99+"));
+    }
+
+    #[test]
+    fn a_dica_da_bandeja_diz_quantas_nao_lidas() {
+        assert_eq!(dica_da_bandeja(0), DicaDaBandeja::SoONome);
+        assert_eq!(dica_da_bandeja(-1), DicaDaBandeja::SoONome);
+        assert_eq!(dica_da_bandeja(1), DicaDaBandeja::UmaNaoLida);
+        assert_eq!(dica_da_bandeja(2), DicaDaBandeja::NaoLidas(2));
+        assert_eq!(dica_da_bandeja(250), DicaDaBandeja::NaoLidas(250));
     }
 
     #[test]

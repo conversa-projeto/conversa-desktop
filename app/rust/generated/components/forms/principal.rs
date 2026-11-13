@@ -6,6 +6,7 @@ pub struct FrmPrincipal {
     pub form: Form,
     pub trayIcone: TrayIcon,
     pub ntfSessao: Notification,
+    pub ntfBandeja: Notification,
     pub pnlSemTempoReal: Panel,
     pub btnTentarAgora: Button,
     pub lytSemTempoReal: Layout,
@@ -48,6 +49,7 @@ pub struct FrmPrincipalComponents {
     pub form: Form,
     pub trayIcone: TrayIcon,
     pub ntfSessao: Notification,
+    pub ntfBandeja: Notification,
     pub pnlSemTempoReal: Panel,
     pub btnTentarAgora: Button,
     pub lytSemTempoReal: Layout,
@@ -98,6 +100,7 @@ impl FrmPrincipal {
             form: Form { id: root },
             trayIcone: TrayIcon { id: handles::resolve(ui, root, "trayIcone", "TrayIcon", &mut problems) },
             ntfSessao: Notification { id: handles::resolve(ui, root, "ntfSessao", "Notification", &mut problems) },
+            ntfBandeja: Notification { id: handles::resolve(ui, root, "ntfBandeja", "Notification", &mut problems) },
             pnlSemTempoReal: Panel { id: handles::resolve(ui, root, "pnlSemTempoReal", "Panel", &mut problems) },
             btnTentarAgora: Button { id: handles::resolve(ui, root, "btnTentarAgora", "Button", &mut problems) },
             lytSemTempoReal: Layout { id: handles::resolve(ui, root, "lytSemTempoReal", "Layout", &mut problems) },
@@ -139,6 +142,7 @@ impl FrmPrincipal {
             form: instance.form,
             trayIcone: instance.trayIcone,
             ntfSessao: instance.ntfSessao,
+            ntfBandeja: instance.ntfBandeja,
             pnlSemTempoReal: instance.pnlSemTempoReal,
             btnTentarAgora: instance.btnTentarAgora,
             lytSemTempoReal: instance.lytSemTempoReal,
@@ -327,6 +331,7 @@ impl FrmPrincipal {
     pub fn find_notification(&self, name: &str) -> Option<Notification> {
         match name {
             "ntfSessao" => Some(self.ntfSessao),
+            "ntfBandeja" => Some(self.ntfBandeja),
             _ => None,
         }
     }

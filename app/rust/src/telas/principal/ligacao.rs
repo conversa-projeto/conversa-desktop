@@ -5,10 +5,11 @@
 
 use aylis::prelude::*;
 use conversa_dados::Nucleo;
+use conversa_modelo::aviso::total_de_nao_lidas;
 use conversa_modelo::presenca::EstadoPresenca;
 use time::OffsetDateTime;
 
-use super::{Secao, hora_local, texto_do_contador};
+use super::{DicaDaBandeja, Secao, dica_da_bandeja, hora_local, texto_do_contador};
 use crate::generated::{Button, FrmConversas, FrmLogin, FrmPrincipal, FrmPrincipalComponents};
 use crate::telas::Ponte;
 
@@ -170,8 +171,9 @@ pub fn no_login(ui: &Ui) -> bool {
 
 /// A janela `principal` segue a sessão do núcleo (2.4): o fim dela (o 401, o vencimento, o "Sair
 /// da conta") volta ao login, com o aviso da que expirou, e o vencimento perto avisa pela
-/// notificação. O socket fora do ar mostra a faixa (2.18). Com a sincronização, o meu avatar segue
-/// a minha presença (2.15). A ponte fica no `Data` do form.
+/// notificação. O socket fora do ar mostra a faixa (2.18). A dica da bandeja segue as não lidas
+/// (2.19). Com a sincronização, o meu avatar segue a minha presença (2.15). A ponte fica no `Data`
+/// do form.
 pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Ponte {
     let mut ponte = Ponte::new(ui, principal, nucleo.rt().clone());
     ponte.estado(nucleo.sessao().assinar(), |ui, sessao| {
@@ -179,6 +181,10 @@ pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Pont
     });
     ponte.estado(nucleo.vencimento(), avisar_o_vencimento);
     ponte.estado(nucleo.conexao().sem_tempo_real().assinar(), mostrar_a_faixa);
+    // O fim da sessão esvazia a lista, e a dica volta a ser só o nome.
+    ponte.estado(nucleo.conversas().assinar(), |ui, conversas| {
+        mostrar_a_dica_da_bandeja(ui, total_de_nao_lidas(&conversas))
+    });
     if let Some(sync) = nucleo.sincronizacao() {
         // A sessão nova começa com a presença vazia (o fim da outra a limpa), e o meu 60 muda o
         // mapa: o usuário lido a cada mudança basta.
@@ -258,12 +264,50 @@ pub fn mostrar_atividades(ui: &mut Ui, pendentes: i64) {
 }
 
 /// Traz a janela principal para a frente: abre se não estiver aberta e mostra a escondida (na
-/// bandeja) ou minimizada (`WindowCommand::Show`, que também a passa à frente). É o "Abrir
-/// Conversa" da bandeja e o pedido de outra instância (TODO 1.17).
+/// bandeja) ou minimizada (`WindowCommand::Show`, que também a passa à frente). É o clique e o
+/// "Abrir Conversa" da bandeja e o pedido de outra instância (TODO 1.17). À mostra, a lista volta
+/// a vir de 2 em 2 min e a minha presença, ativa (2.16).
 pub fn trazer_para_frente(ui: &mut Ui, principal: ComponentId) {
     // Já aberto, o `show` só sobe o form na pilha do Aylis.
     let _ = ui.show(principal);
     ui.window_command(principal, WindowCommand::Show);
+    if let Some(nucleo) = crate::telas::nucleo(ui) {
+        nucleo.definir_janela_visivel(true);
+    }
+}
+
+/// O X (ou o Alt+F4) escondeu a janela na bandeja (2.19, DSK-04): a janela some, e o app, a
+/// bandeja e o socket seguem (o socket dentro da regra D14). Escondida, a minha presença vai
+/// inativa, como na minimizada (2.16). Na primeira vez, o aviso de onde o Conversa ficou
+/// (`ntfBandeja`, a notificação do Windows).
+pub fn esconder_na_bandeja(ui: &mut Ui, principal: ComponentId, nucleo: &Nucleo) {
+    ui.window_command(principal, WindowCommand::Hide);
+    nucleo.definir_janela_visivel(false);
+    tracing::info!("o X escondeu a janela na bandeja");
+    if !nucleo.primeira_vez_na_bandeja() {
+        return;
+    }
+    let Some(c) = FrmPrincipal::components(ui) else {
+        return;
+    };
+    if let Err(erro) = aylis::controls::Notification::show(ui, c.ntfBandeja.id) {
+        tracing::warn!(%erro, "o aviso da bandeja não apareceu");
+    }
+}
+
+/// A dica do ícone da bandeja com as não lidas (DSK-03): o núcleo conta, sem as arquivadas.
+fn mostrar_a_dica_da_bandeja(ui: &mut Ui, nao_lidas: i64) {
+    let Some(c) = FrmPrincipal::components(ui) else {
+        return;
+    };
+    let dica = match dica_da_bandeja(nao_lidas) {
+        DicaDaBandeja::SoONome => aylis::tr("Conversa"),
+        DicaDaBandeja::UmaNaoLida => aylis::tr("Conversa — 1 mensagem não lida"),
+        DicaDaBandeja::NaoLidas(quantas) => {
+            aylis::tr_with("Conversa — {0} mensagens não lidas", &[&quantas.to_string()])
+        }
+    };
+    c.trayIcone.set_hint(ui, dica);
 }
 
 /// Outra instância do Conversa foi aberta nesta sessão do Windows e repassou os `argumentos`

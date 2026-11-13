@@ -33,6 +33,12 @@ pub struct Preferencias {
     pub sugestoes_ia: bool,
     /// As sugestões de pasta da IA que a pessoa ignorou (CON-18), por `"usuario:conversa"`.
     pub sugestoes_ignoradas: BTreeMap<String, Vec<i64>>,
+    /// O X (e o Alt+F4) da janela principal esconde na bandeja em vez de fechar o app (DSK-04,
+    /// TODO 2.19): ligado até a pessoa desligar (a escolha fica nas Configurações, Etapa 8).
+    pub fechar_para_a_bandeja: bool,
+    /// O aviso de que o Conversa continua aberto na bandeja já apareceu (na primeira vez que o X
+    /// escondeu a janela).
+    pub aviso_da_bandeja_visto: bool,
     #[serde(flatten)]
     pub outras: Map<String, Value>,
 }
@@ -47,6 +53,8 @@ impl Default for Preferencias {
             config_chamada: None,
             sugestoes_ia: true,
             sugestoes_ignoradas: BTreeMap::new(),
+            fechar_para_a_bandeja: true,
+            aviso_da_bandeja_visto: false,
             outras: Map::new(),
         }
     }

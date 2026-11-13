@@ -1,4 +1,5 @@
 use std::fmt;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use conversa_banco::Banco;
@@ -169,6 +170,9 @@ struct Interno {
     encerramento: Encerramento,
     /// O `exp` do token quando falta pouco para ele (o aviso da 2.4).
     vencimento: Arc<Estado<Option<OffsetDateTime>>>,
+    /// O aviso da bandeja já saiu nesta abertura (2.19): a marca nas preferências é gravada fora da
+    /// thread da tela, e o segundo X antes de ela chegar ao disco não avisa de novo.
+    aviso_da_bandeja: AtomicBool,
     /// A tarefa que reage aos eventos do sistema (1.18), se alguém os ligou.
     sistema: Mutex<Option<JoinHandle<()>>>,
     /// As tarefas que vivem com o núcleo: o fim pelo 401 e pelo vencimento (2.4), o ciclo da
@@ -324,6 +328,7 @@ impl Nucleo {
                 conexao,
                 encerramento,
                 vencimento,
+                aviso_da_bandeja: AtomicBool::new(false),
                 sistema: Mutex::new(None),
                 tarefas,
             }),
@@ -411,10 +416,44 @@ impl Nucleo {
         &self.interno.uso
     }
 
-    /// Quando o socket fica ligado: a sessão e a regra D14 (2.17); o `fechado_pela_regra` dela é
-    /// da faixa "sem conexão em tempo real" (2.18).
+    /// Quando o socket fica ligado: a sessão e a regra D14 (2.17), e a faixa "sem conexão em tempo
+    /// real" com o "Tentar agora" (2.18).
     pub fn conexao(&self) -> &ConexaoTempoReal {
         &self.interno.conexao
+    }
+
+    /// O X (e o Alt+F4) da janela principal esconde na bandeja em vez de fechar o app (DSK-04,
+    /// 2.19): a escolha da pessoa, ligada até ela desligar (Configurações, Etapa 8). Sem as
+    /// preferências, ligada.
+    pub fn fechar_para_a_bandeja(&self) -> bool {
+        self.interno
+            .config
+            .preferencias
+            .as_ref()
+            .is_none_or(|p| p.ler().fechar_para_a_bandeja)
+    }
+
+    /// A primeira vez que o X esconde a janela (2.19): `true` uma vez só, para o aviso de que o
+    /// Conversa continua na bandeja. A marca vai às preferências fora da thread da tela; sem elas,
+    /// o aviso sai uma vez por abertura.
+    pub fn primeira_vez_na_bandeja(&self) -> bool {
+        let interno = &self.interno;
+        let visto = interno
+            .config
+            .preferencias
+            .as_ref()
+            .is_some_and(|p| p.ler().aviso_da_bandeja_visto);
+        if visto || interno.aviso_da_bandeja.swap(true, Ordering::SeqCst) {
+            return false;
+        }
+        if let Some(preferencias) = interno.config.preferencias.clone() {
+            interno.rt.spawn_blocking(move || {
+                if let Err(erro) = preferencias.alterar(|p| p.aviso_da_bandeja_visto = true) {
+                    tracing::warn!(%erro, "o aviso da bandeja não foi guardado: ele volta na próxima abertura");
+                }
+            });
+        }
+        true
     }
 
     /// Há chamada (`true`): o socket fica aberto mesmo com a pessoa longe, a sessão bloqueada ou o

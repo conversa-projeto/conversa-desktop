@@ -19,7 +19,9 @@
 //! Aqui ficam só o `Data` e os handlers; o resto da tela está em `crate::telas::principal` (as
 //! regras) e no `ligacao` dela (o que mexe nos componentes).
 //!
-//! A bandeja (TODO 0.5): o que ela faz de verdade (fechar para a bandeja, contador) é a 2.19.
+//! A bandeja (TODO 0.5, 2.19): o clique e o "Abrir Conversa" trazem a janela, a dica diz quantas
+//! não lidas, e o X (e o Alt+F4) esconde a janela nela, com o aviso na primeira vez (DSK-04, a
+//! escolha da pessoa nas preferências). Só o "Sair do Conversa" fecha o app.
 
 #[allow(unused_imports)]
 use aylis::prelude::*;
@@ -36,6 +38,18 @@ pub struct Data {
     assistente_visto: bool,
     /// A sessão e o vencimento do núcleo na janela (2.4): o fim da sessão volta ao login.
     ponte: Option<Ponte>,
+    /// O app está fechando de verdade (o "Sair do Conversa", o assistente fechado sem salvar): o
+    /// `on_close_query` deixa a janela fechar em vez de escondê-la na bandeja (2.19).
+    saindo: bool,
+}
+
+/// Fecha o app de verdade: o `on_close_query` deixa passar, e fechar o form principal encerra o
+/// aplicativo (`Ui::close`); o `main` derruba o núcleo e o socket depois.
+fn sair_do_app(ui: &mut Ui, principal: ComponentId) {
+    if let Some(form) = FrmPrincipal::get_mut(ui) {
+        form.data.saindo = true;
+    }
+    ui.close(principal);
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -46,17 +60,39 @@ impl FrmPrincipal {
         ligacao::trazer_para_frente(ui, self.form.id);
     }
 
-    /// Menu da bandeja: "Abrir Conversa" traz a janela; "Sair do Conversa" fecha o app.
+    /// Menu da bandeja: "Abrir Conversa" traz a janela; "Sair do Conversa" fecha o app (≠ o X, que
+    /// esconde na bandeja).
     pub fn trayIcone_menu(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
         let EventArgs::Text(item) = args else { return };
         match item.as_str() {
             MENU_ABRIR => ligacao::trazer_para_frente(ui, self.form.id),
-            // Fechar o form principal encerra o aplicativo (`Ui::close`).
             MENU_SAIR => {
+                tracing::info!("o \"Sair do Conversa\" da bandeja fecha o app");
+                // Dentro de um handler deste form, o `get_mut` do `sair_do_app` não alcança a
+                // instância: a marca vai aqui. O `on_close_query` roda logo depois deste handler.
+                self.data.saindo = true;
                 ui.close(self.form.id);
             }
             _ => {}
         }
+    }
+
+    /// O X da janela (e o Alt+F4, que chega como o X): com o "fechar para a bandeja" ligado (o
+    /// padrão, DSK-04), a janela some na bandeja e o app segue aberto, com o socket dentro da regra
+    /// D14; na primeira vez, o aviso de onde ele ficou. Desligado, ou saindo de verdade, fecha.
+    pub fn form_close_query(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if self.data.saindo {
+            return;
+        }
+        let Some(nucleo) = telas::nucleo(ui) else {
+            return; // os testes de tela sem o núcleo: fecha
+        };
+        if !nucleo.fechar_para_a_bandeja() {
+            tracing::info!("o X fecha o app (o fechar para a bandeja está desligado)");
+            return;
+        }
+        ui.cancel_close();
+        ligacao::esconder_na_bandeja(ui, self.form.id, &nucleo);
     }
 
     /// Ao mostrar a janela pela primeira vez: sem servidor salvo, o assistente do servidor
@@ -83,7 +119,7 @@ impl FrmPrincipal {
                 ligacao::mostrar_entrada(ui);
             } else {
                 tracing::info!("o assistente do servidor fechou sem salvar: o app fecha");
-                ui.close(principal);
+                sair_do_app(ui, principal);
             }
         });
         if let Err(erro) = aberto {

@@ -627,6 +627,13 @@
   - **Fazer:** menu da bandeja "Abrir Conversa", "Não perturbe" (FC-614), "Sair do Conversa"; clique simples abre; dica com o número de não lidas; o X fecha para a bandeja (configurável, aviso na primeira vez) pelo `on_close_query`; Alt+F4 = X; "Sair do Conversa" encerra o processo e tira o ícone; o ícone volta se o Explorer reiniciar (conferir no `TrayIcon` do Iron; senão `TaskbarCreated`).
   - **Aceite:** sair pelo menu encerra o processo e o ícone some; reiniciar o Explorer não perde o ícone; X esconde e mantém o socket (dentro da regra D14).
   - **Ref.:** doc 07 §3.9; doc 04 §3.5; FMX #27; FMX FC-215.
+  - **Como ficou (2026-11-13, registro `2026-11-13-07`):**
+    - **O X e o Alt+F4** chegam ao `on_close_query` do `frmPrincipal` (o `CloseRequested` do Aylis chama o `Ui::close`). Com o `fechar_para_a_bandeja` das preferências ligado (o padrão; a escolha fica nas Configurações, FC-804), o handler cancela o fechamento e esconde a janela (`WindowCommand::Hide`): o app, a bandeja e o socket seguem (o socket dentro da regra D14), e a presença vai inativa, como na minimizada. Na primeira vez, a notificação do Windows `ntfBandeja` diz onde o Conversa ficou, e o `aviso_da_bandeja_visto` vai às preferências fora da thread da tela (`Nucleo::primeira_vez_na_bandeja`).
+    - **"Sair do Conversa"** (e o assistente do servidor fechado sem salvar) marca o `saindo` do form antes de fechar: o `on_close_query` deixa passar, fechar o principal encerra o app, e o `Drop` do `tray-icon` tira o ícone. O clique e o "Abrir Conversa" trazem a janela e a marcam à mostra.
+    - **A dica do ícone** segue a lista: "Conversa", "Conversa — 1 mensagem não lida" ou "Conversa — N mensagens não lidas" (o `total_de_nao_lidas`, sem as arquivadas). O selo no ícone vem com o contador da barra de tarefas (FC-616, TODO 5.6).
+    - **O Explorer que reinicia:** o `tray-icon` 0.25.1 que o Aylis usa já trata o `TaskbarCreated` (tira e registra o ícone de novo); falta só ver na máquina (⚠️ 👤).
+    - **"Não perturbe":** o item entra no menu com o FC-614 (Etapa 5); o menu do `TrayIcon` não tem item desabilitado.
+    - **Testes:** 4 do núcleo (`crates/conversa-dados/tests/bandeja.rs`), 3 do app sem janela com a notificação falsa (`app/rust/tests/bandeja.rs`) e a regra da dica (`telas/principal`); as provocações estão no registro.
 
 - [ ] **FC-814 · Permissões de uso** (GER-09) — P1 · F1 · `conversa-modelo`, `conversa-dados`, `app/` · depende de: FC-200; S28
   - **Fazer:** `GET /usuario/permissoes` no início da sessão; esconder ou travar cada ação que a pessoa não pode, em cada tela que nascer depois desta; 403 da rota → a mensagem do servidor, sem quebrar; no perfil, mandar só as chaves que mudaram.
