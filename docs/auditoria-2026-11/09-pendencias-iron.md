@@ -34,7 +34,7 @@
 |---|---|---|---|---|---|
 | IR-01 🆕 feita na worktree, sem commit (`2026-11-13-16`) | `VirtualList` para chat: ancorar no fim, carregar no topo mantendo a posição, rolar até item com deslocamento, refazer alturas de um trecho, barra de rolagem | **P0** | `iron-controls-base` (`recycler.rs`) | 3 (mensagens) | nenhum bom (o `ChatView` é só texto e O(n)) |
 | IR-02 | Medir a altura de um item pelo próprio modelo (fora da tela) | P1 | `iron-controls-base`, `iron-core` | 3 | o app calcula com `measure_text_wrapped` |
-| IR-03 | Texto rico **selecionável** com altura automática e trechos clicáveis (link, menção, código em linha), para as bolhas; `Markdown` com `auto_size` | **P0** | `iron-controls-base`, `iron-markdown` | 3 | `Label` sem seleção + "Copiar texto" no menu |
+| IR-03 🆕 feita na worktree, sem commit (`2026-11-13-17`) | Texto rico **selecionável** com altura automática e trechos clicáveis (link, menção, código em linha), para as bolhas; `Markdown` com `auto_size` | **P0** | `iron-controls-base`, `iron-markdown` | 3 | `Label` sem seleção + "Copiar texto" no menu |
 | IR-04 | Área de transferência com **imagem**, **arquivos** e HTML (ler e gravar) + evento de colar no `Memo` | **P0** | `iron-core` (`platform.rs`), `iron-platform-winit` | 4 (anexos) | nenhum (só soltar arquivos) |
 | IR-05 | IME com composição no campo e posição da janela do IME | P2 | `iron-platform-winit`, `iron-controls-base` | — | só o texto final |
 | IR-06 | `Memo` de chat: altura automática até um máximo, `submit_on_enter` (Shift+Enter quebra), sugestões ancoradas no cursor (menção `@`) | P1 | `iron-controls-base` (`memo.rs`) | 3, 7 | `on_key_down` + `suppress_key`; altura calculada no `on_change` |
@@ -94,6 +94,7 @@
 - **O que o Conversa precisa:** texto com quebra, negrito/itálico/riscado/código em linha, links clicáveis (`on_link`), menções destacadas e clicáveis (`@Nome` → perfil), destaque de pesquisa, seleção com o mouse e Ctrl+C, altura pelo conteúdo, e o `Markdown` completo (código com realce, tabelas) na mesma bolha.
 - **Proposta:** `auto_size` e `selectable` no `Markdown` (ou um `RichText` só de leitura), trechos com estilo do tema (`mention`, `highlight`) e evento `on_span_click` (tipo + valor).
 - **Pronto quando:** teste de selecionar e copiar; altura igual em Direct2D e Skia (`partial_paint`).
+- 🆕 **Feita na `aylis-conversa` em 2026-11-13, sem commit** (o commit espera a autorização do responsável; registro `2026-11-13-17`), no próprio `Markdown` (sem `RichText` novo): o `auto_size` dá a altura do texto, medida como a pintura mede; `selectable` (desligada, sem seleção e sem foco; os links continuam); `spans: "mention"` faz do link `[@Ana](mention:42)` um trecho sem sublinhado, com o estilo `Markdown.mention` do tema, e o clique vai ao evento `on_span_click` com o endereço inteiro (o tipo e o valor); `Markdown.link` e `Markdown.highlight` no tema; a variante do controle por cima (`Markdown.own.mention`: a bolha da própria mensagem); o foco saindo tira a seleção. Testes em `crates/aylis-markdown/tests/markdown.rs` (o de selecionar e copiar já existia) e `tests/text_height.rs` (a altura do layout igual à da pintura e a mesma no Skia e no DirectWrite, em cinco larguras).
 
 ### IR-04 · P0 · Área de transferência completa
 - **Problema:** só texto (`crates/iron-core/src/platform.rs:42-45`; arboard sem features).

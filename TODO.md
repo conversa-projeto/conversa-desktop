@@ -674,7 +674,7 @@
 
 ### 3.16 *Links* (FC-311, MSG-11)
 - [ ] Regras de `parseLinks` (pontuação, `www.`) em `conversa-modelo` (W `utils/formatters.ts`; K `core/model` `Texto.kt` + `TextoTest.kt`)
-- [ ] Abrir no navegador padrão (`AppLink.open_url`) **só `http`/`https`**, pelo `on_span_click` da IR-03
+- [ ] Abrir no navegador padrão (`AppLink.open_url`) **só `http`/`https`**, pelo `on_link` do `Markdown` (🆕 a IR-03 deixou o `on_span_click` para as menções, `mention:id`; registro `2026-11-13-17`)
 - [ ] **Teste:** testes portados das regras; `javascript:` não abre
 
 ### 3.17 Digitando e gravando (FC-312, ENV-15, ENV-16)
