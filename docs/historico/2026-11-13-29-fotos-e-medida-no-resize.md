@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.3 (a altura das bolhas acompanha a largura da lista; os avisos "lstMensagens adiado" do teste da rolagem; as fotos das telas); FC-301
 - **Branch:** `iron`
-- **Commits:** (preencher) (o código, o teste e este registro); as marcas no `TODO.md` e este campo no seguinte
+- **Commits:** `c1234c0` (o código, o teste e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 O responsável pediu as fotos das telas do chat. Elas saíram de um teste sem janela, com a janela real do app (o form do chat, o tema e o renderizador), e mostraram um defeito que os testes não viam: depois de a lista mudar de largura, algumas linhas ficavam mais altas que a bolha, com um vão embaixo (ou mais baixas, cortando a de baixo).
