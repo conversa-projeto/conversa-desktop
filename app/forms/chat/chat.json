@@ -256,6 +256,7 @@
             "scroll_bar": true,
             "on_bind": "lstMensagens_bind",
             "on_load_previous": "lstMensagens_load_previous",
+            "on_resize": "lstMensagens_resize",
             "children": [
               {
                 "class": "Panel",

@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 use aylis::controls::VirtualList;
 use aylis::core::pages::{Op, RecordingCanvas};
 use aylis::core::{ComponentId, PointF, PointerEvent, RectF, TextMode, Ui, WheelEvent};
-use conversa::generated::{FrmChatComponents, Label, Panel};
+use conversa::generated::{FrmChatComponents, FrmPrincipal, Label, Panel};
 use conversa::telas::chat::ligacao as chat;
 use conversa_banco::Banco;
 use conversa_dados::{ConfigDoNucleo, Nucleo, PAGINA, RECENTES};
@@ -310,6 +310,29 @@ fn abrir_traz_as_recentes_no_fim_e_rolar_ate_o_comeco_nao_pula() {
         comprida.width <= fim.width * 0.75 + 1.0 && comprida.width > fim.width * 0.6,
         "a comprida vai até 75% da largura: {comprida:?}"
     );
+    // A janela mais estreita e de volta: a bolha acompanha a largura da lista (a largura dela é
+    // do `on_bind`, que a lista chama de novo quando as linhas mudam de largura).
+    let janela = FrmPrincipal::components(ui).expect("principal").form;
+    let largura = janela.width(ui);
+    for nova in [largura - 300.0, largura] {
+        janela.set_width(ui, nova);
+        ui.invalidate();
+        let dentro = |ui: &Ui| {
+            let Some(l) = ui.absolute_rect(lista) else {
+                return false;
+            };
+            VirtualList::visible(ui, lista).contains(&i994)
+                && VirtualList::part(ui, lista, i994, c.pnlBolhaPropria.id)
+                    .and_then(|p| ui.absolute_rect(p))
+                    .is_some_and(|b| b.width <= l.width * 0.75 + 1.0 && b.width > l.width * 0.6)
+        };
+        assert!(
+            esperar(ui, dentro),
+            "com a janela de {nova}: a comprida {:?} na lista {:?}",
+            VirtualList::part(ui, lista, i994, c.pnlBolhaPropria.id).and_then(|p| ui.absolute_rect(p)),
+            ui.absolute_rect(lista)
+        );
+    }
 
     // Rolar até o começo: a roda sobe; entre uma volta e outra, a mensagem do topo não sai do
     // pixel dela (as anteriores entram por cima, e as bolhas novas são medidas).

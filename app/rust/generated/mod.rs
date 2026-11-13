@@ -383,6 +383,10 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmChat::lstMensagens_load_previous),
     );
     ui.register_handler(
+        "frmChat.lstMensagens_resize",
+        aylis::prelude::instances::form_handler(FrmChat::lstMensagens_resize),
+    );
+    ui.register_handler(
         "frmChat.btnAnteriores_click",
         aylis::prelude::instances::form_handler(FrmChat::btnAnteriores_click),
     );

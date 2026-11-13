@@ -22,6 +22,9 @@ pub struct Data {
     pub(crate) mensagens: ListaDeMensagens,
     /// A conta da sessão (as minhas ficam à direita).
     pub(crate) eu: i64,
+    /// A largura das linhas da lista quando as bolhas foram preenchidas (a largura da bolha é
+    /// calculada nela).
+    pub(crate) largura_das_linhas: f32,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -78,6 +81,21 @@ impl FrmChat {
         if let Some(tela) = &self.data.tela {
             tela.vm.carregar_anteriores();
         }
+    }
+
+    /// A lista mudou de tamanho (a janela, o painel do grupo, o primeiro layout). Com outra
+    /// largura, as linhas são preenchidas de novo: a largura da bolha vem do `on_bind`, e a lista
+    /// só mede de novo, sem chamá-lo. O primeiro item à vista fica no mesmo pixel.
+    pub fn lstMensagens_resize(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        let Some(c) = FrmChat::components_of(ui, self.form.id) else {
+            return;
+        };
+        let largura = aylis::controls::VirtualList::item_extent(ui, c.lstMensagens.id);
+        if (largura - self.data.largura_das_linhas).abs() < 0.5 {
+            return;
+        }
+        self.data.largura_das_linhas = largura;
+        aylis::controls::VirtualList::refresh(ui, c.lstMensagens.id);
     }
 
     /// O "Tentar de novo" da pílula: as anteriores que não vieram.

@@ -11,6 +11,7 @@
     "frmChat.btnParticipantes_click": 1,
     "frmChat.lstMensagens_bind": 1,
     "frmChat.lstMensagens_load_previous": 1,
+    "frmChat.lstMensagens_resize": 1,
     "frmChat.lytLinhaTitulo_resize": 1,
     "frmChat.pnlAvatar_click": 1,
     "frmComponentes.bnrAviso_close": 1,
@@ -100,6 +101,7 @@
         "frmChat/btnParticipantes.on_click": "btnParticipantes_click",
         "frmChat/lstMensagens.on_bind": "lstMensagens_bind",
         "frmChat/lstMensagens.on_load_previous": "lstMensagens_load_previous",
+        "frmChat/lstMensagens.on_resize": "lstMensagens_resize",
         "frmChat/lytLinhaTitulo.on_resize": "lytLinhaTitulo_resize",
         "frmChat/pnlAvatar.on_click": "pnlAvatar_click",
         "frmComponentes/bnrAviso.on_close": "bnrAviso_close",
@@ -220,6 +222,10 @@
         },
         "frmChat.lstMensagens_load_previous": {
           "hash": "v2:31146529d894eef8",
+          "seen": 1
+        },
+        "frmChat.lstMensagens_resize": {
+          "hash": "v2:9f1815c801e586c4",
           "seen": 1
         },
         "frmChat.lytLinhaTitulo_resize": {
