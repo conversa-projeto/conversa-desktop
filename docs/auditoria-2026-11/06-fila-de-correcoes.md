@@ -1530,6 +1530,10 @@
     - a ferramenta: a instrumentação do próprio rustc com o `llvm-profdata`/`llvm-cov` do LLVM 23 já instalado, pelo `ferramentas/cobertura.ps1` (nada foi instalado);
     - os testes do Kotlin da Etapa 1 portados (13 arquivos; o `MigracoesTest` espera a segunda versão do esquema, e o `PresencaRepositorioTest` e o `AtividadesRepositorioTest` são das Etapas 2 e 8);
     - cobertura do núcleo: **92,5%** das linhas (90,2% das regiões); a do gerenciador de chamadas começa na Etapa 6.
+  - **Como ficou na F1 (2026-11-13, registro `2026-11-13-15`):**
+    - os testes do Kotlin da Etapa 2 portados: 14 dos 15 arquivos da `reescrita` (`eeaa568`), com o que fica para depois: o digitando (3.17), a fila de envio (Etapa 3), o rascunho na lista (7.18), a imagem do grupo (FC-400) e as partes de Sistema e Acessos (Etapa 8). O "login sem token não guarda nada" ganhou o teste que faltava (`conversa-dados/tests/login.rs`);
+    - o 15º, o da barra de pesquisa do Android (`BarraConversasTest`), não se aplica: o desktop tem o campo do web, sempre à mostra;
+    - cobertura do núcleo: **93,9%** das linhas (92,1% das regiões), com 11 514 linhas medidas (eram 8 019 na F0).
 
 - [ ] **FC-953 · Registro do app e diagnóstico** — P0 · F0 (a tela, na F7, é P1) · `conversa-registro`, `app/` · depende de: FC-101
   - **Fazer:** `tracing` → arquivo diário em `%LOCALAPPDATA%\Conversa\registro\AAAA-MM-DD.log`, com rotação (o Kotlin guarda 7 dias, até 60 MB); **`Sigilo`**: redação de token, senha e conteúdo de mensagem por padrão; `ResumoDoErro` (classe, mensagem, causas); *panic* com pilha; o que entra: HTTP (tempos, status), tempo real (eventos sem conteúdo), sessão, sincronização, fila, notificações, chamadas e mídia (ICE, WHIP/WHEP), energia, rede e sessão do Windows. Tela "Registro do app" (últimas entradas, só avisos e erros, "Abrir pasta", "Copiar diagnóstico", apagar).
@@ -1541,6 +1545,13 @@
   - **Aceite:** lista de conferência por fase registrada no histórico, com os testes que a provam.
   - **Ref.:** doc 07 §8 item 2; CLAUDE.md "Segurança"; FMX FC-952.
   - **Como ficou na F0 (2026-11-10, registro `2026-11-10-08`):** a lista da F0 com os testes que a provam: o registro sem token, senha nem conteúdo; o certificado sempre validado; só o token, com a DPAPI, e nenhuma função que receba a senha; as entradas de fora validadas (o `WM_COPYDATA` e os avisos do sistema); o `cargo deny` limpo. O identificador validado (FC-403), o Mark-of-the-Web (FC-407), a captura só por ação explícita e a DLL da libwebrtc entram nas Etapas 4 e 6.
+  - **Como ficou na F1 (2026-11-13, registro `2026-11-13-15`):** a lista da F1 com os testes que a provam:
+    - a senha fora do registro e do disco, no login e no cadastro, aceitos e recusados;
+    - o 401 fecha o socket antes de o erro voltar, acaba com a sessão e apaga os dados da conta;
+    - o "Sair da conta" apaga tudo menos o `dispositivo_id`, e a resposta que estava no ar não traz nada de volta: a geração do banco, achada e corrigida neste fecho (registro `2026-11-13-14`, `f2e71ab`);
+    - só a conversa aberta no WS 63, e `null` com a janela minimizada ou a sessão bloqueada;
+    - o login sem token não guarda nada;
+    - as da F0 continuam no `verificar.ps1`, e o `cargo deny` limpo.
 
 - [ ] **FC-951 · Acessibilidade** (WIN-22) — P0 · F2–F6 (as telas da F7 entram como P1) · `app/` · depende de: FC-104; IR-26
   - **Fazer:** componentes focáveis, Tab/Shift+Tab, foco visível, nome acessível em todo ícone, contraste AA, conferência com o Narrador (IR-26).

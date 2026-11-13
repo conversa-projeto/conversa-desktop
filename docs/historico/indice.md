@@ -87,6 +87,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-13 · [Etapa 2.28: os contatos pelo WS 66, com a segunda leitura](2026-11-13-12-contatos-pelo-ws-66.md) — o 66 relê os contatos na hora e de novo 1 s depois (S34: o aviso sai de dentro da transação), uma vez só por rajada e não se a sessão mudou; a releitura na reconexão e o `criado_em` já vinham da 1.15 e da 1.10
 - 2026-11-13 · [Etapa 2.30: ocultar a barra de navegação](2026-11-13-13-ocultar-a-barra.md) — "Ocultar menu" no pé da barra e a aba "Mostrar menu" no pé da borda esquerda (com o ponto das atividades pendentes), no form e no tema; a escolha nas preferências pelo núcleo, sobrevivendo a reabrir o app
 - 2026-11-13 · [A resposta no ar não volta depois do "Sair da conta"](2026-11-13-14-carga-depois-de-sair.md) — achado no fecho da Etapa 2: a resposta de um pedido no ar gravava depois do `apagar_tudo` e trazia de volta a lista, os contatos e as mensagens; agora o banco tem uma geração por conta, e a resposta só grava na geração em que foi pedida
+- 2026-11-13 · [Etapa 2.31: fecho da Etapa 2 (F1)](2026-11-13-15-fecho-da-etapa-2.md) — os testes do Kotlin da etapa portados (mais o do login sem token), cobertura do núcleo 93,9% das linhas, a lista de segurança da F1 com os testes, o doc 05 recontado e a entrega da F1 com evidência; os 👤 com o servidor de desenvolvimento e o web ficam abertos
 
 ## Mensagens (etapa 3)
 _(nada ainda)_

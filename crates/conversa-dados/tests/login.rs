@@ -235,6 +235,25 @@ async fn a_recusa_nao_guarda_nada() {
     assert_eq!(nucleo.autenticacao().ultimo_login(), None);
 }
 
+/// ≈ K "login sem token é resposta inválida e não salva nada" (fecho da Etapa 2, 2.31): o 200 com o
+/// token vazio ou sem ele não entra nem guarda nada.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_login_sem_o_token_nao_entra_nem_guarda_nada() {
+    let servidor = ServidorHttpFalso::subir().await;
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo(pasta.path(), &servidor);
+    servidor.responder(RespostaFalsa::json(200, r#"{"id":7,"nome":"Ana Souza","token":"  "}"#));
+    servidor.responder(RespostaFalsa::json(200, r#"{"id":7,"nome":"Ana Souza"}"#));
+    for caso in ["o token vazio", "sem o token"] {
+        let erro = nucleo.autenticacao().entrar("ana.souza", SENHA).await.expect_err(caso);
+        assert!(matches!(erro, ErroApi::RespostaInvalida { .. }), "{caso}: {erro:?}");
+        assert!(nucleo.sessao().atual().is_none(), "{caso}: sem sessão");
+        assert!(!pasta.path().join("sessao.dat").exists(), "{caso}: nada no cofre");
+        assert_eq!(nucleo.autenticacao().ultimo_login(), None, "{caso}: o login não fica");
+    }
+    assert_eq!(servidor.recebidas_em("POST", "/api/login").len(), 2);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn o_limite_de_tentativas_pede_para_aguardar() {
     let servidor = ServidorHttpFalso::subir().await;
