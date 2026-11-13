@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-217; TODO 2.23; CON-15, GER-07
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `fc18240` (o código, os testes e os docs); as marcas no `TODO.md` e este campo no commit seguinte
 
 ## Contexto
 É o 23º item da Etapa 2 (a 2.22 ficou com a 2.21, registro `2026-11-13-09`). O emoji do grupo já aparecia no lugar da inicial na lista (2.6) e no painel do grupo (2.14), e o WS 40 já trazia o que o outro lado mudasse (2.7); faltava escolher e tirar. O servidor troca a imagem e o emoji pelo mesmo `PATCH /conversa {id, avatar_anexo_id, emoji}`: um tira o outro, e os dois `null` tiram tudo (doc 01).

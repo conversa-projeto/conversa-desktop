@@ -527,10 +527,10 @@
 - [ ] **Teste:** com o B parado 30 s no web, o cabeçalho do A mostra "nesta conversa · visto por último hoje às HH:MM" ⛔ o cabeçalho do chat é da Etapa 3: fazer no fecho da Etapa 3
 
 ### 2.23 Imagem ou emoji do grupo (FC-217, CON-15, GER-07)
-- [ ] Mostrar `emoji`/`avatar_url` do grupo em todos os avatares (K `core/data` `AvatarDoGrupo.kt`)
-- [ ] Editar nos dados do grupo e ao criar: "Emoji" e "Remover"; `PATCH /conversa {id, avatar_anexo_id, emoji}` (um tira o outro) (K `feature/conversas` `EscolhaAvatarGrupo.kt`)
+- [x] Mostrar `emoji`/`avatar_url` do grupo em todos os avatares (K `core/data` `AvatarDoGrupo.kt`) ✔ fc18240: o emoji na lista (2.6), no painel do grupo (2.14) e agora no "Criar grupo"; a foto (`avatar_url`) entra com os downloads da Etapa 4, como a das outras listas (2.6)
+- [x] Editar nos dados do grupo e ao criar: "Emoji" e "Remover"; `PATCH /conversa {id, avatar_anexo_id, emoji}` (um tira o outro) (K `feature/conversas` `EscolhaAvatarGrupo.kt`) ✔ fc18240: o `alterar_avatar_do_grupo` e o avatar da criação (depois dos membros, também no "Tentar de novo"); no painel, vai na hora, com "Salvando..."; o seletor é o `EmojiPicker` do Aylis
 - [ ] "Imagem" com recorte 256 px JPEG; só anexo próprio e concluído (S19) ⛔ precisa do envio de anexo (FC-400, Etapa 4): voltar aqui na Etapa 4
-- [ ] **Teste:** trocar no desktop aparece no web (e o WS 40 atualiza o outro lado) — o emoji agora; a imagem ⛔ com o FC-400
+- [ ] **Teste:** trocar no desktop aparece no web (e o WS 40 atualiza o outro lado) — o emoji com o *fake* ✔ fc18240 (`conversa-dados/tests/criar_grupo.rs` e `dados_do_grupo.rs`; `app/rust/tests/criar_grupo.rs` e `dados_do_grupo.rs`, sem janela; 44 provocações pegas); 👤 falta conferir com o web no servidor de desenvolvimento (no fecho da Etapa 2, 2.31); a imagem ⛔ com o FC-400
 
 ### 2.24 Seção "Chamadas (N)" na lista (FC-218, CON-01)
 - [x] Conversas `chamada:true` não fixadas nem arquivadas, recolhível, antes de "Arquivadas"; com termo no filtro, tudo junto (K `core/model` `ListaConversas.kt`) ✔ c4d03c8 (feito com a 2.6): `separar_secoes` e o cabeçalho no form; o "com termo, tudo junto" entra com o filtro (2.9)
