@@ -33,7 +33,7 @@
 | # | Pendência | Prioridade | Crate(s) do Iron | Bloqueia (etapa do TODO) | Contorno no app enquanto não existe |
 |---|---|---|---|---|---|
 | IR-01 🆕 feita na worktree, sem commit (`2026-11-13-16`) | `VirtualList` para chat: ancorar no fim, carregar no topo mantendo a posição, rolar até item com deslocamento, refazer alturas de um trecho, barra de rolagem | **P0** | `iron-controls-base` (`recycler.rs`) | 3 (mensagens) | nenhum bom (o `ChatView` é só texto e O(n)) |
-| IR-02 | Medir a altura de um item pelo próprio modelo (fora da tela) | P1 | `iron-controls-base`, `iron-core` | 3 | o app calcula com `measure_text_wrapped` |
+| IR-02 🆕 feita na worktree, sem commit (`2026-11-13-18`) | Medir a altura de um item pelo próprio modelo (fora da tela) | P1 | `iron-controls-base`, `iron-core` | 3 | o app calcula com `measure_text_wrapped` |
 | IR-03 🆕 feita na worktree, sem commit (`2026-11-13-17`) | Texto rico **selecionável** com altura automática e trechos clicáveis (link, menção, código em linha), para as bolhas; `Markdown` com `auto_size` | **P0** | `iron-controls-base`, `iron-markdown` | 3 | `Label` sem seleção + "Copiar texto" no menu |
 | IR-04 | Área de transferência com **imagem**, **arquivos** e HTML (ler e gravar) + evento de colar no `Memo` | **P0** | `iron-core` (`platform.rs`), `iron-platform-winit` | 4 (anexos) | nenhum (só soltar arquivos) |
 | IR-05 | IME com composição no campo e posição da janela do IME | P2 | `iron-platform-winit`, `iron-controls-base` | — | só o texto final |
@@ -88,6 +88,7 @@
 - **Problema:** com altura variável, o app calcula a altura antes (`set_sizer` + `measure_text_wrapped`); uma bolha tem texto, imagem, citação, reações, rodapé.
 - **Proposta:** `measure_item(index, width)`: monta o modelo fora da tela, chama o `on_bind` e devolve a altura do layout (com cache por índice e largura).
 - **Contorno:** cálculo no app por tipo de bolha (como o Kotlin não precisa, porque o Compose mede).
+- 🆕 **Feita na `aylis-conversa` em 2026-11-13, sem commit** (o commit espera a autorização do responsável; registro `2026-11-13-18`): além do `measure_item(index, width)` (uma cópia escondida do modelo, com os `bindings` e o `on_bind`, medida e guardada por item e largura), a propriedade `measure_items`: a lista mede sozinha cada item que aparece, depois que o `on_bind` o preenche (o modelo com `auto_size`), e a medida que chega não move o primeiro item à vista (`scroll_to` e `anchor: end` usam a altura medida). O `on_bind` roda com a lista livre e a medida vem depois, por duas peças novas no núcleo: `Ui::queue_message` (uma mensagem na fila dos eventos, atrás deles) e `Component::free_method` (o `measure_item` pelo `invoke` com a lista livre). De passagem: com `bindings`, o `on_bind` às vezes chegava com a lista ocupada. Testes em `crates/aylis-controls/tests/virtual_list.rs`, `aylis-core/tests/busy.rs`, `aylis-dbcontrols/tests/virtual_list.rs` e a lista do chat com o `Markdown` em `aylis-markdown/tests/markdown.rs`.
 
 ### IR-03 · P0 · Texto rico selecionável
 - **Problema:** `Label` não seleciona; `Markdown` seleciona e copia, mas rola por dentro e não tem altura automática (`apoio/I2` §2).
