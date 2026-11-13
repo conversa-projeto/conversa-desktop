@@ -332,6 +332,18 @@ impl SyncManager {
         self.sincronizar_chamadas_pendentes().await;
     }
 
+    /// A busca com o socket fechado pela regra D14 (2.17, FC-609; doc 08 §2.2, item 4): as
+    /// mensagens novas, as chamadas pendentes e as atividades pelo REST. Quem chama é a
+    /// `ConexaoTempoReal`, a cada 30 s; reabrir o socket ressincroniza tudo.
+    pub async fn atualizacao_com_o_socket_fechado(&self) {
+        tracing::debug!("atualização com o socket fechado pela regra D14");
+        tokio::join!(
+            self.sincronizar_mensagens_novas(),
+            self.sincronizar_chamadas_pendentes(),
+            self.interno.atividades.atualizar_novas(),
+        );
+    }
+
     /// Fim da sessão: zera o que fica só na memória (o banco é limpo à parte).
     pub fn limpar(&self) {
         self.interno.atividades.limpar();

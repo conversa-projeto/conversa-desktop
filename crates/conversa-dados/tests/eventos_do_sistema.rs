@@ -7,6 +7,9 @@
 //! `RegistroCapturado`). O desbloqueio que ressincroniza, com o `SyncManager`, está no
 //! `tests/sincronizacao.rs`. Desde a 2.16 o núcleo ouve os eventos por dois: a reação do socket e o
 //! uso do app (o bloqueio na minha presença, no `tests/minha_presenca.rs`).
+//!
+//! Aqui o socket é ligado à mão, sem sessão: a regra D14 (2.17) não vale. Com ela, o
+//! `tests/regra_d14.rs`.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -212,7 +215,7 @@ async fn suspender_bloquear_e_a_rede_cair_so_vao_ao_registro() {
     assert_eq!(
         nucleo.tempo_real().estado(),
         EstadoConexao::Conectado,
-        "a regra D14 é da Etapa 2"
+        "sem sessão (o socket ligado à mão), a regra D14 não vale"
     );
 
     let linhas = eventos_no_registro(&captura);
@@ -292,6 +295,7 @@ async fn o_canal_fechado_encerra_a_tarefa() {
         &tokio::runtime::Handle::current(),
         sistema.assinar(),
         nucleo.tempo_real().clone(),
+        None,
         None,
     );
     drop(sistema);

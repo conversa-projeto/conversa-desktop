@@ -214,6 +214,8 @@ async fn o_fim_da_sessao_apaga_a_presenca() {
     *amb.lista.lock().expect("lista") = r#"[{"usuario_id":8,"estado":"ativo"}]"#.to_string();
     amb.sync.iniciar();
     let conexao = amb.conectar().await;
+    // A lista da conexão antes do 60: chegando depois, ela troca a dos outros (o 9 sumiria).
+    amb.ate_que("a lista da conexão", |p| p.contains_key(&8)).await;
     conexao.enviar(r#"{"tipo":60,"usuario_id":9,"online":true,"estado":"ausente"}"#);
     amb.ate_que("o 60", |p| p.contains_key(&9) && p.contains_key(&8)).await;
 

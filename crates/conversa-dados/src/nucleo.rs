@@ -19,6 +19,7 @@ use tokio::task::JoinHandle;
 use crate::autenticacao::AutenticacaoRepositorio;
 use crate::avisos::AvisosDeMensagem;
 use crate::ciclo::CicloDaSessao;
+use crate::conexao::{ConexaoTempoReal, ConfigDaConexao};
 use crate::contatos::ContatosRepositorio;
 use crate::conversas::ConversasRepositorio;
 use crate::fim::{ConfigDoVencimento, Encerramento};
@@ -65,8 +66,10 @@ pub struct ConfigDoNucleo {
     pub sincronizacao: ConfigSincronizacao,
     /// A recarga da lista ao focar a janela e de 2 em 2 min (2.7, o contorno da S43).
     pub recarga: ConfigDaRecarga,
-    /// O tempo parado da minha presença (30 s, 2.16).
+    /// O tempo parado da minha presença (30 s, 2.16) e o "longe" da regra D14 (10 min, 2.17).
     pub uso: ConfigDoUso,
+    /// A busca pelo REST com o socket fechado pela regra D14 (30 s, 2.17).
+    pub conexao: ConfigDaConexao,
 }
 
 impl ConfigDoNucleo {
@@ -160,6 +163,8 @@ struct Interno {
     recarga: RecargaDaLista,
     /// A janela, a sessão do Windows, a conversa aberta e o tempo parado: a minha presença (2.16).
     uso: UsoDoApp,
+    /// Quando o socket fica ligado: a sessão e a regra D14 (2.17).
+    conexao: ConexaoTempoReal,
     /// O fim da sessão: o socket, a sessão e os dados da conta (2.4).
     encerramento: Encerramento,
     /// O `exp` do token quando falta pouco para ele (o aviso da 2.4).
@@ -167,7 +172,7 @@ struct Interno {
     /// A tarefa que reage aos eventos do sistema (1.18), se alguém os ligou.
     sistema: Mutex<Option<JoinHandle<()>>>,
     /// As tarefas que vivem com o núcleo: o fim pelo 401 e pelo vencimento (2.4), o ciclo da
-    /// sessão (2.3, 2.7) e a recarga periódica da lista (2.7).
+    /// sessão (2.3, 2.7), a decisão do socket (2.7, 2.17) e a recarga periódica da lista (2.7).
     tarefas: Vec<JoinHandle<()>>,
 }
 
@@ -187,10 +192,11 @@ impl Nucleo {
     /// servidor salvo, o TLS do sistema, **um** cliente HTTP, que lê o servidor e o token a cada
     /// requisição, e **um** socket do tempo real, que reconecta quando o servidor muda e fecha
     /// antes de tudo quando a sessão expira. A sessão guardada volta aqui, com o token dela nas
-    /// requisições (2.2). O ciclo da sessão liga o socket com o token de cada sessão e o desliga no
-    /// fim (2.7) e, com o [`ConfigDoNucleo::aparelho`], manda o computador a cada sessão nova
-    /// (2.3). Com o banco, a sincronização mantém o banco em dia pelo socket (2.7), e a lista segue
-    /// o banco. O 401 e o `exp` do token acabam com a sessão (2.4, `crate::fim`).
+    /// requisições (2.2). O ciclo da sessão põe o usuário de cada sessão e, com o
+    /// [`ConfigDoNucleo::aparelho`], manda o computador a cada sessão nova (2.3). A
+    /// [`ConexaoTempoReal`] liga o socket com o token de cada sessão, desliga no fim (2.7) e segue
+    /// a regra D14 (2.17). Com o banco, a sincronização mantém o banco em dia pelo socket (2.7), e
+    /// a lista segue o banco. O 401 e o `exp` do token acabam com a sessão (2.4, `crate::fim`).
     pub fn montar(rt: Handle, config: ConfigDoNucleo) -> Result<Nucleo, ErroDoNucleo> {
         let servidor = ServidorRepositorio::carregar(config.preferencias.clone());
         let tls = Tls::do_sistema().map_err(|erro| ErroDoNucleo::Tls(erro.to_string()))?;
@@ -283,9 +289,17 @@ impl Nucleo {
             CicloDaSessao {
                 autenticacao: autenticacao.clone(),
                 aparelho: config.aparelho.clone(),
-                tempo_real: tempo_real.clone(),
                 usuario: Arc::clone(&usuario),
             },
+        ));
+        let conexao = ConexaoTempoReal::new(sessao.clone());
+        tarefas.push(conexao.iniciar(
+            &rt,
+            tempo_real.clone(),
+            &usuario,
+            &uso,
+            sincronizacao.clone(),
+            config.conexao,
         ));
         tarefas.push(recarga.iniciar());
         tarefas.extend(tarefas_dos_avisos);
@@ -314,6 +328,7 @@ impl Nucleo {
                 avisos,
                 recarga,
                 uso,
+                conexao,
                 encerramento,
                 vencimento,
                 sistema: Mutex::new(None),
@@ -403,9 +418,22 @@ impl Nucleo {
         &self.interno.uso
     }
 
+    /// Quando o socket fica ligado: a sessão e a regra D14 (2.17); o `fechado_pela_regra` dela é
+    /// da faixa "sem conexão em tempo real" (2.18).
+    pub fn conexao(&self) -> &ConexaoTempoReal {
+        &self.interno.conexao
+    }
+
+    /// Há chamada (`true`): o socket fica aberto mesmo com a pessoa longe, a sessão bloqueada ou o
+    /// computador suspenso (a regra D14 não vale; quem liga e desliga é a Etapa 6).
+    pub fn definir_chamada_ativa(&self, ativa: bool) {
+        self.interno.conexao.definir_chamada_ativa(ativa);
+    }
+
     /// Lê há quanto tempo ninguém mexe no computador por `fonte` (o app passa o
     /// `GetLastInputInfo` do `conversa-sistema`): 30 s sem entrada, a minha presença vai ausente
-    /// (2.16). Sem a fonte, nunca parado. Chamar de novo troca a fonte.
+    /// (2.16), e 10 min, a regra D14 fecha o socket (2.17). Sem a fonte, nunca parado nem longe.
+    /// Chamar de novo troca a fonte.
     pub fn medir_a_entrada(&self, fonte: SegundosSemEntrada) {
         self.interno.uso.medir_a_entrada(fonte);
     }
@@ -464,7 +492,9 @@ impl Nucleo {
     /// Reage aos eventos do sistema (1.18, `crate::sistema`): o socket reabre na hora ao retomar, ao
     /// desbloquear e quando a rede volta, e cada evento vai ao registro. Com o banco, o desbloqueio
     /// com o socket aberto ressincroniza (2.7). O bloqueio da sessão vai ao uso do app: bloqueada,
-    /// a minha presença vai inativa e sem conversa (2.16). Chamar de novo troca a fonte.
+    /// a minha presença vai inativa e sem conversa (2.16). Com sessão e sem chamada, a regra D14
+    /// fecha o socket ao suspender e ao bloquear, e reabre ao retomar e ao desbloquear (2.17).
+    /// Chamar de novo troca a fonte.
     pub fn ouvir_o_sistema(&self, eventos: broadcast::Receiver<EventoDoSistema>) {
         self.interno.uso.ouvir_o_bloqueio(eventos.resubscribe());
         let tarefa = reagir_ao_sistema(
@@ -472,6 +502,7 @@ impl Nucleo {
             eventos,
             self.interno.tempo_real.clone(),
             self.interno.sincronizacao.clone(),
+            Some(self.interno.conexao.clone()),
         );
         let antiga = self
             .interno

@@ -31,10 +31,12 @@ const NADA_ACONTECE: Duration = Duration::from_millis(400);
 const LOGIN: &str = r#"{"tipo":1,"token":"tok-da-sessao"}"#;
 const MEU_60: &str = r#"{"tipo":60,"usuario_id":7,"online":true,"estado":"ativo"}"#;
 
-/// Parado depois de 1 s sem entrada, e lido de novo a cada 50 ms: o teste não espera 30 s.
+/// Parado depois de 1 s sem entrada, e lido de novo a cada 50 ms: o teste não espera 30 s. O
+/// "longe" da regra D14 (2.17) fica bem depois do que o teste espera.
 fn uso_rapido() -> ConfigDoUso {
     ConfigDoUso {
         parado_depois: Duration::from_secs(1),
+        longe_depois: Duration::from_secs(60),
         conferir_parado_a_cada: Duration::from_millis(50),
     }
 }
@@ -234,7 +236,9 @@ async fn pelo_nucleo_a_janela_a_conversa_o_bloqueio_e_o_tempo_parado() {
     sem_entrada.store(0, Ordering::SeqCst);
     assert_eq!(presenca(&mut conexao).await, (true, Some(42)), "mexeu de novo");
 
-    // Win+L: inativo e sem a conversa; bloqueada, ficar parado não muda nada.
+    // Win+L: inativo e sem a conversa; bloqueada, ficar parado não muda nada. Com chamada, para o
+    // socket ficar aberto (sem ela, a regra D14 fecha: `tests/regra_d14.rs`).
+    nucleo.definir_chamada_ativa(true);
     sistema.acontecer(EventoDoSistema::SessaoBloqueada);
     assert_eq!(presenca(&mut conexao).await, (false, None), "bloqueada");
     sem_entrada.store(5, Ordering::SeqCst);

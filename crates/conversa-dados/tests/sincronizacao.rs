@@ -753,6 +753,7 @@ async fn desbloquear_e_retomar_ressincronizam() {
         sistema.assinar(),
         amb.nucleo.tempo_real().clone(),
         Some(amb.sync.clone()),
+        None,
     );
 
     sistema.acontecer(EventoDoSistema::SessaoDesbloqueada);

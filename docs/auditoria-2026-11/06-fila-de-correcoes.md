@@ -600,6 +600,17 @@
   - **Fazer:** **fechar o WebSocket** ao bloquear a sessão, ao suspender, depois de **10 min** sem entrada e no primeiro 401; com ele fechado, *polling* REST de 30–60 s (`/mensagens/novas`, `/chamadas/pendentes`, `/atividades/novas`) com notificação local; reabrir e ressincronizar ao desbloquear, ao retomar e na primeira entrada; manter aberto com chamada ativa; aviso nas Configurações: "Com o Conversa aberto e em uso neste computador, o celular não recebe notificações" (opcional: escolher o tempo).
   - **Aceite:** com o desktop aberto e a sessão bloqueada (ou parado há 10 min), uma mensagem gera push no celular; ao voltar, o desktop recupera tudo sem duplicar (critério 5 do doc 07 §8). Remover quando o servidor tiver S2/S18.
   - **Ref.:** doc 07 D14, §3.2; doc 08 §2.2 itens 3–5; K `app` `conexao/ConexaoEmSegundoPlano.kt` (a conexão sem FCM); FMX #15.
+  - **Como ficou (2026-11-13, registro `2026-11-13-05`):**
+    - **A decisão do socket** (`ConexaoTempoReal`, `crates/conversa-dados/src/conexao.rs`, ≈ K `ConexaoTempoReal.kt`): liga com o token da sessão (depois de o ciclo pôr o usuário) quando a pessoa está no computador, ou com chamada; o motivo de fechar é o `MotivoDoFechamento` do `conversa-modelo` (suspenso, sessão bloqueada, 10 min sem entrada).
+    - **As entradas:** a suspensão pela reação aos eventos do sistema (na mesma tarefa: ao retomar, ela sabe se a regra tinha fechado; os eventos perdidos tiram a suspensão), o bloqueio pelo uso do app (2.16) e o "longe" pelo `GetLastInputInfo`, lido também com a janela escondida. A chamada pelo `Nucleo::definir_chamada_ativa` (quem liga é a Etapa 6).
+    - **Fechado pela regra:** a cada 30 s, as mensagens novas, as chamadas pendentes e as atividades pelo REST (`SyncManager::atualizacao_com_o_socket_fechado`), a primeira um período depois de fechar; reabrir ressincroniza pela conexão nova. O `fechado_pela_regra` fica para a faixa da 2.18.
+    - **O primeiro 401** já fechava o socket antes de tudo (1.9, 1.14; o fim da sessão, 2.4).
+    - **Testes:** 6 do núcleo com o socket falso, os eventos falsos e a fonte da entrada (`crates/conversa-dados/tests/regra_d14.rs`), 7 do uso com o relógio controlado, 1 da própria conexão (o socket espera o usuário da sessão), 1 do modelo e a tabela das reações; as 45 provocações estão no registro.
+    - **Falta:**
+      - o toast das mensagens que chegam com o socket fechado (FC-603, Etapa 5);
+      - o aviso nas Configurações (FC-804, Etapa 8): o `textos_e_cores` não aceita no catálogo texto que nenhuma tela usa;
+      - ⚠️ 👤 a conferência com o celular do responsável (o critério de aceite acima);
+      - tirar a regra quando o servidor tiver o S2/S18.
 
 - [ ] **FC-214 · Faixa "sem conexão em tempo real"** (GER-02) — P1 · F1 · `app/`, `conversa-dados` · depende de: FC-112
   - **Fazer:** depois de 5 s sem socket (e fora da regra D14), "Conexão em tempo real indisponível — usando atualização periódica" (acentuado; W4), com "Tentar agora"; *polling* de 8 s só nesse período.
@@ -1273,6 +1284,7 @@
 
 - [ ] **FC-804 · Configurações** (CFG-01) — P1 · F7 · `app/` · depende de: FC-228
   - **Fazer:** janela ou painel (Ctrl+,) com as abas do doc 07 §4, em menus com sub-abas como o web (`f351190`): Perfil / Aparência / Notificações e sons / Chamadas e dispositivos / Inicialização / Servidor / Privacidade / Sistema* / Acessos* / Ramal SIP / Registro do app / Sobre (* só com a permissão); rótulos não selecionáveis.
+    - **O aviso da regra D14** (FC-609, TODO 2.17), em "Notificações e sons": "Com o Conversa aberto e em uso neste computador, o celular não recebe notificações. Ao bloquear a sessão, suspender o computador ou ficar 10 minutos sem usá-lo, o celular volta a receber." O texto entra no `app/locales/pt-BR.json` com a aba (o catálogo não aceita texto que nenhuma tela usa).
   - **Aceite:** teste sem janela abrindo cada aba; as com permissão somem sem ela.
   - **Ref.:** K `feature/config` `ConfiguracoesTela.kt`, `SubTela.kt`; W `components/ProfileSettingsModal.vue`.
 
