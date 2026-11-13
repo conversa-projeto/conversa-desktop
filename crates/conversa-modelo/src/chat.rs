@@ -116,6 +116,16 @@ pub fn eh_so_emoji(texto: &str) -> bool {
     tem_emoji
 }
 
+/// A duração `mm:ss` (os minutos passam de 59, como no web e no Kotlin `formatarDuracao`); sem a
+/// duração, `--:--`. A negativa conta como zero.
+pub fn formatar_duracao(segundos: Option<i64>) -> String {
+    let Some(segundos) = segundos else {
+        return "--:--".to_owned();
+    };
+    let total = segundos.max(0);
+    format!("{:02}:{:02}", total / 60, total % 60)
+}
+
 #[cfg(test)]
 mod testes {
     use time::OffsetDateTime;
@@ -348,5 +358,16 @@ mod testes {
         // Sem conteúdo, ou um tipo desconhecido sozinho: o padrão.
         assert_eq!(tipo(&mensagem(Vec::new())), TipoExibicao::Padrao);
         assert_eq!(tipo(&uma(de(TipoConteudo::Desconhecido))), TipoExibicao::Padrao);
+    }
+
+    #[test]
+    fn a_duracao_em_minutos_e_segundos_como_o_web() {
+        assert_eq!(formatar_duracao(Some(0)), "00:00");
+        assert_eq!(formatar_duracao(Some(65)), "01:05");
+        assert_eq!(formatar_duracao(Some(125)), "02:05");
+        // Os minutos passam de 59 (sem as horas), e a negativa conta como zero.
+        assert_eq!(formatar_duracao(Some(3_725)), "62:05");
+        assert_eq!(formatar_duracao(Some(-3)), "00:00");
+        assert_eq!(formatar_duracao(None), "--:--");
     }
 }

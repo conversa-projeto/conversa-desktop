@@ -471,6 +471,182 @@
                         ]
                       }
                     ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlChamadaOutro",
+                    "width": 220,
+                    "height": 48,
+                    "align": "top",
+                    "self_align": "start",
+                    "auto_size": true,
+                    "padding": [12, 8, 12, 8],
+                    "fill": "bolha_outro",
+                    "stroke_width": 0,
+                    "radius": 12,
+                    "visible": false,
+                    "children": [
+                      {
+                        "class": "Layout",
+                        "name": "lytCabecalhoChamadaOutro",
+                        "height": 32,
+                        "align": "top",
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Panel",
+                            "name": "pnlIconeChamadaOutro",
+                            "width": 32,
+                            "align": "left",
+                            "padding": [8, 8, 8, 8],
+                            "style": "icone_chamada",
+                            "hit_test": false,
+                            "children": [
+                              {
+                                "class": "Icon",
+                                "name": "icoChamadaOutro",
+                                "icon": "phone",
+                                "align": "client",
+                                "style": "chamada",
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytTextosChamadaOutro",
+                            "align": "client",
+                            "margins": [8, 0, 0, 0],
+                            "hit_test": false,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblDetalheChamadaOutro",
+                                "text": "",
+                                "height": 15,
+                                "align": "bottom",
+                                "v_align": "center",
+                                "font_size": 12,
+                                "trimming": "character",
+                                "style": "detalhe_chamada",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblTituloChamadaOutro",
+                                "text": "",
+                                "align": "client",
+                                "v_align": "center",
+                                "font_weight": "medium",
+                                "trimming": "character",
+                                "text_color": "texto_bolha_outro",
+                                "hit_test": false
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblParticipantesChamadaOutro",
+                        "text": "",
+                        "align": "top",
+                        "auto_size": true,
+                        "margins": [40, 4, 0, 0],
+                        "font_size": 12,
+                        "text_color": "texto_bolha_outro",
+                        "visible": false,
+                        "hit_test": false
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlChamadaPropria",
+                    "width": 220,
+                    "height": 48,
+                    "align": "top",
+                    "self_align": "end",
+                    "auto_size": true,
+                    "padding": [12, 8, 12, 8],
+                    "fill": "bolha_propria",
+                    "stroke_width": 0,
+                    "radius": 12,
+                    "visible": false,
+                    "children": [
+                      {
+                        "class": "Layout",
+                        "name": "lytCabecalhoChamadaPropria",
+                        "height": 32,
+                        "align": "top",
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Panel",
+                            "name": "pnlIconeChamadaPropria",
+                            "width": 32,
+                            "align": "left",
+                            "padding": [8, 8, 8, 8],
+                            "style": "icone_chamada",
+                            "hit_test": false,
+                            "children": [
+                              {
+                                "class": "Icon",
+                                "name": "icoChamadaPropria",
+                                "icon": "phone",
+                                "align": "client",
+                                "style": "chamada",
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytTextosChamadaPropria",
+                            "align": "client",
+                            "margins": [8, 0, 0, 0],
+                            "hit_test": false,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblDetalheChamadaPropria",
+                                "text": "",
+                                "height": 15,
+                                "align": "bottom",
+                                "v_align": "center",
+                                "font_size": 12,
+                                "trimming": "character",
+                                "style": "detalhe_chamada",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblTituloChamadaPropria",
+                                "text": "",
+                                "align": "client",
+                                "v_align": "center",
+                                "font_weight": "medium",
+                                "trimming": "character",
+                                "text_color": "texto_bolha_propria",
+                                "hit_test": false
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblParticipantesChamadaPropria",
+                        "text": "",
+                        "align": "top",
+                        "auto_size": true,
+                        "margins": [40, 4, 0, 0],
+                        "font_size": 12,
+                        "text_color": "texto_bolha_propria",
+                        "visible": false,
+                        "hit_test": false
+                      }
+                    ]
                   }
                 ]
               }

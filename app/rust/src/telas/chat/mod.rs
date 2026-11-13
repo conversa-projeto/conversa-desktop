@@ -32,12 +32,17 @@
 //! próprio; o texto vai escapado ([`markdown_da_bolha`]) e aparece como foi escrito, nunca como
 //! HTML nem formatação (W1). Os conteúdos sem a bolha própria mostram um marcador em itálico. A
 //! classificação do web (`conversa_modelo::chat::classificar_mensagem`) escolhe a bolha de cada
-//! tipo à medida que elas chegam (a chamada na 3.7, os emojis na 3.20...).
+//! tipo à medida que elas chegam (a postagem na 3.18, os emojis na 3.20...).
 //!
 //! A mensagem oculta (3.6, FC-304, MSG-16; ≈ K `BolhaOculta`; W `components/BolhaExcluida.vue`): a
 //! bolha tracejada com o ícone e "Mensagem oculta" em itálico. O clique, o Enter e o Espaço com o
 //! foco nela revelam o conteúdo original ([`partes_do_conteudo`]), ainda marcado como oculto, e
 //! ocultam de novo. Quem oculta em outro lugar troca a bolha daqui pelo WS 3.
+//!
+//! A bolha de chamada (3.7, FC-305, MSG-13; ≈ K `BolhaChamada`; W `components/BolhaChamada.vue`):
+//! o ícone do tipo num círculo da cor da situação, "Chamada de áudio" (ou de vídeo, ou em grupo) e,
+//! fora do grupo, o remetente com a duração ou o status; no grupo, uma linha por participante
+//! ([`bolha_de_chamada`]). O "Ligar de novo" é da Etapa 6, e o chat da ligação, da 6.29.
 //!
 //! O que mexe nos componentes do form está no [`ligacao`].
 
@@ -49,12 +54,15 @@ use std::sync::Arc;
 use conversa_dados::{
     Estado, Eventos, ListaDeMensagens, MensagensRepositorio, Nucleo, Observacao, Pagina, PorConversa,
 };
+use conversa_modelo::chamada::TipoChamada;
+use conversa_modelo::chat::{TipoExibicao, classificar_mensagem, formatar_duracao};
 use conversa_modelo::conversa::{Contato, Conversa, MembroConversa, TipoConversa, ids_dos_bots};
-use conversa_modelo::mensagem::{Mensagem, TipoConteudo};
+use conversa_modelo::mensagem::{ChamadaNaMensagem, Mensagem, TipoConteudo};
 use conversa_modelo::permissoes::{PermissoesDeUso, codigo};
 use conversa_modelo::presenca::{PresencaContato, SubtituloPresenca, subtitulo_presenca};
 use conversa_modelo::texto::{TrechoDeTexto, separar_mencoes};
 use conversa_rede::ErroApi;
+use conversa_rede::dto::ler_chamada_da_mensagem;
 use conversa_rede::tempo_real::EventoSocket;
 use time::{OffsetDateTime, UtcOffset};
 use tokio::sync::broadcast::error::RecvError;
@@ -207,6 +215,115 @@ pub fn partes_do_conteudo(mensagem: &Mensagem) -> Vec<ParteDaBolha> {
         vec![ParteDaBolha::Marcador(Marcador::Desconhecido)]
     } else {
         partes
+    }
+}
+
+/// O que a bolha de chamada mostra (3.7, FC-305, MSG-13; ≈ K `BolhaChamada`; W
+/// `components/BolhaChamada.vue`): o resumo da ligação, o conteúdo tipo 6 (doc 01 §9.8).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BolhaDeChamada {
+    pub tipo: TipoChamada,
+    /// Mais de duas pessoas: "em grupo", com a linha de cada uma no lugar do detalhe.
+    pub em_grupo: bool,
+    pub situacao: SituacaoDaChamada,
+    /// Fora do grupo, o que vem depois do remetente: a duração, ou o status.
+    pub detalhe: DetalheDaChamada,
+    /// No grupo, cada participante, com a duração ou o status dele.
+    pub participantes: Vec<(String, DetalheDaChamada)>,
+}
+
+/// A cor do ícone (como o Kotlin): verde na encerrada, vermelha na recusada e na perdida.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SituacaoDaChamada {
+    Encerrada,
+    Falhou,
+    Outra,
+}
+
+/// O que vem depois de um nome na bolha de chamada (os textos do web).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DetalheDaChamada {
+    /// `mm:ss` ([`formatar_duracao`]).
+    Duracao(String),
+    Recusada,
+    Perdida,
+    Cancelada,
+    /// O participante que recusou.
+    Recusou,
+    /// O participante que caiu.
+    Desconectou,
+    /// Um status sem texto: só o nome.
+    Nenhum,
+}
+
+/// A bolha de chamada de `mensagem`, se for a dela ([`classificar_mensagem`]). O JSON que não se
+/// lê vira a chamada vazia, como no web (de áudio, sem status nem participantes).
+pub fn bolha_de_chamada(mensagem: &Mensagem) -> Option<BolhaDeChamada> {
+    if classificar_mensagem(mensagem) != TipoExibicao::Chamada {
+        return None;
+    }
+    let conteudo = mensagem.conteudos.iter().find(|c| c.tipo == TipoConteudo::Chamada)?;
+    let chamada = ler_chamada_da_mensagem(&conteudo.conteudo).unwrap_or(ChamadaNaMensagem {
+        chamada_id: 0,
+        tipo: TipoChamada::Audio,
+        status: 0,
+        duracao_segundos: None,
+        participantes: Vec::new(),
+    });
+    let situacao = if chamada.encerrada() {
+        SituacaoDaChamada::Encerrada
+    } else if chamada.falhou() {
+        SituacaoDaChamada::Falhou
+    } else {
+        SituacaoDaChamada::Outra
+    };
+    // Fora do grupo, a duração só quando passou de zero (o `dados.duracao &&` do web); no grupo,
+    // a de cada um sempre que veio, mesmo zero.
+    let detalhe = match chamada.duracao_segundos.filter(|d| *d > 0) {
+        Some(segundos) => DetalheDaChamada::Duracao(formatar_duracao(Some(segundos))),
+        None => match chamada.status {
+            2 => DetalheDaChamada::Recusada,
+            5 => DetalheDaChamada::Perdida,
+            6 => DetalheDaChamada::Cancelada,
+            _ => DetalheDaChamada::Nenhum,
+        },
+    };
+    let em_grupo = chamada.em_grupo();
+    let participantes = if em_grupo {
+        chamada
+            .participantes
+            .iter()
+            .map(|p| {
+                let detalhe = match p.duracao_segundos {
+                    Some(segundos) => DetalheDaChamada::Duracao(formatar_duracao(Some(segundos))),
+                    None => match p.status {
+                        1 => DetalheDaChamada::Perdida,
+                        2 => DetalheDaChamada::Recusou,
+                        5 => DetalheDaChamada::Desconectou,
+                        _ => DetalheDaChamada::Nenhum,
+                    },
+                };
+                (p.nome.clone(), detalhe)
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    Some(BolhaDeChamada {
+        tipo: chamada.tipo,
+        em_grupo,
+        situacao,
+        detalhe,
+        participantes,
+    })
+}
+
+/// "Nome · detalhe", ou só o nome quando o detalhe não tem texto (o web deixaria o " · " no fim).
+pub fn nome_e_detalhe(nome: &str, detalhe: &str) -> String {
+    if detalhe.is_empty() {
+        nome.to_owned()
+    } else {
+        format!("{nome} · {detalhe}")
     }
 }
 
@@ -1080,6 +1197,88 @@ mod testes {
 
     fn texto(id: i64, texto: &str) -> Mensagem {
         mensagem(id, vec![conteudo(TipoConteudo::Texto, texto)])
+    }
+
+    fn chamada(json: &str) -> Mensagem {
+        mensagem(9, vec![conteudo(TipoConteudo::Chamada, json)])
+    }
+
+    #[test]
+    fn a_bolha_de_chamada_tem_o_tipo_a_situacao_e_o_detalhe_do_web() {
+        // A direta encerrada: o vídeo, verde, com a duração (as datas sem fuso do §9.8).
+        let encerrada = chamada(
+            r#"{"chamada_id":10,"tipo":2,"status":4,"iniciada":"2026-10-06 12:00:00",
+                "finalizada":"2026-10-06 12:02:05","duracao":125,
+                "participantes":[{"usuario_id":7,"nome":"Ana","status":4,"duracao":125},
+                                 {"usuario_id":8,"nome":"Bruno","status":4,"duracao":125}]}"#,
+        );
+        assert_eq!(
+            bolha_de_chamada(&encerrada),
+            Some(BolhaDeChamada {
+                tipo: TipoChamada::Video,
+                em_grupo: false,
+                situacao: SituacaoDaChamada::Encerrada,
+                detalhe: DetalheDaChamada::Duracao("02:05".into()),
+                participantes: Vec::new(),
+            })
+        );
+        // Sem duração (ou zero): o status. A recusada e a perdida em vermelho; a cancelada, não.
+        for (status, situacao, detalhe) in [
+            (2, SituacaoDaChamada::Falhou, DetalheDaChamada::Recusada),
+            (5, SituacaoDaChamada::Falhou, DetalheDaChamada::Perdida),
+            (6, SituacaoDaChamada::Outra, DetalheDaChamada::Cancelada),
+            (3, SituacaoDaChamada::Outra, DetalheDaChamada::Nenhum),
+        ] {
+            let json = format!(r#"{{"chamada_id":11,"tipo":1,"status":{status},"duracao":0,"participantes":[]}}"#);
+            let bolha = bolha_de_chamada(&chamada(&json)).expect("a bolha");
+            assert_eq!(
+                (bolha.tipo, bolha.situacao, bolha.detalhe),
+                (TipoChamada::Audio, situacao, detalhe)
+            );
+        }
+        // Em grupo (mais de dois): a linha de cada um, com a duração (mesmo zero) ou o status.
+        let grupo = chamada(
+            r#"{"chamada_id":12,"tipo":1,"status":4,"duracao":60,"participantes":[
+                {"usuario_id":7,"nome":"Ana","status":4,"duracao":60},
+                {"usuario_id":8,"nome":"Bruno","status":4,"duracao":0},
+                {"usuario_id":9,"nome":"Caio","status":1,"duracao":null},
+                {"usuario_id":10,"nome":"Duda","status":2},
+                {"usuario_id":11,"nome":"Eva","status":5},
+                {"usuario_id":12,"nome":"Fábio","status":3}]}"#,
+        );
+        let bolha = bolha_de_chamada(&grupo).expect("a bolha do grupo");
+        assert!(bolha.em_grupo);
+        assert_eq!(
+            bolha.participantes,
+            [
+                ("Ana".into(), DetalheDaChamada::Duracao("01:00".into())),
+                ("Bruno".into(), DetalheDaChamada::Duracao("00:00".into())),
+                ("Caio".into(), DetalheDaChamada::Perdida),
+                ("Duda".into(), DetalheDaChamada::Recusou),
+                ("Eva".into(), DetalheDaChamada::Desconectou),
+                ("Fábio".into(), DetalheDaChamada::Nenhum),
+            ]
+        );
+        // O JSON que não se lê: a chamada vazia, como no web.
+        let invalida = bolha_de_chamada(&chamada("não é json")).expect("a bolha vazia");
+        assert_eq!(
+            (invalida.tipo, invalida.situacao, invalida.detalhe, invalida.em_grupo),
+            (
+                TipoChamada::Audio,
+                SituacaoDaChamada::Outra,
+                DetalheDaChamada::Nenhum,
+                false
+            )
+        );
+        // Só a mensagem com a chamada sozinha e à mostra.
+        assert_eq!(bolha_de_chamada(&texto(1, "oi")), None);
+        let oculta = Mensagem {
+            excluida_em: Some(AGORA),
+            ..encerrada
+        };
+        assert_eq!(bolha_de_chamada(&oculta), None);
+        assert_eq!(nome_e_detalhe("Bruno", "02:05"), "Bruno · 02:05");
+        assert_eq!(nome_e_detalhe("Bruno", ""), "Bruno");
     }
 
     #[test]

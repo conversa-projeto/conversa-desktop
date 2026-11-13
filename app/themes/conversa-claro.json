@@ -110,6 +110,29 @@
       "shadow": "none",
       "focused": { "border": ["primaria", 2] }
     },
+    "Panel.icone_chamada": {
+      "fill": "icone_discreto/15",
+      "border": ["transparent", 0],
+      "radius": 16,
+      "shadow": "none"
+    },
+    "Panel.icone_chamada_encerrada": {
+      "fill": "chamada_recebida/15",
+      "border": ["transparent", 0],
+      "radius": 16,
+      "shadow": "none"
+    },
+    "Panel.icone_chamada_falhou": {
+      "fill": "chamada_perdida/15",
+      "border": ["transparent", 0],
+      "radius": 16,
+      "shadow": "none"
+    },
+    "Icon.chamada": { "text": "icone_discreto" },
+    "Icon.chamada_encerrada": { "text": "chamada_recebida" },
+    "Icon.chamada_falhou": { "text": "chamada_perdida" },
+    "Label.detalhe_chamada": { "text": "hora_bolha" },
+    "Label.detalhe_chamada_falhou": { "text": "chamada_perdida" },
     "Edit.busca": {
       "fill": "fundo",
       "border": ["divisor", 1],

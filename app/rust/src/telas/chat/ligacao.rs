@@ -20,13 +20,15 @@ use aylis::controls::VirtualList;
 use aylis::core::{FontSpec, FontWeight, TextStyle};
 use aylis::prelude::*;
 use conversa_dados::{ListaDeMensagens, Nucleo};
+use conversa_modelo::chamada::TipoChamada;
 use conversa_modelo::mensagem::Mensagem;
 use conversa_modelo::presenca::{SubtituloPresenca, VistoPorUltimo};
 
 use super::{
-    AtividadeNaConversa, CabecalhoDoChat, ChatViewModel, EstadoDoChat, EventoDoChat, Marcador, MensagensDoChat,
-    MudancaNaLista, ParteDaBolha, SubtituloDoChat, Trecho, comparar_listas, linhas_da_bolha, markdown_da_bolha,
-    partes_da_bolha, partes_do_conteudo,
+    AtividadeNaConversa, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, DetalheDaChamada, EstadoDoChat, EventoDoChat,
+    Marcador, MensagensDoChat, MudancaNaLista, ParteDaBolha, SituacaoDaChamada, SubtituloDoChat, Trecho,
+    bolha_de_chamada, comparar_listas, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha,
+    partes_do_conteudo,
 };
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
@@ -36,6 +38,11 @@ use crate::telas::{conversas, dados_do_grupo};
 
 /// A bolha ocupa até esta fração da largura da linha (como o web).
 const LARGURA_DA_BOLHA: f32 = 0.75;
+
+/// A bolha de chamada tem de 220 a 320 de largura (o `minWidth` e o `maxWidth` do web com o chat
+/// da ligação fechado).
+const LARGURA_MINIMA_DA_CHAMADA: f32 = 220.0;
+const LARGURA_MAXIMA_DA_CHAMADA: f32 = 320.0;
 
 /// O avatar da conversa, no cabeçalho.
 const AVATAR: &str = "avtChat";
@@ -240,7 +247,7 @@ fn mostrar_as_mensagens(
 /// Preenche a linha do item `indice` com `mensagem` (o `on_bind` da `lstMensagens`): a bolha do
 /// lado de quem mandou, com o texto no `Markdown` (escapado: W1; [`super::markdown_da_bolha`]) e
 /// a largura do texto até [`LARGURA_DA_BOLHA`] da linha. A oculta (3.6) usa a bolha dela, com o
-/// conteúdo à mostra quando `revelada`.
+/// conteúdo à mostra quando `revelada`; a chamada (3.7), a dela.
 pub(crate) fn preencher_a_bolha(
     ui: &mut Ui,
     c: &FrmChatComponents,
@@ -253,12 +260,16 @@ pub(crate) fn preencher_a_bolha(
     let parte = |ui: &Ui, modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
     let minha = mensagem.remetente_id == eu;
     let oculta = mensagem.oculta();
+    let chamada = bolha_de_chamada(mensagem);
+    let texto = !oculta && chamada.is_none();
     // Só a bolha do tipo e do lado da mensagem fica à mostra.
     let paineis = [
-        (c.pnlBolhaOutro.id, !minha && !oculta),
-        (c.pnlBolhaPropria.id, minha && !oculta),
+        (c.pnlBolhaOutro.id, !minha && texto),
+        (c.pnlBolhaPropria.id, minha && texto),
         (c.pnlOcultaOutro.id, !minha && oculta),
         (c.pnlOcultaPropria.id, minha && oculta),
+        (c.pnlChamadaOutro.id, !minha && chamada.is_some()),
+        (c.pnlChamadaPropria.id, minha && chamada.is_some()),
     ];
     let mut bolha = None;
     for (modelo, mostrar) in paineis {
@@ -274,8 +285,15 @@ pub(crate) fn preencher_a_bolha(
         return;
     };
     // A largura: a do conteúdo mais o padding da bolha, até a máxima (o texto quebra nela). O
-    // `auto_size` da bolha dá a altura, não a largura.
-    let do_conteudo = if oculta {
+    // `auto_size` da bolha dá a altura, não a largura. A de chamada fica entre as larguras dela.
+    let mut limites = (0.0, f32::MAX);
+    let do_conteudo = if let Some(chamada) = &chamada {
+        let Some(pecas) = PecasDaChamada::da_linha(ui, c, indice, minha) else {
+            return;
+        };
+        limites = (LARGURA_MINIMA_DA_CHAMADA, LARGURA_MAXIMA_DA_CHAMADA);
+        preencher_a_chamada(ui, &pecas, &mensagem.remetente, chamada)
+    } else if oculta {
         let Some(pecas) = PecasDaOculta::da_linha(ui, c, indice, minha) else {
             return;
         };
@@ -297,8 +315,138 @@ pub(crate) fn preencher_a_bolha(
     };
     let disponivel = VirtualList::item_extent(ui, lista) - folga_horizontal(ui, c.pnlMensagem.id);
     let maxima = (disponivel * LARGURA_DA_BOLHA).floor().max(1.0);
-    let largura = (do_conteudo + folga_horizontal(ui, bolha.id) + 2.0).ceil().min(maxima);
+    let (minima, teto) = limites;
+    let largura = (do_conteudo + folga_horizontal(ui, bolha.id) + 2.0)
+        .ceil()
+        .clamp(minima, teto)
+        .min(maxima);
     bolha.set_width(ui, f64::from(largura));
+}
+
+/// As peças da bolha de chamada de um lado, na linha de um item.
+struct PecasDaChamada {
+    /// O círculo atrás do ícone, da cor da situação.
+    fundo_do_icone: Panel,
+    icone: Icon,
+    textos: Layout,
+    titulo: Label,
+    /// O remetente com a duração ou o status (fora do grupo).
+    detalhe: Label,
+    /// Uma linha por participante (no grupo).
+    participantes: Label,
+}
+
+impl PecasDaChamada {
+    fn da_linha(ui: &Ui, c: &FrmChatComponents, indice: usize, minha: bool) -> Option<Self> {
+        let lista = c.lstMensagens.id;
+        let parte = |modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
+        let modelos = if minha {
+            [
+                c.pnlIconeChamadaPropria.id,
+                c.icoChamadaPropria.id,
+                c.lytTextosChamadaPropria.id,
+                c.lblTituloChamadaPropria.id,
+                c.lblDetalheChamadaPropria.id,
+                c.lblParticipantesChamadaPropria.id,
+            ]
+        } else {
+            [
+                c.pnlIconeChamadaOutro.id,
+                c.icoChamadaOutro.id,
+                c.lytTextosChamadaOutro.id,
+                c.lblTituloChamadaOutro.id,
+                c.lblDetalheChamadaOutro.id,
+                c.lblParticipantesChamadaOutro.id,
+            ]
+        };
+        let [fundo, icone, textos, titulo, detalhe, participantes] = modelos.map(parte);
+        Some(Self {
+            fundo_do_icone: Panel { id: fundo? },
+            icone: Icon { id: icone? },
+            textos: Layout { id: textos? },
+            titulo: Label { id: titulo? },
+            detalhe: Label { id: detalhe? },
+            participantes: Label { id: participantes? },
+        })
+    }
+}
+
+/// A bolha de chamada: o ícone do tipo na cor da situação (os estilos do tema), o título e, fora
+/// do grupo, o `remetente` com o detalhe; no grupo, a linha de cada participante. Devolve a
+/// largura do conteúdo.
+fn preencher_a_chamada(ui: &mut Ui, p: &PecasDaChamada, remetente: &str, chamada: &BolhaDeChamada) -> f32 {
+    let (fundo, icone, detalhe) = match chamada.situacao {
+        SituacaoDaChamada::Encerrada => ("icone_chamada_encerrada", "chamada_encerrada", "detalhe_chamada"),
+        SituacaoDaChamada::Falhou => ("icone_chamada_falhou", "chamada_falhou", "detalhe_chamada_falhou"),
+        SituacaoDaChamada::Outra => ("icone_chamada", "chamada", "detalhe_chamada"),
+    };
+    p.fundo_do_icone.set_style(ui, fundo);
+    p.icone.set_style(ui, icone);
+    p.icone.set_icon(
+        ui,
+        match chamada.tipo {
+            TipoChamada::Video => "video",
+            TipoChamada::Audio => "phone",
+        },
+    );
+    p.titulo.set_text(ui, titulo_da_chamada(chamada));
+    p.detalhe.set_visible(ui, !chamada.em_grupo);
+    p.detalhe.set_style(ui, detalhe);
+    p.detalhe
+        .set_text(ui, nome_e_detalhe(remetente, &texto_do_detalhe(&chamada.detalhe)));
+    let linhas: Vec<String> = chamada
+        .participantes
+        .iter()
+        .map(|(nome, detalhe)| nome_e_detalhe(nome, &texto_do_detalhe(detalhe)))
+        .collect();
+    p.participantes.set_visible(ui, chamada.em_grupo);
+    p.participantes.set_text(ui, linhas.join("\n"));
+
+    // O cabeçalho: o ícone, o vão e o maior dos textos; no grupo, também a linha mais larga.
+    let margens = |id: ComponentId| ui.control(id).map_or(0.0, |cb| cb.margins().horizontal());
+    let mut textos = largura_do_rotulo(ui, p.titulo);
+    if !chamada.em_grupo {
+        textos = textos.max(largura_do_rotulo(ui, p.detalhe));
+    }
+    let cabecalho = largura_por_fora(ui, p.fundo_do_icone.id) + margens(p.textos.id) + textos;
+    let estilo = TextStyle {
+        font: ui.font_of(p.participantes.id),
+        ..TextStyle::default()
+    };
+    let participantes = linhas
+        .iter()
+        .map(|linha| ui.measure_text(linha, &estilo).width)
+        .fold(0.0_f32, f32::max)
+        + margens(p.participantes.id)
+        + folga_horizontal(ui, p.participantes.id);
+    if chamada.em_grupo {
+        cabecalho.max(participantes)
+    } else {
+        cabecalho
+    }
+}
+
+/// O título da bolha de chamada (os textos do web, acentuados como no Kotlin).
+fn titulo_da_chamada(chamada: &BolhaDeChamada) -> String {
+    match (chamada.tipo, chamada.em_grupo) {
+        (TipoChamada::Video, true) => aylis::tr("Chamada de vídeo em grupo"),
+        (TipoChamada::Video, false) => aylis::tr("Chamada de vídeo"),
+        (TipoChamada::Audio, true) => aylis::tr("Chamada de áudio em grupo"),
+        (TipoChamada::Audio, false) => aylis::tr("Chamada de áudio"),
+    }
+}
+
+/// O texto do que vem depois do nome na bolha de chamada.
+fn texto_do_detalhe(detalhe: &DetalheDaChamada) -> String {
+    match detalhe {
+        DetalheDaChamada::Duracao(duracao) => duracao.clone(),
+        DetalheDaChamada::Recusada => aylis::tr("Recusada"),
+        DetalheDaChamada::Perdida => aylis::tr("Perdida"),
+        DetalheDaChamada::Cancelada => aylis::tr("Cancelada"),
+        DetalheDaChamada::Recusou => aylis::tr("Recusou"),
+        DetalheDaChamada::Desconectou => aylis::tr("Desconectou"),
+        DetalheDaChamada::Nenhum => String::new(),
+    }
 }
 
 /// Põe as `partes` no `Markdown` `texto`, escapadas (W1), e devolve a largura da linha mais larga
@@ -376,11 +524,14 @@ fn preencher_a_oculta(ui: &mut Ui, p: &PecasDaOculta, mensagem: &Mensagem, revel
         largura_do_rotulo(ui, p.cabecalho).max(texto)
     } else {
         p.conteudo.set_text(ui, String::new());
-        let icone = ui
-            .control(p.icone.id)
-            .map_or(0.0, |cb| cb.bounds().width + cb.margins().horizontal());
-        icone + largura_do_rotulo(ui, p.rotulo)
+        largura_por_fora(ui, p.icone.id) + largura_do_rotulo(ui, p.rotulo)
     }
+}
+
+/// A largura de um controle de largura fixa (a do form) com as margens. Não é a do `bounds`: a
+/// linha que acabou de ser preenchida ainda não passou pelo layout, e o `bounds` dela é o padrão.
+fn largura_por_fora(ui: &Ui, id: ComponentId) -> f32 {
+    ui.control(id).map_or(0.0, |cb| cb.width() + cb.margins().horizontal())
 }
 
 /// A largura do texto do rótulo, na fonte com que ele se mede (`Label::measure`).

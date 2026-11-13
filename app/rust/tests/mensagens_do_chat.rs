@@ -733,6 +733,12 @@ fn ocultar_em_outro_lugar_troca_a_bolha_pelo_ws_3_e_o_clique_revela() {
     );
     assert!(desenhou(ui, "segredo").is_none(), "fechada, o texto não aparece");
     let fechada = ui.absolute_rect(painel.id).expect("a oculta tem lugar");
+    // E não mais larga: termina no rótulo mais o padding (10), sem sobra.
+    let sobra = fechada.x + fechada.width - (onde.x + precisa);
+    assert!(
+        (10.0..=13.0).contains(&sobra),
+        "a oculta fechada sem sobra: {fechada:?}, sobra {sobra}"
+    );
     assert!(
         pintar(ui, principal).iter().any(|op| matches!(op,
             Op::StrokeRect { rect, dash, .. } if !dash.is_empty() && (rect.width - fechada.width).abs() < 1.0)),
@@ -793,6 +799,210 @@ fn ocultar_em_outro_lugar_troca_a_bolha_pelo_ws_3_e_o_clique_revela() {
     assert!(desenhou(ui, "segredo").is_none());
     tecla(ui, principal, Key::Space);
     assert!(esperar(ui, |ui| revelado(ui, &c, 0).is_some()), "o Espaço revela");
+}
+
+/// A bolha de chamada à mostra na linha do item `i`, se for a de uma chamada: (minha, o painel, o
+/// círculo do ícone).
+fn chamada(ui: &Ui, c: &FrmChatComponents, i: usize) -> Option<(bool, Panel, Panel)> {
+    let lista = c.lstMensagens.id;
+    let parte = |p: ComponentId| VirtualList::part(ui, lista, i, p);
+    let propria = Panel {
+        id: parte(c.pnlChamadaPropria.id)?,
+    };
+    let outra = Panel {
+        id: parte(c.pnlChamadaOutro.id)?,
+    };
+    match (propria.visible(ui), outra.visible(ui)) {
+        (true, false) => Some((
+            true,
+            propria,
+            Panel {
+                id: parte(c.pnlIconeChamadaPropria.id)?,
+            },
+        )),
+        (false, true) => Some((
+            false,
+            outra,
+            Panel {
+                id: parte(c.pnlIconeChamadaOutro.id)?,
+            },
+        )),
+        _ => None,
+    }
+}
+
+/// Um conteúdo de chamada (tipo 6) no JSON do `GET /mensagens`.
+fn conteudo_de_chamada(id: i64, chamada: serde_json::Value) -> serde_json::Value {
+    serde_json::json!([{"id": id, "ordem": 1, "tipo": 6, "conteudo": chamada.to_string()}])
+}
+
+/// TODO 3.7 (FC-305, MSG-13; W `BolhaChamada.vue`, K `BolhaChamada` em `Bolhas.kt`): a chamada
+/// tem a bolha dela, do lado de quem ligou: o ícone do tipo num círculo da cor da situação, o
+/// título em peso médio e, fora do grupo, o nome com a duração (`mm:ss`) ou o status, em vermelho
+/// quando a chamada falhou; no grupo, uma linha por participante. A largura fica entre 220 e 320 e
+/// cabe o texto mais largo.
+#[test]
+fn a_chamada_tem_a_bolha_com_o_tipo_a_situacao_e_os_participantes() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let dois = serde_json::json!([
+        {"usuario_id": 7, "nome": "Ana", "status": 3, "duracao": null},
+        {"usuario_id": 8, "nome": "Bruno", "status": 3, "duracao": 120}
+    ]);
+    let lista = serde_json::json!([
+        // Vídeo, do Bruno, encerrada: 125 s.
+        mensagem_json(
+            1,
+            8,
+            conteudo_de_chamada(
+                101,
+                serde_json::json!({"chamada_id": 10, "tipo": 2, "status": 4, "duracao": 125,
+                    "iniciada": "2026-11-01T10:00:05", "finalizada": "2026-11-01T10:02:10",
+                    "participantes": dois}),
+            )
+        ),
+        // Áudio, minha, perdida.
+        mensagem_json(
+            2,
+            7,
+            conteudo_de_chamada(
+                102,
+                serde_json::json!({"chamada_id": 11, "tipo": 1, "status": 5, "duracao": null,
+                    "iniciada": null, "finalizada": null, "participantes": dois}),
+            )
+        ),
+        // Vídeo em grupo, do Bruno: cada participante com a duração ou o status.
+        mensagem_json(
+            3,
+            8,
+            conteudo_de_chamada(
+                103,
+                serde_json::json!({"chamada_id": 12, "tipo": 2, "status": 4, "duracao": 300,
+                "iniciada": "2026-11-01T10:00:05", "finalizada": "2026-11-01T10:05:05",
+                "participantes": [
+                    {"usuario_id": 7, "nome": "Ana", "status": 4, "duracao": 60},
+                    {"usuario_id": 8, "nome": "Bruno", "status": 1, "duracao": null},
+                    {"usuario_id": 9, "nome": "Maria Eduarda Albuquerque", "status": 2,
+                        "duracao": null}
+                ]}),
+            )
+        ),
+    ]);
+    *servidor.fixas.lock().unwrap_or_else(PoisonError::into_inner) = Some(lista.to_string());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let (mut app, principal, c) = abrir_o_chat(&nucleo);
+    let ui = &mut app.ui;
+    ui.set_text_mode(TextMode::Native);
+    assert!(
+        esperar(ui, |ui| quantas(ui, &c) == 3
+            && VirtualList::visible(ui, c.lstMensagens.id).len() == 3),
+        "as 3 mensagens: {}",
+        quantas(ui, &c)
+    );
+    // As três com a bolha de chamada, do lado de quem ligou, e nenhuma de texto.
+    let lados: Vec<_> = (0..3).map(|i| chamada(ui, &c, i).map(|(minha, ..)| minha)).collect();
+    assert_eq!(lados, [Some(false), Some(true), Some(false)]);
+    assert!((0..3).all(|i| bolha(ui, &c, i).is_none()), "sem a bolha de texto");
+
+    let cor = |ui: &Ui, nome: &str| {
+        ui.theme()
+            .resolve_color(nome)
+            .unwrap_or_else(|| panic!("{nome} na paleta"))
+    };
+    let ops = pintar(ui, principal);
+    let lugar_da_bolha = |ui: &Ui, i: usize| {
+        let (_, painel, _) = chamada(ui, &c, i).expect("a chamada");
+        ui.absolute_rect(painel.id).expect("a bolha tem lugar")
+    };
+    // O texto que contém `pedaco` desenhado a partir de dentro da bolha `i`.
+    let desenhado = |ui: &Ui, i: usize, pedaco: &str| {
+        let bolha = lugar_da_bolha(ui, i);
+        ops.iter().find_map(|op| match op {
+            Op::Text { text, style, rect }
+                if text.contains(pedaco)
+                    && (bolha.x..bolha.x + bolha.width).contains(&rect.x)
+                    && (bolha.y..bolha.y + bolha.height).contains(&rect.y) =>
+            {
+                Some((*rect, style.clone()))
+            }
+            _ => None,
+        })
+    };
+    // O texto cabe no lugar dele, sem quebrar, e não passa da borda da bolha.
+    let cabe = |ui: &Ui, i: usize, texto: &str| {
+        let (onde, estilo) = desenhado(ui, i, texto).unwrap_or_else(|| panic!("{texto:?} desenhado na bolha {i}"));
+        let precisa = ui.measure_text(texto, &estilo).width;
+        let bolha = lugar_da_bolha(ui, i);
+        assert!(
+            precisa <= onde.width + 0.5 && onde.x + precisa <= bolha.x + bolha.width + 0.5,
+            "{texto:?} cabe: precisa {precisa}, tem {onde:?} na bolha {bolha:?}"
+        );
+        estilo
+    };
+
+    // O título em peso médio; o nome com a duração, na cor da hora da bolha.
+    for (i, titulo) in ["Chamada de vídeo", "Chamada de áudio", "Chamada de vídeo em grupo"]
+        .into_iter()
+        .enumerate()
+    {
+        let estilo = cabe(ui, i, titulo);
+        assert_eq!(estilo.font.weight, FontWeight::Medium, "{titulo:?} em peso médio");
+    }
+    assert_eq!(cabe(ui, 0, "Bruno · 02:05").color, cor(ui, "hora_bolha"));
+    // A perdida: o status em vermelho.
+    assert_eq!(cabe(ui, 1, "Ana · Perdida").color, cor(ui, "chamada_perdida"));
+    // No grupo, as linhas dos participantes, e não o nome de quem ligou.
+    for participante in ["Ana · 01:00", "Bruno · Perdida", "Maria Eduarda Albuquerque · Recusou"] {
+        cabe(ui, 2, participante);
+    }
+    assert!(
+        desenhado(ui, 2, "Bruno · 05:00").is_none(),
+        "no grupo, sem o detalhe de quem ligou"
+    );
+
+    // O círculo do ícone e o ícone na cor da situação: verde na encerrada, vermelho na perdida.
+    let dentro = |r: RectF, p: &PointF| {
+        p.x >= r.x - 0.5 && p.x <= r.x + r.width + 0.5 && p.y >= r.y - 0.5 && p.y <= r.y + r.height + 0.5
+    };
+    let pintou = |ui: &Ui, i: usize, situacao: &str| {
+        let (_, _, circulo) = chamada(ui, &c, i).expect("a chamada");
+        let r = ui.absolute_rect(circulo.id).expect("o círculo tem lugar");
+        let (fundo, traco) = (cor(ui, &format!("{situacao}/15")), cor(ui, situacao));
+        let tem_fundo = ops.iter().any(|op| {
+            matches!(op, Op::FillRect { rect, color, .. }
+                if *color == fundo && (rect.width - r.width).abs() < 1.0 && dentro(r, &PointF::new(rect.x, rect.y)))
+        });
+        let tem_icone = ops.iter().any(|op| match op {
+            Op::FillPath { contours, color } | Op::StrokePath { contours, color, .. } => {
+                *color == traco && contours.iter().flat_map(|(pontos, _)| pontos).all(|p| dentro(r, p))
+            }
+            _ => false,
+        });
+        (tem_fundo, tem_icone)
+    };
+    assert_eq!(pintou(ui, 0, "chamada_recebida"), (true, true), "a encerrada");
+    assert_eq!(pintou(ui, 1, "chamada_perdida"), (true, true), "a perdida");
+
+    // A largura entre 220 e 320; a do grupo cresce para a linha mais larga (que coube acima).
+    let largura = |ui: &Ui, i: usize| lugar_da_bolha(ui, i).width;
+    for i in 0..3 {
+        let l = largura(ui, i);
+        assert!((220.0..=320.0).contains(&l), "a bolha {i} com {l}");
+    }
+    // As diretas, com menos conteúdo que o mínimo, ficam no mínimo.
+    assert_eq!((largura(ui, 0), largura(ui, 1)), (220.0, 220.0));
+    // A do grupo termina na linha mais larga mais o padding (12), sem sobra.
+    let linha = "Maria Eduarda Albuquerque · Recusou";
+    let (onde, estilo) = desenhado(ui, 2, linha).expect("a linha mais larga");
+    let fim_do_texto = onde.x + ui.measure_text(linha, &estilo).width;
+    let bolha = lugar_da_bolha(ui, 2);
+    let sobra = bolha.x + bolha.width - fim_do_texto;
+    assert!(
+        bolha.width > 220.0 && (12.0..=15.0).contains(&sobra),
+        "o grupo cresce até a linha mais larga: {bolha:?}, sobra {sobra}"
+    );
 }
 
 #[test]
