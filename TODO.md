@@ -595,8 +595,8 @@
 ### 3.2 Tela de chat e cabeçalho (FC-300, CON-09)
 - [ ] Form do chat com o *ViewModel* (K `feature/chat` `ChatTela.kt`, `ChatViewModel.kt`; W `components/ChatHeader.vue`)
 - [ ] Abrir a direta que a "Nova conversa" criou (o `EventoDaLista::DiretaAberta`, da 2.9)
-- [ ] Cabeçalho: avatar clicável (abre o painel da 2.14), bolinha, subtítulo (membros / digitando / gravando / presença, da 2.21), membros por `GET /conversa/usuarios`
-- [ ] Botões "Chamada de voz", "Chamada de vídeo" (ligados na Etapa 6), "Participantes e anexos" e "Pesquisar na conversa" (FC-505, Etapa 7)
+- [ ] Cabeçalho: avatar clicável (abre o painel da 2.14), bolinha, subtítulo (membros / digitando / gravando / presença, da 2.21), membros por `GET /conversa/usuarios`; na direta com bot, a pílula "Bot" ao lado do nome, com a dica "Responde com a IA" (`Conversa::com_bot`, da 2.27; W `ChatHeader.vue`)
+- [ ] Botões "Chamada de voz", "Chamada de vídeo" (ligados na Etapa 6; nenhum na direta com bot, 2.27), "Participantes e anexos" e "Pesquisar na conversa" (FC-505, Etapa 7)
 - [ ] **Teste:** teste sem janela do cabeçalho de direta e de grupo
 
 ### 3.3 Carregar e paginar (FC-301, MSG-01)

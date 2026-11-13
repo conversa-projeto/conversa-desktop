@@ -83,6 +83,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-13 · [Etapa 2.20: as permissões de uso](2026-11-13-08-permissoes-de-uso.md) — o `PermissoesDeUso` no modelo e o `GET /usuario/permissoes` a cada sessão e a cada volta da janela, presas à conta; a lista esconde o "Novo grupo" sem a permissão `grupo`
 - 2026-11-13 · [Etapa 2.21: o "visto por último" e o "nesta conversa"](2026-11-13-09-visto-por-ultimo-e-nesta-conversa.md) — o `subtitulo_presenca` no modelo (no fuso do dia do visto) e quem está com cada conversa aberta no núcleo (`GET /conversa/presentes`, o WS 63 e de novo a cada conexão, sem o meu id); o "nesta conversa" nos participantes do painel do grupo
 - 2026-11-13 · [Etapa 2.23: o emoji do grupo](2026-11-13-10-emoji-do-grupo.md) — "Emoji" e "Remover" no painel do grupo (vai na hora, com "Salvando...") e no "Criar grupo" (vai depois dos membros, também no "Tentar de novo"), pelo `PATCH /conversa` com os dois campos; o seletor é o `EmojiPicker` do Aylis; a imagem espera o envio de anexo (Etapa 4)
+- 2026-11-13 · [Etapa 2.27: os bots no modelo](2026-11-13-11-bots-no-modelo.md) — `ids_dos_bots`, `Conversa::com_bot` (só a direta) e a `lista_de_confirmacao` sem os bots (S27) no `conversa-modelo`; a pílula e os botões de chamada esperam o cabeçalho do chat (3.2), a chamada a 6.6 e a confirmação a 7.19
 
 ## Mensagens (etapa 3)
 _(nada ainda)_

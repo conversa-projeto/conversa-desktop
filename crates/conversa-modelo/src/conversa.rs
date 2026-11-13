@@ -1,5 +1,7 @@
 //! A conversa da lista, o contato e o membro (≈ K `core/model` `Conversa.kt`; doc 01 §11).
 
+use std::collections::HashSet;
+
 use time::OffsetDateTime;
 
 use crate::protegido::UrlAssinada;
@@ -72,6 +74,13 @@ impl Conversa {
     pub fn arquivada(&self) -> bool {
         self.arquivada_em.is_some()
     }
+
+    /// A direta com um bot de IA (CON-16): a pílula "Bot" no cabeçalho, sem ligar nem pedir
+    /// confirmação. O grupo com bot não conta (web `ChatHeader.vue` `conversaComBot`; K
+    /// `ChatViewModel` `comBot`). Os `bots` vêm dos contatos ([`ids_dos_bots`]).
+    pub fn com_bot(&self, bots: &HashSet<i64>) -> bool {
+        self.tipo == TipoConversa::Direta && self.destinatario_id.is_some_and(|id| bots.contains(&id))
+    }
 }
 
 /// Um contato (`GET /usuario/contatos`: hoje o servidor devolve todos os usuários).
@@ -87,6 +96,12 @@ pub struct Contato {
     pub bot: bool,
     /// "Usuário desde"; `None` em contato antigo.
     pub criado_em: Option<OffsetDateTime>,
+}
+
+/// Os ids dos bots de IA entre os `contatos` (CON-16): a rota dos contatos é a única que marca quem
+/// é bot (servidor `ef13c22`).
+pub fn ids_dos_bots(contatos: &[Contato]) -> HashSet<i64> {
+    contatos.iter().filter(|c| c.bot).map(|c| c.id).collect()
 }
 
 /// Um membro da conversa (`GET /conversa/usuarios`).
@@ -175,5 +190,37 @@ mod testes {
         let membros = [membro(31, 8, "Bruno"), membro(32, 7, "Ana")];
         assert_eq!(meu_vinculo(&membros, 7), Some(32));
         assert_eq!(meu_vinculo(&membros, 9), None);
+    }
+
+    fn contato(id: i64, bot: bool) -> Contato {
+        Contato {
+            id,
+            nome: format!("Contato {id}"),
+            login: format!("c{id}"),
+            email: None,
+            telefone: None,
+            avatar_url: None,
+            bot,
+            criado_em: None,
+        }
+    }
+
+    #[test]
+    fn os_bots_vem_dos_contatos_e_so_a_direta_com_um_deles_e_com_bot() {
+        let bots = ids_dos_bots(&[contato(8, false), contato(9, true), contato(10, true)]);
+        assert_eq!(bots, HashSet::from([9, 10]));
+        let direta = |destinatario_id| Conversa {
+            destinatario_id,
+            ..conversa(None, Some("Assistente"))
+        };
+        assert!(direta(Some(9)).com_bot(&bots));
+        assert!(!direta(Some(8)).com_bot(&bots), "uma pessoa");
+        assert!(!direta(None).com_bot(&bots), "sem o destinatário");
+        // O grupo não é "com bot", nem se o servidor mandar um destinatário.
+        let grupo = Conversa {
+            tipo: TipoConversa::Grupo,
+            ..direta(Some(9))
+        };
+        assert!(!grupo.com_bot(&bots));
     }
 }

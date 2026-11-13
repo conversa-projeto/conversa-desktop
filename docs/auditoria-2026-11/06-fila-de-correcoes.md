@@ -691,6 +691,10 @@
   - **Fazer:** `bot` nos contatos e na conversa; pílula "Bot" na direta; nada de ligar para bot; bot fora da lista de confirmação.
   - **Aceite:** com um bot no servidor de desenvolvimento, sem botão de chamada e com a pílula.
   - **Ref.:** K FC-221.
+  - **Como ficou (2026-11-13, registro `2026-11-13-11`):**
+    - **Os dados:** o `bot` dos contatos já vinha da 1.10 (o DTO, o banco e o `Contato`); a rota dos contatos é a única que marca quem é bot.
+    - **As regras** (`conversa-modelo`): `ids_dos_bots(contatos)`; `Conversa::com_bot(bots)`, só a direta com um bot (o grupo com bot não conta, como no web e no Kotlin); `confirmacao::lista_de_confirmacao`, que tira os bots da lista escolhida e troca o "todos" pela lista sem eles quando há bot no grupo (S27). 1 teste em `conversa.rs` e 2 em `confirmacao.rs` (com os casos do `ConfirmacaoTest.kt`); 10 provocações pegas.
+    - **Falta (com as telas):** a pílula "Bot" e os botões de chamada no cabeçalho do chat (3.2); nada de ligar para bot (6.6) nem de chamá-lo para uma chamada em andamento; a lista de confirmação sem bots no "Quem precisa confirmar" (7.19); o selo "Bot" na lista de Pessoas (Etapa 8); 👤 a conferência com um bot no servidor de desenvolvimento.
 
 - [ ] **FC-222 · Contatos pelo WS 66 e na reconexão** (CON-11, AUT-11) — P2 · F1 · `conversa-dados` · depende de: FC-113; S34
   - **Fazer:** `{"tipo":66}` → `GET /usuario/contatos`; reler também ao reconectar; guardar o `criado_em` ("Usuário desde").

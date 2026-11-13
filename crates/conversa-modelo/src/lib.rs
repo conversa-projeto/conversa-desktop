@@ -11,6 +11,7 @@ pub mod aviso;
 pub mod cadastro;
 pub mod chamada;
 pub mod conexao;
+pub mod confirmacao;
 pub mod conversa;
 pub mod dispositivo;
 pub mod enquete;
