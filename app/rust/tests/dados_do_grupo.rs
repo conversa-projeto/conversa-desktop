@@ -9,7 +9,8 @@
 //! - "Adicionar pessoas" mostra os contatos de fora, com a busca sem acento; o clique e o Espaço
 //!   põem a pessoa, que aparece entre os participantes; sem ninguém de fora, "Todos os contatos já
 //!   estão no grupo";
-//! - o WS 40 do grupo traz os participantes de novo (o de outra conversa, não);
+//! - o WS 40 do grupo traz os participantes de novo (o de outra conversa, não), também quando só
+//!   muda quem está, com a mesma quantidade;
 //! - "Sair do grupo" pede confirmação; o "Cancelar" não manda nada, e o "Sair do grupo" tira o
 //!   **meu vínculo** (o id da linha, e não o meu id): o painel fecha, e o grupo sai da lista;
 //! - o grupo que sai da lista por outro caminho (a saída pelo celular, que chega pelo WS 40) também
@@ -687,10 +688,31 @@ fn adicionar_pessoas_poe_quem_esta_de_fora_e_o_ws_40_traz_quem_entrou_por_outro_
     assert_eq!(servidor.leituras_dos_membros(), leituras + 1);
     assert_eq!(p.lblParticipantes.text(ui), "5 participantes");
 
+    // O Davi saiu e a Eva entrou pelo outro lado: a mesma quantidade, e a linha mostra a Eva.
+    {
+        let mut membros = servidor.membros.lock().expect("os membros");
+        membros.retain(|m| m["usuario_id"] != 11);
+        membros.push(membro(12, "Eva Prado"));
+    }
+    conexao.enviar(&format!(r#"{{"tipo":40,"conversa_id":{GRUPO},"usuario_id":8}}"#));
+    let todos = [
+        "Ana Souza (você)",
+        "Bruno Lima",
+        "Carla Ávila",
+        "Conceição Dias",
+        "Eva Prado",
+    ];
+    assert!(
+        esperar(ui, |ui| participantes(ui, &p) == todos),
+        "a troca com a mesma quantidade: {:?}",
+        participantes(ui, &p)
+    );
+    assert_eq!(servidor.leituras_dos_membros(), leituras + 2);
+
     // A recarga que falha deixa a lista de antes, sem o erro.
     servidor.membros_fora.store(true, Ordering::SeqCst);
     conexao.enviar(&format!(r#"{{"tipo":40,"conversa_id":{GRUPO},"usuario_id":8}}"#));
-    assert!(esperar(ui, |_| servidor.leituras_dos_membros() == leituras + 2));
+    assert!(esperar(ui, |_| servidor.leituras_dos_membros() == leituras + 3));
     deixar_andar(ui);
     assert_eq!(participantes(ui, &p), todos);
     assert!(p.lstMembros.visible(ui));

@@ -74,7 +74,7 @@ Referências:
   - **a primeira carga que falha:** o erro "O servidor encontrou um erro. Tente de novo." com o "Tentar de novo"; o "Sair do grupo" travado; o "Tentar de novo" traz os participantes. O fim da sessão ("Sair da conta") fecha o painel.
 - Passaram também os testes do menu da conversa, do arquivar e do fim da sessão.
 - `cargo fmt --check` e `cargo clippy -D warnings` nos quatro crates mexidos: sem nada.
-- **Não rodaram ainda:** as provocações (`provocar214.js` no rascunho da sessão, 29 delas, já escritas) e o `ferramentas\verificar.ps1`.
+- **Não rodaram ainda:** as provocações (`provocar214.js` no rascunho da sessão, 29 delas, já escritas) e o `ferramentas\verificar.ps1`. **Rodaram em 2026-11-13** (registro `2026-11-13-02`): o `verificar.ps1` depois da migração para o Aylis, e 29 das 30 provocações pegas, com um caso a mais no teste do "Adicionar pessoas".
 
 ## Decisões
 - **Por onde abre:** pelo "Dados do grupo" do menu da linha (só no grupo, o último item), até o cabeçalho do chat (Etapa 3). O painel fica à direita da conversa, com 320 de largura, um de cada vez: o do mesmo grupo continua, o de outro grupo dá lugar ao novo.
@@ -88,7 +88,7 @@ Referências:
 - **O título** é "Dados do grupo" (web; o Kotlin diz "Membros do grupo"), e o nome vai até 100 letras (Kotlin).
 
 ## Pendências
-- **Ao retomar:** rodar as provocações (`provocar214.js conferir`, depois `rodar`), conferir que todas foram pegas e anotar aqui; rodar o `ferramentas\verificar.ps1`; marcar a linha **Teste:** do TODO.
+- ~~**Ao retomar:** rodar as provocações (`provocar214.js conferir`, depois `rodar`), conferir que todas foram pegas e anotar aqui; rodar o `ferramentas\verificar.ps1`; marcar a linha **Teste:** do TODO.~~ Feito em 2026-11-13 (registro `2026-11-13-02`).
 - A abertura pelo cabeçalho do chat (Etapa 3).
 - A bolinha da presença nos participantes (2.15).
 - 👤 Os testes à mão com o web: o nome novo e quem entrou aparecem lá, e a saída daqui tira o grupo da lista do web.
