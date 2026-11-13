@@ -81,8 +81,16 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmPrincipal::btnSecao_click),
     );
     ui.register_handler(
+        "frmPrincipal.btnOcultarMenu_click",
+        aylis::prelude::instances::form_handler(FrmPrincipal::btnOcultarMenu_click),
+    );
+    ui.register_handler(
         "frmPrincipal.btnSairDaConta_click",
         aylis::prelude::instances::form_handler(FrmPrincipal::btnSairDaConta_click),
+    );
+    ui.register_handler(
+        "frmPrincipal.btnMostrarMenu_click",
+        aylis::prelude::instances::form_handler(FrmPrincipal::btnMostrarMenu_click),
     );
     ui.register_form_class("frmExemplo", FrmExemplo::bind);
     ui.register_handler(

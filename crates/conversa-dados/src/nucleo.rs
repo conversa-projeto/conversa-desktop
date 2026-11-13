@@ -180,6 +180,9 @@ struct Interno {
     /// O aviso da bandeja já saiu nesta abertura (2.19): a marca nas preferências é gravada fora da
     /// thread da tela, e o segundo X antes de ela chegar ao disco não avisa de novo.
     aviso_da_bandeja: AtomicBool,
+    /// A barra de navegação oculta (2.30): a escolha vale na hora, e a gravação nas preferências,
+    /// fora da thread da tela, leva o valor de agora (o último clique ganha).
+    menu_oculto: Arc<AtomicBool>,
     /// A tarefa que reage aos eventos do sistema (1.18), se alguém os ligou.
     sistema: Mutex<Option<JoinHandle<()>>>,
     /// As tarefas que vivem com o núcleo: o fim pelo 401 e pelo vencimento (2.4), o ciclo da
@@ -318,6 +321,7 @@ impl Nucleo {
             com_sessao = sessao.atual().is_some(),
             "núcleo montado"
         );
+        let menu_oculto = config.preferencias.as_ref().is_some_and(|p| p.ler().menu_oculto);
         Ok(Nucleo {
             interno: Arc::new(Interno {
                 rt,
@@ -341,6 +345,7 @@ impl Nucleo {
                 encerramento,
                 vencimento,
                 aviso_da_bandeja: AtomicBool::new(false),
+                menu_oculto: Arc::new(AtomicBool::new(menu_oculto)),
                 sistema: Mutex::new(None),
                 tarefas,
             }),
@@ -476,6 +481,31 @@ impl Nucleo {
             });
         }
         true
+    }
+
+    /// A barra de navegação da esquerda está oculta (GER-10, 2.30): a escolha da pessoa, guardada
+    /// nas preferências (sem elas, à mostra a cada abertura).
+    pub fn menu_oculto(&self) -> bool {
+        self.interno.menu_oculto.load(Ordering::SeqCst)
+    }
+
+    /// Oculta (`true`) ou mostra a barra de navegação (2.30). Vale na hora; a gravação vai às
+    /// preferências fora da thread da tela e leva o valor de quando grava, para dois cliques
+    /// seguidos não deixarem no arquivo o primeiro.
+    pub fn definir_menu_oculto(&self, oculto: bool) {
+        let interno = &self.interno;
+        if interno.menu_oculto.swap(oculto, Ordering::SeqCst) == oculto {
+            return;
+        }
+        let Some(preferencias) = interno.config.preferencias.clone() else {
+            return;
+        };
+        let atual = Arc::clone(&interno.menu_oculto);
+        interno.rt.spawn_blocking(move || {
+            if let Err(erro) = preferencias.alterar(|p| p.menu_oculto = atual.load(Ordering::SeqCst)) {
+                tracing::warn!(%erro, "a barra de navegação oculta não foi guardada: ela volta à mostra na próxima abertura");
+            }
+        });
     }
 
     /// Há chamada (`true`): o socket fica aberto mesmo com a pessoa longe, a sessão bloqueada ou o

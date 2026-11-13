@@ -76,6 +76,7 @@ pub fn mostrar_login(ui: &mut Ui, nucleo: &Nucleo) {
     };
     fechar_a_lista(ui, &c);
     c.pnlBarra.set_visible(ui, false);
+    c.lytAbaDoMenu.set_visible(ui, false);
     c.tabSecoes.set_visible(ui, false);
     c.pnlEntrada.set_visible(ui, true);
     let aberto = ui.children(c.pnlEntrada.id).first().copied();
@@ -114,8 +115,8 @@ fn trocar_a_entrada(ui: &mut Ui, tela: &str, embutir: impl FnOnce(&mut Ui, Compo
     }
 }
 
-/// A conta: a barra e as seções, no Chat. O login, se estava aberto, cai (e o ViewModel e a
-/// ponte dele com ele).
+/// A conta: a barra (ou a aba dela, se a pessoa a ocultou) e as seções, no Chat. O login, se
+/// estava aberto, cai (e o ViewModel e a ponte dele com ele).
 pub fn mostrar_conta(ui: &mut Ui) {
     let Some(c) = FrmPrincipal::components(ui) else {
         return;
@@ -124,11 +125,38 @@ pub fn mostrar_conta(ui: &mut Ui) {
     for form in login {
         ui.free(form);
     }
+    let oculto = crate::telas::nucleo(ui).is_some_and(|nucleo| nucleo.menu_oculto());
     c.pnlEntrada.set_visible(ui, false);
-    c.pnlBarra.set_visible(ui, true);
+    aplicar_o_menu(ui, &c, oculto);
     c.tabSecoes.set_visible(ui, true);
     abrir_a_lista(ui, &c);
     mostrar_secao(ui, Secao::Chat);
+}
+
+/// A barra de navegação à mostra ou oculta (GER-10, 2.30; W `NavBar.vue`): oculta, as seções
+/// ganham a largura dela, e a aba do `lytAbaDoMenu`, no pé da borda esquerda, a traz de volta.
+fn aplicar_o_menu(ui: &mut Ui, c: &FrmPrincipalComponents, oculto: bool) {
+    c.pnlBarra.set_visible(ui, !oculto);
+    c.lytAbaDoMenu.set_visible(ui, oculto);
+}
+
+/// O "Ocultar menu" (`oculto`) e o "Mostrar menu" (2.30): a escolha vai às preferências pelo
+/// núcleo (sem ele, vale até fechar), e o foco passa ao botão que aparece no lugar do clicado,
+/// para o teclado não ficar num botão que sumiu.
+pub fn ocultar_menu(ui: &mut Ui, oculto: bool) {
+    let Some(c) = FrmPrincipal::components(ui) else {
+        return;
+    };
+    if let Some(nucleo) = crate::telas::nucleo(ui) {
+        nucleo.definir_menu_oculto(oculto);
+    }
+    aplicar_o_menu(ui, &c, oculto);
+    let foco = if oculto {
+        c.btnMostrarMenu.id
+    } else {
+        c.btnOcultarMenu.id
+    };
+    ui.set_focus(foco);
 }
 
 /// A lista de conversas (2.6) no `pnlLista`, uma por sessão: já aberta, fica. Sem o núcleo (os
@@ -250,10 +278,12 @@ fn avisar_o_vencimento(ui: &mut Ui, vencimento: Option<OffsetDateTime>) {
 }
 
 /// O contador das atividades pendentes na barra (ATV-02): some sem pendentes e para em "99+".
+/// Com a barra oculta, o ponto na aba "Mostrar menu" diz que há pendentes (2.30, como o web).
 pub fn mostrar_atividades(ui: &mut Ui, pendentes: i64) {
     let Some(c) = FrmPrincipal::components(ui) else {
         return;
     };
+    c.bdgMenuOculto.set_visible(ui, pendentes > 0);
     match texto_do_contador(pendentes) {
         Some(numero) => {
             c.bdgAtividades.set_text(ui, numero);

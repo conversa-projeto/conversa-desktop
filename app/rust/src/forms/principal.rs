@@ -16,6 +16,11 @@
 //! Com o socket fora do ar há 5 s (fora da regra D14), a faixa `pnlSemTempoReal` no alto (W
 //! `App.vue`; TODO 2.18), com o "Tentar agora".
 //!
+//! O "Ocultar menu" do pé da barra a esconde (W `NavBar.vue`; TODO 2.30, GER-10): as seções vão
+//! até a borda, e a aba "Mostrar menu" (`lytAbaDoMenu`, por cima de tudo e sem pegar os cliques
+//! fora dela) fica no pé da borda esquerda, com um ponto se há atividades novas. A escolha fica
+//! nas preferências.
+//!
 //! Aqui ficam só o `Data` e os handlers; o resto da tela está em `crate::telas::principal` (as
 //! regras) e no `ligacao` dela (o que mexe nos componentes).
 //!
@@ -157,6 +162,17 @@ impl FrmPrincipal {
         if let Some(secao) = ligacao::secao_do_botao(ui, sender) {
             ligacao::mostrar_secao(ui, secao);
         }
+    }
+
+    /// "Ocultar menu", no pé da barra (2.30, GER-10): a barra some, e a aba no pé da borda
+    /// esquerda a traz de volta.
+    pub fn btnOcultarMenu_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ligacao::ocultar_menu(ui, true);
+    }
+
+    /// "Mostrar menu", a aba no pé da borda esquerda (2.30): a barra volta.
+    pub fn btnMostrarMenu_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ligacao::ocultar_menu(ui, false);
     }
 
     /// "Sair da conta", no pé das Configurações (2.4, AUT-05; ≠ o "Sair do Conversa" da

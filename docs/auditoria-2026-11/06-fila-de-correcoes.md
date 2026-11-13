@@ -715,6 +715,11 @@
   - **Fazer:** botão "Ocultar menu" no pé da barra e "Mostrar menu" para voltar, guardado nas preferências.
   - **Aceite:** a escolha sobrevive a reabrir o app.
   - **Ref.:** doc 03 GER-10; W `components/NavBar.vue`.
+  - **Como ficou (2026-11-13, registro `2026-11-13-13`):**
+    - **No form:** o `btnOcultarMenu` no pé da `pnlBarra`, e a camada `lytAbaDoMenu` (por cima de tudo, sem pegar os cliques fora da aba) com a aba `pnlAbaDoMenu` (16 × 40, cantos da direita arredondados) e o `btnMostrarMenu` no pé da borda esquerda, e o ponto `bdgMenuOculto` com as atividades pendentes. Estilos `ocultar_menu` e `aba_do_menu` no tema.
+    - **A escolha:** `Preferencias::menu_oculto`, pelo `Nucleo::menu_oculto`/`definir_menu_oculto`: vale na hora, e a gravação vai fora da thread da tela, com o valor de quando grava (o último clique ganha). Como no web, vale para todas as contas.
+    - **O foco** passa ao botão que aparece no lugar do clicado; sem sessão, nem a barra nem a aba.
+    - **Teste:** `a_barra_oculta_sobrevive_a_reabrir_o_app` (app, três aberturas com o mesmo arquivo), os dois do núcleo e o das preferências.
 
 ## Bloco E — Mensagens: núcleo (F2)
 

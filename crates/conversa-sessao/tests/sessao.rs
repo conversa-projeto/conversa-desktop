@@ -197,6 +197,7 @@ fn preferencias_gravam_e_voltam() {
         "o X esconde na bandeja até a pessoa desligar"
     );
     assert!(!store.ler().aviso_da_bandeja_visto);
+    assert!(!store.ler().menu_oculto, "a barra à mostra até a pessoa ocultar");
 
     store
         .alterar(|p| {
@@ -208,6 +209,7 @@ fn preferencias_gravam_e_voltam() {
             p.ignorar_sugestoes(7, 42, vec![3, 1]);
             p.fechar_para_a_bandeja = false;
             p.aviso_da_bandeja_visto = true;
+            p.menu_oculto = true;
         })
         .expect("alterar");
 
@@ -221,6 +223,7 @@ fn preferencias_gravam_e_voltam() {
     assert!(!reaberto.sugestoes_ia);
     assert!(!reaberto.fechar_para_a_bandeja);
     assert!(reaberto.aviso_da_bandeja_visto);
+    assert!(reaberto.menu_oculto);
 
     // Nada de segredo no arquivo das preferências.
     let texto = fs::read_to_string(&caminho).expect("arquivo");
@@ -258,6 +261,7 @@ fn chaves_desconhecidas_ficam_e_arquivo_ilegivel_volta_ao_padrao() {
     assert_eq!(store.ler().tema.as_deref(), Some("claro"));
     assert!(store.ler().sugestoes_ia);
     assert!(store.ler().fechar_para_a_bandeja, "sem a chave, o padrão");
+    assert!(!store.ler().menu_oculto, "sem a chave, a barra à mostra");
     store.alterar(|p| p.tema = Some("escuro".into())).expect("alterar");
     let json: serde_json::Value = serde_json::from_str(&fs::read_to_string(&caminho).expect("ler")).expect("json");
     assert_eq!(json["janela"]["largura"], 900);

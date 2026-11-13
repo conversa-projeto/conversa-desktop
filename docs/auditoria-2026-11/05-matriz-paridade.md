@@ -323,7 +323,7 @@ A rede, o SQLite, a DPAPI e a mídia da chamada (`libwebrtc`, ADR 0004) são **a
 | GER-07 | Avatares com fallback (inicial, inclusive emoji) | P0 | ✅ 1.5 · `core/ui` (`Avatar`) | ✅ | `Avatar` (iniciais e cor pelo nome; inicial que é emoji: a conferir) | F0 | ✅ `2084d96`: `app/rust/tests/componentes.rs` (`os_avatares_mostram_a_inicial_o_emoji_e_a_presenca`) e os testes do grafema no `componentes/avatar.rs` (acento, tom de pele, família, bandeira) |
 | GER-08 | Recursos do servidor (`GET /recursos`) | P2 | ✅ 8.8 · `core/data` (`RecursosRepositorio`) · `db8bc35` | ✅ | **app** | F7 | ⬜ |
 | GER-09 | Permissões de uso (esconder, travar, mostrar o 403) | P1 | ✅ 8.9 · `core/ui` (`PermissoesDeUsoLocal`) · `946c410` | ✅ | **app**; o 403 no envio já na F2 (doc 07 §3.4) | F7 | 🟡 2.20: o `PermissoesDeUso` no `conversa-modelo` (com o código de cada anexo) e o `GET /usuario/permissoes` a cada sessão e a cada volta da janela, presas ao usuário (`Nucleo::permissoes`); a lista esconde o "Novo grupo" sem a `grupo`; o 403 mostra a mensagem do servidor (`ErroApi`, 1.12); as ações das Etapas 3 a 8 conferem cada uma com a tela delas |
-| GER-10 | Ocultar a barra de navegação no computador | P3 ↑ | ➖ só no web (tela larga) | ✅ | `NavigationRail` recolhível | F7 | ⬜ |
+| GER-10 | Ocultar a barra de navegação no computador | P3 ↑ | ➖ só no web (tela larga) | ✅ | `NavigationRail` recolhível | F7 | ✅ 2.30 (F1): "Ocultar menu" no pé da barra e a aba "Mostrar menu" no pé da borda esquerda, com o ponto das atividades pendentes; a escolha nas preferências (`menu_oculto`, pelo núcleo). Testes `app/rust/tests/menu_oculto.rs` (sobrevive a reabrir o app), `conversa-dados/tests/menu_oculto.rs` e `conversa-sessao/tests/sessao.rs`, provocados; registro `2026-11-13-13` |
 
 ---
 
@@ -370,7 +370,7 @@ Nas outras 160 linhas a prioridade é a da matriz do Android.
 | NOT-06 | F1 | F7 | sem pedido de permissão no primeiro uso; fica com as configurações (CFG-04) |
 | CFG-10 | — | F8 | extra, depende de decisão |
 | GER-05 | — | F1 | vem com o menu da lista de conversas (CON-05) |
-| GER-10 | — | F7 | vem com as configurações de aparência |
+| GER-10 | — | F7 | vem com as configurações de aparência; 🆕 entrou antes, na F1 (TODO 2.30, registro `2026-11-13-13`): é só a barra e uma preferência, sem tela de configuração |
 
 ### 3.3 DSK diferente do WIN
 

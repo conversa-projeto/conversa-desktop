@@ -8,7 +8,8 @@
 //! - `--capturas <pasta>`: grava `principal-chat-1280x800.png`, `principal-chat-720x480.png`
 //!   (a largura mínima), `principal-atividades-1280x800.png` (uma seção ainda sem tela) e
 //!   `principal-config-1280x800.png` (as Configurações, com o "Sair da conta" no pé; 2.4) e
-//!   fecha. Sem ele, a janela fica aberta;
+//!   `principal-chat-menu-oculto-1280x800.png` (a barra oculta, com a aba "Mostrar menu" e o
+//!   ponto das atividades; 2.30) e fecha. Sem ele, a janela fica aberta;
 //! - `--atividades N`: o contador da barra (padrão: 3).
 //!
 //! Sem o núcleo: o assistente do servidor não abre, e a lista e a conversa ficam vazias até as
@@ -18,7 +19,7 @@ use std::error::Error;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use aylis::core::{ComponentId, Ui};
+use aylis::core::{ComponentId, PointF, PointerEvent, Ui};
 use conversa::componentes::avatar::inicial_do_nome;
 use conversa::generated::FrmPrincipal;
 use conversa::telas::principal::Secao;
@@ -29,12 +30,13 @@ const ESPERA_PARA_ABRIR: Duration = Duration::from_millis(800);
 /// Quanto esperar a troca de seção assentar (as cores do botão marcado mudam com animação).
 const ESPERA_DA_TROCA: Duration = Duration::from_millis(500);
 
-/// As capturas: a seção, a largura e a altura.
-const CAPTURAS: [(Secao, f32, f32); 4] = [
-    (Secao::Chat, 1280.0, 800.0),
-    (Secao::Chat, 720.0, 480.0),
-    (Secao::Atividades, 1280.0, 800.0),
-    (Secao::Configuracoes, 1280.0, 800.0),
+/// As capturas: a seção, a largura, a altura e a barra oculta (2.30).
+const CAPTURAS: [(Secao, f32, f32, bool); 5] = [
+    (Secao::Chat, 1280.0, 800.0, false),
+    (Secao::Chat, 720.0, 480.0, false),
+    (Secao::Atividades, 1280.0, 800.0, false),
+    (Secao::Configuracoes, 1280.0, 800.0, false),
+    (Secao::Chat, 1280.0, 800.0, true),
 ];
 
 #[derive(Debug)]
@@ -56,11 +58,22 @@ fn main() -> Result<(), Box<dyn Error>> {
         let poster = app.ui.poster();
         std::thread::Builder::new().name("capturas".into()).spawn(move || {
             std::thread::sleep(ESPERA_PARA_ABRIR);
-            for (secao, largura, altura) in CAPTURAS {
-                poster.post_to(form, move |ui| mostrar_secao(ui, secao));
+            for (secao, largura, altura, menu_oculto) in CAPTURAS {
+                // A barra oculta vem por último: as outras capturas ficam com ela à mostra.
+                poster.post_to(form, move |ui| {
+                    if menu_oculto {
+                        clicar_em_ocultar(ui, form);
+                    }
+                    mostrar_secao(ui, secao);
+                });
                 std::thread::sleep(ESPERA_DA_TROCA);
                 let pasta = pasta.clone();
-                poster.post_to(form, move |ui| capturar(ui, form, &pasta, secao, largura, altura));
+                let nome = if menu_oculto {
+                    format!("principal-{}-menu-oculto-{largura}x{altura}.png", secao.id())
+                } else {
+                    format!("principal-{}-{largura}x{altura}.png", secao.id())
+                };
+                poster.post_to(form, move |ui| capturar(ui, form, &pasta, &nome, largura, altura));
             }
             poster.post_to(form, move |ui| {
                 ui.close(form);
@@ -81,12 +94,26 @@ fn preencher(ui: &mut Ui, atividades: i64) {
     mostrar_atividades(ui, atividades);
 }
 
-/// Grava a janela de `largura` x `altura` com a `secao` à mostra.
-fn capturar(ui: &mut Ui, form: ComponentId, pasta: &std::path::Path, secao: Secao, largura: f32, altura: f32) {
-    let nome = format!("principal-{}-{largura}x{altura}.png", secao.id());
+/// O clique do mouse no "Ocultar menu", como a pessoa faria: o foco que passa à aba vem do mouse
+/// e fica sem o anel (o `:focus-visible` do web; pelo teclado, o anel aparece).
+fn clicar_em_ocultar(ui: &mut Ui, form: ComponentId) {
+    let Some(r) = FrmPrincipal::components(ui).and_then(|c| ui.absolute_rect(c.btnOcultarMenu.id)) else {
+        return;
+    };
+    let evento = PointerEvent {
+        position: PointF::new(r.x + r.width / 2.0, r.y + r.height / 2.0),
+        click_count: 1,
+        ..Default::default()
+    };
+    ui.pointer_down(form, evento);
+    ui.pointer_up(form, evento);
+}
+
+/// Grava a janela de `largura` x `altura` em `pasta/nome`.
+fn capturar(ui: &mut Ui, form: ComponentId, pasta: &std::path::Path, nome: &str, largura: f32, altura: f32) {
     match ui.render_png(form, largura, altura, 1.0) {
-        Some(png) => match std::fs::write(pasta.join(&nome), png) {
-            Ok(()) => println!("{}", pasta.join(&nome).display()),
+        Some(png) => match std::fs::write(pasta.join(nome), png) {
+            Ok(()) => println!("{}", pasta.join(nome).display()),
             Err(erro) => eprintln!("{nome}: {erro}"),
         },
         None => eprintln!("{nome}: sem o desenho fora da tela nesta plataforma"),

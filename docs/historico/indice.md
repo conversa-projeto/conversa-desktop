@@ -85,6 +85,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-13 · [Etapa 2.23: o emoji do grupo](2026-11-13-10-emoji-do-grupo.md) — "Emoji" e "Remover" no painel do grupo (vai na hora, com "Salvando...") e no "Criar grupo" (vai depois dos membros, também no "Tentar de novo"), pelo `PATCH /conversa` com os dois campos; o seletor é o `EmojiPicker` do Aylis; a imagem espera o envio de anexo (Etapa 4)
 - 2026-11-13 · [Etapa 2.27: os bots no modelo](2026-11-13-11-bots-no-modelo.md) — `ids_dos_bots`, `Conversa::com_bot` (só a direta) e a `lista_de_confirmacao` sem os bots (S27) no `conversa-modelo`; a pílula e os botões de chamada esperam o cabeçalho do chat (3.2), a chamada a 6.6 e a confirmação a 7.19
 - 2026-11-13 · [Etapa 2.28: os contatos pelo WS 66, com a segunda leitura](2026-11-13-12-contatos-pelo-ws-66.md) — o 66 relê os contatos na hora e de novo 1 s depois (S34: o aviso sai de dentro da transação), uma vez só por rajada e não se a sessão mudou; a releitura na reconexão e o `criado_em` já vinham da 1.15 e da 1.10
+- 2026-11-13 · [Etapa 2.30: ocultar a barra de navegação](2026-11-13-13-ocultar-a-barra.md) — "Ocultar menu" no pé da barra e a aba "Mostrar menu" no pé da borda esquerda (com o ponto das atividades pendentes), no form e no tema; a escolha nas preferências pelo núcleo, sobrevivendo a reabrir o app
 
 ## Mensagens (etapa 3)
 _(nada ainda)_

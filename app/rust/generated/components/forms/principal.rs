@@ -22,6 +22,8 @@ pub struct FrmPrincipal {
     pub bdgAtividades: Badge,
     pub btnChamadas: Button,
     pub btnAnexos: Button,
+    pub lytPeDaBarra: Layout,
+    pub btnOcultarMenu: Button,
     pub tabSecoes: TabControl,
     pub tabConfiguracoes: TabItem,
     pub pnlSairDaConta: Panel,
@@ -39,6 +41,11 @@ pub struct FrmPrincipal {
     pub tabAnexos: TabItem,
     pub estAnexos: EmptyState,
     pub pnlEntrada: Panel,
+    pub lytAbaDoMenu: Layout,
+    pub lytPeDaAba: Layout,
+    pub pnlAbaDoMenu: Panel,
+    pub btnMostrarMenu: Button,
+    pub bdgMenuOculto: Badge,
     pub data: super::principal::Data,
 }
 
@@ -65,6 +72,8 @@ pub struct FrmPrincipalComponents {
     pub bdgAtividades: Badge,
     pub btnChamadas: Button,
     pub btnAnexos: Button,
+    pub lytPeDaBarra: Layout,
+    pub btnOcultarMenu: Button,
     pub tabSecoes: TabControl,
     pub tabConfiguracoes: TabItem,
     pub pnlSairDaConta: Panel,
@@ -82,6 +91,11 @@ pub struct FrmPrincipalComponents {
     pub tabAnexos: TabItem,
     pub estAnexos: EmptyState,
     pub pnlEntrada: Panel,
+    pub lytAbaDoMenu: Layout,
+    pub lytPeDaAba: Layout,
+    pub pnlAbaDoMenu: Panel,
+    pub btnMostrarMenu: Button,
+    pub bdgMenuOculto: Badge,
 }
 
 impl std::ops::Deref for FrmPrincipal {
@@ -116,6 +130,8 @@ impl FrmPrincipal {
             bdgAtividades: Badge { id: handles::resolve(ui, root, "bdgAtividades", "Badge", &mut problems) },
             btnChamadas: Button { id: handles::resolve(ui, root, "btnChamadas", "Button", &mut problems) },
             btnAnexos: Button { id: handles::resolve(ui, root, "btnAnexos", "Button", &mut problems) },
+            lytPeDaBarra: Layout { id: handles::resolve(ui, root, "lytPeDaBarra", "Layout", &mut problems) },
+            btnOcultarMenu: Button { id: handles::resolve(ui, root, "btnOcultarMenu", "Button", &mut problems) },
             tabSecoes: TabControl { id: handles::resolve(ui, root, "tabSecoes", "TabControl", &mut problems) },
             tabConfiguracoes: TabItem { id: handles::resolve(ui, root, "tabConfiguracoes", "TabItem", &mut problems) },
             pnlSairDaConta: Panel { id: handles::resolve(ui, root, "pnlSairDaConta", "Panel", &mut problems) },
@@ -133,6 +149,11 @@ impl FrmPrincipal {
             tabAnexos: TabItem { id: handles::resolve(ui, root, "tabAnexos", "TabItem", &mut problems) },
             estAnexos: EmptyState { id: handles::resolve(ui, root, "estAnexos", "EmptyState", &mut problems) },
             pnlEntrada: Panel { id: handles::resolve(ui, root, "pnlEntrada", "Panel", &mut problems) },
+            lytAbaDoMenu: Layout { id: handles::resolve(ui, root, "lytAbaDoMenu", "Layout", &mut problems) },
+            lytPeDaAba: Layout { id: handles::resolve(ui, root, "lytPeDaAba", "Layout", &mut problems) },
+            pnlAbaDoMenu: Panel { id: handles::resolve(ui, root, "pnlAbaDoMenu", "Panel", &mut problems) },
+            btnMostrarMenu: Button { id: handles::resolve(ui, root, "btnMostrarMenu", "Button", &mut problems) },
+            bdgMenuOculto: Badge { id: handles::resolve(ui, root, "bdgMenuOculto", "Badge", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -158,6 +179,8 @@ impl FrmPrincipal {
             bdgAtividades: instance.bdgAtividades,
             btnChamadas: instance.btnChamadas,
             btnAnexos: instance.btnAnexos,
+            lytPeDaBarra: instance.lytPeDaBarra,
+            btnOcultarMenu: instance.btnOcultarMenu,
             tabSecoes: instance.tabSecoes,
             tabConfiguracoes: instance.tabConfiguracoes,
             pnlSairDaConta: instance.pnlSairDaConta,
@@ -175,6 +198,11 @@ impl FrmPrincipal {
             tabAnexos: instance.tabAnexos,
             estAnexos: instance.estAnexos,
             pnlEntrada: instance.pnlEntrada,
+            lytAbaDoMenu: instance.lytAbaDoMenu,
+            lytPeDaAba: instance.lytPeDaAba,
+            pnlAbaDoMenu: instance.pnlAbaDoMenu,
+            btnMostrarMenu: instance.btnMostrarMenu,
+            bdgMenuOculto: instance.bdgMenuOculto,
         }));
         Ok(Box::new(instance))
     }
@@ -241,6 +269,7 @@ impl FrmPrincipal {
     pub fn find_badge(&self, name: &str) -> Option<Badge> {
         match name {
             "bdgAtividades" => Some(self.bdgAtividades),
+            "bdgMenuOculto" => Some(self.bdgMenuOculto),
             _ => None,
         }
     }
@@ -259,7 +288,9 @@ impl FrmPrincipal {
             "btnAtividades" => Some(self.btnAtividades),
             "btnChamadas" => Some(self.btnChamadas),
             "btnAnexos" => Some(self.btnAnexos),
+            "btnOcultarMenu" => Some(self.btnOcultarMenu),
             "btnSairDaConta" => Some(self.btnSairDaConta),
+            "btnMostrarMenu" => Some(self.btnMostrarMenu),
             _ => None,
         }
     }
@@ -317,7 +348,10 @@ impl FrmPrincipal {
         match name {
             "lytSemTempoReal" => Some(self.lytSemTempoReal),
             "lytPerfil" => Some(self.lytPerfil),
+            "lytPeDaBarra" => Some(self.lytPeDaBarra),
             "lytConversa" => Some(self.lytConversa),
+            "lytAbaDoMenu" => Some(self.lytAbaDoMenu),
+            "lytPeDaAba" => Some(self.lytPeDaAba),
             _ => None,
         }
     }
@@ -351,6 +385,7 @@ impl FrmPrincipal {
             "pnlLista" => Some(self.pnlLista),
             "pnlDivisorLista" => Some(self.pnlDivisorLista),
             "pnlEntrada" => Some(self.pnlEntrada),
+            "pnlAbaDoMenu" => Some(self.pnlAbaDoMenu),
             _ => None,
         }
     }

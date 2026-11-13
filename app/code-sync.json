@@ -58,6 +58,8 @@
     "frmLogin.edtCampo_key_down": 2,
     "frmLogin.edtSenha_change": 1,
     "frmLogin.edtUsuario_change": 1,
+    "frmPrincipal.btnMostrarMenu_click": 1,
+    "frmPrincipal.btnOcultarMenu_click": 1,
     "frmPrincipal.btnSairDaConta_click": 1,
     "frmPrincipal.btnSecao_click": 1,
     "frmPrincipal.btnTentarAgora_click": 1,
@@ -145,6 +147,8 @@
         "frmPrincipal/btnChamadas.on_click": "btnSecao_click",
         "frmPrincipal/btnChat.on_click": "btnSecao_click",
         "frmPrincipal/btnConfiguracoes.on_click": "btnSecao_click",
+        "frmPrincipal/btnMostrarMenu.on_click": "btnMostrarMenu_click",
+        "frmPrincipal/btnOcultarMenu.on_click": "btnOcultarMenu_click",
         "frmPrincipal/btnSairDaConta.on_click": "btnSairDaConta_click",
         "frmPrincipal/btnTentarAgora.on_click": "btnTentarAgora_click",
         "frmPrincipal/frmPrincipal.on_activate": "form_activate",
@@ -394,6 +398,14 @@
           "hash": "v2:f4f6819c2770b9f1",
           "seen": 1
         },
+        "frmPrincipal.btnMostrarMenu_click": {
+          "hash": "v2:2e1c4ffb7dba9178",
+          "seen": 1
+        },
+        "frmPrincipal.btnOcultarMenu_click": {
+          "hash": "v2:071d3af1a4581fbd",
+          "seen": 1
+        },
         "frmPrincipal.btnSairDaConta_click": {
           "hash": "v2:9694b9640a8ac1b3",
           "seen": 1
@@ -467,6 +479,7 @@
     "avtConversa",
     "avtPerfil",
     "bdgAtividades",
+    "bdgMenuOculto",
     "bdgNaoLidas",
     "bnrAviso",
     "btnAdicionar",
@@ -490,7 +503,9 @@
     "btnFechar",
     "btnJaTenhoConta",
     "btnMaisOpcoes",
+    "btnMostrarMenu",
     "btnNovoGrupo",
+    "btnOcultarMenu",
     "btnPerigo",
     "btnRecarregar",
     "btnRemoverAvatar",
@@ -577,6 +592,7 @@
     "lstCandidatos",
     "lstConversas",
     "lstMembros",
+    "lytAbaDoMenu",
     "lytAvatar",
     "lytAvatarCandidato",
     "lytAvatarContato",
@@ -600,6 +616,8 @@
     "lytLista",
     "lytNome",
     "lytParticipantes",
+    "lytPeDaAba",
+    "lytPeDaBarra",
     "lytPerfil",
     "lytSair",
     "lytSecao",
@@ -617,6 +635,7 @@
     "ntfSessao",
     "pkrEmoji",
     "pmnConversa",
+    "pnlAbaDoMenu",
     "pnlAdicionar",
     "pnlArquivada",
     "pnlBarra",

@@ -206,6 +206,27 @@
             "style": "secao",
             "checkable": true,
             "on_click": "btnSecao_click"
+          },
+          {
+            "class": "Layout",
+            "name": "lytPeDaBarra",
+            "height": 44,
+            "align": "bottom",
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnOcultarMenu",
+                "text": "",
+                "icon": "fluent:panel-left-contract",
+                "icon_size": 16,
+                "hint": "Ocultar menu",
+                "width": 32,
+                "height": 32,
+                "align": "center",
+                "style": "ocultar_menu",
+                "on_click": "btnOcultarMenu_click"
+              }
+            ]
           }
         ]
       },
@@ -360,6 +381,55 @@
         "stroke_width": 0,
         "radius": 0,
         "visible": false
+      },
+      {
+        "class": "Layout",
+        "name": "lytAbaDoMenu",
+        "align": "contents",
+        "visible": false,
+        "hit_test": false,
+        "children": [
+          {
+            "class": "Layout",
+            "name": "lytPeDaAba",
+            "height": 48,
+            "align": "bottom",
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlAbaDoMenu",
+                "width": 16,
+                "align": "left",
+                "margins": [0, 0, 0, 8],
+                "fill": "menu_lateral",
+                "stroke": "divisor",
+                "stroke_width": 1,
+                "radius": [0, 8, 8, 0],
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnMostrarMenu",
+                    "text": "",
+                    "icon": "chevron-right",
+                    "icon_size": 14,
+                    "hint": "Mostrar menu",
+                    "align": "client",
+                    "style": "aba_do_menu",
+                    "on_click": "btnMostrarMenu_click"
+                  }
+                ]
+              },
+              {
+                "class": "Badge",
+                "name": "bdgMenuOculto",
+                "text": "",
+                "target": "pnlAbaDoMenu",
+                "visible": false
+              }
+            ]
+          }
+        ]
       }
     ]
   }

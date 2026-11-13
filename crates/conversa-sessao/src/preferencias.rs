@@ -39,6 +39,9 @@ pub struct Preferencias {
     /// O aviso de que o Conversa continua aberto na bandeja já apareceu (na primeira vez que o X
     /// escondeu a janela).
     pub aviso_da_bandeja_visto: bool,
+    /// A barra de navegação da esquerda oculta (GER-10, TODO 2.30): uma aba no pé da borda a traz
+    /// de volta. Como o `conversa.menuOculto` do web, vale para todas as contas.
+    pub menu_oculto: bool,
     #[serde(flatten)]
     pub outras: Map<String, Value>,
 }
@@ -55,6 +58,7 @@ impl Default for Preferencias {
             sugestoes_ignoradas: BTreeMap::new(),
             fechar_para_a_bandeja: true,
             aviso_da_bandeja_visto: false,
+            menu_oculto: false,
             outras: Map::new(),
         }
     }

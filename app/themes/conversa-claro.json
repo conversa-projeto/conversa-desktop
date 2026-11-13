@@ -37,6 +37,26 @@
       "hover": { "fill": "superficie" },
       "pressed": { "fill": "superficie" }
     },
+    "Button.ocultar_menu": {
+      "fill": "transparent",
+      "text": "icone_discreto",
+      "border": ["transparent", 0],
+      "radius": 16,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado", "text": "texto_titulo" },
+      "pressed": { "fill": "item_pressionado", "text": "texto_titulo" }
+    },
+    "Button.aba_do_menu": {
+      "fill": "transparent",
+      "text": "icone_discreto",
+      "border": ["transparent", 0],
+      "radius": 0,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "text": "texto_titulo" },
+      "pressed": { "text": "texto_titulo" }
+    },
     "Panel.item_lista": {
       "fill": "transparent",
       "border": ["transparent", 0],
