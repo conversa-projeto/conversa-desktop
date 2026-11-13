@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.3; FC-301, MSG-01; usa a IR-01 e a IR-02 (na `aylis-conversa`, sem commit)
 - **Branch:** `iron`
-- **Commits:** _(preencher)_
+- **Commits:** `cce229d` (o código, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 A 3.2 deixou o `lytMensagens` vazio no chat. A 3.3 traz as mensagens pelo `GET /mensagens` (doc 01 §10.4) para a lista do chat:

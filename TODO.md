@@ -602,11 +602,11 @@
 - [ ] **Teste:** 👤 numa janela de verdade: o cabeçalho com um título comprido, a pílula "Bot" e as cores do subtítulo
 
 ### 3.3 Carregar e paginar (FC-301, MSG-01)
-- [ ] `MensagensRepositorio` (K `core/data` `mensagens/MensagensRepositorio.kt`): `GET /mensagens?conversa&mensagemreferencia&mensagensprevias&mensagensseguintes` (máximo 100); abrir com 80 prévias; 60 para cima; 60 para baixo depois de um salto
-- [ ] Referência = primeira/última mensagem **salva**; descartar a repetida; parar quando vier menos que o pedido; ordem `coalesce(visivel_em, inserida)`, depois `id` (W `utils/ordemMensagens.ts`)
-- [ ] Lista de mensagens na `VirtualList` da IR-01: abrir no fim, carregar no topo **sem a tela pular** (K `core/ui` `ManterNoTopo.kt` + teste; W `composables/useScrollManager.ts`); "Carregando mensagens…"
-- [ ] Altura das bolhas pela IR-02 ou calculada no app (🆕 pela IR-02: `measure_items` na lista, o modelo da bolha com `auto_size` e o `on_bind` preenchendo pelo `part`; `invalidate_sizes` quando a imagem carrega ou chega reação; registro `2026-11-13-18`)
-- [ ] **Teste:** rolar até o início com 1.000 itens *fake* sem travar nem pular (teste sem janela)
+- [x] `MensagensRepositorio` (K `core/data` `mensagens/MensagensRepositorio.kt`): `GET /mensagens?conversa&mensagemreferencia&mensagensprevias&mensagensseguintes` (máximo 100); abrir com 80 prévias; 60 para cima; 60 para baixo depois de um salto ✔ cce229d (registro `2026-11-13-21`): `conversa-dados/src/mensagens.rs` (`Nucleo::mensagens()`), o banco como fonte da tela e o `observar` da conversa aberta; as seguintes (`carregar_seguintes`) prontas e testadas, ligadas na tela com o salto (7.8)
+- [x] Referência = primeira/última mensagem **salva**; descartar a repetida; parar quando vier menos que o pedido; ordem `coalesce(visivel_em, inserida)`, depois `id` (W `utils/ordemMensagens.ts`) ✔ cce229d: o `primeira_salva` e o `ultima_salva` do banco pela ordem do chat (não pelo id), sem as otimistas nem as respostas de postagem; a sincronização usa a mesma
+- [x] Lista de mensagens na `VirtualList` da IR-01: abrir no fim, carregar no topo **sem a tela pular** (K `core/ui` `ManterNoTopo.kt` + teste; W `composables/useScrollManager.ts`); "Carregando mensagens…" ✔ cce229d: o `lstMensagens` com `anchor: end` e `load_more_at: start`; as anteriores pelo `insert_items`; a pílula "Carregando mensagens anteriores" no topo, com "Tentar de novo" quando falham; a bolha provisória (o texto como texto ou um marcador) até a 3.5
+- [x] Altura das bolhas pela IR-02 ou calculada no app (🆕 pela IR-02: `measure_items` na lista, o modelo da bolha com `auto_size` e o `on_bind` preenchendo pelo `part`; `invalidate_sizes` quando a imagem carrega ou chega reação; registro `2026-11-13-18`) ✔ cce229d: a altura pela IR-02; a largura da bolha calculada no `on_bind` (até 75% da linha); o `invalidate_sizes` vem com as bolhas de imagem e de reação
+- [x] **Teste:** rolar até o início com 1.000 itens *fake* sem travar nem pular (teste sem janela) ✔ cce229d (`app/rust/tests/mensagens_do_chat.rs`, 2, com a `ConversaFalsa`: até a mensagem 1 em 3,3 s, a do topo no mesmo pixel a cada volta; 2 provocações pegas)
 - [ ] **Teste:** 👤 rolar até o início de uma conversa com 1.000+ mensagens sem travar nem pular (alguém rola e olha)
 
 ### 3.4 Modelo de mensagem completo (FC-302, doc 01 §10.2)
