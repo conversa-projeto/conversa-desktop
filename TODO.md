@@ -608,6 +608,7 @@
 - [x] Altura das bolhas pela IR-02 ou calculada no app (🆕 pela IR-02: `measure_items` na lista, o modelo da bolha com `auto_size` e o `on_bind` preenchendo pelo `part`; `invalidate_sizes` quando a imagem carrega ou chega reação; registro `2026-11-13-18`) ✔ cce229d: a altura pela IR-02; a largura da bolha calculada no `on_bind` (até 75% da linha); o `invalidate_sizes` vem com as bolhas de imagem e de reação; a largura acompanha a lista (o `on_resize` refaz as linhas) ✔ 8aa464f (registro `2026-11-13-22`)
 - [x] **Teste:** rolar até o início com 1.000 itens *fake* sem travar nem pular (teste sem janela) ✔ cce229d (`app/rust/tests/mensagens_do_chat.rs`, 2, com a `ConversaFalsa`: até a mensagem 1 em 3,3 s, a do topo no mesmo pixel a cada volta; 2 provocações pegas)
 - [ ] **Teste:** 👤 rolar até o início de uma conversa com 1.000+ mensagens sem travar nem pular (alguém rola e olha)
+- [ ] O teste de rolagem (`abrir_traz_as_recentes_no_fim_e_rolar_ate_o_comeco_nao_pula`) deixa 14 avisos "evento de frmPrincipal.frmChat.lstMensagens adiado" (já na verificação da 3.5; registro `2026-11-13-27`): ver qual handler do form está rodando quando a lista dispara o evento e se algo chega atrasado à tela
 
 ### 3.4 Modelo de mensagem completo (FC-302, doc 01 §10.2)
 - [x] `Mensagem` em `conversa-modelo` (K `core/model` `Mensagem.kt`; K `core/network` `MensagemDtos.kt`): `remetente` (só o primeiro nome); status `recebida/visualizada/reproduzida` booleanos; `excluida_em`, `visivel_em` ✔ e8115c8 (da 1.10, registro `2026-11-09-22`; conferido na 3.4, registro `2026-11-13-23`)
@@ -627,9 +628,10 @@
 - [x] **Teste:** ocultar no web troca a bolha no desktop pelo WS 3 ✔ 6e27be2 (`mensagens_do_chat.rs` `ocultar_em_outro_lugar_troca_a_bolha_pelo_ws_3_e_o_clique_revela`: o WS 3 do socket falso com o `excluida_em` do `GET /mensagem/status`; o clique, a lista refeita, o Enter e o Espaço; 7 provocações pegas)
 
 ### 3.7 Bolha de chamada (FC-305, MSG-13)
-- [ ] Parser do JSON tipo 6 `{chamada_id, tipo, status, iniciada, finalizada, duracao, participantes[]}` com as datas **sem** o padrão ISO-Z (§9.8) (K `core/model` `HistoricoChamadas.kt` + `ResumoDaChamadaTest.kt`)
-- [ ] Bolha com os textos e cores do web e "Ligar de novo" (ligado na Etapa 6) (W `components/BolhaChamada.vue`)
-- [ ] **Teste:** teste do parser com as datas do §9.8; comparação visual com o web (capturas dos dois)
+- [x] Parser do JSON tipo 6 `{chamada_id, tipo, status, iniciada, finalizada, duracao, participantes[]}` com as datas **sem** o padrão ISO-Z (§9.8) (K `core/model` `HistoricoChamadas.kt` + `ResumoDaChamadaTest.kt`) ✔ e8115c8 (feito na 1.10, registro `2026-11-09-22`): o `ler_chamada_da_mensagem` do `conversa-rede`; o `ResumoDaChamadaTest.kt` citado é o do resumo do histórico de chamadas, e o parser da mensagem é o `lerChamadaDaMensagem` do Kotlin
+- [x] Bolha com os textos e cores do web e "Ligar de novo" (ligado na Etapa 6) (W `components/BolhaChamada.vue`) ✔ c04d388 (registro `2026-11-13-27`): o ícone do tipo num círculo da cor da situação (os estilos `*chamada*` do tema, o fundo a 15% pelo `/15`, sem cor nova), o título em peso médio, o nome com a duração (`formatar_duracao`) ou o status, em vermelho quando falhou, e no grupo uma linha por participante (o texto do Kotlin, sem os ícones do web); de 220 a 320 de largura; as mesmas cores dos dois lados, como no Kotlin. O clique ("Ligar de novo") fica com a Etapa 6, e o "Ver chat da chamada" com a 6.29; a hora e os vistos chegam com a 3.8 e a 3.11. Corrige a largura do ícone da oculta (3.6), que vinha do `bounds` antes do layout
+- [x] **Teste:** teste do parser com as datas do §9.8 ✔ e8115c8 (`desserializacao.rs` `resumo_da_chamada_no_conteudo_tipo_6_com_datas_sem_fuso`, `mapeadores.rs`); a bolha sem janela ✔ c04d388 (`mensagens_do_chat.rs` `a_chamada_tem_a_bolha_com_o_tipo_a_situacao_e_os_participantes`: a direta encerrada, a minha perdida e a de grupo; as cores, o peso, os textos dentro da bolha e as larguras; 9 provocações pegas)
+- [ ] **Teste:** 👤 comparação visual com o web (capturas dos dois)
 
 ### 3.8 Separadores e remetente (FC-306, MSG-02)
 - [ ] "Hoje"/"Ontem"/"seg., 05/10/2026" com formatos pt-BR fixos, não os da localidade do Windows (K `core/model` `Texto.kt`)

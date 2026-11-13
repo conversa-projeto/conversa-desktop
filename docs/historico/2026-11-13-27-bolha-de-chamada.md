@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.7 (o parser, a bolha e o teste); FC-305; MSG-13
 - **Branch:** `iron`
-- **Commits:** a preencher (a bolha, o teste e este registro); as marcas no `TODO.md` e este campo no seguinte
+- **Commits:** `c04d388` (a bolha, o teste e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 Até a 3.6, a mensagem de chamada (conteúdo tipo 6) aparecia na bolha de texto só com o marcador "Anexo ou chamada", em itálico. O web (`components/BolhaChamada.vue`) e o Kotlin (`BolhaChamada`, em `feature/chat/Bolhas.kt`) dão a ela uma bolha própria:
