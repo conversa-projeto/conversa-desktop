@@ -550,8 +550,8 @@
 - [ ] **Teste:** com um bot no servidor de desenvolvimento, sem botão de chamada e com a pílula — as regras com testes ✔ 13bef54 (`conversa-modelo`, 3; 10 provocações pegas); ⛔ o resto com o cabeçalho do chat (3.2) e 👤 um bot no servidor de desenvolvimento
 
 ### 2.28 Contatos pelo WS 66 e na reconexão (FC-222, CON-11, AUT-11)
-- [ ] `{"tipo":66}` → `GET /usuario/contatos`; reler também ao reconectar (S34: reler de novo depois de alguns segundos, a conferir); guardar o `criado_em` ("Usuário desde") (doc 01 §6.6)
-- [ ] **Teste:** renomear uma conta no web atualiza o desktop sem reiniciar
+- [x] `{"tipo":66}` → `GET /usuario/contatos`; reler também ao reconectar (S34: reler de novo depois de alguns segundos, a conferir); guardar o `criado_em` ("Usuário desde") (doc 01 §6.6) ✔ f90d8da: o 66 e a releitura a cada (re)conexão já vinham da 1.15 (`cbdd32d`), e o `criado_em` fica no banco desde a 1.10 (`e8115c8`); agora o 66 relê na hora e de novo 1 s depois (S34), uma vez só por rajada e não se a sessão mudou na espera
+- [ ] **Teste:** renomear uma conta no web atualiza o desktop sem reiniciar — com o *fake* ✔ f90d8da (`conversa-dados/tests/sincronizacao.rs`, `o_66_rele_os_contatos_na_hora_e_de_novo_um_pouco_depois_uma_vez_so`; 6 provocações pegas); 👤 falta renomear no web com o servidor de desenvolvimento (no fecho da Etapa 2, 2.31)
 
 ### 2.29 "Gravando áudio…" na lista (FC-224, CON-01, ENV-16)
 - [ ] Pontinhos e texto na cor de gravando, com prioridade sobre o "digitando" ⛔ depende do FC-312 (Etapa 3): voltar aqui na Etapa 3

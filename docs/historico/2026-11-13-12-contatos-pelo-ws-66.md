@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-222; TODO 2.28; CON-11; AUT-11; S34
 - **Branch:** `iron`
-- **Commits:** (preenchido no commit seguinte)
+- **Commits:** `f90d8da` (o código, o teste e os docs); as marcas no `TODO.md` e este campo no commit seguinte
 
 ## Contexto
 O servidor avisa pelo WebSocket (`{"tipo":66}`) quando uma conta é criada, renomeada ou excluída, e o cliente relê `GET /usuario/contatos`. O desktop já fazia isso desde a 1.15 (`cbdd32d`): o 66 e cada (re)conexão releem os contatos pelo `SyncManager`, e o `criado_em` ("Usuário desde") vem com os contatos e fica no banco desde a 1.10 (`e8115c8`).
