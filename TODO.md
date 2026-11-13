@@ -566,10 +566,10 @@
 - [ ] Fazer o **Teste** pendente da 1.9 (token invalidado → socket fechado e login), agora com o FC-202: com o servidor falso, feito na 2.4 (`d3f3ef9`); falta 👤 o mesmo com o servidor de desenvolvimento (invalidar o token de uma conta de teste) e o push do celular (2.4)
 - [ ] 👤 Com o servidor de desenvolvimento: um cadastro novo e um repetido (2.5), e o cadastro fechado esconde o link (2.26; reabrir depois). Com o servidor falso, feitos (`9802a98`)
 - [ ] 👤 Com o servidor de desenvolvimento e o web: fixar, desafixar e arrastar as fixadas no desktop aparece no web na próxima carga (2.10; o servidor não avisa as outras sessões, S43). Com o servidor falso, feito (`d130e4f`)
-- [ ] Segurança (FC-958, Q.2): a senha não aparece no registro nem no disco (2.2, 2.5); o 401 fecha o socket antes de tudo (2.4); só a conversa aberta no 63 (2.16); registrar no histórico com os testes
-- [ ] Acessibilidade (FC-951, Q.3): 👤 login e lista de conversas só pelo teclado e com o Narrador (alguém ouve)
-- [ ] Doc 05: marcar o que a etapa entrega, com evidência
-- [ ] **Teste:** entrega da F1 (doc 07 §7): servidor e login; lista de conversas viva (fixar, arquivar, presença, digitando); contatos; grupos; "Sair"; regra D14; o script da 1.3 limpo
+- [x] Segurança (FC-958, Q.2): a senha não aparece no registro nem no disco (2.2, 2.5); o 401 fecha o socket antes de tudo (2.4); só a conversa aberta no 63 (2.16); registrar no histórico com os testes ✔ 51b9974 (registro `2026-11-13-15`, "Segurança da F1"): a lista com os testes de cada regra, mais o login sem token (`o_login_sem_o_token_nao_entra_nem_guarda_nada`, novo) e os dados da conta que saem com ela, com a resposta no ar que voltava ao banco, achada no fecho e corrigida antes (`f2e71ab`, registro `2026-11-13-14`); o `cargo deny` limpo
+- [ ] Acessibilidade (FC-951, Q.3): 👤 login e lista de conversas só pelo teclado e com o Narrador (alguém ouve) — o teclado ✔ 51b9974 (registro `2026-11-13-15`, "Acessibilidade"): `tela_de_login.rs`, `navegacao.rs`, `menu_da_conversa.rs` (Shift+F10), `menu_oculto.rs` e o Esc e o Enter dos diálogos; 👤 falta o Narrador; a tecla Menu ⛔ IR-36 e o foco de volta na linha ⛔ IR-37
+- [x] Doc 05: marcar o que a etapa entrega, com evidência ✔ 51b9974: GER-05 🟡, GER-01 com o que a etapa ligou, DSK-37 ⬜ com o ⛔, o cabeçalho e a §5.8 recontados por *script* (§2: 3 ✅, 25 🟡, 1 ➖, 149 ⬜; §4: 2 ✅, 21 🟡, 18 ⬜); nenhuma linha da F1 vira ✅ sem os 👤
+- [ ] **Teste:** entrega da F1 (doc 07 §7): servidor e login; lista de conversas viva (fixar, arquivar, presença, digitando); contatos; grupos; "Sair"; regra D14; o script da 1.3 limpo — com o servidor e o socket falsos ✔ 51b9974 (registro `2026-11-13-15`, "Entrega da F1": a evidência de cada parte; o `verificar.ps1` "Tudo certo", 645 testes); os eventos do digitando são da 3.17; 👤 faltam os das linhas 1 a 3 e os de cada item com o servidor de desenvolvimento e o web
 
 ---
 ## Etapa 3 — Mensagens: núcleo (F2)
@@ -1578,15 +1578,15 @@
 
 ### Q.1 Testes (FC-950)
 - [x] Escolher a ferramenta de cobertura (a fila deixa "a escolher") e registrar a escolha no histórico ✔ 8ef014d: a instrumentação do rustc com o `llvm-profdata`/`llvm-cov` do LLVM 23 já instalado (`ferramentas/cobertura.ps1`), sem instalar nada; o `cargo-llvm-cov` só com a autorização do responsável (registro `2026-11-10-08`)
-- [ ] Unitários de DTOs, mapeadores, parsers (WS, datas, código, menções, classificação), regras de domínio, `RealtimeClient`, `SyncManager`, fila de envio, sessão, validação de identificador e máquina de estados da chamada — os testes do Kotlin portados como especificação, cada etapa com os seus (Etapa 1 ✔ 8ef014d: 13 arquivos, registro `2026-11-10-08`)
+- [ ] Unitários de DTOs, mapeadores, parsers (WS, datas, código, menções, classificação), regras de domínio, `RealtimeClient`, `SyncManager`, fila de envio, sessão, validação de identificador e máquina de estados da chamada — os testes do Kotlin portados como especificação, cada etapa com os seus (Etapa 1 ✔ 8ef014d: 13 arquivos, registro `2026-11-10-08`; Etapa 2 ✔ 51b9974: 14 dos 15 arquivos, registro `2026-11-13-15`)
 - [ ] Telas principais com teste sem janela (`app()` do Iron) e captura pelo `ui_snapshot` (IR-28)
-- [ ] Medir a cobertura no fecho de cada etapa (meta ≥ 70% no núcleo e no gerenciador de chamadas) e registrar no histórico (Etapa 1 ✔ 8ef014d: 92,5% das linhas do núcleo)
-- [ ] **Teste:** `cargo test --workspace` limpo a cada commit; a cobertura medida a cada fase (F0 ✔ 8ef014d)
+- [ ] Medir a cobertura no fecho de cada etapa (meta ≥ 70% no núcleo e no gerenciador de chamadas) e registrar no histórico (Etapa 1 ✔ 8ef014d: 92,5% das linhas do núcleo; Etapa 2 ✔ 51b9974: 93,9%)
+- [ ] **Teste:** `cargo test --workspace` limpo a cada commit; a cobertura medida a cada fase (F0 ✔ 8ef014d; F1 ✔ 51b9974)
 
 ### Q.2 Segurança (FC-958)
-- [ ] Lista de conferência por fase, no histórico: nada de token, senha ou conteúdo no registro (teste do FC-953, 1.4); identificador validado (FC-403, 4.5); Mark-of-the-Web (FC-407, 4.10); validação de certificado sempre ligada (FC-106, 1.7); só o token, com DPAPI, e nunca a senha (FC-111, 1.12); vídeo e tela só por ação explícita (testes do gerenciador: nenhuma captura sem o comando, 6.18 e 6.31); DLLs (a da libwebrtc, se houver) carregadas por caminho completo (F0 ✔ 8ef014d, registro `2026-11-10-08`)
-- [ ] `cargo deny check` (licenças e avisos de segurança) no fecho de cada etapa (Etapa 1 ✔ 8ef014d)
-- [ ] **Teste:** lista de conferência de cada fase registrada no histórico, com os testes que a provam (F0 ✔ 8ef014d)
+- [ ] Lista de conferência por fase, no histórico: nada de token, senha ou conteúdo no registro (teste do FC-953, 1.4); identificador validado (FC-403, 4.5); Mark-of-the-Web (FC-407, 4.10); validação de certificado sempre ligada (FC-106, 1.7); só o token, com DPAPI, e nunca a senha (FC-111, 1.12); vídeo e tela só por ação explícita (testes do gerenciador: nenhuma captura sem o comando, 6.18 e 6.31); DLLs (a da libwebrtc, se houver) carregadas por caminho completo (F0 ✔ 8ef014d, registro `2026-11-10-08`; F1 ✔ 51b9974, registro `2026-11-13-15`, com a correção `f2e71ab`)
+- [ ] `cargo deny check` (licenças e avisos de segurança) no fecho de cada etapa (Etapa 1 ✔ 8ef014d; Etapa 2 ✔ 51b9974)
+- [ ] **Teste:** lista de conferência de cada fase registrada no histórico, com os testes que a provam (F0 ✔ 8ef014d; F1 ✔ 51b9974)
 
 ### Q.3 Acessibilidade (FC-951, DSK-22)
 - [ ] Em cada tela que nascer (desde a Etapa 3; as da Etapa 8 como P1): componentes focáveis, Tab/Shift+Tab, foco visível, nome acessível em todo ícone, contraste AA

@@ -4,7 +4,7 @@
 - **Tipo:** documentação e teste
 - **Itens:** `TODO.md` 2.31, Q.1 (os testes do Kotlin da etapa e a cobertura), Q.2 (a lista da F1 e o `cargo deny`) e Q.3 (a parte do teclado); FC-950, FC-958; doc 05 ("Desktop hoje"); doc 07 §7 (entrega da F1) e §8 critério 10
 - **Branch:** `iron`
-- **Commits:** (preenchido no commit seguinte)
+- **Commits:** `51b9974` (a correção achada no fecho, antes dele: `f2e71ab`, registro `2026-11-13-14`)
 
 ## Contexto
 A Etapa 2 é a F1 do doc 07: servidor e login, a lista de conversas viva (fixar, arquivar, presença, digitando), contatos, grupos, o "Sair" e a regra D14. As 2.1 a 2.30 estão feitas. Ficam de fora só:
