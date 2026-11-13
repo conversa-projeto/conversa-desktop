@@ -567,6 +567,8 @@ struct Carga {
     /// A lista pediu as anteriores antes de a primeira carga terminar: vão depois dela (a lista
     /// pede uma vez por quantidade, e a quantidade pode não mudar).
     pedida: bool,
+    /// As recentes vêm de novo (a conversa aberta outra vez, 3.13).
+    recarregando: bool,
 }
 
 /// O que as cargas das mensagens usam (clonável para as tarefas).
@@ -581,7 +583,8 @@ struct Cargas {
 }
 
 impl Cargas {
-    /// A primeira carga (as recentes); depois dela, as anteriores que a lista pediu antes.
+    /// A primeira carga (as recentes), ou elas de novo ([`ChatViewModel::recarregar`]); depois,
+    /// as anteriores que a lista pediu antes.
     async fn recentes(self) {
         let resultado = self.repositorio.carregar_recentes(self.conversa_id).await;
         match resultado {
@@ -589,7 +592,9 @@ impl Cargas {
                 let mut pedida = false;
                 self.carga.alterar(|c| {
                     c.carregou = true;
-                    c.inicio = pagina.ponta;
+                    c.recarregando = false;
+                    // De novo, o começo que já tinha chegado continua: as recentes não sabem dele.
+                    c.inicio |= pagina.ponta;
                     pedida = std::mem::take(&mut c.pedida);
                 });
                 if pedida && self.comecar_anteriores() {
@@ -601,6 +606,7 @@ impl Cargas {
                 let vazia = self.mensagens.atual().lista.is_empty();
                 self.carga.alterar(|c| {
                     c.carregou = true;
+                    c.recarregando = false;
                     c.pedida = false;
                     if vazia {
                         c.falha = Some(texto.clone());
@@ -947,6 +953,31 @@ impl ChatViewModel {
             }
         });
         if tentar {
+            self.nucleo.rt().spawn(cargas.clone().recentes());
+        }
+    }
+
+    /// A conversa aberta de novo (3.13, FC-314; W `App.vue` `abrirConversaPorId` e
+    /// `selecionarConversa`): o clique na linha da conversa que já está aberta e, depois, o toast
+    /// (Etapa 5) e o *link* (FC-617). As recentes vêm de novo, para a que chegou sem o aviso do
+    /// socket; a lista fica na tela enquanto isso. A que falhou com a lista vazia tenta de novo; com
+    /// as recentes no caminho, nada.
+    pub fn recarregar(&self) {
+        let Some(cargas) = &self.cargas else {
+            return;
+        };
+        let mut recarregar = false;
+        cargas.carga.alterar(|c| {
+            if c.falha.is_some() {
+                c.falha = None;
+                c.carregou = false;
+                recarregar = true;
+            } else if c.carregou && !c.recarregando {
+                c.recarregando = true;
+                recarregar = true;
+            }
+        });
+        if recarregar {
             self.nucleo.rt().spawn(cargas.clone().recentes());
         }
     }

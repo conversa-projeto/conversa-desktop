@@ -80,6 +80,8 @@ pub fn aberto(ui: &Ui) -> Option<(FrmChatComponents, i64)> {
 pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<ComponentId, aylis::Error> {
     if let Some((c, id)) = aberto(ui) {
         if id == conversa_id {
+            // A mesma conversa: as recentes de novo, como o web (3.13, FC-314).
+            com_o_vm(ui, c.form.id, ChatViewModel::recarregar);
             return Ok(c.form.id);
         }
         fechar(ui);
