@@ -700,6 +700,11 @@
   - **Fazer:** `{"tipo":66}` → `GET /usuario/contatos`; reler também ao reconectar; guardar o `criado_em` ("Usuário desde").
   - **Aceite:** renomear uma conta no web atualiza o desktop sem reiniciar.
   - **Ref.:** K FC-222; doc 01 §6.6.
+  - **Como ficou (2026-11-13, registro `2026-11-13-12`):**
+    - **Já vinha da 1.15** (`cbdd32d`): o WS 66 e cada (re)conexão releem `GET /usuario/contatos`; o `criado_em` é guardado no banco desde a 1.10.
+    - **A segunda leitura (S34):** o 66 relê na hora e de novo 1 s depois (`ConfigSincronizacao::segunda_leitura_dos_contatos`), porque o servidor avisa de dentro da transação que grava a conta. Uma rajada de 66 deixa uma segunda leitura só, depois do último; a sessão que acabou ou mudou na espera não lê. O web e o Kotlin só leem na hora.
+    - **Teste:** `o_66_rele_os_contatos_na_hora_e_de_novo_um_pouco_depois_uma_vez_so` (`conversa-dados/tests/sincronizacao.rs`); 6 provocações pegas.
+    - **Falta:** 👤 renomear uma conta no web e ver o desktop mudar (servidor de desenvolvimento).
 
 - [ ] **FC-224 · "Gravando áudio…" na lista** (CON-01, ENV-16) — P3 · F1 · `app/` · depende de: FC-204, FC-312
   - **Fazer:** pontinhos e texto na cor de gravando, com prioridade sobre o "digitando".

@@ -102,6 +102,8 @@ struct Ambiente {
     nucleo: Nucleo,
     rotas: Rotas,
     banco: Arc<Banco>,
+    /// O usuário da sessão, como o login põe (e o fim da sessão tira).
+    usuario: Arc<Estado<Option<i64>>>,
     sync: SyncManager,
 }
 
@@ -135,12 +137,13 @@ async fn ambiente() -> Ambiente {
         .expect("salva");
     nucleo.definir_token(Some(Token::new("tok-da-sessao")));
     let banco = Arc::new(Banco::em_memoria().expect("banco"));
+    let usuario = Arc::new(Estado::new(Some(EU)));
     let sync = SyncManager::novo(
         tokio::runtime::Handle::current(),
         nucleo.api().clone(),
         nucleo.tempo_real().clone(),
         Arc::clone(&banco),
-        Arc::new(Estado::new(Some(EU))),
+        Arc::clone(&usuario),
         ConfigSincronizacao::default(),
     );
     Ambiente {
@@ -149,6 +152,7 @@ async fn ambiente() -> Ambiente {
         nucleo,
         rotas,
         banco,
+        usuario,
         sync,
     }
 }
@@ -360,6 +364,59 @@ async fn conectar_dispara_a_sincronizacao_e_eventos_atualizam_o_contador() {
     assert_eq!(amb.pedidos("conversas"), 1);
     conexao.enviar(r#"{"tipo":40,"conversa_id":42,"usuario_id":8}"#);
     amb.esperar_pedidos("conversas", 2).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_66_rele_os_contatos_na_hora_e_de_novo_um_pouco_depois_uma_vez_so() {
+    let amb = ambiente().await;
+    amb.preparar_para_eventos();
+    amb.sync.iniciar();
+    let conexao = amb.conectar().await;
+    amb.esperar_ressincronizacao(1).await;
+    assert_eq!(amb.pedidos("usuario/contatos"), 1);
+
+    // A conta nova só fica gravada depois do aviso (S34): a leitura da hora ainda não a traz, e a
+    // de um pouco depois (1 s), sim.
+    conexao.enviar(r#"{"tipo":66}"#);
+    amb.esperar_pedidos("usuario/contatos", 2).await;
+    let primeira = Instant::now();
+    amb.rotas.json(
+        "usuario/contatos",
+        r#"[{"id":8,"nome":"Bruno","login":"bruno"},{"id":9,"nome":"Carla","login":"carla"},
+            {"id":11,"nome":"Davi","login":"davi"}]"#,
+    );
+    amb.esperar_pedidos("usuario/contatos", 3).await;
+    assert!(
+        primeira.elapsed() >= Duration::from_millis(500),
+        "a segunda vem um pouco depois, não na hora: {:?}",
+        primeira.elapsed()
+    );
+    amb.ate_que("o Davi no banco", || {
+        amb.banco.contatos().expect("contatos").iter().any(|c| c.id == 11)
+    })
+    .await;
+
+    // Uma rajada: cada 66 lê na hora, e a de depois é uma só, depois do último.
+    let antes = amb.pedidos("usuario/contatos");
+    for _ in 0..3 {
+        conexao.enviar(r#"{"tipo":66}"#);
+    }
+    amb.esperar_pedidos("usuario/contatos", antes + 4).await;
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    assert_eq!(amb.pedidos("usuario/contatos"), antes + 4, "a de depois, uma só");
+
+    // A sessão que acaba no meio da espera não lê de novo.
+    let antes = amb.pedidos("usuario/contatos");
+    conexao.enviar(r#"{"tipo":66}"#);
+    amb.esperar_pedidos("usuario/contatos", antes + 1).await;
+    amb.usuario.definir(None);
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    assert_eq!(amb.pedidos("usuario/contatos"), antes + 1, "outra sessão");
+    // Sem sessão, só a da hora (como antes).
+    conexao.enviar(r#"{"tipo":66}"#);
+    amb.esperar_pedidos("usuario/contatos", antes + 2).await;
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    assert_eq!(amb.pedidos("usuario/contatos"), antes + 2, "sem sessão");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

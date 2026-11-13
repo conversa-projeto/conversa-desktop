@@ -428,7 +428,7 @@ Mantém as decisões D11 e D13 do FMX (`docs/auditoria-2026-10/`, ADR 0001), que
 - **Origem:** Android S34 (`ac710eb`). **Estado:** Aberta.
 - **Evidência:** `notificarContatos()` dentro de `criarConta` (`src/usuarios.ts:111-123`, `:121`), que no `PUT /usuario/novo` roda dentro da transação (`:129-158`); evento sem nenhum dado (`src/websocket.ts:219-224`).
 - **Efeito no desktop:** *Atrapalha (pouco).* A conta nova pode não aparecer (ou aparecer sem avatar) na recarga.
-- **Contorno no cliente:** ao receber o 66, recarregar `GET /usuario/contatos` com um pequeno atraso (~1 s) e de novo ao abrir a busca.
+- **Contorno no cliente:** ao receber o 66, recarregar `GET /usuario/contatos` com um pequeno atraso (~1 s) e de novo ao abrir a busca. 🆕 No desktop (2.28, registro `2026-11-13-12`): na hora e de novo 1 s depois, uma vez só por rajada; a busca já relê a lista do banco, que essas leituras mantêm.
 - **Pedido ao servidor:** mandar depois do commit, com `usuario_id` e a ação.
 
 ### S35 · Migração 054: `usuarios` virou `permissoes` sem aviso

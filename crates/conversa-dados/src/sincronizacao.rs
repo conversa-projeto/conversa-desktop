@@ -10,6 +10,9 @@
 //! 5. `GET /chamadas/pendentes`;
 //! 6. `GET /usuario/contatos` (uma conta pode ter sido criada ou renomeada com o socket fora).
 //!
+//! O WS 66 relê os contatos na hora e de novo um pouco depois (S34: o aviso sai antes de a conta
+//! nova estar gravada).
+//!
 //! O WS 2 não traz a conversa e pode chegar repetido: é só um gatilho, com *debounce*. O WS 60 vai
 //! direto à presença (2.15), com a conexão em que chegou (o meu diz que o login dela entrou, e a
 //! minha presença vai pelo 63, 2.16), e o socket que cai esquece o meu estado. As pastas abertas
@@ -56,12 +59,16 @@ const MAX_FORA_DO_FLUXO: usize = 200;
 pub struct ConfigSincronizacao {
     /// O *debounce* do WS 2: a busca sai depois de tanto tempo sem outro (300 ms, como no Kotlin).
     pub espera_do_gatilho: Duration,
+    /// O WS 66 relê os contatos na hora e de novo depois de tanto tempo (1 s): o servidor avisa
+    /// antes de gravar a conta nova (S34), e a primeira leitura pode não a trazer.
+    pub segunda_leitura_dos_contatos: Duration,
 }
 
 impl Default for ConfigSincronizacao {
     fn default() -> Self {
         Self {
             espera_do_gatilho: Duration::from_millis(300),
+            segunda_leitura_dos_contatos: Duration::from_secs(1),
         }
     }
 }
@@ -106,11 +113,21 @@ struct Interno {
     /// A minha presença já vai pelo 63 (2.16).
     enviando_a_presenca: AtomicBool,
     tarefas: Mutex<Vec<JoinHandle<()>>>,
+    /// A segunda leitura dos contatos depois do WS 66 (S34): uma só, e o 66 seguinte a troca.
+    segunda_leitura: Mutex<Option<JoinHandle<()>>>,
 }
 
 impl Drop for Interno {
     fn drop(&mut self) {
         for tarefa in self.tarefas.get_mut().unwrap_or_else(PoisonError::into_inner).drain(..) {
+            tarefa.abort();
+        }
+        if let Some(tarefa) = self
+            .segunda_leitura
+            .get_mut()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
+        {
             tarefa.abort();
         }
     }
@@ -153,6 +170,7 @@ impl SyncManager {
                 iniciado: AtomicBool::new(false),
                 enviando_a_presenca: AtomicBool::new(false),
                 tarefas: Mutex::new(Vec::new()),
+                segunda_leitura: Mutex::new(None),
             }),
         }
     }
@@ -286,6 +304,26 @@ impl SyncManager {
 
     fn de(fraco: &Weak<Interno>) -> Option<SyncManager> {
         fraco.upgrade().map(|interno| SyncManager { interno })
+    }
+
+    /// A segunda leitura dos contatos depois do WS 66 (S34, doc 08): o servidor avisa de dentro da
+    /// transação que grava a conta, e a leitura da hora pode chegar antes da gravação. O 66 seguinte
+    /// troca a que estava esperando (uma rajada vira uma leitura só no fim), e a sessão que mudou no
+    /// meio não lê.
+    fn agendar_a_segunda_leitura_dos_contatos(&self) {
+        let fraco = Arc::downgrade(&self.interno);
+        let espera = self.interno.config.segunda_leitura_dos_contatos;
+        let eu = self.interno.usuario.atual();
+        let tarefa = self.interno.rt.spawn(async move {
+            tokio::time::sleep(espera).await;
+            let Some(sync) = SyncManager::de(&fraco) else { return };
+            if eu.is_some() && sync.interno.usuario.atual() == eu {
+                sync.interno.contatos.atualizar().await;
+            }
+        });
+        if let Some(anterior) = trava(&self.interno.segunda_leitura).replace(tarefa) {
+            anterior.abort();
+        }
     }
 
     /// Sincronização completa (reconexão, desbloqueio, volta da suspensão). Uma por vez.
@@ -573,11 +611,13 @@ impl SyncManager {
                     }
                 });
             }
-            // 66: uma conta foi criada, renomeada ou excluída (servidor `ac710eb`).
+            // 66: uma conta foi criada, renomeada ou excluída (servidor `ac710eb`). Na hora e de
+            // novo um pouco depois (S34).
             EventoSocket::ContatosAtualizados => {
                 self.interno.rt.spawn(async move {
                     sync.interno.contatos.atualizar().await;
                 });
+                self.agendar_a_segunda_leitura_dos_contatos();
             }
             // 60: o estado de alguém (2.15); o meu chega logo depois do login no socket.
             EventoSocket::StatusUsuario {
