@@ -4,7 +4,7 @@
 - **Tipo:** teste
 - **Itens:** FC-212; TODO 2.14 (a linha **Teste:**); CON-08
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `7e3877e`; a marca do TODO no commit seguinte
 
 ## Contexto
 O commit da 2.14 (`ef4577b`, registro `2026-11-11-08`) foi de uma pausa: as provocações e o `ferramentas\verificar.ps1` ficaram para a volta. Ao voltar, o app não compilava (o Iron tinha virado o Aylis), e a migração veio antes (registro `2026-11-13-01`, `0a2a3d7`), com o `verificar.ps1` limpo (570 testes). Faltavam as provocações.

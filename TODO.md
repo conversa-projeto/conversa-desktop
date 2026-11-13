@@ -466,7 +466,7 @@
 - [ ] Remover outro membro ⛔ o servidor só aceita o próprio vínculo (S15): sem o botão, como o Kotlin
 - [x] "Sair do grupo" com o próprio vínculo (`DELETE /conversa/usuario?id=<vínculo>`, **não** o `usuario_id`) (S15) ✔ ef4577b
 - [ ] Anexos do grupo ⛔ são o FC-809 (Etapa 8)
-- [ ] **Teste:** teste do mapeamento `conversa_usuario_id` (2 do modelo, 5 do núcleo, 3 do ViewModel e 5 sem janela, ✔ ef4577b) — faltam as provocações (`provocar214.js`) e o `verificar.ps1`, deixados para a volta da pausa
+- [x] **Teste:** teste do mapeamento `conversa_usuario_id` (2 do modelo, 5 do núcleo, 3 do ViewModel e 5 sem janela, ✔ ef4577b); `verificar.ps1` limpo (✔ 0a2a3d7) e 29 das 30 provocações pegas, com a troca de participante na mesma quantidade no teste (a do `fechar` no fim da sessão sozinho, não: o `Sumiu` também fecha o painel) ✔ 7e3877e
 - [ ] **Teste:** 👤 o nome novo e quem entrou aparecem no web, e a saída daqui tira o grupo da lista do web
 
 ### 2.15 Presença dos contatos (FC-213, PRE-01, PRE-02)
