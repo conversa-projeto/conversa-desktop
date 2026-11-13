@@ -91,16 +91,26 @@ impl FrmChat {
     /// A lista mudou de tamanho (a janela, o painel do grupo, o primeiro layout). Com outra
     /// largura, as linhas são preenchidas de novo: a largura da bolha vem do `on_bind`, e a lista
     /// só mede de novo, sem chamá-lo. O primeiro item à vista fica no mesmo pixel.
+    ///
+    /// O `refresh` vai para depois deste handler: com ele rodando, o form está ocupado, e os
+    /// `on_bind` das linhas esperariam a medida delas passar. A lista mediria o conteúdo antigo
+    /// na largura nova e guardaria essa medida, e as linhas ficavam mais altas (ou mais baixas)
+    /// que as bolhas.
     pub fn lstMensagens_resize(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         let Some(c) = FrmChat::components_of(ui, self.form.id) else {
             return;
         };
-        let largura = aylis::controls::VirtualList::item_extent(ui, c.lstMensagens.id);
+        let lista = c.lstMensagens.id;
+        let largura = aylis::controls::VirtualList::item_extent(ui, lista);
         if (largura - self.data.largura_das_linhas).abs() < 0.5 {
             return;
         }
         self.data.largura_das_linhas = largura;
-        aylis::controls::VirtualList::refresh(ui, c.lstMensagens.id);
+        ui.poster().post(move |ui| {
+            if ui.contains(lista) {
+                aylis::controls::VirtualList::refresh(ui, lista);
+            }
+        });
     }
 
     /// O "Tentar de novo" da pílula: as anteriores que não vieram.

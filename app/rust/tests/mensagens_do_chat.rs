@@ -358,7 +358,8 @@ fn abrir_traz_as_recentes_no_fim_e_rolar_ate_o_comeco_nao_pula() {
         "a comprida vai até 75% da largura: {comprida:?}"
     );
     // A janela mais estreita e de volta: a bolha acompanha a largura da lista (a largura dela é
-    // do `on_bind`, que a lista chama de novo quando as linhas mudam de largura).
+    // do `on_bind`, que a lista chama de novo quando as linhas mudam de largura), e cada linha
+    // fica do tamanho da bolha (medida depois de preenchida na largura nova).
     let janela = FrmPrincipal::components(ui).expect("principal").form;
     let largura = janela.width(ui);
     for nova in [largura - 300.0, largura] {
@@ -372,12 +373,14 @@ fn abrir_traz_as_recentes_no_fim_e_rolar_ate_o_comeco_nao_pula() {
                 && VirtualList::part(ui, lista, i994, c.pnlBolhaPropria.id)
                     .and_then(|p| ui.absolute_rect(p))
                     .is_some_and(|b| b.width <= l.width * 0.75 + 1.0 && b.width > l.width * 0.6)
+                && sobras(ui, &c).is_empty()
         };
         assert!(
             esperar(ui, dentro),
-            "com a janela de {nova}: a comprida {:?} na lista {:?}",
+            "com a janela de {nova}: a comprida {:?} na lista {:?}; as linhas que sobram {:?}",
             VirtualList::part(ui, lista, i994, c.pnlBolhaPropria.id).and_then(|p| ui.absolute_rect(p)),
-            ui.absolute_rect(lista)
+            ui.absolute_rect(lista),
+            sobras(ui, &c)
         );
     }
 
@@ -573,6 +576,16 @@ fn as_anteriores_do_mesmo_dia_tiram_o_separador_sem_a_bolha_pular() {
 
 /// Uma mensagem de texto do grupo, no momento `quando` (em UTC).
 fn do_grupo(id: i64, remetente_id: i64, nome: &str, quando: time::OffsetDateTime, texto: &str) -> serde_json::Value {
+    mensagem_em(GRUPO, (id, remetente_id, nome), quando, so_texto(id, texto))
+}
+
+/// Uma mensagem da conversa `conversa` no momento `quando` (em UTC), com os `conteudos`.
+fn mensagem_em(
+    conversa: i64,
+    (id, remetente_id, nome): (i64, i64, &str),
+    quando: time::OffsetDateTime,
+    conteudos: serde_json::Value,
+) -> serde_json::Value {
     let inserida = format!(
         "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}.000Z",
         quando.year(),
@@ -586,12 +599,17 @@ fn do_grupo(id: i64, remetente_id: i64, nome: &str, quando: time::OffsetDateTime
         "id": id,
         "remetente_id": remetente_id,
         "remetente": nome,
-        "conversa_id": GRUPO,
+        "conversa_id": conversa,
         "inserida": inserida,
         "recebida": true,
         "visualizada": true,
-        "conteudos": [{"id": 100 + id, "ordem": 1, "tipo": 1, "conteudo": texto}],
+        "conteudos": conteudos,
     })
+}
+
+/// O conteúdo de texto da mensagem `id`.
+fn so_texto(id: i64, texto: &str) -> serde_json::Value {
+    serde_json::json!([{"id": 100 + id, "ordem": 1, "tipo": 1, "conteudo": texto}])
 }
 
 /// O rótulo do separador do dia de `quando` (em UTC), no fuso desta máquina, como o app.
@@ -749,6 +767,7 @@ fn o_grupo_tem_o_separador_de_dia_o_nome_quando_muda_quem_manda_e_a_hora() {
             "a hora encostada no padding da direita da {id}: {lugar:?} × {bolha:?}"
         );
     }
+    assert_eq!(sobras(ui, &c), [], "cada linha do tamanho da bolha");
     // A de hoje diz "Hoje", e as minhas ficam à direita, sem nome.
     assert!(mostra(ui, &c, 5, c.lytDia.id));
     assert_eq!(
@@ -756,6 +775,181 @@ fn o_grupo_tem_o_separador_de_dia_o_nome_quando_muda_quem_manda_e_a_hora() {
         Some("Hoje")
     );
     assert!(lugar_da_bolha(ui, &c, 3).is_some_and(|b| b.x > fim.x + fim.width / 2.0));
+}
+
+/// Onde está na tela a bolha à mostra na linha do item `i`, de qualquer tipo (texto, oculta,
+/// chamada).
+fn ultima_bolha(ui: &Ui, c: &FrmChatComponents, i: usize) -> Option<RectF> {
+    [
+        c.pnlBolhaOutro.id,
+        c.pnlBolhaPropria.id,
+        c.pnlOcultaOutro.id,
+        c.pnlOcultaPropria.id,
+        c.pnlChamadaOutro.id,
+        c.pnlChamadaPropria.id,
+    ]
+    .into_iter()
+    .find(|&modelo| mostra(ui, c, i, modelo))
+    .and_then(|modelo| ui.absolute_rect(VirtualList::part(ui, c.lstMensagens.id, i, modelo)?))
+}
+
+/// As linhas à vista que não têm o tamanho da bolha: (o item, o que a linha passa da bolha
+/// embaixo). A linha termina na bolha mais a margem dela (3); mais que isso (ou menos que zero) é
+/// uma medida velha da lista (feita com o conteúdo de antes ou em outra largura).
+fn sobras(ui: &Ui, c: &FrmChatComponents) -> Vec<(usize, f32)> {
+    VirtualList::visible(ui, c.lstMensagens.id)
+        .into_iter()
+        .filter_map(|i| {
+            let (na_linha, fundo) = (linha(ui, c, i)?, ultima_bolha(ui, c, i)?);
+            let sobra = na_linha.y + na_linha.height - (fundo.y + fundo.height);
+            (!(-0.5..=8.0).contains(&sobra)).then_some((i, sobra))
+        })
+        .collect()
+}
+
+/// A pasta das fotos: `CONVERSA_FOTOS` ou `target/fotos` na raiz do *workspace*.
+fn pasta_das_fotos() -> std::path::PathBuf {
+    std::env::var_os("CONVERSA_FOTOS")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/fotos"))
+}
+
+/// Abre a conversa com as `mensagens` fixas no servidor falso e grava a foto da janela em
+/// `arquivo` (na [`pasta_das_fotos`]).
+fn fotografar(conversa: i64, mensagens: Vec<serde_json::Value>, arquivo: &str) {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let quantas_sao = mensagens.len();
+    *servidor.fixas.lock().unwrap_or_else(PoisonError::into_inner) =
+        Some(serde_json::Value::from(mensagens).to_string());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let inicio = Instant::now();
+    while !nucleo.conversas().atuais().iter().any(|c| c.id == conversa) {
+        assert!(inicio.elapsed() < PRAZO, "a conversa {conversa} na lista");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    // Sem janela, com o texto e o desenho do renderizador da janela desde o começo: as linhas são
+    // medidas com a mesma métrica que desenha (a medida guardada antes ficaria na foto).
+    let mut h = conversa::app_com(nucleo.clone()).expect("o app abre").headless();
+    chat::abrir(&mut h.ui, &nucleo, conversa).expect("o chat abre");
+    let c = chat::aberto(&h.ui).map(|(c, _)| c).expect("o chat aberto");
+    assert!(
+        esperar(&mut h.ui, |ui| quantas(ui, &c) == quantas_sao
+            && VirtualList::visible(ui, c.lstMensagens.id).len() == quantas_sao),
+        "as {quantas_sao} mensagens: {}",
+        quantas(&h.ui, &c)
+    );
+    // A medida das linhas e o que mais estiver na fila, antes da foto.
+    for _ in 0..20 {
+        h.ui.process_posted();
+        h.settle();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    // A linha não sobra além da bolha (e do separador e do nome): a medida é a do desenho.
+    assert_eq!(sobras(&h.ui, &c), [], "as linhas da foto do tamanho das bolhas");
+    let png = h.render_png_scaled(1.5).expect("o renderizador fora da tela");
+    let pasta = pasta_das_fotos();
+    std::fs::create_dir_all(&pasta).expect("a pasta das fotos");
+    std::fs::write(pasta.join(arquivo), png).expect("a foto gravada");
+}
+
+/// As fotos do chat, desenhadas pelo renderizador da janela, fora da tela, com os servidores
+/// falsos (para a comparação visual com o web, 👤): o grupo da 3.8 e uma direta com as bolhas da
+/// 3.3 à 3.8 (o texto com Markdown, as chamadas, a oculta, os separadores e a hora). Não roda com
+/// os outros testes: `cargo test -p conversa --test mensagens_do_chat fotos -- --ignored`.
+#[test]
+#[ignore = "gera as fotos das telas em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
+fn fotos_do_chat() {
+    let agora = time::OffsetDateTime::now_utc().replace_nanosecond(0).expect("agora");
+    let dia = time::Duration::days(1);
+    let minuto = time::Duration::minutes(1);
+    let (bruno, ana, carla) = ((8, "Bruno"), (7, "Ana"), (9, "Carla"));
+    let de = |id: i64, (quem, nome): (i64, &'static str)| (id, quem, nome);
+
+    // O grupo: três dias, três pessoas, os nomes na troca de remetente e a hora de cada uma.
+    let grupo = [
+        (
+            de(1, bruno),
+            agora - dia * 3,
+            "Bom dia, pessoal! A reunião de amanhã continua às 10h?",
+        ),
+        (
+            de(2, bruno),
+            agora - dia * 3 + minuto,
+            "Eu levo o relatório impresso.\nQuem puder, leia o resumo antes.",
+        ),
+        (de(3, carla), agora - dia * 3 + minuto * 5, "Continua, sim."),
+        (de(4, ana), agora - dia, "Li o resumo, ficou ótimo!"),
+        (de(5, bruno), agora - dia + minuto * 2, "Obrigado, Ana!"),
+        (de(6, carla), agora - minuto * 30, "Alguém tem o link da sala?"),
+        (de(7, ana), agora - minuto * 28, "Mando já."),
+    ];
+    fotografar(
+        GRUPO,
+        grupo
+            .iter()
+            .map(|&(quem, quando, texto)| mensagem_em(GRUPO, quem, quando, so_texto(quem.0, texto)))
+            .collect(),
+        "chat-grupo.png",
+    );
+
+    // A direta: o texto curto e o comprido (com negrito), as chamadas, a oculta e a minha.
+    let dois = serde_json::json!([
+        {"usuario_id": 7, "nome": "Ana", "status": 4, "duracao": 125},
+        {"usuario_id": 8, "nome": "Bruno", "status": 4, "duracao": 125}
+    ]);
+    let chamada = |id: i64, dados: serde_json::Value| serde_json::json!([{"id": 100 + id, "ordem": 1, "tipo": 6, "conteudo": dados.to_string()}]);
+    let mut oculta = mensagem_em(
+        DIRETA,
+        de(6, bruno),
+        agora - minuto * 40,
+        so_texto(6, "o conteúdo da oculta"),
+    );
+    oculta["excluida_em"] = "2026-11-13T12:00:00.000Z".into();
+    let direta = vec![
+        mensagem_em(DIRETA, de(1, bruno), agora - dia * 2, so_texto(1, "Oi, Ana! Tudo bem?")),
+        mensagem_em(
+            DIRETA,
+            de(2, ana),
+            agora - dia * 2 + minuto,
+            so_texto(2, "Tudo ótimo, e você?"),
+        ),
+        mensagem_em(
+            DIRETA,
+            de(3, bruno),
+            agora - dia * 2 + minuto * 3,
+            so_texto(
+                3,
+                "Viu o **relatório** que mandei? Ficou com 12 páginas, mas o resumo está logo no começo e dá \
+                 para ler em cinco minutos.",
+            ),
+        ),
+        mensagem_em(
+            DIRETA,
+            de(4, bruno),
+            agora - dia,
+            chamada(
+                4,
+                serde_json::json!({"chamada_id": 10, "tipo": 2, "status": 4, "duracao": 125,
+                    "iniciada": null, "finalizada": null, "participantes": dois}),
+            ),
+        ),
+        mensagem_em(
+            DIRETA,
+            de(5, ana),
+            agora - dia + minuto * 10,
+            chamada(
+                5,
+                serde_json::json!({"chamada_id": 11, "tipo": 1, "status": 5, "duracao": null,
+                    "iniciada": null, "finalizada": null, "participantes": dois}),
+            ),
+        ),
+        oculta,
+        mensagem_em(DIRETA, de(7, ana), agora - minuto * 2, so_texto(7, "Até amanhã!")),
+    ];
+    fotografar(DIRETA, direta, "chat-direta.png");
 }
 
 fn pintar(ui: &mut Ui, id: ComponentId) -> Vec<Op> {
