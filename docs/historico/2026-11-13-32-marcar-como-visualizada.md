@@ -4,7 +4,7 @@
 - **Tipo:** código e documentação
 - **Itens:** `TODO.md` 3.10 (as três linhas); FC-308, MSG-04; doc 03 §7.11; S9; IR-38 (nova, doc 09); IR-35 (anotada)
 - **Branch:** `iron`
-- **Commits:** (preencher) (o código, os testes, o doc 09 e este registro); as marcas no `TODO.md` e este campo no seguinte
+- **Commits:** `8661a9b` (o código, os testes, o doc 09 e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 A 3.10 marca como vistas as mensagens de outras pessoas que aparecem na tela. O web (`useScrollManager.ts`, `validarMensagensCompletamenteVisiveis`):

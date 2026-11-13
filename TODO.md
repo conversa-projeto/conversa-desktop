@@ -651,9 +651,9 @@
 - [x] **Teste:** fechar o app com uma pendente → sai ao reabrir ✔ b84d484 (no núcleo: `a_fila_que_ficou_sai_na_abertura_seguinte`, com o banco em arquivo e dois núcleos)
 
 ### 3.10 Marcar como visualizada (FC-308, MSG-04)
-- [ ] `POST /mensagem/visualizar {conversa, mensagem}` para cada mensagem de outro, não visualizada e totalmente visível, **só com a janela ativa** e o form da conversa ativo e não minimizado (doc 03 §7.11); uma chamada por mensagem (S9)
-- [ ] Reavaliar ao voltar o foco; descontar o contador depois do sucesso; fechar o toast ao zerar (o toast é da Etapa 5)
-- [ ] **Teste:** com a janela minimizada, nada é marcado (o web continua mostrando ✓✓ cinza); ao focar, marca
+- [x] `POST /mensagem/visualizar {conversa, mensagem}` para cada mensagem de outro, não visualizada e totalmente visível, **só com a janela ativa** e o form da conversa ativo e não minimizado (doc 03 §7.11); uma chamada por mensagem (S9) ✔ 8661a9b (registro `2026-11-13-32`): a linha com o fim à mostra (2 de folga, como o web), de outra pessoa, no servidor e não vista; "olhando" = a janela com o foco (`on_activate`/`on_deactivate`), não minimizada e o chat à mostra; o `on_bind`, a roda e o resize da lista pedem (a `VirtualList` não avisa a rolagem: IR-38); a já pedida não vai de novo nesta conta
+- [x] Reavaliar ao voltar o foco; descontar o contador depois do sucesso; fechar o toast ao zerar (o toast é da Etapa 5) ✔ 8661a9b: o foco, a restaurada e a volta à seção do chat olham de novo; as não lidas descem no banco pelas que mudaram, depois da resposta; fechar o toast ao zerar fica na 5.5 (já tem a linha)
+- [x] **Teste:** com a janela minimizada, nada é marcado (o web continua mostrando ✓✓ cinza); ao focar, marca ✔ 8661a9b: `vistas_no_chat.rs` (`so_com_a_janela_ativa_marca_e_o_contador_desce`, `so_vai_a_que_aparece_com_o_fim_e_a_roda_e_a_subida_mostram_as_outras`), `vistas.rs` do núcleo e o do banco, com 16 provocações; o ✓✓ no web, na validação
 
 ### 3.11 Status de entrega (FC-309, MSG-08, MSG-10)
 - [ ] Relógio/✓/✓✓/✓✓ na cor primária (o relógio inclui a otimista saindo da fila da 3.9, que hoje é a bolha comum)
