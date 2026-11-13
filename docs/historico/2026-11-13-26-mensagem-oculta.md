@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.6 (a bolha, o clique e o teclado, e o teste do WS 3); FC-304; MSG-16
 - **Branch:** `iron`
-- **Commits:** a bolha, o teste e este registro no primeiro; as marcas no `TODO.md` e este campo no seguinte
+- **Commits:** `6e27be2` (a bolha, o teste e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 Até a 3.5, a mensagem oculta (`excluida_em` preenchido) aparecia na bolha de texto com o marcador "Mensagem oculta" em itálico. O web (`components/BolhaExcluida.vue`) e o Kotlin (`BolhaOculta`, em `feature/chat/Bolhas.kt`) dão a ela uma bolha própria:

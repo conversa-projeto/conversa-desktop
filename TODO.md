@@ -623,8 +623,8 @@
 - [x] **Teste:** um texto com `<b>` aparece literal ✔ e5faa61 (`telas::chat`: 13 textos maldosos lidos pelo `aylis::markdown::parse` dão um parágrafo só, sem formatação; `mensagens_do_chat.rs` `as_bolhas_mostram_o_texto_como_foi_escrito`: o `<b>` desenhado literal; 5 provocações pegas)
 
 ### 3.6 Mensagem oculta (FC-304, MSG-16)
-- [ ] Bolha "Mensagem oculta" + clique (ou Enter/Espaço com foco) para revelar; sem menu e sem reações; fora da galeria; citação de oculta aparece como "Mensagem oculta" (W `components/BolhaExcluida.vue`)
-- [ ] **Teste:** ocultar no web troca a bolha no desktop pelo WS 3
+- [x] Bolha "Mensagem oculta" + clique (ou Enter/Espaço com foco) para revelar; sem menu e sem reações; fora da galeria; citação de oculta aparece como "Mensagem oculta" (W `components/BolhaExcluida.vue`) ✔ 6e27be2 (registro `2026-11-13-26`): a bolha tracejada pelo tema (`Panel.bolha_oculta_*`, sem cor nova), com o `eye-off` e "Mensagem oculta" em itálico; revelada, o conteúdo original com o "Mensagem oculta" pequeno em cima, e a dica do web em cada estado. O "sem menu" já está na 7.2, a galeria "sem ocultas" na 4.7, e as reações e a citação ganharam a linha delas (7.3, 7.7); a hora, o nome e os vistos chegam com a 3.8 e a 3.11
+- [x] **Teste:** ocultar no web troca a bolha no desktop pelo WS 3 ✔ 6e27be2 (`mensagens_do_chat.rs` `ocultar_em_outro_lugar_troca_a_bolha_pelo_ws_3_e_o_clique_revela`: o WS 3 do socket falso com o `excluida_em` do `GET /mensagem/status`; o clique, a lista refeita, o Enter e o Espaço; 7 provocações pegas)
 
 ### 3.7 Bolha de chamada (FC-305, MSG-13)
 - [ ] Parser do JSON tipo 6 `{chamada_id, tipo, status, iniciada, finalizada, duracao, participantes[]}` com as datas **sem** o padrão ISO-Z (§9.8) (K `core/model` `HistoricoChamadas.kt` + `ResumoDaChamadaTest.kt`)
@@ -1173,6 +1173,7 @@
 ### 7.3 Reações (FC-501, ENV-17)
 - [ ] `PUT /mensagem/reacao {mensagem_id, emoji}` otimista → `{acao:"add"|"remove"}`; WS 7 (K `core/model` `Reacoes.kt`)
 - [ ] Chips com contagem e destaque se eu reagi; *tooltip* com foto, nome e hora; 5 chips + "+N"
+- [ ] A oculta não mostra os chips nem aceita reação (3.6; K `Bolhas.kt`, `if (!mensagem.oculta)`)
 - [ ] No máximo **5 emojis por pessoa** ("Você já reagiu com 5 emojis nesta mensagem.", conferido antes); emoji ≤ 10 *code points*
 - [ ] **Teste:** testes portados de `ReacoesTest.kt`; reagir no desktop aparece no web
 
@@ -1203,6 +1204,7 @@
 
 ### 7.7 Citação recursiva (FC-504, MSG-19)
 - [ ] Até 5 níveis; "Encaminhado de <nome>"; não repetir conteúdos (`semCopiasDaReferencia`; W `utils/messageReferences.ts`)
+- [ ] A citação de uma oculta mostra "Mensagem oculta", sem o conteúdo (3.6; K `textoDoResumo`, `ResumoCitacao.Oculta`)
 - [ ] **Teste:** testes portados
 
 ### 7.8 Ir para a mensagem (FC-505, MSG-06)
