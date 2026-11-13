@@ -656,9 +656,9 @@
 - [x] **Teste:** com a janela minimizada, nada é marcado (o web continua mostrando ✓✓ cinza); ao focar, marca ✔ 8661a9b: `vistas_no_chat.rs` (`so_com_a_janela_ativa_marca_e_o_contador_desce`, `so_vai_a_que_aparece_com_o_fim_e_a_roda_e_a_subida_mostram_as_outras`), `vistas.rs` do núcleo e o do banco, com 16 provocações; o ✓✓ no web, na validação
 
 ### 3.11 Status de entrega (FC-309, MSG-08, MSG-10)
-- [ ] Relógio/✓/✓✓/✓✓ na cor primária (o relógio inclui a otimista saindo da fila da 3.9, que hoje é a bolha comum)
-- [ ] WS 3 `{grupo, mensagens:"12,13"}` → `GET /mensagem/status?conversa=&mensagem=12,13` (só nas minhas), inclusive `excluida_em`; bot fora da confirmação (S27)
-- [ ] **Teste:** ler no web muda o ícone no desktop
+- [x] Relógio/✓/✓✓/✓✓ na cor primária (o relógio inclui a otimista saindo da fila da 3.9, que hoje é a bolha comum) ✔ d89bd6f (registro `2026-11-13-33`): os cinco ícones no form (Material Symbols, `status_entregue`/`status_lida`/`erro`), a coluna de 14 + 4 fora da bolha, a de chamada com a coluna vazia; a que falhou com o erro (Kotlin)
+- [x] WS 3 `{grupo, mensagens:"12,13"}` → `GET /mensagem/status?conversa=&mensagem=12,13` (só nas minhas), inclusive `excluida_em`; bot fora da confirmação (S27) ✔ d89bd6f: o núcleo já fazia (cbdd32d, `ws3_atualiza_o_status_so_nas_minhas_mensagens_e_o_oculto_em_todas`); a tela refaz a linha que muda. S27 anotada: o ✓✓ é o agregado do servidor, e a lista sem bots entra com a confirmação (Etapa 7)
+- [x] **Teste:** ler no web muda o ícone no desktop ✔ d89bd6f: `status_no_chat.rs` (`o_icone_segue_o_status_e_o_ws3_troca_na_hora`, com o WS 3 do socket falso), o do modelo e o de unidade, com 16 provocações; a leitura no web de verdade, na validação
 
 ### 3.12 Respostas de postagem não prendem o contador (FC-316, MSG-22 mínimo)
 - [ ] Ler `postagem` no DTO; `POST /postagem/visualizar {postagem_id}` quando a postagem aparece (K `MensagensRepositorio.kt` `visualizarPostagem`)

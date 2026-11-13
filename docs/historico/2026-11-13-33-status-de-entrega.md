@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.11 (as três linhas); FC-309, MSG-08, MSG-10; S27 (anotada)
 - **Branch:** `iron`
-- **Commits:** (preencher) (o código, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
+- **Commits:** `d89bd6f` (o código, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 A 3.11 põe o status de entrega nas minhas mensagens. O web (`MessageBubble.vue`) desenha, fora da bolha e à direita dela, um ícone de 14 px, com 4 de vão e 4 acima do fim da bolha:
