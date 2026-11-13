@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.5 (a classificação e os testes portados), 3.20 (a detecção dos emojis); FC-303, FC-313; MSG-07, MSG-14
 - **Branch:** `iron`
-- **Commits:** a classificação, os testes e este registro; as marcas no `TODO.md` e este campo no seguinte
+- **Commits:** `0185713` (a classificação, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 A 3.5 pede a `classificar_mensagem` no `conversa-modelo`, com a prioridade do web (W `utils/classificarMensagem.ts`; K `core/model` `Chat.kt` + `ChatTest.kt`), e as bolhas no app. Este registro é a primeira metade: a regra pura e os testes. As bolhas vêm no próximo bloco.

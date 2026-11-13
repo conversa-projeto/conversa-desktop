@@ -616,10 +616,10 @@
 - [x] **Teste:** testes com as *fixtures* de mensagens (inclusive tipos 6–9 e um desconhecido) ✔ e8115c8 (`conversa-rede/tests/desserializacao.rs`) e bc82507 (`as_mensagens_das_fixtures_nunca_dao_bolha_vazia` em `telas::chat`)
 
 ### 3.5 Classificação das bolhas (FC-303, MSG-07)
-- [ ] `classificar_mensagem` em `conversa-modelo` com a prioridade do web: oculta > chamada > postagem > imagem > enquete (tipo 8, mesmo com referência) > figurinha > código > emoji > com referência > texto curto > padrão (W `utils/classificarMensagem.ts`; K `core/model` `Chat.kt` + `ChatTest.kt`)
+- [x] `classificar_mensagem` em `conversa-modelo` com a prioridade do web: oculta > chamada > postagem > imagem > enquete (tipo 8, mesmo com referência) > figurinha > código > emoji > com referência > texto curto > padrão (W `utils/classificarMensagem.ts`; K `core/model` `Chat.kt` + `ChatTest.kt`) ✔ 0185713 (registro `2026-11-13-24`): `conversa_modelo::chat`, com a localização do web depois da figurinha, a citação só quando a citada existe e o texto curto contado em UTF-16; a detecção dos emojis (3.20) veio junto
 - [ ] Bolhas no `app/` (K `feature/chat` `Bolhas.kt`): texto **selecionável** com quebra e trechos clicáveis (IR-03; contorno: `Label` + "Copiar texto" no menu)
 - [ ] Texto de mensagem sempre como texto, **nunca como HTML** (W1)
-- [ ] **Teste:** testes portados de `classificarMensagem.ts` (os do Kotlin)
+- [x] **Teste:** testes portados de `classificarMensagem.ts` (os do Kotlin) ✔ 0185713 (`chat::testes`, 7, com os casos do web que o Kotlin não tem: a localização e o 𝔸 que vale 2; 3 provocações pegas)
 - [ ] **Teste:** um texto com `<b>` aparece literal
 
 ### 3.6 Mensagem oculta (FC-304, MSG-16)
@@ -696,8 +696,8 @@
 - [ ] **Teste:** teste sem janela: com o foco na lista, digitar "a" põe "a" no campo
 
 ### 3.20 Mensagem só de emojis (FC-313, MSG-14)
-- [ ] Detecção por *code point* em `conversa-modelo` (K `core/model` `Emojis.kt`); bolha com fonte grande, sem fundo (W `components/BolhaEmoji.vue`)
-- [ ] **Teste:** testes da detecção (com ZWJ e bandeiras)
+- [ ] Detecção por *code point* em `conversa-modelo` (K `core/model` `Emojis.kt`); bolha com fonte grande, sem fundo (W `components/BolhaEmoji.vue`) — a detecção ✔ 0185713 (com a 3.5: `conversa_modelo::chat::eh_so_emoji`, a regra do web pelas propriedades do Unicode); falta a bolha
+- [x] **Teste:** testes da detecção (com ZWJ e bandeiras) ✔ 0185713 (`chat::testes::so_emojis`: tom de pele, família com ZWJ, ❤️ com FE0F, 🇧🇷; o 1️⃣ e só FE0F/ZWJ não contam)
 
 ### 3.21 Pastas de mensagens (FC-223, CON-17)
 - [ ] `PastasRepositorio` (K `core/data` `pastas/PastasRepositorio.kt` + teste; W `stores/pastas.ts`): só na direta; criar (nome ≤ 60), renomear, cor (paleta do web), compartilhar com a outra pessoa, excluir (só o dono, com confirmação)
