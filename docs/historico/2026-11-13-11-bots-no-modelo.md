@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-221; TODO 2.27 (e as linhas da 3.2); CON-16; S27
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `13bef54` (o código, os testes e os docs); as marcas no `TODO.md` e este campo no commit seguinte
 
 ## Contexto
 O servidor tem bots de IA: usuários comuns, sem login, que respondem na direta, quando mencionados num grupo e quando respondem a eles (servidor `ef13c22`). A rota dos contatos é a única que diz quem é bot (`bot: true`), e o desktop já guarda esse campo desde a 1.10 (`e8115c8`: o DTO, o banco e o `Contato`). O bot nunca atende uma chamada e nunca confirma uma leitura, mas o servidor ainda o põe na lista padrão de confirmação e não recusa a chamada para ele (S27, doc 08).

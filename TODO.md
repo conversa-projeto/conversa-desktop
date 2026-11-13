@@ -545,9 +545,9 @@
 - [ ] **Teste:** com o cadastro fechado no servidor de desenvolvimento, o link não aparece (reabrir o cadastro depois)
 
 ### 2.27 Bots de IA (FC-221, CON-16)
-- [ ] `bot` nos contatos e na conversa; pílula "Bot" na direta (K FC-221)
-- [ ] Nada de ligar para bot; bot fora da lista de confirmação (S27)
-- [ ] **Teste:** com um bot no servidor de desenvolvimento, sem botão de chamada e com a pílula
+- [ ] `bot` nos contatos e na conversa; pílula "Bot" na direta (K FC-221) — o `bot` nos contatos (1.10, `e8115c8`) e na conversa ✔ 13bef54 (`ids_dos_bots` e `Conversa::com_bot`, só a direta); a pílula ⛔ entra com o cabeçalho do chat (3.2, linha do cabeçalho)
+- [ ] Nada de ligar para bot; bot fora da lista de confirmação (S27) — a regra da lista ✔ 13bef54 (`confirmacao::lista_de_confirmacao`, do `Confirmacao.kt`); ⛔ as telas: os botões de chamada no cabeçalho (3.2), ligar (6.6) e o "Quem precisa confirmar" (7.19)
+- [ ] **Teste:** com um bot no servidor de desenvolvimento, sem botão de chamada e com a pílula — as regras com testes ✔ 13bef54 (`conversa-modelo`, 3; 10 provocações pegas); ⛔ o resto com o cabeçalho do chat (3.2) e 👤 um bot no servidor de desenvolvimento
 
 ### 2.28 Contatos pelo WS 66 e na reconexão (FC-222, CON-11, AUT-11)
 - [ ] `{"tipo":66}` → `GET /usuario/contatos`; reler também ao reconectar (S34: reler de novo depois de alguns segundos, a conferir); guardar o `criado_em` ("Usuário desde") (doc 01 §6.6)
