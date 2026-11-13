@@ -4,7 +4,7 @@
 - **Tipo:** código (no Aylis) | documentação
 - **Itens:** IR-02 (doc 09); `TODO.md` 3.1 (IR-02) e 3.3 (a altura das bolhas)
 - **Branch:** `iron`; na `aylis-conversa`, sem commit (o commit espera a autorização do responsável, doc 00 §4)
-- **Commits:** (preencher) (neste repositório); na `aylis-conversa`, nenhum ainda
+- **Commits:** `14d0f05` (neste repositório); na `aylis-conversa`, nenhum ainda
 
 ## Contexto
 A bolha de mensagem tem altura variável: texto (o `Markdown` da IR-03), imagem, citação, reações, rodapé. Com a `VirtualList` de antes, o app teria de calcular cada altura antes de mostrar (`set_sizer` com `measure_text_wrapped`), repetindo a conta que o layout já faz. O Kotlin não precisa disso (o Compose mede cada item); o doc 09 propôs `measure_item(index, width)`: montar o modelo fora da tela, chamar o `on_bind` e devolver a altura do layout, com cache por índice e largura.
