@@ -323,6 +323,154 @@
                         "text_color": "texto_bolha_propria"
                       }
                     ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlOcultaOutro",
+                    "width": 160,
+                    "height": 28,
+                    "align": "top",
+                    "self_align": "start",
+                    "auto_size": true,
+                    "padding": [10, 4, 10, 4],
+                    "style": "bolha_oculta_outro",
+                    "cursor": "pointer",
+                    "can_focus": true,
+                    "tab_stop": true,
+                    "hint": "Clique para ver o conteúdo",
+                    "visible": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblReveladaOutro",
+                        "text": "Mensagem oculta",
+                        "align": "top",
+                        "auto_size": true,
+                        "margins": [0, 0, 0, 2],
+                        "font_size": 10,
+                        "font_italic": true,
+                        "text_color": "texto_terciario",
+                        "visible": false,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Markdown",
+                        "name": "mdReveladaOutro",
+                        "text": "",
+                        "align": "top",
+                        "auto_size": true,
+                        "padding": [0, 0, 0, 0],
+                        "tab_stop": false,
+                        "selectable": false,
+                        "spans": "mention",
+                        "text_color": "texto_bolha_outro",
+                        "visible": false,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytOcultaOutro",
+                        "height": 20,
+                        "align": "top",
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Icon",
+                            "name": "icoOcultaOutro",
+                            "icon": "eye-off",
+                            "width": 16,
+                            "align": "left",
+                            "margins": [0, 0, 6, 0],
+                            "color": "texto_terciario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblOcultaOutro",
+                            "text": "Mensagem oculta",
+                            "align": "client",
+                            "v_align": "center",
+                            "font_italic": true,
+                            "text_color": "texto_terciario",
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlOcultaPropria",
+                    "width": 160,
+                    "height": 28,
+                    "align": "top",
+                    "self_align": "end",
+                    "auto_size": true,
+                    "padding": [10, 4, 10, 4],
+                    "style": "bolha_oculta_propria",
+                    "cursor": "pointer",
+                    "can_focus": true,
+                    "tab_stop": true,
+                    "hint": "Clique para ver o conteúdo",
+                    "visible": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblReveladaPropria",
+                        "text": "Mensagem oculta",
+                        "align": "top",
+                        "auto_size": true,
+                        "margins": [0, 0, 0, 2],
+                        "font_size": 10,
+                        "font_italic": true,
+                        "text_color": "texto_terciario",
+                        "visible": false,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Markdown",
+                        "name": "mdReveladaPropria",
+                        "text": "",
+                        "align": "top",
+                        "auto_size": true,
+                        "padding": [0, 0, 0, 0],
+                        "tab_stop": false,
+                        "selectable": false,
+                        "spans": "mention",
+                        "text_color": "texto_bolha_propria",
+                        "visible": false,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytOcultaPropria",
+                        "height": 20,
+                        "align": "top",
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Icon",
+                            "name": "icoOcultaPropria",
+                            "icon": "eye-off",
+                            "width": 16,
+                            "align": "left",
+                            "margins": [0, 0, 6, 0],
+                            "color": "texto_terciario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblOcultaPropria",
+                            "text": "Mensagem oculta",
+                            "align": "client",
+                            "v_align": "center",
+                            "font_italic": true,
+                            "text_color": "texto_terciario",
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               }

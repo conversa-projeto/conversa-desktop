@@ -31,6 +31,18 @@ pub struct FrmChat {
     pub mdTextoOutro: Markdown,
     pub pnlBolhaPropria: Panel,
     pub mdTextoPropria: Markdown,
+    pub pnlOcultaOutro: Panel,
+    pub lblReveladaOutro: Label,
+    pub mdReveladaOutro: Markdown,
+    pub lytOcultaOutro: Layout,
+    pub icoOcultaOutro: Icon,
+    pub lblOcultaOutro: Label,
+    pub pnlOcultaPropria: Panel,
+    pub lblReveladaPropria: Label,
+    pub mdReveladaPropria: Markdown,
+    pub lytOcultaPropria: Layout,
+    pub icoOcultaPropria: Icon,
+    pub lblOcultaPropria: Label,
     pub pnlEstadoMensagens: Panel,
     pub lytAnteriores: Layout,
     pub pnlAnteriores: Panel,
@@ -72,6 +84,18 @@ pub struct FrmChatComponents {
     pub mdTextoOutro: Markdown,
     pub pnlBolhaPropria: Panel,
     pub mdTextoPropria: Markdown,
+    pub pnlOcultaOutro: Panel,
+    pub lblReveladaOutro: Label,
+    pub mdReveladaOutro: Markdown,
+    pub lytOcultaOutro: Layout,
+    pub icoOcultaOutro: Icon,
+    pub lblOcultaOutro: Label,
+    pub pnlOcultaPropria: Panel,
+    pub lblReveladaPropria: Label,
+    pub mdReveladaPropria: Markdown,
+    pub lytOcultaPropria: Layout,
+    pub icoOcultaPropria: Icon,
+    pub lblOcultaPropria: Label,
     pub pnlEstadoMensagens: Panel,
     pub lytAnteriores: Layout,
     pub pnlAnteriores: Panel,
@@ -121,6 +145,18 @@ impl FrmChat {
             mdTextoOutro: Markdown { id: handles::resolve(ui, root, "mdTextoOutro", "Markdown", &mut problems) },
             pnlBolhaPropria: Panel { id: handles::resolve(ui, root, "pnlBolhaPropria", "Panel", &mut problems) },
             mdTextoPropria: Markdown { id: handles::resolve(ui, root, "mdTextoPropria", "Markdown", &mut problems) },
+            pnlOcultaOutro: Panel { id: handles::resolve(ui, root, "pnlOcultaOutro", "Panel", &mut problems) },
+            lblReveladaOutro: Label { id: handles::resolve(ui, root, "lblReveladaOutro", "Label", &mut problems) },
+            mdReveladaOutro: Markdown { id: handles::resolve(ui, root, "mdReveladaOutro", "Markdown", &mut problems) },
+            lytOcultaOutro: Layout { id: handles::resolve(ui, root, "lytOcultaOutro", "Layout", &mut problems) },
+            icoOcultaOutro: Icon { id: handles::resolve(ui, root, "icoOcultaOutro", "Icon", &mut problems) },
+            lblOcultaOutro: Label { id: handles::resolve(ui, root, "lblOcultaOutro", "Label", &mut problems) },
+            pnlOcultaPropria: Panel { id: handles::resolve(ui, root, "pnlOcultaPropria", "Panel", &mut problems) },
+            lblReveladaPropria: Label { id: handles::resolve(ui, root, "lblReveladaPropria", "Label", &mut problems) },
+            mdReveladaPropria: Markdown { id: handles::resolve(ui, root, "mdReveladaPropria", "Markdown", &mut problems) },
+            lytOcultaPropria: Layout { id: handles::resolve(ui, root, "lytOcultaPropria", "Layout", &mut problems) },
+            icoOcultaPropria: Icon { id: handles::resolve(ui, root, "icoOcultaPropria", "Icon", &mut problems) },
+            lblOcultaPropria: Label { id: handles::resolve(ui, root, "lblOcultaPropria", "Label", &mut problems) },
             pnlEstadoMensagens: Panel { id: handles::resolve(ui, root, "pnlEstadoMensagens", "Panel", &mut problems) },
             lytAnteriores: Layout { id: handles::resolve(ui, root, "lytAnteriores", "Layout", &mut problems) },
             pnlAnteriores: Panel { id: handles::resolve(ui, root, "pnlAnteriores", "Panel", &mut problems) },
@@ -161,6 +197,18 @@ impl FrmChat {
             mdTextoOutro: instance.mdTextoOutro,
             pnlBolhaPropria: instance.pnlBolhaPropria,
             mdTextoPropria: instance.mdTextoPropria,
+            pnlOcultaOutro: instance.pnlOcultaOutro,
+            lblReveladaOutro: instance.lblReveladaOutro,
+            mdReveladaOutro: instance.mdReveladaOutro,
+            lytOcultaOutro: instance.lytOcultaOutro,
+            icoOcultaOutro: instance.icoOcultaOutro,
+            lblOcultaOutro: instance.lblOcultaOutro,
+            pnlOcultaPropria: instance.pnlOcultaPropria,
+            lblReveladaPropria: instance.lblReveladaPropria,
+            mdReveladaPropria: instance.mdReveladaPropria,
+            lytOcultaPropria: instance.lytOcultaPropria,
+            icoOcultaPropria: instance.icoOcultaPropria,
+            lblOcultaPropria: instance.lblOcultaPropria,
             pnlEstadoMensagens: instance.pnlEstadoMensagens,
             lytAnteriores: instance.lytAnteriores,
             pnlAnteriores: instance.pnlAnteriores,
@@ -274,6 +322,20 @@ impl FrmChat {
         self.find_button(ui.name(sender)?)
     }
 
+    /// O Icon deste form com o nome (`None` se não há um Icon com ele).
+    pub fn find_icon(&self, name: &str) -> Option<Icon> {
+        match name {
+            "icoOcultaOutro" => Some(self.icoOcultaOutro),
+            "icoOcultaPropria" => Some(self.icoOcultaPropria),
+            _ => None,
+        }
+    }
+
+    /// O Icon que disparou o evento (`None` se o `sender` não é um Icon deste form).
+    pub fn sender_as_icon(&self, ui: &Ui, sender: ComponentId) -> Option<Icon> {
+        self.find_icon(ui.name(sender)?)
+    }
+
     /// O Label deste form com o nome (`None` se não há um Label com ele).
     pub fn find_label(&self, name: &str) -> Option<Label> {
         match name {
@@ -282,6 +344,10 @@ impl FrmChat {
             "lblDigitando" => Some(self.lblDigitando),
             "lblNestaConversa" => Some(self.lblNestaConversa),
             "lblSubtitulo" => Some(self.lblSubtitulo),
+            "lblReveladaOutro" => Some(self.lblReveladaOutro),
+            "lblOcultaOutro" => Some(self.lblOcultaOutro),
+            "lblReveladaPropria" => Some(self.lblReveladaPropria),
+            "lblOcultaPropria" => Some(self.lblOcultaPropria),
             "lblAnteriores" => Some(self.lblAnteriores),
             _ => None,
         }
@@ -300,6 +366,8 @@ impl FrmChat {
             "lytLinhaTitulo" => Some(self.lytLinhaTitulo),
             "lytSubtitulo" => Some(self.lytSubtitulo),
             "lytMensagens" => Some(self.lytMensagens),
+            "lytOcultaOutro" => Some(self.lytOcultaOutro),
+            "lytOcultaPropria" => Some(self.lytOcultaPropria),
             "lytAnteriores" => Some(self.lytAnteriores),
             _ => None,
         }
@@ -315,6 +383,8 @@ impl FrmChat {
         match name {
             "mdTextoOutro" => Some(self.mdTextoOutro),
             "mdTextoPropria" => Some(self.mdTextoPropria),
+            "mdReveladaOutro" => Some(self.mdReveladaOutro),
+            "mdReveladaPropria" => Some(self.mdReveladaPropria),
             _ => None,
         }
     }
@@ -333,6 +403,8 @@ impl FrmChat {
             "pnlMensagem" => Some(self.pnlMensagem),
             "pnlBolhaOutro" => Some(self.pnlBolhaOutro),
             "pnlBolhaPropria" => Some(self.pnlBolhaPropria),
+            "pnlOcultaOutro" => Some(self.pnlOcultaOutro),
+            "pnlOcultaPropria" => Some(self.pnlOcultaPropria),
             "pnlEstadoMensagens" => Some(self.pnlEstadoMensagens),
             "pnlAnteriores" => Some(self.pnlAnteriores),
             _ => None,

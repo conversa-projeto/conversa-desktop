@@ -32,7 +32,12 @@
 //! próprio; o texto vai escapado ([`markdown_da_bolha`]) e aparece como foi escrito, nunca como
 //! HTML nem formatação (W1). Os conteúdos sem a bolha própria mostram um marcador em itálico. A
 //! classificação do web (`conversa_modelo::chat::classificar_mensagem`) escolhe a bolha de cada
-//! tipo à medida que elas chegam (a oculta na 3.6, a chamada na 3.7, os emojis na 3.20...).
+//! tipo à medida que elas chegam (a chamada na 3.7, os emojis na 3.20...).
+//!
+//! A mensagem oculta (3.6, FC-304, MSG-16; ≈ K `BolhaOculta`; W `components/BolhaExcluida.vue`): a
+//! bolha tracejada com o ícone e "Mensagem oculta" em itálico. O clique, o Enter e o Espaço com o
+//! foco nela revelam o conteúdo original ([`partes_do_conteudo`]), ainda marcado como oculto, e
+//! ocultam de novo. Quem oculta em outro lugar troca a bolha daqui pelo WS 3.
 //!
 //! O que mexe nos componentes do form está no [`ligacao`].
 
@@ -171,6 +176,12 @@ pub fn partes_da_bolha(mensagem: &Mensagem) -> Vec<ParteDaBolha> {
     if mensagem.oculta() {
         return vec![ParteDaBolha::Marcador(Marcador::Oculta)];
     }
+    partes_do_conteudo(mensagem)
+}
+
+/// As partes do conteúdo de `mensagem`, oculta ou não: as da bolha e as da oculta revelada (3.6,
+/// MSG-16; o web mostra o conteúdo original, ainda marcado como oculto). Nunca vem vazia.
+pub fn partes_do_conteudo(mensagem: &Mensagem) -> Vec<ParteDaBolha> {
     let partes: Vec<ParteDaBolha> = mensagem
         .conteudos
         .iter()
@@ -1123,6 +1134,25 @@ mod testes {
             partes_da_bolha(&oculta),
             [ParteDaBolha::Marcador(Marcador::Oculta)],
             "a oculta não mostra o texto"
+        );
+        // Revelada, a oculta mostra o conteúdo original (3.6), com os marcadores dos outros tipos.
+        assert_eq!(partes_do_conteudo(&oculta), [ParteDaBolha::Texto("segredo".into())]);
+        let oculta_com_imagem = Mensagem {
+            excluida_em: Some(AGORA),
+            ..mensagem(
+                5,
+                vec![
+                    conteudo(TipoConteudo::Imagem, "x"),
+                    conteudo(TipoConteudo::Texto, " legenda "),
+                ],
+            )
+        };
+        assert_eq!(
+            partes_do_conteudo(&oculta_com_imagem),
+            [
+                ParteDaBolha::Marcador(Marcador::Imagem),
+                ParteDaBolha::Texto("legenda".into())
+            ]
         );
     }
 

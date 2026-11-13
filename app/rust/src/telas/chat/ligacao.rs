@@ -12,6 +12,8 @@
 //! `insert_items(0, n)`, que deixa o primeiro item à vista no mesmo pixel, e a tela não pula. As
 //! mensagens ficam no `Data` do form antes de a lista refazer as linhas (o `on_bind` lê de lá).
 
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use aylis::controls::VirtualList;
@@ -23,11 +25,12 @@ use conversa_modelo::presenca::{SubtituloPresenca, VistoPorUltimo};
 
 use super::{
     AtividadeNaConversa, CabecalhoDoChat, ChatViewModel, EstadoDoChat, EventoDoChat, Marcador, MensagensDoChat,
-    MudancaNaLista, SubtituloDoChat, Trecho, comparar_listas, linhas_da_bolha, markdown_da_bolha, partes_da_bolha,
+    MudancaNaLista, ParteDaBolha, SubtituloDoChat, Trecho, comparar_listas, linhas_da_bolha, markdown_da_bolha,
+    partes_da_bolha, partes_do_conteudo,
 };
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
-use crate::generated::{FrmChat, FrmChatComponents, FrmPrincipal, Markdown, Panel};
+use crate::generated::{FrmChat, FrmChatComponents, FrmPrincipal, Icon, Label, Layout, Markdown, Panel};
 use crate::telas::Ponte;
 use crate::telas::{conversas, dados_do_grupo};
 
@@ -236,40 +239,198 @@ fn mostrar_as_mensagens(
 
 /// Preenche a linha do item `indice` com `mensagem` (o `on_bind` da `lstMensagens`): a bolha do
 /// lado de quem mandou, com o texto no `Markdown` (escapado: W1; [`super::markdown_da_bolha`]) e
-/// a largura do texto até [`LARGURA_DA_BOLHA`] da linha.
-pub(crate) fn preencher_a_bolha(ui: &mut Ui, c: &FrmChatComponents, indice: usize, mensagem: &Mensagem, eu: i64) {
+/// a largura do texto até [`LARGURA_DA_BOLHA`] da linha. A oculta (3.6) usa a bolha dela, com o
+/// conteúdo à mostra quando `revelada`.
+pub(crate) fn preencher_a_bolha(
+    ui: &mut Ui,
+    c: &FrmChatComponents,
+    indice: usize,
+    mensagem: &Mensagem,
+    eu: i64,
+    revelada: bool,
+) {
     let lista = c.lstMensagens.id;
     let parte = |ui: &Ui, modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
-    let (Some(outro), Some(propria), Some(texto_outro), Some(texto_propria)) = (
-        parte(ui, c.pnlBolhaOutro.id),
-        parte(ui, c.pnlBolhaPropria.id),
-        parte(ui, c.mdTextoOutro.id),
-        parte(ui, c.mdTextoPropria.id),
-    ) else {
+    let minha = mensagem.remetente_id == eu;
+    let oculta = mensagem.oculta();
+    // Só a bolha do tipo e do lado da mensagem fica à mostra.
+    let paineis = [
+        (c.pnlBolhaOutro.id, !minha && !oculta),
+        (c.pnlBolhaPropria.id, minha && !oculta),
+        (c.pnlOcultaOutro.id, !minha && oculta),
+        (c.pnlOcultaPropria.id, minha && oculta),
+    ];
+    let mut bolha = None;
+    for (modelo, mostrar) in paineis {
+        let Some(id) = parte(ui, modelo) else {
+            return;
+        };
+        Panel { id }.set_visible(ui, mostrar);
+        if mostrar {
+            bolha = Some(Panel { id });
+        }
+    }
+    let Some(bolha) = bolha else {
         return;
     };
-    let minha = mensagem.remetente_id == eu;
-    let (bolha, texto, outra) = if minha {
-        (
-            Panel { id: propria },
-            Markdown { id: texto_propria },
-            Panel { id: outro },
-        )
+    // A largura: a do conteúdo mais o padding da bolha, até a máxima (o texto quebra nela). O
+    // `auto_size` da bolha dá a altura, não a largura.
+    let do_conteudo = if oculta {
+        let Some(pecas) = PecasDaOculta::da_linha(ui, c, indice, minha) else {
+            return;
+        };
+        // O clique e a tecla trocam a cada preenchimento (a linha passa a outra mensagem).
+        let (form, mensagem_id, painel) = (c.form.id, mensagem.id, bolha.id);
+        ui.on(painel, "on_click", move |ui, _, _| {
+            alternar_a_oculta(ui, form, painel, mensagem_id)
+        });
+        ui.on(painel, "on_key_down", move |ui, _, args| {
+            teclado_na_oculta(ui, form, painel, mensagem_id, args)
+        });
+        preencher_a_oculta(ui, &pecas, mensagem, revelada)
     } else {
-        (Panel { id: outro }, Markdown { id: texto_outro }, Panel { id: propria })
+        let modelo = if minha { c.mdTextoPropria.id } else { c.mdTextoOutro.id };
+        let Some(id) = parte(ui, modelo) else {
+            return;
+        };
+        preencher_o_texto(ui, Markdown { id }, &partes_da_bolha(mensagem))
     };
-    outra.set_visible(ui, false);
-    bolha.set_visible(ui, true);
-    let linhas = linhas_da_bolha(&partes_da_bolha(mensagem), texto_do_marcador);
-    // A largura: a da linha mais larga mais o padding da bolha e o do texto, até a máxima (o
-    // texto quebra nela). O `auto_size` do `Markdown` dá a altura, não a largura.
     let disponivel = VirtualList::item_extent(ui, lista) - folga_horizontal(ui, c.pnlMensagem.id);
     let maxima = (disponivel * LARGURA_DA_BOLHA).floor().max(1.0);
-    let do_texto = largura_das_linhas(ui, texto.id, &linhas);
-    let folga = folga_horizontal(ui, bolha.id) + folga_horizontal(ui, texto.id);
-    let largura = (do_texto + folga + 2.0).ceil().min(maxima);
-    texto.set_text(ui, markdown_da_bolha(&linhas));
+    let largura = (do_conteudo + folga_horizontal(ui, bolha.id) + 2.0).ceil().min(maxima);
     bolha.set_width(ui, f64::from(largura));
+}
+
+/// Põe as `partes` no `Markdown` `texto`, escapadas (W1), e devolve a largura da linha mais larga
+/// com o padding do texto.
+fn preencher_o_texto(ui: &mut Ui, texto: Markdown, partes: &[ParteDaBolha]) -> f32 {
+    let linhas = linhas_da_bolha(partes, texto_do_marcador);
+    texto.set_text(ui, markdown_da_bolha(&linhas));
+    largura_das_linhas(ui, texto.id, &linhas) + folga_horizontal(ui, texto.id)
+}
+
+/// As peças da bolha oculta de um lado, na linha de um item.
+struct PecasDaOculta {
+    /// "Mensagem oculta" pequeno, em cima do conteúdo revelado.
+    cabecalho: Label,
+    /// O conteúdo revelado.
+    conteudo: Markdown,
+    /// O ícone e o "Mensagem oculta" da oculta fechada.
+    fechada: Layout,
+    icone: Icon,
+    rotulo: Label,
+    painel: Panel,
+}
+
+impl PecasDaOculta {
+    fn da_linha(ui: &Ui, c: &FrmChatComponents, indice: usize, minha: bool) -> Option<Self> {
+        let lista = c.lstMensagens.id;
+        let parte = |modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
+        let modelos = if minha {
+            [
+                c.lblReveladaPropria.id,
+                c.mdReveladaPropria.id,
+                c.lytOcultaPropria.id,
+                c.icoOcultaPropria.id,
+                c.lblOcultaPropria.id,
+                c.pnlOcultaPropria.id,
+            ]
+        } else {
+            [
+                c.lblReveladaOutro.id,
+                c.mdReveladaOutro.id,
+                c.lytOcultaOutro.id,
+                c.icoOcultaOutro.id,
+                c.lblOcultaOutro.id,
+                c.pnlOcultaOutro.id,
+            ]
+        };
+        let [cabecalho, conteudo, fechada, icone, rotulo, painel] = modelos.map(parte);
+        Some(Self {
+            cabecalho: Label { id: cabecalho? },
+            conteudo: Markdown { id: conteudo? },
+            fechada: Layout { id: fechada? },
+            icone: Icon { id: icone? },
+            rotulo: Label { id: rotulo? },
+            painel: Panel { id: painel? },
+        })
+    }
+}
+
+/// A oculta fechada (o ícone e "Mensagem oculta") ou revelada (o "Mensagem oculta" pequeno e o
+/// conteúdo original), com a dica do clique. Fechada, o conteúdo não fica no `Markdown`. Devolve a
+/// largura do conteúdo: a do ícone com o rótulo, fechada; a maior entre o cabeçalho e o texto,
+/// revelada.
+fn preencher_a_oculta(ui: &mut Ui, p: &PecasDaOculta, mensagem: &Mensagem, revelada: bool) -> f32 {
+    p.fechada.set_visible(ui, !revelada);
+    p.cabecalho.set_visible(ui, revelada);
+    p.conteudo.set_visible(ui, revelada);
+    let dica = if revelada {
+        aylis::tr("Clique para ocultar o conteúdo")
+    } else {
+        aylis::tr("Clique para ver o conteúdo")
+    };
+    p.painel.set_hint(ui, dica);
+    if revelada {
+        let texto = preencher_o_texto(ui, p.conteudo, &partes_do_conteudo(mensagem));
+        largura_do_rotulo(ui, p.cabecalho).max(texto)
+    } else {
+        p.conteudo.set_text(ui, String::new());
+        let icone = ui
+            .control(p.icone.id)
+            .map_or(0.0, |cb| cb.bounds().width + cb.margins().horizontal());
+        icone + largura_do_rotulo(ui, p.rotulo)
+    }
+}
+
+/// A largura do texto do rótulo, na fonte com que ele se mede (`Label::measure`).
+fn largura_do_rotulo(ui: &Ui, rotulo: Label) -> f32 {
+    let estilo = TextStyle {
+        font: ui.font_of(rotulo.id),
+        ..TextStyle::default()
+    };
+    ui.measure_text(&rotulo.text(ui), &estilo).width + folga_horizontal(ui, rotulo.id)
+}
+
+/// O clique na oculta: revela ou oculta de novo o conteúdo da mensagem `mensagem_id`, na linha
+/// onde está o `painel`. A linha é preenchida de novo e medida de novo (a altura muda).
+fn alternar_a_oculta(ui: &mut Ui, form: ComponentId, painel: ComponentId, mensagem_id: i64) {
+    let Some(c) = FrmChat::components_of(ui, form) else {
+        return;
+    };
+    let lista = c.lstMensagens.id;
+    let Some(indice) = VirtualList::index_of(ui, lista, painel) else {
+        return;
+    };
+    // A linha é preenchida fora do form: dentro, os eventos que ela dispara na lista esperariam.
+    let alternada = Rc::new(RefCell::new(None));
+    let saida = Rc::clone(&alternada);
+    ui.with_form::<FrmChat>(form, move |frm, _| {
+        let revelada = !frm.data.reveladas.remove(&mensagem_id) && frm.data.reveladas.insert(mensagem_id);
+        let mensagem = frm.data.mensagens.get(indice).filter(|m| m.id == mensagem_id);
+        *saida.borrow_mut() = mensagem.map(|m| (m.clone(), frm.data.eu, revelada));
+    });
+    let Some((mensagem, eu, revelada)) = alternada.take() else {
+        return;
+    };
+    preencher_a_bolha(ui, &c, indice, &mensagem, eu, revelada);
+    VirtualList::invalidate_sizes(ui, lista, indice, 1);
+    ui.invalidate();
+}
+
+/// O Enter e o Espaço na oculta com o foco: o mesmo que o clique (como o web).
+fn teclado_na_oculta(ui: &mut Ui, form: ComponentId, painel: ComponentId, mensagem_id: i64, args: &EventArgs) {
+    let EventArgs::Key(tecla) = args else {
+        return;
+    };
+    let sem_modificador = !tecla.modifiers.shift && !tecla.modifiers.ctrl && !tecla.modifiers.alt;
+    if !(matches!(tecla.key, Key::Enter | Key::Space) && sem_modificador) {
+        return;
+    }
+    if !tecla.repeat {
+        alternar_a_oculta(ui, form, painel, mensagem_id);
+    }
+    ui.reply("handled", true);
 }
 
 /// A largura da linha mais larga, medida como o `Markdown` `id` desenha: o texto na fonte do

@@ -94,6 +94,22 @@
       "hover": { "fill": "item_pressionado" },
       "pressed": { "fill": "item_pressionado" }
     },
+    "Panel.bolha_oculta_outro": {
+      "fill": "bolha_outro",
+      "border": ["icone_discreto", 1],
+      "border_style": "dashed",
+      "radius": 12,
+      "shadow": "none",
+      "focused": { "border": ["primaria", 2] }
+    },
+    "Panel.bolha_oculta_propria": {
+      "fill": "bolha_propria",
+      "border": ["primaria", 1],
+      "border_style": "dashed",
+      "radius": 12,
+      "shadow": "none",
+      "focused": { "border": ["primaria", 2] }
+    },
     "Edit.busca": {
       "fill": "fundo",
       "border": ["divisor", 1],

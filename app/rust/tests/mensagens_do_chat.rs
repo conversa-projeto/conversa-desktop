@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 
 use aylis::controls::VirtualList;
 use aylis::core::pages::{Op, RecordingCanvas};
-use aylis::core::{ComponentId, FontWeight, PointF, PointerEvent, RectF, TextMode, Ui, WheelEvent};
+use aylis::core::{ComponentId, FontWeight, Key, KeyEvent, PointF, PointerEvent, RectF, TextMode, Ui, WheelEvent};
 use conversa::generated::{FrmChatComponents, FrmPrincipal, Markdown, Panel};
 use conversa::telas::chat::ligacao as chat;
 use conversa_banco::Banco;
@@ -61,11 +61,13 @@ fn runtime() -> tokio::runtime::Runtime {
 
 /// O servidor falso: a lista da *fixture*, os contatos e a direta 42 com as 1.000 mensagens da
 /// [`ConversaFalsa`]. Com `falhar` ligado, o `GET /mensagens` responde 500; com `fixas`, responde
-/// sempre aquelas mensagens (o JSON da lista).
+/// sempre aquelas mensagens (o JSON da lista); com `status`, o `GET /mensagem/status` responde
+/// aquele JSON.
 struct Servidor {
     http: ServidorHttpFalso,
     falhar: Arc<AtomicBool>,
     fixas: Arc<Mutex<Option<String>>>,
+    status: Arc<Mutex<Option<String>>>,
 }
 
 impl Servidor {
@@ -73,6 +75,7 @@ impl Servidor {
         let http = ServidorHttpFalso::subir().await;
         let falhar = Arc::new(AtomicBool::new(false));
         let fixas = Arc::new(Mutex::new(None::<String>));
+        let status = Arc::new(Mutex::new(None::<String>));
         let conversa = ConversaFalsa::new(DIRETA, TOTAL);
         let contatos = r#"[
             {"id":7,"nome":"Ana Souza","login":"ana.souza"},
@@ -81,9 +84,16 @@ impl Servidor {
         http.despachar({
             let falhar = Arc::clone(&falhar);
             let fixas = Arc::clone(&fixas);
+            let status = Arc::clone(&status);
             move |r| {
                 if r.metodo == "GET" && r.caminho() == "/api/mensagens" && falhar.load(Ordering::SeqCst) {
                     return Some(RespostaFalsa::json(500, r#"{"error":"Erro interno"}"#));
+                }
+                if r.metodo == "GET"
+                    && r.caminho() == "/api/mensagem/status"
+                    && let Some(json) = status.lock().unwrap_or_else(PoisonError::into_inner).as_deref()
+                {
+                    return Some(RespostaFalsa::json(200, json));
                 }
                 if r.metodo == "GET"
                     && r.caminho() == "/api/mensagens"
@@ -102,7 +112,12 @@ impl Servidor {
                 }
             }
         });
-        Self { http, falhar, fixas }
+        Self {
+            http,
+            falhar,
+            fixas,
+            status,
+        }
     }
 
     /// Os pedidos do `GET /mensagens` da direta: (referência, prévias, seguintes).
@@ -482,18 +497,7 @@ fn clicar_no_texto(ui: &mut Ui, form: ComponentId, texto: &str) {
 fn as_bolhas_mostram_o_texto_como_foi_escrito() {
     let rt = runtime();
     let servidor = rt.block_on(Servidor::subir());
-    let mensagem = |id: i64, remetente_id: i64, conteudos: serde_json::Value| {
-        serde_json::json!({
-            "id": id,
-            "remetente_id": remetente_id,
-            "remetente": if remetente_id == 7 { "Ana" } else { "Bruno" },
-            "conversa_id": DIRETA,
-            "inserida": format!("2026-11-01T10:0{id}:00.000Z"),
-            "recebida": true,
-            "visualizada": true,
-            "conteudos": conteudos,
-        })
-    };
+    let mensagem = mensagem_json;
     let lista = serde_json::json!([
         mensagem(
             1,
@@ -582,6 +586,213 @@ fn as_bolhas_mostram_o_texto_como_foi_escrito() {
         (altura(ui, 2) - duas).abs() < 1.0,
         "o marcador e a legenda, duas linhas"
     );
+}
+
+/// Uma mensagem da direta no JSON do `GET /mensagens`.
+fn mensagem_json(id: i64, remetente_id: i64, conteudos: serde_json::Value) -> serde_json::Value {
+    serde_json::json!({
+        "id": id,
+        "remetente_id": remetente_id,
+        "remetente": if remetente_id == 7 { "Ana" } else { "Bruno" },
+        "conversa_id": DIRETA,
+        "inserida": format!("2026-11-01T10:0{id}:00.000Z"),
+        "recebida": true,
+        "visualizada": true,
+        "conteudos": conteudos,
+    })
+}
+
+/// A bolha da oculta à mostra na linha do item `i`, se for a de uma oculta: (minha, o painel).
+fn oculta(ui: &Ui, c: &FrmChatComponents, i: usize) -> Option<(bool, Panel)> {
+    let lista = c.lstMensagens.id;
+    let parte = |p: ComponentId| VirtualList::part(ui, lista, i, p);
+    let propria = Panel {
+        id: parte(c.pnlOcultaPropria.id)?,
+    };
+    let outra = Panel {
+        id: parte(c.pnlOcultaOutro.id)?,
+    };
+    match (propria.visible(ui), outra.visible(ui)) {
+        (true, false) => Some((true, propria)),
+        (false, true) => Some((false, outra)),
+        _ => None,
+    }
+}
+
+/// Onde está na tela a linha do item `i`.
+fn linha(ui: &Ui, c: &FrmChatComponents, i: usize) -> Option<RectF> {
+    ui.absolute_rect(VirtualList::item(ui, c.lstMensagens.id, i)?)
+}
+
+/// O conteúdo revelado da oculta do outro na linha do item `i` (o texto do `Markdown`), se à mostra.
+fn revelado(ui: &Ui, c: &FrmChatComponents, i: usize) -> Option<String> {
+    let md = Markdown {
+        id: VirtualList::part(ui, c.lstMensagens.id, i, c.mdReveladaOutro.id)?,
+    };
+    md.visible(ui).then(|| md.text(ui))
+}
+
+fn tecla(ui: &mut Ui, form: ComponentId, key: Key) {
+    ui.key_down(
+        form,
+        KeyEvent {
+            key,
+            ..KeyEvent::default()
+        },
+    );
+    ui.process_posted();
+}
+
+/// TODO 3.6 (FC-304, MSG-16; W `BolhaExcluida.vue`): ocultar a mensagem em outro lugar troca a
+/// bolha daqui pelo WS 3 (o `excluida_em` vem do `GET /mensagem/status`). A oculta é tracejada, com
+/// "Mensagem oculta" em itálico e sem o texto; o clique revela o conteúdo original (ainda marcado
+/// como oculto), e o Enter e o Espaço com o foco nela ocultam e revelam de novo. Revelada, ela
+/// continua assim quando a lista é refeita.
+#[test]
+fn ocultar_em_outro_lugar_troca_a_bolha_pelo_ws_3_e_o_clique_revela() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let lista = |excluida_em: Option<&str>| {
+        let mut do_bruno = mensagem_json(
+            1,
+            8,
+            serde_json::json!([{"id": 101, "ordem": 1, "tipo": 1, "conteudo": "segredo do Bruno"}]),
+        );
+        if let Some(quando) = excluida_em {
+            do_bruno["excluida_em"] = quando.into();
+        }
+        let minha = mensagem_json(
+            2,
+            7,
+            serde_json::json!([{"id": 102, "ordem": 1, "tipo": 1, "conteudo": "oi"}]),
+        );
+        serde_json::json!([do_bruno, minha]).to_string()
+    };
+    *servidor.fixas.lock().unwrap_or_else(PoisonError::into_inner) = Some(lista(None));
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let conexao = rt.block_on(async {
+        let mut conexao = tokio::time::timeout(PRAZO, socket.proxima())
+            .await
+            .expect("o socket abre");
+        let login = conexao.texto().await;
+        assert!(login.contains(r#""tipo":1"#), "o login do socket: {login}");
+        conexao
+    });
+    let (mut app, principal, c) = abrir_o_chat(&nucleo);
+    let ui = &mut app.ui;
+    ui.set_text_mode(TextMode::Native);
+    assert!(
+        esperar(ui, |ui| quantas(ui, &c) == 2
+            && VirtualList::visible(ui, c.lstMensagens.id).len() == 2),
+        "as 2 mensagens: {}",
+        quantas(ui, &c)
+    );
+    assert_eq!(bolha(ui, &c, 0), Some((false, "segredo do Bruno".into())));
+    assert!(oculta(ui, &c, 0).is_none());
+
+    // Ocultada no web: o servidor manda o WS 3, e o status traz o `excluida_em`.
+    let quando = "2026-11-01T11:00:00.000Z";
+    *servidor.fixas.lock().unwrap_or_else(PoisonError::into_inner) = Some(lista(Some(quando)));
+    *servidor.status.lock().unwrap_or_else(PoisonError::into_inner) = Some(
+        serde_json::json!([{"conversa_id": DIRETA, "mensagem_id": 1, "recebida": true,
+            "visualizada": true, "reproduzida": false, "excluida_em": quando}])
+        .to_string(),
+    );
+    conexao.enviar(r#"{"tipo":3,"grupo":42,"mensagens":"1"}"#);
+    assert!(
+        esperar(ui, |ui| oculta(ui, &c, 0).is_some()),
+        "a bolha vira a da oculta"
+    );
+    let (minha, painel) = oculta(ui, &c, 0).expect("a oculta");
+    assert!(!minha, "do lado de quem mandou");
+    assert!(bolha(ui, &c, 0).is_none(), "sem a bolha de texto");
+    assert_eq!(
+        bolha(ui, &c, 1),
+        Some((true, "oi".into())),
+        "a outra mensagem fica como está"
+    );
+
+    // Fechada: "Mensagem oculta" em itálico, na borda tracejada, e o texto não aparece.
+    let desenhado = |ui: &mut Ui, pedaco: &str| {
+        pintar(ui, principal).into_iter().find_map(|op| match op {
+            Op::Text { text, style, rect } if text.contains(pedaco) => Some((rect, style)),
+            _ => None,
+        })
+    };
+    let desenhou = |ui: &mut Ui, pedaco: &str| desenhado(ui, pedaco).map(|(_, estilo)| estilo);
+    let (onde, rotulo) = desenhado(ui, "Mensagem oculta").expect("\"Mensagem oculta\" desenhado");
+    assert!(rotulo.font.italic, "em itálico");
+    // A bolha é larga o bastante para o ícone e o rótulo inteiro.
+    let precisa = ui.measure_text("Mensagem oculta", &rotulo).width;
+    assert!(
+        precisa <= onde.width + 0.5,
+        "o rótulo cabe: precisa {precisa}, tem {}",
+        onde.width
+    );
+    assert!(desenhou(ui, "segredo").is_none(), "fechada, o texto não aparece");
+    let fechada = ui.absolute_rect(painel.id).expect("a oculta tem lugar");
+    assert!(
+        pintar(ui, principal).iter().any(|op| matches!(op,
+            Op::StrokeRect { rect, dash, .. } if !dash.is_empty() && (rect.width - fechada.width).abs() < 1.0)),
+        "a borda tracejada da oculta"
+    );
+    assert_eq!(painel.hint(ui), "Clique para ver o conteúdo");
+
+    // O clique revela o conteúdo original, ainda marcado como oculto; a linha cresce.
+    let centro = PointF::new(fechada.x + fechada.width / 2.0, fechada.y + fechada.height / 2.0);
+    let evento = PointerEvent {
+        position: centro,
+        click_count: 1,
+        ..Default::default()
+    };
+    let linha_fechada = linha(ui, &c, 0).expect("a linha da oculta");
+    ui.pointer_down(principal, evento);
+    ui.pointer_up(principal, evento);
+    // A bolha e a linha dela crescem juntas, e a linha de baixo não fica por cima.
+    let cresceu = |ui: &Ui| {
+        let bolha = ui
+            .absolute_rect(painel.id)
+            .is_some_and(|r| r.height > fechada.height + 8.0);
+        let (Some(oculta), Some(seguinte)) = (linha(ui, &c, 0), linha(ui, &c, 1)) else {
+            return false;
+        };
+        bolha && oculta.height > linha_fechada.height + 8.0 && oculta.y + oculta.height <= seguinte.y + 0.5
+    };
+    assert!(
+        esperar(ui, |ui| revelado(ui, &c, 0).as_deref() == Some("segredo do Bruno")
+            && cresceu(ui)),
+        "o clique revela: {:?}",
+        revelado(ui, &c, 0)
+    );
+    assert!(desenhou(ui, "segredo do Bruno").is_some(), "o texto aparece");
+    let cabecalho = desenhou(ui, "Mensagem oculta").expect("ainda marcada como oculta");
+    assert!(
+        cabecalho.font.italic && cabecalho.font.size < rotulo.font.size,
+        "o cabeçalho pequeno: {cabecalho:?}"
+    );
+    assert_eq!(painel.hint(ui), "Clique para ocultar o conteúdo");
+
+    // Revelada, continua assim quando a lista é refeita.
+    VirtualList::refresh(ui, c.lstMensagens.id);
+    assert!(esperar(ui, |ui| VirtualList::visible(ui, c.lstMensagens.id).len() == 2));
+    assert_eq!(revelado(ui, &c, 0).as_deref(), Some("segredo do Bruno"));
+
+    // O Enter com o foco nela oculta de novo; o Espaço revela.
+    let painel = oculta(ui, &c, 0).expect("a oculta").1;
+    ui.set_focus(painel.id);
+    tecla(ui, principal, Key::Enter);
+    assert!(
+        esperar(ui, |ui| revelado(ui, &c, 0).is_none()
+            && ui
+                .absolute_rect(painel.id)
+                .is_some_and(|r| (r.height - fechada.height).abs() < 1.0)),
+        "o Enter oculta de novo"
+    );
+    assert!(desenhou(ui, "segredo").is_none());
+    tecla(ui, principal, Key::Space);
+    assert!(esperar(ui, |ui| revelado(ui, &c, 0).is_some()), "o Espaço revela");
 }
 
 #[test]

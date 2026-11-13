@@ -8,6 +8,8 @@
 #[allow(unused_imports)]
 use aylis::prelude::*;
 
+use std::collections::HashSet;
+
 use conversa_dados::ListaDeMensagens;
 
 use crate::generated::FrmChat;
@@ -25,6 +27,9 @@ pub struct Data {
     /// A largura das linhas da lista quando as bolhas foram preenchidas (a largura da bolha é
     /// calculada nela).
     pub(crate) largura_das_linhas: f32,
+    /// As ocultas com o conteúdo à mostra (3.6), pelo id: o clique revela, outro oculta. Valem
+    /// enquanto o chat está aberto, como no web.
+    pub(crate) reveladas: HashSet<i64>,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -73,7 +78,8 @@ impl FrmChat {
         ) else {
             return;
         };
-        ligacao::preencher_a_bolha(ui, &c, indice, mensagem, self.data.eu);
+        let revelada = self.data.reveladas.contains(&mensagem.id);
+        ligacao::preencher_a_bolha(ui, &c, indice, mensagem, self.data.eu, revelada);
     }
 
     /// A lista chegou perto do topo: as mensagens anteriores.
