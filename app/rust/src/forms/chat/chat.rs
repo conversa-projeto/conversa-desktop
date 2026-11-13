@@ -24,6 +24,8 @@ pub struct Data {
     pub(crate) mensagens: ListaDeMensagens,
     /// A conta da sessão (as minhas ficam à direita).
     pub(crate) eu: i64,
+    /// A conversa é um grupo: o nome de quem mandou vai acima das bolhas dos outros (3.8).
+    pub(crate) grupo: bool,
     /// A largura das linhas da lista quando as bolhas foram preenchidas (a largura da bolha é
     /// calculada nela).
     pub(crate) largura_das_linhas: f32,
@@ -72,14 +74,11 @@ impl FrmChat {
         let Ok(indice) = usize::try_from(*indice) else {
             return;
         };
-        let (Some(mensagem), Some(c)) = (
-            self.data.mensagens.get(indice),
-            FrmChat::components_of(ui, self.form.id),
-        ) else {
+        let Some(c) = FrmChat::components_of(ui, self.form.id) else {
             return;
         };
-        let revelada = self.data.reveladas.contains(&mensagem.id);
-        ligacao::preencher_a_bolha(ui, &c, indice, mensagem, self.data.eu, revelada);
+        let conta = (self.data.eu, self.data.grupo);
+        ligacao::preencher_a_linha(ui, &c, indice, &self.data.mensagens, conta, &self.data.reveladas);
     }
 
     /// A lista chegou perto do topo: as mensagens anteriores.

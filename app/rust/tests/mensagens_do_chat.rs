@@ -18,10 +18,11 @@ use std::time::{Duration, Instant};
 use aylis::controls::VirtualList;
 use aylis::core::pages::{Op, RecordingCanvas};
 use aylis::core::{ComponentId, FontWeight, Key, KeyEvent, PointF, PointerEvent, RectF, TextMode, Ui, WheelEvent};
-use conversa::generated::{FrmChatComponents, FrmPrincipal, Markdown, Panel};
+use conversa::generated::{FrmChatComponents, FrmPrincipal, Label, Markdown, Panel};
 use conversa::telas::chat::ligacao as chat;
 use conversa_banco::Banco;
 use conversa_dados::{ConfigDoNucleo, Nucleo, PAGINA, RECENTES};
+use conversa_modelo::chat::{RotuloDia, formatar_dia, hora_no_fuso, rotulo_dia};
 use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
 use conversa_rede::tempo_real::AbrirSocket;
@@ -34,6 +35,8 @@ const PRAZO_DA_ROLAGEM: Duration = Duration::from_secs(120);
 const SENHA: &str = "senha-do-teste-das-mensagens";
 /// A direta com o Bruno, da *fixture* da lista.
 const DIRETA: i64 = 42;
+/// O grupo "Projeto", da *fixture* da lista.
+const GRUPO: i64 = 44;
 const TOTAL: i64 = 1000;
 /// O passo da roda (para cima).
 const RODA: f32 = 240.0;
@@ -195,12 +198,17 @@ fn esperar(ui: &mut Ui, pronto: impl Fn(&Ui) -> bool) -> bool {
 
 /// O app com a janela principal e o chat da direta aberto.
 fn abrir_o_chat(nucleo: &Nucleo) -> (aylis::Application, ComponentId, FrmChatComponents) {
+    abrir_a_conversa(nucleo, DIRETA)
+}
+
+/// O app com a janela principal e o chat da conversa `conversa` aberto.
+fn abrir_a_conversa(nucleo: &Nucleo, conversa: i64) -> (aylis::Application, ComponentId, FrmChatComponents) {
     let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
     let ui = &mut app.ui;
     let principal = ui.find_path("frmPrincipal").expect("form principal");
     ui.show(principal).expect("abre");
     ui.process_posted();
-    chat::abrir(ui, nucleo, DIRETA).expect("o chat abre");
+    chat::abrir(ui, nucleo, conversa).expect("o chat abre");
     let c = chat::aberto(ui).map(|(c, _)| c).expect("o chat aberto");
     (app, principal, c)
 }
@@ -248,21 +256,21 @@ fn numero(texto: &str) -> Option<i64> {
     resto[..fim].parse().ok()
 }
 
-/// A mensagem no topo da lista (o primeiro item à vista) e o y da linha dela na tela.
+/// A mensagem no topo da lista (o primeiro item à vista) e o y da bolha dela na tela.
 fn topo(ui: &Ui, c: &FrmChatComponents) -> Option<(i64, f32)> {
     let lista = c.lstMensagens.id;
     let i = *VirtualList::visible(ui, lista).first()?;
     let (_, texto) = bolha(ui, c, i)?;
-    let linha = VirtualList::item(ui, lista, i)?;
-    Some((numero(&texto)?, ui.absolute_rect(linha)?.y))
+    Some((numero(&texto)?, lugar_da_bolha(ui, c, i)?.y))
 }
 
-/// O y na tela da linha da mensagem `n`, se ela está à vista.
+/// O y na tela da bolha da mensagem `n`, se ela está à vista. A bolha, não a linha: a linha que
+/// era a primeira perde o separador quando as anteriores entram (3.8) e encolhe por cima.
 fn y_da_mensagem(ui: &Ui, c: &FrmChatComponents, n: i64) -> Option<f32> {
     let lista = c.lstMensagens.id;
     VirtualList::visible(ui, lista).into_iter().find_map(|i| {
         let (_, texto) = bolha(ui, c, i)?;
-        (numero(&texto)? == n).then(|| ui.absolute_rect(VirtualList::item(ui, lista, i)?).map(|r| r.y))?
+        (numero(&texto)? == n).then(|| lugar_da_bolha(ui, c, i).map(|r| r.y))?
     })
 }
 
@@ -314,6 +322,11 @@ fn abrir_traz_as_recentes_no_fim_e_rolar_ate_o_comeco_nao_pula() {
     // Cada uma do lado de quem mandou: a 1000 é minha (a Ana), a 999 é do Bruno.
     assert_eq!(bolha(ui, &c, recentes - 1), Some((true, "Mensagem 1000".into())));
     assert_eq!(bolha(ui, &c, recentes - 2), Some((false, "Mensagem 999".into())));
+    // Na direta, nunca o nome de quem mandou (3.8), nem com o remetente mudando.
+    assert!(
+        !mostra(ui, &c, recentes - 2, c.lblRemetente.id),
+        "na direta, sem o nome"
+    );
     // A bolha minha fica à direita e a do Bruno à esquerda, da largura do texto.
     let lado = |ui: &Ui, i: usize, p: ComponentId| {
         let parte = VirtualList::part(ui, lista, i, p).expect("a bolha");
@@ -326,13 +339,19 @@ fn abrir_traz_as_recentes_no_fim_e_rolar_ate_o_comeco_nao_pula() {
     assert!(minha.width < fim.width * 0.5, "a curta encolhe ao texto: {minha:?}");
     // A 994 (múltipla de 7) tem o texto comprido: quebra, e a linha dela é mais alta que a da 995.
     let (i994, i995) = (994 - 921, 995 - 921);
+    // As linhas são medidas depois do `on_bind` (na fila da lista): até lá, a altura é a estimada.
+    let alturas = |ui: &Ui| {
+        let altura = |i| VirtualList::item_span(ui, lista, i).map_or(0.0, |(_, h)| h);
+        (altura(i994), altura(i995))
+    };
     assert!(
-        esperar(ui, |ui| VirtualList::visible(ui, lista).contains(&i994)),
-        "a 994 à vista"
+        esperar(ui, |ui| VirtualList::visible(ui, lista).contains(&i994) && {
+            let (alta, baixa) = alturas(ui);
+            alta > baixa + 10.0
+        }),
+        "a comprida mais alta: {:?}",
+        alturas(ui)
     );
-    let alta = VirtualList::item_span(ui, lista, i994).expect("a 994").1;
-    let baixa = VirtualList::item_span(ui, lista, i995).expect("a 995").1;
-    assert!(alta > baixa + 10.0, "a comprida mais alta: {alta} contra {baixa}");
     let comprida = lado(ui, i994, c.pnlBolhaPropria.id);
     assert!(
         comprida.width <= fim.width * 0.75 + 1.0 && comprida.width > fim.width * 0.6,
@@ -462,6 +481,281 @@ fn abrir_traz_as_recentes_no_fim_e_rolar_ate_o_comeco_nao_pula() {
         "no começo, nenhum pedido a mais"
     );
     assert!(!c.lytAnteriores.visible(ui), "sem a pílula no começo");
+}
+
+/// A parte `modelo` da linha do item `i` está à mostra.
+fn mostra(ui: &Ui, c: &FrmChatComponents, i: usize, modelo: ComponentId) -> bool {
+    VirtualList::part(ui, c.lstMensagens.id, i, modelo).is_some_and(|p| ui.control(p).is_some_and(|cb| cb.visible()))
+}
+
+/// Onde está na tela a bolha de texto à mostra na linha do item `i`.
+fn lugar_da_bolha(ui: &Ui, c: &FrmChatComponents, i: usize) -> Option<RectF> {
+    let (minha, _) = texto_da_bolha(ui, c, i)?;
+    let modelo = if minha {
+        c.pnlBolhaPropria.id
+    } else {
+        c.pnlBolhaOutro.id
+    };
+    ui.absolute_rect(VirtualList::part(ui, c.lstMensagens.id, i, modelo)?)
+}
+
+/// TODO 3.8 (FC-306): as anteriores do mesmo dia tiram o separador da que era a primeira (a de
+/// antes dela agora é do mesmo dia), e a linha encolhe. A bolha dela não sai do pixel: a linha de
+/// baixo fica onde estava, em todas as voltas da tela.
+#[test]
+fn as_anteriores_do_mesmo_dia_tiram_o_separador_sem_a_bolha_pular() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let (mut app, principal, c) = abrir_o_chat(&nucleo);
+    let ui = &mut app.ui;
+    let lista = c.lstMensagens.id;
+    let recentes = RECENTES as usize;
+    assert!(
+        esperar(ui, |ui| quantas(ui, &c) == recentes
+            && VirtualList::visible(ui, lista).last() == Some(&(recentes - 1))),
+        "as recentes"
+    );
+    // No topo, com as anteriores falhando: a primeira (a 921) tem o separador, por ser a primeira.
+    servidor.falhar.store(true, Ordering::SeqCst);
+    VirtualList::scroll_to(ui, lista, 0);
+    assert!(
+        esperar(ui, |ui| c.btnAnteriores.visible(ui)
+            && VirtualList::visible(ui, lista).first() == Some(&0)
+            && VirtualList::scroll_offset(ui, lista) < 0.5),
+        "as anteriores não vieram, e a lista está no topo"
+    );
+    assert_eq!(bolha(ui, &c, 0).map(|(_, t)| numero(&t)), Some(Some(921)));
+    assert!(mostra(ui, &c, 0, c.lytDia.id), "a primeira tem o separador");
+    let onde = lugar_da_bolha(ui, &c, 0).expect("a bolha da 921");
+
+    // De novo, agora vindo: as 59 de antes (do mesmo dia) entram por cima.
+    servidor.falhar.store(false, Ordering::SeqCst);
+    let botao = ui.absolute_rect(c.btnAnteriores.id).expect("o botão");
+    let evento = PointerEvent {
+        position: PointF::new(botao.x + botao.width / 2.0, botao.y + botao.height / 2.0),
+        click_count: 1,
+        ..Default::default()
+    };
+    ui.pointer_down(principal, evento);
+    ui.pointer_up(principal, evento);
+    let antes = PAGINA as usize - 1;
+    let inicio = Instant::now();
+    let mut paradas = 0;
+    loop {
+        assert!(
+            inicio.elapsed() < PRAZO,
+            "as anteriores não entraram: {} itens",
+            quantas(ui, &c)
+        );
+        ui.process_posted();
+        ui.update_layout();
+        let i = if quantas(ui, &c) == recentes + antes { antes } else { 0 };
+        let agora = lugar_da_bolha(ui, &c, i);
+        assert!(
+            agora.is_some_and(|a| (a.y - onde.y).abs() < 0.5),
+            "a bolha da 921 pulou: estava em {} e foi para {agora:?} ({} itens)",
+            onde.y,
+            quantas(ui, &c)
+        );
+        if i == antes && !mostra(ui, &c, antes, c.lytDia.id) {
+            paradas += 1;
+            if paradas > 20 {
+                break;
+            }
+        }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    assert_eq!(bolha(ui, &c, antes).map(|(_, t)| numero(&t)), Some(Some(921)));
+}
+
+/// Uma mensagem de texto do grupo, no momento `quando` (em UTC).
+fn do_grupo(id: i64, remetente_id: i64, nome: &str, quando: time::OffsetDateTime, texto: &str) -> serde_json::Value {
+    let inserida = format!(
+        "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}.000Z",
+        quando.year(),
+        u8::from(quando.month()),
+        quando.day(),
+        quando.hour(),
+        quando.minute(),
+        quando.second()
+    );
+    serde_json::json!({
+        "id": id,
+        "remetente_id": remetente_id,
+        "remetente": nome,
+        "conversa_id": GRUPO,
+        "inserida": inserida,
+        "recebida": true,
+        "visualizada": true,
+        "conteudos": [{"id": 100 + id, "ordem": 1, "tipo": 1, "conteudo": texto}],
+    })
+}
+
+/// O rótulo do separador do dia de `quando` (em UTC), no fuso desta máquina, como o app.
+fn rotulo_do_dia(quando: time::OffsetDateTime) -> String {
+    let local = |m: time::OffsetDateTime| m.to_offset(conversa_registro::fuso_local(m)).date();
+    let agora = time::OffsetDateTime::now_utc();
+    match rotulo_dia(local(quando), local(agora)) {
+        RotuloDia::Hoje => "Hoje".into(),
+        RotuloDia::Ontem => "Ontem".into(),
+        RotuloDia::Data(data) => formatar_dia(data),
+    }
+}
+
+/// O texto e o lugar na tela do rótulo `modelo` da linha do item `i`, se à mostra.
+fn rotulo_da_linha(ui: &Ui, c: &FrmChatComponents, i: usize, modelo: ComponentId) -> Option<(String, RectF)> {
+    let id = VirtualList::part(ui, c.lstMensagens.id, i, modelo)?;
+    let rotulo = Label { id };
+    rotulo
+        .visible(ui)
+        .then(|| Some((rotulo.text(ui), ui.absolute_rect(id)?)))
+        .flatten()
+}
+
+/// TODO 3.8 (FC-306, MSG-02; W `MessageList.vue`, K `Chat.kt` `montarItensChat` e `ChatTela.kt`):
+/// no grupo, o separador vem na primeira mensagem de cada dia, no fuso local ("Hoje", "Ontem" ou
+/// "sáb., 07/11/2026", numa pílula no meio); o nome de quem mandou vai acima da bolha dos outros
+/// quando o remetente muda (nunca nas minhas), com um espaço a mais na troca; a hora fica ao lado
+/// do texto curto e embaixo, à direita, do comprido.
+#[test]
+fn o_grupo_tem_o_separador_de_dia_o_nome_quando_muda_quem_manda_e_a_hora() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let agora = time::OffsetDateTime::now_utc().replace_nanosecond(0).expect("agora");
+    let dia = time::Duration::days(1);
+    let mensagens = [
+        (1, 8, "Bruno", agora - dia * 3, "oi"),
+        (2, 8, "Bruno", agora - dia * 3, "tudo bem?\ncomo vão as coisas por aí"),
+        (3, 9, "Carla", agora - dia * 3, "olá"),
+        (4, 7, "Ana", agora - dia, "bom dia"),
+        (5, 8, "Bruno", agora - dia, "e aí"),
+        (6, 8, "Bruno", agora, "hoje sim"),
+    ];
+    let json: Vec<_> = mensagens
+        .iter()
+        .map(|&(id, de, nome, quando, texto)| do_grupo(id, de, nome, quando, texto))
+        .collect();
+    *servidor.fixas.lock().unwrap_or_else(PoisonError::into_inner) = Some(serde_json::Value::from(json).to_string());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    // O chat sabe que é grupo pela lista das conversas.
+    let inicio = Instant::now();
+    while !nucleo.conversas().atuais().iter().any(|c| c.id == GRUPO) {
+        assert!(inicio.elapsed() < PRAZO, "o grupo na lista");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let (mut app, principal, c) = abrir_a_conversa(&nucleo, GRUPO);
+    let ui = &mut app.ui;
+    ui.set_text_mode(TextMode::Native);
+    let lista = c.lstMensagens.id;
+    assert!(
+        esperar(ui, |ui| quantas(ui, &c) == 6
+            && VirtualList::visible(ui, lista).len() == 6),
+        "as 6 mensagens: {}",
+        quantas(ui, &c)
+    );
+
+    // O esperado, pelo dia local de cada uma (o dia muda no fuso desta máquina, não no UTC).
+    let data = |m: time::OffsetDateTime| m.to_offset(conversa_registro::fuso_local(m)).date();
+    let mesmo_dia = |i: usize| i > 0 && data(mensagens[i].3) == data(mensagens[i - 1].3);
+    let mesmo_remetente = |i: usize| mesmo_dia(i) && mensagens[i].1 == mensagens[i - 1].1;
+    let ops = pintar(ui, principal);
+    let estilo_de = |texto: &str| {
+        ops.iter().find_map(|op| match op {
+            Op::Text { text, style, .. } if text == texto => Some(style.clone()),
+            _ => None,
+        })
+    };
+    let primaria = ui.theme().resolve_color("primaria").expect("primaria na paleta");
+    let fim = ui.absolute_rect(lista).expect("a lista tem lugar");
+    for (i, &(id, de, nome, quando, texto)) in mensagens.iter().enumerate() {
+        let bolha = lugar_da_bolha(ui, &c, i).unwrap_or_else(|| panic!("a bolha da {id}"));
+        // O separador: na primeira de cada dia, com o rótulo do dia numa pílula no meio.
+        let separador = mostra(ui, &c, i, c.lytDia.id)
+            .then(|| rotulo_da_linha(ui, &c, i, c.lblDia.id))
+            .flatten();
+        if mesmo_dia(i) {
+            assert!(separador.is_none(), "a {id} sem o separador: {separador:?}");
+        } else {
+            let (rotulo, lugar) = separador.unwrap_or_else(|| panic!("a {id} com o separador"));
+            assert_eq!(rotulo, rotulo_do_dia(quando), "o dia da {id}");
+            let pilula = VirtualList::part(ui, lista, i, c.pnlDia.id)
+                .and_then(|p| ui.absolute_rect(p))
+                .expect("a pílula");
+            // No meio da linha (a linha não vai embaixo da calha da barra de rolagem).
+            let na_linha = linha(ui, &c, i).expect("a linha");
+            assert!(
+                (pilula.x + pilula.width / 2.0 - (na_linha.x + na_linha.width / 2.0)).abs() < 1.0,
+                "a pílula no meio: {pilula:?} na linha {na_linha:?}"
+            );
+            let estilo = estilo_de(&rotulo).unwrap_or_else(|| panic!("\"{rotulo}\" desenhado"));
+            assert!(
+                ui.measure_text(&rotulo, &estilo).width <= lugar.width + 0.5,
+                "\"{rotulo}\" cabe na pílula: {lugar:?}"
+            );
+            assert!(
+                pilula.y + pilula.height <= bolha.y,
+                "o separador acima da bolha da {id}"
+            );
+        }
+        // O nome: só nas dos outros, quando muda quem manda (ou o dia), acima da bolha.
+        let rotulo = rotulo_da_linha(ui, &c, i, c.lblRemetente.id);
+        if de == 7 || mesmo_remetente(i) {
+            assert!(rotulo.is_none(), "a {id} sem o nome: {rotulo:?}");
+        } else {
+            let (texto_do_nome, lugar) = rotulo.unwrap_or_else(|| panic!("a {id} com o nome"));
+            assert_eq!(texto_do_nome, nome);
+            assert!(
+                lugar.y + lugar.height <= bolha.y + 0.5 && (lugar.x - bolha.x).abs() <= 12.0,
+                "o nome acima da bolha da {id}: {lugar:?} × {bolha:?}"
+            );
+            let estilo = estilo_de(nome).unwrap_or_else(|| panic!("\"{nome}\" desenhado"));
+            assert_eq!(estilo.color, primaria, "o nome na cor primária");
+            assert_eq!(estilo.font.weight, FontWeight::Medium, "o nome em médio");
+        }
+        // O espaço a mais quando muda quem manda, no mesmo dia.
+        assert_eq!(
+            mostra(ui, &c, i, c.lytVaoRemetente.id),
+            mesmo_dia(i) && !mesmo_remetente(i),
+            "o espaço na troca de remetente, na {id}"
+        );
+        // A hora: ao lado do texto curto (na linha dele), embaixo do comprido; à direita.
+        let modelo = if de == 7 {
+            c.lblHoraPropria.id
+        } else {
+            c.lblHoraOutro.id
+        };
+        let (hora, lugar) = rotulo_da_linha(ui, &c, i, modelo).unwrap_or_else(|| panic!("a hora da {id}"));
+        assert_eq!(hora, hora_local_de(quando), "a hora da {id}");
+        let (_, md) = texto_da_bolha(ui, &c, i).expect("o texto da bolha");
+        let do_texto = ui.absolute_rect(md.id).expect("o lugar do texto");
+        if texto.contains('\n') {
+            assert!(
+                lugar.y >= do_texto.y + do_texto.height - 0.5,
+                "a hora embaixo do texto comprido da {id}: {lugar:?} × {do_texto:?}"
+            );
+        } else {
+            assert!(
+                (lugar.y + lugar.height - (do_texto.y + do_texto.height)).abs() <= 1.0,
+                "a hora na linha do texto curto da {id}: {lugar:?} × {do_texto:?}"
+            );
+        }
+        assert!(
+            (bolha.x + bolha.width - (lugar.x + lugar.width) - 10.0).abs() <= 1.0,
+            "a hora encostada no padding da direita da {id}: {lugar:?} × {bolha:?}"
+        );
+    }
+    // A de hoje diz "Hoje", e as minhas ficam à direita, sem nome.
+    assert!(mostra(ui, &c, 5, c.lytDia.id));
+    assert_eq!(
+        rotulo_da_linha(ui, &c, 5, c.lblDia.id).map(|(t, _)| t).as_deref(),
+        Some("Hoje")
+    );
+    assert!(lugar_da_bolha(ui, &c, 3).is_some_and(|b| b.x > fim.x + fim.width / 2.0));
 }
 
 fn pintar(ui: &mut Ui, id: ComponentId) -> Vec<Op> {
@@ -602,6 +896,25 @@ fn mensagem_json(id: i64, remetente_id: i64, conteudos: serde_json::Value) -> se
     })
 }
 
+/// O momento em UTC (o `inserida` das mensagens do teste).
+fn utc(ano: i32, mes: u8, dia: u8, hora: u8, minuto: u8) -> time::OffsetDateTime {
+    let mes = time::Month::try_from(mes).expect("mês");
+    time::Date::from_calendar_date(ano, mes, dia)
+        .and_then(|d| d.with_hms(hora, minuto, 0))
+        .expect("data")
+        .assume_utc()
+}
+
+/// A hora (HH:mm) que a bolha mostra para o momento em UTC: no fuso desta máquina, como o app.
+fn hora_local(ano: i32, mes: u8, dia: u8, hora: u8, minuto: u8) -> String {
+    hora_local_de(utc(ano, mes, dia, hora, minuto))
+}
+
+/// A hora (HH:mm) que a bolha mostra para `momento`, no fuso desta máquina.
+fn hora_local_de(momento: time::OffsetDateTime) -> String {
+    hora_no_fuso(momento, conversa_registro::fuso_local(momento))
+}
+
 /// A bolha da oculta à mostra na linha do item `i`, se for a de uma oculta: (minha, o painel).
 fn oculta(ui: &Ui, c: &FrmChatComponents, i: usize) -> Option<(bool, Panel)> {
     let lista = c.lstMensagens.id;
@@ -733,8 +1046,22 @@ fn ocultar_em_outro_lugar_troca_a_bolha_pelo_ws_3_e_o_clique_revela() {
     );
     assert!(desenhou(ui, "segredo").is_none(), "fechada, o texto não aparece");
     let fechada = ui.absolute_rect(painel.id).expect("a oculta tem lugar");
-    // E não mais larga: termina no rótulo mais o padding (10), sem sobra.
-    let sobra = fechada.x + fechada.width - (onde.x + precisa);
+    // A hora vai na mesma linha, depois do rótulo e do vão de 12 (3.8); a bolha não é mais larga:
+    // termina na hora mais o padding (10), sem sobra.
+    let (lugar_da_hora, estilo_da_hora) =
+        desenhado(ui, &hora_local(2026, 11, 1, 10, 1)).expect("a hora desenhada na oculta");
+    let fim_do_rotulo = onde.x + precisa;
+    let fim_da_hora = lugar_da_hora.x + lugar_da_hora.width;
+    let comeco_da_hora = fim_da_hora - ui.measure_text(&hora_local(2026, 11, 1, 10, 1), &estilo_da_hora).width;
+    assert!(
+        (11.5..=15.0).contains(&(comeco_da_hora - fim_do_rotulo)),
+        "o vão até a hora: rótulo até {fim_do_rotulo}, hora de {comeco_da_hora}"
+    );
+    assert!(
+        (lugar_da_hora.y + lugar_da_hora.height - (onde.y + onde.height)).abs() <= 3.0,
+        "a hora na linha do rótulo: {lugar_da_hora:?} × {onde:?}"
+    );
+    let sobra = fechada.x + fechada.width - fim_da_hora;
     assert!(
         (10.0..=13.0).contains(&sobra),
         "a oculta fechada sem sobra: {fechada:?}, sobra {sobra}"

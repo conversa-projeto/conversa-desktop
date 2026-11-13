@@ -270,6 +270,63 @@
                 "radius": 0,
                 "children": [
                   {
+                    "class": "Layout",
+                    "name": "lytDia",
+                    "height": 40,
+                    "align": "top",
+                    "padding": [0, 8, 0, 8],
+                    "visible": false,
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Panel",
+                        "name": "pnlDia",
+                        "width": 120,
+                        "height": 24,
+                        "align": "center",
+                        "padding": [12, 0, 12, 0],
+                        "fill": "separador_data",
+                        "stroke_width": 0,
+                        "radius": 12,
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblDia",
+                            "text": "",
+                            "align": "client",
+                            "h_align": "center",
+                            "v_align": "center",
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytVaoRemetente",
+                    "height": 9,
+                    "align": "top",
+                    "visible": false,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblRemetente",
+                    "text": "",
+                    "align": "top",
+                    "auto_size": true,
+                    "margins": [10, 0, 0, 2],
+                    "font_size": 12,
+                    "font_weight": "medium",
+                    "text_color": "primaria",
+                    "visible": false,
+                    "hit_test": false
+                  },
+                  {
                     "class": "Panel",
                     "name": "pnlBolhaOutro",
                     "width": 240,
@@ -293,6 +350,18 @@
                         "selectable": true,
                         "spans": "mention",
                         "text_color": "texto_bolha_outro"
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblHoraOutro",
+                        "text": "",
+                        "height": 14,
+                        "align": "top",
+                        "h_align": "trailing",
+                        "v_align": "trailing",
+                        "font_size": 11,
+                        "text_color": "hora_bolha",
+                        "hit_test": false
                       }
                     ]
                   },
@@ -321,6 +390,18 @@
                         "selectable": true,
                         "spans": "mention",
                         "text_color": "texto_bolha_propria"
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblHoraPropria",
+                        "text": "",
+                        "height": 14,
+                        "align": "top",
+                        "h_align": "trailing",
+                        "v_align": "trailing",
+                        "font_size": 11,
+                        "text_color": "hora_bolha",
+                        "hit_test": false
                       }
                     ]
                   },
@@ -395,6 +476,18 @@
                             "hit_test": false
                           }
                         ]
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblHoraOcultaOutro",
+                        "text": "",
+                        "height": 14,
+                        "align": "top",
+                        "h_align": "trailing",
+                        "v_align": "trailing",
+                        "font_size": 11,
+                        "text_color": "hora_bolha",
+                        "hit_test": false
                       }
                     ]
                   },
@@ -469,6 +562,18 @@
                             "hit_test": false
                           }
                         ]
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblHoraOcultaPropria",
+                        "text": "",
+                        "height": 14,
+                        "align": "top",
+                        "h_align": "trailing",
+                        "v_align": "trailing",
+                        "font_size": 11,
+                        "text_color": "hora_bolha",
+                        "hit_test": false
                       }
                     ]
                   },
@@ -557,6 +662,19 @@
                         "text_color": "texto_bolha_outro",
                         "visible": false,
                         "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblHoraChamadaOutro",
+                        "text": "",
+                        "height": 14,
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "h_align": "trailing",
+                        "v_align": "trailing",
+                        "font_size": 11,
+                        "text_color": "hora_bolha",
+                        "hit_test": false
                       }
                     ]
                   },
@@ -644,6 +762,19 @@
                         "font_size": 12,
                         "text_color": "texto_bolha_propria",
                         "visible": false,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblHoraChamadaPropria",
+                        "text": "",
+                        "height": 14,
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "h_align": "trailing",
+                        "v_align": "trailing",
+                        "font_size": 11,
+                        "text_color": "hora_bolha",
                         "hit_test": false
                       }
                     ]

@@ -13,22 +13,25 @@
 //! mensagens ficam no `Data` do form antes de a lista refazer as linhas (o `on_bind` lê de lá).
 
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use aylis::controls::VirtualList;
+use aylis::controls::{ScrollAlign, VirtualList};
 use aylis::core::{FontSpec, FontWeight, TextStyle};
 use aylis::prelude::*;
 use conversa_dados::{ListaDeMensagens, Nucleo};
 use conversa_modelo::chamada::TipoChamada;
+use conversa_modelo::chat::{ArranjoDaLinha, RotuloDia, TipoExibicao, classificar_mensagem, formatar_dia, rotulo_dia};
 use conversa_modelo::mensagem::Mensagem;
 use conversa_modelo::presenca::{SubtituloPresenca, VistoPorUltimo};
+use time::OffsetDateTime;
 
 use super::{
     AtividadeNaConversa, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, DetalheDaChamada, EstadoDoChat, EventoDoChat,
     Marcador, MensagensDoChat, MudancaNaLista, ParteDaBolha, SituacaoDaChamada, SubtituloDoChat, Trecho,
-    bolha_de_chamada, comparar_listas, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha,
-    partes_do_conteudo,
+    arranjo_da_linha, bolha_de_chamada, comparar_listas, hora_da_mensagem, linhas_da_bolha, markdown_da_bolha,
+    nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
 };
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
@@ -43,6 +46,9 @@ const LARGURA_DA_BOLHA: f32 = 0.75;
 /// da ligação fechado).
 const LARGURA_MINIMA_DA_CHAMADA: f32 = 220.0;
 const LARGURA_MAXIMA_DA_CHAMADA: f32 = 320.0;
+
+/// O vão entre o conteúdo e a hora ao lado dele (o `gap-x-3` do web).
+const VAO_DA_HORA: f32 = 12.0;
 
 /// O avatar da conversa, no cabeçalho.
 const AVATAR: &str = "avtChat";
@@ -213,10 +219,14 @@ fn mostrar_as_mensagens(
         std::mem::replace(&mut *guarda, Arc::clone(&m.lista))
     };
     let mudanca = comparar_listas(&antiga, &m.lista);
-    let (lista, eu, quantas) = (Arc::clone(&m.lista), m.eu, m.lista.len());
+    let (lista, eu, grupo, quantas) = (Arc::clone(&m.lista), m.eu, m.grupo, m.lista.len());
+    let reveladas = Rc::new(RefCell::new(HashSet::new()));
+    let saida = Rc::clone(&reveladas);
     ui.with_form::<FrmChat>(form, move |frm, _| {
         frm.data.mensagens = lista;
         frm.data.eu = eu;
+        frm.data.grupo = grupo;
+        *saida.borrow_mut() = frm.data.reveladas.clone();
     });
     let id = c.lstMensagens.id;
     match mudanca {
@@ -226,7 +236,20 @@ fn mostrar_as_mensagens(
             conteudo,
         } => {
             if antes > 0 {
+                // A que era a primeira pode perder o separador e o nome: a de antes dela agora é
+                // do mesmo dia (ou de quem mandou). A linha é preenchida e medida de novo, e
+                // encolhe por cima. A lista deixaria o topo dela no mesmo pixel, e a bolha subiria;
+                // fica no lugar a linha de baixo (e com ela a bolha e o resto da tela).
+                let de_baixo = (antiga.len() > 1)
+                    .then(|| VirtualList::item_span(ui, id, 1))
+                    .flatten()
+                    .map(|(inicio, _)| inicio - VirtualList::scroll_offset(ui, id));
                 VirtualList::insert_items(ui, id, 0, antes);
+                preencher_a_linha(ui, &c, antes, &m.lista, (eu, grupo), &reveladas.borrow());
+                VirtualList::invalidate_sizes(ui, id, antes, 1);
+                if let Some(distancia) = de_baixo {
+                    VirtualList::scroll_to_item(ui, id, antes + 1, ScrollAlign::Start, distancia);
+                }
             }
             if depois > 0 {
                 VirtualList::insert_items(ui, id, antiga.len() + antes, depois);
@@ -242,6 +265,75 @@ fn mostrar_as_mensagens(
         }
     }
     ui.invalidate();
+}
+
+/// Preenche a linha do item `indice` de `lista` (o `on_bind` da `lstMensagens`): o que vai antes
+/// da bolha (o separador de dia, o espaço e o nome no grupo; 3.8) e a bolha.
+pub(crate) fn preencher_a_linha(
+    ui: &mut Ui,
+    c: &FrmChatComponents,
+    indice: usize,
+    lista: &[Mensagem],
+    (eu, grupo): (i64, bool),
+    reveladas: &HashSet<i64>,
+) {
+    let (Some(mensagem), Some(arranjo)) = (
+        lista.get(indice),
+        arranjo_da_linha(lista, indice, eu, grupo, conversa_registro::fuso_local),
+    ) else {
+        return;
+    };
+    preencher_o_arranjo(ui, c, indice, mensagem, arranjo);
+    preencher_a_bolha(ui, c, indice, mensagem, eu, reveladas.contains(&mensagem.id));
+}
+
+/// O separador de dia ("Hoje", "Ontem" ou a data, numa pílula da largura do texto), o espaço a
+/// mais quando muda o remetente e o nome dele, na linha do item `indice`.
+fn preencher_o_arranjo(
+    ui: &mut Ui,
+    c: &FrmChatComponents,
+    indice: usize,
+    mensagem: &Mensagem,
+    arranjo: ArranjoDaLinha,
+) {
+    let lista = c.lstMensagens.id;
+    let parte = |modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
+    let (Some(dia), Some(pilula), Some(rotulo), Some(vao), Some(remetente)) = (
+        parte(c.lytDia.id),
+        parte(c.pnlDia.id),
+        parte(c.lblDia.id),
+        parte(c.lytVaoRemetente.id),
+        parte(c.lblRemetente.id),
+    ) else {
+        return;
+    };
+    Layout { id: dia }.set_visible(ui, arranjo.dia.is_some());
+    if let Some(data) = arranjo.dia {
+        let agora = OffsetDateTime::now_utc();
+        let hoje = agora.to_offset(conversa_registro::fuso_local(agora)).date();
+        let rotulo = Label { id: rotulo };
+        rotulo.set_text(
+            ui,
+            match rotulo_dia(data, hoje) {
+                RotuloDia::Hoje => aylis::tr("Hoje"),
+                RotuloDia::Ontem => aylis::tr("Ontem"),
+                RotuloDia::Data(data) => formatar_dia(data),
+            },
+        );
+        let largura = largura_do_rotulo(ui, rotulo) + folga_horizontal(ui, pilula) + 2.0;
+        Panel { id: pilula }.set_width(ui, f64::from(largura.ceil()));
+    }
+    Layout { id: vao }.set_visible(ui, arranjo.mudou_remetente);
+    let remetente = Label { id: remetente };
+    remetente.set_visible(ui, arranjo.remetente);
+    remetente.set_text(
+        ui,
+        if arranjo.remetente {
+            mensagem.remetente.clone()
+        } else {
+            String::new()
+        },
+    );
 }
 
 /// Preenche a linha do item `indice` com `mensagem` (o `on_bind` da `lstMensagens`): a bolha do
@@ -286,13 +378,21 @@ pub(crate) fn preencher_a_bolha(
     };
     // A largura: a do conteúdo mais o padding da bolha, até a máxima (o texto quebra nela). O
     // `auto_size` da bolha dá a altura, não a largura. A de chamada fica entre as larguras dela.
+    let disponivel = VirtualList::item_extent(ui, lista) - folga_horizontal(ui, c.pnlMensagem.id);
+    let maxima = (disponivel * LARGURA_DA_BOLHA).floor().max(1.0);
+    // Onde a hora ao lado do conteúdo ainda cabe (a folga de arredondamento da largura, 2).
+    let cabe = maxima - folga_horizontal(ui, bolha.id) - 2.0;
+    let hora = hora_da_mensagem(mensagem, conversa_registro::fuso_local);
     let mut limites = (0.0, f32::MAX);
     let do_conteudo = if let Some(chamada) = &chamada {
         let Some(pecas) = PecasDaChamada::da_linha(ui, c, indice, minha) else {
             return;
         };
         limites = (LARGURA_MINIMA_DA_CHAMADA, LARGURA_MAXIMA_DA_CHAMADA);
-        preencher_a_chamada(ui, &pecas, &mensagem.remetente, chamada)
+        let conteudo = preencher_a_chamada(ui, &pecas, &mensagem.remetente, chamada);
+        // A hora embaixo, à direita (W `BolhaChamada`).
+        pecas.hora.set_text(ui, &hora);
+        conteudo.max(largura_do_rotulo(ui, pecas.hora))
     } else if oculta {
         let Some(pecas) = PecasDaOculta::da_linha(ui, c, indice, minha) else {
             return;
@@ -305,16 +405,23 @@ pub(crate) fn preencher_a_bolha(
         ui.on(painel, "on_key_down", move |ui, _, args| {
             teclado_na_oculta(ui, form, painel, mensagem_id, args)
         });
-        preencher_a_oculta(ui, &pecas, mensagem, revelada)
+        let conteudo = preencher_a_oculta(ui, &pecas, mensagem, revelada);
+        // Fechada, a hora vai ao lado do "Mensagem oculta"; revelada, embaixo do conteúdo.
+        por_a_hora(ui, pecas.hora, &hora, conteudo, !revelada, cabe)
     } else {
-        let modelo = if minha { c.mdTextoPropria.id } else { c.mdTextoOutro.id };
-        let Some(id) = parte(ui, modelo) else {
+        let (modelo, modelo_da_hora) = if minha {
+            (c.mdTextoPropria.id, c.lblHoraPropria.id)
+        } else {
+            (c.mdTextoOutro.id, c.lblHoraOutro.id)
+        };
+        let (Some(id), Some(hora_id)) = (parte(ui, modelo), parte(ui, modelo_da_hora)) else {
             return;
         };
-        preencher_o_texto(ui, Markdown { id }, &partes_da_bolha(mensagem))
+        let conteudo = preencher_o_texto(ui, Markdown { id }, &partes_da_bolha(mensagem));
+        // O texto curto (uma linha, até 60) leva a hora ao lado (W `BolhaTextoCurto`, K `TextoCurto`).
+        let curta = classificar_mensagem(mensagem) == TipoExibicao::TextoCurto;
+        por_a_hora(ui, Label { id: hora_id }, &hora, conteudo, curta, cabe)
     };
-    let disponivel = VirtualList::item_extent(ui, lista) - folga_horizontal(ui, c.pnlMensagem.id);
-    let maxima = (disponivel * LARGURA_DA_BOLHA).floor().max(1.0);
     let (minima, teto) = limites;
     let largura = (do_conteudo + folga_horizontal(ui, bolha.id) + 2.0)
         .ceil()
@@ -334,6 +441,7 @@ struct PecasDaChamada {
     detalhe: Label,
     /// Uma linha por participante (no grupo).
     participantes: Label,
+    hora: Label,
 }
 
 impl PecasDaChamada {
@@ -348,6 +456,7 @@ impl PecasDaChamada {
                 c.lblTituloChamadaPropria.id,
                 c.lblDetalheChamadaPropria.id,
                 c.lblParticipantesChamadaPropria.id,
+                c.lblHoraChamadaPropria.id,
             ]
         } else {
             [
@@ -357,9 +466,10 @@ impl PecasDaChamada {
                 c.lblTituloChamadaOutro.id,
                 c.lblDetalheChamadaOutro.id,
                 c.lblParticipantesChamadaOutro.id,
+                c.lblHoraChamadaOutro.id,
             ]
         };
-        let [fundo, icone, textos, titulo, detalhe, participantes] = modelos.map(parte);
+        let [fundo, icone, textos, titulo, detalhe, participantes, hora] = modelos.map(parte);
         Some(Self {
             fundo_do_icone: Panel { id: fundo? },
             icone: Icon { id: icone? },
@@ -367,6 +477,7 @@ impl PecasDaChamada {
             titulo: Label { id: titulo? },
             detalhe: Label { id: detalhe? },
             participantes: Label { id: participantes? },
+            hora: Label { id: hora? },
         })
     }
 }
@@ -468,6 +579,7 @@ struct PecasDaOculta {
     icone: Icon,
     rotulo: Label,
     painel: Panel,
+    hora: Label,
 }
 
 impl PecasDaOculta {
@@ -482,6 +594,7 @@ impl PecasDaOculta {
                 c.icoOcultaPropria.id,
                 c.lblOcultaPropria.id,
                 c.pnlOcultaPropria.id,
+                c.lblHoraOcultaPropria.id,
             ]
         } else {
             [
@@ -491,9 +604,10 @@ impl PecasDaOculta {
                 c.icoOcultaOutro.id,
                 c.lblOcultaOutro.id,
                 c.pnlOcultaOutro.id,
+                c.lblHoraOcultaOutro.id,
             ]
         };
-        let [cabecalho, conteudo, fechada, icone, rotulo, painel] = modelos.map(parte);
+        let [cabecalho, conteudo, fechada, icone, rotulo, painel, hora] = modelos.map(parte);
         Some(Self {
             cabecalho: Label { id: cabecalho? },
             conteudo: Markdown { id: conteudo? },
@@ -501,6 +615,7 @@ impl PecasDaOculta {
             icone: Icon { id: icone? },
             rotulo: Label { id: rotulo? },
             painel: Panel { id: painel? },
+            hora: Label { id: hora? },
         })
     }
 }
@@ -525,6 +640,23 @@ fn preencher_a_oculta(ui: &mut Ui, p: &PecasDaOculta, mensagem: &Mensagem, revel
     } else {
         p.conteudo.set_text(ui, String::new());
         largura_por_fora(ui, p.icone.id) + largura_do_rotulo(ui, p.rotulo)
+    }
+}
+
+/// Põe a `hora` no `rotulo` dela, embaixo do conteúdo e à direita, e devolve a largura do
+/// conteúdo com ela. Com `ao_lado` (o conteúdo de uma linha) e se couber em `cabe`, a hora sobe
+/// para a linha do conteúdo, depois de um vão (o `-mt` e o `gap-x-3` do web).
+fn por_a_hora(ui: &mut Ui, rotulo: Label, hora: &str, conteudo: f32, ao_lado: bool, cabe: f32) -> f32 {
+    rotulo.set_text(ui, hora);
+    let largura = largura_do_rotulo(ui, rotulo);
+    let junto = conteudo + VAO_DA_HORA + largura;
+    if ao_lado && junto <= cabe {
+        let altura = ui.control(rotulo.id).map_or(0.0, |cb| cb.height());
+        rotulo.set_margins(ui, format!("0,{},0,0", -altura));
+        junto
+    } else {
+        rotulo.set_margins(ui, "0,0,0,0");
+        conteudo.max(largura)
     }
 }
 

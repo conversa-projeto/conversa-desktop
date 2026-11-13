@@ -55,7 +55,9 @@ use conversa_dados::{
     Estado, Eventos, ListaDeMensagens, MensagensRepositorio, Nucleo, Observacao, Pagina, PorConversa,
 };
 use conversa_modelo::chamada::TipoChamada;
-use conversa_modelo::chat::{TipoExibicao, classificar_mensagem, formatar_duracao};
+use conversa_modelo::chat::{
+    ArranjoDaLinha, TipoExibicao, arranjar_a_linha, classificar_mensagem, formatar_duracao, hora_no_fuso,
+};
 use conversa_modelo::conversa::{Contato, Conversa, MembroConversa, TipoConversa, ids_dos_bots};
 use conversa_modelo::mensagem::{ChamadaNaMensagem, Mensagem, TipoConteudo};
 use conversa_modelo::permissoes::{PermissoesDeUso, codigo};
@@ -136,6 +138,8 @@ pub struct MensagensDoChat {
     pub lista: ListaDeMensagens,
     /// A conta da sessão (as minhas ficam à direita).
     pub eu: i64,
+    /// A conversa é um grupo (3.8): o nome de quem mandou vai acima das bolhas dos outros.
+    pub grupo: bool,
     /// A lista vazia e a primeira carga no caminho: "Carregando mensagens".
     pub carregando: bool,
     /// A lista vazia e a primeira carga falhou: o texto, com "Tentar de novo".
@@ -325,6 +329,32 @@ pub fn nome_e_detalhe(nome: &str, detalhe: &str) -> String {
     } else {
         format!("{nome} · {detalhe}")
     }
+}
+
+/// O arranjo da linha `indice` de `lista` (3.8): o separador de dia antes da primeira de cada
+/// dia, o nome no grupo e o espaço a mais quando muda o remetente. O dia de cada mensagem é o da
+/// data efetiva no fuso local (`fuso`: o `conversa_registro::fuso_local` na tela, um fixo nos
+/// testes).
+pub fn arranjo_da_linha(
+    lista: &[Mensagem],
+    indice: usize,
+    eu: i64,
+    grupo: bool,
+    fuso: impl Fn(OffsetDateTime) -> UtcOffset,
+) -> Option<ArranjoDaLinha> {
+    let par = |m: &Mensagem| {
+        let data = m.data_efetiva();
+        (m.remetente_id, data.to_offset(fuso(data)).date())
+    };
+    let atual = par(lista.get(indice)?);
+    let anterior = indice.checked_sub(1).and_then(|i| lista.get(i)).map(par);
+    Some(arranjar_a_linha(anterior, atual, eu, grupo))
+}
+
+/// A hora da bolha (3.8): a da data efetiva, a mesma do separador e da ordem, no fuso local.
+pub fn hora_da_mensagem(mensagem: &Mensagem, fuso: impl Fn(OffsetDateTime) -> UtcOffset) -> String {
+    let data = mensagem.data_efetiva();
+    hora_no_fuso(data, fuso(data))
 }
 
 /// Um pedaço de uma linha da bolha, com o visual dele.
@@ -683,8 +713,15 @@ impl ChatViewModel {
         let estado = Arc::new(Estado::new(EstadoDoChat::default()));
         let eventos = Arc::new(Eventos::new());
         let eu = nucleo.usuario().borrow().unwrap_or_default();
+        // O tipo não muda; a conversa aberta pela lista (ou pela "Nova conversa") já está nela.
+        let grupo = nucleo
+            .conversas()
+            .atuais()
+            .iter()
+            .any(|c| c.id == conversa_id && c.tipo == TipoConversa::Grupo);
         let mensagens = Arc::new(Estado::new(MensagensDoChat {
             eu,
+            grupo,
             carregando: nucleo.mensagens().is_some(),
             ..MensagensDoChat::default()
         }));
@@ -705,7 +742,7 @@ impl ChatViewModel {
         let juntar_mensagens = nucleo.rt().spawn(juntar_as_mensagens(
             observacao.as_ref().map(Observacao::assinar),
             carga.assinar(),
-            eu,
+            (eu, grupo),
             Arc::clone(&mensagens),
         ));
         let primeira_carga = cargas.clone().map(|c| nucleo.rt().spawn(c.recentes()).abort_handle());
@@ -960,7 +997,7 @@ async fn juntar(
 async fn juntar_as_mensagens(
     mut lista: Option<watch::Receiver<Option<ListaDeMensagens>>>,
     mut carga: watch::Receiver<Carga>,
-    eu: i64,
+    (eu, grupo): (i64, bool),
     saida: Arc<Estado<MensagensDoChat>>,
 ) {
     loop {
@@ -974,6 +1011,7 @@ async fn juntar_as_mensagens(
         saida.definir(MensagensDoChat {
             lista: atual,
             eu,
+            grupo,
             carregando: vazia && !c.carregou,
             falha: c.falha.filter(|_| vazia),
             carregando_anteriores: c.anteriores,
@@ -993,7 +1031,7 @@ async fn juntar_as_mensagens(
 #[cfg(test)]
 mod testes {
     use conversa_modelo::presenca::{EstadoPresenca, VistoPorUltimo};
-    use time::macros::{datetime, offset};
+    use time::macros::{date, datetime, offset};
 
     use super::*;
 
@@ -1586,5 +1624,67 @@ mod testes {
         );
         assert_eq!(comparar_listas(&tela, &de(&[6, 7, 8])), MudancaNaLista::Outra);
         assert_eq!(comparar_listas(&tela, &[]), MudancaNaLista::Outra);
+    }
+
+    /// TODO 3.8: o arranjo de cada linha vem da data efetiva (o `visivel_em` da agendada vence o
+    /// `inserida`) no fuso dado; a mesma lista muda de dia com o fuso, e na direta não há nome.
+    #[test]
+    fn o_arranjo_da_linha_vem_da_data_efetiva_no_fuso() {
+        let em = |id: i64, de: i64, quando: OffsetDateTime| Mensagem {
+            remetente_id: de,
+            inserida: quando,
+            ..texto(id, "oi")
+        };
+        let lista = vec![
+            em(1, 8, datetime!(2026-11-12 23:30 UTC)),
+            em(2, 8, datetime!(2026-11-13 01:00 UTC)),
+            // A agendada: salva no dia 10, à mostra no dia 13 (o dia é o do `visivel_em`).
+            Mensagem {
+                visivel_em: Some(datetime!(2026-11-13 12:00 UTC)),
+                ..em(3, 9, datetime!(2026-11-10 08:00 UTC))
+            },
+        ];
+        let arranjos = |fuso: UtcOffset, grupo: bool| {
+            (0..lista.len())
+                .map(|i| arranjo_da_linha(&lista, i, 7, grupo, |_| fuso).expect("a linha"))
+                .collect::<Vec<_>>()
+        };
+        let dias = |a: &[ArranjoDaLinha]| a.iter().map(|a| a.dia).collect::<Vec<_>>();
+        let nomes = |a: &[ArranjoDaLinha]| a.iter().map(|a| (a.remetente, a.mudou_remetente)).collect::<Vec<_>>();
+        // Em UTC: o dia 12, e o 13 nas outras duas (a terceira, de outra pessoa, com o espaço).
+        let utc = arranjos(UtcOffset::UTC, true);
+        assert_eq!(
+            dias(&utc),
+            [Some(date!(2026 - 11 - 12)), Some(date!(2026 - 11 - 13)), None]
+        );
+        assert_eq!(nomes(&utc), [(true, false), (true, false), (true, true)]);
+        // Em Brasília: as duas primeiras no dia 12 (a segunda sem o nome), a agendada no 13.
+        let brasilia = arranjos(offset!(-3), true);
+        assert_eq!(
+            dias(&brasilia),
+            [Some(date!(2026 - 11 - 12)), None, Some(date!(2026 - 11 - 13))]
+        );
+        assert_eq!(nomes(&brasilia), [(true, false), (false, false), (true, false)]);
+        // Na direta, nunca o nome; o espaço na troca de remetente continua.
+        let direta = arranjos(UtcOffset::UTC, false);
+        assert_eq!(nomes(&direta), [(false, false), (false, false), (false, true)]);
+        // Fora da lista, nada.
+        assert_eq!(arranjo_da_linha(&lista, 3, 7, true, |_| UtcOffset::UTC), None);
+    }
+
+    /// TODO 3.8: a hora da bolha é a da data efetiva no fuso dado.
+    #[test]
+    fn a_hora_da_bolha_e_a_da_data_efetiva_no_fuso() {
+        let salva = Mensagem {
+            inserida: datetime!(2026-11-13 02:05 UTC),
+            ..texto(1, "oi")
+        };
+        assert_eq!(hora_da_mensagem(&salva, |_| offset!(-3)), "23:05");
+        assert_eq!(hora_da_mensagem(&salva, |_| UtcOffset::UTC), "02:05");
+        let agendada = Mensagem {
+            visivel_em: Some(datetime!(2026-11-13 10:30 UTC)),
+            ..salva
+        };
+        assert_eq!(hora_da_mensagem(&agendada, |_| offset!(-3)), "07:30");
     }
 }

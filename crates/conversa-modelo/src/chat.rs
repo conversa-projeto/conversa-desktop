@@ -4,9 +4,15 @@
 //! A classificação da bolha (TODO 3.5, MSG-07; W `utils/classificarMensagem.ts`) diz que bolha
 //! desenhar, pela prioridade do web: a oculta, a chamada, a postagem, a imagem, a votação, a
 //! figurinha, a localização, o código, só emojis, com citação, o texto curto e o padrão.
+//!
+//! O arranjo da linha (TODO 3.8, MSG-02) diz o que vai antes da bolha: o separador de dia
+//! ("Hoje", "Ontem" ou `seg., 05/10/2026`, sempre no formato do pt-BR) e o nome de quem mandou no
+//! grupo. As datas chegam já no fuso local: quem chama converte (o fuso é do sistema, e este crate
+//! não o lê).
 
 use icu_properties::CodePointSetData;
 use icu_properties::props::{EmojiPresentation, ExtendedPictographic};
+use time::{Date, OffsetDateTime, UtcOffset, Weekday};
 
 use crate::mensagem::{Mensagem, TipoConteudo};
 use crate::texto::{SegmentoCodigo, separar_blocos_de_codigo, tem_bloco_de_codigo};
@@ -126,10 +132,81 @@ pub fn formatar_duracao(segundos: Option<i64>) -> String {
     format!("{:02}:{:02}", total / 60, total % 60)
 }
 
+/// O que vai antes da bolha na linha (TODO 3.8, MSG-02; K `montarItensChat`, W `MessageList.vue`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ArranjoDaLinha {
+    /// O dia (local) quando a mensagem é a primeira dele na lista: o separador vem antes dela.
+    pub dia: Option<Date>,
+    /// O nome de quem mandou, acima da bolha: no grupo, só nas dos outros, quando o remetente
+    /// muda (e na primeira do dia).
+    pub remetente: bool,
+    /// O remetente mudou em relação à mensagem de antes, no mesmo dia (o `mudouRemetente` do
+    /// web): a linha ganha mais espaço em cima.
+    pub mudou_remetente: bool,
+}
+
+/// O arranjo da mensagem `atual`, `(remetente, dia local)`, depois da `anterior` na lista. O dia
+/// é o da data efetiva (`visivel_em` ou `inserida`) no fuso local: a mesma data da ordem, como no
+/// Kotlin (o web separa pela `inserida`). Um dia novo recomeça a conta do remetente.
+pub fn arranjar_a_linha(anterior: Option<(i64, Date)>, atual: (i64, Date), eu: i64, grupo: bool) -> ArranjoDaLinha {
+    let (remetente, dia) = atual;
+    let mesmo_dia = anterior.filter(|(_, d)| *d == dia);
+    let remetente_de_antes = mesmo_dia.map(|(r, _)| r);
+    ArranjoDaLinha {
+        dia: mesmo_dia.is_none().then_some(dia),
+        remetente: grupo && remetente != eu && remetente_de_antes != Some(remetente),
+        mudou_remetente: remetente_de_antes.is_some_and(|r| r != remetente),
+    }
+}
+
+/// O texto do separador de dia (K `RotuloDia`): "Hoje", "Ontem" ou a data (a tela traduz os dois).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RotuloDia {
+    Hoje,
+    Ontem,
+    Data(Date),
+}
+
+/// O rótulo de `dia` pela **data** de hoje (`hoje`, no fuso local), não por 24 h.
+pub fn rotulo_dia(dia: Date, hoje: Date) -> RotuloDia {
+    if dia == hoje {
+        RotuloDia::Hoje
+    } else if hoje.previous_day() == Some(dia) {
+        RotuloDia::Ontem
+    } else {
+        RotuloDia::Data(dia)
+    }
+}
+
+/// A data do separador no formato fixo do pt-BR, `seg., 05/10/2026` (o `toLocaleDateString` do
+/// web com `weekday: 'short'` e o `EEE, dd/MM/yyyy` do Kotlin), nunca o da localidade do Windows.
+pub fn formatar_dia(dia: Date) -> String {
+    let semana = match dia.weekday() {
+        Weekday::Sunday => "dom.",
+        Weekday::Monday => "seg.",
+        Weekday::Tuesday => "ter.",
+        Weekday::Wednesday => "qua.",
+        Weekday::Thursday => "qui.",
+        Weekday::Friday => "sex.",
+        Weekday::Saturday => "sáb.",
+    };
+    format!(
+        "{semana}, {:02}/{:02}/{:04}",
+        dia.day(),
+        u8::from(dia.month()),
+        dia.year()
+    )
+}
+
+/// A hora `HH:mm` de `momento` no `fuso` (K `horaDa`): a conversão só na tela.
+pub fn hora_no_fuso(momento: OffsetDateTime, fuso: UtcOffset) -> String {
+    let local = momento.to_offset(fuso);
+    format!("{:02}:{:02}", local.hour(), local.minute())
+}
+
 #[cfg(test)]
 mod testes {
-    use time::OffsetDateTime;
-    use time::macros::datetime;
+    use time::macros::{date, datetime, offset};
 
     use super::*;
     use crate::mensagem::{
@@ -369,5 +446,114 @@ mod testes {
         assert_eq!(formatar_duracao(Some(3_725)), "62:05");
         assert_eq!(formatar_duracao(Some(-3)), "00:00");
         assert_eq!(formatar_duracao(None), "--:--");
+    }
+
+    /// Os arranjos de uma lista `(remetente, instante)` com as datas no `fuso` (K `ChatTest`
+    /// `montarItensChat`).
+    fn arranjos(lista: &[(i64, OffsetDateTime)], fuso: UtcOffset, grupo: bool) -> Vec<ArranjoDaLinha> {
+        let dias: Vec<(i64, Date)> = lista.iter().map(|(r, m)| (*r, m.to_offset(fuso).date())).collect();
+        dias.iter()
+            .enumerate()
+            .map(|(i, atual)| arranjar_a_linha(i.checked_sub(1).map(|a| dias[a]), *atual, 7, grupo))
+            .collect()
+    }
+
+    #[test]
+    fn o_separador_vem_na_primeira_de_cada_dia_no_fuso_local() {
+        // 23:30 e 02:30 do UTC: em Brasília (-3), o mesmo dia 12; no UTC, os dias 12 e 13.
+        let lista = [
+            (8, datetime!(2026-11-12 13:00 UTC)),
+            (8, datetime!(2026-11-12 23:30 UTC)),
+            (8, datetime!(2026-11-13 02:30 UTC)),
+            (8, datetime!(2026-11-13 03:30 UTC)),
+        ];
+        let dias = |fuso| arranjos(&lista, fuso, false).iter().map(|a| a.dia).collect::<Vec<_>>();
+        assert_eq!(
+            dias(offset!(-3)),
+            [Some(date!(2026 - 11 - 12)), None, None, Some(date!(2026 - 11 - 13))]
+        );
+        assert_eq!(
+            dias(UtcOffset::UTC),
+            [Some(date!(2026 - 11 - 12)), None, Some(date!(2026 - 11 - 13)), None]
+        );
+        // Do outro lado do UTC (+9), as 23:30 já são do dia 13.
+        assert_eq!(
+            dias(offset!(+9)),
+            [Some(date!(2026 - 11 - 12)), Some(date!(2026 - 11 - 13)), None, None]
+        );
+    }
+
+    #[test]
+    fn o_nome_so_nas_dos_outros_no_grupo_quando_o_remetente_muda() {
+        let dia = |h: u8| datetime!(2026-11-12 00:00 UTC).replace_hour(h).unwrap_or(AGORA);
+        let lista = [
+            (8, dia(10)),                         // Bruno: o primeiro do dia
+            (8, dia(11)),                         // Bruno de novo
+            (7, dia(12)),                         // eu
+            (8, dia(13)),                         // Bruno depois de mim
+            (9, dia(14)),                         // Caio
+            (9, datetime!(2026-11-13 10:00 UTC)), // Caio, no dia seguinte
+        ];
+        let grupo = arranjos(&lista, UtcOffset::UTC, true);
+        let nomes: Vec<_> = grupo.iter().map(|a| a.remetente).collect();
+        assert_eq!(nomes, [true, false, false, true, true, true]);
+        // O espaço a mais quando muda, no mesmo dia; o dia novo recomeça (como o web).
+        let mudou: Vec<_> = grupo.iter().map(|a| a.mudou_remetente).collect();
+        assert_eq!(mudou, [false, false, true, true, true, false]);
+        // Na direta, nunca o nome; o espaço continua.
+        let direta = arranjos(&lista, UtcOffset::UTC, false);
+        assert!(direta.iter().all(|a| !a.remetente));
+        assert_eq!(direta.iter().map(|a| a.mudou_remetente).collect::<Vec<_>>(), mudou);
+    }
+
+    #[test]
+    fn hoje_ontem_e_a_data_pela_data_de_hoje() {
+        let hoje = date!(2026 - 11 - 13);
+        assert_eq!(rotulo_dia(hoje, hoje), RotuloDia::Hoje);
+        assert_eq!(rotulo_dia(date!(2026 - 11 - 12), hoje), RotuloDia::Ontem);
+        assert_eq!(
+            rotulo_dia(date!(2026 - 11 - 11), hoje),
+            RotuloDia::Data(date!(2026 - 11 - 11))
+        );
+        // A virada do ano e a do mês.
+        assert_eq!(
+            rotulo_dia(date!(2026 - 12 - 31), date!(2027 - 01 - 01)),
+            RotuloDia::Ontem
+        );
+        assert_eq!(
+            rotulo_dia(date!(2026 - 10 - 31), date!(2026 - 11 - 01)),
+            RotuloDia::Ontem
+        );
+        // Um dia depois de hoje (o relógio de quem mandou adiantado) é a data.
+        assert_eq!(
+            rotulo_dia(date!(2026 - 11 - 14), hoje),
+            RotuloDia::Data(date!(2026 - 11 - 14))
+        );
+    }
+
+    #[test]
+    fn a_data_e_a_hora_no_formato_do_pt_br() {
+        // Uma semana inteira, de domingo a sábado.
+        let semana: Vec<_> = (8..=14)
+            .map(|d| formatar_dia(date!(2026 - 11 - 01).replace_day(d).unwrap_or(date!(2026 - 11 - 01))))
+            .collect();
+        assert_eq!(
+            semana,
+            [
+                "dom., 08/11/2026",
+                "seg., 09/11/2026",
+                "ter., 10/11/2026",
+                "qua., 11/11/2026",
+                "qui., 12/11/2026",
+                "sex., 13/11/2026",
+                "sáb., 14/11/2026",
+            ]
+        );
+        assert_eq!(formatar_dia(date!(2026 - 10 - 05)), "seg., 05/10/2026");
+        // A hora no fuso, com dois dígitos; a virada do dia não muda a conta.
+        let momento = datetime!(2026-11-13 02:05 UTC);
+        assert_eq!(hora_no_fuso(momento, offset!(-3)), "23:05");
+        assert_eq!(hora_no_fuso(momento, UtcOffset::UTC), "02:05");
+        assert_eq!(hora_no_fuso(momento, offset!(+5:30)), "07:35");
     }
 }
