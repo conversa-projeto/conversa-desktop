@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-814; TODO 2.20; GER-09
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `79cce5e` (o código, os testes e os docs); as marcas no `TODO.md` e este campo no commit seguinte
 
 ## Contexto
 É o 20º item da Etapa 2. O servidor tem permissões por pessoa (doc 01 §13.1): as de uso (anexos, reagir, responder, criar grupo, chamadas…) e as de administração. Ele confere cada uma na rota e responde 403 "Você não tem permissão para: …"; o web e o Kotlin, além disso, escondem ou travam o que a pessoa não pode. Até aqui o desktop não lia as permissões: tudo aparecia, e só o 403 avisava (a mensagem do servidor já aparece desde a 1.12, pelo `ErroApi`).

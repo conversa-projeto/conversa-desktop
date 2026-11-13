@@ -511,10 +511,10 @@
 - [ ] **Teste:** ⚠️ reiniciar o Explorer não perde o ícone (avisar antes: a barra de tarefas some por alguns segundos)
 
 ### 2.20 Permissões de uso (FC-814, GER-09)
-- [ ] `PermissoesDeUso` em `conversa-modelo` (K `core/model` `PermissoesDeUso.kt` + teste; W `utils/permissoesUso.ts`): `GET /usuario/permissoes` no início da sessão
-- [ ] No `app/`, a conferência por tela (≈ K `core/ui` `PermissoesDeUsoLocal.kt`): esconder ou travar cada ação que a pessoa não pode, **em cada tela que nascer depois desta**
-- [ ] 403 da rota → a mensagem do servidor, sem quebrar; no perfil, mandar só as chaves que mudaram (perfil: Etapa 8)
-- [ ] **Teste:** antes, copiar `permissao_usuario` (restaurar no `psql` depois); com uma conta de teste sem `enviar_anexo`, o botão some e um envio forçado mostra a mensagem do 403 ⛔ o botão de anexo é da Etapa 4: até lá, provar com uma ação desta etapa
+- [x] `PermissoesDeUso` em `conversa-modelo` (K `core/model` `PermissoesDeUso.kt` + teste; W `utils/permissoesUso.ts`): `GET /usuario/permissoes` no início da sessão (e a cada volta da janela escondida, `Nucleo::permissoes`) ✔ 79cce5e
+- [x] No `app/`, a conferência por tela (≈ K `core/ui` `PermissoesDeUsoLocal.kt`): esconder ou travar cada ação que a pessoa não pode, **em cada tela que nascer depois desta** (nesta etapa, o "Novo grupo" sem a `grupo`) ✔ 79cce5e
+- [x] 403 da rota → a mensagem do servidor, sem quebrar (o `ErroApi` da 1.12; provado em `criar_grupo.rs`) ✔ 79cce5e; no perfil, mandar só as chaves que mudaram ⛔ o perfil é da Etapa 8
+- [x] **Teste:** antes, copiar `permissao_usuario` (restaurar no `psql` depois); com uma conta de teste sem `enviar_anexo`, o botão some e um envio forçado mostra a mensagem do 403 ⛔ o botão de anexo é da Etapa 4: até lá, provar com uma ação desta etapa — provado com o "Novo grupo" e o servidor falso (`app/rust/tests/permissoes_de_uso.rs`, `crates/conversa-dados/tests/permissoes.rs`) ✔ 79cce5e; no servidor de desenvolvimento ⚠️ 👤 (mexe no banco compartilhado)
 
 ### 2.21 "Visto por último" e "nesta conversa" (FC-216, PRE-03)
 - [ ] `subtitulo_presenca` em `conversa-modelo` (K `core/model` `Presenca.kt` `subtituloPresenca` + `PresencaTest.kt`): "nesta conversa", "ativo agora", "ausente", "visto por último hoje/ontem/em dd/MM às HH:MM"
