@@ -643,11 +643,12 @@
 - [ ] **Teste:** 👤 comparação visual com o web (capturas dos dois)
 
 ### 3.9 Enviar texto: otimista, com fila (FC-307, ENV-01)
-- [ ] `EnvioMensagens` em `conversa-dados` (doc 07 §3.4; K `core/data` `mensagens/EnvioMensagens.kt`): mensagem otimista (id negativo) gravada no SQLite antes da rede; fila persistente numa tarefa
-- [ ] `PUT /mensagem {conversa_id, conteudos:[{ordem, tipo:1, conteudo}]}` → troca do id; erro definitivo → "Reenviar"/"Apagar"; sem rede, espera; 403 de permissão → o motivo
+- [x] `EnvioMensagens` em `conversa-dados` (doc 07 §3.4; K `core/data` `mensagens/EnvioMensagens.kt`): mensagem otimista (id negativo) gravada no SQLite antes da rede; fila persistente numa tarefa ✔ b84d484 (registro `2026-11-13-30`): a otimista e a linha da fila numa transação (`Banco::por_na_fila`); a tarefa acorda com a mensagem nova, a sessão, o socket que conecta e a espera (10 s a 5 min); a ordem das otimistas por `abs(id)`
+- [x] `PUT /mensagem {conversa_id, conteudos:[{ordem, tipo:1, conteudo}]}` → troca do id; erro definitivo → "Reenviar"/"Apagar"; sem rede, espera; 403 de permissão → o motivo ✔ b84d484: a troca pela real de uma vez (`GET /mensagens` só dela; sem ela, a otimista com o id do servidor), com a geração de antes do PUT; 5xx e 429 contam até 5 e marcam "falhou"; outro 4xx desiste na hora, e o 403 vai às `recusas()` com o motivo; `reenviar`/`descartar` no `EnvioMensagens`. A resposta perdida depois de gravar duplica: S50 (doc 08)
+- [ ] A bolha que falhou: "Não enviada" com "Reenviar" e "Apagar" embaixo (K `Bolhas.kt`, o `TextButton` na cor de erro); o motivo da recusa (403) acima do campo, como o `erro` do W `MessageInput.vue`
 - [ ] Campo de mensagem (K `feature/chat` `CampoMensagem.kt`; W `components/MessageInput.vue`): Enter envia, Shift+Enter quebra, Tab = 4 espaços, "Digite uma mensagem", altura automática (IR-06; contorno: `on_key_down` + `suppress_key`) (🆕 pela IR-06: o `Memo` com `auto_size`, `max_height` e `submit_on_enter`, o envio no `on_submit` e o campo limpo com `text` vazio; o Ctrl+Enter também envia, como no web; registro `2026-11-13-19`)
-- [ ] **Teste:** enviar com a API fora → sai sozinha quando ela volta, sem duplicar
-- [ ] **Teste:** fechar o app com uma pendente → sai ao reabrir
+- [x] **Teste:** enviar com a API fora → sai sozinha quando ela volta, sem duplicar ✔ b84d484 (no núcleo: `crates/conversa-dados/tests/envio.rs`, `sem_rede_espera_e_sai_quando_o_servidor_volta_uma_vez_e_na_ordem`)
+- [x] **Teste:** fechar o app com uma pendente → sai ao reabrir ✔ b84d484 (no núcleo: `a_fila_que_ficou_sai_na_abertura_seguinte`, com o banco em arquivo e dois núcleos)
 
 ### 3.10 Marcar como visualizada (FC-308, MSG-04)
 - [ ] `POST /mensagem/visualizar {conversa, mensagem}` para cada mensagem de outro, não visualizada e totalmente visível, **só com a janela ativa** e o form da conversa ativo e não minimizado (doc 03 §7.11); uma chamada por mensagem (S9)

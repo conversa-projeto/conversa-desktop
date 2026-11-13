@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.9 (o `EnvioMensagens`, o `PUT /mensagem` com a troca do id, os dois **Teste:**); FC-307, ENV-01; S50 (nova, doc 08)
 - **Branch:** `iron`
-- **Commits:** (a preencher) (o código, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
+- **Commits:** `b84d484` (o código, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 A 3.9 é o envio de texto. Ela foi dividida em duas partes:
