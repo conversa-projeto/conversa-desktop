@@ -204,6 +204,39 @@ pub fn hora_no_fuso(momento: OffsetDateTime, fuso: UtcOffset) -> String {
     format!("{:02}:{:02}", local.hour(), local.minute())
 }
 
+/// O status de entrega de uma minha (TODO 3.11, MSG-08; K `StatusEntrega`; W `MessageBubble.vue`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum StatusEntrega {
+    /// Ainda saindo: a otimista na fila (o relógio).
+    Enviando,
+    /// O envio desistiu ("Não enviada"; o Kotlin; o web não tem).
+    Falhou,
+    /// No servidor, sem ninguém ter recebido (✓).
+    Enviada,
+    /// Recebida por todos (✓✓ cinza).
+    Entregue,
+    /// Vista por todos (✓✓ na cor primária).
+    Lida,
+}
+
+/// O status de entrega da `mensagem`, na ordem do Kotlin (`statusEntrega`): a que falhou, a que
+/// ainda sai (o `enviando` ou o id negativo, que o web não mostra), a vista, a recebida e a
+/// enviada. A vista vence a recebida: o servidor manda as duas, e a vista pode vir sem a outra.
+/// Os campos de uma minha são o agregado de todos (doc 01 §10.5); só vale nas minhas.
+pub fn status_entrega(mensagem: &Mensagem) -> StatusEntrega {
+    if mensagem.falhou {
+        StatusEntrega::Falhou
+    } else if mensagem.enviando || mensagem.id < 0 {
+        StatusEntrega::Enviando
+    } else if mensagem.visualizada {
+        StatusEntrega::Lida
+    } else if mensagem.recebida {
+        StatusEntrega::Entregue
+    } else {
+        StatusEntrega::Enviada
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use time::macros::{date, datetime, offset};
@@ -555,5 +588,35 @@ mod testes {
         assert_eq!(hora_no_fuso(momento, offset!(-3)), "23:05");
         assert_eq!(hora_no_fuso(momento, UtcOffset::UTC), "02:05");
         assert_eq!(hora_no_fuso(momento, offset!(+5:30)), "07:35");
+    }
+
+    /// Os casos do Kotlin (`ChatTest.kt`) e a ordem entre os campos.
+    #[test]
+    fn o_status_de_entrega_na_ordem_do_kotlin() {
+        let com = |id: i64, recebida: bool, visualizada: bool| Mensagem {
+            id,
+            recebida,
+            visualizada,
+            ..uma(texto("a"))
+        };
+        assert_eq!(status_entrega(&com(1, false, false)), StatusEntrega::Enviada);
+        assert_eq!(status_entrega(&com(1, true, false)), StatusEntrega::Entregue);
+        assert_eq!(status_entrega(&com(1, true, true)), StatusEntrega::Lida);
+        // A vista vence a recebida.
+        assert_eq!(status_entrega(&com(1, false, true)), StatusEntrega::Lida);
+        // A otimista: pelo id negativo ou pelo `enviando`, antes do que o servidor diria.
+        assert_eq!(status_entrega(&com(-3, true, true)), StatusEntrega::Enviando);
+        let saindo = Mensagem {
+            enviando: true,
+            ..com(5, true, true)
+        };
+        assert_eq!(status_entrega(&saindo), StatusEntrega::Enviando);
+        // A que falhou vence todas.
+        let falhou = Mensagem {
+            falhou: true,
+            enviando: true,
+            ..com(-3, false, false)
+        };
+        assert_eq!(status_entrega(&falhou), StatusEntrega::Falhou);
     }
 }

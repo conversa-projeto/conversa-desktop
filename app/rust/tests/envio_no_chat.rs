@@ -66,6 +66,8 @@ enum Modo {
     Lento,
     /// O 403 de permissão, sem gravar.
     Recusar,
+    /// Não grava e só responde depois de um minuto (a foto da que ainda sai, com o relógio).
+    Parado,
 }
 
 /// O servidor falso: a lista da *fixture*, os contatos e a direta 42 com a mensagem do Bruno e as
@@ -98,6 +100,9 @@ impl Servidor {
                     let modo = *modo.lock().unwrap_or_else(PoisonError::into_inner);
                     if modo == Modo::Recusar {
                         return Some(RespostaFalsa::json(403, &serde_json::json!({ "error": MOTIVO }).to_string()));
+                    }
+                    if modo == Modo::Parado {
+                        return Some(RespostaFalsa::json(200, "{}").com_atraso(Duration::from_secs(60)));
                     }
                     let corpo: serde_json::Value =
                         serde_json::from_str(r.corpo_texto().unwrap_or_default()).expect("o corpo é JSON");
@@ -583,8 +588,9 @@ fn pasta_das_fotos() -> std::path::PathBuf {
 }
 
 /// A foto do envio, desenhada pelo renderizador da janela, fora da tela, com os servidores falsos
-/// (para a comparação visual, 👤): a minha que foi, a recusada com o motivo acima do campo e o
-/// "Não enviada", e o campo com um texto. Não roda com os outros testes:
+/// (para a comparação visual, 👤): a minha que foi (✓), a recusada com o motivo acima do campo, o
+/// ícone de erro e o "Não enviada", a que ainda sai (o relógio) e o campo com um texto. Não roda
+/// com os outros testes:
 /// `cargo test -p conversa --test envio_no_chat fotos -- --ignored`.
 #[test]
 #[ignore = "gera a foto em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
@@ -613,6 +619,11 @@ fn fotos_do_envio() {
             && c.bnrErroCampo.visible(ui)),
         "a recusada"
     );
+    // A que ainda sai, com o relógio (3.11).
+    servidor.modo(Modo::Parado);
+    digitar(ui, principal, &c, "Esta ainda está saindo.");
+    tecla(ui, principal, Key::Enter, false);
+    assert!(esperar(ui, |ui| quantas(ui, &c) == 4), "a que ainda sai");
     digitar(
         ui,
         principal,

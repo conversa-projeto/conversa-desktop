@@ -901,6 +901,11 @@ fn fotos_do_chat() {
         {"usuario_id": 8, "nome": "Bruno", "status": 4, "duracao": 125}
     ]);
     let chamada = |id: i64, dados: serde_json::Value| serde_json::json!([{"id": 100 + id, "ordem": 1, "tipo": 6, "conteudo": dados.to_string()}]);
+    let com_status = |mut m: serde_json::Value, recebida: bool, visualizada: bool| {
+        m["recebida"] = recebida.into();
+        m["visualizada"] = visualizada.into();
+        m
+    };
     let mut oculta = mensagem_em(
         DIRETA,
         de(6, bruno),
@@ -947,7 +952,23 @@ fn fotos_do_chat() {
             ),
         ),
         oculta,
-        mensagem_em(DIRETA, de(7, ana), agora - minuto * 2, so_texto(7, "Até amanhã!")),
+        // Os status das minhas (3.11): a 2 e a chamada vistas (✓✓ azul; a chamada sem ícone), a 7
+        // recebida (✓✓ cinza) e a 8 só enviada (✓).
+        com_status(
+            mensagem_em(
+                DIRETA,
+                de(7, ana),
+                agora - minuto * 3,
+                so_texto(7, "Combinado, às 10h então."),
+            ),
+            true,
+            false,
+        ),
+        com_status(
+            mensagem_em(DIRETA, de(8, ana), agora - minuto * 2, so_texto(8, "Até amanhã!")),
+            false,
+            false,
+        ),
     ];
     fotografar(DIRETA, direta, "chat-direta.png");
 }

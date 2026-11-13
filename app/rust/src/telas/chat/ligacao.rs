@@ -28,10 +28,11 @@ use conversa_modelo::presenca::{SubtituloPresenca, VistoPorUltimo};
 use time::OffsetDateTime;
 
 use super::{
-    AtividadeNaConversa, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, DetalheDaChamada, EstadoDoChat, EventoDoChat,
-    Marcador, MensagensDoChat, MudancaNaLista, ParteDaBolha, SituacaoDaChamada, SubtituloDoChat, Trecho,
-    a_marcar_como_vista, arranjo_da_linha, bolha_de_chamada, comparar_listas, fim_a_mostra, hora_da_mensagem,
-    linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
+    AtividadeNaConversa, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada,
+    EstadoDoChat, EventoDoChat, Marcador, MensagensDoChat, MudancaNaLista, ParteDaBolha, SituacaoDaChamada,
+    StatusEntrega, SubtituloDoChat, Trecho, a_marcar_como_vista, arranjo_da_linha, bolha_de_chamada, coluna_do_status,
+    comparar_listas, fim_a_mostra, hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe,
+    partes_da_bolha, partes_do_conteudo,
 };
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
@@ -481,10 +482,15 @@ pub(crate) fn preencher_a_bolha(
         return;
     };
     preencher_a_falha(ui, c, indice, mensagem, minha);
+    let Some(coluna) = preencher_o_status(ui, c, indice, coluna_do_status(mensagem, minha, chamada.is_some())) else {
+        return;
+    };
     // A largura: a do conteúdo mais o padding da bolha, até a máxima (o texto quebra nela). O
-    // `auto_size` da bolha dá a altura, não a largura. A de chamada fica entre as larguras dela.
+    // `auto_size` da bolha dá a altura, não a largura. A de chamada fica entre as larguras dela. Na
+    // minha, a coluna do status sai da máxima: as duas juntas ficam na mesma fração da linha (o
+    // `max-w` do web vale para a bolha com o status).
     let disponivel = VirtualList::item_extent(ui, lista) - folga_horizontal(ui, c.pnlMensagem.id);
-    let maxima = (disponivel * LARGURA_DA_BOLHA).floor().max(1.0);
+    let maxima = ((disponivel * LARGURA_DA_BOLHA).floor() - coluna).max(1.0);
     // Onde a hora ao lado do conteúdo ainda cabe (a folga de arredondamento da largura, 2).
     let cabe = maxima - folga_horizontal(ui, bolha.id) - 2.0;
     let hora = hora_da_mensagem(mensagem, conversa_registro::fuso_local);
@@ -559,6 +565,32 @@ fn preencher_a_falha(ui: &mut Ui, c: &FrmChatComponents, indice: usize, mensagem
     ui.on(apagar, "on_click", move |ui, _, _| {
         com_o_vm(ui, form, move |vm| vm.apagar(id_local));
     });
+}
+
+/// A linha da minha, com a coluna do status à direita da bolha (3.11, MSG-08; W `MessageBubble.vue`,
+/// K `IconeStatus`). Os cinco ícones estão no form, cada um com o desenho e a cor dele; aqui só
+/// fica à mostra o do status (nenhum na de chamada). Devolve a largura que a coluna toma da linha
+/// (zero na de outra pessoa), ou `None` sem as peças.
+fn preencher_o_status(ui: &mut Ui, c: &FrmChatComponents, indice: usize, coluna: ColunaDoStatus) -> Option<f32> {
+    let lista = c.lstMensagens.id;
+    let parte = |modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
+    let (linha, status) = (parte(c.lytLinhaPropria.id)?, parte(c.lytStatusPropria.id)?);
+    let icones = [
+        (parte(c.icoEnviando.id)?, StatusEntrega::Enviando),
+        (parte(c.icoEnviada.id)?, StatusEntrega::Enviada),
+        (parte(c.icoEntregue.id)?, StatusEntrega::Entregue),
+        (parte(c.icoLida.id)?, StatusEntrega::Lida),
+        (parte(c.icoFalhou.id)?, StatusEntrega::Falhou),
+    ];
+    let minha = coluna != ColunaDoStatus::Nenhuma;
+    Layout { id: linha }.set_visible(ui, minha);
+    for (id, deste) in icones {
+        Icon { id }.set_visible(ui, coluna == ColunaDoStatus::Icone(deste));
+    }
+    let largura = ui
+        .control(status)
+        .map_or(0.0, |cb| cb.width() + cb.margins().horizontal());
+    Some(if minha { largura } else { 0.0 })
 }
 
 /// As peças da bolha de chamada de um lado, na linha de um item.

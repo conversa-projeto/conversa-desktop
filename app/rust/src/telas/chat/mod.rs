@@ -56,8 +56,10 @@ use conversa_dados::{
     PorConversa, RecusaEnvio,
 };
 use conversa_modelo::chamada::TipoChamada;
+pub use conversa_modelo::chat::StatusEntrega;
 use conversa_modelo::chat::{
     ArranjoDaLinha, TipoExibicao, arranjar_a_linha, classificar_mensagem, formatar_duracao, hora_no_fuso,
+    status_entrega,
 };
 use conversa_modelo::conversa::{Contato, Conversa, MembroConversa, TipoConversa, ids_dos_bots};
 use conversa_modelo::mensagem::{ChamadaNaMensagem, Mensagem, TipoConteudo};
@@ -501,6 +503,30 @@ pub fn a_marcar_como_vista(mensagem: &Mensagem, eu: i64) -> bool {
 pub fn fim_a_mostra(topo: f32, altura: f32, altura_da_lista: f32) -> bool {
     let fim = topo + altura;
     fim >= 0.0 && fim <= altura_da_lista + 2.0
+}
+
+/// O que vai na coluna à direita da minha bolha (3.11, MSG-08; W `MessageBubble.vue`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ColunaDoStatus {
+    /// De outra pessoa: a linha não tem a coluna.
+    Nenhuma,
+    /// A minha de chamada: a coluna sem ícone (a chamada não tem status), para a bolha ficar
+    /// alinhada com as outras minhas, como no web.
+    Vazia,
+    /// As outras minhas, a oculta também (como no web): o ícone do status.
+    Icone(StatusEntrega),
+}
+
+/// A coluna do status da `mensagem`, `minha` ou não, com a bolha de chamada (`de_chamada`) ou
+/// não. A otimista leva o relógio (o Kotlin; o web não mostra nada nela).
+pub fn coluna_do_status(mensagem: &Mensagem, minha: bool, de_chamada: bool) -> ColunaDoStatus {
+    if !minha {
+        ColunaDoStatus::Nenhuma
+    } else if de_chamada {
+        ColunaDoStatus::Vazia
+    } else {
+        ColunaDoStatus::Icone(status_entrega(mensagem))
+    }
 }
 
 /// Compara a lista que está na tela (`antiga`) com a `nova`, pelos ids.
@@ -1836,5 +1862,37 @@ mod testes {
         // A mais alta que a lista: só com o fim à mostra.
         assert!(fim_a_mostra(-200.0, 400.0, 300.0));
         assert!(!fim_a_mostra(-50.0, 400.0, 300.0));
+    }
+
+    #[test]
+    fn a_coluna_do_status_so_nas_minhas_e_vazia_na_de_chamada() {
+        // `texto` vem recebida e vista.
+        let vista = texto(10, "oi");
+        assert_eq!(coluna_do_status(&vista, false, false), ColunaDoStatus::Nenhuma);
+        assert_eq!(coluna_do_status(&vista, false, true), ColunaDoStatus::Nenhuma);
+        assert_eq!(
+            coluna_do_status(&vista, true, false),
+            ColunaDoStatus::Icone(StatusEntrega::Lida)
+        );
+        assert_eq!(coluna_do_status(&vista, true, true), ColunaDoStatus::Vazia);
+        let oculta = Mensagem {
+            excluida_em: Some(AGORA),
+            recebida: true,
+            visualizada: false,
+            ..texto(11, "oi")
+        };
+        assert_eq!(
+            coluna_do_status(&oculta, true, false),
+            ColunaDoStatus::Icone(StatusEntrega::Entregue),
+            "a oculta também"
+        );
+        let otimista = Mensagem {
+            id: -2,
+            ..texto(0, "oi")
+        };
+        assert_eq!(
+            coluna_do_status(&otimista, true, false),
+            ColunaDoStatus::Icone(StatusEntrega::Enviando)
+        );
     }
 }

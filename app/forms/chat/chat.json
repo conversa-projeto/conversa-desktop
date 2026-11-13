@@ -368,46 +368,6 @@
                   },
                   {
                     "class": "Panel",
-                    "name": "pnlBolhaPropria",
-                    "width": 240,
-                    "height": 38,
-                    "align": "top",
-                    "self_align": "end",
-                    "auto_size": true,
-                    "padding": [10, 6, 10, 6],
-                    "fill": "bolha_propria",
-                    "stroke_width": 0,
-                    "radius": 8,
-                    "visible": false,
-                    "children": [
-                      {
-                        "class": "Markdown",
-                        "name": "mdTextoPropria",
-                        "text": "",
-                        "align": "top",
-                        "auto_size": true,
-                        "padding": [0, 0, 0, 0],
-                        "tab_stop": false,
-                        "selectable": true,
-                        "spans": "mention",
-                        "text_color": "texto_bolha_propria"
-                      },
-                      {
-                        "class": "Label",
-                        "name": "lblHoraPropria",
-                        "text": "",
-                        "height": 14,
-                        "align": "top",
-                        "h_align": "trailing",
-                        "v_align": "trailing",
-                        "font_size": 11,
-                        "text_color": "hora_bolha",
-                        "hit_test": false
-                      }
-                    ]
-                  },
-                  {
-                    "class": "Panel",
                     "name": "pnlOcultaOutro",
                     "width": 160,
                     "height": 28,
@@ -481,92 +441,6 @@
                       {
                         "class": "Label",
                         "name": "lblHoraOcultaOutro",
-                        "text": "",
-                        "height": 14,
-                        "align": "top",
-                        "h_align": "trailing",
-                        "v_align": "trailing",
-                        "font_size": 11,
-                        "text_color": "hora_bolha",
-                        "hit_test": false
-                      }
-                    ]
-                  },
-                  {
-                    "class": "Panel",
-                    "name": "pnlOcultaPropria",
-                    "width": 160,
-                    "height": 28,
-                    "align": "top",
-                    "self_align": "end",
-                    "auto_size": true,
-                    "padding": [10, 4, 10, 4],
-                    "style": "bolha_oculta_propria",
-                    "cursor": "pointer",
-                    "can_focus": true,
-                    "tab_stop": true,
-                    "hint": "Clique para ver o conteúdo",
-                    "visible": false,
-                    "children": [
-                      {
-                        "class": "Label",
-                        "name": "lblReveladaPropria",
-                        "text": "Mensagem oculta",
-                        "align": "top",
-                        "auto_size": true,
-                        "margins": [0, 0, 0, 2],
-                        "font_size": 10,
-                        "font_italic": true,
-                        "text_color": "texto_terciario",
-                        "visible": false,
-                        "hit_test": false
-                      },
-                      {
-                        "class": "Markdown",
-                        "name": "mdReveladaPropria",
-                        "text": "",
-                        "align": "top",
-                        "auto_size": true,
-                        "padding": [0, 0, 0, 0],
-                        "tab_stop": false,
-                        "selectable": false,
-                        "spans": "mention",
-                        "text_color": "texto_bolha_propria",
-                        "visible": false,
-                        "hit_test": false
-                      },
-                      {
-                        "class": "Layout",
-                        "name": "lytOcultaPropria",
-                        "height": 20,
-                        "align": "top",
-                        "hit_test": false,
-                        "children": [
-                          {
-                            "class": "Icon",
-                            "name": "icoOcultaPropria",
-                            "icon": "eye-off",
-                            "width": 16,
-                            "align": "left",
-                            "margins": [0, 0, 6, 0],
-                            "color": "texto_terciario",
-                            "hit_test": false
-                          },
-                          {
-                            "class": "Label",
-                            "name": "lblOcultaPropria",
-                            "text": "Mensagem oculta",
-                            "align": "client",
-                            "v_align": "center",
-                            "font_italic": true,
-                            "text_color": "texto_terciario",
-                            "hit_test": false
-                          }
-                        ]
-                      },
-                      {
-                        "class": "Label",
-                        "name": "lblHoraOcultaPropria",
                         "text": "",
                         "height": 14,
                         "align": "top",
@@ -680,103 +554,310 @@
                     ]
                   },
                   {
-                    "class": "Panel",
-                    "name": "pnlChamadaPropria",
-                    "width": 220,
-                    "height": 48,
+                    "class": "Layout",
+                    "name": "lytLinhaPropria",
+                    "height": 38,
                     "align": "top",
-                    "self_align": "end",
                     "auto_size": true,
-                    "padding": [12, 8, 12, 8],
-                    "fill": "bolha_propria",
-                    "stroke_width": 0,
-                    "radius": 12,
                     "visible": false,
+                    "hit_test": false,
                     "children": [
                       {
-                        "class": "Layout",
-                        "name": "lytCabecalhoChamadaPropria",
-                        "height": 32,
+                        "class": "Panel",
+                        "name": "pnlBolhaPropria",
+                        "width": 240,
+                        "height": 38,
                         "align": "top",
-                        "hit_test": false,
+                        "self_align": "end",
+                        "auto_size": true,
+                        "padding": [10, 6, 10, 6],
+                        "fill": "bolha_propria",
+                        "stroke_width": 0,
+                        "radius": 8,
+                        "visible": false,
                         "children": [
                           {
-                            "class": "Panel",
-                            "name": "pnlIconeChamadaPropria",
-                            "width": 32,
-                            "align": "left",
-                            "padding": [8, 8, 8, 8],
-                            "style": "icone_chamada",
+                            "class": "Markdown",
+                            "name": "mdTextoPropria",
+                            "text": "",
+                            "align": "top",
+                            "auto_size": true,
+                            "padding": [0, 0, 0, 0],
+                            "tab_stop": false,
+                            "selectable": true,
+                            "spans": "mention",
+                            "text_color": "texto_bolha_propria"
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblHoraPropria",
+                            "text": "",
+                            "height": 14,
+                            "align": "top",
+                            "h_align": "trailing",
+                            "v_align": "trailing",
+                            "font_size": 11,
+                            "text_color": "hora_bolha",
+                            "hit_test": false
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlOcultaPropria",
+                        "width": 160,
+                        "height": 28,
+                        "align": "top",
+                        "self_align": "end",
+                        "auto_size": true,
+                        "padding": [10, 4, 10, 4],
+                        "style": "bolha_oculta_propria",
+                        "cursor": "pointer",
+                        "can_focus": true,
+                        "tab_stop": true,
+                        "hint": "Clique para ver o conteúdo",
+                        "visible": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblReveladaPropria",
+                            "text": "Mensagem oculta",
+                            "align": "top",
+                            "auto_size": true,
+                            "margins": [0, 0, 0, 2],
+                            "font_size": 10,
+                            "font_italic": true,
+                            "text_color": "texto_terciario",
+                            "visible": false,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Markdown",
+                            "name": "mdReveladaPropria",
+                            "text": "",
+                            "align": "top",
+                            "auto_size": true,
+                            "padding": [0, 0, 0, 0],
+                            "tab_stop": false,
+                            "selectable": false,
+                            "spans": "mention",
+                            "text_color": "texto_bolha_propria",
+                            "visible": false,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytOcultaPropria",
+                            "height": 20,
+                            "align": "top",
                             "hit_test": false,
                             "children": [
                               {
                                 "class": "Icon",
-                                "name": "icoChamadaPropria",
-                                "icon": "phone",
+                                "name": "icoOcultaPropria",
+                                "icon": "eye-off",
+                                "width": 16,
+                                "align": "left",
+                                "margins": [0, 0, 6, 0],
+                                "color": "texto_terciario",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblOcultaPropria",
+                                "text": "Mensagem oculta",
                                 "align": "client",
-                                "style": "chamada",
+                                "v_align": "center",
+                                "font_italic": true,
+                                "text_color": "texto_terciario",
                                 "hit_test": false
                               }
                             ]
                           },
                           {
-                            "class": "Layout",
-                            "name": "lytTextosChamadaPropria",
-                            "align": "client",
-                            "margins": [8, 0, 0, 0],
-                            "hit_test": false,
-                            "children": [
-                              {
-                                "class": "Label",
-                                "name": "lblDetalheChamadaPropria",
-                                "text": "",
-                                "height": 15,
-                                "align": "bottom",
-                                "v_align": "center",
-                                "font_size": 12,
-                                "trimming": "character",
-                                "style": "detalhe_chamada",
-                                "hit_test": false
-                              },
-                              {
-                                "class": "Label",
-                                "name": "lblTituloChamadaPropria",
-                                "text": "",
-                                "align": "client",
-                                "v_align": "center",
-                                "font_weight": "medium",
-                                "trimming": "character",
-                                "text_color": "texto_bolha_propria",
-                                "hit_test": false
-                              }
-                            ]
+                            "class": "Label",
+                            "name": "lblHoraOcultaPropria",
+                            "text": "",
+                            "height": 14,
+                            "align": "top",
+                            "h_align": "trailing",
+                            "v_align": "trailing",
+                            "font_size": 11,
+                            "text_color": "hora_bolha",
+                            "hit_test": false
                           }
                         ]
                       },
                       {
-                        "class": "Label",
-                        "name": "lblParticipantesChamadaPropria",
-                        "text": "",
+                        "class": "Panel",
+                        "name": "pnlChamadaPropria",
+                        "width": 220,
+                        "height": 48,
                         "align": "top",
+                        "self_align": "end",
                         "auto_size": true,
-                        "margins": [40, 4, 0, 0],
-                        "font_size": 12,
-                        "text_color": "texto_bolha_propria",
+                        "padding": [12, 8, 12, 8],
+                        "fill": "bolha_propria",
+                        "stroke_width": 0,
+                        "radius": 12,
                         "visible": false,
-                        "hit_test": false
+                        "children": [
+                          {
+                            "class": "Layout",
+                            "name": "lytCabecalhoChamadaPropria",
+                            "height": 32,
+                            "align": "top",
+                            "hit_test": false,
+                            "children": [
+                              {
+                                "class": "Panel",
+                                "name": "pnlIconeChamadaPropria",
+                                "width": 32,
+                                "align": "left",
+                                "padding": [8, 8, 8, 8],
+                                "style": "icone_chamada",
+                                "hit_test": false,
+                                "children": [
+                                  {
+                                    "class": "Icon",
+                                    "name": "icoChamadaPropria",
+                                    "icon": "phone",
+                                    "align": "client",
+                                    "style": "chamada",
+                                    "hit_test": false
+                                  }
+                                ]
+                              },
+                              {
+                                "class": "Layout",
+                                "name": "lytTextosChamadaPropria",
+                                "align": "client",
+                                "margins": [8, 0, 0, 0],
+                                "hit_test": false,
+                                "children": [
+                                  {
+                                    "class": "Label",
+                                    "name": "lblDetalheChamadaPropria",
+                                    "text": "",
+                                    "height": 15,
+                                    "align": "bottom",
+                                    "v_align": "center",
+                                    "font_size": 12,
+                                    "trimming": "character",
+                                    "style": "detalhe_chamada",
+                                    "hit_test": false
+                                  },
+                                  {
+                                    "class": "Label",
+                                    "name": "lblTituloChamadaPropria",
+                                    "text": "",
+                                    "align": "client",
+                                    "v_align": "center",
+                                    "font_weight": "medium",
+                                    "trimming": "character",
+                                    "text_color": "texto_bolha_propria",
+                                    "hit_test": false
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblParticipantesChamadaPropria",
+                            "text": "",
+                            "align": "top",
+                            "auto_size": true,
+                            "margins": [40, 4, 0, 0],
+                            "font_size": 12,
+                            "text_color": "texto_bolha_propria",
+                            "visible": false,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblHoraChamadaPropria",
+                            "text": "",
+                            "height": 14,
+                            "align": "top",
+                            "margins": [0, 4, 0, 0],
+                            "h_align": "trailing",
+                            "v_align": "trailing",
+                            "font_size": 11,
+                            "text_color": "hora_bolha",
+                            "hit_test": false
+                          }
+                        ]
                       },
                       {
-                        "class": "Label",
-                        "name": "lblHoraChamadaPropria",
-                        "text": "",
-                        "height": 14,
-                        "align": "top",
-                        "margins": [0, 4, 0, 0],
-                        "h_align": "trailing",
-                        "v_align": "trailing",
-                        "font_size": 11,
-                        "text_color": "hora_bolha",
-                        "hit_test": false
+                        "class": "Layout",
+                        "name": "lytStatusPropria",
+                        "width": 14,
+                        "align": "most_right",
+                        "margins": [4, 0, 0, 0],
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Icon",
+                            "name": "icoEnviando",
+                            "icon": "material:schedule",
+                            "height": 14,
+                            "align": "bottom",
+                            "margins": [0, 0, 0, 4],
+                            "color": "status_entregue",
+                            "accessible_name": "Enviando",
+                            "visible": false,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Icon",
+                            "name": "icoEnviada",
+                            "icon": "material:check",
+                            "height": 14,
+                            "align": "bottom",
+                            "margins": [0, 0, 0, 4],
+                            "color": "status_entregue",
+                            "accessible_name": "Enviada",
+                            "visible": false,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Icon",
+                            "name": "icoEntregue",
+                            "icon": "material:done_all",
+                            "height": 14,
+                            "align": "bottom",
+                            "margins": [0, 0, 0, 4],
+                            "color": "status_entregue",
+                            "accessible_name": "Entregue",
+                            "visible": false,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Icon",
+                            "name": "icoLida",
+                            "icon": "material:done_all",
+                            "height": 14,
+                            "align": "bottom",
+                            "margins": [0, 0, 0, 4],
+                            "color": "status_lida",
+                            "accessible_name": "Lida",
+                            "visible": false,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Icon",
+                            "name": "icoFalhou",
+                            "icon": "material:error",
+                            "height": 14,
+                            "align": "bottom",
+                            "margins": [0, 0, 0, 4],
+                            "color": "erro",
+                            "accessible_name": "Não enviada",
+                            "visible": false,
+                            "hit_test": false
+                          }
+                        ]
                       }
                     ]
                   },
