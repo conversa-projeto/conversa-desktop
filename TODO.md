@@ -501,11 +501,13 @@
 - [ ] **Teste:** ⚠️ 👤 `docker stop api` → faixa em ~5 s; ao voltar, some e ressincroniza (o servidor de desenvolvimento é compartilhado com outras sessões); olhar a faixa na janela de verdade
 
 ### 2.19 Bandeja e encerramento (FC-227, DSK-03, DSK-04)
-- [ ] Menu da bandeja "Abrir Conversa", "Não perturbe" (o item é ligado no FC-614, Etapa 5) e "Sair do Conversa"; clique simples abre; dica com o número de não lidas
-- [ ] O X fecha para a bandeja (configurável, aviso na primeira vez) pelo `on_close_query`; Alt+F4 = X
-- [ ] "Sair do Conversa" encerra o processo e tira o ícone
-- [ ] O ícone volta se o Explorer reiniciar: conferir no `TrayIcon` do Iron; senão, `TaskbarCreated` (doc 04 §3.5)
-- [ ] **Teste:** sair pelo menu encerra o processo e o ícone some; X esconde e mantém o socket (dentro da regra D14)
+- [x] Menu da bandeja "Abrir Conversa" e "Sair do Conversa"; clique simples abre; dica com o número de não lidas ✔ a275d0c (a dica pelo `total_de_nao_lidas`, sem as arquivadas; o selo vem com o FC-616, 5.6)
+- [ ] O item "Não perturbe" no menu da bandeja ⛔ o item é ligado no FC-614 (Etapa 5): o menu do `TrayIcon` não tem item desabilitado
+- [x] O X fecha para a bandeja (configurável, aviso na primeira vez) pelo `on_close_query`; Alt+F4 = X ✔ a275d0c (o `fechar_para_a_bandeja` das preferências, ligado; a escolha na tela é do FC-804; o aviso é a notificação `ntfBandeja`)
+- [x] "Sair do Conversa" encerra o processo e tira o ícone ✔ a275d0c (fechar o principal encerra o app, e o `Drop` do `tray-icon` tira o ícone; sair da chamada antes ⛔ Etapa 6)
+- [x] O ícone volta se o Explorer reiniciar: conferir no `TrayIcon` do Iron; senão, `TaskbarCreated` (doc 04 §3.5) ✔ a275d0c (conferido no código: o `tray-icon` 0.25.1 do Aylis trata o `TaskbarCreated`; ver na máquina é o teste ⚠️ abaixo)
+- [x] **Teste:** sair pelo menu encerra o processo e o ícone some; X esconde e mantém o socket (dentro da regra D14) ✔ a275d0c: 4 pelo núcleo (`conversa-dados/tests/bandeja.rs`) e 3 sem janela (`app/rust/tests/bandeja.rs`, o fim do app pelo `close_requested`); 27 provocações pegas
+- [ ] **Teste:** 👤 na janela de verdade: o X e o Alt+F4 escondem, o aviso aparece uma vez, o clique traz a janela, a dica com as não lidas, e o "Sair do Conversa" tira o ícone e encerra o processo
 - [ ] **Teste:** ⚠️ reiniciar o Explorer não perde o ícone (avisar antes: a barra de tarefas some por alguns segundos)
 
 ### 2.20 Permissões de uso (FC-814, GER-09)

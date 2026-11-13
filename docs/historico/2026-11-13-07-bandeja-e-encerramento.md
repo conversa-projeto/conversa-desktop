@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-227; TODO 2.19; DSK-03, DSK-04
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `a275d0c` (o código, os testes e os docs); as marcas no `TODO.md` e este campo no commit seguinte
 
 ## Contexto
 É o 19º item da Etapa 2. A bandeja existe desde a 0.5 ("Abrir Conversa" e "Sair do Conversa"), mas o X da janela principal fechava o app: no Aylis, fechar o form principal encerra o aplicativo (doc 04 §3.5). Num app que é o aviso das mensagens em segundo plano (sem FCM no desktop, NOT-04), o X precisa esconder a janela na bandeja, e só o "Sair do Conversa" fecha de verdade.
