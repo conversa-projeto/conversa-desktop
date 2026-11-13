@@ -32,7 +32,7 @@
 
 | # | Pendência | Prioridade | Crate(s) do Iron | Bloqueia (etapa do TODO) | Contorno no app enquanto não existe |
 |---|---|---|---|---|---|
-| IR-01 | `VirtualList` para chat: ancorar no fim, carregar no topo mantendo a posição, rolar até item com deslocamento, refazer alturas de um trecho, barra de rolagem | **P0** | `iron-controls-base` (`recycler.rs`) | 3 (mensagens) | nenhum bom (o `ChatView` é só texto e O(n)) |
+| IR-01 🆕 feita na worktree, sem commit (`2026-11-13-16`) | `VirtualList` para chat: ancorar no fim, carregar no topo mantendo a posição, rolar até item com deslocamento, refazer alturas de um trecho, barra de rolagem | **P0** | `iron-controls-base` (`recycler.rs`) | 3 (mensagens) | nenhum bom (o `ChatView` é só texto e O(n)) |
 | IR-02 | Medir a altura de um item pelo próprio modelo (fora da tela) | P1 | `iron-controls-base`, `iron-core` | 3 | o app calcula com `measure_text_wrapped` |
 | IR-03 | Texto rico **selecionável** com altura automática e trechos clicáveis (link, menção, código em linha), para as bolhas; `Markdown` com `auto_size` | **P0** | `iron-controls-base`, `iron-markdown` | 3 | `Label` sem seleção + "Copiar texto" no menu |
 | IR-04 | Área de transferência com **imagem**, **arquivos** e HTML (ler e gravar) + evento de colar no `Memo` | **P0** | `iron-core` (`platform.rs`), `iron-platform-winit` | 4 (anexos) | nenhum (só soltar arquivos) |
@@ -82,6 +82,7 @@
 - **O que o Conversa precisa** (o mesmo que o Kotlin resolveu com `LazyColumn` + `ManterNoTopo`): abrir no fim (ou numa mensagem, com deslocamento), seguir o fim quando chega mensagem e o usuário está no fim, avisar quando chega perto do **topo** para carregar as antigas, inserir no começo **sem a tela pular**, rolar até um item (citação, "ir para a mensagem", pesquisa) com destaque, refazer a altura de um item que mudou (imagem carregou, reação nova).
 - **Proposta:** propriedades `anchor = top|bottom`, `load_more_at = end|start|both` (evento `on_load_more` com o lado), método `insert_items(at, count)` que mantém a âncora, `invalidate_sizes(from, count)`, `scroll_to(index, align, offset)`, barra de rolagem do tema. Com nome no registro.
 - **Pronto quando:** teste no `crates/iron-controls/tests/virtual_list.rs` com 100 mil itens de altura variável: inserir 60 no topo mantém o mesmo item no mesmo pixel; `giant_screen` sem regressão.
+- 🆕 **Feita na `aylis-conversa` em 2026-11-13, sem commit** (o commit espera a autorização do responsável; registro `2026-11-13-16`): `anchor` = `start`|`end` (não `top`|`bottom`: a lista também é horizontal), `load_more_at` = `end`|`start`|`both` com um evento próprio para o começo, `on_load_previous` (o `on_load_more` continua com a quantidade), os métodos `scroll_to(index, align, offset)`, `insert_items(at, count)` e `invalidate_sizes(from, count)`, e `scroll_bar` (a barra numa calha própria, que se arrasta). De passagem: a lista que começava vazia passou a criar as linhas, e a área passou a ser a real (`bounds`), não a desenhada. Teste em `crates/aylis-controls/tests/virtual_list.rs` (o "pronto quando" acima e mais 6).
 
 ### IR-02 · P1 · Medir o item pelo modelo
 - **Problema:** com altura variável, o app calcula a altura antes (`set_sizer` + `measure_text_wrapped`); uma bolha tem texto, imagem, citação, reações, rodapé.
