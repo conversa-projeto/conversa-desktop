@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.2 e a parte da 2.23 que esperava o envio; FC-400, FC-217; ANX-02, CON-15, GER-07; S19, S51 (nova), W3
 - **Branch:** `lote/2026-11-14-b`
-- **Commits:** (preencher)
+- **Commits:** `04344ab`
 
 ## Contexto
 O envio de um anexo é o do doc 01 §8.2: o SHA-256 do conteúdo é o identificador; o `PUT /anexo` cadastra e devolve a URL assinada de envio (300 s); os bytes vão por `PUT` direto ao armazenamento (o MinIO), **sem** o `Authorization`; e o `POST /anexo/confirmar` marca como pronto. O web nunca confirma (W3) e toma qualquer `existe` por pronto; o Kotlin (`AnexosRepositorio.kt`) confirma e refaz o envio do pendente.
