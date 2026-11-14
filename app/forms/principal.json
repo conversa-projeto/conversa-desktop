@@ -11,6 +11,7 @@
     "on_minimize": "form_minimize",
     "on_restore": "form_restore",
     "on_close_query": "form_close_query",
+    "on_key_down": "form_key_down",
     "width": 1100,
     "height": 720,
     "min_width": 720,

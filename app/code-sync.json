@@ -56,7 +56,7 @@
     "frmCriarGrupo.pkrEmoji_select": 1,
     "frmDadosDoGrupo.btnAdicionar_click": 1,
     "frmDadosDoGrupo.btnEmoji_click": 1,
-    "frmDadosDoGrupo.btnFechar_click": 1,
+    "frmDadosDoGrupo.btnFechar_click": 2,
     "frmDadosDoGrupo.btnRemoverAvatar_click": 1,
     "frmDadosDoGrupo.btnRenomear_click": 1,
     "frmDadosDoGrupo.btnSairDoGrupo_click": 1,
@@ -84,6 +84,7 @@
     "frmPrincipal.form_activate": 3,
     "frmPrincipal.form_close_query": 1,
     "frmPrincipal.form_deactivate": 2,
+    "frmPrincipal.form_key_down": 2,
     "frmPrincipal.form_minimize": 2,
     "frmPrincipal.form_restore": 3,
     "frmPrincipal.form_show": 4,
@@ -191,6 +192,7 @@
         "frmPrincipal/frmPrincipal.on_activate": "form_activate",
         "frmPrincipal/frmPrincipal.on_close_query": "form_close_query",
         "frmPrincipal/frmPrincipal.on_deactivate": "form_deactivate",
+        "frmPrincipal/frmPrincipal.on_key_down": "form_key_down",
         "frmPrincipal/frmPrincipal.on_minimize": "form_minimize",
         "frmPrincipal/frmPrincipal.on_restore": "form_restore",
         "frmPrincipal/frmPrincipal.on_show": "form_show",
@@ -429,8 +431,8 @@
           "seen": 1
         },
         "frmDadosDoGrupo.btnFechar_click": {
-          "hash": "v2:8f0d3c479a82897e",
-          "seen": 1
+          "hash": "v2:d62348f7c3596676",
+          "seen": 2
         },
         "frmDadosDoGrupo.btnRemoverAvatar_click": {
           "hash": "v2:74754afb8208045c",
@@ -538,6 +540,10 @@
         },
         "frmPrincipal.form_deactivate": {
           "hash": "v2:be5df525e4de926d",
+          "seen": 2
+        },
+        "frmPrincipal.form_key_down": {
+          "hash": "v2:d971936a54db7dd4",
           "seen": 2
         },
         "frmPrincipal.form_minimize": {

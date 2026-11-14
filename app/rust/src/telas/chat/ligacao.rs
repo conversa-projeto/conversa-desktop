@@ -92,13 +92,16 @@ pub fn aberto(ui: &Ui) -> Option<(FrmChatComponents, i64)> {
 }
 
 /// Abre a conversa `conversa_id` ao lado da lista. A mesma já aberta fica; outra dá lugar a esta,
-/// e o painel do grupo de outra conversa fecha (o painel acompanha a conversa aberta). Devolve o
-/// form do chat.
+/// e o painel do grupo de outra conversa fecha (o painel acompanha a conversa aberta). O foco vai
+/// para o campo de mensagem, nas duas (3.19, ENV-12; W `App.vue`, o `focarInput` a cada conversa
+/// ativa), depois do evento que abriu: o Espaço da linha da lista abre no `key_down`, e o texto
+/// dele, que a plataforma entrega logo depois, não entra no campo. Devolve o form do chat.
 pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<ComponentId, aylis::Error> {
     if let Some((c, id)) = aberto(ui) {
         if id == conversa_id {
             // A mesma conversa: as recentes de novo, como o web (3.13, FC-314).
             com_o_vm(ui, c.form.id, ChatViewModel::recarregar);
+            ui.poster().post(focar_o_campo);
             return Ok(c.form.id);
         }
         fechar(ui);
@@ -134,7 +137,52 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     });
     ui.extension::<ChatAberto>().0 = Some((form, conversa_id));
     conversas::ligacao::marcar_a_aberta(ui, Some(conversa_id));
+    ui.poster().post(focar_o_campo);
     Ok(form)
+}
+
+/// O foco no campo de mensagem do chat aberto, se houver (3.19: o painel do grupo fechou).
+pub fn focar_o_campo(ui: &mut Ui) {
+    if let Some((c, _)) = aberto(ui) {
+        ui.set_focus(c.memMensagem.id);
+    }
+}
+
+/// Uma tecla que nenhum controle usou e subiu até a janela principal (3.19, ENV-12; W
+/// `aoTeclarForaDoCampo`, no `MessageInput.vue`, que ouve o `keydown` no documento e deixa de fora
+/// o evento já tratado): a letra, o número, o símbolo ou o Espaço digitado fora de um campo de texto
+/// vai para o campo de mensagem do chat aberto, no fim. O foco muda aqui, no `key_down`, e o
+/// caractere, que a plataforma entrega logo depois (o `text_input`), entra no campo. O Espaço do
+/// botão, da linha da lista, da aba e da caixa de marcar não chega aqui: eles o usam. Fica de fora:
+/// - o atalho: Ctrl ou Alt sem o outro (o AltGr chega como Ctrl+Alt no Windows e dá texto, como o
+///   @) e a tecla Windows, a mesma regra da plataforma para mandar o texto;
+/// - o foco num campo de texto, inclusive no próprio campo;
+/// - o campo que não recebe o foco: o escondido (outra seção) ou o desabilitado.
+///
+/// O web confere se o campo está coberto (o `elementFromPoint` no meio dele), porque o modal de
+/// lá não segura o `keydown`. Aqui, o menu aberto e o diálogo modal ficam com a tecla antes, e ela
+/// não chega à janela. A composição do IME não passa pelo `key_down`: o texto vem pronto, para quem
+/// tem o foco.
+pub fn levar_a_tecla_ao_campo(ui: &mut Ui, janela: ComponentId, tecla: &KeyEvent) {
+    let m = tecla.modifiers;
+    let atalho = m.ctrl != m.alt || m.meta;
+    let caractere = match tecla.key {
+        Key::Char(c) => !c.is_control(),
+        Key::Space => true,
+        _ => false,
+    };
+    if atalho || !caractere || ui.wants_text_input(janela) {
+        return;
+    }
+    let Some((c, _)) = aberto(ui) else {
+        return;
+    };
+    let campo = c.memMensagem.id;
+    if ui.set_focus(campo)
+        && let Some(memo) = ui.get_mut::<aylis::controls::Memo>(campo)
+    {
+        memo.select(usize::MAX, usize::MAX);
+    }
 }
 
 /// Fecha o chat aberto (o fim da sessão, a conversa que saiu da lista): volta o "Selecione uma

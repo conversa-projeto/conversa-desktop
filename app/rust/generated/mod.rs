@@ -72,6 +72,10 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmPrincipal::form_close_query),
     );
     ui.register_handler(
+        "frmPrincipal.form_key_down",
+        aylis::prelude::instances::form_handler(FrmPrincipal::form_key_down),
+    );
+    ui.register_handler(
         "frmPrincipal.trayIcone_click",
         aylis::prelude::instances::form_handler(FrmPrincipal::trayIcone_click),
     );

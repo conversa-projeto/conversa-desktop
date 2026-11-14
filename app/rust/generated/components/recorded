@@ -4,7 +4,7 @@
     "len": 3454
   },
   "rust/frmChat": {
-    "nanos": 1794612340900497000,
+    "nanos": 1794614274252965100,
     "len": 10351
   },
   "rust/frmComponentes": {
@@ -24,8 +24,8 @@
     "len": 3991
   },
   "rust/frmDadosDoGrupo": {
-    "nanos": 1794561300913000000,
-    "len": 5642
+    "nanos": 1794615577744593600,
+    "len": 5874
   },
   "rust/frmEstado": {
     "nanos": 1794545357018763000,
@@ -40,8 +40,8 @@
     "len": 3500
   },
   "rust/frmPrincipal": {
-    "nanos": 1794605878057195900,
-    "len": 10472
+    "nanos": 1794615377111821000,
+    "len": 11185
   },
   "rust/frmServidor": {
     "nanos": 1794545357024780400,

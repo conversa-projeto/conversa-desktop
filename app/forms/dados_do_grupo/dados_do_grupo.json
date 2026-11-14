@@ -33,6 +33,7 @@
             "width": 32,
             "align": "right",
             "style": "mais_opcoes",
+            "cancel_button": true,
             "on_click": "btnFechar_click"
           },
           {

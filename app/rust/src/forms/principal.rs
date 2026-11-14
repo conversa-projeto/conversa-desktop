@@ -21,6 +21,10 @@
 //! fora dela) fica no pé da borda esquerda, com um ponto se há atividades novas. A escolha fica
 //! nas preferências.
 //!
+//! O teclado do chat (TODO 3.19, ENV-12): a tecla que nenhum controle usou sobe até a janela, e a
+//! letra digitada fora de um campo de texto vai para o campo de mensagem (W `MessageInput.vue`). O
+//! Esc que ninguém usou fecha o painel do grupo (o X dele é o `cancel_button`).
+//!
 //! Aqui ficam só o `Data` e os handlers; o resto da tela está em `crate::telas::principal` (as
 //! regras) e no `ligacao` dela (o que mexe nos componentes).
 //!
@@ -170,6 +174,14 @@ impl FrmPrincipal {
             nucleo.definir_janela_visivel(true);
         }
         telas::olhar_de_novo(ui);
+    }
+
+    /// Uma tecla que nenhum controle usou (3.19, ENV-12): a letra digitada fora de um campo de
+    /// texto vai para o campo de mensagem do chat aberto, no fim (W `aoTeclarForaDoCampo`).
+    pub fn form_key_down(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        if let EventArgs::Key(tecla) = args {
+            telas::chat::ligacao::levar_a_tecla_ao_campo(ui, self.form.id, tecla);
+        }
     }
 
     /// Clique num botão da barra (os cinco usam este handler): mostra a seção dele. O botão já

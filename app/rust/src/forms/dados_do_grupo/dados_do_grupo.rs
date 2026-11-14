@@ -30,9 +30,14 @@ pub struct Data {
 // Os handlers têm o nome do componente (`btnSalvar_click`).
 #[allow(non_snake_case)]
 impl FrmDadosDoGrupo {
-    /// O X: o painel fecha, depois do clique (não se libera o form no meio do handler dele).
+    /// O X, e o Esc que ninguém usou (o X é o `cancel_button` do form; 3.19): o painel fecha,
+    /// depois do clique (não se libera o form no meio do handler dele), e o foco vai para o campo
+    /// de mensagem do chat aberto.
     pub fn btnFechar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
-        ui.poster().post(ligacao::fechar);
+        ui.poster().post(|ui| {
+            ligacao::fechar(ui);
+            crate::telas::chat::ligacao::focar_o_campo(ui);
+        });
     }
 
     /// O nome mudou: o "Renomear" acompanha.
