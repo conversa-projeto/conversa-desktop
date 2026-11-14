@@ -222,4 +222,12 @@ impl FrmChat {
             ligacao::enviar(ui, self.form.id, texto);
         }
     }
+
+    /// "Pastas de mensagens" (só na direta; 3.21): abre ou fecha o painel das pastas à direita.
+    pub fn btnPastas_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) -> Result<(), String> {
+        let Some(tela) = &self.data.tela else {
+            return Ok(());
+        };
+        ligacao::alternar_as_pastas(ui, &tela.vm).map_err(|erro| erro.to_string())
+    }
 }

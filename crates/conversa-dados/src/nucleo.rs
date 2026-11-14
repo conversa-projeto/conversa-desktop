@@ -26,6 +26,7 @@ use crate::conversas::ConversasRepositorio;
 use crate::envio::{ConfigDoEnvio, EnvioMensagens};
 use crate::fim::{ConfigDoVencimento, Encerramento};
 use crate::mensagens::MensagensRepositorio;
+use crate::pastas::PastasRepositorio;
 use crate::permissoes::PermissoesRepositorio;
 use crate::recarga::{ConfigDaRecarga, RecargaDaLista};
 use crate::servidor::{ServidorRepositorio, TrocaDeServidor};
@@ -440,6 +441,11 @@ impl Nucleo {
     /// Os contatos sem o próprio usuário (2.8), com o banco (eles ficam nele, pela sincronização).
     pub fn contatos(&self) -> Option<&ContatosRepositorio> {
         self.interno.sincronizacao.as_ref().map(SyncManager::contatos)
+    }
+
+    /// As pastas de mensagens das conversas diretas (3.21), com a sincronização (o WS 67 relê).
+    pub fn pastas(&self) -> Option<&PastasRepositorio> {
+        self.interno.sincronizacao.as_ref().map(SyncManager::pastas)
     }
 
     /// O usuário da sessão (`None` sem sessão).

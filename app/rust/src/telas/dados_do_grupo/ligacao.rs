@@ -56,6 +56,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
         }
         fechar(ui);
     }
+    // Um painel à direita de cada vez: o das pastas dá lugar ao do grupo.
+    crate::telas::pastas::ligacao::fechar(ui);
     let Some(principal) = FrmPrincipal::components(ui) else {
         return Err(aylis::tr("O painel do grupo não abriu.").into());
     };

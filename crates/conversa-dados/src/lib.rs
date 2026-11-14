@@ -22,6 +22,7 @@ mod mapeadores;
 mod mensagens;
 mod no_banco;
 mod nucleo;
+mod pastas;
 mod permissoes;
 mod presenca;
 mod recarga;
@@ -46,6 +47,7 @@ pub use mensagens::{
     RECENTES, RespostasLocais,
 };
 pub use nucleo::{ConfigDoNucleo, ErroDoNucleo, Nucleo};
+pub use pastas::{PastasPorConversa, PastasRepositorio};
 pub use permissoes::PermissoesRepositorio;
 pub use presenca::{PorConversa, PresencaRepositorio};
 pub use recarga::ConfigDaRecarga;

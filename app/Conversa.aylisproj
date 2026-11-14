@@ -61,6 +61,11 @@
       "auto_create": false
     },
     {
+      "name": "frmPastas",
+      "file": "forms/pastas/pastas.json",
+      "auto_create": false
+    },
+    {
       "name": "frmChat",
       "file": "forms/chat/chat.json",
       "auto_create": false

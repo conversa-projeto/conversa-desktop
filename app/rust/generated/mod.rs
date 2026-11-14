@@ -40,6 +40,9 @@ pub mod criar_grupo_criar_grupo;
 #[path = "../src/forms/dados_do_grupo/dados_do_grupo.rs"]
 pub mod dados_do_grupo_dados_do_grupo;
 
+#[path = "../src/forms/pastas/pastas.rs"]
+pub mod pastas_pastas;
+
 #[path = "../src/forms/chat/chat.rs"]
 pub mod chat_chat;
 
@@ -369,7 +372,32 @@ pub fn register(ui: &mut Ui) {
         "frmDadosDoGrupo.lstMembros_bind",
         aylis::prelude::instances::form_handler(FrmDadosDoGrupo::lstMembros_bind),
     );
+    ui.register_form_class("frmPastas", FrmPastas::bind);
+    ui.register_handler(
+        "frmPastas.btnFechar_click",
+        aylis::prelude::instances::form_handler(FrmPastas::btnFechar_click),
+    );
+    ui.register_handler(
+        "frmPastas.btnNovaPasta_click",
+        aylis::prelude::instances::form_handler(FrmPastas::btnNovaPasta_click),
+    );
+    ui.register_handler(
+        "frmPastas.edtNovaPasta_key_down",
+        aylis::prelude::instances::form_handler(FrmPastas::edtNovaPasta_key_down),
+    );
+    ui.register_handler(
+        "frmPastas.edtNovaPasta_exit",
+        aylis::prelude::instances::form_handler(FrmPastas::edtNovaPasta_exit),
+    );
+    ui.register_handler(
+        "frmPastas.lstPastas_bind",
+        aylis::prelude::instances::form_handler(FrmPastas::lstPastas_bind),
+    );
     ui.register_form_class("frmChat", FrmChat::bind);
+    ui.register_handler(
+        "frmChat.btnPastas_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnPastas_click),
+    );
     ui.register_handler(
         "frmChat.btnParticipantes_click",
         aylis::prelude::instances::form_handler(FrmChat::btnParticipantes_click),

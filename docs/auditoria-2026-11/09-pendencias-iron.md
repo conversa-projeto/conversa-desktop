@@ -78,6 +78,8 @@
 | IR-43 🆕 | A sombra do tema (`shadows`) só aceita a cor em hex: nem um nome da paleta nem `nome/NN` | P3 | `aylis-json` (`theme.rs`, o `shadow`) | — (só visual) | nenhum: a linha de quem digita fica sem o brilho do web (o `box-shadow` azul ou vermelho), para não pôr cor solta no tema (registro `2026-11-13-39`) |
 | IR-44 🆕 | A cópia (`clone_component`) de um controle que nunca passou pelo layout (um ancestral escondido) leva o tamanho padrão do layout (100) no lado que o encaixe estica, no lugar do declarado no form | P3 | `aylis-core` (`ui.rs`, o `clone_node` copia pelo `get_prop`, que dá o tamanho do layout; o `get_declared_prop` dá o declarado) | — (contorno pronto na 3.18) | o lugar do avatar da resposta da postagem solto (`align: none`, 24×24 em left 0, top 6) no lugar do encaixe em cima (registro `2026-11-13-40`) |
 | IR-45 🆕 | O emoji com o seletor de variação 16 (U+FE0F) sai na forma de texto (preto) no Direct2D: a troca de fonte do DirectWrite não olha o FE0F, e o ❤️ (U+2764 + FE0F) vem da fonte de símbolos | P3 | `aylis-d2d` (a troca de fonte do `IDWriteTextLayout`, a do sistema) | — (contorno pronto na 3.20) | o texto da bolha só de emojis na família "Segoe UI Emoji" (os `lblEmoji*` do `chat.json`); no texto das outras bolhas, o ❤️ ainda sai preto (registro `2026-11-13-42`) |
+| IR-46 🆕 | Um evento do mesmo form disparado dentro do handler de um evento-pergunta (o `on_exit` que o `set_focus`, ou esconder o campo com o foco, dispara dentro do `on_key_down`) espera o handler e toma o lugar da pergunta: a resposta dele (`handled`) se perde, e a tecla segue (o Esc chega ao `cancel_button`) | P2 | `aylis-core` (`instances.rs`, o `with_form` ocupado chama o `defer_question` sem conferir se a pergunta é a do evento) | — (contorno pronto na 3.21) | o `on_key_down` do campo da pasta nova responde e deixa o resto para depois do handler (`ui.poster().post`, o `terminar_a_criacao`; registro `2026-11-14-01`) |
+| IR-47 🆕 | O `Popover` fechado volta a aparecer no próximo layout: o `close` (e o `hide` do clique fora e do Esc) só esconde, o `follow` continua, e o `place_followers` põe nele o `visible` do alvo | P2 | `aylis-controls-base` (`popover.rs`, o `close`/`hide`), `aylis-core` (`layout.rs`, o `place_followers`) | — (contorno pronto na 3.21) | o menu fechado volta para dentro do form, escondido (`guardar_o_menu` do painel das pastas; registro `2026-11-14-01`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -309,6 +311,21 @@ Achado na 3.20 (registro `2026-11-13-42`), na foto da bolha só de emojis.
 - **Contorno:** o texto da bolha só de emojis na família "Segoe UI Emoji". No Linux e no macOS, sem essa fonte, vale a troca de fonte do sistema. No texto das outras bolhas (o `Markdown`), o ❤️ ainda sai preto.
 - **Pronto quando:** a sequência com o FE0F vai para a fonte de emoji colorida no `aylis-d2d`, e também a sequência com ZWJ que começa num caractere de texto, como o ❤️‍🔥. Um caminho é um `IDWriteFontFallback` montado com o `IDWriteFontFallbackBuilder`, que põe essas sequências na "Segoe UI Emoji". Outro é trocar a família nesses trechos do `IDWriteTextLayout`. Feito isso, o app tira a família da bolha de emojis.
 
+### IR-46 · P2 · Evento adiado dentro de um evento-pergunta toma o lugar dela 🆕 (TODO 3.21, 2026-11-14)
+Achado na 3.21 (registro `2026-11-14-01`), no teste do painel das pastas: o Esc no nome da pasta nova fechava o painel.
+- O `on_key_down` é um evento-pergunta (o `ask` empilha a pergunta, e o `handled` da resposta para a tecla). O handler do `frmPastas` escondia o campo e punha o foco no "Nova pasta": o campo perde o foco, e o `on_exit` dele (handler do mesmo form) dispara no meio do handler da tecla.
+- O form está ocupado: o `with_form` guarda o `on_exit` para depois e, como há uma pergunta em andamento (`asking()`), chama o `defer_question`. A pergunta adiada é a da tecla, e não a do `on_exit`: o `ask` devolve `Deferred`, e o `handled` que o handler respondeu se perde. A resposta passa a ser a do `on_exit` (vazia) quando ele roda: a tecla segue o caminho, ninguém a trata, e o Esc vai ao `cancel_button` (o X do painel).
+- **Contorno:** o `edtNovaPasta_key_down` só responde e deixa o resto para depois do handler (`ui.poster().post` com o `terminar_a_criacao`). O campo da linha (o "Renomear") não tem o problema: os handlers dele são closures (`ui.on`), que não passam pelo `with_form`.
+- **Pronto quando:** o `with_form` só adia a pergunta quando o evento guardado é o da pergunta (o `question_is_for(sender, evento)` já existe; falta o nome do evento no `with_form`), e um evento comum guardado no meio de uma pergunta não toca nela. Com o teste: o `on_key_down` que muda o foco dentro do form responde `handled`, e a tecla para.
+
+### IR-47 · P2 · O `Popover` fechado volta a aparecer 🆕 (TODO 3.21, 2026-11-14)
+Achado na 3.21 (registro `2026-11-14-01`), no menu da pasta: depois do "Renomear", o menu reabria sozinho.
+- O `Popover::popup` põe o menu na raiz da janela e o prende ao alvo (`ui.follow`). O `close` e o `hide` (o clique fora, o Esc) só escondem: o `follow` continua.
+- No próximo layout, o `place_followers` reposiciona os presos e põe neles `set_visible(shown)`, a visibilidade do alvo (o `shown_rect`, que olha os pais e não o próprio alvo). O menu fechado aparece de novo junto do "⋯".
+- Os outros que usam o `follow` (a lista do `ComboBox`, o calendário, a cor) liberam a janela ao fechar e não têm o problema.
+- **Contorno:** o menu fechado volta para dentro do form, escondido (`guardar_o_menu`, no fechar e no `on_close`); fora da raiz, o `place_followers` não o vê.
+- **Pronto quando:** o `close`/`hide` do `Popover` desliga o `follow` (ou o `place_followers` só mexe na posição dos que estão à mostra). Com o teste: abrir, fechar, refazer o layout, e o `is_open` continua falso. O app tira o `guardar_o_menu`.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -321,4 +338,4 @@ Achado na 3.20 (registro `2026-11-13-42`), na foto da bolha só de emojis.
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
-9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43, IR-44, IR-45.
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43, IR-44, IR-45, IR-46, IR-47.

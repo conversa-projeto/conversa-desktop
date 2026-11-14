@@ -40,7 +40,7 @@ use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
 use crate::generated::{Button, FrmChat, FrmChatComponents, FrmPrincipal, Icon, Label, Layout, Markdown, Panel};
 use crate::telas::Ponte;
-use crate::telas::{self, conversas, dados_do_grupo};
+use crate::telas::{self, conversas, dados_do_grupo, pastas};
 
 /// A bolha ocupa até esta fração da largura da linha (como o web).
 const LARGURA_DA_BOLHA: f32 = 0.75;
@@ -109,6 +109,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     if dados_do_grupo::ligacao::aberto(ui).is_some_and(|(_, grupo)| grupo != conversa_id) {
         dados_do_grupo::ligacao::fechar(ui);
     }
+    // Entre duas diretas o painel das pastas fica, com as da nova; fora da direta, fecha (3.21).
+    pastas::ligacao::acompanhar(ui, nucleo, conversa_id);
     let Some(principal) = FrmPrincipal::components(ui) else {
         return Err(aylis::tr("A conversa não abriu.").into());
     };
@@ -137,6 +139,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     });
     ui.extension::<ChatAberto>().0 = Some((form, conversa_id));
     conversas::ligacao::marcar_a_aberta(ui, Some(conversa_id));
+    // O painel das pastas que ficou aberto da direta de antes marca o botão do chat novo.
+    pastas::ligacao::marcar_o_botao(ui);
     ui.poster().post(focar_o_campo);
     Ok(form)
 }
@@ -1844,6 +1848,8 @@ fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
     c.btnChamadaVoz.set_visible(ui, cab.chamada_de_voz);
     c.btnChamadaVideo.set_visible(ui, cab.chamada_de_video);
     c.btnParticipantes.set_visible(ui, cab.grupo);
+    // As pastas só existem na direta (3.21).
+    c.btnPastas.set_visible(ui, !cab.grupo);
     mostrar_o_subtitulo(ui, &c, &cab);
     ui.invalidate();
 }
@@ -2021,4 +2027,16 @@ pub fn abrir_o_grupo(ui: &mut Ui, vm: &ChatViewModel) -> Result<(), aylis::Error
         return Ok(());
     };
     dados_do_grupo::ligacao::abrir(ui, &nucleo, vm.conversa_id()).map(drop)
+}
+
+/// O "Pastas de mensagens" do cabeçalho (do handler do form; 3.21): abre ou fecha o painel das
+/// pastas à direita. No grupo, nada (o botão nem aparece). O botão fica marcado com o painel
+/// aberto, depois do clique (o clique também muda a marca dele).
+pub fn alternar_as_pastas(ui: &mut Ui, vm: &ChatViewModel) -> Result<(), aylis::Error> {
+    let Some(nucleo) = crate::telas::nucleo(ui).filter(|_| !vm.grupo()) else {
+        return Ok(());
+    };
+    let resultado = pastas::ligacao::alternar(ui, &nucleo, vm.conversa_id());
+    ui.poster().post(pastas::ligacao::marcar_o_botao);
+    resultado
 }

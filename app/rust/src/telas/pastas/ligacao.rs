@@ -1,0 +1,561 @@
+//! O painel "Pastas" no form (`forms/pastas/pastas.json`): embutir o `frmPastas` à direita da
+//! conversa (o `lytConversa` da janela principal), um de cada vez, e mostrar nele o estado do
+//! [`super::PastasViewModel`]. Os handlers ficam no `src/forms/pastas/pastas.rs`.
+//!
+//! A lista é como as outras do app: as linhas são cópias do modelo desenhado dentro da
+//! `VirtualList`, e os componentes de uma linha são achados pelo nome dentro dela. O que a linha
+//! faz (o "⋯" ao passar o mouse, o campo do "Renomear") é ligado a cada preenchimento: a cópia
+//! não leva as closures do modelo.
+//!
+//! O menu da pasta é o `Popover` do form: ao abrir, ele vai para a raiz da janela, por cima de
+//! tudo. Fora do form, os cliques dele não chegam aos handlers do `frmPastas`; por isso são
+//! ligados pelo código, uma vez, ao abrir o painel. Fechado, ele volta para o form (IR-47), e
+//! fechar o painel libera o menu junto.
+
+use aylis::controls::{Edit as EditDoAylis, Popover, VirtualList};
+use aylis::prelude::*;
+use conversa_dados::Nucleo;
+use conversa_modelo::pasta::{CORES_PASTA, rgb_da_cor};
+
+use super::{
+    CargaDasPastas, EstadoDasPastas, EventoDasPastas, PastaNaTela, PastasViewModel, dica_da_compartilhada,
+    dica_da_linha, texto_da_exclusao, texto_do_compartilhar,
+};
+use crate::componentes::dialogos::{self, Confirmacao};
+use crate::componentes::estado::PainelDeEstado;
+use crate::generated::{Button, Edit, FrmPastas, FrmPastasComponents, FrmPrincipal, Icon, Label, Panel};
+use crate::telas::{Ponte, dados_do_grupo};
+
+/// O que fica no `Data` do form enquanto ele vive (cai com ele).
+pub(crate) struct Tela {
+    pub(crate) vm: PastasViewModel,
+    _ponte: Ponte,
+}
+
+/// O painel aberto e a conversa dele (no `Ui`, como o painel do grupo).
+#[derive(Default)]
+struct PainelAberto(Option<(ComponentId, i64)>);
+
+/// O que a pessoa está fazendo no painel aberto (no `Ui`: os handlers do form e as closures das
+/// linhas leem na hora, sem esperar o form). O `abrir` zera.
+#[derive(Default, Clone, Copy)]
+struct Interacao {
+    /// A pasta com o nome virando campo (o "Renomear").
+    renomeando: Option<i64>,
+    /// A pasta do menu aberto.
+    opcoes_de: Option<i64>,
+}
+
+/// O painel aberto agora, se houver: o form e a conversa dele.
+pub fn aberto(ui: &Ui) -> Option<(FrmPastasComponents, i64)> {
+    let (form, conversa_id) = ui.extension_ref::<PainelAberto>().and_then(|p| p.0)?;
+    let c = FrmPastas::components_of(ui, form)?;
+    Some((c, conversa_id))
+}
+
+/// O botão "Pastas de mensagens" do cabeçalho: abre o painel da direta, ou fecha o aberto.
+pub fn alternar(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<(), aylis::Error> {
+    if aberto(ui).is_some() {
+        fechar(ui);
+        return Ok(());
+    }
+    abrir(ui, nucleo, conversa_id).map(drop)
+}
+
+/// A conversa aberta mudou (o `abrir` do chat): entre duas diretas o painel fica, com as pastas da
+/// nova; fora da direta, fecha (web, o `usarConversa`).
+pub fn acompanhar(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) {
+    let Some((_, aberta)) = aberto(ui) else {
+        return;
+    };
+    if aberta == conversa_id {
+        return;
+    }
+    fechar(ui);
+    if super::e_direta(nucleo, conversa_id)
+        && let Err(erro) = abrir(ui, nucleo, conversa_id)
+    {
+        tracing::warn!("o painel das pastas não abriu: {erro}");
+    }
+}
+
+/// Abre o painel da direta `conversa_id` à direita da conversa. O da mesma conversa já aberto
+/// fica; o painel do grupo dá lugar a ele. Devolve o form do painel.
+pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<ComponentId, aylis::Error> {
+    if let Some((c, id)) = aberto(ui) {
+        if id == conversa_id {
+            return Ok(c.form.id);
+        }
+        fechar(ui);
+    }
+    dados_do_grupo::ligacao::fechar(ui);
+    let Some(principal) = FrmPrincipal::components(ui) else {
+        return Err(aylis::tr("O painel das pastas não abriu.").into());
+    };
+    let c = FrmPastas::create_in(ui, principal.lytConversa.id)?;
+    c.form.set_align(ui, "right");
+    let estado_da_lista = match PainelDeEstado::embutir(ui, c.pnlEstadoPastas.id) {
+        Ok(painel) => painel,
+        Err(erro) => {
+            ui.free(c.form.id);
+            return Err(erro);
+        }
+    };
+    ligar_o_menu(ui, c);
+    let vm = PastasViewModel::new(nucleo.clone(), conversa_id);
+    let form = c.form.id;
+    let mut ponte = Ponte::new(ui, form, nucleo.rt().clone());
+    ponte.estado(vm.estado(), move |ui, estado| mostrar(ui, c, estado_da_lista, estado));
+    ponte.eventos(vm.eventos(), ao_evento);
+    ui.with_form::<FrmPastas>(form, move |frm, _| {
+        frm.data.tela = Some(Tela { vm, _ponte: ponte });
+    });
+    ui.extension::<PainelAberto>().0 = Some((form, conversa_id));
+    *ui.extension::<Interacao>() = Interacao::default();
+    marcar_o_botao(ui);
+    Ok(form)
+}
+
+/// Fecha o painel aberto (o X, o botão do cabeçalho, outra conversa, o painel do grupo, o fim da
+/// sessão), com o menu dele. Fora de um handler do próprio painel: o X fecha pelo
+/// [`Poster`](aylis::core::Poster), depois do clique.
+pub fn fechar(ui: &mut Ui) {
+    if let Some((form, _)) = ui.extension::<PainelAberto>().0.take() {
+        if let Some(c) = FrmPastas::components_of(ui, form)
+            && ui.contains(c.popOpcoesPasta.id)
+        {
+            // Aberto, o menu mora na raiz da janela, fora do form.
+            ui.free(c.popOpcoesPasta.id);
+        }
+        if ui.contains(form) {
+            ui.free(form);
+        }
+    }
+    *ui.extension::<Interacao>() = Interacao::default();
+    marcar_o_botao(ui);
+}
+
+/// O botão do cabeçalho do chat fica marcado com o painel aberto (o fundo destacado do web).
+pub(crate) fn marcar_o_botao(ui: &mut Ui) {
+    let aberto = aberto(ui).is_some();
+    if let Some((chat, _)) = crate::telas::chat::ligacao::aberto(ui) {
+        chat.btnPastas.set_checked(ui, aberto);
+    }
+}
+
+fn interacao(ui: &Ui) -> Interacao {
+    ui.extension_ref::<Interacao>().copied().unwrap_or_default()
+}
+
+/// O estado do ViewModel na tela (a ponte chama, na thread da tela).
+fn mostrar(ui: &mut Ui, c: FrmPastasComponents, estado_da_lista: PainelDeEstado, estado: EstadoDasPastas) {
+    let com_lista = match &estado.carga {
+        CargaDasPastas::Carregando => {
+            estado_da_lista.carregando(ui, "");
+            false
+        }
+        CargaDasPastas::Erro(texto) => {
+            let form = c.form.id;
+            let tentar: crate::componentes::estado::TentarDeNovo = std::rc::Rc::new(move |ui: &mut Ui| {
+                ui.with_form::<FrmPastas>(form, |frm, _| {
+                    if let Some(tela) = &frm.data.tela {
+                        tela.vm.carregar();
+                    }
+                });
+            });
+            estado_da_lista.erro(ui, texto, Some(tentar));
+            false
+        }
+        CargaDasPastas::Pronta => {
+            estado_da_lista.esconder(ui);
+            true
+        }
+    };
+    c.pnlEstadoPastas.set_visible(ui, !com_lista);
+    c.lstPastas.set_visible(ui, com_lista);
+    mostrar_o_vazio(ui, &c, com_lista && estado.pastas.is_empty());
+    // O menu da pasta que sumiu (excluída aqui ou no outro aparelho) fecha.
+    if let Some(id) = interacao(ui).opcoes_de
+        && !estado.pastas.iter().any(|p| p.id == id)
+    {
+        Popover::close(ui, c.popOpcoesPasta.id);
+    }
+    let quantas = i64::try_from(estado.pastas.len()).unwrap_or(i64::MAX);
+    let EstadoDasPastas {
+        pastas, outra_pessoa, ..
+    } = estado;
+    ui.with_form::<FrmPastas>(c.form.id, move |frm, _| {
+        frm.data.pastas = pastas;
+        frm.data.outra_pessoa = outra_pessoa;
+    });
+    c.lstPastas.set_item_count(ui, quantas);
+    VirtualList::refresh(ui, c.lstPastas.id);
+    ui.invalidate();
+}
+
+/// O texto da lista vazia, sem o campo da pasta nova à mostra (web).
+fn mostrar_o_vazio(ui: &mut Ui, c: &FrmPastasComponents, vazia: bool) {
+    c.lblVazio.set_visible(ui, vazia && !c.edtNovaPasta.visible(ui));
+}
+
+/// O que acontece uma vez: o pedido recusado vira o aviso com o título da ação e o texto do
+/// servidor (o `avisarErro` do web).
+fn ao_evento(ui: &mut Ui, evento: EventoDasPastas) {
+    let EventoDasPastas::Erro { titulo, mensagem } = evento;
+    if let Err(erro) = dialogos::avisar(ui, titulo, mensagem, |_| {}) {
+        tracing::warn!("o aviso das pastas não abriu: {erro}");
+    }
+}
+
+// --- Criar ---
+
+/// O "+" (do handler): o campo do nome no topo, vazio e com o foco.
+pub(crate) fn comecar_a_criar(ui: &mut Ui, c: &FrmPastasComponents) {
+    c.edtNovaPasta.set_text(ui, "");
+    c.edtNovaPasta.set_visible(ui, true);
+    c.lblVazio.set_visible(ui, false);
+    ui.set_focus(c.edtNovaPasta.id);
+}
+
+/// O Enter, ou o foco que saiu do campo: cria com o nome, se houver (o vazio não cria). O campo
+/// some antes, para a saída do foco não criar de novo. `vazia`: a lista não tem pasta (o texto
+/// dela volta).
+pub(crate) fn confirmar_a_criacao(ui: &mut Ui, c: &FrmPastasComponents, vm: &PastasViewModel, vazia: bool) {
+    if !c.edtNovaPasta.visible(ui) {
+        return;
+    }
+    let nome = c.edtNovaPasta.text(ui);
+    esconder_o_campo_novo(ui, c, vazia);
+    vm.criar(&nome);
+}
+
+/// O Enter (`criar`) ou o Esc no nome da pasta nova, depois do handler da tecla (veja o
+/// `edtNovaPasta_key_down`): o campo some, a pasta vai (no Enter, com nome), e o foco volta ao
+/// "Nova pasta".
+pub(crate) fn terminar_a_criacao(ui: &mut Ui, form: ComponentId, criar: bool) {
+    let Some(c) = FrmPastas::components_of(ui, form) else {
+        return;
+    };
+    if !c.edtNovaPasta.visible(ui) {
+        return;
+    }
+    let vazia = ui
+        .form_instance::<FrmPastas>(form)
+        .is_none_or(|frm| frm.data.pastas.is_empty());
+    let nome = c.edtNovaPasta.text(ui);
+    // Escondido, o campo perde o foco, e a saída dele (o `on_exit`) já não cria.
+    esconder_o_campo_novo(ui, &c, vazia);
+    if criar {
+        com_o_vm(ui, form, move |vm| vm.criar(&nome));
+    }
+    ui.set_focus(c.btnNovaPasta.id);
+}
+
+fn esconder_o_campo_novo(ui: &mut Ui, c: &FrmPastasComponents, vazia: bool) {
+    c.edtNovaPasta.set_visible(ui, false);
+    mostrar_o_vazio(ui, c, vazia && c.lstPastas.visible(ui));
+}
+
+// --- A linha ---
+
+/// Os componentes de uma cópia da linha.
+#[derive(Clone, Copy)]
+struct Linha {
+    pasta: Panel,
+    icone: Icon,
+    nome: Label,
+    campo: Edit,
+    compartilhada: Icon,
+    quantidade: Label,
+    opcoes: Button,
+}
+
+impl Linha {
+    fn de(ui: &Ui, linha: ComponentId) -> Option<Self> {
+        Some(Self {
+            pasta: Panel {
+                id: ui.find_in(linha, "pnlPasta")?,
+            },
+            icone: Icon {
+                id: ui.find_in(linha, "icnPasta")?,
+            },
+            nome: Label {
+                id: ui.find_in(linha, "lblNomePasta")?,
+            },
+            campo: Edit {
+                id: ui.find_in(linha, "edtRenomearPasta")?,
+            },
+            compartilhada: Icon {
+                id: ui.find_in(linha, "icnCompartilhada")?,
+            },
+            quantidade: Label {
+                id: ui.find_in(linha, "lblQuantidade")?,
+            },
+            opcoes: Button {
+                id: ui.find_in(linha, "btnOpcoesPasta")?,
+            },
+        })
+    }
+}
+
+/// Preenche a linha: o ícone na cor da pasta (sem cor, a principal do tema), o nome, as pessoas
+/// da compartilhada e o número. Na minha, o "⋯" aparece no lugar do número ao passar o mouse.
+pub(crate) fn preencher_pasta(
+    ui: &mut Ui,
+    form: ComponentId,
+    linha: ComponentId,
+    pasta: &PastaNaTela,
+    outra_pessoa: &str,
+) {
+    let Some(l) = Linha::de(ui, linha) else {
+        tracing::warn!("a linha da pasta não tem os componentes do modelo");
+        return;
+    };
+    // A cor é dado do servidor; a que não for `#rrggbb` vale a do tema (doc 01 §10.17).
+    let cor = if rgb_da_cor(&pasta.cor).is_some() {
+        pasta.cor.clone()
+    } else {
+        "primaria".to_owned()
+    };
+    l.icone.set_color(ui, cor);
+    l.nome.set_text(ui, pasta.nome.as_str());
+    l.pasta.set_hint(ui, dica_da_linha(pasta, outra_pessoa));
+    l.compartilhada.set_visible(ui, pasta.compartilhada);
+    l.compartilhada.set_hint(ui, dica_da_compartilhada(pasta, outra_pessoa));
+    l.quantidade.set_text(ui, pasta.mensagens.to_string());
+    let renomeando = interacao(ui).renomeando == Some(pasta.id);
+    l.campo.set_visible(ui, renomeando);
+    l.nome.set_visible(ui, !renomeando);
+    mostrar_as_opcoes_da_linha(ui, form, &l, pasta.id, pasta.minha);
+
+    let (id, minha) = (pasta.id, pasta.minha);
+    // O ponteiro é de um controle só: o "⋯" fica com ele na linha, no "⋯" e no ícone de pessoas
+    // (que tem dica e por isso recebe o ponteiro; o resto da linha passa para a linha).
+    for alvo in [l.pasta.id, l.opcoes.id, l.compartilhada.id] {
+        for evento in ["on_pointer_enter", "on_pointer_leave"] {
+            ui.on(alvo, evento, move |ui, _, _| {
+                mostrar_as_opcoes_da_linha(ui, form, &l, id, minha);
+            });
+        }
+    }
+    ui.on(l.opcoes.id, "on_click", move |ui, _, _| {
+        abrir_o_menu(ui, form, id, l.opcoes.id);
+    });
+    ui.on(l.campo.id, "on_key_down", move |ui, _, args| {
+        let EventArgs::Key(tecla) = args else {
+            return;
+        };
+        match tecla.key {
+            Key::Enter if !tecla.repeat => {
+                confirmar_o_nome(ui, form, id, l);
+                ui.reply("handled", true);
+            }
+            // O Esc cancela só o nome: o painel fica (o X é o `cancel_button` do form).
+            Key::Escape => {
+                parar_de_renomear(ui, form, id, l);
+                ui.set_focus(l.pasta.id);
+                ui.reply("handled", true);
+            }
+            _ => {}
+        }
+    });
+    ui.on(l.campo.id, "on_exit", move |ui, _, _| confirmar_o_nome(ui, form, id, l));
+}
+
+/// O "⋯" da minha pasta: à mostra com o ponteiro na linha (ou nele) e com o menu dela aberto; o
+/// número fica no lugar dele no resto do tempo (web, o `group-hover`).
+fn mostrar_as_opcoes_da_linha(ui: &mut Ui, form: ComponentId, l: &Linha, id: i64, minha: bool) {
+    let janela = ui.root_of(form);
+    let sob = ui.hovered(janela);
+    let estado = interacao(ui);
+    let mostrar = minha
+        && estado.renomeando != Some(id)
+        && (sob.is_some_and(|sob| [l.pasta.id, l.opcoes.id, l.compartilhada.id].contains(&sob))
+            || estado.opcoes_de == Some(id));
+    l.opcoes.set_visible(ui, mostrar);
+    l.quantidade.set_visible(ui, !mostrar);
+}
+
+// --- O menu da pasta ---
+
+/// Liga os itens do menu, uma vez por painel (veja o começo do módulo): cada um age sobre a pasta
+/// do menu aberto.
+fn ligar_o_menu(ui: &mut Ui, c: FrmPastasComponents) {
+    let form = c.form.id;
+    ui.on(c.btnRenomearPasta.id, "on_click", move |ui, _, _| {
+        if let Some(id) = fechar_o_menu(ui, c) {
+            comecar_a_renomear(ui, form, id);
+        }
+    });
+    ui.on(c.pnlCompartilharPasta.id, "on_click", move |ui, _, _| {
+        if let Some(id) = fechar_o_menu(ui, c) {
+            com_o_vm(ui, form, move |vm| vm.alternar_compartilhada(id));
+        }
+    });
+    ui.on(c.btnExcluirPasta.id, "on_click", move |ui, _, _| {
+        if let Some(id) = fechar_o_menu(ui, c) {
+            confirmar_a_exclusao(ui, form, id);
+        }
+    });
+    for (indice, bolinha) in bolinhas(&c).into_iter().enumerate() {
+        let cor = CORES_PASTA[indice];
+        if !cor.is_empty() {
+            // As cores do web (dado, não tema: `docs/design/cores.md`); a primeira é a do tema.
+            bolinha.set_fill(ui, cor);
+        }
+        bolinha.set_cursor(ui, "pointer");
+        ui.on(bolinha.id, "on_click", move |ui, _, _| {
+            if let Some(id) = fechar_o_menu(ui, c) {
+                com_o_vm(ui, form, move |vm| vm.mudar_a_cor(id, cor));
+            }
+        });
+    }
+    // Fechou (o item, o clique fora, o Esc): o menu volta para o form, e o "⋯" da linha volta ao
+    // normal.
+    ui.on(c.popOpcoesPasta.id, "on_close", move |ui, _, _| {
+        guardar_o_menu(ui, c);
+        ui.extension::<Interacao>().opcoes_de = None;
+        VirtualList::refresh(ui, c.lstPastas.id);
+    });
+}
+
+fn bolinhas(c: &FrmPastasComponents) -> [Panel; 8] {
+    [
+        c.pnlCor0, c.pnlCor1, c.pnlCor2, c.pnlCor3, c.pnlCor4, c.pnlCor5, c.pnlCor6, c.pnlCor7,
+    ]
+}
+
+/// O "⋯" da linha: o menu da pasta embaixo dele, com o item de compartilhar da pasta e o anel na
+/// cor atual.
+fn abrir_o_menu(ui: &mut Ui, form: ComponentId, pasta_id: i64, ancora: ComponentId) {
+    let Some(c) = FrmPastas::components_of(ui, form) else {
+        return;
+    };
+    let Some((pasta, outra_pessoa)) = ui.form_instance::<FrmPastas>(form).and_then(|frm| {
+        let pasta = frm.data.pastas.iter().find(|p| p.id == pasta_id)?.clone();
+        Some((pasta, frm.data.outra_pessoa.clone()))
+    }) else {
+        return;
+    };
+    if !pasta.minha {
+        return;
+    }
+    // O texto leva o nome da outra pessoa e pode não caber: corta com reticências, e a dica tem
+    // ele inteiro.
+    let compartilhar = texto_do_compartilhar(&pasta, &outra_pessoa);
+    c.lblCompartilharPasta.set_text(ui, compartilhar.as_str());
+    c.pnlCompartilharPasta.set_hint(ui, compartilhar);
+    for (indice, bolinha) in bolinhas(&c).into_iter().enumerate() {
+        let atual = CORES_PASTA[indice] == pasta.cor;
+        bolinha.set_stroke(ui, "texto_secundario");
+        bolinha.set_stroke_width(ui, if atual { 2.0 } else { 0.0 });
+    }
+    ui.extension::<Interacao>().opcoes_de = Some(pasta_id);
+    if let Err(erro) = Popover::popup(ui, c.popOpcoesPasta.id, ancora) {
+        tracing::warn!("o menu da pasta não abriu: {erro}");
+        ui.extension::<Interacao>().opcoes_de = None;
+    }
+}
+
+/// Fecha o menu e devolve a pasta dele.
+fn fechar_o_menu(ui: &mut Ui, c: FrmPastasComponents) -> Option<i64> {
+    let id = interacao(ui).opcoes_de;
+    Popover::close(ui, c.popOpcoesPasta.id);
+    guardar_o_menu(ui, c);
+    ui.extension::<Interacao>().opcoes_de = None;
+    id
+}
+
+/// O menu fechado volta para dentro do form, escondido: na raiz da janela, ele continua preso ao
+/// "⋯" que o abriu, e o próximo layout o mostraria de novo (IR-47).
+fn guardar_o_menu(ui: &mut Ui, c: FrmPastasComponents) {
+    let menu = c.popOpcoesPasta;
+    if ui.parent(menu.id) != Some(c.form.id)
+        && let Err(erro) = ui.set_parent(menu.id, Some(c.form.id))
+    {
+        tracing::warn!("o menu da pasta não voltou ao painel: {erro}");
+    }
+    menu.set_visible(ui, false);
+}
+
+/// Chama o ViewModel do painel (pelo form, que pode estar ocupado: aí vai depois).
+fn com_o_vm(ui: &mut Ui, form: ComponentId, agir: impl FnOnce(&PastasViewModel) + 'static) {
+    ui.with_form::<FrmPastas>(form, move |frm, _| {
+        if let Some(tela) = &frm.data.tela {
+            agir(&tela.vm);
+        }
+    });
+}
+
+// --- Renomear ---
+
+/// O "Renomear": o nome da linha vira um campo, com o nome todo selecionado (web).
+fn comecar_a_renomear(ui: &mut Ui, form: ComponentId, pasta_id: i64) {
+    let Some(c) = FrmPastas::components_of(ui, form) else {
+        return;
+    };
+    let Some((indice, nome)) = ui.form_instance::<FrmPastas>(form).and_then(|frm| {
+        let indice = frm.data.pastas.iter().position(|p| p.id == pasta_id)?;
+        Some((indice, frm.data.pastas[indice].nome.clone()))
+    }) else {
+        return;
+    };
+    ui.extension::<Interacao>().renomeando = Some(pasta_id);
+    VirtualList::scroll_to(ui, c.lstPastas.id, indice);
+    let Some(l) = VirtualList::item(ui, c.lstPastas.id, indice).and_then(|linha| Linha::de(ui, linha)) else {
+        ui.extension::<Interacao>().renomeando = None;
+        return;
+    };
+    l.campo.set_text(ui, nome);
+    l.campo.set_visible(ui, true);
+    l.nome.set_visible(ui, false);
+    l.opcoes.set_visible(ui, false);
+    l.quantidade.set_visible(ui, true);
+    ui.set_focus(l.campo.id);
+    if let Some(campo) = ui.get_mut::<EditDoAylis>(l.campo.id) {
+        campo.select_all();
+    }
+}
+
+/// O Enter, ou o foco que saiu do campo: o nome novo vai (o vazio e o mesmo não mudam nada). O
+/// campo some antes, para a saída do foco não pedir de novo.
+fn confirmar_o_nome(ui: &mut Ui, form: ComponentId, pasta_id: i64, l: Linha) {
+    if interacao(ui).renomeando != Some(pasta_id) {
+        return;
+    }
+    let nome = l.campo.text(ui);
+    parar_de_renomear(ui, form, pasta_id, l);
+    com_o_vm(ui, form, move |vm| vm.renomear(pasta_id, &nome));
+}
+
+fn parar_de_renomear(ui: &mut Ui, form: ComponentId, pasta_id: i64, l: Linha) {
+    ui.extension::<Interacao>().renomeando = None;
+    l.campo.set_visible(ui, false);
+    l.nome.set_visible(ui, true);
+    // O ponteiro pode ter ficado na linha (sem entrar de novo, ela não avisa): o "⋯" volta. Só a
+    // minha se renomeia.
+    mostrar_as_opcoes_da_linha(ui, form, &l, pasta_id, true);
+}
+
+// --- Excluir ---
+
+/// O "Excluir": a confirmação de perigo do web, e só então o pedido.
+fn confirmar_a_exclusao(ui: &mut Ui, form: ComponentId, pasta_id: i64) {
+    let Some((pasta, outra_pessoa)) = ui.form_instance::<FrmPastas>(form).and_then(|frm| {
+        let pasta = frm.data.pastas.iter().find(|p| p.id == pasta_id)?.clone();
+        Some((pasta, frm.data.outra_pessoa.clone()))
+    }) else {
+        return;
+    };
+    let confirmacao = Confirmacao::new(aylis::tr("Excluir pasta"), texto_da_exclusao(&pasta, &outra_pessoa))
+        .confirmar_com(aylis::tr("Excluir"))
+        .perigosa();
+    let resultado = dialogos::confirmar(ui, confirmacao, move |ui, sim| {
+        if sim {
+            com_o_vm(ui, form, move |vm| vm.excluir(pasta_id));
+        }
+    });
+    if let Err(erro) = resultado {
+        tracing::warn!("a confirmação da exclusão não abriu: {erro}");
+    }
+}

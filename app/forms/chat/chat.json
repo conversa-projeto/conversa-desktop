@@ -32,6 +32,21 @@
           },
           {
             "class": "Button",
+            "name": "btnPastas",
+            "text": "",
+            "icon": "fluent:folder",
+            "icon_size": 16,
+            "hint": "Pastas de mensagens",
+            "width": 32,
+            "align": "right",
+            "margins": [4, 4, 0, 4],
+            "style": "acao_do_chat",
+            "checkable": true,
+            "visible": false,
+            "on_click": "btnPastas_click"
+          },
+          {
+            "class": "Button",
             "name": "btnParticipantes",
             "text": "",
             "icon": "fluent:people",

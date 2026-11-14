@@ -9,12 +9,12 @@
 use serde::de::{DeserializeOwned, IgnoredAny};
 
 use crate::dto::{
-    AlterarConversaRequisicao, AlterarDispositivoRequisicao, ArquivadaResposta, ArquivarRequisicao, CadastroDto,
-    CadastroRequisicao, ChamadaPendenteDto, ContatoDto, ConversaCriadaDto, ConversaDto, CriarConversaRequisicao,
-    DispositivoDto, EnviarMensagemRequisicao, FixadasDto, IdDto, IdsDto, IncluirMembroRequisicao, LoginRequisicao,
-    LoginResposta, MarcarStatusRequisicao, MembroDto, MensagemCriadaDto, MensagemDto, NovaMensagemDto,
-    PresencaContatoDto, QuantidadeDto, RecursosDto, RespostasVistasDto, StatusMensagemDto, SucessoDto, UsuarioDto,
-    VinculoConversaDto, VisualizarPostagemRequisicao,
+    AlterarConversaRequisicao, AlterarDispositivoRequisicao, AlterarPastaRequisicao, ArquivadaResposta,
+    ArquivarRequisicao, CadastroDto, CadastroRequisicao, ChamadaPendenteDto, ContatoDto, ConversaCriadaDto,
+    ConversaDto, CriarConversaRequisicao, CriarPastaRequisicao, DispositivoDto, EnviarMensagemRequisicao, FixadasDto,
+    IdDto, IdsDto, IncluirMembroRequisicao, LoginRequisicao, LoginResposta, MarcarStatusRequisicao, MembroDto,
+    MensagemCriadaDto, MensagemDto, NovaMensagemDto, PastaDto, PresencaContatoDto, QuantidadeDto, RecursosDto,
+    RespostasVistasDto, StatusMensagemDto, SucessoDto, UsuarioDto, VinculoConversaDto, VisualizarPostagemRequisicao,
 };
 use crate::erro::{ErroApi, Rota};
 use crate::http::{ClienteHttp, FalhaHttp, Method, Requisicao};
@@ -301,6 +301,39 @@ impl ConversaApi {
     pub async fn atividades_novas(&self) -> Result<QuantidadeDto, ErroApi> {
         self.json(Rota::Autenticada, Ok(Requisicao::api(Method::GET, "atividades/novas")))
             .await
+    }
+
+    // --- Pastas de mensagens (doc 01 §10.17) ---
+
+    /// `GET /pastas?conversa=` (§10.17): as minhas pastas da conversa e as compartilhadas pela
+    /// outra pessoa, por `lower(nome), id`, sem paginação. Em grupo, `[]`; quem não é membro
+    /// recebe 403. O `mensagens` de cada uma conta também as ocultas (S31, pegadinha 90).
+    pub async fn pastas(&self, conversa_id: i64) -> Result<Vec<PastaDto>, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "pastas").consulta("conversa", conversa_id);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
+    /// `PUT /pasta` (§10.17): cria a pasta, com `mensagens: 0`. Só na direta (400), com o nome
+    /// de 1 a 60 caracteres depois do `trim` (400) e até 50 pastas minhas na conversa (400). O
+    /// WS 67 sai ao dono e, se compartilhada, também à outra pessoa.
+    pub async fn criar_pasta(&self, corpo: &CriarPastaRequisicao) -> Result<PastaDto, ErroApi> {
+        self.json(Rota::Autenticada, Requisicao::api(Method::PUT, "pasta").json(corpo))
+            .await
+    }
+
+    /// `PATCH /pasta` (§10.17): só o que vem muda (`cor: ""` tira a cor). Só o dono (403 "Só
+    /// quem criou a pasta pode mudá-la."); a que não enxergo, 404. Volta a pasta com a contagem
+    /// de agora, e o WS 67 sai (aos dois, se era ou ficou compartilhada).
+    pub async fn alterar_pasta(&self, corpo: &AlterarPastaRequisicao) -> Result<PastaDto, ErroApi> {
+        self.json(Rota::Autenticada, Requisicao::api(Method::PATCH, "pasta").json(corpo))
+            .await
+    }
+
+    /// `DELETE /pasta?id=` (§10.17): apaga a pasta e os vínculos (as mensagens ficam). Só o dono;
+    /// a resposta é `{id}`, e o WS 67 sai.
+    pub async fn excluir_pasta(&self, pasta_id: i64) -> Result<IdDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::DELETE, "pasta").consulta("id", pasta_id);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
     }
 
     // --- Sistema (doc 01 §13) ---

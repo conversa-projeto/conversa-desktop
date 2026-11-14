@@ -39,6 +39,7 @@ use crate::atividades::AtividadesRepositorio;
 use crate::contatos::ContatosRepositorio;
 use crate::mapeadores::{conversa_para_entidade, mensagem_para_entidade};
 use crate::no_banco::{Gravacao, no_banco, no_banco_da_conta};
+use crate::pastas::PastasRepositorio;
 use crate::presenca::PresencaRepositorio;
 use crate::uso::UsoDoApp;
 use crate::{Estado, Eventos};
@@ -102,6 +103,8 @@ struct Interno {
     presenca: PresencaRepositorio,
     contatos: ContatosRepositorio,
     atividades: AtividadesRepositorio,
+    /// As pastas das conversas diretas já lidas (3.21): o WS 67 e a ressincronização releem.
+    pastas: PastasRepositorio,
     config: ConfigSincronizacao,
     /// Uma sincronização de mensagens por vez (a completa, a do WS 2 e a do WS 3: S3, S47).
     trava: tokio::sync::Mutex<()>,
@@ -164,6 +167,7 @@ impl SyncManager {
                 ),
                 contatos: ContatosRepositorio::new(api.clone(), Arc::clone(&banco), Arc::clone(&usuario)),
                 atividades: AtividadesRepositorio::new(api.clone()),
+                pastas: PastasRepositorio::new(api.clone()),
                 rt,
                 api,
                 tempo_real,
@@ -210,6 +214,11 @@ impl SyncManager {
     /// O contador da aba Atividades (8.1).
     pub fn atividades(&self) -> &AtividadesRepositorio {
         &self.interno.atividades
+    }
+
+    /// As pastas de mensagens das conversas diretas (3.21).
+    pub fn pastas(&self) -> &PastasRepositorio {
+        &self.interno.pastas
     }
 
     /// As chamadas tocando para o usuário, a cada sincronização (avisa mesmo quando a lista é a
@@ -349,6 +358,7 @@ impl SyncManager {
             self.interno.atividades.atualizar_novas(),
             self.sincronizar_chamadas_pendentes(),
             self.interno.contatos.atualizar(),
+            self.interno.pastas.recarregar_lidas(),
         );
         tracing::info!(ms = inicio.elapsed().as_millis() as u64, "sincronização completa");
     }
@@ -398,6 +408,7 @@ impl SyncManager {
     /// Fim da sessão: zera o que fica só na memória (o banco é limpo à parte).
     pub fn limpar(&self) {
         self.interno.atividades.limpar();
+        self.interno.pastas.limpar();
         self.interno.presenca.limpar();
         self.interno.chamadas_pendentes.definir(None);
         trava(&self.interno.fora_do_fluxo).clear();
@@ -684,7 +695,14 @@ impl SyncManager {
                 conversa_id,
                 usuario_id,
             } => self.interno.presenca.marcar(true, conversa_id, usuario_id),
-            // 62 (enquetes) e 67 (pastas) entram com a Etapa 7; os de chamada, com a Etapa 6.
+            // 67: mexeram numa pasta da conversa (3.21). Relê a lista inteira, sem aplicar o que o
+            // aviso diz (S32); as marcas das bolhas são da 3.22.
+            EventoSocket::PastasAtualizadas { conversa_id, .. } => {
+                self.interno
+                    .rt
+                    .spawn(async move { sync.interno.pastas.ao_aviso(conversa_id).await });
+            }
+            // 62 (enquetes) entra com a Etapa 7; os de chamada, com a Etapa 6.
             _ => {}
         }
     }

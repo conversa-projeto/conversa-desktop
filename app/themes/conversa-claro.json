@@ -159,7 +159,8 @@
       "shadow": "none",
       "padding": [0, 0],
       "hover": { "fill": "item_pressionado", "text": "texto_titulo" },
-      "pressed": { "fill": "item_pressionado", "text": "texto_titulo" }
+      "pressed": { "fill": "item_pressionado", "text": "texto_titulo" },
+      "checked": { "fill": "item_pressionado", "text": "texto_titulo" }
     },
     "Button.pilula": {
       "fill": "transparent",
@@ -219,6 +220,50 @@
       "hover": { "text": "primaria", "border": ["primaria", 1] },
       "pressed": { "fill": "item_pressionado", "text": "primaria", "border": ["primaria", 1] },
       "checked": { "text": "primaria", "border": ["primaria", 1] }
+    },
+    "Panel.linha_pasta": {
+      "fill": "transparent",
+      "border": ["transparent", 0],
+      "radius": 6,
+      "shadow": "none",
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" },
+      "focused": { "border": ["primaria", 2] }
+    },
+    "Panel.cor_pasta": {
+      "fill": "primaria",
+      "border": ["transparent", 0],
+      "radius": 8,
+      "shadow": "none"
+    },
+    "Button.item_menu": {
+      "fill": "transparent",
+      "text": "texto_primario",
+      "border": ["transparent", 0],
+      "radius": 0,
+      "shadow": "none",
+      "padding": [12, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
+    },
+    "Button.item_menu_perigo": {
+      "fill": "transparent",
+      "text": "erro",
+      "border": ["transparent", 0],
+      "radius": 0,
+      "shadow": "none",
+      "padding": [12, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
+    },
+    "Panel.item_menu": {
+      "fill": "transparent",
+      "border": ["transparent", 0],
+      "radius": 0,
+      "shadow": "none",
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" },
+      "focused": { "border": ["primaria", 2] }
     }
   }
 }

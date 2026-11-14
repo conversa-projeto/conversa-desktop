@@ -1,0 +1,279 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmPastas",
+    "width": 208,
+    "height": 600,
+    "fill": "superficie",
+    "children": [
+      {
+        "class": "Panel",
+        "name": "pnlDivisorPainel",
+        "width": 1,
+        "align": "left",
+        "fill": "divisor_lista",
+        "stroke_width": 0,
+        "radius": 0
+      },
+      {
+        "class": "Layout",
+        "name": "lytCabecalho",
+        "height": 44,
+        "align": "top",
+        "padding": [12, 8, 4, 8],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFechar",
+            "text": "",
+            "icon": "close",
+            "icon_size": 16,
+            "hint": "Fechar",
+            "width": 28,
+            "align": "right",
+            "style": "mais_opcoes",
+            "cancel_button": true,
+            "on_click": "btnFechar_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnNovaPasta",
+            "text": "",
+            "icon": "plus",
+            "icon_size": 16,
+            "hint": "Nova pasta",
+            "width": 28,
+            "align": "right",
+            "margins": [0, 0, 2, 0],
+            "style": "mais_opcoes",
+            "on_click": "btnNovaPasta_click"
+          },
+          {
+            "class": "Label",
+            "name": "lblTitulo",
+            "text": "Pastas",
+            "align": "client",
+            "v_align": "center",
+            "font_size": 14,
+            "bold": true,
+            "text_color": "texto_titulo",
+            "trimming": "character",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlDivisorCabecalho",
+        "height": 1,
+        "align": "top",
+        "fill": "divisor",
+        "stroke_width": 0,
+        "radius": 0
+      },
+      {
+        "class": "Edit",
+        "name": "edtNovaPasta",
+        "placeholder": "Nome da pasta",
+        "max_length": 60,
+        "height": 30,
+        "align": "top",
+        "margins": [8, 8, 8, 2],
+        "visible": false,
+        "on_key_down": "edtNovaPasta_key_down",
+        "on_exit": "edtNovaPasta_exit"
+      },
+      {
+        "class": "Label",
+        "name": "lblVazio",
+        "text": "Crie pastas para guardar mensagens por assunto. Arraste ao lado das mensagens para selecioná-las e solte-as numa pasta.",
+        "align": "top",
+        "auto_size": true,
+        "wrap": true,
+        "margins": [14, 12, 14, 12],
+        "font_size": 12,
+        "line_height": 1.5,
+        "text_color": "texto_secundario",
+        "visible": false,
+        "hit_test": false
+      },
+      {
+        "class": "Panel",
+        "name": "pnlEstadoPastas",
+        "align": "client",
+        "fill": "transparent",
+        "stroke_width": 0,
+        "radius": 0,
+        "visible": false
+      },
+      {
+        "class": "VirtualList",
+        "name": "lstPastas",
+        "align": "client",
+        "margins": [6, 6, 6, 6],
+        "item_height": 34,
+        "on_bind": "lstPastas_bind",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlLinhaPasta",
+            "width": 195,
+            "height": 34,
+            "fill": "transparent",
+            "stroke_width": 0,
+            "radius": 0,
+            "padding": [0, 1, 0, 1],
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlPasta",
+                "align": "client",
+                "style": "linha_pasta",
+                "padding": [8, 0, 4, 0],
+                "can_focus": true,
+                "tab_stop": true,
+                "children": [
+                  {
+                    "class": "Icon",
+                    "name": "icnPasta",
+                    "icon": "fluent:folder-fill",
+                    "width": 16,
+                    "align": "left",
+                    "margins": [0, 8, 8, 8],
+                    "color": "primaria",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnOpcoesPasta",
+                    "text": "",
+                    "icon": "fluent:more-horizontal",
+                    "icon_size": 16,
+                    "hint": "Opções da pasta",
+                    "width": 24,
+                    "align": "right",
+                    "margins": [2, 4, 0, 4],
+                    "style": "mais_opcoes",
+                    "tab_stop": false,
+                    "visible": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblQuantidade",
+                    "text": "",
+                    "align": "right",
+                    "auto_size": true,
+                    "v_align": "center",
+                    "margins": [6, 0, 4, 0],
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Icon",
+                    "name": "icnCompartilhada",
+                    "icon": "fluent:people",
+                    "width": 14,
+                    "align": "right",
+                    "margins": [6, 9, 0, 9],
+                    "color": "texto_secundario",
+                    "visible": false
+                  },
+                  {
+                    "class": "Edit",
+                    "name": "edtRenomearPasta",
+                    "max_length": 60,
+                    "align": "client",
+                    "margins": [0, 3, 4, 3],
+                    "visible": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblNomePasta",
+                    "text": "",
+                    "align": "client",
+                    "v_align": "center",
+                    "font_size": 14,
+                    "trimming": "character",
+                    "text_color": "texto_primario",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Popover",
+        "name": "popOpcoesPasta",
+        "width": 200,
+        "height": 132,
+        "placement": "bottom",
+        "gap": 2,
+        "padding": [0, 4, 0, 4],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnRenomearPasta",
+            "text": "Renomear",
+            "height": 30,
+            "align": "top",
+            "h_align": "leading",
+            "style": "item_menu"
+          },
+          {
+            "class": "Panel",
+            "name": "pnlCompartilharPasta",
+            "height": 30,
+            "align": "top",
+            "style": "item_menu",
+            "can_focus": true,
+            "tab_stop": true,
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblCompartilharPasta",
+                "text": "",
+                "align": "client",
+                "v_align": "center",
+                "margins": [12, 0, 12, 0],
+                "font_size": 14,
+                "trimming": "character",
+                "text_color": "texto_primario",
+                "hit_test": false
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytCores",
+            "height": 32,
+            "align": "top",
+            "padding": [12, 8, 12, 8],
+            "children": [
+              { "class": "Panel", "name": "pnlCor0", "width": 16, "align": "left", "margins": [0, 0, 6, 0], "style": "cor_pasta", "hint": "Cor do tema" },
+              { "class": "Panel", "name": "pnlCor1", "width": 16, "align": "left", "margins": [0, 0, 6, 0], "style": "cor_pasta", "hint": "Cor" },
+              { "class": "Panel", "name": "pnlCor2", "width": 16, "align": "left", "margins": [0, 0, 6, 0], "style": "cor_pasta", "hint": "Cor" },
+              { "class": "Panel", "name": "pnlCor3", "width": 16, "align": "left", "margins": [0, 0, 6, 0], "style": "cor_pasta", "hint": "Cor" },
+              { "class": "Panel", "name": "pnlCor4", "width": 16, "align": "left", "margins": [0, 0, 6, 0], "style": "cor_pasta", "hint": "Cor" },
+              { "class": "Panel", "name": "pnlCor5", "width": 16, "align": "left", "margins": [0, 0, 6, 0], "style": "cor_pasta", "hint": "Cor" },
+              { "class": "Panel", "name": "pnlCor6", "width": 16, "align": "left", "margins": [0, 0, 6, 0], "style": "cor_pasta", "hint": "Cor" },
+              { "class": "Panel", "name": "pnlCor7", "width": 16, "align": "left", "margins": [0, 0, 0, 0], "style": "cor_pasta", "hint": "Cor" }
+            ]
+          },
+          {
+            "class": "Button",
+            "name": "btnExcluirPasta",
+            "text": "Excluir",
+            "height": 30,
+            "align": "top",
+            "h_align": "leading",
+            "style": "item_menu_perigo"
+          }
+        ]
+      }
+    ]
+  }
+}
