@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.5; FC-403; ANX-14; DSK-31 (o identificador validado); S45 e S4 (doc 08)
 - **Branch:** `lote/2026-11-14-c` (lote C da rodada de 2026-11-14, saída da `iron` em `285b183`)
-- **Commits:** (preencher)
+- **Commits:** `e280e0e`
 
 ## Contexto
 Para mostrar ou abrir um anexo, o app pede a URL assinada ao servidor e baixa o arquivo dela (doc 01 §8.3):
