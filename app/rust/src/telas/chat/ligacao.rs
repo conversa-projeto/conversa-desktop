@@ -802,7 +802,7 @@ fn preencher_o_arranjo(
 /// Preenche a linha do item `indice` com `mensagem` (o `on_bind` da `lstMensagens`): a bolha do
 /// lado de quem mandou, com o texto no `Markdown` (escapado: W1; [`super::markdown_da_bolha`]) e
 /// a largura do texto até [`LARGURA_DA_BOLHA`] da linha. A oculta (3.6) usa a bolha dela, com o
-/// conteúdo à mostra quando `revelada`; a chamada (3.7), a dela.
+/// conteúdo à mostra quando `revelada`; a chamada (3.7), a dela; a só de emojis (3.20), a dela.
 pub(crate) fn preencher_a_bolha(
     ui: &mut Ui,
     c: &FrmChatComponents,
@@ -816,22 +816,25 @@ pub(crate) fn preencher_a_bolha(
     let minha = mensagem.remetente_id == eu;
     let oculta = mensagem.oculta();
     let chamada = bolha_de_chamada(mensagem);
-    let texto = !oculta && chamada.is_none();
-    // Só a bolha do tipo e do lado da mensagem fica à mostra.
-    let paineis = [
-        (c.pnlBolhaOutro.id, !minha && texto),
-        (c.pnlBolhaPropria.id, minha && texto),
-        (c.pnlOcultaOutro.id, !minha && oculta),
-        (c.pnlOcultaPropria.id, minha && oculta),
-        (c.pnlChamadaOutro.id, !minha && chamada.is_some()),
-        (c.pnlChamadaPropria.id, minha && chamada.is_some()),
-        (c.pnlPostagem.id, false),
-    ];
+    let tipo = classificar_mensagem(mensagem);
+    let emoji = tipo == TipoExibicao::Emoji;
+    // Só a bolha do tipo e do lado da mensagem fica à mostra (o cartão da postagem também sai).
+    let (propria, outra) = if chamada.is_some() {
+        (c.pnlChamadaPropria.id, c.pnlChamadaOutro.id)
+    } else if oculta {
+        (c.pnlOcultaPropria.id, c.pnlOcultaOutro.id)
+    } else if emoji {
+        (c.pnlEmojiPropria.id, c.pnlEmojiOutro.id)
+    } else {
+        (c.pnlBolhaPropria.id, c.pnlBolhaOutro.id)
+    };
+    let escolhida = if minha { propria } else { outra };
     let mut bolha = None;
-    for (modelo, mostrar) in paineis {
+    for modelo in bolhas_da_linha(c).into_iter().chain([c.pnlPostagem.id]) {
         let Some(id) = parte(ui, modelo) else {
             return;
         };
+        let mostrar = modelo == escolhida;
         Panel { id }.set_visible(ui, mostrar);
         if mostrar {
             bolha = Some(Panel { id });
@@ -901,6 +904,11 @@ pub(crate) fn preencher_a_bolha(
         let conteudo = preencher_a_oculta(ui, &pecas, mensagem, revelada);
         // Fechada, a hora vai ao lado do "Mensagem oculta"; revelada, embaixo do conteúdo.
         por_a_hora(ui, pecas.hora, &hora, conteudo, !revelada, cabe)
+    } else if emoji {
+        let Some(pecas) = PecasDoEmoji::da_linha(ui, c, indice, minha) else {
+            return;
+        };
+        preencher_o_emoji(ui, &pecas, mensagem, &hora)
     } else {
         let (modelo, modelo_da_hora) = if minha {
             (c.mdTextoPropria.id, c.lblHoraPropria.id)
@@ -912,7 +920,7 @@ pub(crate) fn preencher_a_bolha(
         };
         let conteudo = preencher_o_texto(ui, Markdown { id }, &partes_da_bolha(mensagem));
         // O texto curto (uma linha, até 60) leva a hora ao lado (W `BolhaTextoCurto`, K `TextoCurto`).
-        let curta = classificar_mensagem(mensagem) == TipoExibicao::TextoCurto;
+        let curta = tipo == TipoExibicao::TextoCurto;
         por_a_hora(ui, Label { id: hora_id }, &hora, conteudo, curta, cabe)
     };
     let (minima, teto) = limites;
@@ -1107,6 +1115,60 @@ fn texto_do_detalhe(detalhe: &DetalheDaChamada) -> String {
 
 /// Põe as `partes` no `Markdown` `texto`, escapadas (W1), e devolve a largura da linha mais larga
 /// com o padding do texto.
+/// Os modelos das bolhas da linha, de todos os tipos e dos dois lados: a de texto, a só de
+/// emojis, a oculta e a de chamada. A bolha mostra só a sua; o cartão da postagem esconde todas.
+fn bolhas_da_linha(c: &FrmChatComponents) -> [ComponentId; 8] {
+    [
+        c.pnlBolhaOutro.id,
+        c.pnlBolhaPropria.id,
+        c.pnlEmojiOutro.id,
+        c.pnlEmojiPropria.id,
+        c.pnlOcultaOutro.id,
+        c.pnlOcultaPropria.id,
+        c.pnlChamadaOutro.id,
+        c.pnlChamadaPropria.id,
+    ]
+}
+
+/// As peças da bolha só de emojis de um lado, na linha de um item.
+struct PecasDoEmoji {
+    texto: Label,
+    /// A pílula atrás da hora, da cor da bolha do lado.
+    pilula: Panel,
+    hora: Label,
+}
+
+impl PecasDoEmoji {
+    fn da_linha(ui: &Ui, c: &FrmChatComponents, indice: usize, minha: bool) -> Option<Self> {
+        let lista = c.lstMensagens.id;
+        let parte = |modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
+        let modelos = if minha {
+            [c.lblEmojiPropria.id, c.pnlHoraEmojiPropria.id, c.lblHoraEmojiPropria.id]
+        } else {
+            [c.lblEmojiOutro.id, c.pnlHoraEmojiOutro.id, c.lblHoraEmojiOutro.id]
+        };
+        let [texto, pilula, hora] = modelos.map(parte);
+        Some(Self {
+            texto: Label { id: texto? },
+            pilula: Panel { id: pilula? },
+            hora: Label { id: hora? },
+        })
+    }
+}
+
+/// A bolha só de emojis (3.20, MSG-14; W `BolhaEmoji.vue`, K `BolhaEmoji`): o texto grande, sem
+/// fundo, e a hora embaixo, numa pílula da cor da bolha do lado (o `MensagemStatus` com a variante
+/// `emoji`). A pílula fica na largura da hora. Devolve a largura do conteúdo, a do texto: um emoji
+/// em 36 tem uns 48, e a pílula da hora uns 45.
+fn preencher_o_emoji(ui: &mut Ui, p: &PecasDoEmoji, mensagem: &Mensagem, hora: &str) -> f32 {
+    let texto = mensagem.conteudos.first().map_or("", |c| c.conteudo.as_str());
+    p.texto.set_text(ui, texto);
+    p.hora.set_text(ui, hora);
+    let pilula = largura_do_rotulo(ui, p.hora) + folga_horizontal(ui, p.pilula.id) + 2.0;
+    p.pilula.set_width(ui, f64::from(pilula.ceil()));
+    largura_do_rotulo(ui, p.texto)
+}
+
 fn preencher_o_texto(ui: &mut Ui, texto: Markdown, partes: &[ParteDaBolha]) -> f32 {
     let linhas = linhas_da_bolha(partes, texto_do_marcador);
     texto.set_text(ui, markdown_da_bolha(&linhas));
@@ -1433,14 +1495,7 @@ fn preencher_o_cartao(
     estado: &EstadoDasPostagens,
 ) {
     let lista = c.lstMensagens.id;
-    for modelo in [
-        c.pnlBolhaOutro.id,
-        c.pnlBolhaPropria.id,
-        c.pnlOcultaOutro.id,
-        c.pnlOcultaPropria.id,
-        c.pnlChamadaOutro.id,
-        c.pnlChamadaPropria.id,
-    ] {
+    for modelo in bolhas_da_linha(c) {
         if let Some(id) = VirtualList::part(ui, lista, indice, modelo) {
             Panel { id }.set_visible(ui, false);
         }

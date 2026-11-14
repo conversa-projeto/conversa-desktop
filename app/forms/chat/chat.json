@@ -415,6 +415,63 @@
                   },
                   {
                     "class": "Panel",
+                    "name": "pnlEmojiOutro",
+                    "width": 120,
+                    "height": 68,
+                    "align": "top",
+                    "self_align": "start",
+                    "auto_size": true,
+                    "padding": [0, 0, 0, 0],
+                    "fill": "transparent",
+                    "stroke_width": 0,
+                    "radius": 0,
+                    "visible": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblEmojiOutro",
+                        "text": "",
+                        "align": "top",
+                        "auto_size": true,
+                        "wrap": true,
+                        "h_align": "leading",
+                        "font_family": "Segoe UI Emoji",
+                        "font_size": 36,
+                        "line_height": 1.25,
+                        "text_color": "texto_primario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlHoraEmojiOutro",
+                        "width": 48,
+                        "height": 18,
+                        "align": "top",
+                        "self_align": "start",
+                        "margins": [0, 2, 0, 0],
+                        "padding": [8, 0, 8, 0],
+                        "fill": "bolha_outro",
+                        "stroke_width": 0,
+                        "radius": 9,
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblHoraEmojiOutro",
+                            "text": "",
+                            "align": "client",
+                            "h_align": "center",
+                            "v_align": "center",
+                            "font_size": 11,
+                            "text_color": "hora_bolha",
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
                     "name": "pnlOcultaOutro",
                     "width": 160,
                     "height": 28,
@@ -1014,6 +1071,63 @@
                             "font_size": 11,
                             "text_color": "hora_bolha",
                             "hit_test": false
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlEmojiPropria",
+                        "width": 120,
+                        "height": 68,
+                        "align": "top",
+                        "self_align": "end",
+                        "auto_size": true,
+                        "padding": [0, 0, 0, 0],
+                        "fill": "transparent",
+                        "stroke_width": 0,
+                        "radius": 0,
+                        "visible": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblEmojiPropria",
+                            "text": "",
+                            "align": "top",
+                            "auto_size": true,
+                            "wrap": true,
+                            "h_align": "trailing",
+                            "font_family": "Segoe UI Emoji",
+                            "font_size": 36,
+                            "line_height": 1.25,
+                            "text_color": "texto_primario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Panel",
+                            "name": "pnlHoraEmojiPropria",
+                            "width": 48,
+                            "height": 18,
+                            "align": "top",
+                            "self_align": "end",
+                            "margins": [0, 2, 0, 0],
+                            "padding": [8, 0, 8, 0],
+                            "fill": "bolha_propria",
+                            "stroke_width": 0,
+                            "radius": 9,
+                            "hit_test": false,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblHoraEmojiPropria",
+                                "text": "",
+                                "align": "client",
+                                "h_align": "center",
+                                "v_align": "center",
+                                "font_size": 11,
+                                "text_color": "hora_bolha",
+                                "hit_test": false
+                              }
+                            ]
                           }
                         ]
                       },
