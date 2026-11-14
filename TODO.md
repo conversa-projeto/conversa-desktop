@@ -700,9 +700,9 @@
 - [ ] **Teste:** responder no desktop aparece embaixo da postagem no web 👤 com o servidor de desenvolvimento e uma conta de teste (manda mensagem: fica para o responsável). O caminho está testado com os *fakes* (59712ea): o `PUT` com o `postagem_id` e a postagem relida (`conversa-dados/tests/envio.rs`, `conversa-banco/tests/banco.rs`) e a tela (`app/rust/tests/respostas_da_postagem.rs`, 4 sem janela e as fotos)
 
 ### 3.19 Teclado do chat (FC-320, ENV-12)
-- [ ] `key_preview` do form: letra/número/símbolo digitado fora de um campo vai para o campo de mensagem, no fim (ignorar Ctrl/Alt sem AltGr, IME, campo focado, diálogo aberto) (doc 03 §7.1)
-- [ ] Esc fecha painéis; foco no campo ao trocar de conversa e ao responder
-- [ ] **Teste:** teste sem janela: com o foco na lista, digitar "a" põe "a" no campo
+- [x] `key_preview` do form: letra/número/símbolo digitado fora de um campo vai para o campo de mensagem, no fim (ignorar Ctrl/Alt sem AltGr, IME, campo focado, diálogo aberto) (doc 03 §7.1) ✔ 0fe6d0c (sem o `key_preview`: a tecla que nenhum controle usou sobe até o `on_key_down` da janela, como o `keydown` do web sem o `defaultPrevented`; o Espaço também, fora do botão e da linha da lista, que o usam)
+- [x] Esc fecha painéis; foco no campo ao trocar de conversa e ao responder ✔ 0fe6d0c (o X do painel do grupo é o `cancel_button`: o menu aberto fica com o Esc antes; o foco volta ao campo; o "Responder" já punha o foco desde a 3.18)
+- [x] **Teste:** teste sem janela: com o foco na lista, digitar "a" põe "a" no campo ✔ 0fe6d0c (`teclado_do_chat.rs`, 2: a letra no fim, o AltGr, o Ctrl, o Backspace, o Espaço, a busca, outra seção, o menu e o Esc do painel; 26 provocações em duas rodadas)
 
 ### 3.20 Mensagem só de emojis (FC-313, MSG-14)
 - [ ] Detecção por *code point* em `conversa-modelo` (K `core/model` `Emojis.kt`); bolha com fonte grande, sem fundo (W `components/BolhaEmoji.vue`) — a detecção ✔ 0185713 (com a 3.5: `conversa_modelo::chat::eh_so_emoji`, a regra do web pelas propriedades do Unicode); falta a bolha

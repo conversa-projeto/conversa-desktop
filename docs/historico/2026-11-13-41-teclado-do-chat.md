@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.19 (as três linhas); FC-320; ENV-12; doc 03 §7.1
 - **Branch:** `iron`
-- **Commits:** _(preencher)_
+- **Commits:** `0fe6d0c`
 
 ## Contexto
 O doc 03 §7.1 diz o que o web faz com o teclado fora do campo de mensagem:
