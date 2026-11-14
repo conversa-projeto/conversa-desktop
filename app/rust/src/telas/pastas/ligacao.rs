@@ -135,6 +135,14 @@ pub fn fechar(ui: &mut Ui) {
     marcar_o_botao(ui);
 }
 
+/// A pasta aberta mudou (abriu, fechou, outra): a linha dela fica destacada (o `bg-surface-200`
+/// do web).
+pub(crate) fn marcar_a_aberta(ui: &mut Ui) {
+    if let Some((c, _)) = aberto(ui) {
+        VirtualList::refresh(ui, c.lstPastas.id);
+    }
+}
+
 /// O botão do cabeçalho do chat fica marcado com o painel aberto (o fundo destacado do web).
 pub(crate) fn marcar_o_botao(ui: &mut Ui) {
     let aberto = aberto(ui).is_some();
@@ -323,6 +331,16 @@ pub(crate) fn preencher_pasta(
     l.compartilhada.set_visible(ui, pasta.compartilhada);
     l.compartilhada.set_hint(ui, dica_da_compartilhada(pasta, outra_pessoa));
     l.quantidade.set_text(ui, pasta.mensagens.to_string());
+    let aberta = aberto(ui)
+        .and_then(|(_, conversa_id)| crate::telas::pasta_aberta::ligacao::aberta_na_conversa(ui, conversa_id));
+    l.pasta.set_style(
+        ui,
+        if aberta == Some(pasta.id) {
+            "linha_pasta_aberta"
+        } else {
+            "linha_pasta"
+        },
+    );
     let renomeando = interacao(ui).renomeando == Some(pasta.id);
     l.campo.set_visible(ui, renomeando);
     l.nome.set_visible(ui, !renomeando);
@@ -340,6 +358,23 @@ pub(crate) fn preencher_pasta(
     }
     ui.on(l.opcoes.id, "on_click", move |ui, _, _| {
         abrir_o_menu(ui, form, id, l.opcoes.id);
+    });
+    // O clique na linha (e no ícone de pessoas, que recebe o ponteiro por causa da dica), o Enter e
+    // o Espaço abrem a pasta por cima do chat (3.22; W `abrirPasta`).
+    for alvo in [l.pasta.id, l.compartilhada.id] {
+        ui.on(alvo, "on_click", move |ui, _, _| abrir_a_pasta(ui, form, id));
+    }
+    ui.on(l.pasta.id, "on_key_down", move |ui, _, args| {
+        let EventArgs::Key(tecla) = args else {
+            return;
+        };
+        let sem_modificador = !tecla.modifiers.shift && !tecla.modifiers.ctrl && !tecla.modifiers.alt;
+        if matches!(tecla.key, Key::Enter | Key::Space) && sem_modificador {
+            if !tecla.repeat {
+                abrir_a_pasta(ui, form, id);
+            }
+            ui.reply("handled", true);
+        }
     });
     ui.on(l.campo.id, "on_key_down", move |ui, _, args| {
         let EventArgs::Key(tecla) = args else {
@@ -360,6 +395,25 @@ pub(crate) fn preencher_pasta(
         }
     });
     ui.on(l.campo.id, "on_exit", move |ui, _, _| confirmar_o_nome(ui, form, id, l));
+}
+
+/// Abre a pasta `pasta_id` do painel `form` por cima do chat, depois do clique (a pasta nova
+/// tira o foco do painel). A que está sendo renomeada não abre.
+fn abrir_a_pasta(ui: &mut Ui, form: ComponentId, pasta_id: i64) {
+    if interacao(ui).renomeando == Some(pasta_id) {
+        return;
+    }
+    ui.poster().post(move |ui| {
+        let (Some(nucleo), Some((c, conversa_id))) = (crate::telas::nucleo(ui), aberto(ui)) else {
+            return;
+        };
+        if c.form.id != form {
+            return;
+        }
+        if let Err(erro) = crate::telas::pasta_aberta::ligacao::abrir(ui, &nucleo, conversa_id, pasta_id) {
+            tracing::warn!("a pasta não abriu: {erro}");
+        }
+    });
 }
 
 /// O "⋯" da minha pasta: à mostra com o ponteiro na linha (ou nele) e com o menu dela aberto; o

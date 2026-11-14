@@ -28,6 +28,7 @@ use conversa_modelo::presenca::{SubtituloPresenca, VistoPorUltimo};
 use conversa_modelo::texto::abre_no_navegador;
 use time::OffsetDateTime;
 
+use super::marcas;
 use super::{
     AoChegar, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada, EstadoDasPostagens,
     EstadoDoChat, EventoDoChat, LONGE_DO_FIM, LinhaUltimas, Marcador, MensagensDoChat, MudancaNaLista, NO_FIM,
@@ -43,7 +44,7 @@ use crate::telas::Ponte;
 use crate::telas::{self, conversas, dados_do_grupo, pastas};
 
 /// A bolha ocupa até esta fração da largura da linha (como o web).
-const LARGURA_DA_BOLHA: f32 = 0.75;
+pub(crate) const LARGURA_DA_BOLHA: f32 = 0.75;
 
 /// A bolha de chamada tem de 220 a 320 de largura (o `minWidth` e o `maxWidth` do web com o chat
 /// da ligação fechado).
@@ -134,6 +135,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
         mostrar_as_mensagens(ui, c, painel, &na_tela, mensagens);
     });
     ponte.eventos(vm.eventos(), move |ui, evento| ao_evento(ui, form, evento));
+    // As marcas das pastas nas bolhas da direta (3.22).
+    marcas::acompanhar(&mut ponte, nucleo, c, conversa_id);
     ui.with_form::<FrmChat>(form, move |frm, _| {
         frm.data.tela = Some(Tela { vm, _ponte: ponte });
     });
@@ -744,6 +747,7 @@ pub(crate) fn preencher_a_linha(
         };
         preencher_o_arranjo(ui, c, indice, mensagem, arranjo, ultimas);
         preencher_o_cartao(ui, c, indice, mensagem, eu, estado.postagens);
+        marcas::preencher(ui, c, indice, &[], false, 0.0);
     } else {
         preencher_o_arranjo(ui, c, indice, mensagem, arranjo, ultimas);
         preencher_a_bolha(ui, c, indice, mensagem, eu, estado.reveladas.contains(&mensagem.id));
@@ -933,6 +937,8 @@ pub(crate) fn preencher_a_bolha(
         .clamp(minima, teto)
         .min(maxima);
     bolha.set_width(ui, f64::from(largura));
+    // As bolinhas das pastas (3.22): na minha, atrás do status; na de outra pessoa, depois da bolha.
+    marcas::preencher(ui, c, indice, &mensagem.pastas, minha, largura);
 }
 
 /// A linha "Não enviada" embaixo da minha que falhou (3.9; K `Bolhas.kt`), com o "Reenviar" e o
@@ -1095,7 +1101,7 @@ fn preencher_a_chamada(ui: &mut Ui, p: &PecasDaChamada, remetente: &str, chamada
 }
 
 /// O título da bolha de chamada (os textos do web, acentuados como no Kotlin).
-fn titulo_da_chamada(chamada: &BolhaDeChamada) -> String {
+pub(crate) fn titulo_da_chamada(chamada: &BolhaDeChamada) -> String {
     match (chamada.tipo, chamada.em_grupo) {
         (TipoChamada::Video, true) => aylis::tr("Chamada de vídeo em grupo"),
         (TipoChamada::Video, false) => aylis::tr("Chamada de vídeo"),
@@ -1173,7 +1179,7 @@ fn preencher_o_emoji(ui: &mut Ui, p: &PecasDoEmoji, mensagem: &Mensagem, hora: &
     largura_do_rotulo(ui, p.texto)
 }
 
-fn preencher_o_texto(ui: &mut Ui, texto: Markdown, partes: &[ParteDaBolha]) -> f32 {
+pub(crate) fn preencher_o_texto(ui: &mut Ui, texto: Markdown, partes: &[ParteDaBolha]) -> f32 {
     let linhas = linhas_da_bolha(partes, texto_do_marcador);
     texto.set_text(ui, markdown_da_bolha(&linhas));
     largura_das_linhas(ui, texto.id, &linhas) + folga_horizontal(ui, texto.id)
@@ -1275,7 +1281,7 @@ fn preencher_a_oculta(ui: &mut Ui, p: &PecasDaOculta, mensagem: &Mensagem, revel
 /// Põe a `hora` no `rotulo` dela, embaixo do conteúdo e à direita, e devolve a largura do
 /// conteúdo com ela. Com `ao_lado` (o conteúdo de uma linha) e se couber em `cabe`, a hora sobe
 /// para a linha do conteúdo, depois de um vão (o `-mt` e o `gap-x-3` do web).
-fn por_a_hora(ui: &mut Ui, rotulo: Label, hora: &str, conteudo: f32, ao_lado: bool, cabe: f32) -> f32 {
+pub(crate) fn por_a_hora(ui: &mut Ui, rotulo: Label, hora: &str, conteudo: f32, ao_lado: bool, cabe: f32) -> f32 {
     rotulo.set_text(ui, hora);
     let largura = largura_do_rotulo(ui, rotulo);
     let junto = conteudo + VAO_DA_HORA + largura;
@@ -1296,7 +1302,7 @@ fn largura_por_fora(ui: &Ui, id: ComponentId) -> f32 {
 }
 
 /// A largura do texto do rótulo, na fonte com que ele se mede (`Label::measure`).
-fn largura_do_rotulo(ui: &Ui, rotulo: Label) -> f32 {
+pub(crate) fn largura_do_rotulo(ui: &Ui, rotulo: Label) -> f32 {
     let estilo = TextStyle {
         font: ui.font_of(rotulo.id),
         ..TextStyle::default()
@@ -1416,7 +1422,7 @@ fn fonte_do_markdown(ui: &Ui, id: ComponentId) -> FontSpec {
 }
 
 /// O padding próprio de `id` dos dois lados (o do form).
-fn folga_horizontal(ui: &Ui, id: ComponentId) -> f32 {
+pub(crate) fn folga_horizontal(ui: &Ui, id: ComponentId) -> f32 {
     ui.control(id).map_or(0.0, |cb| cb.padding().horizontal())
 }
 

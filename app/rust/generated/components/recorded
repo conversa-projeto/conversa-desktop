@@ -1,54 +1,58 @@
 {
   "rust/frmCadastro": {
-    "nanos": 1794545357007183900,
+    "nanos": 1794697075217694100,
     "len": 3454
   },
   "rust/frmChat": {
-    "nanos": 1794690608549112500,
+    "nanos": 1794697075217879400,
     "len": 10742
   },
   "rust/frmComponentes": {
-    "nanos": 1794545699704804400,
+    "nanos": 1794697075218077500,
     "len": 8219
   },
   "rust/frmConfirmacao": {
-    "nanos": 1794545357011849300,
+    "nanos": 1794697075218256600,
     "len": 1057
   },
   "rust/frmConversas": {
-    "nanos": 1794583604201680100,
+    "nanos": 1794697075218622400,
     "len": 6381
   },
   "rust/frmCriarGrupo": {
-    "nanos": 1794561108932000000,
+    "nanos": 1794697075218811000,
     "len": 3991
   },
   "rust/frmDadosDoGrupo": {
-    "nanos": 1794615577744593600,
+    "nanos": 1794697075218998100,
     "len": 5874
   },
   "rust/frmEstado": {
-    "nanos": 1794545357018763000,
+    "nanos": 1794697075218434300,
     "len": 1043
   },
   "rust/frmExemplo": {
-    "nanos": 1794545357019763300,
+    "nanos": 1794697075219193500,
     "len": 2165
   },
   "rust/frmLogin": {
-    "nanos": 1794545357020763100,
+    "nanos": 1794697075219380700,
     "len": 3500
   },
+  "rust/frmPastaAberta": {
+    "nanos": 1794697075219758000,
+    "len": 6725
+  },
   "rust/frmPastas": {
-    "nanos": 1794691730233258700,
+    "nanos": 1794697075219566000,
     "len": 3924
   },
   "rust/frmPrincipal": {
-    "nanos": 1794615377111821000,
+    "nanos": 1794697075219952000,
     "len": 11185
   },
   "rust/frmServidor": {
-    "nanos": 1794545357024780400,
+    "nanos": 1794697075220188600,
     "len": 3494
   }
 }

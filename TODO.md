@@ -1219,6 +1219,7 @@
 ### 7.8 Ir para a mensagem (FC-505, MSG-06)
 - [ ] Contexto 30/30 (senão 120/120), centralizar e destacar (`scroll_to` da IR-01); erro "Não foi possível localizar esta mensagem no contexto da conversa."
 - [ ] Ligar o `?mensagem=` da 3.13 e do `conversa://` (5.8)
+- [ ] "Ver na conversa" da pasta aberta (3.22) com a mensagem que o chat ainda não carregou: o mesmo salto (até lá, a pasta fecha e o chat fica onde estava; a carregada vai ao meio da lista)
 - [ ] **Teste:** clicar numa citação antiga leva à mensagem destacada
 
 ### 7.9 Encaminhar (FC-506, ENV-08)

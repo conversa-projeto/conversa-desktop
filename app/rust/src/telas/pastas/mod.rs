@@ -4,8 +4,9 @@
 //! de mensagens" do cabeçalho do chat.
 //!
 //! A lista vem do `PastasRepositorio` do núcleo, que a guarda por conversa e a relê com o WS 67.
-//! Abrir a pasta (o clique na linha), as marcas nas bolhas e pôr e tirar mensagens são da 3.22; as
-//! sugestões da IA, da 3.23.
+//! O clique na linha (ou o Enter) abre a pasta por cima do chat (3.22, [`crate::telas::pasta_aberta`]),
+//! e a aberta fica marcada; as marcas nas bolhas ficam no [`crate::telas::chat::marcas`]. Pôr
+//! mensagens na pasta (arrastar do chat) é da 7.27; as sugestões da IA, da 3.23.
 
 pub mod ligacao;
 

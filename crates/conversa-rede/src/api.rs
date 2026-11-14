@@ -336,6 +336,37 @@ impl ConversaApi {
         self.json(Rota::Autenticada, Ok(requisicao)).await
     }
 
+    /// `GET /pasta/mensagens?id=&antes=` (§10.17): até 50, da mais antiga para a mais nova, pela
+    /// data da mensagem; `antes` é a mais antiga já carregada (0: as mais recentes). Traz as
+    /// ocultas, com o conteúdo (a tela esconde como no chat), e **não** marca recebida. A pasta que
+    /// não enxergo, 404.
+    pub async fn mensagens_da_pasta(&self, pasta_id: i64, antes: i64) -> Result<Vec<MensagemDto>, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "pasta/mensagens")
+            .consulta("id", pasta_id)
+            .consulta("antes", antes);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
+    /// `PUT /pasta/mensagens` (§10.17): põe de 1 a 500 mensagens da conversa da pasta (a de outra
+    /// conversa, 400, e nada entra). O WS 67 `incluir` sai.
+    pub async fn por_na_pasta(
+        &self,
+        corpo: &crate::dto::MensagensDaPastaRequisicao,
+    ) -> Result<crate::dto::PorNaPastaDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::PUT, "pasta/mensagens").json(corpo);
+        self.json(Rota::Autenticada, requisicao).await
+    }
+
+    /// `DELETE /pasta/mensagens` com **corpo JSON** (§10.17, S33; o `reqwest` manda corpo no
+    /// `DELETE`): tira de 1 a 500 mensagens, só as que estavam. O WS 67 `tirar` sai.
+    pub async fn tirar_da_pasta(
+        &self,
+        corpo: &crate::dto::MensagensDaPastaRequisicao,
+    ) -> Result<crate::dto::TirarDaPastaDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::DELETE, "pasta/mensagens").json(corpo);
+        self.json(Rota::Autenticada, requisicao).await
+    }
+
     // --- Sistema (doc 01 §13) ---
 
     /// `GET /recursos` (§13.3; linha 75 do §4): o que está configurado no servidor (a transcrição,
