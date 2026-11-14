@@ -813,9 +813,9 @@
 - [ ] **Teste:** 👤 um vídeo MP4 e um WebM do web tocam, ou o WebM mostra o aviso (alguém olha e ouve)
 
 ### 4.12 Recursos do servidor (FC-419, GER-08)
-- [ ] `RecursosRepositorio` (K `core/data` `sistema/RecursosRepositorio.kt`; W `composables/useRecursos.ts`): `GET /recursos` → `{transcricao, ia, conhecimento}` uma vez por sessão e ao reconectar (S10); esconde o que o servidor não tem
+- [x] `RecursosRepositorio` (K `core/data` `sistema/RecursosRepositorio.kt`; W `composables/useRecursos.ts`): `GET /recursos` → `{transcricao, ia, conhecimento}` uma vez por sessão e ao reconectar (S10); esconde o que o servidor não tem ✔ e09bdac (`conversa_dados::RecursosRepositorio`, pelo `Nucleo::recursos()`: lê no começo de cada sessão e a cada reconexão do socket; sem resposta, fica o que já se sabia e tenta de novo a cada 30 s; o fim da sessão esquece. O esconder fica com cada tela, pelo `ia_ligada()` e pelo `recursos()`: as sugestões de pasta agora, o "Transcrever" na 4.13 e o resumo na Etapa 7)
 - [ ] Voltar à 3.23 (FC-225, sugestões de pasta pela IA) e fazer a parte que esperava este item
-- [ ] **Teste:** sem transcritor no servidor de desenvolvimento, "Transcrever" some e o já transcrito continua aparecendo (depois da 4.13)
+- [ ] **Teste:** sem transcritor no servidor de desenvolvimento, "Transcrever" some e o já transcrito continua aparecendo (depois da 4.13) ⛔ depende da 4.13 (o "Transcrever" ainda não existe); o repositório já tem o teste com o servidor falso (`crates/conversa-dados/tests/recursos.rs`)
 
 ### 4.13 Transcrição (FC-409, ANX-12)
 - [ ] "Transcrever" → `PUT /anexo/transcricao {identificador}`; `GET /anexo/transcricao?identificador=` a cada 3 s → `{status 0..3, texto, erro}` (K `core/data` `anexos/TranscricoesRepositorio.kt` + teste)

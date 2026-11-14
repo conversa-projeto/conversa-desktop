@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.12; FC-419; GER-08; S10
 - **Branch:** `lote/2026-11-14-a`
-- **Commits:** (preencher)
+- **Commits:** `e09bdac`
 
 ## Contexto
 O servidor diz o que tem configurado no `GET /recursos` (doc 01 §13.3): `{transcricao, ia, conhecimento}`. O web lê uma vez por janela (`useRecursos`). O Kotlin lê a cada sessão e tenta de novo a cada 30 s até conseguir (`RecursosRepositorio`). A S10 pede também a leitura a cada reconexão: o administrador pode ligar ou desligar a IA ou o transcritor com o app aberto.
