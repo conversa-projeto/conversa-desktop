@@ -61,7 +61,7 @@ pub mod codigo {
 const ANEXOS: [&str; 4] = [codigo::IMAGEM, codigo::VIDEO, codigo::AUDIO, codigo::ARQUIVO];
 
 /// As extensões que o servidor conta como vídeo no conteúdo 3 (`mensagens.ts`, `EXTENSOES_VIDEO`).
-const EXTENSOES_DE_VIDEO: [&str; 6] = ["mp4", "webm", "ogg", "mov", "m4v", "mkv"];
+pub(crate) const EXTENSOES_DE_VIDEO: [&str; 6] = ["mp4", "webm", "ogg", "mov", "m4v", "mkv"];
 
 /// O que a pessoa pode fazer: `None` enquanto não carregou, e aí tudo pode (como o web: o
 /// servidor confere de qualquer jeito). No modo aberto, o servidor manda todas.

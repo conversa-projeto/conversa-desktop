@@ -28,6 +28,7 @@ pub mod resumo;
 pub mod sessao;
 pub mod sistema;
 pub mod texto;
+pub mod tipo_de_anexo;
 
 pub use protegido::{Segredo, UrlAssinada};
 pub use relogio::{Relogio, RelogioDoSistema};

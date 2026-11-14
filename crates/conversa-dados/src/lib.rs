@@ -7,6 +7,7 @@
 //! `StateFlow`) e [`Eventos`] (o que acontece uma vez, ≈ `SharedFlow`). Ninguém do núcleo chama a
 //! tela: a ponte de cada form assina e entrega por `Poster::post_to` (`app/rust/src/telas/`).
 
+mod anexos;
 mod atividades;
 mod autenticacao;
 mod avisos;
@@ -32,6 +33,7 @@ mod sincronizacao;
 mod sistema;
 mod uso;
 
+pub use anexos::{AnexoLocal, LIMITE_DO_NOME, nome_seguro};
 pub use atividades::AtividadesRepositorio;
 pub use autenticacao::{AutenticacaoRepositorio, ErroCadastro};
 pub use avisos::{Aviso, AvisosDeMensagem};
