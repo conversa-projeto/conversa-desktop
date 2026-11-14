@@ -709,10 +709,10 @@
 - [x] **Teste:** testes da detecção (com ZWJ e bandeiras) ✔ 0185713 (`chat::testes::so_emojis`: tom de pele, família com ZWJ, ❤️ com FE0F, 🇧🇷; o 1️⃣ e só FE0F/ZWJ não contam)
 
 ### 3.21 Pastas de mensagens (FC-223, CON-17)
-- [ ] `PastasRepositorio` (K `core/data` `pastas/PastasRepositorio.kt` + teste; W `stores/pastas.ts`): só na direta; criar (nome ≤ 60), renomear, cor (paleta do web), compartilhar com a outra pessoa, excluir (só o dono, com confirmação)
-- [ ] WS 67 relê a pasta inteira (S31, S32, S33); limites e mensagens do servidor
-- [ ] Painel "Pastas de mensagens" no menu do cabeçalho (W `components/PainelPastas.vue`)
-- [ ] **Teste:** criar no desktop aparece no web (pasta compartilhada)
+- [x] `PastasRepositorio` (K `core/data` `pastas/PastasRepositorio.kt` + teste; W `stores/pastas.ts`): só na direta; criar (nome ≤ 60), renomear, cor (paleta do web), compartilhar com a outra pessoa, excluir (só o dono, com confirmação) ✔ 07b143d (`conversa-dados/src/pastas.rs`, no `SyncManager`; as cores do web em `conversa_modelo::pasta::CORES_PASTA`, dado e não tema; `tests/pastas.rs`, 4, com o servidor falso do `src/pastas.ts`)
+- [x] WS 67 relê a pasta inteira (S31, S32, S33); limites e mensagens do servidor ✔ 07b143d (relê a lista da conversa já lida, sem aplicar o aviso; a ressincronização relê as lidas; a recusa traz o texto do servidor, no aviso com o título da ação)
+- [x] Painel "Pastas de mensagens" no menu do cabeçalho (W `components/PainelPastas.vue`) ✔ 07b143d (o botão da direta, marcado com o painel aberto; a lista, a pasta nova, o menu do "⋯"; contornos da IR-46 e da IR-47; `pastas_no_chat.rs`, 4 sem janela e as fotos; 23 de 24 provocações pegas)
+- [ ] **Teste:** criar no desktop aparece no web (pasta compartilhada) 👤 com o servidor de desenvolvimento e uma conta de teste (fica para o responsável). O caminho está testado com os *fakes* (07b143d): o `PUT` com o corpo do web e o WS 67 relendo a lista (`conversa-dados/tests/pastas.rs`, `app/rust/tests/pastas_no_chat.rs`)
 
 ### 3.22 Pasta aberta e marcas nas bolhas (FC-318, MSG-23, MSG-24)
 - [ ] Até 3 bolinhas na cor da pasta nas bolhas

@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.21; FC-223; CON-17; S31, S32, S33; IR-46 e IR-47 (novas)
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `07b143d`
 
 ## Contexto
 A conversa direta tem pastas de mensagens (doc 01 §10.17). Cada pessoa cria as suas, com nome e cor, e pode compartilhar uma com a outra pessoa da conversa. As rotas são estas:
