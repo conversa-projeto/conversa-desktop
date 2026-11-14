@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.6; FC-956; DSK-31; W2 e AUT-05 (o fim da sessão); doc 07 D12 e §3.5
 - **Branch:** `lote/2026-11-14-c` (lote C da rodada de 2026-11-14, saída da `iron` em `285b183`)
-- **Commits:** (preencher)
+- **Commits:** `8b41289`
 
 ## Contexto
 A 4.5 (registro `2026-11-14-08`) trouxe o download dos anexos para um cache, mas sem lugar no app (o `do_sistema` deixava o cache em `None`), sem limite e sem limpeza. O doc 07 (§3.5 e D12) e o FC-956 pedem:
