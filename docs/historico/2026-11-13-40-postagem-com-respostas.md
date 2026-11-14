@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.18 (as três linhas; o **Teste:** com o web fica para o responsável); FC-317; MSG-22, MSG-07; IR-44 (nova, doc 09)
 - **Branch:** `iron`
-- **Commits:** _(preencher)_
+- **Commits:** `59712ea` (o código, os testes e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 A postagem é uma mensagem com o resumo `postagem` (doc 01 §10.15):

@@ -694,10 +694,10 @@
 - [x] **Teste:** testes do *throttle* e da expiração com relógio controlado ✔ bc19756: 4 do *throttle* (`src/digitando.rs`) e 5 da expiração (`tests/digitando.rs`) com o relógio do tokio parado; 2 com o socket e o servidor falsos; 3 de unidade; a direta e o grupo com a tela (`tests/chat.rs`); o envio (`tests/envio_no_chat.rs`); o chip só no fim (`tests/ultimas_no_chat.rs`); 30 provocações pegas
 
 ### 3.18 Bolha de postagem com respostas (FC-317, MSG-22, MSG-07)
-- [ ] Cartão na largura toda: "Postagem · <remetente>", título, contagem ("Nenhuma resposta ainda"/"1 resposta"/"N respostas"), selo "N novas", avatar em cada resposta (K `feature/chat` `BolhaPostagem.kt`; W `components/BolhaPostagem.vue`)
-- [ ] As 2 últimas respostas, "Ver todas as N"/"Mostrar menos" (`GET /postagem/respostas?id=`), "Mensagem apagada"
-- [ ] "Responder à postagem" leva ao campo com a faixa "Respondendo à postagem de <remetente>" (`PUT /mensagem {…, postagem_id}`)
-- [ ] **Teste:** responder no desktop aparece embaixo da postagem no web
+- [x] Cartão na largura toda: "Postagem · <remetente>", título, contagem ("Nenhuma resposta ainda"/"1 resposta"/"N respostas"), selo "N novas", avatar em cada resposta (K `feature/chat` `BolhaPostagem.kt`; W `components/BolhaPostagem.vue`) ✔ 59712ea (registro `2026-11-13-40`): o `pnlPostagem` no form no lugar da bolha, com o cabeçalho, o texto, a hora, a contagem e o selo; as respostas são cópias da linha modelo `lytRespostaPostagem` do form, com o avatar no lugar solto (IR-44)
+- [x] As 2 últimas respostas, "Ver todas as N"/"Mostrar menos" (`GET /postagem/respostas?id=`), "Mensagem apagada" ✔ 59712ea: o `respostas_do_cartao` e o `EstadoDasPostagens` (só as linhas que mudaram são repreenchidas); a busca uma vez por resumo, de novo a cada abertura e quando chega resposta com o cartão aberto
+- [x] "Responder à postagem" leva ao campo com a faixa "Respondendo à postagem de <remetente>" (`PUT /mensagem {…, postagem_id}`) ✔ 59712ea: o botão marcado (estilo `responder_postagem`), o foco no campo e o ×; a minha na fila embaixo da postagem, com o relógio ou com "Não enviada", "Reenviar" e "Apagar", até a postagem relida (`trocar_a_resposta`, numa transação)
+- [ ] **Teste:** responder no desktop aparece embaixo da postagem no web 👤 com o servidor de desenvolvimento e uma conta de teste (manda mensagem: fica para o responsável). O caminho está testado com os *fakes* (59712ea): o `PUT` com o `postagem_id` e a postagem relida (`conversa-dados/tests/envio.rs`, `conversa-banco/tests/banco.rs`) e a tela (`app/rust/tests/respostas_da_postagem.rs`, 4 sem janela e as fotos)
 
 ### 3.19 Teclado do chat (FC-320, ENV-12)
 - [ ] `key_preview` do form: letra/número/símbolo digitado fora de um campo vai para o campo de mensagem, no fim (ignorar Ctrl/Alt sem AltGr, IME, campo focado, diálogo aberto) (doc 03 §7.1)
