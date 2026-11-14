@@ -208,6 +208,17 @@
       "font": "botao_flutuante",
       "hover": { "fill": "primaria/85" },
       "pressed": { "fill": "primaria/70" }
+    },
+    "Button.responder_postagem": {
+      "fill": "superficie",
+      "text": "texto_secundario",
+      "border": ["divisor", 1],
+      "radius": 8,
+      "shadow": "none",
+      "padding": [10, 0],
+      "hover": { "text": "primaria", "border": ["primaria", 1] },
+      "pressed": { "fill": "item_pressionado", "text": "primaria", "border": ["primaria", 1] },
+      "checked": { "text": "primaria", "border": ["primaria", 1] }
     }
   }
 }

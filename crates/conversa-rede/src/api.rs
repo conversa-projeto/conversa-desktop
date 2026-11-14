@@ -268,6 +268,13 @@ impl ConversaApi {
         Ok(resposta.vistas)
     }
 
+    /// `GET /postagem/respostas?id=` (§10.15): as respostas da postagem `postagem_id` (as 100 mais
+    /// recentes, da mais antiga para a mais nova, com as ocultas). Não marca recebida.
+    pub async fn respostas_da_postagem(&self, postagem_id: i64) -> Result<Vec<MensagemDto>, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "postagem/respostas").consulta("id", postagem_id);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
     /// `PUT /mensagem` (§10.3): cria a mensagem. Volta a linha crua (o `id`, o `usuario_id`, a
     /// conversa e as datas), sem os conteúdos nem o status: quem mandou já tem o resto. O 403 diz a
     /// permissão de uso que falta, num texto para a pessoa. O cliente HTTP não repete o PUT.

@@ -29,15 +29,16 @@ use conversa_modelo::texto::abre_no_navegador;
 use time::OffsetDateTime;
 
 use super::{
-    AoChegar, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada, EstadoDoChat,
-    EventoDoChat, LONGE_DO_FIM, LinhaUltimas, Marcador, MensagensDoChat, MudancaNaLista, NO_FIM, PERTO_DO_FIM,
-    ParteDaBolha, SituacaoDaChamada, StatusEntrega, SubtituloDoChat, Trecho, a_marcar_como_vista, a_ultimas_segura,
-    ao_chegar, arranjo_da_linha, bolha_de_chamada, coluna_do_status, comparar_listas, distancia_do_fim, fim_a_mostra,
-    hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
+    AoChegar, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada, EstadoDasPostagens,
+    EstadoDoChat, EventoDoChat, LONGE_DO_FIM, LinhaUltimas, Marcador, MensagensDoChat, MudancaNaLista, NO_FIM,
+    PERTO_DO_FIM, ParteDaBolha, RespostaAPostagem, ResumoDaPostagem, SituacaoDaChamada, StatusEntrega, SubtituloDoChat,
+    Trecho, a_marcar_como_vista, a_ultimas_segura, ao_chegar, arranjo_da_linha, bolha_de_chamada, coluna_do_status,
+    comparar_listas, distancia_do_fim, fim_a_mostra, hora_da_mensagem, linhas_da_bolha, markdown_da_bolha,
+    nome_e_detalhe, partes_da_bolha, partes_do_conteudo, respostas_do_cartao,
 };
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
-use crate::generated::{FrmChat, FrmChatComponents, FrmPrincipal, Icon, Label, Layout, Markdown, Panel};
+use crate::generated::{Button, FrmChat, FrmChatComponents, FrmPrincipal, Icon, Label, Layout, Markdown, Panel};
 use crate::telas::Ponte;
 use crate::telas::{self, conversas, dados_do_grupo};
 
@@ -65,11 +66,12 @@ const RESPIRO_NO_ALTO: f32 = 8.0;
 /// (3.15): mais que isso de uma vez passa da tela, e a lista estimada já basta.
 const MEDIR_AO_CHEGAR: usize = 20;
 
-/// O que as linhas mostram além da mensagem, do `Data` do form: as ocultas reveladas (3.6) e antes
-/// de qual mensagem vai a linha "Últimas" (3.15).
+/// O que as linhas mostram além da mensagem, do `Data` do form: as ocultas reveladas (3.6), antes
+/// de qual mensagem vai a linha "Últimas" (3.15) e o que os cartões das postagens mostram (3.18).
 pub(crate) struct EstadoDasLinhas<'a> {
     pub(crate) reveladas: &'a HashSet<i64>,
     pub(crate) ultimas: Option<i64>,
+    pub(crate) postagens: &'a EstadoDasPostagens,
 }
 
 /// O que fica no `Data` do form enquanto ele vive (cai com ele).
@@ -149,14 +151,21 @@ pub fn fechar(ui: &mut Ui) {
     conversas::ligacao::marcar_a_aberta(ui, None);
 }
 
-/// O avatar do app no lugar dele no cabeçalho (a IDE não conhece a classe).
+/// O avatar do app nos lugares dele (a IDE não conhece a classe): o do cabeçalho e o do modelo da
+/// linha de resposta das postagens (3.18), antes de a lista fazer as cópias das linhas. O da
+/// resposta fica sobre o `fundo` das respostas, a mesma cor do `avatar_fundo`: o círculo dele é
+/// o `superficie` (o `fill` do controle vale por cima da paleta), para não sumir.
 fn por_o_avatar(ui: &mut Ui, c: &FrmChatComponents) -> Result<(), aylis::Error> {
     let id = ui.create(avatar::CLASSE, Some(c.lytAvatarChat.id))?;
     ui.set_name(id, AVATAR)?;
-    if let Some(base) = ui.control_mut(id) {
-        base.set_align(Align::Client);
-        base.set_hit_test(false);
+    let da_resposta = ui.create(avatar::CLASSE, Some(c.lytAvatarResposta.id))?;
+    for id in [id, da_resposta] {
+        if let Some(base) = ui.control_mut(id) {
+            base.set_align(Align::Client);
+            base.set_hit_test(false);
+        }
     }
+    ui.set_prop(da_resposta, "fill", "superficie")?;
     Ok(())
 }
 
@@ -425,6 +434,7 @@ struct AntesDeChegar<'a> {
     ultimas: LinhaUltimas,
     posicionou: bool,
     reveladas: &'a HashSet<i64>,
+    postagens: &'a EstadoDasPostagens,
     /// As não lidas da conversa (a linha "Últimas" só segura a lista com não lidas).
     nao_lidas: i32,
 }
@@ -434,6 +444,7 @@ impl<'a> AntesDeChegar<'a> {
         EstadoDasLinhas {
             reveladas: self.reveladas,
             ultimas: ultimas.antes_de(),
+            postagens: self.postagens,
         }
     }
 }
@@ -556,6 +567,12 @@ fn mostrar_as_mensagens(
     c.lblAnteriores.set_visible(ui, m.carregando_anteriores);
     c.btnAnteriores.set_visible(ui, falharam);
 
+    // As respostas das postagens antes da lista (3.18): a lista nova é preenchida com elas (a
+    // minha que foi sai da fila junto com a postagem relida).
+    let (locais, todas) = (Arc::clone(&m.respostas_locais), Arc::clone(&m.todas_as_respostas));
+    let postagens = com_o_chat(ui, form, move |frm| {
+        frm.data.postagens.trocar_as_respostas(locais, todas)
+    });
     let trocou = {
         let mut guarda = na_tela.lock().unwrap_or_else(PoisonError::into_inner);
         (!Arc::ptr_eq(&guarda, &m.lista)).then(|| std::mem::replace(&mut *guarda, Arc::clone(&m.lista)))
@@ -563,6 +580,7 @@ fn mostrar_as_mensagens(
     if let Some(antiga) = trocou {
         aplicar_a_lista(ui, &c, &antiga, &m);
     }
+    repreencher_as_postagens(ui, &c, &postagens.unwrap_or_default());
     // A primeira carga feita (a lista vazia que falhou espera o "Tentar de novo").
     if m.carregou && m.falha.is_none() {
         posicionar_na_abertura(ui, &c, &m.lista, m.eu);
@@ -579,7 +597,7 @@ fn aplicar_a_lista(ui: &mut Ui, c: &FrmChatComponents, antiga: &[Mensagem], m: &
     let mudanca = comparar_listas(antiga, &m.lista);
     let (lista, eu, grupo, quantas) = (Arc::clone(&m.lista), m.eu, m.grupo, m.lista.len());
     // As mensagens no form antes de a lista refazer as linhas (o `on_bind` lê de lá).
-    let (reveladas, ultimas, posicionou, conversa_id) = com_o_chat(ui, form, move |frm| {
+    let (reveladas, ultimas, posicionou, conversa_id, postagens) = com_o_chat(ui, form, move |frm| {
         frm.data.mensagens = lista;
         frm.data.eu = eu;
         frm.data.grupo = grupo;
@@ -588,6 +606,7 @@ fn aplicar_a_lista(ui: &mut Ui, c: &FrmChatComponents, antiga: &[Mensagem], m: &
             frm.data.ultimas,
             frm.data.posicionou,
             frm.data.tela.as_ref().map(|t| t.vm.conversa_id()),
+            frm.data.postagens.clone(),
         )
     })
     .unwrap_or_default();
@@ -595,6 +614,7 @@ fn aplicar_a_lista(ui: &mut Ui, c: &FrmChatComponents, antiga: &[Mensagem], m: &
         ultimas,
         posicionou,
         reveladas: &reveladas,
+        postagens: &postagens,
         nao_lidas: conversa_id.map_or(0, |id| nao_lidas_da_conversa(ui, id)),
     };
     let id = c.lstMensagens.id;
@@ -617,6 +637,7 @@ fn aplicar_a_lista(ui: &mut Ui, c: &FrmChatComponents, antiga: &[Mensagem], m: &
                 let estado = EstadoDasLinhas {
                     reveladas: &reveladas,
                     ultimas: ultimas.antes_de(),
+                    postagens: &postagens,
                 };
                 preencher_a_linha(ui, c, antes, &m.lista, (eu, grupo), estado);
                 VirtualList::invalidate_sizes(ui, id, antes, 1);
@@ -663,8 +684,18 @@ pub(crate) fn preencher_a_linha(
         return;
     };
     let ultimas = estado.ultimas == Some(mensagem.id);
-    preencher_o_arranjo(ui, c, indice, mensagem, arranjo, ultimas);
-    preencher_a_bolha(ui, c, indice, mensagem, eu, estado.reveladas.contains(&mensagem.id));
+    if classificar_mensagem(mensagem) == TipoExibicao::Postagem {
+        // O cartão diz de quem é a postagem (W `BolhaPostagem.vue`): o nome não vai acima dele.
+        let arranjo = ArranjoDaLinha {
+            remetente: false,
+            ..arranjo
+        };
+        preencher_o_arranjo(ui, c, indice, mensagem, arranjo, ultimas);
+        preencher_o_cartao(ui, c, indice, mensagem, eu, estado.postagens);
+    } else {
+        preencher_o_arranjo(ui, c, indice, mensagem, arranjo, ultimas);
+        preencher_a_bolha(ui, c, indice, mensagem, eu, estado.reveladas.contains(&mensagem.id));
+    }
 }
 
 /// O separador de dia ("Hoje", "Ontem" ou a data, numa pílula da largura do texto), a linha
@@ -746,6 +777,7 @@ pub(crate) fn preencher_a_bolha(
         (c.pnlOcultaPropria.id, minha && oculta),
         (c.pnlChamadaOutro.id, !minha && chamada.is_some()),
         (c.pnlChamadaPropria.id, minha && chamada.is_some()),
+        (c.pnlPostagem.id, false),
     ];
     let mut bolha = None;
     for (modelo, mostrar) in paineis {
@@ -1274,6 +1306,394 @@ fn folga_horizontal(ui: &Ui, id: ComponentId) -> f32 {
     ui.control(id).map_or(0.0, |cb| cb.padding().horizontal())
 }
 
+/// As peças do cartão da postagem (3.18), na linha de um item.
+struct PecasDoCartao {
+    cartao: Panel,
+    /// "· Ana" (ou "· Você") depois do "Postagem".
+    autor: Label,
+    titulo: Label,
+    texto: Markdown,
+    hora: Label,
+    contagem: Label,
+    /// O selo "N novas" e o texto dele.
+    novas: Panel,
+    rotulo_das_novas: Label,
+    ver_todas: Button,
+    /// Onde ficam as linhas das respostas: a cópia do modelo (escondida) e, depois dela, as cópias
+    /// dela, uma por resposta.
+    respostas: Layout,
+    modelo_da_resposta: Layout,
+    responder: Button,
+}
+
+impl PecasDoCartao {
+    fn da_linha(ui: &Ui, c: &FrmChatComponents, indice: usize) -> Option<Self> {
+        let lista = c.lstMensagens.id;
+        let parte = |modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
+        Some(Self {
+            cartao: Panel {
+                id: parte(c.pnlPostagem.id)?,
+            },
+            autor: Label {
+                id: parte(c.lblAutorPostagem.id)?,
+            },
+            titulo: Label {
+                id: parte(c.lblTituloPostagem.id)?,
+            },
+            texto: Markdown {
+                id: parte(c.mdTextoPostagem.id)?,
+            },
+            hora: Label {
+                id: parte(c.lblHoraPostagem.id)?,
+            },
+            contagem: Label {
+                id: parte(c.lblContagemPostagem.id)?,
+            },
+            novas: Panel {
+                id: parte(c.pnlNovasPostagem.id)?,
+            },
+            rotulo_das_novas: Label {
+                id: parte(c.lblNovasPostagem.id)?,
+            },
+            ver_todas: Button {
+                id: parte(c.btnVerTodasPostagem.id)?,
+            },
+            respostas: Layout {
+                id: parte(c.lytRespostasPostagem.id)?,
+            },
+            modelo_da_resposta: Layout {
+                id: parte(c.lytRespostaPostagem.id)?,
+            },
+            responder: Button {
+                id: parte(c.btnResponderPostagem.id)?,
+            },
+        })
+    }
+}
+
+/// O cartão da postagem (3.12 e 3.18, MSG-21 e MSG-22; W `BolhaPostagem.vue`, K `BolhaPostagem`)
+/// na linha do item `indice`, na largura da linha, de quem quer que seja: o "Postagem · autor", o
+/// título, o conteúdo e a hora; embaixo, a contagem, o selo das novas, o "Ver todas", as respostas
+/// ([`super::respostas_do_cartao`]) e o "Responder à postagem". As bolhas, a coluna do status e a
+/// linha da falha da linha ficam escondidas.
+fn preencher_o_cartao(
+    ui: &mut Ui,
+    c: &FrmChatComponents,
+    indice: usize,
+    postagem: &Mensagem,
+    eu: i64,
+    estado: &EstadoDasPostagens,
+) {
+    let lista = c.lstMensagens.id;
+    for modelo in [
+        c.pnlBolhaOutro.id,
+        c.pnlBolhaPropria.id,
+        c.pnlOcultaOutro.id,
+        c.pnlOcultaPropria.id,
+        c.pnlChamadaOutro.id,
+        c.pnlChamadaPropria.id,
+    ] {
+        if let Some(id) = VirtualList::part(ui, lista, indice, modelo) {
+            Panel { id }.set_visible(ui, false);
+        }
+    }
+    preencher_a_falha(ui, c, indice, postagem, false);
+    let (Some(_), Some(p)) = (
+        preencher_o_status(ui, c, indice, ColunaDoStatus::Nenhuma),
+        PecasDoCartao::da_linha(ui, c, indice),
+    ) else {
+        return;
+    };
+    let aberta = estado.abertas.contains(&postagem.id);
+    let todas = estado.todas.get(&postagem.id).map(|t| t.as_slice());
+    let Some(respostas) = respostas_do_cartao(postagem, aberta, todas, &estado.locais) else {
+        return;
+    };
+    p.cartao.set_visible(ui, true);
+    let autor = if postagem.remetente_id == eu {
+        aylis::tr("Você")
+    } else {
+        postagem.remetente.clone()
+    };
+    p.autor.set_text(ui, format!("· {autor}"));
+    let titulo = postagem
+        .postagem
+        .as_ref()
+        .and_then(|r| r.titulo.as_deref())
+        .map(str::trim)
+        .unwrap_or_default();
+    p.titulo.set_visible(ui, !titulo.is_empty());
+    p.titulo.set_text(ui, titulo);
+    preencher_o_texto(ui, p.texto, &partes_da_bolha(postagem));
+    p.hora
+        .set_text(ui, hora_da_mensagem(postagem, conversa_registro::fuso_local));
+    p.contagem.set_text(ui, texto_da_contagem(respostas.total));
+    p.novas.set_visible(ui, respostas.novas > 0);
+    if respostas.novas > 0 {
+        p.rotulo_das_novas.set_text(ui, texto_das_novas(respostas.novas));
+        let largura = largura_do_rotulo(ui, p.rotulo_das_novas) + folga_horizontal(ui, p.novas.id) + 2.0;
+        p.novas.set_width(ui, f64::from(largura.ceil()));
+    }
+    p.ver_todas.set_visible(ui, respostas.ver_todas.is_some());
+    if let Some(aberta) = respostas.ver_todas {
+        p.ver_todas.set_text(
+            ui,
+            if aberta {
+                aylis::tr("Mostrar menos")
+            } else {
+                aylis::tr_with("Ver todas as {0}", &[&respostas.total])
+            },
+        );
+    }
+    let copias = copias_das_respostas(ui, p.respostas.id, p.modelo_da_resposta.id, respostas.visiveis.len());
+    for (copia, resposta) in copias.into_iter().zip(&respostas.visiveis) {
+        preencher_a_resposta(ui, c, copia, resposta, eu);
+    }
+    // O "Responder" da que o campo responde fica marcado (W `respondendoAqui`); a minha ainda
+    // saindo não tem id para receber resposta (K `habilitado`).
+    let respondendo = estado.respondendo == Some(postagem.id);
+    p.responder.set_checked(ui, respondendo);
+    p.responder.set_text(
+        ui,
+        if respondendo {
+            aylis::tr("Respondendo no campo de mensagem")
+        } else {
+            aylis::tr("Responder à postagem")
+        },
+    );
+    p.responder.set_enabled(ui, postagem.id > 0);
+    // Os cliques trocam a cada preenchimento (a linha passa a outra mensagem).
+    let (form, postagem_id) = (c.form.id, postagem.id);
+    // O botão é `checkable` (o tema só pinta o `checked` assim) e o clique o alternaria: quem
+    // responde fica marcado, mesmo clicando de novo.
+    let responder = p.responder;
+    ui.on(responder.id, "on_click", move |ui, _, _| {
+        responder.set_checked(ui, true);
+        responder_a_postagem(ui, form, postagem_id);
+    });
+    ui.on(p.ver_todas.id, "on_click", move |ui, _, _| {
+        alternar_as_respostas(ui, form, postagem_id);
+    });
+}
+
+/// As linhas das `quantas` respostas no `lugar` delas: as cópias do `modelo` (a cópia escondida da
+/// linha de resposta do form, o primeiro filho do `lugar`) que já estão lá, mais as que faltarem;
+/// as que sobram ficam escondidas, para a próxima postagem que passar pela linha. A linha da
+/// resposta é desenhada no form (`lytRespostaPostagem`); o código só faz as cópias, porque a
+/// quantidade muda de uma postagem para outra e o modelo da `VirtualList` é um só.
+fn copias_das_respostas(ui: &mut Ui, lugar: ComponentId, modelo: ComponentId, quantas: usize) -> Vec<ComponentId> {
+    let mut copias: Vec<ComponentId> = ui.children(lugar).iter().copied().filter(|&f| f != modelo).collect();
+    while copias.len() < quantas {
+        match ui.clone_component(modelo, Some(lugar)) {
+            Ok(id) => copias.push(id),
+            Err(erro) => {
+                tracing::warn!(erro = %erro, "a linha de resposta da postagem não foi copiada");
+                break;
+            }
+        }
+    }
+    for (i, &id) in copias.iter().enumerate() {
+        Layout { id }.set_visible(ui, i < quantas);
+    }
+    copias.truncate(quantas);
+    copias
+}
+
+/// Em `copia`, uma cópia de `modelo` (`Ui::clone_component`), a peça que corresponde a `peca` do
+/// modelo: o mesmo caminho pelos índices dos filhos (a cópia guarda a ordem deles), como o
+/// `VirtualList::part` faz nas linhas da lista. Sem procurar pelo nome em texto.
+fn peca_da_copia(ui: &Ui, modelo: ComponentId, peca: ComponentId, copia: ComponentId) -> Option<ComponentId> {
+    let mut caminho = Vec::new();
+    let mut atual = peca;
+    while atual != modelo {
+        let pai = ui.parent(atual)?;
+        caminho.push(ui.children(pai).iter().position(|&f| f == atual)?);
+        atual = pai;
+    }
+    caminho
+        .iter()
+        .rev()
+        .try_fold(copia, |em, &i| ui.children(em).get(i).copied())
+}
+
+/// Uma resposta no cartão (W `BolhaPostagem.vue`, `data-resposta`), na `copia` da linha de
+/// resposta: o avatar, o nome ("Você" na minha) e a hora, e o conteúdo ou "Mensagem apagada". A
+/// minha ainda na fila (id local, negativo) leva o relógio do "Enviando"; a que falhou, a linha
+/// "Não enviada" com o "Reenviar" e o "Apagar" (como a bolha que falhou, 3.9).
+fn preencher_a_resposta(ui: &mut Ui, c: &FrmChatComponents, copia: ComponentId, resposta: &Mensagem, eu: i64) {
+    let peca = |modelo: ComponentId| peca_da_copia(ui, c.lytRespostaPostagem.id, modelo, copia);
+    let (
+        Some(nome),
+        Some(hora),
+        Some(enviando),
+        Some(texto),
+        Some(apagada),
+        Some(falha),
+        Some(reenviar),
+        Some(apagar),
+        Some(lugar_do_avatar),
+    ) = (
+        peca(c.lblNomeResposta.id),
+        peca(c.lblHoraResposta.id),
+        peca(c.icoEnviandoResposta.id),
+        peca(c.mdTextoResposta.id),
+        peca(c.lblApagadaResposta.id),
+        peca(c.lytFalhaResposta.id),
+        peca(c.btnReenviarResposta.id),
+        peca(c.btnApagarResposta.id),
+        peca(c.lytAvatarResposta.id),
+    )
+    else {
+        return;
+    };
+    let local = resposta.id < 0;
+    Label { id: nome }.set_text(
+        ui,
+        if resposta.remetente_id == eu {
+            aylis::tr("Você")
+        } else {
+            resposta.remetente.clone()
+        },
+    );
+    Label { id: hora }.set_text(ui, hora_da_mensagem(resposta, conversa_registro::fuso_local));
+    Icon { id: enviando }.set_visible(ui, local && !resposta.falhou);
+    let oculta = resposta.oculta();
+    Label { id: apagada }.set_visible(ui, oculta);
+    let texto = Markdown { id: texto };
+    texto.set_visible(ui, !oculta);
+    if oculta {
+        texto.set_text(ui, String::new());
+    } else {
+        preencher_o_texto(ui, texto, &partes_da_bolha(resposta));
+    }
+    let falhou = local && resposta.falhou;
+    Layout { id: falha }.set_visible(ui, falhou);
+    if falhou {
+        let (form, id_local) = (c.form.id, resposta.id);
+        ui.on(reenviar, "on_click", move |ui, _, _| {
+            com_o_vm(ui, form, move |vm| vm.reenviar(id_local));
+        });
+        ui.on(apagar, "on_click", move |ui, _, _| {
+            com_o_vm(ui, form, move |vm| vm.apagar(id_local));
+        });
+    }
+    // A inicial de quem respondeu (W `inicialNome(resposta.remetente)`); a foto chega na Etapa 4.
+    if let Some(&id) = ui.children(lugar_do_avatar).first()
+        && let Some(a) = ui.get_mut::<avatar::AvatarConversa>(id)
+    {
+        a.display_name = resposta.remetente.clone();
+        a.emoji = String::new();
+    }
+}
+
+/// "Responder à postagem" (3.18, MSG-22): a postagem `postagem_id` vai para a faixa acima do campo
+/// (o ViewModel decide; a faixa vem no estado), e o foco vai para o campo (W `focarCampo`).
+fn responder_a_postagem(ui: &mut Ui, form: ComponentId, postagem_id: i64) {
+    ui.with_form::<FrmChat>(form, move |frm, _| {
+        if let (Some(tela), Some(postagem)) = (&frm.data.tela, frm.data.mensagens.iter().find(|m| m.id == postagem_id))
+        {
+            tela.vm.responder_postagem(postagem);
+        }
+    });
+    if let Some(c) = FrmChat::components_of(ui, form) {
+        ui.set_focus(c.memMensagem.id);
+    }
+}
+
+/// O "Ver todas as N" e o "Mostrar menos" da postagem `postagem_id` (3.18; W `alternarTodas`):
+/// abrindo, as respostas dela vão ser buscadas de novo (até virem, ficam as 2 últimas). A linha é
+/// preenchida e medida de novo.
+fn alternar_as_respostas(ui: &mut Ui, form: ComponentId, postagem_id: i64) {
+    let Some(c) = FrmChat::components_of(ui, form) else {
+        return;
+    };
+    let alternou = com_o_chat(ui, form, move |frm| {
+        let aberta = frm.data.postagens.alternar(postagem_id);
+        if aberta
+            && let (Some(tela), Some(postagem)) =
+                (&frm.data.tela, frm.data.mensagens.iter().find(|m| m.id == postagem_id))
+        {
+            tela.vm.abrir_as_respostas(postagem);
+        }
+    });
+    if alternou.is_some() {
+        repreencher_as_postagens(ui, &c, &HashSet::from([postagem_id]));
+    }
+}
+
+/// As linhas das postagens `ids` preenchidas e medidas de novo (as respostas, o "Ver todas" ou o
+/// "Responder" delas mudaram). A que não está à mostra só é medida de novo quando aparecer.
+fn repreencher_as_postagens(ui: &mut Ui, c: &FrmChatComponents, ids: &HashSet<i64>) {
+    if ids.is_empty() {
+        return;
+    }
+    let Some((lista, conta, reveladas, ultimas, postagens)) = com_o_chat(ui, c.form.id, |frm| {
+        (
+            Arc::clone(&frm.data.mensagens),
+            (frm.data.eu, frm.data.grupo),
+            frm.data.reveladas.clone(),
+            frm.data.ultimas.antes_de(),
+            frm.data.postagens.clone(),
+        )
+    }) else {
+        return;
+    };
+    let id = c.lstMensagens.id;
+    for (i, _) in lista.iter().enumerate().filter(|(_, m)| ids.contains(&m.id)) {
+        let estado = EstadoDasLinhas {
+            reveladas: &reveladas,
+            ultimas,
+            postagens: &postagens,
+        };
+        preencher_a_linha(ui, c, i, &lista, conta, estado);
+        VirtualList::invalidate_sizes(ui, id, i, 1);
+    }
+    ui.invalidate();
+}
+
+/// A faixa "Respondendo à postagem de …" acima do campo (3.18; W `data-respondendo-postagem`), com
+/// o título ou o resumo da postagem embaixo; sem `respondendo`, escondida. O "Responder" da
+/// postagem de antes e o da de agora são preenchidos de novo.
+fn mostrar_a_faixa_da_postagem(ui: &mut Ui, c: &FrmChatComponents, respondendo: Option<&RespostaAPostagem>) {
+    c.pnlRespondendoPostagem.set_visible(ui, respondendo.is_some());
+    if let Some(r) = respondendo {
+        c.lblRespondendoPostagem
+            .set_text(ui, aylis::tr_with("Respondendo à postagem de {0}", &[&r.remetente]));
+        c.lblResumoRespondendo.set_text(ui, texto_do_resumo(&r.resumo));
+    }
+    let id = respondendo.map(|r| r.postagem_id);
+    let mudaram = com_o_chat(ui, c.form.id, move |frm| frm.data.postagens.trocar_a_respondida(id));
+    repreencher_as_postagens(ui, c, &mudaram.unwrap_or_default());
+}
+
+/// A contagem das respostas do cartão (W `BolhaPostagem.vue`).
+pub fn texto_da_contagem(total: i32) -> String {
+    match total {
+        i32::MIN..=0 => aylis::tr("Nenhuma resposta ainda"),
+        1 => aylis::tr("1 resposta"),
+        n => aylis::tr_with("{0} respostas", &[&n]),
+    }
+}
+
+/// O selo das respostas não lidas do cartão (W `BolhaPostagem.vue`).
+pub fn texto_das_novas(novas: i32) -> String {
+    if novas == 1 {
+        aylis::tr("1 nova")
+    } else {
+        aylis::tr_with("{0} novas", &[&novas])
+    }
+}
+
+/// A segunda linha da faixa da resposta (W `postagem?.titulo || resumoMensagem(...)`).
+pub fn texto_do_resumo(resumo: &ResumoDaPostagem) -> String {
+    match resumo {
+        ResumoDaPostagem::Titulo(texto) | ResumoDaPostagem::Texto(texto) => texto.clone(),
+        ResumoDaPostagem::Imagem => aylis::tr("Imagem"),
+        ResumoDaPostagem::Audio => aylis::tr("Áudio"),
+        ResumoDaPostagem::Arquivo => aylis::tr("Arquivo"),
+    }
+}
+
 /// O texto do marcador (os da prévia da lista, 2.6; o do tipo desconhecido é o do Kotlin). Na
 /// bolha, em itálico; cada linha do texto é uma linha da bolha.
 pub fn texto_do_marcador(marcador: Marcador) -> String {
@@ -1292,6 +1712,7 @@ pub fn texto_do_marcador(marcador: Marcador) -> String {
 /// O estado do ViewModel na tela (a ponte chama, na thread da tela). Antes de a lista ter a
 /// conversa, o cabeçalho fica como está.
 fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
+    mostrar_a_faixa_da_postagem(ui, &c, estado.respondendo.as_ref());
     let Some(cab) = estado.cabecalho else {
         return;
     };

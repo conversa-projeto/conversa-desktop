@@ -6,7 +6,9 @@
 //! - o servidor fora conta tentativas e, na quinta, desiste ("Reenviar" manda de novo);
 //! - o 403 desiste na hora e manda o motivo; "Apagar" tira a mensagem e a linha da fila;
 //! - a fila que ficou de uma abertura sai na seguinte, quando a sessão começa;
-//! - a resposta que chega depois de a conta sair não volta ao banco.
+//! - a resposta que chega depois de a conta sair não volta ao banco;
+//! - a resposta de postagem (3.18) fica fora do fluxo, embaixo da postagem, e sai da fila junto com
+//!   a postagem relida.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -32,6 +34,8 @@ const AGORA: OffsetDateTime = datetime!(2026-11-13 14:00:00 UTC);
 const PRIMEIRO_ID: i64 = 101;
 /// A espera da resposta lenta: o bastante para o teste olhar a otimista antes dela.
 const LENTA: Duration = Duration::from_millis(400);
+/// A postagem do Bruno na conversa (3.18): o `GET /mensagens` dela traz o resumo das respostas.
+const POSTAGEM: i64 = 200;
 
 /// Como o servidor falso responde ao `PUT /mensagem`.
 #[derive(Debug, Clone)]
@@ -145,6 +149,12 @@ fn responder(
                 .and_then(|v| v.parse().ok())
                 .unwrap_or_default();
             let guardado = guardado.lock().expect("guardado");
+            if referencia == POSTAGEM {
+                return Some(RespostaFalsa::json(
+                    200,
+                    &serde_json::json!([postagem(&guardado)]).to_string(),
+                ));
+            }
             let lista: Vec<serde_json::Value> = guardado
                 .gravadas
                 .iter()
@@ -165,6 +175,36 @@ fn responder(
         ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, "[]")),
         _ => None,
     }
+}
+
+/// A postagem do Bruno com o resumo das respostas gravadas para ela (§10.15): as 2 últimas.
+fn postagem(guardado: &Guardado) -> serde_json::Value {
+    let respostas: Vec<serde_json::Value> = guardado
+        .gravadas
+        .iter()
+        .filter(|(_, corpo)| corpo["postagem_id"] == POSTAGEM)
+        .map(|(id, corpo)| {
+            serde_json::json!({
+                "id": id,
+                "remetente_id": EU,
+                "remetente": "Ana",
+                "conversa_id": CONVERSA,
+                "postagem_id": POSTAGEM,
+                "inserida": "2026-11-13T14:00:01.000Z",
+                "conteudos": [{"id": 9000 + id, "ordem": 1, "tipo": 1, "conteudo": corpo["conteudos"][0]["conteudo"]}],
+            })
+        })
+        .collect();
+    let ultimas: Vec<serde_json::Value> = respostas.iter().rev().take(2).rev().cloned().collect();
+    serde_json::json!({
+        "id": POSTAGEM,
+        "remetente_id": 8,
+        "remetente": "Bruno",
+        "conversa_id": CONVERSA,
+        "inserida": "2026-11-13T13:00:00.000Z",
+        "conteudos": [{"id": 9200, "ordem": 1, "tipo": 1, "conteudo": "Reunião na sexta"}],
+        "postagem": {"titulo": "Aviso", "respostas": respostas.len(), "nao_lidas": 0, "ultimas": ultimas},
+    })
 }
 
 fn sessao() -> Sessao {
@@ -509,6 +549,57 @@ async fn a_resposta_depois_de_a_conta_sair_nao_volta_ao_banco() {
     // A resposta chega depois: a real não entra, e a fila (apagada com a conta) continua vazia.
     tokio::time::sleep(LENTA + Duration::from_millis(300)).await;
     assert!(banco.mensagens_da_conversa(CONVERSA).expect("chat").is_empty());
+    assert!(banco.envios_pendentes().expect("fila").is_empty());
+    assert_eq!(servidor.puts(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_resposta_de_postagem_fica_embaixo_dela_e_sai_da_fila_com_a_postagem_relida() {
+    let servidor = Servidor::subir(Modo::Lento).await;
+    let banco = banco();
+    let nucleo = montar(&servidor, Arc::clone(&banco)).await;
+    let (observacao, mut lista) = observar(&nucleo);
+    let mut respostas = observacao.assinar_respostas();
+    let envio = nucleo.envio().expect("com banco");
+
+    assert_eq!(
+        envio.responder_postagem(CONVERSA, POSTAGEM, "  ").await,
+        Err(ErroEnvio::Vazia)
+    );
+    let id_local = envio
+        .responder_postagem(CONVERSA, POSTAGEM, "Estou dentro!")
+        .await
+        .expect("na fila");
+
+    // Antes da resposta (a lenta): a minha embaixo da postagem, saindo, e fora do fluxo do chat.
+    let na_fila = tokio::time::timeout(PRAZO, respostas.wait_for(|r| r.len() == 1))
+        .await
+        .expect("a resposta na fila")
+        .expect("a observação continua")
+        .clone();
+    assert_eq!(na_fila[0].id, id_local);
+    assert_eq!(na_fila[0].postagem_id, Some(POSTAGEM));
+    assert!(na_fila[0].enviando && !na_fila[0].falhou);
+    assert_eq!(texto(&na_fila[0]), "Estou dentro!");
+    esperar_que("o PUT no ar", || servidor.puts() == 1).await;
+    assert_eq!(
+        lista.borrow().as_ref().map(|l| ids(l)),
+        Some(Vec::new()),
+        "a resposta não entra no fluxo"
+    );
+
+    // A resposta do servidor: a postagem relida entra (com a minha no resumo) e a otimista sai, de
+    // uma vez.
+    let depois = esperar(&mut lista, |l| ids(l) == [POSTAGEM]).await;
+    let resumo = depois[0].postagem.as_ref().expect("o resumo da postagem");
+    assert_eq!(resumo.respostas, 1);
+    assert_eq!(ids(&resumo.ultimas), [PRIMEIRO_ID]);
+    assert!(respostas.borrow().is_empty(), "a otimista saiu junto");
+    let corpo = servidor.guardado.lock().expect("guardado").gravadas[0].1.clone();
+    assert_eq!(
+        corpo,
+        serde_json::json!({"conversa_id": CONVERSA, "conteudos": [{"ordem": 1, "tipo": 1, "conteudo": "Estou dentro!"}], "postagem_id": POSTAGEM})
+    );
     assert!(banco.envios_pendentes().expect("fila").is_empty());
     assert_eq!(servidor.puts(), 1);
 }

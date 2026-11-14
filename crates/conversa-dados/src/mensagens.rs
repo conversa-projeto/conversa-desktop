@@ -46,6 +46,11 @@ pub const ESPERA_DA_RELEITURA: Duration = Duration::from_secs(2);
 /// A lista de uma conversa, na ordem do chat.
 pub type ListaDeMensagens = Arc<Vec<Mensagem>>;
 
+/// As minhas respostas de postagem ainda na fila (enviando, ou que falharam) de uma conversa, da
+/// mais antiga à mais nova (3.18; K `observarRespostasLocais`): ficam embaixo da postagem
+/// (`postagem_id`), fora do fluxo do chat, até o servidor aceitar.
+pub type RespostasLocais = Arc<Vec<Mensagem>>;
+
 /// O que uma carga trouxe.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Pagina {
@@ -157,6 +162,8 @@ impl Drop for Reserva {
 struct Observada {
     conversa_id: i64,
     lista: Estado<Option<ListaDeMensagens>>,
+    /// Lida junto com a lista, e publicada antes dela.
+    respostas: Estado<RespostasLocais>,
     mudou: Notify,
     /// Quantos avisos de mudança chegaram.
     avisos: AtomicU64,
@@ -192,6 +199,11 @@ impl Observacao {
     /// A lista na ordem do chat; `None` antes da primeira leitura do banco.
     pub fn assinar(&self) -> watch::Receiver<Option<ListaDeMensagens>> {
         self.observada.lista.assinar()
+    }
+
+    /// As minhas respostas de postagem ainda na fila (3.18), relidas com a lista.
+    pub fn assinar_respostas(&self) -> watch::Receiver<RespostasLocais> {
+        self.observada.respostas.assinar()
     }
 
     /// Para esperar a lista ficar em dia com o banco depois de uma gravação ([`EmDia`]).
@@ -240,6 +252,7 @@ impl MensagensRepositorio {
         let observada = Arc::new(Observada {
             conversa_id,
             lista: Estado::new(None),
+            respostas: Estado::new(RespostasLocais::default()),
             mudou: Notify::new(),
             avisos: AtomicU64::new(0),
             lidos: watch::Sender::new(0),
@@ -348,6 +361,20 @@ impl MensagensRepositorio {
             }
             Gravacao::DeOutraConta | Gravacao::Falhou => 0,
         }
+    }
+
+    /// Todas as respostas da postagem `postagem_id` da conversa `conversa_id` (3.18, o "Ver todas";
+    /// `GET /postagem/respostas`, doc 01 §10.15), da mais antiga à mais nova, com as ocultas (a
+    /// tela mostra "Mensagem apagada"). Não vão ao banco: o resumo da postagem já traz as últimas
+    /// (K `MensagensRepositorio.respostas`). A resposta de outra postagem ou de outra conversa fica
+    /// de fora.
+    pub async fn respostas_da_postagem(&self, conversa_id: i64, postagem_id: i64) -> Result<Vec<Mensagem>, ErroApi> {
+        let lista = self.interno.api.respostas_da_postagem(postagem_id).await?;
+        Ok(lista
+            .into_iter()
+            .filter(|r| r.postagem_id == Some(postagem_id) && r.conversa_id == conversa_id)
+            .map(|r| r.para_modelo())
+            .collect())
     }
 
     /// Eu vi as respostas das postagens à mostra na conversa `conversa_id` (3.12, FC-316, MSG-22
@@ -472,12 +499,17 @@ async fn reler(banco: Arc<Banco>, observada: Arc<Observada>) {
     loop {
         let conversa_id = observada.conversa_id;
         let avisos = observada.avisos.load(Ordering::SeqCst);
-        let lista = no_banco(&banco, "as mensagens da conversa", move |b| {
-            b.mensagens_da_conversa(conversa_id)
-                .map(|lista| lista.into_iter().map(entidade_para_mensagem).collect::<Vec<_>>())
+        let lidas = no_banco(&banco, "as mensagens da conversa", move |b| {
+            let modelos = |lista: Vec<_>| lista.into_iter().map(entidade_para_mensagem).collect::<Vec<_>>();
+            Ok((
+                modelos(b.mensagens_da_conversa(conversa_id)?),
+                modelos(b.respostas_locais(conversa_id)?),
+            ))
         })
         .await;
-        if let Some(lista) = lista {
+        if let Some((lista, respostas)) = lidas {
+            // As respostas antes: quem ouve as duas, ao ver a lista nova, já tem as respostas dela.
+            observada.respostas.definir(Arc::new(respostas));
             observada.lista.definir(Some(Arc::new(lista)));
         }
         observada.lidos.send_if_modified(|lidos| {

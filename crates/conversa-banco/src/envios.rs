@@ -85,6 +85,21 @@ impl Banco {
         })
     }
 
+    /// O servidor aceitou a resposta de postagem `id_local` (3.18, MSG-22): ela não entra no fluxo
+    /// do chat. A otimista sai, com a linha dela na fila, e a `postagem` relida (o resumo com as
+    /// últimas respostas, onde a resposta aparece), se veio, entra, numa transação só: o cartão
+    /// nunca fica sem a resposta e com a postagem velha ao mesmo tempo (K `trocarPelaReal`).
+    pub fn trocar_a_resposta(&self, id_local: i64, postagem: Option<&MensagemCompleta>) -> Result<(), ErroBanco> {
+        self.escrever(&[Tabela::Mensagem, Tabela::EnvioPendente], |c| {
+            c.execute("DELETE FROM envio_pendente WHERE mensagemIdLocal = ?1", [id_local])?;
+            c.execute("DELETE FROM mensagem WHERE id = ?1", [id_local])?;
+            match postagem {
+                Some(postagem) => gravar_completas(c, std::slice::from_ref(postagem)),
+                None => Ok(()),
+            }
+        })
+    }
+
     /// A otimista que falhou e a pessoa apagou ("Apagar"): ela sai, com a linha dela na fila.
     pub fn descartar_envio(&self, id_local: i64) -> Result<(), ErroBanco> {
         self.escrever(&[Tabela::Mensagem, Tabela::EnvioPendente], |c| {

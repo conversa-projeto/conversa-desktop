@@ -399,6 +399,14 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmChat::mdTextoOutro_link),
     );
     ui.register_handler(
+        "frmChat.mdTextoPostagem_link",
+        aylis::prelude::instances::form_handler(FrmChat::mdTextoPostagem_link),
+    );
+    ui.register_handler(
+        "frmChat.mdTextoResposta_link",
+        aylis::prelude::instances::form_handler(FrmChat::mdTextoResposta_link),
+    );
+    ui.register_handler(
         "frmChat.mdTextoPropria_link",
         aylis::prelude::instances::form_handler(FrmChat::mdTextoPropria_link),
     );
@@ -413,6 +421,10 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmChat.btnIrAoFinal_click",
         aylis::prelude::instances::form_handler(FrmChat::btnIrAoFinal_click),
+    );
+    ui.register_handler(
+        "frmChat.btnNaoResponderPostagem_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnNaoResponderPostagem_click),
     );
     ui.register_handler(
         "frmChat.memMensagem_change",

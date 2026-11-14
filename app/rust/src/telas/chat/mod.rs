@@ -62,11 +62,11 @@
 pub mod ligacao;
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use conversa_dados::{
     AvisoDeDigitando, EmDia, EnvioMensagens, ErroEnvio, Estado, Eventos, ListaDeMensagens, MensagensRepositorio,
-    Nucleo, Observacao, Pagina, PorConversa, PostagemAMostra, RecusaEnvio,
+    Nucleo, Observacao, Pagina, PorConversa, PostagemAMostra, RecusaEnvio, RespostasLocais,
 };
 use conversa_modelo::chamada::TipoChamada;
 pub use conversa_modelo::chat::StatusEntrega;
@@ -79,7 +79,7 @@ use conversa_modelo::lista::normalizar_busca;
 use conversa_modelo::mensagem::{ChamadaNaMensagem, Mensagem, TipoConteudo};
 use conversa_modelo::permissoes::{PermissoesDeUso, codigo};
 use conversa_modelo::presenca::{PresencaContato, SubtituloPresenca, subtitulo_presenca};
-use conversa_modelo::texto::{TrechoDeTexto, destino_do_link, separar_texto};
+use conversa_modelo::texto::{TrechoDeTexto, destino_do_link, resumir_texto, separar_texto};
 use conversa_rede::ErroApi;
 use conversa_rede::dto::ler_chamada_da_mensagem;
 use conversa_rede::tempo_real::EventoSocket;
@@ -182,6 +182,175 @@ pub struct CabecalhoDoChat {
 pub struct EstadoDoChat {
     /// `None` antes de a lista das conversas ter a conversa (e depois de ela sair).
     pub cabecalho: Option<CabecalhoDoChat>,
+    /// A postagem que a próxima mensagem do campo responde (3.18): a faixa acima do campo.
+    pub respondendo: Option<RespostaAPostagem>,
+}
+
+/// A postagem que a próxima mensagem responde (3.18, MSG-22; W `postagemRespondendo`, K
+/// `respondendo`): a faixa "Respondendo à postagem de <remetente>" acima do campo, com o título
+/// (ou o resumo do conteúdo) embaixo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RespostaAPostagem {
+    pub postagem_id: i64,
+    /// Quem postou, como o servidor manda (o primeiro nome).
+    pub remetente: String,
+    pub resumo: ResumoDaPostagem,
+}
+
+/// A segunda linha da faixa (W `postagem?.titulo || resumoMensagem(...)`): o título; sem ele, o
+/// primeiro texto, resumido; sem texto, o tipo do primeiro anexo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ResumoDaPostagem {
+    Titulo(String),
+    Texto(String),
+    Imagem,
+    Audio,
+    Arquivo,
+}
+
+impl RespostaAPostagem {
+    /// A faixa da `postagem`; `None` se ela não é uma postagem do servidor (a minha ainda
+    /// saindo não tem id para receber resposta; K `habilitado = mensagem.id > 0`).
+    pub fn da(postagem: &Mensagem) -> Option<Self> {
+        let resumo = postagem.postagem.as_ref().filter(|_| postagem.id > 0)?;
+        let titulo = resumo.titulo.as_deref().map(str::trim).filter(|t| !t.is_empty());
+        let texto = postagem
+            .conteudos
+            .iter()
+            .find(|c| c.tipo == TipoConteudo::Texto && !c.conteudo.is_empty());
+        let tem = |tipos: &[TipoConteudo]| postagem.conteudos.iter().any(|c| tipos.contains(&c.tipo));
+        let resumo = match (titulo, texto) {
+            (Some(titulo), _) => ResumoDaPostagem::Titulo(titulo.to_owned()),
+            (None, Some(texto)) => ResumoDaPostagem::Texto(resumir_texto(&texto.conteudo)),
+            (None, None) if tem(&[TipoConteudo::Imagem]) => ResumoDaPostagem::Imagem,
+            (None, None) if tem(&[TipoConteudo::Audio, TipoConteudo::GravacaoAudio]) => ResumoDaPostagem::Audio,
+            (None, None) => ResumoDaPostagem::Arquivo,
+        };
+        Some(Self {
+            postagem_id: postagem.id,
+            remetente: postagem.remetente.clone(),
+            resumo,
+        })
+    }
+}
+
+/// O que o cartão da postagem mostra embaixo (3.18; W `BolhaPostagem.vue`, K
+/// `RespostasDaPostagem`), da postagem `postagem`:
+/// - as respostas à mostra: as que vieram do "Ver todas" (`todas`, com ele aberto) ou as 2 últimas
+///   do resumo, e depois as minhas ainda na fila (`locais`, as desta postagem);
+/// - o "Ver todas as N" (ou o "Mostrar menos", aberto) só quando há mais respostas que as do
+///   resumo;
+/// - o selo das novas, com as não lidas.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RespostasDoCartao<'a> {
+    /// Quantas respostas a postagem tem, sem as ocultas (o "N respostas").
+    pub total: i32,
+    /// As não lidas (o selo "N novas"); zero, sem o selo.
+    pub novas: i32,
+    /// `Some(aberto)`: o botão "Ver todas" (`false`) ou "Mostrar menos" (`true`).
+    pub ver_todas: Option<bool>,
+    pub visiveis: Vec<&'a Mensagem>,
+}
+
+pub fn respostas_do_cartao<'a>(
+    postagem: &'a Mensagem,
+    aberta: bool,
+    todas: Option<&'a [Mensagem]>,
+    locais: &'a [Mensagem],
+) -> Option<RespostasDoCartao<'a>> {
+    let resumo = postagem.postagem.as_ref()?;
+    let mais = resumo.respostas > i32::try_from(resumo.ultimas.len()).unwrap_or(i32::MAX);
+    let lidas: &[Mensagem] = match todas {
+        Some(todas) if aberta => todas,
+        _ => &resumo.ultimas,
+    };
+    let minhas = locais.iter().filter(|r| r.postagem_id == Some(postagem.id));
+    Some(RespostasDoCartao {
+        total: resumo.respostas.max(0),
+        novas: resumo.nao_lidas.max(0),
+        ver_todas: mais.then_some(aberta),
+        visiveis: lidas.iter().chain(minhas).collect(),
+    })
+}
+
+/// Todas as respostas das postagens com o "Ver todas" aberto (3.18), pela postagem: as do
+/// `GET /postagem/respostas`, da mais antiga à mais nova.
+pub type TodasAsRespostas = Arc<HashMap<i64, Arc<Vec<Mensagem>>>>;
+
+/// O que os cartões das postagens mostram além da mensagem (3.18), no `Data` do form: o "Ver
+/// todas" aberto, as respostas que vieram dele, as minhas na fila e a postagem que o campo
+/// responde.
+#[derive(Debug, Clone, Default)]
+pub struct EstadoDasPostagens {
+    /// As postagens com o "Ver todas" aberto, pelo id. Valem enquanto o chat está aberto (o
+    /// `verTodas` do web vale enquanto a bolha existe).
+    pub abertas: HashSet<i64>,
+    pub todas: TodasAsRespostas,
+    pub locais: RespostasLocais,
+    /// A postagem que o campo responde: o "Responder" dela fica marcado.
+    pub respondendo: Option<i64>,
+}
+
+impl EstadoDasPostagens {
+    /// As respostas que chegaram no lugar das de antes. Devolve as postagens cujo cartão muda,
+    /// para só as linhas delas serem preenchidas de novo: com outra fila, as que tinham ou têm
+    /// resposta nela; com outro "Ver todas", as que ganharam, trocaram ou perderam a lista.
+    pub fn trocar_as_respostas(&mut self, locais: RespostasLocais, todas: TodasAsRespostas) -> HashSet<i64> {
+        let mut mudaram = HashSet::new();
+        // A mesma fila (o mesmo `Arc`) não muda nada. Duas filas vazias (sem o banco, cada uma é
+        // outra) também não, porque não têm postagem.
+        if !Arc::ptr_eq(&self.locais, &locais) {
+            mudaram.extend(self.locais.iter().chain(locais.iter()).filter_map(|r| r.postagem_id));
+        }
+        if !Arc::ptr_eq(&self.todas, &todas) {
+            let diferentes = |a: &TodasAsRespostas, b: &TodasAsRespostas| {
+                a.iter()
+                    .filter(|(id, lista)| b.get(id).is_none_or(|outra| !Arc::ptr_eq(lista, outra)))
+                    .map(|(id, _)| *id)
+                    .collect::<Vec<_>>()
+            };
+            mudaram.extend(diferentes(&todas, &self.todas));
+            mudaram.extend(diferentes(&self.todas, &todas));
+        }
+        self.locais = locais;
+        self.todas = todas;
+        mudaram
+    }
+
+    /// A postagem que o campo responde agora. Devolve as que mudam (a de antes e a de agora).
+    pub fn trocar_a_respondida(&mut self, respondendo: Option<i64>) -> HashSet<i64> {
+        if self.respondendo == respondendo {
+            return HashSet::new();
+        }
+        let antes = std::mem::replace(&mut self.respondendo, respondendo);
+        antes.into_iter().chain(respondendo).collect()
+    }
+
+    /// Abre ou fecha o "Ver todas" da postagem `id`. Devolve se ficou aberto.
+    pub fn alternar(&mut self, id: i64) -> bool {
+        if self.abertas.remove(&id) {
+            false
+        } else {
+            self.abertas.insert(id)
+        }
+    }
+}
+
+/// Quando o "Ver todas" de uma postagem vai buscar de novo (K `LaunchedEffect(verTodas,
+/// postagem.respostas, postagem.ultimas.lastOrNull()?.id)`): a contagem e a resposta mais recente
+/// do resumo dela.
+type ChaveDasRespostas = (i32, i64);
+
+fn chave_das_respostas(postagem: &Mensagem) -> Option<ChaveDasRespostas> {
+    let resumo = postagem.postagem.as_ref()?;
+    Some((resumo.respostas, resumo.ultimas.last().map_or(0, |r| r.id)))
+}
+
+/// O que vai para a fila de envio: o texto e, na resposta de postagem, a postagem.
+#[derive(Debug)]
+struct ParaEnviar {
+    texto: String,
+    postagem_id: Option<i64>,
 }
 
 /// O que acontece uma vez.
@@ -222,6 +391,10 @@ pub struct MensagensDoChat {
     pub anteriores_falharam: bool,
     /// O começo da conversa já está na lista: rolar para cima não pede mais nada.
     pub no_inicio: bool,
+    /// As minhas respostas de postagem ainda na fila (3.18): embaixo da postagem delas.
+    pub respostas_locais: RespostasLocais,
+    /// As respostas do "Ver todas" que já vieram (3.18).
+    pub todas_as_respostas: TodasAsRespostas,
 }
 
 /// Uma parte da bolha provisória (3.3 e 3.4; as bolhas de cada tipo vêm da 3.5 em diante): o
@@ -949,10 +1122,11 @@ pub fn montar_cabecalho(
     }
 }
 
-/// O que só o ViewModel muda: os participantes.
+/// O que só o ViewModel muda: os participantes e a postagem que o campo responde.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Controle {
     membros: Option<Vec<MembroConversa>>,
+    respondendo: Option<RespostaAPostagem>,
 }
 
 pub struct ChatViewModel {
@@ -967,7 +1141,14 @@ pub struct ChatViewModel {
     _observacao: Option<Observacao>,
     /// Os textos para a fila de envio, na ordem em que a pessoa mandou (uma tarefa só os põe na
     /// fila, um de cada vez). `None` sem o banco: não há fila.
-    envios: Option<mpsc::UnboundedSender<String>>,
+    envios: Option<mpsc::UnboundedSender<ParaEnviar>>,
+    /// Os participantes e a postagem que o campo responde (3.18).
+    controle: Arc<Estado<Controle>>,
+    /// As respostas do "Ver todas" que já vieram (3.18).
+    todas_as_respostas: Arc<Estado<TodasAsRespostas>>,
+    /// A chave do resumo de cada postagem cujas respostas já foram (ou estão indo) buscar: a mesma
+    /// não vai de novo; a que falhou sai e vai no próximo pedido.
+    respostas_pedidas: Arc<Mutex<HashMap<i64, ChaveDasRespostas>>>,
     /// O aviso de que estou digitando (3.17).
     digitando: AvisoDeDigitando,
     tarefas: Vec<tokio::task::AbortHandle>,
@@ -1012,8 +1193,13 @@ impl ChatViewModel {
                 eventos: Arc::clone(&eventos),
                 em_dia: observacao.em_dia(),
             });
+        let todas_as_respostas = Arc::new(Estado::new(TodasAsRespostas::default()));
         let juntar_mensagens = nucleo.rt().spawn(juntar_as_mensagens(
-            observacao.as_ref().map(Observacao::assinar),
+            Listas {
+                lista: observacao.as_ref().map(Observacao::assinar),
+                respostas: observacao.as_ref().map(Observacao::assinar_respostas),
+                todas: todas_as_respostas.assinar(),
+            },
             carga.assinar(),
             (eu, grupo),
             Arc::clone(&mensagens),
@@ -1078,6 +1264,9 @@ impl ChatViewModel {
             cargas,
             _observacao: observacao,
             envios,
+            controle,
+            todas_as_respostas,
+            respostas_pedidas: Arc::default(),
             digitando,
             tarefas,
         }
@@ -1086,12 +1275,79 @@ impl ChatViewModel {
     /// O Enter (ou o botão) no campo (3.9): o `texto` vai para a fila de envio, e a otimista entra
     /// na lista pelo banco, antes da rede. Só espaços não vai (o `EnvioMensagens` confere). O aviso
     /// de digitando pendente não sai, e o próximo sai na hora (W `limparDigitandoConversaAtiva`).
+    ///
+    /// Com a faixa "Respondendo à postagem de …" (3.18), o texto vai como resposta dela, e a faixa
+    /// sai (W `postagemRespondendo.value = null`).
     pub fn enviar_texto(&self, texto: String) {
         self.digitando.reiniciar();
+        let postagem_id = self.controle.atual().respondendo.map(|r| r.postagem_id);
+        if postagem_id.is_some() {
+            self.controle.alterar(|c| c.respondendo = None);
+        }
         if let Some(envios) = &self.envios {
             // Fechado, o chat já foi: não há a quem mandar.
-            let _ = envios.send(texto);
+            let _ = envios.send(ParaEnviar { texto, postagem_id });
         }
+    }
+
+    /// "Responder à postagem" (3.18, MSG-22; W `responderPostagem`): a próxima mensagem do campo
+    /// vai para baixo da `postagem`, e a faixa "Respondendo à postagem de …" aparece acima do
+    /// campo. A minha ainda saindo (sem id do servidor) não recebe resposta.
+    pub fn responder_postagem(&self, postagem: &Mensagem) {
+        if let Some(resposta) = RespostaAPostagem::da(postagem) {
+            self.controle.alterar(|c| c.respondendo = Some(resposta));
+        }
+    }
+
+    /// O × da faixa (3.18): a próxima mensagem volta ao fluxo.
+    pub fn nao_responder_postagem(&self) {
+        if self.controle.atual().respondendo.is_some() {
+            self.controle.alterar(|c| c.respondendo = None);
+        }
+    }
+
+    /// O "Ver todas as N" da `postagem` (3.18; W `alternarTodas`, que relê a cada vez que abre):
+    /// as respostas dela vão ser buscadas de novo, mesmo que já tenham vindo.
+    pub fn abrir_as_respostas(&self, postagem: &Mensagem) {
+        self.travar_as_pedidas().remove(&postagem.id);
+        self.buscar_as_respostas(postagem);
+    }
+
+    /// As respostas da `postagem` com o "Ver todas" aberto (3.18; `GET /postagem/respostas`), fora
+    /// da thread da tela. A tela pede a cada vez que preenche a linha; só vai quando o resumo dela
+    /// mudou desde a última busca (uma resposta nova, a minha que foi): a mesma chave não vai de
+    /// novo, e a que falhou vai no próximo pedido. Até virem, ficam as 2 últimas do resumo.
+    pub fn buscar_as_respostas(&self, postagem: &Mensagem) {
+        let (Some(chave), Some(mensagens)) = (chave_das_respostas(postagem), self.nucleo.mensagens().cloned()) else {
+            return;
+        };
+        let postagem_id = postagem.id;
+        if postagem_id <= 0 || self.travar_as_pedidas().insert(postagem_id, chave) == Some(chave) {
+            return;
+        }
+        let (conversa_id, todas, pedidas) = (
+            self.conversa_id,
+            Arc::clone(&self.todas_as_respostas),
+            Arc::clone(&self.respostas_pedidas),
+        );
+        self.nucleo.rt().spawn(async move {
+            match mensagens.respostas_da_postagem(conversa_id, postagem_id).await {
+                Ok(lista) => todas.alterar(|t| {
+                    Arc::make_mut(t).insert(postagem_id, Arc::new(lista));
+                }),
+                Err(erro) => {
+                    tracing::debug!(conversa_id, postagem_id, erro = %erro.para_registro(), "as respostas da postagem não vieram");
+                    let mut pedidas = pedidas.lock().unwrap_or_else(PoisonError::into_inner);
+                    if pedidas.get(&postagem_id) == Some(&chave) {
+                        pedidas.remove(&postagem_id);
+                    }
+                }
+            }
+        });
+    }
+
+    fn travar_as_pedidas(&self) -> std::sync::MutexGuard<'_, HashMap<i64, ChaveDasRespostas>> {
+        self.respostas_pedidas.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// O texto do campo mudou para `texto` (3.17, ENV-15): com algo além de espaços, os outros
@@ -1262,11 +1518,15 @@ fn carregar_os_membros(nucleo: &Nucleo, conversa_id: i64, controle: &Arc<Estado<
 async fn por_na_fila(
     envio: EnvioMensagens,
     conversa_id: i64,
-    mut textos: mpsc::UnboundedReceiver<String>,
+    mut textos: mpsc::UnboundedReceiver<ParaEnviar>,
     eventos: Arc<Eventos<EventoDoChat>>,
 ) {
-    while let Some(texto) = textos.recv().await {
-        match envio.enviar_texto(conversa_id, &texto).await {
+    while let Some(ParaEnviar { texto, postagem_id }) = textos.recv().await {
+        let posta = match postagem_id {
+            Some(postagem_id) => envio.responder_postagem(conversa_id, postagem_id, &texto).await,
+            None => envio.enviar_texto(conversa_id, &texto).await,
+        };
+        match posta {
             Ok(_) | Err(ErroEnvio::Vazia) => {}
             Err(erro) => {
                 tracing::warn!(conversa_id, ?erro, "a mensagem não entrou na fila de envio");
@@ -1361,6 +1621,7 @@ async fn juntar(
             (None, false) => {}
         }
         let controle = f.controle.borrow_and_update().clone();
+        let respondendo = controle.respondendo.clone();
         let permissoes = f.permissoes.borrow_and_update().clone();
         let contatos = f
             .contatos
@@ -1401,6 +1662,7 @@ async fn juntar(
             cabecalho: conversa
                 .as_ref()
                 .map(|c| montar_cabecalho(c, &arredores, agora, conversa_registro::fuso_local)),
+            respondendo,
         });
         let mudou = tokio::select! {
             r = f.conversas.changed() => r,
@@ -1419,8 +1681,16 @@ async fn juntar(
 }
 
 /// Junta a lista do banco (`None` sem o banco) e o estado das cargas, e publica a cada mudança.
+/// O que [`juntar_as_mensagens`] ouve além da carga: a lista do banco, as minhas respostas de
+/// postagem na fila (as duas `None` sem o banco) e as do "Ver todas".
+struct Listas {
+    lista: Option<watch::Receiver<Option<ListaDeMensagens>>>,
+    respostas: Option<watch::Receiver<RespostasLocais>>,
+    todas: watch::Receiver<TodasAsRespostas>,
+}
+
 async fn juntar_as_mensagens(
-    mut lista: Option<watch::Receiver<Option<ListaDeMensagens>>>,
+    mut listas: Listas,
     mut carga: watch::Receiver<Carga>,
     (eu, grupo): (i64, bool),
     saida: Arc<Estado<MensagensDoChat>>,
@@ -1429,8 +1699,17 @@ async fn juntar_as_mensagens(
         // A carga antes da lista: com a carga feita, a lista lida depois já tem o que ela trouxe
         // (a carga só fica feita com a lista relida).
         let c = carga.borrow_and_update().clone();
+        // As respostas antes da lista: o banco publica as respostas primeiro, e a lista nova chega
+        // com as respostas dela.
+        let respostas_locais = listas
+            .respostas
+            .as_mut()
+            .map(|r| r.borrow_and_update().clone())
+            .unwrap_or_default();
+        let todas_as_respostas = listas.todas.borrow_and_update().clone();
         // Antes da primeira leitura do banco, a lista de agora (vazia) fica.
-        let atual = lista
+        let atual = listas
+            .lista
             .as_mut()
             .and_then(|l| l.borrow_and_update().clone())
             .unwrap_or_else(|| saida.atual().lista);
@@ -1445,10 +1724,14 @@ async fn juntar_as_mensagens(
             carregando_anteriores: c.anteriores,
             anteriores_falharam: c.anteriores_falharam,
             no_inicio: c.inicio,
+            respostas_locais,
+            todas_as_respostas,
         });
         let mudou = tokio::select! {
             r = carga.changed() => r,
-            r = mudanca_de(&mut lista) => r,
+            r = mudanca_de(&mut listas.lista) => r,
+            r = mudanca_de(&mut listas.respostas) => r,
+            r = listas.todas.changed() => r,
         };
         if mudou.is_err() {
             return;
@@ -2455,6 +2738,157 @@ mod testes {
         assert!(!a_ultimas_segura(900.0, 1000.0, 1500.0, 400.0));
         // O conteúdo que não enche a lista: no fim é rolada 0, e nada sai.
         assert!(!a_ultimas_segura(10.0, 0.0, 300.0, 400.0));
+    }
+
+    /// A postagem `id` do Bruno com o `titulo`, `respostas` no total, `nao_lidas` e as `ultimas`.
+    fn postagem(id: i64, titulo: Option<&str>, respostas: i32, nao_lidas: i32, ultimas: Vec<Mensagem>) -> Mensagem {
+        Mensagem {
+            postagem: Some(conversa_modelo::mensagem::Postagem {
+                titulo: titulo.map(str::to_owned),
+                respostas,
+                nao_lidas,
+                ultimas,
+            }),
+            ..texto(id, "Reunião na **sexta**")
+        }
+    }
+
+    /// A resposta `id` à postagem `postagem_id`.
+    fn resposta(id: i64, postagem_id: i64) -> Mensagem {
+        Mensagem {
+            postagem_id: Some(postagem_id),
+            ..texto(id, &format!("Resposta {id}"))
+        }
+    }
+
+    #[test]
+    fn a_faixa_da_resposta_mostra_o_titulo_ou_o_resumo_e_so_vale_para_a_postagem_do_servidor() {
+        let faixa = RespostaAPostagem::da(&postagem(200, Some("  Aviso "), 0, 0, Vec::new())).expect("a faixa");
+        assert_eq!(faixa.postagem_id, 200);
+        assert_eq!(faixa.remetente, "Bruno");
+        assert_eq!(
+            faixa.resumo,
+            ResumoDaPostagem::Titulo("Aviso".into()),
+            "o título, sem as pontas"
+        );
+        // Sem título (ou só espaços), o texto resumido; sem texto, o tipo do anexo.
+        let sem_titulo = RespostaAPostagem::da(&postagem(200, Some("  "), 0, 0, Vec::new())).expect("a faixa");
+        assert_eq!(
+            sem_titulo.resumo,
+            ResumoDaPostagem::Texto("Reunião na **sexta**".into())
+        );
+        let com = |tipo: TipoConteudo| Mensagem {
+            conteudos: vec![conteudo(tipo, "anexo-1")],
+            ..postagem(200, None, 0, 0, Vec::new())
+        };
+        let resumo = |m: &Mensagem| RespostaAPostagem::da(m).map(|f| f.resumo);
+        assert_eq!(resumo(&com(TipoConteudo::Imagem)), Some(ResumoDaPostagem::Imagem));
+        assert_eq!(resumo(&com(TipoConteudo::Audio)), Some(ResumoDaPostagem::Audio));
+        assert_eq!(resumo(&com(TipoConteudo::GravacaoAudio)), Some(ResumoDaPostagem::Audio));
+        assert_eq!(resumo(&com(TipoConteudo::Arquivo)), Some(ResumoDaPostagem::Arquivo));
+        // A minha ainda saindo (id local) e a mensagem comum não recebem resposta.
+        assert_eq!(RespostaAPostagem::da(&postagem(-3, None, 0, 0, Vec::new())), None);
+        assert_eq!(RespostaAPostagem::da(&texto(5, "oi")), None);
+    }
+
+    #[test]
+    fn o_cartao_mostra_as_ultimas_ou_todas_e_depois_as_minhas_na_fila() {
+        let ultimas = vec![resposta(202, 200), resposta(203, 200)];
+        let p = postagem(200, None, 3, 1, ultimas);
+        let todas = vec![resposta(201, 200), resposta(202, 200), resposta(203, 200)];
+        let locais = vec![resposta(-1, 200), resposta(-2, 999)];
+        let ids = |r: &RespostasDoCartao<'_>| r.visiveis.iter().map(|m| m.id).collect::<Vec<_>>();
+
+        // Fechado: as 2 últimas e a minha desta postagem (não a de outra); o "Ver todas as 3".
+        let fechado = respostas_do_cartao(&p, false, Some(&todas), &locais).expect("é postagem");
+        assert_eq!(ids(&fechado), [202, 203, -1]);
+        assert_eq!((fechado.total, fechado.novas, fechado.ver_todas), (3, 1, Some(false)));
+        // Aberto, com as que vieram: todas; sem elas ainda, as últimas.
+        let aberto = respostas_do_cartao(&p, true, Some(&todas), &locais).expect("é postagem");
+        assert_eq!(ids(&aberto), [201, 202, 203, -1]);
+        assert_eq!(aberto.ver_todas, Some(true), "o \"Mostrar menos\"");
+        let esperando = respostas_do_cartao(&p, true, None, &[]).expect("é postagem");
+        assert_eq!(ids(&esperando), [202, 203]);
+        // Todas já no resumo: sem o "Ver todas".
+        let duas = postagem(200, None, 2, 0, vec![resposta(202, 200), resposta(203, 200)]);
+        assert_eq!(
+            respostas_do_cartao(&duas, false, None, &[]).map(|r| r.ver_todas),
+            Some(None)
+        );
+        assert_eq!(respostas_do_cartao(&texto(5, "oi"), false, None, &[]), None);
+    }
+
+    #[test]
+    fn o_estado_dos_cartoes_diz_quais_postagens_mudaram() {
+        let mut estado = EstadoDasPostagens::default();
+        // Sem o banco, a fila vazia nova não muda nada.
+        assert!(
+            estado
+                .trocar_as_respostas(Arc::default(), Arc::clone(&estado.todas))
+                .is_empty()
+        );
+        // A minha na fila: a postagem dela muda; a mesma fila de novo, nada.
+        let fila: RespostasLocais = Arc::new(vec![resposta(-1, 200)]);
+        let todas = Arc::clone(&estado.todas);
+        assert_eq!(
+            estado.trocar_as_respostas(Arc::clone(&fila), Arc::clone(&todas)),
+            HashSet::from([200])
+        );
+        assert!(
+            estado
+                .trocar_as_respostas(Arc::clone(&fila), Arc::clone(&todas))
+                .is_empty()
+        );
+        // As do "Ver todas" de outra postagem: só ela muda (a 200 continua com a mesma lista).
+        let mut mapa = HashMap::new();
+        mapa.insert(300, Arc::new(vec![resposta(301, 300)]));
+        let com_300: TodasAsRespostas = Arc::new(mapa.clone());
+        assert_eq!(
+            estado.trocar_as_respostas(Arc::clone(&fila), Arc::clone(&com_300)),
+            HashSet::from([300])
+        );
+        mapa.insert(200, Arc::new(vec![resposta(201, 200)]));
+        assert_eq!(
+            estado.trocar_as_respostas(Arc::clone(&fila), Arc::new(mapa)),
+            HashSet::from([200]),
+            "a 300 com a mesma lista não muda"
+        );
+        // A fila que esvazia: a postagem que tinha a minha muda.
+        assert_eq!(
+            estado.trocar_as_respostas(Arc::default(), Arc::clone(&estado.todas)),
+            HashSet::from([200])
+        );
+        // A lista que sai do "Ver todas" (o mapa novo sem ela): a postagem dela muda.
+        assert_eq!(
+            estado.trocar_as_respostas(Arc::default(), Arc::clone(&com_300)),
+            HashSet::from([200]),
+            "a 300 continua com a mesma lista"
+        );
+
+        // A postagem respondida: a de antes e a de agora.
+        assert_eq!(estado.trocar_a_respondida(Some(200)), HashSet::from([200]));
+        assert!(estado.trocar_a_respondida(Some(200)).is_empty());
+        assert_eq!(estado.trocar_a_respondida(Some(300)), HashSet::from([200, 300]));
+        assert_eq!(estado.trocar_a_respondida(None), HashSet::from([300]));
+
+        // O "Ver todas" abre e fecha.
+        assert!(estado.alternar(200));
+        assert!(estado.abertas.contains(&200));
+        assert!(!estado.alternar(200));
+        assert!(estado.abertas.is_empty());
+    }
+
+    #[test]
+    fn as_respostas_sao_buscadas_de_novo_quando_o_resumo_muda() {
+        let p = postagem(200, None, 3, 0, vec![resposta(202, 200), resposta(203, 200)]);
+        assert_eq!(chave_das_respostas(&p), Some((3, 203)));
+        let nova = postagem(200, None, 4, 1, vec![resposta(203, 200), resposta(204, 200)]);
+        assert_ne!(chave_das_respostas(&nova), chave_das_respostas(&p));
+        assert_eq!(
+            chave_das_respostas(&postagem(200, None, 0, 0, Vec::new())),
+            Some((0, 0))
+        );
+        assert_eq!(chave_das_respostas(&texto(5, "oi")), None);
     }
 
     #[test]

@@ -174,6 +174,19 @@ impl EnvioMensagens {
     /// mensagem otimista e acorda a tarefa. Devolve o id local (negativo). A otimista aparece na
     /// lista da conversa pela releitura do banco, antes de qualquer rede.
     pub async fn enviar_texto(&self, conversa_id: i64, texto: &str) -> Result<i64, ErroEnvio> {
+        self.por_o_texto(conversa_id, texto, None).await
+    }
+
+    /// Põe o `texto` na fila como resposta à postagem `postagem_id` da conversa `conversa_id`
+    /// (3.18, MSG-22; `PUT /mensagem {…, postagem_id}`, doc 01 §10.15), do mesmo jeito que
+    /// [`enviar_texto`](Self::enviar_texto). A otimista não entra no fluxo do chat: fica embaixo da
+    /// postagem ([`Banco::respostas_locais`]) até o servidor aceitar, e então sai, com a postagem
+    /// relida, que traz a resposta nas últimas (K `EnvioMensagens`, `PostagemEnvio.Resposta`).
+    pub async fn responder_postagem(&self, conversa_id: i64, postagem_id: i64, texto: &str) -> Result<i64, ErroEnvio> {
+        self.por_o_texto(conversa_id, texto, Some(postagem_id)).await
+    }
+
+    async fn por_o_texto(&self, conversa_id: i64, texto: &str, postagem_id: Option<i64>) -> Result<i64, ErroEnvio> {
         let texto = texto.trim();
         if texto.is_empty() {
             return Err(ErroEnvio::Vazia);
@@ -188,6 +201,7 @@ impl EnvioMensagens {
                     tipo: TIPO_TEXTO,
                     conteudo: Some(texto.to_owned()),
                 }],
+                postagem_id,
                 ..EnviarMensagemRequisicao::default()
             },
         };
@@ -215,7 +229,7 @@ impl EnvioMensagens {
                 falhou: false,
                 postagem_json: None,
                 confirmacao_json: None,
-                postagem_id: None,
+                postagem_id,
                 pastas: Vec::new(),
             },
             conteudos: vec![ConteudoEntidade {
@@ -240,7 +254,10 @@ impl EnvioMensagens {
         })
         .await
         .ok_or(ErroEnvio::Banco)?;
-        tracing::info!(id_local, conversa_id, "na fila: mensagem de texto");
+        match postagem_id {
+            Some(postagem_id) => tracing::info!(id_local, conversa_id, postagem_id, "na fila: resposta de postagem"),
+            None => tracing::info!(id_local, conversa_id, "na fila: mensagem de texto"),
+        }
         self.interno.acordar.notify_one();
         Ok(id_local)
     }
@@ -364,7 +381,10 @@ impl EnvioMensagens {
             match resultado {
                 Ok(criada) => {
                     tracing::info!(id_local, id = criada.id, ms, "mensagem enviada");
-                    self.trocar_pela_real(&mensagem, criada, geracao).await;
+                    match pacote.corpo.postagem_id {
+                        Some(postagem_id) => self.trocar_a_resposta(&mensagem, postagem_id, geracao).await,
+                        None => self.trocar_pela_real(&mensagem, criada, geracao).await,
+                    }
                     enviou = true;
                 }
                 Err(erro) => {
@@ -452,6 +472,37 @@ impl EnvioMensagens {
                 id_local,
                 id = criada.id,
                 "a troca pela real falhou: a mensagem pode sair de novo"
+            );
+        }
+    }
+
+    /// A resposta de postagem foi aceita: ela não entra no fluxo. A postagem é relida (o
+    /// `GET /mensagens` pelo id dela traz o resumo, com as últimas respostas), e a otimista sai
+    /// junto, numa transação só (K `trocarPelaReal`). Sem a postagem (a rede, ou ela sumiu), a
+    /// otimista sai do mesmo jeito: a resposta está no servidor, e a postagem relida depois (a
+    /// abertura do chat, a volta do socket) a traz.
+    async fn trocar_a_resposta(&self, otimista: &MensagemCompleta, postagem_id: i64, geracao: u64) {
+        let conversa_id = otimista.mensagem.conversa_id;
+        let postagem = match self.interno.api.mensagens(conversa_id, postagem_id, 0, 0).await {
+            Ok(lista) => lista
+                .into_iter()
+                .find(|m| m.id == postagem_id && m.conversa_id == conversa_id)
+                .map(mensagem_para_entidade),
+            Err(erro) => {
+                tracing::info!(postagem_id, erro = %erro.para_registro(), "a postagem não foi relida depois da resposta");
+                None
+            }
+        };
+        let id_local = otimista.mensagem.id;
+        if let Gravacao::Falhou = no_banco_da_conta(&self.interno.banco, geracao, "a troca da resposta", move |b| {
+            b.trocar_a_resposta(id_local, postagem.as_ref())
+        })
+        .await
+        {
+            tracing::error!(
+                id_local,
+                postagem_id,
+                "a troca da resposta falhou: a resposta pode sair de novo"
             );
         }
     }

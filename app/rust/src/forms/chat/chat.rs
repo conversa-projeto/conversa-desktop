@@ -13,8 +13,8 @@ use std::collections::HashSet;
 use conversa_dados::ListaDeMensagens;
 
 use crate::generated::FrmChat;
-use crate::telas::chat::LinhaUltimas;
 use crate::telas::chat::ligacao::{self, Tela};
+use crate::telas::chat::{EstadoDasPostagens, LinhaUltimas};
 
 /// O estado do form: cada chat aberto tem o seu (`self.data`).
 #[derive(Default)]
@@ -42,6 +42,9 @@ pub struct Data {
     /// Chegou mensagem de outra pessoa com a lista longe do fim (3.15): o "Há novas mensagens"
     /// fica até a lista voltar para perto do fim (ou o clique nele).
     pub(crate) ha_novas: bool,
+    /// O que os cartões das postagens mostram além da mensagem (3.18): o "Ver todas" aberto, as
+    /// respostas dele, as minhas na fila e a postagem que o campo responde.
+    pub(crate) postagens: EstadoDasPostagens,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -64,6 +67,24 @@ impl FrmChat {
     /// O clique num *link* da bolha da própria mensagem (3.16): o mesmo da de outra pessoa.
     pub fn mdTextoPropria_link(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
         ligacao::abrir_o_link(ui, args);
+    }
+
+    /// O clique num *link* do conteúdo de uma postagem (3.18): o mesmo das bolhas.
+    pub fn mdTextoPostagem_link(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        ligacao::abrir_o_link(ui, args);
+    }
+
+    /// O clique num *link* de uma resposta de postagem (3.18): o mesmo das bolhas. As cópias da
+    /// linha de resposta levam o handler pelo nome.
+    pub fn mdTextoResposta_link(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        ligacao::abrir_o_link(ui, args);
+    }
+
+    /// O × da faixa "Respondendo à postagem de …" (3.18): a próxima mensagem volta ao fluxo.
+    pub fn btnNaoResponderPostagem_click(&mut self, _ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            tela.vm.nao_responder_postagem();
+        }
     }
 
     /// "Participantes e anexos" (só no grupo): o mesmo painel do avatar.
@@ -102,8 +123,16 @@ impl FrmChat {
         let estado = ligacao::EstadoDasLinhas {
             reveladas: &self.data.reveladas,
             ultimas: self.data.ultimas.antes_de(),
+            postagens: &self.data.postagens,
         };
         ligacao::preencher_a_linha(ui, &c, indice, &self.data.mensagens, conta, estado);
+        // A postagem com o "Ver todas" aberto (3.18): as respostas dela, se o resumo mudou desde
+        // a última busca (o ViewModel não pede a mesma de novo).
+        if let (Some(tela), Some(m)) = (&self.data.tela, self.data.mensagens.get(indice))
+            && self.data.postagens.abertas.contains(&m.id)
+        {
+            tela.vm.buscar_as_respostas(m);
+        }
         // A linha entrou à vista (abrindo, rolando pela roda, pela barra ou pelo teclado): o que
         // aparece pode ser visto (3.10), e os botões de rolagem acompanham (3.15).
         ligacao::agendar_a_olhada(ui, self.form.id);

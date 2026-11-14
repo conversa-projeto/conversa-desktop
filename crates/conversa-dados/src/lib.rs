@@ -43,7 +43,7 @@ pub use envio::{ConfigDoEnvio, EnvioMensagens, ErroEnvio, MAX_TENTATIVAS, Pacote
 pub use fim::ConfigDoVencimento;
 pub use mensagens::{
     ESPERA_DA_RELEITURA, EmDia, ListaDeMensagens, MensagensRepositorio, Observacao, PAGINA, Pagina, PostagemAMostra,
-    RECENTES,
+    RECENTES, RespostasLocais,
 };
 pub use nucleo::{ConfigDoNucleo, ErroDoNucleo, Nucleo};
 pub use permissoes::PermissoesRepositorio;

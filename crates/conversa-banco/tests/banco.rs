@@ -381,6 +381,46 @@ fn respostas_de_postagem_ficam_fora_do_fluxo() {
 }
 
 #[test]
+fn a_resposta_enviada_sai_da_fila_e_a_postagem_relida_entra() {
+    let banco = banco();
+    let mut postagem = mensagem(10, 42, AGORA);
+    banco.salvar_completas(std::slice::from_ref(&postagem)).expect("salvar");
+    let mut resposta = mensagem(0, 42, AGORA);
+    resposta.mensagem.postagem_id = Some(10);
+    let primeira = banco
+        .por_na_fila(resposta.clone(), na_fila("{\"r\":1}"))
+        .expect("na fila");
+    let segunda = banco.por_na_fila(resposta, na_fila("{\"r\":2}")).expect("na fila");
+    assert_eq!(
+        ids_das(&banco.respostas_locais(42).expect("respostas")),
+        [primeira, segunda]
+    );
+
+    // A postagem relida (o servidor mandou o resumo com a resposta) entra com a saída da otimista.
+    postagem.mensagem.postagem_json = Some("{\"respostas\":1}".into());
+    banco.trocar_a_resposta(primeira, Some(&postagem)).expect("trocar");
+    assert_eq!(banco.mensagem(primeira).expect("mensagem"), None);
+    assert_eq!(banco.envio_pendente(primeira).expect("fila"), None);
+    assert_eq!(
+        banco
+            .mensagem(10)
+            .expect("mensagem")
+            .expect("existe")
+            .mensagem
+            .postagem_json
+            .as_deref(),
+        Some("{\"respostas\":1}")
+    );
+    assert_eq!(ids_das(&banco.respostas_locais(42).expect("respostas")), [segunda]);
+
+    // Sem a postagem relida (a rede falhou), a otimista sai do mesmo jeito, e a postagem fica.
+    banco.trocar_a_resposta(segunda, None).expect("trocar");
+    assert!(banco.respostas_locais(42).expect("respostas").is_empty());
+    assert!(banco.envios_pendentes().expect("fila").is_empty());
+    assert_eq!(ids_das(&banco.mensagens_da_conversa(42).expect("fluxo")), [10]);
+}
+
+#[test]
 fn transcricao_vale_para_todos_os_audios_com_o_anexo() {
     let banco = banco();
     let audio = |id: i64, tipo: i32| MensagemCompleta {

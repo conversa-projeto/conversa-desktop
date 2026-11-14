@@ -1,4 +1,4 @@
-# 09 — Pendências do Iron para o Conversa (IR-01 … IR-43)
+# 09 — Pendências do Iron para o Conversa (IR-01 … IR-44)
 
 **Data:** 2026-11-08 · **Base:** doc 04 desta pasta e `apoio/I1`–`I4` · **Iron:** `db6f961`.
 **Decisão do responsável (2026-11-08):** o que faltar no Iron pode ser feito **no próprio Iron**, sempre numa worktree nova: `C:\Users\danie\Desktop\GIT\iron-conversa` (branch `iron-conversa`, criada em 2026-11-08 a partir do `db6f961`). A árvore principal do Iron (`C:\Users\danie\Desktop\GIT\iron`) não é tocada: outras sessões trabalham lá.
@@ -76,6 +76,7 @@
 | IR-41 🆕 | O `Markdown` troca o cursor sozinho ao passar o mouse: fora do *link* e do texto selecionável, volta à seta, e o `cursor` do controle (ou o do pai) não vale | P3 | `aylis-markdown` (`lib.rs`, o `pointer_move`) | — (só visual) | nenhum: sobre o texto revelado da oculta, a seta no lugar da mão (registro `2026-11-13-38`) |
 | IR-42 🆕 | O `Panel` (e o `Layout`) não encolhe à largura dos filhos: o `auto_size` de um contêiner só dá a altura | P3 | `aylis-core` (`layout.rs`, o `auto_width`), `aylis-controls-base` (`basic.rs`, o `Rectangle`/`Panel`) | — (contorno pronto na 3.17) | a largura do chip de quem digita sai do código: o padding, os pontinhos e o `preferred_size` do texto (`ajustar_o_chip`, registro `2026-11-13-39`) |
 | IR-43 🆕 | A sombra do tema (`shadows`) só aceita a cor em hex: nem um nome da paleta nem `nome/NN` | P3 | `aylis-json` (`theme.rs`, o `shadow`) | — (só visual) | nenhum: a linha de quem digita fica sem o brilho do web (o `box-shadow` azul ou vermelho), para não pôr cor solta no tema (registro `2026-11-13-39`) |
+| IR-44 🆕 | A cópia (`clone_component`) de um controle que nunca passou pelo layout (um ancestral escondido) leva o tamanho padrão do layout (100) no lado que o encaixe estica, no lugar do declarado no form | P3 | `aylis-core` (`ui.rs`, o `clone_node` copia pelo `get_prop`, que dá o tamanho do layout; o `get_declared_prop` dá o declarado) | — (contorno pronto na 3.18) | o lugar do avatar da resposta da postagem solto (`align: none`, 24×24 em left 0, top 6) no lugar do encaixe em cima (registro `2026-11-13-40`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -292,6 +293,14 @@ Achado na 3.17 (registro `2026-11-13-39`). Só visual.
 - As cores do app vêm só da paleta (`docs/design/cores.md`), mas a sombra do tema só aceita a cor em hex (`aylis-json`, `theme.rs`, o `shadow`). Por isso a linha ficou sem o brilho, só com a cor e o pulso.
 - **Pronto quando:** a `color` de uma sombra do tema aceita um nome da paleta e o `nome/NN` (como as cores dos estilos, pelo `resolve_in`), e a sombra de um controle pode ter o `spread`. O app ganha as sombras `brilho_digitando` e `brilho_gravando` no tema e as põe no meio da linha.
 
+### IR-44 · P3 · A cópia de um controle que nunca passou pelo layout 🆕 (TODO 3.18, 2026-11-13)
+Achado na 3.18 (registro `2026-11-13-40`).
+- As respostas do cartão da postagem são cópias (`clone_component`) da linha modelo `lytRespostaPostagem`, desenhada no form e escondida.
+- O `Ui::get_prop` de `width`/`height` devolve o tamanho que o layout deu quando o controle está visível e o encaixe dele estica aquele lado (o `Width` do Delphi, relatório L13 do Tabernáculo). Com um ancestral escondido, o controle nunca passou pelo layout, e o tamanho é o padrão (100).
+- O `clone_node` (`aylis-core`, `ui.rs`) copia pelo `get_prop`: o lugar do avatar (`align: top` com `self_align: start`, 24 de largura no form) saía com 100 na cópia, e o nome e a hora ficavam longe do avatar.
+- **Contorno:** o `lytAvatarResposta` solto (`align: none`, left 0, top 6, 24×24), direto na linha.
+- **Pronto quando:** a cópia leva o tamanho declarado (o `clone_node` pelo `get_declared_prop`, ou o `get_prop` sem o tamanho do layout num controle que ainda não passou por ele). O app pode voltar o avatar ao encaixe em cima.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -304,4 +313,4 @@ Achado na 3.17 (registro `2026-11-13-39`). Só visual.
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
-9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43.
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43, IR-44.
