@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.20 (a bolha); FC-313; MSG-14; IR-45 (nova)
 - **Branch:** `iron`
-- **Commits:** _(preencher)_
+- **Commits:** `c0e8e2e`
 
 ## Contexto
 A detecção da mensagem só de emojis veio com a 3.5 (`0185713`): o `conversa_modelo::chat::eh_so_emoji`, com a regra do web pelas propriedades do Unicode, e o `TipoExibicao::Emoji` do `classificar_mensagem`. Faltava a bolha. Até aqui, a mensagem só de emojis aparecia na bolha de texto.
@@ -61,6 +61,8 @@ O web (`BolhaEmoji.vue`) mostra o texto grande (`text-4xl`, 36 px, `leading-tigh
   - Nas duas, a formatação, o clippy e a produção sem `unwrap` passaram.
   - Na 1ª, os testes pararam num teste de dados que este bloco não toca: o `focar_a_janela_recarrega_a_lista_mas_nao_duas_vezes_seguidas` (`conversa-dados`, `tempo_real_da_lista.rs`). Ele estourou o prazo de 5 s esperando a lista; sozinho, passou 5 vezes seguidas.
   - A 2ª foi cortada na etapa dos testes (a sessão caiu). Os testes do workspace rodam de novo depois do commit, e o resultado vai no commit das marcas.
+- **`cargo test --workspace` depois do commit:** 773 passaram (eram 772), 13 ignorados (eram 12, o das fotos), nenhum falhou.
+  - Antes, o link de dois exemplos (`lista_de_conversas`, `toast_de_teste`) parou no `LNK1285` (o `.pdb` corrompido, deixado pelo link cortado com a sessão). Os `.pdb` dos exemplos foram apagados e refeitos pelo link, como o `LNK1201` das armadilhas do `CLAUDE.md`.
 
 ## Decisões
 - **O texto num `Label`, e não no `Markdown` das outras bolhas:** só emojis não têm formatação nem *link*. Copiar o texto vem pelo menu (7.10).

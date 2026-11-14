@@ -705,7 +705,7 @@
 - [x] **Teste:** teste sem janela: com o foco na lista, digitar "a" põe "a" no campo ✔ 0fe6d0c (`teclado_do_chat.rs`, 2: a letra no fim, o AltGr, o Ctrl, o Backspace, o Espaço, a busca, outra seção, o menu e o Esc do painel; 26 provocações em duas rodadas)
 
 ### 3.20 Mensagem só de emojis (FC-313, MSG-14)
-- [ ] Detecção por *code point* em `conversa-modelo` (K `core/model` `Emojis.kt`); bolha com fonte grande, sem fundo (W `components/BolhaEmoji.vue`) — a detecção ✔ 0185713 (com a 3.5: `conversa_modelo::chat::eh_so_emoji`, a regra do web pelas propriedades do Unicode); falta a bolha
+- [x] Detecção por *code point* em `conversa-modelo` (K `core/model` `Emojis.kt`); bolha com fonte grande, sem fundo (W `components/BolhaEmoji.vue`) — a detecção ✔ 0185713 (com a 3.5: `conversa_modelo::chat::eh_so_emoji`, a regra do web pelas propriedades do Unicode); a bolha ✔ c0e8e2e (`pnlEmoji*` sem fundo, o texto em 36 com a linha de 1,25, a hora na pílula da cor da bolha; a família "Segoe UI Emoji" contorna a IR-45; `emojis_no_chat.rs`, 12 de 13 provocações pegas)
 - [x] **Teste:** testes da detecção (com ZWJ e bandeiras) ✔ 0185713 (`chat::testes::so_emojis`: tom de pele, família com ZWJ, ❤️ com FE0F, 🇧🇷; o 1️⃣ e só FE0F/ZWJ não contam)
 
 ### 3.21 Pastas de mensagens (FC-223, CON-17)
