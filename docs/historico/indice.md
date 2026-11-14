@@ -117,7 +117,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-14 · [Etapa 3.21: as pastas de mensagens](2026-11-14-01-pastas-de-mensagens.md) — o `PastasRepositorio` (ler em ordem, criar, renomear, cor, compartilhar, excluir; o WS 67 relê a conversa lida, S32) e o painel "Pastas" da direta à direita do chat: o botão marcado, a lista com a cor e as pessoas, a pasta nova pelo Enter e pela saída do foco, o menu do "⋯" (renomear, as oito cores, compartilhar, excluir com confirmação); contornos da IR-46 (o Esc perdia o `handled`) e da IR-47 (o `Popover` fechado reabria); 4 testes de dados, 4 sem janela e as fotos
 - 2026-11-14 · [Etapa 3.22: a pasta aberta e as marcas nas bolhas](2026-11-14-02-pasta-aberta-e-marcas.md) — as marcas no banco (pôr e tirar de 500 em 500, o `DELETE` com corpo, o WS 67 aplicando `incluir`/`tirar`, as pastas que somem); até três bolinhas na cor da pasta (na minha atrás do ✓, na de outra pessoa depois da bolha, abrindo a pasta); a pasta aberta por cima do chat (50 por vez com as ocultas, Ctrl + clique e a pílula, o menu com "Ver na conversa", "Selecionar" e "Tirar da pasta", o Esc); a IR-48 (o `#hex/NN` em tempo de execução); 4 testes de dados, 3 sem janela e as fotos
 ## Anexos e mídia (etapa 4)
-_(nada ainda)_
+- 2026-11-14 · [Etapa 4.12: os recursos do servidor](2026-11-14-03-recursos-do-servidor.md) — o `RecursosRepositorio`: o `GET /recursos` no começo de cada sessão e a cada reconexão (S10), tentando de novo a cada 30 s sem resposta (fica o que se sabia); desconhecido até chegar, esquecido no fim da sessão; o `Nucleo::recursos()` para as sugestões de pasta, o "Transcrever" e o resumo; 3 testes de dados
 
 ## Notificações e integração com o Windows (etapa 5)
 _(nada ainda)_

@@ -29,6 +29,7 @@ use crate::mensagens::MensagensRepositorio;
 use crate::pastas::PastasRepositorio;
 use crate::permissoes::PermissoesRepositorio;
 use crate::recarga::{ConfigDaRecarga, RecargaDaLista};
+use crate::recursos::{ConfigDosRecursos, RecursosRepositorio};
 use crate::servidor::{ServidorRepositorio, TrocaDeServidor};
 use crate::sessao::{MotivoDoFim, SessaoRepositorio};
 use crate::sincronizacao::{ConfigSincronizacao, SyncManager};
@@ -80,6 +81,9 @@ pub struct ConfigDoNucleo {
     pub ler_as_permissoes: bool,
     /// Quando a fila de envio tenta de novo depois de uma falha (3.9).
     pub envio: ConfigDoEnvio,
+    /// Ler os recursos do servidor a cada sessão e a cada reconexão (4.12; o app liga). Desligado:
+    /// nada é pedido, e os recursos ficam desconhecidos (os testes que não são deles).
+    pub recursos: ConfigDosRecursos,
 }
 
 impl ConfigDoNucleo {
@@ -116,6 +120,10 @@ impl ConfigDoNucleo {
             sessao,
             banco,
             ler_as_permissoes: true,
+            recursos: ConfigDosRecursos {
+                ler: true,
+                ..ConfigDosRecursos::default()
+            },
             ..Self::default()
         }
     }
@@ -182,6 +190,8 @@ struct Interno {
     conexao: ConexaoTempoReal,
     /// As minhas permissões de uso (2.20).
     permissoes: PermissoesRepositorio,
+    /// O que o servidor tem ligado (4.12).
+    recursos: RecursosRepositorio,
     /// O fim da sessão: o socket, a sessão e os dados da conta (2.4).
     encerramento: Encerramento,
     /// O `exp` do token quando falta pouco para ele (o aviso da 2.4).
@@ -335,6 +345,8 @@ impl Nucleo {
         if config.ler_as_permissoes {
             tarefas.push(permissoes.iniciar(&rt, usuario.assinar()));
         }
+        let recursos = RecursosRepositorio::new(api.clone(), config.recursos);
+        tarefas.extend(recursos.iniciar(&rt, usuario.assinar(), tempo_real.assinar_estado()));
         tarefas.push(recarga.iniciar());
         tarefas.extend(tarefas_dos_avisos);
         if let Some(envio) = &envio {
@@ -370,6 +382,7 @@ impl Nucleo {
                 uso,
                 conexao,
                 permissoes,
+                recursos,
                 encerramento,
                 vencimento,
                 aviso_da_bandeja: AtomicBool::new(false),
@@ -492,6 +505,12 @@ impl Nucleo {
     /// enquanto não chegaram; o servidor confere cada uma de qualquer jeito (403).
     pub fn permissoes(&self) -> &PermissoesRepositorio {
         &self.interno.permissoes
+    }
+
+    /// O que o servidor tem ligado (4.12, GER-08): a IA e o transcritor. Desconhecido enquanto não
+    /// chegou; as telas escondem o que o servidor não tem.
+    pub fn recursos(&self) -> &RecursosRepositorio {
+        &self.interno.recursos
     }
 
     /// O X (e o Alt+F4) da janela principal esconde na bandeja em vez de fechar o app (DSK-04,

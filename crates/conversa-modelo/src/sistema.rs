@@ -56,6 +56,18 @@ impl Atencao {
     }
 }
 
+/// O que o servidor tem configurado (`GET /recursos`, doc 01 §13.3; TODO 4.12, FC-419; ≈ K
+/// `core/model` `Recursos`). Diz o que está ligado, não se o serviço responde.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Recursos {
+    /// O transcritor de áudio ("Transcrever", 4.13).
+    pub transcricao: bool,
+    /// A IA de conversa: as sugestões de pasta (3.23), o resumo e a sugestão ao digitar.
+    pub ia: bool,
+    /// A base de conhecimento dos bots; pode vir ligada com a IA desligada.
+    pub conhecimento: bool,
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
