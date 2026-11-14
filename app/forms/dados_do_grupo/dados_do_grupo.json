@@ -8,6 +8,13 @@
     "fill": "superficie",
     "children": [
       {
+        "class": "OpenDialog",
+        "name": "dlgImagem",
+        "title": "Imagem do grupo",
+        "filter": "Imagens|*.png;*.jpg;*.jpeg;*.gif;*.bmp",
+        "on_select": "dlgImagem_select"
+      },
+      {
         "class": "Panel",
         "name": "pnlDivisorPainel",
         "width": 1,
@@ -61,40 +68,77 @@
             "hit_test": false
           },
           {
-            "class": "Button",
-            "name": "btnEmoji",
-            "text": "Emoji",
-            "icon": "emoji",
-            "icon_size": 14,
-            "width": 84,
-            "align": "left",
-            "margins": [12, 20, 0, 20],
-            "style": "flat",
-            "on_click": "btnEmoji_click"
-          },
-          {
-            "class": "Button",
-            "name": "btnRemoverAvatar",
-            "text": "Remover",
-            "width": 84,
-            "align": "left",
-            "margins": [4, 20, 0, 20],
-            "style": "perigo",
-            "visible": false,
-            "on_click": "btnRemoverAvatar_click"
-          },
-          {
-            "class": "Label",
-            "name": "lblSalvandoAvatar",
-            "text": "Salvando...",
+            "class": "Layout",
+            "name": "lytBotoesDoAvatar",
             "align": "client",
-            "v_align": "center",
-            "margins": [8, 0, 0, 0],
-            "font_size": 12,
-            "text_color": "texto_secundario",
-            "trimming": "character",
-            "visible": false,
-            "hit_test": false
+            "margins": [12, 0, 0, 0],
+            "children": [
+              {
+                "class": "Layout",
+                "name": "lytImagemEEmoji",
+                "height": 32,
+                "align": "top",
+                "margins": [0, 2, 0, 0],
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnImagem",
+                    "text": "Imagem",
+                    "icon": "image",
+                    "icon_size": 14,
+                    "hint": "Escolher uma imagem do computador",
+                    "width": 108,
+                    "align": "left",
+                    "style": "flat",
+                    "on_click": "btnImagem_click"
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnEmoji",
+                    "text": "Emoji",
+                    "icon": "emoji",
+                    "icon_size": 14,
+                    "width": 84,
+                    "align": "left",
+                    "margins": [4, 0, 0, 0],
+                    "style": "flat",
+                    "on_click": "btnEmoji_click"
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytRemoverESalvando",
+                "height": 32,
+                "align": "top",
+                "margins": [0, 4, 0, 0],
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnRemoverAvatar",
+                    "text": "Remover",
+                    "width": 84,
+                    "align": "left",
+                    "style": "perigo",
+                    "visible": false,
+                    "on_click": "btnRemoverAvatar_click"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblSalvandoAvatar",
+                    "text": "Salvando...",
+                    "align": "client",
+                    "v_align": "center",
+                    "margins": [8, 0, 0, 0],
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "trimming": "character",
+                    "visible": false,
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
           }
         ]
       },

@@ -126,6 +126,9 @@ pub struct FrmChat {
     pub btnApagarPropria: Button,
     pub btnReenviarPropria: Button,
     pub lblNaoEnviada: Label,
+    pub lytEnvioPropria: Layout,
+    pub lblEnvioPropria: Label,
+    pub prgEnvioPropria: ProgressBar,
     pub pnlEstadoMensagens: Panel,
     pub lytAnteriores: Layout,
     pub pnlAnteriores: Panel,
@@ -294,6 +297,9 @@ pub struct FrmChatComponents {
     pub btnApagarPropria: Button,
     pub btnReenviarPropria: Button,
     pub lblNaoEnviada: Label,
+    pub lytEnvioPropria: Layout,
+    pub lblEnvioPropria: Label,
+    pub prgEnvioPropria: ProgressBar,
     pub pnlEstadoMensagens: Panel,
     pub lytAnteriores: Layout,
     pub pnlAnteriores: Panel,
@@ -470,6 +476,9 @@ impl FrmChat {
             btnApagarPropria: Button { id: handles::resolve(ui, root, "btnApagarPropria", "Button", &mut problems) },
             btnReenviarPropria: Button { id: handles::resolve(ui, root, "btnReenviarPropria", "Button", &mut problems) },
             lblNaoEnviada: Label { id: handles::resolve(ui, root, "lblNaoEnviada", "Label", &mut problems) },
+            lytEnvioPropria: Layout { id: handles::resolve(ui, root, "lytEnvioPropria", "Layout", &mut problems) },
+            lblEnvioPropria: Label { id: handles::resolve(ui, root, "lblEnvioPropria", "Label", &mut problems) },
+            prgEnvioPropria: ProgressBar { id: handles::resolve(ui, root, "prgEnvioPropria", "ProgressBar", &mut problems) },
             pnlEstadoMensagens: Panel { id: handles::resolve(ui, root, "pnlEstadoMensagens", "Panel", &mut problems) },
             lytAnteriores: Layout { id: handles::resolve(ui, root, "lytAnteriores", "Layout", &mut problems) },
             pnlAnteriores: Panel { id: handles::resolve(ui, root, "pnlAnteriores", "Panel", &mut problems) },
@@ -637,6 +646,9 @@ impl FrmChat {
             btnApagarPropria: instance.btnApagarPropria,
             btnReenviarPropria: instance.btnReenviarPropria,
             lblNaoEnviada: instance.lblNaoEnviada,
+            lytEnvioPropria: instance.lytEnvioPropria,
+            lblEnvioPropria: instance.lblEnvioPropria,
+            prgEnvioPropria: instance.prgEnvioPropria,
             pnlEstadoMensagens: instance.pnlEstadoMensagens,
             lytAnteriores: instance.lytAnteriores,
             pnlAnteriores: instance.pnlAnteriores,
@@ -874,6 +886,7 @@ impl FrmChat {
             "lblParticipantesChamadaPropria" => Some(self.lblParticipantesChamadaPropria),
             "lblHoraChamadaPropria" => Some(self.lblHoraChamadaPropria),
             "lblNaoEnviada" => Some(self.lblNaoEnviada),
+            "lblEnvioPropria" => Some(self.lblEnvioPropria),
             "lblAnteriores" => Some(self.lblAnteriores),
             "lblChipAtividade" => Some(self.lblChipAtividade),
             "lblRespondendoPostagem" => Some(self.lblRespondendoPostagem),
@@ -916,6 +929,7 @@ impl FrmChat {
             "lytTextosChamadaPropria" => Some(self.lytTextosChamadaPropria),
             "lytStatusPropria" => Some(self.lytStatusPropria),
             "lytFalhaPropria" => Some(self.lytFalhaPropria),
+            "lytEnvioPropria" => Some(self.lytEnvioPropria),
             "lytAnteriores" => Some(self.lytAnteriores),
             "lytNovasMensagens" => Some(self.lytNovasMensagens),
             "lytIrAoFinal" => Some(self.lytIrAoFinal),
@@ -1006,6 +1020,19 @@ impl FrmChat {
     /// O Panel que disparou o evento (`None` se o `sender` não é um Panel deste form).
     pub fn sender_as_panel(&self, ui: &Ui, sender: ComponentId) -> Option<Panel> {
         self.find_panel(ui.name(sender)?)
+    }
+
+    /// O ProgressBar deste form com o nome (`None` se não há um ProgressBar com ele).
+    pub fn find_progress_bar(&self, name: &str) -> Option<ProgressBar> {
+        match name {
+            "prgEnvioPropria" => Some(self.prgEnvioPropria),
+            _ => None,
+        }
+    }
+
+    /// O ProgressBar que disparou o evento (`None` se o `sender` não é um ProgressBar deste form).
+    pub fn sender_as_progress_bar(&self, ui: &Ui, sender: ComponentId) -> Option<ProgressBar> {
+        self.find_progress_bar(ui.name(sender)?)
     }
 
     /// O Rectangle deste form com o nome (`None` se não há um Rectangle com ele).

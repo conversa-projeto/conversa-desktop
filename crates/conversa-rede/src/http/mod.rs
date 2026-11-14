@@ -2,7 +2,8 @@
 //! `Interceptadores.kt` e `RegistroHttp.kt`).
 //!
 //! **Um** `reqwest::Client`, com o TLS da 1.7, para o REST, o WHIP/WHEP, os downloads e os
-//! uploads. Toda requisição passa pelas mesmas camadas, nesta ordem:
+//! uploads (os corpos em partes vão por um segundo, sem o prazo de leitura, vigiados pelo tempo
+//! sem andar, TODO 4.2). Toda requisição passa pelas mesmas camadas, nesta ordem:
 //!
 //! 1. **Endereço:** o caminho de uma rota (`"usuario/permissoes"`) vai para a base da API do
 //!    servidor configurado **naquela hora** ([`EnderecoDaApi`]): trocar o servidor vale na

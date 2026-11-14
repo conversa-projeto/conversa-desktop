@@ -1,15 +1,20 @@
 //! O cliente, a requisição e a resposta (as camadas estão no `mod.rs`).
 
 use std::fmt;
+use std::future::Future;
+use std::io;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
 use futures_core::TryStream;
+use futures_util::{StreamExt, TryStreamExt};
 use reqwest::header::{AUTHORIZATION, CONTENT_LENGTH, CONTENT_TYPE, HeaderName, HeaderValue};
 use reqwest::{Method, Url, redirect};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
+use tokio::sync::mpsc;
 
 use super::consulta;
 use super::falha::{FalhaHttp, MAXIMO_DO_CORPO_DE_ERRO, RespostaDeErro};
@@ -92,6 +97,12 @@ pub struct ClienteHttp {
 
 struct Interno {
     http: reqwest::Client,
+    /// O dos corpos em partes (os uploads, TODO 4.2): sem o prazo de leitura, que no `reqwest`
+    /// corre desde o começo do pedido até o cabeçalho da resposta e cortaria o upload que passa
+    /// de [`ConfigHttp::leitura`]. Quem vigia é o [`vigiar_o_envio`]: o tempo sem mandar nada.
+    envio: reqwest::Client,
+    /// O [`ConfigHttp::leitura`], para o vigia do envio.
+    leitura: Duration,
     api: Box<dyn EnderecoDaApi>,
     tokens: Box<dyn FonteDoToken>,
     sessao: AvisoDeSessao,
@@ -106,6 +117,8 @@ struct Montado {
     enviados: Option<u64>,
     /// O token que foi no `Authorization`, para o aviso de sessão expirada no 401.
     token: Option<Token>,
+    /// O corpo em partes: quanto já saiu (o vigia do envio).
+    progresso: Option<Arc<AtomicU64>>,
 }
 
 impl fmt::Debug for ClienteHttp {
@@ -124,17 +137,20 @@ impl ClienteHttp {
         tokens: impl FonteDoToken + 'static,
         sessao: AvisoDeSessao,
     ) -> Result<Self, reqwest::Error> {
-        let http = tls
-            .cliente_http()
-            .connect_timeout(config.conexao)
-            .read_timeout(config.leitura)
-            .pool_idle_timeout(config.conexao_ociosa)
-            .redirect(redirect::Policy::none())
-            .user_agent(config.agente)
-            .build()?;
+        let base = || {
+            tls.cliente_http()
+                .connect_timeout(config.conexao)
+                .pool_idle_timeout(config.conexao_ociosa)
+                .redirect(redirect::Policy::none())
+                .user_agent(config.agente.clone())
+        };
+        let http = base().read_timeout(config.leitura).build()?;
+        let envio = base().build()?;
         Ok(Self {
             interno: Arc::new(Interno {
                 http,
+                envio,
+                leitura: config.leitura,
                 api: Box::new(api),
                 tokens: Box::new(tokens),
                 sessao,
@@ -154,6 +170,7 @@ impl ClienteHttp {
             resumo: url,
             enviados,
             token,
+            progresso,
         } = match self.montar(requisicao) {
             Ok(montado) => montado,
             Err((falha, alvo)) => {
@@ -167,7 +184,11 @@ impl ClienteHttp {
             let inicio = Instant::now();
             let espera = self.interno.repetir_apos.get(tentativa).copied().filter(|_| repetivel);
             let copia = espera.and_then(|_| pedido.try_clone());
-            match self.interno.http.execute(pedido).await {
+            let resultado = match &progresso {
+                None => self.interno.http.execute(pedido).await.map_err(FalhaHttp::do_reqwest),
+                Some(saiu) => vigiar_o_envio(self.interno.envio.execute(pedido), saiu, self.interno.leitura).await,
+            };
+            match resultado {
                 Ok(resposta) => {
                     let linha = LinhaHttp {
                         metodo,
@@ -192,22 +213,19 @@ impl ClienteHttp {
                     }
                     return resultado;
                 }
-                Err(erro) => {
-                    let falha = FalhaHttp::do_reqwest(erro);
-                    match (espera, copia) {
-                        (Some(espera), Some(copia)) if falha.pode_repetir() => {
-                            let observacao = format!("de novo em {} ms", espera.as_millis());
-                            registrar_falha(&metodo, &url, &falha, inicio, Some(&observacao));
-                            tokio::time::sleep(espera).await;
-                            pedido = copia;
-                            tentativa += 1;
-                        }
-                        _ => {
-                            registrar_falha(&metodo, &url, &falha, inicio, None);
-                            return Err(falha);
-                        }
+                Err(falha) => match (espera, copia) {
+                    (Some(espera), Some(copia)) if falha.pode_repetir() => {
+                        let observacao = format!("de novo em {} ms", espera.as_millis());
+                        registrar_falha(&metodo, &url, &falha, inicio, Some(&observacao));
+                        tokio::time::sleep(espera).await;
+                        pedido = copia;
+                        tentativa += 1;
                     }
-                }
+                    _ => {
+                        registrar_falha(&metodo, &url, &falha, inicio, None);
+                        return Err(falha);
+                    }
+                },
             }
         }
     }
@@ -262,12 +280,14 @@ impl ClienteHttp {
             pedido = pedido.header(AUTHORIZATION, valor);
         }
         let mut enviados = None;
+        let mut progresso = None;
         if let Some(corpo) = requisicao.corpo {
             pedido = pedido.header(CONTENT_TYPE, corpo.tipo);
             if let Some(tamanho) = corpo.tamanho {
                 pedido = pedido.header(CONTENT_LENGTH, tamanho);
                 enviados = Some(tamanho);
             }
+            progresso = corpo.saiu;
             pedido = pedido.body(corpo.corpo);
         }
         if let Some(prazo) = requisicao.prazo {
@@ -281,6 +301,7 @@ impl ClienteHttp {
             resumo,
             enviados,
             token,
+            progresso,
         })
     }
 
@@ -328,6 +349,42 @@ impl ClienteHttp {
             && url.host_str() == api.host_str()
             && url.port_or_known_default() == api.port_or_known_default()
             && url.path().starts_with(api.path())
+    }
+}
+
+/// O erro de um pedaço do corpo em partes.
+type ErroDoPedaco = Box<dyn std::error::Error + Send + Sync>;
+
+/// O corpo do `reqwest` com os pedaços já contados. Fora do [`Requisicao::corpo_em_partes`], que é
+/// genérico: lá, o `Bytes: From<S::Ok>` do `where` faria o compilador ler o `From` do
+/// `wrap_stream` como o do *stream* de fora.
+fn corpo_contado(
+    partes: impl futures_core::Stream<Item = Result<Bytes, ErroDoPedaco>> + Send + 'static,
+) -> reqwest::Body {
+    reqwest::Body::wrap_stream(partes)
+}
+
+/// Espera a resposta de um pedido com o corpo em partes enquanto o corpo anda: sem sair nenhum
+/// byte por `parado` (o [`ConfigHttp::leitura`]), [`FalhaHttp::Prazo`]. Depois do último byte, a
+/// resposta tem o mesmo `parado` para chegar. O upload grande que anda nunca estoura.
+async fn vigiar_o_envio(
+    execucao: impl Future<Output = Result<reqwest::Response, reqwest::Error>>,
+    saiu: &AtomicU64,
+    parado: Duration,
+) -> Result<reqwest::Response, FalhaHttp> {
+    tokio::pin!(execucao);
+    let mut visto = saiu.load(Ordering::Relaxed);
+    loop {
+        match tokio::time::timeout(parado, &mut execucao).await {
+            Ok(resultado) => return resultado.map_err(FalhaHttp::do_reqwest),
+            Err(_) => {
+                let agora = saiu.load(Ordering::Relaxed);
+                if agora == visto {
+                    return Err(FalhaHttp::Prazo);
+                }
+                visto = agora;
+            }
+        }
     }
 }
 
@@ -395,6 +452,8 @@ struct Corpo {
     corpo: reqwest::Body,
     tipo: HeaderValue,
     tamanho: Option<u64>,
+    /// O corpo em partes: quanto já foi entregue à conexão.
+    saiu: Option<Arc<AtomicU64>>,
 }
 
 /// Sem o conteúdo: pode ser a senha do login.
@@ -452,24 +511,48 @@ impl Requisicao {
             tamanho: Some(dados.len() as u64),
             corpo: reqwest::Body::from(dados),
             tipo,
+            saiu: None,
         });
         self
     }
 
     /// Um corpo que chega aos pedaços (upload de um arquivo), sem ficar todo na memória. O
-    /// `tamanho` vai no `Content-Length`: o PUT assinado do MinIO exige.
+    /// `tamanho` vai no `Content-Length`: o PUT assinado do MinIO exige. Não corre o prazo de
+    /// leitura do [`ConfigHttp`] (o upload grande passaria dele): o pedido falha com
+    /// [`FalhaHttp::Prazo`] quando o corpo fica esse tempo sem andar.
     pub fn corpo_em_partes<S>(mut self, partes: S, tipo: HeaderValue, tamanho: u64) -> Self
     where
         S: TryStream + Send + 'static,
         S::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
         Bytes: From<S::Ok>,
     {
+        let saiu = Arc::new(AtomicU64::new(0));
+        let contador = Arc::clone(&saiu);
+        let partes = partes.into_stream().map(move |parte| {
+            let pedaco = Bytes::from(parte.map_err(Into::into)?);
+            contador.fetch_add(pedaco.len() as u64, Ordering::Relaxed);
+            Ok(pedaco)
+        });
         self.corpo = Some(Corpo {
-            corpo: reqwest::Body::wrap_stream(partes),
+            corpo: corpo_contado(partes),
             tipo,
             tamanho: Some(tamanho),
+            saiu: Some(saiu),
         });
         self
+    }
+
+    /// O [`corpo_em_partes`](Self::corpo_em_partes) de quem não tem um *stream*: os pedaços chegam
+    /// por um canal (quem lê o arquivo, numa tarefa à parte). Um `Err` no canal corta o envio, e o
+    /// canal fechado antes do `tamanho` também (o `Content-Length` não fecha).
+    pub fn corpo_do_canal(
+        self,
+        mut partes: mpsc::Receiver<io::Result<Vec<u8>>>,
+        tipo: HeaderValue,
+        tamanho: u64,
+    ) -> Self {
+        let partes = futures_util::stream::poll_fn(move |cx| partes.poll_recv(cx));
+        self.corpo_em_partes(partes, tipo, tamanho)
     }
 
     /// Rota pública (login, cadastro): não leva o token.

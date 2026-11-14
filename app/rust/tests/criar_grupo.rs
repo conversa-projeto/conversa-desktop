@@ -15,14 +15,20 @@
 //!   põe os que faltam no mesmo grupo;
 //! - o emoji (2.23): o "Emoji" abre o seletor (o Esc fecha só ele), escolher põe o emoji no avatar
 //!   no lugar da inicial (o em branco não conta), o "Remover" tira, e ele vai com o grupo, depois
-//!   dos membros; com o grupo pela metade, no "Tentar de novo".
+//!   dos membros; com o grupo pela metade, no "Tentar de novo";
+//! - a imagem (2.23, TODO 4.2): o "Imagem" abre o diálogo (o falso), a prévia aparece no avatar no
+//!   lugar do emoji, nada vai antes de criar, e o JPEG sobe antes do grupo, que leva o id dele no
+//!   `PATCH`; o que não é imagem dá o aviso, e a imagem que não subiu segura o grupo até o "Criar"
+//!   seguinte.
 
-use std::path::Path;
+use std::collections::VecDeque;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use aylis::controls::VirtualList;
+use aylis::core::platform::{FileDialogOptions, FileDialogService};
 use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, Ui};
 use conversa::componentes::avatar::AvatarConversa;
 use conversa::generated::{
@@ -35,7 +41,7 @@ use conversa_dados::{ConfigDoNucleo, Nucleo};
 use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
-use conversa_testes::{RespostaFalsa, ServidorHttpFalso, fixtures};
+use conversa_testes::{AnexosFalsos, RespostaFalsa, ServidorHttpFalso, fixtures};
 
 const PRAZO: Duration = Duration::from_secs(10);
 const SENHA: &str = "senha-do-teste-do-grupo";
@@ -73,9 +79,10 @@ const CONTATOS: &str = r#"[
 
 /// O servidor falso: a lista da *fixture* (com o grupo depois de criado), os contatos, o `PUT
 /// /conversa` que cria o 77 (ou recusa com o 403) e o `PUT /conversa/usuario`, que cai sem
-/// responder na Carla (10) enquanto o teste mandar.
+/// responder na Carla (10) enquanto o teste mandar; os anexos e o armazenamento (a imagem, 2.23).
 struct Servidor {
     http: ServidorHttpFalso,
+    anexos: AnexosFalsos,
     recusar_a_carla: Arc<AtomicBool>,
     sem_permissao: Arc<AtomicBool>,
 }
@@ -90,6 +97,9 @@ impl Servidor {
         let sem_permissao = Arc::new(AtomicBool::new(false));
         let recusar = Arc::clone(&recusar_a_carla);
         let sem = Arc::clone(&sem_permissao);
+        let anexos = AnexosFalsos::novo(&http);
+        let armazenamento = http.url("/storage/conversa");
+        let rotas_dos_anexos = anexos.clone();
         http.despachar(move |r| match (r.metodo.as_str(), r.caminho()) {
             ("GET", "/api/cadastro") => Some(RespostaFalsa::json(200, r#"{"aberto":true}"#)),
             ("GET", "/api/conversas") => Some(RespostaFalsa::json(
@@ -107,6 +117,18 @@ impl Servidor {
                     .find(|c| c["id"].as_i64() == Some(CRIADO))
                 {
                     grupo["emoji"] = corpo["emoji"].clone();
+                    // A imagem (2.23): o `avatar_url` assinado do anexo, como o servidor monta
+                    // (o nome do objeto termina no identificador).
+                    let identificador = corpo["avatar_anexo_id"]
+                        .as_i64()
+                        .and_then(|id| rotas_dos_anexos.identificador_do_id(id));
+                    grupo["avatar_url"] = match identificador {
+                        Some(identificador) => {
+                            format!("{armazenamento}/conversa/2026-11-14/{identificador}?X-Amz-Signature=leitura")
+                                .into()
+                        }
+                        None => serde_json::Value::Null,
+                    };
                 }
                 Some(RespostaFalsa::json(
                     200,
@@ -142,10 +164,11 @@ impl Servidor {
                     &format!(r#"{{"id":500,"conversa_id":{CRIADO},"usuario_id":{usuario}}}"#),
                 ))
             }
-            _ => None,
+            _ => rotas_dos_anexos.responder(r),
         });
         Self {
             http,
+            anexos,
             recusar_a_carla,
             sem_permissao,
         }
@@ -680,4 +703,233 @@ fn o_emoji_escolhido_vai_com_o_grupo_depois_dos_membros() {
         "o emoji na lista: {}",
         emoji_na_linha(ui, 2)
     );
+}
+
+/// O diálogo de arquivo do sistema, de mentira: devolve as escolhas na ordem (vazio: cancelou) e
+/// guarda o que foi pedido.
+#[derive(Clone, Default)]
+struct DialogoFalso {
+    escolhas: Arc<Mutex<VecDeque<Vec<String>>>>,
+    pedidos: Arc<Mutex<Vec<FileDialogOptions>>>,
+}
+
+impl DialogoFalso {
+    fn instalar(ui: &mut Ui) -> Self {
+        let dialogo = Self::default();
+        ui.services_mut().file_dialogs = Some(Box::new(dialogo.clone()));
+        dialogo
+    }
+
+    fn escolher(&self, caminho: &Path) {
+        let escolha = vec![caminho.display().to_string()];
+        self.escolhas.lock().expect("as escolhas").push_back(escolha);
+    }
+
+    fn pedidos(&self) -> Vec<FileDialogOptions> {
+        self.pedidos.lock().expect("os pedidos").clone()
+    }
+}
+
+impl FileDialogService for DialogoFalso {
+    fn show(&mut self, options: FileDialogOptions, done: Box<dyn FnOnce(Vec<String>) + Send>) {
+        self.pedidos.lock().expect("os pedidos").push(options);
+        let escolha = self
+            .escolhas
+            .lock()
+            .expect("as escolhas")
+            .pop_front()
+            .unwrap_or_default();
+        done(escolha);
+    }
+}
+
+/// O ícone do app (PNG de 256×256), copiado para a `pasta` como a foto do grupo.
+fn uma_imagem(pasta: &Path) -> PathBuf {
+    let icone = Path::new(env!("CARGO_MANIFEST_DIR")).join("../assets/images/icone.png");
+    let caminho = pasta.join("foto do grupo.png");
+    std::fs::copy(icone, &caminho).expect("a imagem do teste");
+    caminho
+}
+
+/// O avatar do alto da janela tem a prévia da imagem.
+fn previa_no_avatar(ui: &Ui, j: &FrmCriarGrupoComponents) -> bool {
+    ui.find_in(j.lytAvatarDoGrupo.id, "avtGrupo")
+        .and_then(|id| ui.get::<AvatarConversa>(id))
+        .is_some_and(AvatarConversa::tem_foto)
+}
+
+/// O nome, o Bruno marcado e a imagem na prévia, para criar.
+fn pronto_para_criar(ui: &mut Ui, j: &FrmCriarGrupoComponents, dialogo: &DialogoFalso, pasta: &Path) {
+    dialogo.escolher(&uma_imagem(pasta));
+    assert!(ui.click(j.btnImagem.id));
+    assert!(esperar(ui, |ui| previa_no_avatar(ui, j) && aviso(ui, j).is_empty()));
+    digitar(ui, j.edtNome, "Equipe Alpha");
+    assert!(esperar(ui, |ui| contatos(ui, j) == TODOS));
+    let bruno = linha_do(ui, j, "Bruno Lima");
+    ui.fire(bruno, "on_click", &EventArgs::None);
+}
+
+#[test]
+fn a_imagem_escolhida_aparece_na_previa_e_sobe_antes_do_grupo() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let dialogo = DialogoFalso::instalar(ui);
+    abrir_principal(ui);
+    assert!(esperar(ui, |ui| conversas(ui) == SEM_TERMO));
+
+    // O "Imagem" ao lado do "Emoji"; cancelar o diálogo não muda nada. Um arquivo só.
+    let j = abrir_o_criar_grupo(ui);
+    assert_eq!(j.btnImagem.text(ui), "Imagem");
+    assert!(ui.click(j.btnImagem.id));
+    assert!(esperar(ui, |_| dialogo.pedidos().len() == 1));
+    let pedido = &dialogo.pedidos()[0];
+    assert_eq!(pedido.title, "Imagem do grupo");
+    assert!(!pedido.multiple && !pedido.save);
+    assert!(!previa_no_avatar(ui, &j) && !j.btnRemoverAvatar.visible(ui));
+
+    // O emoji, e depois a imagem: a prévia toma o lugar do emoji, com o "Remover"; nada vai ao
+    // servidor antes de criar.
+    assert!(ui.click(j.btnEmoji.id));
+    assert!(esperar(ui, |ui| j.pkrEmoji.visible(ui)));
+    ui.fire(j.pkrEmoji.id, "on_select", &EventArgs::Text("🏠".into()));
+    assert!(esperar(ui, |ui| avatar_do_grupo(ui, &j).1 == "🏠"));
+    dialogo.escolher(&uma_imagem(pasta.path()));
+    assert!(ui.click(j.btnImagem.id));
+    assert!(
+        esperar(ui, |ui| previa_no_avatar(ui, &j)
+            && avatar_do_grupo(ui, &j).1.is_empty()),
+        "a prévia no lugar do emoji"
+    );
+    assert!(j.btnRemoverAvatar.visible(ui) && j.btnImagem.enabled(ui));
+    assert!(servidor.mudancas().is_empty(), "nada vai antes de criar");
+    assert!(servidor.anexos.identificadores().is_empty());
+
+    // O "Remover" tira a prévia; o que não é imagem dá o aviso e não mexe no avatar.
+    assert!(ui.click(j.btnRemoverAvatar.id));
+    assert!(esperar(ui, |ui| !previa_no_avatar(ui, &j) && !j.btnRemoverAvatar.visible(ui)));
+    let falsa = pasta.path().join("nao e imagem.png");
+    std::fs::write(&falsa, "isto não é uma imagem").expect("o arquivo");
+    dialogo.escolher(&falsa);
+    assert!(ui.click(j.btnImagem.id));
+    assert!(
+        esperar(ui, |ui| aviso(ui, &j)
+            == "A imagem não pôde ser lida. Escolha uma imagem PNG, JPEG, GIF ou BMP."),
+        "o aviso: {}",
+        aviso(ui, &j)
+    );
+    assert!(!previa_no_avatar(ui, &j));
+
+    // De novo a imagem (o aviso sai); criar: o JPEG sobe (o `PUT /anexo`, o armazenamento, a
+    // confirmação) antes do grupo, e o `PATCH` leva o id dele, sem o emoji.
+    pronto_para_criar(ui, &j, &dialogo, pasta.path());
+    assert!(ui.click(j.btnCriar.id));
+    assert!(esperar(ui, |ui| janela(ui).is_none()), "a janela fecha");
+    let identificadores = servidor.anexos.identificadores();
+    assert_eq!(identificadores.len(), 1, "uma imagem subiu");
+    let anexo = servidor.anexos.pedido(&identificadores[0]).expect("o PUT /anexo");
+    assert_eq!(
+        (&anexo["nome"], &anexo["extensao"], &anexo["tipo"]),
+        (&"avatar.jpg".into(), &"jpg".into(), &2.into())
+    );
+    assert_eq!(servidor.anexos.status(&identificadores[0]), Some(1), "concluída (S19)");
+    let id = servidor.anexos.id(&identificadores[0]).expect("o id do anexo");
+    assert_eq!(
+        servidor.mudancas(),
+        [
+            "PUT /api/anexo".to_owned(),
+            format!("PUT /storage/conversa/{}", identificadores[0]),
+            "POST /api/anexo/confirmar".to_owned(),
+            "PUT /api/conversa".to_owned(),
+            "PUT /api/conversa/usuario".to_owned(),
+            "PUT /api/conversa/usuario".to_owned(),
+            format!(r#"PATCH /api/conversa {{"id":{CRIADO},"avatar_anexo_id":{id},"emoji":null}}"#),
+        ]
+    );
+    let com_o_grupo = ["Bruno Lima", "Projeto", "Equipe Alpha", "[Arquivadas (1)]"];
+    assert!(esperar(ui, |ui| conversas(ui) == com_o_grupo));
+}
+
+#[test]
+fn a_imagem_que_nao_subiu_segura_o_grupo_e_o_criar_seguinte_recomeca_por_ela() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let dialogo = DialogoFalso::instalar(ui);
+    abrir_principal(ui);
+    assert!(esperar(ui, |ui| conversas(ui) == SEM_TERMO));
+    let j = abrir_o_criar_grupo(ui);
+    pronto_para_criar(ui, &j, &dialogo, pasta.path());
+
+    // A rede cai no meio do envio da imagem: o grupo não é criado, o aviso diz o motivo, e a
+    // janela fica com a prévia e o "Criar".
+    servidor.anexos.cortar_o_proximo_envio();
+    assert!(ui.click(j.btnCriar.id));
+    assert!(
+        esperar(ui, |ui| !aviso(ui, &j).is_empty() && j.btnCriar.enabled(ui)),
+        "o aviso: {}",
+        aviso(ui, &j)
+    );
+    assert!(servidor.criacoes().is_empty(), "sem a imagem, nada de grupo");
+    assert!(janela(ui).is_some() && previa_no_avatar(ui, &j));
+    assert_eq!(j.btnCriar.text(ui), "Criar");
+    assert!(j.edtNome.enabled(ui), "o grupo não existe: o nome segue livre");
+
+    // O "Criar" seguinte: o anexo pendente recomeça pela URL desta sessão, e o grupo vem com ela.
+    assert!(ui.click(j.btnCriar.id));
+    assert!(
+        esperar(ui, |ui| janela(ui).is_none()),
+        "a janela fecha: {}",
+        aviso(ui, &j)
+    );
+    assert_eq!(servidor.criacoes().len(), 1);
+    let identificadores = servidor.anexos.identificadores();
+    assert_eq!(identificadores.len(), 1, "a mesma imagem");
+    assert_eq!(servidor.anexos.status(&identificadores[0]), Some(1));
+    let id = servidor.anexos.id(&identificadores[0]).expect("o id do anexo");
+    assert_eq!(
+        servidor.mudancas().last(),
+        Some(&format!(
+            r#"PATCH /api/conversa {{"id":{CRIADO},"avatar_anexo_id":{id},"emoji":null}}"#
+        ))
+    );
+}
+
+/// A foto do "Criar grupo" com a prévia da imagem no avatar (o "Imagem" antes do "Emoji"),
+/// desenhada pelo renderizador da janela, fora da tela, com o servidor falso (para a comparação
+/// visual, 👤). Não roda com os outros testes: `cargo test -p conversa --test criar_grupo foto --
+/// --ignored`.
+#[test]
+#[ignore = "gera a foto em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
+fn foto_da_imagem_no_criar_grupo() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor);
+    let mut h = conversa::app_com(nucleo.clone()).expect("o app abre").headless();
+    let dialogo = DialogoFalso::instalar(&mut h.ui);
+    abrir_principal(&mut h.ui);
+    assert!(esperar(&mut h.ui, |ui| conversas(ui) == SEM_TERMO));
+    let j = abrir_o_criar_grupo(&mut h.ui);
+    pronto_para_criar(&mut h.ui, &j, &dialogo, pasta.path());
+    h.set_form(j.form.id);
+    let fotos = std::env::var_os("CONVERSA_FOTOS")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/fotos"));
+    std::fs::create_dir_all(&fotos).expect("a pasta das fotos");
+    for _ in 0..20 {
+        h.ui.process_posted();
+        h.settle();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let _ = h.render_png();
+    h.advance(1.0);
+    let png = h.render_png_scaled(1.5).expect("o renderizador fora da tela");
+    std::fs::write(fotos.join("criar-grupo-imagem.png"), png).expect("a foto gravada");
 }

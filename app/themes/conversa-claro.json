@@ -134,6 +134,7 @@
     "Icon.chamada_falhou": { "text": "chamada_perdida" },
     "Label.detalhe_chamada": { "text": "hora_bolha" },
     "Label.detalhe_chamada_falhou": { "text": "chamada_perdida" },
+    "ProgressBar.envio_na_bolha": { "fill": "primaria/20", "radius": 2 },
     "Edit.busca": {
       "fill": "fundo",
       "border": ["divisor", 1],

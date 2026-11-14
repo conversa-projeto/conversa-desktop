@@ -1446,6 +1446,41 @@
                         "hit_test": false
                       }
                     ]
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytEnvioPropria",
+                    "width": 180,
+                    "height": 16,
+                    "align": "top",
+                    "self_align": "end",
+                    "margins": [0, 2, 18, 0],
+                    "visible": false,
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblEnvioPropria",
+                        "text": "",
+                        "width": 36,
+                        "align": "right",
+                        "h_align": "trailing",
+                        "v_align": "center",
+                        "font_size": 11,
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "ProgressBar",
+                        "name": "prgEnvioPropria",
+                        "height": 4,
+                        "align": "client",
+                        "margins": [0, 6, 6, 6],
+                        "style": "envio_na_bolha",
+                        "accessible_name": "Enviando os anexos",
+                        "hit_test": false
+                      }
+                    ]
                   }
                 ]
               }

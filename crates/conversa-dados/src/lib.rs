@@ -33,7 +33,10 @@ mod sincronizacao;
 mod sistema;
 mod uso;
 
-pub use anexos::{AnexoLocal, LIMITE_DO_NOME, nome_seguro};
+pub use anexos::{
+    AnexoEnviado, AnexoLocal, AnexosRepositorio, DadosDoAudio, ErroAnexo, LADO_DO_AVATAR, LIMITE_DO_ANEXO,
+    LIMITE_DO_NOME, PEDACO, ProgressoDoEnvio, nome_seguro, preparar_o_avatar, resumir,
+};
 pub use atividades::AtividadesRepositorio;
 pub use autenticacao::{AutenticacaoRepositorio, ErroCadastro};
 pub use avisos::{Aviso, AvisosDeMensagem};
@@ -42,7 +45,10 @@ pub use conexao::{ConexaoTempoReal, ConfigDaConexao};
 pub use contatos::ContatosRepositorio;
 pub use conversas::{AvatarDoGrupo, ConversasRepositorio, ErroDaDireta, ErroDoGrupo};
 pub use digitando::{AvisoDeDigitando, INTERVALO_DOS_AVISOS};
-pub use envio::{ConfigDoEnvio, EnvioMensagens, ErroEnvio, MAX_TENTATIVAS, PacoteEnvio, RecusaEnvio};
+pub use envio::{
+    AnexoPendente, ConfigDoEnvio, EnvioMensagens, ErroEnvio, MAX_TENTATIVAS, PREFIXO_LOCAL, PacoteEnvio,
+    ProgressoDosEnvios, RecusaEnvio,
+};
 pub use fim::ConfigDoVencimento;
 pub use mensagens::{
     ESPERA_DA_RELEITURA, EmDia, ListaDeMensagens, MensagensRepositorio, Observacao, PAGINA, Pagina, PostagemAMostra,

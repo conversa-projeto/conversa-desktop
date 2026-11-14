@@ -30,7 +30,8 @@
 //!
 //! A bandeja (TODO 0.5, 2.19): o clique e o "Abrir Conversa" trazem a janela, a dica diz quantas
 //! não lidas, e o X (e o Alt+F4) esconde a janela nela, com o aviso na primeira vez (DSK-04, a
-//! escolha da pessoa nas preferências). Só o "Sair do Conversa" fecha o app.
+//! escolha da pessoa nas preferências). Só o "Sair do Conversa" fecha o app. Com arquivo subindo
+//! (TODO 4.2), fechar o app pergunta antes: "Sair agora" ou "Manter aberto".
 
 #[allow(unused_imports)]
 use aylis::prelude::*;
@@ -76,6 +77,13 @@ impl FrmPrincipal {
         match item.as_str() {
             MENU_ABRIR => ligacao::trazer_para_frente(ui, self.form.id),
             MENU_SAIR => {
+                // Com arquivo subindo, a pergunta antes (4.2); o "Sair agora" roda fora deste
+                // handler, e o `sair_do_app` alcança a instância.
+                if telas::nucleo(ui).is_some_and(|n| telas::principal::enviando_arquivos(&n)) {
+                    let principal = self.form.id;
+                    ligacao::confirmar_a_saida(ui, principal, move |ui| sair_do_app(ui, principal));
+                    return;
+                }
                 tracing::info!("o \"Sair do Conversa\" da bandeja fecha o app");
                 // Dentro de um handler deste form, o `get_mut` do `sair_do_app` não alcança a
                 // instância: a marca vai aqui. O `on_close_query` roda logo depois deste handler.
@@ -97,6 +105,13 @@ impl FrmPrincipal {
             return; // os testes de tela sem o núcleo: fecha
         };
         if !nucleo.fechar_para_a_bandeja() {
+            // Com arquivo subindo, a pergunta antes de fechar (4.2, FC-400).
+            if telas::principal::enviando_arquivos(&nucleo) {
+                ui.cancel_close();
+                let principal = self.form.id;
+                ligacao::confirmar_a_saida(ui, principal, move |ui| sair_do_app(ui, principal));
+                return;
+            }
             tracing::info!("o X fecha o app (o fechar para a bandeja está desligado)");
             return;
         }

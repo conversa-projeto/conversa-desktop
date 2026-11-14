@@ -16,12 +16,23 @@
 //!
 //! O registro leva os ids, os tempos e o tipo do erro, nunca o texto da mensagem (CLAUDE.md,
 //! "Segurança").
+//!
+//! Os anexos (TODO 4.2, FC-400; K `EnvioMensagens.subirAnexos`): a mensagem com arquivos leva na
+//! fila o caminho de cada um ([`AnexoPendente`]); a otimista mostra o arquivo local (`local:` no
+//! conteúdo) e, antes do `PUT /mensagem`, cada arquivo sobe pelo [`AnexosRepositorio`], com o
+//! [`progresso`](EnvioMensagens::progresso) para a bolha. O identificador de cada um que subiu
+//! fica na fila na hora: a tentativa seguinte não manda de novo. Um anexo que não vai (o arquivo
+//! sumiu, o servidor recusou) derruba a mensagem inteira, que fica `falhou` (4.3).
 
+use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use conversa_banco::{Banco, ConteudoEntidade, EnvioPendenteEntidade, MensagemCompleta, MensagemEntidade};
 use conversa_modelo::Relogio;
+use conversa_modelo::mensagem::TipoConteudo;
+use conversa_modelo::tipo_de_anexo::{MIME_GENERICO, mime_pela_extensao};
 use conversa_rede::dto::{ConteudoEnvioDto, EnviarMensagemRequisicao, MensagemCriadaDto};
 use conversa_rede::{ConversaApi, ErroApi, EstadoConexao};
 use serde::{Deserialize, Serialize};
@@ -29,11 +40,12 @@ use tokio::runtime::Handle;
 use tokio::sync::{Notify, broadcast, watch};
 use tokio::task::JoinHandle;
 
-use crate::Eventos;
+use crate::anexos::{AnexoLocal, AnexosRepositorio, ErroAnexo, ProgressoDoEnvio};
 use crate::conversas::ConversasRepositorio;
 use crate::mapeadores::mensagem_para_entidade;
 use crate::no_banco::{Gravacao, no_banco, no_banco_da_conta};
 use crate::sessao::SessaoRepositorio;
+use crate::{Estado, Eventos};
 
 /// Erros do servidor (5xx, fora do ar, o limite) até a mensagem desistir: a quinta falha marca
 /// `falhou` (o mesmo número do Kotlin).
@@ -59,12 +71,73 @@ impl Default for ConfigDoEnvio {
     }
 }
 
-/// O que fica em `envio_pendente.payloadJson`: o corpo do `PUT /mensagem`. Os anexos (Etapa 4)
-/// entram aqui, com o `serde(default)`, sem estragar o que já estiver na fila.
+/// O prefixo do conteúdo da otimista com um arquivo que ainda não subiu: `local:<caminho>` (≈ K
+/// `local:<uri>`). A bolha mostra o arquivo do computador; a troca pela real põe o identificador.
+pub const PREFIXO_LOCAL: &str = "local:";
+
+/// O que fica em `envio_pendente.payloadJson`: o corpo do `PUT /mensagem` e os arquivos (4.2), que
+/// entram com o `serde(default)`, sem estragar o que já estava na fila (e sem aparecer no JSON da
+/// mensagem só de texto).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PacoteEnvio {
     pub corpo: EnviarMensagemRequisicao,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub anexos: Vec<AnexoPendente>,
 }
+
+impl PacoteEnvio {
+    /// O corpo do `PUT /mensagem` com os anexos que já subiram, todos os conteúdos pela `ordem`.
+    fn corpo_com_os_anexos(&self) -> EnviarMensagemRequisicao {
+        let mut corpo = self.corpo.clone();
+        corpo.conteudos.extend(self.anexos.iter().filter_map(|anexo| {
+            anexo.identificador.as_ref().map(|identificador| ConteudoEnvioDto {
+                ordem: anexo.ordem,
+                tipo: anexo.tipo,
+                conteudo: Some(identificador.clone()),
+            })
+        }));
+        corpo.conteudos.sort_by_key(|conteudo| conteudo.ordem);
+        corpo
+    }
+
+    /// Falta subir algum arquivo.
+    fn falta_subir(&self) -> bool {
+        self.anexos.iter().any(|anexo| anexo.identificador.is_none())
+    }
+}
+
+/// Um arquivo da mensagem na fila (≈ K `AnexoPendente`): de onde ler e o que mandar no `PUT
+/// /anexo`. O `identificador` aparece quando ele subiu.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AnexoPendente {
+    pub ordem: i32,
+    pub caminho: PathBuf,
+    pub nome: String,
+    pub tamanho: u64,
+    pub tipo: i32,
+    pub extensao: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub identificador: Option<String>,
+}
+
+impl AnexoPendente {
+    /// O arquivo do jeito que o [`AnexosRepositorio`] manda. O MIME sai da extensão (a do formato,
+    /// pela 4.4), que é o que a fila guarda.
+    fn como_local(&self) -> AnexoLocal {
+        AnexoLocal {
+            caminho: self.caminho.clone(),
+            nome: self.nome.clone(),
+            tamanho: self.tamanho,
+            tipo: TipoConteudo::de(self.tipo),
+            extensao: self.extensao.clone(),
+            mime: mime_pela_extensao(&self.extensao).unwrap_or(MIME_GENERICO),
+        }
+    }
+}
+
+/// A fração enviada de cada mensagem com anexos (pelo id local), de 0 a 1, em passos de 1% (a
+/// bolha não redesenha a cada pedaço). Sai quando a mensagem vai ou falha.
+pub type ProgressoDosEnvios = BTreeMap<i64, f32>;
 
 /// O servidor recusou a mensagem com um motivo para a pessoa (o 403 "Você não tem permissão
 /// para: …", GER-09), na conversa `conversa_id`: a bolha fica "falhou", e a tela mostra o motivo.
@@ -124,6 +197,18 @@ fn decidir(erro: &ErroApi) -> Decisao {
     }
 }
 
+/// O mesmo para o anexo que não subiu: o arquivo e o "falhou" do servidor não melhoram com o
+/// tempo; o pendente e a URL recusada, talvez.
+fn decidir_o_anexo(erro: &ErroAnexo) -> Decisao {
+    match erro {
+        ErroAnexo::MuitoGrande | ErroAnexo::ImagemIlegivel | ErroAnexo::Arquivo(_) | ErroAnexo::SemComoReenviar => {
+            Decisao::Desistir { motivo: None }
+        }
+        ErroAnexo::Pendente | ErroAnexo::UrlRecusada => Decisao::Contar,
+        ErroAnexo::Api(erro) => decidir(erro),
+    }
+}
+
 /// O envio de mensagens: a fila no banco e a tarefa que a manda. Clonar é barato (o mesmo envio).
 #[derive(Clone)]
 pub struct EnvioMensagens {
@@ -132,6 +217,9 @@ pub struct EnvioMensagens {
 
 struct Interno {
     api: ConversaApi,
+    anexos: AnexosRepositorio,
+    /// A fração enviada das mensagens com anexos (a barra da bolha).
+    progresso: Arc<Estado<ProgressoDosEnvios>>,
     banco: Arc<Banco>,
     sessao: SessaoRepositorio,
     conversas: ConversasRepositorio,
@@ -145,6 +233,7 @@ struct Interno {
 impl EnvioMensagens {
     pub(crate) fn new(
         api: ConversaApi,
+        anexos: AnexosRepositorio,
         banco: Arc<Banco>,
         sessao: SessaoRepositorio,
         conversas: ConversasRepositorio,
@@ -154,6 +243,8 @@ impl EnvioMensagens {
         Self {
             interno: Arc::new(Interno {
                 api,
+                anexos,
+                progresso: Arc::new(Estado::new(ProgressoDosEnvios::new())),
                 banco,
                 sessao,
                 conversas,
@@ -186,24 +277,90 @@ impl EnvioMensagens {
         self.por_o_texto(conversa_id, texto, Some(postagem_id)).await
     }
 
+    /// Põe na fila a mensagem com o `texto` (pode ser vazio) e os `anexos`, nesta ordem (4.3: o
+    /// texto primeiro, depois os arquivos, na ordem escolhida; W `stores/chat.ts`). A otimista
+    /// aparece na hora, com os arquivos do computador; eles sobem pela tarefa da fila, antes do
+    /// `PUT /mensagem` (o [`progresso`](Self::progresso) mostra quanto). Sem texto e sem anexo,
+    /// [`ErroEnvio::Vazia`].
+    pub async fn enviar_com_anexos(
+        &self,
+        conversa_id: i64,
+        texto: &str,
+        anexos: Vec<AnexoLocal>,
+    ) -> Result<i64, ErroEnvio> {
+        self.por_na_fila(conversa_id, texto, None, anexos).await
+    }
+
+    /// A fração enviada das mensagens com anexos, pelo id local (a barra da bolha).
+    pub fn progresso(&self) -> watch::Receiver<ProgressoDosEnvios> {
+        self.interno.progresso.assinar()
+    }
+
     async fn por_o_texto(&self, conversa_id: i64, texto: &str, postagem_id: Option<i64>) -> Result<i64, ErroEnvio> {
+        self.por_na_fila(conversa_id, texto, postagem_id, Vec::new()).await
+    }
+
+    async fn por_na_fila(
+        &self,
+        conversa_id: i64,
+        texto: &str,
+        postagem_id: Option<i64>,
+        anexos: Vec<AnexoLocal>,
+    ) -> Result<i64, ErroEnvio> {
         let texto = texto.trim();
-        if texto.is_empty() {
+        if texto.is_empty() && anexos.is_empty() {
             return Err(ErroEnvio::Vazia);
         }
         let sessao = self.interno.sessao.atual().ok_or(ErroEnvio::SemSessao)?;
         let agora = self.interno.relogio.agora();
+        let mut conteudos_do_corpo = Vec::new();
+        let mut conteudos = Vec::new();
+        if !texto.is_empty() {
+            conteudos_do_corpo.push(ConteudoEnvioDto {
+                ordem: 1,
+                tipo: TIPO_TEXTO,
+                conteudo: Some(texto.to_owned()),
+            });
+            conteudos.push(ConteudoEntidade {
+                mensagem_id: 0,
+                ordem: 1,
+                tipo: TIPO_TEXTO,
+                conteudo: texto.to_owned(),
+                ..ConteudoEntidade::default()
+            });
+        }
+        let primeira = conteudos.len() as i32 + 1;
+        let anexos: Vec<AnexoPendente> = anexos
+            .into_iter()
+            .zip(primeira..)
+            .map(|(anexo, ordem)| AnexoPendente {
+                ordem,
+                caminho: anexo.caminho,
+                nome: anexo.nome,
+                tamanho: anexo.tamanho,
+                tipo: anexo.tipo.codigo(),
+                extensao: anexo.extensao,
+                identificador: None,
+            })
+            .collect();
+        conteudos.extend(anexos.iter().map(|anexo| ConteudoEntidade {
+            mensagem_id: 0,
+            ordem: anexo.ordem,
+            tipo: anexo.tipo,
+            conteudo: format!("{PREFIXO_LOCAL}{}", anexo.caminho.display()),
+            nome: anexo.nome.clone(),
+            extensao: anexo.extensao.clone(),
+            ..ConteudoEntidade::default()
+        }));
+        let quantos_anexos = anexos.len();
         let pacote = PacoteEnvio {
             corpo: EnviarMensagemRequisicao {
                 conversa_id,
-                conteudos: vec![ConteudoEnvioDto {
-                    ordem: 1,
-                    tipo: TIPO_TEXTO,
-                    conteudo: Some(texto.to_owned()),
-                }],
+                conteudos: conteudos_do_corpo,
                 postagem_id,
                 ..EnviarMensagemRequisicao::default()
             },
+            anexos,
         };
         let payload_json = serde_json::to_string(&pacote).map_err(|erro| {
             tracing::error!(%erro, "o pacote do envio não virou JSON");
@@ -232,13 +389,7 @@ impl EnvioMensagens {
                 postagem_id,
                 pastas: Vec::new(),
             },
-            conteudos: vec![ConteudoEntidade {
-                mensagem_id: 0,
-                ordem: 1,
-                tipo: TIPO_TEXTO,
-                conteudo: texto.to_owned(),
-                ..ConteudoEntidade::default()
-            }],
+            conteudos,
             reacoes: Vec::new(),
         };
         let envio = EnvioPendenteEntidade {
@@ -256,6 +407,14 @@ impl EnvioMensagens {
         .ok_or(ErroEnvio::Banco)?;
         match postagem_id {
             Some(postagem_id) => tracing::info!(id_local, conversa_id, postagem_id, "na fila: resposta de postagem"),
+            None if quantos_anexos > 0 => {
+                tracing::info!(
+                    id_local,
+                    conversa_id,
+                    anexos = quantos_anexos,
+                    "na fila: mensagem com anexos"
+                );
+            }
             None => tracing::info!(id_local, conversa_id, "na fila: mensagem de texto"),
         }
         self.interno.acordar.notify_one();
@@ -369,6 +528,19 @@ impl EnvioMensagens {
                 }
             };
             let geracao = banco.geracao();
+            let pacote = if pacote.falta_subir() {
+                match self.subir_os_anexos(&pendente, pacote).await {
+                    Ok(pacote) => pacote,
+                    Err(decisao) => {
+                        if let Some(passada) = self.depois_do_erro(&pendente, decisao).await {
+                            return passada;
+                        }
+                        continue;
+                    }
+                }
+            } else {
+                pacote
+            };
             let inicio = Instant::now();
             tracing::info!(
                 id_local,
@@ -376,37 +548,22 @@ impl EnvioMensagens {
                 tentativa = pendente.tentativas + 1,
                 "enviando a mensagem local"
             );
-            let resultado = self.interno.api.enviar_mensagem(&pacote.corpo).await;
+            let resultado = self.interno.api.enviar_mensagem(&pacote.corpo_com_os_anexos()).await;
             let ms = inicio.elapsed().as_millis() as u64;
             match resultado {
                 Ok(criada) => {
                     tracing::info!(id_local, id = criada.id, ms, "mensagem enviada");
                     match pacote.corpo.postagem_id {
                         Some(postagem_id) => self.trocar_a_resposta(&mensagem, postagem_id, geracao).await,
-                        None => self.trocar_pela_real(&mensagem, criada, geracao).await,
+                        None => self.trocar_pela_real(&mensagem, &pacote, criada, geracao).await,
                     }
+                    self.tirar_o_progresso(id_local);
                     enviou = true;
                 }
                 Err(erro) => {
                     tracing::warn!(id_local, ms, erro = %erro.para_registro(), "a mensagem não foi");
-                    match decidir(&erro) {
-                        Decisao::Esperar => return Passada::TentarDepois,
-                        Decisao::Parar => return Passada::Concluida,
-                        Decisao::Contar => {
-                            if !self.contar_falha(&pendente).await {
-                                return Passada::TentarDepois;
-                            }
-                        }
-                        Decisao::Desistir { motivo } => {
-                            tracing::warn!(id_local, "o servidor recusou a mensagem: ela fica como falhou");
-                            self.marcar_falhou(id_local).await;
-                            if let Some(motivo) = motivo {
-                                self.interno.recusas.enviar(RecusaEnvio {
-                                    conversa_id: pendente.conversa_id,
-                                    motivo,
-                                });
-                            }
-                        }
+                    if let Some(passada) = self.depois_do_erro(&pendente, decidir(&erro)).await {
+                        return passada;
                     }
                 }
             }
@@ -419,6 +576,96 @@ impl EnvioMensagens {
             }
         }
         Passada::Concluida
+    }
+
+    /// O que a passada faz depois do erro da mensagem (ou de um anexo dela): `Some`, para a fila
+    /// aqui (as de trás não passam na frente); `None`, segue para a próxima.
+    async fn depois_do_erro(&self, pendente: &EnvioPendenteEntidade, decisao: Decisao) -> Option<Passada> {
+        let id_local = pendente.mensagem_id_local;
+        match decisao {
+            Decisao::Esperar => Some(Passada::TentarDepois),
+            Decisao::Parar => Some(Passada::Concluida),
+            Decisao::Contar => {
+                if self.contar_falha(pendente).await {
+                    self.tirar_o_progresso(id_local);
+                    None
+                } else {
+                    Some(Passada::TentarDepois)
+                }
+            }
+            Decisao::Desistir { motivo } => {
+                tracing::warn!(id_local, "o servidor recusou a mensagem: ela fica como falhou");
+                self.marcar_falhou(id_local).await;
+                self.tirar_o_progresso(id_local);
+                if let Some(motivo) = motivo {
+                    self.interno.recusas.enviar(RecusaEnvio {
+                        conversa_id: pendente.conversa_id,
+                        motivo,
+                    });
+                }
+                None
+            }
+        }
+    }
+
+    /// Sobe os arquivos da mensagem que ainda não subiram, um de cada vez, na ordem. O
+    /// identificador de cada um vai para a fila assim que ele sobe (a tentativa seguinte não manda
+    /// de novo). O primeiro que não vai para tudo: a mensagem inteira segue a [`Decisao`] dele.
+    async fn subir_os_anexos(
+        &self,
+        pendente: &EnvioPendenteEntidade,
+        mut pacote: PacoteEnvio,
+    ) -> Result<PacoteEnvio, Decisao> {
+        let id_local = pendente.mensagem_id_local;
+        let total = pacote.anexos.iter().map(|a| a.tamanho).sum::<u64>().max(1);
+        let mut prontos: u64 = pacote
+            .anexos
+            .iter()
+            .filter(|a| a.identificador.is_some())
+            .map(|a| a.tamanho)
+            .sum();
+        publicar_o_progresso(&self.interno.progresso, id_local, prontos, total);
+        for indice in 0..pacote.anexos.len() {
+            if pacote.anexos[indice].identificador.is_some() {
+                continue;
+            }
+            let anexo = pacote.anexos[indice].como_local();
+            let ordem = pacote.anexos[indice].ordem;
+            let progresso: ProgressoDoEnvio = {
+                let estado = Arc::clone(&self.interno.progresso);
+                let antes = prontos;
+                Arc::new(move |bytes| publicar_o_progresso(&estado, id_local, antes + bytes, total))
+            };
+            match self.interno.anexos.enviar(&anexo, None, progresso).await {
+                Ok(enviado) => {
+                    prontos += anexo.tamanho;
+                    pacote.anexos[indice].identificador = Some(enviado.identificador);
+                    let Ok(payload_json) = serde_json::to_string(&pacote) else {
+                        tracing::error!(id_local, "o pacote do envio não virou JSON");
+                        return Err(Decisao::Desistir { motivo: None });
+                    };
+                    // Sem a gravação, o anexo sobe de novo na próxima tentativa (o servidor já o tem:
+                    // só o SHA-256 e o `PUT /anexo`).
+                    no_banco(&self.interno.banco, "o anexo enviado na fila", move |b| {
+                        b.atualizar_payload(id_local, &payload_json)
+                    })
+                    .await;
+                }
+                Err(erro) => {
+                    tracing::warn!(id_local, ordem, erro = %erro.para_registro(), "o anexo da mensagem não subiu");
+                    return Err(decidir_o_anexo(&erro));
+                }
+            }
+        }
+        Ok(pacote)
+    }
+
+    fn tirar_o_progresso(&self, id_local: i64) {
+        if self.interno.progresso.atual().contains_key(&id_local) {
+            self.interno.progresso.alterar(|mapa| {
+                mapa.remove(&id_local);
+            });
+        }
     }
 
     /// Conta uma falha do servidor; na [`MAX_TENTATIVAS`]ª, desiste (marca `falhou`) e devolve
@@ -449,7 +696,13 @@ impl EnvioMensagens {
     /// Troca a otimista pela real: a do `GET /mensagens` pelo id (sem prévias nem seguintes, só
     /// ela); sem ela, a otimista com o id e a data do servidor. A troca só grava se a conta é a
     /// mesma de quando o envio saiu.
-    async fn trocar_pela_real(&self, otimista: &MensagemCompleta, criada: MensagemCriadaDto, geracao: u64) {
+    async fn trocar_pela_real(
+        &self,
+        otimista: &MensagemCompleta,
+        pacote: &PacoteEnvio,
+        criada: MensagemCriadaDto,
+        geracao: u64,
+    ) {
         let conversa_id = otimista.mensagem.conversa_id;
         let do_servidor = match self.interno.api.mensagens(conversa_id, criada.id, 0, 0).await {
             Ok(lista) => lista
@@ -461,7 +714,7 @@ impl EnvioMensagens {
                 None
             }
         };
-        let real = do_servidor.unwrap_or_else(|| com_o_id_real(otimista, &criada));
+        let real = do_servidor.unwrap_or_else(|| com_o_id_real(otimista, &pacote.anexos, &criada));
         let id_local = otimista.mensagem.id;
         if let Gravacao::Falhou = no_banco_da_conta(&self.interno.banco, geracao, "a troca pela real", move |b| {
             b.trocar_pela_real(id_local, &real)
@@ -508,9 +761,34 @@ impl EnvioMensagens {
     }
 }
 
-/// A otimista com o id e as datas do servidor, quando a real não veio.
-fn com_o_id_real(otimista: &MensagemCompleta, criada: &MensagemCriadaDto) -> MensagemCompleta {
+/// Põe a fração `prontos / total` da mensagem `id_local`, em passos de 1%: só avisa quem assina
+/// quando o passo muda (o arquivo grande manda milhares de pedaços).
+fn publicar_o_progresso(estado: &Estado<ProgressoDosEnvios>, id_local: i64, prontos: u64, total: u64) {
+    let fracao = ((prontos.min(total) as f64 / total as f64) * 100.0).floor() as f32 / 100.0;
+    if estado.atual().get(&id_local) != Some(&fracao) {
+        estado.alterar(|mapa| {
+            mapa.insert(id_local, fracao);
+        });
+    }
+}
+
+/// A otimista com o id e as datas do servidor, quando a real não veio: os arquivos ganham o
+/// identificador no lugar do `local:` (o `anexos` do pacote, pela ordem).
+fn com_o_id_real(
+    otimista: &MensagemCompleta,
+    anexos: &[AnexoPendente],
+    criada: &MensagemCriadaDto,
+) -> MensagemCompleta {
     let mut real = otimista.clone();
+    for conteudo in &mut real.conteudos {
+        if let Some(identificador) = anexos
+            .iter()
+            .find(|a| a.ordem == conteudo.ordem)
+            .and_then(|a| a.identificador.as_ref())
+        {
+            conteudo.conteudo = identificador.clone();
+        }
+    }
     let inserida = criada.inserida.unwrap_or(real.mensagem.inserida);
     real.mensagem.id = criada.id;
     real.mensagem.inserida = inserida;
@@ -611,6 +889,7 @@ mod testes {
                 }],
                 ..EnviarMensagemRequisicao::default()
             },
+            anexos: Vec::new(),
         };
         let json = serde_json::to_string(&pacote).expect("json");
         assert_eq!(
@@ -618,5 +897,152 @@ mod testes {
             r#"{"corpo":{"conversa_id":42,"conteudos":[{"ordem":1,"tipo":1,"conteudo":"oi"}]}}"#
         );
         assert_eq!(serde_json::from_str::<PacoteEnvio>(&json).expect("lê"), pacote);
+    }
+
+    fn anexo(ordem: i32, identificador: Option<&str>) -> AnexoPendente {
+        AnexoPendente {
+            ordem,
+            caminho: PathBuf::from(format!("C:\\fotos\\{ordem}.png")),
+            nome: format!("{ordem}.png"),
+            tamanho: 10,
+            tipo: 2,
+            extensao: "png".into(),
+            identificador: identificador.map(str::to_owned),
+        }
+    }
+
+    #[test]
+    fn os_anexos_vao_na_fila_e_no_corpo_pela_ordem_depois_de_subir() {
+        let pacote = PacoteEnvio {
+            corpo: EnviarMensagemRequisicao {
+                conversa_id: 42,
+                conteudos: vec![ConteudoEnvioDto {
+                    ordem: 1,
+                    tipo: TIPO_TEXTO,
+                    conteudo: Some("veja".into()),
+                }],
+                ..EnviarMensagemRequisicao::default()
+            },
+            anexos: vec![anexo(3, Some("bb")), anexo(2, Some("aa"))],
+        };
+        // A linha da fila de antes da 4.2 (sem `anexos`) ainda se lê.
+        let antigo = r#"{"corpo":{"conversa_id":42,"conteudos":[{"ordem":1,"tipo":1,"conteudo":"oi"}]}}"#;
+        assert!(
+            serde_json::from_str::<PacoteEnvio>(antigo)
+                .expect("lê")
+                .anexos
+                .is_empty()
+        );
+        let json = serde_json::to_string(&pacote).expect("json");
+        assert!(json.contains(r#""identificador":"aa""#), "{json}");
+        assert_eq!(serde_json::from_str::<PacoteEnvio>(&json).expect("lê"), pacote);
+        assert!(!pacote.falta_subir());
+        let corpo = pacote.corpo_com_os_anexos();
+        let ordem: Vec<(i32, i32, Option<&str>)> = corpo
+            .conteudos
+            .iter()
+            .map(|c| (c.ordem, c.tipo, c.conteudo.as_deref()))
+            .collect();
+        assert_eq!(
+            ordem,
+            vec![(1, 1, Some("veja")), (2, 2, Some("aa")), (3, 2, Some("bb"))]
+        );
+        // O que não subiu não vai no corpo, e a fila sabe que falta.
+        let faltando = PacoteEnvio {
+            anexos: vec![anexo(2, None)],
+            ..pacote
+        };
+        assert!(faltando.falta_subir());
+        assert_eq!(faltando.corpo_com_os_anexos().conteudos.len(), 1);
+    }
+
+    #[test]
+    fn o_anexo_que_nao_sobe_desiste_ou_tenta_de_novo() {
+        for definitivo in [
+            ErroAnexo::MuitoGrande,
+            ErroAnexo::Arquivo("sumiu".into()),
+            ErroAnexo::SemComoReenviar,
+        ] {
+            assert_eq!(
+                decidir_o_anexo(&definitivo),
+                Decisao::Desistir { motivo: None },
+                "{definitivo:?}"
+            );
+        }
+        assert_eq!(decidir_o_anexo(&ErroAnexo::Pendente), Decisao::Contar);
+        assert_eq!(decidir_o_anexo(&ErroAnexo::UrlRecusada), Decisao::Contar);
+        let sem_rede = ErroAnexo::Api(ErroApi::SemConexao { motivo: "caiu".into() });
+        assert_eq!(decidir_o_anexo(&sem_rede), Decisao::Esperar);
+    }
+
+    #[test]
+    fn o_progresso_anda_de_1_em_1_por_cento() {
+        let estado = Estado::new(ProgressoDosEnvios::new());
+        let mut assinado = estado.assinar();
+        publicar_o_progresso(&estado, -1, 0, 1000);
+        assert!(assinado.has_changed().expect("vivo"));
+        assinado.borrow_and_update();
+        publicar_o_progresso(&estado, -1, 5, 1000);
+        assert!(!assinado.has_changed().expect("vivo"), "0,5% ainda é 0%");
+        publicar_o_progresso(&estado, -1, 333, 1000);
+        assert_eq!(assinado.borrow_and_update().get(&-1), Some(&0.33));
+        publicar_o_progresso(&estado, -1, 2000, 1000);
+        assert_eq!(estado.atual().get(&-1), Some(&1.0));
+    }
+
+    #[test]
+    fn a_otimista_sem_a_real_troca_o_local_pelo_identificador() {
+        let agora = time::OffsetDateTime::UNIX_EPOCH;
+        let otimista = MensagemCompleta {
+            mensagem: MensagemEntidade {
+                id: -3,
+                conversa_id: 42,
+                remetente_id: 7,
+                remetente: "Ana".into(),
+                inserida: agora,
+                visivel_em: None,
+                excluida_em: None,
+                data_efetiva: agora,
+                referencia_json: None,
+                recebida: false,
+                visualizada: false,
+                reproduzida: false,
+                enviando: true,
+                falhou: false,
+                postagem_json: None,
+                confirmacao_json: None,
+                postagem_id: None,
+                pastas: Vec::new(),
+            },
+            conteudos: vec![
+                ConteudoEntidade {
+                    ordem: 1,
+                    tipo: TIPO_TEXTO,
+                    conteudo: "veja".into(),
+                    ..ConteudoEntidade::default()
+                },
+                ConteudoEntidade {
+                    ordem: 2,
+                    tipo: 2,
+                    conteudo: "local:C:\\fotos\\2.png".into(),
+                    ..ConteudoEntidade::default()
+                },
+            ],
+            reacoes: Vec::new(),
+        };
+        let criada = MensagemCriadaDto {
+            id: 101,
+            usuario_id: Some(7),
+            conversa_id: 42,
+            inserida: None,
+            visivel_em: None,
+        };
+        let real = com_o_id_real(&otimista, &[anexo(2, Some("aa"))], &criada);
+        let conteudos: Vec<(i64, &str)> = real
+            .conteudos
+            .iter()
+            .map(|c| (c.mensagem_id, c.conteudo.as_str()))
+            .collect();
+        assert_eq!(conteudos, vec![(101, "veja"), (101, "aa")]);
     }
 }

@@ -92,6 +92,7 @@
 | S48 | Uma publicação por usuário em cada chamada (FMX S23) | Aberta (agravada pelo web `d244fc8`) | Atrapalha | Média |
 | S49 | Onde o desktop descobre a versão nova (FMX S24) | Aberta | Indiferente | Baixa |
 | S50 🆕 | O `PUT /mensagem` sem chave de idempotência | Aberta | Atrapalha (raro) | Baixa |
+| S51 🆕 | O anexo pendente ou que falhou não ganha outra URL de envio | Aberta | Atrapalha | Média |
 
 **Nenhuma pendência fechou por completo desde as listas de origem.** O que andou (detalhes em cada item):
 - `b8ea0c2` (2026-10-09): presença com ativo/ausente/offline e o tipo 63 — resolve a **metade da FMX S18**; e `GET /recursos` — S10 em parte.
@@ -612,6 +613,21 @@ Mantém as decisões D11 e D13 do FMX (`docs/auditoria-2026-10/`, ADR 0001), que
 - **Contorno no cliente:** a fila repete o que não chegou ao servidor e o que ele recusou com 5xx ou 429. A resposta ilegível não repete: a mensagem fica "Não enviada", com o "Reenviar". O prazo esgotado e a conexão caída no meio continuam repetindo, porque não dá para separá-los do "não chegou".
 - **Pedido ao servidor:** um campo opcional no `PUT /mensagem` com um identificador do cliente (UUID), único por usuário. Com um repetido, o servidor devolve a mensagem já gravada em vez de gravar outra.
 
+### S51 · O anexo pendente ou que falhou não ganha outra URL de envio 🆕
+
+- **Origem:** desktop, na 4.2 (2026-11-14; registro `2026-11-14-06`). Detalha a pegadinha 38 do doc 01. **Estado:** Aberta em `331083b`.
+- **Evidência:**
+  - `src/anexos.ts:104-106`: com o identificador já gravado, o `PUT /anexo` devolve `existe: true`, o `id` em texto e a URL de **leitura** (`GET`, 600 s), qualquer que seja o `upload_status`. A URL de envio (`PUT`, 300 s) só sai para o novo (`:121`);
+  - a tarefa `verificarAnexosPendentes` (`src/tarefas.ts:47-66`) marca como falhou (2) o pendente sem o objeto depois de `TIMEOUT_UPLOAD_MINUTOS`;
+  - o `confirmarUpload` (`src/anexos.ts:124-136`) recusa com 400 o que não tem o objeto.
+- **Efeito no desktop:** *Atrapalha.* O envio que caiu no meio (a rede, o app fechado, o 403 do MinIO com a URL vencida) deixa o anexo pendente e sem o objeto. O identificador é o SHA-256 do conteúdo, então o mesmo arquivo cai sempre no mesmo registro: fora da sessão que guardou a URL de envio, ninguém consegue subi-lo de novo. O pendente espera a tarefa marcá-lo como falhou, e o que falhou fica para sempre sem o arquivo. A mensagem com esse arquivo não sai, e o mesmo arquivo não serve mais como imagem do grupo.
+- **Contorno no cliente** (4.2, `AnexosRepositorio`):
+  - a URL de envio fica guardada na sessão por 270 s, e o pendente recomeça por ela (a rede que caiu no meio);
+  - antes de desistir, o `POST /anexo/confirmar`, porque o objeto pode ter chegado (o envio do web, que não confirma, W3);
+  - sem a URL, a fila conta a tentativa (o pendente) ou desiste na hora (o que falhou), e a mensagem fica "Não enviada", com o "Reenviar". Na imagem do grupo, o motivo aparece: "O envio do arquivo não terminou no servidor. Tente de novo mais tarde." ou "O servidor não aceita mais este arquivo. Escolha outro.";
+  - o servidor falso dos testes (`AnexosFalsos::renovar_a_url`) já responde como o pedido abaixo, e o cliente sobe pela URL nova sem mudança.
+- **Pedido ao servidor:** no `PUT /anexo` de um identificador com `upload_status` ≠ 1 e sem o objeto no MinIO, devolver `existe: false`, o mesmo `id` e uma URL de envio nova (com o status de volta a 0). No `existe: true`, mandar também o `upload_status` e o `id` como número.
+
 ---
 
 ## 4. Achados no cliente web (para o repositório `conversa-web`), revalidados em `1dab7dd`
@@ -622,7 +638,7 @@ Não afetam o servidor; valem uma *issue* no web. O W5 é novo nesta revalidaç�
 |---|---|---|---|---|---|
 | W1 | A pesquisa global destaca o termo com `v-html` **sem escapar** o texto da mensagem | **Aberto** (o arquivo não muda desde `4007600`, 2026-09-26) | `src/components/PesquisaAvancada.vue:50`, `:103-108` (`destacarTermo` só escapa o termo para a regex); `src/utils/formatters.ts:43-45`, `:84-90` (`resumirTexto`/`resumoMensagem` não escapam HTML) | XSS armazenado: uma mensagem com HTML roda na pesquisa de quem buscar um termo que ela contém | Na interface Iron, renderizar texto de mensagem sempre como texto, nunca como HTML |
 | W2 | O logout não apaga os dados locais da conta | **Aberto e maior:** além dos rascunhos, agora os resumos por IA | `src/services/rascunhos.ts:29` (`conversa-rascunhos`); `src/services/resumosSalvos.ts:13` (`conversa-resumos`, com o texto resumido das conversas); `src/stores/auth.ts:204-212` e `src/App.vue:753-763` não os apagam | Num computador compartilhado, o próximo usuário do navegador fica com rascunhos e resumos do anterior no disco | Ao sair da conta, apagar o banco local da conta (mensagens em cache, rascunhos, resumos, anexos em cache) |
-| W3 | O web nunca chama `POST /anexo/confirmar` | **Aberto** | `src/services/conversaApi.ts:199-220` (`uploadAnexo` termina no PUT da URL assinada). Além disso, `:202-206` trata o `existe` do `GET /anexo/existe` como pronto sem olhar `upload_status` (pendente ou falhou) | Funcional: a confirmação fica para a tarefa do servidor ou para o primeiro `GET /anexo`; um anexo que falhou é reaproveitado como se existisse | Chamar o confirmar depois do upload (como recomenda o contrato) e, com `existe` e `upload_status` ≠ 1, refazer o upload |
+| W3 | O web nunca chama `POST /anexo/confirmar` | **Aberto** | `src/services/conversaApi.ts:199-220` (`uploadAnexo` termina no PUT da URL assinada). Além disso, `:202-206` trata o `existe` do `GET /anexo/existe` como pronto sem olhar `upload_status` (pendente ou falhou) | Funcional: a confirmação fica para a tarefa do servidor ou para o primeiro `GET /anexo`; um anexo que falhou é reaproveitado como se existisse | Chamar o confirmar depois do upload (como recomenda o contrato) e, com `existe` e `upload_status` ≠ 1, refazer o upload. 🆕 Feito na 4.2 (2026-11-14): o desktop confirma depois de cada envio e, com o pendente ou o que falhou, confirma antes de subir de novo. Refazer o upload sem a URL desta sessão depende da S51 |
 | W4 | Textos sem acento | **Aberto em parte** (a citação antiga `stores/chat.ts:975` não vale mais) | `src/App.vue:21` ("Conexao em tempo real indisponivel — usando atualizacao periodica"); `src/components/UserInfoModal.vue:31`, `:35` ("Nao informado"); `src/components/ProfileSettingsModal.vue:17` ("Configuracoes"), `:541-542` ("Gravacao de audio", "Camera", "Chamadas de video") | Cosmético | Usar a forma acentuada |
 | W6 🆕 | A presença (tipo 63) vai logo depois do login do socket, sem esperar o servidor aceitar o login | **Aberto** (achado em 2026-11-13, na 2.16 do desktop; registro `2026-11-13-04`) | Web: `src/stores/chat.ts:817-831` (o `onopen` manda o login e, em seguida, o `enviarPresenca()`, que guarda o texto em `ultimaPresenca` e não repete). Servidor (`331083b`): `src/websocket.ts:127` espera o `verificarToken`; nesse meio-tempo, o 63 não acha o usuário da conexão e não faz nada (`:100-110`); depois, o login põe `{ativo: true, conversa: null}` (`:134`) | Depois de cada (re)conexão, a aba pode ficar "ativa, sem conversa" para os outros até a próxima mudança (o "nesta conversa" some, e a aba escondida ou parada aparece ativa) | O desktop manda o 63 só depois do **meu WS 60** naquela conexão, como o Kotlin (`PresencaRepositorio.logado`) |
 | W5 | O logout não limpa o `token_fcm` do dispositivo | **Novo** | `src/stores/auth.ts:131-136` grava o token pelo `PATCH /dispositivo`; o logout (`:204-212`) não manda `token_fcm: null` nem apaga o token no Firebase; o *service worker* mostra qualquer push recebido (`public/firebase-messaging-sw.js:17-21`) | Depois de sair, o navegador continua recebendo as notificações (remetente e texto) da conta anterior sempre que ela não tiver socket aberto. O doc 01 §7.3 já diz que o "logout" é `token_fcm: null` | Sem efeito (o desktop não usa FCM). Reforça o pedido de `POST /logout` no servidor (§2.3) |
@@ -637,7 +653,7 @@ Não afetam o servidor; valem uma *issue* no web. O W5 é novo nesta revalidaç�
 | 2 | **S13** | O desktop fica aberto mais de 12 h todo dia; sem renovação, pede login diariamente (guardar a senha é proibido) |
 | 3 | 🔒 S4 (MediaMTX e `GET /anexo`), S45, S22, S28 (itens 1, 5 e 8), S29, S39, S40 (itens 2 e 3), S36 | Privacidade e segurança: tela compartilhada e chamadas assistíveis, anexos alheios, presença falsa, permissões dribladas, rede interna, tokens e senhas |
 | 4 | S43, S44, S47, S48, S3 | Coerência entre os aparelhos do mesmo usuário, que pesa mais num cliente sempre aberto |
-| 5 | S7, S8, S9, S11, S12, S14, S17, S41, S27, S46 | Robustez para todos os clientes |
+| 5 | S7, S8, S9, S11, S12, S14, S17, S41, S27, S46, S51 | Robustez para todos os clientes |
 | 6 | S1, S5, S6, S10, S15, S16, S19, S20, S21, S25, S26, S30, S31, S32, S33, S34, S35, S37, S38, S40 (itens 1 e 4), S42, S49 | Higiene e evolução |
 | — | S23, S24 | Só do Android, em espera |
 
@@ -659,3 +675,4 @@ Não afetam o servidor; valem uma *issue* no web. O W5 é novo nesta revalidaç�
 |---|---|---|
 | 2026-11-08 | `331083b` / `1dab7dd` | Versão inicial para o cliente desktop em Rust + Iron.<br>Juntou o doc 08 do FMX (2026-10-08, servidor `779c8ed`) com o doc 08 do Android (notas até 2026-10-27, servidor `331083b`) numa numeração estável: S1–S42 do Android e o mapa FMX S17–S24 → S43, S18, S44–S49.<br>Revalidação de todas as pendências e de W1–W4, com arquivo:linha. Nenhuma fechou por completo.<br>Achados desta revalidação: o socket não reconfere o token vencido (agrava S2/S13); o `331083b` obriga a mandar `conversa_id: null` ao esconder a janela (S18, S22); `compartilhar_tela` não é conferida no servidor (S28); o web publica enquanto toca (`d244fc8`, agrava S48); o identificador entra no nome do objeto do MinIO (S45); o W2 passou a incluir os resumos; e o W5 é novo |
 | 2026-11-13 | `331083b` / `1dab7dd` | W6 (novo, na 2.16 do desktop): o web manda a presença logo depois do login do socket, e o servidor descarta o 63 que chega enquanto confere o token. Registro `2026-11-13-04` |
+| 2026-11-14 | `331083b` / `1dab7dd` | S51 (nova, na 4.2 do desktop): o anexo pendente ou que falhou não ganha outra URL de envio. W3: o desktop já confirma. Registro `2026-11-14-06` |

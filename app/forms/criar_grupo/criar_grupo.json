@@ -14,6 +14,13 @@
     "on_key_down": "form_key_down",
     "children": [
       {
+        "class": "OpenDialog",
+        "name": "dlgImagem",
+        "title": "Imagem do grupo",
+        "filter": "Imagens|*.png;*.jpg;*.jpeg;*.gif;*.bmp",
+        "on_select": "dlgImagem_select"
+      },
+      {
         "class": "Label",
         "name": "lblTitulo",
         "text": "Criar grupo",
@@ -38,13 +45,26 @@
           },
           {
             "class": "Button",
+            "name": "btnImagem",
+            "text": "Imagem",
+            "icon": "image",
+            "icon_size": 14,
+            "hint": "Escolher uma imagem do computador",
+            "width": 108,
+            "align": "left",
+            "margins": [12, 12, 0, 12],
+            "style": "flat",
+            "on_click": "btnImagem_click"
+          },
+          {
+            "class": "Button",
             "name": "btnEmoji",
             "text": "Emoji",
             "icon": "emoji",
             "icon_size": 14,
             "width": 84,
             "align": "left",
-            "margins": [12, 12, 0, 12],
+            "margins": [4, 12, 0, 12],
             "style": "flat",
             "on_click": "btnEmoji_click"
           },

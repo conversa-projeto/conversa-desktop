@@ -10,7 +10,7 @@ use aylis::prelude::*;
 
 use std::collections::HashSet;
 
-use conversa_dados::ListaDeMensagens;
+use conversa_dados::{ListaDeMensagens, ProgressoDosEnvios};
 
 use crate::generated::FrmChat;
 use crate::telas::chat::ligacao::{self, Tela};
@@ -45,6 +45,8 @@ pub struct Data {
     /// O que os cartões das postagens mostram além da mensagem (3.18): o "Ver todas" aberto, as
     /// respostas dele, as minhas na fila e a postagem que o campo responde.
     pub(crate) postagens: EstadoDasPostagens,
+    /// A fração enviada das minhas com anexos, pelo id local (4.2): a barra embaixo da bolha.
+    pub(crate) progresso: ProgressoDosEnvios,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -126,6 +128,14 @@ impl FrmChat {
             postagens: &self.data.postagens,
         };
         ligacao::preencher_a_linha(ui, &c, indice, &self.data.mensagens, conta, estado);
+        // A barra do envio, embaixo da minha com anexos (4.2).
+        let fracao = self
+            .data
+            .mensagens
+            .get(indice)
+            .and_then(|m| self.data.progresso.get(&m.id))
+            .copied();
+        ligacao::preencher_o_envio(ui, &c, indice, fracao);
         // A postagem com o "Ver todas" aberto (3.18): as respostas dela, se o resumo mudou desde
         // a última busca (o ViewModel não pede a mesma de novo).
         if let (Some(tela), Some(m)) = (&self.data.tela, self.data.mensagens.get(indice))

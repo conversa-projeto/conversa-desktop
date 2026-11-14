@@ -33,9 +33,11 @@
 pub mod ligacao;
 
 use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use conversa_dados::{AvatarDoGrupo, Estado, Eventos, Nucleo, PorConversa};
+use conversa_modelo::UrlAssinada;
 use conversa_modelo::conversa::{Contato, Conversa, MembroConversa, meu_vinculo};
 use conversa_modelo::lista::contato_combina;
 use conversa_modelo::presenca::PresencaContato;
@@ -105,6 +107,32 @@ pub struct GrupoNaTela {
     pub emoji: Option<String>,
     /// Com a imagem ou o emoji: o "Remover" aparece.
     pub tem_avatar: bool,
+    /// A imagem que eu pus agora (o JPEG que subiu), enquanto ela é a do grupo: a foto do
+    /// `avatar_url` vem com os downloads (Etapa 4), e até lá o avatar mostra a que foi.
+    pub foto: Option<Arc<[u8]>>,
+}
+
+/// A imagem que eu pus no grupo com o painel aberto (2.23): o JPEG e o identificador dele.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FotoPosta {
+    pub identificador: String,
+    pub jpeg: Arc<[u8]>,
+}
+
+impl FotoPosta {
+    /// A imagem do grupo ainda é esta: o `avatar_url` é a URL assinada do objeto, e o servidor
+    /// põe o identificador no fim do nome dele (`conversa/<data>/<identificador>`,
+    /// `src/anexos.ts:111`). Outra imagem (de outro membro, pelo web) tem outro nome; o emoji
+    /// ou o "Remover" tiram o `avatar_url`.
+    pub fn e_a_do_grupo(&self, avatar_url: Option<&UrlAssinada>) -> bool {
+        avatar_url
+            .and_then(|url| url.como_texto().split('?').next())
+            .is_some_and(|caminho| {
+                caminho
+                    .strip_suffix(self.identificador.as_str())
+                    .is_some_and(|antes| antes.ends_with('/'))
+            })
+    }
 }
 
 /// O que a tela mostra.
@@ -155,6 +183,8 @@ pub struct Formulario {
     pub renomeando: bool,
     pub escolhendo_emoji: bool,
     pub alterando_avatar: bool,
+    /// A imagem que eu pus no grupo com o painel aberto (2.23).
+    pub foto: Option<FotoPosta>,
     pub carga: CargaDosMembros,
     pub adicionar_aberto: bool,
     pub termo: String,
@@ -212,6 +242,12 @@ pub fn montar_estado(
             GrupoNaTela {
                 titulo: c.titulo(),
                 tem_avatar: emoji.is_some() || c.avatar_url.is_some(),
+                // Com o emoji, sem a imagem ou com outra imagem, a que eu pus já não vale.
+                foto: formulario
+                    .foto
+                    .as_ref()
+                    .filter(|foto| emoji.is_none() && foto.e_a_do_grupo(c.avatar_url.as_ref()))
+                    .map(|foto| Arc::clone(&foto.jpeg)),
                 emoji,
             }
         }),
@@ -400,9 +436,57 @@ impl DadosDoGrupoViewModel {
         self.alterar_avatar(None);
     }
 
-    /// Manda a imagem ou o emoji (`None` tira os dois). Um por vez; a mensagem de antes some, e a
-    /// falha mostra a do servidor.
-    fn alterar_avatar(&self, avatar: Option<AvatarDoGrupo>) {
+    /// A imagem escolhida no computador (2.23, FC-217; W `escolherImagem`): no quadrado do meio,
+    /// com 256×256 em JPEG, sobe como anexo meu e, concluída (S19: só anexo próprio e concluído),
+    /// vai ao grupo, que perde o emoji. "Salvando..." do começo ao fim, com os botões travados; a
+    /// falha mostra o motivo, e o grupo fica como estava.
+    pub fn escolher_imagem(&self, caminho: PathBuf) {
+        if !self.comecar_a_alterar() {
+            return;
+        }
+        let nucleo = self.nucleo.clone();
+        let id = self.conversa_id;
+        let formulario = Arc::clone(&self.formulario);
+        self.nucleo.rt().spawn(async move {
+            let servidor = nome_do_servidor(&nucleo);
+            let (mensagem, foto) = match nucleo.anexos().enviar_imagem_do_grupo(&caminho).await {
+                Ok((enviado, jpeg)) => {
+                    let avatar = AvatarDoGrupo::Imagem(enviado.id);
+                    match nucleo.conversas().alterar_avatar_do_grupo(id, Some(&avatar)).await {
+                        Ok(()) => (
+                            None,
+                            Some(FotoPosta {
+                                identificador: enviado.identificador,
+                                jpeg,
+                            }),
+                        ),
+                        Err(erro) => (
+                            Some(MensagemDoPainel::Erro(mensagens::erro_api(&erro, &servidor))),
+                            None,
+                        ),
+                    }
+                }
+                Err(erro) => {
+                    tracing::info!(erro = %erro.para_registro(), "a imagem do grupo não subiu");
+                    (
+                        Some(MensagemDoPainel::Erro(mensagens::erro_do_anexo(&erro, &servidor))),
+                        None,
+                    )
+                }
+            };
+            formulario.alterar(|f| {
+                f.alterando_avatar = false;
+                f.mensagem = mensagem;
+                if foto.is_some() {
+                    f.foto = foto;
+                }
+            });
+        });
+    }
+
+    /// Começa uma troca do avatar: `false` se outra está no meio. O seletor fecha, e a mensagem de
+    /// antes some.
+    fn comecar_a_alterar(&self) -> bool {
         let mut vai = false;
         self.formulario.alterar(|f| {
             if !f.alterando_avatar {
@@ -412,7 +496,14 @@ impl DadosDoGrupoViewModel {
                 vai = true;
             }
         });
-        if !vai {
+        vai
+    }
+
+    /// Manda o emoji (`None` tira o emoji e a imagem). Um por vez; a mensagem de antes some, e a
+    /// falha mostra a do servidor. A foto que eu tinha posto sai sozinha: o grupo fica sem o
+    /// `avatar_url` dela ([`FotoPosta::e_a_do_grupo`]).
+    fn alterar_avatar(&self, avatar: Option<AvatarDoGrupo>) {
+        if !self.comecar_a_alterar() {
             return;
         }
         let nucleo = self.nucleo.clone();
@@ -813,11 +904,75 @@ mod testes {
             ..grupo.clone()
         };
         assert_eq!(no_painel(&com_emoji), Some(("Equipe".into(), Some("🏠".into()), true)));
-        // A imagem (enviada pelo web; o desktop ainda não envia) também tem o que remover.
+        // A imagem também tem o que remover.
         let com_imagem = Conversa {
             avatar_url: Some(conversa_modelo::protegido::UrlAssinada::new("/api/anexo/12")),
             ..grupo
         };
         assert_eq!(no_painel(&com_imagem), Some(("Equipe".into(), None, true)));
+    }
+
+    #[test]
+    fn a_foto_que_eu_pus_so_aparece_enquanto_ela_e_a_imagem_do_grupo() {
+        let minha = "ab".repeat(32);
+        let outra = "cd".repeat(32);
+        let url = |identificador: &str| {
+            Some(UrlAssinada::new(format!(
+                "https://servidor.test/storage/conversa/conversa/2026-11-14/{identificador}?X-Amz-Signature=x"
+            )))
+        };
+        let grupo = Conversa {
+            id: 77,
+            tipo: conversa_modelo::conversa::TipoConversa::Grupo,
+            descricao: Some("Equipe".into()),
+            nome: None,
+            destinatario_id: None,
+            ultima_mensagem_id: 0,
+            ultima_mensagem_em: None,
+            ultima_mensagem_texto: None,
+            nao_lidas: 0,
+            fixada_ordem: None,
+            arquivada_em: None,
+            avatar_url: url(&minha),
+            emoji: None,
+            chamada: false,
+        };
+        let jpeg: Arc<[u8]> = Arc::from(&b"jpeg"[..]);
+        let formulario = Formulario {
+            foto: Some(FotoPosta {
+                identificador: minha.clone(),
+                jpeg: Arc::clone(&jpeg),
+            }),
+            ..Formulario::default()
+        };
+        let foto = |grupo: &Conversa| {
+            montar_estado(Some(grupo), &[], &formulario, Some(7), &HashMap::new(), &HashSet::new())
+                .grupo
+                .and_then(|g| g.foto)
+        };
+        assert_eq!(foto(&grupo), Some(Arc::clone(&jpeg)), "a que eu pus");
+        // Outro membro pôs outra imagem: a minha não fica no lugar dela.
+        let de_outro = Conversa {
+            avatar_url: url(&outra),
+            ..grupo.clone()
+        };
+        assert_eq!(foto(&de_outro), None);
+        // O identificador só no meio do caminho, ou como parte do nome, não vale.
+        let parecida = Conversa {
+            avatar_url: url(&format!("x{minha}")),
+            ..grupo.clone()
+        };
+        assert_eq!(foto(&parecida), None);
+        // O emoji ou o "Remover" tiram a minha.
+        let com_emoji = Conversa {
+            emoji: Some("🏠".into()),
+            ..grupo.clone()
+        };
+        assert_eq!(foto(&com_emoji), None);
+        let sem_avatar = Conversa {
+            avatar_url: None,
+            ..grupo
+        };
+        assert_eq!(foto(&sem_avatar), None);
     }
 }

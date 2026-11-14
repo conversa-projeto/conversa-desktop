@@ -4,13 +4,18 @@
 /// aberta tem a sua; os handlers são métodos dela.
 pub struct FrmDadosDoGrupo {
     pub form: Form,
+    pub dlgImagem: OpenDialog,
     pub pnlDivisorPainel: Panel,
     pub lytCabecalho: Layout,
     pub btnFechar: Button,
     pub lblTitulo: Label,
     pub lytAvatarGrupo: Layout,
     pub lytAvatarDoGrupo: Layout,
+    pub lytBotoesDoAvatar: Layout,
+    pub lytImagemEEmoji: Layout,
+    pub btnImagem: Button,
     pub btnEmoji: Button,
+    pub lytRemoverESalvando: Layout,
     pub btnRemoverAvatar: Button,
     pub lblSalvandoAvatar: Label,
     pub pkrEmoji: EmojiPicker,
@@ -50,13 +55,18 @@ pub struct FrmDadosDoGrupo {
 #[derive(Clone, Copy, Debug)]
 pub struct FrmDadosDoGrupoComponents {
     pub form: Form,
+    pub dlgImagem: OpenDialog,
     pub pnlDivisorPainel: Panel,
     pub lytCabecalho: Layout,
     pub btnFechar: Button,
     pub lblTitulo: Label,
     pub lytAvatarGrupo: Layout,
     pub lytAvatarDoGrupo: Layout,
+    pub lytBotoesDoAvatar: Layout,
+    pub lytImagemEEmoji: Layout,
+    pub btnImagem: Button,
     pub btnEmoji: Button,
+    pub lytRemoverESalvando: Layout,
     pub btnRemoverAvatar: Button,
     pub lblSalvandoAvatar: Label,
     pub pkrEmoji: EmojiPicker,
@@ -104,13 +114,18 @@ impl FrmDadosDoGrupo {
         let mut problems: Vec<String> = Vec::new();
         let instance = Self {
             form: Form { id: root },
+            dlgImagem: OpenDialog { id: handles::resolve(ui, root, "dlgImagem", "OpenDialog", &mut problems) },
             pnlDivisorPainel: Panel { id: handles::resolve(ui, root, "pnlDivisorPainel", "Panel", &mut problems) },
             lytCabecalho: Layout { id: handles::resolve(ui, root, "lytCabecalho", "Layout", &mut problems) },
             btnFechar: Button { id: handles::resolve(ui, root, "btnFechar", "Button", &mut problems) },
             lblTitulo: Label { id: handles::resolve(ui, root, "lblTitulo", "Label", &mut problems) },
             lytAvatarGrupo: Layout { id: handles::resolve(ui, root, "lytAvatarGrupo", "Layout", &mut problems) },
             lytAvatarDoGrupo: Layout { id: handles::resolve(ui, root, "lytAvatarDoGrupo", "Layout", &mut problems) },
+            lytBotoesDoAvatar: Layout { id: handles::resolve(ui, root, "lytBotoesDoAvatar", "Layout", &mut problems) },
+            lytImagemEEmoji: Layout { id: handles::resolve(ui, root, "lytImagemEEmoji", "Layout", &mut problems) },
+            btnImagem: Button { id: handles::resolve(ui, root, "btnImagem", "Button", &mut problems) },
             btnEmoji: Button { id: handles::resolve(ui, root, "btnEmoji", "Button", &mut problems) },
+            lytRemoverESalvando: Layout { id: handles::resolve(ui, root, "lytRemoverESalvando", "Layout", &mut problems) },
             btnRemoverAvatar: Button { id: handles::resolve(ui, root, "btnRemoverAvatar", "Button", &mut problems) },
             lblSalvandoAvatar: Label { id: handles::resolve(ui, root, "lblSalvandoAvatar", "Label", &mut problems) },
             pkrEmoji: EmojiPicker { id: handles::resolve(ui, root, "pkrEmoji", "EmojiPicker", &mut problems) },
@@ -149,13 +164,18 @@ impl FrmDadosDoGrupo {
         }
         ui.set_form_components(root, Box::new(FrmDadosDoGrupoComponents {
             form: instance.form,
+            dlgImagem: instance.dlgImagem,
             pnlDivisorPainel: instance.pnlDivisorPainel,
             lytCabecalho: instance.lytCabecalho,
             btnFechar: instance.btnFechar,
             lblTitulo: instance.lblTitulo,
             lytAvatarGrupo: instance.lytAvatarGrupo,
             lytAvatarDoGrupo: instance.lytAvatarDoGrupo,
+            lytBotoesDoAvatar: instance.lytBotoesDoAvatar,
+            lytImagemEEmoji: instance.lytImagemEEmoji,
+            btnImagem: instance.btnImagem,
             btnEmoji: instance.btnEmoji,
+            lytRemoverESalvando: instance.lytRemoverESalvando,
             btnRemoverAvatar: instance.btnRemoverAvatar,
             lblSalvandoAvatar: instance.lblSalvandoAvatar,
             pkrEmoji: instance.pkrEmoji,
@@ -240,6 +260,7 @@ impl FrmDadosDoGrupo {
     pub fn find_button(&self, name: &str) -> Option<Button> {
         match name {
             "btnFechar" => Some(self.btnFechar),
+            "btnImagem" => Some(self.btnImagem),
             "btnEmoji" => Some(self.btnEmoji),
             "btnRemoverAvatar" => Some(self.btnRemoverAvatar),
             "btnRenomear" => Some(self.btnRenomear),
@@ -309,6 +330,9 @@ impl FrmDadosDoGrupo {
             "lytCabecalho" => Some(self.lytCabecalho),
             "lytAvatarGrupo" => Some(self.lytAvatarGrupo),
             "lytAvatarDoGrupo" => Some(self.lytAvatarDoGrupo),
+            "lytBotoesDoAvatar" => Some(self.lytBotoesDoAvatar),
+            "lytImagemEEmoji" => Some(self.lytImagemEEmoji),
+            "lytRemoverESalvando" => Some(self.lytRemoverESalvando),
             "lytNome" => Some(self.lytNome),
             "lytParticipantes" => Some(self.lytParticipantes),
             "lytAvatarCandidato" => Some(self.lytAvatarCandidato),
@@ -321,6 +345,19 @@ impl FrmDadosDoGrupo {
     /// O Layout que disparou o evento (`None` se o `sender` não é um Layout deste form).
     pub fn sender_as_layout(&self, ui: &Ui, sender: ComponentId) -> Option<Layout> {
         self.find_layout(ui.name(sender)?)
+    }
+
+    /// O OpenDialog deste form com o nome (`None` se não há um OpenDialog com ele).
+    pub fn find_open_dialog(&self, name: &str) -> Option<OpenDialog> {
+        match name {
+            "dlgImagem" => Some(self.dlgImagem),
+            _ => None,
+        }
+    }
+
+    /// O OpenDialog que disparou o evento (`None` se o `sender` não é um OpenDialog deste form).
+    pub fn sender_as_open_dialog(&self, ui: &Ui, sender: ComponentId) -> Option<OpenDialog> {
+        self.find_open_dialog(ui.name(sender)?)
     }
 
     /// O Panel deste form com o nome (`None` se não há um Panel com ele).

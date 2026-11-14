@@ -66,7 +66,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use conversa_dados::{
     AvisoDeDigitando, EmDia, EnvioMensagens, ErroEnvio, Estado, Eventos, ListaDeMensagens, MensagensRepositorio,
-    Nucleo, Observacao, Pagina, PorConversa, PostagemAMostra, RecusaEnvio, RespostasLocais,
+    Nucleo, Observacao, Pagina, PorConversa, PostagemAMostra, ProgressoDosEnvios, RecusaEnvio, RespostasLocais,
 };
 use conversa_modelo::chamada::TipoChamada;
 pub use conversa_modelo::chat::StatusEntrega;
@@ -787,6 +787,16 @@ pub fn coluna_do_status(mensagem: &Mensagem, minha: bool, de_chamada: bool) -> C
     }
 }
 
+/// O número da barra do envio embaixo da minha com anexos (4.2, FC-400): a fração que já subiu
+/// em por cento, de 0 a 100 (a fração vem da fila de 1 em 1%).
+pub fn por_cento_do_envio(fracao: f32) -> u8 {
+    if fracao.is_nan() {
+        return 0;
+    }
+    // Entre 0 e 100 depois do `clamp`: a conversão não corta.
+    (fracao.clamp(0.0, 1.0) * 100.0).round() as u8
+}
+
 /// Compara a lista que está na tela (`antiga`) com a `nova`, pelos ids.
 pub fn comparar_listas(antiga: &[Mensagem], nova: &[Mensagem]) -> MudancaNaLista {
     let Some(primeira) = antiga.first() else {
@@ -1414,6 +1424,12 @@ impl ChatViewModel {
 
     pub fn mensagens(&self) -> watch::Receiver<MensagensDoChat> {
         self.mensagens.assinar()
+    }
+
+    /// A fração enviada das minhas com anexos, pelo id local (4.2, FC-400; W `useUploadProgress.ts`):
+    /// a barra embaixo da bolha. `None` sem o banco: não há fila.
+    pub fn progresso_dos_envios(&self) -> Option<watch::Receiver<ProgressoDosEnvios>> {
+        self.nucleo.envio().map(EnvioMensagens::progresso)
     }
 
     /// A lista chegou perto do topo (ou o "Tentar de novo" da pílula): as anteriores, uma carga
@@ -2899,5 +2915,17 @@ mod testes {
             distancia_do_fim(300.0, 0.0, 400.0).abs() < f32::EPSILON,
             "não enche a lista"
         );
+    }
+
+    #[test]
+    fn o_numero_da_barra_do_envio_vai_de_0_a_100() {
+        assert_eq!(por_cento_do_envio(0.0), 0);
+        // O `f32` de 0,29 vezes 100 dá 28,999998: o número arredonda, não corta.
+        assert_eq!(por_cento_do_envio(0.29), 29);
+        assert_eq!(por_cento_do_envio(0.5), 50);
+        assert_eq!(por_cento_do_envio(1.0), 100);
+        assert_eq!(por_cento_do_envio(1.7), 100);
+        assert_eq!(por_cento_do_envio(-0.2), 0);
+        assert_eq!(por_cento_do_envio(f32::NAN), 0);
     }
 }

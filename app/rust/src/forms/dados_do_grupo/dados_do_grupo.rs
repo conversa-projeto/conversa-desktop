@@ -69,6 +69,20 @@ impl FrmDadosDoGrupo {
         }
     }
 
+    /// "Imagem" (2.23, FC-217): o diálogo do sistema, só com as imagens que o Conversa lê.
+    pub fn btnImagem_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(c) = FrmDadosDoGrupo::components_of(ui, self.form.id) {
+            aylis::controls::OpenDialog::execute(ui, c.dlgImagem.id);
+        }
+    }
+
+    /// A imagem escolhida: recortada e enviada, ela vai ao grupo.
+    pub fn dlgImagem_select(&mut self, _ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        if let (EventArgs::Text(caminho), Some(tela)) = (args, &self.data.tela) {
+            tela.vm.escolher_imagem(caminho.into());
+        }
+    }
+
     /// "Emoji": abre ou fecha o seletor (2.23).
     pub fn btnEmoji_click(&mut self, _ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let Some(tela) = &self.data.tela {

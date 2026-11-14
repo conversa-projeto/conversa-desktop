@@ -296,6 +296,14 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmCriarGrupo::form_key_down),
     );
     ui.register_handler(
+        "frmCriarGrupo.dlgImagem_select",
+        aylis::prelude::instances::form_handler(FrmCriarGrupo::dlgImagem_select),
+    );
+    ui.register_handler(
+        "frmCriarGrupo.btnImagem_click",
+        aylis::prelude::instances::form_handler(FrmCriarGrupo::btnImagem_click),
+    );
+    ui.register_handler(
         "frmCriarGrupo.btnEmoji_click",
         aylis::prelude::instances::form_handler(FrmCriarGrupo::btnEmoji_click),
     );
@@ -325,8 +333,16 @@ pub fn register(ui: &mut Ui) {
     );
     ui.register_form_class("frmDadosDoGrupo", FrmDadosDoGrupo::bind);
     ui.register_handler(
+        "frmDadosDoGrupo.dlgImagem_select",
+        aylis::prelude::instances::form_handler(FrmDadosDoGrupo::dlgImagem_select),
+    );
+    ui.register_handler(
         "frmDadosDoGrupo.btnFechar_click",
         aylis::prelude::instances::form_handler(FrmDadosDoGrupo::btnFechar_click),
+    );
+    ui.register_handler(
+        "frmDadosDoGrupo.btnImagem_click",
+        aylis::prelude::instances::form_handler(FrmDadosDoGrupo::btnImagem_click),
     );
     ui.register_handler(
         "frmDadosDoGrupo.btnEmoji_click",

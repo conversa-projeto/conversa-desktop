@@ -11,6 +11,8 @@ publish = false
 [dependencies]
 # O cache local que o SyncManager mantém em dia (TODO 1.15).
 conversa-banco.workspace = true
+# A imagem do grupo em 256×256 JPEG (TODO 2.23 e 4.2): os formatos que o Aylis já lê.
+image = { workspace = true, features = ["png", "jpeg", "gif", "bmp"] }
 # A presença e a chamada pendente que o SyncManager entrega (TODO 1.15).
 conversa-modelo.workspace = true
 conversa-registro.workspace = true
@@ -21,6 +23,8 @@ conversa-sessao.workspace = true
 # A citação, a postagem, a confirmação e as reações vão em JSON para o banco (TODO 1.15).
 serde.workspace = true
 serde_json.workspace = true
+# O SHA-256 dos anexos (TODO 4.2 e 4.5).
+sha2.workspace = true
 # O `exp` do token e o relógio do vencimento da sessão (TODO 2.4).
 time.workspace = true
 tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }

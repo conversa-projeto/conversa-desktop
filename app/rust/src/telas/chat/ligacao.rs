@@ -20,7 +20,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use aylis::controls::{AppLink, ScrollAlign, VirtualList};
 use aylis::core::{FontSpec, FontWeight, TextStyle};
 use aylis::prelude::*;
-use conversa_dados::{ListaDeMensagens, Nucleo, PostagemAMostra};
+use conversa_dados::{ListaDeMensagens, Nucleo, PostagemAMostra, ProgressoDosEnvios};
 use conversa_modelo::chamada::TipoChamada;
 use conversa_modelo::chat::{ArranjoDaLinha, RotuloDia, TipoExibicao, classificar_mensagem, formatar_dia, rotulo_dia};
 use conversa_modelo::mensagem::Mensagem;
@@ -34,11 +34,13 @@ use super::{
     PERTO_DO_FIM, ParteDaBolha, RespostaAPostagem, ResumoDaPostagem, SituacaoDaChamada, StatusEntrega, SubtituloDoChat,
     Trecho, a_marcar_como_vista, a_ultimas_segura, ao_chegar, arranjo_da_linha, bolha_de_chamada, coluna_do_status,
     comparar_listas, distancia_do_fim, fim_a_mostra, hora_da_mensagem, linhas_da_bolha, markdown_da_bolha,
-    nome_e_detalhe, partes_da_bolha, partes_do_conteudo, respostas_do_cartao,
+    nome_e_detalhe, partes_da_bolha, partes_do_conteudo, por_cento_do_envio, respostas_do_cartao,
 };
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
-use crate::generated::{Button, FrmChat, FrmChatComponents, FrmPrincipal, Icon, Label, Layout, Markdown, Panel};
+use crate::generated::{
+    Button, FrmChat, FrmChatComponents, FrmPrincipal, Icon, Label, Layout, Markdown, Panel, ProgressBar,
+};
 use crate::telas::Ponte;
 use crate::telas::{self, conversas, dados_do_grupo, pastas};
 
@@ -134,6 +136,9 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
         mostrar_as_mensagens(ui, c, painel, &na_tela, mensagens);
     });
     ponte.eventos(vm.eventos(), move |ui, evento| ao_evento(ui, form, evento));
+    if let Some(progresso) = vm.progresso_dos_envios() {
+        ponte.estado(progresso, move |ui, progresso| mostrar_o_progresso(ui, c, progresso));
+    }
     ui.with_form::<FrmChat>(form, move |frm, _| {
         frm.data.tela = Some(Tela { vm, _ponte: ponte });
     });
@@ -958,6 +963,55 @@ fn preencher_a_falha(ui: &mut Ui, c: &FrmChatComponents, indice: usize, mensagem
     });
     ui.on(apagar, "on_click", move |ui, _, _| {
         com_o_vm(ui, form, move |vm| vm.apagar(id_local));
+    });
+}
+
+/// A barra do envio embaixo da minha com anexos (4.2, FC-400; W `UploadIndicador.vue`), na linha
+/// do item `indice`: a fração que já subiu e o número em por cento, enquanto a fila sobe os
+/// arquivos dela (`fracao`); sem, escondida. Fica fora da bolha, como a linha "Não enviada".
+pub(crate) fn preencher_o_envio(ui: &mut Ui, c: &FrmChatComponents, indice: usize, fracao: Option<f32>) {
+    let lista = c.lstMensagens.id;
+    let parte = |modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
+    let (Some(linha), Some(numero), Some(barra)) = (
+        parte(c.lytEnvioPropria.id),
+        parte(c.lblEnvioPropria.id),
+        parte(c.prgEnvioPropria.id),
+    ) else {
+        return;
+    };
+    Layout { id: linha }.set_visible(ui, fracao.is_some());
+    if let Some(fracao) = fracao {
+        let por_cento = por_cento_do_envio(fracao);
+        Label { id: numero }.set_text(ui, format!("{por_cento}%"));
+        ProgressBar { id: barra }.set_value(ui, f64::from(por_cento));
+    }
+}
+
+/// A fila mudou a fração de alguma das minhas com anexos (4.2): o `Data` do form guarda a nova
+/// (o `on_bind` lê de lá), e as linhas à vista das que mudaram são preenchidas de novo. A que
+/// ganhou ou perdeu a barra muda de altura: a lista mede de novo só ela.
+fn mostrar_o_progresso(ui: &mut Ui, c: FrmChatComponents, progresso: ProgressoDosEnvios) {
+    ui.with_form::<FrmChat>(c.form.id, move |frm, ui| {
+        let antes = std::mem::replace(&mut frm.data.progresso, progresso);
+        let agora = &frm.data.progresso;
+        let mudaram = antes
+            .keys()
+            .chain(agora.keys())
+            .filter(|id| antes.get(id) != agora.get(id))
+            .copied()
+            .collect::<HashSet<i64>>();
+        let lista = c.lstMensagens.id;
+        for id in mudaram {
+            // As minhas na fila ficam no fim da lista.
+            let Some(indice) = frm.data.mensagens.iter().rposition(|m| m.id == id) else {
+                continue;
+            };
+            preencher_o_envio(ui, &c, indice, agora.get(&id).copied());
+            if antes.contains_key(&id) != agora.contains_key(&id) {
+                VirtualList::invalidate_sizes(ui, lista, indice, 1);
+            }
+        }
+        ui.invalidate();
     });
 }
 

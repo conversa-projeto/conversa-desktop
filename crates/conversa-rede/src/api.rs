@@ -303,6 +303,61 @@ impl ConversaApi {
             .await
     }
 
+    // --- Anexos: envio (doc 01 §8.2) ---
+
+    /// `GET /anexo/existe?identificador=` (§8.2, passo 2): `{existe: false}`, ou o anexo com o
+    /// `upload_status` (0 pendente, 1 concluído, 2 falhou). Qualquer conta logada consulta
+    /// qualquer identificador (§8.3).
+    pub async fn anexo_existe(&self, identificador: &str) -> Result<crate::dto::AnexoExisteDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "anexo/existe").consulta("identificador", identificador);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
+    /// `PUT /anexo` (§8.2, passo 3): o novo volta com a URL **de envio** (PUT, 300 s) e o
+    /// `upload_status` 0. O que já existe (de qualquer estado) volta com `existe: true`, o `id` em
+    /// texto e uma URL **de leitura** (GET, 600 s): o pendente ou o que falhou não recebe outra
+    /// URL de envio (pegadinha 38). Mais de 1 GiB, 400 "Arquivo muito grande!".
+    pub async fn incluir_anexo(
+        &self,
+        corpo: &crate::dto::IncluirAnexoRequisicao,
+    ) -> Result<crate::dto::IncluirAnexoResposta, ErroApi> {
+        self.json(Rota::Autenticada, Requisicao::api(Method::PUT, "anexo").json(corpo))
+            .await
+    }
+
+    /// `POST /anexo/confirmar?identificador=` (§8.2, passo 5): o identificador na *query*, sem
+    /// corpo. 400 "Arquivo não encontrado no armazenamento" se o objeto não está lá; 404 "Anexo
+    /// não encontrado".
+    pub async fn confirmar_anexo(&self, identificador: &str) -> Result<crate::dto::ConfirmarAnexoDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::POST, "anexo/confirmar").consulta("identificador", identificador);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
+    /// O `PUT` dos bytes na URL assinada (§8.2, passo 4): os pedaços chegam por `partes` (quem lê
+    /// o arquivo), com o `Content-Length` (o MinIO exige) e **sem** o `Authorization` (a URL não é
+    /// da API: o cliente HTTP não põe o token, e o MinIO recusaria duas autenticações). O 403 do
+    /// armazenamento é a URL vencida (vale 300 s para começar) e volta à parte, para quem chama
+    /// pedir outra.
+    pub async fn enviar_ao_armazenamento(
+        &self,
+        url: &conversa_modelo::UrlAssinada,
+        partes: tokio::sync::mpsc::Receiver<std::io::Result<Vec<u8>>>,
+        mime: &str,
+        tamanho: u64,
+    ) -> Result<(), EnvioAoArmazenamento> {
+        use reqwest::header::HeaderValue;
+        let falhou = |falha| EnvioAoArmazenamento::Falhou(classificar(falha, Rota::Publica));
+        let endereco = crate::http::Url::parse(url.como_texto())
+            .map_err(|_| falhou(FalhaHttp::RequisicaoInvalida("a URL de envio não se lê".into())))?;
+        let tipo = HeaderValue::from_str(mime).unwrap_or(HeaderValue::from_static("application/octet-stream"));
+        let requisicao = Requisicao::url(Method::PUT, endereco).corpo_do_canal(partes, tipo, tamanho);
+        match self.http.sem_resposta(requisicao).await {
+            Ok(()) => Ok(()),
+            Err(FalhaHttp::Status(resposta)) if resposta.status == 403 => Err(EnvioAoArmazenamento::UrlVencida),
+            Err(falha) => Err(falhou(falha)),
+        }
+    }
+
     // --- Pastas de mensagens (doc 01 §10.17) ---
 
     /// `GET /pastas?conversa=` (§10.17): as minhas pastas da conversa e as compartilhadas pela
@@ -377,6 +432,15 @@ impl ConversaApi {
             .await
             .map_err(|falha| classificar(falha, rota))
     }
+}
+
+/// O `PUT` na URL assinada não foi ([`ConversaApi::enviar_ao_armazenamento`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EnvioAoArmazenamento {
+    /// O 403 do armazenamento: a URL venceu (ou a assinatura não vale). Quem chama pede outra.
+    UrlVencida,
+    /// A rede ou outro status, classificado como numa rota pública.
+    Falhou(ErroApi),
 }
 
 /// O [`ErroApi`] da falha, com o texto técnico do servidor no registro (a pessoa vê a mensagem
