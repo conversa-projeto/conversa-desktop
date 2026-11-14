@@ -764,8 +764,8 @@
 - [ ] **Teste:** três arquivos enviados chegam no web na ordem
 
 ### 4.4 Tipos de conteúdo (FC-402, ANX-03)
-- [ ] Em `conversa-modelo`/`conversa-dados` (K `core/data` `anexos/ArquivosLocais.kt` + teste): imagem → 2, áudio → 4, **gravação → 5**, resto → 3 (vídeo = 3 com extensão), pelo conteúdo (assinatura) e pelo MIME
-- [ ] **Teste:** testes por tipo, inclusive arquivo com extensão errada
+- [x] Em `conversa-modelo`/`conversa-dados` (K `core/data` `anexos/ArquivosLocais.kt` + teste): imagem → 2, áudio → 4, **gravação → 5**, resto → 3 (vídeo = 3 com extensão), pelo conteúdo (assinatura) e pelo MIME ✔ 2400c74 (`conversa_modelo::tipo_de_anexo::classificar_arquivo`: a assinatura dos primeiros 64 KiB e, sem ela, a extensão, só para o áudio; a extensão do envio é a do formato quando o nome tem outra; `conversa_dados::AnexoLocal::descrever` e o `nome_seguro`; feita antes da 4.2, que usa o tipo)
+- [x] **Teste:** testes por tipo, inclusive arquivo com extensão errada ✔ 2400c74 (11 no `tipo_de_anexo` e 5 no `anexos` do `conversa-dados`, com arquivos numa pasta temporária; 15 de 15 provocações pegas)
 
 ### 4.5 URLs assinadas e cache (FC-403, ANX-14)
 - [ ] `DownloadsRepositorio` (K `core/data` `anexos/DownloadsRepositorio.kt` + teste): `GET /anexo?identificador=` → `{url}`, com cache até 1 min antes dos 600 s e pedido de outra uma vez se vencer

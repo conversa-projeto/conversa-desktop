@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.4; FC-402; ANX-03
 - **Branch:** `lote/2026-11-14-b`
-- **Commits:** (preencher)
+- **Commits:** `2400c74`
 
 ## Contexto
 O `PUT /anexo` leva o `tipo` do conteúdo (doc 01 §8.1): imagem 2, arquivo 3, áudio 4, gravação 5. O servidor não tem tipo de vídeo: o vídeo vai como arquivo, e o web, o Kotlin e o servidor contam como vídeo o conteúdo 3 com a extensão `mp4`, `webm`, `ogg`, `mov`, `m4v` ou `mkv` (`mensagens.ts`, `EXTENSOES_VIDEO`; a permissão "video" sai daí).
