@@ -10,12 +10,14 @@
 mod atividades;
 mod autenticacao;
 mod avisos;
+mod cache_de_anexos;
 mod canais;
 mod ciclo;
 mod conexao;
 mod contatos;
 mod conversas;
 mod digitando;
+mod downloads;
 mod envio;
 mod fim;
 mod mapeadores;
@@ -35,11 +37,13 @@ mod uso;
 pub use atividades::AtividadesRepositorio;
 pub use autenticacao::{AutenticacaoRepositorio, ErroCadastro};
 pub use avisos::{Aviso, AvisosDeMensagem};
+pub use cache_de_anexos::{CacheDeAnexos, ErroDoCache};
 pub use canais::{CAPACIDADE_EVENTOS, Estado, Eventos};
 pub use conexao::{ConexaoTempoReal, ConfigDaConexao};
 pub use contatos::ContatosRepositorio;
 pub use conversas::{AvatarDoGrupo, ConversasRepositorio, ErroDaDireta, ErroDoGrupo};
 pub use digitando::{AvisoDeDigitando, INTERVALO_DOS_AVISOS};
+pub use downloads::{DownloadsRepositorio, ErroDownload};
 pub use envio::{ConfigDoEnvio, EnvioMensagens, ErroEnvio, MAX_TENTATIVAS, PacoteEnvio, RecusaEnvio};
 pub use fim::ConfigDoVencimento;
 pub use mensagens::{

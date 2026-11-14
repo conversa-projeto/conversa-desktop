@@ -19,10 +19,12 @@ use tokio::task::JoinHandle;
 
 use crate::autenticacao::AutenticacaoRepositorio;
 use crate::avisos::AvisosDeMensagem;
+use crate::cache_de_anexos::CacheDeAnexos;
 use crate::ciclo::CicloDaSessao;
 use crate::conexao::{ConexaoTempoReal, ConfigDaConexao};
 use crate::contatos::ContatosRepositorio;
 use crate::conversas::ConversasRepositorio;
+use crate::downloads::DownloadsRepositorio;
 use crate::envio::{ConfigDoEnvio, EnvioMensagens};
 use crate::fim::{ConfigDoVencimento, Encerramento};
 use crate::mensagens::MensagensRepositorio;
@@ -63,6 +65,9 @@ pub struct ConfigDoNucleo {
     /// O banco local da conta, que o fim da sessão apaga (2.4; as telas da Etapa 2 o leem).
     /// `None`: sem banco (os testes que não são dele, ou o banco que não abriu).
     pub banco: Option<Arc<Banco>>,
+    /// O cache dos anexos baixados (4.5). `None`: sem cache, e nenhum anexo baixa (os testes que
+    /// não são dele, ou a pasta que não abriu).
+    pub cache_de_anexos: Option<Arc<CacheDeAnexos>>,
     /// O relógio do vencimento do token (2.4). `None`: o do sistema.
     pub relogio: Option<Arc<dyn Relogio>>,
     /// O aviso antes do `exp` e a conferência da hora (2.4).
@@ -184,6 +189,8 @@ struct Interno {
     permissoes: PermissoesRepositorio,
     /// O fim da sessão: o socket, a sessão e os dados da conta (2.4).
     encerramento: Encerramento,
+    /// As URLs assinadas e o cache dos anexos (4.5).
+    downloads: DownloadsRepositorio,
     /// O `exp` do token quando falta pouco para ele (o aviso da 2.4).
     vencimento: Arc<Estado<Option<OffsetDateTime>>>,
     /// O aviso da bandeja já saiu nesta abertura (2.19): a marca nas preferências é gravada fora da
@@ -301,6 +308,7 @@ impl Nucleo {
             sincronizacao.enviar_a_minha_presenca(&uso);
         }
         let recarga = RecargaDaLista::new(rt.clone(), conversas.clone(), sessao.clone(), config.recarga);
+        let downloads = DownloadsRepositorio::new(api.clone(), config.cache_de_anexos.clone(), Arc::clone(&relogio));
         let encerramento = Encerramento {
             sessao: sessao.clone(),
             tempo_real: tempo_real.clone(),
@@ -371,6 +379,7 @@ impl Nucleo {
                 conexao,
                 permissoes,
                 encerramento,
+                downloads,
                 vencimento,
                 aviso_da_bandeja: AtomicBool::new(false),
                 menu_oculto: Arc::new(AtomicBool::new(menu_oculto)),
@@ -585,6 +594,11 @@ impl Nucleo {
     /// O banco local da conta, se abriu.
     pub fn banco(&self) -> Option<&Arc<Banco>> {
         self.interno.config.banco.as_ref()
+    }
+
+    /// Os downloads dos anexos (4.5): as URLs assinadas e o cache (`baixar` devolve o arquivo).
+    pub fn downloads(&self) -> &DownloadsRepositorio {
+        &self.interno.downloads
     }
 
     /// O `exp` do token quando faltam 15 min ou menos para ele (`None` no resto do tempo e sem
