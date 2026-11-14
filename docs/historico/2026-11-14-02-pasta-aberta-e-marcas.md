@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.22; FC-318; MSG-23, MSG-24; S31, S32, S33; IR-48 (nova)
 - **Branch:** `lote/2026-11-14-a` (do `iron` em `285b183`)
-- **Commits:** (preencher)
+- **Commits:** `245761c` (o código, os testes e este registro); as marcas do `TODO.md` no commit seguinte
 
 ## Contexto
 A 3.21 trouxe as pastas da conversa direta e o painel delas. Faltavam duas coisas:

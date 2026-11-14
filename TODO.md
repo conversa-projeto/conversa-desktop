@@ -715,9 +715,9 @@
 - [ ] **Teste:** criar no desktop aparece no web (pasta compartilhada) 👤 com o servidor de desenvolvimento e uma conta de teste (fica para o responsável). O caminho está testado com os *fakes* (07b143d): o `PUT` com o corpo do web e o WS 67 relendo a lista (`conversa-dados/tests/pastas.rs`, `app/rust/tests/pastas_no_chat.rs`)
 
 ### 3.22 Pasta aberta e marcas nas bolhas (FC-318, MSG-23, MSG-24)
-- [ ] Até 3 bolinhas na cor da pasta nas bolhas
-- [ ] Tela da pasta com `GET /pasta/mensagens` (50 por página, `antes`), "Ver na conversa", "Tirar da pasta" (um ou vários; `DELETE` com corpo JSON), sem "Pedir confirmação" nem "Ocultar" (K `feature/chat` `Pastas.kt`; W `components/ChatDaPasta.vue`)
-- [ ] **Teste:** pôr na pasta no web marca a bolha no desktop (WS 67)
+- [x] Até 3 bolinhas na cor da pasta nas bolhas ✔ 245761c (as marcas no banco, mudadas por pôr, tirar, excluir e o WS 67; na minha atrás do ✓, na de outra pessoa depois da bolha, abrindo a pasta; a cor como `#RRGGBBAA`, contorno da IR-48)
+- [x] Tela da pasta com `GET /pasta/mensagens` (50 por página, `antes`), "Ver na conversa", "Tirar da pasta" (um ou vários; `DELETE` com corpo JSON), sem "Pedir confirmação" nem "Ocultar" (K `feature/chat` `Pastas.kt`; W `components/ChatDaPasta.vue`) ✔ 245761c (o `frmPastaAberta` por cima do chat, aberto pela linha do painel e pela bolinha; Ctrl + clique e a pílula; o menu da mensagem; o Esc; "Ver na conversa" da não carregada fica com a 7.8; `pasta_aberta.rs`, 3 sem janela e as fotos; 14 de 14 provocações pegas)
+- [ ] **Teste:** pôr na pasta no web marca a bolha no desktop (WS 67) 👤 com o servidor de desenvolvimento e o web (fica para o responsável). O caminho está testado com os *fakes* (245761c): o WS 67 `incluir`/`tirar` muda as bolinhas na tela (`app/rust/tests/pasta_aberta.rs`) e as marcas no banco (`conversa-dados/tests/pastas.rs`)
 
 ### 3.23 Sugestões de pasta pela IA (FC-225, CON-18)
 - [ ] Com a IA ligada, "Sugerir pastas"; `POST /pastas/sugerir` (com `ignorar`) e `GET /pastas/sugestao` até sair de "processando" (K `core/data` `ia/SugestoesRepositorio.kt`) ⛔ "IA ligada" vem do FC-419 (Etapa 4): voltar aqui na Etapa 4
