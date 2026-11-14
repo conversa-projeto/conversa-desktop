@@ -37,7 +37,7 @@ mod uso;
 pub use atividades::AtividadesRepositorio;
 pub use autenticacao::{AutenticacaoRepositorio, ErroCadastro};
 pub use avisos::{Aviso, AvisosDeMensagem};
-pub use cache_de_anexos::{CacheDeAnexos, ErroDoCache};
+pub use cache_de_anexos::{COTA_PADRAO, CacheDeAnexos, ErroDoCache, caminho_padrao_do_cache};
 pub use canais::{CAPACIDADE_EVENTOS, Estado, Eventos};
 pub use conexao::{ConexaoTempoReal, ConfigDaConexao};
 pub use contatos::ContatosRepositorio;

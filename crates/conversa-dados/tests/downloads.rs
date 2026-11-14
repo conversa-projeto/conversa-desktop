@@ -9,13 +9,25 @@
 //! - o identificador que não é `^[0-9a-f]{64}$` (o `..\..\x`) é recusado sem pedido e sem arquivo;
 //! - o arquivo corrompido no download não entra no cache, nem a conexão que cai;
 //! - o anexo que o servidor não tem e o app sem a pasta do cache.
+//!
+//! E os da 4.6 (FC-956, DSK-31), com o mesmo servidor:
+//! - passar da cota apaga os usados há mais tempo (a linha "Teste:");
+//! - o "Limpar cache" apaga os anexos e esquece as URLs; o download e o pedido de URL do meio não
+//!   guardam nada;
+//! - o fim da sessão (o "Sair da conta", o 401 e o vencimento) apaga o cache.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, SystemTime};
 
-use conversa_dados::{CacheDeAnexos, ConfigDoNucleo, ErroDownload, Nucleo};
-use conversa_modelo::UrlAssinada;
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use conversa_dados::{
+    COTA_PADRAO, CacheDeAnexos, ConfigDoNucleo, ConfigDoVencimento, ErroDownload, MotivoDoFim, Nucleo,
+};
+use conversa_modelo::sessao::Sessao;
+use conversa_modelo::{Segredo, UrlAssinada};
 use conversa_rede::http::ConfigHttp;
 use conversa_rede::{ErroApi, ServerConfig, Token};
 use conversa_testes::{RelogioControlado, RequisicaoRecebida, RespostaFalsa, ServidorHttpFalso};
@@ -48,6 +60,12 @@ struct Armazenamento {
     todas_vencidas: bool,
     /// O MinIO fecha a conexão sem responder.
     cair: bool,
+    /// O MinIO manda os cabeçalhos na hora e o conteúdo só depois disto (o download no meio).
+    atraso: Option<Duration>,
+    /// A API recusa o token (o 401 de uma sessão que acabou no servidor).
+    recusar_o_token: bool,
+    /// A API manda os cabeçalhos na hora e a URL só depois disto (o pedido de URL no meio).
+    atraso_da_url: Option<Duration>,
 }
 
 impl Armazenamento {
@@ -56,6 +74,9 @@ impl Armazenamento {
             return None;
         }
         if r.caminho() == "/api/anexo" {
+            if self.recusar_o_token {
+                return Some(RespostaFalsa::json(401, r#"{"error":"Token inválido ou expirado"}"#));
+            }
             let identificador = r.parametro("identificador")?;
             if !self.objetos.contains_key(&identificador) {
                 return Some(RespostaFalsa::json(404, r#"{"error":"Anexo não encontrado"}"#));
@@ -65,7 +86,11 @@ impl Armazenamento {
                 "{}{OBJETOS}{identificador}?X-Amz-Expires=600&X-Amz-Signature=s{}",
                 self.base, self.assinadas
             );
-            return Some(RespostaFalsa::json(200, &serde_json::json!({ "url": url }).to_string()));
+            let resposta = RespostaFalsa::json(200, &serde_json::json!({ "url": url }).to_string());
+            return Some(match self.atraso_da_url {
+                Some(atraso) => resposta.com_atraso(atraso),
+                None => resposta,
+            });
         }
         let identificador = r.caminho().strip_prefix(OBJETOS)?;
         let assinatura: u32 = r.parametro("X-Amz-Signature")?.strip_prefix('s')?.parse().ok()?;
@@ -81,7 +106,11 @@ impl Armazenamento {
             ));
         }
         let objeto = self.objetos.get(identificador)?.clone();
-        Some(RespostaFalsa::com_corpo(200, "application/octet-stream", objeto))
+        let resposta = RespostaFalsa::com_corpo(200, "application/octet-stream", objeto);
+        Some(match self.atraso {
+            Some(atraso) => resposta.com_atraso(atraso),
+            None => resposta,
+        })
     }
 }
 
@@ -135,7 +164,8 @@ fn arquivos(pasta: &Path) -> Vec<String> {
     nomes
 }
 
-async fn montar_com(com_cache: bool) -> Montagem {
+/// O núcleo com o servidor falso e, com a `cota`, o cache em `cache/` na pasta do teste.
+async fn montar_com(cota: Option<u64>) -> Montagem {
     let servidor = ServidorHttpFalso::subir().await;
     let pasta = tempfile::tempdir().expect("pasta");
     let armazenamento = Arc::new(Mutex::new(Armazenamento {
@@ -151,7 +181,7 @@ async fn montar_com(com_cache: bool) -> Montagem {
                 .responder(r)
         });
     }
-    let cache = com_cache.then(|| Arc::new(CacheDeAnexos::abrir(pasta.path().join("cache")).expect("cache")));
+    let cache = cota.map(|cota| Arc::new(CacheDeAnexos::abrir(pasta.path().join("cache"), cota).expect("cache")));
     let relogio = RelogioControlado::em(AGORA);
     let nucleo = Nucleo::montar(
         tokio::runtime::Handle::current(),
@@ -162,6 +192,10 @@ async fn montar_com(com_cache: bool) -> Montagem {
             },
             cache_de_anexos: cache,
             relogio: Some(Arc::new(relogio.clone())),
+            vencimento: ConfigDoVencimento {
+                aviso_antes: time::Duration::minutes(15),
+                conferir_a_cada: Duration::from_millis(20),
+            },
             ..ConfigDoNucleo::default()
         },
     )
@@ -179,7 +213,59 @@ async fn montar_com(com_cache: bool) -> Montagem {
 }
 
 async fn montar() -> Montagem {
-    montar_com(true).await
+    montar_com(Some(COTA_PADRAO)).await
+}
+
+/// A data de uso do arquivo passa a ser `horas` atrás.
+fn usado_ha(caminho: &Path, horas: u64) {
+    let quando = SystemTime::now() - Duration::from_secs(horas * 3600);
+    std::fs::File::options()
+        .write(true)
+        .open(caminho)
+        .and_then(|arquivo| arquivo.set_modified(quando))
+        .expect("data de uso");
+}
+
+/// Os nomes em ordem (para comparar com `arquivos`).
+fn em_ordem<const N: usize>(nomes: [&String; N]) -> Vec<String> {
+    let mut nomes: Vec<String> = nomes.into_iter().cloned().collect();
+    nomes.sort();
+    nomes
+}
+
+/// Espera a `condicao` valer (até 5 s).
+async fn esperar_que(descricao: &str, condicao: impl Fn() -> bool) {
+    let prazo = tokio::time::Instant::now() + Duration::from_secs(5);
+    while !condicao() {
+        assert!(tokio::time::Instant::now() < prazo, "não aconteceu em 5 s: {descricao}");
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+}
+
+/// Um JWT de mentira com o `exp` dado (o app só lê a carga).
+fn token_que_vence(exp: OffsetDateTime) -> String {
+    let carga = format!(r#"{{"sub":"7","exp":{}}}"#, exp.unix_timestamp());
+    format!("eyJhbGciOiJIUzI1NiJ9.{}.YXNzaW5hdHVyYQ", URL_SAFE_NO_PAD.encode(carga))
+}
+
+/// Entra com o `token` e baixa um anexo: o cache fica com um arquivo da conta.
+async fn entrar_e_baixar(m: &Montagem, token: String) -> String {
+    m.nucleo
+        .sessao()
+        .salvar(Sessao {
+            token: Segredo::new(token),
+            usuario_id: 7,
+            nome: "Ana Souza".into(),
+            email: None,
+            telefone: None,
+            avatar_identificador: None,
+            dispositivo_id: Some(12),
+        })
+        .await;
+    let identificador = m.publicar(b"o anexo de uma conversa da conta");
+    m.nucleo.downloads().baixar(&identificador).await.expect("baixou");
+    assert_eq!(arquivos(&m.cache()), std::slice::from_ref(&identificador));
+    identificador
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -401,7 +487,7 @@ async fn dois_downloads_do_mesmo_anexo_ficam_com_um_arquivo() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn sem_a_pasta_do_cache_nada_baixa() {
-    let m = montar_com(false).await;
+    let m = montar_com(None).await;
     let identificador = m.publicar(b"sem lugar");
 
     assert_eq!(
@@ -409,4 +495,136 @@ async fn sem_a_pasta_do_cache_nada_baixa() {
         Err(ErroDownload::SemCache)
     );
     assert!(m.servidor.recebidas().is_empty());
+}
+
+// --- 4.6: a cota, o "Limpar cache" e o fim da sessão ---
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn passar_da_cota_apaga_os_usados_ha_mais_tempo() {
+    // Cabem três anexos de 100 bytes.
+    let m = montar_com(Some(350)).await;
+    let [a, b, c, d] = b"abcd".map(|byte| m.publicar(&[byte; 100]));
+    let downloads = m.nucleo.downloads();
+    for identificador in [&a, &b, &c] {
+        downloads.baixar(identificador).await.expect("baixou");
+    }
+    usado_ha(&m.cache().join(&a), 3);
+    usado_ha(&m.cache().join(&b), 2);
+    usado_ha(&m.cache().join(&c), 1);
+
+    // O A, o mais antigo, é aberto de novo (do cache, sem rede): passa a ser o mais novo.
+    downloads.baixar(&a).await.expect("do cache");
+    assert_eq!(m.downloads_no_armazenamento().len(), 3);
+
+    // O D passa da cota: sai o B, o usado há mais tempo.
+    downloads.baixar(&d).await.expect("baixou");
+    assert_eq!(arquivos(&m.cache()), em_ordem([&a, &c, &d]));
+    let cache = downloads.cache().expect("cache");
+    assert_eq!(cache.ocupado(), 300);
+
+    // O B volta pela rede, e agora sai o C.
+    downloads.baixar(&b).await.expect("baixou de novo");
+    assert_eq!(m.downloads_no_armazenamento().len(), 5);
+    assert_eq!(arquivos(&m.cache()), em_ordem([&a, &b, &d]));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn limpar_cache_apaga_os_anexos_e_esquece_as_urls() {
+    let m = montar().await;
+    let identificador = m.publicar(b"uma foto para limpar");
+    m.nucleo.downloads().baixar(&identificador).await.expect("baixou");
+
+    m.nucleo.limpar_cache().await.expect("limpo");
+
+    assert!(arquivos(&m.cache()).is_empty());
+    // A URL guardada também foi esquecida: o próximo download pede outra.
+    let caminho = m.nucleo.downloads().baixar(&identificador).await.expect("baixou");
+    assert_eq!(std::fs::read(caminho).expect("lê"), b"uma foto para limpar");
+    assert_eq!(m.pedidos_da_url().len(), 2);
+    assert_eq!(m.downloads_no_armazenamento().len(), 2);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_download_no_meio_da_limpeza_nao_entra_no_cache() {
+    let m = montar().await;
+    let identificador = m.publicar(&b"um video comprido".repeat(1000));
+    m.armazenamento().atraso = Some(Duration::from_millis(300));
+    let downloads = m.nucleo.downloads().clone();
+    let baixando = {
+        let identificador = identificador.clone();
+        tokio::spawn(async move { downloads.baixar(&identificador).await })
+    };
+    // O GET da URL e o da URL assinada chegaram: o conteúdo ainda não.
+    m.servidor.esperar(2).await;
+
+    m.nucleo.limpar_cache().await.expect("limpo");
+
+    assert_eq!(baixando.await.expect("a tarefa"), Err(ErroDownload::Cancelado));
+    assert!(arquivos(&m.cache()).is_empty(), "nem o anexo nem o temporário");
+    // O próximo download (depois da limpeza) entra.
+    m.armazenamento().atraso = None;
+    m.nucleo.downloads().baixar(&identificador).await.expect("baixou");
+    assert_eq!(arquivos(&m.cache()), [identificador]);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_url_pedida_antes_da_limpeza_nao_fica_guardada() {
+    let m = montar().await;
+    let identificador = m.publicar(b"uma imagem da conversa");
+    m.armazenamento().atraso_da_url = Some(Duration::from_millis(300));
+    let downloads = m.nucleo.downloads().clone();
+    let pedindo = {
+        let identificador = identificador.clone();
+        tokio::spawn(async move { downloads.url(&identificador).await })
+    };
+    m.servidor.esperar(1).await;
+
+    m.nucleo.limpar_cache().await.expect("limpo");
+
+    // A URL chega depois da limpeza: quem pediu a recebe, mas ela não fica guardada.
+    pedindo.await.expect("a tarefa").expect("url");
+    m.armazenamento().atraso_da_url = None;
+    m.nucleo.downloads().url(&identificador).await.expect("url");
+    assert_eq!(m.pedidos_da_url().len(), 2);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn sair_da_conta_apaga_o_cache_e_as_urls() {
+    let m = montar().await;
+    let identificador = entrar_e_baixar(&m, "tok-da-sessao".into()).await;
+
+    m.nucleo.sair_da_conta().await;
+
+    assert_eq!(m.nucleo.sessao().ultimo_fim(), Some(MotivoDoFim::Saiu));
+    assert!(arquivos(&m.cache()).is_empty(), "o cache foi apagado com o banco");
+    m.nucleo.downloads().url(&identificador).await.expect("url");
+    assert_eq!(m.pedidos_da_url().len(), 2, "a URL guardada foi esquecida");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_401_apaga_o_cache() {
+    let m = montar().await;
+    entrar_e_baixar(&m, "tok-que-o-servidor-recusa".into()).await;
+    m.armazenamento().recusar_o_token = true;
+
+    let erro = m.nucleo.downloads().url(&sha256(b"outro anexo")).await;
+
+    assert!(
+        matches!(erro, Err(ErroDownload::Url(ErroApi::SessaoExpirada { .. }))),
+        "{erro:?}"
+    );
+    esperar_que("a sessão acabar", || m.nucleo.sessao().atual().is_none()).await;
+    esperar_que("o cache ser apagado", || arquivos(&m.cache()).is_empty()).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_vencimento_do_token_apaga_o_cache() {
+    let m = montar().await;
+    entrar_e_baixar(&m, token_que_vence(AGORA + time::Duration::minutes(1))).await;
+
+    m.relogio.avancar(time::Duration::minutes(2));
+
+    esperar_que("a sessão vencer", || m.nucleo.sessao().atual().is_none()).await;
+    assert_eq!(m.nucleo.sessao().ultimo_fim(), Some(MotivoDoFim::Expirou));
+    esperar_que("o cache ser apagado", || arquivos(&m.cache()).is_empty()).await;
 }

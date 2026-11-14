@@ -17,12 +17,16 @@
 //!   (o arquivo corrompido, o de outro anexo, o que passa de 1 GiB) não entra no cache, e o
 //!   temporário some também na falha da rede e no download largado no meio.
 //! - **A URL vencida** (o 403 do MinIO) é esquecida, e o download pede outra **uma vez**.
+//! - **Limpar** ([`DownloadsRepositorio::limpar`]: o "Limpar cache" e o fim da sessão, 4.6):
+//!   esquece as URLs e apaga o cache; o download e o pedido de URL que estavam no meio não guardam
+//!   nada depois.
 
 use std::collections::HashMap;
 use std::fmt::{self, Write as _};
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use conversa_modelo::caminho_de_anexo::{IdentificadorDeAnexo, TAMANHO_MAXIMO_DO_ANEXO};
@@ -33,7 +37,7 @@ use sha2::{Digest, Sha256};
 use time::OffsetDateTime;
 use tokio::sync::mpsc;
 
-use crate::cache_de_anexos::{CacheDeAnexos, ErroAoGuardar, apagar_se_existe};
+use crate::cache_de_anexos::{CacheDeAnexos, ErroAoGuardar, ErroDoCache, apagar_se_existe};
 
 /// Quanto a URL assinada do download vale (doc 01 §8.3).
 const VALIDADE_DA_URL: time::Duration = time::Duration::seconds(600);
@@ -61,6 +65,8 @@ pub enum ErroDownload {
     Disco(String),
     /// O app está sem a pasta do cache (ela não abriu).
     SemCache,
+    /// O cache foi limpo (o "Limpar cache", o fim da sessão) no meio do download: nada entrou.
+    Cancelado,
 }
 
 impl ErroDownload {
@@ -73,6 +79,7 @@ impl ErroDownload {
             Self::Corrompido => "Corrompido".into(),
             Self::Disco(motivo) => format!("Disco: {motivo}"),
             Self::SemCache => "SemCache".into(),
+            Self::Cancelado => "Cancelado".into(),
         }
     }
 }
@@ -103,6 +110,9 @@ struct Interno {
     cache: Option<Arc<CacheDeAnexos>>,
     relogio: Arc<dyn Relogio>,
     urls: Mutex<HashMap<IdentificadorDeAnexo, UrlGuardada>>,
+    /// Muda a cada [`limpar`](DownloadsRepositorio::limpar) (com a trava das `urls`): a URL pedida
+    /// antes não é guardada depois.
+    geracao_das_urls: AtomicU64,
 }
 
 impl fmt::Debug for DownloadsRepositorio {
@@ -121,6 +131,7 @@ impl DownloadsRepositorio {
                 cache,
                 relogio,
                 urls: Mutex::new(HashMap::new()),
+                geracao_das_urls: AtomicU64::new(0),
             }),
         }
     }
@@ -142,7 +153,10 @@ impl DownloadsRepositorio {
     /// é ignorado.
     pub fn guardar_url(&self, identificador: &str, url: UrlAssinada) {
         match IdentificadorDeAnexo::validar(identificador) {
-            Ok(identificador) => self.guardar_url_validada(identificador, url),
+            Ok(identificador) => {
+                let geracao = self.geracao_das_urls();
+                self.guardar_url_validada(identificador, url, geracao);
+            }
             Err(_) => tracing::warn!("URL de anexo com identificador inválido: não guardada (S45)"),
         }
     }
@@ -162,17 +176,24 @@ impl DownloadsRepositorio {
         let ja_esta = {
             let cache = Arc::clone(&cache);
             let identificador = identificador.clone();
-            no_disco(move || Ok(cache.procurar(&identificador))).await
+            no_disco(move || {
+                let geracao = cache.geracao();
+                Ok((cache.procurar(&identificador), geracao))
+            })
+            .await
         };
-        if let Ok(Some(caminho)) = ja_esta {
-            return Ok(caminho);
-        }
+        // A geração de quando o download começou: se o cache for limpo no meio, nada entra.
+        let geracao = match ja_esta {
+            Ok((Some(caminho), _)) => return Ok(caminho),
+            Ok((None, geracao)) => geracao,
+            Err(erro) => return Err(ErroDownload::Disco(erro.to_string())),
+        };
         let mut renovou = false;
         loop {
             let url = self.url_validada(&identificador).await?;
             let parcial = Parcial(cache.novo_parcial(&identificador));
             match self.baixar_para(&url, &parcial.0, &identificador).await {
-                Ok(()) => return self.guardar(cache, parcial, identificador).await,
+                Ok(()) => return self.guardar(cache, parcial, identificador, geracao).await,
                 // A URL venceu (o 403 do MinIO): outra, uma vez.
                 Err(ErroDownload::Baixar(ErroApi::Servidor { status: 403, .. })) if !renovou => {
                     tracing::info!(anexo = identificador.resumo(), "a URL do anexo venceu: pede outra");
@@ -191,6 +212,24 @@ impl DownloadsRepositorio {
         }
     }
 
+    /// "Limpar cache" (4.6; o botão das Configurações entra com o FC-804) e o fim da sessão: esquece
+    /// as URLs e apaga os anexos baixados. O download que estava no meio volta
+    /// [`ErroDownload::Cancelado`]. O que não apagou (aberto por outro programa) sai na próxima
+    /// abertura do app.
+    pub async fn limpar(&self) -> Result<(), ErroDoCache> {
+        {
+            let mut urls = self.urls();
+            self.interno.geracao_das_urls.fetch_add(1, Ordering::Relaxed);
+            urls.clear();
+        }
+        let Some(cache) = self.interno.cache.clone() else {
+            return Ok(());
+        };
+        tokio::task::spawn_blocking(move || cache.limpar())
+            .await
+            .unwrap_or_else(|erro| Err(ErroDoCache::Limpar(io::Error::other(erro))))
+    }
+
     async fn url_validada(&self, identificador: &IdentificadorDeAnexo) -> Result<UrlAssinada, ErroDownload> {
         let agora = self.interno.relogio.agora();
         if let Some(guardada) = self.urls().get(identificador)
@@ -198,19 +237,28 @@ impl DownloadsRepositorio {
         {
             return Ok(guardada.url.clone());
         }
+        let geracao = self.geracao_das_urls();
         let resposta = self
             .interno
             .api
             .url_do_anexo(identificador)
             .await
             .map_err(ErroDownload::Url)?;
-        self.guardar_url_validada(identificador.clone(), resposta.url.clone());
+        self.guardar_url_validada(identificador.clone(), resposta.url.clone(), geracao);
         Ok(resposta.url)
     }
 
-    fn guardar_url_validada(&self, identificador: IdentificadorDeAnexo, url: UrlAssinada) {
+    /// Guarda a URL, se nada foi limpo desde a `geracao` em que ela foi pedida.
+    fn guardar_url_validada(&self, identificador: IdentificadorDeAnexo, url: UrlAssinada, geracao: u64) {
         let serve_ate = self.interno.relogio.agora() + VALIDADE_DA_URL - MARGEM_DA_URL;
-        self.urls().insert(identificador, UrlGuardada { url, serve_ate });
+        let mut urls = self.urls();
+        if self.interno.geracao_das_urls.load(Ordering::Relaxed) == geracao {
+            urls.insert(identificador, UrlGuardada { url, serve_ate });
+        }
+    }
+
+    fn geracao_das_urls(&self) -> u64 {
+        self.interno.geracao_das_urls.load(Ordering::Relaxed)
     }
 
     /// Baixa a `url` para o `parcial`, conferindo o SHA-256 contra o identificador.
@@ -275,16 +323,17 @@ impl DownloadsRepositorio {
         Ok(())
     }
 
-    /// O temporário conferido entra no cache.
+    /// O temporário conferido entra no cache, se ele não foi limpo desde a `geracao`.
     async fn guardar(
         &self,
         cache: Arc<CacheDeAnexos>,
         parcial: Parcial,
         identificador: IdentificadorDeAnexo,
+        geracao: u64,
     ) -> Result<PathBuf, ErroDownload> {
         let resumo = identificador.resumo().to_owned();
         let guardado = no_disco(move || {
-            let guardado = cache.guardar(&parcial.0, &identificador);
+            let guardado = cache.guardar(&parcial.0, &identificador, geracao);
             drop(parcial);
             Ok(guardado)
         })
@@ -298,6 +347,13 @@ impl DownloadsRepositorio {
             Err(ErroAoGuardar::Disco(erro)) => {
                 tracing::warn!(anexo = resumo, %erro, "o anexo baixado não entrou no cache");
                 Err(ErroDownload::Disco(erro.to_string()))
+            }
+            Err(ErroAoGuardar::Cancelado) => {
+                tracing::info!(
+                    anexo = resumo,
+                    "o cache foi limpo no meio do download: o anexo não entrou"
+                );
+                Err(ErroDownload::Cancelado)
             }
         }
     }

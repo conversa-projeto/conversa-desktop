@@ -19,7 +19,7 @@ use tokio::task::JoinHandle;
 
 use crate::autenticacao::AutenticacaoRepositorio;
 use crate::avisos::AvisosDeMensagem;
-use crate::cache_de_anexos::CacheDeAnexos;
+use crate::cache_de_anexos::{CacheDeAnexos, ErroDoCache};
 use crate::ciclo::CicloDaSessao;
 use crate::conexao::{ConexaoTempoReal, ConfigDaConexao};
 use crate::contatos::ContatosRepositorio;
@@ -65,8 +65,8 @@ pub struct ConfigDoNucleo {
     /// O banco local da conta, que o fim da sessão apaga (2.4; as telas da Etapa 2 o leem).
     /// `None`: sem banco (os testes que não são dele, ou o banco que não abriu).
     pub banco: Option<Arc<Banco>>,
-    /// O cache dos anexos baixados (4.5). `None`: sem cache, e nenhum anexo baixa (os testes que
-    /// não são dele, ou a pasta que não abriu).
+    /// O cache dos anexos baixados (4.5), que o fim da sessão apaga (4.6). `None`: sem cache, e
+    /// nenhum anexo baixa (os testes que não são dele, ou a pasta que não abriu).
     pub cache_de_anexos: Option<Arc<CacheDeAnexos>>,
     /// O relógio do vencimento do token (2.4). `None`: o do sistema.
     pub relogio: Option<Arc<dyn Relogio>>,
@@ -89,10 +89,12 @@ pub struct ConfigDoNucleo {
 
 impl ConfigDoNucleo {
     /// A do app: o `registro`, as preferências do usuário (`%APPDATA%\Conversa\preferencias.json`),
-    /// o cofre da sessão (`%LOCALAPPDATA%\Conversa\sessao.dat`, com a DPAPI) e o banco local
-    /// (`%LOCALAPPDATA%\Conversa\conversa.db`). O que não abrir fica só na memória, e o motivo vai
-    /// ao registro: sem as preferências, o assistente do servidor aparece a cada abertura; sem o
-    /// cofre, a pessoa entra de novo a cada abertura; sem o banco, nada fica no computador.
+    /// o cofre da sessão (`%LOCALAPPDATA%\Conversa\sessao.dat`, com a DPAPI), o banco local
+    /// (`%LOCALAPPDATA%\Conversa\conversa.db`) e o cache dos anexos
+    /// (`%LOCALAPPDATA%\Conversa\cache\anexos`, 4.6). Nada fica na pasta do exe. O que não abrir
+    /// fica só na memória, e o motivo vai ao registro: sem as preferências, o assistente do
+    /// servidor aparece a cada abertura; sem o cofre, a pessoa entra de novo a cada abertura; sem o
+    /// banco, nada fica no computador; sem o cache, nenhum anexo baixa.
     pub fn do_sistema(registro: Option<Registro>) -> Self {
         let preferencias = match PreferenciasStore::abrir_padrao() {
             Ok(preferencias) => Some(Arc::new(preferencias)),
@@ -115,11 +117,19 @@ impl ConfigDoNucleo {
                 None
             }
         };
+        let cache_de_anexos = match CacheDeAnexos::abrir_padrao() {
+            Ok(cache) => Some(Arc::new(cache)),
+            Err(erro) => {
+                tracing::error!(%erro, "o cache de anexos não abriu: nenhum anexo baixa");
+                None
+            }
+        };
         Self {
             registro,
             preferencias,
             sessao,
             banco,
+            cache_de_anexos,
             ler_as_permissoes: true,
             ..Self::default()
         }
@@ -313,6 +323,7 @@ impl Nucleo {
             sessao: sessao.clone(),
             tempo_real: tempo_real.clone(),
             banco: config.banco.clone(),
+            downloads: downloads.clone(),
             conversas: conversas.clone(),
             sincronizacao: sincronizacao.clone(),
         };
@@ -599,6 +610,13 @@ impl Nucleo {
     /// Os downloads dos anexos (4.5): as URLs assinadas e o cache (`baixar` devolve o arquivo).
     pub fn downloads(&self) -> &DownloadsRepositorio {
         &self.interno.downloads
+    }
+
+    /// "Limpar cache" (4.6, DSK-31; o botão das Configurações entra com o FC-804): apaga os anexos
+    /// baixados e esquece as URLs assinadas. A sessão e o banco ficam.
+    pub async fn limpar_cache(&self) -> Result<(), ErroDoCache> {
+        tracing::info!("limpar o cache de anexos (pedido da pessoa)");
+        self.interno.downloads.limpar().await
     }
 
     /// O `exp` do token quando faltam 15 min ou menos para ele (`None` no resto do tempo e sem

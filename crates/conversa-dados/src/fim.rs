@@ -6,8 +6,9 @@
 //! 2. a sessão acaba ([`SessaoRepositorio::encerrar`]): o token sai das requisições, o cofre é
 //!    apagado e a tela vai para o login;
 //! 3. os dados da conta somem do computador: o banco local (as conversas, as mensagens, os
-//!    rascunhos e os resumos, W2). O que ainda não existe entra na etapa dele: a chamada (6), os
-//!    toasts e o contador (5), o cache de anexos (4).
+//!    rascunhos e os resumos, W2) e, depois dele, o cache de anexos (os baixados e as URLs
+//!    assinadas, 4.6; o download no meio não entra). O que ainda não existe entra na etapa dele:
+//!    a chamada (6), os toasts e o contador (5).
 //!
 //! O `dispositivo_id` fica nas preferências (DSK-40). Como no Kotlin, o fim pelo 401 também
 //! apaga os dados: no computador compartilhado, quem entra depois pode ser outra pessoa.
@@ -36,6 +37,7 @@ use tokio::task::JoinHandle;
 
 use crate::Estado;
 use crate::conversas::ConversasRepositorio;
+use crate::downloads::DownloadsRepositorio;
 use crate::sessao::{MotivoDoFim, SessaoRepositorio};
 use crate::sincronizacao::SyncManager;
 
@@ -63,6 +65,8 @@ pub(crate) struct Encerramento {
     pub(crate) sessao: SessaoRepositorio,
     pub(crate) tempo_real: RealtimeClient,
     pub(crate) banco: Option<Arc<Banco>>,
+    /// Os anexos baixados (4.6): o cache some depois do banco.
+    pub(crate) downloads: DownloadsRepositorio,
     /// A lista de conversas da tela (2.6): some com os dados da conta.
     pub(crate) conversas: ConversasRepositorio,
     /// A sincronização (2.7): o que ela guarda só na memória (a presença, as atividades, as
@@ -79,6 +83,10 @@ impl Encerramento {
         self.tempo_real.desconectar();
         self.sessao.encerrar(motivo).await;
         self.apagar_os_dados_da_conta().await;
+        match self.downloads.limpar().await {
+            Ok(()) => tracing::info!("o cache de anexos da conta foi apagado"),
+            Err(erro) => tracing::warn!(%erro, "o cache de anexos da conta não foi apagado por inteiro"),
+        }
         self.conversas.limpar();
         if let Some(sincronizacao) = &self.sincronizacao {
             sincronizacao.limpar();
