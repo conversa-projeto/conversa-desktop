@@ -7,7 +7,7 @@
   - Q.2 (segurança da F2) e Q.3 (a parte do teclado); FC-958, FC-951; W1 (doc 08);
   - doc 05 ("Desktop hoje" da F2) e doc 07 §7 (entrega da F2).
 - **Branch:** `lote/2026-11-15-c` (lote C da rodada 2; o quarto agente junta na `iron`)
-- **Commits:** (preencher)
+- **Commits:** `4b2ac41` (a correção da fila, os testes, o doc 05 e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 A Etapa 3 é a F2 do doc 07: o chat com a lista virtual, a paginação, o envio otimista, o status, a oculta, a bolha de chamada, os *links*, o digitando e as respostas de postagem. As 3.1 a 3.23 estão feitas; os 👤 de cada uma ficam com o responsável.
