@@ -848,9 +848,10 @@
 - [ ] **Teste:** um PDF de várias páginas abre e navega
 
 ### 4.19 Duração e onda do áudio (FC-421, ANX-10, ANX-11)
-- [ ] Mandar `duracao` e `intensidade` no `PUT /anexo` da gravação (K `core/data` `MedidorAudio.kt`)
-- [ ] Ler nos conteúdos; duração antes de tocar e onda (`Waveform`) sem baixar (K `core/model` `DadosAudio.kt` + teste; W `utils/dadosAudio.ts`)
-- [ ] **Teste:** teste do cálculo da intensidade; o áudio do desktop aparece no web com a onda
+- [x] Mandar `duracao` e `intensidade` no `PUT /anexo` da gravação (K `core/data` `MedidorAudio.kt`) ✔ 0ba03b6 (os arquivos de áudio: o `MedidorDoSistema` do `conversa-midia` pelo `MedidorDeAudio` do núcleo; o envio mede cada áudio uma vez, até 30 MiB, e manda no `PUT /anexo` e na otimista; o tipo 5 passa pelo mesmo caminho)
+- [ ] A gravação do microfone com a duração e a onda medidas no envio ⛔ depende da 4.9 (o gravador ainda não existe; o envio já mede o tipo 5)
+- [x] Ler nos conteúdos; duração antes de tocar e onda (`Waveform`) sem baixar (K `core/model` `DadosAudio.kt` + teste; W `utils/dadosAudio.ts`) ✔ 0ba03b6 (os conteúdos já liam as duas; com a `intensidade`, a barra do áudio é a onda, pintada até a posição; a foto `chat-audio-onda.png`)
+- [ ] **Teste:** teste do cálculo da intensidade; o áudio do desktop aparece no web com a onda — o cálculo ✔ 0ba03b6 (os testes do `DadosAudioTest.kt` no `conversa-modelo`, os do medidor no `conversa-midia` e os do envio); 👤 o áudio enviado pelo desktop ao servidor de desenvolvimento, aberto no web com a onda
 
 ### 4.20 Áudios em sequência (FC-425, ANX-19)
 - [ ] O áudio que termina toca o próximo da mesma mensagem ou o primeiro da mensagem de baixo (K `core/model` `AudiosEmSequencia.kt`)

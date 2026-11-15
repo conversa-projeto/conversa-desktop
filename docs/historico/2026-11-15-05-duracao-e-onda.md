@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.19; FC-421; ANX-10, ANX-11
 - **Branch:** `lote/2026-11-15-b` (lote B da rodada 2, a partir do `iron` em `048d7c2`)
-- **Commits:** (preencher)
+- **Commits:** `0ba03b6` (o código, os testes e este registro); as marcas no `TODO.md` no commit seguinte
 
 ## Contexto
 O servidor guarda a duração e a onda de cada áudio (`anexo_audio`, `ef13c22`): quem envia mede, e quem recebe mostra as duas sem baixar o arquivo. O web mede no navegador (`utils/dadosAudio.ts`: decodifica, a duração com 2 casas e os picos de 48 trechos de 0 a 100) e desenha a onda no lugar da barra (`OndaAudio.vue`). O Kotlin faz o mesmo com o `MedidorAudio.kt` (o pico de cada janela de 10 ms, todos os canais juntos) e o `DadosAudio.kt`, com o teste.
