@@ -918,6 +918,72 @@ fn o_que_nao_baixa_e_o_que_nao_abre_avisam_na_faixa() {
     assert!(!c.tmrAudio.enabled(ui));
 }
 
+/// O `local:` é só da minha ainda saindo (o id local, negativo). O áudio que vem do servidor com
+/// ele, apontando para um arquivo que existe no computador ou para outra máquina (`\\máquina\…`,
+/// que faria o Windows mandar o login da pessoa), não abre arquivo nenhum nem pede download: a
+/// faixa diz que não deu para tocar, como o identificador que não casa.
+#[test]
+fn o_audio_do_servidor_com_um_caminho_local_nao_abre_arquivo_do_computador() {
+    let fora = tempfile::tempdir().expect("pasta");
+    let arquivo = fora.path().join("som.webm");
+    std::fs::write(&arquivo, AUDIO_1.0).expect("grava");
+    let no_computador = format!("local:{}", arquivo.display());
+    let mensagens = vec![
+        mensagem(
+            1,
+            BRUNO,
+            false,
+            vec![conteudo_de_audio(
+                9001,
+                1,
+                5,
+                ("", &no_computador),
+                "audio.webm",
+                Some(2.0),
+            )],
+        ),
+        mensagem(
+            2,
+            BRUNO,
+            false,
+            vec![conteudo_de_audio(
+                9002,
+                1,
+                5,
+                ("", r"local:\\maquina-de-fora\c$\som.webm"),
+                "audio.webm",
+                Some(2.0),
+            )],
+        ),
+    ];
+    let cenario = cenario_com(Some(2.0), mensagens, RespostasDaTranscricao::default());
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 2);
+
+    for indice in 0..2 {
+        c.bnrAvisoChat.set_visible(ui, false);
+        clicar(ui, audio(ui, &c, indice, false).botao);
+        assert!(
+            esperar(ui, |ui| c.bnrAvisoChat.visible(ui)),
+            "a faixa do chat avisa ({indice})"
+        );
+        assert_eq!(c.bnrAvisoChat.title(ui), "Não foi possível tocar este áudio.");
+        sossegar(ui);
+        assert!(
+            cenario.falso.abertos().is_empty(),
+            "nenhum arquivo do computador abriu ({indice})"
+        );
+        assert!(cenario.player.estado().chave.is_none());
+        let p = audio(ui, &c, indice, false);
+        assert!(
+            p.botao.visible(ui) && !p.carregando.visible(ui),
+            "o botão volta ({indice})"
+        );
+    }
+    assert_eq!(cenario.servidor.baixados(), 0, "nem o pedido do download");
+}
+
 #[test]
 fn a_bolha_so_de_audio_nao_leva_o_texto_nem_a_hora_dela() {
     let cenario = cenario(Some(2.94));

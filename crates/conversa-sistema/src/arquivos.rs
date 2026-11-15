@@ -260,6 +260,9 @@ mod testes {
         if cfg!(windows) {
             let marca = marca_da_internet(&salvo).expect("a marca da internet");
             assert!(marca.contains("ZoneId=3"), "{marca}");
+            // Só a zona: nem o endereço do anexo (a URL assinada) nem o de onde veio.
+            assert_eq!(marca, MARCA_DA_INTERNET, "a marca sem a URL assinada");
+            assert!(!marca.contains("Url") && !marca.contains("http"), "{marca}");
             assert!(marca_da_internet(&origem).is_none(), "o cache não ganha a marca");
         }
     }
