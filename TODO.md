@@ -906,7 +906,7 @@
 - [ ] IR-20 no Iron (worktree `iron-conversa`, `iron-core` `WindowCommand` + `iron-platform-winit`): `WindowCommand::Flash { count, until_focus }` + método no registro; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
 - [ ] IR-21 no Iron (worktree `iron-conversa`, `iron` + `iron-platform-winit`): `Application::autostart()`/`set_autostart(bool, args)` (Windows: `HKCU\…\Run`; Linux: `~/.config/autostart`; macOS: *login item*); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
 - [ ] IR-17 no Iron (worktree `iron-conversa`, `iron-platform-winit` + `iron-tools`): registrar `HKCU\Software\Classes\conversa` (pelo app e pelo instalador) e entregar no `AppLink.on_link`; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
-- [ ] Para cada IR sem commit autorizado, usar o contorno do doc 09 §2 (IR-19: ações sem texto e janela própria para a chamada; IR-20: `FlashWindowEx` pelo `hwnd`; IR-21: `HKCU\…\Run` pelo app; IR-17: chave em `HKCU\Software\Classes` pelo app) e anotar no histórico
+- [ ] Para cada IR sem commit autorizado, usar o contorno do doc 09 §2 (IR-19: ações sem texto e janela própria para a chamada; IR-20: `FlashWindowEx` pelo `hwnd`; IR-21: `HKCU\…\Run` pelo app; IR-17: chave em `HKCU\Software\Classes` pelo app) e anotar no histórico — 🆕 o contorno da IR-20 em uso desde a 5.6 (✔ db0dd59: o `FlashWindowEx` pelo `hwnd` no `conversa-sistema` `piscar.rs`; registro `2026-11-15-22`)
 - [ ] **Teste:** a bateria do Iron passa com as quatro IR, sem falha nova em relação à linha de base
 
 ### 5.2 Sons (FC-613, DSK-06, NOT-01)
@@ -936,9 +936,10 @@
 - [ ] **Teste:** ⚠️ ler no web apaga o toast do desktop no próximo recarregamento (≤ 2 min ou ao focar)
 
 ### 5.6 Barra de tarefas: contador e piscar (FC-616, DSK-11, DSK-15)
-- [ ] Contador (`Taskbar` do Iron), sem as arquivadas, com descrição acessível ("3 mensagens não lidas"); o mesmo contador na dica da bandeja (2.19) (doc 04 §3.5)
-- [ ] Piscar em mensagem nova com a janela sem foco e contínuo em chamada recebida (IR-20; contorno: `FlashWindowEx` pelo `hwnd`)
-- [ ] **Teste:** o contador bate com a soma da lista (teste)
+- [x] Contador (`Taskbar` do Iron), sem as arquivadas; o mesmo contador na dica da bandeja (2.19) (doc 04 §3.5) ✔ db0dd59 — o `tskBarra` e o selo da bandeja ("99+", sem número com zero, zerados no fim da sessão), na cor `badge_nao_lidas`; a dica com a frase
+- [ ] A descrição acessível do contador ("3 mensagens não lidas") ⛔ IR-61 🆕 (o Aylis passa o próprio número como a descrição do `SetOverlayIcon`; sem contorno); até lá, a frase fica na dica da bandeja
+- [x] Piscar em mensagem nova com a janela sem foco e contínuo em chamada recebida (IR-20; contorno: `FlashWindowEx` pelo `hwnd`) ✔ db0dd59 — `telas/principal/barra_de_tarefas.rs` segue os `Aviso` do núcleo; a chamada é o `piscar_pela_chamada`, pronto para a Etapa 6
+- [x] **Teste:** o contador bate com a soma da lista (teste) ✔ db0dd59 — `app/rust/tests/barra_de_tarefas.rs` (3: o contador, o piscar com o `PiscarFalso` e sem o piscar ligado) e os sinais do `piscar.rs`; provocações 12 de 12
 - [ ] **Teste:** 👤 ao focar, para de piscar (alguém olha a barra de tarefas)
 
 ### 5.7 Iniciar com o Windows (FC-615, DSK-08)

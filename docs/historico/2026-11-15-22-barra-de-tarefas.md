@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 5.6 (e a nota na 5.1); FC-616; DSK-11, DSK-15, DSK-03 (o selo da bandeja); IR-20 (o contorno), IR-61 (nova); 2.19 (a dica da bandeja)
 - **Branch:** `lote/2026-11-15-r3-c`
-- **Commits:** (no commit seguinte)
+- **Commits:** `db0dd59` (o código, o doc 09 e este registro); as marcas do `TODO.md` no commit seguinte
 
 ## Contexto
 O web não tem contador fora da página (a aba do navegador não mostra número), e o desktop segue os requisitos de desktop do doc 05: o DSK-11 (o contador de não lidas no botão da barra de tarefas, sem as arquivadas, e o piscar na mensagem nova e na chamada recebida), o DSK-15 (o contador com a descrição acessível, zerado ao iniciar e ao sair) e o DSK-03 (a dica e o selo da bandeja). A dica da bandeja já dizia as não lidas desde a 2.19 (`mostrar_a_dica_da_bandeja`, pelo `total_de_nao_lidas` do modelo, que já não conta as arquivadas).
