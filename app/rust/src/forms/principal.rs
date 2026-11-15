@@ -31,13 +31,16 @@
 //! A bandeja (TODO 0.5, 2.19): o clique e o "Abrir Conversa" trazem a janela, a dica diz quantas
 //! não lidas, e o X (e o Alt+F4) esconde a janela nela, com o aviso na primeira vez (DSK-04, a
 //! escolha da pessoa nas preferências). Só o "Sair do Conversa" fecha o app. Com arquivo subindo
-//! (TODO 4.2), fechar o app pergunta antes: "Sair agora" ou "Manter aberto".
+//! (TODO 4.2), fechar o app pergunta antes: "Sair agora" ou "Manter aberto". O menu é o
+//! `pmnBandeja`, com o "Não perturbe" e os prazos dele no meio (TODO 5.10).
 
 #[allow(unused_imports)]
 use aylis::prelude::*;
+use conversa_modelo::nao_perturbe::PrazoDoNaoPerturbe;
 
 use crate::generated::FrmPrincipal;
 use crate::telas::principal::ligacao::{self, MENU_ABRIR, MENU_SAIR};
+use crate::telas::principal::nao_perturbe;
 use crate::telas::servidor::ligacao::abrir_assistente;
 use crate::telas::{self, Ponte};
 
@@ -94,6 +97,36 @@ impl FrmPrincipal {
         }
     }
 
+    /// "Não perturbe" › "Por 30 minutos" no menu da bandeja (5.10).
+    pub fn mniNaoPerturbe30_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        nao_perturbe::ligar(ui, PrazoDoNaoPerturbe::MeiaHora);
+    }
+
+    /// "Não perturbe" › "Por 1 hora".
+    pub fn mniNaoPerturbe1h_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        nao_perturbe::ligar(ui, PrazoDoNaoPerturbe::UmaHora);
+    }
+
+    /// "Não perturbe" › "Por 2 horas".
+    pub fn mniNaoPerturbe2h_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        nao_perturbe::ligar(ui, PrazoDoNaoPerturbe::DuasHoras);
+    }
+
+    /// "Não perturbe" › "Até as 8h" (a próxima manhã, na hora local).
+    pub fn mniNaoPerturbe8h_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        nao_perturbe::ligar(ui, PrazoDoNaoPerturbe::AteAsOito);
+    }
+
+    /// "Não perturbe" › "Desligar" (só à mostra com o modo ligado).
+    pub fn mniNaoPerturbeDesligar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        nao_perturbe::desligar(ui);
+    }
+
+    /// O tique do "Não perturbe" (30 s, só com o modo ligado): o prazo que acabou volta sozinho.
+    pub fn tmrNaoPerturbe_timer(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        nao_perturbe::conferir(ui);
+    }
+
     /// O X da janela (e o Alt+F4, que chega como o X): com o "fechar para a bandeja" ligado (o
     /// padrão, DSK-04), a janela some na bandeja e o app segue aberto, com o socket dentro da regra
     /// D14; na primeira vez, o aviso de onde ele ficou. Desligado, ou saindo de verdade, fecha.
@@ -134,6 +167,9 @@ impl FrmPrincipal {
         // Sem servidor, o login fica atrás do assistente (sem servidor, não há sessão).
         ligacao::mostrar_entrada(ui);
         self.data.ponte = Some(ligacao::seguir_a_sessao(ui, self.form.id, &nucleo));
+        // O "Não perturbe" das preferências (o da última abertura) no menu da bandeja (5.10); o
+        // prazo que acabou com o app fechado sai do arquivo.
+        nao_perturbe::conferir(ui);
         if nucleo.servidor().atual().is_some() {
             return;
         }

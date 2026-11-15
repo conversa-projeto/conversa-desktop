@@ -21,6 +21,7 @@ pub mod enquete;
 pub mod lista;
 pub mod localizacao;
 pub mod mensagem;
+pub mod nao_perturbe;
 pub mod parece_codigo;
 pub mod pasta;
 pub mod permissoes;

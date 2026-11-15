@@ -48,6 +48,18 @@ pub struct FrmPrincipal {
     pub pnlAbaDoMenu: Panel,
     pub btnMostrarMenu: Button,
     pub bdgMenuOculto: Badge,
+    pub pmnBandeja: PopupMenu,
+    pub mniAbrirConversa: MenuItem,
+    pub mniSeparadorDaBandeja: MenuItem,
+    pub mniNaoPerturbe: MenuItem,
+    pub mniNaoPerturbe30: MenuItem,
+    pub mniNaoPerturbe1h: MenuItem,
+    pub mniNaoPerturbe2h: MenuItem,
+    pub mniNaoPerturbe8h: MenuItem,
+    pub mniNaoPerturbeDesligar: MenuItem,
+    pub mniSeparadorDoSair: MenuItem,
+    pub mniSairDoConversa: MenuItem,
+    pub tmrNaoPerturbe: Timer,
     pub data: super::principal::Data,
 }
 
@@ -100,6 +112,18 @@ pub struct FrmPrincipalComponents {
     pub pnlAbaDoMenu: Panel,
     pub btnMostrarMenu: Button,
     pub bdgMenuOculto: Badge,
+    pub pmnBandeja: PopupMenu,
+    pub mniAbrirConversa: MenuItem,
+    pub mniSeparadorDaBandeja: MenuItem,
+    pub mniNaoPerturbe: MenuItem,
+    pub mniNaoPerturbe30: MenuItem,
+    pub mniNaoPerturbe1h: MenuItem,
+    pub mniNaoPerturbe2h: MenuItem,
+    pub mniNaoPerturbe8h: MenuItem,
+    pub mniNaoPerturbeDesligar: MenuItem,
+    pub mniSeparadorDoSair: MenuItem,
+    pub mniSairDoConversa: MenuItem,
+    pub tmrNaoPerturbe: Timer,
 }
 
 impl std::ops::Deref for FrmPrincipal {
@@ -160,6 +184,18 @@ impl FrmPrincipal {
             pnlAbaDoMenu: Panel { id: handles::resolve(ui, root, "pnlAbaDoMenu", "Panel", &mut problems) },
             btnMostrarMenu: Button { id: handles::resolve(ui, root, "btnMostrarMenu", "Button", &mut problems) },
             bdgMenuOculto: Badge { id: handles::resolve(ui, root, "bdgMenuOculto", "Badge", &mut problems) },
+            pmnBandeja: PopupMenu { id: handles::resolve(ui, root, "pmnBandeja", "PopupMenu", &mut problems) },
+            mniAbrirConversa: MenuItem { id: handles::resolve(ui, root, "mniAbrirConversa", "MenuItem", &mut problems) },
+            mniSeparadorDaBandeja: MenuItem { id: handles::resolve(ui, root, "mniSeparadorDaBandeja", "MenuItem", &mut problems) },
+            mniNaoPerturbe: MenuItem { id: handles::resolve(ui, root, "mniNaoPerturbe", "MenuItem", &mut problems) },
+            mniNaoPerturbe30: MenuItem { id: handles::resolve(ui, root, "mniNaoPerturbe30", "MenuItem", &mut problems) },
+            mniNaoPerturbe1h: MenuItem { id: handles::resolve(ui, root, "mniNaoPerturbe1h", "MenuItem", &mut problems) },
+            mniNaoPerturbe2h: MenuItem { id: handles::resolve(ui, root, "mniNaoPerturbe2h", "MenuItem", &mut problems) },
+            mniNaoPerturbe8h: MenuItem { id: handles::resolve(ui, root, "mniNaoPerturbe8h", "MenuItem", &mut problems) },
+            mniNaoPerturbeDesligar: MenuItem { id: handles::resolve(ui, root, "mniNaoPerturbeDesligar", "MenuItem", &mut problems) },
+            mniSeparadorDoSair: MenuItem { id: handles::resolve(ui, root, "mniSeparadorDoSair", "MenuItem", &mut problems) },
+            mniSairDoConversa: MenuItem { id: handles::resolve(ui, root, "mniSairDoConversa", "MenuItem", &mut problems) },
+            tmrNaoPerturbe: Timer { id: handles::resolve(ui, root, "tmrNaoPerturbe", "Timer", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -211,6 +247,18 @@ impl FrmPrincipal {
             pnlAbaDoMenu: instance.pnlAbaDoMenu,
             btnMostrarMenu: instance.btnMostrarMenu,
             bdgMenuOculto: instance.bdgMenuOculto,
+            pmnBandeja: instance.pmnBandeja,
+            mniAbrirConversa: instance.mniAbrirConversa,
+            mniSeparadorDaBandeja: instance.mniSeparadorDaBandeja,
+            mniNaoPerturbe: instance.mniNaoPerturbe,
+            mniNaoPerturbe30: instance.mniNaoPerturbe30,
+            mniNaoPerturbe1h: instance.mniNaoPerturbe1h,
+            mniNaoPerturbe2h: instance.mniNaoPerturbe2h,
+            mniNaoPerturbe8h: instance.mniNaoPerturbe8h,
+            mniNaoPerturbeDesligar: instance.mniNaoPerturbeDesligar,
+            mniSeparadorDoSair: instance.mniSeparadorDoSair,
+            mniSairDoConversa: instance.mniSairDoConversa,
+            tmrNaoPerturbe: instance.tmrNaoPerturbe,
         }));
         Ok(Box::new(instance))
     }
@@ -382,6 +430,28 @@ impl FrmPrincipal {
         self.find_layout(ui.name(sender)?)
     }
 
+    /// O MenuItem deste form com o nome (`None` se não há um MenuItem com ele).
+    pub fn find_menu_item(&self, name: &str) -> Option<MenuItem> {
+        match name {
+            "mniAbrirConversa" => Some(self.mniAbrirConversa),
+            "mniSeparadorDaBandeja" => Some(self.mniSeparadorDaBandeja),
+            "mniNaoPerturbe" => Some(self.mniNaoPerturbe),
+            "mniNaoPerturbe30" => Some(self.mniNaoPerturbe30),
+            "mniNaoPerturbe1h" => Some(self.mniNaoPerturbe1h),
+            "mniNaoPerturbe2h" => Some(self.mniNaoPerturbe2h),
+            "mniNaoPerturbe8h" => Some(self.mniNaoPerturbe8h),
+            "mniNaoPerturbeDesligar" => Some(self.mniNaoPerturbeDesligar),
+            "mniSeparadorDoSair" => Some(self.mniSeparadorDoSair),
+            "mniSairDoConversa" => Some(self.mniSairDoConversa),
+            _ => None,
+        }
+    }
+
+    /// O MenuItem que disparou o evento (`None` se o `sender` não é um MenuItem deste form).
+    pub fn sender_as_menu_item(&self, ui: &Ui, sender: ComponentId) -> Option<MenuItem> {
+        self.find_menu_item(ui.name(sender)?)
+    }
+
     /// O Notification deste form com o nome (`None` se não há um Notification com ele).
     pub fn find_notification(&self, name: &str) -> Option<Notification> {
         match name {
@@ -414,6 +484,19 @@ impl FrmPrincipal {
     /// O Panel que disparou o evento (`None` se o `sender` não é um Panel deste form).
     pub fn sender_as_panel(&self, ui: &Ui, sender: ComponentId) -> Option<Panel> {
         self.find_panel(ui.name(sender)?)
+    }
+
+    /// O PopupMenu deste form com o nome (`None` se não há um PopupMenu com ele).
+    pub fn find_popup_menu(&self, name: &str) -> Option<PopupMenu> {
+        match name {
+            "pmnBandeja" => Some(self.pmnBandeja),
+            _ => None,
+        }
+    }
+
+    /// O PopupMenu que disparou o evento (`None` se o `sender` não é um PopupMenu deste form).
+    pub fn sender_as_popup_menu(&self, ui: &Ui, sender: ComponentId) -> Option<PopupMenu> {
+        self.find_popup_menu(ui.name(sender)?)
     }
 
     /// O TabControl deste form com o nome (`None` se não há um TabControl com ele).
@@ -457,6 +540,19 @@ impl FrmPrincipal {
     /// O Taskbar que disparou o evento (`None` se o `sender` não é um Taskbar deste form).
     pub fn sender_as_taskbar(&self, ui: &Ui, sender: ComponentId) -> Option<Taskbar> {
         self.find_taskbar(ui.name(sender)?)
+    }
+
+    /// O Timer deste form com o nome (`None` se não há um Timer com ele).
+    pub fn find_timer(&self, name: &str) -> Option<Timer> {
+        match name {
+            "tmrNaoPerturbe" => Some(self.tmrNaoPerturbe),
+            _ => None,
+        }
+    }
+
+    /// O Timer que disparou o evento (`None` se o `sender` não é um Timer deste form).
+    pub fn sender_as_timer(&self, ui: &Ui, sender: ComponentId) -> Option<Timer> {
+        self.find_timer(ui.name(sender)?)
     }
 
     /// O TrayIcon deste form com o nome (`None` se não há um TrayIcon com ele).

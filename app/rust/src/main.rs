@@ -150,10 +150,12 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
     // O `conversa://` no Windows (5.8; o contorno da IR-17), fora da thread da tela.
     registrar_o_protocolo(&rt);
     // Os sons (5.2): um por lote de mensagens que avisa, no alto-falante (a saída escolhida, ou a
-    // padrão), com o mudo das preferências.
-    let sons = conversa_midia::Sons::novo(
+    // padrão), com o mudo das preferências e calados no "Não perturbe" (5.10: o do app e o do
+    // Windows, que o `ouvir_o_sistema` ligou).
+    let sons = conversa_midia::Sons::com_o_nao_perturbe(
         Arc::new(conversa_midia::SaidaDoSistema::new(SOM_DE_MENSAGEM)),
         preferencias,
+        nucleo.nao_perturbe().clone(),
     );
     let tarefa_dos_sons = sons.iniciar(nucleo.rt(), nucleo.avisos().assinar());
     // O som Opus do WebM da câmera do web pela `FonteOpus` (4.11; o vídeo, pelo Media Foundation).

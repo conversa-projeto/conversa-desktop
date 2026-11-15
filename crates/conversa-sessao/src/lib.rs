@@ -12,6 +12,7 @@
 mod cifrador;
 mod gravacao;
 mod jwt;
+pub mod nao_perturbe;
 mod preferencias;
 mod sessao_store;
 
@@ -19,6 +20,7 @@ mod sessao_store;
 pub use cifrador::Dpapi;
 pub use cifrador::{Cifrador, ErroCifra};
 pub use jwt::{expiracao, expiracao_do_token};
+pub use nao_perturbe::{FonteDaAtencao, NaoPerturbe};
 pub use preferencias::{
     ErroPreferencias, Preferencias, PreferenciasStore, caminho_padrao_das_preferencias, chave_do_login,
 };

@@ -145,6 +145,30 @@ pub fn register(ui: &mut Ui) {
         "frmPrincipal.btnMostrarMenu_click",
         aylis::prelude::instances::form_handler(FrmPrincipal::btnMostrarMenu_click),
     );
+    ui.register_handler(
+        "frmPrincipal.mniNaoPerturbe30_click",
+        aylis::prelude::instances::form_handler(FrmPrincipal::mniNaoPerturbe30_click),
+    );
+    ui.register_handler(
+        "frmPrincipal.mniNaoPerturbe1h_click",
+        aylis::prelude::instances::form_handler(FrmPrincipal::mniNaoPerturbe1h_click),
+    );
+    ui.register_handler(
+        "frmPrincipal.mniNaoPerturbe2h_click",
+        aylis::prelude::instances::form_handler(FrmPrincipal::mniNaoPerturbe2h_click),
+    );
+    ui.register_handler(
+        "frmPrincipal.mniNaoPerturbe8h_click",
+        aylis::prelude::instances::form_handler(FrmPrincipal::mniNaoPerturbe8h_click),
+    );
+    ui.register_handler(
+        "frmPrincipal.mniNaoPerturbeDesligar_click",
+        aylis::prelude::instances::form_handler(FrmPrincipal::mniNaoPerturbeDesligar_click),
+    );
+    ui.register_handler(
+        "frmPrincipal.tmrNaoPerturbe_timer",
+        aylis::prelude::instances::form_handler(FrmPrincipal::tmrNaoPerturbe_timer),
+    );
     ui.register_form_class("frmExemplo", FrmExemplo::bind);
     ui.register_handler(
         "frmExemplo.form_show",

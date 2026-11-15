@@ -1378,6 +1378,7 @@ dependencies = [
  "image",
  "symphonia",
  "tempfile",
+ "time",
  "tokio",
  "tracing",
  "unsafe-libopus",

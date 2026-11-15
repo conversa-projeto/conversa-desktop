@@ -45,7 +45,8 @@ pub fn nome_da_instancia() -> String {
 /// Liga os eventos do sistema (TODO 1.18) e os entrega ao `nucleo`: a thread do
 /// `conversa-sistema` avisa, e o núcleo reabre o socket na hora ao retomar, ao desbloquear e quando
 /// a rede volta. O bloqueio da sessão e os segundos sem entrada (o `GetLastInputInfo`) vão à minha
-/// presença (2.16). O que volta fica guardado enquanto o app roda (largar desliga a thread). Sem
+/// presença (2.16); o "não incomodar", a apresentação e a tela cheia, ao "Não perturbe" (5.10). O
+/// que volta fica guardado enquanto o app roda (largar desliga a thread). Sem
 /// os eventos o app segue: a reconexão fica com o *backoff* e o *ping*, e a presença nunca fica
 /// parada.
 pub fn ouvir_o_sistema(nucleo: &Nucleo) -> Option<Arc<dyn EventosDoSistema>> {
@@ -56,6 +57,13 @@ pub fn ouvir_o_sistema(nucleo: &Nucleo) -> Option<Arc<dyn EventosDoSistema>> {
             let fonte = Arc::downgrade(&sistema);
             nucleo.medir_a_entrada(Arc::new(move || {
                 fonte.upgrade().and_then(|sistema| sistema.segundos_sem_entrada())
+            }));
+            // O "não incomodar", a apresentação e a tela cheia do Windows calam o app (5.10).
+            let fonte = Arc::downgrade(&sistema);
+            nucleo.nao_perturbe().ouvir_o_windows(Arc::new(move || {
+                fonte
+                    .upgrade()
+                    .map_or(conversa_modelo::sistema::Atencao::Livre, |sistema| sistema.atencao())
             }));
             Some(sistema)
         }

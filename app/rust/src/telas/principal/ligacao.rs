@@ -14,7 +14,9 @@ use crate::componentes::dialogos::{self, Confirmacao};
 use crate::generated::{Button, FrmConversas, FrmLogin, FrmPrincipal, FrmPrincipalComponents};
 use crate::telas::Ponte;
 
-/// Os itens do menu da bandeja (`menu_items` do `trayIcone` em `forms/principal.json`).
+/// Os itens do menu da bandeja (o texto do `mniAbrirConversa` e do `mniSairDoConversa` do
+/// `pmnBandeja`, o `popup_menu` do `trayIcone` em `forms/principal.json`), que o `on_menu` do ícone
+/// recebe.
 pub const MENU_ABRIR: &str = "Abrir Conversa";
 pub const MENU_SAIR: &str = "Sair do Conversa";
 

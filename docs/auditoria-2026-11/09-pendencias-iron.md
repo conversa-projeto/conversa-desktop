@@ -94,6 +94,7 @@
 | IR-59 🆕 | O `DocViewer` mostra do Office só o conteúdo cru: do DOCX e do ODT, o texto (parágrafos, títulos e tabelas), sem imagens, sem a formatação e sem páginas; da planilha, os valores como texto; o PPTX ele não lê | P3 | `aylis-docview` (`office.rs`, o `read_document`/`Block` e o `Sheet`; `viewer.rs`, o `load`) | — (contorno pronto na 4.25) | o "Abrir no programa do sistema" fica na barra do visualizador do Office; o `.pptx` vai direto ao programa do sistema (registro `2026-11-15-19`) |
 | IR-60 🆕 | O `Memo` não deixa o app tratar o colar: o Ctrl+V cola sozinho o texto do `ClipboardService` (o `on_paste` só avisa depois), o Shift+Insert não cola, não há menu de contexto padrão nem os comandos (recortar, copiar, colar, selecionar tudo) como métodos, e o `insert_text`/`set_sel_text` não passam pelo desfazer, pela altura do `auto_size` nem pelo `on_change` | P3 | `aylis-controls-base` (`memo.rs`, o `key_down` e o `insert_text`) | — (contorno pronto na 4.15) | o `on_key_down` do campo engole o Ctrl+V e o Shift+Insert; o texto entra pelo `Ui::text_input`, o caminho do digitado; o menu do campo é um `PopupMenu` do form que manda o Ctrl+X/C/V/A ao campo (registro `2026-11-15-20`) |
 | IR-61 🆕 | O contador do `Taskbar` não tem descrição própria: o Windows recebe o próprio texto do selo (`3`, `99+`) como a descrição do `SetOverlayIcon`, e o Narrador não diz "3 mensagens não lidas" | P2 | `aylis-controls-base` (`taskbar.rs`), `aylis-core` (`TaskbarSpec`), `aylis-platform-winit` (`win32.rs`, o `apply`) | — (sem contorno) | o selo diz só o número; a frase inteira fica na dica do ícone da bandeja (registro `2026-11-15-22`) |
+| IR-64 🆕 | O menu da bandeja não avisa antes de abrir: o `open_menu` do `TrayIcon` monta as linhas do `popup_menu` sem disparar o `on_popup` dele (o menu do form dispara), e o app não põe os itens em dia na hora | P3 | `aylis-controls-base` (`tray.rs`, o `open_menu`) | 5 (DSK-07) | o `tmrNaoPerturbe` (30 s, só com o modo ligado) e o `mostrar` a cada mudança põem o item "Não perturbe" em dia (registro `2026-11-15-30`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -451,6 +452,13 @@ Achado na 5.6 (registro `2026-11-15-22`), ao ligar o contador de não lidas no b
 - **Sem contorno no app:** chamar o `SetOverlayIcon` pelo `hwnd` brigaria com o do Aylis, que refaz o selo a cada mudança. Até lá, o selo diz o número, e a dica do ícone da bandeja diz a frase ("Conversa — 3 mensagens não lidas", 2.19).
 - **Pronto quando:** o `Taskbar` tiver a descrição; o app põe nela a frase da dica, e o teste `barra_de_tarefas` confere a descrição com o contador.
 
+### IR-64 · P3 · O menu da bandeja não avisa antes de abrir 🆕 (TODO 5.10, 2026-11-15)
+Achado na 5.10 (registro `2026-11-15-30`), ao pôr o "Não perturbe" no menu do ícone da bandeja (DSK-07).
+- O `TrayIcon` com o `popup_menu` abre o menu no `open_menu` (`tray.rs`): lê os `MenuItem` visíveis (`menu_entries`) e mostra a lista, sem disparar o `on_popup` do `PopupMenu`. O menu do form dispara o `on_popup` antes de abrir (`menus.rs`: "dá para habilitar/esconder itens conforme o alvo"); o da bandeja, não. O app não sabe que o menu vai abrir, e o item "Não perturbe até 15:00" pode estar velho (o prazo que acabou com o menu fechado).
+- **Proposta:** o `open_menu` dispara o `on_popup` do `popup_menu` (com o `TrayIcon` como a origem) antes do `menu_entries`, como o menu do form.
+- **Contorno no app:** o `tmrNaoPerturbe` confere o prazo de 30 em 30 s só com o modo ligado, e cada mudança (os itens, o `form_show`) chama o `mostrar`. A decisão de calar não depende do menu: olha o relógio na hora.
+- **Pronto quando:** o menu da bandeja disparar o `on_popup`; o app troca o tique pelo `on_popup` do `pmnBandeja`, e o teste `nao_perturbe` abre o menu depois do fim do prazo e vê o item em dia sem o tique.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -459,7 +467,7 @@ Achado na 5.6 (registro `2026-11-15-22`), ao ligar o contador de não lidas no b
 2. **Etapa 1:** IR-28 (para testar o resto), IR-16, IR-18, IR-23 (manifesto e AUMID).
 3. **Etapa 3:** IR-01, IR-03, IR-02, IR-06.
 4. **Etapa 4:** IR-04, IR-07, IR-11, IR-12, IR-08.
-5. **Etapa 5:** IR-19, IR-20, IR-21, IR-17, IR-61.
+5. **Etapa 5:** IR-19, IR-20, IR-21, IR-17, IR-61, IR-64.
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).

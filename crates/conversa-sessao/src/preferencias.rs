@@ -56,6 +56,16 @@ pub struct Preferencias {
     /// Etapa 8); vale para todas as contas.
     #[serde(default)]
     pub midia_so_ao_clicar: bool,
+    /// O "Não perturbe" do app ligado até este instante (segundos Unix, UTC; DSK-07, TODO 5.10):
+    /// sem toast e sem som de mensagem até lá. O que já passou é o modo desligado (volta sozinho).
+    /// Vale para todas as contas, como o mudo.
+    #[serde(default)]
+    pub nao_perturbe_ate: Option<i64>,
+    /// No silêncio (o "Não perturbe" do app ou o do Windows), a chamada recebida só pisca a barra de
+    /// tarefas, sem o toque (TODO 5.10; a chamada é da Etapa 6, a escolha das Configurações, da 8).
+    /// Desligado: a chamada toca.
+    #[serde(default)]
+    pub chamada_so_pisca_no_silencio: bool,
     #[serde(flatten)]
     pub outras: Map<String, Value>,
 }
@@ -76,6 +86,8 @@ impl Default for Preferencias {
             sons_mudos: false,
             saida_dos_sons: None,
             midia_so_ao_clicar: false,
+            nao_perturbe_ate: None,
+            chamada_so_pisca_no_silencio: false,
             outras: Map::new(),
         }
     }
