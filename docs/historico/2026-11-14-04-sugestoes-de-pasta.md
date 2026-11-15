@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.23 (e o "Voltar à 3.23" da 4.12); FC-225; CON-18; S21; S42
 - **Branch:** `lote/2026-11-14-a`
-- **Commits:** (preencher)
+- **Commits:** `6ace5ae`
 
 ## Contexto
 No painel "Pastas" da conversa direta (3.21), o web pede à IA que sugira a pasta das mensagens recentes que ainda não estão em pasta (`PainelPastas.vue`, `stores/pastas.ts`; no Kotlin, `PastasViewModel.sugerirPastas`):

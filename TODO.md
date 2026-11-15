@@ -720,9 +720,9 @@
 - [ ] **Teste:** pôr na pasta no web marca a bolha no desktop (WS 67) 👤 com o servidor de desenvolvimento e o web (fica para o responsável). O caminho está testado com os *fakes* (245761c): o WS 67 `incluir`/`tirar` muda as bolinhas na tela (`app/rust/tests/pasta_aberta.rs`) e as marcas no banco (`conversa-dados/tests/pastas.rs`)
 
 ### 3.23 Sugestões de pasta pela IA (FC-225, CON-18)
-- [ ] Com a IA ligada, "Sugerir pastas"; `POST /pastas/sugerir` (com `ignorar`) e `GET /pastas/sugestao` até sair de "processando" (K `core/data` `ia/SugestoesRepositorio.kt`) ⛔ "IA ligada" vem do FC-419 (Etapa 4): voltar aqui na Etapa 4
-- [ ] ✓ põe na pasta, ✕ ignora (guardado por pessoa e conversa, no banco local: S21, S42); "Aceitar todas"; nada entra sem a pessoa confirmar
-- [ ] **Teste:** com um servidor de IA, sugerir e aceitar ⛔ depende de servidor de IA (a conferir) e do FC-419
+- [x] Com a IA ligada, "Sugerir pastas"; `POST /pastas/sugerir` (com `ignorar`) e `GET /pastas/sugestao` até sair de "processando" (K `core/data` `ia/SugestoesRepositorio.kt`) ✔ 6ace5ae (o "IA ligada" que esperava o FC-419 veio da 4.12, pelo `Nucleo::recursos()`; o `PastasRepositorio::sugerir` consulta a cada 2 s; a seção no pé do painel "Pastas", com o botão apagado durante a análise e o erro em vermelho; fechar o painel larga a análise)
+- [x] ✓ põe na pasta, ✕ ignora (guardado por pessoa e conversa, no banco local: S21, S42); "Aceitar todas"; nada entra sem a pessoa confirmar ✔ 6ace5ae (as ignoradas no `sync_estado`, na chave `sugestoes_ignoradas.<usuário>.<conversa>`, com as últimas 2000, apagadas ao sair da conta; o "Aceitar todas" faz uma chamada por pasta e para na recusa; 3 testes de dados, 3 sem janela e as fotos; 16 de 16 provocações pegas)
+- [ ] **Teste:** com um servidor de IA, sugerir e aceitar 👤 com um servidor de IA de verdade (a conferir no de desenvolvimento; fica para o responsável). O caminho está testado com os *fakes* (6ace5ae): o pedido com as ignoradas, as consultas até ficar pronta, o ✓, o ✕ e o "Aceitar todas" (`conversa-dados/tests/sugestoes_de_pastas.rs`, `app/rust/tests/sugestoes_de_pastas.rs`)
 
 ### 3.24 Fecho da Etapa 3
 - [ ] Fazer o **Teste** pendente da 2.22 (FC-226: "nesta conversa · visto por último" no cabeçalho)
@@ -814,7 +814,7 @@
 
 ### 4.12 Recursos do servidor (FC-419, GER-08)
 - [x] `RecursosRepositorio` (K `core/data` `sistema/RecursosRepositorio.kt`; W `composables/useRecursos.ts`): `GET /recursos` → `{transcricao, ia, conhecimento}` uma vez por sessão e ao reconectar (S10); esconde o que o servidor não tem ✔ e09bdac (`conversa_dados::RecursosRepositorio`, pelo `Nucleo::recursos()`: lê no começo de cada sessão e a cada reconexão do socket; sem resposta, fica o que já se sabia e tenta de novo a cada 30 s; o fim da sessão esquece. O esconder fica com cada tela, pelo `ia_ligada()` e pelo `recursos()`: as sugestões de pasta agora, o "Transcrever" na 4.13 e o resumo na Etapa 7)
-- [ ] Voltar à 3.23 (FC-225, sugestões de pasta pela IA) e fazer a parte que esperava este item
+- [x] Voltar à 3.23 (FC-225, sugestões de pasta pela IA) e fazer a parte que esperava este item ✔ 6ace5ae (a seção das sugestões só aparece com a IA ligada)
 - [ ] **Teste:** sem transcritor no servidor de desenvolvimento, "Transcrever" some e o já transcrito continua aparecendo (depois da 4.13) ⛔ depende da 4.13 (o "Transcrever" ainda não existe); o repositório já tem o teste com o servidor falso (`crates/conversa-dados/tests/recursos.rs`)
 
 ### 4.13 Transcrição (FC-409, ANX-12)
