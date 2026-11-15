@@ -781,12 +781,14 @@
 - [ ] **Teste:** o app instalado não escreve em `Program Files` ⛔ o instalador é o FC-909 (Etapa 9): fazer lá
 
 ### 4.7 Imagens (FC-404, ANX-04)
-- [ ] Bolha com a hora sobre a imagem; miniatura gerada no app
-- [ ] Visualizador (IR-12; contorno: abrir no programa do sistema) com a galeria da conversa (sem ocultas), zoom (roda, duplo clique, +/−), ←/→, legenda, Esc fecha (W `composables/useImageViewer.ts`, `components/ImageViewerModal.vue`; doc 03 §7.1)
-- [ ] "Copiar imagem (Ctrl+C)" pela IR-04
-- [ ] GIF/WebP animado pela IR-11 (contorno: primeiro quadro)
-- [ ] **Teste:** teste sem janela das teclas do visualizador
-- [ ] **Teste:** 👤 um GIF do web anima (com a IR-11; alguém olha)
+- [x] Bolha com a hora sobre a imagem; miniatura gerada no app ✔ 6b3b3ac (a imagem sozinha na bolha dela, a hora numa pílula embaixo à direita; com texto, a imagem embaixo do texto na bolha padrão; a miniatura do cache da 4.5 pelo `preparar_a_imagem`, girada pelo EXIF; o identificador inválido fica com a imagem quebrada, sem pedido; `tests/imagens_no_chat.rs`; registro `2026-11-15-01`)
+- [x] Visualizador (IR-12; contorno: abrir no programa do sistema) com a galeria da conversa (sem ocultas), zoom (roda, duplo clique, +/−), ←/→, legenda, Esc fecha (W `composables/useImageViewer.ts`, `components/ImageViewerModal.vue`; doc 03 §7.1) ✔ 6b3b3ac (sem a IR-12, um form do app no lugar do programa do sistema: `frmVisualizador`, com o zoom do web no ponto do ponteiro, o arrasto, o clique no fundo e o foco de volta ao campo; a pinça e o girar esperam a IR-12)
+- [ ] "Copiar imagem (Ctrl+C)" pela IR-04 ⛔ a IR-04 não tem contorno: o Ctrl+C fica no visualizador sem copiar e sem ir ao campo do chat
+- [x] GIF/WebP animado pela IR-11 (contorno: primeiro quadro) ✔ 6b3b3ac (o contorno: o primeiro quadro do GIF pelo `image`; o WebP vai como está ao canvas, também parado; a animação espera a IR-11)
+- [x] A minha otimista com `local:` mostra o arquivo do computador: a miniatura sai do arquivo e nunca vira download (pendência da junção da rodada 1) ✔ 6b3b3ac (só no id local, negativo; o `local:` que vem do servidor fica sem origem)
+- [ ] A foto do grupo (`FotoPosta`, `telas/dados_do_grupo`) pelos downloads e pelo cache da 4.5, com a miniatura da 4.7, e não só a que eu pus com o painel aberto (pendência da junção da rodada 1)
+- [x] **Teste:** teste sem janela das teclas do visualizador ✔ 6b3b3ac (`o_visualizador_abre_na_imagem_com_a_galeria_sem_as_ocultas_e_as_teclas_e_o_mouse`: +, = e −, ← e → que param nas pontas, o Esc, o Ctrl+C e as letras que não vazam, a roda e o arrasto; 14 de 15 provocações pegas, a outra pelos testes de unidade)
+- [ ] **Teste:** 👤 um GIF do web anima (com a IR-11; alguém olha) ⛔ espera a IR-11; hoje o primeiro quadro, conferido no teste de unidade com um GIF de dois quadros
 
 ### 4.8 Áudio (FC-405, ANX-10)
 - [ ] `PlayerAudio` em `conversa-midia` (K `core/media` `PlayerAudio.kt`): *player* único (um áudio por vez), `mm:ss`, posição; toca o WebM/Opus do web (IR-07)
