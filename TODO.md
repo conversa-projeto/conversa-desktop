@@ -877,8 +877,9 @@
 - [ ] **Teste:** o ponto sob o ponteiro não se move ao ampliar (portar `ZoomImagemTest.kt`)
 
 ### 4.24 Câmera: foto ou vídeo com prévia e legenda (FC-426, ANX-20, ENV-21)
-- [ ] "+" › Câmera (`CameraView` do Iron): foto, ou vídeo com áudio (IR-08); **câmera só por ação explícita** (K `feature/chat` `CameraDoCampo.kt`; W `components/CameraModal.vue`)
-- [ ] Prévia com "Adicione uma legenda...", "Refazer" e "Enviar", que manda na hora [arquivo, legenda]
+- [x] "+" › Câmera (`CameraView` do Iron): foto, ou vídeo com áudio (IR-08); **câmera só por ação explícita** (K `feature/chat` `CameraDoCampo.kt`; W `components/CameraModal.vue`) ✔ 7a5df17 (a foto: o "+" com "Arquivo" e "Câmera", com a permissão `imagem` e uma câmera ligada, senão o diálogo direto; o `frmCamera` com o `CameraView` do Aylis atrás de uma interface, com o falso nos testes: liga só pelo "Câmera" e desliga ao tirar a foto, ao fechar, no Esc e com o chat que fecha; o quadro PNG vira o JPEG 92 do web fora da tela, `foto-<ms>.jpg`; `tests/camera_no_chat.rs`; registro `2026-11-15-13`; o vídeo na linha de baixo)
+- [ ] O vídeo com áudio da câmera ("segure para gravar um vídeo" do web, com a permissão `video`) ⛔ IR-57: o `CameraView` não grava vídeo (e a IR-08, o áudio comprimido); até lá, só a foto
+- [x] Prévia com "Adicione uma legenda...", "Refazer" e "Enviar", que manda na hora [arquivo, legenda] ✔ 7a5df17 (o "Refazer" apaga a foto e liga de novo; o "Enviar" e o Enter mandam a foto e depois a legenda aparada numa mensagem só, pelo `enviar_com_legenda` do `conversa-dados`, com a postagem respondida; a foto não enviada sai do disco ao fechar; 15 de 15 provocações pegas)
 - [ ] **Teste:** ⚠️ 👤 uma foto tirada no desktop chega no web com a legenda depois (avisar antes: a webcam liga; alguém na frente)
 
 ### 4.25 Visualizador do Office (FC-427, ANX-16)
