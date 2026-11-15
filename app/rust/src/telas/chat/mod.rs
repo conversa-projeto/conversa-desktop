@@ -210,6 +210,9 @@ pub struct EstadoDoChat {
     /// O áudio pode ir (a permissão `audio`, 4.9; W `auth.pode(CodigoPermissao.Audio)`): o "Gravar
     /// áudio" do campo aparece (com o campo vazio).
     pub pode_gravar: bool,
+    /// A foto pode ir (a permissão `imagem`, 4.24): o "Câmera" do "+" aparece, com alguma câmera
+    /// ligada. O vídeo da câmera não existe ainda (IR-57): a `video` sozinha não basta.
+    pub pode_fotografar: bool,
 }
 
 /// Um arquivo escolhido para a próxima mensagem (4.3, FC-401, ANX-01; K `FilaAnexos`): a faixa
@@ -452,29 +455,44 @@ fn chave_das_respostas(postagem: &Mensagem) -> Option<ChaveDasRespostas> {
 }
 
 /// O que vai para a fila de envio: o texto, os arquivos da faixa (4.3) e, na resposta de
-/// postagem, a postagem.
+/// postagem, a postagem. Com `legenda_depois` (a foto da câmera, 4.24), o texto vai depois dos
+/// arquivos.
 #[derive(Debug)]
 struct ParaEnviar {
     texto: String,
     postagem_id: Option<i64>,
     anexos: Vec<AnexoLocal>,
+    legenda_depois: bool,
 }
 
-/// O caminho de uma gravação de voz até a fila de envio do chat (4.9; K `ControleGravacao.enviar`,
-/// W `enviarMensagemComConteudos('', [gravação])`): vale fora da tela (a gravação é juntada no
-/// `spawn_blocking`). Clonar é barato.
+/// O caminho de uma captura (a gravação de voz da 4.9, a foto da câmera da 4.24) até a fila de
+/// envio do chat (K `ControleGravacao.enviar`; W `enviarMensagemComConteudos('', [gravação])` e
+/// `onEnviarCamera`): vale fora da tela (a gravação é juntada no `spawn_blocking`). Clonar é
+/// barato.
 #[derive(Clone)]
-pub struct EnviadorDeGravacoes {
+pub struct EnviadorDeCapturas {
     envios: Option<mpsc::UnboundedSender<ParaEnviar>>,
     controle: Arc<Estado<Controle>>,
     eventos: Arc<Eventos<EventoDoChat>>,
 }
 
-impl EnviadorDeGravacoes {
+impl EnviadorDeCapturas {
     /// A gravação vai sozinha numa mensagem, sem o texto do campo nem os arquivos da faixa (o botão
     /// só aparece com o campo vazio, como no web). Com a faixa "Respondendo à postagem de …"
     /// (3.18), vai como resposta dela, e a faixa sai (o web tira a `postagemRespondendo`).
     pub fn enviar(&self, gravacao: AnexoLocal) {
+        self.por_na_fila(gravacao, String::new());
+    }
+
+    /// A foto da câmera com a `legenda` (4.24, ENV-21; W `onEnviarCamera`, o `[arquivo, legenda]`):
+    /// a foto primeiro e a legenda (aparada; vazia, só a foto) depois, numa mensagem só, sem o
+    /// texto do campo nem os arquivos da faixa. Com a faixa "Respondendo à postagem de …", vai como
+    /// resposta dela, e a faixa sai, como a gravação.
+    pub fn enviar_com_legenda(&self, foto: AnexoLocal, legenda: &str) {
+        self.por_na_fila(foto, legenda.trim().to_owned());
+    }
+
+    fn por_na_fila(&self, anexo: AnexoLocal, legenda: String) {
         let mut postagem_id = None;
         if self.controle.atual().respondendo.is_some() {
             self.controle
@@ -483,9 +501,10 @@ impl EnviadorDeGravacoes {
         if let Some(envios) = &self.envios {
             // Fechado, o chat já foi: não há a quem mandar.
             let _ = envios.send(ParaEnviar {
-                texto: String::new(),
+                texto: legenda,
                 postagem_id,
-                anexos: vec![gravacao],
+                anexos: vec![anexo],
+                legenda_depois: true,
             });
         }
     }
@@ -1478,13 +1497,15 @@ impl ChatViewModel {
                 texto,
                 postagem_id,
                 anexos,
+                legenda_depois: false,
             });
         }
     }
 
-    /// O caminho das gravações de voz deste chat até a fila de envio (4.9).
-    pub fn enviador_de_gravacoes(&self) -> EnviadorDeGravacoes {
-        EnviadorDeGravacoes {
+    /// O caminho das gravações de voz (4.9) e das fotos da câmera (4.24) deste chat até a fila de
+    /// envio.
+    pub fn enviador_de_capturas(&self) -> EnviadorDeCapturas {
+        EnviadorDeCapturas {
             envios: self.envios.clone(),
             controle: Arc::clone(&self.controle),
             eventos: Arc::clone(&self.eventos),
@@ -1756,9 +1777,11 @@ async fn por_na_fila(
         texto,
         postagem_id,
         anexos,
+        legenda_depois,
     }) = textos.recv().await
     {
         let posta = match postagem_id {
+            _ if legenda_depois => envio.enviar_com_legenda(conversa_id, postagem_id, anexos, &texto).await,
             Some(postagem_id) => {
                 envio
                     .responder_postagem_com_anexos(conversa_id, postagem_id, &texto, anexos)
@@ -1971,6 +1994,7 @@ async fn juntar(
             anexos,
             pode_anexar: permissoes.algum_anexo(),
             pode_gravar: permissoes.pode(codigo::AUDIO),
+            pode_fotografar: permissoes.pode(codigo::IMAGEM),
         });
         let mudou = tokio::select! {
             r = f.conversas.changed() => r,

@@ -19,6 +19,9 @@ aylis-media = { path = "../../app/.aylis/sdk/crates/aylis-media", default-featur
 # A `FonteOpus` (o contorno da IR-07, protótipo P4): o WebM e o Ogg do symphonia e o Opus.
 symphonia.workspace = true
 unsafe-libopus.workspace = true
+# A foto da câmera (TODO 4.24): o `CameraView` do Aylis só grava PNG, e a foto sai em JPEG 92 como
+# no web (o contorno da IR-57).
+image = { workspace = true, features = ["png", "jpeg"] }
 tracing.workspace = true
 
 [dev-dependencies]

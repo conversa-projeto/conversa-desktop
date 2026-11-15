@@ -32,7 +32,7 @@ use conversa_midia::{
 use conversa_modelo::audio::BARRAS_ONDA;
 use tokio::task::AbortHandle;
 
-use super::EnviadorDeGravacoes;
+use super::EnviadorDeCapturas;
 
 /// Segurar o "Gravar áudio" pelo menos isto (em segundos) e soltar envia (o `HOLD_THRESHOLD_MS`
 /// do web e o `SEGURAR_MS` do Kotlin).
@@ -164,7 +164,7 @@ pub(crate) fn config(ui: &mut Ui) -> ConfigDaGravacao {
 pub struct ControleGravacao {
     nucleo: Nucleo,
     conversa_id: i64,
-    enviador: EnviadorDeGravacoes,
+    enviador: EnviadorDeCapturas,
     gravador: GravadorAudio,
     pasta_das_gravacoes: PathBuf,
     intervalo_do_aviso: Duration,
@@ -183,7 +183,7 @@ pub struct ControleGravacao {
 }
 
 impl ControleGravacao {
-    pub fn novo(nucleo: Nucleo, conversa_id: i64, enviador: EnviadorDeGravacoes, config: ConfigDaGravacao) -> Self {
+    pub fn novo(nucleo: Nucleo, conversa_id: i64, enviador: EnviadorDeCapturas, config: ConfigDaGravacao) -> Self {
         Self {
             nucleo,
             conversa_id,

@@ -266,9 +266,29 @@ impl FrmChat {
         }
     }
 
-    /// "Anexar" (4.3, FC-401, ANX-01): o diálogo do sistema, com vários arquivos de uma vez.
+    /// "Anexar" (4.3, FC-401, ANX-01; o "+" da 4.24): o menu com "Arquivo" e "Câmera" ou, sem a
+    /// câmera, direto o diálogo do sistema, com vários arquivos de uma vez.
     pub fn btnAnexar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        let pode_fotografar = self
+            .data
+            .tela
+            .as_ref()
+            .is_some_and(|tela| tela.vm.estado().borrow().pode_fotografar);
+        if let Some(c) = FrmChat::components_of(ui, self.form.id) {
+            ligacao::abrir_o_mais(ui, &c, pode_fotografar);
+        }
+    }
+
+    /// "+" › "Arquivo" (4.3): o diálogo do sistema.
+    pub fn mniArquivo_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         aylis::controls::OpenDialog::execute(ui, self.dlgAnexos.id);
+    }
+
+    /// "+" › "Câmera" (4.24, FC-426): a câmera abre e liga (a ação explícita).
+    pub fn mniCamera_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            ligacao::abrir_a_camera(ui, &tela.vm);
+        }
     }
 
     /// "Gravar áudio" pelo teclado (4.9): a gravação começa já travada, com a barra. O clique do

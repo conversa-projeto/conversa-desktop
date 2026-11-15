@@ -290,6 +290,56 @@ async fn a_mensagem_com_arquivos_mostra_os_locais_sobe_e_vai_na_ordem() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_legenda_da_camera_vai_depois_da_foto() {
+    let servidor = Servidor::subir().await;
+    let banco = Arc::new(Banco::em_memoria().expect("banco"));
+    let nucleo = montar(&servidor, Arc::clone(&banco)).await;
+    let observacao = nucleo.mensagens().expect("com banco").observar(CONVERSA);
+    let mut lista = observacao.assinar();
+    let envio = nucleo.envio().expect("com banco");
+    let pasta = tempfile::tempdir().expect("pasta temporária");
+    let (foto, anexo_foto) = arquivo(pasta.path(), "foto-1.jpg", PNG);
+
+    // A foto e a legenda (4.24): o arquivo primeiro, o texto depois, na otimista e no PUT.
+    let id_local = envio
+        .enviar_com_legenda(CONVERSA, None, vec![anexo_foto], " olha isso ")
+        .await
+        .expect("na fila");
+    let antes = esperar(&mut lista, |l| l.iter().any(|m| m.id == id_local)).await;
+    let otimista = antes.iter().find(|m| m.id == id_local).expect("a otimista");
+    assert_eq!(
+        conteudos(otimista),
+        vec![
+            (1, TipoConteudo::Imagem, format!("local:{}", foto.display())),
+            (2, TipoConteudo::Texto, "olha isso".into()),
+        ]
+    );
+    let id_foto = resumir(&foto).expect("resumo").0;
+    esperar(&mut lista, |l| l.iter().any(|m| m.id == PRIMEIRO_ID)).await;
+    assert_eq!(
+        servidor.mensagens(),
+        vec![json!({"conversa_id": CONVERSA, "conteudos": [
+            {"ordem": 1, "tipo": 2, "conteudo": id_foto},
+            {"ordem": 2, "tipo": 1, "conteudo": "olha isso"},
+        ]})]
+    );
+
+    // Sem legenda, só a foto.
+    let (_, outra) = arquivo(pasta.path(), "foto-2.jpg", b"\x89PNG\r\n\x1a\n outra");
+    let segunda = envio
+        .enviar_com_legenda(CONVERSA, None, vec![outra], "  ")
+        .await
+        .expect("na fila");
+    let depois = esperar(&mut lista, |l| l.iter().any(|m| m.id == segunda)).await;
+    let so_a_foto = depois.iter().find(|m| m.id == segunda).expect("a otimista");
+    assert_eq!(so_a_foto.conteudos.len(), 1);
+    assert_eq!(
+        (so_a_foto.conteudos[0].ordem, so_a_foto.conteudos[0].tipo),
+        (1, TipoConteudo::Imagem)
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn o_arquivo_que_sumiu_derruba_a_mensagem_inteira() {
     let servidor = Servidor::subir().await;
     let banco = Arc::new(Banco::em_memoria().expect("banco"));

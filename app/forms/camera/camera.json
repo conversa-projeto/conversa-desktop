@@ -1,0 +1,200 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmCamera",
+    "width": 800,
+    "height": 600,
+    "fill": "fundo_camera",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytTopoCamera",
+        "height": 52,
+        "align": "top",
+        "padding": [16, 10, 12, 10],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFecharCamera",
+            "text": "",
+            "icon": "close",
+            "icon_size": 20,
+            "hint": "Fechar",
+            "width": 32,
+            "align": "right",
+            "style": "visualizador",
+            "on_click": "btnFecharCamera_click"
+          },
+          {
+            "class": "Label",
+            "name": "lblTituloCamera",
+            "text": "Câmera",
+            "align": "client",
+            "v_align": "center",
+            "font_size": 14,
+            "font_weight": "medium",
+            "text_color": "sobre_primaria",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Layout",
+        "name": "lytAoVivo",
+        "align": "client",
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblDicaCamera",
+            "text": "Clique para tirar uma foto",
+            "height": 32,
+            "align": "bottom",
+            "h_align": "center",
+            "v_align": "leading",
+            "font_size": 12,
+            "text_color": "sobre_primaria",
+            "opacity": 0.6,
+            "hit_test": false
+          },
+          {
+            "class": "Layout",
+            "name": "lytObturador",
+            "height": 104,
+            "align": "bottom",
+            "padding": [24, 20, 24, 20],
+            "children": [
+              {
+                "class": "Layout",
+                "name": "lytAntesDoObturador",
+                "width": 44,
+                "align": "left",
+                "hit_test": false
+              },
+              {
+                "class": "Layout",
+                "name": "lytDepoisDoObturador",
+                "width": 44,
+                "align": "right",
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnTrocarCamera",
+                    "text": "",
+                    "icon": "material:cameraswitch",
+                    "icon_size": 24,
+                    "hint": "Trocar de câmera",
+                    "width": 44,
+                    "height": 44,
+                    "align": "center",
+                    "style": "visualizador",
+                    "visible": false,
+                    "on_click": "btnTrocarCamera_click"
+                  }
+                ]
+              },
+              {
+                "class": "Button",
+                "name": "btnTirarFoto",
+                "text": "",
+                "hint": "Clique para tirar uma foto",
+                "width": 64,
+                "height": 64,
+                "align": "center",
+                "style": "obturador",
+                "enabled": false,
+                "on_click": "btnTirarFoto_click"
+              }
+            ]
+          },
+          {
+            "class": "Label",
+            "name": "lblErroCamera",
+            "text": "",
+            "align": "client",
+            "margins": [16, 0, 16, 0],
+            "h_align": "center",
+            "v_align": "center",
+            "wrap": true,
+            "font_size": 14,
+            "text_color": "sobre_primaria",
+            "visible": false,
+            "hit_test": false
+          },
+          {
+            "class": "CameraView",
+            "name": "camVisor",
+            "align": "client",
+            "margins": [16, 0, 16, 0],
+            "mirror": true,
+            "fit": "contain",
+            "radius": 8,
+            "fill": "fundo_camera",
+            "on_ready": "camVisor_ready",
+            "on_error": "camVisor_error"
+          }
+        ]
+      },
+      {
+        "class": "Layout",
+        "name": "lytPrevia",
+        "align": "client",
+        "visible": false,
+        "children": [
+          {
+            "class": "Layout",
+            "name": "lytBarraPrevia",
+            "height": 72,
+            "align": "bottom",
+            "padding": [16, 16, 16, 16],
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnRefazer",
+                "text": "Refazer",
+                "width": 80,
+                "align": "left",
+                "font_size": 14,
+                "style": "visualizador",
+                "on_click": "btnRefazer_click"
+              },
+              {
+                "class": "Button",
+                "name": "btnEnviarFoto",
+                "text": "",
+                "icon": "send",
+                "icon_size": 18,
+                "hint": "Enviar",
+                "width": 40,
+                "align": "right",
+                "style": "enviar_da_camera",
+                "on_click": "btnEnviarFoto_click"
+              },
+              {
+                "class": "Edit",
+                "name": "edtLegenda",
+                "placeholder": "Adicione uma legenda...",
+                "align": "client",
+                "margins": [8, 0, 8, 0],
+                "font_size": 14,
+                "style": "legenda_da_camera",
+                "border": false,
+                "on_key_down": "edtLegenda_key_down"
+              }
+            ]
+          },
+          {
+            "class": "Image",
+            "name": "imgPrevia",
+            "align": "client",
+            "margins": [16, 0, 16, 0],
+            "fit": "contain",
+            "radius": 8,
+            "hit_test": false
+          }
+        ]
+      }
+    ]
+  }
+}

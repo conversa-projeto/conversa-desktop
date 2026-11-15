@@ -22,6 +22,10 @@ pub use gravador::{
 };
 pub use gravador_falso::{MicrofoneFalso, TAXA_DO_MICROFONE_FALSO};
 
+// A foto da câmera (TODO 4.24): o quadro em PNG do `CameraView` vira o JPEG do envio (IR-57).
+mod camera;
+pub use camera::{EXTENSAO_DA_FOTO, MIME_DA_FOTO, QUALIDADE_DA_FOTO, foto_em_jpeg};
+
 #[cfg(test)]
 mod regras {
     include!("../../regras-de-dependencia.rs");

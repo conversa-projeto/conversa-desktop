@@ -48,7 +48,7 @@ pub(crate) fn preparar(
     let g = FrmGravacao::create_in(ui, c.lytBarraCampo.id)?;
     g.form.set_align(ui, "top");
     g.form.set_visible(ui, false);
-    let controle = ControleGravacao::novo(nucleo.clone(), vm.conversa_id(), vm.enviador_de_gravacoes(), config(ui));
+    let controle = ControleGravacao::novo(nucleo.clone(), vm.conversa_id(), vm.enviador_de_capturas(), config(ui));
     ui.with_form::<FrmGravacao>(g.form.id, move |frm, _| {
         frm.data.controle = Some(controle);
     });

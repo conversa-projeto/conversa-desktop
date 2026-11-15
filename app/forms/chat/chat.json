@@ -20,6 +20,26 @@
         "title": "Salvar como"
       },
       {
+        "class": "PopupMenu",
+        "name": "pmnMais",
+        "children": [
+          {
+            "class": "MenuItem",
+            "name": "mniArquivo",
+            "text": "Arquivo",
+            "icon": "material:draft",
+            "on_click": "mniArquivo_click"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniCamera",
+            "text": "Câmera",
+            "icon": "material:photo_camera",
+            "on_click": "mniCamera_click"
+          }
+        ]
+      },
+      {
         "class": "Panel",
         "name": "pnlCabecalho",
         "height": 56,

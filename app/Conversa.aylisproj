@@ -99,6 +99,11 @@
       "name": "frmGravacao",
       "file": "forms/chat/gravacao.json",
       "auto_create": false
+    },
+    {
+      "name": "frmCamera",
+      "file": "forms/camera/camera.json",
+      "auto_create": false
     }
   ],
   "theme": "themes/conversa-claro.json",
@@ -280,6 +285,7 @@
     },
     "overlay_modal": "#00000064",
     "fundo_visualizador_midia": "#000000C8",
+    "fundo_camera": "#000000",
     "online": "#43A047",
     "ausente": "#FFB300",
     "presence_away": "ausente",

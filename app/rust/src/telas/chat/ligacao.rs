@@ -47,7 +47,7 @@ use crate::generated::{
     Button, FrmChat, FrmChatComponents, FrmPrincipal, Icon, Label, Layout, Markdown, Panel, ProgressBar,
 };
 use crate::telas::Ponte;
-use crate::telas::{self, conversas, dados_do_grupo, pastas};
+use crate::telas::{self, camera, conversas, dados_do_grupo, pastas};
 
 /// A bolha ocupa até esta fração da largura da linha (como o web).
 pub(crate) const LARGURA_DA_BOLHA: f32 = 0.75;
@@ -145,6 +145,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     if let Err(erro) = barra_de_gravacao::preparar(ui, &c, &vm, nucleo) {
         tracing::warn!(%erro, "a barra da gravação não entrou: o chat abre sem gravar");
     }
+    // As câmeras ligadas, para o "Câmera" do "+" (4.24), sem abrir nenhuma.
+    camera::ligacao::conferir_as_cameras(ui, nucleo);
     let form = c.form.id;
     let mut ponte = Ponte::new(ui, form, nucleo.rt().clone());
     ponte.estado(vm.estado(), move |ui, estado| mostrar(ui, c, estado));
@@ -217,8 +219,10 @@ pub fn levar_a_tecla_ao_campo(ui: &mut Ui, janela: ComponentId, tecla: &KeyEvent
 }
 
 /// Fecha o chat aberto (o fim da sessão, a conversa que saiu da lista, outra conversa): volta o
-/// "Selecione uma conversa.", a lista desmarca a linha e o áudio da conversa para (4.8, ANX-10).
+/// "Selecione uma conversa.", a lista desmarca a linha, o áudio da conversa para (4.8, ANX-10) e
+/// a câmera aberta por ele fecha, desligada (4.24).
 pub fn fechar(ui: &mut Ui) {
+    camera::ligacao::fechar(ui);
     if let Some((form, conversa_id)) = ui.extension::<ChatAberto>().0.take() {
         audio::parar_se_for_da_conversa(ui, conversa_id);
         if ui.contains(form) {
@@ -415,6 +419,39 @@ pub fn icone_do_anexo(anexo: &AnexoLocal) -> &'static str {
         _ if anexo.eh_video() => "material:play_circle",
         _ if anexo.extensao.eq_ignore_ascii_case("pdf") => "material:picture_as_pdf",
         _ => "material:draft",
+    }
+}
+
+/// O "Anexar" ("+") do campo (4.24; W `AnexoPopup.vue`): o menu com "Arquivo" e "Câmera", acima
+/// do botão. O "Câmera" só aparece com a permissão de imagem e alguma câmera ligada; sem ele, o
+/// menu teria um item só, e o "+" abre direto o diálogo dos arquivos (4.3), como antes. Os outros
+/// itens do web (Código, Localização, Votação, Postagem, Confirmar leitura) entram com as linhas
+/// deles no `TODO.md`.
+pub(crate) fn abrir_o_mais(ui: &mut Ui, c: &FrmChatComponents, pode_fotografar: bool) {
+    let com_a_camera = camera::mostra_a_camera(pode_fotografar, camera::ligacao::cameras_conhecidas(ui).len());
+    if !com_a_camera {
+        aylis::controls::OpenDialog::execute(ui, c.dlgAnexos.id);
+        return;
+    }
+    c.mniCamera.set_visible(ui, true);
+    // No canto de cima do botão: o menu abre para cima, porque o campo fica no pé da janela.
+    let canto = ui
+        .absolute_rect(c.btnAnexar.id)
+        .map_or(PointF::ZERO, |r| PointF::new(r.x, r.y));
+    aylis::controls::PopupMenu::popup(ui, c.pmnMais.id, canto);
+}
+
+/// O "Câmera" do "+": a câmera abre por cima da janela, ligada, e a foto vai por este chat. A
+/// permissão é conferida de novo (pode ter mudado com o menu aberto).
+pub(crate) fn abrir_a_camera(ui: &mut Ui, vm: &ChatViewModel) {
+    if !vm.estado().borrow().pode_fotografar {
+        return;
+    }
+    let Some(nucleo) = telas::nucleo(ui) else {
+        return;
+    };
+    if let Err(erro) = camera::ligacao::abrir(ui, &nucleo, vm.enviador_de_capturas()) {
+        tracing::warn!(%erro, "a câmera não abriu");
     }
 }
 

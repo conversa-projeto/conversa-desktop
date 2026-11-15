@@ -453,6 +453,35 @@
       "pressed": { "fill": "sobre_primaria/25" },
       "disabled": { "opacity": 0.4 }
     },
+    "Button.obturador": {
+      "fill": "sobre_primaria",
+      "text": "sobre_primaria",
+      "border": ["sobre_primaria/40", 4],
+      "radius": 32,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "sobre_primaria/85" },
+      "pressed": { "fill": "sobre_primaria/70" },
+      "disabled": { "opacity": 0.4 }
+    },
+    "Button.enviar_da_camera": {
+      "fill": "primaria",
+      "text": "sobre_primaria",
+      "border": ["transparent", 0],
+      "radius": 20,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "primaria/85" },
+      "pressed": { "fill": "primaria/70" }
+    },
+    "Edit.legenda_da_camera": {
+      "fill": "sobre_primaria/15",
+      "text": "sobre_primaria",
+      "border": ["transparent", 0],
+      "radius": 20,
+      "padding": [16, 0, 16, 0],
+      "focused": { "fill": "sobre_primaria/20", "border": ["transparent", 0] }
+    },
     "Panel.divisor_visualizador": {
       "fill": "sobre_primaria/20",
       "border": ["transparent", 0],

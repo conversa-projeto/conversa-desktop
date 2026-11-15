@@ -6,6 +6,9 @@ pub struct FrmChat {
     pub form: Form,
     pub dlgAnexos: OpenDialog,
     pub dlgSalvarComo: SaveDialog,
+    pub pmnMais: PopupMenu,
+    pub mniArquivo: MenuItem,
+    pub mniCamera: MenuItem,
     pub pnlCabecalho: Panel,
     pub btnPesquisar: Button,
     pub btnPastas: Button,
@@ -270,6 +273,9 @@ pub struct FrmChatComponents {
     pub form: Form,
     pub dlgAnexos: OpenDialog,
     pub dlgSalvarComo: SaveDialog,
+    pub pmnMais: PopupMenu,
+    pub mniArquivo: MenuItem,
+    pub mniCamera: MenuItem,
     pub pnlCabecalho: Panel,
     pub btnPesquisar: Button,
     pub btnPastas: Button,
@@ -542,6 +548,9 @@ impl FrmChat {
             form: Form { id: root },
             dlgAnexos: OpenDialog { id: handles::resolve(ui, root, "dlgAnexos", "OpenDialog", &mut problems) },
             dlgSalvarComo: SaveDialog { id: handles::resolve(ui, root, "dlgSalvarComo", "SaveDialog", &mut problems) },
+            pmnMais: PopupMenu { id: handles::resolve(ui, root, "pmnMais", "PopupMenu", &mut problems) },
+            mniArquivo: MenuItem { id: handles::resolve(ui, root, "mniArquivo", "MenuItem", &mut problems) },
+            mniCamera: MenuItem { id: handles::resolve(ui, root, "mniCamera", "MenuItem", &mut problems) },
             pnlCabecalho: Panel { id: handles::resolve(ui, root, "pnlCabecalho", "Panel", &mut problems) },
             btnPesquisar: Button { id: handles::resolve(ui, root, "btnPesquisar", "Button", &mut problems) },
             btnPastas: Button { id: handles::resolve(ui, root, "btnPastas", "Button", &mut problems) },
@@ -805,6 +814,9 @@ impl FrmChat {
             form: instance.form,
             dlgAnexos: instance.dlgAnexos,
             dlgSalvarComo: instance.dlgSalvarComo,
+            pmnMais: instance.pmnMais,
+            mniArquivo: instance.mniArquivo,
+            mniCamera: instance.mniCamera,
             pnlCabecalho: instance.pnlCabecalho,
             btnPesquisar: instance.btnPesquisar,
             btnPastas: instance.btnPastas,
@@ -1449,6 +1461,20 @@ impl FrmChat {
         self.find_memo(ui.name(sender)?)
     }
 
+    /// O MenuItem deste form com o nome (`None` se não há um MenuItem com ele).
+    pub fn find_menu_item(&self, name: &str) -> Option<MenuItem> {
+        match name {
+            "mniArquivo" => Some(self.mniArquivo),
+            "mniCamera" => Some(self.mniCamera),
+            _ => None,
+        }
+    }
+
+    /// O MenuItem que disparou o evento (`None` se o `sender` não é um MenuItem deste form).
+    pub fn sender_as_menu_item(&self, ui: &Ui, sender: ComponentId) -> Option<MenuItem> {
+        self.find_menu_item(ui.name(sender)?)
+    }
+
     /// O OpenDialog deste form com o nome (`None` se não há um OpenDialog com ele).
     pub fn find_open_dialog(&self, name: &str) -> Option<OpenDialog> {
         match name {
@@ -1516,6 +1542,19 @@ impl FrmChat {
     /// O Panel que disparou o evento (`None` se o `sender` não é um Panel deste form).
     pub fn sender_as_panel(&self, ui: &Ui, sender: ComponentId) -> Option<Panel> {
         self.find_panel(ui.name(sender)?)
+    }
+
+    /// O PopupMenu deste form com o nome (`None` se não há um PopupMenu com ele).
+    pub fn find_popup_menu(&self, name: &str) -> Option<PopupMenu> {
+        match name {
+            "pmnMais" => Some(self.pmnMais),
+            _ => None,
+        }
+    }
+
+    /// O PopupMenu que disparou o evento (`None` se o `sender` não é um PopupMenu deste form).
+    pub fn sender_as_popup_menu(&self, ui: &Ui, sender: ComponentId) -> Option<PopupMenu> {
+        self.find_popup_menu(ui.name(sender)?)
     }
 
     /// O ProgressBar deste form com o nome (`None` se não há um ProgressBar com ele).
