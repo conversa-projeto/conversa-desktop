@@ -8,7 +8,7 @@
   - IR-04, IR-07, IR-08, IR-11 e IR-12 (os contornos em uso);
   - doc 05 ("Desktop hoje" da F3) e doc 07 §7 (entrega da F3).
 - **Branch:** `lote/2026-11-15-r4-c` (lote C da rodada 4; o quarto agente junta na `iron`)
-- **Commits:** (a correção do áudio, os testes, o doc 05 e este registro); as marcas no `TODO.md` e este campo no seguinte
+- **Commits:** `166465f` (a correção do áudio, os testes, o doc 05 e este registro); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 A Etapa 4 (anexos e mídia, a F3 do doc 07) termina com as rodadas 2, 3 e 4. A 4.26 pede o fecho: a segurança da etapa com o teste de cada ponto, a acessibilidade, a cobertura, o doc 05 e a entrega da F3. O pedido desta rodada juntou no mesmo bloco as duas linhas da 4.1 que não são trabalho no Aylis: conferir o espaço no C: e conferir, para cada IR da etapa sem commit no Aylis, o contorno em uso.
