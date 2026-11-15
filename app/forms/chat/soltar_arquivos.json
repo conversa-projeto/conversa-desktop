@@ -1,0 +1,67 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmSoltarArquivos",
+    "width": 640,
+    "height": 600,
+    "fill": "primaria/20",
+    "children": [
+      {
+        "class": "Panel",
+        "name": "pnlCartaoSoltar",
+        "width": 360,
+        "height": 188,
+        "align": "center",
+        "padding": [32, 32, 32, 32],
+        "style": "camada_soltar",
+        "hit_test": false,
+        "children": [
+          {
+            "class": "Layout",
+            "name": "lytIconeSoltar",
+            "height": 80,
+            "align": "top",
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlIconeSoltar",
+                "width": 80,
+                "height": 80,
+                "align": "center",
+                "padding": [16, 16, 16, 16],
+                "style": "icone_soltar",
+                "hit_test": false,
+                "children": [
+                  {
+                    "class": "Icon",
+                    "name": "icoSoltar",
+                    "icon": "material:cloud_upload",
+                    "align": "client",
+                    "color": "primaria",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "Label",
+            "name": "lblSoltar",
+            "text": "Solte para enviar o arquivo",
+            "align": "top",
+            "height": 28,
+            "margins": [0, 16, 0, 0],
+            "h_align": "center",
+            "v_align": "center",
+            "font_size": 20,
+            "font_weight": "semibold",
+            "text_color": "texto_titulo",
+            "hit_test": false
+          }
+        ]
+      }
+    ]
+  }
+}

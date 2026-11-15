@@ -17,8 +17,9 @@ use std::fmt;
 /// O tamanho do identificador: o SHA-256 em hexadecimal.
 pub const TAMANHO_DO_IDENTIFICADOR: usize = 64;
 
-/// O maior anexo que o servidor aceita (1 GiB, doc 01 §8.2): o download que passa disso não é um
-/// anexo do Conversa.
+/// O maior anexo que o servidor aceita (1 GiB, doc 01 §8.2; acima, o `PUT /anexo` dá 400 "Arquivo
+/// muito grande!"). O limite único do app: o envio recusa antes de ler o arquivo (4.2), a faixa do
+/// campo deixa de fora (4.3), e o download que passa disso não é um anexo do Conversa (4.5).
 pub const TAMANHO_MAXIMO_DO_ANEXO: u64 = 1024 * 1024 * 1024;
 
 /// O nome de quando o do servidor não sobra nada.
@@ -164,6 +165,12 @@ mod testes {
     use super::*;
 
     const VALIDO: &str = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
+
+    #[test]
+    fn o_maior_anexo_e_o_do_servidor() {
+        // O `TAMANHO_MAXIMO` do `src/anexos.ts` do servidor: 1 GiB, não 1 GB.
+        assert_eq!(TAMANHO_MAXIMO_DO_ANEXO, 1_073_741_824);
+    }
 
     #[test]
     fn so_o_sha256_em_hexadecimal_minusculo_e_aceito() {

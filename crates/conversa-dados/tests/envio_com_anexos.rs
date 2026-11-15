@@ -427,3 +427,125 @@ async fn a_resposta_de_postagem_leva_os_arquivos_depois_do_texto_e_fica_embaixo_
     assert_eq!(servidor.falsos.envios(), 2);
     esperar_que("a fila vazia", || banco.envios_pendentes().expect("fila").is_empty()).await;
 }
+
+/// O fecho da Etapa 3 (TODO 3.24, registro `2026-11-15-07`): a conta sai com um arquivo subindo,
+/// e outra entra e manda uma mensagem, que pega a mesma id local (o banco vazio recomeça do -1).
+/// Quando o arquivo da conta que saiu termina de subir, nada dela grava na fila da outra (o
+/// identificador do arquivo, a tentativa, o "falhou"), a mensagem dela não vai com o token da outra,
+/// e a da outra sai como foi escrita.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_conta_que_sai_com_o_arquivo_subindo_nao_mexe_na_fila_da_seguinte() {
+    let servidor = Servidor::subir().await;
+    let banco = Arc::new(Banco::em_memoria().expect("banco"));
+    let pasta = tempfile::tempdir().expect("pasta temporária");
+    let (_, anexo) = arquivo(pasta.path(), "da-ana.bin", &[7u8; 90_000]);
+    // O `PUT /anexo` do arquivo demora: a conta sai enquanto ele sobe.
+    servidor.http.despachar({
+        let falsos = servidor.falsos.clone();
+        let mensagens = Arc::clone(&servidor.mensagens);
+        move |r| {
+            if r.metodo == "PUT" && r.caminho() == "/api/anexo" {
+                return falsos
+                    .responder(r)
+                    .map(|resposta| resposta.com_atraso(Duration::from_millis(800)));
+            }
+            if let Some(resposta) = falsos.responder(r) {
+                return Some(resposta);
+            }
+            match (r.metodo.as_str(), r.caminho()) {
+                ("PUT", "/api/mensagem") => {
+                    let corpo: Value = serde_json::from_str(r.corpo_texto().unwrap_or_default()).expect("JSON");
+                    let mut mensagens = mensagens.lock().expect("mensagens");
+                    mensagens.push(corpo);
+                    let id = PRIMEIRO_ID + mensagens.len() as i64 - 1;
+                    Some(RespostaFalsa::json(
+                        200,
+                        &json!({"id": id, "usuario_id": 8, "conversa_id": CONVERSA,
+                            "inserida": "2026-11-14T10:00:01.000Z", "visivel_em": null})
+                        .to_string(),
+                    ))
+                }
+                ("GET", "/api/mensagens") | ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, "[]")),
+                _ => None,
+            }
+        }
+    });
+    let nucleo = montar(&servidor, Arc::clone(&banco)).await;
+    let envio = nucleo.envio().expect("com banco");
+    let da_ana = envio
+        .enviar_com_anexos(CONVERSA, "a mensagem da Ana", vec![anexo])
+        .await
+        .expect("na fila");
+    esperar_que("o arquivo da Ana subindo", || {
+        !servidor.http.recebidas_em("PUT", "/api/anexo").is_empty()
+    })
+    .await;
+
+    // A Ana sai, e a barra do arquivo dela some na hora (ele ainda sobe), e não volta: o Bruno
+    // entra e escreve na mesma conversa, com a mesma id local.
+    nucleo.sair_da_conta().await;
+    assert!(
+        envio.progresso().borrow().is_empty(),
+        "a barra da Ana sai com ela: {:?}",
+        envio.progresso().borrow()
+    );
+    let barra_depois = Arc::new(Mutex::new(Vec::new()));
+    let vigia = tokio::spawn({
+        let mut progresso = envio.progresso();
+        let barra_depois = Arc::clone(&barra_depois);
+        async move {
+            while progresso.changed().await.is_ok() {
+                let agora = progresso.borrow_and_update().clone();
+                if !agora.is_empty() {
+                    barra_depois.lock().expect("a barra").push(agora);
+                }
+            }
+        }
+    });
+    nucleo
+        .sessao()
+        .salvar(Sessao {
+            token: Segredo::new("tok-8".to_string()),
+            usuario_id: 8,
+            nome: "Bruno Lima".into(),
+            ..sessao()
+        })
+        .await;
+    let mut usuario = nucleo.usuario();
+    tokio::time::timeout(PRAZO, usuario.wait_for(|u| *u == Some(8)))
+        .await
+        .expect("o Bruno na sessão")
+        .expect("o estado existe");
+    let do_bruno = envio
+        .enviar_texto(CONVERSA, "a mensagem do Bruno")
+        .await
+        .expect("na fila");
+    assert_eq!(do_bruno, da_ana, "o banco vazio recomeça as ids locais");
+
+    // O arquivo da Ana termina de subir; só a do Bruno vai, como ele escreveu.
+    esperar_que("a mensagem do Bruno foi", || !servidor.mensagens().is_empty()).await;
+    esperar_que("a fila vazia", || banco.envios_pendentes().expect("fila").is_empty()).await;
+    assert_eq!(
+        servidor.mensagens(),
+        vec![json!({"conversa_id": CONVERSA, "conteudos": [
+            {"ordem": 1, "tipo": 1, "conteudo": "a mensagem do Bruno"},
+        ]})],
+        "nada da Ana foi com o token do Bruno"
+    );
+    let real = banco
+        .mensagem(PRIMEIRO_ID)
+        .expect("lê")
+        .expect("a do Bruno, com o id real");
+    assert_eq!(
+        real.conteudos.iter().map(|c| c.conteudo.as_str()).collect::<Vec<_>>(),
+        ["a mensagem do Bruno"]
+    );
+    assert!(!real.mensagem.falhou);
+    vigia.abort();
+    assert!(envio.progresso().borrow().is_empty(), "a barra do arquivo da Ana sumiu");
+    assert_eq!(
+        *barra_depois.lock().expect("a barra"),
+        Vec::<std::collections::BTreeMap<i64, f32>>::new(),
+        "a barra do arquivo da Ana não aparece na mensagem do Bruno"
+    );
+}

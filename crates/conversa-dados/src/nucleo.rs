@@ -300,7 +300,9 @@ impl Nucleo {
             .banco
             .clone()
             .map(|banco| MensagensRepositorio::new(rt.clone(), api.clone(), banco));
-        let anexos = AnexosRepositorio::new(api.clone());
+        let downloads = DownloadsRepositorio::new(api.clone(), config.cache_de_anexos.clone(), Arc::clone(&relogio));
+        // O envio entrega aos downloads a URL de leitura do que já estava pronto no servidor.
+        let anexos = AnexosRepositorio::new(api.clone(), downloads.clone());
         let envio = config.banco.clone().map(|banco| {
             EnvioMensagens::new(
                 api.clone(),
@@ -333,7 +335,6 @@ impl Nucleo {
             sincronizacao.enviar_a_minha_presenca(&uso);
         }
         let recarga = RecargaDaLista::new(rt.clone(), conversas.clone(), sessao.clone(), config.recarga);
-        let downloads = DownloadsRepositorio::new(api.clone(), config.cache_de_anexos.clone(), Arc::clone(&relogio));
         let encerramento = Encerramento {
             sessao: sessao.clone(),
             tempo_real: tempo_real.clone(),
@@ -341,6 +342,7 @@ impl Nucleo {
             downloads: downloads.clone(),
             conversas: conversas.clone(),
             sincronizacao: sincronizacao.clone(),
+            envio: envio.clone(),
         };
         let vencimento = Arc::new(Estado::new(None));
         let mut tarefas = vec![

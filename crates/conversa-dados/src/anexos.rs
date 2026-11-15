@@ -7,10 +7,12 @@
 //! 1. o SHA-256 do arquivo, aos pedaços, fora do runtime (`spawn_blocking`): é o identificador, e o
 //!    mesmo arquivo de novo não sobe;
 //! 2. `PUT /anexo`: o novo volta com a URL assinada de envio (300 s); o que já existe volta sem o
-//!    `upload_status`, e o `GET /anexo/existe` diz se está pronto (1). Pendente (0) ou que falhou
-//!    (2): o confirmar (o objeto pode já estar lá) e, se não estiver, a URL de envio que ainda
-//!    vale desta sessão; sem ela, o servidor não dá outra (pegadinha 38, S51): pendente espera,
-//!    falhou desiste (o contrário do web, que reaproveita qualquer um: W3);
+//!    `upload_status` e com a URL de leitura (600 s), e o `GET /anexo/existe` diz se está pronto
+//!    (1). Pendente (0) ou que falhou (2): o confirmar (o objeto pode já estar lá) e, se não
+//!    estiver, a URL de envio que ainda vale desta sessão; sem ela, o servidor não dá outra
+//!    (pegadinha 38, S51): pendente espera, falhou desiste (o contrário do web, que reaproveita
+//!    qualquer um: W3). O que termina pronto entrega a de leitura ao [`DownloadsRepositorio`]
+//!    (4.5): a bolha recém-enviada não pede outra;
 //! 3. o `PUT` dos bytes na URL, sem o `Authorization`, lendo de novo o arquivo e conferindo o
 //!    SHA-256 antes do último pedaço: o arquivo que mudou no meio não chega inteiro ao MinIO. O 403
 //!    (a URL venceu) pede outra uma vez;
@@ -28,6 +30,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use conversa_modelo::UrlAssinada;
+use conversa_modelo::caminho_de_anexo::TAMANHO_MAXIMO_DO_ANEXO;
 use conversa_modelo::mensagem::TipoConteudo;
 use conversa_modelo::tipo_de_anexo::{
     LIMITE_DA_EXTENSAO, TAMANHO_DA_CABECA, TipoDoArquivo, classificar_arquivo, mime_do_envio,
@@ -37,6 +40,8 @@ use conversa_rede::dto::{AnexoExisteDto, IncluirAnexoRequisicao};
 use conversa_rede::{ConversaApi, ErroApi};
 use sha2::{Digest, Sha256};
 use tokio::sync::mpsc;
+
+use crate::downloads::DownloadsRepositorio;
 
 /// O máximo da coluna `nome` do anexo no servidor (`varchar(255)`, doc 01 §8.1).
 pub const LIMITE_DO_NOME: usize = 255;
@@ -122,10 +127,6 @@ pub fn nome_seguro(nome: &str) -> String {
     curto
 }
 
-/// O máximo do servidor (doc 01 §8.2): 1 GiB. Acima, o `PUT /anexo` dá 400 "Arquivo muito
-/// grande!"; o app recusa antes de ler o arquivo.
-pub const LIMITE_DO_ANEXO: u64 = 1024 * 1024 * 1024;
-
 /// O pedaço da leitura do arquivo (o SHA-256 e o envio). A memória do envio é uns poucos destes
 /// (o canal até o cliente HTTP guarda [`PEDACOS_NO_CANAL`]), qualquer que seja o tamanho.
 pub const PEDACO: usize = 64 * 1024;
@@ -165,7 +166,7 @@ pub struct AnexoEnviado {
 /// O anexo não foi.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ErroAnexo {
-    /// Mais de [`LIMITE_DO_ANEXO`].
+    /// Mais de [`TAMANHO_MAXIMO_DO_ANEXO`] (o servidor daria 400 "Arquivo muito grande!").
     MuitoGrande,
     /// O arquivo não se lê, sumiu ou mudou no meio do envio (o motivo técnico, sem o caminho).
     Arquivo(String),
@@ -223,6 +224,8 @@ pub struct AnexosRepositorio {
 
 struct InternoDosAnexos {
     api: ConversaApi,
+    /// Recebe a URL de leitura do que já estava pronto no servidor.
+    downloads: DownloadsRepositorio,
     /// Pelo identificador.
     urls_de_envio: Mutex<HashMap<String, UrlDeEnvio>>,
     /// Quantos envios estão no meio agora (fechar o app pergunta antes; 4.2).
@@ -273,10 +276,11 @@ impl Drop for EnvioAtivo<'_> {
 }
 
 impl AnexosRepositorio {
-    pub fn new(api: ConversaApi) -> Self {
+    pub fn new(api: ConversaApi, downloads: DownloadsRepositorio) -> Self {
         Self {
             interno: Arc::new(InternoDosAnexos {
                 api,
+                downloads,
                 urls_de_envio: Mutex::new(HashMap::new()),
                 ativos: AtomicUsize::new(0),
             }),
@@ -351,7 +355,7 @@ impl AnexosRepositorio {
         audio: Option<&DadosDoAudio>,
         progresso: ProgressoDoEnvio,
     ) -> Result<AnexoEnviado, ErroAnexo> {
-        if anexo.tamanho > LIMITE_DO_ANEXO {
+        if anexo.tamanho > TAMANHO_MAXIMO_DO_ANEXO {
             return Err(ErroAnexo::MuitoGrande);
         }
         let _ativo = EnvioAtivo::comecar(&self.interno.ativos);
@@ -361,7 +365,7 @@ impl AnexosRepositorio {
             .await
             .map_err(|erro| ErroAnexo::Arquivo(format!("a leitura parou: {erro}")))?
             .map_err(|erro| ErroAnexo::Arquivo(erro.to_string()))?;
-        if tamanho > LIMITE_DO_ANEXO {
+        if tamanho > TAMANHO_MAXIMO_DO_ANEXO {
             return Err(ErroAnexo::MuitoGrande);
         }
         let curto = &identificador[..12];
@@ -438,6 +442,8 @@ impl AnexosRepositorio {
 
     /// `PUT /anexo`: a URL de envio do novo, ou o que fazer com o que já existe.
     async fn pedir_a_url(&self, pedido: &IncluirAnexoRequisicao) -> Result<Destino, ErroAnexo> {
+        // A de antes do pedido: a URL de leitura que chegar depois do fim da sessão não fica.
+        let geracao = self.interno.downloads.geracao_das_urls();
         let resposta = self.interno.api.incluir_anexo(pedido).await.map_err(ErroAnexo::Api)?;
         if !resposta.existe {
             self.guardar_a_url(&pedido.identificador, resposta.id, resposta.upload_url.clone());
@@ -453,7 +459,18 @@ impl AnexosRepositorio {
             .anexo_existe(&pedido.identificador)
             .await
             .map_err(ErroAnexo::Api)?;
-        self.do_que_ja_existe(&pedido.identificador, resposta.id, &existe).await
+        let destino = self
+            .do_que_ja_existe(&pedido.identificador, resposta.id, &existe)
+            .await?;
+        if matches!(destino, Destino::Pronto(_)) {
+            // O arquivo está no armazenamento: a de leitura serve à bolha (≈ K `guardarUrl`
+            // depois do confirmar). O que recomeça a subida não a guarda: os 600 s dela correm
+            // enquanto sobe.
+            self.interno
+                .downloads
+                .guardar_url_pedida_em(&pedido.identificador, resposta.upload_url, geracao);
+        }
+        Ok(destino)
     }
 
     /// O identificador já está no servidor: pronto (1), ou pendente (0) e falhou (2), que o

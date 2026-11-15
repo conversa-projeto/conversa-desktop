@@ -49,6 +49,12 @@ pub mod chat_chat;
 #[path = "../src/forms/pasta_aberta/pasta_aberta.rs"]
 pub mod pasta_aberta_pasta_aberta;
 
+#[path = "../src/forms/chat/soltar_arquivos.rs"]
+pub mod chat_soltar_arquivos;
+
+#[path = "../src/forms/visualizador_pdf/visualizador_pdf.rs"]
+pub mod visualizador_pdf_visualizador_pdf;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -104,6 +110,18 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmPrincipal.btnSairDaConta_click",
         aylis::prelude::instances::form_handler(FrmPrincipal::btnSairDaConta_click),
+    );
+    ui.register_handler(
+        "frmPrincipal.zonConversa_change",
+        aylis::prelude::instances::form_handler(FrmPrincipal::zonConversa_change),
+    );
+    ui.register_handler(
+        "frmPrincipal.zonConversa_file_enter",
+        aylis::prelude::instances::form_handler(FrmPrincipal::zonConversa_file_enter),
+    );
+    ui.register_handler(
+        "frmPrincipal.zonConversa_file_leave",
+        aylis::prelude::instances::form_handler(FrmPrincipal::zonConversa_file_leave),
     );
     ui.register_handler(
         "frmPrincipal.btnMostrarMenu_click",
@@ -565,5 +583,47 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmPastaAberta.mniTirarDaPasta_click",
         aylis::prelude::instances::form_handler(FrmPastaAberta::mniTirarDaPasta_click),
+    );
+    ui.register_form_class("frmSoltarArquivos", FrmSoltarArquivos::bind);
+    ui.register_form_class("frmVisualizadorPdf", FrmVisualizadorPdf::bind);
+    ui.register_handler(
+        "frmVisualizadorPdf.form_key_down",
+        aylis::prelude::instances::form_handler(FrmVisualizadorPdf::form_key_down),
+    );
+    ui.register_handler(
+        "frmVisualizadorPdf.btnFecharPdf_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorPdf::btnFecharPdf_click),
+    );
+    ui.register_handler(
+        "frmVisualizadorPdf.btnAbrirPdf_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorPdf::btnAbrirPdf_click),
+    );
+    ui.register_handler(
+        "frmVisualizadorPdf.btnBaixarPdf_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorPdf::btnBaixarPdf_click),
+    );
+    ui.register_handler(
+        "frmVisualizadorPdf.btnAumentarPdf_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorPdf::btnAumentarPdf_click),
+    );
+    ui.register_handler(
+        "frmVisualizadorPdf.btnZoomPdf_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorPdf::btnZoomPdf_click),
+    );
+    ui.register_handler(
+        "frmVisualizadorPdf.btnDiminuirPdf_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorPdf::btnDiminuirPdf_click),
+    );
+    ui.register_handler(
+        "frmVisualizadorPdf.docPdf_load",
+        aylis::prelude::instances::form_handler(FrmVisualizadorPdf::docPdf_load),
+    );
+    ui.register_handler(
+        "frmVisualizadorPdf.docPdf_error",
+        aylis::prelude::instances::form_handler(FrmVisualizadorPdf::docPdf_error),
+    );
+    ui.register_handler(
+        "frmVisualizadorPdf.tmrPdf_timer",
+        aylis::prelude::instances::form_handler(FrmVisualizadorPdf::tmrPdf_timer),
     );
 }

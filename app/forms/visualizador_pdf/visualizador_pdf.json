@@ -1,0 +1,180 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmVisualizadorPdf",
+    "width": 800,
+    "height": 600,
+    "fill": "fundo_visualizador_midia",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Panel",
+        "name": "pnlTopoPdf",
+        "height": 48,
+        "align": "top",
+        "fill": "menu_lateral",
+        "stroke_width": 0,
+        "radius": 0,
+        "padding": [12, 8, 12, 8],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFecharPdf",
+            "text": "",
+            "icon": "close",
+            "icon_size": 20,
+            "hint": "Fechar (Esc)",
+            "width": 32,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "barra_do_visualizador",
+            "on_click": "btnFecharPdf_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnAbrirPdf",
+            "text": "",
+            "icon": "material:open_in_new",
+            "icon_size": 16,
+            "hint": "Abrir no programa do sistema",
+            "width": 32,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "barra_do_visualizador",
+            "visible": false,
+            "on_click": "btnAbrirPdf_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnBaixarPdf",
+            "text": "",
+            "icon": "download",
+            "icon_size": 16,
+            "hint": "Baixar",
+            "width": 32,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "barra_do_visualizador",
+            "visible": false,
+            "on_click": "btnBaixarPdf_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnAumentarPdf",
+            "text": "",
+            "icon": "plus",
+            "icon_size": 16,
+            "hint": "Aumentar",
+            "width": 32,
+            "align": "right",
+            "margins": [4, 0, 0, 0],
+            "style": "barra_do_visualizador",
+            "enabled": false,
+            "on_click": "btnAumentarPdf_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnZoomPdf",
+            "text": "",
+            "hint": "Ajustar à largura",
+            "width": 48,
+            "align": "right",
+            "margins": [4, 4, 0, 4],
+            "font_size": 12,
+            "style": "zoom_do_visualizador",
+            "enabled": false,
+            "on_click": "btnZoomPdf_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnDiminuirPdf",
+            "text": "",
+            "icon": "minus",
+            "icon_size": 16,
+            "hint": "Diminuir",
+            "width": 32,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "barra_do_visualizador",
+            "enabled": false,
+            "on_click": "btnDiminuirPdf_click"
+          },
+          {
+            "class": "Label",
+            "name": "lblPaginasPdf",
+            "text": "",
+            "align": "right",
+            "auto_size": true,
+            "margins": [8, 0, 0, 0],
+            "v_align": "center",
+            "font_size": 12,
+            "text_color": "texto_titulo",
+            "visible": false,
+            "hit_test": false
+          },
+          {
+            "class": "Label",
+            "name": "lblNomePdf",
+            "text": "",
+            "align": "client",
+            "v_align": "center",
+            "font_size": 14,
+            "font_weight": "medium",
+            "trimming": "character",
+            "text_color": "texto_titulo"
+          }
+        ]
+      },
+      {
+        "class": "DocViewer",
+        "name": "docPdf",
+        "align": "client",
+        "visible": false,
+        "on_load": "docPdf_load",
+        "on_error": "docPdf_error"
+      },
+      {
+        "class": "Layout",
+        "name": "lytEstadoPdf",
+        "height": 72,
+        "align": "top",
+        "padding": [16, 40, 16, 0],
+        "hit_test": false,
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlEstadoPdf",
+            "width": 160,
+            "height": 32,
+            "align": "center",
+            "padding": [16, 0, 16, 0],
+            "style": "estado_do_visualizador",
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblEstadoPdf",
+                "text": "Carregando PDF...",
+                "align": "client",
+                "h_align": "center",
+                "v_align": "center",
+                "font_size": 14,
+                "trimming": "character",
+                "text_color": "texto_primario",
+                "hit_test": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Timer",
+        "name": "tmrPdf",
+        "interval": 200,
+        "enabled": false,
+        "on_timer": "tmrPdf_timer"
+      }
+    ]
+  }
+}

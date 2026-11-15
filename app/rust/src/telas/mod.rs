@@ -34,6 +34,7 @@ pub mod pastas;
 mod ponte;
 pub mod principal;
 pub mod servidor;
+pub mod visualizador_pdf;
 
 pub use estado::EstadoDaTela;
 pub use ponte::Ponte;

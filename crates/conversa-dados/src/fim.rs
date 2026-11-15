@@ -38,6 +38,7 @@ use tokio::task::JoinHandle;
 use crate::Estado;
 use crate::conversas::ConversasRepositorio;
 use crate::downloads::DownloadsRepositorio;
+use crate::envio::EnvioMensagens;
 use crate::sessao::{MotivoDoFim, SessaoRepositorio};
 use crate::sincronizacao::SyncManager;
 
@@ -72,6 +73,8 @@ pub(crate) struct Encerramento {
     /// A sincronização (2.7): o que ela guarda só na memória (a presença, as atividades, as
     /// chamadas pendentes) some também.
     pub(crate) sincronizacao: Option<SyncManager>,
+    /// A fila de envio (2.8, 4.2): a barra dos arquivos da conta que saiu some na hora (3.24).
+    pub(crate) envio: Option<EnvioMensagens>,
 }
 
 impl Encerramento {
@@ -83,6 +86,9 @@ impl Encerramento {
         self.tempo_real.desconectar();
         self.sessao.encerrar(motivo).await;
         self.apagar_os_dados_da_conta().await;
+        if let Some(envio) = &self.envio {
+            envio.limpar_o_progresso();
+        }
         match self.downloads.limpar().await {
             Ok(()) => tracing::info!("o cache de anexos da conta foi apagado"),
             Err(erro) => tracing::warn!(%erro, "o cache de anexos da conta não foi apagado por inteiro"),

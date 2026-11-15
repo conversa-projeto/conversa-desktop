@@ -183,9 +183,11 @@ fn abrir_a_lista(ui: &mut Ui, c: &FrmPrincipalComponents) {
     }
 }
 
-/// O fim da sessão tira a lista, o chat aberto e os painéis do grupo e das pastas (o ViewModel e
-/// a ponte de cada um caem junto); a próxima conta abre outra lista.
+/// O fim da sessão tira o visualizador de PDF (4.18; a cópia dele sai com o cache), a lista, o chat
+/// aberto e os painéis do grupo e das pastas (o ViewModel e a ponte de cada um caem junto); a
+/// próxima conta abre outra lista.
 fn fechar_a_lista(ui: &mut Ui, c: &FrmPrincipalComponents) {
+    crate::telas::visualizador_pdf::ligacao::fechar(ui);
     crate::telas::dados_do_grupo::ligacao::fechar(ui);
     crate::telas::pastas::ligacao::fechar(ui);
     crate::telas::chat::ligacao::fechar(ui);

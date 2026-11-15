@@ -20,10 +20,13 @@
 //!   NTFS não serve (o Windows costuma não atualizá-la, e quando atualiza é com até 1 h de atraso),
 //!   e um índice à parte poderia ficar diferente da pasta (o app fechado no meio, o arquivo apagado
 //!   à mão) e pediria uma gravação a mais a cada uso.
+//! - **Com o nome** ([`CacheDeAnexos::com_o_nome`], 4.18): quem abre pelo nome (o visualizador de
+//!   PDF, o programa do sistema) recebe `<pasta>\abertos\<identificador>\<nome saneado>`, uma
+//!   cópia do anexo, fora da cota, que sai junto com ele.
 //! - **Limpar** ([`CacheDeAnexos::limpar`]: o "Limpar cache" e o fim da sessão, 4.6): apaga os
-//!   anexos e os temporários, e o download que estava no meio não entra depois (a geração do
-//!   cache muda). O que não apagou (um arquivo aberto por outro programa) deixa uma marca, e a
-//!   próxima abertura apaga o resto.
+//!   anexos, os temporários e os abertos com o nome, e o download que estava no meio não entra
+//!   depois (a geração do cache muda). O que não apagou (um arquivo aberto por outro programa)
+//!   deixa uma marca, e a próxima abertura apaga o resto.
 
 use std::fmt;
 use std::fs::{self, File};
@@ -33,12 +36,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::SystemTime;
 
-use conversa_modelo::caminho_de_anexo::{IdentificadorDeAnexo, e_identificador_valido};
+use conversa_modelo::caminho_de_anexo::{IdentificadorDeAnexo, e_identificador_valido, nome_de_arquivo_seguro};
 
 /// O fim do nome dos temporários.
 const FIM_DO_PARCIAL: &str = ".parcial";
 /// A marca da limpeza que não terminou: a próxima abertura apaga o resto.
 const MARCA_DA_LIMPEZA: &str = "limpeza-pendente";
+/// A pasta dos anexos com o nome ([`CacheDeAnexos::com_o_nome`], 4.18).
+const PASTA_DOS_ABERTOS: &str = "abertos";
 /// A cota do cache do app: 2 GiB (dois anexos do tamanho máximo, ou milhares de fotos).
 pub const COTA_PADRAO: u64 = 2 * 1024 * 1024 * 1024;
 
@@ -213,6 +218,58 @@ impl CacheDeAnexos {
         Some(caminho)
     }
 
+    /// O `arquivo` do cache (`<pasta>\<identificador>`, o que o
+    /// [`DownloadsRepositorio::baixar`](crate::DownloadsRepositorio::baixar) devolve) com o `nome`
+    /// do anexo, para quem abre pelo nome: o visualizador de PDF, que escolhe o formato pela
+    /// extensão, e o programa do sistema (4.18). Fica em `<pasta>\abertos\<identificador>\<nome>`,
+    /// com o nome saneado ([`nome_de_arquivo_seguro`]): uma cópia, feita na primeira vez, e a mesma
+    /// depois (o programa que já a abriu só vem para a frente). Cópia, não vínculo (*hard link*): o
+    /// programa do sistema que gravasse por cima mudaria o conteúdo do anexo do cache, que é o do
+    /// identificador. A cota não a conta, mas ela sai junto com o anexo (pela cota) e no
+    /// [`limpar`](Self::limpar) (o fim da sessão, o "Limpar cache"). Recusa o arquivo de fora do
+    /// cache. Lê e grava o disco: fora da thread da tela.
+    pub fn com_o_nome(&self, arquivo: &Path, nome: &str) -> io::Result<PathBuf> {
+        let identificador = arquivo
+            .file_name()
+            .filter(|_| arquivo.parent() == Some(self.pasta.as_path()))
+            .and_then(|nome| IdentificadorDeAnexo::validar(&nome.to_string_lossy()).ok())
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "o arquivo não é um anexo do cache"))?;
+        // Junto com o limpar: o aberto não entra depois de o cache ser apagado.
+        let _trava = self.travar();
+        if !arquivo.is_file() {
+            return Err(io::Error::new(io::ErrorKind::NotFound, "o anexo saiu do cache"));
+        }
+        let pasta = self.pasta.join(PASTA_DOS_ABERTOS).join(identificador.como_texto());
+        fs::create_dir_all(&pasta)?;
+        let destino = pasta.join(nome_de_arquivo_seguro(nome));
+        if !destino.is_file() {
+            // Por um temporário: a cópia pela metade nunca tem o nome.
+            let parcial = pasta.join(format!(
+                "{}{FIM_DO_PARCIAL}",
+                self.parciais.fetch_add(1, Ordering::Relaxed)
+            ));
+            let copiado = fs::copy(arquivo, &parcial).and_then(|_| fs::rename(&parcial, &destino));
+            if let Err(erro) = copiado {
+                apagar_se_existe(&parcial);
+                return Err(erro);
+            }
+        }
+        marcar_o_uso(arquivo);
+        Ok(destino)
+    }
+
+    /// Tira os abertos com o nome do `anexo` que saiu do cache.
+    fn apagar_os_abertos_de(&self, anexo: &Path) {
+        let Some(nome) = anexo.file_name() else {
+            return;
+        };
+        if let Err(erro) = fs::remove_dir_all(self.pasta.join(PASTA_DOS_ABERTOS).join(nome))
+            && erro.kind() != io::ErrorKind::NotFound
+        {
+            tracing::debug!(%erro, "o aberto com o nome não saiu com o anexo");
+        }
+    }
+
     /// Um temporário novo para baixar o anexo (o arquivo ainda não existe).
     pub(crate) fn novo_parcial(&self, identificador: &IdentificadorDeAnexo) -> PathBuf {
         let n = self.parciais.fetch_add(1, Ordering::Relaxed);
@@ -302,6 +359,7 @@ impl CacheDeAnexos {
                 Ok(()) => {
                     total = total.saturating_sub(anexo.tamanho);
                     sairam += 1;
+                    self.apagar_os_abertos_de(&anexo.caminho);
                 }
                 Err(erro) if erro.kind() == io::ErrorKind::NotFound => {
                     total = total.saturating_sub(anexo.tamanho);
@@ -317,10 +375,15 @@ impl CacheDeAnexos {
         );
     }
 
-    /// Apaga os anexos e os temporários. Se algum ficou, deixa a marca (a próxima abertura tenta
-    /// de novo) e devolve o erro; se não, tira a marca.
+    /// Apaga os anexos, os temporários e os abertos com o nome. Se algum ficou, deixa a marca (a
+    /// próxima abertura tenta de novo) e devolve o erro; se não, tira a marca.
     fn apagar_tudo(&self) -> io::Result<()> {
         let mut falha = None;
+        if let Err(erro) = fs::remove_dir_all(self.pasta.join(PASTA_DOS_ABERTOS))
+            && erro.kind() != io::ErrorKind::NotFound
+        {
+            falha = Some(erro);
+        }
         match fs::read_dir(&self.pasta) {
             Ok(entradas) => {
                 for entrada in entradas.flatten() {
@@ -535,6 +598,75 @@ mod testes {
             .guardar(&parcial(&cache, B, 10), &id(B), geracao)
             .expect("guardado");
         assert!(cache.contem(&id(B)));
+    }
+
+    #[test]
+    fn com_o_nome_e_o_anexo_com_o_nome_saneado_fora_da_cota_e_sai_no_limpar() {
+        let pasta = tempfile::tempdir().expect("pasta");
+        let cache = CacheDeAnexos::abrir(pasta.path(), COTA_PADRAO).expect("cache");
+        anexo(pasta.path(), A, 10, 3);
+        let arquivo = pasta.path().join(A);
+
+        // O nome do servidor saneado (sem subir pasta, sem o `:`), com o conteúdo do anexo.
+        let aberto = cache.com_o_nome(&arquivo, "..\\notas: março.pdf").expect("com o nome");
+        assert_eq!(
+            aberto,
+            pasta.path().join(PASTA_DOS_ABERTOS).join(A).join("notas_ março.pdf")
+        );
+        assert_eq!(fs::read(&aberto).expect("lê"), fs::read(&arquivo).expect("lê"));
+        assert_eq!(
+            cache.com_o_nome(&arquivo, "..\\notas: março.pdf").expect("de novo"),
+            aberto,
+            "o mesmo, de novo"
+        );
+        assert_eq!(cache.ocupado(), 10, "a cota não conta o aberto");
+        let usado = fs::metadata(&arquivo).and_then(|m| m.modified()).expect("data");
+        assert!(
+            usado > SystemTime::now() - Duration::from_secs(60),
+            "o anexo aberto foi usado agora"
+        );
+        // Uma cópia: o programa que grava por cima do aberto não muda o anexo do cache.
+        fs::write(&aberto, b"anotado").expect("grava por cima");
+        assert_eq!(fs::read(&arquivo).expect("lê"), vec![b'x'; 10]);
+
+        // Só o arquivo do próprio cache, com o nome de identificador.
+        let fora = tempfile::tempdir().expect("outra pasta");
+        anexo(fora.path(), A, 10, 0);
+        let recusado = |caminho: &Path| {
+            cache
+                .com_o_nome(caminho, "x.pdf")
+                .is_err_and(|erro| erro.kind() == io::ErrorKind::InvalidInput)
+        };
+        assert!(recusado(&fora.path().join(A)), "de fora do cache");
+        fs::write(pasta.path().join("leia-me.txt"), b"de fora").expect("grava");
+        assert!(recusado(&pasta.path().join("leia-me.txt")), "não é anexo");
+        assert!(
+            cache
+                .com_o_nome(&pasta.path().join(B), "x.pdf")
+                .is_err_and(|erro| erro.kind() == io::ErrorKind::NotFound),
+            "não está no cache"
+        );
+
+        // O limpar leva os abertos junto.
+        cache.limpar().expect("limpo");
+        assert!(!aberto.exists());
+        assert_eq!(nomes(pasta.path()), ["leia-me.txt"]);
+    }
+
+    #[test]
+    fn o_anexo_que_sai_pela_cota_leva_o_aberto_com_o_nome() {
+        let pasta = tempfile::tempdir().expect("pasta");
+        anexo(pasta.path(), A, 100, 2);
+        let cache = CacheDeAnexos::abrir(pasta.path(), 150).expect("cache");
+        let aberto = cache.com_o_nome(&pasta.path().join(A), "a.pdf").expect("com o nome");
+        anexo(pasta.path(), A, 100, 2);
+
+        let geracao = cache.geracao();
+        cache
+            .guardar(&parcial(&cache, B, 100), &id(B), geracao)
+            .expect("guardado");
+        assert_eq!(nomes(pasta.path()), [PASTA_DOS_ABERTOS, B]);
+        assert!(!aberto.exists(), "o aberto saiu com o anexo");
     }
 
     #[test]

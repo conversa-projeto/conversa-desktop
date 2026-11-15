@@ -119,12 +119,25 @@
     "frmPrincipal.form_show": 4,
     "frmPrincipal.trayIcone_click": 2,
     "frmPrincipal.trayIcone_menu": 4,
+    "frmPrincipal.zonConversa_change": 1,
+    "frmPrincipal.zonConversa_file_enter": 1,
+    "frmPrincipal.zonConversa_file_leave": 1,
     "frmServidor.btnSalvar_click": 1,
     "frmServidor.btnTestar_click": 1,
     "frmServidor.edtEndereco_change": 1,
     "frmServidor.edtEndereco_key_down": 2,
     "frmServidor.form_key_down": 2,
-    "frmServidor.form_show": 1
+    "frmServidor.form_show": 1,
+    "frmVisualizadorPdf.btnAbrirPdf_click": 1,
+    "frmVisualizadorPdf.btnAumentarPdf_click": 1,
+    "frmVisualizadorPdf.btnBaixarPdf_click": 1,
+    "frmVisualizadorPdf.btnDiminuirPdf_click": 1,
+    "frmVisualizadorPdf.btnFecharPdf_click": 1,
+    "frmVisualizadorPdf.btnZoomPdf_click": 1,
+    "frmVisualizadorPdf.docPdf_error": 1,
+    "frmVisualizadorPdf.docPdf_load": 1,
+    "frmVisualizadorPdf.form_key_down": 2,
+    "frmVisualizadorPdf.tmrPdf_timer": 1
   },
   "languages": {
     "rust": {
@@ -256,12 +269,25 @@
         "frmPrincipal/frmPrincipal.on_show": "form_show",
         "frmPrincipal/trayIcone.on_click": "trayIcone_click",
         "frmPrincipal/trayIcone.on_menu": "trayIcone_menu",
+        "frmPrincipal/zonConversa.on_change": "zonConversa_change",
+        "frmPrincipal/zonConversa.on_file_enter": "zonConversa_file_enter",
+        "frmPrincipal/zonConversa.on_file_leave": "zonConversa_file_leave",
         "frmServidor/btnSalvar.on_click": "btnSalvar_click",
         "frmServidor/btnTestar.on_click": "btnTestar_click",
         "frmServidor/edtEndereco.on_change": "edtEndereco_change",
         "frmServidor/edtEndereco.on_key_down": "edtEndereco_key_down",
         "frmServidor/frmServidor.on_key_down": "form_key_down",
-        "frmServidor/frmServidor.on_show": "form_show"
+        "frmServidor/frmServidor.on_show": "form_show",
+        "frmVisualizadorPdf/btnAbrirPdf.on_click": "btnAbrirPdf_click",
+        "frmVisualizadorPdf/btnAumentarPdf.on_click": "btnAumentarPdf_click",
+        "frmVisualizadorPdf/btnBaixarPdf.on_click": "btnBaixarPdf_click",
+        "frmVisualizadorPdf/btnDiminuirPdf.on_click": "btnDiminuirPdf_click",
+        "frmVisualizadorPdf/btnFecharPdf.on_click": "btnFecharPdf_click",
+        "frmVisualizadorPdf/btnZoomPdf.on_click": "btnZoomPdf_click",
+        "frmVisualizadorPdf/docPdf.on_error": "docPdf_error",
+        "frmVisualizadorPdf/docPdf.on_load": "docPdf_load",
+        "frmVisualizadorPdf/frmVisualizadorPdf.on_key_down": "form_key_down",
+        "frmVisualizadorPdf/tmrPdf.on_timer": "tmrPdf_timer"
       },
       "handlers": {
         "frmCadastro.btnCadastrar_click": {
@@ -740,6 +766,18 @@
           "hash": "v2:3573884257d7796f",
           "seen": 4
         },
+        "frmPrincipal.zonConversa_change": {
+          "hash": "v2:657b45c5b5da8618",
+          "seen": 1
+        },
+        "frmPrincipal.zonConversa_file_enter": {
+          "hash": "v2:91e3cd33182033b3",
+          "seen": 1
+        },
+        "frmPrincipal.zonConversa_file_leave": {
+          "hash": "v2:711df0510d70e4f6",
+          "seen": 1
+        },
         "frmServidor.btnSalvar_click": {
           "hash": "v2:218e80b97fe4d1d0",
           "seen": 1
@@ -763,6 +801,46 @@
         "frmServidor.form_show": {
           "hash": "v2:5e68367df45cff62",
           "seen": 1
+        },
+        "frmVisualizadorPdf.btnAbrirPdf_click": {
+          "hash": "v2:10e118cdeccc5685",
+          "seen": 1
+        },
+        "frmVisualizadorPdf.btnAumentarPdf_click": {
+          "hash": "v2:f8d3dcd279047c3a",
+          "seen": 1
+        },
+        "frmVisualizadorPdf.btnBaixarPdf_click": {
+          "hash": "v2:e11f0c9154477e5d",
+          "seen": 1
+        },
+        "frmVisualizadorPdf.btnDiminuirPdf_click": {
+          "hash": "v2:83001f2053fda83d",
+          "seen": 1
+        },
+        "frmVisualizadorPdf.btnFecharPdf_click": {
+          "hash": "v2:bffef266082b8aed",
+          "seen": 1
+        },
+        "frmVisualizadorPdf.btnZoomPdf_click": {
+          "hash": "v2:74f8d03cf03dcdc9",
+          "seen": 1
+        },
+        "frmVisualizadorPdf.docPdf_error": {
+          "hash": "v2:89e96d843df8704a",
+          "seen": 1
+        },
+        "frmVisualizadorPdf.docPdf_load": {
+          "hash": "v2:981f8abacc34aa4b",
+          "seen": 1
+        },
+        "frmVisualizadorPdf.form_key_down": {
+          "hash": "v2:99b8caa37f2eb995",
+          "seen": 2
+        },
+        "frmVisualizadorPdf.tmrPdf_timer": {
+          "hash": "v2:e48f760d05709cce",
+          "seen": 1
         }
       }
     }
@@ -783,6 +861,7 @@
     "bnrAviso",
     "bnrAvisoChat",
     "bnrErroCampo",
+    "btnAbrirPdf",
     "btnAceitarSugestao",
     "btnAceitarTodas",
     "btnAdicionar",
@@ -792,7 +871,9 @@
     "btnApagarPropria",
     "btnApagarResposta",
     "btnAtividades",
+    "btnAumentarPdf",
     "btnAviso",
+    "btnBaixarPdf",
     "btnCadastrar",
     "btnCancelar",
     "btnCarregando",
@@ -806,6 +887,7 @@
     "btnConteudo",
     "btnCriar",
     "btnCriarConta",
+    "btnDiminuirPdf",
     "btnEmoji",
     "btnEntrar",
     "btnEnviar",
@@ -813,6 +895,7 @@
     "btnExcluirPasta",
     "btnFaixa",
     "btnFechar",
+    "btnFecharPdf",
     "btnIgnorarSugestao",
     "btnImagem",
     "btnIrAoFinal",
@@ -849,9 +932,11 @@
     "btnVazio",
     "btnVerTodasPostagem",
     "btnVoltarAoChat",
+    "btnZoomPdf",
     "chkMembro",
     "dlgAnexos",
     "dlgImagem",
+    "docPdf",
     "edtBusca",
     "edtBuscaContato",
     "edtEmail",
@@ -884,6 +969,8 @@
     "frmPastas",
     "frmPrincipal",
     "frmServidor",
+    "frmSoltarArquivos",
+    "frmVisualizadorPdf",
     "icnCompartilhada",
     "icnPasta",
     "icnPastaAberta",
@@ -906,6 +993,7 @@
     "icoSecaoAberta",
     "icoSecaoFechada",
     "icoSemTempoReal",
+    "icoSoltar",
     "imgLogo",
     "imgMiniaturaAnexo",
     "lblAdicionando",
@@ -936,6 +1024,7 @@
     "lblEnvioPropria",
     "lblErro",
     "lblEstado",
+    "lblEstadoPdf",
     "lblEstados",
     "lblExplicacao",
     "lblGravando",
@@ -962,12 +1051,14 @@
     "lblNomeAnexo",
     "lblNomePasta",
     "lblNomePastaAberta",
+    "lblNomePdf",
     "lblNomeResposta",
     "lblNormalizado",
     "lblNovaConversa",
     "lblNovasPostagem",
     "lblOcultaOutro",
     "lblOcultaPropria",
+    "lblPaginasPdf",
     "lblParticipante",
     "lblParticipantes",
     "lblParticipantesChamadaOutro",
@@ -990,6 +1081,7 @@
     "lblSemTempoReal",
     "lblSenha",
     "lblServidor",
+    "lblSoltar",
     "lblStatusSugestoes",
     "lblSubtitulo",
     "lblSucesso",
@@ -1054,9 +1146,11 @@
     "lytDialogos",
     "lytEnviar",
     "lytEnvioPropria",
+    "lytEstadoPdf",
     "lytEstados",
     "lytFalhaPropria",
     "lytFalhaResposta",
+    "lytIconeSoltar",
     "lytImagemEEmoji",
     "lytIrAoFinal",
     "lytLinhaAtividade",
@@ -1139,6 +1233,7 @@
     "pnlCampo",
     "pnlCandidato",
     "pnlCartao",
+    "pnlCartaoSoltar",
     "pnlChamadaOutro",
     "pnlChamadaPropria",
     "pnlChipAtividade",
@@ -1174,10 +1269,12 @@
     "pnlEstadoMensagens",
     "pnlEstadoPasta",
     "pnlEstadoPastas",
+    "pnlEstadoPdf",
     "pnlHoraEmojiOutro",
     "pnlHoraEmojiPropria",
     "pnlIconeChamadaOutro",
     "pnlIconeChamadaPropria",
+    "pnlIconeSoltar",
     "pnlItem",
     "pnlItemPasta",
     "pnlLinha",
@@ -1220,6 +1317,7 @@
     "pnlSugestoes",
     "pnlTopo",
     "pnlTopoPasta",
+    "pnlTopoPdf",
     "pnlTracoNovaConversa",
     "pnlTracoUltimas",
     "popOpcoesPasta",
@@ -1240,6 +1338,8 @@
     "tabChat",
     "tabConfiguracoes",
     "tabSecoes",
-    "trayIcone"
+    "tmrPdf",
+    "trayIcone",
+    "zonConversa"
   ]
 }

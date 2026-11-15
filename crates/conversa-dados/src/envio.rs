@@ -506,8 +506,16 @@ impl EnvioMensagens {
 
     /// Manda tudo o que está na fila, na ordem. Para na primeira que precisa esperar: as de trás
     /// não passam na frente.
+    ///
+    /// A fila é da conta de quando a passada começou (a geração do banco, anotada antes de ler a
+    /// fila). Se a conta sai no meio (o "Sair da conta" apaga o banco e passa à geração seguinte),
+    /// a passada para ([`a_conta_saiu`](Self::a_conta_saiu)): nada do que volta do servidor grava
+    /// na fila da conta seguinte, que pode ter as mesmas ids locais (a otimista é a menor id menos
+    /// 1, e o banco vazio recomeça do -1), e a mensagem da conta que saiu não vai com o token da
+    /// outra (TODO 3.24, registro `2026-11-15-07`).
     async fn processar_pendentes(&self) -> Passada {
         let banco = &self.interno.banco;
+        let geracao = banco.geracao();
         let Some(fila) = no_banco(banco, "a fila de envio", Banco::envios_pendentes).await else {
             return Passada::TentarDepois;
         };
@@ -517,6 +525,9 @@ impl EnvioMensagens {
         tracing::info!(pendentes = fila.len(), "mandando a fila de envio");
         let mut enviou = false;
         for pendente in fila {
+            if self.a_conta_saiu(geracao) {
+                return Passada::Concluida;
+            }
             let id_local = pendente.mensagem_id_local;
             let Some(mensagem) = no_banco(banco, "a mensagem da fila", move |b| b.mensagem(id_local)).await else {
                 return Passada::TentarDepois;
@@ -537,16 +548,15 @@ impl EnvioMensagens {
                 Ok(pacote) => pacote,
                 Err(erro) => {
                     tracing::warn!(id_local, %erro, "a linha da fila não se lê: a mensagem fica como falhou");
-                    self.marcar_falhou(id_local).await;
+                    self.marcar_falhou(id_local, geracao).await;
                     continue;
                 }
             };
-            let geracao = banco.geracao();
             let pacote = if pacote.falta_subir() {
-                match self.subir_os_anexos(&pendente, pacote).await {
+                match self.subir_os_anexos(&pendente, pacote, geracao).await {
                     Ok(pacote) => pacote,
                     Err(decisao) => {
-                        if let Some(passada) = self.depois_do_erro(&pendente, decisao).await {
+                        if let Some(passada) = self.depois_do_erro(&pendente, decisao, geracao).await {
                             return passada;
                         }
                         continue;
@@ -555,6 +565,10 @@ impl EnvioMensagens {
             } else {
                 pacote
             };
+            // O arquivo grande leva minutos: a conta pode ter saído enquanto ele subia.
+            if self.a_conta_saiu(geracao) {
+                return Passada::Concluida;
+            }
             let inicio = Instant::now();
             tracing::info!(
                 id_local,
@@ -576,7 +590,7 @@ impl EnvioMensagens {
                 }
                 Err(erro) => {
                     tracing::warn!(id_local, ms, erro = %erro.para_registro(), "a mensagem não foi");
-                    if let Some(passada) = self.depois_do_erro(&pendente, decidir(&erro)).await {
+                    if let Some(passada) = self.depois_do_erro(&pendente, decidir(&erro), geracao).await {
                         return passada;
                     }
                 }
@@ -592,15 +606,44 @@ impl EnvioMensagens {
         Passada::Concluida
     }
 
+    /// A conta da passada (a da `geracao`) saiu: a passada para, e a barra dos envios dela some (a
+    /// otimista da conta seguinte pode ter a mesma id local).
+    fn a_conta_saiu(&self, geracao: u64) -> bool {
+        if self.interno.banco.geracao() == geracao {
+            return false;
+        }
+        tracing::info!("a conta saiu no meio da fila de envio: a passada para");
+        self.limpar_o_progresso();
+        true
+    }
+
+    /// A barra de todos os envios some. O fim da sessão (`fim.rs`) chama logo depois de apagar o
+    /// banco: o arquivo grande da conta que saiu ainda sobe por minutos até a passada ver que a
+    /// conta saiu, e a otimista da conta seguinte pode ter a mesma id local.
+    pub(crate) fn limpar_o_progresso(&self) {
+        if !self.interno.progresso.atual().is_empty() {
+            self.interno.progresso.alterar(BTreeMap::clear);
+        }
+    }
+
     /// O que a passada faz depois do erro da mensagem (ou de um anexo dela): `Some`, para a fila
-    /// aqui (as de trás não passam na frente); `None`, segue para a próxima.
-    async fn depois_do_erro(&self, pendente: &EnvioPendenteEntidade, decisao: Decisao) -> Option<Passada> {
+    /// aqui (as de trás não passam na frente); `None`, segue para a próxima. O erro que voltou
+    /// depois de a conta sair não conta nem marca nada: a passada para.
+    async fn depois_do_erro(
+        &self,
+        pendente: &EnvioPendenteEntidade,
+        decisao: Decisao,
+        geracao: u64,
+    ) -> Option<Passada> {
         let id_local = pendente.mensagem_id_local;
+        if self.a_conta_saiu(geracao) {
+            return Some(Passada::Concluida);
+        }
         match decisao {
             Decisao::Esperar => Some(Passada::TentarDepois),
             Decisao::Parar => Some(Passada::Concluida),
             Decisao::Contar => {
-                if self.contar_falha(pendente).await {
+                if self.contar_falha(pendente, geracao).await {
                     self.tirar_o_progresso(id_local);
                     None
                 } else {
@@ -609,7 +652,7 @@ impl EnvioMensagens {
             }
             Decisao::Desistir { motivo } => {
                 tracing::warn!(id_local, "o servidor recusou a mensagem: ela fica como falhou");
-                self.marcar_falhou(id_local).await;
+                self.marcar_falhou(id_local, geracao).await;
                 self.tirar_o_progresso(id_local);
                 if let Some(motivo) = motivo {
                     self.interno.recusas.enviar(RecusaEnvio {
@@ -624,11 +667,13 @@ impl EnvioMensagens {
 
     /// Sobe os arquivos da mensagem que ainda não subiram, um de cada vez, na ordem. O
     /// identificador de cada um vai para a fila assim que ele sobe (a tentativa seguinte não manda
-    /// de novo). O primeiro que não vai para tudo: a mensagem inteira segue a [`Decisao`] dele.
+    /// de novo), só se a conta ainda é a da `geracao`; senão, a passada para. O primeiro que não vai
+    /// para tudo: a mensagem inteira segue a [`Decisao`] dele. A barra só anda com a conta de pé.
     async fn subir_os_anexos(
         &self,
         pendente: &EnvioPendenteEntidade,
         mut pacote: PacoteEnvio,
+        geracao: u64,
     ) -> Result<PacoteEnvio, Decisao> {
         let id_local = pendente.mensagem_id_local;
         let total = pacote.anexos.iter().map(|a| a.tamanho).sum::<u64>().max(1);
@@ -647,8 +692,13 @@ impl EnvioMensagens {
             let ordem = pacote.anexos[indice].ordem;
             let progresso: ProgressoDoEnvio = {
                 let estado = Arc::clone(&self.interno.progresso);
+                let banco = Arc::clone(&self.interno.banco);
                 let antes = prontos;
-                Arc::new(move |bytes| publicar_o_progresso(&estado, id_local, antes + bytes, total))
+                Arc::new(move |bytes| {
+                    if banco.geracao() == geracao {
+                        publicar_o_progresso(&estado, id_local, antes + bytes, total);
+                    }
+                })
             };
             match self.interno.anexos.enviar(&anexo, None, progresso).await {
                 Ok(enviado) => {
@@ -659,11 +709,15 @@ impl EnvioMensagens {
                         return Err(Decisao::Desistir { motivo: None });
                     };
                     // Sem a gravação, o anexo sobe de novo na próxima tentativa (o servidor já o tem:
-                    // só o SHA-256 e o `PUT /anexo`).
-                    no_banco(&self.interno.banco, "o anexo enviado na fila", move |b| {
-                        b.atualizar_payload(id_local, &payload_json)
-                    })
-                    .await;
+                    // só o SHA-256 e o `PUT /anexo`). Da conta que saiu, nada grava, e a passada para.
+                    let gravacao =
+                        no_banco_da_conta(&self.interno.banco, geracao, "o anexo enviado na fila", move |b| {
+                            b.atualizar_payload(id_local, &payload_json)
+                        })
+                        .await;
+                    if gravacao == Gravacao::DeOutraConta {
+                        return Err(Decisao::Parar);
+                    }
                 }
                 Err(erro) => {
                     tracing::warn!(id_local, ordem, erro = %erro.para_registro(), "o anexo da mensagem não subiu");
@@ -683,10 +737,10 @@ impl EnvioMensagens {
     }
 
     /// Conta uma falha do servidor; na [`MAX_TENTATIVAS`]ª, desiste (marca `falhou`) e devolve
-    /// `true`.
-    async fn contar_falha(&self, pendente: &EnvioPendenteEntidade) -> bool {
+    /// `true`. Só na fila da conta da `geracao`.
+    async fn contar_falha(&self, pendente: &EnvioPendenteEntidade, geracao: u64) -> bool {
         let id_local = pendente.mensagem_id_local;
-        no_banco(&self.interno.banco, "a tentativa do envio", move |b| {
+        no_banco_da_conta(&self.interno.banco, geracao, "a tentativa do envio", move |b| {
             b.contar_tentativa(id_local)
         })
         .await;
@@ -696,12 +750,14 @@ impl EnvioMensagens {
             return false;
         }
         tracing::warn!(id_local, falhas, "a mensagem local desistiu: fica como falhou");
-        self.marcar_falhou(id_local).await;
+        self.marcar_falhou(id_local, geracao).await;
         true
     }
 
-    async fn marcar_falhou(&self, id_local: i64) {
-        no_banco(&self.interno.banco, "a marca de falhou", move |b| {
+    /// A otimista `id_local` fica como falhou, só na conta da `geracao` (a da conta seguinte pode
+    /// ter a mesma id).
+    async fn marcar_falhou(&self, id_local: i64, geracao: u64) {
+        no_banco_da_conta(&self.interno.banco, geracao, "a marca de falhou", move |b| {
             b.marcar_envio(id_local, false, true)
         })
         .await;
