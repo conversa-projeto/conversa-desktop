@@ -66,6 +66,11 @@ impl AvisosDeMensagem {
         self.interno.em_foco.definir(conversa);
     }
 
+    /// A conversa aberta com a janela focada, agora (a resposta de postagem nela não avisa, 5.9).
+    pub fn em_foco(&self) -> Option<i64> {
+        self.interno.em_foco.atual()
+    }
+
     /// Liga as tarefas: os lotes da sincronização (`novas`) e a lista de conversas. O núcleo
     /// guarda e aborta as tarefas.
     pub(crate) fn iniciar(

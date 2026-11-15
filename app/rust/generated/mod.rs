@@ -73,6 +73,9 @@ pub mod camera_camera;
 #[path = "../src/forms/visualizador_video/visualizador_video.rs"]
 pub mod visualizador_video_visualizador_video;
 
+#[path = "../src/forms/toasts/toast.rs"]
+pub mod toasts_toast;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -889,5 +892,14 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmVisualizadorVideo.tmrVideo_timer",
         aylis::prelude::instances::form_handler(FrmVisualizadorVideo::tmrVideo_timer),
+    );
+    ui.register_form_class("frmToast", FrmToast::bind);
+    ui.register_handler(
+        "frmToast.ntfMensagem_click",
+        aylis::prelude::instances::form_handler(FrmToast::ntfMensagem_click),
+    );
+    ui.register_handler(
+        "frmToast.ntfMensagem_action",
+        aylis::prelude::instances::form_handler(FrmToast::ntfMensagem_action),
     );
 }

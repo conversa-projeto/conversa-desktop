@@ -488,7 +488,7 @@
 
 ### 2.17 Desktop × celular: regra D14 (FC-609, DSK-35, DSK-36, DSK-41)
 - [x] **Fechar o WebSocket** ao bloquear a sessão, ao suspender, depois de **10 min** sem entrada e no primeiro 401 (doc 07 D14, §3.2; K `app` `conexao/ConexaoEmSegundoPlano.kt`) ✔ ffc92b3 (a `ConexaoTempoReal` do `conversa-dados`; o primeiro 401 já fechava antes de tudo, 1.9 e 1.14)
-- [x] Com ele fechado, *polling* REST de 30–60 s (`/mensagens/novas`, `/chamadas/pendentes`, `/atividades/novas`) ✔ ffc92b3 (a cada 30 s); a notificação local é o toast do FC-603 ⛔ Etapa 5 (até lá, só a lista e o registro)
+- [x] Com ele fechado, *polling* REST de 30–60 s (`/mensagens/novas`, `/chamadas/pendentes`, `/atividades/novas`) ✔ ffc92b3 (a cada 30 s); a notificação local é o toast do FC-603 🆕 ✔ 3755148 (5.3: o toast segue os avisos da sincronização, com o socket aberto ou fechado; teste `com_o_socket_fechado_pela_regra_d14_o_toast_vem_pela_atualizacao`)
 - [x] Reabrir e ressincronizar ao desbloquear, ao retomar e na primeira entrada; manter aberto com chamada ativa (ligar na Etapa 6) ✔ ffc92b3 (a conexão nova ressincroniza, 1.15; o `Nucleo::definir_chamada_ativa` espera o `GerenciadorChamadas`)
 - [ ] Aviso nas Configurações "Com o Conversa aberto e em uso neste computador, o celular não recebe notificações" (opcional: escolher o tempo) ⛔ a tela é o FC-804 (Etapa 8): o texto está no "Fazer" do FC-804 (doc 06) e entra no `locales` com a aba (o `textos_e_cores` não aceita texto que nenhuma tela usa)
 - [x] **Teste:** testes da regra com relógio controlado e o *fake* dos eventos do sistema ✔ ffc92b3 (6 pelo núcleo em `tests/regra_d14.rs`, 7 do uso, 1 da conexão, 1 do modelo; 45 provocações pegas)
@@ -668,7 +668,7 @@
 ### 3.13 Abrir conversa por *link* ou notificação (FC-314, CON-12)
 - [x] Abrir a conversa **recarregando as mensagens**; `?mensagem=` vai à mensagem (o salto é o FC-505, Etapa 7); a entrada externa (`conversa://`, instância aberta) é o FC-617 (Etapa 5) ✔ e50a1e9 (registro `2026-11-13-35`): a outra conversa já recarregava (o chat novo começa pelas recentes); a que já está aberta recarrega no mesmo chat (`ChatViewModel::recarregar`, como o `selecionarConversa` do web), um pedido por vez; o `?mensagem=` fica com o salto
 - [x] **Teste:** abrir pela lista uma conversa que recebeu mensagem enquanto estava fechada mostra a mensagem nova já carregada ✔ e50a1e9: `abrir_conversa.rs` (o socket mudo, o clique na linha; também a aberta, os dois cliques e a falha), com 5 provocações
-- [ ] **Teste:** ⚠️ clique num toast abre a conversa com a mensagem nova já carregada ⛔ o toast é o FC-603 (Etapa 5): fazer no fecho da Etapa 5
+- [ ] **Teste:** ⚠️ clique num toast abre a conversa com a mensagem nova já carregada — 🆕 com o toast falso ✔ 3755148 (`app/rust/tests/toasts.rs`: o toque no corpo abre a conversa no Chat com a mensagem do toast carregada); 👤 com o toast de verdade, no fecho da Etapa 5
 
 ### 3.14 Marcador da votação (FC-315, MSG-20)
 - [x] Até a Etapa 7, a bolha tipo 8 mostra "📊 Votação" + "Abra a votação no web" (nunca vazia) ✔ ec590eb (registro `2026-11-13-36`): as duas linhas em itálico, uma linha da bolha para cada (`texto_do_marcador` e `linhas_da_bolha`); a prévia da lista continua só com "📊 Votação"
@@ -926,27 +926,27 @@
 - [ ] 👤 O `aguardando.mp3`: o ID3 dele é de um toque de terceiro ("V's Phone Ringtone", marcas do iTunes), sem licença à vista; o responsável confirma a origem (ou escolhe outro som) antes da Etapa 6
 - [x] Em `conversa-midia`: um som por lote; mudo global; dispositivo de saída (`AudioOutput`) ✔ bbdb225 — o `Sons` (`sons.rs`) segue os `Aviso` do núcleo, com o `sons_mudos` e a `saida_dos_sons` das preferências; o MP3 pelo `aylis-media`, sem *feature* nova; o mudo por conversa não existe no web nem no servidor (S57); o app agora diz a conversa aberta com a janela focada ao `definir_em_foco`
 - [x] A S57 na tabela de prioridades do doc 08 (§5, ordem 6, com a S55 e a S56; pendência da junção da rodada 3) ✔ d8d371c (registro `2026-11-15-34`)
-- [ ] O toast vai em silêncio (o som é do app) ⛔ IR-19 🆕 (o `priority: low` do Aylis não chega ao XML do toast do Windows; sem contorno) e o toast é da 5.3
+- [x] O toast vai em silêncio (o som é do app) ✔ 3755148 — 🆕 o contorno da IR-19 (5.3): o serviço de notificações do app no lugar do do Aylis manda o `<audio silent="true"/>` na prioridade baixa (`conversa-sistema` `toast.rs`, `telas/toasts/servico.rs`); 👤 ouvir que só toca o som do app
 - [x] **Teste:** um lote de três mensagens toca uma vez; com o mudo, nenhuma (teste com *fake*) ✔ bbdb225 — `crates/conversa-midia/tests/sons.rs` (3) e `app/rust/tests/sons_e_foco.rs` (o foco da janela); provocações 12 de 12
 - [ ] **Teste:** ⚠️ 👤 a mesma conferência com mensagens reais do web (alguém ouve)
 
 ### 5.3 Toast de mensagem (FC-603, NOT-01, NOT-02)
-- [ ] Toast do Iron (`Notification`), **um por conversa** (substitui pelo id): título = nome completo do remetente (ou "Nova mensagem"), corpo = resumo do web por tipo ("Imagem", "Gravação de áudio", "Áudio", "Figurinha", "Votação", "Arquivo", `@Nome`, `Código (linguagem)`), avatar, `HH:mm` (K `app` `notificacoes/NotificadorMensagens.kt`; W `stores/chat.ts`)
-- [ ] Quem notifica: não minhas, não da conversa aberta com a janela focada, não arquivadas (2.11) (doc 07 D15; doc 03 §7.8) — a regra já está no núcleo (`AvisosDeMensagem`, fb0185a): o toast segue os `Aviso`, e a tela da conversa (Etapa 3) diz a aberta pelo `definir_em_foco`
-- [ ] O conteúdo vem do `GET /mensagens` depois do `/mensagens/novas` (o WS 2 não diz a conversa); chave por `mensagem_id`, para o WS 2 repetido não repetir (S3, S47)
-- [ ] Clique abre a conversa recarregando (FC-314, 3.13); ligar o toast ao *polling* da regra D14 (a parte ⛔ da 2.17)
-- [ ] **Teste:** ⚠️ com o web mandando três mensagens em duas conversas, dois toasts e um som; com a conversa aberta e focada, nenhum
-- [ ] **Teste:** ⚠️ herdado do FMX FC-600: o toast mostra o nome "Conversa" (AUMID); com o "não perturbe" do Windows, vai em silêncio para a Central; com tela cheia, comportamento registrado (o "não perturbe" e a tela cheia do Windows são ligados pelo responsável)
+- [x] Toast do Iron (`Notification`), **um por conversa** (substitui pelo id): título = nome completo do remetente (ou "Nova mensagem"), corpo = resumo do web por tipo ("Imagem", "Gravação de áudio", "Áudio", "Figurinha", "Votação", "Arquivo", `@Nome`, `Código (linguagem)`), avatar, `HH:mm` (K `app` `notificacoes/NotificadorMensagens.kt`; W `stores/chat.ts`) ✔ 3755148 — um `frmToast` por conversa (o número é a conversa + 1000; a IR-62 🆕: o clique não diz qual toast), o título "Nome · HH:mm" (a hora local), o corpo pelo `resumo_do_toast` do `conversa-modelo`, a foto do contato (senão a da conversa) pelo cache de anexos, em até 3 s; o `deve_mostrar` é onde o "não perturbe" (5.10) liga
+- [x] Quem notifica: não minhas, não da conversa aberta com a janela focada, não arquivadas (2.11) (doc 07 D15; doc 03 §7.8) — a regra já está no núcleo (`AvisosDeMensagem`, fb0185a): o toast segue os `Aviso`, e a tela da conversa (Etapa 3) diz a aberta pelo `definir_em_foco` ✔ 3755148 — o `ToastsDeMensagem` (`conversa-dados` `toasts.rs`) segue os `Aviso` e confere de novo a aberta e focada e a arquivada antes de sair
+- [x] O conteúdo vem do `GET /mensagens` depois do `/mensagens/novas` (o WS 2 não diz a conversa); chave por `mensagem_id`, para o WS 2 repetido não repetir (S3, S47) ✔ 3755148 — a não lida de outra pessoa mais nova do banco local (depois da sincronização); a já avisada (ou mais velha) e a já lida não repetem
+- [x] Clique abre a conversa recarregando (FC-314, 3.13); ligar o toast ao *polling* da regra D14 (a parte ⛔ da 2.17) ✔ 3755148 — o clique fecha o toast, traz a janela, mostra o Chat e abre pelo `chat::ligacao::abrir` (recarrega a aberta, foca o campo); o *polling* passa pela mesma sincronização e pelos mesmos avisos
+- [ ] **Teste:** ⚠️ com o web mandando três mensagens em duas conversas, dois toasts e um som; com a conversa aberta e focada, nenhum — 🆕 com o falso ✔ 3755148 (`crates/conversa-dados/tests/toasts.rs`, 6, e `app/rust/tests/toasts.rs`, 3: um por conversa, o segundo troca o primeiro, a chave por `mensagem_id`, o resumo por tipo, a minha, a aberta e focada e a arquivada sem toast, o clique); 👤 com o web e o toast de verdade (alguém olha e ouve)
+- [ ] **Teste:** ⚠️ herdado do FMX FC-600: o toast mostra o nome "Conversa" (AUMID); com o "não perturbe" do Windows, vai em silêncio para a Central; com tela cheia, comportamento registrado (o "não perturbe" e a tela cheia do Windows são ligados pelo responsável) 👤 — o AUMID "Conversa.Desktop" e o nome "Conversa" vão no pedido (conferido com o falso, ✔ 3755148)
 
 ### 5.4 Ações no toast: "Responder" e "Marcar como lida" (FC-604, NOT-02)
-- [ ] "Marcar como lida": `POST /mensagem/visualizar` das não lidas (K `app` `notificacoes/AcoesNotificacaoReceiver.kt`)
-- [ ] "Responder" com o texto digitado no toast (IR-19; contorno: ações sem texto, "Responder" abre a conversa); a resposta passa pela fila de envio (3.9)
-- [ ] **Teste:** ⚠️ responder pelo toast chega no web; "Marcar como lida" zera o contador nos dois lados
+- [x] "Marcar como lida": `POST /mensagem/visualizar` das não lidas (K `app` `notificacoes/AcoesNotificacaoReceiver.kt`) ✔ d8337f5 — o `ToastsDeMensagem::marcar_como_lida` fecha o toast e manda as não lidas de outras pessoas pelas `marcar_vistas` (uma por pedido, S9), sem abrir a janela
+- [x] "Responder" com o texto digitado no toast (IR-19; contorno: ações sem texto, "Responder" abre a conversa); a resposta passa pela fila de envio (3.9) ✔ d8337f5 — pelo contorno: o "Responder" abre a conversa com o campo focado; o `ToastsDeMensagem::responder` (a fila de envio e a conversa lida depois) já está pronto, e o texto digitado no toast ⛔ IR-19
+- [ ] **Teste:** ⚠️ responder pelo toast chega no web; "Marcar como lida" zera o contador nos dois lados — 🆕 com o falso ✔ d8337f5 (`crates/conversa-dados/tests/toasts.rs`: o `POST /mensagem/visualizar` das não lidas de outros e o `PUT /mensagem` da resposta; `app/rust/tests/toasts.rs`: os dois botões); 👤 com o web e o toast de verdade
 
 ### 5.5 Fechar o toast (FC-605, NOT-03)
-- [ ] Fechar ao zerar o contador da conversa (inclusive pela leitura em outro aparelho, percebida ao recarregar `/conversas`: S43), ao arquivar e ao abrir a conversa (doc 03 §7.8)
-- [ ] Fechar todos os toasts da conta e zerar o contador da barra de tarefas no fim da sessão: o `Encerramento` do núcleo (`conversa-dados/src/fim.rs`, 2.4; o 401, o vencimento e o "Sair da conta"; AUT-05)
-- [ ] **Teste:** ⚠️ ler no web apaga o toast do desktop no próximo recarregamento (≤ 2 min ou ao focar)
+- [x] Fechar ao zerar o contador da conversa (inclusive pela leitura em outro aparelho, percebida ao recarregar `/conversas`: S43), ao arquivar e ao abrir a conversa (doc 03 §7.8) ✔ f5c95ea — o `ToastsDeMensagem` segue a lista (o `ToastAberto` do `conversa-modelo`: o contador que passa a zero, a arquivada e a que saiu da lista) e a conversa aberta do uso do app (pela lista, pelo toast ou pelo link); o `Aviso::Fechar` fecha a arquivada aqui na hora; o toast a caminho da conversa que fechou não sai
+- [x] Fechar todos os toasts da conta e zerar o contador da barra de tarefas no fim da sessão: o `Encerramento` do núcleo (`conversa-dados/src/fim.rs`, 2.4; o 401, o vencimento e o "Sair da conta"; AUT-05) ✔ f5c95ea — o `Encerramento` chama o `ToastsDeMensagem::fechar_todos` logo depois de encerrar a sessão: o app tira todos da central e solta os forms, e o toast a caminho não sai; o contador da barra e o selo da bandeja zeram desde a 5.6 (db0dd59), conferido no teste do app
+- [ ] **Teste:** ⚠️ ler no web apaga o toast do desktop no próximo recarregamento (≤ 2 min ou ao focar) — 🆕 com o falso ✔ f5c95ea (`crates/conversa-dados/tests/toasts.rs`: a lida em outro aparelho, a arquivada, a aberta, o "Sair da conta" com o toast a caminho e o 401; `app/rust/tests/toasts.rs`: a lista zerada e o fim da sessão tiram os toasts da central); 👤 com o web e o toast de verdade (alguém olha a central)
 
 ### 5.6 Barra de tarefas: contador e piscar (FC-616, DSK-11, DSK-15)
 - [x] Contador (`Taskbar` do Iron), sem as arquivadas; o mesmo contador na dica da bandeja (2.19) (doc 04 §3.5) ✔ db0dd59 — o `tskBarra` e o selo da bandeja ("99+", sem número com zero, zerados no fim da sessão), na cor `badge_nao_lidas`; a dica com a frase
@@ -966,8 +966,8 @@
 - [ ] **Teste:** `start conversa://conversa/12?mensagem=345` com o app aberto abre a conversa na mensagem; com o app fechado, abre e vai à mensagem (o salto à mensagem é o FC-505, Etapa 7: até lá, só a conversa)
 
 ### 5.9 Notificação de resposta a postagem (FC-610, NOT-02)
-- [ ] WS 64 → "<nome> respondeu a uma postagem", exceto com a conversa aberta, arquivada ou resposta minha (K FC-610)
-- [ ] **Teste:** ⚠️ responder a uma postagem no web gera o toast no desktop
+- [x] WS 64 → "<nome> respondeu a uma postagem", exceto com a conversa aberta, arquivada ou resposta minha (K FC-610) ✔ 475d4fc — o `ToastsDeMensagem` segue as `respostas_de_postagem` da sincronização (que já não avisa a minha): o título é o grupo (senão "Grupo") com a hora da chegada, sem foto (como o web), e o toast passa pelo mesmo `emitir` das mensagens (a aberta e focada e a arquivada não saem; um por conversa); o som do WS 64, que o web toca, não toca (anotado no registro)
+- [ ] **Teste:** ⚠️ responder a uma postagem no web gera o toast no desktop — 🆕 com o falso ✔ 475d4fc (`crates/conversa-dados/tests/toasts.rs`: o toast com o nome, e nenhum com a minha, a aberta e focada e a arquivada; `app/rust/tests/toasts.rs`: o toast do grupo com o corpo do web); 👤 com o web e o toast de verdade (alguém olha a central)
 
 ### 5.10 "Não perturbe" (FC-614, DSK-07)
 - [ ] Modo do app com prazo, ligado ao item "Não perturbe" do menu da bandeja (2.19) (doc 07 D15)
@@ -1653,7 +1653,7 @@
 - [ ] **S45** 🔒 — FC-403, FC-400 — enquanto isso: `^[0-9a-f]{64}$` e SHA-256 conferido ⛔ depende do servidor
 - [ ] **S22** 🔒 — FC-215 — enquanto isso: mandar só a conversa aberta (o servidor não confere) ⛔ depende do servidor
 - [ ] **S28** 🔒 — FC-814, FC-506, FC-902 — enquanto isso: conferir no cliente o que o servidor deixa passar ⛔ depende do servidor
-- [ ] **S43** (atrapalha forte) — FC-205, FC-605, FC-309 — enquanto isso: recarregar `/conversas` ao focar e a cada ~2 min; apagar toasts das conversas zeradas ⛔ depende do servidor
+- [ ] **S43** (atrapalha forte) — FC-205, FC-605, FC-309 — enquanto isso: recarregar `/conversas` ao focar e a cada ~2 min; apagar toasts das conversas zeradas ⛔ depende do servidor — 🆕 o contorno dos toasts ✔ f5c95ea (5.5: o toast da conversa zerada sai no recarregar da lista)
 - [ ] **S44** — FC-706, FC-710 — enquanto isso: toque de 45 s e nada de recusar com o usuário longe (E1) ⛔ depende do servidor
 - [ ] **S3, S47** — FC-113, FC-603 — enquanto isso: WS 2 como gatilho com *debounce*; toast chaveado por `mensagem_id` ⛔ depende do servidor
 - [ ] **S48** — FC-703, FC-709, FC-729 — enquanto isso: publicar só depois do próprio `entrar` (ou só o áudio, mudo, na pré-conexão); parar no 54 com o meu id ⛔ depende do servidor

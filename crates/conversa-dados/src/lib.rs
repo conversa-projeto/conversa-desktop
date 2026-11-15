@@ -36,6 +36,7 @@ mod servidor;
 mod sessao;
 mod sincronizacao;
 mod sistema;
+mod toasts;
 mod transcricoes;
 mod uso;
 
@@ -81,6 +82,7 @@ pub use servidor::{ServidorRepositorio, TrocaDeServidor};
 pub use sessao::{MotivoDoFim, SessaoRepositorio};
 pub use sincronizacao::{CURSOR_MENSAGENS, ConfigSincronizacao, RespostaDePostagem, SyncManager};
 pub use sistema::{ReacaoAoSistema, reagir_ao_sistema};
+pub use toasts::{AvisoDeToast, ESPERA_DO_AVATAR, ToastsDeMensagem};
 pub use transcricoes::{EstadoDasTranscricoes, MAX_CONSULTAS, TranscricoesRepositorio};
 pub use uso::{ConfigDoUso, SegundosSemEntrada, UsoDoApp};
 

@@ -1,0 +1,159 @@
+//! Os toasts de mensagem na tela (TODO 5.3, FC-603, NOT-01, NOT-02; W `stores/chat.ts`; ≈ K `app`
+//! `notificacoes/NotificadorMensagens.kt`): o título, o corpo e o número de cada toast. Quem decide
+//! quando é o núcleo (`conversa_dados::ToastsDeMensagem`); o [`ligacao`] mostra com o
+//! `Notification` do Aylis (um `frmToast` por conversa) e o [`servico`] é o toast do Windows com o
+//! som do app (o contorno da IR-19).
+
+pub mod ligacao;
+pub mod servico;
+
+use aylis::core::Ui;
+use conversa_modelo::toast::{CorpoDoToast, ResumoDoToast, ToastDeMensagem};
+
+/// O identificador do botão "Marcar como lida" do toast (5.4).
+pub const ACAO_LIDA: &str = "lida";
+/// O identificador do botão "Responder" do toast (5.4).
+pub const ACAO_RESPONDER: &str = "responder";
+
+/// O número do toast da conversa é ela mais isto: os números de baixo são os avisos da janela
+/// principal (o `ntfSessao` é o 1, o `ntfBandeja` é o 2).
+pub const BASE_DOS_TOASTS: i64 = 1000;
+
+/// O número do toast da conversa (o mesmo número troca o anterior: um por conversa). `None` se a
+/// conversa não cabe no número do sistema (um id que o servidor nunca manda).
+pub fn id_da_notificacao(conversa_id: i64) -> Option<u32> {
+    conversa_id
+        .checked_add(BASE_DOS_TOASTS)
+        .and_then(|id| u32::try_from(id).ok())
+}
+
+/// O título: quem mandou (ou o grupo, na resposta a uma postagem) e a hora local, "Bruno Lima ·
+/// 14:05". Sem o nome, "Nova mensagem" e "Grupo", como o web.
+pub fn titulo_do_toast(toast: &ToastDeMensagem, hora: &str) -> String {
+    let nome = match (&toast.titulo, &toast.corpo) {
+        (Some(nome), _) => nome.clone(),
+        (None, CorpoDoToast::Mensagem(_)) => aylis::tr("Nova mensagem"),
+        (None, CorpoDoToast::RespostaDePostagem { .. }) => aylis::tr("Grupo"),
+    };
+    format!("{nome} · {hora}")
+}
+
+/// O corpo: o resumo do web pelo tipo ("Imagem", "Gravação de áudio"…; o texto em uma linha, com
+/// `@Nome` e "Código (linguagem)") ou "<nome> respondeu a uma postagem".
+pub fn corpo_do_toast(corpo: &CorpoDoToast) -> String {
+    match corpo {
+        CorpoDoToast::Mensagem(resumo) => match resumo {
+            ResumoDoToast::Texto(texto) => texto.clone(),
+            ResumoDoToast::Imagem => aylis::tr("Imagem"),
+            ResumoDoToast::GravacaoDeAudio => aylis::tr("Gravação de áudio"),
+            ResumoDoToast::Audio => aylis::tr("Áudio"),
+            ResumoDoToast::Figurinha => aylis::tr("Figurinha"),
+            ResumoDoToast::Votacao => aylis::tr("Votação"),
+            ResumoDoToast::Localizacao => aylis::tr("Localização"),
+            ResumoDoToast::Arquivo => aylis::tr("Arquivo"),
+            ResumoDoToast::Vazio => String::new(),
+        },
+        CorpoDoToast::RespostaDePostagem { nome, usuario_id } => {
+            let nome = nome
+                .clone()
+                .unwrap_or_else(|| aylis::tr_with("Usuário {0}", &[&usuario_id.to_string()]));
+            aylis::tr_with("{0} respondeu a uma postagem", &[&nome])
+        }
+    }
+}
+
+/// Os botões do toast (5.4, FC-604; K `AcoesNotificacaoReceiver`), no formato do `actions` do
+/// `Notification` ("identificador:texto;…"): "Marcar como lida" e "Responder". O "Responder" abre
+/// a conversa com o campo focado: o texto digitado no toast espera a IR-19.
+pub fn acoes_do_toast() -> String {
+    format!(
+        "{ACAO_LIDA}:{};{ACAO_RESPONDER}:{}",
+        aylis::tr("Marcar como lida"),
+        aylis::tr("Responder")
+    )
+}
+
+/// O ponto único de decisão antes de o toast sair: a regra de quem notifica já passou no núcleo
+/// (a arquivada, a conversa aberta com a janela focada, a minha).
+///
+/// **O "não perturbe" (5.10, o lote B da rodada 4) liga aqui:** com o modo do app ligado (ou o
+/// "não incomodar", a apresentação ou a tela cheia do Windows), `false`, e o toast não sai. A
+/// junção troca o `true` pela função dele (com o `ui`, pelo núcleo ou pela extensão que ele usar).
+pub fn deve_mostrar(ui: &Ui, toast: &ToastDeMensagem) -> bool {
+    let _ = (ui, toast);
+    true
+}
+
+#[cfg(test)]
+mod testes {
+    use time::macros::datetime;
+
+    use super::*;
+
+    fn toast(titulo: Option<&str>, corpo: CorpoDoToast) -> ToastDeMensagem {
+        ToastDeMensagem {
+            conversa_id: 42,
+            mensagem_id: Some(100),
+            titulo: titulo.map(String::from),
+            corpo,
+            quando: datetime!(2026-11-15 14:05 UTC),
+            avatar: None,
+        }
+    }
+
+    #[test]
+    fn o_numero_do_toast_sai_da_conversa_acima_dos_avisos_da_janela() {
+        assert_eq!(id_da_notificacao(1), Some(1001));
+        assert_eq!(id_da_notificacao(42), Some(1042));
+        assert_eq!(id_da_notificacao(i64::MAX), None);
+        assert_eq!(id_da_notificacao(i64::from(u32::MAX)), None);
+    }
+
+    #[test]
+    fn os_botoes_sao_marcar_como_lida_e_responder() {
+        assert_eq!(acoes_do_toast(), "lida:Marcar como lida;responder:Responder");
+    }
+
+    #[test]
+    fn o_titulo_tem_o_nome_e_a_hora_e_sem_nome_o_do_web() {
+        let corpo = CorpoDoToast::Mensagem(ResumoDoToast::Imagem);
+        assert_eq!(
+            titulo_do_toast(&toast(Some("Bruno Lima"), corpo.clone()), "14:05"),
+            "Bruno Lima · 14:05"
+        );
+        assert_eq!(titulo_do_toast(&toast(None, corpo), "14:05"), "Nova mensagem · 14:05");
+        let resposta = CorpoDoToast::RespostaDePostagem {
+            nome: None,
+            usuario_id: 8,
+        };
+        assert_eq!(titulo_do_toast(&toast(None, resposta), "09:00"), "Grupo · 09:00");
+    }
+
+    #[test]
+    fn o_corpo_e_o_resumo_do_web() {
+        let casos = [
+            (ResumoDoToast::Texto("oi @Ana".into()), "oi @Ana"),
+            (ResumoDoToast::Imagem, "Imagem"),
+            (ResumoDoToast::GravacaoDeAudio, "Gravação de áudio"),
+            (ResumoDoToast::Audio, "Áudio"),
+            (ResumoDoToast::Figurinha, "Figurinha"),
+            (ResumoDoToast::Votacao, "Votação"),
+            (ResumoDoToast::Localizacao, "Localização"),
+            (ResumoDoToast::Arquivo, "Arquivo"),
+            (ResumoDoToast::Vazio, ""),
+        ];
+        for (resumo, esperado) in casos {
+            assert_eq!(corpo_do_toast(&CorpoDoToast::Mensagem(resumo)), esperado);
+        }
+        let com_nome = CorpoDoToast::RespostaDePostagem {
+            nome: Some("Bruno Lima".into()),
+            usuario_id: 8,
+        };
+        assert_eq!(corpo_do_toast(&com_nome), "Bruno Lima respondeu a uma postagem");
+        let sem_nome = CorpoDoToast::RespostaDePostagem {
+            nome: None,
+            usuario_id: 9,
+        };
+        assert_eq!(corpo_do_toast(&sem_nome), "Usuário 9 respondeu a uma postagem");
+    }
+}
