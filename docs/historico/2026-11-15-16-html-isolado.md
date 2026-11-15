@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.21 e a linha nova da marca da internet em `cache\abertos` (a pendência da junção da rodada 2); FC-413; ANX-07 (doc 03 §7.12); a 4.10 (o "Abrir" e a marca da internet), a 4.11 (o `copia_para_abrir`) e a 4.18 (a cópia do visualizador de PDF)
 - **Branch:** `lote/2026-11-15-r3-b`
-- **Commits:** (preencher)
+- **Commits:** `044ba64` (o HTML e a marca); a marca no `TODO.md` no commit seguinte
 
 ## Contexto
 O web abre o `.html`/`.htm` anexado no `VisualizadorHtml.vue`: um `iframe srcdoc` com `sandbox="allow-scripts"` sem o `allow-same-origin` e com o `referrerpolicy=no-referrer`, numa origem isolada, sem acesso ao token, aos cookies nem à janela do app. Tem o "Carregando HTML...", o "Não foi possível abrir o HTML. Tente baixar o arquivo.", o script das âncoras `#...` (no `srcdoc`, elas abririam o Conversa dentro do quadro) e o "Ver fonte"/"Ver página".

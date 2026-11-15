@@ -866,8 +866,9 @@
 - [x] **Teste:** teste portado de `AudiosEmSequenciaTest.kt` ✔ b447c26 (os dois no `conversa-modelo`, com mais casos; no `audio_no_chat`, a sequência na mesma mensagem e na de baixo, a parada e as guardas)
 
 ### 4.21 HTML isolado (FC-413, ANX-07)
-- [ ] Abrir no navegador padrão a partir de um arquivo temporário (ou num WebView isolado, sem ponte, **sem token e sem cookies**) (doc 03 §7.12; W `components/VisualizadorHtml.vue`)
-- [ ] **Teste:** um `.html` anexado abre fora do app; nenhum token vai junto
+- [x] Abrir no navegador padrão a partir de um arquivo temporário (ou num WebView isolado, sem ponte, **sem token e sem cookies**) (doc 03 §7.12; W `components/VisualizadorHtml.vue`) ✔ 044ba64 (o "Abrir" da bolha entrega ao programa do sistema só o caminho da cópia em `cache\abertos`, sempre terminada na extensão do tipo: o `x.hta` com a extensão `html` abre como `x.hta.html`, sem confirmação; nada na `Downloads`; o texto do web quando não abre; o "Ver fonte" é o do navegador)
+- [x] A cópia em `cache\abertos` que vai para o programa do sistema (o "Abrir no programa do sistema" do visualizador de PDF e o "Abrir" do HTML e dos do Office) com a marca da internet do "Baixar" (o `Zone.Identifier` com `ZoneId=3`, sem a URL assinada), pelo `copia_para_abrir` (pendência da junção da rodada 2) ✔ 044ba64 (o fluxo lido nos testes do HTML, do Office e do PDF; o cache sem a marca)
+- [x] **Teste:** um `.html` anexado abre fora do app; nenhum token vai junto ✔ 044ba64 (o `html_isolado`, com o programa do sistema falso: o caminho sem o token, o endereço nem a URL assinada; o arquivo igual ao anexo; nenhum navegador abre)
 
 ### 4.22 Rede tarifada (FC-414, MSG-18)
 - [ ] Opção manual "baixar mídia só ao clicar" ("Clique para abrir"/"Clique para carregar"); detectar rede tarifada é opcional (doc 03 §7.10; K `core/data` `rede/EconomiaDados.kt`)
