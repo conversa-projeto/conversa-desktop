@@ -6,7 +6,7 @@
   - `TODO.md` 4.26 (o id negativo), 4.5 (o corte de 1 GiB), 3.9 (a S50) e 5.11 (as pendências do `-36`), uma linha nova em cada;
   - FC-307 (a fila de envio), FC-403 (o download), FC-405, FC-404 e FC-407 (o player, a imagem e o arquivo); S50; os registros `2026-11-15-35` e `-36` ("Pendências").
 - **Branch:** `lote/2026-11-15-r5-a` (lote A da rodada 5; o quarto agente junta na `iron`)
-- **Commits:** (no seguinte)
+- **Commits:** `84b222c` (o código, os testes, o doc 08, este registro e a linha no índice); as linhas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 O fecho da Etapa 4 (registro `2026-11-15-35`) e a junção da rodada 4 (`-36`) deixaram, nas "Pendências":
