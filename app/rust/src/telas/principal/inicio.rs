@@ -36,6 +36,7 @@ pub fn usar_os_argumentos(ui: &mut Ui, argumentos: &ArgumentosDoApp) {
     if let Some(nucleo) = crate::telas::nucleo(ui) {
         nucleo.definir_janela_visivel(false);
     }
+    crate::telas::janela_escondida::definir(ui, false);
     tracing::info!("o app abre na bandeja, sem janela (o iniciar com o Windows)");
 }
 

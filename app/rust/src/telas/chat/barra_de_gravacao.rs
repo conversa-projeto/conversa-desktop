@@ -12,8 +12,10 @@
 //!   clique do teclado (Enter ou Espaço) começa já travado.
 //! - **A barra** ("Descartar", "Ouvir gravação" pausada, o ponto vermelho, o tempo, a onda com os
 //!   níveis do microfone, "Pausar gravação" e "Enviar áudio") é atualizada pelo `tmrGravacao`, a
-//!   cada 100 ms, enquanto a gravação está aberta. Pausada, a onda mostra a gravação inteira e é a
-//!   barra da prévia (clicar busca).
+//!   cada 100 ms, enquanto grava ou a prévia toca (pausada e sem prévia, ele desliga: Q.5).
+//!   Pausada, a onda mostra a gravação inteira e é a barra da prévia (clicar busca).
+//! - **A janela escondida** pausa a gravação e para o aviso de gravando ([`janela_escondida`]; a
+//!   volta, [`janela_voltou`], retoma o aviso).
 //! - **O microfone que não abre** mostra "Não foi possível iniciar a gravação" na faixa do campo (o
 //!   texto do web); a gravação que não se junta, "Não foi possível salvar o áudio." (o Kotlin).
 //! - **Fechar o chat** solta o form da barra e, com ele, o [`ControleGravacao`]: o microfone
@@ -248,6 +250,28 @@ pub(crate) fn buscar(ui: &mut Ui, frm: &mut FrmGravacao, segundos: f64) {
     mostrar(ui, frm);
 }
 
+/// A janela escondeu (Q.5): a gravação aberta pausa, sem aviso de gravando nem prévia, e a barra
+/// mostra a pausada (o `tmrGravacao` desliga).
+pub(crate) fn janela_escondida(ui: &mut Ui) {
+    com_a_barra(ui, |frm, ui| {
+        let player = audio::player(ui);
+        if let Some(controle) = frm.data.controle.as_mut() {
+            controle.janela_escondida(&player);
+        }
+        mostrar(ui, frm);
+    });
+}
+
+/// A janela voltou: com a gravação aberta, o aviso de gravando volta.
+pub(crate) fn janela_voltou(ui: &mut Ui) {
+    com_a_barra(ui, |frm, ui| {
+        if let Some(controle) = frm.data.controle.as_mut() {
+            controle.janela_voltou();
+        }
+        mostrar(ui, frm);
+    });
+}
+
 /// O tique do `tmrGravacao`.
 pub(crate) fn tique(ui: &mut Ui, frm: &mut FrmGravacao) {
     if let Some(controle) = frm.data.controle.as_mut() {
@@ -289,7 +313,6 @@ fn mostrar(ui: &mut Ui, frm: &mut FrmGravacao) {
             ui.poster().post(ligacao::focar_o_campo);
         }
     }
-    g.tmrGravacao.set_enabled(ui, aberta);
     let pausada = estado == EstadoGravacao::Pausada;
     let pulsar = aberta && !pausada;
     if frm.data.pulsando != pulsar {
@@ -304,11 +327,15 @@ fn mostrar(ui: &mut Ui, frm: &mut FrmGravacao) {
         }
     }
     if !aberta {
+        g.tmrGravacao.set_enabled(ui, false);
         return;
     }
     let agora = ui.time();
     let player = audio::player(ui);
     let ouvindo = controle.ouvindo(&player);
+    // O tique só gravando (o tempo e a onda andam) ou ouvindo a prévia (a posição anda): pausada,
+    // a barra não muda sozinha, e o clique já a mostra (Q.5, "parado não gasta").
+    g.tmrGravacao.set_enabled(ui, !pausada || ouvindo);
     g.pnlBarraGravacao.set_style(
         ui,
         if pausada {

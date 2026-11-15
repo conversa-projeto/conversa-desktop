@@ -570,6 +570,46 @@ fn o_fim_da_sessao_fecha_o_visualizador_e_apaga_a_copia_com_o_nome() {
     assert!(!ui.contains(v.form.id));
 }
 
+/// A janela escondida (na bandeja ou minimizada; TODO Q.5, FC-959): a barra para de olhar o
+/// `DocViewer` (o `tmrPdf`), e a volta a religa, com o PDF onde estava.
+#[test]
+fn a_janela_escondida_para_a_barra_do_pdf_e_a_volta_a_religa() {
+    let rt = runtime();
+    let servidor = rt.block_on(servidor());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let janela = abrir_a_janela(ui);
+    let arquivo = no_cache(&nucleo, &pdf_de(2));
+    visualizador::abrir(ui, &nucleo, arquivo, NOME, None).expect("abre");
+    let v = esperar_o_pdf(ui);
+    assert!(v.docPdf.visible(ui) && v.tmrPdf.enabled(ui), "aberto, a barra olha");
+
+    conversa::telas::principal::ligacao::esconder_na_bandeja(ui, janela, &nucleo);
+    assert!(!v.tmrPdf.enabled(ui), "escondida, a barra para");
+    assert!(visualizador::aberto(ui).is_some(), "o PDF continua aberto");
+    conversa::telas::principal::ligacao::trazer_para_frente(ui, janela);
+    assert!(v.tmrPdf.enabled(ui), "a volta religa a barra");
+
+    // Minimizada, o mesmo; a barra olha o PDF onde ele estava.
+    ui.fire(janela, "on_minimize", &EventArgs::None);
+    assert!(!v.tmrPdf.enabled(ui));
+    ui.fire(janela, "on_restore", &EventArgs::None);
+    assert!(v.tmrPdf.enabled(ui));
+    // Minimizada e depois na bandeja (o X na miniatura da barra de tarefas): esconder duas vezes
+    // não perde o que a primeira parou.
+    ui.fire(janela, "on_minimize", &EventArgs::None);
+    conversa::telas::principal::ligacao::esconder_na_bandeja(ui, janela, &nucleo);
+    assert!(!v.tmrPdf.enabled(ui));
+    conversa::telas::principal::ligacao::trazer_para_frente(ui, janela);
+    assert!(v.tmrPdf.enabled(ui), "a volta da bandeja religa a barra");
+    pintar(ui, janela);
+    a_barra_olha(ui);
+    assert_eq!(v.lblPaginasPdf.text(ui), "1 / 2");
+}
+
 fn pasta_das_fotos() -> PathBuf {
     std::env::var_os("CONVERSA_FOTOS")
         .map(PathBuf::from)

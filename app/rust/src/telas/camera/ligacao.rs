@@ -151,6 +151,23 @@ pub fn fechar(ui: &mut Ui) {
     crate::telas::chat::ligacao::focar_o_campo(ui);
 }
 
+/// A janela escondeu (minimizada ou na bandeja; TODO Q.5, FC-959): a câmera ao vivo fecha, como o
+/// "Fechar" (nada vai, e ela só liga de novo pelo clique). A prévia de uma foto já tirada fica,
+/// com a legenda: a câmera dela já está desligada.
+pub(crate) fn janela_escondida(ui: &mut Ui) {
+    let Some(c) = aberta(ui) else {
+        return;
+    };
+    let ao_vivo = ui
+        .form_instance::<FrmCamera>(c.form.id)
+        .and_then(|frm| frm.data.sessao.as_ref())
+        .is_some_and(|sessao| sessao.previa.is_none() && !sessao.tirando);
+    if ao_vivo {
+        tracing::info!("a janela escondeu: a câmera ao vivo fecha");
+        fechar(ui);
+    }
+}
+
 /// O "Fechar", o Esc e o "Enviar": a câmera fecha depois do handler.
 pub(crate) fn fechar_depois(ui: &mut Ui) {
     ui.poster().post(fechar);

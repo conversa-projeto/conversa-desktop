@@ -656,6 +656,55 @@ fn a_minha_otimista_toca_o_arquivo_do_computador_e_o_fim_da_sessao_fecha() {
     );
 }
 
+/// A janela escondida (na bandeja ou minimizada; TODO Q.5, FC-959): o vídeo que tocava pausa
+/// (ninguém o vê) e a barra para de olhar o player (o `tmrVideo`); a volta religa a barra, e o
+/// vídeo fica pausado onde parou, para a pessoa continuar.
+#[test]
+fn a_janela_escondida_pausa_o_video_e_a_barra_e_a_volta_religa_so_a_barra() {
+    let _falso = registrar_o_video_falso();
+    let rt = runtime();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let servidor = rt.block_on(Servidor::subir(pasta.path()));
+    let socket = SocketFalso::novo();
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let principal = ui.find_path("frmPrincipal").expect("form principal");
+    ui.show(principal).expect("abre");
+    ui.process_posted();
+    let meu = pasta.path().join("meu.mov");
+    std::fs::write(&meu, video_falso(720, 1280, 4.0)).expect("o vídeo");
+    visualizador::abrir(ui, &nucleo, FonteDoVideo::Local(meu), "meu.mov", "mov", None).expect("abre");
+    let v = esperar_o_visualizador(ui);
+    assert!(v.vidVideo.visible(ui) && v.tmrVideo.enabled(ui));
+    assert_eq!(v.btnTocarVideo.icon(ui), "pause", "tocando");
+    andar(ui, principal, 1.25);
+    assert_eq!(v.lblTempoVideo.text(ui), "00:01 / 00:04");
+
+    // O X: o vídeo pausa, e a barra para.
+    conversa::telas::principal::ligacao::esconder_na_bandeja(ui, principal, &nucleo);
+    let tocando =
+        |ui: &Ui| aylis::media::VideoPlayer::clock_state(ui, v.vidVideo.id).is_some_and(|(_, tocando, _)| tocando);
+    assert!(!tocando(ui), "escondida, o vídeo pausa");
+    assert_eq!(v.btnTocarVideo.icon(ui), "play");
+    assert!(!v.tmrVideo.enabled(ui), "e a barra para");
+    andar(ui, principal, 2.0);
+
+    // A volta: a barra olha de novo, e o vídeo continua pausado onde estava.
+    conversa::telas::principal::ligacao::trazer_para_frente(ui, principal);
+    assert!(v.tmrVideo.enabled(ui), "a volta religa a barra");
+    assert!(!tocando(ui), "o vídeo fica pausado");
+    andar(ui, principal, 0.5);
+    assert_eq!(v.lblTempoVideo.text(ui), "00:01 / 00:04", "pausado onde parou");
+
+    // Minimizada e pausada: nada a pausar, e a barra para e volta do mesmo jeito.
+    ui.fire(principal, "on_minimize", &EventArgs::None);
+    assert!(!v.tmrVideo.enabled(ui));
+    ui.fire(principal, "on_restore", &EventArgs::None);
+    assert!(v.tmrVideo.enabled(ui));
+    assert!(!tocando(ui));
+}
+
 fn pasta_das_fotos() -> PathBuf {
     std::env::var_os("CONVERSA_FOTOS")
         .map(PathBuf::from)

@@ -221,6 +221,7 @@ impl FrmPrincipal {
         if let Some(nucleo) = telas::nucleo(ui) {
             nucleo.definir_janela_visivel(false);
         }
+        telas::janela_escondida::definir(ui, false);
         telas::chat::ligacao::perdeu_o_foco(ui);
     }
 
@@ -229,6 +230,7 @@ impl FrmPrincipal {
         if let Some(nucleo) = telas::nucleo(ui) {
             nucleo.definir_janela_visivel(true);
         }
+        telas::janela_escondida::definir(ui, true);
         telas::olhar_de_novo(ui);
     }
 

@@ -669,6 +669,103 @@ fn o_botao_so_aparece_com_o_campo_vazio_e_a_permissao_de_audio() {
     assert_eq!(cenario.microfone.aberturas(), 0);
 }
 
+/// Pausada, o tique da barra (o `tmrGravacao`) só anda com a prévia tocando (TODO Q.5, FC-959):
+/// a barra pausada não muda sozinha.
+#[test]
+fn pausada_o_tique_da_barra_so_anda_com_a_previa_tocando() {
+    let cenario = cenario(None, 1.0);
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let (principal, c, g) = abrir_o_chat(ui, &cenario);
+    segurar_e_soltar(ui, principal, &c, 0.1);
+    assert!(g.tmrGravacao.enabled(ui), "gravando, o tique anda");
+
+    clicar(ui, g.btnPausarGravacao.id);
+    assert_eq!(estado_da_gravacao(ui), Some(EstadoGravacao::Pausada));
+    assert!(!g.tmrGravacao.enabled(ui), "pausada, sem a prévia, o tique para");
+
+    // A prévia toca: o tique acompanha a posição; pausada a prévia, para de novo.
+    clicar(ui, g.btnOuvirGravacao.id);
+    assert!(g.tmrGravacao.enabled(ui), "abrindo a prévia, o tique anda");
+    assert!(esperar(ui, |_| cenario.player.estado().tocando), "a prévia toca");
+    ui.advance(0.1);
+    assert!(g.tmrGravacao.enabled(ui));
+    clicar(ui, g.btnOuvirGravacao.id);
+    assert_eq!(g.btnOuvirGravacao.icon(ui), "play");
+    assert!(!g.tmrGravacao.enabled(ui), "a prévia pausada, o tique para");
+
+    // Continuar: grava de novo, e o tique volta.
+    clicar(ui, g.btnPausarGravacao.id);
+    assert_eq!(estado_da_gravacao(ui), Some(EstadoGravacao::Gravando { travada: true }));
+    assert!(g.tmrGravacao.enabled(ui));
+}
+
+/// A janela escondida (na bandeja ou minimizada; TODO Q.5, FC-959) pausa a gravação, como o
+/// `ON_STOP` do Kotlin: o microfone fecha, o aviso de gravando para e a barra não anda. A volta
+/// retoma só o aviso: o microfone abre de novo pelo "Continuar gravação".
+#[test]
+fn a_janela_escondida_pausa_a_gravacao_e_o_aviso_e_a_volta_retoma_so_o_aviso() {
+    let cenario = cenario(None, 1.0);
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let (principal, c, g) = abrir_o_chat(ui, &cenario);
+    segurar_e_soltar(ui, principal, &c, 0.1);
+    assert!(cenario.microfone.aberto());
+    assert!(
+        esperar(ui, |_| cenario.servidor.avisos_de_gravando() >= 2),
+        "gravando, avisa"
+    );
+
+    // O X: a janela vai para a bandeja.
+    conversa::telas::principal::ligacao::esconder_na_bandeja(ui, principal, &cenario.nucleo);
+    assert!(conversa::telas::janela_escondida::escondida(ui));
+    assert_eq!(estado_da_gravacao(ui), Some(EstadoGravacao::Pausada));
+    assert!(!cenario.microfone.aberto(), "escondida, o microfone fecha");
+    assert!(!g.tmrGravacao.enabled(ui), "e o tique da barra para");
+    assert_eq!(g.pnlPontoGravacao.style(ui), "ponto_pausado");
+    sossegar(ui);
+    let avisos = cenario.servidor.avisos_de_gravando();
+    sossegar(ui);
+    assert_eq!(
+        cenario.servidor.avisos_de_gravando(),
+        avisos,
+        "escondida, o aviso de gravando para"
+    );
+    let tempo = g.lblTempoGravacao.text(ui);
+    ui.advance(2.0);
+    assert_eq!(g.lblTempoGravacao.text(ui), tempo, "o tempo não anda");
+
+    // A janela volta: o aviso também (a barra continua aberta), e o microfone segue fechado.
+    conversa::telas::principal::ligacao::trazer_para_frente(ui, principal);
+    assert!(!conversa::telas::janela_escondida::escondida(ui));
+    assert!(
+        esperar(ui, |_| cenario.servidor.avisos_de_gravando() >= avisos + 2),
+        "a volta retoma o aviso"
+    );
+    assert_eq!(estado_da_gravacao(ui), Some(EstadoGravacao::Pausada));
+    assert!(!cenario.microfone.aberto() && cenario.microfone.aberturas() == 1);
+
+    // Minimizada, a mesma coisa; e o "Continuar gravação" abre o microfone de novo.
+    clicar(ui, g.btnPausarGravacao.id);
+    assert!(cenario.microfone.aberto() && cenario.microfone.aberturas() == 2);
+    ui.fire(principal, "on_minimize", &EventArgs::None);
+    ui.process_posted();
+    assert_eq!(estado_da_gravacao(ui), Some(EstadoGravacao::Pausada));
+    assert!(!cenario.microfone.aberto(), "minimizada, o microfone fecha");
+    ui.fire(principal, "on_restore", &EventArgs::None);
+    ui.process_posted();
+    assert!(!conversa::telas::janela_escondida::escondida(ui));
+    assert!(!cenario.microfone.aberto() && cenario.microfone.aberturas() == 2);
+
+    // A gravação continua inteira: os dois trechos vão juntos.
+    clicar(ui, g.btnEnviarGravacao.id);
+    assert!(
+        esperar(ui, |_| !cenario.servidor.mensagens_enviadas().is_empty()),
+        "a mensagem foi"
+    );
+    assert_eq!(o_anexo_enviado(&cenario)["duracao"].as_f64(), Some(2.0));
+}
+
 /// As fotos da barra da gravação (gravando, com a onda dos níveis, e pausada), desenhadas pelo
 /// renderizador da janela, fora da tela. Não roda com os outros testes:
 /// `cargo test -p conversa --test gravacao_no_chat fotos -- --ignored`.

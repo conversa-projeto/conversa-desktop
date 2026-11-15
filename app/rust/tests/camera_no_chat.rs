@@ -733,6 +733,41 @@ fn trocar_de_camera_anda_pelas_cameras_ligadas() {
     assert_eq!(cenario.camera.ligacoes(), ["webcam-1", "webcam-2", "webcam-1"]);
 }
 
+/// A janela escondida (na bandeja ou minimizada; TODO Q.5, FC-959) fecha a câmera ao vivo, sem
+/// mandar nada, e a volta não a liga de novo (só o clique liga). A prévia de uma foto tirada fica.
+#[test]
+fn a_janela_escondida_fecha_a_camera_ao_vivo_e_a_previa_fica() {
+    let cenario = cenario(None, &["webcam-1"]);
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let (principal, c, _) = abrir_o_chat(ui, &cenario);
+    let _k = abrir_a_camera(ui, principal, &c);
+    assert!(cenario.camera.ligada());
+
+    // O X: a câmera ao vivo desliga e fecha.
+    conversa::telas::principal::ligacao::esconder_na_bandeja(ui, principal, &cenario.nucleo);
+    assert!(aberta(ui).is_none(), "escondida, a câmera fecha");
+    assert!(!cenario.camera.ligada(), "e desliga");
+    conversa::telas::principal::ligacao::trazer_para_frente(ui, principal);
+    sossegar(ui);
+    assert!(aberta(ui).is_none(), "a volta não abre a câmera");
+    assert_eq!(cenario.camera.ligacoes().len(), 1, "nem a liga");
+    assert!(cenario.servidor.mensagens_enviadas().is_empty(), "nada foi");
+
+    // Com a foto tirada (a câmera já desligada), minimizar deixa a prévia e a legenda.
+    let k = abrir_a_camera(ui, principal, &c);
+    tirar_a_foto(ui, &k);
+    k.edtLegenda.set_text(ui, "olha isso");
+    ui.fire(principal, "on_minimize", &EventArgs::None);
+    ui.process_posted();
+    assert!(aberta(ui).is_some(), "a prévia fica");
+    assert_eq!(k.edtLegenda.text(ui), "olha isso");
+    ui.fire(principal, "on_restore", &EventArgs::None);
+    ui.process_posted();
+    assert_eq!(cenario.camera.ligacoes().len(), 2, "a volta não liga a câmera");
+    assert!(!cenario.camera.ligada());
+}
+
 #[test]
 #[ignore = "gera as fotos em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
 fn fotos_da_camera() {

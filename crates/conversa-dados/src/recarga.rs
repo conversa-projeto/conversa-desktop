@@ -5,7 +5,9 @@
 //! - **ao focar a janela**, se a última recarga tem mais que o [`ConfigDaRecarga::foco_minimo`]
 //!   (trocar de janela várias vezes seguidas não repete o pedido);
 //! - **a cada [`ConfigDaRecarga::a_cada`]** (~2 min) com a janela visível (o app diz; escondida na
-//!   bandeja, 2.19, não).
+//!   bandeja, 2.19, não). Escondida, o relógio nem anda (TODO Q.5, FC-959: parado não gasta): a
+//!   tarefa espera a janela voltar, e a próxima recarga periódica sai um período depois da volta (a
+//!   do foco sai antes, se for o caso).
 //!
 //! Só com sessão, sem *spinner* (a tela só vê a lista mudar) e uma de cada vez: a que chega com
 //! outra em andamento não sai. O erro só vai ao registro, e a lista de antes fica. Os eventos do
@@ -16,6 +18,7 @@ use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::time::Duration;
 
 use tokio::runtime::Handle;
+use tokio::sync::watch;
 use tokio::task::JoinHandle;
 use tokio::time::Instant;
 
@@ -51,7 +54,8 @@ struct Interno {
     conversas: ConversasRepositorio,
     sessao: SessaoRepositorio,
     config: ConfigDaRecarga,
-    visivel: AtomicBool,
+    /// A janela à mostra (o app diz); a tarefa periódica espera nele.
+    visivel: watch::Sender<bool>,
     em_andamento: AtomicBool,
     /// Quando a última recarga começou.
     ultima: Mutex<Option<Instant>>,
@@ -70,7 +74,7 @@ impl RecargaDaLista {
                 conversas,
                 sessao,
                 config,
-                visivel: AtomicBool::new(true),
+                visivel: watch::Sender::new(true),
                 em_andamento: AtomicBool::new(false),
                 ultima: Mutex::new(None),
             }),
@@ -89,10 +93,18 @@ impl RecargaDaLista {
             loop {
                 relogio.tick().await;
                 let Some(interno) = fraco.upgrade() else { break };
-                let recarga = RecargaDaLista { interno };
-                if recarga.interno.visivel.load(Ordering::SeqCst) {
-                    recarga.recarregar("periódica").await;
+                let mut visivel = interno.visivel.subscribe();
+                if !*visivel.borrow_and_update() {
+                    // Escondida: o relógio para até a janela voltar, sem segurar a recarga (solta,
+                    // o `Sender` cai e a espera acaba).
+                    drop(interno);
+                    if visivel.wait_for(|&visivel| visivel).await.is_err() {
+                        break;
+                    }
+                    relogio.reset();
+                    continue;
                 }
+                RecargaDaLista { interno }.recarregar("periódica").await;
             }
         })
     }
@@ -115,7 +127,7 @@ impl RecargaDaLista {
     }
 
     pub(crate) fn definir_janela_visivel(&self, visivel: bool) {
-        self.interno.visivel.store(visivel, Ordering::SeqCst);
+        self.interno.visivel.send_replace(visivel);
     }
 
     async fn recarregar(&self, motivo: &'static str) {
