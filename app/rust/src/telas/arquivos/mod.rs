@@ -9,20 +9,31 @@
 //!   "Abrir pasta" (o "Salvo em Downloads" com o "Abrir" do Kotlin).
 //! - **Salvar como…:** o diálogo do sistema, com o nome sanitizado, na pasta do Conversa.
 //! - **Abrir** (o PDF, o HTML e os do Office, como o web): o PDF abre no visualizador do app (4.18),
-//!   com o arquivo do cache e o "Baixar" da linha; o HTML e os do Office salvam na pasta e abrem no
-//!   programa do sistema.
+//!   com o arquivo do cache e o "Baixar" da linha; o HTML (4.21, ANX-07, doc 03 §7.12) e os do
+//!   Office abrem no programa do sistema (o HTML, no navegador padrão) pela cópia para abrir, um
+//!   arquivo temporário do cache: nada vai para a pasta `Downloads`, e o programa recebe só o
+//!   caminho do arquivo, sem o endereço do servidor, o token nem cookie nenhum (o app não tem
+//!   cookies; o navegador abre o `file://` numa origem só do arquivo, como o `iframe` sem o
+//!   `allow-same-origin` do web). A cópia sempre termina na extensão do tipo, que não roda nada: o
+//!   `relatorio.hta` com a extensão `html` abre como `relatorio.hta.html`, no navegador, sem a
+//!   confirmação do tipo perigoso. O que não abre tem o texto do visualizador do web
+//!   ([`texto_de_nao_abriu`]).
 //! - **O tipo perigoso** ([`extensao_perigosa`]: o que roda ou instala algo) pede confirmação antes
 //!   de salvar, e o aviso de salvo não oferece o "Abrir".
 //! - **A falha** é o "Não foi possível baixar" do web, com o motivo para a pessoa
 //!   ([`texto_do_erro`]); o técnico vai ao registro, sem o nome nem o identificador.
+//! - **A cópia para abrir** ([`copia_para_abrir`]: o vídeo da 4.11, o PDF da 4.18, o HTML e os do
+//!   Office) fica em `cache\abertos`, com o nome terminado na extensão do tipo
+//!   ([`nome_para_abrir`]) e a mesma marca da internet do "Baixar".
 
 pub mod ligacao;
 
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use conversa_dados::ErroDownload;
-use conversa_modelo::caminho_de_anexo::extensao_perigosa;
+use conversa_dados::{CacheDeAnexos, ErroDownload};
+use conversa_modelo::caminho_de_anexo::{extensao_perigosa, nome_de_arquivo_seguro};
+use conversa_sistema::arquivos::{marca_da_internet, marcar_como_da_internet};
 
 use crate::componentes::dialogos::Confirmacao;
 use crate::mensagens;
@@ -104,6 +115,47 @@ pub fn confirmacao_do_perigoso(nome: &str) -> Confirmacao {
     .perigosa()
 }
 
+/// O nome da cópia para abrir: o do servidor saneado ([`nome_de_arquivo_seguro`]) e sempre
+/// terminado em `.<extensao>` (a do tipo, sem o ponto). Quem abre pelo nome (o decodificador, o
+/// programa do sistema) nunca recebe outra: o vídeo com o nome `jogo.exe` abre como
+/// `jogo.exe.mp4`, no player.
+pub fn nome_para_abrir(nome: &str, extensao: &str) -> String {
+    let fim = format!(".{}", extensao.trim().trim_start_matches('.'));
+    let seguro = nome_de_arquivo_seguro(nome);
+    if seguro.to_lowercase().ends_with(&fim.to_lowercase()) {
+        seguro
+    } else {
+        nome_de_arquivo_seguro(&format!("{seguro}{fim}"))
+    }
+}
+
+/// A cópia do `arquivo` do cache com o `nome` (o de [`nome_para_abrir`]) em `cache\abertos`
+/// ([`CacheDeAnexos::com_o_nome`]), para quem abre pelo nome, com a marca da internet do "Baixar"
+/// (o `Zone.Identifier` com `ZoneId=3`, sem endereço): o programa do sistema a trata como o que
+/// veio da internet. A marca que não pegou (o disco sem *streams*) não desfaz a cópia; a que já
+/// está fica. Lê e grava o disco: fora da thread da tela.
+pub fn copia_para_abrir(cache: &CacheDeAnexos, arquivo: &Path, nome: &str) -> io::Result<PathBuf> {
+    let copia = cache.com_o_nome(arquivo, nome)?;
+    if marca_da_internet(&copia).is_none()
+        && let Err(erro) = marcar_como_da_internet(&copia)
+    {
+        tracing::warn!(tipo = ?erro.kind(), "a cópia para abrir ficou sem a marca da internet");
+    }
+    Ok(copia)
+}
+
+/// O texto do aviso do "Abrir" que o programa do sistema não abriu: o do visualizador do web
+/// para o tipo (o `VisualizadorHtml`, o `VisualizadorOffice`).
+pub fn texto_de_nao_abriu(tipo: TipoDoArquivo) -> String {
+    match tipo {
+        TipoDoArquivo::Html => aylis::tr("Não foi possível abrir o HTML. Tente baixar o arquivo."),
+        TipoDoArquivo::Pdf => aylis::tr("Não foi possível abrir o PDF. Tente baixar o arquivo."),
+        TipoDoArquivo::Office | TipoDoArquivo::Video | TipoDoArquivo::Outro => {
+            aylis::tr("Não foi possível abrir o arquivo. Tente baixar.")
+        }
+    }
+}
+
 /// O ícone da linha do arquivo pelo tipo (W o ícone de documento; K `iconeDoArquivo`).
 pub fn icone_do_arquivo(tipo: TipoDoArquivo) -> &'static str {
     match tipo {
@@ -162,6 +214,36 @@ mod testes {
         assert!(confirmacao.perigo);
         assert_eq!(confirmacao.confirmar, "Baixar");
         assert!(confirmacao.mensagem.contains("instalador.exe"));
+    }
+
+    #[test]
+    fn o_nome_para_abrir_e_saneado_e_termina_na_extensao_do_tipo() {
+        assert_eq!(nome_para_abrir("jogo.mp4", "mp4"), "jogo.mp4");
+        assert_eq!(nome_para_abrir("Jogo.MP4", "mp4"), "Jogo.MP4");
+        assert_eq!(nome_para_abrir("camera", ".webm"), "camera.webm");
+        assert_eq!(nome_para_abrir("jogo.exe", "mp4"), "jogo.exe.mp4");
+        assert_eq!(nome_para_abrir("..\\..\\gol: final.mov", "mov"), "gol_ final.mov");
+        assert_eq!(nome_para_abrir("", "mp4"), "arquivo.mp4");
+        assert_eq!(nome_para_abrir("CON", "mp4"), "_CON.mp4");
+        let longo = format!("{}.mp4", "a".repeat(300));
+        let aberto = nome_para_abrir(&longo, "mp4");
+        assert!(aberto.ends_with(".mp4") && aberto.chars().count() <= 150, "{aberto}");
+    }
+
+    #[test]
+    fn o_que_nao_abre_tem_o_texto_do_visualizador_do_web() {
+        assert_eq!(
+            texto_de_nao_abriu(TipoDoArquivo::Html),
+            "Não foi possível abrir o HTML. Tente baixar o arquivo."
+        );
+        assert_eq!(
+            texto_de_nao_abriu(TipoDoArquivo::Office),
+            "Não foi possível abrir o arquivo. Tente baixar."
+        );
+        assert_eq!(
+            texto_de_nao_abriu(TipoDoArquivo::Pdf),
+            "Não foi possível abrir o PDF. Tente baixar o arquivo."
+        );
     }
 
     #[test]

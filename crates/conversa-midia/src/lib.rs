@@ -28,6 +28,17 @@ pub use gravador_falso::{MicrofoneFalso, TAXA_DO_MICROFONE_FALSO};
 mod camera;
 pub use camera::{EXTENSAO_DA_FOTO, MIME_DA_FOTO, QUALIDADE_DA_FOTO, foto_em_jpeg};
 
+// O vídeo (TODO 4.11): o `ReprodutorVideo`, o som do WebM e o decodificador falso dos testes.
+mod som_do_webm;
+mod video;
+mod video_falso;
+
+pub use som_do_webm::{SomDoWebm, registrar_o_som_do_webm};
+pub use video::{
+    ErroDoVideo, FormatoDoVideo, PrimeiroQuadro, ReprodutorVideo, reduzir_os_pixels, tamanho_da_miniatura,
+};
+pub use video_falso::{CABECA_DO_VIDEO_FALSO, VideoFalso, registrar_o_video_falso, video_falso, video_falso_sem_codec};
+
 #[cfg(test)]
 mod regras {
     include!("../../regras-de-dependencia.rs");

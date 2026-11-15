@@ -33,6 +33,7 @@ tokio = { workspace = true, features = ["rt", "sync"] }
 conversa-banco.workspace = true
 conversa-rede.workspace = true
 conversa-testes.workspace = true
-# Os trechos da gravação dos testes (TODO 4.9) numa pasta temporária; o teste dos sons (5.2).
+# Os trechos da gravação (TODO 4.9), os vídeos (4.11) e o teste dos sons (5.2) numa pasta
+# temporária.
 tempfile.workspace = true
 tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "sync", "time"] }

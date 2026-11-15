@@ -13,8 +13,16 @@
 //!   a galeria do visualizador aberto também.
 //! - **A que não abre** (o download que falhou, o arquivo que não é imagem) fica com o ícone da
 //!   imagem quebrada, até o chat abrir de novo.
+//! - **O vídeo** (4.11) usa a mesma foto da bolha padrão, com o primeiro quadro e o "play" por
+//!   cima ([`super::video`]); a miniatura dele fica aqui também, na chave do vídeo.
+//! - **A mídia só ao clicar** (4.22, MSG-18; W `deveBloquear`/`liberar` do `MessageContent.vue`):
+//!   com a opção ligada ([`Nucleo::midia_so_ao_clicar`](conversa_dados::Nucleo::midia_so_ao_clicar)),
+//!   a imagem e o vídeo do servidor ficam com o ícone e "Clique para abrir" (ou "Clique para
+//!   carregar"), sem download, até o clique ([`espera_o_clique`]); o clique libera aquele anexo
+//!   ([`liberar_se_espera`]) e a bolha baixa, e o clique seguinte abre. A do computador (a minha
+//!   otimista, o `localUrl` do web) e a que já está na memória não esperam.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 
 use aylis::controls::{ImageView, VirtualList};
@@ -25,8 +33,10 @@ use conversa_modelo::mensagem::Mensagem;
 
 use super::ligacao::{self, copias_das_respostas, peca_da_copia};
 use super::midia::{
-    OrigemDoAnexo, PecaDaBolha, galeria_da_conversa, imagem_sozinha, posicao_na_galeria, tamanho_na_bolha,
+    OrigemDoAnexo, PecaDaBolha, chave_do_video, galeria_da_conversa, imagem_sozinha, posicao_na_galeria,
+    tamanho_na_bolha,
 };
+use super::video::{self, PecasDaFoto};
 use crate::generated::{FrmChat, FrmChatComponents, Icon, Label, Layout, Panel};
 use crate::telas::arquivos::ligacao::PecasDaLinha;
 use crate::telas::{self, arquivos, visualizador};
@@ -37,6 +47,48 @@ pub const MINIATURAS_GUARDADAS: usize = 96;
 const ICONE_CARREGANDO: &str = "material:image";
 /// O ícone da imagem que não abriu.
 const ICONE_QUEBRADA: &str = "material:broken_image";
+
+/// Os anexos que a pessoa liberou com o clique (4.22), pela chave da origem: valem até fechar o
+/// app (o mesmo anexo noutra mensagem também baixa).
+#[derive(Default)]
+struct Liberadas(HashSet<String>);
+
+/// A mídia de `origem` espera o clique (4.22): a mídia só ao clicar ligada, o anexo do servidor
+/// (o do computador não gasta a rede), ainda não liberado e sem a `chave` (a da imagem, ou a do
+/// primeiro quadro do vídeo) na memória.
+pub(crate) fn espera_o_clique(ui: &Ui, origem: Option<&OrigemDoAnexo>, chave: &str) -> bool {
+    let Some(origem) = origem.filter(|o| matches!(o, OrigemDoAnexo::Servidor(_))) else {
+        return false;
+    };
+    let ligada = telas::nucleo(ui).is_some_and(|n| n.midia_so_ao_clicar());
+    ligada
+        && !ui
+            .extension_ref::<Liberadas>()
+            .is_some_and(|l| l.0.contains(&origem.chave()))
+        && !ui
+            .extension_ref::<Miniaturas>()
+            .is_some_and(|m| m.itens.contains_key(chave))
+}
+
+/// O clique na mídia que espera ([`espera_o_clique`]): libera o anexo e preenche de novo as bolhas
+/// com ele, depois do handler (agora elas baixam). `false`: não esperava, e o clique é o de sempre.
+pub(crate) fn liberar_se_espera(ui: &mut Ui, origem: Option<&OrigemDoAnexo>, chave: &str) -> bool {
+    if !espera_o_clique(ui, origem, chave) {
+        return false;
+    }
+    let Some(origem) = origem else {
+        return false;
+    };
+    let liberada = origem.chave();
+    ui.extension::<Liberadas>().0.insert(liberada.clone());
+    ui.poster().post(move |ui| miniatura_chegou(ui, &liberada));
+    true
+}
+
+/// O texto da imagem que espera o clique (o "Toque para abrir" do web, com o clique).
+fn clique_para_abrir() -> String {
+    aylis::tr("Clique para abrir")
+}
 
 /// Uma miniatura: carregando, pronta (a imagem e o tamanho original) ou a que não abriu.
 #[derive(Debug, Clone)]
@@ -71,7 +123,12 @@ pub struct Miniaturas {
 }
 
 impl Miniaturas {
-    fn guardar(&mut self, chave: String, miniatura: Miniatura) {
+    /// A miniatura da `chave`, se está na memória (a do vídeo também: [`super::video`]).
+    pub(super) fn buscar(&self, chave: &str) -> Option<Miniatura> {
+        self.itens.get(chave).cloned()
+    }
+
+    pub(super) fn guardar(&mut self, chave: String, miniatura: Miniatura) {
         self.uso.retain(|c| *c != chave);
         self.uso.push_back(chave.clone());
         self.itens.insert(chave, miniatura);
@@ -187,23 +244,35 @@ pub fn miniatura_chegou(ui: &mut Ui, chave: &str) {
     ui.invalidate();
 }
 
-/// A `mensagem` mostra a imagem da `chave`?
+/// A `mensagem` mostra a imagem da `chave` (ou o primeiro quadro do vídeo, 4.11)?
 fn usa_a_chave(mensagem: &Mensagem, chave: &str) -> bool {
     mensagem
         .conteudos
         .iter()
         .filter_map(|c| super::midia::origem_do_conteudo(mensagem, c))
-        .any(|o| o.chave() == chave)
+        .any(|o| o.chave() == chave || chave_do_video(&o) == chave)
 }
 
 /// Põe a miniatura de `origem` na `imagem` e o ícone certo no `icone` (escondido com a imagem
-/// pronta). Devolve o tamanho original, se a imagem está pronta.
-fn mostrar_a_miniatura(
-    ui: &mut Ui,
-    imagem: ComponentId,
-    icone: ComponentId,
-    origem: Option<&OrigemDoAnexo>,
-) -> Option<(u32, u32)> {
+/// pronta), e a dica no `painel`. A que espera o clique (4.22) fica com o ícone e o `clique`, sem
+/// pedir nada. Devolve o tamanho original, se a imagem está pronta.
+fn mostrar_a_miniatura(ui: &mut Ui, pecas: [ComponentId; 4], origem: Option<&OrigemDoAnexo>) -> Option<(u32, u32)> {
+    let [painel, imagem, icone, clique] = pecas;
+    let espera = origem.is_some_and(|o| espera_o_clique(ui, Some(o), &o.chave()));
+    let rotulo = Label { id: clique };
+    rotulo.set_visible(ui, espera);
+    if espera {
+        if let Some(view) = ui.get_mut::<ImageView>(imagem) {
+            view.set_picture(None);
+        }
+        let icone = Icon { id: icone };
+        icone.set_visible(ui, true);
+        icone.set_icon(ui, ICONE_CARREGANDO);
+        rotulo.set_text(ui, clique_para_abrir());
+        Panel { id: painel }.set_hint(ui, clique_para_abrir());
+        return None;
+    }
+    Panel { id: painel }.set_hint(ui, aylis::tr("Abrir a imagem"));
     let miniatura = match origem {
         Some(origem) => miniatura(ui, origem),
         None => Miniatura::Falhou,
@@ -246,6 +315,7 @@ pub(crate) fn preencher_a_imagem_sozinha(
             c.icoImagemPropria.id,
             c.pnlHoraImagemPropria.id,
             c.lblHoraImagemPropria.id,
+            c.lblCliqueImagemPropria.id,
         ]
     } else {
         [
@@ -254,13 +324,14 @@ pub(crate) fn preencher_a_imagem_sozinha(
             c.icoImagemOutro.id,
             c.pnlHoraImagemOutro.id,
             c.lblHoraImagemOutro.id,
+            c.lblCliqueImagemOutro.id,
         ]
     };
-    let [bolha, imagem, icone, pilula, rotulo] = modelos.map(|m| parte(ui, m));
-    let (bolha, imagem, icone, pilula, rotulo) = (bolha?, imagem?, icone?, pilula?, rotulo?);
+    let [bolha, imagem, icone, pilula, rotulo, clique] = modelos.map(|m| parte(ui, m));
+    let (bolha, imagem, icone, pilula, rotulo, clique) = (bolha?, imagem?, icone?, pilula?, rotulo?, clique?);
     let (ordem, origem) = imagem_sozinha(mensagem)?;
     let moldura = ligacao::folga_horizontal(ui, bolha);
-    let original = mostrar_a_miniatura(ui, imagem, icone, origem.as_ref());
+    let original = mostrar_a_miniatura(ui, [bolha, imagem, icone, clique], origem.as_ref());
     let (largura, altura) = tamanho_na_bolha(original, largura_maxima - moldura);
     let bolha_panel = Panel { id: bolha };
     bolha_panel.set_height(ui, f64::from(altura + moldura));
@@ -268,7 +339,7 @@ pub(crate) fn preencher_a_imagem_sozinha(
     rotulo.set_text(ui, hora);
     let pilula_largura = ligacao::largura_do_rotulo(ui, rotulo) + ligacao::folga_horizontal(ui, pilula) + 2.0;
     Panel { id: pilula }.set_width(ui, f64::from(pilula_largura.ceil()));
-    ligar_a_abertura(ui, c.form.id, bolha, mensagem.id, ordem);
+    ligar_a_abertura(ui, c.form.id, bolha, mensagem.id, ordem, origem);
     Some(largura + moldura)
 }
 
@@ -294,6 +365,8 @@ pub(crate) fn preencher_as_pecas(
                 c.pnlFotoPropria.id,
                 c.imgFotoPropria.id,
                 c.icoFotoPropria.id,
+                c.pnlPlayFotoPropria.id,
+                c.lblCliqueFotoPropria.id,
             ],
             [
                 c.pnlArquivoPropria.id,
@@ -312,6 +385,8 @@ pub(crate) fn preencher_as_pecas(
                 c.pnlFotoOutro.id,
                 c.imgFotoOutro.id,
                 c.icoFotoOutro.id,
+                c.pnlPlayFotoOutro.id,
+                c.lblCliqueFotoOutro.id,
             ],
             [
                 c.pnlArquivoOutro.id,
@@ -323,7 +398,16 @@ pub(crate) fn preencher_as_pecas(
             ],
         )
     };
-    let [Some(lugar), Some(modelo), Some(foto), Some(imagem), Some(icone)] = modelos.map(|m| parte(ui, m)) else {
+    let [
+        Some(lugar),
+        Some(modelo),
+        Some(foto),
+        Some(imagem),
+        Some(icone),
+        Some(play),
+        Some(clique),
+    ] = modelos.map(|m| parte(ui, m))
+    else {
         return 0.0;
     };
     let [
@@ -346,7 +430,7 @@ pub(crate) fn preencher_as_pecas(
             continue;
         };
         let arquivo = match peca {
-            PecaDaBolha::Imagem { .. } => None,
+            PecaDaBolha::Imagem { .. } | PecaDaBolha::Video(_) => None,
             PecaDaBolha::Arquivo(arquivo) => Some(arquivo),
         };
         Panel { id: foto }.set_visible(ui, arquivo.is_none());
@@ -374,28 +458,58 @@ pub(crate) fn preencher_as_pecas(
             mais_larga = mais_larga.max(largura);
             continue;
         }
-        let PecaDaBolha::Imagem { ordem, origem } = peca else {
+        let pecas_da_foto = (
+            na_copia(ui, imagem),
+            na_copia(ui, icone),
+            na_copia(ui, play),
+            na_copia(ui, clique),
+        );
+        let (Some(imagem), Some(icone), Some(play), Some(clique)) = pecas_da_foto else {
             continue;
         };
-        let (Some(imagem), Some(icone)) = (na_copia(ui, imagem), na_copia(ui, icone)) else {
-            continue;
-        };
-        let original = mostrar_a_miniatura(ui, imagem, icone, origem.as_ref());
-        let (largura, altura) = tamanho_na_bolha(original, largura_maxima);
         let painel = Panel { id: foto };
+        let original = match peca {
+            // O vídeo (4.11): o primeiro quadro com o "play", e o clique no visualizador de vídeo.
+            PecaDaBolha::Video(video) => {
+                let pecas = PecasDaFoto {
+                    painel: foto,
+                    imagem,
+                    icone,
+                    play,
+                    clique,
+                };
+                video::preencher_o_video(ui, pecas, video)
+            }
+            PecaDaBolha::Imagem { ordem, origem } => {
+                Panel { id: play }.set_visible(ui, false);
+                let original = mostrar_a_miniatura(ui, [foto, imagem, icone, clique], origem.as_ref());
+                ligar_a_abertura(ui, c.form.id, foto, mensagem.id, *ordem, origem.clone());
+                original
+            }
+            PecaDaBolha::Arquivo(_) => continue,
+        };
+        let (largura, altura) = tamanho_na_bolha(original, largura_maxima);
         painel.set_width(ui, f64::from(largura));
         painel.set_height(ui, f64::from(altura));
-        ligar_a_abertura(ui, c.form.id, foto, mensagem.id, *ordem);
         mais_larga = mais_larga.max(largura);
     }
     mais_larga
 }
 
 /// O clique e o Enter (ou o Espaço) em `painel` abrem o visualizador na imagem `ordem` da
-/// mensagem `mensagem_id` (trocam a cada preenchimento: a linha passa a outra mensagem).
-fn ligar_a_abertura(ui: &mut Ui, form: ComponentId, painel: ComponentId, mensagem_id: i64, ordem: i32) {
+/// mensagem `mensagem_id` (trocam a cada preenchimento: a linha passa a outra mensagem). A imagem
+/// de `origem` que espera o clique (4.22) baixa em vez de abrir.
+fn ligar_a_abertura(
+    ui: &mut Ui,
+    form: ComponentId,
+    painel: ComponentId,
+    mensagem_id: i64,
+    ordem: i32,
+    origem: Option<OrigemDoAnexo>,
+) {
+    let no_clique = origem.clone();
     ui.on(painel, "on_click", move |ui, _, _| {
-        abrir_a_imagem(ui, form, mensagem_id, ordem);
+        abrir_ou_liberar(ui, form, mensagem_id, ordem, no_clique.as_ref());
     });
     ui.on(painel, "on_key_down", move |ui, _, args| {
         let EventArgs::Key(tecla) = args else {
@@ -403,9 +517,17 @@ fn ligar_a_abertura(ui: &mut Ui, form: ComponentId, painel: ComponentId, mensage
         };
         if matches!(tecla.key, Key::Enter | Key::Space) && !tecla.repeat {
             ui.reply("handled", true);
-            abrir_a_imagem(ui, form, mensagem_id, ordem);
+            abrir_ou_liberar(ui, form, mensagem_id, ordem, origem.as_ref());
         }
     });
+}
+
+/// A imagem que espera o clique baixa ([`liberar_se_espera`]); a outra abre no visualizador.
+fn abrir_ou_liberar(ui: &mut Ui, form: ComponentId, mensagem_id: i64, ordem: i32, origem: Option<&OrigemDoAnexo>) {
+    let chave = origem.map(OrigemDoAnexo::chave).unwrap_or_default();
+    if !liberar_se_espera(ui, origem, &chave) {
+        abrir_a_imagem(ui, form, mensagem_id, ordem);
+    }
 }
 
 /// Abre o visualizador na imagem `ordem` da mensagem `mensagem_id`, com a galeria da conversa

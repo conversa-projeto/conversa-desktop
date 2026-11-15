@@ -234,6 +234,8 @@ struct Interno {
     /// A barra de navegação oculta (2.30): a escolha vale na hora, e a gravação nas preferências,
     /// fora da thread da tela, leva o valor de agora (o último clique ganha).
     menu_oculto: Arc<AtomicBool>,
+    /// A mídia só ao clicar (4.22), como a barra oculta: vale na hora e grava o valor de agora.
+    midia_so_ao_clicar: Arc<AtomicBool>,
     /// A tarefa que reage aos eventos do sistema (1.18), se alguém os ligou.
     sistema: Mutex<Option<JoinHandle<()>>>,
     /// As tarefas que vivem com o núcleo: o fim pelo 401 e pelo vencimento (2.4), o ciclo da
@@ -404,7 +406,11 @@ impl Nucleo {
             com_sessao = sessao.atual().is_some(),
             "núcleo montado"
         );
-        let menu_oculto = config.preferencias.as_ref().is_some_and(|p| p.ler().menu_oculto);
+        let (menu_oculto, midia_so_ao_clicar) = config
+            .preferencias
+            .as_ref()
+            .map(|p| p.ler())
+            .map_or((false, false), |p| (p.menu_oculto, p.midia_so_ao_clicar));
         Ok(Nucleo {
             interno: Arc::new(Interno {
                 rt,
@@ -435,6 +441,7 @@ impl Nucleo {
                 vencimento,
                 aviso_da_bandeja: AtomicBool::new(false),
                 menu_oculto: Arc::new(AtomicBool::new(menu_oculto)),
+                midia_so_ao_clicar: Arc::new(AtomicBool::new(midia_so_ao_clicar)),
                 sistema: Mutex::new(None),
                 tarefas,
             }),
@@ -626,6 +633,32 @@ impl Nucleo {
         interno.rt.spawn_blocking(move || {
             if let Err(erro) = preferencias.alterar(|p| p.menu_oculto = atual.load(Ordering::SeqCst)) {
                 tracing::warn!(%erro, "a barra de navegação oculta não foi guardada: ela volta à mostra na próxima abertura");
+            }
+        });
+    }
+
+    /// As imagens e os vídeos recebidos só baixam ao clicar (MSG-18, 4.22): a escolha da pessoa,
+    /// guardada nas preferências (sem elas, desligada a cada abertura). Detectar a rede tarifada,
+    /// como o `EconomiaDados.kt`, é opcional e não foi feito.
+    pub fn midia_so_ao_clicar(&self) -> bool {
+        self.interno.midia_so_ao_clicar.load(Ordering::SeqCst)
+    }
+
+    /// Liga (`true`) ou desliga a mídia só ao clicar (4.22; a tela é a das Configurações, Etapa 8).
+    /// Vale na hora; a gravação vai às preferências fora da thread da tela, com o valor de quando
+    /// grava (o último clique ganha), como a [`definir_menu_oculto`](Self::definir_menu_oculto).
+    pub fn definir_midia_so_ao_clicar(&self, ligada: bool) {
+        let interno = &self.interno;
+        if interno.midia_so_ao_clicar.swap(ligada, Ordering::SeqCst) == ligada {
+            return;
+        }
+        let Some(preferencias) = interno.config.preferencias.clone() else {
+            return;
+        };
+        let atual = Arc::clone(&interno.midia_so_ao_clicar);
+        interno.rt.spawn_blocking(move || {
+            if let Err(erro) = preferencias.alterar(|p| p.midia_so_ao_clicar = atual.load(Ordering::SeqCst)) {
+                tracing::warn!(%erro, "a mídia só ao clicar não foi guardada: ela volta à de antes na próxima abertura");
             }
         });
     }

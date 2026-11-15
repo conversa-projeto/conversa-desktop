@@ -674,6 +674,40 @@
                                     "align": "center",
                                     "color": "icone_discreto",
                                     "hit_test": false
+                                  },
+                                  {
+                                    "class": "Panel",
+                                    "name": "pnlPlayFotoOutro",
+                                    "width": 56,
+                                    "height": 56,
+                                    "align": "center",
+                                    "padding": [14, 14, 14, 14],
+                                    "style": "play_do_video",
+                                    "visible": false,
+                                    "hit_test": false,
+                                    "children": [
+                                      {
+                                        "class": "Icon",
+                                        "name": "icoPlayFotoOutro",
+                                        "icon": "play",
+                                        "align": "client",
+                                        "color": "sobre_primaria",
+                                        "hit_test": false
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "class": "Label",
+                                    "name": "lblCliqueFotoOutro",
+                                    "text": "Clique para abrir",
+                                    "align": "contents",
+                                    "margins": [8, 64, 8, 0],
+                                    "h_align": "center",
+                                    "v_align": "center",
+                                    "font_size": 11,
+                                    "text_color": "texto_secundario",
+                                    "visible": false,
+                                    "hit_test": false
                                   }
                                 ]
                               },
@@ -1070,6 +1104,19 @@
                             ]
                           }
                         ]
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblCliqueImagemOutro",
+                        "text": "Clique para abrir",
+                        "align": "contents",
+                        "margins": [8, 64, 8, 0],
+                        "h_align": "center",
+                        "v_align": "center",
+                        "font_size": 11,
+                        "text_color": "texto_secundario",
+                        "visible": false,
+                        "hit_test": false
                       }
                     ]
                   },
@@ -1747,6 +1794,40 @@
                                         "align": "center",
                                         "color": "icone_discreto",
                                         "hit_test": false
+                                      },
+                                      {
+                                        "class": "Panel",
+                                        "name": "pnlPlayFotoPropria",
+                                        "width": 56,
+                                        "height": 56,
+                                        "align": "center",
+                                        "padding": [14, 14, 14, 14],
+                                        "style": "play_do_video",
+                                        "visible": false,
+                                        "hit_test": false,
+                                        "children": [
+                                          {
+                                            "class": "Icon",
+                                            "name": "icoPlayFotoPropria",
+                                            "icon": "play",
+                                            "align": "client",
+                                            "color": "sobre_primaria",
+                                            "hit_test": false
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "class": "Label",
+                                        "name": "lblCliqueFotoPropria",
+                                        "text": "Clique para abrir",
+                                        "align": "contents",
+                                        "margins": [8, 64, 8, 0],
+                                        "h_align": "center",
+                                        "v_align": "center",
+                                        "font_size": 11,
+                                        "text_color": "texto_secundario",
+                                        "visible": false,
+                                        "hit_test": false
                                       }
                                     ]
                                   },
@@ -2143,6 +2224,19 @@
                                 ]
                               }
                             ]
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblCliqueImagemPropria",
+                            "text": "Clique para abrir",
+                            "align": "contents",
+                            "margins": [8, 64, 8, 0],
+                            "h_align": "center",
+                            "v_align": "center",
+                            "font_size": 11,
+                            "text_color": "texto_secundario",
+                            "visible": false,
+                            "hit_test": false
                           }
                         ]
                       },

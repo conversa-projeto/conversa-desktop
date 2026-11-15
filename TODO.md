@@ -814,9 +814,10 @@
 - [x] **Teste:** o arquivo salvo tem o `Zone.Identifier` (`Get-Item -Stream`); o cache continua com o original ✔ 6df9055 (`app/rust/tests/baixar_arquivos.rs`: a marca lida do *stream* e o cache com os bytes do original, sem a marca; à mão, o `Get-Item -Stream *` no arquivo da foto mostrou o `Zone.Identifier` com `ZoneId=3`)
 
 ### 4.11 Vídeo (FC-408, ANX-05)
-- [ ] `ReprodutorVideo` em `conversa-midia` (K `core/media` `ReprodutorVideo.kt`): primeiro quadro na bolha; reprodução no visualizador (`VideoPlayer`: MP4/H.264 pelo Media Foundation)
-- [ ] WebM/VP9 da câmera do web pela IR-07, com aviso claro quando o codec não existir
-- [ ] **Teste:** 👤 um vídeo MP4 e um WebM do web tocam, ou o WebM mostra o aviso (alguém olha e ouve)
+- [x] `ReprodutorVideo` em `conversa-midia` (K `core/media` `ReprodutorVideo.kt`): primeiro quadro na bolha; reprodução no visualizador (`VideoPlayer`: MP4/H.264 pelo Media Foundation) ✔ d4a12bb (o `primeiro_quadro` pelo decodificador registrado, reduzido pelos pixels sem a placa de vídeo (IR-58); a bolha com o quadro e o "play", pela cópia com o nome e a marca da internet em `cache\abertos` (o vídeo baixa inteiro: S56); o `frmVisualizadorVideo` por cima da janela, começando a tocar, com "Pausar"/"Reproduzir", o tempo, a posição, o som, o Espaço, o Esc, o "Abrir" e o "Baixar vídeo"; `app/rust/tests/video_no_chat.rs`; registro `2026-11-15-15`)
+- [x] WebM/VP9 da câmera do web pela IR-07, com aviso claro quando o codec não existir ✔ d4a12bb (a conferência antes do player: "Para tocar este vídeo, instale as Extensões de Vídeo VP9 da Microsoft Store.", com o "Abrir" da cópia; o som do WebM pelo `FonteOpus` da 4.8 (`SomDoWebm`, o contorno da IR-58))
+- [ ] O que ficou de fora do `PlayerVideo.vue` do web: o volume até 200%, a velocidade, a tela cheia, o vídeo tocando na própria bolha e o vídeo na galeria do visualizador de imagens (4.11, registro `2026-11-15-15`)
+- [ ] **Teste:** 👤 um vídeo MP4 e um WebM do web tocam, ou o WebM mostra o aviso (alguém olha e ouve) — sem janela ✔ d4a12bb (3 testes com o decodificador falso e as fotos `video-no-chat.png`, `visualizador-video.png` e `visualizador-video-sem-codec.png`; o primeiro quadro de um MP4 de verdade pelo Media Foundation em `crates/conversa-midia/tests/video_do_sistema.rs`); falta alguém olhar e ouvir um MP4 e um WebM do web
 
 ### 4.12 Recursos do servidor (FC-419, GER-08)
 - [x] `RecursosRepositorio` (K `core/data` `sistema/RecursosRepositorio.kt`; W `composables/useRecursos.ts`): `GET /recursos` → `{transcricao, ia, conhecimento}` uma vez por sessão e ao reconectar (S10); esconde o que o servidor não tem ✔ e09bdac (`conversa_dados::RecursosRepositorio`, pelo `Nucleo::recursos()`: lê no começo de cada sessão e a cada reconexão do socket; sem resposta, fica o que já se sabia e tenta de novo a cada 30 s; o fim da sessão esquece. O esconder fica com cada tela, pelo `ia_ligada()` e pelo `recursos()`: as sugestões de pasta agora, o "Transcrever" na 4.13 e o resumo na Etapa 7)
@@ -865,16 +866,18 @@
 - [x] **Teste:** teste portado de `AudiosEmSequenciaTest.kt` ✔ b447c26 (os dois no `conversa-modelo`, com mais casos; no `audio_no_chat`, a sequência na mesma mensagem e na de baixo, a parada e as guardas)
 
 ### 4.21 HTML isolado (FC-413, ANX-07)
-- [ ] Abrir no navegador padrão a partir de um arquivo temporário (ou num WebView isolado, sem ponte, **sem token e sem cookies**) (doc 03 §7.12; W `components/VisualizadorHtml.vue`)
-- [ ] **Teste:** um `.html` anexado abre fora do app; nenhum token vai junto
+- [x] Abrir no navegador padrão a partir de um arquivo temporário (ou num WebView isolado, sem ponte, **sem token e sem cookies**) (doc 03 §7.12; W `components/VisualizadorHtml.vue`) ✔ 044ba64 (o "Abrir" da bolha entrega ao programa do sistema só o caminho da cópia em `cache\abertos`, sempre terminada na extensão do tipo: o `x.hta` com a extensão `html` abre como `x.hta.html`, sem confirmação; nada na `Downloads`; o texto do web quando não abre; o "Ver fonte" é o do navegador)
+- [x] A cópia em `cache\abertos` que vai para o programa do sistema (o "Abrir no programa do sistema" do visualizador de PDF e o "Abrir" do HTML e dos do Office) com a marca da internet do "Baixar" (o `Zone.Identifier` com `ZoneId=3`, sem a URL assinada), pelo `copia_para_abrir` (pendência da junção da rodada 2) ✔ 044ba64 (o fluxo lido nos testes do HTML, do Office e do PDF; o cache sem a marca)
+- [x] **Teste:** um `.html` anexado abre fora do app; nenhum token vai junto ✔ 044ba64 (o `html_isolado`, com o programa do sistema falso: o caminho sem o token, o endereço nem a URL assinada; o arquivo igual ao anexo; nenhum navegador abre)
 
 ### 4.22 Rede tarifada (FC-414, MSG-18)
-- [ ] Opção manual "baixar mídia só ao clicar" ("Clique para abrir"/"Clique para carregar"); detectar rede tarifada é opcional (doc 03 §7.10; K `core/data` `rede/EconomiaDados.kt`)
-- [ ] **Teste:** com a opção ligada, imagens não baixam até o clique
+- [x] Opção manual "baixar mídia só ao clicar" ("Clique para abrir"/"Clique para carregar"); detectar rede tarifada é opcional (doc 03 §7.10; K `core/data` `rede/EconomiaDados.kt`) ✔ 9efb8eb (a preferência `midia_so_ao_clicar` no `PreferenciasStore` e o `Nucleo::definir_midia_so_ao_clicar`, que vale na hora; a imagem e o vídeo do servidor ficam com o ícone e o texto até o clique, que baixa aquele anexo, e o clique seguinte abre; a do computador e a que já está na memória não esperam; detectar a rede tarifada do Windows, opcional, não foi feito)
+- [ ] A opção "baixar mídia só ao clicar" nas Configurações ⛔ a tela é o FC-804 (Etapa 8): até lá, só no núcleo e no `preferencias.json`; o web e o Kotlin não têm a chave (detectam a rede lenta)
+- [x] **Teste:** com a opção ligada, imagens não baixam até o clique ✔ 9efb8eb (o `midia_so_ao_clicar` do app: a imagem sozinha, a da bolha com texto e o vídeo esperam, nada baixa até o clique, o clique baixa só aquele, a minha otimista e o que está na memória não esperam; o do `conversa-dados`: a preferência vale na hora e volta na próxima abertura)
 
 ### 4.23 Zoom no ponto do ponteiro (FC-420, ANX-04)
-- [ ] A roda (e a pinça do *touchpad*) amplia em torno do ponteiro, como o web (IR-12)
-- [ ] **Teste:** o ponto sob o ponteiro não se move ao ampliar (portar `ZoomImagemTest.kt`)
+- [ ] A roda (e a pinça do *touchpad*) amplia em torno do ponteiro, como o web (IR-12) ✔ e65c877 (a roda: feita no visualizador da 4.7, registro `2026-11-15-01`, e conferida: um passo do web por vez, o ponto sob o ponteiro parado, de volta ao meio até 100%) ⛔ a pinça: IR-12 (o Aylis já tem o `on_gesture` de dois dedos, que o visualizador não usa; o touchpad do Windows costuma mandar a pinça como a roda com o Ctrl, que o visualizador trata como a roda, mas isso só se confere num touchpad de verdade, 👤)
+- [x] **Teste:** o ponto sob o ponteiro não se move ao ampliar (portar `ZoomImagemTest.kt`) ✔ e65c877 (três testes de unidade em `telas/visualizador`: no meio, sem deslocar; fora do meio, o ponto parado a cada passo, de novo noutro ponto já ampliado; até 100% de volta ao meio e o máximo de 3000%; o limite do arrasto do Kotlin não foi portado: o web não limita)
 
 ### 4.24 Câmera: foto ou vídeo com prévia e legenda (FC-426, ANX-20, ENV-21)
 - [x] "+" › Câmera (`CameraView` do Iron): foto, ou vídeo com áudio (IR-08); **câmera só por ação explícita** (K `feature/chat` `CameraDoCampo.kt`; W `components/CameraModal.vue`) ✔ 7a5df17 (a foto: o "+" com "Arquivo" e "Câmera", com a permissão `imagem` e uma câmera ligada, senão o diálogo direto; o `frmCamera` com o `CameraView` do Aylis atrás de uma interface, com o falso nos testes: liga só pelo "Câmera" e desliga ao tirar a foto, ao fechar, no Esc e com o chat que fecha; o quadro PNG vira o JPEG 92 do web fora da tela, `foto-<ms>.jpg`; `tests/camera_no_chat.rs`; registro `2026-11-15-13`; o vídeo na linha de baixo)
@@ -883,8 +886,8 @@
 - [ ] **Teste:** ⚠️ 👤 uma foto tirada no desktop chega no web com a legenda depois (avisar antes: a webcam liga; alguém na frente)
 
 ### 4.25 Visualizador do Office (FC-427, ANX-16)
-- [ ] "Abrir" em `.docx`, `.xlsx`, `.pptx`: o `DocViewer` do Iron cobre planilhas e o texto de DOCX/ODT; PPTX e o resto abrem no programa do sistema (E6; doc 04 §3.3; W `components/VisualizadorOffice.vue`)
-- [ ] **Teste:** uma planilha abre no app; um `.pptx` abre no programa do sistema
+- [x] "Abrir" em `.docx`, `.xlsx`, `.pptx`: o `DocViewer` do Iron cobre planilhas e o texto de DOCX/ODT; PPTX e o resto abrem no programa do sistema (E6; doc 04 §3.3; W `components/VisualizadorOffice.vue`) ✔ 64b64d2 (o `frmVisualizadorOffice` por cima da janela, no molde do de PDF: o nome, o "Baixar" da linha, o "Abrir no programa do sistema" e o "Fechar (Esc)"; o `DocViewer` lê a cópia para abrir da 4.21; "Preparando o documento..." e o texto do web quando não lê; o `.pptx` vai ao programa do sistema pela cópia; do DOCX, só o texto, sem imagens, formatação nem páginas: IR-59)
+- [x] **Teste:** uma planilha abre no app; um `.pptx` abre no programa do sistema ✔ 64b64d2 (`app/rust/tests/visualizador_office.rs`, com o abridor falso: a planilha com as duas abas e o `.docx` no app, pela cópia com a marca da internet; o `.pptx` no programa do sistema, sem o visualizador; o estragado e o que saiu do cache com o texto do web; as teclas, o foco, o "Baixar", o "Abrir" e o fim da sessão; o "Abrir" do `.docx` do `baixar_arquivos` passou ao visualizador)
 
 ### 4.26 Fecho da Etapa 4
 - [ ] Segurança (FC-958, Q.2): identificador validado (4.5); SHA-256 conferido; Mark-of-the-Web (4.10); `Authorization` fora da URL assinada (4.2); microfone e câmera só por ação explícita (4.9, 4.24); HTML sem token (4.21); registrar no histórico com os testes

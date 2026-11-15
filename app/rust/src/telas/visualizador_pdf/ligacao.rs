@@ -5,8 +5,9 @@
 //!
 //! - **A entrada** é o [`abrir`], com o arquivo do cache (`<cache>\<identificador>`, o que o
 //!   `DownloadsRepositorio::baixar` devolve) e o nome do anexo. Longe da thread da tela, o cache
-//!   faz a cópia com o nome ([`CacheDeAnexos::com_o_nome`](conversa_dados::CacheDeAnexos::com_o_nome),
-//!   terminada em `.pdf`), que o `DocViewer` lê e o "Abrir" entrega ao programa do sistema.
+//!   faz a cópia com o nome ([`copia_para_abrir`](crate::telas::arquivos::copia_para_abrir), em
+//!   `cache\abertos`, terminada em `.pdf` e com a marca da internet do "Baixar"), que o `DocViewer`
+//!   lê e o "Abrir" entrega ao programa do sistema.
 //! - **Enquanto isso**, "Carregando PDF..." numa pílula; o PDF que não abre (o arquivo estragado,
 //!   protegido, o que saiu do cache) mostra o texto do web, "Não foi possível abrir o PDF. Tente
 //!   baixar o arquivo.", no lugar do erro do `DocViewer` (que traz o caminho: IR-53).
@@ -84,7 +85,7 @@ pub fn abrir(
     let poster = ui.poster();
     nucleo.rt().spawn_blocking(move || {
         let pronto = match cache {
-            Some(cache) => cache.com_o_nome(&arquivo, &nome),
+            Some(cache) => crate::telas::arquivos::copia_para_abrir(&cache, &arquivo, &nome),
             None => Err(io::Error::other("o núcleo está sem o cache de anexos")),
         };
         poster.post_to(form, move |ui| ler_o_pdf(ui, form, pronto));

@@ -7,7 +7,8 @@
 //! - um PDF de três páginas abre por cima da janela, com o nome, "1 / 3" e "100%"; o End vai à
 //!   última página, o Home volta; o zoom anda de 25% em 25%, entre 50% e 300%, e o número volta a
 //!   100%; o da roda com o Ctrl aparece na barra;
-//! - o "Abrir" entrega ao programa do sistema a cópia com o nome saneado, terminada em `.pdf`; o
+//! - o "Abrir" entrega ao programa do sistema a cópia com o nome saneado, terminada em `.pdf` e
+//!   com a marca da internet (o `Zone.Identifier` com a zona 3, como o "Baixar"); o
 //!   "Baixar" chama quem abriu; as letras não vão para o campo do chat; o Esc fecha, e o foco volta
 //!   ao campo;
 //! - o PDF estragado e o anexo que não está no cache mostram o texto do web;
@@ -31,6 +32,7 @@ use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
 use conversa_rede::tempo_real::AbrirSocket;
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
+use conversa_sistema::arquivos::marca_da_internet;
 use conversa_testes::{RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures, sincronizacao_vazia};
 
 const PRAZO: Duration = Duration::from_secs(10);
@@ -364,6 +366,13 @@ fn um_pdf_de_tres_paginas_abre_e_navega_e_o_esc_devolve_o_campo() {
         .join("Contrato_ versão final.pdf");
     assert_eq!(PathBuf::from(v.docPdf.file(ui)), copia);
     assert_eq!(std::fs::read(&copia).expect("a cópia"), bytes);
+    // A marca da internet do "Baixar" (a pendência da junção da rodada 2, na 4.21), sem endereço.
+    let marca = marca_da_internet(&copia).expect("a cópia com o Zone.Identifier");
+    assert!(
+        marca.contains("[ZoneTransfer]") && marca.contains("ZoneId=3") && !marca.contains("Url"),
+        "{marca:?}"
+    );
+    assert_eq!(marca_da_internet(&arquivo), None, "o cache não ganha a marca");
 
     // O End vai à última página; o Home volta (a barra segue pelo Timer).
     pintar(ui, janela);

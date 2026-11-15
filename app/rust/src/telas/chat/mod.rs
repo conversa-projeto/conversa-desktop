@@ -77,6 +77,7 @@ pub mod transcricao;
 // A gravação de voz (4.9): as regras e o controle, e a barra no form.
 pub mod barra_de_gravacao;
 pub mod gravacao;
+pub mod video;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};

@@ -95,6 +95,7 @@
 | S51 🆕 | O anexo pendente ou que falhou não ganha outra URL de envio | Aberta | Atrapalha | Média |
 | S52 🆕 | O conteúdo da imagem sem o tamanho dela | Aberta | Atrapalha | Baixa |
 | S55 🆕 | O "gravando áudio" não tem o "parou" | Aberta | Indiferente | Baixa |
+| S56 🆕 | O vídeo sem a prévia, o tamanho e a duração | Aberta | Atrapalha | Baixa |
 | S57 🆕 | Sem o "silenciar a conversa" (o mudo por conversa) | Aberta | Atrapalha | Baixa |
 
 **Nenhuma pendência fechou por completo desde as listas de origem.** O que andou (detalhes em cada item):
@@ -647,6 +648,14 @@ Mantém as decisões D11 e D13 do FMX (`docs/auditoria-2026-10/`, ADR 0001), que
 - **Contorno no cliente:** o desktop avisa na hora em que a barra abre e a cada 2,5 s enquanto ela fica aberta (gravando ou pausada, como o web) e para de avisar no envio, no descarte e ao fechar o chat. Quem recebe expira pelo tempo, como o web.
 - **Pedido ao servidor:** um "parou" (o mesmo `POST /conversa/gravando` com `{ "id", "gravando": false }`, repassado como WS 5 com `ativo: false`, ou um tipo novo), para quem recebe apagar o aviso na hora. Vale também para o "digitando".
 
+### S56 · O vídeo sem a prévia, o tamanho e a duração 🆕
+
+- **Origem:** desktop, na 4.11 (2026-11-15; registro `2026-11-15-15`). **Estado:** Aberta em `db5616d`.
+- **Evidência:** o vídeo vai como arquivo (tipo 3, com a extensão `mp4`/`webm`/`mov`), e o conteúdo é só o identificador. O `PUT /anexo` guarda a duração e a onda só do áudio (tipos 4 e 5, `src/anexos.ts:85-95`, a `anexo_audio`; `src/esquemas.ts:109-111`). Do vídeo, nem a mensagem nem o `GET /anexo` dizem a largura, a altura, a duração ou um quadro de prévia.
+- **Efeito no desktop:** *Atrapalha.* O web mostra o primeiro quadro pelo `<video src="url#t=0.1" preload="metadata">` (`MessageContent.vue:304-308`, `PlayerVideo.vue`), que lê só o começo do arquivo pela URL assinada. O desktop baixa o vídeo **inteiro** para o cache (o download da 4.5, com o SHA-256 conferido) antes de tirar o primeiro quadro: um vídeo de 50 MB baixa todo só para a bolha, e a bolha fica com o tamanho de "carregando" até lá (o mesmo pulo da S52).
+- **Contorno no cliente:** o vídeo baixa uma vez para o cache (a mesma cópia toca no visualizador e abre no programa do sistema, sem outro download), e o primeiro quadro fica na memória com o tamanho do vídeo, como a miniatura da imagem.
+- **Pedido ao servidor:** guardar no anexo de vídeo a largura, a altura e a duração (o cliente manda no `PUT /anexo`, como a duração do áudio) e, de preferência, um quadro de prévia pequeno (um JPEG ao lado do objeto, com a URL no `GET /anexo`), e devolvê-los com a mensagem. Assim a bolha reserva o espaço, mostra o tempo e só baixa o vídeo quando a pessoa toca.
+
 ### S57 · Sem o "silenciar a conversa" (o mudo por conversa) 🆕
 
 - **Origem:** desktop, na 5.2 (2026-11-15; registro `2026-11-15-21`). **Estado:** Aberta em `db5616d`.
@@ -681,7 +690,7 @@ Não afetam o servidor; valem uma *issue* no web. O W5 é novo nesta revalidaç�
 | 3 | 🔒 S4 (MediaMTX e `GET /anexo`), S45, S22, S28 (itens 1, 5 e 8), S29, S39, S40 (itens 2 e 3), S36 | Privacidade e segurança: tela compartilhada e chamadas assistíveis, anexos alheios, presença falsa, permissões dribladas, rede interna, tokens e senhas |
 | 4 | S43, S44, S47, S48, S3 | Coerência entre os aparelhos do mesmo usuário, que pesa mais num cliente sempre aberto |
 | 5 | S7, S8, S9, S11, S12, S14, S17, S41, S27, S46, S51 | Robustez para todos os clientes |
-| 6 | S1, S5, S6, S10, S15, S16, S19, S20, S21, S25, S26, S30, S31, S32, S33, S34, S35, S37, S38, S40 (itens 1 e 4), S42, S49, S52, S55 | Higiene e evolução |
+| 6 | S1, S5, S6, S10, S15, S16, S19, S20, S21, S25, S26, S30, S31, S32, S33, S34, S35, S37, S38, S40 (itens 1 e 4), S42, S49, S52, S55, S56 | Higiene e evolução |
 | — | S23, S24 | Só do Android, em espera |
 
 ---
@@ -705,4 +714,5 @@ Não afetam o servidor; valem uma *issue* no web. O W5 é novo nesta revalidaç�
 | 2026-11-14 | `331083b` / `1dab7dd` | S51 (nova, na 4.2 do desktop): o anexo pendente ou que falhou não ganha outra URL de envio. W3: o desktop já confirma. Registro `2026-11-14-06` |
 | 2026-11-15 | `db5616d` / — | S52 (nova, na 4.7 do desktop): o conteúdo da imagem sem o tamanho dela. Registro `2026-11-15-01` |
 | 2026-11-15 | `db5616d` / `361716d` | S55 (nova, na 4.9 do desktop): o "gravando áudio" não tem o "parou". Registro `2026-11-15-12` |
+| 2026-11-15 | `db5616d` / — | S56 (nova, na 4.11 do desktop): o vídeo sem a prévia, o tamanho e a duração; o desktop baixa o vídeo inteiro para o primeiro quadro. Registro `2026-11-15-15` |
 | 2026-11-15 | `db5616d` / `361716d` | S57 (nova, na 5.2 do desktop): sem o "silenciar a conversa"; o web também não tem mudo. Registro `2026-11-15-21` |

@@ -44,10 +44,18 @@ pub struct Preferencias {
     pub menu_oculto: bool,
     /// Os sons do app mudos (DSK-06, TODO 5.2): nenhum som de mensagem. Desligado até a pessoa
     /// ligar (a escolha fica nas Configurações, Etapa 8); vale para todas as contas.
+    #[serde(default)]
     pub sons_mudos: bool,
     /// A saída de áudio dos sons (o nome do `AudioOutput`, DSK-06); `None` = a padrão do sistema.
     /// A que sumiu (o fone desligado) toca na padrão.
+    #[serde(default)]
     pub saida_dos_sons: Option<String>,
+    /// Baixar as imagens e os vídeos recebidos só ao clicar (MSG-18, TODO 4.22; a "conexão lenta"
+    /// do web, aqui uma escolha da pessoa): a bolha mostra "Clique para abrir" ou "Clique para
+    /// carregar" até o clique. Desligada até a pessoa ligar (a escolha fica nas Configurações,
+    /// Etapa 8); vale para todas as contas.
+    #[serde(default)]
+    pub midia_so_ao_clicar: bool,
     #[serde(flatten)]
     pub outras: Map<String, Value>,
 }
@@ -67,6 +75,7 @@ impl Default for Preferencias {
             menu_oculto: false,
             sons_mudos: false,
             saida_dos_sons: None,
+            midia_so_ao_clicar: false,
             outras: Map::new(),
         }
     }

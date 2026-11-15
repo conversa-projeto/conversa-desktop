@@ -75,8 +75,16 @@
     "nanos": 1794727475962639000,
     "len": 7270
   },
+  "rust/frmVisualizadorOffice": {
+    "nanos": 1794737824059770200,
+    "len": 3169
+  },
   "rust/frmVisualizadorPdf": {
     "nanos": 1794727475962849300,
     "len": 4511
+  },
+  "rust/frmVisualizadorVideo": {
+    "nanos": 1794737824060289600,
+    "len": 5578
   }
 }

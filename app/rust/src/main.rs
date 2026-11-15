@@ -120,6 +120,9 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
         preferencias,
     );
     let tarefa_dos_sons = sons.iniciar(nucleo.rt(), nucleo.avisos().assinar());
+    // O som Opus do WebM da câmera do web pela `FonteOpus` (4.11; o vídeo, pelo Media Foundation).
+    // Só aqui: os testes do app usam o decodificador falso.
+    conversa_midia::registrar_o_som_do_webm();
     let resultado = conversa::app_com(nucleo).and_then(|mut app| {
         // O microfone (4.9) e a câmera (4.24) do sistema: só o app de verdade os tem.
         conversa::usar_os_aparelhos_do_sistema(&mut app.ui);
