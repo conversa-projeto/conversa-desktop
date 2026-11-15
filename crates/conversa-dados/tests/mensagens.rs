@@ -8,7 +8,9 @@
 //! - quem observa a conversa recebe a lista do banco, na ordem do chat, a cada escrita (as cargas
 //!   daqui e a de outro, como a sincronização);
 //! - quem gravou e espera o [`conversa_dados::EmDia`] acha a lista já com o que gravou (3.15);
-//! - a resposta que chega depois de a conta sair não é gravada.
+//! - a resposta que chega depois de a conta sair não é gravada;
+//! - a mensagem do servidor com o id ≤ 0 (a marca da minha ainda saindo) fica de fora: no banco,
+//!   nas respostas da postagem e na pasta aberta (as sobras da rodada 4, registro `2026-11-15-39`).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -17,7 +19,7 @@ use conversa_banco::{Banco, MensagemCompleta, MensagemEntidade};
 use conversa_dados::{ConfigDoNucleo, ListaDeMensagens, Nucleo, PAGINA, Pagina, RECENTES};
 use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
-use conversa_testes::{ConversaFalsa, RequisicaoRecebida, ServidorHttpFalso};
+use conversa_testes::{ConversaFalsa, RequisicaoRecebida, RespostaFalsa, ServidorHttpFalso};
 use time::macros::datetime;
 use tokio::sync::watch;
 
@@ -330,4 +332,64 @@ async fn a_resposta_que_chega_depois_de_a_conta_sair_nao_e_gravada() {
         banco.mensagens_da_conversa(CONVERSA).expect("lê").is_empty(),
         "nada da conta que saiu"
     );
+}
+
+/// Uma mensagem do Bruno na conversa, como o servidor manda, com um áudio no `local:` de um
+/// arquivo do computador.
+fn com_o_local(id: i64, segundo: i64, postagem_id: Option<i64>) -> serde_json::Value {
+    serde_json::json!({
+        "id": id, "remetente_id": 8, "remetente": "Bruno", "conversa_id": CONVERSA,
+        "inserida": format!("2026-11-15T12:00:{segundo:02}.000Z"), "postagem_id": postagem_id,
+        "conteudos": [{"id": 1000 + segundo, "ordem": 1, "tipo": 4, "conteudo": "local:C:/Users/ana/audio.webm"}],
+    })
+}
+
+/// O id ≤ 0 é a marca da minha ainda saindo, e só com ele o `local:` vira o arquivo do computador.
+/// A do servidor com esse id fica de fora nos três caminhos que trazem mensagens do servidor: o
+/// `GET /mensagens` (que vai ao banco, onde trocaria a otimista de mesmo id), as respostas da
+/// postagem (3.18) e a pasta aberta (3.22), que não vão ao banco.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_mensagem_do_servidor_com_o_id_negativo_fica_de_fora_no_banco_nas_respostas_e_na_pasta() {
+    const POSTAGEM: i64 = 50;
+    let servidor = ServidorHttpFalso::subir().await;
+    let lista = |itens: Vec<serde_json::Value>| RespostaFalsa::json(200, &serde_json::Value::from(itens).to_string());
+    servidor.despachar(move |r| match (r.metodo.as_str(), r.caminho()) {
+        ("GET", "/api/mensagens") => Some(lista(vec![
+            com_o_local(-1, 1, None),
+            com_o_local(5, 2, None),
+            com_o_local(0, 3, None),
+        ])),
+        ("GET", "/api/postagem/respostas") => Some(lista(vec![
+            com_o_local(-2, 4, Some(POSTAGEM)),
+            com_o_local(6, 5, Some(POSTAGEM)),
+        ])),
+        ("GET", "/api/pasta/mensagens") => Some(lista(vec![com_o_local(7, 6, None), com_o_local(-3, 7, None)])),
+        _ => None,
+    });
+    let banco = Arc::new(Banco::em_memoria().expect("banco"));
+    let nucleo = nucleo(&servidor, Arc::clone(&banco));
+    let mensagens = nucleo.mensagens().expect("com o banco");
+
+    mensagens.carregar_recentes(CONVERSA).await.expect("a resposta veio");
+    let salvas: Vec<i64> = banco
+        .mensagens_da_conversa(CONVERSA)
+        .expect("lê")
+        .iter()
+        .map(|m| m.mensagem.id)
+        .collect();
+    assert_eq!(salvas, vec![5], "no banco, só a com o id do servidor");
+
+    let respostas = mensagens
+        .respostas_da_postagem(CONVERSA, POSTAGEM)
+        .await
+        .expect("as respostas");
+    assert_eq!(respostas.iter().map(|m| m.id).collect::<Vec<_>>(), vec![6]);
+
+    let da_pasta = nucleo
+        .pastas()
+        .expect("com o banco")
+        .mensagens(3, 0)
+        .await
+        .expect("a pasta");
+    assert_eq!(da_pasta.iter().map(|m| m.id).collect::<Vec<_>>(), vec![7]);
 }

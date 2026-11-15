@@ -34,7 +34,7 @@ use tokio::sync::{Notify, watch};
 use tokio::task::AbortHandle;
 
 use crate::canais::Estado;
-use crate::mapeadores::{entidade_para_mensagem, mensagem_para_entidade};
+use crate::mapeadores::{entidade_para_mensagem, mensagem_para_entidade, so_as_do_servidor};
 use crate::no_banco::{Gravacao, no_banco, no_banco_da_conta};
 
 /// Ao abrir a conversa: quantas das mais recentes.
@@ -413,7 +413,7 @@ impl MensagensRepositorio {
     /// de fora.
     pub async fn respostas_da_postagem(&self, conversa_id: i64, postagem_id: i64) -> Result<Vec<Mensagem>, ErroApi> {
         let lista = self.interno.api.respostas_da_postagem(postagem_id).await?;
-        Ok(lista
+        Ok(so_as_do_servidor(lista)
             .into_iter()
             .filter(|r| r.postagem_id == Some(postagem_id) && r.conversa_id == conversa_id)
             .map(|r| r.para_modelo())
@@ -470,7 +470,7 @@ impl MensagensRepositorio {
                 Ok(lista) => lista
                     .into_iter()
                     .filter(|m| m.id == postagem_id && m.conversa_id == conversa_id)
-                    .map(mensagem_para_entidade)
+                    .filter_map(mensagem_para_entidade)
                     .collect(),
                 Err(erro) => {
                     // Só o contador muda; a postagem é relida no próximo WS 64 ou na sincronização.
@@ -508,7 +508,7 @@ impl MensagensRepositorio {
         let novas: Vec<_> = lista
             .into_iter()
             .filter(|m| m.id != referencia && m.conversa_id == conversa_id)
-            .map(mensagem_para_entidade)
+            .filter_map(mensagem_para_entidade)
             .collect();
         let quantas = novas.len();
         tracing::debug!(

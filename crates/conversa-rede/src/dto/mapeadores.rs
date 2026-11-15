@@ -4,6 +4,10 @@
 //! - os conteúdos em ordem de `ordem` (o servidor não garante);
 //! - as `pastas` da mensagem em ordem e sem repetição;
 //! - o `conversa_id` do histórico só se for maior que 0;
+//! - a mensagem do servidor só com o id maior que 0 ([`MensagemDto::tem_id_do_servidor`]): o id
+//!   ≤ 0 é a marca da minha mensagem ainda saindo (o id local, negativo), e é com ele que o
+//!   `local:` vira o arquivo do computador (TODO 4.26, as sobras da rodada 4). As últimas
+//!   respostas da postagem com o id ≤ 0 ficam de fora aqui; o `conversa-dados` recusa as outras;
 //! - o ICE só por relay quando a política é `relay` (sem diferenciar maiúsculas).
 
 use conversa_modelo::atividade::{Atividade, TipoAtividade};
@@ -181,7 +185,12 @@ impl PostagemDto {
             titulo: self.titulo,
             respostas: self.respostas,
             nao_lidas: self.nao_lidas,
-            ultimas: self.ultimas.into_iter().map(MensagemDto::para_modelo).collect(),
+            ultimas: self
+                .ultimas
+                .into_iter()
+                .filter(MensagemDto::tem_id_do_servidor)
+                .map(MensagemDto::para_modelo)
+                .collect(),
         }
     }
 }
@@ -235,6 +244,14 @@ impl ReacaoDto {
 }
 
 impl MensagemDto {
+    /// O id é um do servidor (maior que 0). O ≤ 0 é a marca da minha mensagem ainda saindo (o id
+    /// local, negativo, da fila de envio): o player, a imagem e o arquivo só abrem o `local:` com
+    /// ele. A mensagem que vem do servidor com o id ≤ 0 não entra (nem no banco, onde trocaria a
+    /// minha otimista de mesmo id).
+    pub fn tem_id_do_servidor(&self) -> bool {
+        self.id > 0
+    }
+
     pub fn para_modelo(self) -> Mensagem {
         let mut pastas = self.pastas;
         pastas.sort_unstable();

@@ -4,6 +4,12 @@
 //!
 //! Da entidade para o domínio (o `paraModelo` do Kotlin): a conversa entrou com a lista (2.6), o
 //! contato com a 2.8 e a mensagem com o chat (3.3); o resto entra com as telas que leem o banco.
+//!
+//! **A mensagem do servidor com o id ≤ 0 fica de fora** ([`mensagem_para_entidade`] e
+//! [`so_as_do_servidor`]): o id local, negativo, é a marca da minha ainda saindo (a fila de envio,
+//! 3.9), e é só com ela que o player, a imagem e o arquivo abrem o `local:` do computador. Uma
+//! mensagem do servidor com esse id passaria por minha (e, no banco, trocaria a otimista de mesmo
+//! id). O registro diz só os ids.
 
 use conversa_banco::entidades::{
     ContatoEntidade, ConteudoEntidade, ConversaEntidade, MensagemCompleta, MensagemEntidade, ReacaoEntidade,
@@ -85,7 +91,30 @@ pub(crate) fn entidade_para_conversa(e: ConversaEntidade) -> Conversa {
     }
 }
 
-pub(crate) fn mensagem_para_entidade(dto: MensagemDto) -> MensagemCompleta {
+/// A `dto` vem com um id do servidor; a que não vem fica de fora, e o registro diz os ids.
+fn do_servidor(dto: &MensagemDto) -> bool {
+    let aceita = dto.tem_id_do_servidor();
+    if !aceita {
+        tracing::warn!(
+            id = dto.id,
+            conversa_id = dto.conversa_id,
+            "a mensagem do servidor com o id ≤ 0 (a marca da minha ainda saindo) ficou de fora"
+        );
+    }
+    aceita
+}
+
+/// Só as mensagens da `lista` com o id do servidor (as que não vão ao banco: as respostas da
+/// postagem, a pasta aberta; e as da sincronização antes de contar as novas).
+pub(crate) fn so_as_do_servidor(lista: Vec<MensagemDto>) -> Vec<MensagemDto> {
+    lista.into_iter().filter(do_servidor).collect()
+}
+
+/// A linha da tabela `mensagem` da `dto`; `None` se o id não é do servidor (≤ 0).
+pub(crate) fn mensagem_para_entidade(dto: MensagemDto) -> Option<MensagemCompleta> {
+    if !do_servidor(&dto) {
+        return None;
+    }
     let id = dto.id;
     let conteudos = dto
         .conteudos
@@ -119,7 +148,7 @@ pub(crate) fn mensagem_para_entidade(dto: MensagemDto) -> MensagemCompleta {
             ordem: i32::try_from(ordem).unwrap_or(i32::MAX),
         })
         .collect();
-    MensagemCompleta {
+    Some(MensagemCompleta {
         mensagem: MensagemEntidade {
             id,
             conversa_id: dto.conversa_id,
@@ -148,7 +177,7 @@ pub(crate) fn mensagem_para_entidade(dto: MensagemDto) -> MensagemCompleta {
         },
         conteudos,
         reacoes,
-    }
+    })
 }
 
 /// A linha da tabela `mensagem`, com os conteúdos e as reações, para o chat (3.3). A citação, a
@@ -287,7 +316,7 @@ mod testes {
             serde_json::from_value(conversa_testes::fixtures::ler_json("mensagens.json")).expect("a fixture lê");
         for dto in lista {
             let (id, visivel_em, inserida, conteudos) = (dto.id, dto.visivel_em, dto.inserida, dto.conteudos.len());
-            let completa = mensagem_para_entidade(dto);
+            let completa = mensagem_para_entidade(dto).expect("o id do servidor");
             assert_eq!(completa.mensagem.id, id);
             assert_eq!(completa.mensagem.data_efetiva, visivel_em.unwrap_or(inserida));
             assert!(!completa.mensagem.enviando && !completa.mensagem.falhou);
@@ -311,7 +340,7 @@ mod testes {
                     "destinatarios":[{"usuario_id":8,"nome":"Bruno"}],"usuarios":[]},
                 "pastas":[3,4]}"#);
         let original = dto.clone();
-        let completa = mensagem_para_entidade(dto);
+        let completa = mensagem_para_entidade(dto).expect("o id do servidor");
         let linha = &completa.mensagem;
         assert_eq!(
             linha.data_efetiva,
@@ -349,7 +378,7 @@ mod testes {
         for dto in lista {
             let direto = dto.clone().para_modelo();
             assert_eq!(
-                entidade_para_mensagem(mensagem_para_entidade(dto)),
+                entidade_para_mensagem(mensagem_para_entidade(dto).expect("o id do servidor")),
                 direto,
                 "a {}",
                 direto.id
@@ -364,7 +393,7 @@ mod testes {
             r#"{"id":5,"remetente_id":8,"conversa_id":1,"inserida":"2026-10-06T12:00:00Z",
                 "reacoes":[{"emoji":"👍","quantidade":1,"reagiu":false,"usuarios":[]}]}"#,
         );
-        let mut completa = mensagem_para_entidade(dto);
+        let mut completa = mensagem_para_entidade(dto).expect("o id do servidor");
         completa.mensagem.referencia_json = Some("{não é JSON".into());
         completa.reacoes[0].usuarios_json = "42".into();
         let m = entidade_para_mensagem(completa);
@@ -376,12 +405,50 @@ mod testes {
     #[test]
     fn mensagem_sem_partes_fica_com_as_colunas_vazias() {
         let dto: MensagemDto = ler(r#"{"id":5,"remetente_id":8,"conversa_id":1,"inserida":"2026-10-06T12:00:00Z"}"#);
-        let completa = mensagem_para_entidade(dto);
+        let completa = mensagem_para_entidade(dto).expect("o id do servidor");
         assert_eq!(completa.mensagem.referencia_json, None);
         assert_eq!(completa.mensagem.postagem_json, None);
         assert_eq!(completa.mensagem.confirmacao_json, None);
         assert!(completa.conteudos.is_empty() && completa.reacoes.is_empty());
         assert_eq!(completa.mensagem.data_efetiva, datetime!(2026-10-06 12:00:00 UTC));
+    }
+
+    /// O id ≤ 0 é a marca da minha ainda saindo: a mensagem do servidor com ele (e o `local:` de
+    /// um arquivo do computador) não vira linha, e as últimas respostas da postagem com ele saem
+    /// do resumo. As outras da lista continuam.
+    #[test]
+    fn a_mensagem_do_servidor_com_o_id_negativo_ou_zero_fica_de_fora() {
+        let com_id = |id: i64| -> MensagemDto {
+            ler(&format!(
+                r#"{{"id":{id},"remetente_id":8,"conversa_id":1,"inserida":"2026-10-06T12:00:00Z",
+                    "conteudos":[{{"id":1,"ordem":1,"tipo":4,"conteudo":"local:C:\\Users\\ana\\audio.webm"}}]}}"#
+            ))
+        };
+        assert!(mensagem_para_entidade(com_id(-3)).is_none());
+        assert!(mensagem_para_entidade(com_id(0)).is_none());
+        assert!(mensagem_para_entidade(com_id(1)).is_some());
+        let ids: Vec<i64> = so_as_do_servidor(vec![com_id(-1), com_id(5), com_id(0), com_id(6)])
+            .iter()
+            .map(|m| m.id)
+            .collect();
+        assert_eq!(ids, vec![5, 6]);
+
+        let postagem: MensagemDto = ler(
+            r#"{"id":101,"remetente_id":8,"conversa_id":1,"inserida":"2026-10-06T12:00:00Z",
+                "postagem":{"titulo":"Pauta","respostas":2,"nao_lidas":0,"ultimas":[
+                    {"id":-2,"remetente_id":8,"conversa_id":1,"inserida":"2026-10-06T13:00:00Z","postagem_id":101,
+                     "conteudos":[{"id":2,"ordem":1,"tipo":2,"conteudo":"local:C:\\fotos\\praia.jpg"}]},
+                    {"id":171,"remetente_id":8,"conversa_id":1,"inserida":"2026-10-06T13:01:00Z","postagem_id":101}]}}"#,
+        );
+        let linha = mensagem_para_entidade(postagem).expect("a postagem tem o id do servidor");
+        let ultimas: Vec<i64> = entidade_para_mensagem(linha)
+            .postagem
+            .expect("a postagem")
+            .ultimas
+            .iter()
+            .map(|m| m.id)
+            .collect();
+        assert_eq!(ultimas, vec![171], "a resposta com o id negativo sai do resumo");
     }
 
     #[test]

@@ -689,7 +689,7 @@ Não afetam o servidor; valem uma *issue* no web. O W5 é novo nesta revalidaç�
 | 2 | **S13** | O desktop fica aberto mais de 12 h todo dia; sem renovação, pede login diariamente (guardar a senha é proibido) |
 | 3 | 🔒 S4 (MediaMTX e `GET /anexo`), S45, S22, S28 (itens 1, 5 e 8), S29, S39, S40 (itens 2 e 3), S36 | Privacidade e segurança: tela compartilhada e chamadas assistíveis, anexos alheios, presença falsa, permissões dribladas, rede interna, tokens e senhas |
 | 4 | S43, S44, S47, S48, S3 | Coerência entre os aparelhos do mesmo usuário, que pesa mais num cliente sempre aberto |
-| 5 | S7, S8, S9, S11, S12, S14, S17, S41, S27, S46, S51 | Robustez para todos os clientes |
+| 5 | S7, S8, S9, S11, S12, S14, S17, S41, S27, S46, S50, S51 | Robustez para todos os clientes |
 | 6 | S1, S5, S6, S10, S15, S16, S19, S20, S21, S25, S26, S30, S31, S32, S33, S34, S35, S37, S38, S40 (itens 1 e 4), S42, S49, S52, S55, S56, S57 | Higiene e evolução |
 | — | S23, S24 | Só do Android, em espera |
 
@@ -717,3 +717,4 @@ Não afetam o servidor; valem uma *issue* no web. O W5 é novo nesta revalidaç�
 | 2026-11-15 | `db5616d` / — | S56 (nova, na 4.11 do desktop): o vídeo sem a prévia, o tamanho e a duração; o desktop baixa o vídeo inteiro para o primeiro quadro. Registro `2026-11-15-15` |
 | 2026-11-15 | `db5616d` / `361716d` | S57 (nova, na 5.2 do desktop): sem o "silenciar a conversa"; o web também não tem mudo. Registro `2026-11-15-21` |
 | 2026-11-15 | `db5616d` / `361716d` | A S57 entrou na ordem sugerida (§5, ordem 6, com a S55 e a S56). Registro `2026-11-15-34` |
+| 2026-11-15 | `db5616d` / — | A S50 entrou na ordem sugerida (§5, ordem 5, com a S51: a mensagem que sai duas vezes quando a resposta se perde é robustez, como o anexo que não ganha outra URL). Registro `2026-11-15-39` |

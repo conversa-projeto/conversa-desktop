@@ -665,6 +665,40 @@ async fn avisa_as_conversas_com_mensagem_nova_de_outra_pessoa_nao_as_minhas_nem_
     assert_eq!(salvas, vec![100, 101, 102]);
 }
 
+/// A mensagem do servidor com o id ≤ 0 (a marca da minha ainda saindo; as sobras da rodada 4,
+/// registro `2026-11-15-39`) não vai ao banco e nem conta como nova: a conversa sem nada salvo,
+/// com uma assim do Bruno, não lida, não avisa (o toast e o som).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_mensagem_com_o_id_negativo_nao_vai_ao_banco_nem_avisa() {
+    let amb = ambiente().await;
+    amb.preparar_api();
+    amb.rotas
+        .json("mensagens 42 100 0 100", &lista(&[mensagem_json(101, EU, 42, false)]));
+    amb.rotas.json(
+        "mensagens 50 0 80 0",
+        &lista(&[
+            mensagem_json(-3, 8, 50, false),
+            mensagem_json(0, 8, 50, false),
+            mensagem_json(200, 8, 50, true),
+        ]),
+    );
+    let mut avisos = amb.sync.novas_de_outros().assinar();
+
+    amb.sync.ressincronizar().await;
+
+    assert_eq!(avisos.try_recv(), Err(TryRecvError::Empty));
+    let salvas = |conversa_id: i64| -> Vec<i64> {
+        amb.banco
+            .mensagens_da_conversa(conversa_id)
+            .expect("banco")
+            .iter()
+            .map(|m| m.mensagem.id)
+            .collect()
+    };
+    assert_eq!(salvas(50), vec![200]);
+    assert_eq!(salvas(42), vec![100, 101]);
+}
+
 /// O que estava no ar quando a conta saiu não volta ao banco (2.4; achado no fecho da Etapa 2,
 /// 2.31, registro `2026-11-13-14`): nem as mensagens, nem a lista, nem os contatos, nem o cursor,
 /// e não vira aviso. A busca das conversas seguintes também para.

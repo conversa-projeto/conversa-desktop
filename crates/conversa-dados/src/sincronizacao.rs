@@ -38,7 +38,7 @@ use tokio::task::JoinHandle;
 
 use crate::atividades::AtividadesRepositorio;
 use crate::contatos::ContatosRepositorio;
-use crate::mapeadores::{conversa_para_entidade, mensagem_para_entidade};
+use crate::mapeadores::{conversa_para_entidade, mensagem_para_entidade, so_as_do_servidor};
 use crate::no_banco::{Gravacao, no_banco, no_banco_da_conta};
 use crate::pastas::PastasRepositorio;
 use crate::presenca::PresencaRepositorio;
@@ -542,7 +542,8 @@ impl SyncManager {
             .mensagens(conversa_id, referencia, previas, seguintes)
             .await
         {
-            Ok(lista) => Some(lista),
+            // A com o id ≤ 0 nem conta como nova (o toast e o som): não vai ao banco.
+            Ok(lista) => Some(so_as_do_servidor(lista)),
             Err(erro) => {
                 tracing::warn!(conversa_id, "as mensagens não vieram: {}", erro.para_registro());
                 None
@@ -556,7 +557,7 @@ impl SyncManager {
         if lista.is_empty() {
             return Some(());
         }
-        let completas: Vec<_> = lista.into_iter().map(mensagem_para_entidade).collect();
+        let completas: Vec<_> = lista.into_iter().filter_map(mensagem_para_entidade).collect();
         match no_banco_da_conta(&self.interno.banco, geracao, "mensagens", move |banco| {
             banco.salvar_completas(&completas)
         })

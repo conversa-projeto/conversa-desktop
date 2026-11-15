@@ -48,6 +48,7 @@ use conversa_rede::dto::{
 use conversa_rede::tempo_real::AcaoDaPasta;
 use conversa_rede::{ConversaApi, ErroApi};
 
+use crate::mapeadores::so_as_do_servidor;
 use crate::no_banco::{no_banco, no_banco_da_conta};
 use crate::{Estado, Eventos};
 
@@ -264,7 +265,10 @@ impl PastasRepositorio {
         let lista = self.api.mensagens_da_pasta(pasta_id, antes).await.inspect_err(|erro| {
             tracing::info!(pasta_id, "as mensagens da pasta não vieram: {}", erro.para_registro())
         })?;
-        Ok(lista.into_iter().map(|dto| dto.para_modelo()).collect())
+        Ok(so_as_do_servidor(lista)
+            .into_iter()
+            .map(|dto| dto.para_modelo())
+            .collect())
     }
 
     /// "Sugerir pastas" (W `sugerirPastas`; K `PastasViewModel.sugerirPastas`): o `POST

@@ -8,7 +8,9 @@
 //! - a fila que ficou de uma abertura sai na seguinte, quando a sessão começa;
 //! - a resposta que chega depois de a conta sair não volta ao banco;
 //! - a resposta de postagem (3.18) fica fora do fluxo, embaixo da postagem, e sai da fila junto com
-//!   a postagem relida.
+//!   a postagem relida;
+//! - o `PUT` aceito com o id ≤ 0 (a marca da otimista) não vira a real: a otimista sai, sem sair de
+//!   novo (as sobras da rodada 4, registro `2026-11-15-39`).
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -48,6 +50,8 @@ enum Modo {
     SemRede,
     /// Responde com o status e o corpo, sem gravar.
     Erro(u16, &'static str),
+    /// Aceita com este id, depois de [`LENTA`], sem gravar (o servidor nunca dá o id ≤ 0).
+    ComOId(i64),
 }
 
 /// O que o servidor guarda: as mensagens gravadas (o id e o corpo) e quantos `PUT` chegaram.
@@ -138,6 +142,13 @@ fn responder(
                 Modo::Lento => gravar(&mut guardado).com_atraso(LENTA),
                 Modo::SemRede => RespostaFalsa::fechar_sem_responder(),
                 Modo::Erro(status, corpo) => RespostaFalsa::json(status, corpo),
+                Modo::ComOId(id) => RespostaFalsa::json(
+                    200,
+                    &format!(
+                        r#"{{"id":{id},"usuario_id":{EU},"conversa_id":{CONVERSA},"inserida":"2026-11-13T14:00:01.000Z","alterada":null,"visivel_em":null,"excluida_em":null,"excluida_por":null,"mensagem_referencia":null}}"#
+                    ),
+                )
+                .com_atraso(LENTA),
             })
         }
         ("GET", "/api/mensagens") => {
@@ -602,4 +613,38 @@ async fn a_resposta_de_postagem_fica_embaixo_dela_e_sai_da_fila_com_a_postagem_r
     );
     assert!(banco.envios_pendentes().expect("fila").is_empty());
     assert_eq!(servidor.puts(), 1);
+}
+
+/// O `PUT` aceito com o id ≤ 0: o servidor nunca dá esse id (é a marca da otimista). Gravada com
+/// ele, a real ficaria como uma ainda saindo, para sempre, e o `local:` dela abriria o arquivo do
+/// computador. A otimista sai da lista e da fila, sem ir de novo; a real vem com a conversa.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_put_aceito_com_o_id_menor_ou_igual_a_zero_nao_vira_a_real_e_nao_sai_de_novo() {
+    for id in [-1, 0] {
+        let servidor = Servidor::subir(Modo::ComOId(id)).await;
+        let banco = banco();
+        let nucleo = montar(&servidor, Arc::clone(&banco)).await;
+        let (_observacao, mut lista) = observar(&nucleo);
+        let envio = nucleo.envio().expect("com banco");
+        let id_local = envio.enviar_texto(CONVERSA, "Oi, Bruno!").await.expect("na fila");
+        assert_eq!(id_local, -1);
+        esperar(&mut lista, |l| ids(l) == [-1]).await;
+        esperar_que("o PUT no ar", || servidor.puts() == 1).await;
+
+        esperar(&mut lista, <[Mensagem]>::is_empty).await;
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert!(
+            lista.borrow().as_ref().is_some_and(|l| l.is_empty()),
+            "nenhuma linha com o id {id}"
+        );
+        assert!(
+            banco.envios_pendentes().expect("fila").is_empty(),
+            "a fila sem ela ({id})"
+        );
+        assert_eq!(servidor.puts(), 1, "não sai de novo ({id})");
+        assert!(
+            servidor.http.recebidas_em("GET", "/api/mensagens").is_empty(),
+            "nem a busca da real pelo id {id}"
+        );
+    }
 }
