@@ -4,7 +4,7 @@
 - **Tipo:** código (testes) e documentação
 - **Itens:** `TODO.md` 6.10; FC-709; CHA-07; S48 (contorno); S62 (nova)
 - **Branch:** `lote/2026-11-15-r5-b`
-- **Commits:** (preencher)
+- **Commits:** `9bc5bad` (os testes, o registro e a S62; a regra veio no `b109708`, 6.2); as marcas no `TODO.md` no commit seguinte
 
 ## Contexto
 O servidor manda o WS 53 (recusou) e o WS 54 (entrou) também a quem recusou ou atendeu, em todas as conexões dele (`src/chamadas.ts:195-197` e `:210-212` do servidor): é assim que os outros aparelhos da mesma conta param de tocar. O web faz o mesmo (`src/stores/call.ts:1950-1990` em `361716d`: o 53 e o 54 com o meu id em `recebendo`, fora do `atendendoAqui`, param de tocar e soltam a mídia), e o Kotlin também (`GerenciadorChamadas.kt`). No desktop, o atender passa logo a `Conectando`, que faz o papel do `atendendoAqui`.

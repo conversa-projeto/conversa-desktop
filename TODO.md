@@ -1057,8 +1057,8 @@
 - [x] **Teste:** testes das três regras ✔ 15996f8 (`crates/conversa-chamada/tests/ocupado.rs`, 15; 8 provocações pegas)
 
 ### 6.10 Atendida ou recusada em outro aparelho (FC-709, CHA-07)
-- [ ] 53/54 com o meu id enquanto toca → parar e voltar a `Inativo`, sem REST e sem publicar (S48)
-- [ ] **Teste:** teste da regra; ⚠️ com a mesma conta no web e no desktop, atender no web para o toque do desktop
+- [x] 53/54 com o meu id enquanto toca → parar e voltar a `Inativo`, sem REST e sem publicar (S48) ✔ b109708 (o `recusou` e o `entrou` do gerenciador, 6.2) e 9bc5bad (registro `2026-11-15-43`): vale também com os dados a caminho; a chamada fica lembrada, e o 51 atrasado dela não toca. O eco do meu `entrar` (`Conectando`) não derruba; o servidor não diz de qual aparelho veio (🆕 S62)
+- [ ] **Teste:** teste da regra ✔ 9bc5bad (`crates/conversa-chamada/tests/outro_aparelho.rs`, 7; 8 provocações pegas); 👤 ⚠️ com a mesma conta no web e no desktop, atender no web para o toque do desktop: não foi feito, porque toca como chamada real e o desktop ainda não toca (6.7)
 
 ### 6.11 Pendentes (FC-710, CHA-08)
 - [ ] `GET /chamadas/pendentes` (sem `usuarios`) ao conectar, ao reconectar, ao voltar da suspensão e no *polling* da regra D14: ligar o `avaliar_pendentes` que ficou ⛔ na 1.15
