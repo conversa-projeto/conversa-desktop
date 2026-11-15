@@ -14,11 +14,16 @@
 //!   local, negativo): o conteúdo que veio do servidor nunca vira caminho de arquivo.
 //! - **A galeria** do visualizador ([`galeria_da_conversa`]): as imagens das mensagens que não
 //!   estão ocultas, na ordem da conversa, com o texto da mensagem como legenda (W
-//!   `ItemGaleria`; K `ImagemDaConversa`). O vídeo entra com a 4.11.
-//! - **O arquivo** (tipo 3, e o vídeo, que é arquivo com a extensão de vídeo, até a 4.11) é uma
-//!   linha da bolha padrão (4.10; W `MessageContent.vue`, K `LinhaArquivo`): o ícone pelo tipo, o
-//!   nome e os botões, só com o identificador validado (a minha otimista, como no web, fica sem
-//!   eles). O "Abrir" aparece no PDF, no HTML e nos do Office, como no web.
+//!   `ItemGaleria`; K `ImagemDaConversa`). O vídeo abre no visualizador dele (4.11), fora da
+//!   galeria.
+//! - **O arquivo** (tipo 3) é uma linha da bolha padrão (4.10; W `MessageContent.vue`, K
+//!   `LinhaArquivo`): o ícone pelo tipo, o nome e os botões, só com o identificador validado (a
+//!   minha otimista, como no web, fica sem eles). O "Abrir" aparece no PDF, no HTML e nos do
+//!   Office, como no web.
+//! - **O vídeo** (o arquivo com a extensão de vídeo, 4.11, ANX-05; W `PlayerVideo.vue` na bolha)
+//!   vai na bolha como a imagem: o primeiro quadro, com o "play" por cima, e o clique abre o
+//!   visualizador de vídeo. A miniatura tem a chave dela ([`chave_do_video`]): o mesmo
+//!   identificador mandado como imagem não se mistura.
 
 use std::path::PathBuf;
 
@@ -28,6 +33,9 @@ use conversa_modelo::mensagem::{Conteudo, Mensagem, TipoConteudo};
 use conversa_modelo::permissoes::eh_nome_de_video;
 
 use super::{ParteDaBolha, partes_do_conteudo};
+
+/// O começo da chave da miniatura de um vídeo (a do primeiro quadro).
+const PREFIXO_DO_VIDEO: &str = "video:";
 
 /// O tamanho da imagem enquanto a miniatura não chega (o `min-w-[14rem]`/`min-h-[10rem]` do web).
 pub const TAMANHO_CARREGANDO: (f32, f32) = (224.0, 160.0);
@@ -72,6 +80,39 @@ pub enum PecaDaBolha {
     Imagem { ordem: i32, origem: Option<OrigemDoAnexo> },
     /// Um arquivo (tipo 3): a linha com o ícone, o nome e os botões (4.10).
     Arquivo(ArquivoDaBolha),
+    /// Um vídeo (o arquivo com a extensão de vídeo, 4.11): o primeiro quadro com o "play"; o
+    /// clique abre o visualizador de vídeo.
+    Video(VideoDaBolha),
+}
+
+/// O que a bolha do vídeo mostra e o visualizador abre.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VideoDaBolha {
+    pub ordem: i32,
+    /// O nome que veio (a tela mostra este; o disco usa o sanitizado), ou "Arquivo".
+    pub nome: String,
+    /// A extensão (minúscula, sem o ponto; uma das de vídeo): o formato, e o fim do nome da cópia
+    /// que o decodificador e o programa do sistema abrem.
+    pub extensao: String,
+    /// O identificador validado (S45) ou a minha otimista (`local:`); `None`: o identificador que
+    /// não casa (o quadro fica com o ícone do vídeo, e o clique não abre nada).
+    pub origem: Option<OrigemDoAnexo>,
+}
+
+impl VideoDaBolha {
+    /// O identificador do anexo do servidor (o "Baixar vídeo" do visualizador).
+    pub fn identificador(&self) -> Option<&str> {
+        match &self.origem {
+            Some(OrigemDoAnexo::Servidor(identificador)) => Some(identificador),
+            _ => None,
+        }
+    }
+}
+
+/// A chave da miniatura do vídeo de `origem` (o primeiro quadro): a da origem, com o começo dos
+/// vídeos.
+pub fn chave_do_video(origem: &OrigemDoAnexo) -> String {
+    format!("{PREFIXO_DO_VIDEO}{}", origem.chave())
 }
 
 /// O que a linha do arquivo mostra.
@@ -145,6 +186,14 @@ fn e_peca(conteudo: &Conteudo) -> bool {
 
 /// A peça do `conteudo` (que é peça).
 fn peca(mensagem: &Mensagem, conteudo: &Conteudo) -> PecaDaBolha {
+    if conteudo.tipo == TipoConteudo::Arquivo && TipoDoArquivo::do_conteudo(conteudo) == TipoDoArquivo::Video {
+        return PecaDaBolha::Video(VideoDaBolha {
+            ordem: conteudo.ordem,
+            nome: nome_do_arquivo(conteudo),
+            extensao: extensao_do_conteudo(conteudo),
+            origem: origem_do_conteudo(mensagem, conteudo),
+        });
+    }
     if conteudo.tipo == TipoConteudo::Arquivo {
         let identificador = match origem_do_conteudo(mensagem, conteudo) {
             Some(OrigemDoAnexo::Servidor(identificador)) => Some(identificador),
@@ -422,6 +471,48 @@ mod testes {
             };
             assert_eq!((a.nome.as_str(), a.identificador.as_deref()), (nome, None));
         }
+    }
+
+    #[test]
+    fn o_video_vai_na_bolha_como_a_imagem_com_a_chave_dele() {
+        let video = |nome: &str, extensao: &str, texto: &str| {
+            let mut c = conteudo(2, TipoConteudo::Arquivo, texto);
+            c.nome = nome.into();
+            c.extensao = extensao.into();
+            c
+        };
+        let m = mensagem(
+            5,
+            vec![conteudo(1, TipoConteudo::Texto, "o jogo"), video("Gol.MP4", "", ID)],
+        );
+        let (partes, pecas) = bolha_com_midia(&m);
+        assert_eq!(partes, vec![ParteDaBolha::Texto("o jogo".into())]);
+        let esperado = VideoDaBolha {
+            ordem: 2,
+            nome: "Gol.MP4".into(),
+            extensao: "mp4".into(),
+            origem: Some(OrigemDoAnexo::Servidor(ID.into())),
+        };
+        assert_eq!(pecas, vec![PecaDaBolha::Video(esperado.clone())]);
+        assert_eq!(esperado.identificador(), Some(ID));
+        let o_video = |m: &Mensagem| match bolha_com_midia(m).1.as_slice() {
+            [PecaDaBolha::Video(v)] => v.clone(),
+            outras => panic!("o vídeo: {outras:?}"),
+        };
+        // A extensão do campo vale mais que a do nome; o WebM da câmera do web também é vídeo.
+        let v = o_video(&mensagem(5, vec![video("camera", ".WebM", ID)]));
+        assert_eq!((v.nome.as_str(), v.extensao.as_str()), ("camera", "webm"));
+        // A minha otimista, pelo arquivo do computador, sem o identificador.
+        let v = o_video(&mensagem(-4, vec![video("meu.mov", "", "local:C:\\v\\meu.mov")]));
+        assert_eq!(v.origem, Some(OrigemDoAnexo::Local(PathBuf::from("C:\\v\\meu.mov"))));
+        assert_eq!(v.identificador(), None);
+        // O identificador que não casa: sem origem.
+        let v = o_video(&mensagem(5, vec![video("x.mp4", "", "../x")]));
+        assert_eq!(v.origem, None);
+        // A chave da miniatura não é a da imagem do mesmo identificador.
+        let origem = OrigemDoAnexo::Servidor(ID.into());
+        assert_eq!(chave_do_video(&origem), format!("video:{ID}"));
+        assert_ne!(chave_do_video(&origem), origem.chave());
     }
 
     #[test]

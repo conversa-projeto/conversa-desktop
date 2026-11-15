@@ -654,6 +654,27 @@
                                     "align": "center",
                                     "color": "icone_discreto",
                                     "hit_test": false
+                                  },
+                                  {
+                                    "class": "Panel",
+                                    "name": "pnlPlayFotoOutro",
+                                    "width": 56,
+                                    "height": 56,
+                                    "align": "center",
+                                    "padding": [14, 14, 14, 14],
+                                    "style": "play_do_video",
+                                    "visible": false,
+                                    "hit_test": false,
+                                    "children": [
+                                      {
+                                        "class": "Icon",
+                                        "name": "icoPlayFotoOutro",
+                                        "icon": "play",
+                                        "align": "client",
+                                        "color": "sobre_primaria",
+                                        "hit_test": false
+                                      }
+                                    ]
                                   }
                                 ]
                               },
@@ -1727,6 +1748,27 @@
                                         "align": "center",
                                         "color": "icone_discreto",
                                         "hit_test": false
+                                      },
+                                      {
+                                        "class": "Panel",
+                                        "name": "pnlPlayFotoPropria",
+                                        "width": 56,
+                                        "height": 56,
+                                        "align": "center",
+                                        "padding": [14, 14, 14, 14],
+                                        "style": "play_do_video",
+                                        "visible": false,
+                                        "hit_test": false,
+                                        "children": [
+                                          {
+                                            "class": "Icon",
+                                            "name": "icoPlayFotoPropria",
+                                            "icon": "play",
+                                            "align": "client",
+                                            "color": "sobre_primaria",
+                                            "hit_test": false
+                                          }
+                                        ]
                                       }
                                     ]
                                   },

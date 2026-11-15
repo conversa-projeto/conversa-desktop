@@ -13,6 +13,17 @@ pub use fonte_opus::{FonteOpus, abrir_fonte};
 pub use medidor::{MedidorDoSistema, medir_fonte};
 pub use player::{AbridorDeAudio, AbridorDoSistema, AoTerminar, AvisoDoPlayer, EstadoAudio, PlayerAudio, Tocador};
 
+// O vídeo (TODO 4.11): o `ReprodutorVideo`, o som do WebM e o decodificador falso dos testes.
+mod som_do_webm;
+mod video;
+mod video_falso;
+
+pub use som_do_webm::{SomDoWebm, registrar_o_som_do_webm};
+pub use video::{
+    ErroDoVideo, FormatoDoVideo, PrimeiroQuadro, ReprodutorVideo, reduzir_os_pixels, tamanho_da_miniatura,
+};
+pub use video_falso::{CABECA_DO_VIDEO_FALSO, VideoFalso, registrar_o_video_falso, video_falso, video_falso_sem_codec};
+
 #[cfg(test)]
 mod regras {
     include!("../../regras-de-dependencia.rs");

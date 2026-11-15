@@ -73,6 +73,7 @@ pub mod midia;
 pub mod miniaturas;
 pub mod soltar;
 pub mod transcricao;
+pub mod video;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};

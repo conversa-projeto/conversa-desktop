@@ -149,7 +149,18 @@
     "frmVisualizadorPdf.docPdf_error": 1,
     "frmVisualizadorPdf.docPdf_load": 1,
     "frmVisualizadorPdf.form_key_down": 2,
-    "frmVisualizadorPdf.tmrPdf_timer": 1
+    "frmVisualizadorPdf.tmrPdf_timer": 1,
+    "frmVisualizadorVideo.btnAbrirVideo_click": 1,
+    "frmVisualizadorVideo.btnBaixarVideo_click": 1,
+    "frmVisualizadorVideo.btnFecharVideo_click": 1,
+    "frmVisualizadorVideo.btnSomVideo_click": 1,
+    "frmVisualizadorVideo.btnTocarVideo_click": 1,
+    "frmVisualizadorVideo.form_key_down": 1,
+    "frmVisualizadorVideo.tmrVideo_timer": 1,
+    "frmVisualizadorVideo.trkVideo_change": 1,
+    "frmVisualizadorVideo.vidVideo_end": 1,
+    "frmVisualizadorVideo.vidVideo_error": 1,
+    "frmVisualizadorVideo.vidVideo_ready": 2
   },
   "languages": {
     "rust": {
@@ -311,7 +322,18 @@
         "frmVisualizadorPdf/docPdf.on_error": "docPdf_error",
         "frmVisualizadorPdf/docPdf.on_load": "docPdf_load",
         "frmVisualizadorPdf/frmVisualizadorPdf.on_key_down": "form_key_down",
-        "frmVisualizadorPdf/tmrPdf.on_timer": "tmrPdf_timer"
+        "frmVisualizadorPdf/tmrPdf.on_timer": "tmrPdf_timer",
+        "frmVisualizadorVideo/btnAbrirVideo.on_click": "btnAbrirVideo_click",
+        "frmVisualizadorVideo/btnBaixarVideo.on_click": "btnBaixarVideo_click",
+        "frmVisualizadorVideo/btnFecharVideo.on_click": "btnFecharVideo_click",
+        "frmVisualizadorVideo/btnSomVideo.on_click": "btnSomVideo_click",
+        "frmVisualizadorVideo/btnTocarVideo.on_click": "btnTocarVideo_click",
+        "frmVisualizadorVideo/frmVisualizadorVideo.on_key_down": "form_key_down",
+        "frmVisualizadorVideo/tmrVideo.on_timer": "tmrVideo_timer",
+        "frmVisualizadorVideo/trkVideo.on_change": "trkVideo_change",
+        "frmVisualizadorVideo/vidVideo.on_end": "vidVideo_end",
+        "frmVisualizadorVideo/vidVideo.on_error": "vidVideo_error",
+        "frmVisualizadorVideo/vidVideo.on_ready": "vidVideo_ready"
       },
       "handlers": {
         "frmArquivoSalvo.form_key_down": {
@@ -913,6 +935,50 @@
         "frmVisualizadorPdf.tmrPdf_timer": {
           "hash": "v2:e48f760d05709cce",
           "seen": 1
+        },
+        "frmVisualizadorVideo.btnAbrirVideo_click": {
+          "hash": "v2:10e118cdeccc5685",
+          "seen": 1
+        },
+        "frmVisualizadorVideo.btnBaixarVideo_click": {
+          "hash": "v2:e11f0c9154477e5d",
+          "seen": 1
+        },
+        "frmVisualizadorVideo.btnFecharVideo_click": {
+          "hash": "v2:bffef266082b8aed",
+          "seen": 1
+        },
+        "frmVisualizadorVideo.btnSomVideo_click": {
+          "hash": "v2:d2454dd67b067801",
+          "seen": 1
+        },
+        "frmVisualizadorVideo.btnTocarVideo_click": {
+          "hash": "v2:5fb5e9693bb4dfa0",
+          "seen": 1
+        },
+        "frmVisualizadorVideo.form_key_down": {
+          "hash": "v2:f8871fbfc8368a26",
+          "seen": 1
+        },
+        "frmVisualizadorVideo.tmrVideo_timer": {
+          "hash": "v2:27fe1a890d9d899d",
+          "seen": 1
+        },
+        "frmVisualizadorVideo.trkVideo_change": {
+          "hash": "v2:add9ca8c581cd47c",
+          "seen": 1
+        },
+        "frmVisualizadorVideo.vidVideo_end": {
+          "hash": "v2:27fe1a890d9d899d",
+          "seen": 1
+        },
+        "frmVisualizadorVideo.vidVideo_error": {
+          "hash": "v2:1cf1e23cfe25c9c2",
+          "seen": 1
+        },
+        "frmVisualizadorVideo.vidVideo_ready": {
+          "hash": "v2:ce7932031905d953",
+          "seen": 2
         }
       }
     }
@@ -943,6 +1009,7 @@
     "btnAbrirPasta",
     "btnAbrirPdf",
     "btnAbrirPropria",
+    "btnAbrirVideo",
     "btnAceitarSugestao",
     "btnAceitarTodas",
     "btnAdicionar",
@@ -959,6 +1026,7 @@
     "btnBaixarOutro",
     "btnBaixarPdf",
     "btnBaixarPropria",
+    "btnBaixarVideo",
     "btnCadastrar",
     "btnCancelar",
     "btnCarregando",
@@ -981,6 +1049,7 @@
     "btnFaixa",
     "btnFechar",
     "btnFecharPdf",
+    "btnFecharVideo",
     "btnIgnorarSugestao",
     "btnImagem",
     "btnIrAoFinal",
@@ -1011,12 +1080,14 @@
     "btnSalvar",
     "btnSalvarComoOutro",
     "btnSalvarComoPropria",
+    "btnSomVideo",
     "btnSugerirPastas",
     "btnTentarAgora",
     "btnTestar",
     "btnTirarSelecionadas",
     "btnTocarOutro",
     "btnTocarPropria",
+    "btnTocarVideo",
     "btnTranscreverOutro",
     "btnTranscreverPropria",
     "btnTrocarServidor",
@@ -1065,6 +1136,7 @@
     "frmSoltarArquivos",
     "frmVisualizador",
     "frmVisualizadorPdf",
+    "frmVisualizadorVideo",
     "icnCompartilhada",
     "icnPasta",
     "icnPastaAberta",
@@ -1089,6 +1161,8 @@
     "icoMiniatura",
     "icoOcultaOutro",
     "icoOcultaPropria",
+    "icoPlayFotoOutro",
+    "icoPlayFotoPropria",
     "icoPostagem",
     "icoSecao",
     "icoSecaoAberta",
@@ -1136,6 +1210,7 @@
     "lblErroTranscricaoPropria",
     "lblEstado",
     "lblEstadoPdf",
+    "lblEstadoVideo",
     "lblEstados",
     "lblExplicacao",
     "lblGravando",
@@ -1171,6 +1246,7 @@
     "lblNomePastaAberta",
     "lblNomePdf",
     "lblNomeResposta",
+    "lblNomeVideo",
     "lblNormalizado",
     "lblNovaConversa",
     "lblNovasPostagem",
@@ -1206,6 +1282,7 @@
     "lblTamanhoAnexo",
     "lblTempoAudioOutro",
     "lblTempoAudioPropria",
+    "lblTempoVideo",
     "lblTextoOutro",
     "lblTextoPropria",
     "lblTextoSugestao",
@@ -1280,6 +1357,7 @@
     "lytEnviar",
     "lytEnvioPropria",
     "lytEstadoPdf",
+    "lytEstadoVideo",
     "lytEstados",
     "lytFalhaPropria",
     "lytFalhaResposta",
@@ -1390,6 +1468,7 @@
     "pnlCompartilharPasta",
     "pnlContato",
     "pnlControles",
+    "pnlControlesVideo",
     "pnlCor0",
     "pnlCor1",
     "pnlCor2",
@@ -1422,6 +1501,7 @@
     "pnlEstadoPasta",
     "pnlEstadoPastas",
     "pnlEstadoPdf",
+    "pnlEstadoVideo",
     "pnlFotoOutro",
     "pnlFotoPropria",
     "pnlHoraEmojiOutro",
@@ -1461,6 +1541,8 @@
     "pnlOcultaOutro",
     "pnlOcultaPropria",
     "pnlPasta",
+    "pnlPlayFotoOutro",
+    "pnlPlayFotoPropria",
     "pnlPostagem",
     "pnlRespondendoPostagem",
     "pnlRespostasPostagem",
@@ -1479,6 +1561,7 @@
     "pnlTopo",
     "pnlTopoPasta",
     "pnlTopoPdf",
+    "pnlTopoVideo",
     "pnlTracoNovaConversa",
     "pnlTracoUltimas",
     "popOpcoesPasta",
@@ -1501,7 +1584,10 @@
     "tabSecoes",
     "tmrAudio",
     "tmrPdf",
+    "tmrVideo",
     "trayIcone",
+    "trkVideo",
+    "vidVideo",
     "wavAudioOutro",
     "wavAudioPropria",
     "zonConversa"

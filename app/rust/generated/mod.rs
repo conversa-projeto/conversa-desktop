@@ -61,6 +61,9 @@ pub mod visualizador_visualizador;
 #[path = "../src/forms/arquivos/arquivo_salvo.rs"]
 pub mod arquivos_arquivo_salvo;
 
+#[path = "../src/forms/visualizador_video/visualizador_video.rs"]
+pub mod visualizador_video_visualizador_video;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -681,5 +684,50 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmArquivoSalvo.form_key_down",
         aylis::prelude::instances::form_handler(FrmArquivoSalvo::form_key_down),
+    );
+    ui.register_form_class("frmVisualizadorVideo", FrmVisualizadorVideo::bind);
+    ui.register_handler(
+        "frmVisualizadorVideo.form_key_down",
+        aylis::prelude::instances::form_handler(FrmVisualizadorVideo::form_key_down),
+    );
+    ui.register_handler(
+        "frmVisualizadorVideo.btnFecharVideo_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorVideo::btnFecharVideo_click),
+    );
+    ui.register_handler(
+        "frmVisualizadorVideo.btnAbrirVideo_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorVideo::btnAbrirVideo_click),
+    );
+    ui.register_handler(
+        "frmVisualizadorVideo.btnBaixarVideo_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorVideo::btnBaixarVideo_click),
+    );
+    ui.register_handler(
+        "frmVisualizadorVideo.btnTocarVideo_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorVideo::btnTocarVideo_click),
+    );
+    ui.register_handler(
+        "frmVisualizadorVideo.btnSomVideo_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorVideo::btnSomVideo_click),
+    );
+    ui.register_handler(
+        "frmVisualizadorVideo.trkVideo_change",
+        aylis::prelude::instances::form_handler(FrmVisualizadorVideo::trkVideo_change),
+    );
+    ui.register_handler(
+        "frmVisualizadorVideo.vidVideo_ready",
+        aylis::prelude::instances::form_handler(FrmVisualizadorVideo::vidVideo_ready),
+    );
+    ui.register_handler(
+        "frmVisualizadorVideo.vidVideo_end",
+        aylis::prelude::instances::form_handler(FrmVisualizadorVideo::vidVideo_end),
+    );
+    ui.register_handler(
+        "frmVisualizadorVideo.vidVideo_error",
+        aylis::prelude::instances::form_handler(FrmVisualizadorVideo::vidVideo_error),
+    );
+    ui.register_handler(
+        "frmVisualizadorVideo.tmrVideo_timer",
+        aylis::prelude::instances::form_handler(FrmVisualizadorVideo::tmrVideo_timer),
     );
 }

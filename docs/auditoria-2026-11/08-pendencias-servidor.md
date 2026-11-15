@@ -94,6 +94,7 @@
 | S50 🆕 | O `PUT /mensagem` sem chave de idempotência | Aberta | Atrapalha (raro) | Baixa |
 | S51 🆕 | O anexo pendente ou que falhou não ganha outra URL de envio | Aberta | Atrapalha | Média |
 | S52 🆕 | O conteúdo da imagem sem o tamanho dela | Aberta | Atrapalha | Baixa |
+| S56 🆕 | O vídeo sem a prévia, o tamanho e a duração | Aberta | Atrapalha | Baixa |
 
 **Nenhuma pendência fechou por completo desde as listas de origem.** O que andou (detalhes em cada item):
 - `b8ea0c2` (2026-10-09): presença com ativo/ausente/offline e o tipo 63 — resolve a **metade da FMX S18**; e `GET /recursos` — S10 em parte.
@@ -637,6 +638,14 @@ Mantém as decisões D11 e D13 do FMX (`docs/auditoria-2026-10/`, ADR 0001), que
 - **Contorno no cliente:** o tamanho de "carregando" do web; a miniatura gerada no app guarda o tamanho original, e a bolha usa a proporção dele quando volta à tela (sem outro download, pelo cache da 4.5).
 - **Pedido ao servidor:** guardar a largura e a altura da imagem no anexo (o cliente manda no `PUT /anexo`, ou o servidor lê do objeto) e devolvê-las com a mensagem (no conteúdo, ou num campo do anexo que vem junto), para a bolha reservar o espaço antes do download.
 
+### S56 · O vídeo sem a prévia, o tamanho e a duração 🆕
+
+- **Origem:** desktop, na 4.11 (2026-11-15; registro `2026-11-15-15`). **Estado:** Aberta em `db5616d`.
+- **Evidência:** o vídeo vai como arquivo (tipo 3, com a extensão `mp4`/`webm`/`mov`), e o conteúdo é só o identificador. O `PUT /anexo` guarda a duração e a onda só do áudio (tipos 4 e 5, `src/anexos.ts:85-95`, a `anexo_audio`; `src/esquemas.ts:109-111`). Do vídeo, nem a mensagem nem o `GET /anexo` dizem a largura, a altura, a duração ou um quadro de prévia.
+- **Efeito no desktop:** *Atrapalha.* O web mostra o primeiro quadro pelo `<video src="url#t=0.1" preload="metadata">` (`MessageContent.vue:304-308`, `PlayerVideo.vue`), que lê só o começo do arquivo pela URL assinada. O desktop baixa o vídeo **inteiro** para o cache (o download da 4.5, com o SHA-256 conferido) antes de tirar o primeiro quadro: um vídeo de 50 MB baixa todo só para a bolha, e a bolha fica com o tamanho de "carregando" até lá (o mesmo pulo da S52).
+- **Contorno no cliente:** o vídeo baixa uma vez para o cache (a mesma cópia toca no visualizador e abre no programa do sistema, sem outro download), e o primeiro quadro fica na memória com o tamanho do vídeo, como a miniatura da imagem.
+- **Pedido ao servidor:** guardar no anexo de vídeo a largura, a altura e a duração (o cliente manda no `PUT /anexo`, como a duração do áudio) e, de preferência, um quadro de prévia pequeno (um JPEG ao lado do objeto, com a URL no `GET /anexo`), e devolvê-los com a mensagem. Assim a bolha reserva o espaço, mostra o tempo e só baixa o vídeo quando a pessoa toca.
+
 ---
 
 ## 4. Achados no cliente web (para o repositório `conversa-web`), revalidados em `1dab7dd`
@@ -663,7 +672,7 @@ Não afetam o servidor; valem uma *issue* no web. O W5 é novo nesta revalidaç�
 | 3 | 🔒 S4 (MediaMTX e `GET /anexo`), S45, S22, S28 (itens 1, 5 e 8), S29, S39, S40 (itens 2 e 3), S36 | Privacidade e segurança: tela compartilhada e chamadas assistíveis, anexos alheios, presença falsa, permissões dribladas, rede interna, tokens e senhas |
 | 4 | S43, S44, S47, S48, S3 | Coerência entre os aparelhos do mesmo usuário, que pesa mais num cliente sempre aberto |
 | 5 | S7, S8, S9, S11, S12, S14, S17, S41, S27, S46, S51 | Robustez para todos os clientes |
-| 6 | S1, S5, S6, S10, S15, S16, S19, S20, S21, S25, S26, S30, S31, S32, S33, S34, S35, S37, S38, S40 (itens 1 e 4), S42, S49, S52 | Higiene e evolução |
+| 6 | S1, S5, S6, S10, S15, S16, S19, S20, S21, S25, S26, S30, S31, S32, S33, S34, S35, S37, S38, S40 (itens 1 e 4), S42, S49, S52, S56 | Higiene e evolução |
 | — | S23, S24 | Só do Android, em espera |
 
 ---
@@ -686,3 +695,4 @@ Não afetam o servidor; valem uma *issue* no web. O W5 é novo nesta revalidaç�
 | 2026-11-13 | `331083b` / `1dab7dd` | W6 (novo, na 2.16 do desktop): o web manda a presença logo depois do login do socket, e o servidor descarta o 63 que chega enquanto confere o token. Registro `2026-11-13-04` |
 | 2026-11-14 | `331083b` / `1dab7dd` | S51 (nova, na 4.2 do desktop): o anexo pendente ou que falhou não ganha outra URL de envio. W3: o desktop já confirma. Registro `2026-11-14-06` |
 | 2026-11-15 | `db5616d` / — | S52 (nova, na 4.7 do desktop): o conteúdo da imagem sem o tamanho dela. Registro `2026-11-15-01` |
+| 2026-11-15 | `db5616d` / — | S56 (nova, na 4.11 do desktop): o vídeo sem a prévia, o tamanho e a duração; o desktop baixa o vídeo inteiro para o primeiro quadro. Registro `2026-11-15-15` |

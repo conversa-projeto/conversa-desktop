@@ -1,0 +1,189 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmVisualizadorVideo",
+    "width": 800,
+    "height": 600,
+    "fill": "fundo_visualizador_midia",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Panel",
+        "name": "pnlTopoVideo",
+        "height": 48,
+        "align": "top",
+        "fill": "menu_lateral",
+        "stroke_width": 0,
+        "radius": 0,
+        "padding": [12, 8, 12, 8],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFecharVideo",
+            "text": "",
+            "icon": "close",
+            "icon_size": 20,
+            "hint": "Fechar (Esc)",
+            "width": 32,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "barra_do_visualizador",
+            "on_click": "btnFecharVideo_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnAbrirVideo",
+            "text": "",
+            "icon": "material:open_in_new",
+            "icon_size": 16,
+            "hint": "Abrir no programa do sistema",
+            "width": 32,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "barra_do_visualizador",
+            "visible": false,
+            "on_click": "btnAbrirVideo_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnBaixarVideo",
+            "text": "",
+            "icon": "download",
+            "icon_size": 16,
+            "hint": "Baixar vídeo",
+            "width": 32,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "barra_do_visualizador",
+            "visible": false,
+            "on_click": "btnBaixarVideo_click"
+          },
+          {
+            "class": "Label",
+            "name": "lblNomeVideo",
+            "text": "",
+            "align": "client",
+            "v_align": "center",
+            "font_size": 14,
+            "font_weight": "medium",
+            "trimming": "character",
+            "text_color": "texto_titulo"
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlControlesVideo",
+        "height": 48,
+        "align": "bottom",
+        "fill": "menu_lateral",
+        "stroke_width": 0,
+        "radius": 0,
+        "padding": [12, 8, 12, 8],
+        "visible": false,
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnTocarVideo",
+            "text": "",
+            "icon": "pause",
+            "icon_size": 18,
+            "hint": "Pausar",
+            "width": 32,
+            "align": "left",
+            "style": "barra_do_visualizador",
+            "on_click": "btnTocarVideo_click"
+          },
+          {
+            "class": "Label",
+            "name": "lblTempoVideo",
+            "text": "--:-- / --:--",
+            "align": "left",
+            "auto_size": true,
+            "margins": [8, 0, 0, 0],
+            "v_align": "center",
+            "font_size": 12,
+            "text_color": "texto_titulo",
+            "hit_test": false
+          },
+          {
+            "class": "Button",
+            "name": "btnSomVideo",
+            "text": "",
+            "icon": "volume",
+            "icon_size": 18,
+            "hint": "Silenciar",
+            "width": 32,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "barra_do_visualizador",
+            "on_click": "btnSomVideo_click"
+          },
+          {
+            "class": "TrackBar",
+            "name": "trkVideo",
+            "align": "client",
+            "margins": [12, 0, 4, 0],
+            "min": 0,
+            "max": 1,
+            "frequency": 0,
+            "solid_thumb": true,
+            "hint": "Posição do vídeo",
+            "on_change": "trkVideo_change"
+          }
+        ]
+      },
+      {
+        "class": "VideoPlayer",
+        "name": "vidVideo",
+        "align": "client",
+        "visible": false,
+        "on_ready": "vidVideo_ready",
+        "on_end": "vidVideo_end",
+        "on_error": "vidVideo_error"
+      },
+      {
+        "class": "Layout",
+        "name": "lytEstadoVideo",
+        "height": 72,
+        "align": "top",
+        "padding": [16, 40, 16, 0],
+        "hit_test": false,
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlEstadoVideo",
+            "width": 160,
+            "height": 32,
+            "align": "center",
+            "padding": [16, 0, 16, 0],
+            "style": "estado_do_visualizador",
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblEstadoVideo",
+                "text": "Carregando vídeo",
+                "align": "client",
+                "h_align": "center",
+                "v_align": "center",
+                "font_size": 14,
+                "trimming": "character",
+                "text_color": "texto_primario",
+                "hit_test": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Timer",
+        "name": "tmrVideo",
+        "interval": 200,
+        "enabled": false,
+        "on_timer": "tmrVideo_timer"
+      }
+    ]
+  }
+}

@@ -436,6 +436,12 @@
       "hover": { "fill": "item_pressionado" },
       "pressed": { "fill": "item_pressionado" }
     },
+    "Panel.play_do_video": {
+      "fill": "overlay_modal",
+      "border": ["transparent", 0],
+      "radius": 28,
+      "shadow": "none"
+    },
     "Panel.estado_do_visualizador": {
       "fill": "superficie",
       "border": ["transparent", 0],

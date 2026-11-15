@@ -13,6 +13,8 @@
 //!   a galeria do visualizador aberto também.
 //! - **A que não abre** (o download que falhou, o arquivo que não é imagem) fica com o ícone da
 //!   imagem quebrada, até o chat abrir de novo.
+//! - **O vídeo** (4.11) usa a mesma foto da bolha padrão, com o primeiro quadro e o "play" por
+//!   cima ([`super::video`]); a miniatura dele fica aqui também, na chave do vídeo.
 
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
@@ -25,8 +27,10 @@ use conversa_modelo::mensagem::Mensagem;
 
 use super::ligacao::{self, copias_das_respostas, peca_da_copia};
 use super::midia::{
-    OrigemDoAnexo, PecaDaBolha, galeria_da_conversa, imagem_sozinha, posicao_na_galeria, tamanho_na_bolha,
+    OrigemDoAnexo, PecaDaBolha, chave_do_video, galeria_da_conversa, imagem_sozinha, posicao_na_galeria,
+    tamanho_na_bolha,
 };
+use super::video::{self, PecasDaFoto};
 use crate::generated::{FrmChat, FrmChatComponents, Icon, Label, Layout, Panel};
 use crate::telas::arquivos::ligacao::PecasDaLinha;
 use crate::telas::{self, arquivos, visualizador};
@@ -71,7 +75,12 @@ pub struct Miniaturas {
 }
 
 impl Miniaturas {
-    fn guardar(&mut self, chave: String, miniatura: Miniatura) {
+    /// A miniatura da `chave`, se está na memória (a do vídeo também: [`super::video`]).
+    pub(super) fn buscar(&self, chave: &str) -> Option<Miniatura> {
+        self.itens.get(chave).cloned()
+    }
+
+    pub(super) fn guardar(&mut self, chave: String, miniatura: Miniatura) {
         self.uso.retain(|c| *c != chave);
         self.uso.push_back(chave.clone());
         self.itens.insert(chave, miniatura);
@@ -187,13 +196,13 @@ pub fn miniatura_chegou(ui: &mut Ui, chave: &str) {
     ui.invalidate();
 }
 
-/// A `mensagem` mostra a imagem da `chave`?
+/// A `mensagem` mostra a imagem da `chave` (ou o primeiro quadro do vídeo, 4.11)?
 fn usa_a_chave(mensagem: &Mensagem, chave: &str) -> bool {
     mensagem
         .conteudos
         .iter()
         .filter_map(|c| super::midia::origem_do_conteudo(mensagem, c))
-        .any(|o| o.chave() == chave)
+        .any(|o| o.chave() == chave || chave_do_video(&o) == chave)
 }
 
 /// Põe a miniatura de `origem` na `imagem` e o ícone certo no `icone` (escondido com a imagem
@@ -294,6 +303,7 @@ pub(crate) fn preencher_as_pecas(
                 c.pnlFotoPropria.id,
                 c.imgFotoPropria.id,
                 c.icoFotoPropria.id,
+                c.pnlPlayFotoPropria.id,
             ],
             [
                 c.pnlArquivoPropria.id,
@@ -312,6 +322,7 @@ pub(crate) fn preencher_as_pecas(
                 c.pnlFotoOutro.id,
                 c.imgFotoOutro.id,
                 c.icoFotoOutro.id,
+                c.pnlPlayFotoOutro.id,
             ],
             [
                 c.pnlArquivoOutro.id,
@@ -323,7 +334,15 @@ pub(crate) fn preencher_as_pecas(
             ],
         )
     };
-    let [Some(lugar), Some(modelo), Some(foto), Some(imagem), Some(icone)] = modelos.map(|m| parte(ui, m)) else {
+    let [
+        Some(lugar),
+        Some(modelo),
+        Some(foto),
+        Some(imagem),
+        Some(icone),
+        Some(play),
+    ] = modelos.map(|m| parte(ui, m))
+    else {
         return 0.0;
     };
     let [
@@ -346,7 +365,7 @@ pub(crate) fn preencher_as_pecas(
             continue;
         };
         let arquivo = match peca {
-            PecaDaBolha::Imagem { .. } => None,
+            PecaDaBolha::Imagem { .. } | PecaDaBolha::Video(_) => None,
             PecaDaBolha::Arquivo(arquivo) => Some(arquivo),
         };
         Panel { id: foto }.set_visible(ui, arquivo.is_none());
@@ -374,18 +393,34 @@ pub(crate) fn preencher_as_pecas(
             mais_larga = mais_larga.max(largura);
             continue;
         }
-        let PecaDaBolha::Imagem { ordem, origem } = peca else {
+        let pecas_da_foto = (na_copia(ui, imagem), na_copia(ui, icone), na_copia(ui, play));
+        let (Some(imagem), Some(icone), Some(play)) = pecas_da_foto else {
             continue;
         };
-        let (Some(imagem), Some(icone)) = (na_copia(ui, imagem), na_copia(ui, icone)) else {
-            continue;
-        };
-        let original = mostrar_a_miniatura(ui, imagem, icone, origem.as_ref());
-        let (largura, altura) = tamanho_na_bolha(original, largura_maxima);
         let painel = Panel { id: foto };
+        let original = match peca {
+            // O vídeo (4.11): o primeiro quadro com o "play", e o clique no visualizador de vídeo.
+            PecaDaBolha::Video(video) => {
+                let pecas = PecasDaFoto {
+                    painel: foto,
+                    imagem,
+                    icone,
+                    play,
+                };
+                video::preencher_o_video(ui, pecas, video)
+            }
+            PecaDaBolha::Imagem { ordem, origem } => {
+                Panel { id: play }.set_visible(ui, false);
+                painel.set_hint(ui, aylis::tr("Abrir a imagem"));
+                let original = mostrar_a_miniatura(ui, imagem, icone, origem.as_ref());
+                ligar_a_abertura(ui, c.form.id, foto, mensagem.id, *ordem);
+                original
+            }
+            PecaDaBolha::Arquivo(_) => continue,
+        };
+        let (largura, altura) = tamanho_na_bolha(original, largura_maxima);
         painel.set_width(ui, f64::from(largura));
         painel.set_height(ui, f64::from(altura));
-        ligar_a_abertura(ui, c.form.id, foto, mensagem.id, *ordem);
         mais_larga = mais_larga.max(largura);
     }
     mais_larga

@@ -551,6 +551,7 @@ dependencies = [
  "aylis-docview",
  "aylis-json",
  "aylis-markdown",
+ "aylis-media",
  "aylis-platform-winit",
  "aylis-project",
  "aylis-remote",
@@ -1370,6 +1371,7 @@ dependencies = [
  "conversa-dados",
  "conversa-modelo",
  "symphonia",
+ "tempfile",
  "tracing",
  "unsafe-libopus",
 ]

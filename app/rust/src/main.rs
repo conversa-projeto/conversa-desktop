@@ -109,6 +109,9 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
     };
     // Numa thread própria (nada na da tela): suspender, bloquear e a rede chegam ao núcleo.
     let sistema = conversa::ouvir_o_sistema(&nucleo);
+    // O som Opus do WebM da câmera do web pela `FonteOpus` (4.11; o vídeo, pelo Media Foundation).
+    // Só aqui: os testes do app usam o decodificador falso.
+    conversa_midia::registrar_o_som_do_webm();
     let resultado = conversa::app_com(nucleo).and_then(|app| {
         if let Some(instancia) = instancia {
             let poster = app.ui.poster();
