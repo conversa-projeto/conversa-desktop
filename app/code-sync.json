@@ -34,7 +34,7 @@
     "frmChat.mniCopiar_click": 1,
     "frmChat.mniRecortar_click": 1,
     "frmChat.mniSelecionarTudo_click": 1,
-    "frmChat.pmnCampo_popup": 1,
+    "frmChat.pmnCampo_popup": 2,
     "frmChat.pnlAvatar_click": 1,
     "frmComponentes.bnrAviso_close": 1,
     "frmComponentes.btnAviso_click": 1,
@@ -117,9 +117,9 @@
     "frmPrincipal.btnSairDaConta_click": 1,
     "frmPrincipal.btnSecao_click": 1,
     "frmPrincipal.btnTentarAgora_click": 1,
-    "frmPrincipal.form_activate": 3,
+    "frmPrincipal.form_activate": 4,
     "frmPrincipal.form_close_query": 2,
-    "frmPrincipal.form_deactivate": 2,
+    "frmPrincipal.form_deactivate": 3,
     "frmPrincipal.form_key_down": 2,
     "frmPrincipal.form_minimize": 2,
     "frmPrincipal.form_restore": 3,
@@ -463,8 +463,8 @@
           "seen": 1
         },
         "frmChat.pmnCampo_popup": {
-          "hash": "v2:d546763e5b37fe2c",
-          "seen": 1
+          "hash": "v2:eca6b4b96161e87f",
+          "seen": 2
         },
         "frmChat.pnlAvatar_click": {
           "hash": "v2:84df0146eeaa35d8",
@@ -795,16 +795,16 @@
           "seen": 1
         },
         "frmPrincipal.form_activate": {
-          "hash": "v2:8c2ea4a57336acd8",
-          "seen": 3
+          "hash": "v2:b6f43cf585fda0c9",
+          "seen": 4
         },
         "frmPrincipal.form_close_query": {
           "hash": "v2:6342610edb7a56bb",
           "seen": 2
         },
         "frmPrincipal.form_deactivate": {
-          "hash": "v2:be5df525e4de926d",
-          "seen": 2
+          "hash": "v2:289f806f8a8044cc",
+          "seen": 3
         },
         "frmPrincipal.form_key_down": {
           "hash": "v2:d971936a54db7dd4",

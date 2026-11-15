@@ -20,3 +20,15 @@ aylis-media = { path = "../../app/.aylis/sdk/crates/aylis-media", default-featur
 symphonia.workspace = true
 unsafe-libopus.workspace = true
 tracing.workspace = true
+# Os sons (TODO 5.2): o mudo e a saída nas preferências do app, e os avisos do núcleo (o canal
+# do `tokio`) seguidos no runtime dele.
+conversa-sessao.workspace = true
+tokio = { workspace = true, features = ["rt", "sync"] }
+
+# O teste dos sons (TODO 5.2): o núcleo com o servidor e o socket falsos e o banco na memória.
+[dev-dependencies]
+conversa-banco.workspace = true
+conversa-rede.workspace = true
+conversa-testes.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "sync", "time"] }

@@ -158,10 +158,12 @@ impl FrmPrincipal {
     /// A janela com o foco também é a condição para marcar as mensagens como vistas (3.10): o chat
     /// aberto vê de novo o que está à mostra.
     pub fn form_activate(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        telas::definir_janela_ativa(ui, self.form.id, true);
         if let Some(nucleo) = telas::nucleo(ui) {
             nucleo.janela_focada();
+            // A conversa aberta com a janela focada não avisa nem toca (2.11, 5.2).
+            telas::principal::ligacao::avisar_o_foco(ui, &nucleo);
         }
-        telas::definir_janela_ativa(ui, self.form.id, true);
         telas::olhar_de_novo(ui);
     }
 
@@ -170,6 +172,9 @@ impl FrmPrincipal {
     /// linha "Últimas" do chat aberto para cima dela (3.15).
     pub fn form_deactivate(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         telas::definir_janela_ativa(ui, self.form.id, false);
+        if let Some(nucleo) = telas::nucleo(ui) {
+            telas::principal::ligacao::avisar_o_foco(ui, &nucleo);
+        }
         telas::chat::ligacao::perdeu_o_foco(ui);
     }
 

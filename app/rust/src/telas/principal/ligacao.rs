@@ -4,7 +4,7 @@
 //! `src/forms/principal.rs` (o arquivo que a IDE liga ao form).
 
 use aylis::prelude::*;
-use conversa_dados::Nucleo;
+use conversa_dados::{AvisosDeMensagem, Nucleo};
 use conversa_modelo::aviso::total_de_nao_lidas;
 use conversa_modelo::presenca::EstadoPresenca;
 use time::OffsetDateTime;
@@ -223,6 +223,11 @@ pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Pont
     ponte.estado(nucleo.conversas().assinar(), |ui, conversas| {
         mostrar_a_dica_da_bandeja(ui, total_de_nao_lidas(&conversas))
     });
+    // A conversa aberta (a tela da conversa a diz ao núcleo) vai aos avisos com o foco da janela.
+    let avisos = nucleo.avisos().clone();
+    ponte.estado(nucleo.uso().situacao().assinar(), move |ui, situacao| {
+        avisar_o_foco_em(ui, &avisos, situacao.conversa_aberta)
+    });
     if let Some(sync) = nucleo.sincronizacao() {
         // A sessão nova começa com a presença vazia (o fim da outra a limpa), e o meu 60 muda o
         // mapa: o usuário lido a cada mudança basta.
@@ -233,6 +238,20 @@ pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Pont
         });
     }
     ponte
+}
+
+/// A conversa aberta com a janela focada vai aos avisos do núcleo (2.11, doc 07 D15; W
+/// `isChatAtivoEFocado`, no `stores/chat.ts`): a mensagem nova nela não avisa nem toca (5.2). Com
+/// a janela sem o foco, minimizada ou só na bandeja, nenhuma. Chamado quando a janela ganha ou
+/// perde o foco; a troca da conversa aberta chega pela ponte do [`seguir_a_sessao`].
+pub fn avisar_o_foco(ui: &Ui, nucleo: &Nucleo) {
+    avisar_o_foco_em(ui, nucleo.avisos(), nucleo.uso().situacao().atual().conversa_aberta);
+}
+
+fn avisar_o_foco_em(ui: &Ui, avisos: &AvisosDeMensagem, aberta: Option<i64>) {
+    // Pelos componentes (o `get` do form não serve: dentro do `form_activate` ele está ocupado).
+    let focada = FrmPrincipal::components(ui).is_some_and(|c| crate::telas::olhando_para(ui, c.form.id));
+    avisos.definir_em_foco(aberta.filter(|_| focada));
 }
 
 /// A faixa "sem conexão em tempo real" no alto da janela (2.18, FC-214, GER-02): o núcleo diz

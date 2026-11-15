@@ -1367,9 +1367,15 @@ name = "conversa-midia"
 version = "0.1.0"
 dependencies = [
  "aylis-media",
+ "conversa-banco",
  "conversa-dados",
  "conversa-modelo",
+ "conversa-rede",
+ "conversa-sessao",
+ "conversa-testes",
  "symphonia",
+ "tempfile",
+ "tokio",
  "tracing",
  "unsafe-libopus",
 ]

@@ -94,6 +94,7 @@
 | S50 🆕 | O `PUT /mensagem` sem chave de idempotência | Aberta | Atrapalha (raro) | Baixa |
 | S51 🆕 | O anexo pendente ou que falhou não ganha outra URL de envio | Aberta | Atrapalha | Média |
 | S52 🆕 | O conteúdo da imagem sem o tamanho dela | Aberta | Atrapalha | Baixa |
+| S57 🆕 | Sem o "silenciar a conversa" (o mudo por conversa) | Aberta | Atrapalha | Baixa |
 
 **Nenhuma pendência fechou por completo desde as listas de origem.** O que andou (detalhes em cada item):
 - `b8ea0c2` (2026-10-09): presença com ativo/ausente/offline e o tipo 63 — resolve a **metade da FMX S18**; e `GET /recursos` — S10 em parte.
@@ -637,6 +638,14 @@ Mantém as decisões D11 e D13 do FMX (`docs/auditoria-2026-10/`, ADR 0001), que
 - **Contorno no cliente:** o tamanho de "carregando" do web; a miniatura gerada no app guarda o tamanho original, e a bolha usa a proporção dele quando volta à tela (sem outro download, pelo cache da 4.5).
 - **Pedido ao servidor:** guardar a largura e a altura da imagem no anexo (o cliente manda no `PUT /anexo`, ou o servidor lê do objeto) e devolvê-las com a mensagem (no conteúdo, ou num campo do anexo que vem junto), para a bolha reservar o espaço antes do download.
 
+### S57 · Sem o "silenciar a conversa" (o mudo por conversa) 🆕
+
+- **Origem:** desktop, na 5.2 (2026-11-15; registro `2026-11-15-21`). **Estado:** Aberta em `db5616d`.
+- **Evidência:** o servidor guarda por pessoa só o arquivar (`conversa_usuario.arquivada_em`, `migracoes/029.sql:4`, com o `PATCH /conversa/arquivada`); não há coluna nem rota de "silenciada". O web também não tem mudo nenhum: o `playNotificationSound` (`src/utils/sound.ts`) toca a cada lote de outra pessoa fora da conversa aberta e focada (`src/stores/chat.ts:1043-1052`), e o Kotlin (`reescrita`) não tem a opção.
+- **Efeito no desktop:** *Atrapalha.* O DSK-06 pede o mudo geral e o por conversa. O geral é do computador (a preferência `sons_mudos`, 5.2). O por conversa, guardado só no desktop, não valeria no web nem no celular da mesma conta, e sairia com o "Sair da conta".
+- **Contorno no cliente:** só o mudo geral; a conversa que incomoda, a pessoa arquiva (a arquivada não toca, 2.11).
+- **Pedido ao servidor:** um `silenciada_em` (ou `silenciada_ate`, para "por 8 horas") em `conversa_usuario`, como o `arquivada_em`, com um `PATCH /conversa/silenciada` e o campo no `GET /conversas`; a conversa silenciada conta nas não lidas, mas não toca nem mostra o toast (o desktop e o web seguem o campo, e o push do Android também).
+
 ---
 
 ## 4. Achados no cliente web (para o repositório `conversa-web`), revalidados em `1dab7dd`
@@ -686,3 +695,4 @@ Não afetam o servidor; valem uma *issue* no web. O W5 é novo nesta revalidaç�
 | 2026-11-13 | `331083b` / `1dab7dd` | W6 (novo, na 2.16 do desktop): o web manda a presença logo depois do login do socket, e o servidor descarta o 63 que chega enquanto confere o token. Registro `2026-11-13-04` |
 | 2026-11-14 | `331083b` / `1dab7dd` | S51 (nova, na 4.2 do desktop): o anexo pendente ou que falhou não ganha outra URL de envio. W3: o desktop já confirma. Registro `2026-11-14-06` |
 | 2026-11-15 | `db5616d` / — | S52 (nova, na 4.7 do desktop): o conteúdo da imagem sem o tamanho dela. Registro `2026-11-15-01` |
+| 2026-11-15 | `db5616d` / `361716d` | S57 (nova, na 5.2 do desktop): sem o "silenciar a conversa"; o web também não tem mudo. Registro `2026-11-15-21` |

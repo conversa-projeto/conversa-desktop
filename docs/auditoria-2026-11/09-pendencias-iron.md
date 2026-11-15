@@ -50,7 +50,7 @@
 | IR-16 | **Instância única** com repasse dos argumentos à instância aberta | **P0** | `iron` (`Application`), `iron-platform-winit` | 5 (desktop) | *mutex* + `WM_COPYDATA` pelo `hwnd` no app |
 | IR-17 | Registrar o protocolo `conversa://` no Windows (e no instalador) | P2 | `iron-platform-winit`, `iron-tools` | 5 | chave em `HKCU\Software\Classes` pelo app |
 | IR-18 | **Eventos do sistema:** suspender/retomar, bloquear/desbloquear a sessão, segundos sem uso, rede caiu/voltou, "não perturbe"/apresentação | **P0** | `iron-core` (serviço), `iron-platform-winit` | 2 (presença), 5 | `on_message` do `hwnd` no app (só Windows) |
-| IR-19 | Toast: resposta digitada ("Responder"), clique com o app fechado (ativador COM), cenário de chamada | P1 | `iron-platform-winit` (`notify.rs`) | 5 | ações sem texto; janela própria para a chamada |
+| IR-19 | Toast: resposta digitada ("Responder"), clique com o app fechado (ativador COM), cenário de chamada; 🆕 (5.2) o toast em silêncio (o `priority: low` não chega ao Windows) | P1 | `iron-platform-winit` (`notify.rs`) | 5 | ações sem texto; janela própria para a chamada; o silêncio não tem contorno |
 | IR-20 | Piscar na barra de tarefas (`FlashWindowEx`) | P1 | `iron-core` (`WindowCommand`), `iron-platform-winit` | 5 | `FlashWindowEx` pelo `hwnd` no app |
 | IR-21 | Iniciar com o sistema ligado/desligado em execução | P1 | `iron`, `iron-platform-winit` | 5 | `HKCU\…\Run` pelo app |
 | IR-22 | Comandos de janela (esconder, mostrar, por cima, piscar) com nome no registro (método `invoke`) | P2 | `iron-controls-base` (`Form`) | — | `ui.window_command` em Rust |
@@ -184,6 +184,7 @@
 
 ### IR-19 · P1 · Toast completo
 - Resposta digitada (`<input>` do toast) com o texto no `on_action`; ativação com o app fechado (ativador COM com o AUMID); cenário `incomingCall` (botões grandes, som em loop) — a chamada recebida pode continuar numa janela própria no topo.
+- 🆕 **O toast em silêncio (5.2, 2026-11-15, registro `2026-11-15-21`):** o som de mensagem é do app (o `conversa-midia`, uma vez por lote, com o mudo e a saída escolhida), e o web mostra o toast com `silent: true` (`utils/sound.ts`). No Aylis, o `SystemNotification` não tem como pedir o silêncio no Windows: o `priority: low` diz "Silenciosa, só na lista" (`aylis-core` `platform.rs`), mas o `notify.rs` monta o XML sem o `<audio silent="true"/>` e sem olhar a prioridade, e o Windows toca o som dele junto com o do app. **Proposta:** o `NotificationPriority::Low` (ou um `silent: bool` no `SystemNotification` e no `Notification`) põe o `<audio silent="true"/>` no XML do toast. **Sem contorno no app** (o som do Windows é por app nas Configurações do sistema, e o app não mexe nelas): até lá, quem tiver o som de notificação do Windows ligado ouve os dois. O toast é da 5.3.
 
 ### IR-20 · P1 · Piscar
 - `WindowCommand::Flash { count, until_focus }` + método no registro.

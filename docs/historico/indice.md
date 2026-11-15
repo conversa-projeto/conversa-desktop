@@ -139,7 +139,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-15 · [Etapa 4.20: os áudios em sequência](2026-11-15-06-audios-em-sequencia.md) — o `proximo_audio` do `conversa-modelo` (K `AudiosEmSequencia.kt`, com o teste); o áudio que termina toca o seguinte da mesma mensagem ou o primeiro da de baixo, pelo caminho do clique (baixa e marca o ouvido); sem áudio nela, para; o áudio pedido antes do tique tem a vez
 
 ## Notificações e integração com o Windows (etapa 5)
-_(nada ainda)_
+- 2026-11-15 · [Etapa 5.2: os sons de mensagem, com o mudo e a saída](2026-11-15-21-sons.md) — `notification.mp3`, `toque.mp3` e `chamando.mp3` do web nos recursos (o `aguardando.mp3`, de terceiro, 👤); o `Sons` do `conversa-midia`: um som por lote do `Aviso`, o mudo e a saída de áudio nas preferências, a `SaidaDoSistema` pelo `AudioPlayer` (o MP3 sem *feature* nova) e a `SaidaFalsa`; o app diz ao núcleo a conversa aberta com a janela focada (`definir_em_foco`); o toast em silêncio na IR-19 🆕; S57 nova
 
 ## Chamadas (etapa 6)
 _(nada ainda)_
