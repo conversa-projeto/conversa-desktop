@@ -32,6 +32,7 @@ pub mod sessao;
 pub mod sistema;
 pub mod texto;
 pub mod tipo_de_anexo;
+pub mod toast;
 
 pub use protegido::{Segredo, UrlAssinada};
 pub use relogio::{Relogio, RelogioDoSistema};

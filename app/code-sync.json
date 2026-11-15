@@ -156,6 +156,7 @@
     "frmServidor.edtEndereco_key_down": 2,
     "frmServidor.form_key_down": 2,
     "frmServidor.form_show": 1,
+    "frmToast.ntfMensagem_click": 1,
     "frmVisualizador.btnAfastar_click": 1,
     "frmVisualizador.btnAproximar_click": 1,
     "frmVisualizador.btnFechar_click": 1,
@@ -362,6 +363,7 @@
         "frmServidor/edtEndereco.on_key_down": "edtEndereco_key_down",
         "frmServidor/frmServidor.on_key_down": "form_key_down",
         "frmServidor/frmServidor.on_show": "form_show",
+        "frmToast/ntfMensagem.on_click": "ntfMensagem_click",
         "frmVisualizador/btnAfastar.on_click": "btnAfastar_click",
         "frmVisualizador/btnAproximar.on_click": "btnAproximar_click",
         "frmVisualizador/btnFechar.on_click": "btnFechar_click",
@@ -1026,6 +1028,10 @@
           "hash": "v2:5e68367df45cff62",
           "seen": 1
         },
+        "frmToast.ntfMensagem_click": {
+          "hash": "v2:ce324b94ea93a6ae",
+          "seen": 1
+        },
         "frmVisualizador.btnAfastar_click": {
           "hash": "v2:a172f5cffc5ca105",
           "seen": 1
@@ -1351,6 +1357,7 @@
     "frmPrincipal",
     "frmServidor",
     "frmSoltarArquivos",
+    "frmToast",
     "frmVisualizador",
     "frmVisualizadorOffice",
     "frmVisualizadorPdf",
@@ -1684,6 +1691,7 @@
     "mniTirarDaPasta",
     "mniVerNaConversa",
     "ntfBandeja",
+    "ntfMensagem",
     "ntfSessao",
     "pkrEmoji",
     "pmnCampo",

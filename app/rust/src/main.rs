@@ -137,6 +137,8 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
             conversa_sistema::piscar::do_sistema(),
             aylis::platform::win::hwnd,
         );
+        // O toast do Windows com o som do app (5.3; o contorno da IR-19), no lugar do do Aylis.
+        conversa::telas::toasts::servico::usar_os_toasts_do_sistema(&mut app.ui);
         if let Some(instancia) = instancia {
             let poster = app.ui.poster();
             instancia.ao_receber(move |argumentos| {

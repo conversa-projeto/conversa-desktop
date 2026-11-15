@@ -30,6 +30,8 @@ pub use area_de_transferencia::{AreaDeTransferencia, Colado};
 pub use eventos::{AvisosLigados, EventosDoWindows};
 pub use eventos::{ErroDosEventos, EventosDoSistema};
 pub use instancia::{ErroDaInstancia, Inicio, InstanciaUnica, OutraInstancia};
+// O toast do Windows com o som do app (5.3; o contorno da IR-19).
+pub mod toast;
 
 #[cfg(test)]
 mod regras {

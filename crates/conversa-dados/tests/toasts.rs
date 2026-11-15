@@ -1,0 +1,416 @@
+//! Os toasts de mensagem no núcleo (TODO 5.3; FC-603; NOT-01, NOT-02), pelo caminho de verdade: o
+//! socket falso conecta, a sincronização busca as mensagens novas no servidor falso (o
+//! `/mensagens/novas` e depois o `GET /mensagens` de cada conversa), os avisos decidem e o toast
+//! sai com a não lida de outra pessoa mais nova do banco. Nenhum toast de verdade: o teste lê os
+//! [`AvisoDeToast`] que o app mostraria.
+//!
+//! - um toast por conversa, com o nome completo, o resumo e a hora; a mensagem nova troca o toast;
+//! - a chave é o `mensagem_id`: o lote que repete a conversa sem mensagem nova à mostra não repete;
+//! - a minha, a da conversa aberta com a janela focada e a da arquivada não têm toast;
+//! - a foto de quem mandou vai no toast, do cache de anexos; a conversa aberta enquanto ela baixa
+//!   não tem toast;
+//! - com o socket fechado pela regra D14 (2.17), o toast vem pela atualização periódica.
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use conversa_banco::Banco;
+use conversa_dados::{AvisoDeToast, CacheDeAnexos, ConfigDaConexao, ConfigDoNucleo, Nucleo};
+use conversa_modelo::sistema::EventoDoSistema;
+use conversa_modelo::toast::{CorpoDoToast, ResumoDoToast, ToastDeMensagem};
+use conversa_rede::http::ConfigHttp;
+use conversa_rede::tempo_real::{AbrirSocket, ConfigTempoReal, EstadoConexao};
+use conversa_rede::{RealtimeClient, ServerConfig};
+use conversa_testes::{
+    ConexaoFalsa, RespostaFalsa, ServidorHttpFalso, SistemaFalso, SocketFalso, fixtures, sincronizacao_vazia,
+};
+use sha2::{Digest, Sha256};
+use tempfile::TempDir;
+use time::macros::datetime;
+use tokio::sync::broadcast;
+use tokio::sync::broadcast::error::TryRecvError;
+
+const PRAZO: Duration = Duration::from_secs(5);
+/// Eu sou a 7 (a Ana do `login.json`); a 8 é o Bruno; a 9 não está nos contatos.
+const BRUNO: i64 = 8;
+const CARLA: i64 = 9;
+/// O caminho dos objetos no "MinIO" falso.
+const OBJETOS: &str = "/minio/usuario/2026-11-15/";
+
+/// A 42 está arquivada; a 50 e a 51, não.
+fn conversas_iniciais() -> String {
+    r#"[
+        {"id":42,"descricao":"Arquivada","tipo":2,"mensagem_id":105,"mensagens_sem_visualizar":1,"arquivada_em":"2026-11-10T09:00:00.000Z"},
+        {"id":50,"descricao":"Equipe","tipo":2,"mensagem_id":200,"mensagens_sem_visualizar":1},
+        {"id":51,"descricao":"Família","tipo":2,"mensagem_id":300,"mensagens_sem_visualizar":1}
+    ]"#
+    .to_string()
+}
+
+fn sha256(conteudo: &[u8]) -> String {
+    Sha256::digest(conteudo).iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// O servidor falso: a lista, os contatos (o Bruno com foto), o
+/// `/mensagens/novas` e as mensagens de cada conversa, a foto no "MinIO"; o resto, vazio.
+struct Servidor {
+    http: ServidorHttpFalso,
+    novas: Arc<Mutex<String>>,
+    mensagens: Arc<Mutex<HashMap<String, String>>>,
+    /// O identificador da foto do Bruno (o SHA-256 dela).
+    foto: String,
+    /// A demora da foto (o corpo dela só depois disto).
+    atraso_da_foto: Arc<Mutex<Option<Duration>>>,
+}
+
+impl Servidor {
+    async fn subir() -> Self {
+        let http = ServidorHttpFalso::subir().await;
+        let conversas = Arc::new(Mutex::new(conversas_iniciais()));
+        let novas = Arc::new(Mutex::new("[]".to_string()));
+        let mensagens = Arc::new(Mutex::new(HashMap::new()));
+        let atraso_da_foto: Arc<Mutex<Option<Duration>>> = Arc::new(Mutex::new(None));
+        let png: &[u8] = b"\x89PNG\r\n\x1a\n a foto do Bruno";
+        let foto = sha256(png);
+        let contatos = format!(
+            r#"[
+                {{"id":7,"nome":"Ana Souza","login":"ana.souza"}},
+                {{"id":8,"nome":"Bruno Lima","login":"bruno","avatar_url":"{}{OBJETOS}{foto}?X-Amz-Signature=s1"}}
+            ]"#,
+            http.url("")
+        );
+        http.despachar({
+            let conversas = Arc::clone(&conversas);
+            let novas = Arc::clone(&novas);
+            let mensagens = Arc::clone(&mensagens);
+            let foto = foto.clone();
+            let atraso_da_foto = Arc::clone(&atraso_da_foto);
+            move |r| match (r.metodo.as_str(), r.caminho()) {
+                ("GET", "/api/mensagens/novas") => Some(RespostaFalsa::json(200, &novas.lock().expect("novas"))),
+                ("GET", "/api/mensagens") => {
+                    let conversa = r.parametro("conversa").unwrap_or_default();
+                    let lista = mensagens.lock().expect("mensagens").get(&conversa).cloned();
+                    Some(RespostaFalsa::json(200, &lista.unwrap_or_else(|| "[]".to_string())))
+                }
+                ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, &conversas.lock().expect("conversas"))),
+                ("GET", "/api/usuario/contatos") => Some(RespostaFalsa::json(200, &contatos)),
+                ("GET", caminho) if caminho.strip_prefix(OBJETOS) == Some(foto.as_str()) => {
+                    let resposta = RespostaFalsa::com_corpo(200, "image/png", png.to_vec());
+                    Some(match *atraso_da_foto.lock().expect("atraso") {
+                        Some(atraso) => resposta.com_atraso(atraso),
+                        None => resposta,
+                    })
+                }
+                _ => sincronizacao_vazia(r),
+            }
+        });
+        Self {
+            http,
+            novas,
+            mensagens,
+            foto,
+            atraso_da_foto,
+        }
+    }
+
+    /// Mensagens novas (`conversa`, `mensagem`, quem mandou, os conteúdos em JSON): o
+    /// `/mensagens/novas` e as mensagens de cada conversa.
+    fn chegou(&self, mensagens: &[(i64, i64, i64, &str)]) {
+        let itens: Vec<String> = mensagens
+            .iter()
+            .map(|(conversa, mensagem, _, _)| {
+                format!(r#"{{"conversa_id":{conversa},"mensagem_id":{mensagem},"ate":"2026-11-15T12:00:00.000Z"}}"#)
+            })
+            .collect();
+        *self.novas.lock().expect("novas") = format!("[{}]", itens.join(","));
+        let mut todas = self.mensagens.lock().expect("mensagens");
+        for (conversa, mensagem, remetente, conteudos) in mensagens {
+            let nome = match *remetente {
+                7 => "Ana",
+                BRUNO => "Bruno",
+                _ => "Carla",
+            };
+            todas.insert(
+                conversa.to_string(),
+                format!(
+                    r#"[{{"id":{mensagem},"remetente_id":{remetente},"remetente":"{nome}","conversa_id":{conversa},
+                        "inserida":"2026-11-15T12:34:00.000Z","visualizada":false,"conteudos":{conteudos}}}]"#
+                ),
+            );
+        }
+    }
+
+    /// Quantos `GET /mensagens` da conversa chegaram.
+    fn buscas_de(&self, conversa: i64) -> usize {
+        self.http
+            .recebidas()
+            .iter()
+            .filter(|r| r.caminho() == "/api/mensagens" && r.parametro("conversa") == Some(conversa.to_string()))
+            .count()
+    }
+}
+
+/// Um texto como conteúdo.
+fn texto(conteudo: &str) -> String {
+    format!(r#"[{{"id":1,"ordem":1,"tipo":1,"conteudo":"{conteudo}"}}]"#)
+}
+
+struct Cena {
+    nucleo: Nucleo,
+    conexao: ConexaoFalsa,
+    toasts: broadcast::Receiver<AvisoDeToast>,
+    sistema: Arc<SistemaFalso>,
+    _pasta: TempDir,
+}
+
+/// O núcleo com o banco, o cache de anexos, o socket falso e os eventos do sistema falsos, já na
+/// conta e com a lista; a atualização com o socket fechado a cada 200 ms.
+async fn na_conta(servidor: &Servidor) -> Cena {
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let cache = Arc::new(CacheDeAnexos::abrir(pasta.path().join("cache"), 10 * 1024 * 1024).expect("cache"));
+    let nucleo = Nucleo::montar(
+        tokio::runtime::Handle::current(),
+        ConfigDoNucleo {
+            http: ConfigHttp {
+                repetir_apos: Vec::new(),
+                ..ConfigHttp::default()
+            },
+            tempo_real: ConfigTempoReal {
+                espera: |_| Duration::from_secs(60),
+                ..ConfigTempoReal::default()
+            },
+            conexao: ConfigDaConexao {
+                atualizar_a_cada: Duration::from_millis(200),
+                ..ConfigDaConexao::default()
+            },
+            abrir_socket: Some(Arc::clone(&socket) as Arc<dyn AbrirSocket>),
+            banco: Some(Arc::new(Banco::em_memoria().expect("banco"))),
+            cache_de_anexos: Some(cache),
+            ..ConfigDoNucleo::default()
+        },
+    )
+    .expect("núcleo");
+    nucleo
+        .servidor()
+        .salvar(ServerConfig::a_partir_de(&servidor.http.url("/")).expect("endereço"))
+        .expect("servidor salvo");
+    let sistema = SistemaFalso::novo();
+    nucleo.ouvir_o_sistema(sistema.assinar());
+    let toasts = nucleo.toasts().expect("os toasts, com o banco").assinar();
+    servidor
+        .http
+        .responder(RespostaFalsa::json(200, &fixtures::ler("login.json")));
+    nucleo
+        .autenticacao()
+        .entrar("ana.souza", "senha-de-teste")
+        .await
+        .expect("login aceito");
+    let mut conexao = socket.proxima().await;
+    let _login_do_socket = conexao.texto().await;
+    esperar_o_socket(nucleo.tempo_real(), EstadoConexao::Conectado).await;
+    esperar_que("a lista", || nucleo.conversas().atuais().len() == 3).await;
+    let contatos = nucleo.sincronizacao().expect("sincronização").contatos().clone();
+    esperar_que("os contatos", || contatos.outros().len() == 1).await;
+    Cena {
+        nucleo,
+        conexao,
+        toasts,
+        sistema,
+        _pasta: pasta,
+    }
+}
+
+async fn esperar_o_socket(cliente: &RealtimeClient, esperado: EstadoConexao) {
+    let mut estado = cliente.assinar_estado();
+    tokio::time::timeout(PRAZO, estado.wait_for(|e| *e == esperado))
+        .await
+        .unwrap_or_else(|_| panic!("o socket não chegou a {esperado:?}"))
+        .expect("o cliente existe");
+}
+
+async fn esperar_que(descricao: &str, condicao: impl Fn() -> bool) {
+    let prazo = tokio::time::Instant::now() + PRAZO;
+    while !condicao() {
+        assert!(tokio::time::Instant::now() < prazo, "não aconteceu em 5 s: {descricao}");
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+}
+
+async fn proximo(toasts: &mut broadcast::Receiver<AvisoDeToast>) -> AvisoDeToast {
+    tokio::time::timeout(PRAZO, toasts.recv())
+        .await
+        .expect("um toast em 5 s")
+        .expect("o canal dos toasts")
+}
+
+async fn mostrou(toasts: &mut broadcast::Receiver<AvisoDeToast>) -> ToastDeMensagem {
+    match proximo(toasts).await {
+        AvisoDeToast::Mostrar(toast) => toast,
+        outro => panic!("esperava um toast, veio {outro:?}"),
+    }
+}
+
+/// Nenhum toast, nem depois de um tempo (a regra roda logo depois do lote).
+async fn nenhum(toasts: &mut broadcast::Receiver<AvisoDeToast>) {
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(toasts.try_recv(), Err(TryRecvError::Empty));
+}
+
+/// Manda o WS 2 (o gatilho das mensagens novas) e espera a busca da conversa.
+async fn ws2_e_esperar(servidor: &Servidor, cena: &Cena, conversa: i64) {
+    let antes = servidor.buscas_de(conversa);
+    cena.conexao.enviar(r#"{"tipo":2,"titulo":"Bruno","mensagem":"oi"}"#);
+    esperar_que("a busca da conversa", || servidor.buscas_de(conversa) > antes).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn um_toast_por_conversa_com_o_nome_completo_o_resumo_e_a_hora() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+    let imagem = r#"[{"id":2,"ordem":1,"tipo":2,"conteudo":"abc"}]"#;
+    servidor.chegou(&[(50, 200, BRUNO, &texto("oi @[Ana Souza](7)")), (51, 300, CARLA, imagem)]);
+    ws2_e_esperar(&servidor, &cena, 51).await;
+
+    let primeiro = mostrou(&mut cena.toasts).await;
+    assert_eq!(primeiro.conversa_id, 50);
+    assert_eq!(primeiro.mensagem_id, Some(200));
+    // O nome completo do contato (a mensagem traz só o primeiro).
+    assert_eq!(primeiro.titulo.as_deref(), Some("Bruno Lima"));
+    assert_eq!(
+        primeiro.corpo,
+        CorpoDoToast::Mensagem(ResumoDoToast::Texto("oi @Ana Souza".into()))
+    );
+    assert_eq!(primeiro.quando, datetime!(2026-11-15 12:34 UTC));
+    let segundo = mostrou(&mut cena.toasts).await;
+    assert_eq!(segundo.conversa_id, 51);
+    // Quem não está nos contatos: o nome que vem na mensagem.
+    assert_eq!(segundo.titulo.as_deref(), Some("Carla"));
+    assert_eq!(segundo.corpo, CorpoDoToast::Mensagem(ResumoDoToast::Imagem));
+    nenhum(&mut cena.toasts).await;
+
+    // A mensagem nova da 50 troca o toast dela (o mesmo `conversa_id`; o app troca pelo id).
+    servidor.chegou(&[(50, 201, BRUNO, &texto("e aí?"))]);
+    ws2_e_esperar(&servidor, &cena, 50).await;
+    let troca = mostrou(&mut cena.toasts).await;
+    assert_eq!((troca.conversa_id, troca.mensagem_id), (50, Some(201)));
+    assert_eq!(
+        troca.corpo,
+        CorpoDoToast::Mensagem(ResumoDoToast::Texto("e aí?".into()))
+    );
+    nenhum(&mut cena.toasts).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_chave_e_o_mensagem_id_e_a_mesma_mensagem_nao_repete_o_toast() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+    let mut avisos = cena.nucleo.avisos().assinar();
+    servidor.chegou(&[(50, 200, BRUNO, &texto("oi"))]);
+    ws2_e_esperar(&servidor, &cena, 50).await;
+    assert_eq!(mostrou(&mut cena.toasts).await.mensagem_id, Some(200));
+
+    // Outro lote da 50, com uma mensagem nova que já chega apagada ("mensagem oculta"): a conversa
+    // avisa de novo, mas a não lida mais nova à mostra ainda é a 200, que já teve toast.
+    let apagada = r#"[{"id":201,"remetente_id":8,"remetente":"Bruno","conversa_id":50,
+        "inserida":"2026-11-15T12:35:00.000Z","excluida_em":"2026-11-15T12:36:00.000Z",
+        "visualizada":false,"conteudos":[{"id":3,"ordem":1,"tipo":1,"conteudo":"x"}]}]"#;
+    *servidor.novas.lock().expect("novas") =
+        r#"[{"conversa_id":50,"mensagem_id":201,"ate":"2026-11-15T12:36:00.000Z"}]"#.to_string();
+    servidor
+        .mensagens
+        .lock()
+        .expect("mensagens")
+        .insert("50".into(), apagada.to_string());
+    let _ = avisos.try_recv();
+    ws2_e_esperar(&servidor, &cena, 50).await;
+    let aviso = tokio::time::timeout(PRAZO, avisos.recv())
+        .await
+        .expect("o aviso do lote");
+    assert_eq!(aviso.expect("canal"), conversa_dados::Aviso::Mostrar(vec![50]));
+    nenhum(&mut cena.toasts).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_minha_a_da_conversa_aberta_e_focada_e_a_da_arquivada_nao_tem_toast() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+
+    // A minha (de outro aparelho).
+    servidor.chegou(&[(51, 300, 7, &texto("de mim"))]);
+    ws2_e_esperar(&servidor, &cena, 51).await;
+    nenhum(&mut cena.toasts).await;
+
+    // A da conversa aberta com a janela focada, e a da arquivada.
+    cena.nucleo.avisos().definir_em_foco(Some(50));
+    servidor.chegou(&[(50, 200, BRUNO, &texto("oi")), (42, 106, BRUNO, &texto("oi"))]);
+    ws2_e_esperar(&servidor, &cena, 50).await;
+    nenhum(&mut cena.toasts).await;
+
+    // A janela sem o foco: a mensagem seguinte da 50 tem toast.
+    cena.nucleo.avisos().definir_em_foco(None);
+    servidor.chegou(&[(50, 201, BRUNO, &texto("ainda aí?"))]);
+    ws2_e_esperar(&servidor, &cena, 50).await;
+    assert_eq!(mostrou(&mut cena.toasts).await.mensagem_id, Some(201));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_foto_de_quem_mandou_vai_no_toast_pelo_cache() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+    servidor.chegou(&[(50, 200, BRUNO, &texto("oi"))]);
+    ws2_e_esperar(&servidor, &cena, 50).await;
+    let toast = mostrou(&mut cena.toasts).await;
+    let foto = toast.avatar.expect("a foto do Bruno");
+    assert!(foto.is_file(), "a foto está no cache: {}", foto.display());
+    assert!(foto.ends_with(&servidor.foto), "o arquivo do cache tem o identificador");
+    assert_eq!(
+        std::fs::read(&foto).expect("a foto se lê"),
+        b"\x89PNG\r\n\x1a\n a foto do Bruno"
+    );
+
+    // Quem não tem foto (nem o grupo): o ícone do app.
+    servidor.chegou(&[(51, 300, CARLA, &texto("oi"))]);
+    ws2_e_esperar(&servidor, &cena, 51).await;
+    assert_eq!(mostrou(&mut cena.toasts).await.avatar, None);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn com_o_socket_fechado_pela_regra_d14_o_toast_vem_pela_atualizacao() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+    // A sessão do Windows bloqueada fecha o socket (2.17): o WS 2 não chega mais.
+    cena.sistema.acontecer(EventoDoSistema::SessaoBloqueada);
+    esperar_o_socket(cena.nucleo.tempo_real(), EstadoConexao::Desconectado).await;
+    let antes = servidor.buscas_de(50);
+
+    servidor.chegou(&[(50, 200, BRUNO, &texto("oi"))]);
+    esperar_que("a busca da atualização", || servidor.buscas_de(50) > antes).await;
+    let toast = mostrou(&mut cena.toasts).await;
+    assert_eq!((toast.conversa_id, toast.mensagem_id), (50, Some(200)));
+    // As buscas seguintes (a cada 200 ms) não repetem o toast.
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    nenhum(&mut cena.toasts).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_conversa_aberta_enquanto_a_foto_baixa_nao_tem_toast() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+    *servidor.atraso_da_foto.lock().expect("atraso") = Some(Duration::from_millis(800));
+    servidor.chegou(&[(50, 200, BRUNO, &texto("oi"))]);
+    ws2_e_esperar(&servidor, &cena, 50).await;
+    // A foto começou a baixar, e a pessoa abre a conversa (com a janela focada) antes de ela chegar.
+    esperar_que("a foto pedida", || {
+        servidor
+            .http
+            .recebidas()
+            .iter()
+            .any(|r| r.caminho().starts_with(OBJETOS))
+    })
+    .await;
+    cena.nucleo.avisos().definir_em_foco(Some(50));
+    tokio::time::sleep(Duration::from_millis(1000)).await;
+    nenhum(&mut cena.toasts).await;
+}

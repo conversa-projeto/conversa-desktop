@@ -39,6 +39,7 @@ use crate::servidor::{ServidorRepositorio, TrocaDeServidor};
 use crate::sessao::{MotivoDoFim, SessaoRepositorio};
 use crate::sincronizacao::{ConfigSincronizacao, SyncManager};
 use crate::sistema::reagir_ao_sistema;
+use crate::toasts::{PecasDosToasts, ToastsDeMensagem};
 use crate::transcricoes::TranscricoesRepositorio;
 use crate::uso::{ConfigDoUso, SegundosSemEntrada, UsoDoApp};
 use crate::{Estado, ciclo, fim};
@@ -210,6 +211,8 @@ struct Interno {
     sincronizacao: Option<SyncManager>,
     /// A regra dos avisos de mensagem (2.11): sem a sincronização, nenhum aviso.
     avisos: AvisosDeMensagem,
+    /// Os toasts de mensagem (5.3 a 5.5 e 5.9), quando há banco: o conteúdo vem dele.
+    toasts: Option<ToastsDeMensagem>,
     /// A recarga da lista sem aviso (2.7, S43).
     recarga: RecargaDaLista,
     /// A janela, a sessão do Windows, a conversa aberta e o tempo parado: a minha presença (2.16).
@@ -345,6 +348,22 @@ impl Nucleo {
             avisos.iniciar(&rt, sincronizacao.novas_de_outros().assinar(), conversas.clone())
         });
         let uso = UsoDoApp::new(rt.clone(), config.uso);
+        // Os toasts seguem os avisos (assinados aqui, antes de a sincronização começar).
+        let (toasts, tarefas_dos_toasts) = match (&config.banco, &sincronizacao) {
+            (Some(banco), Some(sincronizacao)) => {
+                let toasts = ToastsDeMensagem::new(PecasDosToasts {
+                    banco: Arc::clone(banco),
+                    usuario: Arc::clone(&usuario),
+                    conversas: conversas.clone(),
+                    contatos: sincronizacao.contatos().clone(),
+                    downloads: downloads.clone(),
+                    avisos: avisos.clone(),
+                });
+                let tarefas = toasts.iniciar(&rt, avisos.assinar());
+                (Some(toasts), tarefas)
+            }
+            _ => (None, Vec::new()),
+        };
         if let Some(sincronizacao) = &sincronizacao {
             sincronizacao.iniciar();
             sincronizacao.enviar_a_minha_presenca(&uso);
@@ -396,6 +415,7 @@ impl Nucleo {
         }
         tarefas.push(recarga.iniciar());
         tarefas.extend(tarefas_dos_avisos);
+        tarefas.extend(tarefas_dos_toasts);
         if let Some(envio) = &envio {
             tarefas.push(envio.iniciar(&rt, usuario.assinar(), tempo_real.assinar_estado()));
         }
@@ -430,6 +450,7 @@ impl Nucleo {
                 usuario,
                 sincronizacao,
                 avisos,
+                toasts,
                 recarga,
                 uso,
                 conexao,
@@ -480,6 +501,11 @@ impl Nucleo {
     /// Os avisos de mensagem nova e os que fecham (2.11; o toast e o som são da Etapa 5).
     pub fn avisos(&self) -> &AvisosDeMensagem {
         &self.interno.avisos
+    }
+
+    /// Os toasts de mensagem (5.3 a 5.5 e 5.9), quando há banco.
+    pub fn toasts(&self) -> Option<&ToastsDeMensagem> {
+        self.interno.toasts.as_ref()
     }
 
     /// A lista de conversas da conta (2.6): segue o banco local; o `atualizar` faz o `GET

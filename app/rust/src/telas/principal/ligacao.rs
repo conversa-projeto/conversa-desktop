@@ -229,6 +229,12 @@ pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Pont
     ponte.eventos(nucleo.avisos().assinar(), |ui, aviso| {
         crate::telas::principal::barra_de_tarefas::ao_avisar(ui, &aviso)
     });
+    // Os toasts de mensagem (5.3): um por conversa.
+    if let Some(toasts) = nucleo.toasts() {
+        ponte.eventos(toasts.assinar(), |ui, aviso| {
+            crate::telas::toasts::ligacao::ao_avisar(ui, &aviso)
+        });
+    }
     // A conversa aberta (a tela da conversa a diz ao núcleo) vai aos avisos com o foco da janela.
     let avisos = nucleo.avisos().clone();
     ponte.estado(nucleo.uso().situacao().assinar(), move |ui, situacao| {

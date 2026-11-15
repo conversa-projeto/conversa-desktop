@@ -1,0 +1,21 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmToast",
+    "width": 1,
+    "height": 1,
+    "show_in_taskbar": false,
+    "children": [
+      {
+        "class": "Notification",
+        "name": "ntfMensagem",
+        "app_name": "Conversa",
+        "app_id": "Conversa.Desktop",
+        "notification_id": 1000,
+        "priority": "low",
+        "on_click": "ntfMensagem_click"
+      }
+    ]
+  }
+}

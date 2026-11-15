@@ -21,6 +21,11 @@ tracing.workspace = true
 # (o piscar da barra de tarefas, TODO 5.6; o contorno da IR-20) é do `Win32_UI_WindowsAndMessaging`.
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = [
+    # O toast do Windows com o som do app (TODO 5.3; o contorno da IR-19): o XML, o WinRT dele e o
+    # registro do AppUserModelID.
+    "Data_Xml_Dom",
+    "Foundation",
+    "UI_Notifications",
     # O `RtlGetVersion` (a versão do Windows sem depender do manifesto; TODO 2.3).
     "Wdk_System_SystemServices",
     "Win32_Foundation",
@@ -37,6 +42,7 @@ windows = { workspace = true, features = [
     # o contorno da IR-04).
     "Win32_System_Memory",
     "Win32_System_Power",
+    "Win32_System_Registry",
     "Win32_System_RemoteDesktop",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",

@@ -1,0 +1,276 @@
+//! Os toasts de mensagem da conta (TODO 5.3; FC-603; NOT-01, NOT-02; doc 03 §7.8; W
+//! `stores/chat.ts`; ≈ K `app` `notificacoes/NotificadorMensagens.kt`). O app assina
+//! [`ToastsDeMensagem::assinar`] e mostra cada [`AvisoDeToast`] com o `Notification` do Aylis.
+//!
+//! - **Quem notifica** é a regra dos avisos ([`AvisosDeMensagem`]): o toast segue o
+//!   [`Aviso::Mostrar`] de cada conversa (não a arquivada, nem a aberta com a janela focada). A
+//!   mensagem minha e a já lida nem chegam: o conteúdo é a não lida de outra pessoa mais nova do
+//!   banco, que a sincronização acabou de gravar pelo `GET /mensagens` depois do
+//!   `/mensagens/novas` (o WS 2 não diz a conversa). Também com o socket fechado: a atualização da
+//!   regra D14 (2.17) passa pelo mesmo caminho.
+//! - **A chave é o `mensagem_id`**: a mensagem já avisada não sai de novo (o WS 2 repetido, S3 e
+//!   S47), nem depois de o toast fechar; a mensagem mais nova da conversa troca o toast.
+//! - **Fecha** ao arquivar (o [`Aviso::Fechar`]) e ao clicar nele ([`ToastsDeMensagem::fechar`]).
+//!
+//! O registro leva só os ids, nunca o conteúdo, o título ou o nome.
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+
+use conversa_banco::Banco;
+use conversa_modelo::UrlAssinada;
+use conversa_modelo::conversa::Conversa;
+use conversa_modelo::toast::{
+    CorpoDoToast, MotivoDoFechamento, ToastAberto, ToastDeMensagem, identificador_do_avatar, resumo_do_toast,
+};
+use tokio::runtime::Handle;
+use tokio::sync::broadcast;
+use tokio::sync::broadcast::error::RecvError;
+use tokio::task::JoinHandle;
+
+use crate::avisos::{Aviso, AvisosDeMensagem};
+use crate::contatos::ContatosRepositorio;
+use crate::conversas::ConversasRepositorio;
+use crate::downloads::DownloadsRepositorio;
+use crate::mapeadores::entidade_para_mensagem;
+use crate::no_banco::no_banco;
+use crate::{Estado, Eventos};
+
+/// Quanto o toast espera a foto de quem mandou baixar; depois, vai com o ícone do app.
+pub const ESPERA_DO_AVATAR: Duration = Duration::from_secs(3);
+
+/// O que o app faz com os toasts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AvisoDeToast {
+    /// Mostra o toast da conversa: um por conversa, e este troca o que ela já tinha.
+    Mostrar(ToastDeMensagem),
+    /// O toast da conversa fecha.
+    Fechar(i64),
+}
+
+/// O que os toasts usam do núcleo.
+pub(crate) struct PecasDosToasts {
+    pub(crate) banco: Arc<Banco>,
+    pub(crate) usuario: Arc<Estado<Option<i64>>>,
+    pub(crate) conversas: ConversasRepositorio,
+    pub(crate) contatos: ContatosRepositorio,
+    pub(crate) downloads: DownloadsRepositorio,
+    pub(crate) avisos: AvisosDeMensagem,
+}
+
+/// Os toasts de mensagem da conta. Clonar é barato (os clones são o mesmo).
+#[derive(Clone)]
+pub struct ToastsDeMensagem {
+    interno: Arc<Interno>,
+}
+
+struct Interno {
+    pecas: PecasDosToasts,
+    eventos: Eventos<AvisoDeToast>,
+    memoria: Mutex<Memoria>,
+}
+
+#[derive(Default)]
+struct Memoria {
+    /// Sobe a cada vez que o toast da conversa fecha: o que estava a caminho (a foto baixando)
+    /// não sai.
+    marcas: BTreeMap<i64, u64>,
+    /// Os toasts abertos, com o contador da conversa na lista.
+    abertos: BTreeMap<i64, ToastAberto>,
+    /// A mensagem mais nova já avisada de cada conversa (a chave, S3 e S47).
+    avisadas: BTreeMap<i64, i64>,
+}
+
+impl Memoria {
+    fn marca(&self, conversa_id: i64) -> u64 {
+        self.marcas.get(&conversa_id).copied().unwrap_or(0)
+    }
+}
+
+impl ToastsDeMensagem {
+    pub(crate) fn new(pecas: PecasDosToasts) -> Self {
+        Self {
+            interno: Arc::new(Interno {
+                pecas,
+                eventos: Eventos::new(),
+                memoria: Mutex::new(Memoria::default()),
+            }),
+        }
+    }
+
+    /// Os toasts a mostrar e a fechar.
+    pub fn assinar(&self) -> broadcast::Receiver<AvisoDeToast> {
+        self.interno.eventos.assinar()
+    }
+
+    /// Liga a tarefa dos avisos (assinados antes de a sincronização começar). O núcleo guarda e
+    /// aborta as tarefas.
+    pub(crate) fn iniciar(&self, rt: &Handle, mut avisos: broadcast::Receiver<Aviso>) -> Vec<JoinHandle<()>> {
+        let das_mensagens = rt.spawn({
+            let interno = Arc::clone(&self.interno);
+            async move {
+                loop {
+                    match avisos.recv().await {
+                        Ok(Aviso::Mostrar(conversas)) => {
+                            for conversa_id in conversas {
+                                interno.mostrar_a_mensagem(conversa_id).await;
+                            }
+                        }
+                        Ok(Aviso::Fechar(conversa_id)) => interno.fechar(conversa_id, MotivoDoFechamento::Arquivada),
+                        Err(RecvError::Lagged(perdidos)) => {
+                            tracing::warn!(perdidos, "avisos de mensagem perdidos: sem toast deles");
+                        }
+                        Err(RecvError::Closed) => break,
+                    }
+                }
+            }
+        });
+        vec![das_mensagens]
+    }
+
+    /// Fecha o toast da conversa (o clique nele, que abre a conversa).
+    pub fn fechar(&self, conversa_id: i64) {
+        self.interno.fechar(conversa_id, MotivoDoFechamento::Aberta);
+    }
+}
+
+impl Interno {
+    fn memoria(&self) -> MutexGuard<'_, Memoria> {
+        self.memoria.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// A conversa avisou (5.3): o toast com a não lida de outra pessoa mais nova, se ela ainda não
+    /// foi avisada.
+    async fn mostrar_a_mensagem(&self, conversa_id: i64) {
+        let Some(eu) = self.pecas.usuario.atual() else {
+            return;
+        };
+        let marca = self.memoria().marca(conversa_id);
+        let lidas = no_banco(&self.pecas.banco, "a mensagem do toast", move |b| {
+            b.nao_lidas_de_outros(conversa_id, eu, 1)
+        })
+        .await;
+        let Some(completa) = lidas.and_then(|mut l| l.pop()) else {
+            tracing::debug!(
+                conversa = conversa_id,
+                "sem mensagem não lida de outra pessoa: sem toast"
+            );
+            return;
+        };
+        let mensagem = entidade_para_mensagem(completa);
+        if ja_avisada(&self.memoria(), conversa_id, mensagem.id) {
+            tracing::debug!(
+                conversa = conversa_id,
+                mensagem = mensagem.id,
+                "a mensagem já tinha toast"
+            );
+            return;
+        }
+        let contato = self
+            .pecas
+            .contatos
+            .outros()
+            .into_iter()
+            .find(|c| c.id == mensagem.remetente_id);
+        let conversa = self.pecas.conversas.atuais().into_iter().find(|c| c.id == conversa_id);
+        let titulo = contato
+            .as_ref()
+            .map(|c| c.nome.clone())
+            .filter(|n| !n.trim().is_empty())
+            .or_else(|| Some(mensagem.remetente.clone()).filter(|n| !n.trim().is_empty()));
+        // A foto: a de quem mandou, senão a do grupo, senão o ícone do app (como o web).
+        let foto = contato
+            .and_then(|c| c.avatar_url)
+            .or_else(|| conversa.and_then(|c| c.avatar_url));
+        let avatar = self.baixar_a_foto(foto).await;
+        let toast = ToastDeMensagem {
+            conversa_id,
+            mensagem_id: Some(mensagem.id),
+            titulo,
+            corpo: CorpoDoToast::Mensagem(resumo_do_toast(&mensagem)),
+            quando: mensagem.data_efetiva(),
+            avatar,
+        };
+        self.emitir(toast, marca);
+    }
+
+    /// A foto do toast no cache de anexos, baixada agora se preciso (até [`ESPERA_DO_AVATAR`]).
+    async fn baixar_a_foto(&self, foto: Option<UrlAssinada>) -> Option<PathBuf> {
+        let foto = foto?;
+        let identificador = identificador_do_avatar(&foto)?;
+        self.pecas.downloads.guardar_url(&identificador, foto);
+        match tokio::time::timeout(ESPERA_DO_AVATAR, self.pecas.downloads.baixar(&identificador)).await {
+            Ok(Ok(caminho)) => Some(caminho),
+            Ok(Err(erro)) => {
+                tracing::debug!(erro = erro.para_registro(), "a foto do toast não baixou: vai o ícone");
+                None
+            }
+            Err(_) => {
+                tracing::debug!("a foto do toast demorou: vai o ícone");
+                None
+            }
+        }
+    }
+
+    /// O toast sai, se nada mudou enquanto ele vinha: a conversa não fechou (`marca`), não está
+    /// na tela nem arquivada e, na mensagem, ela ainda não foi avisada nem lida.
+    fn emitir(&self, toast: ToastDeMensagem, marca: u64) {
+        let conversa_id = toast.conversa_id;
+        let atuais = self.pecas.conversas.atuais();
+        let conversa = atuais.iter().find(|c| c.id == conversa_id);
+        let mut memoria = self.memoria();
+        if memoria.marca(conversa_id) != marca {
+            tracing::debug!(conversa = conversa_id, "o toast não sai: a conversa fechou o toast");
+            return;
+        }
+        if self.pecas.avisos.em_foco() == Some(conversa_id) || conversa.is_some_and(Conversa::arquivada) {
+            tracing::debug!(
+                conversa = conversa_id,
+                "o toast não sai: a conversa está na tela ou arquivada"
+            );
+            return;
+        }
+        if let Some(mensagem_id) = toast.mensagem_id {
+            if ja_avisada(&memoria, conversa_id, mensagem_id) {
+                return;
+            }
+            if conversa.is_some_and(|c| c.nao_lidas <= 0 && c.ultima_mensagem_id >= mensagem_id) {
+                tracing::debug!(conversa = conversa_id, "o toast não sai: a mensagem já foi lida");
+                return;
+            }
+            memoria.avisadas.insert(conversa_id, mensagem_id);
+        }
+        memoria
+            .abertos
+            .insert(conversa_id, ToastAberto::novo(conversa_id, &atuais));
+        tracing::info!(
+            conversa = conversa_id,
+            mensagem = toast.mensagem_id,
+            com_foto = toast.avatar.is_some(),
+            "toast de mensagem"
+        );
+        self.eventos.enviar(AvisoDeToast::Mostrar(toast));
+    }
+
+    fn fechar(&self, conversa_id: i64, motivo: MotivoDoFechamento) {
+        let estava = {
+            let mut memoria = self.memoria();
+            *memoria.marcas.entry(conversa_id).or_default() += 1;
+            memoria.abertos.remove(&conversa_id).is_some()
+        };
+        if estava {
+            tracing::info!(conversa = conversa_id, ?motivo, "o toast fecha");
+            self.eventos.enviar(AvisoDeToast::Fechar(conversa_id));
+        }
+    }
+}
+
+/// A `mensagem_id` (ou uma mais nova) da conversa já teve toast.
+fn ja_avisada(memoria: &Memoria, conversa_id: i64, mensagem_id: i64) -> bool {
+    memoria
+        .avisadas
+        .get(&conversa_id)
+        .is_some_and(|&avisada| avisada >= mensagem_id)
+}
