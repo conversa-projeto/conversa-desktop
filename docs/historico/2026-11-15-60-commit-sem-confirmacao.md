@@ -4,7 +4,7 @@
 - **Tipo:** decisão
 - **Itens:** doc 00 §4 (decisão 4); doc 09 §1 (regra 7); `CLAUDE.md` ("Git" e "Aylis")
 - **Branch:** `iron`
-- **Commits:** o deste registro, no campo abaixo depois do commit
+- **Commits:** `bad9edc`
 
 ## Contexto
 Desde a decisão 4 do doc 00 (aceita em 2026-11-09), cada commit na worktree do framework, primeiro a `iron-conversa` e depois a `aylis-conversa`, esperava a autorização do responsável. Por isso as quatro IRs da Etapa 3.1 ficaram dois dias prontas e sem commit, até o `f71de57` (registro `2026-11-15-59`).
