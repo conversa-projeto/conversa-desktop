@@ -25,6 +25,13 @@
 //! `POST /conversa/digitando` no máximo a cada 2,5 s, com o último adiado, não perdido (o
 //! `AvisoDeDigitando` do núcleo); a mensagem que vai fecha a janela.
 //!
+//! Anexar (4.3, FC-401, ANX-01; ≈ K `FilaAnexos` e `adicionarAnexos`; W `inserirArquivos`): o
+//! "Anexar" à esquerda do campo abre o diálogo do sistema com vários arquivos de uma vez, e eles
+//! entram numa faixa acima do campo, na ordem escolhida, com a miniatura (ou o ícone), o nome, o
+//! tamanho e o "Remover". Ficam de fora o tipo sem a permissão, o que passa de 1 GB e o repetido
+//! ([`escolher_os_anexos`]). Enviar manda o texto e os arquivos na mesma mensagem, o texto
+//! primeiro (o campo simplificado, até a decisão do FC-416).
+//!
 //! As mensagens (3.3, FC-301, MSG-01; ≈ K `ChatViewModel.carregarAnteriores`; W
 //! `components/MessageList.vue`): a lista do banco ([`MensagensDoChat::lista`], na ordem do chat)
 //! aparece já ao abrir, e a carga das recentes acrescenta o que faltar. Perto do topo, as
@@ -62,11 +69,13 @@
 pub mod ligacao;
 
 use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use conversa_dados::{
-    AvisoDeDigitando, EmDia, EnvioMensagens, ErroEnvio, Estado, Eventos, ListaDeMensagens, MensagensRepositorio,
-    Nucleo, Observacao, Pagina, PorConversa, PostagemAMostra, ProgressoDosEnvios, RecusaEnvio, RespostasLocais,
+    AnexoLocal, AvisoDeDigitando, EmDia, EnvioMensagens, ErroEnvio, Estado, Eventos, LIMITE_DO_ANEXO, ListaDeMensagens,
+    MensagensRepositorio, Nucleo, Observacao, Pagina, PorConversa, PostagemAMostra, ProgressoDosEnvios, RecusaEnvio,
+    RespostasLocais, miniatura_do_anexo,
 };
 use conversa_modelo::chamada::TipoChamada;
 pub use conversa_modelo::chat::StatusEntrega;
@@ -77,7 +86,7 @@ use conversa_modelo::chat::{
 use conversa_modelo::conversa::{Contato, Conversa, MembroConversa, TipoConversa, ids_dos_bots};
 use conversa_modelo::lista::normalizar_busca;
 use conversa_modelo::mensagem::{ChamadaNaMensagem, Mensagem, TipoConteudo};
-use conversa_modelo::permissoes::{PermissoesDeUso, codigo};
+use conversa_modelo::permissoes::{PermissoesDeUso, anexos_barrados, codigo, codigo_do_anexo};
 use conversa_modelo::presenca::{PresencaContato, SubtituloPresenca, subtitulo_presenca};
 use conversa_modelo::texto::{TrechoDeTexto, destino_do_link, resumir_texto, separar_texto};
 use conversa_rede::ErroApi;
@@ -184,6 +193,89 @@ pub struct EstadoDoChat {
     pub cabecalho: Option<CabecalhoDoChat>,
     /// A postagem que a próxima mensagem do campo responde (3.18): a faixa acima do campo.
     pub respondendo: Option<RespostaAPostagem>,
+    /// Os arquivos escolhidos para a próxima mensagem, na ordem (4.3): a faixa acima do campo.
+    pub anexos: Vec<AnexoNoCampo>,
+    /// Algum tipo de anexo pode ir (GER-09): o "Anexar" do campo aparece.
+    pub pode_anexar: bool,
+}
+
+/// Um arquivo escolhido para a próxima mensagem (4.3, FC-401, ANX-01; K `FilaAnexos`): a faixa
+/// acima do campo mostra a miniatura (ou o ícone do tipo), o nome, o tamanho e o "Remover".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AnexoNoCampo {
+    pub anexo: AnexoLocal,
+    /// A miniatura da imagem, em JPEG ([`conversa_dados::miniatura_do_anexo`]): `None` enquanto
+    /// ela não sai, no que não é imagem e na imagem que não abre.
+    pub miniatura: Option<Arc<[u8]>>,
+}
+
+/// O que ficou de fora de uma escolha de arquivos (4.3): os tipos sem a permissão, pelos códigos
+/// na ordem do web (W `inserirArquivos`, "Você não tem permissão para enviar …"), e o primeiro que
+/// passa de 1 GB (K `ArquivoGrande`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RecusaDosAnexos {
+    pub barrados: Vec<&'static str>,
+    pub grande: Option<String>,
+}
+
+impl RecusaDosAnexos {
+    pub fn vazia(&self) -> bool {
+        self.barrados.is_empty() && self.grande.is_none()
+    }
+}
+
+/// Os `escolhidos` (já descritos, na ordem) que entram na faixa depois dos que `ja_estao` nela (K
+/// `adicionarAnexos`, o `semOsBarrados` e o `distinctBy { uri }`; W `inserirArquivos`): fica de
+/// fora o tipo que a pessoa não pode enviar, o que passa de [`LIMITE_DO_ANEXO`] e o arquivo que já
+/// está na faixa (ou que veio duas vezes), pelo caminho.
+pub fn escolher_os_anexos(
+    escolhidos: Vec<AnexoLocal>,
+    permissoes: &PermissoesDeUso,
+    ja_estao: &[AnexoNoCampo],
+) -> (Vec<AnexoLocal>, RecusaDosAnexos) {
+    let tipos: Vec<(TipoConteudo, &str, Option<&str>)> = escolhidos
+        .iter()
+        .map(|a| (a.tipo, a.nome.as_str(), Some(a.mime)))
+        .collect();
+    let barrados = anexos_barrados(permissoes, &tipos);
+    let permitidos = escolhidos
+        .into_iter()
+        .filter(|a| permissoes.pode(codigo_do_anexo(a.tipo, &a.nome, Some(a.mime))));
+    let mut recusa = RecusaDosAnexos { barrados, grande: None };
+    let mut caminhos: HashSet<PathBuf> = ja_estao.iter().map(|a| a.anexo.caminho.clone()).collect();
+    let mut novos = Vec::new();
+    for anexo in permitidos {
+        if anexo.tamanho > LIMITE_DO_ANEXO {
+            recusa.grande.get_or_insert_with(|| anexo.nome.clone());
+        } else if caminhos.insert(anexo.caminho.clone()) {
+            novos.push(anexo);
+        }
+    }
+    (novos, recusa)
+}
+
+/// Os caminhos que o `OpenDialog` do Aylis juntou com `;` (4.3), separados. O `;` também vale
+/// no nome de arquivo e de pasta, e o Aylis não diz onde um caminho termina (IR-50): o diálogo
+/// do sistema devolve caminhos absolutos, e um caminho novo só começa no pedaço que é absoluto
+/// (`C:\…` ou `\\servidor\…` no Windows, `/…` nos outros). O nome não tem `:` no Windows nem `/`
+/// nos outros, então esse pedaço nunca é o resto de um nome; o pedaço que não é absoluto continua
+/// o caminho de antes, com o `;` de volta.
+pub fn caminhos_do_dialogo(juntos: &str) -> Vec<PathBuf> {
+    let mut caminhos: Vec<String> = Vec::new();
+    for pedaco in juntos.split(';') {
+        match caminhos.last_mut() {
+            Some(atual) if !Path::new(pedaco).is_absolute() => {
+                atual.push(';');
+                atual.push_str(pedaco);
+            }
+            _ => caminhos.push(pedaco.to_owned()),
+        }
+    }
+    caminhos
+        .into_iter()
+        .filter(|c| !c.is_empty())
+        .map(PathBuf::from)
+        .collect()
 }
 
 /// A postagem que a próxima mensagem responde (3.18, MSG-22; W `postagemRespondendo`, K
@@ -346,11 +438,13 @@ fn chave_das_respostas(postagem: &Mensagem) -> Option<ChaveDasRespostas> {
     Some((resumo.respostas, resumo.ultimas.last().map_or(0, |r| r.id)))
 }
 
-/// O que vai para a fila de envio: o texto e, na resposta de postagem, a postagem.
+/// O que vai para a fila de envio: o texto, os arquivos da faixa (4.3) e, na resposta de
+/// postagem, a postagem.
 #[derive(Debug)]
 struct ParaEnviar {
     texto: String,
     postagem_id: Option<i64>,
+    anexos: Vec<AnexoLocal>,
 }
 
 /// O que acontece uma vez.
@@ -366,6 +460,9 @@ pub enum EventoDoChat {
     /// sem ele, a que nem entrou na fila (o banco falhou). Vai para a faixa acima do campo (W
     /// `MessageInput.vue`, o `erro`).
     NaoEnviada(Option<String>),
+    /// Arquivos escolhidos ficaram de fora da faixa (4.3): o motivo vai para a faixa acima do
+    /// campo, como o `erro` do web.
+    AnexosRecusados(RecusaDosAnexos),
 }
 
 /// As mensagens da conversa na tela (3.3).
@@ -1132,11 +1229,13 @@ pub fn montar_cabecalho(
     }
 }
 
-/// O que só o ViewModel muda: os participantes e a postagem que o campo responde.
+/// O que só o ViewModel muda: os participantes, a postagem que o campo responde e os arquivos da
+/// faixa do campo.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Controle {
     membros: Option<Vec<MembroConversa>>,
     respondendo: Option<RespostaAPostagem>,
+    anexos: Vec<AnexoNoCampo>,
 }
 
 pub struct ChatViewModel {
@@ -1152,7 +1251,10 @@ pub struct ChatViewModel {
     /// Os textos para a fila de envio, na ordem em que a pessoa mandou (uma tarefa só os põe na
     /// fila, um de cada vez). `None` sem o banco: não há fila.
     envios: Option<mpsc::UnboundedSender<ParaEnviar>>,
-    /// Os participantes e a postagem que o campo responde (3.18).
+    /// As escolhas do diálogo de arquivos, na ordem (4.3): uma tarefa as descreve e põe na faixa,
+    /// uma de cada vez.
+    escolhas: mpsc::UnboundedSender<String>,
+    /// Os participantes, a postagem que o campo responde (3.18) e os arquivos da faixa (4.3).
     controle: Arc<Estado<Controle>>,
     /// As respostas do "Ver todas" que já vieram (3.18).
     todas_as_respostas: Arc<Estado<TodasAsRespostas>>,
@@ -1264,6 +1366,14 @@ impl ChatViewModel {
                 .spawn(ouvir_as_recusas(envio.recusas(), conversa_id, Arc::clone(&eventos)));
             tarefas.extend([por.abort_handle(), recusas.abort_handle()]);
         }
+        let (escolhas, escolhidos) = mpsc::unbounded_channel();
+        let faixa = nucleo.rt().spawn(por_na_faixa(
+            nucleo.clone(),
+            escolhidos,
+            Arc::clone(&controle),
+            Arc::clone(&eventos),
+        ));
+        tarefas.push(faixa.abort_handle());
         let digitando = AvisoDeDigitando::da_conversa(nucleo.rt().clone(), nucleo.api().clone(), conversa_id);
         Self {
             nucleo,
@@ -1274,6 +1384,7 @@ impl ChatViewModel {
             cargas,
             _observacao: observacao,
             envios,
+            escolhas,
             controle,
             todas_as_respostas,
             respostas_pedidas: Arc::default(),
@@ -1288,15 +1399,51 @@ impl ChatViewModel {
     ///
     /// Com a faixa "Respondendo à postagem de …" (3.18), o texto vai como resposta dela, e a faixa
     /// sai (W `postagemRespondendo.value = null`).
-    pub fn enviar_texto(&self, texto: String) {
+    ///
+    /// Os arquivos da faixa do campo (4.3) vão na mesma mensagem, depois do texto e na ordem da
+    /// faixa (até a decisão do FC-416; o encaminhamento e a figurinha entram antes deles quando
+    /// chegarem), e a faixa esvazia. Só arquivos, sem texto, também vai. Sem texto e sem arquivo,
+    /// nada acontece.
+    pub fn enviar(&self, texto: String) {
+        let atual = self.controle.atual();
+        let com_texto = !texto.trim().is_empty();
+        if !com_texto && atual.anexos.is_empty() {
+            return;
+        }
         self.digitando.reiniciar();
-        let postagem_id = self.controle.atual().respondendo.map(|r| r.postagem_id);
-        if postagem_id.is_some() {
-            self.controle.alterar(|c| c.respondendo = None);
+        let mut postagem_id = None;
+        let mut anexos = Vec::new();
+        if atual.respondendo.is_some() || !atual.anexos.is_empty() {
+            // Tirados de uma vez: a escolha que chega agora fica para a próxima mensagem.
+            self.controle.alterar(|c| {
+                postagem_id = c.respondendo.take().map(|r| r.postagem_id);
+                anexos = std::mem::take(&mut c.anexos).into_iter().map(|a| a.anexo).collect();
+            });
         }
         if let Some(envios) = &self.envios {
             // Fechado, o chat já foi: não há a quem mandar.
-            let _ = envios.send(ParaEnviar { texto, postagem_id });
+            let _ = envios.send(ParaEnviar {
+                texto,
+                postagem_id,
+                anexos,
+            });
+        }
+    }
+
+    /// Os arquivos escolhidos no diálogo (4.3), com os caminhos juntados pelo Aylis
+    /// ([`caminhos_do_dialogo`]): uma tarefa os descreve fora da tela e os põe no fim da faixa do
+    /// campo, na ordem, menos os que ficam de fora ([`escolher_os_anexos`], com o motivo na faixa
+    /// de erro). As miniaturas das imagens chegam depois.
+    pub fn anexar_do_dialogo(&self, juntos: String) {
+        // Fechado, o chat já foi.
+        let _ = self.escolhas.send(juntos);
+    }
+
+    /// O "Remover" do arquivo `caminho` da faixa do campo (4.3).
+    pub fn remover_anexo(&self, caminho: &Path) {
+        if self.controle.atual().anexos.iter().any(|a| a.anexo.caminho == caminho) {
+            self.controle
+                .alterar(|c| c.anexos.retain(|a| a.anexo.caminho != caminho));
         }
     }
 
@@ -1537,10 +1684,19 @@ async fn por_na_fila(
     mut textos: mpsc::UnboundedReceiver<ParaEnviar>,
     eventos: Arc<Eventos<EventoDoChat>>,
 ) {
-    while let Some(ParaEnviar { texto, postagem_id }) = textos.recv().await {
+    while let Some(ParaEnviar {
+        texto,
+        postagem_id,
+        anexos,
+    }) = textos.recv().await
+    {
         let posta = match postagem_id {
-            Some(postagem_id) => envio.responder_postagem(conversa_id, postagem_id, &texto).await,
-            None => envio.enviar_texto(conversa_id, &texto).await,
+            Some(postagem_id) => {
+                envio
+                    .responder_postagem_com_anexos(conversa_id, postagem_id, &texto, anexos)
+                    .await
+            }
+            None => envio.enviar_com_anexos(conversa_id, &texto, anexos).await,
         };
         match posta {
             Ok(_) | Err(ErroEnvio::Vazia) => {}
@@ -1549,6 +1705,70 @@ async fn por_na_fila(
                 eventos.enviar(EventoDoChat::NaoEnviada(None));
             }
         }
+    }
+}
+
+/// Põe as escolhas do diálogo na faixa do campo (4.3), uma de cada vez, na ordem: os arquivos são
+/// descritos fora do runtime (o tamanho e o começo de cada um: [`AnexoLocal::descrever`]; o que não
+/// abre fica de fora, como no Kotlin), separados ([`escolher_os_anexos`], com as permissões de
+/// agora) e postos no fim da faixa. As miniaturas das imagens saem depois, fora do runtime, sem
+/// segurar a próxima escolha; a do arquivo que saiu da faixa antes dela não volta.
+async fn por_na_faixa(
+    nucleo: Nucleo,
+    mut escolhas: mpsc::UnboundedReceiver<String>,
+    controle: Arc<Estado<Controle>>,
+    eventos: Arc<Eventos<EventoDoChat>>,
+) {
+    while let Some(juntos) = escolhas.recv().await {
+        let descritos = tokio::task::spawn_blocking(move || {
+            caminhos_do_dialogo(&juntos)
+                .into_iter()
+                .filter_map(|caminho| match AnexoLocal::descrever(&caminho, false) {
+                    Ok(anexo) => Some(anexo),
+                    Err(erro) => {
+                        // Sem o caminho: o nome do arquivo é da pessoa.
+                        tracing::warn!(tipo = ?erro.kind(), "o arquivo escolhido não abriu: fica de fora");
+                        None
+                    }
+                })
+                .collect::<Vec<_>>()
+        })
+        .await;
+        let Ok(descritos) = descritos else {
+            tracing::error!("a descrição dos arquivos escolhidos caiu");
+            continue;
+        };
+        let permissoes = nucleo.permissoes().de_uso().atual();
+        let (novos, recusa) = escolher_os_anexos(descritos, &permissoes, &controle.atual().anexos);
+        if !recusa.vazia() {
+            eventos.enviar(EventoDoChat::AnexosRecusados(recusa));
+        }
+        if novos.is_empty() {
+            continue;
+        }
+        controle.alterar(|c| {
+            c.anexos.extend(novos.iter().map(|anexo| AnexoNoCampo {
+                anexo: anexo.clone(),
+                miniatura: None,
+            }));
+        });
+        let controle = Arc::clone(&controle);
+        tokio::task::spawn_blocking(move || {
+            for anexo in novos {
+                let Some(jpeg) = miniatura_do_anexo(&anexo) else {
+                    continue;
+                };
+                let jpeg: Arc<[u8]> = jpeg.into();
+                let na_faixa = |c: &Controle| c.anexos.iter().any(|a| a.anexo.caminho == anexo.caminho);
+                if na_faixa(&controle.atual()) {
+                    controle.alterar(|c| {
+                        for a in c.anexos.iter_mut().filter(|a| a.anexo.caminho == anexo.caminho) {
+                            a.miniatura = Some(Arc::clone(&jpeg));
+                        }
+                    });
+                }
+            }
+        });
     }
 }
 
@@ -1638,6 +1858,7 @@ async fn juntar(
         }
         let controle = f.controle.borrow_and_update().clone();
         let respondendo = controle.respondendo.clone();
+        let anexos = controle.anexos.clone();
         let permissoes = f.permissoes.borrow_and_update().clone();
         let contatos = f
             .contatos
@@ -1679,6 +1900,8 @@ async fn juntar(
                 .as_ref()
                 .map(|c| montar_cabecalho(c, &arredores, agora, conversa_registro::fuso_local)),
             respondendo,
+            anexos,
+            pode_anexar: permissoes.algum_anexo(),
         });
         let mudou = tokio::select! {
             r = f.conversas.changed() => r,
@@ -1758,6 +1981,7 @@ async fn juntar_as_mensagens(
 #[cfg(test)]
 mod testes {
     use conversa_modelo::presenca::{EstadoPresenca, VistoPorUltimo};
+    use conversa_modelo::tipo_de_anexo::MIME_GENERICO;
     use time::macros::{date, datetime, offset};
 
     use super::*;
@@ -1766,6 +1990,122 @@ mod testes {
 
     fn sao_paulo(_: OffsetDateTime) -> UtcOffset {
         offset!(-3)
+    }
+
+    /// Um arquivo escolhido, sem disco: o tipo e o MIME como o `AnexoLocal::descrever` daria.
+    fn escolhido(nome: &str, tipo: TipoConteudo, mime: &'static str, tamanho: u64) -> AnexoLocal {
+        AnexoLocal {
+            caminho: PathBuf::from(format!("C:\\Arquivos\\{nome}")),
+            nome: nome.into(),
+            tamanho,
+            tipo,
+            extensao: nome.rsplit_once('.').map(|(_, e)| e.to_owned()).unwrap_or_default(),
+            mime,
+        }
+    }
+
+    fn nomes(anexos: &[AnexoLocal]) -> Vec<&str> {
+        anexos.iter().map(|a| a.nome.as_str()).collect()
+    }
+
+    #[test]
+    fn os_escolhidos_entram_na_ordem_sem_repetir_e_sem_o_grande() {
+        let foto = escolhido("foto.png", TipoConteudo::Imagem, "image/png", 2_000);
+        let contrato = escolhido("contrato.pdf", TipoConteudo::Arquivo, "application/pdf", 9_000);
+        let filme = escolhido("filme.mp4", TipoConteudo::Arquivo, "video/mp4", LIMITE_DO_ANEXO + 1);
+        let gigante = escolhido(
+            "backup.zip",
+            TipoConteudo::Arquivo,
+            "application/zip",
+            LIMITE_DO_ANEXO + 5,
+        );
+        let no_limite = escolhido("limite.bin", TipoConteudo::Arquivo, MIME_GENERICO, LIMITE_DO_ANEXO);
+        let ja = [AnexoNoCampo {
+            anexo: foto.clone(),
+            miniatura: None,
+        }];
+        let (novos, recusa) = escolher_os_anexos(
+            vec![contrato.clone(), foto, filme, contrato, gigante, no_limite],
+            &PermissoesDeUso::default(),
+            &ja,
+        );
+        assert_eq!(
+            nomes(&novos),
+            ["contrato.pdf", "limite.bin"],
+            "na ordem, sem a foto da faixa nem o repetido"
+        );
+        assert_eq!(
+            recusa,
+            RecusaDosAnexos {
+                barrados: Vec::new(),
+                grande: Some("filme.mp4".into()),
+            },
+            "o primeiro grande"
+        );
+        assert!(!recusa.vazia());
+        assert!(RecusaDosAnexos::default().vazia());
+    }
+
+    #[test]
+    fn o_tipo_sem_a_permissao_fica_de_fora_com_os_codigos_na_ordem_do_web() {
+        let so_arquivos = PermissoesDeUso::carregadas([codigo::ARQUIVO.to_string()]);
+        let (novos, recusa) = escolher_os_anexos(
+            vec![
+                escolhido("musica.mp3", TipoConteudo::Audio, "audio/mpeg", 10),
+                escolhido("contrato.pdf", TipoConteudo::Arquivo, "application/pdf", 10),
+                escolhido("filme.mp4", TipoConteudo::Arquivo, "video/mp4", 10),
+                escolhido("foto.png", TipoConteudo::Imagem, "image/png", 10),
+                escolhido("outra.jpg", TipoConteudo::Imagem, "image/jpeg", 10),
+            ],
+            &so_arquivos,
+            &[],
+        );
+        assert_eq!(nomes(&novos), ["contrato.pdf"]);
+        assert_eq!(recusa.barrados, [codigo::IMAGEM, codigo::VIDEO, codigo::AUDIO]);
+        assert_eq!(recusa.grande, None);
+        // O grande sem a permissão é só barrado.
+        let sem_video = PermissoesDeUso::carregadas([codigo::IMAGEM.to_string()]);
+        let (novos, recusa) = escolher_os_anexos(
+            vec![escolhido(
+                "filme.mp4",
+                TipoConteudo::Arquivo,
+                "video/mp4",
+                LIMITE_DO_ANEXO + 1,
+            )],
+            &sem_video,
+            &[],
+        );
+        assert!(novos.is_empty());
+        assert_eq!(
+            recusa,
+            RecusaDosAnexos {
+                barrados: vec![codigo::VIDEO],
+                grande: None,
+            }
+        );
+    }
+
+    #[test]
+    fn os_caminhos_do_dialogo_separam_no_caminho_absoluto() {
+        if cfg!(windows) {
+            assert_eq!(
+                caminhos_do_dialogo(r"C:\Fotos\a.png;C:\Notas;fiscais\março;abril.pdf;\\servidor\pasta\b.txt"),
+                [
+                    PathBuf::from(r"C:\Fotos\a.png"),
+                    PathBuf::from(r"C:\Notas;fiscais\março;abril.pdf"),
+                    PathBuf::from(r"\\servidor\pasta\b.txt"),
+                ]
+            );
+        } else {
+            assert_eq!(
+                caminhos_do_dialogo("/fotos/a.png;/notas;fiscais/março;abril.pdf"),
+                [
+                    PathBuf::from("/fotos/a.png"),
+                    PathBuf::from("/notas;fiscais/março;abril.pdf"),
+                ]
+            );
+        }
+        assert!(caminhos_do_dialogo("").is_empty());
     }
 
     fn conversa(id: i64, tipo: TipoConversa, descricao: Option<&str>, destinatario: Option<i64>) -> Conversa {

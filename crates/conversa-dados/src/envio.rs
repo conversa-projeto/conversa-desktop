@@ -291,6 +291,20 @@ impl EnvioMensagens {
         self.por_na_fila(conversa_id, texto, None, anexos).await
     }
 
+    /// A resposta à postagem `postagem_id` com o `texto` e os `anexos` (4.3; W `stores/chat.ts`, o
+    /// `postagemAlvo` com os arquivos): a mesma ordem do [`enviar_com_anexos`](Self::enviar_com_anexos),
+    /// e a otimista fica embaixo da postagem, como a do
+    /// [`responder_postagem`](Self::responder_postagem).
+    pub async fn responder_postagem_com_anexos(
+        &self,
+        conversa_id: i64,
+        postagem_id: i64,
+        texto: &str,
+        anexos: Vec<AnexoLocal>,
+    ) -> Result<i64, ErroEnvio> {
+        self.por_na_fila(conversa_id, texto, Some(postagem_id), anexos).await
+    }
+
     /// A fração enviada das mensagens com anexos, pelo id local (a barra da bolha).
     pub fn progresso(&self) -> watch::Receiver<ProgressoDosEnvios> {
         self.interno.progresso.assinar()

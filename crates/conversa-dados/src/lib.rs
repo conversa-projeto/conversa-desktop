@@ -34,8 +34,9 @@ mod sistema;
 mod uso;
 
 pub use anexos::{
-    AnexoEnviado, AnexoLocal, AnexosRepositorio, DadosDoAudio, ErroAnexo, LADO_DO_AVATAR, LIMITE_DO_ANEXO,
-    LIMITE_DO_NOME, PEDACO, ProgressoDoEnvio, nome_seguro, preparar_o_avatar, resumir,
+    AnexoEnviado, AnexoLocal, AnexosRepositorio, DadosDoAudio, ErroAnexo, LADO_DA_MINIATURA, LADO_DO_AVATAR,
+    LIMITE_DA_MINIATURA, LIMITE_DO_ANEXO, LIMITE_DO_NOME, PEDACO, ProgressoDoEnvio, miniatura_do_anexo, nome_seguro,
+    preparar_o_avatar, resumir,
 };
 pub use atividades::AtividadesRepositorio;
 pub use autenticacao::{AutenticacaoRepositorio, ErroCadastro};

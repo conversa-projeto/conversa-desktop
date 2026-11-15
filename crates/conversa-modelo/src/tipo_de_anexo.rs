@@ -497,9 +497,38 @@ fn contem(c: &[u8], trecho: &[u8]) -> bool {
     c.windows(trecho.len()).any(|j| j == trecho)
 }
 
+/// O tamanho legível de um arquivo ("1.5 MB"), como o `formatarTamanho` do web
+/// (`utils/formatters.ts`) e do Kotlin: bytes até 1023, e depois KB, MB e GB com uma casa e o
+/// ponto.
+pub fn formatar_tamanho(bytes: u64) -> String {
+    if bytes < 1024 {
+        return format!("{bytes} B");
+    }
+    let mut valor = bytes as f64 / 1024.0;
+    for unidade in ["KB", "MB"] {
+        if valor < 1024.0 {
+            return format!("{valor:.1} {unidade}");
+        }
+        valor /= 1024.0;
+    }
+    format!("{valor:.1} GB")
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn o_tamanho_legivel_e_o_do_web() {
+        assert_eq!(formatar_tamanho(0), "0 B");
+        assert_eq!(formatar_tamanho(1023), "1023 B");
+        assert_eq!(formatar_tamanho(1024), "1.0 KB");
+        assert_eq!(formatar_tamanho(1536), "1.5 KB");
+        assert_eq!(formatar_tamanho(1024 * 1024 - 1), "1024.0 KB");
+        assert_eq!(formatar_tamanho(5 * 1024 * 1024 + 300 * 1024), "5.3 MB");
+        assert_eq!(formatar_tamanho(1024 * 1024 * 1024), "1.0 GB");
+        assert_eq!(formatar_tamanho(3 * 1024 * 1024 * 1024 * 1024), "3072.0 GB");
+    }
 
     /// Um arquivo que começa por `inicio`, com zeros até 64 bytes.
     fn com(inicio: &[u8]) -> Vec<u8> {

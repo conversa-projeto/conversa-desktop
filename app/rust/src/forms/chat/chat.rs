@@ -14,7 +14,7 @@ use conversa_dados::{ListaDeMensagens, ProgressoDosEnvios};
 
 use crate::generated::FrmChat;
 use crate::telas::chat::ligacao::{self, Tela};
-use crate::telas::chat::{EstadoDasPostagens, LinhaUltimas};
+use crate::telas::chat::{AnexoNoCampo, EstadoDasPostagens, LinhaUltimas};
 
 /// O estado do form: cada chat aberto tem o seu (`self.data`).
 #[derive(Default)]
@@ -47,6 +47,8 @@ pub struct Data {
     pub(crate) postagens: EstadoDasPostagens,
     /// A fração enviada das minhas com anexos, pelo id local (4.2): a barra embaixo da bolha.
     pub(crate) progresso: ProgressoDosEnvios,
+    /// Os arquivos da faixa acima do campo, na ordem (4.3): o `on_bind` dela lê daqui.
+    pub(crate) anexos: Vec<AnexoNoCampo>,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -211,7 +213,7 @@ impl FrmChat {
     /// estou digitando (3.17; o campo que esvazia não avisa).
     pub fn memMensagem_change(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let Some(c) = FrmChat::components_of(ui, self.form.id) {
-            ligacao::campo_mudou(ui, &c);
+            ligacao::campo_mudou(ui, &c, !self.data.anexos.is_empty());
             if let Some(tela) = &self.data.tela {
                 tela.vm.ao_digitar(&c.memMensagem.text(ui));
             }
@@ -239,5 +241,32 @@ impl FrmChat {
             return Ok(());
         };
         ligacao::alternar_as_pastas(ui, &tela.vm).map_err(|erro| erro.to_string())
+    }
+
+    /// Os arquivos escolhidos no diálogo (4.3, FC-401): entram na faixa acima do campo, na ordem.
+    /// O Aylis junta os caminhos com `;` (IR-50): o ViewModel os separa, fora da tela.
+    pub fn dlgAnexos_select(&mut self, _ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        if let (EventArgs::Text(juntos), Some(tela)) = (args, &self.data.tela) {
+            tela.vm.anexar_do_dialogo(juntos.clone());
+        }
+    }
+
+    /// A faixa pôs o arquivo `i` à vista (4.3): a miniatura (ou o ícone), o nome, o tamanho e o
+    /// "Remover".
+    pub fn lstAnexosDoCampo_bind(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        let EventArgs::Value(PropValue::Int(indice)) = args else {
+            return;
+        };
+        let (Ok(indice), Some(c)) = (usize::try_from(*indice), FrmChat::components_of(ui, self.form.id)) else {
+            return;
+        };
+        if let Some(anexo) = self.data.anexos.get(indice) {
+            ligacao::preencher_o_anexo(ui, &c, indice, anexo);
+        }
+    }
+
+    /// "Anexar" (4.3, FC-401, ANX-01): o diálogo do sistema, com vários arquivos de uma vez.
+    pub fn btnAnexar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        aylis::controls::OpenDialog::execute(ui, self.dlgAnexos.id);
     }
 }

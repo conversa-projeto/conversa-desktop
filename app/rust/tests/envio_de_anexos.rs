@@ -1,29 +1,42 @@
-//! Teste da 4.2 (`TODO.md`, FC-400, ANX-02; W `composables/useUploadProgress.ts` e
-//! `components/UploadIndicador.vue`, o `beforeunload` do `App.vue`): o envio dos arquivos na tela,
-//! no chat sem janela de verdade, com o banco em memória e o servidor, o armazenamento e o socket
-//! falsos (nada sai da máquina; os arquivos ficam numa pasta temporária).
+//! Teste da 4.2 e da 4.3 (`TODO.md`, FC-400, ANX-02, FC-401, ANX-01; W
+//! `composables/useUploadProgress.ts`, `components/UploadIndicador.vue`, o `beforeunload` do
+//! `App.vue` e o `inserirArquivos` do `MessageInput.vue`; K `FilaAnexos`): o envio dos arquivos na
+//! tela, no chat sem janela de verdade, com o banco em memória e o servidor, o armazenamento, o
+//! socket e o diálogo de arquivo falsos (nada sai da máquina; os arquivos ficam numa pasta
+//! temporária).
 //!
 //! - a minha com arquivos mostra a barra embaixo da bolha, com a fração que já subiu ("50%" com o
 //!   primeiro de dois arquivos iguais no tamanho), à direita como a bolha e só nela; quando a
 //!   mensagem vai, a barra some;
 //! - fechar o app com arquivo subindo pergunta antes: "Manter aberto" esconde a janela, e o
 //!   envio continua; "Sair agora" fecha. Com o "fechar para a bandeja" ligado, o X só
-//!   esconde, sem perguntar; o "Sair do Conversa" da bandeja pergunta.
+//!   esconde, sem perguntar; o "Sair do Conversa" da bandeja pergunta;
+//! - o "Anexar", à esquerda do campo, abre o diálogo com vários arquivos de uma vez; eles entram
+//!   na faixa acima do campo, na ordem, com a miniatura da imagem (ou o ícone do tipo), o nome, o
+//!   tamanho e o "Remover"; o repetido não entra de novo; o texto e os arquivos vão numa mensagem
+//!   só, o texto primeiro e os arquivos na ordem da faixa; só arquivos também vão, pelo Enter;
+//! - o tipo sem a permissão fica de fora, com o texto do web, e sem nenhum tipo o "Anexar" some.
 
+use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use aylis::controls::VirtualList;
-use aylis::core::{ComponentId, EventArgs, RectF, Ui, WindowCommand};
+use aylis::controls::{ImageView, VirtualList};
+use aylis::core::platform::{FileDialogOptions, FileDialogService};
+use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, RectF, Ui, WindowCommand};
 use conversa::componentes::dialogos;
 use conversa::generated::{
-    FrmChatComponents, FrmConfirmacao, FrmConfirmacaoComponents, FrmPrincipal, Label, Layout, ProgressBar,
+    Button, FrmChatComponents, FrmConfirmacao, FrmConfirmacaoComponents, FrmPrincipal, Icon, Image, Label, Layout,
+    ProgressBar,
 };
+use conversa::telas::chat::RecusaDosAnexos;
 use conversa::telas::chat::ligacao as chat;
 use conversa::telas::principal::ligacao::MENU_SAIR;
 use conversa_banco::Banco;
 use conversa_dados::{AnexoLocal, ConfigDoEnvio, ConfigDoNucleo, Nucleo, resumir};
+use conversa_modelo::permissoes::codigo;
+use conversa_modelo::tipo_de_anexo::formatar_tamanho;
 use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
 use conversa_rede::tempo_real::AbrirSocket;
@@ -70,13 +83,19 @@ struct Servidor {
     http: ServidorHttpFalso,
     anexos: AnexosFalsos,
     segurar: Segurar,
+    /// As permissões do `GET /usuario/permissoes` (4.3); `None`: o núcleo não as lê, e tudo pode.
+    codigos: Codigos,
 }
+
+/// As permissões que o servidor falso devolve.
+type Codigos = Arc<Mutex<Option<Vec<&'static str>>>>;
 
 impl Servidor {
     async fn subir() -> Self {
         let http = ServidorHttpFalso::subir().await;
         let anexos = AnexosFalsos::novo(&http);
         let segurar = Segurar::default();
+        let codigos = Codigos::default();
         let contatos = r#"[
             {"id":7,"nome":"Ana Souza","login":"ana.souza"},
             {"id":8,"nome":"Bruno Lima","login":"bruno"}
@@ -85,6 +104,7 @@ impl Servidor {
         http.despachar({
             let anexos = anexos.clone();
             let segurar = Arc::clone(&segurar);
+            let codigos = Arc::clone(&codigos);
             move |r| {
                 if r.metodo == "PUT" && r.caminho() == "/api/anexo" {
                     let mut segurar = segurar.lock().unwrap_or_else(PoisonError::into_inner);
@@ -115,6 +135,11 @@ impl Servidor {
                         Some(RespostaFalsa::json(200, &serde_json::Value::from(lista).to_string()))
                     }
                     ("POST", "/api/conversa/digitando") => Some(RespostaFalsa::json(200, "{}")),
+                    ("GET", "/api/usuario/permissoes") => codigos
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .as_ref()
+                        .map(|lista| RespostaFalsa::json(200, &serde_json::to_string(lista).expect("json"))),
                     ("GET", "/api/cadastro") => Some(RespostaFalsa::json(200, r#"{"aberto":true}"#)),
                     ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, &fixtures::ler("conversas-casos.json"))),
                     ("GET", "/api/usuario/contatos") => Some(RespostaFalsa::json(200, contatos)),
@@ -122,7 +147,21 @@ impl Servidor {
                 }
             }
         });
-        Self { http, anexos, segurar }
+        Self {
+            http,
+            anexos,
+            segurar,
+            codigos,
+        }
+    }
+
+    /// As permissões da conta (antes de montar o núcleo, que então as lê).
+    fn permitir(&self, lista: &[&'static str]) {
+        *self.codigos.lock().unwrap_or_else(PoisonError::into_inner) = Some(lista.to_vec());
+    }
+
+    fn com_permissoes(&self) -> bool {
+        self.codigos.lock().unwrap_or_else(PoisonError::into_inner).is_some()
     }
 
     /// O `PUT /anexo` do arquivo `caminho` vai demorar `atraso`.
@@ -171,6 +210,7 @@ fn nucleo_na_conta(
                 primeira_espera: Duration::from_secs(3600),
                 espera_maxima: Duration::from_secs(3600),
             },
+            ler_as_permissoes: servidor.com_permissoes(),
             ..ConfigDoNucleo::default()
         },
     )
@@ -501,4 +541,400 @@ fn fotos_do_envio() {
     let (dialogo, _) = confirmacao(&mut h.ui);
     h.set_form(dialogo);
     foto(&mut h, "envio-fechar.png");
+}
+
+// ---------------------------------------------------------------------------------------------
+// 4.3: anexar arquivos pelo campo (FC-401, ANX-01).
+// ---------------------------------------------------------------------------------------------
+
+/// O diálogo de arquivo do sistema, falso: devolve as escolhas postas pelo teste, na ordem (sem
+/// escolha, o cancelar), e guarda o que cada abertura pediu.
+#[derive(Clone, Default)]
+struct DialogoFalso {
+    escolhas: Arc<Mutex<VecDeque<Vec<String>>>>,
+    pedidos: Arc<Mutex<Vec<FileDialogOptions>>>,
+}
+
+impl DialogoFalso {
+    fn instalar(ui: &mut Ui) -> Self {
+        let dialogo = Self::default();
+        ui.services_mut().file_dialogs = Some(Box::new(dialogo.clone()));
+        dialogo
+    }
+
+    fn escolher(&self, caminhos: &[&Path]) {
+        let escolha = caminhos.iter().map(|c| c.display().to_string()).collect();
+        self.escolhas.lock().expect("as escolhas").push_back(escolha);
+    }
+
+    fn pedidos(&self) -> Vec<FileDialogOptions> {
+        self.pedidos.lock().expect("os pedidos").clone()
+    }
+}
+
+impl FileDialogService for DialogoFalso {
+    fn show(&mut self, options: FileDialogOptions, done: Box<dyn FnOnce(Vec<String>) + Send>) {
+        self.pedidos.lock().expect("os pedidos").push(options);
+        let escolha = self
+            .escolhas
+            .lock()
+            .expect("as escolhas")
+            .pop_front()
+            .unwrap_or_default();
+        done(escolha);
+    }
+}
+
+/// Uma foto (o ícone do app, PNG de 256×256), um PDF de 3,5 KB e um vídeo MP4 de 2 MB na `pasta`.
+fn tres_arquivos(pasta: &Path) -> [PathBuf; 3] {
+    let foto = pasta.join("foto da equipe.png");
+    std::fs::copy(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../assets/images/icone.png"),
+        &foto,
+    )
+    .expect("a foto do teste");
+    let pdf = pasta.join("contrato.pdf");
+    let mut bytes = b"%PDF-1.7\n".to_vec();
+    bytes.resize(3 * 1024 + 512, b'x');
+    std::fs::write(&pdf, bytes).expect("o PDF do teste");
+    let filme = pasta.join("filme.mp4");
+    let mut bytes = b"\0\0\0\x18ftypisom\0\0\0\0isomiso2".to_vec();
+    bytes.resize(2 * 1024 * 1024, 7);
+    std::fs::write(&filme, bytes).expect("o vídeo do teste");
+    [foto, pdf, filme]
+}
+
+/// O cartão de um arquivo na faixa do campo, como a pessoa vê.
+#[derive(Debug, PartialEq, Eq)]
+struct Cartao {
+    nome: String,
+    tamanho: String,
+    /// A miniatura à mostra, com a imagem.
+    miniatura: bool,
+    /// O ícone à mostra, sem a miniatura.
+    icone: Option<String>,
+    /// A dica do "Remover".
+    remover: String,
+}
+
+impl Cartao {
+    fn com_miniatura(nome: &str, tamanho: &str) -> Self {
+        Self {
+            nome: nome.into(),
+            tamanho: tamanho.into(),
+            miniatura: true,
+            icone: None,
+            remover: format!("Remover {nome}"),
+        }
+    }
+
+    fn com_icone(nome: &str, tamanho: &str, icone: &str) -> Self {
+        Self {
+            icone: Some(icone.into()),
+            miniatura: false,
+            ..Self::com_miniatura(nome, tamanho)
+        }
+    }
+}
+
+/// Os cartões da faixa de anexos do campo (vazia se escondida).
+fn faixa(ui: &Ui, c: &FrmChatComponents) -> Vec<Cartao> {
+    if !c.lytAnexosDoCampo.visible(ui) {
+        return Vec::new();
+    }
+    let lista = c.lstAnexosDoCampo.id;
+    let quantos = usize::try_from(c.lstAnexosDoCampo.item_count(ui)).unwrap_or(0);
+    (0..quantos)
+        .filter_map(|i| {
+            let parte = |modelo: ComponentId| VirtualList::part(ui, lista, i, modelo);
+            let imagem = parte(c.imgMiniaturaAnexo.id)?;
+            let miniatura =
+                Image { id: imagem }.visible(ui) && ui.get::<ImageView>(imagem).is_some_and(|i| i.picture().is_some());
+            let icone = Icon {
+                id: parte(c.icoAnexoDoCampo.id)?,
+            };
+            Some(Cartao {
+                nome: Label {
+                    id: parte(c.lblNomeAnexo.id)?,
+                }
+                .text(ui),
+                tamanho: Label {
+                    id: parte(c.lblTamanhoAnexo.id)?,
+                }
+                .text(ui),
+                miniatura,
+                icone: (!miniatura && icone.visible(ui)).then(|| icone.icon(ui)),
+                remover: Button {
+                    id: parte(c.btnRemoverAnexo.id)?,
+                }
+                .hint(ui),
+            })
+        })
+        .collect()
+}
+
+fn nomes_na_faixa(ui: &Ui, c: &FrmChatComponents) -> Vec<String> {
+    faixa(ui, c).into_iter().map(|cartao| cartao.nome).collect()
+}
+
+/// O corpo do `n`º `PUT /mensagem`.
+fn mensagem_enviada(servidor: &Servidor, n: usize) -> serde_json::Value {
+    let enviadas = servidor.http.recebidas_em("PUT", "/api/mensagem");
+    serde_json::from_str(enviadas[n].corpo_texto().expect("o corpo")).expect("o corpo é JSON")
+}
+
+fn identificador(caminho: &Path) -> String {
+    resumir(caminho).expect("o resumo do arquivo").0
+}
+
+#[test]
+fn os_arquivos_escolhidos_entram_na_faixa_na_ordem_e_vao_com_o_texto() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let dialogo = DialogoFalso::instalar(ui);
+    let (principal, c) = abrir_o_chat(ui, &nucleo);
+    let [foto, pdf, filme] = tres_arquivos(pasta.path());
+
+    // O "Anexar" fica dentro do campo, à esquerda; a faixa, escondida; o enviar, só com algo.
+    assert!(c.btnAnexar.visible(ui));
+    assert_eq!(c.btnAnexar.hint(ui), "Anexar");
+    let (botao, campo) = (lugar(ui, c.btnAnexar.id), lugar(ui, c.memMensagem.id));
+    assert!(
+        botao.x >= campo.x && botao.x + botao.width <= campo.x + 44.0,
+        "à esquerda do campo: {botao:?} em {campo:?}"
+    );
+    assert!(
+        botao.y >= campo.y && botao.y + botao.height <= campo.y + campo.height,
+        "dentro do campo: {botao:?} em {campo:?}"
+    );
+    assert!(!c.lytAnexosDoCampo.visible(ui));
+    assert!(!c.btnEnviar.visible(ui));
+
+    // O diálogo do sistema, com vários de uma vez e qualquer arquivo: os três entram na ordem,
+    // a foto com a miniatura e os outros com o ícone do tipo.
+    dialogo.escolher(&[&foto, &pdf, &filme]);
+    assert!(ui.click(c.btnAnexar.id));
+    let pedidos = dialogo.pedidos();
+    assert_eq!(pedidos.len(), 1);
+    assert!(pedidos[0].multiple && !pedidos[0].save);
+    assert_eq!(pedidos[0].title, "Anexar arquivos");
+    assert!(pedidos[0].filters.is_empty(), "qualquer arquivo");
+    assert!(
+        esperar(ui, |ui| faixa(ui, &c).first().is_some_and(|f| f.miniatura)),
+        "a faixa com a miniatura: {:?}",
+        faixa(ui, &c)
+    );
+    let da_foto = formatar_tamanho(std::fs::metadata(&foto).expect("a foto").len());
+    assert_eq!(
+        faixa(ui, &c),
+        [
+            Cartao::com_miniatura("foto da equipe.png", &da_foto),
+            Cartao::com_icone("contrato.pdf", "3.5 KB", "material:picture_as_pdf"),
+            Cartao::com_icone("filme.mp4", "2.0 MB", "material:play_circle"),
+        ]
+    );
+    // A faixa fica acima do campo, e o enviar aparece sem texto (só arquivos também vão).
+    let (na_tela, campo) = (lugar(ui, c.lytAnexosDoCampo.id), lugar(ui, c.memMensagem.id));
+    assert!(
+        na_tela.y + na_tela.height <= campo.y + 0.5,
+        "a faixa acima do campo: {na_tela:?} {campo:?}"
+    );
+    assert!(c.btnEnviar.visible(ui), "só arquivos: o enviar aparece");
+
+    // O "Remover" tira o PDF; escolher de novo o PDF e a foto põe só o PDF, no fim.
+    let remover = VirtualList::part(ui, c.lstAnexosDoCampo.id, 1, c.btnRemoverAnexo.id).expect("o remover do PDF");
+    assert!(ui.click(remover));
+    assert!(
+        esperar(ui, |ui| nomes_na_faixa(ui, &c) == ["foto da equipe.png", "filme.mp4"]),
+        "o PDF saiu: {:?}",
+        nomes_na_faixa(ui, &c)
+    );
+    dialogo.escolher(&[&pdf, &foto]);
+    assert!(ui.click(c.btnAnexar.id));
+    assert!(
+        esperar(ui, |ui| nomes_na_faixa(ui, &c)
+            == ["foto da equipe.png", "filme.mp4", "contrato.pdf"]),
+        "o PDF no fim, sem repetir a foto: {:?}",
+        nomes_na_faixa(ui, &c)
+    );
+    // Cancelar o diálogo não muda nada.
+    assert!(ui.click(c.btnAnexar.id));
+    ui.process_posted();
+    assert_eq!(dialogo.pedidos().len(), 3);
+    assert_eq!(nomes_na_faixa(ui, &c).len(), 3);
+    assert!(!c.bnrErroCampo.visible(ui), "nada ficou de fora");
+
+    // O texto e os três numa mensagem só: o texto primeiro, os arquivos na ordem da faixa. O
+    // campo e a faixa esvaziam.
+    ui.set_focus(c.memMensagem.id);
+    ui.text_input(principal, "Os três");
+    ui.process_posted();
+    assert!(ui.click(c.btnEnviar.id));
+    assert!(
+        esperar(ui, |ui| !c.lytAnexosDoCampo.visible(ui)
+            && c.memMensagem.text(ui).is_empty()),
+        "o campo e a faixa esvaziam"
+    );
+    assert!(!c.btnEnviar.visible(ui));
+    assert!(
+        esperar(ui, |_| servidor.http.recebidas_em("PUT", "/api/mensagem").len() == 1),
+        "a mensagem foi"
+    );
+    assert_eq!(
+        mensagem_enviada(&servidor, 0)["conteudos"],
+        serde_json::json!([
+            {"ordem": 1, "tipo": 1, "conteudo": "Os três"},
+            {"ordem": 2, "tipo": 2, "conteudo": identificador(&foto)},
+            {"ordem": 3, "tipo": 3, "conteudo": identificador(&filme)},
+            {"ordem": 4, "tipo": 3, "conteudo": identificador(&pdf)},
+        ])
+    );
+    assert_eq!(servidor.anexos.envios(), 3, "cada arquivo subiu uma vez");
+}
+
+#[test]
+fn so_arquivos_vao_pelo_enter_com_o_campo_vazio_e_o_enter_vazio_nao_manda_nada() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let dialogo = DialogoFalso::instalar(ui);
+    let (principal, c) = abrir_o_chat(ui, &nucleo);
+    let [_, pdf, _] = tres_arquivos(pasta.path());
+    let enter = |ui: &mut Ui| {
+        ui.set_focus(c.memMensagem.id);
+        ui.key_down(
+            principal,
+            KeyEvent {
+                key: Key::Enter,
+                ..KeyEvent::default()
+            },
+        );
+        ui.process_posted();
+    };
+
+    // O Enter no campo vazio, sem arquivo, não manda nada.
+    enter(ui);
+    dialogo.escolher(&[&pdf]);
+    assert!(ui.click(c.btnAnexar.id));
+    assert!(esperar(ui, |ui| nomes_na_faixa(ui, &c) == ["contrato.pdf"]));
+    assert!(servidor.http.recebidas_em("PUT", "/api/mensagem").is_empty());
+
+    // Com o arquivo, o Enter manda só ele, na ordem 1.
+    enter(ui);
+    assert!(esperar(ui, |ui| !c.lytAnexosDoCampo.visible(ui)), "a faixa esvazia");
+    assert!(
+        esperar(ui, |_| servidor.http.recebidas_em("PUT", "/api/mensagem").len() == 1),
+        "a mensagem foi"
+    );
+    assert_eq!(
+        mensagem_enviada(&servidor, 0)["conteudos"],
+        serde_json::json!([{"ordem": 1, "tipo": 3, "conteudo": identificador(&pdf)}])
+    );
+    // E o Enter de novo, com tudo vazio, não manda outra.
+    enter(ui);
+    std::thread::sleep(Duration::from_millis(100));
+    ui.process_posted();
+    assert_eq!(servidor.http.recebidas_em("PUT", "/api/mensagem").len(), 1);
+}
+
+#[test]
+fn sem_a_permissao_o_tipo_fica_de_fora_com_o_aviso_e_sem_nenhuma_o_anexar_some() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    servidor.permitir(&[codigo::ARQUIVO]);
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let dialogo = DialogoFalso::instalar(ui);
+    let (_principal, c) = abrir_o_chat(ui, &nucleo);
+    let [foto, pdf, filme] = tres_arquivos(pasta.path());
+    assert!(
+        esperar(ui, |_| nucleo.permissoes().de_uso().atual().carregou()),
+        "as permissões vieram"
+    );
+
+    // Só arquivos: o "Anexar" fica; a foto e o vídeo ficam de fora, com o texto do web.
+    assert!(c.btnAnexar.visible(ui));
+    dialogo.escolher(&[&foto, &pdf, &filme]);
+    assert!(ui.click(c.btnAnexar.id));
+    assert!(esperar(ui, |ui| c.bnrErroCampo.visible(ui)), "o aviso");
+    assert_eq!(
+        c.bnrErroCampo.title(ui),
+        "Você não tem permissão para enviar imagens, vídeos."
+    );
+    assert!(
+        esperar(ui, |ui| nomes_na_faixa(ui, &c) == ["contrato.pdf"]),
+        "só o PDF entra: {:?}",
+        nomes_na_faixa(ui, &c)
+    );
+
+    // Sem nenhum tipo de anexo, o "Anexar" some, e o texto do campo começa perto da borda.
+    servidor.permitir(&[codigo::REAGIR]);
+    nucleo.definir_janela_visivel(false);
+    nucleo.definir_janela_visivel(true);
+    assert!(
+        esperar(ui, |ui| !c.btnAnexar.visible(ui)),
+        "sem nenhum tipo, sem o Anexar"
+    );
+    assert_eq!(c.memMensagem.style(ui), "campo_mensagem_sem_anexar");
+    // E volta com uma.
+    servidor.permitir(&[codigo::IMAGEM]);
+    nucleo.definir_janela_visivel(false);
+    nucleo.definir_janela_visivel(true);
+    assert!(esperar(ui, |ui| c.btnAnexar.visible(ui)), "o Anexar volta");
+    assert_eq!(c.memMensagem.style(ui), "campo_mensagem");
+
+    // O texto do que passa de 1 GB, depois do das permissões (o Kotlin).
+    assert_eq!(
+        chat::texto_da_recusa(&RecusaDosAnexos {
+            barrados: vec![codigo::AUDIO, codigo::ARQUIVO],
+            grande: Some("backup.iso".into()),
+        }),
+        "Você não tem permissão para enviar áudios, arquivos. backup.iso passa de 1 GB e não pode ser enviado."
+    );
+}
+
+/// A foto da faixa de anexos no campo (a foto, o PDF e o vídeo, com texto no campo), desenhada
+/// pelo renderizador da janela, fora da tela, com os servidores falsos (para a comparação visual,
+/// 👤). Não roda com os outros testes: `cargo test -p conversa --test envio_de_anexos foto_dos
+/// -- --ignored`.
+#[test]
+#[ignore = "gera a foto em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
+fn foto_dos_anexos_no_campo() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut h = conversa::app_com(nucleo.clone()).expect("o app abre").headless();
+    let dialogo = DialogoFalso::instalar(&mut h.ui);
+    let (principal, c) = abrir_o_chat(&mut h.ui, &nucleo);
+    let [foto, pdf, filme] = tres_arquivos(pasta.path());
+    dialogo.escolher(&[&foto, &pdf, &filme]);
+    assert!(h.ui.click(c.btnAnexar.id));
+    assert!(esperar(&mut h.ui, |ui| faixa(ui, &c).len() == 3 && faixa(ui, &c)[0].miniatura));
+    h.ui.set_focus(c.memMensagem.id);
+    h.ui.text_input(principal, "Os três arquivos da reunião");
+    let fotos = pasta_das_fotos();
+    std::fs::create_dir_all(&fotos).expect("a pasta das fotos");
+    for _ in 0..20 {
+        h.ui.process_posted();
+        h.settle();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let _ = h.render_png();
+    h.advance(1.0);
+    let png = h.render_png_scaled(1.5).expect("o renderizador fora da tela");
+    std::fs::write(fotos.join("anexos-no-campo.png"), png).expect("a foto gravada");
 }

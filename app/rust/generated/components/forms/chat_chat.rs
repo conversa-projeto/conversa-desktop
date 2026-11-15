@@ -4,6 +4,7 @@
 /// aberta tem a sua; os handlers são métodos dela.
 pub struct FrmChat {
     pub form: Form,
+    pub dlgAnexos: OpenDialog,
     pub pnlCabecalho: Panel,
     pub btnPesquisar: Button,
     pub btnPastas: Button,
@@ -152,9 +153,22 @@ pub struct FrmChat {
     pub lytTextosRespondendo: Layout,
     pub lblRespondendoPostagem: Label,
     pub lblResumoRespondendo: Label,
+    pub lytAnexosDoCampo: Layout,
+    pub lstAnexosDoCampo: VirtualList,
+    pub lytAnexoDoCampo: Layout,
+    pub pnlAnexoDoCampo: Panel,
+    pub lytMiniaturaAnexo: Layout,
+    pub imgMiniaturaAnexo: Image,
+    pub icoAnexoDoCampo: Icon,
+    pub btnRemoverAnexo: Button,
+    pub lytTextosAnexo: Layout,
+    pub lblNomeAnexo: Label,
+    pub lblTamanhoAnexo: Label,
     pub lytBarraCampo: Layout,
     pub memMensagem: Memo,
     pub lytEnviar: Layout,
+    pub lytColunaAnexar: Layout,
+    pub btnAnexar: Button,
     pub lytColunaEnviar: Layout,
     pub btnEnviar: Button,
     pub lytLinhaAtividade: Layout,
@@ -175,6 +189,7 @@ pub struct FrmChat {
 #[derive(Clone, Copy, Debug)]
 pub struct FrmChatComponents {
     pub form: Form,
+    pub dlgAnexos: OpenDialog,
     pub pnlCabecalho: Panel,
     pub btnPesquisar: Button,
     pub btnPastas: Button,
@@ -323,9 +338,22 @@ pub struct FrmChatComponents {
     pub lytTextosRespondendo: Layout,
     pub lblRespondendoPostagem: Label,
     pub lblResumoRespondendo: Label,
+    pub lytAnexosDoCampo: Layout,
+    pub lstAnexosDoCampo: VirtualList,
+    pub lytAnexoDoCampo: Layout,
+    pub pnlAnexoDoCampo: Panel,
+    pub lytMiniaturaAnexo: Layout,
+    pub imgMiniaturaAnexo: Image,
+    pub icoAnexoDoCampo: Icon,
+    pub btnRemoverAnexo: Button,
+    pub lytTextosAnexo: Layout,
+    pub lblNomeAnexo: Label,
+    pub lblTamanhoAnexo: Label,
     pub lytBarraCampo: Layout,
     pub memMensagem: Memo,
     pub lytEnviar: Layout,
+    pub lytColunaAnexar: Layout,
+    pub btnAnexar: Button,
     pub lytColunaEnviar: Layout,
     pub btnEnviar: Button,
     pub lytLinhaAtividade: Layout,
@@ -354,6 +382,7 @@ impl FrmChat {
         let mut problems: Vec<String> = Vec::new();
         let instance = Self {
             form: Form { id: root },
+            dlgAnexos: OpenDialog { id: handles::resolve(ui, root, "dlgAnexos", "OpenDialog", &mut problems) },
             pnlCabecalho: Panel { id: handles::resolve(ui, root, "pnlCabecalho", "Panel", &mut problems) },
             btnPesquisar: Button { id: handles::resolve(ui, root, "btnPesquisar", "Button", &mut problems) },
             btnPastas: Button { id: handles::resolve(ui, root, "btnPastas", "Button", &mut problems) },
@@ -502,9 +531,22 @@ impl FrmChat {
             lytTextosRespondendo: Layout { id: handles::resolve(ui, root, "lytTextosRespondendo", "Layout", &mut problems) },
             lblRespondendoPostagem: Label { id: handles::resolve(ui, root, "lblRespondendoPostagem", "Label", &mut problems) },
             lblResumoRespondendo: Label { id: handles::resolve(ui, root, "lblResumoRespondendo", "Label", &mut problems) },
+            lytAnexosDoCampo: Layout { id: handles::resolve(ui, root, "lytAnexosDoCampo", "Layout", &mut problems) },
+            lstAnexosDoCampo: VirtualList { id: handles::resolve(ui, root, "lstAnexosDoCampo", "VirtualList", &mut problems) },
+            lytAnexoDoCampo: Layout { id: handles::resolve(ui, root, "lytAnexoDoCampo", "Layout", &mut problems) },
+            pnlAnexoDoCampo: Panel { id: handles::resolve(ui, root, "pnlAnexoDoCampo", "Panel", &mut problems) },
+            lytMiniaturaAnexo: Layout { id: handles::resolve(ui, root, "lytMiniaturaAnexo", "Layout", &mut problems) },
+            imgMiniaturaAnexo: Image { id: handles::resolve(ui, root, "imgMiniaturaAnexo", "Image", &mut problems) },
+            icoAnexoDoCampo: Icon { id: handles::resolve(ui, root, "icoAnexoDoCampo", "Icon", &mut problems) },
+            btnRemoverAnexo: Button { id: handles::resolve(ui, root, "btnRemoverAnexo", "Button", &mut problems) },
+            lytTextosAnexo: Layout { id: handles::resolve(ui, root, "lytTextosAnexo", "Layout", &mut problems) },
+            lblNomeAnexo: Label { id: handles::resolve(ui, root, "lblNomeAnexo", "Label", &mut problems) },
+            lblTamanhoAnexo: Label { id: handles::resolve(ui, root, "lblTamanhoAnexo", "Label", &mut problems) },
             lytBarraCampo: Layout { id: handles::resolve(ui, root, "lytBarraCampo", "Layout", &mut problems) },
             memMensagem: Memo { id: handles::resolve(ui, root, "memMensagem", "Memo", &mut problems) },
             lytEnviar: Layout { id: handles::resolve(ui, root, "lytEnviar", "Layout", &mut problems) },
+            lytColunaAnexar: Layout { id: handles::resolve(ui, root, "lytColunaAnexar", "Layout", &mut problems) },
+            btnAnexar: Button { id: handles::resolve(ui, root, "btnAnexar", "Button", &mut problems) },
             lytColunaEnviar: Layout { id: handles::resolve(ui, root, "lytColunaEnviar", "Layout", &mut problems) },
             btnEnviar: Button { id: handles::resolve(ui, root, "btnEnviar", "Button", &mut problems) },
             lytLinhaAtividade: Layout { id: handles::resolve(ui, root, "lytLinhaAtividade", "Layout", &mut problems) },
@@ -524,6 +566,7 @@ impl FrmChat {
         }
         ui.set_form_components(root, Box::new(FrmChatComponents {
             form: instance.form,
+            dlgAnexos: instance.dlgAnexos,
             pnlCabecalho: instance.pnlCabecalho,
             btnPesquisar: instance.btnPesquisar,
             btnPastas: instance.btnPastas,
@@ -672,9 +715,22 @@ impl FrmChat {
             lytTextosRespondendo: instance.lytTextosRespondendo,
             lblRespondendoPostagem: instance.lblRespondendoPostagem,
             lblResumoRespondendo: instance.lblResumoRespondendo,
+            lytAnexosDoCampo: instance.lytAnexosDoCampo,
+            lstAnexosDoCampo: instance.lstAnexosDoCampo,
+            lytAnexoDoCampo: instance.lytAnexoDoCampo,
+            pnlAnexoDoCampo: instance.pnlAnexoDoCampo,
+            lytMiniaturaAnexo: instance.lytMiniaturaAnexo,
+            imgMiniaturaAnexo: instance.imgMiniaturaAnexo,
+            icoAnexoDoCampo: instance.icoAnexoDoCampo,
+            btnRemoverAnexo: instance.btnRemoverAnexo,
+            lytTextosAnexo: instance.lytTextosAnexo,
+            lblNomeAnexo: instance.lblNomeAnexo,
+            lblTamanhoAnexo: instance.lblTamanhoAnexo,
             lytBarraCampo: instance.lytBarraCampo,
             memMensagem: instance.memMensagem,
             lytEnviar: instance.lytEnviar,
+            lytColunaAnexar: instance.lytColunaAnexar,
+            btnAnexar: instance.btnAnexar,
             lytColunaEnviar: instance.lytColunaEnviar,
             btnEnviar: instance.btnEnviar,
             lytLinhaAtividade: instance.lytLinhaAtividade,
@@ -798,6 +854,8 @@ impl FrmChat {
             "btnNovasMensagens" => Some(self.btnNovasMensagens),
             "btnIrAoFinal" => Some(self.btnIrAoFinal),
             "btnNaoResponderPostagem" => Some(self.btnNaoResponderPostagem),
+            "btnRemoverAnexo" => Some(self.btnRemoverAnexo),
+            "btnAnexar" => Some(self.btnAnexar),
             "btnEnviar" => Some(self.btnEnviar),
             _ => None,
         }
@@ -835,6 +893,7 @@ impl FrmChat {
             "icoEntregue" => Some(self.icoEntregue),
             "icoLida" => Some(self.icoLida),
             "icoFalhou" => Some(self.icoFalhou),
+            "icoAnexoDoCampo" => Some(self.icoAnexoDoCampo),
             _ => None,
         }
     }
@@ -842,6 +901,19 @@ impl FrmChat {
     /// O Icon que disparou o evento (`None` se o `sender` não é um Icon deste form).
     pub fn sender_as_icon(&self, ui: &Ui, sender: ComponentId) -> Option<Icon> {
         self.find_icon(ui.name(sender)?)
+    }
+
+    /// O Image deste form com o nome (`None` se não há um Image com ele).
+    pub fn find_image(&self, name: &str) -> Option<Image> {
+        match name {
+            "imgMiniaturaAnexo" => Some(self.imgMiniaturaAnexo),
+            _ => None,
+        }
+    }
+
+    /// O Image que disparou o evento (`None` se o `sender` não é um Image deste form).
+    pub fn sender_as_image(&self, ui: &Ui, sender: ComponentId) -> Option<Image> {
+        self.find_image(ui.name(sender)?)
     }
 
     /// O Label deste form com o nome (`None` se não há um Label com ele).
@@ -891,6 +963,8 @@ impl FrmChat {
             "lblChipAtividade" => Some(self.lblChipAtividade),
             "lblRespondendoPostagem" => Some(self.lblRespondendoPostagem),
             "lblResumoRespondendo" => Some(self.lblResumoRespondendo),
+            "lblNomeAnexo" => Some(self.lblNomeAnexo),
+            "lblTamanhoAnexo" => Some(self.lblTamanhoAnexo),
             _ => None,
         }
     }
@@ -935,8 +1009,13 @@ impl FrmChat {
             "lytIrAoFinal" => Some(self.lytIrAoFinal),
             "lytAtividadeAcima" => Some(self.lytAtividadeAcima),
             "lytTextosRespondendo" => Some(self.lytTextosRespondendo),
+            "lytAnexosDoCampo" => Some(self.lytAnexosDoCampo),
+            "lytAnexoDoCampo" => Some(self.lytAnexoDoCampo),
+            "lytMiniaturaAnexo" => Some(self.lytMiniaturaAnexo),
+            "lytTextosAnexo" => Some(self.lytTextosAnexo),
             "lytBarraCampo" => Some(self.lytBarraCampo),
             "lytEnviar" => Some(self.lytEnviar),
+            "lytColunaAnexar" => Some(self.lytColunaAnexar),
             "lytColunaEnviar" => Some(self.lytColunaEnviar),
             "lytLinhaAtividade" => Some(self.lytLinhaAtividade),
             "lytLinhaGravando" => Some(self.lytLinhaGravando),
@@ -981,6 +1060,19 @@ impl FrmChat {
         self.find_memo(ui.name(sender)?)
     }
 
+    /// O OpenDialog deste form com o nome (`None` se não há um OpenDialog com ele).
+    pub fn find_open_dialog(&self, name: &str) -> Option<OpenDialog> {
+        match name {
+            "dlgAnexos" => Some(self.dlgAnexos),
+            _ => None,
+        }
+    }
+
+    /// O OpenDialog que disparou o evento (`None` se o `sender` não é um OpenDialog deste form).
+    pub fn sender_as_open_dialog(&self, ui: &Ui, sender: ComponentId) -> Option<OpenDialog> {
+        self.find_open_dialog(ui.name(sender)?)
+    }
+
     /// O Panel deste form com o nome (`None` se não há um Panel com ele).
     pub fn find_panel(&self, name: &str) -> Option<Panel> {
         match name {
@@ -1013,6 +1105,7 @@ impl FrmChat {
             "pnlCampo" => Some(self.pnlCampo),
             "pnlChipAtividade" => Some(self.pnlChipAtividade),
             "pnlRespondendoPostagem" => Some(self.pnlRespondendoPostagem),
+            "pnlAnexoDoCampo" => Some(self.pnlAnexoDoCampo),
             _ => None,
         }
     }
@@ -1058,6 +1151,7 @@ impl FrmChat {
     pub fn find_virtual_list(&self, name: &str) -> Option<VirtualList> {
         match name {
             "lstMensagens" => Some(self.lstMensagens),
+            "lstAnexosDoCampo" => Some(self.lstAnexosDoCampo),
             _ => None,
         }
     }

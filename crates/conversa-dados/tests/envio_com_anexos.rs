@@ -8,6 +8,8 @@
 //! - um arquivo que sumiu derruba a mensagem inteira (`falhou`), sem `PUT /mensagem`;
 //! - a rede que cai no meio do segundo arquivo: o primeiro, que subiu, não sobe de novo (o
 //!   identificador ficou na fila), e a mensagem sai quando a rede volta;
+//! - a resposta de postagem com arquivos (4.3) fica embaixo da postagem, fora do fluxo, e o `PUT
+//!   /mensagem` leva a postagem, o texto e os arquivos, nessa ordem;
 //! - sem texto e sem arquivo, nada vai.
 
 use std::path::{Path, PathBuf};
@@ -368,4 +370,60 @@ async fn sem_rede_no_meio_o_arquivo_que_subiu_nao_sobe_de_novo() {
     assert_eq!(corpo["conteudos"][2]["conteudo"], id_dois.as_str());
     esperar_que("a fila vazia", || banco.envios_pendentes().expect("fila").is_empty()).await;
     let _ = id_local;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_resposta_de_postagem_leva_os_arquivos_depois_do_texto_e_fica_embaixo_dela() {
+    let servidor = Servidor::subir().await;
+    let banco = Arc::new(Banco::em_memoria().expect("banco"));
+    let nucleo = montar(&servidor, Arc::clone(&banco)).await;
+    let observacao = nucleo.mensagens().expect("com banco").observar(CONVERSA);
+    let mut respostas = observacao.assinar_respostas();
+    let lista = observacao.assinar();
+    let envio = nucleo.envio().expect("com banco");
+    let pasta = tempfile::tempdir().expect("pasta temporária");
+    let (foto, anexo_foto) = arquivo(pasta.path(), "foto.png", PNG);
+    let (nota, anexo_nota) = arquivo(pasta.path(), "nota.txt", b"a nota da reuniao");
+    let id_local = envio
+        .responder_postagem_com_anexos(CONVERSA, 77, " as fotos ", vec![anexo_foto, anexo_nota])
+        .await
+        .expect("na fila");
+
+    // A otimista fica embaixo da postagem, com os arquivos depois do texto, e não no fluxo.
+    let embaixo = tokio::time::timeout(PRAZO, respostas.wait_for(|r| r.iter().any(|m| m.id == id_local)))
+        .await
+        .expect("a resposta embaixo da postagem")
+        .expect("vivo")
+        .clone();
+    let otimista = embaixo.iter().find(|m| m.id == id_local).expect("a otimista");
+    assert_eq!(
+        conteudos(otimista),
+        vec![
+            (1, TipoConteudo::Texto, "as fotos".into()),
+            (2, TipoConteudo::Imagem, format!("local:{}", foto.display())),
+            (3, TipoConteudo::Arquivo, format!("local:{}", nota.display())),
+        ]
+    );
+    assert!(
+        !lista
+            .borrow()
+            .as_ref()
+            .is_some_and(|l| l.iter().any(|m| m.id == id_local)),
+        "a resposta não entra no fluxo do chat"
+    );
+
+    // O PUT /mensagem com a postagem e os arquivos pelo identificador, depois do texto.
+    esperar_que("a resposta foi", || servidor.mensagens().len() == 1).await;
+    let id_foto = resumir(&foto).expect("resumo").0;
+    let id_nota = resumir(&nota).expect("resumo").0;
+    assert_eq!(
+        servidor.mensagens(),
+        vec![json!({"conversa_id": CONVERSA, "postagem_id": 77, "conteudos": [
+            {"ordem": 1, "tipo": 1, "conteudo": "as fotos"},
+            {"ordem": 2, "tipo": 2, "conteudo": id_foto},
+            {"ordem": 3, "tipo": 3, "conteudo": id_nota},
+        ]})]
+    );
+    assert_eq!(servidor.falsos.envios(), 2);
+    esperar_que("a fila vazia", || banco.envios_pendentes().expect("fila").is_empty()).await;
 }

@@ -17,24 +17,27 @@ use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use aylis::controls::{AppLink, ScrollAlign, VirtualList};
+use aylis::controls::{AppLink, ImageView, ScrollAlign, VirtualList};
 use aylis::core::{FontSpec, FontWeight, TextStyle};
 use aylis::prelude::*;
-use conversa_dados::{ListaDeMensagens, Nucleo, PostagemAMostra, ProgressoDosEnvios};
+use conversa_dados::{AnexoLocal, ListaDeMensagens, Nucleo, PostagemAMostra, ProgressoDosEnvios};
 use conversa_modelo::chamada::TipoChamada;
 use conversa_modelo::chat::{ArranjoDaLinha, RotuloDia, TipoExibicao, classificar_mensagem, formatar_dia, rotulo_dia};
-use conversa_modelo::mensagem::Mensagem;
+use conversa_modelo::mensagem::{Mensagem, TipoConteudo};
+use conversa_modelo::permissoes::codigo;
 use conversa_modelo::presenca::{SubtituloPresenca, VistoPorUltimo};
 use conversa_modelo::texto::abre_no_navegador;
+use conversa_modelo::tipo_de_anexo::formatar_tamanho;
 use time::OffsetDateTime;
 
 use super::{
-    AoChegar, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada, EstadoDasPostagens,
-    EstadoDoChat, EventoDoChat, LONGE_DO_FIM, LinhaUltimas, Marcador, MensagensDoChat, MudancaNaLista, NO_FIM,
-    PERTO_DO_FIM, ParteDaBolha, RespostaAPostagem, ResumoDaPostagem, SituacaoDaChamada, StatusEntrega, SubtituloDoChat,
-    Trecho, a_marcar_como_vista, a_ultimas_segura, ao_chegar, arranjo_da_linha, bolha_de_chamada, coluna_do_status,
-    comparar_listas, distancia_do_fim, fim_a_mostra, hora_da_mensagem, linhas_da_bolha, markdown_da_bolha,
-    nome_e_detalhe, partes_da_bolha, partes_do_conteudo, por_cento_do_envio, respostas_do_cartao,
+    AnexoNoCampo, AoChegar, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada,
+    EstadoDasPostagens, EstadoDoChat, EventoDoChat, LONGE_DO_FIM, LinhaUltimas, Marcador, MensagensDoChat,
+    MudancaNaLista, NO_FIM, PERTO_DO_FIM, ParteDaBolha, RecusaDosAnexos, RespostaAPostagem, ResumoDaPostagem,
+    SituacaoDaChamada, StatusEntrega, SubtituloDoChat, Trecho, a_marcar_como_vista, a_ultimas_segura, ao_chegar,
+    arranjo_da_linha, bolha_de_chamada, coluna_do_status, comparar_listas, distancia_do_fim, fim_a_mostra,
+    hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
+    por_cento_do_envio, respostas_do_cartao,
 };
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
@@ -245,40 +248,162 @@ fn ao_evento(ui: &mut Ui, form: ComponentId, evento: EventoDoChat) {
                 faixa::mostrar_erro(ui, c.bnrErroCampo, &texto);
             }
         }
+        EventoDoChat::AnexosRecusados(recusa) => {
+            if let Some(c) = FrmChat::components_of(ui, form) {
+                faixa::mostrar_erro(ui, c.bnrErroCampo, &texto_da_recusa(&recusa));
+            }
+        }
     }
 }
 
-/// O Enter do campo e o botão de enviar do chat `form` (3.9): o `texto` vai para a fila, o campo
-/// fica vazio e a faixa do campo sai (como o `erro` do web). Só espaços não vai, e o campo fica
-/// como está.
+/// O motivo dos arquivos que ficaram de fora da faixa (4.3): os tipos sem a permissão, com os
+/// nomes do web (W `NOMES_ANEXO`), e o que passa de 1 GB, com o nome dele (o texto do Kotlin).
+pub fn texto_da_recusa(recusa: &RecusaDosAnexos) -> String {
+    let mut frases = Vec::new();
+    if !recusa.barrados.is_empty() {
+        let nomes: Vec<String> = recusa
+            .barrados
+            .iter()
+            .map(|&c| match c {
+                codigo::IMAGEM => aylis::tr("imagens"),
+                codigo::VIDEO => aylis::tr("vídeos"),
+                codigo::AUDIO => aylis::tr("áudios"),
+                _ => aylis::tr("arquivos"),
+            })
+            .collect();
+        frases.push(aylis::tr_with(
+            "Você não tem permissão para enviar {0}.",
+            &[&nomes.join(", ")],
+        ));
+    }
+    if let Some(nome) = &recusa.grande {
+        frases.push(aylis::tr_with("{0} passa de 1 GB e não pode ser enviado.", &[nome]));
+    }
+    frases.join(" ")
+}
+
+/// O Enter do campo e o botão de enviar do chat `form` (3.9): o `texto` e os arquivos da faixa
+/// (4.3) vão para a fila, o campo fica vazio e a faixa de erro do campo sai (como o `erro` do
+/// web). Só espaços, sem arquivo, não vai, e o campo fica como está.
 ///
 /// O envio e a limpeza vão juntos para depois do handler: o campo limpo dispara o `on_change`
 /// dele, que, com um handler do form rodando, o Aylis deixaria para depois (o aviso "adiado").
-/// Uma segunda tecla antes disso acha o campo já vazio e não manda de novo.
+/// Uma segunda tecla antes disso acha o campo (e a faixa) já vazios e não manda de novo.
 pub(crate) fn enviar(ui: &mut Ui, form: ComponentId, texto: String) {
-    if texto.trim().is_empty() {
-        return;
-    }
     ui.poster().post(move |ui| {
         let Some(c) = FrmChat::components_of(ui, form) else {
             return;
         };
-        if c.memMensagem.text(ui) != texto {
+        let com_anexos = com_o_chat(ui, form, |frm| !frm.data.anexos.is_empty()).unwrap_or(false);
+        if c.memMensagem.text(ui) != texto || (texto.trim().is_empty() && !com_anexos) {
             return;
         }
-        com_o_vm(ui, form, move |vm| vm.enviar_texto(texto));
+        com_o_vm(ui, form, move |vm| vm.enviar(texto));
         c.memMensagem.set_text(ui, "");
         c.btnEnviar.set_visible(ui, false);
         faixa::esconder(ui, c.bnrErroCampo);
     });
 }
 
-/// O texto do campo mudou: o botão de enviar aparece só com algo para enviar (W `temConteudo`).
-pub(crate) fn campo_mudou(ui: &mut Ui, c: &FrmChatComponents) {
-    let com_texto = !c.memMensagem.text(ui).trim().is_empty();
-    if c.btnEnviar.visible(ui) != com_texto {
-        c.btnEnviar.set_visible(ui, com_texto);
+/// O texto do campo mudou: o botão de enviar aparece só com algo para enviar (W `temConteudo`):
+/// texto ou arquivo na faixa (`com_anexos`, 4.3).
+pub(crate) fn campo_mudou(ui: &mut Ui, c: &FrmChatComponents, com_anexos: bool) {
+    let algo = com_anexos || !c.memMensagem.text(ui).trim().is_empty();
+    if c.btnEnviar.visible(ui) != algo {
+        c.btnEnviar.set_visible(ui, algo);
     }
+}
+
+/// A faixa de anexos acima do campo (4.3, FC-401, ANX-01; K `FilaAnexos`): um cartão por arquivo,
+/// na ordem, que rola de lado; vazia, escondida. Os arquivos ficam no `Data` do form antes de a
+/// lista refazer os cartões (o `on_bind` lê de lá); a mesma lista não refaz nada. O botão de
+/// enviar acompanha (só arquivos também vão).
+fn mostrar_os_anexos(ui: &mut Ui, c: &FrmChatComponents, anexos: Vec<AnexoNoCampo>) {
+    let form = c.form.id;
+    let quantos = anexos.len();
+    let mudou = com_o_chat(ui, form, move |frm| {
+        if frm.data.anexos == anexos {
+            return false;
+        }
+        frm.data.anexos = anexos;
+        true
+    });
+    if mudou != Some(true) {
+        return;
+    }
+    c.lytAnexosDoCampo.set_visible(ui, quantos > 0);
+    c.lstAnexosDoCampo
+        .set_item_count(ui, i64::try_from(quantos).unwrap_or(i64::MAX));
+    VirtualList::refresh(ui, c.lstAnexosDoCampo.id);
+    campo_mudou(ui, c, quantos > 0);
+}
+
+/// Preenche o cartão do arquivo `anexo`, o item `indice` da faixa do campo (o `on_bind` dela): a
+/// miniatura da imagem (ou o ícone do tipo, como o Kotlin), o nome, o tamanho legível e o
+/// "Remover <nome>". O clique troca a cada preenchimento (o cartão passa a outro arquivo).
+pub(crate) fn preencher_o_anexo(ui: &mut Ui, c: &FrmChatComponents, indice: usize, anexo: &AnexoNoCampo) {
+    let lista = c.lstAnexosDoCampo.id;
+    let parte = |modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
+    let (Some(miniatura), Some(icone), Some(nome), Some(tamanho), Some(remover)) = (
+        parte(c.imgMiniaturaAnexo.id),
+        parte(c.icoAnexoDoCampo.id),
+        parte(c.lblNomeAnexo.id),
+        parte(c.lblTamanhoAnexo.id),
+        parte(c.btnRemoverAnexo.id),
+    ) else {
+        return;
+    };
+    let com_miniatura = anexo.miniatura.is_some();
+    if let Some(imagem) = ui.get_mut::<ImageView>(miniatura) {
+        imagem.set_picture(
+            anexo
+                .miniatura
+                .as_ref()
+                .map(|jpeg| aylis::core::Image::encoded(jpeg.to_vec())),
+        );
+    }
+    crate::generated::Image { id: miniatura }.set_visible(ui, com_miniatura);
+    let icone = Icon { id: icone };
+    icone.set_visible(ui, !com_miniatura);
+    icone.set_icon(ui, icone_do_anexo(&anexo.anexo));
+    Label { id: nome }.set_text(ui, anexo.anexo.nome.as_str());
+    Label { id: tamanho }.set_text(ui, formatar_tamanho(anexo.anexo.tamanho));
+    let remover = Button { id: remover };
+    remover.set_hint(ui, aylis::tr_with("Remover {0}", &[&anexo.anexo.nome]));
+    let (form, caminho) = (c.form.id, anexo.anexo.caminho.clone());
+    ui.on(remover.id, "on_click", move |ui, _, _| {
+        let caminho = caminho.clone();
+        com_o_vm(ui, form, move |vm| vm.remover_anexo(&caminho));
+    });
+}
+
+/// O ícone do arquivo sem miniatura na faixa do campo (K `iconeDoArquivo`): imagem, áudio, vídeo,
+/// PDF ou o arquivo genérico.
+pub fn icone_do_anexo(anexo: &AnexoLocal) -> &'static str {
+    match anexo.tipo {
+        TipoConteudo::Imagem => "material:image",
+        TipoConteudo::Audio | TipoConteudo::GravacaoAudio => "material:audio_file",
+        _ if anexo.eh_video() => "material:play_circle",
+        _ if anexo.extensao.eq_ignore_ascii_case("pdf") => "material:picture_as_pdf",
+        _ => "material:draft",
+    }
+}
+
+/// O "Anexar" do campo (4.3): só com algum tipo de anexo permitido (GER-09). Sem ele, o texto do
+/// campo começa mais perto da borda (o estilo sem a coluna do botão).
+fn mostrar_o_anexar(ui: &mut Ui, c: &FrmChatComponents, pode: bool) {
+    if c.btnAnexar.visible(ui) == pode {
+        return;
+    }
+    c.btnAnexar.set_visible(ui, pode);
+    c.memMensagem.set_style(
+        ui,
+        if pode {
+            "campo_mensagem"
+        } else {
+            "campo_mensagem_sem_anexar"
+        },
+    );
 }
 
 /// Roda `f` com o ViewModel do chat do form `form` (os handlers e o "Tentar de novo").
@@ -1874,6 +1999,8 @@ pub fn texto_do_marcador(marcador: Marcador) -> String {
 /// conversa, o cabeçalho fica como está.
 fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
     mostrar_a_faixa_da_postagem(ui, &c, estado.respondendo.as_ref());
+    mostrar_os_anexos(ui, &c, estado.anexos);
+    mostrar_o_anexar(ui, &c, estado.pode_anexar);
     let Some(cab) = estado.cabecalho else {
         return;
     };

@@ -80,6 +80,7 @@
 | IR-45 🆕 | O emoji com o seletor de variação 16 (U+FE0F) sai na forma de texto (preto) no Direct2D: a troca de fonte do DirectWrite não olha o FE0F, e o ❤️ (U+2764 + FE0F) vem da fonte de símbolos | P3 | `aylis-d2d` (a troca de fonte do `IDWriteTextLayout`, a do sistema) | — (contorno pronto na 3.20) | o texto da bolha só de emojis na família "Segoe UI Emoji" (os `lblEmoji*` do `chat.json`); no texto das outras bolhas, o ❤️ ainda sai preto (registro `2026-11-13-42`) |
 | IR-46 🆕 | Um evento do mesmo form disparado dentro do handler de um evento-pergunta (o `on_exit` que o `set_focus`, ou esconder o campo com o foco, dispara dentro do `on_key_down`) espera o handler e toma o lugar da pergunta: a resposta dele (`handled`) se perde, e a tecla segue (o Esc chega ao `cancel_button`) | P2 | `aylis-core` (`instances.rs`, o `with_form` ocupado chama o `defer_question` sem conferir se a pergunta é a do evento) | — (contorno pronto na 3.21) | o `on_key_down` do campo da pasta nova responde e deixa o resto para depois do handler (`ui.poster().post`, o `terminar_a_criacao`; registro `2026-11-14-01`) |
 | IR-47 🆕 | O `Popover` fechado volta a aparecer no próximo layout: o `close` (e o `hide` do clique fora e do Esc) só esconde, o `follow` continua, e o `place_followers` põe nele o `visible` do alvo | P2 | `aylis-controls-base` (`popover.rs`, o `close`/`hide`), `aylis-core` (`layout.rs`, o `place_followers`) | — (contorno pronto na 3.21) | o menu fechado volta para dentro do form, escondido (`guardar_o_menu` do painel das pastas; registro `2026-11-14-01`) |
+| IR-50 🆕 | O `OpenDialog` com `multiple` junta os caminhos escolhidos com `;` (no `on_select` e no `file_name`), e o `;` vale em nome de arquivo e de pasta: quem recebe não sabe onde um caminho termina | P3 | `aylis-controls-base` (`system.rs`, o `run_file_dialog`) | — (contorno pronto na 4.3) | o app junta de volta o pedaço que não é caminho absoluto (`caminhos_do_dialogo` em `telas/chat`; registro `2026-11-14-07`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -325,6 +326,12 @@ Achado na 3.21 (registro `2026-11-14-01`), no menu da pasta: depois do "Renomear
 - Os outros que usam o `follow` (a lista do `ComboBox`, o calendário, a cor) liberam a janela ao fechar e não têm o problema.
 - **Contorno:** o menu fechado volta para dentro do form, escondido (`guardar_o_menu`, no fechar e no `on_close`); fora da raiz, o `place_followers` não o vê.
 - **Pronto quando:** o `close`/`hide` do `Popover` desliga o `follow` (ou o `place_followers` só mexe na posição dos que estão à mostra). Com o teste: abrir, fechar, refazer o layout, e o `is_open` continua falso. O app tira o `guardar_o_menu`.
+
+### IR-50 · P3 · O `OpenDialog` com vários arquivos junta os caminhos com `;` 🆕 (TODO 4.3, 2026-11-14)
+Achado na 4.3 (registro `2026-11-14-07`), ao ler o `run_file_dialog` para o "Anexar" do campo.
+- O `FileDialogService::show` devolve a lista (`Vec<String>`), mas o `run_file_dialog` a junta com `;` para o `file_name` e o `on_select` (`EventArgs::Text`). O `;` vale no nome de arquivo e de pasta (no Windows e nos outros): `C:\Notas;fiscais\março.pdf` chega partido.
+- **Contorno:** o app separa no `;` e devolve ao caminho de antes o pedaço que não é absoluto (`caminhos_do_dialogo`, em `telas/chat`). O diálogo do sistema dá caminhos absolutos, e o nome não tem `:` no Windows nem `/` nos outros: um pedaço absoluto sempre começa outro caminho. A separação só olha o texto (sem ir ao disco).
+- **Pronto quando:** o `OpenDialog` entrega a lista como lista (o `file_names`, lido no `on_select`, ou um `EventArgs` com a lista), sem juntar. Com o teste: escolher `a;b.txt` e `c.txt` dá dois caminhos. O app tira o `caminhos_do_dialogo`.
 
 ---
 

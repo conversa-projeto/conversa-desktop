@@ -670,6 +670,36 @@ const QUALIDADE_DO_AVATAR: u8 = 85;
 /// Lê PNG, JPEG, GIF (o primeiro quadro) e BMP; o resto (e o arquivo que não é imagem) é recusado
 /// com o motivo técnico. É disco e CPU: fora do runtime.
 pub fn preparar_o_avatar(caminho: &Path) -> Result<Vec<u8>, String> {
+    quadrado_em_jpeg(caminho, LADO_DO_AVATAR, QUALIDADE_DO_AVATAR)
+}
+
+/// O lado da miniatura da faixa de anexos do campo (4.3): o dobro dos 44 da tela, para a tela com
+/// escala de 200% (K `FilaAnexos`, 44 dp).
+pub const LADO_DA_MINIATURA: u32 = 88;
+/// A imagem maior que isto fica com o ícone na faixa: abrir só para a miniatura demoraria.
+pub const LIMITE_DA_MINIATURA: u64 = 32 * 1024 * 1024;
+const QUALIDADE_DA_MINIATURA: u8 = 80;
+
+/// A miniatura do arquivo escolhido para a faixa de anexos do campo (4.3, ANX-01; K `FilaAnexos`,
+/// o `ContentScale.Crop`): o quadrado do meio, com [`LADO_DA_MINIATURA`] de lado, em JPEG. Só a
+/// imagem de até [`LIMITE_DA_MINIATURA`] ganha uma; a outra, a que passa e a que não abre ficam
+/// com `None` (o ícone do tipo). É disco e CPU: fora do runtime.
+pub fn miniatura_do_anexo(anexo: &AnexoLocal) -> Option<Vec<u8>> {
+    if anexo.tipo != TipoConteudo::Imagem || anexo.tamanho > LIMITE_DA_MINIATURA {
+        return None;
+    }
+    match quadrado_em_jpeg(&anexo.caminho, LADO_DA_MINIATURA, QUALIDADE_DA_MINIATURA) {
+        Ok(jpeg) => Some(jpeg),
+        Err(erro) => {
+            tracing::debug!(%erro, "a miniatura do anexo não saiu: fica o ícone");
+            None
+        }
+    }
+}
+
+/// O quadrado do meio da imagem do `caminho` (girada pela orientação do EXIF), reduzido a
+/// `lado_final` de lado, em JPEG com a `qualidade`.
+fn quadrado_em_jpeg(caminho: &Path, lado_final: u32, qualidade: u8) -> Result<Vec<u8>, String> {
     use image::{DynamicImage, ImageDecoder, ImageReader, imageops::FilterType};
     let leitor = ImageReader::open(caminho)
         .and_then(ImageReader::with_guessed_format)
@@ -684,10 +714,10 @@ pub fn preparar_o_avatar(caminho: &Path) -> Result<Vec<u8>, String> {
     }
     let quadrado = imagem.crop_imm((imagem.width() - lado) / 2, (imagem.height() - lado) / 2, lado, lado);
     let reduzido = quadrado
-        .resize_exact(LADO_DO_AVATAR, LADO_DO_AVATAR, FilterType::Triangle)
+        .resize_exact(lado_final, lado_final, FilterType::Triangle)
         .into_rgb8();
     let mut jpeg = Vec::new();
-    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, QUALIDADE_DO_AVATAR)
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, qualidade)
         .encode_image(&reduzido)
         .map_err(|erro| erro.to_string())?;
     Ok(jpeg)
@@ -757,6 +787,48 @@ mod testes {
         let erro = AnexoLocal::descrever(pasta.path(), false).expect_err("pasta");
         assert_eq!(erro.kind(), io::ErrorKind::InvalidInput);
         assert!(AnexoLocal::descrever(&pasta.path().join("sumiu.pdf"), false).is_err());
+    }
+
+    #[test]
+    fn a_miniatura_e_o_quadrado_do_meio_e_so_da_imagem_que_abre() {
+        let pasta = tempfile::tempdir().expect("pasta temporária");
+        // 300×100: o terço do meio verde (o quadrado de 100 a 200), as pontas vermelha e azul.
+        let imagem = image::RgbImage::from_fn(300, 100, |x, _| match x {
+            0..100 => image::Rgb([220, 0, 0]),
+            100..200 => image::Rgb([0, 200, 0]),
+            _ => image::Rgb([0, 0, 220]),
+        });
+        let caminho = pasta.path().join("faixa.png");
+        imagem.save(&caminho).expect("grava o PNG");
+        let anexo = AnexoLocal::descrever(&caminho, false).expect("descreve");
+        let jpeg = miniatura_do_anexo(&anexo).expect("a miniatura");
+        let miniatura = image::load_from_memory_with_format(&jpeg, image::ImageFormat::Jpeg)
+            .expect("é JPEG")
+            .into_rgb8();
+        assert_eq!(miniatura.dimensions(), (LADO_DA_MINIATURA, LADO_DA_MINIATURA));
+        for (x, y) in [(1, 1), (44, 44), (86, 86), (1, 86), (86, 1)] {
+            let [r, g, b] = miniatura.get_pixel(x, y).0;
+            assert!(
+                g > 150 && r < 60 && b < 60,
+                "({x}, {y}) não é o verde do meio: {r} {g} {b}"
+            );
+        }
+        // A grande demais, a que não é imagem e a imagem que não abre ficam com o ícone.
+        let grande = AnexoLocal {
+            tamanho: LIMITE_DA_MINIATURA + 1,
+            ..anexo.clone()
+        };
+        assert_eq!(miniatura_do_anexo(&grande), None);
+        let pdf = AnexoLocal {
+            tipo: TipoConteudo::Arquivo,
+            ..anexo
+        };
+        assert_eq!(miniatura_do_anexo(&pdf), None);
+        let estragada = pasta.path().join("estragada.png");
+        fs::write(&estragada, PNG).expect("grava");
+        let estragada = AnexoLocal::descrever(&estragada, false).expect("descreve");
+        assert_eq!(estragada.tipo, TipoConteudo::Imagem, "pela assinatura");
+        assert_eq!(miniatura_do_anexo(&estragada), None);
     }
 
     #[test]
