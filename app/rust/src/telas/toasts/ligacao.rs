@@ -5,6 +5,9 @@
 //!
 //! - o toast segue o núcleo ([`ao_avisar`], ligado pela ponte da janela principal);
 //! - o clique traz a janela, mostra o Chat e abre a conversa recarregando (3.13, FC-314);
+//! - os botões (5.4, FC-604): "Marcar como lida" vê as não lidas da conversa pelo núcleo, sem abrir
+//!   a janela; "Responder" abre a conversa com o campo focado, como o clique (o texto digitado no
+//!   toast espera a IR-19);
 //! - sem o serviço de notificações do sistema (os testes de tela que não o põem, o app sem
 //!   plataforma), nada sai: o Aylis mostraria o texto dentro da janela, e o toast não é isso.
 
@@ -14,7 +17,9 @@ use aylis::prelude::*;
 use conversa_dados::{AvisoDeToast, Nucleo};
 use conversa_modelo::toast::ToastDeMensagem;
 
-use super::{corpo_do_toast, deve_mostrar, id_da_notificacao, titulo_do_toast};
+use super::{
+    ACAO_LIDA, ACAO_RESPONDER, acoes_do_toast, corpo_do_toast, deve_mostrar, id_da_notificacao, titulo_do_toast,
+};
 use crate::generated::{FrmPrincipal, FrmToast};
 use crate::telas::principal::ligacao::{mostrar_secao, trazer_para_frente};
 use crate::telas::principal::{Secao, hora_local};
@@ -77,6 +82,7 @@ fn mostrar(ui: &mut Ui, toast: &ToastDeMensagem) {
         .map(|foto| foto.display().to_string());
     c.ntfMensagem.set_image(ui, foto.unwrap_or_default());
     c.ntfMensagem.set_notification_id(ui, i64::from(numero));
+    c.ntfMensagem.set_actions(ui, acoes_do_toast());
     // Só os ids no registro: nada do título nem do corpo.
     match aylis::controls::Notification::show(ui, c.ntfMensagem.id) {
         Ok(()) => tracing::info!(conversa = conversa_id, mensagem = toast.mensagem_id, "o toast apareceu"),
@@ -108,6 +114,31 @@ pub fn ao_clicar(ui: &mut Ui, conversa_id: i64) {
         toasts.fechar(conversa_id);
     }
     abrir_a_conversa(ui, &nucleo, conversa_id);
+}
+
+/// Um botão do toast (o `on_action` do `frmToast`, com o identificador do botão).
+pub fn ao_tocar_no_botao(ui: &mut Ui, conversa_id: i64, acao: &str) {
+    match acao {
+        ACAO_LIDA => marcar_como_lida(ui, conversa_id),
+        // Até a IR-19, sem o texto: abre a conversa com o campo focado, como o clique.
+        ACAO_RESPONDER => ao_clicar(ui, conversa_id),
+        _ => tracing::warn!(conversa = conversa_id, "botão de toast desconhecido"),
+    }
+}
+
+/// "Marcar como lida": o núcleo fecha o toast e vê as não lidas da conversa, fora da tela; a janela
+/// fica como estava.
+fn marcar_como_lida(ui: &mut Ui, conversa_id: i64) {
+    tracing::info!(conversa = conversa_id, "o botão do toast marca a conversa como lida");
+    let Some(nucleo) = crate::telas::nucleo(ui) else {
+        return;
+    };
+    let Some(toasts) = nucleo.toasts().cloned() else {
+        return;
+    };
+    nucleo.rt().spawn(async move {
+        toasts.marcar_como_lida(conversa_id).await;
+    });
 }
 
 /// A janela à frente, no Chat, com a conversa aberta (e o campo focado).

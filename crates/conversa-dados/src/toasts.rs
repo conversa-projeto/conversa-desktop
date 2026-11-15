@@ -1,5 +1,6 @@
-//! Os toasts de mensagem da conta (TODO 5.3; FC-603; NOT-01, NOT-02; doc 03 §7.8; W
-//! `stores/chat.ts`; ≈ K `app` `notificacoes/NotificadorMensagens.kt`). O app assina
+//! Os toasts de mensagem da conta (TODO 5.3 e 5.4; FC-603, FC-604; NOT-01, NOT-02; doc 03 §7.8;
+//! W `stores/chat.ts`; ≈ K `app` `notificacoes/NotificadorMensagens.kt` e
+//! `AcoesNotificacaoReceiver.kt`). O app assina
 //! [`ToastsDeMensagem::assinar`] e mostra cada [`AvisoDeToast`] com o `Notification` do Aylis.
 //!
 //! - **Quem notifica** é a regra dos avisos ([`AvisosDeMensagem`]): o toast segue o
@@ -11,6 +12,8 @@
 //! - **A chave é o `mensagem_id`**: a mensagem já avisada não sai de novo (o WS 2 repetido, S3 e
 //!   S47), nem depois de o toast fechar; a mensagem mais nova da conversa troca o toast.
 //! - **Fecha** ao arquivar (o [`Aviso::Fechar`]) e ao clicar nele ([`ToastsDeMensagem::fechar`]).
+//! - **As ações** (5.4): [`ToastsDeMensagem::marcar_como_lida`] e
+//!   [`ToastsDeMensagem::responder`] (pela fila de envio, 3.9).
 //!
 //! O registro leva só os ids, nunca o conteúdo, o título ou o nome.
 
@@ -34,12 +37,17 @@ use crate::avisos::{Aviso, AvisosDeMensagem};
 use crate::contatos::ContatosRepositorio;
 use crate::conversas::ConversasRepositorio;
 use crate::downloads::DownloadsRepositorio;
+use crate::envio::{EnvioMensagens, ErroEnvio};
 use crate::mapeadores::entidade_para_mensagem;
+use crate::mensagens::MensagensRepositorio;
 use crate::no_banco::no_banco;
 use crate::{Estado, Eventos};
 
 /// Quanto o toast espera a foto de quem mandou baixar; depois, vai com o ícone do app.
 pub const ESPERA_DO_AVATAR: Duration = Duration::from_secs(3);
+
+/// Quantas não lidas o "Marcar como lida" marca de uma vez (um pedido por mensagem, S9).
+pub const LIMITE_DA_LEITURA: u32 = 500;
 
 /// O que o app faz com os toasts.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,6 +66,8 @@ pub(crate) struct PecasDosToasts {
     pub(crate) contatos: ContatosRepositorio,
     pub(crate) downloads: DownloadsRepositorio,
     pub(crate) avisos: AvisosDeMensagem,
+    pub(crate) mensagens: MensagensRepositorio,
+    pub(crate) envio: EnvioMensagens,
 }
 
 /// Os toasts de mensagem da conta. Clonar é barato (os clones são o mesmo).
@@ -133,6 +143,39 @@ impl ToastsDeMensagem {
     /// Fecha o toast da conversa (o clique nele, que abre a conversa).
     pub fn fechar(&self, conversa_id: i64) {
         self.interno.fechar(conversa_id, MotivoDoFechamento::Aberta);
+    }
+
+    /// "Marcar como lida" no toast (5.4, K `AcoesNotificacaoReceiver`): o toast fecha, e cada não
+    /// lida de outra pessoa da conversa vai ao `POST /mensagem/visualizar` (pelas
+    /// [`MensagensRepositorio::marcar_vistas`], que gravam as vistas e baixam o contador da
+    /// conversa). Devolve quantas ficaram vistas.
+    pub async fn marcar_como_lida(&self, conversa_id: i64) -> usize {
+        self.interno.fechar(conversa_id, MotivoDoFechamento::Lida);
+        let Some(eu) = self.interno.pecas.usuario.atual() else {
+            return 0;
+        };
+        let pecas = &self.interno.pecas;
+        let ids: Vec<i64> = no_banco(&pecas.banco, "as não lidas do toast", move |b| {
+            b.nao_lidas_de_outros(conversa_id, eu, LIMITE_DA_LEITURA)
+        })
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|m| m.mensagem.id)
+        .collect();
+        let vistas = pecas.mensagens.marcar_vistas(conversa_id, ids).await;
+        tracing::info!(conversa = conversa_id, vistas, "o toast marcou a conversa como lida");
+        vistas
+    }
+
+    /// "Responder" no toast com o texto (5.4): o texto vai pela fila de envio (3.9) e a conversa
+    /// fica lida, como o Kotlin. O Aylis ainda não dá o campo de texto do toast (IR-19): até lá, o
+    /// "Responder" do app abre a conversa com o campo focado, e isto espera a IR-19.
+    pub async fn responder(&self, conversa_id: i64, texto: &str) -> Result<i64, ErroEnvio> {
+        let id = self.interno.pecas.envio.enviar_texto(conversa_id, texto).await?;
+        tracing::info!(conversa = conversa_id, "a resposta do toast foi para a fila de envio");
+        self.marcar_como_lida(conversa_id).await;
+        Ok(id)
     }
 }
 

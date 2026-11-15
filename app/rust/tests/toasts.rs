@@ -1,4 +1,4 @@
-//! Os toasts de mensagem na tela (TODO 5.3, FC-603, NOT-01, NOT-02): o `Notification` do Aylis
+//! Os toasts de mensagem na tela (TODO 5.3 e 5.4, FC-603, FC-604, NOT-01, NOT-02): o `Notification` do Aylis
 //! (um `frmToast` por conversa) com o serviço do app no lugar do do Aylis (o contorno da IR-19), e
 //! o `ToastsDoSistema` falso no lugar do Windows: nenhum toast de verdade, nenhum som. Com o banco
 //! em memória e o servidor e o socket falsos.
@@ -8,6 +8,8 @@
 //!   primeiro (o mesmo número);
 //! - o clique abre a conversa (e o toast sai); com ela aberta e a janela focada, a mensagem nova
 //!   não tem toast;
+//! - os botões (5.4): "Marcar como lida" vê a não lida no servidor sem abrir a conversa;
+//!   "Responder" abre a conversa com o campo focado (o texto digitado espera a IR-19);
 //! - sem o serviço do sistema, nada sai (nem o texto dentro da janela).
 
 use std::collections::BTreeMap;
@@ -18,6 +20,7 @@ use std::time::{Duration, Instant};
 use aylis::core::{ComponentId, EventArgs, Ui};
 use conversa::telas::principal::hora_local;
 use conversa::telas::toasts::servico::ToastsEmSilencio;
+use conversa::telas::toasts::{ACAO_LIDA, ACAO_RESPONDER};
 use conversa_banco::Banco;
 use conversa_dados::{Aviso, AvisoDeToast, ConfigDoNucleo, Nucleo};
 use conversa_rede::ServerConfig;
@@ -352,6 +355,10 @@ fn o_toast_sai_em_silencio_um_por_conversa_e_o_segundo_troca_o_primeiro() {
             corpo: "Mensagem 301".into(),
             etiqueta: 1042,
             silencioso: true,
+            acoes: vec![
+                ("lida".into(), "Marcar como lida".into()),
+                ("responder".into(), "Responder".into())
+            ],
             ..PedidoDeToast::default()
         }]
     );
@@ -443,4 +450,64 @@ fn sem_o_servico_do_sistema_nada_sai() {
     }
     sossegar(ui);
     assert!(ui.find_path("frmToast").is_none(), "nenhum form de toast");
+}
+
+/// Os `POST /mensagem/visualizar` que chegaram: (conversa, mensagem).
+fn vistas_pedidas(servidor: &Servidor) -> Vec<(i64, i64)> {
+    servidor
+        .http
+        .recebidas_em("POST", "/api/mensagem/visualizar")
+        .iter()
+        .map(|r| {
+            let corpo: serde_json::Value =
+                serde_json::from_str(r.corpo_texto().unwrap_or_default()).expect("o corpo é JSON");
+            (
+                corpo["conversa"].as_i64().unwrap_or(0),
+                corpo["mensagem"].as_i64().unwrap_or(0),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn os_botoes_marcam_como_lida_sem_abrir_e_respondem_com_o_campo_focado() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let (nucleo, conexao) = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut avisos = nucleo.avisos().assinar();
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let falsos = com_os_toasts_falsos(ui);
+    let principal = abrir_principal(ui);
+    sossegar(ui);
+
+    // "Marcar como lida": a não lida vai ao servidor, o toast sai, e a conversa não abre.
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, DIRETA, 301);
+    assert_eq!(mostrados(ui, &falsos, 1).len(), 1);
+    falsos.tocar(1042, ACAO_LIDA);
+    esperar(ui, "a mensagem vista no servidor", |_| {
+        vistas_pedidas(&servidor) == [(DIRETA, 301)]
+    });
+    esperar(ui, "o toast fora da central", |_| falsos.na_tela().is_empty());
+    assert_eq!(falsos.escondidos(), [1042]);
+    sossegar(ui);
+    assert_eq!(
+        nucleo.uso().situacao().atual().conversa_aberta,
+        None,
+        "a conversa não abre"
+    );
+    assert!(conversa::telas::chat::ligacao::aberto(ui).is_none());
+
+    // "Responder": até a IR-19, sem o texto: a conversa abre com o campo de mensagem focado.
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, DIRETA, 302);
+    assert_eq!(mostrados(ui, &falsos, 1).len(), 1);
+    falsos.tocar(1042, ACAO_RESPONDER);
+    esperar(ui, "a conversa aberta com o campo focado", |ui| {
+        conversa::telas::chat::ligacao::aberto(ui)
+            .is_some_and(|(c, id)| id == DIRETA && ui.focused(principal) == Some(c.memMensagem.id))
+    });
+    esperar(ui, "o toast fora da central", |_| falsos.na_tela().is_empty());
+    assert_eq!(falsos.escondidos(), [1042, 1042]);
 }

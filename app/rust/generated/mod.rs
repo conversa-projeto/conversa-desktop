@@ -882,4 +882,8 @@ pub fn register(ui: &mut Ui) {
         "frmToast.ntfMensagem_click",
         aylis::prelude::instances::form_handler(FrmToast::ntfMensagem_click),
     );
+    ui.register_handler(
+        "frmToast.ntfMensagem_action",
+        aylis::prelude::instances::form_handler(FrmToast::ntfMensagem_action),
+    );
 }

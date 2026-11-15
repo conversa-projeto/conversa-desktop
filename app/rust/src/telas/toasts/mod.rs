@@ -10,6 +10,11 @@ pub mod servico;
 use aylis::core::Ui;
 use conversa_modelo::toast::{CorpoDoToast, ResumoDoToast, ToastDeMensagem};
 
+/// O identificador do botão "Marcar como lida" do toast (5.4).
+pub const ACAO_LIDA: &str = "lida";
+/// O identificador do botão "Responder" do toast (5.4).
+pub const ACAO_RESPONDER: &str = "responder";
+
 /// O número do toast da conversa é ela mais isto: os números de baixo são os avisos da janela
 /// principal (o `ntfSessao` é o 1, o `ntfBandeja` é o 2).
 pub const BASE_DOS_TOASTS: i64 = 1000;
@@ -57,6 +62,17 @@ pub fn corpo_do_toast(corpo: &CorpoDoToast) -> String {
     }
 }
 
+/// Os botões do toast (5.4, FC-604; K `AcoesNotificacaoReceiver`), no formato do `actions` do
+/// `Notification` ("identificador:texto;…"): "Marcar como lida" e "Responder". O "Responder" abre
+/// a conversa com o campo focado: o texto digitado no toast espera a IR-19.
+pub fn acoes_do_toast() -> String {
+    format!(
+        "{ACAO_LIDA}:{};{ACAO_RESPONDER}:{}",
+        aylis::tr("Marcar como lida"),
+        aylis::tr("Responder")
+    )
+}
+
 /// O ponto único de decisão antes de o toast sair: a regra de quem notifica já passou no núcleo
 /// (a arquivada, a conversa aberta com a janela focada, a minha).
 ///
@@ -91,6 +107,11 @@ mod testes {
         assert_eq!(id_da_notificacao(42), Some(1042));
         assert_eq!(id_da_notificacao(i64::MAX), None);
         assert_eq!(id_da_notificacao(i64::from(u32::MAX)), None);
+    }
+
+    #[test]
+    fn os_botoes_sao_marcar_como_lida_e_responder() {
+        assert_eq!(acoes_do_toast(), "lida:Marcar como lida;responder:Responder");
     }
 
     #[test]

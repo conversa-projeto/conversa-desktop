@@ -349,8 +349,8 @@ impl Nucleo {
         });
         let uso = UsoDoApp::new(rt.clone(), config.uso);
         // Os toasts seguem os avisos (assinados aqui, antes de a sincronização começar).
-        let (toasts, tarefas_dos_toasts) = match (&config.banco, &sincronizacao) {
-            (Some(banco), Some(sincronizacao)) => {
+        let (toasts, tarefas_dos_toasts) = match (&config.banco, &sincronizacao, &mensagens, &envio) {
+            (Some(banco), Some(sincronizacao), Some(mensagens), Some(envio)) => {
                 let toasts = ToastsDeMensagem::new(PecasDosToasts {
                     banco: Arc::clone(banco),
                     usuario: Arc::clone(&usuario),
@@ -358,6 +358,8 @@ impl Nucleo {
                     contatos: sincronizacao.contatos().clone(),
                     downloads: downloads.clone(),
                     avisos: avisos.clone(),
+                    mensagens: mensagens.clone(),
+                    envio: envio.clone(),
                 });
                 let tarefas = toasts.iniciar(&rt, avisos.assinar());
                 (Some(toasts), tarefas)

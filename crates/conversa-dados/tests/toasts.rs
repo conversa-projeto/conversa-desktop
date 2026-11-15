@@ -9,7 +9,10 @@
 //! - a minha, a da conversa aberta com a janela focada e a da arquivada não têm toast;
 //! - a foto de quem mandou vai no toast, do cache de anexos; a conversa aberta enquanto ela baixa
 //!   não tem toast;
-//! - com o socket fechado pela regra D14 (2.17), o toast vem pela atualização periódica.
+//! - com o socket fechado pela regra D14 (2.17), o toast vem pela atualização periódica;
+//! - as ações (5.4, FC-604): "Marcar como lida" vê as não lidas de outras pessoas (um
+//!   `POST /mensagem/visualizar` por mensagem) e fecha o toast; "Responder" vai pela fila de envio
+//!   (o `PUT /mensagem`) e marca a conversa como lida.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -95,6 +98,18 @@ impl Servidor {
                 }
                 ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, &conversas.lock().expect("conversas"))),
                 ("GET", "/api/usuario/contatos") => Some(RespostaFalsa::json(200, &contatos)),
+                ("POST", "/api/mensagem/visualizar") => Some(RespostaFalsa::json(200, r#"{"sucesso":true}"#)),
+                ("PUT", "/api/mensagem") => {
+                    let corpo: serde_json::Value =
+                        serde_json::from_str(r.corpo_texto().unwrap_or_default()).unwrap_or_default();
+                    let conversa = corpo["conversa_id"].as_i64().unwrap_or(0);
+                    Some(RespostaFalsa::json(
+                        200,
+                        &format!(
+                            r#"{{"id":900,"usuario_id":7,"conversa_id":{conversa},"inserida":"2026-11-15T12:40:00.000Z","alterada":null,"visivel_em":null,"excluida_em":null,"excluida_por":null,"mensagem_referencia":null}}"#
+                        ),
+                    ))
+                }
                 ("GET", caminho) if caminho.strip_prefix(OBJETOS) == Some(foto.as_str()) => {
                     let resposta = RespostaFalsa::com_corpo(200, "image/png", png.to_vec());
                     Some(match *atraso_da_foto.lock().expect("atraso") {
@@ -413,4 +428,74 @@ async fn a_conversa_aberta_enquanto_a_foto_baixa_nao_tem_toast() {
     cena.nucleo.avisos().definir_em_foco(Some(50));
     tokio::time::sleep(Duration::from_millis(1000)).await;
     nenhum(&mut cena.toasts).await;
+}
+
+/// Os `POST /mensagem/visualizar` que chegaram: (conversa, mensagem).
+fn vistas_pedidas(servidor: &Servidor) -> Vec<(i64, i64)> {
+    servidor
+        .http
+        .recebidas_em("POST", "/api/mensagem/visualizar")
+        .iter()
+        .map(|r| {
+            let corpo: serde_json::Value =
+                serde_json::from_str(r.corpo_texto().unwrap_or_default()).expect("o corpo é JSON");
+            (
+                corpo["conversa"].as_i64().unwrap_or(0),
+                corpo["mensagem"].as_i64().unwrap_or(0),
+            )
+        })
+        .collect()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn marcar_como_lida_pelo_toast_ve_as_nao_lidas_de_outros_e_fecha_o_toast() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+    servidor.chegou(&[(50, 200, BRUNO, &texto("oi"))]);
+    ws2_e_esperar(&servidor, &cena, 50).await;
+    assert_eq!(mostrou(&mut cena.toasts).await.mensagem_id, Some(200));
+    // Mais uma do Bruno e uma minha (de outro aparelho), no mesmo toast.
+    servidor.chegou(&[(50, 201, BRUNO, &texto("e aí?"))]);
+    ws2_e_esperar(&servidor, &cena, 50).await;
+    assert_eq!(mostrou(&mut cena.toasts).await.mensagem_id, Some(201));
+    servidor.chegou(&[(50, 202, 7, &texto("de mim"))]);
+    ws2_e_esperar(&servidor, &cena, 50).await;
+    nenhum(&mut cena.toasts).await;
+
+    let toasts = cena.nucleo.toasts().expect("os toasts").clone();
+    assert_eq!(toasts.marcar_como_lida(50).await, 2, "as duas do Bruno");
+    assert_eq!(proximo(&mut cena.toasts).await, AvisoDeToast::Fechar(50));
+    // Uma por mensagem (a rota marca uma só, S9); a minha fica de fora.
+    let mut vistas = vistas_pedidas(&servidor);
+    vistas.sort_unstable();
+    assert_eq!(vistas, [(50, 200), (50, 201)]);
+    // De novo: nada a marcar, e o toast já tinha fechado.
+    assert_eq!(toasts.marcar_como_lida(50).await, 0);
+    assert_eq!(vistas_pedidas(&servidor).len(), 2);
+    nenhum(&mut cena.toasts).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn responder_pelo_toast_vai_pela_fila_de_envio_e_marca_a_conversa_como_lida() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+    servidor.chegou(&[(50, 200, BRUNO, &texto("oi"))]);
+    ws2_e_esperar(&servidor, &cena, 50).await;
+    assert_eq!(mostrou(&mut cena.toasts).await.mensagem_id, Some(200));
+
+    let toasts = cena.nucleo.toasts().expect("os toasts").clone();
+    toasts.responder(50, "respondido pelo toast").await.expect("na fila");
+    assert_eq!(proximo(&mut cena.toasts).await, AvisoDeToast::Fechar(50));
+    assert_eq!(vistas_pedidas(&servidor), [(50, 200)]);
+    // A fila de envio (3.9) manda o PUT /mensagem com o texto.
+    esperar_que("o PUT da resposta", || {
+        servidor.http.recebidas_em("PUT", "/api/mensagem").iter().any(|r| {
+            let corpo: serde_json::Value =
+                serde_json::from_str(r.corpo_texto().unwrap_or_default()).expect("o corpo é JSON");
+            corpo["conversa_id"] == 50 && corpo["conteudos"][0]["conteudo"] == "respondido pelo toast"
+        })
+    })
+    .await;
+    // O texto vazio não vai.
+    assert!(toasts.responder(50, "   ").await.is_err());
 }
