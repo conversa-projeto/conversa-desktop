@@ -124,7 +124,18 @@
     "frmServidor.edtEndereco_change": 1,
     "frmServidor.edtEndereco_key_down": 2,
     "frmServidor.form_key_down": 2,
-    "frmServidor.form_show": 1
+    "frmServidor.form_show": 1,
+    "frmVisualizador.btnAfastar_click": 1,
+    "frmVisualizador.btnAproximar_click": 1,
+    "frmVisualizador.btnFechar_click": 1,
+    "frmVisualizador.form_key_down": 3,
+    "frmVisualizador.lstGaleria_bind": 1,
+    "frmVisualizador.lytPalco_dbl_click": 1,
+    "frmVisualizador.lytPalco_pointer_down": 2,
+    "frmVisualizador.lytPalco_pointer_move": 2,
+    "frmVisualizador.lytPalco_pointer_up": 1,
+    "frmVisualizador.lytPalco_resize": 1,
+    "frmVisualizador.lytPalco_wheel": 1
   },
   "languages": {
     "rust": {
@@ -261,7 +272,18 @@
         "frmServidor/edtEndereco.on_change": "edtEndereco_change",
         "frmServidor/edtEndereco.on_key_down": "edtEndereco_key_down",
         "frmServidor/frmServidor.on_key_down": "form_key_down",
-        "frmServidor/frmServidor.on_show": "form_show"
+        "frmServidor/frmServidor.on_show": "form_show",
+        "frmVisualizador/btnAfastar.on_click": "btnAfastar_click",
+        "frmVisualizador/btnAproximar.on_click": "btnAproximar_click",
+        "frmVisualizador/btnFechar.on_click": "btnFechar_click",
+        "frmVisualizador/frmVisualizador.on_key_down": "form_key_down",
+        "frmVisualizador/lstGaleria.on_bind": "lstGaleria_bind",
+        "frmVisualizador/lytPalco.on_dbl_click": "lytPalco_dbl_click",
+        "frmVisualizador/lytPalco.on_pointer_down": "lytPalco_pointer_down",
+        "frmVisualizador/lytPalco.on_pointer_move": "lytPalco_pointer_move",
+        "frmVisualizador/lytPalco.on_pointer_up": "lytPalco_pointer_up",
+        "frmVisualizador/lytPalco.on_resize": "lytPalco_resize",
+        "frmVisualizador/lytPalco.on_wheel": "lytPalco_wheel"
       },
       "handlers": {
         "frmCadastro.btnCadastrar_click": {
@@ -763,6 +785,50 @@
         "frmServidor.form_show": {
           "hash": "v2:5e68367df45cff62",
           "seen": 1
+        },
+        "frmVisualizador.btnAfastar_click": {
+          "hash": "v2:a172f5cffc5ca105",
+          "seen": 1
+        },
+        "frmVisualizador.btnAproximar_click": {
+          "hash": "v2:439df48a937d71c6",
+          "seen": 1
+        },
+        "frmVisualizador.btnFechar_click": {
+          "hash": "v2:bffef266082b8aed",
+          "seen": 1
+        },
+        "frmVisualizador.form_key_down": {
+          "hash": "v2:796a0e6d3511018e",
+          "seen": 3
+        },
+        "frmVisualizador.lstGaleria_bind": {
+          "hash": "v2:8c0afe361d32fc1f",
+          "seen": 1
+        },
+        "frmVisualizador.lytPalco_dbl_click": {
+          "hash": "v2:d0e72a05af671328",
+          "seen": 1
+        },
+        "frmVisualizador.lytPalco_pointer_down": {
+          "hash": "v2:d368c9291e8da4b5",
+          "seen": 2
+        },
+        "frmVisualizador.lytPalco_pointer_move": {
+          "hash": "v2:f060579e45e24b10",
+          "seen": 2
+        },
+        "frmVisualizador.lytPalco_pointer_up": {
+          "hash": "v2:2d2a0df27ae263da",
+          "seen": 1
+        },
+        "frmVisualizador.lytPalco_resize": {
+          "hash": "v2:61b4a3cc94934e0d",
+          "seen": 1
+        },
+        "frmVisualizador.lytPalco_wheel": {
+          "hash": "v2:c156bb901a55fd32",
+          "seen": 1
         }
       }
     }
@@ -774,6 +840,7 @@
     "actDigitando",
     "actGravando",
     "anmPulsoAtividade",
+    "atvCarregando",
     "avtConversa",
     "avtPerfil",
     "bdgAtividades",
@@ -786,11 +853,13 @@
     "btnAceitarSugestao",
     "btnAceitarTodas",
     "btnAdicionar",
+    "btnAfastar",
     "btnAnexar",
     "btnAnexos",
     "btnAnteriores",
     "btnApagarPropria",
     "btnApagarResposta",
+    "btnAproximar",
     "btnAtividades",
     "btnAviso",
     "btnCadastrar",
@@ -884,6 +953,7 @@
     "frmPastas",
     "frmPrincipal",
     "frmServidor",
+    "frmVisualizador",
     "icnCompartilhada",
     "icnPasta",
     "icnPastaAberta",
@@ -897,8 +967,13 @@
     "icoEnviandoResposta",
     "icoFalhou",
     "icoFixada",
+    "icoFotoOutro",
+    "icoFotoPropria",
     "icoGrupo",
+    "icoImagemOutro",
+    "icoImagemPropria",
     "icoLida",
+    "icoMiniatura",
     "icoOcultaOutro",
     "icoOcultaPropria",
     "icoPostagem",
@@ -906,7 +981,13 @@
     "icoSecaoAberta",
     "icoSecaoFechada",
     "icoSemTempoReal",
+    "imgFoto",
+    "imgFotoOutro",
+    "imgFotoPropria",
+    "imgImagemOutro",
+    "imgImagemPropria",
     "imgLogo",
+    "imgMiniatura",
     "imgMiniaturaAnexo",
     "lblAdicionando",
     "lblAnteriores",
@@ -944,6 +1025,8 @@
     "lblHoraChamadaPropria",
     "lblHoraEmojiOutro",
     "lblHoraEmojiPropria",
+    "lblHoraImagemOutro",
+    "lblHoraImagemPropria",
     "lblHoraOcultaOutro",
     "lblHoraOcultaPropria",
     "lblHoraOutraPasta",
@@ -952,6 +1035,7 @@
     "lblHoraPropria",
     "lblHoraPropriaPasta",
     "lblHoraResposta",
+    "lblLegenda",
     "lblMembro",
     "lblMensagem",
     "lblNaoEnviada",
@@ -1005,9 +1089,11 @@
     "lblUltimas",
     "lblUsuario",
     "lblVazio",
+    "lblZoom",
     "lstAnexosDoCampo",
     "lstCandidatos",
     "lstConversas",
+    "lstGaleria",
     "lstMembros",
     "lstMensagens",
     "lstPasta",
@@ -1017,6 +1103,8 @@
     "lytAcoesSugestao",
     "lytAnexoDoCampo",
     "lytAnexosDoCampo",
+    "lytAnexosOutro",
+    "lytAnexosPropria",
     "lytAnteriores",
     "lytAtividadeAcima",
     "lytAvatar",
@@ -1047,6 +1135,7 @@
     "lytColunaEnviar",
     "lytContagemPostagem",
     "lytConteudoPostagem",
+    "lytControles",
     "lytConversa",
     "lytCores",
     "lytDia",
@@ -1057,8 +1146,12 @@
     "lytEstados",
     "lytFalhaPropria",
     "lytFalhaResposta",
+    "lytGaleria",
+    "lytHoraImagemOutro",
+    "lytHoraImagemPropria",
     "lytImagemEEmoji",
     "lytIrAoFinal",
+    "lytLegenda",
     "lytLinhaAtividade",
     "lytLinhaDigitando",
     "lytLinhaGravando",
@@ -1074,11 +1167,14 @@
     "lytNovasMensagens",
     "lytOcultaOutro",
     "lytOcultaPropria",
+    "lytPalco",
     "lytParticipantes",
     "lytPastasOutro",
     "lytPastasPropria",
     "lytPeDaAba",
     "lytPeDaBarra",
+    "lytPecaOutro",
+    "lytPecaPropria",
     "lytPerfil",
     "lytRemoverESalvando",
     "lytRespostaPostagem",
@@ -1144,6 +1240,7 @@
     "pnlChipAtividade",
     "pnlCompartilharPasta",
     "pnlContato",
+    "pnlControles",
     "pnlCor0",
     "pnlCor1",
     "pnlCor2",
@@ -1156,6 +1253,7 @@
     "pnlDiaPasta",
     "pnlDivisorBarra",
     "pnlDivisorCabecalho",
+    "pnlDivisorControles",
     "pnlDivisorLinha",
     "pnlDivisorLista",
     "pnlDivisorMembro",
@@ -1174,12 +1272,19 @@
     "pnlEstadoMensagens",
     "pnlEstadoPasta",
     "pnlEstadoPastas",
+    "pnlFotoOutro",
+    "pnlFotoPropria",
     "pnlHoraEmojiOutro",
     "pnlHoraEmojiPropria",
+    "pnlHoraImagemOutro",
+    "pnlHoraImagemPropria",
     "pnlIconeChamadaOutro",
     "pnlIconeChamadaPropria",
+    "pnlImagemOutro",
+    "pnlImagemPropria",
     "pnlItem",
     "pnlItemPasta",
+    "pnlLegenda",
     "pnlLinha",
     "pnlLinhaAntes",
     "pnlLinhaCandidato",
@@ -1199,6 +1304,8 @@
     "pnlMembros",
     "pnlMensagem",
     "pnlMensagemPasta",
+    "pnlMiniatura",
+    "pnlMolduraMiniatura",
     "pnlNovasPostagem",
     "pnlOcultaOutro",
     "pnlOcultaPropria",

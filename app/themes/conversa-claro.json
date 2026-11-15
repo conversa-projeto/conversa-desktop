@@ -369,6 +369,35 @@
       "padding": [8, 0],
       "hover": { "fill": "primaria/85" },
       "pressed": { "fill": "primaria/70" }
+    },
+    "Button.visualizador": {
+      "fill": "transparent",
+      "text": "sobre_primaria",
+      "border": ["transparent", 0],
+      "radius": 16,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "sobre_primaria/15" },
+      "pressed": { "fill": "sobre_primaria/25" },
+      "disabled": { "opacity": 0.4 }
+    },
+    "Panel.divisor_visualizador": {
+      "fill": "sobre_primaria/20",
+      "border": ["transparent", 0],
+      "radius": 0,
+      "shadow": "none"
+    },
+    "Panel.miniatura_da_galeria": {
+      "fill": "fundo_visualizador_midia",
+      "border": ["transparent", 2],
+      "radius": 6,
+      "shadow": "none"
+    },
+    "Panel.miniatura_atual": {
+      "fill": "fundo_visualizador_midia",
+      "border": ["sobre_primaria", 2],
+      "radius": 6,
+      "shadow": "none"
     }
   }
 }

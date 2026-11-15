@@ -74,6 +74,11 @@
       "name": "frmPastaAberta",
       "file": "forms/pasta_aberta/pasta_aberta.json",
       "auto_create": false
+    },
+    {
+      "name": "frmVisualizador",
+      "file": "forms/visualizador/visualizador.json",
+      "auto_create": false
     }
   ],
   "theme": "themes/conversa-claro.json",

@@ -31,6 +31,7 @@
 
 mod anexos_falsos;
 mod conversa_falsa;
+mod downloads_falsos;
 pub mod fixtures;
 mod registro_capturado;
 mod relogio;
@@ -41,6 +42,7 @@ mod socket_falso;
 
 pub use anexos_falsos::{AnexosFalsos, ObjetoGuardado};
 pub use conversa_falsa::ConversaFalsa;
+pub use downloads_falsos::DownloadsFalsos;
 pub use registro_capturado::RegistroCapturado;
 pub use relogio::RelogioControlado;
 pub use servidor_http::{RequisicaoRecebida, RespostaFalsa, ResumoFnv, ServidorHttpFalso, sincronizacao_vazia};

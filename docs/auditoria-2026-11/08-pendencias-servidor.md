@@ -93,6 +93,7 @@
 | S49 | Onde o desktop descobre a versão nova (FMX S24) | Aberta | Indiferente | Baixa |
 | S50 🆕 | O `PUT /mensagem` sem chave de idempotência | Aberta | Atrapalha (raro) | Baixa |
 | S51 🆕 | O anexo pendente ou que falhou não ganha outra URL de envio | Aberta | Atrapalha | Média |
+| S52 🆕 | O conteúdo da imagem sem o tamanho dela | Aberta | Atrapalha | Baixa |
 
 **Nenhuma pendência fechou por completo desde as listas de origem.** O que andou (detalhes em cada item):
 - `b8ea0c2` (2026-10-09): presença com ativo/ausente/offline e o tipo 63 — resolve a **metade da FMX S18**; e `GET /recursos` — S10 em parte.
@@ -628,6 +629,14 @@ Mantém as decisões D11 e D13 do FMX (`docs/auditoria-2026-10/`, ADR 0001), que
   - o servidor falso dos testes (`AnexosFalsos::renovar_a_url`) já responde como o pedido abaixo, e o cliente sobe pela URL nova sem mudança.
 - **Pedido ao servidor:** no `PUT /anexo` de um identificador com `upload_status` ≠ 1 e sem o objeto no MinIO, devolver `existe: false`, o mesmo `id` e uma URL de envio nova (com o status de volta a 0). No `existe: true`, mandar também o `upload_status` e o `id` como número.
 
+### S52 · O conteúdo da imagem sem o tamanho dela 🆕
+
+- **Origem:** desktop, na 4.7 (2026-11-15; registro `2026-11-15-01`). **Estado:** Aberta em `db5616d`.
+- **Evidência:** o conteúdo da mensagem é só `{ordem, tipo, conteudo}` (`src/esquemas.ts:76`, `incluirMensagem`), e o `conteudo` da imagem é o identificador do anexo. Nem a mensagem nem o `GET /anexo` dizem a largura e a altura da imagem.
+- **Efeito no desktop:** *Atrapalha.* A bolha só sabe o tamanho da imagem depois do download. Até lá, ela fica com 224 × 160 (o `min-w`/`min-h` do web, `MessageContent.vue:117`), e a lista pula quando a imagem chega e a bolha muda de altura. Na conversa aberta no meio do histórico, cada imagem que chega mexe na posição. O web tem o mesmo pulo (o tamanho mínimo até a imagem carregar).
+- **Contorno no cliente:** o tamanho de "carregando" do web; a miniatura gerada no app guarda o tamanho original, e a bolha usa a proporção dele quando volta à tela (sem outro download, pelo cache da 4.5).
+- **Pedido ao servidor:** guardar a largura e a altura da imagem no anexo (o cliente manda no `PUT /anexo`, ou o servidor lê do objeto) e devolvê-las com a mensagem (no conteúdo, ou num campo do anexo que vem junto), para a bolha reservar o espaço antes do download.
+
 ---
 
 ## 4. Achados no cliente web (para o repositório `conversa-web`), revalidados em `1dab7dd`
@@ -654,7 +663,7 @@ Não afetam o servidor; valem uma *issue* no web. O W5 é novo nesta revalidaç�
 | 3 | 🔒 S4 (MediaMTX e `GET /anexo`), S45, S22, S28 (itens 1, 5 e 8), S29, S39, S40 (itens 2 e 3), S36 | Privacidade e segurança: tela compartilhada e chamadas assistíveis, anexos alheios, presença falsa, permissões dribladas, rede interna, tokens e senhas |
 | 4 | S43, S44, S47, S48, S3 | Coerência entre os aparelhos do mesmo usuário, que pesa mais num cliente sempre aberto |
 | 5 | S7, S8, S9, S11, S12, S14, S17, S41, S27, S46, S51 | Robustez para todos os clientes |
-| 6 | S1, S5, S6, S10, S15, S16, S19, S20, S21, S25, S26, S30, S31, S32, S33, S34, S35, S37, S38, S40 (itens 1 e 4), S42, S49 | Higiene e evolução |
+| 6 | S1, S5, S6, S10, S15, S16, S19, S20, S21, S25, S26, S30, S31, S32, S33, S34, S35, S37, S38, S40 (itens 1 e 4), S42, S49, S52 | Higiene e evolução |
 | — | S23, S24 | Só do Android, em espera |
 
 ---
@@ -676,3 +685,4 @@ Não afetam o servidor; valem uma *issue* no web. O W5 é novo nesta revalidaç�
 | 2026-11-08 | `331083b` / `1dab7dd` | Versão inicial para o cliente desktop em Rust + Iron.<br>Juntou o doc 08 do FMX (2026-10-08, servidor `779c8ed`) com o doc 08 do Android (notas até 2026-10-27, servidor `331083b`) numa numeração estável: S1–S42 do Android e o mapa FMX S17–S24 → S43, S18, S44–S49.<br>Revalidação de todas as pendências e de W1–W4, com arquivo:linha. Nenhuma fechou por completo.<br>Achados desta revalidação: o socket não reconfere o token vencido (agrava S2/S13); o `331083b` obriga a mandar `conversa_id: null` ao esconder a janela (S18, S22); `compartilhar_tela` não é conferida no servidor (S28); o web publica enquanto toca (`d244fc8`, agrava S48); o identificador entra no nome do objeto do MinIO (S45); o W2 passou a incluir os resumos; e o W5 é novo |
 | 2026-11-13 | `331083b` / `1dab7dd` | W6 (novo, na 2.16 do desktop): o web manda a presença logo depois do login do socket, e o servidor descarta o 63 que chega enquanto confere o token. Registro `2026-11-13-04` |
 | 2026-11-14 | `331083b` / `1dab7dd` | S51 (nova, na 4.2 do desktop): o anexo pendente ou que falhou não ganha outra URL de envio. W3: o desktop já confirma. Registro `2026-11-14-06` |
+| 2026-11-15 | `db5616d` / — | S52 (nova, na 4.7 do desktop): o conteúdo da imagem sem o tamanho dela. Registro `2026-11-15-01` |

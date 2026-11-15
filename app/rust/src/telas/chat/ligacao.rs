@@ -30,7 +30,6 @@ use conversa_modelo::texto::abre_no_navegador;
 use conversa_modelo::tipo_de_anexo::formatar_tamanho;
 use time::OffsetDateTime;
 
-use super::marcas;
 use super::{
     AnexoNoCampo, AoChegar, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada,
     EstadoDasPostagens, EstadoDoChat, EventoDoChat, LONGE_DO_FIM, LinhaUltimas, Marcador, MensagensDoChat,
@@ -40,6 +39,7 @@ use super::{
     hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
     por_cento_do_envio, respostas_do_cartao,
 };
+use super::{marcas, midia, miniaturas};
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
 use crate::generated::{
@@ -956,6 +956,8 @@ pub(crate) fn preencher_a_bolha(
     let chamada = bolha_de_chamada(mensagem);
     let tipo = classificar_mensagem(mensagem);
     let emoji = tipo == TipoExibicao::Emoji;
+    // A imagem sozinha tem a bolha dela (4.7).
+    let imagem = tipo == TipoExibicao::Imagem;
     // Só a bolha do tipo e do lado da mensagem fica à mostra (o cartão da postagem também sai).
     let (propria, outra) = if chamada.is_some() {
         (c.pnlChamadaPropria.id, c.pnlChamadaOutro.id)
@@ -963,6 +965,8 @@ pub(crate) fn preencher_a_bolha(
         (c.pnlOcultaPropria.id, c.pnlOcultaOutro.id)
     } else if emoji {
         (c.pnlEmojiPropria.id, c.pnlEmojiOutro.id)
+    } else if imagem {
+        (c.pnlImagemPropria.id, c.pnlImagemOutro.id)
     } else {
         (c.pnlBolhaPropria.id, c.pnlBolhaOutro.id)
     };
@@ -1047,6 +1051,14 @@ pub(crate) fn preencher_a_bolha(
             return;
         };
         preencher_o_emoji(ui, &pecas, mensagem, &hora)
+    } else if imagem {
+        // A bolha da imagem tem a largura da imagem com a moldura (4.7).
+        let Some(largura) = miniaturas::preencher_a_imagem_sozinha(ui, c, indice, mensagem, minha, &hora, maxima)
+        else {
+            return;
+        };
+        limites = (largura, largura);
+        0.0
     } else {
         let (modelo, modelo_da_hora) = if minha {
             (c.mdTextoPropria.id, c.lblHoraPropria.id)
@@ -1056,7 +1068,19 @@ pub(crate) fn preencher_a_bolha(
         let (Some(id), Some(hora_id)) = (parte(ui, modelo), parte(ui, modelo_da_hora)) else {
             return;
         };
-        let conteudo = preencher_o_texto(ui, Markdown { id }, &partes_da_bolha(mensagem));
+        // As imagens vão depois do texto (4.7); sem texto, o `Markdown` sai da bolha.
+        let (partes, pecas) = midia::bolha_com_midia(mensagem);
+        let texto = Markdown { id };
+        texto.set_visible(ui, !partes.is_empty());
+        let conteudo = if partes.is_empty() {
+            texto.set_text(ui, String::new());
+            0.0
+        } else {
+            preencher_o_texto(ui, texto, &partes)
+        };
+        let conteudo = conteudo.max(miniaturas::preencher_as_pecas(
+            ui, c, indice, mensagem, minha, &pecas, cabe,
+        ));
         // O texto curto (uma linha, até 60) leva a hora ao lado (W `BolhaTextoCurto`, K `TextoCurto`).
         let curta = tipo == TipoExibicao::TextoCurto;
         por_a_hora(ui, Label { id: hora_id }, &hora, conteudo, curta, cabe)
@@ -1306,7 +1330,7 @@ fn texto_do_detalhe(detalhe: &DetalheDaChamada) -> String {
 /// com o padding do texto.
 /// Os modelos das bolhas da linha, de todos os tipos e dos dois lados: a de texto, a só de
 /// emojis, a oculta e a de chamada. A bolha mostra só a sua; o cartão da postagem esconde todas.
-fn bolhas_da_linha(c: &FrmChatComponents) -> [ComponentId; 8] {
+fn bolhas_da_linha(c: &FrmChatComponents) -> [ComponentId; 10] {
     [
         c.pnlBolhaOutro.id,
         c.pnlBolhaPropria.id,
@@ -1316,6 +1340,8 @@ fn bolhas_da_linha(c: &FrmChatComponents) -> [ComponentId; 8] {
         c.pnlOcultaPropria.id,
         c.pnlChamadaOutro.id,
         c.pnlChamadaPropria.id,
+        c.pnlImagemOutro.id,
+        c.pnlImagemPropria.id,
     ]
 }
 
@@ -1773,7 +1799,12 @@ fn preencher_o_cartao(
 /// as que sobram ficam escondidas, para a próxima postagem que passar pela linha. A linha da
 /// resposta é desenhada no form (`lytRespostaPostagem`); o código só faz as cópias, porque a
 /// quantidade muda de uma postagem para outra e o modelo da `VirtualList` é um só.
-fn copias_das_respostas(ui: &mut Ui, lugar: ComponentId, modelo: ComponentId, quantas: usize) -> Vec<ComponentId> {
+pub(crate) fn copias_das_respostas(
+    ui: &mut Ui,
+    lugar: ComponentId,
+    modelo: ComponentId,
+    quantas: usize,
+) -> Vec<ComponentId> {
     let mut copias: Vec<ComponentId> = ui.children(lugar).iter().copied().filter(|&f| f != modelo).collect();
     while copias.len() < quantas {
         match ui.clone_component(modelo, Some(lugar)) {
@@ -1794,7 +1825,12 @@ fn copias_das_respostas(ui: &mut Ui, lugar: ComponentId, modelo: ComponentId, qu
 /// Em `copia`, uma cópia de `modelo` (`Ui::clone_component`), a peça que corresponde a `peca` do
 /// modelo: o mesmo caminho pelos índices dos filhos (a cópia guarda a ordem deles), como o
 /// `VirtualList::part` faz nas linhas da lista. Sem procurar pelo nome em texto.
-fn peca_da_copia(ui: &Ui, modelo: ComponentId, peca: ComponentId, copia: ComponentId) -> Option<ComponentId> {
+pub(crate) fn peca_da_copia(
+    ui: &Ui,
+    modelo: ComponentId,
+    peca: ComponentId,
+    copia: ComponentId,
+) -> Option<ComponentId> {
     let mut caminho = Vec::new();
     let mut atual = peca;
     while atual != modelo {

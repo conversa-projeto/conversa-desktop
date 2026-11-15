@@ -68,6 +68,8 @@
 
 pub mod ligacao;
 pub mod marcas;
+pub mod midia;
+pub mod miniaturas;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};

@@ -52,3 +52,4 @@ include!("components/forms/dados_do_grupo_dados_do_grupo.rs");
 include!("components/forms/pastas_pastas.rs");
 include!("components/forms/chat_chat.rs");
 include!("components/forms/pasta_aberta_pasta_aberta.rs");
+include!("components/forms/visualizador_visualizador.rs");

@@ -1,0 +1,368 @@
+//! As imagens nas bolhas do chat (4.7, FC-404, ANX-04; W `BolhaImagem.vue` e o
+//! `MessageContent.vue`; K `Anexos.kt`): as miniaturas, guardadas no `Ui`, e as peças das bolhas
+//! (as regras estão no [`super::midia`]).
+//!
+//! - **A miniatura** sai do arquivo do cache (o download da 4.5, pelo identificador validado) ou
+//!   do arquivo do computador (a minha otimista, `local:`), preparada fora da tela
+//!   ([`conversa_dados::preparar_a_imagem`], no `spawn_blocking`). Fica na memória pela chave da
+//!   origem, as [`MINIATURAS_GUARDADAS`] mais recentes; a que sai é lida de novo do cache quando
+//!   a bolha volta. A `Image` do Aylis é a mesma enquanto a miniatura fica (o canvas a guarda
+//!   decodificada pelo id dela).
+//! - **Quando chega**, as linhas das mensagens com aquela imagem são medidas de novo (a bolha
+//!   passa do tamanho de "carregando" ao da imagem) e, as que estão à vista, preenchidas de novo;
+//!   a galeria do visualizador aberto também.
+//! - **A que não abre** (o download que falhou, o arquivo que não é imagem) fica com o ícone da
+//!   imagem quebrada, até o chat abrir de novo.
+
+use std::collections::{HashMap, VecDeque};
+use std::rc::Rc;
+
+use aylis::controls::{ImageView, VirtualList};
+use aylis::core::Image;
+use aylis::prelude::*;
+use conversa_dados::{ImagemPronta, LADO_DA_MINIATURA_DA_BOLHA, preparar_a_imagem};
+use conversa_modelo::mensagem::Mensagem;
+
+use super::ligacao::{self, copias_das_respostas, peca_da_copia};
+use super::midia::{
+    OrigemDoAnexo, PecaDaBolha, galeria_da_conversa, imagem_sozinha, posicao_na_galeria, tamanho_na_bolha,
+};
+use crate::generated::{FrmChat, FrmChatComponents, Icon, Label, Layout, Panel};
+use crate::telas::{self, visualizador};
+
+/// Quantas miniaturas ficam na memória.
+pub const MINIATURAS_GUARDADAS: usize = 96;
+/// O ícone da imagem que ainda não chegou.
+const ICONE_CARREGANDO: &str = "material:image";
+/// O ícone da imagem que não abriu.
+const ICONE_QUEBRADA: &str = "material:broken_image";
+
+/// Uma miniatura: carregando, pronta (a imagem e o tamanho original) ou a que não abriu.
+#[derive(Debug, Clone)]
+pub enum Miniatura {
+    Carregando,
+    Pronta { imagem: Image, original: (u32, u32) },
+    Falhou,
+}
+
+impl Miniatura {
+    /// O tamanho original, se está pronta.
+    pub fn original(&self) -> Option<(u32, u32)> {
+        match self {
+            Miniatura::Pronta { original, .. } => Some(*original),
+            _ => None,
+        }
+    }
+
+    fn imagem(&self) -> Option<Image> {
+        match self {
+            Miniatura::Pronta { imagem, .. } => Some(imagem.clone()),
+            _ => None,
+        }
+    }
+}
+
+/// As miniaturas na memória, pela chave da origem ([`OrigemDoAnexo::chave`]), com a ordem de uso.
+#[derive(Default)]
+pub struct Miniaturas {
+    itens: HashMap<String, Miniatura>,
+    uso: VecDeque<String>,
+}
+
+impl Miniaturas {
+    fn guardar(&mut self, chave: String, miniatura: Miniatura) {
+        self.uso.retain(|c| *c != chave);
+        self.uso.push_back(chave.clone());
+        self.itens.insert(chave, miniatura);
+        while self.uso.len() > MINIATURAS_GUARDADAS {
+            if let Some(velha) = self.uso.pop_front() {
+                self.itens.remove(&velha);
+            }
+        }
+    }
+
+    /// Quantas estão na memória (as carregando inclusive).
+    pub fn quantas(&self) -> usize {
+        self.itens.len()
+    }
+}
+
+/// A miniatura de `origem`: a que já está na memória ou, sem ela, "carregando", com o pedido feito
+/// agora (a resposta volta pelo [`miniatura_chegou`]).
+pub fn miniatura(ui: &mut Ui, origem: &OrigemDoAnexo) -> Miniatura {
+    let chave = origem.chave();
+    if let Some(m) = ui.extension::<Miniaturas>().itens.get(&chave) {
+        return m.clone();
+    }
+    ui.extension::<Miniaturas>()
+        .guardar(chave.clone(), Miniatura::Carregando);
+    carregar(ui, origem.clone(), LADO_DA_MINIATURA_DA_BOLHA, move |ui, pronta| {
+        let miniatura = match pronta {
+            Some(pronta) => Miniatura::Pronta {
+                original: (pronta.largura_original, pronta.altura_original),
+                imagem: Image::encoded(pronta.bytes),
+            },
+            None => Miniatura::Falhou,
+        };
+        ui.extension::<Miniaturas>().guardar(chave.clone(), miniatura);
+        miniatura_chegou(ui, &chave);
+    });
+    Miniatura::Carregando
+}
+
+/// A miniatura de `origem` se já está na memória (sem pedir).
+pub fn miniatura_guardada(ui: &Ui, origem: &OrigemDoAnexo) -> Option<Miniatura> {
+    ui.extension_ref::<Miniaturas>()?.itens.get(&origem.chave()).cloned()
+}
+
+/// Prepara a imagem de `origem` com até `lado` pixels fora da tela: o download pelo cache (o
+/// identificador) ou o arquivo do computador; `ao_chegar` recebe a imagem (ou `None`, se não abriu)
+/// na thread da tela. Sem o núcleo (o form sem o app), `None` na hora.
+pub fn carregar(
+    ui: &mut Ui,
+    origem: OrigemDoAnexo,
+    lado: u32,
+    ao_chegar: impl FnOnce(&mut Ui, Option<ImagemPronta>) + Send + 'static,
+) {
+    let Some(nucleo) = telas::nucleo(ui) else {
+        ao_chegar(ui, None);
+        return;
+    };
+    let poster = ui.poster();
+    let rt = nucleo.rt().clone();
+    rt.spawn(async move {
+        let caminho = match origem {
+            OrigemDoAnexo::Servidor(identificador) => nucleo.downloads().baixar(&identificador).await.ok(),
+            OrigemDoAnexo::Local(caminho) => Some(caminho),
+        };
+        let pronta = match caminho {
+            Some(caminho) => tokio::task::spawn_blocking(move || preparar_a_imagem(&caminho, lado))
+                .await
+                .ok()
+                .and_then(|preparada| match preparada {
+                    Ok(pronta) => Some(pronta),
+                    Err(erro) => {
+                        tracing::info!(%erro, "a imagem do anexo não abriu");
+                        None
+                    }
+                }),
+            None => None,
+        };
+        poster.post(move |ui| ao_chegar(ui, pronta));
+    });
+}
+
+/// A miniatura `chave` chegou: as linhas do chat aberto com ela são medidas de novo e, as à vista,
+/// preenchidas de novo; a galeria do visualizador aberto também.
+pub fn miniatura_chegou(ui: &mut Ui, chave: &str) {
+    visualizador::ligacao::miniatura_chegou(ui, chave);
+    let Some((c, _)) = ligacao::aberto(ui) else {
+        return;
+    };
+    let chave = chave.to_owned();
+    let saida = Rc::new(std::cell::RefCell::new(None));
+    let guarda = Rc::clone(&saida);
+    ui.with_form::<FrmChat>(c.form.id, move |frm, _| {
+        let linhas: Vec<(usize, Mensagem)> = frm
+            .data
+            .mensagens
+            .iter()
+            .enumerate()
+            .filter(|(_, m)| usa_a_chave(m, &chave))
+            .map(|(i, m)| (i, m.clone()))
+            .collect();
+        *guarda.borrow_mut() = Some((linhas, frm.data.eu, frm.data.reveladas.clone()));
+    });
+    let Some((linhas, eu, reveladas)) = saida.borrow_mut().take() else {
+        return;
+    };
+    let lista = c.lstMensagens.id;
+    for (indice, mensagem) in linhas {
+        if VirtualList::item(ui, lista, indice).is_some() {
+            ligacao::preencher_a_bolha(ui, &c, indice, &mensagem, eu, reveladas.contains(&mensagem.id));
+        }
+        VirtualList::invalidate_sizes(ui, lista, indice, 1);
+    }
+    ui.invalidate();
+}
+
+/// A `mensagem` mostra a imagem da `chave`?
+fn usa_a_chave(mensagem: &Mensagem, chave: &str) -> bool {
+    mensagem
+        .conteudos
+        .iter()
+        .filter_map(|c| super::midia::origem_do_conteudo(mensagem, c))
+        .any(|o| o.chave() == chave)
+}
+
+/// Põe a miniatura de `origem` na `imagem` e o ícone certo no `icone` (escondido com a imagem
+/// pronta). Devolve o tamanho original, se a imagem está pronta.
+fn mostrar_a_miniatura(
+    ui: &mut Ui,
+    imagem: ComponentId,
+    icone: ComponentId,
+    origem: Option<&OrigemDoAnexo>,
+) -> Option<(u32, u32)> {
+    let miniatura = match origem {
+        Some(origem) => miniatura(ui, origem),
+        None => Miniatura::Falhou,
+    };
+    if let Some(view) = ui.get_mut::<ImageView>(imagem) {
+        view.set_picture(miniatura.imagem());
+    }
+    let icone = Icon { id: icone };
+    icone.set_visible(ui, miniatura.imagem().is_none());
+    icone.set_icon(
+        ui,
+        if matches!(miniatura, Miniatura::Falhou) {
+            ICONE_QUEBRADA
+        } else {
+            ICONE_CARREGANDO
+        },
+    );
+    miniatura.original()
+}
+
+/// A bolha de imagem sozinha (`TipoExibicao::Imagem`; W `BolhaImagem.vue`, K `BolhaImagem`) na
+/// linha `indice`: a imagem no tamanho dela ([`tamanho_na_bolha`], até `largura_maxima` com a
+/// moldura), a hora por cima, embaixo à direita, numa pílula escura, e o clique (ou o Enter) que
+/// abre o visualizador nela. Devolve a largura da bolha, ou `None` sem as peças.
+pub(crate) fn preencher_a_imagem_sozinha(
+    ui: &mut Ui,
+    c: &FrmChatComponents,
+    indice: usize,
+    mensagem: &Mensagem,
+    minha: bool,
+    hora: &str,
+    largura_maxima: f32,
+) -> Option<f32> {
+    let lista = c.lstMensagens.id;
+    let parte = |ui: &Ui, modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
+    let modelos = if minha {
+        [
+            c.pnlImagemPropria.id,
+            c.imgImagemPropria.id,
+            c.icoImagemPropria.id,
+            c.pnlHoraImagemPropria.id,
+            c.lblHoraImagemPropria.id,
+        ]
+    } else {
+        [
+            c.pnlImagemOutro.id,
+            c.imgImagemOutro.id,
+            c.icoImagemOutro.id,
+            c.pnlHoraImagemOutro.id,
+            c.lblHoraImagemOutro.id,
+        ]
+    };
+    let [bolha, imagem, icone, pilula, rotulo] = modelos.map(|m| parte(ui, m));
+    let (bolha, imagem, icone, pilula, rotulo) = (bolha?, imagem?, icone?, pilula?, rotulo?);
+    let (ordem, origem) = imagem_sozinha(mensagem)?;
+    let moldura = ligacao::folga_horizontal(ui, bolha);
+    let original = mostrar_a_miniatura(ui, imagem, icone, origem.as_ref());
+    let (largura, altura) = tamanho_na_bolha(original, largura_maxima - moldura);
+    let bolha_panel = Panel { id: bolha };
+    bolha_panel.set_height(ui, f64::from(altura + moldura));
+    let rotulo = Label { id: rotulo };
+    rotulo.set_text(ui, hora);
+    let pilula_largura = ligacao::largura_do_rotulo(ui, rotulo) + ligacao::folga_horizontal(ui, pilula) + 2.0;
+    Panel { id: pilula }.set_width(ui, f64::from(pilula_largura.ceil()));
+    ligar_a_abertura(ui, c.form.id, bolha, mensagem.id, ordem);
+    Some(largura + moldura)
+}
+
+/// As imagens da bolha padrão, depois do texto, na linha `indice` (uma cópia do modelo por peça;
+/// as que sobram ficam escondidas para a próxima mensagem da linha). Devolve a largura da mais
+/// larga (0 sem peças).
+pub(crate) fn preencher_as_pecas(
+    ui: &mut Ui,
+    c: &FrmChatComponents,
+    indice: usize,
+    mensagem: &Mensagem,
+    minha: bool,
+    pecas: &[PecaDaBolha],
+    largura_maxima: f32,
+) -> f32 {
+    let lista = c.lstMensagens.id;
+    let parte = |ui: &Ui, modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
+    let modelos = if minha {
+        [
+            c.lytAnexosPropria.id,
+            c.lytPecaPropria.id,
+            c.pnlFotoPropria.id,
+            c.imgFotoPropria.id,
+            c.icoFotoPropria.id,
+        ]
+    } else {
+        [
+            c.lytAnexosOutro.id,
+            c.lytPecaOutro.id,
+            c.pnlFotoOutro.id,
+            c.imgFotoOutro.id,
+            c.icoFotoOutro.id,
+        ]
+    };
+    let [Some(lugar), Some(modelo), Some(foto), Some(imagem), Some(icone)] = modelos.map(|m| parte(ui, m)) else {
+        return 0.0;
+    };
+    Layout { id: lugar }.set_visible(ui, !pecas.is_empty());
+    let copias = copias_das_respostas(ui, lugar, modelo, pecas.len());
+    let mut mais_larga = 0.0_f32;
+    for (copia, peca) in copias.into_iter().zip(pecas) {
+        let PecaDaBolha::Imagem { ordem, origem } = peca;
+        let (Some(foto), Some(imagem), Some(icone)) = (
+            peca_da_copia(ui, modelo, foto, copia),
+            peca_da_copia(ui, modelo, imagem, copia),
+            peca_da_copia(ui, modelo, icone, copia),
+        ) else {
+            continue;
+        };
+        let original = mostrar_a_miniatura(ui, imagem, icone, origem.as_ref());
+        let (largura, altura) = tamanho_na_bolha(original, largura_maxima);
+        let painel = Panel { id: foto };
+        painel.set_width(ui, f64::from(largura));
+        painel.set_height(ui, f64::from(altura));
+        ligar_a_abertura(ui, c.form.id, foto, mensagem.id, *ordem);
+        mais_larga = mais_larga.max(largura);
+    }
+    mais_larga
+}
+
+/// O clique e o Enter (ou o Espaço) em `painel` abrem o visualizador na imagem `ordem` da
+/// mensagem `mensagem_id` (trocam a cada preenchimento: a linha passa a outra mensagem).
+fn ligar_a_abertura(ui: &mut Ui, form: ComponentId, painel: ComponentId, mensagem_id: i64, ordem: i32) {
+    ui.on(painel, "on_click", move |ui, _, _| {
+        abrir_a_imagem(ui, form, mensagem_id, ordem);
+    });
+    ui.on(painel, "on_key_down", move |ui, _, args| {
+        let EventArgs::Key(tecla) = args else {
+            return;
+        };
+        if matches!(tecla.key, Key::Enter | Key::Space) && !tecla.repeat {
+            ui.reply("handled", true);
+            abrir_a_imagem(ui, form, mensagem_id, ordem);
+        }
+    });
+}
+
+/// Abre o visualizador na imagem `ordem` da mensagem `mensagem_id`, com a galeria da conversa
+/// (as imagens das mensagens carregadas, sem as ocultas). Depois do handler: o visualizador fica
+/// por cima da janela.
+pub(crate) fn abrir_a_imagem(ui: &mut Ui, form: ComponentId, mensagem_id: i64, ordem: i32) {
+    let saida = Rc::new(std::cell::RefCell::new(None));
+    let guarda = Rc::clone(&saida);
+    ui.with_form::<FrmChat>(form, move |frm, _| {
+        *guarda.borrow_mut() = Some(galeria_da_conversa(&frm.data.mensagens));
+    });
+    let Some(galeria) = saida.borrow_mut().take() else {
+        return;
+    };
+    let Some(posicao) = posicao_na_galeria(&galeria, mensagem_id, ordem) else {
+        return;
+    };
+    ui.poster().post(move |ui| {
+        if let Err(erro) = visualizador::ligacao::abrir(ui, galeria, posicao) {
+            tracing::warn!(%erro, "o visualizador não abriu");
+        }
+    });
+}
