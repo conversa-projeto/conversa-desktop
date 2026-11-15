@@ -41,7 +41,7 @@ use super::{
     hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
     por_cento_do_envio, respostas_do_cartao,
 };
-use super::{audio, barra_de_gravacao, marcas, midia, miniaturas, soltar, transcricao};
+use super::{acoes, audio, barra_de_gravacao, marcas, midia, miniaturas, soltar, transcricao};
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
 use crate::generated::{
@@ -129,6 +129,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     c.form.set_align(ui, "client");
     // O `tmrAudio` acompanha o player (4.8).
     audio::ligar(ui, &c);
+    // Os menus da mensagem (7.2).
+    acoes::ligar(ui, &c);
     let painel = match soltar::por_o_chat_embaixo(ui, c.form.id)
         .and_then(|()| por_o_avatar(ui, &c))
         .and_then(|()| PainelDeEstado::embutir(ui, c.pnlEstadoMensagens.id))
@@ -932,6 +934,8 @@ pub(crate) fn preencher_a_linha(
     ) else {
         return;
     };
+    // O botão de ações volta depois, na linha sob o mouse (7.2).
+    acoes::preencher(ui, c, indice);
     let ultimas = estado.ultimas == Some(mensagem.id);
     if classificar_mensagem(mensagem) == TipoExibicao::Postagem {
         // O cartão diz de quem é a postagem (W `BolhaPostagem.vue`): o nome não vai acima dele.
@@ -1159,6 +1163,9 @@ pub(crate) fn preencher_a_bolha(
         outro.set_text(ui, String::new());
         let texto = Markdown { id: usado };
         texto.set_visible(ui, !partes.is_empty());
+        // O Shift+F10 no texto (com o foco do clique nele) abre o menu da mensagem (7.2).
+        acoes::ligar_o_teclado(ui, c.form.id, id);
+        acoes::ligar_o_teclado(ui, c.form.id, id_antes);
         let conteudo = if partes.is_empty() {
             texto.set_text(ui, String::new());
             0.0
@@ -1422,7 +1429,7 @@ fn texto_do_detalhe(detalhe: &DetalheDaChamada) -> String {
 /// com o padding do texto.
 /// Os modelos das bolhas da linha, de todos os tipos e dos dois lados: a de texto, a só de
 /// emojis, a oculta e a de chamada. A bolha mostra só a sua; o cartão da postagem esconde todas.
-fn bolhas_da_linha(c: &FrmChatComponents) -> [ComponentId; 10] {
+pub(crate) fn bolhas_da_linha(c: &FrmChatComponents) -> [ComponentId; 10] {
     [
         c.pnlBolhaOutro.id,
         c.pnlBolhaPropria.id,

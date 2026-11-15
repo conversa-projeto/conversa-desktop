@@ -515,6 +515,10 @@ fn ligar_a_abertura(
         let EventArgs::Key(tecla) = args else {
             return;
         };
+        // O Shift+F10 abre o menu da mensagem (7.2).
+        if super::acoes::tecla_do_menu(ui, form, painel, tecla) {
+            return;
+        }
         if matches!(tecla.key, Key::Enter | Key::Space) && !tecla.repeat {
             ui.reply("handled", true);
             abrir_ou_liberar(ui, form, mensagem_id, ordem, origem.as_ref());

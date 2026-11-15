@@ -66,6 +66,7 @@
 //!
 //! O que mexe nos componentes do form está no [`ligacao`].
 
+pub mod acoes;
 pub mod audio;
 pub mod colar;
 pub mod ligacao;
@@ -215,6 +216,8 @@ pub struct EstadoDoChat {
     /// A foto pode ir (a permissão `imagem`, 4.24): o "Câmera" do "+" aparece, com alguma câmera
     /// ligada. O vídeo da câmera não existe ainda (IR-57): a `video` sozinha não basta.
     pub pode_fotografar: bool,
+    /// As permissões das ações do menu da mensagem (7.2; W `auth.pode`).
+    pub acoes: acoes::PermissoesDasAcoes,
 }
 
 /// Um arquivo escolhido para a próxima mensagem (4.3, FC-401, ANX-01; K `FilaAnexos`): a faixa
@@ -2006,6 +2009,11 @@ async fn juntar(
             pode_anexar: permissoes.algum_anexo(),
             pode_gravar: permissoes.pode(codigo::AUDIO),
             pode_fotografar: permissoes.pode(codigo::IMAGEM),
+            acoes: acoes::PermissoesDasAcoes {
+                reagir: permissoes.pode(codigo::REAGIR),
+                responder: permissoes.pode(codigo::RESPONDER),
+                ocultar: permissoes.pode(codigo::OCULTAR),
+            },
         });
         let mudou = tokio::select! {
             r = f.conversas.changed() => r,

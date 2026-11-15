@@ -27,6 +27,7 @@ pub mod pasta;
 pub mod permissoes;
 pub mod presenca;
 pub mod protegido;
+pub mod reacoes;
 mod relogio;
 pub mod resumo;
 pub mod sessao;

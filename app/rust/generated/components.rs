@@ -17,6 +17,7 @@ include!("components/classes/DocViewer.rs");
 include!("components/classes/Edit.rs");
 include!("components/classes/EmojiPicker.rs");
 include!("components/classes/EmptyState.rs");
+include!("components/classes/EventInterceptor.rs");
 include!("components/classes/FileDropZone.rs");
 include!("components/classes/FloatAnimation.rs");
 include!("components/classes/FlowLayout.rs");

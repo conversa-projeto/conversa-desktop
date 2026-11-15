@@ -2455,6 +2455,24 @@
                         "hit_test": false
                       }
                     ]
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnAcoesMensagem",
+                    "text": "",
+                    "hint": "Ações da mensagem",
+                    "left": 0,
+                    "top": 0,
+                    "width": 24,
+                    "height": 24,
+                    "align": "none",
+                    "icon": "material:keyboard_arrow_down",
+                    "icon_size": 20,
+                    "style": "acoes_da_mensagem",
+                    "can_focus": false,
+                    "tab_stop": false,
+                    "visible": false,
+                    "on_click": "btnAcoesMensagem_click"
                   }
                 ]
               }
@@ -3100,6 +3118,293 @@
             "on_click": "mniSelecionarTudo_click"
           }
         ]
+      },
+      {
+        "class": "Popover",
+        "name": "popAcoesMensagem",
+        "width": 168,
+        "height": 150,
+        "placement": "bottom",
+        "gap": 4,
+        "padding": [0, 4, 0, 4],
+        "accessible_name": "Ações da mensagem",
+        "children": [
+          {
+            "class": "FlowLayout",
+            "name": "lytEmojisDoMenu",
+            "height": 78,
+            "align": "top",
+            "padding": [8, 6, 8, 6],
+            "gap": 2,
+            "line_gap": 2,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnEmojiMenu0",
+                "text": "👍",
+                "hint": "Joinha",
+                "width": 32,
+                "height": 32,
+                "font_size": 16,
+                "style": "emoji_do_menu",
+                "checkable": true
+              },
+              {
+                "class": "Button",
+                "name": "btnEmojiMenu1",
+                "text": "❤️",
+                "hint": "Coração",
+                "width": 32,
+                "height": 32,
+                "font_size": 16,
+                "style": "emoji_do_menu",
+                "checkable": true
+              },
+              {
+                "class": "Button",
+                "name": "btnEmojiMenu2",
+                "text": "😂",
+                "hint": "Chorando de rir",
+                "width": 32,
+                "height": 32,
+                "font_size": 16,
+                "style": "emoji_do_menu",
+                "checkable": true
+              },
+              {
+                "class": "Button",
+                "name": "btnEmojiMenu3",
+                "text": "😮",
+                "hint": "Surpreso",
+                "width": 32,
+                "height": 32,
+                "font_size": 16,
+                "style": "emoji_do_menu",
+                "checkable": true
+              },
+              {
+                "class": "Button",
+                "name": "btnEmojiMenu4",
+                "text": "😢",
+                "hint": "Chorando",
+                "width": 32,
+                "height": 32,
+                "font_size": 16,
+                "style": "emoji_do_menu",
+                "checkable": true
+              },
+              {
+                "class": "Button",
+                "name": "btnEmojiMenu5",
+                "text": "👏",
+                "hint": "Palmas",
+                "width": 32,
+                "height": 32,
+                "font_size": 16,
+                "style": "emoji_do_menu",
+                "checkable": true
+              },
+              {
+                "class": "Button",
+                "name": "btnEmojiMenu6",
+                "text": "🔥",
+                "hint": "Fogo",
+                "width": 32,
+                "height": 32,
+                "font_size": 16,
+                "style": "emoji_do_menu",
+                "checkable": true
+              },
+              {
+                "class": "Button",
+                "name": "btnMaisEmojisMenu",
+                "text": "",
+                "hint": "Mais emojis",
+                "width": 32,
+                "height": 32,
+                "icon": "emoji",
+                "icon_size": 20,
+                "style": "mais_emojis"
+              }
+            ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlDivisorEmojisDoMenu",
+            "height": 1,
+            "align": "top",
+            "fill": "divisor",
+            "stroke_width": 0,
+            "radius": 0,
+            "hit_test": false
+          },
+          {
+            "class": "Button",
+            "name": "btnResponderMensagem",
+            "text": "Responder",
+            "height": 32,
+            "align": "top",
+            "h_align": "leading",
+            "icon": "material:reply",
+            "icon_size": 16,
+            "style": "item_menu"
+          },
+          {
+            "class": "Panel",
+            "name": "pnlDivisorOcultar",
+            "height": 1,
+            "align": "top",
+            "fill": "divisor",
+            "stroke_width": 0,
+            "radius": 0,
+            "hit_test": false
+          },
+          {
+            "class": "Button",
+            "name": "btnOcultarMensagem",
+            "text": "Ocultar",
+            "height": 32,
+            "align": "top",
+            "h_align": "leading",
+            "icon": "eye-off",
+            "icon_size": 16,
+            "style": "item_menu_perigo"
+          }
+        ]
+      },
+      {
+        "class": "Popover",
+        "name": "popReacoesRapidas",
+        "width": 312,
+        "height": 46,
+        "placement": "top",
+        "gap": 8,
+        "radius": 23,
+        "padding": [5, 5, 5, 5],
+        "accessible_name": "Reagir",
+        "children": [
+          {
+            "class": "FlowLayout",
+            "name": "lytReacoesRapidas",
+            "align": "client",
+            "gap": 2,
+            "line_gap": 0,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnReacaoRapida0",
+                "text": "👍",
+                "hint": "Joinha",
+                "width": 36,
+                "height": 36,
+                "font_size": 18,
+                "style": "emoji_do_menu",
+                "checkable": true
+              },
+              {
+                "class": "Button",
+                "name": "btnReacaoRapida1",
+                "text": "❤️",
+                "hint": "Coração",
+                "width": 36,
+                "height": 36,
+                "font_size": 18,
+                "style": "emoji_do_menu",
+                "checkable": true
+              },
+              {
+                "class": "Button",
+                "name": "btnReacaoRapida2",
+                "text": "😂",
+                "hint": "Chorando de rir",
+                "width": 36,
+                "height": 36,
+                "font_size": 18,
+                "style": "emoji_do_menu",
+                "checkable": true
+              },
+              {
+                "class": "Button",
+                "name": "btnReacaoRapida3",
+                "text": "😮",
+                "hint": "Surpreso",
+                "width": 36,
+                "height": 36,
+                "font_size": 18,
+                "style": "emoji_do_menu",
+                "checkable": true
+              },
+              {
+                "class": "Button",
+                "name": "btnReacaoRapida4",
+                "text": "😢",
+                "hint": "Chorando",
+                "width": 36,
+                "height": 36,
+                "font_size": 18,
+                "style": "emoji_do_menu",
+                "checkable": true
+              },
+              {
+                "class": "Button",
+                "name": "btnReacaoRapida5",
+                "text": "👏",
+                "hint": "Palmas",
+                "width": 36,
+                "height": 36,
+                "font_size": 18,
+                "style": "emoji_do_menu",
+                "checkable": true
+              },
+              {
+                "class": "Button",
+                "name": "btnReacaoRapida6",
+                "text": "🔥",
+                "hint": "Fogo",
+                "width": 36,
+                "height": 36,
+                "font_size": 18,
+                "style": "emoji_do_menu",
+                "checkable": true
+              },
+              {
+                "class": "Button",
+                "name": "btnMaisEmojisRapidos",
+                "text": "",
+                "hint": "Mais emojis",
+                "width": 36,
+                "height": 36,
+                "icon": "emoji",
+                "icon_size": 20,
+                "style": "mais_emojis"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Popover",
+        "name": "popMaisEmojis",
+        "width": 320,
+        "height": 310,
+        "placement": "bottom",
+        "gap": 4,
+        "padding": [0, 0, 0, 0],
+        "accessible_name": "Mais emojis",
+        "children": [
+          {
+            "class": "EmojiPicker",
+            "name": "pkrReacao",
+            "align": "client"
+          }
+        ]
+      },
+      {
+        "class": "EventInterceptor",
+        "name": "itcMensagens",
+        "scope": "application",
+        "events": "on_pointer_up;on_pointer_enter;on_pointer_leave",
+        "on_intercept": "itcMensagens_intercept"
       }
     ]
   }

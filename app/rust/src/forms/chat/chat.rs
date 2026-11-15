@@ -13,6 +13,7 @@ use std::collections::HashSet;
 use conversa_dados::{ListaDeMensagens, ProgressoDosEnvios};
 
 use crate::generated::FrmChat;
+use crate::telas::chat::acoes;
 use crate::telas::chat::barra_de_gravacao;
 use crate::telas::chat::colar;
 use crate::telas::chat::ligacao::{self, Tela};
@@ -156,6 +157,12 @@ impl FrmChat {
     /// botões de rolagem acompanham (3.15). A `VirtualList` não avisa a rolagem (IR-38).
     pub fn lstMensagens_wheel(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         ligacao::agendar_a_olhada(ui, self.form.id);
+        // A rolagem fecha o menu da mensagem (7.2; W `onScrollContainer`).
+        if let Some(c) = FrmChat::components_of(ui, self.form.id)
+            && acoes::algum_aberto(ui, &c)
+        {
+            acoes::fechar_sem_acao(ui, &c);
+        }
     }
 
     /// A lista chegou perto do topo: as mensagens anteriores.
@@ -362,6 +369,32 @@ impl FrmChat {
     /// Soltou o "Gravar áudio" (4.9): a regra dos 300 ms (segurou, envia; o clique curto trava).
     pub fn btnGravar_pointer_up(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         barra_de_gravacao::soltou(ui);
+    }
+
+    /// O que o `EventInterceptor` viu nas peças da lista de mensagens (7.2): o botão do mouse que
+    /// soltou (o direito abre o menu da mensagem) e o mouse que entrou ou saiu de uma peça (o botão
+    /// de ações vai para a linha sob ele). Só olha: o evento segue para o handler dele. Ele vê o
+    /// app inteiro (o de escopo `form` não vê as linhas da lista: IR-72), e o resto fica de fora.
+    pub fn itcMensagens_intercept(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        let EventArgs::Intercept(visto) = args else {
+            return;
+        };
+        let Some(peca) = visto.sender else {
+            return;
+        };
+        if !acoes::na_lista(ui, self.form.id, peca) {
+            return;
+        }
+        match (visto.event.as_str(), &visto.args) {
+            ("on_pointer_up", EventArgs::Pointer(evento)) => acoes::soltou_o_botao(ui, self, peca, evento),
+            ("on_pointer_enter" | "on_pointer_leave", _) => acoes::agendar_o_botao(ui, self.form.id),
+            _ => {}
+        }
+    }
+
+    /// O botão de ações (a seta) de uma linha (7.2): abre o menu da mensagem dela, ou fecha.
+    pub fn btnAcoesMensagem_click(&mut self, ui: &mut Ui, sender: ComponentId, _args: &EventArgs) {
+        acoes::clicou_no_botao(ui, self, sender);
     }
 }
 

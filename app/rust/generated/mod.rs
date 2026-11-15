@@ -549,6 +549,10 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmChat::mdTextoPropria_link),
     );
     ui.register_handler(
+        "frmChat.btnAcoesMensagem_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnAcoesMensagem_click),
+    );
+    ui.register_handler(
         "frmChat.btnAnteriores_click",
         aylis::prelude::instances::form_handler(FrmChat::btnAnteriores_click),
     );
@@ -623,6 +627,10 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmChat.mniSelecionarTudo_click",
         aylis::prelude::instances::form_handler(FrmChat::mniSelecionarTudo_click),
+    );
+    ui.register_handler(
+        "frmChat.itcMensagens_intercept",
+        aylis::prelude::instances::form_handler(FrmChat::itcMensagens_intercept),
     );
     ui.register_form_class("frmPastaAberta", FrmPastaAberta::bind);
     ui.register_handler(

@@ -571,6 +571,37 @@
       "padding": [0, 0],
       "hover": { "fill": "danger_soft" },
       "pressed": { "fill": "danger_soft" }
+    },
+    "Button.acoes_da_mensagem": {
+      "fill": "item_pressionado/60",
+      "text": "texto_secundario",
+      "border": ["transparent", 0],
+      "radius": 12,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado", "text": "texto_titulo" },
+      "pressed": { "fill": "item_pressionado", "text": "texto_titulo" }
+    },
+    "Button.emoji_do_menu": {
+      "fill": "transparent",
+      "text": "texto_primario",
+      "border": ["transparent", 0],
+      "radius": 16,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" },
+      "checked": { "fill": "primaria/20" }
+    },
+    "Button.mais_emojis": {
+      "fill": "transparent",
+      "text": "texto_terciario",
+      "border": ["transparent", 0],
+      "radius": 16,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado", "text": "texto_secundario" },
+      "pressed": { "fill": "item_pressionado", "text": "texto_secundario" }
     }
   }
 }

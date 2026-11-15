@@ -168,7 +168,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 _(nada ainda)_
 
 ## Ações sobre mensagens (etapa 7)
-_(nada ainda)_
+- 2026-11-15 · [Etapa 7.2: o menu de ações da mensagem](2026-11-15-44-menu-de-acoes.md) — o clique direito na bolha e o botão de ações (a seta com o mouse, ao lado da bolha) abrem o menu (`Popover` do form): os sete emojis rápidos com o "Mais emojis" (o `EmojiPicker` do app, contorno da IR-13), o "Responder" e, na minha, o "Ocultar", pelas permissões; o Ctrl + clique direito abre só a barra das reações, centrada no clique; o Shift+F10 no texto ou na imagem (a tecla de menu, IR-36); fecha com o clique fora, o Esc e a roda, um menu por vez; sem menu na chamada, na oculta e na sem id; "Responder no privado", "Encaminhar" e "Copiar" ficam para as linhas deles; IR-72 e IR-73 🆕 (o interceptor do app inteiro e o popover aberto pelo código)
 
 ## Atividades, pesquisa, perfil e configurações (etapa 8)
 _(nada ainda)_

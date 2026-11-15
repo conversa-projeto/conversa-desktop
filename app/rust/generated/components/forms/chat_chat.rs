@@ -220,6 +220,7 @@ pub struct FrmChat {
     pub lytEnvioPropria: Layout,
     pub lblEnvioPropria: Label,
     pub prgEnvioPropria: ProgressBar,
+    pub btnAcoesMensagem: Button,
     pub pnlEstadoMensagens: Panel,
     pub lytAnteriores: Layout,
     pub pnlAnteriores: Panel,
@@ -279,6 +280,33 @@ pub struct FrmChat {
     pub mniColar: MenuItem,
     pub mniSeparadorCampo: MenuItem,
     pub mniSelecionarTudo: MenuItem,
+    pub popAcoesMensagem: Popover,
+    pub lytEmojisDoMenu: FlowLayout,
+    pub btnEmojiMenu0: Button,
+    pub btnEmojiMenu1: Button,
+    pub btnEmojiMenu2: Button,
+    pub btnEmojiMenu3: Button,
+    pub btnEmojiMenu4: Button,
+    pub btnEmojiMenu5: Button,
+    pub btnEmojiMenu6: Button,
+    pub btnMaisEmojisMenu: Button,
+    pub pnlDivisorEmojisDoMenu: Panel,
+    pub btnResponderMensagem: Button,
+    pub pnlDivisorOcultar: Panel,
+    pub btnOcultarMensagem: Button,
+    pub popReacoesRapidas: Popover,
+    pub lytReacoesRapidas: FlowLayout,
+    pub btnReacaoRapida0: Button,
+    pub btnReacaoRapida1: Button,
+    pub btnReacaoRapida2: Button,
+    pub btnReacaoRapida3: Button,
+    pub btnReacaoRapida4: Button,
+    pub btnReacaoRapida5: Button,
+    pub btnReacaoRapida6: Button,
+    pub btnMaisEmojisRapidos: Button,
+    pub popMaisEmojis: Popover,
+    pub pkrReacao: EmojiPicker,
+    pub itcMensagens: EventInterceptor,
     pub data: super::chat_chat::Data,
 }
 
@@ -503,6 +531,7 @@ pub struct FrmChatComponents {
     pub lytEnvioPropria: Layout,
     pub lblEnvioPropria: Label,
     pub prgEnvioPropria: ProgressBar,
+    pub btnAcoesMensagem: Button,
     pub pnlEstadoMensagens: Panel,
     pub lytAnteriores: Layout,
     pub pnlAnteriores: Panel,
@@ -562,6 +591,33 @@ pub struct FrmChatComponents {
     pub mniColar: MenuItem,
     pub mniSeparadorCampo: MenuItem,
     pub mniSelecionarTudo: MenuItem,
+    pub popAcoesMensagem: Popover,
+    pub lytEmojisDoMenu: FlowLayout,
+    pub btnEmojiMenu0: Button,
+    pub btnEmojiMenu1: Button,
+    pub btnEmojiMenu2: Button,
+    pub btnEmojiMenu3: Button,
+    pub btnEmojiMenu4: Button,
+    pub btnEmojiMenu5: Button,
+    pub btnEmojiMenu6: Button,
+    pub btnMaisEmojisMenu: Button,
+    pub pnlDivisorEmojisDoMenu: Panel,
+    pub btnResponderMensagem: Button,
+    pub pnlDivisorOcultar: Panel,
+    pub btnOcultarMensagem: Button,
+    pub popReacoesRapidas: Popover,
+    pub lytReacoesRapidas: FlowLayout,
+    pub btnReacaoRapida0: Button,
+    pub btnReacaoRapida1: Button,
+    pub btnReacaoRapida2: Button,
+    pub btnReacaoRapida3: Button,
+    pub btnReacaoRapida4: Button,
+    pub btnReacaoRapida5: Button,
+    pub btnReacaoRapida6: Button,
+    pub btnMaisEmojisRapidos: Button,
+    pub popMaisEmojis: Popover,
+    pub pkrReacao: EmojiPicker,
+    pub itcMensagens: EventInterceptor,
 }
 
 impl std::ops::Deref for FrmChat {
@@ -794,6 +850,7 @@ impl FrmChat {
             lytEnvioPropria: Layout { id: handles::resolve(ui, root, "lytEnvioPropria", "Layout", &mut problems) },
             lblEnvioPropria: Label { id: handles::resolve(ui, root, "lblEnvioPropria", "Label", &mut problems) },
             prgEnvioPropria: ProgressBar { id: handles::resolve(ui, root, "prgEnvioPropria", "ProgressBar", &mut problems) },
+            btnAcoesMensagem: Button { id: handles::resolve(ui, root, "btnAcoesMensagem", "Button", &mut problems) },
             pnlEstadoMensagens: Panel { id: handles::resolve(ui, root, "pnlEstadoMensagens", "Panel", &mut problems) },
             lytAnteriores: Layout { id: handles::resolve(ui, root, "lytAnteriores", "Layout", &mut problems) },
             pnlAnteriores: Panel { id: handles::resolve(ui, root, "pnlAnteriores", "Panel", &mut problems) },
@@ -853,6 +910,33 @@ impl FrmChat {
             mniColar: MenuItem { id: handles::resolve(ui, root, "mniColar", "MenuItem", &mut problems) },
             mniSeparadorCampo: MenuItem { id: handles::resolve(ui, root, "mniSeparadorCampo", "MenuItem", &mut problems) },
             mniSelecionarTudo: MenuItem { id: handles::resolve(ui, root, "mniSelecionarTudo", "MenuItem", &mut problems) },
+            popAcoesMensagem: Popover { id: handles::resolve(ui, root, "popAcoesMensagem", "Popover", &mut problems) },
+            lytEmojisDoMenu: FlowLayout { id: handles::resolve(ui, root, "lytEmojisDoMenu", "FlowLayout", &mut problems) },
+            btnEmojiMenu0: Button { id: handles::resolve(ui, root, "btnEmojiMenu0", "Button", &mut problems) },
+            btnEmojiMenu1: Button { id: handles::resolve(ui, root, "btnEmojiMenu1", "Button", &mut problems) },
+            btnEmojiMenu2: Button { id: handles::resolve(ui, root, "btnEmojiMenu2", "Button", &mut problems) },
+            btnEmojiMenu3: Button { id: handles::resolve(ui, root, "btnEmojiMenu3", "Button", &mut problems) },
+            btnEmojiMenu4: Button { id: handles::resolve(ui, root, "btnEmojiMenu4", "Button", &mut problems) },
+            btnEmojiMenu5: Button { id: handles::resolve(ui, root, "btnEmojiMenu5", "Button", &mut problems) },
+            btnEmojiMenu6: Button { id: handles::resolve(ui, root, "btnEmojiMenu6", "Button", &mut problems) },
+            btnMaisEmojisMenu: Button { id: handles::resolve(ui, root, "btnMaisEmojisMenu", "Button", &mut problems) },
+            pnlDivisorEmojisDoMenu: Panel { id: handles::resolve(ui, root, "pnlDivisorEmojisDoMenu", "Panel", &mut problems) },
+            btnResponderMensagem: Button { id: handles::resolve(ui, root, "btnResponderMensagem", "Button", &mut problems) },
+            pnlDivisorOcultar: Panel { id: handles::resolve(ui, root, "pnlDivisorOcultar", "Panel", &mut problems) },
+            btnOcultarMensagem: Button { id: handles::resolve(ui, root, "btnOcultarMensagem", "Button", &mut problems) },
+            popReacoesRapidas: Popover { id: handles::resolve(ui, root, "popReacoesRapidas", "Popover", &mut problems) },
+            lytReacoesRapidas: FlowLayout { id: handles::resolve(ui, root, "lytReacoesRapidas", "FlowLayout", &mut problems) },
+            btnReacaoRapida0: Button { id: handles::resolve(ui, root, "btnReacaoRapida0", "Button", &mut problems) },
+            btnReacaoRapida1: Button { id: handles::resolve(ui, root, "btnReacaoRapida1", "Button", &mut problems) },
+            btnReacaoRapida2: Button { id: handles::resolve(ui, root, "btnReacaoRapida2", "Button", &mut problems) },
+            btnReacaoRapida3: Button { id: handles::resolve(ui, root, "btnReacaoRapida3", "Button", &mut problems) },
+            btnReacaoRapida4: Button { id: handles::resolve(ui, root, "btnReacaoRapida4", "Button", &mut problems) },
+            btnReacaoRapida5: Button { id: handles::resolve(ui, root, "btnReacaoRapida5", "Button", &mut problems) },
+            btnReacaoRapida6: Button { id: handles::resolve(ui, root, "btnReacaoRapida6", "Button", &mut problems) },
+            btnMaisEmojisRapidos: Button { id: handles::resolve(ui, root, "btnMaisEmojisRapidos", "Button", &mut problems) },
+            popMaisEmojis: Popover { id: handles::resolve(ui, root, "popMaisEmojis", "Popover", &mut problems) },
+            pkrReacao: EmojiPicker { id: handles::resolve(ui, root, "pkrReacao", "EmojiPicker", &mut problems) },
+            itcMensagens: EventInterceptor { id: handles::resolve(ui, root, "itcMensagens", "EventInterceptor", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -1076,6 +1160,7 @@ impl FrmChat {
             lytEnvioPropria: instance.lytEnvioPropria,
             lblEnvioPropria: instance.lblEnvioPropria,
             prgEnvioPropria: instance.prgEnvioPropria,
+            btnAcoesMensagem: instance.btnAcoesMensagem,
             pnlEstadoMensagens: instance.pnlEstadoMensagens,
             lytAnteriores: instance.lytAnteriores,
             pnlAnteriores: instance.pnlAnteriores,
@@ -1135,6 +1220,33 @@ impl FrmChat {
             mniColar: instance.mniColar,
             mniSeparadorCampo: instance.mniSeparadorCampo,
             mniSelecionarTudo: instance.mniSelecionarTudo,
+            popAcoesMensagem: instance.popAcoesMensagem,
+            lytEmojisDoMenu: instance.lytEmojisDoMenu,
+            btnEmojiMenu0: instance.btnEmojiMenu0,
+            btnEmojiMenu1: instance.btnEmojiMenu1,
+            btnEmojiMenu2: instance.btnEmojiMenu2,
+            btnEmojiMenu3: instance.btnEmojiMenu3,
+            btnEmojiMenu4: instance.btnEmojiMenu4,
+            btnEmojiMenu5: instance.btnEmojiMenu5,
+            btnEmojiMenu6: instance.btnEmojiMenu6,
+            btnMaisEmojisMenu: instance.btnMaisEmojisMenu,
+            pnlDivisorEmojisDoMenu: instance.pnlDivisorEmojisDoMenu,
+            btnResponderMensagem: instance.btnResponderMensagem,
+            pnlDivisorOcultar: instance.pnlDivisorOcultar,
+            btnOcultarMensagem: instance.btnOcultarMensagem,
+            popReacoesRapidas: instance.popReacoesRapidas,
+            lytReacoesRapidas: instance.lytReacoesRapidas,
+            btnReacaoRapida0: instance.btnReacaoRapida0,
+            btnReacaoRapida1: instance.btnReacaoRapida1,
+            btnReacaoRapida2: instance.btnReacaoRapida2,
+            btnReacaoRapida3: instance.btnReacaoRapida3,
+            btnReacaoRapida4: instance.btnReacaoRapida4,
+            btnReacaoRapida5: instance.btnReacaoRapida5,
+            btnReacaoRapida6: instance.btnReacaoRapida6,
+            btnMaisEmojisRapidos: instance.btnMaisEmojisRapidos,
+            popMaisEmojis: instance.popMaisEmojis,
+            pkrReacao: instance.pkrReacao,
+            itcMensagens: instance.itcMensagens,
         }));
         Ok(Box::new(instance))
     }
@@ -1256,6 +1368,7 @@ impl FrmChat {
             "btnAbrirPropria" => Some(self.btnAbrirPropria),
             "btnApagarPropria" => Some(self.btnApagarPropria),
             "btnReenviarPropria" => Some(self.btnReenviarPropria),
+            "btnAcoesMensagem" => Some(self.btnAcoesMensagem),
             "btnAnteriores" => Some(self.btnAnteriores),
             "btnNovasMensagens" => Some(self.btnNovasMensagens),
             "btnIrAoFinal" => Some(self.btnIrAoFinal),
@@ -1264,6 +1377,24 @@ impl FrmChat {
             "btnAnexar" => Some(self.btnAnexar),
             "btnEnviar" => Some(self.btnEnviar),
             "btnGravar" => Some(self.btnGravar),
+            "btnEmojiMenu0" => Some(self.btnEmojiMenu0),
+            "btnEmojiMenu1" => Some(self.btnEmojiMenu1),
+            "btnEmojiMenu2" => Some(self.btnEmojiMenu2),
+            "btnEmojiMenu3" => Some(self.btnEmojiMenu3),
+            "btnEmojiMenu4" => Some(self.btnEmojiMenu4),
+            "btnEmojiMenu5" => Some(self.btnEmojiMenu5),
+            "btnEmojiMenu6" => Some(self.btnEmojiMenu6),
+            "btnMaisEmojisMenu" => Some(self.btnMaisEmojisMenu),
+            "btnResponderMensagem" => Some(self.btnResponderMensagem),
+            "btnOcultarMensagem" => Some(self.btnOcultarMensagem),
+            "btnReacaoRapida0" => Some(self.btnReacaoRapida0),
+            "btnReacaoRapida1" => Some(self.btnReacaoRapida1),
+            "btnReacaoRapida2" => Some(self.btnReacaoRapida2),
+            "btnReacaoRapida3" => Some(self.btnReacaoRapida3),
+            "btnReacaoRapida4" => Some(self.btnReacaoRapida4),
+            "btnReacaoRapida5" => Some(self.btnReacaoRapida5),
+            "btnReacaoRapida6" => Some(self.btnReacaoRapida6),
+            "btnMaisEmojisRapidos" => Some(self.btnMaisEmojisRapidos),
             _ => None,
         }
     }
@@ -1271,6 +1402,32 @@ impl FrmChat {
     /// O Button que disparou o evento (`None` se o `sender` não é um Button deste form).
     pub fn sender_as_button(&self, ui: &Ui, sender: ComponentId) -> Option<Button> {
         self.find_button(ui.name(sender)?)
+    }
+
+    /// O EmojiPicker deste form com o nome (`None` se não há um EmojiPicker com ele).
+    pub fn find_emoji_picker(&self, name: &str) -> Option<EmojiPicker> {
+        match name {
+            "pkrReacao" => Some(self.pkrReacao),
+            _ => None,
+        }
+    }
+
+    /// O EmojiPicker que disparou o evento (`None` se o `sender` não é um EmojiPicker deste form).
+    pub fn sender_as_emoji_picker(&self, ui: &Ui, sender: ComponentId) -> Option<EmojiPicker> {
+        self.find_emoji_picker(ui.name(sender)?)
+    }
+
+    /// O EventInterceptor deste form com o nome (`None` se não há um EventInterceptor com ele).
+    pub fn find_event_interceptor(&self, name: &str) -> Option<EventInterceptor> {
+        match name {
+            "itcMensagens" => Some(self.itcMensagens),
+            _ => None,
+        }
+    }
+
+    /// O EventInterceptor que disparou o evento (`None` se o `sender` não é um EventInterceptor deste form).
+    pub fn sender_as_event_interceptor(&self, ui: &Ui, sender: ComponentId) -> Option<EventInterceptor> {
+        self.find_event_interceptor(ui.name(sender)?)
     }
 
     /// O FloatAnimation deste form com o nome (`None` se não há um FloatAnimation com ele).
@@ -1291,6 +1448,8 @@ impl FrmChat {
         match name {
             "lytPastasOutro" => Some(self.lytPastasOutro),
             "lytPastasPropria" => Some(self.lytPastasPropria),
+            "lytEmojisDoMenu" => Some(self.lytEmojisDoMenu),
+            "lytReacoesRapidas" => Some(self.lytReacoesRapidas),
             _ => None,
         }
     }
@@ -1614,6 +1773,8 @@ impl FrmChat {
             "pnlChipAtividade" => Some(self.pnlChipAtividade),
             "pnlRespondendoPostagem" => Some(self.pnlRespondendoPostagem),
             "pnlAnexoDoCampo" => Some(self.pnlAnexoDoCampo),
+            "pnlDivisorEmojisDoMenu" => Some(self.pnlDivisorEmojisDoMenu),
+            "pnlDivisorOcultar" => Some(self.pnlDivisorOcultar),
             _ => None,
         }
     }
@@ -1621,6 +1782,21 @@ impl FrmChat {
     /// O Panel que disparou o evento (`None` se o `sender` não é um Panel deste form).
     pub fn sender_as_panel(&self, ui: &Ui, sender: ComponentId) -> Option<Panel> {
         self.find_panel(ui.name(sender)?)
+    }
+
+    /// O Popover deste form com o nome (`None` se não há um Popover com ele).
+    pub fn find_popover(&self, name: &str) -> Option<Popover> {
+        match name {
+            "popAcoesMensagem" => Some(self.popAcoesMensagem),
+            "popReacoesRapidas" => Some(self.popReacoesRapidas),
+            "popMaisEmojis" => Some(self.popMaisEmojis),
+            _ => None,
+        }
+    }
+
+    /// O Popover que disparou o evento (`None` se o `sender` não é um Popover deste form).
+    pub fn sender_as_popover(&self, ui: &Ui, sender: ComponentId) -> Option<Popover> {
+        self.find_popover(ui.name(sender)?)
     }
 
     /// O PopupMenu deste form com o nome (`None` se não há um PopupMenu com ele).
