@@ -24,7 +24,10 @@ use aylis::prelude::*;
 use conversa_dados::{AnexoLocal, ListaDeMensagens, Nucleo, PostagemAMostra, ProgressoDosEnvios};
 use conversa_modelo::audio::texto_antes_dos_audios;
 use conversa_modelo::chamada::TipoChamada;
-use conversa_modelo::chat::{ArranjoDaLinha, RotuloDia, TipoExibicao, classificar_mensagem, formatar_dia, rotulo_dia};
+use conversa_modelo::chat::{
+    ArranjoDaLinha, RotuloDia, TipoExibicao, classificar_mensagem, formatar_dia, rotulo_dia,
+    separar_conteudos_da_citacao,
+};
 use conversa_modelo::mensagem::{Mensagem, TipoConteudo};
 use conversa_modelo::permissoes::codigo;
 use conversa_modelo::presenca::{SubtituloPresenca, VistoPorUltimo};
@@ -1151,9 +1154,24 @@ pub(crate) fn preencher_a_bolha(
         else {
             return;
         };
-        // A citação da resposta (7.4), em cima do conteúdo; sempre, para a linha que passou a
-        // outra mensagem esconder a da de antes.
+        // A citação (7.4, 7.7), em cima do conteúdo; sempre, para a linha que passou a outra
+        // mensagem esconder a da de antes.
         let citacao = citacao::preencher(ui, c, indice, mensagem, minha, cabe);
+        // Embaixo dela, só o que é da própria mensagem (7.7, 7.25; W `conteudosProprios`, K
+        // `separarConteudosDaCitacao`): a encaminhada não repete a cópia do que a citação mostra.
+        // Sem nada próprio, a bolha fica com a citação e a hora (nunca o marcador do vazio).
+        let com_citacao = citacao::citada_por(mensagem).is_some();
+        let so_a_propria;
+        let mensagem = if com_citacao {
+            so_a_propria = Mensagem {
+                conteudos: separar_conteudos_da_citacao(mensagem).proprios,
+                ..mensagem.clone()
+            };
+            &so_a_propria
+        } else {
+            mensagem
+        };
+        let sem_proprios = com_citacao && mensagem.conteudos.is_empty();
         // Os áudios (4.8), cada um com o player e a hora dele (W `BolhaPadrao.vue`, que também põe
         // a hora no player e embaixo da bolha); a bolha só de áudio não leva o texto nem a hora
         // dela (o `somenteAudio` do web).
@@ -1165,7 +1183,7 @@ pub(crate) fn preencher_a_bolha(
         // na ordem): o `Markdown` de cima, antes do lugar dos áudios, e o de baixo; o outro sai da
         // bolha. Depois, as imagens e os arquivos (4.7, 4.10); sem texto, os dois saem. Cada tipo
         // só aparece no lugar dele: o áudio não vira o marcador do texto nem peça.
-        let (partes, pecas) = if so_audio {
+        let (partes, pecas) = if so_audio || sem_proprios {
             (Vec::new(), Vec::new())
         } else if audios > 0.0 {
             midia::bolha_com_midia(&audio::sem_os_audios(mensagem))

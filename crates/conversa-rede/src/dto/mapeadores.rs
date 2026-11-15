@@ -8,6 +8,7 @@
 //!   ≤ 0 é a marca da minha mensagem ainda saindo (o id local, negativo), e é com ele que o
 //!   `local:` vira o arquivo do computador (TODO 4.26, as sobras da rodada 4). As últimas
 //!   respostas da postagem com o id ≤ 0 ficam de fora aqui; o `conversa-dados` recusa as outras;
+//!   a citada com o id ≤ 0 também, em qualquer nível da citação (TODO 7.7);
 //! - o ICE só por relay quando a política é `relay` (sem diferenciar maiúsculas).
 
 use conversa_modelo::atividade::{Atividade, TipoAtividade};
@@ -157,10 +158,16 @@ impl ResumoDto {
 }
 
 impl ReferenciaDto {
+    /// A citada com o id ≤ 0 fica de fora, como a mensagem (TODO 7.7; a regra do
+    /// [`MensagemDto::tem_id_do_servidor`]): a citação fica como a da citada que não existe mais,
+    /// em todos os níveis (a de baixo passa por aqui de novo), e nenhum `local:` abre por ela.
     pub fn para_modelo(self) -> ReferenciaMensagem {
         ReferenciaMensagem {
             tipo: TipoReferencia::de(self.tipo),
-            mensagem: self.mensagem.map(|mensagem| Box::new(mensagem.para_modelo())),
+            mensagem: self
+                .mensagem
+                .filter(|mensagem| mensagem.id > 0)
+                .map(|mensagem| Box::new(mensagem.para_modelo())),
         }
     }
 }
@@ -512,6 +519,42 @@ mod testes {
         assert_eq!(ordem, ["a", "b"]);
         assert_eq!(mensagem.pastas, [1, 3, 9]);
         assert!(!mensagem.enviando && !mensagem.falhou);
+    }
+
+    /// TODO 7.7: a citada com o id ≤ 0 (a marca da minha ainda saindo) fica de fora em qualquer
+    /// nível; a cadeia para nela, e o `local:` dela não chega ao modelo.
+    #[test]
+    fn a_citada_com_o_id_menor_ou_igual_a_0_fica_de_fora_em_qualquer_nivel() {
+        let citada = |id: i64, abaixo: &str| {
+            format!(
+                r#"{{"tipo":2,"mensagem":{{"id":{id},"conversa_id":1,"remetente":"Bia",
+                    "conteudos":[{{"ordem":1,"tipo":2,"conteudo":"local:C:\\fotos\\praia.jpg"}}],
+                    "mensagem_referencia":{abaixo}}}}}"#
+            )
+        };
+        for id in [0, -3] {
+            let referencia: ReferenciaDto = ler(&citada(id, "null"));
+            let referencia = referencia.para_modelo();
+            assert_eq!(referencia.tipo, TipoReferencia::Encaminhamento);
+            assert!(referencia.mensagem.is_none(), "o id {id} fica de fora");
+        }
+        let aninhada: ReferenciaDto = ler(&citada(12, &citada(-1, "null")));
+        let nivel_1 = aninhada.para_modelo().mensagem.expect("o nível 1, do servidor");
+        assert_eq!(nivel_1.id, 12);
+        let nivel_2 = nivel_1.referencia.expect("a referência do nível 1");
+        assert!(nivel_2.mensagem.is_none(), "o nível 2 com o id local fica de fora");
+        let tres: ReferenciaDto = ler(&citada(12, &citada(13, &citada(0, "null"))));
+        let nivel_2 = tres
+            .para_modelo()
+            .mensagem
+            .and_then(|m| m.referencia)
+            .and_then(|r| r.mensagem)
+            .expect("o nível 2, do servidor");
+        assert_eq!(nivel_2.id, 13);
+        assert!(
+            nivel_2.referencia.and_then(|r| r.mensagem).is_none(),
+            "o nível 3 fica de fora"
+        );
     }
 
     #[test]

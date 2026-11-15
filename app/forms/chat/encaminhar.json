@@ -1,0 +1,253 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmEncaminhar",
+    "caption": "Conversa",
+    "border_style": "single",
+    "show_in_taskbar": false,
+    "key_preview": true,
+    "width": 512,
+    "height": 640,
+    "padding": 16,
+    "fill": "superficie",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytCabecalho",
+        "height": 48,
+        "align": "top",
+        "margins": [0, 0, 0, 16],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFechar",
+            "text": "",
+            "hint": "Fechar",
+            "modal_result": "cancel",
+            "width": 40,
+            "height": 40,
+            "align": "right",
+            "self_align": "start",
+            "margins": [12, 0, 0, 0],
+            "icon": "material:close",
+            "icon_size": 20,
+            "style": "acao_do_chat"
+          },
+          {
+            "class": "Layout",
+            "name": "lytTitulos",
+            "align": "client",
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblTitulo",
+                "text": "Encaminhar mensagem",
+                "height": 28,
+                "align": "top",
+                "style": "heading",
+                "hit_test": false
+              },
+              {
+                "class": "Label",
+                "name": "lblSubtitulo",
+                "text": "Escolha uma conversa ou contato para receber esta mensagem.",
+                "height": 20,
+                "align": "top",
+                "font_size": 14,
+                "trimming": "character",
+                "text_color": "texto_secundario",
+                "hit_test": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlMensagemSelecionada",
+        "height": 58,
+        "align": "top",
+        "margins": [0, 0, 0, 16],
+        "padding": [12, 8, 12, 8],
+        "fill": "fundo",
+        "stroke_width": 1,
+        "border_color": "divisor",
+        "radius": 12,
+        "hit_test": false,
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblMensagemSelecionada",
+            "text": "Mensagem selecionada",
+            "height": 16,
+            "align": "top",
+            "font_size": 12,
+            "font_weight": "semibold",
+            "text_color": "primaria",
+            "hit_test": false
+          },
+          {
+            "class": "Label",
+            "name": "lblResumoSelecionada",
+            "text": "",
+            "height": 20,
+            "align": "top",
+            "margins": [0, 4, 0, 0],
+            "font_size": 14,
+            "trimming": "character",
+            "text_color": "texto_secundario",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Label",
+        "name": "lblBuscarDestino",
+        "text": "Buscar destino",
+        "focus_control": "edtBuscaDestino",
+        "height": 20,
+        "align": "top",
+        "font_size": 14,
+        "text_color": "texto_primario"
+      },
+      {
+        "class": "Edit",
+        "name": "edtBuscaDestino",
+        "placeholder": "Nome da conversa ou contato",
+        "align": "top",
+        "margins": [0, 4, 0, 12],
+        "on_change": "edtBuscaDestino_change"
+      },
+      {
+        "class": "Panel",
+        "name": "pnlDestinos",
+        "align": "client",
+        "fill": "transparent",
+        "stroke_width": 1,
+        "border_color": "divisor",
+        "radius": 12,
+        "padding": 1,
+        "clip_children": true,
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblNenhumDestino",
+            "text": "Nenhum destino encontrado.",
+            "height": 72,
+            "align": "top",
+            "h_align": "center",
+            "v_align": "center",
+            "font_size": 14,
+            "text_color": "texto_secundario",
+            "visible": false
+          },
+          {
+            "class": "VirtualList",
+            "name": "lstDestinos",
+            "align": "client",
+            "item_height": 61,
+            "on_bind": "lstDestinos_bind",
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlLinhaDestino",
+                "width": 478,
+                "height": 61,
+                "fill": "transparent",
+                "stroke_width": 0,
+                "radius": 0,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlDivisorDestino",
+                    "height": 1,
+                    "align": "bottom",
+                    "fill": "divisor_lista",
+                    "stroke_width": 0,
+                    "radius": 0,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlDestino",
+                    "align": "client",
+                    "style": "item_lista",
+                    "padding": [16, 10, 16, 10],
+                    "cursor": "pointer",
+                    "can_focus": true,
+                    "tab_stop": true,
+                    "children": [
+                      {
+                        "class": "Panel",
+                        "name": "pnlEtiquetaDestino",
+                        "width": 68,
+                        "height": 22,
+                        "align": "right",
+                        "self_align": "center",
+                        "margins": [12, 0, 0, 0],
+                        "fill": "campo_entrada",
+                        "stroke_width": 0,
+                        "radius": 11,
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblEtiquetaDestino",
+                            "text": "",
+                            "align": "client",
+                            "h_align": "center",
+                            "v_align": "center",
+                            "font_size": 11,
+                            "font_weight": "semibold",
+                            "text_color": "primaria",
+                            "hit_test": false
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytTextosDestino",
+                        "align": "client",
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblTituloDestino",
+                            "text": "",
+                            "height": 22,
+                            "align": "top",
+                            "v_align": "center",
+                            "font_size": 14,
+                            "font_weight": "medium",
+                            "trimming": "character",
+                            "text_color": "texto_primario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblDescricaoDestino",
+                            "text": "",
+                            "height": 18,
+                            "align": "top",
+                            "v_align": "center",
+                            "font_size": 12,
+                            "trimming": "character",
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
