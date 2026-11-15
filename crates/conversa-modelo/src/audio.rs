@@ -2,7 +2,8 @@
 //! `chaveDoAudio` do `ChatViewModel.kt`; W `composables/useAudioPlayer.ts`): a chave de cada áudio
 //! na tela, os áudios à mostra de uma mensagem e o texto do tempo do player. A duração e a onda
 //! medidas no envio (TODO 4.19, FC-421, ANX-10; W `utils/dadosAudio.ts`): os segundos com 2 casas,
-//! os picos de 0 a 100 e as alturas das barras na bolha.
+//! os picos de 0 a 100 e as alturas das barras na bolha. Os áudios em sequência (TODO 4.20,
+//! FC-425, ANX-19; K `AudiosEmSequencia.kt`): o que toca quando um termina.
 
 use crate::chat::formatar_duracao;
 use crate::mensagem::{Conteudo, Mensagem};
@@ -31,6 +32,21 @@ pub fn audios_da(mensagem: &Mensagem) -> Vec<&Conteudo> {
     let mut audios: Vec<&Conteudo> = mensagem.conteudos.iter().filter(|c| c.tipo.eh_audio()).collect();
     audios.sort_by_key(|c| c.ordem);
     audios
+}
+
+/// O áudio que toca depois que o da mensagem `mensagem_id` (conteúdo `ordem`) termina (ANX-19; K
+/// `proximoAudio`; W o `tocarProximo` do `useAudioPlayer.ts`): o seguinte na mesma mensagem ou, na
+/// mensagem logo abaixo (de quem for, as minhas inclusive), o primeiro dela. Sem áudio nessa
+/// mensagem, a sequência para. `mensagens` na ordem do chat (a mais antiga primeiro); a oculta não
+/// tem áudio à mostra, e a que não está na lista (rolou para fora, foi apagada) não tem próximo.
+pub fn proximo_audio(mensagens: &[Mensagem], mensagem_id: i64, ordem: i32) -> Option<(&Mensagem, &Conteudo)> {
+    let i = mensagens.iter().position(|m| m.id == mensagem_id)?;
+    let atual = &mensagens[i];
+    if let Some(conteudo) = audios_da(atual).into_iter().find(|c| c.ordem > ordem) {
+        return Some((atual, conteudo));
+    }
+    let abaixo = mensagens.get(i + 1)?;
+    audios_da(abaixo).first().map(|conteudo| (abaixo, *conteudo))
 }
 
 /// Os segundos inteiros que o player mostra (o `Math.floor` do `formatarDuracao` do web).
@@ -202,6 +218,49 @@ mod testes {
         assert_eq!(texto_do_tempo_do_audio(Some(3.0), Some(0.0)), "00:03");
         assert_eq!(texto_do_tempo_do_audio(None, Some(f64::NAN)), "--:--");
         assert_eq!(texto_do_tempo_do_audio(Some(-1.0), Some(f64::INFINITY)), "00:00");
+    }
+
+    // Os dois de baixo são o `AudiosEmSequenciaTest.kt` (o `tocarProximo` do web).
+
+    #[test]
+    fn o_seguinte_da_mesma_mensagem_vem_antes_da_mensagem_de_baixo() {
+        let dois = mensagem(
+            1,
+            vec![
+                conteudo(1, TipoConteudo::Audio),
+                conteudo(2, TipoConteudo::Texto),
+                conteudo(3, TipoConteudo::GravacaoAudio),
+            ],
+        );
+        let abaixo = mensagem(
+            2,
+            vec![
+                conteudo(1, TipoConteudo::Texto),
+                conteudo(2, TipoConteudo::Audio),
+                conteudo(3, TipoConteudo::Audio),
+            ],
+        );
+        let lista = [dois.clone(), abaixo.clone()];
+        assert_eq!(proximo_audio(&lista, 1, 1), Some((&dois, &dois.conteudos[2])));
+        // Acabou a mensagem: o primeiro áudio da de baixo (depois do texto), mesmo sendo minha (a 2
+        // é da pessoa 7), e então o seguinte dela.
+        assert_eq!(proximo_audio(&lista, 1, 3), Some((&abaixo, &abaixo.conteudos[1])));
+        assert_eq!(proximo_audio(&lista, 2, 2), Some((&abaixo, &abaixo.conteudos[2])));
+        // Era o último áudio da conversa.
+        assert_eq!(proximo_audio(&lista, 2, 3), None);
+    }
+
+    #[test]
+    fn para_quando_a_mensagem_de_baixo_nao_tem_audio_ou_esta_oculta() {
+        let audio = mensagem(1, vec![conteudo(1, TipoConteudo::Audio)]);
+        let texto = mensagem(2, vec![conteudo(1, TipoConteudo::Texto)]);
+        let depois = mensagem(3, vec![conteudo(1, TipoConteudo::Audio)]);
+        assert_eq!(proximo_audio(&[audio.clone(), texto, depois.clone()], 1, 1), None);
+        let mut oculta = mensagem(2, vec![conteudo(1, TipoConteudo::Audio)]);
+        oculta.excluida_em = Some(time::OffsetDateTime::UNIX_EPOCH);
+        assert_eq!(proximo_audio(&[audio.clone(), oculta], 1, 1), None);
+        // A mensagem que não está na lista (rolou para fora ou foi apagada).
+        assert_eq!(proximo_audio(&[audio, depois], 99, 1), None);
     }
 
     // Os de baixo são o `DadosAudioTest.kt` (as regras do `utils/dadosAudio.ts` do web).

@@ -28,6 +28,11 @@
 //! E a onda (4.19, FC-421; W `OndaAudio.vue`): com a `intensidade` que quem enviou mediu, a barra é a
 //! onda (as alturas de 0 a 1, com o mínimo de 12%), e a duração aparece antes de tocar, sem baixar;
 //! sem ela, a barra fina com o polegar.
+//!
+//! E os áudios em sequência (4.20, FC-425, ANX-19; W `tocarProximo`): o que termina toca o seguinte
+//! da mesma mensagem e depois o primeiro da de baixo, que baixa e é marcado como ouvido; a mensagem
+//! sem áudio para a sequência; o áudio pedido, tocado de novo ou pausado antes do tique não perde a
+//! vez.
 
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -793,7 +798,8 @@ fn um_por_vez_e_no_fim_o_tempo_volta_ao_total_que_o_player_achou() {
     assert_eq!(segundo.tempo.text(ui), "00:00 / 00:07", "o total que o player achou");
     assert!(c.tmrAudio.enabled(ui));
 
-    // O fim: parado no começo, com o total; o tmrAudio desliga.
+    // O fim: o segundo volta ao começo, com o total que o player achou, e a sequência (4.20) passa
+    // ao áudio de baixo, o meu. O fim da sequência, com o tmrAudio desligado, é dos testes da 4.20.
     cenario.falso.avancar(3.0);
     cenario.falso.terminar();
     tique(ui, &c);
@@ -801,12 +807,13 @@ fn um_por_vez_e_no_fim_o_tempo_volta_ao_total_que_o_player_achou() {
     assert_eq!(segundo.botao.icon(ui), "play");
     assert_eq!(segundo.tempo.text(ui), "00:07", "o total continua, sem o do servidor");
     assert_eq!(segundo.onda.position(ui), 0.0);
-    assert!(!c.tmrAudio.enabled(ui), "parado, o tmrAudio desliga");
-    // Tocar de novo começa do início, sem baixar de novo.
-    clicar(ui, segundo.botao);
+    assert!(esperar(ui, |_| cenario.falso.abertos().len() == 3), "o de baixo tocou");
+    // Tocar de novo começa do início, sem baixar de novo (o arquivo já está no cache).
+    clicar(ui, audio(ui, &c, 1, false).botao);
+    assert!(esperar(ui, |_| cenario.falso.abertos().len() == 4), "o segundo de novo");
     assert!(cenario.falso.tocando());
     assert_eq!(cenario.falso.posicao(), 0.0);
-    assert_eq!(cenario.servidor.baixados(), 2);
+    assert_eq!(cenario.servidor.baixados(), 3, "o segundo não baixou de novo");
 }
 
 #[test]
@@ -1005,7 +1012,11 @@ fn transcrever_desliga_o_botao_mostra_a_roda_e_o_texto_chega_embaixo_do_audio() 
         esperar(ui, |ui| !transcricao_do_audio(ui, &c, 0, false).botao.enabled(ui)),
         "desligado com o pedido no ar"
     );
-    assert_eq!(cenario.servidor.pedidos_de_transcricao(), [AUDIO_1.1]);
+    // O botão desliga no clique, antes de o pedido chegar ao servidor falso: espera a chegada.
+    assert!(
+        esperar(ui, |_| cenario.servidor.pedidos_de_transcricao() == [AUDIO_1.1]),
+        "o pedido chegou"
+    );
     // Processando: a roda e "Transcrevendo...", sem o botão.
     assert!(
         esperar(ui, |ui| {
@@ -1303,4 +1314,149 @@ fn fotos_da_onda() {
     cenario.falso.avancar(3.4);
     tique(&mut h.ui, &c);
     foto(&mut h, "chat-audio-onda.png");
+}
+
+/// A chave do áudio no player agora.
+fn no_player(cenario: &Cenario) -> Option<String> {
+    cenario.player.estado().chave
+}
+
+#[test]
+fn o_audio_que_termina_toca_o_seguinte_da_mensagem_e_depois_o_de_baixo() {
+    let mensagens = vec![
+        mensagem(
+            1,
+            BRUNO,
+            false,
+            vec![
+                conteudo_de_audio(9001, 1, 5, AUDIO_1, "audio.webm", Some(2.94)),
+                serde_json::json!({"id": 9002, "ordem": 2, "tipo": 1, "conteudo": "E mais este"}),
+                conteudo_de_audio(9003, 3, 4, AUDIO_2, "reuniao.mp3", None),
+            ],
+        ),
+        mensagem(
+            2,
+            BRUNO,
+            false,
+            vec![conteudo_de_audio(9004, 1, 5, AUDIO_3, "audio.webm", Some(12.0))],
+        ),
+        mensagem(
+            3,
+            BRUNO,
+            true,
+            vec![serde_json::json!({"id": 9005, "ordem": 1, "tipo": 1, "conteudo": "Acabaram os áudios"})],
+        ),
+        mensagem(
+            4,
+            EU,
+            false,
+            vec![conteudo_de_audio(9006, 1, 5, AUDIO_4, "audio.webm", Some(5.0))],
+        ),
+    ];
+    let cenario = cenario_com(Some(4.0), mensagens, RespostasDaTranscricao::default());
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 4);
+
+    clicar(ui, audio(ui, &c, 0, false).botao);
+    assert!(esperar(ui, |_| cenario.falso.tocando()), "o primeiro tocou");
+    assert_eq!(no_player(&cenario).as_deref(), Some("42:1:1"));
+    // O fim do primeiro: o seguinte da mesma mensagem (o arquivo de áudio, depois do texto).
+    cenario.falso.terminar();
+    tique(ui, &c);
+    assert!(
+        esperar(ui, |_| cenario.falso.abertos().len() == 2 && cenario.falso.tocando()),
+        "o seguinte da mensagem tocou"
+    );
+    assert_eq!(no_player(&cenario).as_deref(), Some("42:1:3"));
+    assert_eq!(cenario.falso.extensoes().last().map(String::as_str), Some("mp3"));
+    // O fim da mensagem: o primeiro da de baixo, que baixa e passa a ouvido (o POST dela).
+    cenario.falso.terminar();
+    tique(ui, &c);
+    assert!(
+        esperar(ui, |_| cenario.falso.abertos().len() == 3 && cenario.falso.tocando()),
+        "o de baixo tocou"
+    );
+    assert_eq!(no_player(&cenario).as_deref(), Some("42:2:1"));
+    assert!(esperar(ui, |_| cenario.servidor.ouvidas() == [1, 2]), "as duas ouvidas");
+    assert!(
+        esperar(ui, |ui| audio(ui, &c, 1, false).botao.style(ui) == "tocar_audio"),
+        "a de baixo deixa de ser verde"
+    );
+    // A mensagem de baixo não tem áudio: a sequência para (a minha, mais abaixo, não toca).
+    cenario.falso.terminar();
+    tique(ui, &c);
+    sossegar(ui);
+    tique(ui, &c);
+    assert_eq!(cenario.falso.abertos().len(), 3, "nada mais tocou");
+    assert!(!cenario.falso.tocando());
+    assert_eq!(cenario.servidor.baixados(), 3);
+    assert!(!c.tmrAudio.enabled(ui), "parado, o tmrAudio desliga");
+}
+
+#[test]
+fn a_sequencia_nao_passa_na_frente_do_audio_pedido_no_meio() {
+    let cenario = cenario(Some(4.0));
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 4);
+
+    clicar(ui, audio(ui, &c, 0, false).botao);
+    assert!(esperar(ui, |_| cenario.falso.tocando()), "o primeiro tocou");
+    // O primeiro termina e, antes do tique, a pessoa pede o último (o com texto).
+    cenario.falso.terminar();
+    clicar(ui, audio(ui, &c, 3, false).botao);
+    tique(ui, &c);
+    assert!(
+        esperar(ui, |_| cenario.falso.abertos().len() == 2 && cenario.falso.tocando()),
+        "o pedido tocou"
+    );
+    sossegar(ui);
+    assert_eq!(
+        no_player(&cenario).as_deref(),
+        Some("42:4:2"),
+        "o pedido, não o de baixo"
+    );
+    assert_eq!(
+        cenario.falso.extensoes(),
+        ["webm", "webm"],
+        "o arquivo de áudio (mp3) não tocou"
+    );
+}
+
+#[test]
+fn a_sequencia_nao_passa_na_frente_do_mesmo_tocado_de_novo_nem_do_outro_pausado() {
+    let cenario = cenario(Some(4.0));
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 4);
+
+    clicar(ui, audio(ui, &c, 1, false).botao);
+    assert!(esperar(ui, |_| cenario.falso.tocando()), "o arquivo de áudio tocou");
+    // Ele termina e, antes do tique, a pessoa toca o mesmo de novo: continua ele.
+    cenario.falso.terminar();
+    clicar(ui, audio(ui, &c, 1, false).botao);
+    tique(ui, &c);
+    sossegar(ui);
+    assert_eq!(no_player(&cenario).as_deref(), Some("42:2:1"));
+    assert!(cenario.falso.tocando(), "o mesmo, de novo");
+    assert_eq!(cenario.falso.abertos().len(), 1, "o de baixo não abriu");
+    // Termina de novo e, antes do tique, a pessoa toca o de cima e o pausa: fica pausado nele.
+    cenario.falso.terminar();
+    clicar(ui, audio(ui, &c, 0, false).botao);
+    assert!(
+        esperar(ui, |_| cenario.falso.abertos().len() == 2 && cenario.falso.tocando()),
+        "o de cima tocou"
+    );
+    clicar(ui, audio(ui, &c, 0, false).botao);
+    assert!(!cenario.falso.tocando(), "pausado");
+    tique(ui, &c);
+    sossegar(ui);
+    assert_eq!(
+        no_player(&cenario).as_deref(),
+        Some("42:1:1"),
+        "o pausado, não o de baixo"
+    );
+    assert_eq!(cenario.falso.abertos().len(), 2, "nada mais abriu");
+    assert_eq!(cenario.servidor.baixados(), 2);
 }

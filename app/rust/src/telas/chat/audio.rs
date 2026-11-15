@@ -17,7 +17,10 @@
 //! - com a onda que quem enviou mediu (a `intensidade`, 4.19, FC-421; W `OndaAudio.vue`), a barra é
 //!   a onda, pintada até a posição, sem baixar o arquivo; sem ela, a barra fina com o polegar;
 //! - o áudio para ao sair da conversa ([`parar_se_for_da_conversa`]) e ao entrar em chamada
-//!   ([`parar`], que a chamada chama na Etapa 6).
+//!   ([`parar`], que a chamada chama na Etapa 6);
+//! - o áudio que toca até o fim chama o próximo (4.20, FC-425, ANX-19; W `tocarProximo`; K
+//!   `proximoAudio`): o seguinte da mesma mensagem ou o primeiro da mensagem de baixo, de quem
+//!   for; sem áudio nela, para. O próximo baixa e é marcado como ouvido do mesmo jeito do clique.
 //!
 //! O player é do `Ui` (um só no app), criado na primeira vez; os testes põem o deles
 //! ([`usar_o_player`]). O `tmrAudio` do form fica ligado só enquanto há algo tocando, abrindo ou
@@ -36,7 +39,9 @@ use aylis::controls::VirtualList;
 use aylis::prelude::*;
 use conversa_dados::{ErroDownload, Nucleo, PREFIXO_LOCAL};
 use conversa_midia::{AvisoDoPlayer, EstadoAudio, PlayerAudio};
-use conversa_modelo::audio::{alturas_da_onda, audios_da, chave_do_audio, texto_do_tempo_do_audio};
+use conversa_modelo::audio::{
+    alturas_da_onda, audios_da, chave_do_audio, partes_da_chave, proximo_audio, texto_do_tempo_do_audio,
+};
 use conversa_modelo::mensagem::{Conteudo, Mensagem, TipoConteudo};
 
 use super::ParteDaBolha;
@@ -310,7 +315,8 @@ pub(crate) fn ligar(ui: &mut Ui, c: &FrmChatComponents) {
     ui.on(c.tmrAudio.id, "on_timer", move |ui, _, _| tique(ui, form));
 }
 
-/// O tique do `tmrAudio`: o que o player avisou (o áudio que não abriu) e os áudios à vista.
+/// O tique do `tmrAudio`: o que o player avisou (o áudio que não abriu, o que terminou) e os
+/// áudios à vista.
 fn tique(ui: &mut Ui, form: ComponentId) {
     let Some(player) = ui.extension::<AudiosDoApp>().player.clone() else {
         return;
@@ -324,11 +330,40 @@ fn tique(ui: &mut Ui, form: ComponentId) {
             AvisoDoPlayer::Falhou(chave) if chave.starts_with(&prefixo) => {
                 mostrar_o_erro(ui, form, &aylis::tr("Não foi possível tocar este áudio."));
             }
-            // O próximo da sequência é da 4.20.
+            AvisoDoPlayer::Terminou(chave) if chave.starts_with(&prefixo) => tocar_o_proximo(ui, form, &chave),
             AvisoDoPlayer::Falhou(_) | AvisoDoPlayer::Terminou(_) => {}
         }
     }
     atualizar(ui, form);
+}
+
+/// O áudio `chave` tocou até o fim: o próximo da sequência toca (4.20; o [`proximo_audio`]), pelo
+/// mesmo caminho do clique. O aviso chega no tique, até 200 ms depois do fim: se nesse meio tempo a
+/// pessoa pediu outro áudio (baixando, abrindo ou pausado nele), tocou o mesmo de novo ou o player
+/// parou (a conversa fechou, o pedido falhou), a sequência não passa na frente.
+fn tocar_o_proximo(ui: &mut Ui, form: ComponentId, chave: &str) {
+    let ocupado = {
+        let guardado = ui.extension::<AudiosDoApp>();
+        let estado = guardado.player.as_ref().map(PlayerAudio::estado).unwrap_or_default();
+        guardado.baixando.is_some() || estado.tocando || estado.chave.as_deref() != Some(chave)
+    };
+    if ocupado {
+        return;
+    }
+    let Some((_, mensagem_id, ordem)) = partes_da_chave(chave) else {
+        return;
+    };
+    let Some((lista, eu)) = ui
+        .form_instance::<FrmChat>(form)
+        .map(|frm| (Arc::clone(&frm.data.mensagens), frm.data.eu))
+    else {
+        return;
+    };
+    let Some((mensagem, conteudo)) = proximo_audio(&lista, mensagem_id, ordem) else {
+        return;
+    };
+    let audio = AudioDaBolha::de(mensagem, conteudo, mensagem.remetente_id == eu);
+    alternar(ui, form, &audio);
 }
 
 /// A conversa do chat `form`.
