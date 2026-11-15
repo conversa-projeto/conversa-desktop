@@ -3,12 +3,14 @@
 //! ordem:
 //! 1. o socket fecha **antes de tudo** (doc 08 §2.2, item 3: é o que libera o push dos outros
 //!    aparelhos e para de usar o token vencido);
-//! 2. a sessão acaba ([`SessaoRepositorio::encerrar`]): o token sai das requisições, o cofre é
+//! 2. a chamada acaba (6.2, pela [`ChamadaDaSessao`] que o `GerenciadorChamadas` liga): a mídia, o
+//!    toque, os toasts e as janelas dela, sem REST (como o `sair()` do web);
+//! 3. a sessão acaba ([`SessaoRepositorio::encerrar`]): o token sai das requisições, o cofre é
 //!    apagado e a tela vai para o login;
-//! 3. os dados da conta somem do computador: o banco local (as conversas, as mensagens, os
+//! 4. os dados da conta somem do computador: o banco local (as conversas, as mensagens, os
 //!    rascunhos e os resumos, W2) e, depois dele, o cache de anexos (os baixados e as URLs
-//!    assinadas, 4.6; o download no meio não entra). O que ainda não existe entra na etapa dele:
-//!    a chamada (6), os toasts e o contador (5).
+//!    assinadas, 4.6; o download no meio não entra). Os toasts de mensagem fecham (5.5) e o
+//!    contador zera (5.6).
 //!
 //! O `dispositivo_id` fica nas preferências (DSK-40). Como no Kotlin, o fim pelo 401 também
 //! apaga os dados: no computador compartilhado, quem entra depois pode ser outra pessoa.
@@ -22,7 +24,9 @@
 //! - **Nunca relogar sozinho** (S14): a senha não fica guardada, e o fim só leva ao login.
 //! - **Os outros erros** (500, 502, sem rede) não acabam com a sessão: só o 401 e o `exp`.
 
-use std::sync::Arc;
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::time::Duration;
 
 use conversa_banco::Banco;
@@ -61,7 +65,35 @@ impl Default for ConfigDoVencimento {
     }
 }
 
-/// Quem acaba com a sessão: o socket, a sessão e os dados da conta. Clonar é barato.
+/// A chamada que acaba com a sessão (TODO 6.2): o `GerenciadorChamadas` do `conversa-chamada`, que
+/// depende deste crate (por isso a interface fica aqui, e ele se liga pelo
+/// [`Nucleo::ligar_a_chamada`](crate::Nucleo::ligar_a_chamada)).
+pub trait ChamadaDaSessao: Send + Sync {
+    /// A sessão acabou (o 401, o vencimento, o "Sair da conta"): a chamada termina aqui, sem REST.
+    /// O futuro acaba com ela já sem chamada.
+    fn encerrar_pelo_fim_da_sessao(&self) -> Pin<Box<dyn Future<Output = ()> + Send + '_>>;
+}
+
+/// Onde a chamada se liga ao fim da sessão: vazio até o gerenciador se ligar. A referência é
+/// fraca: o núcleo não segura o gerenciador. Clonar é barato (os clones são o mesmo lugar).
+#[derive(Clone, Default)]
+pub(crate) struct LugarDaChamada(Arc<Mutex<Option<Weak<dyn ChamadaDaSessao>>>>);
+
+impl LugarDaChamada {
+    pub(crate) fn ligar(&self, chamada: Weak<dyn ChamadaDaSessao>) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(chamada);
+    }
+
+    fn atual(&self) -> Option<Arc<dyn ChamadaDaSessao>> {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()?
+            .upgrade()
+    }
+}
+
+/// Quem acaba com a sessão: o socket, a chamada, a sessão e os dados da conta. Clonar é barato.
 #[derive(Clone)]
 pub(crate) struct Encerramento {
     pub(crate) sessao: SessaoRepositorio,
@@ -78,6 +110,8 @@ pub(crate) struct Encerramento {
     pub(crate) envio: Option<EnvioMensagens>,
     /// Os toasts de mensagem (5.5): os da conta fecham todos.
     pub(crate) toasts: Option<ToastsDeMensagem>,
+    /// A chamada (6.2): acaba logo depois do socket.
+    pub(crate) chamada: LugarDaChamada,
 }
 
 impl Encerramento {
@@ -87,6 +121,9 @@ impl Encerramento {
             return;
         }
         self.tempo_real.desconectar();
+        if let Some(chamada) = self.chamada.atual() {
+            chamada.encerrar_pelo_fim_da_sessao().await;
+        }
         self.sessao.encerrar(motivo).await;
         // Os toasts da conta somem já (e o que estava a caminho não sai).
         if let Some(toasts) = &self.toasts {

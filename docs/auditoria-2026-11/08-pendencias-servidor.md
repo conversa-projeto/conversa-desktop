@@ -97,6 +97,7 @@
 | S55 🆕 | O "gravando áudio" não tem o "parou" | Aberta | Indiferente | Baixa |
 | S56 🆕 | O vídeo sem a prévia, o tamanho e a duração | Aberta | Atrapalha | Baixa |
 | S57 🆕 | Sem o "silenciar a conversa" (o mudo por conversa) | Aberta | Atrapalha | Baixa |
+| S62 🆕 | O 53 e o 54 a mim mesmo não dizem de qual aparelho vieram | Aberta | Atrapalha | Média |
 
 **Nenhuma pendência fechou por completo desde as listas de origem.** O que andou (detalhes em cada item):
 - `b8ea0c2` (2026-10-09): presença com ativo/ausente/offline e o tipo 63 — resolve a **metade da FMX S18**; e `GET /recursos` — S10 em parte.
@@ -663,6 +664,15 @@ Mantém as decisões D11 e D13 do FMX (`docs/auditoria-2026-10/`, ADR 0001), que
 - **Efeito no desktop:** *Atrapalha.* O DSK-06 pede o mudo geral e o por conversa. O geral é do computador (a preferência `sons_mudos`, 5.2). O por conversa, guardado só no desktop, não valeria no web nem no celular da mesma conta, e sairia com o "Sair da conta".
 - **Contorno no cliente:** só o mudo geral; a conversa que incomoda, a pessoa arquiva (a arquivada não toca, 2.11).
 - **Pedido ao servidor:** um `silenciada_em` (ou `silenciada_ate`, para "por 8 horas") em `conversa_usuario`, como o `arquivada_em`, com um `PATCH /conversa/silenciada` e o campo no `GET /conversas`; a conversa silenciada conta nas não lidas, mas não toca nem mostra o toast (o desktop e o web seguem o campo, e o push do Android também).
+
+### S62 · O 53 e o 54 a mim mesmo não dizem de qual aparelho vieram 🆕
+
+- **Origem:** desktop, na 6.10 (2026-11-15; registro `2026-11-15-43`). **Estado:** Aberta em `db5616d`.
+- **Problema:** o `POST /chamada/recusar` e o `POST /chamada/entrar` mandam o WS 53 e o WS 54 também a quem recusou ou atendeu, em **todas** as conexões dele, com `{tipo, chamada_id, usuario_id}` e nada mais. O aparelho que recebe o 54 com o meu id não sabe se foi ele mesmo ou outro aparelho da mesma conta.
+- **Evidência:** `src/chamadas.ts:195-197` (o 53 aos outros e o `notificarChamada(chamada, usuario, usuario, …)` a si mesmo) e `:210-212` (o mesmo com o 54); o `notificarChamada` manda só `chamada_id` e `usuario_id` (`src/websocket.ts:236-238`), e o `enviar` vai a todas as conexões do usuário (`:167-176`). O `entrar` repetido por outro aparelho não é recusado (S48).
+- **Efeito no desktop:** *Atrapalha.* O desktop decide pela fase: o 54 com o meu id **tocando** é "atendida em outro aparelho" (para de tocar, sem REST e sem publicar); em `Conectando` (atendi aqui), é o eco do meu `entrar`. Se a pessoa atender aqui e no celular quase juntos, os dois aparelhos ficam na chamada, e a publicação de um derruba a do outro (S48).
+- **Contorno no cliente:** a regra da fase (FC-709, 6.10); o desktop só publica depois do clique em "Atender" (nunca enquanto toca).
+- **Pedido ao servidor:** mandar no 53 e no 54 o `dispositivo_id` de quem agiu (o `PATCH /dispositivo` já dá o id ao aparelho) ou o id da conexão; e recusar com 409 o segundo `entrar` do mesmo usuário vindo de outro aparelho enquanto o primeiro está na chamada.
 
 ---
 

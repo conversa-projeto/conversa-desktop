@@ -74,6 +74,13 @@ pub struct AdicionarUsuarioChamadaRequisicao {
     pub usuario_id: i64,
 }
 
+/// `POST /chamada/chamar-novamente` (doc 01 §9.14): a chamada e quem volta a tocar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct ChamarNovamenteRequisicao {
+    pub chamada_id: i64,
+    pub usuario_id: i64,
+}
+
 /// A resposta do `PUT /chamada/chat` (o corpo é o [`IdDto`] da chamada).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 pub struct ChatChamadaDto {

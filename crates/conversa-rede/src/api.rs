@@ -9,6 +9,10 @@
 use serde::de::{DeserializeOwned, IgnoredAny};
 
 use crate::dto::{
+    AdicionarUsuarioChamadaRequisicao, ChamarNovamenteRequisicao, ChatChamadaDto, DadosChamadaDto,
+    IniciarChamadaRequisicao, RecusarChamadaRequisicao,
+};
+use crate::dto::{
     AlterarConversaRequisicao, AlterarDispositivoRequisicao, AlterarPastaRequisicao, ArquivadaResposta,
     ArquivarRequisicao, CadastroDto, CadastroRequisicao, ChamadaPendenteDto, ContatoDto, ConversaCriadaDto,
     ConversaDto, CriarConversaRequisicao, CriarPastaRequisicao, DispositivoDto, EnviarMensagemRequisicao, FixadasDto,
@@ -310,6 +314,95 @@ impl ConversaApi {
             Ok(Requisicao::api(Method::GET, "chamadas/pendentes")),
         )
         .await
+    }
+
+    /// `PUT /chamada/iniciar` (§9.2): cria a chamada e devolve os dados dela (§9.3). Quem liga vai
+    /// em `usuarios` também (senão as ações seguintes dão 404). Sem a permissão do `tipo`, 403 com
+    /// o texto para a pessoa. O WS 51 sai aos convidados. O cliente HTTP não repete o PUT.
+    pub async fn iniciar_chamada(&self, corpo: &IniciarChamadaRequisicao) -> Result<DadosChamadaDto, ErroApi> {
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::PUT, "chamada/iniciar").json(corpo),
+        )
+        .await
+    }
+
+    /// `GET /chamada/dados?id=` (§9.3): os participantes com o status de cada um. Quem não é
+    /// participante recebe 404.
+    pub async fn dados_chamada(&self, chamada_id: i64) -> Result<DadosChamadaDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "chamada/dados").consulta("id", chamada_id);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
+    /// `POST /chamada/entrar` (§9.2): atendi. O WS 54 sai aos outros **e a mim** (também aos meus
+    /// outros aparelhos). A resposta é `{id}`.
+    pub async fn entrar_chamada(&self, chamada_id: i64) -> Result<IdDto, ErroApi> {
+        self.acao_da_chamada("chamada/entrar", chamada_id).await
+    }
+
+    /// `POST /chamada/recusar` (§9.2): o `nao_atendeu` (tocou até o fim, o ocupado) vira chamada
+    /// perdida. O WS 53 sai aos outros e a mim. A resposta é `{id}`.
+    pub async fn recusar_chamada(&self, corpo: &RecusarChamadaRequisicao) -> Result<IdDto, ErroApi> {
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::POST, "chamada/recusar").json(corpo),
+        )
+        .await
+    }
+
+    /// `POST /chamada/sair` (§9.2): o WS 55 aos outros, e **nunca** o 52, mesmo que a chamada
+    /// acabe. A resposta é `{id}`.
+    pub async fn sair_chamada(&self, chamada_id: i64) -> Result<IdDto, ErroApi> {
+        self.acao_da_chamada("chamada/sair", chamada_id).await
+    }
+
+    /// `POST /chamada/cancelar` (§9.2): liguei e desisti. O WS 52 aos outros; a resposta é `{id}`.
+    pub async fn cancelar_chamada(&self, chamada_id: i64) -> Result<IdDto, ErroApi> {
+        self.acao_da_chamada("chamada/cancelar", chamada_id).await
+    }
+
+    /// `POST /chamada/video` (§9.2): liguei o vídeo numa chamada de áudio (o WS 56 aos outros; a
+    /// chamada passa a `tipo` 2). Sem a permissão `chamada_video`, 403. A resposta é `{}`.
+    pub async fn ativar_video_chamada(&self, chamada_id: i64) -> Result<(), ErroApi> {
+        let _: IgnoredAny = self.acao_da_chamada("chamada/video", chamada_id).await?;
+        Ok(())
+    }
+
+    /// `PUT /chamada/usuario` (§9.2): põe mais alguém na chamada (o servidor não confere se já
+    /// está). O WS 51 a todos menos a mim. A resposta é `{id}`.
+    pub async fn adicionar_usuario_chamada(&self, corpo: &AdicionarUsuarioChamadaRequisicao) -> Result<IdDto, ErroApi> {
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::PUT, "chamada/usuario").json(corpo),
+        )
+        .await
+    }
+
+    /// `POST /chamada/chamar-novamente` (§9.14): toca de novo para quem recusou ou não atendeu, e
+    /// devolve os dados da chamada. Com a chamada acabada, 400.
+    pub async fn chamar_novamente(&self, corpo: &ChamarNovamenteRequisicao) -> Result<DadosChamadaDto, ErroApi> {
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::POST, "chamada/chamar-novamente").json(corpo),
+        )
+        .await
+    }
+
+    /// `PUT /chamada/chat` (§9.12): o chat da chamada, criado na primeira vez (`{conversa_id}`).
+    pub async fn chat_chamada(&self, chamada_id: i64) -> Result<ChatChamadaDto, ErroApi> {
+        let corpo = IdDto { id: chamada_id };
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::PUT, "chamada/chat").json(&corpo),
+        )
+        .await
+    }
+
+    /// As ações com `{ "id": chamada_id }` no corpo (§9.2).
+    async fn acao_da_chamada<T: DeserializeOwned>(&self, caminho: &str, chamada_id: i64) -> Result<T, ErroApi> {
+        let corpo = IdDto { id: chamada_id };
+        self.json(Rota::Autenticada, Requisicao::api(Method::POST, caminho).json(&corpo))
+            .await
     }
 
     // --- Atividades (doc 01 §12) ---

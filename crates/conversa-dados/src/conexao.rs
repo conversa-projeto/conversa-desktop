@@ -13,7 +13,7 @@
 //!   Windows bloqueada (o uso do app, `crate::uso`) e depois de 10 min sem entrada
 //!   ([`UsoDoApp::longe`]), e reabre ao retomar, ao desbloquear e na primeira entrada: a conexão
 //!   nova ressincroniza (1.15) e manda a minha presença depois do meu 60 (2.16). Com chamada
-//!   ([`ConexaoTempoReal::definir_chamada_ativa`], quem liga é a Etapa 6), fica aberto.
+//!   ([`ConexaoTempoReal::definir_chamada_ativa`], que o `GerenciadorChamadas` liga, 6.2), fica aberto.
 //! - **Com o socket fechado pela regra**, a cada [`ConfigDaConexao::atualizar_a_cada`] (30 s), as
 //!   mensagens novas, as chamadas pendentes e as atividades pelo REST
 //!   ([`SyncManager::atualizacao_com_o_socket_fechado`]). O aviso das mensagens que chegam assim é
@@ -132,7 +132,8 @@ impl ConexaoTempoReal {
         tempo_real.reconectar_agora();
     }
 
-    /// Há chamada: o socket fica aberto, mesmo com a pessoa longe (a Etapa 6 liga e desliga).
+    /// Há chamada: o socket fica aberto, mesmo com a pessoa longe (o `GerenciadorChamadas` liga e
+    /// desliga, 6.2).
     pub fn definir_chamada_ativa(&self, ativa: bool) {
         self.interno.chamada_ativa.definir(ativa);
     }

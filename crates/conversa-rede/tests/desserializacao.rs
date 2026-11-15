@@ -50,7 +50,12 @@ fn dto_de_cada_fixture() -> Vec<LeituraDaFixture> {
         "atividades-pendentes.json" => Vec<AtividadeDto>,
         "atividades.json" => Vec<AtividadeDto>,
         "cadastro-fechado.json" => CadastroDto,
+        // As ações da chamada (6.2) no formato do doc 01 §9 (o `capturar-fixtures` só pega os GET).
+        "chamada-acao.json" => IdDto,
+        "chamada-chat.json" => ChatChamadaDto,
         "chamada-dados.json" => DadosChamadaDto,
+        "chamada-iniciada.json" => DadosChamadaDto,
+        "chamada-recebida.json" => DadosChamadaDto,
         "chamadas-historico-atual.json" => Vec<ChamadaHistoricoDto>,
         "chamadas-historico.json" => Vec<ChamadaHistoricoDto>,
         "chamadas-pendentes.json" => Vec<ChamadaPendenteDto>,

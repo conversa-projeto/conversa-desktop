@@ -1,7 +1,7 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use conversa_banco::Banco;
 use conversa_modelo::dispositivo::DescricaoDoAparelho;
@@ -29,7 +29,7 @@ use crate::contatos::ContatosRepositorio;
 use crate::conversas::ConversasRepositorio;
 use crate::downloads::DownloadsRepositorio;
 use crate::envio::{ConfigDoEnvio, EnvioMensagens};
-use crate::fim::{ConfigDoVencimento, Encerramento};
+use crate::fim::{ChamadaDaSessao, ConfigDoVencimento, Encerramento, LugarDaChamada};
 use crate::mensagens::MensagensRepositorio;
 use crate::pastas::PastasRepositorio;
 use crate::permissoes::PermissoesRepositorio;
@@ -387,6 +387,7 @@ impl Nucleo {
             sincronizacao: sincronizacao.clone(),
             envio: envio.clone(),
             toasts: toasts.clone(),
+            chamada: LugarDaChamada::default(),
         };
         let vencimento = Arc::new(Estado::new(None));
         let mut tarefas = vec![
@@ -708,9 +709,16 @@ impl Nucleo {
     }
 
     /// Há chamada (`true`): o socket fica aberto mesmo com a pessoa longe, a sessão bloqueada ou o
-    /// computador suspenso (a regra D14 não vale; quem liga e desliga é a Etapa 6).
+    /// computador suspenso (a regra D14 não vale; quem liga e desliga é o `GerenciadorChamadas`, 6.2).
     pub fn definir_chamada_ativa(&self, ativa: bool) {
         self.interno.conexao.definir_chamada_ativa(ativa);
+    }
+
+    /// Liga a chamada ao fim da sessão (6.2): o 401, o vencimento e o "Sair da conta" a encerram
+    /// logo depois de o socket fechar (`crate::fim`). O núcleo guarda só a referência fraca; chamar
+    /// de novo troca.
+    pub fn ligar_a_chamada(&self, chamada: Weak<dyn ChamadaDaSessao>) {
+        self.interno.encerramento.chamada.ligar(chamada);
     }
 
     /// Lê há quanto tempo ninguém mexe no computador por `fonte` (o app passa o
