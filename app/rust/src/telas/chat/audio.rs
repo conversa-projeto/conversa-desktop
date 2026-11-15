@@ -64,7 +64,7 @@ struct AudiosDoApp {
 }
 
 /// O player do app (o do sistema, na primeira vez).
-fn player(ui: &mut Ui) -> PlayerAudio {
+pub(crate) fn player(ui: &mut Ui) -> PlayerAudio {
     ui.extension::<AudiosDoApp>()
         .player
         .get_or_insert_with(PlayerAudio::do_sistema)

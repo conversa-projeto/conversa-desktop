@@ -1,74 +1,82 @@
 {
   "rust/frmArquivoSalvo": {
-    "nanos": 1794732458890051800,
+    "nanos": 1794727475959289700,
     "len": 1101
   },
   "rust/frmCadastro": {
-    "nanos": 1794732458890051800,
+    "nanos": 1794727475959554900,
     "len": 3454
   },
+  "rust/frmCamera": {
+    "nanos": 1794737578194323100,
+    "len": 3475
+  },
   "rust/frmChat": {
-    "nanos": 1794732458890051800,
-    "len": 15264
+    "nanos": 1794737668420677200,
+    "len": 17163
   },
   "rust/frmComponentes": {
-    "nanos": 1794732458890051800,
+    "nanos": 1794727475960167200,
     "len": 8219
   },
   "rust/frmConfirmacao": {
-    "nanos": 1794732458890051800,
+    "nanos": 1794727475960373200,
     "len": 1057
   },
   "rust/frmConversas": {
-    "nanos": 1794732458890051800,
+    "nanos": 1794727475960780800,
     "len": 6381
   },
   "rust/frmCriarGrupo": {
-    "nanos": 1794732458890051800,
+    "nanos": 1794727475960989100,
     "len": 4571
   },
   "rust/frmDadosDoGrupo": {
-    "nanos": 1794732458890051800,
+    "nanos": 1794727475961194600,
     "len": 6540
   },
   "rust/frmEstado": {
-    "nanos": 1794732458890051800,
+    "nanos": 1794727475960568200,
     "len": 1043
   },
   "rust/frmExemplo": {
-    "nanos": 1794732458890051800,
+    "nanos": 1794727475961397200,
     "len": 2165
   },
+  "rust/frmGravacao": {
+    "nanos": 1794737578196328100,
+    "len": 2711
+  },
   "rust/frmLogin": {
-    "nanos": 1794732458890051800,
+    "nanos": 1794727475961601200,
     "len": 3500
   },
   "rust/frmPastaAberta": {
-    "nanos": 1794732458890051800,
+    "nanos": 1794727475962008000,
     "len": 6725
   },
   "rust/frmPastas": {
-    "nanos": 1794732458890051800,
+    "nanos": 1794727475961802500,
     "len": 5437
   },
   "rust/frmPrincipal": {
-    "nanos": 1794732484906221000,
+    "nanos": 1794737573700605300,
     "len": 13245
   },
   "rust/frmServidor": {
-    "nanos": 1794732458890051800,
+    "nanos": 1794727475962432500,
     "len": 3494
   },
   "rust/frmSoltarArquivos": {
-    "nanos": 1794732458890051800,
+    "nanos": 1794727475959961100,
     "len": 684
   },
   "rust/frmVisualizador": {
-    "nanos": 1794732458890051800,
+    "nanos": 1794727475962639000,
     "len": 7270
   },
   "rust/frmVisualizadorPdf": {
-    "nanos": 1794732458890051800,
+    "nanos": 1794727475962849300,
     "len": 4511
   }
 }

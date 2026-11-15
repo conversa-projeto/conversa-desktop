@@ -12,10 +12,10 @@ use std::sync::Arc;
 
 use aylis::controls::VirtualList;
 use aylis::prelude::*;
-use conversa_dados::Nucleo;
+use conversa_dados::{LADO_DO_AVATAR, Nucleo};
 
 use super::{
-    CandidatoNaTela, CargaDosMembros, DadosDoGrupoViewModel, EstadoDoPainel, EventoDoPainel, MembroNaTela,
+    CandidatoNaTela, CargaDosMembros, DadosDoGrupoViewModel, EstadoDoPainel, EventoDoPainel, GrupoNaTela, MembroNaTela,
     MensagemDoPainel, SemCandidatos,
 };
 use crate::componentes::avatar;
@@ -23,6 +23,8 @@ use crate::componentes::dialogos::{self, Confirmacao};
 use crate::componentes::estado::PainelDeEstado;
 use crate::generated::{FrmDadosDoGrupo, FrmDadosDoGrupoComponents, FrmPrincipal, Label, Panel};
 use crate::telas::Ponte;
+use crate::telas::chat::midia::OrigemDoAnexo;
+use crate::telas::chat::miniaturas;
 
 /// O avatar do grupo, no alto do painel.
 const AVATAR_DO_GRUPO: &str = "avtGrupo";
@@ -65,6 +67,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     };
     let c = FrmDadosDoGrupo::create_in(ui, principal.lytConversa.id)?;
     c.form.set_align(ui, "right");
+    // O avatar novo começa sem foto: a do painel de antes não vale para ele.
+    ui.extension::<FotoNoAvatar>().0 = None;
     if let Err(erro) = por_os_avatares(ui, &c) {
         ui.free(c.form.id);
         return Err(erro);
@@ -131,7 +135,7 @@ fn mostrar(ui: &mut Ui, c: FrmDadosDoGrupoComponents, estado_dos_membros: Painel
         a.emoji = grupo.emoji.clone().unwrap_or_default();
     }
     if let Some(grupo) = &estado.grupo {
-        mostrar_a_foto(ui, &c, grupo.foto.as_ref());
+        mostrar_a_foto(ui, &c, grupo);
     }
     mostrar_o_avatar(ui, &c, &estado);
     c.edtNome.set_enabled(ui, !estado.renomeando);
@@ -147,28 +151,87 @@ fn mostrar(ui: &mut Ui, c: FrmDadosDoGrupoComponents, estado_dos_membros: Painel
     ui.invalidate();
 }
 
-/// A foto que o avatar do grupo mostra (o painel é um só por vez): troca só quando o JPEG muda,
-/// para a imagem não ser lida de novo a cada estado.
+/// De onde vem a foto que o avatar do grupo mostra (o painel é um só por vez, e o [`abrir`]
+/// começa sem nenhuma): a foto troca só quando a origem muda, para a imagem não ser lida de novo
+/// a cada estado.
 #[derive(Default)]
-struct FotoNoAvatar(Option<Arc<[u8]>>);
+struct FotoNoAvatar(Option<OrigemDaFoto>);
 
-/// A imagem que eu pus no grupo, no avatar do alto (2.23); `None`, a inicial ou o emoji.
-fn mostrar_a_foto(ui: &mut Ui, c: &FrmDadosDoGrupoComponents, foto: Option<&Arc<[u8]>>) {
-    let mesma = match (&ui.extension::<FotoNoAvatar>().0, foto) {
+#[derive(Clone)]
+enum OrigemDaFoto {
+    /// A que eu pus agora (o JPEG que subiu), já na tela.
+    Posta(Arc<[u8]>),
+    /// A do `avatar_url`, pelo identificador validado: pedida aos downloads e, quando chega, no
+    /// avatar ([`baixar_a_foto`]).
+    Baixada(String),
+}
+
+impl OrigemDaFoto {
+    fn mesma(&self, outra: &OrigemDaFoto) -> bool {
+        match (self, outra) {
+            (OrigemDaFoto::Posta(a), OrigemDaFoto::Posta(b)) => Arc::ptr_eq(a, b),
+            (OrigemDaFoto::Baixada(a), OrigemDaFoto::Baixada(b)) => a == b,
+            _ => false,
+        }
+    }
+}
+
+/// A foto no avatar do alto: a que eu pus (2.23), senão a imagem do grupo baixada (4.7); sem
+/// nenhuma, a inicial ou o emoji.
+fn mostrar_a_foto(ui: &mut Ui, c: &FrmDadosDoGrupoComponents, grupo: &GrupoNaTela) {
+    let origem = match (&grupo.foto, &grupo.imagem) {
+        (Some(jpeg), _) => Some(OrigemDaFoto::Posta(Arc::clone(jpeg))),
+        (None, Some(identificador)) => Some(OrigemDaFoto::Baixada(identificador.clone())),
+        (None, None) => None,
+    };
+    let guardada = &mut ui.extension::<FotoNoAvatar>().0;
+    let mesma = match (&*guardada, &origem) {
         (None, None) => true,
-        (Some(antes), Some(agora)) => Arc::ptr_eq(antes, agora),
+        (Some(antes), Some(agora)) => antes.mesma(agora),
         _ => false,
     };
-    if !mesma {
-        ui.extension::<FotoNoAvatar>().0 = foto.cloned();
+    if mesma {
+        return;
     }
-    // O painel aberto de novo tem outro avatar, sem a foto do de antes.
+    guardada.clone_from(&origem);
+    match origem {
+        Some(OrigemDaFoto::Posta(jpeg)) => por_a_foto(ui, c, Some(Image::encoded(jpeg.to_vec()))),
+        Some(OrigemDaFoto::Baixada(identificador)) => {
+            // Até ela chegar, a inicial: a foto de antes era de outra imagem.
+            por_a_foto(ui, c, None);
+            baixar_a_foto(ui, identificador);
+        }
+        None => por_a_foto(ui, c, None),
+    }
+}
+
+/// Baixa a imagem `identificador` do grupo (os downloads e o cache da 4.5, com a miniatura da
+/// 4.7, fora da tela) e a põe no avatar do painel aberto, se ela ainda é a dele. A que não baixa
+/// ou não abre deixa a inicial.
+fn baixar_a_foto(ui: &mut Ui, identificador: String) {
+    let origem = OrigemDoAnexo::Servidor(identificador.clone());
+    miniaturas::carregar(ui, origem, LADO_DO_AVATAR, move |ui, pronta| {
+        let ainda = matches!(
+            &ui.extension::<FotoNoAvatar>().0,
+            Some(OrigemDaFoto::Baixada(agora)) if *agora == identificador
+        );
+        if let Some(pronta) = pronta
+            && ainda
+            && let Some((c, _)) = aberto(ui)
+        {
+            por_a_foto(ui, &c, Some(Image::encoded(pronta.bytes)));
+        }
+    });
+}
+
+/// Troca a foto do avatar do alto do painel.
+fn por_a_foto(ui: &mut Ui, c: &FrmDadosDoGrupoComponents, foto: Option<Image>) {
     if let Some(id) = ui.find_in(c.lytAvatarDoGrupo.id, AVATAR_DO_GRUPO)
         && let Some(a) = ui.get_mut::<avatar::AvatarConversa>(id)
-        && (!mesma || a.tem_foto() != foto.is_some())
     {
-        a.set_foto(foto.map(|jpeg| Image::encoded(jpeg.to_vec())));
+        a.set_foto(foto);
     }
+    ui.invalidate();
 }
 
 /// O "Imagem" e o "Emoji" (travados salvando), o "Remover" (com a imagem ou o emoji), o

@@ -292,7 +292,21 @@ impl EnvioMensagens {
         texto: &str,
         anexos: Vec<AnexoLocal>,
     ) -> Result<i64, ErroEnvio> {
-        self.por_na_fila(conversa_id, texto, None, anexos).await
+        self.por_na_fila(conversa_id, texto, None, anexos, false).await
+    }
+
+    /// A foto da câmera com a legenda (4.24, ENV-21; W `onEnviarCamera`, o `enviarBlocos([arquivo,
+    /// legenda])`): os `anexos` primeiro e a `legenda` (pode ser vazia) depois, na mesma mensagem.
+    /// Com a `postagem_id`, vai como resposta dela, como o
+    /// [`responder_postagem_com_anexos`](Self::responder_postagem_com_anexos).
+    pub async fn enviar_com_legenda(
+        &self,
+        conversa_id: i64,
+        postagem_id: Option<i64>,
+        anexos: Vec<AnexoLocal>,
+        legenda: &str,
+    ) -> Result<i64, ErroEnvio> {
+        self.por_na_fila(conversa_id, legenda, postagem_id, anexos, true).await
     }
 
     /// A resposta à postagem `postagem_id` com o `texto` e os `anexos` (4.3; W `stores/chat.ts`, o
@@ -306,7 +320,8 @@ impl EnvioMensagens {
         texto: &str,
         anexos: Vec<AnexoLocal>,
     ) -> Result<i64, ErroEnvio> {
-        self.por_na_fila(conversa_id, texto, Some(postagem_id), anexos).await
+        self.por_na_fila(conversa_id, texto, Some(postagem_id), anexos, false)
+            .await
     }
 
     /// A fração enviada das mensagens com anexos, pelo id local (a barra da bolha).
@@ -315,15 +330,18 @@ impl EnvioMensagens {
     }
 
     async fn por_o_texto(&self, conversa_id: i64, texto: &str, postagem_id: Option<i64>) -> Result<i64, ErroEnvio> {
-        self.por_na_fila(conversa_id, texto, postagem_id, Vec::new()).await
+        self.por_na_fila(conversa_id, texto, postagem_id, Vec::new(), false)
+            .await
     }
 
+    /// `texto_depois`: o texto vai depois dos arquivos (a legenda da câmera); senão, antes.
     async fn por_na_fila(
         &self,
         conversa_id: i64,
         texto: &str,
         postagem_id: Option<i64>,
         anexos: Vec<AnexoLocal>,
+        texto_depois: bool,
     ) -> Result<i64, ErroEnvio> {
         let texto = texto.trim();
         if texto.is_empty() && anexos.is_empty() {
@@ -333,21 +351,26 @@ impl EnvioMensagens {
         let agora = self.interno.relogio.agora();
         let mut conteudos_do_corpo = Vec::new();
         let mut conteudos = Vec::new();
+        let quantos = i32::try_from(anexos.len()).unwrap_or(i32::MAX);
+        let (ordem_do_texto, primeira) = match (texto.is_empty(), texto_depois) {
+            (true, _) => (0, 1),
+            (false, false) => (1, 2),
+            (false, true) => (quantos.saturating_add(1), 1),
+        };
         if !texto.is_empty() {
             conteudos_do_corpo.push(ConteudoEnvioDto {
-                ordem: 1,
+                ordem: ordem_do_texto,
                 tipo: TIPO_TEXTO,
                 conteudo: Some(texto.to_owned()),
             });
             conteudos.push(ConteudoEntidade {
                 mensagem_id: 0,
-                ordem: 1,
+                ordem: ordem_do_texto,
                 tipo: TIPO_TEXTO,
                 conteudo: texto.to_owned(),
                 ..ConteudoEntidade::default()
             });
         }
-        let primeira = conteudos.len() as i32 + 1;
         let anexos: Vec<AnexoPendente> = anexos
             .into_iter()
             .zip(primeira..)
@@ -370,6 +393,7 @@ impl EnvioMensagens {
             extensao: anexo.extensao.clone(),
             ..ConteudoEntidade::default()
         }));
+        conteudos.sort_by_key(|conteudo| conteudo.ordem);
         let quantos_anexos = anexos.len();
         let pacote = PacoteEnvio {
             corpo: EnviarMensagemRequisicao {

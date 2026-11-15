@@ -94,6 +94,7 @@
 | S50 🆕 | O `PUT /mensagem` sem chave de idempotência | Aberta | Atrapalha (raro) | Baixa |
 | S51 🆕 | O anexo pendente ou que falhou não ganha outra URL de envio | Aberta | Atrapalha | Média |
 | S52 🆕 | O conteúdo da imagem sem o tamanho dela | Aberta | Atrapalha | Baixa |
+| S55 🆕 | O "gravando áudio" não tem o "parou" | Aberta | Indiferente | Baixa |
 | S57 🆕 | Sem o "silenciar a conversa" (o mudo por conversa) | Aberta | Atrapalha | Baixa |
 
 **Nenhuma pendência fechou por completo desde as listas de origem.** O que andou (detalhes em cada item):
@@ -638,6 +639,14 @@ Mantém as decisões D11 e D13 do FMX (`docs/auditoria-2026-10/`, ADR 0001), que
 - **Contorno no cliente:** o tamanho de "carregando" do web; a miniatura gerada no app guarda o tamanho original, e a bolha usa a proporção dele quando volta à tela (sem outro download, pelo cache da 4.5).
 - **Pedido ao servidor:** guardar a largura e a altura da imagem no anexo (o cliente manda no `PUT /anexo`, ou o servidor lê do objeto) e devolvê-las com a mensagem (no conteúdo, ou num campo do anexo que vem junto), para a bolha reservar o espaço antes do download.
 
+### S55 · O "gravando áudio" não tem o "parou" 🆕
+
+- **Origem:** desktop, na 4.9 (2026-11-15; registro `2026-11-15-12`). **Estado:** Aberta em `db5616d`.
+- **Evidência:** o `POST /conversa/gravando` (`src/rotas.ts:118`) só chama o `avisarAtividade` (`src/conversas.ts:269-272`), que manda o WS 5 `{tipo, conversa_id, usuario_id}` aos outros membros. Não há rota nem tipo para "parei de gravar". O web (`361716d`) repete o aviso a cada 2,5 s e quem recebe apaga o "gravando" depois de 4 s sem aviso (`GRAVANDO_EXPIRACAO_MS`, `src/stores/chat.ts:71`; `tratarGravando`, `:1238`). O "digitando" (WS 4) é igual.
+- **Efeito no desktop:** *Indiferente* (cosmético). Depois do "Enviar áudio" ou do "Descartar", os outros membros continuam vendo "gravando áudio" por até 4 s. O áudio pode chegar enquanto o aviso ainda está na tela, e o descartado parece um áudio que não veio.
+- **Contorno no cliente:** o desktop avisa na hora em que a barra abre e a cada 2,5 s enquanto ela fica aberta (gravando ou pausada, como o web) e para de avisar no envio, no descarte e ao fechar o chat. Quem recebe expira pelo tempo, como o web.
+- **Pedido ao servidor:** um "parou" (o mesmo `POST /conversa/gravando` com `{ "id", "gravando": false }`, repassado como WS 5 com `ativo: false`, ou um tipo novo), para quem recebe apagar o aviso na hora. Vale também para o "digitando".
+
 ### S57 · Sem o "silenciar a conversa" (o mudo por conversa) 🆕
 
 - **Origem:** desktop, na 5.2 (2026-11-15; registro `2026-11-15-21`). **Estado:** Aberta em `db5616d`.
@@ -672,7 +681,7 @@ Não afetam o servidor; valem uma *issue* no web. O W5 é novo nesta revalidaç�
 | 3 | 🔒 S4 (MediaMTX e `GET /anexo`), S45, S22, S28 (itens 1, 5 e 8), S29, S39, S40 (itens 2 e 3), S36 | Privacidade e segurança: tela compartilhada e chamadas assistíveis, anexos alheios, presença falsa, permissões dribladas, rede interna, tokens e senhas |
 | 4 | S43, S44, S47, S48, S3 | Coerência entre os aparelhos do mesmo usuário, que pesa mais num cliente sempre aberto |
 | 5 | S7, S8, S9, S11, S12, S14, S17, S41, S27, S46, S51 | Robustez para todos os clientes |
-| 6 | S1, S5, S6, S10, S15, S16, S19, S20, S21, S25, S26, S30, S31, S32, S33, S34, S35, S37, S38, S40 (itens 1 e 4), S42, S49, S52 | Higiene e evolução |
+| 6 | S1, S5, S6, S10, S15, S16, S19, S20, S21, S25, S26, S30, S31, S32, S33, S34, S35, S37, S38, S40 (itens 1 e 4), S42, S49, S52, S55 | Higiene e evolução |
 | — | S23, S24 | Só do Android, em espera |
 
 ---
@@ -695,4 +704,5 @@ Não afetam o servidor; valem uma *issue* no web. O W5 é novo nesta revalidaç�
 | 2026-11-13 | `331083b` / `1dab7dd` | W6 (novo, na 2.16 do desktop): o web manda a presença logo depois do login do socket, e o servidor descarta o 63 que chega enquanto confere o token. Registro `2026-11-13-04` |
 | 2026-11-14 | `331083b` / `1dab7dd` | S51 (nova, na 4.2 do desktop): o anexo pendente ou que falhou não ganha outra URL de envio. W3: o desktop já confirma. Registro `2026-11-14-06` |
 | 2026-11-15 | `db5616d` / — | S52 (nova, na 4.7 do desktop): o conteúdo da imagem sem o tamanho dela. Registro `2026-11-15-01` |
+| 2026-11-15 | `db5616d` / `361716d` | S55 (nova, na 4.9 do desktop): o "gravando áudio" não tem o "parou". Registro `2026-11-15-12` |
 | 2026-11-15 | `db5616d` / `361716d` | S57 (nova, na 5.2 do desktop): sem o "silenciar a conversa"; o web também não tem mudo. Registro `2026-11-15-21` |

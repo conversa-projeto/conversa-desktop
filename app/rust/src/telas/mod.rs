@@ -23,6 +23,7 @@
 
 pub mod arquivos;
 pub mod cadastro;
+pub mod camera;
 pub mod chat;
 pub mod conversas;
 pub mod criar_grupo;

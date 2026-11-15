@@ -121,6 +121,8 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
     );
     let tarefa_dos_sons = sons.iniciar(nucleo.rt(), nucleo.avisos().assinar());
     let resultado = conversa::app_com(nucleo).and_then(|mut app| {
+        // O microfone (4.9) e a câmera (4.24) do sistema: só o app de verdade os tem.
+        conversa::usar_os_aparelhos_do_sistema(&mut app.ui);
         // Os arquivos e a imagem do colar no campo (4.15; o contorno da IR-04).
         if let Some(area) = conversa_sistema::area_de_transferencia::do_sistema() {
             conversa::telas::chat::colar::usar_a_area(&mut app.ui, area);

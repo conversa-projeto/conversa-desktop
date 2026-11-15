@@ -788,7 +788,7 @@
 - [ ] "Copiar imagem (Ctrl+C)" pela IR-04 ⛔ a IR-04 não tem contorno: o Ctrl+C fica no visualizador sem copiar e sem ir ao campo do chat
 - [x] GIF/WebP animado pela IR-11 (contorno: primeiro quadro) ✔ 6b3b3ac (o contorno: o primeiro quadro do GIF pelo `image`; o WebP vai como está ao canvas, também parado; a animação espera a IR-11)
 - [x] A minha otimista com `local:` mostra o arquivo do computador: a miniatura sai do arquivo e nunca vira download (pendência da junção da rodada 1) ✔ 6b3b3ac (só no id local, negativo; o `local:` que vem do servidor fica sem origem)
-- [ ] A foto do grupo (`FotoPosta`, `telas/dados_do_grupo`) pelos downloads e pelo cache da 4.5, com a miniatura da 4.7, e não só a que eu pus com o painel aberto (pendência da junção da rodada 1)
+- [x] A foto do grupo (`FotoPosta`, `telas/dados_do_grupo`) pelos downloads e pelo cache da 4.5, com a miniatura da 4.7, e não só a que eu pus com o painel aberto (pendência da junção da rodada 1) ✔ 9e47315 (o identificador no fim do `avatar_url`, só `^[0-9a-f]{64}$`; o `miniaturas::carregar` pelos downloads e pelo cache; a que eu pus segue na hora; a que chega depois do emoji não volta; o identificador inválido não pede nada; 3 testes em `tests/dados_do_grupo.rs`; 3 de 3 provocações pegas, as outras 9 pararam com o disco abaixo de 10 GB; registro `2026-11-15-14`)
 - [x] **Teste:** teste sem janela das teclas do visualizador ✔ 6b3b3ac (`o_visualizador_abre_na_imagem_com_a_galeria_sem_as_ocultas_e_as_teclas_e_o_mouse`: +, = e −, ← e → que param nas pontas, o Esc, o Ctrl+C e as letras que não vazam, a roda e o arrasto; 14 de 15 provocações pegas, a outra pelos testes de unidade)
 - [ ] **Teste:** 👤 um GIF do web anima (com a IR-11; alguém olha) ⛔ espera a IR-11; hoje o primeiro quadro, conferido no teste de unidade com um GIF de dois quadros
 
@@ -800,11 +800,11 @@
 - [ ] **Teste:** 👤 um áudio gravado no web toca com a duração certa (alguém ouve); o web passa a mostrar "Ouvida" (o comportamento tem o `app/rust/tests/audio_no_chat.rs`, com o servidor e o *player* falsos; falta alguém ouvir um áudio de verdade)
 
 ### 4.9 Gravação de voz (FC-406, ANX-11)
-- [ ] `GravadorAudio` em `conversa-midia` (K `core/media` `GravadorAudio.kt`): formato comprimido (IR-08: AAC/M4A como o Kotlin, ou Opus/WebM; contorno: WAV); **microfone só enquanto grava**
-- [ ] Interação (K `feature/chat` `Gravacao.kt` + `GravacaoTest.kt`): segurar ≥ 300 ms e soltar envia; clique curto trava; barra com "Descartar", "Pausar gravação", "Ouvir gravação", "Enviar áudio"
-- [ ] Conteúdo **tipo 5**, nome `audio-<timestamp>.<ext>`; `POST /conversa/gravando {id}` a cada 2,5 s
-- [ ] **Teste:** teste da regra dos 300 ms
-- [ ] **Teste:** 👤 uma gravação do desktop toca no web e no Android (alguém fala no microfone e ouve nos outros dois)
+- [x] `GravadorAudio` em `conversa-midia` (K `core/media` `GravadorAudio.kt`): formato comprimido (IR-08: AAC/M4A como o Kotlin, ou Opus/WebM; contorno: WAV); **microfone só enquanto grava** ✔ a40b0f0 (`conversa_midia::GravadorAudio` em trechos, o microfone atrás do `Microfone`, com o `MicrofoneFalso` dos testes; WAV mono, o contorno da IR-08; a pausa e a memória do `AudioInput` são a IR-56; o app começa sem microfone e só o `main` põe o do sistema)
+- [x] Interação (K `feature/chat` `Gravacao.kt` + `GravacaoTest.kt`): segurar ≥ 300 ms e soltar envia; clique curto trava; barra com "Descartar", "Pausar gravação", "Ouvir gravação", "Enviar áudio" ✔ a40b0f0 (o `btnGravar` no campo vazio com a permissão `audio`; sair do botão segurando e o teclado travam; a barra é o `frmGravacao`, com a prévia no player do app, o tempo e a onda do nível)
+- [x] Conteúdo **tipo 5**, nome `audio-<timestamp>.<ext>`; `POST /conversa/gravando {id}` a cada 2,5 s ✔ a40b0f0 (`audio-<ms>.wav`, com a postagem respondida; o aviso na hora e a cada 2,5 s, também pausada, até o envio, o descarte ou o chat fechar; S55: o servidor não tem o "parou")
+- [x] **Teste:** teste da regra dos 300 ms ✔ a40b0f0 (o `ao_soltar` de unidade e `app/rust/tests/gravacao_no_chat.rs`, 7 sem janela e as fotos `chat-gravar.png`, `chat-gravacao.png` e `chat-gravacao-pausada.png`; 12 de 14 provocações pegas, e as duas que passaram mudaram o código; registro `2026-11-15-12`)
+- [ ] **Teste:** 👤 uma gravação do desktop toca no web e no Android (alguém fala no microfone e ouve nos outros dois) (o caminho tem o `app/rust/tests/gravacao_no_chat.rs`, com o microfone falso e o servidor falso, a40b0f0; falta a gravação de verdade, em WAV, tocada nos outros dois)
 
 ### 4.10 Baixar e salvar (FC-407, ANX-09, DSK-31)
 - [x] Salvar em `Downloads\Conversa` (ou "Salvar como"), **copiando** do cache (nunca movendo) (doc 07 §3.5; K `DownloadsRepositorio.kt`) ✔ 6df9055 (a linha do arquivo na bolha com o "Baixar" e o "Salvar como…"; `conversa_sistema::arquivos::salvar_copia`, sem repetir nem escrever por cima, o igual reaproveitado; o "Salvar como" por um temporário)
@@ -856,7 +856,7 @@
 ### 4.19 Duração e onda do áudio (FC-421, ANX-10, ANX-11)
 - [x] Mandar `duracao` e `intensidade` no `PUT /anexo` da gravação (K `core/data` `MedidorAudio.kt`) ✔ 0ba03b6 (os arquivos de áudio: o `MedidorDoSistema` do `conversa-midia` pelo `MedidorDeAudio` do núcleo; o envio mede cada áudio uma vez, até 30 MiB, e manda no `PUT /anexo` e na otimista; o tipo 5 passa pelo mesmo caminho)
 - [x] A medida do áudio da conta que saiu não grava na mensagem da seguinte: a duração e a onda pelo `no_banco_da_conta` com a geração da 3.24, e o envio para se a conta saiu durante a medida (o defeito da junção da 4.19 com a 3.24) ✔ d6d6ea9 (`envio_com_anexos.rs`, `a_medida_do_audio_da_conta_que_saiu_nao_grava_na_mensagem_da_seguinte`, com o `MedidorLento`; 2 de 2 provocações; registro `2026-11-15-11`)
-- [ ] A gravação do microfone com a duração e a onda medidas no envio ⛔ depende da 4.9 (o gravador ainda não existe; o envio já mede o tipo 5)
+- [x] A gravação do microfone com a duração e a onda medidas no envio ✔ a40b0f0 (a gravação da 4.9 vai pelo mesmo envio: o `PUT /anexo` leva a duração e as 48 barras, conferidas em `segurar_e_soltar_envia_a_gravacao_tipo_5_com_a_duracao_e_a_onda_e_para_o_aviso`; registro `2026-11-15-12`)
 - [x] Ler nos conteúdos; duração antes de tocar e onda (`Waveform`) sem baixar (K `core/model` `DadosAudio.kt` + teste; W `utils/dadosAudio.ts`) ✔ 0ba03b6 (os conteúdos já liam as duas; com a `intensidade`, a barra do áudio é a onda, pintada até a posição; a foto `chat-audio-onda.png`)
 - [ ] **Teste:** teste do cálculo da intensidade; o áudio do desktop aparece no web com a onda — o cálculo ✔ 0ba03b6 (os testes do `DadosAudioTest.kt` no `conversa-modelo`, os do medidor no `conversa-midia` e os do envio); 👤 o áudio enviado pelo desktop ao servidor de desenvolvimento, aberto no web com a onda
 
@@ -877,8 +877,9 @@
 - [ ] **Teste:** o ponto sob o ponteiro não se move ao ampliar (portar `ZoomImagemTest.kt`)
 
 ### 4.24 Câmera: foto ou vídeo com prévia e legenda (FC-426, ANX-20, ENV-21)
-- [ ] "+" › Câmera (`CameraView` do Iron): foto, ou vídeo com áudio (IR-08); **câmera só por ação explícita** (K `feature/chat` `CameraDoCampo.kt`; W `components/CameraModal.vue`)
-- [ ] Prévia com "Adicione uma legenda...", "Refazer" e "Enviar", que manda na hora [arquivo, legenda]
+- [x] "+" › Câmera (`CameraView` do Iron): foto, ou vídeo com áudio (IR-08); **câmera só por ação explícita** (K `feature/chat` `CameraDoCampo.kt`; W `components/CameraModal.vue`) ✔ 7a5df17 (a foto: o "+" com "Arquivo" e "Câmera", com a permissão `imagem` e uma câmera ligada, senão o diálogo direto; o `frmCamera` com o `CameraView` do Aylis atrás de uma interface, com o falso nos testes: liga só pelo "Câmera" e desliga ao tirar a foto, ao fechar, no Esc e com o chat que fecha; o quadro PNG vira o JPEG 92 do web fora da tela, `foto-<ms>.jpg`; `tests/camera_no_chat.rs`; registro `2026-11-15-13`; o vídeo na linha de baixo)
+- [ ] O vídeo com áudio da câmera ("segure para gravar um vídeo" do web, com a permissão `video`) ⛔ IR-57: o `CameraView` não grava vídeo (e a IR-08, o áudio comprimido); até lá, só a foto
+- [x] Prévia com "Adicione uma legenda...", "Refazer" e "Enviar", que manda na hora [arquivo, legenda] ✔ 7a5df17 (o "Refazer" apaga a foto e liga de novo; o "Enviar" e o Enter mandam a foto e depois a legenda aparada numa mensagem só, pelo `enviar_com_legenda` do `conversa-dados`, com a postagem respondida; a foto não enviada sai do disco ao fechar; 15 de 15 provocações pegas)
 - [ ] **Teste:** ⚠️ 👤 uma foto tirada no desktop chega no web com a legenda depois (avisar antes: a webcam liga; alguém na frente)
 
 ### 4.25 Visualizador do Office (FC-427, ANX-16)

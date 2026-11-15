@@ -13,6 +13,7 @@ use std::collections::HashSet;
 use conversa_dados::{ListaDeMensagens, ProgressoDosEnvios};
 
 use crate::generated::FrmChat;
+use crate::telas::chat::barra_de_gravacao;
 use crate::telas::chat::colar;
 use crate::telas::chat::ligacao::{self, Tela};
 use crate::telas::chat::{AnexoNoCampo, EstadoDasPostagens, LinhaUltimas};
@@ -266,8 +267,21 @@ impl FrmChat {
         }
     }
 
-    /// "Anexar" (4.3, FC-401, ANX-01): o diálogo do sistema, com vários arquivos de uma vez.
+    /// "Anexar" (4.3, FC-401, ANX-01; o "+" da 4.24): o menu com "Arquivo" e "Câmera" ou, sem a
+    /// câmera, direto o diálogo do sistema, com vários arquivos de uma vez.
     pub fn btnAnexar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        let pode_fotografar = self
+            .data
+            .tela
+            .as_ref()
+            .is_some_and(|tela| tela.vm.estado().borrow().pode_fotografar);
+        if let Some(c) = FrmChat::components_of(ui, self.form.id) {
+            ligacao::abrir_o_mais(ui, &c, pode_fotografar);
+        }
+    }
+
+    /// "+" › "Arquivo" (4.3): o diálogo do sistema.
+    pub fn mniArquivo_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         aylis::controls::OpenDialog::execute(ui, self.dlgAnexos.id);
     }
 
@@ -320,6 +334,34 @@ impl FrmChat {
     /// "Selecionar tudo": o Ctrl+A.
     pub fn mniSelecionarTudo_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         teclar_depois(ui, self.form.id, 'a');
+    }
+
+    /// "+" › "Câmera" (4.24, FC-426): a câmera abre e liga (a ação explícita).
+    pub fn mniCamera_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            ligacao::abrir_a_camera(ui, &tela.vm);
+        }
+    }
+
+    /// "Gravar áudio" pelo teclado (4.9): a gravação começa já travada, com a barra. O clique do
+    /// mouse não faz nada aqui (o apertar e o soltar cuidam).
+    pub fn btnGravar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        barra_de_gravacao::clicou(ui);
+    }
+
+    /// Apertou o "Gravar áudio" (4.9): a gravação começa.
+    pub fn btnGravar_pointer_down(&mut self, ui: &mut Ui, sender: ComponentId, args: &EventArgs) {
+        barra_de_gravacao::apertou(ui, sender, args);
+    }
+
+    /// O ponteiro andou com o "Gravar áudio" apertado (4.9): fora dele, a barra trava.
+    pub fn btnGravar_pointer_move(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        barra_de_gravacao::moveu(ui, args);
+    }
+
+    /// Soltou o "Gravar áudio" (4.9): a regra dos 300 ms (segurou, envia; o clique curto trava).
+    pub fn btnGravar_pointer_up(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        barra_de_gravacao::soltou(ui);
     }
 }
 

@@ -61,6 +61,12 @@ pub mod visualizador_visualizador;
 #[path = "../src/forms/arquivos/arquivo_salvo.rs"]
 pub mod arquivos_arquivo_salvo;
 
+#[path = "../src/forms/chat/gravacao.rs"]
+pub mod chat_gravacao;
+
+#[path = "../src/forms/camera/camera.rs"]
+pub mod camera_camera;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -454,6 +460,14 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmChat::dlgAnexos_select),
     );
     ui.register_handler(
+        "frmChat.mniArquivo_click",
+        aylis::prelude::instances::form_handler(FrmChat::mniArquivo_click),
+    );
+    ui.register_handler(
+        "frmChat.mniCamera_click",
+        aylis::prelude::instances::form_handler(FrmChat::mniCamera_click),
+    );
+    ui.register_handler(
         "frmChat.btnPastas_click",
         aylis::prelude::instances::form_handler(FrmChat::btnPastas_click),
     );
@@ -540,6 +554,22 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmChat.btnEnviar_click",
         aylis::prelude::instances::form_handler(FrmChat::btnEnviar_click),
+    );
+    ui.register_handler(
+        "frmChat.btnGravar_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnGravar_click),
+    );
+    ui.register_handler(
+        "frmChat.btnGravar_pointer_down",
+        aylis::prelude::instances::form_handler(FrmChat::btnGravar_pointer_down),
+    );
+    ui.register_handler(
+        "frmChat.btnGravar_pointer_move",
+        aylis::prelude::instances::form_handler(FrmChat::btnGravar_pointer_move),
+    );
+    ui.register_handler(
+        "frmChat.btnGravar_pointer_up",
+        aylis::prelude::instances::form_handler(FrmChat::btnGravar_pointer_up),
     );
     ui.register_handler(
         "frmChat.pmnCampo_popup",
@@ -705,5 +735,67 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmArquivoSalvo.form_key_down",
         aylis::prelude::instances::form_handler(FrmArquivoSalvo::form_key_down),
+    );
+    ui.register_form_class("frmGravacao", FrmGravacao::bind);
+    ui.register_handler(
+        "frmGravacao.btnDescartarGravacao_click",
+        aylis::prelude::instances::form_handler(FrmGravacao::btnDescartarGravacao_click),
+    );
+    ui.register_handler(
+        "frmGravacao.btnOuvirGravacao_click",
+        aylis::prelude::instances::form_handler(FrmGravacao::btnOuvirGravacao_click),
+    );
+    ui.register_handler(
+        "frmGravacao.btnEnviarGravacao_click",
+        aylis::prelude::instances::form_handler(FrmGravacao::btnEnviarGravacao_click),
+    );
+    ui.register_handler(
+        "frmGravacao.btnPausarGravacao_click",
+        aylis::prelude::instances::form_handler(FrmGravacao::btnPausarGravacao_click),
+    );
+    ui.register_handler(
+        "frmGravacao.wavGravacao_seek",
+        aylis::prelude::instances::form_handler(FrmGravacao::wavGravacao_seek),
+    );
+    ui.register_handler(
+        "frmGravacao.tmrGravacao_timer",
+        aylis::prelude::instances::form_handler(FrmGravacao::tmrGravacao_timer),
+    );
+    ui.register_form_class("frmCamera", FrmCamera::bind);
+    ui.register_handler(
+        "frmCamera.form_key_down",
+        aylis::prelude::instances::form_handler(FrmCamera::form_key_down),
+    );
+    ui.register_handler(
+        "frmCamera.btnFecharCamera_click",
+        aylis::prelude::instances::form_handler(FrmCamera::btnFecharCamera_click),
+    );
+    ui.register_handler(
+        "frmCamera.btnTrocarCamera_click",
+        aylis::prelude::instances::form_handler(FrmCamera::btnTrocarCamera_click),
+    );
+    ui.register_handler(
+        "frmCamera.btnTirarFoto_click",
+        aylis::prelude::instances::form_handler(FrmCamera::btnTirarFoto_click),
+    );
+    ui.register_handler(
+        "frmCamera.camVisor_ready",
+        aylis::prelude::instances::form_handler(FrmCamera::camVisor_ready),
+    );
+    ui.register_handler(
+        "frmCamera.camVisor_error",
+        aylis::prelude::instances::form_handler(FrmCamera::camVisor_error),
+    );
+    ui.register_handler(
+        "frmCamera.btnRefazer_click",
+        aylis::prelude::instances::form_handler(FrmCamera::btnRefazer_click),
+    );
+    ui.register_handler(
+        "frmCamera.btnEnviarFoto_click",
+        aylis::prelude::instances::form_handler(FrmCamera::btnEnviarFoto_click),
+    );
+    ui.register_handler(
+        "frmCamera.edtLegenda_key_down",
+        aylis::prelude::instances::form_handler(FrmCamera::edtLegenda_key_down),
     );
 }

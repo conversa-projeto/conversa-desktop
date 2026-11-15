@@ -393,6 +393,7 @@ Vale para a evolução deste cliente ou para uma nova base FMX. **Nada disto est
 | `SelecaoCheck` (só no doc) | `#00FF00` hoje → sugerido `#43A047` | `#66BB6A` | `Novo.Grupo.Usuario.Item.fmx:97` |
 | `OverlayModal` | `$64000000` | `$64000000` | `Conversa.ModalView.fmx:7` |
 | `FundoVisualizadorMidia` | `$C8000000` | `$C8000000` | `Conversa.Visualizador.Midia.fmx:5` |
+| `FundoCamera` | `#000000` | `#000000` | o `claBlack` da §4 (não há câmera no FMX); a câmera do "+" (TODO 4.24, `forms/camera/camera.json`) |
 | `Online` | `#43A047` (**provisório**, não existe no FMX) | `#43A047` | — (§9, pergunta 1) |
 | `Ausente` | `#FFB300` (**provisório**, não existe no FMX; o do Android) | `#FFB300` | — (§9, pergunta 18; Android `Cores.kt` `ausente`) |
 
@@ -731,6 +732,12 @@ O protótipo P1 da Etapa 0 levou os tokens da §7.2 para o `colors` do projeto I
 - **Usados em 2026-11-15 (TODO 4.8):** o player de áudio nas bolhas (`lytAudioOutro` e `lytAudioPropria` do `chat.json`): o "Ouvir"/"Pausar" (`Button.tocar_audio`) em `texto_secundario`, com o *hover* em `item_pressionado` e o ícone em `texto_titulo`; o do áudio de outra pessoa ainda não ouvido (`Button.tocar_audio_nao_ouvido`) em `waveform` (o verde do `text-success-500` do web; o `waveform` do Kotlin); a roda do download em `primaria`; o nome do arquivo, o tempo e a hora em `hora_bolha`; a barra (o `Waveform` com `seek_bar`) nos papéis do tema (`text` e `primary`, a `primaria` tocando). Sem cor nova.
 - **Usados em 2026-11-15 (TODO 4.13):** a transcrição embaixo do áudio (`lytTranscricaoOutro` e `lytTranscricaoPropria` do `chat.json`): o texto na cor do texto da bolha do lado (`texto_bolha_outro`, `texto_bolha_propria`); "Transcrevendo..." e o erro em `hora_bolha`, com a roda em `primaria`; o "Transcrever" (`Button.transcrever`), sublinhado como no web e no Kotlin, em `texto_secundario`, com o *hover* e o pressionado em `texto_titulo` e o desligado em `texto_secundario/50`. Sem cor nova.
 - **Usados em 2026-11-15 (TODO 4.19):** a onda do áudio com a `intensidade` (o `Waveform` sem o `seek_bar`, nas duas bolhas): as barras nos papéis do tema do `Waveform` do Aylis, a parte tocada em `primary` (a `primaria`) e o resto no `text_muted` a 45%. O web pinta a da minha bolha com as cores da bolha enviada; o `Waveform` não tem estilo por bolha. Sem cor nova.
+- **Acrescentado e usados em 2026-11-15 (TODO 4.24):** a câmera do "+" (`forms/camera/camera.json`):
+  - o token `fundo_camera` (`#000000`, o `claBlack` da §4; o `bg-black` do `CameraModal.vue` do web, que cobre a tela). O `fundo_visualizador_midia` (`#000000C8`) deixava a conversa à mostra atrás do visor; aqui o fundo é opaco, no form, no visor (`CameraView`) e atrás da prévia;
+  - o título, o "Fechar", o "Trocar de câmera", o "Refazer", a dica e o aviso de erro em `sobre_primaria` (o branco), a dica a 60% (o `text-white/60` do web); os botões no estilo `Button.visualizador` do visualizador de imagens;
+  - o obturador (`Button.obturador`) em `sobre_primaria`, com a borda de 4 px em `sobre_primaria/40` (o web faz um anel branco de 4 px com o círculo branco dentro; o `Button` tem uma borda só, e a translúcida separa o anel do miolo), 85% no *hover*, 70% pressionado e 40% de opacidade enquanto a câmera não está pronta;
+  - o "Enviar" da prévia (`Button.enviar_da_camera`) em `primaria`, redondo;
+  - a legenda (`Edit.legenda_da_camera`) em `sobre_primaria/15` com o texto em `sobre_primaria` (o `bg-white/15 text-white` do web), 20% com o foco, sem o sublinhado do Windows 11.
 - **Tema base:** `Windows 11 Light`, escolhido no P1 (revisável). As cores que a paleta não cobre (hover dos botões, foco, rolagem…) vêm dele. O escuro (§7.5) fica para a Etapa 2.
 - **Conferido:** o teste sem janela `app/rust/tests/janela_principal.rs` confere as cores do tema contra esta tabela, e a captura da janela (`IRON_SNAPSHOT`) deu `#F5F5F5` em todas as amostras.
 

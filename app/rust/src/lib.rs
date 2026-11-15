@@ -81,6 +81,14 @@ pub fn app_com(nucleo: Nucleo) -> Result<aylis::Application, aylis::Error> {
     montar(Some(nucleo))
 }
 
+/// O microfone (4.9) e a câmera (4.24) do computador, só no app de verdade (o `main`). Sem isto, o
+/// app não tem nenhum (os testes põem os falsos): um teste nunca abre o microfone nem a câmera por
+/// engano.
+pub fn usar_os_aparelhos_do_sistema(ui: &mut aylis::prelude::Ui) {
+    telas::chat::gravacao::usar_na_gravacao(ui, telas::chat::gravacao::ConfigDaGravacao::do_sistema());
+    telas::camera::usar_na_camera(ui, telas::camera::ConfigDaCamera::do_sistema());
+}
+
 fn montar(nucleo: Option<Nucleo>) -> Result<aylis::Application, aylis::Error> {
     let mut app = aylis::Application::bundled(aylis::include_project!())?;
     // Antes do registro dos forms: o principal já existe, e a instância dele nasce no `register`.

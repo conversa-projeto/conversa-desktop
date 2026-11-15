@@ -6,6 +6,9 @@ pub struct FrmChat {
     pub form: Form,
     pub dlgAnexos: OpenDialog,
     pub dlgSalvarComo: SaveDialog,
+    pub pmnMais: PopupMenu,
+    pub mniArquivo: MenuItem,
+    pub mniCamera: MenuItem,
     pub pnlCabecalho: Panel,
     pub btnPesquisar: Button,
     pub btnPastas: Button,
@@ -248,6 +251,7 @@ pub struct FrmChat {
     pub btnAnexar: Button,
     pub lytColunaEnviar: Layout,
     pub btnEnviar: Button,
+    pub btnGravar: Button,
     pub lytLinhaAtividade: Layout,
     pub anmPulsoAtividade: FloatAnimation,
     pub lytLinhaGravando: Layout,
@@ -275,6 +279,9 @@ pub struct FrmChatComponents {
     pub form: Form,
     pub dlgAnexos: OpenDialog,
     pub dlgSalvarComo: SaveDialog,
+    pub pmnMais: PopupMenu,
+    pub mniArquivo: MenuItem,
+    pub mniCamera: MenuItem,
     pub pnlCabecalho: Panel,
     pub btnPesquisar: Button,
     pub btnPastas: Button,
@@ -517,6 +524,7 @@ pub struct FrmChatComponents {
     pub btnAnexar: Button,
     pub lytColunaEnviar: Layout,
     pub btnEnviar: Button,
+    pub btnGravar: Button,
     pub lytLinhaAtividade: Layout,
     pub anmPulsoAtividade: FloatAnimation,
     pub lytLinhaGravando: Layout,
@@ -552,6 +560,9 @@ impl FrmChat {
             form: Form { id: root },
             dlgAnexos: OpenDialog { id: handles::resolve(ui, root, "dlgAnexos", "OpenDialog", &mut problems) },
             dlgSalvarComo: SaveDialog { id: handles::resolve(ui, root, "dlgSalvarComo", "SaveDialog", &mut problems) },
+            pmnMais: PopupMenu { id: handles::resolve(ui, root, "pmnMais", "PopupMenu", &mut problems) },
+            mniArquivo: MenuItem { id: handles::resolve(ui, root, "mniArquivo", "MenuItem", &mut problems) },
+            mniCamera: MenuItem { id: handles::resolve(ui, root, "mniCamera", "MenuItem", &mut problems) },
             pnlCabecalho: Panel { id: handles::resolve(ui, root, "pnlCabecalho", "Panel", &mut problems) },
             btnPesquisar: Button { id: handles::resolve(ui, root, "btnPesquisar", "Button", &mut problems) },
             btnPastas: Button { id: handles::resolve(ui, root, "btnPastas", "Button", &mut problems) },
@@ -794,6 +805,7 @@ impl FrmChat {
             btnAnexar: Button { id: handles::resolve(ui, root, "btnAnexar", "Button", &mut problems) },
             lytColunaEnviar: Layout { id: handles::resolve(ui, root, "lytColunaEnviar", "Layout", &mut problems) },
             btnEnviar: Button { id: handles::resolve(ui, root, "btnEnviar", "Button", &mut problems) },
+            btnGravar: Button { id: handles::resolve(ui, root, "btnGravar", "Button", &mut problems) },
             lytLinhaAtividade: Layout { id: handles::resolve(ui, root, "lytLinhaAtividade", "Layout", &mut problems) },
             anmPulsoAtividade: FloatAnimation { id: handles::resolve(ui, root, "anmPulsoAtividade", "FloatAnimation", &mut problems) },
             lytLinhaGravando: Layout { id: handles::resolve(ui, root, "lytLinhaGravando", "Layout", &mut problems) },
@@ -820,6 +832,9 @@ impl FrmChat {
             form: instance.form,
             dlgAnexos: instance.dlgAnexos,
             dlgSalvarComo: instance.dlgSalvarComo,
+            pmnMais: instance.pmnMais,
+            mniArquivo: instance.mniArquivo,
+            mniCamera: instance.mniCamera,
             pnlCabecalho: instance.pnlCabecalho,
             btnPesquisar: instance.btnPesquisar,
             btnPastas: instance.btnPastas,
@@ -1062,6 +1077,7 @@ impl FrmChat {
             btnAnexar: instance.btnAnexar,
             lytColunaEnviar: instance.lytColunaEnviar,
             btnEnviar: instance.btnEnviar,
+            btnGravar: instance.btnGravar,
             lytLinhaAtividade: instance.lytLinhaAtividade,
             anmPulsoAtividade: instance.anmPulsoAtividade,
             lytLinhaGravando: instance.lytLinhaGravando,
@@ -1207,6 +1223,7 @@ impl FrmChat {
             "btnRemoverAnexo" => Some(self.btnRemoverAnexo),
             "btnAnexar" => Some(self.btnAnexar),
             "btnEnviar" => Some(self.btnEnviar),
+            "btnGravar" => Some(self.btnGravar),
             _ => None,
         }
     }
@@ -1471,6 +1488,8 @@ impl FrmChat {
     /// O MenuItem deste form com o nome (`None` se não há um MenuItem com ele).
     pub fn find_menu_item(&self, name: &str) -> Option<MenuItem> {
         match name {
+            "mniArquivo" => Some(self.mniArquivo),
+            "mniCamera" => Some(self.mniCamera),
             "mniRecortar" => Some(self.mniRecortar),
             "mniCopiar" => Some(self.mniCopiar),
             "mniColar" => Some(self.mniColar),
@@ -1557,6 +1576,7 @@ impl FrmChat {
     /// O PopupMenu deste form com o nome (`None` se não há um PopupMenu com ele).
     pub fn find_popup_menu(&self, name: &str) -> Option<PopupMenu> {
         match name {
+            "pmnMais" => Some(self.pmnMais),
             "pmnCampo" => Some(self.pmnCampo),
             _ => None,
         }

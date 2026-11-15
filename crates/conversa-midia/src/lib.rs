@@ -15,6 +15,19 @@ pub use medidor::{MedidorDoSistema, medir_fonte};
 pub use player::{AbridorDeAudio, AbridorDoSistema, AoTerminar, AvisoDoPlayer, EstadoAudio, PlayerAudio, Tocador};
 pub use sons::{AjustesDosSons, SaidaDeSom, SaidaDoSistema, SaidaFalsa, Som, SomTocado, Sons};
 
+// A gravação de voz (TODO 4.9): o `GravadorAudio`, o microfone por trás de uma interface e o falso.
+mod gravador;
+mod gravador_falso;
+pub use gravador::{
+    Captura, EXTENSAO_DA_GRAVACAO, GravadorAudio, MIME_DA_GRAVACAO, Microfone, MicrofoneDoSistema, SemMicrofone,
+    SomPcm, juntar_trechos, ler_wav,
+};
+pub use gravador_falso::{MicrofoneFalso, TAXA_DO_MICROFONE_FALSO};
+
+// A foto da câmera (TODO 4.24): o quadro em PNG do `CameraView` vira o JPEG do envio (IR-57).
+mod camera;
+pub use camera::{EXTENSAO_DA_FOTO, MIME_DA_FOTO, QUALIDADE_DA_FOTO, foto_em_jpeg};
+
 #[cfg(test)]
 mod regras {
     include!("../../regras-de-dependencia.rs");

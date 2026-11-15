@@ -20,6 +20,26 @@
         "title": "Salvar como"
       },
       {
+        "class": "PopupMenu",
+        "name": "pmnMais",
+        "children": [
+          {
+            "class": "MenuItem",
+            "name": "mniArquivo",
+            "text": "Arquivo",
+            "icon": "material:draft",
+            "on_click": "mniArquivo_click"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniCamera",
+            "text": "Câmera",
+            "icon": "material:photo_camera",
+            "on_click": "mniCamera_click"
+          }
+        ]
+      },
+      {
         "class": "Panel",
         "name": "pnlCabecalho",
         "height": 56,
@@ -2779,6 +2799,25 @@
                         "style": "enviar",
                         "visible": false,
                         "on_click": "btnEnviar_click"
+                      },
+                      {
+                        "class": "Button",
+                        "name": "btnGravar",
+                        "text": "",
+                        "icon": "mic",
+                        "icon_size": 18,
+                        "hint": "Gravar áudio",
+                        "width": 32,
+                        "height": 32,
+                        "align": "bottom",
+                        "self_align": "center",
+                        "margins": [0, 0, 0, 4],
+                        "style": "acao_do_chat",
+                        "visible": false,
+                        "on_click": "btnGravar_click",
+                        "on_pointer_down": "btnGravar_pointer_down",
+                        "on_pointer_move": "btnGravar_pointer_move",
+                        "on_pointer_up": "btnGravar_pointer_up"
                       }
                     ]
                   }
