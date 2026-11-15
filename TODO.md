@@ -885,8 +885,8 @@
 - [ ] **Teste:** ⚠️ 👤 uma foto tirada no desktop chega no web com a legenda depois (avisar antes: a webcam liga; alguém na frente)
 
 ### 4.25 Visualizador do Office (FC-427, ANX-16)
-- [ ] "Abrir" em `.docx`, `.xlsx`, `.pptx`: o `DocViewer` do Iron cobre planilhas e o texto de DOCX/ODT; PPTX e o resto abrem no programa do sistema (E6; doc 04 §3.3; W `components/VisualizadorOffice.vue`)
-- [ ] **Teste:** uma planilha abre no app; um `.pptx` abre no programa do sistema
+- [x] "Abrir" em `.docx`, `.xlsx`, `.pptx`: o `DocViewer` do Iron cobre planilhas e o texto de DOCX/ODT; PPTX e o resto abrem no programa do sistema (E6; doc 04 §3.3; W `components/VisualizadorOffice.vue`) ✔ 64b64d2 (o `frmVisualizadorOffice` por cima da janela, no molde do de PDF: o nome, o "Baixar" da linha, o "Abrir no programa do sistema" e o "Fechar (Esc)"; o `DocViewer` lê a cópia para abrir da 4.21; "Preparando o documento..." e o texto do web quando não lê; o `.pptx` vai ao programa do sistema pela cópia; do DOCX, só o texto, sem imagens, formatação nem páginas: IR-59)
+- [x] **Teste:** uma planilha abre no app; um `.pptx` abre no programa do sistema ✔ 64b64d2 (`app/rust/tests/visualizador_office.rs`, com o abridor falso: a planilha com as duas abas e o `.docx` no app, pela cópia com a marca da internet; o `.pptx` no programa do sistema, sem o visualizador; o estragado e o que saiu do cache com o texto do web; as teclas, o foco, o "Baixar", o "Abrir" e o fim da sessão; o "Abrir" do `.docx` do `baixar_arquivos` passou ao visualizador)
 
 ### 4.26 Fecho da Etapa 4
 - [ ] Segurança (FC-958, Q.2): identificador validado (4.5); SHA-256 conferido; Mark-of-the-Web (4.10); `Authorization` fora da URL assinada (4.2); microfone e câmera só por ação explícita (4.9, 4.24); HTML sem token (4.21); registrar no histórico com os testes

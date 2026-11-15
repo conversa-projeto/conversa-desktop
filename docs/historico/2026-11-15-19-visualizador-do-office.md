@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.25; FC-427; ANX-16 (doc 03); E6 e doc 04 §3.3 (o `DocViewer` do Aylis); a 4.10 (o "Abrir"), a 4.18 (o visualizador de PDF, registro `2026-11-15-09`) e a 4.21 (a cópia para abrir)
 - **Branch:** `lote/2026-11-15-r3-b`
-- **Commits:** (preencher)
+- **Commits:** `64b64d2` (o visualizador do Office); a marca no `TODO.md` no commit seguinte
 
 ## Contexto
 O web abre o `.docx`, o `.xlsx` e o `.pptx` no `VisualizadorOffice.vue`, por cima da tela inteira: a barra com o nome, a página ou o slide (no Word e no PowerPoint), o zoom, o "Baixar" e o "Fechar (Esc)"; "Baixando arquivo..." e "Preparando o documento..." enquanto lê; "Não foi possível abrir o arquivo. Tente baixar." quando não lê.
