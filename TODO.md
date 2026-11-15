@@ -937,9 +937,9 @@
 - [ ] **Teste:** ⚠️ responder pelo toast chega no web; "Marcar como lida" zera o contador nos dois lados — 🆕 com o falso ✔ d8337f5 (`crates/conversa-dados/tests/toasts.rs`: o `POST /mensagem/visualizar` das não lidas de outros e o `PUT /mensagem` da resposta; `app/rust/tests/toasts.rs`: os dois botões); 👤 com o web e o toast de verdade
 
 ### 5.5 Fechar o toast (FC-605, NOT-03)
-- [ ] Fechar ao zerar o contador da conversa (inclusive pela leitura em outro aparelho, percebida ao recarregar `/conversas`: S43), ao arquivar e ao abrir a conversa (doc 03 §7.8)
-- [ ] Fechar todos os toasts da conta e zerar o contador da barra de tarefas no fim da sessão: o `Encerramento` do núcleo (`conversa-dados/src/fim.rs`, 2.4; o 401, o vencimento e o "Sair da conta"; AUT-05)
-- [ ] **Teste:** ⚠️ ler no web apaga o toast do desktop no próximo recarregamento (≤ 2 min ou ao focar)
+- [x] Fechar ao zerar o contador da conversa (inclusive pela leitura em outro aparelho, percebida ao recarregar `/conversas`: S43), ao arquivar e ao abrir a conversa (doc 03 §7.8) ✔ f5c95ea — o `ToastsDeMensagem` segue a lista (o `ToastAberto` do `conversa-modelo`: o contador que passa a zero, a arquivada e a que saiu da lista) e a conversa aberta do uso do app (pela lista, pelo toast ou pelo link); o `Aviso::Fechar` fecha a arquivada aqui na hora; o toast a caminho da conversa que fechou não sai
+- [x] Fechar todos os toasts da conta e zerar o contador da barra de tarefas no fim da sessão: o `Encerramento` do núcleo (`conversa-dados/src/fim.rs`, 2.4; o 401, o vencimento e o "Sair da conta"; AUT-05) ✔ f5c95ea — o `Encerramento` chama o `ToastsDeMensagem::fechar_todos` logo depois de encerrar a sessão: o app tira todos da central e solta os forms, e o toast a caminho não sai; o contador da barra e o selo da bandeja zeram desde a 5.6 (db0dd59), conferido no teste do app
+- [ ] **Teste:** ⚠️ ler no web apaga o toast do desktop no próximo recarregamento (≤ 2 min ou ao focar) — 🆕 com o falso ✔ f5c95ea (`crates/conversa-dados/tests/toasts.rs`: a lida em outro aparelho, a arquivada, a aberta, o "Sair da conta" com o toast a caminho e o 401; `app/rust/tests/toasts.rs`: a lista zerada e o fim da sessão tiram os toasts da central); 👤 com o web e o toast de verdade (alguém olha a central)
 
 ### 5.6 Barra de tarefas: contador e piscar (FC-616, DSK-11, DSK-15)
 - [x] Contador (`Taskbar` do Iron), sem as arquivadas; o mesmo contador na dica da bandeja (2.19) (doc 04 §3.5) ✔ db0dd59 — o `tskBarra` e o selo da bandeja ("99+", sem número com zero, zerados no fim da sessão), na cor `badge_nao_lidas`; a dica com a frase
@@ -1646,7 +1646,7 @@
 - [ ] **S45** 🔒 — FC-403, FC-400 — enquanto isso: `^[0-9a-f]{64}$` e SHA-256 conferido ⛔ depende do servidor
 - [ ] **S22** 🔒 — FC-215 — enquanto isso: mandar só a conversa aberta (o servidor não confere) ⛔ depende do servidor
 - [ ] **S28** 🔒 — FC-814, FC-506, FC-902 — enquanto isso: conferir no cliente o que o servidor deixa passar ⛔ depende do servidor
-- [ ] **S43** (atrapalha forte) — FC-205, FC-605, FC-309 — enquanto isso: recarregar `/conversas` ao focar e a cada ~2 min; apagar toasts das conversas zeradas ⛔ depende do servidor
+- [ ] **S43** (atrapalha forte) — FC-205, FC-605, FC-309 — enquanto isso: recarregar `/conversas` ao focar e a cada ~2 min; apagar toasts das conversas zeradas ⛔ depende do servidor — 🆕 o contorno dos toasts ✔ f5c95ea (5.5: o toast da conversa zerada sai no recarregar da lista)
 - [ ] **S44** — FC-706, FC-710 — enquanto isso: toque de 45 s e nada de recusar com o usuário longe (E1) ⛔ depende do servidor
 - [ ] **S3, S47** — FC-113, FC-603 — enquanto isso: WS 2 como gatilho com *debounce*; toast chaveado por `mensagem_id` ⛔ depende do servidor
 - [ ] **S48** — FC-703, FC-709, FC-729 — enquanto isso: publicar só depois do próprio `entrar` (ou só o áudio, mudo, na pré-conexão); parar no 54 com o meu id ⛔ depende do servidor

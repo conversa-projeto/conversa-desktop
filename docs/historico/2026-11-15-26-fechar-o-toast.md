@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 5.5; FC-605; NOT-03; doc 03 §7.8; S43 (a leitura em outro aparelho, percebida ao recarregar a lista); 2.4 (o `Encerramento`: o 401, o vencimento e o "Sair da conta"); AUT-05; 5.6 (o contador da barra no fim da sessão)
 - **Branch:** `lote/2026-11-15-r4-a`
-- **Commits:** (preencher)
+- **Commits:** `f5c95ea` (o código, o registro e o índice); as marcas no `TODO.md` e este campo no commit seguinte
 
 ## Contexto
 O web tira a notificação da conversa quando ela é lida, arquivada ou aberta (doc 03 §7.8), e o Kotlin cancela as da conta ao sair. O servidor não avisa a leitura feita em outro aparelho (S43): o desktop só a percebe quando recarrega o `GET /conversas` (ao focar e a cada ~2 min, 2.17), e é aí que o toast da conversa zerada tem que sair. No fim da sessão (o 401, o vencimento e o "Sair da conta", o `Encerramento` da 2.4), nenhum toast da conta pode ficar na central, nem sair um que ainda estava a caminho (a foto baixando).
