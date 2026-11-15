@@ -274,6 +274,104 @@ mod testes {
         assert!(!v.arrastavel());
     }
 
+    /// Onde o ponto `p` da imagem sem zoom (em relação ao meio dela) aparece no palco, em relação ao
+    /// meio dele: o `naTela` do `ZoomImagemTest.kt` (lá a origem é o meio da tela).
+    fn na_tela(v: &Visualizador, p: (f32, f32)) -> (f32, f32) {
+        let (dx, dy) = v.deslocamento();
+        (p.0 * v.zoom() + dx, p.1 * v.zoom() + dy)
+    }
+
+    /// O ponto da imagem sem zoom que está sob o `foco` do palco agora.
+    fn sob_o_foco(v: &Visualizador, foco: (f32, f32)) -> (f32, f32) {
+        let (dx, dy) = v.deslocamento();
+        ((foco.0 - dx) / v.zoom(), (foco.1 - dy) / v.zoom())
+    }
+
+    fn perto(a: (f32, f32), b: (f32, f32)) -> bool {
+        (a.0 - b.0).abs() < 0.01 && (a.1 - b.1).abs() < 0.01
+    }
+
+    /// K `ZoomImagemTest.kt`, "pinça no centro amplia sem deslocar": a roda no meio do palco.
+    #[test]
+    fn a_roda_no_meio_amplia_sem_deslocar() {
+        let mut v = Visualizador::novo(galeria(1), 0);
+        for _ in 0..6 {
+            v.ajustar_o_zoom(true, (0.0, 0.0));
+        }
+        assert_eq!(v.zoom(), 2.2);
+        assert_eq!(v.deslocamento(), (0.0, 0.0));
+    }
+
+    /// K "pinça fora do centro mantém sob os dedos o ponto que estava lá", e de novo noutro ponto,
+    /// já ampliado: aqui com a roda, passo a passo, pelos passos do web (0,2, 0,5 e 1).
+    #[test]
+    fn a_roda_fora_do_meio_mantem_o_ponto_e_de_novo_noutro_ponto_ja_ampliado() {
+        let mut v = Visualizador::novo(galeria(1), 0);
+        let foco = (-250.0, -500.0);
+        let ponto = sob_o_foco(&v, foco);
+        for _ in 0..10 {
+            v.ajustar_o_zoom(true, foco);
+            assert!(
+                perto(na_tela(&v, ponto), foco),
+                "{:?} em {}",
+                na_tela(&v, ponto),
+                v.zoom()
+            );
+        }
+        assert_eq!(v.zoom(), 3.0);
+        // Noutro ponto, já ampliado: o ponto da imagem que está sob ele agora fica sob ele,
+        // passando dos 300% (passo 0,5) e dos 800% (passo 1).
+        let outro = (200.0, 200.0);
+        let ponto = sob_o_foco(&v, outro);
+        for _ in 0..12 {
+            v.ajustar_o_zoom(true, outro);
+            assert!(
+                perto(na_tela(&v, ponto), outro),
+                "{:?} em {}",
+                na_tela(&v, ponto),
+                v.zoom()
+            );
+        }
+        assert_eq!(v.zoom(), 10.0);
+        // Afastar também mantém o ponto, até os 100%.
+        v.ajustar_o_zoom(false, outro);
+        assert_eq!(v.zoom(), 9.0);
+        assert!(perto(na_tela(&v, ponto), outro));
+    }
+
+    /// K "voltar a 1x volta ao centro e o zoom para em 5x": aqui, abaixo de 100% fica no meio e o
+    /// zoom para em 3000% (o do web), sem mexer o ponto quando não sobe mais.
+    #[test]
+    fn ate_cem_por_cento_volta_ao_meio_e_o_zoom_para_no_maximo() {
+        let mut v = Visualizador::novo(galeria(1), 0);
+        let foco = (-300.0, -300.0);
+        for _ in 0..5 {
+            v.ajustar_o_zoom(true, foco);
+        }
+        assert!(v.deslocamento() != (0.0, 0.0));
+        for _ in 0..5 {
+            v.ajustar_o_zoom(false, foco);
+        }
+        assert_eq!((v.zoom(), v.deslocamento()), (1.0, (0.0, 0.0)));
+        v.ajustar_o_zoom(false, foco);
+        assert_eq!(
+            (v.zoom(), v.deslocamento()),
+            (0.8, (0.0, 0.0)),
+            "abaixo de 100%, no meio"
+        );
+
+        let mut v = Visualizador::novo(galeria(1), 0);
+        for _ in 0..200 {
+            v.ajustar_o_zoom(true, foco);
+        }
+        assert_eq!(v.zoom(), ZOOM_MAXIMO);
+        assert_eq!(v.por_cento(), 3000);
+        let parado = v.deslocamento();
+        v.ajustar_o_zoom(true, (500.0, 500.0));
+        assert_eq!(v.zoom(), ZOOM_MAXIMO);
+        assert!(perto(v.deslocamento(), parado), "no máximo, nada anda");
+    }
+
     #[test]
     fn so_arrasta_fora_dos_cem_por_cento() {
         let mut v = Visualizador::novo(galeria(1), 0);
