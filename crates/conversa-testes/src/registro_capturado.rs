@@ -35,6 +35,20 @@ impl RegistroCapturado {
         (captura, guarda)
     }
 
+    /// Passa a capturar todos os níveis em **todas** as threads do processo, até o fim dele (o
+    /// `set_global_default`): para a sessão inteira do app, em que a rede, o banco e a fila
+    /// registram nas threads do runtime do núcleo (TODO 3.24). O assinante global é um só por
+    /// processo: um binário de teste só dele, com um teste só, que começa por aqui; `None` se já
+    /// havia outro.
+    pub fn instalar_em_todas_as_threads() -> Option<Self> {
+        let captura = Self::default();
+        let assinante = tracing_subscriber::registry().with(Camada {
+            linhas: Arc::clone(&captura.linhas),
+        });
+        tracing::subscriber::set_global_default(assinante).ok()?;
+        Some(captura)
+    }
+
     pub fn linhas(&self) -> Vec<String> {
         self.linhas.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }

@@ -1007,3 +1007,64 @@ fn o_ws_40_traz_os_participantes_e_o_chat_fecha_quando_o_grupo_sai_e_com_a_sessa
     assert_eq!(chats(ui), 0);
     assert_eq!(aberta_no_nucleo(&nucleo), None);
 }
+
+/// A 2.22 (FC-226) no cabeçalho: o Bruno parado (ausente, com o `visto_em` do WS 60) e com a
+/// direta aberta (o WS 63) fica "nesta conversa · visto por último hoje às HH:MM", em destaque,
+/// com a hora no fuso desta máquina, como o web (`17c49a4`). Fecho da Etapa 3 (TODO 3.24).
+#[test]
+fn o_ausente_com_a_conversa_aberta_mostra_quando_foi_visto() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::comum());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket, false);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let principal = abrir_principal(ui);
+    assert!(esperar(ui, |ui| conversas(ui) == SEM_TERMO));
+    let ws = conexao(&rt, &socket);
+    clique(ui, principal, 0);
+    assert!(esperar(ui, |ui| chat_de(ui, DIRETA).is_some()), "a direta abre");
+    let c = chat_de(ui, DIRETA).expect("o chat");
+    assert!(esperar(ui, |ui| subtitulo(ui, &c) == "ativo agora"));
+
+    // Visto agora há pouco (sem os segundos, como o servidor manda): hoje, no fuso local.
+    let visto = time::OffsetDateTime::now_utc()
+        .replace_second(0)
+        .and_then(|m| m.replace_nanosecond(0))
+        .expect("o instante");
+    let hora = conversa_modelo::chat::hora_no_fuso(visto, conversa_registro::fuso_local(visto));
+    let visto_em = format!(
+        "{:04}-{:02}-{:02}T{:02}:{:02}:00.000Z",
+        visto.year(),
+        u8::from(visto.month()),
+        visto.day(),
+        visto.hour(),
+        visto.minute()
+    );
+    ws.enviar(&format!(
+        r#"{{"tipo":60,"usuario_id":8,"online":true,"estado":"ausente","visto_em":"{visto_em}"}}"#
+    ));
+    let ausente = format!("ausente · visto por último hoje às {hora}");
+    assert!(
+        esperar(ui, |ui| subtitulo(ui, &c) == ausente),
+        "o ausente com o visto: {:?}",
+        subtitulo(ui, &c)
+    );
+    ws.enviar(r#"{"tipo":63,"conversa_id":42,"usuario_id":8,"aberta":true}"#);
+    let nesta = format!("destaque: nesta conversa · visto por último hoje às {hora}");
+    assert!(
+        esperar(ui, |ui| subtitulo(ui, &c) == nesta),
+        "nesta conversa com o visto: {:?}",
+        subtitulo(ui, &c)
+    );
+    assert_eq!(avatar(ui, &c).map(|a| a.2), Some(Presence::Away));
+
+    // Ativo de novo, com a conversa aberta: só "nesta conversa", sem o visto.
+    ws.enviar(r#"{"tipo":60,"usuario_id":8,"online":true,"estado":"ativo"}"#);
+    assert!(
+        esperar(ui, |ui| subtitulo(ui, &c) == "destaque: nesta conversa"),
+        "o ativo nesta conversa: {:?}",
+        subtitulo(ui, &c)
+    );
+}

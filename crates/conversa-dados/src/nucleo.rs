@@ -341,6 +341,7 @@ impl Nucleo {
             downloads: downloads.clone(),
             conversas: conversas.clone(),
             sincronizacao: sincronizacao.clone(),
+            envio: envio.clone(),
         };
         let vencimento = Arc::new(Estado::new(None));
         let mut tarefas = vec![
