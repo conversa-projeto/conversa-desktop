@@ -52,6 +52,9 @@ pub mod pasta_aberta_pasta_aberta;
 #[path = "../src/forms/visualizador/visualizador.rs"]
 pub mod visualizador_visualizador;
 
+#[path = "../src/forms/arquivos/arquivo_salvo.rs"]
+pub mod arquivos_arquivo_salvo;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -613,5 +616,10 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmVisualizador.lytPalco_resize",
         aylis::prelude::instances::form_handler(FrmVisualizador::lytPalco_resize),
+    );
+    ui.register_form_class("frmArquivoSalvo", FrmArquivoSalvo::bind);
+    ui.register_handler(
+        "frmArquivoSalvo.form_key_down",
+        aylis::prelude::instances::form_handler(FrmArquivoSalvo::form_key_down),
     );
 }

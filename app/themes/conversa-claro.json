@@ -398,6 +398,28 @@
       "border": ["sobre_primaria", 2],
       "radius": 6,
       "shadow": "none"
+    },
+    "Panel.arquivo_outro": {
+      "fill": "texto_primario/6",
+      "border": ["transparent", 0],
+      "radius": 8,
+      "shadow": "none"
+    },
+    "Panel.arquivo_propria": {
+      "fill": "texto_bolha_propria/8",
+      "border": ["transparent", 0],
+      "radius": 8,
+      "shadow": "none"
+    },
+    "Button.acao_do_arquivo": {
+      "fill": "transparent",
+      "text": "primaria",
+      "border": ["transparent", 0],
+      "radius": 6,
+      "shadow": "none",
+      "padding": [6, 0],
+      "hover": { "fill": "primaria/10" },
+      "pressed": { "fill": "primaria/20" }
     }
   }
 }

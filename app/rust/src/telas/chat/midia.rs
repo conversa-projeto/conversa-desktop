@@ -15,12 +15,17 @@
 //! - **A galeria** do visualizador ([`galeria_da_conversa`]): as imagens das mensagens que não
 //!   estão ocultas, na ordem da conversa, com o texto da mensagem como legenda (W
 //!   `ItemGaleria`; K `ImagemDaConversa`). O vídeo entra com a 4.11.
+//! - **O arquivo** (tipo 3, e o vídeo, que é arquivo com a extensão de vídeo, até a 4.11) é uma
+//!   linha da bolha padrão (4.10; W `MessageContent.vue`, K `LinhaArquivo`): o ícone pelo tipo, o
+//!   nome e os botões, só com o identificador validado (a minha otimista, como no web, fica sem
+//!   eles). O "Abrir" aparece no PDF, no HTML e nos do Office, como no web.
 
 use std::path::PathBuf;
 
 use conversa_dados::PREFIXO_LOCAL;
 use conversa_modelo::caminho_de_anexo::e_identificador_valido;
 use conversa_modelo::mensagem::{Conteudo, Mensagem, TipoConteudo};
+use conversa_modelo::permissoes::eh_nome_de_video;
 
 use super::{ParteDaBolha, partes_do_conteudo};
 
@@ -65,11 +70,97 @@ pub fn origem_do_conteudo(mensagem: &Mensagem, conteudo: &Conteudo) -> Option<Or
 pub enum PecaDaBolha {
     /// Uma imagem (tipo 2): o clique abre o visualizador nela.
     Imagem { ordem: i32, origem: Option<OrigemDoAnexo> },
+    /// Um arquivo (tipo 3): a linha com o ícone, o nome e os botões (4.10).
+    Arquivo(ArquivoDaBolha),
+}
+
+/// O que a linha do arquivo mostra.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ArquivoDaBolha {
+    pub ordem: i32,
+    /// O nome que veio (a tela mostra este; o disco usa o sanitizado), ou "Arquivo".
+    pub nome: String,
+    /// O identificador validado (S45). `None`: a minha otimista (`local:`) ou o identificador que
+    /// não casa, sem os botões.
+    pub identificador: Option<String>,
+    pub tipo: TipoDoArquivo,
+}
+
+/// O tipo do arquivo pela extensão (o `extensao` do conteúdo ou a do nome, como o
+/// `normalizarExtensaoArquivo` do web): o ícone e o "Abrir".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TipoDoArquivo {
+    Pdf,
+    Html,
+    /// O `docx`, o `xlsx` e o `pptx` (o `formatoOffice` do web).
+    Office,
+    Video,
+    Outro,
+}
+
+impl TipoDoArquivo {
+    /// O tipo do `conteudo`.
+    pub fn do_conteudo(conteudo: &Conteudo) -> Self {
+        let extensao = extensao_do_conteudo(conteudo);
+        match extensao.as_str() {
+            "pdf" => Self::Pdf,
+            "html" | "htm" => Self::Html,
+            "docx" | "xlsx" | "pptx" => Self::Office,
+            _ if eh_nome_de_video(&format!("x.{extensao}")) => Self::Video,
+            _ => Self::Outro,
+        }
+    }
+
+    /// O web abre estes num visualizador; aqui, o "Abrir" (4.10; o PDF ganha o visualizador do
+    /// app na 4.18).
+    pub fn abre(self) -> bool {
+        matches!(self, Self::Pdf | Self::Html | Self::Office)
+    }
+}
+
+/// A extensão do conteúdo: a do campo `extensao` ou, sem ela, a do nome; minúscula, sem o ponto.
+fn extensao_do_conteudo(conteudo: &Conteudo) -> String {
+    let bruta = if conteudo.extensao.trim().is_empty() {
+        conteudo.nome.rsplit_once('.').map(|(_, e)| e).unwrap_or_default()
+    } else {
+        conteudo.extensao.as_str()
+    };
+    bruta.trim().trim_start_matches('.').to_lowercase()
+}
+
+/// O nome do arquivo na tela (o "Arquivo" do web quando não veio).
+pub fn nome_do_arquivo(conteudo: &Conteudo) -> String {
+    let nome = conteudo.nome.trim();
+    if nome.is_empty() {
+        aylis::tr("Arquivo")
+    } else {
+        nome.to_owned()
+    }
 }
 
 /// O que é peça de mídia na bolha padrão (o resto fica no texto, com o marcador do tipo).
 fn e_peca(conteudo: &Conteudo) -> bool {
-    conteudo.tipo == TipoConteudo::Imagem
+    matches!(conteudo.tipo, TipoConteudo::Imagem | TipoConteudo::Arquivo)
+}
+
+/// A peça do `conteudo` (que é peça).
+fn peca(mensagem: &Mensagem, conteudo: &Conteudo) -> PecaDaBolha {
+    if conteudo.tipo == TipoConteudo::Arquivo {
+        let identificador = match origem_do_conteudo(mensagem, conteudo) {
+            Some(OrigemDoAnexo::Servidor(identificador)) => Some(identificador),
+            _ => None,
+        };
+        return PecaDaBolha::Arquivo(ArquivoDaBolha {
+            ordem: conteudo.ordem,
+            nome: nome_do_arquivo(conteudo),
+            identificador,
+            tipo: TipoDoArquivo::do_conteudo(conteudo),
+        });
+    }
+    PecaDaBolha::Imagem {
+        ordem: conteudo.ordem,
+        origem: origem_do_conteudo(mensagem, conteudo),
+    }
 }
 
 /// A bolha padrão de `mensagem` (não oculta): as partes do texto (os textos e os marcadores dos
@@ -79,10 +170,7 @@ pub fn bolha_com_midia(mensagem: &Mensagem) -> (Vec<ParteDaBolha>, Vec<PecaDaBol
         .conteudos
         .iter()
         .filter(|c| e_peca(c))
-        .map(|c| PecaDaBolha::Imagem {
-            ordem: c.ordem,
-            origem: origem_do_conteudo(mensagem, c),
-        })
+        .map(|c| peca(mensagem, c))
         .collect();
     if pecas.is_empty() {
         return (partes_do_conteudo(mensagem), pecas);
@@ -260,13 +348,7 @@ mod testes {
             ],
         );
         let (partes, pecas) = bolha_com_midia(&m);
-        assert_eq!(
-            partes,
-            vec![
-                ParteDaBolha::Texto("Olha a praia".into()),
-                ParteDaBolha::Marcador(Marcador::AnexoOuChamada)
-            ]
-        );
+        assert_eq!(partes, vec![ParteDaBolha::Texto("Olha a praia".into())]);
         assert_eq!(
             pecas,
             vec![
@@ -274,8 +356,20 @@ mod testes {
                     ordem: 2,
                     origem: Some(OrigemDoAnexo::Servidor(ID.into()))
                 },
+                PecaDaBolha::Arquivo(ArquivoDaBolha {
+                    ordem: 3,
+                    nome: "Arquivo".into(),
+                    identificador: Some(ID.into()),
+                    tipo: TipoDoArquivo::Outro,
+                }),
                 PecaDaBolha::Imagem { ordem: 4, origem: None },
             ]
+        );
+        // O áudio (tipo 4) continua com o marcador até a bolha dele.
+        let audio = mensagem(5, vec![conteudo(1, TipoConteudo::Audio, ID)]);
+        assert_eq!(
+            bolha_com_midia(&audio).0,
+            vec![ParteDaBolha::Marcador(Marcador::AnexoOuChamada)]
         );
         // Só imagens: sem texto (nem o "conteúdo que esta versão não mostra").
         let so_imagens = mensagem(
@@ -291,6 +385,43 @@ mod testes {
         // Sem imagem: as partes de sempre.
         let texto = mensagem(5, vec![conteudo(1, TipoConteudo::Texto, "oi")]);
         assert_eq!(bolha_com_midia(&texto), (partes_do_conteudo(&texto), Vec::new()));
+    }
+
+    #[test]
+    fn o_arquivo_tem_o_tipo_pela_extensao_e_so_o_identificador_valido_tem_botoes() {
+        let arquivo = |nome: &str, extensao: &str, texto: &str| {
+            let mut c = conteudo(1, TipoConteudo::Arquivo, texto);
+            c.nome = nome.into();
+            c.extensao = extensao.into();
+            c
+        };
+        let tipos = [
+            ("relatorio.PDF", "", TipoDoArquivo::Pdf),
+            ("pagina", "htm", TipoDoArquivo::Html),
+            ("planilha.xlsx", "", TipoDoArquivo::Office),
+            ("filme.mov", "", TipoDoArquivo::Video),
+            ("sem nome", "mp4", TipoDoArquivo::Video),
+            ("notas.txt", "", TipoDoArquivo::Outro),
+            ("antigo.doc", "", TipoDoArquivo::Outro),
+        ];
+        for (nome, extensao, esperado) in tipos {
+            assert_eq!(
+                TipoDoArquivo::do_conteudo(&arquivo(nome, extensao, ID)),
+                esperado,
+                "{nome}"
+            );
+        }
+        assert!(TipoDoArquivo::Pdf.abre() && TipoDoArquivo::Html.abre() && TipoDoArquivo::Office.abre());
+        assert!(!TipoDoArquivo::Video.abre() && !TipoDoArquivo::Outro.abre());
+        let ruim = mensagem(5, vec![arquivo("x.pdf", "", "../x")]);
+        let otimista = mensagem(-2, vec![arquivo(" meu.pdf ", "", "local:C:\\x\\meu.pdf")]);
+        for (m, nome) in [(&ruim, "x.pdf"), (&otimista, "meu.pdf")] {
+            let pecas = bolha_com_midia(m).1;
+            let [PecaDaBolha::Arquivo(a)] = pecas.as_slice() else {
+                panic!("uma linha de arquivo: {pecas:?}");
+            };
+            assert_eq!((a.nome.as_str(), a.identificador.as_deref()), (nome, None));
+        }
     }
 
     #[test]

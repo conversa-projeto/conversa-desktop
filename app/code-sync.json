@@ -1,5 +1,6 @@
 {
   "revisions": {
+    "frmArquivoSalvo.form_key_down": 2,
     "frmCadastro.btnCadastrar_click": 1,
     "frmCadastro.btnJaTenhoConta_click": 1,
     "frmCadastro.edtCampo_key_down": 2,
@@ -131,8 +132,8 @@
     "frmVisualizador.form_key_down": 3,
     "frmVisualizador.lstGaleria_bind": 1,
     "frmVisualizador.lytPalco_dbl_click": 1,
-    "frmVisualizador.lytPalco_pointer_down": 2,
-    "frmVisualizador.lytPalco_pointer_move": 2,
+    "frmVisualizador.lytPalco_pointer_down": 3,
+    "frmVisualizador.lytPalco_pointer_move": 3,
     "frmVisualizador.lytPalco_pointer_up": 1,
     "frmVisualizador.lytPalco_resize": 1,
     "frmVisualizador.lytPalco_wheel": 1
@@ -140,6 +141,7 @@
   "languages": {
     "rust": {
       "bindings": {
+        "frmArquivoSalvo/frmArquivoSalvo.on_key_down": "form_key_down",
         "frmCadastro/btnCadastrar.on_click": "btnCadastrar_click",
         "frmCadastro/btnJaTenhoConta.on_click": "btnJaTenhoConta_click",
         "frmCadastro/edtEmail.on_change": "edtEmail_change",
@@ -286,6 +288,10 @@
         "frmVisualizador/lytPalco.on_wheel": "lytPalco_wheel"
       },
       "handlers": {
+        "frmArquivoSalvo.form_key_down": {
+          "hash": "v2:4c58ce5afb35786c",
+          "seen": 2
+        },
         "frmCadastro.btnCadastrar_click": {
           "hash": "v2:658bc4888256a432",
           "seen": 1
@@ -811,12 +817,12 @@
           "seen": 1
         },
         "frmVisualizador.lytPalco_pointer_down": {
-          "hash": "v2:d368c9291e8da4b5",
-          "seen": 2
+          "hash": "v2:584a865c23b1ad2b",
+          "seen": 3
         },
         "frmVisualizador.lytPalco_pointer_move": {
-          "hash": "v2:f060579e45e24b10",
-          "seen": 2
+          "hash": "v2:1aa4fa11ecaa0d4c",
+          "seen": 3
         },
         "frmVisualizador.lytPalco_pointer_up": {
           "hash": "v2:2d2a0df27ae263da",
@@ -850,6 +856,10 @@
     "bnrAviso",
     "bnrAvisoChat",
     "bnrErroCampo",
+    "btnAbrir",
+    "btnAbrirOutro",
+    "btnAbrirPasta",
+    "btnAbrirPropria",
     "btnAceitarSugestao",
     "btnAceitarTodas",
     "btnAdicionar",
@@ -862,6 +872,8 @@
     "btnAproximar",
     "btnAtividades",
     "btnAviso",
+    "btnBaixarOutro",
+    "btnBaixarPropria",
     "btnCadastrar",
     "btnCancelar",
     "btnCarregando",
@@ -910,6 +922,8 @@
     "btnSairDaConta",
     "btnSairDoGrupo",
     "btnSalvar",
+    "btnSalvarComoOutro",
+    "btnSalvarComoPropria",
     "btnSugerirPastas",
     "btnTentarAgora",
     "btnTestar",
@@ -921,6 +935,7 @@
     "chkMembro",
     "dlgAnexos",
     "dlgImagem",
+    "dlgSalvarComo",
     "edtBusca",
     "edtBuscaContato",
     "edtEmail",
@@ -939,6 +954,7 @@
     "estErro",
     "estSecao",
     "estVazio",
+    "frmArquivoSalvo",
     "frmCadastro",
     "frmChat",
     "frmComponentes",
@@ -959,6 +975,8 @@
     "icnPastaAberta",
     "icnPastaSugestao",
     "icoAnexoDoCampo",
+    "icoArquivoOutro",
+    "icoArquivoPropria",
     "icoChamadaOutro",
     "icoChamadaPropria",
     "icoEntregue",
@@ -993,6 +1011,8 @@
     "lblAnteriores",
     "lblApagadaResposta",
     "lblArquivada",
+    "lblArquivoOutro",
+    "lblArquivoPropria",
     "lblAutorPostagem",
     "lblAutorSugestao",
     "lblAvatares",
@@ -1225,6 +1245,8 @@
     "pnlAnexoDoCampo",
     "pnlAnteriores",
     "pnlArquivada",
+    "pnlArquivoOutro",
+    "pnlArquivoPropria",
     "pnlAvatar",
     "pnlBarra",
     "pnlBolhaOutraPasta",

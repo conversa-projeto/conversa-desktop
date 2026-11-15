@@ -1,0 +1,293 @@
+//! A ligação do "Baixar", do "Salvar como" e do "Abrir" (4.10; as regras no [`super`]): a linha do
+//! arquivo na bolha, o caminho até o disco (fora da tela) e os avisos.
+
+use std::path::{Path, PathBuf};
+
+use aylis::controls::AppLink;
+use aylis::core::{ComponentId, EventArgs, ModalResult, Ui};
+use conversa_dados::Nucleo;
+use conversa_modelo::caminho_de_anexo::{extensao_perigosa, nome_de_arquivo_seguro};
+use conversa_sistema::arquivos::{salvar_copia, salvar_copia_em};
+
+use super::{
+    ErroAoSalvar, confirmacao_do_perigoso, icone_do_arquivo, mensagem_do_salvo, oferece_abrir, texto_do_erro,
+    titulo_do_erro,
+};
+use crate::componentes::dialogos;
+use crate::generated::{Button, FrmArquivoSalvo, Icon, Label, SaveDialog};
+use crate::telas;
+use crate::telas::chat::ligacao::largura_do_rotulo;
+use crate::telas::chat::midia::ArquivoDaBolha;
+use crate::telas::login::nome_do_servidor;
+
+/// A menor largura da linha do arquivo (o nome curto não deixa os botões apertados).
+const LARGURA_MINIMA_DA_LINHA: f32 = 220.0;
+/// O que a linha ocupa além do nome: o padding (8 + 6), o ícone (28) e as margens do nome (8 + 4).
+const LARGURA_FORA_DO_NOME: f32 = 8.0 + 6.0 + 28.0 + 8.0 + 4.0;
+/// O "Baixar" (32 + 4) e o "Salvar como" (32).
+const LARGURA_DOS_BOTOES: f32 = 32.0 + 4.0 + 32.0;
+/// O "Abrir" (56 + 4).
+const LARGURA_DO_ABRIR: f32 = 56.0 + 4.0;
+
+/// As peças da linha do arquivo numa bolha (as da cópia da linha, `chat::ligacao::peca_da_copia`).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct PecasDaLinha {
+    pub icone: ComponentId,
+    pub nome: ComponentId,
+    pub abrir: ComponentId,
+    pub baixar: ComponentId,
+    pub salvar_como: ComponentId,
+}
+
+/// Preenche a linha com o `arquivo` e liga os botões (o "Salvar como" pelo `dialogo` do chat).
+/// Devolve a largura que a linha pede, até a `largura_maxima`.
+pub(crate) fn preencher_a_linha(
+    ui: &mut Ui,
+    pecas: PecasDaLinha,
+    arquivo: &ArquivoDaBolha,
+    dialogo: ComponentId,
+    largura_maxima: f32,
+) -> f32 {
+    Icon { id: pecas.icone }.set_icon(ui, icone_do_arquivo(arquivo.tipo));
+    let nome = Label { id: pecas.nome };
+    nome.set_text(ui, arquivo.nome.as_str());
+    nome.set_hint(ui, arquivo.nome.as_str());
+    // A minha otimista e o identificador que não casa ficam sem os botões (o `localUrl` do web).
+    let com_botoes = arquivo.identificador.is_some();
+    let abre = com_botoes && arquivo.tipo.abre();
+    Button { id: pecas.abrir }.set_visible(ui, abre);
+    Button { id: pecas.baixar }.set_visible(ui, com_botoes);
+    Button { id: pecas.salvar_como }.set_visible(ui, com_botoes);
+    if let Some(identificador) = &arquivo.identificador {
+        // Cada preenchimento troca os handlers: a linha passa a outra mensagem.
+        let (id, nome) = (identificador.clone(), arquivo.nome.clone());
+        ui.on(pecas.baixar, "on_click", move |ui, _, _| {
+            baixar(ui, id.clone(), nome.clone())
+        });
+        let (id, nome) = (identificador.clone(), arquivo.nome.clone());
+        ui.on(pecas.salvar_como, "on_click", move |ui, _, _| {
+            salvar_como(ui, dialogo, id.clone(), nome.clone());
+        });
+        let (id, nome) = (identificador.clone(), arquivo.nome.clone());
+        ui.on(pecas.abrir, "on_click", move |ui, _, _| {
+            abrir(ui, id.clone(), nome.clone())
+        });
+    }
+    let mut largura = LARGURA_FORA_DO_NOME + largura_do_rotulo(ui, nome);
+    if com_botoes {
+        largura += LARGURA_DOS_BOTOES;
+    }
+    if abre {
+        largura += LARGURA_DO_ABRIR;
+    }
+    largura.clamp(LARGURA_MINIMA_DA_LINHA.min(largura_maxima), largura_maxima.max(1.0))
+}
+
+/// Para onde vai a cópia.
+#[derive(Debug, Clone)]
+enum Destino {
+    /// A pasta do "Baixar" (`Downloads\Conversa`).
+    Pasta,
+    /// O arquivo escolhido no "Salvar como".
+    Arquivo(PathBuf),
+}
+
+/// O que acontece quando a cópia termina.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Depois {
+    /// O aviso "Arquivo salvo", com o "Abrir" e o "Abrir pasta".
+    Avisar,
+    /// Abre no programa do sistema (o "Abrir" da linha).
+    Abrir,
+}
+
+/// O "Baixar": a cópia na pasta do Conversa e o aviso. O tipo perigoso pede confirmação antes.
+pub(crate) fn baixar(ui: &mut Ui, identificador: String, nome: String) {
+    confirmar_se_perigoso(ui, nome, move |ui, nome| {
+        salvar(ui, identificador, nome, Destino::Pasta, Depois::Avisar);
+    });
+}
+
+/// O "Abrir" (o PDF, o HTML e os do Office): a cópia na pasta do Conversa, aberta no programa do
+/// sistema.
+///
+/// **4.18 (o visualizador de PDF do app):** o PDF passa a abrir no app por aqui, com o arquivo do
+/// cache (`nucleo.downloads().baixar`), em vez de ir para a pasta e para o programa do sistema.
+pub(crate) fn abrir(ui: &mut Ui, identificador: String, nome: String) {
+    confirmar_se_perigoso(ui, nome, move |ui, nome| {
+        salvar(ui, identificador, nome, Destino::Pasta, Depois::Abrir);
+    });
+}
+
+/// O "Salvar como…": o diálogo do sistema (`dialogo`, o `SaveDialog` do chat) com o nome
+/// sanitizado, na pasta do Conversa; a escolha recebe a cópia e o aviso.
+pub(crate) fn salvar_como(ui: &mut Ui, dialogo: ComponentId, identificador: String, nome: String) {
+    confirmar_se_perigoso(ui, nome, move |ui, nome| {
+        let caixa = SaveDialog { id: dialogo };
+        caixa.set_file_name(ui, nome_de_arquivo_seguro(&nome));
+        let pasta = telas::nucleo(ui)
+            .and_then(|n| n.pasta_de_downloads().map(|p| p.display().to_string()))
+            .unwrap_or_default();
+        caixa.set_initial_dir(ui, pasta);
+        ui.on(dialogo, "on_select", move |ui, _, args| {
+            let EventArgs::Text(caminho) = args else {
+                return;
+            };
+            if caminho.is_empty() {
+                return;
+            }
+            let destino = Destino::Arquivo(PathBuf::from(caminho));
+            salvar(ui, identificador.clone(), nome.clone(), destino, Depois::Avisar);
+        });
+        aylis::controls::SaveDialog::execute(ui, dialogo);
+    });
+}
+
+/// Com o nome de um tipo perigoso, a confirmação antes de `seguir`; com os outros, segue direto.
+fn confirmar_se_perigoso(ui: &mut Ui, nome: String, seguir: impl FnOnce(&mut Ui, String) + 'static) {
+    let seguro = nome_de_arquivo_seguro(&nome);
+    if !extensao_perigosa(&seguro) {
+        seguir(ui, nome);
+        return;
+    }
+    let confirmacao = confirmacao_do_perigoso(&seguro);
+    if let Err(erro) = dialogos::confirmar(ui, confirmacao, move |ui, sim| {
+        if sim {
+            seguir(ui, nome);
+        }
+    }) {
+        tracing::warn!(%erro, "a confirmação do arquivo perigoso não abriu");
+    }
+}
+
+/// Baixa (pelo cache) e copia para o `destino`, fora da tela; a volta mostra o aviso ou abre.
+fn salvar(ui: &mut Ui, identificador: String, nome: String, destino: Destino, depois: Depois) {
+    let Some(nucleo) = telas::nucleo(ui) else {
+        return;
+    };
+    let poster = ui.poster();
+    let rt = nucleo.rt().clone();
+    rt.spawn(async move {
+        let resultado = salvar_no_disco(&nucleo, &identificador, nome, destino).await;
+        if let Err(erro) = &resultado {
+            tracing::info!(erro = %erro.para_registro(), "o anexo não foi salvo");
+        }
+        let servidor = nome_do_servidor(&nucleo);
+        poster.post(move |ui| terminou(ui, resultado, depois, &servidor));
+    });
+}
+
+/// O caminho até o disco: a pasta (sem ela, nada é baixado), o arquivo do cache e a cópia.
+async fn salvar_no_disco(
+    nucleo: &Nucleo,
+    identificador: &str,
+    nome: String,
+    destino: Destino,
+) -> Result<PathBuf, ErroAoSalvar> {
+    let pasta = match &destino {
+        Destino::Pasta => Some(
+            nucleo
+                .pasta_de_downloads()
+                .map(Path::to_path_buf)
+                .ok_or(ErroAoSalvar::SemPasta)?,
+        ),
+        Destino::Arquivo(_) => None,
+    };
+    let cache = nucleo
+        .downloads()
+        .baixar(identificador)
+        .await
+        .map_err(ErroAoSalvar::Download)?;
+    tokio::task::spawn_blocking(move || match (destino, pasta) {
+        (Destino::Arquivo(arquivo), _) => salvar_copia_em(&cache, &arquivo).map(|()| arquivo),
+        (Destino::Pasta, Some(pasta)) => salvar_copia(&cache, &pasta, &nome),
+        (Destino::Pasta, None) => Err(std::io::ErrorKind::NotFound.into()),
+    })
+    .await
+    .map_err(|_| ErroAoSalvar::Gravar(std::io::ErrorKind::Interrupted))?
+    .map_err(|erro| ErroAoSalvar::Gravar(erro.kind()))
+}
+
+/// A volta à tela: o aviso de salvo, o programa do sistema ou o aviso de falha.
+fn terminou(ui: &mut Ui, resultado: Result<PathBuf, ErroAoSalvar>, depois: Depois, servidor: &str) {
+    match (resultado, depois) {
+        (Ok(caminho), Depois::Avisar) => avisar_que_salvou(ui, caminho),
+        (Ok(caminho), Depois::Abrir) => abrir_no_sistema(ui, &caminho),
+        (Err(erro), _) => {
+            let texto = texto_do_erro(&erro, servidor);
+            if let Err(erro) = dialogos::avisar(ui, titulo_do_erro(), texto, |_| {}) {
+                tracing::warn!(%erro, "o aviso da falha do download não abriu");
+            }
+        }
+    }
+}
+
+/// O aviso "Arquivo salvo" aberto agora, se houver.
+#[derive(Default)]
+struct AvisoAberto(Option<ComponentId>);
+
+/// O form do aviso "Arquivo salvo" aberto, se houver.
+pub fn aviso_aberto(ui: &Ui) -> Option<ComponentId> {
+    ui.extension_ref::<AvisoAberto>()
+        .and_then(|a| a.0)
+        .filter(|&form| ui.is_open(form))
+}
+
+/// O aviso "Arquivo salvo" (modal, como o diálogo de confirmação): o "Abrir" abre o arquivo no
+/// programa do sistema (não no tipo perigoso), o "Abrir pasta" abre a pasta, o "Fechar" e o Esc
+/// fecham. Um aviso novo fecha o anterior.
+fn avisar_que_salvou(ui: &mut Ui, caminho: PathBuf) {
+    if let Some(anterior) = aviso_aberto(ui) {
+        ui.set_modal_result(anterior, ModalResult::Cancel);
+    }
+    let form = match ui.create_form_instance("frmArquivoSalvo") {
+        Ok(form) => form,
+        Err(erro) => {
+            tracing::warn!(%erro, "o aviso de arquivo salvo não abriu");
+            return;
+        }
+    };
+    let Some(c) = FrmArquivoSalvo::components_of(ui, form) else {
+        ui.free(form);
+        return;
+    };
+    c.lblMensagem.set_text(ui, mensagem_do_salvo(&caminho));
+    let abre = oferece_abrir(&caminho);
+    c.btnAbrir.set_visible(ui, abre);
+    let resultado = ui.show_modal(form, move |ui, resultado| {
+        let aviso = ui.extension::<AvisoAberto>();
+        if aviso.0 == Some(form) {
+            aviso.0 = None;
+        }
+        ui.free(form);
+        match resultado {
+            ModalResult::Ok if oferece_abrir(&caminho) => abrir_no_sistema(ui, &caminho),
+            ModalResult::Yes => {
+                if let Some(pasta) = caminho.parent() {
+                    abrir_no_sistema(ui, pasta);
+                }
+            }
+            _ => {}
+        }
+    });
+    if let Err(erro) = resultado {
+        tracing::warn!(%erro, "o aviso de arquivo salvo não abriu");
+        return;
+    }
+    ui.extension::<AvisoAberto>().0 = Some(form);
+    ui.set_focus(if abre { c.btnAbrir.id } else { c.btnAbrirPasta.id });
+}
+
+/// Abre o arquivo (ou a pasta) no programa do sistema; a recusa vira aviso.
+fn abrir_no_sistema(ui: &mut Ui, caminho: &Path) {
+    // O motivo do sistema traz o caminho (o nome do arquivo é conteúdo da mensagem): não vai ao
+    // registro.
+    if AppLink::open_app(ui, &caminho.to_string_lossy()).is_err() {
+        tracing::info!("o sistema não abriu o arquivo salvo");
+        let titulo = aylis::tr("Não foi possível abrir");
+        let texto = aylis::tr("O arquivo foi salvo, mas o computador não o abriu. Abra pela pasta Downloads.");
+        if let Err(erro) = dialogos::avisar(ui, titulo, texto, |_| {}) {
+            tracing::warn!(%erro, "o aviso de abrir não abriu");
+        }
+    }
+}

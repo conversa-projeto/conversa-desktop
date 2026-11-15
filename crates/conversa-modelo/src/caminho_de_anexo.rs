@@ -159,9 +159,181 @@ fn cortar(nome: &str) -> String {
     }
 }
 
+/// As extensões que rodam ou instalam algo quando a pessoa abre o arquivo (TODO 4.10, DSK-31): o
+/// "Baixar" pede confirmação, e o "Arquivo salvo" não oferece o "Abrir". A base é a lista de alto
+/// risco do Gerenciador de Anexos do Windows, com os *scripts* e os pacotes de hoje (PowerShell,
+/// MSIX, imagens de disco que montam e escondem a marca da internet).
+pub const EXTENSOES_PERIGOSAS: &[&str] = &[
+    "ade",
+    "adp",
+    "app",
+    "appinstaller",
+    "application",
+    "appref-ms",
+    "appx",
+    "appxbundle",
+    "bas",
+    "bat",
+    "cer",
+    "chm",
+    "cmd",
+    "com",
+    "cpl",
+    "crt",
+    "csh",
+    "dll",
+    "exe",
+    "fxp",
+    "gadget",
+    "hlp",
+    "hta",
+    "img",
+    "inf",
+    "ins",
+    "iso",
+    "isp",
+    "its",
+    "jar",
+    "js",
+    "jse",
+    "ksh",
+    "lnk",
+    "mad",
+    "maf",
+    "mag",
+    "mam",
+    "maq",
+    "mar",
+    "mas",
+    "mat",
+    "mau",
+    "mav",
+    "maw",
+    "mda",
+    "mdb",
+    "mde",
+    "mdt",
+    "mdw",
+    "mdz",
+    "msc",
+    "msh",
+    "msi",
+    "msix",
+    "msixbundle",
+    "msp",
+    "mst",
+    "ocx",
+    "ops",
+    "pcd",
+    "pif",
+    "plg",
+    "prf",
+    "prg",
+    "ps1",
+    "ps1xml",
+    "ps2",
+    "ps2xml",
+    "psc1",
+    "psc2",
+    "psd1",
+    "psm1",
+    "pst",
+    "reg",
+    "scf",
+    "scr",
+    "sct",
+    "settingcontent-ms",
+    "shb",
+    "shs",
+    "sys",
+    "tmp",
+    "url",
+    "vb",
+    "vbe",
+    "vbp",
+    "vbs",
+    "vhd",
+    "vhdx",
+    "vsmacros",
+    "vss",
+    "vst",
+    "vsw",
+    "ws",
+    "wsc",
+    "wsf",
+    "wsh",
+    "xbap",
+    "xll",
+];
+
+/// O arquivo `nome` roda ou instala algo ao ser aberto (a extensão, sem diferenciar maiúsculas,
+/// está em [`EXTENSOES_PERIGOSAS`]). Vale para o nome já sanitizado: o `virus.exe.` do servidor
+/// vira `virus.exe` no disco.
+pub fn extensao_perigosa(nome: &str) -> bool {
+    let extensao = nome
+        .rsplit(['/', '\\'])
+        .next()
+        .and_then(|arquivo| arquivo.rsplit_once('.'))
+        .map(|(_, extensao)| extensao.trim().to_ascii_lowercase())
+        .unwrap_or_default();
+    !extensao.is_empty() && EXTENSOES_PERIGOSAS.contains(&extensao.as_str())
+}
+
+/// O `nome` da `vez`-ésima tentativa de não repetir um arquivo que já existe na pasta (como o
+/// Explorer): o próprio nome na 0, e `relatorio (1).pdf`, `relatorio (2).pdf`… depois. O número
+/// vai antes da última extensão; o nome que começa com ponto (`.config`) não tem extensão.
+pub fn nome_sem_repetir(nome: &str, vez: u32) -> String {
+    if vez == 0 {
+        return nome.to_owned();
+    }
+    match nome.rsplit_once('.') {
+        Some((base, extensao)) if !base.is_empty() => format!("{base} ({vez}).{extensao}"),
+        _ => format!("{nome} ({vez})"),
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn a_extensao_que_roda_algo_e_perigosa() {
+        for nome in [
+            "setup.exe",
+            "FOTO.JPG.EXE",
+            "atalho.lnk",
+            "script.ps1",
+            "pacote.msix",
+            "disco.iso",
+            r"pasta\x.bat",
+            "x.Vbs",
+        ] {
+            assert!(extensao_perigosa(nome), "{nome}");
+        }
+        for nome in [
+            "relatorio.pdf",
+            "foto.jpg",
+            "exe",
+            "planilha.xlsx",
+            "notas.txt",
+            "sem_extensao",
+            ".exe.txt",
+            "",
+        ] {
+            assert!(!extensao_perigosa(nome), "{nome}");
+        }
+        // O nome sanitizado perde o ponto do fim, e aí a extensão aparece.
+        assert!(extensao_perigosa(&nome_de_arquivo_seguro("virus.exe. . ")));
+    }
+
+    #[test]
+    fn o_nome_repetido_ganha_o_numero_antes_da_extensao() {
+        assert_eq!(nome_sem_repetir("relatorio.pdf", 0), "relatorio.pdf");
+        assert_eq!(nome_sem_repetir("relatorio.pdf", 1), "relatorio (1).pdf");
+        assert_eq!(nome_sem_repetir("copia.tar.gz", 2), "copia.tar (2).gz");
+        assert_eq!(nome_sem_repetir("LEIAME", 3), "LEIAME (3)");
+        assert_eq!(nome_sem_repetir(".config", 1), ".config (1)");
+    }
 
     const VALIDO: &str = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
 

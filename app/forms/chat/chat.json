@@ -15,6 +15,11 @@
         "on_select": "dlgAnexos_select"
       },
       {
+        "class": "SaveDialog",
+        "name": "dlgSalvarComo",
+        "title": "Salvar como"
+      },
+      {
         "class": "Panel",
         "name": "pnlCabecalho",
         "height": 56,
@@ -470,6 +475,69 @@
                                     "align": "center",
                                     "color": "icone_discreto",
                                     "hit_test": false
+                                  }
+                                ]
+                              },
+                              {
+                                "class": "Panel",
+                                "name": "pnlArquivoOutro",
+                                "height": 48,
+                                "align": "top",
+                                "style": "arquivo_outro",
+                                "padding": [8, 6, 6, 6],
+                                "visible": false,
+                                "children": [
+                                  {
+                                    "class": "Icon",
+                                    "name": "icoArquivoOutro",
+                                    "icon": "material:draft",
+                                    "width": 28,
+                                    "align": "left",
+                                    "color": "icone_discreto",
+                                    "hit_test": false
+                                  },
+                                  {
+                                    "class": "Button",
+                                    "name": "btnSalvarComoOutro",
+                                    "text": "",
+                                    "icon": "material:save_as",
+                                    "icon_size": 18,
+                                    "hint": "Salvar como…",
+                                    "width": 32,
+                                    "align": "right",
+                                    "style": "acao_do_arquivo"
+                                  },
+                                  {
+                                    "class": "Button",
+                                    "name": "btnBaixarOutro",
+                                    "text": "",
+                                    "icon": "material:download",
+                                    "icon_size": 18,
+                                    "hint": "Baixar",
+                                    "width": 32,
+                                    "align": "right",
+                                    "margins": [4, 0, 0, 0],
+                                    "style": "acao_do_arquivo"
+                                  },
+                                  {
+                                    "class": "Button",
+                                    "name": "btnAbrirOutro",
+                                    "text": "Abrir",
+                                    "width": 56,
+                                    "align": "right",
+                                    "margins": [4, 0, 0, 0],
+                                    "style": "acao_do_arquivo",
+                                    "visible": false
+                                  },
+                                  {
+                                    "class": "Label",
+                                    "name": "lblArquivoOutro",
+                                    "text": "",
+                                    "align": "client",
+                                    "margins": [8, 0, 4, 0],
+                                    "v_align": "center",
+                                    "trimming": "character",
+                                    "text_color": "texto_bolha_outro"
                                   }
                                 ]
                               }
@@ -1301,6 +1369,69 @@
                                         "align": "center",
                                         "color": "icone_discreto",
                                         "hit_test": false
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "class": "Panel",
+                                    "name": "pnlArquivoPropria",
+                                    "height": 48,
+                                    "align": "top",
+                                    "style": "arquivo_propria",
+                                    "padding": [8, 6, 6, 6],
+                                    "visible": false,
+                                    "children": [
+                                      {
+                                        "class": "Icon",
+                                        "name": "icoArquivoPropria",
+                                        "icon": "material:draft",
+                                        "width": 28,
+                                        "align": "left",
+                                        "color": "primaria",
+                                        "hit_test": false
+                                      },
+                                      {
+                                        "class": "Button",
+                                        "name": "btnSalvarComoPropria",
+                                        "text": "",
+                                        "icon": "material:save_as",
+                                        "icon_size": 18,
+                                        "hint": "Salvar como…",
+                                        "width": 32,
+                                        "align": "right",
+                                        "style": "acao_do_arquivo"
+                                      },
+                                      {
+                                        "class": "Button",
+                                        "name": "btnBaixarPropria",
+                                        "text": "",
+                                        "icon": "material:download",
+                                        "icon_size": 18,
+                                        "hint": "Baixar",
+                                        "width": 32,
+                                        "align": "right",
+                                        "margins": [4, 0, 0, 0],
+                                        "style": "acao_do_arquivo"
+                                      },
+                                      {
+                                        "class": "Button",
+                                        "name": "btnAbrirPropria",
+                                        "text": "Abrir",
+                                        "width": 56,
+                                        "align": "right",
+                                        "margins": [4, 0, 0, 0],
+                                        "style": "acao_do_arquivo",
+                                        "visible": false
+                                      },
+                                      {
+                                        "class": "Label",
+                                        "name": "lblArquivoPropria",
+                                        "text": "",
+                                        "align": "client",
+                                        "margins": [8, 0, 4, 0],
+                                        "v_align": "center",
+                                        "trimming": "character",
+                                        "text_color": "texto_bolha_propria"
                                       }
                                     ]
                                   }

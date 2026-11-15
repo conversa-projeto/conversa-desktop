@@ -28,7 +28,8 @@ use super::midia::{
     OrigemDoAnexo, PecaDaBolha, galeria_da_conversa, imagem_sozinha, posicao_na_galeria, tamanho_na_bolha,
 };
 use crate::generated::{FrmChat, FrmChatComponents, Icon, Label, Layout, Panel};
-use crate::telas::{self, visualizador};
+use crate::telas::arquivos::ligacao::PecasDaLinha;
+use crate::telas::{self, arquivos, visualizador};
 
 /// Quantas miniaturas ficam na memória.
 pub const MINIATURAS_GUARDADAS: usize = 96;
@@ -271,9 +272,9 @@ pub(crate) fn preencher_a_imagem_sozinha(
     Some(largura + moldura)
 }
 
-/// As imagens da bolha padrão, depois do texto, na linha `indice` (uma cópia do modelo por peça;
-/// as que sobram ficam escondidas para a próxima mensagem da linha). Devolve a largura da mais
-/// larga (0 sem peças).
+/// As imagens e os arquivos (4.10) da bolha padrão, depois do texto, na linha `indice` (uma cópia
+/// do modelo por peça, com a foto ou a linha do arquivo à mostra; as que sobram ficam escondidas
+/// para a próxima mensagem da linha). Devolve a largura da mais larga (0 sem peças).
 pub(crate) fn preencher_as_pecas(
     ui: &mut Ui,
     c: &FrmChatComponents,
@@ -285,36 +286,98 @@ pub(crate) fn preencher_as_pecas(
 ) -> f32 {
     let lista = c.lstMensagens.id;
     let parte = |ui: &Ui, modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
-    let modelos = if minha {
-        [
-            c.lytAnexosPropria.id,
-            c.lytPecaPropria.id,
-            c.pnlFotoPropria.id,
-            c.imgFotoPropria.id,
-            c.icoFotoPropria.id,
-        ]
+    let (modelos, do_arquivo) = if minha {
+        (
+            [
+                c.lytAnexosPropria.id,
+                c.lytPecaPropria.id,
+                c.pnlFotoPropria.id,
+                c.imgFotoPropria.id,
+                c.icoFotoPropria.id,
+            ],
+            [
+                c.pnlArquivoPropria.id,
+                c.icoArquivoPropria.id,
+                c.lblArquivoPropria.id,
+                c.btnAbrirPropria.id,
+                c.btnBaixarPropria.id,
+                c.btnSalvarComoPropria.id,
+            ],
+        )
     } else {
-        [
-            c.lytAnexosOutro.id,
-            c.lytPecaOutro.id,
-            c.pnlFotoOutro.id,
-            c.imgFotoOutro.id,
-            c.icoFotoOutro.id,
-        ]
+        (
+            [
+                c.lytAnexosOutro.id,
+                c.lytPecaOutro.id,
+                c.pnlFotoOutro.id,
+                c.imgFotoOutro.id,
+                c.icoFotoOutro.id,
+            ],
+            [
+                c.pnlArquivoOutro.id,
+                c.icoArquivoOutro.id,
+                c.lblArquivoOutro.id,
+                c.btnAbrirOutro.id,
+                c.btnBaixarOutro.id,
+                c.btnSalvarComoOutro.id,
+            ],
+        )
     };
     let [Some(lugar), Some(modelo), Some(foto), Some(imagem), Some(icone)] = modelos.map(|m| parte(ui, m)) else {
+        return 0.0;
+    };
+    let [
+        Some(linha),
+        Some(ico),
+        Some(nome),
+        Some(abrir),
+        Some(baixar),
+        Some(salvar_como),
+    ] = do_arquivo.map(|m| parte(ui, m))
+    else {
         return 0.0;
     };
     Layout { id: lugar }.set_visible(ui, !pecas.is_empty());
     let copias = copias_das_respostas(ui, lugar, modelo, pecas.len());
     let mut mais_larga = 0.0_f32;
     for (copia, peca) in copias.into_iter().zip(pecas) {
-        let PecaDaBolha::Imagem { ordem, origem } = peca;
-        let (Some(foto), Some(imagem), Some(icone)) = (
-            peca_da_copia(ui, modelo, foto, copia),
-            peca_da_copia(ui, modelo, imagem, copia),
-            peca_da_copia(ui, modelo, icone, copia),
-        ) else {
+        let na_copia = |ui: &Ui, peca: ComponentId| peca_da_copia(ui, modelo, peca, copia);
+        let (Some(foto), Some(linha)) = (na_copia(ui, foto), na_copia(ui, linha)) else {
+            continue;
+        };
+        let arquivo = match peca {
+            PecaDaBolha::Imagem { .. } => None,
+            PecaDaBolha::Arquivo(arquivo) => Some(arquivo),
+        };
+        Panel { id: foto }.set_visible(ui, arquivo.is_none());
+        Panel { id: linha }.set_visible(ui, arquivo.is_some());
+        if let Some(arquivo) = arquivo {
+            let pecas_da_linha = (
+                na_copia(ui, ico),
+                na_copia(ui, nome),
+                na_copia(ui, abrir),
+                na_copia(ui, baixar),
+                na_copia(ui, salvar_como),
+            );
+            let (Some(icone), Some(nome), Some(abrir), Some(baixar), Some(salvar_como)) = pecas_da_linha else {
+                continue;
+            };
+            let pecas_da_linha = PecasDaLinha {
+                icone,
+                nome,
+                abrir,
+                baixar,
+                salvar_como,
+            };
+            let largura =
+                arquivos::ligacao::preencher_a_linha(ui, pecas_da_linha, arquivo, c.dlgSalvarComo.id, largura_maxima);
+            mais_larga = mais_larga.max(largura);
+            continue;
+        }
+        let PecaDaBolha::Imagem { ordem, origem } = peca else {
+            continue;
+        };
+        let (Some(imagem), Some(icone)) = (na_copia(ui, imagem), na_copia(ui, icone)) else {
             continue;
         };
         let original = mostrar_a_miniatura(ui, imagem, icone, origem.as_ref());
