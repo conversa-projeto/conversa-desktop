@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 6.2 (e a ligação com a 2.4 e a 2.17); FC-700; DSK-41; doc 07 §3.6, D17; S44, S48 (contornos)
 - **Branch:** `lote/2026-11-15-r5-b` (lote B da rodada 5, criada da `iron` em `a285a1e`)
-- **Commits:** (preencher)
+- **Commits:** `b109708` (o código e o registro); as marcas no `TODO.md` no commit seguinte
 
 ## Contexto
 A Etapa 6 começa pela máquina de estados da chamada. O ADR 0004 (a mídia) ainda está proposto, então esta rodada faz só o que não depende da mídia:
