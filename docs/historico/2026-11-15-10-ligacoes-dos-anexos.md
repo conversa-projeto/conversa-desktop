@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.2 (duas linhas novas); FC-400, FC-403; ANX-02, ANX-14; as pendências do registro `2026-11-14-10` (a junção dos lotes da rodada 1)
 - **Branch:** `lote/2026-11-15-c`
-- **Commits:** (preencher)
+- **Commits:** `2a57a98` (as ligações); as marcas no `TODO.md` no commit seguinte
 
 ## Contexto
 A junção da rodada 1 (registro `2026-11-14-10`) juntou o envio (4.2, lote B) e os downloads (4.5, lote C) sem ligar os dois, e deixou duas pendências para este lote:
