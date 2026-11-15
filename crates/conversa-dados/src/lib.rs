@@ -63,7 +63,7 @@ pub use envio::{
     AnexoPendente, ConfigDoEnvio, EnvioMensagens, ErroEnvio, MAX_TENTATIVAS, PREFIXO_LOCAL, PacoteEnvio,
     ProgressoDosEnvios, RecusaEnvio,
 };
-pub use fim::ConfigDoVencimento;
+pub use fim::{ChamadaDaSessao, ConfigDoVencimento};
 pub use imagens::{
     AREA_MAXIMA, ImagemPronta, LADO_DA_MINIATURA_DA_BOLHA, LADO_MAXIMO, LADO_NO_VISUALIZADOR, LIMITE_DO_WEBP,
     imagem_para_copiar, preparar_a_imagem, tamanho_do_webp,

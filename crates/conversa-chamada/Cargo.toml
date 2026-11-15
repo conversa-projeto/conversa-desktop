@@ -9,3 +9,22 @@ license.workspace = true
 publish = false
 
 [dependencies]
+# O núcleo: o `Estado` (o `watch` da fonte única), o socket, a regra D14 e o fim da sessão (TODO 6.2).
+conversa-dados.workspace = true
+# A chamada, os participantes e o relógio (TODO 6.2).
+conversa-modelo.workspace = true
+# As rotas da chamada, os eventos 51 a 57 e o `ErroApi` (TODO 6.2).
+conversa-rede.workspace = true
+# O sinal 57 (`dados` é um objeto JSON).
+serde_json.workspace = true
+# As horas da chamada (a ativa desde, o ponteiro, a idade da pendente).
+time.workspace = true
+# O runtime de uma thread do gerenciador, os tempos e o `watch` do estado.
+tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
+tracing.workspace = true
+
+[dev-dependencies]
+# O servidor HTTP falso e o socket falso (os testes com o núcleo, TODO 6.2).
+conversa-testes.workspace = true
+time = { workspace = true, features = ["macros"] }
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "time", "test-util"] }

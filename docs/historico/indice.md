@@ -165,7 +165,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-15 · [Etapa 5.10: o "Não perturbe"](2026-11-15-30-nao-perturbe.md) — o modo do app com prazo (30 min, 1 h, 2 h, até as 8h) no menu da bandeja (o `pmnBandeja`, com o item "Não perturbe até HH:MM"), guardado nas preferências; o "não incomodar", a apresentação e a tela cheia do Windows também calam; a função única `NaoPerturbe::calado_agora` (pelo `Nucleo::nao_perturbe()`), que o som pergunta e o toast vai perguntar; a chamada no silêncio toca ou só pisca (pronta para a Etapa 6); IR-64 🆕
 
 ## Chamadas (etapa 6)
-_(nada ainda)_
+- 2026-11-15 · [Etapa 6.2: o gerenciador de chamadas](2026-11-15-41-gerenciador-de-chamadas.md) — o porte do `GerenciadorChamadas.kt` no `conversa-chamada`: o `EstadoChamada` num `watch` como fonte única, as fases, a geração conferida na volta da rede, um runtime de uma thread só, os 51–57 só nele; a mídia, o toque, os toasts e as janelas atrás de *traits*, com os falsos; o `encerrar()` idempotente na ordem do doc 07 §3.6; as rotas da chamada no `api.rs`; a regra D14 e o fim da sessão pelo `Encerramento` (`ChamadaDaSessao`); 96 testes no tempo pausado e 6 com o núcleo; ainda fora do `main.rs` (6.7)
 
 ## Ações sobre mensagens (etapa 7)
 _(nada ainda)_

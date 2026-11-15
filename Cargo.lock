@@ -1342,6 +1342,16 @@ dependencies = [
 [[package]]
 name = "conversa-chamada"
 version = "0.1.0"
+dependencies = [
+ "conversa-dados",
+ "conversa-modelo",
+ "conversa-rede",
+ "conversa-testes",
+ "serde_json",
+ "time",
+ "tokio",
+ "tracing",
+]
 
 [[package]]
 name = "conversa-dados"

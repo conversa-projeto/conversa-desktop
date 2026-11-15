@@ -711,7 +711,8 @@ impl SyncManager {
                         .await;
                 });
             }
-            // 62 (enquetes) entra com a Etapa 7; os de chamada, com a Etapa 6.
+            // 62 (enquetes) entra com a Etapa 7. Os de chamada (51–57) não passam por aqui: a fonte
+            // única deles é o `GerenciadorChamadas` (6.2), que assina o socket por conta própria.
             _ => {}
         }
     }
