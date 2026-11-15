@@ -68,6 +68,24 @@ pub struct Recursos {
     pub conhecimento: bool,
 }
 
+/// A imagem da área de transferência (a captura de tela colada no campo, TODO 4.15): os pixels em
+/// RGBA, linha a linha de cima para baixo. Quem lê é o `conversa-sistema`; quem grava o
+/// `print-<ms>.png` é o cache do `conversa-dados`.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ImagemColada {
+    pub largura: u32,
+    pub altura: u32,
+    /// `largura × altura × 4` bytes.
+    pub rgba: Vec<u8>,
+}
+
+impl std::fmt::Debug for ImagemColada {
+    /// Sem os pixels (a captura pode ter dezenas de MB).
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "ImagemColada({}×{})", self.largura, self.altura)
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;

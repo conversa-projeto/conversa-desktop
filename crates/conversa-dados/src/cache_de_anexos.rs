@@ -27,6 +27,11 @@
 //!   anexos, os temporários e os abertos com o nome, e o download que estava no meio não entra
 //!   depois (a geração do cache muda). O que não apagou (um arquivo aberto por outro programa)
 //!   deixa uma marca, e a próxima abertura apaga o resto.
+//! - **As imagens coladas** ([`CacheDeAnexos::guardar_colada`], 4.15): a captura de tela colada no
+//!   campo vira `<pasta>\colados\print-<ms>.png` (o nome do web), que vai para a faixa de anexos
+//!   como um arquivo do disco. Fora da cota (é o que a fila vai mandar: a mensagem sem rede espera
+//!   o arquivo), sai no [`limpar`](CacheDeAnexos::limpar) e, esquecida, na abertura depois de
+//!   [`VIDA_DO_COLADO`].
 
 use std::fmt;
 use std::fs::{self, File};
@@ -34,9 +39,10 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use conversa_modelo::caminho_de_anexo::{IdentificadorDeAnexo, e_identificador_valido, nome_de_arquivo_seguro};
+use conversa_modelo::sistema::ImagemColada;
 
 /// O fim do nome dos temporários.
 const FIM_DO_PARCIAL: &str = ".parcial";
@@ -44,6 +50,11 @@ const FIM_DO_PARCIAL: &str = ".parcial";
 const MARCA_DA_LIMPEZA: &str = "limpeza-pendente";
 /// A pasta dos anexos com o nome ([`CacheDeAnexos::com_o_nome`], 4.18).
 const PASTA_DOS_ABERTOS: &str = "abertos";
+/// A pasta das imagens coladas no campo ([`CacheDeAnexos::guardar_colada`], 4.15).
+const PASTA_DOS_COLADOS: &str = "colados";
+/// Quanto a imagem colada fica, se nada a tirar antes: a mensagem na fila pode esperar a rede por
+/// dias, e uma semana depois ela já saiu ou foi esquecida.
+pub const VIDA_DO_COLADO: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 /// A cota do cache do app: 2 GiB (dois anexos do tamanho máximo, ou milhares de fotos).
 pub const COTA_PADRAO: u64 = 2 * 1024 * 1024 * 1024;
 
@@ -167,6 +178,7 @@ impl CacheDeAnexos {
             }
         } else {
             cache.apagar_os_parciais();
+            cache.apagar_os_colados_velhos(SystemTime::now());
         }
         cache.aplicar_cota(None);
         Ok(cache)
@@ -256,6 +268,69 @@ impl CacheDeAnexos {
         }
         marcar_o_uso(arquivo);
         Ok(destino)
+    }
+
+    /// Grava a `imagem` colada no campo (a captura de tela, 4.15) em
+    /// `<pasta>\colados\print-<agora_ms>.png`, o nome do web (`print-${Date.now()}.png`), para a
+    /// faixa de anexos mandá-la como qualquer arquivo. Duas no mesmo milissegundo: `print-<ms>-2.png`.
+    /// Por um temporário (a gravação pela metade nunca tem o nome) e junto com o
+    /// [`limpar`](Self::limpar) (a colada não entra depois de o cache ser apagado). Grava o disco:
+    /// fora da thread da tela.
+    pub fn guardar_colada(&self, imagem: &ImagemColada, agora_ms: i64) -> io::Result<PathBuf> {
+        let esperado = u64::from(imagem.largura) * u64::from(imagem.altura) * 4;
+        if imagem.largura == 0 || imagem.altura == 0 || imagem.rgba.len() as u64 != esperado {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "a imagem colada não fecha"));
+        }
+        let _trava = self.travar();
+        let pasta = self.pasta.join(PASTA_DOS_COLADOS);
+        fs::create_dir_all(&pasta)?;
+        let destino = (1..)
+            .map(|n| match n {
+                1 => pasta.join(format!("print-{agora_ms}.png")),
+                n => pasta.join(format!("print-{agora_ms}-{n}.png")),
+            })
+            .find(|caminho| !caminho.exists())
+            .ok_or_else(|| io::Error::other("sem nome livre para a imagem colada"))?;
+        let parcial = pasta.join(format!(
+            "{}{FIM_DO_PARCIAL}",
+            self.parciais.fetch_add(1, Ordering::Relaxed)
+        ));
+        let gravado = File::create(&parcial)
+            .and_then(|arquivo| {
+                use image::ImageEncoder as _;
+                image::codecs::png::PngEncoder::new(io::BufWriter::new(arquivo))
+                    .write_image(
+                        &imagem.rgba,
+                        imagem.largura,
+                        imagem.altura,
+                        image::ExtendedColorType::Rgba8,
+                    )
+                    .map_err(io::Error::other)
+            })
+            .and_then(|()| fs::rename(&parcial, &destino));
+        if let Err(erro) = gravado {
+            apagar_se_existe(&parcial);
+            return Err(erro);
+        }
+        Ok(destino)
+    }
+
+    /// Tira as imagens coladas mais velhas que [`VIDA_DO_COLADO`] e os temporários delas.
+    fn apagar_os_colados_velhos(&self, agora: SystemTime) {
+        let Ok(entradas) = fs::read_dir(self.pasta.join(PASTA_DOS_COLADOS)) else {
+            return;
+        };
+        let limite = agora.checked_sub(VIDA_DO_COLADO).unwrap_or(SystemTime::UNIX_EPOCH);
+        for entrada in entradas.flatten() {
+            let caminho = entrada.path();
+            let parcial = entrada.file_name().to_string_lossy().ends_with(FIM_DO_PARCIAL);
+            let velho = fs::metadata(&caminho)
+                .and_then(|dados| dados.modified())
+                .is_ok_and(|quando| quando < limite);
+            if parcial || velho {
+                apagar_se_existe(&caminho);
+            }
+        }
     }
 
     /// Tira os abertos com o nome do `anexo` que saiu do cache.
@@ -375,14 +450,16 @@ impl CacheDeAnexos {
         );
     }
 
-    /// Apaga os anexos, os temporários e os abertos com o nome. Se algum ficou, deixa a marca (a
-    /// próxima abertura tenta de novo) e devolve o erro; se não, tira a marca.
+    /// Apaga os anexos, os temporários, os abertos com o nome e as imagens coladas. Se algum ficou,
+    /// deixa a marca (a próxima abertura tenta de novo) e devolve o erro; se não, tira a marca.
     fn apagar_tudo(&self) -> io::Result<()> {
         let mut falha = None;
-        if let Err(erro) = fs::remove_dir_all(self.pasta.join(PASTA_DOS_ABERTOS))
-            && erro.kind() != io::ErrorKind::NotFound
-        {
-            falha = Some(erro);
+        for pasta in [PASTA_DOS_ABERTOS, PASTA_DOS_COLADOS] {
+            if let Err(erro) = fs::remove_dir_all(self.pasta.join(pasta))
+                && erro.kind() != io::ErrorKind::NotFound
+            {
+                falha = Some(erro);
+            }
         }
         match fs::read_dir(&self.pasta) {
             Ok(entradas) => {
@@ -709,5 +786,72 @@ mod testes {
         let cache = CacheDeAnexos::abrir(pasta.path(), COTA_PADRAO).expect("cache");
         assert!(nomes(pasta.path()).is_empty());
         assert_eq!(cache.ocupado(), 0);
+    }
+
+    /// Uma imagem de 2 × 1: um pixel vermelho opaco e um azul pela metade.
+    fn colada() -> ImagemColada {
+        ImagemColada {
+            largura: 2,
+            altura: 1,
+            rgba: vec![255, 0, 0, 255, 0, 0, 255, 128],
+        }
+    }
+
+    #[test]
+    fn a_imagem_colada_vira_um_png_com_o_nome_do_web_fora_da_cota_e_sai_no_limpar() {
+        let pasta = tempfile::tempdir().expect("pasta");
+        let cache = CacheDeAnexos::abrir(pasta.path(), COTA_PADRAO).expect("cache");
+
+        let png = cache.guardar_colada(&colada(), 1_731_000_000_123).expect("gravada");
+        assert_eq!(
+            png,
+            pasta.path().join(PASTA_DOS_COLADOS).join("print-1731000000123.png")
+        );
+        let lida = image::open(&png).expect("um PNG").into_rgba8();
+        assert_eq!(lida.dimensions(), (2, 1));
+        assert_eq!(lida.into_raw(), colada().rgba, "os pixels e o alfa como vieram");
+        // A segunda no mesmo milissegundo não grava por cima.
+        let outra = cache.guardar_colada(&colada(), 1_731_000_000_123).expect("gravada");
+        assert_eq!(
+            outra,
+            pasta.path().join(PASTA_DOS_COLADOS).join("print-1731000000123-2.png")
+        );
+        assert_eq!(
+            nomes(&pasta.path().join(PASTA_DOS_COLADOS)),
+            ["print-1731000000123-2.png", "print-1731000000123.png"],
+            "sem temporário"
+        );
+        assert_eq!(cache.ocupado(), 0, "a cota não conta a colada");
+
+        // Os pixels que não fecham com o tamanho não viram arquivo.
+        let torta = ImagemColada { largura: 3, ..colada() };
+        assert!(
+            cache
+                .guardar_colada(&torta, 1)
+                .is_err_and(|erro| erro.kind() == io::ErrorKind::InvalidInput)
+        );
+        let vazia = ImagemColada {
+            largura: 0,
+            altura: 0,
+            rgba: Vec::new(),
+        };
+        assert!(cache.guardar_colada(&vazia, 1).is_err());
+
+        cache.limpar().expect("limpo");
+        assert!(nomes(pasta.path()).is_empty(), "o limpar leva as coladas");
+    }
+
+    #[test]
+    fn a_colada_esquecida_sai_na_abertura_e_a_da_semana_fica() {
+        let pasta = tempfile::tempdir().expect("pasta");
+        let colados = pasta.path().join(PASTA_DOS_COLADOS);
+        fs::create_dir_all(&colados).expect("pasta");
+        let semana = VIDA_DO_COLADO.as_secs() / 3600;
+        anexo(&colados, "print-1.png", 10, semana + 1);
+        anexo(&colados, "print-2.png", 10, semana - 1);
+        fs::write(colados.join("7.parcial"), b"pela metade").expect("sobra");
+
+        let _cache = CacheDeAnexos::abrir(pasta.path(), COTA_PADRAO).expect("cache");
+        assert_eq!(nomes(&colados), ["print-2.png"]);
     }
 }

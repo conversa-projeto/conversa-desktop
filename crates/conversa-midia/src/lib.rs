@@ -7,11 +7,13 @@ mod falso;
 mod fonte_opus;
 mod medidor;
 mod player;
+mod sons;
 
 pub use falso::AbridorFalso;
 pub use fonte_opus::{FonteOpus, abrir_fonte};
 pub use medidor::{MedidorDoSistema, medir_fonte};
 pub use player::{AbridorDeAudio, AbridorDoSistema, AoTerminar, AvisoDoPlayer, EstadoAudio, PlayerAudio, Tocador};
+pub use sons::{AjustesDosSons, SaidaDeSom, SaidaDoSistema, SaidaFalsa, Som, SomTocado, Sons};
 
 #[cfg(test)]
 mod regras {

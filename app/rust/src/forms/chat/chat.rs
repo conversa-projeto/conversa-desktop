@@ -13,6 +13,7 @@ use std::collections::HashSet;
 use conversa_dados::{ListaDeMensagens, ProgressoDosEnvios};
 
 use crate::generated::FrmChat;
+use crate::telas::chat::colar;
 use crate::telas::chat::ligacao::{self, Tela};
 use crate::telas::chat::{AnexoNoCampo, EstadoDasPostagens, LinhaUltimas};
 
@@ -269,4 +270,61 @@ impl FrmChat {
     pub fn btnAnexar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         aylis::controls::OpenDialog::execute(ui, self.dlgAnexos.id);
     }
+
+    /// O Ctrl+V e o Shift+Insert no campo (4.15, FC-412): os arquivos, o texto e a imagem da área
+    /// de transferência, na ordem do web (`telas::chat::colar`). Sem a área do sistema, o Ctrl+V
+    /// fica com o campo, e o Shift+Insert vira o Ctrl+V dele.
+    pub fn memMensagem_key_down(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        let EventArgs::Key(tecla) = args else {
+            return;
+        };
+        if !colar::e_o_colar(tecla) {
+            return;
+        }
+        if colar::colar(ui, self.form.id) {
+            ui.reply("handled", true);
+        } else if tecla.key == Key::Insert {
+            ui.reply("handled", true);
+            let form = self.form.id;
+            ui.poster().post(move |ui| colar::teclar_no_campo(ui, form, 'v'));
+        }
+    }
+
+    /// O menu do campo (o clique direito): o que vale agora fica habilitado.
+    pub fn pmnCampo_popup(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        let (selecionado, com_texto) = ui
+            .get::<aylis::controls::Memo>(self.memMensagem.id)
+            .map_or((false, false), |m| (m.sel_length() > 0, !m.text.is_empty()));
+        self.mniRecortar.set_enabled(ui, selecionado);
+        self.mniCopiar.set_enabled(ui, selecionado);
+        let tem_o_que_colar = colar::tem_o_que_colar(ui);
+        self.mniColar.set_enabled(ui, tem_o_que_colar);
+        self.mniSelecionarTudo.set_enabled(ui, com_texto);
+    }
+
+    /// "Recortar" do menu do campo: o Ctrl+X, depois do clique ([`teclar_depois`]).
+    pub fn mniRecortar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        teclar_depois(ui, self.form.id, 'x');
+    }
+
+    /// "Copiar": o Ctrl+C.
+    pub fn mniCopiar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        teclar_depois(ui, self.form.id, 'c');
+    }
+
+    /// "Colar": o Ctrl+V (o mesmo colar do teclado).
+    pub fn mniColar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        teclar_depois(ui, self.form.id, 'v');
+    }
+
+    /// "Selecionar tudo": o Ctrl+A.
+    pub fn mniSelecionarTudo_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        teclar_depois(ui, self.form.id, 'a');
+    }
+}
+
+/// O atalho do item do menu do campo, depois do clique: o campo recebe a tecla com o form livre (a
+/// tecla passa pelo `memMensagem_key_down` deste form).
+fn teclar_depois(ui: &mut Ui, form: ComponentId, letra: char) {
+    ui.poster().post(move |ui| colar::teclar_no_campo(ui, form, letra));
 }

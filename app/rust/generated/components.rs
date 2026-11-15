@@ -39,6 +39,7 @@ include!("components/classes/SaveDialog.rs");
 include!("components/classes/ScrollBox.rs");
 include!("components/classes/TabControl.rs");
 include!("components/classes/TabItem.rs");
+include!("components/classes/Taskbar.rs");
 include!("components/classes/Timer.rs");
 include!("components/classes/TrayIcon.rs");
 include!("components/classes/VirtualList.rs");

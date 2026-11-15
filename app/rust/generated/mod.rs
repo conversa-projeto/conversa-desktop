@@ -530,12 +530,36 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmChat::memMensagem_submit),
     );
     ui.register_handler(
+        "frmChat.memMensagem_key_down",
+        aylis::prelude::instances::form_handler(FrmChat::memMensagem_key_down),
+    );
+    ui.register_handler(
         "frmChat.btnAnexar_click",
         aylis::prelude::instances::form_handler(FrmChat::btnAnexar_click),
     );
     ui.register_handler(
         "frmChat.btnEnviar_click",
         aylis::prelude::instances::form_handler(FrmChat::btnEnviar_click),
+    );
+    ui.register_handler(
+        "frmChat.pmnCampo_popup",
+        aylis::prelude::instances::form_handler(FrmChat::pmnCampo_popup),
+    );
+    ui.register_handler(
+        "frmChat.mniRecortar_click",
+        aylis::prelude::instances::form_handler(FrmChat::mniRecortar_click),
+    );
+    ui.register_handler(
+        "frmChat.mniCopiar_click",
+        aylis::prelude::instances::form_handler(FrmChat::mniCopiar_click),
+    );
+    ui.register_handler(
+        "frmChat.mniColar_click",
+        aylis::prelude::instances::form_handler(FrmChat::mniColar_click),
+    );
+    ui.register_handler(
+        "frmChat.mniSelecionarTudo_click",
+        aylis::prelude::instances::form_handler(FrmChat::mniSelecionarTudo_click),
     );
     ui.register_form_class("frmPastaAberta", FrmPastaAberta::bind);
     ui.register_handler(

@@ -13,6 +13,9 @@ use conversa_sistema::{Inicio, InstanciaUnica, OutraInstancia};
 /// Quanto o fim do app espera as tarefas do núcleo terminarem.
 const ESPERA_NO_FIM: Duration = Duration::from_secs(2);
 
+/// O som de mensagem do web (`public/notification.mp3`, TODO 5.2), nos recursos do app.
+const SOM_DE_MENSAGEM: &[u8] = include_bytes!("../../assets/sons/notification.mp3");
+
 /// A ordem do começo (doc 07 D7, TODO 1.5, 1.17 e 1.18): o registro; o AppUserModelID e a
 /// instância única (a segunda instância repassa e sai aqui, antes do núcleo: nunca dois sockets);
 /// o `tokio`, o núcleo, os eventos do sistema e, por último, o Aylis na thread principal. No fim,
@@ -99,6 +102,7 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
         },
         ..ConfigDoNucleo::do_sistema(registro)
     };
+    let preferencias = config.preferencias.clone();
     let nucleo = match Nucleo::montar(rt.handle().clone(), config) {
         Ok(nucleo) => nucleo,
         Err(erro) => {
@@ -109,7 +113,25 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
     };
     // Numa thread própria (nada na da tela): suspender, bloquear e a rede chegam ao núcleo.
     let sistema = conversa::ouvir_o_sistema(&nucleo);
-    let resultado = conversa::app_com(nucleo).and_then(|app| {
+    // Os sons (5.2): um por lote de mensagens que avisa, no alto-falante (a saída escolhida, ou a
+    // padrão), com o mudo das preferências.
+    let sons = conversa_midia::Sons::novo(
+        Arc::new(conversa_midia::SaidaDoSistema::new(SOM_DE_MENSAGEM)),
+        preferencias,
+    );
+    let tarefa_dos_sons = sons.iniciar(nucleo.rt(), nucleo.avisos().assinar());
+    let resultado = conversa::app_com(nucleo).and_then(|mut app| {
+        // Os arquivos e a imagem do colar no campo (4.15; o contorno da IR-04).
+        if let Some(area) = conversa_sistema::area_de_transferencia::do_sistema() {
+            conversa::telas::chat::colar::usar_a_area(&mut app.ui, area);
+        }
+        // O piscar do botão na barra de tarefas (5.6; o contorno da IR-20), pelo `hwnd` do form.
+        #[cfg(windows)]
+        conversa::telas::principal::barra_de_tarefas::usar_o_piscar(
+            &mut app.ui,
+            conversa_sistema::piscar::do_sistema(),
+            aylis::platform::win::hwnd,
+        );
         if let Some(instancia) = instancia {
             let poster = app.ui.poster();
             instancia.ao_receber(move |argumentos| {
@@ -120,6 +142,7 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
     });
     // A thread dos eventos sai antes do runtime: a tarefa do núcleo vê o canal fechar.
     drop(sistema);
+    tarefa_dos_sons.abort();
     rt.shutdown_timeout(ESPERA_NO_FIM);
     match resultado {
         Ok(()) => {

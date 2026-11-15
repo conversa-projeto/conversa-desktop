@@ -4,6 +4,8 @@
 //! IR-16/17/18/20/21 existirem no Aylis. Só depende do `conversa-modelo` e do `conversa-registro`
 //! (doc 07 §2). Entra nas linhas 1.17 e 1.18 do `TODO.md`.
 //!
+//! - [`area_de_transferencia`]: os arquivos, a imagem e o texto para o colar do campo de mensagem
+//!   (4.15; o contorno da IR-04);
 //! - [`arquivos`]: o "Baixar" e o "Salvar como" dos anexos, copiando do cache com a marca da
 //!   internet (4.10);
 //! - [`computador`]: o nome, a versão do sistema e a plataforma do `PATCH /dispositivo` (2.3);
@@ -11,14 +13,19 @@
 //!   o contorno da IR-16);
 //! - [`processo`]: o AppUserModelID do processo (1.17; o contorno da IR-23);
 //! - [`eventos`]: suspender e retomar, bloquear e desbloquear, a rede, os segundos sem entrada e a
-//!   atenção (1.18; o contorno da IR-18).
+//!   atenção (1.18; o contorno da IR-18);
+//! - [`piscar`]: o botão da janela piscando na barra de tarefas, na mensagem nova e na chamada
+//!   (5.6; o contorno da IR-20).
 
+pub mod area_de_transferencia;
 pub mod arquivos;
 pub mod computador;
 pub mod eventos;
 pub mod instancia;
+pub mod piscar;
 pub mod processo;
 
+pub use area_de_transferencia::{AreaDeTransferencia, Colado};
 #[cfg(windows)]
 pub use eventos::{AvisosLigados, EventosDoWindows};
 pub use eventos::{ErroDosEventos, EventosDoSistema};

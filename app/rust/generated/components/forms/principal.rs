@@ -5,6 +5,7 @@
 pub struct FrmPrincipal {
     pub form: Form,
     pub trayIcone: TrayIcon,
+    pub tskBarra: Taskbar,
     pub ntfSessao: Notification,
     pub ntfBandeja: Notification,
     pub pnlSemTempoReal: Panel,
@@ -56,6 +57,7 @@ pub struct FrmPrincipal {
 pub struct FrmPrincipalComponents {
     pub form: Form,
     pub trayIcone: TrayIcon,
+    pub tskBarra: Taskbar,
     pub ntfSessao: Notification,
     pub ntfBandeja: Notification,
     pub pnlSemTempoReal: Panel,
@@ -115,6 +117,7 @@ impl FrmPrincipal {
         let instance = Self {
             form: Form { id: root },
             trayIcone: TrayIcon { id: handles::resolve(ui, root, "trayIcone", "TrayIcon", &mut problems) },
+            tskBarra: Taskbar { id: handles::resolve(ui, root, "tskBarra", "Taskbar", &mut problems) },
             ntfSessao: Notification { id: handles::resolve(ui, root, "ntfSessao", "Notification", &mut problems) },
             ntfBandeja: Notification { id: handles::resolve(ui, root, "ntfBandeja", "Notification", &mut problems) },
             pnlSemTempoReal: Panel { id: handles::resolve(ui, root, "pnlSemTempoReal", "Panel", &mut problems) },
@@ -165,6 +168,7 @@ impl FrmPrincipal {
         ui.set_form_components(root, Box::new(FrmPrincipalComponents {
             form: instance.form,
             trayIcone: instance.trayIcone,
+            tskBarra: instance.tskBarra,
             ntfSessao: instance.ntfSessao,
             ntfBandeja: instance.ntfBandeja,
             pnlSemTempoReal: instance.pnlSemTempoReal,
@@ -440,6 +444,19 @@ impl FrmPrincipal {
     /// O TabItem que disparou o evento (`None` se o `sender` não é um TabItem deste form).
     pub fn sender_as_tab_item(&self, ui: &Ui, sender: ComponentId) -> Option<TabItem> {
         self.find_tab_item(ui.name(sender)?)
+    }
+
+    /// O Taskbar deste form com o nome (`None` se não há um Taskbar com ele).
+    pub fn find_taskbar(&self, name: &str) -> Option<Taskbar> {
+        match name {
+            "tskBarra" => Some(self.tskBarra),
+            _ => None,
+        }
+    }
+
+    /// O Taskbar que disparou o evento (`None` se o `sender` não é um Taskbar deste form).
+    pub fn sender_as_taskbar(&self, ui: &Ui, sender: ComponentId) -> Option<Taskbar> {
+        self.find_taskbar(ui.name(sender)?)
     }
 
     /// O TrayIcon deste form com o nome (`None` se não há um TrayIcon com ele).

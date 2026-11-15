@@ -4,7 +4,7 @@
 //! `src/forms/principal.rs` (o arquivo que a IDE liga ao form).
 
 use aylis::prelude::*;
-use conversa_dados::Nucleo;
+use conversa_dados::{AvisosDeMensagem, Nucleo};
 use conversa_modelo::aviso::total_de_nao_lidas;
 use conversa_modelo::presenca::EstadoPresenca;
 use time::OffsetDateTime;
@@ -219,9 +219,18 @@ pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Pont
     });
     ponte.estado(nucleo.vencimento(), avisar_o_vencimento);
     ponte.estado(nucleo.conexao().sem_tempo_real().assinar(), mostrar_a_faixa);
-    // O fim da sessão esvazia a lista, e a dica volta a ser só o nome.
+    // O fim da sessão esvazia a lista: o contador some, e a dica volta a ser só o nome.
     ponte.estado(nucleo.conversas().assinar(), |ui, conversas| {
-        mostrar_a_dica_da_bandeja(ui, total_de_nao_lidas(&conversas))
+        mostrar_as_nao_lidas(ui, total_de_nao_lidas(&conversas))
+    });
+    // A mensagem nova com a janela sem o foco pisca o botão da barra (5.6).
+    ponte.eventos(nucleo.avisos().assinar(), |ui, aviso| {
+        crate::telas::principal::barra_de_tarefas::ao_avisar(ui, &aviso)
+    });
+    // A conversa aberta (a tela da conversa a diz ao núcleo) vai aos avisos com o foco da janela.
+    let avisos = nucleo.avisos().clone();
+    ponte.estado(nucleo.uso().situacao().assinar(), move |ui, situacao| {
+        avisar_o_foco_em(ui, &avisos, situacao.conversa_aberta)
     });
     if let Some(sync) = nucleo.sincronizacao() {
         // A sessão nova começa com a presença vazia (o fim da outra a limpa), e o meu 60 muda o
@@ -233,6 +242,20 @@ pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Pont
         });
     }
     ponte
+}
+
+/// A conversa aberta com a janela focada vai aos avisos do núcleo (2.11, doc 07 D15; W
+/// `isChatAtivoEFocado`, no `stores/chat.ts`): a mensagem nova nela não avisa nem toca (5.2). Com
+/// a janela sem o foco, minimizada ou só na bandeja, nenhuma. Chamado quando a janela ganha ou
+/// perde o foco; a troca da conversa aberta chega pela ponte do [`seguir_a_sessao`].
+pub fn avisar_o_foco(ui: &Ui, nucleo: &Nucleo) {
+    avisar_o_foco_em(ui, nucleo.avisos(), nucleo.uso().situacao().atual().conversa_aberta);
+}
+
+fn avisar_o_foco_em(ui: &Ui, avisos: &AvisosDeMensagem, aberta: Option<i64>) {
+    // Pelos componentes (o `get` do form não serve: dentro do `form_activate` ele está ocupado).
+    let focada = FrmPrincipal::components(ui).is_some_and(|c| crate::telas::olhando_para(ui, c.form.id));
+    avisos.definir_em_foco(aberta.filter(|_| focada));
 }
 
 /// A faixa "sem conexão em tempo real" no alto da janela (2.18, FC-214, GER-02): o núcleo diz
@@ -366,11 +389,18 @@ pub fn confirmar_a_saida(ui: &mut Ui, principal: ComponentId, sair: impl FnOnce(
     }
 }
 
-/// A dica do ícone da bandeja com as não lidas (DSK-03): o núcleo conta, sem as arquivadas.
-fn mostrar_a_dica_da_bandeja(ui: &mut Ui, nao_lidas: i64) {
+/// As não lidas (o núcleo conta, sem as arquivadas) no contador do botão da barra de tarefas
+/// (`tskBarra`, 5.6, DSK-11, DSK-15) e no selo e na dica do ícone da bandeja (DSK-03, 2.19). O
+/// contador some sem não lidas e para em "99+", como o da barra do app; o Windows lê o número do
+/// contador como a descrição dele (a frase inteira, "3 mensagens não lidas", é a IR-61), e a dica
+/// da bandeja diz a frase.
+fn mostrar_as_nao_lidas(ui: &mut Ui, nao_lidas: i64) {
     let Some(c) = FrmPrincipal::components(ui) else {
         return;
     };
+    let contador = texto_do_contador(nao_lidas).unwrap_or_default();
+    c.tskBarra.set_badge(ui, contador.clone());
+    c.trayIcone.set_badge(ui, contador);
     let dica = match dica_da_bandeja(nao_lidas) {
         DicaDaBandeja::SoONome => aylis::tr("Conversa"),
         DicaDaBandeja::UmaNaoLida => aylis::tr("Conversa — 1 mensagem não lida"),

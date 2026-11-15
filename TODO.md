@@ -747,7 +747,7 @@
 - [ ] IR-11 no Iron (worktree `iron-conversa`, `iron-core`/`iron-d2d`/`iron-skia`): GIF e WebP animados no `ImageView`, com o relógio rodando só enquanto visível ("parado não gasta"); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
 - [ ] IR-12 no Iron (worktree `iron-conversa`, `iron-controls-base`): componente `ImageViewer` (classe nova completa: doc 09 §1.4) com zoom (roda, pinça, duplo clique), arrastar, ajustar à janela, setas para a galeria, girar, fundo escuro, Esc fecha e eventos para "Baixar", "Encaminhar" e "Ir para a mensagem"; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
 - [ ] IR-08 no Iron (worktree `iron-conversa`, `iron-media`): gravar comprimido em arquivo — voz em AAC/M4A pelo Media Foundation (como o Android) ou Opus/WebM, com o nível para a onda; vídeo com áudio para a câmera; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
-- [ ] Para cada IR sem commit autorizado, usar o contorno do doc 09 §2 (IR-11: primeiro quadro; IR-12: abrir no programa do sistema; IR-08: WAV, ~11 MB por minuto; IR-07: a `FonteOpus` do P4 no `AudioPlayer::open`, sem o componente `MediaPlayer`; IR-04 não tem contorno) e anotar no histórico
+- [ ] Para cada IR sem commit autorizado, usar o contorno do doc 09 §2 (IR-11: primeiro quadro; IR-12: abrir no programa do sistema; IR-08: WAV, ~11 MB por minuto; IR-07: a `FonteOpus` do P4 no `AudioPlayer::open`, sem o componente `MediaPlayer`; IR-04 não tem contorno) e anotar no histórico — 🆕 a IR-04 ganhou contorno, em uso desde a 4.15 (✔ 249e34f): a área de transferência do Windows lida pelo `conversa-sistema` (`AreaDeTransferencia`; registro `2026-11-15-20`)
 - [ ] **Teste:** IR-07 — `audio-<ts>.webm` gravado no web e um `.ogg`/`.opus` tocam no `MediaPlayer` com posição e duração certas
 - [ ] **Teste:** a bateria do Iron passa com as cinco IR, sem falha nova em relação à linha de base
 
@@ -833,11 +833,11 @@
 - [ ] **Teste:** 👤 soltar três arquivos do Explorer os põe na fila na ordem (alguém arrasta); sem janela ✔ 31fd744: os eventos que a plataforma manda põem os três na faixa na ordem, sem enviar (`app/rust/tests/arrastar_e_soltar.rs`, 2 testes e a foto `soltar-arquivos.png`; 13 de 13 provocações pegas)
 
 ### 4.15 Colar (FC-412, ENV-11, ENV-09)
-- [ ] Pela IR-04, na ordem do web: arquivos da área de transferência (`CF_HDROP`) e imagem (captura → `print-<ms>.png`) entram no campo (como peças com o campo completo; na faixa de anexos com o simplificado: FC-416)
-- [ ] Texto com cara de código → cercado com a linguagem (K `core/model` `PareceCodigo.kt`; W `utils/codeBlocks.ts`); senão texto sem formatação, `@[Nome](id)` vira menção; Ctrl+V, Shift+Insert e o menu
+- [x] Pela IR-04, na ordem do web: arquivos da área de transferência (`CF_HDROP`) e imagem (captura → `print-<ms>.png`) entram no campo (como peças com o campo completo; na faixa de anexos com o simplificado: FC-416) ✔ 249e34f (registro `2026-11-15-20`): o contorno da IR-04 no `conversa-sistema` (o `CF_HDROP`, o texto e o `CF_DIBV5`/`CF_DIB`, atrás do `AreaDeTransferencia`); os arquivos e a captura vão à faixa, sem enviar; a captura vira `print-<ms>.png` em `cache\colados` (fora da cota; sai no limpar e depois de 7 dias); a imagem só sem texto (o Office põe uma figura junto)
+- [x] Texto com cara de código → cercado com a linguagem (K `core/model` `PareceCodigo.kt`; W `utils/codeBlocks.ts`); senão texto sem formatação, `@[Nome](id)` vira menção; Ctrl+V, Shift+Insert e o menu ✔ 249e34f: o `colagem_de_texto` do `conversa-modelo`, numa linha própria com o campo já escrito; o texto entra pelo caminho do digitado (o desfazer, a altura e o `on_change`; IR-60, nova); o `@[Nome](id)` fica como texto no campo simplificado e sai como menção (o chip é da 7.11); o menu do campo (`pmnCampo`: recortar, copiar, colar, selecionar tudo); a tabela copiada (o ` ```tsv `) é da 7.x
 - [ ] Texto com mais de 10 linhas → "Inserir código" já preenchida ("Cancelar" cola o texto como estava) ⛔ a janela é o FC-515 (Etapa 7): voltar aqui na Etapa 7
-- [ ] **Teste:** testes de `pareceCodigo` portados
-- [ ] **Teste:** 👤 colar uma captura de tela (Win+Shift+S) põe a imagem no campo (alguém faz a captura)
+- [x] **Teste:** testes de `pareceCodigo` portados ✔ 249e34f: `parece_codigo::testes` (19: o `codeBlocks.test.ts` do web, o `RegexNoAndroidTest` do Kotlin, a linguagem e o `colagem_de_texto`), o DIB (8), a captura no cache (2) e `app/rust/tests/colar.rs` (4 sem janela, com a `AreaFalsa`, e a foto `menu-do-campo.png`); 15 de 15 provocações pegas
+- [ ] **Teste:** 👤 colar uma captura de tela (Win+Shift+S) põe a imagem no campo (alguém faz a captura) — sem janela ✔ 249e34f (a captura falsa vira o PNG na faixa); falta a captura de verdade, com alguém olhando
 
 ### 4.16 Decisão: campo completo × simplificado (FC-416, ADR)
 - [ ] Levar a decisão ao responsável, de preferência a mesma do Android (que está ⛔ aguardando): simplificado = faixa de anexos + texto, enviado como [anexos…, texto]; completo = igual ao web, com a IR-30. Recomendação herdada: começar simplificado (mensagens intercaladas recebidas do web aparecem certas de qualquer forma) ⛔ aguardando o responsável
@@ -906,13 +906,15 @@
 - [ ] IR-20 no Iron (worktree `iron-conversa`, `iron-core` `WindowCommand` + `iron-platform-winit`): `WindowCommand::Flash { count, until_focus }` + método no registro; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
 - [ ] IR-21 no Iron (worktree `iron-conversa`, `iron` + `iron-platform-winit`): `Application::autostart()`/`set_autostart(bool, args)` (Windows: `HKCU\…\Run`; Linux: `~/.config/autostart`; macOS: *login item*); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
 - [ ] IR-17 no Iron (worktree `iron-conversa`, `iron-platform-winit` + `iron-tools`): registrar `HKCU\Software\Classes\conversa` (pelo app e pelo instalador) e entregar no `AppLink.on_link`; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
-- [ ] Para cada IR sem commit autorizado, usar o contorno do doc 09 §2 (IR-19: ações sem texto e janela própria para a chamada; IR-20: `FlashWindowEx` pelo `hwnd`; IR-21: `HKCU\…\Run` pelo app; IR-17: chave em `HKCU\Software\Classes` pelo app) e anotar no histórico
+- [ ] Para cada IR sem commit autorizado, usar o contorno do doc 09 §2 (IR-19: ações sem texto e janela própria para a chamada; IR-20: `FlashWindowEx` pelo `hwnd`; IR-21: `HKCU\…\Run` pelo app; IR-17: chave em `HKCU\Software\Classes` pelo app) e anotar no histórico — 🆕 o contorno da IR-20 em uso desde a 5.6 (✔ db0dd59: o `FlashWindowEx` pelo `hwnd` no `conversa-sistema` `piscar.rs`; registro `2026-11-15-22`)
 - [ ] **Teste:** a bateria do Iron passa com as quatro IR, sem falha nova em relação à linha de base
 
 ### 5.2 Sons (FC-613, DSK-06, NOT-01)
-- [ ] Os arquivos do web como recursos em `app/assets/` (`notification.mp3`, `toque.mp3`, `chamando.mp3`, `aguardando.mp3`; W `public/*.mp3`, `utils/sound.ts`)
-- [ ] Em `conversa-midia`: um som por lote; mudo global (por conversa: a conferir no web); dispositivo de saída (`AudioOutput`); o toast vai em silêncio (o som é do app)
-- [ ] **Teste:** um lote de três mensagens toca uma vez; com o mudo, nenhuma (teste com *fake*)
+- [x] Os arquivos do web como recursos em `app/assets/` (`notification.mp3`, `toque.mp3`, `chamando.mp3`; W `public/*.mp3`, `utils/sound.ts`) ✔ bbdb225 — em `app/assets/sons/`, o mesmo SHA-256 do web (MIT do projeto, sem marca de terceiro); o de mensagem também no executável
+- [ ] 👤 O `aguardando.mp3`: o ID3 dele é de um toque de terceiro ("V's Phone Ringtone", marcas do iTunes), sem licença à vista; o responsável confirma a origem (ou escolhe outro som) antes da Etapa 6
+- [x] Em `conversa-midia`: um som por lote; mudo global; dispositivo de saída (`AudioOutput`) ✔ bbdb225 — o `Sons` (`sons.rs`) segue os `Aviso` do núcleo, com o `sons_mudos` e a `saida_dos_sons` das preferências; o MP3 pelo `aylis-media`, sem *feature* nova; o mudo por conversa não existe no web nem no servidor (S57); o app agora diz a conversa aberta com a janela focada ao `definir_em_foco`
+- [ ] O toast vai em silêncio (o som é do app) ⛔ IR-19 🆕 (o `priority: low` do Aylis não chega ao XML do toast do Windows; sem contorno) e o toast é da 5.3
+- [x] **Teste:** um lote de três mensagens toca uma vez; com o mudo, nenhuma (teste com *fake*) ✔ bbdb225 — `crates/conversa-midia/tests/sons.rs` (3) e `app/rust/tests/sons_e_foco.rs` (o foco da janela); provocações 12 de 12
 - [ ] **Teste:** ⚠️ 👤 a mesma conferência com mensagens reais do web (alguém ouve)
 
 ### 5.3 Toast de mensagem (FC-603, NOT-01, NOT-02)
@@ -934,9 +936,10 @@
 - [ ] **Teste:** ⚠️ ler no web apaga o toast do desktop no próximo recarregamento (≤ 2 min ou ao focar)
 
 ### 5.6 Barra de tarefas: contador e piscar (FC-616, DSK-11, DSK-15)
-- [ ] Contador (`Taskbar` do Iron), sem as arquivadas, com descrição acessível ("3 mensagens não lidas"); o mesmo contador na dica da bandeja (2.19) (doc 04 §3.5)
-- [ ] Piscar em mensagem nova com a janela sem foco e contínuo em chamada recebida (IR-20; contorno: `FlashWindowEx` pelo `hwnd`)
-- [ ] **Teste:** o contador bate com a soma da lista (teste)
+- [x] Contador (`Taskbar` do Iron), sem as arquivadas; o mesmo contador na dica da bandeja (2.19) (doc 04 §3.5) ✔ db0dd59 — o `tskBarra` e o selo da bandeja ("99+", sem número com zero, zerados no fim da sessão), na cor `badge_nao_lidas`; a dica com a frase
+- [ ] A descrição acessível do contador ("3 mensagens não lidas") ⛔ IR-61 🆕 (o Aylis passa o próprio número como a descrição do `SetOverlayIcon`; sem contorno); até lá, a frase fica na dica da bandeja
+- [x] Piscar em mensagem nova com a janela sem foco e contínuo em chamada recebida (IR-20; contorno: `FlashWindowEx` pelo `hwnd`) ✔ db0dd59 — `telas/principal/barra_de_tarefas.rs` segue os `Aviso` do núcleo; a chamada é o `piscar_pela_chamada`, pronto para a Etapa 6
+- [x] **Teste:** o contador bate com a soma da lista (teste) ✔ db0dd59 — `app/rust/tests/barra_de_tarefas.rs` (3: o contador, o piscar com o `PiscarFalso` e sem o piscar ligado) e os sinais do `piscar.rs`; provocações 12 de 12
 - [ ] **Teste:** 👤 ao focar, para de piscar (alguém olha a barra de tarefas)
 
 ### 5.7 Iniciar com o Windows (FC-615, DSK-08)

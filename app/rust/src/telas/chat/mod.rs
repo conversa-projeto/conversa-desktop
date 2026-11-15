@@ -67,6 +67,7 @@
 //! O que mexe nos componentes do form está no [`ligacao`].
 
 pub mod audio;
+pub mod colar;
 pub mod ligacao;
 pub mod marcas;
 pub mod midia;
@@ -1451,6 +1452,15 @@ impl ChatViewModel {
     /// caminho até a faixa do campo, na mesma fila, sem enviar. A ordem de chegada fica.
     pub fn anexar_soltos(&self, juntos: String) {
         let _ = self.escolhas.send(juntos);
+    }
+
+    /// Os arquivos colados no campo (4.15, FC-412; W `inserirArquivos`, no `aoColarNoChat`): os
+    /// copiados no Explorer e a captura de tela gravada no cache. Caminhos absolutos, juntados com
+    /// `;` como os do diálogo ([`caminhos_do_dialogo`] os separa de volta): o mesmo caminho até a
+    /// faixa, na mesma fila, sem enviar.
+    pub fn anexar_colados(&self, caminhos: Vec<PathBuf>) {
+        let juntos: Vec<String> = caminhos.iter().map(|c| c.display().to_string()).collect();
+        let _ = self.escolhas.send(juntos.join(";"));
     }
 
     /// O "Remover" do arquivo `caminho` da faixa do campo (4.3).

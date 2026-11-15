@@ -28,7 +28,13 @@
     "frmChat.mdTextoPropria_link": 1,
     "frmChat.mdTextoResposta_link": 1,
     "frmChat.memMensagem_change": 3,
+    "frmChat.memMensagem_key_down": 1,
     "frmChat.memMensagem_submit": 2,
+    "frmChat.mniColar_click": 1,
+    "frmChat.mniCopiar_click": 1,
+    "frmChat.mniRecortar_click": 1,
+    "frmChat.mniSelecionarTudo_click": 1,
+    "frmChat.pmnCampo_popup": 2,
     "frmChat.pnlAvatar_click": 1,
     "frmComponentes.bnrAviso_close": 1,
     "frmComponentes.btnAviso_click": 1,
@@ -111,9 +117,9 @@
     "frmPrincipal.btnSairDaConta_click": 1,
     "frmPrincipal.btnSecao_click": 1,
     "frmPrincipal.btnTentarAgora_click": 1,
-    "frmPrincipal.form_activate": 3,
+    "frmPrincipal.form_activate": 4,
     "frmPrincipal.form_close_query": 2,
-    "frmPrincipal.form_deactivate": 2,
+    "frmPrincipal.form_deactivate": 3,
     "frmPrincipal.form_key_down": 2,
     "frmPrincipal.form_minimize": 2,
     "frmPrincipal.form_restore": 3,
@@ -185,7 +191,13 @@
         "frmChat/mdTextoPropria.on_link": "mdTextoPropria_link",
         "frmChat/mdTextoResposta.on_link": "mdTextoResposta_link",
         "frmChat/memMensagem.on_change": "memMensagem_change",
+        "frmChat/memMensagem.on_key_down": "memMensagem_key_down",
         "frmChat/memMensagem.on_submit": "memMensagem_submit",
+        "frmChat/mniColar.on_click": "mniColar_click",
+        "frmChat/mniCopiar.on_click": "mniCopiar_click",
+        "frmChat/mniRecortar.on_click": "mniRecortar_click",
+        "frmChat/mniSelecionarTudo.on_click": "mniSelecionarTudo_click",
+        "frmChat/pmnCampo.on_popup": "pmnCampo_popup",
         "frmChat/pnlAvatar.on_click": "pnlAvatar_click",
         "frmComponentes/bnrAviso.on_close": "bnrAviso_close",
         "frmComponentes/btnAviso.on_click": "btnAviso_click",
@@ -426,8 +438,32 @@
           "hash": "v2:7e84829d394aa33c",
           "seen": 3
         },
+        "frmChat.memMensagem_key_down": {
+          "hash": "v2:dfb60c4969257c6c",
+          "seen": 1
+        },
         "frmChat.memMensagem_submit": {
           "hash": "v2:8b028c8135d048a8",
+          "seen": 2
+        },
+        "frmChat.mniColar_click": {
+          "hash": "v2:06e43c3e0c089f90",
+          "seen": 1
+        },
+        "frmChat.mniCopiar_click": {
+          "hash": "v2:6134f38f3ed483d5",
+          "seen": 1
+        },
+        "frmChat.mniRecortar_click": {
+          "hash": "v2:2ed4cbeae8a0cfc6",
+          "seen": 1
+        },
+        "frmChat.mniSelecionarTudo_click": {
+          "hash": "v2:0e00739e75a7e2b7",
+          "seen": 1
+        },
+        "frmChat.pmnCampo_popup": {
+          "hash": "v2:eca6b4b96161e87f",
           "seen": 2
         },
         "frmChat.pnlAvatar_click": {
@@ -759,16 +795,16 @@
           "seen": 1
         },
         "frmPrincipal.form_activate": {
-          "hash": "v2:8c2ea4a57336acd8",
-          "seen": 3
+          "hash": "v2:b6f43cf585fda0c9",
+          "seen": 4
         },
         "frmPrincipal.form_close_query": {
           "hash": "v2:6342610edb7a56bb",
           "seen": 2
         },
         "frmPrincipal.form_deactivate": {
-          "hash": "v2:be5df525e4de926d",
-          "seen": 2
+          "hash": "v2:289f806f8a8044cc",
+          "seen": 3
         },
         "frmPrincipal.form_key_down": {
           "hash": "v2:d971936a54db7dd4",
@@ -1353,16 +1389,22 @@
     "memLinhas",
     "memMensagem",
     "mniArquivar",
+    "mniColar",
+    "mniCopiar",
     "mniDadosDoGrupo",
     "mniDesafixar",
     "mniDesarquivar",
     "mniFixar",
+    "mniRecortar",
     "mniSelecionar",
+    "mniSelecionarTudo",
+    "mniSeparadorCampo",
     "mniTirarDaPasta",
     "mniVerNaConversa",
     "ntfBandeja",
     "ntfSessao",
     "pkrEmoji",
+    "pmnCampo",
     "pmnConversa",
     "pmnMensagemPasta",
     "pnlAbaDoMenu",
@@ -1502,6 +1544,7 @@
     "tmrAudio",
     "tmrPdf",
     "trayIcone",
+    "tskBarra",
     "wavAudioOutro",
     "wavAudioPropria",
     "zonConversa"
