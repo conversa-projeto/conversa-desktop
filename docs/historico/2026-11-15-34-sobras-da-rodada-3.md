@@ -4,7 +4,7 @@
 - **Tipo:** código + documentação
 - **Itens:** `TODO.md` 4.6, 4.18 e 5.2 (uma linha nova em cada); FC-956, FC-411, FC-613; DSK-31; S57
 - **Branch:** `lote/2026-11-15-r4-c` (saída da `iron` em `c609854`)
-- **Commits:** (o código, os testes e este registro); o seguinte marca o `TODO.md` e preenche este campo
+- **Commits:** `d8d371c` (o código, os testes, o doc 08 e este registro); o seguinte marca o `TODO.md` e preenche este campo
 
 ## Contexto
 A junção da rodada 3 (registro `2026-11-15-23`, "Pendências") deixou três sobras para esta rodada:
