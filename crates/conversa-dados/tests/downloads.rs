@@ -1,11 +1,12 @@
 //! As URLs assinadas e o cache dos anexos (TODO 4.5, FC-403, ANX-14; doc 01 §8.3; ≈ K
 //! `AnexosRepositorioTest.kt`, as URLs, e o `ArquivosLocais.baixar`): o `DownloadsRepositorio` do
-//! núcleo, com um servidor falso que faz o papel da API (`GET /anexo`) e do MinIO (`/storage/…`,
-//! com o 403 da URL vencida).
+//! núcleo, com um servidor falso que faz o papel da API (`GET /anexo`) e do armazenamento
+//! (`/storage/…`, com o 403 do MinIO e o 400 do Garage na URL vencida).
 //! - baixa para o cache com o SHA-256 conferido, e a URL assinada vai sem o token; o segundo pedido
 //!   não vai à rede;
 //! - a URL fica guardada até 1 min antes dos 600 s; a que veio por outro caminho também vale;
-//! - a URL vencida é trocada por outra uma vez, e só uma;
+//! - a URL vencida (o 403 e o 400) é trocada por outra uma vez, e só uma, sem laço: a recusa da
+//!   nova é o erro; o 404 do armazenamento não renova;
 //! - o identificador que não é `^[0-9a-f]{64}$` (o `..\..\x`) é recusado sem pedido e sem arquivo;
 //! - o arquivo corrompido no download não entra no cache, nem a conexão que cai;
 //! - o anexo que o servidor não tem e o app sem a pasta do cache.
@@ -16,7 +17,7 @@
 //!   guardam nada;
 //! - o fim da sessão (o "Sair da conta", o 401 e o vencimento) apaga o cache.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime};
@@ -54,10 +55,11 @@ struct Armazenamento {
     objetos: HashMap<String, Vec<u8>>,
     /// Quantas URLs a API já assinou (a assinatura `s<n>`).
     assinadas: u32,
-    /// As assinaturas que o MinIO recusa como vencidas.
-    vencidas: HashSet<u32>,
-    /// O MinIO recusa todas.
-    todas_vencidas: bool,
+    /// As assinaturas que o armazenamento recusa como vencidas, com o status da recusa: o 403 do
+    /// MinIO ([`MINIO`]) ou o 400 do Garage ([`GARAGE`]).
+    vencidas: HashMap<u32, u16>,
+    /// O armazenamento recusa todas, com este status.
+    todas_vencidas: Option<u16>,
     /// O MinIO fecha a conexão sem responder.
     cair: bool,
     /// O MinIO manda os cabeçalhos na hora e o conteúdo só depois disto (o download no meio).
@@ -97,13 +99,8 @@ impl Armazenamento {
         if self.cair {
             return Some(RespostaFalsa::fechar_sem_responder());
         }
-        if self.todas_vencidas || self.vencidas.contains(&assinatura) {
-            let corpo = "<Error><Code>AccessDenied</Code><Message>Request has expired</Message></Error>";
-            return Some(RespostaFalsa::com_corpo(
-                403,
-                "application/xml",
-                corpo.as_bytes().to_vec(),
-            ));
+        if let Some(status) = self.todas_vencidas.or_else(|| self.vencidas.get(&assinatura).copied()) {
+            return Some(vencida(status));
         }
         let objeto = self.objetos.get(identificador)?.clone();
         let resposta = RespostaFalsa::com_corpo(200, "application/octet-stream", objeto);
@@ -112,6 +109,23 @@ impl Armazenamento {
             None => resposta,
         })
     }
+}
+
+/// A recusa da URL vencida no MinIO (o armazenamento até o servidor `d9b2646`).
+const MINIO: u16 = 403;
+/// A recusa da URL vencida no Garage (o armazenamento do servidor de desenvolvimento desde a
+/// rodada 2 de 2026-11-15; ≈ K `urlAssinadaRecusada`).
+const GARAGE: u16 = 400;
+
+/// A resposta do armazenamento à URL vencida, como cada um responde.
+fn vencida(status: u16) -> RespostaFalsa {
+    let corpo = if status == GARAGE {
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Error><Code>InvalidRequest</Code>\
+         <Message>Bad request: Date is too old</Message><Region>garage</Region></Error>"
+    } else {
+        "<Error><Code>AccessDenied</Code><Message>Request has expired</Message></Error>"
+    };
+    RespostaFalsa::com_corpo(status, "application/xml", corpo.as_bytes().to_vec())
 }
 
 struct Montagem {
@@ -150,6 +164,14 @@ impl Montagem {
             .recebidas()
             .into_iter()
             .filter(|r| r.caminho().starts_with(OBJETOS))
+            .collect()
+    }
+
+    /// As assinaturas das URLs que foram ao armazenamento, na ordem.
+    fn assinaturas_baixadas(&self) -> Vec<String> {
+        self.downloads_no_armazenamento()
+            .iter()
+            .filter_map(|r| r.parametro("X-Amz-Signature"))
             .collect()
     }
 }
@@ -343,25 +365,41 @@ async fn a_url_vencida_e_trocada_por_outra_uma_vez() {
     let m = montar().await;
     let conteudo = b"um audio".to_vec();
     let identificador = m.publicar(&conteudo);
-    m.armazenamento().vencidas.insert(1);
+    m.armazenamento().vencidas.insert(1, MINIO);
 
     let caminho = m.nucleo.downloads().baixar(&identificador).await.expect("baixou");
 
     assert_eq!(std::fs::read(caminho).expect("lê"), conteudo);
     assert_eq!(m.pedidos_da_url().len(), 2, "a vencida foi esquecida e veio outra");
-    let assinaturas: Vec<Option<String>> = m
-        .downloads_no_armazenamento()
-        .iter()
-        .map(|r| r.parametro("X-Amz-Signature"))
-        .collect();
-    assert_eq!(assinaturas, [Some("s1".to_owned()), Some("s2".to_owned())]);
+    assert_eq!(m.assinaturas_baixadas(), ["s1", "s2"]);
+}
+
+/// O Garage responde 400 à URL vencida (registro `2026-11-15-31`): o download pede outra, uma vez,
+/// como no 403 do MinIO.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_url_vencida_do_garage_e_trocada_por_outra_uma_vez() {
+    let m = montar().await;
+    let conteudo = b"uma foto do Garage".to_vec();
+    let identificador = m.publicar(&conteudo);
+    m.armazenamento().vencidas.insert(1, GARAGE);
+
+    let caminho = m.nucleo.downloads().baixar(&identificador).await.expect("baixou");
+
+    assert_eq!(std::fs::read(&caminho).expect("lê"), conteudo);
+    assert_eq!(arquivos(&m.cache()), std::slice::from_ref(&identificador));
+    assert_eq!(m.pedidos_da_url().len(), 2, "a vencida foi esquecida e veio outra");
+    assert_eq!(m.assinaturas_baixadas(), ["s1", "s2"]);
+    // A nova ficou guardada: o próximo anexo pede a dele, e este nem vai à rede.
+    let de_novo = m.nucleo.downloads().baixar(&identificador).await.expect("do cache");
+    assert_eq!(de_novo, caminho);
+    assert_eq!(m.pedidos_da_url().len(), 2);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_segunda_url_vencida_para_no_erro() {
     let m = montar().await;
     let identificador = m.publicar(b"um video");
-    m.armazenamento().todas_vencidas = true;
+    m.armazenamento().todas_vencidas = Some(MINIO);
 
     let erro = m.nucleo.downloads().baixar(&identificador).await;
 
@@ -372,6 +410,71 @@ async fn a_segunda_url_vencida_para_no_erro() {
     assert_eq!(m.pedidos_da_url().len(), 2, "outra URL uma vez só");
     assert_eq!(m.downloads_no_armazenamento().len(), 2);
     assert!(arquivos(&m.cache()).is_empty());
+}
+
+/// O 400 que volta depois de renovar é o erro: sem laço, nem pedindo uma terceira URL.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_400_do_garage_que_volta_depois_de_renovar_para_no_erro() {
+    let m = montar().await;
+    let identificador = m.publicar(b"um audio do Garage");
+    m.armazenamento().todas_vencidas = Some(GARAGE);
+
+    let erro = m.nucleo.downloads().baixar(&identificador).await;
+
+    assert!(
+        matches!(erro, Err(ErroDownload::Baixar(ErroApi::Servidor { status: 400, .. }))),
+        "{erro:?}"
+    );
+    assert_eq!(m.pedidos_da_url().len(), 2, "outra URL uma vez só");
+    assert_eq!(m.assinaturas_baixadas(), ["s1", "s2"]);
+    assert!(arquivos(&m.cache()).is_empty(), "nada entrou no cache");
+
+    // A renovação é por download: o próximo tenta com a guardada e renova de novo, uma vez só.
+    let erro = m.nucleo.downloads().baixar(&identificador).await;
+    assert!(
+        matches!(erro, Err(ErroDownload::Baixar(ErroApi::Servidor { status: 400, .. }))),
+        "{erro:?}"
+    );
+    assert_eq!(m.pedidos_da_url().len(), 3);
+    assert_eq!(m.assinaturas_baixadas(), ["s1", "s2", "s2", "s3"]);
+}
+
+/// Uma renovação por download, seja qual for a recusa: o 400 e depois o 403 não pedem a terceira
+/// URL. O download seguinte renova de novo e baixa.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_recusa_da_url_nova_e_o_erro_mesmo_com_outro_status() {
+    let m = montar().await;
+    let conteudo = b"um PDF".to_vec();
+    let identificador = m.publicar(&conteudo);
+    m.armazenamento().vencidas.extend([(1, GARAGE), (2, MINIO)]);
+
+    let erro = m.nucleo.downloads().baixar(&identificador).await;
+    assert!(
+        matches!(erro, Err(ErroDownload::Baixar(ErroApi::Servidor { status: 403, .. }))),
+        "{erro:?}"
+    );
+    assert_eq!(m.pedidos_da_url().len(), 2, "outra URL uma vez só");
+
+    let caminho = m.nucleo.downloads().baixar(&identificador).await.expect("baixou");
+    assert_eq!(std::fs::read(caminho).expect("lê"), conteudo);
+    assert_eq!(m.pedidos_da_url().len(), 3);
+    assert_eq!(m.assinaturas_baixadas(), ["s1", "s2", "s2", "s3"]);
+}
+
+/// Os outros erros do armazenamento não renovam: o 404 do objeto que sumiu volta na hora.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_404_do_armazenamento_nao_pede_outra_url() {
+    let m = montar().await;
+    let identificador = m.publicar(b"um arquivo");
+    m.armazenamento().vencidas.insert(1, 404);
+
+    let erro = m.nucleo.downloads().baixar(&identificador).await;
+
+    assert!(
+        matches!(erro, Err(ErroDownload::Baixar(ErroApi::Servidor { status: 404, .. }))),
+        "{erro:?}"
+    );
+    assert_eq!(m.pedidos_da_url().len(), 1, "o 404 não é a URL vencida");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

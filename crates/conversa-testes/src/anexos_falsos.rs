@@ -7,8 +7,8 @@
 //! - `GET /api/anexo/existe`: o `upload_status` de cada um;
 //! - `PUT /storage/...`: guarda o tamanho e o [`ResumoFnv`] do corpo, se a assinatura for a última
 //!   dada (senão, o 403 do MinIO). O [`AnexosFalsos::recusar_envios`] dá o 403 aos próximos (a URL
-//!   vencida) e o [`AnexosFalsos::cortar_o_proximo_envio`] fecha a conexão sem guardar (a rede que
-//!   caiu);
+//!   vencida; o [`AnexosFalsos::recusar_envios_como_o_garage`], o 400 do Garage) e o
+//!   [`AnexosFalsos::cortar_o_proximo_envio`] fecha a conexão sem guardar (a rede que caiu);
 //! - `POST /api/anexo/confirmar`: 404 sem o anexo, 400 sem o objeto, e o pronto (1).
 //!
 //! Uso: `servidor.despachar(move |r| anexos.responder(r).or_else(|| sincronizacao_vazia(r)))`.
@@ -51,6 +51,8 @@ struct EstadoDosAnexos {
     recusar: usize,
     cortar: bool,
     envios: usize,
+    /// O `recusar` com o 400 do Garage, e não o 403 do MinIO.
+    recusar_como_o_garage: bool,
 }
 
 /// O servidor de anexos falso (clonar é barato: o mesmo estado).
@@ -84,7 +86,17 @@ impl AnexosFalsos {
 
     /// Os próximos `quantos` envios ao armazenamento levam o 403 (a URL vencida), sem guardar.
     pub fn recusar_envios(&self, quantos: usize) {
-        self.estado().recusar = quantos;
+        let mut estado = self.estado();
+        estado.recusar = quantos;
+        estado.recusar_como_o_garage = false;
+    }
+
+    /// Os próximos `quantos` envios ao armazenamento levam o 400 do Garage (a URL vencida: o
+    /// `InvalidRequest` "Date is too old"), sem guardar.
+    pub fn recusar_envios_como_o_garage(&self, quantos: usize) {
+        let mut estado = self.estado();
+        estado.recusar = quantos;
+        estado.recusar_como_o_garage = true;
     }
 
     /// O próximo envio ao armazenamento é lido e a conexão fecha sem resposta, sem guardar.
@@ -278,6 +290,14 @@ impl AnexosFalsos {
         };
         if estado.recusar > 0 {
             estado.recusar -= 1;
+            if estado.recusar_como_o_garage {
+                return RespostaFalsa::com_corpo(
+                    400,
+                    "application/xml",
+                    b"<?xml version=\"1.0\" encoding=\"UTF-8\"?><Error><Code>InvalidRequest</Code><Message>Bad request: Date is too old</Message><Region>garage</Region></Error>"
+                        .to_vec(),
+                );
+            }
             return negado();
         }
         let Some(anexo) = estado.anexos.get_mut(&identificador) else {

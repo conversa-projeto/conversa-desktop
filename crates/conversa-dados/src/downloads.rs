@@ -16,7 +16,9 @@
 //!   e só renomeia para `cache\<identificador>` se o resumo for o identificador. O que não confere
 //!   (o arquivo corrompido, o de outro anexo, o que passa de 1 GiB) não entra no cache, e o
 //!   temporário some também na falha da rede e no download largado no meio.
-//! - **A URL vencida** (o 403 do MinIO) é esquecida, e o download pede outra **uma vez**.
+//! - **A URL vencida** (a recusada pelo armazenamento, [`url_assinada_recusada`]: o 400 do Garage,
+//!   o 403 do MinIO) é esquecida, e o download pede outra **uma vez**; a recusa da nova é o erro,
+//!   sem laço (≈ K `ArquivosLocais.baixar`).
 //! - **Limpar** ([`DownloadsRepositorio::limpar`]: o "Limpar cache" e o fim da sessão, 4.6):
 //!   esquece as URLs e apaga o cache; o download e o pedido de URL que estavam no meio não guardam
 //!   nada depois.
@@ -31,6 +33,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use conversa_modelo::caminho_de_anexo::{IdentificadorDeAnexo, TAMANHO_MAXIMO_DO_ANEXO};
 use conversa_modelo::{Relogio, UrlAssinada};
+use conversa_rede::api::url_assinada_recusada;
 use conversa_rede::http::{FalhaHttp, Method, Requisicao, Url};
 use conversa_rede::{ConversaApi, ErroApi, Rota};
 use sha2::{Digest, Sha256};
@@ -56,7 +59,8 @@ pub enum ErroDownload {
     /// O `GET /anexo` não deu a URL (404 "Anexo não encontrado", 400 "Upload ainda não foi
     /// concluído", a rede, a sessão).
     Url(ErroApi),
-    /// A URL assinada não baixou: a rede, o 404 do armazenamento, o 403 mesmo com a URL nova.
+    /// A URL assinada não baixou: a rede, o 404 do armazenamento, o 400 ou o 403 mesmo com a URL
+    /// nova.
     Baixar(ErroApi),
     /// O que chegou não é o anexo (o SHA-256 não é o identificador, ou passa de 1 GiB): não entrou
     /// no cache.
@@ -198,9 +202,15 @@ impl DownloadsRepositorio {
             let parcial = Parcial(cache.novo_parcial(&identificador));
             match self.baixar_para(&url, &parcial.0, &identificador).await {
                 Ok(()) => return self.guardar(cache, parcial, identificador, geracao).await,
-                // A URL venceu (o 403 do MinIO): outra, uma vez.
-                Err(ErroDownload::Baixar(ErroApi::Servidor { status: 403, .. })) if !renovou => {
-                    tracing::info!(anexo = identificador.resumo(), "a URL do anexo venceu: pede outra");
+                // A URL venceu (o 400 do Garage, o 403 do MinIO): outra, uma vez.
+                Err(ErroDownload::Baixar(ErroApi::Servidor { status, .. }))
+                    if !renovou && url_assinada_recusada(status) =>
+                {
+                    tracing::info!(
+                        anexo = identificador.resumo(),
+                        status,
+                        "a URL do anexo venceu: pede outra"
+                    );
                     self.urls().remove(&identificador);
                     renovou = true;
                 }
@@ -370,8 +380,9 @@ impl DownloadsRepositorio {
 }
 
 /// A falha do GET na URL assinada. A URL é de fora da API: vai sem o token, e o 401 dela não é a
-/// sessão. O MinIO responde em XML (o `<Error>`, que a classificação da API tomaria pela página do
-/// nginx): o status fica como veio, para o 403 da URL vencida; o 502 a 504 é o armazenamento fora.
+/// sessão. O armazenamento responde em XML (o `<Error>`, que a classificação da API tomaria pela
+/// página do nginx): o status fica como veio, para o 400 e o 403 da URL vencida; o 502 a 504 é o
+/// armazenamento fora.
 fn erro_do_armazenamento(falha: FalhaHttp) -> ErroDownload {
     let erro = match falha {
         FalhaHttp::Status(resposta) if matches!(resposta.status, 502..=504) => ErroApi::ServidorIndisponivel {
