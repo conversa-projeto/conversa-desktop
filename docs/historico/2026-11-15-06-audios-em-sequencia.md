@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.20; FC-425; ANX-19
 - **Branch:** `lote/2026-11-15-b` (lote B da rodada 2, a partir do `iron` em `048d7c2`)
-- **Commits:** (preencher)
+- **Commits:** `b447c26` (o código, os testes e este registro); as marcas no `TODO.md` no commit seguinte
 
 ## Contexto
 No web, o áudio que toca até o fim chama o próximo (`useAudioPlayer.ts`, `tocarProximo`): o seguinte da mesma mensagem ou, na mensagem logo abaixo, o primeiro dela, de quem for. Sem áudio nessa mensagem, a sequência para. O Kotlin tem a mesma regra no `AudiosEmSequencia.kt` (`proximoAudio`), com o `AudiosEmSequenciaTest.kt`.

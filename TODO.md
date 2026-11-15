@@ -854,8 +854,8 @@
 - [ ] **Teste:** teste do cálculo da intensidade; o áudio do desktop aparece no web com a onda — o cálculo ✔ 0ba03b6 (os testes do `DadosAudioTest.kt` no `conversa-modelo`, os do medidor no `conversa-midia` e os do envio); 👤 o áudio enviado pelo desktop ao servidor de desenvolvimento, aberto no web com a onda
 
 ### 4.20 Áudios em sequência (FC-425, ANX-19)
-- [ ] O áudio que termina toca o próximo da mesma mensagem ou o primeiro da mensagem de baixo (K `core/model` `AudiosEmSequencia.kt`)
-- [ ] **Teste:** teste portado de `AudiosEmSequenciaTest.kt`
+- [x] O áudio que termina toca o próximo da mesma mensagem ou o primeiro da mensagem de baixo (K `core/model` `AudiosEmSequencia.kt`) ✔ b447c26 (o `proximo_audio` do `conversa-modelo`; o `Terminou` do player toca o próximo pelo caminho do clique, que baixa e marca o ouvido; o áudio pedido, tocado de novo ou pausado antes do tique tem a vez)
+- [x] **Teste:** teste portado de `AudiosEmSequenciaTest.kt` ✔ b447c26 (os dois no `conversa-modelo`, com mais casos; no `audio_no_chat`, a sequência na mesma mensagem e na de baixo, a parada e as guardas)
 
 ### 4.21 HTML isolado (FC-413, ANX-07)
 - [ ] Abrir no navegador padrão a partir de um arquivo temporário (ou num WebView isolado, sem ponte, **sem token e sem cookies**) (doc 03 §7.12; W `components/VisualizadorHtml.vue`)
