@@ -28,7 +28,13 @@
     "frmChat.mdTextoPropria_link": 1,
     "frmChat.mdTextoResposta_link": 1,
     "frmChat.memMensagem_change": 3,
+    "frmChat.memMensagem_key_down": 1,
     "frmChat.memMensagem_submit": 2,
+    "frmChat.mniColar_click": 1,
+    "frmChat.mniCopiar_click": 1,
+    "frmChat.mniRecortar_click": 1,
+    "frmChat.mniSelecionarTudo_click": 1,
+    "frmChat.pmnCampo_popup": 1,
     "frmChat.pnlAvatar_click": 1,
     "frmComponentes.bnrAviso_close": 1,
     "frmComponentes.btnAviso_click": 1,
@@ -185,7 +191,13 @@
         "frmChat/mdTextoPropria.on_link": "mdTextoPropria_link",
         "frmChat/mdTextoResposta.on_link": "mdTextoResposta_link",
         "frmChat/memMensagem.on_change": "memMensagem_change",
+        "frmChat/memMensagem.on_key_down": "memMensagem_key_down",
         "frmChat/memMensagem.on_submit": "memMensagem_submit",
+        "frmChat/mniColar.on_click": "mniColar_click",
+        "frmChat/mniCopiar.on_click": "mniCopiar_click",
+        "frmChat/mniRecortar.on_click": "mniRecortar_click",
+        "frmChat/mniSelecionarTudo.on_click": "mniSelecionarTudo_click",
+        "frmChat/pmnCampo.on_popup": "pmnCampo_popup",
         "frmChat/pnlAvatar.on_click": "pnlAvatar_click",
         "frmComponentes/bnrAviso.on_close": "bnrAviso_close",
         "frmComponentes/btnAviso.on_click": "btnAviso_click",
@@ -426,9 +438,33 @@
           "hash": "v2:7e84829d394aa33c",
           "seen": 3
         },
+        "frmChat.memMensagem_key_down": {
+          "hash": "v2:dfb60c4969257c6c",
+          "seen": 1
+        },
         "frmChat.memMensagem_submit": {
           "hash": "v2:8b028c8135d048a8",
           "seen": 2
+        },
+        "frmChat.mniColar_click": {
+          "hash": "v2:06e43c3e0c089f90",
+          "seen": 1
+        },
+        "frmChat.mniCopiar_click": {
+          "hash": "v2:6134f38f3ed483d5",
+          "seen": 1
+        },
+        "frmChat.mniRecortar_click": {
+          "hash": "v2:2ed4cbeae8a0cfc6",
+          "seen": 1
+        },
+        "frmChat.mniSelecionarTudo_click": {
+          "hash": "v2:0e00739e75a7e2b7",
+          "seen": 1
+        },
+        "frmChat.pmnCampo_popup": {
+          "hash": "v2:d546763e5b37fe2c",
+          "seen": 1
         },
         "frmChat.pnlAvatar_click": {
           "hash": "v2:84df0146eeaa35d8",
@@ -1353,16 +1389,22 @@
     "memLinhas",
     "memMensagem",
     "mniArquivar",
+    "mniColar",
+    "mniCopiar",
     "mniDadosDoGrupo",
     "mniDesafixar",
     "mniDesarquivar",
     "mniFixar",
+    "mniRecortar",
     "mniSelecionar",
+    "mniSelecionarTudo",
+    "mniSeparadorCampo",
     "mniTirarDaPasta",
     "mniVerNaConversa",
     "ntfBandeja",
     "ntfSessao",
     "pkrEmoji",
+    "pmnCampo",
     "pmnConversa",
     "pmnMensagemPasta",
     "pnlAbaDoMenu",

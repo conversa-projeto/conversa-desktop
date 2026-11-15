@@ -259,6 +259,12 @@ pub struct FrmChat {
     pub rctDigitandoFim: Rectangle,
     pub rctDigitandoMeio: Rectangle,
     pub tmrAudio: Timer,
+    pub pmnCampo: PopupMenu,
+    pub mniRecortar: MenuItem,
+    pub mniCopiar: MenuItem,
+    pub mniColar: MenuItem,
+    pub mniSeparadorCampo: MenuItem,
+    pub mniSelecionarTudo: MenuItem,
     pub data: super::chat_chat::Data,
 }
 
@@ -522,6 +528,12 @@ pub struct FrmChatComponents {
     pub rctDigitandoFim: Rectangle,
     pub rctDigitandoMeio: Rectangle,
     pub tmrAudio: Timer,
+    pub pmnCampo: PopupMenu,
+    pub mniRecortar: MenuItem,
+    pub mniCopiar: MenuItem,
+    pub mniColar: MenuItem,
+    pub mniSeparadorCampo: MenuItem,
+    pub mniSelecionarTudo: MenuItem,
 }
 
 impl std::ops::Deref for FrmChat {
@@ -793,6 +805,12 @@ impl FrmChat {
             rctDigitandoFim: Rectangle { id: handles::resolve(ui, root, "rctDigitandoFim", "Rectangle", &mut problems) },
             rctDigitandoMeio: Rectangle { id: handles::resolve(ui, root, "rctDigitandoMeio", "Rectangle", &mut problems) },
             tmrAudio: Timer { id: handles::resolve(ui, root, "tmrAudio", "Timer", &mut problems) },
+            pmnCampo: PopupMenu { id: handles::resolve(ui, root, "pmnCampo", "PopupMenu", &mut problems) },
+            mniRecortar: MenuItem { id: handles::resolve(ui, root, "mniRecortar", "MenuItem", &mut problems) },
+            mniCopiar: MenuItem { id: handles::resolve(ui, root, "mniCopiar", "MenuItem", &mut problems) },
+            mniColar: MenuItem { id: handles::resolve(ui, root, "mniColar", "MenuItem", &mut problems) },
+            mniSeparadorCampo: MenuItem { id: handles::resolve(ui, root, "mniSeparadorCampo", "MenuItem", &mut problems) },
+            mniSelecionarTudo: MenuItem { id: handles::resolve(ui, root, "mniSelecionarTudo", "MenuItem", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -1055,6 +1073,12 @@ impl FrmChat {
             rctDigitandoFim: instance.rctDigitandoFim,
             rctDigitandoMeio: instance.rctDigitandoMeio,
             tmrAudio: instance.tmrAudio,
+            pmnCampo: instance.pmnCampo,
+            mniRecortar: instance.mniRecortar,
+            mniCopiar: instance.mniCopiar,
+            mniColar: instance.mniColar,
+            mniSeparadorCampo: instance.mniSeparadorCampo,
+            mniSelecionarTudo: instance.mniSelecionarTudo,
         }));
         Ok(Box::new(instance))
     }
@@ -1444,6 +1468,23 @@ impl FrmChat {
         self.find_memo(ui.name(sender)?)
     }
 
+    /// O MenuItem deste form com o nome (`None` se não há um MenuItem com ele).
+    pub fn find_menu_item(&self, name: &str) -> Option<MenuItem> {
+        match name {
+            "mniRecortar" => Some(self.mniRecortar),
+            "mniCopiar" => Some(self.mniCopiar),
+            "mniColar" => Some(self.mniColar),
+            "mniSeparadorCampo" => Some(self.mniSeparadorCampo),
+            "mniSelecionarTudo" => Some(self.mniSelecionarTudo),
+            _ => None,
+        }
+    }
+
+    /// O MenuItem que disparou o evento (`None` se o `sender` não é um MenuItem deste form).
+    pub fn sender_as_menu_item(&self, ui: &Ui, sender: ComponentId) -> Option<MenuItem> {
+        self.find_menu_item(ui.name(sender)?)
+    }
+
     /// O OpenDialog deste form com o nome (`None` se não há um OpenDialog com ele).
     pub fn find_open_dialog(&self, name: &str) -> Option<OpenDialog> {
         match name {
@@ -1511,6 +1552,19 @@ impl FrmChat {
     /// O Panel que disparou o evento (`None` se o `sender` não é um Panel deste form).
     pub fn sender_as_panel(&self, ui: &Ui, sender: ComponentId) -> Option<Panel> {
         self.find_panel(ui.name(sender)?)
+    }
+
+    /// O PopupMenu deste form com o nome (`None` se não há um PopupMenu com ele).
+    pub fn find_popup_menu(&self, name: &str) -> Option<PopupMenu> {
+        match name {
+            "pmnCampo" => Some(self.pmnCampo),
+            _ => None,
+        }
+    }
+
+    /// O PopupMenu que disparou o evento (`None` se o `sender` não é um PopupMenu deste form).
+    pub fn sender_as_popup_menu(&self, ui: &Ui, sender: ComponentId) -> Option<PopupMenu> {
+        self.find_popup_menu(ui.name(sender)?)
     }
 
     /// O ProgressBar deste form com o nome (`None` se não há um ProgressBar com ele).

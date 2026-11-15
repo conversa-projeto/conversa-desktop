@@ -14,8 +14,11 @@ icu_normalizer.workspace = true
 icu_properties.workspace = true
 # Só o `derive` do `Segredo` e da `UrlAssinada`, que os DTOs do `conversa-rede` usam (TODO 1.10).
 serde.workspace = true
+# O texto colado que parece código (TODO 4.15; W `utils/codeBlocks.ts`): os padrões do web, um a um,
+# e o JSON da linguagem provável. Os dois já estavam no workspace.
+regex.workspace = true
+serde_json.workspace = true
 time.workspace = true
 
 [dev-dependencies]
-serde_json.workspace = true
 time = { workspace = true, features = ["macros"] }

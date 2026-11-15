@@ -2723,7 +2723,9 @@
                 "want_tabs": true,
                 "submit_on_enter": true,
                 "on_change": "memMensagem_change",
-                "on_submit": "memMensagem_submit"
+                "on_submit": "memMensagem_submit",
+                "on_key_down": "memMensagem_key_down",
+                "popup_menu": "pmnCampo"
               },
               {
                 "class": "Layout",
@@ -2897,6 +2899,46 @@
         "name": "tmrAudio",
         "interval": 200,
         "enabled": false
+      },
+      {
+        "class": "PopupMenu",
+        "name": "pmnCampo",
+        "on_popup": "pmnCampo_popup",
+        "children": [
+          {
+            "class": "MenuItem",
+            "name": "mniRecortar",
+            "text": "Recortar",
+            "shortcut": "Ctrl+X",
+            "on_click": "mniRecortar_click"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniCopiar",
+            "text": "Copiar",
+            "shortcut": "Ctrl+C",
+            "on_click": "mniCopiar_click"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniColar",
+            "text": "Colar",
+            "shortcut": "Ctrl+V",
+            "on_click": "mniColar_click"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniSeparadorCampo",
+            "text": "-"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniSelecionarTudo",
+            "text": "Selecionar tudo",
+            "shortcut": "Ctrl+A",
+            "on_click": "mniSelecionarTudo_click"
+          }
+        ]
       }
     ]
   }
