@@ -19,6 +19,7 @@
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -27,8 +28,8 @@ use aylis::core::platform::{FileDialogOptions, FileDialogService};
 use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, RectF, Ui, WindowCommand};
 use conversa::componentes::dialogos;
 use conversa::generated::{
-    Button, FrmChatComponents, FrmConfirmacao, FrmConfirmacaoComponents, FrmPrincipal, Icon, Image, Label, Layout,
-    ProgressBar,
+    Button, FlowLayout, FrmChatComponents, FrmConfirmacao, FrmConfirmacaoComponents, FrmPrincipal, Icon, Image, Label,
+    Layout, Panel, ProgressBar,
 };
 use conversa::telas::chat::RecusaDosAnexos;
 use conversa::telas::chat::ligacao as chat;
@@ -51,6 +52,12 @@ const DIRETA: i64 = 42;
 const EU: i64 = 7;
 /// O tamanho de cada arquivo do teste (dois pedaços do envio).
 const TAMANHO: usize = 128 * 1024;
+/// As pastas da direta no `GET /pastas` (a foto da junção): uma minha, vermelha, e uma que o Bruno
+/// compartilhou, na cor padrão.
+const PASTAS_DA_DIRETA: &str = r##"[
+    {"id":1,"conversa_id":42,"dono_id":7,"nome":"Trabalho","cor":"#ef4444","compartilhada":false,"mensagens":1},
+    {"id":2,"conversa_id":42,"dono_id":8,"nome":"Receitas","cor":"","compartilhada":true,"mensagens":1}
+]"##;
 
 /// Cifrador de mentira: inverte bits (o arquivo não fica em texto puro).
 struct CifradorFalso;
@@ -85,6 +92,10 @@ struct Servidor {
     segurar: Segurar,
     /// As permissões do `GET /usuario/permissoes` (4.3); `None`: o núcleo não as lê, e tudo pode.
     codigos: Codigos,
+    /// As mensagens da direta, que o `GET /mensagens` devolve.
+    mensagens: Arc<Mutex<Vec<serde_json::Value>>>,
+    /// Com as pastas da direta no `GET /pastas` (a foto da junção da 3.22 com a 4.2).
+    com_pastas: Arc<AtomicBool>,
 }
 
 /// As permissões que o servidor falso devolve.
@@ -101,10 +112,13 @@ impl Servidor {
             {"id":8,"nome":"Bruno Lima","login":"bruno"}
         ]"#;
         let mensagens = Arc::new(Mutex::new(vec![mensagem(1, 8, "Bruno", "Oi, Ana!")]));
+        let com_pastas = Arc::new(AtomicBool::new(false));
         http.despachar({
             let anexos = anexos.clone();
             let segurar = Arc::clone(&segurar);
             let codigos = Arc::clone(&codigos);
+            let mensagens = Arc::clone(&mensagens);
+            let com_pastas = Arc::clone(&com_pastas);
             move |r| {
                 if r.metodo == "PUT" && r.caminho() == "/api/anexo" {
                     let mut segurar = segurar.lock().unwrap_or_else(PoisonError::into_inner);
@@ -134,6 +148,11 @@ impl Servidor {
                         let lista = mensagens.lock().unwrap_or_else(PoisonError::into_inner).clone();
                         Some(RespostaFalsa::json(200, &serde_json::Value::from(lista).to_string()))
                     }
+                    ("GET", "/api/pastas")
+                        if com_pastas.load(Ordering::SeqCst) && r.parametro("conversa").as_deref() == Some("42") =>
+                    {
+                        Some(RespostaFalsa::json(200, PASTAS_DA_DIRETA))
+                    }
                     ("POST", "/api/conversa/digitando") => Some(RespostaFalsa::json(200, "{}")),
                     ("GET", "/api/usuario/permissoes") => codigos
                         .lock()
@@ -152,7 +171,17 @@ impl Servidor {
             anexos,
             segurar,
             codigos,
+            mensagens,
+            com_pastas,
         }
+    }
+
+    /// A direta com as pastas (antes de montar o núcleo): a mensagem do Bruno na "Trabalho" e na
+    /// "Receitas", e o `GET /pastas` com as duas.
+    fn com_pastas(&self) {
+        self.com_pastas.store(true, Ordering::SeqCst);
+        let mut mensagens = self.mensagens.lock().unwrap_or_else(PoisonError::into_inner);
+        mensagens[0]["pastas"] = serde_json::json!([1, 2]);
     }
 
     /// As permissões da conta (antes de montar o núcleo, que então as lê).
@@ -541,6 +570,60 @@ fn fotos_do_envio() {
     let (dialogo, _) = confirmacao(&mut h.ui);
     h.set_form(dialogo);
     foto(&mut h, "envio-fechar.png");
+}
+
+/// As bolinhas das pastas à mostra na mensagem do Bruno, o item `i` da lista (3.22).
+fn marcas_na_linha(ui: &Ui, c: &FrmChatComponents, i: usize) -> usize {
+    let lista = c.lstMensagens.id;
+    let parte = |modelo: ComponentId| VirtualList::part(ui, lista, i, modelo);
+    let Some(lugar) = parte(c.lytPastasOutro.id) else {
+        return 0;
+    };
+    if !(FlowLayout { id: lugar }).visible(ui) {
+        return 0;
+    }
+    [c.pnlMarcaOutro1.id, c.pnlMarcaOutro2.id, c.pnlMarcaOutro3.id]
+        .into_iter()
+        .filter(|&modelo| parte(modelo).is_some_and(|id| (Panel { id }).visible(ui)))
+        .count()
+}
+
+/// A foto da junção dos lotes da rodada de 2026-11-14 (registro `2026-11-14-10`): no mesmo chat,
+/// a mensagem do Bruno em duas pastas, com as bolinhas ao lado da bolha (3.22, lote A), e a minha
+/// com os arquivos subindo, com a barra embaixo (4.2, lote B). Não roda com os outros testes:
+/// `cargo test -p conversa --test envio_de_anexos foto_das_pastas -- --ignored`.
+#[test]
+#[ignore = "gera a foto em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
+fn foto_das_pastas_com_o_envio() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    servidor.com_pastas();
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    sem_fechar_para_a_bandeja(pasta.path());
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut h = conversa::app_com(nucleo.clone()).expect("o app abre").headless();
+    let (_, c) = abrir_o_chat(&mut h.ui, &nucleo);
+    assert!(
+        esperar(&mut h.ui, |ui| marcas_na_linha(ui, &c, 0) == 2),
+        "as duas bolinhas na mensagem do Bruno"
+    );
+    let arquivos = dois_arquivos(pasta.path());
+    servidor.segurar(&arquivos[1], Duration::from_secs(60));
+    mandar_com_anexos(&rt, &nucleo, &arquivos);
+    ate_a_metade(&mut h.ui, &c);
+    assert_eq!(marcas_na_linha(&h.ui, &c, 0), 2, "as bolinhas continuam com a barra");
+    let fotos = pasta_das_fotos();
+    std::fs::create_dir_all(&fotos).expect("a pasta das fotos");
+    for _ in 0..20 {
+        h.ui.process_posted();
+        h.settle();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let _ = h.render_png();
+    h.advance(1.0);
+    let png = h.render_png_scaled(1.5).expect("o renderizador fora da tela");
+    std::fs::write(fotos.join("pastas-e-envio.png"), png).expect("a foto gravada");
 }
 
 // ---------------------------------------------------------------------------------------------

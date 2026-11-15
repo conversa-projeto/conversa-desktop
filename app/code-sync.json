@@ -7,6 +7,7 @@
     "frmCadastro.edtNome_change": 1,
     "frmCadastro.edtSenha_change": 1,
     "frmCadastro.edtUsuario_change": 1,
+    "frmChat.btnAnexar_click": 1,
     "frmChat.btnAnteriores_click": 1,
     "frmChat.btnEnviar_click": 2,
     "frmChat.btnIrAoFinal_click": 1,
@@ -14,7 +15,9 @@
     "frmChat.btnNovasMensagens_click": 1,
     "frmChat.btnParticipantes_click": 1,
     "frmChat.btnPastas_click": 1,
-    "frmChat.lstMensagens_bind": 6,
+    "frmChat.dlgAnexos_select": 1,
+    "frmChat.lstAnexosDoCampo_bind": 1,
+    "frmChat.lstMensagens_bind": 7,
     "frmChat.lstMensagens_load_previous": 1,
     "frmChat.lstMensagens_resize": 4,
     "frmChat.lstMensagens_wheel": 2,
@@ -23,7 +26,7 @@
     "frmChat.mdTextoPostagem_link": 1,
     "frmChat.mdTextoPropria_link": 1,
     "frmChat.mdTextoResposta_link": 1,
-    "frmChat.memMensagem_change": 2,
+    "frmChat.memMensagem_change": 3,
     "frmChat.memMensagem_submit": 2,
     "frmChat.pnlAvatar_click": 1,
     "frmComponentes.bnrAviso_close": 1,
@@ -49,7 +52,9 @@
     "frmConversas.pmnConversa_popup": 3,
     "frmCriarGrupo.btnCriar_click": 1,
     "frmCriarGrupo.btnEmoji_click": 1,
+    "frmCriarGrupo.btnImagem_click": 1,
     "frmCriarGrupo.btnRemoverAvatar_click": 1,
+    "frmCriarGrupo.dlgImagem_select": 1,
     "frmCriarGrupo.edtFiltro_change": 1,
     "frmCriarGrupo.edtNome_change": 1,
     "frmCriarGrupo.form_key_down": 2,
@@ -58,9 +63,11 @@
     "frmDadosDoGrupo.btnAdicionar_click": 1,
     "frmDadosDoGrupo.btnEmoji_click": 1,
     "frmDadosDoGrupo.btnFechar_click": 2,
+    "frmDadosDoGrupo.btnImagem_click": 1,
     "frmDadosDoGrupo.btnRemoverAvatar_click": 1,
     "frmDadosDoGrupo.btnRenomear_click": 1,
     "frmDadosDoGrupo.btnSairDoGrupo_click": 1,
+    "frmDadosDoGrupo.dlgImagem_select": 1,
     "frmDadosDoGrupo.edtBuscaContato_change": 1,
     "frmDadosDoGrupo.edtNome_change": 1,
     "frmDadosDoGrupo.edtNome_key_down": 1,
@@ -104,14 +111,14 @@
     "frmPrincipal.btnSecao_click": 1,
     "frmPrincipal.btnTentarAgora_click": 1,
     "frmPrincipal.form_activate": 3,
-    "frmPrincipal.form_close_query": 1,
+    "frmPrincipal.form_close_query": 2,
     "frmPrincipal.form_deactivate": 2,
     "frmPrincipal.form_key_down": 2,
     "frmPrincipal.form_minimize": 2,
     "frmPrincipal.form_restore": 3,
     "frmPrincipal.form_show": 4,
     "frmPrincipal.trayIcone_click": 2,
-    "frmPrincipal.trayIcone_menu": 3,
+    "frmPrincipal.trayIcone_menu": 4,
     "frmServidor.btnSalvar_click": 1,
     "frmServidor.btnTestar_click": 1,
     "frmServidor.edtEndereco_change": 1,
@@ -132,6 +139,7 @@
         "frmCadastro/edtSenha.on_key_down": "edtCampo_key_down",
         "frmCadastro/edtUsuario.on_change": "edtUsuario_change",
         "frmCadastro/edtUsuario.on_key_down": "edtCampo_key_down",
+        "frmChat/btnAnexar.on_click": "btnAnexar_click",
         "frmChat/btnAnteriores.on_click": "btnAnteriores_click",
         "frmChat/btnEnviar.on_click": "btnEnviar_click",
         "frmChat/btnIrAoFinal.on_click": "btnIrAoFinal_click",
@@ -139,6 +147,8 @@
         "frmChat/btnNovasMensagens.on_click": "btnNovasMensagens_click",
         "frmChat/btnParticipantes.on_click": "btnParticipantes_click",
         "frmChat/btnPastas.on_click": "btnPastas_click",
+        "frmChat/dlgAnexos.on_select": "dlgAnexos_select",
+        "frmChat/lstAnexosDoCampo.on_bind": "lstAnexosDoCampo_bind",
         "frmChat/lstMensagens.on_bind": "lstMensagens_bind",
         "frmChat/lstMensagens.on_load_previous": "lstMensagens_load_previous",
         "frmChat/lstMensagens.on_resize": "lstMensagens_resize",
@@ -174,7 +184,9 @@
         "frmConversas/pmnConversa.on_popup": "pmnConversa_popup",
         "frmCriarGrupo/btnCriar.on_click": "btnCriar_click",
         "frmCriarGrupo/btnEmoji.on_click": "btnEmoji_click",
+        "frmCriarGrupo/btnImagem.on_click": "btnImagem_click",
         "frmCriarGrupo/btnRemoverAvatar.on_click": "btnRemoverAvatar_click",
+        "frmCriarGrupo/dlgImagem.on_select": "dlgImagem_select",
         "frmCriarGrupo/edtFiltro.on_change": "edtFiltro_change",
         "frmCriarGrupo/edtNome.on_change": "edtNome_change",
         "frmCriarGrupo/frmCriarGrupo.on_key_down": "form_key_down",
@@ -183,9 +195,11 @@
         "frmDadosDoGrupo/btnAdicionar.on_click": "btnAdicionar_click",
         "frmDadosDoGrupo/btnEmoji.on_click": "btnEmoji_click",
         "frmDadosDoGrupo/btnFechar.on_click": "btnFechar_click",
+        "frmDadosDoGrupo/btnImagem.on_click": "btnImagem_click",
         "frmDadosDoGrupo/btnRemoverAvatar.on_click": "btnRemoverAvatar_click",
         "frmDadosDoGrupo/btnRenomear.on_click": "btnRenomear_click",
         "frmDadosDoGrupo/btnSairDoGrupo.on_click": "btnSairDoGrupo_click",
+        "frmDadosDoGrupo/dlgImagem.on_select": "dlgImagem_select",
         "frmDadosDoGrupo/edtBuscaContato.on_change": "edtBuscaContato_change",
         "frmDadosDoGrupo/edtNome.on_change": "edtNome_change",
         "frmDadosDoGrupo/edtNome.on_key_down": "edtNome_key_down",
@@ -278,6 +292,10 @@
           "hash": "v2:f4f6819c2770b9f1",
           "seen": 1
         },
+        "frmChat.btnAnexar_click": {
+          "hash": "v2:6545dd980b5391d8",
+          "seen": 1
+        },
         "frmChat.btnAnteriores_click": {
           "hash": "v2:31146529d894eef8",
           "seen": 1
@@ -306,9 +324,17 @@
           "hash": "v2:f2c831cd2ceeee13",
           "seen": 1
         },
+        "frmChat.dlgAnexos_select": {
+          "hash": "v2:69203b52b3681b45",
+          "seen": 1
+        },
+        "frmChat.lstAnexosDoCampo_bind": {
+          "hash": "v2:3ed84008986407ea",
+          "seen": 1
+        },
         "frmChat.lstMensagens_bind": {
-          "hash": "v2:9230d9e86030fd22",
-          "seen": 6
+          "hash": "v2:35284ccfbccc8377",
+          "seen": 7
         },
         "frmChat.lstMensagens_load_previous": {
           "hash": "v2:31146529d894eef8",
@@ -343,8 +369,8 @@
           "seen": 1
         },
         "frmChat.memMensagem_change": {
-          "hash": "v2:51f546eb2cae06c8",
-          "seen": 2
+          "hash": "v2:7e84829d394aa33c",
+          "seen": 3
         },
         "frmChat.memMensagem_submit": {
           "hash": "v2:8b028c8135d048a8",
@@ -446,8 +472,16 @@
           "hash": "v2:58d1977e94716f16",
           "seen": 1
         },
+        "frmCriarGrupo.btnImagem_click": {
+          "hash": "v2:d42eb13a61550810",
+          "seen": 1
+        },
         "frmCriarGrupo.btnRemoverAvatar_click": {
           "hash": "v2:74754afb8208045c",
+          "seen": 1
+        },
+        "frmCriarGrupo.dlgImagem_select": {
+          "hash": "v2:2acaf1e34c15122b",
           "seen": 1
         },
         "frmCriarGrupo.edtFiltro_change": {
@@ -482,6 +516,10 @@
           "hash": "v2:d62348f7c3596676",
           "seen": 2
         },
+        "frmDadosDoGrupo.btnImagem_click": {
+          "hash": "v2:b8e49fcfaaf70316",
+          "seen": 1
+        },
         "frmDadosDoGrupo.btnRemoverAvatar_click": {
           "hash": "v2:74754afb8208045c",
           "seen": 1
@@ -492,6 +530,10 @@
         },
         "frmDadosDoGrupo.btnSairDoGrupo_click": {
           "hash": "v2:6a3b0a299de3172c",
+          "seen": 1
+        },
+        "frmDadosDoGrupo.dlgImagem_select": {
+          "hash": "v2:2acaf1e34c15122b",
           "seen": 1
         },
         "frmDadosDoGrupo.edtBuscaContato_change": {
@@ -667,8 +709,8 @@
           "seen": 3
         },
         "frmPrincipal.form_close_query": {
-          "hash": "v2:8146a2860ad00a08",
-          "seen": 1
+          "hash": "v2:6342610edb7a56bb",
+          "seen": 2
         },
         "frmPrincipal.form_deactivate": {
           "hash": "v2:be5df525e4de926d",
@@ -695,8 +737,8 @@
           "seen": 2
         },
         "frmPrincipal.trayIcone_menu": {
-          "hash": "v2:71a25a27067ba51f",
-          "seen": 3
+          "hash": "v2:3573884257d7796f",
+          "seen": 4
         },
         "frmServidor.btnSalvar_click": {
           "hash": "v2:218e80b97fe4d1d0",
@@ -744,6 +786,7 @@
     "btnAceitarSugestao",
     "btnAceitarTodas",
     "btnAdicionar",
+    "btnAnexar",
     "btnAnexos",
     "btnAnteriores",
     "btnApagarPropria",
@@ -771,6 +814,7 @@
     "btnFaixa",
     "btnFechar",
     "btnIgnorarSugestao",
+    "btnImagem",
     "btnIrAoFinal",
     "btnJaTenhoConta",
     "btnLimparSelecao",
@@ -789,6 +833,7 @@
     "btnRecarregar",
     "btnReenviarPropria",
     "btnReenviarResposta",
+    "btnRemoverAnexo",
     "btnRemoverAvatar",
     "btnRenomear",
     "btnRenomearPasta",
@@ -805,6 +850,8 @@
     "btnVerTodasPostagem",
     "btnVoltarAoChat",
     "chkMembro",
+    "dlgAnexos",
+    "dlgImagem",
     "edtBusca",
     "edtBuscaContato",
     "edtEmail",
@@ -841,6 +888,7 @@
     "icnPasta",
     "icnPastaAberta",
     "icnPastaSugestao",
+    "icoAnexoDoCampo",
     "icoChamadaOutro",
     "icoChamadaPropria",
     "icoEntregue",
@@ -859,6 +907,7 @@
     "icoSecaoFechada",
     "icoSemTempoReal",
     "imgLogo",
+    "imgMiniaturaAnexo",
     "lblAdicionando",
     "lblAnteriores",
     "lblApagadaResposta",
@@ -884,6 +933,7 @@
     "lblEmail",
     "lblEmojiOutro",
     "lblEmojiPropria",
+    "lblEnvioPropria",
     "lblErro",
     "lblEstado",
     "lblEstados",
@@ -909,6 +959,7 @@
     "lblNenhumContato",
     "lblNestaConversa",
     "lblNome",
+    "lblNomeAnexo",
     "lblNomePasta",
     "lblNomePastaAberta",
     "lblNomeResposta",
@@ -942,6 +993,7 @@
     "lblStatusSugestoes",
     "lblSubtitulo",
     "lblSucesso",
+    "lblTamanhoAnexo",
     "lblTextoOutro",
     "lblTextoPropria",
     "lblTextoSugestao",
@@ -953,6 +1005,7 @@
     "lblUltimas",
     "lblUsuario",
     "lblVazio",
+    "lstAnexosDoCampo",
     "lstCandidatos",
     "lstConversas",
     "lstMembros",
@@ -962,6 +1015,8 @@
     "lstSugestoes",
     "lytAbaDoMenu",
     "lytAcoesSugestao",
+    "lytAnexoDoCampo",
+    "lytAnexosDoCampo",
     "lytAnteriores",
     "lytAtividadeAcima",
     "lytAvatar",
@@ -978,6 +1033,7 @@
     "lytBarra",
     "lytBarraCampo",
     "lytBotoes",
+    "lytBotoesDoAvatar",
     "lytBusca",
     "lytCabecaResposta",
     "lytCabecalho",
@@ -987,6 +1043,7 @@
     "lytCarregando",
     "lytCarregandoMeio",
     "lytChat",
+    "lytColunaAnexar",
     "lytColunaEnviar",
     "lytContagemPostagem",
     "lytConteudoPostagem",
@@ -996,9 +1053,11 @@
     "lytDiaPasta",
     "lytDialogos",
     "lytEnviar",
+    "lytEnvioPropria",
     "lytEstados",
     "lytFalhaPropria",
     "lytFalhaResposta",
+    "lytImagemEEmoji",
     "lytIrAoFinal",
     "lytLinhaAtividade",
     "lytLinhaDigitando",
@@ -1010,6 +1069,7 @@
     "lytLista",
     "lytListaPasta",
     "lytMensagens",
+    "lytMiniaturaAnexo",
     "lytNome",
     "lytNovasMensagens",
     "lytOcultaOutro",
@@ -1020,6 +1080,7 @@
     "lytPeDaAba",
     "lytPeDaBarra",
     "lytPerfil",
+    "lytRemoverESalvando",
     "lytRespostaPostagem",
     "lytRespostasPostagem",
     "lytSair",
@@ -1031,6 +1092,7 @@
     "lytStatusPropria",
     "lytSubtitulo",
     "lytTextos",
+    "lytTextosAnexo",
     "lytTextosChamadaOutro",
     "lytTextosChamadaPropria",
     "lytTextosItem",
@@ -1064,6 +1126,7 @@
     "pnlAbaDoMenu",
     "pnlAberta",
     "pnlAdicionar",
+    "pnlAnexoDoCampo",
     "pnlAnteriores",
     "pnlArquivada",
     "pnlAvatar",
@@ -1161,6 +1224,7 @@
     "pnlTracoUltimas",
     "popOpcoesPasta",
     "prgCarregando",
+    "prgEnvioPropria",
     "rctBarraRespondendo",
     "rctDigitandoFim",
     "rctDigitandoInicio",
