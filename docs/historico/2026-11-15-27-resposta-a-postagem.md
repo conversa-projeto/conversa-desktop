@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 5.9; FC-610; NOT-02; o WS 64 (doc 01); W `stores/chat.ts` (`tratarPostagemAtualizada`); K `app` `notificacoes/NotificadorMensagens.kt` (`avisarResposta`)
 - **Branch:** `lote/2026-11-15-r4-a`
-- **Commits:** (preencher)
+- **Commits:** `475d4fc` (o código, o registro e o índice); as marcas no `TODO.md` e este campo no commit seguinte
 
 ## Contexto
 O servidor manda o WS 64 quando alguém responde a uma postagem (`conversa_id`, `postagem_id`, `usuario_id`). A sincronização já relia a postagem e a lista e publicava a `RespostaDePostagem` de outra pessoa (a minha, de outro aparelho, não). O web mostra "<nome> respondeu a uma postagem", com o nome do grupo no título (senão "Grupo") e o ícone do app, na notificação da conversa (a mesma etiqueta), menos com a conversa aberta e a janela focada, arquivada ou com a resposta minha. O Kotlin faz o mesmo, como uma linha a mais na notificação da conversa.

@@ -959,8 +959,8 @@
 - [ ] **Teste:** `start conversa://conversa/12?mensagem=345` com o app aberto abre a conversa na mensagem; com o app fechado, abre e vai à mensagem (o salto à mensagem é o FC-505, Etapa 7: até lá, só a conversa)
 
 ### 5.9 Notificação de resposta a postagem (FC-610, NOT-02)
-- [ ] WS 64 → "<nome> respondeu a uma postagem", exceto com a conversa aberta, arquivada ou resposta minha (K FC-610)
-- [ ] **Teste:** ⚠️ responder a uma postagem no web gera o toast no desktop
+- [x] WS 64 → "<nome> respondeu a uma postagem", exceto com a conversa aberta, arquivada ou resposta minha (K FC-610) ✔ 475d4fc — o `ToastsDeMensagem` segue as `respostas_de_postagem` da sincronização (que já não avisa a minha): o título é o grupo (senão "Grupo") com a hora da chegada, sem foto (como o web), e o toast passa pelo mesmo `emitir` das mensagens (a aberta e focada e a arquivada não saem; um por conversa); o som do WS 64, que o web toca, não toca (anotado no registro)
+- [ ] **Teste:** ⚠️ responder a uma postagem no web gera o toast no desktop — 🆕 com o falso ✔ 475d4fc (`crates/conversa-dados/tests/toasts.rs`: o toast com o nome, e nenhum com a minha, a aberta e focada e a arquivada; `app/rust/tests/toasts.rs`: o toast do grupo com o corpo do web); 👤 com o web e o toast de verdade (alguém olha a central)
 
 ### 5.10 "Não perturbe" (FC-614, DSK-07)
 - [ ] Modo do app com prazo, ligado ao item "Não perturbe" do menu da bandeja (2.19) (doc 07 D15)
