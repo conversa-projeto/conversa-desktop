@@ -789,10 +789,10 @@
 - [ ] **Teste:** 👤 um GIF do web anima (com a IR-11; alguém olha)
 
 ### 4.8 Áudio (FC-405, ANX-10)
-- [ ] `PlayerAudio` em `conversa-midia` (K `core/media` `PlayerAudio.kt`): *player* único (um áudio por vez), `mm:ss`, posição; toca o WebM/Opus do web (IR-07)
-- [ ] Bolha (K `feature/chat` `Audio.kt`; W `composables/useAudioPlayer.ts`, `useAudioManager.ts`): áudio não ouvido em verde; `POST /mensagem/reproduzir {conversa, mensagem}` no primeiro *play*
-- [ ] Para ao sair da conversa e ao entrar em chamada (a chamada liga na Etapa 6); onda e duração do servidor (FC-421, 4.19)
-- [ ] **Teste:** 👤 um áudio gravado no web toca com a duração certa (alguém ouve); o web passa a mostrar "Ouvida"
+- [x] `PlayerAudio` em `conversa-midia` (K `core/media` `PlayerAudio.kt`): *player* único (um áudio por vez), `mm:ss`, posição; toca o WebM/Opus do web (IR-07) ✔ 759d4ec (`conversa_midia::PlayerAudio`, com a `FonteOpus` do P4 para o WebM/Ogg do web: o contorno da IR-07; o tempo "atual / total" no `conversa_modelo::audio`)
+- [x] Bolha (K `feature/chat` `Audio.kt`; W `composables/useAudioPlayer.ts`, `useAudioManager.ts`): áudio não ouvido em verde; `POST /mensagem/reproduzir {conversa, mensagem}` no primeiro *play* ✔ 759d4ec (o modelo do áudio nas duas bolhas do `chat.json`; o `POST` só no áudio de outra pessoa e depois do download, como o Kotlin, uma vez por mensagem)
+- [x] Para ao sair da conversa e ao entrar em chamada (a chamada liga na Etapa 6); onda e duração do servidor (FC-421, 4.19) ✔ 759d4ec (para ao sair da conversa; o `telas::chat::audio::parar` fica pronto para a Etapa 6; a duração do servidor já vale; a onda é a 4.19)
+- [ ] **Teste:** 👤 um áudio gravado no web toca com a duração certa (alguém ouve); o web passa a mostrar "Ouvida" (o comportamento tem o `app/rust/tests/audio_no_chat.rs`, com o servidor e o *player* falsos; falta alguém ouvir um áudio de verdade)
 
 ### 4.9 Gravação de voz (FC-406, ANX-11)
 - [ ] `GravadorAudio` em `conversa-midia` (K `core/media` `GravadorAudio.kt`): formato comprimido (IR-08: AAC/M4A como o Kotlin, ou Opus/WebM; contorno: WAV); **microfone só enquanto grava**
