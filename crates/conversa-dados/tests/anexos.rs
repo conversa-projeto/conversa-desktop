@@ -5,20 +5,24 @@
 //!   tamanho; o `PUT` dos bytes vai sem o `Authorization`, com o `Content-Length`; o confirmar leva o
 //!   identificador na *query*;
 //! - o mesmo arquivo de novo não sobe; o pendente que já tem o objeto é confirmado, sem subir;
+//! - o que já estava pronto deixa a URL de leitura para a bolha (os downloads da 4.5), e a que
+//!   chega depois do fim da sessão não fica; o que recomeça a subida não a guarda;
 //! - a URL vencida (o 403 do armazenamento) pede outra e sobe por ela (com o servidor como o S51
 //!   pede); com o servidor de hoje, que não dá outra, fica pendente, e o que falhou desiste;
 //! - a rede que cai no meio recomeça pela URL desta sessão;
 //! - o arquivo que muda no meio do envio não chega inteiro ao armazenamento;
-//! - o HTML vai como `application/octet-stream`; mais de 1 GiB nem é lido.
+//! - o HTML vai como `application/octet-stream`; mais de 1 GiB nem é lido, e 1 GiB exato é lido.
 //!
 //! O arquivo de 200 MB (a memória) fica no `upload_grande.rs`.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::task::{Context, Waker};
 use std::time::Duration;
 
-use conversa_dados::{AnexoLocal, AnexosRepositorio, ConfigDoNucleo, ErroAnexo, LIMITE_DO_ANEXO, Nucleo, resumir};
+use conversa_dados::{AnexoLocal, AnexosRepositorio, ConfigDoNucleo, DownloadsRepositorio, ErroAnexo, Nucleo, resumir};
 use conversa_modelo::Segredo;
+use conversa_modelo::caminho_de_anexo::TAMANHO_MAXIMO_DO_ANEXO;
 use conversa_modelo::mensagem::TipoConteudo;
 use conversa_modelo::sessao::Sessao;
 use conversa_rede::ServerConfig;
@@ -101,6 +105,29 @@ impl Cenario {
     fn quantas(&self, metodo: &str, caminho: &str) -> usize {
         self.servidor.recebidas_em(metodo, caminho).len()
     }
+
+    /// A URL que os downloads dão à bolha do anexo (4.5): a guardada, ou a do `GET /anexo`, que o
+    /// servidor falso não tem (`None`: o 500 da fila vazia).
+    async fn url_de_leitura(&self, identificador: &str) -> Option<String> {
+        tokio::time::timeout(PRAZO, self.nucleo.downloads().url(identificador))
+            .await
+            .expect("a URL respondeu")
+            .ok()
+            .map(|url| url.como_texto().to_owned())
+    }
+}
+
+/// O fim da `URL de leitura` que o `PUT /anexo` do `AnexosFalsos` dá ao que já existe.
+fn fim_da_leitura(identificador: &str) -> String {
+    format!("/storage/conversa/{identificador}?X-Amz-Expires=600&X-Amz-Signature=leitura")
+}
+
+/// O `limpar` dos downloads (o fim da sessão, 4.6) de dentro do despachante, que é síncrono: ele
+/// esquece as URLs antes de esperar qualquer coisa, e o resto (o cache, que este núcleo não tem)
+/// não importa aqui.
+fn limpar_agora(downloads: &DownloadsRepositorio) {
+    let limpar = std::pin::pin!(downloads.limpar());
+    let _ = limpar.poll(&mut Context::from_waker(Waker::noop()));
 }
 
 fn sessao() -> Sessao {
@@ -205,6 +232,53 @@ async fn o_mesmo_arquivo_de_novo_nao_sobe() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_que_ja_estava_pronto_deixa_a_url_de_leitura_para_a_bolha() {
+    let cenario = Cenario::montar().await;
+    // O novo sobe: a URL do `PUT /anexo` é a de envio, e os downloads não a tomam por leitura.
+    let (caminho, anexo) = cenario.arquivo("foto.png", PNG);
+    assert!(!cenario.enviar(&anexo).await.expect("o primeiro").ja_existia);
+    let identificador = identificador_de(&caminho);
+    assert_eq!(cenario.url_de_leitura(&identificador).await, None);
+    assert_eq!(cenario.quantas("GET", "/api/anexo"), 1);
+    // De novo (o mesmo conteúdo em outra mensagem): o servidor já o tem pronto, e a `upload_url`
+    // do `existe` é a de leitura, que fica para a bolha.
+    let (_, copia) = cenario.arquivo("cópia.png", PNG);
+    assert!(cenario.enviar(&copia).await.expect("o segundo").ja_existia);
+    let url = cenario.url_de_leitura(&identificador).await.expect("a URL guardada");
+    assert!(url.ends_with(&fim_da_leitura(&identificador)), "{url}");
+    assert_eq!(cenario.quantas("GET", "/api/anexo"), 1, "a bolha pediu outra URL");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_url_de_leitura_que_chega_depois_do_fim_da_sessao_nao_fica() {
+    let cenario = Cenario::montar().await;
+    let dados = b"ja estava pronto";
+    let (caminho, anexo) = cenario.arquivo("nota.txt", dados);
+    let identificador = identificador_de(&caminho);
+    let objeto = ObjetoGuardado {
+        tamanho: dados.len() as u64,
+        resumo: ResumoFnv::de(dados),
+    };
+    cenario.falsos.cadastrar(&identificador, 1, Some(objeto));
+    // A sessão acaba (os downloads esquecem as URLs) depois do `PUT /anexo` e antes do fim do
+    // envio: a URL de leitura dele era da conta que saiu.
+    let downloads = cenario.nucleo.downloads().clone();
+    let falsos = cenario.falsos.clone();
+    cenario.servidor.despachar(move |r| {
+        if r.caminho() == "/api/anexo/existe" {
+            limpar_agora(&downloads);
+        }
+        falsos.responder(r).or_else(|| sincronizacao_vazia(r))
+    });
+    assert!(cenario.enviar(&anexo).await.expect("pronto").ja_existia);
+    assert_eq!(
+        cenario.url_de_leitura(&identificador).await,
+        None,
+        "a URL da sessão que acabou ficou para a próxima"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn o_pendente_que_ja_tem_o_objeto_e_confirmado_sem_subir() {
     let cenario = Cenario::montar().await;
     let dados = b"o objeto chegou, a confirmacao nao";
@@ -222,6 +296,10 @@ async fn o_pendente_que_ja_tem_o_objeto_e_confirmado_sem_subir() {
     assert_eq!(cenario.falsos.envios(), 0, "subiu o que já estava lá");
     assert_eq!(cenario.quantas("POST", "/api/anexo/confirmar"), 1);
     assert_eq!(cenario.falsos.status(&identificador), Some(1));
+    // Confirmado, o objeto está lá: a URL de leitura do `existe` fica para a bolha.
+    let url = cenario.url_de_leitura(&identificador).await.expect("a URL guardada");
+    assert!(url.ends_with(&fim_da_leitura(&identificador)), "{url}");
+    assert_eq!(cenario.quantas("GET", "/api/anexo"), 0);
     // O que falhou (2) com o objeto lá também é confirmado.
     let (caminho, outro) = cenario.arquivo("outra.txt", b"outra");
     let identificador = identificador_de(&caminho);
@@ -304,6 +382,9 @@ async fn a_rede_que_cai_no_meio_recomeca_pela_url_desta_sessao() {
         Some(dados.len() as u64)
     );
     assert_eq!(cenario.falsos.status(&identificador), Some(1));
+    // A URL de leitura do segundo `PUT /anexo` venceria enquanto o arquivo sobe: não fica.
+    assert_eq!(cenario.url_de_leitura(&identificador).await, None);
+    assert_eq!(cenario.quantas("GET", "/api/anexo"), 1);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -389,11 +470,18 @@ async fn o_html_vai_como_octet_stream_e_o_grande_demais_nem_e_lido() {
     let antes = cenario.servidor.recebidas().len();
     let enorme = AnexoLocal {
         caminho: cenario.pasta.path().join("nao-existe.iso"),
-        tamanho: LIMITE_DO_ANEXO + 1,
+        tamanho: TAMANHO_MAXIMO_DO_ANEXO + 1,
         ..pagina
     };
     assert_eq!(cenario.enviar(&enorme).await, Err(ErroAnexo::MuitoGrande));
     assert_eq!(cenario.servidor.recebidas().len(), antes);
+    // Exatamente 1 GiB ainda é anexo: passa do limite e vai ler o arquivo (que não existe).
+    let no_limite = AnexoLocal {
+        tamanho: TAMANHO_MAXIMO_DO_ANEXO,
+        ..enorme
+    };
+    let erro = cenario.enviar(&no_limite).await.expect_err("o arquivo não existe");
+    assert!(matches!(erro, ErroAnexo::Arquivo(_)), "{erro:?}");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

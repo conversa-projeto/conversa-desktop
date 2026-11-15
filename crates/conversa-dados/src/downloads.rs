@@ -152,11 +152,15 @@ impl DownloadsRepositorio {
     /// itens do `GET /anexos`): vale os mesmos 600 s a partir de agora. O identificador inválido
     /// é ignorado.
     pub fn guardar_url(&self, identificador: &str, url: UrlAssinada) {
+        self.guardar_url_pedida_em(identificador, url, self.geracao_das_urls());
+    }
+
+    /// O [`guardar_url`](Self::guardar_url) da URL que veio de um pedido feito na `geracao` (a
+    /// [`geracao_das_urls`](Self::geracao_das_urls) de antes dele): a que chega depois do
+    /// [`limpar`](Self::limpar) (o fim da sessão no meio do envio, 4.2) não fica para a próxima.
+    pub(crate) fn guardar_url_pedida_em(&self, identificador: &str, url: UrlAssinada, geracao: u64) {
         match IdentificadorDeAnexo::validar(identificador) {
-            Ok(identificador) => {
-                let geracao = self.geracao_das_urls();
-                self.guardar_url_validada(identificador, url, geracao);
-            }
+            Ok(identificador) => self.guardar_url_validada(identificador, url, geracao),
             Err(_) => tracing::warn!("URL de anexo com identificador inválido: não guardada (S45)"),
         }
     }
@@ -257,7 +261,9 @@ impl DownloadsRepositorio {
         }
     }
 
-    fn geracao_das_urls(&self) -> u64 {
+    /// Muda a cada [`limpar`](Self::limpar): tomada antes de um pedido que traz URL, diz depois se
+    /// ela ainda é desta sessão.
+    pub(crate) fn geracao_das_urls(&self) -> u64 {
         self.interno.geracao_das_urls.load(Ordering::Relaxed)
     }
 

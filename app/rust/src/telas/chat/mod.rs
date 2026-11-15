@@ -75,10 +75,11 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use conversa_dados::{
-    AnexoLocal, AvisoDeDigitando, EmDia, EnvioMensagens, ErroEnvio, Estado, Eventos, LIMITE_DO_ANEXO, ListaDeMensagens,
+    AnexoLocal, AvisoDeDigitando, EmDia, EnvioMensagens, ErroEnvio, Estado, Eventos, ListaDeMensagens,
     MensagensRepositorio, Nucleo, Observacao, Pagina, PorConversa, PostagemAMostra, ProgressoDosEnvios, RecusaEnvio,
     RespostasLocais, miniatura_do_anexo,
 };
+use conversa_modelo::caminho_de_anexo::TAMANHO_MAXIMO_DO_ANEXO;
 use conversa_modelo::chamada::TipoChamada;
 pub use conversa_modelo::chat::StatusEntrega;
 use conversa_modelo::chat::{
@@ -228,8 +229,8 @@ impl RecusaDosAnexos {
 
 /// Os `escolhidos` (já descritos, na ordem) que entram na faixa depois dos que `ja_estao` nela (K
 /// `adicionarAnexos`, o `semOsBarrados` e o `distinctBy { uri }`; W `inserirArquivos`): fica de
-/// fora o tipo que a pessoa não pode enviar, o que passa de [`LIMITE_DO_ANEXO`] e o arquivo que já
-/// está na faixa (ou que veio duas vezes), pelo caminho.
+/// fora o tipo que a pessoa não pode enviar, o que passa de [`TAMANHO_MAXIMO_DO_ANEXO`] e o
+/// arquivo que já está na faixa (ou que veio duas vezes), pelo caminho.
 pub fn escolher_os_anexos(
     escolhidos: Vec<AnexoLocal>,
     permissoes: &PermissoesDeUso,
@@ -247,7 +248,7 @@ pub fn escolher_os_anexos(
     let mut caminhos: HashSet<PathBuf> = ja_estao.iter().map(|a| a.anexo.caminho.clone()).collect();
     let mut novos = Vec::new();
     for anexo in permitidos {
-        if anexo.tamanho > LIMITE_DO_ANEXO {
+        if anexo.tamanho > TAMANHO_MAXIMO_DO_ANEXO {
             recusa.grande.get_or_insert_with(|| anexo.nome.clone());
         } else if caminhos.insert(anexo.caminho.clone()) {
             novos.push(anexo);
@@ -2021,14 +2022,24 @@ mod testes {
     fn os_escolhidos_entram_na_ordem_sem_repetir_e_sem_o_grande() {
         let foto = escolhido("foto.png", TipoConteudo::Imagem, "image/png", 2_000);
         let contrato = escolhido("contrato.pdf", TipoConteudo::Arquivo, "application/pdf", 9_000);
-        let filme = escolhido("filme.mp4", TipoConteudo::Arquivo, "video/mp4", LIMITE_DO_ANEXO + 1);
+        let filme = escolhido(
+            "filme.mp4",
+            TipoConteudo::Arquivo,
+            "video/mp4",
+            TAMANHO_MAXIMO_DO_ANEXO + 1,
+        );
         let gigante = escolhido(
             "backup.zip",
             TipoConteudo::Arquivo,
             "application/zip",
-            LIMITE_DO_ANEXO + 5,
+            TAMANHO_MAXIMO_DO_ANEXO + 5,
         );
-        let no_limite = escolhido("limite.bin", TipoConteudo::Arquivo, MIME_GENERICO, LIMITE_DO_ANEXO);
+        let no_limite = escolhido(
+            "limite.bin",
+            TipoConteudo::Arquivo,
+            MIME_GENERICO,
+            TAMANHO_MAXIMO_DO_ANEXO,
+        );
         let ja = [AnexoNoCampo {
             anexo: foto.clone(),
             miniatura: None,
@@ -2079,7 +2090,7 @@ mod testes {
                 "filme.mp4",
                 TipoConteudo::Arquivo,
                 "video/mp4",
-                LIMITE_DO_ANEXO + 1,
+                TAMANHO_MAXIMO_DO_ANEXO + 1,
             )],
             &sem_video,
             &[],
