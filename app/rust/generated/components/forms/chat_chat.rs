@@ -60,6 +60,10 @@ pub struct FrmChat {
     pub lblTituloChamadaOutro: Label,
     pub lblParticipantesChamadaOutro: Label,
     pub lblHoraChamadaOutro: Label,
+    pub lytPastasOutro: FlowLayout,
+    pub pnlMarcaOutro1: Panel,
+    pub pnlMarcaOutro2: Panel,
+    pub pnlMarcaOutro3: Panel,
     pub pnlPostagem: Panel,
     pub lytCabecalhoPostagem: Layout,
     pub lytLinhaPostagem: Layout,
@@ -117,6 +121,10 @@ pub struct FrmChat {
     pub lblParticipantesChamadaPropria: Label,
     pub lblHoraChamadaPropria: Label,
     pub lytStatusPropria: Layout,
+    pub lytPastasPropria: FlowLayout,
+    pub pnlMarcaPropria1: Panel,
+    pub pnlMarcaPropria2: Panel,
+    pub pnlMarcaPropria3: Panel,
     pub icoEnviando: Icon,
     pub icoEnviada: Icon,
     pub icoEntregue: Icon,
@@ -228,6 +236,10 @@ pub struct FrmChatComponents {
     pub lblTituloChamadaOutro: Label,
     pub lblParticipantesChamadaOutro: Label,
     pub lblHoraChamadaOutro: Label,
+    pub lytPastasOutro: FlowLayout,
+    pub pnlMarcaOutro1: Panel,
+    pub pnlMarcaOutro2: Panel,
+    pub pnlMarcaOutro3: Panel,
     pub pnlPostagem: Panel,
     pub lytCabecalhoPostagem: Layout,
     pub lytLinhaPostagem: Layout,
@@ -285,6 +297,10 @@ pub struct FrmChatComponents {
     pub lblParticipantesChamadaPropria: Label,
     pub lblHoraChamadaPropria: Label,
     pub lytStatusPropria: Layout,
+    pub lytPastasPropria: FlowLayout,
+    pub pnlMarcaPropria1: Panel,
+    pub pnlMarcaPropria2: Panel,
+    pub pnlMarcaPropria3: Panel,
     pub icoEnviando: Icon,
     pub icoEnviada: Icon,
     pub icoEntregue: Icon,
@@ -404,6 +420,10 @@ impl FrmChat {
             lblTituloChamadaOutro: Label { id: handles::resolve(ui, root, "lblTituloChamadaOutro", "Label", &mut problems) },
             lblParticipantesChamadaOutro: Label { id: handles::resolve(ui, root, "lblParticipantesChamadaOutro", "Label", &mut problems) },
             lblHoraChamadaOutro: Label { id: handles::resolve(ui, root, "lblHoraChamadaOutro", "Label", &mut problems) },
+            lytPastasOutro: FlowLayout { id: handles::resolve(ui, root, "lytPastasOutro", "FlowLayout", &mut problems) },
+            pnlMarcaOutro1: Panel { id: handles::resolve(ui, root, "pnlMarcaOutro1", "Panel", &mut problems) },
+            pnlMarcaOutro2: Panel { id: handles::resolve(ui, root, "pnlMarcaOutro2", "Panel", &mut problems) },
+            pnlMarcaOutro3: Panel { id: handles::resolve(ui, root, "pnlMarcaOutro3", "Panel", &mut problems) },
             pnlPostagem: Panel { id: handles::resolve(ui, root, "pnlPostagem", "Panel", &mut problems) },
             lytCabecalhoPostagem: Layout { id: handles::resolve(ui, root, "lytCabecalhoPostagem", "Layout", &mut problems) },
             lytLinhaPostagem: Layout { id: handles::resolve(ui, root, "lytLinhaPostagem", "Layout", &mut problems) },
@@ -461,6 +481,10 @@ impl FrmChat {
             lblParticipantesChamadaPropria: Label { id: handles::resolve(ui, root, "lblParticipantesChamadaPropria", "Label", &mut problems) },
             lblHoraChamadaPropria: Label { id: handles::resolve(ui, root, "lblHoraChamadaPropria", "Label", &mut problems) },
             lytStatusPropria: Layout { id: handles::resolve(ui, root, "lytStatusPropria", "Layout", &mut problems) },
+            lytPastasPropria: FlowLayout { id: handles::resolve(ui, root, "lytPastasPropria", "FlowLayout", &mut problems) },
+            pnlMarcaPropria1: Panel { id: handles::resolve(ui, root, "pnlMarcaPropria1", "Panel", &mut problems) },
+            pnlMarcaPropria2: Panel { id: handles::resolve(ui, root, "pnlMarcaPropria2", "Panel", &mut problems) },
+            pnlMarcaPropria3: Panel { id: handles::resolve(ui, root, "pnlMarcaPropria3", "Panel", &mut problems) },
             icoEnviando: Icon { id: handles::resolve(ui, root, "icoEnviando", "Icon", &mut problems) },
             icoEnviada: Icon { id: handles::resolve(ui, root, "icoEnviada", "Icon", &mut problems) },
             icoEntregue: Icon { id: handles::resolve(ui, root, "icoEntregue", "Icon", &mut problems) },
@@ -571,6 +595,10 @@ impl FrmChat {
             lblTituloChamadaOutro: instance.lblTituloChamadaOutro,
             lblParticipantesChamadaOutro: instance.lblParticipantesChamadaOutro,
             lblHoraChamadaOutro: instance.lblHoraChamadaOutro,
+            lytPastasOutro: instance.lytPastasOutro,
+            pnlMarcaOutro1: instance.pnlMarcaOutro1,
+            pnlMarcaOutro2: instance.pnlMarcaOutro2,
+            pnlMarcaOutro3: instance.pnlMarcaOutro3,
             pnlPostagem: instance.pnlPostagem,
             lytCabecalhoPostagem: instance.lytCabecalhoPostagem,
             lytLinhaPostagem: instance.lytLinhaPostagem,
@@ -628,6 +656,10 @@ impl FrmChat {
             lblParticipantesChamadaPropria: instance.lblParticipantesChamadaPropria,
             lblHoraChamadaPropria: instance.lblHoraChamadaPropria,
             lytStatusPropria: instance.lytStatusPropria,
+            lytPastasPropria: instance.lytPastasPropria,
+            pnlMarcaPropria1: instance.pnlMarcaPropria1,
+            pnlMarcaPropria2: instance.pnlMarcaPropria2,
+            pnlMarcaPropria3: instance.pnlMarcaPropria3,
             icoEnviando: instance.icoEnviando,
             icoEnviada: instance.icoEnviada,
             icoEntregue: instance.icoEntregue,
@@ -809,6 +841,20 @@ impl FrmChat {
         self.find_float_animation(ui.name(sender)?)
     }
 
+    /// O FlowLayout deste form com o nome (`None` se não há um FlowLayout com ele).
+    pub fn find_flow_layout(&self, name: &str) -> Option<FlowLayout> {
+        match name {
+            "lytPastasOutro" => Some(self.lytPastasOutro),
+            "lytPastasPropria" => Some(self.lytPastasPropria),
+            _ => None,
+        }
+    }
+
+    /// O FlowLayout que disparou o evento (`None` se o `sender` não é um FlowLayout deste form).
+    pub fn sender_as_flow_layout(&self, ui: &Ui, sender: ComponentId) -> Option<FlowLayout> {
+        self.find_flow_layout(ui.name(sender)?)
+    }
+
     /// O Icon deste form com o nome (`None` se não há um Icon com ele).
     pub fn find_icon(&self, name: &str) -> Option<Icon> {
         match name {
@@ -983,6 +1029,9 @@ impl FrmChat {
             "pnlOcultaOutro" => Some(self.pnlOcultaOutro),
             "pnlChamadaOutro" => Some(self.pnlChamadaOutro),
             "pnlIconeChamadaOutro" => Some(self.pnlIconeChamadaOutro),
+            "pnlMarcaOutro1" => Some(self.pnlMarcaOutro1),
+            "pnlMarcaOutro2" => Some(self.pnlMarcaOutro2),
+            "pnlMarcaOutro3" => Some(self.pnlMarcaOutro3),
             "pnlPostagem" => Some(self.pnlPostagem),
             "pnlDivisorPostagem" => Some(self.pnlDivisorPostagem),
             "pnlDivisorRespostas" => Some(self.pnlDivisorRespostas),
@@ -994,6 +1043,9 @@ impl FrmChat {
             "pnlOcultaPropria" => Some(self.pnlOcultaPropria),
             "pnlChamadaPropria" => Some(self.pnlChamadaPropria),
             "pnlIconeChamadaPropria" => Some(self.pnlIconeChamadaPropria),
+            "pnlMarcaPropria1" => Some(self.pnlMarcaPropria1),
+            "pnlMarcaPropria2" => Some(self.pnlMarcaPropria2),
+            "pnlMarcaPropria3" => Some(self.pnlMarcaPropria3),
             "pnlEstadoMensagens" => Some(self.pnlEstadoMensagens),
             "pnlAnteriores" => Some(self.pnlAnteriores),
             "pnlCampo" => Some(self.pnlCampo),

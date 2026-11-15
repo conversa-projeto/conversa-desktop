@@ -715,14 +715,14 @@
 - [ ] **Teste:** criar no desktop aparece no web (pasta compartilhada) 👤 com o servidor de desenvolvimento e uma conta de teste (fica para o responsável). O caminho está testado com os *fakes* (07b143d): o `PUT` com o corpo do web e o WS 67 relendo a lista (`conversa-dados/tests/pastas.rs`, `app/rust/tests/pastas_no_chat.rs`)
 
 ### 3.22 Pasta aberta e marcas nas bolhas (FC-318, MSG-23, MSG-24)
-- [ ] Até 3 bolinhas na cor da pasta nas bolhas
-- [ ] Tela da pasta com `GET /pasta/mensagens` (50 por página, `antes`), "Ver na conversa", "Tirar da pasta" (um ou vários; `DELETE` com corpo JSON), sem "Pedir confirmação" nem "Ocultar" (K `feature/chat` `Pastas.kt`; W `components/ChatDaPasta.vue`)
-- [ ] **Teste:** pôr na pasta no web marca a bolha no desktop (WS 67)
+- [x] Até 3 bolinhas na cor da pasta nas bolhas ✔ 245761c (as marcas no banco, mudadas por pôr, tirar, excluir e o WS 67; na minha atrás do ✓, na de outra pessoa depois da bolha, abrindo a pasta; a cor como `#RRGGBBAA`, contorno da IR-48)
+- [x] Tela da pasta com `GET /pasta/mensagens` (50 por página, `antes`), "Ver na conversa", "Tirar da pasta" (um ou vários; `DELETE` com corpo JSON), sem "Pedir confirmação" nem "Ocultar" (K `feature/chat` `Pastas.kt`; W `components/ChatDaPasta.vue`) ✔ 245761c (o `frmPastaAberta` por cima do chat, aberto pela linha do painel e pela bolinha; Ctrl + clique e a pílula; o menu da mensagem; o Esc; "Ver na conversa" da não carregada fica com a 7.8; `pasta_aberta.rs`, 3 sem janela e as fotos; 14 de 14 provocações pegas)
+- [ ] **Teste:** pôr na pasta no web marca a bolha no desktop (WS 67) 👤 com o servidor de desenvolvimento e o web (fica para o responsável). O caminho está testado com os *fakes* (245761c): o WS 67 `incluir`/`tirar` muda as bolinhas na tela (`app/rust/tests/pasta_aberta.rs`) e as marcas no banco (`conversa-dados/tests/pastas.rs`)
 
 ### 3.23 Sugestões de pasta pela IA (FC-225, CON-18)
-- [ ] Com a IA ligada, "Sugerir pastas"; `POST /pastas/sugerir` (com `ignorar`) e `GET /pastas/sugestao` até sair de "processando" (K `core/data` `ia/SugestoesRepositorio.kt`) ⛔ "IA ligada" vem do FC-419 (Etapa 4): voltar aqui na Etapa 4
-- [ ] ✓ põe na pasta, ✕ ignora (guardado por pessoa e conversa, no banco local: S21, S42); "Aceitar todas"; nada entra sem a pessoa confirmar
-- [ ] **Teste:** com um servidor de IA, sugerir e aceitar ⛔ depende de servidor de IA (a conferir) e do FC-419
+- [x] Com a IA ligada, "Sugerir pastas"; `POST /pastas/sugerir` (com `ignorar`) e `GET /pastas/sugestao` até sair de "processando" (K `core/data` `ia/SugestoesRepositorio.kt`) ✔ 6ace5ae (o "IA ligada" que esperava o FC-419 veio da 4.12, pelo `Nucleo::recursos()`; o `PastasRepositorio::sugerir` consulta a cada 2 s; a seção no pé do painel "Pastas", com o botão apagado durante a análise e o erro em vermelho; fechar o painel larga a análise)
+- [x] ✓ põe na pasta, ✕ ignora (guardado por pessoa e conversa, no banco local: S21, S42); "Aceitar todas"; nada entra sem a pessoa confirmar ✔ 6ace5ae (as ignoradas no `sync_estado`, na chave `sugestoes_ignoradas.<usuário>.<conversa>`, com as últimas 2000, apagadas ao sair da conta; o "Aceitar todas" faz uma chamada por pasta e para na recusa; 3 testes de dados, 3 sem janela e as fotos; 16 de 16 provocações pegas)
+- [ ] **Teste:** com um servidor de IA, sugerir e aceitar 👤 com um servidor de IA de verdade (a conferir no de desenvolvimento; fica para o responsável). O caminho está testado com os *fakes* (6ace5ae): o pedido com as ignoradas, as consultas até ficar pronta, o ✓, o ✕ e o "Aceitar todas" (`conversa-dados/tests/sugestoes_de_pastas.rs`, `app/rust/tests/sugestoes_de_pastas.rs`)
 
 ### 3.24 Fecho da Etapa 3
 - [ ] Fazer o **Teste** pendente da 2.22 (FC-226: "nesta conversa · visto por último" no cabeçalho)
@@ -813,9 +813,9 @@
 - [ ] **Teste:** 👤 um vídeo MP4 e um WebM do web tocam, ou o WebM mostra o aviso (alguém olha e ouve)
 
 ### 4.12 Recursos do servidor (FC-419, GER-08)
-- [ ] `RecursosRepositorio` (K `core/data` `sistema/RecursosRepositorio.kt`; W `composables/useRecursos.ts`): `GET /recursos` → `{transcricao, ia, conhecimento}` uma vez por sessão e ao reconectar (S10); esconde o que o servidor não tem
-- [ ] Voltar à 3.23 (FC-225, sugestões de pasta pela IA) e fazer a parte que esperava este item
-- [ ] **Teste:** sem transcritor no servidor de desenvolvimento, "Transcrever" some e o já transcrito continua aparecendo (depois da 4.13)
+- [x] `RecursosRepositorio` (K `core/data` `sistema/RecursosRepositorio.kt`; W `composables/useRecursos.ts`): `GET /recursos` → `{transcricao, ia, conhecimento}` uma vez por sessão e ao reconectar (S10); esconde o que o servidor não tem ✔ e09bdac (`conversa_dados::RecursosRepositorio`, pelo `Nucleo::recursos()`: lê no começo de cada sessão e a cada reconexão do socket; sem resposta, fica o que já se sabia e tenta de novo a cada 30 s; o fim da sessão esquece. O esconder fica com cada tela, pelo `ia_ligada()` e pelo `recursos()`: as sugestões de pasta agora, o "Transcrever" na 4.13 e o resumo na Etapa 7)
+- [x] Voltar à 3.23 (FC-225, sugestões de pasta pela IA) e fazer a parte que esperava este item ✔ 6ace5ae (a seção das sugestões só aparece com a IA ligada)
+- [ ] **Teste:** sem transcritor no servidor de desenvolvimento, "Transcrever" some e o já transcrito continua aparecendo (depois da 4.13) ⛔ depende da 4.13 (o "Transcrever" ainda não existe); o repositório já tem o teste com o servidor falso (`crates/conversa-dados/tests/recursos.rs`)
 
 ### 4.13 Transcrição (FC-409, ANX-12)
 - [ ] "Transcrever" → `PUT /anexo/transcricao {identificador}`; `GET /anexo/transcricao?identificador=` a cada 3 s → `{status 0..3, texto, erro}` (K `core/data` `anexos/TranscricoesRepositorio.kt` + teste)
@@ -1219,6 +1219,7 @@
 ### 7.8 Ir para a mensagem (FC-505, MSG-06)
 - [ ] Contexto 30/30 (senão 120/120), centralizar e destacar (`scroll_to` da IR-01); erro "Não foi possível localizar esta mensagem no contexto da conversa."
 - [ ] Ligar o `?mensagem=` da 3.13 e do `conversa://` (5.8)
+- [ ] "Ver na conversa" da pasta aberta (3.22) com a mensagem que o chat ainda não carregou: o mesmo salto (até lá, a pasta fecha e o chat fica onde estava; a carregada vai ao meio da lista)
 - [ ] **Teste:** clicar numa citação antiga leva à mensagem destacada
 
 ### 7.9 Encaminhar (FC-506, ENV-08)

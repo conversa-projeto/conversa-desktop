@@ -1,0 +1,363 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmPastaAberta",
+    "width": 640,
+    "height": 540,
+    "fill": "fundo",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Panel",
+        "name": "pnlTopoPasta",
+        "height": 44,
+        "align": "top",
+        "fill": "superficie",
+        "stroke_width": 0,
+        "radius": 0,
+        "padding": [8, 6, 12, 6],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnVoltarAoChat",
+            "text": "Voltar ao chat",
+            "icon": "chevron-left",
+            "icon_size": 16,
+            "hint": "Voltar ao chat (Esc)",
+            "align": "left",
+            "auto_size": true,
+            "font_size": 14,
+            "font_weight": "medium",
+            "style": "voltar_ao_chat",
+            "on_click": "btnVoltarAoChat_click"
+          },
+          {
+            "class": "Panel",
+            "name": "pnlSeparadorTopo",
+            "width": 1,
+            "height": 16,
+            "align": "left",
+            "self_align": "center",
+            "margins": [8, 0, 8, 0],
+            "fill": "divisor",
+            "stroke_width": 0,
+            "radius": 0,
+            "hit_test": false
+          },
+          {
+            "class": "Icon",
+            "name": "icnPastaAberta",
+            "icon": "fluent:folder-fill",
+            "width": 16,
+            "align": "left",
+            "margins": [0, 8, 6, 8],
+            "color": "primaria",
+            "hit_test": false
+          },
+          {
+            "class": "Label",
+            "name": "lblNomePastaAberta",
+            "text": "",
+            "align": "left",
+            "auto_size": true,
+            "v_align": "center",
+            "font_size": 14,
+            "font_weight": "semibold",
+            "trimming": "character",
+            "text_color": "texto_titulo",
+            "hit_test": false
+          },
+          {
+            "class": "Label",
+            "name": "lblContagemPastaAberta",
+            "text": "",
+            "align": "client",
+            "margins": [6, 0, 0, 0],
+            "v_align": "center",
+            "font_size": 12,
+            "trimming": "character",
+            "text_color": "texto_secundario",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlDivisorTopoPasta",
+        "height": 1,
+        "align": "top",
+        "fill": "divisor_lista",
+        "stroke_width": 0,
+        "radius": 0,
+        "hit_test": false
+      },
+      {
+        "class": "Layout",
+        "name": "lytListaPasta",
+        "align": "client",
+        "children": [
+          {
+            "class": "VirtualList",
+            "name": "lstPasta",
+            "align": "client",
+            "item_height": 44,
+            "anchor": "end",
+            "load_more_at": "start",
+            "measure_items": true,
+            "scroll_bar": true,
+            "can_focus": true,
+            "tab_stop": false,
+            "on_bind": "lstPasta_bind",
+            "on_load_previous": "lstPasta_load_previous",
+            "on_resize": "lstPasta_resize",
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlItemPasta",
+                "width": 600,
+                "height": 44,
+                "auto_size": true,
+                "padding": [16, 3, 16, 3],
+                "fill": "transparent",
+                "stroke_width": 0,
+                "radius": 0,
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytDiaPasta",
+                    "height": 40,
+                    "align": "top",
+                    "padding": [0, 8, 0, 8],
+                    "visible": false,
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Panel",
+                        "name": "pnlDiaPasta",
+                        "width": 120,
+                        "height": 24,
+                        "align": "center",
+                        "padding": [12, 0, 12, 0],
+                        "fill": "separador_data",
+                        "stroke_width": 0,
+                        "radius": 12,
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblDiaPasta",
+                            "text": "",
+                            "align": "client",
+                            "h_align": "center",
+                            "v_align": "center",
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlMensagemPasta",
+                    "height": 44,
+                    "align": "top",
+                    "auto_size": true,
+                    "style": "mensagem_da_pasta",
+                    "children": [
+                      {
+                        "class": "Layout",
+                        "name": "lytVaoPasta",
+                        "height": 9,
+                        "align": "top",
+                        "visible": false,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlBolhaOutraPasta",
+                        "width": 240,
+                        "height": 38,
+                        "align": "top",
+                        "self_align": "start",
+                        "auto_size": true,
+                        "padding": [10, 6, 10, 6],
+                        "fill": "bolha_outro",
+                        "stroke_width": 0,
+                        "radius": 8,
+                        "children": [
+                          {
+                            "class": "Markdown",
+                            "name": "mdTextoOutraPasta",
+                            "align": "top",
+                            "auto_size": true,
+                            "padding": [0, 0, 0, 0],
+                            "tab_stop": false,
+                            "selectable": true,
+                            "spans": "mention",
+                            "text_color": "texto_bolha_outro",
+                            "on_link": "mdTextoOutraPasta_link"
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblHoraOutraPasta",
+                            "text": "",
+                            "height": 14,
+                            "align": "top",
+                            "h_align": "trailing",
+                            "v_align": "trailing",
+                            "font_size": 11,
+                            "text_color": "hora_bolha",
+                            "hit_test": false
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlBolhaPropriaPasta",
+                        "width": 240,
+                        "height": 38,
+                        "align": "top",
+                        "self_align": "end",
+                        "auto_size": true,
+                        "padding": [10, 6, 10, 6],
+                        "fill": "bolha_propria",
+                        "stroke_width": 0,
+                        "radius": 8,
+                        "visible": false,
+                        "children": [
+                          {
+                            "class": "Markdown",
+                            "name": "mdTextoPropriaPasta",
+                            "align": "top",
+                            "auto_size": true,
+                            "padding": [0, 0, 0, 0],
+                            "tab_stop": false,
+                            "selectable": true,
+                            "spans": "mention",
+                            "text_color": "texto_bolha_propria",
+                            "on_link": "mdTextoPropriaPasta_link"
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblHoraPropriaPasta",
+                            "text": "",
+                            "height": 14,
+                            "align": "top",
+                            "h_align": "trailing",
+                            "v_align": "trailing",
+                            "font_size": 11,
+                            "text_color": "hora_bolha",
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlEstadoPasta",
+            "align": "contents",
+            "fill": "transparent",
+            "stroke_width": 0,
+            "radius": 0,
+            "visible": false
+          },
+          {
+            "class": "Layout",
+            "name": "lytSelecaoPasta",
+            "align": "contents",
+            "padding": [0, 8, 0, 0],
+            "visible": false,
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlSelecaoPasta",
+                "width": 250,
+                "height": 32,
+                "align": "top",
+                "self_align": "center",
+                "padding": [14, 0, 4, 0],
+                "style": "pilula_da_selecao",
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnLimparSelecao",
+                    "text": "",
+                    "icon": "close",
+                    "icon_size": 14,
+                    "hint": "Limpar seleção (Esc)",
+                    "width": 24,
+                    "height": 24,
+                    "align": "right",
+                    "self_align": "center",
+                    "margins": [2, 0, 0, 0],
+                    "style": "acao_do_chat",
+                    "on_click": "btnLimparSelecao_click"
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnTirarSelecionadas",
+                    "text": "Tirar da pasta",
+                    "height": 24,
+                    "align": "right",
+                    "self_align": "center",
+                    "auto_size": true,
+                    "font_size": 12,
+                    "font_weight": "medium",
+                    "style": "tirar_da_pasta",
+                    "on_click": "btnTirarSelecionadas_click"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblSelecionadas",
+                    "text": "",
+                    "align": "client",
+                    "v_align": "center",
+                    "font_size": 12,
+                    "font_weight": "semibold",
+                    "trimming": "character",
+                    "text_color": "texto_titulo",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "PopupMenu",
+        "name": "pmnMensagemPasta",
+        "on_popup": "pmnMensagemPasta_popup",
+        "children": [
+          {
+            "class": "MenuItem",
+            "name": "mniVerNaConversa",
+            "text": "Ver na conversa",
+            "on_click": "mniVerNaConversa_click"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniSelecionar",
+            "text": "Selecionar",
+            "on_click": "mniSelecionar_click"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniTirarDaPasta",
+            "text": "Tirar da pasta",
+            "on_click": "mniTirarDaPasta_click"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -236,6 +236,57 @@
       "radius": 8,
       "shadow": "none"
     },
+    "Panel.linha_pasta_aberta": {
+      "fill": "item_pressionado",
+      "border": ["transparent", 0],
+      "radius": 6,
+      "shadow": "none",
+      "focused": { "border": ["primaria", 2] }
+    },
+    "Panel.marca_pasta": {
+      "fill": "primaria",
+      "border": ["transparent", 0],
+      "radius": 6,
+      "shadow": "none"
+    },
+    "Panel.mensagem_da_pasta": {
+      "fill": "transparent",
+      "border": ["transparent", 0],
+      "radius": 8,
+      "shadow": "none"
+    },
+    "Panel.mensagem_da_pasta_selecionada": {
+      "fill": "primaria/25",
+      "border": ["primaria/60", 1],
+      "radius": 8,
+      "shadow": "none"
+    },
+    "Panel.pilula_da_selecao": {
+      "fill": "superficie",
+      "border": ["divisor", 1],
+      "radius": 16,
+      "shadow": "lg"
+    },
+    "Button.voltar_ao_chat": {
+      "fill": "transparent",
+      "text": "primaria",
+      "border": ["transparent", 0],
+      "radius": 15,
+      "shadow": "none",
+      "padding": [8, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
+    },
+    "Button.tirar_da_pasta": {
+      "fill": "transparent",
+      "text": "erro",
+      "border": ["transparent", 0],
+      "radius": 12,
+      "shadow": "none",
+      "padding": [8, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
+    },
     "Button.item_menu": {
       "fill": "transparent",
       "text": "texto_primario",
@@ -264,6 +315,52 @@
       "hover": { "fill": "item_pressionado" },
       "pressed": { "fill": "item_pressionado" },
       "focused": { "border": ["primaria", 2] }
+    },
+    "Button.sugerir_pastas": {
+      "fill": "transparent",
+      "text": "texto_primario",
+      "border": ["divisor", 1],
+      "radius": 6,
+      "shadow": "none",
+      "padding": [8, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
+    },
+    "Panel.sugestao_pasta": {
+      "fill": "campo_entrada",
+      "border": ["transparent", 0],
+      "radius": 6,
+      "shadow": "none"
+    },
+    "Button.aceitar_sugestao": {
+      "fill": "transparent",
+      "text": "online",
+      "border": ["transparent", 0],
+      "radius": 4,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
+    },
+    "Button.ignorar_sugestao": {
+      "fill": "transparent",
+      "text": "texto_secundario",
+      "border": ["transparent", 0],
+      "radius": 4,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
+    },
+    "Button.aceitar_todas": {
+      "fill": "primaria",
+      "text": "sobre_primaria",
+      "border": ["transparent", 0],
+      "radius": 6,
+      "shadow": "none",
+      "padding": [8, 0],
+      "hover": { "fill": "primaria/85" },
+      "pressed": { "fill": "primaria/70" }
     }
   }
 }

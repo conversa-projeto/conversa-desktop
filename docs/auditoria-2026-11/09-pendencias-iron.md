@@ -80,6 +80,7 @@
 | IR-45 🆕 | O emoji com o seletor de variação 16 (U+FE0F) sai na forma de texto (preto) no Direct2D: a troca de fonte do DirectWrite não olha o FE0F, e o ❤️ (U+2764 + FE0F) vem da fonte de símbolos | P3 | `aylis-d2d` (a troca de fonte do `IDWriteTextLayout`, a do sistema) | — (contorno pronto na 3.20) | o texto da bolha só de emojis na família "Segoe UI Emoji" (os `lblEmoji*` do `chat.json`); no texto das outras bolhas, o ❤️ ainda sai preto (registro `2026-11-13-42`) |
 | IR-46 🆕 | Um evento do mesmo form disparado dentro do handler de um evento-pergunta (o `on_exit` que o `set_focus`, ou esconder o campo com o foco, dispara dentro do `on_key_down`) espera o handler e toma o lugar da pergunta: a resposta dele (`handled`) se perde, e a tecla segue (o Esc chega ao `cancel_button`) | P2 | `aylis-core` (`instances.rs`, o `with_form` ocupado chama o `defer_question` sem conferir se a pergunta é a do evento) | — (contorno pronto na 3.21) | o `on_key_down` do campo da pasta nova responde e deixa o resto para depois do handler (`ui.poster().post`, o `terminar_a_criacao`; registro `2026-11-14-01`) |
 | IR-47 🆕 | O `Popover` fechado volta a aparecer no próximo layout: o `close` (e o `hide` do clique fora e do Esc) só esconde, o `follow` continua, e o `place_followers` põe nele o `visible` do alvo | P2 | `aylis-controls-base` (`popover.rs`, o `close`/`hide`), `aylis-core` (`layout.rs`, o `place_followers`) | — (contorno pronto na 3.21) | o menu fechado volta para dentro do form, escondido (`guardar_o_menu` do painel das pastas; registro `2026-11-14-01`) |
+| IR-48 🆕 | A cor gravada em tempo de execução (`set_fill`, `set_color`…) recusa o hex com opacidade (`#ef4444/80`), que o tema e o JSON do form aceitam: o `set_prop` só resolve pelo tema o que é nome (`nome`, `nome/NN`), e o hex vai ao `Color::from_hex`, que não conhece o `/NN` | P3 | `aylis-core` (`ui.rs`, o `set_prop` das cores; `palette.rs`, o `is_named`) | — (contorno pronto na 3.22) | a cor da bolinha da pasta sai do código como `#RRGGBBAA` (`cor_da_marca`; registro `2026-11-14-02`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -326,6 +327,13 @@ Achado na 3.21 (registro `2026-11-14-01`), no menu da pasta: depois do "Renomear
 - **Contorno:** o menu fechado volta para dentro do form, escondido (`guardar_o_menu`, no fechar e no `on_close`); fora da raiz, o `place_followers` não o vê.
 - **Pronto quando:** o `close`/`hide` do `Popover` desliga o `follow` (ou o `place_followers` só mexe na posição dos que estão à mostra). Com o teste: abrir, fechar, refazer o layout, e o `is_open` continua falso. O app tira o `guardar_o_menu`.
 
+### IR-48 · P3 · A cor em tempo de execução não aceita o `#hex/NN` 🆕 (TODO 3.22, 2026-11-14)
+Achado na 3.22 (registro `2026-11-14-02`), no teste das bolinhas das pastas: a bolinha da pasta vermelha não mudava de cor, e o registro dizia "cor inválida: '#ef4444/80'".
+- O `palette::resolve_in` aceita o hex com a opacidade (`#2563EB/15`), e o tema e o JSON do form passam por ele.
+- O `Ui::set_prop` de uma propriedade de cor só passa pelo tema o que o `is_named` diz que é nome (não começa com `#`). O hex segue como texto e chega ao `Color::from_str`, que só conhece `#RGB`, `#RRGGBB` e `#RRGGBBAA`.
+- **Contorno:** a cor da bolinha sai do código já com o alfa (`#RRGGBBAA`, o `cor_da_marca` do `telas::chat::marcas`). A da principal do tema continua com o nome (`primaria/70`), que acompanha o modo escuro.
+- **Pronto quando:** o `set_prop` de cor resolve também o `#hex/NN` (pelo `resolve_color`, sem guardar nome). Com o teste: `set_fill("#ef4444/80")` dá o vermelho com o alfa 204. O app pode voltar ao `#hex/NN`.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -338,4 +346,4 @@ Achado na 3.21 (registro `2026-11-14-01`), no menu da pasta: depois do "Renomear
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
-9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43, IR-44, IR-45, IR-46, IR-47.
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43, IR-44, IR-45, IR-46, IR-47, IR-48.

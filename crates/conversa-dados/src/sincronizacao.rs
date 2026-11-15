@@ -16,8 +16,9 @@
 //! O WS 2 não traz a conversa e pode chegar repetido: é só um gatilho, com *debounce*. O WS 60 vai
 //! direto à presença (2.15), com a conexão em que chegou (o meu diz que o login dela entrou, e a
 //! minha presença vai pelo 63, 2.16), e o socket que cai esquece o meu estado. O 4 e o 5 (quem
-//! digita e quem grava) vão à presença, com a expiração (3.17). As pastas abertas
-//! (o 67 e o `recarregarAbertas` do Kotlin) e as enquetes (o 62) entram com a Etapa 7.
+//! digita e quem grava) vão à presença, com a expiração (3.17). O 67 vai às pastas (3.21 e 3.22:
+//! a lista da conversa e as marcas das mensagens; a pasta aberta relê sozinha). As enquetes (o 62)
+//! entram com a Etapa 7.
 
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -167,7 +168,7 @@ impl SyncManager {
                 ),
                 contatos: ContatosRepositorio::new(api.clone(), Arc::clone(&banco), Arc::clone(&usuario)),
                 atividades: AtividadesRepositorio::new(api.clone()),
-                pastas: PastasRepositorio::new(api.clone()),
+                pastas: PastasRepositorio::new(api.clone(), Arc::clone(&banco)),
                 rt,
                 api,
                 tempo_real,
@@ -695,12 +696,20 @@ impl SyncManager {
                 conversa_id,
                 usuario_id,
             } => self.interno.presenca.marcar(true, conversa_id, usuario_id),
-            // 67: mexeram numa pasta da conversa (3.21). Relê a lista inteira, sem aplicar o que o
-            // aviso diz (S32); as marcas das bolhas são da 3.22.
-            EventoSocket::PastasAtualizadas { conversa_id, .. } => {
-                self.interno
-                    .rt
-                    .spawn(async move { sync.interno.pastas.ao_aviso(conversa_id).await });
+            // 67: mexeram numa pasta da conversa (3.21, 3.22). Relê a lista da conversa lida, e o
+            // `incluir`/`tirar` muda as marcas das mensagens (`crate::pastas`, a S32).
+            EventoSocket::PastasAtualizadas {
+                conversa_id,
+                pasta_id,
+                mensagens,
+                acao,
+            } => {
+                self.interno.rt.spawn(async move {
+                    sync.interno
+                        .pastas
+                        .ao_aviso(conversa_id, pasta_id, &mensagens, acao)
+                        .await;
+                });
             }
             // 62 (enquetes) entra com a Etapa 7; os de chamada, com a Etapa 6.
             _ => {}

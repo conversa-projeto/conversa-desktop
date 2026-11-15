@@ -67,6 +67,37 @@ pub fn nome_para_enviar(nome: &str) -> Option<String> {
     (!nome.is_empty()).then(|| nome.to_owned())
 }
 
+/// O `GET /pasta/mensagens` traz até 50 por vez: menos que isso, a pasta chegou ao começo.
+pub const MENSAGENS_POR_PAGINA_DA_PASTA: usize = 50;
+
+/// Pôr e tirar levam até 500 ids por pedido (o servidor recusa mais): o resto vai em outro.
+pub const LIMITE_MENSAGENS_POR_VEZ: usize = 500;
+
+/// A bolha mostra até 3 bolinhas (W `pastasDaMensagem`, o `slice(0, 3)`).
+pub const MARCAS_NA_BOLHA: usize = 3;
+
+/// As pastas de uma mensagem depois de pôr (`incluir`) ou tirar a `pasta_id`: em ordem, sem
+/// repetir (W `marcarNasBolhas`; K `pastasDepois`). Tirar a que não estava não muda nada.
+pub fn pastas_depois(atuais: &[i64], pasta_id: i64, incluir: bool) -> Vec<i64> {
+    let mut pastas: Vec<i64> = atuais.iter().copied().filter(|&p| p != pasta_id).collect();
+    if incluir {
+        pastas.push(pasta_id);
+    }
+    pastas.sort_unstable();
+    pastas.dedup();
+    pastas
+}
+
+/// As pastas que a bolha marca: as da mensagem (`ids`) que estão na lista da conversa, na ordem da
+/// mensagem, até [`MARCAS_NA_BOLHA`]. A que não está na lista (excluída, ou que deixou de ser
+/// compartilhada) não aparece.
+pub fn marcas_da_mensagem<'a>(ids: &[i64], pastas: &'a [Pasta]) -> Vec<&'a Pasta> {
+    ids.iter()
+        .filter_map(|id| pastas.iter().find(|p| p.id == *id))
+        .take(MARCAS_NA_BOLHA)
+        .collect()
+}
+
 /// Uma mensagem que a IA sugere pôr numa pasta; `texto` é a prévia que foi para a IA.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SugestaoPasta {
@@ -95,9 +126,51 @@ pub struct SugestoesPastas {
     pub erro: String,
 }
 
+/// A análise em andamento é consultada a cada 2 s (`GET /pastas/sugestao`; W e K
+/// `INTERVALO_CONSULTA_SUGESTOES_MS`).
+pub const INTERVALO_CONSULTA_SUGESTOES: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// As sugestões ignoradas que o app guarda por pessoa e conversa: as últimas 2000, o máximo do
+/// `ignorar` do `POST /pastas/sugerir` (doc 01 §10.17.1; W `LIMITE_IGNORADAS`; K
+/// `LIMITE_SUGESTOES_IGNORADAS`).
+pub const LIMITE_SUGESTOES_IGNORADAS: usize = 2000;
+
+/// Junta as ignoradas `agora` às de `antes`, sem repetir (a que já estava fica no lugar dela),
+/// ficando com as últimas [`LIMITE_SUGESTOES_IGNORADAS`] (W `guardarIgnoradas`; K
+/// `juntarIgnoradas`).
+pub fn juntar_ignoradas(antes: &[i64], agora: &[i64]) -> Vec<i64> {
+    let mut vistas = std::collections::HashSet::new();
+    let juntas: Vec<i64> = antes
+        .iter()
+        .chain(agora)
+        .copied()
+        .filter(|id| vistas.insert(*id))
+        .collect();
+    let sobra = juntas.len().saturating_sub(LIMITE_SUGESTOES_IGNORADAS);
+    juntas[sobra..].to_vec()
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn as_ignoradas_se_juntam_sem_repetir_e_ficam_as_ultimas_2000() {
+        assert_eq!(
+            juntar_ignoradas(&[3, 1], &[5, 1, 5]),
+            [3, 1, 5],
+            "sem repetir, na ordem"
+        );
+        assert_eq!(juntar_ignoradas(&[], &[9]), [9]);
+        assert_eq!(juntar_ignoradas(&[4], &[]), [4]);
+        let antes: Vec<i64> = (1..=2000).collect();
+        let juntas = juntar_ignoradas(&antes, &[2001, 2002]);
+        assert_eq!(juntas.len(), LIMITE_SUGESTOES_IGNORADAS);
+        assert_eq!(juntas.first(), Some(&3), "as mais antigas saem");
+        assert_eq!(juntas.last(), Some(&2002));
+        let de_novo = juntar_ignoradas(&antes, &[1]);
+        assert_eq!(de_novo, antes, "a que já estava não volta ao fim nem tira outra");
+    }
 
     fn pasta(id: i64, nome: &str, cor: &str) -> Pasta {
         Pasta {
@@ -148,5 +221,35 @@ mod testes {
         assert_eq!(nome_para_enviar("  Contratos 2026 "), Some("Contratos 2026".into()));
         assert_eq!(nome_para_enviar("   "), None);
         assert_eq!(nome_para_enviar(""), None);
+    }
+
+    #[test]
+    fn por_e_tirar_deixam_as_pastas_em_ordem_sem_repetir() {
+        assert_eq!(pastas_depois(&[2, 9], 5, true), [2, 5, 9]);
+        assert_eq!(pastas_depois(&[2, 5, 9], 5, true), [2, 5, 9], "já estava");
+        assert_eq!(pastas_depois(&[2, 5, 9], 5, false), [2, 9]);
+        assert_eq!(pastas_depois(&[2, 9], 5, false), [2, 9], "não estava");
+        assert_eq!(pastas_depois(&[], 5, true), [5]);
+        assert_eq!(pastas_depois(&[5], 5, false), Vec::<i64>::new());
+    }
+
+    #[test]
+    fn a_bolha_marca_ate_tres_das_pastas_que_estao_na_lista() {
+        let lista = [
+            pasta(1, "a", ""),
+            pasta(2, "b", ""),
+            pasta(3, "c", ""),
+            pasta(4, "d", ""),
+        ];
+        let ids = |marcas: Vec<&Pasta>| marcas.iter().map(|p| p.id).collect::<Vec<_>>();
+        assert_eq!(ids(marcas_da_mensagem(&[3, 1], &lista)), [3, 1], "na ordem da mensagem");
+        assert_eq!(ids(marcas_da_mensagem(&[1, 2, 3, 4], &lista)), [1, 2, 3]);
+        assert_eq!(
+            ids(marcas_da_mensagem(&[7, 2, 8], &lista)),
+            [2],
+            "a que sumiu não aparece"
+        );
+        assert!(marcas_da_mensagem(&[], &lista).is_empty());
+        assert_eq!(ids(marcas_da_mensagem(&[1, 9, 2, 3, 4], &lista)), [1, 2, 3]);
     }
 }

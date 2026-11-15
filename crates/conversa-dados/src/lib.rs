@@ -28,6 +28,7 @@ mod pastas;
 mod permissoes;
 mod presenca;
 mod recarga;
+mod recursos;
 mod servidor;
 mod sessao;
 mod sincronizacao;
@@ -51,10 +52,11 @@ pub use mensagens::{
     RECENTES, RespostasLocais,
 };
 pub use nucleo::{ConfigDoNucleo, ErroDoNucleo, Nucleo};
-pub use pastas::{PastasPorConversa, PastasRepositorio};
+pub use pastas::{PastasPorConversa, PastasRepositorio, chave_das_ignoradas};
 pub use permissoes::PermissoesRepositorio;
 pub use presenca::{PorConversa, PresencaRepositorio};
 pub use recarga::ConfigDaRecarga;
+pub use recursos::{ConfigDosRecursos, RecursosRepositorio};
 pub use servidor::{ServidorRepositorio, TrocaDeServidor};
 pub use sessao::{MotivoDoFim, SessaoRepositorio};
 pub use sincronizacao::{CURSOR_MENSAGENS, ConfigSincronizacao, RespostaDePostagem, SyncManager};

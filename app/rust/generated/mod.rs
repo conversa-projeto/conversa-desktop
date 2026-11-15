@@ -46,6 +46,9 @@ pub mod pastas_pastas;
 #[path = "../src/forms/chat/chat.rs"]
 pub mod chat_chat;
 
+#[path = "../src/forms/pasta_aberta/pasta_aberta.rs"]
+pub mod pasta_aberta_pasta_aberta;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -390,6 +393,18 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmPastas::edtNovaPasta_exit),
     );
     ui.register_handler(
+        "frmPastas.btnSugerirPastas_click",
+        aylis::prelude::instances::form_handler(FrmPastas::btnSugerirPastas_click),
+    );
+    ui.register_handler(
+        "frmPastas.lstSugestoes_bind",
+        aylis::prelude::instances::form_handler(FrmPastas::lstSugestoes_bind),
+    );
+    ui.register_handler(
+        "frmPastas.btnAceitarTodas_click",
+        aylis::prelude::instances::form_handler(FrmPastas::btnAceitarTodas_click),
+    );
+    ui.register_handler(
         "frmPastas.lstPastas_bind",
         aylis::prelude::instances::form_handler(FrmPastas::lstPastas_bind),
     );
@@ -469,5 +484,58 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmChat.btnEnviar_click",
         aylis::prelude::instances::form_handler(FrmChat::btnEnviar_click),
+    );
+    ui.register_form_class("frmPastaAberta", FrmPastaAberta::bind);
+    ui.register_handler(
+        "frmPastaAberta.form_key_down",
+        aylis::prelude::instances::form_handler(FrmPastaAberta::form_key_down),
+    );
+    ui.register_handler(
+        "frmPastaAberta.btnVoltarAoChat_click",
+        aylis::prelude::instances::form_handler(FrmPastaAberta::btnVoltarAoChat_click),
+    );
+    ui.register_handler(
+        "frmPastaAberta.lstPasta_bind",
+        aylis::prelude::instances::form_handler(FrmPastaAberta::lstPasta_bind),
+    );
+    ui.register_handler(
+        "frmPastaAberta.lstPasta_load_previous",
+        aylis::prelude::instances::form_handler(FrmPastaAberta::lstPasta_load_previous),
+    );
+    ui.register_handler(
+        "frmPastaAberta.lstPasta_resize",
+        aylis::prelude::instances::form_handler(FrmPastaAberta::lstPasta_resize),
+    );
+    ui.register_handler(
+        "frmPastaAberta.mdTextoOutraPasta_link",
+        aylis::prelude::instances::form_handler(FrmPastaAberta::mdTextoOutraPasta_link),
+    );
+    ui.register_handler(
+        "frmPastaAberta.mdTextoPropriaPasta_link",
+        aylis::prelude::instances::form_handler(FrmPastaAberta::mdTextoPropriaPasta_link),
+    );
+    ui.register_handler(
+        "frmPastaAberta.btnLimparSelecao_click",
+        aylis::prelude::instances::form_handler(FrmPastaAberta::btnLimparSelecao_click),
+    );
+    ui.register_handler(
+        "frmPastaAberta.btnTirarSelecionadas_click",
+        aylis::prelude::instances::form_handler(FrmPastaAberta::btnTirarSelecionadas_click),
+    );
+    ui.register_handler(
+        "frmPastaAberta.pmnMensagemPasta_popup",
+        aylis::prelude::instances::form_handler(FrmPastaAberta::pmnMensagemPasta_popup),
+    );
+    ui.register_handler(
+        "frmPastaAberta.mniVerNaConversa_click",
+        aylis::prelude::instances::form_handler(FrmPastaAberta::mniVerNaConversa_click),
+    );
+    ui.register_handler(
+        "frmPastaAberta.mniSelecionar_click",
+        aylis::prelude::instances::form_handler(FrmPastaAberta::mniSelecionar_click),
+    );
+    ui.register_handler(
+        "frmPastaAberta.mniTirarDaPasta_click",
+        aylis::prelude::instances::form_handler(FrmPastaAberta::mniTirarDaPasta_click),
     );
 }

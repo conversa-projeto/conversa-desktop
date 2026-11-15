@@ -11,7 +11,7 @@
         "class": "Panel",
         "name": "pnlDivisorPainel",
         "width": 1,
-        "align": "left",
+        "align": "most_left",
         "fill": "divisor_lista",
         "stroke_width": 0,
         "radius": 0
@@ -97,6 +97,201 @@
         "text_color": "texto_secundario",
         "visible": false,
         "hit_test": false
+      },
+      {
+        "class": "Panel",
+        "name": "pnlSugestoes",
+        "height": 72,
+        "align": "bottom",
+        "auto_size": true,
+        "fill": "transparent",
+        "stroke_width": 0,
+        "radius": 0,
+        "padding": [8, 0, 8, 10],
+        "visible": false,
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlDivisorSugestoes",
+            "height": 1,
+            "align": "top",
+            "fill": "divisor",
+            "stroke_width": 0,
+            "radius": 0,
+            "hit_test": false
+          },
+          {
+            "class": "Label",
+            "name": "lblTituloSugestoes",
+            "text": "Sugestões da IA",
+            "height": 28,
+            "align": "top",
+            "v_align": "center",
+            "margins": [4, 2, 4, 0],
+            "font_size": 11,
+            "bold": true,
+            "text_case": "upper",
+            "letter_spacing": 0.5,
+            "trimming": "character",
+            "text_color": "texto_secundario",
+            "hit_test": false
+          },
+          {
+            "class": "Button",
+            "name": "btnSugerirPastas",
+            "text": "Sugerir pastas",
+            "icon": "fluent:sparkle",
+            "icon_size": 14,
+            "hint": "A IA olha as mensagens recentes que ainda não estão em pasta e sugere a pasta de cada uma pelo assunto",
+            "height": 28,
+            "align": "top",
+            "font_size": 12,
+            "font_weight": "medium",
+            "style": "sugerir_pastas",
+            "on_click": "btnSugerirPastas_click"
+          },
+          {
+            "class": "Label",
+            "name": "lblStatusSugestoes",
+            "text": "",
+            "align": "top",
+            "auto_size": true,
+            "wrap": true,
+            "margins": [4, 6, 4, 0],
+            "font_size": 11,
+            "line_height": 1.4,
+            "text_color": "texto_secundario",
+            "visible": false,
+            "hit_test": false
+          },
+          {
+            "class": "VirtualList",
+            "name": "lstSugestoes",
+            "height": 84,
+            "align": "top",
+            "margins": [0, 6, 0, 0],
+            "item_height": 84,
+            "measure_items": true,
+            "scroll_bar": true,
+            "visible": false,
+            "on_bind": "lstSugestoes_bind",
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlLinhaSugestao",
+                "width": 188,
+                "height": 84,
+                "auto_size": true,
+                "fill": "transparent",
+                "stroke_width": 0,
+                "radius": 0,
+                "padding": [0, 0, 0, 4],
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlSugestao",
+                    "height": 80,
+                    "align": "top",
+                    "auto_size": true,
+                    "style": "sugestao_pasta",
+                    "padding": [6, 6, 6, 6],
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblAutorSugestao",
+                        "text": "",
+                        "height": 16,
+                        "align": "top",
+                        "font_size": 12,
+                        "bold": true,
+                        "trimming": "character",
+                        "text_color": "texto_titulo",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblTextoSugestao",
+                        "text": "",
+                        "align": "top",
+                        "auto_size": true,
+                        "wrap": true,
+                        "font_size": 12,
+                        "line_height": 1.35,
+                        "text_color": "texto_primario"
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytAcoesSugestao",
+                        "height": 24,
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "children": [
+                          {
+                            "class": "Icon",
+                            "name": "icnPastaSugestao",
+                            "icon": "fluent:folder-fill",
+                            "width": 14,
+                            "align": "left",
+                            "margins": [0, 5, 6, 5],
+                            "color": "primaria",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Button",
+                            "name": "btnIgnorarSugestao",
+                            "text": "",
+                            "icon": "material:close",
+                            "icon_size": 16,
+                            "hint": "Ignorar",
+                            "width": 24,
+                            "align": "right",
+                            "style": "ignorar_sugestao"
+                          },
+                          {
+                            "class": "Button",
+                            "name": "btnAceitarSugestao",
+                            "text": "",
+                            "icon": "material:check",
+                            "icon_size": 16,
+                            "width": 24,
+                            "align": "right",
+                            "margins": [0, 0, 2, 0],
+                            "style": "aceitar_sugestao"
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblPastaSugestao",
+                            "text": "",
+                            "align": "client",
+                            "v_align": "center",
+                            "font_size": 12,
+                            "font_weight": "medium",
+                            "trimming": "character",
+                            "text_color": "texto_titulo",
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "Button",
+            "name": "btnAceitarTodas",
+            "text": "",
+            "height": 28,
+            "align": "top",
+            "margins": [0, 6, 0, 0],
+            "font_size": 12,
+            "font_weight": "medium",
+            "style": "aceitar_todas",
+            "visible": false,
+            "on_click": "btnAceitarTodas_click"
+          }
+        ]
       },
       {
         "class": "Panel",

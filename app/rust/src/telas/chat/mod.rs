@@ -60,6 +60,7 @@
 //! O que mexe nos componentes do form está no [`ligacao`].
 
 pub mod ligacao;
+pub mod marcas;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError};

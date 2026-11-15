@@ -29,6 +29,7 @@ pub mod dados_do_grupo;
 mod estado;
 pub mod exemplo;
 pub mod login;
+pub mod pasta_aberta;
 pub mod pastas;
 mod ponte;
 pub mod principal;

@@ -672,6 +672,48 @@
                     ]
                   },
                   {
+                    "class": "FlowLayout",
+                    "name": "lytPastasOutro",
+                    "width": 40,
+                    "height": 14,
+                    "align": "top",
+                    "self_align": "start",
+                    "margins": [0, -18, 0, 4],
+                    "padding": [0, 2, 0, 2],
+                    "gap": 2,
+                    "line_gap": 0,
+                    "h_align": "leading",
+                    "v_align": "center",
+                    "visible": false,
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Panel",
+                        "name": "pnlMarcaOutro1",
+                        "width": 10,
+                        "height": 10,
+                        "style": "marca_pasta",
+                        "cursor": "pointer"
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlMarcaOutro2",
+                        "width": 10,
+                        "height": 10,
+                        "style": "marca_pasta",
+                        "cursor": "pointer"
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlMarcaOutro3",
+                        "width": 10,
+                        "height": 10,
+                        "style": "marca_pasta",
+                        "cursor": "pointer"
+                      }
+                    ]
+                  },
+                  {
                     "class": "Panel",
                     "name": "pnlPostagem",
                     "width": 600,
@@ -1340,6 +1382,44 @@
                         "margins": [4, 0, 0, 0],
                         "hit_test": false,
                         "children": [
+                          {
+                            "class": "FlowLayout",
+                            "name": "lytPastasPropria",
+                            "width": 28,
+                            "height": 14,
+                            "align": "bottom",
+                            "margins": [-7, -18, -7, 4],
+                            "padding": [0, 1, 0, 1],
+                            "gap": -4,
+                            "line_gap": 0,
+                            "h_align": "center",
+                            "v_align": "center",
+                            "visible": false,
+                            "hit_test": false,
+                            "children": [
+                              {
+                                "class": "Panel",
+                                "name": "pnlMarcaPropria1",
+                                "width": 12,
+                                "height": 12,
+                                "style": "marca_pasta"
+                              },
+                              {
+                                "class": "Panel",
+                                "name": "pnlMarcaPropria2",
+                                "width": 12,
+                                "height": 12,
+                                "style": "marca_pasta"
+                              },
+                              {
+                                "class": "Panel",
+                                "name": "pnlMarcaPropria3",
+                                "width": 12,
+                                "height": 12,
+                                "style": "marca_pasta"
+                              }
+                            ]
+                          },
                           {
                             "class": "Icon",
                             "name": "icoEnviando",

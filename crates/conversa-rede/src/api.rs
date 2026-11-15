@@ -336,6 +336,60 @@ impl ConversaApi {
         self.json(Rota::Autenticada, Ok(requisicao)).await
     }
 
+    /// `GET /pasta/mensagens?id=&antes=` (§10.17): até 50, da mais antiga para a mais nova, pela
+    /// data da mensagem; `antes` é a mais antiga já carregada (0: as mais recentes). Traz as
+    /// ocultas, com o conteúdo (a tela esconde como no chat), e **não** marca recebida. A pasta que
+    /// não enxergo, 404.
+    pub async fn mensagens_da_pasta(&self, pasta_id: i64, antes: i64) -> Result<Vec<MensagemDto>, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "pasta/mensagens")
+            .consulta("id", pasta_id)
+            .consulta("antes", antes);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
+    /// `PUT /pasta/mensagens` (§10.17): põe de 1 a 500 mensagens da conversa da pasta (a de outra
+    /// conversa, 400, e nada entra). O WS 67 `incluir` sai.
+    pub async fn por_na_pasta(
+        &self,
+        corpo: &crate::dto::MensagensDaPastaRequisicao,
+    ) -> Result<crate::dto::PorNaPastaDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::PUT, "pasta/mensagens").json(corpo);
+        self.json(Rota::Autenticada, requisicao).await
+    }
+
+    /// `DELETE /pasta/mensagens` com **corpo JSON** (§10.17, S33; o `reqwest` manda corpo no
+    /// `DELETE`): tira de 1 a 500 mensagens, só as que estavam. O WS 67 `tirar` sai.
+    pub async fn tirar_da_pasta(
+        &self,
+        corpo: &crate::dto::MensagensDaPastaRequisicao,
+    ) -> Result<crate::dto::TirarDaPastaDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::DELETE, "pasta/mensagens").json(corpo);
+        self.json(Rota::Autenticada, requisicao).await
+    }
+
+    /// `POST /pastas/sugerir` (§10.17.1; linha 123 do §4): a IA olha as mensagens recentes que
+    /// ainda não estão em pasta, menos as `ignorar` (até 2000; nunca `null`), e sugere a pasta de
+    /// cada uma. Roda em segundo plano no servidor (na memória, 30 min): a resposta pode vir
+    /// `processando` (consultar pelo `id`) ou já `concluido` (nada a analisar); o pedido igual em
+    /// andamento volta o mesmo `id`. **Não** põe nada na pasta. A IA desligada, 400; sem pasta que
+    /// eu enxergue na conversa, 400 "Crie uma pasta antes de pedir sugestões."; quem não é membro,
+    /// 403. Nenhum WebSocket sai.
+    pub async fn pedir_sugestoes_pastas(
+        &self,
+        corpo: &crate::dto::PedirSugestoesPastasRequisicao,
+    ) -> Result<crate::dto::SugestoesPastasDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::POST, "pastas/sugerir").json(corpo);
+        self.json(Rota::Autenticada, requisicao).await
+    }
+
+    /// `GET /pastas/sugestao?id=` (§10.17.1; linha 124 do §4): a análise pedida, pelo `id` (uuid).
+    /// Só quem pediu; vencida, inexistente ou perdida num reinício do servidor, 404 "Sugestão não
+    /// encontrada (pode ter expirado). Peça de novo."
+    pub async fn sugestoes_pastas(&self, id: &str) -> Result<crate::dto::SugestoesPastasDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "pastas/sugestao").consulta("id", id);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
     // --- Sistema (doc 01 §13) ---
 
     /// `GET /recursos` (§13.3; linha 75 do §4): o que está configurado no servidor (a transcrição,
