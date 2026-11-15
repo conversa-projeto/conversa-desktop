@@ -229,6 +229,25 @@ impl FrmPrincipal {
         rt.spawn(async move { nucleo.sair_da_conta().await });
     }
 
+    /// Arquivos soltos sobre a conversa (4.14, GER-04): vão para a faixa do campo do chat aberto,
+    /// na ordem, sem enviar.
+    pub fn zonConversa_change(&mut self, ui: &mut Ui, sender: ComponentId, args: &EventArgs) {
+        if let EventArgs::Text(juntos) = args {
+            telas::chat::soltar::soltar(ui, sender, juntos);
+        }
+    }
+
+    /// Arquivos do sistema passando por cima da conversa (4.14): a camada "Solte para enviar o
+    /// arquivo".
+    pub fn zonConversa_file_enter(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        telas::chat::soltar::mostrar_a_camada(ui, true);
+    }
+
+    /// Saíram, foram soltos ou o arrasto acabou (4.14): a camada some.
+    pub fn zonConversa_file_leave(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        telas::chat::soltar::mostrar_a_camada(ui, false);
+    }
+
     /// "Tentar agora", na faixa "sem conexão em tempo real" (2.18, FC-214): o socket abre já, sem
     /// esperar o *backoff*. A faixa sai quando ele conectar (a ponte da sessão).
     pub fn btnTentarAgora_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {

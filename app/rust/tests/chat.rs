@@ -382,12 +382,19 @@ fn chat_de(ui: &Ui, id: i64) -> Option<FrmChatComponents> {
     chat::aberto(ui).filter(|(_, aberta)| *aberta == id).map(|(c, _)| c)
 }
 
-/// Os chats embutidos no `lytConversa` (nunca mais de um).
+/// Os chats embutidos no `lytConversa` (nunca mais de um), dentro da zona de soltar arquivos
+/// (4.14), e nenhum fora dela.
 fn chats(ui: &Ui) -> usize {
     let Some(p) = FrmPrincipal::components(ui) else {
         return 0;
     };
-    ui.children(p.lytConversa.id)
+    let fora = ui
+        .children(p.lytConversa.id)
+        .iter()
+        .filter(|&&form| FrmChat::components_of(ui, form).is_some())
+        .count();
+    assert_eq!(fora, 0, "o chat fica dentro da zona de soltar");
+    ui.children(p.zonConversa.id)
         .iter()
         .filter(|&&form| FrmChat::components_of(ui, form).is_some())
         .count()

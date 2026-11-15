@@ -317,6 +317,19 @@
                     "text": "Selecione uma conversa.",
                     "action": "",
                     "align": "client"
+                  },
+                  {
+                    "class": "FileDropZone",
+                    "name": "zonConversa",
+                    "align": "client",
+                    "visible": false,
+                    "hit_test": false,
+                    "cursor": "default",
+                    "multiple": true,
+                    "title": "",
+                    "on_change": "zonConversa_change",
+                    "on_file_enter": "zonConversa_file_enter",
+                    "on_file_leave": "zonConversa_file_leave"
                   }
                 ]
               }

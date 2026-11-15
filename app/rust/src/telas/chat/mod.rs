@@ -68,6 +68,7 @@
 
 pub mod ligacao;
 pub mod marcas;
+pub mod soltar;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -1252,8 +1253,8 @@ pub struct ChatViewModel {
     /// Os textos para a fila de envio, na ordem em que a pessoa mandou (uma tarefa só os põe na
     /// fila, um de cada vez). `None` sem o banco: não há fila.
     envios: Option<mpsc::UnboundedSender<ParaEnviar>>,
-    /// As escolhas do diálogo de arquivos, na ordem (4.3): uma tarefa as descreve e põe na faixa,
-    /// uma de cada vez.
+    /// As escolhas do diálogo de arquivos (4.3) e os arquivos soltos sobre a conversa (4.14), na
+    /// ordem: uma tarefa as descreve e põe na faixa, uma de cada vez.
     escolhas: mpsc::UnboundedSender<String>,
     /// Os participantes, a postagem que o campo responde (3.18) e os arquivos da faixa (4.3).
     controle: Arc<Estado<Controle>>,
@@ -1437,6 +1438,13 @@ impl ChatViewModel {
     /// de erro). As miniaturas das imagens chegam depois.
     pub fn anexar_do_dialogo(&self, juntos: String) {
         // Fechado, o chat já foi.
+        let _ = self.escolhas.send(juntos);
+    }
+
+    /// Os arquivos soltos sobre a conversa (4.14, GER-04; W `handleFilesDropped`, no `App.vue`),
+    /// com os caminhos juntados com `;` pela zona de soltar do Aylis, como os do diálogo: o mesmo
+    /// caminho até a faixa do campo, na mesma fila, sem enviar. A ordem de chegada fica.
+    pub fn anexar_soltos(&self, juntos: String) {
         let _ = self.escolhas.send(juntos);
     }
 

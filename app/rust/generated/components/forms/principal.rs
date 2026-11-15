@@ -34,6 +34,7 @@ pub struct FrmPrincipal {
     pub pnlDivisorLista: Panel,
     pub lytConversa: Layout,
     pub estConversa: EmptyState,
+    pub zonConversa: FileDropZone,
     pub tabAtividades: TabItem,
     pub estAtividades: EmptyState,
     pub tabChamadas: TabItem,
@@ -84,6 +85,7 @@ pub struct FrmPrincipalComponents {
     pub pnlDivisorLista: Panel,
     pub lytConversa: Layout,
     pub estConversa: EmptyState,
+    pub zonConversa: FileDropZone,
     pub tabAtividades: TabItem,
     pub estAtividades: EmptyState,
     pub tabChamadas: TabItem,
@@ -142,6 +144,7 @@ impl FrmPrincipal {
             pnlDivisorLista: Panel { id: handles::resolve(ui, root, "pnlDivisorLista", "Panel", &mut problems) },
             lytConversa: Layout { id: handles::resolve(ui, root, "lytConversa", "Layout", &mut problems) },
             estConversa: EmptyState { id: handles::resolve(ui, root, "estConversa", "EmptyState", &mut problems) },
+            zonConversa: FileDropZone { id: handles::resolve(ui, root, "zonConversa", "FileDropZone", &mut problems) },
             tabAtividades: TabItem { id: handles::resolve(ui, root, "tabAtividades", "TabItem", &mut problems) },
             estAtividades: EmptyState { id: handles::resolve(ui, root, "estAtividades", "EmptyState", &mut problems) },
             tabChamadas: TabItem { id: handles::resolve(ui, root, "tabChamadas", "TabItem", &mut problems) },
@@ -191,6 +194,7 @@ impl FrmPrincipal {
             pnlDivisorLista: instance.pnlDivisorLista,
             lytConversa: instance.lytConversa,
             estConversa: instance.estConversa,
+            zonConversa: instance.zonConversa,
             tabAtividades: instance.tabAtividades,
             estAtividades: instance.estAtividades,
             tabChamadas: instance.tabChamadas,
@@ -315,6 +319,19 @@ impl FrmPrincipal {
     /// O EmptyState que disparou o evento (`None` se o `sender` não é um EmptyState deste form).
     pub fn sender_as_empty_state(&self, ui: &Ui, sender: ComponentId) -> Option<EmptyState> {
         self.find_empty_state(ui.name(sender)?)
+    }
+
+    /// O FileDropZone deste form com o nome (`None` se não há um FileDropZone com ele).
+    pub fn find_file_drop_zone(&self, name: &str) -> Option<FileDropZone> {
+        match name {
+            "zonConversa" => Some(self.zonConversa),
+            _ => None,
+        }
+    }
+
+    /// O FileDropZone que disparou o evento (`None` se o `sender` não é um FileDropZone deste form).
+    pub fn sender_as_file_drop_zone(&self, ui: &Ui, sender: ComponentId) -> Option<FileDropZone> {
+        self.find_file_drop_zone(ui.name(sender)?)
     }
 
     /// O Icon deste form com o nome (`None` se não há um Icon com ele).

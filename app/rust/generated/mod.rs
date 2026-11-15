@@ -49,6 +49,9 @@ pub mod chat_chat;
 #[path = "../src/forms/pasta_aberta/pasta_aberta.rs"]
 pub mod pasta_aberta_pasta_aberta;
 
+#[path = "../src/forms/chat/soltar_arquivos.rs"]
+pub mod chat_soltar_arquivos;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -104,6 +107,18 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmPrincipal.btnSairDaConta_click",
         aylis::prelude::instances::form_handler(FrmPrincipal::btnSairDaConta_click),
+    );
+    ui.register_handler(
+        "frmPrincipal.zonConversa_change",
+        aylis::prelude::instances::form_handler(FrmPrincipal::zonConversa_change),
+    );
+    ui.register_handler(
+        "frmPrincipal.zonConversa_file_enter",
+        aylis::prelude::instances::form_handler(FrmPrincipal::zonConversa_file_enter),
+    );
+    ui.register_handler(
+        "frmPrincipal.zonConversa_file_leave",
+        aylis::prelude::instances::form_handler(FrmPrincipal::zonConversa_file_leave),
     );
     ui.register_handler(
         "frmPrincipal.btnMostrarMenu_click",
@@ -566,4 +581,5 @@ pub fn register(ui: &mut Ui) {
         "frmPastaAberta.mniTirarDaPasta_click",
         aylis::prelude::instances::form_handler(FrmPastaAberta::mniTirarDaPasta_click),
     );
+    ui.register_form_class("frmSoltarArquivos", FrmSoltarArquivos::bind);
 }

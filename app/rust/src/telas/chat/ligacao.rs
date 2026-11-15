@@ -1,5 +1,6 @@
 //! A conversa aberta no form (`forms/chat/chat.json`): embutir o `frmChat` no `lytConversa` da
-//! janela principal (no lugar do "Selecione uma conversa."), uma conversa de cada vez, e mostrar
+//! janela principal (no lugar do "Selecione uma conversa.", dentro da zona de soltar arquivos:
+//! [`super::soltar`]), uma conversa de cada vez, e mostrar
 //! nele o estado do [`super::ChatViewModel`]. Os handlers ficam no `src/forms/chat/chat.rs`.
 //!
 //! Quem abre: o clique, o Enter e o Espaço na linha da lista e a direta que a "Nova conversa"
@@ -30,7 +31,6 @@ use conversa_modelo::texto::abre_no_navegador;
 use conversa_modelo::tipo_de_anexo::formatar_tamanho;
 use time::OffsetDateTime;
 
-use super::marcas;
 use super::{
     AnexoNoCampo, AoChegar, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada,
     EstadoDasPostagens, EstadoDoChat, EventoDoChat, LONGE_DO_FIM, LinhaUltimas, Marcador, MensagensDoChat,
@@ -40,6 +40,7 @@ use super::{
     hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
     por_cento_do_envio, respostas_do_cartao,
 };
+use super::{marcas, soltar};
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
 use crate::generated::{
@@ -120,9 +121,15 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     let Some(principal) = FrmPrincipal::components(ui) else {
         return Err(aylis::tr("A conversa não abriu.").into());
     };
-    let c = FrmChat::create_in(ui, principal.lytConversa.id)?;
+    // O chat fica dentro da zona de soltar arquivos, embaixo da camada dela (4.14).
+    let zona = principal.zonConversa.id;
+    soltar::preparar(ui, zona)?;
+    let c = FrmChat::create_in(ui, zona)?;
     c.form.set_align(ui, "client");
-    let painel = match por_o_avatar(ui, &c).and_then(|()| PainelDeEstado::embutir(ui, c.pnlEstadoMensagens.id)) {
+    let painel = match soltar::por_o_chat_embaixo(ui, c.form.id)
+        .and_then(|()| por_o_avatar(ui, &c))
+        .and_then(|()| PainelDeEstado::embutir(ui, c.pnlEstadoMensagens.id))
+    {
         Ok(painel) => painel,
         Err(erro) => {
             ui.free(c.form.id);
@@ -130,6 +137,7 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
         }
     };
     principal.estConversa.set_visible(ui, false);
+    principal.zonConversa.set_visible(ui, true);
     let vm = ChatViewModel::new(nucleo.clone(), conversa_id);
     let form = c.form.id;
     let mut ponte = Ponte::new(ui, form, nucleo.rt().clone());
@@ -209,6 +217,8 @@ pub fn fechar(ui: &mut Ui) {
         ui.free(form);
     }
     if let Some(principal) = FrmPrincipal::components(ui) {
+        // Sem conversa, a zona some, e soltar arquivos não faz nada (4.14).
+        principal.zonConversa.set_visible(ui, false);
         principal.estConversa.set_visible(ui, true);
     }
     conversas::ligacao::marcar_a_aberta(ui, None);
