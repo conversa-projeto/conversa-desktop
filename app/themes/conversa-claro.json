@@ -382,6 +382,32 @@
       "padding": [8, 0],
       "hover": { "fill": "primaria/85" },
       "pressed": { "fill": "primaria/70" }
+    },
+    "Button.barra_do_visualizador": {
+      "fill": "transparent",
+      "text": "texto_titulo",
+      "border": ["transparent", 0],
+      "radius": 16,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
+    },
+    "Button.zoom_do_visualizador": {
+      "fill": "transparent",
+      "text": "texto_titulo",
+      "border": ["transparent", 0],
+      "radius": 4,
+      "shadow": "none",
+      "padding": [4, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
+    },
+    "Panel.estado_do_visualizador": {
+      "fill": "superficie",
+      "border": ["transparent", 0],
+      "radius": 16,
+      "shadow": "md"
     }
   }
 }

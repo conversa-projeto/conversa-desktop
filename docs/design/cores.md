@@ -715,6 +715,19 @@ O protótipo P1 da Etapa 0 levou os tokens da §7.2 para o `colors` do projeto I
   - o "Aceitar todas" (`Button.aceitar_todas`) em `primaria` com o texto em `sobre_primaria`, e o *hover* e o clique em `primaria/85` e `primaria/70`.
 
   Sem cor nova.
+- **Usados em 2026-11-15 (TODO 4.14):** a camada de soltar arquivos sobre a conversa (`forms/chat/soltar_arquivos.json`):
+  - o fundo em `primaria/20` (o `bg-primary-500/20` do web);
+  - o cartão (`Panel.camada_soltar`) em `superficie`, com a borda tracejada de 2 px em `primaria` e a sombra `lg` do tema;
+  - o círculo do ícone (`Panel.icone_soltar`) em `primaria/10`, com a nuvem em `primaria`;
+  - o texto "Solte para enviar o arquivo" em `texto_titulo`.
+
+  Sem cor nova.
+- **Usados em 2026-11-15 (TODO 4.18):** o visualizador de PDF (`forms/visualizador_pdf/visualizador_pdf.json`):
+  - o fundo em `fundo_visualizador_midia` (o `#000000C8` do visualizador de mídia do FMX; o web usa `bg-black/85`), à mostra enquanto o PDF carrega e quando ele não abre;
+  - a barra de cima em `menu_lateral`, a barra de título do visualizador do FMX (§6.2, `Conversa.Visualizador.Midia.pas`; o web e o Kotlin a pintam escura). O nome, a página e os botões em `texto_titulo` (cerca de 7,5:1 sobre o `menu_lateral`), nos estilos `Button.barra_do_visualizador` (redondo) e `Button.zoom_do_visualizador` (o número do zoom), com o *hover* em `item_pressionado`;
+  - a pílula do "Carregando PDF..." e do erro (`Panel.estado_do_visualizador`) em `superficie`, com a sombra `md` e o texto em `texto_primario` (o web escreve em branco translúcido sobre o fundo escuro).
+
+  As páginas, o cinza atrás delas e a pílula da página no canto são desenhados pelo `DocViewer` do Aylis, com cores dele, fora do tema (pendência no registro `2026-11-15-09`). Sem cor nova.
 - **Tema base:** `Windows 11 Light`, escolhido no P1 (revisável). As cores que a paleta não cobre (hover dos botões, foco, rolagem…) vêm dele. O escuro (§7.5) fica para a Etapa 2.
 - **Conferido:** o teste sem janela `app/rust/tests/janela_principal.rs` confere as cores do tema contra esta tabela, e a captura da janela (`IRON_SNAPSHOT`) deu `#F5F5F5` em todas as amostras.
 

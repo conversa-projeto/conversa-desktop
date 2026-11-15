@@ -79,6 +79,11 @@
       "name": "frmSoltarArquivos",
       "file": "forms/chat/soltar_arquivos.json",
       "auto_create": false
+    },
+    {
+      "name": "frmVisualizadorPdf",
+      "file": "forms/visualizador_pdf/visualizador_pdf.json",
+      "auto_create": false
     }
   ],
   "theme": "themes/conversa-claro.json",
