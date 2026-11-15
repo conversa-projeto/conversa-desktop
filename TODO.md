@@ -1053,8 +1053,8 @@
 - [ ] **Teste:** teste do *fallback*; ⚠️ atender sem câmera entra só com áudio
 
 ### 6.9 Ocupado (FC-708, CHA-06)
-- [ ] 51 durante outra chamada → `recusar {nao_atendeu:true}` sem tocar; 51 da chamada atual (participante novo) → só sincronizar; 51 repetido → ignorar
-- [ ] **Teste:** testes das três regras
+- [x] 51 durante outra chamada → `recusar {nao_atendeu:true}` sem tocar; 51 da chamada atual (participante novo) → só sincronizar; 51 repetido → ignorar ✔ b109708 (o `recebida` do gerenciador, 6.2) e 15996f8 (registro `2026-11-15-42`): o ocupado vale de `Chamando` a `Encerrando` e com os dados da primeira a caminho; a outra fica lembrada, e o 51 repetido dela não recusa de novo
+- [x] **Teste:** testes das três regras ✔ 15996f8 (`crates/conversa-chamada/tests/ocupado.rs`, 15; 8 provocações pegas)
 
 ### 6.10 Atendida ou recusada em outro aparelho (FC-709, CHA-07)
 - [ ] 53/54 com o meu id enquanto toca → parar e voltar a `Inativo`, sem REST e sem publicar (S48)
