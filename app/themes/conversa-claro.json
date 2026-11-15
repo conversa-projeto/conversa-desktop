@@ -112,6 +112,20 @@
       "shadow": "none",
       "focused": { "border": ["primaria", 2] }
     },
+    "Panel.citacao_outro": {
+      "fill": "texto_bolha_outro/6",
+      "border": ["primaria", 4],
+      "border_sides": [4, 0, 0, 0],
+      "radius": 0,
+      "shadow": "none"
+    },
+    "Panel.citacao_propria": {
+      "fill": "texto_bolha_propria/8",
+      "border": ["texto_bolha_propria/40", 4],
+      "border_sides": [4, 0, 0, 0],
+      "radius": 0,
+      "shadow": "none"
+    },
     "Panel.camada_soltar": {
       "fill": "superficie",
       "border": ["primaria", 2],
@@ -571,6 +585,77 @@
       "padding": [0, 0],
       "hover": { "fill": "danger_soft" },
       "pressed": { "fill": "danger_soft" }
+    },
+    "Button.acoes_da_mensagem": {
+      "fill": "item_pressionado/60",
+      "text": "texto_secundario",
+      "border": ["transparent", 0],
+      "radius": 12,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado", "text": "texto_titulo" },
+      "pressed": { "fill": "item_pressionado", "text": "texto_titulo" }
+    },
+    "Button.emoji_do_menu": {
+      "fill": "transparent",
+      "text": "texto_primario",
+      "border": ["transparent", 0],
+      "radius": 16,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" },
+      "checked": { "fill": "primaria/20" }
+    },
+    "Button.mais_emojis": {
+      "fill": "transparent",
+      "text": "texto_terciario",
+      "border": ["transparent", 0],
+      "radius": 16,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado", "text": "texto_secundario" },
+      "pressed": { "fill": "item_pressionado", "text": "texto_secundario" }
+    },
+    "Button.reacao": {
+      "fill": "campo_entrada",
+      "text": "texto_secundario",
+      "border": ["divisor", 1],
+      "radius": 11,
+      "shadow": "none",
+      "padding": [6, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
+    },
+    "Button.reacao_reagiu": {
+      "fill": "bolha_propria",
+      "text": "texto_secundario",
+      "border": ["primaria", 1],
+      "radius": 11,
+      "shadow": "none",
+      "padding": [6, 0],
+      "hover": { "fill": "item_selecionado" },
+      "pressed": { "fill": "item_selecionado" }
+    },
+    "Button.item_reacao": {
+      "fill": "transparent",
+      "text": "texto_primario",
+      "border": ["transparent", 0],
+      "radius": 6,
+      "shadow": "none",
+      "padding": [8, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
+    },
+    "Button.item_reacao_reagiu": {
+      "fill": "transparent",
+      "text": "primaria",
+      "border": ["transparent", 0],
+      "radius": 6,
+      "shadow": "none",
+      "padding": [8, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
     }
   }
 }

@@ -15,9 +15,12 @@ use conversa_banco::entidades::{
     ContatoEntidade, ConteudoEntidade, ConversaEntidade, MensagemCompleta, MensagemEntidade, ReacaoEntidade,
 };
 use conversa_modelo::conversa::{Contato, Conversa, TipoConversa};
-use conversa_modelo::mensagem::{Conteudo, Mensagem, StatusTranscricao, TipoConteudo};
+use conversa_modelo::mensagem::{
+    Conteudo, Mensagem, MensagemResumida, ReferenciaMensagem, StatusTranscricao, TipoConteudo, TipoReferencia,
+};
 use conversa_rede::dto::{
-    ConfirmacaoDto, ContatoDto, ConversaDto, MensagemDto, PostagemDto, ReacaoDto, ReferenciaDto, UsuarioReacaoDto,
+    ConfirmacaoDto, ContatoDto, ConteudoDto, ConversaDto, MensagemDto, MensagemResumidaDto, PostagemDto, ReacaoDto,
+    ReferenciaDto, UsuarioReacaoDto,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -256,6 +259,59 @@ pub(crate) fn entidade_para_mensagem(e: MensagemCompleta) -> Mensagem {
     }
 }
 
+/// A citação da otimista (TODO 7.4; K `paraResumidaDto`; W `criarMensagemReferenciaResumo`): a
+/// mensagem `citada` no formato do servidor, com a cadeia de citações dela, para a bolha mostrar a
+/// citação antes da resposta. A releitura da mensagem enviada troca pela do servidor.
+pub(crate) fn citacao_da_otimista(tipo: TipoReferencia, citada: &Mensagem) -> ReferenciaDto {
+    ReferenciaDto {
+        tipo: tipo.codigo(),
+        mensagem: Some(Box::new(MensagemResumidaDto {
+            id: citada.id,
+            conversa_id: citada.conversa_id,
+            remetente: citada.remetente.clone(),
+            inserida: Some(citada.inserida),
+            excluida_em: citada.excluida_em,
+            conteudos: citada.conteudos.iter().map(conteudo_para_dto).collect(),
+            mensagem_referencia: citada.referencia.as_ref().map(referencia_para_dto),
+        })),
+    }
+}
+
+fn referencia_para_dto(referencia: &ReferenciaMensagem) -> ReferenciaDto {
+    ReferenciaDto {
+        tipo: referencia.tipo.codigo(),
+        mensagem: referencia.mensagem.as_deref().map(|m| Box::new(resumida_para_dto(m))),
+    }
+}
+
+fn resumida_para_dto(m: &MensagemResumida) -> MensagemResumidaDto {
+    MensagemResumidaDto {
+        id: m.id,
+        conversa_id: m.conversa_id,
+        remetente: m.remetente.clone(),
+        inserida: m.inserida,
+        excluida_em: m.excluida_em,
+        conteudos: m.conteudos.iter().map(conteudo_para_dto).collect(),
+        mensagem_referencia: m.referencia.as_ref().map(referencia_para_dto),
+    }
+}
+
+fn conteudo_para_dto(c: &Conteudo) -> ConteudoDto {
+    ConteudoDto {
+        id: c.id,
+        ordem: c.ordem,
+        tipo: c.tipo.codigo(),
+        conteudo: Some(c.conteudo.clone()),
+        nome: c.nome.clone(),
+        extensao: c.extensao.clone(),
+        transcricao_status: c.transcricao_status.codigo(),
+        transcricao: c.transcricao.clone(),
+        chat_chamada_id: c.chat_chamada_id,
+        duracao: c.duracao,
+        intensidade: c.intensidade.clone(),
+    }
+}
+
 pub(crate) fn entidade_para_contato(e: ContatoEntidade) -> Contato {
     Contato {
         id: e.id,
@@ -383,6 +439,36 @@ mod testes {
                 "a {}",
                 direto.id
             );
+        }
+    }
+
+    /// A citação da otimista (7.4) é a respondida como o servidor a manda: lida de volta, dá a
+    /// mesma mensagem, com os conteúdos e a cadeia de citações dela (as da *fixture*, de todos os
+    /// tipos, e a que cita outra).
+    #[test]
+    fn a_citacao_da_otimista_volta_a_mensagem_respondida() {
+        let lista: Vec<MensagemDto> =
+            serde_json::from_value(conversa_testes::fixtures::ler_json("mensagens.json")).expect("a fixture lê");
+        let com_citacao: MensagemDto = ler(r#"{"id":101,"remetente_id":7,"remetente":"Ana","conversa_id":42,
+                "inserida":"2026-10-06T12:00:00.123Z","excluida_em":"2026-10-06T12:10:00.000Z",
+                "mensagem_referencia":{"tipo":2,"mensagem":{"id":99,"conversa_id":41,"remetente":"Bruno",
+                    "inserida":"2026-10-06T11:59:00.000Z","conteudos":[{"id":5,"ordem":1,"tipo":1,"conteudo":"antes"}]}},
+                "conteudos":[{"id":6,"ordem":1,"tipo":1,"conteudo":"oi"}]}"#);
+        for dto in lista.into_iter().chain([com_citacao]) {
+            let respondida = dto.para_modelo();
+            let json =
+                serde_json::to_string(&citacao_da_otimista(TipoReferencia::Resposta, &respondida)).expect("JSON");
+            let citacao = ler::<ReferenciaDto>(&json).para_modelo();
+            assert_eq!(citacao.tipo, TipoReferencia::Resposta);
+            let citada = citacao.mensagem.expect("a citada");
+            assert_eq!(
+                (citada.id, citada.conversa_id, citada.remetente.as_str()),
+                (respondida.id, respondida.conversa_id, respondida.remetente.as_str())
+            );
+            assert_eq!(citada.inserida, Some(respondida.inserida));
+            assert_eq!(citada.excluida_em, respondida.excluida_em, "a {}", respondida.id);
+            assert_eq!(citada.conteudos, respondida.conteudos, "a {}", respondida.id);
+            assert_eq!(citada.referencia, respondida.referencia, "a {}", respondida.id);
         }
     }
 

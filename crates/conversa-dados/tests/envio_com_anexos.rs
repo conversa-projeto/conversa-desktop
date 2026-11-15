@@ -10,6 +10,9 @@
 //!   identificador ficou na fila), e a mensagem sai quando a rede volta;
 //! - a resposta de postagem com arquivos (4.3) fica embaixo da postagem, fora do fluxo, e o `PUT
 //!   /mensagem` leva a postagem, o texto e os arquivos, nessa ordem;
+//! - a resposta a uma mensagem (7.4, FC-502) leva a `mensagem_referencia` e a otimista já cita a
+//!   respondida; com a gravação, o áudio vai antes do texto; a respondida ainda saindo não vira
+//!   citação;
 //! - sem texto e sem arquivo, nada vai;
 //! - o áudio (4.19, FC-421): a duração e a onda medidas vão no `PUT /anexo` e na otimista, e a
 //!   tentativa seguinte não mede de novo; a medida da conta que saiu no meio não grava na mensagem
@@ -26,7 +29,7 @@ use conversa_dados::{
     MedidorDeAudio, Nucleo, TAMANHO_MAXIMO_PARA_MEDIR, resumir,
 };
 use conversa_modelo::Segredo;
-use conversa_modelo::mensagem::{Mensagem, TipoConteudo};
+use conversa_modelo::mensagem::{Conteudo, Mensagem, StatusTranscricao, TipoConteudo, TipoReferencia};
 use conversa_modelo::sessao::Sessao;
 use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
@@ -492,6 +495,137 @@ async fn a_resposta_de_postagem_leva_os_arquivos_depois_do_texto_e_fica_embaixo_
     );
     assert_eq!(servidor.falsos.envios(), 2);
     esperar_que("a fila vazia", || banco.envios_pendentes().expect("fila").is_empty()).await;
+}
+
+/// A mensagem respondida (7.4): a do Bruno, com um texto.
+fn citada(id: i64) -> Mensagem {
+    Mensagem {
+        id,
+        remetente_id: 8,
+        remetente: "Bruno".into(),
+        conversa_id: CONVERSA,
+        inserida: datetime!(2026-11-14 09:40:00 UTC),
+        visivel_em: None,
+        excluida_em: None,
+        referencia: None,
+        recebida: true,
+        visualizada: true,
+        reproduzida: false,
+        conteudos: vec![Conteudo {
+            id: Some(900),
+            ordem: 1,
+            tipo: TipoConteudo::Texto,
+            conteudo: "Você vem amanhã?".into(),
+            nome: String::new(),
+            extensao: String::new(),
+            transcricao_status: StatusTranscricao::Nenhuma,
+            transcricao: String::new(),
+            chat_chamada_id: None,
+            duracao: None,
+            intensidade: None,
+        }],
+        reacoes: Vec::new(),
+        enviando: false,
+        falhou: false,
+        postagem: None,
+        confirmacao: None,
+        postagem_id: None,
+        pastas: Vec::new(),
+    }
+}
+
+/// A resposta a uma mensagem (7.4, FC-502): o `PUT /mensagem` leva a `mensagem_referencia {tipo:
+/// 1, origem_mensagem_id}` e os arquivos depois do texto; a otimista já cita a respondida, antes
+/// de o servidor responder.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_resposta_a_uma_mensagem_leva_a_referencia_e_a_otimista_ja_cita() {
+    let servidor = Servidor::subir().await;
+    let banco = Arc::new(Banco::em_memoria().expect("banco"));
+    let nucleo = montar(&servidor, Arc::clone(&banco)).await;
+    let observacao = nucleo.mensagens().expect("com banco").observar(CONVERSA);
+    let mut lista = observacao.assinar();
+    let envio = nucleo.envio().expect("com banco");
+    let pasta = tempfile::tempdir().expect("pasta temporária");
+    let (nota, anexo_nota) = arquivo(pasta.path(), "nota.txt", b"a nota da reuniao");
+    let id_local = envio
+        .responder_mensagem(CONVERSA, &citada(250), " vou sim ", vec![anexo_nota], false)
+        .await
+        .expect("na fila");
+
+    let mensagens = esperar(&mut lista, |l| l.iter().any(|m| m.id == id_local)).await;
+    let otimista = mensagens.iter().find(|m| m.id == id_local).expect("a otimista");
+    let referencia = otimista.referencia.as_ref().expect("a otimista já cita");
+    assert_eq!(referencia.tipo, TipoReferencia::Resposta);
+    let respondida = referencia.mensagem.as_deref().expect("a respondida");
+    assert_eq!((respondida.id, respondida.remetente.as_str()), (250, "Bruno"));
+    assert_eq!(respondida.conteudos[0].conteudo, "Você vem amanhã?");
+    assert!(servidor.mensagens().is_empty(), "a citação vem antes do servidor");
+
+    esperar_que("a resposta foi", || servidor.mensagens().len() == 1).await;
+    let id_nota = resumir(&nota).expect("resumo").0;
+    assert_eq!(
+        servidor.mensagens(),
+        vec![json!({"conversa_id": CONVERSA,
+        "mensagem_referencia": {"tipo": 1, "origem_mensagem_id": 250},
+        "conteudos": [
+            {"ordem": 1, "tipo": 1, "conteudo": "vou sim"},
+            {"ordem": 2, "tipo": 3, "conteudo": id_nota},
+        ]})]
+    );
+    esperar_que("a fila vazia", || banco.envios_pendentes().expect("fila").is_empty()).await;
+    // A real troca a otimista com o id do servidor e a citação continua.
+    let mensagens = esperar(&mut lista, |l| l.iter().any(|m| m.id == PRIMEIRO_ID)).await;
+    let real = mensagens.iter().find(|m| m.id == PRIMEIRO_ID).expect("a real");
+    assert_eq!(
+        real.referencia
+            .as_ref()
+            .and_then(|r| r.mensagem.as_deref())
+            .map(|m| m.id),
+        Some(250)
+    );
+}
+
+/// A gravação respondendo (7.4 com a 4.20): o áudio vai antes do texto, com a referência; a
+/// respondida que ainda está saindo (o id local, negativo) não vira citação (W `respostaMsg.id >
+/// 0`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_gravacao_responde_e_a_otimista_ainda_saindo_nao_vira_citacao() {
+    let servidor = Servidor::subir().await;
+    let banco = Arc::new(Banco::em_memoria().expect("banco"));
+    let nucleo = montar(&servidor, Arc::clone(&banco)).await;
+    let observacao = nucleo.mensagens().expect("com banco").observar(CONVERSA);
+    let mut lista = observacao.assinar();
+    let envio = nucleo.envio().expect("com banco");
+    let pasta = tempfile::tempdir().expect("pasta temporária");
+    let (foto, anexo_foto) = arquivo(pasta.path(), "foto.png", PNG);
+    envio
+        .responder_mensagem(CONVERSA, &citada(250), "a foto", vec![anexo_foto], true)
+        .await
+        .expect("na fila");
+    esperar_que("a primeira foi", || servidor.mensagens().len() == 1).await;
+    let id_foto = resumir(&foto).expect("resumo").0;
+    assert_eq!(
+        servidor.mensagens()[0],
+        json!({"conversa_id": CONVERSA,
+        "mensagem_referencia": {"tipo": 1, "origem_mensagem_id": 250},
+        "conteudos": [
+            {"ordem": 1, "tipo": 2, "conteudo": id_foto},
+            {"ordem": 2, "tipo": 1, "conteudo": "a foto"},
+        ]})
+    );
+
+    let id_local = envio
+        .responder_mensagem(CONVERSA, &citada(-4), "e esta?", Vec::new(), false)
+        .await
+        .expect("na fila");
+    let mensagens = esperar(&mut lista, |l| l.iter().any(|m| m.id == id_local)).await;
+    let otimista = mensagens.iter().find(|m| m.id == id_local).expect("a otimista");
+    assert!(otimista.referencia.is_none(), "sem o id do servidor, sem citação");
+    esperar_que("a segunda foi", || servidor.mensagens().len() == 2).await;
+    assert_eq!(
+        servidor.mensagens()[1],
+        json!({"conversa_id": CONVERSA, "conteudos": [{"ordem": 1, "tipo": 1, "conteudo": "e esta?"}]})
+    );
 }
 
 /// O fecho da Etapa 3 (TODO 3.24, registro `2026-11-15-07`): a conta sai com um arquivo subindo,
