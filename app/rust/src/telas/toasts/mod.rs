@@ -76,12 +76,31 @@ pub fn acoes_do_toast() -> String {
 /// O ponto único de decisão antes de o toast sair: a regra de quem notifica já passou no núcleo
 /// (a arquivada, a conversa aberta com a janela focada, a minha).
 ///
-/// **O "não perturbe" (5.10, o lote B da rodada 4) liga aqui:** com o modo do app ligado (ou o
-/// "não incomodar", a apresentação ou a tela cheia do Windows), `false`, e o toast não sai. A
-/// junção troca o `true` pela função dele (com o `ui`, pelo núcleo ou pela extensão que ele usar).
+/// **O "não perturbe" (5.10, DSK-07; doc 07 D15):** com o modo do app ligado até o prazo, ou com o
+/// "não incomodar", a apresentação ou a tela cheia do Windows, o app está calado
+/// (`NaoPerturbe::calado_agora`, a mesma pergunta do som da 5.2), e nenhum toast sai: nem o da
+/// mensagem (5.3) nem o da resposta a uma postagem (5.9), que passam os dois por aqui. O contador da
+/// conversa e o da barra de tarefas seguem a lista e continuam contando. A mensagem que chegou
+/// calada não tem toast depois, quando o modo acaba (o núcleo já a deu por avisada; o web não tem o
+/// modo, e o doc 07 não diz outra coisa): o próximo toast é o da próxima mensagem. No registro, o
+/// motivo e a conversa, nunca o conteúdo.
 pub fn deve_mostrar(ui: &Ui, toast: &ToastDeMensagem) -> bool {
-    let _ = (ui, toast);
-    true
+    let Some(nucleo) = crate::telas::nucleo(ui) else {
+        return true;
+    };
+    let nao_perturbe = nucleo.nao_perturbe();
+    if !nao_perturbe.calado_agora() {
+        return true;
+    }
+    tracing::info!(
+        conversa = toast.conversa_id,
+        // O prazo pode acabar entre as duas perguntas: o toast fica calado mesmo assim.
+        motivo = nao_perturbe
+            .motivo_agora()
+            .map_or("o não perturbe do app", |m| m.nome()),
+        "o não perturbe cala o toast"
+    );
+    false
 }
 
 #[cfg(test)]

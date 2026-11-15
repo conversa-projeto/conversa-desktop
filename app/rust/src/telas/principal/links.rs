@@ -12,8 +12,6 @@ use aylis::prelude::*;
 use conversa_dados::Nucleo;
 use conversa_sistema::protocolo::LinkDoConversa;
 
-use super::Secao;
-
 /// O link que espera a lista da sessão.
 #[derive(Debug, Default)]
 struct LinkGuardado(Option<LinkDoConversa>);
@@ -52,23 +50,14 @@ pub fn ao_carregar(ui: &mut Ui, carregada: bool) {
     abrir(ui, &nucleo, link);
 }
 
-/// Abre a conversa do link, se ela está na lista da conta.
+/// Abre a conversa do link, se ela está na lista da conta (pelo mesmo caminho do toast).
 fn abrir(ui: &mut Ui, nucleo: &Nucleo, link: LinkDoConversa) {
-    let da_conta = nucleo
-        .conversas()
-        .atuais()
-        .iter()
-        .any(|conversa| conversa.id == link.conversa_id);
-    if !da_conta {
-        tracing::info!("o link do conversa:// é de uma conversa fora da lista da conta: nada abre");
-        return;
-    }
-    super::ligacao::mostrar_secao(ui, Secao::Chat);
-    match crate::telas::chat::ligacao::abrir(ui, nucleo, link.conversa_id) {
-        Ok(_) => tracing::info!(
+    match super::ligacao::abrir_a_conversa_da_conta(ui, nucleo, link.conversa_id) {
+        Ok(true) => tracing::info!(
             com_mensagem = link.mensagem_id.is_some(),
             "o link do conversa:// abriu a conversa"
         ),
+        Ok(false) => tracing::info!("o link do conversa:// é de uma conversa fora da lista da conta: nada abre"),
         Err(erro) => tracing::error!(%erro, "a conversa do link não abriu"),
     }
 }

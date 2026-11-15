@@ -16,25 +16,46 @@
 //! - a resposta a uma postagem (5.9, o WS 64): "<nome> respondeu a uma postagem", com o grupo e a
 //!   hora no título e sem foto;
 //! - sem o serviço do sistema, nada sai (nem o texto dentro da janela).
+//!
+//! E os pontos de encontro com os outros lotes da rodada 4 (a junção):
+//! - o "não perturbe" (5.10): com o modo do app até o prazo, ou o "não incomodar", a apresentação e
+//!   a tela cheia do Windows (falso), nenhum toast sai, nem o da mensagem nem o da resposta a uma
+//!   postagem, e o som (a `SaidaFalsa`: nada toca) também não; o contador segue; no fim do prazo, o
+//!   próximo toast sai sozinho, e os que chegaram calados não aparecem depois;
+//! - um lote em duas conversas dá um som e um toast em cada; a conversa aberta com a janela focada,
+//!   nem um nem outro;
+//! - com a janela na bandeja (o `--minimizado` da 5.7 e o X), o clique e o "Responder" trazem a
+//!   janela e abrem a conversa; o "Marcar como lida" não traz;
+//! - o toast e o link do `conversa://` (5.8) abrem pelo mesmo caminho: a conversa fora da lista da
+//!   conta não abre.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use aylis::core::{ComponentId, EventArgs, Ui};
+use aylis::core::{ComponentId, EventArgs, Ui, WindowCommand};
 use conversa::generated::FrmPrincipal;
-use conversa::telas::principal::hora_local;
+use conversa::telas::principal::inicio::usar_os_argumentos;
+use conversa::telas::principal::ligacao::{abrir_de_novo, esconder_na_bandeja, mostrar_secao, secao_atual};
+use conversa::telas::principal::{Secao, hora_local};
 use conversa::telas::toasts::servico::ToastsEmSilencio;
 use conversa::telas::toasts::{ACAO_LIDA, ACAO_RESPONDER};
 use conversa_banco::Banco;
 use conversa_dados::{Aviso, AvisoDeToast, ConfigDoNucleo, Nucleo};
+use conversa_midia::{SaidaFalsa, Sons};
+use conversa_modelo::nao_perturbe::PrazoDoNaoPerturbe;
+use conversa_modelo::sistema::Atencao;
 use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
 use conversa_rede::tempo_real::{AbrirSocket, EstadoConexao};
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
+use conversa_sistema::argumentos::ArgumentosDoApp;
 use conversa_sistema::toast::{AoTocar, CLIQUE, PedidoDeToast, ToastsDoSistema};
-use conversa_testes::{ConexaoFalsa, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures, sincronizacao_vazia};
+use conversa_testes::{
+    ConexaoFalsa, RelogioControlado, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures, sincronizacao_vazia,
+};
+use time::UtcOffset;
 use time::macros::datetime;
 use tokio::sync::broadcast;
 use tokio::sync::broadcast::error::TryRecvError;
@@ -201,18 +222,29 @@ impl Servidor {
 
     /// O Bruno mandou a `id` na `conversa`: ela é a nova do próximo `/mensagens/novas`.
     fn mensagem_nova(&self, conversa: i64, id: i64) {
-        travar(&self.mensagens).push(serde_json::json!({
-            "id": id,
-            "remetente_id": BRUNO,
-            "remetente": "Bruno",
-            "conversa_id": conversa,
-            "inserida": "2026-11-15T14:00:01.000Z",
-            "recebida": true,
-            "visualizada": false,
-            "conteudos": [{"id": 9000 + id, "ordem": 1, "tipo": 1, "conteudo": format!("Mensagem {id}")}],
-        }));
-        *travar(&self.novas) =
-            format!(r#"[{{"conversa_id":{conversa},"mensagem_id":{id},"ate":"2026-11-15T14:00:01.000Z"}}]"#);
+        self.lote_novo(&[(conversa, id)]);
+    }
+
+    /// O Bruno mandou uma mensagem em cada conversa (`[(conversa, id)]`): as novas do mesmo lote do
+    /// próximo `/mensagens/novas`.
+    fn lote_novo(&self, novas: &[(i64, i64)]) {
+        let mut itens = Vec::new();
+        for &(conversa, id) in novas {
+            travar(&self.mensagens).push(serde_json::json!({
+                "id": id,
+                "remetente_id": BRUNO,
+                "remetente": "Bruno",
+                "conversa_id": conversa,
+                "inserida": "2026-11-15T14:00:01.000Z",
+                "recebida": true,
+                "visualizada": false,
+                "conteudos": [{"id": 9000 + id, "ordem": 1, "tipo": 1, "conteudo": format!("Mensagem {id}")}],
+            }));
+            itens.push(format!(
+                r#"{{"conversa_id":{conversa},"mensagem_id":{id},"ate":"2026-11-15T14:00:01.000Z"}}"#
+            ));
+        }
+        *travar(&self.novas) = format!("[{}]", itens.join(","));
     }
 }
 
@@ -223,6 +255,17 @@ fn nucleo_na_conta(
     pasta: &Path,
     servidor: &Servidor,
     socket: &Arc<SocketFalso>,
+) -> (Nucleo, ConexaoFalsa) {
+    nucleo_na_conta_com(rt, pasta, servidor, socket, None)
+}
+
+/// O [`nucleo_na_conta`] com o `relogio` controlado no núcleo (o prazo do "não perturbe").
+fn nucleo_na_conta_com(
+    rt: &tokio::runtime::Runtime,
+    pasta: &Path,
+    servidor: &Servidor,
+    socket: &Arc<SocketFalso>,
+    relogio: Option<&RelogioControlado>,
 ) -> (Nucleo, ConexaoFalsa) {
     let nucleo = Nucleo::montar(
         rt.handle().clone(),
@@ -237,6 +280,7 @@ fn nucleo_na_conta(
                 ..ConfigHttp::default()
             },
             abrir_socket: Some(Arc::clone(socket) as Arc<dyn AbrirSocket>),
+            relogio: relogio.map(|r| Arc::new(r.clone()) as Arc<dyn conversa_modelo::Relogio>),
             ..ConfigDoNucleo::default()
         },
     )
@@ -607,4 +651,385 @@ fn a_resposta_a_uma_postagem_tem_o_toast_do_grupo_sem_foto() {
     assert_eq!(pedido.corpo, "Bruno Lima respondeu a uma postagem");
     assert_eq!(pedido.imagem, None, "o ícone do app, como o web");
     assert!(pedido.silencioso);
+}
+
+// ---------------------------------------------------------------------------------------------
+// A junção da rodada 4: o toast (5.3 a 5.5, 5.9) com o "não perturbe" (5.10), o som (5.2), a
+// janela na bandeja (5.7) e o link do `conversa://` (5.8).
+
+/// Uma conversa que não está na lista da *fixture*.
+const FORA_DA_LISTA: i64 = 77;
+
+/// O Bruno respondeu à postagem 200 da `conversa` (WS 64).
+fn respondeu_na_postagem(conexao: &ConexaoFalsa, conversa: i64) {
+    conexao.enviar(&format!(
+        r#"{{"tipo":64,"conversa_id":{conversa},"postagem_id":200,"usuario_id":{BRUNO}}}"#
+    ));
+}
+
+/// Espera o núcleo pedir o toast da `conversa` (o `AvisoDeToast::Mostrar`) e dá à tela as voltas
+/// dela: depois disto, a tela já decidiu se ele sai.
+fn o_nucleo_pediu(ui: &mut Ui, toasts: &mut broadcast::Receiver<AvisoDeToast>, conversa: i64) {
+    let inicio = Instant::now();
+    loop {
+        ui.process_posted();
+        match toasts.try_recv() {
+            Ok(AvisoDeToast::Mostrar(toast)) if toast.conversa_id == conversa => break,
+            Ok(_) | Err(TryRecvError::Empty) => {}
+            Err(TryRecvError::Lagged(_) | TryRecvError::Closed) => panic!("os toasts do núcleo pararam"),
+        }
+        assert!(
+            inicio.elapsed() < PRAZO,
+            "não aconteceu em 10 s: o núcleo pedir o toast da {conversa}"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    sossegar(ui);
+}
+
+/// O número e o corpo de cada toast.
+fn corpos(pedidos: &[PedidoDeToast]) -> Vec<(u32, String)> {
+    pedidos.iter().map(|p| (p.etiqueta, p.corpo.clone())).collect()
+}
+
+/// O número e o corpo de um toast, para comparar com os [`corpos`].
+fn toast(etiqueta: u32, corpo: &str) -> (u32, String) {
+    (etiqueta, corpo.to_owned())
+}
+
+/// Espera os `quantos` sons de mensagem (a `SaidaFalsa` só conta) e confere que não vem outro.
+fn sons_tocados(saida: &SaidaFalsa, quantos: usize) {
+    let inicio = Instant::now();
+    while saida.quantos() < quantos {
+        assert!(inicio.elapsed() < PRAZO, "não aconteceu em 10 s: {quantos} sons");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    std::thread::sleep(QUIETO);
+    assert_eq!(saida.quantos(), quantos, "um som por lote, no máximo");
+}
+
+/// O contador do botão da janela na barra de tarefas.
+fn contador_da_barra(ui: &Ui) -> String {
+    FrmPrincipal::components(ui)
+        .map(|c| c.tskBarra.badge(ui))
+        .unwrap_or_default()
+}
+
+/// Os pedidos à janela `form` desde a última olhada.
+fn pedidos_a_janela(ui: &mut Ui, form: ComponentId) -> Vec<WindowCommand> {
+    ui.take_window_commands()
+        .into_iter()
+        .filter(|&(f, _)| f == form)
+        .map(|(_, c)| c)
+        .collect()
+}
+
+fn janela_a_mostra(nucleo: &Nucleo) -> bool {
+    nucleo.uso().situacao().atual().janela_a_mostra
+}
+
+/// Os sons de mensagem do app com o "não perturbe" do núcleo, na `SaidaFalsa` (nada toca).
+fn sons_falsos(rt: &tokio::runtime::Runtime, nucleo: &Nucleo) -> (SaidaFalsa, tokio::task::JoinHandle<()>) {
+    let saida = SaidaFalsa::default();
+    let sons = Sons::com_o_nao_perturbe(Arc::new(saida.clone()), None, nucleo.nao_perturbe().clone());
+    let tarefa = sons.iniciar(rt.handle(), nucleo.avisos().assinar());
+    (saida, tarefa)
+}
+
+#[test]
+fn com_o_nao_perturbe_do_app_nenhum_toast_nem_som_sai_e_ao_acabar_o_prazo_o_proximo_sai_sozinho() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let relogio = RelogioControlado::em(datetime!(2026-11-15 14:00 UTC));
+    let (nucleo, conexao) = nucleo_na_conta_com(&rt, pasta.path(), &servidor, &socket, Some(&relogio));
+    let mut avisos = nucleo.avisos().assinar();
+    let mut pedidos = nucleo.toasts().expect("os toasts do núcleo").assinar();
+    let (saida, tarefa_dos_sons) = sons_falsos(&rt, &nucleo);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let falsos = com_os_toasts_falsos(ui);
+    let _principal = abrir_principal(ui);
+    esperar(ui, "o contador da lista", |ui| contador_da_barra(ui) == "3");
+
+    // Com o modo desligado, o toast sai como antes, e o som toca uma vez.
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, DIRETA, 301);
+    assert_eq!(corpos(&mostrados(ui, &falsos, 1)), [toast(1042, "Mensagem 301")]);
+    sons_tocados(&saida, 1);
+
+    // "Por 1 hora" às 14:00: calado até as 15:00. Nem a mensagem (5.3) nem a resposta a uma
+    // postagem (5.9) têm toast, e nada toca; o contador da conversa e o da barra seguem a lista.
+    let fim = nucleo.nao_perturbe().ligar(PrazoDoNaoPerturbe::UmaHora, UtcOffset::UTC);
+    assert_eq!(fim, datetime!(2026-11-15 15:00 UTC));
+    servidor.trocar_a_lista(&[(DIRETA, 5), (GRUPO, 2)]);
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, DIRETA, 302);
+    o_nucleo_pediu(ui, &mut pedidos, DIRETA);
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, GRUPO, 303);
+    o_nucleo_pediu(ui, &mut pedidos, GRUPO);
+    respondeu_na_postagem(&conexao, GRUPO);
+    o_nucleo_pediu(ui, &mut pedidos, GRUPO);
+    assert_eq!(
+        falsos.tirar_os_mostrados(),
+        [],
+        "calado: nem a mensagem nem a resposta a uma postagem"
+    );
+    sons_tocados(&saida, 1);
+    esperar(ui, "o contador da barra com as novas", |ui| {
+        contador_da_barra(ui) == "7"
+    });
+    assert!(ui.find_path("frmToast2").is_none(), "nenhum form de toast a mais");
+
+    // Até o último segundo, calado; às 15:00 o modo volta sozinho (sem o tique nem o "Desligar").
+    relogio.definir(datetime!(2026-11-15 14:59:59 UTC));
+    assert!(nucleo.nao_perturbe().calado_agora());
+    relogio.definir(datetime!(2026-11-15 15:00 UTC));
+    assert!(!nucleo.nao_perturbe().calado_agora());
+    // As que chegaram caladas não aparecem depois; a próxima mensagem e a próxima resposta saem.
+    sossegar(ui);
+    assert_eq!(falsos.tirar_os_mostrados(), [], "a calada não sai depois");
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, DIRETA, 304);
+    assert_eq!(corpos(&mostrados(ui, &falsos, 1)), [toast(1042, "Mensagem 304")]);
+    sons_tocados(&saida, 2);
+    respondeu_na_postagem(&conexao, GRUPO);
+    assert_eq!(
+        corpos(&mostrados(ui, &falsos, 1)),
+        [toast(1044, "Bruno Lima respondeu a uma postagem")]
+    );
+    tarefa_dos_sons.abort();
+}
+
+#[test]
+fn o_nao_incomodar_a_apresentacao_e_a_tela_cheia_do_windows_calam_o_toast_e_o_som() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let (nucleo, conexao) = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    // O estado do Windows falso (no app, o `SHQueryUserNotificationState` pelo `ouvir_o_sistema`).
+    let windows = Arc::new(Mutex::new(Atencao::Livre));
+    nucleo.nao_perturbe().ouvir_o_windows({
+        let windows = Arc::clone(&windows);
+        Arc::new(move || *travar(&windows))
+    });
+    let mut avisos = nucleo.avisos().assinar();
+    let mut pedidos = nucleo.toasts().expect("os toasts do núcleo").assinar();
+    let (saida, tarefa_dos_sons) = sons_falsos(&rt, &nucleo);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let falsos = com_os_toasts_falsos(ui);
+    let _principal = abrir_principal(ui);
+    sossegar(ui);
+
+    for (estado, mensagem) in [
+        (Atencao::NaoPerturbe, 301),
+        (Atencao::Apresentacao, 302),
+        (Atencao::TelaCheia, 303),
+    ] {
+        *travar(&windows) = estado;
+        assert!(nucleo.nao_perturbe().calado_agora(), "{estado:?}");
+        chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, DIRETA, mensagem);
+        o_nucleo_pediu(ui, &mut pedidos, DIRETA);
+        respondeu_na_postagem(&conexao, GRUPO);
+        o_nucleo_pediu(ui, &mut pedidos, GRUPO);
+        assert_eq!(falsos.tirar_os_mostrados(), [], "{estado:?}: sem toast");
+        assert_eq!(saida.quantos(), 0, "{estado:?}: sem som");
+    }
+
+    // A sessão bloqueada (o protetor de tela) não cala (a decisão da 5.10), e o livre também não.
+    *travar(&windows) = Atencao::Ausente;
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, DIRETA, 304);
+    assert_eq!(corpos(&mostrados(ui, &falsos, 1)), [toast(1042, "Mensagem 304")]);
+    sons_tocados(&saida, 1);
+    *travar(&windows) = Atencao::Livre;
+    respondeu_na_postagem(&conexao, GRUPO);
+    assert_eq!(
+        corpos(&mostrados(ui, &falsos, 1)),
+        [toast(1044, "Bruno Lima respondeu a uma postagem")]
+    );
+    tarefa_dos_sons.abort();
+}
+
+#[test]
+fn um_lote_em_duas_conversas_da_um_som_e_um_toast_em_cada_e_a_aberta_e_focada_nem_um_nem_outro() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let (nucleo, conexao) = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut avisos = nucleo.avisos().assinar();
+    let mut pedidos = nucleo.toasts().expect("os toasts do núcleo").assinar();
+    let (saida, tarefa_dos_sons) = sons_falsos(&rt, &nucleo);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let falsos = com_os_toasts_falsos(ui);
+    let principal = abrir_principal(ui);
+    sossegar(ui);
+
+    // Um lote com a direta e o grupo: um som, um toast em cada conversa.
+    servidor.lote_novo(&[(DIRETA, 301), (GRUPO, 302)]);
+    conexao.enviar(r#"{"tipo":2,"titulo":"Bruno","mensagem":"oi"}"#);
+    let mut dois = corpos(&mostrados(ui, &falsos, 2));
+    dois.sort();
+    assert_eq!(dois, [toast(1042, "Mensagem 301"), toast(1044, "Mensagem 302")]);
+    sons_tocados(&saida, 1);
+
+    // A direta aberta pelo toast, com a janela focada: a mensagem nova nela não tem nem som nem
+    // toast (a mesma regra dos `AvisosDeMensagem`); a do grupo tem os dois.
+    falsos.tocar(1042, CLIQUE);
+    esperar(ui, "a direta aberta", |_| {
+        nucleo.uso().situacao().atual().conversa_aberta == Some(DIRETA)
+    });
+    ui.fire(principal, "on_activate", &EventArgs::None);
+    sossegar(ui);
+    let antes = buscas_da(&servidor, DIRETA);
+    servidor.mensagem_nova(DIRETA, 303);
+    conexao.enviar(r#"{"tipo":2,"titulo":"Bruno","mensagem":"oi"}"#);
+    esperar(ui, "a busca da direta", |_| buscas_da(&servidor, DIRETA) > antes);
+    sossegar(ui);
+    sossegar(ui);
+    assert_eq!(falsos.tirar_os_mostrados(), [], "a conversa na tela: sem toast");
+    assert_eq!(saida.quantos(), 1, "a conversa na tela: sem som");
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, GRUPO, 304);
+    assert_eq!(corpos(&mostrados(ui, &falsos, 1)), [toast(1044, "Mensagem 304")]);
+    sons_tocados(&saida, 2);
+
+    // Calado: nem som nem toast.
+    nucleo
+        .nao_perturbe()
+        .ligar(PrazoDoNaoPerturbe::MeiaHora, UtcOffset::UTC);
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, GRUPO, 305);
+    o_nucleo_pediu(ui, &mut pedidos, GRUPO);
+    assert_eq!(falsos.tirar_os_mostrados(), [], "calado: sem toast");
+    assert_eq!(saida.quantos(), 2, "calado: sem som");
+    tarefa_dos_sons.abort();
+}
+
+#[test]
+fn com_a_janela_na_bandeja_o_clique_e_o_responder_trazem_a_janela_e_o_marcar_como_lida_nao() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let (nucleo, conexao) = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut avisos = nucleo.avisos().assinar();
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let falsos = com_os_toasts_falsos(ui);
+    // O iniciar com o Windows (5.7): a janela nasce escondida, só na bandeja.
+    usar_os_argumentos(ui, &ArgumentosDoApp::ler(&["--minimizado".to_owned()]));
+    let principal = abrir_principal(ui);
+    assert!(ui.take_start_hidden(principal), "a janela nasce escondida");
+    sossegar(ui);
+    let _ = pedidos_a_janela(ui, principal);
+    assert!(!janela_a_mostra(&nucleo));
+
+    // "Marcar como lida": a não lida vai ao servidor, e a janela fica na bandeja.
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, DIRETA, 301);
+    assert_eq!(mostrados(ui, &falsos, 1).len(), 1, "a janela na bandeja não é a focada");
+    falsos.tocar(1042, ACAO_LIDA);
+    esperar(ui, "a mensagem vista no servidor", |_| {
+        vistas_pedidas(&servidor) == [(DIRETA, 301)]
+    });
+    esperar(ui, "o toast fora da central", |_| falsos.na_tela().is_empty());
+    sossegar(ui);
+    assert!(
+        !pedidos_a_janela(ui, principal).contains(&WindowCommand::Show),
+        "o \"Marcar como lida\" não traz a janela"
+    );
+    assert!(!janela_a_mostra(&nucleo));
+    assert!(conversa::telas::chat::ligacao::aberto(ui).is_none());
+
+    // O clique no toast: a janela vem da bandeja e a conversa abre.
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, DIRETA, 302);
+    assert_eq!(mostrados(ui, &falsos, 1).len(), 1);
+    falsos.tocar(1042, CLIQUE);
+    esperar(ui, "a direta aberta", |ui| {
+        conversa::telas::chat::ligacao::aberto(ui).is_some_and(|(_, id)| id == DIRETA)
+    });
+    assert!(pedidos_a_janela(ui, principal).contains(&WindowCommand::Show));
+    assert!(janela_a_mostra(&nucleo), "à mostra, a presença volta ativa");
+
+    // De volta à bandeja pelo X: o "Responder" do grupo traz a janela e abre o grupo com o campo
+    // de mensagem focado.
+    esconder_na_bandeja(ui, principal, &nucleo);
+    sossegar(ui);
+    let _aviso_da_bandeja = falsos.tirar_os_mostrados();
+    let _ = pedidos_a_janela(ui, principal);
+    assert!(!janela_a_mostra(&nucleo));
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, GRUPO, 303);
+    assert_eq!(corpos(&mostrados(ui, &falsos, 1)), [toast(1044, "Mensagem 303")]);
+    falsos.tocar(1044, ACAO_RESPONDER);
+    esperar(ui, "o grupo aberto com o campo focado", |ui| {
+        conversa::telas::chat::ligacao::aberto(ui)
+            .is_some_and(|(c, id)| id == GRUPO && ui.focused(principal) == Some(c.memMensagem.id))
+    });
+    assert!(pedidos_a_janela(ui, principal).contains(&WindowCommand::Show));
+    assert!(janela_a_mostra(&nucleo));
+}
+
+#[test]
+fn o_toast_e_o_link_de_uma_conversa_fora_da_lista_trazem_a_janela_e_nao_abrem_nada() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let (nucleo, conexao) = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let falsos = com_os_toasts_falsos(ui);
+    let principal = abrir_principal(ui);
+    sossegar(ui);
+    mostrar_secao(ui, Secao::Atividades);
+    let _ = pedidos_a_janela(ui, principal);
+
+    // A resposta a uma postagem de uma conversa que não está na lista: o toast sai (como o web,
+    // com "Grupo"), e o clique traz a janela sem abrir nada nem mudar de seção.
+    respondeu_na_postagem(&conexao, FORA_DA_LISTA);
+    let pedido = mostrados(ui, &falsos, 1).pop().expect("o toast");
+    assert_eq!(pedido.etiqueta, 1077);
+    assert!(pedido.titulo.starts_with("Grupo · "), "{}", pedido.titulo);
+    falsos.tocar(1077, CLIQUE);
+    esperar(ui, "o toast fora da central", |_| falsos.na_tela().is_empty());
+    sossegar(ui);
+    assert!(
+        pedidos_a_janela(ui, principal).contains(&WindowCommand::Show),
+        "a janela vem"
+    );
+    assert_eq!(secao_atual(ui), Secao::Atividades, "a seção fica");
+    assert!(conversa::telas::chat::ligacao::aberto(ui).is_none(), "nada abre");
+    assert_eq!(nucleo.uso().situacao().atual().conversa_aberta, None);
+
+    // O "Responder" do mesmo toast, também.
+    respondeu_na_postagem(&conexao, FORA_DA_LISTA);
+    assert_eq!(mostrados(ui, &falsos, 1).len(), 1);
+    falsos.tocar(1077, ACAO_RESPONDER);
+    esperar(ui, "o toast fora da central", |_| falsos.na_tela().is_empty());
+    sossegar(ui);
+    assert_eq!(secao_atual(ui), Secao::Atividades);
+    assert!(conversa::telas::chat::ligacao::aberto(ui).is_none());
+
+    // O link do `conversa://` da mesma conversa, pelo mesmo caminho: nada abre.
+    abrir_de_novo(ui, vec![format!("conversa://conversa/{FORA_DA_LISTA}")]);
+    sossegar(ui);
+    assert_eq!(secao_atual(ui), Secao::Atividades);
+    assert!(conversa::telas::chat::ligacao::aberto(ui).is_none());
+
+    // A da lista abre pelos dois: o grupo pelo link e a direta pelo toast.
+    abrir_de_novo(ui, vec![format!("conversa://conversa/{GRUPO}")]);
+    esperar(ui, "o grupo aberto pelo link", |ui| {
+        conversa::telas::chat::ligacao::aberto(ui).is_some_and(|(_, id)| id == GRUPO)
+    });
+    assert_eq!(secao_atual(ui), Secao::Chat);
+    mostrar_secao(ui, Secao::Atividades);
+    respondeu_na_postagem(&conexao, DIRETA);
+    assert_eq!(
+        corpos(&mostrados(ui, &falsos, 1)),
+        [toast(1042, "Bruno Lima respondeu a uma postagem")]
+    );
+    falsos.tocar(1042, CLIQUE);
+    esperar(ui, "a direta aberta pelo toast", |ui| {
+        conversa::telas::chat::ligacao::aberto(ui).is_some_and(|(_, id)| id == DIRETA)
+    });
+    assert_eq!(secao_atual(ui), Secao::Chat);
 }

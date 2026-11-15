@@ -9,7 +9,8 @@
 //! - a chave é o `mensagem_id`: o lote que repete a conversa sem mensagem nova à mostra não repete;
 //! - a minha, a da conversa aberta com a janela focada e a da arquivada não têm toast;
 //! - a foto de quem mandou vai no toast, do cache de anexos; a conversa aberta enquanto ela baixa
-//!   não tem toast;
+//!   não tem toast; a `avatar_url` do servidor com um caminho local (`local:`, `file:`) não vira
+//!   arquivo: o ícone do app;
 //! - com o socket fechado pela regra D14 (2.17), o toast vem pela atualização periódica;
 //! - as ações (5.4, FC-604): "Marcar como lida" vê as não lidas de outras pessoas (um
 //!   `POST /mensagem/visualizar` por mensagem) e fecha o toast; "Responder" vai pela fila de envio
@@ -411,6 +412,86 @@ async fn a_foto_de_quem_mandou_vai_no_toast_pelo_cache() {
     servidor.chegou(&[(51, 300, CARLA, &texto("oi"))]);
     ws2_e_esperar(&servidor, &cena, 51).await;
     assert_eq!(mostrou(&mut cena.toasts).await.avatar, None);
+}
+
+/// Os nomes dos arquivos dentro da `pasta`, em todas as subpastas.
+fn arquivos_em(pasta: &std::path::Path) -> Vec<String> {
+    let mut nomes = Vec::new();
+    let Ok(entradas) = std::fs::read_dir(pasta) else {
+        return nomes;
+    };
+    for entrada in entradas.flatten() {
+        let caminho = entrada.path();
+        if caminho.is_dir() {
+            nomes.extend(arquivos_em(&caminho));
+        } else {
+            nomes.push(entrada.file_name().to_string_lossy().into_owned());
+        }
+    }
+    nomes
+}
+
+/// A junção da rodada 4 (o toast da 5.3 com o cache da 4.x): a foto do toast é sempre um arquivo
+/// do cache de anexos, com o nome validado (`^[0-9a-f]{64}$`) e o conteúdo conferido pelo SHA-256,
+/// baixado pelo HTTP. Uma `avatar_url` do servidor com o `local:` dos anexos a caminho (o prefixo
+/// que só o app escreve), com o `file:` ou com a barra do Windows não vira caminho de arquivo: o
+/// toast vai com o ícone do app, e o arquivo de fora nem é lido.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_foto_com_um_caminho_local_vindo_do_servidor_nao_entra_no_toast() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+    // Um arquivo fora do cache, com o nome igual ao SHA-256 do conteúdo (o que passaria na
+    // validação do nome e na do conteúdo, se o app o lesse).
+    let fora = cena._pasta.path().join("fora");
+    std::fs::create_dir_all(&fora).expect("a pasta de fora");
+    let conteudo: &[u8] = b"\x89PNG\r\n\x1a\n um arquivo de fora do cache";
+    let identificador = sha256(conteudo);
+    let arquivo = fora.join(&identificador);
+    std::fs::write(&arquivo, conteudo).expect("o arquivo de fora");
+    let com_barra = arquivo.display().to_string().replace('\\', "/");
+    let com_barra_invertida = arquivo.display().to_string().replace('/', "\\");
+    let casos = [
+        (301, format!("local:{com_barra}")),
+        (302, format!("file:///{com_barra}")),
+        (303, format!("local:{com_barra_invertida}")),
+    ];
+
+    for (mensagem, avatar_url) in casos {
+        servidor.trocar_a_lista(lista_com(51, "avatar_url", avatar_url.clone().into()));
+        cena.nucleo.conversas().atualizar().await.expect("a lista");
+        let na_lista = cena
+            .nucleo
+            .conversas()
+            .atuais()
+            .into_iter()
+            .find(|c| c.id == 51)
+            .and_then(|c| c.avatar_url)
+            .map(|url| url.como_texto().to_owned());
+        assert_eq!(
+            na_lista.as_deref(),
+            Some(avatar_url.as_str()),
+            "a lista traz a foto do grupo"
+        );
+        // A Carla não está nos contatos: a foto seria a do grupo.
+        servidor.chegou(&[(51, mensagem, CARLA, &texto("oi"))]);
+        ws2_e_esperar(&servidor, &cena, 51).await;
+        let toast = mostrou(&mut cena.toasts).await;
+        assert_eq!(toast.mensagem_id, Some(mensagem));
+        assert_eq!(toast.avatar, None, "{avatar_url}: o ícone do app");
+    }
+
+    assert_eq!(std::fs::read(&arquivo).expect("o arquivo de fora"), conteudo, "intacto");
+    assert!(
+        !arquivos_em(&cena._pasta.path().join("cache"))
+            .iter()
+            .any(|nome| nome.contains(&identificador)),
+        "nada do arquivo de fora entrou no cache"
+    );
+    // E a foto do Bruno (do HTTP) continua indo, do cache.
+    servidor.chegou(&[(50, 200, BRUNO, &texto("oi"))]);
+    ws2_e_esperar(&servidor, &cena, 50).await;
+    let foto = mostrou(&mut cena.toasts).await.avatar.expect("a foto do Bruno");
+    assert!(foto.starts_with(cena._pasta.path().join("cache")), "{}", foto.display());
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

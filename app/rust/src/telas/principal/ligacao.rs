@@ -57,6 +57,19 @@ pub fn mostrar_secao(ui: &mut Ui, secao: Secao) {
     }
 }
 
+/// Abre a conversa ao lado da lista, na seção Chat, pelo caminho do clique na linha (3.13: a que já
+/// está aberta recarrega), **só se ela está na lista da conta** (as arquivadas também). O link do
+/// `conversa://` (5.8, o [`super::links`]) e o toast (o clique e o "Responder", 5.3 e 5.4,
+/// `telas::toasts::ligacao`) passam por aqui. `Ok(false)`: a conversa não é da lista, e nada abre
+/// nem muda de seção.
+pub fn abrir_a_conversa_da_conta(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<bool, aylis::Error> {
+    if !nucleo.conversas().atuais().iter().any(|c| c.id == conversa_id) {
+        return Ok(false);
+    }
+    mostrar_secao(ui, Secao::Chat);
+    crate::telas::chat::ligacao::abrir(ui, nucleo, conversa_id).map(|_| true)
+}
+
 /// A seção à mostra (a página do `tabSecoes`).
 pub fn secao_atual(ui: &Ui) -> Secao {
     FrmPrincipal::components(ui).map_or(Secao::Chat, |c| Secao::da_pagina(c.tabSecoes.tab_index(ui)))

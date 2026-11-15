@@ -6,7 +6,9 @@
 //! - o toast segue o núcleo ([`ao_avisar`], ligado pela ponte da janela principal), que também diz
 //!   quando ele fecha (5.5: o contador zerado, a arquivada, a conversa aberta e, todos, o fim da
 //!   sessão);
-//! - o clique traz a janela, mostra o Chat e abre a conversa recarregando (3.13, FC-314);
+//! - o clique traz a janela (também da bandeja), mostra o Chat e abre a conversa recarregando
+//!   (3.13, FC-314), pelo mesmo caminho do link do `conversa://` (5.8): só a da lista da conta;
+//! - com o "não perturbe" (5.10), nada sai (o [`super::deve_mostrar`]);
 //! - os botões (5.4, FC-604): "Marcar como lida" vê as não lidas da conversa pelo núcleo, sem abrir
 //!   a janela; "Responder" abre a conversa com o campo focado, como o clique (o texto digitado no
 //!   toast espera a IR-19);
@@ -23,8 +25,8 @@ use super::{
     ACAO_LIDA, ACAO_RESPONDER, acoes_do_toast, corpo_do_toast, deve_mostrar, id_da_notificacao, titulo_do_toast,
 };
 use crate::generated::{FrmPrincipal, FrmToast};
-use crate::telas::principal::ligacao::{mostrar_secao, trazer_para_frente};
-use crate::telas::principal::{Secao, hora_local};
+use crate::telas::principal::hora_local;
+use crate::telas::principal::ligacao::{abrir_a_conversa_da_conta, trazer_para_frente};
 
 /// Os `frmToast` abertos, por conversa.
 #[derive(Default)]
@@ -152,14 +154,20 @@ fn marcar_como_lida(ui: &mut Ui, conversa_id: i64) {
     });
 }
 
-/// A janela à frente, no Chat, com a conversa aberta (e o campo focado).
+/// A janela à frente (também a escondida na bandeja, pelo X ou pelo `--minimizado` da 5.7), no Chat,
+/// com a conversa aberta (e o campo focado), pelo mesmo caminho do link do `conversa://` (5.8): a
+/// conversa que não está na lista da conta não abre, e a seção fica.
 fn abrir_a_conversa(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) {
     let Some(principal) = FrmPrincipal::components(ui).map(|c| c.form.id) else {
         return;
     };
     trazer_para_frente(ui, principal);
-    mostrar_secao(ui, Secao::Chat);
-    if let Err(erro) = crate::telas::chat::ligacao::abrir(ui, nucleo, conversa_id) {
-        tracing::warn!(conversa = conversa_id, %erro, "a conversa do toast não abriu");
+    match abrir_a_conversa_da_conta(ui, nucleo, conversa_id) {
+        Ok(true) => {}
+        Ok(false) => tracing::info!(
+            conversa = conversa_id,
+            "a conversa do toast não está na lista da conta: nada abre"
+        ),
+        Err(erro) => tracing::warn!(conversa = conversa_id, %erro, "a conversa do toast não abriu"),
     }
 }
