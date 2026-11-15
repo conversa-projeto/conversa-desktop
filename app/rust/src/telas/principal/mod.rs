@@ -9,12 +9,13 @@
 //!
 //! O que mexe nos componentes do form está no [`ligacao`]; o piscar do botão na barra de
 //! tarefas, no [`barra_de_tarefas`] (5.6); os argumentos do começo (o `--minimizado`, 5.7), no
-//! [`inicio`].
+//! [`inicio`]; o link do `conversa://` (5.8), no [`links`].
 
 pub mod barra_de_tarefas;
 pub mod ligacao;
 
 pub mod inicio;
+pub mod links;
 
 use conversa_dados::Nucleo;
 use time::{OffsetDateTime, UtcOffset};

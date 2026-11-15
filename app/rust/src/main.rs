@@ -80,6 +80,35 @@ fn argumentos_do_processo() -> Vec<String> {
         .collect()
 }
 
+/// Grava o `conversa://` no `HKEY_CURRENT_USER\Software\Classes` (5.8; o contorno da IR-17) quando
+/// falta ou aponta para um executável que não existe mais; o de outro executável que existe (o
+/// instalador, Etapa 9) fica. Num `spawn_blocking` (o registro do Windows é disco). A instância de
+/// teste (o `CONVERSA_INSTANCIA` do build de desenvolvimento) não mexe. No registro do app, só a
+/// situação (o caminho tem o nome do usuário).
+fn registrar_o_protocolo(rt: &tokio::runtime::Runtime) {
+    if conversa::nome_da_instancia() != conversa::NOME_DA_INSTANCIA {
+        tracing::info!("instância de teste: o conversa:// fica como está");
+        return;
+    }
+    let Some(chaves) = conversa_sistema::chaves_do_usuario::do_sistema() else {
+        return;
+    };
+    let exe = match std::env::current_exe() {
+        Ok(exe) => exe,
+        Err(erro) => {
+            tracing::warn!(erro = %resumo_do_erro(&erro), "sem o caminho do executável: o conversa:// fica como está");
+            return;
+        }
+    };
+    rt.spawn_blocking(move || {
+        let existe = |caminho: &std::path::Path| caminho.exists();
+        match conversa_sistema::protocolo::registrar_se_preciso(chaves.as_ref(), &exe, &existe) {
+            Ok(antes) => tracing::info!(?antes, "o conversa:// foi conferido no Windows"),
+            Err(erro) => tracing::warn!(%erro, "o conversa:// não foi registrado no Windows"),
+        }
+    });
+}
+
 /// A primeira instância: a janela de mensagens dela (`instancia`) é atendida pelo laço do Aylis,
 /// nesta mesma thread, e o pedido de outra instância volta à tela pelo `Poster`.
 fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> ExitCode {
@@ -118,6 +147,8 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
     };
     // Numa thread própria (nada na da tela): suspender, bloquear e a rede chegam ao núcleo.
     let sistema = conversa::ouvir_o_sistema(&nucleo);
+    // O `conversa://` no Windows (5.8; o contorno da IR-17), fora da thread da tela.
+    registrar_o_protocolo(&rt);
     // Os sons (5.2): um por lote de mensagens que avisa, no alto-falante (a saída escolhida, ou a
     // padrão), com o mudo das preferências.
     let sons = conversa_midia::Sons::novo(
@@ -143,7 +174,7 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
             aylis::platform::win::hwnd,
         );
         // Os argumentos do começo: o `--minimizado` do iniciar com o Windows (5.7) abre só na
-        // bandeja, sem janela.
+        // bandeja, sem janela; o link do `conversa://` (5.8) abre a conversa quando a lista chega.
         let argumentos = conversa_sistema::argumentos::ArgumentosDoApp::ler(&argumentos_do_processo());
         conversa::telas::principal::inicio::usar_os_argumentos(&mut app.ui, &argumentos);
         if let Some(instancia) = instancia {

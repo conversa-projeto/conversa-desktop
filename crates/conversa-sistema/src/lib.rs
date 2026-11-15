@@ -20,7 +20,10 @@
 //!   *trait* (5.7 e 5.8; os contornos da IR-21 e da IR-17);
 //! - [`iniciar_com_o_windows`]: o valor do Conversa no `…\CurrentVersion\Run`, com o
 //!   `--minimizado` (5.7; o contorno da IR-21);
-//! - [`argumentos`]: os argumentos da linha de comando (o `--minimizado`, 5.7).
+//! - [`argumentos`]: os argumentos da linha de comando (o `--minimizado`, 5.7; o link do
+//!   `conversa://`, 5.8);
+//! - [`protocolo`]: o `conversa://`: o link validado e a chave no `Software\Classes` do usuário
+//!   (5.8; o contorno da IR-17).
 
 pub mod area_de_transferencia;
 pub mod arquivos;
@@ -39,6 +42,7 @@ pub use instancia::{ErroDaInstancia, Inicio, InstanciaUnica, OutraInstancia};
 pub mod argumentos;
 pub mod chaves_do_usuario;
 pub mod iniciar_com_o_windows;
+pub mod protocolo;
 
 #[cfg(test)]
 mod regras {

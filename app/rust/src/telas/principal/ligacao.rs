@@ -225,6 +225,8 @@ pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Pont
     ponte.estado(nucleo.conversas().assinar(), |ui, conversas| {
         mostrar_as_nao_lidas(ui, total_de_nao_lidas(&conversas))
     });
+    // O link do `conversa://` que esperava a lista da sessão abre quando ela chega (5.8).
+    ponte.estado(nucleo.conversas().assinar_carregada(), super::links::ao_carregar);
     // A mensagem nova com a janela sem o foco pisca o botão da barra (5.6).
     ponte.eventos(nucleo.avisos().assinar(), |ui, aviso| {
         crate::telas::principal::barra_de_tarefas::ao_avisar(ui, &aviso)
@@ -415,16 +417,29 @@ fn mostrar_as_nao_lidas(ui: &mut Ui, nao_lidas: i64) {
 
 /// Outra instância do Conversa foi aberta nesta sessão do Windows e repassou os `argumentos`
 /// (`conversa_sistema::instancia`): a janela desta vem para a frente, menos com o `--minimizado`
-/// (5.7, o [`super::inicio`]). No registro, só quantos são (vêm de fora).
+/// (5.7, o [`super::inicio`]); com o link do `conversa://` (5.8), a conversa dele abre (o
+/// [`super::links`]), e o link recusado não faz nada. No registro, só quantos são (vêm de fora).
 pub fn abrir_de_novo(ui: &mut Ui, argumentos: Vec<String>) {
-    tracing::info!(argumentos = argumentos.len(), "outra instância pediu a janela");
     let pedido = conversa_sistema::argumentos::ArgumentosDoApp::ler(&argumentos);
+    tracing::info!(
+        argumentos = argumentos.len(),
+        link = pedido.link.is_some(),
+        recusados = pedido.recusados,
+        "outra instância pediu a janela"
+    );
     if !super::inicio::trazer_a_janela(&pedido) {
-        tracing::info!("o pedido é do iniciar com o Windows: a janela fica onde está");
+        if pedido.recusados > 0 {
+            tracing::info!("o link do conversa:// não está no formato: nada abre");
+        } else {
+            tracing::info!("o pedido é do iniciar com o Windows: a janela fica onde está");
+        }
         return;
     }
     let Some(principal) = FrmPrincipal::get(ui).map(|f| f.form.id) else {
         return;
     };
     trazer_para_frente(ui, principal);
+    if let Some(link) = pedido.link {
+        super::links::pedir(ui, link);
+    }
 }

@@ -71,11 +71,18 @@ impl SituacaoDoIniciar {
 /// O comando do valor: `"<exe>" --minimizado`. `None` se o caminho não serve (vazio, relativo ou com
 /// aspas).
 pub fn comando(exe: &Path) -> Option<String> {
+    let caminho = caminho_que_serve(exe)?;
+    Some(format!("\"{caminho}\" {ARGUMENTO_MINIMIZADO}"))
+}
+
+/// O caminho do `exe` para ir entre aspas num comando do registro (este e o do protocolo, 5.8):
+/// `None` se vazio, relativo ou com aspas.
+pub(crate) fn caminho_que_serve(exe: &Path) -> Option<&str> {
     let caminho = exe.to_str()?;
     if caminho.trim().is_empty() || caminho.contains('"') || !exe.is_absolute() {
         return None;
     }
-    Some(format!("\"{caminho}\" {ARGUMENTO_MINIMIZADO}"))
+    Some(caminho)
 }
 
 /// Liga (`true`) ou desliga o iniciar com o Windows para o executável `exe`.
@@ -104,7 +111,7 @@ pub fn situacao(chaves: &dyn ChavesDoUsuario, exe: &Path) -> Result<SituacaoDoIn
 }
 
 /// O caminho do Windows não diferencia maiúsculas (`C:\Program Files` = `c:\program files`).
-fn mesmo_comando(gravado: &str, esperado: &str) -> bool {
+pub(crate) fn mesmo_comando(gravado: &str, esperado: &str) -> bool {
     gravado.trim().to_lowercase() == esperado.to_lowercase()
 }
 
