@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.10; FC-407; ANX-09; DSK-31; doc 07 §3.5; S4 e S45 (o identificador e a URL assinada); a "Teste:" da 4.10
 - **Branch:** `lote/2026-11-15-a` (rodada 2 dos lotes, a partir do `iron` em `048d7c2`)
-- **Commits:** _(preencher)_
+- **Commits:** `6df9055` (o código e este registro); as marcas no `TODO.md` no commit seguinte
 
 ## Contexto
 Até aqui o arquivo (tipo 3) aparecia na bolha como o marcador provisório ("Arquivo"), sem jeito de baixar. O web mostra a linha do arquivo com o ícone, o nome e o botão de baixar (`MessageList.vue`, `baixarAnexo`), e o "Abrir" do PDF, do HTML e dos do Office (`useAttachments.ts`, `abrirAnexo`); a falha é o "Não foi possível baixar". O Kotlin salva na pasta pública de downloads (`DownloadsRepositorio.kt`, `LinhaArquivo`, os eventos `Salvo` e `DownloadFalhou`, com o "Salvo em Downloads" e o "Abrir"). O doc 07 §3.5 pede a pasta `Downloads\Conversa`, a cópia do cache (nunca mover) e o Mark-of-the-Web.

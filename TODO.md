@@ -804,10 +804,10 @@
 - [ ] **Teste:** 👤 uma gravação do desktop toca no web e no Android (alguém fala no microfone e ouve nos outros dois)
 
 ### 4.10 Baixar e salvar (FC-407, ANX-09, DSK-31)
-- [ ] Salvar em `Downloads\Conversa` (ou "Salvar como"), **copiando** do cache (nunca movendo) (doc 07 §3.5; K `DownloadsRepositorio.kt`)
-- [ ] **Mark-of-the-Web** (`Zone.Identifier`) pelo `conversa-sistema`; aviso para extensões perigosas; nome sanitizado
-- [ ] "Abrir" e "Abrir pasta"; erro "Não foi possível baixar"
-- [ ] **Teste:** o arquivo salvo tem o `Zone.Identifier` (`Get-Item -Stream`); o cache continua com o original
+- [x] Salvar em `Downloads\Conversa` (ou "Salvar como"), **copiando** do cache (nunca movendo) (doc 07 §3.5; K `DownloadsRepositorio.kt`) ✔ 6df9055 (a linha do arquivo na bolha com o "Baixar" e o "Salvar como…"; `conversa_sistema::arquivos::salvar_copia`, sem repetir nem escrever por cima, o igual reaproveitado; o "Salvar como" por um temporário)
+- [x] **Mark-of-the-Web** (`Zone.Identifier`) pelo `conversa-sistema`; aviso para extensões perigosas; nome sanitizado ✔ 6df9055 (`ZoneId=3`, sem a URL assinada; a confirmação "Baixar este arquivo?" pela lista do Gerenciador de Anexos do Windows, `extensao_perigosa`; o `nome_de_arquivo_seguro` da 4.5)
+- [x] "Abrir" e "Abrir pasta"; erro "Não foi possível baixar" ✔ 6df9055 (o "Abrir" da linha no PDF, no HTML e nos do Office, pelo programa do sistema; o aviso "Arquivo salvo" com o "Abrir" e o "Abrir pasta"; o PDF passa ao visualizador do app na 4.18, em `telas::arquivos::ligacao::abrir`)
+- [x] **Teste:** o arquivo salvo tem o `Zone.Identifier` (`Get-Item -Stream`); o cache continua com o original ✔ 6df9055 (`app/rust/tests/baixar_arquivos.rs`: a marca lida do *stream* e o cache com os bytes do original, sem a marca; à mão, o `Get-Item -Stream *` no arquivo da foto mostrou o `Zone.Identifier` com `ZoneId=3`)
 
 ### 4.11 Vídeo (FC-408, ANX-05)
 - [ ] `ReprodutorVideo` em `conversa-midia` (K `core/media` `ReprodutorVideo.kt`): primeiro quadro na bolha; reprodução no visualizador (`VideoPlayer`: MP4/H.264 pelo Media Foundation)
