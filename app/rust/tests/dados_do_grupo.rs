@@ -1276,6 +1276,38 @@ fn a_imagem_do_grupo_vem_pelos_downloads_e_fica_no_cache() {
     );
 }
 
+/// A junção da rodada 3 (a foto do grupo da 4.7 com a mídia só ao clicar da 4.22): o web só segura
+/// a imagem e o vídeo das bolhas (o `deveBloquear` é do `MessageContent.vue`; o `PainelGrupo.vue`
+/// põe o `avatar_url` direto na `<img>`), e o desktop segue o web: com a opção ligada, o painel
+/// baixa e mostra a imagem do grupo, sem clique e sem o "Clique para abrir".
+#[test]
+fn a_imagem_do_grupo_nao_espera_o_clique_da_midia_so_ao_clicar() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let pasta = tempfile::tempdir().expect("pasta");
+    let identificador = imagem_de_outro_membro(&servidor, pasta.path());
+    let socket = SocketFalso::novo();
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    nucleo.definir_midia_so_ao_clicar(true);
+    assert!(nucleo.midia_so_ao_clicar());
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let principal = abrir_principal(ui);
+    assert!(esperar(ui, |ui| conversas(ui) == SEM_TERMO));
+
+    let p = abrir_o_painel(ui, principal);
+    assert!(
+        esperar(ui, |ui| foto_no_painel(ui, &p)),
+        "a imagem do grupo no avatar, sem clique"
+    );
+    assert_eq!(servidor.pedidos_de(&identificador), 1);
+    assert_eq!(servidor.downloads.entregues(&identificador), 1);
+    assert!(
+        pasta.path().join("cache").join(&identificador).is_file(),
+        "a imagem no cache dos anexos"
+    );
+}
+
 #[test]
 fn a_imagem_que_chega_depois_do_emoji_nao_volta_ao_avatar() {
     let rt = runtime();

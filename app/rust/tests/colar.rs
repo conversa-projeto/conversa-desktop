@@ -9,7 +9,9 @@
 //!   `@[Nome](id)` da menção, e o campo reage como ao digitar;
 //! - o menu do campo (o clique direito): os itens que valem agora habilitados, e "Recortar",
 //!   "Copiar", "Colar" e "Selecionar tudo" fazem o que dizem;
-//! - sem a área do sistema, o campo fica com o colar do Aylis, e o Shift+Insert também cola.
+//! - sem a área do sistema, o campo fica com o colar do Aylis, e o Shift+Insert também cola;
+//! - com a gravação de voz (4.9, a junção da rodada 3), o microfone falso: a barra da gravação no
+//!   lugar do campo não deixa o colar entrar, e o colado troca o "Gravar áudio" pelo "Enviar".
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -21,10 +23,13 @@ use aylis::controls::{Memo, VirtualList};
 use aylis::core::platform::ClipboardService;
 use aylis::core::{ComponentId, Key, KeyEvent, Modifiers, PointF, PointerButton, PointerEvent, Ui};
 use conversa::generated::{FrmChatComponents, Label};
+use conversa::telas::chat::barra_de_gravacao::{barra, barra_a_mostra};
 use conversa::telas::chat::colar;
+use conversa::telas::chat::gravacao::{ConfigDaGravacao, usar_na_gravacao};
 use conversa::telas::chat::ligacao as chat;
 use conversa_banco::Banco;
 use conversa_dados::{COTA_PADRAO, CacheDeAnexos, ConfigDoEnvio, ConfigDoNucleo, Nucleo};
+use conversa_midia::MicrofoneFalso;
 use conversa_modelo::sistema::ImagemColada;
 use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
@@ -111,6 +116,8 @@ async fn servidor() -> ServidorHttpFalso {
             Some(RespostaFalsa::json(200, &mensagens))
         }
         ("POST", "/api/conversa/digitando") => Some(RespostaFalsa::json(200, "{}")),
+        // O "gravando áudio" da barra da gravação (4.9), no teste da junção.
+        ("POST", "/api/conversa/gravando") => Some(RespostaFalsa::json(200, "{}")),
         ("GET", "/api/cadastro") => Some(RespostaFalsa::json(200, r#"{"aberto":true}"#)),
         ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, &fixtures::ler("conversas-casos.json"))),
         ("GET", "/api/usuario/contatos") => Some(RespostaFalsa::json(200, contatos)),
@@ -579,6 +586,99 @@ fn sem_a_area_do_sistema_o_campo_cola_sozinho_e_o_shift_insert_tambem() {
     assert_eq!(itens(ui, &c)[2], ("Colar", true));
     escolher(ui, janela, &c, "Colar");
     assert_eq!(campo(ui, &c).0, "const a = 1;\nconst b = 2; fim fim");
+}
+
+/// A junção da rodada 3 (o colar da 4.15 e a gravação de voz da 4.9 no mesmo campo e na mesma
+/// barra): com a barra da gravação no lugar do campo, o Ctrl+V e o Shift+Insert não leem a área nem
+/// põem nada no campo ou na faixa; o "Descartar" devolve o campo, e o colar com o campo vazio troca
+/// o "Gravar áudio" pelo "Enviar", como o digitado e o "Anexar" (o texto e os arquivos).
+#[test]
+fn o_colar_troca_o_gravar_pelo_enviar_e_nao_entra_com_a_barra_da_gravacao() {
+    let rt = runtime();
+    let servidor = rt.block_on(servidor());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let area = Arc::new(AreaFalsa::default());
+    colar::usar_a_area(ui, area.clone());
+    let microfone = MicrofoneFalso::novo();
+    usar_na_gravacao(
+        ui,
+        ConfigDaGravacao {
+            microfone: Arc::new(microfone.clone()),
+            pasta: pasta.path().join("gravacoes"),
+            intervalo_do_aviso: Duration::from_secs(3600),
+        },
+    );
+    let (janela, c) = abrir_o_chat(ui, &nucleo);
+    assert!(
+        esperar(ui, |ui| c.btnGravar.visible(ui) && !c.btnEnviar.visible(ui)),
+        "o campo vazio, com o \"Gravar áudio\""
+    );
+
+    // A barra da gravação (o Enter no botão: já travada) toma o lugar do campo: o colar não entra.
+    assert!(ui.click(c.btnGravar.id));
+    ui.process_posted();
+    ui.update_layout();
+    assert!(
+        barra_a_mostra(ui) && !c.memMensagem.visible(ui),
+        "a barra no lugar do campo"
+    );
+    assert!(microfone.aberto());
+    assert!(!ui.set_focus(c.memMensagem.id), "o campo escondido não pega o foco");
+    area.copiar(Colado::Texto("reunião às 15h".into()));
+    ctrl_v(ui, janela);
+    shift_insert(ui, janela);
+    um_tempo(ui);
+    assert_eq!(area.leituras(), 0, "com a barra, a área nem é lida");
+    assert_eq!(campo(ui, &c).0, "", "nada no campo escondido");
+    assert!(nomes_na_faixa(ui, &c).is_empty(), "nada na faixa");
+    assert!(barra_a_mostra(ui) && microfone.aberto(), "a gravação segue");
+
+    // O "Descartar" devolve o campo, e o texto colado troca o "Gravar áudio" pelo "Enviar".
+    let g = barra(ui).expect("a barra da gravação");
+    assert!(ui.click(g.btnDescartarGravacao.id));
+    ui.process_posted();
+    ui.update_layout();
+    assert!(!barra_a_mostra(ui) && c.memMensagem.visible(ui) && !microfone.aberto());
+    assert!(
+        esperar(ui, |ui| ui.focused(janela) == Some(c.memMensagem.id)),
+        "o campo volta com o foco"
+    );
+    ctrl_v(ui, janela);
+    assert!(
+        esperar(ui, |ui| campo(ui, &c).0 == "reunião às 15h"),
+        "{:?}",
+        campo(ui, &c)
+    );
+    assert_eq!(area.leituras(), 1);
+    assert!(
+        c.btnEnviar.visible(ui) && !c.btnGravar.visible(ui),
+        "com o texto colado, o \"Enviar\""
+    );
+    c.memMensagem.set_text(ui, "");
+    ui.process_posted();
+    assert!(c.btnGravar.visible(ui) && !c.btnEnviar.visible(ui));
+
+    // Os arquivos colados também.
+    let [foto, pdf] = dois_arquivos(pasta.path());
+    area.copiar(Colado::Arquivos(vec![foto, pdf]));
+    ctrl_v(ui, janela);
+    assert!(
+        esperar(ui, |ui| nomes_na_faixa(ui, &c)
+            == ["foto da equipe.png", "contrato.pdf"]),
+        "os dois na faixa: {:?}",
+        nomes_na_faixa(ui, &c)
+    );
+    assert!(
+        c.btnEnviar.visible(ui) && !c.btnGravar.visible(ui),
+        "com os arquivos na faixa, o \"Enviar\""
+    );
+    assert_eq!(microfone.aberturas(), 1, "o microfone só abriu pela barra");
+    assert!(servidor.recebidas_em("PUT", "/api/mensagem").is_empty(), "nada enviado");
+    assert!(servidor.recebidas_em("PUT", "/api/anexo").is_empty(), "nada subiu");
 }
 
 impl AreaDoAylis {
