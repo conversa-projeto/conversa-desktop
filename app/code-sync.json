@@ -20,6 +20,7 @@
     "frmChat.btnAcoesMensagem_click": 1,
     "frmChat.btnAnexar_click": 2,
     "frmChat.btnAnteriores_click": 1,
+    "frmChat.btnCancelarResposta_click": 1,
     "frmChat.btnEnviar_click": 2,
     "frmChat.btnGravar_click": 1,
     "frmChat.btnGravar_pointer_down": 2,
@@ -44,7 +45,7 @@
     "frmChat.mdTextoPropria_link": 1,
     "frmChat.mdTextoResposta_link": 1,
     "frmChat.memMensagem_change": 3,
-    "frmChat.memMensagem_key_down": 1,
+    "frmChat.memMensagem_key_down": 2,
     "frmChat.memMensagem_submit": 2,
     "frmChat.mniArquivo_click": 1,
     "frmChat.mniCamera_click": 1,
@@ -236,6 +237,7 @@
         "frmChat/btnAcoesMensagem.on_click": "btnAcoesMensagem_click",
         "frmChat/btnAnexar.on_click": "btnAnexar_click",
         "frmChat/btnAnteriores.on_click": "btnAnteriores_click",
+        "frmChat/btnCancelarResposta.on_click": "btnCancelarResposta_click",
         "frmChat/btnEnviar.on_click": "btnEnviar_click",
         "frmChat/btnGravar.on_click": "btnGravar_click",
         "frmChat/btnGravar.on_pointer_down": "btnGravar_pointer_down",
@@ -514,6 +516,10 @@
           "hash": "v2:31146529d894eef8",
           "seen": 1
         },
+        "frmChat.btnCancelarResposta_click": {
+          "hash": "v2:f8a9e5e2e417c241",
+          "seen": 1
+        },
         "frmChat.btnEnviar_click": {
           "hash": "v2:b629d1a210e69f4f",
           "seen": 2
@@ -611,8 +617,8 @@
           "seen": 3
         },
         "frmChat.memMensagem_key_down": {
-          "hash": "v2:dfb60c4969257c6c",
-          "seen": 1
+          "hash": "v2:34f50286fe82558e",
+          "seen": 2
         },
         "frmChat.memMensagem_submit": {
           "hash": "v2:8b028c8135d048a8",
@@ -1323,6 +1329,7 @@
     "btnBaixarVideo",
     "btnCadastrar",
     "btnCancelar",
+    "btnCancelarResposta",
     "btnCarregando",
     "btnChamadaVideo",
     "btnChamadaVoz",
@@ -1619,9 +1626,11 @@
     "lblPrevia",
     "lblQuantidade",
     "lblRemetente",
+    "lblRespondendoMensagem",
     "lblRespondendoPostagem",
     "lblResposta",
     "lblResumoRespondendo",
+    "lblResumoRespondendoMensagem",
     "lblReveladaOutro",
     "lblReveladaPropria",
     "lblSalvandoAvatar",
@@ -1641,6 +1650,8 @@
     "lblTempoAudioPropria",
     "lblTempoGravacao",
     "lblTempoVideo",
+    "lblTextoCitacaoOutro",
+    "lblTextoCitacaoPropria",
     "lblTextoOutro",
     "lblTextoPropria",
     "lblTextoSugestao",
@@ -1648,6 +1659,8 @@
     "lblTituloCamera",
     "lblTituloChamadaOutro",
     "lblTituloChamadaPropria",
+    "lblTituloCitacaoOutro",
+    "lblTituloCitacaoPropria",
     "lblTituloPostagem",
     "lblTituloSugestoes",
     "lblTranscrevendoOutro",
@@ -1788,6 +1801,7 @@
     "lytTextosChamadaPropria",
     "lytTextosItem",
     "lytTextosRespondendo",
+    "lytTextosRespondendoMensagem",
     "lytTocadorOutro",
     "lytTocadorPropria",
     "lytTopoCamera",
@@ -1870,6 +1884,8 @@
     "pnlChamadaOutro",
     "pnlChamadaPropria",
     "pnlChipAtividade",
+    "pnlCitacaoOutro",
+    "pnlCitacaoPropria",
     "pnlCompartilharPasta",
     "pnlContato",
     "pnlControles",
@@ -1954,6 +1970,7 @@
     "pnlPontoGravacao",
     "pnlPostagem",
     "pnlQuemReagiu",
+    "pnlRespondendoMensagem",
     "pnlRespondendoPostagem",
     "pnlRespostasPostagem",
     "pnlRotuloUltimas",
@@ -1983,6 +2000,7 @@
     "prgCarregando",
     "prgEnvioPropria",
     "rctBarraRespondendo",
+    "rctBarraRespondendoMensagem",
     "rctDigitandoFim",
     "rctDigitandoInicio",
     "rctDigitandoMeio",

@@ -434,6 +434,44 @@
                     "radius": 8,
                     "children": [
                       {
+                        "class": "Panel",
+                        "name": "pnlCitacaoOutro",
+                        "height": 40,
+                        "align": "top",
+                        "auto_size": true,
+                        "margins": [0, 0, 0, 4],
+                        "padding": [10, 3, 8, 4],
+                        "style": "citacao_outro",
+                        "hit_test": false,
+                        "visible": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblTituloCitacaoOutro",
+                            "text": "",
+                            "height": 16,
+                            "align": "top",
+                            "v_align": "center",
+                            "font_size": 10,
+                            "font_weight": "semibold",
+                            "trimming": "character",
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblTextoCitacaoOutro",
+                            "text": "",
+                            "align": "top",
+                            "auto_size": true,
+                            "wrap": true,
+                            "font_size": 12,
+                            "text_color": "texto_bolha_outro",
+                            "hit_test": false
+                          }
+                        ]
+                      },
+                      {
                         "class": "Markdown",
                         "name": "mdTextoAntesOutro",
                         "text": "",
@@ -1567,6 +1605,44 @@
                         "radius": 8,
                         "visible": false,
                         "children": [
+                          {
+                            "class": "Panel",
+                            "name": "pnlCitacaoPropria",
+                            "height": 40,
+                            "align": "top",
+                            "auto_size": true,
+                            "margins": [0, 0, 0, 4],
+                            "padding": [10, 3, 8, 4],
+                            "style": "citacao_propria",
+                            "hit_test": false,
+                            "visible": false,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblTituloCitacaoPropria",
+                                "text": "",
+                                "height": 16,
+                                "align": "top",
+                                "v_align": "center",
+                                "font_size": 10,
+                                "font_weight": "semibold",
+                                "trimming": "character",
+                                "text_color": "texto_bolha_propria/70",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblTextoCitacaoPropria",
+                                "text": "",
+                                "align": "top",
+                                "auto_size": true,
+                                "wrap": true,
+                                "font_size": 12,
+                                "text_color": "texto_bolha_propria",
+                                "hit_test": false
+                              }
+                            ]
+                          },
                           {
                             "class": "Markdown",
                             "name": "mdTextoAntesPropria",
@@ -2921,6 +2997,79 @@
             "margins": [0, 0, 0, 6],
             "visible": false,
             "style": "danger"
+          },
+          {
+            "class": "Panel",
+            "name": "pnlRespondendoMensagem",
+            "height": 44,
+            "align": "top",
+            "margins": [0, 0, 0, 6],
+            "padding": [0, 0, 4, 0],
+            "fill": "superficie",
+            "stroke_width": 0,
+            "radius": 8,
+            "clip_children": true,
+            "visible": false,
+            "children": [
+              {
+                "class": "Rectangle",
+                "name": "rctBarraRespondendoMensagem",
+                "width": 2,
+                "align": "left",
+                "fill": "primaria",
+                "stroke_width": 0,
+                "radius": 0,
+                "hit_test": false
+              },
+              {
+                "class": "Button",
+                "name": "btnCancelarResposta",
+                "text": "",
+                "hint": "Cancelar resposta",
+                "width": 28,
+                "height": 28,
+                "align": "right",
+                "self_align": "center",
+                "icon": "material:close",
+                "icon_size": 16,
+                "style": "acao_do_chat",
+                "on_click": "btnCancelarResposta_click"
+              },
+              {
+                "class": "Layout",
+                "name": "lytTextosRespondendoMensagem",
+                "align": "client",
+                "padding": [10, 6, 0, 6],
+                "hit_test": false,
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblRespondendoMensagem",
+                    "text": "",
+                    "height": 16,
+                    "align": "top",
+                    "v_align": "center",
+                    "font_size": 12,
+                    "font_weight": "semibold",
+                    "trimming": "character",
+                    "text_color": "primaria",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblResumoRespondendoMensagem",
+                    "text": "",
+                    "height": 16,
+                    "align": "top",
+                    "v_align": "center",
+                    "font_size": 12,
+                    "trimming": "character",
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
           },
           {
             "class": "Panel",

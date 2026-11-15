@@ -9,13 +9,16 @@
 //! ("Hoje", "Ontem" ou `seg., 05/10/2026`, sempre no formato do pt-BR) e o nome de quem mandou no
 //! grupo. As datas chegam já no fuso local: quem chama converte (o fuso é do sistema, e este crate
 //! não o lê).
+//!
+//! A citação (TODO 7.4, MSG-19; W `utils/messageReferences.ts`, K `resumoCitacao`) diz o que o
+//! bloco da mensagem citada mostra: o texto resumido, o tipo do anexo ou "Mensagem oculta".
 
 use icu_properties::CodePointSetData;
 use icu_properties::props::{EmojiPresentation, ExtendedPictographic};
 use time::{Date, OffsetDateTime, UtcOffset, Weekday};
 
-use crate::mensagem::{Mensagem, TipoConteudo};
-use crate::texto::{SegmentoCodigo, separar_blocos_de_codigo, tem_bloco_de_codigo};
+use crate::mensagem::{Conteudo, Mensagem, MensagemResumida, TipoConteudo};
+use crate::texto::{SegmentoCodigo, resumir_texto, separar_blocos_de_codigo, tem_bloco_de_codigo};
 
 /// Que bolha desenhar. A ordem de [`classificar_mensagem`] é a prioridade.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -235,6 +238,48 @@ pub fn status_entrega(mensagem: &Mensagem) -> StatusEntrega {
     } else {
         StatusEntrega::Enviada
     }
+}
+
+/// O que a citação mostra (K `ResumoCitacao`): a tela põe os textos fixos.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ResumoCitacao {
+    /// A citada foi ocultada pelo autor: "Mensagem oculta", sem o conteúdo (W `excluida_em`).
+    Oculta,
+    /// O primeiro texto, numa linha (a menção vira `@Nome`, o código vira "Código").
+    Texto(String),
+    /// Sem texto, o tipo do primeiro anexo que aparece, na ordem do web.
+    Tipo(TipoConteudo),
+}
+
+/// O resumo da `citada` (W `resumoConteudos`; K `resumoCitacao`): o texto; sem ele, a imagem, a
+/// gravação, o áudio, a figurinha, a votação, a localização ou o arquivo.
+pub fn resumo_da_citacao(citada: &MensagemResumida) -> ResumoCitacao {
+    resumo_dos_conteudos(&citada.conteudos, citada.oculta())
+}
+
+fn resumo_dos_conteudos(conteudos: &[Conteudo], oculta: bool) -> ResumoCitacao {
+    if oculta {
+        return ResumoCitacao::Oculta;
+    }
+    if let Some(texto) = conteudos
+        .iter()
+        .find(|c| c.tipo == TipoConteudo::Texto && !c.conteudo.is_empty())
+    {
+        return ResumoCitacao::Texto(resumir_texto(&texto.conteudo));
+    }
+    let ordem = [
+        TipoConteudo::Imagem,
+        TipoConteudo::GravacaoAudio,
+        TipoConteudo::Audio,
+        TipoConteudo::Figurinha,
+        TipoConteudo::Enquete,
+        TipoConteudo::Localizacao,
+    ];
+    let tipo = ordem
+        .into_iter()
+        .find(|tipo| conteudos.iter().any(|c| c.tipo == *tipo))
+        .unwrap_or(TipoConteudo::Arquivo);
+    ResumoCitacao::Tipo(tipo)
 }
 
 #[cfg(test)]
@@ -618,5 +663,48 @@ mod testes {
             ..com(-3, false, false)
         };
         assert_eq!(status_entrega(&falhou), StatusEntrega::Falhou);
+    }
+
+    #[test]
+    fn o_resumo_da_citacao_e_o_texto_o_tipo_ou_a_oculta() {
+        // K `ChatTest.kt`: a menção vira `@Nome`; a oculta não mostra o conteúdo; sem texto, o tipo.
+        let resumo = |conteudos: Vec<Conteudo>, oculta: bool| {
+            let m = citando(mensagem(vec![texto("ok")]), conteudos);
+            let mut citada = *m.referencia.and_then(|r| r.mensagem).expect("a citada");
+            if oculta {
+                citada.excluida_em = Some(AGORA);
+            }
+            resumo_da_citacao(&citada)
+        };
+        assert_eq!(
+            resumo(vec![texto("oi @[Ana](7)")], false),
+            ResumoCitacao::Texto("oi @Ana".into())
+        );
+        assert_eq!(resumo(vec![texto("oi")], true), ResumoCitacao::Oculta);
+        assert_eq!(
+            resumo(vec![de(TipoConteudo::Imagem)], false),
+            ResumoCitacao::Tipo(TipoConteudo::Imagem)
+        );
+        assert_eq!(
+            resumo(vec![de(TipoConteudo::GravacaoAudio)], false),
+            ResumoCitacao::Tipo(TipoConteudo::GravacaoAudio)
+        );
+        assert_eq!(
+            resumo(vec![de(TipoConteudo::Arquivo)], false),
+            ResumoCitacao::Tipo(TipoConteudo::Arquivo)
+        );
+        // O texto vem antes do anexo, mesmo depois dele; o texto vazio não conta.
+        let foto_e_texto = vec![de(TipoConteudo::Imagem), conteudo(TipoConteudo::Texto, "a foto", 2)];
+        assert_eq!(resumo(foto_e_texto, false), ResumoCitacao::Texto("a foto".into()));
+        let vazio_e_audio = vec![texto(""), conteudo(TipoConteudo::Audio, "", 2)];
+        assert_eq!(resumo(vazio_e_audio, false), ResumoCitacao::Tipo(TipoConteudo::Audio));
+        // A ordem do web: a imagem antes da gravação, a gravação antes do áudio.
+        let tudo = vec![
+            conteudo(TipoConteudo::Audio, "", 1),
+            conteudo(TipoConteudo::GravacaoAudio, "", 2),
+            conteudo(TipoConteudo::Imagem, "", 3),
+        ];
+        assert_eq!(resumo(tudo, false), ResumoCitacao::Tipo(TipoConteudo::Imagem));
+        assert_eq!(resumo(Vec::new(), false), ResumoCitacao::Tipo(TipoConteudo::Arquivo));
     }
 }

@@ -35,13 +35,13 @@ use time::OffsetDateTime;
 use super::{
     AnexoNoCampo, AoChegar, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada,
     EstadoDasPostagens, EstadoDoChat, EventoDoChat, LONGE_DO_FIM, LinhaUltimas, Marcador, MensagensDoChat,
-    MudancaNaLista, NO_FIM, PERTO_DO_FIM, ParteDaBolha, RecusaDosAnexos, RespostaAPostagem, ResumoDaPostagem,
-    SituacaoDaChamada, StatusEntrega, SubtituloDoChat, Trecho, a_marcar_como_vista, a_ultimas_segura, ao_chegar,
-    arranjo_da_linha, bolha_de_chamada, coluna_do_status, comparar_listas, distancia_do_fim, fim_a_mostra,
+    MudancaNaLista, NO_FIM, PERTO_DO_FIM, ParteDaBolha, RecusaDosAnexos, RespostaAMensagem, RespostaAPostagem,
+    ResumoDaPostagem, SituacaoDaChamada, StatusEntrega, SubtituloDoChat, Trecho, a_marcar_como_vista, a_ultimas_segura,
+    ao_chegar, arranjo_da_linha, bolha_de_chamada, coluna_do_status, comparar_listas, distancia_do_fim, fim_a_mostra,
     hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
     por_cento_do_envio, respostas_do_cartao,
 };
-use super::{acoes, audio, barra_de_gravacao, marcas, midia, miniaturas, reacoes, soltar, transcricao};
+use super::{acoes, audio, barra_de_gravacao, citacao, marcas, midia, miniaturas, reacoes, soltar, transcricao};
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
 use crate::generated::{
@@ -1147,6 +1147,9 @@ pub(crate) fn preencher_a_bolha(
         else {
             return;
         };
+        // A citação da resposta (7.4), em cima do conteúdo; sempre, para a linha que passou a
+        // outra mensagem esconder a da de antes.
+        let citacao = citacao::preencher(ui, c, indice, mensagem, minha, cabe);
         // Os áudios (4.8), cada um com o player e a hora dele (W `BolhaPadrao.vue`, que também põe
         // a hora no player e embaixo da bolha); a bolha só de áudio não leva o texto nem a hora
         // dela (o `somenteAudio` do web).
@@ -1185,13 +1188,14 @@ pub(crate) fn preencher_a_bolha(
         let conteudo = conteudo.max(miniaturas::preencher_as_pecas(
             ui, c, indice, mensagem, minha, &pecas, cabe,
         ));
-        if so_audio {
+        let conteudo = if so_audio {
             audios
         } else {
             // O texto curto (uma linha, até 60) leva a hora ao lado (W `BolhaTextoCurto`, K `TextoCurto`).
             let curta = tipo == TipoExibicao::TextoCurto;
             por_a_hora(ui, rotulo, &hora, conteudo, curta, cabe).max(audios)
-        }
+        };
+        conteudo.max(citacao)
     };
     let (minima, teto) = limites;
     let largura = (do_conteudo + folga_horizontal(ui, bolha.id) + 2.0)
@@ -2103,6 +2107,16 @@ fn mostrar_a_faixa_da_postagem(ui: &mut Ui, c: &FrmChatComponents, respondendo: 
     repreencher_as_postagens(ui, c, &mudaram.unwrap_or_default());
 }
 
+/// A faixa da citação acima do campo (7.4; W `MessageInput.vue`, a `mensagemRespondendo`): quem
+/// mandou a mensagem e o resumo dela, com o × "Cancelar resposta"; sem `citando`, escondida.
+fn mostrar_a_faixa_da_resposta(ui: &mut Ui, c: &FrmChatComponents, citando: Option<&RespostaAMensagem>) {
+    c.pnlRespondendoMensagem.set_visible(ui, citando.is_some());
+    if let Some(r) = citando {
+        c.lblRespondendoMensagem.set_text(ui, r.remetente.as_str());
+        c.lblResumoRespondendoMensagem.set_text(ui, texto_do_resumo(&r.resumo));
+    }
+}
+
 /// A contagem das respostas do cartão (W `BolhaPostagem.vue`).
 pub fn texto_da_contagem(total: i32) -> String {
     match total {
@@ -2150,6 +2164,7 @@ pub fn texto_do_marcador(marcador: Marcador) -> String {
 /// conversa, o cabeçalho fica como está.
 fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
     mostrar_a_faixa_da_postagem(ui, &c, estado.respondendo.as_ref());
+    mostrar_a_faixa_da_resposta(ui, &c, estado.citando.as_ref());
     let algo_no_campo = !estado.anexos.is_empty() || !c.memMensagem.text(ui).trim().is_empty();
     mostrar_os_anexos(ui, &c, estado.anexos);
     mostrar_o_anexar(ui, &c, estado.pode_anexar);

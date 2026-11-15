@@ -801,3 +801,61 @@ fn fotos_da_postagem() {
     h.leave();
     fotografar(&mut h, "chat-postagem-respostas.png");
 }
+
+/// A faixa da postagem e a da citação (7.4) nunca ficam juntas (K `responder` tira a da postagem;
+/// W `responderPostagem` tira a `mensagemRespondendo`): uma tira a outra, e a mensagem vai só com
+/// a última escolhida.
+#[test]
+fn a_faixa_da_postagem_e_a_da_citacao_nunca_ficam_juntas() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir(Modo::Aceitar));
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let (mut app, principal, c) = abrir_o_grupo(&nucleo);
+    let ui = &mut app.ui;
+    let responder_a_postagem = botao(ui, &c, c.btnResponderPostagem.id);
+    clicar(ui, principal, responder_a_postagem.id);
+    assert!(
+        esperar(ui, |ui| c.pnlRespondendoPostagem.visible(ui)),
+        "a faixa da postagem"
+    );
+
+    // O "Responder" do menu do cartão (o clique direito nele): a citação tira a faixa da postagem.
+    let cartao = lugar(ui, parte(ui, &c, c.pnlPostagem.id));
+    let direito = PointerEvent {
+        position: PointF::new(cartao.x + 12.0, cartao.y + 10.0),
+        button: aylis::core::PointerButton::Secondary,
+        click_count: 1,
+        ..Default::default()
+    };
+    ui.pointer_down(principal, direito);
+    ui.pointer_up(principal, direito);
+    ui.process_posted();
+    assert!(
+        esperar(ui, |ui| aylis::controls::Popover::is_open(ui, c.popAcoesMensagem.id)),
+        "o menu do cartão"
+    );
+    assert!(ui.click(c.btnResponderMensagem.id));
+    ui.process_posted();
+    assert!(
+        esperar(ui, |ui| c.pnlRespondendoMensagem.visible(ui)
+            && !c.pnlRespondendoPostagem.visible(ui)),
+        "só a faixa da citação"
+    );
+    assert_eq!(c.lblRespondendoMensagem.text(ui), "Bruno");
+    assert_eq!(c.lblResumoRespondendoMensagem.text(ui), "Reunião na sexta às 10h");
+
+    // "Responder à postagem" de novo: a faixa da postagem tira a da citação.
+    clicar(ui, principal, responder_a_postagem.id);
+    assert!(
+        esperar(ui, |ui| c.pnlRespondendoPostagem.visible(ui)
+            && !c.pnlRespondendoMensagem.visible(ui)),
+        "só a faixa da postagem"
+    );
+    mandar(ui, principal, &c, "Na sexta, então");
+    assert!(esperar(ui, |_| servidor.enviados().len() == 1), "o PUT");
+    let enviada = &servidor.enviados()[0];
+    assert_eq!(enviada["postagem_id"], POSTAGEM, "{enviada}");
+    assert!(enviada["mensagem_referencia"].is_null(), "sem a citação: {enviada}");
+}

@@ -68,6 +68,7 @@
 
 pub mod acoes;
 pub mod audio;
+pub mod citacao;
 pub mod colar;
 pub mod ligacao;
 pub mod marcas;
@@ -208,6 +209,9 @@ pub struct EstadoDoChat {
     pub cabecalho: Option<CabecalhoDoChat>,
     /// A postagem que a próxima mensagem do campo responde (3.18): a faixa acima do campo.
     pub respondendo: Option<RespostaAPostagem>,
+    /// A mensagem que a próxima do campo responde (7.4): a faixa com a citação acima do campo. Uma
+    /// faixa ou a outra, nunca as duas.
+    pub citando: Option<RespostaAMensagem>,
     /// Os arquivos escolhidos para a próxima mensagem, na ordem (4.3): a faixa acima do campo.
     pub anexos: Vec<AnexoNoCampo>,
     /// Algum tipo de anexo pode ir (GER-09): o "Anexar" do campo aparece.
@@ -329,22 +333,53 @@ impl RespostaAPostagem {
     pub fn da(postagem: &Mensagem) -> Option<Self> {
         let resumo = postagem.postagem.as_ref().filter(|_| postagem.id > 0)?;
         let titulo = resumo.titulo.as_deref().map(str::trim).filter(|t| !t.is_empty());
-        let texto = postagem
-            .conteudos
-            .iter()
-            .find(|c| c.tipo == TipoConteudo::Texto && !c.conteudo.is_empty());
-        let tem = |tipos: &[TipoConteudo]| postagem.conteudos.iter().any(|c| tipos.contains(&c.tipo));
-        let resumo = match (titulo, texto) {
-            (Some(titulo), _) => ResumoDaPostagem::Titulo(titulo.to_owned()),
-            (None, Some(texto)) => ResumoDaPostagem::Texto(resumir_texto(&texto.conteudo)),
-            (None, None) if tem(&[TipoConteudo::Imagem]) => ResumoDaPostagem::Imagem,
-            (None, None) if tem(&[TipoConteudo::Audio, TipoConteudo::GravacaoAudio]) => ResumoDaPostagem::Audio,
-            (None, None) => ResumoDaPostagem::Arquivo,
+        let resumo = match titulo {
+            Some(titulo) => ResumoDaPostagem::Titulo(titulo.to_owned()),
+            None => resumo_da_mensagem(postagem),
         };
         Some(Self {
             postagem_id: postagem.id,
             remetente: postagem.remetente.clone(),
             resumo,
+        })
+    }
+}
+
+/// O resumo de uma mensagem numa faixa acima do campo (W `resumoMensagem`): o primeiro texto,
+/// resumido; sem texto, o tipo do primeiro anexo (a gravação também é "Áudio", como no Kotlin).
+fn resumo_da_mensagem(mensagem: &Mensagem) -> ResumoDaPostagem {
+    let texto = mensagem
+        .conteudos
+        .iter()
+        .find(|c| c.tipo == TipoConteudo::Texto && !c.conteudo.is_empty());
+    let tem = |tipos: &[TipoConteudo]| mensagem.conteudos.iter().any(|c| tipos.contains(&c.tipo));
+    match texto {
+        Some(texto) => ResumoDaPostagem::Texto(resumir_texto(&texto.conteudo)),
+        None if tem(&[TipoConteudo::Imagem]) => ResumoDaPostagem::Imagem,
+        None if tem(&[TipoConteudo::Audio, TipoConteudo::GravacaoAudio]) => ResumoDaPostagem::Audio,
+        None => ResumoDaPostagem::Arquivo,
+    }
+}
+
+/// A mensagem que a próxima do campo responde (7.4, FC-502, ENV-06; W `mensagemRespondendo`, K
+/// `respondendo`): a faixa acima do campo, com quem a mandou e o resumo dela (W `resumoMensagem`),
+/// e o × "Cancelar resposta".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RespostaAMensagem {
+    pub mensagem_id: i64,
+    /// Quem a mandou, como o servidor manda (o primeiro nome).
+    pub remetente: String,
+    pub resumo: ResumoDaPostagem,
+}
+
+impl RespostaAMensagem {
+    /// A faixa da `mensagem`; `None` sem o id do servidor (a minha ainda saindo não vira citação:
+    /// W `respostaMsg.id > 0`).
+    pub fn da(mensagem: &Mensagem) -> Option<Self> {
+        (mensagem.id > 0).then(|| Self {
+            mensagem_id: mensagem.id,
+            remetente: mensagem.remetente.clone(),
+            resumo: resumo_da_mensagem(mensagem),
         })
     }
 }
@@ -462,12 +497,13 @@ fn chave_das_respostas(postagem: &Mensagem) -> Option<ChaveDasRespostas> {
 }
 
 /// O que vai para a fila de envio: o texto, os arquivos da faixa (4.3) e, na resposta de
-/// postagem, a postagem. Com `legenda_depois` (a foto da câmera, 4.24), o texto vai depois dos
-/// arquivos.
+/// postagem, a postagem; na resposta a uma mensagem (7.4), a `citada`. Com `legenda_depois` (a
+/// foto da câmera, 4.24, e a gravação), o texto vai depois dos arquivos.
 #[derive(Debug)]
 struct ParaEnviar {
     texto: String,
     postagem_id: Option<i64>,
+    citada: Option<Mensagem>,
     anexos: Vec<AnexoLocal>,
     legenda_depois: bool,
 }
@@ -486,30 +522,36 @@ pub struct EnviadorDeCapturas {
 impl EnviadorDeCapturas {
     /// A gravação vai sozinha numa mensagem, sem o texto do campo nem os arquivos da faixa (o botão
     /// só aparece com o campo vazio, como no web). Com a faixa "Respondendo à postagem de …"
-    /// (3.18), vai como resposta dela, e a faixa sai (o web tira a `postagemRespondendo`).
+    /// (3.18), vai como resposta dela, e a faixa sai (o web tira a `postagemRespondendo`); com a
+    /// citação de uma mensagem (7.4), vai como resposta a ela, e a faixa sai (W `responderMensagem`
+    /// com a `gravacao`).
     pub fn enviar(&self, gravacao: AnexoLocal) {
         self.por_na_fila(gravacao, String::new());
     }
 
     /// A foto da câmera com a `legenda` (4.24, ENV-21; W `onEnviarCamera`, o `[arquivo, legenda]`):
     /// a foto primeiro e a legenda (aparada; vazia, só a foto) depois, numa mensagem só, sem o
-    /// texto do campo nem os arquivos da faixa. Com a faixa "Respondendo à postagem de …", vai como
-    /// resposta dela, e a faixa sai, como a gravação.
+    /// texto do campo nem os arquivos da faixa. Com a faixa "Respondendo à postagem de …" ou a da
+    /// citação, vai como resposta, e a faixa sai, como a gravação.
     pub fn enviar_com_legenda(&self, foto: AnexoLocal, legenda: &str) {
         self.por_na_fila(foto, legenda.trim().to_owned());
     }
 
     fn por_na_fila(&self, anexo: AnexoLocal, legenda: String) {
-        let mut postagem_id = None;
-        if self.controle.atual().respondendo.is_some() {
-            self.controle
-                .alterar(|c| postagem_id = c.respondendo.take().map(|r| r.postagem_id));
+        let (mut postagem_id, mut citada) = (None, None);
+        let atual = self.controle.atual();
+        if atual.respondendo.is_some() || atual.citando.is_some() {
+            self.controle.alterar(|c| {
+                postagem_id = c.respondendo.take().map(|r| r.postagem_id);
+                citada = c.citando.take();
+            });
         }
         if let Some(envios) = &self.envios {
             // Fechado, o chat já foi: não há a quem mandar.
             let _ = envios.send(ParaEnviar {
                 texto: legenda,
                 postagem_id,
+                citada,
                 anexos: vec![anexo],
                 legenda_depois: true,
             });
@@ -1310,12 +1352,13 @@ pub fn montar_cabecalho(
     }
 }
 
-/// O que só o ViewModel muda: os participantes, a postagem que o campo responde e os arquivos da
-/// faixa do campo.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// O que só o ViewModel muda: os participantes, a postagem que o campo responde, a mensagem que ele
+/// responde (7.4, inteira: a otimista leva a citação) e os arquivos da faixa do campo.
+#[derive(Debug, Clone, Default, PartialEq)]
 struct Controle {
     membros: Option<Vec<MembroConversa>>,
     respondendo: Option<RespostaAPostagem>,
+    citando: Option<Mensagem>,
     anexos: Vec<AnexoNoCampo>,
 }
 
@@ -1492,12 +1535,13 @@ impl ChatViewModel {
             return;
         }
         self.digitando.reiniciar();
-        let mut postagem_id = None;
+        let (mut postagem_id, mut citada) = (None, None);
         let mut anexos = Vec::new();
-        if atual.respondendo.is_some() || !atual.anexos.is_empty() {
+        if atual.respondendo.is_some() || atual.citando.is_some() || !atual.anexos.is_empty() {
             // Tirados de uma vez: a escolha que chega agora fica para a próxima mensagem.
             self.controle.alterar(|c| {
                 postagem_id = c.respondendo.take().map(|r| r.postagem_id);
+                citada = c.citando.take();
                 anexos = std::mem::take(&mut c.anexos).into_iter().map(|a| a.anexo).collect();
             });
         }
@@ -1506,6 +1550,7 @@ impl ChatViewModel {
             let _ = envios.send(ParaEnviar {
                 texto,
                 postagem_id,
+                citada,
                 anexos,
                 legenda_depois: false,
             });
@@ -1557,10 +1602,14 @@ impl ChatViewModel {
 
     /// "Responder à postagem" (3.18, MSG-22; W `responderPostagem`): a próxima mensagem do campo
     /// vai para baixo da `postagem`, e a faixa "Respondendo à postagem de …" aparece acima do
-    /// campo. A minha ainda saindo (sem id do servidor) não recebe resposta.
+    /// campo. A minha ainda saindo (sem id do servidor) não recebe resposta. A citação de uma
+    /// mensagem (7.4) sai: uma faixa ou a outra.
     pub fn responder_postagem(&self, postagem: &Mensagem) {
         if let Some(resposta) = RespostaAPostagem::da(postagem) {
-            self.controle.alterar(|c| c.respondendo = Some(resposta));
+            self.controle.alterar(|c| {
+                c.respondendo = Some(resposta);
+                c.citando = None;
+            });
         }
     }
 
@@ -1568,6 +1617,33 @@ impl ChatViewModel {
     pub fn nao_responder_postagem(&self) {
         if self.controle.atual().respondendo.is_some() {
             self.controle.alterar(|c| c.respondendo = None);
+        }
+    }
+
+    /// O "Responder" do menu da mensagem `mensagem_id` (7.4, FC-502, ENV-06; W `responderMensagem`,
+    /// K `ChatViewModel.responder`): a próxima mensagem do campo (o texto, os arquivos, a gravação,
+    /// a foto da câmera) vai como resposta a ela, e a faixa com a citação aparece acima do campo. Só
+    /// na que abre o menu ([`acoes::abre_o_menu`]: o id do servidor, sem ser oculta nem ligação) e
+    /// com a permissão `responder`. A faixa "Respondendo à postagem de …" sai (K `responder`).
+    pub fn responder(&self, mensagem_id: i64) {
+        let lista = self.mensagens.atual().lista;
+        let Some(mensagem) = lista.iter().find(|m| m.id == mensagem_id) else {
+            return;
+        };
+        if !acoes::abre_o_menu(mensagem) || !self.estado.atual().acoes.responder {
+            return;
+        }
+        let mensagem = mensagem.clone();
+        self.controle.alterar(|c| {
+            c.respondendo = None;
+            c.citando = Some(mensagem);
+        });
+    }
+
+    /// O × "Cancelar resposta" e o Esc do campo (7.4): a próxima mensagem vai sem a citação.
+    pub fn nao_responder(&self) {
+        if self.controle.atual().citando.is_some() {
+            self.controle.alterar(|c| c.citando = None);
         }
     }
 
@@ -1842,18 +1918,24 @@ async fn por_na_fila(
     while let Some(ParaEnviar {
         texto,
         postagem_id,
+        citada,
         anexos,
         legenda_depois,
     }) = textos.recv().await
     {
-        let posta = match postagem_id {
+        let posta = match (postagem_id, citada) {
+            (None, Some(citada)) => {
+                envio
+                    .responder_mensagem(conversa_id, &citada, &texto, anexos, legenda_depois)
+                    .await
+            }
             _ if legenda_depois => envio.enviar_com_legenda(conversa_id, postagem_id, anexos, &texto).await,
-            Some(postagem_id) => {
+            (Some(postagem_id), _) => {
                 envio
                     .responder_postagem_com_anexos(conversa_id, postagem_id, &texto, anexos)
                     .await
             }
-            None => envio.enviar_com_anexos(conversa_id, &texto, anexos).await,
+            (None, None) => envio.enviar_com_anexos(conversa_id, &texto, anexos).await,
         };
         match posta {
             Ok(_) | Err(ErroEnvio::Vazia) => {}
@@ -2015,6 +2097,7 @@ async fn juntar(
         }
         let controle = f.controle.borrow_and_update().clone();
         let respondendo = controle.respondendo.clone();
+        let citando = controle.citando.as_ref().and_then(RespostaAMensagem::da);
         let anexos = controle.anexos.clone();
         let permissoes = f.permissoes.borrow_and_update().clone();
         let contatos = f
@@ -2057,6 +2140,7 @@ async fn juntar(
                 .as_ref()
                 .map(|c| montar_cabecalho(c, &arredores, agora, conversa_registro::fuso_local)),
             respondendo,
+            citando,
             anexos,
             pode_anexar: permissoes.algum_anexo(),
             pode_gravar: permissoes.pode(codigo::AUDIO),
@@ -3319,6 +3403,32 @@ mod testes {
         // A minha ainda saindo (id local) e a mensagem comum não recebem resposta.
         assert_eq!(RespostaAPostagem::da(&postagem(-3, None, 0, 0, Vec::new())), None);
         assert_eq!(RespostaAPostagem::da(&texto(5, "oi")), None);
+    }
+
+    #[test]
+    fn a_faixa_da_citacao_mostra_quem_mandou_e_o_resumo_so_com_o_id_do_servidor() {
+        let faixa = RespostaAMensagem::da(&texto(5, "Você vem amanhã?")).expect("a faixa");
+        assert_eq!(faixa.mensagem_id, 5);
+        assert_eq!(faixa.remetente, mensagem(5, Vec::new()).remetente);
+        assert_eq!(faixa.resumo, ResumoDaPostagem::Texto("Você vem amanhã?".into()));
+        // Sem texto, o tipo do primeiro anexo (W `resumoMensagem`); a gravação também é "Áudio".
+        let com = |tipos: &[TipoConteudo]| {
+            let conteudos = tipos.iter().map(|&t| conteudo(t, "anexo-1")).collect();
+            RespostaAMensagem::da(&mensagem(5, conteudos)).map(|f| f.resumo)
+        };
+        assert_eq!(
+            com(&[TipoConteudo::Arquivo, TipoConteudo::Imagem]),
+            Some(ResumoDaPostagem::Imagem)
+        );
+        assert_eq!(com(&[TipoConteudo::GravacaoAudio]), Some(ResumoDaPostagem::Audio));
+        assert_eq!(com(&[TipoConteudo::Arquivo]), Some(ResumoDaPostagem::Arquivo));
+        assert_eq!(
+            com(&[TipoConteudo::Imagem, TipoConteudo::Texto]),
+            Some(ResumoDaPostagem::Texto("anexo-1".into())),
+            "o texto vence o anexo"
+        );
+        // A minha ainda saindo (id local) não vira citação.
+        assert_eq!(RespostaAMensagem::da(&texto(-2, "oi")), None);
     }
 
     #[test]

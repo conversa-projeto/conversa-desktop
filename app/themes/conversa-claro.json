@@ -112,6 +112,20 @@
       "shadow": "none",
       "focused": { "border": ["primaria", 2] }
     },
+    "Panel.citacao_outro": {
+      "fill": "texto_bolha_outro/6",
+      "border": ["primaria", 4],
+      "border_sides": [4, 0, 0, 0],
+      "radius": 0,
+      "shadow": "none"
+    },
+    "Panel.citacao_propria": {
+      "fill": "texto_bolha_propria/8",
+      "border": ["texto_bolha_propria/40", 4],
+      "border_sides": [4, 0, 0, 0],
+      "radius": 0,
+      "shadow": "none"
+    },
     "Panel.camada_soltar": {
       "fill": "superficie",
       "border": ["primaria", 2],

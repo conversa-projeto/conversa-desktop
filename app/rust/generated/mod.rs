@@ -569,6 +569,10 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmChat::lstQuemReagiu_bind),
     );
     ui.register_handler(
+        "frmChat.btnCancelarResposta_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnCancelarResposta_click),
+    );
+    ui.register_handler(
         "frmChat.btnNaoResponderPostagem_click",
         aylis::prelude::instances::form_handler(FrmChat::btnNaoResponderPostagem_click),
     );

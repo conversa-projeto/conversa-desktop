@@ -27,6 +27,10 @@
 //! O áudio (tipos 4 e 5; TODO 4.19, FC-421, ANX-10; K `subirAnexos`): o [`AnexosRepositorio`] mede
 //! a duração e a onda uma vez, antes de subir, e elas vão no `PUT /anexo` e na otimista (a bolha
 //! mostra antes de o servidor responder). A tentativa seguinte usa as da otimista.
+//!
+//! A resposta a uma mensagem (TODO 7.4, FC-502; K `EnvioMensagens.enviar` com a `referencia`): o
+//! `PUT /mensagem` leva a `mensagem_referencia {tipo: 1, origem_mensagem_id}`, e a otimista já
+//! guarda a citação no formato do servidor (a bolha a mostra antes da resposta).
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -35,9 +39,9 @@ use std::time::{Duration, Instant};
 
 use conversa_banco::{Banco, ConteudoEntidade, EnvioPendenteEntidade, MensagemCompleta, MensagemEntidade};
 use conversa_modelo::Relogio;
-use conversa_modelo::mensagem::TipoConteudo;
+use conversa_modelo::mensagem::{Mensagem, TipoConteudo, TipoReferencia};
 use conversa_modelo::tipo_de_anexo::{MIME_GENERICO, mime_pela_extensao};
-use conversa_rede::dto::{ConteudoEnvioDto, EnviarMensagemRequisicao, MensagemCriadaDto};
+use conversa_rede::dto::{ConteudoEnvioDto, EnviarMensagemRequisicao, MensagemCriadaDto, ReferenciaEnvioDto};
 use conversa_rede::{ConversaApi, ErroApi, EstadoConexao};
 use serde::{Deserialize, Serialize};
 use tokio::runtime::Handle;
@@ -46,7 +50,7 @@ use tokio::task::JoinHandle;
 
 use crate::anexos::{AnexoLocal, AnexosRepositorio, DadosDoAudio, ErroAnexo, ProgressoDoEnvio};
 use crate::conversas::ConversasRepositorio;
-use crate::mapeadores::mensagem_para_entidade;
+use crate::mapeadores::{citacao_da_otimista, mensagem_para_entidade};
 use crate::no_banco::{Gravacao, no_banco, no_banco_da_conta};
 use crate::sessao::SessaoRepositorio;
 use crate::{Estado, Eventos};
@@ -292,7 +296,7 @@ impl EnvioMensagens {
         texto: &str,
         anexos: Vec<AnexoLocal>,
     ) -> Result<i64, ErroEnvio> {
-        self.por_na_fila(conversa_id, texto, None, anexos, false).await
+        self.por_na_fila(conversa_id, texto, None, None, anexos, false).await
     }
 
     /// A foto da câmera com a legenda (4.24, ENV-21; W `onEnviarCamera`, o `enviarBlocos([arquivo,
@@ -306,7 +310,8 @@ impl EnvioMensagens {
         anexos: Vec<AnexoLocal>,
         legenda: &str,
     ) -> Result<i64, ErroEnvio> {
-        self.por_na_fila(conversa_id, legenda, postagem_id, anexos, true).await
+        self.por_na_fila(conversa_id, legenda, postagem_id, None, anexos, true)
+            .await
     }
 
     /// A resposta à postagem `postagem_id` com o `texto` e os `anexos` (4.3; W `stores/chat.ts`, o
@@ -320,7 +325,25 @@ impl EnvioMensagens {
         texto: &str,
         anexos: Vec<AnexoLocal>,
     ) -> Result<i64, ErroEnvio> {
-        self.por_na_fila(conversa_id, texto, Some(postagem_id), anexos, false)
+        self.por_na_fila(conversa_id, texto, Some(postagem_id), None, anexos, false)
+            .await
+    }
+
+    /// A resposta à mensagem `citada` (TODO 7.4, FC-502, ENV-06; W `responderMensagem`, K
+    /// `EnvioMensagens.enviar` com a `referencia`): o `PUT /mensagem` leva a `mensagem_referencia
+    /// {tipo: 1, origem_mensagem_id}`, e a otimista já mostra a citação. O `texto` e os `anexos` vão
+    /// como no [`enviar_com_anexos`](Self::enviar_com_anexos); com `texto_depois`, como no
+    /// [`enviar_com_legenda`](Self::enviar_com_legenda) (a gravação e a foto da câmera). A citada sem
+    /// o id do servidor (ainda saindo) não vira citação (W `respostaMsg.id > 0`).
+    pub async fn responder_mensagem(
+        &self,
+        conversa_id: i64,
+        citada: &Mensagem,
+        texto: &str,
+        anexos: Vec<AnexoLocal>,
+        texto_depois: bool,
+    ) -> Result<i64, ErroEnvio> {
+        self.por_na_fila(conversa_id, texto, None, Some(citada), anexos, texto_depois)
             .await
     }
 
@@ -330,16 +353,18 @@ impl EnvioMensagens {
     }
 
     async fn por_o_texto(&self, conversa_id: i64, texto: &str, postagem_id: Option<i64>) -> Result<i64, ErroEnvio> {
-        self.por_na_fila(conversa_id, texto, postagem_id, Vec::new(), false)
+        self.por_na_fila(conversa_id, texto, postagem_id, None, Vec::new(), false)
             .await
     }
 
-    /// `texto_depois`: o texto vai depois dos arquivos (a legenda da câmera); senão, antes.
+    /// `texto_depois`: o texto vai depois dos arquivos (a legenda da câmera); senão, antes. Com a
+    /// `citada`, a resposta a ela (7.4).
     async fn por_na_fila(
         &self,
         conversa_id: i64,
         texto: &str,
         postagem_id: Option<i64>,
+        citada: Option<&Mensagem>,
         anexos: Vec<AnexoLocal>,
         texto_depois: bool,
     ) -> Result<i64, ErroEnvio> {
@@ -395,11 +420,21 @@ impl EnvioMensagens {
         }));
         conteudos.sort_by_key(|conteudo| conteudo.ordem);
         let quantos_anexos = anexos.len();
+        let citada = citada.filter(|m| m.id > 0);
+        let referencia_json = citada.and_then(|m| {
+            serde_json::to_string(&citacao_da_otimista(TipoReferencia::Resposta, m))
+                .map_err(|erro| tracing::warn!(%erro, "a citação da otimista não virou JSON"))
+                .ok()
+        });
         let pacote = PacoteEnvio {
             corpo: EnviarMensagemRequisicao {
                 conversa_id,
                 conteudos: conteudos_do_corpo,
                 postagem_id,
+                mensagem_referencia: citada.map(|m| ReferenciaEnvioDto {
+                    tipo: TipoReferencia::Resposta.codigo(),
+                    origem_mensagem_id: m.id,
+                }),
                 ..EnviarMensagemRequisicao::default()
             },
             anexos,
@@ -420,7 +455,7 @@ impl EnvioMensagens {
                 visivel_em: None,
                 excluida_em: None,
                 data_efetiva: agora,
-                referencia_json: None,
+                referencia_json,
                 recebida: false,
                 visualizada: false,
                 reproduzida: false,
@@ -447,9 +482,19 @@ impl EnvioMensagens {
         })
         .await
         .ok_or(ErroEnvio::Banco)?;
-        match postagem_id {
-            Some(postagem_id) => tracing::info!(id_local, conversa_id, postagem_id, "na fila: resposta de postagem"),
-            None if quantos_anexos > 0 => {
+        let origem = citada.map(|m| m.id);
+        match (postagem_id, origem) {
+            (Some(postagem_id), _) => {
+                tracing::info!(id_local, conversa_id, postagem_id, "na fila: resposta de postagem")
+            }
+            (None, Some(origem)) => tracing::info!(
+                id_local,
+                conversa_id,
+                origem,
+                anexos = quantos_anexos,
+                "na fila: resposta a uma mensagem"
+            ),
+            (None, None) if quantos_anexos > 0 => {
                 tracing::info!(
                     id_local,
                     conversa_id,
@@ -457,7 +502,7 @@ impl EnvioMensagens {
                     "na fila: mensagem com anexos"
                 );
             }
-            None => tracing::info!(id_local, conversa_id, "na fila: mensagem de texto"),
+            (None, None) => tracing::info!(id_local, conversa_id, "na fila: mensagem de texto"),
         }
         self.interno.acordar.notify_one();
         Ok(id_local)

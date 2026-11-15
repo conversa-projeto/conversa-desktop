@@ -95,6 +95,15 @@ impl FrmChat {
         }
     }
 
+    /// O × "Cancelar resposta" da faixa da citação (7.4): a próxima mensagem vai sem ela, e o
+    /// foco volta ao campo.
+    pub fn btnCancelarResposta_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            tela.vm.nao_responder();
+        }
+        ui.set_focus(self.memMensagem.id);
+    }
+
     /// "Participantes e anexos" (só no grupo): o mesmo painel do avatar.
     pub fn btnParticipantes_click(
         &mut self,
@@ -298,10 +307,23 @@ impl FrmChat {
     /// O Ctrl+V e o Shift+Insert no campo (4.15, FC-412): os arquivos, o texto e a imagem da área
     /// de transferência, na ordem do web (`telas::chat::colar`). Sem a área do sistema, o Ctrl+V
     /// fica com o campo, e o Shift+Insert vira o Ctrl+V dele.
+    ///
+    /// O Esc com a faixa da citação (7.4; K `onKeyEvent` do campo): a resposta é cancelada. Sem a
+    /// faixa, o Esc fica com o campo.
     pub fn memMensagem_key_down(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
         let EventArgs::Key(tecla) = args else {
             return;
         };
+        if tecla.key == Key::Escape
+            && tecla.modifiers == Modifiers::default()
+            && self.pnlRespondendoMensagem.visible(ui)
+        {
+            ui.reply("handled", true);
+            if let Some(tela) = &self.data.tela {
+                tela.vm.nao_responder();
+            }
+            return;
+        }
         if !colar::e_o_colar(tecla) {
             return;
         }

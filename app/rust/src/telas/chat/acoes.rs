@@ -908,8 +908,14 @@ pub(crate) fn escolher(ui: &mut Ui, form: ComponentId, acao: AcaoDoMenu) {
     let id = alvo.mensagem_id;
     match acao {
         AcaoDoMenu::Reagir(emoji) => ligacao::com_o_vm(ui, form, move |vm| vm.reagir(id, emoji)),
-        // As ações chegam com as linhas delas: o responder (7.4) e o ocultar (7.5).
-        AcaoDoMenu::Responder | AcaoDoMenu::Ocultar => {}
+        // A faixa da citação aparece acima do campo, e o foco vai para ele (W `focarCampo`, no
+        // `watch` da `mensagemRespondendo`).
+        AcaoDoMenu::Responder => {
+            ligacao::com_o_vm(ui, form, move |vm| vm.responder(id));
+            ui.set_focus(c.memMensagem.id);
+        }
+        // O ocultar chega com a linha dele (7.5).
+        AcaoDoMenu::Ocultar => {}
     }
 }
 
