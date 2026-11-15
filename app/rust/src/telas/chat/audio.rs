@@ -253,6 +253,8 @@ pub(crate) fn preencher(
             onda.set_peaks(Vec::new());
         }
         mostrar_a_situacao(ui, &p, &audio);
+        // A transcrição embaixo (4.13).
+        super::transcricao::preencher(ui, c, minha, copia, conteudo);
         // Os cliques trocam a cada preenchimento (a linha passa a outra mensagem).
         let chave = audio.chave.clone();
         ui.on(p.onda.id, "on_seek", move |ui, onda, args| {

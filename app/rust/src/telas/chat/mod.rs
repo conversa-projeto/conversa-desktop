@@ -69,6 +69,7 @@
 pub mod audio;
 pub mod ligacao;
 pub mod marcas;
+pub mod transcricao;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};

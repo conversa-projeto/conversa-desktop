@@ -16,8 +16,16 @@
 //! - a bolha só de áudio não leva o texto nem a hora dela (a hora vai na linha do áudio); a de áudio
 //!   com texto mostra os dois; o arquivo de áudio mostra o nome;
 //! - a minha gravação ainda saindo toca o arquivo dela, sem baixar.
+//!
+//! E a transcrição embaixo de cada áudio (4.13, FC-409, ANX-12; W `TranscricaoAudio.vue`), com o
+//! `PUT`/`GET /anexo/transcricao` e o `GET /recursos` do servidor falso:
+//! - "Transcrever" desliga enquanto o pedido está no ar; "Transcrevendo..." com a roda, e o texto
+//!   chega embaixo do áudio pela consulta;
+//! - sem o transcritor (4.12), o botão some, e o já transcrito e o "processando" continuam;
+//! - o erro do transcritor dá o "Tentar de novo" com o motivo embaixo; o 400 tira o botão e deixa o
+//!   texto do servidor; a minha ainda saindo não tem.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -28,7 +36,9 @@ use conversa::generated::{ActivityIndicator, Button, FrmChatComponents, Label, L
 use conversa::telas::chat::audio::usar_o_player;
 use conversa::telas::chat::ligacao as chat;
 use conversa_banco::Banco;
-use conversa_dados::{AnexoLocal, COTA_PADRAO, CacheDeAnexos, ConfigDoEnvio, ConfigDoNucleo, Nucleo};
+use conversa_dados::{
+    AnexoLocal, COTA_PADRAO, CacheDeAnexos, ConfigDoAudio, ConfigDoEnvio, ConfigDoNucleo, ConfigDosRecursos, Nucleo,
+};
 use conversa_midia::{AbridorFalso, PlayerAudio};
 use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
@@ -155,16 +165,55 @@ fn mensagens_da_direta() -> Vec<serde_json::Value> {
     ]
 }
 
+/// O que o servidor falso responde na transcrição: as respostas do `PUT` e do `GET /anexo/transcricao`
+/// (status e corpo), na ordem (a última se repete); o `PUT` pode demorar. E o `GET /recursos`.
+#[derive(Default)]
+struct RespostasDaTranscricao {
+    put: VecDeque<(u16, String)>,
+    get: VecDeque<(u16, String)>,
+    put_lento: bool,
+    recursos: Option<&'static str>,
+}
+
+/// A próxima resposta de `fila` (a última fica).
+fn proxima(fila: &mut VecDeque<(u16, String)>) -> RespostaFalsa {
+    let (status, corpo) = if fila.len() > 1 {
+        fila.pop_front().unwrap_or_default()
+    } else {
+        fila.front()
+            .cloned()
+            .unwrap_or((500, r#"{"error":"fora do teste"}"#.to_owned()))
+    };
+    RespostaFalsa::json(status, &corpo)
+}
+
+/// O corpo `{status, texto, erro}` da transcrição.
+fn transcricao(status: i32, texto: &str, erro: &str) -> (u16, String) {
+    (
+        200,
+        serde_json::json!({"status": status, "texto": texto, "erro": erro}).to_string(),
+    )
+}
+
+/// O `PUT` lento: o teste olha o botão desligado.
+const PUT_LENTO: Duration = Duration::from_millis(400);
+/// A consulta da transcrição, curta no teste (no app, 3 s).
+const INTERVALO_DA_TRANSCRICAO: Duration = Duration::from_millis(100);
+const COM_TRANSCRITOR: &str = r#"{"transcricao":true,"ia":false,"conhecimento":false}"#;
+const SEM_TRANSCRITOR: &str = r#"{"transcricao":false,"ia":false,"conhecimento":false}"#;
+const NAO_CONFIGURADA: &str = r#"{"error":"Transcrição não configurada: defina o parâmetro transcritor_url."}"#;
+
 /// O servidor falso: a lista da *fixture*, os contatos, a direta, o `GET /anexo` e o armazenamento
-/// (os objetos dos áudios), o `POST /mensagem/reproduzir` (que marca a mensagem) e o `PUT /anexo`,
-/// que demora (a minha com arquivo fica saindo).
+/// (os objetos dos áudios), o `POST /mensagem/reproduzir` (que marca a mensagem), o `PUT /anexo`,
+/// que demora (a minha com arquivo fica saindo), e a transcrição.
 struct Servidor {
     http: ServidorHttpFalso,
     objetos: Arc<Mutex<HashMap<String, Vec<u8>>>>,
 }
 
 impl Servidor {
-    async fn subir() -> Self {
+    /// Com as `mensagens` da direta e as respostas da transcrição.
+    async fn subir_com(mensagens: Vec<serde_json::Value>, respostas: RespostasDaTranscricao) -> Self {
         let http = ServidorHttpFalso::subir().await;
         let base = http.url("");
         let objetos: Arc<Mutex<HashMap<String, Vec<u8>>>> = Arc::new(Mutex::new(
@@ -173,13 +222,15 @@ impl Servidor {
                 .map(|(conteudo, id)| (id.to_owned(), conteudo.as_bytes().to_vec()))
                 .collect(),
         ));
-        let mensagens = Arc::new(Mutex::new(mensagens_da_direta()));
+        let mensagens = Arc::new(Mutex::new(mensagens));
+        let transcricao = Arc::new(Mutex::new(respostas));
         let contatos = r#"[
             {"id":7,"nome":"Ana Souza","login":"ana.souza"},
             {"id":8,"nome":"Bruno Lima","login":"bruno"}
         ]"#;
         http.despachar({
             let objetos = Arc::clone(&objetos);
+            let transcricao = Arc::clone(&transcricao);
             move |r| {
                 if r.metodo == "GET"
                     && let Some(id) = r.caminho().strip_prefix(OBJETOS)
@@ -192,6 +243,23 @@ impl Servidor {
                     return Some(RespostaFalsa::com_corpo(200, "application/octet-stream", objeto));
                 }
                 match (r.metodo.as_str(), r.caminho()) {
+                    ("PUT", "/api/anexo/transcricao") => {
+                        let mut respostas = transcricao.lock().unwrap_or_else(PoisonError::into_inner);
+                        let resposta = proxima(&mut respostas.put);
+                        Some(if respostas.put_lento {
+                            resposta.com_atraso(PUT_LENTO)
+                        } else {
+                            resposta
+                        })
+                    }
+                    ("GET", "/api/anexo/transcricao") => Some(proxima(
+                        &mut transcricao.lock().unwrap_or_else(PoisonError::into_inner).get,
+                    )),
+                    ("GET", "/api/recursos") => transcricao
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .recursos
+                        .map(|corpo| RespostaFalsa::json(200, corpo)),
                     ("GET", "/api/anexo") => {
                         let id = r.parametro("identificador")?;
                         if !objetos.lock().unwrap_or_else(PoisonError::into_inner).contains_key(&id) {
@@ -229,6 +297,18 @@ impl Servidor {
         Self { http, objetos }
     }
 
+    /// Os identificadores dos `PUT /anexo/transcricao`, na ordem.
+    fn pedidos_de_transcricao(&self) -> Vec<String> {
+        self.http
+            .recebidas_em("PUT", "/api/anexo/transcricao")
+            .iter()
+            .map(|r| {
+                let corpo: serde_json::Value = serde_json::from_str(r.corpo_texto().unwrap_or_default()).expect("JSON");
+                corpo["identificador"].as_str().unwrap_or_default().to_owned()
+            })
+            .collect()
+    }
+
     /// As mensagens que chegaram ao `POST /mensagem/reproduzir`, na ordem, todas da direta.
     fn ouvidas(&self) -> Vec<i64> {
         self.http
@@ -263,6 +343,7 @@ fn nucleo_na_conta(
     pasta: &Path,
     servidor: &Servidor,
     socket: &Arc<SocketFalso>,
+    ler_os_recursos: bool,
 ) -> Nucleo {
     let cache = CacheDeAnexos::abrir(pasta.join("cache"), COTA_PADRAO).expect("o cache");
     let nucleo = Nucleo::montar(
@@ -282,6 +363,13 @@ fn nucleo_na_conta(
             envio: ConfigDoEnvio {
                 primeira_espera: Duration::from_secs(3600),
                 espera_maxima: Duration::from_secs(3600),
+            },
+            recursos: ConfigDosRecursos {
+                ler: ler_os_recursos,
+                ..ConfigDosRecursos::default()
+            },
+            audio: ConfigDoAudio {
+                intervalo_da_transcricao: INTERVALO_DA_TRANSCRICAO,
             },
             ..ConfigDoNucleo::default()
         },
@@ -344,11 +432,23 @@ struct Cenario {
 
 /// O cenário com o player falso (os arquivos abrem com `duracao`).
 fn cenario(duracao: Option<f64>) -> Cenario {
+    cenario_com(duracao, mensagens_da_direta(), RespostasDaTranscricao::default())
+}
+
+/// O cenário com as `mensagens` da direta e as respostas da transcrição (com os `recursos`, o
+/// núcleo lê o `GET /recursos`, e o cenário espera chegarem).
+fn cenario_com(duracao: Option<f64>, mensagens: Vec<serde_json::Value>, respostas: RespostasDaTranscricao) -> Cenario {
     let rt = runtime();
-    let servidor = rt.block_on(Servidor::subir());
+    let ler_os_recursos = respostas.recursos.is_some();
+    let servidor = rt.block_on(Servidor::subir_com(mensagens, respostas));
     let socket = SocketFalso::novo();
     let pasta = tempfile::tempdir().expect("pasta");
-    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket, ler_os_recursos);
+    let inicio = Instant::now();
+    while ler_os_recursos && nucleo.recursos().recursos().atual().is_none() {
+        assert!(inicio.elapsed() < PRAZO, "os recursos do servidor");
+        std::thread::sleep(Duration::from_millis(5));
+    }
     let falso = AbridorFalso::com_duracao(duracao);
     let player = PlayerAudio::novo(Arc::new(falso.clone()));
     Cenario {
@@ -378,6 +478,13 @@ fn abrir_o_chat(ui: &mut Ui, cenario: &Cenario, n: usize) -> FrmChatComponents {
         }),
         "as {n} à mostra"
     );
+    // A última volta pode ter mudado a largura da lista: o `refresh` que o `lstMensagens_resize`
+    // deixou para depois refaz as bolhas na largura nova (sem ele, a largura da bolha às vezes
+    // ainda era a da lista mais estreita).
+    for _ in 0..3 {
+        ui.process_posted();
+        ui.update_layout();
+    }
     c
 }
 
@@ -464,6 +571,74 @@ fn audio(ui: &Ui, c: &FrmChatComponents, indice: usize, minha: bool) -> Pecas {
         hora: Label { id: hora },
         tempo: Label { id: tempo },
     }
+}
+
+/// A cópia do áudio à mostra na linha do item `indice` e o modelo dela no form.
+fn copia_a_mostra(ui: &Ui, c: &FrmChatComponents, indice: usize, minha: bool) -> (ComponentId, ComponentId) {
+    let (lugar, modelo) = if minha {
+        (c.lytAudiosPropria.id, c.lytAudioPropria.id)
+    } else {
+        (c.lytAudiosOutro.id, c.lytAudioOutro.id)
+    };
+    let (lugar_da_linha, modelo_da_linha) = (parte(ui, c, indice, lugar), parte(ui, c, indice, modelo));
+    let copia = ui
+        .children(lugar_da_linha)
+        .iter()
+        .copied()
+        .find(|&f| f != modelo_da_linha && ui.control(f).is_some_and(|cb| cb.visible()))
+        .expect("a cópia do áudio à mostra");
+    (copia, modelo)
+}
+
+/// As peças da transcrição embaixo do áudio da linha do item `indice` (4.13).
+#[derive(Clone, Copy)]
+struct PecasDaTranscricao {
+    lugar: Layout,
+    texto: Label,
+    transcrevendo: Layout,
+    roda: ActivityIndicator,
+    botao: Button,
+    erro: Label,
+}
+
+fn transcricao_do_audio(ui: &Ui, c: &FrmChatComponents, indice: usize, minha: bool) -> PecasDaTranscricao {
+    let pecas = if minha {
+        [
+            c.lytTranscricaoPropria.id,
+            c.lblTranscricaoPropria.id,
+            c.lytTranscrevendoPropria.id,
+            c.actTranscrevendoPropria.id,
+            c.btnTranscreverPropria.id,
+            c.lblErroTranscricaoPropria.id,
+        ]
+    } else {
+        [
+            c.lytTranscricaoOutro.id,
+            c.lblTranscricaoOutro.id,
+            c.lytTranscrevendoOutro.id,
+            c.actTranscrevendoOutro.id,
+            c.btnTranscreverOutro.id,
+            c.lblErroTranscricaoOutro.id,
+        ]
+    };
+    let (copia, modelo) = copia_a_mostra(ui, c, indice, minha);
+    let [lugar, texto, transcrevendo, roda, botao, erro] = pecas.map(|p| peca_da_copia(ui, modelo, p, copia));
+    PecasDaTranscricao {
+        lugar: Layout { id: lugar },
+        texto: Label { id: texto },
+        transcrevendo: Layout { id: transcrevendo },
+        roda: ActivityIndicator { id: roda },
+        botao: Button { id: botao },
+        erro: Label { id: erro },
+    }
+}
+
+/// Uma gravação do Bruno (tipo 5, já ouvida, 3 s) com a transcrição em `status` e `texto`.
+fn gravacao_do_bruno(id: i64, audio: (&str, &str), status: i32, texto: &str) -> serde_json::Value {
+    let mut conteudo = conteudo_de_audio(9000 + id, 1, 5, audio, "audio.webm", Some(3.0));
+    conteudo["transcricao_status"] = status.into();
+    conteudo["transcricao"] = texto.into();
+    mensagem(id, BRUNO, true, vec![conteudo])
 }
 
 fn clicar(ui: &mut Ui, botao: Button) {
@@ -789,10 +964,143 @@ fn a_minha_gravacao_ainda_saindo_toca_o_arquivo_dela() {
     );
     let p = audio(ui, &c, 4, true);
     assert_eq!(p.botao.style(ui), "tocar_audio");
+    // Ainda saindo, não se transcreve (a minha que já foi, sim).
+    assert!(!transcricao_do_audio(ui, &c, 4, true).lugar.visible(ui));
+    assert!(transcricao_do_audio(ui, &c, 2, true).botao.visible(ui));
     clicar(ui, p.botao);
     assert!(esperar(ui, |_| cenario.falso.tocando()), "tocou");
     assert_eq!(cenario.falso.abertos(), [arquivo], "o arquivo escolhido, sem baixar");
     assert_eq!(cenario.servidor.baixados(), 0);
+}
+
+#[test]
+fn transcrever_desliga_o_botao_mostra_a_roda_e_o_texto_chega_embaixo_do_audio() {
+    let mut respostas = RespostasDaTranscricao {
+        recursos: Some(COM_TRANSCRITOR),
+        put_lento: true,
+        ..RespostasDaTranscricao::default()
+    };
+    respostas.put.push_back(transcricao(1, "", ""));
+    respostas.get.push_back(transcricao(1, "", ""));
+    respostas.get.push_back(transcricao(2, "Bom dia, tudo bem?", ""));
+    let cenario = cenario_com(Some(3.0), vec![gravacao_do_bruno(1, AUDIO_1, 0, "")], respostas);
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 1);
+
+    let t = transcricao_do_audio(ui, &c, 0, false);
+    assert!(t.lugar.visible(ui));
+    assert!(t.botao.visible(ui) && t.botao.enabled(ui));
+    assert_eq!(t.botao.text(ui), "Transcrever");
+    assert!(!t.texto.visible(ui) && !t.transcrevendo.visible(ui) && !t.erro.visible(ui));
+
+    // O pedido no ar: o botão desliga.
+    clicar(ui, t.botao);
+    assert!(
+        esperar(ui, |ui| !transcricao_do_audio(ui, &c, 0, false).botao.enabled(ui)),
+        "desligado com o pedido no ar"
+    );
+    assert_eq!(cenario.servidor.pedidos_de_transcricao(), [AUDIO_1.1]);
+    // Processando: a roda e "Transcrevendo...", sem o botão.
+    assert!(
+        esperar(ui, |ui| {
+            let t = transcricao_do_audio(ui, &c, 0, false);
+            t.transcrevendo.visible(ui) && t.roda.active(ui) && !t.botao.visible(ui)
+        }),
+        "transcrevendo"
+    );
+    // A consulta traz o texto, embaixo do áudio.
+    assert!(
+        esperar(ui, |ui| transcricao_do_audio(ui, &c, 0, false).texto.visible(ui)),
+        "o texto chegou"
+    );
+    let t = transcricao_do_audio(ui, &c, 0, false);
+    assert_eq!(t.texto.text(ui), "Bom dia, tudo bem?");
+    assert!(!t.transcrevendo.visible(ui) && !t.botao.visible(ui));
+    assert_eq!(
+        cenario
+            .servidor
+            .http
+            .recebidas_em("GET", "/api/anexo/transcricao")
+            .len(),
+        2
+    );
+}
+
+#[test]
+fn sem_transcritor_o_botao_some_e_o_ja_transcrito_continua() {
+    let mut respostas = RespostasDaTranscricao {
+        recursos: Some(SEM_TRANSCRITOR),
+        ..RespostasDaTranscricao::default()
+    };
+    respostas.get.push_back(transcricao(1, "", ""));
+    respostas.get.push_back(transcricao(1, "", ""));
+    respostas.get.push_back(transcricao(2, "Chegou agora", ""));
+    let mensagens = vec![
+        gravacao_do_bruno(1, AUDIO_1, 0, ""),
+        gravacao_do_bruno(2, AUDIO_2, 2, "Já transcrito"),
+        gravacao_do_bruno(3, AUDIO_3, 2, ""),
+        gravacao_do_bruno(4, AUDIO_4, 1, ""),
+    ];
+    let cenario = cenario_com(Some(3.0), mensagens, respostas);
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 4);
+
+    // Nada transcrito: nada embaixo do áudio (sem o "Transcrever").
+    assert!(!transcricao_do_audio(ui, &c, 0, false).lugar.visible(ui));
+    // O já transcrito continua; o vazio diz que não houve fala.
+    let t = transcricao_do_audio(ui, &c, 1, false);
+    assert!(t.lugar.visible(ui) && t.texto.visible(ui) && !t.botao.visible(ui));
+    assert_eq!(t.texto.text(ui), "Já transcrito");
+    assert_eq!(
+        transcricao_do_audio(ui, &c, 2, false).texto.text(ui),
+        "(nenhuma fala reconhecida)"
+    );
+    // A pedida por outra pessoa, processando: a roda, e a consulta traz o texto.
+    assert!(transcricao_do_audio(ui, &c, 3, false).transcrevendo.visible(ui));
+    assert!(
+        esperar(ui, |ui| transcricao_do_audio(ui, &c, 3, false).texto.visible(ui)),
+        "o texto chegou"
+    );
+    assert_eq!(transcricao_do_audio(ui, &c, 3, false).texto.text(ui), "Chegou agora");
+    assert!(cenario.servidor.pedidos_de_transcricao().is_empty(), "nada foi pedido");
+}
+
+#[test]
+fn o_erro_do_transcritor_e_a_recusa_do_servidor_aparecem_embaixo() {
+    // Sem ler os recursos: o "Transcrever" aparece até o servidor recusar.
+    let mut respostas = RespostasDaTranscricao::default();
+    respostas.put.push_back(transcricao(3, "", "Arquivo sem áudio"));
+    respostas.put.push_back((400, NAO_CONFIGURADA.to_owned()));
+    let cenario = cenario_com(Some(3.0), vec![gravacao_do_bruno(1, AUDIO_1, 0, "")], respostas);
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 1);
+
+    // O erro do transcritor: o "Tentar de novo", com o motivo embaixo.
+    clicar(ui, transcricao_do_audio(ui, &c, 0, false).botao);
+    assert!(
+        esperar(ui, |ui| transcricao_do_audio(ui, &c, 0, false).erro.visible(ui)),
+        "o motivo embaixo"
+    );
+    let t = transcricao_do_audio(ui, &c, 0, false);
+    assert_eq!(t.erro.text(ui), "Arquivo sem áudio");
+    assert_eq!(t.botao.text(ui), "Não foi possível transcrever. Tentar de novo");
+    assert!(t.botao.visible(ui) && t.botao.enabled(ui));
+
+    // O servidor sem transcritor: o botão some, e o texto dele fica embaixo.
+    clicar(ui, t.botao);
+    assert!(
+        esperar(ui, |ui| {
+            let t = transcricao_do_audio(ui, &c, 0, false);
+            !t.botao.visible(ui)
+                && t.erro.visible(ui)
+                && t.erro.text(ui) == "Transcrição não configurada: defina o parâmetro transcritor_url."
+        }),
+        "o botão some e o texto do servidor fica"
+    );
+    assert_eq!(cenario.servidor.pedidos_de_transcricao(), [AUDIO_1.1, AUDIO_1.1]);
 }
 
 /// A pasta das fotos: `CONVERSA_FOTOS` ou `target/fotos` na raiz do *workspace*.
@@ -820,6 +1128,38 @@ fn fotos_dos_audios() {
     cenario.falso.avancar(4.2);
     tique(&mut h.ui, &c);
     foto(&mut h, "chat-audio-tocando.png");
+}
+
+/// A foto da transcrição (4.13): o texto embaixo do áudio, a que está transcrevendo, o
+/// "Transcrever" na minha e o "Tentar de novo" depois do erro:
+/// `cargo test -p conversa --test audio_no_chat fotos -- --ignored`.
+#[test]
+#[ignore = "gera as fotos em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
+fn fotos_da_transcricao() {
+    let mut respostas = RespostasDaTranscricao {
+        recursos: Some(COM_TRANSCRITOR),
+        ..RespostasDaTranscricao::default()
+    };
+    respostas.get.push_back(transcricao(1, "", ""));
+    let mut minha = conteudo_de_audio(9003, 1, 5, AUDIO_3, "audio.webm", Some(8.0));
+    minha["transcricao_status"] = 0.into();
+    let mensagens = vec![
+        gravacao_do_bruno(
+            1,
+            AUDIO_1,
+            2,
+            "Oi, Ana! Passei para lembrar da reunião de amanhã às 10h. Leva o relatório, por favor.",
+        ),
+        gravacao_do_bruno(2, AUDIO_2, 1, ""),
+        mensagem(3, EU, false, vec![minha]),
+        gravacao_do_bruno(4, AUDIO_4, 3, ""),
+    ];
+    let cenario = cenario_com(Some(3.0), mensagens, respostas);
+    let mut h = conversa::app_com(cenario.nucleo.clone())
+        .expect("o app abre")
+        .headless();
+    let _c = abrir_o_chat(&mut h.ui, &cenario, 4);
+    foto(&mut h, "chat-audio-transcricao.png");
 }
 
 /// A tela de agora em `target/fotos/<nome>`, depois de sossegar.

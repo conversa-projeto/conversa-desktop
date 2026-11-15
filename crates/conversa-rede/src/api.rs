@@ -375,6 +375,30 @@ impl ConversaApi {
         }
     }
 
+    // --- Anexos: transcrição (doc 01 §8) ---
+
+    /// `PUT /anexo/transcricao {identificador}` (§8.6; linha 39 do §4): começa a transcrição do
+    /// áudio (tipo 4 ou 5) e volta na hora com o `status` 1, ou com a que já existe (2, ou 1 há
+    /// menos de 30 min). Sem o transcritor configurado, 400 "Transcrição não configurada…"; áudio
+    /// de conversa alheia, 403.
+    pub async fn pedir_transcricao(&self, identificador: &str) -> Result<crate::dto::TranscricaoDto, ErroApi> {
+        let corpo = crate::dto::IdentificadorDto {
+            identificador: identificador.to_owned(),
+        };
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::PUT, "anexo/transcricao").json(&corpo),
+        )
+        .await
+    }
+
+    /// `GET /anexo/transcricao?identificador=` (§8.6; linha 38 do §4): `{status 0..3, texto, erro}`
+    /// (0 nenhuma, 1 processando, 2 concluída, 3 erro).
+    pub async fn transcricao(&self, identificador: &str) -> Result<crate::dto::TranscricaoDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "anexo/transcricao").consulta("identificador", identificador);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
     // --- Pastas de mensagens (doc 01 §10.17) ---
 
     /// `GET /pastas?conversa=` (§10.17): as minhas pastas da conversa e as compartilhadas pela

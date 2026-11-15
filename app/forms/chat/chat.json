@@ -507,6 +507,81 @@
                                     "hit_test": false
                                   }
                                 ]
+                              },
+                              {
+                                "class": "Layout",
+                                "name": "lytTranscricaoOutro",
+                                "align": "top",
+                                "auto_size": true,
+                                "margins": [12, 2, 0, 0],
+                                "visible": false,
+                                "children": [
+                                  {
+                                    "class": "Label",
+                                    "name": "lblTranscricaoOutro",
+                                    "text": "",
+                                    "align": "top",
+                                    "auto_size": true,
+                                    "wrap": true,
+                                    "font_size": 12,
+                                    "text_color": "texto_bolha_outro",
+                                    "visible": false
+                                  },
+                                  {
+                                    "class": "Layout",
+                                    "name": "lytTranscrevendoOutro",
+                                    "height": 18,
+                                    "align": "top",
+                                    "visible": false,
+                                    "hit_test": false,
+                                    "children": [
+                                      {
+                                        "class": "ActivityIndicator",
+                                        "name": "actTranscrevendoOutro",
+                                        "kind": "ring",
+                                        "width": 14,
+                                        "align": "left",
+                                        "margins": [0, 2, 0, 2],
+                                        "accent_color": "primaria",
+                                        "active": false,
+                                        "hit_test": false
+                                      },
+                                      {
+                                        "class": "Label",
+                                        "name": "lblTranscrevendoOutro",
+                                        "text": "Transcrevendo...",
+                                        "align": "client",
+                                        "margins": [6, 0, 0, 0],
+                                        "font_size": 11,
+                                        "text_color": "hora_bolha",
+                                        "hit_test": false
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "class": "Button",
+                                    "name": "btnTranscreverOutro",
+                                    "text": "Transcrever",
+                                    "height": 22,
+                                    "align": "top",
+                                    "h_align": "leading",
+                                    "style": "transcrever",
+                                    "font_underline": true,
+                                    "visible": false
+                                  },
+                                  {
+                                    "class": "Label",
+                                    "name": "lblErroTranscricaoOutro",
+                                    "text": "",
+                                    "align": "top",
+                                    "auto_size": true,
+                                    "wrap": true,
+                                    "font_size": 11,
+                                    "text_color": "hora_bolha",
+                                    "visible": false,
+                                    "hit_test": false
+                                  }
+                                ]
                               }
                             ]
                           }
@@ -1311,6 +1386,81 @@
                                         "v_align": "trailing",
                                         "font_size": 11,
                                         "text_color": "hora_bolha",
+                                        "hit_test": false
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "class": "Layout",
+                                    "name": "lytTranscricaoPropria",
+                                    "align": "top",
+                                    "auto_size": true,
+                                    "margins": [12, 2, 0, 0],
+                                    "visible": false,
+                                    "children": [
+                                      {
+                                        "class": "Label",
+                                        "name": "lblTranscricaoPropria",
+                                        "text": "",
+                                        "align": "top",
+                                        "auto_size": true,
+                                        "wrap": true,
+                                        "font_size": 12,
+                                        "text_color": "texto_bolha_propria",
+                                        "visible": false
+                                      },
+                                      {
+                                        "class": "Layout",
+                                        "name": "lytTranscrevendoPropria",
+                                        "height": 18,
+                                        "align": "top",
+                                        "visible": false,
+                                        "hit_test": false,
+                                        "children": [
+                                          {
+                                            "class": "ActivityIndicator",
+                                            "name": "actTranscrevendoPropria",
+                                            "kind": "ring",
+                                            "width": 14,
+                                            "align": "left",
+                                            "margins": [0, 2, 0, 2],
+                                            "accent_color": "primaria",
+                                            "active": false,
+                                            "hit_test": false
+                                          },
+                                          {
+                                            "class": "Label",
+                                            "name": "lblTranscrevendoPropria",
+                                            "text": "Transcrevendo...",
+                                            "align": "client",
+                                            "margins": [6, 0, 0, 0],
+                                            "font_size": 11,
+                                            "text_color": "hora_bolha",
+                                            "hit_test": false
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "class": "Button",
+                                        "name": "btnTranscreverPropria",
+                                        "text": "Transcrever",
+                                        "height": 22,
+                                        "align": "top",
+                                        "h_align": "leading",
+                                        "style": "transcrever",
+                                        "font_underline": true,
+                                        "visible": false
+                                      },
+                                      {
+                                        "class": "Label",
+                                        "name": "lblErroTranscricaoPropria",
+                                        "text": "",
+                                        "align": "top",
+                                        "auto_size": true,
+                                        "wrap": true,
+                                        "font_size": 11,
+                                        "text_color": "hora_bolha",
+                                        "visible": false,
                                         "hit_test": false
                                       }
                                     ]

@@ -1,4 +1,5 @@
 {
+  "(nenhuma fala reconhecida)": "(nenhuma fala reconhecida)",
   "1 linha": "1 linha",
   "1 mensagem": "1 mensagem",
   "1 nova": "1 nova",
@@ -184,6 +185,7 @@
   "Não foi possível salvar o endereço. Tente de novo.": "Não foi possível salvar o endereço. Tente de novo.",
   "Não foi possível tirar da pasta": "Não foi possível tirar da pasta",
   "Não foi possível tocar este áudio.": "Não foi possível tocar este áudio.",
+  "Não foi possível transcrever. Tentar de novo": "Não foi possível transcrever. Tentar de novo",
   "Não responder à postagem": "Não responder à postagem",
   "Não tem conta? Criar conta": "Não tem conta? Criar conta",
   "O Conversa continua aberto na bandeja. Para sair, clique com o botão direito no ícone e escolha “Sair do Conversa”.": "O Conversa continua aberto na bandeja. Para sair, clique com o botão direito no ícone e escolha “Sair do Conversa”.",
@@ -277,6 +279,8 @@
   "Testar conexão": "Testar conexão",
   "Tirar da pasta": "Tirar da pasta",
   "Todos os contatos já estão no grupo": "Todos os contatos já estão no grupo",
+  "Transcrevendo...": "Transcrevendo...",
+  "Transcrever": "Transcrever",
   "Trocar": "Trocar",
   "Use o endereço que está no certificado ou um certificado que inclua este endereço. No servidor de desenvolvimento, rode de novo o bin/setup-cert.bat com ele.": "Use o endereço que está no certificado ou um certificado que inclua este endereço. No servidor de desenvolvimento, rode de novo o bin/setup-cert.bat com ele.",
   "Usuário": "Usuário",

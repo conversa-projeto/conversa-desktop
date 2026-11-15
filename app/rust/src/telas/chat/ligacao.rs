@@ -39,7 +39,7 @@ use super::{
     hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
     por_cento_do_envio, respostas_do_cartao,
 };
-use super::{audio, marcas};
+use super::{audio, marcas, transcricao};
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
 use crate::generated::{
@@ -144,6 +144,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     ponte.eventos(vm.eventos(), move |ui, evento| ao_evento(ui, form, evento));
     // As marcas das pastas nas bolhas da direta (3.22).
     marcas::acompanhar(&mut ponte, nucleo, c, conversa_id);
+    // O "Transcrever" de cada áudio segue o repositório e os recursos do servidor (4.13).
+    transcricao::acompanhar(&mut ponte, nucleo, c);
     if let Some(progresso) = vm.progresso_dos_envios() {
         ponte.estado(progresso, move |ui, progresso| mostrar_o_progresso(ui, c, progresso));
     }
