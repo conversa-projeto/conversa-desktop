@@ -12,7 +12,8 @@
 //!   /mensagem` leva a postagem, o texto e os arquivos, nessa ordem;
 //! - sem texto e sem arquivo, nada vai;
 //! - o áudio (4.19, FC-421): a duração e a onda medidas vão no `PUT /anexo` e na otimista, e a
-//!   tentativa seguinte não mede de novo.
+//!   tentativa seguinte não mede de novo; a medida da conta que saiu no meio não grava na mensagem
+//!   da seguinte, e o áudio dela não sobe.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -731,5 +732,99 @@ async fn subindo_de_primeira_a_real_tambem_leva_a_medida() {
     assert_eq!(
         (real.conteudos[0].duracao, real.conteudos[0].intensidade.clone()),
         (Some(7.5), Some(vec![20, 100]))
+    );
+}
+
+/// O medidor que só termina quando o teste solta: a conta sai no meio da medida.
+struct MedidorLento {
+    comecou: AtomicUsize,
+    sinal: Mutex<std::sync::mpsc::Receiver<()>>,
+}
+
+impl MedidorDeAudio for MedidorLento {
+    fn medir(&self, _caminho: &Path, _extensao: &str) -> Option<DadosDoAudio> {
+        self.comecou.fetch_add(1, Ordering::SeqCst);
+        let _ = self.sinal.lock().expect("o sinal").recv_timeout(PRAZO);
+        Some(DadosDoAudio {
+            duracao: Some(7.5),
+            intensidade: Some(vec![20, 100]),
+        })
+    }
+}
+
+/// A junção da rodada 2 (o fecho da Etapa 3 do lote C com a 4.19 do lote B; registro
+/// `2026-11-15-11`): a conta sai enquanto o áudio dela é medido, e a seguinte manda uma mensagem
+/// com a mesma id local. A medida que chega depois não grava na mensagem da seguinte, e o áudio da
+/// conta que saiu não sobe com a sessão da seguinte.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_medida_do_audio_da_conta_que_saiu_nao_grava_na_mensagem_da_seguinte() {
+    let servidor = Servidor::subir().await;
+    let banco = Arc::new(Banco::em_memoria().expect("banco"));
+    let (soltar, sinal) = std::sync::mpsc::channel();
+    let medidor = Arc::new(MedidorLento {
+        comecou: AtomicUsize::new(0),
+        sinal: Mutex::new(sinal),
+    });
+    let nucleo = montar_com(&servidor, Arc::clone(&banco), Some(medidor.clone())).await;
+    let envio = nucleo.envio().expect("com banco");
+    let pasta = tempfile::tempdir().expect("pasta temporária");
+    let (_, anexo) = arquivo(pasta.path(), "recado.mp3", b"ID3\x04\0\0\0 o som da Ana");
+    let da_ana = envio
+        .enviar_com_anexos(CONVERSA, "", vec![anexo])
+        .await
+        .expect("na fila");
+    esperar_que("a medida do áudio da Ana começou", || {
+        medidor.comecou.load(Ordering::SeqCst) == 1
+    })
+    .await;
+
+    // A Ana sai no meio da medida; o Bruno entra e escreve na mesma conversa, com a mesma id local.
+    nucleo.sair_da_conta().await;
+    nucleo
+        .sessao()
+        .salvar(Sessao {
+            token: Segredo::new("tok-8".to_string()),
+            usuario_id: 8,
+            nome: "Bruno Lima".into(),
+            ..sessao()
+        })
+        .await;
+    let mut usuario = nucleo.usuario();
+    tokio::time::timeout(PRAZO, usuario.wait_for(|u| *u == Some(8)))
+        .await
+        .expect("o Bruno na sessão")
+        .expect("o estado existe");
+    let do_bruno = envio
+        .enviar_texto(CONVERSA, "a mensagem do Bruno")
+        .await
+        .expect("na fila");
+    assert_eq!(do_bruno, da_ana, "o banco vazio recomeça as ids locais");
+
+    // A medida do áudio da Ana chega agora: só a mensagem do Bruno vai, sem a duração nem a onda.
+    soltar.send(()).expect("solta a medida");
+    esperar_que("a mensagem do Bruno foi", || !servidor.mensagens().is_empty()).await;
+    esperar_que("a fila vazia", || banco.envios_pendentes().expect("fila").is_empty()).await;
+    assert_eq!(
+        servidor.mensagens(),
+        vec![json!({"conversa_id": CONVERSA, "conteudos": [
+            {"ordem": 1, "tipo": 1, "conteudo": "a mensagem do Bruno"},
+        ]})],
+        "nada da Ana foi com o token do Bruno"
+    );
+    let real = banco
+        .mensagem(PRIMEIRO_ID)
+        .expect("lê")
+        .expect("a do Bruno, com o id real");
+    assert_eq!(
+        real.conteudos
+            .iter()
+            .map(|c| (c.conteudo.as_str(), c.duracao, c.intensidade.clone()))
+            .collect::<Vec<_>>(),
+        [("a mensagem do Bruno", None, None)],
+        "a medida do áudio da Ana não foi para a mensagem do Bruno"
+    );
+    assert!(
+        servidor.http.recebidas_em("PUT", "/api/anexo").is_empty(),
+        "o áudio da Ana não subiu com a sessão do Bruno"
     );
 }

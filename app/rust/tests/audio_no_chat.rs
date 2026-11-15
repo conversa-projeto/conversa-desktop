@@ -33,20 +33,26 @@
 //! da mesma mensagem e depois o primeiro da de baixo, que baixa e é marcado como ouvido; a mensagem
 //! sem áudio para a sequência; o áudio pedido, tocado de novo ou pausado antes do tique não perde a
 //! vez.
+//!
+//! E a bolha com tudo (a junção da rodada 2: os áudios da 4.8 com as imagens da 4.7 e os arquivos da
+//! 4.10; registro `2026-11-15-11`): o texto, a gravação, a imagem e o arquivo na mesma bolha, cada
+//! um só no seu lugar (o áudio no player, a imagem e o arquivo nas peças, o texto sem os nomes), um
+//! embaixo do outro e dentro da bolha, na do outro e na minha.
 
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use aylis::controls::VirtualList;
-use aylis::core::{ComponentId, EventArgs, PropValue, Ui};
-use conversa::generated::{ActivityIndicator, Button, FrmChatComponents, Label, Layout, Markdown, Waveform};
+use aylis::controls::{ImageView, ScrollAlign, VirtualList};
+use aylis::core::{ComponentId, EventArgs, PropValue, RectF, Ui};
+use conversa::generated::{ActivityIndicator, Button, FrmChatComponents, Label, Layout, Markdown, Panel, Waveform};
 use conversa::telas::chat::audio::usar_o_player;
 use conversa::telas::chat::ligacao as chat;
 use conversa_banco::Banco;
 use conversa_dados::{
     AnexoLocal, COTA_PADRAO, CacheDeAnexos, ConfigDoAudio, ConfigDoEnvio, ConfigDoNucleo, ConfigDosRecursos, Nucleo,
+    resumir,
 };
 use conversa_midia::{AbridorFalso, PlayerAudio};
 use conversa_rede::ServerConfig;
@@ -334,6 +340,23 @@ impl Servidor {
     /// Os downloads pedidos (o `GET /anexo` de cada um).
     fn baixados(&self) -> usize {
         self.http.recebidas_em("GET", "/api/anexo").len()
+    }
+
+    /// O armazenamento ganha o objeto (a imagem da bolha com tudo).
+    fn guardar(&self, identificador: &str, bytes: Vec<u8>) {
+        self.objetos
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(identificador.to_owned(), bytes);
+    }
+
+    /// Os `GET /anexo` do `identificador`.
+    fn pedidos_de(&self, identificador: &str) -> usize {
+        self.http
+            .recebidas_em("GET", "/api/anexo")
+            .iter()
+            .filter(|r| r.parametro("identificador").as_deref() == Some(identificador))
+            .count()
     }
 
     /// O armazenamento perde o objeto: o `GET /anexo` dele dá o 404.
@@ -954,6 +977,295 @@ fn a_bolha_so_de_audio_nao_leva_o_texto_nem_a_hora_dela() {
     );
 }
 
+/// O arquivo da bolha com tudo: um identificador válido que o teste nunca baixa.
+const CONTRATO: &str = "5f3c1e0a9b8d7c6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e";
+
+/// Um BMP de 24 bits (o formato mais simples de escrever à mão): o céu em degradê sobre o mar, para
+/// a foto mostrar se a imagem saiu certa.
+fn praia(largura: u32, altura: u32) -> Vec<u8> {
+    let linha = (largura * 3).div_ceil(4) * 4;
+    let dados = linha * altura;
+    let mut b = Vec::with_capacity(54 + dados as usize);
+    b.extend_from_slice(b"BM");
+    for valor in [54 + dados, 0, 54, 40] {
+        b.extend_from_slice(&valor.to_le_bytes());
+    }
+    b.extend_from_slice(&(largura as i32).to_le_bytes());
+    b.extend_from_slice(&(altura as i32).to_le_bytes());
+    b.extend_from_slice(&1u16.to_le_bytes());
+    b.extend_from_slice(&24u16.to_le_bytes());
+    for valor in [0, dados, 2835, 2835, 0, 0] {
+        b.extend_from_slice(&valor.to_le_bytes());
+    }
+    for y in (0..altura).rev() {
+        let inicio = b.len();
+        let fy = y as f32 / altura as f32;
+        let [r, g, azul] = if fy > 0.6 {
+            [20, 110, (150.0 + 80.0 * (1.0 - fy)) as u8]
+        } else {
+            [(120.0 + 120.0 * fy) as u8, (170.0 + 60.0 * fy) as u8, 240]
+        };
+        for _ in 0..largura {
+            b.extend_from_slice(&[azul, g, r]);
+        }
+        b.resize(inicio + linha as usize, 0);
+    }
+    b
+}
+
+/// A imagem da bolha com tudo: o identificador (o SHA-256, que o download confere) e os bytes.
+fn imagem_da_praia(pasta: &Path) -> (String, Vec<u8>) {
+    let bytes = praia(320, 200);
+    let caminho = pasta.join("praia.bmp");
+    std::fs::write(&caminho, &bytes).expect("a imagem do teste");
+    let (identificador, _) = resumir(&caminho).expect("o resumo");
+    (identificador, bytes)
+}
+
+/// A mensagem da bolha com tudo, de `remetente_id`: o texto, a gravação (`audio`, 4 s), a imagem e
+/// o arquivo, nessa ordem.
+fn mensagem_com_tudo(id: i64, remetente_id: i64, audio: (&str, &str), imagem: &str) -> serde_json::Value {
+    let base = 9000 + id * 10;
+    mensagem(
+        id,
+        remetente_id,
+        true,
+        vec![
+            serde_json::json!({"id": base + 1, "ordem": 1, "tipo": 1, "conteudo": "Segue o áudio, a foto da praia e o contrato."}),
+            conteudo_de_audio(base + 2, 2, 5, audio, "audio.webm", Some(4.0)),
+            serde_json::json!({"id": base + 3, "ordem": 3, "tipo": 2, "conteudo": imagem, "nome": "praia.bmp", "extensao": "bmp"}),
+            serde_json::json!({"id": base + 4, "ordem": 4, "tipo": 3, "conteudo": CONTRATO, "nome": "contrato.pdf", "extensao": "pdf"}),
+        ],
+    )
+}
+
+/// Uma peça à mostra embaixo do texto: a cópia, o painel da imagem e o do arquivo (só um aparece),
+/// a imagem e o nome do arquivo.
+struct PecaVista {
+    copia: ComponentId,
+    foto: Panel,
+    imagem: ComponentId,
+    arquivo: Panel,
+    nome: Label,
+}
+
+/// O que a bolha da linha `indice` mostra, como a pessoa vê: a bolha, o lugar dos áudios e as
+/// cópias à mostra, o texto, as peças e a hora.
+struct BolhaVista {
+    bolha: ComponentId,
+    lugar_dos_audios: ComponentId,
+    audios: Vec<ComponentId>,
+    texto: Markdown,
+    anexos: Layout,
+    pecas: Vec<PecaVista>,
+    hora: Label,
+}
+
+fn bolha_vista(ui: &Ui, c: &FrmChatComponents, indice: usize, minha: bool) -> BolhaVista {
+    let [
+        bolha,
+        audios,
+        audio,
+        texto,
+        anexos,
+        peca,
+        foto,
+        imagem,
+        arquivo,
+        nome,
+        hora,
+    ] = if minha {
+        [
+            c.pnlBolhaPropria.id,
+            c.lytAudiosPropria.id,
+            c.lytAudioPropria.id,
+            c.mdTextoPropria.id,
+            c.lytAnexosPropria.id,
+            c.lytPecaPropria.id,
+            c.pnlFotoPropria.id,
+            c.imgFotoPropria.id,
+            c.pnlArquivoPropria.id,
+            c.lblArquivoPropria.id,
+            c.lblHoraPropria.id,
+        ]
+    } else {
+        [
+            c.pnlBolhaOutro.id,
+            c.lytAudiosOutro.id,
+            c.lytAudioOutro.id,
+            c.mdTextoOutro.id,
+            c.lytAnexosOutro.id,
+            c.lytPecaOutro.id,
+            c.pnlFotoOutro.id,
+            c.imgFotoOutro.id,
+            c.pnlArquivoOutro.id,
+            c.lblArquivoOutro.id,
+            c.lblHoraOutro.id,
+        ]
+    };
+    let a_mostra = |lugar: ComponentId, modelo: ComponentId| -> Vec<ComponentId> {
+        let modelo = parte(ui, c, indice, modelo);
+        ui.children(lugar)
+            .iter()
+            .copied()
+            .filter(|&f| f != modelo && ui.control(f).is_some_and(|cb| cb.visible()))
+            .collect()
+    };
+    let lugar_dos_audios = parte(ui, c, indice, audios);
+    let lugar_das_pecas = parte(ui, c, indice, anexos);
+    let pecas = a_mostra(lugar_das_pecas, peca)
+        .into_iter()
+        .map(|copia| PecaVista {
+            copia,
+            foto: Panel {
+                id: peca_da_copia(ui, peca, foto, copia),
+            },
+            imagem: peca_da_copia(ui, peca, imagem, copia),
+            arquivo: Panel {
+                id: peca_da_copia(ui, peca, arquivo, copia),
+            },
+            nome: Label {
+                id: peca_da_copia(ui, peca, nome, copia),
+            },
+        })
+        .collect();
+    BolhaVista {
+        bolha: parte(ui, c, indice, bolha),
+        lugar_dos_audios,
+        audios: a_mostra(lugar_dos_audios, audio),
+        texto: Markdown {
+            id: parte(ui, c, indice, texto),
+        },
+        anexos: Layout { id: lugar_das_pecas },
+        pecas,
+        hora: Label {
+            id: parte(ui, c, indice, hora),
+        },
+    }
+}
+
+fn com_imagem(ui: &Ui, id: ComponentId) -> bool {
+    ui.get::<ImageView>(id).is_some_and(|i| i.picture().is_some())
+}
+
+/// `r` dentro de `fora` (com meio ponto de folga, o arredondamento do layout).
+fn dentro(fora: RectF, r: RectF) -> bool {
+    r.x >= fora.x - 0.5
+        && r.y >= fora.y - 0.5
+        && r.x + r.width <= fora.x + fora.width + 0.5
+        && r.y + r.height <= fora.y + fora.height + 0.5
+}
+
+/// `de_cima` acaba antes de `de_baixo` começar (com meio ponto de folga).
+fn em_cima(de_cima: RectF, de_baixo: RectF) -> bool {
+    de_cima.y + de_cima.height <= de_baixo.y + 0.5
+}
+
+#[test]
+fn a_bolha_com_texto_audio_imagem_e_arquivo_mostra_cada_um_no_seu_lugar() {
+    let pasta = tempfile::tempdir().expect("pasta");
+    let (imagem, bytes) = imagem_da_praia(pasta.path());
+    let mensagens = vec![
+        mensagem_com_tudo(1, BRUNO, AUDIO_1, &imagem),
+        mensagem_com_tudo(2, EU, AUDIO_3, &imagem),
+    ];
+    let cenario = cenario_com(Some(4.0), mensagens, RespostasDaTranscricao::default());
+    assert_eq!(cenario.servidor.pedidos_de(&imagem), 0, "a imagem ainda não foi pedida");
+    cenario.servidor.guardar(&imagem, bytes);
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 2);
+
+    for (indice, minha) in [(0, false), (1, true)] {
+        assert!(
+            esperar(ui, |ui| bolha_vista(ui, &c, indice, minha)
+                .pecas
+                .first()
+                .is_some_and(|p| com_imagem(ui, p.imagem))),
+            "a miniatura da {indice}"
+        );
+        let b = bolha_vista(ui, &c, indice, minha);
+        // O áudio: um player só, o da gravação (sem nome), com o tempo do servidor.
+        assert_eq!(b.audios.len(), 1, "um áudio na {indice}");
+        let p = audio(ui, &c, indice, minha);
+        assert_eq!(p.nome.text(ui), "", "a gravação não tem nome");
+        assert_eq!(p.tempo.text(ui), "00:04");
+        // O texto: só o texto, sem os marcadores (o "Anexo ou chamada" do áudio, o "Imagem") nem os
+        // nomes do áudio, da imagem e do arquivo.
+        assert!(b.texto.visible(ui), "o texto da {indice}");
+        let texto = b.texto.text(ui);
+        assert!(texto.contains("Segue o áudio"), "o texto da {indice}: {texto:?}");
+        for fora in ["Anexo ou chamada", "Imagem", "audio.webm", "praia.bmp", "contrato.pdf"] {
+            assert!(!texto.contains(fora), "{fora} no texto da {indice}: {texto:?}");
+        }
+        // As peças: a imagem e o arquivo, cada uma só com o seu painel.
+        assert!(b.anexos.visible(ui), "as peças da {indice}");
+        let [foto, arquivo] = b.pecas.as_slice() else {
+            panic!("a imagem e o arquivo na {indice}, e só: {} peças", b.pecas.len());
+        };
+        assert!(
+            foto.foto.visible(ui) && !foto.arquivo.visible(ui),
+            "a imagem na {indice}"
+        );
+        assert!(
+            arquivo.arquivo.visible(ui) && !arquivo.foto.visible(ui),
+            "o arquivo na {indice}"
+        );
+        assert_eq!(arquivo.nome.text(ui), "contrato.pdf");
+        // A hora da bolha (não é só de áudio).
+        assert!(b.hora.visible(ui), "a hora da {indice}");
+        assert!(eh_hora(&b.hora.text(ui)), "a hora: {:?}", b.hora.text(ui));
+        // Um embaixo do outro, sem cobrir, e tudo dentro da bolha.
+        let em = |id: ComponentId| ui.absolute_rect(id).expect("o lugar");
+        let (bolha, audios, texto, anexos, hora) = (
+            em(b.bolha),
+            em(b.lugar_dos_audios),
+            em(b.texto.id),
+            em(b.anexos.id),
+            em(b.hora.id),
+        );
+        let (foto, arquivo) = (em(foto.copia), em(arquivo.copia));
+        assert!(
+            em_cima(audios, texto),
+            "o áudio em cima do texto na {indice}: {audios:?} {texto:?}"
+        );
+        assert!(
+            em_cima(texto, anexos),
+            "o texto em cima das peças na {indice}: {texto:?} {anexos:?}"
+        );
+        assert!(
+            em_cima(foto, arquivo),
+            "a imagem em cima do arquivo na {indice}: {foto:?} {arquivo:?}"
+        );
+        assert!(
+            em_cima(anexos, hora),
+            "as peças em cima da hora na {indice}: {anexos:?} {hora:?}"
+        );
+        for (o_que, r) in [
+            ("o áudio", audios),
+            ("o texto", texto),
+            ("a imagem", foto),
+            ("o arquivo", arquivo),
+            ("a hora", hora),
+        ] {
+            assert!(
+                dentro(bolha, r),
+                "{o_que} fora da bolha na {indice}: {r:?} em {bolha:?}"
+            );
+        }
+        assert!(
+            dentro(anexos, foto) && dentro(anexos, arquivo),
+            "as peças no lugar delas na {indice}"
+        );
+    }
+    // Só a imagem foi baixada: o áudio espera o play.
+    assert_eq!(
+        cenario.servidor.baixados(),
+        cenario.servidor.pedidos_de(&imagem),
+        "nenhum áudio antes do play"
+    );
+}
+
 #[test]
 fn a_minha_gravacao_ainda_saindo_toca_o_arquivo_dela() {
     let cenario = cenario(Some(1.0));
@@ -1314,6 +1626,82 @@ fn fotos_da_onda() {
     cenario.falso.avancar(3.4);
     tique(&mut h.ui, &c);
     foto(&mut h, "chat-audio-onda.png");
+}
+
+/// A foto da sequência (4.20): o primeiro áudio da mensagem terminou (de volta ao total) e o
+/// seguinte, o arquivo de áudio depois do texto, toca sozinho:
+/// `cargo test -p conversa --test audio_no_chat fotos -- --ignored`.
+#[test]
+#[ignore = "gera as fotos em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
+fn fotos_da_sequencia() {
+    let mensagens = vec![
+        mensagem(
+            1,
+            BRUNO,
+            false,
+            vec![
+                conteudo_de_audio(9001, 1, 5, AUDIO_1, "audio.webm", Some(2.94)),
+                serde_json::json!({"id": 9002, "ordem": 2, "tipo": 1, "conteudo": "E mais este, da reunião"}),
+                conteudo_de_audio(9003, 3, 4, AUDIO_2, "reuniao.mp3", None),
+            ],
+        ),
+        mensagem(
+            2,
+            BRUNO,
+            false,
+            vec![conteudo_de_audio(9004, 1, 5, AUDIO_3, "audio.webm", Some(12.0))],
+        ),
+    ];
+    let cenario = cenario_com(Some(6.0), mensagens, RespostasDaTranscricao::default());
+    let mut h = conversa::app_com(cenario.nucleo.clone())
+        .expect("o app abre")
+        .headless();
+    let c = abrir_o_chat(&mut h.ui, &cenario, 2);
+    let botao = audio(&h.ui, &c, 0, false).botao;
+    clicar(&mut h.ui, botao);
+    assert!(esperar(&mut h.ui, |_| cenario.falso.tocando()), "o primeiro tocou");
+    cenario.falso.terminar();
+    tique(&mut h.ui, &c);
+    assert!(
+        esperar(&mut h.ui, |_| cenario.falso.abertos().len() == 2
+            && cenario.falso.tocando()),
+        "o seguinte da mensagem tocou"
+    );
+    cenario.falso.avancar(2.0);
+    tique(&mut h.ui, &c);
+    foto(&mut h, "chat-audio-sequencia.png");
+}
+
+/// A foto da bolha com tudo (a junção da rodada 2): o texto, a gravação, a imagem e o arquivo, na
+/// do Bruno e na minha: `cargo test -p conversa --test audio_no_chat fotos -- --ignored`.
+#[test]
+#[ignore = "gera as fotos em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
+fn fotos_da_bolha_com_tudo() {
+    let pasta = tempfile::tempdir().expect("pasta");
+    let (imagem, bytes) = imagem_da_praia(pasta.path());
+    let mensagens = vec![
+        mensagem_com_tudo(1, BRUNO, AUDIO_1, &imagem),
+        mensagem_com_tudo(2, EU, AUDIO_3, &imagem),
+    ];
+    let cenario = cenario_com(Some(4.0), mensagens, RespostasDaTranscricao::default());
+    cenario.servidor.guardar(&imagem, bytes);
+    let mut h = conversa::app_com(cenario.nucleo.clone())
+        .expect("o app abre")
+        .headless();
+    let c = abrir_o_chat(&mut h.ui, &cenario, 2);
+    for (indice, minha) in [(0, false), (1, true)] {
+        assert!(
+            esperar(&mut h.ui, |ui| bolha_vista(ui, &c, indice, minha)
+                .pecas
+                .first()
+                .is_some_and(|p| com_imagem(ui, p.imagem))),
+            "a miniatura da {indice}"
+        );
+    }
+    // A minha, embaixo; depois, a do Bruno inteira, no alto.
+    foto(&mut h, "chat-bolha-com-tudo.png");
+    VirtualList::scroll_to_item(&mut h.ui, c.lstMensagens.id, 0, ScrollAlign::Start, 0.0);
+    foto(&mut h, "chat-bolha-com-tudo-outro.png");
 }
 
 /// A chave do áudio no player agora.

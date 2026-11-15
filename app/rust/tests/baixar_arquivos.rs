@@ -14,7 +14,8 @@
 //!   "Abrir";
 //! - o "Salvar como…" abre o diálogo com o nome sanitizado na pasta do Conversa e grava onde a
 //!   pessoa escolheu, com a marca;
-//! - o "Abrir" salva e abre no programa do sistema, sem aviso; o programa que não abre vira aviso;
+//! - o "Abrir" do HTML e dos do Office salva e abre no programa do sistema, sem aviso; o programa
+//!   que não abre vira aviso; o do PDF abre o visualizador do app (4.18), com o "Baixar" da linha;
 //! - a falha (o anexo que o servidor não tem, a pasta que não há) é o "Não foi possível baixar".
 
 use std::cell::{Cell, RefCell};
@@ -34,6 +35,7 @@ use conversa::generated::{
 };
 use conversa::telas::arquivos::ligacao::aviso_aberto;
 use conversa::telas::chat::ligacao as chat;
+use conversa::telas::visualizador_pdf::ligacao as visualizador_pdf;
 use conversa_banco::Banco;
 use conversa_dados::{COTA_PADRAO, CacheDeAnexos, ConfigDoEnvio, ConfigDoNucleo, Nucleo, resumir};
 use conversa_rede::ServerConfig;
@@ -859,27 +861,27 @@ fn o_abrir_salva_na_pasta_e_abre_no_programa_do_sistema_sem_aviso() {
     let ui = &mut app.ui;
     let (abertos, recusar) = instalar_o_programa(ui);
     let c = abrir_o_chat(ui, &s.nucleo);
-    let pdf = linha_pronta(ui, &c, item_de(1), false, "relatorio.pdf");
     let pasta = s.pasta_do_baixar();
 
-    // O "Abrir" do PDF: a cópia na pasta, aberta no programa do sistema, sem aviso.
-    assert!(ui.click(pdf.abrir));
-    let salvo = pasta.join("relatorio.pdf");
+    // O "Abrir" do docx (o Office): a cópia na pasta, com o nome sanitizado, aberta no programa do
+    // sistema, sem aviso. O do PDF abre no visualizador do app (o teste seguinte).
+    let minha = linha_pronta(ui, &c, item_de(6), true, "contrato: final.docx");
+    assert!(ui.click(minha.abrir));
+    let salvo = pasta.join("contrato_ final.docx");
     assert!(
         esperar(ui, |_| !abertos.borrow().is_empty()),
         "abre no programa do sistema"
     );
     assert_eq!(*abertos.borrow(), [salvo.display().to_string()]);
-    salvo_com_a_marca(&salvo, &s.servidor.originais.pdf);
+    salvo_com_a_marca(&salvo, &s.servidor.originais.docx);
     deixar_andar(ui);
     assert!(
         aviso_aberto(ui).is_none() && dialogos::aberto(ui).is_none(),
         "sem aviso"
     );
 
-    // O sistema que não abre: o aviso, e o arquivo (com o nome sanitizado) fica salvo.
+    // O sistema que não abre: o aviso, e o arquivo continua salvo (o mesmo, sem cópia nova).
     recusar.set(true);
-    let minha = linha_pronta(ui, &c, item_de(6), true, "contrato: final.docx");
     assert!(ui.click(minha.abrir));
     let d = confirmacao(ui);
     assert_eq!(d.lblTitulo.text(ui), "Não foi possível abrir");
@@ -887,8 +889,53 @@ fn o_abrir_salva_na_pasta_e_abre_no_programa_do_sistema_sem_aviso() {
         d.lblMensagem.text(ui),
         "O arquivo foi salvo, mas o computador não o abriu. Abra pela pasta Downloads."
     );
-    salvo_com_a_marca(&pasta.join("contrato_ final.docx"), &s.servidor.originais.docx);
+    salvo_com_a_marca(&salvo, &s.servidor.originais.docx);
+    assert_eq!(arquivos_na(pasta), ["contrato_ final.docx"]);
     assert_eq!(abertos.borrow().len(), 1);
+}
+
+/// A junção da rodada 2 (o "Abrir" da 4.10 com o visualizador da 4.18; registro `2026-11-15-11`):
+/// o "Abrir" do PDF baixa para o cache e abre o visualizador do app, com o nome do anexo e o
+/// "Baixar" da linha; nada vai para a pasta nem para o programa do sistema. O "Baixar" do
+/// visualizador é o da linha: a cópia na pasta, com a marca, e o aviso, sem baixar de novo.
+#[test]
+fn o_abrir_do_pdf_mostra_o_visualizador_do_app_com_o_baixar_da_linha() {
+    let s = Cenario::montar(true);
+    let mut app = conversa::app_com(s.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let (abertos, _) = instalar_o_programa(ui);
+    let c = abrir_o_chat(ui, &s.nucleo);
+    let pdf = linha_pronta(ui, &c, item_de(1), false, "relatorio.pdf");
+    let pasta = s.pasta_do_baixar();
+    let original = &s.servidor.originais.pdf;
+
+    assert!(ui.click(pdf.abrir));
+    assert!(
+        esperar(ui, |ui| visualizador_pdf::aberto(ui).is_some()),
+        "o visualizador de PDF do app"
+    );
+    let v = visualizador_pdf::aberto(ui).expect("o visualizador");
+    assert_eq!(v.lblNomePdf.text(ui), "relatorio.pdf");
+    assert!(v.btnBaixarPdf.visible(ui), "com o Baixar da linha");
+    deixar_andar(ui);
+    assert!(arquivos_na(pasta).is_empty(), "nada na pasta só por abrir");
+    assert!(abertos.borrow().is_empty(), "nada no programa do sistema");
+    assert!(
+        aviso_aberto(ui).is_none() && dialogos::aberto(ui).is_none(),
+        "sem aviso"
+    );
+    assert_eq!(s.servidor.pedidos_de(&original.identificador), 1);
+
+    // O "Baixar" do visualizador: o da linha, do cache.
+    assert!(ui.click(v.btnBaixarPdf.id));
+    let (_, a) = aviso(ui);
+    let salvo = pasta.join("relatorio.pdf");
+    assert_eq!(
+        a.lblMensagem.text(ui),
+        format!("relatorio.pdf foi salvo em {}.", pasta.display())
+    );
+    salvo_com_a_marca(&salvo, original);
+    assert_eq!(s.servidor.pedidos_de(&original.identificador), 1, "sem baixar de novo");
 }
 
 #[test]

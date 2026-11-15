@@ -279,11 +279,7 @@ impl Drop for EnvioAtivo<'_> {
 }
 
 impl AnexosRepositorio {
-    pub fn new(
-        api: ConversaApi,
-        downloads: DownloadsRepositorio,
-        medidor: Option<Arc<dyn MedidorDeAudio>>,
-    ) -> Self {
+    pub fn new(api: ConversaApi, downloads: DownloadsRepositorio, medidor: Option<Arc<dyn MedidorDeAudio>>) -> Self {
         Self {
             interno: Arc::new(InternoDosAnexos {
                 api,

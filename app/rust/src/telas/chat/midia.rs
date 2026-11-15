@@ -111,8 +111,8 @@ impl TipoDoArquivo {
         }
     }
 
-    /// O web abre estes num visualizador; aqui, o "Abrir" (4.10; o PDF ganha o visualizador do
-    /// app na 4.18).
+    /// O web abre estes num visualizador; aqui, o "Abrir" (4.10): o PDF no visualizador do app
+    /// (4.18), os outros no programa do sistema.
     pub fn abre(self) -> bool {
         matches!(self, Self::Pdf | Self::Html | Self::Office)
     }

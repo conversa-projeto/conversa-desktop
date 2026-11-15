@@ -1,5 +1,6 @@
 //! A ligação do "Baixar", do "Salvar como" e do "Abrir" (4.10; as regras no [`super`]): a linha do
-//! arquivo na bolha, o caminho até o disco (fora da tela) e os avisos.
+//! arquivo na bolha, o caminho até o disco (fora da tela) e os avisos. O "Abrir" do PDF vai ao
+//! visualizador do app (4.18).
 
 use std::path::{Path, PathBuf};
 
@@ -17,8 +18,10 @@ use crate::componentes::dialogos;
 use crate::generated::{Button, FrmArquivoSalvo, Icon, Label, SaveDialog};
 use crate::telas;
 use crate::telas::chat::ligacao::largura_do_rotulo;
-use crate::telas::chat::midia::ArquivoDaBolha;
+use crate::telas::chat::midia::{ArquivoDaBolha, TipoDoArquivo};
 use crate::telas::login::nome_do_servidor;
+use crate::telas::visualizador_pdf;
+use crate::telas::visualizador_pdf::ligacao::AoBaixar;
 
 /// A menor largura da linha do arquivo (o nome curto não deixa os botões apertados).
 const LARGURA_MINIMA_DA_LINHA: f32 = 220.0;
@@ -68,9 +71,13 @@ pub(crate) fn preencher_a_linha(
         ui.on(pecas.salvar_como, "on_click", move |ui, _, _| {
             salvar_como(ui, dialogo, id.clone(), nome.clone());
         });
-        let (id, nome) = (identificador.clone(), arquivo.nome.clone());
+        let (id, nome, tipo) = (identificador.clone(), arquivo.nome.clone(), arquivo.tipo);
         ui.on(pecas.abrir, "on_click", move |ui, _, _| {
-            abrir(ui, id.clone(), nome.clone())
+            if tipo == TipoDoArquivo::Pdf {
+                abrir_o_pdf(ui, id.clone(), nome.clone());
+            } else {
+                abrir(ui, id.clone(), nome.clone());
+            }
         });
     }
     let mut largura = LARGURA_FORA_DO_NOME + largura_do_rotulo(ui, nome);
@@ -97,7 +104,7 @@ enum Destino {
 enum Depois {
     /// O aviso "Arquivo salvo", com o "Abrir" e o "Abrir pasta".
     Avisar,
-    /// Abre no programa do sistema (o "Abrir" da linha).
+    /// Abre no programa do sistema (o "Abrir" da linha do HTML e dos do Office).
     Abrir,
 }
 
@@ -108,15 +115,51 @@ pub(crate) fn baixar(ui: &mut Ui, identificador: String, nome: String) {
     });
 }
 
-/// O "Abrir" (o PDF, o HTML e os do Office): a cópia na pasta do Conversa, aberta no programa do
-/// sistema.
-///
-/// **4.18 (o visualizador de PDF do app):** o PDF passa a abrir no app por aqui, com o arquivo do
-/// cache (`nucleo.downloads().baixar`), em vez de ir para a pasta e para o programa do sistema.
+/// O "Abrir" do HTML e dos do Office: a cópia na pasta do Conversa, aberta no programa do sistema.
+/// O PDF abre no visualizador do app ([`abrir_o_pdf`]).
 pub(crate) fn abrir(ui: &mut Ui, identificador: String, nome: String) {
     confirmar_se_perigoso(ui, nome, move |ui, nome| {
         salvar(ui, identificador, nome, Destino::Pasta, Depois::Abrir);
     });
+}
+
+/// O "Abrir" do PDF (4.18, ANX-06; W `abrirAnexo` com o `VisualizadorPdf`): o arquivo do cache
+/// (baixado fora da tela, se ainda não está) no visualizador do app, com o "Baixar" desta linha
+/// (4.10) na barra dele. Nada vai para a pasta nem para o programa do sistema (o visualizador tem o
+/// "Abrir no programa do sistema"). O anexo que não baixa é o "Não foi possível baixar" do
+/// "Baixar".
+pub(crate) fn abrir_o_pdf(ui: &mut Ui, identificador: String, nome: String) {
+    let Some(nucleo) = telas::nucleo(ui) else {
+        return;
+    };
+    let poster = ui.poster();
+    let rt = nucleo.rt().clone();
+    rt.spawn(async move {
+        let resultado = nucleo
+            .downloads()
+            .baixar(&identificador)
+            .await
+            .map_err(ErroAoSalvar::Download);
+        let servidor = nome_do_servidor(&nucleo);
+        poster.post(move |ui| match resultado {
+            Ok(arquivo) => mostrar_o_pdf(ui, &nucleo, arquivo, identificador, nome),
+            Err(erro) => {
+                tracing::info!(erro = %erro.para_registro(), "o PDF não foi baixado para abrir");
+                avisar_a_falha(ui, &erro, &servidor);
+            }
+        });
+    });
+}
+
+/// O PDF baixado no visualizador, com o "Baixar" da linha.
+fn mostrar_o_pdf(ui: &mut Ui, nucleo: &Nucleo, arquivo: PathBuf, identificador: String, nome: String) {
+    let ao_baixar: AoBaixar = {
+        let nome = nome.clone();
+        Box::new(move |ui| baixar(ui, identificador.clone(), nome.clone()))
+    };
+    if let Err(erro) = visualizador_pdf::ligacao::abrir(ui, nucleo, arquivo, &nome, Some(ao_baixar)) {
+        tracing::warn!(%erro, "o visualizador de PDF não abriu");
+    }
 }
 
 /// O "Salvar como…": o diálogo do sistema (`dialogo`, o `SaveDialog` do chat) com o nome
@@ -213,12 +256,15 @@ fn terminou(ui: &mut Ui, resultado: Result<PathBuf, ErroAoSalvar>, depois: Depoi
     match (resultado, depois) {
         (Ok(caminho), Depois::Avisar) => avisar_que_salvou(ui, caminho),
         (Ok(caminho), Depois::Abrir) => abrir_no_sistema(ui, &caminho),
-        (Err(erro), _) => {
-            let texto = texto_do_erro(&erro, servidor);
-            if let Err(erro) = dialogos::avisar(ui, titulo_do_erro(), texto, |_| {}) {
-                tracing::warn!(%erro, "o aviso da falha do download não abriu");
-            }
-        }
+        (Err(erro), _) => avisar_a_falha(ui, &erro, servidor),
+    }
+}
+
+/// O "Não foi possível baixar", com o motivo para a pessoa.
+fn avisar_a_falha(ui: &mut Ui, erro: &ErroAoSalvar, servidor: &str) {
+    let texto = texto_do_erro(erro, servidor);
+    if let Err(erro) = dialogos::avisar(ui, titulo_do_erro(), texto, |_| {}) {
+        tracing::warn!(%erro, "o aviso da falha do download não abriu");
     }
 }
 

@@ -8,8 +8,9 @@
 //!   ([`conversa_sistema::arquivos::salvar_copia`]); o aviso "Arquivo salvo" oferece o "Abrir" e o
 //!   "Abrir pasta" (o "Salvo em Downloads" com o "Abrir" do Kotlin).
 //! - **Salvar como…:** o diálogo do sistema, com o nome sanitizado, na pasta do Conversa.
-//! - **Abrir** (o PDF, o HTML e os do Office, como o web): salva na pasta e abre no programa do
-//!   sistema. O PDF ganha o visualizador do app na 4.18.
+//! - **Abrir** (o PDF, o HTML e os do Office, como o web): o PDF abre no visualizador do app (4.18),
+//!   com o arquivo do cache e o "Baixar" da linha; o HTML e os do Office salvam na pasta e abrem no
+//!   programa do sistema.
 //! - **O tipo perigoso** ([`extensao_perigosa`]: o que roda ou instala algo) pede confirmação antes
 //!   de salvar, e o aviso de salvo não oferece o "Abrir".
 //! - **A falha** é o "Não foi possível baixar" do web, com o motivo para a pessoa

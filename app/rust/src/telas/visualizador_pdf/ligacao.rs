@@ -9,11 +9,11 @@
 //!   terminada em `.pdf`), que o `DocViewer` lê e o "Abrir" entrega ao programa do sistema.
 //! - **Enquanto isso**, "Carregando PDF..." numa pílula; o PDF que não abre (o arquivo estragado,
 //!   protegido, o que saiu do cache) mostra o texto do web, "Não foi possível abrir o PDF. Tente
-//!   baixar o arquivo.", no lugar do erro do `DocViewer` (que traz o caminho).
+//!   baixar o arquivo.", no lugar do erro do `DocViewer` (que traz o caminho: IR-53).
 //! - **O zoom** é o do web ([`super::Zoom`]): 100% é a página na largura da área, entre 240 e 900
 //!   px; o `DocViewer` recebe o equivalente dele.
 //! - **A barra** segue o `DocViewer` por um `Timer` ([`INTERVALO_DA_BARRA`]): ele não avisa quando a
-//!   página do meio muda (a rolagem) nem quando o zoom muda pela roda com o Ctrl.
+//!   página do meio muda (a rolagem) nem quando o zoom muda pela roda com o Ctrl (IR-49).
 //! - **As teclas:** as setas, o PageUp/PageDown, o espaço, o Home e o End rolam (as do próprio
 //!   `DocViewer`, com o foco nele); o Esc fecha; as letras ficam aqui (o campo do chat, por baixo,
 //!   não as recebe).
@@ -129,6 +129,8 @@ fn ler_o_pdf(ui: &mut Ui, form: ComponentId, pronto: io::Result<PathBuf>) {
     c.docPdf.set_file(ui, caminho.to_string_lossy());
     ui.with_form::<FrmVisualizadorPdf>(form, move |frm, _| frm.data.aberto = Some(caminho));
     c.btnAbrirPdf.set_visible(ui, true);
+    // O `load` do PDF ainda lê o arquivo na thread da tela (IR-52): o "Carregando PDF..." já está
+    // à mostra.
     aylis::docview::DocViewer::load(ui, c.docPdf.id);
 }
 

@@ -706,7 +706,12 @@ impl EnvioMensagens {
                     }
                 })
             };
-            let audio = self.dados_do_audio(id_local, &anexo, ordem, otimista).await;
+            let audio = self.dados_do_audio(id_local, &anexo, ordem, otimista, geracao).await;
+            // A medida leva um tempo fora do runtime: se a conta saiu no meio, o arquivo dela não
+            // sobe com a sessão da seguinte.
+            if self.interno.banco.geracao() != geracao {
+                return Err(Decisao::Parar);
+            }
             match self.interno.anexos.enviar(&anexo, audio.as_ref(), progresso).await {
                 Ok(enviado) => {
                     prontos += anexo.tamanho;
@@ -738,13 +743,15 @@ impl EnvioMensagens {
     /// A duração e a onda do áudio `anexo` (tipos 4 e 5) para o `PUT /anexo` (K `subirAnexos`):
     /// as que a `otimista` já tem (medidas numa tentativa anterior), ou medidas agora
     /// ([`AnexosRepositorio::medir_o_audio`]) e gravadas nela, para a bolha mostrar antes de o
-    /// servidor responder. `None`: o que não é áudio, ou o que não deu para medir.
+    /// servidor responder, só se a conta ainda é a da `geracao` (a da seguinte pode ter a mesma id
+    /// local). `None`: o que não é áudio, ou o que não deu para medir.
     async fn dados_do_audio(
         &self,
         id_local: i64,
         anexo: &AnexoLocal,
         ordem: i32,
         otimista: &mut MensagemCompleta,
+        geracao: u64,
     ) -> Option<DadosDoAudio> {
         if !anexo.tipo.eh_audio() {
             return None;
@@ -772,9 +779,12 @@ impl EnvioMensagens {
             c.intensidade.clone_from(&intensidade);
         }
         let barras = intensidade.clone().unwrap_or_default();
-        no_banco(&self.interno.banco, "a duração e a onda do áudio", move |b| {
-            b.gravar_dados_audio(id_local, ordem, duracao, &barras)
-        })
+        no_banco_da_conta(
+            &self.interno.banco,
+            geracao,
+            "a duração e a onda do áudio",
+            move |b| b.gravar_dados_audio(id_local, ordem, duracao, &barras),
+        )
         .await;
         Some(DadosDoAudio {
             duracao: Some(duracao),
