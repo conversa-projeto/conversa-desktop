@@ -39,6 +39,10 @@ pub use video::{
 };
 pub use video_falso::{CABECA_DO_VIDEO_FALSO, VideoFalso, registrar_o_video_falso, video_falso, video_falso_sem_codec};
 
+// Os toques da chamada em laço (TODO 6.7): o de verdade e o falso dos testes.
+mod toques;
+pub use toques::{AcaoDoLaco, LacoDoSistema, LacoFalso, SaidaEmLaco, SomEmLaco};
+
 #[cfg(test)]
 mod regras {
     include!("../../regras-de-dependencia.rs");

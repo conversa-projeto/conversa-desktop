@@ -1,0 +1,196 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmChamadaRecebida",
+    "caption": "Chamada recebida",
+    "border_style": "single",
+    "position": "screen_center",
+    "topmost": true,
+    "activate_on_show": false,
+    "width": 360,
+    "height": 344,
+    "padding": [24, 24, 24, 20],
+    "fill": "superficie",
+    "on_close": "form_close",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytIconeRecebida",
+        "height": 64,
+        "align": "top",
+        "hit_test": false,
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlIconeRecebida",
+            "width": 64,
+            "height": 64,
+            "align": "center",
+            "padding": [16, 16, 16, 16],
+            "style": "icone_recebida",
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Icon",
+                "name": "icoTipoRecebida",
+                "icon": "material:call",
+                "align": "client",
+                "color": "botao_atender",
+                "hit_test": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Label",
+        "name": "lblTituloRecebida",
+        "text": "Chamada recebida",
+        "height": 26,
+        "align": "top",
+        "margins": [0, 16, 0, 0],
+        "h_align": "center",
+        "style": "heading",
+        "text_color": "texto_titulo"
+      },
+      {
+        "class": "Label",
+        "name": "lblQuemLiga",
+        "height": 20,
+        "align": "top",
+        "margins": [0, 4, 0, 0],
+        "h_align": "center",
+        "trimming": "character",
+        "text_color": "texto_secundario"
+      },
+      {
+        "class": "Label",
+        "name": "lblTipoRecebida",
+        "height": 18,
+        "align": "top",
+        "margins": [0, 2, 0, 0],
+        "h_align": "center",
+        "font_size": 12,
+        "text_color": "texto_terciario"
+      },
+      {
+        "class": "Layout",
+        "name": "lytBotoesRecebida",
+        "height": 82,
+        "align": "top",
+        "margins": [0, 24, 0, 0],
+        "children": [
+          {
+            "class": "Layout",
+            "name": "lytCentroDosBotoes",
+            "width": 184,
+            "height": 82,
+            "align": "center",
+            "children": [
+              {
+                "class": "Layout",
+                "name": "lytRecusar",
+                "width": 72,
+                "align": "left",
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnRecusar",
+                    "text": "",
+                    "icon": "material:call_end-fill",
+                    "icon_size": 28,
+                    "hint": "Recusar",
+                    "height": 56,
+                    "align": "top",
+                    "margins": [8, 0, 8, 0],
+                    "style": "recusar_chamada",
+                    "on_click": "btnRecusar_click"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblRecusar",
+                    "text": "Recusar",
+                    "height": 20,
+                    "align": "top",
+                    "margins": [0, 6, 0, 0],
+                    "h_align": "center",
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytAtender",
+                "width": 72,
+                "align": "right",
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnAtender",
+                    "text": "",
+                    "icon": "material:call-fill",
+                    "icon_size": 28,
+                    "hint": "Atender",
+                    "height": 56,
+                    "align": "top",
+                    "margins": [8, 0, 8, 0],
+                    "style": "atender_chamada",
+                    "on_click": "btnAtender_click"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblAtender",
+                    "text": "Atender",
+                    "height": 20,
+                    "align": "top",
+                    "margins": [0, 6, 0, 0],
+                    "h_align": "center",
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Layout",
+        "name": "lytSoAssistir",
+        "height": 32,
+        "align": "top",
+        "margins": [0, 12, 0, 0],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnSoAssistir",
+            "text": "Atender só assistindo",
+            "icon": "material:visibility",
+            "icon_size": 16,
+            "width": 208,
+            "height": 32,
+            "align": "center",
+            "style": "so_assistir",
+            "on_click": "btnSoAssistir_click"
+          }
+        ]
+      },
+      {
+        "class": "Notification",
+        "name": "ntfChamada",
+        "title": "Chamada recebida",
+        "app_name": "Conversa",
+        "app_id": "Conversa.Desktop",
+        "notification_id": 3,
+        "priority": "low",
+        "ongoing": true,
+        "on_click": "ntfChamada_click",
+        "on_action": "ntfChamada_action"
+      }
+    ]
+  }
+}

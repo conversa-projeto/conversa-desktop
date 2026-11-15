@@ -22,9 +22,15 @@ time.workspace = true
 # O runtime de uma thread do gerenciador, os tempos e o `watch` do estado.
 tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
 tracing.workspace = true
+# O toque da chamada no computador (TODO 6.7): o som em laço da `conversa-midia`, e a saída dos
+# sons e o "Não perturbe" (5.10) do `conversa-sessao`.
+conversa-midia.workspace = true
+conversa-sessao.workspace = true
 
 [dev-dependencies]
 # O servidor HTTP falso e o socket falso (os testes com o núcleo, TODO 6.2).
 conversa-testes.workspace = true
+# As preferências do teste do toque (TODO 6.7) numa pasta temporária.
+tempfile.workspace = true
 time = { workspace = true, features = ["macros"] }
 tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "time", "test-util"] }

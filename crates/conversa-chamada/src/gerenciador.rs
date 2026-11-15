@@ -16,11 +16,14 @@
 //! - **O fim da sessão** (2.4): o 401, o vencimento e o "Sair da conta" encerram a chamada pelo
 //!   `Encerramento` do núcleo ([`ChamadaDaSessao`]), logo depois de o socket fechar, sem REST.
 //!
-//! As diferenças do desktop para o Kotlin: o toque dura 45 s (E1, o contorno da S44); a pendente
-//! antiga vira perdida **sem** recusar (o web e o Kotlin recusam; o desktop não, para não cortar o
-//! toque do celular); o toque, os toasts e as janelas são peças que o gerenciador manda (no
-//! Android, elas observam o estado). O "está tocando" da janela da recebida (6.7) é o
-//! [`EstadoChamada::tocando`]: é quando o gerenciador manda o [`Toque::Recebida`].
+//! As diferenças do desktop para o Kotlin: o toque dura 45 s (E1, o contorno da S44); com a pessoa
+//! longe do computador (a sessão bloqueada, sem entrada há 10 min, suspenso: a
+//! [`PecasDaChamada::pessoa_longe`]), a recebida não toca nem recusa, e a que tocava para sem
+//! recusar (6.7); a pendente antiga vira perdida **sem** recusar (o web e o Kotlin recusam; o
+//! desktop não, para não cortar o toque do celular); o toque, os toasts e as janelas são peças que
+//! o gerenciador manda (no Android, elas observam o estado). O "está tocando" da janela da
+//! recebida (6.7) é o [`EstadoChamada::tocando`]: é quando o gerenciador manda o
+//! [`Toque::Recebida`].
 
 use std::collections::{BTreeSet, VecDeque};
 use std::future::Future;
@@ -32,6 +35,7 @@ use std::time::Duration;
 use conversa_dados::{ChamadaDaSessao, Estado, Eventos, Nucleo};
 use conversa_modelo::Relogio;
 use conversa_modelo::chamada::{Chamada, ChamadaPendente, StatusParticipante, TipoChamada};
+use conversa_modelo::conexao::MotivoDoFechamento;
 use conversa_rede::{ErroApi, EventoSocket};
 use serde_json::{Map, Value};
 use tokio::runtime::{Handle, RuntimeFlavor};
@@ -90,6 +94,10 @@ pub struct PecasDaChamada {
     pub eventos: broadcast::Receiver<EventoSocket>,
     /// Fora de `Inativo`, `true` (o `ConexaoTempoReal::definir_chamada_ativa`).
     pub chamada_ativa: AoMudarChamadaAtiva,
+    /// Por que a pessoa está longe do computador (`None`: está nele; o
+    /// `ConexaoTempoReal::pessoa_longe`): a sessão bloqueada, sem entrada há 10 min ou o computador
+    /// suspenso. Longe, a recebida não toca nem recusa (6.7; E1, o contorno da S44).
+    pub pessoa_longe: watch::Receiver<Option<MotivoDoFechamento>>,
 }
 
 /// As peças do computador, que o app passa (a mídia da 6.4, o toque e a janela da 6.7).
@@ -142,6 +150,7 @@ struct Interno {
     relogio: Arc<dyn Relogio>,
     usuario: watch::Receiver<Option<i64>>,
     chamada_ativa: AoMudarChamadaAtiva,
+    pessoa_longe: watch::Receiver<Option<MotivoDoFechamento>>,
     estado: Estado<EstadoChamada>,
     avisos: Eventos<AvisoChamada>,
     controle: Mutex<Controle>,
@@ -213,6 +222,7 @@ impl GerenciadorChamadas {
             relogio,
             usuario: nucleo.usuario(),
             eventos: nucleo.tempo_real().assinar(),
+            pessoa_longe: conexao.pessoa_longe().assinar(),
             chamada_ativa: Arc::new(move |ativa| conexao.definir_chamada_ativa(ativa)),
         };
         let gerenciador = Self::no_proprio_runtime(pecas)?;
@@ -237,6 +247,7 @@ impl GerenciadorChamadas {
             usuario,
             mut eventos,
             chamada_ativa,
+            pessoa_longe,
         } = pecas;
         let interno = Arc::new_cyclic(|eu_mesmo| Interno {
             eu_mesmo: eu_mesmo.clone(),
@@ -250,6 +261,7 @@ impl GerenciadorChamadas {
             relogio,
             usuario,
             chamada_ativa,
+            pessoa_longe,
             estado: Estado::new(EstadoChamada::default()),
             avisos: Eventos::new(),
             controle: Mutex::new(Controle {
@@ -829,12 +841,24 @@ impl Interno {
             });
             return;
         }
+        if let Some(motivo) = *self.pessoa_longe.borrow() {
+            // Longe do computador (E1, o contorno da S44): nem toca nem recusa, e o celular decide.
+            // Não fica lembrada: a pendente dela ainda toca se a pessoa voltar a tempo.
+            tracing::info!(
+                chamada = id,
+                motivo = motivo.nome(),
+                "chamada recebida com a pessoa longe: não toca nem recusa"
+            );
+            return;
+        }
         let g = self.abrir(EstadoChamada {
             fase: FaseChamada::Recebendo,
             chamada_id: Some(id),
             remetente_id: Some(de),
             ..EstadoChamada::default()
         });
+        let interno = Arc::clone(self);
+        self.no_trabalho(async move { interno.vigiar_a_pessoa(id).await });
         let dados = ok(self.remoto.dados(id).await, "dados da chamada");
         if !self.vivo(g) {
             return;
@@ -1288,7 +1312,8 @@ impl Interno {
 
     // --- Os tempos e a sincronização ---
 
-    /// Tocando sem resposta em `TEMPO_TOCANDO` → recusa como "não atendeu" (chamada perdida).
+    /// Tocando sem resposta em `TEMPO_TOCANDO` → recusa como "não atendeu" (chamada perdida). Com
+    /// a pessoa longe, não chega aqui: o [`Self::vigiar_a_pessoa`] já parou o toque, sem recusar.
     async fn tocar(self: &Arc<Self>, id: i64) {
         tokio::time::sleep(TEMPO_TOCANDO).await;
         let atual = self.estado.atual();
@@ -1296,6 +1321,38 @@ impl Interno {
             tracing::info!(chamada = id, "tocou sem atender: recusada como não atendida");
             let interno = Arc::clone(self);
             self.em_seguida(async move { interno.recusar_agora(true) });
+        }
+    }
+
+    /// Tocando (ou com os dados a caminho), a pessoa saiu do computador (E1, o contorno da S44):
+    /// para de tocar sem recusar e sem lembrar a chamada. Sem chamada, a regra D14 fecha o socket,
+    /// e a pendente dela ainda toca se a pessoa voltar a tempo. Depois de atender, nada muda.
+    async fn vigiar_a_pessoa(self: &Arc<Self>, id: i64) {
+        let mut longe = self.pessoa_longe.clone();
+        loop {
+            let motivo = *longe.borrow_and_update();
+            let atual = self.estado.atual();
+            if atual.fase != FaseChamada::Recebendo || atual.chamada_id != Some(id) {
+                return;
+            }
+            if let Some(motivo) = motivo {
+                tracing::info!(
+                    chamada = id,
+                    motivo = motivo.nome(),
+                    "a pessoa saiu do computador: para de tocar, sem recusar"
+                );
+                let interno = Arc::clone(self);
+                self.em_seguida(async move {
+                    let atual = interno.estado.atual();
+                    if atual.fase == FaseChamada::Recebendo && atual.chamada_id == Some(id) {
+                        interno.encerrar(false);
+                    }
+                });
+                return;
+            }
+            if longe.changed().await.is_err() {
+                return;
+            }
         }
     }
 

@@ -20,6 +20,7 @@ use conversa_modelo::Relogio;
 use conversa_modelo::chamada::{
     Chamada, ChamadaPendente, ParticipanteChamada, StatusChamada, StatusParticipante, TipoChamada,
 };
+use conversa_modelo::conexao::MotivoDoFechamento;
 use conversa_rede::EventoSocket;
 use time::OffsetDateTime;
 use time::macros::datetime;
@@ -97,6 +98,8 @@ pub struct Cena {
     pub usuario: watch::Sender<Option<i64>>,
     /// Cada aviso da regra D14, na ordem.
     pub d14: Arc<Mutex<Vec<bool>>>,
+    /// A pessoa longe do computador (o `ConexaoTempoReal::pessoa_longe`): `None`, no computador.
+    pub longe: watch::Sender<Option<MotivoDoFechamento>>,
     avisos: Mutex<broadcast::Receiver<AvisoChamada>>,
 }
 
@@ -112,6 +115,7 @@ impl Cena {
         let (eventos, recebidos) = broadcast::channel(64);
         let (usuario, eu) = watch::channel(Some(EU));
         let d14 = Arc::new(Mutex::new(Vec::new()));
+        let (longe, pessoa_longe) = watch::channel(None);
         let g = GerenciadorChamadas::novo(
             tokio::runtime::Handle::current(),
             PecasDaChamada {
@@ -130,6 +134,7 @@ impl Cena {
                     let d14 = Arc::clone(&d14);
                     Arc::new(move |ativa| d14.lock().unwrap_or_else(PoisonError::into_inner).push(ativa))
                 },
+                pessoa_longe,
             },
         );
         janelas.olhar(g.estado());
@@ -145,8 +150,15 @@ impl Cena {
             eventos,
             usuario,
             d14,
+            longe,
             avisos,
         }
+    }
+
+    /// A pessoa sai do computador (`Some`) ou volta (`None`), e tudo o que isso faz andar.
+    pub async fn pessoa_longe(&self, motivo: Option<MotivoDoFechamento>) {
+        self.longe.send_replace(motivo);
+        rodar().await;
     }
 
     pub fn atual(&self) -> EstadoChamada {

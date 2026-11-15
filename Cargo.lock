@@ -1308,6 +1308,7 @@ dependencies = [
  "aylis",
  "aylis-build",
  "conversa-banco",
+ "conversa-chamada",
  "conversa-dados",
  "conversa-midia",
  "conversa-modelo",
@@ -1344,10 +1345,13 @@ name = "conversa-chamada"
 version = "0.1.0"
 dependencies = [
  "conversa-dados",
+ "conversa-midia",
  "conversa-modelo",
  "conversa-rede",
+ "conversa-sessao",
  "conversa-testes",
  "serde_json",
+ "tempfile",
  "time",
  "tokio",
  "tracing",

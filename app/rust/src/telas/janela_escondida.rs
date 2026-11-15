@@ -13,7 +13,9 @@
 //! O que continua escondido, de propósito: o `tmrNaoPerturbe` com o modo ligado (o fim do prazo),
 //! o *polling* da regra D14 e o resto do núcleo (registro `2026-11-15-38`), e o áudio que a pessoa
 //! mandou tocar (o `tmrAudio` só enquanto ele toca, e a sequência segue, como no web e no Kotlin).
-//! O núcleo sabe da janela pelo `Nucleo::definir_janela_visivel`, que quem esconde chama junto.
+//! A chamada recebida (6.7) também: o toque é do gerenciador, não da janela, e a janela dela é
+//! independente da principal (`telas::chamada::ligacao`), então aparece e toca com a principal
+//! minimizada ou só na bandeja. O núcleo sabe da janela pelo `Nucleo::definir_janela_visivel`, que quem esconde chama junto.
 
 use aylis::media::VideoPlayer;
 use aylis::prelude::*;

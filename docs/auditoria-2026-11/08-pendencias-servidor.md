@@ -98,6 +98,7 @@
 | S56 🆕 | O vídeo sem a prévia, o tamanho e a duração | Aberta | Atrapalha | Baixa |
 | S57 🆕 | Sem o "silenciar a conversa" (o mudo por conversa) | Aberta | Atrapalha | Baixa |
 | S62 🆕 | O 53 e o 54 a mim mesmo não dizem de qual aparelho vieram | Aberta | Atrapalha | Média |
+| S64 🆕 | O 51 não diz o tipo da chamada nem o nome de quem liga | Aberta | Atrapalha | Baixa |
 
 **Nenhuma pendência fechou por completo desde as listas de origem.** O que andou (detalhes em cada item):
 - `b8ea0c2` (2026-10-09): presença com ativo/ausente/offline e o tipo 63 — resolve a **metade da FMX S18**; e `GET /recursos` — S10 em parte.
@@ -674,6 +675,15 @@ Mantém as decisões D11 e D13 do FMX (`docs/auditoria-2026-10/`, ADR 0001), que
 - **Contorno no cliente:** a regra da fase (FC-709, 6.10); o desktop só publica depois do clique em "Atender" (nunca enquanto toca).
 - **Pedido ao servidor:** mandar no 53 e no 54 o `dispositivo_id` de quem agiu (o `PATCH /dispositivo` já dá o id ao aparelho) ou o id da conexão; e recusar com 409 o segundo `entrar` do mesmo usuário vindo de outro aparelho enquanto o primeiro está na chamada.
 
+### S64 · O 51 não diz o tipo da chamada nem o nome de quem liga 🆕
+
+- **Origem:** desktop, na 6.7 (2026-11-15; registro `2026-11-15-49`). **Estado:** Aberta em `db5616d`.
+- **Problema:** o WS 51 chega só com `{tipo, chamada_id, usuario_id}`. Para a janela da recebida dizer "<nome> está ligando..." e "Vídeo + Áudio" ou "Somente Áudio", o cliente precisa antes do `GET /chamada/dados?id=`: o toque e a janela esperam uma ida ao servidor a cada chamada que chega.
+- **Evidência:** `src/chamadas.ts:110` (o `iniciar`), `:311` (o `PUT /chamada/usuario`) e `:340` (o `chamar-novamente`) chamam o `notificarMembrosChamada` ou o `notificarChamada`, que mandam só o `chamada_id` e o `usuario_id` (`src/notificacoes.ts:25-39`, `src/websocket.ts:236-238`).
+- **Efeito no desktop:** *Atrapalha.* Com o servidor lento ou a rede ruim, a chamada demora a tocar, e o `GET` que falha deixa a chamada sem tocar até a próxima busca das pendentes (6.11). O web e o Kotlin fazem o mesmo `GET`.
+- **Contorno no cliente:** o gerenciador busca os dados e só então toca (o `EstadoChamada::tocando`); a janela abre com eles (6.7).
+- **Pedido ao servidor:** mandar no 51 o `tipo` da chamada e o `usuario_nome` de quem ligou (o que a janela mostra), mantendo o `GET /chamada/dados` para os participantes.
+
 ---
 
 ## 4. Achados no cliente web (para o repositório `conversa-web`), revalidados em `1dab7dd`
@@ -700,7 +710,7 @@ Não afetam o servidor; valem uma *issue* no web. O W5 é novo nesta revalidaç�
 | 3 | 🔒 S4 (MediaMTX e `GET /anexo`), S45, S22, S28 (itens 1, 5 e 8), S29, S39, S40 (itens 2 e 3), S36 | Privacidade e segurança: tela compartilhada e chamadas assistíveis, anexos alheios, presença falsa, permissões dribladas, rede interna, tokens e senhas |
 | 4 | S43, S44, S47, S48, S3 | Coerência entre os aparelhos do mesmo usuário, que pesa mais num cliente sempre aberto |
 | 5 | S7, S8, S9, S11, S12, S14, S17, S41, S27, S46, S50, S51 | Robustez para todos os clientes |
-| 6 | S1, S5, S6, S10, S15, S16, S19, S20, S21, S25, S26, S30, S31, S32, S33, S34, S35, S37, S38, S40 (itens 1 e 4), S42, S49, S52, S55, S56, S57 | Higiene e evolução |
+| 6 | S1, S5, S6, S10, S15, S16, S19, S20, S21, S25, S26, S30, S31, S32, S33, S34, S35, S37, S38, S40 (itens 1 e 4), S42, S49, S52, S55, S56, S57, S64 | Higiene e evolução |
 | — | S23, S24 | Só do Android, em espera |
 
 ---
@@ -728,3 +738,4 @@ Não afetam o servidor; valem uma *issue* no web. O W5 é novo nesta revalidaç�
 | 2026-11-15 | `db5616d` / `361716d` | S57 (nova, na 5.2 do desktop): sem o "silenciar a conversa"; o web também não tem mudo. Registro `2026-11-15-21` |
 | 2026-11-15 | `db5616d` / `361716d` | A S57 entrou na ordem sugerida (§5, ordem 6, com a S55 e a S56). Registro `2026-11-15-34` |
 | 2026-11-15 | `db5616d` / — | A S50 entrou na ordem sugerida (§5, ordem 5, com a S51: a mensagem que sai duas vezes quando a resposta se perde é robustez, como o anexo que não ganha outra URL). Registro `2026-11-15-39` |
+| 2026-11-15 | `db5616d` / `361716d` | S64 (nova, na 6.7 do desktop): o 51 não diz o tipo da chamada nem o nome de quem liga; a janela da recebida espera o `GET /chamada/dados`. Entrou na ordem sugerida (§5, ordem 6). Registro `2026-11-15-49` |
