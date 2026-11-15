@@ -125,6 +125,9 @@ pub struct ArquivoDaBolha {
     /// não casa, sem os botões.
     pub identificador: Option<String>,
     pub tipo: TipoDoArquivo,
+    /// A extensão do conteúdo (minúscula, sem o ponto): a da cópia que o "Abrir" entrega ao
+    /// programa do sistema (4.21).
+    pub extensao: String,
 }
 
 /// O tipo do arquivo pela extensão (o `extensao` do conteúdo ou a do nome, como o
@@ -204,6 +207,7 @@ fn peca(mensagem: &Mensagem, conteudo: &Conteudo) -> PecaDaBolha {
             nome: nome_do_arquivo(conteudo),
             identificador,
             tipo: TipoDoArquivo::do_conteudo(conteudo),
+            extensao: extensao_do_conteudo(conteudo),
         });
     }
     PecaDaBolha::Imagem {
@@ -410,6 +414,7 @@ mod testes {
                     nome: "Arquivo".into(),
                     identificador: Some(ID.into()),
                     tipo: TipoDoArquivo::Outro,
+                    extensao: String::new(),
                 }),
                 PecaDaBolha::Imagem { ordem: 4, origem: None },
             ]

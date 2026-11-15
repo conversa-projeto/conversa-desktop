@@ -14,8 +14,10 @@
 //!   "Abrir";
 //! - o "Salvar como…" abre o diálogo com o nome sanitizado na pasta do Conversa e grava onde a
 //!   pessoa escolheu, com a marca;
-//! - o "Abrir" do HTML e dos do Office salva e abre no programa do sistema, sem aviso; o programa
-//!   que não abre vira aviso; o do PDF abre o visualizador do app (4.18), com o "Baixar" da linha;
+//! - o "Abrir" dos do Office entrega ao programa do sistema a cópia para abrir (4.21, em
+//!   `cache\abertos`, com a marca), sem aviso e sem nada na pasta; o programa que não abre vira
+//!   aviso; o do PDF abre o visualizador do app (4.18), com o "Baixar" da linha (o do HTML está no
+//!   `html_isolado`);
 //! - a falha (o anexo que o servidor não tem, a pasta que não há) é o "Não foi possível baixar".
 
 use std::cell::{Cell, RefCell};
@@ -855,43 +857,55 @@ fn o_salvar_como_grava_onde_a_pessoa_escolheu_e_o_anexo_que_o_servidor_nao_tem_a
 }
 
 #[test]
-fn o_abrir_salva_na_pasta_e_abre_no_programa_do_sistema_sem_aviso() {
+fn o_abrir_entrega_a_copia_para_abrir_ao_programa_do_sistema_sem_aviso() {
     let s = Cenario::montar(true);
     let mut app = conversa::app_com(s.nucleo.clone()).expect("o app abre");
     let ui = &mut app.ui;
     let (abertos, recusar) = instalar_o_programa(ui);
     let c = abrir_o_chat(ui, &s.nucleo);
     let pasta = s.pasta_do_baixar();
+    let original = &s.servidor.originais.docx;
 
-    // O "Abrir" do docx (o Office): a cópia na pasta, com o nome sanitizado, aberta no programa do
-    // sistema, sem aviso. O do PDF abre no visualizador do app (o teste seguinte).
+    // O "Abrir" do docx (o Office): a cópia para abrir (4.21: em `cache\abertos`, com o nome
+    // sanitizado e a marca da internet) no programa do sistema, sem aviso e sem nada na pasta do
+    // "Baixar". O do PDF abre no visualizador do app (o teste seguinte); o do HTML, no
+    // `html_isolado`.
     let minha = linha_pronta(ui, &c, item_de(6), true, "contrato: final.docx");
     assert!(ui.click(minha.abrir));
-    let salvo = pasta.join("contrato_ final.docx");
     assert!(
         esperar(ui, |_| !abertos.borrow().is_empty()),
         "abre no programa do sistema"
     );
-    assert_eq!(*abertos.borrow(), [salvo.display().to_string()]);
-    salvo_com_a_marca(&salvo, &s.servidor.originais.docx);
+    let cache = s.no_cache(&original.identificador);
+    let copia = cache
+        .parent()
+        .expect("a pasta do cache")
+        .join("abertos")
+        .join(&original.identificador)
+        .join("contrato_ final.docx");
+    assert_eq!(*abertos.borrow(), [copia.display().to_string()]);
+    salvo_com_a_marca(&copia, original);
+    assert_eq!(marca_da_internet(&cache), None, "o cache não ganha a marca");
     deixar_andar(ui);
     assert!(
         aviso_aberto(ui).is_none() && dialogos::aberto(ui).is_none(),
         "sem aviso"
     );
+    assert!(arquivos_na(pasta).is_empty(), "nada na pasta do Baixar");
 
-    // O sistema que não abre: o aviso, e o arquivo continua salvo (o mesmo, sem cópia nova).
+    // O sistema que não abre: o aviso com o texto do visualizador do web, e a cópia é a mesma, sem
+    // baixar de novo.
     recusar.set(true);
     assert!(ui.click(minha.abrir));
     let d = confirmacao(ui);
     assert_eq!(d.lblTitulo.text(ui), "Não foi possível abrir");
     assert_eq!(
         d.lblMensagem.text(ui),
-        "O arquivo foi salvo, mas o computador não o abriu. Abra pela pasta Downloads."
+        "Não foi possível abrir o arquivo. Tente baixar."
     );
-    salvo_com_a_marca(&salvo, &s.servidor.originais.docx);
-    assert_eq!(arquivos_na(pasta), ["contrato_ final.docx"]);
+    salvo_com_a_marca(&copia, original);
     assert_eq!(abertos.borrow().len(), 1);
+    assert_eq!(s.servidor.downloads.entregues(&original.identificador), 1, "do cache");
 }
 
 /// A junção da rodada 2 (o "Abrir" da 4.10 com o visualizador da 4.18; registro `2026-11-15-11`):
