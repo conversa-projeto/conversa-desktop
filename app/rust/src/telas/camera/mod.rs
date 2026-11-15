@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use aylis::prelude::*;
-use conversa_dados::caminho_padrao_do_cache;
+use conversa_dados::caminho_padrao_da_camera;
 use conversa_midia::EXTENSAO_DA_FOTO;
 
 /// Uma câmera ligada ao computador (o `MediaDeviceInfo` do web): o que escolhe a câmera no
@@ -117,12 +117,13 @@ impl Camera for CameraDoSistema {
 #[derive(Clone)]
 pub struct ConfigDaCamera {
     pub camera: Arc<dyn Camera>,
-    /// Onde ficam o quadro e a foto (`%LOCALAPPDATA%\Conversa\cache\camera`).
+    /// Onde ficam o quadro e a foto (`%LOCALAPPDATA%\Conversa\cache\anexos\camera`, dentro do cache
+    /// dos anexos: sai no "Limpar cache" e, esquecida, depois de uma semana).
     pub pasta: PathBuf,
 }
 
 impl ConfigDaCamera {
-    /// A webcam do computador, ao lado do cache dos anexos (ou na pasta temporária, sem ele).
+    /// A webcam do computador, com as fotos no cache dos anexos (ou na pasta temporária, sem ele).
     pub fn do_sistema() -> Self {
         Self {
             camera: Arc::new(CameraDoSistema),
@@ -132,9 +133,7 @@ impl ConfigDaCamera {
 
     /// Nenhuma câmera: o padrão do app sem o `main`.
     pub fn sem_camera() -> Self {
-        let pasta = caminho_padrao_do_cache()
-            .and_then(|cache| cache.parent().map(|p| p.join("camera")))
-            .unwrap_or_else(|| std::env::temp_dir().join("Conversa").join("camera"));
+        let pasta = caminho_padrao_da_camera().unwrap_or_else(|| std::env::temp_dir().join("Conversa").join("camera"));
         Self {
             camera: Arc::new(SemCamera),
             pasta,
@@ -212,5 +211,10 @@ mod testes {
         assert!(config.camera.cameras().is_empty());
         let qualquer = app.ui.find_path("frmPrincipal").expect("o form principal");
         assert!(config.camera.fotografar(&app.ui, qualquer, Path::new("x.png")).is_err());
+        // Dentro do cache dos anexos: o "Limpar cache" e o tempo levam as fotos.
+        assert!(config.pasta.ends_with("camera"));
+        if let Some(cache) = conversa_dados::caminho_padrao_do_cache() {
+            assert_eq!(config.pasta.parent(), Some(cache.as_path()));
+        }
     }
 }

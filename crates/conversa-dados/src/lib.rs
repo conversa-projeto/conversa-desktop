@@ -48,7 +48,10 @@ pub use atividades::AtividadesRepositorio;
 pub use audio::{ConfigDoAudio, INTERVALO_DA_TRANSCRICAO, MedidorDeAudio, TAMANHO_MAXIMO_PARA_MEDIR};
 pub use autenticacao::{AutenticacaoRepositorio, ErroCadastro};
 pub use avisos::{Aviso, AvisosDeMensagem};
-pub use cache_de_anexos::{COTA_PADRAO, CacheDeAnexos, ErroDoCache, caminho_padrao_do_cache};
+pub use cache_de_anexos::{
+    COTA_PADRAO, CacheDeAnexos, ErroDoCache, caminho_padrao_da_camera, caminho_padrao_das_gravacoes,
+    caminho_padrao_do_cache,
+};
 pub use canais::{CAPACIDADE_EVENTOS, Estado, Eventos};
 pub use conexao::{ConexaoTempoReal, ConfigDaConexao};
 pub use contatos::ContatosRepositorio;

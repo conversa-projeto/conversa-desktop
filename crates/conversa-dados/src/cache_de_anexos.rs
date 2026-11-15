@@ -32,6 +32,12 @@
 //!   como um arquivo do disco. Fora da cota (é o que a fila vai mandar: a mensagem sem rede espera
 //!   o arquivo), sai no [`limpar`](CacheDeAnexos::limpar) e, esquecida, na abertura depois de
 //!   [`VIDA_DO_COLADO`].
+//! - **As gravações de voz e as fotos da câmera** ([`CacheDeAnexos::pasta_das_gravacoes`], 4.9, e
+//!   [`CacheDeAnexos::pasta_da_camera`], 4.24): `<pasta>\gravacoes\gravacao-<instante>-<n>\` (os
+//!   trechos, a prévia e o arquivo que vai) e `<pasta>\camera\foto-<ms>.jpg`, gravados pelo app (o
+//!   microfone e a câmera usam o [`caminho_padrao_das_gravacoes`] e o [`caminho_padrao_da_camera`],
+//!   dentro do cache padrão). Como as coladas: fora da cota, saem no
+//!   [`limpar`](CacheDeAnexos::limpar) e, esquecidas, na abertura depois de [`VIDA_DO_COLADO`].
 
 use std::fmt;
 use std::fs::{self, File};
@@ -52,8 +58,15 @@ const MARCA_DA_LIMPEZA: &str = "limpeza-pendente";
 const PASTA_DOS_ABERTOS: &str = "abertos";
 /// A pasta das imagens coladas no campo ([`CacheDeAnexos::guardar_colada`], 4.15).
 const PASTA_DOS_COLADOS: &str = "colados";
-/// Quanto a imagem colada fica, se nada a tirar antes: a mensagem na fila pode esperar a rede por
-/// dias, e uma semana depois ela já saiu ou foi esquecida.
+/// A pasta das gravações de voz ([`CacheDeAnexos::pasta_das_gravacoes`], 4.9).
+const PASTA_DAS_GRAVACOES: &str = "gravacoes";
+/// A pasta das fotos da câmera ([`CacheDeAnexos::pasta_da_camera`], 4.24).
+const PASTA_DA_CAMERA: &str = "camera";
+/// As pastas do que o app gravou para mandar, fora da cota: saem no [`CacheDeAnexos::limpar`] e,
+/// esquecidas, depois de [`VIDA_DO_COLADO`].
+const PASTAS_DO_QUE_VAI: [&str; 3] = [PASTA_DOS_COLADOS, PASTA_DAS_GRAVACOES, PASTA_DA_CAMERA];
+/// Quanto a imagem colada (e a gravação e a foto da câmera) fica, se nada a tirar antes: a
+/// mensagem na fila pode esperar a rede por dias, e uma semana depois ela já saiu ou foi esquecida.
 pub const VIDA_DO_COLADO: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 /// A cota do cache do app: 2 GiB (dois anexos do tamanho máximo, ou milhares de fotos).
 pub const COTA_PADRAO: u64 = 2 * 1024 * 1024 * 1024;
@@ -79,6 +92,19 @@ pub fn caminho_padrao_do_cache() -> Option<PathBuf> {
             })
             .map(|p| p.join("conversa").join("anexos"))
     }
+}
+
+/// A pasta das gravações de voz no cache padrão (`%LOCALAPPDATA%\Conversa\cache\anexos\gravacoes`):
+/// a mesma do [`CacheDeAnexos::pasta_das_gravacoes`] do cache do app, que o "Limpar cache" e o tempo
+/// esvaziam.
+pub fn caminho_padrao_das_gravacoes() -> Option<PathBuf> {
+    caminho_padrao_do_cache().map(|cache| cache.join(PASTA_DAS_GRAVACOES))
+}
+
+/// A pasta das fotos da câmera no cache padrão (`%LOCALAPPDATA%\Conversa\cache\anexos\camera`): a
+/// mesma do [`CacheDeAnexos::pasta_da_camera`] do cache do app.
+pub fn caminho_padrao_da_camera() -> Option<PathBuf> {
+    caminho_padrao_do_cache().map(|cache| cache.join(PASTA_DA_CAMERA))
 }
 
 /// A pasta do cache. `Send + Sync`: vai num `Arc` para quem baixa.
@@ -178,7 +204,7 @@ impl CacheDeAnexos {
             }
         } else {
             cache.apagar_os_parciais();
-            cache.apagar_os_colados_velhos(SystemTime::now());
+            cache.apagar_o_que_vai_velho(SystemTime::now());
         }
         cache.aplicar_cota(None);
         Ok(cache)
@@ -187,6 +213,18 @@ impl CacheDeAnexos {
     /// A pasta do cache.
     pub fn pasta(&self) -> &Path {
         &self.pasta
+    }
+
+    /// A pasta das gravações de voz (4.9): cada gravação ganha a sua subpasta, com os trechos, a
+    /// prévia e o arquivo que vai. Fora da cota (a mensagem sem rede espera o arquivo), sai no
+    /// [`limpar`](Self::limpar) e, esquecida, na abertura depois de [`VIDA_DO_COLADO`].
+    pub fn pasta_das_gravacoes(&self) -> PathBuf {
+        self.pasta.join(PASTA_DAS_GRAVACOES)
+    }
+
+    /// A pasta das fotos da câmera (4.24): o quadro e a foto que vai. Como a das gravações.
+    pub fn pasta_da_camera(&self) -> PathBuf {
+        self.pasta.join(PASTA_DA_CAMERA)
     }
 
     /// O total, em bytes, que os anexos podem ocupar.
@@ -205,9 +243,10 @@ impl CacheDeAnexos {
         self.caminho(identificador).is_file()
     }
 
-    /// Apaga os anexos e os temporários ("Limpar cache" e o fim da sessão, 4.6). O download que
-    /// estava no meio não entra depois. O que não apagou fica para a próxima abertura. Lê e
-    /// apaga no disco: fora da thread da tela.
+    /// Apaga os anexos e os temporários ("Limpar cache" e o fim da sessão, 4.6), os abertos com o
+    /// nome, as imagens coladas, as gravações de voz e as fotos da câmera. O download que estava no
+    /// meio não entra depois. O que não apagou fica para a próxima abertura. Lê e apaga no disco:
+    /// fora da thread da tela.
     pub fn limpar(&self) -> Result<(), ErroDoCache> {
         let mut geracao = self.travar();
         *geracao = geracao.wrapping_add(1);
@@ -315,20 +354,31 @@ impl CacheDeAnexos {
         Ok(destino)
     }
 
-    /// Tira as imagens coladas mais velhas que [`VIDA_DO_COLADO`] e os temporários delas.
-    fn apagar_os_colados_velhos(&self, agora: SystemTime) {
-        let Ok(entradas) = fs::read_dir(self.pasta.join(PASTA_DOS_COLADOS)) else {
-            return;
-        };
+    /// Tira o que o app gravou para mandar e ficou mais velho que [`VIDA_DO_COLADO`]: as imagens
+    /// coladas (e os temporários delas), as gravações de voz (cada uma, a pasta inteira) e as fotos
+    /// da câmera.
+    fn apagar_o_que_vai_velho(&self, agora: SystemTime) {
         let limite = agora.checked_sub(VIDA_DO_COLADO).unwrap_or(SystemTime::UNIX_EPOCH);
-        for entrada in entradas.flatten() {
-            let caminho = entrada.path();
-            let parcial = entrada.file_name().to_string_lossy().ends_with(FIM_DO_PARCIAL);
-            let velho = fs::metadata(&caminho)
-                .and_then(|dados| dados.modified())
-                .is_ok_and(|quando| quando < limite);
-            if parcial || velho {
-                apagar_se_existe(&caminho);
+        for pasta in PASTAS_DO_QUE_VAI {
+            let Ok(entradas) = fs::read_dir(self.pasta.join(pasta)) else {
+                continue;
+            };
+            for entrada in entradas.flatten() {
+                let caminho = entrada.path();
+                let parcial = entrada.file_name().to_string_lossy().ends_with(FIM_DO_PARCIAL);
+                let velho = ultima_mudanca(&caminho).is_some_and(|quando| quando < limite);
+                if !parcial && !velho {
+                    continue;
+                }
+                if entrada.file_type().is_ok_and(|tipo| tipo.is_dir()) {
+                    if let Err(erro) = fs::remove_dir_all(&caminho)
+                        && erro.kind() != io::ErrorKind::NotFound
+                    {
+                        tracing::warn!(%erro, "uma gravação esquecida não saiu do cache de anexos");
+                    }
+                } else {
+                    apagar_se_existe(&caminho);
+                }
             }
         }
     }
@@ -450,11 +500,12 @@ impl CacheDeAnexos {
         );
     }
 
-    /// Apaga os anexos, os temporários, os abertos com o nome e as imagens coladas. Se algum ficou,
-    /// deixa a marca (a próxima abertura tenta de novo) e devolve o erro; se não, tira a marca.
+    /// Apaga os anexos, os temporários, os abertos com o nome, as imagens coladas, as gravações e
+    /// as fotos da câmera. Se algum ficou, deixa a marca (a próxima abertura tenta de novo) e
+    /// devolve o erro; se não, tira a marca.
     fn apagar_tudo(&self) -> io::Result<()> {
         let mut falha = None;
-        for pasta in [PASTA_DOS_ABERTOS, PASTA_DOS_COLADOS] {
+        for pasta in std::iter::once(PASTA_DOS_ABERTOS).chain(PASTAS_DO_QUE_VAI) {
             if let Err(erro) = fs::remove_dir_all(self.pasta.join(pasta))
                 && erro.kind() != io::ErrorKind::NotFound
             {
@@ -506,6 +557,26 @@ impl CacheDeAnexos {
             }
         }
     }
+}
+
+/// A última mudança no `caminho`: a data dele e, numa pasta (a de uma gravação), a do arquivo mais
+/// novo dentro dela, porque a prévia regravada por cima não muda a data da pasta. Pelo arquivo, não
+/// pela listagem (no NTFS, a data da listagem pode estar atrasada).
+fn ultima_mudanca(caminho: &Path) -> Option<SystemTime> {
+    let dados = fs::metadata(caminho).ok()?;
+    let propria = dados.modified().ok()?;
+    if !dados.is_dir() {
+        return Some(propria);
+    }
+    let Ok(entradas) = fs::read_dir(caminho) else {
+        return Some(propria);
+    };
+    Some(
+        entradas
+            .flatten()
+            .filter_map(|entrada| fs::metadata(entrada.path()).and_then(|dados| dados.modified()).ok())
+            .fold(propria, SystemTime::max),
+    )
 }
 
 /// Apaga o arquivo; o que já não existe não é erro.
@@ -853,5 +924,89 @@ mod testes {
 
         let _cache = CacheDeAnexos::abrir(pasta.path(), COTA_PADRAO).expect("cache");
         assert_eq!(nomes(&colados), ["print-2.png"]);
+    }
+
+    /// A data da `pasta` passa a ser de `horas` atrás (depois de criar o que vai dentro: criar
+    /// muda a data da pasta).
+    fn pasta_de_horas_atras(pasta: &Path, horas: u64) {
+        let quando = SystemTime::now() - Duration::from_secs(horas * 3600);
+        #[cfg(windows)]
+        let aberta = {
+            use std::os::windows::fs::OpenOptionsExt;
+            const FILE_WRITE_ATTRIBUTES: u32 = 0x0100;
+            const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+            File::options()
+                .access_mode(FILE_WRITE_ATTRIBUTES)
+                .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+                .open(pasta)
+        };
+        #[cfg(not(windows))]
+        let aberta = File::open(pasta);
+        aberta
+            .and_then(|pasta| pasta.set_modified(quando))
+            .expect("data da pasta");
+    }
+
+    #[test]
+    fn as_gravacoes_e_as_fotos_da_camera_ficam_no_cache_fora_da_cota_e_saem_no_limpar() {
+        let pasta = tempfile::tempdir().expect("pasta");
+        let cache = CacheDeAnexos::abrir(pasta.path(), COTA_PADRAO).expect("cache");
+        assert_eq!(cache.pasta_das_gravacoes(), pasta.path().join("gravacoes"));
+        assert_eq!(cache.pasta_da_camera(), pasta.path().join("camera"));
+        // O que o microfone e a câmera usam sem pasta escolhida é a do cache padrão do app.
+        assert_eq!(
+            caminho_padrao_das_gravacoes(),
+            caminho_padrao_do_cache().map(|cache| cache.join("gravacoes"))
+        );
+        assert_eq!(
+            caminho_padrao_da_camera(),
+            caminho_padrao_do_cache().map(|cache| cache.join("camera"))
+        );
+
+        let gravacao = cache.pasta_das_gravacoes().join("gravacao-1-0");
+        fs::create_dir_all(&gravacao).expect("pasta da gravação");
+        anexo(&gravacao, "trecho-0.webm", 100, 0);
+        anexo(&gravacao, "ouvir.webm", 100, 0);
+        fs::create_dir_all(cache.pasta_da_camera()).expect("pasta da câmera");
+        anexo(&cache.pasta_da_camera(), "quadro-1.png", 100, 0);
+        anexo(&cache.pasta_da_camera(), "foto-1.jpg", 100, 0);
+        anexo(pasta.path(), A, 10, 0);
+        assert_eq!(cache.ocupado(), 10, "a cota não conta a gravação nem a foto");
+
+        cache.limpar().expect("limpo");
+        assert!(nomes(pasta.path()).is_empty(), "o limpar leva as gravações e as fotos");
+    }
+
+    #[test]
+    fn a_gravacao_e_a_foto_esquecidas_saem_na_abertura_e_as_da_semana_ficam() {
+        let pasta = tempfile::tempdir().expect("pasta");
+        let gravacoes = pasta.path().join(PASTA_DAS_GRAVACOES);
+        let camera = pasta.path().join(PASTA_DA_CAMERA);
+        let semana = VIDA_DO_COLADO.as_secs() / 3600;
+        // As idades em horas: a do trecho, a da prévia e a da pasta da gravação.
+        let gravacao = |nome: &str, trecho: u64, previa: u64, da_pasta: u64| {
+            let caminho = gravacoes.join(nome);
+            fs::create_dir_all(&caminho).expect("pasta da gravação");
+            anexo(&caminho, "trecho-0.webm", 10, trecho);
+            anexo(&caminho, "ouvir.webm", 10, previa);
+            pasta_de_horas_atras(&caminho, da_pasta);
+        };
+        gravacao("gravacao-velha", semana + 2, semana + 1, semana + 1);
+        gravacao("gravacao-da-semana", semana - 2, semana - 1, semana - 1);
+        // A prévia regravada ontem numa gravação mais velha: a gravação ainda é usada.
+        gravacao("gravacao-ouvida-ontem", semana + 2, 24, semana + 2);
+        fs::create_dir_all(&camera).expect("pasta da câmera");
+        anexo(&camera, "quadro-1.png", 10, semana + 1);
+        anexo(&camera, "foto-1.jpg", 10, semana + 1);
+        anexo(&camera, "foto-2.jpg", 10, semana - 1);
+
+        let _cache = CacheDeAnexos::abrir(pasta.path(), COTA_PADRAO).expect("cache");
+        assert_eq!(nomes(&gravacoes), ["gravacao-da-semana", "gravacao-ouvida-ontem"]);
+        assert_eq!(
+            nomes(&gravacoes.join("gravacao-ouvida-ontem")),
+            ["ouvir.webm", "trecho-0.webm"],
+            "a gravação usada fica inteira"
+        );
+        assert_eq!(nomes(&camera), ["foto-2.jpg"]);
     }
 }
