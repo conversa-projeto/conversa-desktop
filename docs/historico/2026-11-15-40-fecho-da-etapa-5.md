@@ -6,7 +6,7 @@
   - `TODO.md` 5.11: as linhas "Segurança (FC-958, Q.2)", "Acessibilidade (FC-951, Q.3)" (fica `[ ]`, 👤), "Doc 05" e "**Teste:** entrega da F5"; a Q.2 (a lista de cada fase e o `cargo deny` no fecho);
   - FC-958, FC-951; NOT-01 a NOT-04, CON-12, MSG-04, CON-04, AUT-05; DSK-03, DSK-05 a DSK-09, DSK-11, DSK-15, DSK-28, DSK-36 e DSK-39.
 - **Branch:** `lote/2026-11-15-r5-a` (lote A da rodada 5; o quarto agente junta na `iron`)
-- **Commits:** (no seguinte)
+- **Commits:** `a1eda36` (o teste, o doc 05, este registro e a linha no índice); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 A Etapa 5 (F5) fez as linhas 5.2 a 5.10 nas rodadas 3 e 4 (registros `2026-11-15-21` a `-30`, com a junção no `-36`), e o lote A da rodada 5 fez os testes pendentes (`-37`), as matrizes (`-38`) e as sobras da rodada 4 (`-39`). Faltavam as linhas do fecho: a segurança (Q.2), a acessibilidade (👤), o doc 05 e o teste da entrega (doc 07 §7).
@@ -81,7 +81,7 @@ A linha do **Teste** da Q.2 (a lista de cada fase no histórico) ganha a F5 e a 
 
 ## Como foi verificado
 - **O teste novo:** `cargo test -p conversa --test registro_dos_toasts`: 1 passou (7,5 s).
-- **Provocações: 5 de 5 pegas**, todas pela asserção do registro (o `provocar-varios.ps1`, com os `.rs` tocados antes e o arquivo devolvido no fim):
+- **Provocações: 10 de 10 pegas**, todas pela asserção do registro (o `provocar-varios.ps1`, com os `.rs` tocados antes e o arquivo devolvido no fim). Cada uma põe no registro um pedaço que não pode ir, num ponto por onde o teste passa:
 
 | # | A troca | Onde |
 |---|---|---|
@@ -90,8 +90,14 @@ A linha do **Teste** da Q.2 (a lista de cada fase no histórico) ganha a F5 e a 
 | 3 | o corpo no "o não perturbe cala o toast" (só o caminho calado) | `telas/toasts/mod.rs` |
 | 4 | o texto do "Responder" no "a resposta do toast foi para a fila de envio" | `conversa-dados/src/toasts.rs` |
 | 5 | o corpo da resposta a uma postagem no "resposta de postagem" (o `debug`) | `conversa-dados/src/toasts.rs` |
+| 6 | o título no serviço do app, antes do `ToastsDoSistema` | `telas/toasts/servico.rs` |
+| 7 | a prévia do WS 2 no resumo do evento (o "recebido: …" do socket) | `conversa-rede/src/tempo_real/evento.rs` |
+| 8 | o título do WS 2 (o nome) no mesmo resumo | `conversa-rede/src/tempo_real/evento.rs` |
+| 9 | o texto do "Responder" no "na fila: mensagem de texto" | `conversa-dados/src/envio.rs` |
+| 10 | o corpo no "o toast não sai agora" (a tela, no caminho calado) | `telas/toasts/ligacao.rs` |
 
-- **O `verificar.ps1`** (`powershell -NoProfile -ExecutionPolicy Bypass -File ferramentas\verificar.ps1`, no target comum, com os `.rs` tocados antes): **"Tudo certo (378 s)"**. O `cargo fmt --check`, o `clippy --workspace --all-targets -D warnings` e a regra de produção limpos; `cargo test --workspace`: **1237 passaram, 0 falharam**, 38 ignorados (as fotos e os do servidor de verdade), em 155 binários; `cargo deny check`: *advisories*, *bans*, *licenses* e *sources* ok. O disco ficou em 13 GB livres.- Nenhuma ação real: os toasts são o `ToastsDoSistema` falso, o servidor e o socket são os falsos, o teste não liga o som, e nada escreve no registro do Windows.
+- **O `verificar.ps1`** (`powershell -NoProfile -ExecutionPolicy Bypass -File ferramentas\verificar.ps1`, no target comum, com os `.rs` tocados antes): **"Tudo certo (378 s)"**. O `cargo fmt --check`, o `clippy --workspace --all-targets -D warnings` e a regra de produção limpos; `cargo test --workspace`: **1237 passaram, 0 falharam**, 38 ignorados (as fotos e os do servidor de verdade), em 155 binários; `cargo deny check`: *advisories*, *bans*, *licenses* e *sources* ok. O disco ficou em 13 GB livres.
+- Nenhuma ação real: os toasts são o `ToastsDoSistema` falso, o servidor e o socket são os falsos, o teste não liga o som, e nada escreve no registro do Windows.
 
 ## Decisões
 - **O "Responder" com o texto do núcleo entra no teste**, mesmo sem uso no app até a IR-19: é o único caminho do toast que leva o texto da pessoa, e ele já está pronto (5.4).
