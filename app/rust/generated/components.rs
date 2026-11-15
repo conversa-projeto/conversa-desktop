@@ -42,6 +42,7 @@ include!("components/classes/TabItem.rs");
 include!("components/classes/Timer.rs");
 include!("components/classes/TrayIcon.rs");
 include!("components/classes/VirtualList.rs");
+include!("components/classes/Waveform.rs");
 include!("components/forms/principal.rs");
 include!("components/forms/exemplo_exemplo.rs");
 include!("components/forms/componentes_confirmacao.rs");

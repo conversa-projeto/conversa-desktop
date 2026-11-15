@@ -138,6 +138,7 @@
   - **Atenção:** com uma duração declarada no WebM, o `n_frames` do `mkv` do symphonia vem em unidades da base de tempo do contêiner (ms), não em amostras. A conta do `SymphoniaSource` (`n_frames / sample_rate`) daria errado.
   - **Hoje:** com o `mkv` ligado, o `SymphoniaSource` do Iron abre o contêiner, mas falha com "codec de áudio não suportado".
 - **Contorno sem mexer no Iron (provado no P4):** o app entrega a própria `AudioSource` (WebM/Ogg + Opus) ao `AudioPlayer::open` do `iron-media`. É o mesmo motor de saída do `MediaPlayer`, com posição, busca e `on_end`; só não passa pelo componente `MediaPlayer`, que abre o arquivo pelo `SymphoniaSource`.
+- 🆕 **Contorno em uso desde 2026-11-15 (TODO 4.8, registro `2026-11-15-03`):** a `FonteOpus` do P4 está no `crates/conversa-midia/src/fonte_opus.rs`, atrás do `PlayerAudio` do app (o `abrir_fonte` escolhe entre ela e o `SymphoniaSource` pela extensão, e tenta o outro se o primeiro falhar). Com a IR-07 no Aylis, o `abrir_fonte` passa a ser só o `SymphoniaSource`.
 
 ### IR-08 · P1 · Gravar comprimido
 - `Microphone` grava só WAV PCM em memória (`capture.rs:118-131`). Proposta: gravar AAC/M4A pelo Media Foundation (o Android grava M4A) ou Opus/WebM, em arquivo, com o nível para a onda; vídeo com áudio para a câmera (ANX-20).

@@ -25,6 +25,8 @@ path = "src/main.rs"
 aylis = { path = "../.aylis/sdk/crates/aylis", default-features = false, features = ["docview", "markdown", "tray"] }
 # O núcleo (doc 07 §2): só o app/ depende do Aylis. O tokio multi-thread é o do `main` (doc 07 D7).
 conversa-dados.workspace = true
+# O player dos áudios das mensagens (TODO 4.8): o `PlayerAudio` sobre o `aylis-media`.
+conversa-midia.workspace = true
 # As regras do cadastro (os limites e as conferências, TODO 2.5).
 conversa-modelo.workspace = true
 # Os tipos do TLS (o certificado recusado vira a mensagem da tela: `mensagens.rs`, TODO 1.7).

@@ -66,11 +66,13 @@
 //!
 //! O que mexe nos componentes do form está no [`ligacao`].
 
+pub mod audio;
 pub mod ligacao;
 pub mod marcas;
 pub mod midia;
 pub mod miniaturas;
 pub mod soltar;
+pub mod transcricao;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};

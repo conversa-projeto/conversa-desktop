@@ -18,7 +18,8 @@
 //! As que eu vi ([`MensagensRepositorio::marcar_vistas`], 3.10) vão ao servidor uma por uma, e só
 //! a que ele marcou fica vista no banco. As respostas das postagens que eu vi
 //! ([`MensagensRepositorio::visualizar_postagens`], 3.12) vão por postagem, e o contador desce pelo
-//! que o servidor marcou.
+//! que o servidor marcou. O áudio que eu ouvi ([`MensagensRepositorio::marcar_reproduzida`], 4.8)
+//! fica ouvido no banco na hora e vai ao servidor uma vez.
 
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -86,6 +87,8 @@ struct Vistas {
     ids: HashSet<i64>,
     /// As postagens com as respostas pedidas como vistas (K `postagensVistas`), pela chave.
     postagens: HashSet<PostagemAMostra>,
+    /// As mensagens com o áudio marcado como ouvido (4.8; K `jaReproduzidas`).
+    reproduzidas: HashSet<i64>,
 }
 
 impl Vistas {
@@ -360,6 +363,46 @@ impl MensagensRepositorio {
                 vistas
             }
             Gravacao::DeOutraConta | Gravacao::Falhou => 0,
+        }
+    }
+
+    /// Eu ouvi o áudio da mensagem `mensagem_id` de outra pessoa, na conversa `conversa_id` (4.8,
+    /// ANX-10; K `marcarReproduzida`; W `useAudioPlayer.ts`, o `reproduzidaMarcada`). Quem escolhe é
+    /// a tela: o primeiro *play* do áudio de outra pessoa, ainda não ouvido.
+    ///
+    /// - o botão deixa de ser verde na hora: o banco marca antes da resposta (como o web e o Kotlin);
+    /// - um `POST /mensagem/reproduzir` por mensagem nesta conta; a otimista (id negativo) fica de
+    ///   fora;
+    /// - o que falhou pode ir de novo no próximo *play* (o banco continua marcado).
+    ///
+    /// Devolve se o servidor marcou.
+    pub async fn marcar_reproduzida(&self, conversa_id: i64, mensagem_id: i64) -> bool {
+        if mensagem_id <= 0 {
+            return false;
+        }
+        let banco = &self.interno.banco;
+        let geracao = banco.geracao();
+        {
+            let mut vistas = travar(&self.interno.vistas);
+            vistas.da_geracao(geracao);
+            if !vistas.reproduzidas.insert(mensagem_id) {
+                return false;
+            }
+        }
+        no_banco_da_conta(banco, geracao, "a mensagem ouvida", move |b| {
+            b.marcar_reproduzida_por_mim(mensagem_id)
+        })
+        .await;
+        match self.interno.api.reproduzir_mensagem(conversa_id, mensagem_id).await {
+            Ok(()) => true,
+            Err(erro) => {
+                tracing::debug!(conversa_id, mensagem_id, %erro, "a mensagem não foi marcada como ouvida");
+                let mut vistas = travar(&self.interno.vistas);
+                if vistas.geracao == geracao {
+                    vistas.reproduzidas.remove(&mensagem_id);
+                }
+                false
+            }
         }
     }
 

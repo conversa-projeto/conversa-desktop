@@ -40,7 +40,7 @@ use super::{
     hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
     por_cento_do_envio, respostas_do_cartao,
 };
-use super::{marcas, midia, miniaturas, soltar};
+use super::{audio, marcas, midia, miniaturas, soltar, transcricao};
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
 use crate::generated::{
@@ -126,6 +126,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     soltar::preparar(ui, zona)?;
     let c = FrmChat::create_in(ui, zona)?;
     c.form.set_align(ui, "client");
+    // O `tmrAudio` acompanha o player (4.8).
+    audio::ligar(ui, &c);
     let painel = match soltar::por_o_chat_embaixo(ui, c.form.id)
         .and_then(|()| por_o_avatar(ui, &c))
         .and_then(|()| PainelDeEstado::embutir(ui, c.pnlEstadoMensagens.id))
@@ -150,6 +152,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     ponte.eventos(vm.eventos(), move |ui, evento| ao_evento(ui, form, evento));
     // As marcas das pastas nas bolhas da direta (3.22).
     marcas::acompanhar(&mut ponte, nucleo, c, conversa_id);
+    // O "Transcrever" de cada áudio segue o repositório e os recursos do servidor (4.13).
+    transcricao::acompanhar(&mut ponte, nucleo, c);
     if let Some(progresso) = vm.progresso_dos_envios() {
         ponte.estado(progresso, move |ui, progresso| mostrar_o_progresso(ui, c, progresso));
     }
@@ -208,13 +212,14 @@ pub fn levar_a_tecla_ao_campo(ui: &mut Ui, janela: ComponentId, tecla: &KeyEvent
     }
 }
 
-/// Fecha o chat aberto (o fim da sessão, a conversa que saiu da lista): volta o "Selecione uma
-/// conversa.", e a lista desmarca a linha.
+/// Fecha o chat aberto (o fim da sessão, a conversa que saiu da lista, outra conversa): volta o
+/// "Selecione uma conversa.", a lista desmarca a linha e o áudio da conversa para (4.8, ANX-10).
 pub fn fechar(ui: &mut Ui) {
-    if let Some((form, _)) = ui.extension::<ChatAberto>().0.take()
-        && ui.contains(form)
-    {
-        ui.free(form);
+    if let Some((form, conversa_id)) = ui.extension::<ChatAberto>().0.take() {
+        audio::parar_se_for_da_conversa(ui, conversa_id);
+        if ui.contains(form) {
+            ui.free(form);
+        }
     }
     if let Some(principal) = FrmPrincipal::components(ui) {
         // Sem conversa, a zona some, e soltar arquivos não faz nada (4.14).
@@ -1078,8 +1083,22 @@ pub(crate) fn preencher_a_bolha(
         let (Some(id), Some(hora_id)) = (parte(ui, modelo), parte(ui, modelo_da_hora)) else {
             return;
         };
-        // As imagens vão depois do texto (4.7); sem texto, o `Markdown` sai da bolha.
-        let (partes, pecas) = midia::bolha_com_midia(mensagem);
+        // Os áudios em cima (4.8), cada um com o player e a hora dele (W `BolhaPadrao.vue`); a
+        // bolha só de áudio não leva o texto nem a hora dela (o `somenteAudio` do web).
+        let audios = audio::preencher(ui, c, indice, mensagem, minha, &hora, cabe);
+        let so_audio = audios > 0.0 && audio::so_de_audio(mensagem);
+        let rotulo = Label { id: hora_id };
+        rotulo.set_visible(ui, !so_audio);
+        // Embaixo dos áudios, o texto e, depois dele, as imagens e os arquivos (4.7, 4.10); sem
+        // texto, o `Markdown` sai da bolha. Cada tipo só aparece no lugar dele: o áudio não vira o
+        // marcador do texto nem peça.
+        let (partes, pecas) = if so_audio {
+            (Vec::new(), Vec::new())
+        } else if audios > 0.0 {
+            midia::bolha_com_midia(&audio::sem_os_audios(mensagem))
+        } else {
+            midia::bolha_com_midia(mensagem)
+        };
         let texto = Markdown { id };
         texto.set_visible(ui, !partes.is_empty());
         let conteudo = if partes.is_empty() {
@@ -1088,12 +1107,17 @@ pub(crate) fn preencher_a_bolha(
         } else {
             preencher_o_texto(ui, texto, &partes)
         };
+        // Sempre, para a linha que passou a outra mensagem esconder as peças da de antes.
         let conteudo = conteudo.max(miniaturas::preencher_as_pecas(
             ui, c, indice, mensagem, minha, &pecas, cabe,
         ));
-        // O texto curto (uma linha, até 60) leva a hora ao lado (W `BolhaTextoCurto`, K `TextoCurto`).
-        let curta = tipo == TipoExibicao::TextoCurto;
-        por_a_hora(ui, Label { id: hora_id }, &hora, conteudo, curta, cabe)
+        if so_audio {
+            audios
+        } else {
+            // O texto curto (uma linha, até 60) leva a hora ao lado (W `BolhaTextoCurto`, K `TextoCurto`).
+            let curta = tipo == TipoExibicao::TextoCurto;
+            por_a_hora(ui, rotulo, &hora, conteudo, curta, cabe).max(audios)
+        }
     };
     let (minima, teto) = limites;
     let largura = (do_conteudo + folga_horizontal(ui, bolha.id) + 2.0)
@@ -1808,7 +1832,8 @@ fn preencher_o_cartao(
 /// linha de resposta do form, o primeiro filho do `lugar`) que já estão lá, mais as que faltarem;
 /// as que sobram ficam escondidas, para a próxima postagem que passar pela linha. A linha da
 /// resposta é desenhada no form (`lytRespostaPostagem`); o código só faz as cópias, porque a
-/// quantidade muda de uma postagem para outra e o modelo da `VirtualList` é um só.
+/// quantidade muda de uma postagem para outra e o modelo da `VirtualList` é um só. Os áudios (4.8)
+/// e as imagens e os arquivos da bolha (4.7, 4.10) usam o mesmo jeito.
 pub(crate) fn copias_das_respostas(
     ui: &mut Ui,
     lugar: ComponentId,

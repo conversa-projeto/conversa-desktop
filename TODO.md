@@ -793,10 +793,10 @@
 - [ ] **Teste:** 👤 um GIF do web anima (com a IR-11; alguém olha) ⛔ espera a IR-11; hoje o primeiro quadro, conferido no teste de unidade com um GIF de dois quadros
 
 ### 4.8 Áudio (FC-405, ANX-10)
-- [ ] `PlayerAudio` em `conversa-midia` (K `core/media` `PlayerAudio.kt`): *player* único (um áudio por vez), `mm:ss`, posição; toca o WebM/Opus do web (IR-07)
-- [ ] Bolha (K `feature/chat` `Audio.kt`; W `composables/useAudioPlayer.ts`, `useAudioManager.ts`): áudio não ouvido em verde; `POST /mensagem/reproduzir {conversa, mensagem}` no primeiro *play*
-- [ ] Para ao sair da conversa e ao entrar em chamada (a chamada liga na Etapa 6); onda e duração do servidor (FC-421, 4.19)
-- [ ] **Teste:** 👤 um áudio gravado no web toca com a duração certa (alguém ouve); o web passa a mostrar "Ouvida"
+- [x] `PlayerAudio` em `conversa-midia` (K `core/media` `PlayerAudio.kt`): *player* único (um áudio por vez), `mm:ss`, posição; toca o WebM/Opus do web (IR-07) ✔ 759d4ec (`conversa_midia::PlayerAudio`, com a `FonteOpus` do P4 para o WebM/Ogg do web: o contorno da IR-07; o tempo "atual / total" no `conversa_modelo::audio`)
+- [x] Bolha (K `feature/chat` `Audio.kt`; W `composables/useAudioPlayer.ts`, `useAudioManager.ts`): áudio não ouvido em verde; `POST /mensagem/reproduzir {conversa, mensagem}` no primeiro *play* ✔ 759d4ec (o modelo do áudio nas duas bolhas do `chat.json`; o `POST` só no áudio de outra pessoa e depois do download, como o Kotlin, uma vez por mensagem)
+- [x] Para ao sair da conversa e ao entrar em chamada (a chamada liga na Etapa 6); onda e duração do servidor (FC-421, 4.19) ✔ 759d4ec (para ao sair da conversa; o `telas::chat::audio::parar` fica pronto para a Etapa 6; a duração do servidor já vale; a onda é a 4.19)
+- [ ] **Teste:** 👤 um áudio gravado no web toca com a duração certa (alguém ouve); o web passa a mostrar "Ouvida" (o comportamento tem o `app/rust/tests/audio_no_chat.rs`, com o servidor e o *player* falsos; falta alguém ouvir um áudio de verdade)
 
 ### 4.9 Gravação de voz (FC-406, ANX-11)
 - [ ] `GravadorAudio` em `conversa-midia` (K `core/media` `GravadorAudio.kt`): formato comprimido (IR-08: AAC/M4A como o Kotlin, ou Opus/WebM; contorno: WAV); **microfone só enquanto grava**
@@ -819,11 +819,11 @@
 ### 4.12 Recursos do servidor (FC-419, GER-08)
 - [x] `RecursosRepositorio` (K `core/data` `sistema/RecursosRepositorio.kt`; W `composables/useRecursos.ts`): `GET /recursos` → `{transcricao, ia, conhecimento}` uma vez por sessão e ao reconectar (S10); esconde o que o servidor não tem ✔ e09bdac (`conversa_dados::RecursosRepositorio`, pelo `Nucleo::recursos()`: lê no começo de cada sessão e a cada reconexão do socket; sem resposta, fica o que já se sabia e tenta de novo a cada 30 s; o fim da sessão esquece. O esconder fica com cada tela, pelo `ia_ligada()` e pelo `recursos()`: as sugestões de pasta agora, o "Transcrever" na 4.13 e o resumo na Etapa 7)
 - [x] Voltar à 3.23 (FC-225, sugestões de pasta pela IA) e fazer a parte que esperava este item ✔ 6ace5ae (a seção das sugestões só aparece com a IA ligada)
-- [ ] **Teste:** sem transcritor no servidor de desenvolvimento, "Transcrever" some e o já transcrito continua aparecendo (depois da 4.13) ⛔ depende da 4.13 (o "Transcrever" ainda não existe); o repositório já tem o teste com o servidor falso (`crates/conversa-dados/tests/recursos.rs`)
+- [x] **Teste:** sem transcritor no servidor de desenvolvimento, "Transcrever" some e o já transcrito continua aparecendo (depois da 4.13) ✔ a36b7e6 (com o servidor falso respondendo como o de desenvolvimento sem o transcritor: `sem_transcritor_o_botao_some_e_o_ja_transcrito_continua`, em `app/rust/tests/audio_no_chat.rs`, e o 400 no `o_erro_do_transcritor_e_a_recusa_do_servidor_aparecem_embaixo`; o repositório, em `crates/conversa-dados/tests/transcricoes.rs`. 👤 No próprio servidor de desenvolvimento, conferir na comparação visual)
 
 ### 4.13 Transcrição (FC-409, ANX-12)
-- [ ] "Transcrever" → `PUT /anexo/transcricao {identificador}`; `GET /anexo/transcricao?identificador=` a cada 3 s → `{status 0..3, texto, erro}` (K `core/data` `anexos/TranscricoesRepositorio.kt` + teste)
-- [ ] **Teste:** com transcritor, o texto aparece sob o áudio (a conferir: depende do serviço no servidor de desenvolvimento)
+- [x] "Transcrever" → `PUT /anexo/transcricao {identificador}`; `GET /anexo/transcricao?identificador=` a cada 3 s → `{status 0..3, texto, erro}` (K `core/data` `anexos/TranscricoesRepositorio.kt` + teste) ✔ a36b7e6 (`conversa_dados::TranscricoesRepositorio`, pelo `Nucleo::transcricoes()`, com 5 testes; embaixo de cada áudio, o texto, "Transcrevendo..." com a roda, o "Transcrever"/"Tentar de novo" e o erro, com 3 testes sem janela e a foto `chat-audio-transcricao.png`)
+- [ ] **Teste:** com transcritor, o texto aparece sob o áudio (a conferir: depende do serviço no servidor de desenvolvimento) 👤 depende do transcritor no servidor de desenvolvimento; o caminho inteiro (pedir, "Transcrevendo...", a consulta e o texto embaixo) passa com o servidor falso em `transcrever_desliga_o_botao_mostra_a_roda_e_o_texto_chega_embaixo_do_audio` (a36b7e6)
 
 ### 4.14 Arrastar e soltar arquivos (FC-410, GER-04, DSK-17)
 - [x] Soltar do Explorer sobre a conversa mostra a camada "Solte para enviar o arquivo" (sem a frase antiga da prévia) e põe os arquivos no campo, sem enviar sozinho (`ui.drop_files`/`FileDropZone`; W `composables/useDragAndDrop.ts`; doc 03 §7.2) ✔ 31fd744 (o chat dentro da `zonConversa`, uma `FileDropZone`; a camada é o `frmSoltarArquivos`, form próprio, e só aparece quando a última posição do mouse cai sobre a conversa (IR-55); os soltos vão para a faixa do campo na ordem, pelo caminho do "Anexar": `telas/chat/soltar.rs`; IR-54 e IR-55 no doc 09)
@@ -852,13 +852,14 @@
 - [x] **Teste:** um PDF de várias páginas abre e navega ✔ 65a9838 (`app/rust/tests/visualizador_pdf.rs`, 3 sem janela e a foto `visualizador-pdf.png`: três páginas, End/Home/PageDown, o zoom e a roda com o Ctrl, o "Abrir" e o "Baixar", o Esc que devolve o foco ao campo, o PDF estragado e o fim da sessão; 2 de unidade no cache; 19 de 19 provocações pegas)
 
 ### 4.19 Duração e onda do áudio (FC-421, ANX-10, ANX-11)
-- [ ] Mandar `duracao` e `intensidade` no `PUT /anexo` da gravação (K `core/data` `MedidorAudio.kt`)
-- [ ] Ler nos conteúdos; duração antes de tocar e onda (`Waveform`) sem baixar (K `core/model` `DadosAudio.kt` + teste; W `utils/dadosAudio.ts`)
-- [ ] **Teste:** teste do cálculo da intensidade; o áudio do desktop aparece no web com a onda
+- [x] Mandar `duracao` e `intensidade` no `PUT /anexo` da gravação (K `core/data` `MedidorAudio.kt`) ✔ 0ba03b6 (os arquivos de áudio: o `MedidorDoSistema` do `conversa-midia` pelo `MedidorDeAudio` do núcleo; o envio mede cada áudio uma vez, até 30 MiB, e manda no `PUT /anexo` e na otimista; o tipo 5 passa pelo mesmo caminho)
+- [ ] A gravação do microfone com a duração e a onda medidas no envio ⛔ depende da 4.9 (o gravador ainda não existe; o envio já mede o tipo 5)
+- [x] Ler nos conteúdos; duração antes de tocar e onda (`Waveform`) sem baixar (K `core/model` `DadosAudio.kt` + teste; W `utils/dadosAudio.ts`) ✔ 0ba03b6 (os conteúdos já liam as duas; com a `intensidade`, a barra do áudio é a onda, pintada até a posição; a foto `chat-audio-onda.png`)
+- [ ] **Teste:** teste do cálculo da intensidade; o áudio do desktop aparece no web com a onda — o cálculo ✔ 0ba03b6 (os testes do `DadosAudioTest.kt` no `conversa-modelo`, os do medidor no `conversa-midia` e os do envio); 👤 o áudio enviado pelo desktop ao servidor de desenvolvimento, aberto no web com a onda
 
 ### 4.20 Áudios em sequência (FC-425, ANX-19)
-- [ ] O áudio que termina toca o próximo da mesma mensagem ou o primeiro da mensagem de baixo (K `core/model` `AudiosEmSequencia.kt`)
-- [ ] **Teste:** teste portado de `AudiosEmSequenciaTest.kt`
+- [x] O áudio que termina toca o próximo da mesma mensagem ou o primeiro da mensagem de baixo (K `core/model` `AudiosEmSequencia.kt`) ✔ b447c26 (o `proximo_audio` do `conversa-modelo`; o `Terminou` do player toca o próximo pelo caminho do clique, que baixa e marca o ouvido; o áudio pedido, tocado de novo ou pausado antes do tique tem a vez)
+- [x] **Teste:** teste portado de `AudiosEmSequenciaTest.kt` ✔ b447c26 (os dois no `conversa-modelo`, com mais casos; no `audio_no_chat`, a sequência na mesma mensagem e na de baixo, a parada e as guardas)
 
 ### 4.21 HTML isolado (FC-413, ANX-07)
 - [ ] Abrir no navegador padrão a partir de um arquivo temporário (ou num WebView isolado, sem ponte, **sem token e sem cookies**) (doc 03 §7.12; W `components/VisualizadorHtml.vue`)

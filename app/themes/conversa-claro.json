@@ -5,7 +5,8 @@
   "dark": false,
   "fonts": {
     "barra": { "size": 11 },
-    "botao_flutuante": { "size": 12 }
+    "botao_flutuante": { "size": 12 },
+    "transcricao": { "size": 11 }
   },
   "styles": {
     "Button.secao": {
@@ -175,6 +176,38 @@
       "hover": { "fill": "item_pressionado", "text": "texto_titulo" },
       "pressed": { "fill": "item_pressionado", "text": "texto_titulo" },
       "checked": { "fill": "item_pressionado", "text": "texto_titulo" }
+    },
+    "Button.tocar_audio": {
+      "fill": "transparent",
+      "text": "texto_secundario",
+      "border": ["transparent", 0],
+      "radius": 18,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado", "text": "texto_titulo" },
+      "pressed": { "fill": "item_pressionado", "text": "texto_titulo" }
+    },
+    "Button.tocar_audio_nao_ouvido": {
+      "fill": "transparent",
+      "text": "waveform",
+      "border": ["transparent", 0],
+      "radius": 18,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado", "text": "waveform" },
+      "pressed": { "fill": "item_pressionado", "text": "waveform" }
+    },
+    "Button.transcrever": {
+      "fill": "transparent",
+      "text": "texto_secundario",
+      "border": ["transparent", 0],
+      "radius": 4,
+      "shadow": "none",
+      "padding": [0, 0],
+      "font": "transcricao",
+      "hover": { "text": "texto_titulo" },
+      "pressed": { "text": "texto_titulo" },
+      "disabled": { "text": "texto_secundario/50" }
     },
     "Button.pilula": {
       "fill": "transparent",

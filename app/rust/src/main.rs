@@ -3,9 +3,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::process::ExitCode;
+use std::sync::Arc;
 use std::time::Duration;
 
-use conversa_dados::{ConfigDoNucleo, Nucleo};
+use conversa_dados::{ConfigDoAudio, ConfigDoNucleo, Nucleo};
 use conversa_registro::{Registro, resumo_do_erro, resumo_do_erro_dyn};
 use conversa_sistema::{Inicio, InstanciaUnica, OutraInstancia};
 
@@ -87,11 +88,15 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
         }
     };
     // O núcleo: as preferências (o servidor salvo), o TLS do sistema, o cliente HTTP, a sessão e
-    // o computador que vai no `PATCH /dispositivo` de cada sessão nova (2.3) e a pasta do
-    // "Baixar" (`Downloads\Conversa`, 4.10).
+    // o computador que vai no `PATCH /dispositivo` de cada sessão nova (2.3), a pasta do "Baixar"
+    // (`Downloads\Conversa`, 4.10) e o medidor da duração e da onda dos áudios que saem (4.19).
     let config = ConfigDoNucleo {
         aparelho: Some(conversa_sistema::computador::descricao()),
         pasta_de_downloads: conversa_sistema::arquivos::pasta_do_conversa(),
+        audio: ConfigDoAudio {
+            medidor: Some(Arc::new(conversa_midia::MedidorDoSistema)),
+            ..ConfigDoAudio::default()
+        },
         ..ConfigDoNucleo::do_sistema(registro)
     };
     let nucleo = match Nucleo::montar(rt.handle().clone(), config) {

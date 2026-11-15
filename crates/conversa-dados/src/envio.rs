@@ -23,6 +23,10 @@
 //! [`progresso`](EnvioMensagens::progresso) para a bolha. O identificador de cada um que subiu
 //! fica na fila na hora: a tentativa seguinte não manda de novo. Um anexo que não vai (o arquivo
 //! sumiu, o servidor recusou) derruba a mensagem inteira, que fica `falhou` (4.3).
+//!
+//! O áudio (tipos 4 e 5; TODO 4.19, FC-421, ANX-10; K `subirAnexos`): o [`AnexosRepositorio`] mede
+//! a duração e a onda uma vez, antes de subir, e elas vão no `PUT /anexo` e na otimista (a bolha
+//! mostra antes de o servidor responder). A tentativa seguinte usa as da otimista.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -40,7 +44,7 @@ use tokio::runtime::Handle;
 use tokio::sync::{Notify, broadcast, watch};
 use tokio::task::JoinHandle;
 
-use crate::anexos::{AnexoLocal, AnexosRepositorio, ErroAnexo, ProgressoDoEnvio};
+use crate::anexos::{AnexoLocal, AnexosRepositorio, DadosDoAudio, ErroAnexo, ProgressoDoEnvio};
 use crate::conversas::ConversasRepositorio;
 use crate::mapeadores::mensagem_para_entidade;
 use crate::no_banco::{Gravacao, no_banco, no_banco_da_conta};
@@ -532,7 +536,7 @@ impl EnvioMensagens {
             let Some(mensagem) = no_banco(banco, "a mensagem da fila", move |b| b.mensagem(id_local)).await else {
                 return Passada::TentarDepois;
             };
-            let Some(mensagem) = mensagem else {
+            let Some(mut mensagem) = mensagem else {
                 tracing::info!(id_local, "a mensagem local sumiu do banco: sai da fila");
                 no_banco(banco, "a linha da fila sem mensagem", move |b| {
                     b.remover_envio(id_local)
@@ -553,7 +557,7 @@ impl EnvioMensagens {
                 }
             };
             let pacote = if pacote.falta_subir() {
-                match self.subir_os_anexos(&pendente, pacote, geracao).await {
+                match self.subir_os_anexos(&pendente, &mut mensagem, pacote, geracao).await {
                     Ok(pacote) => pacote,
                     Err(decisao) => {
                         if let Some(passada) = self.depois_do_erro(&pendente, decisao, geracao).await {
@@ -668,10 +672,12 @@ impl EnvioMensagens {
     /// Sobe os arquivos da mensagem que ainda não subiram, um de cada vez, na ordem. O
     /// identificador de cada um vai para a fila assim que ele sobe (a tentativa seguinte não manda
     /// de novo), só se a conta ainda é a da `geracao`; senão, a passada para. O primeiro que não vai
-    /// para tudo: a mensagem inteira segue a [`Decisao`] dele. A barra só anda com a conta de pé.
+    /// para tudo: a mensagem inteira segue a [`Decisao`] dele. A barra só anda com a conta de pé. A
+    /// duração e a onda medidas dos áudios vão também à `otimista` (a troca pela real as leva).
     async fn subir_os_anexos(
         &self,
         pendente: &EnvioPendenteEntidade,
+        otimista: &mut MensagemCompleta,
         mut pacote: PacoteEnvio,
         geracao: u64,
     ) -> Result<PacoteEnvio, Decisao> {
@@ -700,7 +706,8 @@ impl EnvioMensagens {
                     }
                 })
             };
-            match self.interno.anexos.enviar(&anexo, None, progresso).await {
+            let audio = self.dados_do_audio(id_local, &anexo, ordem, otimista).await;
+            match self.interno.anexos.enviar(&anexo, audio.as_ref(), progresso).await {
                 Ok(enviado) => {
                     prontos += anexo.tamanho;
                     pacote.anexos[indice].identificador = Some(enviado.identificador);
@@ -726,6 +733,53 @@ impl EnvioMensagens {
             }
         }
         Ok(pacote)
+    }
+
+    /// A duração e a onda do áudio `anexo` (tipos 4 e 5) para o `PUT /anexo` (K `subirAnexos`):
+    /// as que a `otimista` já tem (medidas numa tentativa anterior), ou medidas agora
+    /// ([`AnexosRepositorio::medir_o_audio`]) e gravadas nela, para a bolha mostrar antes de o
+    /// servidor responder. `None`: o que não é áudio, ou o que não deu para medir.
+    async fn dados_do_audio(
+        &self,
+        id_local: i64,
+        anexo: &AnexoLocal,
+        ordem: i32,
+        otimista: &mut MensagemCompleta,
+    ) -> Option<DadosDoAudio> {
+        if !anexo.tipo.eh_audio() {
+            return None;
+        }
+        let conteudo = otimista.conteudos.iter_mut().find(|c| c.ordem == ordem);
+        if let Some(c) = &conteudo
+            && c.duracao.is_some()
+        {
+            return Some(DadosDoAudio {
+                duracao: c.duracao,
+                intensidade: c.intensidade.clone().filter(|i| !i.is_empty()),
+            });
+        }
+        let Some(DadosDoAudio {
+            duracao: Some(duracao),
+            intensidade,
+        }) = self.interno.anexos.medir_o_audio(anexo).await
+        else {
+            tracing::info!(id_local, ordem, "o áudio vai sem a duração e a onda");
+            return None;
+        };
+        let intensidade = intensidade.filter(|i| !i.is_empty());
+        if let Some(c) = conteudo {
+            c.duracao = Some(duracao);
+            c.intensidade.clone_from(&intensidade);
+        }
+        let barras = intensidade.clone().unwrap_or_default();
+        no_banco(&self.interno.banco, "a duração e a onda do áudio", move |b| {
+            b.gravar_dados_audio(id_local, ordem, duracao, &barras)
+        })
+        .await;
+        Some(DadosDoAudio {
+            duracao: Some(duracao),
+            intensidade,
+        })
     }
 
     fn tirar_o_progresso(&self, id_local: i64) {

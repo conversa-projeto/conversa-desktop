@@ -10,14 +10,20 @@
 //!   identificador ficou na fila), e a mensagem sai quando a rede volta;
 //! - a resposta de postagem com arquivos (4.3) fica embaixo da postagem, fora do fluxo, e o `PUT
 //!   /mensagem` leva a postagem, o texto e os arquivos, nessa ordem;
-//! - sem texto e sem arquivo, nada vai.
+//! - sem texto e sem arquivo, nada vai;
+//! - o áudio (4.19, FC-421): a duração e a onda medidas vão no `PUT /anexo` e na otimista, e a
+//!   tentativa seguinte não mede de novo.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use conversa_banco::Banco;
-use conversa_dados::{AnexoLocal, ConfigDoEnvio, ConfigDoNucleo, ErroEnvio, ListaDeMensagens, Nucleo, resumir};
+use conversa_dados::{
+    AnexoLocal, ConfigDoAudio, ConfigDoEnvio, ConfigDoNucleo, DadosDoAudio, ErroEnvio, ListaDeMensagens,
+    MedidorDeAudio, Nucleo, TAMANHO_MAXIMO_PARA_MEDIR, resumir,
+};
 use conversa_modelo::Segredo;
 use conversa_modelo::mensagem::{Mensagem, TipoConteudo};
 use conversa_modelo::sessao::Sessao;
@@ -105,6 +111,11 @@ fn sessao() -> Sessao {
 }
 
 async fn montar(servidor: &Servidor, banco: Arc<Banco>) -> Nucleo {
+    montar_com(servidor, banco, None).await
+}
+
+/// O núcleo com o `medidor` dos áudios (4.19).
+async fn montar_com(servidor: &Servidor, banco: Arc<Banco>, medidor: Option<Arc<dyn MedidorDeAudio>>) -> Nucleo {
     let nucleo = Nucleo::montar(
         tokio::runtime::Handle::current(),
         ConfigDoNucleo {
@@ -117,6 +128,10 @@ async fn montar(servidor: &Servidor, banco: Arc<Banco>) -> Nucleo {
             envio: ConfigDoEnvio {
                 primeira_espera: Duration::from_millis(50),
                 espera_maxima: Duration::from_millis(200),
+            },
+            audio: ConfigDoAudio {
+                medidor,
+                ..ConfigDoAudio::default()
             },
             ..ConfigDoNucleo::default()
         },
@@ -547,5 +562,174 @@ async fn a_conta_que_sai_com_o_arquivo_subindo_nao_mexe_na_fila_da_seguinte() {
         *barra_depois.lock().expect("a barra"),
         Vec::<std::collections::BTreeMap<i64, f32>>::new(),
         "a barra do arquivo da Ana não aparece na mensagem do Bruno"
+    );
+}
+
+/// O medidor falso dos áudios (4.19): conta as vezes e devolve sempre a mesma medida.
+struct MedidorFalso {
+    vezes: AtomicUsize,
+    medida: Option<DadosDoAudio>,
+}
+
+impl MedidorDeAudio for MedidorFalso {
+    fn medir(&self, _caminho: &Path, _extensao: &str) -> Option<DadosDoAudio> {
+        self.vezes.fetch_add(1, Ordering::SeqCst);
+        self.medida.clone()
+    }
+}
+
+/// A duração e a onda de cada `PUT /anexo` do `identificador`, na ordem.
+fn medidas_enviadas(servidor: &Servidor, identificador: &str) -> Vec<(Value, Value)> {
+    servidor
+        .http
+        .recebidas_em("PUT", "/api/anexo")
+        .iter()
+        .filter_map(|r| serde_json::from_str::<Value>(r.corpo_texto().unwrap_or_default()).ok())
+        .filter(|corpo| corpo["identificador"] == identificador)
+        .map(|corpo| (corpo["duracao"].clone(), corpo["intensidade"].clone()))
+        .collect()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_audio_vai_com_a_duracao_e_a_onda_medidas_e_a_otimista_ja_mostra() {
+    let servidor = Servidor::subir().await;
+    let banco = Arc::new(Banco::em_memoria().expect("banco"));
+    let medidor = Arc::new(MedidorFalso {
+        vezes: AtomicUsize::new(0),
+        medida: Some(DadosDoAudio {
+            duracao: Some(3.25),
+            intensidade: Some(vec![5, 50, 100]),
+        }),
+    });
+    let nucleo = montar_com(&servidor, Arc::clone(&banco), Some(medidor.clone())).await;
+    let observacao = nucleo.mensagens().expect("com banco").observar(CONVERSA);
+    let mut lista = observacao.assinar();
+    let envio = nucleo.envio().expect("com banco");
+    let pasta = tempfile::tempdir().expect("pasta temporária");
+    let (audio, anexo_audio) = arquivo(pasta.path(), "recado.mp3", b"ID3\x04\0\0\0\0\0\0 o som");
+    let (foto, anexo_foto) = arquivo(pasta.path(), "foto.png", PNG);
+    assert_eq!(anexo_audio.tipo, TipoConteudo::Audio);
+    // A primeira subida do áudio cai no meio: a tentativa seguinte usa a medida da otimista.
+    servidor.falsos.cortar_o_proximo_envio();
+    let id_local = envio
+        .enviar_com_anexos(CONVERSA, "", vec![anexo_audio, anexo_foto])
+        .await
+        .expect("na fila");
+
+    // A otimista mostra a duração e a onda antes de o servidor responder (o `PUT /mensagem` demora).
+    let antes = esperar(&mut lista, |l| {
+        l.iter()
+            .any(|m| m.id == id_local && m.conteudos.first().is_some_and(|c| c.duracao.is_some()))
+    })
+    .await;
+    let otimista = antes.iter().find(|m| m.id == id_local).expect("a otimista");
+    assert!(otimista.enviando);
+    let c = &otimista.conteudos[0];
+    assert_eq!((c.duracao, c.intensidade.clone()), (Some(3.25), Some(vec![5, 50, 100])));
+    assert_eq!(otimista.conteudos[1].duracao, None, "a foto não tem duração");
+
+    // A real (a otimista com o id real, o `GET /mensagens` vem vazio) continua com as duas.
+    let real = esperar(&mut lista, |l| l.iter().any(|m| m.id == PRIMEIRO_ID)).await;
+    let real = real.iter().find(|m| m.id == PRIMEIRO_ID).expect("a real");
+    let c = &real.conteudos[0];
+    assert_eq!((c.duracao, c.intensidade.clone()), (Some(3.25), Some(vec![5, 50, 100])));
+
+    // O `PUT /anexo` do áudio leva as duas nas duas tentativas; o da foto, nenhuma. Só o áudio
+    // foi medido, e uma vez.
+    let id_audio = resumir(&audio).expect("resumo").0;
+    let id_foto = resumir(&foto).expect("resumo").0;
+    let medida = (json!(3.25), json!([5, 50, 100]));
+    assert_eq!(medidas_enviadas(&servidor, &id_audio), [medida.clone(), medida]);
+    assert_eq!(medidas_enviadas(&servidor, &id_foto), [(Value::Null, Value::Null)]);
+    assert_eq!(medidor.vezes.load(Ordering::SeqCst), 1);
+    esperar_que("a fila vazia", || banco.envios_pendentes().expect("fila").is_empty()).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_audio_que_nao_se_mede_vai_sem_a_duracao_e_a_onda() {
+    let servidor = Servidor::subir().await;
+    let banco = Arc::new(Banco::em_memoria().expect("banco"));
+    let medidor = Arc::new(MedidorFalso {
+        vezes: AtomicUsize::new(0),
+        medida: None,
+    });
+    let nucleo = montar_com(&servidor, Arc::clone(&banco), Some(medidor.clone())).await;
+    let observacao = nucleo.mensagens().expect("com banco").observar(CONVERSA);
+    let mut lista = observacao.assinar();
+    let envio = nucleo.envio().expect("com banco");
+    let pasta = tempfile::tempdir().expect("pasta temporária");
+    let (audio, anexo_audio) = arquivo(pasta.path(), "recado.mp3", b"ID3\x04\0\0\0 estragado");
+    envio
+        .enviar_com_anexos(CONVERSA, "", vec![anexo_audio])
+        .await
+        .expect("na fila");
+    let real = esperar(&mut lista, |l| l.iter().any(|m| m.id == PRIMEIRO_ID)).await;
+    let real = real.iter().find(|m| m.id == PRIMEIRO_ID).expect("a real");
+    assert_eq!(
+        (real.conteudos[0].duracao, real.conteudos[0].intensidade.clone()),
+        (None, None)
+    );
+    let id_audio = resumir(&audio).expect("resumo").0;
+    assert_eq!(medidas_enviadas(&servidor, &id_audio), [(Value::Null, Value::Null)]);
+    assert_eq!(medidor.vezes.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn so_o_audio_ate_30_mib_e_medido() {
+    let servidor = Servidor::subir().await;
+    let banco = Arc::new(Banco::em_memoria().expect("banco"));
+    let medidor = Arc::new(MedidorFalso {
+        vezes: AtomicUsize::new(0),
+        medida: Some(DadosDoAudio {
+            duracao: Some(1.5),
+            intensidade: Some(vec![100]),
+        }),
+    });
+    let nucleo = montar_com(&servidor, banco, Some(medidor.clone())).await;
+    let pasta = tempfile::tempdir().expect("pasta temporária");
+    let (_, mut audio) = arquivo(pasta.path(), "recado.mp3", b"ID3\x04\0\0\0 o som");
+    let (_, foto) = arquivo(pasta.path(), "foto.png", PNG);
+    let anexos = nucleo.anexos();
+    // O tamanho é o que a fila guardou do arquivo: o limite vale por ele, sem ler o disco.
+    audio.tamanho = TAMANHO_MAXIMO_PARA_MEDIR;
+    assert_eq!(anexos.medir_o_audio(&audio).await.and_then(|m| m.duracao), Some(1.5));
+    audio.tamanho = TAMANHO_MAXIMO_PARA_MEDIR + 1;
+    assert!(anexos.medir_o_audio(&audio).await.is_none(), "grande demais");
+    assert!(anexos.medir_o_audio(&foto).await.is_none(), "não é áudio");
+    // A gravação (tipo 5) também.
+    audio.tamanho = 10;
+    audio.tipo = TipoConteudo::GravacaoAudio;
+    assert!(anexos.medir_o_audio(&audio).await.is_some());
+    assert_eq!(medidor.vezes.load(Ordering::SeqCst), 2);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn subindo_de_primeira_a_real_tambem_leva_a_medida() {
+    let servidor = Servidor::subir().await;
+    let banco = Arc::new(Banco::em_memoria().expect("banco"));
+    let medidor = Arc::new(MedidorFalso {
+        vezes: AtomicUsize::new(0),
+        medida: Some(DadosDoAudio {
+            duracao: Some(7.5),
+            intensidade: Some(vec![20, 100]),
+        }),
+    });
+    let nucleo = montar_com(&servidor, Arc::clone(&banco), Some(medidor)).await;
+    let observacao = nucleo.mensagens().expect("com banco").observar(CONVERSA);
+    let mut lista = observacao.assinar();
+    let envio = nucleo.envio().expect("com banco");
+    let pasta = tempfile::tempdir().expect("pasta temporária");
+    let (_, anexo_audio) = arquivo(pasta.path(), "recado.mp3", b"ID3\x04\0\0\0 de primeira");
+    envio
+        .enviar_com_anexos(CONVERSA, "", vec![anexo_audio])
+        .await
+        .expect("na fila");
+    // O `GET /mensagens` vem vazio: a real é a otimista lida antes da subida, com o id real; a
+    // medida feita na mesma passada vai junto.
+    let real = esperar(&mut lista, |l| l.iter().any(|m| m.id == PRIMEIRO_ID)).await;
+    let real = real.iter().find(|m| m.id == PRIMEIRO_ID).expect("a real");
+    assert_eq!(
+        (real.conteudos[0].duracao, real.conteudos[0].intensidade.clone()),
+        (Some(7.5), Some(vec![20, 100]))
     );
 }

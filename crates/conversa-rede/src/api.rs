@@ -254,6 +254,23 @@ impl ConversaApi {
         Ok(())
     }
 
+    /// `POST /mensagem/reproduzir` (§10.5): eu ouvi o áudio da mensagem `mensagem_id` de outra
+    /// pessoa (o primeiro *play*, 4.8). Marca uma só, não marca como vista e manda o WS 3 aos
+    /// outros. O cliente HTTP não repete o POST.
+    pub async fn reproduzir_mensagem(&self, conversa_id: i64, mensagem_id: i64) -> Result<(), ErroApi> {
+        let corpo = MarcarStatusRequisicao {
+            conversa: conversa_id,
+            mensagem: mensagem_id,
+        };
+        let _: SucessoDto = self
+            .json(
+                Rota::Autenticada,
+                Requisicao::api(Method::POST, "mensagem/reproduzir").json(&corpo),
+            )
+            .await?;
+        Ok(())
+    }
+
     /// `POST /postagem/visualizar` (§10.15): eu vi as respostas da postagem `postagem_id` (elas
     /// ficam fora do fluxo do chat, mas contam nas não lidas da conversa). Volta quantas o servidor
     /// marcou agora, que manda o WS 3 aos outros e o WS 61 a mim. O cliente HTTP não repete o POST.
@@ -356,6 +373,30 @@ impl ConversaApi {
             Err(FalhaHttp::Status(resposta)) if resposta.status == 403 => Err(EnvioAoArmazenamento::UrlVencida),
             Err(falha) => Err(falhou(falha)),
         }
+    }
+
+    // --- Anexos: transcrição (doc 01 §8) ---
+
+    /// `PUT /anexo/transcricao {identificador}` (§8.6; linha 39 do §4): começa a transcrição do
+    /// áudio (tipo 4 ou 5) e volta na hora com o `status` 1, ou com a que já existe (2, ou 1 há
+    /// menos de 30 min). Sem o transcritor configurado, 400 "Transcrição não configurada…"; áudio
+    /// de conversa alheia, 403.
+    pub async fn pedir_transcricao(&self, identificador: &str) -> Result<crate::dto::TranscricaoDto, ErroApi> {
+        let corpo = crate::dto::IdentificadorDto {
+            identificador: identificador.to_owned(),
+        };
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::PUT, "anexo/transcricao").json(&corpo),
+        )
+        .await
+    }
+
+    /// `GET /anexo/transcricao?identificador=` (§8.6; linha 38 do §4): `{status 0..3, texto, erro}`
+    /// (0 nenhuma, 1 processando, 2 concluída, 3 erro).
+    pub async fn transcricao(&self, identificador: &str) -> Result<crate::dto::TranscricaoDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "anexo/transcricao").consulta("identificador", identificador);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
     }
 
     // --- Pastas de mensagens (doc 01 §10.17) ---

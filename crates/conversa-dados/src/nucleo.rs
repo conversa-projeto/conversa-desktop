@@ -19,6 +19,7 @@ use tokio::sync::{broadcast, watch};
 use tokio::task::JoinHandle;
 
 use crate::anexos::AnexosRepositorio;
+use crate::audio::ConfigDoAudio;
 use crate::autenticacao::AutenticacaoRepositorio;
 use crate::avisos::AvisosDeMensagem;
 use crate::cache_de_anexos::{CacheDeAnexos, ErroDoCache};
@@ -38,6 +39,7 @@ use crate::servidor::{ServidorRepositorio, TrocaDeServidor};
 use crate::sessao::{MotivoDoFim, SessaoRepositorio};
 use crate::sincronizacao::{ConfigSincronizacao, SyncManager};
 use crate::sistema::reagir_ao_sistema;
+use crate::transcricoes::TranscricoesRepositorio;
 use crate::uso::{ConfigDoUso, SegundosSemEntrada, UsoDoApp};
 use crate::{Estado, ciclo, fim};
 
@@ -95,6 +97,9 @@ pub struct ConfigDoNucleo {
     /// Ler os recursos do servidor a cada sessão e a cada reconexão (4.12; o app liga). Desligado:
     /// nada é pedido, e os recursos ficam desconhecidos (os testes que não são deles).
     pub recursos: ConfigDosRecursos,
+    /// Os áudios: a consulta da transcrição a cada 3 s (4.13) e o medidor da duração e da onda dos
+    /// que saem (4.19; o app passa o do `conversa-midia`).
+    pub audio: ConfigDoAudio,
 }
 
 impl ConfigDoNucleo {
@@ -215,6 +220,8 @@ struct Interno {
     permissoes: PermissoesRepositorio,
     /// O que o servidor tem ligado (4.12).
     recursos: RecursosRepositorio,
+    /// A transcrição dos áudios (4.13), quando há banco: o resultado vai às mensagens dele.
+    transcricoes: Option<TranscricoesRepositorio>,
     /// O fim da sessão: o socket, a sessão e os dados da conta (2.4).
     encerramento: Encerramento,
     /// As URLs assinadas e o cache dos anexos (4.5).
@@ -306,8 +313,9 @@ impl Nucleo {
             .clone()
             .map(|banco| MensagensRepositorio::new(rt.clone(), api.clone(), banco));
         let downloads = DownloadsRepositorio::new(api.clone(), config.cache_de_anexos.clone(), Arc::clone(&relogio));
-        // O envio entrega aos downloads a URL de leitura do que já estava pronto no servidor.
-        let anexos = AnexosRepositorio::new(api.clone(), downloads.clone());
+        // O envio entrega aos downloads a URL de leitura do que já estava pronto no servidor e mede
+        // a duração e a onda dos áudios que saem (4.19).
+        let anexos = AnexosRepositorio::new(api.clone(), downloads.clone(), config.audio.medidor.clone());
         let envio = config.banco.clone().map(|banco| {
             EnvioMensagens::new(
                 api.clone(),
@@ -378,6 +386,12 @@ impl Nucleo {
         }
         let recursos = RecursosRepositorio::new(api.clone(), config.recursos);
         tarefas.extend(recursos.iniciar(&rt, usuario.assinar(), tempo_real.assinar_estado()));
+        let transcricoes = config.banco.clone().map(|banco| {
+            TranscricoesRepositorio::new(rt.clone(), api.clone(), banco, recursos.clone(), config.audio.clone())
+        });
+        if let Some(transcricoes) = &transcricoes {
+            tarefas.push(transcricoes.iniciar(&rt, usuario.assinar()));
+        }
         tarefas.push(recarga.iniciar());
         tarefas.extend(tarefas_dos_avisos);
         if let Some(envio) = &envio {
@@ -415,6 +429,7 @@ impl Nucleo {
                 conexao,
                 permissoes,
                 recursos,
+                transcricoes,
                 encerramento,
                 downloads,
                 vencimento,
@@ -549,6 +564,11 @@ impl Nucleo {
     /// chegou; as telas escondem o que o servidor não tem.
     pub fn recursos(&self) -> &RecursosRepositorio {
         &self.interno.recursos
+    }
+
+    /// A transcrição dos áudios (4.13), quando há banco.
+    pub fn transcricoes(&self) -> Option<&TranscricoesRepositorio> {
+        self.interno.transcricoes.as_ref()
     }
 
     /// O X (e o Alt+F4) da janela principal esconde na bandeja em vez de fechar o app (DSK-04,

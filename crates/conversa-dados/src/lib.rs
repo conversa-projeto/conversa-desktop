@@ -9,6 +9,7 @@
 
 mod anexos;
 mod atividades;
+mod audio;
 mod autenticacao;
 mod avisos;
 mod cache_de_anexos;
@@ -35,6 +36,7 @@ mod servidor;
 mod sessao;
 mod sincronizacao;
 mod sistema;
+mod transcricoes;
 mod uso;
 
 pub use anexos::{
@@ -43,6 +45,7 @@ pub use anexos::{
     resumir,
 };
 pub use atividades::AtividadesRepositorio;
+pub use audio::{ConfigDoAudio, INTERVALO_DA_TRANSCRICAO, MedidorDeAudio, TAMANHO_MAXIMO_PARA_MEDIR};
 pub use autenticacao::{AutenticacaoRepositorio, ErroCadastro};
 pub use avisos::{Aviso, AvisosDeMensagem};
 pub use cache_de_anexos::{COTA_PADRAO, CacheDeAnexos, ErroDoCache, caminho_padrao_do_cache};
@@ -75,6 +78,7 @@ pub use servidor::{ServidorRepositorio, TrocaDeServidor};
 pub use sessao::{MotivoDoFim, SessaoRepositorio};
 pub use sincronizacao::{CURSOR_MENSAGENS, ConfigSincronizacao, RespostaDePostagem, SyncManager};
 pub use sistema::{ReacaoAoSistema, reagir_ao_sistema};
+pub use transcricoes::{EstadoDasTranscricoes, MAX_CONSULTAS, TranscricoesRepositorio};
 pub use uso::{ConfigDoUso, SegundosSemEntrada, UsoDoApp};
 
 #[cfg(test)]
