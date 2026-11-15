@@ -822,9 +822,9 @@
 - [ ] **Teste:** com transcritor, o texto aparece sob o áudio (a conferir: depende do serviço no servidor de desenvolvimento)
 
 ### 4.14 Arrastar e soltar arquivos (FC-410, GER-04, DSK-17)
-- [ ] Soltar do Explorer sobre a conversa mostra a camada "Solte para enviar o arquivo" (sem a frase antiga da prévia) e põe os arquivos no campo, sem enviar sozinho (`ui.drop_files`/`FileDropZone`; W `composables/useDragAndDrop.ts`; doc 03 §7.2)
-- [ ] Solto sobre o campo entra no ponto do mouse; sem conversa ativa, nada
-- [ ] **Teste:** 👤 soltar três arquivos do Explorer os põe na fila na ordem (alguém arrasta)
+- [x] Soltar do Explorer sobre a conversa mostra a camada "Solte para enviar o arquivo" (sem a frase antiga da prévia) e põe os arquivos no campo, sem enviar sozinho (`ui.drop_files`/`FileDropZone`; W `composables/useDragAndDrop.ts`; doc 03 §7.2) ✔ 31fd744 (o chat dentro da `zonConversa`, uma `FileDropZone`; a camada é o `frmSoltarArquivos`, form próprio, e só aparece quando a última posição do mouse cai sobre a conversa (IR-55); os soltos vão para a faixa do campo na ordem, pelo caminho do "Anexar": `telas/chat/soltar.rs`; IR-54 e IR-55 no doc 09)
+- [ ] Solto sobre o campo entra no ponto do mouse; sem conversa ativa, nada — "sem conversa ativa, nada" ✔ 31fd744 (a zona some com o chat; em outra seção, nada) ⛔ o ponto do mouse: o Aylis não sabe onde o mouse está no arrasto do sistema (IR-55), e o campo é o simplificado, com a faixa (FC-416); voltar aqui com o campo completo (FC-415)
+- [ ] **Teste:** 👤 soltar três arquivos do Explorer os põe na fila na ordem (alguém arrasta); sem janela ✔ 31fd744: os eventos que a plataforma manda põem os três na faixa na ordem, sem enviar (`app/rust/tests/arrastar_e_soltar.rs`, 2 testes e a foto `soltar-arquivos.png`; 13 de 13 provocações pegas)
 
 ### 4.15 Colar (FC-412, ENV-11, ENV-09)
 - [ ] Pela IR-04, na ordem do web: arquivos da área de transferência (`CF_HDROP`) e imagem (captura → `print-<ms>.png`) entram no campo (como peças com o campo completo; na faixa de anexos com o simplificado: FC-416)

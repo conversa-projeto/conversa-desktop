@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.14; FC-410; GER-04, DSK-17 (doc 03 §7.2); IR-54 e IR-55 (novas); FC-416 (o campo simplificado)
 - **Branch:** `lote/2026-11-15-c`
-- **Commits:** (preencher)
+- **Commits:** `31fd744`
 
 ## Contexto
 O web mostra, com arquivos do sistema passando por cima da conversa, a camada "Solte para enviar o arquivo" sobre o `<main>`: o fundo azul com 20% e, no meio, o cartão de borda tracejada com a nuvem de envio (`App.vue`; a contagem do `dragenter`/`dragleave` no `composables/useDragAndDrop.ts`). Soltos, os arquivos entram no campo e esperam o enviar (`handleFilesDropped` → `adicionarArquivosExternos`); sem a conversa ativa, nada. Solto sobre o próprio campo, o arquivo entra no ponto do mouse (`aoSoltarNoCampo`, o `posAtCoords` do editor). A segunda frase do cartão do web ("Imagens mostrarao uma previa antes de enviar") é antiga e fica de fora, como pede a linha da 4.14.
