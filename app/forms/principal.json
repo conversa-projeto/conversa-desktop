@@ -33,9 +33,15 @@
         "name": "trayIcone",
         "icons": "assets/images/icone.png",
         "hint": "Conversa",
+        "badge_color": "badge_nao_lidas",
         "menu_items": "Abrir Conversa;-;Sair do Conversa",
         "on_click": "trayIcone_click",
         "on_menu": "trayIcone_menu"
+      },
+      {
+        "class": "Taskbar",
+        "name": "tskBarra",
+        "badge_color": "badge_nao_lidas"
       },
       {
         "class": "Notification",

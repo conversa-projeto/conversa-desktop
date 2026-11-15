@@ -51,7 +51,7 @@
 | IR-17 | Registrar o protocolo `conversa://` no Windows (e no instalador) | P2 | `iron-platform-winit`, `iron-tools` | 5 | chave em `HKCU\Software\Classes` pelo app |
 | IR-18 | **Eventos do sistema:** suspender/retomar, bloquear/desbloquear a sessão, segundos sem uso, rede caiu/voltou, "não perturbe"/apresentação | **P0** | `iron-core` (serviço), `iron-platform-winit` | 2 (presença), 5 | `on_message` do `hwnd` no app (só Windows) |
 | IR-19 | Toast: resposta digitada ("Responder"), clique com o app fechado (ativador COM), cenário de chamada; 🆕 (5.2) o toast em silêncio (o `priority: low` não chega ao Windows) | P1 | `iron-platform-winit` (`notify.rs`) | 5 | ações sem texto; janela própria para a chamada; o silêncio não tem contorno |
-| IR-20 | Piscar na barra de tarefas (`FlashWindowEx`) | P1 | `iron-core` (`WindowCommand`), `iron-platform-winit` | 5 | `FlashWindowEx` pelo `hwnd` no app |
+| IR-20 | Piscar na barra de tarefas (`FlashWindowEx`) | P1 | `iron-core` (`WindowCommand`), `iron-platform-winit` | 5 | `FlashWindowEx` pelo `hwnd` no app; 🆕 em uso desde a 5.6 (`conversa-sistema` `piscar.rs`; registro `2026-11-15-22`) |
 | IR-21 | Iniciar com o sistema ligado/desligado em execução | P1 | `iron`, `iron-platform-winit` | 5 | `HKCU\…\Run` pelo app |
 | IR-22 | Comandos de janela (esconder, mostrar, por cima, piscar) com nome no registro (método `invoke`) | P2 | `iron-controls-base` (`Form`) | — | `ui.window_command` em Rust |
 | IR-23 | Distribuição: manifesto do Windows (PerMonitorV2, Windows 10/11), AppUserModelID no processo e no atalho, assinatura Authenticode no `publish`, atualização automática | P1 (manifesto, AUMID) · P2 (assinatura, atualização) | `iron-build`, `iron-tools` | 9 | manifesto pelo `build.rs` do app |
@@ -89,6 +89,7 @@
 | IR-54 🆕 | Só as folhas `FileInput` e `FileDropZone` recebem os arquivos do sistema (o `files_hovering` e o `files_dropped`): nenhum contêiner (`Layout`, `Panel`, o form) tem evento de arquivo passando por cima ou solto, e o `on_change` da zona não leva o ponto | P3 | `aylis-core` (`component.rs`, o `PlatformHooks`; `input.rs`, o `drop_files`/`files_hover`), `aylis-controls-base` (`files.rs`) | — (contorno pronto na 4.14) | o chat aberto fica dentro de uma `FileDropZone` (`zonConversa`, `hit_test: false`), que esvazia o `files` a cada arquivo solto (registro `2026-11-15-08`) |
 | IR-55 🆕 | O arrasto de arquivos do sistema não tem posição: o winit 0.30 manda o `HoveredFile`/`DroppedFile` sem o ponto (e nenhum `CursorMoved` durante o arrasto no Windows), e a plataforma usa a última posição que o mouse teve na janela; vem um evento por arquivo | P2 | `aylis-platform-winit` (`lib.rs`, o `HoveredFile`/`DroppedFile`) | — (contorno pronto na 4.14) | a camada de soltar só aparece quando a posição velha cai sobre a conversa; o arquivo solto em outro ponto da seção chega à zona pela procura de reserva do `drop_files` (registro `2026-11-15-08`) |
 | IR-60 🆕 | O `Memo` não deixa o app tratar o colar: o Ctrl+V cola sozinho o texto do `ClipboardService` (o `on_paste` só avisa depois), o Shift+Insert não cola, não há menu de contexto padrão nem os comandos (recortar, copiar, colar, selecionar tudo) como métodos, e o `insert_text`/`set_sel_text` não passam pelo desfazer, pela altura do `auto_size` nem pelo `on_change` | P3 | `aylis-controls-base` (`memo.rs`, o `key_down` e o `insert_text`) | — (contorno pronto na 4.15) | o `on_key_down` do campo engole o Ctrl+V e o Shift+Insert; o texto entra pelo `Ui::text_input`, o caminho do digitado; o menu do campo é um `PopupMenu` do form que manda o Ctrl+X/C/V/A ao campo (registro `2026-11-15-20`) |
+| IR-61 🆕 | O contador do `Taskbar` não tem descrição própria: o Windows recebe o próprio texto do selo (`3`, `99+`) como a descrição do `SetOverlayIcon`, e o Narrador não diz "3 mensagens não lidas" | P2 | `aylis-controls-base` (`taskbar.rs`), `aylis-core` (`TaskbarSpec`), `aylis-platform-winit` (`win32.rs`, o `apply`) | — (sem contorno) | o selo diz só o número; a frase inteira fica na dica do ícone da bandeja (registro `2026-11-15-22`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -188,6 +189,7 @@
 
 ### IR-20 · P1 · Piscar
 - `WindowCommand::Flash { count, until_focus }` + método no registro.
+- 🆕 **Contorno no app (5.6, 2026-11-15, registro `2026-11-15-22`):** o `conversa-sistema` (`piscar.rs`) chama o `FlashWindowEx` pelo `hwnd` do form (o `aylis::platform::win::hwnd`), atrás do *trait* `PiscarJanela` (o falso dos testes é o `PiscarFalso` do `conversa-testes`): a mensagem nova com a janela sem o foco pisca o botão três vezes e o deixa aceso até o foco (`FLASHW_TRAY | FLASHW_TIMERNOFG`); a chamada recebida (Etapa 6, pelo `piscar_pela_chamada` do app) pisca a barra de título e o botão sem parar (`FLASHW_ALL | FLASHW_TIMER`) até o `FLASHW_STOP`. **Pronto quando** o Aylis tiver o `WindowCommand::Flash`: o app troca o `conversa-sistema` pelo comando, e o teste `barra_de_tarefas` confere os mesmos pedidos.
 
 ### IR-21 · P1 · Iniciar com o sistema
 - `Application::autostart()`/`set_autostart(bool, args)` (Windows: `HKCU\…\Run`; Linux: `~/.config/autostart`; macOS: *login item*).
@@ -403,6 +405,13 @@ Achado na 4.15 (registro `2026-11-15-20`), ao ligar o colar de arquivos, imagem 
 - **Contorno:** o `memMensagem_key_down` responde `handled` ao Ctrl+V e ao Shift+Insert (com a área do sistema; sem ela, o Shift+Insert vira o Ctrl+V do campo) e lê a área fora da tela (`telas/chat/colar.rs`). O texto volta pelo `Ui::text_input` com o foco no campo, o caminho do IME: o desfazer, a altura e o `on_change` vêm junto, mas o colado entra como digitação (um passo só com o que foi digitado menos de 1 s antes, no mesmo ponto). O menu do campo é o `pmnCampo` do form (Recortar, Copiar, Colar, Selecionar tudo, com os atalhos à direita), ligado pelo `popup_menu` do campo; cada item manda a tecla (Ctrl+X/C/V/A) ao campo depois do clique, pelo `Ui::key_down`.
 - **Pronto quando:** o `on_paste` vira pergunta antes de colar (com o `suppress`, como o `on_key_down`), com o tipo do conteúdo (a IR-04); o `Memo` cola no Shift+Insert, copia no Ctrl+Insert e recorta no Shift+Delete; `cut`/`copy`/`paste`/`select_all` como métodos; o `insert_text` passa a ser uma edição (passo próprio no desfazer, `grow` e `on_change`); e, se o Aylis quiser, um menu de contexto padrão (`context_menu: true`). Com o teste: o `on_paste` que responde `suppress` deixa o texto como estava, e o `insert_text` se desfaz com um Ctrl+Z. O app tira o `pmnCampo` (ou fica com ele só pelos textos) e o `text_input`.
 
+### IR-61 · P2 · A descrição do contador da barra de tarefas 🆕 (TODO 5.6, 2026-11-15)
+Achado na 5.6 (registro `2026-11-15-22`), ao ligar o contador de não lidas no botão da janela (DSK-11, DSK-15).
+- O `Taskbar` tem o `badge` (o texto do selo) e o `badge_color`, e o `apply` do `win32.rs` passa o próprio `badge` como a descrição do `ITaskbarList3::SetOverlayIcon`. O Narrador lê "3" (ou "99+") e não "3 mensagens não lidas", como pede o DSK-15. Não há propriedade para a descrição.
+- **Proposta:** um `badge_description` (ou `badge_hint`) no `Taskbar` e no `TaskbarSpec`, que vai ao `SetOverlayIcon` (vazio: o próprio `badge`, como hoje).
+- **Sem contorno no app:** chamar o `SetOverlayIcon` pelo `hwnd` brigaria com o do Aylis, que refaz o selo a cada mudança. Até lá, o selo diz o número, e a dica do ícone da bandeja diz a frase ("Conversa — 3 mensagens não lidas", 2.19).
+- **Pronto quando:** o `Taskbar` tiver a descrição; o app põe nela a frase da dica, e o teste `barra_de_tarefas` confere a descrição com o contador.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -411,7 +420,7 @@ Achado na 4.15 (registro `2026-11-15-20`), ao ligar o colar de arquivos, imagem 
 2. **Etapa 1:** IR-28 (para testar o resto), IR-16, IR-18, IR-23 (manifesto e AUMID).
 3. **Etapa 3:** IR-01, IR-03, IR-02, IR-06.
 4. **Etapa 4:** IR-04, IR-07, IR-11, IR-12, IR-08.
-5. **Etapa 5:** IR-19, IR-20, IR-21, IR-17.
+5. **Etapa 5:** IR-19, IR-20, IR-21, IR-17, IR-61.
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).

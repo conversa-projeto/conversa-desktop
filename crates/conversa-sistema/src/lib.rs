@@ -13,13 +13,16 @@
 //!   o contorno da IR-16);
 //! - [`processo`]: o AppUserModelID do processo (1.17; o contorno da IR-23);
 //! - [`eventos`]: suspender e retomar, bloquear e desbloquear, a rede, os segundos sem entrada e a
-//!   atenção (1.18; o contorno da IR-18).
+//!   atenção (1.18; o contorno da IR-18);
+//! - [`piscar`]: o botão da janela piscando na barra de tarefas, na mensagem nova e na chamada
+//!   (5.6; o contorno da IR-20).
 
 pub mod area_de_transferencia;
 pub mod arquivos;
 pub mod computador;
 pub mod eventos;
 pub mod instancia;
+pub mod piscar;
 pub mod processo;
 
 pub use area_de_transferencia::{AreaDeTransferencia, Colado};

@@ -17,7 +17,8 @@ tracing.workspace = true
 
 # A instância única (o *mutex* por sessão e a janela de mensagens que recebe o `WM_COPYDATA`), a
 # AppUserModelID do processo (TODO 1.17; os contornos da IR-16 e da IR-23) e os eventos do sistema
-# (TODO 1.18; o contorno da IR-18): energia, sessão, rede, entrada e atenção.
+# (TODO 1.18; o contorno da IR-18): energia, sessão, rede, entrada e atenção. O `FlashWindowEx`
+# (o piscar da barra de tarefas, TODO 5.6; o contorno da IR-20) é do `Win32_UI_WindowsAndMessaging`.
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = [
     # O `RtlGetVersion` (a versão do Windows sem depender do manifesto; TODO 2.3).

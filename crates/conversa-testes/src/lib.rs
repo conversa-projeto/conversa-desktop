@@ -16,7 +16,8 @@
 //!   (`TODO.md` 1.16: a tela continua respondendo enquanto a rede espera);
 //! - [`SistemaFalso`]: o *fake* dos eventos do sistema (suspender, bloquear, a rede, a entrada e a
 //!   atenção; `TODO.md` 1.18);
-//! - [`AreaFalsa`]: o *fake* da área de transferência (o colar do campo, `TODO.md` 4.15).
+//! - [`AreaFalsa`]: o *fake* da área de transferência (o colar do campo, `TODO.md` 4.15);
+//! - [`PiscarFalso`]: o *fake* do piscar da barra de tarefas (`TODO.md` 5.6).
 //!
 //! Para os *timers* do tokio (*backoff*, *ping*, *debounce*), o tempo virtual é o do próprio tokio:
 //! `#[tokio::test(start_paused = true)]` e `tokio::time::advance` (≈ o `TestDispatcher` do Kotlin).
@@ -35,6 +36,7 @@ mod area_falsa;
 mod conversa_falsa;
 mod downloads_falsos;
 pub mod fixtures;
+mod piscar_falso;
 mod registro_capturado;
 mod relogio;
 mod servidor_http;
@@ -46,6 +48,7 @@ pub use anexos_falsos::{AnexosFalsos, ObjetoGuardado};
 pub use area_falsa::AreaFalsa;
 pub use conversa_falsa::ConversaFalsa;
 pub use downloads_falsos::DownloadsFalsos;
+pub use piscar_falso::{PedidoDePiscar, PiscarFalso};
 pub use registro_capturado::RegistroCapturado;
 pub use relogio::RelogioControlado;
 pub use servidor_http::{RequisicaoRecebida, RespostaFalsa, ResumoFnv, ServidorHttpFalso, sincronizacao_vazia};

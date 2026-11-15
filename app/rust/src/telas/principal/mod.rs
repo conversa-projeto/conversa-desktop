@@ -7,8 +7,10 @@
 //! (os dados do grupo e as pastas, das Etapas 3 e 7), sem trocar para a coluna única do celular
 //! (doc 03 §7.13). As medidas da lista são as do web (`ChatSidebar.vue`, `md:max-w-[290px]`).
 //!
-//! O que mexe nos componentes do form está no [`ligacao`].
+//! O que mexe nos componentes do form está no [`ligacao`]; o piscar do botão na barra de
+//! tarefas, no [`barra_de_tarefas`] (5.6).
 
+pub mod barra_de_tarefas;
 pub mod ligacao;
 
 use conversa_dados::Nucleo;

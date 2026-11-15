@@ -125,6 +125,13 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
         if let Some(area) = conversa_sistema::area_de_transferencia::do_sistema() {
             conversa::telas::chat::colar::usar_a_area(&mut app.ui, area);
         }
+        // O piscar do botão na barra de tarefas (5.6; o contorno da IR-20), pelo `hwnd` do form.
+        #[cfg(windows)]
+        conversa::telas::principal::barra_de_tarefas::usar_o_piscar(
+            &mut app.ui,
+            conversa_sistema::piscar::do_sistema(),
+            aylis::platform::win::hwnd,
+        );
         if let Some(instancia) = instancia {
             let poster = app.ui.poster();
             instancia.ao_receber(move |argumentos| {

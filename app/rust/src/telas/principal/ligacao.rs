@@ -219,9 +219,13 @@ pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Pont
     });
     ponte.estado(nucleo.vencimento(), avisar_o_vencimento);
     ponte.estado(nucleo.conexao().sem_tempo_real().assinar(), mostrar_a_faixa);
-    // O fim da sessão esvazia a lista, e a dica volta a ser só o nome.
+    // O fim da sessão esvazia a lista: o contador some, e a dica volta a ser só o nome.
     ponte.estado(nucleo.conversas().assinar(), |ui, conversas| {
-        mostrar_a_dica_da_bandeja(ui, total_de_nao_lidas(&conversas))
+        mostrar_as_nao_lidas(ui, total_de_nao_lidas(&conversas))
+    });
+    // A mensagem nova com a janela sem o foco pisca o botão da barra (5.6).
+    ponte.eventos(nucleo.avisos().assinar(), |ui, aviso| {
+        crate::telas::principal::barra_de_tarefas::ao_avisar(ui, &aviso)
     });
     // A conversa aberta (a tela da conversa a diz ao núcleo) vai aos avisos com o foco da janela.
     let avisos = nucleo.avisos().clone();
@@ -385,11 +389,18 @@ pub fn confirmar_a_saida(ui: &mut Ui, principal: ComponentId, sair: impl FnOnce(
     }
 }
 
-/// A dica do ícone da bandeja com as não lidas (DSK-03): o núcleo conta, sem as arquivadas.
-fn mostrar_a_dica_da_bandeja(ui: &mut Ui, nao_lidas: i64) {
+/// As não lidas (o núcleo conta, sem as arquivadas) no contador do botão da barra de tarefas
+/// (`tskBarra`, 5.6, DSK-11, DSK-15) e no selo e na dica do ícone da bandeja (DSK-03, 2.19). O
+/// contador some sem não lidas e para em "99+", como o da barra do app; o Windows lê o número do
+/// contador como a descrição dele (a frase inteira, "3 mensagens não lidas", é a IR-61), e a dica
+/// da bandeja diz a frase.
+fn mostrar_as_nao_lidas(ui: &mut Ui, nao_lidas: i64) {
     let Some(c) = FrmPrincipal::components(ui) else {
         return;
     };
+    let contador = texto_do_contador(nao_lidas).unwrap_or_default();
+    c.tskBarra.set_badge(ui, contador.clone());
+    c.trayIcone.set_badge(ui, contador);
     let dica = match dica_da_bandeja(nao_lidas) {
         DicaDaBandeja::SoONome => aylis::tr("Conversa"),
         DicaDaBandeja::UmaNaoLida => aylis::tr("Conversa — 1 mensagem não lida"),
