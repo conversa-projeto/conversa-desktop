@@ -4,7 +4,7 @@
 - **Tipo:** correção
 - **Itens:** `TODO.md` 4.5 (linha nova) e, do mesmo defeito, o envio da 4.2; FC-403; ANX-14; o achado do lote A da rodada 3 (registro `2026-11-15-14`)
 - **Branch:** `lote/2026-11-15-r4-c` (saída da `iron` em `c609854`)
-- **Commits:** (preencher)
+- **Commits:** `fbc6549` (o código, os testes e este registro), o commit seguinte (a marca no `TODO.md` e este campo)
 
 ## Contexto
 O servidor trocou o MinIO pelo Garage no `d9b2646`, e o servidor de desenvolvimento usa o Garage desde a rodada 2 de 2026-11-15 (memória "Garage no dev"). As URLs continuam pré-assinadas S3, mas a resposta à URL vencida mudou:
