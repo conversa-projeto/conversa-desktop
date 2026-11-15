@@ -42,10 +42,10 @@ use conversa::telas::principal::{Secao, hora_local};
 use conversa::telas::toasts::servico::ToastsEmSilencio;
 use conversa::telas::toasts::{ACAO_LIDA, ACAO_RESPONDER};
 use conversa_banco::Banco;
-use conversa_dados::{Aviso, AvisoDeToast, ConfigDoNucleo, Nucleo};
+use conversa_dados::{Aviso, AvisoDeToast, ConfigDaConexao, ConfigDoNucleo, Nucleo};
 use conversa_midia::{SaidaFalsa, Sons};
 use conversa_modelo::nao_perturbe::PrazoDoNaoPerturbe;
-use conversa_modelo::sistema::Atencao;
+use conversa_modelo::sistema::{Atencao, EventoDoSistema};
 use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
 use conversa_rede::tempo_real::{AbrirSocket, EstadoConexao};
@@ -53,7 +53,8 @@ use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
 use conversa_sistema::argumentos::ArgumentosDoApp;
 use conversa_sistema::toast::{AoTocar, CLIQUE, PedidoDeToast, ToastsDoSistema};
 use conversa_testes::{
-    ConexaoFalsa, RelogioControlado, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures, sincronizacao_vazia,
+    ConexaoFalsa, RelogioControlado, RespostaFalsa, ServidorHttpFalso, SistemaFalso, SocketFalso, fixtures,
+    sincronizacao_vazia,
 };
 use time::UtcOffset;
 use time::macros::datetime;
@@ -89,12 +90,20 @@ fn travar<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 /// A lista da *fixture* com as não lidas de cada conversa (`[(id, não lidas)]`).
 fn lista_com(nao_lidas: &[(i64, i64)]) -> String {
+    lista_com_arquivadas(nao_lidas, &[])
+}
+
+/// A [`lista_com`] com as `arquivadas` arquivadas agora (a 43 da *fixture* já vem arquivada).
+fn lista_com_arquivadas(nao_lidas: &[(i64, i64)], arquivadas: &[i64]) -> String {
     let mut lista: serde_json::Value =
         serde_json::from_str(&fixtures::ler("conversas-casos.json")).expect("a fixture da lista");
     for conversa in lista.as_array_mut().expect("uma lista") {
         let id = conversa["id"].as_i64().expect("o id");
         if let Some(&(_, quantas)) = nao_lidas.iter().find(|(de, _)| *de == id) {
             conversa["mensagens_sem_visualizar"] = quantas.into();
+        }
+        if arquivadas.contains(&id) {
+            conversa["arquivada_em"] = "2026-11-15T14:30:00.000Z".into();
         }
     }
     lista.to_string()
@@ -220,6 +229,17 @@ impl Servidor {
         *travar(&self.conversas) = lista_com(nao_lidas);
     }
 
+    /// A lista do próximo `GET /conversas` com as `arquivadas` arquivadas agora (aqui ou em outro
+    /// aparelho: a lista diz).
+    fn arquivar_na_lista(&self, arquivadas: &[i64]) {
+        *travar(&self.conversas) = lista_com_arquivadas(&[], arquivadas);
+    }
+
+    /// Quantos `GET /mensagens/novas` chegaram até agora (a sincronização e o *polling*).
+    fn buscas_das_novas(&self) -> usize {
+        self.http.recebidas_em("GET", "/api/mensagens/novas").len()
+    }
+
     /// O Bruno mandou a `id` na `conversa`: ela é a nova do próximo `/mensagens/novas`.
     fn mensagem_nova(&self, conversa: i64, id: i64) {
         self.lote_novo(&[(conversa, id)]);
@@ -267,24 +287,34 @@ fn nucleo_na_conta_com(
     socket: &Arc<SocketFalso>,
     relogio: Option<&RelogioControlado>,
 ) -> (Nucleo, ConexaoFalsa) {
-    let nucleo = Nucleo::montar(
-        rt.handle().clone(),
-        ConfigDoNucleo {
-            preferencias: Some(Arc::new(
-                PreferenciasStore::abrir(pasta.join("preferencias.json")).expect("preferências"),
-            )),
-            sessao: Some(Arc::new(SessaoStore::novo(pasta.join("sessao.dat"), CifradorFalso))),
-            banco: Some(Arc::new(Banco::em_memoria().expect("banco"))),
-            http: ConfigHttp {
-                repetir_apos: Vec::new(),
-                ..ConfigHttp::default()
-            },
-            abrir_socket: Some(Arc::clone(socket) as Arc<dyn AbrirSocket>),
-            relogio: relogio.map(|r| Arc::new(r.clone()) as Arc<dyn conversa_modelo::Relogio>),
-            ..ConfigDoNucleo::default()
+    nucleo_na_conta_ajustado(rt, pasta, servidor, socket, |config| {
+        config.relogio = relogio.map(|r| Arc::new(r.clone()) as Arc<dyn conversa_modelo::Relogio>);
+    })
+}
+
+/// O [`nucleo_na_conta`] com a configuração do núcleo mudada por `ajustar` (o relógio, os tempos).
+fn nucleo_na_conta_ajustado(
+    rt: &tokio::runtime::Runtime,
+    pasta: &Path,
+    servidor: &Servidor,
+    socket: &Arc<SocketFalso>,
+    ajustar: impl FnOnce(&mut ConfigDoNucleo),
+) -> (Nucleo, ConexaoFalsa) {
+    let mut config = ConfigDoNucleo {
+        preferencias: Some(Arc::new(
+            PreferenciasStore::abrir(pasta.join("preferencias.json")).expect("preferências"),
+        )),
+        sessao: Some(Arc::new(SessaoStore::novo(pasta.join("sessao.dat"), CifradorFalso))),
+        banco: Some(Arc::new(Banco::em_memoria().expect("banco"))),
+        http: ConfigHttp {
+            repetir_apos: Vec::new(),
+            ..ConfigHttp::default()
         },
-    )
-    .expect("núcleo");
+        abrir_socket: Some(Arc::clone(socket) as Arc<dyn AbrirSocket>),
+        ..ConfigDoNucleo::default()
+    };
+    ajustar(&mut config);
+    let nucleo = Nucleo::montar(rt.handle().clone(), config).expect("núcleo");
     let config = ServerConfig::a_partir_de(&servidor.http.url("/")).expect("endereço");
     nucleo.servidor().salvar(config).expect("servidor");
     servidor
@@ -1032,4 +1062,197 @@ fn o_toast_e_o_link_de_uma_conversa_fora_da_lista_trazem_a_janela_e_nao_abrem_na
         conversa::telas::chat::ligacao::aberto(ui).is_some_and(|(_, id)| id == DIRETA)
     });
     assert_eq!(secao_atual(ui), Secao::Chat);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Os testes pendentes da Etapa 5 (5.11), com o toast falso (o `ToastsDoSistema` do
+// `conversa-sistema`), a `SaidaFalsa` dos sons e o relógio controlado: a arquivada (2.11), a
+// notificação local do *polling* da regra D14 (2.17) e o "Sair da conta" (2.4). O clique no toast
+// que abre a conversa com a mensagem já carregada (3.13) é o
+// `o_clique_abre_a_conversa_e_com_ela_aberta_e_focada_nao_ha_toast`, acima.
+
+/// A conversa arquivada da *fixture* (arquivada desde outubro).
+const ARQUIVADA: i64 = 43;
+/// O WS 2 de uma mensagem nova (o gatilho da sincronização).
+const WS2: &str = r#"{"tipo":2,"titulo":"Bruno","mensagem":"oi"}"#;
+
+/// O lote chega pelo WS 2, e a busca da `conversa` (o `GET /mensagens`) já voltou: depois disto, o
+/// núcleo e a tela já decidiram (para a conversa que não tem aviso, como a arquivada).
+fn chegou_sem_aviso(ui: &mut Ui, servidor: &Servidor, conexao: &ConexaoFalsa, lote: &[(i64, i64)], conversa: i64) {
+    let antes = buscas_da(servidor, conversa);
+    servidor.lote_novo(lote);
+    conexao.enviar(WS2);
+    esperar(ui, "a busca da conversa", |_| buscas_da(servidor, conversa) > antes);
+    sossegar(ui);
+    sossegar(ui);
+}
+
+#[test]
+fn a_arquivada_nao_da_toast_nem_som_e_arquivar_tira_o_toast_da_conversa() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let (nucleo, conexao) = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let (saida, tarefa_dos_sons) = sons_falsos(&rt, &nucleo);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let falsos = com_os_toasts_falsos(ui);
+    let _principal = abrir_principal(ui);
+    sossegar(ui);
+
+    // Só a arquivada: a mensagem é buscada, e nem toast nem som.
+    chegou_sem_aviso(ui, &servidor, &conexao, &[(ARQUIVADA, 301)], ARQUIVADA);
+    assert_eq!(falsos.tirar_os_mostrados(), [], "a arquivada não tem toast");
+    assert_eq!(saida.quantos(), 0, "a arquivada não toca");
+
+    // A arquivada e a direta no mesmo lote: o toast e o som são só os da direta.
+    servidor.lote_novo(&[(ARQUIVADA, 302), (DIRETA, 303)]);
+    conexao.enviar(WS2);
+    assert_eq!(corpos(&mostrados(ui, &falsos, 1)), [toast(1042, "Mensagem 303")]);
+    sons_tocados(&saida, 1);
+    assert_eq!(falsos.na_tela(), [1042]);
+
+    // A direta arquivada (aqui ou em outro aparelho, a lista recarregada diz): o toast dela sai da
+    // central, e a mensagem nova nela também não tem toast nem som.
+    servidor.arquivar_na_lista(&[DIRETA]);
+    rt.block_on(nucleo.conversas().atualizar()).expect("a lista");
+    esperar(ui, "o toast da arquivada fora da central", |_| {
+        falsos.na_tela().is_empty()
+    });
+    assert_eq!(falsos.escondidos(), [1042]);
+    esperar(ui, "o form do toast solto", |ui| ui.find_path("frmToast").is_none());
+    chegou_sem_aviso(ui, &servidor, &conexao, &[(DIRETA, 304)], DIRETA);
+    assert_eq!(falsos.tirar_os_mostrados(), [], "a direta arquivada não tem toast");
+    assert_eq!(saida.quantos(), 1, "nem som");
+    tarefa_dos_sons.abort();
+}
+
+/// Espera o socket do núcleo chegar a `esperado`.
+fn socket_em(rt: &tokio::runtime::Runtime, nucleo: &Nucleo, esperado: EstadoConexao) {
+    let mut estado = nucleo.tempo_real().assinar_estado();
+    rt.block_on(async {
+        tokio::time::timeout(PRAZO, estado.wait_for(|e| *e == esperado))
+            .await
+            .unwrap_or_else(|_| panic!("o socket não chegou a {esperado:?}"))
+            .expect("o cliente existe");
+    });
+}
+
+#[test]
+fn com_o_socket_fechado_pela_regra_d14_o_polling_traz_o_toast_e_o_som_e_o_nao_perturbe_cala() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let relogio = RelogioControlado::em(datetime!(2026-11-15 14:00 UTC));
+    // O *polling* da regra D14 a cada 200 ms (no app, 30 s).
+    let (nucleo, conexao) = nucleo_na_conta_ajustado(&rt, pasta.path(), &servidor, &socket, |config| {
+        config.relogio = Some(Arc::new(relogio.clone()) as Arc<dyn conversa_modelo::Relogio>);
+        config.conexao = ConfigDaConexao {
+            atualizar_a_cada: Duration::from_millis(200),
+            ..ConfigDaConexao::default()
+        };
+    });
+    let sistema = SistemaFalso::novo();
+    nucleo.ouvir_o_sistema(sistema.assinar());
+    let mut pedidos = nucleo.toasts().expect("os toasts do núcleo").assinar();
+    let (saida, tarefa_dos_sons) = sons_falsos(&rt, &nucleo);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let falsos = com_os_toasts_falsos(ui);
+    let principal = abrir_principal(ui);
+    sossegar(ui);
+
+    // O app na bandeja (o X) e a sessão do Windows bloqueada: o socket fecha (2.17), e o WS 2 não
+    // chega mais. O que chega vem pelo *polling* do REST.
+    esconder_na_bandeja(ui, principal, &nucleo);
+    sossegar(ui);
+    let _aviso_da_bandeja = falsos.tirar_os_mostrados();
+    sistema.acontecer(EventoDoSistema::SessaoBloqueada);
+    socket_em(&rt, &nucleo, EstadoConexao::Desconectado);
+    drop(conexao);
+
+    // A mensagem do Bruno: o *polling* a traz, com o toast e um som.
+    servidor.mensagem_nova(DIRETA, 301);
+    assert_eq!(corpos(&mostrados(ui, &falsos, 1)), [toast(1042, "Mensagem 301")]);
+    sons_tocados(&saida, 1);
+    // As buscas seguintes (o mesmo lote no `/mensagens/novas`) não repetem nem o toast nem o som.
+    let buscas = servidor.buscas_das_novas();
+    esperar(ui, "mais três buscas do polling", |_| {
+        servidor.buscas_das_novas() >= buscas + 3
+    });
+    sossegar(ui);
+    assert_eq!(falsos.tirar_os_mostrados(), [], "a mesma mensagem não repete o toast");
+    assert_eq!(saida.quantos(), 1, "nem o som");
+
+    // Com o "não perturbe" (até as 15:00), a do *polling* também chega calada.
+    nucleo.nao_perturbe().ligar(PrazoDoNaoPerturbe::UmaHora, UtcOffset::UTC);
+    servidor.mensagem_nova(GRUPO, 302);
+    o_nucleo_pediu(ui, &mut pedidos, GRUPO);
+    assert_eq!(falsos.tirar_os_mostrados(), [], "calado: sem toast");
+    assert_eq!(saida.quantos(), 1, "calado: sem som");
+
+    // No fim do prazo, a próxima do *polling* sai sozinha.
+    relogio.definir(datetime!(2026-11-15 15:00 UTC));
+    servidor.mensagem_nova(GRUPO, 303);
+    assert_eq!(corpos(&mostrados(ui, &falsos, 1)), [toast(1044, "Mensagem 303")]);
+    sons_tocados(&saida, 2);
+    // O socket continua fechado: tudo veio pelo REST.
+    assert_eq!(
+        *nucleo.tempo_real().assinar_estado().borrow(),
+        EstadoConexao::Desconectado
+    );
+    tarefa_dos_sons.abort();
+}
+
+#[test]
+fn depois_do_sair_da_conta_nenhum_toast_chega_e_os_abertos_somem() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let (nucleo, conexao) = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut avisos = nucleo.avisos().assinar();
+    let (saida, tarefa_dos_sons) = sons_falsos(&rt, &nucleo);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let falsos = com_os_toasts_falsos(ui);
+    let _principal = abrir_principal(ui);
+    sossegar(ui);
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, DIRETA, 301);
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, GRUPO, 302);
+    assert_eq!(mostrados(ui, &falsos, 2).len(), 2);
+    sons_tocados(&saida, 2);
+    assert_eq!(falsos.na_tela(), [1042, 1044]);
+
+    // "Sair da conta", no pé das Configurações, como a pessoa faz.
+    let p = FrmPrincipal::components(ui).expect("principal");
+    ui.fire(p.btnConfiguracoes.id, "on_click", &EventArgs::None);
+    ui.process_posted();
+    ui.fire(p.btnSairDaConta.id, "on_click", &EventArgs::None);
+    esperar(ui, "a sessão acabou", |_| nucleo.sessao().atual().is_none());
+    // Os abertos somem da central, e os forms deles são soltos.
+    esperar(ui, "nenhum toast na central", |_| falsos.na_tela().is_empty());
+    let mut escondidos = falsos.escondidos();
+    escondidos.sort_unstable();
+    assert_eq!(escondidos, [1042, 1044]);
+    esperar(ui, "os forms dos toasts soltos", |ui| {
+        ui.find_path("frmToast").is_none() && ui.find_path("frmToast2").is_none()
+    });
+
+    // Depois: o Bruno manda mais (o WS 2 na conexão que fechou, e o lote no servidor). Nada é
+    // buscado, nenhum toast chega e nada toca.
+    let buscas = servidor.buscas_das_novas();
+    servidor.lote_novo(&[(DIRETA, 303), (GRUPO, 304)]);
+    conexao.enviar(WS2);
+    sossegar(ui);
+    sossegar(ui);
+    sossegar(ui);
+    assert_eq!(servidor.buscas_das_novas(), buscas, "sem sessão, nada é buscado");
+    assert_eq!(falsos.tirar_os_mostrados(), [], "nenhum toast depois de sair");
+    assert!(falsos.na_tela().is_empty());
+    assert_eq!(saida.quantos(), 2, "nem som");
+    assert!(ui.find_path("frmToast").is_none(), "nenhum form de toast");
+    tarefa_dos_sons.abort();
 }
