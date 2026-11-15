@@ -7,8 +7,9 @@
 //! - o mesmo arquivo de novo não sobe; o pendente que já tem o objeto é confirmado, sem subir;
 //! - o que já estava pronto deixa a URL de leitura para a bolha (os downloads da 4.5), e a que
 //!   chega depois do fim da sessão não fica; o que recomeça a subida não a guarda;
-//! - a URL vencida (o 403 do armazenamento) pede outra e sobe por ela (com o servidor como o S51
-//!   pede); com o servidor de hoje, que não dá outra, fica pendente, e o que falhou desiste;
+//! - a URL vencida (o 403 do MinIO, o 400 do Garage) pede outra e sobe por ela (com o servidor como
+//!   o S51 pede), uma vez só; com o servidor de hoje, que não dá outra, fica pendente, e o que
+//!   falhou desiste;
 //! - a rede que cai no meio recomeça pela URL desta sessão;
 //! - o arquivo que muda no meio do envio não chega inteiro ao armazenamento;
 //! - o HTML vai como `application/octet-stream`; mais de 1 GiB nem é lido, e 1 GiB exato é lido.
@@ -338,6 +339,36 @@ async fn a_url_vencida_e_renovada_quando_o_servidor_da_outra() {
         Some(ResumoFnv::de(&dados))
     );
     assert_eq!(cenario.falsos.status(&identificador), Some(1));
+}
+
+/// O Garage responde 400 à URL vencida (registro `2026-11-15-31`; ≈ K `urlAssinadaRecusada`): o
+/// envio pede outra, como no 403 do MinIO, e a recusa da nova não pede uma terceira.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_url_vencida_do_garage_e_renovada_uma_vez() {
+    let cenario = Cenario::montar().await;
+    cenario.falsos.renovar_a_url(true);
+    cenario.falsos.recusar_envios_como_o_garage(1);
+    let dados = conteudo(64 * 1024);
+    let (caminho, anexo) = cenario.arquivo("foto.png", &dados);
+    let enviado = cenario.enviar(&anexo).await.expect("enviado pela URL nova");
+    let identificador = identificador_de(&caminho);
+    assert_eq!(enviado.identificador, identificador);
+    let envios = cenario.envios_ao_armazenamento();
+    assert_eq!(envios.len(), 2, "o 400 e o que foi");
+    assert_ne!(
+        envios[0].parametro("X-Amz-Signature"),
+        envios[1].parametro("X-Amz-Signature"),
+        "a segunda tentativa usou a URL vencida"
+    );
+    assert_eq!(cenario.falsos.status(&identificador), Some(1));
+
+    // O 400 que volta com a URL nova é o erro, sem laço.
+    cenario.falsos.recusar_envios_como_o_garage(2);
+    let (_, outro) = cenario.arquivo("outra.png", &conteudo(32 * 1024));
+    let erro = cenario.enviar(&outro).await.expect_err("as duas URLs recusadas");
+    assert_eq!(erro, ErroAnexo::UrlRecusada);
+    assert_eq!(cenario.falsos.envios(), 4, "duas tentativas por anexo, nenhuma a mais");
+    assert_eq!(cenario.quantas("PUT", "/api/anexo"), 4);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

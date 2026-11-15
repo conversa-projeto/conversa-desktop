@@ -14,8 +14,8 @@
 //!    qualquer um: W3). O que termina pronto entrega a de leitura ao [`DownloadsRepositorio`]
 //!    (4.5): a bolha recém-enviada não pede outra;
 //! 3. o `PUT` dos bytes na URL, sem o `Authorization`, lendo de novo o arquivo e conferindo o
-//!    SHA-256 antes do último pedaço: o arquivo que mudou no meio não chega inteiro ao MinIO. O 403
-//!    (a URL venceu) pede outra uma vez;
+//!    SHA-256 antes do último pedaço: o arquivo que mudou no meio não chega inteiro ao MinIO. A URL
+//!    recusada (venceu: o 400 do Garage, o 403 do MinIO) pede outra uma vez;
 //! 4. `POST /anexo/confirmar?identificador=` (o web não chama: W3).
 //!
 //! O registro leva o tamanho, os tempos e o começo do identificador, nunca o nome nem o caminho do
@@ -622,7 +622,7 @@ struct Subida<'a> {
 
 enum Subiu {
     Sim,
-    /// O 403 do armazenamento.
+    /// O armazenamento recusou a URL (o 400 do Garage, o 403 do MinIO: o `url_assinada_recusada`).
     UrlVencida,
 }
 

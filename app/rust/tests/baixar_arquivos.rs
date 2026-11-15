@@ -367,6 +367,10 @@ fn salvo_com_a_marca(caminho: &Path, original: &Original) {
         marca.contains("[ZoneTransfer]") && marca.contains("ZoneId=3"),
         "{marca:?}"
     );
+    assert!(
+        !marca.contains("Url") && !marca.contains("http"),
+        "a marca sem a URL assinada: {marca:?}"
+    );
 }
 
 fn esperar(ui: &mut Ui, pronto: impl Fn(&Ui) -> bool) -> bool {

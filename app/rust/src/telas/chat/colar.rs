@@ -39,12 +39,14 @@ use crate::telas;
 #[derive(Default)]
 struct AreaDoApp(Option<Arc<dyn AreaDeTransferencia>>);
 
-/// A área de transferência que o colar lê: a do Windows no `main`, a falsa nos testes.
+/// A área de transferência que o colar lê e o "Copiar imagem" do visualizador (4.7) escreve: a do
+/// Windows no `main`, a falsa nos testes.
 pub fn usar_a_area(ui: &mut Ui, area: Arc<dyn AreaDeTransferencia>) {
     ui.extension::<AreaDoApp>().0 = Some(area);
 }
 
-fn area(ui: &mut Ui) -> Option<Arc<dyn AreaDeTransferencia>> {
+/// A área posta pelo [`usar_a_area`] (`None`: os testes que não a põem, fora do Windows).
+pub(crate) fn area(ui: &mut Ui) -> Option<Arc<dyn AreaDeTransferencia>> {
     ui.extension::<AreaDoApp>().0.clone()
 }
 

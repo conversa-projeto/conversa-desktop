@@ -1447,6 +1447,7 @@ dependencies = [
 name = "conversa-sistema"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "conversa-modelo",
  "tokio",
  "tracing",

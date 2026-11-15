@@ -352,9 +352,9 @@ impl ConversaApi {
 
     /// O `PUT` dos bytes na URL assinada (§8.2, passo 4): os pedaços chegam por `partes` (quem lê
     /// o arquivo), com o `Content-Length` (o MinIO exige) e **sem** o `Authorization` (a URL não é
-    /// da API: o cliente HTTP não põe o token, e o MinIO recusaria duas autenticações). O 403 do
-    /// armazenamento é a URL vencida (vale 300 s para começar) e volta à parte, para quem chama
-    /// pedir outra.
+    /// da API: o cliente HTTP não põe o token, e o MinIO recusaria duas autenticações). A URL
+    /// recusada pelo armazenamento ([`url_assinada_recusada`]: o 400 do Garage, o 403 do MinIO) é a
+    /// vencida (vale 300 s para começar) e volta à parte, para quem chama pedir outra.
     pub async fn enviar_ao_armazenamento(
         &self,
         url: &conversa_modelo::UrlAssinada,
@@ -370,7 +370,9 @@ impl ConversaApi {
         let requisicao = Requisicao::url(Method::PUT, endereco).corpo_do_canal(partes, tipo, tamanho);
         match self.http.sem_resposta(requisicao).await {
             Ok(()) => Ok(()),
-            Err(FalhaHttp::Status(resposta)) if resposta.status == 403 => Err(EnvioAoArmazenamento::UrlVencida),
+            Err(FalhaHttp::Status(resposta)) if url_assinada_recusada(resposta.status) => {
+                Err(EnvioAoArmazenamento::UrlVencida)
+            }
             Err(falha) => Err(falhou(falha)),
         }
     }
@@ -546,10 +548,21 @@ impl ConversaApi {
 /// O `PUT` na URL assinada não foi ([`ConversaApi::enviar_ao_armazenamento`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EnvioAoArmazenamento {
-    /// O 403 do armazenamento: a URL venceu (ou a assinatura não vale). Quem chama pede outra.
+    /// O armazenamento recusou a URL ([`url_assinada_recusada`]): ela venceu (ou a assinatura não
+    /// vale). Quem chama pede outra.
     UrlVencida,
     /// A rede ou outro status, classificado como numa rota pública.
     Falhou(ErroApi),
+}
+
+/// O armazenamento recusou a URL assinada (ANX-14; ≈ K `urlAssinadaRecusada`, no
+/// `AnexosRepositorio.kt`): vencida ou com a assinatura que não confere. Nos dois casos, vale pedir
+/// outra URL ao servidor, **uma vez** (quem chama não repete de novo).
+/// - **O Garage** (o armazenamento desde o servidor `d9b2646`) responde 400 à vencida
+///   (`InvalidRequest`, "Date is too old") e 403 à assinatura errada;
+/// - **o MinIO**, que ele substituiu, respondia 403 às duas.
+pub fn url_assinada_recusada(status: u16) -> bool {
+    matches!(status, 400 | 403)
 }
 
 /// O [`ErroApi`] da falha, com o texto técnico do servidor no registro (a pessoa vê a mensagem

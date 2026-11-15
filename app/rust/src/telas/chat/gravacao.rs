@@ -25,7 +25,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use aylis::prelude::*;
-use conversa_dados::{AnexoLocal, Nucleo, caminho_padrao_do_cache};
+use conversa_dados::{AnexoLocal, Nucleo, caminho_padrao_das_gravacoes};
 use conversa_midia::{
     EXTENSAO_DA_GRAVACAO, GravadorAudio, Microfone, MicrofoneDoSistema, PlayerAudio, SemMicrofone, juntar_trechos,
 };
@@ -113,13 +113,15 @@ pub struct MicrofoneIndisponivel;
 #[derive(Clone)]
 pub struct ConfigDaGravacao {
     pub microfone: Arc<dyn Microfone>,
-    /// A pasta onde cada gravação ganha a sua (`%LOCALAPPDATA%\Conversa\cache\gravacoes`).
+    /// A pasta onde cada gravação ganha a sua (`%LOCALAPPDATA%\Conversa\cache\anexos\gravacoes`,
+    /// dentro do cache dos anexos: sai no "Limpar cache" e, esquecida, depois de uma semana).
     pub pasta: PathBuf,
     pub intervalo_do_aviso: Duration,
 }
 
 impl ConfigDaGravacao {
-    /// O microfone do sistema, ao lado do cache dos anexos (ou na pasta temporária, sem ele).
+    /// O microfone do sistema, com as gravações no cache dos anexos (ou na pasta temporária, sem
+    /// ele).
     pub fn do_sistema() -> Self {
         Self {
             microfone: Arc::new(MicrofoneDoSistema),
@@ -129,9 +131,8 @@ impl ConfigDaGravacao {
 
     /// Nenhum microfone (o "Não foi possível iniciar a gravação"): o padrão do app sem o `main`.
     pub fn sem_microfone() -> Self {
-        let pasta = caminho_padrao_do_cache()
-            .and_then(|cache| cache.parent().map(|p| p.join("gravacoes")))
-            .unwrap_or_else(|| std::env::temp_dir().join("Conversa").join("gravacoes"));
+        let pasta =
+            caminho_padrao_das_gravacoes().unwrap_or_else(|| std::env::temp_dir().join("Conversa").join("gravacoes"));
         Self {
             microfone: Arc::new(SemMicrofone),
             pasta,
@@ -537,5 +538,9 @@ mod testes {
         let config = config(&mut app.ui);
         assert!(config.microfone.abrir().is_err(), "nenhum microfone de verdade");
         assert!(config.pasta.ends_with("gravacoes"));
+        // Dentro do cache dos anexos: o "Limpar cache" e o tempo levam as gravações.
+        if let Some(cache) = conversa_dados::caminho_padrao_do_cache() {
+            assert_eq!(config.pasta.parent(), Some(cache.as_path()));
+        }
     }
 }

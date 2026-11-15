@@ -22,6 +22,7 @@ use std::fs;
 use std::io::{BufReader, Read};
 use std::path::Path;
 
+use conversa_modelo::sistema::{ImagemColada, ImagemParaCopiar, PIXELS_PARA_COPIAR_NO_MAXIMO};
 use image::metadata::Orientation;
 use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, imageops::FilterType};
 
@@ -115,6 +116,60 @@ pub fn preparar_a_imagem(caminho: &Path, lado: u32) -> Result<ImagemPronta, Stri
         altura,
         largura_original,
         altura_original,
+    })
+}
+
+/// A imagem do `caminho` para o "Copiar imagem (Ctrl+C)" do visualizador (4.7; W
+/// `utils/copiarImagem.ts`): os pixels inteiros, girados pela orientação do EXIF (o
+/// `createImageBitmap` do web também gira), o PNG deles e o arquivo como veio, com o tipo (o HTML
+/// do web, que leva o GIF animado inteiro). Do GIF, os pixels e o PNG são do primeiro quadro, como
+/// o PNG do web. O PNG que não gira vai como está.
+///
+/// Recusa o que o `image` daqui não lê (o WebP: o web o converte pelo canvas), a imagem vazia e a
+/// maior que [`PIXELS_PARA_COPIAR_NO_MAXIMO`] (antes de decodificar). É disco e CPU: fora do
+/// runtime.
+pub fn imagem_para_copiar(caminho: &Path) -> Result<ImagemParaCopiar, String> {
+    let original = fs::read(caminho).map_err(|erro| erro.to_string())?;
+    if tamanho_do_webp(&original).is_some() {
+        return Err("o WebP não copia: o `image` daqui não o lê".into());
+    }
+    let leitor = ImageReader::new(std::io::Cursor::new(original.as_slice()))
+        .with_guessed_format()
+        .map_err(|erro| erro.to_string())?;
+    let mime = match leitor.format() {
+        Some(ImageFormat::Png) => "image/png",
+        Some(ImageFormat::Jpeg) => "image/jpeg",
+        Some(ImageFormat::Gif) => "image/gif",
+        Some(ImageFormat::Bmp) => "image/bmp",
+        _ => return Err("o arquivo não é uma imagem conhecida".into()),
+    };
+    let mut decodificador = leitor.into_decoder().map_err(|erro| erro.to_string())?;
+    let (largura, altura) = decodificador.dimensions();
+    conferir_o_tamanho(largura, altura)?;
+    if u64::from(largura) * u64::from(altura) > PIXELS_PARA_COPIAR_NO_MAXIMO {
+        return Err(format!("imagem grande demais para copiar ({largura} × {altura})"));
+    }
+    let orientacao = decodificador.orientation().map_err(|erro| erro.to_string())?;
+    let mut imagem = DynamicImage::from_decoder(decodificador).map_err(|erro| erro.to_string())?;
+    imagem.apply_orientation(orientacao);
+    let rgba = imagem.into_rgba8();
+    let png = if mime == "image/png" && orientacao == Orientation::NoTransforms {
+        original.clone()
+    } else {
+        let mut png = Vec::new();
+        rgba.write_to(&mut std::io::Cursor::new(&mut png), ImageFormat::Png)
+            .map_err(|erro| erro.to_string())?;
+        png
+    };
+    Ok(ImagemParaCopiar {
+        imagem: ImagemColada {
+            largura: rgba.width(),
+            altura: rgba.height(),
+            rgba: rgba.into_raw(),
+        },
+        png,
+        original,
+        mime,
     })
 }
 
@@ -304,6 +359,151 @@ mod testes {
         fs::write(&caminho, bytes).unwrap();
         let erro = preparar_a_imagem(&caminho, 640).unwrap_err();
         assert!(erro.contains("grande demais"), "{erro}");
+    }
+
+    #[test]
+    fn copiar_o_jpeg_da_os_pixels_inteiros_o_png_deles_e_o_original() {
+        let pasta = tempfile::tempdir().unwrap();
+        // Maior que o lado do visualizador não importa: a cópia é inteira.
+        let caminho = gravar(
+            pasta.path(),
+            "foto.jpg",
+            DynamicImage::ImageRgb8(RgbImage::from_pixel(300, 200, Rgb([200, 30, 30]))),
+            ImageFormat::Jpeg,
+        );
+        let copia = imagem_para_copiar(&caminho).unwrap();
+        assert_eq!((copia.imagem.largura, copia.imagem.altura), (300, 200));
+        assert_eq!(copia.imagem.rgba.len(), 300 * 200 * 4);
+        let pixel = &copia.imagem.rgba[0..4];
+        assert!(pixel[0] > 180 && pixel[1] < 60 && pixel[3] == 255, "{pixel:?}");
+        assert_eq!(copia.mime, "image/jpeg");
+        assert_eq!(copia.original, fs::read(&caminho).unwrap(), "o arquivo como veio");
+        assert_eq!(&copia.png[1..4], b"PNG");
+        let png = decodificar(&copia.png).to_rgba8();
+        assert_eq!(png.as_raw(), &copia.imagem.rgba, "o PNG tem os mesmos pixels");
+    }
+
+    #[test]
+    fn copiar_o_png_que_nao_gira_leva_o_arquivo_como_esta_com_a_transparencia() {
+        let pasta = tempfile::tempdir().unwrap();
+        let caminho = gravar(
+            pasta.path(),
+            "logo.png",
+            DynamicImage::ImageRgba8(RgbaImage::from_fn(8, 4, |x, _| Rgba([10, 20, 30, (x * 30) as u8]))),
+            ImageFormat::Png,
+        );
+        let copia = imagem_para_copiar(&caminho).unwrap();
+        assert_eq!(copia.mime, "image/png");
+        assert_eq!(copia.png, fs::read(&caminho).unwrap());
+        assert_eq!(copia.original, copia.png);
+        assert_eq!(
+            &copia.imagem.rgba[0..8],
+            &[10, 20, 30, 0, 10, 20, 30, 30],
+            "o alfa como veio"
+        );
+    }
+
+    #[test]
+    fn copiar_o_gif_da_o_primeiro_quadro_e_o_gif_inteiro() {
+        use image::codecs::gif::GifEncoder;
+        use image::{Delay, Frame};
+        let pasta = tempfile::tempdir().unwrap();
+        let caminho = pasta.path().join("animado.gif");
+        {
+            let arquivo = fs::File::create(&caminho).unwrap();
+            let mut gif = GifEncoder::new(arquivo);
+            let quadro = |cor: [u8; 4]| {
+                Frame::from_parts(
+                    RgbaImage::from_pixel(6, 4, Rgba(cor)),
+                    0,
+                    0,
+                    Delay::from_numer_denom_ms(100, 1),
+                )
+            };
+            gif.encode_frames([quadro([255, 0, 0, 255]), quadro([0, 0, 255, 255])])
+                .unwrap();
+        }
+        let copia = imagem_para_copiar(&caminho).unwrap();
+        assert_eq!(copia.mime, "image/gif");
+        assert_eq!(
+            copia.original,
+            fs::read(&caminho).unwrap(),
+            "os dois quadros vão no HTML"
+        );
+        assert_eq!((copia.imagem.largura, copia.imagem.altura), (6, 4));
+        let pixel = &copia.imagem.rgba[0..4];
+        assert!(
+            pixel[0] > 200 && pixel[2] < 60,
+            "o vermelho do primeiro quadro: {pixel:?}"
+        );
+        assert_eq!(decodificar(&copia.png).to_rgba8().as_raw(), &copia.imagem.rgba);
+    }
+
+    #[test]
+    fn copiar_gira_pela_orientacao_do_exif() {
+        let pasta = tempfile::tempdir().unwrap();
+        let sem_exif = gravar(
+            pasta.path(),
+            "deitada.jpg",
+            DynamicImage::ImageRgb8(RgbImage::from_pixel(30, 20, Rgb([20, 160, 40]))),
+            ImageFormat::Jpeg,
+        );
+        // O EXIF com a orientação 6 (girar 90° no sentido do relógio), logo depois do SOI.
+        let mut tiff = b"II*\0".to_vec();
+        tiff.extend_from_slice(&8u32.to_le_bytes());
+        tiff.extend_from_slice(&1u16.to_le_bytes());
+        tiff.extend_from_slice(&0x0112u16.to_le_bytes());
+        tiff.extend_from_slice(&3u16.to_le_bytes());
+        tiff.extend_from_slice(&1u32.to_le_bytes());
+        tiff.extend_from_slice(&[6, 0, 0, 0]);
+        tiff.extend_from_slice(&0u32.to_le_bytes());
+        let mut app1 = b"Exif\0\0".to_vec();
+        app1.extend_from_slice(&tiff);
+        let jpeg = fs::read(&sem_exif).unwrap();
+        let mut com_exif = jpeg[..2].to_vec();
+        com_exif.extend_from_slice(&[0xff, 0xe1]);
+        com_exif.extend_from_slice(&u16::try_from(app1.len() + 2).unwrap().to_be_bytes());
+        com_exif.extend_from_slice(&app1);
+        com_exif.extend_from_slice(&jpeg[2..]);
+        let caminho = pasta.path().join("em-pe.jpg");
+        fs::write(&caminho, &com_exif).unwrap();
+
+        let copia = imagem_para_copiar(&caminho).unwrap();
+        assert_eq!((copia.imagem.largura, copia.imagem.altura), (20, 30), "girada");
+        let png = decodificar(&copia.png);
+        assert_eq!((png.width(), png.height()), (20, 30), "o PNG também");
+        assert_eq!(copia.original, com_exif, "o original fica como veio");
+    }
+
+    #[test]
+    fn o_webp_o_que_nao_e_imagem_e_a_grande_demais_nao_copiam() {
+        let pasta = tempfile::tempdir().unwrap();
+        let webp = pasta.path().join("figura.webp");
+        let bits: u32 = (30 - 1) | ((20 - 1) << 14);
+        let mut vp8l = vec![0x2f];
+        vp8l.extend_from_slice(&bits.to_le_bytes());
+        fs::write(&webp, cabeca_webp(b"VP8L", &vp8l)).unwrap();
+        assert!(imagem_para_copiar(&webp).unwrap_err().contains("WebP"));
+        let texto = pasta.path().join("texto.png");
+        fs::write(&texto, b"isto nao e uma imagem de verdade, so um texto comprido").unwrap();
+        assert!(imagem_para_copiar(&texto).is_err());
+        assert!(imagem_para_copiar(&pasta.path().join("nao-existe.png")).is_err());
+        // 9000 × 8000 cabe no canvas (72 megapixels), mas passa do limite da cópia: recusado pelo
+        // cabeçalho, sem decodificar.
+        let grande = gravar(
+            pasta.path(),
+            "grande.png",
+            DynamicImage::ImageRgb8(RgbImage::from_pixel(1, 1, Rgb([0, 0, 0]))),
+            ImageFormat::Png,
+        );
+        let mut bytes = fs::read(&grande).unwrap();
+        bytes[16..20].copy_from_slice(&9_000u32.to_be_bytes());
+        bytes[20..24].copy_from_slice(&8_000u32.to_be_bytes());
+        let crc = crc32(&bytes[12..29]);
+        bytes[29..33].copy_from_slice(&crc.to_be_bytes());
+        fs::write(&grande, bytes).unwrap();
+        let erro = imagem_para_copiar(&grande).unwrap_err();
+        assert!(erro.contains("grande demais para copiar"), "{erro}");
     }
 
     /// O CRC-32 do PNG (o da ISO 3309).

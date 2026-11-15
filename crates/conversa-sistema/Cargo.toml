@@ -14,6 +14,8 @@ conversa-modelo.workspace = true
 # O canal dos eventos para o núcleo (só o `broadcast`).
 tokio = { workspace = true, features = ["sync"] }
 tracing.workspace = true
+# O `data:` do "HTML Format" que o "Copiar imagem" põe na área (TODO 4.7; o `text/html` do web).
+base64.workspace = true
 
 # A instância única (o *mutex* por sessão e a janela de mensagens que recebe o `WM_COPYDATA`), a
 # AppUserModelID do processo (TODO 1.17; os contornos da IR-16 e da IR-23) e os eventos do sistema

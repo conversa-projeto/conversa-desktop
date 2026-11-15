@@ -440,10 +440,9 @@ fn alternar(ui: &mut Ui, form: ComponentId, audio: &AudioDaBolha) {
     if ui.extension::<AudiosDoApp>().baixando.as_deref() == Some(audio.chave.as_str()) {
         return;
     }
-    if let Some(caminho) = audio.conteudo.strip_prefix(PREFIXO_LOCAL) {
-        // A minha ainda saindo: o arquivo escolhido (K `conteudo.local`).
+    if let Some(caminho) = arquivo_local(audio) {
         ui.extension::<AudiosDoApp>().baixando = None;
-        player.tocar(&audio.chave, Path::new(caminho), &audio.extensao);
+        player.tocar(&audio.chave, caminho, &audio.extensao);
         atualizar(ui, form);
         return;
     }
@@ -461,6 +460,19 @@ fn alternar(ui: &mut Ui, form: ComponentId, audio: &AudioDaBolha) {
         let arquivo = baixado.ok();
         poster.post_to(form, move |ui| baixou(ui, form, &audio, arquivo, erro));
     });
+}
+
+/// O arquivo do computador que o `audio` toca sem baixar: só o da minha ainda saindo, com o id
+/// local, negativo (o arquivo escolhido; K `conteudo.local`). O `local:` que veio do servidor nunca
+/// vira caminho, a mesma regra do [`origem_do_conteudo`](super::midia::origem_do_conteudo) das
+/// imagens e dos arquivos: um caminho de rede (`\\máquina\…`) faria o Windows mandar o login da
+/// pessoa a outra máquina. Ele vai ao download, que recusa o identificador sem pedir nada.
+fn arquivo_local(audio: &AudioDaBolha) -> Option<&Path> {
+    audio
+        .conteudo
+        .strip_prefix(PREFIXO_LOCAL)
+        .filter(|caminho| audio.mensagem_id < 0 && !caminho.is_empty())
+        .map(Path::new)
 }
 
 /// O download de `audio` terminou: toca, se ainda é o último pedido, e marca o de outra pessoa
@@ -562,5 +574,37 @@ pub fn parar(ui: &mut Ui) {
     }
     if let Some((c, _)) = super::ligacao::aberto(ui) {
         atualizar(ui, c.form.id);
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    fn audio(mensagem_id: i64, conteudo: &str) -> AudioDaBolha {
+        AudioDaBolha {
+            chave: chave_do_audio(42, mensagem_id, 1),
+            conversa_id: 42,
+            mensagem_id,
+            conteudo: conteudo.to_owned(),
+            extensao: "webm".to_owned(),
+            nao_ouvido: false,
+            nome: None,
+            duracao: None,
+        }
+    }
+
+    #[test]
+    fn so_a_minha_ainda_saindo_toca_um_arquivo_do_computador() {
+        let minha = audio(-3, "local:C:/Users/ana/audio.webm");
+        assert_eq!(arquivo_local(&minha), Some(Path::new("C:/Users/ana/audio.webm")));
+        // O `local:` que veio do servidor (o id dele, positivo) não vira caminho, nem o de rede.
+        assert_eq!(arquivo_local(&audio(5, "local:C:/Users/ana/audio.webm")), None);
+        assert_eq!(arquivo_local(&audio(5, "local://maquina/c$/audio.webm")), None);
+        assert_eq!(arquivo_local(&audio(0, "local:C:/audio.webm")), None);
+        // O vazio e o identificador do servidor também não.
+        assert_eq!(arquivo_local(&audio(-3, "local:")), None);
+        let identificador = "037b83d34b5e23a0331cd070743c8e834eadf81c4d13f56b7fa08b5f41357cba";
+        assert_eq!(arquivo_local(&audio(-3, identificador)), None);
     }
 }

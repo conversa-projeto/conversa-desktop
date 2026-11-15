@@ -696,6 +696,7 @@ Caminho do objeto no bucket: `conversa/AAAA/MM/DD/<identificador>` com a data do
 - **Não há controle de acesso** por conversa nesta rota nem em `/anexo/existe`: qualquer usuário logado que conheça o identificador obtém a URL (`src/rotas.ts:134-136`).
 - A URL usa o host da requisição; baixe pelo mesmo host (🖥️ e sem `:443` explícito no endereço configurado — pegadinha 121). Range requests passam ao MinIO (`proxy_buffering off`). Cachear localmente pelo `identificador` (conteúdo imutável), nunca pela URL (expira).
 - `/storage/` responde com `Content-Security-Policy: sandbox` (exceto PDF) — irrelevante para o app nativo.
+- 🆕 `d9b2646` **O armazenamento passou do MinIO ao Garage** (`src/minio.ts` → `src/armazenamento.ts`; o nginx repassa `/storage/` ao `garage:3900`; as URLs continuam pré-assinadas S3, com o `X-Amz-Expires`). **A URL vencida volta 400** (`InvalidRequest`, "Date is too old"), e não o 403 do MinIO; o 403 fica para a assinatura que não confere. O cliente trata os dois como "URL recusada" e pede outra **uma vez**, no download e no `PUT` do envio (K `urlAssinadaRecusada`; desktop `conversa_rede::api::url_assinada_recusada`, registro `2026-11-15-31`). O resto deste documento ainda diz MinIO: a troca de nome é da próxima conferência do servidor.
 
 ### 8.4 Miniaturas e metadados
 

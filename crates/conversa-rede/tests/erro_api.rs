@@ -200,3 +200,18 @@ async fn resposta_que_o_app_nao_entende() {
         })
     );
 }
+
+/// A URL assinada recusada pelo armazenamento (4.5, registro `2026-11-15-31`; ≈ K
+/// `urlAssinadaRecusada`): o 400 do Garage e o 403 do MinIO pedem outra URL; o resto, não.
+#[test]
+fn a_url_assinada_recusada_e_o_400_do_garage_e_o_403_do_minio() {
+    use conversa_rede::api::url_assinada_recusada;
+    assert!(url_assinada_recusada(400), "o Garage com a vencida");
+    assert!(
+        url_assinada_recusada(403),
+        "o MinIO com a vencida, o Garage com a assinatura errada"
+    );
+    for status in [200, 401, 404, 409, 500, 502, 503] {
+        assert!(!url_assinada_recusada(status), "{status}");
+    }
+}

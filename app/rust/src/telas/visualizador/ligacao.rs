@@ -6,21 +6,28 @@
 //!   maior ([`LADO_NO_VISUALIZADOR`]); enquanto não chega, fica a miniatura da bolha, se já havia,
 //!   ou o "Carregando imagem". A que não abre mostra "Não foi possível carregar a imagem". Só a
 //!   imagem à mostra fica na memória.
-//! - **As teclas** (doc 03 §7.1): Esc fecha; ← e → andam pela galeria; +, = e − mudam o zoom. O
-//!   Ctrl+C ("Copiar imagem") espera a área de transferência com imagem do Aylis (IR-04). As outras
-//!   letras ficam aqui: não vão para o campo de mensagem, por baixo.
+//! - **As teclas** (doc 03 §7.1): Esc fecha; ← e → andam pela galeria; +, = e − mudam o zoom; o
+//!   Ctrl+C copia a imagem ([`copiar_a_imagem`]). As outras letras ficam aqui: não vão para o campo
+//!   de mensagem, por baixo.
 //! - **O mouse:** a roda muda o zoom no ponto do ponteiro; o duplo clique volta a 100%; com zoom,
-//!   arrastar move a imagem; o clique fora da imagem (no fundo) fecha, como no web.
+//!   arrastar move a imagem; o clique fora da imagem (no fundo) fecha, como no web. O clique
+//!   direito abre o menu "Copiar imagem".
+//! - **O "Copiar imagem (Ctrl+C)"** (W `utils/copiarImagem.ts`): o botão dos controles, o item do
+//!   menu e o Ctrl+C põem a imagem à mostra, inteira, na área de transferência, pelo
+//!   [`AreaDeTransferencia::copiar_imagem`](conversa_sistema::AreaDeTransferencia::copiar_imagem)
+//!   (a escrita do contorno da IR-04). Sem aviso, como no web.
 
 use aylis::controls::{ImageView, ScrollAlign, VirtualList};
 use aylis::core::{Image, PointF};
 use aylis::prelude::*;
-use conversa_dados::{ImagemPronta, LADO_NO_VISUALIZADOR};
+use conversa_dados::{ImagemPronta, LADO_NO_VISUALIZADOR, imagem_para_copiar};
 
 use super::{Visualizador, ZOOM_MAXIMO, ZOOM_MINIMO, retangulo_da_imagem};
 use crate::generated::{FrmPrincipal, FrmVisualizador, FrmVisualizadorComponents, Icon, Panel};
+use crate::telas;
+use crate::telas::chat::colar;
 use crate::telas::chat::ligacao::{folga_horizontal, largura_do_rotulo};
-use crate::telas::chat::midia::ImagemDaConversa;
+use crate::telas::chat::midia::{ImagemDaConversa, OrigemDoAnexo};
 use crate::telas::chat::miniaturas::{self, Miniatura};
 
 /// A largura de uma miniatura da galeria (o `h-14 w-14` do web com o vão).
@@ -315,6 +322,7 @@ pub(crate) fn posicionar(ui: &mut Ui, c: &FrmVisualizadorComponents, estado: &Es
             }
         }
     };
+    c.btnCopiar.set_enabled(ui, pode_copiar(estado));
     let foto = c.imgFoto;
     foto.set_visible(ui, desenho.is_some());
     c.lytCarregando.set_visible(ui, desenho.is_none());
@@ -346,6 +354,59 @@ pub(crate) fn posicionar(ui: &mut Ui, c: &FrmVisualizadorComponents, estado: &Es
     foto.set_width(ui, f64::from(l.max(1.0)));
     foto.set_height(ui, f64::from(a.max(1.0)));
     ui.invalidate();
+}
+
+/// De onde vem a imagem à mostra (`None`: nenhuma, ou a que não tem origem válida).
+fn origem_a_mostra(estado: &EstadoDoForm) -> Option<OrigemDoAnexo> {
+    estado.visualizador.as_ref()?.imagem()?.origem.clone()
+}
+
+/// A imagem à mostra pode ser copiada: tem origem e não falhou ao abrir. A que ainda carrega
+/// também (como no web, que copia pela URL): a cópia espera o mesmo download.
+pub(crate) fn pode_copiar(estado: &EstadoDoForm) -> bool {
+    origem_a_mostra(estado).is_some_and(|origem| !matches!(&estado.carga, Carga::Falhou(k) if *k == origem.chave()))
+}
+
+/// O "Copiar imagem (Ctrl+C)" (W `copiarImagem.ts`, pelo botão, pelo menu do clique direito e pelo
+/// Ctrl+C do `useImageViewer.ts`): a imagem à mostra vai inteira, girada pelo EXIF, para a área de
+/// transferência, com o PNG, os pixels e o arquivo original ([`imagem_para_copiar`]). O arquivo
+/// vem do cache da 4.5 (o download, se ainda não está lá) ou do computador (a minha otimista); a
+/// leitura e a escrita na área ficam fora da tela. Sem aviso, como no web ("silently fail"): o
+/// registro diz se copiou, sem o conteúdo.
+pub(crate) fn copiar_a_imagem(ui: &mut Ui, estado: &EstadoDoForm) {
+    if !pode_copiar(estado) {
+        return;
+    }
+    let Some(origem) = origem_a_mostra(estado) else {
+        return;
+    };
+    let (Some(nucleo), Some(area)) = (telas::nucleo(ui), colar::area(ui)) else {
+        tracing::info!("a imagem não copiou: sem a área de transferência");
+        return;
+    };
+    let rt = nucleo.rt().clone();
+    rt.spawn(async move {
+        let caminho = match origem {
+            OrigemDoAnexo::Servidor(identificador) => match nucleo.downloads().baixar(&identificador).await {
+                Ok(caminho) => caminho,
+                Err(erro) => {
+                    tracing::info!(%erro, "a imagem não copiou: o anexo não baixou");
+                    return;
+                }
+            },
+            OrigemDoAnexo::Local(caminho) => caminho,
+        };
+        let feito = tokio::task::spawn_blocking(move || {
+            let imagem = imagem_para_copiar(&caminho)?;
+            area.copiar_imagem(&imagem)
+        })
+        .await;
+        match feito {
+            Ok(Ok(())) => tracing::info!("a imagem foi copiada"),
+            Ok(Err(erro)) => tracing::info!(%erro, "a imagem não copiou"),
+            Err(erro) => tracing::warn!(%erro, "a cópia da imagem parou"),
+        }
+    });
 }
 
 /// O meio do palco, em relação a ele (o foco do zoom pelo + e pelo −).
@@ -470,4 +531,53 @@ pub(crate) fn arrastar(estado: &mut EstadoDoForm, posicao: PointF) -> bool {
 /// O ponteiro subiu: `true` se foi um clique (sem arrasto).
 pub(crate) fn terminar_o_arrasto(estado: &mut EstadoDoForm) -> bool {
     estado.arrasto.take().is_some_and(|a| !a.moveu)
+}
+
+#[cfg(test)]
+mod testes {
+    use std::path::PathBuf;
+
+    use super::*;
+
+    /// O visualizador aberto numa imagem com a `origem`, com a `carga`.
+    fn estado(origem: Option<OrigemDoAnexo>, carga: Carga) -> EstadoDoForm {
+        let imagem = ImagemDaConversa {
+            mensagem_id: 1,
+            ordem: 1,
+            origem,
+            nome: "foto.png".into(),
+            legenda: String::new(),
+        };
+        EstadoDoForm {
+            visualizador: Some(Visualizador::novo(vec![imagem], 0)),
+            carga,
+            arrasto: None,
+        }
+    }
+
+    #[test]
+    fn so_copia_a_imagem_com_origem_que_nao_falhou() {
+        let servidor = OrigemDoAnexo::Servidor("ab".repeat(32));
+        let chave = servidor.chave();
+        assert!(pode_copiar(&estado(Some(servidor.clone()), Carga::Nenhuma)));
+        assert!(
+            pode_copiar(&estado(Some(servidor.clone()), Carga::Carregando(chave.clone()))),
+            "a que ainda carrega: a cópia espera o mesmo download"
+        );
+        assert!(
+            !pode_copiar(&estado(Some(servidor.clone()), Carga::Falhou(chave))),
+            "a que não abriu"
+        );
+        assert!(
+            pode_copiar(&estado(Some(servidor), Carga::Falhou("outra".into()))),
+            "a falha de outra imagem não conta"
+        );
+        let local = OrigemDoAnexo::Local(PathBuf::from(r"C:\fotos\nova.png"));
+        assert!(pode_copiar(&estado(Some(local), Carga::Nenhuma)), "a minha otimista");
+        assert!(
+            !pode_copiar(&estado(None, Carga::Falhou(String::new()))),
+            "sem origem válida"
+        );
+        assert!(!pode_copiar(&EstadoDoForm::default()), "nada aberto");
+    }
 }

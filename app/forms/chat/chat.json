@@ -434,6 +434,20 @@
                     "radius": 8,
                     "children": [
                       {
+                        "class": "Markdown",
+                        "name": "mdTextoAntesOutro",
+                        "text": "",
+                        "align": "top",
+                        "auto_size": true,
+                        "padding": [0, 0, 0, 0],
+                        "tab_stop": false,
+                        "selectable": true,
+                        "spans": "mention",
+                        "text_color": "texto_bolha_outro",
+                        "visible": false,
+                        "on_link": "mdTextoOutro_link"
+                      },
+                      {
                         "class": "Layout",
                         "name": "lytAudiosOutro",
                         "align": "top",
@@ -1553,6 +1567,20 @@
                         "radius": 8,
                         "visible": false,
                         "children": [
+                          {
+                            "class": "Markdown",
+                            "name": "mdTextoAntesPropria",
+                            "text": "",
+                            "align": "top",
+                            "auto_size": true,
+                            "padding": [0, 0, 0, 0],
+                            "tab_stop": false,
+                            "selectable": true,
+                            "spans": "mention",
+                            "text_color": "texto_bolha_propria",
+                            "visible": false,
+                            "on_link": "mdTextoPropria_link"
+                          },
                           {
                             "class": "Layout",
                             "name": "lytAudiosPropria",

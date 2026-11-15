@@ -7,8 +7,9 @@
 //! - um PDF de três páginas abre por cima da janela, com o nome, "1 / 3" e "100%"; o End vai à
 //!   última página, o Home volta; o zoom anda de 25% em 25%, entre 50% e 300%, e o número volta a
 //!   100%; o da roda com o Ctrl aparece na barra;
-//! - o "Abrir" entrega ao programa do sistema a cópia com o nome saneado, terminada em `.pdf` e
-//!   com a marca da internet (o `Zone.Identifier` com a zona 3, como o "Baixar"); o
+//! - o "Abrir" entrega ao programa do sistema (o `AppLink::open_app`, como os outros "Abrir") a
+//!   cópia com o nome saneado, terminada em `.pdf` e com a marca da internet (o `Zone.Identifier`
+//!   com a zona 3, como o "Baixar"); sem programa para PDF, o aviso com o texto do web; o
 //!   "Baixar" chama quem abriu; as letras não vão para o campo do chat; o Esc fecha, e o foco volta
 //!   ao campo;
 //! - o PDF estragado e o anexo que não está no cache mostram o texto do web;
@@ -23,7 +24,8 @@ use std::time::{Duration, Instant};
 use aylis::core::pages::RecordingCanvas;
 use aylis::core::platform::LinkService;
 use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, Modifiers, PointF, Ui, WheelEvent};
-use conversa::generated::{FrmPrincipal, FrmVisualizadorPdfComponents};
+use conversa::componentes::dialogos;
+use conversa::generated::{FrmConfirmacao, FrmPrincipal, FrmVisualizadorPdfComponents};
 use conversa::telas::chat::ligacao as chat;
 use conversa::telas::visualizador_pdf::ligacao as visualizador;
 use conversa_banco::Banco;
@@ -59,15 +61,31 @@ impl Cifrador for CifradorFalso {
     }
 }
 
-/// O que o app mandou o sistema abrir (pelo `AppLink`).
-type Abertos = Rc<RefCell<Vec<String>>>;
+/// O que o app mandou o sistema abrir: os arquivos (`AppLink::open_app`) e os endereços
+/// (`open_url`).
+#[derive(Clone, Default)]
+struct Abertos {
+    arquivos: Rc<RefCell<Vec<String>>>,
+    enderecos: Rc<RefCell<Vec<String>>>,
+    recusar: Rc<Cell<bool>>,
+}
 
-/// O serviço de *links* da plataforma, falso: só anota (nenhum programa abre).
-struct LinksFalsos(Abertos);
+/// O programa do sistema, falso: anota o que o app manda abrir e não abre nada; o arquivo vai pelo
+/// `open_app`, como no vídeo, no HTML e nos do Office (o endereço é recusado); com o `recusar`, a
+/// recusa do sistema (sem programa para PDF).
+struct ProgramaFalso(Abertos);
 
-impl LinkService for LinksFalsos {
+impl LinkService for ProgramaFalso {
     fn open_url(&mut self, url: &str) -> Result<(), String> {
-        self.0.borrow_mut().push(url.to_string());
+        self.0.enderecos.borrow_mut().push(url.to_string());
+        Err("o teste não abre endereços".into())
+    }
+
+    fn open_app(&mut self, app: &str) -> Result<(), String> {
+        if self.0.recusar.get() {
+            return Err(format!("o sistema não abriu {app}"));
+        }
+        self.0.arquivos.borrow_mut().push(app.to_string());
         Ok(())
     }
 }
@@ -309,8 +327,8 @@ fn um_pdf_de_tres_paginas_abre_e_navega_e_o_esc_devolve_o_campo() {
     let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
     let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
     let ui = &mut app.ui;
-    let abertos: Abertos = Rc::default();
-    ui.services_mut().links = Some(Box::new(LinksFalsos(Rc::clone(&abertos))));
+    let abertos = Abertos::default();
+    ui.services_mut().links = Some(Box::new(ProgramaFalso(abertos.clone())));
     let janela = abrir_a_janela(ui);
     let campo = abrir_o_chat(ui, &nucleo);
     assert_eq!(ui.focused(janela), Some(campo), "o foco no campo do chat");
@@ -448,11 +466,25 @@ fn um_pdf_de_tres_paginas_abre_e_navega_e_o_esc_devolve_o_campo() {
     a_barra_olha(ui);
     assert_eq!(pagina(ui, &v), 1215.0, "135% de 900 px");
 
-    // O "Abrir": a cópia com o nome, no programa do sistema. O "Baixar": quem abriu.
+    // O "Abrir": a cópia com o nome, no programa do sistema (o `open_app`, como os outros "Abrir";
+    // nenhum endereço). O "Baixar": quem abriu.
     clicar(ui, v.btnAbrirPdf.id);
-    assert_eq!(*abertos.borrow(), [copia.to_string_lossy().into_owned()]);
+    assert_eq!(*abertos.arquivos.borrow(), [copia.to_string_lossy().into_owned()]);
+    assert!(abertos.enderecos.borrow().is_empty(), "nenhum endereço");
     clicar(ui, v.btnBaixarPdf.id);
     assert_eq!(baixados.get(), 1);
+    // Sem programa para PDF (o sistema recusa): o aviso com o texto do web, e nada abre.
+    abertos.recusar.set(true);
+    clicar(ui, v.btnAbrirPdf.id);
+    assert!(esperar(ui, |ui| dialogos::aberto(ui).is_some()), "o aviso abre");
+    let aviso = dialogos::aberto(ui).expect("o aviso");
+    let d = FrmConfirmacao::components_of(ui, aviso).expect("os componentes do aviso");
+    assert_eq!(d.lblMensagem.text(ui), NAO_ABRIU);
+    assert!(ui.click(d.btnConfirmar.id));
+    assert!(esperar(ui, |ui| dialogos::aberto(ui).is_none()), "o aviso fecha");
+    assert_eq!(abertos.arquivos.borrow().len(), 1, "a recusa não abriu nada");
+    assert!(abertos.enderecos.borrow().is_empty(), "nem pelo endereço");
+    abertos.recusar.set(false);
 
     // As letras e o espaço ficam no visualizador (o campo do chat, por baixo, não as recebe).
     ui.set_focus(v.btnFecharPdf.id);

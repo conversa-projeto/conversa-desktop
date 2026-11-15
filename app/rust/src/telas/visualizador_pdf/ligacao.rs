@@ -216,10 +216,11 @@ pub(crate) fn ajustar_a_largura(ui: &mut Ui, c: FrmVisualizadorPdfComponents, zo
     atualizar_a_barra(ui, c, zoom);
 }
 
-/// O "Abrir": a cópia com o nome no programa do sistema que abre PDF (o `ShellExecute` pelo
-/// `AppLink`; o nome sempre termina em `.pdf`). Sem programa para PDF, o aviso com o texto do web.
+/// O "Abrir": a cópia com o nome no programa do sistema que abre PDF (o `AppLink::open_app`, como o
+/// "Abrir" do vídeo, do HTML e dos do Office; o nome sempre termina em `.pdf`). Sem programa para
+/// PDF, o aviso com o texto do web.
 pub(crate) fn abrir_no_sistema(ui: &mut Ui, aberto: &std::path::Path) {
-    if AppLink::open_url(ui, &aberto.to_string_lossy()).is_ok() {
+    if AppLink::open_app(ui, &aberto.to_string_lossy()).is_ok() {
         return;
     }
     // Sem o erro, que traz o caminho com o nome do anexo.

@@ -9,8 +9,11 @@
 //! - a minha otimista (`local:`) mostra o arquivo do computador, sem download;
 //! - o clique abre o visualizador com a galeria da conversa (sem as ocultas), a legenda, o zoom
 //!   pelos botões, pelas teclas (+, = e −) e pela roda (no ponto do ponteiro), o duplo clique que
-//!   volta a 100%, o arrasto com zoom, ← e → (que param nas pontas), o Ctrl+C que espera a IR-04,
-//!   as letras que não vão ao campo do chat, o Esc e o clique no fundo, que fecham.
+//!   volta a 100%, o arrasto com zoom, ← e → (que param nas pontas), as letras que não vão ao campo
+//!   do chat, o Esc e o clique no fundo, que fecham;
+//! - o "Copiar imagem (Ctrl+C)": o Ctrl+C, o botão e o menu do clique direito põem a imagem à
+//!   mostra, inteira, na área de transferência **falsa** ([`AreaFalsa`]; nenhum teste escreve na
+//!   do Windows); a quebrada não copia.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -19,17 +22,20 @@ use std::time::{Duration, Instant};
 use aylis::controls::{ImageView, ScrollAlign, VirtualList};
 use aylis::core::{ComponentId, Key, KeyEvent, Modifiers, PointF, PointerButton, PointerEvent, RectF, Ui, WheelEvent};
 use conversa::generated::{FrmChatComponents, FrmVisualizadorComponents, Icon, Label, Layout, Markdown, Panel};
+use conversa::telas::chat::colar;
 use conversa::telas::chat::ligacao as chat;
 use conversa::telas::chat::midia::tamanho_na_bolha;
 use conversa::telas::visualizador::ligacao as visualizador;
 use conversa_banco::Banco;
 use conversa_dados::{AnexoLocal, COTA_PADRAO, CacheDeAnexos, ConfigDoEnvio, ConfigDoNucleo, Nucleo, resumir};
+use conversa_modelo::sistema::ImagemParaCopiar;
 use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
 use conversa_rede::tempo_real::AbrirSocket;
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
 use conversa_testes::{
-    AnexosFalsos, DownloadsFalsos, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures, sincronizacao_vazia,
+    AnexosFalsos, AreaFalsa, DownloadsFalsos, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures,
+    sincronizacao_vazia,
 };
 
 const PRAZO: Duration = Duration::from_secs(10);
@@ -417,6 +423,63 @@ fn nada() -> Modifiers {
     Modifiers::default()
 }
 
+/// O Ctrl (com o Shift, se `shift`).
+fn ctrl(shift: bool) -> Modifiers {
+    Modifiers {
+        ctrl: true,
+        shift,
+        ..Modifiers::default()
+    }
+}
+
+/// O clique direito em `ponto` (abre o menu do controle embaixo dele).
+fn clique_direito(ui: &mut Ui, janela: ComponentId, ponto: PointF) {
+    let botao = PointerEvent {
+        position: ponto,
+        button: PointerButton::Secondary,
+        click_count: 1,
+        ..PointerEvent::default()
+    };
+    ui.pointer_down(janela, botao);
+    ui.pointer_up(janela, botao);
+    ui.process_posted();
+    ui.update_layout();
+}
+
+/// Espera a `n`-ésima imagem copiada na área falsa e a devolve.
+fn copiada(ui: &mut Ui, area: &AreaFalsa, n: usize) -> ImagemParaCopiar {
+    assert!(
+        esperar(ui, |_| area.copiadas().len() >= n),
+        "a cópia {n} (há {})",
+        area.copiadas().len()
+    );
+    area.copiadas().swap_remove(n - 1)
+}
+
+/// O pixel (`x`, `y`) da imagem copiada, em RGBA.
+fn pixel(imagem: &ImagemParaCopiar, x: u32, y: u32) -> [u8; 4] {
+    let i = ((y * imagem.imagem.largura + x) * 4) as usize;
+    imagem.imagem.rgba[i..i + 4].try_into().expect("4 bytes")
+}
+
+/// O PNG da cópia tem os mesmos pixels.
+fn png_confere(imagem: &ImagemParaCopiar) -> bool {
+    let png = image::load_from_memory_with_format(&imagem.png, image::ImageFormat::Png)
+        .expect("o PNG da cópia")
+        .to_rgba8();
+    png.dimensions() == (imagem.imagem.largura, imagem.imagem.altura) && *png.as_raw() == imagem.imagem.rgba
+}
+
+/// Deixa a fila e as tarefas andarem um pouco (para conferir que nada mais chegou).
+fn assentar(ui: &mut Ui) {
+    let inicio = Instant::now();
+    while inicio.elapsed() < Duration::from_millis(300) {
+        ui.process_posted();
+        ui.update_layout();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
 /// O visualizador aberto, com a imagem à mostra carregada (a imagem cheia, não a miniatura).
 fn aberto(ui: &mut Ui) -> FrmVisualizadorComponents {
     assert!(
@@ -542,7 +605,7 @@ fn a_minha_otimista_mostra_o_arquivo_do_computador_sem_download() {
     let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
     let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
     let ui = &mut app.ui;
-    let (_, c) = abrir_o_chat(ui, &nucleo);
+    let (janela, c) = abrir_o_chat(ui, &nucleo);
 
     // A imagem sai do computador (o `PUT /anexo` fica parado: a otimista fica).
     let (caminho, identificador) = arquivo(pasta.path(), "nova.bmp", &paisagem(320, 200));
@@ -564,6 +627,23 @@ fn a_minha_otimista_mostra_o_arquivo_do_computador_sem_download() {
         "no tamanho do arquivo: {bolha:?}"
     );
     assert_eq!(servidor.pedidos_de(&identificador), 0, "nada de download da otimista");
+
+    // O "Copiar imagem" da otimista copia o arquivo do computador, também sem download.
+    let area = Arc::new(AreaFalsa::default());
+    colar::usar_a_area(ui, area.clone());
+    assert!(ui.click(parte(ui, &c, i, c.pnlImagemPropria.id).expect("a bolha de imagem")));
+    let v = aberto(ui);
+    assert!(v.btnCopiar.enabled(ui));
+    tecla(ui, janela, Key::Char('c'), ctrl(false));
+    let copiada = copiada(ui, &area, 1);
+    assert_eq!((copiada.imagem.largura, copiada.imagem.altura), (320, 200));
+    assert_eq!(
+        copiada.original,
+        std::fs::read(&caminho).expect("o arquivo"),
+        "o arquivo como está"
+    );
+    assert!(png_confere(&copiada));
+    assert_eq!(servidor.pedidos_de(&identificador), 0, "nada de download para copiar");
 }
 
 #[test]
@@ -721,17 +801,9 @@ fn o_visualizador_abre_na_imagem_com_a_galeria_sem_as_ocultas_e_as_teclas_e_o_mo
         "o clique na miniatura"
     );
 
-    // O Ctrl+C espera a IR-04 (nada acontece, e o visualizador fica); as letras não vão para o
-    // campo do chat, por baixo.
-    tecla(
-        ui,
-        janela,
-        Key::Char('c'),
-        Modifiers {
-            ctrl: true,
-            ..Modifiers::default()
-        },
-    );
+    // O Ctrl+C (sem a área, aqui: o copiar tem o teste dele) não fecha o visualizador nem vai ao
+    // "Copiar" do campo; as letras não vão para o campo do chat, por baixo.
+    tecla(ui, janela, Key::Char('c'), ctrl(false));
     assert!(visualizador::aberto(ui).is_some());
     tecla(ui, janela, Key::Char('a'), nada());
     ui.text_input(janela, "a");
@@ -755,6 +827,102 @@ fn o_visualizador_abre_na_imagem_com_a_galeria_sem_as_ocultas_e_as_teclas_e_o_mo
         esperar(ui, |ui| visualizador::aberto(ui).is_none()),
         "o clique no fundo fecha"
     );
+}
+
+#[test]
+fn copiar_imagem_pelo_ctrl_c_pelo_botao_e_pelo_menu_poe_a_imagem_inteira_na_area() {
+    let rt = runtime();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let servidor = rt.block_on(Servidor::subir(pasta.path()));
+    let socket = SocketFalso::novo();
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    // A área falsa: nada vai para a área de transferência do Windows.
+    let area = Arc::new(AreaFalsa::default());
+    colar::usar_a_area(ui, area.clone());
+    let (janela, c) = abrir_o_chat(ui, &nucleo);
+    let bolha = bolha_da_paisagem(ui, &c);
+    assert!(ui.click(bolha));
+    let v = aberto(ui);
+    assert!(v.btnCopiar.enabled(ui), "a imagem que abriu pode ser copiada");
+    assert_eq!(v.btnCopiar.hint(ui), "Copiar imagem (Ctrl+C)");
+
+    // O Ctrl+C: a paisagem inteira (400 × 300, não a do palco nem a miniatura), de cima para
+    // baixo, com o PNG dos mesmos pixels e o BMP como veio (o HTML do web leva o original).
+    tecla(ui, janela, Key::Char('c'), ctrl(false));
+    let primeira = copiada(ui, &area, 1);
+    assert_eq!((primeira.imagem.largura, primeira.imagem.altura), (400, 300));
+    assert_eq!(primeira.mime, "image/bmp");
+    assert_eq!(primeira.original, paisagem(400, 300));
+    assert_eq!(pixel(&primeira, 0, 0), [120, 170, 240, 255], "o céu em cima");
+    assert_eq!(pixel(&primeira, 0, 299), [20, 90, 150, 255], "o mar embaixo");
+    assert!(png_confere(&primeira));
+    assert_eq!(
+        servidor.downloads.entregues(&servidor.imagens.paisagem),
+        1,
+        "a cópia sai do cache"
+    );
+    assert!(visualizador::aberto(ui).is_some(), "copiar não fecha");
+    assert_eq!(c.memMensagem.text(ui), "", "nem vai ao campo");
+    // O Ctrl+Shift+C não é o copiar (o `key === 'c'` do web).
+    tecla(ui, janela, Key::Char('C'), ctrl(true));
+
+    // O botão dos controles.
+    assert!(ui.click(v.btnCopiar.id));
+    assert_eq!(copiada(ui, &area, 2), primeira);
+
+    // O menu do clique direito no palco (no fundo também: o clique direito não fecha).
+    let palco = lugar(ui, v.lytPalco.id);
+    clique_direito(ui, janela, PointF::new(palco.x + 8.0, palco.y + 8.0));
+    assert!(visualizador::aberto(ui).is_some(), "o clique direito não fecha");
+    assert!(v.mniCopiarImagem.enabled(ui), "o item habilitado");
+    assert_eq!(v.mniCopiarImagem.text(ui), "Copiar imagem");
+    tecla(ui, janela, Key::Down, nada());
+    tecla(ui, janela, Key::Enter, nada());
+    assert_eq!(copiada(ui, &area, 3), primeira);
+    assert!(visualizador::aberto(ui).is_some());
+    // O menu fechado devolve o foco ao palco (o contorno da IR-66): as teclas continuam.
+    assert_eq!(ui.focused(janela), Some(v.lytPalco.id), "o foco de volta ao palco");
+
+    // O retrato (→): o Ctrl+C copia a imagem à mostra.
+    tecla(ui, janela, Key::Right, nada());
+    assert!(esperar(ui, |ui| atual_na_galeria(ui, &v) == Some(1)), "o retrato");
+    tecla(ui, janela, Key::Char('c'), ctrl(false));
+    let retrato_copiado = copiada(ui, &area, 4);
+    assert_eq!(
+        (retrato_copiado.imagem.largura, retrato_copiado.imagem.altura),
+        (300, 400)
+    );
+    assert_eq!(retrato_copiado.original, retrato(300, 400));
+    // A área presa por outro programa: nada copiado, sem aviso (como o web), e o visualizador fica.
+    area.recusar_copias(Some("a área de transferência está com outro programa"));
+    tecla(ui, janela, Key::Char('c'), ctrl(false));
+    assentar(ui);
+    area.recusar_copias(None);
+    assert!(visualizador::aberto(ui).is_some());
+
+    // A quebrada (o identificador inválido): o botão e o item desabilitados, e o Ctrl+C não copia.
+    tecla(ui, janela, Key::Right, nada());
+    assert!(esperar(ui, |ui| atual_na_galeria(ui, &v) == Some(2)), "a quebrada");
+    assert!(
+        esperar(ui, |ui| v.lblCarregando.text(ui)
+            == "Não foi possível carregar a imagem"),
+        "a quebrada não abre"
+    );
+    assert!(!v.btnCopiar.enabled(ui), "a quebrada não copia");
+    tecla(ui, janela, Key::Char('c'), ctrl(false));
+    clique_direito(ui, janela, PointF::new(palco.x + 8.0, palco.y + 8.0));
+    assert!(!v.mniCopiarImagem.enabled(ui), "nem pelo menu");
+    tecla(ui, janela, Key::Escape, nada());
+    assentar(ui);
+    assert_eq!(
+        area.copiadas().len(),
+        4,
+        "o Ctrl+Shift+C, a área presa e a quebrada não copiaram"
+    );
+    assert!(visualizador::aberto(ui).is_some(), "o Esc fechou só o menu");
+    assert_eq!(ui.focused(janela), Some(v.lytPalco.id), "e o foco voltou ao palco");
 }
 
 #[test]
@@ -821,6 +989,11 @@ fn fotos_das_imagens() {
     assert!(h.ui.click(bolha));
     let v = aberto(&mut h.ui);
     fotografar(&mut h, "visualizador.png");
+    // O menu do clique direito, em cima da imagem (o "Copiar imagem" com o atalho).
+    let foto = lugar(&h.ui, v.imgFoto.id);
+    clique_direito(&mut h.ui, janela, PointF::new(foto.x + 40.0, foto.y + 40.0));
+    fotografar(&mut h, "visualizador-menu-copiar.png");
+    tecla(&mut h.ui, janela, Key::Escape, nada());
     tecla(&mut h.ui, janela, Key::Right, nada());
     assert!(esperar(&mut h.ui, |ui| atual_na_galeria(ui, &v) == Some(1)
         && (lugar(ui, v.imgFoto.id).height - 400.0).abs() < 1.0));
