@@ -844,8 +844,8 @@
 - [ ] **Teste:** enviar [texto, imagem, texto, figurinha] e conferir a mesma ordem no web ⛔ só com o campo completo
 
 ### 4.18 PDF (FC-411, ANX-06)
-- [ ] `DocViewer` do Iron com o PDF do cache, com "Abrir" (programa do sistema), "Baixar" e Esc; erros com os textos do web (doc 04 §3.3; K `feature/chat` `VisualizadorPdf.kt`; W `components/VisualizadorPdf.vue`)
-- [ ] **Teste:** um PDF de várias páginas abre e navega
+- [x] `DocViewer` do Iron com o PDF do cache, com "Abrir" (programa do sistema), "Baixar" e Esc; erros com os textos do web (doc 04 §3.3; K `feature/chat` `VisualizadorPdf.kt`; W `components/VisualizadorPdf.vue`) ✔ 65a9838 (o `frmVisualizadorPdf` por cima da janela inteira, com a entrada `telas::visualizador_pdf::ligacao::abrir` para a bolha do arquivo; a cópia do anexo com o nome em `cache\abertos\<identificador>`, sempre `.pdf`, que sai com o anexo e no fim da sessão; "X / Y" e o zoom do web, de 50% a 300%, com 100% = a página na largura até 900 px; o "Baixar" de quem abre, à espera da 4.10; "Abrir no programa do sistema"; "Carregando PDF..." e "Não foi possível abrir o PDF. Tente baixar o arquivo."; a *feature* `docview`, 42 pacotes, `cargo deny` ok; registro `2026-11-15-09`)
+- [x] **Teste:** um PDF de várias páginas abre e navega ✔ 65a9838 (`app/rust/tests/visualizador_pdf.rs`, 3 sem janela e a foto `visualizador-pdf.png`: três páginas, End/Home/PageDown, o zoom e a roda com o Ctrl, o "Abrir" e o "Baixar", o Esc que devolve o foco ao campo, o PDF estragado e o fim da sessão; 2 de unidade no cache; 19 de 19 provocações pegas)
 
 ### 4.19 Duração e onda do áudio (FC-421, ANX-10, ANX-11)
 - [ ] Mandar `duracao` e `intensidade` no `PUT /anexo` da gravação (K `core/data` `MedidorAudio.kt`)
