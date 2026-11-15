@@ -9,3 +9,10 @@ license.workspace = true
 publish = false
 
 [dependencies]
+# O motor de áudio do Aylis (o `AudioPlayer` e o `AudioSource`: a saída do `MediaPlayer`, TODO 4.8),
+# pela junção do app até a worktree aylis-conversa. Sem o `http`: os áudios tocam do cache.
+aylis-media = { path = "../../app/.aylis/sdk/crates/aylis-media", default-features = false }
+# A `FonteOpus` (o contorno da IR-07, protótipo P4): o WebM e o Ogg do symphonia e o Opus.
+symphonia.workspace = true
+unsafe-libopus.workspace = true
+tracing.workspace = true

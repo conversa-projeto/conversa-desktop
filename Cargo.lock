@@ -1215,6 +1215,7 @@ dependencies = [
  "aylis-build",
  "conversa-banco",
  "conversa-dados",
+ "conversa-midia",
  "conversa-modelo",
  "conversa-rede",
  "conversa-registro",
@@ -1271,6 +1272,12 @@ dependencies = [
 [[package]]
 name = "conversa-midia"
 version = "0.1.0"
+dependencies = [
+ "aylis-media",
+ "symphonia",
+ "tracing",
+ "unsafe-libopus",
+]
 
 [[package]]
 name = "conversa-modelo"

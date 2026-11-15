@@ -39,6 +39,16 @@ pub struct FrmChat {
     pub lytVaoRemetente: Layout,
     pub lblRemetente: Label,
     pub pnlBolhaOutro: Panel,
+    pub lytAudiosOutro: Layout,
+    pub lytAudioOutro: Layout,
+    pub lblNomeAudioOutro: Label,
+    pub lytTocadorOutro: Layout,
+    pub btnTocarOutro: Button,
+    pub actBaixandoAudioOutro: ActivityIndicator,
+    pub wavAudioOutro: Waveform,
+    pub lytTempoAudioOutro: Layout,
+    pub lblHoraAudioOutro: Label,
+    pub lblTempoAudioOutro: Label,
     pub mdTextoOutro: Markdown,
     pub lblHoraOutro: Label,
     pub pnlEmojiOutro: Panel,
@@ -99,6 +109,16 @@ pub struct FrmChat {
     pub btnResponderPostagem: Button,
     pub lytLinhaPropria: Layout,
     pub pnlBolhaPropria: Panel,
+    pub lytAudiosPropria: Layout,
+    pub lytAudioPropria: Layout,
+    pub lblNomeAudioPropria: Label,
+    pub lytTocadorPropria: Layout,
+    pub btnTocarPropria: Button,
+    pub actBaixandoAudioPropria: ActivityIndicator,
+    pub wavAudioPropria: Waveform,
+    pub lytTempoAudioPropria: Layout,
+    pub lblHoraAudioPropria: Label,
+    pub lblTempoAudioPropria: Label,
     pub mdTextoPropria: Markdown,
     pub lblHoraPropria: Label,
     pub pnlEmojiPropria: Panel,
@@ -189,6 +209,7 @@ pub struct FrmChat {
     pub rctDigitandoInicio: Rectangle,
     pub rctDigitandoFim: Rectangle,
     pub rctDigitandoMeio: Rectangle,
+    pub tmrAudio: Timer,
     pub data: super::chat_chat::Data,
 }
 
@@ -232,6 +253,16 @@ pub struct FrmChatComponents {
     pub lytVaoRemetente: Layout,
     pub lblRemetente: Label,
     pub pnlBolhaOutro: Panel,
+    pub lytAudiosOutro: Layout,
+    pub lytAudioOutro: Layout,
+    pub lblNomeAudioOutro: Label,
+    pub lytTocadorOutro: Layout,
+    pub btnTocarOutro: Button,
+    pub actBaixandoAudioOutro: ActivityIndicator,
+    pub wavAudioOutro: Waveform,
+    pub lytTempoAudioOutro: Layout,
+    pub lblHoraAudioOutro: Label,
+    pub lblTempoAudioOutro: Label,
     pub mdTextoOutro: Markdown,
     pub lblHoraOutro: Label,
     pub pnlEmojiOutro: Panel,
@@ -292,6 +323,16 @@ pub struct FrmChatComponents {
     pub btnResponderPostagem: Button,
     pub lytLinhaPropria: Layout,
     pub pnlBolhaPropria: Panel,
+    pub lytAudiosPropria: Layout,
+    pub lytAudioPropria: Layout,
+    pub lblNomeAudioPropria: Label,
+    pub lytTocadorPropria: Layout,
+    pub btnTocarPropria: Button,
+    pub actBaixandoAudioPropria: ActivityIndicator,
+    pub wavAudioPropria: Waveform,
+    pub lytTempoAudioPropria: Layout,
+    pub lblHoraAudioPropria: Label,
+    pub lblTempoAudioPropria: Label,
     pub mdTextoPropria: Markdown,
     pub lblHoraPropria: Label,
     pub pnlEmojiPropria: Panel,
@@ -382,6 +423,7 @@ pub struct FrmChatComponents {
     pub rctDigitandoInicio: Rectangle,
     pub rctDigitandoFim: Rectangle,
     pub rctDigitandoMeio: Rectangle,
+    pub tmrAudio: Timer,
 }
 
 impl std::ops::Deref for FrmChat {
@@ -433,6 +475,16 @@ impl FrmChat {
             lytVaoRemetente: Layout { id: handles::resolve(ui, root, "lytVaoRemetente", "Layout", &mut problems) },
             lblRemetente: Label { id: handles::resolve(ui, root, "lblRemetente", "Label", &mut problems) },
             pnlBolhaOutro: Panel { id: handles::resolve(ui, root, "pnlBolhaOutro", "Panel", &mut problems) },
+            lytAudiosOutro: Layout { id: handles::resolve(ui, root, "lytAudiosOutro", "Layout", &mut problems) },
+            lytAudioOutro: Layout { id: handles::resolve(ui, root, "lytAudioOutro", "Layout", &mut problems) },
+            lblNomeAudioOutro: Label { id: handles::resolve(ui, root, "lblNomeAudioOutro", "Label", &mut problems) },
+            lytTocadorOutro: Layout { id: handles::resolve(ui, root, "lytTocadorOutro", "Layout", &mut problems) },
+            btnTocarOutro: Button { id: handles::resolve(ui, root, "btnTocarOutro", "Button", &mut problems) },
+            actBaixandoAudioOutro: ActivityIndicator { id: handles::resolve(ui, root, "actBaixandoAudioOutro", "ActivityIndicator", &mut problems) },
+            wavAudioOutro: Waveform { id: handles::resolve(ui, root, "wavAudioOutro", "Waveform", &mut problems) },
+            lytTempoAudioOutro: Layout { id: handles::resolve(ui, root, "lytTempoAudioOutro", "Layout", &mut problems) },
+            lblHoraAudioOutro: Label { id: handles::resolve(ui, root, "lblHoraAudioOutro", "Label", &mut problems) },
+            lblTempoAudioOutro: Label { id: handles::resolve(ui, root, "lblTempoAudioOutro", "Label", &mut problems) },
             mdTextoOutro: Markdown { id: handles::resolve(ui, root, "mdTextoOutro", "Markdown", &mut problems) },
             lblHoraOutro: Label { id: handles::resolve(ui, root, "lblHoraOutro", "Label", &mut problems) },
             pnlEmojiOutro: Panel { id: handles::resolve(ui, root, "pnlEmojiOutro", "Panel", &mut problems) },
@@ -493,6 +545,16 @@ impl FrmChat {
             btnResponderPostagem: Button { id: handles::resolve(ui, root, "btnResponderPostagem", "Button", &mut problems) },
             lytLinhaPropria: Layout { id: handles::resolve(ui, root, "lytLinhaPropria", "Layout", &mut problems) },
             pnlBolhaPropria: Panel { id: handles::resolve(ui, root, "pnlBolhaPropria", "Panel", &mut problems) },
+            lytAudiosPropria: Layout { id: handles::resolve(ui, root, "lytAudiosPropria", "Layout", &mut problems) },
+            lytAudioPropria: Layout { id: handles::resolve(ui, root, "lytAudioPropria", "Layout", &mut problems) },
+            lblNomeAudioPropria: Label { id: handles::resolve(ui, root, "lblNomeAudioPropria", "Label", &mut problems) },
+            lytTocadorPropria: Layout { id: handles::resolve(ui, root, "lytTocadorPropria", "Layout", &mut problems) },
+            btnTocarPropria: Button { id: handles::resolve(ui, root, "btnTocarPropria", "Button", &mut problems) },
+            actBaixandoAudioPropria: ActivityIndicator { id: handles::resolve(ui, root, "actBaixandoAudioPropria", "ActivityIndicator", &mut problems) },
+            wavAudioPropria: Waveform { id: handles::resolve(ui, root, "wavAudioPropria", "Waveform", &mut problems) },
+            lytTempoAudioPropria: Layout { id: handles::resolve(ui, root, "lytTempoAudioPropria", "Layout", &mut problems) },
+            lblHoraAudioPropria: Label { id: handles::resolve(ui, root, "lblHoraAudioPropria", "Label", &mut problems) },
+            lblTempoAudioPropria: Label { id: handles::resolve(ui, root, "lblTempoAudioPropria", "Label", &mut problems) },
             mdTextoPropria: Markdown { id: handles::resolve(ui, root, "mdTextoPropria", "Markdown", &mut problems) },
             lblHoraPropria: Label { id: handles::resolve(ui, root, "lblHoraPropria", "Label", &mut problems) },
             pnlEmojiPropria: Panel { id: handles::resolve(ui, root, "pnlEmojiPropria", "Panel", &mut problems) },
@@ -583,6 +645,7 @@ impl FrmChat {
             rctDigitandoInicio: Rectangle { id: handles::resolve(ui, root, "rctDigitandoInicio", "Rectangle", &mut problems) },
             rctDigitandoFim: Rectangle { id: handles::resolve(ui, root, "rctDigitandoFim", "Rectangle", &mut problems) },
             rctDigitandoMeio: Rectangle { id: handles::resolve(ui, root, "rctDigitandoMeio", "Rectangle", &mut problems) },
+            tmrAudio: Timer { id: handles::resolve(ui, root, "tmrAudio", "Timer", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -625,6 +688,16 @@ impl FrmChat {
             lytVaoRemetente: instance.lytVaoRemetente,
             lblRemetente: instance.lblRemetente,
             pnlBolhaOutro: instance.pnlBolhaOutro,
+            lytAudiosOutro: instance.lytAudiosOutro,
+            lytAudioOutro: instance.lytAudioOutro,
+            lblNomeAudioOutro: instance.lblNomeAudioOutro,
+            lytTocadorOutro: instance.lytTocadorOutro,
+            btnTocarOutro: instance.btnTocarOutro,
+            actBaixandoAudioOutro: instance.actBaixandoAudioOutro,
+            wavAudioOutro: instance.wavAudioOutro,
+            lytTempoAudioOutro: instance.lytTempoAudioOutro,
+            lblHoraAudioOutro: instance.lblHoraAudioOutro,
+            lblTempoAudioOutro: instance.lblTempoAudioOutro,
             mdTextoOutro: instance.mdTextoOutro,
             lblHoraOutro: instance.lblHoraOutro,
             pnlEmojiOutro: instance.pnlEmojiOutro,
@@ -685,6 +758,16 @@ impl FrmChat {
             btnResponderPostagem: instance.btnResponderPostagem,
             lytLinhaPropria: instance.lytLinhaPropria,
             pnlBolhaPropria: instance.pnlBolhaPropria,
+            lytAudiosPropria: instance.lytAudiosPropria,
+            lytAudioPropria: instance.lytAudioPropria,
+            lblNomeAudioPropria: instance.lblNomeAudioPropria,
+            lytTocadorPropria: instance.lytTocadorPropria,
+            btnTocarPropria: instance.btnTocarPropria,
+            actBaixandoAudioPropria: instance.actBaixandoAudioPropria,
+            wavAudioPropria: instance.wavAudioPropria,
+            lytTempoAudioPropria: instance.lytTempoAudioPropria,
+            lblHoraAudioPropria: instance.lblHoraAudioPropria,
+            lblTempoAudioPropria: instance.lblTempoAudioPropria,
             mdTextoPropria: instance.mdTextoPropria,
             lblHoraPropria: instance.lblHoraPropria,
             pnlEmojiPropria: instance.pnlEmojiPropria,
@@ -775,6 +858,7 @@ impl FrmChat {
             rctDigitandoInicio: instance.rctDigitandoInicio,
             rctDigitandoFim: instance.rctDigitandoFim,
             rctDigitandoMeio: instance.rctDigitandoMeio,
+            tmrAudio: instance.tmrAudio,
         }));
         Ok(Box::new(instance))
     }
@@ -829,6 +913,8 @@ impl FrmChat {
         match name {
             "actGravando" => Some(self.actGravando),
             "actDigitando" => Some(self.actDigitando),
+            "actBaixandoAudioOutro" => Some(self.actBaixandoAudioOutro),
+            "actBaixandoAudioPropria" => Some(self.actBaixandoAudioPropria),
             "actAnteriores" => Some(self.actAnteriores),
             "actChipGravando" => Some(self.actChipGravando),
             "actChipDigitando" => Some(self.actChipDigitando),
@@ -876,10 +962,12 @@ impl FrmChat {
             "btnParticipantes" => Some(self.btnParticipantes),
             "btnChamadaVideo" => Some(self.btnChamadaVideo),
             "btnChamadaVoz" => Some(self.btnChamadaVoz),
+            "btnTocarOutro" => Some(self.btnTocarOutro),
             "btnVerTodasPostagem" => Some(self.btnVerTodasPostagem),
             "btnReenviarResposta" => Some(self.btnReenviarResposta),
             "btnApagarResposta" => Some(self.btnApagarResposta),
             "btnResponderPostagem" => Some(self.btnResponderPostagem),
+            "btnTocarPropria" => Some(self.btnTocarPropria),
             "btnApagarPropria" => Some(self.btnApagarPropria),
             "btnReenviarPropria" => Some(self.btnReenviarPropria),
             "btnAnteriores" => Some(self.btnAnteriores),
@@ -973,6 +1061,9 @@ impl FrmChat {
             "lblDia" => Some(self.lblDia),
             "lblUltimas" => Some(self.lblUltimas),
             "lblRemetente" => Some(self.lblRemetente),
+            "lblNomeAudioOutro" => Some(self.lblNomeAudioOutro),
+            "lblHoraAudioOutro" => Some(self.lblHoraAudioOutro),
+            "lblTempoAudioOutro" => Some(self.lblTempoAudioOutro),
             "lblHoraOutro" => Some(self.lblHoraOutro),
             "lblEmojiOutro" => Some(self.lblEmojiOutro),
             "lblHoraEmojiOutro" => Some(self.lblHoraEmojiOutro),
@@ -993,6 +1084,9 @@ impl FrmChat {
             "lblHoraResposta" => Some(self.lblHoraResposta),
             "lblApagadaResposta" => Some(self.lblApagadaResposta),
             "lblNaoEnviadaResposta" => Some(self.lblNaoEnviadaResposta),
+            "lblNomeAudioPropria" => Some(self.lblNomeAudioPropria),
+            "lblHoraAudioPropria" => Some(self.lblHoraAudioPropria),
+            "lblTempoAudioPropria" => Some(self.lblTempoAudioPropria),
             "lblHoraPropria" => Some(self.lblHoraPropria),
             "lblEmojiPropria" => Some(self.lblEmojiPropria),
             "lblHoraEmojiPropria" => Some(self.lblHoraEmojiPropria),
@@ -1031,6 +1125,10 @@ impl FrmChat {
             "lytDia" => Some(self.lytDia),
             "lytUltimas" => Some(self.lytUltimas),
             "lytVaoRemetente" => Some(self.lytVaoRemetente),
+            "lytAudiosOutro" => Some(self.lytAudiosOutro),
+            "lytAudioOutro" => Some(self.lytAudioOutro),
+            "lytTocadorOutro" => Some(self.lytTocadorOutro),
+            "lytTempoAudioOutro" => Some(self.lytTempoAudioOutro),
             "lytOcultaOutro" => Some(self.lytOcultaOutro),
             "lytCabecalhoChamadaOutro" => Some(self.lytCabecalhoChamadaOutro),
             "lytTextosChamadaOutro" => Some(self.lytTextosChamadaOutro),
@@ -1044,6 +1142,10 @@ impl FrmChat {
             "lytFalhaResposta" => Some(self.lytFalhaResposta),
             "lytAvatarResposta" => Some(self.lytAvatarResposta),
             "lytLinhaPropria" => Some(self.lytLinhaPropria),
+            "lytAudiosPropria" => Some(self.lytAudiosPropria),
+            "lytAudioPropria" => Some(self.lytAudioPropria),
+            "lytTocadorPropria" => Some(self.lytTocadorPropria),
+            "lytTempoAudioPropria" => Some(self.lytTempoAudioPropria),
             "lytOcultaPropria" => Some(self.lytOcultaPropria),
             "lytCabecalhoChamadaPropria" => Some(self.lytCabecalhoChamadaPropria),
             "lytTextosChamadaPropria" => Some(self.lytTextosChamadaPropria),
@@ -1199,6 +1301,19 @@ impl FrmChat {
         self.find_rectangle(ui.name(sender)?)
     }
 
+    /// O Timer deste form com o nome (`None` se não há um Timer com ele).
+    pub fn find_timer(&self, name: &str) -> Option<Timer> {
+        match name {
+            "tmrAudio" => Some(self.tmrAudio),
+            _ => None,
+        }
+    }
+
+    /// O Timer que disparou o evento (`None` se o `sender` não é um Timer deste form).
+    pub fn sender_as_timer(&self, ui: &Ui, sender: ComponentId) -> Option<Timer> {
+        self.find_timer(ui.name(sender)?)
+    }
+
     /// O VirtualList deste form com o nome (`None` se não há um VirtualList com ele).
     pub fn find_virtual_list(&self, name: &str) -> Option<VirtualList> {
         match name {
@@ -1211,5 +1326,19 @@ impl FrmChat {
     /// O VirtualList que disparou o evento (`None` se o `sender` não é um VirtualList deste form).
     pub fn sender_as_virtual_list(&self, ui: &Ui, sender: ComponentId) -> Option<VirtualList> {
         self.find_virtual_list(ui.name(sender)?)
+    }
+
+    /// O Waveform deste form com o nome (`None` se não há um Waveform com ele).
+    pub fn find_waveform(&self, name: &str) -> Option<Waveform> {
+        match name {
+            "wavAudioOutro" => Some(self.wavAudioOutro),
+            "wavAudioPropria" => Some(self.wavAudioPropria),
+            _ => None,
+        }
+    }
+
+    /// O Waveform que disparou o evento (`None` se o `sender` não é um Waveform deste form).
+    pub fn sender_as_waveform(&self, ui: &Ui, sender: ComponentId) -> Option<Waveform> {
+        self.find_waveform(ui.name(sender)?)
     }
 }

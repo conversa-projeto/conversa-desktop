@@ -409,6 +409,110 @@
                     "radius": 8,
                     "children": [
                       {
+                        "class": "Layout",
+                        "name": "lytAudiosOutro",
+                        "align": "top",
+                        "auto_size": true,
+                        "visible": false,
+                        "children": [
+                          {
+                            "class": "Layout",
+                            "name": "lytAudioOutro",
+                            "width": 260,
+                            "align": "top",
+                            "self_align": "start",
+                            "auto_size": true,
+                            "visible": false,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblNomeAudioOutro",
+                                "text": "",
+                                "height": 14,
+                                "align": "top",
+                                "margins": [40, 0, 0, 0],
+                                "font_size": 11,
+                                "trimming": "character",
+                                "text_color": "hora_bolha",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Layout",
+                                "name": "lytTocadorOutro",
+                                "height": 36,
+                                "align": "top",
+                                "children": [
+                                  {
+                                    "class": "Button",
+                                    "name": "btnTocarOutro",
+                                    "text": "",
+                                    "icon": "play",
+                                    "icon_size": 20,
+                                    "hint": "Ouvir",
+                                    "width": 36,
+                                    "height": 36,
+                                    "align": "left",
+                                    "style": "tocar_audio"
+                                  },
+                                  {
+                                    "class": "ActivityIndicator",
+                                    "name": "actBaixandoAudioOutro",
+                                    "kind": "ring",
+                                    "width": 36,
+                                    "align": "left",
+                                    "padding": [9, 9, 9, 9],
+                                    "accent_color": "primaria",
+                                    "active": false,
+                                    "visible": false,
+                                    "hit_test": false
+                                  },
+                                  {
+                                    "class": "Waveform",
+                                    "name": "wavAudioOutro",
+                                    "align": "client",
+                                    "margins": [4, 4, 4, 4],
+                                    "seek_bar": true,
+                                    "paused": true
+                                  }
+                                ]
+                              },
+                              {
+                                "class": "Layout",
+                                "name": "lytTempoAudioOutro",
+                                "height": 14,
+                                "align": "top",
+                                "margins": [28, 0, 0, 0],
+                                "hit_test": false,
+                                "children": [
+                                  {
+                                    "class": "Label",
+                                    "name": "lblHoraAudioOutro",
+                                    "text": "",
+                                    "width": 40,
+                                    "align": "right",
+                                    "h_align": "trailing",
+                                    "v_align": "trailing",
+                                    "font_size": 11,
+                                    "text_color": "hora_bolha",
+                                    "hit_test": false
+                                  },
+                                  {
+                                    "class": "Label",
+                                    "name": "lblTempoAudioOutro",
+                                    "text": "",
+                                    "align": "client",
+                                    "v_align": "trailing",
+                                    "font_size": 11,
+                                    "text_color": "hora_bolha",
+                                    "hit_test": false
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
                         "class": "Markdown",
                         "name": "mdTextoOutro",
                         "text": "",
@@ -1111,6 +1215,110 @@
                         "radius": 8,
                         "visible": false,
                         "children": [
+                          {
+                            "class": "Layout",
+                            "name": "lytAudiosPropria",
+                            "align": "top",
+                            "auto_size": true,
+                            "visible": false,
+                            "children": [
+                              {
+                                "class": "Layout",
+                                "name": "lytAudioPropria",
+                                "width": 260,
+                                "align": "top",
+                                "self_align": "start",
+                                "auto_size": true,
+                                "visible": false,
+                                "children": [
+                                  {
+                                    "class": "Label",
+                                    "name": "lblNomeAudioPropria",
+                                    "text": "",
+                                    "height": 14,
+                                    "align": "top",
+                                    "margins": [40, 0, 0, 0],
+                                    "font_size": 11,
+                                    "trimming": "character",
+                                    "text_color": "hora_bolha",
+                                    "hit_test": false
+                                  },
+                                  {
+                                    "class": "Layout",
+                                    "name": "lytTocadorPropria",
+                                    "height": 36,
+                                    "align": "top",
+                                    "children": [
+                                      {
+                                        "class": "Button",
+                                        "name": "btnTocarPropria",
+                                        "text": "",
+                                        "icon": "play",
+                                        "icon_size": 20,
+                                        "hint": "Ouvir",
+                                        "width": 36,
+                                        "height": 36,
+                                        "align": "left",
+                                        "style": "tocar_audio"
+                                      },
+                                      {
+                                        "class": "ActivityIndicator",
+                                        "name": "actBaixandoAudioPropria",
+                                        "kind": "ring",
+                                        "width": 36,
+                                        "align": "left",
+                                        "padding": [9, 9, 9, 9],
+                                        "accent_color": "primaria",
+                                        "active": false,
+                                        "visible": false,
+                                        "hit_test": false
+                                      },
+                                      {
+                                        "class": "Waveform",
+                                        "name": "wavAudioPropria",
+                                        "align": "client",
+                                        "margins": [4, 4, 4, 4],
+                                        "seek_bar": true,
+                                        "paused": true
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "class": "Layout",
+                                    "name": "lytTempoAudioPropria",
+                                    "height": 14,
+                                    "align": "top",
+                                    "margins": [28, 0, 0, 0],
+                                    "hit_test": false,
+                                    "children": [
+                                      {
+                                        "class": "Label",
+                                        "name": "lblHoraAudioPropria",
+                                        "text": "",
+                                        "width": 40,
+                                        "align": "right",
+                                        "h_align": "trailing",
+                                        "v_align": "trailing",
+                                        "font_size": 11,
+                                        "text_color": "hora_bolha",
+                                        "hit_test": false
+                                      },
+                                      {
+                                        "class": "Label",
+                                        "name": "lblTempoAudioPropria",
+                                        "text": "",
+                                        "align": "client",
+                                        "v_align": "trailing",
+                                        "font_size": 11,
+                                        "text_color": "hora_bolha",
+                                        "hit_test": false
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
                           {
                             "class": "Markdown",
                             "name": "mdTextoPropria",
@@ -2146,6 +2354,12 @@
             ]
           }
         ]
+      },
+      {
+        "class": "Timer",
+        "name": "tmrAudio",
+        "interval": 200,
+        "enabled": false
       }
     ]
   }

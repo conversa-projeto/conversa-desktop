@@ -254,6 +254,23 @@ impl ConversaApi {
         Ok(())
     }
 
+    /// `POST /mensagem/reproduzir` (§10.5): eu ouvi o áudio da mensagem `mensagem_id` de outra
+    /// pessoa (o primeiro *play*, 4.8). Marca uma só, não marca como vista e manda o WS 3 aos
+    /// outros. O cliente HTTP não repete o POST.
+    pub async fn reproduzir_mensagem(&self, conversa_id: i64, mensagem_id: i64) -> Result<(), ErroApi> {
+        let corpo = MarcarStatusRequisicao {
+            conversa: conversa_id,
+            mensagem: mensagem_id,
+        };
+        let _: SucessoDto = self
+            .json(
+                Rota::Autenticada,
+                Requisicao::api(Method::POST, "mensagem/reproduzir").json(&corpo),
+            )
+            .await?;
+        Ok(())
+    }
+
     /// `POST /postagem/visualizar` (§10.15): eu vi as respostas da postagem `postagem_id` (elas
     /// ficam fora do fluxo do chat, mas contam nas não lidas da conversa). Volta quantas o servidor
     /// marcou agora, que manda o WS 3 aos outros e o WS 61 a mim. O cliente HTTP não repete o POST.

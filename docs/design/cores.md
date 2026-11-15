@@ -715,6 +715,7 @@ O protótipo P1 da Etapa 0 levou os tokens da §7.2 para o `colors` do projeto I
   - o "Aceitar todas" (`Button.aceitar_todas`) em `primaria` com o texto em `sobre_primaria`, e o *hover* e o clique em `primaria/85` e `primaria/70`.
 
   Sem cor nova.
+- **Usados em 2026-11-15 (TODO 4.8):** o player de áudio nas bolhas (`lytAudioOutro` e `lytAudioPropria` do `chat.json`): o "Ouvir"/"Pausar" (`Button.tocar_audio`) em `texto_secundario`, com o *hover* em `item_pressionado` e o ícone em `texto_titulo`; o do áudio de outra pessoa ainda não ouvido (`Button.tocar_audio_nao_ouvido`) em `waveform` (o verde do `text-success-500` do web; o `waveform` do Kotlin); a roda do download em `primaria`; o nome do arquivo, o tempo e a hora em `hora_bolha`; a barra (o `Waveform` com `seek_bar`) nos papéis do tema (`text` e `primary`, a `primaria` tocando). Sem cor nova.
 - **Tema base:** `Windows 11 Light`, escolhido no P1 (revisável). As cores que a paleta não cobre (hover dos botões, foco, rolagem…) vêm dele. O escuro (§7.5) fica para a Etapa 2.
 - **Conferido:** o teste sem janela `app/rust/tests/janela_principal.rs` confere as cores do tema contra esta tabela, e a captura da janela (`IRON_SNAPSHOT`) deu `#F5F5F5` em todas as amostras.
 

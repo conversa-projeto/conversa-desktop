@@ -30,7 +30,6 @@ use conversa_modelo::texto::abre_no_navegador;
 use conversa_modelo::tipo_de_anexo::formatar_tamanho;
 use time::OffsetDateTime;
 
-use super::marcas;
 use super::{
     AnexoNoCampo, AoChegar, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada,
     EstadoDasPostagens, EstadoDoChat, EventoDoChat, LONGE_DO_FIM, LinhaUltimas, Marcador, MensagensDoChat,
@@ -40,6 +39,7 @@ use super::{
     hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
     por_cento_do_envio, respostas_do_cartao,
 };
+use super::{audio, marcas};
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
 use crate::generated::{
@@ -122,6 +122,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     };
     let c = FrmChat::create_in(ui, principal.lytConversa.id)?;
     c.form.set_align(ui, "client");
+    // O `tmrAudio` acompanha o player (4.8).
+    audio::ligar(ui, &c);
     let painel = match por_o_avatar(ui, &c).and_then(|()| PainelDeEstado::embutir(ui, c.pnlEstadoMensagens.id)) {
         Ok(painel) => painel,
         Err(erro) => {
@@ -200,13 +202,14 @@ pub fn levar_a_tecla_ao_campo(ui: &mut Ui, janela: ComponentId, tecla: &KeyEvent
     }
 }
 
-/// Fecha o chat aberto (o fim da sessão, a conversa que saiu da lista): volta o "Selecione uma
-/// conversa.", e a lista desmarca a linha.
+/// Fecha o chat aberto (o fim da sessão, a conversa que saiu da lista, outra conversa): volta o
+/// "Selecione uma conversa.", a lista desmarca a linha e o áudio da conversa para (4.8, ANX-10).
 pub fn fechar(ui: &mut Ui) {
-    if let Some((form, _)) = ui.extension::<ChatAberto>().0.take()
-        && ui.contains(form)
-    {
-        ui.free(form);
+    if let Some((form, conversa_id)) = ui.extension::<ChatAberto>().0.take() {
+        audio::parar_se_for_da_conversa(ui, conversa_id);
+        if ui.contains(form) {
+            ui.free(form);
+        }
     }
     if let Some(principal) = FrmPrincipal::components(ui) {
         principal.estConversa.set_visible(ui, true);
@@ -1056,10 +1059,26 @@ pub(crate) fn preencher_a_bolha(
         let (Some(id), Some(hora_id)) = (parte(ui, modelo), parte(ui, modelo_da_hora)) else {
             return;
         };
-        let conteudo = preencher_o_texto(ui, Markdown { id }, &partes_da_bolha(mensagem));
-        // O texto curto (uma linha, até 60) leva a hora ao lado (W `BolhaTextoCurto`, K `TextoCurto`).
-        let curta = tipo == TipoExibicao::TextoCurto;
-        por_a_hora(ui, Label { id: hora_id }, &hora, conteudo, curta, cabe)
+        // Os áudios em cima (4.8), cada um com o player e a hora dele (W `BolhaPadrao.vue`); a
+        // bolha só de áudio não leva o texto nem a hora dela (o `somenteAudio` do web).
+        let audios = audio::preencher(ui, c, indice, mensagem, minha, &hora, cabe);
+        let so_audio = audios > 0.0 && audio::so_de_audio(mensagem);
+        let (texto, rotulo) = (Markdown { id }, Label { id: hora_id });
+        texto.set_visible(ui, !so_audio);
+        rotulo.set_visible(ui, !so_audio);
+        if so_audio {
+            audios
+        } else {
+            let partes = if audios > 0.0 {
+                audio::partes_sem_os_audios(mensagem)
+            } else {
+                partes_da_bolha(mensagem)
+            };
+            let conteudo = preencher_o_texto(ui, texto, &partes);
+            // O texto curto (uma linha, até 60) leva a hora ao lado (W `BolhaTextoCurto`, K `TextoCurto`).
+            let curta = tipo == TipoExibicao::TextoCurto;
+            por_a_hora(ui, rotulo, &hora, conteudo, curta, cabe).max(audios)
+        }
     };
     let (minima, teto) = limites;
     let largura = (do_conteudo + folga_horizontal(ui, bolha.id) + 2.0)
@@ -1772,8 +1791,14 @@ fn preencher_o_cartao(
 /// linha de resposta do form, o primeiro filho do `lugar`) que já estão lá, mais as que faltarem;
 /// as que sobram ficam escondidas, para a próxima postagem que passar pela linha. A linha da
 /// resposta é desenhada no form (`lytRespostaPostagem`); o código só faz as cópias, porque a
-/// quantidade muda de uma postagem para outra e o modelo da `VirtualList` é um só.
-fn copias_das_respostas(ui: &mut Ui, lugar: ComponentId, modelo: ComponentId, quantas: usize) -> Vec<ComponentId> {
+/// quantidade muda de uma postagem para outra e o modelo da `VirtualList` é um só. Os áudios da
+/// bolha (4.8) usam o mesmo jeito.
+pub(crate) fn copias_das_respostas(
+    ui: &mut Ui,
+    lugar: ComponentId,
+    modelo: ComponentId,
+    quantas: usize,
+) -> Vec<ComponentId> {
     let mut copias: Vec<ComponentId> = ui.children(lugar).iter().copied().filter(|&f| f != modelo).collect();
     while copias.len() < quantas {
         match ui.clone_component(modelo, Some(lugar)) {
@@ -1794,7 +1819,12 @@ fn copias_das_respostas(ui: &mut Ui, lugar: ComponentId, modelo: ComponentId, qu
 /// Em `copia`, uma cópia de `modelo` (`Ui::clone_component`), a peça que corresponde a `peca` do
 /// modelo: o mesmo caminho pelos índices dos filhos (a cópia guarda a ordem deles), como o
 /// `VirtualList::part` faz nas linhas da lista. Sem procurar pelo nome em texto.
-fn peca_da_copia(ui: &Ui, modelo: ComponentId, peca: ComponentId, copia: ComponentId) -> Option<ComponentId> {
+pub(crate) fn peca_da_copia(
+    ui: &Ui,
+    modelo: ComponentId,
+    peca: ComponentId,
+    copia: ComponentId,
+) -> Option<ComponentId> {
     let mut caminho = Vec::new();
     let mut atual = peca;
     while atual != modelo {

@@ -1,0 +1,837 @@
+//! Teste da 4.8 (`TODO.md`, FC-405, ANX-10; W `AudioPlayerGravacao.vue`, `AudioPlayerArquivo.vue`,
+//! `useAudioPlayer.ts` e o `somenteAudio` do `BolhaPadrao.vue`; K o "Áudio" do `ChatViewModel.kt`):
+//! os áudios no chat, sem janela de verdade e sem som, com o banco em memória, o servidor, o
+//! armazenamento e o socket falsos (nada sai da máquina) e o player do `AbridorFalso` (o teste faz o
+//! som andar e terminar; o `tmrAudio` é disparado à mão).
+//!
+//! - o áudio de outra pessoa não ouvido fica com o botão verde; o *play* baixa para o cache (a roda
+//!   no lugar do botão), toca, e o `POST /mensagem/reproduzir` vai uma vez; depois, o botão de
+//!   sempre. O meu nunca é verde nem manda o `POST`;
+//! - o tempo: o total do servidor antes de tocar, "atual / total" tocando e parado no meio; pausar,
+//!   continuar, e só o áudio do player busca;
+//! - um por vez: o outro áudio toma o lugar; no fim, o botão volta ao "Ouvir" e o tempo ao total
+//!   (o que o player achou, sem o do servidor), e o `tmrAudio` desliga;
+//! - sair da conversa para o áudio;
+//! - o que não baixa e o que não abre avisam na faixa do chat;
+//! - a bolha só de áudio não leva o texto nem a hora dela (a hora vai na linha do áudio); a de áudio
+//!   com texto mostra os dois; o arquivo de áudio mostra o nome;
+//! - a minha gravação ainda saindo toca o arquivo dela, sem baixar.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
+use aylis::controls::VirtualList;
+use aylis::core::{ComponentId, EventArgs, PropValue, Ui};
+use conversa::generated::{ActivityIndicator, Button, FrmChatComponents, Label, Layout, Markdown, Waveform};
+use conversa::telas::chat::audio::usar_o_player;
+use conversa::telas::chat::ligacao as chat;
+use conversa_banco::Banco;
+use conversa_dados::{AnexoLocal, COTA_PADRAO, CacheDeAnexos, ConfigDoEnvio, ConfigDoNucleo, Nucleo};
+use conversa_midia::{AbridorFalso, PlayerAudio};
+use conversa_rede::ServerConfig;
+use conversa_rede::http::ConfigHttp;
+use conversa_rede::tempo_real::AbrirSocket;
+use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
+use conversa_testes::{RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures, sincronizacao_vazia};
+
+const PRAZO: Duration = Duration::from_secs(10);
+/// O tempo em que nada deve sair (a tela já teve as voltas dela).
+const QUIETO: Duration = Duration::from_millis(300);
+const SENHA: &str = "senha-do-teste-dos-audios";
+/// A direta com o Bruno, da *fixture* da lista.
+const DIRETA: i64 = 42;
+/// A Ana, a conta da sessão.
+const EU: i64 = 7;
+const BRUNO: i64 = 8;
+/// Onde o armazenamento falso guarda os objetos.
+const OBJETOS: &str = "/storage/conversa/2026/11/15/";
+
+/// Os áudios do servidor falso: o conteúdo e o identificador (o SHA-256 dele, que o download
+/// confere).
+const AUDIO_1: (&str, &str) = (
+    "audio falso 1",
+    "037b83d34b5e23a0331cd070743c8e834eadf81c4d13f56b7fa08b5f41357cba",
+);
+const AUDIO_2: (&str, &str) = (
+    "audio falso 2",
+    "6e117b88bcc16e3db6837df1975919a1e7dd99f4164aaf53697e615b0ad3910a",
+);
+const AUDIO_3: (&str, &str) = (
+    "audio falso 3",
+    "fdd18aef0b9cec6f3ff6b3d725fa2af26d23d9c1c2da86ab0d8b6d285c3daff8",
+);
+const AUDIO_4: (&str, &str) = (
+    "audio falso 4",
+    "4ca96c219b8dddd8a342757aa364e8ff9d669da9bbfc6985a312e0a8279d9b13",
+);
+
+/// Cifrador de mentira: inverte bits (o arquivo não fica em texto puro).
+struct CifradorFalso;
+
+impl Cifrador for CifradorFalso {
+    fn cifrar(&self, dados: &[u8]) -> Result<Vec<u8>, ErroCifra> {
+        Ok(dados.iter().map(|b| b ^ 0x5A).collect())
+    }
+
+    fn decifrar(&self, dados: &[u8]) -> Result<Vec<u8>, ErroCifra> {
+        self.cifrar(dados)
+    }
+}
+
+fn runtime() -> tokio::runtime::Runtime {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .expect("runtime")
+}
+
+/// Um conteúdo de áudio (`tipo` 4 ou 5) no formato do `GET /mensagens`.
+fn conteudo_de_audio(
+    id: i64,
+    ordem: i32,
+    tipo: i32,
+    audio: (&str, &str),
+    nome: &str,
+    duracao: Option<f64>,
+) -> serde_json::Value {
+    let extensao = nome.rsplit_once('.').map_or("", |(_, e)| e);
+    serde_json::json!({
+        "id": id, "ordem": ordem, "tipo": tipo, "conteudo": audio.1, "nome": nome, "extensao": extensao,
+        "transcricao_status": 0, "transcricao": "", "duracao": duracao, "intensidade": null
+    })
+}
+
+/// Uma mensagem da direta com os `conteudos`.
+fn mensagem(id: i64, remetente_id: i64, ouvida: bool, conteudos: Vec<serde_json::Value>) -> serde_json::Value {
+    let nome = if remetente_id == EU { "Ana" } else { "Bruno" };
+    serde_json::json!({
+        "id": id,
+        "remetente_id": remetente_id,
+        "remetente": nome,
+        "conversa_id": DIRETA,
+        "inserida": format!("2026-11-15T14:00:{id:02}.000Z"),
+        "recebida": true,
+        "visualizada": true,
+        "reproduzida": ouvida,
+        "conteudos": conteudos,
+    })
+}
+
+/// A direta: (1) a gravação do Bruno, não ouvida, com a duração do envio (2,94 s); (2) o arquivo de
+/// áudio do Bruno, já ouvido, sem a duração; (3) a minha gravação (12 s); (4) o texto do Bruno com
+/// uma gravação dele (5 s), não ouvida.
+fn mensagens_da_direta() -> Vec<serde_json::Value> {
+    vec![
+        mensagem(
+            1,
+            BRUNO,
+            false,
+            vec![conteudo_de_audio(9001, 1, 5, AUDIO_1, "audio.webm", Some(2.94))],
+        ),
+        mensagem(
+            2,
+            BRUNO,
+            true,
+            vec![conteudo_de_audio(9002, 1, 4, AUDIO_2, "reuniao.mp3", None)],
+        ),
+        mensagem(
+            3,
+            EU,
+            false,
+            vec![conteudo_de_audio(9003, 1, 5, AUDIO_3, "audio.webm", Some(12.0))],
+        ),
+        mensagem(
+            4,
+            BRUNO,
+            false,
+            vec![
+                serde_json::json!({"id": 9004, "ordem": 1, "tipo": 1, "conteudo": "Ouve este"}),
+                conteudo_de_audio(9005, 2, 5, AUDIO_4, "audio.webm", Some(5.0)),
+            ],
+        ),
+    ]
+}
+
+/// O servidor falso: a lista da *fixture*, os contatos, a direta, o `GET /anexo` e o armazenamento
+/// (os objetos dos áudios), o `POST /mensagem/reproduzir` (que marca a mensagem) e o `PUT /anexo`,
+/// que demora (a minha com arquivo fica saindo).
+struct Servidor {
+    http: ServidorHttpFalso,
+    objetos: Arc<Mutex<HashMap<String, Vec<u8>>>>,
+}
+
+impl Servidor {
+    async fn subir() -> Self {
+        let http = ServidorHttpFalso::subir().await;
+        let base = http.url("");
+        let objetos: Arc<Mutex<HashMap<String, Vec<u8>>>> = Arc::new(Mutex::new(
+            [AUDIO_1, AUDIO_2, AUDIO_3, AUDIO_4]
+                .into_iter()
+                .map(|(conteudo, id)| (id.to_owned(), conteudo.as_bytes().to_vec()))
+                .collect(),
+        ));
+        let mensagens = Arc::new(Mutex::new(mensagens_da_direta()));
+        let contatos = r#"[
+            {"id":7,"nome":"Ana Souza","login":"ana.souza"},
+            {"id":8,"nome":"Bruno Lima","login":"bruno"}
+        ]"#;
+        http.despachar({
+            let objetos = Arc::clone(&objetos);
+            move |r| {
+                if r.metodo == "GET"
+                    && let Some(id) = r.caminho().strip_prefix(OBJETOS)
+                {
+                    let objeto = objetos
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .get(id)
+                        .cloned()?;
+                    return Some(RespostaFalsa::com_corpo(200, "application/octet-stream", objeto));
+                }
+                match (r.metodo.as_str(), r.caminho()) {
+                    ("GET", "/api/anexo") => {
+                        let id = r.parametro("identificador")?;
+                        if !objetos.lock().unwrap_or_else(PoisonError::into_inner).contains_key(&id) {
+                            return Some(RespostaFalsa::json(404, r#"{"error":"Anexo não encontrado"}"#));
+                        }
+                        let url = format!("{base}{OBJETOS}{id}?X-Amz-Expires=600&X-Amz-Signature=s1");
+                        Some(RespostaFalsa::json(200, &serde_json::json!({ "url": url }).to_string()))
+                    }
+                    ("PUT", "/api/anexo") => {
+                        Some(RespostaFalsa::json(500, r#"{"error":"erro"}"#).com_atraso(Duration::from_secs(30)))
+                    }
+                    ("POST", "/api/mensagem/reproduzir") => {
+                        let corpo: serde_json::Value =
+                            serde_json::from_str(r.corpo_texto().unwrap_or_default()).expect("o corpo é JSON");
+                        let id = corpo["mensagem"].as_i64();
+                        let mut mensagens = mensagens.lock().unwrap_or_else(PoisonError::into_inner);
+                        for m in mensagens.iter_mut().filter(|m| m["id"].as_i64() == id) {
+                            m["reproduzida"] = true.into();
+                        }
+                        Some(RespostaFalsa::json(200, r#"{"sucesso":true}"#))
+                    }
+                    ("GET", "/api/mensagens") if r.parametro("conversa").as_deref() == Some("42") => {
+                        let lista = mensagens.lock().unwrap_or_else(PoisonError::into_inner).clone();
+                        Some(RespostaFalsa::json(200, &serde_json::Value::from(lista).to_string()))
+                    }
+                    ("GET", "/api/mensagens") => Some(RespostaFalsa::json(200, "[]")),
+                    ("POST", "/api/conversa/digitando") => Some(RespostaFalsa::json(200, "{}")),
+                    ("GET", "/api/cadastro") => Some(RespostaFalsa::json(200, r#"{"aberto":true}"#)),
+                    ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, &fixtures::ler("conversas-casos.json"))),
+                    ("GET", "/api/usuario/contatos") => Some(RespostaFalsa::json(200, contatos)),
+                    _ => sincronizacao_vazia(r),
+                }
+            }
+        });
+        Self { http, objetos }
+    }
+
+    /// As mensagens que chegaram ao `POST /mensagem/reproduzir`, na ordem, todas da direta.
+    fn ouvidas(&self) -> Vec<i64> {
+        self.http
+            .recebidas_em("POST", "/api/mensagem/reproduzir")
+            .iter()
+            .map(|r| {
+                let corpo: serde_json::Value = serde_json::from_str(r.corpo_texto().unwrap_or_default()).expect("JSON");
+                assert_eq!(corpo["conversa"], DIRETA, "a conversa vai junto");
+                corpo["mensagem"].as_i64().unwrap_or_default()
+            })
+            .collect()
+    }
+
+    /// Os downloads pedidos (o `GET /anexo` de cada um).
+    fn baixados(&self) -> usize {
+        self.http.recebidas_em("GET", "/api/anexo").len()
+    }
+
+    /// O armazenamento perde o objeto: o `GET /anexo` dele dá o 404.
+    fn sumir(&self, identificador: &str) {
+        self.objetos
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(identificador);
+    }
+}
+
+/// O núcleo com o banco em memória, o cache dos anexos na `pasta`, o servidor e o socket falsos e
+/// a sessão da Ana (7). A fila espera uma hora para tentar de novo.
+fn nucleo_na_conta(
+    rt: &tokio::runtime::Runtime,
+    pasta: &Path,
+    servidor: &Servidor,
+    socket: &Arc<SocketFalso>,
+) -> Nucleo {
+    let cache = CacheDeAnexos::abrir(pasta.join("cache"), COTA_PADRAO).expect("o cache");
+    let nucleo = Nucleo::montar(
+        rt.handle().clone(),
+        ConfigDoNucleo {
+            preferencias: Some(Arc::new(
+                PreferenciasStore::abrir(pasta.join("preferencias.json")).expect("preferências"),
+            )),
+            sessao: Some(Arc::new(SessaoStore::novo(pasta.join("sessao.dat"), CifradorFalso))),
+            banco: Some(Arc::new(Banco::em_memoria().expect("banco"))),
+            cache_de_anexos: Some(Arc::new(cache)),
+            http: ConfigHttp {
+                repetir_apos: Vec::new(),
+                ..ConfigHttp::default()
+            },
+            abrir_socket: Some(Arc::clone(socket) as Arc<dyn AbrirSocket>),
+            envio: ConfigDoEnvio {
+                primeira_espera: Duration::from_secs(3600),
+                espera_maxima: Duration::from_secs(3600),
+            },
+            ..ConfigDoNucleo::default()
+        },
+    )
+    .expect("núcleo");
+    let config = ServerConfig::a_partir_de(&servidor.http.url("/")).expect("endereço");
+    nucleo.servidor().salvar(config).expect("servidor");
+    servidor
+        .http
+        .responder(RespostaFalsa::json(200, &fixtures::ler("login.json")));
+    rt.block_on(nucleo.autenticacao().entrar("ana.souza", SENHA))
+        .expect("login aceito");
+    rt.block_on(async {
+        let mut usuario = nucleo.usuario();
+        usuario.wait_for(|u| *u == Some(EU)).await.expect("o usuário da sessão");
+    });
+    let inicio = Instant::now();
+    while !nucleo.conversas().atuais().iter().any(|c| c.id == DIRETA) {
+        assert!(inicio.elapsed() < PRAZO, "a direta na lista");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    nucleo
+}
+
+fn esperar(ui: &mut Ui, pronto: impl Fn(&Ui) -> bool) -> bool {
+    let inicio = Instant::now();
+    loop {
+        ui.process_posted();
+        ui.update_layout();
+        if pronto(ui) {
+            return true;
+        }
+        if inicio.elapsed() > PRAZO {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// As voltas da tela por [`QUIETO`]: o que tinha de sair, saiu.
+fn sossegar(ui: &mut Ui) {
+    let inicio = Instant::now();
+    while inicio.elapsed() < QUIETO {
+        ui.process_posted();
+        ui.update_layout();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// O que o teste guarda: o servidor, o núcleo, a pasta, o player e o abridor falso dele.
+struct Cenario {
+    rt: tokio::runtime::Runtime,
+    servidor: Servidor,
+    nucleo: Nucleo,
+    pasta: tempfile::TempDir,
+    _socket: Arc<SocketFalso>,
+    falso: AbridorFalso,
+    player: PlayerAudio,
+}
+
+/// O cenário com o player falso (os arquivos abrem com `duracao`).
+fn cenario(duracao: Option<f64>) -> Cenario {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let falso = AbridorFalso::com_duracao(duracao);
+    let player = PlayerAudio::novo(Arc::new(falso.clone()));
+    Cenario {
+        rt,
+        servidor,
+        nucleo,
+        pasta,
+        _socket: socket,
+        falso,
+        player,
+    }
+}
+
+/// O chat da direta aberto, com o player falso, e as `n` mensagens à mostra.
+fn abrir_o_chat(ui: &mut Ui, cenario: &Cenario, n: usize) -> FrmChatComponents {
+    usar_o_player(ui, cenario.player.clone());
+    let principal = ui.find_path("frmPrincipal").expect("form principal");
+    ui.show(principal).expect("abre");
+    ui.process_posted();
+    chat::abrir(ui, &cenario.nucleo, DIRETA).expect("o chat abre");
+    let c = chat::aberto(ui).map(|(c, _)| c).expect("o chat aberto");
+    let lista = c.lstMensagens.id;
+    assert!(
+        esperar(ui, |ui| {
+            let visiveis = VirtualList::visible(ui, lista);
+            usize::try_from(c.lstMensagens.item_count(ui)).unwrap_or(0) == n && (0..n).all(|i| visiveis.contains(&i))
+        }),
+        "as {n} à mostra"
+    );
+    c
+}
+
+/// Um tique do `tmrAudio` (o teste é o relógio).
+fn tique(ui: &mut Ui, c: &FrmChatComponents) {
+    ui.fire(c.tmrAudio.id, "on_timer", &EventArgs::None);
+    ui.process_posted();
+    ui.update_layout();
+}
+
+fn parte(ui: &Ui, c: &FrmChatComponents, indice: usize, modelo: ComponentId) -> ComponentId {
+    VirtualList::part(ui, c.lstMensagens.id, indice, modelo).expect("a linha está à vista")
+}
+
+/// Em `copia`, a peça que corresponde a `peca` do `modelo` (o mesmo caminho pelos filhos).
+fn peca_da_copia(ui: &Ui, modelo: ComponentId, peca: ComponentId, copia: ComponentId) -> ComponentId {
+    let mut caminho = Vec::new();
+    let mut atual = peca;
+    while atual != modelo {
+        let pai = ui.parent(atual).expect("dentro do modelo");
+        caminho.push(ui.children(pai).iter().position(|&f| f == atual).expect("filho"));
+        atual = pai;
+    }
+    caminho
+        .iter()
+        .rev()
+        .fold(copia, |em, &i| *ui.children(em).get(i).expect("a cópia tem a peça"))
+}
+
+/// As peças do áudio `n` (0, 1…) da linha do item `indice`.
+#[derive(Clone, Copy)]
+struct Pecas {
+    lugar: Layout,
+    nome: Label,
+    botao: Button,
+    carregando: ActivityIndicator,
+    onda: Waveform,
+    hora: Label,
+    tempo: Label,
+}
+
+fn audio(ui: &Ui, c: &FrmChatComponents, indice: usize, minha: bool) -> Pecas {
+    let (lugar, modelo, pecas) = if minha {
+        (
+            c.lytAudiosPropria.id,
+            c.lytAudioPropria.id,
+            [
+                c.lblNomeAudioPropria.id,
+                c.btnTocarPropria.id,
+                c.actBaixandoAudioPropria.id,
+                c.wavAudioPropria.id,
+                c.lblHoraAudioPropria.id,
+                c.lblTempoAudioPropria.id,
+            ],
+        )
+    } else {
+        (
+            c.lytAudiosOutro.id,
+            c.lytAudioOutro.id,
+            [
+                c.lblNomeAudioOutro.id,
+                c.btnTocarOutro.id,
+                c.actBaixandoAudioOutro.id,
+                c.wavAudioOutro.id,
+                c.lblHoraAudioOutro.id,
+                c.lblTempoAudioOutro.id,
+            ],
+        )
+    };
+    let (lugar_da_linha, modelo_da_linha) = (parte(ui, c, indice, lugar), parte(ui, c, indice, modelo));
+    let copia = ui
+        .children(lugar_da_linha)
+        .iter()
+        .copied()
+        .find(|&f| f != modelo_da_linha && ui.control(f).is_some_and(|cb| cb.visible()))
+        .expect("a cópia do áudio à mostra");
+    let [nome, botao, carregando, onda, hora, tempo] = pecas.map(|p| peca_da_copia(ui, modelo, p, copia));
+    Pecas {
+        lugar: Layout { id: lugar_da_linha },
+        nome: Label { id: nome },
+        botao: Button { id: botao },
+        carregando: ActivityIndicator { id: carregando },
+        onda: Waveform { id: onda },
+        hora: Label { id: hora },
+        tempo: Label { id: tempo },
+    }
+}
+
+fn clicar(ui: &mut Ui, botao: Button) {
+    ui.fire(botao.id, "on_click", &EventArgs::None);
+    ui.process_posted();
+}
+
+/// A barra do áudio clicada em `segundos`: como o controle, o polegar vai até lá e o `on_seek` avisa.
+fn buscar(ui: &mut Ui, onda: Waveform, segundos: f64) {
+    onda.set_position(ui, segundos);
+    ui.fire(onda.id, "on_seek", &EventArgs::Value(PropValue::Float(segundos)));
+    ui.process_posted();
+}
+
+/// A hora `hh:mm`.
+fn eh_hora(texto: &str) -> bool {
+    let b = texto.as_bytes();
+    b.len() == 5 && b[2] == b':' && [0, 1, 3, 4].iter().all(|&i| b[i].is_ascii_digit())
+}
+
+#[test]
+fn o_do_bruno_baixa_toca_e_deixa_de_ser_verde_com_um_post_so() {
+    let cenario = cenario(Some(2.94));
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 4);
+
+    // Antes de tocar: verde, o "Ouvir" e o total do envio.
+    let p = audio(ui, &c, 0, false);
+    assert_eq!(p.botao.style(ui), "tocar_audio_nao_ouvido", "o não ouvido é verde");
+    assert_eq!(p.botao.icon(ui), "play");
+    assert_eq!(p.botao.hint(ui), "Ouvir");
+    assert_eq!(p.tempo.text(ui), "00:02");
+    assert!(!c.tmrAudio.enabled(ui), "parado, o tmrAudio fica desligado");
+
+    // O play: baixa para o cache, com a roda no lugar do botão, e toca. (A roda é olhada antes da
+    // volta da tela que traz o fim do download.)
+    ui.fire(p.botao.id, "on_click", &EventArgs::None);
+    let p = audio(ui, &c, 0, false);
+    assert!(
+        p.carregando.visible(ui) && !p.botao.visible(ui),
+        "a roda enquanto baixa"
+    );
+    assert!(c.tmrAudio.enabled(ui), "baixando, o tmrAudio acompanha");
+    assert!(esperar(ui, |_| cenario.falso.tocando()), "baixou e tocou");
+    let abertos = cenario.falso.abertos();
+    assert_eq!(
+        abertos,
+        [cenario.pasta.path().join("cache").join(AUDIO_1.1)],
+        "o arquivo do cache"
+    );
+    assert_eq!(cenario.falso.extensoes(), ["webm"], "a extensão diz o formato");
+    tique(ui, &c);
+    let p = audio(ui, &c, 0, false);
+    assert!(p.botao.visible(ui) && !p.carregando.visible(ui));
+    assert_eq!(p.botao.icon(ui), "pause");
+    assert_eq!(p.botao.hint(ui), "Pausar");
+    assert_eq!(p.tempo.text(ui), "00:00 / 00:02");
+
+    // Ouvido: um POST, e o botão de sempre (o banco marca, a lista refaz a linha).
+    assert!(esperar(ui, |_| cenario.servidor.ouvidas() == [1]), "o POST vai");
+    assert!(
+        esperar(ui, |ui| audio(ui, &c, 0, false).botao.style(ui) == "tocar_audio"),
+        "deixa de ser verde"
+    );
+    // Pausar e tocar de novo não manda outro, nem baixa de novo.
+    let p = audio(ui, &c, 0, false);
+    clicar(ui, p.botao);
+    clicar(ui, p.botao);
+    sossegar(ui);
+    assert_eq!(cenario.servidor.ouvidas(), [1], "uma vez só");
+    assert_eq!(cenario.servidor.baixados(), 1, "baixou uma vez");
+
+    // O meu: nunca verde, e tocar não manda o POST.
+    let minha = audio(ui, &c, 2, true);
+    assert_eq!(minha.botao.style(ui), "tocar_audio");
+    clicar(ui, minha.botao);
+    assert!(esperar(ui, |_| cenario.falso.abertos().len() == 2), "o meu tocou");
+    sossegar(ui);
+    assert_eq!(cenario.servidor.ouvidas(), [1], "o meu não vai");
+}
+
+#[test]
+fn pausa_continua_e_so_o_audio_do_player_busca() {
+    let cenario = cenario(Some(2.94));
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 4);
+    clicar(ui, audio(ui, &c, 0, false).botao);
+    assert!(esperar(ui, |_| cenario.falso.tocando()), "tocou");
+
+    // Tocando: o tempo anda e a barra acompanha.
+    cenario.falso.avancar(1.5);
+    tique(ui, &c);
+    let p = audio(ui, &c, 0, false);
+    assert_eq!(p.tempo.text(ui), "00:01 / 00:02");
+    assert!((p.onda.position(ui) - 1.5).abs() < 1e-9);
+    assert!((p.onda.duration(ui) - 2.94).abs() < 1e-9);
+    assert!(!p.onda.paused(ui));
+
+    // Pausado no meio: o "Ouvir", e o tempo fica.
+    clicar(ui, p.botao);
+    assert!(!cenario.falso.tocando());
+    let p = audio(ui, &c, 0, false);
+    assert_eq!(p.botao.icon(ui), "play");
+    assert_eq!(p.tempo.text(ui), "00:01 / 00:02");
+    assert!(p.onda.paused(ui));
+    assert!(!c.tmrAudio.enabled(ui), "pausado, o tmrAudio desliga");
+
+    // A barra do áudio do player busca, mesmo pausado.
+    buscar(ui, p.onda, 0.5);
+    assert!((cenario.falso.posicao() - 0.5).abs() < 1e-9);
+    assert_eq!(audio(ui, &c, 0, false).tempo.text(ui), "00:00 / 00:02");
+    // A de outro áudio não: volta ao começo, e o do player fica onde estava.
+    let outro = audio(ui, &c, 3, false);
+    buscar(ui, outro.onda, 3.0);
+    assert!((cenario.falso.posicao() - 0.5).abs() < 1e-9);
+    assert_eq!(outro.onda.position(ui), 0.0);
+
+    // Continua de onde parou.
+    clicar(ui, audio(ui, &c, 0, false).botao);
+    assert!(cenario.falso.tocando());
+    assert!((cenario.falso.posicao() - 0.5).abs() < 1e-9);
+    assert_eq!(audio(ui, &c, 0, false).botao.icon(ui), "pause");
+}
+
+#[test]
+fn um_por_vez_e_no_fim_o_tempo_volta_ao_total_que_o_player_achou() {
+    let cenario = cenario(Some(7.0));
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 4);
+
+    // O arquivo de áudio sem a duração do servidor: "--:--" antes de tocar.
+    assert_eq!(audio(ui, &c, 1, false).tempo.text(ui), "--:--");
+    clicar(ui, audio(ui, &c, 0, false).botao);
+    assert!(esperar(ui, |_| cenario.falso.abertos().len() == 1), "o primeiro tocou");
+    clicar(ui, audio(ui, &c, 1, false).botao);
+    assert!(esperar(ui, |_| cenario.falso.abertos().len() == 2), "o segundo tocou");
+    tique(ui, &c);
+    // O primeiro saiu do player: o "Ouvir" e o total.
+    let primeiro = audio(ui, &c, 0, false);
+    assert_eq!(primeiro.botao.icon(ui), "play");
+    assert_eq!(primeiro.tempo.text(ui), "00:02");
+    let segundo = audio(ui, &c, 1, false);
+    assert_eq!(segundo.botao.icon(ui), "pause");
+    assert_eq!(segundo.tempo.text(ui), "00:00 / 00:07", "o total que o player achou");
+    assert!(c.tmrAudio.enabled(ui));
+
+    // O fim: parado no começo, com o total; o tmrAudio desliga.
+    cenario.falso.avancar(3.0);
+    cenario.falso.terminar();
+    tique(ui, &c);
+    let segundo = audio(ui, &c, 1, false);
+    assert_eq!(segundo.botao.icon(ui), "play");
+    assert_eq!(segundo.tempo.text(ui), "00:07", "o total continua, sem o do servidor");
+    assert_eq!(segundo.onda.position(ui), 0.0);
+    assert!(!c.tmrAudio.enabled(ui), "parado, o tmrAudio desliga");
+    // Tocar de novo começa do início, sem baixar de novo.
+    clicar(ui, segundo.botao);
+    assert!(cenario.falso.tocando());
+    assert_eq!(cenario.falso.posicao(), 0.0);
+    assert_eq!(cenario.servidor.baixados(), 2);
+}
+
+#[test]
+fn dois_pedidos_seguidos_so_o_ultimo_toca() {
+    let cenario = cenario(Some(7.0));
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 4);
+
+    // O segundo pedido antes de o primeiro baixar (sem uma volta da tela entre os dois).
+    let (primeiro, segundo) = (audio(ui, &c, 0, false).botao, audio(ui, &c, 1, false).botao);
+    ui.fire(primeiro.id, "on_click", &EventArgs::None);
+    ui.fire(segundo.id, "on_click", &EventArgs::None);
+    assert!(
+        esperar(ui, |_| cenario.servidor.baixados() == 2
+            && !cenario.falso.abertos().is_empty()),
+        "os dois baixaram e um tocou"
+    );
+    sossegar(ui);
+    assert_eq!(cenario.falso.extensoes(), ["mp3"], "só o último pedido toca");
+    // O primeiro não tocou: continua verde, sem o POST.
+    assert_eq!(audio(ui, &c, 0, false).botao.style(ui), "tocar_audio_nao_ouvido");
+    assert!(cenario.servidor.ouvidas().is_empty());
+}
+
+#[test]
+fn sair_da_conversa_para_o_audio() {
+    let cenario = cenario(Some(2.94));
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 4);
+    clicar(ui, audio(ui, &c, 0, false).botao);
+    assert!(esperar(ui, |_| cenario.falso.tocando()), "tocou");
+    chat::fechar(ui);
+    assert!(cenario.player.estado().chave.is_none(), "o player largou o áudio");
+    assert!(!cenario.player.estado().tocando);
+
+    // O download pedido antes de fechar não toca depois.
+    let c = abrir_o_chat(ui, &cenario, 4);
+    clicar(ui, audio(ui, &c, 1, false).botao);
+    chat::fechar(ui);
+    sossegar(ui);
+    assert_eq!(cenario.falso.abertos().len(), 1, "o do download não abriu");
+    assert!(cenario.player.estado().chave.is_none());
+}
+
+#[test]
+fn o_que_nao_baixa_e_o_que_nao_abre_avisam_na_faixa() {
+    let cenario = cenario(Some(2.94));
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 4);
+
+    // O servidor não tem mais o anexo: o texto dele na faixa, e o botão volta.
+    cenario.servidor.sumir(AUDIO_2.1);
+    clicar(ui, audio(ui, &c, 1, false).botao);
+    assert!(esperar(ui, |ui| c.bnrAvisoChat.visible(ui)), "a faixa do chat avisa");
+    assert_eq!(c.bnrAvisoChat.title(ui), "Anexo não encontrado");
+    let p = audio(ui, &c, 1, false);
+    assert!(p.botao.visible(ui) && !p.carregando.visible(ui));
+    assert!(cenario.falso.abertos().is_empty());
+
+    // O arquivo que não abre (o formato): o aviso do player.
+    c.bnrAvisoChat.set_visible(ui, false);
+    cenario.falso.falhar(true);
+    clicar(ui, audio(ui, &c, 0, false).botao);
+    assert!(esperar(ui, |_| cenario.falso.abertos().len() == 1), "tentou abrir");
+    // O aviso do player chega no tique seguinte.
+    assert!(
+        esperar(ui, |_| cenario.player.estado().chave.is_none()),
+        "o player desistiu"
+    );
+    tique(ui, &c);
+    assert!(c.bnrAvisoChat.visible(ui), "a faixa avisa");
+    assert_eq!(c.bnrAvisoChat.title(ui), "Não foi possível tocar este áudio.");
+    let p = audio(ui, &c, 0, false);
+    assert_eq!(p.botao.icon(ui), "play");
+    assert!(!c.tmrAudio.enabled(ui));
+}
+
+#[test]
+fn a_bolha_so_de_audio_nao_leva_o_texto_nem_a_hora_dela() {
+    let cenario = cenario(Some(2.94));
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 4);
+
+    // Só de áudio: o player, com a hora na linha do tempo; o texto e a hora da bolha escondidos.
+    for (indice, minha) in [(0, false), (1, false), (2, true)] {
+        let p = audio(ui, &c, indice, minha);
+        assert!(p.lugar.visible(ui), "o áudio da {indice} à mostra");
+        assert!(eh_hora(&p.hora.text(ui)), "a hora no áudio: {:?}", p.hora.text(ui));
+        let (texto, hora) = if minha {
+            (c.mdTextoPropria.id, c.lblHoraPropria.id)
+        } else {
+            (c.mdTextoOutro.id, c.lblHoraOutro.id)
+        };
+        assert!(
+            !Markdown {
+                id: parte(ui, &c, indice, texto)
+            }
+            .visible(ui),
+            "sem o texto na {indice}"
+        );
+        assert!(
+            !Label {
+                id: parte(ui, &c, indice, hora)
+            }
+            .visible(ui),
+            "sem a hora da bolha na {indice}"
+        );
+    }
+    // A gravação não tem nome; o arquivo de áudio, o dele.
+    assert_eq!(audio(ui, &c, 0, false).nome.text(ui), "");
+    assert_eq!(audio(ui, &c, 1, false).nome.text(ui), "reuniao.mp3");
+    // Com texto: o áudio em cima, e o texto com a hora embaixo.
+    let p = audio(ui, &c, 3, false);
+    assert!(p.lugar.visible(ui));
+    assert_eq!(p.botao.style(ui), "tocar_audio_nao_ouvido");
+    assert_eq!(p.tempo.text(ui), "00:05");
+    let texto = Markdown {
+        id: parte(ui, &c, 3, c.mdTextoOutro.id),
+    };
+    assert!(texto.visible(ui));
+    assert!(texto.text(ui).contains("Ouve este"), "o texto: {:?}", texto.text(ui));
+    assert!(
+        Label {
+            id: parte(ui, &c, 3, c.lblHoraOutro.id)
+        }
+        .visible(ui)
+    );
+    // A largura do player: a bolha tem pelo menos a dele.
+    let bolha = parte(ui, &c, 0, c.pnlBolhaOutro.id);
+    let largura = ui.control(bolha).map_or(0.0, |cb| cb.width());
+    assert!(
+        largura >= conversa::telas::chat::audio::LARGURA_DO_AUDIO,
+        "a bolha: {largura}"
+    );
+}
+
+#[test]
+fn a_minha_gravacao_ainda_saindo_toca_o_arquivo_dela() {
+    let cenario = cenario(Some(1.0));
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 4);
+    let arquivo: PathBuf = cenario.pasta.path().join("gravacao.webm");
+    std::fs::write(&arquivo, b"\x1a\x45\xdf\xa3 gravacao falsa").expect("o arquivo da gravação");
+    let anexo = AnexoLocal::descrever(&arquivo, true).expect("descreve");
+    let envio = cenario.nucleo.envio().expect("com o banco, a fila").clone();
+    cenario
+        .rt
+        .block_on(envio.enviar_com_anexos(DIRETA, "", vec![anexo]))
+        .expect("na fila");
+    assert!(
+        esperar(ui, |ui| usize::try_from(c.lstMensagens.item_count(ui)).unwrap_or(0)
+            == 5
+            && VirtualList::visible(ui, c.lstMensagens.id).contains(&4)),
+        "a minha saindo na lista"
+    );
+    let p = audio(ui, &c, 4, true);
+    assert_eq!(p.botao.style(ui), "tocar_audio");
+    clicar(ui, p.botao);
+    assert!(esperar(ui, |_| cenario.falso.tocando()), "tocou");
+    assert_eq!(cenario.falso.abertos(), [arquivo], "o arquivo escolhido, sem baixar");
+    assert_eq!(cenario.servidor.baixados(), 0);
+}
+
+/// A pasta das fotos: `CONVERSA_FOTOS` ou `target/fotos` na raiz do *workspace*.
+fn pasta_das_fotos() -> PathBuf {
+    std::env::var_os("CONVERSA_FOTOS")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/fotos"))
+}
+
+/// As fotos dos áudios no chat (para a comparação visual, 👤): parado (o do Bruno verde, o arquivo
+/// com o nome, o meu, o com texto) e tocando (o meu no meio). Não rodam com os outros testes:
+/// `cargo test -p conversa --test audio_no_chat fotos -- --ignored`.
+#[test]
+#[ignore = "gera as fotos em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
+fn fotos_dos_audios() {
+    let cenario = cenario(Some(12.0));
+    let mut h = conversa::app_com(cenario.nucleo.clone())
+        .expect("o app abre")
+        .headless();
+    let c = abrir_o_chat(&mut h.ui, &cenario, 4);
+    foto(&mut h, "chat-audio-parado.png");
+    let botao = audio(&h.ui, &c, 2, true).botao;
+    clicar(&mut h.ui, botao);
+    assert!(esperar(&mut h.ui, |_| cenario.falso.tocando()), "tocou");
+    cenario.falso.avancar(4.2);
+    tique(&mut h.ui, &c);
+    foto(&mut h, "chat-audio-tocando.png");
+}
+
+/// A tela de agora em `target/fotos/<nome>`, depois de sossegar.
+fn foto(h: &mut aylis::headless::Headless, nome: &str) {
+    let fotos = pasta_das_fotos();
+    std::fs::create_dir_all(&fotos).expect("a pasta das fotos");
+    for _ in 0..20 {
+        h.ui.process_posted();
+        h.settle();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let _ = h.render_png();
+    let png = h.render_png_scaled(1.5).expect("o renderizador fora da tela");
+    std::fs::write(fotos.join(nome), png).expect("a foto gravada");
+}

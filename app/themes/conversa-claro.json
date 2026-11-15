@@ -163,6 +163,26 @@
       "pressed": { "fill": "item_pressionado", "text": "texto_titulo" },
       "checked": { "fill": "item_pressionado", "text": "texto_titulo" }
     },
+    "Button.tocar_audio": {
+      "fill": "transparent",
+      "text": "texto_secundario",
+      "border": ["transparent", 0],
+      "radius": 18,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado", "text": "texto_titulo" },
+      "pressed": { "fill": "item_pressionado", "text": "texto_titulo" }
+    },
+    "Button.tocar_audio_nao_ouvido": {
+      "fill": "transparent",
+      "text": "waveform",
+      "border": ["transparent", 0],
+      "radius": 18,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado", "text": "waveform" },
+      "pressed": { "fill": "item_pressionado", "text": "waveform" }
+    },
     "Button.pilula": {
       "fill": "transparent",
       "text": "primaria",
