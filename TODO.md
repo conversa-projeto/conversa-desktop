@@ -1215,8 +1215,8 @@
 - [ ] **Teste:** testes portados de `ReacoesTest.kt`; reagir no desktop aparece no web — os portados ✔ 1a654af (`conversa-modelo` `reacoes.rs`, 7; `conversa-dados/tests/reacoes.rs`, 5; `app/rust/tests/reacoes_no_chat.rs`, 6 sem janela e as fotos; 15 de 15 provocações pegas); ⚠️ 👤 falta reagir no desktop e conferir no web (e o contrário), com as contas de teste
 
 ### 7.4 Responder (FC-502, ENV-06)
-- [ ] Barra acima do campo; `mensagem_referencia {tipo:1, origem_mensagem_id}` (`origem_mensagem_id` = a mensagem respondida, §10.3); a otimista já mostra a citação (W `utils/messageReferences.ts`; K `ChatViewModel.kt`)
-- [ ] **Teste:** responder no desktop aparece citado no web
+- [x] Barra acima do campo; `mensagem_referencia {tipo:1, origem_mensagem_id}` (`origem_mensagem_id` = a mensagem respondida, §10.3); a otimista já mostra a citação (W `utils/messageReferences.ts`; K `ChatViewModel.kt`) ✔ cb43d6a (a faixa com quem mandou, o resumo, o × "Cancelar resposta" e o Esc; o texto, os arquivos, a gravação e a foto da câmera vão pela fila citando; a citação na bolha com o resumo, a 7.7 traz o conteúdo inteiro; a faixa da postagem e a da citação se excluem; resposta vazia não vai, como o Kotlin)
+- [ ] **Teste:** responder no desktop aparece citado no web — os sem janela ✔ cb43d6a (`app/rust/tests/responder.rs`, 4, e as fotos; `envio_com_anexos.rs`, 2; 1 em `respostas_da_postagem.rs`; 18 de 18 provocações pegas); ⚠️ 👤 falta responder no desktop e conferir a citação no web, com as contas de teste
 
 ### 7.5 Ocultar (FC-503, ENV-18)
 - [ ] Confirmação com os textos exatos do web, foco em "Cancelar" (diálogo da 1.6; W `components/DialogoConfirmacao.vue`)
