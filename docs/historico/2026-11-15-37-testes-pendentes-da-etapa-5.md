@@ -7,7 +7,7 @@
   - as linhas de origem: 2.4 (o teste dos toasts depois de sair), 2.11 (a conferência 👤 da arquivada), 2.17 (a notificação local do *polling*) e 3.13 (o clique no toast);
   - FC-603, FC-605, FC-609, FC-208, FC-314; NOT-01, NOT-03; DSK-35.
 - **Branch:** `lote/2026-11-15-r5-a` (lote A da rodada 5; o quarto agente junta na `iron`)
-- **Commits:** (no seguinte)
+- **Commits:** `ffa7d41` (os testes, este registro e a linha no índice); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 A Etapa 5 deixou, em outras etapas, quatro testes que esperavam o toast e o som: a arquivada sem toast nem som (2.11), o clique no toast que abre a conversa (3.13), a notificação local do *polling* da regra D14 (2.17) e os toasts depois do "Sair da conta" (2.4). A rodada 4 deixou os falsos para isso: o toast falso do `conversa-sistema` (o `ToastsDoSistema` no lugar do serviço do Aylis), a `SaidaFalsa` dos sons (com o `Sons::com_o_nao_perturbe`) e o `RelogioControlado`. O núcleo já tinha a regra de cada um com teste; faltava o caminho inteiro, do servidor falso ao toast e ao som na tela, sem nenhuma ação real.
