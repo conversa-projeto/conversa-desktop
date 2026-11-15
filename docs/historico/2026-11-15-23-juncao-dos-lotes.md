@@ -4,7 +4,7 @@
 - **Tipo:** build | teste
 - **Itens:** `TODO.md` 4.7 (a foto do grupo), 4.9, 4.11, 4.15, 4.19 (a linha da gravação), 4.21, 4.22, 4.23, 4.24, 4.25, 5.2 e 5.6 (juntados: as marcas `✔` continuam com os commits dos lotes); a foto do grupo com a mídia só ao clicar (4.7 × 4.22); o colar com a barra da gravação (4.15 × 4.9); a linha da foto do grupo com as 12 provocações; S55, S56 e S57 (doc 08); IR-56 a IR-61 (doc 09)
 - **Branch:** `iron` (as branches `lote/2026-11-15-r3-c`, `-r3-a` e `-r3-b`, saídas do `a88095b`)
-- **Commits:** `ff6f00a` (merge do lote C), `ecac1cd` (merge do lote A), `6e5f06f` (merge do lote B), o commit `fix:` (os testes da junção e este registro), o commit seguinte (as marcas no `TODO.md` e este campo)
+- **Commits:** `ff6f00a` (merge do lote C), `ecac1cd` (merge do lote A), `6e5f06f` (merge do lote B), `12f7ddd` (os testes da junção e este registro), o commit seguinte (as marcas no `TODO.md` e este campo)
 
 ## Contexto
 Na rodada 3 de 2026-11-15, três agentes programaram ao mesmo tempo, cada um na sua worktree e na sua branch, todas saídas da `iron` em `a88095b`:
