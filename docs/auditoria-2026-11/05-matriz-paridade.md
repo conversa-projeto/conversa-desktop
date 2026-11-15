@@ -14,7 +14,7 @@
 | Kotlin | `conversa-android-kotlin`, branch `reescrita` | `35fd51d` (HEAD) | referência 2: coluna "Nova base" da matriz do Android (`docs/auditoria-2026-10/05-matriz-paridade.md`) conferida com o `TODO.md` |
 | Iron | worktree `C:\Users\danie\Desktop\GIT\iron-conversa` | `db6f961` | o que existe hoje (doc 04 e doc 09) |
 | Servidor | contrato dos docs 01 e 08 | `331083b` | o que o servidor faz hoje (S1–S49, doc 08) |
-| Desktop | `conversa-desktop`, branch `iron` | `b679731` (Etapa 4, lote C da rodada 4) | o que o app já faz: "Desktop hoje", com o commit e o teste na célula, revisto no fecho de cada etapa (§6, item 1); fecho da Etapa 1 no registro `2026-11-10-08`, da Etapa 2 no `2026-11-13-15`, da Etapa 3 no `2026-11-15-07` e da Etapa 4 no `2026-11-15-35` |
+| Desktop | `conversa-desktop`, branch `iron` | `0ff64b9` (a junção da rodada 4: a Etapa 4 fechada, com a cobertura da F3, e a Etapa 5 em curso) | o que o app já faz: "Desktop hoje", com o commit e o teste na célula, revisto no fecho de cada etapa (§6, item 1); fecho da Etapa 1 no registro `2026-11-10-08`, da Etapa 2 no `2026-11-13-15`, da Etapa 3 no `2026-11-15-07` e da Etapa 4 no `2026-11-15-35` (a cobertura da F3 no `2026-11-15-36`) |
 
 Também usados: a §7 do doc 03 (comportamentos de desktop, revalidada contra o `1dab7dd`; as referências "doc 03 §7.x" são dela), doc 04 (auditoria do Iron), doc 07 (plano: decisões D-nn e fases F0–F8), doc 08 (pendências do servidor), doc 09 (pendências do Iron, IR-01 a IR-28) e o `apoio/I2-iron-controles-para-chat.md`.
 
