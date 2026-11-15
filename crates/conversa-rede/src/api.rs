@@ -13,8 +13,9 @@ use crate::dto::{
     ArquivarRequisicao, CadastroDto, CadastroRequisicao, ChamadaPendenteDto, ContatoDto, ConversaCriadaDto,
     ConversaDto, CriarConversaRequisicao, CriarPastaRequisicao, DispositivoDto, EnviarMensagemRequisicao, FixadasDto,
     IdDto, IdsDto, IncluirMembroRequisicao, LoginRequisicao, LoginResposta, MarcarStatusRequisicao, MembroDto,
-    MensagemCriadaDto, MensagemDto, NovaMensagemDto, PastaDto, PresencaContatoDto, QuantidadeDto, RecursosDto,
-    RespostasVistasDto, StatusMensagemDto, SucessoDto, UsuarioDto, VinculoConversaDto, VisualizarPostagemRequisicao,
+    MensagemCriadaDto, MensagemDto, MensagemExcluidaDto, NovaMensagemDto, PastaDto, PresencaContatoDto, QuantidadeDto,
+    RecursosDto, RespostasVistasDto, StatusMensagemDto, SucessoDto, UsuarioDto, VinculoConversaDto,
+    VisualizarPostagemRequisicao,
 };
 use crate::erro::{ErroApi, Rota};
 use crate::http::{ClienteHttp, FalhaHttp, Method, Requisicao};
@@ -314,6 +315,16 @@ impl ConversaApi {
             Requisicao::api(Method::PUT, "mensagem/reacao").json(&corpo),
         )
         .await
+    }
+
+    /// `DELETE /mensagem?id=` (§10.9): oculta a minha mensagem `mensagem_id`. A que já saiu fica
+    /// marcada (a resposta traz o `excluida_em`; repetir não muda a data); a agendada que ainda não
+    /// saiu é apagada de vez (a resposta é a linha apagada, sem `excluida_em`). Só o autor (403) e
+    /// com a permissão `ocultar` (403, também na agendada). O servidor manda o WS 3 aos outros e o
+    /// WS 61. O cliente HTTP não repete o DELETE.
+    pub async fn ocultar_mensagem(&self, mensagem_id: i64) -> Result<MensagemExcluidaDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::DELETE, "mensagem").consulta("id", mensagem_id);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
     }
 
     // --- Chamadas (doc 01 §9) ---

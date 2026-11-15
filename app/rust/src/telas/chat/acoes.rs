@@ -34,7 +34,9 @@ use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, PointF, PointerButton, 
 use conversa_modelo::chat::{TipoExibicao, classificar_mensagem};
 use conversa_modelo::mensagem::{Mensagem, Reacao};
 use conversa_modelo::reacoes::{REACOES_RAPIDAS, dividir_reacoes};
+use time::OffsetDateTime;
 
+use crate::componentes::dialogos::{self, Confirmacao};
 use crate::generated::{Button, FrmChat, FrmChatComponents, Label};
 use crate::telas::chat::{ligacao, reacoes};
 
@@ -201,6 +203,8 @@ pub struct AlvoDoMenu {
     pub form: ComponentId,
     pub mensagem_id: i64,
     pub propria: bool,
+    /// O `visivel_em` da mensagem: a agendada que ainda não saiu muda a confirmação do "Ocultar".
+    pub visivel_em: Option<OffsetDateTime>,
     /// A postagem: a bolha da largura do chat, com o botão no canto de dentro (W `dentro`).
     pub postagem: bool,
     pub itens: ItensDoMenu,
@@ -304,6 +308,7 @@ fn alvo_da_mensagem(frm: &FrmChat, mensagem: &Mensagem, itens: ItensDoMenu) -> A
         form: frm.form.id,
         mensagem_id: mensagem.id,
         propria: mensagem.remetente_id == frm.data.eu,
+        visivel_em: mensagem.visivel_em,
         postagem: classificar_mensagem(mensagem) == TipoExibicao::Postagem,
         itens,
         ja_reagi: ja_reagi(mensagem),
@@ -914,8 +919,53 @@ pub(crate) fn escolher(ui: &mut Ui, form: ComponentId, acao: AcaoDoMenu) {
             ligacao::com_o_vm(ui, form, move |vm| vm.responder(id));
             ui.set_focus(c.memMensagem.id);
         }
-        // O ocultar chega com a linha dele (7.5).
-        AcaoDoMenu::Ocultar => {}
+        // Só depois da confirmação do web; com qualquer resposta, o foco volta para onde estava
+        // antes do menu (o diálogo é outra janela).
+        AcaoDoMenu::Ocultar => {
+            let agendada = agendada_futura(alvo.visivel_em, OffsetDateTime::now_utc());
+            let foco = alvo.foco;
+            let aberto = dialogos::confirmar(ui, confirmacao_do_ocultar(agendada), move |ui, sim| {
+                if sim {
+                    ligacao::com_o_vm(ui, form, move |vm| vm.ocultar(id));
+                }
+                if let Some(foco) = foco.filter(|&f| ui.contains(f) && ui.control(f).is_some_and(|cb| cb.visible())) {
+                    ui.set_focus(foco);
+                }
+            });
+            if let Err(erro) = aberto {
+                tracing::warn!("a confirmação do ocultar não abriu: {erro}");
+            }
+        }
+    }
+}
+
+/// A agendada que ainda não saiu em `agora`, pelo `visivel_em` dela (K `agendadaFutura`; W
+/// `excluirMensagem`): ocultá-la cancela o envio, e o servidor a apaga de vez. Na hora exata, já
+/// saiu.
+pub fn agendada_futura(visivel_em: Option<OffsetDateTime>, agora: OffsetDateTime) -> bool {
+    visivel_em.is_some_and(|visivel| visivel > agora)
+}
+
+/// A confirmação do "Ocultar" (7.5; os textos exatos do W `MessageList.excluirMensagem`; K
+/// `ConfirmarOcultar`). A agendada que ainda não saiu vira "Cancelar mensagem agendada", com o
+/// "Cancelar envio" e o "Voltar". As duas são de perigo, como no web: o botão de confirmar vermelho
+/// e o foco no de cancelar, para um Enter sem pensar não ocultar.
+pub fn confirmacao_do_ocultar(agendada: bool) -> Confirmacao {
+    if agendada {
+        Confirmacao::new(
+            aylis::tr("Cancelar mensagem agendada"),
+            aylis::tr("Ela não será enviada."),
+        )
+        .confirmar_com(aylis::tr("Cancelar envio"))
+        .cancelar_com(aylis::tr("Voltar"))
+        .perigosa()
+    } else {
+        Confirmacao::new(
+            aylis::tr("Ocultar mensagem"),
+            aylis::tr("Ela continua na conversa, marcada como oculta."),
+        )
+        .confirmar_com(aylis::tr("Ocultar"))
+        .perigosa()
     }
 }
 
@@ -1173,5 +1223,39 @@ mod testes {
             lugar_do_mais(na_borda, (240.0, 64.0), JANELA, false).x,
             800.0 - 240.0 - MARGEM
         );
+    }
+
+    #[test]
+    fn a_agendada_futura_e_a_que_ainda_nao_saiu() {
+        // K `AgendamentoTest`: a agendada sai na hora exata; a sem `visivel_em` nunca é agendada.
+        let agora = datetime!(2026-11-15 14:00 UTC);
+        assert!(agendada_futura(Some(agora + time::Duration::minutes(5)), agora));
+        assert!(!agendada_futura(Some(agora), agora), "na hora exata, já saiu");
+        assert!(!agendada_futura(Some(agora - time::Duration::minutes(1)), agora));
+        assert!(!agendada_futura(None, agora));
+    }
+
+    #[test]
+    fn a_confirmacao_do_ocultar_tem_os_textos_do_web_e_e_de_perigo() {
+        let oculta = confirmacao_do_ocultar(false);
+        assert_eq!(
+            (oculta.titulo.as_str(), oculta.mensagem.as_str()),
+            ("Ocultar mensagem", "Ela continua na conversa, marcada como oculta.")
+        );
+        assert_eq!(
+            (oculta.confirmar.as_str(), oculta.cancelar.as_str()),
+            ("Ocultar", "Cancelar")
+        );
+        assert!(oculta.perigo);
+        let agendada = confirmacao_do_ocultar(true);
+        assert_eq!(
+            (agendada.titulo.as_str(), agendada.mensagem.as_str()),
+            ("Cancelar mensagem agendada", "Ela não será enviada.")
+        );
+        assert_eq!(
+            (agendada.confirmar.as_str(), agendada.cancelar.as_str()),
+            ("Cancelar envio", "Voltar")
+        );
+        assert!(agendada.perigo);
     }
 }

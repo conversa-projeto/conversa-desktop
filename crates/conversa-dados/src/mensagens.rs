@@ -558,6 +558,30 @@ impl MensagensRepositorio {
         resultado
     }
 
+    /// Oculta a minha mensagem `mensagem_id` da conversa `conversa_id` (7.5, FC-503, ENV-18; K
+    /// `MensagensRepositorio.ocultar`; W `excluirMensagem`), pelo `DELETE /mensagem`:
+    ///
+    /// - com o `excluida_em` na resposta, ela continua na conversa, marcada como oculta (a tela
+    ///   mostra "Mensagem oculta");
+    /// - sem, era a agendada que ainda não tinha saído, e ela sai do banco (e da lista);
+    /// - a recusa (a permissão, a rede) não muda nada.
+    ///
+    /// Só depois da resposta: a tela não esconde antes (W e K). Quem atualiza a lista das conversas
+    /// (a prévia passa a dizer "Mensagem oculta") é a tela.
+    pub async fn ocultar(&self, conversa_id: i64, mensagem_id: i64) -> Result<(), ErroApi> {
+        let banco = &self.interno.banco;
+        let geracao = banco.geracao();
+        let resposta = self.interno.api.ocultar_mensagem(mensagem_id).await?;
+        let excluida_em = resposta.excluida_em;
+        tracing::debug!(conversa_id, mensagem_id, oculta = excluida_em.is_some(), "ocultada");
+        no_banco_da_conta(banco, geracao, "a mensagem ocultada", move |b| match excluida_em {
+            Some(quando) => b.atualizar_oculta(mensagem_id, Some(quando)),
+            None => b.remover_mensagem(mensagem_id),
+        })
+        .await;
+        Ok(())
+    }
+
     /// A mensagem `mensagem_id` de novo do servidor (o `GET /mensagens` com ela de referência),
     /// gravada no banco se a conta ainda é a da `geracao`. A falha vai só ao registro.
     async fn reler_a_mensagem(&self, conversa_id: i64, mensagem_id: i64, geracao: u64) {

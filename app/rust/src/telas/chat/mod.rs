@@ -1747,6 +1747,46 @@ impl ChatViewModel {
         });
     }
 
+    /// O "Ocultar" do menu da minha mensagem `mensagem_id`, já confirmado (7.5, FC-503, ENV-18; W
+    /// `MessageList.excluirMensagem`; K `ChatViewModel.ocultar`): o `DELETE /mensagem`, e a bolha
+    /// vira "Mensagem oculta" (a agendada que não saiu some) quando a resposta chega
+    /// ([`MensagensRepositorio::ocultar`]). Só na minha que abre o menu ([`acoes::abre_o_menu`]) e
+    /// com a permissão `ocultar`.
+    ///
+    /// - deu certo: a lista das conversas é relida (a prévia pode ser esta mensagem; K);
+    /// - a recusa vira o aviso "Não foi possível ocultar", com o texto do servidor (W).
+    pub fn ocultar(&self, mensagem_id: i64) {
+        let atual = self.mensagens.atual();
+        let Some(mensagem) = atual.lista.iter().find(|m| m.id == mensagem_id) else {
+            return;
+        };
+        if !acoes::abre_o_menu(mensagem) || mensagem.remetente_id != atual.eu || !self.estado.atual().acoes.ocultar {
+            return;
+        }
+        let Some(repositorio) = self.nucleo.mensagens().cloned() else {
+            return;
+        };
+        let (conversa_id, eventos, servidor, conversas) = (
+            self.conversa_id,
+            Arc::clone(&self.eventos),
+            nome_do_servidor(&self.nucleo),
+            self.nucleo.conversas().clone(),
+        );
+        self.nucleo.rt().spawn(async move {
+            match repositorio.ocultar(conversa_id, mensagem_id).await {
+                Ok(()) => {
+                    if let Err(erro) = conversas.atualizar().await {
+                        tracing::debug!(conversa_id, erro = %erro.para_registro(), "a lista não foi relida depois de ocultar");
+                    }
+                }
+                Err(erro) => eventos.enviar(EventoDoChat::Aviso {
+                    titulo: aylis::tr("Não foi possível ocultar"),
+                    mensagem: mensagens::erro_api(&erro, &servidor),
+                }),
+            }
+        });
+    }
+
     /// O "Reenviar" da que não foi: volta à fila, com as tentativas zeradas.
     pub fn reenviar(&self, id_local: i64) {
         if let Some(envio) = self.nucleo.envio().filter(|_| id_local < 0).cloned() {
