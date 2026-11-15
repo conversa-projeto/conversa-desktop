@@ -167,6 +167,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 ## Chamadas (etapa 6)
 - 2026-11-15 · [Etapa 6.2: o gerenciador de chamadas](2026-11-15-41-gerenciador-de-chamadas.md) — o porte do `GerenciadorChamadas.kt` no `conversa-chamada`: o `EstadoChamada` num `watch` como fonte única, as fases, a geração conferida na volta da rede, um runtime de uma thread só, os 51–57 só nele; a mídia, o toque, os toasts e as janelas atrás de *traits*, com os falsos; o `encerrar()` idempotente na ordem do doc 07 §3.6; as rotas da chamada no `api.rs`; a regra D14 e o fim da sessão pelo `Encerramento` (`ChamadaDaSessao`); 96 testes no tempo pausado e 6 com o núcleo; ainda fora do `main.rs` (6.7)
 - 2026-11-15 · [Etapa 6.9: o ocupado](2026-11-15-42-ocupado.md) — as três regras do 51, com 15 testes em todas as fases: o 51 de outra chamada durante uma chamada (até no `Encerrando` e com os dados da primeira a caminho) recusa como "não atendeu", uma vez, sem tocar nem buscar os dados dela; o 51 da chamada em que estou só sincroniza; o repetido não muda nada
+- 2026-11-15 · [Etapa 6.10: atendida ou recusada em outro aparelho](2026-11-15-43-atendida-noutro-aparelho.md) — o 53 e o 54 com o meu id enquanto toca (ou com os dados a caminho) param de tocar e voltam a `Inativo`, sem REST, sem abrir a mídia e sem publicar (S48); o eco do meu `entrar` e os de outra chamada não derrubam nada; 7 testes; a S62 🆕 (o servidor não diz de qual aparelho veio); o teste com o web fica 👤
 
 ## Ações sobre mensagens (etapa 7)
 _(nada ainda)_
