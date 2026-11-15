@@ -876,8 +876,8 @@
 - [x] **Teste:** com a opção ligada, imagens não baixam até o clique ✔ 9efb8eb (o `midia_so_ao_clicar` do app: a imagem sozinha, a da bolha com texto e o vídeo esperam, nada baixa até o clique, o clique baixa só aquele, a minha otimista e o que está na memória não esperam; o do `conversa-dados`: a preferência vale na hora e volta na próxima abertura)
 
 ### 4.23 Zoom no ponto do ponteiro (FC-420, ANX-04)
-- [ ] A roda (e a pinça do *touchpad*) amplia em torno do ponteiro, como o web (IR-12)
-- [ ] **Teste:** o ponto sob o ponteiro não se move ao ampliar (portar `ZoomImagemTest.kt`)
+- [ ] A roda (e a pinça do *touchpad*) amplia em torno do ponteiro, como o web (IR-12) ✔ e65c877 (a roda: feita no visualizador da 4.7, registro `2026-11-15-01`, e conferida: um passo do web por vez, o ponto sob o ponteiro parado, de volta ao meio até 100%) ⛔ a pinça: IR-12 (o Aylis já tem o `on_gesture` de dois dedos, que o visualizador não usa; o touchpad do Windows costuma mandar a pinça como a roda com o Ctrl, que o visualizador trata como a roda, mas isso só se confere num touchpad de verdade, 👤)
+- [x] **Teste:** o ponto sob o ponteiro não se move ao ampliar (portar `ZoomImagemTest.kt`) ✔ e65c877 (três testes de unidade em `telas/visualizador`: no meio, sem deslocar; fora do meio, o ponto parado a cada passo, de novo noutro ponto já ampliado; até 100% de volta ao meio e o máximo de 3000%; o limite do arrasto do Kotlin não foi portado: o web não limita)
 
 ### 4.24 Câmera: foto ou vídeo com prévia e legenda (FC-426, ANX-20, ENV-21)
 - [ ] "+" › Câmera (`CameraView` do Iron): foto, ou vídeo com áudio (IR-08); **câmera só por ação explícita** (K `feature/chat` `CameraDoCampo.kt`; W `components/CameraModal.vue`)

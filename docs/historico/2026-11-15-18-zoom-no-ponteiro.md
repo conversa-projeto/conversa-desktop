@@ -4,7 +4,7 @@
 - **Tipo:** código (testes)
 - **Itens:** `TODO.md` 4.23; FC-420; ANX-04 (doc 03); IR-12 (a pinça); a 4.7 (o visualizador, registro `2026-11-15-01`)
 - **Branch:** `lote/2026-11-15-r3-b`
-- **Commits:** (preencher)
+- **Commits:** `e65c877` (os testes e o registro); a marca no `TODO.md` no commit seguinte
 
 ## Contexto
 O web amplia a imagem do visualizador em torno do ponteiro (o `ajustarZoomImagem` do `useImageViewer.ts`, pela roda e pela pinça do *touchpad*, que o navegador entrega como a roda com o Ctrl). O Kotlin faz o mesmo com a pinça (`ZoomImagem`, com o `ZoomImagemTest.kt`).
