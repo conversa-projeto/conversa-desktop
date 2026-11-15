@@ -61,3 +61,4 @@ include!("components/forms/chat_soltar_arquivos.rs");
 include!("components/forms/visualizador_pdf_visualizador_pdf.rs");
 include!("components/forms/visualizador_visualizador.rs");
 include!("components/forms/arquivos_arquivo_salvo.rs");
+include!("components/forms/chat_gravacao.rs");

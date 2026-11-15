@@ -20,3 +20,7 @@ aylis-media = { path = "../../app/.aylis/sdk/crates/aylis-media", default-featur
 symphonia.workspace = true
 unsafe-libopus.workspace = true
 tracing.workspace = true
+
+[dev-dependencies]
+# Os trechos da gravação dos testes (TODO 4.9) numa pasta temporária.
+tempfile.workspace = true

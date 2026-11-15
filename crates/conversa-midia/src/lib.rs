@@ -13,6 +13,15 @@ pub use fonte_opus::{FonteOpus, abrir_fonte};
 pub use medidor::{MedidorDoSistema, medir_fonte};
 pub use player::{AbridorDeAudio, AbridorDoSistema, AoTerminar, AvisoDoPlayer, EstadoAudio, PlayerAudio, Tocador};
 
+// A gravação de voz (TODO 4.9): o `GravadorAudio`, o microfone por trás de uma interface e o falso.
+mod gravador;
+mod gravador_falso;
+pub use gravador::{
+    Captura, EXTENSAO_DA_GRAVACAO, GravadorAudio, MIME_DA_GRAVACAO, Microfone, MicrofoneDoSistema, SemMicrofone,
+    SomPcm, juntar_trechos, ler_wav,
+};
+pub use gravador_falso::{MicrofoneFalso, TAXA_DO_MICROFONE_FALSO};
+
 #[cfg(test)]
 mod regras {
     include!("../../regras-de-dependencia.rs");

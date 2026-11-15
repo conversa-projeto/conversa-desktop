@@ -109,7 +109,8 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
     };
     // Numa thread própria (nada na da tela): suspender, bloquear e a rede chegam ao núcleo.
     let sistema = conversa::ouvir_o_sistema(&nucleo);
-    let resultado = conversa::app_com(nucleo).and_then(|app| {
+    let resultado = conversa::app_com(nucleo).and_then(|mut app| {
+        conversa::usar_os_aparelhos_do_sistema(&mut app.ui);
         if let Some(instancia) = instancia {
             let poster = app.ui.poster();
             instancia.ao_receber(move |argumentos| {

@@ -88,6 +88,7 @@
 | IR-53 🆕 | O `on_error` do `DocViewer` leva o texto do erro com o caminho do arquivo (`"{file}: {e}"`), que traz o nome do anexo; o erro do leitor de PDF vem como texto livre, sem tipo | P3 | `aylis-docview` (`viewer.rs`, o `load` e o `error`) | — (contorno pronto na 4.18) | o app não mostra nem registra o texto do erro: a tela mostra o texto do web e o registro só diz que não abriu (`nao_abriu`; registros `2026-11-15-09` e `2026-11-15-11`) |
 | IR-54 🆕 | Só as folhas `FileInput` e `FileDropZone` recebem os arquivos do sistema (o `files_hovering` e o `files_dropped`): nenhum contêiner (`Layout`, `Panel`, o form) tem evento de arquivo passando por cima ou solto, e o `on_change` da zona não leva o ponto | P3 | `aylis-core` (`component.rs`, o `PlatformHooks`; `input.rs`, o `drop_files`/`files_hover`), `aylis-controls-base` (`files.rs`) | — (contorno pronto na 4.14) | o chat aberto fica dentro de uma `FileDropZone` (`zonConversa`, `hit_test: false`), que esvazia o `files` a cada arquivo solto (registro `2026-11-15-08`) |
 | IR-55 🆕 | O arrasto de arquivos do sistema não tem posição: o winit 0.30 manda o `HoveredFile`/`DroppedFile` sem o ponto (e nenhum `CursorMoved` durante o arrasto no Windows), e a plataforma usa a última posição que o mouse teve na janela; vem um evento por arquivo | P2 | `aylis-platform-winit` (`lib.rs`, o `HoveredFile`/`DroppedFile`) | — (contorno pronto na 4.14) | a camada de soltar só aparece quando a posição velha cai sobre a conversa; o arquivo solto em outro ponto da seção chega à zona pela procura de reserva do `drop_files` (registro `2026-11-15-08`) |
+| IR-56 🆕 | O `AudioInput` do `aylis-media` guarda a gravação inteira na memória (`Vec<i16>`), não pausa (só começa e para) e só escreve WAV no fim, nos canais do aparelho | P2 | `aylis-media` (`capture.rs`, o `start_recording`/`stop_recording`) | — (contorno pronto na 4.9) | a gravação de voz é feita em trechos: pausar fecha o trecho (e o microfone), continuar abre outro, e o `juntar_trechos` do `conversa-midia` junta tudo num WAV mono para ouvir e para enviar (registro `2026-11-15-12`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -392,6 +393,14 @@ Achado na 4.14 (registro `2026-11-15-08`), ao ler o `aylis-platform-winit` para 
 - **Contorno:** a zona aceita o arquivo solto em qualquer ponto da seção das conversas com a conversa aberta (a procura de reserva do `drop_files` passa só pelos controles à mostra: em outra seção, nada). Os arquivos vão para a faixa na ordem dos eventos.
 - **Pronto quando:** a plataforma passa a posição real e a lista inteira de uma vez (o winit 0.31 troca o `HoveredFile`/`DroppedFile` pelo `DragEntered`/`DragMoved`/`DragDropped`/`DragLeft`, com o ponto e a lista; ou um `IDropTarget` próprio). Com o teste: o `files_hover` acompanha o ponto do `DragMoved`. O app mostra a camada só sobre a conversa, como o web, e o "no ponto do mouse" volta à 4.14 com o campo completo (FC-416).
 
+### IR-56 · P2 · A gravação do microfone inteira na memória, sem pausa 🆕 (TODO 4.9, 2026-11-15)
+Achado na 4.9 (registro `2026-11-15-12`), ao montar o `GravadorAudio` (W `useAudioRecorder.ts`, o `MediaRecorder` com `pause`/`resume`; K `GravadorAudio.kt`, em trechos).
+- O `AudioInput` (`capture.rs`) junta as amostras num `Vec<i16>` enquanto `start_recording` vale e só escreve o arquivo no `stop_recording(caminho)`, em WAV PCM de 16 bits, na taxa e nos canais do aparelho. Uma hora em 48 kHz estéreo são ~690 MB de memória antes de qualquer byte ir ao disco.
+- Não há pausa: o `start_recording` de novo começa outra gravação do zero.
+- Junto da IR-08 (só WAV): a gravação de voz enviada é grande (~5,8 MB por minuto em 48 kHz mono).
+- **Contorno:** o `GravadorAudio` do `conversa-midia` grava em trechos (um `AudioInput` aberto por trecho; o microfone fecha na pausa). Pausar fecha o trecho; continuar abre outro; "Ouvir gravação" e "Enviar áudio" juntam os trechos (`juntar_trechos`, mono, na taxa do primeiro) num WAV. O envio junta fora da tela (`spawn_blocking`).
+- **Pronto quando:** o `AudioInput` escreve a gravação no disco enquanto grava (um `WavWriter` ou o comprimido da IR-08), com `pause_recording`/`resume_recording` e, de preferência, mono quando pedido. Com o teste: gravar, pausar, continuar e parar dá um arquivo só, com a soma das durações. O app tira o `juntar_trechos` (fica o `GravadorAudio` com a mesma interface).
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -404,4 +413,4 @@ Achado na 4.14 (registro `2026-11-15-08`), ao ler o `aylis-platform-winit` para 
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
-9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43, IR-44, IR-45, IR-46, IR-47, IR-48, IR-49, IR-50, IR-51, IR-52, IR-53, IR-54, IR-55.
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43, IR-44, IR-45, IR-46, IR-47, IR-48, IR-49, IR-50, IR-51, IR-52, IR-53, IR-54, IR-55, IR-56.

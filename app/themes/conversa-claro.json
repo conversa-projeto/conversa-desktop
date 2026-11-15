@@ -492,6 +492,50 @@
       "padding": [6, 0],
       "hover": { "fill": "primaria/10" },
       "pressed": { "fill": "primaria/20" }
+    },
+    "Panel.barra_gravacao": {
+      "fill": "superficie",
+      "border": ["gravando_audio/60", 1],
+      "radius": 20,
+      "shadow": "none"
+    },
+    "Panel.barra_gravacao_pausada": {
+      "fill": "superficie",
+      "border": ["divisor", 1],
+      "radius": 20,
+      "shadow": "none"
+    },
+    "Panel.ponto_gravando": {
+      "fill": "gravando_audio",
+      "border": ["transparent", 0],
+      "radius": 5,
+      "shadow": "none"
+    },
+    "Panel.ponto_pausado": {
+      "fill": "texto_secundario/60",
+      "border": ["transparent", 0],
+      "radius": 5,
+      "shadow": "none"
+    },
+    "Button.descartar_gravacao": {
+      "fill": "transparent",
+      "text": "texto_secundario",
+      "border": ["transparent", 0],
+      "radius": 16,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "danger_soft", "text": "erro" },
+      "pressed": { "fill": "danger_soft", "text": "erro" }
+    },
+    "Button.continuar_gravacao": {
+      "fill": "transparent",
+      "text": "gravando_audio",
+      "border": ["transparent", 0],
+      "radius": 16,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "danger_soft" },
+      "pressed": { "fill": "danger_soft" }
     }
   }
 }

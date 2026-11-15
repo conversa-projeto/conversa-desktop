@@ -1370,6 +1370,7 @@ dependencies = [
  "conversa-dados",
  "conversa-modelo",
  "symphonia",
+ "tempfile",
  "tracing",
  "unsafe-libopus",
 ]

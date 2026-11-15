@@ -73,6 +73,9 @@ pub mod midia;
 pub mod miniaturas;
 pub mod soltar;
 pub mod transcricao;
+// A gravação de voz (4.9): as regras e o controle, e a barra no form.
+pub mod barra_de_gravacao;
+pub mod gravacao;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -204,6 +207,9 @@ pub struct EstadoDoChat {
     pub anexos: Vec<AnexoNoCampo>,
     /// Algum tipo de anexo pode ir (GER-09): o "Anexar" do campo aparece.
     pub pode_anexar: bool,
+    /// O áudio pode ir (a permissão `audio`, 4.9; W `auth.pode(CodigoPermissao.Audio)`): o "Gravar
+    /// áudio" do campo aparece (com o campo vazio).
+    pub pode_gravar: bool,
 }
 
 /// Um arquivo escolhido para a próxima mensagem (4.3, FC-401, ANX-01; K `FilaAnexos`): a faixa
@@ -454,6 +460,42 @@ struct ParaEnviar {
     anexos: Vec<AnexoLocal>,
 }
 
+/// O caminho de uma gravação de voz até a fila de envio do chat (4.9; K `ControleGravacao.enviar`,
+/// W `enviarMensagemComConteudos('', [gravação])`): vale fora da tela (a gravação é juntada no
+/// `spawn_blocking`). Clonar é barato.
+#[derive(Clone)]
+pub struct EnviadorDeGravacoes {
+    envios: Option<mpsc::UnboundedSender<ParaEnviar>>,
+    controle: Arc<Estado<Controle>>,
+    eventos: Arc<Eventos<EventoDoChat>>,
+}
+
+impl EnviadorDeGravacoes {
+    /// A gravação vai sozinha numa mensagem, sem o texto do campo nem os arquivos da faixa (o botão
+    /// só aparece com o campo vazio, como no web). Com a faixa "Respondendo à postagem de …"
+    /// (3.18), vai como resposta dela, e a faixa sai (o web tira a `postagemRespondendo`).
+    pub fn enviar(&self, gravacao: AnexoLocal) {
+        let mut postagem_id = None;
+        if self.controle.atual().respondendo.is_some() {
+            self.controle
+                .alterar(|c| postagem_id = c.respondendo.take().map(|r| r.postagem_id));
+        }
+        if let Some(envios) = &self.envios {
+            // Fechado, o chat já foi: não há a quem mandar.
+            let _ = envios.send(ParaEnviar {
+                texto: String::new(),
+                postagem_id,
+                anexos: vec![gravacao],
+            });
+        }
+    }
+
+    /// A gravação não virou um arquivo: o aviso na faixa do campo.
+    pub fn falhou(&self) {
+        self.eventos.enviar(EventoDoChat::GravacaoFalhou);
+    }
+}
+
 /// O que acontece uma vez.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EventoDoChat {
@@ -470,6 +512,9 @@ pub enum EventoDoChat {
     /// Arquivos escolhidos ficaram de fora da faixa (4.3): o motivo vai para a faixa acima do
     /// campo, como o `erro` do web.
     AnexosRecusados(RecusaDosAnexos),
+    /// A gravação de voz não virou um arquivo (4.9; K `GravacaoFalhou`): os trechos não se
+    /// juntaram. Vai para a faixa acima do campo.
+    GravacaoFalhou,
 }
 
 /// As mensagens da conversa na tela (3.3).
@@ -1437,6 +1482,15 @@ impl ChatViewModel {
         }
     }
 
+    /// O caminho das gravações de voz deste chat até a fila de envio (4.9).
+    pub fn enviador_de_gravacoes(&self) -> EnviadorDeGravacoes {
+        EnviadorDeGravacoes {
+            envios: self.envios.clone(),
+            controle: Arc::clone(&self.controle),
+            eventos: Arc::clone(&self.eventos),
+        }
+    }
+
     /// Os arquivos escolhidos no diálogo (4.3), com os caminhos juntados pelo Aylis
     /// ([`caminhos_do_dialogo`]): uma tarefa os descreve fora da tela e os põe no fim da faixa do
     /// campo, na ordem, menos os que ficam de fora ([`escolher_os_anexos`], com o motivo na faixa
@@ -1916,6 +1970,7 @@ async fn juntar(
             respondendo,
             anexos,
             pode_anexar: permissoes.algum_anexo(),
+            pode_gravar: permissoes.pode(codigo::AUDIO),
         });
         let mudou = tokio::select! {
             r = f.conversas.changed() => r,

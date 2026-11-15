@@ -61,6 +61,9 @@ pub mod visualizador_visualizador;
 #[path = "../src/forms/arquivos/arquivo_salvo.rs"]
 pub mod arquivos_arquivo_salvo;
 
+#[path = "../src/forms/chat/gravacao.rs"]
+pub mod chat_gravacao;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -537,6 +540,22 @@ pub fn register(ui: &mut Ui) {
         "frmChat.btnEnviar_click",
         aylis::prelude::instances::form_handler(FrmChat::btnEnviar_click),
     );
+    ui.register_handler(
+        "frmChat.btnGravar_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnGravar_click),
+    );
+    ui.register_handler(
+        "frmChat.btnGravar_pointer_down",
+        aylis::prelude::instances::form_handler(FrmChat::btnGravar_pointer_down),
+    );
+    ui.register_handler(
+        "frmChat.btnGravar_pointer_move",
+        aylis::prelude::instances::form_handler(FrmChat::btnGravar_pointer_move),
+    );
+    ui.register_handler(
+        "frmChat.btnGravar_pointer_up",
+        aylis::prelude::instances::form_handler(FrmChat::btnGravar_pointer_up),
+    );
     ui.register_form_class("frmPastaAberta", FrmPastaAberta::bind);
     ui.register_handler(
         "frmPastaAberta.form_key_down",
@@ -681,5 +700,30 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmArquivoSalvo.form_key_down",
         aylis::prelude::instances::form_handler(FrmArquivoSalvo::form_key_down),
+    );
+    ui.register_form_class("frmGravacao", FrmGravacao::bind);
+    ui.register_handler(
+        "frmGravacao.btnDescartarGravacao_click",
+        aylis::prelude::instances::form_handler(FrmGravacao::btnDescartarGravacao_click),
+    );
+    ui.register_handler(
+        "frmGravacao.btnOuvirGravacao_click",
+        aylis::prelude::instances::form_handler(FrmGravacao::btnOuvirGravacao_click),
+    );
+    ui.register_handler(
+        "frmGravacao.btnEnviarGravacao_click",
+        aylis::prelude::instances::form_handler(FrmGravacao::btnEnviarGravacao_click),
+    );
+    ui.register_handler(
+        "frmGravacao.btnPausarGravacao_click",
+        aylis::prelude::instances::form_handler(FrmGravacao::btnPausarGravacao_click),
+    );
+    ui.register_handler(
+        "frmGravacao.wavGravacao_seek",
+        aylis::prelude::instances::form_handler(FrmGravacao::wavGravacao_seek),
+    );
+    ui.register_handler(
+        "frmGravacao.tmrGravacao_timer",
+        aylis::prelude::instances::form_handler(FrmGravacao::tmrGravacao_timer),
     );
 }

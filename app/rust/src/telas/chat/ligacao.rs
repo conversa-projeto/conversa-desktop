@@ -40,7 +40,7 @@ use super::{
     hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
     por_cento_do_envio, respostas_do_cartao,
 };
-use super::{audio, marcas, midia, miniaturas, soltar, transcricao};
+use super::{audio, barra_de_gravacao, marcas, midia, miniaturas, soltar, transcricao};
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
 use crate::generated::{
@@ -141,6 +141,10 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     principal.estConversa.set_visible(ui, false);
     principal.zonConversa.set_visible(ui, true);
     let vm = ChatViewModel::new(nucleo.clone(), conversa_id);
+    // A barra da gravação de voz (4.9), escondida até o "Gravar áudio".
+    if let Err(erro) = barra_de_gravacao::preparar(ui, &c, &vm, nucleo) {
+        tracing::warn!(%erro, "a barra da gravação não entrou: o chat abre sem gravar");
+    }
     let form = c.form.id;
     let mut ponte = Ponte::new(ui, form, nucleo.rt().clone());
     ponte.estado(vm.estado(), move |ui, estado| mostrar(ui, c, estado));
@@ -271,6 +275,11 @@ fn ao_evento(ui: &mut Ui, form: ComponentId, evento: EventoDoChat) {
                 faixa::mostrar_erro(ui, c.bnrErroCampo, &texto_da_recusa(&recusa));
             }
         }
+        EventoDoChat::GravacaoFalhou => {
+            if let Some(c) = FrmChat::components_of(ui, form) {
+                faixa::mostrar_erro(ui, c.bnrErroCampo, &aylis::tr("Não foi possível salvar o áudio."));
+            }
+        }
     }
 }
 
@@ -330,6 +339,8 @@ pub(crate) fn campo_mudou(ui: &mut Ui, c: &FrmChatComponents, com_anexos: bool) 
     if c.btnEnviar.visible(ui) != algo {
         c.btnEnviar.set_visible(ui, algo);
     }
+    // O "Gravar áudio" fica no lugar dele com o campo vazio (4.9).
+    barra_de_gravacao::mostrar_o_botao(ui, c, algo);
 }
 
 /// A faixa de anexos acima do campo (4.3, FC-401, ANX-01; K `FilaAnexos`): um cartão por arquivo,
@@ -2076,8 +2087,10 @@ pub fn texto_do_marcador(marcador: Marcador) -> String {
 /// conversa, o cabeçalho fica como está.
 fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
     mostrar_a_faixa_da_postagem(ui, &c, estado.respondendo.as_ref());
+    let algo_no_campo = !estado.anexos.is_empty() || !c.memMensagem.text(ui).trim().is_empty();
     mostrar_os_anexos(ui, &c, estado.anexos);
     mostrar_o_anexar(ui, &c, estado.pode_anexar);
+    barra_de_gravacao::permitir(ui, &c, estado.pode_gravar, algo_no_campo);
     let Some(cab) = estado.cabecalho else {
         return;
     };

@@ -94,6 +94,11 @@
       "name": "frmArquivoSalvo",
       "file": "forms/arquivos/arquivo_salvo.json",
       "auto_create": false
+    },
+    {
+      "name": "frmGravacao",
+      "file": "forms/chat/gravacao.json",
+      "auto_create": false
     }
   ],
   "theme": "themes/conversa-claro.json",

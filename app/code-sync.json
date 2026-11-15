@@ -11,6 +11,10 @@
     "frmChat.btnAnexar_click": 1,
     "frmChat.btnAnteriores_click": 1,
     "frmChat.btnEnviar_click": 2,
+    "frmChat.btnGravar_click": 1,
+    "frmChat.btnGravar_pointer_down": 2,
+    "frmChat.btnGravar_pointer_move": 2,
+    "frmChat.btnGravar_pointer_up": 1,
     "frmChat.btnIrAoFinal_click": 1,
     "frmChat.btnNaoResponderPostagem_click": 1,
     "frmChat.btnNovasMensagens_click": 1,
@@ -79,6 +83,12 @@
     "frmExemplo.btnRecarregar_click": 1,
     "frmExemplo.form_close": 1,
     "frmExemplo.form_show": 1,
+    "frmGravacao.btnDescartarGravacao_click": 1,
+    "frmGravacao.btnEnviarGravacao_click": 1,
+    "frmGravacao.btnOuvirGravacao_click": 1,
+    "frmGravacao.btnPausarGravacao_click": 1,
+    "frmGravacao.tmrGravacao_timer": 1,
+    "frmGravacao.wavGravacao_seek": 1,
     "frmLogin.btnCriarConta_click": 1,
     "frmLogin.btnEntrar_click": 1,
     "frmLogin.btnTrocarServidor_click": 1,
@@ -168,6 +178,10 @@
         "frmChat/btnAnexar.on_click": "btnAnexar_click",
         "frmChat/btnAnteriores.on_click": "btnAnteriores_click",
         "frmChat/btnEnviar.on_click": "btnEnviar_click",
+        "frmChat/btnGravar.on_click": "btnGravar_click",
+        "frmChat/btnGravar.on_pointer_down": "btnGravar_pointer_down",
+        "frmChat/btnGravar.on_pointer_move": "btnGravar_pointer_move",
+        "frmChat/btnGravar.on_pointer_up": "btnGravar_pointer_up",
         "frmChat/btnIrAoFinal.on_click": "btnIrAoFinal_click",
         "frmChat/btnNaoResponderPostagem.on_click": "btnNaoResponderPostagem_click",
         "frmChat/btnNovasMensagens.on_click": "btnNovasMensagens_click",
@@ -236,6 +250,12 @@
         "frmExemplo/btnRecarregar.on_click": "btnRecarregar_click",
         "frmExemplo/frmExemplo.on_close": "form_close",
         "frmExemplo/frmExemplo.on_show": "form_show",
+        "frmGravacao/btnDescartarGravacao.on_click": "btnDescartarGravacao_click",
+        "frmGravacao/btnEnviarGravacao.on_click": "btnEnviarGravacao_click",
+        "frmGravacao/btnOuvirGravacao.on_click": "btnOuvirGravacao_click",
+        "frmGravacao/btnPausarGravacao.on_click": "btnPausarGravacao_click",
+        "frmGravacao/tmrGravacao.on_timer": "tmrGravacao_timer",
+        "frmGravacao/wavGravacao.on_seek": "wavGravacao_seek",
         "frmLogin/btnCriarConta.on_click": "btnCriarConta_click",
         "frmLogin/btnEntrar.on_click": "btnEntrar_click",
         "frmLogin/btnTrocarServidor.on_click": "btnTrocarServidor_click",
@@ -357,6 +377,22 @@
         "frmChat.btnEnviar_click": {
           "hash": "v2:b629d1a210e69f4f",
           "seen": 2
+        },
+        "frmChat.btnGravar_click": {
+          "hash": "v2:0e1beaaac5000095",
+          "seen": 1
+        },
+        "frmChat.btnGravar_pointer_down": {
+          "hash": "v2:2e075ba828af3118",
+          "seen": 2
+        },
+        "frmChat.btnGravar_pointer_move": {
+          "hash": "v2:7b3dab4ad5755e29",
+          "seen": 2
+        },
+        "frmChat.btnGravar_pointer_up": {
+          "hash": "v2:a20c1fda027cdbae",
+          "seen": 1
         },
         "frmChat.btnIrAoFinal_click": {
           "hash": "v2:67b10af991c2b211",
@@ -628,6 +664,30 @@
         },
         "frmExemplo.form_show": {
           "hash": "v2:924b2c606d928deb",
+          "seen": 1
+        },
+        "frmGravacao.btnDescartarGravacao_click": {
+          "hash": "v2:d2a1cf24335b7243",
+          "seen": 1
+        },
+        "frmGravacao.btnEnviarGravacao_click": {
+          "hash": "v2:8b7da65f0ebaf38f",
+          "seen": 1
+        },
+        "frmGravacao.btnOuvirGravacao_click": {
+          "hash": "v2:5075f987f1443ab3",
+          "seen": 1
+        },
+        "frmGravacao.btnPausarGravacao_click": {
+          "hash": "v2:86f368a54de71afd",
+          "seen": 1
+        },
+        "frmGravacao.tmrGravacao_timer": {
+          "hash": "v2:e02152057e2a5cba",
+          "seen": 1
+        },
+        "frmGravacao.wavGravacao_seek": {
+          "hash": "v2:53acf671bd6664fe",
           "seen": 1
         },
         "frmLogin.btnCriarConta_click": {
@@ -927,6 +987,7 @@
     "actGravando",
     "actTranscrevendoOutro",
     "actTranscrevendoPropria",
+    "anmPontoGravacao",
     "anmPulsoAtividade",
     "atvCarregando",
     "avtConversa",
@@ -972,15 +1033,18 @@
     "btnConteudo",
     "btnCriar",
     "btnCriarConta",
+    "btnDescartarGravacao",
     "btnDiminuirPdf",
     "btnEmoji",
     "btnEntrar",
     "btnEnviar",
+    "btnEnviarGravacao",
     "btnErro",
     "btnExcluirPasta",
     "btnFaixa",
     "btnFechar",
     "btnFecharPdf",
+    "btnGravar",
     "btnIgnorarSugestao",
     "btnImagem",
     "btnIrAoFinal",
@@ -994,8 +1058,10 @@
     "btnNovoGrupo",
     "btnOcultarMenu",
     "btnOpcoesPasta",
+    "btnOuvirGravacao",
     "btnParticipantes",
     "btnPastas",
+    "btnPausarGravacao",
     "btnPerigo",
     "btnPesquisar",
     "btnRecarregar",
@@ -1057,6 +1123,7 @@
     "frmDadosDoGrupo",
     "frmEstado",
     "frmExemplo",
+    "frmGravacao",
     "frmLogin",
     "frmPastaAberta",
     "frmPastas",
@@ -1206,6 +1273,7 @@
     "lblTamanhoAnexo",
     "lblTempoAudioOutro",
     "lblTempoAudioPropria",
+    "lblTempoGravacao",
     "lblTextoOutro",
     "lblTextoPropria",
     "lblTextoSugestao",
@@ -1327,6 +1395,7 @@
     "lytSubtitulo",
     "lytTempoAudioOutro",
     "lytTempoAudioPropria",
+    "lytTempoGravacao",
     "lytTextos",
     "lytTextosAnexo",
     "lytTextosChamadaOutro",
@@ -1375,6 +1444,7 @@
     "pnlArquivoPropria",
     "pnlAvatar",
     "pnlBarra",
+    "pnlBarraGravacao",
     "pnlBolhaOutraPasta",
     "pnlBolhaOutro",
     "pnlBolhaPropria",
@@ -1461,6 +1531,7 @@
     "pnlOcultaOutro",
     "pnlOcultaPropria",
     "pnlPasta",
+    "pnlPontoGravacao",
     "pnlPostagem",
     "pnlRespondendoPostagem",
     "pnlRespostasPostagem",
@@ -1500,10 +1571,12 @@
     "tabConfiguracoes",
     "tabSecoes",
     "tmrAudio",
+    "tmrGravacao",
     "tmrPdf",
     "trayIcone",
     "wavAudioOutro",
     "wavAudioPropria",
+    "wavGravacao",
     "zonConversa"
   ]
 }

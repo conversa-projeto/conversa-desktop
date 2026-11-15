@@ -1,0 +1,140 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmGravacao",
+    "width": 640,
+    "height": 40,
+    "children": [
+      {
+        "class": "Panel",
+        "name": "pnlBarraGravacao",
+        "align": "client",
+        "padding": [4, 0, 4, 0],
+        "style": "barra_gravacao",
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnDescartarGravacao",
+            "text": "",
+            "icon": "trash",
+            "icon_size": 18,
+            "hint": "Descartar",
+            "width": 32,
+            "height": 32,
+            "align": "left",
+            "self_align": "center",
+            "style": "descartar_gravacao",
+            "on_click": "btnDescartarGravacao_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnOuvirGravacao",
+            "text": "",
+            "icon": "play",
+            "icon_size": 16,
+            "hint": "Ouvir gravação",
+            "width": 32,
+            "height": 32,
+            "align": "left",
+            "self_align": "center",
+            "margins": [2, 0, 0, 0],
+            "style": "acao_do_chat",
+            "visible": false,
+            "on_click": "btnOuvirGravacao_click"
+          },
+          {
+            "class": "Layout",
+            "name": "lytTempoGravacao",
+            "width": 60,
+            "align": "left",
+            "margins": [8, 0, 0, 0],
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlPontoGravacao",
+                "width": 10,
+                "height": 10,
+                "align": "left",
+                "self_align": "center",
+                "style": "ponto_gravando",
+                "hit_test": false,
+                "children": [
+                  {
+                    "class": "FloatAnimation",
+                    "name": "anmPontoGravacao",
+                    "property": "opacity",
+                    "start_value": 0.35,
+                    "stop_value": 1,
+                    "duration": 1000,
+                    "easing": "in_out_quad",
+                    "auto_reverse": true,
+                    "looping": true
+                  }
+                ]
+              },
+              {
+                "class": "Label",
+                "name": "lblTempoGravacao",
+                "text": "0:00",
+                "align": "client",
+                "margins": [8, 0, 0, 0],
+                "v_align": "center",
+                "font_size": 14,
+                "font_weight": "medium",
+                "text_color": "texto_titulo",
+                "hit_test": false
+              }
+            ]
+          },
+          {
+            "class": "Button",
+            "name": "btnEnviarGravacao",
+            "text": "",
+            "icon": "send",
+            "icon_size": 16,
+            "hint": "Enviar áudio",
+            "width": 32,
+            "height": 32,
+            "align": "right",
+            "self_align": "center",
+            "margins": [4, 0, 0, 0],
+            "style": "enviar",
+            "on_click": "btnEnviarGravacao_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnPausarGravacao",
+            "text": "",
+            "icon": "pause",
+            "icon_size": 18,
+            "hint": "Pausar gravação",
+            "width": 32,
+            "height": 32,
+            "align": "right",
+            "self_align": "center",
+            "style": "acao_do_chat",
+            "on_click": "btnPausarGravacao_click"
+          },
+          {
+            "class": "Waveform",
+            "name": "wavGravacao",
+            "align": "client",
+            "margins": [16, 6, 16, 6],
+            "duration": 1,
+            "position": 0,
+            "on_seek": "wavGravacao_seek"
+          }
+        ]
+      },
+      {
+        "class": "Timer",
+        "name": "tmrGravacao",
+        "interval": 100,
+        "enabled": false,
+        "on_timer": "tmrGravacao_timer"
+      }
+    ]
+  }
+}
