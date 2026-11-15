@@ -24,6 +24,10 @@
 //! - sem o transcritor (4.12), o botão some, e o já transcrito e o "processando" continuam;
 //! - o erro do transcritor dá o "Tentar de novo" com o motivo embaixo; o 400 tira o botão e deixa o
 //!   texto do servidor; a minha ainda saindo não tem.
+//!
+//! E a onda (4.19, FC-421; W `OndaAudio.vue`): com a `intensidade` que quem enviou mediu, a barra é a
+//! onda (as alturas de 0 a 1, com o mínimo de 12%), e a duração aparece antes de tocar, sem baixar;
+//! sem ela, a barra fina com o polegar.
 
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -370,6 +374,7 @@ fn nucleo_na_conta(
             },
             audio: ConfigDoAudio {
                 intervalo_da_transcricao: INTERVALO_DA_TRANSCRICAO,
+                ..ConfigDoAudio::default()
             },
             ..ConfigDoNucleo::default()
         },
@@ -1174,4 +1179,128 @@ fn foto(h: &mut aylis::headless::Headless, nome: &str) {
     let _ = h.render_png();
     let png = h.render_png_scaled(1.5).expect("o renderizador fora da tela");
     std::fs::write(fotos.join(nome), png).expect("a foto gravada");
+}
+
+/// O áudio com a `intensidade` gravada no envio.
+fn com_a_onda(mut conteudo: serde_json::Value, intensidade: &[i32]) -> serde_json::Value {
+    conteudo["intensidade"] = serde_json::json!(intensidade);
+    conteudo
+}
+
+/// As alturas da onda de `onda` (0 a 1).
+fn alturas(ui: &Ui, onda: Waveform) -> Vec<f32> {
+    ui.get::<aylis::controls::Waveform>(onda.id)
+        .map(|w| w.peaks().to_vec())
+        .unwrap_or_default()
+}
+
+#[test]
+fn com_a_onda_gravada_a_barra_e_a_onda_e_sem_ela_a_barra_fina() {
+    let mensagens = vec![
+        mensagem(
+            1,
+            BRUNO,
+            false,
+            vec![com_a_onda(
+                conteudo_de_audio(9001, 1, 5, AUDIO_1, "audio.webm", Some(2.94)),
+                &[0, 30, 100, 60, 5],
+            )],
+        ),
+        mensagem(
+            2,
+            BRUNO,
+            true,
+            vec![conteudo_de_audio(9002, 1, 4, AUDIO_2, "reuniao.mp3", None)],
+        ),
+        mensagem(
+            3,
+            EU,
+            false,
+            vec![com_a_onda(
+                conteudo_de_audio(9003, 1, 5, AUDIO_3, "audio.webm", Some(12.0)),
+                &[40, 80],
+            )],
+        ),
+    ];
+    let cenario = cenario_com(Some(2.94), mensagens, RespostasDaTranscricao::default());
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 3);
+
+    // Com a onda: a barra é a onda (o mínimo de 12% do web), e a duração antes de tocar, sem baixar.
+    let p = audio(ui, &c, 0, false);
+    assert!(!p.onda.seek_bar(ui), "a onda é a barra");
+    assert_eq!(alturas(ui, p.onda), [0.12, 0.3, 1.0, 0.6, 0.12]);
+    assert_eq!(p.tempo.text(ui), "00:02");
+    assert_eq!(alturas(ui, audio(ui, &c, 2, true).onda), [0.4, 0.8]);
+    assert!(!audio(ui, &c, 2, true).onda.seek_bar(ui));
+    // Sem a onda: a barra fina com o polegar, sem a onda de exemplo do modelo.
+    let sem = audio(ui, &c, 1, false);
+    assert!(sem.onda.seek_bar(ui));
+    assert!(alturas(ui, sem.onda).is_empty());
+    assert_eq!(cenario.servidor.baixados(), 0, "nada baixou");
+
+    // Tocando, a onda pinta até a posição.
+    clicar(ui, p.botao);
+    assert!(esperar(ui, |_| cenario.falso.tocando()), "tocou");
+    cenario.falso.avancar(1.5);
+    tique(ui, &c);
+    let p = audio(ui, &c, 0, false);
+    assert!(!p.onda.paused(ui));
+    assert!(
+        (p.onda.position(ui) - 1.5).abs() < 1e-9,
+        "a posição: {}",
+        p.onda.position(ui)
+    );
+    assert!((p.onda.duration(ui) - 2.94).abs() < 1e-9);
+    assert!(!p.onda.seek_bar(ui), "continua a onda");
+}
+
+/// A foto da onda (4.19): o áudio do Bruno com a onda, tocando no meio (a parte tocada em
+/// destaque), o arquivo sem a onda (a barra fina) e o meu com a onda:
+/// `cargo test -p conversa --test audio_no_chat fotos -- --ignored`.
+#[test]
+#[ignore = "gera as fotos em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
+fn fotos_da_onda() {
+    let fala = [
+        8, 22, 46, 70, 88, 64, 40, 18, 30, 58, 92, 100, 76, 50, 26, 12, 34, 62, 84, 70, 44, 20, 10, 28, 54, 80, 96, 72,
+        48, 24, 14, 36, 66, 90, 74, 52, 30, 16, 40, 68, 86, 60, 36, 18, 10, 24, 12, 6,
+    ];
+    let mensagens = vec![
+        mensagem(
+            1,
+            BRUNO,
+            false,
+            vec![com_a_onda(
+                conteudo_de_audio(9001, 1, 5, AUDIO_1, "audio.webm", Some(8.0)),
+                &fala,
+            )],
+        ),
+        mensagem(
+            2,
+            BRUNO,
+            true,
+            vec![conteudo_de_audio(9002, 1, 4, AUDIO_2, "reuniao.mp3", None)],
+        ),
+        mensagem(
+            3,
+            EU,
+            false,
+            vec![com_a_onda(
+                conteudo_de_audio(9003, 1, 5, AUDIO_3, "audio.webm", Some(12.0)),
+                &fala.iter().rev().copied().collect::<Vec<_>>(),
+            )],
+        ),
+    ];
+    let cenario = cenario_com(Some(8.0), mensagens, RespostasDaTranscricao::default());
+    let mut h = conversa::app_com(cenario.nucleo.clone())
+        .expect("o app abre")
+        .headless();
+    let c = abrir_o_chat(&mut h.ui, &cenario, 3);
+    let botao = audio(&h.ui, &c, 0, false).botao;
+    clicar(&mut h.ui, botao);
+    assert!(esperar(&mut h.ui, |_| cenario.falso.tocando()), "tocou");
+    cenario.falso.avancar(3.4);
+    tique(&mut h.ui, &c);
+    foto(&mut h, "chat-audio-onda.png");
 }

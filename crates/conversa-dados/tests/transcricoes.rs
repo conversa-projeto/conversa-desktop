@@ -173,6 +173,7 @@ async fn montar(servidor: &Servidor, banco: Arc<Banco>, recursos: bool) -> Nucle
             },
             audio: ConfigDoAudio {
                 intervalo_da_transcricao: INTERVALO,
+                ..ConfigDoAudio::default()
             },
             ..ConfigDoNucleo::default()
         },

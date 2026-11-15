@@ -14,6 +14,8 @@
 //!   embaixo, "atual / total" tocando ou parado no meio, senão o total (a duração do servidor, ou a
 //!   que o player achou ao tocar), e "--:--" sem ele. A hora da mensagem vai na linha do tempo de
 //!   cada áudio (o `#status` do web); a bolha só de áudio não leva a hora dela;
+//! - com a onda que quem enviou mediu (a `intensidade`, 4.19, FC-421; W `OndaAudio.vue`), a barra é
+//!   a onda, pintada até a posição, sem baixar o arquivo; sem ela, a barra fina com o polegar;
 //! - o áudio para ao sair da conversa ([`parar_se_for_da_conversa`]) e ao entrar em chamada
 //!   ([`parar`], que a chamada chama na Etapa 6).
 //!
@@ -34,7 +36,7 @@ use aylis::controls::VirtualList;
 use aylis::prelude::*;
 use conversa_dados::{ErroDownload, Nucleo, PREFIXO_LOCAL};
 use conversa_midia::{AvisoDoPlayer, EstadoAudio, PlayerAudio};
-use conversa_modelo::audio::{audios_da, chave_do_audio, texto_do_tempo_do_audio};
+use conversa_modelo::audio::{alturas_da_onda, audios_da, chave_do_audio, texto_do_tempo_do_audio};
 use conversa_modelo::mensagem::{Conteudo, Mensagem, TipoConteudo};
 
 use super::ParteDaBolha;
@@ -248,9 +250,12 @@ pub(crate) fn preencher(
         p.audio.set_width(ui, f64::from(largura));
         p.nome.set_text(ui, audio.nome.clone().unwrap_or_default());
         p.hora.set_text(ui, hora);
-        // A onda é da 4.19: até lá, a barra fina com o polegar (o modelo traz uma de exemplo).
+        // A onda gravada no envio (4.19) é a barra; sem ela, a barra fina com o polegar (o modelo
+        // traz uma onda de exemplo, que sai).
+        let alturas = alturas_da_onda(conteudo.intensidade.as_deref());
+        p.onda.set_seek_bar(ui, alturas.is_empty());
         if let Some(onda) = ui.get_mut::<aylis::controls::Waveform>(p.onda.id) {
-            onda.set_peaks(Vec::new());
+            onda.set_peaks(alturas);
         }
         mostrar_a_situacao(ui, &p, &audio);
         // A transcrição embaixo (4.13).

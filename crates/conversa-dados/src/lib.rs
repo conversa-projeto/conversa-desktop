@@ -44,7 +44,7 @@ pub use anexos::{
     preparar_o_avatar, resumir,
 };
 pub use atividades::AtividadesRepositorio;
-pub use audio::{ConfigDoAudio, INTERVALO_DA_TRANSCRICAO};
+pub use audio::{ConfigDoAudio, INTERVALO_DA_TRANSCRICAO, MedidorDeAudio, TAMANHO_MAXIMO_PARA_MEDIR};
 pub use autenticacao::{AutenticacaoRepositorio, ErroCadastro};
 pub use avisos::{Aviso, AvisosDeMensagem};
 pub use cache_de_anexos::{COTA_PADRAO, CacheDeAnexos, ErroDoCache, caminho_padrao_do_cache};

@@ -1,6 +1,8 @@
 //! O áudio das mensagens (TODO 4.8, FC-405, ANX-10; ≈ K `core/model` `DadosAudio.kt` e o
 //! `chaveDoAudio` do `ChatViewModel.kt`; W `composables/useAudioPlayer.ts`): a chave de cada áudio
-//! na tela, os áudios à mostra de uma mensagem e o texto do tempo do player.
+//! na tela, os áudios à mostra de uma mensagem e o texto do tempo do player. A duração e a onda
+//! medidas no envio (TODO 4.19, FC-421, ANX-10; W `utils/dadosAudio.ts`): os segundos com 2 casas,
+//! os picos de 0 a 100 e as alturas das barras na bolha.
 
 use crate::chat::formatar_duracao;
 use crate::mensagem::{Conteudo, Mensagem};
@@ -55,6 +57,61 @@ pub fn texto_do_tempo_do_audio(posicao: Option<f64>, total: Option<f64>) -> Stri
             formatar_duracao(Some(total))
         ),
     }
+}
+
+/// As barras da onda (o `BARRAS_ONDA` do web e do Kotlin; o servidor aceita até 200).
+pub const BARRAS_ONDA: usize = 48;
+
+/// A duração máxima que o servidor aceita (24 h).
+pub const DURACAO_MAXIMA_AUDIO: f64 = 86_400.0;
+
+/// A altura mínima de uma barra da onda na bolha, de 0 a 1 (o `Math.max(12, nivel)` do
+/// `OndaAudio.vue`): o silêncio ainda mostra a barra.
+pub const ALTURA_MINIMA_DA_ONDA: f32 = 0.12;
+
+/// Os segundos com 2 casas, como o web (K `arredondarDuracao`).
+pub fn arredondar_duracao(segundos: f64) -> f64 {
+    (segundos * 100.0).round() / 100.0
+}
+
+/// O maior valor de cada trecho, de 0 a 100 relativo ao trecho mais alto (o `picos` do web; K
+/// `picos`). `amostras`: os valores ao longo do áudio (o medidor passa o pico de cada janela de
+/// 10 ms); o sinal não conta. Com menos amostras que barras, as que sobram ficam em zero (como o
+/// web); o silêncio dá tudo zero.
+pub fn picos(amostras: &[f32], barras: usize) -> Vec<i32> {
+    let tamanho = (amostras.len() / barras.max(1)).max(1);
+    let maximos: Vec<f32> = (0..barras)
+        .map(|barra| {
+            let inicio = (barra * tamanho).min(amostras.len());
+            let fim = ((barra + 1) * tamanho).min(amostras.len());
+            amostras[inicio..fim]
+                .iter()
+                .fold(0.0f32, |maximo, amostra| maximo.max(amostra.abs()))
+        })
+        .collect();
+    let topo = maximos.iter().copied().fold(0.0f32, f32::max);
+    maximos
+        .iter()
+        .map(|maximo| {
+            if topo > 0.0 {
+                // De 0 a 100: cabe folgado no i32.
+                (maximo / topo * 100.0).round() as i32
+            } else {
+                0
+            }
+        })
+        .collect()
+}
+
+/// As alturas das barras da onda na bolha, de 0 a 1, a partir da `intensidade` de 0 a 100 que o
+/// servidor guardou, com a [`ALTURA_MINIMA_DA_ONDA`]. Vazia sem a intensidade: a bolha fica com a
+/// barra fina (o `intensidade?.length` do web).
+pub fn alturas_da_onda(intensidade: Option<&[i32]>) -> Vec<f32> {
+    intensidade
+        .unwrap_or_default()
+        .iter()
+        .map(|nivel| (*nivel as f32 / 100.0).clamp(ALTURA_MINIMA_DA_ONDA, 1.0))
+        .collect()
 }
 
 #[cfg(test)]
@@ -145,5 +202,42 @@ mod testes {
         assert_eq!(texto_do_tempo_do_audio(Some(3.0), Some(0.0)), "00:03");
         assert_eq!(texto_do_tempo_do_audio(None, Some(f64::NAN)), "--:--");
         assert_eq!(texto_do_tempo_do_audio(Some(-1.0), Some(f64::INFINITY)), "00:00");
+    }
+
+    // Os de baixo são o `DadosAudioTest.kt` (as regras do `utils/dadosAudio.ts` do web).
+
+    #[test]
+    fn picos_o_maior_de_cada_trecho_relativo_ao_mais_alto() {
+        let amostras = [0.1, 0.2, 0.5, 0.4, 0.05, 0.25];
+        assert_eq!(picos(&amostras, 3), [40, 100, 50]);
+        // O sinal não conta (o `Math.abs` do web).
+        assert_eq!(picos(&[-0.1, 0.2, -0.5, 0.4, 0.05, -0.25], 3), [40, 100, 50]);
+        // Silêncio: tudo zero, sem dividir por zero.
+        assert_eq!(picos(&[0.0; 10], 4), [0, 0, 0, 0]);
+        // Menos amostras que barras: as que sobram ficam em zero (como o web).
+        assert_eq!(picos(&[0.5, 1.0], 4), [50, 100, 0, 0]);
+        assert_eq!(picos(&[], 3), [0, 0, 0]);
+        let rampa: Vec<f32> = (0..1000u16).map(|i| f32::from(i) / 1000.0).collect();
+        let barras = picos(&rampa, BARRAS_ONDA);
+        assert_eq!(barras.len(), BARRAS_ONDA);
+        assert_eq!(barras.last(), Some(&100));
+        assert!(
+            barras.windows(2).all(|par| par[0] <= par[1]),
+            "a rampa sobe: {barras:?}"
+        );
+    }
+
+    #[test]
+    fn duracao_com_2_casas_e_as_alturas_da_onda() {
+        assert_eq!(arredondar_duracao(44.954), 44.95);
+        assert_eq!(arredondar_duracao(2.9399), 2.94);
+        assert_eq!(arredondar_duracao(0.004), 0.0);
+        // A intensidade de 0 a 100 vira a altura de 0 a 1, com o mínimo de 12% do web.
+        assert_eq!(
+            alturas_da_onda(Some(&[0, 12, 50, 100, 140])),
+            [0.12, 0.12, 0.5, 1.0, 1.0]
+        );
+        assert!(alturas_da_onda(Some(&[])).is_empty());
+        assert!(alturas_da_onda(None).is_empty());
     }
 }

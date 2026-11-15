@@ -38,6 +38,8 @@ use conversa_rede::{ConversaApi, ErroApi};
 use sha2::{Digest, Sha256};
 use tokio::sync::mpsc;
 
+use crate::audio::{MedidorDeAudio, TAMANHO_MAXIMO_PARA_MEDIR};
+
 /// O máximo da coluna `nome` do anexo no servidor (`varchar(255)`, doc 01 §8.1).
 pub const LIMITE_DO_NOME: usize = 255;
 
@@ -139,7 +141,7 @@ const PEDACOS_NO_CANAL: usize = 4;
 const VALIDADE_DA_URL: Duration = Duration::from_secs(270);
 
 /// O que o áudio leva no `PUT /anexo` (tipos 4 e 5; doc 01 §8.2, `ef13c22`): os segundos e os
-/// picos de 0 a 100 da onda. Quem envia mede (a gravação, TODO 4.9).
+/// picos de 0 a 100 da onda. Quem envia mede ([`AnexosRepositorio::medir_o_audio`], 4.19).
 #[derive(Debug, Clone, PartialEq)]
 pub struct DadosDoAudio {
     pub duracao: Option<f64>,
@@ -223,6 +225,8 @@ pub struct AnexosRepositorio {
 
 struct InternoDosAnexos {
     api: ConversaApi,
+    /// Quem mede a duração e a onda dos áudios que saem (4.19). `None`: eles vão sem as duas.
+    medidor: Option<Arc<dyn MedidorDeAudio>>,
     /// Pelo identificador.
     urls_de_envio: Mutex<HashMap<String, UrlDeEnvio>>,
     /// Quantos envios estão no meio agora (fechar o app pergunta antes; 4.2).
@@ -273,14 +277,42 @@ impl Drop for EnvioAtivo<'_> {
 }
 
 impl AnexosRepositorio {
-    pub fn new(api: ConversaApi) -> Self {
+    pub fn new(api: ConversaApi, medidor: Option<Arc<dyn MedidorDeAudio>>) -> Self {
         Self {
             interno: Arc::new(InternoDosAnexos {
                 api,
+                medidor,
                 urls_de_envio: Mutex::new(HashMap::new()),
                 ativos: AtomicUsize::new(0),
             }),
         }
+    }
+
+    /// A duração e a onda do áudio `anexo` (tipos 4 e 5) para o `PUT /anexo` (4.19, FC-421; K o
+    /// `medidor.medir` do `subirAnexos`), medidas fora do runtime. `None`: não é áudio, não há
+    /// medidor, passa de [`TAMANHO_MAXIMO_PARA_MEDIR`] ou não deu para medir (vai sem as duas).
+    pub async fn medir_o_audio(&self, anexo: &AnexoLocal) -> Option<DadosDoAudio> {
+        if !anexo.tipo.eh_audio() {
+            return None;
+        }
+        let medidor = self.interno.medidor.clone()?;
+        if anexo.tamanho > TAMANHO_MAXIMO_PARA_MEDIR {
+            tracing::info!(tamanho = anexo.tamanho, "o áudio é grande demais para medir");
+            return None;
+        }
+        let (caminho, extensao) = (anexo.caminho.clone(), anexo.extensao.clone());
+        let inicio = Instant::now();
+        let medido = tokio::task::spawn_blocking(move || medidor.medir(&caminho, &extensao))
+            .await
+            .ok()
+            .flatten()
+            .filter(|m| m.duracao.is_some());
+        tracing::info!(
+            medido = medido.is_some(),
+            ms = inicio.elapsed().as_millis() as u64,
+            "a duração e a onda do áudio"
+        );
+        medido
     }
 
     /// Quantos envios estão no meio agora (o da fila e o da imagem do grupo).

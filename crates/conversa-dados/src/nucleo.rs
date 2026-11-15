@@ -92,7 +92,8 @@ pub struct ConfigDoNucleo {
     /// Ler os recursos do servidor a cada sessão e a cada reconexão (4.12; o app liga). Desligado:
     /// nada é pedido, e os recursos ficam desconhecidos (os testes que não são deles).
     pub recursos: ConfigDosRecursos,
-    /// Os tempos dos áudios: a consulta da transcrição a cada 3 s (4.13).
+    /// Os áudios: a consulta da transcrição a cada 3 s (4.13) e o medidor da duração e da onda dos
+    /// que saem (4.19; o app passa o do `conversa-midia`).
     pub audio: ConfigDoAudio,
 }
 
@@ -306,7 +307,7 @@ impl Nucleo {
             .banco
             .clone()
             .map(|banco| MensagensRepositorio::new(rt.clone(), api.clone(), banco));
-        let anexos = AnexosRepositorio::new(api.clone());
+        let anexos = AnexosRepositorio::new(api.clone(), config.audio.medidor.clone());
         let envio = config.banco.clone().map(|banco| {
             EnvioMensagens::new(
                 api.clone(),
