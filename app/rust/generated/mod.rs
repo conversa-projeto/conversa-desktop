@@ -393,6 +393,18 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmPastas::edtNovaPasta_exit),
     );
     ui.register_handler(
+        "frmPastas.btnSugerirPastas_click",
+        aylis::prelude::instances::form_handler(FrmPastas::btnSugerirPastas_click),
+    );
+    ui.register_handler(
+        "frmPastas.lstSugestoes_bind",
+        aylis::prelude::instances::form_handler(FrmPastas::lstSugestoes_bind),
+    );
+    ui.register_handler(
+        "frmPastas.btnAceitarTodas_click",
+        aylis::prelude::instances::form_handler(FrmPastas::btnAceitarTodas_click),
+    );
+    ui.register_handler(
         "frmPastas.lstPastas_bind",
         aylis::prelude::instances::form_handler(FrmPastas::lstPastas_bind),
     );

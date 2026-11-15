@@ -126,9 +126,51 @@ pub struct SugestoesPastas {
     pub erro: String,
 }
 
+/// A análise em andamento é consultada a cada 2 s (`GET /pastas/sugestao`; W e K
+/// `INTERVALO_CONSULTA_SUGESTOES_MS`).
+pub const INTERVALO_CONSULTA_SUGESTOES: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// As sugestões ignoradas que o app guarda por pessoa e conversa: as últimas 2000, o máximo do
+/// `ignorar` do `POST /pastas/sugerir` (doc 01 §10.17.1; W `LIMITE_IGNORADAS`; K
+/// `LIMITE_SUGESTOES_IGNORADAS`).
+pub const LIMITE_SUGESTOES_IGNORADAS: usize = 2000;
+
+/// Junta as ignoradas `agora` às de `antes`, sem repetir (a que já estava fica no lugar dela),
+/// ficando com as últimas [`LIMITE_SUGESTOES_IGNORADAS`] (W `guardarIgnoradas`; K
+/// `juntarIgnoradas`).
+pub fn juntar_ignoradas(antes: &[i64], agora: &[i64]) -> Vec<i64> {
+    let mut vistas = std::collections::HashSet::new();
+    let juntas: Vec<i64> = antes
+        .iter()
+        .chain(agora)
+        .copied()
+        .filter(|id| vistas.insert(*id))
+        .collect();
+    let sobra = juntas.len().saturating_sub(LIMITE_SUGESTOES_IGNORADAS);
+    juntas[sobra..].to_vec()
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn as_ignoradas_se_juntam_sem_repetir_e_ficam_as_ultimas_2000() {
+        assert_eq!(
+            juntar_ignoradas(&[3, 1], &[5, 1, 5]),
+            [3, 1, 5],
+            "sem repetir, na ordem"
+        );
+        assert_eq!(juntar_ignoradas(&[], &[9]), [9]);
+        assert_eq!(juntar_ignoradas(&[4], &[]), [4]);
+        let antes: Vec<i64> = (1..=2000).collect();
+        let juntas = juntar_ignoradas(&antes, &[2001, 2002]);
+        assert_eq!(juntas.len(), LIMITE_SUGESTOES_IGNORADAS);
+        assert_eq!(juntas.first(), Some(&3), "as mais antigas saem");
+        assert_eq!(juntas.last(), Some(&2002));
+        let de_novo = juntar_ignoradas(&antes, &[1]);
+        assert_eq!(de_novo, antes, "a que já estava não volta ao fim nem tira outra");
+    }
 
     fn pasta(id: i64, nome: &str, cor: &str) -> Pasta {
         Pasta {

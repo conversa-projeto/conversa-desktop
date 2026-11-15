@@ -18,8 +18,9 @@ use conversa_dados::Nucleo;
 use conversa_modelo::pasta::{CORES_PASTA, rgb_da_cor};
 
 use super::{
-    CargaDasPastas, EstadoDasPastas, EventoDasPastas, PastaNaTela, PastasViewModel, dica_da_compartilhada,
-    dica_da_linha, texto_da_exclusao, texto_do_compartilhar,
+    CargaDasPastas, EstadoDasPastas, EventoDasPastas, PastaNaTela, PastasViewModel, SugestaoNaTela,
+    dica_da_compartilhada, dica_da_linha, dica_do_aceitar, previa_da_sugestao, texto_da_exclusao, texto_das_sugestoes,
+    texto_do_aceitar_todas, texto_do_compartilhar, texto_do_sugerir,
 };
 use crate::componentes::dialogos::{self, Confirmacao};
 use crate::componentes::estado::PainelDeEstado;
@@ -189,16 +190,166 @@ fn mostrar(ui: &mut Ui, c: FrmPastasComponents, estado_da_lista: PainelDeEstado,
         Popover::close(ui, c.popOpcoesPasta.id);
     }
     let quantas = i64::try_from(estado.pastas.len()).unwrap_or(i64::MAX);
+    mostrar_as_sugestoes(ui, &c, &estado);
     let EstadoDasPastas {
-        pastas, outra_pessoa, ..
+        pastas,
+        outra_pessoa,
+        sugestoes,
+        ..
     } = estado;
+    let pendentes = sugestoes.pendentes.len();
     ui.with_form::<FrmPastas>(c.form.id, move |frm, _| {
         frm.data.pastas = pastas;
         frm.data.outra_pessoa = outra_pessoa;
+        frm.data.sugestoes = sugestoes.pendentes;
+        frm.data.aceitando = sugestoes.aceitando;
     });
     c.lstPastas.set_item_count(ui, quantas);
     VirtualList::refresh(ui, c.lstPastas.id);
+    c.lstSugestoes
+        .set_item_count(ui, i64::try_from(pendentes).unwrap_or(i64::MAX));
+    VirtualList::refresh(ui, c.lstSugestoes.id);
+    ajustar_a_lista_das_sugestoes(ui, c, pendentes, true);
     ui.invalidate();
+}
+
+// --- As sugestões da IA (3.23) ---
+
+/// A lista das sugestões cresce com elas até aqui e rola daí em diante (no web o painel inteiro
+/// rola; aqui a lista das pastas fica com o resto da altura).
+const ALTURA_MAXIMA_DAS_SUGESTOES: f32 = 264.0;
+/// A altura de uma sugestão ainda não medida (a do modelo no form).
+const ALTURA_ESTIMADA_DA_SUGESTAO: f32 = 84.0;
+
+/// O pé do painel (W, a seção "Sugestões da IA"): só com a IA do servidor ligada e alguma pasta;
+/// o botão ("Analisando..." enquanto a análise roda), o texto do estado (o erro em vermelho), a
+/// lista das pendentes e o "Aceitar todas (N)" com mais de uma.
+fn mostrar_as_sugestoes(ui: &mut Ui, c: &FrmPastasComponents, estado: &EstadoDasPastas) {
+    c.pnlSugestoes.set_visible(ui, super::mostrar_as_sugestoes(estado));
+    let s = &estado.sugestoes;
+    c.btnSugerirPastas.set_text(ui, texto_do_sugerir(s));
+    c.btnSugerirPastas.set_enabled(ui, !s.analisando());
+    match texto_das_sugestoes(s) {
+        Some((texto, erro)) => {
+            c.lblStatusSugestoes.set_text(ui, texto);
+            c.lblStatusSugestoes
+                .set_text_color(ui, if erro { "erro" } else { "texto_secundario" });
+            c.lblStatusSugestoes.set_visible(ui, true);
+        }
+        None => c.lblStatusSugestoes.set_visible(ui, false),
+    }
+    c.lstSugestoes.set_visible(ui, !s.pendentes.is_empty());
+    match texto_do_aceitar_todas(s.pendentes.len()) {
+        Some(texto) => {
+            c.btnAceitarTodas.set_text(ui, texto);
+            c.btnAceitarTodas.set_visible(ui, true);
+        }
+        None => c.btnAceitarTodas.set_visible(ui, false),
+    }
+    c.btnAceitarTodas.set_enabled(ui, !s.aceitando);
+}
+
+/// A altura da lista das sugestões: a soma das medidas das linhas, até a máxima. A linha que
+/// ainda não se pode medir (a lista sem largura, antes do primeiro layout) vale a estimativa, e a
+/// conta se refaz uma vez depois do layout (`de_novo`).
+fn ajustar_a_lista_das_sugestoes(ui: &mut Ui, c: FrmPastasComponents, quantas: usize, de_novo: bool) {
+    if quantas == 0 {
+        return;
+    }
+    let mut altura = 0.0_f32;
+    let mut todas_medidas = true;
+    for indice in 0..quantas {
+        altura += VirtualList::measure_item(ui, c.lstSugestoes.id, indice, 0.0).unwrap_or_else(|| {
+            todas_medidas = false;
+            ALTURA_ESTIMADA_DA_SUGESTAO
+        });
+        if altura >= ALTURA_MAXIMA_DAS_SUGESTOES {
+            break;
+        }
+    }
+    c.lstSugestoes
+        .set_height(ui, f64::from(altura.min(ALTURA_MAXIMA_DAS_SUGESTOES)));
+    if !todas_medidas && de_novo {
+        ui.poster().post(move |ui| {
+            if ui.contains(c.lstSugestoes.id) {
+                let quantas = ui
+                    .form_instance::<FrmPastas>(c.form.id)
+                    .map_or(0, |frm| frm.data.sugestoes.len());
+                ajustar_a_lista_das_sugestoes(ui, c, quantas, false);
+            }
+        });
+    }
+}
+
+/// Os componentes de uma cópia da linha da sugestão.
+#[derive(Clone, Copy)]
+struct LinhaDaSugestao {
+    autor: Label,
+    texto: Label,
+    icone: Icon,
+    pasta: Label,
+    aceitar: Button,
+    ignorar: Button,
+}
+
+impl LinhaDaSugestao {
+    fn de(ui: &Ui, linha: ComponentId) -> Option<Self> {
+        Some(Self {
+            autor: Label {
+                id: ui.find_in(linha, "lblAutorSugestao")?,
+            },
+            texto: Label {
+                id: ui.find_in(linha, "lblTextoSugestao")?,
+            },
+            icone: Icon {
+                id: ui.find_in(linha, "icnPastaSugestao")?,
+            },
+            pasta: Label {
+                id: ui.find_in(linha, "lblPastaSugestao")?,
+            },
+            aceitar: Button {
+                id: ui.find_in(linha, "btnAceitarSugestao")?,
+            },
+            ignorar: Button {
+                id: ui.find_in(linha, "btnIgnorarSugestao")?,
+            },
+        })
+    }
+}
+
+/// Preenche a linha da sugestão: quem escreveu, a prévia (inteira na dica), a pasta com o ícone na
+/// cor dela, o ✓ (espera enquanto algo é posto na pasta) e o ✕.
+pub(crate) fn preencher_sugestao(
+    ui: &mut Ui,
+    form: ComponentId,
+    linha: ComponentId,
+    sugestao: &SugestaoNaTela,
+    aceitando: bool,
+) {
+    let Some(l) = LinhaDaSugestao::de(ui, linha) else {
+        tracing::warn!("a linha da sugestão não tem os componentes do modelo");
+        return;
+    };
+    l.autor.set_text(ui, sugestao.autor.as_str());
+    l.texto.set_text(ui, previa_da_sugestao(&sugestao.texto));
+    l.texto.set_hint(ui, sugestao.texto.as_str());
+    // A cor é dado do servidor; a que não for `#rrggbb` vale a do tema (doc 01 §10.17).
+    let cor = if rgb_da_cor(&sugestao.cor).is_some() {
+        sugestao.cor.clone()
+    } else {
+        "primaria".to_owned()
+    };
+    l.icone.set_color(ui, cor);
+    l.pasta.set_text(ui, sugestao.pasta.as_str());
+    l.aceitar.set_hint(ui, dica_do_aceitar(sugestao));
+    l.aceitar.set_enabled(ui, !aceitando);
+    let id = sugestao.mensagem_id;
+    ui.on(l.aceitar.id, "on_click", move |ui, _, _| {
+        com_o_vm(ui, form, move |vm| vm.aceitar(id))
+    });
+    ui.on(l.ignorar.id, "on_click", move |ui, _, _| {
+        com_o_vm(ui, form, move |vm| vm.ignorar(id))
+    });
 }
 
 /// O texto da lista vazia, sem o campo da pasta nova à mostra (web).

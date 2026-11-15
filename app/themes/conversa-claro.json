@@ -315,6 +315,52 @@
       "hover": { "fill": "item_pressionado" },
       "pressed": { "fill": "item_pressionado" },
       "focused": { "border": ["primaria", 2] }
+    },
+    "Button.sugerir_pastas": {
+      "fill": "transparent",
+      "text": "texto_primario",
+      "border": ["divisor", 1],
+      "radius": 6,
+      "shadow": "none",
+      "padding": [8, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
+    },
+    "Panel.sugestao_pasta": {
+      "fill": "campo_entrada",
+      "border": ["transparent", 0],
+      "radius": 6,
+      "shadow": "none"
+    },
+    "Button.aceitar_sugestao": {
+      "fill": "transparent",
+      "text": "online",
+      "border": ["transparent", 0],
+      "radius": 4,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
+    },
+    "Button.ignorar_sugestao": {
+      "fill": "transparent",
+      "text": "texto_secundario",
+      "border": ["transparent", 0],
+      "radius": 4,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
+    },
+    "Button.aceitar_todas": {
+      "fill": "primaria",
+      "text": "sobre_primaria",
+      "border": ["transparent", 0],
+      "radius": 6,
+      "shadow": "none",
+      "padding": [8, 0],
+      "hover": { "fill": "primaria/85" },
+      "pressed": { "fill": "primaria/70" }
     }
   }
 }

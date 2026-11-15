@@ -4,7 +4,8 @@
 //! O painel "Pastas" da conversa direta (3.21, FC-223, CON-17), à direita do chat. Quem abre e
 //! fecha é o `telas::pastas::ligacao` (o botão "Pastas de mensagens" do cabeçalho do chat); as
 //! regras estão em `crate::telas::pastas`. O que a linha da lista e o menu da pasta fazem é ligado
-//! pelo código (`ligacao`): as linhas são cópias do modelo, e o menu sai do form ao abrir.
+//! pelo código (`ligacao`): as linhas são cópias do modelo, e o menu sai do form ao abrir. No pé,
+//! as sugestões da IA (3.23, FC-225, CON-18).
 
 #[allow(unused_imports)]
 use aylis::prelude::*;
@@ -12,8 +13,8 @@ use aylis::prelude::*;
 use aylis::controls::VirtualList;
 
 use crate::generated::FrmPastas;
-use crate::telas::pastas::PastaNaTela;
 use crate::telas::pastas::ligacao::{self, Tela};
+use crate::telas::pastas::{PastaNaTela, SugestaoNaTela};
 
 /// O estado do form: cada painel aberto tem o seu (`self.data`).
 #[derive(Default)]
@@ -24,6 +25,10 @@ pub struct Data {
     pub(crate) pastas: Vec<PastaNaTela>,
     /// O nome da outra pessoa da direta, para as dicas e os textos do menu.
     pub(crate) outra_pessoa: String,
+    /// As sugestões da IA pendentes, na ordem da lista delas.
+    pub(crate) sugestoes: Vec<SugestaoNaTela>,
+    /// Pondo sugestões na pasta: o ✓ espera.
+    pub(crate) aceitando: bool,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -86,5 +91,36 @@ impl FrmPastas {
             return;
         };
         ligacao::preencher_pasta(ui, self.form.id, linha, pasta, &self.data.outra_pessoa);
+    }
+
+    /// "Sugerir pastas": a IA analisa as mensagens recentes que ainda não estão em pasta.
+    pub fn btnSugerirPastas_click(&mut self, _ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            tela.vm.sugerir();
+        }
+    }
+
+    /// A lista das sugestões pôs a linha `i` à vista (ou a mediu, ou a reaproveitou).
+    pub fn lstSugestoes_bind(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        let EventArgs::Value(PropValue::Int(indice)) = args else {
+            return;
+        };
+        let Ok(indice) = usize::try_from(*indice) else {
+            return;
+        };
+        let (Some(sugestao), Some(linha)) = (
+            self.data.sugestoes.get(indice),
+            VirtualList::item(ui, self.lstSugestoes.id, indice),
+        ) else {
+            return;
+        };
+        ligacao::preencher_sugestao(ui, self.form.id, linha, sugestao, self.data.aceitando);
+    }
+
+    /// "Aceitar todas": as pendentes vão para as pastas, uma chamada por pasta.
+    pub fn btnAceitarTodas_click(&mut self, _ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            tela.vm.aceitar_todas();
+        }
     }
 }

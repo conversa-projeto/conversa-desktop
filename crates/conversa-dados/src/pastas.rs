@@ -21,27 +21,59 @@
 //!
 //! O número de cada pasta é o `mensagens` do servidor, como no web e no Kotlin: ele conta também
 //! as mensagens ocultas (S31, pegadinha 90).
+//!
+//! **As sugestões da IA** (TODO 3.23, FC-225, CON-18; doc 01 §10.17.1): o [`sugerir`] pede a
+//! análise e a consulta até ficar pronta; nada entra na pasta sem a pessoa aceitar (o
+//! [`por`](PastasRepositorio::por) de sempre). As que ela ignora ficam no banco local da conta, no
+//! `sync_estado` (a chave [`chave_das_ignoradas`], uma lista JSON com as últimas 2000), e vão no
+//! `ignorar` da próxima análise; o "Sair da conta" as apaga com o resto (como o `localStorage` do
+//! web, por pessoa e conversa; o Kotlin guarda nas preferências do aparelho).
+//!
+//! [`sugerir`]: PastasRepositorio::sugerir
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 use conversa_banco::Banco;
 use conversa_modelo::mensagem::Mensagem;
-use conversa_modelo::pasta::{LIMITE_MENSAGENS_POR_VEZ, Pasta, ordenar_pastas, pastas_depois};
-use conversa_rede::dto::{AlterarPastaRequisicao, CriarPastaRequisicao, MensagensDaPastaRequisicao};
+use conversa_modelo::pasta::{
+    LIMITE_MENSAGENS_POR_VEZ, LIMITE_SUGESTOES_IGNORADAS, Pasta, StatusSugestoes, SugestoesPastas, juntar_ignoradas,
+    ordenar_pastas, pastas_depois,
+};
+use conversa_rede::dto::{
+    AlterarPastaRequisicao, CriarPastaRequisicao, MensagensDaPastaRequisicao, PedirSugestoesPastasRequisicao,
+};
 use conversa_rede::tempo_real::AcaoDaPasta;
 use conversa_rede::{ConversaApi, ErroApi};
 
-use crate::no_banco::no_banco_da_conta;
+use crate::no_banco::{no_banco, no_banco_da_conta};
 use crate::{Estado, Eventos};
 
 /// As pastas de cada conversa já lida, em ordem (a do servidor e do web).
 pub type PastasPorConversa = BTreeMap<i64, Vec<Pasta>>;
 
+/// A chave das sugestões ignoradas no `sync_estado`: por pessoa e conversa (W
+/// `conversa.sugestoesIgnoradas.<usuario>.<conversa>`, no `localStorage`).
+pub fn chave_das_ignoradas(usuario_id: i64, conversa_id: i64) -> String {
+    format!("sugestoes_ignoradas.{usuario_id}.{conversa_id}")
+}
+
+/// A lista guardada: só os números de uma lista JSON, os últimos 2000; o resto vale vazio (W
+/// `lerIgnoradas`).
+fn ler_ignoradas(texto: &str) -> Vec<i64> {
+    let Ok(lista) = serde_json::from_str::<Vec<serde_json::Value>>(texto) else {
+        return Vec::new();
+    };
+    let ids: Vec<i64> = lista.iter().filter_map(serde_json::Value::as_i64).collect();
+    let sobra = ids.len().saturating_sub(LIMITE_SUGESTOES_IGNORADAS);
+    ids[sobra..].to_vec()
+}
+
 pub struct PastasRepositorio {
     api: ConversaApi,
-    /// As marcas das mensagens (a coluna `mensagem.pastas`).
+    /// As marcas das mensagens (a coluna `mensagem.pastas`) e as sugestões ignoradas.
     banco: Arc<Banco>,
     pastas: Estado<PastasPorConversa>,
     /// Uma pasta ganhou ou perdeu mensagens (aqui ou pelo WS 67): a pasta aberta relê.
@@ -49,6 +81,8 @@ pub struct PastasRepositorio {
     /// Muda a cada [`limpar`](Self::limpar): a resposta pedida antes do fim da sessão não volta à
     /// memória.
     geracao: AtomicU64,
+    /// Um "Ignorar" de cada vez: cada um lê a lista, junta e grava, e dois juntos perderiam um.
+    ignorando: tokio::sync::Mutex<()>,
 }
 
 impl PastasRepositorio {
@@ -56,6 +90,7 @@ impl PastasRepositorio {
         Self {
             api,
             banco,
+            ignorando: tokio::sync::Mutex::new(()),
             pastas: Estado::new(BTreeMap::new()),
             mensagens_mudaram: Eventos::new(),
             geracao: AtomicU64::new(0),
@@ -230,6 +265,91 @@ impl PastasRepositorio {
             tracing::info!(pasta_id, "as mensagens da pasta não vieram: {}", erro.para_registro())
         })?;
         Ok(lista.into_iter().map(|dto| dto.para_modelo()).collect())
+    }
+
+    /// "Sugerir pastas" (W `sugerirPastas`; K `PastasViewModel.sugerirPastas`): o `POST
+    /// /pastas/sugerir` com as ignoradas da pessoa na conversa e, enquanto a análise estiver
+    /// `processando`, o `GET /pastas/sugestao` de novo a cada `intervalo` (no app,
+    /// [`INTERVALO_CONSULTA_SUGESTOES`](conversa_modelo::pasta::INTERVALO_CONSULTA_SUGESTOES)).
+    /// Cada resposta vai a `publicar`, na ordem; a falha também, e encerra. Quem chama larga a
+    /// análise abortando a tarefa (o servidor a guarda por 30 min, e o pedido igual volta a mesma).
+    pub async fn sugerir(
+        &self,
+        usuario_id: i64,
+        conversa_id: i64,
+        intervalo: Duration,
+        mut publicar: impl FnMut(Result<SugestoesPastas, ErroApi>) + Send,
+    ) {
+        let corpo = PedirSugestoesPastasRequisicao {
+            conversa_id,
+            ignorar: self.sugestoes_ignoradas(usuario_id, conversa_id).await,
+        };
+        let mut resposta = self.api.pedir_sugestoes_pastas(&corpo).await;
+        loop {
+            let analise = resposta.map(|dto| dto.para_modelo());
+            match &analise {
+                Ok(analise) => tracing::info!(
+                    conversa_id,
+                    status = ?analise.status,
+                    analisadas = analise.analisadas,
+                    sugestoes = analise.sugestoes.len(),
+                    "a análise das pastas"
+                ),
+                Err(erro) => {
+                    tracing::info!(
+                        conversa_id,
+                        "as sugestões de pasta não vieram: {}",
+                        erro.para_registro()
+                    )
+                }
+            }
+            let em_andamento = match &analise {
+                Ok(analise) if analise.status == StatusSugestoes::Processando => Some(analise.id.clone()),
+                _ => None,
+            };
+            publicar(analise);
+            let Some(id) = em_andamento else {
+                return;
+            };
+            tokio::time::sleep(intervalo).await;
+            resposta = self.api.sugestoes_pastas(&id).await;
+        }
+    }
+
+    /// As sugestões que a pessoa ignorou na conversa (o `sync_estado`; veja o começo do módulo).
+    /// Sem banco, ou com a lista estragada, nenhuma.
+    pub async fn sugestoes_ignoradas(&self, usuario_id: i64, conversa_id: i64) -> Vec<i64> {
+        let chave = chave_das_ignoradas(usuario_id, conversa_id);
+        no_banco(&self.banco, "sugestões ignoradas", move |banco| {
+            banco.ler_estado(&chave)
+        })
+        .await
+        .flatten()
+        .map(|texto| ler_ignoradas(&texto))
+        .unwrap_or_default()
+    }
+
+    /// O ✕ (W `ignorarSugestao`): as `mensagens` entram nas ignoradas da pessoa na conversa, sem
+    /// repetir e com as últimas 2000, para a próxima análise não as trazer de volta. A conta que
+    /// saiu no meio não grava.
+    pub async fn ignorar_sugestoes(&self, usuario_id: i64, conversa_id: i64, mensagens: &[i64]) {
+        if mensagens.is_empty() {
+            return;
+        }
+        let _um_de_cada_vez = self.ignorando.lock().await;
+        let geracao_do_banco = self.banco.geracao();
+        let chave = chave_das_ignoradas(usuario_id, conversa_id);
+        let agora = mensagens.to_vec();
+        no_banco_da_conta(&self.banco, geracao_do_banco, "sugestões ignoradas", move |banco| {
+            let antes = banco
+                .ler_estado(&chave)?
+                .map(|texto| ler_ignoradas(&texto))
+                .unwrap_or_default();
+            let juntas = juntar_ignoradas(&antes, &agora);
+            let lista: Vec<String> = juntas.iter().map(i64::to_string).collect();
+            banco.gravar_estado(&chave, &format!("[{}]", lista.join(",")))
+        })
+        .await;
     }
 
     /// O WS 67: alguém (eu em outro aparelho, ou a outra pessoa na compartilhada) mexeu numa pasta
