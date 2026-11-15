@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.9 (as quatro primeiras linhas; a 👤 fica) e a linha da 4.19 "A gravação do microfone com a duração e a onda medidas no envio"; FC-406, FC-421; ANX-11; IR-08 (contorno); IR-56 e S55 (novas)
 - **Branch:** `lote/2026-11-15-r3-a` (da `iron` em `a88095b`)
-- **Commits:** _(preencher)_
+- **Commits:** `a40b0f0`
 
 ## Contexto
 O web grava pelo botão do microfone à direita do campo vazio (`MessageInput.vue`, só com a permissão `audio`) e pela barra que toma o lugar do campo (`BarraGravacao.vue`, `useAudioRecorder.ts`):

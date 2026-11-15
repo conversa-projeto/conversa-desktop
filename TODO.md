@@ -800,11 +800,11 @@
 - [ ] **Teste:** 👤 um áudio gravado no web toca com a duração certa (alguém ouve); o web passa a mostrar "Ouvida" (o comportamento tem o `app/rust/tests/audio_no_chat.rs`, com o servidor e o *player* falsos; falta alguém ouvir um áudio de verdade)
 
 ### 4.9 Gravação de voz (FC-406, ANX-11)
-- [ ] `GravadorAudio` em `conversa-midia` (K `core/media` `GravadorAudio.kt`): formato comprimido (IR-08: AAC/M4A como o Kotlin, ou Opus/WebM; contorno: WAV); **microfone só enquanto grava**
-- [ ] Interação (K `feature/chat` `Gravacao.kt` + `GravacaoTest.kt`): segurar ≥ 300 ms e soltar envia; clique curto trava; barra com "Descartar", "Pausar gravação", "Ouvir gravação", "Enviar áudio"
-- [ ] Conteúdo **tipo 5**, nome `audio-<timestamp>.<ext>`; `POST /conversa/gravando {id}` a cada 2,5 s
-- [ ] **Teste:** teste da regra dos 300 ms
-- [ ] **Teste:** 👤 uma gravação do desktop toca no web e no Android (alguém fala no microfone e ouve nos outros dois)
+- [x] `GravadorAudio` em `conversa-midia` (K `core/media` `GravadorAudio.kt`): formato comprimido (IR-08: AAC/M4A como o Kotlin, ou Opus/WebM; contorno: WAV); **microfone só enquanto grava** ✔ a40b0f0 (`conversa_midia::GravadorAudio` em trechos, o microfone atrás do `Microfone`, com o `MicrofoneFalso` dos testes; WAV mono, o contorno da IR-08; a pausa e a memória do `AudioInput` são a IR-56; o app começa sem microfone e só o `main` põe o do sistema)
+- [x] Interação (K `feature/chat` `Gravacao.kt` + `GravacaoTest.kt`): segurar ≥ 300 ms e soltar envia; clique curto trava; barra com "Descartar", "Pausar gravação", "Ouvir gravação", "Enviar áudio" ✔ a40b0f0 (o `btnGravar` no campo vazio com a permissão `audio`; sair do botão segurando e o teclado travam; a barra é o `frmGravacao`, com a prévia no player do app, o tempo e a onda do nível)
+- [x] Conteúdo **tipo 5**, nome `audio-<timestamp>.<ext>`; `POST /conversa/gravando {id}` a cada 2,5 s ✔ a40b0f0 (`audio-<ms>.wav`, com a postagem respondida; o aviso na hora e a cada 2,5 s, também pausada, até o envio, o descarte ou o chat fechar; S55: o servidor não tem o "parou")
+- [x] **Teste:** teste da regra dos 300 ms ✔ a40b0f0 (o `ao_soltar` de unidade e `app/rust/tests/gravacao_no_chat.rs`, 7 sem janela e as fotos `chat-gravar.png`, `chat-gravacao.png` e `chat-gravacao-pausada.png`; 12 de 14 provocações pegas, e as duas que passaram mudaram o código; registro `2026-11-15-12`)
+- [ ] **Teste:** 👤 uma gravação do desktop toca no web e no Android (alguém fala no microfone e ouve nos outros dois) (o caminho tem o `app/rust/tests/gravacao_no_chat.rs`, com o microfone falso e o servidor falso, a40b0f0; falta a gravação de verdade, em WAV, tocada nos outros dois)
 
 ### 4.10 Baixar e salvar (FC-407, ANX-09, DSK-31)
 - [x] Salvar em `Downloads\Conversa` (ou "Salvar como"), **copiando** do cache (nunca movendo) (doc 07 §3.5; K `DownloadsRepositorio.kt`) ✔ 6df9055 (a linha do arquivo na bolha com o "Baixar" e o "Salvar como…"; `conversa_sistema::arquivos::salvar_copia`, sem repetir nem escrever por cima, o igual reaproveitado; o "Salvar como" por um temporário)
@@ -856,7 +856,7 @@
 ### 4.19 Duração e onda do áudio (FC-421, ANX-10, ANX-11)
 - [x] Mandar `duracao` e `intensidade` no `PUT /anexo` da gravação (K `core/data` `MedidorAudio.kt`) ✔ 0ba03b6 (os arquivos de áudio: o `MedidorDoSistema` do `conversa-midia` pelo `MedidorDeAudio` do núcleo; o envio mede cada áudio uma vez, até 30 MiB, e manda no `PUT /anexo` e na otimista; o tipo 5 passa pelo mesmo caminho)
 - [x] A medida do áudio da conta que saiu não grava na mensagem da seguinte: a duração e a onda pelo `no_banco_da_conta` com a geração da 3.24, e o envio para se a conta saiu durante a medida (o defeito da junção da 4.19 com a 3.24) ✔ d6d6ea9 (`envio_com_anexos.rs`, `a_medida_do_audio_da_conta_que_saiu_nao_grava_na_mensagem_da_seguinte`, com o `MedidorLento`; 2 de 2 provocações; registro `2026-11-15-11`)
-- [ ] A gravação do microfone com a duração e a onda medidas no envio ⛔ depende da 4.9 (o gravador ainda não existe; o envio já mede o tipo 5)
+- [x] A gravação do microfone com a duração e a onda medidas no envio ✔ a40b0f0 (a gravação da 4.9 vai pelo mesmo envio: o `PUT /anexo` leva a duração e as 48 barras, conferidas em `segurar_e_soltar_envia_a_gravacao_tipo_5_com_a_duracao_e_a_onda_e_para_o_aviso`; registro `2026-11-15-12`)
 - [x] Ler nos conteúdos; duração antes de tocar e onda (`Waveform`) sem baixar (K `core/model` `DadosAudio.kt` + teste; W `utils/dadosAudio.ts`) ✔ 0ba03b6 (os conteúdos já liam as duas; com a `intensidade`, a barra do áudio é a onda, pintada até a posição; a foto `chat-audio-onda.png`)
 - [ ] **Teste:** teste do cálculo da intensidade; o áudio do desktop aparece no web com a onda — o cálculo ✔ 0ba03b6 (os testes do `DadosAudioTest.kt` no `conversa-modelo`, os do medidor no `conversa-midia` e os do envio); 👤 o áudio enviado pelo desktop ao servidor de desenvolvimento, aberto no web com a onda
 
