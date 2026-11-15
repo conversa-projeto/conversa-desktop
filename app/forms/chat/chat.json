@@ -2379,6 +2379,172 @@
                     ]
                   },
                   {
+                    "class": "FlowLayout",
+                    "name": "lytReacoesOutro",
+                    "height": 22,
+                    "align": "top",
+                    "auto_size": true,
+                    "margins": [0, 2, 0, 0],
+                    "padding": [4, 0, 4, 0],
+                    "gap": 4,
+                    "line_gap": 4,
+                    "h_align": "leading",
+                    "v_align": "center",
+                    "visible": false,
+                    "children": [
+                      {
+                        "class": "Button",
+                        "name": "btnReacaoOutro0",
+                        "text": "",
+                        "height": 22,
+                        "auto_size": true,
+                        "font_family": "Segoe UI Emoji",
+                        "font_size": 12,
+                        "style": "reacao",
+                        "visible": false
+                      },
+                      {
+                        "class": "Button",
+                        "name": "btnReacaoOutro1",
+                        "text": "",
+                        "height": 22,
+                        "auto_size": true,
+                        "font_family": "Segoe UI Emoji",
+                        "font_size": 12,
+                        "style": "reacao",
+                        "visible": false
+                      },
+                      {
+                        "class": "Button",
+                        "name": "btnReacaoOutro2",
+                        "text": "",
+                        "height": 22,
+                        "auto_size": true,
+                        "font_family": "Segoe UI Emoji",
+                        "font_size": 12,
+                        "style": "reacao",
+                        "visible": false
+                      },
+                      {
+                        "class": "Button",
+                        "name": "btnReacaoOutro3",
+                        "text": "",
+                        "height": 22,
+                        "auto_size": true,
+                        "font_family": "Segoe UI Emoji",
+                        "font_size": 12,
+                        "style": "reacao",
+                        "visible": false
+                      },
+                      {
+                        "class": "Button",
+                        "name": "btnReacaoOutro4",
+                        "text": "",
+                        "height": 22,
+                        "auto_size": true,
+                        "font_family": "Segoe UI Emoji",
+                        "font_size": 12,
+                        "style": "reacao",
+                        "visible": false
+                      },
+                      {
+                        "class": "Button",
+                        "name": "btnMaisReacoesOutro",
+                        "text": "",
+                        "hint": "",
+                        "height": 22,
+                        "auto_size": true,
+                        "font_size": 12,
+                        "font_weight": "semibold",
+                        "style": "reacao",
+                        "visible": false
+                      }
+                    ]
+                  },
+                  {
+                    "class": "FlowLayout",
+                    "name": "lytReacoesPropria",
+                    "height": 22,
+                    "align": "top",
+                    "auto_size": true,
+                    "margins": [0, 2, 18, 0],
+                    "padding": [4, 0, 4, 0],
+                    "gap": 4,
+                    "line_gap": 4,
+                    "h_align": "trailing",
+                    "v_align": "center",
+                    "visible": false,
+                    "children": [
+                      {
+                        "class": "Button",
+                        "name": "btnReacaoPropria0",
+                        "text": "",
+                        "height": 22,
+                        "auto_size": true,
+                        "font_family": "Segoe UI Emoji",
+                        "font_size": 12,
+                        "style": "reacao",
+                        "visible": false
+                      },
+                      {
+                        "class": "Button",
+                        "name": "btnReacaoPropria1",
+                        "text": "",
+                        "height": 22,
+                        "auto_size": true,
+                        "font_family": "Segoe UI Emoji",
+                        "font_size": 12,
+                        "style": "reacao",
+                        "visible": false
+                      },
+                      {
+                        "class": "Button",
+                        "name": "btnReacaoPropria2",
+                        "text": "",
+                        "height": 22,
+                        "auto_size": true,
+                        "font_family": "Segoe UI Emoji",
+                        "font_size": 12,
+                        "style": "reacao",
+                        "visible": false
+                      },
+                      {
+                        "class": "Button",
+                        "name": "btnReacaoPropria3",
+                        "text": "",
+                        "height": 22,
+                        "auto_size": true,
+                        "font_family": "Segoe UI Emoji",
+                        "font_size": 12,
+                        "style": "reacao",
+                        "visible": false
+                      },
+                      {
+                        "class": "Button",
+                        "name": "btnReacaoPropria4",
+                        "text": "",
+                        "height": 22,
+                        "auto_size": true,
+                        "font_family": "Segoe UI Emoji",
+                        "font_size": 12,
+                        "style": "reacao",
+                        "visible": false
+                      },
+                      {
+                        "class": "Button",
+                        "name": "btnMaisReacoesPropria",
+                        "text": "",
+                        "hint": "",
+                        "height": 22,
+                        "auto_size": true,
+                        "font_size": 12,
+                        "font_weight": "semibold",
+                        "style": "reacao",
+                        "visible": false
+                      }
+                    ]
+                  },
+                  {
                     "class": "Layout",
                     "name": "lytFalhaPropria",
                     "width": 280,
@@ -2588,6 +2754,87 @@
                 "style": "ir_ao_final",
                 "visible": false,
                 "on_click": "btnIrAoFinal_click"
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytDicaReacoes",
+            "align": "contents",
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlQuemReagiu",
+                "left": 0,
+                "top": 0,
+                "width": 200,
+                "height": 36,
+                "align": "none",
+                "padding": [8, 6, 8, 6],
+                "fill": "superficie",
+                "stroke": "divisor",
+                "stroke_width": 1,
+                "radius": 8,
+                "shadow": "lg",
+                "visible": false,
+                "hit_test": false,
+                "children": [
+                  {
+                    "class": "VirtualList",
+                    "name": "lstQuemReagiu",
+                    "align": "client",
+                    "item_height": 24,
+                    "hit_test": false,
+                    "on_bind": "lstQuemReagiu_bind",
+                    "children": [
+                      {
+                        "class": "Layout",
+                        "name": "lytQuemReagiu",
+                        "width": 184,
+                        "height": 24,
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Layout",
+                            "name": "lytAvatarQuemReagiu",
+                            "left": 0,
+                            "top": 2,
+                            "width": 20,
+                            "height": 20,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblHoraQuemReagiu",
+                            "text": "",
+                            "height": 24,
+                            "align": "right",
+                            "auto_size": true,
+                            "v_align": "center",
+                            "margins": [8, 0, 0, 0],
+                            "font_size": 10,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblNomeQuemReagiu",
+                            "text": "",
+                            "height": 24,
+                            "align": "client",
+                            "v_align": "center",
+                            "margins": [28, 0, 0, 0],
+                            "font_size": 12,
+                            "trimming": "character",
+                            "text_color": "texto_primario",
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           }
@@ -3145,6 +3392,7 @@
                 "hint": "Joinha",
                 "width": 32,
                 "height": 32,
+                "font_family": "Segoe UI Emoji",
                 "font_size": 16,
                 "style": "emoji_do_menu",
                 "checkable": true
@@ -3156,6 +3404,7 @@
                 "hint": "Coração",
                 "width": 32,
                 "height": 32,
+                "font_family": "Segoe UI Emoji",
                 "font_size": 16,
                 "style": "emoji_do_menu",
                 "checkable": true
@@ -3167,6 +3416,7 @@
                 "hint": "Chorando de rir",
                 "width": 32,
                 "height": 32,
+                "font_family": "Segoe UI Emoji",
                 "font_size": 16,
                 "style": "emoji_do_menu",
                 "checkable": true
@@ -3178,6 +3428,7 @@
                 "hint": "Surpreso",
                 "width": 32,
                 "height": 32,
+                "font_family": "Segoe UI Emoji",
                 "font_size": 16,
                 "style": "emoji_do_menu",
                 "checkable": true
@@ -3189,6 +3440,7 @@
                 "hint": "Chorando",
                 "width": 32,
                 "height": 32,
+                "font_family": "Segoe UI Emoji",
                 "font_size": 16,
                 "style": "emoji_do_menu",
                 "checkable": true
@@ -3200,6 +3452,7 @@
                 "hint": "Palmas",
                 "width": 32,
                 "height": 32,
+                "font_family": "Segoe UI Emoji",
                 "font_size": 16,
                 "style": "emoji_do_menu",
                 "checkable": true
@@ -3211,6 +3464,7 @@
                 "hint": "Fogo",
                 "width": 32,
                 "height": 32,
+                "font_family": "Segoe UI Emoji",
                 "font_size": 16,
                 "style": "emoji_do_menu",
                 "checkable": true
@@ -3297,6 +3551,7 @@
                 "hint": "Joinha",
                 "width": 36,
                 "height": 36,
+                "font_family": "Segoe UI Emoji",
                 "font_size": 18,
                 "style": "emoji_do_menu",
                 "checkable": true
@@ -3308,6 +3563,7 @@
                 "hint": "Coração",
                 "width": 36,
                 "height": 36,
+                "font_family": "Segoe UI Emoji",
                 "font_size": 18,
                 "style": "emoji_do_menu",
                 "checkable": true
@@ -3319,6 +3575,7 @@
                 "hint": "Chorando de rir",
                 "width": 36,
                 "height": 36,
+                "font_family": "Segoe UI Emoji",
                 "font_size": 18,
                 "style": "emoji_do_menu",
                 "checkable": true
@@ -3330,6 +3587,7 @@
                 "hint": "Surpreso",
                 "width": 36,
                 "height": 36,
+                "font_family": "Segoe UI Emoji",
                 "font_size": 18,
                 "style": "emoji_do_menu",
                 "checkable": true
@@ -3341,6 +3599,7 @@
                 "hint": "Chorando",
                 "width": 36,
                 "height": 36,
+                "font_family": "Segoe UI Emoji",
                 "font_size": 18,
                 "style": "emoji_do_menu",
                 "checkable": true
@@ -3352,6 +3611,7 @@
                 "hint": "Palmas",
                 "width": 36,
                 "height": 36,
+                "font_family": "Segoe UI Emoji",
                 "font_size": 18,
                 "style": "emoji_do_menu",
                 "checkable": true
@@ -3363,6 +3623,7 @@
                 "hint": "Fogo",
                 "width": 36,
                 "height": 36,
+                "font_family": "Segoe UI Emoji",
                 "font_size": 18,
                 "style": "emoji_do_menu",
                 "checkable": true
@@ -3396,6 +3657,61 @@
             "class": "EmojiPicker",
             "name": "pkrReacao",
             "align": "client"
+          }
+        ]
+      },
+      {
+        "class": "Popover",
+        "name": "popMaisReacoes",
+        "width": 240,
+        "height": 64,
+        "placement": "bottom",
+        "gap": 4,
+        "padding": [4, 4, 4, 4],
+        "accessible_name": "Mais reações",
+        "children": [
+          {
+            "class": "VirtualList",
+            "name": "lstMaisReacoes",
+            "align": "client",
+            "item_height": 28,
+            "scroll_bar": true,
+            "children": [
+              {
+                "class": "Layout",
+                "name": "lytMaisReacao",
+                "width": 232,
+                "height": 28,
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnMaisReacao",
+                    "text": "",
+                    "height": 28,
+                    "align": "client",
+                    "h_align": "leading",
+                    "font_family": "Segoe UI Emoji",
+                    "font_size": 12,
+                    "style": "item_reacao"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblNomesMaisReacao",
+                    "text": "",
+                    "left": 56,
+                    "top": 0,
+                    "width": 168,
+                    "height": 28,
+                    "align": "none",
+                    "v_align": "center",
+                    "font_size": 10,
+                    "trimming": "character",
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
           }
         ]
       },

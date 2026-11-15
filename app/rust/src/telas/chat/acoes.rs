@@ -19,7 +19,8 @@
 //!   é do próprio texto (o "Copiar" do `Markdown`), até o "Copiar" do menu chegar.
 //!
 //! Os menus são `Popover` do form (`popAcoesMensagem`, `popReacoesRapidas` e `popMaisEmojis`, com o
-//! `EmojiPicker` que o app já usa: o contorno da IR-13; o seletor como o do web é a 7.28). O
+//! `EmojiPicker` que o app já usa: o contorno da IR-13; o seletor como o do web é a 7.28). A lista do
+//! "+N" das reações (7.3, `popMaisReacoes`; [`abrir_mais_reacoes`]) é um deles também. O
 //! clique direito e o mouse que entra e sai das peças da lista chegam pelo `EventInterceptor`
 //! `itcMensagens`: os eventos do Aylis não sobem aos pais, e a bolha tem peças por cima (o texto,
 //! as imagens, os áudios). Ele é do app inteiro e olha só as peças da lista ([`na_lista`]): o de
@@ -29,13 +30,13 @@
 //! chat: os eventos dos componentes dele são ligados no código ([`ligar`]).
 
 use aylis::controls::{Popover, VirtualList};
-use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, PointF, PointerButton, PointerEvent, RectF, Ui};
+use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, PointF, PointerButton, PointerEvent, PropValue, RectF, Ui};
 use conversa_modelo::chat::{TipoExibicao, classificar_mensagem};
-use conversa_modelo::mensagem::Mensagem;
-use conversa_modelo::reacoes::REACOES_RAPIDAS;
+use conversa_modelo::mensagem::{Mensagem, Reacao};
+use conversa_modelo::reacoes::{REACOES_RAPIDAS, dividir_reacoes};
 
-use crate::generated::{Button, FrmChat, FrmChatComponents};
-use crate::telas::chat::ligacao;
+use crate::generated::{Button, FrmChat, FrmChatComponents, Label};
+use crate::telas::chat::{ligacao, reacoes};
 
 /// A distância mínima do menu até a borda da janela (W `MARGEM`).
 const MARGEM: f32 = 8.0;
@@ -52,6 +53,12 @@ const VAO_DO_MENU: f32 = 4.0;
 /// O clique no botão de ações logo depois de o clique fora fechar o menu dele não o abre de novo:
 /// o botão alterna (W `toggleMenu`). Em segundos.
 const JANELA_DO_ALTERNAR: f64 = 0.4;
+/// O vão entre o "+N" das reações e a lista dele (W `pb-1.5`).
+const VAO_DO_MAIS: f32 = 6.0;
+/// A altura de uma linha da lista do "+N" (o `item_height` do `lstMaisReacoes`).
+const LINHA_DO_MAIS: f32 = 28.0;
+/// As linhas à mostra na lista do "+N"; com mais reações, ela rola.
+const LINHAS_DO_MAIS: usize = 8;
 
 /// As permissões que decidem os itens (W `auth.pode`; doc 01 §13.1). Antes de o servidor dizer,
 /// tudo pode (como as outras permissões do chat).
@@ -168,6 +175,19 @@ pub fn lugar_da_lista_perto_da_barra(barra: RectF, (largura, altura): (f32, f32)
     PointF::new(dentro_da_largura(barra.x, largura, janela), y.max(janela.y + MARGEM))
 }
 
+/// Onde a lista do "+N" de `largura` × `altura` abre, saindo do botão `botao` (W `bottom-full
+/// pb-1.5`, com `right-0` na minha e `left-0` na dos outros): acima dele; embaixo, se não couber.
+pub fn lugar_do_mais(botao: RectF, (largura, altura): (f32, f32), janela: RectF, pela_direita: bool) -> PointF {
+    let acima = botao.y - VAO_DO_MAIS - altura;
+    let y = if acima >= janela.y + MARGEM {
+        acima
+    } else {
+        (botao.bottom() + VAO_DO_MAIS).min(janela.bottom() - altura - MARGEM)
+    };
+    let x = if pela_direita { botao.right() - largura } else { botao.x };
+    PointF::new(dentro_da_largura(x, largura, janela), y.max(janela.y + MARGEM))
+}
+
 /// `x` sem que a largura saia da janela (W `Math.min(Math.max(MARGEM, x), innerWidth - largura -
 /// MARGEM)`).
 fn dentro_da_largura(x: f32, largura: f32, janela: RectF) -> f32 {
@@ -203,6 +223,8 @@ struct MenuDaMensagem {
     fechou: Option<(i64, f64)>,
     /// O acerto do botão de ações já está na fila da tela.
     botao_agendado: bool,
+    /// As reações da lista do "+N" aberta (7.3): o `on_bind` dela lê daqui.
+    extras: Vec<Reacao>,
 }
 
 /// A ação escolhida no menu (ou na barra, ou na lista "Mais emojis").
@@ -251,19 +273,34 @@ pub(crate) fn ligar(ui: &mut Ui, c: &FrmChatComponents) {
     for menu in menus(c) {
         ui.on(menu, "on_close", move |ui, _, _| fechou(ui, form));
     }
+    ui.on(c.lstMaisReacoes.id, "on_bind", move |ui, _, args| {
+        if let EventArgs::Value(PropValue::Int(indice)) = args
+            && let Ok(indice) = usize::try_from(*indice)
+        {
+            preencher_mais_reacao(ui, form, indice);
+        }
+    });
 }
 
 /// O alvo do menu da linha `indice` do chat `frm` (`None`: a linha não tem menu).
 pub(crate) fn alvo_da_linha(frm: &FrmChat, indice: usize) -> Option<AlvoDoMenu> {
     let mensagem = frm.data.mensagens.get(indice)?;
-    let permissoes = frm
-        .data
+    let itens = itens_do_menu(mensagem, frm.data.eu, permissoes_do_chat(frm))?;
+    Some(alvo_da_mensagem(frm, mensagem, itens))
+}
+
+/// As permissões das ações no chat `frm` (tudo, antes de o servidor dizer).
+fn permissoes_do_chat(frm: &FrmChat) -> PermissoesDasAcoes {
+    frm.data
         .tela
         .as_ref()
         .map(|tela| tela.vm.estado().borrow().acoes)
-        .unwrap_or_default();
-    let itens = itens_do_menu(mensagem, frm.data.eu, permissoes)?;
-    Some(AlvoDoMenu {
+        .unwrap_or_default()
+}
+
+/// O alvo de um menu de `mensagem` do chat `frm` com `itens`.
+fn alvo_da_mensagem(frm: &FrmChat, mensagem: &Mensagem, itens: ItensDoMenu) -> AlvoDoMenu {
+    AlvoDoMenu {
         form: frm.form.id,
         mensagem_id: mensagem.id,
         propria: mensagem.remetente_id == frm.data.eu,
@@ -273,7 +310,7 @@ pub(crate) fn alvo_da_linha(frm: &FrmChat, indice: usize) -> Option<AlvoDoMenu> 
         foco: None,
         apoio: RectF::default(),
         da_barra: false,
-    })
+    }
 }
 
 /// A bolha à mostra na linha `indice` (a do tipo e do lado da mensagem, ou o cartão da postagem).
@@ -304,9 +341,14 @@ fn janela(ui: &Ui, form: ComponentId) -> RectF {
     ui.absolute_rect(ui.root_of(form)).unwrap_or_default()
 }
 
-/// Os três menus do form.
-fn menus(c: &FrmChatComponents) -> [ComponentId; 3] {
-    [c.popAcoesMensagem.id, c.popReacoesRapidas.id, c.popMaisEmojis.id]
+/// Os menus da mensagem no form (o completo, a barra, a lista de emojis e a do "+N").
+fn menus(c: &FrmChatComponents) -> [ComponentId; 4] {
+    [
+        c.popAcoesMensagem.id,
+        c.popReacoesRapidas.id,
+        c.popMaisEmojis.id,
+        c.popMaisReacoes.id,
+    ]
 }
 
 /// Algum menu da mensagem está aberto no chat `c`.
@@ -327,6 +369,8 @@ pub(crate) fn aberto(ui: &Ui, form: ComponentId) -> Option<AlvoDoMenu> {
 /// antes do `on_close` (o `follow` põe no menu o `visible` do alvo, e o filho só aparece com o
 /// menu aberto; IR-47).
 fn abrir_em(ui: &mut Ui, c: &FrmChatComponents, menu: ComponentId, lugar: PointF) {
+    // A dica de quem reagiu (7.3) não fica junto de um menu.
+    reacoes::esconder_a_dica(ui, c);
     if let Err(erro) = Popover::popup(ui, menu, c.lstMensagens.id) {
         tracing::warn!("o menu da mensagem não abriu: {erro}");
         return;
@@ -736,6 +780,120 @@ pub(crate) fn abrir_mais_emojis(ui: &mut Ui, form: ComponentId) {
     ui.set_focus(c.pkrReacao.id);
 }
 
+/// O clique no "+N" `botao` das reações da mensagem `mensagem_id` (a cópia da linha; 7.3, W o
+/// `group/extras`): abre a lista com o resto das reações; com ela aberta (ou que o clique fora
+/// acabou de fechar), fecha. O web a abre com o mouse em cima; aqui, ela tem botões e fica até o
+/// clique fora, como os outros menus.
+pub(crate) fn abrir_mais_reacoes(ui: &mut Ui, form: ComponentId, mensagem_id: i64, botao: ComponentId) {
+    let Some(c) = FrmChat::components_of(ui, form) else {
+        return;
+    };
+    let agora = ui.time();
+    let estado = ui.extension::<MenuDaMensagem>();
+    let acabou_de_fechar = estado
+        .fechou
+        .take()
+        .is_some_and(|(id, quando)| id == mensagem_id && agora - quando < JANELA_DO_ALTERNAR);
+    if acabou_de_fechar {
+        return;
+    }
+    if Popover::is_open(ui, c.popMaisReacoes.id) && aberto(ui, form).is_some_and(|a| a.mensagem_id == mensagem_id) {
+        fechar_sem_acao(ui, &c);
+        return;
+    }
+    let Some(lugar) = ui.absolute_rect(botao) else {
+        return;
+    };
+    let lista = c.lstMensagens.id;
+    let Some((alvo, extras)) = ui.form_instance::<FrmChat>(form).and_then(|frm| {
+        let mensagem = frm.data.mensagens.get(VirtualList::index_of(ui, lista, botao)?)?;
+        // Sem as permissões, a lista abre só para ver: o clique não reage ([`escolher`]).
+        let itens = itens_do_menu(mensagem, frm.data.eu, permissoes_do_chat(frm)).unwrap_or_default();
+        let extras = dividir_reacoes(&mensagem.reacoes).1.to_vec();
+        (mensagem.id == mensagem_id && abre_o_menu(mensagem) && !extras.is_empty())
+            .then(|| (alvo_da_mensagem(frm, mensagem, itens), extras))
+    }) else {
+        return;
+    };
+    ui.poster().post(move |ui| {
+        if let Some(c) = FrmChat::components_of(ui, form) {
+            abrir_a_lista_das_reacoes(ui, &c, alvo, extras, lugar);
+        }
+    });
+}
+
+/// Abre a lista do "+N" com `extras`, saindo do botão `botao` (na janela). Fecha antes o que
+/// estiver aberto.
+fn abrir_a_lista_das_reacoes(
+    ui: &mut Ui,
+    c: &FrmChatComponents,
+    mut alvo: AlvoDoMenu,
+    extras: Vec<Reacao>,
+    botao: RectF,
+) {
+    fechar_os_menus(ui, c);
+    alvo.foco = ui.focused(ui.root_of(c.form.id));
+    alvo.apoio = botao;
+    alvo.da_barra = false;
+    let menu = c.popMaisReacoes.id;
+    let folga = ui.control(menu).map_or(0.0, |cb| cb.padding().vertical());
+    let linhas = extras.len().min(LINHAS_DO_MAIS);
+    c.popMaisReacoes
+        .set_height(ui, f64::from(linhas as f32 * LINHA_DO_MAIS + folga));
+    c.lstMaisReacoes
+        .set_item_count(ui, i64::try_from(extras.len()).unwrap_or(i64::MAX));
+    ui.extension::<MenuDaMensagem>().extras = extras;
+    let lugar = lugar_do_mais(
+        botao,
+        tamanho(ui, menu),
+        janela(ui, c.form.id),
+        alvo.propria || alvo.postagem,
+    );
+    abrir_em(ui, c, menu, lugar);
+    VirtualList::refresh(ui, c.lstMaisReacoes.id);
+    let estado = ui.extension::<MenuDaMensagem>();
+    estado.aberto = Some(alvo);
+    estado.fechou = None;
+}
+
+/// Preenche a linha `indice` da lista do "+N" (o `on_bind` dela, ligado em [`ligar`]): o emoji, a
+/// quantidade e os nomes de quem reagiu (W `max-w-[12rem] truncate`), destacada se eu reagi.
+fn preencher_mais_reacao(ui: &mut Ui, form: ComponentId, indice: usize) {
+    let Some(c) = FrmChat::components_of(ui, form) else {
+        return;
+    };
+    let Some(reacao) = ui
+        .extension_ref::<MenuDaMensagem>()
+        .and_then(|m| m.extras.get(indice).cloned())
+    else {
+        return;
+    };
+    let lista = c.lstMaisReacoes.id;
+    let (Some(botao), Some(nomes)) = (
+        VirtualList::part(ui, lista, indice, c.btnMaisReacao.id),
+        VirtualList::part(ui, lista, indice, c.lblNomesMaisReacao.id),
+    ) else {
+        return;
+    };
+    let botao = Button { id: botao };
+    let quem = reacoes::nomes_de_quem_reagiu(&reacao);
+    botao.set_text(ui, reacoes::texto_do_chip(&reacao));
+    botao.set_style(
+        ui,
+        if reacao.reagiu {
+            "item_reacao_reagiu"
+        } else {
+            "item_reacao"
+        },
+    );
+    botao.set_hint(ui, quem.clone());
+    Label { id: nomes }.set_text(ui, quem);
+    let emoji = reacao.emoji;
+    ui.on(botao.id, "on_click", move |ui, _, _| {
+        escolher(ui, form, AcaoDoMenu::Reagir(emoji.clone()));
+    });
+}
+
 /// A ação escolhida no menu aberto do chat `c`: o menu fecha (sem devolver o foco: a ação decide
 /// onde ele fica) e a ação vai para a mensagem dele.
 pub(crate) fn escolher(ui: &mut Ui, form: ComponentId, acao: AcaoDoMenu) {
@@ -747,11 +905,11 @@ pub(crate) fn escolher(ui: &mut Ui, form: ComponentId, acao: AcaoDoMenu) {
     let Some(alvo) = alvo.filter(|a| a.form == c.form.id) else {
         return;
     };
+    let id = alvo.mensagem_id;
     match acao {
-        // As ações chegam com as linhas delas: a reação (7.3), o responder (7.4) e o ocultar (7.5).
-        AcaoDoMenu::Reagir(_) | AcaoDoMenu::Responder | AcaoDoMenu::Ocultar => {
-            let _ = alvo;
-        }
+        AcaoDoMenu::Reagir(emoji) => ligacao::com_o_vm(ui, form, move |vm| vm.reagir(id, emoji)),
+        // As ações chegam com as linhas delas: o responder (7.4) e o ocultar (7.5).
+        AcaoDoMenu::Responder | AcaoDoMenu::Ocultar => {}
     }
 }
 
@@ -986,5 +1144,28 @@ mod testes {
         );
         let alta = RectF::new(244.0, 100.0, 312.0, 46.0);
         assert_eq!(lugar_da_lista_perto_da_barra(alta, (320.0, 310.0), JANELA).y, 150.0);
+    }
+
+    #[test]
+    fn a_lista_do_mais_abre_acima_do_botao_pelo_lado_da_bolha() {
+        let botao = RectF::new(300.0, 400.0, 30.0, 22.0);
+        // Na de outra pessoa, pela esquerda do botão; na minha, pela direita.
+        assert_eq!(
+            lugar_do_mais(botao, (240.0, 64.0), JANELA, false),
+            PointF::new(300.0, 330.0)
+        );
+        assert_eq!(
+            lugar_do_mais(botao, (240.0, 64.0), JANELA, true),
+            PointF::new(90.0, 330.0)
+        );
+        // Sem espaço acima: embaixo.
+        let no_alto = RectF::new(300.0, 40.0, 30.0, 22.0);
+        assert_eq!(lugar_do_mais(no_alto, (240.0, 64.0), JANELA, false).y, 68.0);
+        // Perto da borda: não sai da janela.
+        let na_borda = RectF::new(700.0, 400.0, 30.0, 22.0);
+        assert_eq!(
+            lugar_do_mais(na_borda, (240.0, 64.0), JANELA, false).x,
+            800.0 - 240.0 - MARGEM
+        );
     }
 }

@@ -17,6 +17,7 @@ use crate::telas::chat::acoes;
 use crate::telas::chat::barra_de_gravacao;
 use crate::telas::chat::colar;
 use crate::telas::chat::ligacao::{self, Tela};
+use crate::telas::chat::reacoes;
 use crate::telas::chat::{AnexoNoCampo, EstadoDasPostagens, LinhaUltimas};
 
 /// O estado do form: cada chat aberto tem o seu (`self.data`).
@@ -158,10 +159,12 @@ impl FrmChat {
     pub fn lstMensagens_wheel(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         ligacao::agendar_a_olhada(ui, self.form.id);
         // A rolagem fecha o menu da mensagem (7.2; W `onScrollContainer`).
-        if let Some(c) = FrmChat::components_of(ui, self.form.id)
-            && acoes::algum_aberto(ui, &c)
-        {
-            acoes::fechar_sem_acao(ui, &c);
+        if let Some(c) = FrmChat::components_of(ui, self.form.id) {
+            if acoes::algum_aberto(ui, &c) {
+                acoes::fechar_sem_acao(ui, &c);
+            }
+            // A dica de quem reagiu (7.3) sai: o chip dela foi junto com a rolagem.
+            reacoes::esconder_a_dica(ui, &c);
         }
     }
 
@@ -387,7 +390,10 @@ impl FrmChat {
         }
         match (visto.event.as_str(), &visto.args) {
             ("on_pointer_up", EventArgs::Pointer(evento)) => acoes::soltou_o_botao(ui, self, peca, evento),
-            ("on_pointer_enter" | "on_pointer_leave", _) => acoes::agendar_o_botao(ui, self.form.id),
+            ("on_pointer_enter" | "on_pointer_leave", _) => {
+                acoes::agendar_o_botao(ui, self.form.id);
+                reacoes::agendar_a_dica(ui, self.form.id);
+            }
             _ => {}
         }
     }
@@ -395,6 +401,17 @@ impl FrmChat {
     /// O botão de ações (a seta) de uma linha (7.2): abre o menu da mensagem dela, ou fecha.
     pub fn btnAcoesMensagem_click(&mut self, ui: &mut Ui, sender: ComponentId, _args: &EventArgs) {
         acoes::clicou_no_botao(ui, self, sender);
+    }
+
+    /// Uma linha da dica de quem reagiu (7.3): a foto, o nome e a hora.
+    pub fn lstQuemReagiu_bind(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        let EventArgs::Value(PropValue::Int(indice)) = args else {
+            return;
+        };
+        let (Ok(indice), Some(c)) = (usize::try_from(*indice), FrmChat::components_of(ui, self.form.id)) else {
+            return;
+        };
+        reacoes::preencher_quem_reagiu(ui, &c, indice);
     }
 }
 

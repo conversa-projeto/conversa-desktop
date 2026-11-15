@@ -26,9 +26,13 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Duration;
 
+use conversa_banco::entidades::ReacaoEntidade;
 use conversa_banco::{Banco, Tabela};
-use conversa_modelo::mensagem::Mensagem;
+use conversa_modelo::mensagem::{Mensagem, Reacao};
+use conversa_modelo::reacoes::{alternar_reacao, emoji_aceito};
+use conversa_rede::dto::UsuarioReacaoDto;
 use conversa_rede::{ConversaApi, ErroApi};
+use time::OffsetDateTime;
 use tokio::runtime::Handle;
 use tokio::sync::{Notify, watch};
 use tokio::task::AbortHandle;
@@ -494,6 +498,86 @@ impl MensagensRepositorio {
         total
     }
 
+    /// A minha reação `emoji` na mensagem `mensagem_id` da conversa `conversa_id`, posta ou tirada
+    /// (7.3, FC-501, ENV-17; K `MensagensRepositorio.reagir`; W `reagirMensagem`):
+    ///
+    /// - o emoji com mais de 10 *code points* não vai (o servidor daria 500; K `emojiAceito`);
+    /// - a tela mostra na hora: o banco troca as reações pelas de [`alternar_reacao`] (comigo, `eu`
+    ///   e `meu_nome`, reagindo `agora`) antes do `PUT /mensagem/reacao`;
+    /// - a recusa (o limite de 5, a permissão, a rede) põe de volta as reações de antes;
+    /// - bem ou mal, a mensagem é relida do servidor (as fotos e as horas de verdade de quem reagiu;
+    ///   K `recarregar`). A releitura que falha deixa o que está no banco.
+    ///
+    /// Quem confere o limite antes, com o aviso do web, é a tela ([`pode_reagir`]).
+    ///
+    /// [`alternar_reacao`]: conversa_modelo::reacoes::alternar_reacao
+    /// [`pode_reagir`]: conversa_modelo::reacoes::pode_reagir
+    pub async fn reagir(
+        &self,
+        conversa_id: i64,
+        mensagem_id: i64,
+        emoji: &str,
+        (eu, meu_nome): (i64, &str),
+        agora: OffsetDateTime,
+    ) -> Result<(), ErroApi> {
+        if !emoji_aceito(emoji) {
+            return Err(ErroApi::Interno {
+                motivo: "o emoji passa de 10 code points".into(),
+            });
+        }
+        let banco = &self.interno.banco;
+        let geracao = banco.geracao();
+        let (alternado, nome) = (emoji.to_owned(), meu_nome.to_owned());
+        let antes = no_banco_da_conta(banco, geracao, "a reação na hora", move |b| {
+            let Some(completa) = b.mensagem(mensagem_id)? else {
+                return Ok(None);
+            };
+            let antes = completa.reacoes.clone();
+            let atuais = entidade_para_mensagem(completa).reacoes;
+            let novas = alternar_reacao(&atuais, &alternado, eu, &nome, agora);
+            b.trocar_reacoes(mensagem_id, &reacoes_para_entidades(mensagem_id, &novas))?;
+            Ok(Some(antes))
+        })
+        .await;
+        let resultado = self
+            .interno
+            .api
+            .reagir_mensagem(mensagem_id, emoji)
+            .await
+            .map(|resposta| {
+                tracing::debug!(conversa_id, mensagem_id, acao = resposta.acao, "reação");
+            });
+        if let (Err(erro), Gravacao::Feita(Some(antes))) = (&resultado, antes) {
+            tracing::debug!(conversa_id, mensagem_id, erro = %erro.para_registro(), "a reação não foi: volta a de antes");
+            no_banco_da_conta(banco, geracao, "a reação de antes", move |b| {
+                b.trocar_reacoes(mensagem_id, &antes)
+            })
+            .await;
+        }
+        self.reler_a_mensagem(conversa_id, mensagem_id, geracao).await;
+        resultado
+    }
+
+    /// A mensagem `mensagem_id` de novo do servidor (o `GET /mensagens` com ela de referência),
+    /// gravada no banco se a conta ainda é a da `geracao`. A falha vai só ao registro.
+    async fn reler_a_mensagem(&self, conversa_id: i64, mensagem_id: i64, geracao: u64) {
+        let relida: Vec<_> = match self.interno.api.mensagens(conversa_id, mensagem_id, 0, 0).await {
+            Ok(lista) => lista
+                .into_iter()
+                .filter(|m| m.id == mensagem_id && m.conversa_id == conversa_id)
+                .map(mensagem_para_entidade)
+                .collect(),
+            Err(erro) => {
+                tracing::debug!(conversa_id, mensagem_id, erro = %erro.para_registro(), "a mensagem não foi relida");
+                return;
+            }
+        };
+        no_banco_da_conta(&self.interno.banco, geracao, "a mensagem relida", move |b| {
+            b.salvar_completas(&relida)
+        })
+        .await;
+    }
+
     /// Um `GET /mensagens` e a gravação no banco (a tela recebe pela releitura). A resposta que
     /// chega depois de a conta sair não é gravada (a geração, anotada antes de pedir).
     async fn trazer(&self, conversa_id: i64, referencia: i64, previas: u32, seguintes: u32) -> Result<Pagina, ErroApi> {
@@ -533,6 +617,35 @@ impl MensagensRepositorio {
             Gravacao::Falhou => Pagina { novas: 0, ponta: false },
         })
     }
+}
+
+/// As reações do modelo de volta às linhas da tabela `reacao` (a ordem é a da lista), para a reação
+/// na hora ([`MensagensRepositorio::reagir`]).
+fn reacoes_para_entidades(mensagem_id: i64, reacoes: &[Reacao]) -> Vec<ReacaoEntidade> {
+    reacoes
+        .iter()
+        .enumerate()
+        .map(|(ordem, r)| {
+            let usuarios: Vec<UsuarioReacaoDto> = r
+                .usuarios
+                .iter()
+                .map(|u| UsuarioReacaoDto {
+                    usuario_id: u.usuario_id,
+                    nome: u.nome.clone(),
+                    reagido_em: u.reagido_em,
+                    avatar_url: u.avatar_url.clone(),
+                })
+                .collect();
+            ReacaoEntidade {
+                mensagem_id,
+                emoji: r.emoji.clone(),
+                quantidade: r.quantidade,
+                reagiu: r.reagiu,
+                usuarios_json: serde_json::to_string(&usuarios).unwrap_or_else(|_| "[]".into()),
+                ordem: i32::try_from(ordem).unwrap_or(i32::MAX),
+            }
+        })
+        .collect()
 }
 
 /// Lê a lista da conversa do banco e publica; de novo a cada aviso de mudança (os avisos que

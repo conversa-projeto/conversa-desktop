@@ -300,6 +300,22 @@ impl ConversaApi {
             .await
     }
 
+    /// `PUT /mensagem/reacao` (§10.12): põe ou tira a minha reação `emoji` na mensagem
+    /// `mensagem_id` (a mesma rota alterna). O 6º emoji da mesma pessoa é 400 (`Você já reagiu com 5
+    /// emojis nesta mensagem.`), e sem a permissão `reagir`, 403, também para tirar. O servidor
+    /// manda o WS 7 aos outros. O cliente HTTP não repete o PUT.
+    pub async fn reagir_mensagem(&self, mensagem_id: i64, emoji: &str) -> Result<crate::dto::ReacaoResposta, ErroApi> {
+        let corpo = crate::dto::ReacaoRequisicao {
+            mensagem_id,
+            emoji: emoji.to_owned(),
+        };
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::PUT, "mensagem/reacao").json(&corpo),
+        )
+        .await
+    }
+
     // --- Chamadas (doc 01 §9) ---
 
     /// `GET /chamadas/pendentes` (§9.6): as que estão tocando para mim (quem trata é o

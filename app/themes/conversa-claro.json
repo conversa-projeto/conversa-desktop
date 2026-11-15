@@ -602,6 +602,46 @@
       "padding": [0, 0],
       "hover": { "fill": "item_pressionado", "text": "texto_secundario" },
       "pressed": { "fill": "item_pressionado", "text": "texto_secundario" }
+    },
+    "Button.reacao": {
+      "fill": "campo_entrada",
+      "text": "texto_secundario",
+      "border": ["divisor", 1],
+      "radius": 11,
+      "shadow": "none",
+      "padding": [6, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
+    },
+    "Button.reacao_reagiu": {
+      "fill": "bolha_propria",
+      "text": "texto_secundario",
+      "border": ["primaria", 1],
+      "radius": 11,
+      "shadow": "none",
+      "padding": [6, 0],
+      "hover": { "fill": "item_selecionado" },
+      "pressed": { "fill": "item_selecionado" }
+    },
+    "Button.item_reacao": {
+      "fill": "transparent",
+      "text": "texto_primario",
+      "border": ["transparent", 0],
+      "radius": 6,
+      "shadow": "none",
+      "padding": [8, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
+    },
+    "Button.item_reacao_reagiu": {
+      "fill": "transparent",
+      "text": "primaria",
+      "border": ["transparent", 0],
+      "radius": 6,
+      "shadow": "none",
+      "padding": [8, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
     }
   }
 }

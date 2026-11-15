@@ -73,6 +73,7 @@ pub mod ligacao;
 pub mod marcas;
 pub mod midia;
 pub mod miniaturas;
+pub mod reacoes;
 pub mod soltar;
 pub mod transcricao;
 // A gravação de voz (4.9): as regras e o controle, e a barra no form.
@@ -101,6 +102,7 @@ use conversa_modelo::lista::normalizar_busca;
 use conversa_modelo::mensagem::{ChamadaNaMensagem, Mensagem, TipoConteudo};
 use conversa_modelo::permissoes::{PermissoesDeUso, anexos_barrados, codigo, codigo_do_anexo};
 use conversa_modelo::presenca::{PresencaContato, SubtituloPresenca, subtitulo_presenca};
+use conversa_modelo::reacoes::{emoji_aceito, pode_reagir};
 use conversa_modelo::texto::{TrechoDeTexto, destino_do_link, resumir_texto, separar_texto};
 use conversa_rede::ErroApi;
 use conversa_rede::dto::ler_chamada_da_mensagem;
@@ -539,6 +541,9 @@ pub enum EventoDoChat {
     /// A gravação de voz não virou um arquivo (4.9; K `GravacaoFalhou`): os trechos não se
     /// juntaram. Vai para a faixa acima do campo.
     GravacaoFalhou,
+    /// Uma ação sobre uma mensagem não foi (7.3, a reação): o aviso com o título da ação e o texto
+    /// (o do servidor, quando ele diz), como o `dialogo.avisar` do web.
+    Aviso { titulo: String, mensagem: String },
 }
 
 /// As mensagens da conversa na tela (3.3).
@@ -1617,6 +1622,53 @@ impl ChatViewModel {
         if !texto.trim().is_empty() {
             self.digitando.avisar();
         }
+    }
+
+    /// A minha reação `emoji` na mensagem `mensagem_id`, posta ou tirada (7.3, FC-501, ENV-17; W
+    /// `MessageList.reagir`; K `ChatViewModel.reagir`): o menu, a barra, a lista "Mais emojis", os
+    /// chips e o "+N". A tela mostra na hora (o banco, [`MensagensRepositorio::reagir`]).
+    ///
+    /// - só na que tem o id do servidor e não está oculta, com a permissão `reagir` (o chip sem ela
+    ///   não alterna, como o Kotlin);
+    /// - o 6º emoji meu não vai: o aviso "Não foi possível reagir", com o texto do web, antes da
+    ///   otimista;
+    /// - a recusa do servidor desfaz a reação e vira o mesmo aviso, com o texto dele.
+    pub fn reagir(&self, mensagem_id: i64, emoji: String) {
+        let lista = self.mensagens.atual().lista;
+        let Some(mensagem) = lista.iter().find(|m| m.id == mensagem_id) else {
+            return;
+        };
+        if mensagem_id <= 0 || mensagem.oculta() || !emoji_aceito(&emoji) || !self.estado.atual().acoes.reagir {
+            return;
+        }
+        let titulo = aylis::tr("Não foi possível reagir");
+        if !pode_reagir(&mensagem.reacoes, &emoji) {
+            self.eventos.enviar(EventoDoChat::Aviso {
+                titulo,
+                mensagem: aylis::tr("Você já reagiu com 5 emojis nesta mensagem."),
+            });
+            return;
+        }
+        let (Some(repositorio), Some(sessao)) = (self.nucleo.mensagens().cloned(), self.nucleo.sessao().atual()) else {
+            return;
+        };
+        let (conversa_id, eventos, servidor) = (
+            self.conversa_id,
+            Arc::clone(&self.eventos),
+            nome_do_servidor(&self.nucleo),
+        );
+        self.nucleo.rt().spawn(async move {
+            let eu = (sessao.usuario_id, sessao.nome.as_str());
+            let resultado = repositorio
+                .reagir(conversa_id, mensagem_id, &emoji, eu, OffsetDateTime::now_utc())
+                .await;
+            if let Err(erro) = resultado {
+                eventos.enviar(EventoDoChat::Aviso {
+                    titulo,
+                    mensagem: mensagens::erro_api(&erro, &servidor),
+                });
+            }
+        });
     }
 
     /// O "Reenviar" da que não foi: volta à fila, com as tentativas zeradas.

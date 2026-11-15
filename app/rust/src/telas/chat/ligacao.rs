@@ -41,7 +41,7 @@ use super::{
     hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
     por_cento_do_envio, respostas_do_cartao,
 };
-use super::{acoes, audio, barra_de_gravacao, marcas, midia, miniaturas, soltar, transcricao};
+use super::{acoes, audio, barra_de_gravacao, marcas, midia, miniaturas, reacoes, soltar, transcricao};
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
 use crate::generated::{
@@ -133,6 +133,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     acoes::ligar(ui, &c);
     let painel = match soltar::por_o_chat_embaixo(ui, c.form.id)
         .and_then(|()| por_o_avatar(ui, &c))
+        // O avatar da dica de quem reagiu (7.3).
+        .and_then(|()| reacoes::ligar(ui, &c))
         .and_then(|()| PainelDeEstado::embutir(ui, c.pnlEstadoMensagens.id))
     {
         Ok(painel) => painel,
@@ -285,6 +287,11 @@ fn ao_evento(ui: &mut Ui, form: ComponentId, evento: EventoDoChat) {
         EventoDoChat::GravacaoFalhou => {
             if let Some(c) = FrmChat::components_of(ui, form) {
                 faixa::mostrar_erro(ui, c.bnrErroCampo, &aylis::tr("Não foi possível salvar o áudio."));
+            }
+        }
+        EventoDoChat::Aviso { titulo, mensagem } => {
+            if let Err(erro) = crate::componentes::dialogos::avisar(ui, titulo, mensagem, |_| {}) {
+                tracing::warn!("o aviso do chat não abriu: {erro}");
             }
         }
     }
@@ -936,6 +943,8 @@ pub(crate) fn preencher_a_linha(
     };
     // O botão de ações volta depois, na linha sob o mouse (7.2).
     acoes::preencher(ui, c, indice);
+    // As reações embaixo da bolha (7.3); a oculta fica sem.
+    reacoes::preencher(ui, c, indice, mensagem, eu);
     let ultimas = estado.ultimas == Some(mensagem.id);
     if classificar_mensagem(mensagem) == TipoExibicao::Postagem {
         // O cartão diz de quem é a postagem (W `BolhaPostagem.vue`): o nome não vai acima dele.
