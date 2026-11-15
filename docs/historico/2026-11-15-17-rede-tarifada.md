@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.22 e a linha nova da opção nas Configurações; FC-414; MSG-18 (doc 03 §7.10); a 4.7 (as miniaturas e o visualizador) e a 4.11 (o vídeo na bolha)
 - **Branch:** `lote/2026-11-15-r3-b`
-- **Commits:** (preencher)
+- **Commits:** `9efb8eb` (a mídia só ao clicar); a marca no `TODO.md` no commit seguinte
 
 ## Contexto
 O web bloqueia a imagem e o vídeo das bolhas com a conexão lenta (o `deveBloquear` do `MessageContent.vue`, pelo `effectiveType` 2g/slow-2g do `useConexao.ts`): no lugar da mídia, um quadro com o ícone e "Toque para abrir" (imagem) ou "Toque para carregar" (vídeo), e o toque libera aquele anexo (`liberar`). A mídia local (o `localUrl` da otimista) nunca espera. O Kotlin faz o mesmo pela rede do Android (`EconomiaDados.kt`: a conexão lenta, ou a economia de dados numa rede medida). Nenhum dos dois tem uma chave numa tela.

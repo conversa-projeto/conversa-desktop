@@ -871,8 +871,9 @@
 - [x] **Teste:** um `.html` anexado abre fora do app; nenhum token vai junto ✔ 044ba64 (o `html_isolado`, com o programa do sistema falso: o caminho sem o token, o endereço nem a URL assinada; o arquivo igual ao anexo; nenhum navegador abre)
 
 ### 4.22 Rede tarifada (FC-414, MSG-18)
-- [ ] Opção manual "baixar mídia só ao clicar" ("Clique para abrir"/"Clique para carregar"); detectar rede tarifada é opcional (doc 03 §7.10; K `core/data` `rede/EconomiaDados.kt`)
-- [ ] **Teste:** com a opção ligada, imagens não baixam até o clique
+- [x] Opção manual "baixar mídia só ao clicar" ("Clique para abrir"/"Clique para carregar"); detectar rede tarifada é opcional (doc 03 §7.10; K `core/data` `rede/EconomiaDados.kt`) ✔ 9efb8eb (a preferência `midia_so_ao_clicar` no `PreferenciasStore` e o `Nucleo::definir_midia_so_ao_clicar`, que vale na hora; a imagem e o vídeo do servidor ficam com o ícone e o texto até o clique, que baixa aquele anexo, e o clique seguinte abre; a do computador e a que já está na memória não esperam; detectar a rede tarifada do Windows, opcional, não foi feito)
+- [ ] A opção "baixar mídia só ao clicar" nas Configurações ⛔ a tela é o FC-804 (Etapa 8): até lá, só no núcleo e no `preferencias.json`; o web e o Kotlin não têm a chave (detectam a rede lenta)
+- [x] **Teste:** com a opção ligada, imagens não baixam até o clique ✔ 9efb8eb (o `midia_so_ao_clicar` do app: a imagem sozinha, a da bolha com texto e o vídeo esperam, nada baixa até o clique, o clique baixa só aquele, a minha otimista e o que está na memória não esperam; o do `conversa-dados`: a preferência vale na hora e volta na próxima abertura)
 
 ### 4.23 Zoom no ponto do ponteiro (FC-420, ANX-04)
 - [ ] A roda (e a pinça do *touchpad*) amplia em torno do ponteiro, como o web (IR-12)
