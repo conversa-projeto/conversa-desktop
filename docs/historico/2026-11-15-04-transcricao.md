@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.13 e o **Teste** da 4.12; FC-409; ANX-12; FC-419 (os recursos do servidor)
 - **Branch:** `lote/2026-11-15-b` (lote B da rodada 2, a partir do `iron` em `048d7c2`)
-- **Commits:** (preencher)
+- **Commits:** `a36b7e6` (o código, os testes e este registro); as marcas no `TODO.md` no commit seguinte
 
 ## Contexto
 Com os áudios tocando no chat (4.8, registro `2026-11-15-03`), faltava a transcrição embaixo de cada um. O web tem o `TranscricaoAudio.vue`: o texto da concluída (ou "(nenhuma fala reconhecida)"), "Transcrevendo..." com a consulta a cada 3 s, o "Transcrever" (ou "Não foi possível transcrever. Tentar de novo") só com o transcritor no servidor, e o erro embaixo. O Kotlin faz o mesmo com o `TranscricoesRepositorio.kt` (o resultado no banco, em todas as mensagens com o mesmo áudio) e o `TranscricaoNaBolha` do `Audio.kt`.
