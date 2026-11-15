@@ -1219,9 +1219,9 @@
 - [ ] **Teste:** responder no desktop aparece citado no web — os sem janela ✔ cb43d6a (`app/rust/tests/responder.rs`, 4, e as fotos; `envio_com_anexos.rs`, 2; 1 em `respostas_da_postagem.rs`; 18 de 18 provocações pegas); ⚠️ 👤 falta responder no desktop e conferir a citação no web, com as contas de teste
 
 ### 7.5 Ocultar (FC-503, ENV-18)
-- [ ] Confirmação com os textos exatos do web, foco em "Cancelar" (diálogo da 1.6; W `components/DialogoConfirmacao.vue`)
-- [ ] `DELETE /mensagem?id=` → com `excluida_em` (oculta) ou sem (agendada, que some) → "Cancelar mensagem agendada" nesse caso
-- [ ] **Teste:** ocultar no desktop vira "Mensagem oculta" no web
+- [x] Confirmação com os textos exatos do web, foco em "Cancelar" (diálogo da 1.6; W `components/DialogoConfirmacao.vue`) ✔ cfbd337 (os textos do `MessageList.excluirMensagem`, as duas de perigo: o botão vermelho e o foco no "Cancelar"/"Voltar", e o Enter sem pensar cancela; o foco volta para onde estava antes do menu)
+- [x] `DELETE /mensagem?id=` → com `excluida_em` (oculta) ou sem (agendada, que some) → "Cancelar mensagem agendada" nesse caso ✔ cfbd337 (só depois da resposta; a agendada decidida na hora do clique; a lista das conversas relida, como o Kotlin; a recusa vira o aviso "Não foi possível ocultar" com o texto do servidor)
+- [ ] **Teste:** ocultar no desktop vira "Mensagem oculta" no web — os sem janela ✔ cfbd337 (`app/rust/tests/ocultar.rs`, 4, e as fotos; `crates/conversa-dados/tests/ocultar.rs`, 3; 2 de unidade em `acoes.rs`; 15 de 15 provocações pegas); ⚠️ 👤 falta ocultar no desktop e conferir "Mensagem oculta" no web, com as contas de teste
 
 ### 7.6 Corte: o app novo substitui o Delphi (doc 07 §7 e §8)
 - [ ] Conferir neste TODO que os 83 P0 da fila (doc 06 "Conferência": A 5, C 21, D 11, E 13, F 8, G 4, H 1, I 16, L 4) estão `[x]`, ou ⛔ só por servidor ou pelo responsável; listar no histórico os que não estão
