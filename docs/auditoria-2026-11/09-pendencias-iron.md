@@ -48,11 +48,11 @@
 | IR-14 | `Lottie`: conferir o pacote de figurinhas Noto do web (recursos usados), evento de fim | P1 | `iron-vector` | 7 | só as 55 do Iron |
 | IR-15 | Seguir o claro/escuro do sistema (e avisar quando muda) | P2 | `iron-core`, `iron-platform-winit` | 8 | escolha manual |
 | IR-16 | **Instância única** com repasse dos argumentos à instância aberta | **P0** | `iron` (`Application`), `iron-platform-winit` | 5 (desktop) | *mutex* + `WM_COPYDATA` pelo `hwnd` no app |
-| IR-17 | Registrar o protocolo `conversa://` no Windows (e no instalador) | P2 | `iron-platform-winit`, `iron-tools` | 5 | chave em `HKCU\Software\Classes` pelo app |
+| IR-17 | Registrar o protocolo `conversa://` no Windows (e no instalador) | P2 | `iron-platform-winit`, `iron-tools` | 5 | chave em `HKCU\Software\Classes` pelo app; 🆕 em uso desde a 5.8 (`conversa-sistema` `protocolo.rs`; registro `2026-11-15-29`) |
 | IR-18 | **Eventos do sistema:** suspender/retomar, bloquear/desbloquear a sessão, segundos sem uso, rede caiu/voltou, "não perturbe"/apresentação | **P0** | `iron-core` (serviço), `iron-platform-winit` | 2 (presença), 5 | `on_message` do `hwnd` no app (só Windows) |
 | IR-19 | Toast: resposta digitada ("Responder"), clique com o app fechado (ativador COM), cenário de chamada; 🆕 (5.2) o toast em silêncio (o `priority: low` não chega ao Windows) | P1 | `iron-platform-winit` (`notify.rs`) | 5 | ações sem texto; janela própria para a chamada; 🆕 o silêncio pelo serviço de notificações do app (`conversa-sistema` `toast.rs`, desde a 5.3; registro `2026-11-15-24`) |
 | IR-20 | Piscar na barra de tarefas (`FlashWindowEx`) | P1 | `iron-core` (`WindowCommand`), `iron-platform-winit` | 5 | `FlashWindowEx` pelo `hwnd` no app; 🆕 em uso desde a 5.6 (`conversa-sistema` `piscar.rs`; registro `2026-11-15-22`) |
-| IR-21 | Iniciar com o sistema ligado/desligado em execução | P1 | `iron`, `iron-platform-winit` | 5 | `HKCU\…\Run` pelo app |
+| IR-21 | Iniciar com o sistema ligado/desligado em execução | P1 | `iron`, `iron-platform-winit` | 5 | `HKCU\…\Run` pelo app; 🆕 em uso desde a 5.7 (`conversa-sistema` `iniciar_com_o_windows.rs`; registro `2026-11-15-28`) |
 | IR-22 | Comandos de janela (esconder, mostrar, por cima, piscar) com nome no registro (método `invoke`) | P2 | `iron-controls-base` (`Form`) | — | `ui.window_command` em Rust |
 | IR-23 | Distribuição: manifesto do Windows (PerMonitorV2, Windows 10/11), AppUserModelID no processo e no atalho, assinatura Authenticode no `publish`, atualização automática | P1 (manifesto, AUMID) · P2 (assinatura, atualização) | `iron-build`, `iron-tools` | 9 | manifesto pelo `build.rs` do app |
 | IR-24 | `WebView`: conceder microfone/câmera/tela (`PermissionRequested`), script antes da carga, pasta de dados | P3 (só se o ADR 0004 cair na reserva) | `iron-platform-winit` (`native.rs`), `iron-webview` | 6 | — |
@@ -95,6 +95,7 @@
 | IR-60 🆕 | O `Memo` não deixa o app tratar o colar: o Ctrl+V cola sozinho o texto do `ClipboardService` (o `on_paste` só avisa depois), o Shift+Insert não cola, não há menu de contexto padrão nem os comandos (recortar, copiar, colar, selecionar tudo) como métodos, e o `insert_text`/`set_sel_text` não passam pelo desfazer, pela altura do `auto_size` nem pelo `on_change` | P3 | `aylis-controls-base` (`memo.rs`, o `key_down` e o `insert_text`) | — (contorno pronto na 4.15) | o `on_key_down` do campo engole o Ctrl+V e o Shift+Insert; o texto entra pelo `Ui::text_input`, o caminho do digitado; o menu do campo é um `PopupMenu` do form que manda o Ctrl+X/C/V/A ao campo (registro `2026-11-15-20`) |
 | IR-61 🆕 | O contador do `Taskbar` não tem descrição própria: o Windows recebe o próprio texto do selo (`3`, `99+`) como a descrição do `SetOverlayIcon`, e o Narrador não diz "3 mensagens não lidas" | P2 | `aylis-controls-base` (`taskbar.rs`), `aylis-core` (`TaskbarSpec`), `aylis-platform-winit` (`win32.rs`, o `apply`) | — (sem contorno) | o selo diz só o número; a frase inteira fica na dica do ícone da bandeja (registro `2026-11-15-22`) |
 | IR-62 🆕 | O toque no toast não diz qual toast foi: o `on_click` do `Notification` chega sem argumento (e o `on_action`, só com o identificador do botão), e um `Notification` que mostra vários toasts (o `notification_id` trocado a cada `show`) não sabe de qual veio o toque | P3 | `aylis-controls-base` (`system.rs`, o `Notification`), `aylis-platform-winit` (`notify.rs`, o repasse do toque) | — (contorno pronto na 5.3) | um form por toast: o `frmToast` (só com o `Notification`) é criado por conversa, e o `Data` do form diz a conversa (registro `2026-11-15-24`) |
+| IR-64 🆕 | O menu da bandeja não avisa antes de abrir: o `open_menu` do `TrayIcon` monta as linhas do `popup_menu` sem disparar o `on_popup` dele (o menu do form dispara), e o app não põe os itens em dia na hora | P3 | `aylis-controls-base` (`tray.rs`, o `open_menu`) | 5 (DSK-07) | o `tmrNaoPerturbe` (30 s, só com o modo ligado) e o `mostrar` a cada mudança põem o item "Não perturbe" em dia (registro `2026-11-15-30`) |
 | IR-66 🆕 | O menu (`PopupMenu` e `MainMenu`) fechado deixa o foco em ninguém: a camada do menu aberto (`MenuOverlay`) toma o foco e, ao fechar (pelo item, pelo Esc ou pelo clique fora), some sem devolvê-lo ao controle que o tinha; as teclas do form param até um clique | P2 | `aylis-controls-base` (`menus.rs`, o `open_overlay` e o `MenuOverlay::close`) | — (contorno pronto na 4.7) | o `on_close` do menu do visualizador devolve o foco ao palco (`pmnImagem_close`); os outros menus do app (o do campo no Esc e no clique fora, o das conversas) ainda ficam sem (registro `2026-11-15-32`) |
 | IR-67 🆕 | Não dá para mudar a ordem visual dos filhos numa linha da `VirtualList`: o `auto_size` não soma os encaixados `MostTop`/`MostBottom` (o contêiner fica baixo demais), e o `VirtualList::part` acha a peça da linha pelo caminho dos índices dos filhos do modelo (o `set_child_index` numa linha faz o `part` devolver a peça errada) | P3 | `aylis-core` (`layout.rs`, o `auto_height_of`), `aylis-controls-base` (`recycler.rs`, o `row_part`) | — (contorno pronto na 4.8) | um segundo `Markdown` na bolha, antes do lugar dos áudios, para o texto que vem antes do áudio (`mdTextoAntesOutro`/`mdTextoAntesPropria`; registro `2026-11-15-33`) |
 
@@ -186,6 +187,7 @@
 
 ### IR-17 · P2 · Protocolo `conversa://`
 - Registrar `HKCU\Software\Classes\conversa` (app e instalador) e entregar no `AppLink.on_link` (que já recebe argumentos com `://`).
+- 🆕 **Contorno no app (5.8, 2026-11-15, registro `2026-11-15-29`):** o `conversa-sistema` (`protocolo.rs`) grava, pelas `ChavesDoUsuario` da 5.7 (nos testes, um falso), a chave `HKCU\Software\Classes\conversa` (o "(Padrão)" `URL:Conversa`, o `URL Protocol` vazio, o `DefaultIcon` e o `shell\open\command` com `"<exe>" "%1"`), no começo do app (`main.rs`, num `spawn_blocking`), só quando ela falta ou aponta para um executável que não existe mais: a de outro executável que existe (o instalador, Etapa 9) fica. O link chega como argumento, à primeira instância ou pela instância única da 1.17 (o `WM_COPYDATA` da IR-16), e não pelo `AppLink`: o `ler_link` aceita só `conversa://conversa/<id>` com o `?mensagem=<id>` opcional (ids numéricos). **Pronto quando** o Aylis registrar o protocolo e entregar o link com a instância única: o app troca a chave e o repasse por ele, com os mesmos testes do `ler_link`.
 
 ### IR-18 · P0 · Eventos do sistema
 - **Por que é P0:** a presença (WS 63: ativo/ausente, `conversa_id: null` ao sair) e a regra de desktop × celular (D14 do plano: fechar o WebSocket ao bloquear/suspender/ocioso enquanto o servidor não tiver S2/S18) dependem disso; a reconexão precisa saber quando a máquina voltou e quando a rede voltou.
@@ -203,6 +205,7 @@
 
 ### IR-21 · P1 · Iniciar com o sistema
 - `Application::autostart()`/`set_autostart(bool, args)` (Windows: `HKCU\…\Run`; Linux: `~/.config/autostart`; macOS: *login item*).
+- 🆕 **Contorno no app (5.7, 2026-11-15, registro `2026-11-15-28`):** o `conversa-sistema` (`iniciar_com_o_windows.rs`) grava e apaga o valor `Conversa` em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (`"<exe>" --minimizado`, o caminho entre aspas) pelas `ChavesDoUsuario` (`chaves_do_usuario.rs`: `RegGetValueW`, `RegSetKeyValueW`, `RegDeleteKeyValueW`; nos testes, um falso), e diz se está ligado e se com este executável. O `--minimizado` abre o app com a janela escondida pelo `Ui::set_start_hidden` do Aylis (que já existe). Quem liga e desliga é a tela das Configurações (FC-804, Etapa 8). **Pronto quando** o Aylis tiver o `set_autostart`: o app troca o `conversa-sistema` por ele, com os mesmos testes.
 
 ### IR-22 · P2 · Comandos de janela no registro
 - `invoke(form, "hide" | "show" | "set_topmost" | "flash")`, como pede a diretriz "a tela é o frontend".
@@ -462,6 +465,13 @@ Achado na 5.3 (registro `2026-11-15-24`), ao ligar o clique do toast de mensagem
 - **Contorno:** um form por toast. O `frmToast` (`app/forms/toasts/toast.json`, só com o `ntfMensagem`, fora da barra de tarefas) é criado por conversa pelo `create_form_instance` e guarda a conversa no `Data`; o `on_click` lê a conversa do form, e fechar o toast solta o form (`app/rust/src/telas/toasts/ligacao.rs`).
 - **Pronto quando:** o toque disser o toast; o app fica com um `Notification` só e tira o `frmToast` (o teste `toasts` confere o mesmo clique).
 
+### IR-64 · P3 · O menu da bandeja não avisa antes de abrir 🆕 (TODO 5.10, 2026-11-15)
+Achado na 5.10 (registro `2026-11-15-30`), ao pôr o "Não perturbe" no menu do ícone da bandeja (DSK-07).
+- O `TrayIcon` com o `popup_menu` abre o menu no `open_menu` (`tray.rs`): lê os `MenuItem` visíveis (`menu_entries`) e mostra a lista, sem disparar o `on_popup` do `PopupMenu`. O menu do form dispara o `on_popup` antes de abrir (`menus.rs`: "dá para habilitar/esconder itens conforme o alvo"); o da bandeja, não. O app não sabe que o menu vai abrir, e o item "Não perturbe até 15:00" pode estar velho (o prazo que acabou com o menu fechado).
+- **Proposta:** o `open_menu` dispara o `on_popup` do `popup_menu` (com o `TrayIcon` como a origem) antes do `menu_entries`, como o menu do form.
+- **Contorno no app:** o `tmrNaoPerturbe` confere o prazo de 30 em 30 s só com o modo ligado, e cada mudança (os itens, o `form_show`) chama o `mostrar`. A decisão de calar não depende do menu: olha o relógio na hora.
+- **Pronto quando:** o menu da bandeja disparar o `on_popup`; o app troca o tique pelo `on_popup` do `pmnBandeja`, e o teste `nao_perturbe` abre o menu depois do fim do prazo e vê o item em dia sem o tique.
+
 ### IR-66 · P2 · O menu fechado não devolve o foco 🆕 (TODO 4.7, 2026-11-15)
 Achado na 4.7 (registro `2026-11-15-32`), ao pôr o menu "Copiar imagem" no clique direito do visualizador: depois de escolher o item, as setas e o Esc do visualizador pararam.
 - O `open_overlay` do `menus.rs` cria a camada do menu (`MenuOverlay`, que pode ter o foco) e chama `set_focus` nela. O `MenuOverlay::close` só faz `free` dela e avisa o dono (`MenuClosed`): o foco que estava num controle do form não volta, e o `focused` da janela fica `None`. Vale para o `PopupMenu` (o clique direito e o `PopupMenu::popup`) e para o `MainMenu`.
@@ -486,7 +496,7 @@ Achado na conferência visual da rodada 2 (registro `2026-11-15-33`): a bolha pa
 2. **Etapa 1:** IR-28 (para testar o resto), IR-16, IR-18, IR-23 (manifesto e AUMID).
 3. **Etapa 3:** IR-01, IR-03, IR-02, IR-06.
 4. **Etapa 4:** IR-04, IR-07, IR-11, IR-12, IR-08.
-5. **Etapa 5:** IR-19, IR-20, IR-21, IR-17, IR-61, IR-62.
+5. **Etapa 5:** IR-19, IR-20, IR-21, IR-17, IR-61, IR-62, IR-64.
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).

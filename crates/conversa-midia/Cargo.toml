@@ -37,3 +37,5 @@ conversa-testes.workspace = true
 # temporária.
 tempfile.workspace = true
 tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "sync", "time"] }
+# O teste do "Não perturbe" (TODO 5.10): a hora do relógio controlado e o prazo que passa.
+time = { workspace = true, features = ["macros"] }

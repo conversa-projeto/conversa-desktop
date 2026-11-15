@@ -12,7 +12,7 @@ use conversa_rede::tempo_real::{AbrirSocket, ConfigTempoReal};
 use conversa_rede::tls::Tls;
 use conversa_rede::{AvisoDeSessao, ConversaApi, RealtimeClient, ServerConfig, Token};
 use conversa_registro::Registro;
-use conversa_sessao::{ErroPreferencias, PreferenciasStore, SessaoStore};
+use conversa_sessao::{ErroPreferencias, NaoPerturbe, PreferenciasStore, SessaoStore};
 use time::OffsetDateTime;
 use tokio::runtime::Handle;
 use tokio::sync::{broadcast, watch};
@@ -239,6 +239,8 @@ struct Interno {
     menu_oculto: Arc<AtomicBool>,
     /// A mídia só ao clicar (4.22), como a barra oculta: vale na hora e grava o valor de agora.
     midia_so_ao_clicar: Arc<AtomicBool>,
+    /// O "Não perturbe" do app e o do Windows (5.10): o som e o toast perguntam a ele.
+    nao_perturbe: NaoPerturbe,
     /// A tarefa que reage aos eventos do sistema (1.18), se alguém os ligou.
     sistema: Mutex<Option<JoinHandle<()>>>,
     /// As tarefas que vivem com o núcleo: o fim pelo 401 e pelo vencimento (2.4), o ciclo da
@@ -306,6 +308,8 @@ impl Nucleo {
             .relogio
             .clone()
             .unwrap_or_else(|| Arc::new(RelogioDoSistema) as Arc<dyn Relogio>);
+        // O "Não perturbe" (5.10), com o relógio do núcleo (o controlado, nos testes).
+        let nao_perturbe = NaoPerturbe::novo(config.preferencias.clone(), Arc::clone(&relogio));
         let conversas = ConversasRepositorio::new(
             &rt,
             api.clone(),
@@ -469,6 +473,7 @@ impl Nucleo {
                 aviso_da_bandeja: AtomicBool::new(false),
                 menu_oculto: Arc::new(AtomicBool::new(menu_oculto)),
                 midia_so_ao_clicar: Arc::new(AtomicBool::new(midia_so_ao_clicar)),
+                nao_perturbe,
                 sistema: Mutex::new(None),
                 tarefas,
             }),
@@ -648,6 +653,13 @@ impl Nucleo {
     /// nas preferências (sem elas, à mostra a cada abertura).
     pub fn menu_oculto(&self) -> bool {
         self.interno.menu_oculto.load(Ordering::SeqCst)
+    }
+
+    /// O "Não perturbe" (5.10, FC-614, DSK-07): o modo do app com prazo e o estado do Windows
+    /// juntos. O [`NaoPerturbe::calado_agora`] diz se o toast e o som de mensagem saem; o ligar e o
+    /// desligar valem na hora, e o `gravar` vai ao disco fora da thread da tela.
+    pub fn nao_perturbe(&self) -> &NaoPerturbe {
+        &self.interno.nao_perturbe
     }
 
     /// Oculta (`true`) ou mostra a barra de navegação (2.30). Vale na hora; a gravação vai às

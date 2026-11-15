@@ -60,13 +60,31 @@ fn a_janela_principal_tem_o_titulo_e_a_bandeja() {
     let ui = &app.ui;
     assert_eq!(texto(ui, "frmPrincipal", "caption"), "Conversa");
     assert_eq!(texto(ui, "frmPrincipal.trayIcone", "hint"), "Conversa");
+    // O menu do ícone é o `pmnBandeja` (5.10): abrir, o "Não perturbe" com os prazos e sair.
+    let c = conversa::generated::FrmPrincipal::components(ui).expect("principal");
+    assert_eq!(c.trayIcone.popup_menu(ui), "frmPrincipal.pmnBandeja");
+    let itens = |pai| -> Vec<String> {
+        ui.children(pai)
+            .iter()
+            .map(|&item| match ui.get_prop(item, "text").expect("o texto do item") {
+                PropValue::String(s) => s,
+                outro => format!("{outro:?}"),
+            })
+            .collect()
+    };
     assert_eq!(
-        texto(ui, "frmPrincipal.trayIcone", "menu_items"),
-        format!(
-            "{};-;{}",
+        itens(c.pmnBandeja.id),
+        [
             conversa::telas::principal::ligacao::MENU_ABRIR,
+            "-",
+            "Não perturbe",
+            "-",
             conversa::telas::principal::ligacao::MENU_SAIR
-        )
+        ]
+    );
+    assert_eq!(
+        itens(c.mniNaoPerturbe.id),
+        ["Por 30 minutos", "Por 1 hora", "Por 2 horas", "Até as 8h", "Desligar"]
     );
 }
 

@@ -1,7 +1,8 @@
 //! Os eventos do sistema no app (TODO 1.18): o `conversa::ouvir_o_sistema`, que o `main` chama
 //! depois de montar o núcleo, liga a thread do Windows de verdade ao núcleo. O teste manda à janela
 //! dos eventos o que o Windows manda ao voltar da suspensão (suspender de verdade travaria a sessão
-//! de quem roda) e confere que o socket do núcleo reabre na hora, sem esperar o *backoff*.
+//! de quem roda) e confere que o socket do núcleo reabre na hora, sem esperar o *backoff*; e que o
+//! estado do Windows chega ao "Não perturbe" (5.10).
 
 #![cfg(windows)]
 
@@ -80,7 +81,13 @@ async fn voltar_da_suspensao_reabre_o_socket_do_nucleo_na_hora() {
     let mut antes = socket.proxima().await;
     assert_eq!(antes.texto().await, LOGIN);
 
+    assert!(!nucleo.nao_perturbe().ouve_o_windows());
     let sistema = conversa::ouvir_o_sistema(&nucleo).expect("os eventos ligaram");
+    // O "não incomodar", a apresentação e a tela cheia do Windows chegam ao "Não perturbe" (5.10).
+    assert!(
+        nucleo.nao_perturbe().ouve_o_windows(),
+        "o estado do Windows não chega ao não perturbe"
+    );
     let janela = janela_dos_eventos().expect("a janela dos eventos existe");
 
     mandar_energia(janela, PBT_APMSUSPEND);

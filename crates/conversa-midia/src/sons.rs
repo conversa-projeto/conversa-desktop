@@ -2,7 +2,9 @@
 //! `playNotificationSound`): o som de mensagem **uma vez por lote** de mensagens de outra pessoa
 //! que avisa ([`Aviso::Mostrar`] do núcleo, sem a arquivada nem a conversa aberta com a janela
 //! focada), com o **mudo geral** e a **saída de áudio** escolhida (as duas nas preferências, que
-//! valem para todas as contas). O toast vai em silêncio: o som é daqui (5.3).
+//! valem para todas as contas). O toast vai em silêncio: o som é daqui (5.3). No "Não perturbe"
+//! (5.10: o modo do app até o prazo, ou o "não incomodar", a apresentação e a tela cheia do
+//! Windows; `conversa_sessao::NaoPerturbe::calado_agora`), nenhum som de mensagem.
 //!
 //! Quem toca de verdade é uma [`SaidaDeSom`]: no app, a [`SaidaDoSistema`] (o `AudioPlayer` do
 //! `aylis-media`, numa thread própria, na saída escolhida ou na padrão); nos testes, a
@@ -18,7 +20,7 @@ use std::time::{Duration, Instant};
 
 use aylis_media::{AudioOpener, AudioPlayer, OutputSpec};
 use conversa_dados::Aviso;
-use conversa_sessao::{ErroPreferencias, PreferenciasStore};
+use conversa_sessao::{ErroPreferencias, NaoPerturbe, PreferenciasStore};
 use tokio::runtime::Handle;
 use tokio::sync::broadcast;
 use tokio::sync::broadcast::error::RecvError;
@@ -65,6 +67,8 @@ struct Interno {
     preferencias: Option<Arc<PreferenciasStore>>,
     /// Sem as preferências, os ajustes desta abertura.
     na_memoria: Mutex<AjustesDosSons>,
+    /// O "Não perturbe" (5.10): calado, o som de mensagem não sai. `None`: nunca calado.
+    nao_perturbe: Option<NaoPerturbe>,
 }
 
 fn travar<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -76,11 +80,31 @@ impl Sons {
     /// Os sons pela `saida`, com o mudo e a saída das `preferencias` (sem elas, só na memória:
     /// com som, na saída padrão).
     pub fn novo(saida: Arc<dyn SaidaDeSom>, preferencias: Option<Arc<PreferenciasStore>>) -> Self {
+        Self::montar(saida, preferencias, None)
+    }
+
+    /// Como o [`Sons::novo`], e calados no "Não perturbe" (5.10; o do núcleo,
+    /// `Nucleo::nao_perturbe`): o modo do app até o prazo e o "não incomodar", a apresentação e a
+    /// tela cheia do Windows.
+    pub fn com_o_nao_perturbe(
+        saida: Arc<dyn SaidaDeSom>,
+        preferencias: Option<Arc<PreferenciasStore>>,
+        nao_perturbe: NaoPerturbe,
+    ) -> Self {
+        Self::montar(saida, preferencias, Some(nao_perturbe))
+    }
+
+    fn montar(
+        saida: Arc<dyn SaidaDeSom>,
+        preferencias: Option<Arc<PreferenciasStore>>,
+        nao_perturbe: Option<NaoPerturbe>,
+    ) -> Self {
         Self {
             interno: Arc::new(Interno {
                 saida,
                 preferencias,
                 na_memoria: Mutex::new(AjustesDosSons::default()),
+                nao_perturbe,
             }),
         }
     }
@@ -137,6 +161,14 @@ impl Sons {
         let ajustes = self.ajustes();
         if ajustes.mudo {
             tracing::debug!(conversas = conversas.len(), "lote de mensagens no mudo: sem som");
+            return false;
+        }
+        if let Some(motivo) = self.interno.nao_perturbe.as_ref().and_then(NaoPerturbe::motivo_agora) {
+            tracing::debug!(
+                conversas = conversas.len(),
+                motivo = motivo.nome(),
+                "lote de mensagens no não perturbe: sem som"
+            );
             return false;
         }
         self.interno.saida.tocar(Som::Mensagem, ajustes.saida.as_deref());

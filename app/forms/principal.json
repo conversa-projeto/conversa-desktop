@@ -34,7 +34,7 @@
         "icons": "assets/images/icone.png",
         "hint": "Conversa",
         "badge_color": "badge_nao_lidas",
-        "menu_items": "Abrir Conversa;-;Sair do Conversa",
+        "popup_menu": "pmnBandeja",
         "on_click": "trayIcone_click",
         "on_menu": "trayIcone_menu"
       },
@@ -451,6 +451,77 @@
             ]
           }
         ]
+      },
+      {
+        "class": "PopupMenu",
+        "name": "pmnBandeja",
+        "children": [
+          {
+            "class": "MenuItem",
+            "name": "mniAbrirConversa",
+            "text": "Abrir Conversa"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniSeparadorDaBandeja",
+            "text": "-"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniNaoPerturbe",
+            "text": "Não perturbe",
+            "children": [
+              {
+                "class": "MenuItem",
+                "name": "mniNaoPerturbe30",
+                "text": "Por 30 minutos",
+                "on_click": "mniNaoPerturbe30_click"
+              },
+              {
+                "class": "MenuItem",
+                "name": "mniNaoPerturbe1h",
+                "text": "Por 1 hora",
+                "on_click": "mniNaoPerturbe1h_click"
+              },
+              {
+                "class": "MenuItem",
+                "name": "mniNaoPerturbe2h",
+                "text": "Por 2 horas",
+                "on_click": "mniNaoPerturbe2h_click"
+              },
+              {
+                "class": "MenuItem",
+                "name": "mniNaoPerturbe8h",
+                "text": "Até as 8h",
+                "on_click": "mniNaoPerturbe8h_click"
+              },
+              {
+                "class": "MenuItem",
+                "name": "mniNaoPerturbeDesligar",
+                "text": "Desligar",
+                "visible": false,
+                "on_click": "mniNaoPerturbeDesligar_click"
+              }
+            ]
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniSeparadorDoSair",
+            "text": "-"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniSairDoConversa",
+            "text": "Sair do Conversa"
+          }
+        ]
+      },
+      {
+        "class": "Timer",
+        "name": "tmrNaoPerturbe",
+        "interval": 30000,
+        "enabled": false,
+        "on_timer": "tmrNaoPerturbe_timer"
       }
     ]
   }

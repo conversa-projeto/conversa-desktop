@@ -144,7 +144,13 @@
     "frmPrincipal.form_key_down": 2,
     "frmPrincipal.form_minimize": 2,
     "frmPrincipal.form_restore": 3,
-    "frmPrincipal.form_show": 4,
+    "frmPrincipal.form_show": 6,
+    "frmPrincipal.mniNaoPerturbe1h_click": 1,
+    "frmPrincipal.mniNaoPerturbe2h_click": 1,
+    "frmPrincipal.mniNaoPerturbe30_click": 1,
+    "frmPrincipal.mniNaoPerturbe8h_click": 1,
+    "frmPrincipal.mniNaoPerturbeDesligar_click": 1,
+    "frmPrincipal.tmrNaoPerturbe_timer": 2,
     "frmPrincipal.trayIcone_click": 2,
     "frmPrincipal.trayIcone_menu": 4,
     "frmPrincipal.zonConversa_change": 1,
@@ -359,6 +365,12 @@
         "frmPrincipal/frmPrincipal.on_minimize": "form_minimize",
         "frmPrincipal/frmPrincipal.on_restore": "form_restore",
         "frmPrincipal/frmPrincipal.on_show": "form_show",
+        "frmPrincipal/mniNaoPerturbe1h.on_click": "mniNaoPerturbe1h_click",
+        "frmPrincipal/mniNaoPerturbe2h.on_click": "mniNaoPerturbe2h_click",
+        "frmPrincipal/mniNaoPerturbe30.on_click": "mniNaoPerturbe30_click",
+        "frmPrincipal/mniNaoPerturbe8h.on_click": "mniNaoPerturbe8h_click",
+        "frmPrincipal/mniNaoPerturbeDesligar.on_click": "mniNaoPerturbeDesligar_click",
+        "frmPrincipal/tmrNaoPerturbe.on_timer": "tmrNaoPerturbe_timer",
         "frmPrincipal/trayIcone.on_click": "trayIcone_click",
         "frmPrincipal/trayIcone.on_menu": "trayIcone_menu",
         "frmPrincipal/zonConversa.on_change": "zonConversa_change",
@@ -993,8 +1005,32 @@
           "seen": 3
         },
         "frmPrincipal.form_show": {
-          "hash": "v2:6704a1bfbd10ca5e",
-          "seen": 4
+          "hash": "v2:a6be113d7e0f5992",
+          "seen": 6
+        },
+        "frmPrincipal.mniNaoPerturbe1h_click": {
+          "hash": "v2:235065f3ed05e953",
+          "seen": 1
+        },
+        "frmPrincipal.mniNaoPerturbe2h_click": {
+          "hash": "v2:090a7cf116eaf1e2",
+          "seen": 1
+        },
+        "frmPrincipal.mniNaoPerturbe30_click": {
+          "hash": "v2:b6ebc43907ba598a",
+          "seen": 1
+        },
+        "frmPrincipal.mniNaoPerturbe8h_click": {
+          "hash": "v2:83e09af5ee7e229f",
+          "seen": 1
+        },
+        "frmPrincipal.mniNaoPerturbeDesligar_click": {
+          "hash": "v2:9a11c51c2dc949c0",
+          "seen": 1
+        },
+        "frmPrincipal.tmrNaoPerturbe_timer": {
+          "hash": "v2:d47847b3804a7423",
+          "seen": 2
         },
         "frmPrincipal.trayIcone_click": {
           "hash": "v2:4fedda58207ba6fe",
@@ -1710,6 +1746,7 @@
     "mdTextoResposta",
     "memLinhas",
     "memMensagem",
+    "mniAbrirConversa",
     "mniArquivar",
     "mniArquivo",
     "mniCamera",
@@ -1720,16 +1757,26 @@
     "mniDesafixar",
     "mniDesarquivar",
     "mniFixar",
+    "mniNaoPerturbe",
+    "mniNaoPerturbe1h",
+    "mniNaoPerturbe2h",
+    "mniNaoPerturbe30",
+    "mniNaoPerturbe8h",
+    "mniNaoPerturbeDesligar",
     "mniRecortar",
+    "mniSairDoConversa",
     "mniSelecionar",
     "mniSelecionarTudo",
     "mniSeparadorCampo",
+    "mniSeparadorDaBandeja",
+    "mniSeparadorDoSair",
     "mniTirarDaPasta",
     "mniVerNaConversa",
     "ntfBandeja",
     "ntfMensagem",
     "ntfSessao",
     "pkrEmoji",
+    "pmnBandeja",
     "pmnCampo",
     "pmnConversa",
     "pmnImagem",
@@ -1880,6 +1927,7 @@
     "tabSecoes",
     "tmrAudio",
     "tmrGravacao",
+    "tmrNaoPerturbe",
     "tmrPdf",
     "tmrVideo",
     "trayIcone",
