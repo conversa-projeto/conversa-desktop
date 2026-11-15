@@ -6,6 +6,8 @@
 //!
 //! - [`area_de_transferencia`]: os arquivos, a imagem e o texto para o colar do campo de mensagem
 //!   (4.15; o contorno da IR-04);
+//! - [`copiar_imagem`]: os formatos da imagem que o "Copiar imagem (Ctrl+C)" do visualizador põe
+//!   na área (4.7; a escrita do contorno da IR-04);
 //! - [`arquivos`]: o "Baixar" e o "Salvar como" dos anexos, copiando do cache com a marca da
 //!   internet (4.10);
 //! - [`computador`]: o nome, a versão do sistema e a plataforma do `PATCH /dispositivo` (2.3);
@@ -20,6 +22,7 @@
 pub mod area_de_transferencia;
 pub mod arquivos;
 pub mod computador;
+pub mod copiar_imagem;
 pub mod eventos;
 pub mod instancia;
 pub mod piscar;

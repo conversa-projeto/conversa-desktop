@@ -22,10 +22,11 @@ pub struct Data {
 #[allow(non_snake_case)]
 impl FrmVisualizador {
     /// As teclas do visualizador (doc 03 §7.1; W `useImageViewer.ts`): Esc fecha; ← e → andam pela
-    /// galeria; +, = e − mudam o zoom. O Ctrl+C ("Copiar imagem") fica aqui sem fazer nada até a
-    /// área de transferência com imagem do Aylis (IR-04). As letras, o Espaço, o Tab, o Enter e as
-    /// setas de cima e de baixo também ficam: não vão para o chat, por baixo. A tecla só responde, e
-    /// o resto vai depois do handler (IR-46: a miniatura da galeria que muda é um evento do form).
+    /// galeria; +, = e − mudam o zoom; o Ctrl+C copia a imagem à mostra (o `key === 'c'` do web: com
+    /// o Shift, não; o Ctrl+Alt é o AltGr). As outras letras, o Espaço, o Tab, o Enter e as setas de
+    /// cima e de baixo também ficam: não vão para o chat, por baixo (nem o Ctrl+C para o "Copiar"
+    /// do campo). A tecla só responde, e o resto vai depois do handler (IR-46: a miniatura da
+    /// galeria que muda é um evento do form); o copiar não mexe no form e vai já.
     pub fn form_key_down(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) -> Result<(), String> {
         let EventArgs::Key(tecla) = args else {
             return Ok(());
@@ -37,6 +38,10 @@ impl FrmVisualizador {
             Key::Escape => {
                 ui.reply("handled", true);
                 ligacao::fechar_depois(ui);
+            }
+            Key::Char(letra) if letra.eq_ignore_ascii_case(&'c') && m.ctrl && !m.shift && !m.alt && !m.meta => {
+                ui.reply("handled", true);
+                ligacao::copiar_a_imagem(ui, &self.data.estado);
             }
             Key::Left | Key::Right if !atalho => {
                 ui.reply("handled", true);
@@ -100,6 +105,28 @@ impl FrmVisualizador {
     /// "Fechar".
     pub fn btnFechar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         ligacao::fechar_depois(ui);
+    }
+
+    /// O botão "Copiar imagem (Ctrl+C)" dos controles (W: depois do divisor, antes do "Fechar").
+    pub fn btnCopiar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ligacao::copiar_a_imagem(ui, &self.data.estado);
+    }
+
+    /// O menu do clique direito no palco: o "Copiar imagem" só com a imagem que pode ser copiada.
+    pub fn pmnImagem_popup(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        self.mniCopiarImagem
+            .set_enabled(ui, ligacao::pode_copiar(&self.data.estado));
+    }
+
+    /// "Copiar imagem", do menu (W: o menu de contexto da imagem).
+    pub fn mniCopiarImagem_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ligacao::copiar_a_imagem(ui, &self.data.estado);
+    }
+
+    /// O menu fechou (pelo item, pelo Esc ou pelo clique fora): o foco volta ao palco, senão as
+    /// teclas do visualizador param (o menu fechado deixa o foco em ninguém: o contorno da IR-66).
+    pub fn pmnImagem_close(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ui.set_focus(self.lytPalco.id);
     }
 
     /// A roda: o zoom no ponto do ponteiro (para cima, mais; para baixo, menos).

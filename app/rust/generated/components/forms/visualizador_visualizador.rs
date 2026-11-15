@@ -16,6 +16,7 @@ pub struct FrmVisualizador {
     pub lblZoom: Label,
     pub btnAproximar: Button,
     pub pnlDivisorControles: Panel,
+    pub btnCopiar: Button,
     pub btnFechar: Button,
     pub lytLegenda: Layout,
     pub pnlLegenda: Panel,
@@ -25,6 +26,8 @@ pub struct FrmVisualizador {
     pub lytCarregando: Layout,
     pub atvCarregando: ActivityIndicator,
     pub lblCarregando: Label,
+    pub pmnImagem: PopupMenu,
+    pub mniCopiarImagem: MenuItem,
     pub data: super::visualizador_visualizador::Data,
 }
 
@@ -45,6 +48,7 @@ pub struct FrmVisualizadorComponents {
     pub lblZoom: Label,
     pub btnAproximar: Button,
     pub pnlDivisorControles: Panel,
+    pub btnCopiar: Button,
     pub btnFechar: Button,
     pub lytLegenda: Layout,
     pub pnlLegenda: Panel,
@@ -54,6 +58,8 @@ pub struct FrmVisualizadorComponents {
     pub lytCarregando: Layout,
     pub atvCarregando: ActivityIndicator,
     pub lblCarregando: Label,
+    pub pmnImagem: PopupMenu,
+    pub mniCopiarImagem: MenuItem,
 }
 
 impl std::ops::Deref for FrmVisualizador {
@@ -82,6 +88,7 @@ impl FrmVisualizador {
             lblZoom: Label { id: handles::resolve(ui, root, "lblZoom", "Label", &mut problems) },
             btnAproximar: Button { id: handles::resolve(ui, root, "btnAproximar", "Button", &mut problems) },
             pnlDivisorControles: Panel { id: handles::resolve(ui, root, "pnlDivisorControles", "Panel", &mut problems) },
+            btnCopiar: Button { id: handles::resolve(ui, root, "btnCopiar", "Button", &mut problems) },
             btnFechar: Button { id: handles::resolve(ui, root, "btnFechar", "Button", &mut problems) },
             lytLegenda: Layout { id: handles::resolve(ui, root, "lytLegenda", "Layout", &mut problems) },
             pnlLegenda: Panel { id: handles::resolve(ui, root, "pnlLegenda", "Panel", &mut problems) },
@@ -91,6 +98,8 @@ impl FrmVisualizador {
             lytCarregando: Layout { id: handles::resolve(ui, root, "lytCarregando", "Layout", &mut problems) },
             atvCarregando: ActivityIndicator { id: handles::resolve(ui, root, "atvCarregando", "ActivityIndicator", &mut problems) },
             lblCarregando: Label { id: handles::resolve(ui, root, "lblCarregando", "Label", &mut problems) },
+            pmnImagem: PopupMenu { id: handles::resolve(ui, root, "pmnImagem", "PopupMenu", &mut problems) },
+            mniCopiarImagem: MenuItem { id: handles::resolve(ui, root, "mniCopiarImagem", "MenuItem", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -110,6 +119,7 @@ impl FrmVisualizador {
             lblZoom: instance.lblZoom,
             btnAproximar: instance.btnAproximar,
             pnlDivisorControles: instance.pnlDivisorControles,
+            btnCopiar: instance.btnCopiar,
             btnFechar: instance.btnFechar,
             lytLegenda: instance.lytLegenda,
             pnlLegenda: instance.pnlLegenda,
@@ -119,6 +129,8 @@ impl FrmVisualizador {
             lytCarregando: instance.lytCarregando,
             atvCarregando: instance.atvCarregando,
             lblCarregando: instance.lblCarregando,
+            pmnImagem: instance.pmnImagem,
+            mniCopiarImagem: instance.mniCopiarImagem,
         }));
         Ok(Box::new(instance))
     }
@@ -186,6 +198,7 @@ impl FrmVisualizador {
         match name {
             "btnAfastar" => Some(self.btnAfastar),
             "btnAproximar" => Some(self.btnAproximar),
+            "btnCopiar" => Some(self.btnCopiar),
             "btnFechar" => Some(self.btnFechar),
             _ => None,
         }
@@ -255,6 +268,19 @@ impl FrmVisualizador {
         self.find_layout(ui.name(sender)?)
     }
 
+    /// O MenuItem deste form com o nome (`None` se não há um MenuItem com ele).
+    pub fn find_menu_item(&self, name: &str) -> Option<MenuItem> {
+        match name {
+            "mniCopiarImagem" => Some(self.mniCopiarImagem),
+            _ => None,
+        }
+    }
+
+    /// O MenuItem que disparou o evento (`None` se o `sender` não é um MenuItem deste form).
+    pub fn sender_as_menu_item(&self, ui: &Ui, sender: ComponentId) -> Option<MenuItem> {
+        self.find_menu_item(ui.name(sender)?)
+    }
+
     /// O Panel deste form com o nome (`None` se não há um Panel com ele).
     pub fn find_panel(&self, name: &str) -> Option<Panel> {
         match name {
@@ -270,6 +296,19 @@ impl FrmVisualizador {
     /// O Panel que disparou o evento (`None` se o `sender` não é um Panel deste form).
     pub fn sender_as_panel(&self, ui: &Ui, sender: ComponentId) -> Option<Panel> {
         self.find_panel(ui.name(sender)?)
+    }
+
+    /// O PopupMenu deste form com o nome (`None` se não há um PopupMenu com ele).
+    pub fn find_popup_menu(&self, name: &str) -> Option<PopupMenu> {
+        match name {
+            "pmnImagem" => Some(self.pmnImagem),
+            _ => None,
+        }
+    }
+
+    /// O PopupMenu que disparou o evento (`None` se o `sender` não é um PopupMenu deste form).
+    pub fn sender_as_popup_menu(&self, ui: &Ui, sender: ComponentId) -> Option<PopupMenu> {
+        self.find_popup_menu(ui.name(sender)?)
     }
 
     /// O VirtualList deste form com o nome (`None` se não há um VirtualList com ele).

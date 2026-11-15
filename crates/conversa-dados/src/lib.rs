@@ -62,7 +62,7 @@ pub use envio::{
 pub use fim::ConfigDoVencimento;
 pub use imagens::{
     AREA_MAXIMA, ImagemPronta, LADO_DA_MINIATURA_DA_BOLHA, LADO_MAXIMO, LADO_NO_VISUALIZADOR, LIMITE_DO_WEBP,
-    preparar_a_imagem, tamanho_do_webp,
+    imagem_para_copiar, preparar_a_imagem, tamanho_do_webp,
 };
 pub use mensagens::{
     ESPERA_DA_RELEITURA, EmDia, ListaDeMensagens, MensagensRepositorio, Observacao, PAGINA, Pagina, PostagemAMostra,

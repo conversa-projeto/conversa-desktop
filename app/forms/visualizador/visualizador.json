@@ -82,7 +82,7 @@
           {
             "class": "Panel",
             "name": "pnlControles",
-            "width": 212,
+            "width": 248,
             "height": 44,
             "align": "center",
             "padding": [12, 6, 12, 6],
@@ -134,6 +134,19 @@
                 "margins": [6, 6, 6, 6],
                 "style": "divisor_visualizador",
                 "hit_test": false
+              },
+              {
+                "class": "Button",
+                "name": "btnCopiar",
+                "text": "",
+                "icon": "material:content_copy",
+                "icon_size": 16,
+                "hint": "Copiar imagem (Ctrl+C)",
+                "width": 32,
+                "align": "left",
+                "style": "visualizador",
+                "tab_stop": false,
+                "on_click": "btnCopiar_click"
               },
               {
                 "class": "Button",
@@ -196,6 +209,7 @@
         "captures_wheel": true,
         "hit_test": true,
         "can_focus": true,
+        "popup_menu": "pmnImagem",
         "on_wheel": "lytPalco_wheel",
         "on_pointer_down": "lytPalco_pointer_down",
         "on_pointer_move": "lytPalco_pointer_move",
@@ -245,6 +259,21 @@
                 "hit_test": false
               }
             ]
+          }
+        ]
+      },
+      {
+        "class": "PopupMenu",
+        "name": "pmnImagem",
+        "on_popup": "pmnImagem_popup",
+        "on_close": "pmnImagem_close",
+        "children": [
+          {
+            "class": "MenuItem",
+            "name": "mniCopiarImagem",
+            "text": "Copiar imagem",
+            "shortcut": "Ctrl+C",
+            "on_click": "mniCopiarImagem_click"
           }
         ]
       }

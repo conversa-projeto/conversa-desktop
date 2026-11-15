@@ -1,16 +1,21 @@
-//! O *fake* da área de transferência (TODO 4.15): o teste põe o que "foi copiado" e o colar do
-//! campo lê daqui, sem tocar a área do Windows (que é do usuário e de todos os programas abertos).
+//! O *fake* da área de transferência (TODO 4.15 e 4.7): o teste põe o que "foi copiado" e o colar do
+//! campo lê daqui; o "Copiar imagem" do visualizador escreve aqui. Nada toca a área do Windows (que
+//! é do usuário e de todos os programas abertos).
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use conversa_modelo::sistema::ImagemParaCopiar;
 use conversa_sistema::area_de_transferencia::{AreaDeTransferencia, Colado};
 
-/// A área de transferência dos testes: guarda um [`Colado`] e conta as leituras.
+/// A área de transferência dos testes: guarda um [`Colado`], conta as leituras e guarda as imagens
+/// copiadas.
 #[derive(Debug)]
 pub struct AreaFalsa {
     conteudo: Mutex<Colado>,
     leituras: AtomicUsize,
+    copiadas: Mutex<Vec<ImagemParaCopiar>>,
+    recusar_copias: Mutex<Option<String>>,
 }
 
 impl Default for AreaFalsa {
@@ -24,6 +29,8 @@ impl AreaFalsa {
         Self {
             conteudo: Mutex::new(conteudo),
             leituras: AtomicUsize::new(0),
+            copiadas: Mutex::new(Vec::new()),
+            recusar_copias: Mutex::new(None),
         }
     }
 
@@ -36,6 +43,17 @@ impl AreaFalsa {
     pub fn leituras(&self) -> usize {
         self.leituras.load(Ordering::SeqCst)
     }
+
+    /// As imagens que o app copiou, na ordem.
+    pub fn copiadas(&self) -> Vec<ImagemParaCopiar> {
+        self.copiadas.lock().unwrap().clone()
+    }
+
+    /// As próximas cópias falham com `erro` (outro programa segurando a área); `None` volta a
+    /// aceitar.
+    pub fn recusar_copias(&self, erro: Option<&str>) {
+        *self.recusar_copias.lock().unwrap() = erro.map(str::to_owned);
+    }
 }
 
 impl AreaDeTransferencia for AreaFalsa {
@@ -46,5 +64,16 @@ impl AreaDeTransferencia for AreaFalsa {
 
     fn tem_algo(&self) -> bool {
         *self.conteudo.lock().unwrap() != Colado::Nada
+    }
+
+    /// Guarda a cópia e passa a ter a imagem para colar (como a área do Windows, que dá o
+    /// `CF_DIBV5` ao colar do app).
+    fn copiar_imagem(&self, imagem: &ImagemParaCopiar) -> Result<(), String> {
+        if let Some(erro) = self.recusar_copias.lock().unwrap().clone() {
+            return Err(erro);
+        }
+        self.copiadas.lock().unwrap().push(imagem.clone());
+        *self.conteudo.lock().unwrap() = Colado::Imagem(imagem.imagem.clone());
+        Ok(())
     }
 }

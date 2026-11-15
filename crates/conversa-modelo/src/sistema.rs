@@ -86,6 +86,41 @@ impl std::fmt::Debug for ImagemColada {
     }
 }
 
+/// A maior imagem que o "Copiar imagem" põe na área de transferência: 64 megapixels (8K por 8K),
+/// o mesmo limite do colar (o `PIXELS_NO_MAXIMO` do `conversa-sistema`). Cada formato da área é
+/// uma cópia inteira dos pixels.
+pub const PIXELS_PARA_COPIAR_NO_MAXIMO: u64 = 64 * 1024 * 1024;
+
+/// A imagem que o "Copiar imagem (Ctrl+C)" do visualizador põe na área de transferência (TODO 4.7;
+/// W `utils/copiarImagem.ts`): quem prepara é o `conversa-dados` (a imagem do cache, girada pelo
+/// EXIF); quem escreve na área é o `conversa-sistema`.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ImagemParaCopiar {
+    /// Os pixels (o primeiro quadro do GIF): para o `CF_DIBV5` e o `CF_DIB`.
+    pub imagem: ImagemColada,
+    /// A mesma imagem em PNG (o formato "PNG" da área, com a transparência; o único formato de
+    /// imagem que o navegador põe lá).
+    pub png: Vec<u8>,
+    /// O arquivo como veio e o tipo dele (`image/gif`…): o HTML com a imagem original, que leva o
+    /// GIF animado inteiro a quem cola HTML (o web, pelo `gifDoHtml`).
+    pub original: Vec<u8>,
+    pub mime: &'static str,
+}
+
+impl std::fmt::Debug for ImagemParaCopiar {
+    /// Sem os bytes.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "ImagemParaCopiar({:?}, png {} bytes, {} {} bytes)",
+            self.imagem,
+            self.png.len(),
+            self.mime,
+            self.original.len()
+        )
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;

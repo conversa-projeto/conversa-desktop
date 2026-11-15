@@ -158,8 +158,9 @@
     "frmServidor.form_show": 1,
     "frmVisualizador.btnAfastar_click": 1,
     "frmVisualizador.btnAproximar_click": 1,
+    "frmVisualizador.btnCopiar_click": 1,
     "frmVisualizador.btnFechar_click": 1,
-    "frmVisualizador.form_key_down": 3,
+    "frmVisualizador.form_key_down": 4,
     "frmVisualizador.lstGaleria_bind": 1,
     "frmVisualizador.lytPalco_dbl_click": 1,
     "frmVisualizador.lytPalco_pointer_down": 3,
@@ -167,6 +168,9 @@
     "frmVisualizador.lytPalco_pointer_up": 1,
     "frmVisualizador.lytPalco_resize": 1,
     "frmVisualizador.lytPalco_wheel": 1,
+    "frmVisualizador.mniCopiarImagem_click": 1,
+    "frmVisualizador.pmnImagem_close": 1,
+    "frmVisualizador.pmnImagem_popup": 1,
     "frmVisualizadorOffice.btnAbrirOffice_click": 1,
     "frmVisualizadorOffice.btnBaixarOffice_click": 1,
     "frmVisualizadorOffice.btnFecharOffice_click": 1,
@@ -364,6 +368,7 @@
         "frmServidor/frmServidor.on_show": "form_show",
         "frmVisualizador/btnAfastar.on_click": "btnAfastar_click",
         "frmVisualizador/btnAproximar.on_click": "btnAproximar_click",
+        "frmVisualizador/btnCopiar.on_click": "btnCopiar_click",
         "frmVisualizador/btnFechar.on_click": "btnFechar_click",
         "frmVisualizador/frmVisualizador.on_key_down": "form_key_down",
         "frmVisualizador/lstGaleria.on_bind": "lstGaleria_bind",
@@ -373,6 +378,9 @@
         "frmVisualizador/lytPalco.on_pointer_up": "lytPalco_pointer_up",
         "frmVisualizador/lytPalco.on_resize": "lytPalco_resize",
         "frmVisualizador/lytPalco.on_wheel": "lytPalco_wheel",
+        "frmVisualizador/mniCopiarImagem.on_click": "mniCopiarImagem_click",
+        "frmVisualizador/pmnImagem.on_close": "pmnImagem_close",
+        "frmVisualizador/pmnImagem.on_popup": "pmnImagem_popup",
         "frmVisualizadorOffice/btnAbrirOffice.on_click": "btnAbrirOffice_click",
         "frmVisualizadorOffice/btnBaixarOffice.on_click": "btnBaixarOffice_click",
         "frmVisualizadorOffice/btnFecharOffice.on_click": "btnFecharOffice_click",
@@ -1034,13 +1042,17 @@
           "hash": "v2:439df48a937d71c6",
           "seen": 1
         },
+        "frmVisualizador.btnCopiar_click": {
+          "hash": "v2:38d86b1f9c8b2b06",
+          "seen": 1
+        },
         "frmVisualizador.btnFechar_click": {
           "hash": "v2:bffef266082b8aed",
           "seen": 1
         },
         "frmVisualizador.form_key_down": {
-          "hash": "v2:796a0e6d3511018e",
-          "seen": 3
+          "hash": "v2:be0c3312405ce5e5",
+          "seen": 4
         },
         "frmVisualizador.lstGaleria_bind": {
           "hash": "v2:8c0afe361d32fc1f",
@@ -1068,6 +1080,18 @@
         },
         "frmVisualizador.lytPalco_wheel": {
           "hash": "v2:c156bb901a55fd32",
+          "seen": 1
+        },
+        "frmVisualizador.mniCopiarImagem_click": {
+          "hash": "v2:38d86b1f9c8b2b06",
+          "seen": 1
+        },
+        "frmVisualizador.pmnImagem_close": {
+          "hash": "v2:e715e65bd02de1b1",
+          "seen": 1
+        },
+        "frmVisualizador.pmnImagem_popup": {
+          "hash": "v2:3926f107028aba93",
           "seen": 1
         },
         "frmVisualizadorOffice.btnAbrirOffice_click": {
@@ -1239,6 +1263,7 @@
     "btnConfiguracoes",
     "btnConfirmar",
     "btnConteudo",
+    "btnCopiar",
     "btnCriar",
     "btnCriarConta",
     "btnDescartarGravacao",
@@ -1673,6 +1698,7 @@
     "mniCamera",
     "mniColar",
     "mniCopiar",
+    "mniCopiarImagem",
     "mniDadosDoGrupo",
     "mniDesafixar",
     "mniDesarquivar",
@@ -1688,6 +1714,7 @@
     "pkrEmoji",
     "pmnCampo",
     "pmnConversa",
+    "pmnImagem",
     "pmnMais",
     "pmnMensagemPasta",
     "pnlAbaDoMenu",

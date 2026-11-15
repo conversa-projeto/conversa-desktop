@@ -8,7 +8,9 @@
 //!   só quando não há texto. O Excel e o Word põem também uma figura do que foi copiado (o
 //!   `CF_BITMAP`, de onde o Windows tira o `CF_DIB`), e quem copia células ou um parágrafo quer o
 //!   texto; a captura de tela e a imagem copiada não trazem texto.
-//! - **Só lê:** o app nunca grava aqui (o "Copiar" do campo é o do Aylis).
+//! - **Grava só a imagem** ([`AreaDeTransferencia::copiar_imagem`]): o "Copiar imagem (Ctrl+C)"
+//!   do visualizador (TODO 4.7), pelo [`copiar_imagem`](crate::copiar_imagem). O "Copiar" do texto
+//!   do campo e da bolha é o do Aylis.
 //! - **A imagem** sai em RGBA, de cima para baixo ([`imagem_do_dib`], sem o sistema: o teste
 //!   monta os bytes): 1, 4, 8, 16, 24 e 32 bits, com as máscaras (`BI_BITFIELDS`) e o alfa da
 //!   `BITMAPV5HEADER`. O alfa todo zerado (o "reservado" do `BI_RGB`) é opaco. Comprimida (JPEG,
@@ -19,7 +21,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use conversa_modelo::sistema::ImagemColada;
+use conversa_modelo::sistema::{ImagemColada, ImagemParaCopiar};
 
 /// A maior imagem colada: 64 megapixels (8K por 8K), 256 MB em RGBA.
 pub const PIXELS_NO_MAXIMO: u64 = 64 * 1024 * 1024;
@@ -46,6 +48,11 @@ pub trait AreaDeTransferencia: Send + Sync {
     /// Há algo que o campo cola (só os formatos, sem ler o conteúdo): o "Colar" do menu do campo
     /// habilitado.
     fn tem_algo(&self) -> bool;
+
+    /// Põe a `imagem` na área (o que estava lá sai): o "Copiar imagem (Ctrl+C)" do visualizador.
+    /// Escreve no sistema e pode esperar outro programa soltar a área: fora da thread da tela.
+    /// O erro diz o porquê, sem o conteúdo.
+    fn copiar_imagem(&self, imagem: &ImagemParaCopiar) -> Result<(), String>;
 }
 
 /// A do sistema (`None` fora do Windows, por enquanto).
@@ -268,7 +275,7 @@ mod imp {
     use windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
     use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
 
-    use super::{AreaDeTransferencia, Colado, imagem_do_dib};
+    use super::{AreaDeTransferencia, Colado, ImagemParaCopiar, imagem_do_dib};
 
     // Os formatos padrão (o `CLIPBOARD_FORMAT` do `Win32_System_Ole`, sem trazer o módulo todo).
     const CF_UNICODETEXT: u32 = 13;
@@ -403,6 +410,10 @@ mod imp {
 
         fn tem_algo(&self) -> bool {
             [CF_HDROP, CF_UNICODETEXT, CF_DIBV5, CF_DIB].into_iter().any(tem)
+        }
+
+        fn copiar_imagem(&self, imagem: &ImagemParaCopiar) -> Result<(), String> {
+            crate::copiar_imagem::no_windows::escrever(imagem)
         }
     }
 }

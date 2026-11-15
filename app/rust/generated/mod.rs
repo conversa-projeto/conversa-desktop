@@ -735,6 +735,10 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmVisualizador::btnAproximar_click),
     );
     ui.register_handler(
+        "frmVisualizador.btnCopiar_click",
+        aylis::prelude::instances::form_handler(FrmVisualizador::btnCopiar_click),
+    );
+    ui.register_handler(
         "frmVisualizador.btnFechar_click",
         aylis::prelude::instances::form_handler(FrmVisualizador::btnFechar_click),
     );
@@ -761,6 +765,18 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmVisualizador.lytPalco_resize",
         aylis::prelude::instances::form_handler(FrmVisualizador::lytPalco_resize),
+    );
+    ui.register_handler(
+        "frmVisualizador.pmnImagem_popup",
+        aylis::prelude::instances::form_handler(FrmVisualizador::pmnImagem_popup),
+    );
+    ui.register_handler(
+        "frmVisualizador.pmnImagem_close",
+        aylis::prelude::instances::form_handler(FrmVisualizador::pmnImagem_close),
+    );
+    ui.register_handler(
+        "frmVisualizador.mniCopiarImagem_click",
+        aylis::prelude::instances::form_handler(FrmVisualizador::mniCopiarImagem_click),
     );
     ui.register_form_class("frmArquivoSalvo", FrmArquivoSalvo::bind);
     ui.register_handler(
