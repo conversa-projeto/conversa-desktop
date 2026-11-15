@@ -9,6 +9,7 @@
 pub mod atividade;
 pub mod aviso;
 pub mod cadastro;
+pub mod caminho_de_anexo;
 pub mod chamada;
 pub mod chat;
 pub mod conexao;

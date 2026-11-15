@@ -21,6 +21,8 @@ conversa-sessao.workspace = true
 # A citação, a postagem, a confirmação e as reações vão em JSON para o banco (TODO 1.15).
 serde.workspace = true
 serde_json.workspace = true
+# O SHA-256 dos anexos (TODO 4.2 e 4.5).
+sha2.workspace = true
 # O `exp` do token e o relógio do vencimento da sessão (TODO 2.4).
 time.workspace = true
 tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }

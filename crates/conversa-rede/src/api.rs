@@ -347,6 +347,20 @@ impl ConversaApi {
             .await
     }
 
+    // --- Anexos: baixar (doc 01 §8) ---
+
+    /// `GET /anexo?identificador=` (§8.3): a URL assinada do download, um GET que vale 600 s
+    /// (quem guarda e renova é o `DownloadsRepositorio`). Só com o identificador validado (S45):
+    /// ele vai na *query*. 404 "Anexo não encontrado"; 400 "Upload ainda não foi concluído" ou
+    /// "Upload falhou". A rota não confere se a conta participa de uma conversa com o anexo (S4).
+    pub async fn url_do_anexo(
+        &self,
+        identificador: &conversa_modelo::caminho_de_anexo::IdentificadorDeAnexo,
+    ) -> Result<crate::dto::UrlAnexoDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "anexo").consulta("identificador", identificador.como_texto());
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
     // --- Por baixo ---
 
     /// O `POST` com `{ "id": conversa_id }` dos avisos de digitando e gravando (a resposta, `{}`,

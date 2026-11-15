@@ -768,16 +768,16 @@
 - [ ] **Teste:** testes por tipo, inclusive arquivo com extensão errada
 
 ### 4.5 URLs assinadas e cache (FC-403, ANX-14)
-- [ ] `DownloadsRepositorio` (K `core/data` `anexos/DownloadsRepositorio.kt` + teste): `GET /anexo?identificador=` → `{url}`, com cache até 1 min antes dos 600 s e pedido de outra uma vez se vencer
-- [ ] Baixar para temporário → conferir o SHA-256 contra o identificador → renomear para `cache\<identificador>`
-- [ ] **Aceitar só `^[0-9a-f]{64}$`** antes de usar o identificador em caminho, cache ou URL (S45, S4); nunca montar caminho com o `nome` do servidor sem sanitizar
-- [ ] **Teste:** identificador `..\..\x` é recusado; arquivo corrompido no download não entra no cache (testes)
+- [x] `DownloadsRepositorio` (K `core/data` `anexos/DownloadsRepositorio.kt` + teste): `GET /anexo?identificador=` → `{url}`, com cache até 1 min antes dos 600 s e pedido de outra uma vez se vencer ✔ e280e0e (`conversa-dados/src/downloads.rs`, no núcleo; o `url_do_anexo` na seção "Anexos: baixar" do `api.rs`; a URL na memória por identificador, com o `guardar_url` e o `esquecer_url`; o 403 do MinIO esquece a URL e pede outra uma vez; registro `2026-11-14-08`)
+- [x] Baixar para temporário → conferir o SHA-256 contra o identificador → renomear para `cache\<identificador>` ✔ e280e0e (o `CacheDeAnexos`; aos pedaços pela URL assinada sem o `Authorization`, o SHA-256 enquanto grava, o `sync_all` e o renomear; até 1 GiB; o `.parcial` some no erro e ao abrir)
+- [x] **Aceitar só `^[0-9a-f]{64}$`** antes de usar o identificador em caminho, cache ou URL (S45, S4); nunca montar caminho com o `nome` do servidor sem sanitizar ✔ e280e0e (o `IdentificadorDeAnexo` de `conversa_modelo::caminho_de_anexo`, que o lote B usa no envio; o `nome_de_arquivo_seguro` para o "Baixar" da 4.10)
+- [x] **Teste:** identificador `..\..\x` é recusado; arquivo corrompido no download não entra no cache (testes) ✔ e280e0e (`tests/downloads.rs`, 10 com o servidor falso da API e do MinIO, e 7 de unidade; 13 de 13 provocações pegas)
 
 ### 4.6 Dados locais (FC-956, DSK-31)
-- [ ] Cache de anexos em `%LOCALAPPDATA%` (não no perfil móvel), com cota e limpeza LRU; nada na pasta do exe; preferências em `%APPDATA%` (doc 07 D12, §3.5)
-- [ ] "Limpar cache" no núcleo; o botão nas Configurações entra com o FC-804 (Etapa 8)
-- [ ] O fim da sessão apaga o cache de anexos da conta: o `Encerramento` do núcleo (`conversa-dados/src/fim.rs`, 2.4) chama o "Limpar cache" depois do banco (o 401, o vencimento e o "Sair da conta"; W2, AUT-05)
-- [ ] **Teste:** passar da cota apaga os mais antigos (teste)
+- [x] Cache de anexos em `%LOCALAPPDATA%` (não no perfil móvel), com cota e limpeza LRU; nada na pasta do exe; preferências em `%APPDATA%` (doc 07 D12, §3.5) ✔ 8b41289 (`%LOCALAPPDATA%\Conversa\cache\anexos`, aberto no `do_sistema`; a cota de 2 GiB tira os usados há mais tempo pela data de modificação, sem índice, e o anexo que acabou de entrar fica; nada mudou de lugar: o banco, o cofre e o registro já no perfil local, as preferências no móvel; `tests/dados_locais.rs`; registro `2026-11-14-09`)
+- [x] "Limpar cache" no núcleo; o botão nas Configurações entra com o FC-804 (Etapa 8) ✔ 8b41289 (o `Nucleo::limpar_cache`: os anexos, os temporários e as URLs; a geração barra o download e a URL do meio; o que não apagou deixa a marca, e a próxima abertura termina; o `ocupado` para o botão)
+- [x] O fim da sessão apaga o cache de anexos da conta: o `Encerramento` do núcleo (`conversa-dados/src/fim.rs`, 2.4) chama o "Limpar cache" depois do banco (o 401, o vencimento e o "Sair da conta"; W2, AUT-05) ✔ 8b41289 (também na troca de servidor; um teste para cada um dos três)
+- [x] **Teste:** passar da cota apaga os mais antigos (teste) ✔ 8b41289 (`passar_da_cota_apaga_os_usados_ha_mais_tempo` com o servidor falso, e 5 de unidade no `cache_de_anexos.rs`; 15 de 15 provocações pegas)
 - [ ] **Teste:** o app instalado não escreve em `Program Files` ⛔ o instalador é o FC-909 (Etapa 9): fazer lá
 
 ### 4.7 Imagens (FC-404, ANX-04)
