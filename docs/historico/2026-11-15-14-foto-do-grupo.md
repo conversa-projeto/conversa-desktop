@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.7 (a linha da foto do grupo, pendência da junção da rodada 1); FC-404; ANX-04; FC-217 (2.23); S45
 - **Branch:** `lote/2026-11-15-r3-a` (da `iron` em `a88095b`)
-- **Commits:** (preencher depois do commit)
+- **Commits:** `9e47315`
 
 ## Contexto
 O painel "Dados do grupo" (2.14, 2.23) mostrava a imagem do grupo só quando eu a tinha posto com o painel aberto (a `FotoPosta`, o JPEG que subiu). A imagem de outro membro, ou a que já estava antes de o painel abrir, ficava na inicial: o `avatar_url` esperava os downloads da Etapa 4 (o comentário do `GrupoNaTela`).
