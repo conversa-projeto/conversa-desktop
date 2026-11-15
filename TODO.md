@@ -1208,11 +1208,11 @@
 - [x] **Teste:** teste sem janela dos itens por tipo de mensagem; abrir pelo teclado (Shift+F10) também ✔ 0d56c63 (10 de unidade no `acoes.rs` e `app/rust/tests/acoes_da_mensagem.rs`, 5 sem janela e as fotos; o Shift+F10 no texto e na imagem; a tecla de menu não chega ao app, IR-36; 12 de 13 provocações pegas)
 
 ### 7.3 Reações (FC-501, ENV-17)
-- [ ] `PUT /mensagem/reacao {mensagem_id, emoji}` otimista → `{acao:"add"|"remove"}`; WS 7 (K `core/model` `Reacoes.kt`)
-- [ ] Chips com contagem e destaque se eu reagi; *tooltip* com foto, nome e hora; 5 chips + "+N"
-- [ ] A oculta não mostra os chips nem aceita reação (3.6; K `Bolhas.kt`, `if (!mensagem.oculta)`)
-- [ ] No máximo **5 emojis por pessoa** ("Você já reagiu com 5 emojis nesta mensagem.", conferido antes); emoji ≤ 10 *code points*
-- [ ] **Teste:** testes portados de `ReacoesTest.kt`; reagir no desktop aparece no web
+- [x] `PUT /mensagem/reacao {mensagem_id, emoji}` otimista → `{acao:"add"|"remove"}`; WS 7 (K `core/model` `Reacoes.kt`) ✔ 1a654af (`MensagensRepositorio::reagir`: a reação muda no banco antes da resposta, a recusa põe de volta as de antes e a mensagem é relida do servidor; o aviso usa o texto dele; o WS 7 já relia a mensagem, da 2.11)
+- [x] Chips com contagem e destaque se eu reagi; *tooltip* com foto, nome e hora; 5 chips + "+N" ✔ 1a654af (`telas/chat/reacoes.rs`, no form: os `FlowLayout` dos chips de cada lado; a dica é um painel do form sem mouse, com a foto pelo download do anexo; o "+N" abre a lista com o clique, e não com o mouse em cima como no web; emojis na "Segoe UI Emoji", o contorno da IR-45)
+- [x] A oculta não mostra os chips nem aceita reação (3.6; K `Bolhas.kt`, `if (!mensagem.oculta)`) ✔ 1a654af (sem a linha dos chips, e o `reagir` do ViewModel recusa)
+- [x] No máximo **5 emojis por pessoa** ("Você já reagiu com 5 emojis nesta mensagem.", conferido antes); emoji ≤ 10 *code points* ✔ 1a654af (`pode_reagir` no ViewModel, com o aviso do app e nada ao servidor; tirar sempre pode; o emoji fora da regra nem vai)
+- [ ] **Teste:** testes portados de `ReacoesTest.kt`; reagir no desktop aparece no web — os portados ✔ 1a654af (`conversa-modelo` `reacoes.rs`, 7; `conversa-dados/tests/reacoes.rs`, 5; `app/rust/tests/reacoes_no_chat.rs`, 6 sem janela e as fotos; 15 de 15 provocações pegas); ⚠️ 👤 falta reagir no desktop e conferir no web (e o contrário), com as contas de teste
 
 ### 7.4 Responder (FC-502, ENV-06)
 - [ ] Barra acima do campo; `mensagem_referencia {tipo:1, origem_mensagem_id}` (`origem_mensagem_id` = a mensagem respondida, §10.3); a otimista já mostra a citação (W `utils/messageReferences.ts`; K `ChatViewModel.kt`)
