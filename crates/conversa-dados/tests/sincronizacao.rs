@@ -634,6 +634,56 @@ async fn ws7_8_e_65_releem_a_mensagem_so_se_ela_esta_no_banco() {
     assert_eq!(amb.pedidos("mensagens 42 999 0 0"), 0);
 }
 
+/// A minha ainda saindo (o id negativo, a otimista da fila) não muda pelo servidor (a junção da
+/// rodada 5: o id ≤ 0 do `-39` e a "Mensagem oculta" da 7.5): o WS 3 com o id dela nem pede o
+/// status dela, o status que vier com o id ≤ 0 não a marca como vista nem como oculta, e o WS 7
+/// (a reação de outro aparelho) não a relê.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn ws3_e_ws7_com_o_id_negativo_nao_mexem_na_minha_ainda_saindo() {
+    let amb = ambiente().await;
+    amb.preparar_para_eventos();
+    let mut saindo = mensagem(-1, 42, EU);
+    saindo.mensagem.enviando = true;
+    amb.salvar(&[saindo, mensagem(101, 42, EU)]);
+    amb.rotas.json(
+        "status 42 101",
+        r#"[{"conversa_id":42,"mensagem_id":-1,"recebida":true,"visualizada":true,"reproduzida":true,
+             "excluida_em":"2026-10-06T12:00:00Z"},
+            {"conversa_id":42,"mensagem_id":0,"recebida":true,"visualizada":true,"reproduzida":true,
+             "excluida_em":"2026-10-06T12:00:00Z"},
+            {"conversa_id":42,"mensagem_id":101,"recebida":true,"visualizada":true,"reproduzida":false}]"#,
+    );
+    amb.sync.iniciar();
+    let conexao = amb.conectar().await;
+    amb.esperar_ressincronizacao(1).await;
+
+    conexao.enviar(r#"{"tipo":7,"conversa_id":42,"mensagem_id":-1,"usuario_id":8,"emoji":"👍","acao":"add"}"#);
+    conexao.enviar(r#"{"tipo":3,"grupo":42,"mensagens":"-1,101"}"#);
+    let linha = |id| {
+        amb.banco
+            .mensagem(id)
+            .expect("banco")
+            .expect("a mensagem existe")
+            .mensagem
+    };
+    amb.ate_que("o status da 101 gravado", || linha(101).visualizada).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+
+    let otimista = linha(-1);
+    assert!(otimista.enviando, "continua saindo");
+    assert_eq!(otimista.excluida_em, None, "o status com o id negativo não a oculta");
+    assert!(
+        !otimista.recebida && !otimista.visualizada && !otimista.reproduzida,
+        "nem a marca como vista"
+    );
+    assert_eq!(
+        amb.pedidos("status 42 -1,101"),
+        0,
+        "o status pedido só leva o id do servidor"
+    );
+    assert_eq!(amb.pedidos("mensagens 42 -1 0 0"), 0, "o WS 7 dela não relê nada");
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn avisa_as_conversas_com_mensagem_nova_de_outra_pessoa_nao_as_minhas_nem_as_ja_lidas() {
     let amb = ambiente().await;

@@ -5,12 +5,14 @@
 //!    aparelhos e para de usar o token vencido);
 //! 2. a chamada acaba (6.2, pela [`ChamadaDaSessao`] que o `GerenciadorChamadas` liga): a mídia, o
 //!    toque, os toasts e as janelas dela, sem REST (como o `sair()` do web);
-//! 3. a sessão acaba ([`SessaoRepositorio::encerrar`]): o token sai das requisições, o cofre é
+//! 3. os toasts de mensagem da conta fecham todos (5.5), antes de a tela ir para o login (como o
+//!    `sair()` do web, que limpa tudo antes do `auth.logout()`); o que estava a caminho não sai, e
+//!    sem a sessão nenhum sai (o `ToastsDeMensagem::emitir`);
+//! 4. a sessão acaba ([`SessaoRepositorio::encerrar`]): o token sai das requisições, o cofre é
 //!    apagado e a tela vai para o login;
-//! 4. os dados da conta somem do computador: o banco local (as conversas, as mensagens, os
+//! 5. os dados da conta somem do computador: o banco local (as conversas, as mensagens, os
 //!    rascunhos e os resumos, W2) e, depois dele, o cache de anexos (os baixados e as URLs
-//!    assinadas, 4.6; o download no meio não entra). Os toasts de mensagem fecham (5.5) e o
-//!    contador zera (5.6).
+//!    assinadas, 4.6; o download no meio não entra). O contador zera (5.6).
 //!
 //! O `dispositivo_id` fica nas preferências (DSK-40). Como no Kotlin, o fim pelo 401 também
 //! apaga os dados: no computador compartilhado, quem entra depois pode ser outra pessoa.
@@ -124,11 +126,11 @@ impl Encerramento {
         if let Some(chamada) = self.chamada.atual() {
             chamada.encerrar_pelo_fim_da_sessao().await;
         }
-        self.sessao.encerrar(motivo).await;
-        // Os toasts da conta somem já (e o que estava a caminho não sai).
+        // Os toasts da conta somem antes do login (e o que estava a caminho não sai).
         if let Some(toasts) = &self.toasts {
             toasts.fechar_todos();
         }
+        self.sessao.encerrar(motivo).await;
         self.apagar_os_dados_da_conta().await;
         if let Some(envio) = &self.envio {
             envio.limpar_o_progresso();

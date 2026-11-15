@@ -359,6 +359,7 @@ impl Nucleo {
                 let toasts = ToastsDeMensagem::new(PecasDosToasts {
                     banco: Arc::clone(banco),
                     usuario: Arc::clone(&usuario),
+                    sessao: sessao.clone(),
                     conversas: conversas.clone(),
                     contatos: sincronizacao.contatos().clone(),
                     downloads: downloads.clone(),

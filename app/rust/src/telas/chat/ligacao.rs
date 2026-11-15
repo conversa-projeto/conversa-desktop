@@ -225,11 +225,15 @@ pub fn levar_a_tecla_ao_campo(ui: &mut Ui, janela: ComponentId, tecla: &KeyEvent
 
 /// Fecha o chat aberto (o fim da sessão, a conversa que saiu da lista, outra conversa): volta o
 /// "Selecione uma conversa.", a lista desmarca a linha, o áudio da conversa para (4.8, ANX-10) e
-/// a câmera aberta por ele fecha, desligada (4.24).
+/// a câmera aberta por ele fecha, desligada (4.24). Os menus da mensagem abertos fecham antes
+/// (7.2): na raiz da janela (IR-73), eles não saem com o form.
 pub fn fechar(ui: &mut Ui) {
     camera::ligacao::fechar(ui);
     if let Some((form, conversa_id)) = ui.extension::<ChatAberto>().0.take() {
         audio::parar_se_for_da_conversa(ui, conversa_id);
+        if let Some(c) = FrmChat::components_of(ui, form) {
+            acoes::fechar_tudo(ui, &c);
+        }
         if ui.contains(form) {
             ui.free(form);
         }

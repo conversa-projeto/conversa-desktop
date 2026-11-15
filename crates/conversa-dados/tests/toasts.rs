@@ -76,6 +76,8 @@ struct Servidor {
     foto: String,
     /// A demora da foto (o corpo dela só depois disto).
     atraso_da_foto: Arc<Mutex<Option<Duration>>>,
+    /// O `GET /mensagem/status` de agora (o WS 3).
+    status: Arc<Mutex<String>>,
 }
 
 impl Servidor {
@@ -86,6 +88,7 @@ impl Servidor {
         let mensagens = Arc::new(Mutex::new(HashMap::new()));
         let atraso_da_foto: Arc<Mutex<Option<Duration>>> = Arc::new(Mutex::new(None));
         let falha_da_lista: Arc<Mutex<Option<u16>>> = Arc::new(Mutex::new(None));
+        let status = Arc::new(Mutex::new("[]".to_string()));
         let png: &[u8] = b"\x89PNG\r\n\x1a\n a foto do Bruno";
         let foto = sha256(png);
         let contatos = format!(
@@ -102,7 +105,9 @@ impl Servidor {
             let foto = foto.clone();
             let atraso_da_foto = Arc::clone(&atraso_da_foto);
             let falha_da_lista = Arc::clone(&falha_da_lista);
+            let status = Arc::clone(&status);
             move |r| match (r.metodo.as_str(), r.caminho()) {
+                ("GET", "/api/mensagem/status") => Some(RespostaFalsa::json(200, &status.lock().expect("status"))),
                 ("GET", "/api/mensagens/novas") => Some(RespostaFalsa::json(200, &novas.lock().expect("novas"))),
                 ("GET", "/api/mensagens") => {
                     let conversa = r.parametro("conversa").unwrap_or_default();
@@ -144,6 +149,7 @@ impl Servidor {
             mensagens,
             foto,
             atraso_da_foto,
+            status,
         }
     }
 
@@ -196,6 +202,7 @@ fn texto(conteudo: &str) -> String {
 
 struct Cena {
     nucleo: Nucleo,
+    socket: Arc<SocketFalso>,
     conexao: ConexaoFalsa,
     toasts: broadcast::Receiver<AvisoDeToast>,
     sistema: Arc<SistemaFalso>,
@@ -253,6 +260,7 @@ async fn na_conta(servidor: &Servidor) -> Cena {
     esperar_que("os contatos", || contatos.outros().len() == 1).await;
     Cena {
         nucleo,
+        socket,
         conexao,
         toasts,
         sistema,
@@ -689,6 +697,98 @@ async fn o_401_fecha_todos_os_toasts() {
     assert!(cena.nucleo.conversas().atualizar().await.is_err());
     assert_eq!(proximo(&mut cena.toasts).await, AvisoDeToast::FecharTodos);
     nenhum(&mut cena.toasts).await;
+}
+
+/// O fim da sessão fecha os toasts antes de acabar com ela (a junção da rodada 5: a ordem do
+/// `Encerramento`) e, sem a sessão, nenhum sai; a conta que entra de novo volta a ter os toasts.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn depois_do_sair_da_conta_a_conta_que_entra_de_novo_volta_a_ter_toast() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+    cena.nucleo.sair_da_conta().await;
+    assert_eq!(proximo(&mut cena.toasts).await, AvisoDeToast::FecharTodos);
+
+    servidor
+        .http
+        .responder(RespostaFalsa::json(200, &fixtures::ler("login.json")));
+    cena.nucleo
+        .autenticacao()
+        .entrar("ana.souza", "senha-de-teste")
+        .await
+        .expect("login aceito de novo");
+    let mut conexao = cena.socket.proxima().await;
+    let _login_do_socket = conexao.texto().await;
+    esperar_o_socket(cena.nucleo.tempo_real(), EstadoConexao::Conectado).await;
+    esperar_que("a lista de novo", || cena.nucleo.conversas().atuais().len() == 3).await;
+    cena.conexao = conexao;
+
+    resposta_na_postagem(&cena, 50, BRUNO);
+    assert_eq!(
+        mostrou(&mut cena.toasts).await.conversa_id,
+        50,
+        "a conta nova tem toast"
+    );
+}
+
+/// Sem a sessão, nenhum toast sai, nem o que chega antes de o usuário do núcleo sumir (ele só some
+/// depois, pelo ciclo da sessão): o fim da sessão fecha os toasts antes de acabar com ela, e o que
+/// chegasse no meio sairia com a conta já fora. Numa thread só (o `#[tokio::test]` padrão), a ordem
+/// das tarefas é a da fila: a resposta a uma postagem chega antes de a sessão acabar, e o toast dela
+/// roda antes do ciclo.
+#[tokio::test]
+async fn sem_a_sessao_nenhum_toast_sai_nem_o_que_chega_antes_de_o_usuario_sumir() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+    let sincronizacao = cena.nucleo.sincronizacao().expect("sincronização").clone();
+    sincronizacao
+        .respostas_de_postagem()
+        .enviar(conversa_dados::RespostaDePostagem {
+            conversa_id: 50,
+            postagem_id: 200,
+            usuario_id: BRUNO,
+        });
+    cena.nucleo.sessao().encerrar(conversa_dados::MotivoDoFim::Saiu).await;
+    nenhum(&mut cena.toasts).await;
+}
+
+/// A reação de outro aparelho (o WS 7, 7.3) e a mensagem que ficou oculta (o WS 3 com o
+/// `excluida_em`, 7.5) só mudam a bolha: nem avisam (o som da 5.2 segue os avisos) nem dão toast.
+/// O toast aberto da mensagem que ficou oculta fica, como a notificação do web (o `stores/chat.ts`
+/// não fecha nada no WS 3).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_reacao_e_a_oculta_pelo_ws_nao_avisam_nem_dao_toast() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+    servidor.chegou(&[(50, 200, BRUNO, &texto("oi"))]);
+    ws2_e_esperar(&servidor, &cena, 50).await;
+    assert_eq!(mostrou(&mut cena.toasts).await.conversa_id, 50);
+    let mut avisos = cena.nucleo.avisos().assinar();
+
+    // A reação do Bruno (o 7): a mensagem é relida, com a reação.
+    let antes = servidor.buscas_de(50);
+    cena.conexao
+        .enviar(r#"{"tipo":7,"conversa_id":50,"mensagem_id":200,"usuario_id":8,"emoji":"👍","acao":"add"}"#);
+    esperar_que("a releitura da reação", || servidor.buscas_de(50) > antes).await;
+    // A oculta (o 3, com o `excluida_em` no status).
+    *servidor.status.lock().expect("status") = r#"[{"conversa_id":50,"mensagem_id":200,"recebida":true,
+        "visualizada":false,"reproduzida":false,"excluida_em":"2026-11-15T12:40:00.000Z"}]"#
+        .to_string();
+    cena.conexao.enviar(r#"{"tipo":3,"grupo":50,"mensagens":"200"}"#);
+    esperar_que("o status pedido", || {
+        servidor
+            .http
+            .recebidas()
+            .iter()
+            .any(|r| r.caminho() == "/api/mensagem/status")
+    })
+    .await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+
+    nenhum(&mut cena.toasts).await;
+    assert!(
+        matches!(avisos.try_recv(), Err(TryRecvError::Empty)),
+        "nem aviso (nem som)"
+    );
 }
 
 /// O WS 64: `quem` respondeu à postagem 200 da `conversa`.

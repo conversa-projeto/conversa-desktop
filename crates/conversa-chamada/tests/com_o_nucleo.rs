@@ -165,12 +165,20 @@ async fn esperar_que(
         .expect("o gerenciador existe");
 }
 
-/// O Bruno (8) liga pelo socket, e toca.
+/// O Bruno (8) liga pelo socket, e toca. O gerenciador põe o estado e só depois manda o toque (o
+/// `definir`, na thread dele): o toque também é esperado, senão o teste corre com ela (a cobertura,
+/// mais lenta, pegou: junção da rodada 5, registro `2026-11-15-48`).
 async fn tocando(cena: &Cena, g: &GerenciadorChamadas, conexao: &ConexaoFalsa) {
     let mut estado = g.estado();
     conexao.enviar(RECEBIDA_DO_BRUNO);
     esperar_que(&mut estado, "tocando", EstadoChamada::tocando).await;
-    assert_eq!(cena.toque.tocando(), Some(Toque::Recebida));
+    tokio::time::timeout(PRAZO, async {
+        while cena.toque.tocando() != Some(Toque::Recebida) {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("o toque da recebida não veio"));
 }
 
 fn corpo(requisicao: &RequisicaoRecebida) -> serde_json::Value {

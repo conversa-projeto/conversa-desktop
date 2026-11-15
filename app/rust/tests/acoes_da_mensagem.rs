@@ -693,6 +693,192 @@ fn pasta_das_fotos() -> std::path::PathBuf {
         .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/fotos"))
 }
 
+/// Algum `Popover` à mostra na janela de `form` (os menus abertos vão para a raiz dela: IR-73).
+fn popover_a_mostra(ui: &Ui, form: ComponentId) -> bool {
+    let raiz = ui.root_of(form);
+    ui.children(raiz)
+        .iter()
+        .any(|&filho| ui.class_name(filho) == Some("Popover") && ui.control(filho).is_some_and(|cb| cb.visible()))
+}
+
+/// O clique direito e o Ctrl + clique direito em `ponto` não abrem nenhum menu da mensagem (o menu
+/// de sistema que abrir, como o da conversa na lista, fecha pelo Esc).
+fn sem_menu_da_mensagem(ui: &mut Ui, principal: ComponentId, c: &FrmChatComponents, ponto: PointF, onde: &str) {
+    for modifiers in [Modifiers::default(), ctrl()] {
+        clicar_com(ui, principal, ponto, PointerButton::Secondary, modifiers);
+        sossegar(ui);
+        assert_eq!(menus(ui, c), "---", "{onde}: nenhum menu da mensagem");
+        assert!(
+            !popover_a_mostra(ui, principal),
+            "{onde}: nenhum menu na raiz da janela"
+        );
+        if menu_de_sistema(ui, principal) {
+            tecla(ui, principal, Key::Escape);
+        }
+    }
+}
+
+/// A junção da rodada 5 (o `itcMensagens` de escopo `application`, IR-72): o interceptor vê o app
+/// inteiro, mas só a lista do chat abre o menu da mensagem. O clique direito na lista das conversas,
+/// na barra da gravação (rodada 3), no visualizador por cima da bolha e o menu da bandeja (rodada
+/// 4) não abrem nada; com o chat fechado, também não.
+#[test]
+fn o_clique_fora_da_lista_do_chat_nao_abre_o_menu_nem_a_barra_das_reacoes() {
+    use conversa::telas::chat::barra_de_gravacao::{barra, barra_a_mostra};
+    use conversa::telas::chat::gravacao::{ConfigDaGravacao, usar_na_gravacao};
+    use conversa::telas::chat::midia::ImagemDaConversa;
+    use conversa_midia::MicrofoneFalso;
+
+    let cenario = cenario();
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let microfone = MicrofoneFalso::novo();
+    microfone.com_trechos_de(3.0);
+    usar_na_gravacao(
+        ui,
+        ConfigDaGravacao {
+            microfone: Arc::new(microfone.clone()),
+            pasta: cenario.pasta.path().join("gravacoes"),
+            intervalo_do_aviso: Duration::from_secs(3600),
+        },
+    );
+    let (principal, c) = abrir_o_chat(ui, &cenario.nucleo);
+    let do_bruno = meio(ui, bolha(ui, &c, DO_BRUNO));
+
+    // A lista das conversas (o clique direito dela é o menu da conversa).
+    let principal_c = conversa::generated::FrmPrincipal::components(ui).expect("principal");
+    let lista = ui
+        .children(principal_c.pnlLista.id)
+        .iter()
+        .find_map(|&form| conversa::generated::FrmConversas::components_of(ui, form))
+        .expect("a lista das conversas");
+    let linha = VirtualList::visible(ui, lista.lstConversas.id)
+        .into_iter()
+        .find_map(|i| VirtualList::item(ui, lista.lstConversas.id, i))
+        .expect("uma linha na lista");
+    sem_menu_da_mensagem(ui, principal, &c, meio(ui, linha), "na lista das conversas");
+
+    // O visualizador, por cima da bolha do Bruno.
+    conversa::telas::visualizador::ligacao::abrir(
+        ui,
+        vec![ImagemDaConversa {
+            mensagem_id: 300,
+            ordem: 1,
+            origem: None,
+            nome: "foto.png".into(),
+            legenda: String::new(),
+        }],
+        0,
+    )
+    .expect("o visualizador abre");
+    sossegar(ui);
+    sem_menu_da_mensagem(ui, principal, &c, do_bruno, "no visualizador, por cima da bolha");
+    conversa::telas::visualizador::ligacao::fechar(ui);
+    sossegar(ui);
+
+    // A barra da gravação (o clique curto a trava).
+    let gravar = meio(ui, c.btnGravar.id);
+    ui.pointer_down(principal, mouse(gravar, PointerButton::Primary, Modifiers::default()));
+    ui.process_posted();
+    ui.advance(0.1);
+    ui.pointer_up(principal, mouse(gravar, PointerButton::Primary, Modifiers::default()));
+    assert!(esperar(ui, barra_a_mostra), "a barra da gravação");
+    let g = barra(ui).expect("a barra");
+    sem_menu_da_mensagem(
+        ui,
+        principal,
+        &c,
+        meio(ui, g.lblTempoGravacao.id),
+        "na barra da gravação",
+    );
+    assert!(ui.click(g.btnDescartarGravacao.id), "descarta");
+    sossegar(ui);
+
+    // O menu da bandeja (o do Windows, que chega pelo `on_menu` do ícone).
+    let bandeja = ui.find_path("frmPrincipal.trayIcone").expect("bandeja");
+    ui.fire(
+        bandeja,
+        "on_menu",
+        &aylis::core::EventArgs::Text(conversa::telas::principal::ligacao::MENU_ABRIR.into()),
+    );
+    sossegar(ui);
+    assert_eq!(menus(ui, &c), "---", "o menu da bandeja não abre o da mensagem");
+
+    // A bolha continua abrindo o menu (o interceptor segue ligado)...
+    clique_direito(ui, principal, do_bruno);
+    assert_eq!(menus(ui, &c), "m--");
+    tecla(ui, principal, Key::Escape);
+    // ... e, com o chat fechado, o lugar dela não abre nada.
+    chat::fechar(ui);
+    sossegar(ui);
+    for modifiers in [Modifiers::default(), ctrl()] {
+        clicar_com(ui, principal, do_bruno, PointerButton::Secondary, modifiers);
+        sossegar(ui);
+        assert!(!popover_a_mostra(ui, principal), "com o chat fechado, nenhum menu");
+    }
+}
+
+/// A junção da rodada 5 (os menus da mensagem da 7.2 e 7.3, a janela escondida da Q.5 e o fim da
+/// sessão do 2.4): aberto na raiz da janela (IR-73), o menu não sai sozinho com o chat. A janela na
+/// bandeja e a minimizada fecham o menu e a barra das reações (e eles não voltam com a janela); o
+/// "Sair da conta" fecha o chat com o menu aberto, e o menu sai junto, sem ficar na tela do login.
+#[test]
+fn os_menus_da_mensagem_fecham_com_a_bandeja_o_minimizar_e_o_sair_da_conta() {
+    let cenario = cenario();
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let (principal, c) = abrir_o_chat(ui, &cenario.nucleo);
+
+    // O X: a janela vai para a bandeja com o menu aberto.
+    clique_direito(ui, principal, meio(ui, bolha(ui, &c, MINHA)));
+    assert_eq!(menus(ui, &c), "m--");
+    conversa::telas::principal::ligacao::esconder_na_bandeja(ui, principal, &cenario.nucleo);
+    ui.process_posted();
+    ui.update_layout();
+    assert_eq!(menus(ui, &c), "---", "na bandeja, o menu fecha");
+    assert!(!popover_a_mostra(ui, principal));
+    conversa::telas::principal::ligacao::trazer_para_frente(ui, principal);
+    sossegar(ui);
+    assert_eq!(menus(ui, &c), "---", "e não volta com a janela");
+    assert!(!popover_a_mostra(ui, principal));
+
+    // Minimizada, a barra das reações e a lista de emojis também fecham.
+    clicar_com(
+        ui,
+        principal,
+        meio(ui, bolha(ui, &c, DO_BRUNO)),
+        PointerButton::Secondary,
+        ctrl(),
+    );
+    assert_eq!(menus(ui, &c), "-b-");
+    ui.fire(principal, "on_minimize", &aylis::core::EventArgs::None);
+    ui.process_posted();
+    ui.update_layout();
+    assert_eq!(menus(ui, &c), "---", "minimizada, a barra fecha");
+    ui.fire(principal, "on_restore", &aylis::core::EventArgs::None);
+    sossegar(ui);
+    clique_direito(ui, principal, meio(ui, bolha(ui, &c, DO_BRUNO)));
+    assert!(ui.click(c.btnMaisEmojisMenu.id), "o clique chegou");
+    sossegar(ui);
+    assert_eq!(menus(ui, &c), "--e");
+    ui.fire(principal, "on_minimize", &aylis::core::EventArgs::None);
+    ui.process_posted();
+    ui.update_layout();
+    assert_eq!(menus(ui, &c), "---", "minimizada, a lista de emojis fecha");
+    ui.fire(principal, "on_restore", &aylis::core::EventArgs::None);
+    sossegar(ui);
+
+    // Depois da volta, o menu abre de novo; e o "Sair da conta" com ele aberto.
+    clique_direito(ui, principal, meio(ui, bolha(ui, &c, DO_BRUNO)));
+    assert_eq!(menus(ui, &c), "m--", "depois da volta, o menu abre de novo");
+    let menu = c.popAcoesMensagem.id;
+    cenario._rt.block_on(cenario.nucleo.sair_da_conta());
+    assert!(esperar(ui, |ui| chat::aberto(ui).is_none()), "o chat fecha");
+    sossegar(ui);
+    assert!(!ui.contains(menu), "o menu sai com o chat");
+    assert!(!popover_a_mostra(ui, principal), "nenhum menu na tela do login");
+}
+
 /// As fotos do menu de ações (o chat antes, o botão de ações, o menu na de outra pessoa e na minha,
 /// a barra do Ctrl + clique direito, a lista de emojis e o menu com a barra da gravação),
 /// desenhadas pelo renderizador da janela, fora da tela, com os servidores e o microfone falsos.

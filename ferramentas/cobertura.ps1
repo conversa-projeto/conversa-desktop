@@ -7,7 +7,8 @@
 #   ... -Llvm 'C:\outro\LLVM\bin'   (outro lugar do LLVM)
 #   ... -Limpar                      (apaga o target da cobertura no fim: ele não serve ao build normal)
 #
-# Mede os crates do núcleo (sem o app, que é a tela, e sem o `conversa-testes`, que é apoio de
+# Mede os crates do núcleo e o gerenciador de chamadas (o `conversa-chamada`, desde a junção da
+# rodada 5 de 2026-11-15; sem o app, que é a tela, e sem o `conversa-testes`, que é apoio de
 # teste), com os testes de unidade e os de `tests/`; os `--ignored` (o servidor de desenvolvimento)
 # ficam de fora. O relatório conta só os fontes de `crates/*/src`: os testes de unidade dentro
 # deles também entram (o costume do `llvm-cov`). Sai com 1 se algo falhar.
@@ -29,7 +30,9 @@ $Crates = @(
     'conversa-banco',
     'conversa-sessao',
     'conversa-dados',
-    'conversa-sistema'
+    'conversa-sistema',
+    # O gerenciador de chamadas (6.2): a meta do Q.1 vale para ele também.
+    'conversa-chamada'
 )
 
 $Profdata = Join-Path $Llvm 'llvm-profdata.exe'

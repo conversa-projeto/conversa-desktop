@@ -146,8 +146,8 @@
     "frmPrincipal.form_close_query": 2,
     "frmPrincipal.form_deactivate": 3,
     "frmPrincipal.form_key_down": 2,
-    "frmPrincipal.form_minimize": 2,
-    "frmPrincipal.form_restore": 3,
+    "frmPrincipal.form_minimize": 3,
+    "frmPrincipal.form_restore": 4,
     "frmPrincipal.form_show": 6,
     "frmPrincipal.mniNaoPerturbe1h_click": 1,
     "frmPrincipal.mniNaoPerturbe2h_click": 1,
@@ -1021,12 +1021,12 @@
           "seen": 2
         },
         "frmPrincipal.form_minimize": {
-          "hash": "v2:bad782705a0a1cb2",
-          "seen": 2
+          "hash": "v2:45e9f01091d76c0f",
+          "seen": 3
         },
         "frmPrincipal.form_restore": {
-          "hash": "v2:d995c89eaa8d9b2f",
-          "seen": 3
+          "hash": "v2:fc2f843d04bd7609",
+          "seen": 4
         },
         "frmPrincipal.form_show": {
           "hash": "v2:a6be113d7e0f5992",

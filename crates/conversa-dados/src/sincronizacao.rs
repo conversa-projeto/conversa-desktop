@@ -582,6 +582,10 @@ impl SyncManager {
     /// Relê uma mensagem do servidor, só se ela está no banco local (o 7 não traz o nome de quem
     /// reagiu; o 8 e o 65 mudam a confirmação; o 64, a contagem das respostas).
     async fn reler(&self, conversa_id: i64, mensagem_id: i64) {
+        // O id ≤ 0 é o da minha ainda saindo (`-39`): o servidor não tem o que reler.
+        if mensagem_id <= 0 {
+            return;
+        }
         let banco = &self.interno.banco;
         let geracao = banco.geracao();
         let existe = no_banco(banco, "mensagem", move |b| b.mensagem(mensagem_id)).await;
@@ -719,7 +723,10 @@ impl SyncManager {
     }
 
     /// WS 3: mudou o status de mensagens da conversa.
-    async fn atualizar_status(&self, conversa_id: i64, mensagens: Vec<i64>) {
+    async fn atualizar_status(&self, conversa_id: i64, mut mensagens: Vec<i64>) {
+        // O id ≤ 0 não é do servidor (o da minha ainda saindo, `-39`): o status dele não marca a
+        // otimista como vista nem como oculta (7.5).
+        mensagens.retain(|&id| id > 0);
         if mensagens.is_empty() {
             return;
         }
@@ -744,7 +751,7 @@ impl SyncManager {
             Ok(lista) => {
                 if let Some(eu) = self.interno.usuario.atual() {
                     no_banco_da_conta(&self.interno.banco, geracao, "status", move |banco| {
-                        for s in &lista {
+                        for s in lista.iter().filter(|s| s.mensagem_id > 0) {
                             // O status desta rota é o agregado de todos: só vale nas minhas
                             // mensagens (§10.5). O oculto vale em todas.
                             banco.atualizar_status_da_minha(

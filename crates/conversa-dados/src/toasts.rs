@@ -48,6 +48,7 @@ use crate::envio::{EnvioMensagens, ErroEnvio};
 use crate::mapeadores::entidade_para_mensagem;
 use crate::mensagens::MensagensRepositorio;
 use crate::no_banco::no_banco;
+use crate::sessao::SessaoRepositorio;
 use crate::sincronizacao::RespostaDePostagem;
 use crate::uso::UsoDoApp;
 use crate::{Estado, Eventos};
@@ -73,6 +74,9 @@ pub enum AvisoDeToast {
 pub(crate) struct PecasDosToasts {
     pub(crate) banco: Arc<Banco>,
     pub(crate) usuario: Arc<Estado<Option<i64>>>,
+    /// A sessão: sem ela, nenhum toast sai (o fim da sessão fecha os toasts antes de acabar com ela,
+    /// e o usuário acima só some depois, pelo ciclo da sessão).
+    pub(crate) sessao: SessaoRepositorio,
     pub(crate) conversas: ConversasRepositorio,
     pub(crate) contatos: ContatosRepositorio,
     pub(crate) downloads: DownloadsRepositorio,
@@ -374,6 +378,12 @@ impl Interno {
         let atuais = self.pecas.conversas.atuais();
         let conversa = atuais.iter().find(|c| c.id == conversa_id);
         let mut memoria = self.memoria();
+        // O fim da sessão já fechou os toasts da conta (o `Encerramento`): o que começou depois, no
+        // meio do fim, não sai.
+        if self.pecas.sessao.atual().is_none() {
+            tracing::debug!(conversa = conversa_id, "o toast não sai: a sessão acabou");
+            return;
+        }
         if memoria.marca(conversa_id) != marca {
             tracing::debug!(
                 conversa = conversa_id,

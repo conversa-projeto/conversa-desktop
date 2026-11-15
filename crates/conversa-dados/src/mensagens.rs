@@ -589,7 +589,8 @@ impl MensagensRepositorio {
             Ok(lista) => lista
                 .into_iter()
                 .filter(|m| m.id == mensagem_id && m.conversa_id == conversa_id)
-                .map(mensagem_para_entidade)
+                // A relida com o id ≤ 0 fica de fora, como no resto do mapeamento (`-39`).
+                .filter_map(mensagem_para_entidade)
                 .collect(),
             Err(erro) => {
                 tracing::debug!(conversa_id, mensagem_id, erro = %erro.para_registro(), "a mensagem não foi relida");

@@ -726,6 +726,19 @@ pub(crate) fn fechar_os_menus(ui: &mut Ui, c: &FrmChatComponents) {
     }
 }
 
+/// Fecha tudo o que é da mensagem no chat `c`, sem ação nem foco: os menus, a lista do "+N" e a
+/// dica de quem reagiu. É o chat que fecha (o fim da sessão, outra conversa) e a janela que vai para
+/// a bandeja ou minimiza: aberto na raiz da janela (IR-73), o menu não sai com o form.
+pub(crate) fn fechar_tudo(ui: &mut Ui, c: &FrmChatComponents) {
+    fechar_os_menus(ui, c);
+    reacoes::esconder_a_dica(ui, c);
+    let estado = ui.extension::<MenuDaMensagem>();
+    if estado.aberto.as_ref().is_some_and(|alvo| alvo.form == c.form.id) {
+        estado.aberto = None;
+        estado.extras.clear();
+    }
+}
+
 /// Fecha sem ação (o botão de ações que alterna, a roda): o foco volta para onde estava.
 pub(crate) fn fechar_sem_acao(ui: &mut Ui, c: &FrmChatComponents) {
     fechar_os_menus(ui, c);
