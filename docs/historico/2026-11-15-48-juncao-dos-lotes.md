@@ -4,7 +4,7 @@
 - **Tipo:** build | correção | teste
 - **Itens:** `TODO.md` 5.11, Q.4, Q.5 e as sobras da rodada 4 (lote A), 6.2, 6.9 e 6.10 (lote B), 7.2, 7.3, 7.4 e 7.5 (lote C), juntados: as marcas `✔` continuam com os commits dos lotes; o fim da sessão na ordem do socket, da chamada, dos toasts e da sessão (2.4 × 5.5 × 6.2); o id ≤ 0 do servidor no WS 3 e no WS 7 (o `-39` × 7.3 e 7.5); os menus da mensagem com a janela escondida e com o "Sair da conta" (7.2 e 7.3 × Q.5 × 2.4, IR-73); o `itcMensagens` do app inteiro (IR-72) com a gravação, o visualizador, a lista das conversas e a bandeja; a cobertura do fecho da Etapa 5 (FC-950, Q.1, F5), agora com o `conversa-chamada` (e o teste do B que corria com o gerenciador, 6.2); IR-68, IR-72 e IR-73 (doc 09); S62 (doc 08)
 - **Branch:** `iron` (as branches `lote/2026-11-15-r5-a`, `-r5-b` e `-r5-c`, saídas do `a285a1e`)
-- **Commits:** `e0d8279` (merge do lote A), `5fb221b` (merge do lote B), `e56a24a` (merge do lote C), ⟨fix⟩ (as correções, a cobertura e este registro), o commit seguinte (as marcas no `TODO.md`, o doc 05 e este campo)
+- **Commits:** `e0d8279` (merge do lote A), `5fb221b` (merge do lote B), `e56a24a` (merge do lote C), `589929a` (as correções, a cobertura e este registro), o commit seguinte (as marcas da Q.1 e da F5 no `TODO.md`, a linha "Desktop" das bases do doc 05 e este campo)
 
 ## Contexto
 Na rodada 5 de 2026-11-15, três agentes programaram ao mesmo tempo, cada um na sua worktree e na sua branch, todas saídas da `iron` em `a285a1e` (a rodada 4 juntada, registro `2026-11-15-36`):
