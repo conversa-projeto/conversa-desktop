@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 5.3 (e a linha do silêncio da 5.2, a parte ⛔ da 2.17 e o Teste da 3.13); FC-603, FC-314; NOT-01, NOT-02; IR-19 (o contorno do silêncio), IR-62 (nova); S3, S47 (a chave por `mensagem_id`)
 - **Branch:** `lote/2026-11-15-r4-a`
-- **Commits:** (preencher)
+- **Commits:** `3755148` (o código, o doc 09, este registro e o índice); as marcas do `TODO.md` no commit seguinte
 
 ## Contexto
 O web mostra a notificação do navegador na mensagem nova de outra pessoa (`stores/chat.ts`): o título é o nome de quem mandou (ou "Nova mensagem"), o corpo é o resumo da mensagem pelo tipo, o ícone é a foto do contato (ou a da conversa, ou o logo), o `tag` é a conversa (a nova troca a anterior) e vai com `silent: true`, porque o som é do app (`utils/sound.ts`). O Kotlin faz o mesmo (`notificacoes/NotificadorMensagens.kt`). A regra de quem notifica já estava no núcleo desde a 2.11 (`AvisosDeMensagem`: nem a minha, nem a da conversa aberta com a janela focada, nem a arquivada), e o som de mensagem saiu na 5.2. Na 5.2 o toast em silêncio ficou ⛔ pela IR-19: o Aylis não põe o `<audio silent="true"/>` no XML do toast.
