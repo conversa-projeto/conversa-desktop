@@ -910,9 +910,11 @@
 - [ ] **Teste:** a bateria do Iron passa com as quatro IR, sem falha nova em relação à linha de base
 
 ### 5.2 Sons (FC-613, DSK-06, NOT-01)
-- [ ] Os arquivos do web como recursos em `app/assets/` (`notification.mp3`, `toque.mp3`, `chamando.mp3`, `aguardando.mp3`; W `public/*.mp3`, `utils/sound.ts`)
-- [ ] Em `conversa-midia`: um som por lote; mudo global (por conversa: a conferir no web); dispositivo de saída (`AudioOutput`); o toast vai em silêncio (o som é do app)
-- [ ] **Teste:** um lote de três mensagens toca uma vez; com o mudo, nenhuma (teste com *fake*)
+- [x] Os arquivos do web como recursos em `app/assets/` (`notification.mp3`, `toque.mp3`, `chamando.mp3`; W `public/*.mp3`, `utils/sound.ts`) ✔ bbdb225 — em `app/assets/sons/`, o mesmo SHA-256 do web (MIT do projeto, sem marca de terceiro); o de mensagem também no executável
+- [ ] 👤 O `aguardando.mp3`: o ID3 dele é de um toque de terceiro ("V's Phone Ringtone", marcas do iTunes), sem licença à vista; o responsável confirma a origem (ou escolhe outro som) antes da Etapa 6
+- [x] Em `conversa-midia`: um som por lote; mudo global; dispositivo de saída (`AudioOutput`) ✔ bbdb225 — o `Sons` (`sons.rs`) segue os `Aviso` do núcleo, com o `sons_mudos` e a `saida_dos_sons` das preferências; o MP3 pelo `aylis-media`, sem *feature* nova; o mudo por conversa não existe no web nem no servidor (S57); o app agora diz a conversa aberta com a janela focada ao `definir_em_foco`
+- [ ] O toast vai em silêncio (o som é do app) ⛔ IR-19 🆕 (o `priority: low` do Aylis não chega ao XML do toast do Windows; sem contorno) e o toast é da 5.3
+- [x] **Teste:** um lote de três mensagens toca uma vez; com o mudo, nenhuma (teste com *fake*) ✔ bbdb225 — `crates/conversa-midia/tests/sons.rs` (3) e `app/rust/tests/sons_e_foco.rs` (o foco da janela); provocações 12 de 12
 - [ ] **Teste:** ⚠️ 👤 a mesma conferência com mensagens reais do web (alguém ouve)
 
 ### 5.3 Toast de mensagem (FC-603, NOT-01, NOT-02)
