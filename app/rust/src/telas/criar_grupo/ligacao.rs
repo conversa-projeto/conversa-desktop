@@ -11,6 +11,8 @@
 //! nome (ou o emoji escolhido). O seletor de emoji (o `EmojiPicker` do Aylis) recebe o foco ao abrir:
 //! as letras vão para a busca dele.
 
+use std::sync::Arc;
+
 use aylis::controls::VirtualList;
 use aylis::prelude::*;
 use conversa_dados::Nucleo;
@@ -116,16 +118,37 @@ fn mostrar(ui: &mut Ui, c: FrmCriarGrupoComponents, estado: EstadoDoGrupo) {
     VirtualList::refresh(ui, c.lstMembros.id);
 }
 
-/// O avatar do grupo, o "Remover" (só com o emoji) e o seletor, que recebe o foco ao abrir.
+/// A prévia que o avatar do grupo mostra (uma janela "Criar grupo" por vez): troca só quando o
+/// JPEG muda, para a imagem não ser lida de novo a cada estado.
+#[derive(Default)]
+struct PreviaNoAvatar(Option<Arc<[u8]>>);
+
+/// O avatar do grupo (a prévia da imagem, o emoji ou a inicial), o "Imagem" e o "Emoji" (travados
+/// criando ou com a imagem sendo recortada), o "Remover" (com o emoji ou a imagem) e o seletor, que
+/// recebe o foco ao abrir.
 fn mostrar_o_avatar(ui: &mut Ui, c: &FrmCriarGrupoComponents, estado: &EstadoDoGrupo) {
+    let mesma = match (&ui.extension::<PreviaNoAvatar>().0, &estado.foto) {
+        (None, None) => true,
+        (Some(antes), Some(agora)) => Arc::ptr_eq(antes, agora),
+        _ => false,
+    };
+    if !mesma {
+        ui.extension::<PreviaNoAvatar>().0 = estado.foto.clone();
+    }
     if let Some(id) = ui.find_in(c.lytAvatarDoGrupo.id, AVATAR_DO_GRUPO)
         && let Some(a) = ui.get_mut::<avatar::AvatarConversa>(id)
     {
         a.display_name = estado.nome_do_avatar.clone();
         a.emoji = estado.emoji.clone().unwrap_or_default();
+        if !mesma || a.tem_foto() != estado.foto.is_some() {
+            a.set_foto(estado.foto.as_ref().map(|jpeg| Image::encoded(jpeg.to_vec())));
+        }
     }
-    c.btnEmoji.set_enabled(ui, !estado.criando);
-    c.btnRemoverAvatar.set_visible(ui, estado.emoji.is_some());
+    let livre = !estado.criando && !estado.preparando_imagem;
+    c.btnImagem.set_enabled(ui, livre);
+    c.btnEmoji.set_enabled(ui, livre);
+    c.btnRemoverAvatar
+        .set_visible(ui, estado.emoji.is_some() || estado.foto.is_some());
     c.btnRemoverAvatar.set_enabled(ui, !estado.criando);
     let abriu = estado.escolhendo_emoji && !c.pkrEmoji.visible(ui);
     // O seletor que fecha com o foco nele devolve o foco ao "Emoji" (senão ficaria em ninguém).
@@ -155,7 +178,7 @@ pub fn texto_do_aviso(aviso: &AvisoDoGrupo) -> String {
     match aviso {
         AvisoDoGrupo::SemNome => aylis::tr("Informe o nome do grupo."),
         AvisoDoGrupo::SemMembros => aylis::tr("Selecione ao menos um usuário."),
-        AvisoDoGrupo::NaoCriado(erro) => erro.clone(),
+        AvisoDoGrupo::NaoCriado(erro) | AvisoDoGrupo::Imagem(erro) => erro.clone(),
         AvisoDoGrupo::Incompleto { de_fora, erro } => match de_fora.as_slice() {
             [] => aylis::tr_with("O grupo foi criado, mas não ficou pronto. {0}", &[erro]),
             [um] => aylis::tr_with("O grupo foi criado, mas {0} ficou de fora. {1}", &[um, erro]),

@@ -2,7 +2,7 @@
 //! núcleo diz o que houve (tipos, sem texto de tela); daqui sai o que a pessoa lê e o que ela
 //! pode fazer.
 
-use conversa_dados::ErroCadastro;
+use conversa_dados::{ErroAnexo, ErroCadastro};
 use conversa_modelo::cadastro::ProblemaDoCadastro;
 use conversa_rede::tls::{CertificadoRecusado, MotivoDoCertificado};
 use conversa_rede::{ErroApi, ResultadoDoTeste, ServerConfig};
@@ -85,6 +85,22 @@ pub fn erro_api(erro: &ErroApi, endereco: &str) -> String {
         ErroApi::ServidorNaoConfigurado => aylis::tr("Configure o endereço do servidor."),
         ErroApi::RespostaInvalida { .. } => aylis::tr("Resposta inesperada do servidor."),
         ErroApi::Servidor { .. } | ErroApi::Interno { .. } => aylis::tr("Algo deu errado. Tente de novo."),
+    }
+}
+
+/// O anexo que não foi (TODO 4.2, FC-400), com `endereco` (o nome do servidor atual) no da API.
+/// O que a pessoa pode fazer: outro arquivo, tentar depois ou nada (o servidor não aceita outro
+/// envio do mesmo arquivo; S51).
+pub fn erro_do_anexo(erro: &ErroAnexo, endereco: &str) -> String {
+    match erro {
+        ErroAnexo::MuitoGrande => aylis::tr("O arquivo passa de 1 GB, o limite do Conversa."),
+        ErroAnexo::Arquivo(_) => aylis::tr("O arquivo não pôde ser lido. Confira se ele ainda está no lugar."),
+        ErroAnexo::ImagemIlegivel => aylis::tr("A imagem não pôde ser lida. Escolha uma imagem PNG, JPEG, GIF ou BMP."),
+        ErroAnexo::Pendente | ErroAnexo::UrlRecusada => {
+            aylis::tr("O envio do arquivo não terminou no servidor. Tente de novo mais tarde.")
+        }
+        ErroAnexo::SemComoReenviar => aylis::tr("O servidor não aceita mais este arquivo. Escolha outro."),
+        ErroAnexo::Api(erro) => erro_api(erro, endereco),
     }
 }
 
@@ -429,5 +445,35 @@ mod testes {
         assert!(certificado.contains("conversa.exemplo:8443"), "{certificado}");
         assert!(!certificado.contains("https://"), "{certificado}");
         assert!(certificado.contains("mkcert -CAROOT"), "{certificado}");
+    }
+
+    #[test]
+    fn cada_anexo_que_nao_foi_tem_o_seu_texto_sem_o_motivo_tecnico() {
+        let erros = [
+            ErroAnexo::MuitoGrande,
+            ErroAnexo::Arquivo("os bytes mudaram no meio do envio".into()),
+            ErroAnexo::ImagemIlegivel,
+            ErroAnexo::Pendente,
+            ErroAnexo::SemComoReenviar,
+            ErroAnexo::Api(ErroApi::SemConexao {
+                motivo: "connection refused".into(),
+            }),
+        ];
+        let mut textos = std::collections::BTreeSet::new();
+        for erro in &erros {
+            let texto = erro_do_anexo(erro, "conversa.exemplo");
+            assert!(!texto.is_empty(), "{erro:?}");
+            assert!(
+                !texto.contains("mudaram") && !texto.contains("refused"),
+                "{erro:?}: {texto}"
+            );
+            textos.insert(texto);
+        }
+        assert_eq!(textos.len(), erros.len(), "dois erros com o mesmo texto: {textos:#?}");
+        // A URL recusada de novo é o mesmo caso da pendente para a pessoa: tentar mais tarde.
+        assert_eq!(
+            erro_do_anexo(&ErroAnexo::UrlRecusada, "x"),
+            erro_do_anexo(&ErroAnexo::Pendente, "x")
+        );
     }
 }

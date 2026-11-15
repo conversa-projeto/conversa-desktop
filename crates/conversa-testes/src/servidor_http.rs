@@ -86,7 +86,47 @@ pub struct RequisicaoRecebida {
     /// O caminho com a *query*, como veio (codificado).
     pub alvo: String,
     pub cabecalhos: Vec<(String, String)>,
+    /// O corpo; vazio quando passou do [`ServidorHttpFalso::descartar_corpos_acima`].
     pub corpo: Vec<u8>,
+    /// Quantos bytes o corpo teve (guardado ou descartado).
+    pub tamanho_do_corpo: u64,
+    /// O [`ResumoFnv`] do corpo inteiro (guardado ou descartado): o teste confere o arquivo grande
+    /// que chegou sem guardá-lo.
+    pub resumo_do_corpo: u64,
+}
+
+/// O FNV-1a de 64 bits, aos pedaços: o resumo do corpo que o servidor falso descarta (não é
+/// criptográfico; só confere que os bytes chegaram iguais e na ordem).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ResumoFnv(u64);
+
+impl ResumoFnv {
+    pub fn novo() -> Self {
+        Self(0xcbf2_9ce4_8422_2325)
+    }
+
+    pub fn juntar(&mut self, pedaco: &[u8]) {
+        for byte in pedaco {
+            self.0 = (self.0 ^ u64::from(*byte)).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+
+    pub fn valor(self) -> u64 {
+        self.0
+    }
+
+    /// O resumo de `dados` de uma vez.
+    pub fn de(dados: &[u8]) -> u64 {
+        let mut resumo = Self::novo();
+        resumo.juntar(dados);
+        resumo.valor()
+    }
+}
+
+impl Default for ResumoFnv {
+    fn default() -> Self {
+        Self::novo()
+    }
 }
 
 impl RequisicaoRecebida {
@@ -130,6 +170,8 @@ struct Estado {
     despachante: Option<Arc<Despachante>>,
     fila: VecDeque<RespostaFalsa>,
     recebidas: Vec<RequisicaoRecebida>,
+    /// O corpo maior que isto é lido e descartado (o arquivo grande do upload, 4.2).
+    limite_do_corpo: Option<usize>,
 }
 
 /// O servidor. Para quando é largado.
@@ -195,6 +237,14 @@ impl ServidorHttpFalso {
         despachante: impl Fn(&RequisicaoRecebida) -> Option<RespostaFalsa> + Send + Sync + 'static,
     ) {
         trava(&self.estado).despachante = Some(Arc::new(despachante));
+    }
+
+    /// O corpo com mais de `limite` bytes é lido aos pedaços e descartado: fica só o tamanho e o
+    /// resumo ([`RequisicaoRecebida::tamanho_do_corpo`], [`RequisicaoRecebida::resumo_do_corpo`]).
+    /// O upload de um arquivo grande não enche a memória do teste (TODO 4.2: a memória medida é a
+    /// do processo, e o servidor falso roda nele).
+    pub fn descartar_corpos_acima(&self, limite: usize) {
+        trava(&self.estado).limite_do_corpo = Some(limite);
     }
 
     /// As requisições que chegaram até agora, na ordem.
@@ -263,7 +313,8 @@ fn trava(estado: &Mutex<Estado>) -> MutexGuard<'_, Estado> {
 
 async fn atender(conexao: TcpStream, estado: &Mutex<Estado>, chegou: &Notify) {
     let mut leitor = BufReader::new(conexao);
-    let Some(requisicao) = ler_requisicao(&mut leitor).await else {
+    let limite = trava(estado).limite_do_corpo;
+    let Some(requisicao) = ler_requisicao(&mut leitor, limite).await else {
         return;
     };
     // O despachante roda fora da trava: ele pode olhar o que já chegou.
@@ -306,7 +357,7 @@ async fn atender(conexao: TcpStream, estado: &Mutex<Estado>, chegou: &Notify) {
 }
 
 /// A linha de pedido, os cabeçalhos e o corpo (`Content-Length` ou `chunked`).
-async fn ler_requisicao(leitor: &mut BufReader<TcpStream>) -> Option<RequisicaoRecebida> {
+async fn ler_requisicao(leitor: &mut BufReader<TcpStream>, limite: Option<usize>) -> Option<RequisicaoRecebida> {
     let mut linha = String::new();
     leitor.read_line(&mut linha).await.ok()?;
     let mut partes = linha.split_whitespace();
@@ -331,7 +382,7 @@ async fn ler_requisicao(leitor: &mut BufReader<TcpStream>) -> Option<RequisicaoR
             .find(|(n, _): &&(String, String)| n.eq_ignore_ascii_case(nome))
             .map(|(_, v)| v.clone())
     };
-    let mut corpo = Vec::new();
+    let mut corpo = CorpoLido::novo(limite);
     if valor_de("transfer-encoding").is_some_and(|v| v.eq_ignore_ascii_case("chunked")) {
         loop {
             let mut tamanho = String::new();
@@ -342,21 +393,65 @@ async fn ler_requisicao(leitor: &mut BufReader<TcpStream>) -> Option<RequisicaoR
                 leitor.read_line(&mut fim).await.ok()?;
                 break;
             }
-            let mut pedaco = vec![0; tamanho + 2];
-            leitor.read_exact(&mut pedaco).await.ok()?;
-            pedaco.truncate(tamanho);
-            corpo.extend_from_slice(&pedaco);
+            corpo.ler(leitor, tamanho).await?;
+            let mut fim_do_pedaco = [0; 2];
+            leitor.read_exact(&mut fim_do_pedaco).await.ok()?;
         }
     } else if let Some(tamanho) = valor_de("content-length").and_then(|v| v.parse::<usize>().ok()) {
-        corpo = vec![0; tamanho];
-        leitor.read_exact(&mut corpo).await.ok()?;
+        corpo.ler(leitor, tamanho).await?;
     }
+    let CorpoLido {
+        dados, tamanho, resumo, ..
+    } = corpo;
     Some(RequisicaoRecebida {
         metodo,
         alvo,
         cabecalhos,
-        corpo,
+        corpo: dados,
+        tamanho_do_corpo: tamanho,
+        resumo_do_corpo: resumo.valor(),
     })
+}
+
+/// O corpo que chega: guardado até o limite; passou dele, só o tamanho e o resumo.
+struct CorpoLido {
+    dados: Vec<u8>,
+    tamanho: u64,
+    resumo: ResumoFnv,
+    limite: Option<usize>,
+}
+
+impl CorpoLido {
+    fn novo(limite: Option<usize>) -> Self {
+        Self {
+            dados: Vec::new(),
+            tamanho: 0,
+            resumo: ResumoFnv::novo(),
+            limite,
+        }
+    }
+
+    /// Lê `quanto` bytes, em pedaços de 64 KiB.
+    async fn ler(&mut self, leitor: &mut BufReader<TcpStream>, quanto: usize) -> Option<()> {
+        let mut pedaco = vec![0; quanto.min(64 * 1024)];
+        let mut falta = quanto;
+        while falta > 0 {
+            let agora = falta.min(pedaco.len());
+            leitor.read_exact(&mut pedaco[..agora]).await.ok()?;
+            self.juntar(&pedaco[..agora]);
+            falta -= agora;
+        }
+        Some(())
+    }
+
+    fn juntar(&mut self, pedaco: &[u8]) {
+        self.tamanho += pedaco.len() as u64;
+        self.resumo.juntar(pedaco);
+        match self.limite {
+            Some(limite) if self.tamanho > limite as u64 => self.dados = Vec::new(),
+            _ => self.dados.extend_from_slice(pedaco),
+        }
+    }
 }
 
 fn razao(status: u16) -> &'static str {

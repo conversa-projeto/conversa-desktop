@@ -299,6 +299,14 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmCriarGrupo::form_key_down),
     );
     ui.register_handler(
+        "frmCriarGrupo.dlgImagem_select",
+        aylis::prelude::instances::form_handler(FrmCriarGrupo::dlgImagem_select),
+    );
+    ui.register_handler(
+        "frmCriarGrupo.btnImagem_click",
+        aylis::prelude::instances::form_handler(FrmCriarGrupo::btnImagem_click),
+    );
+    ui.register_handler(
         "frmCriarGrupo.btnEmoji_click",
         aylis::prelude::instances::form_handler(FrmCriarGrupo::btnEmoji_click),
     );
@@ -328,8 +336,16 @@ pub fn register(ui: &mut Ui) {
     );
     ui.register_form_class("frmDadosDoGrupo", FrmDadosDoGrupo::bind);
     ui.register_handler(
+        "frmDadosDoGrupo.dlgImagem_select",
+        aylis::prelude::instances::form_handler(FrmDadosDoGrupo::dlgImagem_select),
+    );
+    ui.register_handler(
         "frmDadosDoGrupo.btnFechar_click",
         aylis::prelude::instances::form_handler(FrmDadosDoGrupo::btnFechar_click),
+    );
+    ui.register_handler(
+        "frmDadosDoGrupo.btnImagem_click",
+        aylis::prelude::instances::form_handler(FrmDadosDoGrupo::btnImagem_click),
     );
     ui.register_handler(
         "frmDadosDoGrupo.btnEmoji_click",
@@ -410,6 +426,10 @@ pub fn register(ui: &mut Ui) {
     );
     ui.register_form_class("frmChat", FrmChat::bind);
     ui.register_handler(
+        "frmChat.dlgAnexos_select",
+        aylis::prelude::instances::form_handler(FrmChat::dlgAnexos_select),
+    );
+    ui.register_handler(
         "frmChat.btnPastas_click",
         aylis::prelude::instances::form_handler(FrmChat::btnPastas_click),
     );
@@ -474,12 +494,20 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmChat::btnNaoResponderPostagem_click),
     );
     ui.register_handler(
+        "frmChat.lstAnexosDoCampo_bind",
+        aylis::prelude::instances::form_handler(FrmChat::lstAnexosDoCampo_bind),
+    );
+    ui.register_handler(
         "frmChat.memMensagem_change",
         aylis::prelude::instances::form_handler(FrmChat::memMensagem_change),
     );
     ui.register_handler(
         "frmChat.memMensagem_submit",
         aylis::prelude::instances::form_handler(FrmChat::memMensagem_submit),
+    );
+    ui.register_handler(
+        "frmChat.btnAnexar_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnAnexar_click),
     );
     ui.register_handler(
         "frmChat.btnEnviar_click",

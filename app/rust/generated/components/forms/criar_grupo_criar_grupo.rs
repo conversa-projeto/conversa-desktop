@@ -4,9 +4,11 @@
 /// aberta tem a sua; os handlers são métodos dela.
 pub struct FrmCriarGrupo {
     pub form: Form,
+    pub dlgImagem: OpenDialog,
     pub lblTitulo: Label,
     pub lytAvatarGrupo: Layout,
     pub lytAvatarDoGrupo: Layout,
+    pub btnImagem: Button,
     pub btnEmoji: Button,
     pub btnRemoverAvatar: Button,
     pub pkrEmoji: EmojiPicker,
@@ -36,9 +38,11 @@ pub struct FrmCriarGrupo {
 #[derive(Clone, Copy, Debug)]
 pub struct FrmCriarGrupoComponents {
     pub form: Form,
+    pub dlgImagem: OpenDialog,
     pub lblTitulo: Label,
     pub lytAvatarGrupo: Layout,
     pub lytAvatarDoGrupo: Layout,
+    pub btnImagem: Button,
     pub btnEmoji: Button,
     pub btnRemoverAvatar: Button,
     pub pkrEmoji: EmojiPicker,
@@ -76,9 +80,11 @@ impl FrmCriarGrupo {
         let mut problems: Vec<String> = Vec::new();
         let instance = Self {
             form: Form { id: root },
+            dlgImagem: OpenDialog { id: handles::resolve(ui, root, "dlgImagem", "OpenDialog", &mut problems) },
             lblTitulo: Label { id: handles::resolve(ui, root, "lblTitulo", "Label", &mut problems) },
             lytAvatarGrupo: Layout { id: handles::resolve(ui, root, "lytAvatarGrupo", "Layout", &mut problems) },
             lytAvatarDoGrupo: Layout { id: handles::resolve(ui, root, "lytAvatarDoGrupo", "Layout", &mut problems) },
+            btnImagem: Button { id: handles::resolve(ui, root, "btnImagem", "Button", &mut problems) },
             btnEmoji: Button { id: handles::resolve(ui, root, "btnEmoji", "Button", &mut problems) },
             btnRemoverAvatar: Button { id: handles::resolve(ui, root, "btnRemoverAvatar", "Button", &mut problems) },
             pkrEmoji: EmojiPicker { id: handles::resolve(ui, root, "pkrEmoji", "EmojiPicker", &mut problems) },
@@ -107,9 +113,11 @@ impl FrmCriarGrupo {
         }
         ui.set_form_components(root, Box::new(FrmCriarGrupoComponents {
             form: instance.form,
+            dlgImagem: instance.dlgImagem,
             lblTitulo: instance.lblTitulo,
             lytAvatarGrupo: instance.lytAvatarGrupo,
             lytAvatarDoGrupo: instance.lytAvatarDoGrupo,
+            btnImagem: instance.btnImagem,
             btnEmoji: instance.btnEmoji,
             btnRemoverAvatar: instance.btnRemoverAvatar,
             pkrEmoji: instance.pkrEmoji,
@@ -183,6 +191,7 @@ impl FrmCriarGrupo {
     /// O Button deste form com o nome (`None` se não há um Button com ele).
     pub fn find_button(&self, name: &str) -> Option<Button> {
         match name {
+            "btnImagem" => Some(self.btnImagem),
             "btnEmoji" => Some(self.btnEmoji),
             "btnRemoverAvatar" => Some(self.btnRemoverAvatar),
             "btnCriar" => Some(self.btnCriar),
@@ -268,6 +277,19 @@ impl FrmCriarGrupo {
     /// O Layout que disparou o evento (`None` se o `sender` não é um Layout deste form).
     pub fn sender_as_layout(&self, ui: &Ui, sender: ComponentId) -> Option<Layout> {
         self.find_layout(ui.name(sender)?)
+    }
+
+    /// O OpenDialog deste form com o nome (`None` se não há um OpenDialog com ele).
+    pub fn find_open_dialog(&self, name: &str) -> Option<OpenDialog> {
+        match name {
+            "dlgImagem" => Some(self.dlgImagem),
+            _ => None,
+        }
+    }
+
+    /// O OpenDialog que disparou o evento (`None` se o `sender` não é um OpenDialog deste form).
+    pub fn sender_as_open_dialog(&self, ui: &Ui, sender: ComponentId) -> Option<OpenDialog> {
+        self.find_open_dialog(ui.name(sender)?)
     }
 
     /// O Panel deste form com o nome (`None` se não há um Panel com ele).

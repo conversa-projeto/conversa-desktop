@@ -81,6 +81,7 @@
 | IR-46 🆕 | Um evento do mesmo form disparado dentro do handler de um evento-pergunta (o `on_exit` que o `set_focus`, ou esconder o campo com o foco, dispara dentro do `on_key_down`) espera o handler e toma o lugar da pergunta: a resposta dele (`handled`) se perde, e a tecla segue (o Esc chega ao `cancel_button`) | P2 | `aylis-core` (`instances.rs`, o `with_form` ocupado chama o `defer_question` sem conferir se a pergunta é a do evento) | — (contorno pronto na 3.21) | o `on_key_down` do campo da pasta nova responde e deixa o resto para depois do handler (`ui.poster().post`, o `terminar_a_criacao`; registro `2026-11-14-01`) |
 | IR-47 🆕 | O `Popover` fechado volta a aparecer no próximo layout: o `close` (e o `hide` do clique fora e do Esc) só esconde, o `follow` continua, e o `place_followers` põe nele o `visible` do alvo | P2 | `aylis-controls-base` (`popover.rs`, o `close`/`hide`), `aylis-core` (`layout.rs`, o `place_followers`) | — (contorno pronto na 3.21) | o menu fechado volta para dentro do form, escondido (`guardar_o_menu` do painel das pastas; registro `2026-11-14-01`) |
 | IR-48 🆕 | A cor gravada em tempo de execução (`set_fill`, `set_color`…) recusa o hex com opacidade (`#ef4444/80`), que o tema e o JSON do form aceitam: o `set_prop` só resolve pelo tema o que é nome (`nome`, `nome/NN`), e o hex vai ao `Color::from_hex`, que não conhece o `/NN` | P3 | `aylis-core` (`ui.rs`, o `set_prop` das cores; `palette.rs`, o `is_named`) | — (contorno pronto na 3.22) | a cor da bolinha da pasta sai do código como `#RRGGBBAA` (`cor_da_marca`; registro `2026-11-14-02`) |
+| IR-50 🆕 | O `OpenDialog` com `multiple` junta os caminhos escolhidos com `;` (no `on_select` e no `file_name`), e o `;` vale em nome de arquivo e de pasta: quem recebe não sabe onde um caminho termina | P3 | `aylis-controls-base` (`system.rs`, o `run_file_dialog`) | — (contorno pronto na 4.3) | o app junta de volta o pedaço que não é caminho absoluto (`caminhos_do_dialogo` em `telas/chat`; registro `2026-11-14-07`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -333,6 +334,12 @@ Achado na 3.22 (registro `2026-11-14-02`), no teste das bolinhas das pastas: a b
 - O `Ui::set_prop` de uma propriedade de cor só passa pelo tema o que o `is_named` diz que é nome (não começa com `#`). O hex segue como texto e chega ao `Color::from_str`, que só conhece `#RGB`, `#RRGGBB` e `#RRGGBBAA`.
 - **Contorno:** a cor da bolinha sai do código já com o alfa (`#RRGGBBAA`, o `cor_da_marca` do `telas::chat::marcas`). A da principal do tema continua com o nome (`primaria/70`), que acompanha o modo escuro.
 - **Pronto quando:** o `set_prop` de cor resolve também o `#hex/NN` (pelo `resolve_color`, sem guardar nome). Com o teste: `set_fill("#ef4444/80")` dá o vermelho com o alfa 204. O app pode voltar ao `#hex/NN`.
+
+### IR-50 · P3 · O `OpenDialog` com vários arquivos junta os caminhos com `;` 🆕 (TODO 4.3, 2026-11-14)
+Achado na 4.3 (registro `2026-11-14-07`), ao ler o `run_file_dialog` para o "Anexar" do campo.
+- O `FileDialogService::show` devolve a lista (`Vec<String>`), mas o `run_file_dialog` a junta com `;` para o `file_name` e o `on_select` (`EventArgs::Text`). O `;` vale no nome de arquivo e de pasta (no Windows e nos outros): `C:\Notas;fiscais\março.pdf` chega partido.
+- **Contorno:** o app separa no `;` e devolve ao caminho de antes o pedaço que não é absoluto (`caminhos_do_dialogo`, em `telas/chat`). O diálogo do sistema dá caminhos absolutos, e o nome não tem `:` no Windows nem `/` nos outros: um pedaço absoluto sempre começa outro caminho. A separação só olha o texto (sem ir ao disco).
+- **Pronto quando:** o `OpenDialog` entrega a lista como lista (o `file_names`, lido no `on_select`, ou um `EventArgs` com a lista), sem juntar. Com o teste: escolher `a;b.txt` e `c.txt` dá dois caminhos. O app tira o `caminhos_do_dialogo`.
 
 ---
 

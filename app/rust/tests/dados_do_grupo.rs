@@ -16,14 +16,20 @@
 //! - o grupo que sai da lista por outro caminho (a saída pelo celular, que chega pelo WS 40) também
 //!   fecha o painel;
 //! - a primeira carga que falha mostra o erro com o "Tentar de novo";
-//! - o fim da sessão fecha o painel.
+//! - o fim da sessão fecha o painel;
+//! - a imagem do grupo (2.23 com a 4.2): o "Imagem" abre o diálogo do sistema (um serviço falso)
+//!   só com as imagens que o Conversa lê; a escolhida sobe como `avatar.jpg`, concluída, e vai no
+//!   `PATCH /conversa` (sem o emoji), com "Salvando..." e os botões travados; o avatar mostra a
+//!   que subiu, e o emoji depois a tira. A que não se lê mostra o motivo, sem nada ir ao servidor.
 
-use std::path::Path;
+use std::collections::VecDeque;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use aylis::controls::VirtualList;
+use aylis::core::platform::{FileDialogOptions, FileDialogService};
 use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, PointF, PointerButton, PointerEvent, Ui};
 use conversa::componentes::avatar::AvatarConversa;
 use conversa::componentes::dialogos;
@@ -38,7 +44,9 @@ use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
 use conversa_rede::tempo_real::AbrirSocket;
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
-use conversa_testes::{ConexaoFalsa, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures, sincronizacao_vazia};
+use conversa_testes::{
+    AnexosFalsos, ConexaoFalsa, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures, sincronizacao_vazia,
+};
 
 const PRAZO: Duration = Duration::from_secs(10);
 /// Quanto esperar para ter certeza de que algo **não** aconteceu.
@@ -92,6 +100,8 @@ fn membro(usuario_id: i64, nome: &str) -> serde_json::Value {
 /// ressincronização do socket volta vazio.
 struct Servidor {
     http: ServidorHttpFalso,
+    /// Os anexos e o armazenamento (a imagem do grupo, 2.23).
+    anexos: AnexosFalsos,
     conversas: Arc<Mutex<serde_json::Value>>,
     membros: Arc<Mutex<Vec<serde_json::Value>>>,
     recusar: Arc<AtomicBool>,
@@ -109,12 +119,15 @@ impl Servidor {
         let recusar = Arc::new(AtomicBool::new(false));
         let lento = Arc::new(AtomicBool::new(false));
         let membros_fora = Arc::new(AtomicBool::new(false));
+        let anexos = AnexosFalsos::novo(&http);
+        let armazenamento = http.url("/storage/conversa");
         http.despachar({
             let conversas = Arc::clone(&conversas);
             let membros = Arc::clone(&membros);
             let recusar = Arc::clone(&recusar);
             let lento = Arc::clone(&lento);
             let membros_fora = Arc::clone(&membros_fora);
+            let anexos = anexos.clone();
             move |r| match (r.metodo.as_str(), r.caminho()) {
                 ("GET", "/api/cadastro") => Some(RespostaFalsa::json(200, r#"{"aberto":true}"#)),
                 ("GET", "/api/conversas") => Some(RespostaFalsa::json(
@@ -145,6 +158,17 @@ impl Servidor {
                             if let Some(valor) = corpo.get(campo) {
                                 grupo[campo] = valor.clone();
                             }
+                        }
+                        // A imagem (2.23): o `avatar_url` assinado do anexo, como o servidor monta
+                        // (o nome do objeto termina no identificador).
+                        if let Some(anexo) = corpo.get("avatar_anexo_id") {
+                            grupo["avatar_url"] = match anexo.as_i64().and_then(|id| anexos.identificador_do_id(id)) {
+                                Some(identificador) => format!(
+                                    "{armazenamento}/conversa/2026-11-14/{identificador}?X-Amz-Signature=leitura"
+                                )
+                                .into(),
+                                None => serde_json::Value::Null,
+                            };
                         }
                         descricao = grupo["descricao"].clone();
                     }
@@ -186,11 +210,12 @@ impl Servidor {
                     ))
                 }
                 ("DELETE", "/api/conversa/usuario") => Some(RespostaFalsa::json(403, r#"{"error":"Acesso negado!"}"#)),
-                _ => sincronizacao_vazia(r),
+                _ => anexos.responder(r).or_else(|| sincronizacao_vazia(r)),
             }
         });
         Self {
             http,
+            anexos,
             conversas,
             membros,
             recusar,
@@ -971,4 +996,184 @@ fn a_primeira_carga_que_falha_tem_o_tentar_de_novo() {
     ui.fire(c.btnSairDaConta.id, "on_click", &EventArgs::None);
     assert!(esperar(ui, |ui| painel(ui).is_none()), "o painel fecha com a sessão");
     assert!(!ui.contains(p.form.id));
+}
+
+/// O diálogo de arquivo do sistema, de mentira: devolve as escolhas na ordem (vazio: cancelou) e
+/// guarda o que foi pedido.
+#[derive(Clone, Default)]
+struct DialogoFalso {
+    escolhas: Arc<Mutex<VecDeque<Vec<String>>>>,
+    pedidos: Arc<Mutex<Vec<FileDialogOptions>>>,
+}
+
+impl DialogoFalso {
+    fn instalar(ui: &mut Ui) -> Self {
+        let dialogo = Self::default();
+        ui.services_mut().file_dialogs = Some(Box::new(dialogo.clone()));
+        dialogo
+    }
+
+    fn escolher(&self, caminhos: &[&Path]) {
+        let escolha = caminhos.iter().map(|c| c.display().to_string()).collect();
+        self.escolhas.lock().expect("as escolhas").push_back(escolha);
+    }
+
+    fn pedidos(&self) -> Vec<FileDialogOptions> {
+        self.pedidos.lock().expect("os pedidos").clone()
+    }
+}
+
+impl FileDialogService for DialogoFalso {
+    fn show(&mut self, options: FileDialogOptions, done: Box<dyn FnOnce(Vec<String>) + Send>) {
+        self.pedidos.lock().expect("os pedidos").push(options);
+        let escolha = self
+            .escolhas
+            .lock()
+            .expect("as escolhas")
+            .pop_front()
+            .unwrap_or_default();
+        done(escolha);
+    }
+}
+
+/// O ícone do app (PNG de 256×256), copiado para a `pasta` como a foto da pessoa.
+fn uma_imagem(pasta: &Path) -> PathBuf {
+    let icone = Path::new(env!("CARGO_MANIFEST_DIR")).join("../assets/images/icone.png");
+    let caminho = pasta.join("foto do grupo.png");
+    std::fs::copy(icone, &caminho).expect("a imagem do teste");
+    caminho
+}
+
+/// O avatar do alto do painel tem a foto.
+fn foto_no_painel(ui: &Ui, p: &FrmDadosDoGrupoComponents) -> bool {
+    ui.find_in(p.lytAvatarDoGrupo.id, "avtGrupo")
+        .and_then(|id| ui.get::<AvatarConversa>(id))
+        .is_some_and(AvatarConversa::tem_foto)
+}
+
+#[test]
+fn a_imagem_escolhida_sobe_em_jpeg_vai_ao_grupo_e_aparece_no_avatar() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let dialogo = DialogoFalso::instalar(ui);
+    let principal = abrir_principal(ui);
+    assert!(esperar(ui, |ui| conversas(ui) == SEM_TERMO));
+    let p = abrir_o_painel(ui, principal);
+    assert!(esperar(ui, |ui| participantes(ui, &p) == NO_COMECO));
+    assert_eq!(p.btnImagem.text(ui), "Imagem");
+    assert!(!foto_no_painel(ui, &p));
+
+    // Cancelar o diálogo não faz nada. O diálogo pede um arquivo só, das imagens que o Conversa
+    // lê (sem o WebP, que o `image` daqui não decodifica).
+    assert!(ui.click(p.btnImagem.id));
+    deixar_andar(ui);
+    let pedidos = dialogo.pedidos();
+    assert_eq!(pedidos.len(), 1);
+    assert_eq!(pedidos[0].title, "Imagem do grupo");
+    assert!(!pedidos[0].multiple && !pedidos[0].save);
+    assert_eq!(
+        pedidos[0].filters,
+        [(
+            "Imagens".to_owned(),
+            ["png", "jpg", "jpeg", "gif", "bmp"].map(String::from).to_vec()
+        )]
+    );
+    assert!(servidor.mudancas().is_empty(), "cancelou: nada vai");
+    assert!(!p.lblSalvandoAvatar.visible(ui));
+
+    // A imagem: "Salvando..." com os botões travados, e ela sobe como `avatar.jpg` (tipo 2),
+    // concluída, antes do `PATCH` com o id dela (sem o emoji).
+    servidor.lento.store(true, Ordering::SeqCst);
+    dialogo.escolher(&[&uma_imagem(pasta.path())]);
+    assert!(ui.click(p.btnImagem.id));
+    assert!(esperar(ui, |ui| p.lblSalvandoAvatar.visible(ui)), "o salvando aparece");
+    assert!(
+        !p.btnImagem.enabled(ui) && !p.btnEmoji.enabled(ui),
+        "os botões travados"
+    );
+    assert!(esperar(ui, |ui| !p.lblSalvandoAvatar.visible(ui)), "salvou");
+    assert!(p.btnImagem.enabled(ui) && p.btnEmoji.enabled(ui));
+    let identificadores = servidor.anexos.identificadores();
+    assert_eq!(identificadores.len(), 1, "uma imagem subiu");
+    let pedido = servidor.anexos.pedido(&identificadores[0]).expect("o PUT /anexo");
+    assert_eq!(
+        (&pedido["nome"], &pedido["extensao"], &pedido["tipo"]),
+        (&"avatar.jpg".into(), &"jpg".into(), &2.into())
+    );
+    assert_eq!(servidor.anexos.status(&identificadores[0]), Some(1), "concluída (S19)");
+    let id = servidor.anexos.id(&identificadores[0]).expect("o id do anexo");
+    let patch = format!(r#"PATCH /api/conversa {{"id":{GRUPO},"avatar_anexo_id":{id},"emoji":null}}"#);
+    let mudancas = servidor.mudancas();
+    assert_eq!(mudancas.last(), Some(&patch), "o PATCH por último: {mudancas:#?}");
+    // O avatar mostra a que subiu, e o "Remover" aparece (o grupo tem imagem).
+    assert!(esperar(ui, |ui| foto_no_painel(ui, &p)), "a foto no avatar");
+    assert!(esperar(ui, |ui| p.btnRemoverAvatar.visible(ui)));
+    assert_eq!(mensagem(ui, &p), "");
+    servidor.lento.store(false, Ordering::SeqCst);
+
+    // O emoji tira a imagem: a foto sai, e o emoji aparece.
+    assert!(ui.click(p.btnEmoji.id));
+    assert!(esperar(ui, |ui| p.pkrEmoji.visible(ui)));
+    ui.fire(p.pkrEmoji.id, "on_select", &EventArgs::Text("🏠".into()));
+    assert!(
+        esperar(ui, |ui| !foto_no_painel(ui, &p) && emoji_no_painel(ui, &p) == "🏠"),
+        "a foto saiu"
+    );
+
+    // O que não é imagem: o motivo, e nada vai ao servidor.
+    let antes = servidor.mudancas().len();
+    let falsa = pasta.path().join("nao e imagem.png");
+    std::fs::write(&falsa, "isto não é uma imagem").expect("o arquivo");
+    dialogo.escolher(&[&falsa]);
+    assert!(ui.click(p.btnImagem.id));
+    assert!(
+        esperar(ui, |ui| mensagem(ui, &p)
+            == "erro: A imagem não pôde ser lida. Escolha uma imagem PNG, JPEG, GIF ou BMP."),
+        "a mensagem: {}",
+        mensagem(ui, &p)
+    );
+    assert_eq!(servidor.mudancas().len(), antes, "nada foi ao servidor");
+    assert_eq!(emoji_no_painel(ui, &p), "🏠", "o avatar fica como estava");
+    assert!(p.btnImagem.enabled(ui));
+}
+
+/// A foto do painel com a imagem do grupo (o "Imagem" e o "Emoji" numa linha, o "Remover"
+/// embaixo), desenhada pelo renderizador da janela, fora da tela, com os servidores falsos (para a
+/// comparação visual, 👤). Não roda com os outros testes: `cargo test -p conversa --test
+/// dados_do_grupo foto -- --ignored`.
+#[test]
+#[ignore = "gera a foto em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
+fn foto_da_imagem_do_grupo() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut h = conversa::app_com(nucleo.clone()).expect("o app abre").headless();
+    let dialogo = DialogoFalso::instalar(&mut h.ui);
+    let principal = abrir_principal(&mut h.ui);
+    assert!(esperar(&mut h.ui, |ui| conversas(ui) == SEM_TERMO));
+    let p = abrir_o_painel(&mut h.ui, principal);
+    assert!(esperar(&mut h.ui, |ui| participantes(ui, &p) == NO_COMECO));
+    dialogo.escolher(&[&uma_imagem(pasta.path())]);
+    assert!(h.ui.click(p.btnImagem.id));
+    assert!(esperar(&mut h.ui, |ui| foto_no_painel(ui, &p) && p.btnRemoverAvatar.visible(ui)));
+    let fotos = std::env::var_os("CONVERSA_FOTOS")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/fotos"));
+    std::fs::create_dir_all(&fotos).expect("a pasta das fotos");
+    for _ in 0..20 {
+        h.ui.process_posted();
+        h.settle();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let _ = h.render_png();
+    h.advance(1.0);
+    let png = h.render_png_scaled(1.5).expect("o renderizador fora da tela");
+    std::fs::write(fotos.join("grupo-imagem.png"), png).expect("a foto gravada");
 }

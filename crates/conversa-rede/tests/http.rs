@@ -379,6 +379,91 @@ async fn download_e_upload_em_partes() {
     assert_eq!(recebida.cabecalho("authorization"), None);
 }
 
+/// O upload que anda não tem o prazo de leitura (TODO 4.2): no `reqwest`, ele corre desde o começo
+/// do pedido até a resposta, e o upload de um arquivo grande passaria dele. Aqui o corpo leva 1,8 s
+/// para sair, com 1 s de prazo de leitura.
+#[tokio::test]
+async fn o_upload_que_anda_passa_do_prazo_de_leitura() {
+    let c = Cenario::novo().await;
+    c.servidor.responder(RespostaFalsa::vazia(200));
+    let (pedacos, partes) = tokio::sync::mpsc::channel(1);
+    let escritor = tokio::spawn(async move {
+        for i in 0..6u8 {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            pedacos.send(Ok(vec![i; 1024])).await.expect("o envio ainda lê");
+        }
+    });
+    let assinada = url(&c.servidor.url("/storage/conversa/abc?X-Amz-Signature=abc123"));
+    let inicio = Instant::now();
+    let upload = Requisicao::url(Method::PUT, assinada).corpo_do_canal(
+        partes,
+        reqwest::header::HeaderValue::from_static("application/octet-stream"),
+        6 * 1024,
+    );
+
+    c.http
+        .sem_resposta(upload)
+        .await
+        .expect("o upload que anda não estoura");
+
+    assert!(inicio.elapsed() > Duration::from_millis(1500), "{:?}", inicio.elapsed());
+    escritor.await.expect("o escritor");
+    let recebida = c.servidor.esperar(1).await;
+    let esperado: Vec<u8> = (0..6u8).flat_map(|i| vec![i; 1024]).collect();
+    assert!(recebida.corpo == esperado, "chegou inteiro e na ordem");
+    assert_eq!(recebida.cabecalho("authorization"), None);
+}
+
+/// O upload parado (nada sai por um prazo de leitura) vira [`FalhaHttp::Prazo`], sem esperar para
+/// sempre.
+#[tokio::test]
+async fn o_upload_parado_vira_prazo() {
+    let c = Cenario::novo().await;
+    c.servidor.responder(RespostaFalsa::vazia(200));
+    let (pedacos, partes) = tokio::sync::mpsc::channel(1);
+    pedacos.send(Ok(vec![7; 1024])).await.expect("o primeiro pedaço");
+    let assinada = url(&c.servidor.url("/storage/conversa/abc?X-Amz-Signature=abc123"));
+    let inicio = Instant::now();
+    let upload = Requisicao::url(Method::PUT, assinada).corpo_do_canal(
+        partes,
+        reqwest::header::HeaderValue::from_static("application/octet-stream"),
+        4 * 1024,
+    );
+
+    let falha = c.http.sem_resposta(upload).await.expect_err("parado");
+
+    assert_eq!(falha, FalhaHttp::Prazo);
+    let passou = inicio.elapsed();
+    assert!(
+        passou >= Duration::from_millis(900) && passou < Duration::from_secs(4),
+        "{passou:?}"
+    );
+    drop(pedacos);
+}
+
+/// O erro de quem lê o arquivo corta o envio: o pedido falha, e o corpo pela metade não vale.
+#[tokio::test]
+async fn o_erro_do_arquivo_corta_o_upload() {
+    let c = Cenario::novo().await;
+    c.servidor.responder(RespostaFalsa::vazia(200));
+    let (pedacos, partes) = tokio::sync::mpsc::channel(2);
+    pedacos.send(Ok(vec![1; 1024])).await.expect("o primeiro pedaço");
+    pedacos
+        .send(Err(std::io::Error::other("o arquivo mudou")))
+        .await
+        .expect("o erro");
+    let assinada = url(&c.servidor.url("/storage/conversa/abc?X-Amz-Signature=abc123"));
+    let upload = Requisicao::url(Method::PUT, assinada).corpo_do_canal(
+        partes,
+        reqwest::header::HeaderValue::from_static("application/octet-stream"),
+        4 * 1024,
+    );
+
+    let falha = c.http.sem_resposta(upload).await.expect_err("cortado");
+
+    assert!(matches!(falha, FalhaHttp::Conexao(_)), "{falha:?}");
+}
+
 /// Com o servidor de desenvolvimento no ar (`CONVERSA_SERVIDOR`, padrão `https://localhost`), pelo
 /// TLS de verdade: `cargo test -p conversa-rede --test http -- --ignored`. Só rotas que não mudam
 /// nada (sem login: o limite de login do nginx vale para a rede inteira no desenvolvimento). Passa

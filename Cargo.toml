@@ -56,6 +56,9 @@ futures-util = { version = "0.3", default-features = false }
 # Os dois já vinham pelo `url` (o `idna`), com os dados embutidos: nenhum crate novo.
 icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }
 icu_properties = { version = "2.4", default-features = false, features = ["compiled_data"] }
+# A imagem do grupo (TODO 2.23 e 4.2): o recorte de 256 px em JPEG. A mesma versão que o Aylis já traz
+# (os decodificadores ficam nas features de quem usa).
+image = { version = "0.25", default-features = false }
 regex = "1"
 # O banco local (TODO 1.11, doc 07 D12): o SQLite compilado junto (`bundled`), sem depender do
 # sqlite3 do sistema; o `array` dá o `rarray(?)` para as listas de ids nas consultas.

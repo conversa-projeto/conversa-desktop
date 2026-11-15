@@ -8,6 +8,8 @@
 //! achados pelo nome dentro dela. A linha do contato recebe o foco pelo Tab; o clique, o Enter e o
 //! Espaço nela põem a pessoa no grupo.
 
+use std::sync::Arc;
+
 use aylis::controls::VirtualList;
 use aylis::prelude::*;
 use conversa_dados::Nucleo;
@@ -128,6 +130,9 @@ fn mostrar(ui: &mut Ui, c: FrmDadosDoGrupoComponents, estado_dos_membros: Painel
         a.display_name = grupo.titulo.clone();
         a.emoji = grupo.emoji.clone().unwrap_or_default();
     }
+    if let Some(grupo) = &estado.grupo {
+        mostrar_a_foto(ui, &c, grupo.foto.as_ref());
+    }
     mostrar_o_avatar(ui, &c, &estado);
     c.edtNome.set_enabled(ui, !estado.renomeando);
     c.btnRenomear.set_enabled(ui, estado.pode_renomear);
@@ -142,12 +147,38 @@ fn mostrar(ui: &mut Ui, c: FrmDadosDoGrupoComponents, estado_dos_membros: Painel
     ui.invalidate();
 }
 
-/// O "Emoji", o "Remover" (com a imagem ou o emoji), o "Salvando..." e o seletor, que recebe o
+/// A foto que o avatar do grupo mostra (o painel é um só por vez): troca só quando o JPEG muda,
+/// para a imagem não ser lida de novo a cada estado.
+#[derive(Default)]
+struct FotoNoAvatar(Option<Arc<[u8]>>);
+
+/// A imagem que eu pus no grupo, no avatar do alto (2.23); `None`, a inicial ou o emoji.
+fn mostrar_a_foto(ui: &mut Ui, c: &FrmDadosDoGrupoComponents, foto: Option<&Arc<[u8]>>) {
+    let mesma = match (&ui.extension::<FotoNoAvatar>().0, foto) {
+        (None, None) => true,
+        (Some(antes), Some(agora)) => Arc::ptr_eq(antes, agora),
+        _ => false,
+    };
+    if !mesma {
+        ui.extension::<FotoNoAvatar>().0 = foto.cloned();
+    }
+    // O painel aberto de novo tem outro avatar, sem a foto do de antes.
+    if let Some(id) = ui.find_in(c.lytAvatarDoGrupo.id, AVATAR_DO_GRUPO)
+        && let Some(a) = ui.get_mut::<avatar::AvatarConversa>(id)
+        && (!mesma || a.tem_foto() != foto.is_some())
+    {
+        a.set_foto(foto.map(|jpeg| Image::encoded(jpeg.to_vec())));
+    }
+}
+
+/// O "Imagem" e o "Emoji" (travados salvando), o "Remover" (com a imagem ou o emoji), o
+/// "Salvando..." e o seletor, que recebe o
 /// foco ao abrir (as letras vão para a busca dele) e o devolve ao "Emoji" ao fechar. Escolher
 /// fecha o seletor e trava o "Emoji" até a resposta (o travado não recebe o foco): o foco volta a
 /// ele quando ele destravar, se ninguém o tiver pegado antes.
 fn mostrar_o_avatar(ui: &mut Ui, c: &FrmDadosDoGrupoComponents, estado: &EstadoDoPainel) {
     let tem_avatar = estado.grupo.as_ref().is_some_and(|g| g.tem_avatar);
+    c.btnImagem.set_enabled(ui, !estado.alterando_avatar);
     c.btnEmoji.set_enabled(ui, !estado.alterando_avatar);
     c.btnRemoverAvatar.set_visible(ui, tem_avatar);
     c.btnRemoverAvatar.set_enabled(ui, !estado.alterando_avatar);

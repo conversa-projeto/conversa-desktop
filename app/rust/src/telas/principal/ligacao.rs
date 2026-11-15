@@ -10,6 +10,7 @@ use conversa_modelo::presenca::EstadoPresenca;
 use time::OffsetDateTime;
 
 use super::{DicaDaBandeja, Secao, dica_da_bandeja, hora_local, texto_do_contador};
+use crate::componentes::dialogos::{self, Confirmacao};
 use crate::generated::{Button, FrmConversas, FrmLogin, FrmPrincipal, FrmPrincipalComponents};
 use crate::telas::Ponte;
 
@@ -329,6 +330,37 @@ pub fn esconder_na_bandeja(ui: &mut Ui, principal: ComponentId, nucleo: &Nucleo)
     };
     if let Err(erro) = aylis::controls::Notification::show(ui, c.ntfBandeja.id) {
         tracing::warn!(%erro, "o aviso da bandeja não apareceu");
+    }
+}
+
+/// Fechar o app com arquivo subindo (4.2, FC-400; o [`super::enviando_arquivos`]): a janela vem
+/// para a frente com a confirmação. "Sair agora" fecha (`sair`); "Manter aberto" (e o
+/// Esc, e o X do diálogo) esconde a janela na bandeja, e o envio continua.
+pub fn confirmar_a_saida(ui: &mut Ui, principal: ComponentId, sair: impl FnOnce(&mut Ui) + 'static) {
+    trazer_para_frente(ui, principal);
+    let confirmacao = Confirmacao::new(
+        aylis::tr("Há arquivos sendo enviados"),
+        aylis::tr(
+            "Se o Conversa fechar agora, o envio para no meio, e os arquivos que não terminaram podem não chegar. Aberto, ele fica na bandeja até o envio terminar.",
+        ),
+    )
+    .confirmar_com(aylis::tr("Sair agora"))
+    .cancelar_com(aylis::tr("Manter aberto"))
+    .perigosa();
+    let aberta = dialogos::confirmar(ui, confirmacao, move |ui, sair_mesmo| {
+        if sair_mesmo {
+            tracing::info!("o app fecha com arquivos sendo enviados (a pessoa confirmou)");
+            sair(ui);
+        } else if let Some(nucleo) = crate::telas::nucleo(ui) {
+            esconder_na_bandeja(ui, principal, &nucleo);
+        }
+    });
+    if let Err(erro) = aberta {
+        // Sem a pergunta, o app não fecha no meio do envio: segue na bandeja.
+        tracing::error!(%erro, "a confirmação de sair não abriu");
+        if let Some(nucleo) = crate::telas::nucleo(ui) {
+            esconder_na_bandeja(ui, principal, &nucleo);
+        }
     }
 }
 

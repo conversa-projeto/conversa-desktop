@@ -17,6 +17,7 @@ use tokio::runtime::Handle;
 use tokio::sync::{broadcast, watch};
 use tokio::task::JoinHandle;
 
+use crate::anexos::AnexosRepositorio;
 use crate::autenticacao::AutenticacaoRepositorio;
 use crate::avisos::AvisosDeMensagem;
 use crate::cache_de_anexos::{CacheDeAnexos, ErroDoCache};
@@ -191,6 +192,8 @@ struct Interno {
     mensagens: Option<MensagensRepositorio>,
     /// O envio das mensagens (3.9), quando há banco: a fila fica nele.
     envio: Option<EnvioMensagens>,
+    /// O envio dos anexos (4.2): o da fila e o da imagem do grupo.
+    anexos: AnexosRepositorio,
     /// O usuário da sessão (o ciclo da sessão põe, 2.7).
     usuario: Arc<Estado<Option<i64>>>,
     /// A sincronização com o servidor (2.7), quando há banco: ela escreve nele, e a lista segue.
@@ -297,9 +300,11 @@ impl Nucleo {
             .banco
             .clone()
             .map(|banco| MensagensRepositorio::new(rt.clone(), api.clone(), banco));
+        let anexos = AnexosRepositorio::new(api.clone());
         let envio = config.banco.clone().map(|banco| {
             EnvioMensagens::new(
                 api.clone(),
+                anexos.clone(),
                 banco,
                 sessao.clone(),
                 conversas.clone(),
@@ -394,6 +399,7 @@ impl Nucleo {
                 conversas,
                 mensagens,
                 envio,
+                anexos,
                 usuario,
                 sincronizacao,
                 avisos,
@@ -463,6 +469,11 @@ impl Nucleo {
     /// fila vive com o núcleo.
     pub fn envio(&self) -> Option<&EnvioMensagens> {
         self.interno.envio.as_ref()
+    }
+
+    /// O envio dos anexos (4.2; doc 01 §8.2): o da fila de mensagens e o da imagem do grupo.
+    pub fn anexos(&self) -> &AnexosRepositorio {
+        &self.interno.anexos
     }
 
     /// A sincronização com o servidor (2.7), quando há banco: os eventos do socket, a

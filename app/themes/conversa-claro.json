@@ -134,6 +134,7 @@
     "Icon.chamada_falhou": { "text": "chamada_perdida" },
     "Label.detalhe_chamada": { "text": "hora_bolha" },
     "Label.detalhe_chamada_falhou": { "text": "chamada_perdida" },
+    "ProgressBar.envio_na_bolha": { "fill": "primaria/20", "radius": 2 },
     "Edit.busca": {
       "fill": "fundo",
       "border": ["divisor", 1],
@@ -173,6 +174,13 @@
       "pressed": { "fill": "item_pressionado" }
     },
     "Memo.campo_mensagem": {
+      "fill": "superficie",
+      "border": ["divisor", 1],
+      "radius": 20,
+      "padding": [44, 10, 44, 10],
+      "focused": { "border": ["primaria", 1] }
+    },
+    "Memo.campo_mensagem_sem_anexar": {
       "fill": "superficie",
       "border": ["divisor", 1],
       "radius": 20,

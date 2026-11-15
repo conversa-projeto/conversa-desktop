@@ -11,6 +11,8 @@ publish = false
 [dependencies]
 # O cache local que o SyncManager mantém em dia (TODO 1.15).
 conversa-banco.workspace = true
+# A imagem do grupo em 256×256 JPEG (TODO 2.23 e 4.2): os formatos que o Aylis já lê.
+image = { workspace = true, features = ["png", "jpeg", "gif", "bmp"] }
 # A presença e a chamada pendente que o SyncManager entrega (TODO 1.15).
 conversa-modelo.workspace = true
 conversa-registro.workspace = true

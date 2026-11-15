@@ -7,6 +7,7 @@
 //! `StateFlow`) e [`Eventos`] (o que acontece uma vez, ≈ `SharedFlow`). Ninguém do núcleo chama a
 //! tela: a ponte de cada form assina e entrega por `Poster::post_to` (`app/rust/src/telas/`).
 
+mod anexos;
 mod atividades;
 mod autenticacao;
 mod avisos;
@@ -35,6 +36,11 @@ mod sincronizacao;
 mod sistema;
 mod uso;
 
+pub use anexos::{
+    AnexoEnviado, AnexoLocal, AnexosRepositorio, DadosDoAudio, ErroAnexo, LADO_DA_MINIATURA, LADO_DO_AVATAR,
+    LIMITE_DA_MINIATURA, LIMITE_DO_ANEXO, LIMITE_DO_NOME, PEDACO, ProgressoDoEnvio, miniatura_do_anexo, nome_seguro,
+    preparar_o_avatar, resumir,
+};
 pub use atividades::AtividadesRepositorio;
 pub use autenticacao::{AutenticacaoRepositorio, ErroCadastro};
 pub use avisos::{Aviso, AvisosDeMensagem};
@@ -45,7 +51,10 @@ pub use contatos::ContatosRepositorio;
 pub use conversas::{AvatarDoGrupo, ConversasRepositorio, ErroDaDireta, ErroDoGrupo};
 pub use digitando::{AvisoDeDigitando, INTERVALO_DOS_AVISOS};
 pub use downloads::{DownloadsRepositorio, ErroDownload};
-pub use envio::{ConfigDoEnvio, EnvioMensagens, ErroEnvio, MAX_TENTATIVAS, PacoteEnvio, RecusaEnvio};
+pub use envio::{
+    AnexoPendente, ConfigDoEnvio, EnvioMensagens, ErroEnvio, MAX_TENTATIVAS, PREFIXO_LOCAL, PacoteEnvio,
+    ProgressoDosEnvios, RecusaEnvio,
+};
 pub use fim::ConfigDoVencimento;
 pub use mensagens::{
     ESPERA_DA_RELEITURA, EmDia, ListaDeMensagens, MensagensRepositorio, Observacao, PAGINA, Pagina, PostagemAMostra,

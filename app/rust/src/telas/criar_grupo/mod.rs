@@ -16,21 +16,32 @@
 //!   escolher fecha o seletor e põe o emoji no avatar (no lugar da inicial do nome, ou do "G"), e o
 //!   "Remover" tira. Ele vai com o grupo, depois dos membros (o
 //!   [`ConversasRepositorio::criar_grupo`](conversa_dados::ConversasRepositorio::criar_grupo)); com o
-//!   grupo incompleto, no "Tentar de novo". A imagem espera o envio de anexo (Etapa 4).
+//!   grupo incompleto, no "Tentar de novo".
+//! - **A imagem do grupo** (2.23 e 4.2; como o web): o "Imagem" abre o diálogo do sistema, e a
+//!   escolhida vira, fora da thread da tela, o quadrado do meio com 256×256 em JPEG, a prévia no
+//!   avatar (tira o emoji). Ela sobe só ao criar, antes do grupo; sem ela, o grupo não é criado.
 //!
 //! O que mexe nos componentes do form está no [`ligacao`].
 
 pub mod ligacao;
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
-use conversa_dados::{AvatarDoGrupo, ErroDoGrupo, Estado, Eventos, Nucleo};
+use conversa_dados::{AnexosRepositorio, AvatarDoGrupo, ErroDoGrupo, Estado, Eventos, Nucleo};
 use conversa_modelo::conversa::Contato;
 use conversa_modelo::lista::contato_combina;
 use tokio::sync::{broadcast, watch};
 
 use crate::mensagens;
 use crate::telas::login::nome_do_servidor;
+
+/// O avatar que o "Criar" leva: a imagem sobe primeiro (vira o id do anexo), o emoji vai como é.
+enum AvatarPedido {
+    Imagem(Arc<[u8]>),
+    Emoji(String),
+    Nenhum,
+}
 
 /// Um contato da lista, como a linha mostra.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,6 +63,8 @@ pub enum AvisoDoGrupo {
     /// O grupo foi criado, mas nem todos entraram (S8): os nomes de quem ficou de fora (sem mim)
     /// e o texto do erro.
     Incompleto { de_fora: Vec<String>, erro: String },
+    /// A imagem escolhida não serve (não se lê): o texto, para a pessoa (2.23).
+    Imagem(String),
 }
 
 /// O que a tela mostra.
@@ -67,6 +80,10 @@ pub struct EstadoDoGrupo {
     pub nome_do_avatar: String,
     /// O emoji escolhido, no lugar da inicial.
     pub emoji: Option<String>,
+    /// A prévia da imagem escolhida (o JPEG de 256 px que vai ao criar; 2.23).
+    pub foto: Option<Arc<[u8]>>,
+    /// A imagem escolhida está sendo lida e recortada.
+    pub preparando_imagem: bool,
     /// O seletor de emoji aberto.
     pub escolhendo_emoji: bool,
 }
@@ -92,6 +109,10 @@ pub struct Formulario {
     /// O emoji escolhido (2.23).
     pub emoji: Option<String>,
     pub escolhendo_emoji: bool,
+    /// A imagem escolhida, já no quadrado de 256 px em JPEG (2.23): sobe só ao criar, como no web.
+    /// Um tira o outro com o emoji.
+    pub imagem: Option<Arc<[u8]>>,
+    pub preparando_imagem: bool,
 }
 
 /// O grupo criado sem todos: o "Tentar de novo" põe os que faltam nele.
@@ -137,6 +158,8 @@ pub fn montar_estado(contatos: &[Contato], formulario: &Formulario) -> EstadoDoG
             nome => nome.to_owned(),
         },
         emoji: formulario.emoji.clone(),
+        foto: formulario.imagem.clone(),
+        preparando_imagem: formulario.preparando_imagem,
         escolhendo_emoji: formulario.escolhendo_emoji,
     }
 }
@@ -235,15 +258,52 @@ impl CriarGrupoViewModel {
                 return;
             }
             f.emoji = Some(emoji);
+            f.imagem = None;
             f.escolhendo_emoji = false;
         });
     }
 
-    /// "Remover": volta a inicial do nome.
+    /// A imagem escolhida no computador (2.23, FC-217; W `CreateGroupModal.vue`): recortada no
+    /// quadrado do meio, com 256×256 em JPEG, vira a prévia no avatar (no lugar do emoji) e só sobe
+    /// ao criar. A que não se lê mostra o aviso, e o avatar fica como estava.
+    pub fn escolher_imagem(&self, caminho: PathBuf) {
+        let mut vai = false;
+        self.formulario.alterar(|f| {
+            if !f.criando && !f.preparando_imagem {
+                f.preparando_imagem = true;
+                f.escolhendo_emoji = false;
+                vai = true;
+            }
+        });
+        if !vai {
+            return;
+        }
+        let formulario = Arc::clone(&self.formulario);
+        let servidor = nome_do_servidor(&self.nucleo);
+        self.nucleo.rt().spawn(async move {
+            let preparada = AnexosRepositorio::preparar_a_imagem_do_grupo(&caminho).await;
+            formulario.alterar(|f| {
+                f.preparando_imagem = false;
+                match preparada {
+                    Ok(jpeg) => {
+                        f.imagem = Some(jpeg);
+                        f.emoji = None;
+                        if matches!(f.aviso, Some(AvisoDoGrupo::Imagem(_))) {
+                            f.aviso = None;
+                        }
+                    }
+                    Err(erro) => f.aviso = Some(AvisoDoGrupo::Imagem(mensagens::erro_do_anexo(&erro, &servidor))),
+                }
+            });
+        });
+    }
+
+    /// "Remover": volta a inicial do nome (sem o emoji e sem a imagem).
     pub fn remover_avatar(&self) {
         self.formulario.alterar(|f| {
             if !f.criando {
                 f.emoji = None;
+                f.imagem = None;
             }
         });
     }
@@ -261,9 +321,17 @@ impl CriarGrupoViewModel {
                 f.aviso = Some(aviso);
                 return;
             }
+            // A imagem ainda sendo recortada: espera ela (o "Criar" volta a valer).
+            if f.preparando_imagem {
+                return;
+            }
             f.criando = true;
             f.escolhendo_emoji = false;
-            let avatar = f.emoji.clone().map(AvatarDoGrupo::Emoji);
+            let avatar = match (&f.imagem, &f.emoji) {
+                (Some(jpeg), _) => AvatarPedido::Imagem(Arc::clone(jpeg)),
+                (None, Some(emoji)) => AvatarPedido::Emoji(emoji.clone()),
+                (None, None) => AvatarPedido::Nenhum,
+            };
             pedido = Some((f.nome.clone(), f.selecionados.clone(), f.incompleto.clone(), avatar));
         });
         let Some((nome, selecionados, incompleto, avatar)) = pedido else {
@@ -273,6 +341,25 @@ impl CriarGrupoViewModel {
         let formulario = Arc::clone(&self.formulario);
         let eventos = Arc::clone(&self.eventos);
         self.nucleo.rt().spawn(async move {
+            let servidor = nome_do_servidor(&nucleo);
+            // A imagem sobe antes do grupo (W `CreateGroupModal.vue`); sem ela, nada é criado. O
+            // mesmo JPEG no "Tentar de novo" não sobe outra vez (o servidor já o tem).
+            let avatar = match avatar {
+                AvatarPedido::Imagem(jpeg) => match nucleo.anexos().enviar_a_imagem_preparada(jpeg).await {
+                    Ok(enviado) => Some(AvatarDoGrupo::Imagem(enviado.id)),
+                    Err(erro) => {
+                        tracing::info!(erro = %erro.para_registro(), "a imagem do grupo novo não subiu");
+                        let texto = mensagens::erro_do_anexo(&erro, &servidor);
+                        formulario.alterar(|f| {
+                            f.criando = false;
+                            f.aviso = Some(AvisoDoGrupo::Imagem(texto));
+                        });
+                        return;
+                    }
+                },
+                AvatarPedido::Emoji(emoji) => Some(AvatarDoGrupo::Emoji(emoji)),
+                AvatarPedido::Nenhum => None,
+            };
             let conversas = nucleo.conversas();
             let resultado = match incompleto {
                 Some(grupo) => {
@@ -282,7 +369,6 @@ impl CriarGrupoViewModel {
                 }
                 None => conversas.criar_grupo(&nome, &selecionados, avatar.as_ref()).await,
             };
-            let servidor = nome_do_servidor(&nucleo);
             match resultado {
                 Ok(id) => {
                     formulario.alterar(|f| {

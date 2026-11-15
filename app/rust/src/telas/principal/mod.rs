@@ -11,6 +11,7 @@
 
 pub mod ligacao;
 
+use conversa_dados::Nucleo;
 use time::{OffsetDateTime, UtcOffset};
 
 /// Uma seção da janela principal, com o id do web (`secaoAtiva` do `App.vue`), na ordem da
@@ -93,6 +94,14 @@ pub fn dica_da_bandeja(nao_lidas: i64) -> DicaDaBandeja {
         1 => DicaDaBandeja::UmaNaoLida,
         _ => DicaDaBandeja::NaoLidas(nao_lidas),
     }
+}
+
+/// Há arquivo subindo (4.2, FC-400; W `App.vue`, o `beforeunload` com o `temUploadAtivo`): o de
+/// uma mensagem na fila, do começo do primeiro arquivo ao `PUT /mensagem` (esperando a rede
+/// também), ou a imagem de um grupo. Fechar o app agora para o envio no meio, e o arquivo que não
+/// terminou fica pendente no servidor, sem outra URL de envio (S51).
+pub fn enviando_arquivos(nucleo: &Nucleo) -> bool {
+    nucleo.anexos().envios_ativos() > 0 || nucleo.envio().is_some_and(|e| !e.progresso().borrow().is_empty())
 }
 
 /// A hora de `momento` no `fuso` local, como "14:05" (o aviso do vencimento da sessão, 2.4). O
