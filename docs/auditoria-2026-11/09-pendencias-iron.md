@@ -52,7 +52,7 @@
 | IR-18 | **Eventos do sistema:** suspender/retomar, bloquear/desbloquear a sessão, segundos sem uso, rede caiu/voltou, "não perturbe"/apresentação | **P0** | `iron-core` (serviço), `iron-platform-winit` | 2 (presença), 5 | `on_message` do `hwnd` no app (só Windows) |
 | IR-19 | Toast: resposta digitada ("Responder"), clique com o app fechado (ativador COM), cenário de chamada; 🆕 (5.2) o toast em silêncio (o `priority: low` não chega ao Windows) | P1 | `iron-platform-winit` (`notify.rs`) | 5 | ações sem texto; janela própria para a chamada; o silêncio não tem contorno |
 | IR-20 | Piscar na barra de tarefas (`FlashWindowEx`) | P1 | `iron-core` (`WindowCommand`), `iron-platform-winit` | 5 | `FlashWindowEx` pelo `hwnd` no app; 🆕 em uso desde a 5.6 (`conversa-sistema` `piscar.rs`; registro `2026-11-15-22`) |
-| IR-21 | Iniciar com o sistema ligado/desligado em execução | P1 | `iron`, `iron-platform-winit` | 5 | `HKCU\…\Run` pelo app |
+| IR-21 | Iniciar com o sistema ligado/desligado em execução | P1 | `iron`, `iron-platform-winit` | 5 | `HKCU\…\Run` pelo app; 🆕 em uso desde a 5.7 (`conversa-sistema` `iniciar_com_o_windows.rs`; registro `2026-11-15-28`) |
 | IR-22 | Comandos de janela (esconder, mostrar, por cima, piscar) com nome no registro (método `invoke`) | P2 | `iron-controls-base` (`Form`) | — | `ui.window_command` em Rust |
 | IR-23 | Distribuição: manifesto do Windows (PerMonitorV2, Windows 10/11), AppUserModelID no processo e no atalho, assinatura Authenticode no `publish`, atualização automática | P1 (manifesto, AUMID) · P2 (assinatura, atualização) | `iron-build`, `iron-tools` | 9 | manifesto pelo `build.rs` do app |
 | IR-24 | `WebView`: conceder microfone/câmera/tela (`PermissionRequested`), script antes da carga, pasta de dados | P3 (só se o ADR 0004 cair na reserva) | `iron-platform-winit` (`native.rs`), `iron-webview` | 6 | — |
@@ -197,6 +197,7 @@
 
 ### IR-21 · P1 · Iniciar com o sistema
 - `Application::autostart()`/`set_autostart(bool, args)` (Windows: `HKCU\…\Run`; Linux: `~/.config/autostart`; macOS: *login item*).
+- 🆕 **Contorno no app (5.7, 2026-11-15, registro `2026-11-15-28`):** o `conversa-sistema` (`iniciar_com_o_windows.rs`) grava e apaga o valor `Conversa` em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (`"<exe>" --minimizado`, o caminho entre aspas) pelas `ChavesDoUsuario` (`chaves_do_usuario.rs`: `RegGetValueW`, `RegSetKeyValueW`, `RegDeleteKeyValueW`; nos testes, um falso), e diz se está ligado e se com este executável. O `--minimizado` abre o app com a janela escondida pelo `Ui::set_start_hidden` do Aylis (que já existe). Quem liga e desliga é a tela das Configurações (FC-804, Etapa 8). **Pronto quando** o Aylis tiver o `set_autostart`: o app troca o `conversa-sistema` por ele, com os mesmos testes.
 
 ### IR-22 · P2 · Comandos de janela no registro
 - `invoke(form, "hide" | "show" | "set_topmost" | "flash")`, como pede a diretriz "a tela é o frontend".

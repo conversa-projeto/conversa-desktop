@@ -1,0 +1,34 @@
+//! O começo do app pelos argumentos da linha de comando (`conversa_sistema::argumentos`), os do
+//! próprio processo (o `main`) e os que outra instância repassa (o [`super::ligacao::abrir_de_novo`],
+//! pela instância única da 1.17):
+//! - o `--minimizado` do iniciar com o Windows (TODO 5.7, FC-615, DSK-08): a janela principal nasce
+//!   escondida, só na bandeja, como a escondida pelo X (2.19); o clique no ícone e o "Abrir
+//!   Conversa" a trazem. Repassado por outra instância, a janela fica onde está.
+
+use aylis::prelude::*;
+use conversa_sistema::argumentos::ArgumentosDoApp;
+
+use crate::generated::FrmPrincipal;
+
+/// Os argumentos do começo (o `main`, antes do `run`): com o `--minimizado`, a janela principal
+/// nasce escondida (o `set_start_hidden` do Aylis: o form abre, sem janela à mostra), e a minha
+/// presença e a recarga da lista vão como as da janela escondida na bandeja (2.16, 2.7).
+pub fn usar_os_argumentos(ui: &mut Ui, argumentos: &ArgumentosDoApp) {
+    if !argumentos.minimizado {
+        return;
+    }
+    let Some(principal) = FrmPrincipal::components(ui).map(|c| c.form.id) else {
+        return;
+    };
+    ui.set_start_hidden(principal, true);
+    if let Some(nucleo) = crate::telas::nucleo(ui) {
+        nucleo.definir_janela_visivel(false);
+    }
+    tracing::info!("o app abre na bandeja, sem janela (o iniciar com o Windows)");
+}
+
+/// Se o pedido de outra instância traz a janela para a frente: sim, menos com o `--minimizado` (o
+/// iniciar com o Windows de novo, com o app já aberto: ele continua onde está).
+pub fn trazer_a_janela(argumentos: &ArgumentosDoApp) -> bool {
+    !argumentos.minimizado
+}

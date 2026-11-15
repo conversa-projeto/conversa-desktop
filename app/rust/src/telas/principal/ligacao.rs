@@ -414,10 +414,15 @@ fn mostrar_as_nao_lidas(ui: &mut Ui, nao_lidas: i64) {
 }
 
 /// Outra instância do Conversa foi aberta nesta sessão do Windows e repassou os `argumentos`
-/// (`conversa_sistema::instancia`): a janela desta vem para a frente. Os argumentos (o
-/// `conversa://` da Etapa 5, validado lá) ainda não têm uso; no registro, só quantos são.
+/// (`conversa_sistema::instancia`): a janela desta vem para a frente, menos com o `--minimizado`
+/// (5.7, o [`super::inicio`]). No registro, só quantos são (vêm de fora).
 pub fn abrir_de_novo(ui: &mut Ui, argumentos: Vec<String>) {
     tracing::info!(argumentos = argumentos.len(), "outra instância pediu a janela");
+    let pedido = conversa_sistema::argumentos::ArgumentosDoApp::ler(&argumentos);
+    if !super::inicio::trazer_a_janela(&pedido) {
+        tracing::info!("o pedido é do iniciar com o Windows: a janela fica onde está");
+        return;
+    }
     let Some(principal) = FrmPrincipal::get(ui).map(|f| f.form.id) else {
         return;
     };

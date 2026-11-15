@@ -56,10 +56,7 @@ fn comecar(registro: Option<Registro>) -> ExitCode {
 /// Já há um Conversa aberto nesta sessão do Windows: os argumentos vão para ele, que vem para a
 /// frente, e esta instância sai sem montar o núcleo (nenhum socket, nenhuma janela).
 fn repassar(outra: &OutraInstancia) -> ExitCode {
-    let argumentos: Vec<String> = std::env::args_os()
-        .skip(1)
-        .map(|a| a.to_string_lossy().into_owned())
-        .collect();
+    let argumentos = argumentos_do_processo();
     match outra.repassar(&argumentos) {
         Ok(()) => {
             tracing::info!(
@@ -73,6 +70,14 @@ fn repassar(outra: &OutraInstancia) -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// Os argumentos deste processo, sem o nome do executável (vêm de fora: validados por quem usa).
+fn argumentos_do_processo() -> Vec<String> {
+    std::env::args_os()
+        .skip(1)
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect()
 }
 
 /// A primeira instância: a janela de mensagens dela (`instancia`) é atendida pelo laço do Aylis,
@@ -137,6 +142,10 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
             conversa_sistema::piscar::do_sistema(),
             aylis::platform::win::hwnd,
         );
+        // Os argumentos do começo: o `--minimizado` do iniciar com o Windows (5.7) abre só na
+        // bandeja, sem janela.
+        let argumentos = conversa_sistema::argumentos::ArgumentosDoApp::ler(&argumentos_do_processo());
+        conversa::telas::principal::inicio::usar_os_argumentos(&mut app.ui, &argumentos);
         if let Some(instancia) = instancia {
             let poster = app.ui.poster();
             instancia.ao_receber(move |argumentos| {

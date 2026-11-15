@@ -8,10 +8,13 @@
 //! (doc 03 §7.13). As medidas da lista são as do web (`ChatSidebar.vue`, `md:max-w-[290px]`).
 //!
 //! O que mexe nos componentes do form está no [`ligacao`]; o piscar do botão na barra de
-//! tarefas, no [`barra_de_tarefas`] (5.6).
+//! tarefas, no [`barra_de_tarefas`] (5.6); os argumentos do começo (o `--minimizado`, 5.7), no
+//! [`inicio`].
 
 pub mod barra_de_tarefas;
 pub mod ligacao;
+
+pub mod inicio;
 
 use conversa_dados::Nucleo;
 use time::{OffsetDateTime, UtcOffset};

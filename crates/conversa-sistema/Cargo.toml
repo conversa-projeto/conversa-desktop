@@ -37,6 +37,9 @@ windows = { workspace = true, features = [
     # o contorno da IR-04).
     "Win32_System_Memory",
     "Win32_System_Power",
+    # As chaves do usuário (`RegGetValueW`, `RegSetKeyValueW`, `RegDeleteKeyValueW`): o iniciar
+    # com o Windows (TODO 5.7; o contorno da IR-21) e o protocolo `conversa://` (5.8; o da IR-17).
+    "Win32_System_Registry",
     "Win32_System_RemoteDesktop",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
