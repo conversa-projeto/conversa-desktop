@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 7.2; FC-500; ENV-20; GER-05; IR-72 e IR-73 (novas); IR-13, IR-36, IR-45 e IR-47 (contornos já conhecidos)
 - **Branch:** `lote/2026-11-15-r5-c` (da `iron`, `a285a1e`; rodada 5, lote C)
-- **Commits:** (preencher)
+- **Commits:** `0d56c63` (o menu, o registro e o índice); as marcas no `TODO.md` no commit seguinte
 
 ## Contexto
 O web abre o menu da mensagem pelo clique direito na bolha e pelo botão de ações (a seta) que aparece com o mouse sobre ela (`MessageBubble.vue`, `components/MensagemAcoes.vue`). O menu tem as reações rápidas (👍 ❤️ 😂 😮 😢 👏 🔥) com o "Mais emojis", e as ações da mensagem. O Ctrl + clique direito abre só a barra das reações, centrada no clique (`abrirReacoesRapidas`). O Kotlin tem o mesmo menu em `feature/chat` `AcoesMensagem.kt`, com o `podeAbrirMenu` e o teste dele.
