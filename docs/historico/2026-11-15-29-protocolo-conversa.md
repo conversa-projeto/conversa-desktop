@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 5.8 (e a nota na 5.1); FC-617; CON-12; DSK-28; IR-17 (o contorno); IR-16 (a instância única da 1.17); FC-958 (os argumentos validados, Q.2)
 - **Branch:** `lote/2026-11-15-r4-b`
-- **Commits:** (preencher)
+- **Commits:** `5c3716b` (o código, o registro, o índice e o doc 09); o seguinte marca o `TODO.md` e preenche este campo
 
 ## Contexto
 O DSK-28 pede o link `conversa://conversa/<id>?mensagem=<id>` abrindo a conversa no desktop, com o app aberto ou fechado (o CON-12 do web é o `abrirConversaPorId` do `App.vue`, que o clique na notificação e as Atividades usam). O Aylis não registra o protocolo (a IR-17); o contorno do doc 09 §2 é a chave em `HKCU\Software\Classes` pelo app. A instância única da 1.17 já repassava os argumentos da segunda instância à primeira (o `WM_COPYDATA`, IR-16), e a 5.7 passou a lê-los (`ArgumentosDoApp`).
