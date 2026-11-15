@@ -7,7 +7,7 @@
   - Q.4: a primeira linha (criar o `docs/testes/desktop.md`) e a da "instalação limpa" (⛔ FC-909); Q.5: a primeira linha (a conferência no código);
   - FC-957, FC-959; doc 07 §8 (critérios 4, 5 e 7); IR-68 (nova).
 - **Branch:** `lote/2026-11-15-r5-a` (lote A da rodada 5; o quarto agente junta na `iron`)
-- **Commits:** (no seguinte)
+- **Commits:** `8952ebc` (o código, os testes, a matriz, o doc 09, este registro e a linha no índice); as marcas no `TODO.md` e este campo no seguinte
 
 ## Contexto
 O fecho da Etapa 5 começa as duas matrizes da seção "Qualidade": a dos testes manuais do desktop (Q.4, FC-957), que tem de estar preenchida antes do corte (7.6), e a do consumo com o app parado (Q.5, FC-959): o app fica o dia todo na bandeja, e nada pode rodar com a janela escondida, fora o *polling* da regra D14 e o `tmrNaoPerturbe` com o modo ligado. O pedido: criar a matriz com as colunas vazias (o preenchimento é 👤), conferir no código, um por um, os temporizadores e as animações com a janela escondida, corrigir o que roda à toa, com teste, e deixar a medida de 8 h 👤.

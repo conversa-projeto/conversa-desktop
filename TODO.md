@@ -980,7 +980,7 @@
 
 ### 5.11 Fecho da Etapa 5
 - [x] Fazer os **Testes** pendentes: 2.11 (arquivada sem toast nem som, 👤), 3.13 (clique no toast abre a conversa), a notificação local do *polling* da regra D14 (2.17) e o da 2.4 (depois do "Sair da conta", nenhum toast chega e os abertos somem) ✔ ffa7d41: 3 novos sem janela em `app/rust/tests/toasts.rs`, com o toast falso, a `SaidaFalsa` e o relógio controlado (a arquivada, o *polling* da D14 com o "não perturbe", o "Sair da conta"); o da 3.13 já existia; 12 de 12 provocações pegas; os 👤 da 2.11, da 3.13 e da 2.17 seguem nas linhas de origem
-- [ ] Começar as matrizes manuais do desktop (FC-957, Q.4) e do consumo parado (FC-959, Q.5)
+- [x] Começar as matrizes manuais do desktop (FC-957, Q.4) e do consumo parado (FC-959, Q.5) ✔ 8952ebc: o `docs/testes/desktop.md` com as 15 linhas da Q.4 (as colunas de data, quem e resultado vazias; o preenchimento é 👤) e a conferência da Q.5 no código, um por um (registro `2026-11-15-38`); a medida de 8 h segue 👤 na Q.5
 - [ ] Segurança (FC-958, Q.2): argumentos do `conversa://` validados (5.8); nenhum conteúdo de mensagem no registro dos toasts; registrar no histórico
 - [ ] Acessibilidade (FC-951, Q.3): 👤 o contador da barra de tarefas e os toasts lidos pelo Narrador (alguém ouve)
 - [ ] Doc 05: marcar o que a etapa entrega, com evidência
@@ -1635,14 +1635,14 @@
 - [ ] **Teste:** 👤 login → conversa → mensagem → atender chamada só pelo teclado e lido pelo Narrador (critério 8 do doc 07 §8), antes do corte (7.6); conferência completa com a IR-26 na 8.27
 
 ### Q.4 Matriz de testes manuais do desktop (FC-957)
-- [ ] Criar `docs/testes/desktop.md`: Windows 10 e 11; 100/125/150/200%; vários monitores; suspender e bloquear (regra D14 com o celular); servidor fora; troca de rede; instalação limpa; Explorer reiniciado; duas instâncias
-- [ ] ⚠️ 👤 Preencher com data e resultado, com o responsável (Windows 10, escalas, monitores, suspender, bloquear e o celular dependem dele), a partir da Etapa 5
-- [ ] Linha "instalação limpa" ⛔ o instalador é o FC-909 (Etapa 9), mas a matriz deve estar preenchida antes do corte (7.6): até lá, registrar como pendente
+- [x] Criar `docs/testes/desktop.md`: Windows 10 e 11; 100/125/150/200%; vários monitores; suspender e bloquear (regra D14 com o celular); servidor fora; troca de rede; instalação limpa; Explorer reiniciado; duas instâncias ✔ 8952ebc — 15 linhas (as quatro escalas e o "parado há 10 min" separados), cada uma com o critério do doc 07 §8, a linha do TODO e o teste automático que já cobre a lógica; as colunas de data, quem e resultado vazias (registro `2026-11-15-38`)
+- [ ] ⚠️ 👤 Preencher com data e resultado, com o responsável (Windows 10, escalas, monitores, suspender, bloquear e o celular dependem dele), a partir da Etapa 5 — a matriz está pronta para isso (8952ebc), com o "Como preencher" no fim dela
+- [ ] Linha "instalação limpa" ⛔ o instalador é o FC-909 (Etapa 9), mas a matriz deve estar preenchida antes do corte (7.6): até lá, registrar como pendente — registrada como pendente na linha 13 da matriz (8952ebc); fica `[ ]` até o instalador
 - [ ] **Teste:** matriz preenchida antes do corte (critérios 4, 5 e 7 do doc 07 §8)
 
 ### Q.5 Consumo com o app parado (FC-959)
-- [ ] Conferir, a partir da Etapa 5: nada de temporizador rodando com a janela escondida (diretriz "parado não gasta" do Iron), animações e figurinhas paradas fora da tela, *polling* só o da regra D14
-- [ ] Medir 8 h na bandeja com amostras de `Get-Process` (CPU e memória) registradas — combinar o horário com o responsável (o computador fica 8 h ligado com o app)
+- [x] Conferir, a partir da Etapa 5: nada de temporizador rodando com a janela escondida (diretriz "parado não gasta" do Iron), animações e figurinhas paradas fora da tela, *polling* só o da regra D14 ✔ 8952ebc — a tabela no registro `2026-11-15-38`: escondida, a gravação pausa e o aviso de gravando para, o `tmrPdf` e o `tmrVideo` param (o vídeo pausa), a câmera ao vivo fecha e o relógio da recarga espera a volta (`telas/janela_escondida.rs`; 6 testes, 15 de 15 provocações); ficam o `tmrNaoPerturbe` com o modo ligado, o *polling* da D14 e o `tmrAudio` com o áudio que a pessoa mandou tocar; o resto é passageiro (o digitando, as rodas de carregando) ou justificado (o vencimento do token, o *ping* dentro da D14); a figurinha ainda é só o marcador (a animada da Etapa 7 entra com a mesma regra); o que o Aylis anima e pinta no form escondido é a IR-68
+- [ ] Medir 8 h na bandeja com amostras de `Get-Process` (CPU e memória) registradas — combinar o horário com o responsável (o computador fica 8 h ligado com o app) — 👤; de preferência com alguém digitando na conversa aberta durante a medida (a IR-68)
 - [ ] **Teste:** 8 h na bandeja com CPU média perto de 0% e memória estável, registrado no histórico
 
 ---
