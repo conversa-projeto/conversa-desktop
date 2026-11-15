@@ -737,6 +737,7 @@ O protótipo P1 da Etapa 0 levou os tokens da §7.2 para o `colors` do projeto I
   - a posição (o `TrackBar`) nos papéis do tema (`primary`, a `primaria`).
 
   Sem cor nova.
+- **Usados em 2026-11-15 (TODO 4.22):** a mídia que espera o clique (os `lblClique*` do `chat.json`, por cima da foto da bolha): o "Clique para abrir" e o "Clique para carregar" em `texto_secundario` (o `text-surface-500` do web), logo abaixo do ícone do meio, que fica no `icone_discreto` da foto que carrega (a imagem e a câmera de vídeo, o `text-surface-400` do web). O fundo é o da foto (o da bolha). O web pinta o vídeo bloqueado de preto (`bg-black/80`); aqui ele fica como a imagem, no fundo da bolha. Sem cor nova.
 - **Tema base:** `Windows 11 Light`, escolhido no P1 (revisável). As cores que a paleta não cobre (hover dos botões, foco, rolagem…) vêm dele. O escuro (§7.5) fica para a Etapa 2.
 - **Conferido:** o teste sem janela `app/rust/tests/janela_principal.rs` confere as cores do tema contra esta tabela, e a captura da janela (`IRON_SNAPSHOT`) deu `#F5F5F5` em todas as amostras.
 

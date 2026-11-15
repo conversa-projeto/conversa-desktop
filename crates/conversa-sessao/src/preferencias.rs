@@ -42,6 +42,12 @@ pub struct Preferencias {
     /// A barra de navegação da esquerda oculta (GER-10, TODO 2.30): uma aba no pé da borda a traz
     /// de volta. Como o `conversa.menuOculto` do web, vale para todas as contas.
     pub menu_oculto: bool,
+    /// Baixar as imagens e os vídeos recebidos só ao clicar (MSG-18, TODO 4.22; a "conexão lenta"
+    /// do web, aqui uma escolha da pessoa): a bolha mostra "Clique para abrir" ou "Clique para
+    /// carregar" até o clique. Desligada até a pessoa ligar (a escolha fica nas Configurações,
+    /// Etapa 8); vale para todas as contas.
+    #[serde(default)]
+    pub midia_so_ao_clicar: bool,
     #[serde(flatten)]
     pub outras: Map<String, Value>,
 }
@@ -59,6 +65,7 @@ impl Default for Preferencias {
             fechar_para_a_bandeja: true,
             aviso_da_bandeja_visto: false,
             menu_oculto: false,
+            midia_so_ao_clicar: false,
             outras: Map::new(),
         }
     }

@@ -675,6 +675,19 @@
                                         "hit_test": false
                                       }
                                     ]
+                                  },
+                                  {
+                                    "class": "Label",
+                                    "name": "lblCliqueFotoOutro",
+                                    "text": "Clique para abrir",
+                                    "align": "contents",
+                                    "margins": [8, 64, 8, 0],
+                                    "h_align": "center",
+                                    "v_align": "center",
+                                    "font_size": 11,
+                                    "text_color": "texto_secundario",
+                                    "visible": false,
+                                    "hit_test": false
                                   }
                                 ]
                               },
@@ -1071,6 +1084,19 @@
                             ]
                           }
                         ]
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblCliqueImagemOutro",
+                        "text": "Clique para abrir",
+                        "align": "contents",
+                        "margins": [8, 64, 8, 0],
+                        "h_align": "center",
+                        "v_align": "center",
+                        "font_size": 11,
+                        "text_color": "texto_secundario",
+                        "visible": false,
+                        "hit_test": false
                       }
                     ]
                   },
@@ -1769,6 +1795,19 @@
                                             "hit_test": false
                                           }
                                         ]
+                                      },
+                                      {
+                                        "class": "Label",
+                                        "name": "lblCliqueFotoPropria",
+                                        "text": "Clique para abrir",
+                                        "align": "contents",
+                                        "margins": [8, 64, 8, 0],
+                                        "h_align": "center",
+                                        "v_align": "center",
+                                        "font_size": 11,
+                                        "text_color": "texto_secundario",
+                                        "visible": false,
+                                        "hit_test": false
                                       }
                                     ]
                                   },
@@ -2165,6 +2204,19 @@
                                 ]
                               }
                             ]
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblCliqueImagemPropria",
+                            "text": "Clique para abrir",
+                            "align": "contents",
+                            "margins": [8, 64, 8, 0],
+                            "h_align": "center",
+                            "v_align": "center",
+                            "font_size": 11,
+                            "text_color": "texto_secundario",
+                            "visible": false,
+                            "hit_test": false
                           }
                         ]
                       },
