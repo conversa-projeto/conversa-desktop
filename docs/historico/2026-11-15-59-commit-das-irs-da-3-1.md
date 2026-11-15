@@ -4,7 +4,7 @@
 - **Tipo:** código (no Aylis) e documentação
 - **Itens:** `TODO.md` 3.1 (IR-01, IR-03, IR-02, IR-06 e a linha dos contornos); IR-01, IR-02, IR-03, IR-06 (doc 09)
 - **Branch:** `iron` (este repositório); `aylis-conversa` (a worktree do Aylis)
-- **Commits:** `f71de57` na `aylis-conversa`; o deste registro, neste repositório, no campo abaixo depois do commit
+- **Commits:** `f71de57` na `aylis-conversa`; `ae71775` neste repositório (o registro, o `TODO.md` e o doc 09)
 
 ## Contexto
 As quatro pendências da Etapa 3.1 foram feitas na `aylis-conversa` em 2026-11-13 (registros `2026-11-13-16` a `-19`), com a bateria do Aylis rodada com as quatro juntas (`-19`). O commit lá esperava a autorização do responsável (`CLAUDE.md`, "Aylis"). Enquanto isso, o app usava as quatro pela junção `app/.aylis/sdk`, sem contorno. Em 2026-11-15 o responsável autorizou: "Pode fazer os commit".
