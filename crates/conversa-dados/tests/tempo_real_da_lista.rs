@@ -347,3 +347,42 @@ async fn a_recarga_periodica_so_sai_com_sessao_e_a_janela_visivel() {
     nucleo.definir_janela_visivel(true);
     servidor.esperar_pedidos_da_lista(escondida + 2).await;
 }
+
+/// Escondida, o relógio da recarga nem anda (TODO Q.5, FC-959): a volta da janela não traz a
+/// recarga que o relógio teria dado no meio, e a próxima periódica sai um período inteiro depois da
+/// volta. Antes, o relógio seguia tiquetaqueando escondido (só não pedia), e a primeira recarga
+/// depois da volta saía no tique seguinte do relógio velho.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn escondida_o_relogio_da_recarga_para_e_a_volta_comeca_um_periodo_novo() {
+    const PERIODO: Duration = Duration::from_secs(1);
+    let servidor = Servidor::subir(DUAS).await;
+    let nucleo = montar(
+        &servidor,
+        Opcoes {
+            recarga: ConfigDaRecarga {
+                a_cada: PERIODO,
+                foco_minimo: Duration::from_secs(10),
+            },
+            ..Opcoes::default()
+        },
+    );
+    nucleo.sessao().salvar(sessao("tok-a")).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+
+    // Logo depois de uma recarga periódica, a janela vai para a bandeja por um período e meio.
+    let antes = servidor.pedidos_da_lista();
+    servidor.esperar_pedidos_da_lista(antes + 1).await;
+    nucleo.definir_janela_visivel(false);
+    tokio::time::sleep(PERIODO + PERIODO / 2).await;
+    assert_eq!(servidor.pedidos_da_lista(), antes + 1, "escondida, nada");
+
+    // A volta: o relógio velho daria a recarga meio período depois; o novo, um período inteiro.
+    nucleo.definir_janela_visivel(true);
+    tokio::time::sleep(PERIODO * 3 / 4).await;
+    assert_eq!(
+        servidor.pedidos_da_lista(),
+        antes + 1,
+        "o relógio recomeça na volta: nada antes de um período"
+    );
+    servidor.esperar_pedidos_da_lista(antes + 2).await;
+}

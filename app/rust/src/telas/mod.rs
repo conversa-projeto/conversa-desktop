@@ -30,6 +30,7 @@ pub mod criar_grupo;
 pub mod dados_do_grupo;
 mod estado;
 pub mod exemplo;
+pub mod janela_escondida;
 pub mod login;
 pub mod pasta_aberta;
 pub mod pastas;

@@ -362,6 +362,7 @@ pub fn trazer_para_frente(ui: &mut Ui, principal: ComponentId) {
     if let Some(nucleo) = crate::telas::nucleo(ui) {
         nucleo.definir_janela_visivel(true);
     }
+    crate::telas::janela_escondida::definir(ui, true);
 }
 
 /// O X (ou o Alt+F4) escondeu a janela na bandeja (2.19, DSK-04): a janela some, e o app, a
@@ -371,6 +372,7 @@ pub fn trazer_para_frente(ui: &mut Ui, principal: ComponentId) {
 pub fn esconder_na_bandeja(ui: &mut Ui, principal: ComponentId, nucleo: &Nucleo) {
     ui.window_command(principal, WindowCommand::Hide);
     nucleo.definir_janela_visivel(false);
+    crate::telas::janela_escondida::definir(ui, false);
     tracing::info!("o X escondeu a janela na bandeja");
     if !nucleo.primeira_vez_na_bandeja() {
         return;

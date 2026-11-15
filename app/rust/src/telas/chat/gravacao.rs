@@ -12,6 +12,10 @@
 //!   continuar abre outro; ouvir e enviar juntam os trechos ([`juntar_trechos`]), como o Kotlin.
 //! - **Enquanto a gravação está aberta** (gravando ou pausada), o `POST /conversa/gravando` sai na
 //!   hora e a cada 2,5 s ([`INTERVALO_DO_AVISO_DE_GRAVANDO`], o `setInterval` do web).
+//! - **A janela escondida** (minimizada ou na bandeja; TODO Q.5, FC-959) pausa a gravação, como o
+//!   `ON_STOP` do Kotlin, e para o aviso de gravando e a prévia: na bandeja por horas, nada fica
+//!   aberto nem avisando. A janela que volta retoma o aviso (a barra continua aberta, pausada); o
+//!   microfone só abre de novo pelo "Continuar gravação" ([`ControleGravacao::janela_escondida`]).
 //! - **O envio:** a gravação vai sozinha numa mensagem, como conteúdo tipo 5 (`audio-<ms>.wav`:
 //!   [`nome_da_gravacao`]), com a duração e a onda medidas no `PUT /anexo` (4.19). Os trechos se
 //!   juntam fora da tela; o que não junta avisa "Não foi possível salvar o áudio.". A gravação
@@ -383,6 +387,27 @@ impl ControleGravacao {
         self.encerrar(player);
         self.trechos.clear();
         self.limpar_a_pasta();
+    }
+
+    /// A janela escondeu (minimizada ou na bandeja, Q.5): a gravação pausa (o microfone fecha), a
+    /// prévia para e o aviso de gravando também. Parada, nada muda.
+    pub fn janela_escondida(&mut self, player: &PlayerAudio) {
+        if !self.aberta() {
+            return;
+        }
+        self.pausar();
+        self.parar_a_previa(player);
+        if let Some(aviso) = self.aviso.take() {
+            aviso.abort();
+        }
+    }
+
+    /// A janela voltou: com a gravação aberta (pausada), o aviso de gravando volta. O microfone
+    /// continua fechado até o "Continuar gravação".
+    pub fn janela_voltou(&mut self) {
+        if self.aberta() && self.aviso.is_none() {
+            self.comecar_o_aviso();
+        }
     }
 
     /// O tique da barra: o nível do microfone, gravando.

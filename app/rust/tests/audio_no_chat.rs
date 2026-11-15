@@ -984,6 +984,66 @@ fn o_audio_do_servidor_com_um_caminho_local_nao_abre_arquivo_do_computador() {
     assert_eq!(cenario.servidor.baixados(), 0, "nem o pedido do download");
 }
 
+/// O id ≤ 0 é a marca da minha ainda saindo, e só com ele o `local:` vira o arquivo do computador
+/// (o player, a imagem e o arquivo; as sobras da rodada 4, registro `2026-11-15-39`). A mensagem do
+/// servidor com esse id, com um áudio, uma imagem ou um arquivo apontando para arquivos que existem
+/// no computador, não entra no chat: o mapeamento do núcleo a recusa. Nada abre, nada toca, nada
+/// baixa; a do Bruno com o id do servidor continua.
+#[test]
+fn a_mensagem_do_servidor_com_o_id_negativo_nao_entra_e_o_local_dela_nao_abre_no_player_na_imagem_nem_no_arquivo() {
+    let fora = tempfile::tempdir().expect("pasta");
+    let local = |nome: &str| {
+        let arquivo = fora.path().join(nome);
+        std::fs::write(&arquivo, AUDIO_1.0).expect("grava");
+        format!("local:{}", arquivo.display())
+    };
+    let (som, foto, documento) = (local("som.webm"), local("praia.bmp"), local("contrato.pdf"));
+    let com_o_id = |id: i64, segundo: i64, conteudos: Vec<serde_json::Value>| {
+        let mut m = mensagem(segundo, BRUNO, false, conteudos);
+        m["id"] = serde_json::json!(id);
+        m
+    };
+    let mensagens = vec![
+        com_o_id(
+            -3,
+            1,
+            vec![conteudo_de_audio(9001, 1, 5, ("", &som), "audio.webm", Some(2.0))],
+        ),
+        com_o_id(
+            -4,
+            2,
+            vec![
+                serde_json::json!({"id": 9002, "ordem": 1, "tipo": 2, "conteudo": foto, "nome": "praia.bmp", "extensao": "bmp"}),
+            ],
+        ),
+        com_o_id(
+            0,
+            3,
+            vec![
+                serde_json::json!({"id": 9003, "ordem": 1, "tipo": 3, "conteudo": documento, "nome": "contrato.pdf", "extensao": "pdf"}),
+            ],
+        ),
+        mensagem(
+            4,
+            BRUNO,
+            false,
+            vec![conteudo_de_audio(9004, 1, 5, AUDIO_2, "audio.webm", Some(2.0))],
+        ),
+    ];
+    let cenario = cenario_com(Some(2.0), mensagens, RespostasDaTranscricao::default());
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 1);
+    sossegar(ui);
+
+    assert_eq!(c.lstMensagens.item_count(ui), 1, "só a do Bruno com o id do servidor");
+    let p = audio(ui, &c, 0, false);
+    assert!(p.botao.visible(ui), "a que entrou é o áudio da mensagem 4");
+    assert!(cenario.falso.abertos().is_empty(), "nenhum arquivo do computador abriu");
+    assert!(cenario.player.estado().chave.is_none(), "nada toca");
+    assert_eq!(cenario.servidor.baixados(), 0, "nada baixa");
+}
+
 #[test]
 fn a_bolha_so_de_audio_nao_leva_o_texto_nem_a_hora_dela() {
     let cenario = cenario(Some(2.94));

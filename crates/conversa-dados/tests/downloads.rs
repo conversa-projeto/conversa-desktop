@@ -9,6 +9,8 @@
 //!   nova é o erro; o 404 do armazenamento não renova;
 //! - o identificador que não é `^[0-9a-f]{64}$` (o `..\..\x`) é recusado sem pedido e sem arquivo;
 //! - o arquivo corrompido no download não entra no cache, nem a conexão que cai;
+//! - o armazenamento que diz mais de 1 GiB no `Content-Length` para nos cabeçalhos, sem ler o corpo
+//!   e sem gravar nada (o corte da 4.5; as sobras da rodada 4, registro `2026-11-15-39`);
 //! - o anexo que o servidor não tem e o app sem a pasta do cache.
 //!
 //! E os da 4.6 (FC-956, DSK-31), com o mesmo servidor:
@@ -68,6 +70,9 @@ struct Armazenamento {
     recusar_o_token: bool,
     /// A API manda os cabeçalhos na hora e a URL só depois disto (o pedido de URL no meio).
     atraso_da_url: Option<Duration>,
+    /// As URLs assinadas apontam para este outro armazenamento (`http://127.0.0.1:<porta>`), e não
+    /// para o servidor falso.
+    externo: Option<String>,
 }
 
 impl Armazenamento {
@@ -86,7 +91,8 @@ impl Armazenamento {
             self.assinadas += 1;
             let url = format!(
                 "{}{OBJETOS}{identificador}?X-Amz-Expires=600&X-Amz-Signature=s{}",
-                self.base, self.assinadas
+                self.externo.as_deref().unwrap_or(&self.base),
+                self.assinadas
             );
             let resposta = RespostaFalsa::json(200, &serde_json::json!({ "url": url }).to_string());
             return Some(match self.atraso_da_url {
@@ -553,6 +559,70 @@ async fn a_conexao_que_cai_no_download_nao_deixa_arquivo() {
         "{erro:?}"
     );
     assert!(arquivos(&m.cache()).is_empty());
+}
+
+/// Um armazenamento que responde ao primeiro pedido com o `Content-Length` dado e um pedaço do
+/// corpo, e segura a conexão até quem baixa largá-la (quem lesse o resto esperaria para sempre). O
+/// servidor falso do `conversa-testes` escreve o `Content-Length` pelo corpo, então este é um TCP
+/// cru, numa thread. Devolve o endereço e o pedido que chegou (os cabeçalhos).
+fn armazenamento_que_mente_o_tamanho(tamanho: u64) -> (String, std::thread::JoinHandle<String>) {
+    use std::io::{Read, Write};
+    let ouvinte = std::net::TcpListener::bind("127.0.0.1:0").expect("a porta");
+    let endereco = format!("http://{}", ouvinte.local_addr().expect("o endereço"));
+    let atendimento = std::thread::spawn(move || {
+        let (mut conexao, _) = ouvinte.accept().expect("o download chega");
+        conexao
+            .set_read_timeout(Some(Duration::from_secs(10)))
+            .expect("o prazo");
+        let mut pedido = Vec::new();
+        let mut pedaco = [0u8; 1024];
+        while !pedido.windows(4).any(|janela| janela == b"\r\n\r\n") {
+            match conexao.read(&mut pedaco) {
+                Ok(0) | Err(_) => break,
+                Ok(lidos) => pedido.extend_from_slice(&pedaco[..lidos]),
+            }
+        }
+        let cabecalho =
+            format!("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {tamanho}\r\n\r\n");
+        let _ = conexao.write_all(cabecalho.as_bytes());
+        let _ = conexao.write_all(&[0u8; 4096]);
+        // Até quem baixa fechar (o `read` volta 0) ou o prazo.
+        while matches!(conexao.read(&mut pedaco), Ok(lidos) if lidos > 0) {}
+        String::from_utf8_lossy(&pedido).into_owned()
+    });
+    (endereco, atendimento)
+}
+
+/// O corte de 1 GiB no download (4.5; o `TAMANHO_MAXIMO_DO_ANEXO`): o armazenamento que diz mais
+/// que isso no `Content-Length` (mentindo o tamanho, ou o arquivo que não é um anexo do Conversa)
+/// para nos cabeçalhos, sem esperar o corpo, sem gravar o temporário e sem nada no cache. A URL
+/// assinada vai sem o token também para ele.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_armazenamento_que_diz_mais_de_1_gib_para_nos_cabecalhos_sem_gravar_nada() {
+    use conversa_modelo::caminho_de_anexo::TAMANHO_MAXIMO_DO_ANEXO;
+    let m = montar().await;
+    let identificador = m.publicar(b"o anexo de verdade, pequeno");
+    let (endereco, atendimento) = armazenamento_que_mente_o_tamanho(TAMANHO_MAXIMO_DO_ANEXO + 1);
+    m.armazenamento().externo = Some(endereco);
+
+    let erro = tokio::time::timeout(Duration::from_secs(5), m.nucleo.downloads().baixar(&identificador))
+        .await
+        .expect("para nos cabeçalhos, sem esperar o corpo");
+
+    assert_eq!(erro, Err(ErroDownload::Corrompido));
+    assert!(arquivos(&m.cache()).is_empty(), "nem o anexo nem o temporário");
+    let pedido = tokio::task::spawn_blocking(move || atendimento.join().expect("o armazenamento"))
+        .await
+        .expect("a thread");
+    assert!(
+        pedido.starts_with(&format!("GET {OBJETOS}{identificador}?")),
+        "{pedido}"
+    );
+    assert!(
+        !pedido.to_ascii_lowercase().contains("authorization"),
+        "o token não vai ao armazenamento"
+    );
+    assert_eq!(m.pedidos_da_url().len(), 1, "nem outra URL: não venceu");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

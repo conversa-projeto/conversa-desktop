@@ -853,7 +853,7 @@ impl EnvioMensagens {
 
     /// Troca a otimista pela real: a do `GET /mensagens` pelo id (sem prévias nem seguintes, só
     /// ela); sem ela, a otimista com o id e a data do servidor. A troca só grava se a conta é a
-    /// mesma de quando o envio saiu.
+    /// mesma de quando o envio saiu. Com o id ≤ 0 na resposta, a otimista só sai.
     async fn trocar_pela_real(
         &self,
         otimista: &MensagemCompleta,
@@ -861,19 +861,35 @@ impl EnvioMensagens {
         criada: MensagemCriadaDto,
         geracao: u64,
     ) {
+        let id_local = otimista.mensagem.id;
+        if criada.id <= 0 {
+            // O id ≤ 0 é a marca da otimista: gravada com ele, a real passaria por uma ainda saindo
+            // (o `local:` abriria o arquivo do computador) e trocaria a otimista de mesmo id. A
+            // mensagem está no servidor: a otimista sai, com a linha da fila (não sai de novo), e a
+            // real vem na próxima leitura da conversa.
+            tracing::warn!(
+                id_local,
+                id = criada.id,
+                "o servidor aceitou a mensagem com o id ≤ 0: a otimista sai, e a real vem com a conversa"
+            );
+            no_banco_da_conta(&self.interno.banco, geracao, "a otimista sem o id real", move |b| {
+                b.descartar_envio(id_local)
+            })
+            .await;
+            return;
+        }
         let conversa_id = otimista.mensagem.conversa_id;
         let do_servidor = match self.interno.api.mensagens(conversa_id, criada.id, 0, 0).await {
             Ok(lista) => lista
                 .into_iter()
                 .find(|m| m.id == criada.id)
-                .map(mensagem_para_entidade),
+                .and_then(mensagem_para_entidade),
             Err(erro) => {
                 tracing::info!(id = criada.id, erro = %erro.para_registro(), "a real não veio: fica a otimista com o id real");
                 None
             }
         };
         let real = do_servidor.unwrap_or_else(|| com_o_id_real(otimista, &pacote.anexos, &criada));
-        let id_local = otimista.mensagem.id;
         if let Gravacao::Falhou = no_banco_da_conta(&self.interno.banco, geracao, "a troca pela real", move |b| {
             b.trocar_pela_real(id_local, &real)
         })
@@ -898,7 +914,7 @@ impl EnvioMensagens {
             Ok(lista) => lista
                 .into_iter()
                 .find(|m| m.id == postagem_id && m.conversa_id == conversa_id)
-                .map(mensagem_para_entidade),
+                .and_then(mensagem_para_entidade),
             Err(erro) => {
                 tracing::info!(postagem_id, erro = %erro.para_registro(), "a postagem não foi relida depois da resposta");
                 None
