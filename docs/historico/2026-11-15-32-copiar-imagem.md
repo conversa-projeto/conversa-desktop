@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.7 ("Copiar imagem (Ctrl+C)", que era ⛔ pela IR-04, e o "Teste:" das teclas do visualizador); FC-404; ANX-04; doc 03 §7.1; IR-04 (a escrita); IR-66 (nova)
 - **Branch:** `lote/2026-11-15-r4-c` (saída da `iron` em `c609854`)
-- **Commits:** (preencher)
+- **Commits:** `b95350a` (o código, os testes e este registro); o seguinte marca o `TODO.md` e preenche este campo
 
 ## Contexto
 O "Copiar imagem (Ctrl+C)" do visualizador estava ⛔ desde a 4.7 (registro `2026-11-15-01`): o `ClipboardService` do Aylis só escreve texto (IR-04), e o Ctrl+C ficava no visualizador sem fazer nada. A 4.15 (registro `2026-11-15-20`) abriu o contorno da IR-04 no `conversa-sistema`, mas só para ler. Esta rodada pediu a escrita: o `CF_DIB`/`CF_DIBV5` e, se o web e o Windows esperarem, o formato "PNG"; o Ctrl+C e o item do menu do visualizador copiam a imagem aberta.
