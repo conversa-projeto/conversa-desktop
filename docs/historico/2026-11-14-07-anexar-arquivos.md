@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.3; FC-401; ANX-01 (no web, hoje parte do ENV-21), MSG-22, GER-09; IR-50 (nova)
 - **Branch:** `lote/2026-11-14-b`
-- **Commits:** _(a preencher)_
+- **Commits:** `83a3f2b`
 
 ## Contexto
 A 4.2 deixou a fila de envio pronta para arquivos (`EnvioMensagens::enviar_com_anexos`), mas nada na tela escolhia um arquivo. A 4.3 põe o "Anexar" no campo do chat: o diálogo de arquivos com vários de uma vez, a faixa dos escolhidos acima do campo (na ordem, com a miniatura da imagem e o "Remover") e o envio junto com o texto.
