@@ -98,6 +98,7 @@
 | S56 🆕 | O vídeo sem a prévia, o tamanho e a duração | Aberta | Atrapalha | Baixa |
 | S57 🆕 | Sem o "silenciar a conversa" (o mudo por conversa) | Aberta | Atrapalha | Baixa |
 | S62 🆕 | O 53 e o 54 a mim mesmo não dizem de qual aparelho vieram | Aberta | Atrapalha | Média |
+| S65 🆕 | O período do `GET /chamadas` é em dias UTC | Aberta | Indiferente (contornada) | Baixa |
 
 **Nenhuma pendência fechou por completo desde as listas de origem.** O que andou (detalhes em cada item):
 - `b8ea0c2` (2026-10-09): presença com ativo/ausente/offline e o tipo 63 — resolve a **metade da FMX S18**; e `GET /recursos` — S10 em parte.
@@ -673,6 +674,15 @@ Mantém as decisões D11 e D13 do FMX (`docs/auditoria-2026-10/`, ADR 0001), que
 - **Efeito no desktop:** *Atrapalha.* O desktop decide pela fase: o 54 com o meu id **tocando** é "atendida em outro aparelho" (para de tocar, sem REST e sem publicar); em `Conectando` (atendi aqui), é o eco do meu `entrar`. Se a pessoa atender aqui e no celular quase juntos, os dois aparelhos ficam na chamada, e a publicação de um derruba a do outro (S48).
 - **Contorno no cliente:** a regra da fase (FC-709, 6.10); o desktop só publica depois do clique em "Atender" (nunca enquanto toca).
 - **Pedido ao servidor:** mandar no 53 e no 54 o `dispositivo_id` de quem agiu (o `PATCH /dispositivo` já dá o id ao aparelho) ou o id da conexão; e recusar com 409 o segundo `entrar` do mesmo usuário vindo de outro aparelho enquanto o primeiro está na chamada.
+
+### S65 · O período do `GET /chamadas` é em dias UTC 🆕
+
+- **Origem:** desktop, na 6.16 (2026-11-15; registro `2026-11-15-51`). **Estado:** Aberta em `db5616d`.
+- **Problema:** o histórico filtra o `de` com `c.criado_em >= de::timestamp` e o `ate` com `c.criado_em < (ate::date + 1)`, e o `criado_em` é UTC. O web e o Kotlin mandam os dias como a pessoa escolheu (`AAAA-MM-DD`): em Brasília (UTC−3), "Até 08/10" deixa de fora as chamadas das 21h às 23h59 do dia 8, e "De 08/10" traz as das 21h do dia 7.
+- **Evidência:** `src/chamadas.ts:503-504` (o `historicoChamadas`); o web manda o texto do `DateInput` (`src/components/ChamadaHistorico.vue`, `carregarChamadas`), e o Kotlin, o `LocalDate.toString()`.
+- **Efeito no desktop:** *Indiferente*, com o contorno.
+- **Contorno no cliente:** o desktop manda o `de` como o começo do dia local já em UTC (`2026-10-08T03:00:00`, que o `::timestamp` aceita) e o `ate` como o dia UTC em que o dia local acaba (`2026-10-09` em UTC−3), e corta na tela o que passa do fim local (`PeriodoDoHistorico::consulta` e `contem`, `conversa-modelo`).
+- **Pedido ao servidor:** aceitar o `de` e o `ate` com o fuso (`2026-10-08T00:00:00-03:00`, comparados como `timestamptz`), ou um parâmetro `fuso`; o web e o Kotlin passam a mandar o dia local com ele.
 
 ---
 

@@ -76,6 +76,9 @@ pub mod visualizador_video_visualizador_video;
 #[path = "../src/forms/toasts/toast.rs"]
 pub mod toasts_toast;
 
+#[path = "../src/forms/chamadas/chamadas.rs"]
+pub mod chamadas_chamadas;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -941,5 +944,30 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmToast.ntfMensagem_action",
         aylis::prelude::instances::form_handler(FrmToast::ntfMensagem_action),
+    );
+    ui.register_form_class("frmChamadas", FrmChamadas::bind);
+    ui.register_handler(
+        "frmChamadas.btnTodas_click",
+        aylis::prelude::instances::form_handler(FrmChamadas::btnTodas_click),
+    );
+    ui.register_handler(
+        "frmChamadas.btnPerdidas_click",
+        aylis::prelude::instances::form_handler(FrmChamadas::btnPerdidas_click),
+    );
+    ui.register_handler(
+        "frmChamadas.edtBuscaHistorico_change",
+        aylis::prelude::instances::form_handler(FrmChamadas::edtBuscaHistorico_change),
+    );
+    ui.register_handler(
+        "frmChamadas.dteDe_change",
+        aylis::prelude::instances::form_handler(FrmChamadas::dteDe_change),
+    );
+    ui.register_handler(
+        "frmChamadas.dteAte_change",
+        aylis::prelude::instances::form_handler(FrmChamadas::dteAte_change),
+    );
+    ui.register_handler(
+        "frmChamadas.lstHistorico_bind",
+        aylis::prelude::instances::form_handler(FrmChamadas::lstHistorico_bind),
     );
 }

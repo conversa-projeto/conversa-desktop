@@ -1,0 +1,360 @@
+//! As Configurações no form (`forms/configuracoes/configuracoes.json`): embutir o
+//! `frmConfiguracoes` na página da seção (`tabConfiguracoes`, acima do "Sair da conta") na primeira
+//! vez que ela aparece, mostrar a aba escolhida e seguir as permissões. Os handlers ficam no
+//! `src/forms/configuracoes/configuracoes.rs`.
+//!
+//! O que esperava esta tela:
+//! - a aba Servidor recebe o assistente da 1.13 (`frmServidor`, o mesmo form e o mesmo ViewModel),
+//!   embutido na primeira vez que ela aparece (ele põe o foco no endereço);
+//! - o "Limpar cache" (4.6) chama o `Nucleo::limpar_cache`, fora da thread da tela;
+//! - a Inicialização (5.7) liga e desliga o valor do Conversa no `Run` do Windows pelas
+//!   `ChavesDoUsuario` que o app recebeu ([`usar_as_chaves`]; os testes passam um falso);
+//! - a Privacidade tem o texto do status (2.22) e as Notificações e sons, o aviso da regra D14
+//!   (2.17), no form.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use aylis::prelude::*;
+use conversa_dados::{ErroDoCache, Nucleo};
+use conversa_modelo::permissoes::PermissoesDeUso;
+use conversa_sistema::chaves_do_usuario::ChavesDoUsuario;
+use conversa_sistema::iniciar_com_o_windows;
+
+use super::{Aba, Grupo, aba_que_fica, grupos_visiveis, primeira_aba};
+use crate::generated::{Button, FrmConfiguracoes, FrmConfiguracoesComponents, FrmPrincipal, FrmServidor};
+use crate::telas::Ponte;
+
+/// A altura do cabeçalho com as sub-abas e sem elas (o menu de uma aba só não tem a faixa).
+const CABECALHO_COM_SUBABAS: f32 = 104.0;
+const CABECALHO_SEM_SUBABAS: f32 = 72.0;
+
+/// O que fica no `Data` do form enquanto ele vive (cai com ele).
+pub(crate) struct Tela {
+    _ponte: Ponte,
+}
+
+/// As chaves do Windows (o `HKEY_CURRENT_USER`) e o executável do app, para a Inicialização: o
+/// `main` passa as de verdade; os testes, um falso. Sem elas, a chave fica desligada.
+#[derive(Clone)]
+pub struct ChavesDoApp {
+    pub chaves: Arc<dyn ChavesDoUsuario>,
+    pub exe: PathBuf,
+}
+
+#[derive(Default)]
+struct ChavesDoIniciar(Option<ChavesDoApp>);
+
+/// As chaves que a Inicialização usa (o `main`, com as do sistema e o `current_exe`).
+pub fn usar_as_chaves(ui: &mut Ui, chaves: Arc<dyn ChavesDoUsuario>, exe: PathBuf) {
+    ui.extension::<ChavesDoIniciar>().0 = Some(ChavesDoApp { chaves, exe });
+}
+
+fn chaves(ui: &Ui) -> Option<ChavesDoApp> {
+    ui.extension_ref::<ChavesDoIniciar>().and_then(|c| c.0.clone())
+}
+
+/// As Configurações embutidas na seção, se já foram abertas nesta sessão.
+pub fn aberto(ui: &Ui) -> Option<FrmConfiguracoesComponents> {
+    let principal = FrmPrincipal::components(ui)?;
+    ui.children(principal.tabConfiguracoes.id)
+        .iter()
+        .find_map(|&form| FrmConfiguracoes::components_of(ui, form))
+}
+
+/// A seção Configurações apareceu (o botão da barra, o avatar ou o Ctrl+,): as Configurações
+/// entram na página dela na primeira vez da sessão, na aba de antes. Sem o núcleo (os testes de
+/// tela que não precisam dele), a página fica só com o "Sair da conta".
+pub fn mostrar(ui: &mut Ui) {
+    let Some(nucleo) = crate::telas::nucleo(ui) else {
+        return;
+    };
+    if aberto(ui).is_some() {
+        return;
+    }
+    if let Err(erro) = embutir(ui, &nucleo) {
+        tracing::error!(%erro, "as Configurações não abriram");
+    }
+}
+
+/// O fim da sessão: as Configurações saem (o assistente do servidor embutido e as pontes caem
+/// junto); a próxima conta abre as dela.
+pub fn fechar(ui: &mut Ui) {
+    if let Some(c) = aberto(ui) {
+        ui.free(c.form.id);
+    }
+}
+
+fn embutir(ui: &mut Ui, nucleo: &Nucleo) -> Result<ComponentId, aylis::Error> {
+    let Some(principal) = FrmPrincipal::components(ui) else {
+        return Err(aylis::tr("As Configurações não abriram.").into());
+    };
+    let c = FrmConfiguracoes::create_in(ui, principal.tabConfiguracoes.id)?;
+    c.form.set_align(ui, "client");
+    let form = c.form.id;
+    let mut ponte = Ponte::new(ui, form, nucleo.rt().clone());
+    // As abas seguem as permissões (a primeira volta da ponte traz as de agora).
+    ponte.estado_no_form(
+        nucleo.permissoes().de_uso().assinar(),
+        FrmConfiguracoes::aplicar_as_permissoes,
+    );
+    // As de agora já antes da primeira volta: os menus de administração não piscam.
+    let permissoes = nucleo.permissoes().de_uso().assinar().borrow().clone();
+    ui.with_form::<FrmConfiguracoes>(form, move |frm, ui| {
+        frm.data.tela = Some(Tela { _ponte: ponte });
+        frm.aplicar_as_permissoes(ui, permissoes);
+    });
+    Ok(form)
+}
+
+/// O botão de cada menu.
+fn botao_do_grupo(c: &FrmConfiguracoesComponents, grupo: Grupo) -> Button {
+    match grupo {
+        Grupo::Conta => c.btnGrupoConta,
+        Grupo::Aparencia => c.btnGrupoAparencia,
+        Grupo::Notificacoes => c.btnGrupoNotificacoes,
+        Grupo::Chamadas => c.btnGrupoChamadas,
+        Grupo::Inicializacao => c.btnGrupoInicializacao,
+        Grupo::Servidor => c.btnGrupoServidor,
+        Grupo::Registro => c.btnGrupoRegistro,
+        Grupo::Sobre => c.btnGrupoSobre,
+        Grupo::Sistema => c.btnGrupoSistema,
+        Grupo::Pessoas => c.btnGrupoPessoas,
+    }
+}
+
+/// O botão de cada sub-aba.
+fn botao_da_aba(c: &FrmConfiguracoesComponents, aba: Aba) -> Button {
+    match aba {
+        Aba::Perfil => c.btnAbaPerfil,
+        Aba::Privacidade => c.btnAbaPrivacidade,
+        Aba::Tema => c.btnAbaTema,
+        Aba::Notificacoes => c.btnAbaNotificacoes,
+        Aba::Qualidade => c.btnAbaQualidade,
+        Aba::Dispositivos => c.btnAbaDispositivos,
+        Aba::RamalSip => c.btnAbaRamalSip,
+        Aba::Inicializacao => c.btnAbaInicializacao,
+        Aba::Servidor => c.btnAbaServidor,
+        Aba::Registro => c.btnAbaRegistro,
+        Aba::Sobre => c.btnAbaSobre,
+        Aba::Sistema => c.btnAbaSistema,
+        Aba::Usuarios => c.btnAbaUsuarios,
+    }
+}
+
+/// Todas as abas, na ordem das sub-abas.
+fn todas_as_abas() -> impl Iterator<Item = Aba> {
+    Grupo::todos().into_iter().flat_map(|grupo| grupo.abas().iter().copied())
+}
+
+/// O menu do botão `sender`, se for um deles.
+pub(crate) fn grupo_do_botao(c: &FrmConfiguracoesComponents, sender: ComponentId) -> Option<Grupo> {
+    Grupo::todos()
+        .into_iter()
+        .find(|&grupo| botao_do_grupo(c, grupo).id == sender)
+}
+
+/// A aba do botão `sender`, se for uma delas.
+pub(crate) fn aba_do_botao(c: &FrmConfiguracoesComponents, sender: ComponentId) -> Option<Aba> {
+    todas_as_abas().find(|&aba| botao_da_aba(c, aba).id == sender)
+}
+
+// A aba e as permissões ficam no `Data` do form: quem mexe nelas é um método dele (num handler do
+// próprio form, o `with_form` só roda depois do handler).
+impl FrmConfiguracoes {
+    /// As permissões mudaram (ou chegaram): os menus e as sub-abas que a pessoa vê, e a aba que
+    /// fica.
+    pub(crate) fn aplicar_as_permissoes(&mut self, ui: &mut Ui, permissoes: PermissoesDeUso) {
+        let Some(c) = FrmConfiguracoes::components_of(ui, self.form.id) else {
+            return;
+        };
+        let visiveis = grupos_visiveis(&permissoes);
+        for grupo in Grupo::todos() {
+            botao_do_grupo(&c, grupo).set_visible(ui, visiveis.contains(&grupo));
+        }
+        let com_admin = visiveis.iter().any(|grupo| grupo.admin());
+        c.lblSecaoAdministracao.set_visible(ui, com_admin);
+        let fica = aba_que_fica(self.data.aba, &permissoes);
+        self.data.permissoes = permissoes;
+        self.mostrar_a_aba(ui, fica);
+    }
+
+    /// O clique num menu: a primeira aba dele que a pessoa vê.
+    pub(crate) fn abrir_o_grupo(&mut self, ui: &mut Ui, grupo: Grupo) {
+        // O menu sumiu entre o clique e aqui: a marca volta para a aba de antes.
+        let aba = primeira_aba(grupo, &self.data.permissoes).unwrap_or(self.data.aba);
+        self.mostrar_a_aba(ui, aba);
+    }
+
+    /// Mostra a `aba` (e a guarda como a de agora).
+    pub(crate) fn mostrar_a_aba(&mut self, ui: &mut Ui, aba: Aba) {
+        self.data.aba = aba;
+        if let Some(c) = FrmConfiguracoes::components_of(ui, self.form.id) {
+            mostrar(ui, c, aba, &self.data.permissoes);
+        }
+    }
+}
+
+/// Mostra a `aba`: o menu e a sub-aba marcados, o título e a descrição, as sub-abas do menu (com
+/// mais de uma à mostra) e o conteúdo dela.
+fn mostrar(ui: &mut Ui, c: FrmConfiguracoesComponents, aba: Aba, permissoes: &PermissoesDeUso) {
+    let grupo = aba.grupo();
+    for outro in Grupo::todos() {
+        botao_do_grupo(&c, outro).set_checked(ui, outro == grupo);
+    }
+    let do_grupo = grupo.abas_visiveis(permissoes);
+    let com_subabas = do_grupo.len() > 1;
+    for outra in todas_as_abas() {
+        let botao = botao_da_aba(&c, outra);
+        botao.set_visible(ui, com_subabas && do_grupo.contains(&outra));
+        botao.set_checked(ui, outra == aba);
+    }
+    c.lytSubabas.set_visible(ui, com_subabas);
+    c.lytCabecalhoConfiguracoes.set_height(
+        ui,
+        if com_subabas {
+            CABECALHO_COM_SUBABAS
+        } else {
+            CABECALHO_SEM_SUBABAS
+        },
+    );
+    c.lblTituloDoGrupo.set_text(ui, grupo.titulo());
+    c.lblDescricaoDaAba.set_text(ui, aba.descricao());
+
+    c.estAbaEmDesenvolvimento.set_visible(ui, !aba.tem_tela());
+    c.lytAbaPrivacidade.set_visible(ui, aba == Aba::Privacidade);
+    c.lytAbaNotificacoes.set_visible(ui, aba == Aba::Notificacoes);
+    c.lytAbaInicializacao.set_visible(ui, aba == Aba::Inicializacao);
+    c.lytAbaServidor.set_visible(ui, aba == Aba::Servidor);
+    match aba {
+        Aba::Servidor => embutir_o_servidor(ui, c),
+        Aba::Inicializacao => conferir_o_iniciar(ui, c),
+        _ => {}
+    }
+    ui.invalidate();
+}
+
+/// O assistente do servidor (1.13) entra na aba na primeira vez que ela aparece: o mesmo form e o
+/// mesmo ViewModel do primeiro uso. Salvar outro servidor sai da conta (2.4).
+fn embutir_o_servidor(ui: &mut Ui, c: FrmConfiguracoesComponents) {
+    if servidor_embutido(ui, &c).is_some() {
+        return;
+    }
+    match FrmServidor::create_in(ui, c.pnlServidorEmbutido.id) {
+        Ok(servidor) => {
+            servidor.form.set_align(ui, "client");
+            let id = servidor.form.id;
+            // O `on_show` não vem com o `create_in`: o assistente começa como se abrisse.
+            ui.with_form::<FrmServidor>(id, move |frm, ui| frm.form_show(ui, id, &EventArgs::None));
+        }
+        Err(erro) => tracing::error!(%erro, "o assistente do servidor não entrou nas Configurações"),
+    }
+}
+
+/// O assistente do servidor embutido na aba Servidor, se já entrou.
+pub fn servidor_embutido(ui: &Ui, c: &FrmConfiguracoesComponents) -> Option<crate::generated::FrmServidorComponents> {
+    ui.children(c.pnlServidorEmbutido.id)
+        .iter()
+        .find_map(|&form| FrmServidor::components_of(ui, form))
+}
+
+/// "Limpar cache" (4.6): os anexos baixados saem do disco, fora da thread da tela; o botão fica
+/// desligado até acabar, e o texto ao lado diz como foi.
+pub(crate) fn limpar_o_cache(ui: &mut Ui, c: FrmConfiguracoesComponents) {
+    let Some(nucleo) = crate::telas::nucleo(ui) else {
+        return;
+    };
+    c.btnLimparCache.set_enabled(ui, false);
+    c.lblAvisoDoCache.set_text(ui, aylis::tr("Limpando o cache..."));
+    c.lblAvisoDoCache.set_text_color(ui, "texto_secundario");
+    let poster = ui.poster();
+    let rt = nucleo.rt().clone();
+    rt.spawn(async move {
+        let resultado = nucleo.limpar_cache().await;
+        poster.post(move |ui| {
+            if aberto(ui).is_none_or(|aberto| aberto.form.id != c.form.id) {
+                return;
+            }
+            let (texto, erro) = match resultado {
+                Ok(()) => (aylis::tr("O cache foi limpo."), false),
+                Err(ErroDoCache::Limpar(_)) => (
+                    aylis::tr("Alguns arquivos estavam em uso e saem na próxima abertura do Conversa."),
+                    true,
+                ),
+                Err(_) => (aylis::tr("Não foi possível limpar o cache."), true),
+            };
+            c.lblAvisoDoCache.set_text(ui, texto);
+            c.lblAvisoDoCache
+                .set_text_color(ui, if erro { "erro" } else { "texto_secundario" });
+            c.btnLimparCache.set_enabled(ui, true);
+        });
+    });
+}
+
+/// A Inicialização apareceu: a chave mostra o que está no Windows (lido fora da thread da tela).
+fn conferir_o_iniciar(ui: &mut Ui, c: FrmConfiguracoesComponents) {
+    let (Some(nucleo), Some(app)) = (crate::telas::nucleo(ui), chaves(ui)) else {
+        c.swtIniciarComOWindows.set_enabled(ui, false);
+        mostrar_o_aviso_do_iniciar(ui, &c, Some(aylis::tr("Não foi possível conferir o iniciar com o Windows.")));
+        return;
+    };
+    c.swtIniciarComOWindows.set_enabled(ui, false);
+    let poster = ui.poster();
+    nucleo.rt().spawn_blocking(move || {
+        let situacao = iniciar_com_o_windows::situacao(app.chaves.as_ref(), &app.exe);
+        if let Err(erro) = &situacao {
+            tracing::warn!(%erro, "o iniciar com o Windows não foi conferido");
+        }
+        poster.post(move |ui| {
+            if aberto(ui).is_none_or(|aberto| aberto.form.id != c.form.id) {
+                return;
+            }
+            match situacao {
+                Ok(situacao) => {
+                    c.swtIniciarComOWindows.set_checked(ui, situacao.ligado());
+                    c.swtIniciarComOWindows.set_enabled(ui, true);
+                    mostrar_o_aviso_do_iniciar(ui, &c, None);
+                }
+                Err(_) => mostrar_o_aviso_do_iniciar(
+                    ui,
+                    &c,
+                    Some(aylis::tr("Não foi possível conferir o iniciar com o Windows.")),
+                ),
+            }
+        });
+    });
+}
+
+/// A pessoa mexeu na chave: o valor vai ao Windows (fora da thread da tela). Se não for, a chave
+/// volta e o aviso diz.
+pub(crate) fn definir_o_iniciar(ui: &mut Ui, c: FrmConfiguracoesComponents, ligar: bool) {
+    let (Some(nucleo), Some(app)) = (crate::telas::nucleo(ui), chaves(ui)) else {
+        c.swtIniciarComOWindows.set_checked(ui, !ligar);
+        return;
+    };
+    c.swtIniciarComOWindows.set_enabled(ui, false);
+    let poster = ui.poster();
+    nucleo.rt().spawn_blocking(move || {
+        let resultado = iniciar_com_o_windows::definir(app.chaves.as_ref(), &app.exe, ligar);
+        if let Err(erro) = &resultado {
+            tracing::warn!(%erro, ligar, "o iniciar com o Windows não mudou");
+        }
+        poster.post(move |ui| {
+            if aberto(ui).is_none_or(|aberto| aberto.form.id != c.form.id) {
+                return;
+            }
+            c.swtIniciarComOWindows.set_enabled(ui, true);
+            if resultado.is_ok() {
+                mostrar_o_aviso_do_iniciar(ui, &c, None);
+            } else {
+                c.swtIniciarComOWindows.set_checked(ui, !ligar);
+                mostrar_o_aviso_do_iniciar(ui, &c, Some(aylis::tr("Não foi possível mudar o iniciar com o Windows.")));
+            }
+        });
+    });
+}
+
+fn mostrar_o_aviso_do_iniciar(ui: &mut Ui, c: &FrmConfiguracoesComponents, aviso: Option<String>) {
+    c.lblAvisoDoIniciar.set_visible(ui, aviso.is_some());
+    c.lblAvisoDoIniciar.set_text(ui, aviso.unwrap_or_default());
+}

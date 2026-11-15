@@ -22,6 +22,7 @@ mod digitando;
 mod downloads;
 mod envio;
 mod fim;
+mod historico_chamadas;
 mod imagens;
 mod mapeadores;
 mod mensagens;
@@ -64,6 +65,7 @@ pub use envio::{
     ProgressoDosEnvios, RecusaEnvio,
 };
 pub use fim::{ChamadaDaSessao, ConfigDoVencimento};
+pub use historico_chamadas::HistoricoChamadasRepositorio;
 pub use imagens::{
     AREA_MAXIMA, ImagemPronta, LADO_DA_MINIATURA_DA_BOLHA, LADO_MAXIMO, LADO_NO_VISUALIZADOR, LIMITE_DO_WEBP,
     imagem_para_copiar, preparar_a_imagem, tamanho_do_webp,

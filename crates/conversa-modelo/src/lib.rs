@@ -18,6 +18,7 @@ pub mod confirmacao;
 pub mod conversa;
 pub mod dispositivo;
 pub mod enquete;
+pub mod historico_chamadas;
 pub mod lista;
 pub mod localizacao;
 pub mod mensagem;
