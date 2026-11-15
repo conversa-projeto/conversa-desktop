@@ -20,7 +20,10 @@
 //! - a imagem do grupo (2.23 com a 4.2): o "Imagem" abre o diálogo do sistema (um serviço falso)
 //!   só com as imagens que o Conversa lê; a escolhida sobe como `avatar.jpg`, concluída, e vai no
 //!   `PATCH /conversa` (sem o emoji), com "Salvando..." e os botões travados; o avatar mostra a
-//!   que subiu, e o emoji depois a tira. A que não se lê mostra o motivo, sem nada ir ao servidor.
+//!   que subiu, e o emoji depois a tira. A que não se lê mostra o motivo, sem nada ir ao servidor;
+//! - a imagem do grupo pelo `avatar_url` (4.7): baixada pelo identificador do fim dele (o
+//!   `GET /anexo` e o armazenamento falsos), no cache, e do cache no painel aberto de novo; a que
+//!   chega depois do emoji não volta; o `avatar_url` sem o identificador válido não pede nada.
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -39,13 +42,14 @@ use conversa::generated::{
 };
 use conversa::telas::dados_do_grupo::ligacao;
 use conversa_banco::Banco;
-use conversa_dados::{ConfigDoNucleo, Nucleo};
+use conversa_dados::{COTA_PADRAO, CacheDeAnexos, ConfigDoNucleo, Nucleo, resumir};
 use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
 use conversa_rede::tempo_real::AbrirSocket;
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
 use conversa_testes::{
-    AnexosFalsos, ConexaoFalsa, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures, sincronizacao_vazia,
+    AnexosFalsos, ConexaoFalsa, DownloadsFalsos, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures,
+    sincronizacao_vazia,
 };
 
 const PRAZO: Duration = Duration::from_secs(10);
@@ -102,6 +106,8 @@ struct Servidor {
     http: ServidorHttpFalso,
     /// Os anexos e o armazenamento (a imagem do grupo, 2.23).
     anexos: AnexosFalsos,
+    /// O download da imagem do grupo (4.7).
+    downloads: DownloadsFalsos,
     conversas: Arc<Mutex<serde_json::Value>>,
     membros: Arc<Mutex<Vec<serde_json::Value>>>,
     recusar: Arc<AtomicBool>,
@@ -120,6 +126,7 @@ impl Servidor {
         let lento = Arc::new(AtomicBool::new(false));
         let membros_fora = Arc::new(AtomicBool::new(false));
         let anexos = AnexosFalsos::novo(&http);
+        let downloads = DownloadsFalsos::novo(&http);
         let armazenamento = http.url("/storage/conversa");
         http.despachar({
             let conversas = Arc::clone(&conversas);
@@ -128,6 +135,7 @@ impl Servidor {
             let lento = Arc::clone(&lento);
             let membros_fora = Arc::clone(&membros_fora);
             let anexos = anexos.clone();
+            let downloads = downloads.clone();
             move |r| match (r.metodo.as_str(), r.caminho()) {
                 ("GET", "/api/cadastro") => Some(RespostaFalsa::json(200, r#"{"aberto":true}"#)),
                 ("GET", "/api/conversas") => Some(RespostaFalsa::json(
@@ -210,12 +218,16 @@ impl Servidor {
                     ))
                 }
                 ("DELETE", "/api/conversa/usuario") => Some(RespostaFalsa::json(403, r#"{"error":"Acesso negado!"}"#)),
-                _ => anexos.responder(r).or_else(|| sincronizacao_vazia(r)),
+                _ => downloads
+                    .responder(r)
+                    .or_else(|| anexos.responder(r))
+                    .or_else(|| sincronizacao_vazia(r)),
             }
         });
         Self {
             http,
             anexos,
+            downloads,
             conversas,
             membros,
             recusar,
@@ -247,6 +259,15 @@ impl Servidor {
     fn leituras_dos_membros(&self) -> usize {
         self.http.recebidas_em("GET", "/api/conversa/usuarios").len()
     }
+
+    /// Os pedidos de download (`GET /api/anexo`) do `identificador`.
+    fn pedidos_de(&self, identificador: &str) -> usize {
+        self.http
+            .recebidas_em("GET", "/api/anexo")
+            .iter()
+            .filter(|r| r.parametro("identificador").as_deref() == Some(identificador))
+            .count()
+    }
 }
 
 /// O núcleo com o banco em memória, as preferências e o cofre na `pasta`, o servidor e o socket
@@ -265,6 +286,9 @@ fn nucleo_na_conta(
             )),
             sessao: Some(Arc::new(SessaoStore::novo(pasta.join("sessao.dat"), CifradorFalso))),
             banco: Some(Arc::new(Banco::em_memoria().expect("banco"))),
+            cache_de_anexos: Some(Arc::new(
+                CacheDeAnexos::abrir(pasta.join("cache"), COTA_PADRAO).expect("o cache"),
+            )),
             http: ConfigHttp {
                 repetir_apos: Vec::new(),
                 ..ConfigHttp::default()
@@ -1176,4 +1200,148 @@ fn foto_da_imagem_do_grupo() {
     h.advance(1.0);
     let png = h.render_png_scaled(1.5).expect("o renderizador fora da tela");
     std::fs::write(fotos.join("grupo-imagem.png"), png).expect("a foto gravada");
+}
+
+/// A imagem do grupo posta por outro membro (pelo web): o PNG do ícone do app no armazenamento
+/// falso, e o `avatar_url` assinado do grupo na lista, como o servidor monta (o nome do objeto
+/// termina no identificador). Devolve o identificador.
+fn imagem_de_outro_membro(servidor: &Servidor, pasta: &Path) -> String {
+    let caminho = uma_imagem(pasta);
+    let (identificador, _) = resumir(&caminho).expect("o resumo da imagem");
+    servidor
+        .downloads
+        .guardar(&identificador, std::fs::read(&caminho).expect("a imagem do teste"));
+    por_o_avatar_url(
+        servidor,
+        &format!(
+            "{}/conversa/2026-11-14/{identificador}?X-Amz-Signature=leitura",
+            servidor.http.url("/storage/conversa")
+        ),
+    );
+    identificador
+}
+
+/// Troca o `avatar_url` do grupo na lista do servidor falso.
+fn por_o_avatar_url(servidor: &Servidor, url: &str) {
+    let mut lista = servidor.conversas.lock().expect("a lista");
+    if let Some(grupo) = lista
+        .as_array_mut()
+        .and_then(|l| l.iter_mut().find(|c| c["id"].as_i64() == Some(GRUPO)))
+    {
+        grupo["avatar_url"] = url.into();
+    }
+}
+
+#[test]
+fn a_imagem_do_grupo_vem_pelos_downloads_e_fica_no_cache() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let pasta = tempfile::tempdir().expect("pasta");
+    let identificador = imagem_de_outro_membro(&servidor, pasta.path());
+    let socket = SocketFalso::novo();
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let principal = abrir_principal(ui);
+    assert!(esperar(ui, |ui| conversas(ui) == SEM_TERMO));
+
+    // O painel baixa a imagem pelo identificador do `avatar_url` (um `GET /anexo` e o objeto), e
+    // ela fica no cache.
+    let p = abrir_o_painel(ui, principal);
+    assert!(esperar(ui, |ui| foto_no_painel(ui, &p)), "a imagem do grupo no avatar");
+    assert!(p.btnRemoverAvatar.visible(ui), "o grupo tem imagem");
+    assert_eq!(servidor.pedidos_de(&identificador), 1);
+    assert_eq!(servidor.downloads.entregues(&identificador), 1);
+    assert!(
+        pasta.path().join("cache").join(&identificador).is_file(),
+        "a imagem no cache dos anexos"
+    );
+
+    // O painel aberto de novo mostra a do cache, sem pedir nada.
+    assert!(ui.click(p.btnFechar.id));
+    assert!(esperar(ui, |ui| painel(ui).is_none()), "o painel fechou");
+    let p = abrir_o_painel(ui, principal);
+    assert!(esperar(ui, |ui| foto_no_painel(ui, &p)), "a do cache");
+    deixar_andar(ui);
+    assert_eq!(servidor.pedidos_de(&identificador), 1, "sem outro pedido");
+    assert_eq!(servidor.downloads.entregues(&identificador), 1);
+
+    // O emoji tira a imagem.
+    assert!(ui.click(p.btnEmoji.id));
+    assert!(esperar(ui, |ui| p.pkrEmoji.visible(ui)));
+    ui.fire(p.pkrEmoji.id, "on_select", &EventArgs::Text("🏠".into()));
+    assert!(
+        esperar(ui, |ui| !foto_no_painel(ui, &p) && emoji_no_painel(ui, &p) == "🏠"),
+        "o emoji no lugar da imagem"
+    );
+}
+
+#[test]
+fn a_imagem_que_chega_depois_do_emoji_nao_volta_ao_avatar() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let pasta = tempfile::tempdir().expect("pasta");
+    let identificador = imagem_de_outro_membro(&servidor, pasta.path());
+    servidor.downloads.segurar(Some(Duration::from_millis(800)));
+    let socket = SocketFalso::novo();
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let principal = abrir_principal(ui);
+    assert!(esperar(ui, |ui| conversas(ui) == SEM_TERMO));
+    let p = abrir_o_painel(ui, principal);
+    assert!(
+        esperar(ui, |_| servidor.pedidos_de(&identificador) == 1),
+        "a imagem pedida"
+    );
+    assert!(!foto_no_painel(ui, &p), "ainda baixando: a inicial");
+
+    // O emoji antes de a imagem chegar: ela chega e não vai para o avatar.
+    assert!(ui.click(p.btnEmoji.id));
+    assert!(esperar(ui, |ui| p.pkrEmoji.visible(ui)));
+    ui.fire(p.pkrEmoji.id, "on_select", &EventArgs::Text("🏠".into()));
+    assert!(esperar(ui, |ui| emoji_no_painel(ui, &p) == "🏠"));
+    assert!(
+        esperar(ui, |_| pasta.path().join("cache").join(&identificador).is_file()),
+        "a imagem chegou"
+    );
+    deixar_andar(ui);
+    assert!(!foto_no_painel(ui, &p), "a que chegou depois não fica");
+}
+
+#[test]
+fn o_avatar_url_sem_identificador_valido_nao_pede_nada() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let pasta = tempfile::tempdir().expect("pasta");
+    let identificador = imagem_de_outro_membro(&servidor, pasta.path());
+    // O fim do nome que não é um SHA-256 em hexadecimal minúsculo (S45): nem o pedido nem o
+    // caminho no cache.
+    let maiusculo = identificador.to_uppercase();
+    por_o_avatar_url(
+        &servidor,
+        &format!(
+            "{}/conversa/2026-11-14/{maiusculo}?X-Amz-Signature=leitura",
+            servidor.http.url("/storage/conversa")
+        ),
+    );
+    let socket = SocketFalso::novo();
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let principal = abrir_principal(ui);
+    assert!(esperar(ui, |ui| conversas(ui) == SEM_TERMO));
+    let p = abrir_o_painel(ui, principal);
+    assert!(esperar(ui, |ui| participantes(ui, &p) == NO_COMECO));
+    deixar_andar(ui);
+    assert!(!foto_no_painel(ui, &p), "a inicial");
+    assert!(p.btnRemoverAvatar.visible(ui), "o grupo tem imagem: o \"Remover\" fica");
+    assert!(
+        servidor.http.recebidas_em("GET", "/api/anexo").is_empty(),
+        "nada foi pedido"
+    );
+    assert_eq!(servidor.downloads.entregues(&identificador), 0);
+    for nome in [&identificador, &maiusculo] {
+        assert!(!pasta.path().join("cache").join(nome).exists(), "nada no cache: {nome}");
+    }
 }

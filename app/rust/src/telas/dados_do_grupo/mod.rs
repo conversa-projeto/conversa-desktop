@@ -25,8 +25,12 @@
 //! - **O emoji do grupo** (2.23, FC-217; como o web): o "Emoji" abre o seletor embaixo do avatar, e
 //!   escolher manda o emoji na hora (o `PATCH /conversa`, que tira a imagem), com "Salvando..." ao
 //!   lado e os botões travados; o "Remover" (com a imagem ou o emoji) tira os dois. A lista
-//!   recarregada traz o avatar novo, aqui e na lista das conversas; o WS 40 leva aos outros. A
-//!   imagem espera o envio de anexo (Etapa 4), e os anexos do grupo, o FC-809 (Etapa 8).
+//!   recarregada traz o avatar novo, aqui e na lista das conversas; o WS 40 leva aos outros. Os
+//!   anexos do grupo esperam o FC-809 (Etapa 8).
+//! - **A imagem do grupo** (2.23 com a 4.7): a que eu pus aparece na hora (o JPEG que subiu). A do
+//!   `avatar_url` (a de outro membro, a de antes do painel) vem pelo identificador no fim dele
+//!   ([`identificador_da_imagem`], só `^[0-9a-f]{64}$`), pelos downloads e pelo cache da 4.5, com a
+//!   miniatura da 4.7. O web põe a URL assinada direto na `<img>`.
 //!
 //! O que mexe nos componentes do form está no [`ligacao`].
 
@@ -38,6 +42,7 @@ use std::sync::Arc;
 
 use conversa_dados::{AvatarDoGrupo, Estado, Eventos, Nucleo, PorConversa};
 use conversa_modelo::UrlAssinada;
+use conversa_modelo::caminho_de_anexo::e_identificador_valido;
 use conversa_modelo::conversa::{Contato, Conversa, MembroConversa, meu_vinculo};
 use conversa_modelo::lista::contato_combina;
 use conversa_modelo::presenca::PresencaContato;
@@ -107,9 +112,21 @@ pub struct GrupoNaTela {
     pub emoji: Option<String>,
     /// Com a imagem ou o emoji: o "Remover" aparece.
     pub tem_avatar: bool,
-    /// A imagem que eu pus agora (o JPEG que subiu), enquanto ela é a do grupo: a foto do
-    /// `avatar_url` vem com os downloads (Etapa 4), e até lá o avatar mostra a que foi.
+    /// A imagem que eu pus agora (o JPEG que subiu), enquanto ela é a do grupo: aparece sem
+    /// esperar o download.
     pub foto: Option<Arc<[u8]>>,
+    /// A imagem do grupo pelo `avatar_url` (sem o emoji): o identificador validado
+    /// ([`identificador_da_imagem`]), que o avatar baixa quando a [`foto`](Self::foto) não está.
+    pub imagem: Option<String>,
+}
+
+/// O identificador da imagem do grupo no `avatar_url`: o servidor põe o identificador no fim do
+/// nome do objeto (`conversa/<data>/<identificador>`, `src/anexos.ts:111`). Só o que casa com
+/// `^[0-9a-f]{64}$` (S45): o resto não vira pedido nem caminho no cache.
+pub fn identificador_da_imagem(avatar_url: &UrlAssinada) -> Option<String> {
+    let caminho = avatar_url.como_texto().split(['?', '#']).next()?;
+    let nome = caminho.rsplit('/').next()?;
+    e_identificador_valido(nome).then(|| nome.to_owned())
 }
 
 /// A imagem que eu pus no grupo com o painel aberto (2.23): o JPEG e o identificador dele.
@@ -126,12 +143,8 @@ impl FotoPosta {
     /// ou o "Remover" tiram o `avatar_url`.
     pub fn e_a_do_grupo(&self, avatar_url: Option<&UrlAssinada>) -> bool {
         avatar_url
-            .and_then(|url| url.como_texto().split('?').next())
-            .is_some_and(|caminho| {
-                caminho
-                    .strip_suffix(self.identificador.as_str())
-                    .is_some_and(|antes| antes.ends_with('/'))
-            })
+            .and_then(identificador_da_imagem)
+            .is_some_and(|identificador| identificador == self.identificador)
     }
 }
 
@@ -248,6 +261,12 @@ pub fn montar_estado(
                     .as_ref()
                     .filter(|foto| emoji.is_none() && foto.e_a_do_grupo(c.avatar_url.as_ref()))
                     .map(|foto| Arc::clone(&foto.jpeg)),
+                // Com o emoji, o avatar não mostra a imagem (o emoji tira a imagem no servidor).
+                imagem: c
+                    .avatar_url
+                    .as_ref()
+                    .filter(|_| emoji.is_none())
+                    .and_then(identificador_da_imagem),
                 emoji,
             }
         }),
@@ -971,8 +990,57 @@ mod testes {
         assert_eq!(foto(&com_emoji), None);
         let sem_avatar = Conversa {
             avatar_url: None,
-            ..grupo
+            ..grupo.clone()
         };
         assert_eq!(foto(&sem_avatar), None);
+
+        // A imagem pelo `avatar_url` (a que o avatar baixa sem a minha): a de qualquer membro,
+        // nunca com o emoji, e só com o identificador válido.
+        let imagem = |grupo: &Conversa| {
+            montar_estado(
+                Some(grupo),
+                &[],
+                &Formulario::default(),
+                Some(7),
+                &HashMap::new(),
+                &HashSet::new(),
+            )
+            .grupo
+            .and_then(|g| g.imagem)
+        };
+        assert_eq!(imagem(&grupo), Some(minha.clone()));
+        assert_eq!(imagem(&de_outro), Some(outra));
+        assert_eq!(imagem(&parecida), None);
+        assert_eq!(imagem(&com_emoji), None);
+        assert_eq!(imagem(&sem_avatar), None);
+    }
+
+    #[test]
+    fn o_identificador_da_imagem_e_o_fim_do_avatar_url_validado() {
+        let id = "0123456789abcdef".repeat(4);
+        let url = |caminho: &str| UrlAssinada::new(format!("https://servidor.test/storage/conversa{caminho}"));
+        assert_eq!(
+            identificador_da_imagem(&url(&format!("/conversa/2026-11-14/{id}?X-Amz-Signature=x"))),
+            Some(id.clone())
+        );
+        assert_eq!(
+            identificador_da_imagem(&url(&format!("/{id}"))),
+            Some(id.clone()),
+            "sem a consulta"
+        );
+        assert_eq!(identificador_da_imagem(&url(&format!("/{id}#x"))), Some(id.clone()));
+        // Só `^[0-9a-f]{64}$` (S45): o resto não vira pedido nem caminho no cache.
+        for ruim in [
+            format!("/conversa/2026-11-14/{}", id.to_uppercase()),
+            format!("/conversa/2026-11-14/{}", &id[1..]),
+            format!("/conversa/2026-11-14/{id}0"),
+            format!("/conversa/2026-11-14/{id}/"),
+            format!("/conversa/2026-11-14/{id}.jpg"),
+            format!("/{id}/..%2F..%2Fsegredo"),
+            "/conversa/2026-11-14/..".to_owned(),
+            String::new(),
+        ] {
+            assert_eq!(identificador_da_imagem(&url(&ruim)), None, "{ruim}");
+        }
     }
 }
