@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 5.7 (e a nota na 5.1); FC-615; DSK-08; IR-21 (o contorno)
 - **Branch:** `lote/2026-11-15-r4-b`
-- **Commits:** (preencher)
+- **Commits:** `8612946` (o código, o registro, o índice e o doc 09); o seguinte marca o `TODO.md` e preenche este campo
 
 ## Contexto
 O DSK-08 pede o Conversa abrindo com o Windows, direto na bandeja, sem janela (o app de mensagens que fica de fundo). O web não tem (é uma aba), e o Kotlin também não (o Android sobe o serviço sozinho). O Aylis só oferece o "iniciar com o Windows" na **instalação** (o `autostart` do `publish`); ligar e desligar com o app aberto é a IR-21, e o contorno do doc 09 §2 é o valor no `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, gravado pelo app.

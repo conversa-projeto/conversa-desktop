@@ -912,7 +912,7 @@
 - [ ] IR-20 no Iron (worktree `iron-conversa`, `iron-core` `WindowCommand` + `iron-platform-winit`): `WindowCommand::Flash { count, until_focus }` + método no registro; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
 - [ ] IR-21 no Iron (worktree `iron-conversa`, `iron` + `iron-platform-winit`): `Application::autostart()`/`set_autostart(bool, args)` (Windows: `HKCU\…\Run`; Linux: `~/.config/autostart`; macOS: *login item*); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
 - [ ] IR-17 no Iron (worktree `iron-conversa`, `iron-platform-winit` + `iron-tools`): registrar `HKCU\Software\Classes\conversa` (pelo app e pelo instalador) e entregar no `AppLink.on_link`; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
-- [ ] Para cada IR sem commit autorizado, usar o contorno do doc 09 §2 (IR-19: ações sem texto e janela própria para a chamada; IR-20: `FlashWindowEx` pelo `hwnd`; IR-21: `HKCU\…\Run` pelo app; IR-17: chave em `HKCU\Software\Classes` pelo app) e anotar no histórico — 🆕 o contorno da IR-20 em uso desde a 5.6 (✔ db0dd59: o `FlashWindowEx` pelo `hwnd` no `conversa-sistema` `piscar.rs`; registro `2026-11-15-22`)
+- [ ] Para cada IR sem commit autorizado, usar o contorno do doc 09 §2 (IR-19: ações sem texto e janela própria para a chamada; IR-20: `FlashWindowEx` pelo `hwnd`; IR-21: `HKCU\…\Run` pelo app; IR-17: chave em `HKCU\Software\Classes` pelo app) e anotar no histórico — 🆕 o contorno da IR-20 em uso desde a 5.6 (✔ db0dd59: o `FlashWindowEx` pelo `hwnd` no `conversa-sistema` `piscar.rs`; registro `2026-11-15-22`) — 🆕 o contorno da IR-21 em uso desde a 5.7 (✔ 8612946: o valor no `HKCU\…\Run` pelo `conversa-sistema` `iniciar_com_o_windows.rs`; registro `2026-11-15-28`)
 - [ ] **Teste:** a bateria do Iron passa com as quatro IR, sem falha nova em relação à linha de base
 
 ### 5.2 Sons (FC-613, DSK-06, NOT-01)
@@ -949,9 +949,10 @@
 - [ ] **Teste:** 👤 ao focar, para de piscar (alguém olha a barra de tarefas)
 
 ### 5.7 Iniciar com o Windows (FC-615, DSK-08)
-- [ ] `--minimizado` abre na bandeja, sem janela; ligar/desligar pela IR-21 (contorno: `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`)
+- [x] `--minimizado` abre na bandeja, sem janela; ligar/desligar pela IR-21 (contorno: `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`) ✔ 8612946 — `telas/principal/inicio.rs` (o `set_start_hidden` e o núcleo como na bandeja; o repassado por outra instância não traz a janela); o valor `Conversa` (`"<exe>" --minimizado`) pelo `conversa-sistema` `iniciar_com_o_windows.rs`, atrás do `ChavesDoUsuario`; quem liga e desliga é a tela da Etapa 8
 - [ ] Opção nas Configurações › Inicialização ⛔ a tela é o FC-804 (Etapa 8); o padrão ligado no instalador é do FC-909 (Etapa 9)
-- [ ] **Teste:** reiniciar o Windows com a opção ligada deixa o app na bandeja, sem janela — feito pelo responsável (reinicia o computador)
+- [x] **Teste:** o valor gravado (o caminho entre aspas e o `--minimizado`), ligar e desligar com o falso das chaves, e o `--minimizado` sem janela (teste) ✔ 8612946 — 7 no `conversa-sistema` (nenhum escreve no registro do Windows) e `app/rust/tests/iniciar_com_o_windows.rs` (3); provocações 13 de 13
+- [ ] **Teste:** 👤 reiniciar o Windows com a opção ligada deixa o app na bandeja, sem janela — feito pelo responsável (reinicia o computador)
 
 ### 5.8 Protocolo `conversa://` e entrada externa (FC-617, CON-12, DSK-28)
 - [ ] Registrar `conversa://` em `HKCU\Software\Classes` (IR-17; também no instalador, Etapa 9)
