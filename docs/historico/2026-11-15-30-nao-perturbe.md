@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 5.10; FC-614; DSK-07; doc 07 D15; IR-18 (o contorno da 1.18: o `SHQueryUserNotificationState` do `conversa-sistema`); IR-20 (o `piscar_pela_chamada` da 5.6); IR-64 🆕
 - **Branch:** `lote/2026-11-15-r4-b`
-- **Commits:** — (o código, o registro, o índice e o doc 09); o seguinte marca o `TODO.md` e preenche este campo
+- **Commits:** `d99d6d6` (o código, o registro, o índice e o doc 09); o seguinte marca o `TODO.md` e preenche este campo
 
 ## Contexto
 O DSK-07 pede o "não perturbe" do desktop: um modo do próprio app, com prazo, no menu da bandeja (2.19), e o respeito ao "não incomodar", à apresentação e à tela cheia do Windows, sem toast nem som de mensagem; as chamadas, configuráveis (tocar ou só piscar). O web não tem o modo. O estado do Windows já chegava ao app desde a 1.18 (`EventosDoSistema::atencao`, o `SHQueryUserNotificationState`, o contorno da IR-18), sem ninguém usar.

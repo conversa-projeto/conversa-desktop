@@ -965,9 +965,10 @@
 - [ ] **Teste:** ⚠️ responder a uma postagem no web gera o toast no desktop
 
 ### 5.10 "Não perturbe" (FC-614, DSK-07)
-- [ ] Modo do app com prazo, ligado ao item "Não perturbe" do menu da bandeja (2.19) (doc 07 D15)
-- [ ] Respeitar o "não incomodar", a apresentação e a tela cheia do Windows (`SHQueryUserNotificationState`, pela IR-18 ou o contorno): sem toast nem som de mensagem; chamadas configuráveis (tocar ou só piscar)
-- [ ] **Teste:** com o modo ligado, nenhuma mensagem toca; ao acabar o prazo, volta sozinho (teste com relógio controlado + ⚠️ conferência à mão)
+- [x] Modo do app com prazo, ligado ao item "Não perturbe" do menu da bandeja (2.19) (doc 07 D15) ✔ d99d6d6 — o `pmnBandeja` do `trayIcone` com "Não perturbe" › 30 minutos, 1 hora, 2 horas, "Até as 8h" e "Desligar" (o item diz "Não perturbe até HH:MM", com a marca); o `NaoPerturbe` do núcleo (`Nucleo::nao_perturbe()`, com o relógio dele) guarda o prazo nas preferências e volta sozinho no fim; o `tmrNaoPerturbe` põe o menu em dia (o contorno da IR-64)
+- [x] Respeitar o "não incomodar", a apresentação e a tela cheia do Windows (`SHQueryUserNotificationState`, pela IR-18 ou o contorno): sem toast nem som de mensagem; chamadas configuráveis (tocar ou só piscar) ✔ d99d6d6 — a função única **`NaoPerturbe::calado_agora`** (o modo do app e o Windows, pelo contorno da 1.18 ligado no `ouvir_o_sistema`; a sessão bloqueada não cala); o som da 5.2 pergunta a ela (`Sons::com_o_nao_perturbe`), e o toast da 5.3 liga nela na junção; a chamada no silêncio toca (o padrão) ou só pisca, pronta para a Etapa 6 (`telas::principal::nao_perturbe::chamada_recebida`); a escolha nas Configurações é da Etapa 8
+- [x] **Teste:** com o modo ligado, nenhuma mensagem toca; ao acabar o prazo, volta sozinho (teste com relógio controlado) ✔ d99d6d6 — `crates/conversa-midia/tests/nao_perturbe.rs` (o relógio controlado e a saída falsa: nenhum som de verdade) e `app/rust/tests/nao_perturbe.rs` (4, pelo menu da bandeja; o `PiscarFalso`); 6 no `conversa-modelo` e 4 no `conversa-sessao`; provocações 15 de 15
+- [ ] **Teste:** ⚠️👤 conferência à mão: ligar pelo menu da bandeja, a mensagem chega calada, o "não incomodar" do Windows cala, e o modo volta no fim do prazo — feito pelo responsável
 
 ### 5.11 Fecho da Etapa 5
 - [ ] Fazer os **Testes** pendentes: 2.11 (arquivada sem toast nem som, 👤), 3.13 (clique no toast abre a conversa), a notificação local do *polling* da regra D14 (2.17) e o da 2.4 (depois do "Sair da conta", nenhum toast chega e os abertos somem)
