@@ -41,6 +41,7 @@ use crate::downloads::DownloadsRepositorio;
 use crate::envio::EnvioMensagens;
 use crate::sessao::{MotivoDoFim, SessaoRepositorio};
 use crate::sincronizacao::SyncManager;
+use crate::toasts::ToastsDeMensagem;
 
 /// Quanto antes do `exp` o aviso aparece e de quanto em quanto a hora é conferida.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,6 +76,8 @@ pub(crate) struct Encerramento {
     pub(crate) sincronizacao: Option<SyncManager>,
     /// A fila de envio (2.8, 4.2): a barra dos arquivos da conta que saiu some na hora (3.24).
     pub(crate) envio: Option<EnvioMensagens>,
+    /// Os toasts de mensagem (5.5): os da conta fecham todos.
+    pub(crate) toasts: Option<ToastsDeMensagem>,
 }
 
 impl Encerramento {
@@ -85,6 +88,10 @@ impl Encerramento {
         }
         self.tempo_real.desconectar();
         self.sessao.encerrar(motivo).await;
+        // Os toasts da conta somem já (e o que estava a caminho não sai).
+        if let Some(toasts) = &self.toasts {
+            toasts.fechar_todos();
+        }
         self.apagar_os_dados_da_conta().await;
         if let Some(envio) = &self.envio {
             envio.limpar_o_progresso();

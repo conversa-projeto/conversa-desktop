@@ -1,4 +1,5 @@
-//! Os toasts de mensagem da conta (TODO 5.3 e 5.4; FC-603, FC-604; NOT-01, NOT-02; doc 03 §7.8;
+//! Os toasts de mensagem da conta (TODO 5.3, 5.4 e 5.5; FC-603, FC-604, FC-605; NOT-01, NOT-02,
+//! NOT-03; doc 03 §7.8;
 //! W `stores/chat.ts`; ≈ K `app` `notificacoes/NotificadorMensagens.kt` e
 //! `AcoesNotificacaoReceiver.kt`). O app assina
 //! [`ToastsDeMensagem::assinar`] e mostra cada [`AvisoDeToast`] com o `Notification` do Aylis.
@@ -11,7 +12,11 @@
 //!   regra D14 (2.17) passa pelo mesmo caminho.
 //! - **A chave é o `mensagem_id`**: a mensagem já avisada não sai de novo (o WS 2 repetido, S3 e
 //!   S47), nem depois de o toast fechar; a mensagem mais nova da conversa troca o toast.
-//! - **Fecha** ao arquivar (o [`Aviso::Fechar`]) e ao clicar nele ([`ToastsDeMensagem::fechar`]).
+//! - **Fecha** (5.5, o [`ToastAberto`] do `conversa_modelo::toast`): ao zerar o contador da
+//!   conversa (também pela leitura em outro aparelho, percebida ao recarregar a lista, S43), ao
+//!   arquivar (o [`Aviso::Fechar`] e a lista), ao abrir a conversa (a do uso do app e o clique,
+//!   [`ToastsDeMensagem::fechar`]) e, todos, no fim da sessão ([`ToastsDeMensagem::fechar_todos`],
+//!   pelo `Encerramento`, 2.4: o 401, o vencimento e o "Sair da conta").
 //! - **As ações** (5.4): [`ToastsDeMensagem::marcar_como_lida`] e
 //!   [`ToastsDeMensagem::responder`] (pela fila de envio, 3.9).
 //!
@@ -41,6 +46,7 @@ use crate::envio::{EnvioMensagens, ErroEnvio};
 use crate::mapeadores::entidade_para_mensagem;
 use crate::mensagens::MensagensRepositorio;
 use crate::no_banco::no_banco;
+use crate::uso::UsoDoApp;
 use crate::{Estado, Eventos};
 
 /// Quanto o toast espera a foto de quem mandou baixar; depois, vai com o ícone do app.
@@ -56,6 +62,8 @@ pub enum AvisoDeToast {
     Mostrar(ToastDeMensagem),
     /// O toast da conversa fecha.
     Fechar(i64),
+    /// Todos fecham: a sessão acabou.
+    FecharTodos,
 }
 
 /// O que os toasts usam do núcleo.
@@ -68,6 +76,7 @@ pub(crate) struct PecasDosToasts {
     pub(crate) avisos: AvisosDeMensagem,
     pub(crate) mensagens: MensagensRepositorio,
     pub(crate) envio: EnvioMensagens,
+    pub(crate) uso: UsoDoApp,
 }
 
 /// Os toasts de mensagem da conta. Clonar é barato (os clones são o mesmo).
@@ -84,8 +93,9 @@ struct Interno {
 
 #[derive(Default)]
 struct Memoria {
-    /// Sobe a cada vez que o toast da conversa fecha: o que estava a caminho (a foto baixando)
-    /// não sai.
+    /// Sobe no fim da sessão: o toast que estava a caminho (a foto baixando) não sai.
+    geracao: u64,
+    /// Sobe a cada vez que o toast da conversa fecha (ou ela abre): o que estava a caminho não sai.
     marcas: BTreeMap<i64, u64>,
     /// Os toasts abertos, com o contador da conversa na lista.
     abertos: BTreeMap<i64, ToastAberto>,
@@ -94,8 +104,8 @@ struct Memoria {
 }
 
 impl Memoria {
-    fn marca(&self, conversa_id: i64) -> u64 {
-        self.marcas.get(&conversa_id).copied().unwrap_or(0)
+    fn marca(&self, conversa_id: i64) -> (u64, u64) {
+        (self.geracao, self.marcas.get(&conversa_id).copied().unwrap_or(0))
     }
 }
 
@@ -115,8 +125,8 @@ impl ToastsDeMensagem {
         self.interno.eventos.assinar()
     }
 
-    /// Liga a tarefa dos avisos (assinados antes de a sincronização começar). O núcleo guarda e
-    /// aborta as tarefas.
+    /// Liga as tarefas: os avisos (assinados antes de a sincronização começar), a lista de
+    /// conversas e a conversa aberta. O núcleo guarda e aborta as tarefas.
     pub(crate) fn iniciar(&self, rt: &Handle, mut avisos: broadcast::Receiver<Aviso>) -> Vec<JoinHandle<()>> {
         let das_mensagens = rt.spawn({
             let interno = Arc::clone(&self.interno);
@@ -137,12 +147,52 @@ impl ToastsDeMensagem {
                 }
             }
         });
-        vec![das_mensagens]
+        let da_lista = rt.spawn({
+            let interno = Arc::clone(&self.interno);
+            let mut lista = interno.pecas.conversas.assinar();
+            async move {
+                while lista.changed().await.is_ok() {
+                    let atuais = lista.borrow_and_update().clone();
+                    interno.ao_mudar_a_lista(&atuais);
+                }
+            }
+        });
+        let da_aberta = rt.spawn({
+            let interno = Arc::clone(&self.interno);
+            let mut situacao = interno.pecas.uso.situacao().assinar();
+            async move {
+                let mut anterior = situacao.borrow_and_update().conversa_aberta;
+                while situacao.changed().await.is_ok() {
+                    let aberta = situacao.borrow_and_update().conversa_aberta;
+                    if aberta != anterior
+                        && let Some(conversa_id) = aberta
+                    {
+                        interno.fechar(conversa_id, MotivoDoFechamento::Aberta);
+                    }
+                    anterior = aberta;
+                }
+            }
+        });
+        vec![das_mensagens, da_lista, da_aberta]
     }
 
     /// Fecha o toast da conversa (o clique nele, que abre a conversa).
     pub fn fechar(&self, conversa_id: i64) {
         self.interno.fechar(conversa_id, MotivoDoFechamento::Aberta);
+    }
+
+    /// Fecha todos os toasts da conta: o fim da sessão (o `Encerramento`, 2.4). O que estava a
+    /// caminho não sai, e as chaves avisadas da conta somem com ela.
+    pub fn fechar_todos(&self) {
+        {
+            let mut memoria = self.interno.memoria();
+            memoria.geracao += 1;
+            memoria.marcas.clear();
+            memoria.abertos.clear();
+            memoria.avisadas.clear();
+        }
+        tracing::info!("os toasts da conta fecham: a sessão acabou");
+        self.interno.eventos.enviar(AvisoDeToast::FecharTodos);
     }
 
     /// "Marcar como lida" no toast (5.4, K `AcoesNotificacaoReceiver`): o toast fecha, e cada não
@@ -257,15 +307,19 @@ impl Interno {
         }
     }
 
-    /// O toast sai, se nada mudou enquanto ele vinha: a conversa não fechou (`marca`), não está
-    /// na tela nem arquivada e, na mensagem, ela ainda não foi avisada nem lida.
-    fn emitir(&self, toast: ToastDeMensagem, marca: u64) {
+    /// O toast sai, se nada mudou enquanto ele vinha: a conta é a mesma (`marca.0`), a conversa
+    /// não fechou nem abriu (`marca.1`), não está na tela nem arquivada e, na mensagem, ela ainda
+    /// não foi avisada nem lida.
+    fn emitir(&self, toast: ToastDeMensagem, marca: (u64, u64)) {
         let conversa_id = toast.conversa_id;
         let atuais = self.pecas.conversas.atuais();
         let conversa = atuais.iter().find(|c| c.id == conversa_id);
         let mut memoria = self.memoria();
         if memoria.marca(conversa_id) != marca {
-            tracing::debug!(conversa = conversa_id, "o toast não sai: a conversa fechou o toast");
+            tracing::debug!(
+                conversa = conversa_id,
+                "o toast não sai: a conversa abriu, fechou ou a conta saiu"
+            );
             return;
         }
         if self.pecas.avisos.em_foco() == Some(conversa_id) || conversa.is_some_and(Conversa::arquivada) {
@@ -306,6 +360,20 @@ impl Interno {
         if estava {
             tracing::info!(conversa = conversa_id, ?motivo, "o toast fecha");
             self.eventos.enviar(AvisoDeToast::Fechar(conversa_id));
+        }
+    }
+
+    /// A lista mudou (5.5): fecha o toast da conversa lida (o contador zerou), arquivada ou que
+    /// saiu da lista.
+    fn ao_mudar_a_lista(&self, conversas: &[Conversa]) {
+        let fecham: Vec<(i64, MotivoDoFechamento)> = self
+            .memoria()
+            .abertos
+            .iter_mut()
+            .filter_map(|(&id, aberto)| aberto.ao_mudar_a_lista(conversas).map(|motivo| (id, motivo)))
+            .collect();
+        for (conversa_id, motivo) in fecham {
+            self.fechar(conversa_id, motivo);
         }
     }
 }

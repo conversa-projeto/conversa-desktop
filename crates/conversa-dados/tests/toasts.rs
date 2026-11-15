@@ -12,7 +12,10 @@
 //! - com o socket fechado pela regra D14 (2.17), o toast vem pela atualização periódica;
 //! - as ações (5.4, FC-604): "Marcar como lida" vê as não lidas de outras pessoas (um
 //!   `POST /mensagem/visualizar` por mensagem) e fecha o toast; "Responder" vai pela fila de envio
-//!   (o `PUT /mensagem`) e marca a conversa como lida.
+//!   (o `PUT /mensagem`) e marca a conversa como lida;
+//! - fecha (5.5, FC-605): ao zerar o contador (a leitura em outro aparelho, na lista recarregada,
+//!   S43), ao arquivar, ao abrir a conversa e, todos, no fim da sessão (o "Sair da conta" e o 401),
+//!   sem deixar sair o toast que estava a caminho.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -59,6 +62,10 @@ fn sha256(conteudo: &[u8]) -> String {
 /// `/mensagens/novas` e as mensagens de cada conversa, a foto no "MinIO"; o resto, vazio.
 struct Servidor {
     http: ServidorHttpFalso,
+    /// O `GET /conversas` de agora.
+    conversas: Arc<Mutex<String>>,
+    /// O status com que o `GET /conversas` falha (o 401 da sessão vencida).
+    falha_da_lista: Arc<Mutex<Option<u16>>>,
     novas: Arc<Mutex<String>>,
     mensagens: Arc<Mutex<HashMap<String, String>>>,
     /// O identificador da foto do Bruno (o SHA-256 dela).
@@ -74,6 +81,7 @@ impl Servidor {
         let novas = Arc::new(Mutex::new("[]".to_string()));
         let mensagens = Arc::new(Mutex::new(HashMap::new()));
         let atraso_da_foto: Arc<Mutex<Option<Duration>>> = Arc::new(Mutex::new(None));
+        let falha_da_lista: Arc<Mutex<Option<u16>>> = Arc::new(Mutex::new(None));
         let png: &[u8] = b"\x89PNG\r\n\x1a\n a foto do Bruno";
         let foto = sha256(png);
         let contatos = format!(
@@ -89,6 +97,7 @@ impl Servidor {
             let mensagens = Arc::clone(&mensagens);
             let foto = foto.clone();
             let atraso_da_foto = Arc::clone(&atraso_da_foto);
+            let falha_da_lista = Arc::clone(&falha_da_lista);
             move |r| match (r.metodo.as_str(), r.caminho()) {
                 ("GET", "/api/mensagens/novas") => Some(RespostaFalsa::json(200, &novas.lock().expect("novas"))),
                 ("GET", "/api/mensagens") => {
@@ -96,7 +105,10 @@ impl Servidor {
                     let lista = mensagens.lock().expect("mensagens").get(&conversa).cloned();
                     Some(RespostaFalsa::json(200, &lista.unwrap_or_else(|| "[]".to_string())))
                 }
-                ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, &conversas.lock().expect("conversas"))),
+                ("GET", "/api/conversas") => Some(match *falha_da_lista.lock().expect("falha") {
+                    Some(status) => RespostaFalsa::json(status, r#"{"error":"Token inválido ou expirado"}"#),
+                    None => RespostaFalsa::json(200, &conversas.lock().expect("conversas")),
+                }),
                 ("GET", "/api/usuario/contatos") => Some(RespostaFalsa::json(200, &contatos)),
                 ("POST", "/api/mensagem/visualizar") => Some(RespostaFalsa::json(200, r#"{"sucesso":true}"#)),
                 ("PUT", "/api/mensagem") => {
@@ -122,6 +134,8 @@ impl Servidor {
         });
         Self {
             http,
+            conversas,
+            falha_da_lista,
             novas,
             mensagens,
             foto,
@@ -154,6 +168,11 @@ impl Servidor {
                 ),
             );
         }
+    }
+
+    /// A lista que o próximo `GET /conversas` devolve.
+    fn trocar_a_lista(&self, lista: String) {
+        *self.conversas.lock().expect("conversas") = lista;
     }
 
     /// Quantos `GET /mensagens` da conversa chegaram.
@@ -498,4 +517,92 @@ async fn responder_pelo_toast_vai_pela_fila_de_envio_e_marca_a_conversa_como_lid
     .await;
     // O texto vazio não vai.
     assert!(toasts.responder(50, "   ").await.is_err());
+}
+
+/// A lista do começo com a `conversa` mudada (`campo` = `valor`).
+fn lista_com(conversa: i64, campo: &str, valor: serde_json::Value) -> String {
+    let mut lista: serde_json::Value = serde_json::from_str(&conversas_iniciais()).expect("a lista");
+    for item in lista.as_array_mut().expect("uma lista") {
+        if item["id"] == conversa {
+            item[campo] = valor.clone();
+        }
+    }
+    lista.to_string()
+}
+
+/// Os toasts da 50 (do Bruno) e da 51 (da Carla) na tela.
+async fn dois_toasts(servidor: &Servidor, cena: &mut Cena) {
+    servidor.chegou(&[(50, 200, BRUNO, &texto("oi")), (51, 300, CARLA, &texto("oi"))]);
+    ws2_e_esperar(servidor, cena, 51).await;
+    let mut conversas = vec![
+        mostrou(&mut cena.toasts).await.conversa_id,
+        mostrou(&mut cena.toasts).await.conversa_id,
+    ];
+    conversas.sort_unstable();
+    assert_eq!(conversas, [50, 51]);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_toast_fecha_quando_a_conversa_e_lida_em_outro_aparelho() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+    dois_toasts(&servidor, &mut cena).await;
+    // Lida no celular: o servidor não avisa (S43), e a lista recarregada traz o contador zerado.
+    servidor.trocar_a_lista(lista_com(50, "mensagens_sem_visualizar", 0.into()));
+    cena.nucleo.conversas().atualizar().await.expect("a lista");
+    assert_eq!(proximo(&mut cena.toasts).await, AvisoDeToast::Fechar(50));
+    // A 51 continua com o contador: o toast dela fica.
+    nenhum(&mut cena.toasts).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_toast_fecha_ao_arquivar_e_ao_abrir_a_conversa() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+    dois_toasts(&servidor, &mut cena).await;
+    // Arquivada (aqui ou em outro aparelho): a lista diz.
+    servidor.trocar_a_lista(lista_com(50, "arquivada_em", "2026-11-15T13:00:00.000Z".into()));
+    cena.nucleo.conversas().atualizar().await.expect("a lista");
+    assert_eq!(proximo(&mut cena.toasts).await, AvisoDeToast::Fechar(50));
+    nenhum(&mut cena.toasts).await;
+    // A tela abre a 51 (pela lista, pelo toast ou pelo link): o toast dela sai.
+    cena.nucleo.uso().definir_conversa_aberta(Some(51));
+    assert_eq!(proximo(&mut cena.toasts).await, AvisoDeToast::Fechar(51));
+    nenhum(&mut cena.toasts).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn sair_da_conta_fecha_todos_e_o_toast_a_caminho_nao_sai() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+    servidor.chegou(&[(51, 300, CARLA, &texto("oi"))]);
+    ws2_e_esperar(&servidor, &cena, 51).await;
+    assert_eq!(mostrou(&mut cena.toasts).await.conversa_id, 51);
+    // O toast da 50 fica a caminho, esperando a foto, quando a pessoa sai da conta.
+    *servidor.atraso_da_foto.lock().expect("atraso") = Some(Duration::from_millis(800));
+    servidor.chegou(&[(50, 200, BRUNO, &texto("oi"))]);
+    ws2_e_esperar(&servidor, &cena, 50).await;
+    esperar_que("a foto pedida", || {
+        servidor
+            .http
+            .recebidas()
+            .iter()
+            .any(|r| r.caminho().starts_with(OBJETOS))
+    })
+    .await;
+    cena.nucleo.sair_da_conta().await;
+    assert_eq!(proximo(&mut cena.toasts).await, AvisoDeToast::FecharTodos);
+    tokio::time::sleep(Duration::from_millis(1000)).await;
+    nenhum(&mut cena.toasts).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_401_fecha_todos_os_toasts() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+    dois_toasts(&servidor, &mut cena).await;
+    *servidor.falha_da_lista.lock().expect("falha") = Some(401);
+    assert!(cena.nucleo.conversas().atualizar().await.is_err());
+    assert_eq!(proximo(&mut cena.toasts).await, AvisoDeToast::FecharTodos);
+    nenhum(&mut cena.toasts).await;
 }

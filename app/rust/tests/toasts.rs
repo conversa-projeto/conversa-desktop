@@ -1,4 +1,5 @@
-//! Os toasts de mensagem na tela (TODO 5.3 e 5.4, FC-603, FC-604, NOT-01, NOT-02): o `Notification` do Aylis
+//! Os toasts de mensagem na tela (TODO 5.3, 5.4 e 5.5; FC-603, FC-604, FC-605; NOT-01 a NOT-03): o
+//! `Notification` do Aylis
 //! (um `frmToast` por conversa) com o serviço do app no lugar do do Aylis (o contorno da IR-19), e
 //! o `ToastsDoSistema` falso no lugar do Windows: nenhum toast de verdade, nenhum som. Com o banco
 //! em memória e o servidor e o socket falsos.
@@ -10,6 +11,8 @@
 //!   não tem toast;
 //! - os botões (5.4): "Marcar como lida" vê a não lida no servidor sem abrir a conversa;
 //!   "Responder" abre a conversa com o campo focado (o texto digitado espera a IR-19);
+//! - fecha (5.5): a conversa lida em outro aparelho (a lista recarregada) tira o toast dela, e o
+//!   fim da sessão tira todos e solta os forms;
 //! - sem o serviço do sistema, nada sai (nem o texto dentro da janela).
 
 use std::collections::BTreeMap;
@@ -18,6 +21,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use aylis::core::{ComponentId, EventArgs, Ui};
+use conversa::generated::FrmPrincipal;
 use conversa::telas::principal::hora_local;
 use conversa::telas::toasts::servico::ToastsEmSilencio;
 use conversa::telas::toasts::{ACAO_LIDA, ACAO_RESPONDER};
@@ -58,6 +62,19 @@ impl Cifrador for CifradorFalso {
 
 fn travar<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// A lista da *fixture* com as não lidas de cada conversa (`[(id, não lidas)]`).
+fn lista_com(nao_lidas: &[(i64, i64)]) -> String {
+    let mut lista: serde_json::Value =
+        serde_json::from_str(&fixtures::ler("conversas-casos.json")).expect("a fixture da lista");
+    for conversa in lista.as_array_mut().expect("uma lista") {
+        let id = conversa["id"].as_i64().expect("o id");
+        if let Some(&(_, quantas)) = nao_lidas.iter().find(|(de, _)| *de == id) {
+            conversa["mensagens_sem_visualizar"] = quantas.into();
+        }
+    }
+    lista.to_string()
 }
 
 /// O que o "Windows" recebeu: cada toast mostrado, os que estão na tela (pela etiqueta), o toque
@@ -126,10 +143,11 @@ fn runtime() -> tokio::runtime::Runtime {
         .expect("runtime")
 }
 
-/// O servidor falso: a lista da *fixture*, os contatos, o `/mensagens/novas` do lote e as
+/// O servidor falso: a lista (da *fixture*, que o teste troca), os contatos, o `/mensagens/novas` do lote e as
 /// mensagens de cada conversa; o resto da ressincronização, vazio.
 struct Servidor {
     http: ServidorHttpFalso,
+    conversas: Arc<Mutex<String>>,
     novas: Arc<Mutex<String>>,
     mensagens: Arc<Mutex<Vec<serde_json::Value>>>,
 }
@@ -139,7 +157,7 @@ impl Servidor {
         let http = ServidorHttpFalso::subir().await;
         let novas = Arc::new(Mutex::new("[]".to_string()));
         let mensagens: Arc<Mutex<Vec<serde_json::Value>>> = Arc::new(Mutex::new(Vec::new()));
-        let lista = fixtures::ler("conversas-casos.json");
+        let conversas = Arc::new(Mutex::new(lista_com(&[])));
         let contatos = r#"[
             {"id":7,"nome":"Ana Souza","login":"ana.souza"},
             {"id":8,"nome":"Bruno Lima","login":"bruno"}
@@ -147,8 +165,9 @@ impl Servidor {
         http.despachar({
             let novas = Arc::clone(&novas);
             let mensagens = Arc::clone(&mensagens);
+            let conversas = Arc::clone(&conversas);
             move |r| match (r.metodo.as_str(), r.caminho()) {
-                ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, &lista)),
+                ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, &travar(&conversas))),
                 ("GET", "/api/mensagens/novas") => Some(RespostaFalsa::json(200, &travar(&novas))),
                 ("GET", "/api/mensagens") => {
                     let conversa: i64 = r.parametro("conversa").and_then(|c| c.parse().ok()).unwrap_or_default();
@@ -165,7 +184,17 @@ impl Servidor {
                 _ => sincronizacao_vazia(r),
             }
         });
-        Self { http, novas, mensagens }
+        Self {
+            http,
+            conversas,
+            novas,
+            mensagens,
+        }
+    }
+
+    /// A lista que o próximo `GET /conversas` devolve.
+    fn trocar_a_lista(&self, nao_lidas: &[(i64, i64)]) {
+        *travar(&self.conversas) = lista_com(nao_lidas);
     }
 
     /// O Bruno mandou a `id` na `conversa`: ela é a nova do próximo `/mensagens/novas`.
@@ -510,4 +539,42 @@ fn os_botoes_marcam_como_lida_sem_abrir_e_respondem_com_o_campo_focado() {
     });
     esperar(ui, "o toast fora da central", |_| falsos.na_tela().is_empty());
     assert_eq!(falsos.escondidos(), [1042, 1042]);
+}
+
+#[test]
+fn a_conversa_lida_e_o_fim_da_sessao_tiram_os_toasts_e_soltam_os_forms() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let (nucleo, conexao) = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut avisos = nucleo.avisos().assinar();
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let falsos = com_os_toasts_falsos(ui);
+    let _principal = abrir_principal(ui);
+    sossegar(ui);
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, DIRETA, 301);
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, GRUPO, 302);
+    assert_eq!(mostrados(ui, &falsos, 2).len(), 2);
+    assert_eq!(falsos.na_tela(), [1042, 1044]);
+
+    // A direta lida em outro aparelho: a lista recarregada vem com o contador zerado (S43).
+    servidor.trocar_a_lista(&[(DIRETA, 0)]);
+    rt.block_on(nucleo.conversas().atualizar()).expect("a lista");
+    esperar(ui, "o toast da direta fora da central", |_| falsos.na_tela() == [1044]);
+    assert_eq!(falsos.escondidos(), [1042]);
+
+    // O fim da sessão: o do grupo sai, e nenhum form de toast fica.
+    rt.block_on(nucleo.sair_da_conta());
+    esperar(ui, "nenhum toast na central", |_| falsos.na_tela().is_empty());
+    assert_eq!(falsos.escondidos(), [1042, 1044]);
+    esperar(ui, "os forms dos toasts soltos", |ui| {
+        ui.find_path("frmToast").is_none()
+    });
+    assert!(ui.find_path("frmToast2").is_none());
+    // O contador da barra de tarefas também zera no fim da sessão (desde a 5.6).
+    esperar(ui, "o contador da barra zerado", |ui| {
+        FrmPrincipal::components(ui).is_some_and(|c| c.tskBarra.badge(ui).is_empty())
+    });
 }

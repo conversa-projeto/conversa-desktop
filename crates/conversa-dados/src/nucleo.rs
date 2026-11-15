@@ -360,6 +360,7 @@ impl Nucleo {
                     avisos: avisos.clone(),
                     mensagens: mensagens.clone(),
                     envio: envio.clone(),
+                    uso: uso.clone(),
                 });
                 let tarefas = toasts.iniciar(&rt, avisos.assinar());
                 (Some(toasts), tarefas)
@@ -379,6 +380,7 @@ impl Nucleo {
             conversas: conversas.clone(),
             sincronizacao: sincronizacao.clone(),
             envio: envio.clone(),
+            toasts: toasts.clone(),
         };
         let vencimento = Arc::new(Estado::new(None));
         let mut tarefas = vec![

@@ -3,7 +3,9 @@
 //! (o `on_click`) não diz qual toast foi: o form diz a conversa. Mostrar de novo troca o toast da
 //! conversa (o mesmo número); fechar tira o toast e solta o form.
 //!
-//! - o toast segue o núcleo ([`ao_avisar`], ligado pela ponte da janela principal);
+//! - o toast segue o núcleo ([`ao_avisar`], ligado pela ponte da janela principal), que também diz
+//!   quando ele fecha (5.5: o contador zerado, a arquivada, a conversa aberta e, todos, o fim da
+//!   sessão);
 //! - o clique traz a janela, mostra o Chat e abre a conversa recarregando (3.13, FC-314);
 //! - os botões (5.4, FC-604): "Marcar como lida" vê as não lidas da conversa pelo núcleo, sem abrir
 //!   a janela; "Responder" abre a conversa com o campo focado, como o clique (o texto digitado no
@@ -33,6 +35,7 @@ pub fn ao_avisar(ui: &mut Ui, aviso: &AvisoDeToast) {
     match aviso {
         AvisoDeToast::Mostrar(toast) => mostrar(ui, toast),
         AvisoDeToast::Fechar(conversa_id) => fechar(ui, *conversa_id),
+        AvisoDeToast::FecharTodos => fechar_todos(ui),
     }
 }
 
@@ -101,6 +104,14 @@ fn fechar(ui: &mut Ui, conversa_id: i64) {
         tracing::warn!(conversa = conversa_id, %erro, "o toast não saiu da central de notificações");
     }
     ui.free(form);
+}
+
+/// O fim da sessão (5.5): todos os toasts saem da central, e os forms deles são soltos.
+fn fechar_todos(ui: &mut Ui) {
+    let conversas: Vec<i64> = ui.extension::<ToastsNaTela>().0.keys().copied().collect();
+    for conversa_id in conversas {
+        fechar(ui, conversa_id);
+    }
 }
 
 /// O clique no toast (o `on_click` do `frmToast`): o toast fecha, a janela vem para a frente no
