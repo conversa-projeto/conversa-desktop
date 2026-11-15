@@ -1213,10 +1213,11 @@ fn as_bolhas_mostram_o_texto_como_foi_escrito() {
             "{literal:?} sem formatação: {estilo:?}"
         );
     }
-    // A menção em seminegrito; o marcador em itálico; a legenda, normal.
+    // A menção em seminegrito; a legenda, normal. A imagem não é mais um marcador no texto: vai
+    // embaixo dele, fora do `Markdown` (4.7).
     assert_eq!(achar("@Maria").font.weight, FontWeight::SemiBold);
-    assert!(achar("Imagem").font.italic, "o marcador em itálico");
     assert!(!achar("legenda").font.italic);
+    assert!(desenhado.iter().all(|(t, _)| !t.contains("Imagem")), "sem o marcador");
 
     // A bolha de uma linha (a menção, mais larga em seminegrito) não quebra: tem metade da
     // altura da de duas linhas.
@@ -1230,8 +1231,8 @@ fn as_bolhas_mostram_o_texto_como_foi_escrito() {
         "uma linha ({uma}) é metade de duas ({duas})"
     );
     assert!(
-        (altura(ui, 2) - duas).abs() < 1.0,
-        "o marcador e a legenda, duas linhas"
+        (altura(ui, 2) - uma).abs() < 1.0,
+        "a legenda, uma linha (a imagem fica fora do texto)"
     );
 }
 

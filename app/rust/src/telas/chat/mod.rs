@@ -68,6 +68,8 @@
 
 pub mod ligacao;
 pub mod marcas;
+pub mod midia;
+pub mod miniaturas;
 pub mod soltar;
 
 use std::collections::{HashMap, HashSet};

@@ -1,66 +1,74 @@
 {
+  "rust/frmArquivoSalvo": {
+    "nanos": 1794724999130776700,
+    "len": 1101
+  },
   "rust/frmCadastro": {
-    "nanos": 1794721988768442000,
+    "nanos": 1794704042753433900,
     "len": 3454
   },
   "rust/frmChat": {
-    "nanos": 1794721988768633100,
+    "nanos": 1794704042753625700,
     "len": 12680
   },
   "rust/frmComponentes": {
-    "nanos": 1794721988769019900,
+    "nanos": 1794704042753828600,
     "len": 8219
   },
   "rust/frmConfirmacao": {
-    "nanos": 1794721988769203600,
+    "nanos": 1794704042754015800,
     "len": 1057
   },
   "rust/frmConversas": {
-    "nanos": 1794721988769594100,
+    "nanos": 1794704042754396900,
     "len": 6381
   },
   "rust/frmCriarGrupo": {
-    "nanos": 1794721988769796000,
+    "nanos": 1794704042754590800,
     "len": 4571
   },
   "rust/frmDadosDoGrupo": {
-    "nanos": 1794721988769984600,
+    "nanos": 1794704042754785600,
     "len": 6540
   },
   "rust/frmEstado": {
-    "nanos": 1794721988769384500,
+    "nanos": 1794704042754200600,
     "len": 1043
   },
   "rust/frmExemplo": {
-    "nanos": 1794721988770190600,
+    "nanos": 1794704042754982400,
     "len": 2165
   },
   "rust/frmLogin": {
-    "nanos": 1794721988770380900,
+    "nanos": 1794704042755176200,
     "len": 3500
   },
   "rust/frmPastaAberta": {
-    "nanos": 1794721988770760200,
+    "nanos": 1794704042755564500,
     "len": 6725
   },
   "rust/frmPastas": {
-    "nanos": 1794721988770568500,
+    "nanos": 1794704042755370100,
     "len": 5437
   },
   "rust/frmPrincipal": {
-    "nanos": 1794721988770958000,
+    "nanos": 1794724990920486400,
     "len": 12965
   },
   "rust/frmServidor": {
-    "nanos": 1794721988771153500,
+    "nanos": 1794704042755958300,
     "len": 3494
   },
   "rust/frmSoltarArquivos": {
-    "nanos": 1794721988768822400,
+    "nanos": 1794724990918982600,
     "len": 684
   },
+  "rust/frmVisualizador": {
+    "nanos": 1794724999131776400,
+    "len": 7270
+  },
   "rust/frmVisualizadorPdf": {
-    "nanos": 1794721988771346600,
+    "nanos": 1794724990920486400,
     "len": 4511
   }
 }

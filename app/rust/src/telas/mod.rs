@@ -21,6 +21,7 @@
 //!
 //! O exemplo completo é o `frmExemplo`: [`exemplo`], o `ligacao` dele e `src/forms/exemplo.rs`.
 
+pub mod arquivos;
 pub mod cadastro;
 pub mod chat;
 pub mod conversas;
@@ -34,6 +35,7 @@ pub mod pastas;
 mod ponte;
 pub mod principal;
 pub mod servidor;
+pub mod visualizador;
 pub mod visualizador_pdf;
 
 pub use estado::EstadoDaTela;

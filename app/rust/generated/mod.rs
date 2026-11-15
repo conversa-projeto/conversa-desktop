@@ -55,6 +55,12 @@ pub mod chat_soltar_arquivos;
 #[path = "../src/forms/visualizador_pdf/visualizador_pdf.rs"]
 pub mod visualizador_pdf_visualizador_pdf;
 
+#[path = "../src/forms/visualizador/visualizador.rs"]
+pub mod visualizador_visualizador;
+
+#[path = "../src/forms/arquivos/arquivo_salvo.rs"]
+pub mod arquivos_arquivo_salvo;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -625,5 +631,55 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmVisualizadorPdf.tmrPdf_timer",
         aylis::prelude::instances::form_handler(FrmVisualizadorPdf::tmrPdf_timer),
+    );
+    ui.register_form_class("frmVisualizador", FrmVisualizador::bind);
+    ui.register_handler(
+        "frmVisualizador.form_key_down",
+        aylis::prelude::instances::form_handler(FrmVisualizador::form_key_down),
+    );
+    ui.register_handler(
+        "frmVisualizador.lstGaleria_bind",
+        aylis::prelude::instances::form_handler(FrmVisualizador::lstGaleria_bind),
+    );
+    ui.register_handler(
+        "frmVisualizador.btnAfastar_click",
+        aylis::prelude::instances::form_handler(FrmVisualizador::btnAfastar_click),
+    );
+    ui.register_handler(
+        "frmVisualizador.btnAproximar_click",
+        aylis::prelude::instances::form_handler(FrmVisualizador::btnAproximar_click),
+    );
+    ui.register_handler(
+        "frmVisualizador.btnFechar_click",
+        aylis::prelude::instances::form_handler(FrmVisualizador::btnFechar_click),
+    );
+    ui.register_handler(
+        "frmVisualizador.lytPalco_wheel",
+        aylis::prelude::instances::form_handler(FrmVisualizador::lytPalco_wheel),
+    );
+    ui.register_handler(
+        "frmVisualizador.lytPalco_pointer_down",
+        aylis::prelude::instances::form_handler(FrmVisualizador::lytPalco_pointer_down),
+    );
+    ui.register_handler(
+        "frmVisualizador.lytPalco_pointer_move",
+        aylis::prelude::instances::form_handler(FrmVisualizador::lytPalco_pointer_move),
+    );
+    ui.register_handler(
+        "frmVisualizador.lytPalco_pointer_up",
+        aylis::prelude::instances::form_handler(FrmVisualizador::lytPalco_pointer_up),
+    );
+    ui.register_handler(
+        "frmVisualizador.lytPalco_dbl_click",
+        aylis::prelude::instances::form_handler(FrmVisualizador::lytPalco_dbl_click),
+    );
+    ui.register_handler(
+        "frmVisualizador.lytPalco_resize",
+        aylis::prelude::instances::form_handler(FrmVisualizador::lytPalco_resize),
+    );
+    ui.register_form_class("frmArquivoSalvo", FrmArquivoSalvo::bind);
+    ui.register_handler(
+        "frmArquivoSalvo.form_key_down",
+        aylis::prelude::instances::form_handler(FrmArquivoSalvo::form_key_down),
     );
 }

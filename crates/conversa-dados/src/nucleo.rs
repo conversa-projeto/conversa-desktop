@@ -1,4 +1,5 @@
 use std::fmt;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -70,6 +71,10 @@ pub struct ConfigDoNucleo {
     /// O cache dos anexos baixados (4.5), que o fim da sessão apaga (4.6). `None`: sem cache, e
     /// nenhum anexo baixa (os testes que não são dele, ou a pasta que não abriu).
     pub cache_de_anexos: Option<Arc<CacheDeAnexos>>,
+    /// Onde o "Baixar" salva a cópia do anexo (4.10; o app passa a `Downloads\Conversa` do
+    /// `conversa-sistema`). `None`: o "Baixar" avisa que não há a pasta (os testes que não são
+    /// dele: nada vai para a `Downloads` de quem roda o teste).
+    pub pasta_de_downloads: Option<PathBuf>,
     /// O relógio do vencimento do token (2.4). `None`: o do sistema.
     pub relogio: Option<Arc<dyn Relogio>>,
     /// O aviso antes do `exp` e a conferência da hora (2.4).
@@ -642,6 +647,11 @@ impl Nucleo {
     /// Os downloads dos anexos (4.5): as URLs assinadas e o cache (`baixar` devolve o arquivo).
     pub fn downloads(&self) -> &DownloadsRepositorio {
         &self.interno.downloads
+    }
+
+    /// Onde o "Baixar" salva (4.10; [`ConfigDoNucleo::pasta_de_downloads`]).
+    pub fn pasta_de_downloads(&self) -> Option<&Path> {
+        self.interno.config.pasta_de_downloads.as_deref()
     }
 
     /// "Limpar cache" (4.6, DSK-31; o botão das Configurações entra com o FC-804): apaga os anexos

@@ -84,6 +84,16 @@
       "name": "frmVisualizadorPdf",
       "file": "forms/visualizador_pdf/visualizador_pdf.json",
       "auto_create": false
+    },
+    {
+      "name": "frmVisualizador",
+      "file": "forms/visualizador/visualizador.json",
+      "auto_create": false
+    },
+    {
+      "name": "frmArquivoSalvo",
+      "file": "forms/arquivos/arquivo_salvo.json",
+      "auto_create": false
     }
   ],
   "theme": "themes/conversa-claro.json",

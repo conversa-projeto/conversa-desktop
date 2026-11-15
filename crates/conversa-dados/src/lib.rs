@@ -21,6 +21,7 @@ mod digitando;
 mod downloads;
 mod envio;
 mod fim;
+mod imagens;
 mod mapeadores;
 mod mensagens;
 mod no_banco;
@@ -56,6 +57,10 @@ pub use envio::{
     ProgressoDosEnvios, RecusaEnvio,
 };
 pub use fim::ConfigDoVencimento;
+pub use imagens::{
+    AREA_MAXIMA, ImagemPronta, LADO_DA_MINIATURA_DA_BOLHA, LADO_MAXIMO, LADO_NO_VISUALIZADOR, LIMITE_DO_WEBP,
+    preparar_a_imagem, tamanho_do_webp,
+};
 pub use mensagens::{
     ESPERA_DA_RELEITURA, EmDia, ListaDeMensagens, MensagensRepositorio, Observacao, PAGINA, Pagina, PostagemAMostra,
     RECENTES, RespostasLocais,

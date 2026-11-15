@@ -1,0 +1,253 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmVisualizador",
+    "caption": "Imagem",
+    "width": 960,
+    "height": 640,
+    "padding": 0,
+    "fill": "fundo_visualizador_midia",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytGaleria",
+        "height": 64,
+        "align": "bottom",
+        "margins": [0, 0, 0, 16],
+        "children": [
+          {
+            "class": "VirtualList",
+            "name": "lstGaleria",
+            "width": 60,
+            "height": 64,
+            "align": "center",
+            "orientation": "horizontal",
+            "item_width": 60,
+            "on_bind": "lstGaleria_bind",
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlMiniatura",
+                "width": 60,
+                "height": 64,
+                "padding": [2, 4, 2, 4],
+                "fill": "transparent",
+                "stroke_width": 0,
+                "radius": 0,
+                "cursor": "pointer",
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlMolduraMiniatura",
+                    "align": "client",
+                    "padding": [2, 2, 2, 2],
+                    "style": "miniatura_da_galeria",
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Image",
+                        "name": "imgMiniatura",
+                        "align": "client",
+                        "fit": "cover",
+                        "radius": 4,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Icon",
+                        "name": "icoMiniatura",
+                        "icon": "material:image",
+                        "width": 20,
+                        "height": 20,
+                        "align": "center",
+                        "color": "sobre_primaria",
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Layout",
+        "name": "lytControles",
+        "height": 44,
+        "align": "bottom",
+        "margins": [0, 0, 0, 12],
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlControles",
+            "width": 212,
+            "height": 44,
+            "align": "center",
+            "padding": [12, 6, 12, 6],
+            "fill": "overlay_modal",
+            "stroke_width": 0,
+            "radius": 22,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnAfastar",
+                "text": "-",
+                "hint": "Diminuir o zoom",
+                "width": 32,
+                "align": "left",
+                "font_size": 18,
+                "style": "visualizador",
+                "tab_stop": false,
+                "on_click": "btnAfastar_click"
+              },
+              {
+                "class": "Label",
+                "name": "lblZoom",
+                "text": "100%",
+                "width": 44,
+                "align": "left",
+                "h_align": "center",
+                "v_align": "center",
+                "font_size": 12,
+                "text_color": "sobre_primaria",
+                "hit_test": false
+              },
+              {
+                "class": "Button",
+                "name": "btnAproximar",
+                "text": "+",
+                "hint": "Aumentar o zoom",
+                "width": 32,
+                "align": "left",
+                "font_size": 18,
+                "style": "visualizador",
+                "tab_stop": false,
+                "on_click": "btnAproximar_click"
+              },
+              {
+                "class": "Panel",
+                "name": "pnlDivisorControles",
+                "width": 1,
+                "align": "left",
+                "margins": [6, 6, 6, 6],
+                "style": "divisor_visualizador",
+                "hit_test": false
+              },
+              {
+                "class": "Button",
+                "name": "btnFechar",
+                "text": "Fechar",
+                "width": 72,
+                "align": "left",
+                "font_size": 12,
+                "style": "visualizador",
+                "tab_stop": false,
+                "on_click": "btnFechar_click"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Layout",
+        "name": "lytLegenda",
+        "height": 36,
+        "align": "bottom",
+        "auto_size": true,
+        "margins": [16, 0, 16, 12],
+        "visible": false,
+        "hit_test": false,
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlLegenda",
+            "width": 672,
+            "height": 36,
+            "align": "top",
+            "self_align": "center",
+            "auto_size": true,
+            "padding": [16, 8, 16, 8],
+            "fill": "overlay_modal",
+            "stroke_width": 0,
+            "radius": 8,
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblLegenda",
+                "text": "",
+                "align": "top",
+                "auto_size": true,
+                "wrap": true,
+                "font_size": 14,
+                "text_color": "sobre_primaria",
+                "hit_test": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Layout",
+        "name": "lytPalco",
+        "align": "client",
+        "clip_children": true,
+        "captures_wheel": true,
+        "hit_test": true,
+        "can_focus": true,
+        "on_wheel": "lytPalco_wheel",
+        "on_pointer_down": "lytPalco_pointer_down",
+        "on_pointer_move": "lytPalco_pointer_move",
+        "on_pointer_up": "lytPalco_pointer_up",
+        "on_dbl_click": "lytPalco_dbl_click",
+        "on_resize": "lytPalco_resize",
+        "children": [
+          {
+            "class": "Image",
+            "name": "imgFoto",
+            "left": 0,
+            "top": 0,
+            "width": 320,
+            "height": 240,
+            "fit": "stretch",
+            "hit_test": false
+          },
+          {
+            "class": "Layout",
+            "name": "lytCarregando",
+            "width": 240,
+            "height": 64,
+            "align": "center",
+            "hit_test": false,
+            "children": [
+              {
+                "class": "ActivityIndicator",
+                "name": "atvCarregando",
+                "width": 32,
+                "height": 32,
+                "align": "top",
+                "self_align": "center",
+                "active": true,
+                "hit_test": false
+              },
+              {
+                "class": "Label",
+                "name": "lblCarregando",
+                "text": "Carregando imagem",
+                "height": 20,
+                "align": "top",
+                "margins": [0, 12, 0, 0],
+                "h_align": "center",
+                "v_align": "center",
+                "font_size": 14,
+                "text_color": "sobre_primaria",
+                "hit_test": false
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -87,9 +87,11 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
         }
     };
     // O núcleo: as preferências (o servidor salvo), o TLS do sistema, o cliente HTTP, a sessão e
-    // o computador que vai no `PATCH /dispositivo` de cada sessão nova (2.3).
+    // o computador que vai no `PATCH /dispositivo` de cada sessão nova (2.3) e a pasta do
+    // "Baixar" (`Downloads\Conversa`, 4.10).
     let config = ConfigDoNucleo {
         aparelho: Some(conversa_sistema::computador::descricao()),
+        pasta_de_downloads: conversa_sistema::arquivos::pasta_do_conversa(),
         ..ConfigDoNucleo::do_sistema(registro)
     };
     let nucleo = match Nucleo::montar(rt.handle().clone(), config) {

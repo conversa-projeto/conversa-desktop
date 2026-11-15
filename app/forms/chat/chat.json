@@ -15,6 +15,11 @@
         "on_select": "dlgAnexos_select"
       },
       {
+        "class": "SaveDialog",
+        "name": "dlgSalvarComo",
+        "title": "Salvar como"
+      },
+      {
         "class": "Panel",
         "name": "pnlCabecalho",
         "height": 56,
@@ -422,6 +427,125 @@
                         "on_link": "mdTextoOutro_link"
                       },
                       {
+                        "class": "Layout",
+                        "name": "lytAnexosOutro",
+                        "height": 164,
+                        "align": "top",
+                        "auto_size": true,
+                        "visible": false,
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Layout",
+                            "name": "lytPecaOutro",
+                            "height": 164,
+                            "align": "top",
+                            "auto_size": true,
+                            "padding": [0, 2, 0, 2],
+                            "visible": false,
+                            "hit_test": false,
+                            "children": [
+                              {
+                                "class": "Panel",
+                                "name": "pnlFotoOutro",
+                                "width": 224,
+                                "height": 160,
+                                "align": "top",
+                                "self_align": "start",
+                                "fill": "transparent",
+                                "stroke_width": 0,
+                                "radius": 8,
+                                "cursor": "pointer",
+                                "hint": "Abrir a imagem",
+                                "children": [
+                                  {
+                                    "class": "Image",
+                                    "name": "imgFotoOutro",
+                                    "align": "contents",
+                                    "fit": "contain",
+                                    "radius": 8,
+                                    "hit_test": false
+                                  },
+                                  {
+                                    "class": "Icon",
+                                    "name": "icoFotoOutro",
+                                    "icon": "material:image",
+                                    "width": 32,
+                                    "height": 32,
+                                    "align": "center",
+                                    "color": "icone_discreto",
+                                    "hit_test": false
+                                  }
+                                ]
+                              },
+                              {
+                                "class": "Panel",
+                                "name": "pnlArquivoOutro",
+                                "height": 48,
+                                "align": "top",
+                                "style": "arquivo_outro",
+                                "padding": [8, 6, 6, 6],
+                                "visible": false,
+                                "children": [
+                                  {
+                                    "class": "Icon",
+                                    "name": "icoArquivoOutro",
+                                    "icon": "material:draft",
+                                    "width": 28,
+                                    "align": "left",
+                                    "color": "icone_discreto",
+                                    "hit_test": false
+                                  },
+                                  {
+                                    "class": "Button",
+                                    "name": "btnSalvarComoOutro",
+                                    "text": "",
+                                    "icon": "material:save_as",
+                                    "icon_size": 18,
+                                    "hint": "Salvar como…",
+                                    "width": 32,
+                                    "align": "right",
+                                    "style": "acao_do_arquivo"
+                                  },
+                                  {
+                                    "class": "Button",
+                                    "name": "btnBaixarOutro",
+                                    "text": "",
+                                    "icon": "material:download",
+                                    "icon_size": 18,
+                                    "hint": "Baixar",
+                                    "width": 32,
+                                    "align": "right",
+                                    "margins": [4, 0, 0, 0],
+                                    "style": "acao_do_arquivo"
+                                  },
+                                  {
+                                    "class": "Button",
+                                    "name": "btnAbrirOutro",
+                                    "text": "Abrir",
+                                    "width": 56,
+                                    "align": "right",
+                                    "margins": [4, 0, 0, 0],
+                                    "style": "acao_do_arquivo",
+                                    "visible": false
+                                  },
+                                  {
+                                    "class": "Label",
+                                    "name": "lblArquivoOutro",
+                                    "text": "",
+                                    "align": "client",
+                                    "margins": [8, 0, 4, 0],
+                                    "v_align": "center",
+                                    "trimming": "character",
+                                    "text_color": "texto_bolha_outro"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
                         "class": "Label",
                         "name": "lblHoraOutro",
                         "text": "",
@@ -675,6 +799,78 @@
                         "font_size": 11,
                         "text_color": "hora_bolha",
                         "hit_test": false
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlImagemOutro",
+                    "width": 228,
+                    "height": 164,
+                    "align": "top",
+                    "self_align": "start",
+                    "padding": [2, 2, 2, 2],
+                    "fill": "bolha_outro",
+                    "stroke_width": 0,
+                    "radius": 12,
+                    "cursor": "pointer",
+                    "can_focus": true,
+                    "tab_stop": true,
+                    "hint": "Abrir a imagem",
+                    "visible": false,
+                    "children": [
+                      {
+                        "class": "Image",
+                        "name": "imgImagemOutro",
+                        "align": "contents",
+                        "margins": [2, 2, 2, 2],
+                        "fit": "contain",
+                        "radius": 10,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Icon",
+                        "name": "icoImagemOutro",
+                        "icon": "material:image",
+                        "width": 32,
+                        "height": 32,
+                        "align": "center",
+                        "color": "icone_discreto",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytHoraImagemOutro",
+                        "height": 24,
+                        "align": "bottom",
+                        "padding": [0, 0, 6, 6],
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Panel",
+                            "name": "pnlHoraImagemOutro",
+                            "width": 44,
+                            "align": "right",
+                            "padding": [6, 0, 6, 0],
+                            "fill": "overlay_modal",
+                            "stroke_width": 0,
+                            "radius": 8,
+                            "hit_test": false,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblHoraImagemOutro",
+                                "text": "",
+                                "align": "client",
+                                "h_align": "center",
+                                "v_align": "center",
+                                "font_size": 11,
+                                "text_color": "sobre_primaria",
+                                "hit_test": false
+                              }
+                            ]
+                          }
+                        ]
                       }
                     ]
                   },
@@ -1125,6 +1321,125 @@
                             "on_link": "mdTextoPropria_link"
                           },
                           {
+                            "class": "Layout",
+                            "name": "lytAnexosPropria",
+                            "height": 164,
+                            "align": "top",
+                            "auto_size": true,
+                            "visible": false,
+                            "hit_test": false,
+                            "children": [
+                              {
+                                "class": "Layout",
+                                "name": "lytPecaPropria",
+                                "height": 164,
+                                "align": "top",
+                                "auto_size": true,
+                                "padding": [0, 2, 0, 2],
+                                "visible": false,
+                                "hit_test": false,
+                                "children": [
+                                  {
+                                    "class": "Panel",
+                                    "name": "pnlFotoPropria",
+                                    "width": 224,
+                                    "height": 160,
+                                    "align": "top",
+                                    "self_align": "start",
+                                    "fill": "transparent",
+                                    "stroke_width": 0,
+                                    "radius": 8,
+                                    "cursor": "pointer",
+                                    "hint": "Abrir a imagem",
+                                    "children": [
+                                      {
+                                        "class": "Image",
+                                        "name": "imgFotoPropria",
+                                        "align": "contents",
+                                        "fit": "contain",
+                                        "radius": 8,
+                                        "hit_test": false
+                                      },
+                                      {
+                                        "class": "Icon",
+                                        "name": "icoFotoPropria",
+                                        "icon": "material:image",
+                                        "width": 32,
+                                        "height": 32,
+                                        "align": "center",
+                                        "color": "icone_discreto",
+                                        "hit_test": false
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "class": "Panel",
+                                    "name": "pnlArquivoPropria",
+                                    "height": 48,
+                                    "align": "top",
+                                    "style": "arquivo_propria",
+                                    "padding": [8, 6, 6, 6],
+                                    "visible": false,
+                                    "children": [
+                                      {
+                                        "class": "Icon",
+                                        "name": "icoArquivoPropria",
+                                        "icon": "material:draft",
+                                        "width": 28,
+                                        "align": "left",
+                                        "color": "primaria",
+                                        "hit_test": false
+                                      },
+                                      {
+                                        "class": "Button",
+                                        "name": "btnSalvarComoPropria",
+                                        "text": "",
+                                        "icon": "material:save_as",
+                                        "icon_size": 18,
+                                        "hint": "Salvar como…",
+                                        "width": 32,
+                                        "align": "right",
+                                        "style": "acao_do_arquivo"
+                                      },
+                                      {
+                                        "class": "Button",
+                                        "name": "btnBaixarPropria",
+                                        "text": "",
+                                        "icon": "material:download",
+                                        "icon_size": 18,
+                                        "hint": "Baixar",
+                                        "width": 32,
+                                        "align": "right",
+                                        "margins": [4, 0, 0, 0],
+                                        "style": "acao_do_arquivo"
+                                      },
+                                      {
+                                        "class": "Button",
+                                        "name": "btnAbrirPropria",
+                                        "text": "Abrir",
+                                        "width": 56,
+                                        "align": "right",
+                                        "margins": [4, 0, 0, 0],
+                                        "style": "acao_do_arquivo",
+                                        "visible": false
+                                      },
+                                      {
+                                        "class": "Label",
+                                        "name": "lblArquivoPropria",
+                                        "text": "",
+                                        "align": "client",
+                                        "margins": [8, 0, 4, 0],
+                                        "v_align": "center",
+                                        "trimming": "character",
+                                        "text_color": "texto_bolha_propria"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
                             "class": "Label",
                             "name": "lblHoraPropria",
                             "text": "",
@@ -1378,6 +1693,78 @@
                             "font_size": 11,
                             "text_color": "hora_bolha",
                             "hit_test": false
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlImagemPropria",
+                        "width": 228,
+                        "height": 164,
+                        "align": "top",
+                        "self_align": "end",
+                        "padding": [2, 2, 2, 2],
+                        "fill": "bolha_propria",
+                        "stroke_width": 0,
+                        "radius": 12,
+                        "cursor": "pointer",
+                        "can_focus": true,
+                        "tab_stop": true,
+                        "hint": "Abrir a imagem",
+                        "visible": false,
+                        "children": [
+                          {
+                            "class": "Image",
+                            "name": "imgImagemPropria",
+                            "align": "contents",
+                            "margins": [2, 2, 2, 2],
+                            "fit": "contain",
+                            "radius": 10,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Icon",
+                            "name": "icoImagemPropria",
+                            "icon": "material:image",
+                            "width": 32,
+                            "height": 32,
+                            "align": "center",
+                            "color": "icone_discreto",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytHoraImagemPropria",
+                            "height": 24,
+                            "align": "bottom",
+                            "padding": [0, 0, 6, 6],
+                            "hit_test": false,
+                            "children": [
+                              {
+                                "class": "Panel",
+                                "name": "pnlHoraImagemPropria",
+                                "width": 44,
+                                "align": "right",
+                                "padding": [6, 0, 6, 0],
+                                "fill": "overlay_modal",
+                                "stroke_width": 0,
+                                "radius": 8,
+                                "hit_test": false,
+                                "children": [
+                                  {
+                                    "class": "Label",
+                                    "name": "lblHoraImagemPropria",
+                                    "text": "",
+                                    "align": "client",
+                                    "h_align": "center",
+                                    "v_align": "center",
+                                    "font_size": 11,
+                                    "text_color": "sobre_primaria",
+                                    "hit_test": false
+                                  }
+                                ]
+                              }
+                            ]
                           }
                         ]
                       },
