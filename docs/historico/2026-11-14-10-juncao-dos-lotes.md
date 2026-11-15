@@ -4,7 +4,7 @@
 - **Tipo:** build | correção
 - **Itens:** `TODO.md` 3.22, 3.23, 4.2, 4.3, 4.4, 4.5, 4.6 e 4.12 (só juntados: as marcas `✔` continuam com os commits dos lotes); IR-48 e IR-50 (doc 09)
 - **Branch:** `iron` (as branches `lote/2026-11-14-a`, `-b` e `-c`, saídas do `285b183`)
-- **Commits:** (preencher)
+- **Commits:** `d230509` (merge do lote C), `c8c225f` (merge do lote A), `c039610` (merge do lote B), `7048292` (as correções da junção)
 
 ## Contexto
 Na rodada de 2026-11-14, três agentes programaram ao mesmo tempo, cada um na sua worktree e na sua branch, todas saídas da `iron` em `285b183`:
