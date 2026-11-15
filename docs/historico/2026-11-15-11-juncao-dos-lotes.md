@@ -4,7 +4,7 @@
 - **Tipo:** build | correção | teste
 - **Itens:** `TODO.md` 3.24, 4.2, 4.7, 4.8, 4.10, 4.13, 4.14, 4.18, 4.19 e 4.20 (juntados: as marcas `✔` continuam com os commits dos lotes); a ligação do "Abrir" do PDF (4.10 × 4.18); a cobertura do fecho da Etapa 3 (FC-950, Q.1); a geração na medida do áudio (FC-958, Q.2); IR-49, IR-51, IR-52 e IR-53 (doc 09)
 - **Branch:** `iron` (as branches `lote/2026-11-15-c`, `-a` e `-b`, saídas do `048d7c2`)
-- **Commits:** `fa8e24c` (merge do lote C), `a0091bb` (merge do lote A), `3afa1ce` (merge do lote B), _(as correções da junção)_, _(as marcas no `TODO.md`)_
+- **Commits:** `fa8e24c` (merge do lote C), `a0091bb` (merge do lote A), `3afa1ce` (merge do lote B), `d6d6ea9` (as correções da junção), o commit seguinte (as marcas no `TODO.md` e este campo)
 
 ## Contexto
 Na rodada 2 de 2026-11-15, três agentes programaram ao mesmo tempo, cada um na sua worktree e na sua branch, todas saídas da `iron` em `048d7c2`:
