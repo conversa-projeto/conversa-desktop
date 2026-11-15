@@ -932,9 +932,9 @@
 - [ ] **Teste:** ⚠️ herdado do FMX FC-600: o toast mostra o nome "Conversa" (AUMID); com o "não perturbe" do Windows, vai em silêncio para a Central; com tela cheia, comportamento registrado (o "não perturbe" e a tela cheia do Windows são ligados pelo responsável) 👤 — o AUMID "Conversa.Desktop" e o nome "Conversa" vão no pedido (conferido com o falso, ✔ 3755148)
 
 ### 5.4 Ações no toast: "Responder" e "Marcar como lida" (FC-604, NOT-02)
-- [ ] "Marcar como lida": `POST /mensagem/visualizar` das não lidas (K `app` `notificacoes/AcoesNotificacaoReceiver.kt`)
-- [ ] "Responder" com o texto digitado no toast (IR-19; contorno: ações sem texto, "Responder" abre a conversa); a resposta passa pela fila de envio (3.9)
-- [ ] **Teste:** ⚠️ responder pelo toast chega no web; "Marcar como lida" zera o contador nos dois lados
+- [x] "Marcar como lida": `POST /mensagem/visualizar` das não lidas (K `app` `notificacoes/AcoesNotificacaoReceiver.kt`) ✔ d8337f5 — o `ToastsDeMensagem::marcar_como_lida` fecha o toast e manda as não lidas de outras pessoas pelas `marcar_vistas` (uma por pedido, S9), sem abrir a janela
+- [x] "Responder" com o texto digitado no toast (IR-19; contorno: ações sem texto, "Responder" abre a conversa); a resposta passa pela fila de envio (3.9) ✔ d8337f5 — pelo contorno: o "Responder" abre a conversa com o campo focado; o `ToastsDeMensagem::responder` (a fila de envio e a conversa lida depois) já está pronto, e o texto digitado no toast ⛔ IR-19
+- [ ] **Teste:** ⚠️ responder pelo toast chega no web; "Marcar como lida" zera o contador nos dois lados — 🆕 com o falso ✔ d8337f5 (`crates/conversa-dados/tests/toasts.rs`: o `POST /mensagem/visualizar` das não lidas de outros e o `PUT /mensagem` da resposta; `app/rust/tests/toasts.rs`: os dois botões); 👤 com o web e o toast de verdade
 
 ### 5.5 Fechar o toast (FC-605, NOT-03)
 - [ ] Fechar ao zerar o contador da conversa (inclusive pela leitura em outro aparelho, percebida ao recarregar `/conversas`: S43), ao arquivar e ao abrir a conversa (doc 03 §7.8)

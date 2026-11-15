@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 5.4; FC-604; NOT-02; IR-19 (o contorno das ações sem texto); 3.9 (a fila de envio); S9 (um pedido por mensagem)
 - **Branch:** `lote/2026-11-15-r4-a`
-- **Commits:** (preencher)
+- **Commits:** `d8337f5` (o código, o registro e o índice); as marcas no `TODO.md` e este campo no commit seguinte
 
 ## Contexto
 O Kotlin põe dois botões na notificação de mensagem (`notificacoes/AcoesNotificacaoReceiver.kt`): "Marcar como lida", que manda as não lidas da conversa ao `POST /mensagem/visualizar` e tira a notificação, e "Responder", com o texto digitado na própria notificação, que vai pela fila de envio e deixa a conversa lida. O web não tem botões (a notificação do navegador só abre a conversa).
