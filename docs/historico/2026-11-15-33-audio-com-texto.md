@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.8 (duas linhas novas: a hora duas vezes e o texto antes do áudio); FC-405; ANX-10; IR-67 (nova)
 - **Branch:** `lote/2026-11-15-r4-c` (saída da `iron` em `c609854`)
-- **Commits:** (preencher)
+- **Commits:** `8ef3573` (o código, os testes e este registro); o seguinte marca o `TODO.md` e preenche este campo
 
 ## Contexto
 A junção da rodada 2 (registro `2026-11-15-11`) pôs na mesma bolha o áudio da 4.8, a imagem da 4.7 e o arquivo da 4.10 e deixou duas conferências visuais para esta rodada:
