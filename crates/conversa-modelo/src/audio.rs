@@ -6,7 +6,7 @@
 //! FC-425, ANX-19; K `AudiosEmSequencia.kt`): o que toca quando um termina.
 
 use crate::chat::formatar_duracao;
-use crate::mensagem::{Conteudo, Mensagem};
+use crate::mensagem::{Conteudo, Mensagem, TipoConteudo};
 
 /// Identifica um áudio na tela (K `chaveDoAudio`): a conversa, a mensagem e a ordem do conteúdo. A
 /// mesma gravação pode estar em duas mensagens (a encaminhada): o identificador não serve.
@@ -32,6 +32,19 @@ pub fn audios_da(mensagem: &Mensagem) -> Vec<&Conteudo> {
     let mut audios: Vec<&Conteudo> = mensagem.conteudos.iter().filter(|c| c.tipo.eh_audio()).collect();
     audios.sort_by_key(|c| c.ordem);
     audios
+}
+
+/// O texto da bolha vai em cima dos áudios (W `BolhaPadrao.vue`, que mostra os conteúdos na
+/// `ordem`): algum conteúdo do texto (nem áudio, nem imagem, nem arquivo, que têm o lugar deles)
+/// vem antes do primeiro áudio. Sem áudio à mostra, não. A bolha tem um texto só: o primeiro
+/// conteúdo dele decide, e o texto que vier depois do áudio vai junto.
+pub fn texto_antes_dos_audios(mensagem: &Mensagem) -> bool {
+    let Some(primeiro) = audios_da(mensagem).first().map(|c| c.ordem) else {
+        return false;
+    };
+    mensagem.conteudos.iter().any(|c| {
+        !c.tipo.eh_audio() && !matches!(c.tipo, TipoConteudo::Imagem | TipoConteudo::Arquivo) && c.ordem < primeiro
+    })
 }
 
 /// O áudio que toca depois que o da mensagem `mensagem_id` (conteúdo `ordem`) termina (ANX-19; K
@@ -204,6 +217,37 @@ mod testes {
         assert_eq!(ordens, [1, 3]);
         mensagem.excluida_em = Some(time::OffsetDateTime::UNIX_EPOCH);
         assert!(audios_da(&mensagem).is_empty());
+    }
+
+    #[test]
+    fn o_texto_vai_em_cima_dos_audios_quando_vem_antes_deles() {
+        use TipoConteudo::{Arquivo, Audio, Figurinha, GravacaoAudio, Imagem, Localizacao, Texto};
+        let com = |tipos: &[(i32, TipoConteudo)]| {
+            mensagem(1, tipos.iter().map(|&(ordem, tipo)| conteudo(ordem, tipo)).collect())
+        };
+        // O texto antes do áudio (o "Segue o áudio" do teste da bolha), e fora da ordem da lista.
+        assert!(texto_antes_dos_audios(&com(&[(1, Texto), (2, GravacaoAudio)])));
+        assert!(texto_antes_dos_audios(&com(&[(3, Audio), (2, Texto)])));
+        // O áudio antes: o texto embaixo, como sempre foi.
+        assert!(!texto_antes_dos_audios(&com(&[(1, GravacaoAudio), (2, Texto)])));
+        // Conta o primeiro áudio: o texto entre dois áudios fica embaixo deles.
+        assert!(!texto_antes_dos_audios(&com(&[(1, Audio), (2, Texto), (3, Audio)])));
+        // Os outros conteúdos do texto (o marcador da localização, da figurinha) contam como texto.
+        assert!(texto_antes_dos_audios(&com(&[(1, Localizacao), (2, Audio)])));
+        assert!(texto_antes_dos_audios(&com(&[(1, Figurinha), (2, Audio)])));
+        // A imagem e o arquivo têm o lugar deles: não puxam o texto para cima.
+        assert!(!texto_antes_dos_audios(&com(&[
+            (1, Imagem),
+            (2, Arquivo),
+            (3, Audio),
+            (4, Texto)
+        ])));
+        // Sem áudio, só de áudio ou oculta: nada muda.
+        assert!(!texto_antes_dos_audios(&com(&[(1, Texto), (2, Imagem)])));
+        assert!(!texto_antes_dos_audios(&com(&[(1, Audio), (2, GravacaoAudio)])));
+        let mut oculta = com(&[(1, Texto), (2, Audio)]);
+        oculta.excluida_em = Some(time::OffsetDateTime::UNIX_EPOCH);
+        assert!(!texto_antes_dos_audios(&oculta));
     }
 
     #[test]

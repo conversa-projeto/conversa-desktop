@@ -14,7 +14,8 @@
 //! - sair da conversa para o áudio;
 //! - o que não baixa e o que não abre avisam na faixa do chat;
 //! - a bolha só de áudio não leva o texto nem a hora dela (a hora vai na linha do áudio); a de áudio
-//!   com texto mostra os dois; o arquivo de áudio mostra o nome;
+//!   com texto mostra os dois, na ordem dos conteúdos (o texto que vem antes do áudio fica em cima
+//!   dele, como no web), e a hora no player e embaixo da bolha; o arquivo de áudio mostra o nome;
 //! - a minha gravação ainda saindo toca o arquivo dela, sem baixar.
 //!
 //! E a transcrição embaixo de cada áudio (4.13, FC-409, ANX-12; W `TranscricaoAudio.vue`), com o
@@ -37,7 +38,7 @@
 //! E a bolha com tudo (a junção da rodada 2: os áudios da 4.8 com as imagens da 4.7 e os arquivos da
 //! 4.10; registro `2026-11-15-11`): o texto, a gravação, a imagem e o arquivo na mesma bolha, cada
 //! um só no seu lugar (o áudio no player, a imagem e o arquivo nas peças, o texto sem os nomes), um
-//! embaixo do outro e dentro da bolha, na do outro e na minha.
+//! embaixo do outro, na ordem dos conteúdos, e dentro da bolha, na do outro e na minha.
 
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -929,18 +930,20 @@ fn a_bolha_so_de_audio_nao_leva_o_texto_nem_a_hora_dela() {
         let p = audio(ui, &c, indice, minha);
         assert!(p.lugar.visible(ui), "o áudio da {indice} à mostra");
         assert!(eh_hora(&p.hora.text(ui)), "a hora no áudio: {:?}", p.hora.text(ui));
-        let (texto, hora) = if minha {
-            (c.mdTextoPropria.id, c.lblHoraPropria.id)
+        let (texto, antes, hora) = if minha {
+            (c.mdTextoPropria.id, c.mdTextoAntesPropria.id, c.lblHoraPropria.id)
         } else {
-            (c.mdTextoOutro.id, c.lblHoraOutro.id)
+            (c.mdTextoOutro.id, c.mdTextoAntesOutro.id, c.lblHoraOutro.id)
         };
-        assert!(
-            !Markdown {
-                id: parte(ui, &c, indice, texto)
-            }
-            .visible(ui),
-            "sem o texto na {indice}"
-        );
+        for texto in [texto, antes] {
+            assert!(
+                !Markdown {
+                    id: parte(ui, &c, indice, texto)
+                }
+                .visible(ui),
+                "sem o texto na {indice}"
+            );
+        }
         assert!(
             !Label {
                 id: parte(ui, &c, indice, hora)
@@ -952,16 +955,23 @@ fn a_bolha_so_de_audio_nao_leva_o_texto_nem_a_hora_dela() {
     // A gravação não tem nome; o arquivo de áudio, o dele.
     assert_eq!(audio(ui, &c, 0, false).nome.text(ui), "");
     assert_eq!(audio(ui, &c, 1, false).nome.text(ui), "reuniao.mp3");
-    // Com texto: o áudio em cima, e o texto com a hora embaixo.
+    // Com texto, que veio antes do áudio: o texto em cima, o áudio, e a hora da bolha embaixo.
     let p = audio(ui, &c, 3, false);
     assert!(p.lugar.visible(ui));
     assert_eq!(p.botao.style(ui), "tocar_audio_nao_ouvido");
     assert_eq!(p.tempo.text(ui), "00:05");
     let texto = Markdown {
-        id: parte(ui, &c, 3, c.mdTextoOutro.id),
+        id: parte(ui, &c, 3, c.mdTextoAntesOutro.id),
     };
     assert!(texto.visible(ui));
     assert!(texto.text(ui).contains("Ouve este"), "o texto: {:?}", texto.text(ui));
+    assert!(
+        !Markdown {
+            id: parte(ui, &c, 3, c.mdTextoOutro.id)
+        }
+        .visible(ui),
+        "o texto de baixo fora"
+    );
     assert!(
         Label {
             id: parte(ui, &c, 3, c.lblHoraOutro.id)
@@ -1049,10 +1059,11 @@ struct PecaVista {
     nome: Label,
 }
 
-/// O que a bolha da linha `indice` mostra, como a pessoa vê: a bolha, o lugar dos áudios e as
-/// cópias à mostra, o texto, as peças e a hora.
+/// O que a bolha da linha `indice` mostra, como a pessoa vê: a bolha, o texto de cima (o que vem
+/// antes dos áudios), o lugar dos áudios e as cópias à mostra, o texto de baixo, as peças e a hora.
 struct BolhaVista {
     bolha: ComponentId,
+    texto_antes: Markdown,
     lugar_dos_audios: ComponentId,
     audios: Vec<ComponentId>,
     texto: Markdown,
@@ -1064,6 +1075,7 @@ struct BolhaVista {
 fn bolha_vista(ui: &Ui, c: &FrmChatComponents, indice: usize, minha: bool) -> BolhaVista {
     let [
         bolha,
+        texto_antes,
         audios,
         audio,
         texto,
@@ -1077,6 +1089,7 @@ fn bolha_vista(ui: &Ui, c: &FrmChatComponents, indice: usize, minha: bool) -> Bo
     ] = if minha {
         [
             c.pnlBolhaPropria.id,
+            c.mdTextoAntesPropria.id,
             c.lytAudiosPropria.id,
             c.lytAudioPropria.id,
             c.mdTextoPropria.id,
@@ -1091,6 +1104,7 @@ fn bolha_vista(ui: &Ui, c: &FrmChatComponents, indice: usize, minha: bool) -> Bo
     } else {
         [
             c.pnlBolhaOutro.id,
+            c.mdTextoAntesOutro.id,
             c.lytAudiosOutro.id,
             c.lytAudioOutro.id,
             c.mdTextoOutro.id,
@@ -1131,6 +1145,9 @@ fn bolha_vista(ui: &Ui, c: &FrmChatComponents, indice: usize, minha: bool) -> Bo
         .collect();
     BolhaVista {
         bolha: parte(ui, c, indice, bolha),
+        texto_antes: Markdown {
+            id: parte(ui, c, indice, texto_antes),
+        },
         lugar_dos_audios,
         audios: a_mostra(lugar_dos_audios, audio),
         texto: Markdown {
@@ -1191,9 +1208,14 @@ fn a_bolha_com_texto_audio_imagem_e_arquivo_mostra_cada_um_no_seu_lugar() {
         assert_eq!(p.nome.text(ui), "", "a gravação não tem nome");
         assert_eq!(p.tempo.text(ui), "00:04");
         // O texto: só o texto, sem os marcadores (o "Anexo ou chamada" do áudio, o "Imagem") nem os
-        // nomes do áudio, da imagem e do arquivo.
-        assert!(b.texto.visible(ui), "o texto da {indice}");
-        let texto = b.texto.text(ui);
+        // nomes do áudio, da imagem e do arquivo. Ele vem antes do áudio (a ordem 1): no `Markdown`
+        // de cima, e o de baixo fora da bolha.
+        assert!(b.texto_antes.visible(ui), "o texto da {indice}");
+        assert!(
+            !b.texto.visible(ui) && b.texto.text(ui).is_empty(),
+            "o texto de baixo fora da {indice}"
+        );
+        let texto = b.texto_antes.text(ui);
         assert!(texto.contains("Segue o áudio"), "o texto da {indice}: {texto:?}");
         for fora in ["Anexo ou chamada", "Imagem", "audio.webm", "praia.bmp", "contrato.pdf"] {
             assert!(!texto.contains(fora), "{fora} no texto da {indice}: {texto:?}");
@@ -1220,18 +1242,19 @@ fn a_bolha_com_texto_audio_imagem_e_arquivo_mostra_cada_um_no_seu_lugar() {
         let (bolha, audios, texto, anexos, hora) = (
             em(b.bolha),
             em(b.lugar_dos_audios),
-            em(b.texto.id),
+            em(b.texto_antes.id),
             em(b.anexos.id),
             em(b.hora.id),
         );
         let (foto, arquivo) = (em(foto.copia), em(arquivo.copia));
+        // Na ordem dos conteúdos, como o web: o texto, o áudio, a imagem e o arquivo; a hora no fim.
         assert!(
-            em_cima(audios, texto),
-            "o áudio em cima do texto na {indice}: {audios:?} {texto:?}"
+            em_cima(texto, audios),
+            "o texto em cima do áudio na {indice}: {texto:?} {audios:?}"
         );
         assert!(
-            em_cima(texto, anexos),
-            "o texto em cima das peças na {indice}: {texto:?} {anexos:?}"
+            em_cima(audios, anexos),
+            "o áudio em cima das peças na {indice}: {audios:?} {anexos:?}"
         );
         assert!(
             em_cima(foto, arquivo),
@@ -1264,6 +1287,120 @@ fn a_bolha_com_texto_audio_imagem_e_arquivo_mostra_cada_um_no_seu_lugar() {
         cenario.servidor.pedidos_de(&imagem),
         "nenhum áudio antes do play"
     );
+}
+
+/// O texto e a gravação nas duas ordens, na do Bruno e na minha: (1) e (3) com o texto antes, (2)
+/// e (4) com o áudio antes.
+fn mensagens_do_texto_e_do_audio() -> Vec<serde_json::Value> {
+    let texto = |id: i64, ordem: i32, conteudo: &str| serde_json::json!({"id": id, "ordem": ordem, "tipo": 1, "conteudo": conteudo});
+    let gravacao =
+        |id: i64, ordem: i32, audio: (&str, &str)| conteudo_de_audio(id, ordem, 5, audio, "audio.webm", Some(3.0));
+    vec![
+        mensagem(
+            1,
+            BRUNO,
+            true,
+            vec![
+                texto(9101, 1, "Primeiro o texto, depois o áudio"),
+                gravacao(9102, 2, AUDIO_1),
+            ],
+        ),
+        mensagem(
+            2,
+            BRUNO,
+            true,
+            vec![
+                gravacao(9103, 1, AUDIO_2),
+                texto(9104, 2, "O áudio veio antes deste texto"),
+            ],
+        ),
+        mensagem(
+            3,
+            EU,
+            true,
+            vec![texto(9105, 1, "O meu texto antes do áudio"), gravacao(9106, 2, AUDIO_3)],
+        ),
+        mensagem(
+            4,
+            EU,
+            true,
+            vec![
+                gravacao(9107, 1, AUDIO_4),
+                texto(9108, 2, "O meu texto depois do áudio"),
+            ],
+        ),
+    ]
+}
+
+#[test]
+fn o_texto_que_vem_antes_do_audio_fica_em_cima_dele_e_o_de_depois_embaixo_como_no_web() {
+    let cenario = cenario_com(
+        Some(3.0),
+        mensagens_do_texto_e_do_audio(),
+        RespostasDaTranscricao::default(),
+    );
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 4);
+
+    for (indice, minha, antes, frase) in [
+        (0, false, true, "Primeiro o texto"),
+        (1, false, false, "O áudio veio antes"),
+        (2, true, true, "O meu texto antes"),
+        (3, true, false, "O meu texto depois"),
+    ] {
+        let b = bolha_vista(ui, &c, indice, minha);
+        // O texto num `Markdown` só: o de cima quando vem antes do áudio, o de baixo quando vem
+        // depois; o outro sai da bolha, vazio.
+        let (usado, outro) = if antes {
+            (b.texto_antes, b.texto)
+        } else {
+            (b.texto, b.texto_antes)
+        };
+        assert!(usado.visible(ui), "o texto da {indice}");
+        assert!(
+            usado.text(ui).contains(frase),
+            "o texto da {indice}: {:?}",
+            usado.text(ui)
+        );
+        assert!(
+            !outro.visible(ui) && outro.text(ui).is_empty(),
+            "o outro texto fora da {indice}: {:?}",
+            outro.text(ui)
+        );
+        assert_eq!(b.audios.len(), 1, "um áudio na {indice}");
+        // A hora duas vezes, como o web: no player (o `#audio-status` do `BolhaPadrao.vue`) e
+        // embaixo da bolha (o `MensagemStatus`, que só a bolha só de áudio não leva).
+        let p = audio(ui, &c, indice, minha);
+        assert!(
+            p.hora.visible(ui) && eh_hora(&p.hora.text(ui)),
+            "a hora no áudio da {indice}: {:?}",
+            p.hora.text(ui)
+        );
+        assert!(
+            b.hora.visible(ui) && eh_hora(&b.hora.text(ui)),
+            "a hora da bolha {indice}: {:?}",
+            b.hora.text(ui)
+        );
+        // Na ordem dos conteúdos, e a hora no fim; tudo dentro da bolha.
+        let em = |id: ComponentId| ui.absolute_rect(id).expect("o lugar");
+        let (bolha, audios, texto, hora) = (em(b.bolha), em(b.lugar_dos_audios), em(usado.id), em(b.hora.id));
+        let (primeiro, segundo) = if antes { (texto, audios) } else { (audios, texto) };
+        assert!(
+            em_cima(primeiro, segundo),
+            "a ordem na {indice}: {primeiro:?} {segundo:?}"
+        );
+        assert!(
+            em_cima(segundo, hora),
+            "a hora embaixo na {indice}: {segundo:?} {hora:?}"
+        );
+        for (o_que, r) in [("o áudio", audios), ("o texto", texto), ("a hora", hora)] {
+            assert!(
+                dentro(bolha, r),
+                "{o_que} fora da bolha na {indice}: {r:?} em {bolha:?}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -1702,6 +1839,22 @@ fn fotos_da_bolha_com_tudo() {
     foto(&mut h, "chat-bolha-com-tudo.png");
     VirtualList::scroll_to_item(&mut h.ui, c.lstMensagens.id, 0, ScrollAlign::Start, 0.0);
     foto(&mut h, "chat-bolha-com-tudo-outro.png");
+}
+
+#[test]
+#[ignore = "gera as fotos em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
+fn fotos_do_texto_e_do_audio() {
+    let cenario = cenario_com(
+        Some(3.0),
+        mensagens_do_texto_e_do_audio(),
+        RespostasDaTranscricao::default(),
+    );
+    let mut h = conversa::app_com(cenario.nucleo.clone())
+        .expect("o app abre")
+        .headless();
+    abrir_o_chat(&mut h.ui, &cenario, 4);
+    // O texto antes e depois do áudio, na do Bruno e na minha.
+    foto(&mut h, "chat-texto-e-audio.png");
 }
 
 /// A chave do áudio no player agora.

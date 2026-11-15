@@ -22,6 +22,7 @@ use aylis::controls::{AppLink, ImageView, ScrollAlign, VirtualList};
 use aylis::core::{FontSpec, FontWeight, TextStyle};
 use aylis::prelude::*;
 use conversa_dados::{AnexoLocal, ListaDeMensagens, Nucleo, PostagemAMostra, ProgressoDosEnvios};
+use conversa_modelo::audio::texto_antes_dos_audios;
 use conversa_modelo::chamada::TipoChamada;
 use conversa_modelo::chat::{ArranjoDaLinha, RotuloDia, TipoExibicao, classificar_mensagem, formatar_dia, rotulo_dia};
 use conversa_modelo::mensagem::{Mensagem, TipoConteudo};
@@ -1123,23 +1124,27 @@ pub(crate) fn preencher_a_bolha(
         limites = (largura, largura);
         0.0
     } else {
-        let (modelo, modelo_da_hora) = if minha {
-            (c.mdTextoPropria.id, c.lblHoraPropria.id)
+        let (modelo, modelo_antes, modelo_da_hora) = if minha {
+            (c.mdTextoPropria.id, c.mdTextoAntesPropria.id, c.lblHoraPropria.id)
         } else {
-            (c.mdTextoOutro.id, c.lblHoraOutro.id)
+            (c.mdTextoOutro.id, c.mdTextoAntesOutro.id, c.lblHoraOutro.id)
         };
-        let (Some(id), Some(hora_id)) = (parte(ui, modelo), parte(ui, modelo_da_hora)) else {
+        let (Some(id), Some(id_antes), Some(hora_id)) =
+            (parte(ui, modelo), parte(ui, modelo_antes), parte(ui, modelo_da_hora))
+        else {
             return;
         };
-        // Os áudios em cima (4.8), cada um com o player e a hora dele (W `BolhaPadrao.vue`); a
-        // bolha só de áudio não leva o texto nem a hora dela (o `somenteAudio` do web).
+        // Os áudios (4.8), cada um com o player e a hora dele (W `BolhaPadrao.vue`, que também põe
+        // a hora no player e embaixo da bolha); a bolha só de áudio não leva o texto nem a hora
+        // dela (o `somenteAudio` do web).
         let audios = audio::preencher(ui, c, indice, mensagem, minha, &hora, cabe);
         let so_audio = audios > 0.0 && audio::so_de_audio(mensagem);
         let rotulo = Label { id: hora_id };
         rotulo.set_visible(ui, !so_audio);
-        // Embaixo dos áudios, o texto e, depois dele, as imagens e os arquivos (4.7, 4.10); sem
-        // texto, o `Markdown` sai da bolha. Cada tipo só aparece no lugar dele: o áudio não vira o
-        // marcador do texto nem peça.
+        // O texto embaixo dos áudios ou, quando vem antes deles, em cima (o web mostra os conteúdos
+        // na ordem): o `Markdown` de cima, antes do lugar dos áudios, e o de baixo; o outro sai da
+        // bolha. Depois, as imagens e os arquivos (4.7, 4.10); sem texto, os dois saem. Cada tipo
+        // só aparece no lugar dele: o áudio não vira o marcador do texto nem peça.
         let (partes, pecas) = if so_audio {
             (Vec::new(), Vec::new())
         } else if audios > 0.0 {
@@ -1147,7 +1152,12 @@ pub(crate) fn preencher_a_bolha(
         } else {
             midia::bolha_com_midia(mensagem)
         };
-        let texto = Markdown { id };
+        let antes = audios > 0.0 && texto_antes_dos_audios(mensagem);
+        let (usado, outro) = if antes { (id_antes, id) } else { (id, id_antes) };
+        let outro = Markdown { id: outro };
+        outro.set_visible(ui, false);
+        outro.set_text(ui, String::new());
+        let texto = Markdown { id: usado };
         texto.set_visible(ui, !partes.is_empty());
         let conteudo = if partes.is_empty() {
             texto.set_text(ui, String::new());
