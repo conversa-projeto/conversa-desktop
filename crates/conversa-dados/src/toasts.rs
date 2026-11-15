@@ -1,5 +1,5 @@
-//! Os toasts de mensagem da conta (TODO 5.3, 5.4 e 5.5; FC-603, FC-604, FC-605; NOT-01, NOT-02,
-//! NOT-03; doc 03 §7.8;
+//! Os toasts de mensagem da conta (TODO 5.3, 5.4, 5.5 e 5.9; FC-603, FC-604, FC-605, FC-610;
+//! NOT-01, NOT-02, NOT-03; doc 03 §7.8;
 //! W `stores/chat.ts`; ≈ K `app` `notificacoes/NotificadorMensagens.kt` e
 //! `AcoesNotificacaoReceiver.kt`). O app assina
 //! [`ToastsDeMensagem::assinar`] e mostra cada [`AvisoDeToast`] com o `Notification` do Aylis.
@@ -12,6 +12,8 @@
 //!   regra D14 (2.17) passa pelo mesmo caminho.
 //! - **A chave é o `mensagem_id`**: a mensagem já avisada não sai de novo (o WS 2 repetido, S3 e
 //!   S47), nem depois de o toast fechar; a mensagem mais nova da conversa troca o toast.
+//! - **A resposta a uma postagem** (WS 64, 5.9) sai como "<nome> respondeu a uma postagem", menos
+//!   com a conversa aberta e focada, arquivada ou com a resposta minha (como o web).
 //! - **Fecha** (5.5, o [`ToastAberto`] do `conversa_modelo::toast`): ao zerar o contador da
 //!   conversa (também pela leitura em outro aparelho, percebida ao recarregar a lista, S43), ao
 //!   arquivar (o [`Aviso::Fechar`] e a lista), ao abrir a conversa (a do uso do app e o clique,
@@ -28,11 +30,11 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use conversa_banco::Banco;
-use conversa_modelo::UrlAssinada;
 use conversa_modelo::conversa::Conversa;
 use conversa_modelo::toast::{
     CorpoDoToast, MotivoDoFechamento, ToastAberto, ToastDeMensagem, identificador_do_avatar, resumo_do_toast,
 };
+use conversa_modelo::{Relogio, UrlAssinada};
 use tokio::runtime::Handle;
 use tokio::sync::broadcast;
 use tokio::sync::broadcast::error::RecvError;
@@ -46,6 +48,7 @@ use crate::envio::{EnvioMensagens, ErroEnvio};
 use crate::mapeadores::entidade_para_mensagem;
 use crate::mensagens::MensagensRepositorio;
 use crate::no_banco::no_banco;
+use crate::sincronizacao::RespostaDePostagem;
 use crate::uso::UsoDoApp;
 use crate::{Estado, Eventos};
 
@@ -77,6 +80,7 @@ pub(crate) struct PecasDosToasts {
     pub(crate) mensagens: MensagensRepositorio,
     pub(crate) envio: EnvioMensagens,
     pub(crate) uso: UsoDoApp,
+    pub(crate) relogio: Arc<dyn Relogio>,
 }
 
 /// Os toasts de mensagem da conta. Clonar é barato (os clones são o mesmo).
@@ -125,9 +129,14 @@ impl ToastsDeMensagem {
         self.interno.eventos.assinar()
     }
 
-    /// Liga as tarefas: os avisos (assinados antes de a sincronização começar), a lista de
-    /// conversas e a conversa aberta. O núcleo guarda e aborta as tarefas.
-    pub(crate) fn iniciar(&self, rt: &Handle, mut avisos: broadcast::Receiver<Aviso>) -> Vec<JoinHandle<()>> {
+    /// Liga as tarefas: os avisos (assinados antes de a sincronização começar), as respostas de
+    /// postagem, a lista de conversas e a conversa aberta. O núcleo guarda e aborta as tarefas.
+    pub(crate) fn iniciar(
+        &self,
+        rt: &Handle,
+        mut avisos: broadcast::Receiver<Aviso>,
+        mut respostas: broadcast::Receiver<RespostaDePostagem>,
+    ) -> Vec<JoinHandle<()>> {
         let das_mensagens = rt.spawn({
             let interno = Arc::clone(&self.interno);
             async move {
@@ -141,6 +150,20 @@ impl ToastsDeMensagem {
                         Ok(Aviso::Fechar(conversa_id)) => interno.fechar(conversa_id, MotivoDoFechamento::Arquivada),
                         Err(RecvError::Lagged(perdidos)) => {
                             tracing::warn!(perdidos, "avisos de mensagem perdidos: sem toast deles");
+                        }
+                        Err(RecvError::Closed) => break,
+                    }
+                }
+            }
+        });
+        let das_postagens = rt.spawn({
+            let interno = Arc::clone(&self.interno);
+            async move {
+                loop {
+                    match respostas.recv().await {
+                        Ok(resposta) => interno.mostrar_a_resposta(resposta),
+                        Err(RecvError::Lagged(perdidas)) => {
+                            tracing::warn!(perdidas, "respostas de postagem perdidas: sem toast delas");
                         }
                         Err(RecvError::Closed) => break,
                     }
@@ -173,7 +196,7 @@ impl ToastsDeMensagem {
                 }
             }
         });
-        vec![das_mensagens, da_lista, da_aberta]
+        vec![das_mensagens, das_postagens, da_lista, da_aberta]
     }
 
     /// Fecha o toast da conversa (o clique nele, que abre a conversa).
@@ -286,6 +309,42 @@ impl Interno {
             quando: mensagem.data_efetiva(),
             avatar,
         };
+        self.emitir(toast, marca);
+    }
+
+    /// A resposta de outra pessoa numa postagem (WS 64, 5.9; W `stores/chat.ts`, o caso 64): o
+    /// toast da conversa, "<nome> respondeu a uma postagem", com o nome do grupo no título e o
+    /// ícone do app, menos com a conversa aberta e focada, arquivada ou com a resposta minha (a
+    /// sincronização já não avisa a minha; aqui, de novo).
+    fn mostrar_a_resposta(&self, resposta: RespostaDePostagem) {
+        let RespostaDePostagem {
+            conversa_id,
+            postagem_id,
+            usuario_id,
+        } = resposta;
+        if self.pecas.usuario.atual().is_none_or(|eu| eu == usuario_id) {
+            return;
+        }
+        let marca = self.memoria().marca(conversa_id);
+        let conversa = self.pecas.conversas.atuais().into_iter().find(|c| c.id == conversa_id);
+        let nome = self
+            .pecas
+            .contatos
+            .outros()
+            .into_iter()
+            .find(|c| c.id == usuario_id)
+            .map(|c| c.nome)
+            .filter(|n| !n.trim().is_empty());
+        let toast = ToastDeMensagem {
+            conversa_id,
+            mensagem_id: None,
+            titulo: conversa.and_then(|c| c.descricao).filter(|d| !d.trim().is_empty()),
+            corpo: CorpoDoToast::RespostaDePostagem { nome, usuario_id },
+            quando: self.pecas.relogio.agora(),
+            // Como o web: o toast da postagem vai com o ícone do app.
+            avatar: None,
+        };
+        tracing::debug!(conversa = conversa_id, postagem = postagem_id, "resposta de postagem");
         self.emitir(toast, marca);
     }
 

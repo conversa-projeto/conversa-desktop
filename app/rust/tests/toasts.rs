@@ -1,4 +1,4 @@
-//! Os toasts de mensagem na tela (TODO 5.3, 5.4 e 5.5; FC-603, FC-604, FC-605; NOT-01 a NOT-03): o
+//! Os toasts de mensagem na tela (TODO 5.3 a 5.5 e 5.9; FC-603 a FC-605, FC-610; NOT-01 a NOT-03): o
 //! `Notification` do Aylis
 //! (um `frmToast` por conversa) com o serviço do app no lugar do do Aylis (o contorno da IR-19), e
 //! o `ToastsDoSistema` falso no lugar do Windows: nenhum toast de verdade, nenhum som. Com o banco
@@ -13,6 +13,8 @@
 //!   "Responder" abre a conversa com o campo focado (o texto digitado espera a IR-19);
 //! - fecha (5.5): a conversa lida em outro aparelho (a lista recarregada) tira o toast dela, e o
 //!   fim da sessão tira todos e solta os forms;
+//! - a resposta a uma postagem (5.9, o WS 64): "<nome> respondeu a uma postagem", com o grupo e a
+//!   hora no título e sem foto;
 //! - sem o serviço do sistema, nada sai (nem o texto dentro da janela).
 
 use std::collections::BTreeMap;
@@ -577,4 +579,32 @@ fn a_conversa_lida_e_o_fim_da_sessao_tiram_os_toasts_e_soltam_os_forms() {
     esperar(ui, "o contador da barra zerado", |ui| {
         FrmPrincipal::components(ui).is_some_and(|c| c.tskBarra.badge(ui).is_empty())
     });
+}
+
+#[test]
+fn a_resposta_a_uma_postagem_tem_o_toast_do_grupo_sem_foto() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let (nucleo, conexao) = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let falsos = com_os_toasts_falsos(ui);
+    let _principal = abrir_principal(ui);
+    sossegar(ui);
+    // O Bruno respondeu à postagem 200 do grupo "Projeto" (WS 64).
+    conexao.enviar(&format!(
+        r#"{{"tipo":64,"conversa_id":{GRUPO},"postagem_id":200,"usuario_id":{BRUNO}}}"#
+    ));
+    let pedido = mostrados(ui, &falsos, 1).pop().expect("o toast da resposta");
+    assert_eq!(pedido.etiqueta, 1044);
+    assert!(
+        pedido.titulo.starts_with("Projeto · "),
+        "o grupo e a hora: {}",
+        pedido.titulo
+    );
+    assert_eq!(pedido.corpo, "Bruno Lima respondeu a uma postagem");
+    assert_eq!(pedido.imagem, None, "o ícone do app, como o web");
+    assert!(pedido.silencioso);
 }

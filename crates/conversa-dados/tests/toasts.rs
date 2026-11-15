@@ -1,4 +1,5 @@
-//! Os toasts de mensagem no núcleo (TODO 5.3; FC-603; NOT-01, NOT-02), pelo caminho de verdade: o
+//! Os toasts de mensagem no núcleo (TODO 5.3 a 5.5 e 5.9; FC-603 a FC-605, FC-610; NOT-01 a NOT-03),
+//! pelo caminho de verdade: o
 //! socket falso conecta, a sincronização busca as mensagens novas no servidor falso (o
 //! `/mensagens/novas` e depois o `GET /mensagens` de cada conversa), os avisos decidem e o toast
 //! sai com a não lida de outra pessoa mais nova do banco. Nenhum toast de verdade: o teste lê os
@@ -15,7 +16,9 @@
 //!   (o `PUT /mensagem`) e marca a conversa como lida;
 //! - fecha (5.5, FC-605): ao zerar o contador (a leitura em outro aparelho, na lista recarregada,
 //!   S43), ao arquivar, ao abrir a conversa e, todos, no fim da sessão (o "Sair da conta" e o 401),
-//!   sem deixar sair o toast que estava a caminho.
+//!   sem deixar sair o toast que estava a caminho;
+//! - a resposta a uma postagem (5.9, FC-610, o WS 64): o toast da conversa com quem respondeu, menos
+//!   a minha, a da conversa aberta e focada e a da arquivada.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -605,4 +608,68 @@ async fn o_401_fecha_todos_os_toasts() {
     assert!(cena.nucleo.conversas().atualizar().await.is_err());
     assert_eq!(proximo(&mut cena.toasts).await, AvisoDeToast::FecharTodos);
     nenhum(&mut cena.toasts).await;
+}
+
+/// O WS 64: `quem` respondeu à postagem 200 da `conversa`.
+fn resposta_na_postagem(cena: &Cena, conversa: i64, quem: i64) {
+    cena.conexao.enviar(&format!(
+        r#"{{"tipo":64,"conversa_id":{conversa},"postagem_id":200,"usuario_id":{quem}}}"#
+    ));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_resposta_de_outra_pessoa_numa_postagem_tem_toast_com_o_nome_dela() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+    resposta_na_postagem(&cena, 50, BRUNO);
+    let toast = mostrou(&mut cena.toasts).await;
+    assert_eq!((toast.conversa_id, toast.mensagem_id), (50, None));
+    // O título é o grupo; o corpo, quem respondeu; sem foto (o ícone do app, como o web).
+    assert_eq!(toast.titulo.as_deref(), Some("Equipe"));
+    assert_eq!(
+        toast.corpo,
+        CorpoDoToast::RespostaDePostagem {
+            nome: Some("Bruno Lima".into()),
+            usuario_id: BRUNO
+        }
+    );
+    assert_eq!(toast.avatar, None);
+    // A hora é a da chegada (o WS 64 não traz a da resposta).
+    let atraso = time::OffsetDateTime::now_utc() - toast.quando;
+    assert!(
+        atraso.abs() < time::Duration::minutes(1),
+        "a hora de agora: {}",
+        toast.quando
+    );
+    // Quem não está nos contatos vai sem o nome (o app diz "Usuário 9").
+    resposta_na_postagem(&cena, 51, CARLA);
+    let toast = mostrou(&mut cena.toasts).await;
+    assert_eq!(toast.conversa_id, 51);
+    assert_eq!(
+        toast.corpo,
+        CorpoDoToast::RespostaDePostagem {
+            nome: None,
+            usuario_id: CARLA
+        }
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_resposta_minha_na_conversa_aberta_ou_na_arquivada_nao_tem_toast() {
+    let servidor = Servidor::subir().await;
+    let mut cena = na_conta(&servidor).await;
+    // A minha (de outro aparelho).
+    resposta_na_postagem(&cena, 50, 7);
+    nenhum(&mut cena.toasts).await;
+    // Na conversa aberta com a janela focada.
+    cena.nucleo.avisos().definir_em_foco(Some(50));
+    resposta_na_postagem(&cena, 50, BRUNO);
+    nenhum(&mut cena.toasts).await;
+    cena.nucleo.avisos().definir_em_foco(None);
+    // Na arquivada.
+    resposta_na_postagem(&cena, 42, BRUNO);
+    nenhum(&mut cena.toasts).await;
+    // A da outra conversa tem.
+    resposta_na_postagem(&cena, 51, BRUNO);
+    assert_eq!(mostrou(&mut cena.toasts).await.conversa_id, 51);
 }
