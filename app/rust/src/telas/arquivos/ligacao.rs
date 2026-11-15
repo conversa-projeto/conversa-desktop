@@ -1,7 +1,7 @@
 //! A ligação do "Baixar", do "Salvar como" e do "Abrir" (4.10; as regras no [`super`]): a linha do
 //! arquivo na bolha, o caminho até o disco (fora da tela) e os avisos. O "Abrir" do PDF vai ao
-//! visualizador do app (4.18); o do HTML (4.21) e os do Office, à cópia para abrir no programa do
-//! sistema.
+//! visualizador do app (4.18), e o do `.docx` e do `.xlsx`, ao do Office (4.25); o do HTML (4.21)
+//! e o do `.pptx`, à cópia para abrir no programa do sistema.
 
 use std::path::{Path, PathBuf};
 
@@ -21,8 +21,8 @@ use crate::telas;
 use crate::telas::chat::ligacao::largura_do_rotulo;
 use crate::telas::chat::midia::{ArquivoDaBolha, TipoDoArquivo};
 use crate::telas::login::nome_do_servidor;
-use crate::telas::visualizador_pdf;
 use crate::telas::visualizador_pdf::ligacao::AoBaixar;
+use crate::telas::{visualizador_office, visualizador_pdf};
 
 /// A menor largura da linha do arquivo (o nome curto não deixa os botões apertados).
 const LARGURA_MINIMA_DA_LINHA: f32 = 220.0;
@@ -77,6 +77,8 @@ pub(crate) fn preencher_a_linha(
         ui.on(pecas.abrir, "on_click", move |ui, _, _| {
             if tipo == TipoDoArquivo::Pdf {
                 abrir_o_pdf(ui, id.clone(), nome.clone());
+            } else if visualizador_office::abre_no_app(&extensao) {
+                abrir_o_documento(ui, id.clone(), nome.clone(), extensao.clone());
             } else {
                 abrir(ui, id.clone(), nome_para_abrir(&nome, &extensao), tipo);
             }
@@ -108,12 +110,12 @@ pub(crate) fn baixar(ui: &mut Ui, identificador: String, nome: String) {
     });
 }
 
-/// O "Abrir" do HTML (4.21) e dos do Office: o anexo do cache (baixado fora da tela, se ainda não
+/// O "Abrir" do HTML (4.21) e do `.pptx`: o anexo do cache (baixado fora da tela, se ainda não
 /// está) na cópia para abrir ([`copia_para_abrir`], em `cache\abertos`, com a marca da internet),
 /// aberta no programa do sistema. O `nome` já é o da cópia ([`nome_para_abrir`]: termina na
 /// extensão do tipo, que não roda nada), e por isso não há a confirmação do tipo perigoso. Nada vai
 /// para a pasta do "Baixar"; o programa recebe só o caminho do arquivo. O PDF abre no visualizador
-/// do app ([`abrir_o_pdf`]).
+/// do app ([`abrir_o_pdf`]); o `.docx` e o `.xlsx`, no do Office ([`abrir_o_documento`]).
 pub(crate) fn abrir(ui: &mut Ui, identificador: String, nome: String, tipo: TipoDoArquivo) {
     let Some(nucleo) = telas::nucleo(ui) else {
         return;
@@ -151,8 +153,9 @@ async fn copiar_para_abrir(nucleo: &Nucleo, identificador: &str, nome: String) -
         .map_err(|erro| ErroAoSalvar::Gravar(erro.kind()))
 }
 
-/// A cópia para abrir no programa do sistema; a recusa é o aviso com o texto do visualizador do web.
-fn abrir_a_copia(ui: &mut Ui, copia: &Path, tipo: TipoDoArquivo) {
+/// A cópia para abrir no programa do sistema; a recusa é o aviso com o texto do visualizador do web
+/// (também o "Abrir" do visualizador do Office, 4.25).
+pub(crate) fn abrir_a_copia(ui: &mut Ui, copia: &Path, tipo: TipoDoArquivo) {
     // O motivo do sistema traz o caminho (o nome do arquivo é conteúdo da mensagem): não vai ao
     // registro.
     if AppLink::open_app(ui, &copia.to_string_lossy()).is_err() {
@@ -204,6 +207,52 @@ fn mostrar_o_pdf(ui: &mut Ui, nucleo: &Nucleo, arquivo: PathBuf, identificador: 
     };
     if let Err(erro) = visualizador_pdf::ligacao::abrir(ui, nucleo, arquivo, &nome, Some(ao_baixar)) {
         tracing::warn!(%erro, "o visualizador de PDF não abriu");
+    }
+}
+
+/// O "Abrir" do `.docx` e do `.xlsx` (4.25, ANX-16; W `abrirAnexo` com o `VisualizadorOffice`):
+/// o arquivo do cache (baixado fora da tela, se ainda não está) no visualizador do Office do app,
+/// lido da cópia para abrir com a extensão do tipo ([`nome_para_abrir`]), com o "Baixar" desta
+/// linha (4.10) na barra dele. O anexo que não baixa é o "Não foi possível baixar" do "Baixar".
+pub(crate) fn abrir_o_documento(ui: &mut Ui, identificador: String, nome: String, extensao: String) {
+    let Some(nucleo) = telas::nucleo(ui) else {
+        return;
+    };
+    let poster = ui.poster();
+    let rt = nucleo.rt().clone();
+    rt.spawn(async move {
+        let resultado = nucleo
+            .downloads()
+            .baixar(&identificador)
+            .await
+            .map_err(ErroAoSalvar::Download);
+        let servidor = nome_do_servidor(&nucleo);
+        poster.post(move |ui| match resultado {
+            Ok(arquivo) => mostrar_o_documento(ui, &nucleo, arquivo, identificador, nome, &extensao),
+            Err(erro) => {
+                tracing::info!(erro = %erro.para_registro(), "o documento não foi baixado para abrir");
+                avisar_a_falha(ui, &erro, &servidor);
+            }
+        });
+    });
+}
+
+/// O documento baixado no visualizador do Office, com o "Baixar" da linha.
+fn mostrar_o_documento(
+    ui: &mut Ui,
+    nucleo: &Nucleo,
+    arquivo: PathBuf,
+    identificador: String,
+    nome: String,
+    extensao: &str,
+) {
+    let ao_baixar: AoBaixar = {
+        let nome = nome.clone();
+        Box::new(move |ui| baixar(ui, identificador.clone(), nome.clone()))
+    };
+    let copia = nome_para_abrir(&nome, extensao);
+    if let Err(erro) = visualizador_office::ligacao::abrir(ui, nucleo, arquivo, &nome, copia, Some(ao_baixar)) {
+        tracing::warn!(%erro, "o visualizador do Office não abriu");
     }
 }
 

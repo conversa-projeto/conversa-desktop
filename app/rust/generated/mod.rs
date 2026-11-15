@@ -55,6 +55,9 @@ pub mod chat_soltar_arquivos;
 #[path = "../src/forms/visualizador_pdf/visualizador_pdf.rs"]
 pub mod visualizador_pdf_visualizador_pdf;
 
+#[path = "../src/forms/visualizador_office/visualizador_office.rs"]
+pub mod visualizador_office_visualizador_office;
+
 #[path = "../src/forms/visualizador/visualizador.rs"]
 pub mod visualizador_visualizador;
 
@@ -634,6 +637,31 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmVisualizadorPdf.tmrPdf_timer",
         aylis::prelude::instances::form_handler(FrmVisualizadorPdf::tmrPdf_timer),
+    );
+    ui.register_form_class("frmVisualizadorOffice", FrmVisualizadorOffice::bind);
+    ui.register_handler(
+        "frmVisualizadorOffice.form_key_down",
+        aylis::prelude::instances::form_handler(FrmVisualizadorOffice::form_key_down),
+    );
+    ui.register_handler(
+        "frmVisualizadorOffice.btnFecharOffice_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorOffice::btnFecharOffice_click),
+    );
+    ui.register_handler(
+        "frmVisualizadorOffice.btnAbrirOffice_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorOffice::btnAbrirOffice_click),
+    );
+    ui.register_handler(
+        "frmVisualizadorOffice.btnBaixarOffice_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorOffice::btnBaixarOffice_click),
+    );
+    ui.register_handler(
+        "frmVisualizadorOffice.docOffice_load",
+        aylis::prelude::instances::form_handler(FrmVisualizadorOffice::docOffice_load),
+    );
+    ui.register_handler(
+        "frmVisualizadorOffice.docOffice_error",
+        aylis::prelude::instances::form_handler(FrmVisualizadorOffice::docOffice_error),
     );
     ui.register_form_class("frmVisualizador", FrmVisualizador::bind);
     ui.register_handler(

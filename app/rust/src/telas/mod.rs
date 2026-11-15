@@ -36,6 +36,7 @@ mod ponte;
 pub mod principal;
 pub mod servidor;
 pub mod visualizador;
+pub mod visualizador_office;
 pub mod visualizador_pdf;
 pub mod visualizador_video;
 

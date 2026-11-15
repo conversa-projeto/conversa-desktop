@@ -1,0 +1,119 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmVisualizadorOffice",
+    "width": 800,
+    "height": 600,
+    "fill": "fundo_visualizador_midia",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Panel",
+        "name": "pnlTopoOffice",
+        "height": 48,
+        "align": "top",
+        "fill": "menu_lateral",
+        "stroke_width": 0,
+        "radius": 0,
+        "padding": [12, 8, 12, 8],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFecharOffice",
+            "text": "",
+            "icon": "close",
+            "icon_size": 20,
+            "hint": "Fechar (Esc)",
+            "width": 32,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "barra_do_visualizador",
+            "on_click": "btnFecharOffice_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnAbrirOffice",
+            "text": "",
+            "icon": "material:open_in_new",
+            "icon_size": 16,
+            "hint": "Abrir no programa do sistema",
+            "width": 32,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "barra_do_visualizador",
+            "visible": false,
+            "on_click": "btnAbrirOffice_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnBaixarOffice",
+            "text": "",
+            "icon": "download",
+            "icon_size": 16,
+            "hint": "Baixar",
+            "width": 32,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "barra_do_visualizador",
+            "visible": false,
+            "on_click": "btnBaixarOffice_click"
+          },
+          {
+            "class": "Label",
+            "name": "lblNomeOffice",
+            "text": "",
+            "align": "client",
+            "v_align": "center",
+            "font_size": 14,
+            "font_weight": "medium",
+            "trimming": "character",
+            "text_color": "texto_titulo"
+          }
+        ]
+      },
+      {
+        "class": "DocViewer",
+        "name": "docOffice",
+        "align": "client",
+        "visible": false,
+        "on_load": "docOffice_load",
+        "on_error": "docOffice_error"
+      },
+      {
+        "class": "Layout",
+        "name": "lytEstadoOffice",
+        "height": 72,
+        "align": "top",
+        "padding": [16, 40, 16, 0],
+        "hit_test": false,
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlEstadoOffice",
+            "width": 160,
+            "height": 32,
+            "align": "center",
+            "padding": [16, 0, 16, 0],
+            "style": "estado_do_visualizador",
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblEstadoOffice",
+                "text": "Preparando o documento...",
+                "align": "client",
+                "h_align": "center",
+                "v_align": "center",
+                "font_size": 14,
+                "trimming": "character",
+                "text_color": "texto_primario",
+                "hit_test": false
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

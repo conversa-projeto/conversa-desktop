@@ -140,6 +140,12 @@
     "frmVisualizador.lytPalco_pointer_up": 1,
     "frmVisualizador.lytPalco_resize": 1,
     "frmVisualizador.lytPalco_wheel": 1,
+    "frmVisualizadorOffice.btnAbrirOffice_click": 1,
+    "frmVisualizadorOffice.btnBaixarOffice_click": 1,
+    "frmVisualizadorOffice.btnFecharOffice_click": 1,
+    "frmVisualizadorOffice.docOffice_error": 1,
+    "frmVisualizadorOffice.docOffice_load": 1,
+    "frmVisualizadorOffice.form_key_down": 1,
     "frmVisualizadorPdf.btnAbrirPdf_click": 1,
     "frmVisualizadorPdf.btnAumentarPdf_click": 1,
     "frmVisualizadorPdf.btnBaixarPdf_click": 1,
@@ -313,6 +319,12 @@
         "frmVisualizador/lytPalco.on_pointer_up": "lytPalco_pointer_up",
         "frmVisualizador/lytPalco.on_resize": "lytPalco_resize",
         "frmVisualizador/lytPalco.on_wheel": "lytPalco_wheel",
+        "frmVisualizadorOffice/btnAbrirOffice.on_click": "btnAbrirOffice_click",
+        "frmVisualizadorOffice/btnBaixarOffice.on_click": "btnBaixarOffice_click",
+        "frmVisualizadorOffice/btnFecharOffice.on_click": "btnFecharOffice_click",
+        "frmVisualizadorOffice/docOffice.on_error": "docOffice_error",
+        "frmVisualizadorOffice/docOffice.on_load": "docOffice_load",
+        "frmVisualizadorOffice/frmVisualizadorOffice.on_key_down": "form_key_down",
         "frmVisualizadorPdf/btnAbrirPdf.on_click": "btnAbrirPdf_click",
         "frmVisualizadorPdf/btnAumentarPdf.on_click": "btnAumentarPdf_click",
         "frmVisualizadorPdf/btnBaixarPdf.on_click": "btnBaixarPdf_click",
@@ -896,6 +908,30 @@
           "hash": "v2:c156bb901a55fd32",
           "seen": 1
         },
+        "frmVisualizadorOffice.btnAbrirOffice_click": {
+          "hash": "v2:10e118cdeccc5685",
+          "seen": 1
+        },
+        "frmVisualizadorOffice.btnBaixarOffice_click": {
+          "hash": "v2:e11f0c9154477e5d",
+          "seen": 1
+        },
+        "frmVisualizadorOffice.btnFecharOffice_click": {
+          "hash": "v2:bffef266082b8aed",
+          "seen": 1
+        },
+        "frmVisualizadorOffice.docOffice_error": {
+          "hash": "v2:20458722864cdc9a",
+          "seen": 1
+        },
+        "frmVisualizadorOffice.docOffice_load": {
+          "hash": "v2:60dfc03006685a40",
+          "seen": 1
+        },
+        "frmVisualizadorOffice.form_key_down": {
+          "hash": "v2:99b8caa37f2eb995",
+          "seen": 1
+        },
         "frmVisualizadorPdf.btnAbrirPdf_click": {
           "hash": "v2:10e118cdeccc5685",
           "seen": 1
@@ -1005,6 +1041,7 @@
     "bnrAvisoChat",
     "bnrErroCampo",
     "btnAbrir",
+    "btnAbrirOffice",
     "btnAbrirOutro",
     "btnAbrirPasta",
     "btnAbrirPdf",
@@ -1023,6 +1060,7 @@
     "btnAtividades",
     "btnAumentarPdf",
     "btnAviso",
+    "btnBaixarOffice",
     "btnBaixarOutro",
     "btnBaixarPdf",
     "btnBaixarPropria",
@@ -1048,6 +1086,7 @@
     "btnExcluirPasta",
     "btnFaixa",
     "btnFechar",
+    "btnFecharOffice",
     "btnFecharPdf",
     "btnFecharVideo",
     "btnIgnorarSugestao",
@@ -1099,6 +1138,7 @@
     "dlgAnexos",
     "dlgImagem",
     "dlgSalvarComo",
+    "docOffice",
     "docPdf",
     "edtBusca",
     "edtBuscaContato",
@@ -1135,6 +1175,7 @@
     "frmServidor",
     "frmSoltarArquivos",
     "frmVisualizador",
+    "frmVisualizadorOffice",
     "frmVisualizadorPdf",
     "frmVisualizadorVideo",
     "icnCompartilhada",
@@ -1213,6 +1254,7 @@
     "lblErroTranscricaoOutro",
     "lblErroTranscricaoPropria",
     "lblEstado",
+    "lblEstadoOffice",
     "lblEstadoPdf",
     "lblEstadoVideo",
     "lblEstados",
@@ -1246,6 +1288,7 @@
     "lblNomeAnexo",
     "lblNomeAudioOutro",
     "lblNomeAudioPropria",
+    "lblNomeOffice",
     "lblNomePasta",
     "lblNomePastaAberta",
     "lblNomePdf",
@@ -1360,6 +1403,7 @@
     "lytDialogos",
     "lytEnviar",
     "lytEnvioPropria",
+    "lytEstadoOffice",
     "lytEstadoPdf",
     "lytEstadoVideo",
     "lytEstados",
@@ -1502,6 +1546,7 @@
     "pnlEstadoLista",
     "pnlEstadoMembros",
     "pnlEstadoMensagens",
+    "pnlEstadoOffice",
     "pnlEstadoPasta",
     "pnlEstadoPastas",
     "pnlEstadoPdf",
@@ -1563,6 +1608,7 @@
     "pnlSugestao",
     "pnlSugestoes",
     "pnlTopo",
+    "pnlTopoOffice",
     "pnlTopoPasta",
     "pnlTopoPdf",
     "pnlTopoVideo",

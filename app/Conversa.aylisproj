@@ -86,6 +86,11 @@
       "auto_create": false
     },
     {
+      "name": "frmVisualizadorOffice",
+      "file": "forms/visualizador_office/visualizador_office.json",
+      "auto_create": false
+    },
+    {
       "name": "frmVisualizador",
       "file": "forms/visualizador/visualizador.json",
       "auto_create": false
