@@ -124,6 +124,11 @@
       "name": "frmChamadas",
       "file": "forms/chamadas/chamadas.json",
       "auto_create": false
+    },
+    {
+      "name": "frmConfiguracoes",
+      "file": "forms/configuracoes/configuracoes.json",
+      "auto_create": false
     }
   ],
   "theme": "themes/conversa-claro.json",

@@ -26,8 +26,8 @@ use crate::generated::{Button, FrmConfiguracoes, FrmConfiguracoesComponents, Frm
 use crate::telas::Ponte;
 
 /// A altura do cabeçalho com as sub-abas e sem elas (o menu de uma aba só não tem a faixa).
-const CABECALHO_COM_SUBABAS: f32 = 104.0;
-const CABECALHO_SEM_SUBABAS: f32 = 72.0;
+const CABECALHO_COM_SUBABAS: f64 = 104.0;
+const CABECALHO_SEM_SUBABAS: f64 = 72.0;
 
 /// O que fica no `Data` do form enquanto ele vive (cai com ele).
 pub(crate) struct Tela {
@@ -144,7 +144,9 @@ fn botao_da_aba(c: &FrmConfiguracoesComponents, aba: Aba) -> Button {
 
 /// Todas as abas, na ordem das sub-abas.
 fn todas_as_abas() -> impl Iterator<Item = Aba> {
-    Grupo::todos().into_iter().flat_map(|grupo| grupo.abas().iter().copied())
+    Grupo::todos()
+        .into_iter()
+        .flat_map(|grupo| grupo.abas().iter().copied())
 }
 
 /// O menu do botão `sender`, se for um deles.
@@ -295,7 +297,11 @@ pub(crate) fn limpar_o_cache(ui: &mut Ui, c: FrmConfiguracoesComponents) {
 fn conferir_o_iniciar(ui: &mut Ui, c: FrmConfiguracoesComponents) {
     let (Some(nucleo), Some(app)) = (crate::telas::nucleo(ui), chaves(ui)) else {
         c.swtIniciarComOWindows.set_enabled(ui, false);
-        mostrar_o_aviso_do_iniciar(ui, &c, Some(aylis::tr("Não foi possível conferir o iniciar com o Windows.")));
+        mostrar_o_aviso_do_iniciar(
+            ui,
+            &c,
+            Some(aylis::tr("Não foi possível conferir o iniciar com o Windows.")),
+        );
         return;
     };
     c.swtIniciarComOWindows.set_enabled(ui, false);
@@ -311,15 +317,20 @@ fn conferir_o_iniciar(ui: &mut Ui, c: FrmConfiguracoesComponents) {
             }
             match situacao {
                 Ok(situacao) => {
+                    // O valor antes da chave: o `on_change` do código não volta ao Windows.
+                    guardar_o_iniciar(ui, &c, Some(situacao.ligado()));
                     c.swtIniciarComOWindows.set_checked(ui, situacao.ligado());
                     c.swtIniciarComOWindows.set_enabled(ui, true);
                     mostrar_o_aviso_do_iniciar(ui, &c, None);
                 }
-                Err(_) => mostrar_o_aviso_do_iniciar(
-                    ui,
-                    &c,
-                    Some(aylis::tr("Não foi possível conferir o iniciar com o Windows.")),
-                ),
+                Err(_) => {
+                    guardar_o_iniciar(ui, &c, None);
+                    mostrar_o_aviso_do_iniciar(
+                        ui,
+                        &c,
+                        Some(aylis::tr("Não foi possível conferir o iniciar com o Windows.")),
+                    );
+                }
             }
         });
     });
@@ -345,13 +356,27 @@ pub(crate) fn definir_o_iniciar(ui: &mut Ui, c: FrmConfiguracoesComponents, liga
             }
             c.swtIniciarComOWindows.set_enabled(ui, true);
             if resultado.is_ok() {
+                guardar_o_iniciar(ui, &c, Some(ligar));
                 mostrar_o_aviso_do_iniciar(ui, &c, None);
             } else {
+                // O Windows ficou como estava (`!ligar`, o valor guardado): a chave volta.
                 c.swtIniciarComOWindows.set_checked(ui, !ligar);
-                mostrar_o_aviso_do_iniciar(ui, &c, Some(aylis::tr("Não foi possível mudar o iniciar com o Windows.")));
+                mostrar_o_aviso_do_iniciar(
+                    ui,
+                    &c,
+                    Some(aylis::tr("Não foi possível mudar o iniciar com o Windows.")),
+                );
             }
         });
     });
+}
+
+/// Guarda no `Data` o que o Windows tem no `Run`. Mudar a chave pelo código também dispara o
+/// `on_change` (como na VCL): o handler só leva ao Windows a troca desse valor (sem isso, a volta
+/// da recusa gravava de novo, sem fim, e a conferência regravava o comando de outro executável).
+/// Roda nas respostas do `poster`, fora de um handler do form: o `with_form` é na hora.
+fn guardar_o_iniciar(ui: &mut Ui, c: &FrmConfiguracoesComponents, ligado: Option<bool>) {
+    ui.with_form::<FrmConfiguracoes>(c.form.id, move |frm, _ui| frm.data.iniciar = ligado);
 }
 
 fn mostrar_o_aviso_do_iniciar(ui: &mut Ui, c: &FrmConfiguracoesComponents, aviso: Option<String>) {

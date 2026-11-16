@@ -29,7 +29,6 @@ pub struct FrmPrincipal {
     pub tabConfiguracoes: TabItem,
     pub pnlSairDaConta: Panel,
     pub btnSairDaConta: Button,
-    pub estConfiguracoes: EmptyState,
     pub tabChat: TabItem,
     pub pnlLista: Panel,
     pub pnlDivisorLista: Panel,
@@ -92,7 +91,6 @@ pub struct FrmPrincipalComponents {
     pub tabConfiguracoes: TabItem,
     pub pnlSairDaConta: Panel,
     pub btnSairDaConta: Button,
-    pub estConfiguracoes: EmptyState,
     pub tabChat: TabItem,
     pub pnlLista: Panel,
     pub pnlDivisorLista: Panel,
@@ -163,7 +161,6 @@ impl FrmPrincipal {
             tabConfiguracoes: TabItem { id: handles::resolve(ui, root, "tabConfiguracoes", "TabItem", &mut problems) },
             pnlSairDaConta: Panel { id: handles::resolve(ui, root, "pnlSairDaConta", "Panel", &mut problems) },
             btnSairDaConta: Button { id: handles::resolve(ui, root, "btnSairDaConta", "Button", &mut problems) },
-            estConfiguracoes: EmptyState { id: handles::resolve(ui, root, "estConfiguracoes", "EmptyState", &mut problems) },
             tabChat: TabItem { id: handles::resolve(ui, root, "tabChat", "TabItem", &mut problems) },
             pnlLista: Panel { id: handles::resolve(ui, root, "pnlLista", "Panel", &mut problems) },
             pnlDivisorLista: Panel { id: handles::resolve(ui, root, "pnlDivisorLista", "Panel", &mut problems) },
@@ -225,7 +222,6 @@ impl FrmPrincipal {
             tabConfiguracoes: instance.tabConfiguracoes,
             pnlSairDaConta: instance.pnlSairDaConta,
             btnSairDaConta: instance.btnSairDaConta,
-            estConfiguracoes: instance.estConfiguracoes,
             tabChat: instance.tabChat,
             pnlLista: instance.pnlLista,
             pnlDivisorLista: instance.pnlDivisorLista,
@@ -355,7 +351,6 @@ impl FrmPrincipal {
     /// O EmptyState deste form com o nome (`None` se não há um EmptyState com ele).
     pub fn find_empty_state(&self, name: &str) -> Option<EmptyState> {
         match name {
-            "estConfiguracoes" => Some(self.estConfiguracoes),
             "estConversa" => Some(self.estConversa),
             "estAtividades" => Some(self.estAtividades),
             "estAnexos" => Some(self.estAnexos),

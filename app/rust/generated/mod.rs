@@ -79,6 +79,9 @@ pub mod toasts_toast;
 #[path = "../src/forms/chamadas/chamadas.rs"]
 pub mod chamadas_chamadas;
 
+#[path = "../src/forms/configuracoes/configuracoes.rs"]
+pub mod configuracoes_configuracoes;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -969,5 +972,22 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmChamadas.lstHistorico_bind",
         aylis::prelude::instances::form_handler(FrmChamadas::lstHistorico_bind),
+    );
+    ui.register_form_class("frmConfiguracoes", FrmConfiguracoes::bind);
+    ui.register_handler(
+        "frmConfiguracoes.btnGrupo_click",
+        aylis::prelude::instances::form_handler(FrmConfiguracoes::btnGrupo_click),
+    );
+    ui.register_handler(
+        "frmConfiguracoes.btnAba_click",
+        aylis::prelude::instances::form_handler(FrmConfiguracoes::btnAba_click),
+    );
+    ui.register_handler(
+        "frmConfiguracoes.swtIniciarComOWindows_change",
+        aylis::prelude::instances::form_handler(FrmConfiguracoes::swtIniciarComOWindows_change),
+    );
+    ui.register_handler(
+        "frmConfiguracoes.btnLimparCache_click",
+        aylis::prelude::instances::form_handler(FrmConfiguracoes::btnLimparCache_click),
     );
 }

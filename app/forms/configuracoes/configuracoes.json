@@ -239,412 +239,419 @@
       },
       {
         "class": "Layout",
-        "name": "lytCabecalhoConfiguracoes",
-        "height": 104,
-        "align": "top",
-        "padding": [20, 16, 20, 0],
-        "children": [
-          {
-            "class": "Label",
-            "name": "lblTituloDoGrupo",
-            "text": "Conta",
-            "height": 24,
-            "align": "top",
-            "font_size": 16,
-            "bold": true,
-            "text_color": "texto_titulo",
-            "trimming": "character",
-            "hit_test": false
-          },
-          {
-            "class": "Label",
-            "name": "lblDescricaoDaAba",
-            "text": "Nome, e-mail, avatar e senha",
-            "height": 20,
-            "align": "top",
-            "margins": [0, 4, 0, 0],
-            "text_color": "texto_secundario",
-            "trimming": "character",
-            "hit_test": false
-          },
-          {
-            "class": "Layout",
-            "name": "lytSubabas",
-            "height": 36,
-            "align": "bottom",
-            "children": [
-              {
-                "class": "Button",
-                "name": "btnAbaPerfil",
-                "text": "Perfil",
-                "width": 76,
-                "align": "left",
-                "style": "subaba_configuracoes",
-                "checkable": true,
-                "checked": true,
-                "group_index": 2,
-                "on_click": "btnAba_click"
-              },
-              {
-                "class": "Button",
-                "name": "btnAbaPrivacidade",
-                "text": "Privacidade",
-                "width": 104,
-                "align": "left",
-                "style": "subaba_configuracoes",
-                "checkable": true,
-                "group_index": 2,
-                "on_click": "btnAba_click"
-              },
-              {
-                "class": "Button",
-                "name": "btnAbaTema",
-                "text": "Tema",
-                "width": 72,
-                "align": "left",
-                "style": "subaba_configuracoes",
-                "checkable": true,
-                "group_index": 2,
-                "on_click": "btnAba_click"
-              },
-              {
-                "class": "Button",
-                "name": "btnAbaNotificacoes",
-                "text": "Notificações e sons",
-                "width": 156,
-                "align": "left",
-                "style": "subaba_configuracoes",
-                "checkable": true,
-                "group_index": 2,
-                "on_click": "btnAba_click"
-              },
-              {
-                "class": "Button",
-                "name": "btnAbaQualidade",
-                "text": "Qualidade",
-                "width": 96,
-                "align": "left",
-                "style": "subaba_configuracoes",
-                "checkable": true,
-                "group_index": 2,
-                "on_click": "btnAba_click"
-              },
-              {
-                "class": "Button",
-                "name": "btnAbaDispositivos",
-                "text": "Sessão e periféricos",
-                "width": 156,
-                "align": "left",
-                "style": "subaba_configuracoes",
-                "checkable": true,
-                "group_index": 2,
-                "on_click": "btnAba_click"
-              },
-              {
-                "class": "Button",
-                "name": "btnAbaRamalSip",
-                "text": "Ramal SIP",
-                "width": 96,
-                "align": "left",
-                "style": "subaba_configuracoes",
-                "checkable": true,
-                "group_index": 2,
-                "on_click": "btnAba_click"
-              },
-              {
-                "class": "Button",
-                "name": "btnAbaInicializacao",
-                "text": "Inicialização",
-                "width": 112,
-                "align": "left",
-                "style": "subaba_configuracoes",
-                "checkable": true,
-                "group_index": 2,
-                "on_click": "btnAba_click"
-              },
-              {
-                "class": "Button",
-                "name": "btnAbaServidor",
-                "text": "Servidor",
-                "width": 88,
-                "align": "left",
-                "style": "subaba_configuracoes",
-                "checkable": true,
-                "group_index": 2,
-                "on_click": "btnAba_click"
-              },
-              {
-                "class": "Button",
-                "name": "btnAbaRegistro",
-                "text": "Registro do app",
-                "width": 132,
-                "align": "left",
-                "style": "subaba_configuracoes",
-                "checkable": true,
-                "group_index": 2,
-                "on_click": "btnAba_click"
-              },
-              {
-                "class": "Button",
-                "name": "btnAbaSobre",
-                "text": "Sobre",
-                "width": 72,
-                "align": "left",
-                "style": "subaba_configuracoes",
-                "checkable": true,
-                "group_index": 2,
-                "on_click": "btnAba_click"
-              },
-              {
-                "class": "Button",
-                "name": "btnAbaSistema",
-                "text": "Sistema",
-                "width": 84,
-                "align": "left",
-                "style": "subaba_configuracoes",
-                "checkable": true,
-                "group_index": 2,
-                "on_click": "btnAba_click"
-              },
-              {
-                "class": "Button",
-                "name": "btnAbaUsuarios",
-                "text": "Usuários",
-                "width": 88,
-                "align": "left",
-                "style": "subaba_configuracoes",
-                "checkable": true,
-                "group_index": 2,
-                "on_click": "btnAba_click"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "class": "Panel",
-        "name": "pnlDivisorConfiguracoes",
-        "height": 1,
-        "align": "top",
-        "fill": "divisor",
-        "stroke_width": 0,
-        "radius": 0
-      },
-      {
-        "class": "Layout",
-        "name": "lytConteudoConfiguracoes",
+        "name": "lytLadoConfiguracoes",
         "align": "client",
-        "padding": [20, 20, 20, 20],
         "children": [
           {
-            "class": "EmptyState",
-            "name": "estAbaEmDesenvolvimento",
-            "icon": "settings",
-            "title": "Em desenvolvimento",
-            "text": "",
-            "action": "",
-            "align": "client",
-            "visible": false
-          },
-          {
             "class": "Layout",
-            "name": "lytAbaPrivacidade",
-            "align": "client",
-            "visible": false,
+            "name": "lytCabecalhoConfiguracoes",
+            "height": 104,
+            "align": "top",
+            "padding": [20, 16, 20, 0],
             "children": [
               {
-                "class": "Panel",
-                "name": "pnlStatusPrivacidade",
+                "class": "Label",
+                "name": "lblTituloDoGrupo",
+                "text": "Conta",
+                "height": 24,
                 "align": "top",
-                "auto_size": true,
-                "style": "secao_configuracoes",
-                "padding": [16, 16, 16, 16],
-                "children": [
-                  {
-                    "class": "Label",
-                    "name": "lblStatusPrivacidade",
-                    "text": "Status",
-                    "height": 20,
-                    "align": "top",
-                    "bold": true,
-                    "text_color": "texto_titulo",
-                    "hit_test": false
-                  },
-                  {
-                    "class": "Label",
-                    "name": "lblTextoStatusPrivacidade",
-                    "text": "Os contatos veem você ativo com o Conversa aberto e em uso, ausente quando ele está escondido ou parado há 30 segundos.",
-                    "align": "top",
-                    "margins": [0, 4, 0, 0],
-                    "auto_size": true,
-                    "wrap": true,
-                    "font_size": 12,
-                    "text_color": "texto_secundario",
-                    "hit_test": false
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "class": "Layout",
-            "name": "lytAbaNotificacoes",
-            "align": "client",
-            "visible": false,
-            "children": [
-              {
-                "class": "Panel",
-                "name": "pnlAvisoCelular",
-                "align": "top",
-                "auto_size": true,
-                "style": "secao_configuracoes",
-                "padding": [16, 16, 16, 16],
-                "children": [
-                  {
-                    "class": "Label",
-                    "name": "lblTituloAvisoCelular",
-                    "text": "O celular",
-                    "height": 20,
-                    "align": "top",
-                    "bold": true,
-                    "text_color": "texto_titulo",
-                    "hit_test": false
-                  },
-                  {
-                    "class": "Label",
-                    "name": "lblAvisoCelular",
-                    "text": "Com o Conversa aberto e em uso neste computador, o celular não recebe notificações. Ao bloquear a sessão, suspender o computador ou ficar 10 minutos sem usá-lo, o celular volta a receber.",
-                    "align": "top",
-                    "margins": [0, 4, 0, 0],
-                    "auto_size": true,
-                    "wrap": true,
-                    "font_size": 12,
-                    "text_color": "texto_secundario",
-                    "hit_test": false
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "class": "Layout",
-            "name": "lytAbaInicializacao",
-            "align": "client",
-            "visible": false,
-            "children": [
-              {
-                "class": "Panel",
-                "name": "pnlIniciarComOWindows",
-                "align": "top",
-                "auto_size": true,
-                "style": "secao_configuracoes",
-                "padding": [16, 16, 16, 16],
-                "children": [
-                  {
-                    "class": "Switch",
-                    "name": "swtIniciarComOWindows",
-                    "text": "Iniciar com o Windows",
-                    "height": 28,
-                    "align": "top",
-                    "on_change": "swtIniciarComOWindows_change"
-                  },
-                  {
-                    "class": "Label",
-                    "name": "lblIniciarComOWindows",
-                    "text": "O Conversa abre na bandeja, sem janela, quando você entra no Windows.",
-                    "align": "top",
-                    "margins": [0, 4, 0, 0],
-                    "auto_size": true,
-                    "wrap": true,
-                    "font_size": 12,
-                    "text_color": "texto_secundario",
-                    "hit_test": false
-                  },
-                  {
-                    "class": "Label",
-                    "name": "lblAvisoDoIniciar",
-                    "align": "top",
-                    "margins": [0, 8, 0, 0],
-                    "auto_size": true,
-                    "wrap": true,
-                    "font_size": 12,
-                    "text_color": "erro",
-                    "visible": false,
-                    "hit_test": false
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "class": "Layout",
-            "name": "lytAbaServidor",
-            "align": "client",
-            "visible": false,
-            "children": [
-              {
-                "class": "Panel",
-                "name": "pnlServidorEmbutido",
-                "height": 260,
-                "align": "top",
-                "style": "secao_configuracoes"
+                "font_size": 16,
+                "bold": true,
+                "text_color": "texto_titulo",
+                "trimming": "character",
+                "hit_test": false
               },
               {
-                "class": "Panel",
-                "name": "pnlDadosLocais",
+                "class": "Label",
+                "name": "lblDescricaoDaAba",
+                "text": "Nome, e-mail, avatar e senha",
+                "height": 20,
                 "align": "top",
-                "auto_size": true,
-                "margins": [0, 16, 0, 0],
-                "style": "secao_configuracoes",
-                "padding": [16, 16, 16, 16],
+                "margins": [0, 4, 0, 0],
+                "text_color": "texto_secundario",
+                "trimming": "character",
+                "hit_test": false
+              },
+              {
+                "class": "Layout",
+                "name": "lytSubabas",
+                "height": 36,
+                "align": "bottom",
                 "children": [
                   {
-                    "class": "Label",
-                    "name": "lblTituloDadosLocais",
-                    "text": "Dados deste computador",
-                    "height": 20,
-                    "align": "top",
-                    "bold": true,
-                    "text_color": "texto_titulo",
-                    "hit_test": false
+                    "class": "Button",
+                    "name": "btnAbaPerfil",
+                    "text": "Perfil",
+                    "width": 76,
+                    "align": "left",
+                    "style": "subaba_configuracoes",
+                    "checkable": true,
+                    "checked": true,
+                    "group_index": 2,
+                    "on_click": "btnAba_click"
                   },
                   {
-                    "class": "Label",
-                    "name": "lblTextoLimparCache",
-                    "text": "Os anexos baixados ficam guardados neste computador. Limpar o cache os apaga; as conversas e a sessão continuam.",
+                    "class": "Button",
+                    "name": "btnAbaPrivacidade",
+                    "text": "Privacidade",
+                    "width": 104,
+                    "align": "left",
+                    "style": "subaba_configuracoes",
+                    "checkable": true,
+                    "group_index": 2,
+                    "on_click": "btnAba_click"
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnAbaTema",
+                    "text": "Tema",
+                    "width": 72,
+                    "align": "left",
+                    "style": "subaba_configuracoes",
+                    "checkable": true,
+                    "group_index": 2,
+                    "on_click": "btnAba_click"
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnAbaNotificacoes",
+                    "text": "Notificações e sons",
+                    "width": 156,
+                    "align": "left",
+                    "style": "subaba_configuracoes",
+                    "checkable": true,
+                    "group_index": 2,
+                    "on_click": "btnAba_click"
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnAbaQualidade",
+                    "text": "Qualidade",
+                    "width": 96,
+                    "align": "left",
+                    "style": "subaba_configuracoes",
+                    "checkable": true,
+                    "group_index": 2,
+                    "on_click": "btnAba_click"
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnAbaDispositivos",
+                    "text": "Sessão e periféricos",
+                    "width": 156,
+                    "align": "left",
+                    "style": "subaba_configuracoes",
+                    "checkable": true,
+                    "group_index": 2,
+                    "on_click": "btnAba_click"
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnAbaRamalSip",
+                    "text": "Ramal SIP",
+                    "width": 96,
+                    "align": "left",
+                    "style": "subaba_configuracoes",
+                    "checkable": true,
+                    "group_index": 2,
+                    "on_click": "btnAba_click"
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnAbaInicializacao",
+                    "text": "Inicialização",
+                    "width": 112,
+                    "align": "left",
+                    "style": "subaba_configuracoes",
+                    "checkable": true,
+                    "group_index": 2,
+                    "on_click": "btnAba_click"
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnAbaServidor",
+                    "text": "Servidor",
+                    "width": 88,
+                    "align": "left",
+                    "style": "subaba_configuracoes",
+                    "checkable": true,
+                    "group_index": 2,
+                    "on_click": "btnAba_click"
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnAbaRegistro",
+                    "text": "Registro do app",
+                    "width": 132,
+                    "align": "left",
+                    "style": "subaba_configuracoes",
+                    "checkable": true,
+                    "group_index": 2,
+                    "on_click": "btnAba_click"
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnAbaSobre",
+                    "text": "Sobre",
+                    "width": 72,
+                    "align": "left",
+                    "style": "subaba_configuracoes",
+                    "checkable": true,
+                    "group_index": 2,
+                    "on_click": "btnAba_click"
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnAbaSistema",
+                    "text": "Sistema",
+                    "width": 84,
+                    "align": "left",
+                    "style": "subaba_configuracoes",
+                    "checkable": true,
+                    "group_index": 2,
+                    "on_click": "btnAba_click"
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnAbaUsuarios",
+                    "text": "Usuários",
+                    "width": 88,
+                    "align": "left",
+                    "style": "subaba_configuracoes",
+                    "checkable": true,
+                    "group_index": 2,
+                    "on_click": "btnAba_click"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlDivisorConfiguracoes",
+            "height": 1,
+            "align": "top",
+            "fill": "divisor",
+            "stroke_width": 0,
+            "radius": 0
+          },
+          {
+            "class": "Layout",
+            "name": "lytConteudoConfiguracoes",
+            "align": "client",
+            "padding": [20, 20, 20, 20],
+            "children": [
+              {
+                "class": "EmptyState",
+                "name": "estAbaEmDesenvolvimento",
+                "icon": "settings",
+                "title": "Em desenvolvimento",
+                "text": "",
+                "action": "",
+                "align": "client",
+                "visible": false
+              },
+              {
+                "class": "Layout",
+                "name": "lytAbaPrivacidade",
+                "align": "client",
+                "visible": false,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlStatusPrivacidade",
                     "align": "top",
-                    "margins": [0, 4, 0, 0],
                     "auto_size": true,
-                    "wrap": true,
-                    "font_size": 12,
-                    "text_color": "texto_secundario",
-                    "hit_test": false
-                  },
-                  {
-                    "class": "Layout",
-                    "name": "lytLimparCache",
-                    "height": 32,
-                    "align": "top",
-                    "margins": [0, 12, 0, 0],
+                    "style": "secao_configuracoes",
+                    "padding": [16, 16, 16, 16],
                     "children": [
                       {
-                        "class": "Button",
-                        "name": "btnLimparCache",
-                        "text": "Limpar cache",
-                        "width": 132,
-                        "align": "left",
-                        "on_click": "btnLimparCache_click"
+                        "class": "Label",
+                        "name": "lblStatusPrivacidade",
+                        "text": "Status",
+                        "height": 20,
+                        "align": "top",
+                        "bold": true,
+                        "text_color": "texto_titulo",
+                        "hit_test": false
                       },
                       {
                         "class": "Label",
-                        "name": "lblAvisoDoCache",
-                        "align": "client",
-                        "margins": [12, 0, 0, 0],
-                        "v_align": "center",
+                        "name": "lblTextoStatusPrivacidade",
+                        "text": "Os contatos veem você ativo com o Conversa aberto e em uso, ausente quando ele está escondido ou parado há 30 segundos.",
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "auto_size": true,
+                        "wrap": true,
                         "font_size": 12,
                         "text_color": "texto_secundario",
-                        "trimming": "character",
                         "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytAbaNotificacoes",
+                "align": "client",
+                "visible": false,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlAvisoCelular",
+                    "align": "top",
+                    "auto_size": true,
+                    "style": "secao_configuracoes",
+                    "padding": [16, 16, 16, 16],
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblTituloAvisoCelular",
+                        "text": "O celular",
+                        "height": 20,
+                        "align": "top",
+                        "bold": true,
+                        "text_color": "texto_titulo",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblAvisoCelular",
+                        "text": "Com o Conversa aberto e em uso neste computador, o celular não recebe notificações. Ao bloquear a sessão, suspender o computador ou ficar 10 minutos sem usá-lo, o celular volta a receber.",
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "auto_size": true,
+                        "wrap": true,
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytAbaInicializacao",
+                "align": "client",
+                "visible": false,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlIniciarComOWindows",
+                    "align": "top",
+                    "auto_size": true,
+                    "style": "secao_configuracoes",
+                    "padding": [16, 16, 16, 16],
+                    "children": [
+                      {
+                        "class": "Switch",
+                        "name": "swtIniciarComOWindows",
+                        "text": "Iniciar com o Windows",
+                        "height": 28,
+                        "align": "top",
+                        "on_change": "swtIniciarComOWindows_change"
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblIniciarComOWindows",
+                        "text": "O Conversa abre na bandeja, sem janela, quando você entra no Windows.",
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "auto_size": true,
+                        "wrap": true,
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblAvisoDoIniciar",
+                        "align": "top",
+                        "margins": [0, 8, 0, 0],
+                        "auto_size": true,
+                        "wrap": true,
+                        "font_size": 12,
+                        "text_color": "erro",
+                        "visible": false,
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytAbaServidor",
+                "align": "client",
+                "visible": false,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlServidorEmbutido",
+                    "height": 260,
+                    "align": "top",
+                    "style": "secao_configuracoes"
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlDadosLocais",
+                    "align": "top",
+                    "auto_size": true,
+                    "margins": [0, 16, 0, 0],
+                    "style": "secao_configuracoes",
+                    "padding": [16, 16, 16, 16],
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblTituloDadosLocais",
+                        "text": "Dados deste computador",
+                        "height": 20,
+                        "align": "top",
+                        "bold": true,
+                        "text_color": "texto_titulo",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblTextoLimparCache",
+                        "text": "Os anexos baixados ficam guardados neste computador. Limpar o cache os apaga; as conversas e a sessão continuam.",
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "auto_size": true,
+                        "wrap": true,
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytLimparCache",
+                        "height": 32,
+                        "align": "top",
+                        "margins": [0, 12, 0, 0],
+                        "children": [
+                          {
+                            "class": "Button",
+                            "name": "btnLimparCache",
+                            "text": "Limpar cache",
+                            "width": 132,
+                            "align": "left",
+                            "on_click": "btnLimparCache_click"
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblAvisoDoCache",
+                            "align": "client",
+                            "margins": [12, 0, 0, 0],
+                            "v_align": "center",
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "trimming": "character",
+                            "hit_test": false
+                          }
+                        ]
                       }
                     ]
                   }

@@ -26,6 +26,7 @@ pub mod cadastro;
 pub mod camera;
 pub mod chamadas;
 pub mod chat;
+pub mod configuracoes;
 pub mod conversas;
 pub mod criar_grupo;
 pub mod dados_do_grupo;

@@ -59,6 +59,10 @@ pub fn mostrar_secao(ui: &mut Ui, secao: Secao) {
         // O histórico entra na página na primeira vez e lê de novo a cada volta (6.16).
         crate::telas::chamadas::ligacao::mostrar(ui);
     }
+    if secao == Secao::Configuracoes {
+        // As Configurações entram na página na primeira vez, na aba de antes (8.2).
+        crate::telas::configuracoes::ligacao::mostrar(ui);
+    }
 }
 
 /// Abre a conversa ao lado da lista, na seção Chat, pelo caminho do clique na linha (3.13: a que já
@@ -203,9 +207,9 @@ fn abrir_a_lista(ui: &mut Ui, c: &FrmPrincipalComponents) {
 }
 
 /// O fim da sessão tira os visualizadores de PDF (4.18), do Office (4.25) e de vídeo (4.11; as
-/// cópias deles saem com o cache), a lista, o chat aberto, os painéis do grupo e das pastas e o
-/// histórico de chamadas (o ViewModel e a ponte de cada um caem junto); a próxima conta abre outra
-/// lista.
+/// cópias deles saem com o cache), a lista, o chat aberto, os painéis do grupo e das pastas, o
+/// histórico de chamadas e as Configurações (o ViewModel e a ponte de cada um caem junto); a
+/// próxima conta abre outra lista.
 fn fechar_a_lista(ui: &mut Ui, c: &FrmPrincipalComponents) {
     crate::telas::visualizador_pdf::ligacao::fechar(ui);
     crate::telas::visualizador_office::ligacao::fechar(ui);
@@ -214,6 +218,7 @@ fn fechar_a_lista(ui: &mut Ui, c: &FrmPrincipalComponents) {
     crate::telas::pastas::ligacao::fechar(ui);
     crate::telas::chat::ligacao::fechar(ui);
     crate::telas::chamadas::ligacao::fechar(ui);
+    crate::telas::configuracoes::ligacao::fechar(ui);
     let listas: Vec<ComponentId> = ui
         .children(c.pnlLista.id)
         .iter()

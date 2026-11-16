@@ -23,6 +23,9 @@ pub struct Data {
     pub(crate) aba: Aba,
     /// As permissões de agora (as abas que a pessoa vê).
     pub(crate) permissoes: PermissoesDeUso,
+    /// O que o Windows tem no `Run` (5.7), pela última conferência ou mudança; `None` antes de
+    /// conferir ou quando não deu.
+    pub(crate) iniciar: Option<bool>,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -53,6 +56,11 @@ impl FrmConfiguracoes {
         let (EventArgs::Value(PropValue::Bool(ligar)), Some(c)) = (args, self.componentes(ui)) else {
             return;
         };
+        // O `on_change` também vem do código (a conferência e a volta da recusa põem na chave o
+        // que o Windows tem): só a troca do valor conhecido vai ao Windows.
+        if self.data.iniciar != Some(!*ligar) {
+            return;
+        }
         ligacao::definir_o_iniciar(ui, c, *ligar);
     }
 

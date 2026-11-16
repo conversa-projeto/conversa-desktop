@@ -678,6 +678,34 @@
       "hover": { "fill": "item_pressionado" },
       "pressed": { "fill": "item_pressionado" },
       "checked": { "fill": "chamada_perdida", "text": "sobre_erro" }
+    },
+    "Button.menu_configuracoes": {
+      "fill": "transparent",
+      "text": "texto_secundario",
+      "border": ["transparent", 0],
+      "radius": 10,
+      "shadow": "none",
+      "padding": [12, 0],
+      "hover": { "fill": "item_pressionado", "text": "texto_titulo" },
+      "pressed": { "fill": "item_pressionado", "text": "texto_titulo" },
+      "checked": { "fill": "primaria", "text": "sobre_primaria" }
+    },
+    "Button.subaba_configuracoes": {
+      "fill": "transparent",
+      "text": "texto_secundario",
+      "border": ["transparent", 0],
+      "radius": 8,
+      "shadow": "none",
+      "padding": [8, 0],
+      "hover": { "text": "texto_titulo" },
+      "pressed": { "text": "texto_titulo" },
+      "checked": { "fill": "item_selecionado", "text": "primaria" }
+    },
+    "Panel.secao_configuracoes": {
+      "fill": "fundo",
+      "border": ["divisor", 1],
+      "radius": 12,
+      "shadow": "none"
     }
   }
 }
