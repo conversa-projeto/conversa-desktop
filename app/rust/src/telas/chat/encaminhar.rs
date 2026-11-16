@@ -77,11 +77,12 @@ pub struct Escolha {
 }
 
 impl Escolha {
-    /// A janela da mensagem `mensagem_id` do chat `chat`, com os `destinos` e sem busca.
-    pub fn new(chat: ComponentId, mensagem_id: i64, destinos: Vec<DestinoEncaminhar>) -> Self {
+    /// A janela da mensagem `mensagem_id`, com os `destinos` e sem busca (o chat entra no
+    /// [`abrir`]).
+    pub fn new(mensagem_id: i64, destinos: Vec<DestinoEncaminhar>) -> Self {
         let todas: Vec<LinhaDoDestino> = destinos.into_iter().map(LinhaDoDestino::de).collect();
         Self {
-            chat: Some(chat),
+            chat: None,
             mensagem_id,
             filtradas: todas.clone(),
             todas,
@@ -135,7 +136,10 @@ pub fn abrir(
     };
     c.lblResumoSelecionada
         .set_text(ui, texto_do_resumo(&resumo_da_mensagem(mensagem)));
-    let escolha = Escolha::new(chat, mensagem.id, destinos);
+    let escolha = Escolha {
+        chat: Some(chat),
+        ..Escolha::new(mensagem.id, destinos)
+    };
     let quantas = escolha.quantas();
     ui.with_form::<FrmEncaminhar>(form, move |frm, _| frm.data.escolha = escolha);
     mostrar_as_linhas(ui, &c, quantas);
@@ -295,9 +299,7 @@ mod testes {
 
     #[test]
     fn a_busca_filtra_e_a_escolha_e_da_linha_a_mostra() {
-        let chat = ComponentId::default();
         let mut escolha = Escolha::new(
-            chat,
             42,
             vec![
                 conversa(1, Some("Equipe"), true),
