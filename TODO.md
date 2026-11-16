@@ -1244,9 +1244,9 @@
 - [ ] Trocar o app Delphi pelo novo no uso do dia a dia ⛔ decisão do responsável
 
 ### 7.7 Citação recursiva (FC-504, MSG-19)
-- [ ] Até 5 níveis; "Encaminhado de <nome>"; não repetir conteúdos (`semCopiasDaReferencia`; W `utils/messageReferences.ts`)
-- [ ] A citação de uma oculta mostra "Mensagem oculta", sem o conteúdo (3.6; K `textoDoResumo`, `ResumoCitacao.Oculta`)
-- [ ] **Teste:** testes portados
+- [x] Até 5 níveis; "Encaminhado de <nome>"; não repetir conteúdos (`semCopiasDaReferencia`; W `utils/messageReferences.ts`) ✔ c98794a (o código no `wip` `cccc06a`; registro `2026-11-15-54`): os níveis um dentro do outro no form (`pnlCitacaoNX`, de 2 a 5), cada um com o título, o texto inteiro e as peças da imagem, do vídeo e do arquivo (`telas/chat/citacao.rs`); a citada com o id <= 0 fica de fora
+- [x] A citação de uma oculta mostra "Mensagem oculta", sem o conteúdo (3.6; K `textoDoResumo`, `ResumoCitacao.Oculta`) ✔ c98794a (em qualquer nível, sem o nível de baixo)
+- [x] **Teste:** testes portados ✔ c98794a (5 do `ChatTest` do Kotlin e 4 novos no `conversa-modelo`, 1 no mapeador e 6 do app sem janela, `tests/citacao_recursiva.rs`, com as fotos; 14 de 14 provocações pegas)
 
 ### 7.8 Ir para a mensagem (FC-505, MSG-06)
 - [ ] Contexto 30/30 (senão 120/120), centralizar e destacar (`scroll_to` da IR-01); erro "Não foi possível localizar esta mensagem no contexto da conversa."
@@ -1332,8 +1332,8 @@
 - [ ] **Teste:** testes portados de `AgendamentoTest.kt`; a agendada sai na hora no web
 
 ### 7.25 Encaminhada de encaminhada (FC-520, MSG-19)
-- [ ] Na citação aninhada, não repetir o que a citação de baixo já mostra (K FC-520)
-- [ ] **Teste:** teste portado
+- [x] Na citação aninhada, não repetir o que a citação de baixo já mostra (K FC-520) ✔ c98794a (`niveis_da_citacao` tira de cada nível a cópia do de baixo, e a bolha mostra embaixo só os próprios da mensagem)
+- [x] **Teste:** teste portado ✔ c98794a (o da encaminhada de encaminhada do `ChatTest` e o da tela, em `tests/citacao_recursiva.rs`)
 
 ### 7.26 Pedir confirmação depois do envio (FC-525, ENV-27)
 - [ ] "Pedir confirmação de leitura" no menu (minha mensagem salva, não oculta, até 24 h); em grupo, o modal; `POST /mensagem/pedir-confirmacao`; erro "Não foi possível pedir a confirmação" (K FC-525)

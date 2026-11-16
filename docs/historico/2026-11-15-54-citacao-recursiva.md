@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 7.7 e 7.25; FC-504; FC-520; MSG-19
 - **Branch:** `lote/2026-11-15-r6-c` (da `iron`, `4995569`; rodada 6, lote C)
-- **Commits:** o código foi no `cccc06a` ("wip: rodada 6, lote C pausado…", o commit da pausa do disco cheio, feito pelo coordenador com a worktree como estava), e este registro, no `22dcc31` (o `wip` da sessão que caiu às 19h35); a verificação que fecha o bloco, no commit do bloco (preenchido no commit seguinte)
+- **Commits:** o código foi no `cccc06a` ("wip: rodada 6, lote C pausado…", o commit da pausa do disco cheio, feito pelo coordenador com a worktree como estava), e este registro, no `22dcc31` (o `wip` da sessão que caiu às 19h35); a verificação que fecha o bloco, no `c98794a` (o commit do bloco, para onde aponta o ✔ do `TODO.md`)
 
 ## Contexto
 O web mostra a citação com o conteúdo inteiro da citada (`BolhaReferencia.vue`, recursivo): o título (quem mandou e a hora; na encaminhada, "Encaminhado de <nome>"), a citação de dentro (até 5 níveis, `utils/messageReferences.ts`), o texto e os anexos (a imagem, o vídeo, o arquivo). A encaminhada leva uma cópia dos conteúdos da original, e a bolha não repete embaixo o que a citação já mostra (`semCopiasDaReferencia`, web `7322e83`). O Kotlin faz o mesmo (`separarConteudosDaCitacao`, `niveisDaCitacao` no `core/model/Chat.kt`; a `Citacao` do `Bolhas.kt`) e, na encaminhada de encaminhada (FC-520), tira de cada nível a cópia do nível de baixo. A citada oculta mostra só "Mensagem oculta", sem o conteúdo (`ResumoCitacao.Oculta`).
