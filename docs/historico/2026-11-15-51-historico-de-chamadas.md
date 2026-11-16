@@ -67,7 +67,9 @@ O código deste bloco entrou no `f872b3b`, o *wip* da pausa da rodada 6 (o disco
 - **As fotos:** a primeira mostrou o círculo do avatar invisível (o `avatar_fundo` é a mesma cor do `fundo`). O form passou para a `superficie`, a cor das outras listas.
 - **A linha "Teste:"** é a dos testes portados e sem janela: feita.
 - **A bateria do bloco, depois da pausa** (o `target\debug` foi refeito do zero): `cargo fmt --check` nos quatro pacotes; o *clippy* com `-D warnings` (todos os alvos) e o de produção (sem `unwrap`/`expect`/`panic`) no `conversa`, no `conversa-modelo`, no `conversa-rede` e no `conversa-dados`, sem aviso; os testes do `conversa-modelo` (6), do `conversa-dados` (3), do `conversa-rede` (69) e o `cargo test -p conversa` inteiro.
-  - Na primeira volta, o `servidor_lento` falhou uma vez com a máquina cheia (três lotes compilando juntos) e passou sozinho logo depois; o resto passou.
+  - o `cargo test -p conversa --no-fail-fast`: 450 passaram, 38 ignorados (as fotos) e 1 falhou, o `textos_e_cores::todo_texto_da_interface_esta_no_catalogo`, pelos textos das Configurações (8.2), que já estavam no *wip* sem o catálogo: o bloco seguinte (8.2) os põe no `locales`. Nenhum teste do histórico falhou;
+  - os *doctests* do app não rodaram: o `target` comum, com os três lotes compilando ao mesmo tempo, apagava o `.rlib` do `conversa-modelo` no meio ("extern location … does not exist"), duas vezes;
+  - numa volta anterior, o `servidor_lento` falhou uma vez com a máquina cheia (três lotes compilando juntos) e passou sozinho logo depois; um `.pdb` corrompido (LNK1285, o do `ocultar`) foi apagado, como manda a regra.
 
 ## Decisões
 - **"Perdidas" como o Kotlin, e não como o web:** o status 5 do web nunca vem do servidor. Perdida é a recebida em que eu fiquei tocando ou fui recusado sozinho (o `ChamadaHistorico::perdida` que a 1.10 já trouxe do Kotlin; o status 5, se um dia vier, também conta).
