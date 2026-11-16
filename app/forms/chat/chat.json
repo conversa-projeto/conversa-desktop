@@ -4057,6 +4057,17 @@
             "style": "item_menu"
           },
           {
+            "class": "Button",
+            "name": "btnEncaminharMensagem",
+            "text": "Encaminhar",
+            "height": 32,
+            "align": "top",
+            "h_align": "leading",
+            "icon": "material:arrow_forward",
+            "icon_size": 16,
+            "style": "item_menu"
+          },
+          {
             "class": "Panel",
             "name": "pnlDivisorOcultar",
             "height": 1,

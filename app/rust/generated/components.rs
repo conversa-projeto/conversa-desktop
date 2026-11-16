@@ -71,3 +71,4 @@ include!("components/forms/chat_gravacao.rs");
 include!("components/forms/camera_camera.rs");
 include!("components/forms/visualizador_video_visualizador_video.rs");
 include!("components/forms/toasts_toast.rs");
+include!("components/forms/chat_encaminhar.rs");

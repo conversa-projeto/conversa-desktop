@@ -46,8 +46,6 @@ const QUIETO: Duration = Duration::from_millis(300);
 const SENHA: &str = "senha-do-teste-do-encaminhar";
 /// A direta com o Bruno, da *fixture* da lista: a conversa das mensagens.
 const DIRETA: i64 = 42;
-/// O grupo sem nome da *fixture*.
-const SEM_NOME: i64 = 43;
 /// O grupo "Projeto" da *fixture*.
 const PROJETO: i64 = 44;
 /// A direta que o `PUT /conversa` cria.
@@ -673,7 +671,10 @@ fn a_janela_mostra_a_mensagem_e_os_destinos_do_web_e_a_busca_filtra() {
     ordenadas.sort();
     let mut esperadas_ordenadas = esperadas.clone();
     esperadas_ordenadas.sort();
-    assert_eq!(ordenadas, esperadas_ordenadas, "sem a direta da mensagem, sem mim e sem o Bruno");
+    assert_eq!(
+        ordenadas, esperadas_ordenadas,
+        "sem a direta da mensagem, sem mim e sem o Bruno"
+    );
     let posicao = |titulo: &str| todas.iter().position(|(t, _, _)| t == titulo).expect("a linha");
     assert!(
         posicao("Projeto").max(posicao("Grupo sem nome")) < posicao("Carla Ávila").min(posicao("Conceição Dias")),
@@ -683,7 +684,11 @@ fn a_janela_mostra_a_mensagem_e_os_destinos_do_web_e_a_busca_filtra() {
 
     buscar(ui, &e, "PROJETO");
     let achadas: Vec<String> = linhas(ui, &e).into_iter().map(|(t, _, _)| t).collect();
-    assert_eq!(achadas.len(), 2, "o grupo pelo título e a Carla pelo e-mail: {achadas:?}");
+    assert_eq!(
+        achadas.len(),
+        2,
+        "o grupo pelo título e a Carla pelo e-mail: {achadas:?}"
+    );
     assert!(achadas.contains(&"Projeto".to_owned()) && achadas.contains(&"Carla Ávila".to_owned()));
     buscar(ui, &e, " xyz");
     assert!(linhas(ui, &e).is_empty());
@@ -698,7 +703,10 @@ fn a_janela_mostra_a_mensagem_e_os_destinos_do_web_e_a_busca_filtra() {
 
     // O × também fecha sem mandar.
     let e = encaminhar(ui, principal, &c, TEXTO);
-    assert_eq!(e.lblResumoSelecionada.text(ui), "Você vem amanhã para a reunião das nove?");
+    assert_eq!(
+        e.lblResumoSelecionada.text(ui),
+        "Você vem amanhã para a reunião das nove?"
+    );
     assert_eq!(e.btnFechar.hint(ui), "Fechar");
     assert!(ui.click(e.btnFechar.id));
     assert!(esperar(ui, |ui| janela::aberta(ui).is_none()), "o × fecha");
@@ -728,11 +736,11 @@ fn escolher_a_conversa_manda_pela_fila_com_a_referencia_e_o_chat_passa_para_ela(
     assert_eq!(
         cenario.servidor.enviadas()[0],
         json!({"conversa_id": PROJETO,
-            "mensagem_referencia": {"tipo": 2, "origem_mensagem_id": 401},
-            "conteudos": [
-                {"ordem": 1, "tipo": 2, "conteudo": cenario.servidor.foto},
-                {"ordem": 2, "tipo": 1, "conteudo": "A planta da sala nova"},
-            ]})
+        "mensagem_referencia": {"tipo": 2, "origem_mensagem_id": 401},
+        "conteudos": [
+            {"ordem": 1, "tipo": 2, "conteudo": cenario.servidor.foto},
+            {"ordem": 2, "tipo": 1, "conteudo": "A planta da sala nova"},
+        ]})
     );
     assert!(
         cenario.servidor.http.recebidas_em("PUT", "/api/anexo").is_empty(),
@@ -749,9 +757,11 @@ fn escolher_a_conversa_manda_pela_fila_com_a_referencia_e_o_chat_passa_para_ela(
             && titulo_da_citacao(ui, &destino, 0).is_some()),
         "a encaminhada no destino"
     );
-    assert_eq!(
-        titulo_da_citacao(ui, &destino, 0).as_deref(),
-        Some("Encaminhado de Bruno")
+    // O título da citação (7.7) leva a hora da original, no fuso do computador.
+    let titulo = titulo_da_citacao(ui, &destino, 0).unwrap_or_default();
+    assert!(
+        titulo.starts_with("Encaminhado de Bruno · "),
+        "o título da citação: {titulo}"
     );
 }
 
@@ -844,10 +854,7 @@ fn sem_a_permissao_o_item_some_e_sem_a_do_tipo_o_aviso_e_nada_vai() {
     let e = encaminhar(ui, principal, &c, TEXTO);
     let projeto = linha_com(ui, &e, "Projeto");
     clicar_com(ui, e.form.id, meio(ui, projeto), PointerButton::Primary);
-    assert!(
-        esperar(ui, |_| cenario.servidor.enviadas().len() == 1),
-        "o texto vai"
-    );
+    assert!(esperar(ui, |_| cenario.servidor.enviadas().len() == 1), "o texto vai");
 }
 
 /// As fotos do encaminhar (o menu com o item, a janela, a busca, a lista vazia e a encaminhada no
@@ -909,8 +916,8 @@ fn fotos_do_encaminhar() {
     assert!(esperar(&mut h.ui, |ui| janela::aberta(ui).is_none()), "o Esc fecha");
 
     let e = encaminhar(&mut h.ui, principal, &c, FOTO);
-    let projeto = linha_com(&h.ui, &e, "Projeto");
-    clicar_com(&mut h.ui, e.form.id, meio(&h.ui, projeto), PointerButton::Primary);
+    let projeto = meio(&h.ui, linha_com(&h.ui, &e, "Projeto"));
+    clicar_com(&mut h.ui, e.form.id, projeto, PointerButton::Primary);
     assert!(
         esperar(&mut h.ui, |ui| chat_aberto(ui).is_some_and(|(d, id)| id == PROJETO
             && d.lstMensagens.item_count(ui) == 1

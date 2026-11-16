@@ -2,7 +2,8 @@
 //! `MessageBubble.vue`; K `feature/chat` `AcoesMensagem.kt`; doc 03 §7.4).
 //!
 //! - **Clique direito** na bolha: o menu completo, junto do botão de ações (W `abrirViaContextMenu`):
-//!   os emojis rápidos e o "Mais emojis", "Responder" e, na minha, "Ocultar";
+//!   os emojis rápidos e o "Mais emojis", "Responder", "Encaminhar" (7.9; menos na votação, como o
+//!   Kotlin) e, na minha, "Ocultar";
 //! - **Ctrl + clique direito**: só a barra das reações, centrada no ponto, acima dele (embaixo, se
 //!   não couber; W `abrirReacoesRapidas`);
 //! - o **botão de ações** (a seta) aparece com o mouse sobre a mensagem: à direita da bolha das
@@ -14,9 +15,9 @@
 //!   um clique fora, e as teclas de rolar vão ao menu aberto;
 //! - sem menu (nem botão) na chamada, na oculta e na que ainda não tem o id do servidor
 //!   ([`abre_o_menu`]); o menu do sistema fica só no campo de texto (o `pmnCampo`);
-//! - "Responder no privado" (7.22), "Encaminhar" (7.9), "Copiar" (7.10) e "Pedir confirmação de
-//!   leitura" (7.26) ficam fora até a linha deles. Com o texto da bolha selecionado, o clique direito
-//!   é do próprio texto (o "Copiar" do `Markdown`), até o "Copiar" do menu chegar.
+//! - "Responder no privado" (7.22), "Copiar" (7.10) e "Pedir confirmação de leitura" (7.26) ficam
+//!   fora até a linha deles. Com o texto da bolha selecionado, o clique direito é do próprio texto
+//!   (o "Copiar" do `Markdown`), até o "Copiar" do menu chegar.
 //!
 //! Os menus são `Popover` do form (`popAcoesMensagem`, `popReacoesRapidas` e `popMaisEmojis`, com o
 //! `EmojiPicker` que o app já usa: o contorno da IR-13; o seletor como o do web é a 7.28). A lista do
@@ -32,13 +33,13 @@
 use aylis::controls::{Popover, VirtualList};
 use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, PointF, PointerButton, PointerEvent, PropValue, RectF, Ui};
 use conversa_modelo::chat::{TipoExibicao, classificar_mensagem};
-use conversa_modelo::mensagem::{Mensagem, Reacao};
+use conversa_modelo::mensagem::{Mensagem, Reacao, TipoConteudo};
 use conversa_modelo::reacoes::{REACOES_RAPIDAS, dividir_reacoes};
 use time::OffsetDateTime;
 
 use crate::componentes::dialogos::{self, Confirmacao};
 use crate::generated::{Button, FrmChat, FrmChatComponents, Label};
-use crate::telas::chat::{ligacao, reacoes};
+use crate::telas::chat::{encaminhar, ligacao, reacoes};
 
 /// A distância mínima do menu até a borda da janela (W `MARGEM`).
 const MARGEM: f32 = 8.0;
@@ -72,6 +73,8 @@ pub struct PermissoesDasAcoes {
     pub responder: bool,
     /// O "Ocultar" das próprias (`ocultar`).
     pub ocultar: bool,
+    /// O "Encaminhar" (`encaminhar`; 7.9).
+    pub encaminhar: bool,
 }
 
 impl Default for PermissoesDasAcoes {
@@ -80,6 +83,7 @@ impl Default for PermissoesDasAcoes {
             reagir: true,
             responder: true,
             ocultar: true,
+            encaminhar: true,
         }
     }
 }
@@ -92,22 +96,30 @@ pub struct ItensDoMenu {
     pub responder: bool,
     /// Só na minha, que ainda não está oculta.
     pub ocultar: bool,
+    /// Menos na votação ([`encaminha`]).
+    pub encaminhar: bool,
 }
 
 impl ItensDoMenu {
     /// O menu tem o que mostrar.
     pub fn algum(self) -> bool {
-        self.reagir || self.responder || self.ocultar
+        self.reagir || self.responder || self.encaminhar || self.ocultar
     }
 
     /// Os divisores à mostra: o de baixo dos emojis (com algum item embaixo deles) e o de cima do
     /// "Ocultar" (W `border-t`), menos quando ele é o único item.
     pub fn divisores(self) -> (bool, bool) {
+        let itens = self.responder || self.encaminhar;
         (
-            self.reagir && (self.responder || self.ocultar),
-            self.ocultar && (self.reagir || self.responder),
+            self.reagir && (itens || self.ocultar),
+            self.ocultar && (self.reagir || itens),
         )
     }
+}
+
+/// A mensagem se encaminha: a votação não (K `AcoesMensagem.kt`, FC-518: o servidor recusa).
+pub fn encaminha(mensagem: &Mensagem) -> bool {
+    !mensagem.conteudos.iter().any(|c| c.tipo == TipoConteudo::Enquete)
 }
 
 /// O menu abre na mensagem (W `MessageBubble.vue`, `mensagem.id > 0 && !ehChamada && !ehExcluida`;
@@ -118,7 +130,7 @@ pub fn abre_o_menu(mensagem: &Mensagem) -> bool {
 
 /// Os itens do menu de `mensagem` para a conta `eu` (W `MensagemAcoes.vue`): `None` é sem menu, e
 /// sem o botão de ações. O "Ocultar" só na minha, com a permissão (W `isOwn && podeExcluir &&
-/// auth.pode(Ocultar)`).
+/// auth.pode(Ocultar)`); o "Encaminhar", com a permissão e fora da votação.
 pub fn itens_do_menu(mensagem: &Mensagem, eu: i64, permissoes: PermissoesDasAcoes) -> Option<ItensDoMenu> {
     if !abre_o_menu(mensagem) {
         return None;
@@ -127,6 +139,7 @@ pub fn itens_do_menu(mensagem: &Mensagem, eu: i64, permissoes: PermissoesDasAcoe
         reagir: permissoes.reagir,
         responder: permissoes.responder,
         ocultar: mensagem.remetente_id == eu && permissoes.ocultar,
+        encaminhar: permissoes.encaminhar && encaminha(mensagem),
     };
     itens.algum().then_some(itens)
 }
@@ -237,6 +250,7 @@ pub enum AcaoDoMenu {
     Reagir(String),
     Responder,
     Ocultar,
+    Encaminhar,
 }
 
 /// O form do chat acaba de ser criado: os botões dos menus da mensagem, a lista de emojis e o
@@ -273,6 +287,9 @@ pub(crate) fn ligar(ui: &mut Ui, c: &FrmChatComponents) {
     });
     ui.on(c.btnOcultarMensagem.id, "on_click", move |ui, _, _| {
         escolher(ui, form, AcaoDoMenu::Ocultar);
+    });
+    ui.on(c.btnEncaminharMensagem.id, "on_click", move |ui, _, _| {
+        escolher(ui, form, AcaoDoMenu::Encaminhar);
     });
     for menu in menus(c) {
         ui.on(menu, "on_close", move |ui, _, _| fechou(ui, form));
@@ -402,17 +419,20 @@ fn preparar_o_menu(ui: &mut Ui, c: &FrmChatComponents, alvo: &AlvoDoMenu) {
         reagir,
         responder,
         ocultar,
+        encaminhar,
     } = alvo.itens;
     let (embaixo_dos_emojis, acima_do_ocultar) = alvo.itens.divisores();
     c.lytEmojisDoMenu.set_visible(ui, reagir);
     c.pnlDivisorEmojisDoMenu.set_visible(ui, embaixo_dos_emojis);
     c.btnResponderMensagem.set_visible(ui, responder);
+    c.btnEncaminharMensagem.set_visible(ui, encaminhar);
     c.pnlDivisorOcultar.set_visible(ui, acima_do_ocultar);
     c.btnOcultarMensagem.set_visible(ui, ocultar);
     let pecas = [
         c.lytEmojisDoMenu.id,
         c.pnlDivisorEmojisDoMenu.id,
         c.btnResponderMensagem.id,
+        c.btnEncaminharMensagem.id,
         c.pnlDivisorOcultar.id,
         c.btnOcultarMensagem.id,
     ];
@@ -949,6 +969,19 @@ pub(crate) fn escolher(ui: &mut Ui, form: ComponentId, acao: AcaoDoMenu) {
                 tracing::warn!("a confirmação do ocultar não abriu: {erro}");
             }
         }
+        // A janela "Encaminhar mensagem" por cima; fechada sem escolher, o foco volta para onde
+        // estava antes do menu.
+        AcaoDoMenu::Encaminhar => {
+            let mensagem = ui
+                .form_instance::<FrmChat>(form)
+                .and_then(|frm| frm.data.mensagens.iter().find(|m| m.id == id).cloned());
+            let (Some(mensagem), Some(nucleo)) = (mensagem, crate::telas::nucleo(ui)) else {
+                return;
+            };
+            if let Err(erro) = encaminhar::abrir(ui, form, &nucleo, &mensagem, alvo.foco) {
+                tracing::warn!("a janela de encaminhar não abriu: {erro}");
+            }
+        }
     }
 }
 
@@ -1033,7 +1066,7 @@ mod testes {
     }
 
     #[test]
-    fn a_minha_tem_reacoes_responder_e_ocultar() {
+    fn a_minha_tem_reacoes_responder_encaminhar_e_ocultar() {
         let itens = itens_do_menu(&texto(10, EU), EU, todas());
         assert_eq!(
             itens,
@@ -1041,6 +1074,7 @@ mod testes {
                 reagir: true,
                 responder: true,
                 ocultar: true,
+                encaminhar: true,
             })
         );
     }
@@ -1048,8 +1082,34 @@ mod testes {
     #[test]
     fn a_de_outra_pessoa_nao_tem_ocultar() {
         let itens = itens_do_menu(&texto(10, BRUNO), EU, todas()).expect("o menu");
-        assert!(itens.reagir && itens.responder);
+        assert!(itens.reagir && itens.responder && itens.encaminhar);
         assert!(!itens.ocultar);
+    }
+
+    #[test]
+    fn a_votacao_nao_se_encaminha_e_sem_a_permissao_o_encaminhar_sai() {
+        let mut votacao = texto(10, BRUNO);
+        votacao.conteudos[0].tipo = TipoConteudo::Enquete;
+        let itens = itens_do_menu(&votacao, EU, todas()).expect("o menu");
+        assert!(itens.responder && !itens.encaminhar, "a votação (FC-518)");
+
+        let sem_encaminhar = PermissoesDasAcoes {
+            encaminhar: false,
+            ..todas()
+        };
+        let itens = itens_do_menu(&texto(10, BRUNO), EU, sem_encaminhar).expect("o menu");
+        assert!(itens.responder && !itens.encaminhar);
+
+        // Só o "Encaminhar" ainda segura o menu.
+        let so_encaminhar = PermissoesDasAcoes {
+            reagir: false,
+            responder: false,
+            ocultar: false,
+            encaminhar: true,
+        };
+        let itens = itens_do_menu(&texto(10, BRUNO), EU, so_encaminhar).expect("o menu");
+        assert!(itens.encaminhar && !itens.reagir && !itens.responder);
+        assert_eq!(itens_do_menu(&votacao, EU, so_encaminhar), None);
     }
 
     #[test]
@@ -1106,13 +1166,16 @@ mod testes {
             reagir: false,
             responder: false,
             ocultar: false,
+            encaminhar: false,
         };
         assert_eq!(itens_do_menu(&texto(10, EU), EU, nada), None);
-        // Na de outra pessoa, sem reagir nem responder, o "Ocultar" (que não vale) não segura o menu.
+        // Na de outra pessoa, sem reagir, responder nem encaminhar, o "Ocultar" (que não vale) não
+        // segura o menu.
         let so_ocultar = PermissoesDasAcoes {
             reagir: false,
             responder: false,
             ocultar: true,
+            encaminhar: false,
         };
         assert_eq!(itens_do_menu(&texto(10, BRUNO), EU, so_ocultar), None);
     }
@@ -1123,6 +1186,7 @@ mod testes {
             reagir,
             responder,
             ocultar,
+            encaminhar: false,
         };
         assert_eq!(itens(true, true, true).divisores(), (true, true));
         assert_eq!(itens(true, true, false).divisores(), (true, false));
@@ -1134,6 +1198,16 @@ mod testes {
             (false, false),
             "o Ocultar sozinho"
         );
+        // O "Encaminhar" conta como o "Responder": entre os emojis e o "Ocultar".
+        let so_encaminhar = |reagir, ocultar| ItensDoMenu {
+            reagir,
+            responder: false,
+            ocultar,
+            encaminhar: true,
+        };
+        assert_eq!(so_encaminhar(true, false).divisores(), (true, false));
+        assert_eq!(so_encaminhar(false, true).divisores(), (false, true));
+        assert_eq!(so_encaminhar(true, true).divisores(), (true, true));
     }
 
     #[test]

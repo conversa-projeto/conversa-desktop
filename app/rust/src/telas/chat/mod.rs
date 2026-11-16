@@ -70,6 +70,7 @@ pub mod acoes;
 pub mod audio;
 pub mod citacao;
 pub mod colar;
+pub mod encaminhar;
 pub mod ligacao;
 pub mod marcas;
 pub mod midia;
@@ -87,7 +88,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use conversa_dados::{
-    AnexoLocal, AvisoDeDigitando, EmDia, EnvioMensagens, ErroEnvio, Estado, Eventos, ListaDeMensagens,
+    AnexoLocal, AvisoDeDigitando, EmDia, EnvioMensagens, ErroDaDireta, ErroEnvio, Estado, Eventos, ListaDeMensagens,
     MensagensRepositorio, Nucleo, Observacao, Pagina, PorConversa, PostagemAMostra, ProgressoDosEnvios, RecusaEnvio,
     RespostasLocais, miniatura_do_anexo,
 };
@@ -99,6 +100,7 @@ use conversa_modelo::chat::{
     status_entrega,
 };
 use conversa_modelo::conversa::{Contato, Conversa, MembroConversa, TipoConversa, ids_dos_bots};
+use conversa_modelo::encaminhar::{DestinoEncaminhar, conferir_o_encaminhar, conteudos_para_encaminhar};
 use conversa_modelo::lista::normalizar_busca;
 use conversa_modelo::mensagem::{ChamadaNaMensagem, Mensagem, TipoConteudo};
 use conversa_modelo::permissoes::{PermissoesDeUso, anexos_barrados, codigo, codigo_do_anexo};
@@ -586,6 +588,9 @@ pub enum EventoDoChat {
     /// Uma ação sobre uma mensagem não foi (7.3, a reação): o aviso com o título da ação e o texto
     /// (o do servidor, quando ele diz), como o `dialogo.avisar` do web.
     Aviso { titulo: String, mensagem: String },
+    /// A encaminhada entrou na fila da conversa `conversa_id` (7.9): o chat passa para ela (W
+    /// `selecionarConversa` depois de encaminhar; K `EventoChat.AbrirConversa`).
+    Encaminhada(i64),
 }
 
 /// As mensagens da conversa na tela (3.3).
@@ -1787,6 +1792,82 @@ impl ChatViewModel {
         });
     }
 
+    /// O "Encaminhar" da mensagem `mensagem_id` para o `destino` escolhido na janela (7.9, FC-506,
+    /// ENV-08; W `encaminharMensagemParaConversa`; K `ChatViewModel.encaminhar`): a encaminhada vai
+    /// pela fila de envio (3.9), com a referência `tipo: 2` e os conteúdos da original renumerados
+    /// ([`EnvioMensagens::encaminhar_mensagem`]), e o chat passa para a conversa que a recebeu
+    /// ([`EventoDoChat::Encaminhada`]). Só na que abre o menu ([`acoes::abre_o_menu`]), sem a
+    /// votação (FC-518) e com a permissão `encaminhar`.
+    ///
+    /// - a permissão de cada tipo encaminhado é conferida aqui, antes de mandar: o servidor só confere
+    ///   o `encaminhar` (S28). Sem ela, o aviso "Erro ao encaminhar mensagem" com o que falta, e nada
+    ///   vai;
+    /// - o contato sem a direta comigo ganha a direta antes (W `obterOuCriarConversaDireta`); a
+    ///   recusa do servidor vira o mesmo aviso, com o texto dele;
+    /// - o banco que falha também vira o aviso.
+    pub fn encaminhar(&self, mensagem_id: i64, destino: DestinoEncaminhar) {
+        let lista = self.mensagens.atual().lista;
+        let Some(mensagem) = lista.iter().find(|m| m.id == mensagem_id) else {
+            return;
+        };
+        if !acoes::abre_o_menu(mensagem) || !acoes::encaminha(mensagem) || !self.estado.atual().acoes.encaminhar {
+            return;
+        }
+        let titulo = aylis::tr("Erro ao encaminhar mensagem");
+        let conteudos = conteudos_para_encaminhar(&mensagem.conteudos);
+        if let Err(recusa) = conferir_o_encaminhar(&self.nucleo.permissoes().de_uso().atual(), &conteudos) {
+            self.eventos.enviar(EventoDoChat::Aviso {
+                titulo,
+                mensagem: encaminhar::texto_da_recusa(&recusa),
+            });
+            return;
+        }
+        let Some(envio) = self.nucleo.envio().cloned() else {
+            return;
+        };
+        let (original, conversas, eventos, servidor) = (
+            mensagem.clone(),
+            self.nucleo.conversas().clone(),
+            Arc::clone(&self.eventos),
+            nome_do_servidor(&self.nucleo),
+        );
+        let nao_foi = aylis::tr("Não foi possível enviar a mensagem.");
+        self.nucleo.rt().spawn(async move {
+            let conversa_id = match destino {
+                DestinoEncaminhar::ParaConversa { conversa_id, .. } => conversa_id,
+                DestinoEncaminhar::ParaContato { contato_id, .. } => {
+                    match conversas.obter_ou_criar_direta(contato_id).await {
+                        Ok(conversa_id) => conversa_id,
+                        Err(ErroDaDireta::SemSessao) => return,
+                        Err(ErroDaDireta::Api(erro) | ErroDaDireta::Incompleta { erro, .. }) => {
+                            eventos.enviar(EventoDoChat::Aviso {
+                                titulo,
+                                mensagem: mensagens::erro_api(&erro, &servidor),
+                            });
+                            return;
+                        }
+                    }
+                }
+            };
+            match envio.encaminhar_mensagem(conversa_id, &original).await {
+                Ok(_) => eventos.enviar(EventoDoChat::Encaminhada(conversa_id)),
+                Err(ErroEnvio::SemSessao) => {}
+                Err(erro) => {
+                    tracing::warn!(
+                        conversa_id,
+                        origem = original.id,
+                        ?erro,
+                        "a encaminhada não entrou na fila"
+                    );
+                    eventos.enviar(EventoDoChat::Aviso {
+                        titulo,
+                        mensagem: nao_foi,
+                    });
+                }
+            }
+        });
+    }
+
     /// O "Reenviar" da que não foi: volta à fila, com as tentativas zeradas.
     pub fn reenviar(&self, id_local: i64) {
         if let Some(envio) = self.nucleo.envio().filter(|_| id_local < 0).cloned() {
@@ -2189,6 +2270,7 @@ async fn juntar(
                 reagir: permissoes.pode(codigo::REAGIR),
                 responder: permissoes.pode(codigo::RESPONDER),
                 ocultar: permissoes.pode(codigo::OCULTAR),
+                encaminhar: permissoes.pode(codigo::ENCAMINHAR),
             },
         });
         let mudou = tokio::select! {

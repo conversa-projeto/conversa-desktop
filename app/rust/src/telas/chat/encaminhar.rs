@@ -15,10 +15,14 @@
 
 use aylis::prelude::*;
 use conversa_dados::Nucleo;
-use conversa_modelo::encaminhar::{DestinoEncaminhar, corresponde_a_busca, destinos_para_encaminhar};
+use conversa_modelo::encaminhar::{
+    DestinoEncaminhar, RecusaDoEncaminhar, corresponde_a_busca, destinos_para_encaminhar,
+};
 use conversa_modelo::mensagem::Mensagem;
+use conversa_modelo::permissoes::codigo;
 
-use super::{ligacao, resumo_da_mensagem, texto_do_resumo};
+use super::ligacao::{self, texto_do_resumo};
+use super::resumo_da_mensagem;
 use crate::generated::{FrmEncaminhar, FrmEncaminharComponents, Label, Panel};
 
 /// Uma linha da lista (W `DestinoLista`): o destino, o título, a descrição e a etiqueta.
@@ -117,6 +121,16 @@ impl Escolha {
     }
 }
 
+/// A janela aberta agora, no `Ui` (uma por vez: ela é modal).
+#[derive(Default)]
+struct JanelaAberta(Option<ComponentId>);
+
+/// A janela de encaminhar aberta (para os testes e para não abrir duas).
+pub fn aberta(ui: &Ui) -> Option<FrmEncaminharComponents> {
+    let form = ui.extension_ref::<JanelaAberta>()?.0?;
+    FrmEncaminhar::components_of(ui, form)
+}
+
 /// Abre a janela para a `mensagem` do chat `chat`, com os destinos de agora. `foco`: o que tinha o
 /// foco antes do menu; ele volta para lá se a janela fecha sem escolher. Devolve o form aberto.
 pub fn abrir(
@@ -126,6 +140,9 @@ pub fn abrir(
     mensagem: &Mensagem,
     foco: Option<ComponentId>,
 ) -> Result<ComponentId, aylis::Error> {
+    if let Some(c) = aberta(ui) {
+        return Ok(c.form.id);
+    }
     let eu = nucleo.usuario().borrow().unwrap_or_default();
     let contatos = nucleo.contatos().map(|c| c.outros()).unwrap_or_default();
     let destinos = destinos_para_encaminhar(&nucleo.conversas().atuais(), &contatos, mensagem.conversa_id, eu);
@@ -144,6 +161,7 @@ pub fn abrir(
     ui.with_form::<FrmEncaminhar>(form, move |frm, _| frm.data.escolha = escolha);
     mostrar_as_linhas(ui, &c, quantas);
     ui.show_modal(form, move |ui, _| {
+        ui.extension::<JanelaAberta>().0 = None;
         let escolha = ui
             .form_instance_mut::<FrmEncaminhar>(form)
             .map(|frm| std::mem::take(&mut frm.data.escolha));
@@ -166,19 +184,26 @@ pub fn abrir(
             }
         }
     })?;
-    ui.set_focus(c.edtBuscaDestino.id);
+    ui.extension::<JanelaAberta>().0 = Some(form);
+    ui.invalidate();
     Ok(form)
 }
 
-/// A lista com `quantas` linhas e, sem nenhuma, o "Nenhum destino encontrado." no lugar dela.
+/// A lista com `quantas` linhas e, sem nenhuma, o "Nenhum destino encontrado." no lugar dela. As
+/// linhas à vista são preenchidas de novo depois do handler (a busca muda as linhas sem mudar a
+/// quantidade; o `on_bind` dentro do handler do form ficaria adiado).
 pub(crate) fn mostrar_as_linhas(ui: &mut Ui, c: &FrmEncaminharComponents, quantas: usize) {
     let vazia = quantas == 0;
     c.lblNenhumDestino.set_visible(ui, vazia);
     c.lstDestinos.set_visible(ui, !vazia);
     c.lstDestinos
         .set_item_count(ui, i64::try_from(quantas).unwrap_or(i64::MAX));
-    // A busca muda as linhas sem mudar a quantidade: as à vista são preenchidas de novo.
-    aylis::controls::VirtualList::refresh(ui, c.lstDestinos.id);
+    let lista = c.lstDestinos.id;
+    ui.poster().post(move |ui| {
+        if ui.contains(lista) {
+            aylis::controls::VirtualList::refresh(ui, lista);
+        }
+    });
 }
 
 /// Os componentes de uma linha da lista (uma cópia do modelo).
@@ -211,7 +236,8 @@ impl ComponentesDaLinha {
 
 /// Preenche a linha `linha` (a `indice` à mostra) com o `destino` (o `on_bind`). O clique, o Enter
 /// e o Espaço são ligados a cada preenchimento: a cópia não leva as closures do modelo, e o novo
-/// substitui o anterior.
+/// substitui o anterior. A etiqueta é a do web: "Conversa" na cor primária e "Contato" no verde
+/// (o `online` da paleta, o `success` do web).
 pub(crate) fn preencher(ui: &mut Ui, form: ComponentId, linha: ComponentId, indice: usize, destino: &LinhaDoDestino) {
     let Some(l) = ComponentesDaLinha::de(ui, linha) else {
         tracing::warn!("a linha do encaminhar não tem os componentes do modelo");
@@ -225,9 +251,7 @@ pub(crate) fn preencher(ui: &mut Ui, form: ComponentId, linha: ComponentId, indi
         (aylis::tr("Conversa"), "primaria")
     };
     l.etiqueta.set_text(ui, etiqueta);
-    if let Err(erro) = ui.set_prop(l.etiqueta.id, "text_color", cor) {
-        tracing::warn!("a cor da etiqueta do destino não mudou: {erro}");
-    }
+    l.etiqueta.set_text_color(ui, cor);
     ui.on(l.destino.id, "on_click", move |ui, _, _| escolher(ui, form, indice));
     ui.on(l.destino.id, "on_key_down", move |ui, _, args| {
         if let EventArgs::Key(tecla) = args
@@ -248,6 +272,31 @@ fn escolher(ui: &mut Ui, form: ComponentId, indice: usize) {
         .is_some_and(|frm| frm.data.escolha.escolher(indice));
     if escolheu {
         ui.set_modal_result(form, ModalResult::Ok);
+    }
+}
+
+/// O texto do aviso quando o encaminhamento não vai (o título é "Erro ao encaminhar mensagem", o
+/// `erro` do web): sem a permissão `encaminhar`; sem a de algum tipo encaminhado (os nomes do web,
+/// W `NOMES_ANEXO`, com a figurinha e a localização), como a recusa dos arquivos da faixa; e a
+/// original sem nada que vá.
+pub fn texto_da_recusa(recusa: &RecusaDoEncaminhar) -> String {
+    match recusa {
+        RecusaDoEncaminhar::SemPermissao => aylis::tr("Você não tem permissão para encaminhar mensagens."),
+        RecusaDoEncaminhar::Tipos(codigos) => {
+            let nomes: Vec<String> = codigos
+                .iter()
+                .map(|&c| match c {
+                    codigo::IMAGEM => aylis::tr("imagens"),
+                    codigo::VIDEO => aylis::tr("vídeos"),
+                    codigo::AUDIO => aylis::tr("áudios"),
+                    codigo::FIGURINHA => aylis::tr("figurinhas"),
+                    codigo::LOCALIZACAO => aylis::tr("localizações"),
+                    _ => aylis::tr("arquivos"),
+                })
+                .collect();
+            aylis::tr_with("Você não tem permissão para enviar {0}.", &[&nomes.join(", ")])
+        }
+        RecusaDoEncaminhar::Vazia => aylis::tr("Esta mensagem não tem o que encaminhar."),
     }
 }
 
@@ -320,5 +369,25 @@ mod testes {
         assert_eq!(escolha.quantas(), 0);
         escolha.buscar("");
         assert_eq!(escolha.quantas(), 3);
+    }
+
+    #[test]
+    fn a_recusa_diz_o_que_falta_com_os_nomes_do_web() {
+        assert_eq!(
+            texto_da_recusa(&RecusaDoEncaminhar::SemPermissao),
+            "Você não tem permissão para encaminhar mensagens."
+        );
+        assert_eq!(
+            texto_da_recusa(&RecusaDoEncaminhar::Tipos(vec![codigo::IMAGEM, codigo::LOCALIZACAO])),
+            "Você não tem permissão para enviar imagens, localizações."
+        );
+        assert_eq!(
+            texto_da_recusa(&RecusaDoEncaminhar::Tipos(vec![codigo::ARQUIVO, codigo::FIGURINHA])),
+            "Você não tem permissão para enviar arquivos, figurinhas."
+        );
+        assert_eq!(
+            texto_da_recusa(&RecusaDoEncaminhar::Vazia),
+            "Esta mensagem não tem o que encaminhar."
+        );
     }
 }

@@ -76,6 +76,9 @@ pub mod visualizador_video_visualizador_video;
 #[path = "../src/forms/toasts/toast.rs"]
 pub mod toasts_toast;
 
+#[path = "../src/forms/chat/encaminhar.rs"]
+pub mod chat_encaminhar;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -941,5 +944,18 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmToast.ntfMensagem_action",
         aylis::prelude::instances::form_handler(FrmToast::ntfMensagem_action),
+    );
+    ui.register_form_class("frmEncaminhar", FrmEncaminhar::bind);
+    ui.register_handler(
+        "frmEncaminhar.form_key_down",
+        aylis::prelude::instances::form_handler(FrmEncaminhar::form_key_down),
+    );
+    ui.register_handler(
+        "frmEncaminhar.edtBuscaDestino_change",
+        aylis::prelude::instances::form_handler(FrmEncaminhar::edtBuscaDestino_change),
+    );
+    ui.register_handler(
+        "frmEncaminhar.lstDestinos_bind",
+        aylis::prelude::instances::form_handler(FrmEncaminhar::lstDestinos_bind),
     );
 }

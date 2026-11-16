@@ -301,6 +301,19 @@ fn ao_evento(ui: &mut Ui, form: ComponentId, evento: EventoDoChat) {
                 tracing::warn!("o aviso do chat não abriu: {erro}");
             }
         }
+        // O chat passa para a conversa que recebeu a encaminhada, pelo caminho do clique na lista
+        // (a direta que acabou de ser criada já está nela). Depois deste evento: este chat dá
+        // lugar ao outro.
+        EventoDoChat::Encaminhada(conversa_id) => ui.poster().post(move |ui| {
+            let Some(nucleo) = telas::nucleo(ui) else {
+                return;
+            };
+            match telas::principal::ligacao::abrir_a_conversa_da_conta(ui, &nucleo, conversa_id) {
+                Ok(true) => {}
+                Ok(false) => tracing::debug!(conversa_id, "a conversa da encaminhada não está na lista"),
+                Err(erro) => tracing::warn!(conversa_id, "a conversa da encaminhada não abriu: {erro}"),
+            }
+        }),
     }
 }
 
