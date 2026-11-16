@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 7.7 e 7.25; FC-504; FC-520; MSG-19
 - **Branch:** `lote/2026-11-15-r6-c` (da `iron`, `4995569`; rodada 6, lote C)
-- **Commits:** o código foi no `cccc06a` ("wip: rodada 6, lote C pausado…", o commit da pausa do disco cheio, feito pelo coordenador com a worktree como estava); este registro e a verificação, no commit do bloco (preenchido no commit seguinte)
+- **Commits:** o código foi no `cccc06a` ("wip: rodada 6, lote C pausado…", o commit da pausa do disco cheio, feito pelo coordenador com a worktree como estava), e este registro, no `22dcc31` (o `wip` da sessão que caiu às 19h35); a verificação que fecha o bloco, no commit do bloco (preenchido no commit seguinte)
 
 ## Contexto
 O web mostra a citação com o conteúdo inteiro da citada (`BolhaReferencia.vue`, recursivo): o título (quem mandou e a hora; na encaminhada, "Encaminhado de <nome>"), a citação de dentro (até 5 níveis, `utils/messageReferences.ts`), o texto e os anexos (a imagem, o vídeo, o arquivo). A encaminhada leva uma cópia dos conteúdos da original, e a bolha não repete embaixo o que a citação já mostra (`semCopiasDaReferencia`, web `7322e83`). O Kotlin faz o mesmo (`separarConteudosDaCitacao`, `niveisDaCitacao` no `core/model/Chat.kt`; a `Citacao` do `Bolhas.kt`) e, na encaminhada de encaminhada (FC-520), tira de cada nível a cópia do nível de baixo. A citada oculta mostra só "Mensagem oculta", sem o conteúdo (`ResumoCitacao.Oculta`).
@@ -68,7 +68,7 @@ Até a 7.4 (registro `2026-11-15-46`), o desktop mostrava um nível só, com o r
     - `citacao-depois-menu.png`: o menu de ações sobre a bolha com a citação;
     - `citacao-depois-faixa-do-responder.png` e `citacao-depois-gravando.png`: a faixa do responder e a barra da gravação não cobrem as citações e não se cobrem;
     - `citacao-depois-menu-do-campo.png` e `citacao-depois-menu-do-mais.png`: os menus abrem por cima, como antes.
-- `cargo fmt`, os dois `cargo clippy` (`--all-targets -- -D warnings` e a regra de produção) de `conversa-modelo`, `conversa-rede` e `conversa` sem aviso, depois da pausa. `cargo test -p conversa-modelo -p conversa-rede` passa inteiro, e o `cargo test -p conversa --no-fail-fast` passa em todos os binários menos um: o `textos_e_cores` acusa os textos da janela de encaminhar (`telas/chat/encaminhar.rs`), que o `wip` levou junto, ainda fora do catálogo. É o começo do bloco 7.9, que põe os textos no `pt-BR.json`; nada da citação.
+- `cargo fmt`, os dois `cargo clippy` (`--all-targets -- -D warnings` e a regra de produção) de `conversa-modelo`, `conversa-rede` e `conversa` sem aviso, depois da pausa. `cargo test -p conversa-modelo -p conversa-rede` passa inteiro, e o `cargo test -p conversa --no-fail-fast` passa em todos os binários menos um: o `textos_e_cores` acusa os textos da janela de encaminhar (`telas/chat/encaminhar.rs`), que o `wip` levou junto, ainda fora do catálogo. É o começo do bloco 7.9, que põe os textos no `pt-BR.json`; nada da citação. Na primeira passada, o `permissoes_de_uso` caiu e os *doctests* não compilaram (o `E0432` do `conversa_modelo::chat`, o `target` comum com outro lote compilando ao mesmo tempo); de novo, sozinhos, os dois passaram.
 - **Provocações: 14 de 14 pegas** (cada uma desfeita pelo script), todas de primeira:
   - o limite de níveis um a mais;
   - a encaminhada de encaminhada sem tirar a cópia do nível de baixo;
