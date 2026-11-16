@@ -1044,15 +1044,15 @@
 - [ ] **Teste:** ⚠️ ligar do desktop para o web toca no web e conecta ao atender
 
 ### 6.7 Chamada recebida (FC-706, CHA-03, NOT-05)
-- [ ] WS 51 → `GET /chamada/dados?id=`; **janela própria no topo** sem roubar o teclado ("<nome> está ligando...", "Vídeo + Áudio"/"Somente Áudio", botões grandes) + toast (IR-19) (W `components/IncomingCallModal.vue`, `composables/useCallPopup.ts`)
-- [ ] `toque.mp3` em loop que **só para** ao atender, recusar ou encerrar; piscar (IR-20); "×" só esconde
-- [ ] **Toca 45 s** e então recusa com `nao_atendeu` (E1, contorno da S44); com o usuário longe (sessão bloqueada, parado há mais de 10 min, socket fechado pela D14), **não toca nem recusa**
-- [ ] **Teste:** testes das regras de tempo e de "usuário longe" com relógio controlado
-- [ ] **Teste:** ⚠️ 👤 ligar do web toca no desktop com a janela no topo; recusar para o toque no web e no celular (alguém olha e ouve)
-- [ ] **Teste:** ⚠️ 👤 com um celular de teste tocando junto, o desktop não corta o toque dele antes dos 30 s do celular; com a sessão bloqueada (feito pelo responsável), o desktop não recusa
+- [x] WS 51 → `GET /chamada/dados?id=`; **janela própria no topo** sem roubar o teclado ("<nome> está ligando...", "Vídeo + Áudio"/"Somente Áudio", botões grandes) + toast (IR-19) (W `components/IncomingCallModal.vue`, `composables/useCallPopup.ts`) ✔ 1529228 (registro `2026-11-15-49`; o código foi no wip 10b210f): o `frmChamadaRecebida`, sem dona (aparece com a principal minimizada ou na bandeja) e fechado por `ui.free` (🆕 IR-74); o toast com "Atender" e "Recusar" pelo contorno da IR-19; a tela segue o `EstadoChamada` do gerenciador, ligado no `main.rs`; o 51 não diz o tipo nem o nome (🆕 S64): a janela espera os dados
+- [x] `toque.mp3` em loop que **só para** ao atender, recusar ou encerrar; piscar (IR-20); "×" só esconde ✔ 1529228: o `ToqueDoComputador` sobre o `LacoDoSistema` (o `aylis-media` em laço), na saída dos sons; no "não perturbe" com o só piscar, a janela abre e pisca, sem som e sem toast; o mudo das mensagens não cala a chamada; o clique no toast traz a janela escondida com o foco (🆕 IR-75)
+- [x] **Toca 45 s** e então recusa com `nao_atendeu` (E1, contorno da S44); com o usuário longe (sessão bloqueada, parado há mais de 10 min, socket fechado pela D14), **não toca nem recusa** ✔ b109708 (os 45 s, 6.2) e 1529228 (a pessoa longe): a `pessoa_longe` do núcleo (o motivo da D14 sem contar a chamada); a que tocava para sem recusar e sem ficar lembrada quando a pessoa sai
+- [x] **Teste:** testes das regras de tempo e de "usuário longe" com relógio controlado ✔ 1529228 (`crates/conversa-chamada/tests/longe.rs`, 8; `tests/toque.rs`, 3; `com_o_nucleo.rs`, +1; `regra_d14.rs`; `app/rust/tests/chamada_recebida.rs`, 10 sem janela e as fotos; 13 de 13 provocações pegas)
+- [ ] **Teste:** ⚠️ 👤 ligar do web toca no desktop com a janela no topo; recusar para o toque no web e no celular (alguém olha e ouve) — não feito: toca como chamada real (avisar o responsável antes); a janela, o toque, o toast e o piscar estão nos testes com os falsos (1529228)
+- [ ] **Teste:** ⚠️ 👤 com um celular de teste tocando junto, o desktop não corta o toque dele antes dos 30 s do celular; com a sessão bloqueada (feito pelo responsável), o desktop não recusa — não feito: toca como chamada real e pede a sessão bloqueada pelo responsável; as duas regras estão no `longe.rs` e no `com_o_nucleo.rs` (1529228)
 
 ### 6.8 Atender e recusar (FC-707, CHA-04, CHA-05)
-- [ ] `POST /chamada/entrar {id}`; *fallback* vídeo+áudio → só áudio → só recepção; "Atender só assistindo"
+- [ ] `POST /chamada/entrar {id}`; *fallback* vídeo+áudio → só áudio → só recepção; "Atender só assistindo" — 🆕 o "Atender" e o "Atender só assistindo" da janela da recebida vão ao `entrar` do gerenciador ✔ 1529228 (6.7); falta o *fallback* da mídia (o ADR 0004 continua proposto): até a 6.4, a mídia é a ausente, e a chamada atendida fica `Ativa` sem som e sem a janela da chamada (6.13)
 - [ ] Recusar = **um** `POST /chamada/recusar`
 - [ ] **Teste:** teste do *fallback*; ⚠️ atender sem câmera entra só com áudio
 
@@ -1062,7 +1062,7 @@
 
 ### 6.10 Atendida ou recusada em outro aparelho (FC-709, CHA-07)
 - [x] 53/54 com o meu id enquanto toca → parar e voltar a `Inativo`, sem REST e sem publicar (S48) ✔ b109708 (o `recusou` e o `entrou` do gerenciador, 6.2) e 9bc5bad (registro `2026-11-15-43`): vale também com os dados a caminho; a chamada fica lembrada, e o 51 atrasado dela não toca. O eco do meu `entrar` (`Conectando`) não derruba; o servidor não diz de qual aparelho veio (🆕 S62)
-- [ ] **Teste:** teste da regra ✔ 9bc5bad (`crates/conversa-chamada/tests/outro_aparelho.rs`, 7; 8 provocações pegas); 👤 ⚠️ com a mesma conta no web e no desktop, atender no web para o toque do desktop: não foi feito, porque toca como chamada real e o desktop ainda não toca (6.7)
+- [ ] **Teste:** teste da regra ✔ 9bc5bad (`crates/conversa-chamada/tests/outro_aparelho.rs`, 7; 8 provocações pegas); 👤 ⚠️ com a mesma conta no web e no desktop, atender no web para o toque do desktop: não foi feito, porque toca como chamada real (o desktop toca desde a 6.7, 1529228): avisar o responsável antes
 
 ### 6.11 Pendentes (FC-710, CHA-08)
 - [ ] `GET /chamadas/pendentes` (sem `usuarios`) ao conectar, ao reconectar, ao voltar da suspensão e no *polling* da regra D14: ligar o `avaliar_pendentes` que ficou ⛔ na 1.15

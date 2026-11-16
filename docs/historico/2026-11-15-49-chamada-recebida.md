@@ -4,7 +4,7 @@
 - **Tipo:** código, testes e documentação
 - **Itens:** `TODO.md` 6.7 (e as notas da 6.8 e da 6.10); FC-706; CHA-03; NOT-05; E1 (o contorno da S44); IR-19 e IR-20 (os contornos); IR-74 e IR-75 (novas); S64 (nova)
 - **Branch:** `lote/2026-11-15-r6-a`
-- **Commits:** (preencher depois do commit)
+- **Commits:** `10b210f` (o wip da pausa do disco cheio, com o código), `0a75b41` (o wip com a linha do índice) e `1529228` (a verificação depois da pausa e as provocações)
 
 ## Contexto
 O gerenciador de chamadas (6.2, registro `2026-11-15-41`) já buscava os dados no WS 51 e dizia "está tocando" (o `EstadoChamada::tocando`), mas ficava fora do `main.rs`: o toque, os toasts e as janelas eram só *traits* com os falsos. A 6.7 liga tudo isso ao app:
