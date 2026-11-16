@@ -20,7 +20,8 @@
 //! longe do computador (a sessão bloqueada, sem entrada há 10 min, suspenso: a
 //! [`PecasDaChamada::pessoa_longe`]), a recebida não toca nem recusa, e a que tocava para sem
 //! recusar (6.7); a pendente antiga vira perdida **sem** recusar (o web e o Kotlin recusam; o
-//! desktop não, para não cortar o toque do celular); o toque, os toasts e as janelas são peças que
+//! desktop não, para não cortar o toque do celular; as listas vêm da sincronização, pela
+//! [`PecasDaChamada::pendentes`], 6.11); o toque, os toasts e as janelas são peças que
 //! o gerenciador manda (no Android, elas observam o estado). O "está tocando" da janela da
 //! recebida (6.7) é o [`EstadoChamada::tocando`]: é quando o gerenciador manda o
 //! [`Toque::Recebida`].
@@ -98,6 +99,12 @@ pub struct PecasDaChamada {
     /// `ConexaoTempoReal::pessoa_longe`): a sessão bloqueada, sem entrada há 10 min ou o computador
     /// suspenso. Longe, a recebida não toca nem recusa (6.7; E1, o contorno da S44).
     pub pessoa_longe: watch::Receiver<Option<MotivoDoFechamento>>,
+    /// As chamadas pendentes de cada sincronização (o `SyncManager::chamadas_pendentes`: ao
+    /// conectar, ao reconectar, ao voltar da suspensão e no *polling* da regra D14). Cada lista
+    /// passa pelo [`GerenciadorChamadas::avaliar_pendentes`] (6.11, FC-710); a de agora também,
+    /// ao nascer (o `replay = 1` do Kotlin). `None` (antes da primeira busca, ou o fim da sessão)
+    /// não faz nada.
+    pub pendentes: watch::Receiver<Option<Vec<ChamadaPendente>>>,
 }
 
 /// As peças do computador, que o app passa (a mídia da 6.4, o toque e a janela da 6.7).
@@ -116,7 +123,8 @@ pub struct GerenciadorChamadas {
     _vida: Arc<Vida>,
 }
 
-/// As tarefas que vivem com o gerenciador (os eventos do socket) e o runtime próprio.
+/// As tarefas que vivem com o gerenciador (os eventos do socket e as pendentes da sincronização) e
+/// o runtime próprio.
 struct Vida {
     tarefas: Vec<AbortHandle>,
     parar_o_runtime: Mutex<Option<oneshot::Sender<()>>>,
@@ -208,8 +216,9 @@ impl GerenciadorChamadas {
         Ok(Self::montar(rt, pecas, Some(parar)))
     }
 
-    /// O gerenciador do app: as rotas, o socket, o usuário e a regra D14 do `nucleo`, num runtime
-    /// próprio, e ligado ao fim da sessão dele ([`Nucleo::ligar_a_chamada`]).
+    /// O gerenciador do app: as rotas, o socket, o usuário, a regra D14 e as pendentes da
+    /// sincronização do `nucleo`, num runtime próprio, e ligado ao fim da sessão dele
+    /// ([`Nucleo::ligar_a_chamada`]). Sem banco, o núcleo não sincroniza, e não há pendentes.
     pub fn do_nucleo(nucleo: &Nucleo, aparelhos: AparelhosDaChamada, relogio: Arc<dyn Relogio>) -> io::Result<Self> {
         let conexao = nucleo.conexao().clone();
         let pecas = PecasDaChamada {
@@ -224,6 +233,10 @@ impl GerenciadorChamadas {
             eventos: nucleo.tempo_real().assinar(),
             pessoa_longe: conexao.pessoa_longe().assinar(),
             chamada_ativa: Arc::new(move |ativa| conexao.definir_chamada_ativa(ativa)),
+            pendentes: nucleo
+                .sincronizacao()
+                .map(|sincronizacao| sincronizacao.chamadas_pendentes().assinar())
+                .unwrap_or_else(|| watch::channel(None).1),
         };
         let gerenciador = Self::no_proprio_runtime(pecas)?;
         nucleo.ligar_a_chamada(gerenciador.para_o_fim_da_sessao());
@@ -248,6 +261,7 @@ impl GerenciadorChamadas {
             mut eventos,
             chamada_ativa,
             pessoa_longe,
+            mut pendentes,
         } = pecas;
         let interno = Arc::new_cyclic(|eu_mesmo| Interno {
             eu_mesmo: eu_mesmo.clone(),
@@ -295,10 +309,29 @@ impl GerenciadorChamadas {
                 }
             }
         });
+        // As pendentes da sincronização (6.11): a lista de agora e cada uma que chegar, numa
+        // tarefa à parte (como o `collect { launch { avaliarPendentes(it) } }` do Kotlin): a
+        // avaliação espera os dados pela rede, e a próxima lista não espera por ela.
+        let ouvinte = Arc::clone(&interno);
+        let pendentes_da_sincronizacao = rt.spawn(async move {
+            loop {
+                let lista = pendentes.borrow_and_update().clone();
+                if let Some(lista) = lista {
+                    let interno = Arc::clone(&ouvinte);
+                    ouvinte.rt.spawn(async move { interno.avaliar_pendentes(lista).await });
+                }
+                if pendentes.changed().await.is_err() {
+                    break;
+                }
+            }
+        });
         Self {
             interno,
             _vida: Arc::new(Vida {
-                tarefas: vec![eventos_do_socket.abort_handle()],
+                tarefas: vec![
+                    eventos_do_socket.abort_handle(),
+                    pendentes_da_sincronizacao.abort_handle(),
+                ],
                 parar_o_runtime: Mutex::new(parar_o_runtime),
             }),
         }
@@ -462,8 +495,8 @@ impl GerenciadorChamadas {
         self.na_vez(move |interno| async move { interno.avisar_tela_vista(alvo) });
     }
 
-    /// As chamadas pendentes (6.11 liga à sincronização): a antiga vira perdida sem recusar; a
-    /// nova toca.
+    /// As chamadas pendentes: a antiga (mais de 25 s) vira perdida sem recusar; a nova toca. As da
+    /// sincronização chegam sozinhas, pela [`PecasDaChamada::pendentes`] (6.11).
     pub fn avaliar_pendentes(&self, lista: Vec<ChamadaPendente>) {
         self.na_vez(move |interno| async move { interno.avaliar_pendentes(lista).await });
     }

@@ -14,10 +14,13 @@
 //! - com a principal minimizada ou só na bandeja, a janela aparece e toca do mesmo jeito (a
 //!   `janela_escondida` não cala o toque);
 //! - no silêncio com a escolha de só piscar, a janela abre e pisca, sem o toque e sem o toast;
-//! - o 52 (a chamada acabou) fecha tudo, sem REST.
+//! - o 52 (a chamada acabou) fecha tudo, sem REST;
+//! - a pendente da sincronização (6.11, FC-710) chega sozinha ao gerenciador: a de 5 s abre a
+//!   janela e toca sem o 51; a de 40 s fica perdida, sem tocar e sem recusar.
 //!
-//! As regras de tempo (os 45 s, a pessoa longe) estão no `conversa-chamada`, com o relógio
-//! controlado (`tests/longe.rs`, `tests/gerenciador.rs`).
+//! As regras de tempo (os 45 s, a pessoa longe, a idade das pendentes) estão no
+//! `conversa-chamada`, com o relógio controlado (`tests/longe.rs`, `tests/gerenciador.rs`,
+//! `tests/pendentes.rs`).
 
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
@@ -152,15 +155,37 @@ fn dados_da_chamada(tipo: i64) -> String {
     dados.to_string()
 }
 
-/// O servidor falso: a ressincronização vazia, os dados da chamada 20 (o tipo, o teste troca) e as
-/// ações da chamada.
-fn servidor(rt: &tokio::runtime::Runtime) -> (ServidorHttpFalso, Arc<Mutex<String>>) {
+/// A lista do `GET /chamadas/pendentes` com a chamada 20 do Bruno criada há `idade`, no relógio de
+/// verdade (o gerenciador do app usa o `RelogioDoSistema`).
+fn pendente_criada_ha(idade: time::Duration) -> String {
+    let criada = (time::OffsetDateTime::now_utc() - idade)
+        .format(&time::format_description::well_known::Rfc3339)
+        .expect("a hora em RFC 3339");
+    serde_json::json!([{
+        "id": 20,
+        "tipo": 1,
+        "status": 1,
+        "iniciada": null,
+        "finalizada": null,
+        "conversa_id": 0,
+        "criado_em": criada,
+        "criado_por": 8
+    }])
+    .to_string()
+}
+
+/// O servidor falso: a ressincronização vazia, os dados da chamada 20 (o tipo, o teste troca), as
+/// pendentes (o teste troca; vazias no começo) e as ações da chamada.
+fn servidor(rt: &tokio::runtime::Runtime) -> (ServidorHttpFalso, Arc<Mutex<String>>, Arc<Mutex<String>>) {
     let http = rt.block_on(ServidorHttpFalso::subir());
     let dados = Arc::new(Mutex::new(dados_da_chamada(1)));
+    let pendentes = Arc::new(Mutex::new("[]".to_string()));
     http.despachar({
         let dados = Arc::clone(&dados);
+        let pendentes = Arc::clone(&pendentes);
         move |r: &RequisicaoRecebida| match (r.metodo.as_str(), r.caminho()) {
             ("GET", "/api/chamada/dados") => Some(RespostaFalsa::json(200, &travar(&dados))),
+            ("GET", "/api/chamadas/pendentes") => Some(RespostaFalsa::json(200, &travar(&pendentes))),
             ("POST", caminho) if caminho.starts_with("/api/chamada/") => {
                 Some(RespostaFalsa::json(200, &fixtures::ler("chamada-acao.json")))
             }
@@ -168,7 +193,7 @@ fn servidor(rt: &tokio::runtime::Runtime) -> (ServidorHttpFalso, Arc<Mutex<Strin
             _ => sincronizacao_vazia(r),
         }
     });
-    (http, dados)
+    (http, dados, pendentes)
 }
 
 /// O núcleo com o banco em memória e a sessão da Ana (7), com o socket conectado.
@@ -232,15 +257,16 @@ struct Cena {
     nucleo: Nucleo,
     http: ServidorHttpFalso,
     dados: Arc<Mutex<String>>,
+    pendentes: Arc<Mutex<String>>,
     _socket: Arc<SocketFalso>,
     _pasta: tempfile::TempDir,
-    _rt: tokio::runtime::Runtime,
+    rt: tokio::runtime::Runtime,
 }
 
 impl Cena {
     fn montar() -> Self {
         let rt = runtime();
-        let (http, dados) = servidor(&rt);
+        let (http, dados, pendentes) = servidor(&rt);
         let pasta = tempfile::tempdir().expect("pasta");
         let socket = SocketFalso::novo();
         let (nucleo, conexao) = nucleo_na_conta(&rt, pasta.path(), &http, &socket);
@@ -275,14 +301,23 @@ impl Cena {
             nucleo,
             http,
             dados,
+            pendentes,
             _socket: socket,
             _pasta: pasta,
-            _rt: rt,
+            rt,
         }
     }
 
     fn ui(&mut self) -> &mut Ui {
         &mut self.app.ui
+    }
+
+    /// A ressincronização (a de cada `Conectado`, da volta da suspensão e do desbloqueio) acha
+    /// `lista` no `GET /chamadas/pendentes`.
+    fn sincronizar_com_as_pendentes(&mut self, lista: String) {
+        *travar(&self.pendentes) = lista;
+        let sincronizacao = self.nucleo.sincronizacao().expect("a sincronização").clone();
+        self.rt.block_on(sincronizacao.ressincronizar());
     }
 
     /// O Bruno liga, e a janela abre (o toque e o toast vêm junto).
@@ -569,6 +604,42 @@ fn o_52_fecha_a_janela_o_toast_o_toque_e_o_piscar_sem_rest() {
     cena.tudo_fechou(form);
     assert!(cena.recusas().is_empty());
     assert!(cena.http.recebidas_em("POST", "/api/chamada/entrar").is_empty());
+}
+
+// --- As pendentes (6.11) ---
+
+#[test]
+fn a_pendente_recente_da_sincronizacao_abre_a_janela_e_toca_sem_o_51() {
+    let mut cena = Cena::montar();
+
+    cena.sincronizar_com_as_pendentes(pendente_criada_ha(time::Duration::seconds(5)));
+
+    esperar(cena.ui(), "a janela da recebida", |ui| aberta(ui).is_some());
+    let laco = cena.laco.clone();
+    esperar(cena.ui(), "o toque", move |_| laco.tocando().is_some());
+    assert_eq!(aberta(cena.ui()).map(|(_, id)| id), Some(20));
+    assert_eq!(cena.gerenciador.atual().chamada_id, Some(20));
+    assert!(cena.recusas().is_empty());
+}
+
+#[test]
+fn a_pendente_de_mais_de_25_s_nao_abre_nao_toca_e_nao_recusa() {
+    let mut cena = Cena::montar();
+
+    cena.sincronizar_com_as_pendentes(pendente_criada_ha(time::Duration::seconds(40)));
+    sossegar(cena.ui());
+
+    assert!(aberta(cena.ui()).is_none());
+    assert!(cena.laco.acoes().is_empty(), "nada tocou");
+    assert!(cena.http.recebidas_em("GET", "/api/chamada/dados").is_empty());
+    assert!(cena.recusas().is_empty(), "o desktop não recusa a antiga (E1, S44)");
+
+    // Ficou como perdida: o 51 atrasado dela também não toca.
+    cena.conexao.enviar(RECEBIDA_DO_BRUNO);
+    sossegar(cena.ui());
+    assert!(aberta(cena.ui()).is_none());
+    assert!(cena.laco.acoes().is_empty(), "nada tocou");
+    assert!(cena.recusas().is_empty());
 }
 
 // --- As fotos ---
