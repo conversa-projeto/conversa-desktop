@@ -190,14 +190,14 @@ impl FrmConfiguracoes {
     pub(crate) fn mostrar_a_aba(&mut self, ui: &mut Ui, aba: Aba) {
         self.data.aba = aba;
         if let Some(c) = FrmConfiguracoes::components_of(ui, self.form.id) {
-            mostrar(ui, c, aba, &self.data.permissoes);
+            pintar_a_aba(ui, c, aba, &self.data.permissoes);
         }
     }
 }
 
 /// Mostra a `aba`: o menu e a sub-aba marcados, o título e a descrição, as sub-abas do menu (com
 /// mais de uma à mostra) e o conteúdo dela.
-fn mostrar(ui: &mut Ui, c: FrmConfiguracoesComponents, aba: Aba, permissoes: &PermissoesDeUso) {
+fn pintar_a_aba(ui: &mut Ui, c: FrmConfiguracoesComponents, aba: Aba, permissoes: &PermissoesDeUso) {
     let grupo = aba.grupo();
     for outro in Grupo::todos() {
         botao_do_grupo(&c, outro).set_checked(ui, outro == grupo);
