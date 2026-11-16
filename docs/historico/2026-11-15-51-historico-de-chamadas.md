@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 6.16; FC-715; CHA-22; S65 (nova)
 - **Branch:** `lote/2026-11-15-r6-b` (da `iron`, `4995569`; rodada 6, lote B)
-- **Commits:** _(a preencher)_
+- **Commits:** `87c0ab2` (o código entrou antes, no `f872b3b`, o wip da pausa)
 
 ## Contexto
 No web, a seção Chamadas da barra mostra o `ChamadaHistorico.vue`:

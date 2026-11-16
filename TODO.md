@@ -1092,9 +1092,9 @@
 - [ ] **Teste:** teste sem janela dos estados das pílulas; atender e desligar só pelo teclado
 
 ### 6.16 Histórico de chamadas (FC-715, CHA-22)
-- [ ] `GET /chamadas?participante=0&de=&ate=`; "Todas"/"Perdidas" (perdida = recebida em que eu não entrei) (K `core/model` `HistoricoChamadas.kt`)
-- [ ] Busca por contato; período; "Hoje"/"Ontem"/data; "Ligar novamente" — na seção Chamadas da barra lateral (2.1)
-- [ ] **Teste:** testes portados de `HistoricoChamadasTest.kt`
+- [x] `GET /chamadas?participante=0&de=&ate=`; "Todas"/"Perdidas" (perdida = recebida em que eu não entrei) (K `core/model` `HistoricoChamadas.kt`) ✔ 87c0ab2 (código no `f872b3b`; registro `2026-11-15-51`): o `HistoricoChamadasRepositorio` e a rota no `api.rs`; "Perdidas" como o Kotlin (o status 5 do web nunca vem); o período em dias UTC no servidor é a S65, contornada na tela
+- [x] Busca por contato; período; "Hoje"/"Ontem"/data; "Ligar novamente" — na seção Chamadas da barra lateral (2.1) ✔ 87c0ab2 (o `frmChamadas` na página da seção, lido de novo a cada volta; o clique abre a conversa): o "Ligar novamente" fica à mostra para quem pode ligar daquele tipo e **desligado** até a 6.6; o "Ver chat da chamada" é da 6.29; a releitura no fim de uma chamada espera a 6.7
+- [x] **Teste:** testes portados de `HistoricoChamadasTest.kt` ✔ 87c0ab2: os 4 do `HistoricoChamadasTest.kt` e mais 2 no `conversa-modelo`, 3 no `conversa-dados` (com a resposta real higienizada), 3 de unidade e 5 sem janela no app (`historico_de_chamadas.rs`) e as fotos; 16 de 16 provocações pegas
 
 ### 6.17 Janela flutuante e "voltar para a chamada" (FC-717, CHA-13)
 - [ ] Form próprio sem borda, no topo (opcional), arrastável pelo cabeçalho e redimensionável (mínimo 320×240; posição inicial no canto superior direito da tela, 420×350); minimizar/expandir (doc 03 §7.6; W `CallWindow.vue`)
