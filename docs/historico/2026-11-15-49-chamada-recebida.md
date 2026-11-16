@@ -104,7 +104,25 @@ O ADR 0004 continua proposto. Por isso a mídia é a ausente: o "Atender" vai at
   - `chamada-recebida-nome-comprido.png`: o nome cortado com reticências, a frase inteira na dica;
   - `chamada-recebida-principal-atras.png`: a janela por cima da principal, com a sombra que o Windows põe, desenhada no teste.
 - `cargo fmt`; `cargo clippy -p <crate> --all-targets -- -D warnings` e a regra de produção no `conversa-dados`, no `conversa-midia`, no `conversa-chamada` e no `conversa`; os testes dos quatro; `cargo test -p conversa` no fim do bloco.
-- **Provocações:** (preencher)
+- **Provocações: 13 de 13 pegas** (o `provocar-lote.ps1`, cada uma restaurada):
+  - **na tela (`chamada_recebida`):**
+    - o clique no toast sem o foco;
+    - o toast no silêncio e sem ele no toque;
+    - o piscar que não apaga no fim;
+    - o `close` no lugar do `free` (o form não é solto);
+    - o "×" que recusa;
+    - o "Atender só assistindo" na de voz;
+    - a ação "atender" com outro nome;
+    - o "Recusar" do toast que atende;
+  - **nos textos (de unidade):** o nome de quem liga tirado de outro participante;
+  - **no gerenciador (`longe`):**
+    - a pessoa longe ignorada no 51;
+    - a chamada lembrada quando a pessoa sai;
+  - **no toque (`toque`):** o só piscar que toca;
+  - **no núcleo (`regra_d14`):** a `pessoa_longe` contando a chamada.
+- **Depois da pausa do disco cheio** (o `target\debug` foi apagado), tudo de novo: o fmt, os dois clippy e os testes dos quatro crates, e o `cargo test -p conversa` inteiro.
+  - O primeiro `cargo test -p conversa` caiu por fora do código: o `conversa.exe` preso (os error 5), depois um teste apagado pelo vigia do disco (os error 2).
+  - No terceiro, sob a carga dos outros lotes, falharam dois testes da `gravacao_no_chat` ("a mensagem foi", o prazo de espera) e o *doctest* (E0463, a corrida do `target` comum). Sozinhos, passaram: 9 de 9 e o *doctest*.
 - ⚠️ 👤 **Não feitos (tocam como chamada real):** ligar do web e ver a janela no topo e ouvir o toque; recusar e ver o toque parar no web e no celular; o celular tocando junto; a sessão bloqueada pelo responsável. Ficam `[ ]` no `TODO.md`.
 
 ## Decisões

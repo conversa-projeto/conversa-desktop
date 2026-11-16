@@ -17,7 +17,7 @@
 //! - o 52 (a chamada acabou) fecha tudo, sem REST.
 //!
 //! As regras de tempo (os 45 s, a pessoa longe) estão no `conversa-chamada`, com o relógio
-//! controlado (`tests/longe.rs`, `tests/recebida.rs`).
+//! controlado (`tests/longe.rs`, `tests/gerenciador.rs`).
 
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
