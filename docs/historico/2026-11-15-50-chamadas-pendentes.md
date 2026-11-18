@@ -4,7 +4,7 @@
 - **Tipo:** código, testes e documentação
 - **Itens:** `TODO.md` 6.11 (e a linha da 1.15 que ficou ⛔); FC-710; CHA-08; E1 (o contorno da S44)
 - **Branch:** `lote/2026-11-15-r6-a`
-- **Commits:** (preencher depois do commit)
+- **Commits:** `0a75b41` (o wip com o rascunho do registro e a linha do índice da 6.7), `0abf458` (o wip com o código, antes do desligamento) e `ad53894` (a verificação, as provocações, o registro e o índice; o rascunho do registro no `0a75b41` era só texto)
 
 ## Contexto
 A sincronização (1.15, registro `2026-11-10-04`) já buscava o `GET /chamadas/pendentes` e guardava a lista num `Estado` (o `SyncManager::chamadas_pendentes`, o `SharedFlow(replay = 1)` do Kotlin), que avisa a cada busca:
