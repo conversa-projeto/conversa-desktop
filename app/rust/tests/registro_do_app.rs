@@ -11,6 +11,7 @@
 //! - "Apagar o registro" confirma (a variante perigo), e o "Cancelar" não apaga; o "Apagar" tira
 //!   os arquivos e mostra o "Nada registrado ainda.";
 //! - sem o registro (o app em que ele não ligou), a aba mostra o vazio e os botões desligados.
+//!
 //! Quem prova que o diagnóstico de uma sessão de verdade não tem segredos é o
 //! `diagnostico_sem_segredos.rs` (num binário só dele: o registro é o assinante do processo).
 

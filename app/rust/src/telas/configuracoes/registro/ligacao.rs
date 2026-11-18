@@ -13,7 +13,7 @@
 
 use aylis::controls::{AppLink, VirtualList};
 use aylis::prelude::*;
-use conversa_registro::{EntradaDoRegistro, Registro, Sigilo};
+use conversa_registro::{EntradaDoRegistro, Registro};
 
 use super::{
     CabecalhoDoDiagnostico, LeituraDoRegistro, dia_curto, diagnostico, ler, linhas_da_entrada, tamanho_legivel,
@@ -156,7 +156,7 @@ impl FrmRegistroDoApp {
 
     /// "Copiar diagnóstico": o texto, sem os segredos, na área de transferência.
     pub(crate) fn copiar_o_diagnostico(&mut self, ui: &mut Ui) {
-        let sigilo = registro(ui).map(|r| r.sigilo().clone()).unwrap_or_else(Sigilo::new);
+        let sigilo = registro(ui).map(|r| r.sigilo().clone()).unwrap_or_default();
         let texto = diagnostico(
             &self.data.cabecalho,
             &self.data.leitura,
