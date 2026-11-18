@@ -166,17 +166,11 @@ pub fn abrir(
             .form_instance_mut::<FrmEncaminhar>(form)
             .map(|frm| std::mem::take(&mut frm.data.escolha));
         ui.free(form);
-        let Some(Escolha {
-            chat: Some(chat),
-            mensagem_id,
-            escolhido,
-            ..
-        }) = escolha
-        else {
-            return;
-        };
-        match escolhido {
-            Some(destino) => ligacao::com_o_vm(ui, chat, move |vm| vm.encaminhar(mensagem_id, destino)),
+        // Sem a escolha (a janela fechada sem escolher, ou sem a instância do form), o foco volta.
+        match escolha.and_then(|e| Some((e.chat?, e.mensagem_id, e.escolhido?))) {
+            Some((chat, mensagem_id, destino)) => {
+                ligacao::com_o_vm(ui, chat, move |vm| vm.encaminhar(mensagem_id, destino));
+            }
             None => {
                 if let Some(foco) = foco.filter(|&f| ui.contains(f) && ui.control(f).is_some_and(|cb| cb.visible())) {
                     ui.set_focus(foco);
@@ -185,7 +179,7 @@ pub fn abrir(
         }
     })?;
     ui.extension::<JanelaAberta>().0 = Some(form);
-    ui.invalidate();
+    ui.set_focus(c.edtBuscaDestino.id);
     Ok(form)
 }
 

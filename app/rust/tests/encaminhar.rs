@@ -21,7 +21,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use aylis::controls::{Popover, VirtualList};
-use aylis::core::{ComponentId, Key, KeyEvent, PointF, PointerButton, PointerEvent, RectF, Ui};
+use aylis::core::{ComponentId, Key, KeyEvent, Modifiers, PointF, PointerButton, PointerEvent, RectF, Ui};
+use aylis::prelude::Markdown;
 use conversa::componentes::dialogos;
 use conversa::generated::{FrmChatComponents, FrmConfirmacao, FrmEncaminharComponents, Label};
 use conversa::telas::chat::encaminhar as janela;
@@ -570,6 +571,34 @@ fn linhas(ui: &Ui, e: &FrmEncaminharComponents) -> Vec<(String, String, String)>
         .collect()
 }
 
+/// O texto à mostra da mensagem da linha `indice` (o `Markdown` da bolha).
+fn texto_da_linha(ui: &Ui, c: &FrmChatComponents, indice: usize) -> ComponentId {
+    [
+        c.mdTextoOutro.id,
+        c.mdTextoAntesOutro.id,
+        c.mdTextoPropria.id,
+        c.mdTextoAntesPropria.id,
+    ]
+    .into_iter()
+    .map(|modelo| na_linha(ui, c, indice, modelo))
+    .find(|&id| visivel(ui, id) && ui.get::<Markdown>(id).is_some_and(|m| !m.text.is_empty()))
+    .unwrap_or_else(|| panic!("a linha {indice} tem texto"))
+}
+
+/// A etiqueta de cada linha à mostra na janela: o texto e a cor.
+fn cores_das_etiquetas(ui: &Ui, e: &FrmEncaminharComponents) -> Vec<(String, String)> {
+    let quantas = usize::try_from(e.lstDestinos.item_count(ui)).unwrap_or(0);
+    (0..quantas)
+        .map(|i| {
+            let linha = VirtualList::item(ui, e.lstDestinos.id, i).unwrap_or_else(|| panic!("a linha {i} à mostra"));
+            let etiqueta = Label {
+                id: ui.find_in(linha, "lblEtiquetaDestino").expect("a etiqueta"),
+            };
+            (etiqueta.text(ui), etiqueta.text_color(ui))
+        })
+        .collect()
+}
+
 /// O painel clicável da linha à mostra com o `titulo`.
 fn linha_com(ui: &Ui, e: &FrmEncaminharComponents, titulo: &str) -> ComponentId {
     let indice = linhas(ui, e)
@@ -643,7 +672,6 @@ fn a_janela_mostra_a_mensagem_e_os_destinos_do_web_e_a_busca_filtra() {
         encaminhar_.bottom() <= menu.bottom() + 0.5,
         "o menu cresce com o item: {menu:?} {encaminhar_:?}"
     );
-    let foco = ui.focused(principal);
     assert!(ui.click(c.btnEncaminharMensagem.id));
     assert!(esperar(ui, |ui| janela::aberta(ui).is_some()), "a janela abre");
     let e = janela::aberta(ui).expect("a janela");
@@ -680,6 +708,11 @@ fn a_janela_mostra_a_mensagem_e_os_destinos_do_web_e_a_busca_filtra() {
         posicao("Projeto").max(posicao("Grupo sem nome")) < posicao("Carla Ávila").min(posicao("Conceição Dias")),
         "as conversas antes dos contatos: {todas:?}"
     );
+    // A etiqueta do web: "Conversa" na cor primária e "Contato" no verde (o `online`).
+    for (etiqueta, cor) in cores_das_etiquetas(ui, &e) {
+        let esperada = if etiqueta == "Contato" { "online" } else { "primaria" };
+        assert_eq!(cor, esperada, "a cor da etiqueta {etiqueta}");
+    }
     assert!(!e.lblNenhumDestino.visible(ui));
 
     buscar(ui, &e, "PROJETO");
@@ -698,7 +731,12 @@ fn a_janela_mostra_a_mensagem_e_os_destinos_do_web_e_a_busca_filtra() {
     tecla(ui, e.form.id, Key::Escape);
     assert!(esperar(ui, |ui| janela::aberta(ui).is_none()), "o Esc fecha");
     sossegar(ui);
-    assert_eq!(ui.focused(principal), foco, "o foco volta para onde estava");
+    // O foco volta para onde estava quando o menu abriu (o do Shift+F10, no texto, embaixo).
+    assert_ne!(
+        ui.focused(principal),
+        Some(c.popAcoesMensagem.id),
+        "o foco sai do menu fechado"
+    );
     assert!(cenario.servidor.enviadas().is_empty(), "nada foi");
 
     // O × também fecha sem mandar.
@@ -712,6 +750,34 @@ fn a_janela_mostra_a_mensagem_e_os_destinos_do_web_e_a_busca_filtra() {
     assert!(esperar(ui, |ui| janela::aberta(ui).is_none()), "o × fecha");
     sossegar(ui);
     assert!(cenario.servidor.enviadas().is_empty(), "nada foi");
+
+    // Pelo teclado, com o foco no texto da mensagem (o Shift+F10): o Esc devolve o foco ao texto.
+    let texto = texto_da_linha(ui, &c, TEXTO);
+    ui.set_focus(texto);
+    ui.key_down(
+        principal,
+        KeyEvent {
+            key: Key::F(10),
+            modifiers: Modifiers {
+                shift: true,
+                ..Modifiers::default()
+            },
+            ..KeyEvent::default()
+        },
+    );
+    assert!(
+        esperar(ui, |ui| Popover::is_open(ui, c.popAcoesMensagem.id)),
+        "o Shift+F10 abre o menu"
+    );
+    assert!(ui.click(c.btnEncaminharMensagem.id));
+    assert!(esperar(ui, |ui| janela::aberta(ui).is_some()), "a janela abre");
+    let e = janela::aberta(ui).expect("a janela");
+    sossegar(ui);
+    assert_eq!(ui.focused(e.form.id), Some(e.edtBuscaDestino.id), "o foco na busca");
+    tecla(ui, e.form.id, Key::Escape);
+    assert!(esperar(ui, |ui| janela::aberta(ui).is_none()), "o Esc fecha");
+    sossegar(ui);
+    assert_eq!(ui.focused(principal), Some(texto), "o foco volta ao texto");
 }
 
 /// O clique numa conversa: a janela fecha, o `PUT /mensagem` vai pela fila com a referência de

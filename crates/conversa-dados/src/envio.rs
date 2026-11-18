@@ -444,7 +444,12 @@ impl EnvioMensagens {
         })
         .await
         .ok_or(ErroEnvio::Banco)?;
-        tracing::info!(id_local, conversa_id, origem = original.id, "na fila: mensagem encaminhada");
+        tracing::info!(
+            id_local,
+            conversa_id,
+            origem = original.id,
+            "na fila: mensagem encaminhada"
+        );
         self.interno.acordar.notify_one();
         Ok(id_local)
     }

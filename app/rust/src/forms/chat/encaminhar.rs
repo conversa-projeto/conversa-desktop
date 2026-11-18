@@ -24,12 +24,18 @@ pub struct Data {
 #[allow(non_snake_case)]
 impl FrmEncaminhar {
     /// `on_key_down` (com `key_preview`, o form recebe antes dos campos): o Esc fecha sem
-    /// encaminhar, como o × do web.
+    /// encaminhar, como o × do web. Fecha depois do handler: dentro dele, a instância do form está
+    /// com o handler, e o fechar (que lê a escolha e libera o form) não a acharia.
     pub fn form_key_down(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) -> Result<(), String> {
         if let EventArgs::Key(tecla) = args
             && tecla.key == Key::Escape
         {
-            ui.set_modal_result(self.form.id, ModalResult::Cancel);
+            let form = self.form.id;
+            ui.poster().post(move |ui| {
+                if ui.contains(form) {
+                    ui.set_modal_result(form, ModalResult::Cancel);
+                }
+            });
         }
         Ok(())
     }

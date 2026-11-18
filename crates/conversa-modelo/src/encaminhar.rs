@@ -189,7 +189,13 @@ mod testes {
 
     const ID: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
-    fn conversa(id: i64, tipo: TipoConversa, descricao: Option<&str>, nome: Option<&str>, destinatario: Option<i64>) -> Conversa {
+    fn conversa(
+        id: i64,
+        tipo: TipoConversa,
+        descricao: Option<&str>,
+        nome: Option<&str>,
+        destinatario: Option<i64>,
+    ) -> Conversa {
         Conversa {
             id,
             tipo,
@@ -347,11 +353,11 @@ mod testes {
         assert_eq!(conferir_o_encaminhar(&tudo, &[foto.clone(), texto.clone()]), Ok(()));
         let sem_encaminhar = PermissoesDeUso::carregadas([codigo::IMAGEM.to_string()]);
         assert_eq!(
-            conferir_o_encaminhar(&sem_encaminhar, &[texto.clone()]),
+            conferir_o_encaminhar(&sem_encaminhar, std::slice::from_ref(&texto)),
             Err(RecusaDoEncaminhar::SemPermissao)
         );
         let so_encaminhar = PermissoesDeUso::carregadas([codigo::ENCAMINHAR.to_string()]);
-        assert_eq!(conferir_o_encaminhar(&so_encaminhar, &[texto.clone()]), Ok(()));
+        assert_eq!(conferir_o_encaminhar(&so_encaminhar, std::slice::from_ref(&texto)), Ok(()));
         assert_eq!(
             conferir_o_encaminhar(&so_encaminhar, &[video.clone(), texto, foto.clone(), foto]),
             Err(RecusaDoEncaminhar::Tipos(vec![codigo::IMAGEM, codigo::VIDEO]))

@@ -1061,10 +1061,7 @@ async fn o_encaminhamento_leva_os_conteudos_renumerados_com_a_referencia_e_a_oti
         conteudo(4, TipoConteudo::Enquete, "12"),
         com_a_onda,
     ];
-    let id_local = envio
-        .encaminhar_mensagem(CONVERSA, &original)
-        .await
-        .expect("na fila");
+    let id_local = envio.encaminhar_mensagem(CONVERSA, &original).await.expect("na fila");
 
     let mensagens = esperar(&mut lista, |l| l.iter().any(|m| m.id == id_local)).await;
     let otimista = mensagens.iter().find(|m| m.id == id_local).expect("a otimista");
@@ -1082,7 +1079,11 @@ async fn o_encaminhamento_leva_os_conteudos_renumerados_com_a_referencia_e_a_oti
     );
     let da_otimista = &otimista.conteudos[1];
     assert_eq!(
-        (da_otimista.duracao, da_otimista.intensidade.clone(), da_otimista.nome.as_str()),
+        (
+            da_otimista.duracao,
+            da_otimista.intensidade.clone(),
+            da_otimista.nome.as_str()
+        ),
         (Some(4.5), Some(vec![10, 80, 30]), "recado.ogg")
     );
 
