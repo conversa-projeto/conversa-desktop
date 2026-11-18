@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 8.2 (e o que esperava esta tela: 1.13, 2.17, 2.22, 4.6, 5.7; a 7.30 continua ⛔); FC-804; CFG-01; DSK-12 (o Ctrl+,)
 - **Branch:** `lote/2026-11-15-r6-b` (da `iron`, `4995569`; rodada 6, lote B)
-- **Commits:** _(preencher)_ (o começo do código entrou nos *wips* `f872b3b`, `0d817ac` e `263ba5a`, das pausas da rodada 6)
+- **Commits:** `b762de6` (o começo do código entrou nos *wips* `f872b3b`, `0d817ac` e `263ba5a`, das pausas da rodada 6)
 
 ## Contexto
 No web, as Configurações são o `ProfileSettingsModal.vue`, que o `f351190` reorganizou em **menus com sub-abas**: à esquerda, "Configurações / Preferências da conta" e os menus ("Conta", "Aparência", "Notificações e sons", "Chamadas e dispositivos" e, para quem administra, "Sistema" e "Pessoas"); à direita, o título do menu, a descrição da aba, as sub-abas (quando o menu tem mais de uma) e o conteúdo. Cada aba some sem a permissão dela: as de uso pelo `auth.pode` (tudo pode antes de as permissões chegarem) e as de administração pelo `auth.temPermissao` (só depois de chegarem). Quando a aba aberta perde a permissão, o web volta ao Perfil.
