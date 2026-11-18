@@ -26,7 +26,7 @@ O gerenciador (6.2, registro `2026-11-15-41`) já tinha o `avaliar_pendentes`: a
 - **`crates/conversa-chamada/tests/pendentes.rs` (novo, 11, no tempo pausado):**
   - a lista da sincronização chega sozinha, e a pendente nova toca (um `dados` só);
   - a mesma lista de novo (o `Estado` avisa a cada busca) não toca duas vezes;
-  - com 25 s, ainda toca; com 25 s e 1 ms, vira perdida sem `dados` e sem `recusar`, e nem o 51 atrasado nem a próxima busca tocam;
+  - com 25 s, ainda toca; com 25 s e 1 ms, vira perdida sem `dados` e sem `recusar`, e nem a próxima busca nem o 51 atrasado tocam (o 51 da chamada lembrada só lê os dados para ver se foi um "Chamar de novo", 6.2);
   - a idade conta da hora de criação no servidor (30 s antes: perdida; 10 s antes: toca);
   - a pendente sem a hora de criação toca;
   - suspenso, a lista não toca; voltando em 10 s, a próxima toca; voltando em 40 s, não toca nem recusa, e o 51 atrasado também não;
@@ -37,8 +37,21 @@ O gerenciador (6.2, registro `2026-11-15-41`) já tinha o `avaliar_pendentes`: a
 - **`app/rust/tests/chamada_recebida.rs` (+2), com o núcleo, o banco em memória e o servidor falso:**
   - a ressincronização que acha a pendente de 5 s abre a janela da recebida e toca, sem o 51 e sem recusar;
   - a de 40 s não abre, não toca, não busca os dados e não recusa, e o 51 atrasado dela também não toca.
-- `cargo fmt`; `cargo clippy -p <crate> --all-targets -- -D warnings` e a regra de produção no `conversa-chamada` e no `conversa`; os testes dos dois; `cargo test -p conversa` no fim do bloco.
-- **Provocações:** (preencher)
+- `cargo fmt`; `cargo clippy -p <crate> --all-targets -- -D warnings` e a regra de produção no `conversa-chamada` e no `conversa`; os testes dos dois; `cargo test -p conversa` no fim do bloco (608 passaram e 38 são ignorados, as fotos e os de servidor de verdade). Depois do desligamento de 2026-11-15, tudo de novo em 2026-11-17, com o `target` sem os executáveis de teste.
+- **Provocações: 10 de 11 pegas** (o `provocar-lote.ps1`, cada uma restaurada):
+  - **no `pendentes.rs`:**
+    - a lista que nunca chega ao `avaliar_pendentes`;
+    - o `>=` no lugar do `>` (os 25 s exatos);
+    - o limite de 35 s;
+    - a perdida sem ficar lembrada (o 51 atrasado tocava);
+    - a tarefa das pendentes fora do `Vida` (ela ficava viva sem o gerenciador);
+    - a pendente sem a hora tratada como antiga;
+    - a idade contada ao contrário;
+    - a pessoa longe ignorada;
+  - **no `chamada_recebida` (o app):** o `do_nucleo` sem as pendentes da sincronização (nem a de 5 s abria, e o 51 atrasado da de 40 s tocava);
+  - **no `sem_tempo_real` (`conversa-dados`):** o *polling* com o socket fora do ar sem as pendentes.
+  - **Escapou 1:** tirar do `avaliar_pendentes` a guarda da chamada que já toca (`chamada_id == Some(pendente.id)`). É uma troca equivalente: o `recebida` confere o mesmo logo no começo (o 51 repetido, 6.9) e não faz nada. A guarda fica, como no Kotlin, para não chegar ao `recebida`.
+- **O *doctest* do `conversa` (0 testes)** caiu duas vezes na verificação: o `rustdoc` roda depois de o cargo soltar a trava do `target` comum, e o `libconversa_dados` da vez tinha sido refeito por outro lote no meio (E0463, "extern location does not exist"). Nas tentativas seguintes, sozinho: a primeira caiu do mesmo jeito, e a segunda passou (`test result: ok`, 0 testes).
 - ⚠️ 👤 **Não feito (toca como chamada real e pede o computador suspenso pelo responsável):** ligar com o desktop suspenso e retomar em 10 s (toca) e em 40 s (não toca, não manda `recusar` e aparece como perdida quando o servidor marcar). As duas idades estão nos testes com o relógio controlado; a linha fica `[ ]` no `TODO.md`.
 
 ## Decisões
