@@ -75,3 +75,4 @@ include!("components/forms/visualizador_video_visualizador_video.rs");
 include!("components/forms/toasts_toast.rs");
 include!("components/forms/chamadas_chamadas.rs");
 include!("components/forms/configuracoes_configuracoes.rs");
+include!("components/forms/configuracoes_registro.rs");

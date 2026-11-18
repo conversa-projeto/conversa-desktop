@@ -10,7 +10,8 @@
 //! - a Inicialização (5.7) liga e desliga o valor do Conversa no `Run` do Windows pelas
 //!   `ChavesDoUsuario` que o app recebeu ([`usar_as_chaves`]; os testes passam um falso);
 //! - a Privacidade tem o texto do status (2.22) e as Notificações e sons, o aviso da regra D14
-//!   (2.17), no form.
+//!   (2.17), no form;
+//! - a aba Registro do app recebe o `frmRegistroDoApp` (8.3, o [`super::registro`]).
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -228,9 +229,12 @@ fn pintar_a_aba(ui: &mut Ui, c: FrmConfiguracoesComponents, aba: Aba, permissoes
     c.lytAbaNotificacoes.set_visible(ui, aba == Aba::Notificacoes);
     c.lytAbaInicializacao.set_visible(ui, aba == Aba::Inicializacao);
     c.lytAbaServidor.set_visible(ui, aba == Aba::Servidor);
+    c.lytAbaRegistro.set_visible(ui, aba == Aba::Registro);
     match aba {
         Aba::Servidor => embutir_o_servidor(ui, c),
         Aba::Inicializacao => conferir_o_iniciar(ui, c),
+        // O registro entra na primeira vez e lê de novo a cada vez que a aba aparece (8.3).
+        Aba::Registro => super::registro::ligacao::mostrar_em(ui, c.pnlRegistroEmbutido.id),
         _ => {}
     }
     ui.invalidate();

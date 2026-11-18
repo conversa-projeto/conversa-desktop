@@ -65,6 +65,8 @@ pub struct FrmConfiguracoes {
     pub lytLimparCache: Layout,
     pub btnLimparCache: Button,
     pub lblAvisoDoCache: Label,
+    pub lytAbaRegistro: Layout,
+    pub pnlRegistroEmbutido: Panel,
     pub data: super::configuracoes_configuracoes::Data,
 }
 
@@ -134,6 +136,8 @@ pub struct FrmConfiguracoesComponents {
     pub lytLimparCache: Layout,
     pub btnLimparCache: Button,
     pub lblAvisoDoCache: Label,
+    pub lytAbaRegistro: Layout,
+    pub pnlRegistroEmbutido: Panel,
 }
 
 impl std::ops::Deref for FrmConfiguracoes {
@@ -211,6 +215,8 @@ impl FrmConfiguracoes {
             lytLimparCache: Layout { id: handles::resolve(ui, root, "lytLimparCache", "Layout", &mut problems) },
             btnLimparCache: Button { id: handles::resolve(ui, root, "btnLimparCache", "Button", &mut problems) },
             lblAvisoDoCache: Label { id: handles::resolve(ui, root, "lblAvisoDoCache", "Label", &mut problems) },
+            lytAbaRegistro: Layout { id: handles::resolve(ui, root, "lytAbaRegistro", "Layout", &mut problems) },
+            pnlRegistroEmbutido: Panel { id: handles::resolve(ui, root, "pnlRegistroEmbutido", "Panel", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -279,6 +285,8 @@ impl FrmConfiguracoes {
             lytLimparCache: instance.lytLimparCache,
             btnLimparCache: instance.btnLimparCache,
             lblAvisoDoCache: instance.lblAvisoDoCache,
+            lytAbaRegistro: instance.lytAbaRegistro,
+            pnlRegistroEmbutido: instance.pnlRegistroEmbutido,
         }));
         Ok(Box::new(instance))
     }
@@ -418,6 +426,7 @@ impl FrmConfiguracoes {
             "lytAbaInicializacao" => Some(self.lytAbaInicializacao),
             "lytAbaServidor" => Some(self.lytAbaServidor),
             "lytLimparCache" => Some(self.lytLimparCache),
+            "lytAbaRegistro" => Some(self.lytAbaRegistro),
             _ => None,
         }
     }
@@ -439,6 +448,7 @@ impl FrmConfiguracoes {
             "pnlIniciarComOWindows" => Some(self.pnlIniciarComOWindows),
             "pnlServidorEmbutido" => Some(self.pnlServidorEmbutido),
             "pnlDadosLocais" => Some(self.pnlDadosLocais),
+            "pnlRegistroEmbutido" => Some(self.pnlRegistroEmbutido),
             _ => None,
         }
     }

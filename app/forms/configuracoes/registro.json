@@ -1,0 +1,201 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmRegistroDoApp",
+    "width": 640,
+    "height": 480,
+    "fill": "superficie",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytTopoRegistro",
+        "align": "top",
+        "auto_size": true,
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblExplicacaoRegistro",
+            "text": "Fica só neste computador, por até 7 dias. Não guarda senhas, tokens nem o texto das mensagens. Para mandar a quem vai investigar, use Copiar diagnóstico.",
+            "align": "top",
+            "auto_size": true,
+            "wrap": true,
+            "font_size": 12,
+            "text_color": "texto_secundario",
+            "hit_test": false
+          },
+          {
+            "class": "Label",
+            "name": "lblDesdeRegistro",
+            "text": "",
+            "height": 20,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "font_size": 12,
+            "text_color": "texto_titulo",
+            "trimming": "character",
+            "visible": false,
+            "hit_test": false
+          },
+          {
+            "class": "Layout",
+            "name": "lytAcoesRegistro",
+            "height": 32,
+            "align": "top",
+            "margins": [0, 12, 0, 0],
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnSoProblemas",
+                "text": "Só avisos e erros",
+                "width": 144,
+                "align": "left",
+                "style": "filtro_historico",
+                "checkable": true,
+                "on_click": "btnSoProblemas_click"
+              },
+              {
+                "class": "Button",
+                "name": "btnApagarRegistro",
+                "text": "Apagar o registro",
+                "width": 136,
+                "align": "right",
+                "margins": [8, 0, 0, 0],
+                "style": "perigo",
+                "on_click": "btnApagarRegistro_click"
+              },
+              {
+                "class": "Button",
+                "name": "btnCopiarDiagnostico",
+                "text": "Copiar diagnóstico",
+                "width": 148,
+                "align": "right",
+                "margins": [8, 0, 0, 0],
+                "on_click": "btnCopiarDiagnostico_click"
+              },
+              {
+                "class": "Button",
+                "name": "btnAbrirPastaRegistro",
+                "text": "Abrir pasta",
+                "width": 104,
+                "align": "right",
+                "margins": [8, 0, 0, 0],
+                "on_click": "btnAbrirPastaRegistro_click"
+              },
+              {
+                "class": "Button",
+                "name": "btnAtualizarRegistro",
+                "text": "Atualizar",
+                "width": 92,
+                "align": "right",
+                "margins": [8, 0, 0, 0],
+                "on_click": "btnAtualizarRegistro_click"
+              }
+            ]
+          },
+          {
+            "class": "Label",
+            "name": "lblAvisoRegistro",
+            "text": "",
+            "height": 18,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "font_size": 12,
+            "text_color": "texto_secundario",
+            "trimming": "character",
+            "visible": false,
+            "hit_test": false
+          },
+          {
+            "class": "Label",
+            "name": "lblUltimasRegistro",
+            "text": "Na tela, a mais nova fica em cima (no máximo 1.500). A pasta do registro tem tudo.",
+            "height": 18,
+            "align": "top",
+            "margins": [0, 8, 0, 8],
+            "font_size": 11,
+            "text_color": "texto_terciario",
+            "trimming": "character",
+            "visible": false,
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlDivisorRegistro",
+        "height": 1,
+        "align": "top",
+        "fill": "divisor",
+        "stroke_width": 0,
+        "radius": 0
+      },
+      {
+        "class": "Label",
+        "name": "lblRegistroVazio",
+        "text": "Nada registrado ainda.",
+        "height": 40,
+        "align": "top",
+        "font_size": 13,
+        "text_color": "texto_secundario",
+        "visible": false,
+        "hit_test": false
+      },
+      {
+        "class": "VirtualList",
+        "name": "lstRegistro",
+        "align": "client",
+        "item_height": 28,
+        "scroll_bar": true,
+        "on_bind": "lstRegistro_bind",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlEntradaRegistro",
+            "width": 600,
+            "height": 28,
+            "fill": "transparent",
+            "stroke_width": 0,
+            "radius": 0,
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlDivisorEntradaRegistro",
+                "height": 1,
+                "align": "bottom",
+                "fill": "divisor_lista",
+                "stroke_width": 0,
+                "radius": 0,
+                "hit_test": false
+              },
+              {
+                "class": "Panel",
+                "name": "pnlFaixaRegistro",
+                "width": 3,
+                "align": "left",
+                "fill": "primaria",
+                "stroke_width": 0,
+                "radius": 0,
+                "hit_test": false
+              },
+              {
+                "class": "Label",
+                "name": "lblEntradaRegistro",
+                "text": "",
+                "align": "client",
+                "padding": [12, 6, 12, 6],
+                "v_align": "leading",
+                "style": "mono",
+                "font_size": 12,
+                "text_color": "texto_titulo",
+                "trimming": "character",
+                "hit_test": false
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

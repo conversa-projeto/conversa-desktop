@@ -13,6 +13,7 @@
 //! Usuários 8.11/8.12) ficam com o lugar e o texto do web e o "Em desenvolvimento".
 
 pub mod ligacao;
+pub mod registro;
 
 use conversa_modelo::permissoes::{PermissoesDeUso, codigo};
 
@@ -199,7 +200,7 @@ impl Aba {
     pub fn tem_tela(self) -> bool {
         matches!(
             self,
-            Aba::Privacidade | Aba::Notificacoes | Aba::Inicializacao | Aba::Servidor
+            Aba::Privacidade | Aba::Notificacoes | Aba::Inicializacao | Aba::Servidor | Aba::Registro
         )
     }
 }

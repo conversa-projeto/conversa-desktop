@@ -656,6 +656,22 @@
                     ]
                   }
                 ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytAbaRegistro",
+                "align": "client",
+                "visible": false,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlRegistroEmbutido",
+                    "align": "client",
+                    "fill": "transparent",
+                    "stroke_width": 0,
+                    "radius": 0
+                  }
+                ]
               }
             ]
           }

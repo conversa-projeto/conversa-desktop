@@ -82,6 +82,9 @@ pub mod chamadas_chamadas;
 #[path = "../src/forms/configuracoes/configuracoes.rs"]
 pub mod configuracoes_configuracoes;
 
+#[path = "../src/forms/configuracoes/registro.rs"]
+pub mod configuracoes_registro;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -989,5 +992,30 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmConfiguracoes.btnLimparCache_click",
         aylis::prelude::instances::form_handler(FrmConfiguracoes::btnLimparCache_click),
+    );
+    ui.register_form_class("frmRegistroDoApp", FrmRegistroDoApp::bind);
+    ui.register_handler(
+        "frmRegistroDoApp.btnSoProblemas_click",
+        aylis::prelude::instances::form_handler(FrmRegistroDoApp::btnSoProblemas_click),
+    );
+    ui.register_handler(
+        "frmRegistroDoApp.btnApagarRegistro_click",
+        aylis::prelude::instances::form_handler(FrmRegistroDoApp::btnApagarRegistro_click),
+    );
+    ui.register_handler(
+        "frmRegistroDoApp.btnCopiarDiagnostico_click",
+        aylis::prelude::instances::form_handler(FrmRegistroDoApp::btnCopiarDiagnostico_click),
+    );
+    ui.register_handler(
+        "frmRegistroDoApp.btnAbrirPastaRegistro_click",
+        aylis::prelude::instances::form_handler(FrmRegistroDoApp::btnAbrirPastaRegistro_click),
+    );
+    ui.register_handler(
+        "frmRegistroDoApp.btnAtualizarRegistro_click",
+        aylis::prelude::instances::form_handler(FrmRegistroDoApp::btnAtualizarRegistro_click),
+    );
+    ui.register_handler(
+        "frmRegistroDoApp.lstRegistro_bind",
+        aylis::prelude::instances::form_handler(FrmRegistroDoApp::lstRegistro_bind),
     );
 }

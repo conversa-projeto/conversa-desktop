@@ -5,7 +5,7 @@
 //!
 //! - o Ctrl+, abre a seção; cada menu e cada sub-aba mostram o título e a descrição do web, e o
 //!   conteúdo: o da aba que já tem tela (Privacidade, Notificações e sons, Inicialização,
-//!   Servidor) ou o "Em desenvolvimento"; a volta à seção fica na aba de antes;
+//!   Servidor, Registro do app) ou o "Em desenvolvimento"; a volta à seção fica na aba de antes;
 //! - sem as permissões, as abas de administração e as de uso somem (e o menu que fica vazio); a
 //!   aba que perde a permissão volta ao Perfil;
 //! - a Inicialização liga e desliga o `Run` pelas chaves falsas, e a recusa volta a chave;
@@ -322,11 +322,12 @@ fn conteudo(ui: &Ui, c: &FrmConfiguracoesComponents) -> Vec<&'static str> {
     if c.estAbaEmDesenvolvimento.visible(ui) {
         a_mostra.push("em desenvolvimento");
     }
-    let layouts: [(Layout, &'static str); 4] = [
+    let layouts: [(Layout, &'static str); 5] = [
         (c.lytAbaPrivacidade, "privacidade"),
         (c.lytAbaNotificacoes, "notificações"),
         (c.lytAbaInicializacao, "inicialização"),
         (c.lytAbaServidor, "servidor"),
+        (c.lytAbaRegistro, "registro"),
     ];
     for (layout, nome) in layouts {
         if layout.visible(ui) {
@@ -447,7 +448,7 @@ fn o_ctrl_virgula_abre_as_configuracoes_e_cada_aba_tem_o_titulo_o_texto_e_o_cont
             "Registro do app",
             "O que o app fez nos últimos 7 dias, para investigar problemas",
             &[],
-            "em desenvolvimento",
+            "registro",
         ),
         (
             c.btnGrupoSobre,

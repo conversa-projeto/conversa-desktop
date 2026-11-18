@@ -183,6 +183,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 
 ## Atividades, pesquisa, perfil e configurações (etapa 8)
 - 2026-11-15 · [Etapa 8.2: as Configurações](2026-11-15-52-configuracoes.md) — o `frmConfiguracoes` na seção Configurações da barra, aberto também pelo Ctrl+,: os menus com sub-abas do web (`f351190`), as abas que somem sem a permissão (2.20) e voltam ao Perfil; ligadas a aba Servidor (o `frmServidor` da 1.13) com o "Limpar cache" (4.6), a Inicialização (5.7, o `Run` do Windows pelas chaves que o `main` passa), o aviso D14 (2.17) e o texto da Privacidade (2.22); as abas sem linha feita com o lugar e o texto do web
+- 2026-11-15 · [Etapa 8.3: a tela "Registro do app"](2026-11-15-53-registro-do-app.md) — o `frmRegistroDoApp` na aba Registro do app das Configurações: as últimas entradas (a mais nova em cima, com a faixa do nível e a pilha do erro), "Só avisos e erros", "Atualizar", "Abrir pasta" (o `LinkService` do Aylis), "Copiar diagnóstico" (o `ClipboardService`; o texto inteiro pelo `Sigilo`, sem token, senha nem conteúdo, provado numa sessão com login e mensagens) e "Apagar o registro" com confirmação; os falsos do Explorer e da área de transferência nos testes
 
 ## Extras e distribuição (etapa 9)
 _(nada ainda)_
