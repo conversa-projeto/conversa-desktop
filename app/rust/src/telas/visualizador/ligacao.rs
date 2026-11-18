@@ -380,6 +380,13 @@ pub(crate) fn copiar_a_imagem(ui: &mut Ui, estado: &EstadoDoForm) {
     let Some(origem) = origem_a_mostra(estado) else {
         return;
     };
+    copiar_a_origem(ui, origem);
+}
+
+/// Põe a imagem de `origem` inteira na área de transferência (o miolo do [`copiar_a_imagem`], o
+/// mesmo do "Copiar" do menu da mensagem, 7.10): o arquivo do cache da 4.5 (o download, se ainda
+/// não está lá) ou do computador, lido e escrito fora da tela. Sem aviso.
+pub(crate) fn copiar_a_origem(ui: &mut Ui, origem: OrigemDoAnexo) {
     let (Some(nucleo), Some(area)) = (telas::nucleo(ui), colar::area(ui)) else {
         tracing::info!("a imagem não copiou: sem a área de transferência");
         return;

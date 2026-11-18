@@ -178,7 +178,10 @@ pub(crate) fn selecao_na_linha(ui: &Ui, c: &FrmChatComponents, indice: usize) ->
         .into_iter()
         .filter_map(|modelo| VirtualList::part(ui, lista, indice, modelo))
         .filter(|&id| ui.control(id).is_some_and(|cb| cb.visible()))
-        .filter_map(|id| ui.get::<aylis::prelude::Markdown>(id).map(|texto| texto.selected_text()))
+        .filter_map(|id| {
+            ui.get::<aylis::prelude::Markdown>(id)
+                .map(|texto| texto.selected_text())
+        })
         .find(|selecao| !selecao.is_empty())
         .map(|selecao| sem_espaco_fixo(&selecao))
 }

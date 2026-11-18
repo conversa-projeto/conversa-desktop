@@ -101,7 +101,7 @@
     "frmDadosDoGrupo.lstMembros_bind": 1,
     "frmDadosDoGrupo.pkrEmoji_select": 1,
     "frmEncaminhar.edtBuscaDestino_change": 1,
-    "frmEncaminhar.form_key_down": 1,
+    "frmEncaminhar.form_key_down": 2,
     "frmEncaminhar.lstDestinos_bind": 1,
     "frmEstado.estErro_action": 1,
     "frmExemplo.btnRecarregar_click": 1,
@@ -847,8 +847,8 @@
           "seen": 1
         },
         "frmEncaminhar.form_key_down": {
-          "hash": "v2:4c58ce5afb35786c",
-          "seen": 1
+          "hash": "v2:d130f5ad3c42d813",
+          "seen": 2
         },
         "frmEncaminhar.lstDestinos_bind": {
           "hash": "v2:e10c73217803e65f",
@@ -1358,6 +1358,7 @@
     "btnConfirmar",
     "btnConteudo",
     "btnCopiar",
+    "btnCopiarMensagem",
     "btnCriar",
     "btnCriarConta",
     "btnDescartarGravacao",

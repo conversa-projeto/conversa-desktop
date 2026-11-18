@@ -4068,6 +4068,17 @@
             "style": "item_menu"
           },
           {
+            "class": "Button",
+            "name": "btnCopiarMensagem",
+            "text": "Copiar",
+            "height": 32,
+            "align": "top",
+            "h_align": "leading",
+            "icon": "material:content_copy",
+            "icon_size": 16,
+            "style": "item_menu"
+          },
+          {
             "class": "Panel",
             "name": "pnlDivisorOcultar",
             "height": 1,

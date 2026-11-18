@@ -475,6 +475,8 @@ fn preencher_as_pecas_em(
         let (Some(foto), Some(linha)) = (na_copia(ui, foto), na_copia(ui, linha)) else {
             continue;
         };
+        // A cópia que mostrava uma imagem pode passar a vídeo ou a arquivo (7.10).
+        super::copiar::registrar_a_imagem(ui, foto, None);
         let arquivo = match peca {
             PecaDaBolha::Imagem { .. } | PecaDaBolha::Video(_) => None,
             PecaDaBolha::Arquivo(arquivo) => Some(arquivo),
@@ -554,6 +556,8 @@ fn ligar_a_abertura(
     origem: Option<OrigemDoAnexo>,
     citada: Option<Rc<Mensagem>>,
 ) {
+    // O "Copiar" do menu aberto pelo clique direito nesta imagem copia ela (7.10).
+    super::copiar::registrar_a_imagem(ui, painel, origem.as_ref());
     let no_clique = origem.clone();
     let citada_no_clique = citada.clone();
     ui.on(painel, "on_click", move |ui, _, _| {

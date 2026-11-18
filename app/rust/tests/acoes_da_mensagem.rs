@@ -362,6 +362,9 @@ fn itens(ui: &Ui, c: &FrmChatComponents) -> Vec<&'static str> {
     if c.btnEncaminharMensagem.visible(ui) {
         itens.push("Encaminhar");
     }
+    if c.btnCopiarMensagem.visible(ui) {
+        itens.push("Copiar");
+    }
     if c.btnOcultarMensagem.visible(ui) {
         itens.push("Ocultar");
     }
@@ -440,7 +443,7 @@ fn o_clique_direito_na_bolha_abre_o_menu_com_os_itens_de_cada_mensagem() {
     // de ações, que fica à mostra enquanto o menu está aberto.
     clique_direito(ui, principal, meio(ui, bolha(ui, &c, DO_BRUNO)));
     assert_eq!(menus(ui, &c), "m--", "o clique direito abre o menu");
-    assert_eq!(itens(ui, &c), ["emojis", "Responder", "Encaminhar"]);
+    assert_eq!(itens(ui, &c), ["emojis", "Responder", "Encaminhar", "Copiar"]);
     assert!(c.pnlDivisorEmojisDoMenu.visible(ui));
     assert!(!c.pnlDivisorOcultar.visible(ui));
     assert_eq!(marcados(ui, emojis_do_menu(&c)), ".......");
@@ -461,7 +464,10 @@ fn o_clique_direito_na_bolha_abre_o_menu_com_os_itens_de_cada_mensagem() {
     // direita do botão.
     clique_direito(ui, principal, meio(ui, bolha(ui, &c, MINHA)));
     assert_eq!(menus(ui, &c), "m--");
-    assert_eq!(itens(ui, &c), ["emojis", "Responder", "Encaminhar", "Ocultar"]);
+    assert_eq!(
+        itens(ui, &c),
+        ["emojis", "Responder", "Encaminhar", "Copiar", "Ocultar"]
+    );
     assert!(c.pnlDivisorOcultar.visible(ui));
     assert_eq!(marcados(ui, emojis_do_menu(&c)), "..x....");
     let botao = lugar(ui, na_linha(ui, &c, MINHA, c.btnAcoesMensagem.id));
@@ -476,7 +482,7 @@ fn o_clique_direito_na_bolha_abre_o_menu_com_os_itens_de_cada_mensagem() {
     // O clique direito em outra bolha troca o menu (um por vez).
     clique_direito(ui, principal, meio(ui, bolha(ui, &c, DO_BRUNO)));
     assert_eq!(menus(ui, &c), "m--");
-    assert_eq!(itens(ui, &c), ["emojis", "Responder", "Encaminhar"]);
+    assert_eq!(itens(ui, &c), ["emojis", "Responder", "Encaminhar", "Copiar"]);
     assert!(lugar(ui, c.popAcoesMensagem.id).height < com_ocultar);
 
     // O clique fora fecha.
@@ -592,7 +598,10 @@ fn o_botao_de_acoes_aparece_com_o_mouse_e_abre_e_fecha_o_menu() {
     assert_eq!(botoes(ui, &c), "-a--");
     clicar(ui, principal, no_botao);
     assert_eq!(menus(ui, &c), "m--", "o botão abre o menu");
-    assert_eq!(itens(ui, &c), ["emojis", "Responder", "Encaminhar", "Ocultar"]);
+    assert_eq!(
+        itens(ui, &c),
+        ["emojis", "Responder", "Encaminhar", "Copiar", "Ocultar"]
+    );
     // Com o menu aberto, o botão fica, mesmo com o mouse em outra linha.
     passar(ui, principal, meio(ui, bolha(ui, &c, CHAMADA)));
     assert_eq!(botoes(ui, &c), "-a--");
@@ -636,7 +645,7 @@ fn shift_f10_no_texto_da_mensagem_abre_o_menu_e_o_esc_devolve_o_foco() {
     assert_eq!(menus(ui, &c), "---", "o F10 sozinho não abre");
     tecla_com(ui, principal, Key::F(10), shift());
     assert_eq!(menus(ui, &c), "m--", "o Shift+F10 abre");
-    assert_eq!(itens(ui, &c), ["emojis", "Responder", "Encaminhar"]);
+    assert_eq!(itens(ui, &c), ["emojis", "Responder", "Encaminhar", "Copiar"]);
     tecla(ui, principal, Key::Escape);
     assert_eq!(menus(ui, &c), "---", "o Esc fecha");
     assert_eq!(ui.focused(principal), Some(texto), "o foco volta ao texto");
@@ -646,7 +655,10 @@ fn shift_f10_no_texto_da_mensagem_abre_o_menu_e_o_esc_devolve_o_foco() {
     ui.set_focus(minha);
     tecla_com(ui, principal, Key::F(10), shift());
     assert_eq!(menus(ui, &c), "m--");
-    assert_eq!(itens(ui, &c), ["emojis", "Responder", "Encaminhar", "Ocultar"]);
+    assert_eq!(
+        itens(ui, &c),
+        ["emojis", "Responder", "Encaminhar", "Copiar", "Ocultar"]
+    );
 }
 
 #[test]

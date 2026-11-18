@@ -3,7 +3,8 @@
 //!
 //! - **Clique direito** na bolha: o menu completo, junto do botão de ações (W `abrirViaContextMenu`):
 //!   os emojis rápidos e o "Mais emojis", "Responder", "Encaminhar" (7.9; menos na votação, como o
-//!   Kotlin) e, na minha, "Ocultar";
+//!   Kotlin), "Copiar" (7.10; na mensagem com texto ou imagem, como o Kotlin: o que vai depende de
+//!   onde foi o clique, [`super::copiar`]) e, na minha, "Ocultar";
 //! - **Ctrl + clique direito**: só a barra das reações, centrada no ponto, acima dele (embaixo, se
 //!   não couber; W `abrirReacoesRapidas`);
 //! - o **botão de ações** (a seta) aparece com o mouse sobre a mensagem: à direita da bolha das
@@ -15,9 +16,10 @@
 //!   um clique fora, e as teclas de rolar vão ao menu aberto;
 //! - sem menu (nem botão) na chamada, na oculta e na que ainda não tem o id do servidor
 //!   ([`abre_o_menu`]); o menu do sistema fica só no campo de texto (o `pmnCampo`);
-//! - "Responder no privado" (7.22), "Copiar" (7.10) e "Pedir confirmação de leitura" (7.26) ficam
-//!   fora até a linha deles. Com o texto da bolha selecionado, o clique direito é do próprio texto
-//!   (o "Copiar" do `Markdown`), até o "Copiar" do menu chegar.
+//! - "Responder no privado" (7.22) e "Pedir confirmação de leitura" (7.26) ficam fora até a linha
+//!   deles. Com o texto da bolha selecionado, o clique direito é do próprio texto (o "Copiar" do
+//!   `Markdown`, que copia a seleção); pelo botão de ações e pelo Shift+F10, o "Copiar" do menu
+//!   copia a seleção.
 //!
 //! Os menus são `Popover` do form (`popAcoesMensagem`, `popReacoesRapidas` e `popMaisEmojis`, com o
 //! `EmojiPicker` que o app já usa: o contorno da IR-13; o seletor como o do web é a 7.28). A lista do
@@ -39,6 +41,7 @@ use time::OffsetDateTime;
 
 use crate::componentes::dialogos::{self, Confirmacao};
 use crate::generated::{Button, FrmChat, FrmChatComponents, Label};
+use crate::telas::chat::copiar::{self, AlvoDaCopia, CopiaDoMenu};
 use crate::telas::chat::{encaminhar, ligacao, reacoes};
 
 /// A distância mínima do menu até a borda da janela (W `MARGEM`).
@@ -98,18 +101,20 @@ pub struct ItensDoMenu {
     pub ocultar: bool,
     /// Menos na votação ([`encaminha`]).
     pub encaminhar: bool,
+    /// Na mensagem com texto ou imagem ([`copiar::copia`]); sem permissão, como no web.
+    pub copiar: bool,
 }
 
 impl ItensDoMenu {
     /// O menu tem o que mostrar.
     pub fn algum(self) -> bool {
-        self.reagir || self.responder || self.encaminhar || self.ocultar
+        self.reagir || self.responder || self.encaminhar || self.copiar || self.ocultar
     }
 
     /// Os divisores à mostra: o de baixo dos emojis (com algum item embaixo deles) e o de cima do
     /// "Ocultar" (W `border-t`), menos quando ele é o único item.
     pub fn divisores(self) -> (bool, bool) {
-        let itens = self.responder || self.encaminhar;
+        let itens = self.responder || self.encaminhar || self.copiar;
         (
             self.reagir && (itens || self.ocultar),
             self.ocultar && (self.reagir || itens),
@@ -130,7 +135,8 @@ pub fn abre_o_menu(mensagem: &Mensagem) -> bool {
 
 /// Os itens do menu de `mensagem` para a conta `eu` (W `MensagemAcoes.vue`): `None` é sem menu, e
 /// sem o botão de ações. O "Ocultar" só na minha, com a permissão (W `isOwn && podeExcluir &&
-/// auth.pode(Ocultar)`); o "Encaminhar", com a permissão e fora da votação.
+/// auth.pode(Ocultar)`); o "Encaminhar", com a permissão e fora da votação; o "Copiar", com texto
+/// ou imagem.
 pub fn itens_do_menu(mensagem: &Mensagem, eu: i64, permissoes: PermissoesDasAcoes) -> Option<ItensDoMenu> {
     if !abre_o_menu(mensagem) {
         return None;
@@ -140,6 +146,7 @@ pub fn itens_do_menu(mensagem: &Mensagem, eu: i64, permissoes: PermissoesDasAcoe
         responder: permissoes.responder,
         ocultar: mensagem.remetente_id == eu && permissoes.ocultar,
         encaminhar: permissoes.encaminhar && encaminha(mensagem),
+        copiar: copiar::copia(mensagem),
     };
     itens.algum().then_some(itens)
 }
@@ -242,6 +249,8 @@ struct MenuDaMensagem {
     botao_agendado: bool,
     /// As reações da lista do "+N" aberta (7.3): o `on_bind` dela lê daqui.
     extras: Vec<Reacao>,
+    /// Onde foi o clique que abriu o menu e o texto que estava selecionado (o "Copiar", 7.10).
+    copia: CopiaDoMenu,
 }
 
 /// A ação escolhida no menu (ou na barra, ou na lista "Mais emojis").
@@ -251,6 +260,7 @@ pub enum AcaoDoMenu {
     Responder,
     Ocultar,
     Encaminhar,
+    Copiar,
 }
 
 /// O form do chat acaba de ser criado: os botões dos menus da mensagem, a lista de emojis e o
@@ -290,6 +300,9 @@ pub(crate) fn ligar(ui: &mut Ui, c: &FrmChatComponents) {
     });
     ui.on(c.btnEncaminharMensagem.id, "on_click", move |ui, _, _| {
         escolher(ui, form, AcaoDoMenu::Encaminhar);
+    });
+    ui.on(c.btnCopiarMensagem.id, "on_click", move |ui, _, _| {
+        escolher(ui, form, AcaoDoMenu::Copiar);
     });
     for menu in menus(c) {
         ui.on(menu, "on_close", move |ui, _, _| fechou(ui, form));
@@ -420,12 +433,14 @@ fn preparar_o_menu(ui: &mut Ui, c: &FrmChatComponents, alvo: &AlvoDoMenu) {
         responder,
         ocultar,
         encaminhar,
+        copiar,
     } = alvo.itens;
     let (embaixo_dos_emojis, acima_do_ocultar) = alvo.itens.divisores();
     c.lytEmojisDoMenu.set_visible(ui, reagir);
     c.pnlDivisorEmojisDoMenu.set_visible(ui, embaixo_dos_emojis);
     c.btnResponderMensagem.set_visible(ui, responder);
     c.btnEncaminharMensagem.set_visible(ui, encaminhar);
+    c.btnCopiarMensagem.set_visible(ui, copiar);
     c.pnlDivisorOcultar.set_visible(ui, acima_do_ocultar);
     c.btnOcultarMensagem.set_visible(ui, ocultar);
     let pecas = [
@@ -433,6 +448,7 @@ fn preparar_o_menu(ui: &mut Ui, c: &FrmChatComponents, alvo: &AlvoDoMenu) {
         c.pnlDivisorEmojisDoMenu.id,
         c.btnResponderMensagem.id,
         c.btnEncaminharMensagem.id,
+        c.btnCopiarMensagem.id,
         c.pnlDivisorOcultar.id,
         c.btnOcultarMensagem.id,
     ];
@@ -482,9 +498,10 @@ fn emojis_da_barra(c: &FrmChatComponents) -> [Button; 7] {
     ]
 }
 
-/// Abre o menu completo da linha `indice`, junto de `botao` (o botão de ações dela, na janela).
-/// Fecha antes o que estiver aberto (um menu por vez).
-fn abrir_o_menu_junto_de(ui: &mut Ui, c: &FrmChatComponents, mut alvo: AlvoDoMenu, botao: RectF) {
+/// Abre o menu completo da linha `indice`, junto de `botao` (o botão de ações dela, na janela), com
+/// o que o "Copiar" dele leva em conta (`copia`). Fecha antes o que estiver aberto (um menu por
+/// vez).
+fn abrir_o_menu_junto_de(ui: &mut Ui, c: &FrmChatComponents, mut alvo: AlvoDoMenu, botao: RectF, copia: CopiaDoMenu) {
     fechar_os_menus(ui, c);
     alvo.foco = ui.focused(ui.root_of(c.form.id));
     alvo.apoio = botao;
@@ -502,12 +519,14 @@ fn abrir_o_menu_junto_de(ui: &mut Ui, c: &FrmChatComponents, mut alvo: AlvoDoMen
     let estado = ui.extension::<MenuDaMensagem>();
     estado.aberto = Some(alvo);
     estado.fechou = None;
+    estado.copia = copia;
     agendar_o_botao(ui, c.form.id);
 }
 
 /// Abre o menu completo da linha `indice` do chat `form`, junto do botão de ações dela (o clique
-/// direito e o teclado). Depois do handler: o form fica livre.
-pub(crate) fn abrir_o_menu(ui: &mut Ui, form: ComponentId, indice: usize) {
+/// direito, com o `alvo` dele, e o teclado). Depois do handler: o form fica livre. O texto
+/// selecionado na linha vai junto (o "Copiar" copia só ele).
+pub(crate) fn abrir_o_menu(ui: &mut Ui, form: ComponentId, indice: usize, alvo_da_copia: AlvoDaCopia) {
     ui.poster().post(move |ui| {
         let (Some(c), Some(alvo)) = (
             FrmChat::components_of(ui, form),
@@ -516,8 +535,12 @@ pub(crate) fn abrir_o_menu(ui: &mut Ui, form: ComponentId, indice: usize) {
         ) else {
             return;
         };
+        let copia = CopiaDoMenu {
+            alvo: alvo_da_copia,
+            selecao: copiar::selecao_na_linha(ui, &c, indice),
+        };
         if let Some(botao) = lugar_do_botao(ui, &c, indice, &alvo) {
-            abrir_o_menu_junto_de(ui, &c, alvo, botao);
+            abrir_o_menu_junto_de(ui, &c, alvo, botao, copia);
         }
     });
 }
@@ -547,6 +570,7 @@ pub(crate) fn abrir_a_barra(ui: &mut Ui, form: ComponentId, indice: usize, ponto
         let estado = ui.extension::<MenuDaMensagem>();
         estado.aberto = Some(alvo);
         estado.fechou = None;
+        estado.copia = CopiaDoMenu::default();
     });
 }
 
@@ -578,10 +602,16 @@ pub(crate) fn clicou_no_botao(ui: &mut Ui, frm: &FrmChat, botao: ComponentId) {
     let Some(lugar) = ui.absolute_rect(botao) else {
         return;
     };
+    // O clique fora do texto e das imagens: o "Copiar" leva a seleção, a primeira imagem ou os
+    // textos.
+    let copia = CopiaDoMenu {
+        alvo: AlvoDaCopia::Nada,
+        selecao: VirtualList::index_of(ui, c.lstMensagens.id, botao).and_then(|i| copiar::selecao_na_linha(ui, &c, i)),
+    };
     let form = frm.form.id;
     ui.poster().post(move |ui| {
         if let Some(c) = FrmChat::components_of(ui, form) {
-            abrir_o_menu_junto_de(ui, &c, alvo, lugar);
+            abrir_o_menu_junto_de(ui, &c, alvo, lugar, copia);
         }
     });
 }
@@ -608,8 +638,7 @@ pub(crate) fn soltou_o_botao(ui: &mut Ui, frm: &FrmChat, peca: ComponentId, even
     let Some(indice) = VirtualList::index_of(ui, c.lstMensagens.id, peca) else {
         return;
     };
-    // Com o texto selecionado, o menu é o do texto (o "Copiar" do `Markdown`; o "Copiar" do menu é
-    // a 7.10).
+    // Com o texto selecionado, o menu é o do texto (o "Copiar" do `Markdown`, da seleção).
     if ui
         .get::<aylis::prelude::Markdown>(peca)
         .is_some_and(|texto| !texto.selected_text().is_empty())
@@ -630,25 +659,28 @@ pub(crate) fn soltou_o_botao(ui: &mut Ui, frm: &FrmChat, peca: ComponentId, even
     if evento.modifiers.ctrl {
         abrir_a_barra(ui, form, indice, ponto);
     } else {
-        abrir_o_menu(ui, form, indice);
+        let alvo = copiar::alvo_da_peca(ui, &c, indice, peca);
+        abrir_o_menu(ui, form, indice, alvo);
     }
 }
 
 /// A tecla em `peca` (o texto ou a imagem de uma linha): o Shift+F10 abre o menu da mensagem
-/// dela (a tecla de menu não chega: IR-36). Devolve se tratou.
+/// dela (a tecla de menu não chega: IR-36), com o "Copiar" do texto ou da imagem do foco. Devolve
+/// se tratou.
 pub(crate) fn tecla_do_menu(ui: &mut Ui, form: ComponentId, peca: ComponentId, tecla: &KeyEvent) -> bool {
     let menu = tecla.key == Key::F(10) && tecla.modifiers.shift && !tecla.modifiers.ctrl && !tecla.modifiers.alt;
     if !menu {
         return false;
     }
-    let Some(lista) = FrmChat::components_of(ui, form).map(|c| c.lstMensagens.id) else {
+    let Some(c) = FrmChat::components_of(ui, form) else {
         return false;
     };
-    let Some(indice) = VirtualList::index_of(ui, lista, peca) else {
+    let Some(indice) = VirtualList::index_of(ui, c.lstMensagens.id, peca) else {
         return false;
     };
     ui.reply("handled", true);
-    abrir_o_menu(ui, form, indice);
+    let alvo = copiar::alvo_da_peca(ui, &c, indice, peca);
+    abrir_o_menu(ui, form, indice, alvo);
     true
 }
 
@@ -892,6 +924,7 @@ fn abrir_a_lista_das_reacoes(
     let estado = ui.extension::<MenuDaMensagem>();
     estado.aberto = Some(alvo);
     estado.fechou = None;
+    estado.copia = CopiaDoMenu::default();
 }
 
 /// Preenche a linha `indice` da lista do "+N" (o `on_bind` dela, ligado em [`ligar`]): o emoji, a
@@ -938,7 +971,9 @@ pub(crate) fn escolher(ui: &mut Ui, form: ComponentId, acao: AcaoDoMenu) {
     let Some(c) = FrmChat::components_of(ui, form) else {
         return;
     };
-    let alvo = ui.extension::<MenuDaMensagem>().aberto.take();
+    let estado = ui.extension::<MenuDaMensagem>();
+    let alvo = estado.aberto.take();
+    let copia = std::mem::take(&mut estado.copia);
     fechar_os_menus(ui, &c);
     let Some(alvo) = alvo.filter(|a| a.form == c.form.id) else {
         return;
@@ -980,6 +1015,23 @@ pub(crate) fn escolher(ui: &mut Ui, form: ComponentId, acao: AcaoDoMenu) {
             };
             if let Err(erro) = encaminhar::abrir(ui, form, &nucleo, &mensagem, alvo.foco) {
                 tracing::warn!("a janela de encaminhar não abriu: {erro}");
+            }
+        }
+        // O que vai depende de onde foi o clique ([`copiar::o_que_copiar`]); o foco volta para
+        // onde estava antes do menu (no texto, a seleção some com o foco que o menu tirou).
+        AcaoDoMenu::Copiar => {
+            let o_que = ui
+                .form_instance::<FrmChat>(form)
+                .and_then(|frm| frm.data.mensagens.iter().find(|m| m.id == id))
+                .and_then(|mensagem| copiar::o_que_copiar(mensagem, &copia));
+            if let Some(o_que) = o_que {
+                copiar::copiar(ui, o_que);
+            }
+            if let Some(foco) = alvo
+                .foco
+                .filter(|&f| ui.contains(f) && ui.control(f).is_some_and(|cb| cb.visible()))
+            {
+                ui.set_focus(foco);
             }
         }
     }
@@ -1066,7 +1118,7 @@ mod testes {
     }
 
     #[test]
-    fn a_minha_tem_reacoes_responder_encaminhar_e_ocultar() {
+    fn a_minha_tem_reacoes_responder_encaminhar_copiar_e_ocultar() {
         let itens = itens_do_menu(&texto(10, EU), EU, todas());
         assert_eq!(
             itens,
@@ -1075,8 +1127,38 @@ mod testes {
                 responder: true,
                 ocultar: true,
                 encaminhar: true,
+                copiar: true,
             })
         );
+    }
+
+    #[test]
+    fn o_copiar_fica_na_mensagem_com_texto_ou_imagem_sem_permissao() {
+        let mut arquivo = texto(10, BRUNO);
+        arquivo.conteudos[0].tipo = TipoConteudo::Arquivo;
+        arquivo.conteudos[0].conteudo = "a".repeat(64);
+        assert!(
+            !itens_do_menu(&arquivo, EU, todas()).expect("o menu").copiar,
+            "o arquivo"
+        );
+        let mut imagem = arquivo.clone();
+        imagem.conteudos[0].tipo = TipoConteudo::Imagem;
+        assert!(itens_do_menu(&imagem, EU, todas()).expect("o menu").copiar, "a imagem");
+        // O "Copiar" não tem permissão (como no web): sozinho, ainda segura o menu.
+        let nada = PermissoesDasAcoes {
+            reagir: false,
+            responder: false,
+            ocultar: false,
+            encaminhar: false,
+        };
+        assert_eq!(
+            itens_do_menu(&texto(10, BRUNO), EU, nada),
+            Some(ItensDoMenu {
+                copiar: true,
+                ..ItensDoMenu::default()
+            })
+        );
+        assert_eq!(itens_do_menu(&arquivo, EU, nada), None);
     }
 
     #[test]
@@ -1162,13 +1244,17 @@ mod testes {
         };
         assert!(!itens_do_menu(&texto(10, EU), EU, sem_ocultar).expect("o menu").ocultar);
 
+        // Sem nenhuma, na mensagem sem texto nem imagem (sem o "Copiar"), não há menu.
+        let mut arquivo = texto(10, EU);
+        arquivo.conteudos[0].tipo = TipoConteudo::Arquivo;
+        arquivo.conteudos[0].conteudo = "a".repeat(64);
         let nada = PermissoesDasAcoes {
             reagir: false,
             responder: false,
             ocultar: false,
             encaminhar: false,
         };
-        assert_eq!(itens_do_menu(&texto(10, EU), EU, nada), None);
+        assert_eq!(itens_do_menu(&arquivo, EU, nada), None);
         // Na de outra pessoa, sem reagir, responder nem encaminhar, o "Ocultar" (que não vale) não
         // segura o menu.
         let so_ocultar = PermissoesDasAcoes {
@@ -1177,7 +1263,8 @@ mod testes {
             ocultar: true,
             encaminhar: false,
         };
-        assert_eq!(itens_do_menu(&texto(10, BRUNO), EU, so_ocultar), None);
+        arquivo.remetente_id = BRUNO;
+        assert_eq!(itens_do_menu(&arquivo, EU, so_ocultar), None);
     }
 
     #[test]
@@ -1186,7 +1273,7 @@ mod testes {
             reagir,
             responder,
             ocultar,
-            encaminhar: false,
+            ..ItensDoMenu::default()
         };
         assert_eq!(itens(true, true, true).divisores(), (true, true));
         assert_eq!(itens(true, true, false).divisores(), (true, false));
@@ -1201,13 +1288,22 @@ mod testes {
         // O "Encaminhar" conta como o "Responder": entre os emojis e o "Ocultar".
         let so_encaminhar = |reagir, ocultar| ItensDoMenu {
             reagir,
-            responder: false,
             ocultar,
             encaminhar: true,
+            ..ItensDoMenu::default()
         };
         assert_eq!(so_encaminhar(true, false).divisores(), (true, false));
         assert_eq!(so_encaminhar(false, true).divisores(), (false, true));
         assert_eq!(so_encaminhar(true, true).divisores(), (true, true));
+        // O "Copiar" também.
+        let so_copiar = |reagir, ocultar| ItensDoMenu {
+            reagir,
+            ocultar,
+            copiar: true,
+            ..ItensDoMenu::default()
+        };
+        assert_eq!(so_copiar(true, false).divisores(), (true, false));
+        assert_eq!(so_copiar(false, true).divisores(), (false, true));
     }
 
     #[test]

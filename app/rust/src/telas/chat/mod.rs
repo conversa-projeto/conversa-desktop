@@ -70,6 +70,7 @@ pub mod acoes;
 pub mod audio;
 pub mod citacao;
 pub mod colar;
+pub mod copiar;
 pub mod encaminhar;
 pub mod ligacao;
 pub mod marcas;
