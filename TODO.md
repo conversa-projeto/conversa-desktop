@@ -1255,9 +1255,9 @@
 - [ ] **Teste:** clicar numa citação antiga leva à mensagem destacada
 
 ### 7.9 Encaminhar (FC-506, ENV-08)
-- [ ] "Encaminhar mensagem" com busca (conversas + contatos sem direta); `tipo:2`; conteúdos reordenados 1..n (K `feature/chat` `Encaminhar.kt` + teste)
-- [ ] Conferir a permissão de uso antes de encaminhar (S28: encaminhar dribla no servidor)
-- [ ] **Teste:** encaminhar uma imagem chega no web como encaminhada
+- [x] "Encaminhar mensagem" com busca (conversas + contatos sem direta); `tipo:2`; conteúdos reordenados 1..n (K `feature/chat` `Encaminhar.kt` + teste) ✔ a875c2d (o "Encaminhar" no menu da mensagem, depois do "Responder", fora da votação; a janela do web em `forms/chat/encaminhar.json`, com a busca no título e na descrição; a encaminhada pela fila de envio (3.9), com a otimista, os anexos pelo identificador e a direta criada antes para o contato; o chat passa para o destino; `conversa_modelo::encaminhar`, `EnvioMensagens::encaminhar_mensagem`, `telas/chat/encaminhar.rs`, teste `app/rust/tests/encaminhar.rs`; registro `2026-11-15-55`)
+- [x] Conferir a permissão de uso antes de encaminhar (S28: encaminhar dribla no servidor) ✔ a875c2d (a `encaminhar` esconde o item e é conferida de novo na hora de mandar, com a de cada tipo encaminhado; a recusa avisa com os nomes do web, e nada vai; `conferir_o_encaminhar`)
+- [ ] **Teste:** encaminhar uma imagem chega no web como encaminhada ⚠️ 👤 com as contas de teste no servidor de desenvolvimento e o web aberto do outro lado (os testes daqui só usam o servidor falso; o pacote com a referência de tipo 2 e os conteúdos está conferido em `app/rust/tests/encaminhar.rs` e no `envio_com_anexos.rs`)
 
 ### 7.10 Copiar (FC-507, ENV-19)
 - [ ] Texto, com seleção parcial (IR-03), e imagem como PNG (IR-04); o que se copia depende de onde foi o clique (doc 03 §7.4)
