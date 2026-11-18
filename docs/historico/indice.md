@@ -182,7 +182,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-15 · [Etapa 7.5: o ocultar](2026-11-15-47-ocultar.md) — o "Ocultar" do menu da minha abre a confirmação do web (a da 1.6, de perigo, com o foco no "Cancelar"; na agendada que não saiu, "Cancelar mensagem agendada", com o "Cancelar envio" e o "Voltar") e manda o `DELETE /mensagem?id=`: com o `excluida_em`, a bolha vira "Mensagem oculta"; sem, a agendada some; só depois da resposta; a lista das conversas é relida (K); a recusa vira o aviso "Não foi possível ocultar" com o texto do servidor
 
 ## Atividades, pesquisa, perfil e configurações (etapa 8)
-_(nada ainda)_
+- 2026-11-15 · [Etapa 8.2: as Configurações](2026-11-15-52-configuracoes.md) — o `frmConfiguracoes` na seção Configurações da barra, aberto também pelo Ctrl+,: os menus com sub-abas do web (`f351190`), as abas que somem sem a permissão (2.20) e voltam ao Perfil; ligadas a aba Servidor (o `frmServidor` da 1.13) com o "Limpar cache" (4.6), a Inicialização (5.7, o `Run` do Windows pelas chaves que o `main` passa), o aviso D14 (2.17) e o texto da Privacidade (2.22); as abas sem linha feita com o lugar e o texto do web
 
 ## Extras e distribuição (etapa 9)
 _(nada ainda)_
