@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 8.3; FC-953 (a parte P1, a tela); DSK-21; FC-958 (o diagnóstico sem segredos)
 - **Branch:** `lote/2026-11-15-r6-b` (da `iron`, `4995569`; rodada 6, lote B)
-- **Commits:** _(preencher)_
+- **Commits:** `df2b937` (quase todo o código entrou no *wip* `534ac27`, quando a sessão terminou em 2026-11-17)
 
 ## Contexto
 O registro do app (o crate `conversa-registro`, a 1.4) grava desde a Etapa 1, com a redação do `Sigilo`, os arquivos por dia na pasta do app e a limpeza dos de mais de 7 dias. A tela para ver e mandar o registro ficou para a Etapa 8 (a parte P1 do FC-953).

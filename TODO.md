@@ -1397,9 +1397,9 @@
 - [x] **Teste:** teste sem janela abrindo cada aba; as com permissão somem sem ela ✔ b762de6 (`app/rust/tests/configuracoes.rs`: os 13 casos de menu e sub-aba pelo Ctrl+,, as permissões, a Inicialização com as chaves falsas e a aba Servidor; mais os 3 das regras no `telas::configuracoes`)
 
 ### 8.3 Tela "Registro do app" (FC-953, a parte P1)
-- [ ] Aba "Registro do app": últimas entradas, só avisos e erros, "Abrir pasta", "Copiar diagnóstico", apagar (K `feature/config` `RegistroTela.kt`)
-- [ ] "Copiar diagnóstico" passa pelo `Sigilo` (1.4): nada de token, senha nem conteúdo
-- [ ] **Teste:** teste sem janela da tela; o diagnóstico copiado de uma sessão com login e mensagens não tem token, senha nem conteúdo
+- [x] Aba "Registro do app": últimas entradas, só avisos e erros, "Abrir pasta", "Copiar diagnóstico", apagar (K `feature/config` `RegistroTela.kt`) ✔ df2b937 (o `frmRegistroDoApp` na aba Registro do app das Configurações: as últimas entradas, a mais nova em cima, com a faixa do nível e a pilha do erro; "Desde" com o dia e o tamanho; "Só avisos e erros"; "Atualizar"; "Abrir pasta" pelo `LinkService` do Aylis; "Copiar diagnóstico" pelo `ClipboardService`; "Apagar o registro" com a confirmação perigosa; a leitura e o apagar fora da thread da tela)
+- [x] "Copiar diagnóstico" passa pelo `Sigilo` (1.4): nada de token, senha nem conteúdo ✔ df2b937 (o app, o sistema sem o nome do computador, o servidor, o período e as últimas 300 entradas, da mais antiga à mais nova; cada entrada passa pelo `Sigilo` ao ser lida, e o texto inteiro de novo no fim)
+- [x] **Teste:** teste sem janela da tela; o diagnóstico copiado de uma sessão com login e mensagens não tem token, senha nem conteúdo ✔ df2b937 (`app/rust/tests/registro_do_app.rs`, com o Explorer e a área de transferência falsos; `app/rust/tests/diagnostico_sem_segredos.rs`, num binário só dele, com o registro como assinante do processo, o login, as mensagens de uma conversa e linhas cruas plantadas; mais os 4 das regras)
 
 ### 8.4 Atividades (FC-800, ATV-01, ATV-02, ATV-04, ATV-05)
 - [ ] `AtividadesRepositorio` (K `core/data` `atividades/AtividadesRepositorio.kt` + teste; K `core/model` `Atividades.kt`; W `stores/atividades.ts`): `GET /atividades?antes=&limite=30`; `GET /atividades/novas`; `POST /atividade/concluir`, `POST /atividades/reacoes-vistas`; tipo 5 (pedido de confirmação); WS 61
