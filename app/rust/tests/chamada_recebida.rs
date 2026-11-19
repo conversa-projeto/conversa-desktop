@@ -16,7 +16,10 @@
 //! - no silêncio com a escolha de só piscar, a janela abre e pisca, sem o toque e sem o toast;
 //! - o 52 (a chamada acabou) fecha tudo, sem REST;
 //! - a pendente da sincronização (6.11, FC-710) chega sozinha ao gerenciador: a de 5 s abre a
-//!   janela e toca sem o 51; a de 40 s fica perdida, sem tocar e sem recusar.
+//!   janela e toca sem o 51; a de 40 s fica perdida, sem tocar e sem recusar;
+//! - a junção da rodada 6: o "Sair da conta" com a recebida tocando e as Chamadas e as
+//!   Configurações abertas fecha tudo sem `recusar`, e o histórico aberto lê de novo depois de
+//!   cada chamada que acaba (não depois da que acaba com a sessão).
 //!
 //! As regras de tempo (os 45 s, a pessoa longe, a idade das pendentes) estão no
 //! `conversa-chamada`, com o relógio controlado (`tests/longe.rs`, `tests/gerenciador.rs`,
@@ -65,6 +68,8 @@ const HWND: isize = 0x5A5A;
 const TOAST: u32 = 3;
 const RECEBIDA_DO_BRUNO: &str = r#"{"tipo":51,"chamada_id":20,"usuario_id":8}"#;
 const ACABOU: &str = r#"{"tipo":52,"chamada_id":20,"usuario_id":8}"#;
+/// O `GET /chamadas` do histórico (6.16).
+const HISTORICO: &str = "/api/chamadas";
 
 fn travar<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
@@ -190,6 +195,8 @@ fn servidor(rt: &tokio::runtime::Runtime) -> (ServidorHttpFalso, Arc<Mutex<Strin
                 Some(RespostaFalsa::json(200, &fixtures::ler("chamada-acao.json")))
             }
             ("GET", "/api/cadastro") => Some(RespostaFalsa::json(200, r#"{"aberto":true}"#)),
+            // O histórico das Chamadas (6.16), vazio: os testes da junção contam as leituras.
+            ("GET", HISTORICO) => Some(RespostaFalsa::json(200, "[]")),
             _ => sincronizacao_vazia(r),
         }
     });
@@ -604,6 +611,113 @@ fn o_52_fecha_a_janela_o_toast_o_toque_e_o_piscar_sem_rest() {
     cena.tudo_fechou(form);
     assert!(cena.recusas().is_empty());
     assert!(cena.http.recebidas_em("POST", "/api/chamada/entrar").is_empty());
+}
+
+// --- A junção da rodada 6 (a recebida do A com as Chamadas e as Configurações do B) ---
+
+impl Cena {
+    /// As leituras do histórico que chegaram ao servidor.
+    fn leituras_do_historico(&self) -> usize {
+        self.http.recebidas_em("GET", HISTORICO).len()
+    }
+
+    /// Espera o histórico ter sido lido `quantas` vezes.
+    fn esperar_as_leituras(&mut self, quantas: usize) {
+        let inicio = Instant::now();
+        while self.leituras_do_historico() < quantas {
+            let ui = self.ui();
+            ui.process_posted();
+            ui.process_events();
+            ui.update_layout();
+            assert!(
+                inicio.elapsed() < PRAZO,
+                "não chegaram {quantas} leituras do histórico em 10 s"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
+/// O fim da sessão (2.4) com a recebida tocando (6.7) e as Chamadas e as Configurações abertas
+/// (6.16, 8.2): o "Sair da conta" do pé das Configurações para o toque, fecha a janela da
+/// recebida, o toast e o piscar, sem `recusar` (a chamada acaba aqui, sem avisar o servidor);
+/// as duas seções saem com a conta, o login aparece, e o histórico não lê mais nada (a chamada
+/// que acabou com a sessão não o faz ler). A janela de encaminhar aberta é do
+/// `encaminhar.rs` (`com_a_janela_aberta_o_ctrl_virgula_nao_passa_e_o_sair_da_conta_a_fecha_sem_mandar`).
+#[test]
+fn o_sair_da_conta_com_a_recebida_tocando_e_as_secoes_abertas_fecha_tudo_sem_recusar() {
+    use conversa::telas::chamadas::ESPERA_DEPOIS_DA_CHAMADA;
+    use conversa::telas::chamadas::ligacao as historico;
+    use conversa::telas::configuracoes::ligacao as configuracoes;
+    use conversa::telas::principal::Secao;
+    use conversa::telas::principal::ligacao::{mostrar_secao, no_login};
+
+    let mut cena = Cena::montar();
+    mostrar_secao(cena.ui(), Secao::Chamadas);
+    cena.esperar_as_leituras(1);
+    sossegar(cena.ui());
+    let antes = cena.leituras_do_historico();
+    mostrar_secao(cena.ui(), Secao::Configuracoes);
+    esperar(cena.ui(), "as Configurações", |ui| {
+        configuracoes::aberto(ui).is_some()
+    });
+    let form = cena.tocando();
+    assert_eq!(cena.laco.tocando(), Some(SomEmLaco::Toque));
+    assert_eq!(cena.toasts.da_chamada().len(), 1);
+
+    let p = FrmPrincipal::components(cena.ui()).expect("principal");
+    assert!(p.btnSairDaConta.visible(cena.ui()), "o Sair da conta à mostra");
+    cena.ui().fire(p.btnSairDaConta.id, "on_click", &EventArgs::None);
+    cena.tudo_fechou(form);
+    esperar(cena.ui(), "o login", no_login);
+    assert!(cena.nucleo.sessao().atual().is_none());
+    assert!(configuracoes::aberto(cena.ui()).is_none(), "as Configurações saem");
+    assert!(historico::aberto(cena.ui()).is_none(), "o histórico sai");
+    assert_eq!(cena.gerenciador.atual().fase, FaseChamada::Inativo);
+
+    // Depois da espera do histórico, nada foi ao servidor: nem o recusar, nem uma leitura.
+    let fim = Instant::now();
+    while fim.elapsed() < ESPERA_DEPOIS_DA_CHAMADA + QUIETO {
+        sossegar(cena.ui());
+    }
+    assert!(cena.recusas().is_empty(), "o fim da sessão não recusa");
+    assert_eq!(
+        cena.leituras_do_historico(),
+        antes,
+        "o histórico não lê depois da conta"
+    );
+    assert!(cena.http.recebidas_em("POST", "/api/chamada/entrar").is_empty());
+}
+
+/// A chamada que acaba (o 52, 6.7) com o histórico aberto (6.16): ele lê de novo depois da
+/// espera, como o Kotlin (`HistoricoChamadas.kt`, o `delay(1500)` no `INATIVO`); o começo da
+/// chamada não lê, e uma leitura só por fim.
+#[test]
+fn a_chamada_que_acaba_faz_o_historico_aberto_ler_de_novo_depois_da_espera() {
+    use conversa::telas::chamadas::ESPERA_DEPOIS_DA_CHAMADA;
+    use conversa::telas::principal::Secao;
+    use conversa::telas::principal::ligacao::mostrar_secao;
+
+    let mut cena = Cena::montar();
+    mostrar_secao(cena.ui(), Secao::Chamadas);
+    cena.esperar_as_leituras(1);
+    sossegar(cena.ui());
+    let antes = cena.leituras_do_historico();
+    let form = cena.tocando();
+    sossegar(cena.ui());
+    assert_eq!(cena.leituras_do_historico(), antes, "o começo da chamada não lê");
+
+    let fim = Instant::now();
+    cena.conexao.enviar(ACABOU);
+    cena.tudo_fechou(form);
+    cena.esperar_as_leituras(antes + 1);
+    assert!(
+        fim.elapsed() >= ESPERA_DEPOIS_DA_CHAMADA,
+        "depois da espera: {:?}",
+        fim.elapsed()
+    );
+    sossegar(cena.ui());
+    assert_eq!(cena.leituras_do_historico(), antes + 1, "uma leitura só por fim");
 }
 
 // --- As pendentes (6.11) ---

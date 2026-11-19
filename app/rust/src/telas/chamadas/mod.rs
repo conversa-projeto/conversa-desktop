@@ -6,8 +6,9 @@
 //! `conversa_modelo::historico_chamadas`.
 //!
 //! A lista vem do `GET /chamadas` (o `HistoricoChamadasRepositorio`) a cada vez que a seção
-//! aparece (o web monta o histórico de novo a cada abertura) e a cada troca do período. "Perdidas"
-//! e a busca filtram na tela o que veio, como o web e o Kotlin.
+//! aparece (o web monta o histórico de novo a cada abertura), a cada troca do período e, como no
+//! Kotlin, 1,5 s depois de cada chamada que acaba ([`HistoricoViewModel::seguir_as_chamadas`]).
+//! "Perdidas" e a busca filtram na tela o que veio, como o web e o Kotlin.
 //!
 //! O "Ligar novamente" fica à mostra para quem pode ligar daquele tipo (o `auth.pode` do web) e
 //! **desligado** até a 6.6, que faz a chamada. O "Ver chat da chamada" é da 6.29.
@@ -16,7 +17,9 @@ pub mod ligacao;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
+use conversa_chamada::{EstadoChamada, FaseChamada};
 use conversa_dados::{Estado, HistoricoChamadasRepositorio, Nucleo};
 use conversa_modelo::chamada::{ChamadaHistorico, TipoChamada};
 use conversa_modelo::chat::{RotuloDia, formatar_duracao, hora_no_fuso};
@@ -65,7 +68,21 @@ pub enum LinhaDoHistorico {
     Chamada(ChamadaNaLinha),
 }
 
+/// A espera entre o fim de uma chamada e a nova leitura do histórico (K `HistoricoChamadas.kt`, o
+/// `delay(1500)`): o servidor grava a duração e a situação da que acabou logo depois do fim.
+pub const ESPERA_DEPOIS_DA_CHAMADA: Duration = Duration::from_millis(1_500);
+
+/// O seguimento das chamadas do [`HistoricoViewModel::seguir_as_chamadas`]: para quando cai.
+pub struct Seguindo(tokio::task::AbortHandle);
+
+impl Drop for Seguindo {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
 /// O ViewModel do histórico: um por seção aberta (cai com o form, no fim da sessão).
+#[derive(Clone)]
 pub struct HistoricoViewModel {
     nucleo: Nucleo,
     repositorio: HistoricoChamadasRepositorio,
@@ -121,6 +138,31 @@ impl HistoricoViewModel {
             e.chamadas.clear();
         });
         self.ler();
+    }
+
+    /// Lê de novo cada vez que uma chamada acaba (a fase de `chamada` volta ao `Inativo`), depois
+    /// da [`ESPERA_DEPOIS_DA_CHAMADA`], como o Kotlin (`HistoricoChamadas.kt`: o `distinctUntilChanged`
+    /// do `INATIVO`, sem o primeiro valor): a que acabou, a recusada e a que ninguém atendeu entram
+    /// na lista sem a pessoa sair da seção. A chamada que acaba com a sessão (o "Sair da conta")
+    /// não lê nada. Segue até o [`Seguindo`] cair (com a seção, no fim da sessão).
+    pub fn seguir_as_chamadas(&self, mut chamada: watch::Receiver<EstadoChamada>) -> Seguindo {
+        let vm = self.clone();
+        let tarefa = self.nucleo.rt().spawn(async move {
+            let mut inativa = chamada.borrow_and_update().fase == FaseChamada::Inativo;
+            while chamada.changed().await.is_ok() {
+                let agora = chamada.borrow_and_update().fase == FaseChamada::Inativo;
+                let acabou = agora && !inativa;
+                inativa = agora;
+                if acabou {
+                    tokio::time::sleep(ESPERA_DEPOIS_DA_CHAMADA).await;
+                    if vm.nucleo.sessao().atual().is_some() {
+                        tracing::debug!("uma chamada acabou: o histórico lê de novo");
+                        vm.carregar();
+                    }
+                }
+            }
+        });
+        Seguindo(tarefa.abort_handle())
     }
 
     fn ler(&self) {

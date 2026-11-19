@@ -16,7 +16,7 @@ use conversa_modelo::permissoes::PermissoesDeUso;
 use time::OffsetDateTime;
 
 use super::{
-    CargaDoHistorico, EstadoDoHistorico, HistoricoViewModel, LinhaDoHistorico, cor_da_seta, icone_da_seta,
+    CargaDoHistorico, EstadoDoHistorico, HistoricoViewModel, LinhaDoHistorico, Seguindo, cor_da_seta, icone_da_seta,
     linhas_do_historico, pode_ligar, tamanhos_das_linhas, texto_da_hora, texto_do_detalhe, texto_do_dia, texto_do_nome,
     texto_do_vazio,
 };
@@ -33,6 +33,9 @@ const AVATAR: &str = "avtHistorico";
 pub(crate) struct Tela {
     pub(crate) vm: HistoricoViewModel,
     _ponte: Ponte,
+    /// O fim de cada chamada lê de novo (a 6.16 com a 6.11). Sem o gerenciador (os testes de tela
+    /// sem ele), `None`.
+    _chamadas: Option<Seguindo>,
 }
 
 /// O histórico embutido na seção Chamadas, se já foi aberto nesta sessão.
@@ -93,8 +96,13 @@ fn embutir(ui: &mut Ui, nucleo: &Nucleo) -> Result<ComponentId, aylis::Error> {
         ui.with_form::<FrmChamadas>(form, move |frm, _| frm.data.permissoes = permissoes);
         VirtualList::refresh(ui, c.lstHistorico.id);
     });
+    let chamadas = crate::telas::chamada::gerenciador(ui).map(|g| vm.seguir_as_chamadas(g.estado()));
     ui.with_form::<FrmChamadas>(form, move |frm, _| {
-        frm.data.tela = Some(Tela { vm, _ponte: ponte });
+        frm.data.tela = Some(Tela {
+            vm,
+            _ponte: ponte,
+            _chamadas: chamadas,
+        });
     });
     Ok(form)
 }

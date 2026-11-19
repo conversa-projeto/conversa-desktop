@@ -357,7 +357,10 @@ mod testes {
             Err(RecusaDoEncaminhar::SemPermissao)
         );
         let so_encaminhar = PermissoesDeUso::carregadas([codigo::ENCAMINHAR.to_string()]);
-        assert_eq!(conferir_o_encaminhar(&so_encaminhar, std::slice::from_ref(&texto)), Ok(()));
+        assert_eq!(
+            conferir_o_encaminhar(&so_encaminhar, std::slice::from_ref(&texto)),
+            Ok(())
+        );
         assert_eq!(
             conferir_o_encaminhar(&so_encaminhar, &[video.clone(), texto, foto.clone(), foto]),
             Err(RecusaDoEncaminhar::Tipos(vec![codigo::IMAGEM, codigo::VIDEO]))

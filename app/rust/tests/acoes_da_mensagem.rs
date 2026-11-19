@@ -916,6 +916,58 @@ fn os_menus_da_mensagem_fecham_com_a_bandeja_o_minimizar_e_o_sair_da_conta() {
     assert!(!popover_a_mostra(ui, principal), "nenhum menu na tela do login");
 }
 
+/// A junção da rodada 6 (os menus da mensagem da 7.2 com o Ctrl+, das Configurações da 8.2): a troca
+/// de seção pelo teclado fecha o menu e a barra das reações abertos (na raiz da janela, IR-73, eles
+/// ficariam por cima das Configurações), e eles não voltam com o Chat. Com o foco no campo, o
+/// Ctrl+, também troca, sem mexer no rascunho, e a bolha continua abrindo o menu.
+#[test]
+fn o_ctrl_virgula_fecha_os_menus_da_mensagem_e_nao_mexe_no_campo() {
+    use conversa::generated::FrmPrincipal;
+    use conversa::telas::principal::Secao;
+    use conversa::telas::principal::ligacao::secao_atual;
+
+    let cenario = cenario();
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let (principal, c) = abrir_o_chat(ui, &cenario.nucleo);
+    let p = FrmPrincipal::components(ui).expect("principal");
+    let voltar_ao_chat = |ui: &mut Ui| {
+        assert!(ui.click(p.btnChat.id), "o clique no Chat");
+        sossegar(ui);
+        assert_eq!(secao_atual(ui), Secao::Chat);
+    };
+
+    // O menu completo (o clique direito) e a barra das reações (o Ctrl + clique direito).
+    for (modifiers, aberto) in [(Modifiers::default(), "m--"), (ctrl(), "-b-")] {
+        let na_minha = meio(ui, bolha(ui, &c, MINHA));
+        clicar_com(ui, principal, na_minha, PointerButton::Secondary, modifiers);
+        assert_eq!(menus(ui, &c), aberto);
+        tecla_com(ui, principal, Key::Char(','), ctrl());
+        sossegar(ui);
+        assert_eq!(secao_atual(ui), Secao::Configuracoes, "o Ctrl+, com o {aberto} aberto");
+        assert_eq!(menus(ui, &c), "---", "o {aberto} fecha");
+        assert!(!popover_a_mostra(ui, principal), "nada por cima das Configurações");
+        voltar_ao_chat(ui);
+        assert_eq!(menus(ui, &c), "---", "o {aberto} não volta com o Chat");
+        assert!(!popover_a_mostra(ui, principal));
+    }
+
+    // O foco no campo, com um rascunho.
+    c.memMensagem.set_text(ui, "rascunho");
+    ui.set_focus(c.memMensagem.id);
+    sossegar(ui);
+    tecla_com(ui, principal, Key::Char(','), ctrl());
+    sossegar(ui);
+    assert_eq!(secao_atual(ui), Secao::Configuracoes, "o Ctrl+, com o foco no campo");
+    assert_eq!(c.memMensagem.text(ui), "rascunho", "o campo fica como estava");
+    voltar_ao_chat(ui);
+    assert_eq!(c.memMensagem.text(ui), "rascunho");
+    clique_direito(ui, principal, meio(ui, bolha(ui, &c, DO_BRUNO)));
+    assert_eq!(menus(ui, &c), "m--", "a bolha continua abrindo o menu");
+    tecla(ui, principal, Key::Escape);
+    assert_eq!(menus(ui, &c), "---");
+}
+
 /// As fotos do menu de ações (o chat antes, o botão de ações, o menu na de outra pessoa e na minha,
 /// a barra do Ctrl + clique direito, a lista de emojis e o menu com a barra da gravação),
 /// desenhadas pelo renderizador da janela, fora da tela, com os servidores e o microfone falsos.

@@ -13,7 +13,8 @@
 //! - escolher um contato (o Enter na linha) cria a direta antes e manda nela;
 //! - sem a permissão de um tipo encaminhado (S28), o aviso, e nada vai; sem a `encaminhar`, o item
 //!   some;
-//! - o Esc e o × fecham sem mandar, e o foco volta para onde estava.
+//! - o Esc e o × fecham sem mandar, e o foco volta para onde estava;
+//! - com a janela aberta, o Ctrl+, não troca de seção, e o "Sair da conta" a fecha sem mandar.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -927,6 +928,56 @@ fn sem_a_permissao_o_item_some_e_sem_a_do_tipo_o_aviso_e_nada_vai() {
 /// destino, com a faixa do responder, o menu do campo e o do "+"), desenhadas pelo renderizador da
 /// janela, fora da tela. Não roda com os outros testes: `cargo test -p conversa --test encaminhar
 /// fotos -- --ignored`.
+/// A junção da rodada 6 (a janela de encaminhar da 7.9 com o Ctrl+, da 8.2 e o fim da sessão do
+/// 2.4): com a janela aberta (modal), o Ctrl+, não troca de seção, nem pela principal nem por ela;
+/// o "Sair da conta" fecha a janela sem encaminhar, junto com o chat, e nada fica por cima do login.
+#[test]
+fn com_a_janela_aberta_o_ctrl_virgula_nao_passa_e_o_sair_da_conta_a_fecha_sem_mandar() {
+    use conversa::telas::principal::Secao;
+    use conversa::telas::principal::ligacao::secao_atual;
+
+    let cenario = cenario();
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let (principal, c) = abrir_o_chat(ui, &cenario);
+    let e = encaminhar(ui, principal, &c, TEXTO);
+    let form = e.form.id;
+    assert!(ui.input_blocked(principal), "a janela é modal");
+
+    for (janela_, onde) in [(principal, "na principal"), (form, "na janela")] {
+        ui.key_down(
+            janela_,
+            KeyEvent {
+                key: Key::Char(','),
+                modifiers: Modifiers {
+                    ctrl: true,
+                    ..Modifiers::default()
+                },
+                ..KeyEvent::default()
+            },
+        );
+        sossegar(ui);
+        assert_eq!(secao_atual(ui), Secao::Chat, "{onde}: o Ctrl+, não troca de seção");
+        assert_eq!(
+            janela::aberta(ui).map(|j| j.form.id),
+            Some(form),
+            "{onde}: a janela continua"
+        );
+    }
+
+    cenario._rt.block_on(cenario.nucleo.sair_da_conta());
+    assert!(esperar(ui, |ui| chat_aberto(ui).is_none()), "o chat fecha");
+    assert!(esperar(ui, |ui| janela::aberta(ui).is_none()), "a janela fecha");
+    sossegar(ui);
+    assert!(!ui.contains(form), "a janela sai");
+    assert!(!ui.input_blocked(principal), "o login recebe o mouse e o teclado");
+    assert!(
+        ui.open_forms().iter().all(|&f| !ui.is_modal(f)),
+        "nenhum modal por cima do login"
+    );
+    assert!(cenario.servidor.enviadas().is_empty(), "nada foi");
+}
+
 #[test]
 #[ignore = "gera as fotos em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
 fn fotos_do_encaminhar() {

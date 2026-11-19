@@ -131,6 +131,14 @@ pub fn aberta(ui: &Ui) -> Option<FrmEncaminharComponents> {
     FrmEncaminhar::components_of(ui, form)
 }
 
+/// Fecha a janela aberta sem encaminhar: o chat que ela encaminharia fechou (o fim da sessão, a
+/// conversa que saiu da lista, outra conversa). Dentro de um evento, ela fecha quando ele termina.
+pub fn fechar(ui: &mut Ui) {
+    if let Some(c) = aberta(ui) {
+        ui.set_modal_result(c.form.id, ModalResult::Cancel);
+    }
+}
+
 /// Abre a janela para a `mensagem` do chat `chat`, com os destinos de agora. `foco`: o que tinha o
 /// foco antes do menu; ele volta para lá se a janela fecha sem escolher. Devolve o form aberto.
 pub fn abrir(

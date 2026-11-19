@@ -41,11 +41,18 @@ pub fn secao_do_botao(ui: &Ui, botao: ComponentId) -> Option<Secao> {
 }
 
 /// Mostra a `secao`: marca o botão dela (e só ele) e passa à página dela. Também é a troca pelo
-/// código (o clique numa notificação, Etapa 2.20).
+/// código (o clique numa notificação, Etapa 2.20) e pelo teclado (o Ctrl+, das Configurações,
+/// 8.2). Fora do Chat, os menus da mensagem abertos fecham, sem ação nem foco: na raiz da janela
+/// (IR-73), eles ficariam por cima da página nova (o clique no botão da barra já os fecha, por fora).
 pub fn mostrar_secao(ui: &mut Ui, secao: Secao) {
     let Some(c) = FrmPrincipal::components(ui) else {
         return;
     };
+    if secao != Secao::Chat
+        && let Some((chat, _)) = crate::telas::chat::ligacao::aberto(ui)
+    {
+        crate::telas::chat::acoes::fechar_tudo(ui, &chat);
+    }
     for (outra, botao) in botoes(&c) {
         botao.set_checked(ui, outra == secao);
     }
