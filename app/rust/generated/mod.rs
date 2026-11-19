@@ -79,6 +79,15 @@ pub mod toasts_toast;
 #[path = "../src/forms/chamada/recebida.rs"]
 pub mod chamada_recebida;
 
+#[path = "../src/forms/chamadas/chamadas.rs"]
+pub mod chamadas_chamadas;
+
+#[path = "../src/forms/configuracoes/configuracoes.rs"]
+pub mod configuracoes_configuracoes;
+
+#[path = "../src/forms/configuracoes/registro.rs"]
+pub mod configuracoes_registro;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -969,5 +978,72 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmChamadaRecebida.ntfChamada_action",
         aylis::prelude::instances::form_handler(FrmChamadaRecebida::ntfChamada_action),
+    );
+    ui.register_form_class("frmChamadas", FrmChamadas::bind);
+    ui.register_handler(
+        "frmChamadas.btnTodas_click",
+        aylis::prelude::instances::form_handler(FrmChamadas::btnTodas_click),
+    );
+    ui.register_handler(
+        "frmChamadas.btnPerdidas_click",
+        aylis::prelude::instances::form_handler(FrmChamadas::btnPerdidas_click),
+    );
+    ui.register_handler(
+        "frmChamadas.edtBuscaHistorico_change",
+        aylis::prelude::instances::form_handler(FrmChamadas::edtBuscaHistorico_change),
+    );
+    ui.register_handler(
+        "frmChamadas.dteDe_change",
+        aylis::prelude::instances::form_handler(FrmChamadas::dteDe_change),
+    );
+    ui.register_handler(
+        "frmChamadas.dteAte_change",
+        aylis::prelude::instances::form_handler(FrmChamadas::dteAte_change),
+    );
+    ui.register_handler(
+        "frmChamadas.lstHistorico_bind",
+        aylis::prelude::instances::form_handler(FrmChamadas::lstHistorico_bind),
+    );
+    ui.register_form_class("frmConfiguracoes", FrmConfiguracoes::bind);
+    ui.register_handler(
+        "frmConfiguracoes.btnGrupo_click",
+        aylis::prelude::instances::form_handler(FrmConfiguracoes::btnGrupo_click),
+    );
+    ui.register_handler(
+        "frmConfiguracoes.btnAba_click",
+        aylis::prelude::instances::form_handler(FrmConfiguracoes::btnAba_click),
+    );
+    ui.register_handler(
+        "frmConfiguracoes.swtIniciarComOWindows_change",
+        aylis::prelude::instances::form_handler(FrmConfiguracoes::swtIniciarComOWindows_change),
+    );
+    ui.register_handler(
+        "frmConfiguracoes.btnLimparCache_click",
+        aylis::prelude::instances::form_handler(FrmConfiguracoes::btnLimparCache_click),
+    );
+    ui.register_form_class("frmRegistroDoApp", FrmRegistroDoApp::bind);
+    ui.register_handler(
+        "frmRegistroDoApp.btnSoProblemas_click",
+        aylis::prelude::instances::form_handler(FrmRegistroDoApp::btnSoProblemas_click),
+    );
+    ui.register_handler(
+        "frmRegistroDoApp.btnApagarRegistro_click",
+        aylis::prelude::instances::form_handler(FrmRegistroDoApp::btnApagarRegistro_click),
+    );
+    ui.register_handler(
+        "frmRegistroDoApp.btnCopiarDiagnostico_click",
+        aylis::prelude::instances::form_handler(FrmRegistroDoApp::btnCopiarDiagnostico_click),
+    );
+    ui.register_handler(
+        "frmRegistroDoApp.btnAbrirPastaRegistro_click",
+        aylis::prelude::instances::form_handler(FrmRegistroDoApp::btnAbrirPastaRegistro_click),
+    );
+    ui.register_handler(
+        "frmRegistroDoApp.btnAtualizarRegistro_click",
+        aylis::prelude::instances::form_handler(FrmRegistroDoApp::btnAtualizarRegistro_click),
+    );
+    ui.register_handler(
+        "frmRegistroDoApp.lstRegistro_bind",
+        aylis::prelude::instances::form_handler(FrmRegistroDoApp::lstRegistro_bind),
     );
 }

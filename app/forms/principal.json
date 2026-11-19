@@ -272,15 +272,6 @@
                     "on_click": "btnSairDaConta_click"
                   }
                 ]
-              },
-              {
-                "class": "EmptyState",
-                "name": "estConfiguracoes",
-                "icon": "settings",
-                "title": "Em desenvolvimento",
-                "text": "",
-                "action": "",
-                "align": "client"
               }
             ]
           },
@@ -362,18 +353,7 @@
             "class": "TabItem",
             "name": "tabChamadas",
             "caption": "Chamadas",
-            "padding": 0,
-            "children": [
-              {
-                "class": "EmptyState",
-                "name": "estChamadas",
-                "icon": "settings",
-                "title": "Em desenvolvimento",
-                "text": "",
-                "action": "",
-                "align": "client"
-              }
-            ]
+            "padding": 0
           },
           {
             "class": "TabItem",

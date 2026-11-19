@@ -8,6 +8,7 @@
 
 use serde::de::{DeserializeOwned, IgnoredAny};
 
+use crate::dto::ChamadaHistoricoDto;
 use crate::dto::{
     AdicionarUsuarioChamadaRequisicao, ChamarNovamenteRequisicao, ChatChamadaDto, DadosChamadaDto,
     IniciarChamadaRequisicao, RecusarChamadaRequisicao,
@@ -430,6 +431,19 @@ impl ConversaApi {
         let corpo = IdDto { id: chamada_id };
         self.json(Rota::Autenticada, Requisicao::api(Method::POST, caminho).json(&corpo))
             .await
+    }
+
+    /// `GET /chamadas?participante=0&de=&ate=` (§9.7): o histórico, só as finalizadas (status 2,
+    /// 4, 5 e 6), da mais recente para a mais antiga. Sem filtro, as 25 últimas; com um, até 250
+    /// (sem cursor). O `de` vai com o `criado_em` em UTC (data, ou data e hora) e o `ate` é o dia
+    /// UTC inteiro; vazios, não filtram. O `participante` 0 é todos (o web e o Kotlin mandam
+    /// sempre 0).
+    pub async fn historico_chamadas(&self, de: &str, ate: &str) -> Result<Vec<ChamadaHistoricoDto>, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "chamadas")
+            .consulta("participante", 0)
+            .consulta("de", de)
+            .consulta("ate", ate);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
     }
 
     // --- Atividades (doc 01 §12) ---

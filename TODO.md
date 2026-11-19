@@ -305,7 +305,7 @@
 - [x] Derivar `<base>/api/`, `wss://host[:porta]/ws/` (barra final obrigatória: `/ws` recebe 301, que o cliente não segue) e `<base>/webrtc/` ✔ bdc211f: `api()`, `ws()` (`wss`/`ws` conforme a base) e `webrtc()`, derivados uma vez ao montar; a igualdade e o `Display` são pela base
 - [x] "Testar conexão": rota protegida sem token → 401 com `{error}` (é um Conversa); HTML (não é a API); erro de TLS (certificado não confiável, com o guia do mkcert; a validação nunca é desligada) ✔ bdc211f: `testar_servidor` (`GET usuario/permissoes`, pública para o cliente, prazo de 10 s) dá `ResultadoDoTeste`: `Conversa` só com o 401 com `error`; HTML, 200, 404, 301 e 500 = `NaoEConversa`; 502–504 = `Indisponivel`; `Certificado` com o motivo e o guia do mkcert (o certificado autoassinado de verdade no teste); `HostNaoEncontrado` pelo DNS só depois da falha; `http://` não é testado (`SemTls`): sem *fallback* para HTTP e sem confiar no certificado na primeira vez (diferente do Kotlin)
 - [x] `GET /recursos` para saber o que o servidor tem (usado pelo FC-419; S10) ✔ bdc211f: `ConversaApi::recursos` (rota autenticada) com o `RecursosDto` da 1.10; quem usa é o FC-419
-- [x] Assistente na primeira execução (K `feature/auth` `ServidorViewModel.kt`); a aba "Servidor" fica no FC-804 (Etapa 8) ✔ bdc211f: `frmServidor` (designer) + `ServidorViewModel` (`telas::servidor`): o endereço como será usado embaixo do campo, "Testar conexão" e "Salvar" (testa antes e só grava o `Conversa`), um teste por vez, Enter salva e Esc cancela; a janela principal abre o assistente (modal) quando não há servidor, e fechar sem salvar fecha o app (no Kotlin, voltar da primeira tela sai)
+- [x] Assistente na primeira execução (K `feature/auth` `ServidorViewModel.kt`); a aba "Servidor" fica no FC-804 (Etapa 8) ✔ bdc211f: `frmServidor` (designer) + `ServidorViewModel` (`telas::servidor`): o endereço como será usado embaixo do campo, "Testar conexão" e "Salvar" (testa antes e só grava o `Conversa`), um teste por vez, Enter salva e Esc cancela; a janela principal abre o assistente (modal) quando não há servidor, e fechar sem salvar fecha o app (no Kotlin, voltar da primeira tela sai); a aba Servidor das Configurações embute o mesmo `frmServidor` ✔ b762de6 (8.2)
 - [x] Trocar o servidor reconfigura REST, WebSocket e mídia sem reiniciar ✔ bdc211f: `conversa_dados::ServidorRepositorio` é a fonte única: o `ClienteHttp` lê a base da API a cada requisição (`endereco_da_api`); o WebSocket (1.14) e a mídia (Etapa 6) leem o `atual()` a cada conexão e assinam a troca (`assinar()`, `watch`); salvar grava nas preferências antes de trocar na memória
 - [x] Trocar de servidor = sair da conta ✔ d3f3ef9 (2.4): o assistente salva pelo `Nucleo::trocar_servidor`, que sai da conta antes de gravar outro servidor (`trocar_para_outro_servidor_sai_da_conta_e_o_mesmo_nao`)
 - [x] **Teste:** testes da derivação (`https://x` → `wss://x/ws/`; `http://x:8080` → `ws://x:8080/ws/`; barra final; `:443` removido) ✔ bdc211f: os 8 casos do `ServerConfigTest.kt` (com mais endereços recusados: espaço no meio, `file://`, usuário/senha) e mais 3 (`Debug` e texto, só o `https` usa TLS, o campo `error`) no `conversa-rede/src/servidor.rs` (provocado: sem o `set_scheme`, 5 falham)
@@ -490,7 +490,7 @@
 - [x] **Fechar o WebSocket** ao bloquear a sessão, ao suspender, depois de **10 min** sem entrada e no primeiro 401 (doc 07 D14, §3.2; K `app` `conexao/ConexaoEmSegundoPlano.kt`) ✔ ffc92b3 (a `ConexaoTempoReal` do `conversa-dados`; o primeiro 401 já fechava antes de tudo, 1.9 e 1.14)
 - [x] Com ele fechado, *polling* REST de 30–60 s (`/mensagens/novas`, `/chamadas/pendentes`, `/atividades/novas`) ✔ ffc92b3 (a cada 30 s); a notificação local é o toast do FC-603 🆕 ✔ 3755148 (5.3: o toast segue os avisos da sincronização, com o socket aberto ou fechado; teste `com_o_socket_fechado_pela_regra_d14_o_toast_vem_pela_atualizacao`) — no app 🆕 ✔ ffa7d41 (5.11): `app/rust/tests/toasts.rs` `com_o_socket_fechado_pela_regra_d14_o_polling_traz_o_toast_e_o_som_e_o_nao_perturbe_cala` (a bandeja e a sessão bloqueada, o toast e o som pelo *polling*, sem repetir, calados pelo "não perturbe" até o prazo do relógio controlado)
 - [x] Reabrir e ressincronizar ao desbloquear, ao retomar e na primeira entrada; manter aberto com chamada ativa (ligar na Etapa 6) ✔ ffc92b3 (a conexão nova ressincroniza, 1.15; o `Nucleo::definir_chamada_ativa` espera o `GerenciadorChamadas`); 🆕 ligado ✔ b109708 (6.2: o `GerenciadorChamadas::do_nucleo` avisa a regra fora de `Inativo`; teste `com_a_chamada_o_socket_fica_aberto_e_ao_acabar_a_regra_volta_a_valer`)
-- [ ] Aviso nas Configurações "Com o Conversa aberto e em uso neste computador, o celular não recebe notificações" (opcional: escolher o tempo) ⛔ a tela é o FC-804 (Etapa 8): o texto está no "Fazer" do FC-804 (doc 06) e entra no `locales` com a aba (o `textos_e_cores` não aceita texto que nenhuma tela usa)
+- [x] Aviso nas Configurações "Com o Conversa aberto e em uso neste computador, o celular não recebe notificações" (opcional: escolher o tempo) ✔ b762de6 (8.2: o quadro "O celular" na aba Notificações e sons, com o texto do "Fazer" do FC-804; o "escolher o tempo" opcional não foi feito: os 10 minutos são do servidor)
 - [x] **Teste:** testes da regra com relógio controlado e o *fake* dos eventos do sistema ✔ ffc92b3 (6 pelo núcleo em `tests/regra_d14.rs`, 7 do uso, 1 da conexão, 1 do modelo; 45 provocações pegas)
 - [ ] **Teste:** ⚠️ 👤 com o desktop aberto e a sessão bloqueada (ou parado há 10 min), uma mensagem gera push no celular; ao voltar, o desktop recupera tudo sem duplicar (critério 5 do doc 07 §8; precisa do celular do responsável)
 - [ ] Remover a regra quando o servidor tiver S2/S18 ⛔ depende do servidor (seção "Dependências do servidor")
@@ -504,7 +504,7 @@
 ### 2.19 Bandeja e encerramento (FC-227, DSK-03, DSK-04)
 - [x] Menu da bandeja "Abrir Conversa" e "Sair do Conversa"; clique simples abre; dica com o número de não lidas ✔ a275d0c (a dica pelo `total_de_nao_lidas`, sem as arquivadas; o selo vem com o FC-616, 5.6)
 - [ ] O item "Não perturbe" no menu da bandeja ⛔ o item é ligado no FC-614 (Etapa 5): o menu do `TrayIcon` não tem item desabilitado
-- [x] O X fecha para a bandeja (configurável, aviso na primeira vez) pelo `on_close_query`; Alt+F4 = X ✔ a275d0c (o `fechar_para_a_bandeja` das preferências, ligado; a escolha na tela é do FC-804; o aviso é a notificação `ntfBandeja`)
+- [x] O X fecha para a bandeja (configurável, aviso na primeira vez) pelo `on_close_query`; Alt+F4 = X ✔ a275d0c (o `fechar_para_a_bandeja` das preferências, ligado; a escolha na tela é do FC-804; o aviso é a notificação `ntfBandeja`). A 8.2 (✔ b762de6) não pôs a escolha: o web e o Kotlin não a têm, e o lote não a pediu
 - [x] "Sair do Conversa" encerra o processo e tira o ícone ✔ a275d0c (fechar o principal encerra o app, e o `Drop` do `tray-icon` tira o ícone; sair da chamada antes ⛔ Etapa 6)
 - [x] O ícone volta se o Explorer reiniciar: conferir no `TrayIcon` do Iron; senão, `TaskbarCreated` (doc 04 §3.5) ✔ a275d0c (conferido no código: o `tray-icon` 0.25.1 do Aylis trata o `TaskbarCreated`; ver na máquina é o teste ⚠️ abaixo)
 - [x] **Teste:** sair pelo menu encerra o processo e o ícone some; X esconde e mantém o socket (dentro da regra D14) ✔ a275d0c: 4 pelo núcleo (`conversa-dados/tests/bandeja.rs`) e 3 sem janela (`app/rust/tests/bandeja.rs`, o fim do app pelo `close_requested`); 27 provocações pegas
@@ -524,7 +524,7 @@
 
 ### 2.22 Ausente com o visto por último (FC-226, PRE-03, CFG-09)
 - [x] "ausente · visto por último …" e, com a conversa aberta e a pessoa ausente, "nesta conversa · visto por último …" (K FC-226) ✔ 99625b8 (o `SubtituloPresenca` da 2.21; os textos vão com o cabeçalho, Etapa 3)
-- [ ] Texto da Privacidade "…ausente quando ele está escondido ou parado há 30 segundos…" no `locales` (a aba é da Etapa 8); o parado de 30 s do próprio desktop não é opcional: está na 2.16 ⛔ o catálogo não guarda texto que nenhuma tela usa (`textos_e_cores.rs`): entra com a aba (8.x, "Ligar o que esperava esta tela")
+- [x] Texto da Privacidade "…ausente quando ele está escondido ou parado há 30 segundos…" no `locales` (a aba é da Etapa 8); o parado de 30 s do próprio desktop não é opcional: está na 2.16 ✔ b762de6 (8.2: o quadro "Status" na aba Conta › Privacidade)
 - [ ] **Teste:** com o B parado 30 s no web, o cabeçalho do A mostra "nesta conversa · visto por último hoje às HH:MM" 👤 com o web de verdade (fica para o responsável). O caminho está testado com o socket falso no fecho da Etapa 3 (4b2ac41): o WS 60 ausente com o `visto_em` e o WS 63 dão o texto em destaque, e o ativo o tira (`app/rust/tests/chat.rs`, `o_ausente_com_a_conversa_aberta_mostra_quando_foi_visto`, 3 provocações pegas)
 
 ### 2.23 Imagem ou emoji do grupo (FC-217, CON-15, GER-07)
@@ -780,7 +780,7 @@
 
 ### 4.6 Dados locais (FC-956, DSK-31)
 - [x] Cache de anexos em `%LOCALAPPDATA%` (não no perfil móvel), com cota e limpeza LRU; nada na pasta do exe; preferências em `%APPDATA%` (doc 07 D12, §3.5) ✔ 8b41289 (`%LOCALAPPDATA%\Conversa\cache\anexos`, aberto no `do_sistema`; a cota de 2 GiB tira os usados há mais tempo pela data de modificação, sem índice, e o anexo que acabou de entrar fica; nada mudou de lugar: o banco, o cofre e o registro já no perfil local, as preferências no móvel; `tests/dados_locais.rs`; registro `2026-11-14-09`)
-- [x] "Limpar cache" no núcleo; o botão nas Configurações entra com o FC-804 (Etapa 8) ✔ 8b41289 (o `Nucleo::limpar_cache`: os anexos, os temporários e as URLs; a geração barra o download e a URL do meio; o que não apagou deixa a marca, e a próxima abertura termina; o `ocupado` para o botão)
+- [x] "Limpar cache" no núcleo; o botão nas Configurações entra com o FC-804 (Etapa 8) ✔ 8b41289 (o `Nucleo::limpar_cache`: os anexos, os temporários e as URLs; a geração barra o download e a URL do meio; o que não apagou deixa a marca, e a próxima abertura termina; o `ocupado` para o botão); o botão na aba Servidor › "Dados deste computador" ✔ b762de6 (8.2)
 - [x] O fim da sessão apaga o cache de anexos da conta: o `Encerramento` do núcleo (`conversa-dados/src/fim.rs`, 2.4) chama o "Limpar cache" depois do banco (o 401, o vencimento e o "Sair da conta"; W2, AUT-05) ✔ 8b41289 (também na troca de servidor; um teste para cada um dos três)
 - [x] As gravações de voz (4.9) e as fotos da câmera (4.24) dentro do cache dos anexos (`gravacoes` e `camera`, como o `colados` da 4.15): saem no "Limpar cache", no fim da sessão e, esquecidas, depois de uma semana (pendência da junção da rodada 3) ✔ d8d371c (a gravação sai pela pasta inteira, com a idade do arquivo mais novo dela; fora da cota; o microfone e a câmera pelo `caminho_padrao_das_gravacoes` e o `caminho_padrao_da_camera`; 2 testes novos no `cache_de_anexos.rs` e a pasta padrão conferida nos do app; 10 de 10 provocações; as pastas antigas `cache\gravacoes` e `cache\camera` ficam; registro `2026-11-15-34`)
 - [x] **Teste:** passar da cota apaga os mais antigos (teste) ✔ 8b41289 (`passar_da_cota_apaga_os_usados_ha_mais_tempo` com o servidor falso, e 5 de unidade no `cache_de_anexos.rs`; 15 de 15 provocações pegas)
@@ -881,7 +881,7 @@
 
 ### 4.22 Rede tarifada (FC-414, MSG-18)
 - [x] Opção manual "baixar mídia só ao clicar" ("Clique para abrir"/"Clique para carregar"); detectar rede tarifada é opcional (doc 03 §7.10; K `core/data` `rede/EconomiaDados.kt`) ✔ 9efb8eb (a preferência `midia_so_ao_clicar` no `PreferenciasStore` e o `Nucleo::definir_midia_so_ao_clicar`, que vale na hora; a imagem e o vídeo do servidor ficam com o ícone e o texto até o clique, que baixa aquele anexo, e o clique seguinte abre; a do computador e a que já está na memória não esperam; detectar a rede tarifada do Windows, opcional, não foi feito)
-- [ ] A opção "baixar mídia só ao clicar" nas Configurações ⛔ a tela é o FC-804 (Etapa 8): até lá, só no núcleo e no `preferencias.json`; o web e o Kotlin não têm a chave (detectam a rede lenta)
+- [ ] A opção "baixar mídia só ao clicar" nas Configurações ⛔ a tela existe desde a 8.2 (✔ b762de6), mas a chave não estava entre as que a rodada 6 ligou: até lá, só no núcleo e no `preferencias.json`; o web e o Kotlin não têm a chave (detectam a rede lenta)
 - [x] **Teste:** com a opção ligada, imagens não baixam até o clique ✔ 9efb8eb (o `midia_so_ao_clicar` do app: a imagem sozinha, a da bolha com texto e o vídeo esperam, nada baixa até o clique, o clique baixa só aquele, a minha otimista e o que está na memória não esperam; o do `conversa-dados`: a preferência vale na hora e volta na próxima abertura)
 - [x] A foto do grupo (4.7) não espera o clique, como o web: o `deveBloquear` do `MessageContent.vue` só segura a imagem e o vídeo das bolhas, e o `PainelGrupo.vue` põe o `avatar_url` direto; o áudio (o gravado da 4.9 também) só baixa no *play* (a junção da rodada 3) ✔ 12f7ddd (`dados_do_grupo.rs`, `a_imagem_do_grupo_nao_espera_o_clique_da_midia_so_ao_clicar`; 1 de 1 provocação; registro `2026-11-15-23`)
 
@@ -960,7 +960,7 @@
 
 ### 5.7 Iniciar com o Windows (FC-615, DSK-08)
 - [x] `--minimizado` abre na bandeja, sem janela; ligar/desligar pela IR-21 (contorno: `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`) ✔ 8612946 — `telas/principal/inicio.rs` (o `set_start_hidden` e o núcleo como na bandeja; o repassado por outra instância não traz a janela); o valor `Conversa` (`"<exe>" --minimizado`) pelo `conversa-sistema` `iniciar_com_o_windows.rs`, atrás do `ChavesDoUsuario`; quem liga e desliga é a tela da Etapa 8
-- [ ] Opção nas Configurações › Inicialização ⛔ a tela é o FC-804 (Etapa 8); o padrão ligado no instalador é do FC-909 (Etapa 9)
+- [x] Opção nas Configurações › Inicialização ✔ b762de6 (8.2: a chave "Iniciar com o Windows" lê o `Run` a cada vez que a aba aparece e grava ou apaga o valor do Conversa, com o `--minimizado`, pelas `ChavesDoUsuario` que o `main` passa; a recusa volta a chave e mostra o aviso; a instância de teste não mexe no `Run`); o padrão ligado no instalador é do FC-909 (Etapa 9)
 - [x] **Teste:** o valor gravado (o caminho entre aspas e o `--minimizado`), ligar e desligar com o falso das chaves, e o `--minimizado` sem janela (teste) ✔ 8612946 — 7 no `conversa-sistema` (nenhum escreve no registro do Windows) e `app/rust/tests/iniciar_com_o_windows.rs` (3); provocações 13 de 13
 - [ ] **Teste:** 👤 reiniciar o Windows com a opção ligada deixa o app na bandeja, sem janela — feito pelo responsável (reinicia o computador)
 
@@ -1092,9 +1092,9 @@
 - [ ] **Teste:** teste sem janela dos estados das pílulas; atender e desligar só pelo teclado
 
 ### 6.16 Histórico de chamadas (FC-715, CHA-22)
-- [ ] `GET /chamadas?participante=0&de=&ate=`; "Todas"/"Perdidas" (perdida = recebida em que eu não entrei) (K `core/model` `HistoricoChamadas.kt`)
-- [ ] Busca por contato; período; "Hoje"/"Ontem"/data; "Ligar novamente" — na seção Chamadas da barra lateral (2.1)
-- [ ] **Teste:** testes portados de `HistoricoChamadasTest.kt`
+- [x] `GET /chamadas?participante=0&de=&ate=`; "Todas"/"Perdidas" (perdida = recebida em que eu não entrei) (K `core/model` `HistoricoChamadas.kt`) ✔ 87c0ab2 (código no `f872b3b`; registro `2026-11-15-51`): o `HistoricoChamadasRepositorio` e a rota no `api.rs`; "Perdidas" como o Kotlin (o status 5 do web nunca vem); o período em dias UTC no servidor é a S65, contornada na tela
+- [x] Busca por contato; período; "Hoje"/"Ontem"/data; "Ligar novamente" — na seção Chamadas da barra lateral (2.1) ✔ 87c0ab2 (o `frmChamadas` na página da seção, lido de novo a cada volta; o clique abre a conversa): o "Ligar novamente" fica à mostra para quem pode ligar daquele tipo e **desligado** até a 6.6; o "Ver chat da chamada" é da 6.29; a releitura no fim de uma chamada espera a 6.7
+- [x] **Teste:** testes portados de `HistoricoChamadasTest.kt` ✔ 87c0ab2: os 4 do `HistoricoChamadasTest.kt` e mais 2 no `conversa-modelo`, 3 no `conversa-dados` (com a resposta real higienizada), 3 de unidade e 5 sem janela no app (`historico_de_chamadas.rs`) e as fotos; 16 de 16 provocações pegas
 
 ### 6.17 Janela flutuante e "voltar para a chamada" (FC-717, CHA-13)
 - [ ] Form próprio sem borda, no topo (opcional), arrastável pelo cabeçalho e redimensionável (mínimo 320×240; posição inicial no canto superior direito da tela, 420×350); minimizar/expandir (doc 03 §7.6; W `CallWindow.vue`)
@@ -1356,7 +1356,7 @@
 
 ### 7.30 Sugestão de texto da IA (FC-523, ENV-25)
 - [ ] `POST /ia/sugestao` depois de 600 ms parado, com ≥ 3 caracteres e o cursor no fim; Tab aceita (como o web no computador) (W `composables/useSugestaoIa.ts`; K `feature/chat` `SugestaoIa.kt`)
-- [ ] Chave "Sugerir a continuação ao digitar" na Privacidade (a aba é do FC-804, Etapa 8)
+- [ ] Chave "Sugerir a continuação ao digitar" na Privacidade (a aba é do FC-804, Etapa 8) ⛔ até a 7.30: a sugestão ainda não existe; a aba Conta › Privacidade já existe (8.2, ✔ b762de6) e a chave entra nela
 - [ ] **Teste:** com um servidor de IA, a sugestão aparece e o Tab aceita (a conferir: depende de servidor de IA)
 
 ### 7.31 Código como peça no campo (FC-526, ENV-28)
@@ -1392,14 +1392,14 @@
 - [ ] **Teste:** a bateria do Iron passa, sem falha nova em relação à linha de base
 
 ### 8.2 Configurações (FC-804, CFG-01)
-- [ ] Janela ou painel (Ctrl+,) com as abas do doc 07 §4, em menus com sub-abas como o web (`f351190`): Perfil / Aparência / Notificações e sons / Chamadas e dispositivos / Inicialização / Servidor / Privacidade / Sistema* / Acessos* / Ramal SIP / Registro do app / Sobre (* só com a permissão: 2.20); rótulos não selecionáveis (K `feature/config` `ConfiguracoesTela.kt`, `SubTela.kt`; W `components/ProfileSettingsModal.vue`)
-- [ ] Ligar o que esperava esta tela: aba Servidor (1.13), aviso da regra D14 (2.17), Inicialização (5.7), "Limpar cache" (4.6), chave da sugestão da IA (7.30) e o texto da Privacidade (2.22)
-- [ ] **Teste:** teste sem janela abrindo cada aba; as com permissão somem sem ela
+- [x] Janela ou painel (Ctrl+,) com as abas do doc 07 §4, em menus com sub-abas como o web (`f351190`): Perfil / Aparência / Notificações e sons / Chamadas e dispositivos / Inicialização / Servidor / Privacidade / Sistema* / Acessos* / Ramal SIP / Registro do app / Sobre (* só com a permissão: 2.20); rótulos não selecionáveis (K `feature/config` `ConfiguracoesTela.kt`, `SubTela.kt`; W `components/ProfileSettingsModal.vue`) ✔ b762de6 (o `frmConfiguracoes` na seção Configurações da barra, também pelo Ctrl+,; os menus Conta (Perfil, Privacidade), Aparência (Tema), Notificações e sons, Chamadas e dispositivos (Qualidade, Sessão e periféricos, Ramal SIP), Inicialização, Servidor, Registro do app, Sobre e, em "Administração", Sistema e Pessoas (o "Acessos" do doc 07 é o "Pessoas › Usuários" do web); as sub-abas só com mais de uma; cada aba some sem a permissão dela, e a aberta que a perde volta ao Perfil; as abas sem linha feita com o lugar, o título e a descrição do web e o "Em desenvolvimento")
+- [x] Ligar o que esperava esta tela: aba Servidor (1.13), aviso da regra D14 (2.17), Inicialização (5.7), "Limpar cache" (4.6), chave da sugestão da IA (7.30) e o texto da Privacidade (2.22) ✔ b762de6 (todas, menos a chave da IA, que fica ⛔ na linha da 7.30 até a sugestão existir)
+- [x] **Teste:** teste sem janela abrindo cada aba; as com permissão somem sem ela ✔ b762de6 (`app/rust/tests/configuracoes.rs`: os 13 casos de menu e sub-aba pelo Ctrl+,, as permissões, a Inicialização com as chaves falsas e a aba Servidor; mais os 3 das regras no `telas::configuracoes`)
 
 ### 8.3 Tela "Registro do app" (FC-953, a parte P1)
-- [ ] Aba "Registro do app": últimas entradas, só avisos e erros, "Abrir pasta", "Copiar diagnóstico", apagar (K `feature/config` `RegistroTela.kt`)
-- [ ] "Copiar diagnóstico" passa pelo `Sigilo` (1.4): nada de token, senha nem conteúdo
-- [ ] **Teste:** teste sem janela da tela; o diagnóstico copiado de uma sessão com login e mensagens não tem token, senha nem conteúdo
+- [x] Aba "Registro do app": últimas entradas, só avisos e erros, "Abrir pasta", "Copiar diagnóstico", apagar (K `feature/config` `RegistroTela.kt`) ✔ df2b937 (o `frmRegistroDoApp` na aba Registro do app das Configurações: as últimas entradas, a mais nova em cima, com a faixa do nível e a pilha do erro; "Desde" com o dia e o tamanho; "Só avisos e erros"; "Atualizar"; "Abrir pasta" pelo `LinkService` do Aylis; "Copiar diagnóstico" pelo `ClipboardService`; "Apagar o registro" com a confirmação perigosa; a leitura e o apagar fora da thread da tela)
+- [x] "Copiar diagnóstico" passa pelo `Sigilo` (1.4): nada de token, senha nem conteúdo ✔ df2b937 (o app, o sistema sem o nome do computador, o servidor, o período e as últimas 300 entradas, da mais antiga à mais nova; cada entrada passa pelo `Sigilo` ao ser lida, e o texto inteiro de novo no fim)
+- [x] **Teste:** teste sem janela da tela; o diagnóstico copiado de uma sessão com login e mensagens não tem token, senha nem conteúdo ✔ df2b937 (`app/rust/tests/registro_do_app.rs`, com o Explorer e a área de transferência falsos; `app/rust/tests/diagnostico_sem_segredos.rs`, num binário só dele, com o registro como assinante do processo, o login, as mensagens de uma conversa e linhas cruas plantadas; mais os 4 das regras)
 
 ### 8.4 Atividades (FC-800, ATV-01, ATV-02, ATV-04, ATV-05)
 - [ ] `AtividadesRepositorio` (K `core/data` `atividades/AtividadesRepositorio.kt` + teste; K `core/model` `Atividades.kt`; W `stores/atividades.ts`): `GET /atividades?antes=&limite=30`; `GET /atividades/novas`; `POST /atividade/concluir`, `POST /atividades/reacoes-vistas`; tipo 5 (pedido de confirmação); WS 61
@@ -1417,7 +1417,7 @@
 - [ ] **Teste:** um termo escrito no chat de uma ligação aparece na pesquisa da conversa e abre a conversa certa
 
 ### 8.7 Perfil (FC-802, AUT-06, AUT-07, AUT-08)
-- [ ] `PerfilRepositorio` (K `core/data` `perfil/PerfilRepositorio.kt`; K `feature/config` `PerfilViewModel.kt` + teste): nome/e-mail por `PATCH /usuario {id, …}`, só as chaves que mudaram (2.20)
+- [ ] `PerfilRepositorio` (K `core/data` `perfil/PerfilRepositorio.kt`; K `feature/config` `PerfilViewModel.kt` + teste): nome/e-mail por `PATCH /usuario {id, …}`, só as chaves que mudaram (2.20). A aba Conta › Perfil já existe nas Configurações, com o "Em desenvolvimento" (8.2, ✔ b762de6)
 - [ ] Senha: `POST /alterar-senha {senha_atual, senha}`, mínimo 6; **nada dela no registro** e nada guardado
 - [ ] Avatar: 256×256 JPEG 85% → upload (4.2) → `avatar_anexo_id` (W `utils/imageResize.ts`)
 - [ ] **Teste:** teste do *ViewModel*; trocar o avatar aparece no web
@@ -1432,12 +1432,12 @@
 - [ ] **Teste:** com o microfone bloqueado no Windows, gravar mostra o aviso e o botão abre a página certa — bloquear e desbloquear o microfone é mudança no Windows: feito pelo responsável
 
 ### 8.10 Atalhos de teclado (FC-819, DSK-12)
-- [ ] Ctrl+F (na conversa), Ctrl+Shift+F (todos), Ctrl+K/Ctrl+N (nova conversa), Ctrl+Shift+N (novo grupo), Alt+↑/↓ ou Ctrl+Tab (trocar de conversa), Ctrl+, (configurações), Esc (fechar), Ctrl+Shift+M (mudo na chamada) (doc 03 §7.1; K `core/model` `Atalhos.kt`)
+- [ ] Ctrl+F (na conversa), Ctrl+Shift+F (todos), Ctrl+K/Ctrl+N (nova conversa), Ctrl+Shift+N (novo grupo), Alt+↑/↓ ou Ctrl+Tab (trocar de conversa), Ctrl+, (configurações), Esc (fechar), Ctrl+Shift+M (mudo na chamada) (doc 03 §7.1; K `core/model` `Atalhos.kt`). O Ctrl+, já abre as Configurações (8.2, ✔ b762de6)
 - [ ] Tabela dos atalhos no "Sobre"
 - [ ] **Teste:** teste sem janela de cada atalho
 
 ### 8.11 Sistema e Acessos (FC-808, CFG-07, CFG-08, AUT-09)
-- [ ] Abas visíveis conforme `GET /usuario/permissoes` (2.20); `GET/PATCH /parametros`; `GET /permissoes`, `PUT/DELETE /permissao/usuario`; textos do web (K `feature/config` `SistemaTela.kt`, `AcessosTela.kt`; W `components/ConfiguracaoSistema.vue`)
+- [ ] Abas visíveis conforme `GET /usuario/permissoes` (2.20); `GET/PATCH /parametros`; `GET /permissoes`, `PUT/DELETE /permissao/usuario`; textos do web (K `feature/config` `SistemaTela.kt`, `AcessosTela.kt`; W `components/ConfiguracaoSistema.vue`). As abas Sistema e Pessoas › Usuários já existem nas Configurações, só para quem administra `parametros` e `permissoes`, com o "Em desenvolvimento" (8.2, ✔ b762de6)
 - [ ] **Teste:** com a conta administradora de teste, as duas abas aparecem e salvam (copiar antes o que for mudado e restaurar depois)
 
 ### 8.12 Acessos com as permissões de uso (FC-813, CFG-08)
@@ -1446,12 +1446,12 @@
 - [ ] **Teste:** tirar uma permissão de uma conta de teste no desktop vale no web (antes, copiar `permissao_usuario`; restaurar depois pelo `psql`)
 
 ### 8.13 Tema (FC-805, CFG-02, DSK-13)
-- [ ] Claro / escuro / seguir o Windows (IR-15; contorno: `AppsUseLightTheme` + `WM_SETTINGCHANGE`), em todas as janelas (K `core/model` `Aparencia.kt` + teste; W `composables/useTheme.ts`)
+- [ ] Claro / escuro / seguir o Windows (IR-15; contorno: `AppsUseLightTheme` + `WM_SETTINGCHANGE`), em todas as janelas (K `core/model` `Aparencia.kt` + teste; W `composables/useTheme.ts`). A aba Aparência › Tema já existe nas Configurações, com a permissão `cores` e o "Em desenvolvimento" (8.2, ✔ b762de6)
 - [ ] **Teste:** teste do modelo; trocar o tema do Windows com o app aberto troca o app — a troca do tema do Windows é feita pelo responsável
 
 ### 8.14 Qualidade das chamadas (FC-807, CFG-06, CHA-20)
 - [ ] Modelo em `conversa-modelo` (K `core/model` `ConfigChamada.kt`; W `composables/useConfigChamada.ts`): redução de ruído, eco e ganho (ligados); áudio 32/64/128 kbps (estéreo na próxima chamada); câmera 360p/720p/1080p (720p) e 15/24/30 fps (24); banda Automático/0,5/3 Mbps; tela Nitidez (até 15 fps)/Fluidez (até 30 fps); "Restaurar padrão"
-- [ ] Aba na tela de Configurações (K `feature/config` `QualidadeChamadas.kt`); valem na hora durante a chamada
+- [ ] Aba na tela de Configurações (K `feature/config` `QualidadeChamadas.kt`); valem na hora durante a chamada. A aba Chamadas e dispositivos › Qualidade já existe, com a permissão `config_chamadas` e o "Em desenvolvimento" (8.2, ✔ b762de6)
 - [ ] **Teste:** teste do modelo; mudar o *bitrate* aparece no SDP (teste do `SdpOpus`, 6.5)
 
 ### 8.15 Anexos da conversa (FC-809, ANX-13)
@@ -1460,7 +1460,7 @@
 - [ ] **Teste:** testes portados; a grade bate com a do web (capturas dos dois)
 
 ### 8.16 Privacidade (FC-810, CFG-09)
-- [ ] "Aparecer offline", "Mostrar o visto por último", "Mostrar quando estou na conversa" (textos do web); `GET /usuario/privacidade`, `PATCH /usuario`; com "Aparecer offline", as outras desabilitadas (K `feature/config` `PrivacidadeTela.kt` + teste; W `components/ConfiguracaoPrivacidade.vue`)
+- [ ] "Aparecer offline", "Mostrar o visto por último", "Mostrar quando estou na conversa" (textos do web); `GET /usuario/privacidade`, `PATCH /usuario`; com "Aparecer offline", as outras desabilitadas (K `feature/config` `PrivacidadeTela.kt` + teste; W `components/ConfiguracaoPrivacidade.vue`). A aba Conta › Privacidade já existe, com o quadro "Status" da 2.22 (8.2, ✔ b762de6): as chaves entram nela
 - [ ] **Teste:** com "Aparecer offline", o web vê o desktop offline
 
 ### 8.17 Sistema › Inteligência artificial (FC-812, CFG-07)
@@ -1479,7 +1479,7 @@
 - [ ] **Teste:** configurar o ramal de uma conta de teste e vê-lo na aba Voip dela ⛔ a aba é o FC-900 (Etapa 9): fazer lá
 
 ### 8.20 Dispositivos (FC-818, CFG-03, DSK-30)
-- [ ] "Sessão atual" (nome do computador, "Desktop", versão do Windows, "Windows"; os mesmos valores da 2.3)
+- [ ] "Sessão atual" (nome do computador, "Desktop", versão do Windows, "Windows"; os mesmos valores da 2.3). A aba Chamadas e dispositivos › Sessão e periféricos já existe, com o "Em desenvolvimento" (8.2, ✔ b762de6)
 - [ ] Lista de microfones, saídas e câmeras com "Atualizar lista" e as etiquetas "Padrão"/"Comunicação"; **escolha** lembrada (melhoria em relação ao web), aplicada na chamada e na gravação (doc 03 §7.9)
 - [ ] Voltar à 6.14 (FC-713) e ligar a escolha lembrada na chamada
 - [ ] **Teste:** ⚠️ 👤 escolher outro microfone vale na próxima gravação e na próxima chamada (alguém fala e ouve)
@@ -1570,7 +1570,7 @@
 - [ ] **Teste:** ⚠️ com a conversa aberta na janela separada e focada, uma mensagem nela não gera toast; um só socket no servidor
 
 ### 9.7 Ramal SIP, só leitura (FC-900, SIP-01)
-- [ ] `GET /sip`: o ramal, o estado do registro e "Reconectar", como a aba Voip do web (W `components/ConfiguracaoVoip.vue`); as rotas `PUT`/`PATCH /sip` não existem mais; item "Ramal" na barra lateral (2.1) e aba "Ramal SIP" (8.2)
+- [ ] `GET /sip`: o ramal, o estado do registro e "Reconectar", como a aba Voip do web (W `components/ConfiguracaoVoip.vue`); as rotas `PUT`/`PATCH /sip` não existem mais; item "Ramal" na barra lateral (2.1) e aba "Ramal SIP" (8.2; o lugar já existe em Chamadas e dispositivos, com a permissão `telefonia`: ✔ b762de6)
 - [ ] Voltar à 8.19 (FC-817) e fazer o **Teste** que esperava esta aba
 - [ ] **Teste:** o ramal configurado pelo administrador aparece
 

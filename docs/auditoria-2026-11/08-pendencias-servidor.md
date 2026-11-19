@@ -99,6 +99,7 @@
 | S57 🆕 | Sem o "silenciar a conversa" (o mudo por conversa) | Aberta | Atrapalha | Baixa |
 | S62 🆕 | O 53 e o 54 a mim mesmo não dizem de qual aparelho vieram | Aberta | Atrapalha | Média |
 | S64 🆕 | O 51 não diz o tipo da chamada nem o nome de quem liga | Aberta | Atrapalha | Baixa |
+| S65 🆕 | O período do `GET /chamadas` é em dias UTC | Aberta | Indiferente (contornada) | Baixa |
 
 **Nenhuma pendência fechou por completo desde as listas de origem.** O que andou (detalhes em cada item):
 - `b8ea0c2` (2026-10-09): presença com ativo/ausente/offline e o tipo 63 — resolve a **metade da FMX S18**; e `GET /recursos` — S10 em parte.
@@ -683,6 +684,15 @@ Mantém as decisões D11 e D13 do FMX (`docs/auditoria-2026-10/`, ADR 0001), que
 - **Efeito no desktop:** *Atrapalha.* Com o servidor lento ou a rede ruim, a chamada demora a tocar, e o `GET` que falha deixa a chamada sem tocar até a próxima busca das pendentes (6.11). O web e o Kotlin fazem o mesmo `GET`.
 - **Contorno no cliente:** o gerenciador busca os dados e só então toca (o `EstadoChamada::tocando`); a janela abre com eles (6.7).
 - **Pedido ao servidor:** mandar no 51 o `tipo` da chamada e o `usuario_nome` de quem ligou (o que a janela mostra), mantendo o `GET /chamada/dados` para os participantes.
+
+### S65 · O período do `GET /chamadas` é em dias UTC 🆕
+
+- **Origem:** desktop, na 6.16 (2026-11-15; registro `2026-11-15-51`). **Estado:** Aberta em `db5616d`.
+- **Problema:** o histórico filtra o `de` com `c.criado_em >= de::timestamp` e o `ate` com `c.criado_em < (ate::date + 1)`, e o `criado_em` é UTC. O web e o Kotlin mandam os dias como a pessoa escolheu (`AAAA-MM-DD`): em Brasília (UTC−3), "Até 08/10" deixa de fora as chamadas das 21h às 23h59 do dia 8, e "De 08/10" traz as das 21h do dia 7.
+- **Evidência:** `src/chamadas.ts:503-504` (o `historicoChamadas`); o web manda o texto do `DateInput` (`src/components/ChamadaHistorico.vue`, `carregarChamadas`), e o Kotlin, o `LocalDate.toString()`.
+- **Efeito no desktop:** *Indiferente*, com o contorno.
+- **Contorno no cliente:** o desktop manda o `de` como o começo do dia local já em UTC (`2026-10-08T03:00:00`, que o `::timestamp` aceita) e o `ate` como o dia UTC em que o dia local acaba (`2026-10-09` em UTC−3), e corta na tela o que passa do fim local (`PeriodoDoHistorico::consulta` e `contem`, `conversa-modelo`).
+- **Pedido ao servidor:** aceitar o `de` e o `ate` com o fuso (`2026-10-08T00:00:00-03:00`, comparados como `timestamptz`), ou um parâmetro `fuso`; o web e o Kotlin passam a mandar o dia local com ele.
 
 ---
 

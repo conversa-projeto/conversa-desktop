@@ -39,6 +39,7 @@ use aylis::prelude::*;
 use conversa_modelo::nao_perturbe::PrazoDoNaoPerturbe;
 
 use crate::generated::FrmPrincipal;
+use crate::telas::principal::Secao;
 use crate::telas::principal::ligacao::{self, MENU_ABRIR, MENU_SAIR};
 use crate::telas::principal::nao_perturbe;
 use crate::telas::servidor::ligacao::abrir_assistente;
@@ -238,6 +239,15 @@ impl FrmPrincipal {
     /// texto vai para o campo de mensagem do chat aberto, no fim (W `aoTeclarForaDoCampo`).
     pub fn form_key_down(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
         if let EventArgs::Key(tecla) = args {
+            // Ctrl+, abre as Configurações (8.2; DSK-12, doc 03 §7.1).
+            let m = tecla.modifiers;
+            if tecla.key == Key::Char(',') && m.ctrl && !m.alt && !m.shift && !m.meta {
+                if !tecla.repeat {
+                    ligacao::mostrar_secao(ui, Secao::Configuracoes);
+                }
+                ui.reply("handled", true);
+                return;
+            }
             telas::chat::ligacao::levar_a_tecla_ao_campo(ui, self.form.id, tecla);
         }
     }

@@ -113,6 +113,26 @@ fn registrar_o_protocolo(rt: &tokio::runtime::Runtime) {
     });
 }
 
+/// A aba Inicialização das Configurações (5.7, 8.2) liga e desliga o `Run` do Windows pelas chaves
+/// do `HKEY_CURRENT_USER` e o executável de agora. A instância de teste (o `CONVERSA_INSTANCIA`)
+/// não recebe as chaves, como no `conversa://`: a chave fica desligada, e o valor do app de
+/// verdade fica como está. No registro do app, só a situação (o caminho tem o nome do usuário).
+fn usar_as_chaves_do_iniciar(ui: &mut aylis::prelude::Ui) {
+    if conversa::nome_da_instancia() != conversa::NOME_DA_INSTANCIA {
+        tracing::info!("instância de teste: o iniciar com o Windows fica como está");
+        return;
+    }
+    let Some(chaves) = conversa_sistema::chaves_do_usuario::do_sistema() else {
+        return;
+    };
+    match std::env::current_exe() {
+        Ok(exe) => conversa::telas::configuracoes::ligacao::usar_as_chaves(ui, chaves, exe),
+        Err(erro) => {
+            tracing::warn!(erro = %resumo_do_erro(&erro), "sem o caminho do executável: o iniciar com o Windows fica desligado");
+        }
+    }
+}
+
 /// A primeira instância: a janela de mensagens dela (`instancia`) é atendida pelo laço do Aylis,
 /// nesta mesma thread, e o pedido de outra instância volta à tela pelo `Poster`.
 fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> ExitCode {
@@ -197,6 +217,8 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
             Arc::new(conversa_chamada::MidiaAusente),
             Arc::new(conversa_modelo::RelogioDoSistema),
         );
+        // As chaves do Windows da aba Inicialização das Configurações (5.7, 8.2).
+        usar_as_chaves_do_iniciar(&mut app.ui);
         // Os argumentos do começo: o `--minimizado` do iniciar com o Windows (5.7) abre só na
         // bandeja, sem janela; o link do `conversa://` (5.8) abre a conversa quando a lista chega.
         let argumentos = conversa_sistema::argumentos::ArgumentosDoApp::ler(&argumentos_do_processo());

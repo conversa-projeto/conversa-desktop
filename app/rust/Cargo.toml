@@ -67,6 +67,8 @@ image = { workspace = true, features = ["png"] }
 # O teste `textos_e_cores` (TODO 1.6): lê os forms e o catálogo de textos e procura cor solta.
 regex.workspace = true
 serde_json.workspace = true
+# O teste `diagnostico_sem_segredos` (TODO 8.3): o registro do app como assinante do processo, como no `main`.
+tracing-subscriber.workspace = true
 
 # O teste `instancia_unica` (TODO 1.17): o laço de mensagens da primeira instância e um *mutex* preso.
 [target.'cfg(windows)'.dev-dependencies]

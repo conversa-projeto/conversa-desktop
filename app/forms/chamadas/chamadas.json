@@ -1,0 +1,271 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmChamadas",
+    "width": 900,
+    "height": 640,
+    "fill": "superficie",
+    "children": [
+      {
+        "class": "Panel",
+        "name": "pnlCabecalhoHistorico",
+        "height": 132,
+        "align": "top",
+        "fill": "superficie",
+        "stroke_width": 0,
+        "radius": 0,
+        "padding": [16, 12, 16, 12],
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblTituloHistorico",
+            "text": "Chamadas",
+            "height": 28,
+            "align": "top",
+            "v_align": "center",
+            "font_size": 18,
+            "bold": true,
+            "text_color": "texto_titulo",
+            "trimming": "character",
+            "hit_test": false
+          },
+          {
+            "class": "Layout",
+            "name": "lytFiltroHistorico",
+            "height": 28,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnTodas",
+                "text": "Todas",
+                "width": 64,
+                "align": "left",
+                "font_size": 12,
+                "font_weight": "medium",
+                "style": "filtro_historico",
+                "checkable": true,
+                "checked": true,
+                "on_click": "btnTodas_click"
+              },
+              {
+                "class": "Button",
+                "name": "btnPerdidas",
+                "text": "Perdidas",
+                "width": 80,
+                "align": "left",
+                "margins": [8, 0, 0, 0],
+                "font_size": 12,
+                "font_weight": "medium",
+                "style": "filtro_perdidas",
+                "checkable": true,
+                "on_click": "btnPerdidas_click"
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytBuscaHistorico",
+            "height": 32,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "children": [
+              {
+                "class": "Edit",
+                "name": "edtBuscaHistorico",
+                "placeholder": "Buscar contato",
+                "width": 220,
+                "align": "left",
+                "style": "busca",
+                "on_change": "edtBuscaHistorico_change"
+              },
+              {
+                "class": "DateEdit",
+                "name": "dteDe",
+                "placeholder": "De",
+                "hint": "De",
+                "width": 140,
+                "align": "left",
+                "margins": [8, 0, 0, 0],
+                "on_change": "dteDe_change"
+              },
+              {
+                "class": "DateEdit",
+                "name": "dteAte",
+                "placeholder": "Até",
+                "hint": "Até",
+                "width": 140,
+                "align": "left",
+                "margins": [8, 0, 0, 0],
+                "on_change": "dteAte_change"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlDivisorHistorico",
+        "height": 1,
+        "align": "top",
+        "fill": "divisor",
+        "stroke_width": 0,
+        "radius": 0
+      },
+      {
+        "class": "Panel",
+        "name": "pnlEstadoHistorico",
+        "align": "client",
+        "fill": "transparent",
+        "stroke_width": 0,
+        "radius": 0,
+        "visible": false
+      },
+      {
+        "class": "VirtualList",
+        "name": "lstHistorico",
+        "align": "client",
+        "item_height": 64,
+        "scroll_bar": true,
+        "on_bind": "lstHistorico_bind",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlLinhaHistorico",
+            "width": 880,
+            "height": 64,
+            "fill": "transparent",
+            "stroke_width": 0,
+            "radius": 0,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlDiaHistorico",
+                "align": "client",
+                "fill": "separador_data",
+                "stroke_width": 0,
+                "radius": 0,
+                "padding": [16, 0, 16, 0],
+                "visible": false,
+                "hit_test": false,
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblDiaHistorico",
+                    "text": "",
+                    "align": "client",
+                    "v_align": "center",
+                    "font_size": 12,
+                    "font_weight": "medium",
+                    "text_color": "texto_secundario",
+                    "trimming": "character",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Panel",
+                "name": "pnlChamadaHistorico",
+                "align": "client",
+                "style": "item_lista",
+                "padding": [16, 12, 12, 12],
+                "can_focus": true,
+                "tab_stop": true,
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytAvatarHistorico",
+                    "width": 40,
+                    "align": "left",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnLigarNovamente",
+                    "text": "",
+                    "icon": "phone",
+                    "icon_size": 16,
+                    "hint": "Ligar novamente",
+                    "width": 32,
+                    "align": "right",
+                    "margins": [8, 4, 0, 4],
+                    "style": "acao_do_chat",
+                    "enabled": false,
+                    "tab_stop": false
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTextosHistorico",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Layout",
+                        "name": "lytNomeHistorico",
+                        "height": 20,
+                        "align": "top",
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Icon",
+                            "name": "icnSetaHistorico",
+                            "icon": "material:call_made",
+                            "width": 14,
+                            "align": "left",
+                            "margins": [0, 3, 6, 3],
+                            "color": "chamada_realizada",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblHoraHistorico",
+                            "text": "",
+                            "width": 48,
+                            "align": "right",
+                            "h_align": "trailing",
+                            "v_align": "center",
+                            "font_size": 12,
+                            "text_color": "texto_terciario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblNomeHistorico",
+                            "text": "",
+                            "align": "client",
+                            "v_align": "center",
+                            "font_size": 14,
+                            "font_weight": "medium",
+                            "text_color": "texto_titulo",
+                            "trimming": "character",
+                            "hit_test": false
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblDetalheHistorico",
+                        "text": "",
+                        "height": 18,
+                        "align": "top",
+                        "margins": [0, 2, 0, 0],
+                        "v_align": "center",
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "trimming": "character",
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
