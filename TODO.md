@@ -639,7 +639,7 @@
 - [x] "Hoje"/"Ontem"/"seg., 05/10/2026" com formatos pt-BR fixos, não os da localidade do Windows (K `core/model` `Texto.kt`) ✔ 3764e21 (🆕 a referência do Kotlin é o `rotuloDia` do `core/model/Chat.kt` e o `FORMATO_DIA` do `feature/chat/ChatTela.kt`; o `Texto.kt` não tem o dia; registro `2026-11-13-28`)
 - [x] Nome só nas recebidas de grupo, quando muda o remetente; hora local convertida só na tela ✔ 3764e21 (o dia e a hora pela data efetiva; o espaço a mais na troca de remetente, como o web; as anteriores do mesmo dia tiram o separador da que era a primeira sem a bolha pular)
 - [x] **Teste:** testes com fuso e virada de dia ✔ 3764e21
-- [ ] "Hoje" depois da meia-noite: com o chat aberto na virada do dia, os rótulos ficam como estavam até a lista refazer as linhas (refazer na virada)
+- [x] "Hoje" depois da meia-noite: com o chat aberto na virada do dia, os rótulos ficam como estavam até a lista refazer as linhas (refazer na virada) ✔ c9be2e4 (`telas/chat/virada.rs`: o `tmrVirada` do `chat.json`, de um disparo, para a próxima meia-noite local, com um segundo de folga e o horário de verão; no disparo, se o dia virou, a lista refaz as linhas à mostra, e ele arma de novo. Parado com a janela escondida (`janela_escondida.rs`); a volta refaz se o dia mudou. O rótulo pelo relógio da tela; teste sem janela com o `RelogioControlado` em `app/rust/tests/virada_do_dia.rs`; registro `2026-11-15-57`. A pasta aberta, 3.22, e a lista das conversas têm o mesmo "hoje" e ficam para quando alguém mexer nelas)
 - [ ] **Teste:** 👤 comparação visual com o web (capturas dos dois)
 
 ### 3.9 Enviar texto: otimista, com fila (FC-307, ENV-01)
@@ -1206,9 +1206,9 @@
 - [ ] **Teste:** a bateria do Iron passa, sem falha nova em relação à linha de base
 
 ### 7.2 Menu de ações (FC-500, ENV-20, GER-05)
-- [x] Clique direito = menu completo: reações rápidas 👍 ❤️ 😂 😮 😢 👏 🔥 + "Mais emojis"; Responder, Responder no privado, Encaminhar, Copiar, Ocultar (K `feature/chat` `AcoesMensagem.kt` + teste; W `components/MensagemAcoes.vue`, `MessageBubble.vue`; doc 03 §7.4) ✔ 0d56c63 (`telas/chat/acoes.rs`, `Popover` do form; o "Mais emojis" abre o `EmojiPicker` do app, contorno da IR-13, e o seletor como o do web é a 7.28; "Responder no privado" (7.22), "Encaminhar" (7.9) e "Copiar" (7.10) ficam fora do menu até as linhas deles; o "Ocultar" só na minha; contornos da IR-72, interceptor do app inteiro, e da IR-73, eventos dos popovers ligados no código)
+- [x] Clique direito = menu completo: reações rápidas 👍 ❤️ 😂 😮 😢 👏 🔥 + "Mais emojis"; Responder, Responder no privado, Encaminhar, Copiar, Ocultar (K `feature/chat` `AcoesMensagem.kt` + teste; W `components/MensagemAcoes.vue`, `MessageBubble.vue`; doc 03 §7.4) ✔ 0d56c63 (`telas/chat/acoes.rs`, `Popover` do form; o "Mais emojis" abre o `EmojiPicker` do app, contorno da IR-13, e o seletor como o do web é a 7.28; "Responder no privado" (7.22) fica fora do menu até a linha dele; o "Encaminhar" entrou com a 7.9 e o "Copiar" com a 7.10; o "Ocultar" só na minha; contornos da IR-72, interceptor do app inteiro, e da IR-73, eventos dos popovers ligados no código)
 - [x] **Ctrl + clique direito = só a barra de reações**, centrada no ponto; botão de ações (seta) no *hover*, à esquerda das minhas e à direita das outras ✔ 0d56c63 (a barra acima do clique, embaixo no topo da janela; a seta aparece só na linha sob o mouse, e o clique de novo nela fecha o menu)
-- [x] Fecha com clique fora, Esc e rolagem; sem menu para chamada, oculta e mensagem sem id real; sem "Encaminhar" em votação (FC-518); menu nativo só nos campos de texto ✔ 0d56c63 (um menu por vez, com o do campo e o do "+"; o "sem Encaminhar em votação" vale quando o "Encaminhar" chegar, na 7.9; o menu do sistema continua só no campo)
+- [x] Fecha com clique fora, Esc e rolagem; sem menu para chamada, oculta e mensagem sem id real; sem "Encaminhar" em votação (FC-518); menu nativo só nos campos de texto ✔ 0d56c63 (um menu por vez, com o do campo e o do "+"; o "sem Encaminhar em votação" vale desde a 7.9 (`acoes::encaminha`); o menu do sistema continua só no campo)
 - [x] **Teste:** teste sem janela dos itens por tipo de mensagem; abrir pelo teclado (Shift+F10) também ✔ 0d56c63 (10 de unidade no `acoes.rs` e `app/rust/tests/acoes_da_mensagem.rs`, 5 sem janela e as fotos; o Shift+F10 no texto e na imagem; a tecla de menu não chega ao app, IR-36; 12 de 13 provocações pegas)
 
 ### 7.3 Reações (FC-501, ENV-17)
@@ -1244,9 +1244,9 @@
 - [ ] Trocar o app Delphi pelo novo no uso do dia a dia ⛔ decisão do responsável
 
 ### 7.7 Citação recursiva (FC-504, MSG-19)
-- [ ] Até 5 níveis; "Encaminhado de <nome>"; não repetir conteúdos (`semCopiasDaReferencia`; W `utils/messageReferences.ts`)
-- [ ] A citação de uma oculta mostra "Mensagem oculta", sem o conteúdo (3.6; K `textoDoResumo`, `ResumoCitacao.Oculta`)
-- [ ] **Teste:** testes portados
+- [x] Até 5 níveis; "Encaminhado de <nome>"; não repetir conteúdos (`semCopiasDaReferencia`; W `utils/messageReferences.ts`) ✔ c98794a (o código no `wip` `cccc06a`; registro `2026-11-15-54`): os níveis um dentro do outro no form (`pnlCitacaoNX`, de 2 a 5), cada um com o título, o texto inteiro e as peças da imagem, do vídeo e do arquivo (`telas/chat/citacao.rs`); a citada com o id <= 0 fica de fora
+- [x] A citação de uma oculta mostra "Mensagem oculta", sem o conteúdo (3.6; K `textoDoResumo`, `ResumoCitacao.Oculta`) ✔ c98794a (em qualquer nível, sem o nível de baixo)
+- [x] **Teste:** testes portados ✔ c98794a (5 do `ChatTest` do Kotlin e 4 novos no `conversa-modelo`, 1 no mapeador e 6 do app sem janela, `tests/citacao_recursiva.rs`, com as fotos; 14 de 14 provocações pegas)
 
 ### 7.8 Ir para a mensagem (FC-505, MSG-06)
 - [ ] Contexto 30/30 (senão 120/120), centralizar e destacar (`scroll_to` da IR-01); erro "Não foi possível localizar esta mensagem no contexto da conversa."
@@ -1255,13 +1255,13 @@
 - [ ] **Teste:** clicar numa citação antiga leva à mensagem destacada
 
 ### 7.9 Encaminhar (FC-506, ENV-08)
-- [ ] "Encaminhar mensagem" com busca (conversas + contatos sem direta); `tipo:2`; conteúdos reordenados 1..n (K `feature/chat` `Encaminhar.kt` + teste)
-- [ ] Conferir a permissão de uso antes de encaminhar (S28: encaminhar dribla no servidor)
-- [ ] **Teste:** encaminhar uma imagem chega no web como encaminhada
+- [x] "Encaminhar mensagem" com busca (conversas + contatos sem direta); `tipo:2`; conteúdos reordenados 1..n (K `feature/chat` `Encaminhar.kt` + teste) ✔ a875c2d (o "Encaminhar" no menu da mensagem, depois do "Responder", fora da votação; a janela do web em `forms/chat/encaminhar.json`, com a busca no título e na descrição; a encaminhada pela fila de envio (3.9), com a otimista, os anexos pelo identificador e a direta criada antes para o contato; o chat passa para o destino; `conversa_modelo::encaminhar`, `EnvioMensagens::encaminhar_mensagem`, `telas/chat/encaminhar.rs`, teste `app/rust/tests/encaminhar.rs`; registro `2026-11-15-55`)
+- [x] Conferir a permissão de uso antes de encaminhar (S28: encaminhar dribla no servidor) ✔ a875c2d (a `encaminhar` esconde o item e é conferida de novo na hora de mandar, com a de cada tipo encaminhado; a recusa avisa com os nomes do web, e nada vai; `conferir_o_encaminhar`)
+- [ ] **Teste:** encaminhar uma imagem chega no web como encaminhada ⚠️ 👤 com as contas de teste no servidor de desenvolvimento e o web aberto do outro lado (os testes daqui só usam o servidor falso; o pacote com a referência de tipo 2 e os conteúdos está conferido em `app/rust/tests/encaminhar.rs` e no `envio_com_anexos.rs`)
 
 ### 7.10 Copiar (FC-507, ENV-19)
-- [ ] Texto, com seleção parcial (IR-03), e imagem como PNG (IR-04); o que se copia depende de onde foi o clique (doc 03 §7.4)
-- [ ] **Teste:** 👤 colar no Bloco de Notas e no Paint traz o texto e a imagem (alguém confere)
+- [x] Texto, com seleção parcial (IR-03), e imagem como PNG (IR-04); o que se copia depende de onde foi o clique (doc 03 §7.4) ✔ 8872b0b (o "Copiar" no menu da mensagem, depois do "Encaminhar", na mensagem com texto ou imagem, como no Kotlin; `telas/chat/copiar.rs`: a imagem da peça do clique, inteira em PNG pelo "Copiar imagem" da 4.7; senão, a parte selecionada do texto, com o espaço fixo de volta a espaço comum; senão, a primeira imagem ou os textos pela ordem, como vieram; sem aviso, como no web. O texto vai pela área do Aylis, a mesma do "Copiar" do `Markdown`; testes sem janela com as duas áreas falsas em `app/rust/tests/copiar.rs`; IR-78, a linha vazia da seleção, e IR-79, a seleção que o botão de ações tirava, com o contorno; registro `2026-11-15-56`)
+- [ ] **Teste:** 👤 colar no Bloco de Notas e no Paint traz o texto e a imagem (alguém confere) — os testes daqui só usam as áreas falsas (nada vai à área de transferência de verdade)
 
 ### 7.11 Menções (FC-508, ENV-05, MSG-12)
 - [ ] "@" abre até 6 contatos (↑/↓, Enter/Tab, Esc), ancorados no cursor (IR-06); `@[Nome](id)` no envio (K `core/model` `Mencoes.kt` + teste; W `utils/mencoesTexto.ts`) (🆕 pela IR-06: `suggest_triggers: "@"`; o `on_suggest` filtra os contatos da conversa e responde com `show_suggestions(nomes, "person")` ou `Memo::suggest` com o `insert`; o `on_suggestion_pick` guarda a menção; `highlight_words` com as escolhidas; registro `2026-11-13-19`)
@@ -1332,8 +1332,8 @@
 - [ ] **Teste:** testes portados de `AgendamentoTest.kt`; a agendada sai na hora no web
 
 ### 7.25 Encaminhada de encaminhada (FC-520, MSG-19)
-- [ ] Na citação aninhada, não repetir o que a citação de baixo já mostra (K FC-520)
-- [ ] **Teste:** teste portado
+- [x] Na citação aninhada, não repetir o que a citação de baixo já mostra (K FC-520) ✔ c98794a (`niveis_da_citacao` tira de cada nível a cópia do de baixo, e a bolha mostra embaixo só os próprios da mensagem)
+- [x] **Teste:** teste portado ✔ c98794a (o da encaminhada de encaminhada do `ChatTest` e o da tela, em `tests/citacao_recursiva.rs`)
 
 ### 7.26 Pedir confirmação depois do envio (FC-525, ENV-27)
 - [ ] "Pedir confirmação de leitura" no menu (minha mensagem salva, não oculta, até 24 h); em grupo, o modal; `POST /mensagem/pedir-confirmacao`; erro "Não foi possível pedir a confirmação" (K FC-525)

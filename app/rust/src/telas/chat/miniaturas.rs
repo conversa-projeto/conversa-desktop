@@ -244,13 +244,17 @@ pub fn miniatura_chegou(ui: &mut Ui, chave: &str) {
     ui.invalidate();
 }
 
-/// A `mensagem` mostra a imagem da `chave` (ou o primeiro quadro do vídeo, 4.11)?
+/// A `mensagem` mostra a imagem da `chave` (ou o primeiro quadro do vídeo, 4.11), nela ou na
+/// citação?
 fn usa_a_chave(mensagem: &Mensagem, chave: &str) -> bool {
-    mensagem
-        .conteudos
-        .iter()
-        .filter_map(|c| super::midia::origem_do_conteudo(mensagem, c))
-        .any(|o| o.chave() == chave || chave_do_video(&o) == chave)
+    let usa = |m: &Mensagem| {
+        m.conteudos
+            .iter()
+            .filter_map(|c| super::midia::origem_do_conteudo(m, c))
+            .any(|o| o.chave() == chave || chave_do_video(&o) == chave)
+    };
+    // As imagens dos níveis da citação também (7.7).
+    usa(mensagem) || (mensagem.referencia.is_some() && super::citacao::mensagens_dos_niveis(mensagem).iter().any(usa))
 }
 
 /// Põe a miniatura de `origem` na `imagem` e o ícone certo no `icone` (escondido com a imagem
@@ -339,7 +343,7 @@ pub(crate) fn preencher_a_imagem_sozinha(
     rotulo.set_text(ui, hora);
     let pilula_largura = ligacao::largura_do_rotulo(ui, rotulo) + ligacao::folga_horizontal(ui, pilula) + 2.0;
     Panel { id: pilula }.set_width(ui, f64::from(pilula_largura.ceil()));
-    ligar_a_abertura(ui, c.form.id, bolha, mensagem.id, ordem, origem);
+    ligar_a_abertura(ui, c.form.id, bolha, mensagem.id, ordem, origem, None);
     Some(largura + moldura)
 }
 
@@ -354,6 +358,45 @@ pub(crate) fn preencher_as_pecas(
     minha: bool,
     pecas: &[PecaDaBolha],
     largura_maxima: f32,
+) -> f32 {
+    preencher_as_pecas_em(ui, c, indice, mensagem, minha, pecas, largura_maxima, None)
+}
+
+/// As imagens, os vídeos e os arquivos de um nível da citação (7.7) no `lugar` das peças dele, como
+/// os da bolha ([`preencher_as_pecas`]: as cópias da peça da linha). A `citada` é o nível como
+/// mensagem (o id dela, do servidor); o clique numa imagem abre a galeria da conversa nela ou, se a
+/// citada não está carregada, a galeria só das imagens dela.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "as mesmas peças da bolha, com o lugar do nível"
+)]
+pub(crate) fn preencher_as_pecas_da_citacao(
+    ui: &mut Ui,
+    c: &FrmChatComponents,
+    indice: usize,
+    citada: &Mensagem,
+    minha: bool,
+    pecas: &[PecaDaBolha],
+    largura_maxima: f32,
+    lugar: ComponentId,
+) -> f32 {
+    preencher_as_pecas_em(ui, c, indice, citada, minha, pecas, largura_maxima, Some(lugar))
+}
+
+/// As peças no lugar delas na bolha ou, com `no_lugar`, no de um nível da citação.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "as peças da bolha e o lugar, que muda na citação"
+)]
+fn preencher_as_pecas_em(
+    ui: &mut Ui,
+    c: &FrmChatComponents,
+    indice: usize,
+    mensagem: &Mensagem,
+    minha: bool,
+    pecas: &[PecaDaBolha],
+    largura_maxima: f32,
+    no_lugar: Option<ComponentId>,
 ) -> f32 {
     let lista = c.lstMensagens.id;
     let parte = |ui: &Ui, modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
@@ -421,14 +464,19 @@ pub(crate) fn preencher_as_pecas(
     else {
         return 0.0;
     };
+    let lugar = no_lugar.unwrap_or(lugar);
     Layout { id: lugar }.set_visible(ui, !pecas.is_empty());
     let copias = copias_das_respostas(ui, lugar, modelo, pecas.len());
+    // Na citação, a galeria da citada, se ela não está carregada na conversa.
+    let citada = no_lugar.map(|_| Rc::new(mensagem.clone()));
     let mut mais_larga = 0.0_f32;
     for (copia, peca) in copias.into_iter().zip(pecas) {
         let na_copia = |ui: &Ui, peca: ComponentId| peca_da_copia(ui, modelo, peca, copia);
         let (Some(foto), Some(linha)) = (na_copia(ui, foto), na_copia(ui, linha)) else {
             continue;
         };
+        // A cópia que mostrava uma imagem pode passar a vídeo ou a arquivo (7.10).
+        super::copiar::registrar_a_imagem(ui, foto, None);
         let arquivo = match peca {
             PecaDaBolha::Imagem { .. } | PecaDaBolha::Video(_) => None,
             PecaDaBolha::Arquivo(arquivo) => Some(arquivo),
@@ -483,7 +531,7 @@ pub(crate) fn preencher_as_pecas(
             PecaDaBolha::Imagem { ordem, origem } => {
                 Panel { id: play }.set_visible(ui, false);
                 let original = mostrar_a_miniatura(ui, [foto, imagem, icone, clique], origem.as_ref());
-                ligar_a_abertura(ui, c.form.id, foto, mensagem.id, *ordem, origem.clone());
+                ligar_a_abertura(ui, c.form.id, foto, mensagem.id, *ordem, origem.clone(), citada.clone());
                 original
             }
             PecaDaBolha::Arquivo(_) => continue,
@@ -506,10 +554,21 @@ fn ligar_a_abertura(
     mensagem_id: i64,
     ordem: i32,
     origem: Option<OrigemDoAnexo>,
+    citada: Option<Rc<Mensagem>>,
 ) {
+    // O "Copiar" do menu aberto pelo clique direito nesta imagem copia ela (7.10).
+    super::copiar::registrar_a_imagem(ui, painel, origem.as_ref());
     let no_clique = origem.clone();
+    let citada_no_clique = citada.clone();
     ui.on(painel, "on_click", move |ui, _, _| {
-        abrir_ou_liberar(ui, form, mensagem_id, ordem, no_clique.as_ref());
+        abrir_ou_liberar(
+            ui,
+            form,
+            mensagem_id,
+            ordem,
+            no_clique.as_ref(),
+            citada_no_clique.as_deref(),
+        );
     });
     ui.on(painel, "on_key_down", move |ui, _, args| {
         let EventArgs::Key(tecla) = args else {
@@ -521,32 +580,47 @@ fn ligar_a_abertura(
         }
         if matches!(tecla.key, Key::Enter | Key::Space) && !tecla.repeat {
             ui.reply("handled", true);
-            abrir_ou_liberar(ui, form, mensagem_id, ordem, origem.as_ref());
+            abrir_ou_liberar(ui, form, mensagem_id, ordem, origem.as_ref(), citada.as_deref());
         }
     });
 }
 
 /// A imagem que espera o clique baixa ([`liberar_se_espera`]); a outra abre no visualizador.
-fn abrir_ou_liberar(ui: &mut Ui, form: ComponentId, mensagem_id: i64, ordem: i32, origem: Option<&OrigemDoAnexo>) {
+fn abrir_ou_liberar(
+    ui: &mut Ui,
+    form: ComponentId,
+    mensagem_id: i64,
+    ordem: i32,
+    origem: Option<&OrigemDoAnexo>,
+    citada: Option<&Mensagem>,
+) {
     let chave = origem.map(OrigemDoAnexo::chave).unwrap_or_default();
     if !liberar_se_espera(ui, origem, &chave) {
-        abrir_a_imagem(ui, form, mensagem_id, ordem);
+        abrir_na_galeria(ui, form, mensagem_id, ordem, citada);
     }
 }
 
 /// Abre o visualizador na imagem `ordem` da mensagem `mensagem_id`, com a galeria da conversa
 /// (as imagens das mensagens carregadas, sem as ocultas). Depois do handler: o visualizador fica
-/// por cima da janela.
-pub(crate) fn abrir_a_imagem(ui: &mut Ui, form: ComponentId, mensagem_id: i64, ordem: i32) {
+/// por cima da janela. Com a `citada` (7.7) que não está carregada na conversa, a galeria só das
+/// imagens dela.
+fn abrir_na_galeria(ui: &mut Ui, form: ComponentId, mensagem_id: i64, ordem: i32, citada: Option<&Mensagem>) {
     let saida = Rc::new(std::cell::RefCell::new(None));
     let guarda = Rc::clone(&saida);
     ui.with_form::<FrmChat>(form, move |frm, _| {
         *guarda.borrow_mut() = Some(galeria_da_conversa(&frm.data.mensagens));
     });
-    let Some(galeria) = saida.borrow_mut().take() else {
+    let Some(mut galeria) = saida.borrow_mut().take() else {
         return;
     };
-    let Some(posicao) = posicao_na_galeria(&galeria, mensagem_id, ordem) else {
+    let mut posicao = posicao_na_galeria(&galeria, mensagem_id, ordem);
+    if posicao.is_none()
+        && let Some(citada) = citada
+    {
+        galeria = galeria_da_conversa(std::slice::from_ref(citada));
+        posicao = posicao_na_galeria(&galeria, mensagem_id, ordem);
+    }
+    let Some(posicao) = posicao else {
         return;
     };
     ui.poster().post(move |ui| {

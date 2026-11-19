@@ -88,6 +88,9 @@ pub mod configuracoes_configuracoes;
 #[path = "../src/forms/configuracoes/registro.rs"]
 pub mod configuracoes_registro;
 
+#[path = "../src/forms/chat/encaminhar.rs"]
+pub mod chat_encaminhar;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -1045,5 +1048,18 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmRegistroDoApp.lstRegistro_bind",
         aylis::prelude::instances::form_handler(FrmRegistroDoApp::lstRegistro_bind),
+    );
+    ui.register_form_class("frmEncaminhar", FrmEncaminhar::bind);
+    ui.register_handler(
+        "frmEncaminhar.form_key_down",
+        aylis::prelude::instances::form_handler(FrmEncaminhar::form_key_down),
+    );
+    ui.register_handler(
+        "frmEncaminhar.edtBuscaDestino_change",
+        aylis::prelude::instances::form_handler(FrmEncaminhar::edtBuscaDestino_change),
+    );
+    ui.register_handler(
+        "frmEncaminhar.lstDestinos_bind",
+        aylis::prelude::instances::form_handler(FrmEncaminhar::lstDestinos_bind),
     );
 }

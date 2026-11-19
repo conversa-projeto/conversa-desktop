@@ -24,13 +24,15 @@ use aylis::prelude::*;
 use conversa_dados::{AnexoLocal, ListaDeMensagens, Nucleo, PostagemAMostra, ProgressoDosEnvios};
 use conversa_modelo::audio::texto_antes_dos_audios;
 use conversa_modelo::chamada::TipoChamada;
-use conversa_modelo::chat::{ArranjoDaLinha, RotuloDia, TipoExibicao, classificar_mensagem, formatar_dia, rotulo_dia};
+use conversa_modelo::chat::{
+    ArranjoDaLinha, RotuloDia, TipoExibicao, classificar_mensagem, formatar_dia, rotulo_dia,
+    separar_conteudos_da_citacao,
+};
 use conversa_modelo::mensagem::{Mensagem, TipoConteudo};
 use conversa_modelo::permissoes::codigo;
 use conversa_modelo::presenca::{SubtituloPresenca, VistoPorUltimo};
 use conversa_modelo::texto::abre_no_navegador;
 use conversa_modelo::tipo_de_anexo::formatar_tamanho;
-use time::OffsetDateTime;
 
 use super::{
     AnexoNoCampo, AoChegar, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada,
@@ -41,7 +43,9 @@ use super::{
     hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
     por_cento_do_envio, respostas_do_cartao,
 };
-use super::{acoes, audio, barra_de_gravacao, citacao, marcas, midia, miniaturas, reacoes, soltar, transcricao};
+use super::{
+    acoes, audio, barra_de_gravacao, citacao, marcas, midia, miniaturas, reacoes, soltar, transcricao, virada,
+};
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
 use crate::generated::{
@@ -131,6 +135,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     audio::ligar(ui, &c);
     // Os menus da mensagem (7.2).
     acoes::ligar(ui, &c);
+    // O `tmrVirada` refaz os rótulos do dia na meia-noite (3.8).
+    virada::ligar(ui, &c);
     let painel = match soltar::por_o_chat_embaixo(ui, c.form.id)
         .and_then(|()| por_o_avatar(ui, &c))
         // O avatar da dica de quem reagiu (7.3).
@@ -298,6 +304,19 @@ fn ao_evento(ui: &mut Ui, form: ComponentId, evento: EventoDoChat) {
                 tracing::warn!("o aviso do chat não abriu: {erro}");
             }
         }
+        // O chat passa para a conversa que recebeu a encaminhada, pelo caminho do clique na lista
+        // (a direta que acabou de ser criada já está nela). Depois deste evento: este chat dá
+        // lugar ao outro.
+        EventoDoChat::Encaminhada(conversa_id) => ui.poster().post(move |ui| {
+            let Some(nucleo) = telas::nucleo(ui) else {
+                return;
+            };
+            match telas::principal::ligacao::abrir_a_conversa_da_conta(ui, &nucleo, conversa_id) {
+                Ok(true) => {}
+                Ok(false) => tracing::debug!(conversa_id, "a conversa da encaminhada não está na lista"),
+                Err(erro) => tracing::warn!(conversa_id, "a conversa da encaminhada não abriu: {erro}"),
+            }
+        }),
     }
 }
 
@@ -991,8 +1010,8 @@ fn preencher_o_arranjo(
     Layout { id: linha_ultimas }.set_visible(ui, ultimas);
     Layout { id: dia }.set_visible(ui, arranjo.dia.is_some());
     if let Some(data) = arranjo.dia {
-        let agora = OffsetDateTime::now_utc();
-        let hoje = agora.to_offset(conversa_registro::fuso_local(agora)).date();
+        // O dia de hoje pelo relógio da tela (o `tmrVirada` refaz as linhas quando ele vira, 3.8).
+        let hoje = virada::hoje(ui);
         let rotulo = Label { id: rotulo };
         rotulo.set_text(
             ui,
@@ -1151,9 +1170,24 @@ pub(crate) fn preencher_a_bolha(
         else {
             return;
         };
-        // A citação da resposta (7.4), em cima do conteúdo; sempre, para a linha que passou a
-        // outra mensagem esconder a da de antes.
+        // A citação (7.4, 7.7), em cima do conteúdo; sempre, para a linha que passou a outra
+        // mensagem esconder a da de antes.
         let citacao = citacao::preencher(ui, c, indice, mensagem, minha, cabe);
+        // Embaixo dela, só o que é da própria mensagem (7.7, 7.25; W `conteudosProprios`, K
+        // `separarConteudosDaCitacao`): a encaminhada não repete a cópia do que a citação mostra.
+        // Sem nada próprio, a bolha fica com a citação e a hora (nunca o marcador do vazio).
+        let com_citacao = citacao::citada_por(mensagem).is_some();
+        let so_a_propria;
+        let mensagem = if com_citacao {
+            so_a_propria = Mensagem {
+                conteudos: separar_conteudos_da_citacao(mensagem).proprios,
+                ..mensagem.clone()
+            };
+            &so_a_propria
+        } else {
+            mensagem
+        };
+        let sem_proprios = com_citacao && mensagem.conteudos.is_empty();
         // Os áudios (4.8), cada um com o player e a hora dele (W `BolhaPadrao.vue`, que também põe
         // a hora no player e embaixo da bolha); a bolha só de áudio não leva o texto nem a hora
         // dela (o `somenteAudio` do web).
@@ -1165,7 +1199,7 @@ pub(crate) fn preencher_a_bolha(
         // na ordem): o `Markdown` de cima, antes do lugar dos áudios, e o de baixo; o outro sai da
         // bolha. Depois, as imagens e os arquivos (4.7, 4.10); sem texto, os dois saem. Cada tipo
         // só aparece no lugar dele: o áudio não vira o marcador do texto nem peça.
-        let (partes, pecas) = if so_audio {
+        let (partes, pecas) = if so_audio || sem_proprios {
             (Vec::new(), Vec::new())
         } else if audios > 0.0 {
             midia::bolha_com_midia(&audio::sem_os_audios(mensagem))

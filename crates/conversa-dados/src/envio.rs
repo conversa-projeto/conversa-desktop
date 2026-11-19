@@ -31,6 +31,9 @@
 //! A resposta a uma mensagem (TODO 7.4, FC-502; K `EnvioMensagens.enviar` com a `referencia`): o
 //! `PUT /mensagem` leva a `mensagem_referencia {tipo: 1, origem_mensagem_id}`, e a otimista já
 //! guarda a citação no formato do servidor (a bolha a mostra antes da resposta).
+//!
+//! O encaminhamento (TODO 7.9, FC-506): os conteúdos da original, renumerados, com a
+//! `mensagem_referencia {tipo: 2, …}` ([`EnvioMensagens::encaminhar_mensagem`]).
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -39,6 +42,7 @@ use std::time::{Duration, Instant};
 
 use conversa_banco::{Banco, ConteudoEntidade, EnvioPendenteEntidade, MensagemCompleta, MensagemEntidade};
 use conversa_modelo::Relogio;
+use conversa_modelo::encaminhar::conteudos_para_encaminhar;
 use conversa_modelo::mensagem::{Mensagem, TipoConteudo, TipoReferencia};
 use conversa_modelo::tipo_de_anexo::{MIME_GENERICO, mime_pela_extensao};
 use conversa_rede::dto::{ConteudoEnvioDto, EnviarMensagemRequisicao, MensagemCriadaDto, ReferenciaEnvioDto};
@@ -345,6 +349,109 @@ impl EnvioMensagens {
     ) -> Result<i64, ErroEnvio> {
         self.por_na_fila(conversa_id, texto, None, Some(citada), anexos, texto_depois)
             .await
+    }
+
+    /// O encaminhamento da mensagem `original` para a conversa `conversa_id` (TODO 7.9, FC-506,
+    /// ENV-08; W `encaminharMensagemParaConversa`, K `EnvioMensagens.enviar` com a referência de
+    /// encaminhamento): os conteúdos dela ([`conteudos_para_encaminhar`]: pela ordem, renumerados de
+    /// 1 a n, sem o `local:`, sem a votação e sem o anexo de identificador inválido) vão como estão,
+    /// os anexos pelo identificador (não sobem de novo), com a `mensagem_referencia {tipo: 2,
+    /// origem_mensagem_id}`, pela fila (3.9). A otimista já mostra o "Encaminhado de" e a cópia,
+    /// antes da rede. A original sem o id do servidor, ou sem nada que vá: [`ErroEnvio::Vazia`]. A
+    /// permissão de uso é de quem chama (S28: o servidor só confere o `encaminhar`).
+    pub async fn encaminhar_mensagem(&self, conversa_id: i64, original: &Mensagem) -> Result<i64, ErroEnvio> {
+        let conteudos = conteudos_para_encaminhar(&original.conteudos);
+        if original.id <= 0 || conteudos.is_empty() {
+            return Err(ErroEnvio::Vazia);
+        }
+        let sessao = self.interno.sessao.atual().ok_or(ErroEnvio::SemSessao)?;
+        let agora = self.interno.relogio.agora();
+        let referencia_json = serde_json::to_string(&citacao_da_otimista(TipoReferencia::Encaminhamento, original))
+            .map_err(|erro| tracing::warn!(%erro, "a citação da encaminhada não virou JSON"))
+            .ok();
+        let pacote = PacoteEnvio {
+            corpo: EnviarMensagemRequisicao {
+                conversa_id,
+                conteudos: conteudos
+                    .iter()
+                    .map(|c| ConteudoEnvioDto {
+                        ordem: c.ordem,
+                        tipo: c.tipo.codigo(),
+                        conteudo: Some(c.conteudo.clone()),
+                    })
+                    .collect(),
+                mensagem_referencia: Some(ReferenciaEnvioDto {
+                    tipo: TipoReferencia::Encaminhamento.codigo(),
+                    origem_mensagem_id: original.id,
+                }),
+                ..EnviarMensagemRequisicao::default()
+            },
+            anexos: Vec::new(),
+        };
+        let payload_json = serde_json::to_string(&pacote).map_err(|erro| {
+            tracing::error!(%erro, "o pacote do encaminhamento não virou JSON");
+            ErroEnvio::Banco
+        })?;
+        let otimista = MensagemCompleta {
+            mensagem: MensagemEntidade {
+                // O id vem do banco, na transação (`por_na_fila`).
+                id: 0,
+                conversa_id,
+                remetente_id: sessao.usuario_id,
+                remetente: primeiro_nome(&sessao.nome),
+                inserida: agora,
+                visivel_em: None,
+                excluida_em: None,
+                data_efetiva: agora,
+                referencia_json,
+                recebida: false,
+                visualizada: false,
+                reproduzida: false,
+                enviando: true,
+                falhou: false,
+                postagem_json: None,
+                confirmacao_json: None,
+                postagem_id: None,
+                pastas: Vec::new(),
+            },
+            // O áudio leva a duração e a onda da original (ANX-10), como no Kotlin.
+            conteudos: conteudos
+                .into_iter()
+                .map(|c| ConteudoEntidade {
+                    mensagem_id: 0,
+                    ordem: c.ordem,
+                    tipo: c.tipo.codigo(),
+                    conteudo: c.conteudo,
+                    nome: c.nome,
+                    extensao: c.extensao,
+                    duracao: c.duracao,
+                    intensidade: c.intensidade,
+                    ..ConteudoEntidade::default()
+                })
+                .collect(),
+            reacoes: Vec::new(),
+        };
+        let envio = EnvioPendenteEntidade {
+            id_fila: 0,
+            conversa_id,
+            mensagem_id_local: 0,
+            payload_json,
+            tentativas: 0,
+            criado_em: agora,
+        };
+        let id_local = no_banco(&self.interno.banco, "a encaminhada na fila", move |b| {
+            b.por_na_fila(otimista, envio)
+        })
+        .await
+        .ok_or(ErroEnvio::Banco)?;
+        tracing::info!(
+            id_local,
+            conversa_id,
+            origem = original.id,
+            "na fila: mensagem encaminhada"
+        );
+        self.interno.acordar.notify_one();
+        Ok(id_local)
     }
 
     /// A fração enviada das mensagens com anexos, pelo id local (a barra da bolha).

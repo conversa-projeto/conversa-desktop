@@ -13,6 +13,8 @@
 //! - a resposta a uma mensagem (7.4, FC-502) leva a `mensagem_referencia` e a otimista já cita a
 //!   respondida; com a gravação, o áudio vai antes do texto; a respondida ainda saindo não vira
 //!   citação;
+//! - o encaminhamento (7.9, FC-506) leva os conteúdos da original renumerados e a referência de
+//!   tipo 2, sem subir os anexos de novo;
 //! - sem texto e sem arquivo, nada vai;
 //! - o áudio (4.19, FC-421): a duração e a onda medidas vão no `PUT /anexo` e na otimista, e a
 //!   tentativa seguinte não mede de novo; a medida da conta que saiu no meio não grava na mensagem
@@ -1011,4 +1013,108 @@ async fn a_medida_do_audio_da_conta_que_saiu_nao_grava_na_mensagem_da_seguinte()
         servidor.http.recebidas_em("PUT", "/api/anexo").is_empty(),
         "o áudio da Ana não subiu com a sessão do Bruno"
     );
+}
+
+/// Um conteúdo da original encaminhada (7.9).
+fn conteudo(ordem: i32, tipo: TipoConteudo, conteudo: &str) -> Conteudo {
+    Conteudo {
+        id: Some(950 + i64::from(ordem)),
+        ordem,
+        tipo,
+        conteudo: conteudo.into(),
+        nome: String::new(),
+        extensao: String::new(),
+        transcricao_status: StatusTranscricao::Nenhuma,
+        transcricao: String::new(),
+        chat_chamada_id: None,
+        duracao: None,
+        intensidade: None,
+    }
+}
+
+/// O encaminhamento (7.9, FC-506; K `Encaminhar.kt` e o `EnvioMensagensTest` com a referência de
+/// encaminhamento): os conteúdos da original vão pela fila na ordem, renumerados de 1 a n, com a
+/// `mensagem_referencia {tipo: 2}`; a imagem e o áudio vão pelo identificador (não sobem de novo),
+/// e o `local:` e a votação ficam de fora. A otimista já mostra o "Encaminhado de" com a cópia e a
+/// duração do áudio. A original sem o id do servidor, ou só com a votação, não vai.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_encaminhamento_leva_os_conteudos_renumerados_com_a_referencia_e_a_otimista_ja_mostra() {
+    let servidor = Servidor::subir().await;
+    let banco = Arc::new(Banco::em_memoria().expect("banco"));
+    let nucleo = montar(&servidor, Arc::clone(&banco)).await;
+    let observacao = nucleo.mensagens().expect("com banco").observar(CONVERSA);
+    let mut lista = observacao.assinar();
+    let envio = nucleo.envio().expect("com banco");
+    let foto = "a".repeat(64);
+    let audio = "b".repeat(64);
+    let mut original = citada(260);
+    original.conversa_id = 99;
+    let mut com_a_onda = conteudo(5, TipoConteudo::Audio, &audio);
+    com_a_onda.nome = "recado.ogg".into();
+    com_a_onda.extensao = "ogg".into();
+    com_a_onda.duracao = Some(4.5);
+    com_a_onda.intensidade = Some(vec![10, 80, 30]);
+    original.conteudos = vec![
+        conteudo(7, TipoConteudo::Texto, "a legenda"),
+        conteudo(2, TipoConteudo::Imagem, &foto),
+        conteudo(3, TipoConteudo::Imagem, "local:C:/fotos/minha.png"),
+        conteudo(4, TipoConteudo::Enquete, "12"),
+        com_a_onda,
+    ];
+    let id_local = envio.encaminhar_mensagem(CONVERSA, &original).await.expect("na fila");
+
+    let mensagens = esperar(&mut lista, |l| l.iter().any(|m| m.id == id_local)).await;
+    let otimista = mensagens.iter().find(|m| m.id == id_local).expect("a otimista");
+    let referencia = otimista.referencia.as_ref().expect("a otimista já cita");
+    assert_eq!(referencia.tipo, TipoReferencia::Encaminhamento);
+    let encaminhada = referencia.mensagem.as_deref().expect("a original");
+    assert_eq!((encaminhada.id, encaminhada.remetente.as_str()), (260, "Bruno"));
+    assert_eq!(
+        conteudos(otimista),
+        vec![
+            (1, TipoConteudo::Imagem, foto.clone()),
+            (2, TipoConteudo::Audio, audio.clone()),
+            (3, TipoConteudo::Texto, "a legenda".to_owned()),
+        ]
+    );
+    let da_otimista = &otimista.conteudos[1];
+    assert_eq!(
+        (
+            da_otimista.duracao,
+            da_otimista.intensidade.clone(),
+            da_otimista.nome.as_str()
+        ),
+        (Some(4.5), Some(vec![10, 80, 30]), "recado.ogg")
+    );
+
+    esperar_que("a encaminhada foi", || servidor.mensagens().len() == 1).await;
+    assert_eq!(
+        servidor.mensagens(),
+        vec![json!({"conversa_id": CONVERSA,
+        "mensagem_referencia": {"tipo": 2, "origem_mensagem_id": 260},
+        "conteudos": [
+            {"ordem": 1, "tipo": 2, "conteudo": foto},
+            {"ordem": 2, "tipo": 4, "conteudo": audio},
+            {"ordem": 3, "tipo": 1, "conteudo": "a legenda"},
+        ]})]
+    );
+    assert!(
+        servidor.http.recebidas_em("PUT", "/api/anexo").is_empty(),
+        "os anexos encaminhados não sobem de novo"
+    );
+    esperar_que("a fila vazia", || banco.envios_pendentes().expect("fila").is_empty()).await;
+
+    assert_eq!(
+        envio.encaminhar_mensagem(CONVERSA, &citada(-3)).await,
+        Err(ErroEnvio::Vazia),
+        "a original ainda saindo não se encaminha"
+    );
+    let mut so_a_votacao = citada(261);
+    so_a_votacao.conteudos = vec![conteudo(1, TipoConteudo::Enquete, "12")];
+    assert_eq!(
+        envio.encaminhar_mensagem(CONVERSA, &so_a_votacao).await,
+        Err(ErroEnvio::Vazia),
+        "a votação não se encaminha"
+    );
+    assert_eq!(servidor.mensagens().len(), 1, "nada mais foi ao servidor");
 }

@@ -413,6 +413,11 @@ impl FrmChat {
         match (visto.event.as_str(), &visto.args) {
             ("on_pointer_up", EventArgs::Pointer(evento)) => acoes::soltou_o_botao(ui, self, peca, evento),
             ("on_pointer_enter" | "on_pointer_leave", _) => {
+                if visto.event == "on_pointer_enter" {
+                    // O texto selecionado na linha, antes de o clique no botão de ações tirar o
+                    // foco dele (7.10).
+                    acoes::entrou_no_botao(ui, self.form.id, peca);
+                }
                 acoes::agendar_o_botao(ui, self.form.id);
                 reacoes::agendar_a_dica(ui, self.form.id);
             }

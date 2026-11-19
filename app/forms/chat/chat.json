@@ -459,6 +459,198 @@
                             "hit_test": false
                           },
                           {
+                            "class": "Panel",
+                            "name": "pnlCitacao2Outro",
+                            "height": 40,
+                            "align": "top",
+                            "auto_size": true,
+                            "margins": [0, 2, 0, 2],
+                            "padding": [10, 3, 8, 4],
+                            "style": "citacao_outro",
+                            "hit_test": false,
+                            "visible": false,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblTituloCitacao2Outro",
+                                "text": "",
+                                "height": 16,
+                                "align": "top",
+                                "v_align": "center",
+                                "font_size": 10,
+                                "font_weight": "semibold",
+                                "trimming": "character",
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Panel",
+                                "name": "pnlCitacao3Outro",
+                                "height": 40,
+                                "align": "top",
+                                "auto_size": true,
+                                "margins": [0, 2, 0, 2],
+                                "padding": [10, 3, 8, 4],
+                                "style": "citacao_outro",
+                                "hit_test": false,
+                                "visible": false,
+                                "children": [
+                                  {
+                                    "class": "Label",
+                                    "name": "lblTituloCitacao3Outro",
+                                    "text": "",
+                                    "height": 16,
+                                    "align": "top",
+                                    "v_align": "center",
+                                    "font_size": 10,
+                                    "font_weight": "semibold",
+                                    "trimming": "character",
+                                    "text_color": "texto_secundario",
+                                    "hit_test": false
+                                  },
+                                  {
+                                    "class": "Panel",
+                                    "name": "pnlCitacao4Outro",
+                                    "height": 40,
+                                    "align": "top",
+                                    "auto_size": true,
+                                    "margins": [0, 2, 0, 2],
+                                    "padding": [10, 3, 8, 4],
+                                    "style": "citacao_outro",
+                                    "hit_test": false,
+                                    "visible": false,
+                                    "children": [
+                                      {
+                                        "class": "Label",
+                                        "name": "lblTituloCitacao4Outro",
+                                        "text": "",
+                                        "height": 16,
+                                        "align": "top",
+                                        "v_align": "center",
+                                        "font_size": 10,
+                                        "font_weight": "semibold",
+                                        "trimming": "character",
+                                        "text_color": "texto_secundario",
+                                        "hit_test": false
+                                      },
+                                      {
+                                        "class": "Panel",
+                                        "name": "pnlCitacao5Outro",
+                                        "height": 40,
+                                        "align": "top",
+                                        "auto_size": true,
+                                        "margins": [0, 2, 0, 2],
+                                        "padding": [10, 3, 8, 4],
+                                        "style": "citacao_outro",
+                                        "hit_test": false,
+                                        "visible": false,
+                                        "children": [
+                                          {
+                                            "class": "Label",
+                                            "name": "lblTituloCitacao5Outro",
+                                            "text": "",
+                                            "height": 16,
+                                            "align": "top",
+                                            "v_align": "center",
+                                            "font_size": 10,
+                                            "font_weight": "semibold",
+                                            "trimming": "character",
+                                            "text_color": "texto_secundario",
+                                            "hit_test": false
+                                          },
+                                          {
+                                            "class": "Label",
+                                            "name": "lblTextoCitacao5Outro",
+                                            "text": "",
+                                            "align": "top",
+                                            "auto_size": true,
+                                            "wrap": true,
+                                            "font_size": 12,
+                                            "text_color": "texto_bolha_outro",
+                                            "hit_test": false
+                                          },
+                                          {
+                                            "class": "Layout",
+                                            "name": "lytAnexosCitacao5Outro",
+                                            "height": 164,
+                                            "align": "top",
+                                            "auto_size": true,
+                                            "margins": [0, 2, 0, 0],
+                                            "visible": false,
+                                            "hit_test": false
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "class": "Label",
+                                        "name": "lblTextoCitacao4Outro",
+                                        "text": "",
+                                        "align": "top",
+                                        "auto_size": true,
+                                        "wrap": true,
+                                        "font_size": 12,
+                                        "text_color": "texto_bolha_outro",
+                                        "hit_test": false
+                                      },
+                                      {
+                                        "class": "Layout",
+                                        "name": "lytAnexosCitacao4Outro",
+                                        "height": 164,
+                                        "align": "top",
+                                        "auto_size": true,
+                                        "margins": [0, 2, 0, 0],
+                                        "visible": false,
+                                        "hit_test": false
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "class": "Label",
+                                    "name": "lblTextoCitacao3Outro",
+                                    "text": "",
+                                    "align": "top",
+                                    "auto_size": true,
+                                    "wrap": true,
+                                    "font_size": 12,
+                                    "text_color": "texto_bolha_outro",
+                                    "hit_test": false
+                                  },
+                                  {
+                                    "class": "Layout",
+                                    "name": "lytAnexosCitacao3Outro",
+                                    "height": 164,
+                                    "align": "top",
+                                    "auto_size": true,
+                                    "margins": [0, 2, 0, 0],
+                                    "visible": false,
+                                    "hit_test": false
+                                  }
+                                ]
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblTextoCitacao2Outro",
+                                "text": "",
+                                "align": "top",
+                                "auto_size": true,
+                                "wrap": true,
+                                "font_size": 12,
+                                "text_color": "texto_bolha_outro",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Layout",
+                                "name": "lytAnexosCitacao2Outro",
+                                "height": 164,
+                                "align": "top",
+                                "auto_size": true,
+                                "margins": [0, 2, 0, 0],
+                                "visible": false,
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
                             "class": "Label",
                             "name": "lblTextoCitacaoOutro",
                             "text": "",
@@ -467,6 +659,16 @@
                             "wrap": true,
                             "font_size": 12,
                             "text_color": "texto_bolha_outro",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytAnexosCitacaoOutro",
+                            "height": 164,
+                            "align": "top",
+                            "auto_size": true,
+                            "margins": [0, 2, 0, 0],
+                            "visible": false,
                             "hit_test": false
                           }
                         ]
@@ -1631,6 +1833,198 @@
                                 "hit_test": false
                               },
                               {
+                                "class": "Panel",
+                                "name": "pnlCitacao2Propria",
+                                "height": 40,
+                                "align": "top",
+                                "auto_size": true,
+                                "margins": [0, 2, 0, 2],
+                                "padding": [10, 3, 8, 4],
+                                "style": "citacao_propria",
+                                "hit_test": false,
+                                "visible": false,
+                                "children": [
+                                  {
+                                    "class": "Label",
+                                    "name": "lblTituloCitacao2Propria",
+                                    "text": "",
+                                    "height": 16,
+                                    "align": "top",
+                                    "v_align": "center",
+                                    "font_size": 10,
+                                    "font_weight": "semibold",
+                                    "trimming": "character",
+                                    "text_color": "texto_bolha_propria/70",
+                                    "hit_test": false
+                                  },
+                                  {
+                                    "class": "Panel",
+                                    "name": "pnlCitacao3Propria",
+                                    "height": 40,
+                                    "align": "top",
+                                    "auto_size": true,
+                                    "margins": [0, 2, 0, 2],
+                                    "padding": [10, 3, 8, 4],
+                                    "style": "citacao_propria",
+                                    "hit_test": false,
+                                    "visible": false,
+                                    "children": [
+                                      {
+                                        "class": "Label",
+                                        "name": "lblTituloCitacao3Propria",
+                                        "text": "",
+                                        "height": 16,
+                                        "align": "top",
+                                        "v_align": "center",
+                                        "font_size": 10,
+                                        "font_weight": "semibold",
+                                        "trimming": "character",
+                                        "text_color": "texto_bolha_propria/70",
+                                        "hit_test": false
+                                      },
+                                      {
+                                        "class": "Panel",
+                                        "name": "pnlCitacao4Propria",
+                                        "height": 40,
+                                        "align": "top",
+                                        "auto_size": true,
+                                        "margins": [0, 2, 0, 2],
+                                        "padding": [10, 3, 8, 4],
+                                        "style": "citacao_propria",
+                                        "hit_test": false,
+                                        "visible": false,
+                                        "children": [
+                                          {
+                                            "class": "Label",
+                                            "name": "lblTituloCitacao4Propria",
+                                            "text": "",
+                                            "height": 16,
+                                            "align": "top",
+                                            "v_align": "center",
+                                            "font_size": 10,
+                                            "font_weight": "semibold",
+                                            "trimming": "character",
+                                            "text_color": "texto_bolha_propria/70",
+                                            "hit_test": false
+                                          },
+                                          {
+                                            "class": "Panel",
+                                            "name": "pnlCitacao5Propria",
+                                            "height": 40,
+                                            "align": "top",
+                                            "auto_size": true,
+                                            "margins": [0, 2, 0, 2],
+                                            "padding": [10, 3, 8, 4],
+                                            "style": "citacao_propria",
+                                            "hit_test": false,
+                                            "visible": false,
+                                            "children": [
+                                              {
+                                                "class": "Label",
+                                                "name": "lblTituloCitacao5Propria",
+                                                "text": "",
+                                                "height": 16,
+                                                "align": "top",
+                                                "v_align": "center",
+                                                "font_size": 10,
+                                                "font_weight": "semibold",
+                                                "trimming": "character",
+                                                "text_color": "texto_bolha_propria/70",
+                                                "hit_test": false
+                                              },
+                                              {
+                                                "class": "Label",
+                                                "name": "lblTextoCitacao5Propria",
+                                                "text": "",
+                                                "align": "top",
+                                                "auto_size": true,
+                                                "wrap": true,
+                                                "font_size": 12,
+                                                "text_color": "texto_bolha_propria",
+                                                "hit_test": false
+                                              },
+                                              {
+                                                "class": "Layout",
+                                                "name": "lytAnexosCitacao5Propria",
+                                                "height": 164,
+                                                "align": "top",
+                                                "auto_size": true,
+                                                "margins": [0, 2, 0, 0],
+                                                "visible": false,
+                                                "hit_test": false
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "class": "Label",
+                                            "name": "lblTextoCitacao4Propria",
+                                            "text": "",
+                                            "align": "top",
+                                            "auto_size": true,
+                                            "wrap": true,
+                                            "font_size": 12,
+                                            "text_color": "texto_bolha_propria",
+                                            "hit_test": false
+                                          },
+                                          {
+                                            "class": "Layout",
+                                            "name": "lytAnexosCitacao4Propria",
+                                            "height": 164,
+                                            "align": "top",
+                                            "auto_size": true,
+                                            "margins": [0, 2, 0, 0],
+                                            "visible": false,
+                                            "hit_test": false
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "class": "Label",
+                                        "name": "lblTextoCitacao3Propria",
+                                        "text": "",
+                                        "align": "top",
+                                        "auto_size": true,
+                                        "wrap": true,
+                                        "font_size": 12,
+                                        "text_color": "texto_bolha_propria",
+                                        "hit_test": false
+                                      },
+                                      {
+                                        "class": "Layout",
+                                        "name": "lytAnexosCitacao3Propria",
+                                        "height": 164,
+                                        "align": "top",
+                                        "auto_size": true,
+                                        "margins": [0, 2, 0, 0],
+                                        "visible": false,
+                                        "hit_test": false
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "class": "Label",
+                                    "name": "lblTextoCitacao2Propria",
+                                    "text": "",
+                                    "align": "top",
+                                    "auto_size": true,
+                                    "wrap": true,
+                                    "font_size": 12,
+                                    "text_color": "texto_bolha_propria",
+                                    "hit_test": false
+                                  },
+                                  {
+                                    "class": "Layout",
+                                    "name": "lytAnexosCitacao2Propria",
+                                    "height": 164,
+                                    "align": "top",
+                                    "auto_size": true,
+                                    "margins": [0, 2, 0, 0],
+                                    "visible": false,
+                                    "hit_test": false
+                                  }
+                                ]
+                              },
+                              {
                                 "class": "Label",
                                 "name": "lblTextoCitacaoPropria",
                                 "text": "",
@@ -1639,6 +2033,16 @@
                                 "wrap": true,
                                 "font_size": 12,
                                 "text_color": "texto_bolha_propria",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Layout",
+                                "name": "lytAnexosCitacaoPropria",
+                                "height": 164,
+                                "align": "top",
+                                "auto_size": true,
+                                "margins": [0, 2, 0, 0],
+                                "visible": false,
                                 "hit_test": false
                               }
                             ]
@@ -3653,6 +4057,28 @@
             "style": "item_menu"
           },
           {
+            "class": "Button",
+            "name": "btnEncaminharMensagem",
+            "text": "Encaminhar",
+            "height": 32,
+            "align": "top",
+            "h_align": "leading",
+            "icon": "material:arrow_forward",
+            "icon_size": 16,
+            "style": "item_menu"
+          },
+          {
+            "class": "Button",
+            "name": "btnCopiarMensagem",
+            "text": "Copiar",
+            "height": 32,
+            "align": "top",
+            "h_align": "leading",
+            "icon": "material:content_copy",
+            "icon_size": 16,
+            "style": "item_menu"
+          },
+          {
             "class": "Panel",
             "name": "pnlDivisorOcultar",
             "height": 1,
@@ -3870,6 +4296,13 @@
         "scope": "application",
         "events": "on_pointer_up;on_pointer_enter;on_pointer_leave",
         "on_intercept": "itcMensagens_intercept"
+      },
+      {
+        "class": "Timer",
+        "name": "tmrVirada",
+        "interval": 60000,
+        "enabled": false,
+        "one_shot": true
       }
     ]
   }

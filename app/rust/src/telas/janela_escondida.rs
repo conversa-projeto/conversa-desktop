@@ -9,6 +9,9 @@
 //! - **A câmera ao vivo** fecha, sem mandar nada ([`camera::ligacao::janela_escondida`]).
 //! - **Os menus da mensagem** (7.2 e 7.3: o menu de ações, a barra e a lista das reações, o "Mais
 //!   emojis" e a dica de quem reagiu) fecham, sem ação ([`chat::acoes::fechar_tudo`]); não voltam.
+//! - **A virada do dia** (3.8): o `tmrVirada` do chat para ([`chat::virada::janela_escondida`]); na
+//!   volta, a lista refaz os rótulos "Hoje"/"Ontem" se o dia mudou, e ele arma de novo
+//!   ([`chat::virada::janela_voltou`]).
 //!
 //! O que continua escondido, de propósito: o `tmrNaoPerturbe` com o modo ligado (o fim do prazo),
 //! o *polling* da regra D14 e o resto do núcleo (registro `2026-11-15-38`), e o áudio que a pessoa
@@ -81,6 +84,7 @@ fn esconder(ui: &mut Ui) {
     if let Some((c, _)) = chat::ligacao::aberto(ui) {
         chat::acoes::fechar_tudo(ui, &c);
     }
+    chat::virada::janela_escondida(ui);
     tracing::info!(
         temporizadores = parados.len(),
         "a janela escondeu: o que só serve à tela parou"
@@ -96,4 +100,5 @@ fn mostrar(ui: &mut Ui) {
         }
     }
     chat::barra_de_gravacao::janela_voltou(ui);
+    chat::virada::janela_voltou(ui);
 }
