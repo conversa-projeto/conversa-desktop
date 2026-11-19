@@ -424,6 +424,24 @@ fn menu_de_sistema(ui: &Ui, form: ComponentId) -> bool {
         .any(|&filho| ui.class_name(filho) == Some("MenuOverlay"))
 }
 
+/// Um ponto de `alvo` fora do menu de ações aberto: o meio, se o menu não o cobre; senão, um dos
+/// lados. Com o "Copiar" da 7.10, o menu cobre o meio do campo; e o da minha, no limite do pé da
+/// janela, abre para cima e cobre o meio da bolha do Bruno quando a lista desce uns pixels (o que
+/// chega do núcleo depois da abertura, às vezes, com a máquina ocupada). O clique ali cairia nele.
+fn fora_do_menu(ui: &Ui, c: &FrmChatComponents, alvo: ComponentId) -> PointF {
+    let (lugar_do_alvo, menu) = (lugar(ui, alvo), lugar(ui, c.popAcoesMensagem.id));
+    [(0.5_f32, 0.5_f32), (0.1, 0.5), (0.9, 0.5), (0.5, 0.15), (0.5, 0.85)]
+        .into_iter()
+        .map(|(x, y)| {
+            PointF::new(
+                lugar_do_alvo.x + lugar_do_alvo.width * x,
+                lugar_do_alvo.y + lugar_do_alvo.height * y,
+            )
+        })
+        .find(|&p| !menu.contains(p))
+        .unwrap_or_else(|| panic!("um ponto de {lugar_do_alvo:?} fora do menu {menu:?}"))
+}
+
 /// Um lugar da linha `indice` fora da bolha: o meio do espaço vazio ao lado dela.
 fn ao_lado_da_bolha(ui: &Ui, c: &FrmChatComponents, indice: usize) -> PointF {
     let b = lugar(ui, bolha(ui, c, indice));
@@ -479,8 +497,10 @@ fn o_clique_direito_na_bolha_abre_o_menu_com_os_itens_de_cada_mensagem() {
     // A altura acompanha os itens: com o "Ocultar", mais alto.
     let com_ocultar = menu.height;
 
-    // O clique direito em outra bolha troca o menu (um por vez).
-    clique_direito(ui, principal, meio(ui, bolha(ui, &c, DO_BRUNO)));
+    // O clique direito em outra bolha (fora do menu) troca o menu (um por vez).
+    sossegar(ui);
+    let na_do_bruno = fora_do_menu(ui, &c, bolha(ui, &c, DO_BRUNO));
+    clique_direito(ui, principal, na_do_bruno);
     assert_eq!(menus(ui, &c), "m--");
     assert_eq!(itens(ui, &c), ["emojis", "Responder", "Encaminhar", "Copiar"]);
     assert!(lugar(ui, c.popAcoesMensagem.id).height < com_ocultar);
@@ -613,8 +633,9 @@ fn o_botao_de_acoes_aparece_com_o_mouse_e_abre_e_fecha_o_menu() {
     clicar(ui, principal, no_botao);
     assert_eq!(menus(ui, &c), "m--", "e abre de novo");
 
-    // A roda sobre a lista fecha.
-    rolar(ui, principal, meio(ui, bolha(ui, &c, DO_BRUNO)));
+    // A roda sobre a lista (fora do menu) fecha.
+    let na_do_bruno = fora_do_menu(ui, &c, bolha(ui, &c, DO_BRUNO));
+    rolar(ui, principal, na_do_bruno);
     assert_eq!(menus(ui, &c), "---", "a roda fecha");
 
     // O "Mais emojis" do menu abre a lista de emojis, e o menu sai.
@@ -676,10 +697,11 @@ fn o_menu_do_campo_e_o_do_mais_e_o_da_mensagem_nao_ficam_juntos() {
     tecla(ui, principal, Key::Escape);
     assert!(!menu_de_sistema(ui, principal));
 
-    // Com o menu da mensagem aberto, o do campo o tira.
+    // Com o menu da mensagem aberto, o do campo o tira (o clique no campo, fora do menu).
     clique_direito(ui, principal, meio(ui, bolha(ui, &c, MINHA)));
     assert_eq!(menus(ui, &c), "m--");
-    clique_direito(ui, principal, meio(ui, c.memMensagem.id));
+    let no_campo = fora_do_menu(ui, &c, c.memMensagem.id);
+    clique_direito(ui, principal, no_campo);
     sossegar(ui);
     assert_eq!(menus(ui, &c), "---", "o menu do campo tira o da mensagem");
     tecla(ui, principal, Key::Escape);

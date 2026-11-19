@@ -645,15 +645,20 @@ fn o_copiar_copia_o_texto_ou_a_imagem_de_onde_foi_o_clique() {
 #[test]
 fn com_o_texto_selecionado_vai_so_a_selecao() {
     let cenario = cenario();
-    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
-    let ui = &mut app.ui;
-    let (texto, _area) = areas_falsas(ui);
-    let (principal, c) = abrir_o_chat(ui, &cenario);
-    mostrar_a_linha(ui, &c, TEXTO);
+    // Com o renderizador fora da tela: o `Markdown` só sabe onde está cada letra depois de
+    // desenhado.
+    let mut h = conversa::app_com(cenario.nucleo.clone())
+        .expect("o app abre")
+        .headless();
+    let (texto, _area) = areas_falsas(&mut h.ui);
+    let (principal, c) = abrir_o_chat(&mut h.ui, &cenario);
+    mostrar_a_linha(&mut h.ui, &c, TEXTO);
+    let _ = h.render_png();
+    let ui = &mut h.ui;
 
     let md = texto_da_linha(ui, &c, TEXTO);
     let r = lugar(ui, md);
-    clique_duplo(ui, principal, PointF::new(r.x + 12.0, r.y + 8.0));
+    clique_duplo(ui, principal, PointF::new(r.x + 12.0, r.y + 12.0));
     assert_eq!(
         ui.get::<Markdown>(md).map(Markdown::selected_text).as_deref(),
         Some("Bom"),
@@ -663,6 +668,8 @@ fn com_o_texto_selecionado_vai_so_a_selecao() {
     copiar(ui, &c);
     assert_eq!(texto.texto().as_deref(), Some("Bom"), "só a seleção");
 
+    let _ = h.render_png();
+    let ui = &mut h.ui;
     if let Some(m) = ui.get_mut::<Markdown>(md) {
         m.select_all();
     }
@@ -673,9 +680,10 @@ fn com_o_texto_selecionado_vai_so_a_selecao() {
         "o Shift+F10 abre o menu"
     );
     copiar(ui, &c);
+    // A linha vazia não vem: o `Markdown` não tem trecho na linha só com o espaço fixo (IR-78).
     assert_eq!(
         texto.texto().as_deref(),
-        Some("Bom dia, Ana!\n    Pauta: orçamento\n\nAté já"),
+        Some("Bom dia, Ana!\n    Pauta: orçamento\nAté já"),
         "o texto como aparece, sem o espaço fixo"
     );
 }

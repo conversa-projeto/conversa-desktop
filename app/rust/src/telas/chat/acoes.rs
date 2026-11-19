@@ -251,6 +251,9 @@ struct MenuDaMensagem {
     extras: Vec<Reacao>,
     /// Onde foi o clique que abriu o menu e o texto que estava selecionado (o "Copiar", 7.10).
     copia: CopiaDoMenu,
+    /// O botão de ações sob o mouse e o texto selecionado na linha dele quando o mouse entrou: o
+    /// clique no botão tira o foco do texto antes do `on_click`, e a seleção some com ele.
+    selecao_no_botao: Option<(ComponentId, String)>,
 }
 
 /// A ação escolhida no menu (ou na barra, ou na lista "Mais emojis").
@@ -602,11 +605,19 @@ pub(crate) fn clicou_no_botao(ui: &mut Ui, frm: &FrmChat, botao: ComponentId) {
     let Some(lugar) = ui.absolute_rect(botao) else {
         return;
     };
-    // O clique fora do texto e das imagens: o "Copiar" leva a seleção, a primeira imagem ou os
-    // textos.
+    // O clique fora do texto e das imagens: o "Copiar" leva a seleção (a de quando o mouse entrou
+    // no botão: o clique já tirou o foco do texto), a primeira imagem ou os textos.
+    let guardada = ui
+        .extension::<MenuDaMensagem>()
+        .selecao_no_botao
+        .take()
+        .filter(|(id, _)| *id == botao)
+        .map(|(_, selecao)| selecao);
     let copia = CopiaDoMenu {
         alvo: AlvoDaCopia::Nada,
-        selecao: VirtualList::index_of(ui, c.lstMensagens.id, botao).and_then(|i| copiar::selecao_na_linha(ui, &c, i)),
+        selecao: guardada.or_else(|| {
+            VirtualList::index_of(ui, c.lstMensagens.id, botao).and_then(|i| copiar::selecao_na_linha(ui, &c, i))
+        }),
     };
     let form = frm.form.id;
     ui.poster().post(move |ui| {
@@ -614,6 +625,24 @@ pub(crate) fn clicou_no_botao(ui: &mut Ui, frm: &FrmChat, botao: ComponentId) {
             abrir_o_menu_junto_de(ui, &c, alvo, lugar, copia);
         }
     });
+}
+
+/// O mouse entrou em `peca` do chat `form` (o interceptor): no botão de ações de uma linha, guarda
+/// o texto selecionado nela, que o clique no botão apagaria antes do `on_click` (o foco sai do
+/// texto no aperto do botão).
+pub(crate) fn entrou_no_botao(ui: &mut Ui, form: ComponentId, peca: ComponentId) {
+    let Some(c) = FrmChat::components_of(ui, form) else {
+        return;
+    };
+    let lista = c.lstMensagens.id;
+    let Some(indice) = VirtualList::index_of(ui, lista, peca) else {
+        return;
+    };
+    if VirtualList::part(ui, lista, indice, c.btnAcoesMensagem.id) != Some(peca) {
+        return;
+    }
+    let selecao = copiar::selecao_na_linha(ui, &c, indice);
+    ui.extension::<MenuDaMensagem>().selecao_no_botao = selecao.map(|s| (peca, s));
 }
 
 /// `peca` é a lista de mensagens do chat `form` ou uma peça de uma linha dela (o
