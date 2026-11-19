@@ -89,7 +89,8 @@ pub enum Toque {
     Chamando,
 }
 
-/// O toque em loop (o de verdade é da 6.7, com o "não perturbe" da 5.10). O gerenciador diz qual
+/// O toque em loop (o de verdade é o [`ToqueDoComputador`](crate::ToqueDoComputador), 6.7, com o
+/// "não perturbe" da 5.10). O gerenciador diz qual
 /// toca e quando para; tocar o mesmo de novo não recomeça.
 pub trait ToqueChamada: Send + Sync {
     fn tocar(&self, toque: Toque);

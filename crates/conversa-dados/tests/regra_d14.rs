@@ -11,7 +11,8 @@
 //!   socket de antes morreu, mesmo parecendo aberto, 1.18);
 //! - sem entrada por 10 min (aqui, 2 s) fecha, mesmo com a janela minimizada, e a primeira entrada
 //!   reabre;
-//! - com chamada, fica aberto; a chamada que acaba com a sessão bloqueada fecha;
+//! - com chamada, fica aberto, e a pessoa continua longe (a `pessoa_longe`, 6.7); a chamada que
+//!   acaba com a sessão bloqueada fecha;
 //! - o fim da sessão com o socket fechado para a busca, e nada reabre;
 //! - os eventos do sistema perdidos (a fila encheu) tiram a suspensão: se a tarefa roda, o
 //!   computador está acordado, e o socket reabre.
@@ -317,12 +318,25 @@ async fn com_chamada_fica_aberto_e_a_chamada_que_acaba_com_a_sessao_bloqueada_fe
     assert_eq!(cena.nucleo.tempo_real().estado(), EstadoConexao::Conectado);
     assert_eq!(cena.nucleo.conexao().fechado_pela_regra().atual(), None);
     assert_eq!(conexao.ja_chegados(), Vec::<String>::new(), "a conexão continua");
+    // Com a chamada, a pessoa continua longe (a chamada recebida não toca, 6.7).
+    pessoa_longe_diz(&cena, Some(MotivoDoFechamento::SessaoBloqueada)).await;
 
     cena.nucleo.definir_chamada_ativa(false);
     fechou(&cena, &mut conexao, MotivoDoFechamento::SessaoBloqueada).await;
+    pessoa_longe_diz(&cena, Some(MotivoDoFechamento::SessaoBloqueada)).await;
     cena.sem_entrada.store(0, Ordering::SeqCst);
     cena.sistema.acontecer(EventoDoSistema::SessaoDesbloqueada);
     let _conexao = reabriu_na_hora(&cena).await;
+    pessoa_longe_diz(&cena, None).await;
+}
+
+/// A pessoa longe (sem contar a chamada) chega a dizer `esperado` (6.7).
+async fn pessoa_longe_diz(cena: &Cena, esperado: Option<MotivoDoFechamento>) {
+    let mut longe = cena.nucleo.conexao().pessoa_longe().assinar();
+    tokio::time::timeout(PRAZO, longe.wait_for(|motivo| *motivo == esperado))
+        .await
+        .unwrap_or_else(|_| panic!("a pessoa longe não chegou a {esperado:?}"))
+        .expect("a conexão existe");
 }
 
 #[tokio::test]

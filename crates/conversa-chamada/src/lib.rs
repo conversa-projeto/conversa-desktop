@@ -2,8 +2,9 @@
 //! dono único da chamada e da mídia, e o [`EstadoChamada`], com toda transição testada. Usa o
 //! `conversa-dados`, a `conversa-midia` e o `conversa-webrtc` (doc 07 §2). Entra na Etapa 6 do
 //! `TODO.md`: na 6.2, o gerenciador, com a mídia, o toque, os toasts e as janelas atrás das
-//! [`pecas`] (os falsos em [`falsos`]); a mídia de verdade é da 6.4, e a janela da recebida e o
-//! toque, da 6.7.
+//! [`pecas`] (os falsos em [`falsos`]); a mídia de verdade é da 6.4 (até lá, a [`MidiaAusente`]);
+//! o toque ([`ToqueDoComputador`]) e a regra da pessoa longe são da 6.7, e a janela da recebida, do
+//! app.
 
 pub mod estado;
 pub mod falsos;
@@ -24,6 +25,12 @@ pub use pecas::{
     AoEtapa, FalhaDaMidia, Futuro, JanelasChamada, MidiaChamada, SinaisDaChamada, ToastsChamada, Toque, ToqueChamada,
 };
 pub use remoto::{ChamadasRemotas, ChamadasRepositorio, requisicao_de_iniciar};
+
+// A chamada recebida (TODO 6.7): o toque no computador e a mídia de antes da 6.4.
+mod ausente;
+mod toque;
+pub use ausente::MidiaAusente;
+pub use toque::ToqueDoComputador;
 
 #[cfg(test)]
 mod regras {

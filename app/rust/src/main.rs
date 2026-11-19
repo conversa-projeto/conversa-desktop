@@ -16,6 +16,10 @@ const ESPERA_NO_FIM: Duration = Duration::from_secs(2);
 /// O som de mensagem do web (`public/notification.mp3`, TODO 5.2), nos recursos do app.
 const SOM_DE_MENSAGEM: &[u8] = include_bytes!("../../assets/sons/notification.mp3");
 
+/// O toque da chamada recebida e o "chamando" de quem liga (os do web, TODO 5.2), em laço (6.7).
+const TOQUE_DA_CHAMADA: &[u8] = include_bytes!("../../assets/sons/toque.mp3");
+const SOM_DE_CHAMANDO: &[u8] = include_bytes!("../../assets/sons/chamando.mp3");
+
 /// A ordem do começo (doc 07 D7, TODO 1.5, 1.17 e 1.18): o registro; o AppUserModelID e a
 /// instância única (a segunda instância repassa e sai aqui, antes do núcleo: nunca dois sockets);
 /// o `tokio`, o núcleo, os eventos do sistema e, por último, o Aylis na thread principal. No fim,
@@ -137,6 +141,7 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
         ..ConfigDoNucleo::do_sistema(registro)
     };
     let preferencias = config.preferencias.clone();
+    let preferencias_da_chamada = preferencias.clone();
     let nucleo = match Nucleo::montar(rt.handle().clone(), config) {
         Ok(nucleo) => nucleo,
         Err(erro) => {
@@ -157,6 +162,7 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
         preferencias,
         nucleo.nao_perturbe().clone(),
     );
+    let nao_perturbe = nucleo.nao_perturbe().clone();
     let tarefa_dos_sons = sons.iniciar(nucleo.rt(), nucleo.avisos().assinar());
     // O som Opus do WebM da câmera do web pela `FonteOpus` (4.11; o vídeo, pelo Media Foundation).
     // Só aqui: os testes do app usam o decodificador falso.
@@ -177,6 +183,20 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
         );
         // O toast do Windows com o som do app (5.3; o contorno da IR-19), no lugar do do Aylis.
         conversa::telas::toasts::servico::usar_os_toasts_do_sistema(&mut app.ui);
+        // As chamadas (6.7): o gerenciador do núcleo, com o toque em laço na saída dos sons (calado
+        // no "não perturbe" com a escolha de só piscar) e, até a 6.4, sem a mídia (a ADR 0004 ainda é
+        // uma proposta): o "Atender" entra, sem som. Depois dos toasts e do piscar, que a janela usa.
+        let toque = conversa_chamada::ToqueDoComputador::novo(
+            Arc::new(conversa_midia::LacoDoSistema::new(TOQUE_DA_CHAMADA, SOM_DE_CHAMANDO)),
+            preferencias_da_chamada,
+            Some(nao_perturbe),
+        );
+        conversa::telas::chamada::usar_o_gerenciador(
+            &mut app.ui,
+            Arc::new(toque),
+            Arc::new(conversa_chamada::MidiaAusente),
+            Arc::new(conversa_modelo::RelogioDoSistema),
+        );
         // Os argumentos do começo: o `--minimizado` do iniciar com o Windows (5.7) abre só na
         // bandeja, sem janela; o link do `conversa://` (5.8) abre a conversa quando a lista chega.
         let argumentos = conversa_sistema::argumentos::ArgumentosDoApp::ler(&argumentos_do_processo());

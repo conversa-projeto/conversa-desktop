@@ -20,6 +20,7 @@ use conversa_modelo::Relogio;
 use conversa_modelo::chamada::{
     Chamada, ChamadaPendente, ParticipanteChamada, StatusChamada, StatusParticipante, TipoChamada,
 };
+use conversa_modelo::conexao::MotivoDoFechamento;
 use conversa_rede::EventoSocket;
 use time::OffsetDateTime;
 use time::macros::datetime;
@@ -97,12 +98,22 @@ pub struct Cena {
     pub usuario: watch::Sender<Option<i64>>,
     /// Cada aviso da regra D14, na ordem.
     pub d14: Arc<Mutex<Vec<bool>>>,
+    /// A pessoa longe do computador (o `ConexaoTempoReal::pessoa_longe`): `None`, no computador.
+    pub longe: watch::Sender<Option<MotivoDoFechamento>>,
+    /// As pendentes da sincronização (o `SyncManager::chamadas_pendentes`): `None` até a primeira.
+    pub pendentes: watch::Sender<Option<Vec<ChamadaPendente>>>,
     avisos: Mutex<broadcast::Receiver<AvisoChamada>>,
 }
 
 impl Cena {
     /// O gerenciador no runtime do teste (de uma thread só), na conta da Ana (7).
     pub fn montar() -> Self {
+        Self::montar_com_pendentes(None)
+    }
+
+    /// Como o [`montar`](Self::montar), com a sincronização que já achou `pendentes` antes de o
+    /// gerenciador nascer.
+    pub fn montar_com_pendentes(pendentes_de_antes: Option<Vec<ChamadaPendente>>) -> Self {
         let diario = Diario::default();
         let remoto = Arc::new(RemotoFalso::new(diario.clone(), EU));
         let midia = Arc::new(MidiaFalsa::new(diario.clone()));
@@ -112,6 +123,8 @@ impl Cena {
         let (eventos, recebidos) = broadcast::channel(64);
         let (usuario, eu) = watch::channel(Some(EU));
         let d14 = Arc::new(Mutex::new(Vec::new()));
+        let (longe, pessoa_longe) = watch::channel(None);
+        let (pendentes, da_sincronizacao) = watch::channel(pendentes_de_antes);
         let g = GerenciadorChamadas::novo(
             tokio::runtime::Handle::current(),
             PecasDaChamada {
@@ -130,6 +143,8 @@ impl Cena {
                     let d14 = Arc::clone(&d14);
                     Arc::new(move |ativa| d14.lock().unwrap_or_else(PoisonError::into_inner).push(ativa))
                 },
+                pessoa_longe,
+                pendentes: da_sincronizacao,
             },
         );
         janelas.olhar(g.estado());
@@ -145,8 +160,23 @@ impl Cena {
             eventos,
             usuario,
             d14,
+            longe,
+            pendentes,
             avisos,
         }
+    }
+
+    /// A pessoa sai do computador (`Some`) ou volta (`None`), e tudo o que isso faz andar.
+    pub async fn pessoa_longe(&self, motivo: Option<MotivoDoFechamento>) {
+        self.longe.send_replace(motivo);
+        rodar().await;
+    }
+
+    /// A sincronização achou estas pendentes (o `Estado` dela avisa a cada busca, mesmo com a
+    /// lista igual), e tudo o que isso faz andar.
+    pub async fn sincronizou(&self, lista: Vec<ChamadaPendente>) {
+        self.pendentes.send_replace(Some(lista));
+        rodar().await;
     }
 
     pub fn atual(&self) -> EstadoChamada {

@@ -33,7 +33,8 @@ const DURACAO_MAXIMA: Duration = Duration::from_secs(30);
 /// De quanto em quanto a thread do som olha se outro tomou o lugar dela.
 const OLHADA: Duration = Duration::from_millis(50);
 
-/// Os sons do app. Os da chamada (`toque.mp3`, `chamando.mp3`, em laço) entram na Etapa 6.
+/// Os sons do app. Os da chamada (`toque.mp3`, `chamando.mp3`, em laço) são os
+/// [`SomEmLaco`](crate::SomEmLaco) (6.7).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Som {
     /// A mensagem nova (W `public/notification.mp3`).

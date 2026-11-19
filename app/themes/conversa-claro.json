@@ -656,6 +656,42 @@
       "padding": [8, 0],
       "hover": { "fill": "item_pressionado" },
       "pressed": { "fill": "item_pressionado" }
+    },
+    "Panel.icone_recebida": {
+      "fill": "success_soft",
+      "border": ["transparent", 0],
+      "radius": 32,
+      "shadow": "none"
+    },
+    "Button.atender_chamada": {
+      "fill": "botao_atender",
+      "text": "sobre_primaria",
+      "border": ["transparent", 0],
+      "radius": 28,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "botao_atender/85" },
+      "pressed": { "fill": "botao_atender/70" }
+    },
+    "Button.recusar_chamada": {
+      "fill": "botao_recusar",
+      "text": "sobre_erro",
+      "border": ["transparent", 0],
+      "radius": 28,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "botao_recusar/85" },
+      "pressed": { "fill": "botao_recusar/70" }
+    },
+    "Button.so_assistir": {
+      "fill": "transparent",
+      "text": "primaria",
+      "border": ["transparent", 0],
+      "radius": 16,
+      "shadow": "none",
+      "padding": [12, 0],
+      "hover": { "fill": "item_selecionado" },
+      "pressed": { "fill": "item_selecionado" }
     }
   }
 }

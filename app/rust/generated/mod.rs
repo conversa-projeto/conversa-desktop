@@ -76,6 +76,9 @@ pub mod visualizador_video_visualizador_video;
 #[path = "../src/forms/toasts/toast.rs"]
 pub mod toasts_toast;
 
+#[path = "../src/forms/chamada/recebida.rs"]
+pub mod chamada_recebida;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -941,5 +944,30 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmToast.ntfMensagem_action",
         aylis::prelude::instances::form_handler(FrmToast::ntfMensagem_action),
+    );
+    ui.register_form_class("frmChamadaRecebida", FrmChamadaRecebida::bind);
+    ui.register_handler(
+        "frmChamadaRecebida.form_close",
+        aylis::prelude::instances::form_handler(FrmChamadaRecebida::form_close),
+    );
+    ui.register_handler(
+        "frmChamadaRecebida.btnRecusar_click",
+        aylis::prelude::instances::form_handler(FrmChamadaRecebida::btnRecusar_click),
+    );
+    ui.register_handler(
+        "frmChamadaRecebida.btnAtender_click",
+        aylis::prelude::instances::form_handler(FrmChamadaRecebida::btnAtender_click),
+    );
+    ui.register_handler(
+        "frmChamadaRecebida.btnSoAssistir_click",
+        aylis::prelude::instances::form_handler(FrmChamadaRecebida::btnSoAssistir_click),
+    );
+    ui.register_handler(
+        "frmChamadaRecebida.ntfChamada_click",
+        aylis::prelude::instances::form_handler(FrmChamadaRecebida::ntfChamada_click),
+    );
+    ui.register_handler(
+        "frmChamadaRecebida.ntfChamada_action",
+        aylis::prelude::instances::form_handler(FrmChamadaRecebida::ntfChamada_action),
     );
 }

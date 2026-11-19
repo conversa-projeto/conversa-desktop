@@ -119,6 +119,11 @@
       "name": "frmToast",
       "file": "forms/toasts/toast.json",
       "auto_create": false
+    },
+    {
+      "name": "frmChamadaRecebida",
+      "file": "forms/chamada/recebida.json",
+      "auto_create": false
     }
   ],
   "theme": "themes/conversa-claro.json",

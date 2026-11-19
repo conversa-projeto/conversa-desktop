@@ -6,6 +6,8 @@
 //! - o 51 do socket chega ao gerenciador (a fonte única dos 51–57), que busca os dados e toca;
 //! - com a chamada, o socket fica aberto mesmo com a sessão bloqueada (regra D14, DSK-41); a
 //!   chamada que acaba deixa a regra fechar;
+//! - tocando, bloquear a sessão para o toque sem recusar (6.7; E1, o contorno da S44), e a regra
+//!   fecha o socket;
 //! - o "Sair da conta" e o 401 acabam com a chamada pelo `Encerramento`, sem REST, antes de o
 //!   fim da sessão terminar.
 
@@ -334,16 +336,20 @@ async fn com_a_chamada_o_socket_fica_aberto_e_ao_acabar_a_regra_volta_a_valer() 
     let mut conexao = na_conta(&cena).await;
     let g = gerenciador(&cena);
     tocando(&cena, &g, &conexao).await;
+    // Atendida: a sessão bloqueada no meio da chamada não a derruba (tocando, pararia: 6.7).
+    g.atender(false);
+    let mut estado = g.estado();
+    esperar_que(&mut estado, "ativa", |e| e.fase == FaseChamada::Ativa).await;
 
     cena.sistema.acontecer(EventoDoSistema::SessaoBloqueada);
     tokio::time::sleep(UM_TEMPO).await;
     assert_eq!(cena.nucleo.tempo_real().estado(), EstadoConexao::Conectado);
     assert_eq!(cena.nucleo.conexao().fechado_pela_regra().atual(), None);
     assert_eq!(conexao.ja_chegados(), Vec::<String>::new(), "a conexão continua");
+    assert_eq!(g.atual().fase, FaseChamada::Ativa);
 
-    // O Bruno desistiu (52): a chamada acaba, e a sessão bloqueada fecha o socket.
+    // O Bruno desligou (52): a chamada acaba, e a sessão bloqueada fecha o socket.
     conexao.enviar(r#"{"tipo":52,"chamada_id":20,"usuario_id":8}"#);
-    let mut estado = g.estado();
     esperar_que(&mut estado, "inativo", |e| e.fase == FaseChamada::Inativo).await;
     conexao.fim().await;
     esperar_o_socket(&cena.nucleo, EstadoConexao::Desconectado).await;
@@ -355,6 +361,30 @@ async fn com_a_chamada_o_socket_fica_aberto_e_ao_acabar_a_regra_volta_a_valer() 
     .await
     .expect("a regra fecha pela sessão bloqueada")
     .expect("a conexão existe");
+}
+
+#[tokio::test]
+async fn tocando_bloquear_a_sessao_para_o_toque_sem_recusar_e_a_regra_fecha_o_socket() {
+    let cena = montar().await;
+    let mut conexao = na_conta(&cena).await;
+    let g = gerenciador(&cena);
+    tocando(&cena, &g, &conexao).await;
+
+    // A pessoa saiu do computador (6.7; E1, o contorno da S44): o celular decide.
+    cena.sistema.acontecer(EventoDoSistema::SessaoBloqueada);
+    let mut estado = g.estado();
+    esperar_que(&mut estado, "inativo", |e| e.fase == FaseChamada::Inativo).await;
+    conexao.fim().await;
+    esperar_o_socket(&cena.nucleo, EstadoConexao::Desconectado).await;
+    tokio::time::sleep(UM_TEMPO).await;
+
+    assert!(cena.http.recebidas_em("POST", "/api/chamada/recusar").is_empty());
+    assert_eq!(cena.toque.tocando(), None);
+    assert_eq!(cena.http.recebidas_em("GET", "/api/chamada/dados").len(), 1);
+    assert_eq!(
+        cena.nucleo.conexao().pessoa_longe().atual(),
+        Some(MotivoDoFechamento::SessaoBloqueada)
+    );
 }
 
 #[tokio::test]

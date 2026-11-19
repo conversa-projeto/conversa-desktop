@@ -14,6 +14,8 @@
 //!   ([`UsoDoApp::longe`]), e reabre ao retomar, ao desbloquear e na primeira entrada: a conexão
 //!   nova ressincroniza (1.15) e manda a minha presença depois do meu 60 (2.16). Com chamada
 //!   ([`ConexaoTempoReal::definir_chamada_ativa`], que o `GerenciadorChamadas` liga, 6.2), fica aberto.
+//!   O mesmo motivo sem contar a chamada é a [`ConexaoTempoReal::pessoa_longe`]: com ela longe, a
+//!   chamada recebida não toca nem recusa (6.7).
 //! - **Com o socket fechado pela regra**, a cada [`ConfigDaConexao::atualizar_a_cada`] (30 s), as
 //!   mensagens novas, as chamadas pendentes e as atividades pelo REST
 //!   ([`SyncManager::atualizacao_com_o_socket_fechado`]). O aviso das mensagens que chegam assim é
@@ -82,6 +84,8 @@ struct Interno {
     /// O socket deveria estar aberto agora (com sessão e fora da regra, ou com chamada).
     ligado: Estado<bool>,
     sem_tempo_real: Estado<bool>,
+    /// A pessoa longe do computador agora, com chamada ou sem (6.7).
+    pessoa_longe: Estado<Option<MotivoDoFechamento>>,
 }
 
 /// O que acordou a decisão do socket.
@@ -110,6 +114,7 @@ impl ConexaoTempoReal {
                 fechado_pela_regra: Estado::new(None),
                 ligado: Estado::new(false),
                 sem_tempo_real: Estado::new(false),
+                pessoa_longe: Estado::new(None),
             }),
         }
     }
@@ -142,6 +147,13 @@ impl ConexaoTempoReal {
     /// "sem conexão em tempo real" fica fora daí (2.18).
     pub fn fechado_pela_regra(&self) -> &Estado<Option<MotivoDoFechamento>> {
         &self.interno.fechado_pela_regra
+    }
+
+    /// Por que a pessoa está longe do computador agora (`None`: está nele), pelas mesmas regras da
+    /// D14, mas sem contar a chamada: o motivo com que a regra fecharia o socket sem chamada. Com
+    /// ela longe, a chamada recebida não toca nem recusa (6.7; E1, o contorno da S44).
+    pub fn pessoa_longe(&self) -> &Estado<Option<MotivoDoFechamento>> {
+        &self.interno.pessoa_longe
     }
 
     /// A regra D14 manda no socket agora: há sessão e não há chamada.
@@ -208,12 +220,12 @@ impl ConexaoTempoReal {
                     .as_ref()
                     .filter(|s| usuario_pronto == Some(s.usuario_id))
                     .map(|s| Token::new(s.token.valor()));
-                let motivo = MotivoDoFechamento::de(
-                    *suspenso.borrow_and_update(),
-                    situacao.borrow_and_update().sessao_bloqueada,
-                    *longe.borrow_and_update(),
-                    *chamada.borrow_and_update(),
-                );
+                let suspenso_agora = *suspenso.borrow_and_update();
+                let bloqueada = situacao.borrow_and_update().sessao_bloqueada;
+                let longe_agora = *longe.borrow_and_update();
+                let pessoa_longe = MotivoDoFechamento::de(suspenso_agora, bloqueada, longe_agora, false);
+                let motivo =
+                    MotivoDoFechamento::de(suspenso_agora, bloqueada, longe_agora, *chamada.borrow_and_update());
                 let fechado = token.as_ref().and(motivo);
                 let desejado = token.filter(|_| motivo.is_none());
                 if desejado != ligado {
@@ -237,6 +249,7 @@ impl ConexaoTempoReal {
                     let Some(interno) = fraco.upgrade() else { break };
                     interno.fechado_pela_regra.definir(fechado);
                     interno.ligado.definir(ligado.is_some());
+                    interno.pessoa_longe.definir(pessoa_longe);
                 }
                 // A primeira busca é um período depois de fechar: até ali, o que havia chegou pelo
                 // socket.
