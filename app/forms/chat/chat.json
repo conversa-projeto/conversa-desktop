@@ -4296,6 +4296,13 @@
         "scope": "application",
         "events": "on_pointer_up;on_pointer_enter;on_pointer_leave",
         "on_intercept": "itcMensagens_intercept"
+      },
+      {
+        "class": "Timer",
+        "name": "tmrVirada",
+        "interval": 60000,
+        "enabled": false,
+        "one_shot": true
       }
     ]
   }

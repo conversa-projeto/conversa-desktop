@@ -83,6 +83,8 @@ pub mod transcricao;
 pub mod barra_de_gravacao;
 pub mod gravacao;
 pub mod video;
+// A virada do dia com o chat aberto (3.8): o `tmrVirada` refaz os rótulos "Hoje"/"Ontem".
+pub mod virada;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};

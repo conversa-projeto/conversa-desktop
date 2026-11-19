@@ -33,7 +33,6 @@ use conversa_modelo::permissoes::codigo;
 use conversa_modelo::presenca::{SubtituloPresenca, VistoPorUltimo};
 use conversa_modelo::texto::abre_no_navegador;
 use conversa_modelo::tipo_de_anexo::formatar_tamanho;
-use time::OffsetDateTime;
 
 use super::{
     AnexoNoCampo, AoChegar, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada,
@@ -44,7 +43,9 @@ use super::{
     hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
     por_cento_do_envio, respostas_do_cartao,
 };
-use super::{acoes, audio, barra_de_gravacao, citacao, marcas, midia, miniaturas, reacoes, soltar, transcricao};
+use super::{
+    acoes, audio, barra_de_gravacao, citacao, marcas, midia, miniaturas, reacoes, soltar, transcricao, virada,
+};
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
 use crate::generated::{
@@ -134,6 +135,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     audio::ligar(ui, &c);
     // Os menus da mensagem (7.2).
     acoes::ligar(ui, &c);
+    // O `tmrVirada` refaz os rótulos do dia na meia-noite (3.8).
+    virada::ligar(ui, &c);
     let painel = match soltar::por_o_chat_embaixo(ui, c.form.id)
         .and_then(|()| por_o_avatar(ui, &c))
         // O avatar da dica de quem reagiu (7.3).
@@ -1007,8 +1010,8 @@ fn preencher_o_arranjo(
     Layout { id: linha_ultimas }.set_visible(ui, ultimas);
     Layout { id: dia }.set_visible(ui, arranjo.dia.is_some());
     if let Some(data) = arranjo.dia {
-        let agora = OffsetDateTime::now_utc();
-        let hoje = agora.to_offset(conversa_registro::fuso_local(agora)).date();
+        // O dia de hoje pelo relógio da tela (o `tmrVirada` refaz as linhas quando ele vira, 3.8).
+        let hoje = virada::hoje(ui);
         let rotulo = Label { id: rotulo };
         rotulo.set_text(
             ui,

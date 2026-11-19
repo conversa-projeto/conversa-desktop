@@ -32,7 +32,7 @@
     "frmChat.btnParticipantes_click": 1,
     "frmChat.btnPastas_click": 1,
     "frmChat.dlgAnexos_select": 1,
-    "frmChat.itcMensagens_intercept": 3,
+    "frmChat.itcMensagens_intercept": 4,
     "frmChat.lstAnexosDoCampo_bind": 1,
     "frmChat.lstMensagens_bind": 7,
     "frmChat.lstMensagens_load_previous": 1,
@@ -571,8 +571,8 @@
           "seen": 1
         },
         "frmChat.itcMensagens_intercept": {
-          "hash": "v2:a5044c49aebf4b97",
-          "seen": 3
+          "hash": "v2:10671773ae83fde7",
+          "seen": 4
         },
         "frmChat.lstAnexosDoCampo_bind": {
           "hash": "v2:3ed84008986407ea",
@@ -2092,6 +2092,7 @@
     "tmrNaoPerturbe",
     "tmrPdf",
     "tmrVideo",
+    "tmrVirada",
     "trayIcone",
     "trkVideo",
     "tskBarra",
