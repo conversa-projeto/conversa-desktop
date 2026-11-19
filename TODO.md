@@ -1260,8 +1260,8 @@
 - [ ] **Teste:** encaminhar uma imagem chega no web como encaminhada ⚠️ 👤 com as contas de teste no servidor de desenvolvimento e o web aberto do outro lado (os testes daqui só usam o servidor falso; o pacote com a referência de tipo 2 e os conteúdos está conferido em `app/rust/tests/encaminhar.rs` e no `envio_com_anexos.rs`)
 
 ### 7.10 Copiar (FC-507, ENV-19)
-- [ ] Texto, com seleção parcial (IR-03), e imagem como PNG (IR-04); o que se copia depende de onde foi o clique (doc 03 §7.4)
-- [ ] **Teste:** 👤 colar no Bloco de Notas e no Paint traz o texto e a imagem (alguém confere)
+- [x] Texto, com seleção parcial (IR-03), e imagem como PNG (IR-04); o que se copia depende de onde foi o clique (doc 03 §7.4) ✔ 8872b0b (o "Copiar" no menu da mensagem, depois do "Encaminhar", na mensagem com texto ou imagem, como no Kotlin; `telas/chat/copiar.rs`: a imagem da peça do clique, inteira em PNG pelo "Copiar imagem" da 4.7; senão, a parte selecionada do texto, com o espaço fixo de volta a espaço comum; senão, a primeira imagem ou os textos pela ordem, como vieram; sem aviso, como no web. O texto vai pela área do Aylis, a mesma do "Copiar" do `Markdown`; testes sem janela com as duas áreas falsas em `app/rust/tests/copiar.rs`; IR-78, a linha vazia da seleção, e IR-79, a seleção que o botão de ações tirava, com o contorno; registro `2026-11-15-56`)
+- [ ] **Teste:** 👤 colar no Bloco de Notas e no Paint traz o texto e a imagem (alguém confere) — os testes daqui só usam as áreas falsas (nada vai à área de transferência de verdade)
 
 ### 7.11 Menções (FC-508, ENV-05, MSG-12)
 - [ ] "@" abre até 6 contatos (↑/↓, Enter/Tab, Esc), ancorados no cursor (IR-06); `@[Nome](id)` no envio (K `core/model` `Mencoes.kt` + teste; W `utils/mencoesTexto.ts`) (🆕 pela IR-06: `suggest_triggers: "@"`; o `on_suggest` filtra os contatos da conversa e responde com `show_suggestions(nomes, "person")` ou `Memo::suggest` com o `insert`; o `on_suggestion_pick` guarda a menção; `highlight_words` com as escolhidas; registro `2026-11-13-19`)
