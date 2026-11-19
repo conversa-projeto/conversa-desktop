@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 3.8 (a quarta linha); FC-306; MSG-02
 - **Branch:** `lote/2026-11-15-r6-c` (da `iron`, `4995569`; rodada 6, lote C)
-- **Commits:** (preencher)
+- **Commits:** `c9be2e4`; a marca do `TODO.md` e este campo, no commit seguinte
 
 ## Contexto
 Os separadores de dia do chat ("Hoje", "Ontem", "sáb., 14/11/2026"; 3.8, registro `2026-11-13-28`) eram calculados com a hora do sistema quando a linha era feita. Com o chat aberto na virada do dia, as linhas à mostra ficavam com o rótulo do dia anterior (o "Hoje" de ontem) até a lista refazê-las. O web refaz os rótulos a cada desenho (`MessageList.vue`), e o Kotlin recalcula o "hoje" a cada composição (`ChatTela.kt`); aqui a lista só refaz uma linha quando ela muda ou aparece.

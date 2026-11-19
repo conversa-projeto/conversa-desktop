@@ -639,7 +639,7 @@
 - [x] "Hoje"/"Ontem"/"seg., 05/10/2026" com formatos pt-BR fixos, não os da localidade do Windows (K `core/model` `Texto.kt`) ✔ 3764e21 (🆕 a referência do Kotlin é o `rotuloDia` do `core/model/Chat.kt` e o `FORMATO_DIA` do `feature/chat/ChatTela.kt`; o `Texto.kt` não tem o dia; registro `2026-11-13-28`)
 - [x] Nome só nas recebidas de grupo, quando muda o remetente; hora local convertida só na tela ✔ 3764e21 (o dia e a hora pela data efetiva; o espaço a mais na troca de remetente, como o web; as anteriores do mesmo dia tiram o separador da que era a primeira sem a bolha pular)
 - [x] **Teste:** testes com fuso e virada de dia ✔ 3764e21
-- [ ] "Hoje" depois da meia-noite: com o chat aberto na virada do dia, os rótulos ficam como estavam até a lista refazer as linhas (refazer na virada)
+- [x] "Hoje" depois da meia-noite: com o chat aberto na virada do dia, os rótulos ficam como estavam até a lista refazer as linhas (refazer na virada) ✔ c9be2e4 (`telas/chat/virada.rs`: o `tmrVirada` do `chat.json`, de um disparo, para a próxima meia-noite local, com um segundo de folga e o horário de verão; no disparo, se o dia virou, a lista refaz as linhas à mostra, e ele arma de novo. Parado com a janela escondida (`janela_escondida.rs`); a volta refaz se o dia mudou. O rótulo pelo relógio da tela; teste sem janela com o `RelogioControlado` em `app/rust/tests/virada_do_dia.rs`; registro `2026-11-15-57`. A pasta aberta, 3.22, e a lista das conversas têm o mesmo "hoje" e ficam para quando alguém mexer nelas)
 - [ ] **Teste:** 👤 comparação visual com o web (capturas dos dois)
 
 ### 3.9 Enviar texto: otimista, com fila (FC-307, ENV-01)
