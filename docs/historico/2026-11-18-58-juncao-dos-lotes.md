@@ -4,7 +4,7 @@
 - **Tipo:** build | correção | teste
 - **Itens:** `TODO.md` 6.7 e 6.11 (lote A), 6.16, 8.2 e 8.3 (lote B), 7.7, 7.25, 7.9, 7.10 e 3.8 (lote C), juntados: as marcas `✔` continuam com os commits dos lotes; a janela de encaminhar no fim da sessão (7.9 × 2.4); os menus da mensagem com o Ctrl+, (7.2 × 8.2, IR-73); o histórico que lê de novo quando a chamada acaba (6.16 × 6.7, a "releitura no fim de uma chamada" que a 6.16 deixou esperando); o fim da sessão com a recebida tocando e as Configurações abertas (2.4 × 6.7 × 8.2); a janela escondida com a recebida e a virada (Q.5 × 6.7 × 3.8); o "não perturbe" com as Notificações (5.10 × 8.2); as duas formas da área de transferência (4.7 × 7.10 × 8.3); o id ≤ 0 na citação, na encaminhada e no histórico (7.7 × 7.9 × 6.16); IR-74, IR-75, IR-78 e IR-79 (doc 09); S64 e S65 (doc 08)
 - **Branch:** `iron` (as branches `lote/2026-11-15-r6-a`, `-r6-b` e `-r6-c`, saídas do `a2b46f8`)
-- **Commits:** `9783f8d` (merge do lote A), `7a219e2` (merge do lote B), `18f6ce0` (merge do lote C), este commit (as correções, os testes da junção e este registro), o commit seguinte (a marca da 6.16 no `TODO.md`, a linha "Desktop" das bases do doc 05 e este campo)
+- **Commits:** `9783f8d` (merge do lote A), `7a219e2` (merge do lote B), `18f6ce0` (merge do lote C), `55c5591` (as correções, os testes da junção e este registro), o commit seguinte (a marca da 6.16 no `TODO.md`, a linha "Desktop" das bases do doc 05 e este campo)
 
 ## Contexto
 Na rodada 6 de 2026-11-15, três agentes programaram ao mesmo tempo, cada um na sua worktree e na sua branch, todas saídas da `iron` em `a2b46f8`:
