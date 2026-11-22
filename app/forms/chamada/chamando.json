@@ -1,0 +1,120 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmChamando",
+    "caption": "Chamada",
+    "border_style": "single",
+    "position": "screen_center",
+    "width": 360,
+    "height": 300,
+    "padding": [24, 24, 24, 20],
+    "fill": "superficie",
+    "on_close_query": "form_close_query",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytIconeChamando",
+        "height": 64,
+        "align": "top",
+        "hit_test": false,
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlIconeChamando",
+            "width": 64,
+            "height": 64,
+            "align": "center",
+            "padding": [16, 16, 16, 16],
+            "style": "icone_recebida",
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Icon",
+                "name": "icoTipoChamando",
+                "icon": "material:call-fill",
+                "align": "client",
+                "color": "botao_atender",
+                "hit_test": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Label",
+        "name": "lblEstadoChamando",
+        "text": "Chamando...",
+        "height": 26,
+        "align": "top",
+        "margins": [0, 16, 0, 0],
+        "h_align": "center",
+        "style": "heading",
+        "text_color": "texto_titulo"
+      },
+      {
+        "class": "Label",
+        "name": "lblParaQuem",
+        "height": 20,
+        "align": "top",
+        "margins": [0, 4, 0, 0],
+        "h_align": "center",
+        "trimming": "character",
+        "text_color": "texto_secundario"
+      },
+      {
+        "class": "Label",
+        "name": "lblTipoChamando",
+        "height": 18,
+        "align": "top",
+        "margins": [0, 2, 0, 0],
+        "h_align": "center",
+        "font_size": 12,
+        "text_color": "texto_terciario"
+      },
+      {
+        "class": "Layout",
+        "name": "lytBotoesChamando",
+        "height": 82,
+        "align": "top",
+        "margins": [0, 24, 0, 0],
+        "children": [
+          {
+            "class": "Layout",
+            "name": "lytDesligar",
+            "width": 136,
+            "height": 82,
+            "align": "center",
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnDesligar",
+                "text": "",
+                "icon": "material:call_end-fill",
+                "icon_size": 28,
+                "hint": "Cancelar",
+                "height": 56,
+                "align": "top",
+                "margins": [40, 0, 40, 0],
+                "style": "recusar_chamada",
+                "on_click": "btnDesligar_click"
+              },
+              {
+                "class": "Label",
+                "name": "lblDesligar",
+                "text": "Cancelar",
+                "height": 20,
+                "align": "top",
+                "margins": [0, 6, 0, 0],
+                "h_align": "center",
+                "font_size": 12,
+                "text_color": "texto_secundario",
+                "hit_test": false
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

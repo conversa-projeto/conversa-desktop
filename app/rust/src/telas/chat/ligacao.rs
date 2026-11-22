@@ -1107,6 +1107,8 @@ pub(crate) fn preencher_a_bolha(
         };
         limites = (LARGURA_MINIMA_DA_CHAMADA, LARGURA_MAXIMA_DA_CHAMADA);
         let conteudo = preencher_a_chamada(ui, &pecas, &mensagem.remetente, chamada);
+        // "Ligar de novo" (6.6): o clique na bolha liga nesta conversa, com o tipo dela.
+        ligar_pela_bolha(ui, c.form.id, bolha, chamada.tipo);
         // A hora embaixo, à direita (W `BolhaChamada`).
         pecas.hora.set_text(ui, &hora);
         conteudo.max(largura_do_rotulo(ui, pecas.hora))
@@ -1346,6 +1348,33 @@ fn preencher_o_status(ui: &mut Ui, c: &FrmChatComponents, indice: usize, coluna:
         .control(status)
         .map_or(0.0, |cb| cb.width() + cb.margins().horizontal());
     Some(if minha { largura } else { 0.0 })
+}
+
+/// "Ligar de novo" na bolha da ligação (6.6, FC-705; K `Bolhas.kt`, o `clickable { aoLigar(tipo) }`):
+/// o clique liga nesta conversa com o tipo da bolha, quando o cabeçalho deixa (a permissão do tipo,
+/// e nunca para um bot). O clique troca a cada preenchimento (a linha passa a outra mensagem).
+fn ligar_pela_bolha(ui: &mut Ui, form: ComponentId, bolha: Panel, tipo: TipoChamada) {
+    bolha.set_cursor(ui, "pointer");
+    bolha.set_hint(ui, aylis::tr("Ligar de novo"));
+    ui.on(bolha.id, "on_click", move |ui, _, _| {
+        let alvo = com_o_chat(ui, form, |frm| {
+            let tela = frm.data.tela.as_ref()?;
+            let cabecalho = tela.vm.estado().borrow().cabecalho.clone()?;
+            Some((tela.vm.conversa_id(), cabecalho))
+        })
+        .flatten();
+        let Some((conversa_id, cabecalho)) = alvo else {
+            return;
+        };
+        let pode = match tipo {
+            TipoChamada::Audio => cabecalho.chamada_de_voz,
+            TipoChamada::Video => cabecalho.chamada_de_video,
+        };
+        if pode {
+            ui.poster()
+                .post(move |ui| crate::telas::chamada::ligar_na_conversa(ui, conversa_id, tipo));
+        }
+    });
 }
 
 /// As peças da bolha de chamada de um lado, na linha de um item.

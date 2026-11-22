@@ -248,8 +248,15 @@ pub(crate) fn preencher_linha(
     l.hora
         .set_text(ui, texto_da_hora(chamada.criado_em, conversa_registro::fuso_local));
     l.detalhe.set_text(ui, texto_do_detalhe(chamada.tipo, chamada.detalhe));
-    // A 6.6 liga o clique; até lá, o botão fica à mostra para quem pode, desligado.
+    // "Ligar novamente" (6.6; W `religar`): o mesmo tipo e as mesmas pessoas, só para quem pode
+    // ligar daquele tipo. O clique não abre a conversa (o `@click.stop` do web).
     l.ligar.set_visible(ui, pode_ligar(permissoes, chamada.tipo));
+    let (tipo, participantes, conversa_id) = (chamada.tipo, chamada.participantes.clone(), chamada.conversa_id);
+    ui.on(l.ligar.id, "on_click", move |ui, _, _| {
+        let participantes = participantes.clone();
+        ui.poster()
+            .post(move |ui| crate::telas::chamada::ligar_para(ui, tipo, participantes, conversa_id));
+    });
     if let Some(a) = ui.get_mut::<avatar::AvatarConversa>(l.avatar) {
         a.display_name = nome;
         a.emoji.clear();

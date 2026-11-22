@@ -509,6 +509,18 @@ impl GerenciadorChamadas {
         let futuro = comando(Arc::clone(&self.interno));
         self.interno.rt.spawn(futuro);
     }
+
+    /// Roda `trabalho` no runtime do gerenciador (o [`Ligar`](crate::Ligar) busca os membros do
+    /// grupo nele, e a tela não espera).
+    pub(crate) fn no_runtime(&self, trabalho: impl Future<Output = ()> + Send + 'static) {
+        self.interno.rt.spawn(trabalho);
+    }
+
+    /// Um aviso para a tela de quem prepara um comando (o [`Ligar`](crate::Ligar): os membros do
+    /// grupo que não vieram), no mesmo canal dos avisos do gerenciador.
+    pub(crate) fn avisar(&self, aviso: AvisoChamada) {
+        self.interno.avisos.enviar(aviso);
+    }
 }
 
 /// Os eventos que o gerenciador trata (51 a 57).
@@ -563,13 +575,16 @@ impl Interno {
         if !self.vivo(g) {
             return;
         }
-        if local == MidiaLocal::Nenhuma {
+        if local == MidiaLocal::Nenhuma && !self.midia.ausente() {
             self.encerrar(true);
             self.avisos.enviar(AvisoChamada::MicrofoneIndisponivel);
             return;
         }
+        // Sem a mídia (até a 6.4), a chamada sai só com a sinalização: o `tipo` vai como a pessoa
+        // escolheu, e o microfone e a câmera ficam fechados.
         self.atualizar(|e| {
             e.midia_local = local;
+            e.microfone_ligado = local != MidiaLocal::Nenhuma;
             e.camera_ligada = local == MidiaLocal::AudioVideo;
         });
         let mut usuarios = participantes;
@@ -608,8 +623,11 @@ impl Interno {
         let interno = Arc::clone(self);
         self.no_trabalho(async move { interno.sem_resposta(id).await });
         self.garantir_monitor(id);
-        // Publica já, para quem atender encontrar a transmissão (como o web).
-        registrar_midia(self.midia.publicar(id, eu).await, "publicar");
+        // Publica já, para quem atender encontrar a transmissão (como o web). Sem mídia, não há o
+        // que publicar (como no `atender`).
+        if local != MidiaLocal::Nenhuma {
+            registrar_midia(self.midia.publicar(id, eu).await, "publicar");
+        }
     }
 
     async fn atender(self: &Arc<Self>, so_assistir: bool) {

@@ -16,19 +16,29 @@
 //! - "Atender só assistindo" (na de vídeo) entra com a câmera desligada; o *fallback* da mídia é
 //!   da 6.8, e a janela da chamada, da 6.13.
 //!
+//! Quem **liga** (6.6, FC-705) também passa por aqui: o [`ligar_na_conversa`] (os botões do
+//! cabeçalho do chat e a bolha da ligação) e o [`ligar_para`] (o "Ligar novamente" do histórico)
+//! vão ao [`Ligar`], com os membros pelo núcleo; a janela de quem liga é a do [`chamando`], e os
+//! avisos do gerenciador ("Já existe uma chamada em andamento", a falha do servidor) saem num
+//! diálogo só com o "OK" ([`texto_do_aviso`]). O botão vermelho de qualquer lugar é o
+//! [`desligar`].
+//!
 //! Os números dos avisos do sistema: o `ntfSessao` é o 1, o `ntfBandeja` o 2, o toast da chamada
 //! o [`ID_DO_TOAST`] (3) e os das conversas, de 1000 em diante (`toasts::BASE_DOS_TOASTS`).
 
+pub mod chamando;
 pub mod ligacao;
 
 use std::sync::Arc;
 
 use aylis::core::{Poster, Ui};
 use conversa_chamada::{
-    AparelhosDaChamada, EstadoChamada, GerenciadorChamadas, JanelasChamada, MidiaChamada, ToastsChamada, ToqueChamada,
+    AparelhosDaChamada, AvisoChamada, EstadoChamada, GerenciadorChamadas, JanelasChamada, Ligar, MidiaChamada,
+    ToastsChamada, ToqueChamada,
 };
 use conversa_modelo::Relogio;
 use conversa_modelo::chamada::TipoChamada;
+use conversa_modelo::conversa::ids_dos_bots;
 
 use crate::generated::FrmPrincipal;
 use crate::telas::Ponte;
@@ -44,6 +54,7 @@ pub const ID_DO_TOAST: i64 = 3;
 #[derive(Default)]
 struct ChamadaDoApp {
     gerenciador: Option<GerenciadorChamadas>,
+    ligar: Option<Ligar>,
     _ponte: Option<Ponte>,
 }
 
@@ -79,12 +90,89 @@ pub fn usar_o_gerenciador(
         }
     };
     let mut ponte = Ponte::new(ui, principal, nucleo.rt().clone());
-    ponte.estado(gerenciador.estado(), |ui, estado| ligacao::ao_mudar(ui, &estado));
+    ponte.estado(gerenciador.estado(), |ui, estado| {
+        ligacao::ao_mudar(ui, &estado);
+        chamando::ao_mudar(ui, &estado);
+    });
+    ponte.eventos(gerenciador.avisos(), |ui, aviso| mostrar_o_aviso(ui, &aviso));
+    let ligar = Ligar::new(
+        gerenciador.clone(),
+        Arc::new(nucleo.conversas().clone()),
+        nucleo.usuario(),
+    );
     let chamada = ui.extension::<ChamadaDoApp>();
     chamada.gerenciador = Some(gerenciador.clone());
+    chamada.ligar = Some(ligar);
     chamada._ponte = Some(ponte);
     tracing::info!("o gerenciador de chamadas foi ligado");
     Some(gerenciador)
+}
+
+/// Liga na conversa `conversa_id` da lista da conta (os botões do cabeçalho do chat e a bolha da
+/// ligação): a direta, com o outro; o grupo, com os membros (`GET /conversa/usuarios`). A direta
+/// com um bot não liga. Sem o gerenciador ou sem a conversa na lista, nada.
+pub fn ligar_na_conversa(ui: &mut Ui, conversa_id: i64, tipo: TipoChamada) {
+    let (Some(ligar), Some(nucleo)) = (ligador(ui), crate::telas::nucleo(ui)) else {
+        return;
+    };
+    let Some(conversa) = nucleo
+        .conversas()
+        .atuais()
+        .into_iter()
+        .find(|conversa| conversa.id == conversa_id)
+    else {
+        tracing::warn!(
+            conversa = conversa_id,
+            "a conversa para ligar não está na lista da conta"
+        );
+        return;
+    };
+    let bots = nucleo
+        .contatos()
+        .map(|contatos| ids_dos_bots(&contatos.outros()))
+        .unwrap_or_default();
+    ligar.ligar(&conversa, &bots, tipo);
+}
+
+/// Liga para os `participantes` já conhecidos (o "Ligar novamente" do histórico): o mesmo tipo e
+/// as mesmas pessoas.
+pub fn ligar_para(ui: &mut Ui, tipo: TipoChamada, participantes: Vec<i64>, conversa_id: Option<i64>) {
+    if let Some(ligar) = ligador(ui) {
+        ligar.ligar_para(tipo, participantes, conversa_id);
+    }
+}
+
+/// O botão vermelho, de onde vier (a janela de quem liga, a bandeja, a miniatura da barra de
+/// tarefas): cancela enquanto chama (`POST /chamada/cancelar`) e sai da chamada (`sair`). O
+/// comando único (6.12): a tela segue o estado.
+pub fn desligar(ui: &mut Ui) {
+    if let Some(gerenciador) = gerenciador(ui) {
+        gerenciador.desligar();
+    }
+}
+
+fn ligador(ui: &Ui) -> Option<Ligar> {
+    ui.extension_ref::<ChamadaDoApp>()?.ligar.clone()
+}
+
+/// O texto do aviso do gerenciador (os do Kotlin, `textoDoAviso`).
+pub fn texto_do_aviso(aviso: &AvisoChamada) -> String {
+    match aviso {
+        AvisoChamada::JaEmChamada => aylis::tr("Já existe uma chamada em andamento"),
+        AvisoChamada::MicrofoneIndisponivel => aylis::tr("Não foi possível acessar o microfone"),
+        AvisoChamada::Falhou(Some(detalhe)) => aylis::tr_with("Não foi possível completar a chamada: {0}", &[detalhe]),
+        AvisoChamada::Falhou(None) => aylis::tr("Não foi possível completar a chamada"),
+    }
+}
+
+/// Um aviso do gerenciador na tela: o diálogo só com o "OK" (o web mostra a faixa de erro; o
+/// Kotlin, o `Snackbar`).
+fn mostrar_o_aviso(ui: &mut Ui, aviso: &AvisoChamada) {
+    tracing::info!(?aviso, "aviso da chamada");
+    let texto = texto_do_aviso(aviso);
+    if let Err(erro) = crate::componentes::dialogos::avisar(ui, aylis::tr("Chamada"), texto, |_| {}) {
+        tracing::warn!(%erro, "o aviso da chamada não abriu");
+    }
 }
 
 /// O toast da chamada, pela tela: o gerenciador manda fechar de qualquer thread.
