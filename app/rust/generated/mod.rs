@@ -548,6 +548,10 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmChat::lstMensagens_wheel),
     );
     ui.register_handler(
+        "frmChat.pnlCitacao_click",
+        aylis::prelude::instances::form_handler(FrmChat::pnlCitacao_click),
+    );
+    ui.register_handler(
         "frmChat.mdTextoOutro_link",
         aylis::prelude::instances::form_handler(FrmChat::mdTextoOutro_link),
     );

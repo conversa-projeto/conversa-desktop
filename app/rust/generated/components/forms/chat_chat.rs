@@ -382,6 +382,7 @@ pub struct FrmChat {
     pub lblNomesMaisReacao: Label,
     pub itcMensagens: EventInterceptor,
     pub tmrVirada: Timer,
+    pub tmrDestaque: Timer,
     pub data: super::chat_chat::Data,
 }
 
@@ -768,6 +769,7 @@ pub struct FrmChatComponents {
     pub lblNomesMaisReacao: Label,
     pub itcMensagens: EventInterceptor,
     pub tmrVirada: Timer,
+    pub tmrDestaque: Timer,
 }
 
 impl std::ops::Deref for FrmChat {
@@ -1162,6 +1164,7 @@ impl FrmChat {
             lblNomesMaisReacao: Label { id: handles::resolve(ui, root, "lblNomesMaisReacao", "Label", &mut problems) },
             itcMensagens: EventInterceptor { id: handles::resolve(ui, root, "itcMensagens", "EventInterceptor", &mut problems) },
             tmrVirada: Timer { id: handles::resolve(ui, root, "tmrVirada", "Timer", &mut problems) },
+            tmrDestaque: Timer { id: handles::resolve(ui, root, "tmrDestaque", "Timer", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -1547,6 +1550,7 @@ impl FrmChat {
             lblNomesMaisReacao: instance.lblNomesMaisReacao,
             itcMensagens: instance.itcMensagens,
             tmrVirada: instance.tmrVirada,
+            tmrDestaque: instance.tmrDestaque,
         }));
         Ok(Box::new(instance))
     }
@@ -2235,6 +2239,7 @@ impl FrmChat {
         match name {
             "tmrAudio" => Some(self.tmrAudio),
             "tmrVirada" => Some(self.tmrVirada),
+            "tmrDestaque" => Some(self.tmrDestaque),
             _ => None,
         }
     }

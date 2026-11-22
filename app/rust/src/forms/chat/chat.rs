@@ -18,6 +18,7 @@ use crate::telas::chat::barra_de_gravacao;
 use crate::telas::chat::colar;
 use crate::telas::chat::ligacao::{self, Tela};
 use crate::telas::chat::reacoes;
+use crate::telas::chat::salto;
 use crate::telas::chat::{AnexoNoCampo, EstadoDasPostagens, LinhaUltimas};
 
 /// O estado do form: cada chat aberto tem o seu (`self.data`).
@@ -53,6 +54,8 @@ pub struct Data {
     pub(crate) progresso: ProgressoDosEnvios,
     /// Os arquivos da faixa acima do campo, na ordem (4.3): o `on_bind` dela lê daqui.
     pub(crate) anexos: Vec<AnexoNoCampo>,
+    /// Ir para a mensagem (7.8): a que espera a lista para ir ao meio dela e a destacada.
+    pub(crate) salto: salto::Salto,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -143,6 +146,8 @@ impl FrmChat {
             postagens: &self.data.postagens,
         };
         ligacao::preencher_a_linha(ui, &c, indice, &self.data.mensagens, conta, estado);
+        // O destaque do "Ir para a mensagem" e o cursor dos níveis da citação (7.8).
+        salto::preencher(ui, &c, indice, self);
         // A barra do envio, embaixo da minha com anexos (4.2).
         let fracao = self
             .data
@@ -439,6 +444,11 @@ impl FrmChat {
             return;
         };
         reacoes::preencher_quem_reagiu(ui, &c, indice);
+    }
+
+    /// O clique num nível da citação (7.8): vai até a citada dele (nesta conversa ou na dela).
+    pub fn pnlCitacao_click(&mut self, ui: &mut Ui, sender: ComponentId, _args: &EventArgs) {
+        salto::clicou_na_citacao(ui, self, sender);
     }
 }
 

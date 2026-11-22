@@ -105,6 +105,7 @@
 | IR-75 🆕 | Não dá para mostrar com o foco, uma vez, um form de `activate_on_show: false`: o `show` (e o `show_owned`) do form fechado nunca ativa, e não há um `activate(form)` | P3 | `aylis-core` (`forms.rs`, o `open`) | — (contorno pronto na 6.7) | o clique no toast da chamada liga o `activate_on_show` só para o `show_owned` e o desliga em seguida (`telas::chamada::ligacao::ao_clicar_no_toast`; registro `2026-11-15-49`) |
 | IR-78 🆕 | A seleção do `Markdown` perde a linha vazia: a linha só com espaço (a do espaço fixo que a bolha põe) não vira trecho no layout, e o `text_between` junta as vizinhas com um `\n` só | P3 | `aylis-markdown` (`layout.rs`, os trechos da linha e o `text_between`) | — (contorno na 7.10) | nenhum: o "Copiar" da seleção leva o texto sem a linha vazia; sem seleção, o "Copiar" do menu leva o texto como veio, com ela (registro `2026-11-15-56`) |
 | IR-79 🆕 | Apertar um controle que não pega o foco (o botão de ações da mensagem, `can_focus: false`) leva o foco ao primeiro ancestral que pega (o `focusable_ancestor` do `pointer_down`), e o `Markdown` que tinha o foco perde a seleção antes do `on_click`; no navegador, a seleção fica | P3 | `aylis-core` (`input.rs`, o foco no `pointer_down`), `aylis-markdown` (o `focus_exit`) | — (contorno na 7.10) | o interceptor do chat guarda a seleção da linha quando o mouse entra no botão de ações (`acoes::entrou_no_botao`), e o clique usa a guardada (registro `2026-11-15-56`) |
+| IR-84 🆕 | O `Markdown` não avisa o mouse sobre um trecho dos `spans` (a menção): há o `on_span_click`, mas não um "entrou/saiu do trecho" com o endereço e o retângulo dele, e o layout montado fica privado | P3 | `aylis-markdown` (`lib.rs`, o `pointer_move` e o `pointer_leave`) | — (contorno na 7.11) | o `on_pointer_move` do texto da bolha monta o layout de novo, com a paleta e as medidas da pintura (`Palette::from_theme`, `apply_parts`, `Layout::build`), e acha a menção no ponto (`telas::chat::mencoes::mencao_no_ponto`; registro `2026-11-22-68`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -547,6 +548,13 @@ Achado na 7.10 (registro `2026-11-15-56`), no "Copiar" do botão de ações com 
 - **Proposta:** o aperto num controle sem foco não mexer no foco (como o `TSpeedButton` do Delphi), ou uma propriedade para isso; ou o `Markdown` guardar a seleção até outro texto selecionar.
 - **Pronto quando:** o teste do `Ui` seleciona uma palavra num `Markdown`, aperta um `Button` com `can_focus: false` e o `selected_text` continua a palavra no `on_click`. O app tira o `entrou_no_botao`.
 
+### IR-84 · P3 · O `Markdown` não avisa o mouse sobre um trecho dos `spans` 🆕 (TODO 7.11, 2026-11-22)
+Achado na 7.11 (registro `2026-11-22-68`), no cartão do contato com o mouse sobre a menção (W `MencaoLink.vue`, o `@mouseenter`).
+- O `Markdown` tem o `on_span_click` (o clique na menção, com o endereço `mention:42`), mas nada quando o mouse entra ou sai de um trecho dos `spans`. O layout montado (com o retângulo de cada trecho) fica no `cache` privado, e o `link_at` dele é privado.
+- **Contorno:** o `on_pointer_move` e o `on_pointer_leave` dos textos das bolhas (ligados no `chat.json`). A cada movimento, o app monta o layout de novo como a pintura monta (`Palette::from_theme` com a fonte do controle, `apply_parts` com a variante e os `spans`, `Layout::build` na largura de dentro, com o `ui.measure_text`), acha o trecho no ponto (`Layout::link_at`, com o *padding* e a rolagem) e o retângulo dele (`Item::Text`). Fica em `telas::chat::mencoes::mencao_no_ponto`. Mudança no jeito de a pintura montar o layout (a fonte do código, as imagens) não chega ao contorno sozinha.
+- **Proposta:** os eventos `on_span_enter` e `on_span_leave` no `Markdown` (o endereço em `EventArgs::Text`) e um `span_rect(ui, id, endereco)` (ou o retângulo no próprio evento), como o `on_span_click`.
+- **Pronto quando:** o teste do `Markdown` passa o mouse por cima de `[@Ana](mention:42)`, recebe o `on_span_enter` com `mention:42` e o retângulo do trecho, e o `on_span_leave` ao sair. O app troca o `mencao_no_ponto` pelos eventos.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -559,4 +567,4 @@ Achado na 7.10 (registro `2026-11-15-56`), no "Copiar" do botão de ações com 
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
-9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43, IR-44, IR-45, IR-46, IR-47, IR-48, IR-49, IR-50, IR-51, IR-52, IR-53, IR-54, IR-55, IR-56, IR-57, IR-58, IR-59, IR-60, IR-66, IR-67, IR-72, IR-73, IR-74, IR-75, IR-78, IR-79.
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43, IR-44, IR-45, IR-46, IR-47, IR-48, IR-49, IR-50, IR-51, IR-52, IR-53, IR-54, IR-55, IR-56, IR-57, IR-58, IR-59, IR-60, IR-66, IR-67, IR-72, IR-73, IR-74, IR-75, IR-78, IR-79, IR-84.

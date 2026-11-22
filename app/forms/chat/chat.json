@@ -313,9 +313,7 @@
                 "height": 44,
                 "auto_size": true,
                 "padding": [16, 3, 16, 3],
-                "fill": "transparent",
-                "stroke_width": 0,
-                "radius": 0,
+                "style": "mensagem_do_chat",
                 "children": [
                   {
                     "class": "Layout",
@@ -442,7 +440,7 @@
                         "margins": [0, 0, 0, 4],
                         "padding": [10, 3, 8, 4],
                         "style": "citacao_outro",
-                        "hit_test": false,
+                        "on_click": "pnlCitacao_click",
                         "visible": false,
                         "children": [
                           {
@@ -467,7 +465,7 @@
                             "margins": [0, 2, 0, 2],
                             "padding": [10, 3, 8, 4],
                             "style": "citacao_outro",
-                            "hit_test": false,
+                            "on_click": "pnlCitacao_click",
                             "visible": false,
                             "children": [
                               {
@@ -492,7 +490,7 @@
                                 "margins": [0, 2, 0, 2],
                                 "padding": [10, 3, 8, 4],
                                 "style": "citacao_outro",
-                                "hit_test": false,
+                                "on_click": "pnlCitacao_click",
                                 "visible": false,
                                 "children": [
                                   {
@@ -517,7 +515,7 @@
                                     "margins": [0, 2, 0, 2],
                                     "padding": [10, 3, 8, 4],
                                     "style": "citacao_outro",
-                                    "hit_test": false,
+                                    "on_click": "pnlCitacao_click",
                                     "visible": false,
                                     "children": [
                                       {
@@ -542,7 +540,7 @@
                                         "margins": [0, 2, 0, 2],
                                         "padding": [10, 3, 8, 4],
                                         "style": "citacao_outro",
-                                        "hit_test": false,
+                                        "on_click": "pnlCitacao_click",
                                         "visible": false,
                                         "children": [
                                           {
@@ -1816,7 +1814,7 @@
                             "margins": [0, 0, 0, 4],
                             "padding": [10, 3, 8, 4],
                             "style": "citacao_propria",
-                            "hit_test": false,
+                            "on_click": "pnlCitacao_click",
                             "visible": false,
                             "children": [
                               {
@@ -1841,7 +1839,7 @@
                                 "margins": [0, 2, 0, 2],
                                 "padding": [10, 3, 8, 4],
                                 "style": "citacao_propria",
-                                "hit_test": false,
+                                "on_click": "pnlCitacao_click",
                                 "visible": false,
                                 "children": [
                                   {
@@ -1866,7 +1864,7 @@
                                     "margins": [0, 2, 0, 2],
                                     "padding": [10, 3, 8, 4],
                                     "style": "citacao_propria",
-                                    "hit_test": false,
+                                    "on_click": "pnlCitacao_click",
                                     "visible": false,
                                     "children": [
                                       {
@@ -1891,7 +1889,7 @@
                                         "margins": [0, 2, 0, 2],
                                         "padding": [10, 3, 8, 4],
                                         "style": "citacao_propria",
-                                        "hit_test": false,
+                                        "on_click": "pnlCitacao_click",
                                         "visible": false,
                                         "children": [
                                           {
@@ -1916,7 +1914,7 @@
                                             "margins": [0, 2, 0, 2],
                                             "padding": [10, 3, 8, 4],
                                             "style": "citacao_propria",
-                                            "hit_test": false,
+                                            "on_click": "pnlCitacao_click",
                                             "visible": false,
                                             "children": [
                                               {
@@ -4301,6 +4299,13 @@
         "class": "Timer",
         "name": "tmrVirada",
         "interval": 60000,
+        "enabled": false,
+        "one_shot": true
+      },
+      {
+        "class": "Timer",
+        "name": "tmrDestaque",
+        "interval": 1500,
         "enabled": false,
         "one_shot": true
       }
