@@ -88,6 +88,9 @@ pub mod configuracoes_configuracoes;
 #[path = "../src/forms/configuracoes/registro.rs"]
 pub mod configuracoes_registro;
 
+#[path = "../src/forms/configuracoes/perfil.rs"]
+pub mod configuracoes_perfil;
+
 #[path = "../src/forms/chat/encaminhar.rs"]
 pub mod chat_encaminhar;
 
@@ -1048,6 +1051,35 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmRegistroDoApp.lstRegistro_bind",
         aylis::prelude::instances::form_handler(FrmRegistroDoApp::lstRegistro_bind),
+    );
+    ui.register_form_class("frmPerfil", FrmPerfil::bind);
+    ui.register_handler(
+        "frmPerfil.dlgFotoPerfil_select",
+        aylis::prelude::instances::form_handler(FrmPerfil::dlgFotoPerfil_select),
+    );
+    ui.register_handler(
+        "frmPerfil.btnAlterarFoto_click",
+        aylis::prelude::instances::form_handler(FrmPerfil::btnAlterarFoto_click),
+    );
+    ui.register_handler(
+        "frmPerfil.btnRemoverFoto_click",
+        aylis::prelude::instances::form_handler(FrmPerfil::btnRemoverFoto_click),
+    );
+    ui.register_handler(
+        "frmPerfil.edtDadosPerfil_key_down",
+        aylis::prelude::instances::form_handler(FrmPerfil::edtDadosPerfil_key_down),
+    );
+    ui.register_handler(
+        "frmPerfil.btnSalvarDados_click",
+        aylis::prelude::instances::form_handler(FrmPerfil::btnSalvarDados_click),
+    );
+    ui.register_handler(
+        "frmPerfil.edtSenhaPerfil_key_down",
+        aylis::prelude::instances::form_handler(FrmPerfil::edtSenhaPerfil_key_down),
+    );
+    ui.register_handler(
+        "frmPerfil.btnSalvarSenha_click",
+        aylis::prelude::instances::form_handler(FrmPerfil::btnSalvarSenha_click),
     );
     ui.register_form_class("frmEncaminhar", FrmEncaminhar::bind);
     ui.register_handler(

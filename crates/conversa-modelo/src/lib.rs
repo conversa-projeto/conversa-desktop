@@ -26,6 +26,7 @@ pub mod mensagem;
 pub mod nao_perturbe;
 pub mod parece_codigo;
 pub mod pasta;
+pub mod perfil;
 pub mod permissoes;
 pub mod presenca;
 pub mod protegido;

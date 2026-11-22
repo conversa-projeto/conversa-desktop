@@ -67,6 +67,8 @@ pub struct FrmConfiguracoes {
     pub lblAvisoDoCache: Label,
     pub lytAbaRegistro: Layout,
     pub pnlRegistroEmbutido: Panel,
+    pub lytAbaPerfil: Layout,
+    pub pnlPerfilEmbutido: Panel,
     pub data: super::configuracoes_configuracoes::Data,
 }
 
@@ -138,6 +140,8 @@ pub struct FrmConfiguracoesComponents {
     pub lblAvisoDoCache: Label,
     pub lytAbaRegistro: Layout,
     pub pnlRegistroEmbutido: Panel,
+    pub lytAbaPerfil: Layout,
+    pub pnlPerfilEmbutido: Panel,
 }
 
 impl std::ops::Deref for FrmConfiguracoes {
@@ -217,6 +221,8 @@ impl FrmConfiguracoes {
             lblAvisoDoCache: Label { id: handles::resolve(ui, root, "lblAvisoDoCache", "Label", &mut problems) },
             lytAbaRegistro: Layout { id: handles::resolve(ui, root, "lytAbaRegistro", "Layout", &mut problems) },
             pnlRegistroEmbutido: Panel { id: handles::resolve(ui, root, "pnlRegistroEmbutido", "Panel", &mut problems) },
+            lytAbaPerfil: Layout { id: handles::resolve(ui, root, "lytAbaPerfil", "Layout", &mut problems) },
+            pnlPerfilEmbutido: Panel { id: handles::resolve(ui, root, "pnlPerfilEmbutido", "Panel", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -287,6 +293,8 @@ impl FrmConfiguracoes {
             lblAvisoDoCache: instance.lblAvisoDoCache,
             lytAbaRegistro: instance.lytAbaRegistro,
             pnlRegistroEmbutido: instance.pnlRegistroEmbutido,
+            lytAbaPerfil: instance.lytAbaPerfil,
+            pnlPerfilEmbutido: instance.pnlPerfilEmbutido,
         }));
         Ok(Box::new(instance))
     }
@@ -427,6 +435,7 @@ impl FrmConfiguracoes {
             "lytAbaServidor" => Some(self.lytAbaServidor),
             "lytLimparCache" => Some(self.lytLimparCache),
             "lytAbaRegistro" => Some(self.lytAbaRegistro),
+            "lytAbaPerfil" => Some(self.lytAbaPerfil),
             _ => None,
         }
     }
@@ -449,6 +458,7 @@ impl FrmConfiguracoes {
             "pnlServidorEmbutido" => Some(self.pnlServidorEmbutido),
             "pnlDadosLocais" => Some(self.pnlDadosLocais),
             "pnlRegistroEmbutido" => Some(self.pnlRegistroEmbutido),
+            "pnlPerfilEmbutido" => Some(self.pnlPerfilEmbutido),
             _ => None,
         }
     }

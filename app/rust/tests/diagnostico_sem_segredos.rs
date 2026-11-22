@@ -6,9 +6,11 @@
 //!
 //! - o login (a senha e o token do `login.json`), a lista e as mensagens de uma conversa aberta
 //!   (com um texto que só existe nelas) passam pelo registro de verdade do núcleo;
+//! - a senha trocada na aba Conta › Perfil (8.7: a atual e a nova no `POST /alterar-senha`) passa
+//!   pelo registro de verdade do núcleo e do app;
 //! - uma linha que escapasse da redação (gravada crua, de propósito: o token num `Authorization`,
 //!   a senha num JSON, o token solto) também não sai: o diagnóstico passa pelo `Sigilo`;
-//! - o diagnóstico copiado tem o cabeçalho e as entradas, e nenhum dos três segredos.
+//! - o diagnóstico copiado tem o cabeçalho e as entradas, e nenhum dos segredos (nem a senha nova).
 
 use std::cell::RefCell;
 use std::path::Path;
@@ -19,9 +21,10 @@ use std::time::{Duration, Instant};
 use aylis::controls::VirtualList;
 use aylis::core::Ui;
 use aylis::core::platform::ClipboardService;
-use conversa::generated::{FrmConfiguracoesComponents, FrmRegistroDoAppComponents, Label};
+use conversa::generated::{FrmConfiguracoesComponents, FrmPerfilComponents, FrmRegistroDoAppComponents, Label};
 use conversa::telas::chat::ligacao as chat;
 use conversa::telas::configuracoes::ligacao as configuracoes;
+use conversa::telas::configuracoes::perfil::ligacao as perfil;
 use conversa::telas::configuracoes::registro::ligacao as registro_da_tela;
 use conversa::telas::principal::Secao;
 use conversa_banco::Banco;
@@ -36,6 +39,8 @@ use tracing_subscriber::layer::SubscriberExt;
 
 const PRAZO: Duration = Duration::from_secs(10);
 const SENHA: &str = "senha-do-teste-do-diagnostico";
+/// A senha nova da troca no Perfil (de mentira).
+const SENHA_NOVA: &str = "troca-feita-no-perfil-do-diagnostico";
 /// O texto que só existe nas mensagens da conversa.
 const CONTEUDO: &str = "Combinado: a reunião secreta fica para quinta às nove";
 const DIRETA: i64 = 42;
@@ -102,6 +107,8 @@ async fn servidor() -> ServidorHttpFalso {
             Some(RespostaFalsa::json(200, &mensagens))
         }
         ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, &fixtures::ler("conversas-casos.json"))),
+        ("GET", "/api/usuario/espaco") => Some(RespostaFalsa::json(200, &fixtures::ler("espaco.json"))),
+        ("POST", "/api/alterar-senha") => Some(RespostaFalsa::json(200, "{}")),
         _ => sincronizacao_vazia(r),
     });
     http
@@ -208,9 +215,22 @@ fn o_diagnostico_copiado_de_uma_sessao_com_login_e_mensagens_nao_tem_token_senha
     tracing::info!(texto = CONTEUDO, "uma mensagem chegou");
     tracing::warn!("o servidor recusou o token {token}");
 
-    // As Configurações › Registro do app: o diagnóstico na área.
+    // A senha trocada na aba Conta › Perfil (a primeira das Configurações).
     conversa::telas::principal::ligacao::mostrar_secao(ui, Secao::Configuracoes);
     let cfg: FrmConfiguracoesComponents = configuracoes::aberto(ui).expect("as Configurações");
+    let p: FrmPerfilComponents = perfil::embutido(ui, cfg.pnlPerfilEmbutido.id).expect("o Perfil na aba");
+    p.edtSenhaAtual.set_text(ui, SENHA);
+    p.edtNovaSenha.set_text(ui, SENHA_NOVA);
+    p.edtConfirmarSenha.set_text(ui, SENHA_NOVA);
+    assert!(ui.click(p.btnSalvarSenha.id));
+    assert!(
+        esperar(ui, |ui| p.lblAvisoSenha.text(ui) == "Senha alterada com sucesso."),
+        "a senha trocada: {}",
+        p.lblAvisoSenha.text(ui)
+    );
+    assert_eq!(http.recebidas_em("POST", "/api/alterar-senha").len(), 1);
+
+    // As Configurações › Registro do app: o diagnóstico na área.
     assert!(ui.click(cfg.btnGrupoRegistro.id));
     ui.process_posted();
     let r: FrmRegistroDoAppComponents =
@@ -234,6 +254,7 @@ fn o_diagnostico_copiado_de_uma_sessao_com_login_e_mensagens_nao_tem_token_senha
     for (nome, segredo) in [
         ("o token", token.as_str()),
         ("a senha", SENHA),
+        ("a senha nova", SENHA_NOVA),
         ("o conteúdo", CONTEUDO),
     ] {
         assert!(!copiado.contains(segredo), "{nome} no diagnóstico:\n{copiado}");
@@ -254,7 +275,7 @@ fn o_diagnostico_copiado_de_uma_sessao_com_login_e_mensagens_nao_tem_token_senha
             .find_in(linha, "lblEntradaRegistro")
             .map(|id| Label { id }.text(ui))
             .unwrap_or_default();
-        for segredo in [token.as_str(), SENHA, CONTEUDO, pedaco] {
+        for segredo in [token.as_str(), SENHA, SENHA_NOVA, CONTEUDO, pedaco] {
             assert!(!texto.contains(segredo), "um segredo na lista: {texto}");
         }
     }

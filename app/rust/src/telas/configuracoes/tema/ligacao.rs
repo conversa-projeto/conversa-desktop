@@ -1,0 +1,158 @@
+//! O tema nas janelas (TODO 8.13): os dois temas do app guardados no `Ui`, a troca pelo
+//! `Ui::set_shared_theme` do Aylis (um `Ui` só para todas as janelas: a principal, os
+//! visualizadores, a chamada recebida; a barra de título do Windows acompanha o escuro) e o
+//! "Seguir o Windows" pelo `TemaDoWindows` do `conversa-sistema` (o contorno da IR-15).
+//!
+//! - **No começo** (o `montar` do app): o [`preparar`] guarda o claro do projeto, monta o escuro
+//!   e aplica o tema guardado, antes de a primeira janela aparecer.
+//! - **O "Seguir o Windows"**: o `main` dá o tema dos apps do Windows ([`usar_o_tema_do_windows`];
+//!   nos testes, o falso). Com ele escolhido, a escuta fica ligada: o aviso chega na thread dela,
+//!   que lê o Windows ali mesmo (fora da tela) e leva o valor à tela pelo `Poster`. Com outro tema,
+//!   a escuta cai.
+//! - **A aba** (o `lytAbaTema` das Configurações): o [`pintar_a_aba`] põe a escolha no seletor e
+//!   o [`escolher`] guarda e aplica.
+
+use std::sync::Arc;
+
+use aylis::core::{Theme, Ui};
+use conversa_modelo::aparencia::PreferenciaTema;
+use conversa_sistema::tema_do_windows::{EscutaDoTema, TemaDoWindows};
+
+use super::{ARQUIVO_DO_ESCURO, indice_do_tema, montar_o_escuro};
+use crate::generated::FrmConfiguracoesComponents;
+
+/// Os temas do app e o Windows (uma extensão do `Ui`).
+#[derive(Default)]
+struct TemasDoApp {
+    claro: Option<Arc<Theme>>,
+    /// `None`: o arquivo do escuro faltou ou não se leu (o app fica no claro).
+    escuro: Option<Arc<Theme>>,
+    windows: Option<Arc<dyn TemaDoWindows>>,
+    /// A escuta das trocas do Windows, só com o "Seguir o Windows" escolhido.
+    escuta: Option<Box<dyn EscutaDoTema>>,
+}
+
+/// Guarda o claro do projeto (o tema em uso ao abrir), monta o escuro e aplica o tema guardado.
+pub fn preparar(ui: &mut Ui) {
+    let claro = Arc::new(ui.theme().clone());
+    let escuro = ler_o_cabecalho_do_escuro(ui).map(|cabecalho| Arc::new(montar_o_escuro(&claro, &cabecalho)));
+    let temas = ui.extension::<TemasDoApp>();
+    temas.claro = Some(claro);
+    temas.escuro = escuro;
+    aplicar_o_escolhido(ui);
+}
+
+fn ler_o_cabecalho_do_escuro(ui: &Ui) -> Option<Theme> {
+    let Some(bytes) = ui
+        .services()
+        .resources
+        .as_ref()
+        .and_then(|r| r.read(ARQUIVO_DO_ESCURO))
+    else {
+        tracing::warn!(arquivo = ARQUIVO_DO_ESCURO, "o tema escuro não está no pacote: o app fica no claro");
+        return None;
+    };
+    let lido = String::from_utf8(bytes)
+        .map_err(|erro| erro.to_string())
+        .and_then(|texto| aylis::json::load_theme(&texto).map_err(|erro| erro.to_string()));
+    match lido {
+        Ok(tema) => Some(tema),
+        Err(erro) => {
+            tracing::warn!(%erro, arquivo = ARQUIVO_DO_ESCURO, "o tema escuro não se leu: o app fica no claro");
+            None
+        }
+    }
+}
+
+/// O tema dos apps do Windows para o "Seguir o Windows" (o `main`: o do sistema; os testes: o
+/// falso). Sem ele, o "Seguir o Windows" fica no claro. Aplica de novo o tema escolhido.
+pub fn usar_o_tema_do_windows(ui: &mut Ui, windows: Option<Arc<dyn TemaDoWindows>>) {
+    let temas = ui.extension::<TemasDoApp>();
+    temas.escuta = None;
+    temas.windows = windows;
+    aplicar_o_escolhido(ui);
+}
+
+/// O tema escolhido agora (sem o núcleo, o padrão).
+pub fn escolhido(ui: &Ui) -> PreferenciaTema {
+    crate::telas::nucleo(ui).map_or_else(PreferenciaTema::default, |nucleo| nucleo.aparencia().tema())
+}
+
+/// A escolha da pessoa na aba: guarda (fora da thread da tela) e aplica em todas as janelas.
+pub fn escolher(ui: &mut Ui, tema: PreferenciaTema) {
+    if let Some(nucleo) = crate::telas::nucleo(ui) {
+        nucleo.aparencia().definir(tema);
+    }
+    tracing::info!(tema = tema.chave(), "o tema escolhido mudou");
+    aplicar_o_escolhido(ui);
+}
+
+/// A aba Tema apareceu: o seletor com a escolha de agora (o valor fica no `Data` do form).
+pub fn pintar_a_aba(ui: &mut Ui, c: FrmConfiguracoesComponents) -> PreferenciaTema {
+    let tema = escolhido(ui);
+    c.segTema.set_item_index(ui, indice_do_tema(tema));
+    tema
+}
+
+/// A escuta do Windows está ligada (o "Seguir o Windows" escolhido e o Windows escutando).
+pub fn escutando_o_windows(ui: &Ui) -> bool {
+    ui.extension_ref::<TemasDoApp>()
+        .is_some_and(|temas| temas.escuta.is_some())
+}
+
+fn aplicar_o_escolhido(ui: &mut Ui) {
+    let tema = escolhido(ui);
+    let windows_no_escuro = if tema == PreferenciaTema::Sistema {
+        escutar_o_windows(ui)
+    } else {
+        ui.extension::<TemasDoApp>().escuta = None;
+        None
+    };
+    aplicar(ui, tema.escuro(windows_no_escuro));
+}
+
+/// Liga a escuta, se ainda não está, e lê o Windows agora (`None`: sem o tema do Windows).
+fn escutar_o_windows(ui: &mut Ui) -> Option<bool> {
+    let poster = ui.poster();
+    let temas = ui.extension::<TemasDoApp>();
+    let windows = temas.windows.clone()?;
+    if temas.escuta.is_none() {
+        let fonte = Arc::downgrade(&windows);
+        temas.escuta = windows.escutar(Box::new(move || {
+            // Na thread da escuta: o Windows é lido aqui, e a tela recebe só o valor.
+            let no_escuro = fonte.upgrade().and_then(|windows| windows.apps_no_escuro());
+            poster.post(move |ui| o_windows_mudou(ui, no_escuro));
+        }));
+        if temas.escuta.is_none() {
+            tracing::warn!("a troca do tema do Windows não é escutada: o app segue o tema de agora");
+        }
+    }
+    windows.apps_no_escuro()
+}
+
+/// O aviso da escuta, já na tela: vale só se o "Seguir o Windows" continua escolhido (a pessoa
+/// pode ter trocado antes de o aviso chegar).
+fn o_windows_mudou(ui: &mut Ui, no_escuro: Option<bool>) {
+    if escolhido(ui) != PreferenciaTema::Sistema || !escutando_o_windows(ui) {
+        return;
+    }
+    tracing::info!(?no_escuro, "o tema do Windows mudou");
+    aplicar(ui, PreferenciaTema::Sistema.escuro(no_escuro));
+}
+
+/// Troca o tema de todas as janelas, se ele muda.
+fn aplicar(ui: &mut Ui, escuro: bool) {
+    if ui.theme().dark == escuro {
+        return;
+    }
+    let Some(temas) = ui.extension_ref::<TemasDoApp>() else {
+        return;
+    };
+    let tema = if escuro { temas.escuro.clone() } else { temas.claro.clone() };
+    let Some(tema) = tema else {
+        tracing::warn!(escuro, "o tema pedido não está pronto: as janelas ficam como estão");
+        return;
+    };
+    tracing::info!(escuro, "o tema das janelas mudou");
+    ui.set_shared_theme(tema);
+}

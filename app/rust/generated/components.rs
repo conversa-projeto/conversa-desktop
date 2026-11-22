@@ -77,4 +77,5 @@ include!("components/forms/chamada_recebida.rs");
 include!("components/forms/chamadas_chamadas.rs");
 include!("components/forms/configuracoes_configuracoes.rs");
 include!("components/forms/configuracoes_registro.rs");
+include!("components/forms/configuracoes_perfil.rs");
 include!("components/forms/chat_encaminhar.rs");

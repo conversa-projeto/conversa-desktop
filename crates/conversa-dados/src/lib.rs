@@ -29,6 +29,7 @@ mod mensagens;
 mod no_banco;
 mod nucleo;
 mod pastas;
+mod perfil;
 mod permissoes;
 mod presenca;
 mod recarga;
@@ -76,6 +77,7 @@ pub use mensagens::{
 };
 pub use nucleo::{ConfigDoNucleo, ErroDoNucleo, Nucleo};
 pub use pastas::{PastasPorConversa, PastasRepositorio, chave_das_ignoradas};
+pub use perfil::{ErroDoPerfil, FotoDoPerfil, PerfilRepositorio};
 pub use permissoes::PermissoesRepositorio;
 pub use presenca::{PorConversa, PresencaRepositorio};
 pub use recarga::ConfigDaRecarga;

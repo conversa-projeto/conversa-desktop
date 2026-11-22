@@ -141,6 +141,11 @@
       "auto_create": false
     },
     {
+      "name": "frmPerfil",
+      "file": "forms/configuracoes/perfil.json",
+      "auto_create": false
+    },
+    {
       "name": "frmEncaminhar",
       "file": "forms/chat/encaminhar.json",
       "auto_create": false

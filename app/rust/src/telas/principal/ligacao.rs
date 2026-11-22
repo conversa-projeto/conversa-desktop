@@ -69,6 +69,9 @@ pub fn mostrar_secao(ui: &mut Ui, secao: Secao) {
     if secao == Secao::Configuracoes {
         // As Configurações entram na página na primeira vez, na aba de antes (8.2).
         crate::telas::configuracoes::ligacao::mostrar(ui);
+    } else {
+        // O Perfil sai com a seção: a senha digitada não fica num campo escondido (8.7).
+        crate::telas::configuracoes::ligacao::sair_da_secao(ui);
     }
 }
 

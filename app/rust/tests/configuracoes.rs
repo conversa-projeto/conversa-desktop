@@ -4,7 +4,7 @@
 //! chaves do Windows falsas (nada sai da máquina; nada vai ao registro do Windows).
 //!
 //! - o Ctrl+, abre a seção; cada menu e cada sub-aba mostram o título e a descrição do web, e o
-//!   conteúdo: o da aba que já tem tela (Privacidade, Notificações e sons, Inicialização,
+//!   conteúdo: o da aba que já tem tela (Perfil, Privacidade, Notificações e sons, Inicialização,
 //!   Servidor, Registro do app) ou o "Em desenvolvimento"; a volta à seção fica na aba de antes;
 //! - sem as permissões, as abas de administração e as de uso somem (e o menu que fica vazio); a
 //!   aba que perde a permissão volta ao Perfil;
@@ -322,7 +322,8 @@ fn conteudo(ui: &Ui, c: &FrmConfiguracoesComponents) -> Vec<&'static str> {
     if c.estAbaEmDesenvolvimento.visible(ui) {
         a_mostra.push("em desenvolvimento");
     }
-    let layouts: [(Layout, &'static str); 5] = [
+    let layouts: [(Layout, &'static str); 6] = [
+        (c.lytAbaPerfil, "perfil"),
         (c.lytAbaPrivacidade, "privacidade"),
         (c.lytAbaNotificacoes, "notificações"),
         (c.lytAbaInicializacao, "inicialização"),
@@ -374,7 +375,7 @@ fn o_ctrl_virgula_abre_as_configuracoes_e_cada_aba_tem_o_titulo_o_texto_e_o_cont
     );
     assert!(c.btnGrupoConta.checked(ui) && c.btnAbaPerfil.checked(ui));
     assert_eq!(subabas(ui, &c), ["Perfil", "Privacidade"]);
-    assert_eq!(conteudo(ui, &c), ["em desenvolvimento"]);
+    assert_eq!(conteudo(ui, &c), ["perfil"]);
 
     // Cada menu abre a primeira aba dele; cada sub-aba, a dela.
     let casos: [Caso; 13] = [
@@ -480,7 +481,7 @@ fn o_ctrl_virgula_abre_as_configuracoes_e_cada_aba_tem_o_titulo_o_texto_e_o_cont
             "Conta",
             "Nome, e-mail, avatar e senha",
             &["Perfil", "Privacidade"],
-            "em desenvolvimento",
+            "perfil",
         ),
     ];
     for (grupo, aba, titulo, descricao, abas, mostra) in casos {
