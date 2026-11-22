@@ -14,6 +14,17 @@
 //! - a bolha da ligação liga de novo com o tipo dela, e o "Ligar novamente" do histórico, com as
 //!   mesmas pessoas, sem abrir a conversa.
 //!
+//! Cancelar e sair (TODO 6.12, FC-711), o comando único da janela, da bandeja e da miniatura:
+//! - o "Cancelar" da janela manda **um** `POST /chamada/cancelar` (mesmo com dois cliques) e para o
+//!   `chamando.mp3`; o "×" só minimiza, e a chamada continua;
+//! - enquanto a janela está aberta, o alto do menu da bandeja tem o "Cancelar a chamada" (depois,
+//!   "Sair da chamada"), que faz o mesmo; no fim, o menu volta ao de sempre;
+//! - o botão da miniatura (o `on_button` do `tskChamando`, ainda sem botão à mostra: IR-80) faz o
+//!   mesmo;
+//! - no "Encerrando...", o botão e o item da bandeja ficam travados;
+//! - atendida do outro lado (o 54), "Em chamada" e "Sair da chamada": o botão manda o `sair`, e o
+//!   histórico aberto lê de novo depois do fim.
+//!
 //! Os 45 s sem atender, o bot e a mídia ausente estão no `conversa-chamada` (`tests/ligar.rs`), com
 //! o relógio controlado.
 
@@ -22,9 +33,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use aylis::controls::VirtualList;
-use aylis::core::{ComponentId, EventArgs, Ui};
+use aylis::core::{ComponentId, EventArgs, PropValue, Ui, WindowCommand};
 use conversa::componentes::dialogos;
-use conversa::generated::{Button, FrmChamando, FrmChatComponents, FrmConfirmacao, Panel};
+use conversa::generated::{Button, FrmChamando, FrmChatComponents, FrmConfirmacao, FrmPrincipal, Panel, Taskbar};
 use conversa::telas::chamada::chamando::{aberta, ao_mudar};
 use conversa::telas::chamada::usar_o_gerenciador;
 use conversa::telas::chamadas::ligacao as historico;
@@ -34,15 +45,15 @@ use conversa::telas::principal::ligacao::{mostrar_secao, secao_atual};
 use conversa_banco::Banco;
 use conversa_chamada::{EstadoChamada, FaseChamada, GerenciadorChamadas, MidiaAusente, MidiaLocal, ToqueDoComputador};
 use conversa_dados::{ConfigDoNucleo, Nucleo};
-use conversa_midia::{LacoFalso, SomEmLaco};
+use conversa_midia::{AcaoDoLaco, LacoFalso, SomEmLaco};
 use conversa_modelo::RelogioDoSistema;
 use conversa_modelo::chamada::{Chamada, ParticipanteChamada, StatusChamada, StatusParticipante, TipoChamada};
 use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
-use conversa_rede::tempo_real::AbrirSocket;
+use conversa_rede::tempo_real::{AbrirSocket, EstadoConexao};
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
 use conversa_testes::{
-    RequisicaoRecebida, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures, sincronizacao_vazia,
+    ConexaoFalsa, RequisicaoRecebida, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures, sincronizacao_vazia,
 };
 
 const PRAZO: Duration = Duration::from_secs(10);
@@ -53,6 +64,11 @@ const SENHA: &str = "senha-do-teste-do-ligar";
 const DIRETA: i64 = 42;
 const GRUPO: i64 = 44;
 const INICIAR: &str = "/api/chamada/iniciar";
+const CANCELAR: &str = "/api/chamada/cancelar";
+const SAIR: &str = "/api/chamada/sair";
+const HISTORICO: &str = "/api/chamadas";
+/// O 54 do Bruno: ele atendeu a chamada 10.
+const BRUNO_ENTROU: &str = r#"{"tipo":54,"chamada_id":10,"usuario_id":8}"#;
 
 fn travar<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
@@ -118,16 +134,21 @@ fn historico_do_grupo() -> String {
 
 /// O servidor falso: a lista da *fixture*, os contatos, os membros do grupo, as mensagens da
 /// direta (duas bolhas de chamada), o histórico e as rotas da chamada. O `iniciar` devolve a 10 da
-/// *fixture*, ou a `recusa` (o status e o JSON) que o teste puser.
+/// *fixture*, ou a `recusa` (o status e o JSON) que o teste puser; os `dados` da chamada são os
+/// da *fixture* até o teste trocar, e as ações (`cancelar`, `sair`...) demoram o `atraso`.
 struct Servidor {
     http: ServidorHttpFalso,
     recusa: Arc<Mutex<Option<(u16, String)>>>,
+    dados: Arc<Mutex<String>>,
+    atraso: Arc<Mutex<Option<Duration>>>,
 }
 
 impl Servidor {
     async fn subir() -> Self {
         let http = ServidorHttpFalso::subir().await;
         let recusa = Arc::new(Mutex::new(None::<(u16, String)>));
+        let dados = Arc::new(Mutex::new(fixtures::ler("chamada-iniciada.json")));
+        let atraso = Arc::new(Mutex::new(None::<Duration>));
         let contatos = r#"[
             {"id":7,"nome":"Ana Souza","login":"ana.souza"},
             {"id":8,"nome":"Bruno Lima","login":"bruno"},
@@ -142,6 +163,8 @@ impl Servidor {
         let mensagens = serde_json::json!([bolha_de_chamada(1, 2), bolha_de_chamada(2, 1)]).to_string();
         http.despachar({
             let recusa = Arc::clone(&recusa);
+            let dados = Arc::clone(&dados);
+            let atraso = Arc::clone(&atraso);
             move |r: &RequisicaoRecebida| match (r.metodo.as_str(), r.caminho()) {
                 ("GET", "/api/cadastro") => Some(RespostaFalsa::json(200, r#"{"aberto":true}"#)),
                 ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, &fixtures::ler("conversas-casos.json"))),
@@ -154,17 +177,24 @@ impl Servidor {
                     Some((status, corpo)) => RespostaFalsa::json(status, &corpo),
                     None => RespostaFalsa::json(200, &fixtures::ler("chamada-iniciada.json")),
                 }),
-                ("GET", "/api/chamada/dados") => {
-                    Some(RespostaFalsa::json(200, &fixtures::ler("chamada-iniciada.json")))
-                }
+                ("GET", "/api/chamada/dados") => Some(RespostaFalsa::json(200, &travar(&dados))),
                 ("POST", caminho) if caminho.starts_with("/api/chamada/") => {
-                    Some(RespostaFalsa::json(200, &fixtures::ler("chamada-acao.json")))
+                    let resposta = RespostaFalsa::json(200, &fixtures::ler("chamada-acao.json"));
+                    Some(match *travar(&atraso) {
+                        Some(demora) => resposta.com_atraso(demora),
+                        None => resposta,
+                    })
                 }
-                ("GET", "/api/chamadas") => Some(RespostaFalsa::json(200, &historico_do_grupo())),
+                ("GET", HISTORICO) => Some(RespostaFalsa::json(200, &historico_do_grupo())),
                 _ => sincronizacao_vazia(r),
             }
         });
-        Self { http, recusa }
+        Self {
+            http,
+            recusa,
+            dados,
+            atraso,
+        }
     }
 
     /// Os corpos dos `PUT /chamada/iniciar` que chegaram.
@@ -177,13 +207,14 @@ impl Servidor {
     }
 }
 
-/// O núcleo com o banco em memória e a sessão da Ana (7), com os contatos já no banco.
+/// O núcleo com o banco em memória e a sessão da Ana (7), com os contatos já no banco e o socket
+/// conectado (a conexão falsa manda os eventos da chamada).
 fn nucleo_na_conta(
     rt: &tokio::runtime::Runtime,
     pasta: &Path,
     servidor: &Servidor,
     socket: &Arc<SocketFalso>,
-) -> Nucleo {
+) -> (Nucleo, ConexaoFalsa) {
     let nucleo = Nucleo::montar(
         rt.handle().clone(),
         ConfigDoNucleo {
@@ -209,7 +240,14 @@ fn nucleo_na_conta(
     rt.block_on(nucleo.autenticacao().entrar("ana.souza", SENHA))
         .expect("login aceito");
     let contatos = nucleo.contatos().expect("com o banco, os contatos").clone();
-    rt.block_on(async {
+    let conexao = rt.block_on(async {
+        let mut conexao = socket.proxima().await;
+        let _login_do_socket = conexao.texto().await;
+        let mut estado = nucleo.tempo_real().assinar_estado();
+        tokio::time::timeout(PRAZO, estado.wait_for(|e| *e == EstadoConexao::Conectado))
+            .await
+            .expect("o socket conectou")
+            .expect("o cliente existe");
         let mut usuario = nucleo.usuario();
         usuario.wait_for(|u| *u == Some(7)).await.expect("o usuário da sessão");
         assert!(contatos.atualizar().await, "o GET /usuario/contatos");
@@ -219,8 +257,9 @@ fn nucleo_na_conta(
             assert!(inicio.elapsed() < PRAZO, "a lista das conversas não chegou");
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
+        conexao
     });
-    nucleo
+    (nucleo, conexao)
 }
 
 /// O app de cada teste. A ordem dos campos é a do fim: o app (e o gerenciador dele) sai antes do
@@ -229,6 +268,7 @@ struct Cena {
     app: aylis::Application,
     gerenciador: GerenciadorChamadas,
     laco: LacoFalso,
+    conexao: ConexaoFalsa,
     nucleo: Nucleo,
     servidor: Servidor,
     _socket: Arc<SocketFalso>,
@@ -242,7 +282,7 @@ impl Cena {
         let servidor = rt.block_on(Servidor::subir());
         let pasta = tempfile::tempdir().expect("pasta");
         let socket = SocketFalso::novo();
-        let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+        let (nucleo, conexao) = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
         let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
         let ui = &mut app.ui;
         let laco = LacoFalso::default();
@@ -256,6 +296,7 @@ impl Cena {
             app,
             gerenciador,
             laco,
+            conexao,
             nucleo,
             servidor,
             _socket: socket,
@@ -504,6 +545,235 @@ fn ligar_novamente_do_historico_vai_com_as_mesmas_pessoas_e_o_tipo_sem_abrir_a_c
     );
     cena.chamando();
     assert_eq!(secao_atual(cena.ui()), Secao::Chamadas, "a conversa não abriu");
+}
+
+// --- Cancelar e sair (TODO 6.12, FC-711): o comando único da janela, da bandeja e da miniatura ---
+
+impl Cena {
+    /// Os corpos dos `POST` em `caminho` que chegaram.
+    fn corpos(&self, caminho: &str) -> Vec<serde_json::Value> {
+        self.servidor
+            .http
+            .recebidas_em("POST", caminho)
+            .iter()
+            .map(|r| serde_json::from_str(r.corpo_texto().expect("texto")).expect("JSON"))
+            .collect()
+    }
+
+    /// Liga de voz para o Bruno pelo cabeçalho da direta e espera a janela de "chamando".
+    fn ligando_para_o_bruno(&mut self) -> ComponentId {
+        let c = self.abrir_o_chat(DIRETA);
+        assert!(self.ui().click(c.btnChamadaVoz.id));
+        self.esperar_o_inicio(1);
+        self.chamando()
+    }
+
+    /// O Bruno atende: os dados passam a dizer que ele entrou, e o 54 chega pelo socket.
+    fn o_bruno_atende(&mut self) {
+        *travar(&self.servidor.dados) = dados_com_o_bruno_dentro();
+        self.conexao.enviar(BRUNO_ENTROU);
+        let gerenciador = self.gerenciador.clone();
+        esperar(self.ui(), "a chamada ativa", move |_| {
+            gerenciador.atual().fase == FaseChamada::Ativa
+        });
+    }
+
+    /// A janela fechou (o form solto), o gerenciador voltou ao `Inativo` e o toque parou.
+    fn tudo_acabou(&mut self, form: ComponentId) {
+        let gerenciador = self.gerenciador.clone();
+        esperar(self.ui(), "a janela fechou e a chamada acabou", move |ui| {
+            aberta(ui).is_none() && gerenciador.atual().fase == FaseChamada::Inativo
+        });
+        assert!(!self.app.ui.contains(form), "o form foi solto");
+        let laco = self.laco.clone();
+        esperar(self.ui(), "o toque parou", move |_| laco.tocando().is_none());
+    }
+
+    /// As leituras do histórico que chegaram ao servidor.
+    fn leituras_do_historico(&self) -> usize {
+        self.servidor.http.recebidas_em("GET", HISTORICO).len()
+    }
+
+    /// Espera o histórico ter sido lido `quantas` vezes.
+    fn esperar_as_leituras(&mut self, quantas: usize) {
+        let inicio = Instant::now();
+        while self.leituras_do_historico() < quantas {
+            let ui = self.ui();
+            ui.process_posted();
+            ui.process_events();
+            ui.update_layout();
+            assert!(
+                inicio.elapsed() < PRAZO,
+                "não chegaram {quantas} leituras do histórico em 10 s"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
+/// Os dados da chamada 10 com o Bruno dentro (o status 3, "Entrou").
+fn dados_com_o_bruno_dentro() -> String {
+    let mut dados = fixtures::ler_json("chamada-iniciada.json");
+    dados["usuarios"][1]["status"] = 3.into();
+    dados["usuarios"][1]["entrou_em"] = "2026-10-08T12:00:05.000Z".into();
+    dados.to_string()
+}
+
+/// Os nomes dos itens do menu da bandeja, na ordem.
+fn itens_da_bandeja(ui: &Ui) -> Vec<String> {
+    let p = FrmPrincipal::components(ui).expect("principal");
+    ui.children(p.pmnBandeja.id)
+        .iter()
+        .map(|&item| ui.name(item).unwrap_or_default().to_owned())
+        .collect()
+}
+
+#[test]
+fn cancelar_pela_janela_manda_um_cancelar_e_para_o_chamando() {
+    let mut cena = Cena::montar();
+    let form = cena.ligando_para_o_bruno();
+    assert_eq!(cena.laco.tocando(), Some(SomEmLaco::Chamando));
+    let botao = componentes(cena.ui(), form).btnDesligar.id;
+
+    // Dois cliques, o segundo antes de a tela andar: um pedido só.
+    assert!(cena.ui().click(botao));
+    assert!(cena.ui().click(botao));
+    cena.tudo_acabou(form);
+    sossegar(cena.ui());
+    assert_eq!(cena.corpos(CANCELAR), [serde_json::json!({"id": 10})], "um cancelar só");
+    assert!(cena.corpos(SAIR).is_empty());
+    assert_eq!(
+        cena.laco.acoes().last(),
+        Some(&AcaoDoLaco::Parou),
+        "o chamando.mp3 parou"
+    );
+}
+
+#[test]
+fn enquanto_chama_a_bandeja_tem_o_cancelar_a_chamada_no_alto_e_ele_cancela() {
+    let mut cena = Cena::montar();
+    let antes = itens_da_bandeja(cena.ui());
+    let form = cena.ligando_para_o_bruno();
+    let j = componentes(cena.ui(), form);
+    let ui = cena.ui();
+    let itens = itens_da_bandeja(ui);
+    assert_eq!(
+        itens[..2],
+        ["mniDesligarNaBandeja".to_string(), "mniSeparadorDaChamada".into()],
+        "o item e a divisória no alto do menu"
+    );
+    assert_eq!(itens[2..], antes[..], "o resto do menu como estava");
+    assert_eq!(j.mniDesligarNaBandeja.text(ui), "Cancelar a chamada");
+    assert!(j.mniDesligarNaBandeja.enabled(ui));
+
+    // O item, como o menu da bandeja o escolhe (o `click` do item).
+    assert!(cena.ui().click(j.mniDesligarNaBandeja.id));
+    cena.tudo_acabou(form);
+    assert_eq!(cena.corpos(CANCELAR), [serde_json::json!({"id": 10})]);
+    assert_eq!(
+        itens_da_bandeja(cena.ui()),
+        antes,
+        "o menu da bandeja volta ao de sempre"
+    );
+    assert!(
+        !cena.ui().contains(j.mniDesligarNaBandeja.id),
+        "o item saiu com a janela"
+    );
+}
+
+#[test]
+fn o_botao_da_miniatura_cancela_pelo_mesmo_comando() {
+    let mut cena = Cena::montar();
+    let form = cena.ligando_para_o_bruno();
+    let tsk: Taskbar = componentes(cena.ui(), form).tskChamando;
+    // Sem o ícone do app na miniatura, o botão ainda não aparece (IR-80); o evento é o mesmo.
+    assert_eq!(tsk.buttons(cena.ui()), "");
+    cena.ui()
+        .fire(tsk.id, "on_button", &EventArgs::Value(PropValue::Int(1)));
+    sossegar(cena.ui());
+    assert!(cena.corpos(CANCELAR).is_empty(), "só o primeiro botão desliga");
+
+    cena.ui()
+        .fire(tsk.id, "on_button", &EventArgs::Value(PropValue::Int(0)));
+    cena.tudo_acabou(form);
+    assert_eq!(cena.corpos(CANCELAR), [serde_json::json!({"id": 10})]);
+}
+
+#[test]
+fn o_x_minimiza_a_janela_e_a_chamada_continua() {
+    let mut cena = Cena::montar();
+    let form = cena.ligando_para_o_bruno();
+    let _ = cena.ui().take_window_commands();
+
+    // O "×" (o Windows fecha a janela): ela vai para a barra de tarefas, e nada vai ao servidor.
+    let _ = cena.ui().close(form);
+    sossegar(cena.ui());
+    let ui = cena.ui();
+    assert!(ui.contains(form) && ui.is_open(form), "a janela continua");
+    assert_eq!(aberta(ui), Some(form));
+    assert!(
+        ui.take_window_commands().contains(&(form, WindowCommand::Minimize)),
+        "foi para a barra de tarefas"
+    );
+    assert_eq!(cena.gerenciador.atual().fase, FaseChamada::Chamando);
+    assert!(cena.corpos(CANCELAR).is_empty());
+    assert_eq!(cena.laco.tocando(), Some(SomEmLaco::Chamando));
+}
+
+#[test]
+fn no_encerrando_o_botao_e_o_item_da_bandeja_ficam_travados_ate_o_fim() {
+    let mut cena = Cena::montar();
+    *travar(&cena.servidor.atraso) = Some(Duration::from_millis(800));
+    let form = cena.ligando_para_o_bruno();
+    let j = componentes(cena.ui(), form);
+    assert!(cena.ui().click(j.btnDesligar.id));
+    esperar(cena.ui(), "o encerrando na janela", |ui| {
+        j.lblEstadoChamando.text(ui) == "Encerrando..."
+    });
+    let ui = cena.ui();
+    assert!(!j.btnDesligar.enabled(ui), "o botão travado");
+    assert!(!j.mniDesligarNaBandeja.enabled(ui), "o item da bandeja travado");
+    assert_eq!(cena.laco.tocando(), None, "o chamando.mp3 já parou");
+    cena.tudo_acabou(form);
+    assert_eq!(cena.corpos(CANCELAR).len(), 1);
+}
+
+#[test]
+fn na_ativa_o_botao_sai_da_chamada_e_o_historico_aberto_le_de_novo() {
+    use conversa::telas::chamadas::ESPERA_DEPOIS_DA_CHAMADA;
+
+    let mut cena = Cena::montar();
+    let form = cena.ligando_para_o_bruno();
+    mostrar_secao(cena.ui(), Secao::Chamadas);
+    cena.esperar_as_leituras(1);
+    sossegar(cena.ui());
+    let antes = cena.leituras_do_historico();
+
+    cena.o_bruno_atende();
+    let j = componentes(cena.ui(), form);
+    esperar(cena.ui(), "a janela da chamada atendida", |ui| {
+        j.lblEstadoChamando.text(ui) == "Em chamada"
+    });
+    let ui = cena.ui();
+    assert_eq!(j.lblDesligar.text(ui), "Sair da chamada");
+    assert_eq!(j.mniDesligarNaBandeja.text(ui), "Sair da chamada");
+    let laco = cena.laco.clone();
+    esperar(cena.ui(), "atendida, o chamando.mp3 parou", move |_| {
+        laco.tocando().is_none()
+    });
+
+    assert!(cena.ui().click(j.btnDesligar.id));
+    cena.tudo_acabou(form);
+    assert_eq!(cena.corpos(SAIR), [serde_json::json!({"id": 10})]);
+    assert!(cena.corpos(CANCELAR).is_empty());
+
+    // Depois da espera (a junção da rodada 6), o histórico lê de novo, uma vez.
+    cena.esperar_as_leituras(antes + 1);
+    let fim = Instant::now();
+    while fim.elapsed() < ESPERA_DEPOIS_DA_CHAMADA + QUIETO {
+        sossegar(cena.ui());
+    }
+    assert_eq!(cena.leituras_do_historico(), antes + 1, "uma leitura só pelo fim");
 }
 
 // --- As fotos ---

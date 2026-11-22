@@ -114,6 +114,27 @@
             ]
           }
         ]
+      },
+      {
+        "class": "Taskbar",
+        "name": "tskChamando",
+        "on_button": "tskChamando_button"
+      },
+      {
+        "class": "PopupMenu",
+        "name": "pmnChamando",
+        "children": [
+          {
+            "class": "MenuItem",
+            "name": "mniDesligarNaBandeja",
+            "text": "Cancelar a chamada"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniSeparadorDaChamada",
+            "text": "-"
+          }
+        ]
       }
     ]
   }

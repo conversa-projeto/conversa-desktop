@@ -1052,9 +1052,9 @@
 - [ ] **Teste:** ⚠️ 👤 com um celular de teste tocando junto, o desktop não corta o toque dele antes dos 30 s do celular; com a sessão bloqueada (feito pelo responsável), o desktop não recusa — não feito: toca como chamada real e pede a sessão bloqueada pelo responsável; as duas regras estão no `longe.rs` e no `com_o_nucleo.rs` (1529228)
 
 ### 6.8 Atender e recusar (FC-707, CHA-04, CHA-05)
-- [ ] `POST /chamada/entrar {id}`; *fallback* vídeo+áudio → só áudio → só recepção; "Atender só assistindo" — 🆕 o "Atender" e o "Atender só assistindo" da janela da recebida vão ao `entrar` do gerenciador ✔ 1529228 (6.7); falta o *fallback* da mídia (o ADR 0004 continua proposto): até a 6.4, a mídia é a ausente, e a chamada atendida fica `Ativa` sem som e sem a janela da chamada (6.13)
-- [ ] Recusar = **um** `POST /chamada/recusar`
-- [ ] **Teste:** teste do *fallback*; ⚠️ atender sem câmera entra só com áudio
+- [ ] `POST /chamada/entrar {id}`; *fallback* vídeo+áudio → só áudio → só recepção; "Atender só assistindo" — 🆕 o "Atender" e o "Atender só assistindo" da janela da recebida vão ao `entrar` do gerenciador ✔ 1529228 (6.7); falta o *fallback* da mídia (o ADR 0004 continua proposto): até a 6.4, a mídia é a ausente, e a chamada atendida fica `Ativa` sem som; 🆕 a janela de "chamando" da 6.6 (bc31462) serve a ela, com o "Sair da chamada", até a janela da chamada (6.13/6.15). O *fallback* (vídeo e áudio → só áudio → só recepção) e o teste dele dependem da mídia (6.4), registro `2026-11-22-62`
+- [x] Recusar = **um** `POST /chamada/recusar` ✔ HASH62 (registro `2026-11-22-62`): o gerenciador já fazia um só (6.2: o `recusar` só age tocando); provado pela tela, com dois cliques na janela, dois toques no toast e os dois juntos (`app/rust/tests/chamada_recebida.rs`, +3)
+- [ ] **Teste:** teste do *fallback*; ⚠️ atender sem câmera entra só com áudio — ⛔ depende da mídia (6.4, ADR 0004 proposto): sem ela não há o que cair de vídeo para áudio; o recusar de um pedido só está provado (HASH62)
 
 ### 6.9 Ocupado (FC-708, CHA-06)
 - [x] 51 durante outra chamada → `recusar {nao_atendeu:true}` sem tocar; 51 da chamada atual (participante novo) → só sincronizar; 51 repetido → ignorar ✔ b109708 (o `recebida` do gerenciador, 6.2) e 15996f8 (registro `2026-11-15-42`): o ocupado vale de `Chamando` a `Encerrando` e com os dados da primeira a caminho; a outra fica lembrada, e o 51 repetido dela não recusa de novo
@@ -1071,9 +1071,9 @@
 - [ ] **Teste:** ⚠️ 👤 ligar com o desktop suspenso e retomar em 10 s → toca; em 40 s → não toca, não manda `recusar` e aparece como perdida quando o servidor marcar (suspender: feito pelo responsável) — não feito: toca como chamada real e pede o computador suspenso pelo responsável; as duas idades estão no `pendentes.rs` com o relógio controlado (ad53894)
 
 ### 6.12 Cancelar e sair (FC-711, CHA-09)
-- [ ] `POST /chamada/cancelar {id}` enquanto chama; `sair` na ativa
-- [ ] Comandos únicos para a janela, a bandeja e os botões da miniatura da barra de tarefas
-- [ ] **Teste:** ⚠️ cancelar para o toque no web; sair pela miniatura encerra
+- [x] `POST /chamada/cancelar {id}` enquanto chama; `sair` na ativa ✔ HASH62 (registro `2026-11-22-62`): o `desligar` do gerenciador (6.2) pelo botão vermelho da janela de "chamando" (6.6); um pedido só com dois cliques; o `chamando.mp3` para; "Encerrando..." com o botão travado; o sair faz o histórico aberto ler de novo
+- [x] Comandos únicos para a janela, a bandeja e os botões da miniatura da barra de tarefas ✔ HASH62: o `telas::chamada::desligar` nos três. Na bandeja, o "Cancelar a chamada"/"Sair da chamada" no alto do menu enquanto a janela está aberta (do form dela, sem mexer no `principal.json`). Na miniatura, o `on_button` do `tskChamando` já liga, mas sem botão à mostra: o `Taskbar` do Aylis só lê o ícone do disco e não esconde nem trava botões (🆕 IR-80); o "×" minimiza
+- [ ] **Teste:** ⚠️ 👤 cancelar para o toque no web; sair pela miniatura encerra — não feito: toca como chamada real (avisar o responsável antes), e a miniatura espera a IR-80. A janela, a bandeja, o `on_button`, o cancelar, o sair e o "×" estão nos testes com os falsos (`app/rust/tests/iniciar_chamada.rs`, +6; HASH62)
 
 ### 6.13 Eventos da chamada ativa (FC-712, CHA-10)
 - [ ] 54 → assinar; 55 → tirar o participante e `GET /chamada/dados` → **sair se ninguém mais "Entrou"** (o servidor não manda o 52 nesse caso: S11); 53 em 1:1 → encerrar; 52 → encerrar; sincronizar a cada 4 s (doc 01 §9.2)

@@ -30,4 +30,13 @@ impl FrmChamando {
     pub fn btnDesligar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         ui.poster().post(crate::telas::chamada::desligar);
     }
+
+    /// Um botão da miniatura da barra de tarefas (6.12): o primeiro é o botão vermelho, o mesmo
+    /// comando da janela e da bandeja. Até a IR-80 (o ícone do app na miniatura), o `buttons` do
+    /// `tskChamando` fica vazio e nenhum botão aparece.
+    pub fn tskChamando_button(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        if matches!(args, EventArgs::Value(_)) {
+            ui.poster().post(crate::telas::chamada::desligar);
+        }
+    }
 }

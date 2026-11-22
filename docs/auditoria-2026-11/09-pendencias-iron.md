@@ -105,6 +105,7 @@
 | IR-75 🆕 | Não dá para mostrar com o foco, uma vez, um form de `activate_on_show: false`: o `show` (e o `show_owned`) do form fechado nunca ativa, e não há um `activate(form)` | P3 | `aylis-core` (`forms.rs`, o `open`) | — (contorno pronto na 6.7) | o clique no toast da chamada liga o `activate_on_show` só para o `show_owned` e o desliga em seguida (`telas::chamada::ligacao::ao_clicar_no_toast`; registro `2026-11-15-49`) |
 | IR-78 🆕 | A seleção do `Markdown` perde a linha vazia: a linha só com espaço (a do espaço fixo que a bolha põe) não vira trecho no layout, e o `text_between` junta as vizinhas com um `\n` só | P3 | `aylis-markdown` (`layout.rs`, os trechos da linha e o `text_between`) | — (contorno na 7.10) | nenhum: o "Copiar" da seleção leva o texto sem a linha vazia; sem seleção, o "Copiar" do menu leva o texto como veio, com ela (registro `2026-11-15-56`) |
 | IR-79 🆕 | Apertar um controle que não pega o foco (o botão de ações da mensagem, `can_focus: false`) leva o foco ao primeiro ancestral que pega (o `focusable_ancestor` do `pointer_down`), e o `Markdown` que tinha o foco perde a seleção antes do `on_click`; no navegador, a seleção fica | P3 | `aylis-core` (`input.rs`, o foco no `pointer_down`), `aylis-markdown` (o `focus_exit`) | — (contorno na 7.10) | o interceptor do chat guarda a seleção da linha quando o mouse entra no botão de ações (`acoes::entrou_no_botao`), e o clique usa a guardada (registro `2026-11-15-56`) |
+| IR-80 🆕 | Os botões da miniatura do `Taskbar` só leem o ícone de um arquivo no disco (`std::fs::read`): nem os recursos do app (que o `TrayIcon` já lê) nem o catálogo (`material:`); e um botão posto não some nem trava (sem o `THBF_HIDDEN` e o `THBF_DISABLED`; a lista vazia não tira os botões) | P2 | `aylis-controls-base` (`taskbar.rs`), `aylis-core` (`ThumbButton`), `aylis-platform-winit` (`win32.rs`, o `ThumbBarAddButtons`/`UpdateButtons`) | 6.12, 6.17 (mudo, câmera, sair) | o `frmChamando` tem o `tskChamando` com o `on_button` ligado ao comando único (`desligar`), sem botão à mostra: sem o ícone, seria um quadrado vazio (registro `2026-11-22-62`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -547,6 +548,19 @@ Achado na 7.10 (registro `2026-11-15-56`), no "Copiar" do botão de ações com 
 - **Proposta:** o aperto num controle sem foco não mexer no foco (como o `TSpeedButton` do Delphi), ou uma propriedade para isso; ou o `Markdown` guardar a seleção até outro texto selecionar.
 - **Pronto quando:** o teste do `Ui` seleciona uma palavra num `Markdown`, aperta um `Button` com `can_focus: false` e o `selected_text` continua a palavra no `on_click`. O app tira o `entrou_no_botao`.
 
+### IR-80 · P2 · Os botões da miniatura com o ícone do app, e que somem 🆕 (TODO 6.12, 2026-11-22)
+Achado na 6.12 (registro `2026-11-22-62`), ao pôr o "Cancelar"/"Sair da chamada" na miniatura da janela de "chamando" (a 6.17 pede mais três: mudo, câmera e sair).
+- O Aylis tem a barra de botões da miniatura (o `ITaskbarList3` no `win32.rs`, pelo `buttons` do `Taskbar`, com o evento `on_button` e o índice). O ícone de cada botão vem do `std::fs::read` do nome dado: só um PNG solto no disco. Os ícones do app estão nos recursos (o `TrayIcon` lê o `assets/images/icone.png` pelo `services().resources` e só depois tenta o disco) e no catálogo (`material:call_end-fill`), e nenhum dos dois serve.
+- **Um botão posto nunca sai:** o `ThumbBarAddButtons` vai uma vez só, depois só o `ThumbBarUpdateButtons`, sempre com o `THBF_ENABLED`, e a lista vazia não muda nada. Não dá para esconder um botão (o "câmera" de uma chamada de voz) nem travá-lo (o "Sair da chamada" no "Encerrando...").
+- **Contorno:** o `frmChamando` tem o `tskChamando` com o `on_button` ligado ao mesmo comando da janela e da bandeja (`telas::chamada::desligar`), mas com o `buttons` vazio. Sem o ícone, o botão seria um quadrado vazio, só com a dica.
+- **Proposta:**
+  - o `Taskbar` ler o ícone como o `TrayIcon` (os recursos do app, depois o disco) e aceitar o `material:`/`fluent:` do catálogo, desenhado na cor do tema;
+  - por botão, `hidden` e `disabled` (o `THBF_HIDDEN` e o `THBF_DISABLED`), por exemplo `icone|Dica|hidden` no `buttons` ou uma lista de `ThumbButton` no código;
+  - a lista vazia esconder os botões postos.
+- **Pronto quando:**
+  - o teste do `Taskbar` monta o `TaskbarSpec` com o ícone de um recurso e de um `material:` (os bytes do PNG presentes) e com um botão escondido;
+  - o app põe o `buttons` do `tskChamando` (o `call_end-fill` com o texto do botão) e trava o botão no "Encerrando...".
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -556,7 +570,7 @@ Achado na 7.10 (registro `2026-11-15-56`), no "Copiar" do botão de ações com 
 3. **Etapa 3:** IR-01, IR-03, IR-02, IR-06.
 4. **Etapa 4:** IR-04, IR-07, IR-11, IR-12, IR-08.
 5. **Etapa 5:** IR-19, IR-20, IR-21, IR-17, IR-61, IR-62, IR-64, IR-68.
-6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
+6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada); IR-80 (os botões da miniatura, antes da 6.17).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
 9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43, IR-44, IR-45, IR-46, IR-47, IR-48, IR-49, IR-50, IR-51, IR-52, IR-53, IR-54, IR-55, IR-56, IR-57, IR-58, IR-59, IR-60, IR-66, IR-67, IR-72, IR-73, IR-74, IR-75, IR-78, IR-79.

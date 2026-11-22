@@ -13,6 +13,14 @@
 //! - **o "×"** não desliga: a janela vai para a barra de tarefas, e a chamada continua;
 //! - **o botão vermelho** é o comando único ([`super::desligar`]): quem fecha é o estado.
 //!
+//! **A bandeja e a miniatura (6.12, FC-711)** chamam o mesmo comando:
+//! - **a bandeja:** enquanto a janela está aberta, o item dela ("Cancelar a chamada" ou "Sair da
+//!   chamada") e a divisória vão para o alto do menu da bandeja da principal. O `principal.json` não
+//!   muda, e os dois saem com a janela. O clique é ligado aqui (`ui.on`): o handler do JSON
+//!   procuraria a instância pelo form de agora, a principal (como na IR-73);
+//! - **a miniatura:** o `tskChamando` da janela, com o `on_button` no comando. Sem o ícone do app na
+//!   miniatura (IR-80), nenhum botão aparece.
+//!
 //! O `chamando.mp3` em laço é do gerenciador (o toque segue o estado, 6.7), não desta janela.
 
 use aylis::core::WindowCommand;
@@ -20,12 +28,14 @@ use aylis::prelude::*;
 use conversa_chamada::{EstadoChamada, FaseChamada};
 
 use super::{icone_do_tipo, texto_do_tipo};
-use crate::generated::FrmChamando;
+use crate::generated::{FrmChamando, FrmPrincipal};
 
-/// A janela aberta, no `Ui`.
+/// A janela aberta e os itens dela no menu da bandeja, no `Ui`.
 #[derive(Default)]
 struct Chamando {
     aberta: Option<ComponentId>,
+    /// O item do botão vermelho e a divisória, no menu da bandeja da principal (fora do form).
+    na_bandeja: Vec<ComponentId>,
 }
 
 /// A janela aberta agora (para os testes e a 6.13).
@@ -63,7 +73,27 @@ fn abrir_a_janela(ui: &mut Ui, estado: &EstadoChamada) {
         return;
     }
     ui.extension::<Chamando>().aberta = Some(form);
+    por_na_bandeja(ui, form);
     tracing::info!(chamada = estado.chamada_id, fase = ?estado.fase, "a janela de chamando abriu");
+}
+
+/// O item do botão vermelho e a divisória vão para o alto do menu da bandeja da principal.
+fn por_na_bandeja(ui: &mut Ui, form: ComponentId) {
+    let (Some(c), Some(p)) = (FrmChamando::components_of(ui, form), FrmPrincipal::components(ui)) else {
+        return;
+    };
+    let itens = [c.mniDesligarNaBandeja.id, c.mniSeparadorDaChamada.id];
+    for (posicao, item) in itens.into_iter().enumerate() {
+        let movido = ui
+            .set_parent(item, Some(p.pmnBandeja.id))
+            .and_then(|()| ui.set_child_index(item, posicao));
+        if let Err(erro) = movido {
+            tracing::warn!(%erro, "o item da chamada não foi para a bandeja");
+            return;
+        }
+        ui.extension::<Chamando>().na_bandeja.push(item);
+    }
+    ui.on(c.mniDesligarNaBandeja.id, "on_click", |ui, _, _| super::desligar(ui));
 }
 
 /// Os textos, o ícone e o botão da fase de agora.
@@ -82,7 +112,11 @@ fn preencher(ui: &mut Ui, form: ComponentId, estado: &EstadoChamada) {
     let acao = texto_do_botao(estado.fase);
     c.lblDesligar.set_text(ui, acao.clone());
     c.btnDesligar.set_hint(ui, acao);
-    c.btnDesligar.set_enabled(ui, estado.fase != FaseChamada::Encerrando);
+    let pode = estado.fase != FaseChamada::Encerrando;
+    c.btnDesligar.set_enabled(ui, pode);
+    // O mesmo botão no menu da bandeja (mesmo fora do form, o id é o mesmo).
+    c.mniDesligarNaBandeja.set_text(ui, texto_na_bandeja(estado.fase));
+    c.mniDesligarNaBandeja.set_enabled(ui, pode);
 }
 
 /// "Chamando...", "Em chamada" ou "Encerrando..." (os textos do web).
@@ -98,6 +132,14 @@ pub fn texto_da_fase(fase: FaseChamada) -> String {
 pub fn texto_do_botao(fase: FaseChamada) -> String {
     match fase {
         FaseChamada::Chamando => aylis::tr("Cancelar"),
+        _ => aylis::tr("Sair da chamada"),
+    }
+}
+
+/// O item da bandeja, fora da janela: "Cancelar a chamada" enquanto chama, "Sair da chamada" depois.
+pub fn texto_na_bandeja(fase: FaseChamada) -> String {
+    match fase {
+        FaseChamada::Chamando => aylis::tr("Cancelar a chamada"),
         _ => aylis::tr("Sair da chamada"),
     }
 }
@@ -126,11 +168,14 @@ pub fn minimizar(ui: &mut Ui, form: ComponentId) {
     }
 }
 
-/// Solta o form (sem o `close`: a principal fica onde está).
+/// Solta o form (sem o `close`: a principal fica onde está) e os itens dele que estão na bandeja.
 fn fechar(ui: &mut Ui) {
-    let Some(form) = ui.extension::<Chamando>().aberta.take() else {
+    let Chamando { aberta, na_bandeja } = std::mem::take(ui.extension::<Chamando>());
+    let Some(form) = aberta else {
         return;
     };
-    ui.free(form);
+    let mut soltar = na_bandeja;
+    soltar.push(form);
+    ui.free_many(&soltar);
     tracing::info!("a janela de chamando fechou");
 }

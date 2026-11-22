@@ -1002,6 +1002,10 @@ pub fn register(ui: &mut Ui) {
         "frmChamando.btnDesligar_click",
         aylis::prelude::instances::form_handler(FrmChamando::btnDesligar_click),
     );
+    ui.register_handler(
+        "frmChamando.tskChamando_button",
+        aylis::prelude::instances::form_handler(FrmChamando::tskChamando_button),
+    );
     ui.register_form_class("frmChamadas", FrmChamadas::bind);
     ui.register_handler(
         "frmChamadas.btnTodas_click",

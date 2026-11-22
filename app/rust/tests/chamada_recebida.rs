@@ -9,6 +9,8 @@
 //! - na de vídeo, o "Atender só assistindo" aparece (e a janela cresce para ele);
 //! - "Recusar" (da janela) manda **um** `recusar` e fecha tudo: a janela, o toast, o toque e o
 //!   piscar; "Atender" (do toast) entra e fecha tudo do mesmo jeito;
+//! - 6.8 (FC-707): o "Recusar" é **um** pedido só, mesmo com dois cliques na janela, dois toques no
+//!   toast ou os dois juntos;
 //! - o "×" só esconde: o toque continua, nada vai ao servidor, e o clique no toast traz a janela,
 //!   agora com o foco;
 //! - com a principal minimizada ou só na bandeja, a janela aparece e toca do mesmo jeito (a
@@ -513,6 +515,52 @@ fn recusar_pelo_toast_manda_um_recusar() {
     cena.tudo_fechou(form);
     cena.esperar_as_chegadas("/api/chamada/recusar", 1);
     assert_eq!(cena.recusas(), [serde_json::json!({"id": 20})]);
+}
+
+// --- O "Recusar" é um pedido só (TODO 6.8, FC-707) ---
+
+/// Dois cliques no "Recusar" da janela, o segundo antes de a tela andar: o gerenciador recusa a
+/// que toca, e o segundo já não acha a chamada tocando.
+#[test]
+fn dois_cliques_no_recusar_da_janela_mandam_um_recusar_so() {
+    let mut cena = Cena::montar();
+    let form = cena.tocando();
+    let botao = componentes(cena.ui(), form).btnRecusar.id;
+    assert!(cena.ui().click(botao));
+    assert!(cena.ui().click(botao));
+    cena.tudo_fechou(form);
+    cena.esperar_as_chegadas("/api/chamada/recusar", 1);
+    sossegar(cena.ui());
+    assert_eq!(cena.recusas(), [serde_json::json!({"id": 20})], "um recusar só");
+    assert_eq!(cena.gerenciador.atual().fase, FaseChamada::Inativo);
+}
+
+/// Dois toques no "Recusar" do toast antes de ele sair da central: um pedido só.
+#[test]
+fn dois_toques_no_recusar_do_toast_mandam_um_recusar_so() {
+    let mut cena = Cena::montar();
+    let form = cena.tocando();
+    cena.toasts.tocar("recusar");
+    cena.toasts.tocar("recusar");
+    cena.tudo_fechou(form);
+    cena.esperar_as_chegadas("/api/chamada/recusar", 1);
+    sossegar(cena.ui());
+    assert_eq!(cena.recusas(), [serde_json::json!({"id": 20})], "um recusar só");
+}
+
+/// O "Recusar" da janela e o do toast quase juntos: um pedido só, e nada de `entrar`.
+#[test]
+fn recusar_pela_janela_e_pelo_toast_juntos_manda_um_recusar_so() {
+    let mut cena = Cena::montar();
+    let form = cena.tocando();
+    let botao = componentes(cena.ui(), form).btnRecusar.id;
+    assert!(cena.ui().click(botao));
+    cena.toasts.tocar("recusar");
+    cena.tudo_fechou(form);
+    cena.esperar_as_chegadas("/api/chamada/recusar", 1);
+    sossegar(cena.ui());
+    assert_eq!(cena.recusas(), [serde_json::json!({"id": 20})], "um recusar só");
+    assert!(cena.http.recebidas_em("POST", "/api/chamada/entrar").is_empty());
 }
 
 #[test]

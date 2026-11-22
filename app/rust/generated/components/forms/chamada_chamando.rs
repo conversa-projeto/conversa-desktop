@@ -14,6 +14,10 @@ pub struct FrmChamando {
     pub lytDesligar: Layout,
     pub btnDesligar: Button,
     pub lblDesligar: Label,
+    pub tskChamando: Taskbar,
+    pub pmnChamando: PopupMenu,
+    pub mniDesligarNaBandeja: MenuItem,
+    pub mniSeparadorDaChamada: MenuItem,
     pub data: super::chamada_chamando::Data,
 }
 
@@ -32,6 +36,10 @@ pub struct FrmChamandoComponents {
     pub lytDesligar: Layout,
     pub btnDesligar: Button,
     pub lblDesligar: Label,
+    pub tskChamando: Taskbar,
+    pub pmnChamando: PopupMenu,
+    pub mniDesligarNaBandeja: MenuItem,
+    pub mniSeparadorDaChamada: MenuItem,
 }
 
 impl std::ops::Deref for FrmChamando {
@@ -58,6 +66,10 @@ impl FrmChamando {
             lytDesligar: Layout { id: handles::resolve(ui, root, "lytDesligar", "Layout", &mut problems) },
             btnDesligar: Button { id: handles::resolve(ui, root, "btnDesligar", "Button", &mut problems) },
             lblDesligar: Label { id: handles::resolve(ui, root, "lblDesligar", "Label", &mut problems) },
+            tskChamando: Taskbar { id: handles::resolve(ui, root, "tskChamando", "Taskbar", &mut problems) },
+            pmnChamando: PopupMenu { id: handles::resolve(ui, root, "pmnChamando", "PopupMenu", &mut problems) },
+            mniDesligarNaBandeja: MenuItem { id: handles::resolve(ui, root, "mniDesligarNaBandeja", "MenuItem", &mut problems) },
+            mniSeparadorDaChamada: MenuItem { id: handles::resolve(ui, root, "mniSeparadorDaChamada", "MenuItem", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -75,6 +87,10 @@ impl FrmChamando {
             lytDesligar: instance.lytDesligar,
             btnDesligar: instance.btnDesligar,
             lblDesligar: instance.lblDesligar,
+            tskChamando: instance.tskChamando,
+            pmnChamando: instance.pmnChamando,
+            mniDesligarNaBandeja: instance.mniDesligarNaBandeja,
+            mniSeparadorDaChamada: instance.mniSeparadorDaChamada,
         }));
         Ok(Box::new(instance))
     }
@@ -181,6 +197,20 @@ impl FrmChamando {
         self.find_layout(ui.name(sender)?)
     }
 
+    /// O MenuItem deste form com o nome (`None` se não há um MenuItem com ele).
+    pub fn find_menu_item(&self, name: &str) -> Option<MenuItem> {
+        match name {
+            "mniDesligarNaBandeja" => Some(self.mniDesligarNaBandeja),
+            "mniSeparadorDaChamada" => Some(self.mniSeparadorDaChamada),
+            _ => None,
+        }
+    }
+
+    /// O MenuItem que disparou o evento (`None` se o `sender` não é um MenuItem deste form).
+    pub fn sender_as_menu_item(&self, ui: &Ui, sender: ComponentId) -> Option<MenuItem> {
+        self.find_menu_item(ui.name(sender)?)
+    }
+
     /// O Panel deste form com o nome (`None` se não há um Panel com ele).
     pub fn find_panel(&self, name: &str) -> Option<Panel> {
         match name {
@@ -192,5 +222,31 @@ impl FrmChamando {
     /// O Panel que disparou o evento (`None` se o `sender` não é um Panel deste form).
     pub fn sender_as_panel(&self, ui: &Ui, sender: ComponentId) -> Option<Panel> {
         self.find_panel(ui.name(sender)?)
+    }
+
+    /// O PopupMenu deste form com o nome (`None` se não há um PopupMenu com ele).
+    pub fn find_popup_menu(&self, name: &str) -> Option<PopupMenu> {
+        match name {
+            "pmnChamando" => Some(self.pmnChamando),
+            _ => None,
+        }
+    }
+
+    /// O PopupMenu que disparou o evento (`None` se o `sender` não é um PopupMenu deste form).
+    pub fn sender_as_popup_menu(&self, ui: &Ui, sender: ComponentId) -> Option<PopupMenu> {
+        self.find_popup_menu(ui.name(sender)?)
+    }
+
+    /// O Taskbar deste form com o nome (`None` se não há um Taskbar com ele).
+    pub fn find_taskbar(&self, name: &str) -> Option<Taskbar> {
+        match name {
+            "tskChamando" => Some(self.tskChamando),
+            _ => None,
+        }
+    }
+
+    /// O Taskbar que disparou o evento (`None` se o `sender` não é um Taskbar deste form).
+    pub fn sender_as_taskbar(&self, ui: &Ui, sender: ComponentId) -> Option<Taskbar> {
+        self.find_taskbar(ui.name(sender)?)
     }
 }

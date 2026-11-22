@@ -31,6 +31,7 @@
     "frmChamadas.lstHistorico_bind": 1,
     "frmChamando.btnDesligar_click": 1,
     "frmChamando.form_close_query": 1,
+    "frmChamando.tskChamando_button": 1,
     "frmChat.btnAcoesMensagem_click": 1,
     "frmChat.btnAnexar_click": 2,
     "frmChat.btnAnteriores_click": 1,
@@ -277,6 +278,7 @@
         "frmChamadas/lstHistorico.on_bind": "lstHistorico_bind",
         "frmChamando/btnDesligar.on_click": "btnDesligar_click",
         "frmChamando/frmChamando.on_close_query": "form_close_query",
+        "frmChamando/tskChamando.on_button": "tskChamando_button",
         "frmChat/btnAcoesMensagem.on_click": "btnAcoesMensagem_click",
         "frmChat/btnAnexar.on_click": "btnAnexar_click",
         "frmChat/btnAnteriores.on_click": "btnAnteriores_click",
@@ -637,6 +639,10 @@
         },
         "frmChamando.form_close_query": {
           "hash": "v2:5062727527c9b749",
+          "seen": 1
+        },
+        "frmChamando.tskChamando_button": {
+          "hash": "v2:1452464abf487dbc",
           "seen": 1
         },
         "frmChat.btnAcoesMensagem_click": {
@@ -2182,6 +2188,7 @@
     "mniDadosDoGrupo",
     "mniDesafixar",
     "mniDesarquivar",
+    "mniDesligarNaBandeja",
     "mniFixar",
     "mniNaoPerturbe",
     "mniNaoPerturbe1h",
@@ -2195,6 +2202,7 @@
     "mniSelecionarTudo",
     "mniSeparadorCampo",
     "mniSeparadorDaBandeja",
+    "mniSeparadorDaChamada",
     "mniSeparadorDoSair",
     "mniTirarDaPasta",
     "mniVerNaConversa",
@@ -2206,6 +2214,7 @@
     "pkrReacao",
     "pmnBandeja",
     "pmnCampo",
+    "pmnChamando",
     "pmnConversa",
     "pmnImagem",
     "pmnMais",
@@ -2410,6 +2419,7 @@
     "trayIcone",
     "trkVideo",
     "tskBarra",
+    "tskChamando",
     "vidVideo",
     "wavAudioOutro",
     "wavAudioPropria",
