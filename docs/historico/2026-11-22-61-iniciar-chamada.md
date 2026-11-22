@@ -4,7 +4,7 @@
 - **Tipo:** código, testes e documentação
 - **Itens:** `TODO.md` 6.6; FC-705; CHA-01
 - **Branch:** `lote/2026-11-22-r7-a`
-- **Commits:** (preenchido no commit seguinte)
+- **Commits:** `bc31462` (o código, os testes e o registro); as marcas no `TODO.md` no commit seguinte
 
 ## Contexto
 O gerenciador (6.2, registro `2026-11-15-41`) já sabia ligar: o `ligar(tipo, participantes, conversa)` abre a mídia, põe a mim na lista, chama o `PUT /chamada/iniciar`, toca o `chamando.mp3` em laço, cancela em 45 s sem resposta e desfaz tudo em erro. Faltava quem o chamasse:
