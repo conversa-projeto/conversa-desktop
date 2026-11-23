@@ -94,18 +94,20 @@ pub fn texto_do_erro_da_senha(erro: ErroDaSenha) -> String {
 }
 
 /// O texto do erro da API numa seção do Perfil (≈ K `avisoDeErro`): o do servidor quando é para a
-/// pessoa; o 5xx e o técnico, o `padrao` do web; a rede e o resto, o [`mensagens::erro_api`].
+/// pessoa; o 5xx e o técnico, o `padrao` do web (já traduzido por quem chama, com o `tr` na
+/// linha, para o catálogo achá-lo); a rede e o resto, o [`mensagens::erro_api`].
 fn texto_da_api(erro: &ErroApi, padrao: &str, servidor: &str) -> String {
     if let Some(texto) = erro.texto_do_servidor() {
         return texto.to_owned();
     }
     match erro {
-        ErroApi::Servidor { .. } => aylis::tr(padrao),
+        ErroApi::Servidor { .. } => padrao.to_owned(),
         _ => mensagens::erro_api(erro, servidor),
     }
 }
 
-fn texto_do_perfil(erro: &ErroDoPerfil, padrao: &str, servidor: &str) -> String {
+/// O texto do erro de uma seção da conta (o Perfil e a Privacidade), com o `padrao` já traduzido.
+pub(super) fn texto_do_perfil(erro: &ErroDoPerfil, padrao: &str, servidor: &str) -> String {
     match erro {
         ErroDoPerfil::SemSessao => aylis::tr("Sua sessão expirou. Entre novamente."),
         ErroDoPerfil::Api(erro) => texto_da_api(erro, padrao, servidor),
@@ -171,14 +173,11 @@ impl PerfilViewModel {
         self.estado.alterar(|e| e.espaco = EspacoUsado::Calculando);
         let (perfil, estado) = (self.perfil.clone(), Arc::clone(&self.estado));
         let servidor = nome_do_servidor(&self.nucleo);
+        let padrao = aylis::tr("Não foi possível calcular o espaço usado");
         self.nucleo.rt().spawn(async move {
             let espaco = match perfil.espaco_usado().await {
                 Ok(bytes) => EspacoUsado::Pronto(bytes),
-                Err(erro) => EspacoUsado::Erro(texto_da_api(
-                    &erro,
-                    "Não foi possível calcular o espaço usado",
-                    &servidor,
-                )),
+                Err(erro) => EspacoUsado::Erro(texto_da_api(&erro, &padrao, &servidor)),
             };
             estado.alterar(move |e| e.espaco = espaco);
         });
@@ -204,13 +203,14 @@ impl PerfilViewModel {
         }
         let (perfil, estado) = (self.perfil.clone(), Arc::clone(&self.estado));
         let servidor = nome_do_servidor(&self.nucleo);
+        let padrao = aylis::tr("Erro ao enviar avatar");
         self.nucleo.rt().spawn(async move {
             let resultado = perfil.trocar_foto(&caminho).await;
             estado.alterar(move |e| {
                 e.enviando_foto = false;
                 match resultado {
                     Ok(foto) => e.foto = Some(FotoDoPerfil::Posta(foto.jpeg)),
-                    Err(erro) => e.aviso_foto = Some(texto_do_perfil(&erro, "Erro ao enviar avatar", &servidor)),
+                    Err(erro) => e.aviso_foto = Some(texto_do_perfil(&erro, &padrao, &servidor)),
                 }
             });
         });
@@ -223,13 +223,14 @@ impl PerfilViewModel {
         }
         let (perfil, estado) = (self.perfil.clone(), Arc::clone(&self.estado));
         let servidor = nome_do_servidor(&self.nucleo);
+        let padrao = aylis::tr("Erro ao remover avatar");
         self.nucleo.rt().spawn(async move {
             let resultado = perfil.remover_foto().await;
             estado.alterar(move |e| {
                 e.enviando_foto = false;
                 match resultado {
                     Ok(()) => e.foto = None,
-                    Err(erro) => e.aviso_foto = Some(texto_do_perfil(&erro, "Erro ao remover avatar", &servidor)),
+                    Err(erro) => e.aviso_foto = Some(texto_do_perfil(&erro, &padrao, &servidor)),
                 }
             });
         });
@@ -261,15 +262,12 @@ impl PerfilViewModel {
         });
         let (perfil, estado) = (self.perfil.clone(), Arc::clone(&self.estado));
         let servidor = nome_do_servidor(&self.nucleo);
+        let padrao = aylis::tr("Não foi possível salvar os dados do usuário.");
         self.nucleo.rt().spawn(async move {
             let novo_nome = nome.clone();
             let aviso = match perfil.alterar_dados(nome, email).await {
                 Ok(()) => Aviso::ok(aylis::tr("Dados atualizados com sucesso.")),
-                Err(erro) => Aviso::erro(texto_do_perfil(
-                    &erro,
-                    "Não foi possível salvar os dados do usuário.",
-                    &servidor,
-                )),
+                Err(erro) => Aviso::erro(texto_do_perfil(&erro, &padrao, &servidor)),
             };
             estado.alterar(move |e| {
                 e.salvando_dados = false;
@@ -301,6 +299,7 @@ impl PerfilViewModel {
         });
         let (perfil, estado) = (self.perfil.clone(), Arc::clone(&self.estado));
         let servidor = nome_do_servidor(&self.nucleo);
+        let padrao = aylis::tr("Não foi possível alterar a senha.");
         self.nucleo.rt().spawn(async move {
             let resultado = perfil.alterar_senha(&atual, &nova).await;
             drop((atual, nova));
@@ -312,11 +311,7 @@ impl PerfilViewModel {
                         e.senhas_trocadas += 1;
                     }
                     Err(erro) => {
-                        e.aviso_senha = Some(Aviso::erro(texto_do_perfil(
-                            &erro,
-                            "Não foi possível alterar a senha.",
-                            &servidor,
-                        )));
+                        e.aviso_senha = Some(Aviso::erro(texto_do_perfil(&erro, &padrao, &servidor)));
                     }
                 }
             });
