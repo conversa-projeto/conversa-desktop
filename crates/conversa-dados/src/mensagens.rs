@@ -353,7 +353,8 @@ impl MensagensRepositorio {
             contexto = self.contexto(conversa_id, mensagem_id, CONTEXTO_AMPLO).await?;
         }
         if !contexto.iter().any(|m| m.mensagem.id == mensagem_id) {
-            tracing::debug!(conversa_id, mensagem_id, "a mensagem não está no contexto da conversa");
+            // Sem o id da mensagem: ele pode ter vindo de um link de fora (5.8).
+            tracing::debug!(conversa_id, "a mensagem não está no contexto da conversa");
             return Ok(false);
         }
         // A conta saiu no caminho: nada mais desta conversa.
@@ -389,11 +390,7 @@ impl MensagensRepositorio {
                 _ => return Ok(false),
             }
         }
-        tracing::debug!(
-            conversa_id,
-            mensagem_id,
-            "a mensagem está longe demais da primeira salva"
-        );
+        tracing::debug!(conversa_id, "a mensagem está longe demais da primeira salva");
         Ok(false)
     }
 
