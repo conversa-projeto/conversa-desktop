@@ -22,6 +22,7 @@ pub mod enquete;
 pub mod historico_chamadas;
 pub mod lista;
 pub mod localizacao;
+pub mod mencoes;
 pub mod mensagem;
 pub mod nao_perturbe;
 pub mod parece_codigo;

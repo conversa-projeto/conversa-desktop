@@ -161,7 +161,9 @@ pub fn sugestoes_de_mencao<'a>(contatos: &'a [Contato], termo: &str) -> Vec<&'a 
     let busca = termo.trim().to_lowercase();
     contatos
         .iter()
-        .filter(|c| busca.is_empty() || c.nome.to_lowercase().contains(&busca) || c.login.to_lowercase().contains(&busca))
+        .filter(|c| {
+            busca.is_empty() || c.nome.to_lowercase().contains(&busca) || c.login.to_lowercase().contains(&busca)
+        })
         .take(MAXIMO_DE_SUGESTOES)
         .collect()
 }
@@ -195,8 +197,14 @@ mod testes {
     // formato @[Nome](id)".
     #[test]
     fn o_envio_troca_cada_arroba_nome_inserido_pelo_formato_do_servidor() {
-        assert_eq!(texto_para_envio("oi @Ana, tudo bem?", &[ana()]), "oi @[Ana](7), tudo bem?");
-        assert_eq!(texto_para_envio("oi @Ana", &[MencaoInserida::new("Ana", 2)]), "oi @[Ana](2)");
+        assert_eq!(
+            texto_para_envio("oi @Ana, tudo bem?", &[ana()]),
+            "oi @[Ana](7), tudo bem?"
+        );
+        assert_eq!(
+            texto_para_envio("oi @Ana", &[MencaoInserida::new("Ana", 2)]),
+            "oi @[Ana](2)"
+        );
         assert_eq!(texto_para_envio("sem menção", &[]), "sem menção");
     }
 
@@ -255,10 +263,7 @@ mod testes {
             ]
         );
         // Acentos e emojis antes e depois não quebram as posições.
-        assert_eq!(
-            texto_para_envio("ação 😀 @Ana é", &[ana()]),
-            "ação 😀 @[Ana](7) é"
-        );
+        assert_eq!(texto_para_envio("ação 😀 @Ana é", &[ana()]), "ação 😀 @[Ana](7) é");
         assert_eq!(dividir_mencoes("", &[ana()]), Vec::new());
         // A menção sem nome não marca nada.
         assert_eq!(texto_para_envio("@ x", &[MencaoInserida::new("", 3)]), "@ x");
@@ -292,7 +297,10 @@ mod testes {
     fn as_mencoes_apagadas_do_campo_saem() {
         let bruno = MencaoInserida::new("Bruno", 8);
         let todas = [ana(), bruno.clone(), ana_paula()];
-        assert_eq!(mencoes_no_texto("@Bruno e @Ana e @Ana", &todas), vec![bruno.clone(), ana()]);
+        assert_eq!(
+            mencoes_no_texto("@Bruno e @Ana e @Ana", &todas),
+            vec![bruno.clone(), ana()]
+        );
         assert_eq!(mencoes_no_texto("@Brun e @Anabela", &todas), Vec::new());
         assert_eq!(palavras_destacadas(&[ana(), bruno, ana()]), "@Ana;@Bruno");
         assert_eq!(palavras_destacadas(&[MencaoInserida::new("a;b", 1)]), "");
@@ -302,11 +310,18 @@ mod testes {
     // K `sugestoes por nome ou login, no maximo 6`.
     #[test]
     fn as_sugestoes_vao_por_nome_ou_login_no_maximo_6() {
-        let mut contatos: Vec<Contato> = (1..=8).map(|i| contato(i, &format!("Pessoa {i}"), &format!("login{i}"))).collect();
+        let mut contatos: Vec<Contato> = (1..=8)
+            .map(|i| contato(i, &format!("Pessoa {i}"), &format!("login{i}")))
+            .collect();
         contatos.push(contato(20, "Bruno", "bmartins"));
         assert_eq!(sugestoes_de_mencao(&contatos, "").len(), 6);
         assert_eq!(sugestoes_de_mencao(&contatos, "  ").len(), 6);
-        let ids = |termo: &str| sugestoes_de_mencao(&contatos, termo).iter().map(|c| c.id).collect::<Vec<_>>();
+        let ids = |termo: &str| {
+            sugestoes_de_mencao(&contatos, termo)
+                .iter()
+                .map(|c| c.id)
+                .collect::<Vec<_>>()
+        };
         assert_eq!(ids("MART"), vec![20]);
         assert_eq!(ids("bru"), vec![20]);
         assert_eq!(ids("pessoa 8"), vec![8]);

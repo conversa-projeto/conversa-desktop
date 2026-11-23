@@ -556,6 +556,18 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmChat::mdTextoOutro_link),
     );
     ui.register_handler(
+        "frmChat.mdTexto_span_click",
+        aylis::prelude::instances::form_handler(FrmChat::mdTexto_span_click),
+    );
+    ui.register_handler(
+        "frmChat.mdTexto_pointer_move",
+        aylis::prelude::instances::form_handler(FrmChat::mdTexto_pointer_move),
+    );
+    ui.register_handler(
+        "frmChat.mdTexto_pointer_leave",
+        aylis::prelude::instances::form_handler(FrmChat::mdTexto_pointer_leave),
+    );
+    ui.register_handler(
         "frmChat.mdTextoPostagem_link",
         aylis::prelude::instances::form_handler(FrmChat::mdTextoPostagem_link),
     );
@@ -610,6 +622,14 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmChat.memMensagem_key_down",
         aylis::prelude::instances::form_handler(FrmChat::memMensagem_key_down),
+    );
+    ui.register_handler(
+        "frmChat.memMensagem_suggest",
+        aylis::prelude::instances::form_handler(FrmChat::memMensagem_suggest),
+    );
+    ui.register_handler(
+        "frmChat.memMensagem_suggestion_pick",
+        aylis::prelude::instances::form_handler(FrmChat::memMensagem_suggestion_pick),
     );
     ui.register_handler(
         "frmChat.btnAnexar_click",

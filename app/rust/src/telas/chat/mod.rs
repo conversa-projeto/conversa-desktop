@@ -74,6 +74,7 @@ pub mod copiar;
 pub mod encaminhar;
 pub mod ligacao;
 pub mod marcas;
+pub mod mencoes;
 pub mod midia;
 pub mod miniaturas;
 pub mod reacoes;

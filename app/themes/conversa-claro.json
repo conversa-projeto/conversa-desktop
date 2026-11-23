@@ -760,6 +760,20 @@
       "border": ["transparent", 0],
       "radius": 0,
       "shadow": "none"
+    },
+    "Memo.highlight": {
+      "text": "primaria",
+      "fill": "primaria/12"
+    },
+    "Markdown.mention": {
+      "text": "primaria",
+      "fill": "primaria/10",
+      "font_weight": "semi_bold"
+    },
+    "Markdown.bolha_propria.mention": {
+      "text": "texto_bolha_propria/90",
+      "fill": "texto_bolha_propria/20",
+      "font_weight": "semi_bold"
     }
   }
 }

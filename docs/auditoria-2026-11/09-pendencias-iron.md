@@ -106,6 +106,7 @@
 | IR-78 🆕 | A seleção do `Markdown` perde a linha vazia: a linha só com espaço (a do espaço fixo que a bolha põe) não vira trecho no layout, e o `text_between` junta as vizinhas com um `\n` só | P3 | `aylis-markdown` (`layout.rs`, os trechos da linha e o `text_between`) | — (contorno na 7.10) | nenhum: o "Copiar" da seleção leva o texto sem a linha vazia; sem seleção, o "Copiar" do menu leva o texto como veio, com ela (registro `2026-11-15-56`) |
 | IR-79 🆕 | Apertar um controle que não pega o foco (o botão de ações da mensagem, `can_focus: false`) leva o foco ao primeiro ancestral que pega (o `focusable_ancestor` do `pointer_down`), e o `Markdown` que tinha o foco perde a seleção antes do `on_click`; no navegador, a seleção fica | P3 | `aylis-core` (`input.rs`, o foco no `pointer_down`), `aylis-markdown` (o `focus_exit`) | — (contorno na 7.10) | o interceptor do chat guarda a seleção da linha quando o mouse entra no botão de ações (`acoes::entrou_no_botao`), e o clique usa a guardada (registro `2026-11-15-56`) |
 | IR-84 🆕 | O `Markdown` não avisa o mouse sobre um trecho dos `spans` (a menção): há o `on_span_click`, mas não um "entrou/saiu do trecho" com o endereço e o retângulo dele, e o layout montado fica privado | P3 | `aylis-markdown` (`lib.rs`, o `pointer_move` e o `pointer_leave`) | — (contorno na 7.11) | o `on_pointer_move` do texto da bolha monta o layout de novo, com a paleta e as medidas da pintura (`Palette::from_theme`, `apply_parts`, `Layout::build`), e acha a menção no ponto (`telas::chat::mencoes::mencao_no_ponto`; registro `2026-11-22-68`) |
+| IR-85 🆕 | O peso da fonte tem dois nomes: `semibold` nas propriedades do form (`FONT_WEIGHTS`) e `semi_bold` nos estilos do tema (`WEIGHTS` do `aylis-json`); o tema com `semibold` não abre (o app inteiro cai na abertura) | P4 | `aylis-json` (`theme.rs`, o `font`) e `aylis-core` (`component.rs`, `FONT_WEIGHTS`) | — (contorno na 7.11) | os estilos novos do tema usam `semi_bold` (registro `2026-11-22-68`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -555,6 +556,13 @@ Achado na 7.11 (registro `2026-11-22-68`), no cartão do contato com o mouse sob
 - **Proposta:** os eventos `on_span_enter` e `on_span_leave` no `Markdown` (o endereço em `EventArgs::Text`) e um `span_rect(ui, id, endereco)` (ou o retângulo no próprio evento), como o `on_span_click`.
 - **Pronto quando:** o teste do `Markdown` passa o mouse por cima de `[@Ana](mention:42)`, recebe o `on_span_enter` com `mention:42` e o retângulo do trecho, e o `on_span_leave` ao sair. O app troca o `mencao_no_ponto` pelos eventos.
 
+### IR-85 · P4 · O peso da fonte tem um nome no form e outro no tema 🆕 (TODO 7.11, 2026-11-23)
+Achado na 7.11 (registro `2026-11-22-68`), no estilo `Markdown.mention` do tema (a menção em seminegrito, como o `font-semibold` do web).
+- No form, o `font_weight` é um `PropKind::Enum` do `FONT_WEIGHTS` (`aylis-core`, `component.rs`): `default`, `thin`, `light`, `normal`, `medium`, `semibold`, `bold`, `black`, sem diferença de maiúsculas. No tema, o `font_weight` dos estilos e o `weight` das fontes passam pelo `WEIGHTS` do `aylis-json` (`theme.rs`): `semi_bold`, com o sublinhado. O mesmo `"font_weight": "semibold"` que o `chat.json` usa em dezenas de lugares derruba o tema ("peso 'semibold' inválido"), e com ele a abertura do app inteiro (o `app_com` dos testes devolve o erro; todos os testes de tela caem juntos).
+- **Contorno:** os estilos do tema usam `semi_bold`.
+- **Proposta:** o tema aceitar os nomes do `FONT_WEIGHTS` (o `semibold` e o `semi_bold`, sem diferença de maiúsculas), ou um nome só nos dois lugares.
+- **Pronto quando:** o teste do tema lê um estilo com `"font_weight": "semibold"` e dá o `FontWeight::SemiBold`.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -567,4 +575,4 @@ Achado na 7.11 (registro `2026-11-22-68`), no cartão do contato com o mouse sob
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
-9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43, IR-44, IR-45, IR-46, IR-47, IR-48, IR-49, IR-50, IR-51, IR-52, IR-53, IR-54, IR-55, IR-56, IR-57, IR-58, IR-59, IR-60, IR-66, IR-67, IR-72, IR-73, IR-74, IR-75, IR-78, IR-79, IR-84.
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43, IR-44, IR-45, IR-46, IR-47, IR-48, IR-49, IR-50, IR-51, IR-52, IR-53, IR-54, IR-55, IR-56, IR-57, IR-58, IR-59, IR-60, IR-66, IR-67, IR-72, IR-73, IR-74, IR-75, IR-78, IR-79, IR-84, IR-85.

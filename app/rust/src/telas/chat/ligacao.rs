@@ -44,7 +44,8 @@ use super::{
     por_cento_do_envio, respostas_do_cartao,
 };
 use super::{
-    acoes, audio, barra_de_gravacao, citacao, marcas, midia, miniaturas, reacoes, salto, soltar, transcricao, virada,
+    acoes, audio, barra_de_gravacao, citacao, marcas, mencoes, midia, miniaturas, reacoes, salto, soltar, transcricao,
+    virada,
 };
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
@@ -369,8 +370,13 @@ pub(crate) fn enviar(ui: &mut Ui, form: ComponentId, texto: String) {
         if c.memMensagem.text(ui) != texto || (texto.trim().is_empty() && !com_anexos) {
             return;
         }
-        com_o_vm(ui, form, move |vm| vm.enviar(texto));
+        // As menções escolhidas vão como `@[Nome](id)` (7.11).
+        let do_campo = texto.clone();
+        let para_o_servidor =
+            com_o_chat(ui, form, move |frm| mencoes::para_o_servidor(frm, &do_campo)).unwrap_or(texto);
+        com_o_vm(ui, form, move |vm| vm.enviar(para_o_servidor));
         c.memMensagem.set_text(ui, "");
+        ui.with_form::<FrmChat>(form, |frm, ui| mencoes::esvaziar(ui, frm));
         c.btnEnviar.set_visible(ui, false);
         faixa::esconder(ui, c.bnrErroCampo);
     });

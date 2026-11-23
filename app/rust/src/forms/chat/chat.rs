@@ -17,6 +17,7 @@ use crate::telas::chat::acoes;
 use crate::telas::chat::barra_de_gravacao;
 use crate::telas::chat::colar;
 use crate::telas::chat::ligacao::{self, Tela};
+use crate::telas::chat::mencoes;
 use crate::telas::chat::reacoes;
 use crate::telas::chat::salto;
 use crate::telas::chat::{AnexoNoCampo, EstadoDasPostagens, LinhaUltimas};
@@ -56,6 +57,8 @@ pub struct Data {
     pub(crate) anexos: Vec<AnexoNoCampo>,
     /// Ir para a mensagem (7.8): a que espera a lista para ir ao meio dela e a destacada.
     pub(crate) salto: salto::Salto,
+    /// As menções do campo (7.11): as escolhidas que estão no texto e a última lista do "@".
+    pub(crate) mencoes: mencoes::MencoesDoCampo,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -177,8 +180,10 @@ impl FrmChat {
             if acoes::algum_aberto(ui, &c) {
                 acoes::fechar_sem_acao(ui, &c);
             }
-            // A dica de quem reagiu (7.3) sai: o chip dela foi junto com a rolagem.
+            // A dica de quem reagiu (7.3) e o cartão da menção (7.11) saem: o que estava sob o
+            // mouse foi junto com a rolagem.
             reacoes::esconder_a_dica(ui, &c);
+            mencoes::esconder_o_cartao(ui, &c);
         }
     }
 
@@ -235,13 +240,15 @@ impl FrmChat {
         ligacao::ir_ao_fim(ui, self.form.id);
     }
 
-    /// O texto do campo mudou: o botão de enviar aparece ou some (3.9), e os outros sabem que
-    /// estou digitando (3.17; o campo que esvazia não avisa).
+    /// O texto do campo mudou: o botão de enviar aparece ou some (3.9), os outros sabem que
+    /// estou digitando (3.17; o campo que esvazia não avisa), e a menção apagada sai (7.11).
     pub fn memMensagem_change(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let Some(c) = FrmChat::components_of(ui, self.form.id) {
             ligacao::campo_mudou(ui, &c, !self.data.anexos.is_empty());
+            let texto = c.memMensagem.text(ui);
+            mencoes::campo_mudou(ui, self, &texto);
             if let Some(tela) = &self.data.tela {
-                tela.vm.ao_digitar(&c.memMensagem.text(ui));
+                tela.vm.ao_digitar(&texto);
             }
         }
     }
@@ -314,7 +321,7 @@ impl FrmChat {
     /// fica com o campo, e o Shift+Insert vira o Ctrl+V dele.
     ///
     /// O Esc com a faixa da citação (7.4; K `onKeyEvent` do campo): a resposta é cancelada. Sem a
-    /// faixa, o Esc fica com o campo.
+    /// faixa, ou com a lista do "@" aberta (7.11: o Esc fecha a lista), o Esc fica com o campo.
     pub fn memMensagem_key_down(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
         let EventArgs::Key(tecla) = args else {
             return;
@@ -322,6 +329,7 @@ impl FrmChat {
         if tecla.key == Key::Escape
             && tecla.modifiers == Modifiers::default()
             && self.pnlRespondendoMensagem.visible(ui)
+            && !mencoes::lista_aberta(ui, self.memMensagem.id)
         {
             ui.reply("handled", true);
             if let Some(tela) = &self.data.tela {
@@ -449,6 +457,40 @@ impl FrmChat {
     /// O clique num nível da citação (7.8): vai até a citada dele (nesta conversa ou na dela).
     pub fn pnlCitacao_click(&mut self, ui: &mut Ui, sender: ComponentId, _args: &EventArgs) {
         salto::clicou_na_citacao(ui, self, sender);
+    }
+
+    /// O "@" no campo (7.11): o trecho do "@" até o cursor; a lista mostra os contatos que
+    /// combinam.
+    pub fn memMensagem_suggest(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        if let EventArgs::Text(pedido) = args {
+            mencoes::pediu(ui, self, pedido);
+        }
+    }
+
+    /// O contato escolhido na lista do "@" (7.11), pelo índice: a menção fica no campo.
+    pub fn memMensagem_suggestion_pick(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        if let EventArgs::Value(PropValue::Int(indice)) = args {
+            mencoes::escolheu(ui, self, *indice);
+        }
+    }
+
+    /// O clique numa menção da bolha (7.11): a direta com a pessoa.
+    pub fn mdTexto_span_click(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        if let EventArgs::Text(endereco) = args {
+            mencoes::clicou(ui, self.form.id, endereco);
+        }
+    }
+
+    /// O mouse sobre o texto de uma bolha (7.11): sobre a menção de um contato, o cartão dele.
+    pub fn mdTexto_pointer_move(&mut self, ui: &mut Ui, sender: ComponentId, args: &EventArgs) {
+        if let EventArgs::Pointer(evento) = args {
+            mencoes::mouse_no_texto(ui, self.form.id, sender, evento.position);
+        }
+    }
+
+    /// O mouse saiu do texto de uma bolha (7.11): o cartão sai.
+    pub fn mdTexto_pointer_leave(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        mencoes::esconder_o_cartao_de(ui, self.form.id);
     }
 }
 

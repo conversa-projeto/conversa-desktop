@@ -42,7 +42,7 @@ use time::OffsetDateTime;
 use crate::componentes::dialogos::{self, Confirmacao};
 use crate::generated::{Button, FrmChat, FrmChatComponents, Label};
 use crate::telas::chat::copiar::{self, AlvoDaCopia, CopiaDoMenu};
-use crate::telas::chat::{encaminhar, ligacao, reacoes};
+use crate::telas::chat::{encaminhar, ligacao, mencoes, reacoes};
 
 /// A distância mínima do menu até a borda da janela (W `MARGEM`).
 const MARGEM: f32 = 8.0;
@@ -409,6 +409,7 @@ pub(crate) fn aberto(ui: &Ui, form: ComponentId) -> Option<AlvoDoMenu> {
 fn abrir_em(ui: &mut Ui, c: &FrmChatComponents, menu: ComponentId, lugar: PointF) {
     // A dica de quem reagiu (7.3) não fica junto de um menu.
     reacoes::esconder_a_dica(ui, c);
+    mencoes::esconder_o_cartao(ui, c);
     if let Err(erro) = Popover::popup(ui, menu, c.lstMensagens.id) {
         tracing::warn!("o menu da mensagem não abriu: {erro}");
         return;
@@ -813,6 +814,7 @@ pub(crate) fn fechar_os_menus(ui: &mut Ui, c: &FrmChatComponents) {
 pub(crate) fn fechar_tudo(ui: &mut Ui, c: &FrmChatComponents) {
     fechar_os_menus(ui, c);
     reacoes::esconder_a_dica(ui, c);
+    mencoes::esconder_o_cartao(ui, c);
     let estado = ui.extension::<MenuDaMensagem>();
     if estado.aberto.as_ref().is_some_and(|alvo| alvo.form == c.form.id) {
         estado.aberto = None;

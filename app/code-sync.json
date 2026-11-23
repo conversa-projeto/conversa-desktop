@@ -49,16 +49,21 @@
     "frmChat.lstMensagens_bind": 8,
     "frmChat.lstMensagens_load_previous": 1,
     "frmChat.lstMensagens_resize": 4,
-    "frmChat.lstMensagens_wheel": 4,
+    "frmChat.lstMensagens_wheel": 5,
     "frmChat.lstQuemReagiu_bind": 1,
     "frmChat.lytLinhaTitulo_resize": 1,
     "frmChat.mdTextoOutro_link": 1,
     "frmChat.mdTextoPostagem_link": 1,
     "frmChat.mdTextoPropria_link": 1,
     "frmChat.mdTextoResposta_link": 1,
-    "frmChat.memMensagem_change": 3,
-    "frmChat.memMensagem_key_down": 2,
+    "frmChat.mdTexto_pointer_leave": 1,
+    "frmChat.mdTexto_pointer_move": 1,
+    "frmChat.mdTexto_span_click": 1,
+    "frmChat.memMensagem_change": 4,
+    "frmChat.memMensagem_key_down": 3,
     "frmChat.memMensagem_submit": 2,
+    "frmChat.memMensagem_suggest": 1,
+    "frmChat.memMensagem_suggestion_pick": 1,
     "frmChat.mniArquivo_click": 1,
     "frmChat.mniCamera_click": 1,
     "frmChat.mniColar_click": 1,
@@ -296,14 +301,28 @@
         "frmChat/lstQuemReagiu.on_bind": "lstQuemReagiu_bind",
         "frmChat/lytLinhaTitulo.on_resize": "lytLinhaTitulo_resize",
         "frmChat/mdTextoAntesOutro.on_link": "mdTextoOutro_link",
+        "frmChat/mdTextoAntesOutro.on_pointer_leave": "mdTexto_pointer_leave",
+        "frmChat/mdTextoAntesOutro.on_pointer_move": "mdTexto_pointer_move",
+        "frmChat/mdTextoAntesOutro.on_span_click": "mdTexto_span_click",
         "frmChat/mdTextoAntesPropria.on_link": "mdTextoPropria_link",
+        "frmChat/mdTextoAntesPropria.on_pointer_leave": "mdTexto_pointer_leave",
+        "frmChat/mdTextoAntesPropria.on_pointer_move": "mdTexto_pointer_move",
+        "frmChat/mdTextoAntesPropria.on_span_click": "mdTexto_span_click",
         "frmChat/mdTextoOutro.on_link": "mdTextoOutro_link",
+        "frmChat/mdTextoOutro.on_pointer_leave": "mdTexto_pointer_leave",
+        "frmChat/mdTextoOutro.on_pointer_move": "mdTexto_pointer_move",
+        "frmChat/mdTextoOutro.on_span_click": "mdTexto_span_click",
         "frmChat/mdTextoPostagem.on_link": "mdTextoPostagem_link",
         "frmChat/mdTextoPropria.on_link": "mdTextoPropria_link",
+        "frmChat/mdTextoPropria.on_pointer_leave": "mdTexto_pointer_leave",
+        "frmChat/mdTextoPropria.on_pointer_move": "mdTexto_pointer_move",
+        "frmChat/mdTextoPropria.on_span_click": "mdTexto_span_click",
         "frmChat/mdTextoResposta.on_link": "mdTextoResposta_link",
         "frmChat/memMensagem.on_change": "memMensagem_change",
         "frmChat/memMensagem.on_key_down": "memMensagem_key_down",
         "frmChat/memMensagem.on_submit": "memMensagem_submit",
+        "frmChat/memMensagem.on_suggest": "memMensagem_suggest",
+        "frmChat/memMensagem.on_suggestion_pick": "memMensagem_suggestion_pick",
         "frmChat/mniArquivo.on_click": "mniArquivo_click",
         "frmChat/mniCamera.on_click": "mniCamera_click",
         "frmChat/mniColar.on_click": "mniColar_click",
@@ -715,8 +734,8 @@
           "seen": 4
         },
         "frmChat.lstMensagens_wheel": {
-          "hash": "v2:79e91a843001b93e",
-          "seen": 4
+          "hash": "v2:e86968dc996475a7",
+          "seen": 5
         },
         "frmChat.lstQuemReagiu_bind": {
           "hash": "v2:ebe4bc5617d380de",
@@ -742,17 +761,37 @@
           "hash": "v2:3ed2ddf2341b050b",
           "seen": 1
         },
+        "frmChat.mdTexto_pointer_leave": {
+          "hash": "v2:a4fd555759c8f908",
+          "seen": 1
+        },
+        "frmChat.mdTexto_pointer_move": {
+          "hash": "v2:3324278f8e262e5d",
+          "seen": 1
+        },
+        "frmChat.mdTexto_span_click": {
+          "hash": "v2:d96f6987e00e6276",
+          "seen": 1
+        },
         "frmChat.memMensagem_change": {
-          "hash": "v2:7e84829d394aa33c",
-          "seen": 3
+          "hash": "v2:821641f85cbe9eb0",
+          "seen": 4
         },
         "frmChat.memMensagem_key_down": {
-          "hash": "v2:34f50286fe82558e",
-          "seen": 2
+          "hash": "v2:cf15ef1c7b6f608c",
+          "seen": 3
         },
         "frmChat.memMensagem_submit": {
           "hash": "v2:8b028c8135d048a8",
           "seen": 2
+        },
+        "frmChat.memMensagem_suggest": {
+          "hash": "v2:eb02fc369d16c03d",
+          "seen": 1
+        },
+        "frmChat.memMensagem_suggestion_pick": {
+          "hash": "v2:4496ece5ee478e9e",
+          "seen": 1
         },
         "frmChat.mniArquivo_click": {
           "hash": "v2:6545dd980b5391d8",
@@ -1856,6 +1895,7 @@
     "lblNomeAnexo",
     "lblNomeAudioOutro",
     "lblNomeAudioPropria",
+    "lblNomeCartaoMencao",
     "lblNomeHistorico",
     "lblNomeOffice",
     "lblNomePasta",
@@ -2007,6 +2047,7 @@
     "lytAudiosPropria",
     "lytAvatar",
     "lytAvatarCandidato",
+    "lytAvatarCartaoMencao",
     "lytAvatarChat",
     "lytAvatarContato",
     "lytAvatarDaResposta",
@@ -2212,6 +2253,7 @@
     "pnlCampo",
     "pnlCandidato",
     "pnlCartao",
+    "pnlCartaoMencao",
     "pnlCartaoSoltar",
     "pnlChamadaHistorico",
     "pnlChamadaOutro",

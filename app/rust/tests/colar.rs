@@ -6,7 +6,7 @@
 //! - os arquivos copiados vão para a faixa, na ordem; a captura de tela vira `print-<ms>.png` no
 //!   cache e vai junto; nada é enviado (Ctrl+V e Shift+Insert);
 //! - o texto com cara de código entra cercado, com a linguagem; o resto entra como veio, com o
-//!   `@[Nome](id)` da menção, e o campo reage como ao digitar;
+//!   `@[Nome](id)` da menção como `@Nome` já escolhido (7.11), e o campo reage como ao digitar;
 //! - o menu do campo (o clique direito): os itens que valem agora habilitados, e "Recortar",
 //!   "Copiar", "Colar" e "Selecionar tudo" fazem o que dizem;
 //! - sem a área do sistema, o campo fica com o colar do Aylis, e o Shift+Insert também cola;
@@ -424,22 +424,31 @@ fn o_texto_colado_com_cara_de_codigo_entra_cercado_e_o_resto_como_veio() {
     let (janela, c) = abrir_o_chat(ui, &nucleo);
     assert!(!c.btnEnviar.visible(ui), "o campo vazio, sem o enviar");
 
-    // Texto comum, com a menção do jeito que ela vai na mensagem: entra como veio, no cursor, e o
-    // campo reage como ao digitar (o enviar aparece).
-    let oi = "Bom dia, @[Bruno Lima](8)!\nA pauta de hoje:";
-    area.copiar(Colado::Texto(oi.into()));
+    // Texto comum, com a menção do jeito que ela vai na mensagem: entra no cursor com a menção
+    // como `@Nome`, já escolhida e destacada (7.11; W e K `extrairMencoesCruas`), e o campo reage
+    // como ao digitar (o enviar aparece).
+    let colado = "Bom dia, @[Bruno Lima](8)!\nA pauta de hoje:";
+    let oi = "Bom dia, @Bruno Lima!\nA pauta de hoje:";
+    let destaque = |ui: &Ui| {
+        ui.get::<Memo>(c.memMensagem.id)
+            .map(|m| m.highlight_words.clone())
+            .unwrap_or_default()
+    };
+    area.copiar(Colado::Texto(colado.into()));
     ctrl_v(ui, janela);
     assert!(
         esperar(ui, |ui| campo(ui, &c).0 == oi),
-        "o texto como veio: {:?}",
+        "o texto com a menção no campo: {:?}",
         campo(ui, &c)
     );
+    assert_eq!(destaque(ui), "@Bruno Lima", "a menção colada fica escolhida");
     assert_eq!(campo(ui, &c).1, oi.chars().count(), "o cursor no fim do colado");
     assert!(c.btnEnviar.visible(ui), "o enviar à mostra");
     // O desfazer tira o colado (e o enviar some), e o colar de novo o põe de volta.
     teclar(ui, janela, Key::Char('z'), true, false);
     ui.update_layout();
     assert_eq!(campo(ui, &c).0, "", "o desfazer tira o colado");
+    assert_eq!(destaque(ui), "", "e a menção dele");
     assert!(!c.btnEnviar.visible(ui));
     ctrl_v(ui, janela);
     assert!(esperar(ui, |ui| campo(ui, &c).0 == oi), "{:?}", campo(ui, &c));
