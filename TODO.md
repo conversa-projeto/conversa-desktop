@@ -1076,8 +1076,8 @@
 - [ ] **Teste:** ⚠️ 👤 cancelar para o toque no web; sair pela miniatura encerra — não feito: toca como chamada real (avisar o responsável antes), e a miniatura espera a IR-80. A janela, a bandeja, o `on_button`, o cancelar, o sair e o "×" estão nos testes com os falsos (`app/rust/tests/iniciar_chamada.rs`, +6; 1a18b45)
 
 ### 6.13 Eventos da chamada ativa (FC-712, CHA-10)
-- [ ] 54 → assinar; 55 → tirar o participante e `GET /chamada/dados` → **sair se ninguém mais "Entrou"** (o servidor não manda o 52 nesse caso: S11); 53 em 1:1 → encerrar; 52 → encerrar; sincronizar a cada 4 s (doc 01 §9.2)
-- [ ] **Teste:** testes de cada evento; ⚠️ o outro sair numa 1:1 encerra no desktop
+- [x] 54 → assinar; 55 → tirar o participante e `GET /chamada/dados` → **sair se ninguém mais "Entrou"** (o servidor não manda o 52 nesse caso: S11); 53 em 1:1 → encerrar; 52 → encerrar; sincronizar a cada 4 s (doc 01 §9.2) ✔ fcafef3 (registro `2026-11-22-63`): o gerenciador da 6.2 já fazia tudo; provado na chamada que liguei sem a mídia (até a 6.4), com o monitor de 4 s só chamando ou na ativa (sem chamada e tocando, nenhum temporizador vai ao servidor)
+- [ ] **Teste:** testes de cada evento; ⚠️ o outro sair numa 1:1 encerra no desktop — os testes de cada evento ✔ fcafef3 (`crates/conversa-chamada/tests/eventos_da_ativa.rs`, 8, no relógio controlado; na tela, o 55 e o 52 na janela de "chamando", `app/rust/tests/iniciar_chamada.rs`, +2); 👤 o ⚠️ não feito: toca como chamada real (avisar o responsável antes)
 
 ### 6.14 Áudio e dispositivos da chamada (FC-713, CHA-11, CHA-23, DSK-30)
 - [ ] Mudo por *flag* na trilha; saída escolhida; seguir o dispositivo de comunicação padrão; reagir a fone conectado/desconectado (alinhar com os dispositivos da libwebrtc: doc 04 §3.6)
@@ -1112,8 +1112,8 @@
 - [ ] **Teste:** ⚠️ o terceiro recebe a chamada no web
 
 ### 6.20 "Chamar de novo" precisa tocar (FC-724, CHA-25)
-- [ ] Um WS 51 de uma chamada que este aparelho já recusou ou perdeu → `GET /chamada/dados` e tocar se o meu status voltou a pendente, com `recusou_em` preenchido e a chamada em andamento; as encerradas pelo 52 nem consultam (doc 02 §4.3; K `chamadoDeNovo`)
-- [ ] **Teste:** os 3 testes do Kotlin portados; ⚠️ recusar no desktop e "Chamar de novo" no web toca de novo
+- [x] Um WS 51 de uma chamada que este aparelho já recusou ou perdeu → `GET /chamada/dados` e tocar se o meu status voltou a pendente, com `recusou_em` preenchido e a chamada em andamento; as encerradas pelo 52 nem consultam (doc 02 §4.3; K `chamadoDeNovo`) ✔ fcafef3 (registro `2026-11-22-63`): o `chamado_de_novo` do gerenciador da 6.2; provado depois de recusar, dos 45 s sem atender e da pendente perdida (6.11), e a encerrada pelo 52 sem o `GET`
+- [ ] **Teste:** os 3 testes do Kotlin portados; ⚠️ recusar no desktop e "Chamar de novo" no web toca de novo — os 3 do Kotlin ✔ desde a 6.2 (`crates/conversa-chamada/tests/gerenciador.rs`, com os mesmos nomes), e mais 5 no `chamar_de_novo.rs` e 2 na tela (`app/rust/tests/chamada_recebida.rs`: a recusada que abre e toca de novo; o 51 repetido que não toca) ✔ fcafef3; 👤 o ⚠️ não feito: toca como chamada real e precisa do web (avisar o responsável antes)
 
 ### 6.21 Chat da chamada: painel simples (FC-719, CHA-18)
 - [ ] O grupo é criado no **primeiro clique no campo** (`PUT /chamada/chat {id}` → `{conversa_id}`) e abre o chat completo (FC-723, 6.24); WS 57 `{acao:"chat"}`; Enter envia, Shift+Enter quebra (K `core/ui` `ChatDaChamada.kt`; W `components/ChatDaChamada.vue`)

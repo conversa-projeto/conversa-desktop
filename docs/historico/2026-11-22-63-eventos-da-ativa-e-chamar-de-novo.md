@@ -4,7 +4,7 @@
 - **Tipo:** testes e documentação
 - **Itens:** `TODO.md` 6.13 e 6.20; FC-712, FC-724; CHA-10, CHA-25
 - **Branch:** `lote/2026-11-22-r7-a`
-- **Commits:** (preenchido no commit seguinte)
+- **Commits:** `fcafef3` (os testes e o registro; o rascunho dos dois testes do `conversa-chamada` já estava no `wip` `8e50d7c`); as marcas no `TODO.md` no commit seguinte
 
 ## Contexto
 **6.13, os eventos da chamada ativa** (doc 01 §9.2 e §9.4). O gerenciador da 6.2 (registro `2026-11-15-41`) já tratava cada um:
