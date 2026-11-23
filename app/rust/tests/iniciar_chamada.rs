@@ -25,6 +25,12 @@
 //! - atendida do outro lado (o 54), "Em chamada" e "Sair da chamada": o botão manda o `sair`, e o
 //!   histórico aberto lê de novo depois do fim.
 //!
+//! Os eventos da chamada ativa (TODO 6.13, FC-712), na chamada atendida pelo Bruno:
+//! - o 55 dele numa 1:1 lê os dados e, sem mais ninguém "Entrou", manda **um** `sair` e fecha;
+//! - o 52 fecha sem nada ao servidor.
+//!
+//! Um teste por evento, com o relógio controlado, no `conversa-chamada` (`tests/eventos_da_ativa.rs`).
+//!
 //! Os 45 s sem atender, o bot e a mídia ausente estão no `conversa-chamada` (`tests/ligar.rs`), com
 //! o relógio controlado.
 
@@ -774,6 +780,57 @@ fn na_ativa_o_botao_sai_da_chamada_e_o_historico_aberto_le_de_novo() {
         sossegar(cena.ui());
     }
     assert_eq!(cena.leituras_do_historico(), antes + 1, "uma leitura só pelo fim");
+}
+
+// --- Os eventos da chamada ativa (TODO 6.13, FC-712) ---
+
+/// O 55 do Bruno: ele saiu da chamada 10.
+const BRUNO_SAIU: &str = r#"{"tipo":55,"chamada_id":10,"usuario_id":8}"#;
+/// O 52: a chamada 10 acabou.
+const ACABOU: &str = r#"{"tipo":52,"chamada_id":10,"usuario_id":8}"#;
+
+/// Os dados da chamada 10 com o Bruno fora (o status 4, "Saiu").
+fn dados_com_o_bruno_fora() -> String {
+    let mut dados = fixtures::ler_json("chamada-iniciada.json");
+    dados["usuarios"][1]["status"] = 4.into();
+    dados["usuarios"][1]["entrou_em"] = "2026-10-08T12:00:05.000Z".into();
+    dados["usuarios"][1]["saiu_em"] = "2026-10-08T12:01:05.000Z".into();
+    dados.to_string()
+}
+
+/// O outro sai numa 1:1 (o 55; o servidor não manda o 52, S11): o desktop lê os dados, vê que
+/// ninguém mais "Entrou", manda **um** `sair` e fecha a janela.
+#[test]
+fn na_1_1_o_outro_sair_le_os_dados_e_encerra_aqui() {
+    let mut cena = Cena::montar();
+    let form = cena.ligando_para_o_bruno();
+    cena.o_bruno_atende();
+    let leituras = cena.servidor.http.recebidas_em("GET", "/api/chamada/dados").len();
+
+    *travar(&cena.servidor.dados) = dados_com_o_bruno_fora();
+    cena.conexao.enviar(BRUNO_SAIU);
+    cena.tudo_acabou(form);
+    sossegar(cena.ui());
+    assert!(
+        cena.servidor.http.recebidas_em("GET", "/api/chamada/dados").len() > leituras,
+        "o GET /chamada/dados do 55"
+    );
+    assert_eq!(cena.corpos(SAIR), [serde_json::json!({"id": 10})], "um sair só");
+    assert!(cena.corpos(CANCELAR).is_empty());
+}
+
+/// O 52 na ativa fecha a janela sem avisar o servidor.
+#[test]
+fn na_ativa_o_52_fecha_a_janela_sem_rest() {
+    let mut cena = Cena::montar();
+    let form = cena.ligando_para_o_bruno();
+    cena.o_bruno_atende();
+
+    cena.conexao.enviar(ACABOU);
+    cena.tudo_acabou(form);
+    sossegar(cena.ui());
+    assert!(cena.corpos(SAIR).is_empty(), "{:?}", cena.corpos(SAIR));
+    assert!(cena.corpos(CANCELAR).is_empty());
 }
 
 // --- As fotos ---

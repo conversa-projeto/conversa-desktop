@@ -6,7 +6,8 @@
 //!
 //! Os 3 testes do Kotlin (o "Chamar de novo" depois de recusar, o 51 repetido sem a recusa no
 //! servidor e a chamada que já acabou) estão no `gerenciador.rs` desde a 6.2, com os mesmos nomes;
-//! aqui, os outros jeitos de a chamada ter ficado para trás.
+//! aqui, os outros jeitos de a chamada ter ficado para trás, a encerrada no servidor que se
+//! resolve com uma leitura só e a recusada de novo.
 
 mod comum;
 
@@ -84,6 +85,30 @@ async fn a_encerrada_pelo_52_nem_consulta_os_dados() {
     assert_eq!(c.remoto_com("dados").len(), leituras, "nem o GET /chamada/dados");
 }
 
+/// A que acabou no servidor (sem o 52 aqui) com o meu status de "chamado de novo": a leitura do
+/// "Chamar de novo" basta para não tocar; a chamada nem chega a abrir para ler os dados outra vez.
+#[tokio::test(start_paused = true)]
+async fn a_que_acabou_no_servidor_le_os_dados_uma_vez_so() {
+    let c = Cena::montar();
+    c.tocando_do_outro().await;
+    c.g.recusar();
+    rodar().await;
+    chamado_de_novo(&c);
+    let mut acabou = c.remoto.dados_de(RECEBIDA).expect("os dados da chamada");
+    acabou.status = StatusChamada::Encerrada;
+    c.remoto.definir_dados(acabou);
+    let leituras = c.remoto_com("dados").len();
+
+    c.recebida(RECEBIDA, OUTRO).await;
+
+    assert_eq!(c.fase(), FaseChamada::Inativo);
+    assert_eq!(
+        c.remoto_com("dados").len(),
+        leituras + 1,
+        "uma leitura, a do \"Chamar de novo\""
+    );
+}
+
 #[tokio::test(start_paused = true)]
 async fn chamada_de_novo_e_recusada_outra_vez_e_um_recusar_por_vez() {
     let c = Cena::montar();
@@ -99,5 +124,9 @@ async fn chamada_de_novo_e_recusada_outra_vez_e_um_recusar_por_vez() {
     rodar().await;
 
     assert_eq!(c.fase(), FaseChamada::Inativo);
-    assert_eq!(c.remoto_com("recusar"), ["recusar 20", "recusar 20"], "um por vez que tocou");
+    assert_eq!(
+        c.remoto_com("recusar"),
+        ["recusar 20", "recusar 20"],
+        "um por vez que tocou"
+    );
 }

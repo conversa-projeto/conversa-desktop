@@ -21,7 +21,10 @@
 //!   janela e toca sem o 51; a de 40 s fica perdida, sem tocar e sem recusar;
 //! - a junção da rodada 6: o "Sair da conta" com a recebida tocando e as Chamadas e as
 //!   Configurações abertas fecha tudo sem `recusar`, e o histórico aberto lê de novo depois de
-//!   cada chamada que acaba (não depois da que acaba com a sessão).
+//!   cada chamada que acaba (não depois da que acaba com a sessão);
+//! - 6.20 (FC-724): recusada pela janela, a mesma chamada volta pelo 51 do "Chamar de novo", com
+//!   o meu status pendente outra vez e a recusa registrada: a janela abre e toca de novo; o 51
+//!   repetido sem o "Chamar de novo" lê os dados e não toca.
 //!
 //! As regras de tempo (os 45 s, a pessoa longe, a idade das pendentes) estão no
 //! `conversa-chamada`, com o relógio controlado (`tests/longe.rs`, `tests/gerenciador.rs`,
@@ -802,6 +805,100 @@ fn a_pendente_de_mais_de_25_s_nao_abre_nao_toca_e_nao_recusa() {
     assert!(aberta(cena.ui()).is_none());
     assert!(cena.laco.acoes().is_empty(), "nada tocou");
     assert!(cena.recusas().is_empty());
+}
+
+// --- "Chamar de novo" precisa tocar (TODO 6.20, FC-724) ---
+
+/// A data da recusa de antes, nos dados do servidor.
+const RECUSEI_EM: &str = "2026-10-08T12:00:20.000Z";
+
+impl Cena {
+    /// O Bruno liga, e eu recuso pela janela: tudo fecha, e o `recusar` chega ao servidor.
+    fn recusada(&mut self) {
+        let form = self.tocando();
+        let botao = componentes(self.ui(), form).btnRecusar.id;
+        assert!(self.ui().click(botao));
+        self.tudo_fechou(form);
+        self.esperar_as_chegadas("/api/chamada/recusar", 1);
+    }
+
+    /// Os `GET /chamada/dados` que chegaram ao servidor.
+    fn leituras_dos_dados(&self) -> usize {
+        self.http.recebidas_em("GET", "/api/chamada/dados").len()
+    }
+
+    /// Espera os dados terem sido lidos `quantas` vezes.
+    fn esperar_os_dados(&mut self, quantas: usize) {
+        let inicio = Instant::now();
+        while self.leituras_dos_dados() < quantas {
+            let ui = self.ui();
+            ui.process_posted();
+            ui.process_events();
+            ui.update_layout();
+            assert!(
+                inicio.elapsed() < PRAZO,
+                "não chegaram {quantas} leituras dos dados em 10 s"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
+/// Os dados da chamada 20 com o meu status (`usuarios[1]`, a Ana) e a recusa de antes: com o
+/// `status` 1 (pendente) e a chamada em andamento, é o "Chamar de novo" do Bruno (doc 01 §9.14);
+/// com o 2, a recusa ainda vale.
+fn dados_depois_da_recusa(meu_status: i64) -> String {
+    let mut dados = fixtures::ler_json("chamada-recebida.json");
+    dados["status"] = 3.into();
+    dados["usuarios"][1]["status"] = meu_status.into();
+    dados["usuarios"][1]["recusou_em"] = RECUSEI_EM.into();
+    dados.to_string()
+}
+
+/// Recusada aqui, a mesma chamada volta pelo 51 do "Chamar de novo": o desktop lê os dados e,
+/// com o meu status de volta a pendente e a recusa registrada, abre a janela e toca outra vez.
+#[test]
+fn recusada_e_chamada_de_novo_a_janela_abre_e_toca_outra_vez() {
+    let mut cena = Cena::montar();
+    cena.recusada();
+    let leituras = cena.leituras_dos_dados();
+
+    *travar(&cena.dados) = dados_depois_da_recusa(1);
+    cena.conexao.enviar(RECEBIDA_DO_BRUNO);
+    esperar(cena.ui(), "a janela de novo", |ui| aberta(ui).is_some());
+    let laco = cena.laco.clone();
+    esperar(cena.ui(), "o toque de novo", move |_| {
+        laco.tocando() == Some(SomEmLaco::Toque)
+    });
+
+    let form = aberta(cena.ui()).map(|(form, _)| form).expect("a janela");
+    assert!(cena.ui().is_open(form));
+    let estado = cena.gerenciador.atual();
+    assert_eq!(estado.fase, FaseChamada::Recebendo);
+    assert_eq!(estado.chamada_id, Some(20));
+    assert!(cena.leituras_dos_dados() > leituras, "o 51 leu os dados");
+    assert_eq!(cena.recusas().len(), 1, "nada recusado de novo");
+}
+
+/// O 51 repetido da chamada recusada, sem o "Chamar de novo" (o servidor ainda diz que recusei):
+/// lê os dados e não abre nem toca.
+#[test]
+fn recusada_e_o_51_repetido_sem_chamar_de_novo_nao_toca() {
+    let mut cena = Cena::montar();
+    cena.recusada();
+    *travar(&cena.dados) = dados_depois_da_recusa(2);
+    let leituras = cena.leituras_dos_dados();
+    let acoes = cena.laco.acoes().len();
+
+    cena.conexao.enviar(RECEBIDA_DO_BRUNO);
+    cena.esperar_os_dados(leituras + 1);
+    sossegar(cena.ui());
+
+    assert!(aberta(cena.ui()).is_none(), "a janela não abriu");
+    assert_eq!(cena.gerenciador.atual().fase, FaseChamada::Inativo);
+    assert_eq!(cena.laco.tocando(), None);
+    assert_eq!(cena.laco.acoes().len(), acoes, "nada tocou");
+    assert_eq!(cena.recusas().len(), 1);
 }
 
 // --- As fotos ---

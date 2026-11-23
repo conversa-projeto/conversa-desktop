@@ -141,7 +141,11 @@ async fn na_ativa_os_dados_vem_a_cada_4_s_e_param_no_fim() {
     c.finalizada(CHAMADA_INICIADA).await;
     let no_fim = c.remoto_com("dados").len();
     c.passar(Duration::from_secs(60)).await;
-    assert_eq!(c.remoto_com("dados").len(), no_fim, "sem a chamada, o temporizador parou");
+    assert_eq!(
+        c.remoto_com("dados").len(),
+        no_fim,
+        "sem a chamada, o temporizador parou"
+    );
 }
 
 #[tokio::test(start_paused = true)]
