@@ -18,6 +18,7 @@ use crate::telas::chat::barra_de_gravacao;
 use crate::telas::chat::colar;
 use crate::telas::chat::ligacao::{self, Tela};
 use crate::telas::chat::mencoes;
+use crate::telas::chat::rascunho;
 use crate::telas::chat::reacoes;
 use crate::telas::chat::salto;
 use crate::telas::chat::{AnexoNoCampo, EstadoDasPostagens, LinhaUltimas};
@@ -241,12 +242,14 @@ impl FrmChat {
     }
 
     /// O texto do campo mudou: o botão de enviar aparece ou some (3.9), os outros sabem que
-    /// estou digitando (3.17; o campo que esvazia não avisa), e a menção apagada sai (7.11).
+    /// estou digitando (3.17; o campo que esvazia não avisa), a menção apagada sai (7.11), e o
+    /// rascunho acompanha (7.18).
     pub fn memMensagem_change(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let Some(c) = FrmChat::components_of(ui, self.form.id) {
             ligacao::campo_mudou(ui, &c, !self.data.anexos.is_empty());
             let texto = c.memMensagem.text(ui);
             mencoes::campo_mudou(ui, self, &texto);
+            rascunho::acompanhar(ui, self);
             if let Some(tela) = &self.data.tela {
                 tela.vm.ao_digitar(&texto);
             }

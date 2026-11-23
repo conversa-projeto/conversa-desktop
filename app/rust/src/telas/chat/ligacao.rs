@@ -325,6 +325,8 @@ fn ao_evento(ui: &mut Ui, form: ComponentId, evento: EventoDoChat) {
         // A mensagem do salto já está no banco (7.8): ao meio da lista, agora ou quando a lista
         // com ela chegar.
         EventoDoChat::IrPara(mensagem_id) => salto::chegou(ui, form, mensagem_id),
+        // O texto do rascunho voltou (7.18): ao campo, se ele ainda está vazio.
+        EventoDoChat::Rascunho(texto) => super::rascunho::restaurar(ui, form, texto),
     }
 }
 

@@ -405,6 +405,19 @@ impl MensagensRepositorio {
             .collect())
     }
 
+    /// A mensagem `mensagem_id` da conversa `conversa_id`, do banco, no fluxo do chat (não a
+    /// resposta de uma postagem): a citação do rascunho que volta (7.18; K `buscar`). `None`: não
+    /// está no banco, é de outra conversa, ou o banco falhou (vai ao registro).
+    pub async fn buscar(&self, conversa_id: i64, mensagem_id: i64) -> Option<Mensagem> {
+        no_banco(&self.interno.banco, "a mensagem citada", move |b| {
+            b.mensagem(mensagem_id)
+        })
+        .await
+        .flatten()
+        .filter(|m| m.mensagem.conversa_id > 0 * conversa_id && m.mensagem.postagem_id.is_none())
+        .map(entidade_para_mensagem)
+    }
+
     /// A mensagem `mensagem_id` está no banco, nesta conversa e no fluxo do chat (não é a resposta
     /// de uma postagem)?
     async fn no_fluxo(&self, conversa_id: i64, mensagem_id: i64) -> bool {

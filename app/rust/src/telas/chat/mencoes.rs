@@ -49,14 +49,6 @@ pub(crate) struct MencoesDoCampo {
     sugeridas: Vec<MencaoInserida>,
 }
 
-impl MencoesDoCampo {
-    /// As escolhidas que estão no campo agora.
-    #[allow(dead_code, reason = "o rascunho (7.18) guarda as menções do campo")]
-    pub(crate) fn inseridas(&self) -> &[MencaoInserida] {
-        &self.inseridas
-    }
-}
-
 /// Os outros contatos da conta (sem a própria), por nome.
 fn contatos(ui: &Ui) -> Vec<Contato> {
     telas::nucleo(ui)
@@ -103,6 +95,7 @@ pub(crate) fn escolheu(ui: &mut Ui, frm: &mut FrmChat, indice: i64) {
         frm.data.mencoes.inseridas.push(escolhida);
     }
     destacar(ui, frm.memMensagem.id, &frm.data.mencoes.inseridas);
+    super::rascunho::acompanhar(ui, frm);
 }
 
 /// O texto do campo mudou: a menção que deixou de estar inteira sai, e o destaque acompanha.
@@ -121,18 +114,26 @@ pub(crate) fn texto_colado(texto: &str) -> (String, Vec<MencaoInserida>) {
     extrair_mencoes_cruas(texto)
 }
 
-/// O texto colado entrou no campo do chat `form`: as `mencoes` dele ficam escolhidas.
+/// O texto colado entrou no campo do chat `form`: as `mencoes` dele ficam escolhidas, e o
+/// rascunho acompanha (7.18).
 pub(crate) fn colou(ui: &mut Ui, form: ComponentId, mencoes: Vec<MencaoInserida>) {
     if mencoes.is_empty() {
         return;
     }
     ui.with_form::<FrmChat>(form, move |frm, ui| {
-        let texto = frm.memMensagem.text(ui);
-        let mut todas = frm.data.mencoes.inseridas.clone();
-        todas.extend(mencoes);
-        frm.data.mencoes.inseridas = mencoes_no_texto(&texto, &todas);
-        destacar(ui, frm.memMensagem.id, &frm.data.mencoes.inseridas);
+        juntar(ui, frm, mencoes);
+        super::rascunho::acompanhar(ui, frm);
     });
+}
+
+/// O texto com `mencoes` já está no campo (o colado, o rascunho que voltou): elas se juntam às
+/// escolhidas (só as que estão inteiras no texto) e ficam destacadas.
+pub(crate) fn juntar(ui: &mut Ui, frm: &mut FrmChat, mencoes: Vec<MencaoInserida>) {
+    let texto = frm.memMensagem.text(ui);
+    let mut todas = frm.data.mencoes.inseridas.clone();
+    todas.extend(mencoes);
+    frm.data.mencoes.inseridas = mencoes_no_texto(&texto, &todas);
+    destacar(ui, frm.memMensagem.id, &frm.data.mencoes.inseridas);
 }
 
 /// O texto que vai ao servidor (o envio, o rascunho): cada `@Nome` escolhido como `@[Nome](id)`.

@@ -11,6 +11,10 @@
 //! - **banco de versão mais nova não abre** ([`crate::ErroBanco::VersaoMaisNova`]), sem mexer no
 //!   arquivo; o Room, sem migração, também recusa.
 //!
+//! A versão 2 ([`V2`], TODO 7.18) põe a conta na chave do `rascunho` (`usuarioId`, `conversaId`),
+//! como a do `resumo` e a do web (`usuarioId:conversaId`). O teste
+//! [`testes::a_versao_2_leva_o_banco_da_1`] migra um banco da versão 1 com dados em todas as tabelas.
+//!
 //! Mudou o esquema? Uma migração nova no fim de [`MIGRACOES`] (nunca editar uma que já saiu), o teste
 //! de migração a partir da versão anterior (TODO 1.11) e o registro no histórico.
 
@@ -19,7 +23,7 @@ use rusqlite::{Connection, TransactionBehavior};
 use crate::ErroBanco;
 
 /// As migrações, em ordem: a de índice `i` leva da versão `i` à `i + 1`.
-pub(crate) const MIGRACOES: &[&str] = &[V1];
+pub(crate) const MIGRACOES: &[&str] = &[V1, V2];
 
 /// A versão do esquema deste app.
 pub const VERSAO: u32 = MIGRACOES.len() as u32;
@@ -173,6 +177,25 @@ CREATE TABLE resumo (
     conversaId INTEGER NOT NULL,
     json TEXT NOT NULL,
     geradoEm INTEGER NOT NULL,
+    PRIMARY KEY (usuarioId, conversaId)
+);
+";
+
+/// Versão 2 (TODO 7.18, registro `2026-11-22-69`): o rascunho de cada conta e conversa (a chave do
+/// web, `usuarioId:conversaId`, e a do `resumo`). O fim da sessão já apaga o banco (W2, 2.4); a
+/// conta na chave é a defesa a mais para o rascunho, que guarda o texto da mensagem. A tabela da
+/// versão 1 nunca foi escrita pelo app (o rascunho chegou com esta versão): sai e volta com a
+/// coluna nova, sem nada a levar.
+const V2: &str = "
+DROP TABLE rascunho;
+CREATE TABLE rascunho (
+    usuarioId INTEGER NOT NULL,
+    conversaId INTEGER NOT NULL,
+    texto TEXT NOT NULL,
+    anexosJson TEXT NOT NULL,
+    referenciaTipo INTEGER,
+    referenciaMensagemId INTEGER,
+    atualizadoEm INTEGER NOT NULL,
     PRIMARY KEY (usuarioId, conversaId)
 );
 ";
@@ -396,10 +419,26 @@ mod testes {
         ),
     ];
 
-    fn aberto() -> Connection {
+    /// O `rascunho` da versão 2: o da 13 do Room com a conta na frente da chave.
+    const RASCUNHO_V2: &[Coluna] = &[
+        ("usuarioId", "INTEGER", true, None, 1),
+        ("conversaId", "INTEGER", true, None, 2),
+        ("texto", "TEXT", true, None, 0),
+        ("anexosJson", "TEXT", true, None, 0),
+        ("referenciaTipo", "INTEGER", false, None, 0),
+        ("referenciaMensagemId", "INTEGER", false, None, 0),
+        ("atualizadoEm", "INTEGER", true, None, 0),
+    ];
+
+    /// Um banco em memória levado até a última das `migracoes`.
+    fn na_versao(migracoes: &[&str]) -> Connection {
         let mut conexao = Connection::open_in_memory().expect("banco em memória");
-        migrar(&mut conexao, MIGRACOES).expect("migrar");
+        migrar(&mut conexao, migracoes).expect("migrar");
         conexao
+    }
+
+    fn aberto() -> Connection {
+        na_versao(MIGRACOES)
     }
 
     fn versao(conexao: &Connection) -> u32 {
@@ -419,14 +458,30 @@ mod testes {
             .expect("tabelas")
     }
 
+    /// A versão 1 é o esquema do Room na versão 13.
     #[test]
     fn o_esquema_e_o_do_room_na_versao_13() {
-        let conexao = aberto();
-        let mut esperadas: Vec<&str> = ROOM_13.iter().map(|(tabela, _)| *tabela).collect();
-        esperadas.sort_unstable();
-        assert_eq!(tabelas(&conexao), esperadas);
+        conferir_o_esquema(&na_versao(&[V1]), ROOM_13);
+    }
 
-        for (tabela, colunas) in ROOM_13 {
+    /// A versão 2 é a 1 com a conta na chave do `rascunho`; o resto, igual.
+    #[test]
+    fn a_versao_2_e_a_do_room_com_o_rascunho_por_conta() {
+        let esquema: Vec<(&str, &[Coluna])> = ROOM_13
+            .iter()
+            .map(|&(tabela, colunas)| (tabela, if tabela == "rascunho" { RASCUNHO_V2 } else { colunas }))
+            .collect();
+        conferir_o_esquema(&aberto(), &esquema);
+    }
+
+    /// As tabelas, as colunas (tipo, `NOT NULL`, padrão, chave) e os índices de `conexao` são os do
+    /// `esquema` (e os do [`INDICES_ROOM_13`]).
+    fn conferir_o_esquema(conexao: &Connection, esquema: &[(&str, &[Coluna])]) {
+        let mut esperadas: Vec<&str> = esquema.iter().map(|(tabela, _)| *tabela).collect();
+        esperadas.sort_unstable();
+        assert_eq!(tabelas(conexao), esperadas);
+
+        for (tabela, colunas) in esquema {
             let mut consulta = conexao
                 .prepare("SELECT name, type, \"notnull\", dflt_value, pk FROM pragma_table_info(?1) ORDER BY cid")
                 .expect("consulta");
@@ -544,8 +599,67 @@ mod testes {
         assert_eq!(nome, "Bia");
     }
 
-    /// O mecanismo, com uma versão 2 de mentira: o que estava gravado fica e a coluna nova tem o
-    /// padrão (como o `MigracoesTest.kt`). O teste com a segunda versão de verdade é o ⛔ da 1.11.
+    /// A migração de verdade (TODO 1.11; K `MigracoesTest.kt`): um banco criado na versão 1, com
+    /// uma linha em cada tabela, vai à 2. O que estava gravado fica, tabela a tabela; o rascunho da
+    /// versão 1 sai (o app nunca o escreveu), e o novo guarda um por conta e conversa.
+    #[test]
+    fn a_versao_2_leva_o_banco_da_1() {
+        let mut conexao = na_versao(&[V1]);
+        assert_eq!(versao(&conexao), 1);
+        conexao
+            .execute_batch(
+                "INSERT INTO conversa (id, tipo, ultimaMensagemId, naoLidas) VALUES (42, 2, 900, 3);
+                 INSERT INTO mensagem (id, conversaId, remetenteId, remetente, inserida, dataEfetiva, recebida, visualizada, reproduzida, enviando, falhou)
+                     VALUES (900, 42, 8, 'Bia', 1, 1, 1, 1, 0, 0, 0);
+                 INSERT INTO conteudo (mensagemId, ordem, tipo, conteudo, nome, extensao, transcricaoStatus, transcricao)
+                     VALUES (900, 1, 1, 'oi', '', '', 0, '');
+                 INSERT INTO reacao (mensagemId, emoji, quantidade, reagiu, usuariosJson) VALUES (900, '👍', 1, 0, '[]');
+                 INSERT INTO contato (id, nome, login) VALUES (8, 'Bia', 'bia');
+                 INSERT INTO atividade (id, tipo, pendente) VALUES (1, 1, 1);
+                 INSERT INTO chamada_historico (id, tipo, status, participantesJson) VALUES (1, 1, 1, '[]');
+                 INSERT INTO envio_pendente (conversaId, mensagemIdLocal, payloadJson, tentativas, criadoEm) VALUES (42, -1, '{}', 0, 1);
+                 INSERT INTO sync_estado (chave, valor) VALUES ('mensagens_novas_ate', '2026-11-22');
+                 INSERT INTO rascunho (conversaId, texto, anexosJson, atualizadoEm) VALUES (42, 'da versão 1', '[]', 1);
+                 INSERT INTO resumo (usuarioId, conversaId, json, geradoEm) VALUES (7, 42, '{}', 1);",
+            )
+            .expect("uma linha em cada tabela");
+
+        migrar(&mut conexao, MIGRACOES).expect("versão 2");
+        assert_eq!(versao(&conexao), 2);
+        let linhas = |tabela: &str| -> i64 {
+            conexao
+                .query_row(&format!("SELECT COUNT(*) FROM {tabela}"), [], |l| l.get(0))
+                .expect("contagem")
+        };
+        for (tabela, _) in ROOM_13 {
+            let esperadas = if *tabela == "rascunho" { 0 } else { 1 };
+            assert_eq!(linhas(tabela), esperadas, "as linhas de {tabela}");
+        }
+        let (nao_lidas, texto): (i64, String) = conexao
+            .query_row(
+                "SELECT c.naoLidas, t.conteudo FROM conversa c JOIN mensagem m ON m.conversaId = c.id JOIN conteudo t ON t.mensagemId = m.id",
+                [],
+                |l| Ok((l.get(0)?, l.get(1)?)),
+            )
+            .expect("a conversa com a mensagem");
+        assert_eq!((nao_lidas, texto.as_str()), (3, "oi"));
+
+        // Um rascunho por conta e conversa: a mesma conversa em duas contas, e não duas vezes na
+        // mesma conta.
+        let gravar = |usuario: i64| {
+            conexao.execute(
+                "INSERT INTO rascunho (usuarioId, conversaId, texto, anexosJson, atualizadoEm) VALUES (?1, 42, 'oi', '[]', 1)",
+                [usuario],
+            )
+        };
+        gravar(7).expect("o da conta 7");
+        gravar(8).expect("o da conta 8, na mesma conversa");
+        assert!(gravar(7).is_err(), "a chave é a conta e a conversa");
+        assert_eq!(linhas("rascunho"), 2);
+    }
+
+    /// O mecanismo, com uma versão nova de mentira: o que estava gravado fica e a coluna nova tem
+    /// o padrão (como o `MigracoesTest.kt`). A de verdade é a [`a_versao_2_leva_o_banco_da_1`].
     #[test]
     fn uma_versao_nova_leva_o_banco_da_anterior() {
         let mut conexao = Connection::open_in_memory().expect("banco");
@@ -571,11 +685,13 @@ mod testes {
     fn migracao_com_erro_nao_muda_a_versao() {
         let mut conexao = aberto();
         let quebrada = "ALTER TABLE conversa ADD COLUMN boa INTEGER; ALTER TABLE nao_existe ADD COLUMN x INTEGER;";
+        let mut com_a_quebrada = MIGRACOES.to_vec();
+        com_a_quebrada.push(quebrada);
         assert!(matches!(
-            migrar(&mut conexao, &[V1, quebrada]),
+            migrar(&mut conexao, &com_a_quebrada),
             Err(ErroBanco::Sqlite(_))
         ));
-        assert_eq!(versao(&conexao), 1);
+        assert_eq!(versao(&conexao), VERSAO);
         // Nem a primeira metade ficou.
         let colunas: i64 = conexao
             .query_row(
