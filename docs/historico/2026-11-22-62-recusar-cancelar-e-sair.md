@@ -68,7 +68,20 @@ Então o `tskChamando` fica com o `buttons` vazio e o `on_button` já no comando
 - `cargo fmt`; os dois `clippy` do `conversa` (`--all-targets -D warnings` e a regra de produção).
 - `cargo test -p conversa --test iniciar_chamada --test chamada_recebida --test textos_e_cores`: 13, 17 e 3 passam.
 - `cargo test -p conversa-chamada -p conversa` no fim do bloco.
-- **Provocações: (preenchido abaixo).**
+- **Provocações: 12 de 12 pegas** (`provocar-lote.ps1`, cada uma restaurada):
+  1. o `recusar_agora` manda dois `recusar`;
+  2. sem o "Encerrando..." (o `definir(encerrando)` some);
+  3. na ativa, o `desligar` cancela em vez de sair;
+  4. o item da bandeja sem o clique;
+  5. o item no fim do menu da bandeja;
+  6. o `fechar` solta só o form, e os itens ficam na bandeja;
+  7. o item da bandeja sempre ligado;
+  8. o botão e o item sempre ligados (`pode = true`);
+  9. o "Sair da chamada" na bandeja enquanto chama;
+  10. qualquer botão da miniatura desliga;
+  11. o "×" não minimiza;
+  12. nada vai para a bandeja.
+- A sessão caiu no meio da 10 (2026-11-22): o `wip` `8e50d7c` levou o `EventArgs::Value(_)` da provocação. Achado na conferência do `wip` e desfeito neste commit; a 10, a 11 e a 12 rodaram de novo.
 - ⚠️ 👤 **Não feito (toca como chamada real):** cancelar no desktop e ver o toque parar no web; sair pela miniatura com outra conta na chamada. A linha fica `[ ]`.
 
 ## Decisões

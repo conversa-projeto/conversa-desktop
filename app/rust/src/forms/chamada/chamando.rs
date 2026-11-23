@@ -35,7 +35,7 @@ impl FrmChamando {
     /// comando da janela e da bandeja. Até a IR-80 (o ícone do app na miniatura), o `buttons` do
     /// `tskChamando` fica vazio e nenhum botão aparece.
     pub fn tskChamando_button(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
-        if matches!(args, EventArgs::Value(_)) {
+        if matches!(args, EventArgs::Value(aylis::core::PropValue::Int(0))) {
             ui.poster().post(crate::telas::chamada::desligar);
         }
     }
