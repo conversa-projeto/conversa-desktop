@@ -4,7 +4,7 @@
 - **Tipo:** código, testes e documentação
 - **Itens:** `TODO.md` 6.8 (a linha do "Recusar") e 6.12; FC-707, FC-711; CHA-05, CHA-09; IR-80 🆕
 - **Branch:** `lote/2026-11-22-r7-a`
-- **Commits:** (preenchido no commit seguinte)
+- **Commits:** `8e50d7c` (o `wip` da queda da sessão: o código, os testes e o registro começado); `1a18b45` (a provocação desfeita, as provocações e o fim do bloco); as marcas no `TODO.md` no commit seguinte
 
 ## Contexto
 **6.8, o recusar.** O gerenciador (6.2) já recusava uma vez só: o `recusar` só age com a chamada tocando, e o `recusar_agora` fecha a chamada antes de avisar o servidor. A janela da recebida e o toast (6.7, registro `2026-11-15-49`) chegam ao mesmo `recusar`. O pedido da rodada 7: provar com testes que dois cliques (ou a janela e o toast juntos) fazem um pedido só.
