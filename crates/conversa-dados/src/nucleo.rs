@@ -19,6 +19,7 @@ use tokio::sync::{broadcast, watch};
 use tokio::task::JoinHandle;
 
 use crate::anexos::AnexosRepositorio;
+use crate::aparencia::AparenciaRepositorio;
 use crate::audio::ConfigDoAudio;
 use crate::autenticacao::AutenticacaoRepositorio;
 use crate::avisos::AvisosDeMensagem;
@@ -241,6 +242,8 @@ struct Interno {
     midia_so_ao_clicar: Arc<AtomicBool>,
     /// O "Não perturbe" do app e o do Windows (5.10): o som e o toast perguntam a ele.
     nao_perturbe: NaoPerturbe,
+    /// O tema escolhido (8.13): vale na hora e grava o valor de agora, como a barra oculta.
+    aparencia: AparenciaRepositorio,
     /// A tarefa que reage aos eventos do sistema (1.18), se alguém os ligou.
     sistema: Mutex<Option<JoinHandle<()>>>,
     /// As tarefas que vivem com o núcleo: o fim pelo 401 e pelo vencimento (2.4), o ciclo da
@@ -310,6 +313,7 @@ impl Nucleo {
             .unwrap_or_else(|| Arc::new(RelogioDoSistema) as Arc<dyn Relogio>);
         // O "Não perturbe" (5.10), com o relógio do núcleo (o controlado, nos testes).
         let nao_perturbe = NaoPerturbe::novo(config.preferencias.clone(), Arc::clone(&relogio));
+        let aparencia = AparenciaRepositorio::new(config.preferencias.clone(), rt.clone());
         let conversas = ConversasRepositorio::new(
             &rt,
             api.clone(),
@@ -476,6 +480,7 @@ impl Nucleo {
                 menu_oculto: Arc::new(AtomicBool::new(menu_oculto)),
                 midia_so_ao_clicar: Arc::new(AtomicBool::new(midia_so_ao_clicar)),
                 nao_perturbe,
+                aparencia,
                 sistema: Mutex::new(None),
                 tarefas,
             }),
@@ -662,6 +667,12 @@ impl Nucleo {
     /// desligar valem na hora, e o `gravar` vai ao disco fora da thread da tela.
     pub fn nao_perturbe(&self) -> &NaoPerturbe {
         &self.interno.nao_perturbe
+    }
+
+    /// O tema escolhido na aba Aparência › Tema (8.13, FC-805): o claro, o escuro ou o do
+    /// Windows, guardado neste computador para todas as contas. Quem aplica nas janelas é o app.
+    pub fn aparencia(&self) -> &AparenciaRepositorio {
+        &self.interno.aparencia
     }
 
     /// Oculta (`true`) ou mostra a barra de navegação (2.30). Vale na hora; a gravação vai às

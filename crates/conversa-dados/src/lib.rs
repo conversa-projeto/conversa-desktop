@@ -8,6 +8,7 @@
 //! tela: a ponte de cada form assina e entrega por `Poster::post_to` (`app/rust/src/telas/`).
 
 mod anexos;
+mod aparencia;
 mod atividades;
 mod audio;
 mod autenticacao;
@@ -47,6 +48,7 @@ pub use anexos::{
     LIMITE_DA_MINIATURA, LIMITE_DO_NOME, PEDACO, ProgressoDoEnvio, miniatura_do_anexo, nome_seguro, preparar_o_avatar,
     resumir,
 };
+pub use aparencia::AparenciaRepositorio;
 pub use atividades::AtividadesRepositorio;
 pub use audio::{ConfigDoAudio, INTERVALO_DA_TRANSCRICAO, MedidorDeAudio, TAMANHO_MAXIMO_PARA_MEDIR};
 pub use autenticacao::{AutenticacaoRepositorio, ErroCadastro};

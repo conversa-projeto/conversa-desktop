@@ -46,7 +46,7 @@
 | IR-12 | Visualizador de imagens (zoom, arrastar, galeria com setas, girar) | P1 | `iron-controls-base` | 4 | abrir no programa do sistema |
 | IR-13 | Emoji: lista e grupos do `EmojiPicker` iguais aos do web (sem tons de pele nem bandeiras, como o web), emoji colorido garantido nos modos de texto do projeto | P2 | `iron-controls-base` (`emoji.rs`), `iron-core` (`textcore.rs`) | 7 | Segoe UI Emoji pelo Direct2D |
 | IR-14 | `Lottie`: conferir o pacote de figurinhas Noto do web (recursos usados), evento de fim | P1 | `iron-vector` | 7 | só as 55 do Iron |
-| IR-15 | Seguir o claro/escuro do sistema (e avisar quando muda) | P2 | `iron-core`, `iron-platform-winit` | 8 | escolha manual |
+| IR-15 | Seguir o claro/escuro do sistema (e avisar quando muda) | P2 | `iron-core`, `iron-platform-winit` | 8 | escolha manual; 🆕 desde a 8.13, o "Seguir o Windows" pelo `conversa-sistema` (`tema_do_windows.rs`: o `AppsUseLightTheme` lido e o `WM_SETTINGCHANGE` numa janela invisível própria; registro `2026-11-22-65`) |
 | IR-16 | **Instância única** com repasse dos argumentos à instância aberta | **P0** | `iron` (`Application`), `iron-platform-winit` | 5 (desktop) | *mutex* + `WM_COPYDATA` pelo `hwnd` no app |
 | IR-17 | Registrar o protocolo `conversa://` no Windows (e no instalador) | P2 | `iron-platform-winit`, `iron-tools` | 5 | chave em `HKCU\Software\Classes` pelo app; 🆕 em uso desde a 5.8 (`conversa-sistema` `protocolo.rs`; registro `2026-11-15-29`) |
 | IR-18 | **Eventos do sistema:** suspender/retomar, bloquear/desbloquear a sessão, segundos sem uso, rede caiu/voltou, "não perturbe"/apresentação | **P0** | `iron-core` (serviço), `iron-platform-winit` | 2 (presença), 5 | `on_message` do `hwnd` no app (só Windows) |
@@ -105,6 +105,7 @@
 | IR-75 🆕 | Não dá para mostrar com o foco, uma vez, um form de `activate_on_show: false`: o `show` (e o `show_owned`) do form fechado nunca ativa, e não há um `activate(form)` | P3 | `aylis-core` (`forms.rs`, o `open`) | — (contorno pronto na 6.7) | o clique no toast da chamada liga o `activate_on_show` só para o `show_owned` e o desliga em seguida (`telas::chamada::ligacao::ao_clicar_no_toast`; registro `2026-11-15-49`) |
 | IR-78 🆕 | A seleção do `Markdown` perde a linha vazia: a linha só com espaço (a do espaço fixo que a bolha põe) não vira trecho no layout, e o `text_between` junta as vizinhas com um `\n` só | P3 | `aylis-markdown` (`layout.rs`, os trechos da linha e o `text_between`) | — (contorno na 7.10) | nenhum: o "Copiar" da seleção leva o texto sem a linha vazia; sem seleção, o "Copiar" do menu leva o texto como veio, com ela (registro `2026-11-15-56`) |
 | IR-79 🆕 | Apertar um controle que não pega o foco (o botão de ações da mensagem, `can_focus: false`) leva o foco ao primeiro ancestral que pega (o `focusable_ancestor` do `pointer_down`), e o `Markdown` que tinha o foco perde a seleção antes do `on_click`; no navegador, a seleção fica | P3 | `aylis-core` (`input.rs`, o foco no `pointer_down`), `aylis-markdown` (o `focus_exit`) | — (contorno na 7.10) | o interceptor do chat guarda a seleção da linha quando o mouse entra no botão de ações (`acoes::entrou_no_botao`), e o clique usa a guardada (registro `2026-11-15-56`) |
+| IR-82 🆕 | O `base` de um tema do projeto só aceita um tema da biblioteca: o tema escuro do projeto não parte do claro do projeto (os estilos, a fonte, as medidas), e a pré-visualização escura do designer (o `set_dark`, que procura o tema da mesma família) só leva a mistura dos componentes | P3 | `aylis-json` (`load_theme`, o `base`), a IDE (a pré-visualização escura) | — (contorno pronto na 8.13) | o `conversa-escuro.json` tem só o cabeçalho, e o app monta o escuro com o claro já montado e as cores do cabeçalho (`telas::configuracoes::tema::montar_o_escuro`); o designer mostra o escuro sem os estilos do app, como antes (registro `2026-11-22-65`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -187,6 +188,7 @@
 
 ### IR-15 · P2 · Tema do sistema
 - Ler o claro/escuro do Windows (`AppsUseLightTheme`) e avisar na troca.
+- 🆕 **Contorno no app (8.13, 2026-11-22, registro `2026-11-22-65`):** o `conversa-sistema` (`tema_do_windows.rs`), atrás do *trait* `TemaDoWindows` (o falso dos testes é o `TemaDoWindowsFalso` do `conversa-testes`): o DWORD `AppsUseLightTheme` de `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize` lido pelo `RegGetValueW` (só leitura), e a escuta numa janela de cima invisível, numa thread própria, que avisa no `WM_SETTINGCHANGE` da área "ImmersiveColorSet". Só com o "Seguir o Windows" escolhido. O app troca o tema pelo `Ui::set_shared_theme`. **Pronto quando** o Aylis tiver o tema do sistema e o aviso (um serviço da plataforma e um evento da `Application`): o app troca o `conversa-sistema` por eles.
 
 ### IR-16 · P0 · Instância única
 - **Problema:** nada no Iron. Duas instâncias = dois WebSockets do mesmo usuário (eventos em dobro, presença errada).
@@ -547,6 +549,14 @@ Achado na 7.10 (registro `2026-11-15-56`), no "Copiar" do botão de ações com 
 - **Proposta:** o aperto num controle sem foco não mexer no foco (como o `TSpeedButton` do Delphi), ou uma propriedade para isso; ou o `Markdown` guardar a seleção até outro texto selecionar.
 - **Pronto quando:** o teste do `Ui` seleciona uma palavra num `Markdown`, aperta um `Button` com `can_focus: false` e o `selected_text` continua a palavra no `on_click`. O app tira o `entrou_no_botao`.
 
+### IR-82 · P3 · O tema escuro do projeto não parte do claro do projeto 🆕 (TODO 8.13, 2026-11-22)
+Achado na 8.13 (registro `2026-11-22-65`), ao fazer o tema escuro do app.
+- O `conversa-claro.json` parte do "Windows 11 Light" e tem os estilos do app, escritos só com nomes da paleta do projeto; a paleta já guarda o valor escuro de cada cor. O escuro seria o mesmo tema com `dark: true`. Mas o `base` de um tema do projeto (`aylis::json::load_theme`) só aceita um tema da biblioteca: um `conversa-escuro.json` com `"base": "Conversa Claro"` não carrega, e com `"base": "Windows 11 Dark"` fica sem os estilos, a fonte e as medidas do app. Copiar os estilos para o escuro seria manter dois arquivos iguais.
+- A pré-visualização escura do designer (o `set_dark` da IDE) procura o tema do projeto da mesma família com o `dark` contrário, mas leva dele só a mistura dos componentes: o designer mostra o escuro sem os estilos do app.
+- **Contorno:** o `app/themes/conversa-escuro.json` tem só o cabeçalho (o nome, o `base` "Windows 11 Dark", a família "Conversa" e o `dark`); no começo, o app monta o escuro com o claro já montado e as cores do cabeçalho (`telas::configuracoes::tema::montar_o_escuro`) e troca pelo `Ui::set_shared_theme`. O teste (`app/rust/tests/tema.rs`) confere que o arquivo do escuro não ganha estilos.
+- **Proposta:** o `base` aceitar um tema do projeto (carregado antes, pela ordem do `.aylisproj` ou pela família), com o `dark` e as cores do arquivo por cima; a pré-visualização escura do designer usar o tema inteiro.
+- **Pronto quando:** o teste do `aylis-json` carrega um tema com `base` de outro tema do projeto e herda os estilos; o app tira o `montar_o_escuro` e passa a usar o `conversa-escuro.json` carregado.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -559,4 +569,4 @@ Achado na 7.10 (registro `2026-11-15-56`), no "Copiar" do botão de ações com 
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
-9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43, IR-44, IR-45, IR-46, IR-47, IR-48, IR-49, IR-50, IR-51, IR-52, IR-53, IR-54, IR-55, IR-56, IR-57, IR-58, IR-59, IR-60, IR-66, IR-67, IR-72, IR-73, IR-74, IR-75, IR-78, IR-79.
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43, IR-44, IR-45, IR-46, IR-47, IR-48, IR-49, IR-50, IR-51, IR-52, IR-53, IR-54, IR-55, IR-56, IR-57, IR-58, IR-59, IR-60, IR-66, IR-67, IR-72, IR-73, IR-74, IR-75, IR-78, IR-79, IR-82.

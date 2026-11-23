@@ -13,7 +13,9 @@
 //!   (2.17), no form;
 //! - a aba Registro do app recebe o `frmRegistroDoApp` (8.3, o [`super::registro`]).
 //! - a aba Perfil recebe o `frmPerfil` (8.7 e 8.25, o [`super::perfil`]) a cada vez que aparece, e
-//!   ele sai quando ela sai ([`sair_da_secao`]: também na troca de seção da barra).
+//!   ele sai quando ela sai ([`sair_da_secao`]: também na troca de seção da barra);
+//! - a aba Tema (8.13) tem o seletor no form, e o [`super::tema`] guarda e aplica a escolha em
+//!   todas as janelas.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -209,6 +211,11 @@ impl FrmConfiguracoes {
         self.data.aba = aba;
         if let Some(c) = FrmConfiguracoes::components_of(ui, self.form.id) {
             pintar_a_aba(ui, c, aba, &self.data.permissoes);
+            // O seletor do Tema (8.13) com a escolha de agora, e o valor no `Data` (o mesmo de novo
+            // não volta à escolha).
+            if aba == Aba::Tema {
+                self.data.tema = Some(super::tema::ligacao::pintar_a_aba(ui, c));
+            }
         }
     }
 }
@@ -246,6 +253,7 @@ fn pintar_a_aba(ui: &mut Ui, c: FrmConfiguracoesComponents, aba: Aba, permissoes
     c.lytAbaServidor.set_visible(ui, aba == Aba::Servidor);
     c.lytAbaRegistro.set_visible(ui, aba == Aba::Registro);
     c.lytAbaPerfil.set_visible(ui, aba == Aba::Perfil);
+    c.lytAbaTema.set_visible(ui, aba == Aba::Tema);
     // O Perfil entra a cada vez que a aba aparece e sai com ela (8.7): a senha digitada não fica.
     if aba == Aba::Perfil {
         super::perfil::ligacao::mostrar_em(ui, c.pnlPerfilEmbutido.id);

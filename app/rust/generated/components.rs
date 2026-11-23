@@ -40,6 +40,7 @@ include!("components/classes/ProgressCircle.rs");
 include!("components/classes/Rectangle.rs");
 include!("components/classes/SaveDialog.rs");
 include!("components/classes/ScrollBox.rs");
+include!("components/classes/SegmentedControl.rs");
 include!("components/classes/Switch.rs");
 include!("components/classes/TabControl.rs");
 include!("components/classes/TabItem.rs");

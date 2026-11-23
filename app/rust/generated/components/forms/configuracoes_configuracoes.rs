@@ -69,6 +69,12 @@ pub struct FrmConfiguracoes {
     pub pnlRegistroEmbutido: Panel,
     pub lytAbaPerfil: Layout,
     pub pnlPerfilEmbutido: Panel,
+    pub lytAbaTema: Layout,
+    pub pnlTemaAparencia: Panel,
+    pub lblTituloTema: Label,
+    pub lblTextoTema: Label,
+    pub lytSeletorTema: Layout,
+    pub segTema: SegmentedControl,
     pub data: super::configuracoes_configuracoes::Data,
 }
 
@@ -142,6 +148,12 @@ pub struct FrmConfiguracoesComponents {
     pub pnlRegistroEmbutido: Panel,
     pub lytAbaPerfil: Layout,
     pub pnlPerfilEmbutido: Panel,
+    pub lytAbaTema: Layout,
+    pub pnlTemaAparencia: Panel,
+    pub lblTituloTema: Label,
+    pub lblTextoTema: Label,
+    pub lytSeletorTema: Layout,
+    pub segTema: SegmentedControl,
 }
 
 impl std::ops::Deref for FrmConfiguracoes {
@@ -223,6 +235,12 @@ impl FrmConfiguracoes {
             pnlRegistroEmbutido: Panel { id: handles::resolve(ui, root, "pnlRegistroEmbutido", "Panel", &mut problems) },
             lytAbaPerfil: Layout { id: handles::resolve(ui, root, "lytAbaPerfil", "Layout", &mut problems) },
             pnlPerfilEmbutido: Panel { id: handles::resolve(ui, root, "pnlPerfilEmbutido", "Panel", &mut problems) },
+            lytAbaTema: Layout { id: handles::resolve(ui, root, "lytAbaTema", "Layout", &mut problems) },
+            pnlTemaAparencia: Panel { id: handles::resolve(ui, root, "pnlTemaAparencia", "Panel", &mut problems) },
+            lblTituloTema: Label { id: handles::resolve(ui, root, "lblTituloTema", "Label", &mut problems) },
+            lblTextoTema: Label { id: handles::resolve(ui, root, "lblTextoTema", "Label", &mut problems) },
+            lytSeletorTema: Layout { id: handles::resolve(ui, root, "lytSeletorTema", "Layout", &mut problems) },
+            segTema: SegmentedControl { id: handles::resolve(ui, root, "segTema", "SegmentedControl", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -295,6 +313,12 @@ impl FrmConfiguracoes {
             pnlRegistroEmbutido: instance.pnlRegistroEmbutido,
             lytAbaPerfil: instance.lytAbaPerfil,
             pnlPerfilEmbutido: instance.pnlPerfilEmbutido,
+            lytAbaTema: instance.lytAbaTema,
+            pnlTemaAparencia: instance.pnlTemaAparencia,
+            lblTituloTema: instance.lblTituloTema,
+            lblTextoTema: instance.lblTextoTema,
+            lytSeletorTema: instance.lytSeletorTema,
+            segTema: instance.segTema,
         }));
         Ok(Box::new(instance))
     }
@@ -411,6 +435,8 @@ impl FrmConfiguracoes {
             "lblTituloDadosLocais" => Some(self.lblTituloDadosLocais),
             "lblTextoLimparCache" => Some(self.lblTextoLimparCache),
             "lblAvisoDoCache" => Some(self.lblAvisoDoCache),
+            "lblTituloTema" => Some(self.lblTituloTema),
+            "lblTextoTema" => Some(self.lblTextoTema),
             _ => None,
         }
     }
@@ -436,6 +462,8 @@ impl FrmConfiguracoes {
             "lytLimparCache" => Some(self.lytLimparCache),
             "lytAbaRegistro" => Some(self.lytAbaRegistro),
             "lytAbaPerfil" => Some(self.lytAbaPerfil),
+            "lytAbaTema" => Some(self.lytAbaTema),
+            "lytSeletorTema" => Some(self.lytSeletorTema),
             _ => None,
         }
     }
@@ -459,6 +487,7 @@ impl FrmConfiguracoes {
             "pnlDadosLocais" => Some(self.pnlDadosLocais),
             "pnlRegistroEmbutido" => Some(self.pnlRegistroEmbutido),
             "pnlPerfilEmbutido" => Some(self.pnlPerfilEmbutido),
+            "pnlTemaAparencia" => Some(self.pnlTemaAparencia),
             _ => None,
         }
     }
@@ -466,6 +495,19 @@ impl FrmConfiguracoes {
     /// O Panel que disparou o evento (`None` se o `sender` não é um Panel deste form).
     pub fn sender_as_panel(&self, ui: &Ui, sender: ComponentId) -> Option<Panel> {
         self.find_panel(ui.name(sender)?)
+    }
+
+    /// O SegmentedControl deste form com o nome (`None` se não há um SegmentedControl com ele).
+    pub fn find_segmented_control(&self, name: &str) -> Option<SegmentedControl> {
+        match name {
+            "segTema" => Some(self.segTema),
+            _ => None,
+        }
+    }
+
+    /// O SegmentedControl que disparou o evento (`None` se o `sender` não é um SegmentedControl deste form).
+    pub fn sender_as_segmented_control(&self, ui: &Ui, sender: ComponentId) -> Option<SegmentedControl> {
+        self.find_segmented_control(ui.name(sender)?)
     }
 
     /// O Switch deste form com o nome (`None` se não há um Switch com ele).

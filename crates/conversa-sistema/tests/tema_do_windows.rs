@@ -27,14 +27,7 @@ fn mudou(escuta: &EscutaDoWindows, area: Option<&str>) {
     let lparam = texto.as_ref().map_or(0, |t| t.as_ptr() as isize);
     // SAFETY: a janela é da thread da escuta, viva enquanto `escuta` existe; o texto vive até o fim
     // da chamada, que espera a janela tratar.
-    unsafe {
-        SendMessageW(
-            janela(escuta),
-            WM_SETTINGCHANGE,
-            Some(WPARAM(0)),
-            Some(LPARAM(lparam)),
-        )
-    };
+    unsafe { SendMessageW(janela(escuta), WM_SETTINGCHANGE, Some(WPARAM(0)), Some(LPARAM(lparam))) };
 }
 
 #[test]

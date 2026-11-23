@@ -1027,6 +1027,10 @@ pub fn register(ui: &mut Ui) {
         "frmConfiguracoes.btnLimparCache_click",
         aylis::prelude::instances::form_handler(FrmConfiguracoes::btnLimparCache_click),
     );
+    ui.register_handler(
+        "frmConfiguracoes.segTema_change",
+        aylis::prelude::instances::form_handler(FrmConfiguracoes::segTema_change),
+    );
     ui.register_form_class("frmRegistroDoApp", FrmRegistroDoApp::bind);
     ui.register_handler(
         "frmRegistroDoApp.btnSoProblemas_click",

@@ -8,11 +8,13 @@
 #[allow(unused_imports)]
 use aylis::prelude::*;
 
+use conversa_modelo::aparencia::PreferenciaTema;
 use conversa_modelo::permissoes::PermissoesDeUso;
 
 use crate::generated::{FrmConfiguracoes, FrmConfiguracoesComponents};
 use crate::telas::configuracoes::Aba;
 use crate::telas::configuracoes::ligacao::{self, Tela};
+use crate::telas::configuracoes::tema::tema_do_indice;
 
 /// O estado do form: um por sessão (`self.data`).
 #[derive(Default)]
@@ -26,6 +28,9 @@ pub struct Data {
     /// O que o Windows tem no `Run` (5.7), pela última conferência ou mudança; `None` antes de
     /// conferir ou quando não deu.
     pub(crate) iniciar: Option<bool>,
+    /// O tema no seletor da aba Tema (8.13), posto pelo código ou escolhido; `None` antes de a
+    /// aba aparecer.
+    pub(crate) tema: Option<PreferenciaTema>,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -62,6 +67,19 @@ impl FrmConfiguracoes {
             return;
         }
         ligacao::definir_o_iniciar(ui, c, *ligar);
+    }
+
+    /// O seletor da aba Tema (8.13): "Claro", "Escuro" ou "Seguir o Windows".
+    pub fn segTema_change(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        let EventArgs::Value(PropValue::Int(indice)) = args else {
+            return;
+        };
+        // Só a troca do valor conhecido vale (o mesmo de novo não grava nem repinta).
+        let Some(tema) = tema_do_indice(*indice).filter(|tema| self.data.tema != Some(*tema)) else {
+            return;
+        };
+        self.data.tema = Some(tema);
+        crate::telas::configuracoes::tema::ligacao::escolher(ui, tema);
     }
 
     /// "Limpar cache" (4.6).

@@ -688,6 +688,64 @@
                     "radius": 0
                   }
                 ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytAbaTema",
+                "align": "client",
+                "visible": false,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlTemaAparencia",
+                    "align": "top",
+                    "auto_size": true,
+                    "style": "secao_configuracoes",
+                    "padding": [16, 16, 16, 16],
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblTituloTema",
+                        "text": "Tema",
+                        "height": 20,
+                        "align": "top",
+                        "bold": true,
+                        "text_color": "texto_titulo",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblTextoTema",
+                        "text": "Vale para todas as janelas do Conversa neste computador. Seguindo o Windows, o tema acompanha o modo dos aplicativos escolhido nas configurações do Windows.",
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "auto_size": true,
+                        "wrap": true,
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytSeletorTema",
+                        "align": "top",
+                        "height": 34,
+                        "margins": [0, 12, 0, 0],
+                        "children": [
+                          {
+                            "class": "SegmentedControl",
+                            "name": "segTema",
+                            "items": "Claro;Escuro;Seguir o Windows",
+                            "item_index": 0,
+                            "width": 450,
+                            "align": "left",
+                            "on_change": "segTema_change"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           }

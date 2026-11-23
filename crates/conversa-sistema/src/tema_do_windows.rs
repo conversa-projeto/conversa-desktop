@@ -64,7 +64,11 @@ pub struct ErroDaEscuta {
 
 impl std::fmt::Display for ErroDaEscuta {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "a escuta do tema do Windows não abriu: {} (0x{:08X})", self.acao, self.codigo)
+        write!(
+            f,
+            "a escuta do tema do Windows não abriu: {} (0x{:08X})",
+            self.acao, self.codigo
+        )
     }
 }
 

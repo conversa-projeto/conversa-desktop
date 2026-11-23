@@ -322,9 +322,10 @@ fn conteudo(ui: &Ui, c: &FrmConfiguracoesComponents) -> Vec<&'static str> {
     if c.estAbaEmDesenvolvimento.visible(ui) {
         a_mostra.push("em desenvolvimento");
     }
-    let layouts: [(Layout, &'static str); 6] = [
+    let layouts: [(Layout, &'static str); 7] = [
         (c.lytAbaPerfil, "perfil"),
         (c.lytAbaPrivacidade, "privacidade"),
+        (c.lytAbaTema, "tema"),
         (c.lytAbaNotificacoes, "notificações"),
         (c.lytAbaInicializacao, "inicialização"),
         (c.lytAbaServidor, "servidor"),
@@ -393,7 +394,7 @@ fn o_ctrl_virgula_abre_as_configuracoes_e_cada_aba_tem_o_titulo_o_texto_e_o_cont
             "Aparência",
             "Tema claro ou escuro e cores do sistema, salvos neste computador",
             &[],
-            "em desenvolvimento",
+            "tema",
         ),
         (
             c.btnGrupoNotificacoes,

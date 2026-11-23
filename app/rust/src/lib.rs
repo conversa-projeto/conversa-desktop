@@ -104,6 +104,8 @@ fn montar(nucleo: Option<Nucleo>) -> Result<aylis::Application, aylis::Error> {
     // As classes do app (o `AvatarConversa`). Os forms do JSON não as usam (a tela cria pelo
     // código: `componentes::avatar`), então vir depois dos forms do início não atrapalha.
     componentes::registrar(&mut app.ui);
+    // O tema guardado (8.13) antes do primeiro form: a janela já nasce nele.
+    telas::configuracoes::tema::ligacao::preparar(&mut app.ui);
     generated::register(&mut app.ui);
     Ok(app)
 }

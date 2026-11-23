@@ -43,13 +43,11 @@ pub fn preparar(ui: &mut Ui) {
 }
 
 fn ler_o_cabecalho_do_escuro(ui: &Ui) -> Option<Theme> {
-    let Some(bytes) = ui
-        .services()
-        .resources
-        .as_ref()
-        .and_then(|r| r.read(ARQUIVO_DO_ESCURO))
-    else {
-        tracing::warn!(arquivo = ARQUIVO_DO_ESCURO, "o tema escuro não está no pacote: o app fica no claro");
+    let Some(bytes) = ui.services().resources.as_ref().and_then(|r| r.read(ARQUIVO_DO_ESCURO)) else {
+        tracing::warn!(
+            arquivo = ARQUIVO_DO_ESCURO,
+            "o tema escuro não está no pacote: o app fica no claro"
+        );
         return None;
     };
     let lido = String::from_utf8(bytes)
@@ -148,7 +146,11 @@ fn aplicar(ui: &mut Ui, escuro: bool) {
     let Some(temas) = ui.extension_ref::<TemasDoApp>() else {
         return;
     };
-    let tema = if escuro { temas.escuro.clone() } else { temas.claro.clone() };
+    let tema = if escuro {
+        temas.escuro.clone()
+    } else {
+        temas.claro.clone()
+    };
     let Some(tema) = tema else {
         tracing::warn!(escuro, "o tema pedido não está pronto: as janelas ficam como estão");
         return;

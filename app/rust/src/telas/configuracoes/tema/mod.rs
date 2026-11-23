@@ -78,9 +78,15 @@ mod testes {
         cabecalho.name = "Conversa Escuro".into();
         cabecalho.family = "Conversa".into();
         let escuro = montar_o_escuro(&claro, &cabecalho);
-        assert_eq!((escuro.name.as_str(), escuro.family.as_str(), escuro.dark), ("Conversa Escuro", "Conversa", true));
+        assert_eq!(
+            (escuro.name.as_str(), escuro.family.as_str(), escuro.dark),
+            ("Conversa Escuro", "Conversa", true)
+        );
         assert_eq!(escuro.colors, cabecalho.colors, "as cores são as do escuro");
-        assert!(!escuro.colors.contains_key("fundo"), "a cor clara não fica (a paleta volta com a escura)");
+        assert!(
+            !escuro.colors.contains_key("fundo"),
+            "a cor clara não fica (a paleta volta com a escura)"
+        );
         assert_eq!(escuro.styles.len(), claro.styles.len(), "os estilos são os do claro");
         assert_eq!(escuro.fonts.len(), claro.fonts.len(), "as fontes são as do claro");
     }
