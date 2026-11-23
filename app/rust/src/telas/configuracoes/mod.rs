@@ -9,13 +9,15 @@
 //! menus sem nenhuma aba à mostra somem, e o "Administração" junto quando não sobra nenhum.
 //!
 //! O Perfil (8.7, com o espaço usado da 8.25) é o [`perfil`], embutido na aba; o Tema (8.13) é o
-//! [`tema`], com o seletor no form; a Privacidade (8.16) ainda só tem o quadro "Status" da 2.22.
+//! [`tema`], com o seletor no form; a Privacidade (8.16) é o [`privacidade`], com as chaves no
+//! quadro "Status" da 2.22.
 //! As abas do doc 07 §4 que ainda não têm a linha delas feita (Qualidade 8.14, Dispositivos 8.20,
 //! Ramal SIP 9.x, Sobre 8.10, Sistema 8.11, Usuários 8.11/8.12) ficam com o lugar e o texto do
 //! web e o "Em desenvolvimento".
 
 pub mod ligacao;
 pub mod perfil;
+pub mod privacidade;
 pub mod registro;
 pub mod tema;
 

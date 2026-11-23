@@ -9,6 +9,8 @@
 //! - a foto sobe em JPEG 256×256 como `avatar.jpg` (imagem, 2), concluída, antes do `PATCH` com o
 //!   id dela; o "Remover" manda o `null`; a imagem que não se lê não manda nada;
 //! - o espaço usado vem do `GET /usuario/espaco`;
+//! - a privacidade (8.16) vem do `GET /usuario/privacidade`, com o padrão do servidor no que falta, e
+//!   cada chave vai sozinha no `PATCH /usuario`; a recusa volta com o texto do servidor;
 //! - sem sessão, nada sai.
 
 use std::path::Path;
@@ -16,6 +18,7 @@ use std::sync::Arc;
 
 use conversa_dados::{ConfigDoNucleo, ErroAnexo, ErroDoPerfil, Nucleo, PerfilRepositorio};
 use conversa_modelo::Segredo;
+use conversa_modelo::privacidade::{OpcaoPrivacidade, Privacidade};
 use conversa_modelo::sessao::Sessao;
 use conversa_rede::http::ConfigHttp;
 use conversa_rede::{ErroApi, ServerConfig};
@@ -46,6 +49,7 @@ struct Servidor {
 
 const SENHA_CERTA: &str = "senha-atual-do-teste";
 const SEM_PERMISSAO_DO_NOME: &str = "Você não tem permissão para: alterar o próprio nome.";
+const SEM_PERMISSAO_DA_PRIVACIDADE: &str = "Você não tem permissão para: mudar a privacidade.";
 
 impl Servidor {
     async fn subir() -> Self {
@@ -67,6 +71,12 @@ impl Servidor {
                             &serde_json::json!({ "error": SEM_PERMISSAO_DO_NOME }).to_string(),
                         ));
                     }
+                    if corpo["mostrar_visto_em"] == false {
+                        return Some(RespostaFalsa::json(
+                            403,
+                            &serde_json::json!({ "error": SEM_PERMISSAO_DA_PRIVACIDADE }).to_string(),
+                        ));
+                    }
                     let mut linha = usuario.lock().expect("a linha");
                     for campo in ["nome", "email", "avatar_anexo_id"] {
                         if let Some(valor) = corpo.get(campo) {
@@ -84,6 +94,11 @@ impl Servidor {
                     })
                 }
                 ("GET", "/api/usuario/espaco") => Some(RespostaFalsa::json(200, &espaco)),
+                // O visto escondido, a conversa sem valor e o offline nulo (o padrão do servidor vale).
+                ("GET", "/api/usuario/privacidade") => Some(RespostaFalsa::json(
+                    200,
+                    r#"{"mostrar_visto_em":false,"aparecer_offline":null}"#,
+                )),
                 _ => anexos.responder(r).or_else(|| sincronizacao_vazia(r)),
             }
         });
@@ -340,5 +355,69 @@ async fn sem_sessao_nada_sai() {
         Err(ErroDoPerfil::SemSessao)
     );
     assert_eq!(perfil.remover_foto().await, Err(ErroDoPerfil::SemSessao));
+    assert_eq!(perfil.privacidade().await, Err(ErroDoPerfil::SemSessao));
+    assert_eq!(
+        perfil
+            .alterar_privacidade(OpcaoPrivacidade::AparecerOffline, true)
+            .await,
+        Err(ErroDoPerfil::SemSessao)
+    );
     assert!(servidor.http.recebidas().is_empty(), "nada saiu");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_privacidade_le_as_tres_chaves_e_manda_so_a_tocada() {
+    let servidor = Servidor::subir().await;
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo(&servidor, pasta.path(), true).await;
+    let perfil = perfil(&nucleo);
+
+    // O servidor manda o visto escondido, a conversa sem valor e o offline nulo: o que falta vem
+    // com o padrão dele (a conversa à mostra, sem aparecer offline).
+    assert_eq!(
+        perfil.privacidade().await,
+        Ok(Privacidade {
+            mostrar_visto_em: false,
+            mostrar_na_conversa: true,
+            aparecer_offline: false,
+        })
+    );
+    for (opcao, valor) in [
+        (OpcaoPrivacidade::AparecerOffline, true),
+        (OpcaoPrivacidade::MostrarVisto, true),
+        (OpcaoPrivacidade::MostrarNaConversa, false),
+    ] {
+        perfil.alterar_privacidade(opcao, valor).await.expect("a chave vai");
+    }
+    assert_eq!(
+        servidor.mudancas(),
+        [
+            r#"PATCH /api/usuario {"id":7,"aparecer_offline":true}"#,
+            r#"PATCH /api/usuario {"id":7,"mostrar_visto_em":true}"#,
+            r#"PATCH /api/usuario {"id":7,"mostrar_na_conversa":false}"#,
+        ],
+        "cada toque manda só a chave dele"
+    );
+    assert_eq!(
+        nucleo.sessao().atual(),
+        Some(sessao()),
+        "a privacidade não fica na sessão"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_privacidade_recusada_volta_com_o_texto_do_servidor() {
+    let servidor = Servidor::subir().await;
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo(&servidor, pasta.path(), true).await;
+
+    let erro = perfil(&nucleo)
+        .alterar_privacidade(OpcaoPrivacidade::MostrarVisto, false)
+        .await
+        .expect_err("o 403 da privacidade");
+    let ErroDoPerfil::Api(erro) = erro else {
+        panic!("o erro da API: {erro:?}");
+    };
+    assert!(matches!(erro, ErroApi::Servidor { status: 403, .. }), "{erro:?}");
+    assert_eq!(erro.texto_do_servidor(), Some(SEM_PERMISSAO_DA_PRIVACIDADE));
 }

@@ -1020,6 +1020,10 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmConfiguracoes::btnAba_click),
     );
     ui.register_handler(
+        "frmConfiguracoes.swtPrivacidade_change",
+        aylis::prelude::instances::form_handler(FrmConfiguracoes::swtPrivacidade_change),
+    );
+    ui.register_handler(
         "frmConfiguracoes.swtIniciarComOWindows_change",
         aylis::prelude::instances::form_handler(FrmConfiguracoes::swtIniciarComOWindows_change),
     );

@@ -14,6 +14,7 @@ use conversa_modelo::permissoes::PermissoesDeUso;
 use crate::generated::{FrmConfiguracoes, FrmConfiguracoesComponents};
 use crate::telas::configuracoes::Aba;
 use crate::telas::configuracoes::ligacao::{self, Tela};
+use crate::telas::configuracoes::privacidade::ligacao::{TelaDaPrivacidade, opcao_da_chave};
 use crate::telas::configuracoes::tema::tema_do_indice;
 
 /// O estado do form: um por sessão (`self.data`).
@@ -31,6 +32,9 @@ pub struct Data {
     /// O tema no seletor da aba Tema (8.13), posto pelo código ou escolhido; `None` antes de a
     /// aba aparecer.
     pub(crate) tema: Option<PreferenciaTema>,
+    /// A Privacidade (8.16) enquanto a aba está à mostra: o ViewModel, a ponte e o valor que a
+    /// tela pôs nas chaves. Cai quando a aba sai.
+    pub(crate) privacidade: Option<TelaDaPrivacidade>,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).
@@ -80,6 +84,18 @@ impl FrmConfiguracoes {
         };
         self.data.tema = Some(tema);
         crate::telas::configuracoes::tema::ligacao::escolher(ui, tema);
+    }
+
+    /// As chaves da Privacidade (8.16; as três usam este handler): "Aparecer offline", "Mostrar o
+    /// visto por último" e "Mostrar quando estou na conversa".
+    pub fn swtPrivacidade_change(&mut self, ui: &mut Ui, sender: ComponentId, args: &EventArgs) {
+        let (EventArgs::Value(PropValue::Bool(ligar)), Some(c)) = (args, self.componentes(ui)) else {
+            return;
+        };
+        // Só a troca do valor que a tela pôs vai ao servidor (o `on_change` do `set_checked` volta).
+        if let Some(opcao) = opcao_da_chave(&c, sender) {
+            self.tocar_na_privacidade(ui, opcao, *ligar);
+        }
     }
 
     /// "Limpar cache" (4.6).

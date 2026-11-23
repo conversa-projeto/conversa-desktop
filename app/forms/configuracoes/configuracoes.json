@@ -478,13 +478,124 @@
                       {
                         "class": "Label",
                         "name": "lblTextoStatusPrivacidade",
-                        "text": "Os contatos veem você ativo com o Conversa aberto e em uso, ausente quando ele está escondido ou parado há 30 segundos.",
+                        "text": "Os contatos veem você ativo com o Conversa aberto e em uso, ausente quando ele está escondido ou parado há 30 segundos. Valem para todos os seus aparelhos e mudam na hora.",
                         "align": "top",
                         "margins": [0, 4, 0, 0],
                         "auto_size": true,
                         "wrap": true,
                         "font_size": 12,
                         "text_color": "texto_secundario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblSemPermissaoPrivacidade",
+                        "text": "Você não tem permissão para mudar a privacidade.",
+                        "align": "top",
+                        "margins": [0, 12, 0, 0],
+                        "auto_size": true,
+                        "wrap": true,
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "visible": false,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblCarregandoPrivacidade",
+                        "text": "Carregando...",
+                        "align": "top",
+                        "margins": [0, 12, 0, 0],
+                        "auto_size": true,
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "visible": false,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytChavesPrivacidade",
+                        "align": "top",
+                        "auto_size": true,
+                        "margins": [0, 12, 0, 0],
+                        "children": [
+                          {
+                            "class": "Switch",
+                            "name": "swtAparecerOffline",
+                            "style": "chave",
+                            "text": "Aparecer offline",
+                            "height": 28,
+                            "align": "top",
+                            "on_change": "swtPrivacidade_change"
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblAparecerOffline",
+                            "text": "Para os outros você fica offline, sem visto por último nem a conversa aberta.",
+                            "align": "top",
+                            "margins": [0, 2, 0, 0],
+                            "auto_size": true,
+                            "wrap": true,
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Switch",
+                            "name": "swtMostrarVisto",
+                            "style": "chave",
+                            "text": "Mostrar o visto por último",
+                            "height": 28,
+                            "align": "top",
+                            "margins": [0, 12, 0, 0],
+                            "on_change": "swtPrivacidade_change"
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblMostrarVisto",
+                            "text": "Quando você esteve ativo pela última vez, para quem tem conversa com você.",
+                            "align": "top",
+                            "margins": [0, 2, 0, 0],
+                            "auto_size": true,
+                            "wrap": true,
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Switch",
+                            "name": "swtMostrarNaConversa",
+                            "style": "chave",
+                            "text": "Mostrar quando estou na conversa",
+                            "height": 28,
+                            "align": "top",
+                            "margins": [0, 12, 0, 0],
+                            "on_change": "swtPrivacidade_change"
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblMostrarNaConversa",
+                            "text": "Quem está na conversa vê que você está com ela aberta.",
+                            "align": "top",
+                            "margins": [0, 2, 0, 0],
+                            "auto_size": true,
+                            "wrap": true,
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblErroPrivacidade",
+                        "align": "top",
+                        "margins": [0, 12, 0, 0],
+                        "auto_size": true,
+                        "wrap": true,
+                        "font_size": 12,
+                        "text_color": "erro",
+                        "visible": false,
                         "hit_test": false
                       }
                     ]
@@ -548,6 +659,7 @@
                       {
                         "class": "Switch",
                         "name": "swtIniciarComOWindows",
+                        "style": "chave",
                         "text": "Iniciar com o Windows",
                         "height": 28,
                         "align": "top",

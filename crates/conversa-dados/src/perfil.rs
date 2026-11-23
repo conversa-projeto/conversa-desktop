@@ -12,11 +12,14 @@
 //!   [`preparar_o_avatar`](crate::preparar_o_avatar), fora do runtime), sobe como anexo (4.2) e
 //!   vai no `PATCH /usuario {id, avatar_anexo_id}`; "Remover" manda o `null`. A sessão guarda o
 //!   identificador da que ficou;
-//! - **o espaço usado**: o `GET /usuario/espaco` (S38: conta também o envio que não terminou).
+//! - **o espaço usado**: o `GET /usuario/espaco` (S38: conta também o envio que não terminou);
+//! - **a privacidade** (8.16, FC-810; ≈ K `PrivacidadeViewModel`; W `ConfiguracaoPrivacidade.vue`):
+//!   o `GET /usuario/privacidade` e o `PATCH /usuario {id, <a chave>}` só com a chave tocada.
 
 use std::path::Path;
 use std::sync::Arc;
 
+use conversa_modelo::privacidade::{OpcaoPrivacidade, Privacidade};
 use conversa_rede::dto::{AlterarSenhaRequisicao, AlterarUsuarioRequisicao};
 use conversa_rede::{Campo, ConversaApi, ErroApi};
 
@@ -174,5 +177,40 @@ impl PerfilRepositorio {
             tracing::warn!(erro = %erro.para_registro(), "o espaço usado não veio");
         })?;
         Ok(espaco.bytes)
+    }
+
+    /// `GET /usuario/privacidade` (8.16): as três chaves da conta (o que falta vem com o padrão
+    /// do servidor).
+    pub async fn privacidade(&self) -> Result<Privacidade, ErroDoPerfil> {
+        self.usuario_id()?;
+        let dto = self.api.privacidade().await.inspect_err(|erro| {
+            tracing::warn!(erro = %erro.para_registro(), "a privacidade não foi lida");
+        })?;
+        Ok(Privacidade {
+            mostrar_visto_em: dto.mostrar_visto_em,
+            mostrar_na_conversa: dto.mostrar_na_conversa,
+            aparecer_offline: dto.aparecer_offline,
+        })
+    }
+
+    /// `PATCH /usuario {id, <a chave>}` (8.16): só a chave que mudou, como o web (o servidor
+    /// confere a permissão `privacidade`; pegadinha 76). Vale para todos os aparelhos da conta, e
+    /// o servidor avisa os outros na hora.
+    pub async fn alterar_privacidade(&self, opcao: OpcaoPrivacidade, valor: bool) -> Result<(), ErroDoPerfil> {
+        let id = self.usuario_id()?;
+        let mut pedido = AlterarUsuarioRequisicao {
+            id,
+            ..AlterarUsuarioRequisicao::default()
+        };
+        match opcao {
+            OpcaoPrivacidade::AparecerOffline => pedido.aparecer_offline = Some(valor),
+            OpcaoPrivacidade::MostrarVisto => pedido.mostrar_visto_em = Some(valor),
+            OpcaoPrivacidade::MostrarNaConversa => pedido.mostrar_na_conversa = Some(valor),
+        }
+        self.api.alterar_usuario(&pedido).await.inspect_err(|erro| {
+            tracing::warn!(erro = %erro.para_registro(), ?opcao, "a privacidade não foi salva");
+        })?;
+        tracing::info!(?opcao, valor, "a privacidade foi salva");
+        Ok(())
     }
 }

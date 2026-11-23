@@ -15,7 +15,9 @@
 //! - a aba Perfil recebe o `frmPerfil` (8.7 e 8.25, o [`super::perfil`]) a cada vez que aparece, e
 //!   ele sai quando ela sai ([`sair_da_secao`]: também na troca de seção da barra);
 //! - a aba Tema (8.13) tem o seletor no form, e o [`super::tema`] guarda e aplica a escolha em
-//!   todas as janelas.
+//!   todas as janelas;
+//! - a aba Privacidade (8.16) tem as chaves no form, e o [`super::privacidade`] lê o servidor a
+//!   cada vez que ela aparece e cai quando ela sai (também com a seção).
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -96,10 +98,12 @@ pub fn fechar(ui: &mut Ui) {
 }
 
 /// A seção Configurações saiu da tela (outra seção da barra): o Perfil sai (a senha digitada não
-/// fica num campo escondido) e volta quando a aba aparecer de novo.
+/// fica num campo escondido) e a Privacidade também (a volta lê o servidor de novo); voltam
+/// quando a aba aparecer de novo.
 pub fn sair_da_secao(ui: &mut Ui) {
     if let Some(c) = aberto(ui) {
         super::perfil::ligacao::tirar_de(ui, c.pnlPerfilEmbutido.id);
+        ui.with_form::<FrmConfiguracoes>(c.form.id, |frm, _| frm.fechar_a_privacidade());
     }
 }
 
@@ -216,6 +220,12 @@ impl FrmConfiguracoes {
             if aba == Aba::Tema {
                 self.data.tema = Some(super::tema::ligacao::pintar_a_aba(ui, c));
             }
+        }
+        // A Privacidade (8.16) lê o servidor quando a aba aparece e cai quando ela sai.
+        if aba == Aba::Privacidade {
+            self.abrir_a_privacidade(ui);
+        } else {
+            self.fechar_a_privacidade();
         }
     }
 }
