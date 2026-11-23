@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 7.8 (as quatro linhas) e 3.22 (o "Ver na conversa" da não carregada); o `?mensagem=` da 3.13 e da 5.8; FC-505; MSG-06
 - **Branch:** `lote/2026-11-22-r7-c` (da `iron`, `c6d325e`; rodada 7, lote C)
-- **Commits:** `ffb457e` (o código, no *wip* da sessão que terminou em 2026-11-22) e `c02ee8c` (fecha o bloco com este registro); as marcas no `TODO.md` no seguinte (`50ef4b6`); o id fora do registro do `trazer_ate` e o `protocolo_registro` em 2026-11-23, depois da 7.11 (o hash no commit seguinte)
+- **Commits:** `ffb457e` (o código, no *wip* da sessão que terminou em 2026-11-22) e `c02ee8c` (fecha o bloco com este registro); as marcas no `TODO.md` no seguinte (`50ef4b6`); o id fora do registro do `trazer_ate` e o `protocolo_registro` em 2026-11-23, depois da 7.11 (`e305d14`)
 
 ## Contexto
 O chat já mostrava as citações (7.4, 7.7), a pasta aberta tinha o "Ver na conversa" (3.22) e o `conversa://conversa/<id>?mensagem=<id>` abria a conversa (3.13, 5.8), mas nenhum dos três ia à mensagem: a citação não tinha clique, o "Ver na conversa" só centralizava a que o chat já tinha carregado, e o `?mensagem=` era ignorado. O web vai à mensagem pelo `irParaMensagem` do `useScrollManager.ts` (o contexto 30/30, o `scrollIntoView` no meio e a faixa `bg-surface-800/15` por 1,5 s), o `carregarContextoMensagem` do `stores/chat.ts` tenta o 120/120 quando o 30/30 não a traz, e o `App.vue` mostra o erro "Não foi possível localizar esta mensagem no contexto da conversa." (sem acento lá); o Kotlin traz ao banco as páginas até ela (`MensagensRepositorio.trazerAte`, no máximo 20) e destaca (`chegouNaMensagem`).
