@@ -1417,10 +1417,10 @@
 - [ ] **Teste:** um termo escrito no chat de uma ligação aparece na pesquisa da conversa e abre a conversa certa
 
 ### 8.7 Perfil (FC-802, AUT-06, AUT-07, AUT-08)
-- [ ] `PerfilRepositorio` (K `core/data` `perfil/PerfilRepositorio.kt`; K `feature/config` `PerfilViewModel.kt` + teste): nome/e-mail por `PATCH /usuario {id, …}`, só as chaves que mudaram (2.20). A aba Conta › Perfil já existe nas Configurações, com o "Em desenvolvimento" (8.2, ✔ b762de6)
-- [ ] Senha: `POST /alterar-senha {senha_atual, senha}`, mínimo 6; **nada dela no registro** e nada guardado
-- [ ] Avatar: 256×256 JPEG 85% → upload (4.2) → `avatar_anexo_id` (W `utils/imageResize.ts`)
-- [ ] **Teste:** teste do *ViewModel*; trocar o avatar aparece no web
+- [x] `PerfilRepositorio` (K `core/data` `perfil/PerfilRepositorio.kt`; K `feature/config` `PerfilViewModel.kt` + teste): nome/e-mail por `PATCH /usuario {id, …}`, só as chaves que mudaram (2.20). A aba Conta › Perfil já existe nas Configurações, com o "Em desenvolvimento" (8.2, ✔ b762de6) ✔ 725b226 (registro `2026-11-22-64`; o código entrou no *wip* e431a82): `conversa-dados/src/perfil.rs`; o `frmPerfil` embutido na aba a cada vez que ela aparece, com o `PerfilViewModel` (`telas/configuracoes/perfil/`); só vai a chave que a pessoa pode mudar e mudou (pegadinha 76); a sessão guardada acompanha, pelo `SessaoRepositorio::atualizar`
+- [x] Senha: `POST /alterar-senha {senha_atual, senha}`, mínimo 6; **nada dela no registro** e nada guardado ✔ 725b226 (as conferências e os textos do web, na ordem dele; a senha só no corpo do pedido; os campos limpam com a troca certa, e o form sai com a aba e com a seção; `perfil_registro.rs` e o `diagnostico_sem_segredos.rs` provam o registro e o diagnóstico sem ela)
+- [x] Avatar: 256×256 JPEG 85% → upload (4.2) → `avatar_anexo_id` (W `utils/imageResize.ts`) ✔ 725b226 (a caixa do sistema pelo `OpenDialog` do Aylis; o `preparar_o_avatar` da foto do grupo; "Remover" manda o `null`; a foto da sessão vem pelos downloads)
+- [ ] **Teste:** teste do *ViewModel*; trocar o avatar aparece no web — o teste do *ViewModel* ✔ 725b226 (`app/rust/tests/perfil.rs`, 6 sem janela e as fotos; `conversa-dados/tests/perfil.rs`, 7); 👤 o avatar no web, com o servidor de desenvolvimento e uma conta de teste (fica para o responsável). O caminho está testado com os *fakes*: o `PUT /anexo` do `avatar.jpg` e o `PATCH /usuario {id, avatar_anexo_id}`
 
 ### 8.8 Perfil de outro usuário (FC-803, AUT-10, AUT-11)
 - [ ] Foto, nome, "E-mail", "Telefone" ("Não informado"), "Usuário desde" (2.28), "Ver anexos", "Ligar" (não para bot) (W `components/UserInfoModal.vue`; K `core/ui` `PerfilUsuario.kt`)
@@ -1506,8 +1506,8 @@
 - [ ] **Teste:** um trajeto mandado do desktop abre no web
 
 ### 8.25 Espaço usado (FC-423, ANX-17)
-- [ ] `GET /usuario/espaco` → "Armazenamento" no Perfil, com o texto do web (K `feature/config` `Armazenamento.kt`; S38)
-- [ ] **Teste:** o número bate com o do web
+- [x] `GET /usuario/espaco` → "Armazenamento" no Perfil, com o texto do web (K `feature/config` `Armazenamento.kt`; S38) ✔ 725b226 (registro `2026-11-22-64`: o tamanho em negrito, como o `formatarTamanho` do web; lido de novo a cada vez que a aba aparece; o erro do web quando falha)
+- [ ] **Teste:** o número bate com o do web 👤 com o servidor de desenvolvimento, o web e uma conta de teste (fica para o responsável). O caminho está testado com os *fakes* (725b226): o `GET /usuario/espaco` da *fixture* vira "**50.0 MB** usados…" (`app/rust/tests/perfil.rs`)
 
 ### 8.26 Anexos de todas as conversas (FC-424, ANX-13)
 - [ ] `GET /anexos?conversa=0`, com o nome da conversa em cada item (o web tem a aba Anexos na barra) (W `components/AnexosPage.vue`)
