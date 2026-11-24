@@ -1407,9 +1407,9 @@
 - [ ] **Teste:** uma menção no web aparece em Atividades e some ao ler no chat
 
 ### 8.5 Pesquisa em todos os chats (FC-801, PES-02)
-- [ ] `GET /pesquisar?texto=&conversa=<id|0>`; resultados agrupados; ir para a mensagem, inclusive em outra conversa (K `feature/pesquisa` `PesquisaViewModel.kt` + teste; W `components/PesquisaAvancada.vue`)
-- [ ] Termo destacado **escapando o texto** (o web tem o W1; W `utils/destacarTermos.ts`)
-- [ ] **Teste:** pesquisar um termo dentro de uma mensagem com `<img onerror>` mostra o texto literal
+- [x] `GET /pesquisar?texto=&conversa=<id|0>`; resultados agrupados; ir para a mensagem, inclusive em outra conversa (K `feature/pesquisa` `PesquisaViewModel.kt` + teste; W `components/PesquisaAvancada.vue`) ✔ d9471af (sem build; registro `2026-11-24-83`): a rota e o `MensagensRepositorio::pesquisar` (também para a 8.6); o `frmPesquisa` no lugar da lista de conversas, pelo botão "Pesquisar em todos os chats" ao lado do "Pesquisar..." (o termo dela já pesquisa); o Enter pesquisa; os grupos por conversa com a contagem; o clique leva à mensagem destacada pelo salto da 7.8, também em outra conversa, e a pesquisa fica aberta (o web); o × e o Esc devolvem a lista com a busca limpa
+- [x] Termo destacado **escapando o texto** (o web tem o W1; W `utils/destacarTermos.ts`) ✔ d9471af (sem build): o trecho num `Label` sem `markup`, com o `highlight` do Aylis (o texto como veio); as partes do web em `conversa_modelo::pesquisa::partes_destacadas`; o `highlight` marca um termo só (**IR-110**): vai a palavra mais comprida que aparece no trecho
+- [x] **Teste:** pesquisar um termo dentro de uma mensagem com `<img onerror>` mostra o texto literal ✔ d9471af (sem build): `app/rust/tests/pesquisa_em_todos_os_chats.rs` (4 sem janela e as fotos), `conversa-dados/tests/pesquisa.rs` (3) e os 12 das regras; a rodar no agente do build
 
 ### 8.6 Pesquisa na conversa e destaque (FC-524, PES-01, MSG-06)
 - [ ] Painel com "N resultados para “termo”"/"Nenhuma mensagem com “termo”", autor, quando e trecho destacado; ir à mensagem com a faixa de destaque (K `feature/chat` `PesquisaNaConversa.kt`)

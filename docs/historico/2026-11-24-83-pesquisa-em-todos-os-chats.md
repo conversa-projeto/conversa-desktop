@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 8.5; FC-801; PES-02; W1 (doc 08); IR-110 (nova)
 - **Branch:** `rajada/2026-11-24-1-w13` (rajada 1, agente w13; sem build)
-- **Commits:** (preenchido no commit seguinte)
+- **Commits:** `d9471af` (o código, os testes e este registro); as marcas no `TODO.md` no commit seguinte
 
 ## Contexto
 O web tem a "Pesquisa avançada" por cima da barra das conversas (`components/PesquisaAvancada.vue`), aberta pelo botão "Pesquisar em todos os chats" ao lado do "Pesquisar..." da lista (`ChatSidebar.vue`), que vira o termo inicial. O Enter manda o `GET /pesquisar?texto=&conversa=0` (doc 01 §10.11: só o texto, sem acento nem maiúsculas, no máximo 100, as mais recentes, em ordem crescente) e os resultados aparecem agrupados por conversa, com o título, a contagem, quem mandou, o dia e a hora e o trecho com o termo destacado. O clique leva à mensagem, também em outra conversa (o chat de uma ligação, pegadinha 69).
