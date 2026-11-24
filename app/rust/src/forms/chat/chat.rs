@@ -22,6 +22,7 @@ use crate::telas::chat::mencoes;
 use crate::telas::chat::rascunho;
 use crate::telas::chat::reacoes;
 use crate::telas::chat::salto;
+use crate::telas::chat::sugestao;
 use crate::telas::chat::{AnexoNoCampo, EstadoDasPostagens, LinhaUltimas};
 
 /// O estado do form: cada chat aberto tem o seu (`self.data`).
@@ -251,6 +252,8 @@ impl FrmChat {
             let texto = c.memMensagem.text(ui);
             mencoes::campo_mudou(ui, self, &texto);
             rascunho::acompanhar(ui, self);
+            // A sugestão da IA (7.30): a de antes sai, e a espera recomeça.
+            sugestao::campo_mudou(ui, self.form.id);
             if let Some(tela) = &self.data.tela {
                 tela.vm.ao_digitar(&texto);
             }
@@ -294,6 +297,14 @@ impl FrmChat {
         crate::telas::chat::resumo::abrir(ui, &nucleo, conversa_id)
             .map(drop)
             .map_err(|erro| erro.to_string())
+    }
+
+    /// O clique na faixa da sugestão da IA (7.30) a aceita, como o Tab.
+    pub fn pnlSugestaoIa_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        let form = self.form.id;
+        ui.poster().post(move |ui| {
+            sugestao::aceitar(ui, form);
+        });
     }
 
     /// Os arquivos escolhidos no diálogo (4.3, FC-401): entram na faixa acima do campo, na ordem.
@@ -346,6 +357,12 @@ impl FrmChat {
         let EventArgs::Key(tecla) = args else {
             return;
         };
+        // O Tab com a sugestão da IA à mostra a aceita (7.30, como o web no computador); sem
+        // ela, o Tab fica com o campo.
+        if tecla.key == Key::Tab && tecla.modifiers == Modifiers::default() && sugestao::tab(ui, self.form.id) {
+            ui.reply("handled", true);
+            return;
+        }
         if tecla.key == Key::Escape
             && tecla.modifiers == Modifiers::default()
             && self.pnlRespondendoMensagem.visible(ui)

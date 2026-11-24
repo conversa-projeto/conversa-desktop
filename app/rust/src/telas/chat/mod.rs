@@ -85,6 +85,8 @@ pub mod resumo;
 // Ir para a mensagem (7.8): o clique na citação, o "Ver na conversa" e o `?mensagem=`.
 pub mod salto;
 pub mod soltar;
+// A sugestão de texto da IA no campo (7.30): a espera, o pedido, a faixa e o Tab.
+pub mod sugestao;
 pub mod transcricao;
 // A gravação de voz (4.9): as regras e o controle, e a barra no form.
 pub mod barra_de_gravacao;

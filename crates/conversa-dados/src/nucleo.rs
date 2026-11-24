@@ -42,6 +42,7 @@ use crate::servidor::{ServidorRepositorio, TrocaDeServidor};
 use crate::sessao::{MotivoDoFim, SessaoRepositorio};
 use crate::sincronizacao::{ConfigSincronizacao, SyncManager};
 use crate::sistema::reagir_ao_sistema;
+use crate::sugestoes::SugestoesRepositorio;
 use crate::toasts::{PecasDosToasts, ToastsDeMensagem};
 use crate::transcricoes::TranscricoesRepositorio;
 use crate::uso::{ConfigDoUso, SegundosSemEntrada, UsoDoApp};
@@ -230,6 +231,8 @@ struct Interno {
     permissoes: PermissoesRepositorio,
     /// O que o servidor tem ligado (4.12).
     recursos: RecursosRepositorio,
+    /// A sugestão de texto da IA ao digitar (7.30).
+    sugestoes: SugestoesRepositorio,
     /// A transcrição dos áudios (4.13), quando há banco: o resultado vai às mensagens dele.
     transcricoes: Option<TranscricoesRepositorio>,
     /// O fim da sessão: o socket, a sessão e os dados da conta (2.4).
@@ -439,6 +442,9 @@ impl Nucleo {
         }
         let recursos = RecursosRepositorio::new(api.clone(), config.recursos);
         tarefas.extend(recursos.iniciar(&rt, usuario.assinar(), tempo_real.assinar_estado()));
+        // A sugestão de texto da IA (7.30): a IA do servidor e a escolha da pessoa.
+        let sugestoes =
+            SugestoesRepositorio::new(rt.clone(), api.clone(), recursos.clone(), config.preferencias.clone());
         let transcricoes = config.banco.clone().map(|banco| {
             TranscricoesRepositorio::new(rt.clone(), api.clone(), banco, recursos.clone(), config.audio.clone())
         });
@@ -490,6 +496,7 @@ impl Nucleo {
                 conexao,
                 permissoes,
                 recursos,
+                sugestoes,
                 transcricoes,
                 encerramento,
                 downloads,
@@ -645,6 +652,12 @@ impl Nucleo {
     /// chegou; as telas escondem o que o servidor não tem.
     pub fn recursos(&self) -> &RecursosRepositorio {
         &self.interno.recursos
+    }
+
+    /// A sugestão de texto da IA ao digitar (7.30, ENV-25): ligada com a IA do servidor e a
+    /// escolha da pessoa, guardada neste computador.
+    pub fn sugestoes(&self) -> &SugestoesRepositorio {
+        &self.interno.sugestoes
     }
 
     /// A transcrição dos áudios (4.13), quando há banco.

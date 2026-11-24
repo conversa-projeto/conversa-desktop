@@ -643,6 +643,18 @@ impl ConversaApi {
         self.json(Rota::Autenticada, Ok(requisicao)).await
     }
 
+    /// `POST /ia/sugestao` (§13.6; TODO 7.30): a continuação do `texto` (até 4000 caracteres)
+    /// digitado na conversa. A falha da IA não é erro (200 com a `sugestao` vazia); a IA desligada,
+    /// 400; quem não é membro, 403. Largar a tarefa cancela o pedido (o servidor cancela o da IA).
+    /// O texto nunca vai ao registro (a linha da requisição não leva corpo).
+    pub async fn sugerir_texto(
+        &self,
+        corpo: &crate::dto::PedirSugestaoRequisicao,
+    ) -> Result<crate::dto::SugestaoDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::POST, "ia/sugestao").json(corpo);
+        self.json(Rota::Autenticada, requisicao).await
+    }
+
     // --- Perfil e privacidade ---
 
     /// `PATCH /usuario` (§2, linha 46 do §4): só as chaves que vierem no corpo, e o `id` é o do
