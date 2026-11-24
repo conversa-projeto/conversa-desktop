@@ -174,6 +174,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     marcas::acompanhar(&mut ponte, nucleo, c, conversa_id);
     // O "Transcrever" de cada áudio segue o repositório e os recursos do servidor (4.13).
     transcricao::acompanhar(&mut ponte, nucleo, c);
+    // O relógio das agendadas ao lado do microfone (7.24).
+    super::agendadas::acompanhar(ui, &mut ponte, &vm, c);
     if let Some(progresso) = vm.progresso_dos_envios() {
         ponte.estado(progresso, move |ui, progresso| mostrar_o_progresso(ui, c, progresso));
     }
@@ -240,6 +242,8 @@ pub fn levar_a_tecla_ao_campo(ui: &mut Ui, janela: ComponentId, tecla: &KeyEvent
 pub fn fechar(ui: &mut Ui) {
     camera::ligacao::fechar(ui);
     super::encaminhar::fechar(ui);
+    // As janelas das agendadas (7.24) também são modais.
+    super::agendadas::fechar(ui);
     if let Some((form, conversa_id)) = ui.extension::<ChatAberto>().0.take() {
         audio::parar_se_for_da_conversa(ui, conversa_id);
         if let Some(c) = FrmChat::components_of(ui, form) {
@@ -364,6 +368,21 @@ pub fn texto_da_recusa(recusa: &RecusaDosAnexos) -> String {
 /// dele, que, com um handler do form rodando, o Aylis deixaria para depois (o aviso "adiado").
 /// Uma segunda tecla antes disso acha o campo (e a faixa) já vazios e não manda de novo.
 pub(crate) fn enviar(ui: &mut Ui, form: ComponentId, texto: String) {
+    mandar(ui, form, texto, None);
+}
+
+/// O "Agendar" da janela "Agendar mensagem" do chat `form` (7.24, FC-514; W `enviarAgendada`): o
+/// que está no campo agora vai como no [`enviar`], com o horário `quando`.
+pub(crate) fn agendar(ui: &mut Ui, form: ComponentId, quando: time::OffsetDateTime) {
+    let Some(c) = FrmChat::components_of(ui, form) else {
+        return;
+    };
+    let texto = c.memMensagem.text(ui);
+    mandar(ui, form, texto, Some(quando));
+}
+
+/// O [`enviar`] e o [`agendar`]: com `quando`, a agendada.
+fn mandar(ui: &mut Ui, form: ComponentId, texto: String, quando: Option<time::OffsetDateTime>) {
     ui.poster().post(move |ui| {
         let Some(c) = FrmChat::components_of(ui, form) else {
             return;
@@ -376,7 +395,10 @@ pub(crate) fn enviar(ui: &mut Ui, form: ComponentId, texto: String) {
         let do_campo = texto.clone();
         let para_o_servidor =
             com_o_chat(ui, form, move |frm| mencoes::para_o_servidor(frm, &do_campo)).unwrap_or(texto);
-        com_o_vm(ui, form, move |vm| vm.enviar(para_o_servidor));
+        com_o_vm(ui, form, move |vm| match quando {
+            Some(quando) => vm.agendar(para_o_servidor, quando),
+            None => vm.enviar(para_o_servidor),
+        });
         c.memMensagem.set_text(ui, "");
         ui.with_form::<FrmChat>(form, |frm, ui| mencoes::esvaziar(ui, frm));
         c.btnEnviar.set_visible(ui, false);
@@ -393,6 +415,8 @@ pub(crate) fn campo_mudou(ui: &mut Ui, c: &FrmChatComponents, com_anexos: bool) 
     }
     // O "Gravar áudio" fica no lugar dele com o campo vazio (4.9).
     barra_de_gravacao::mostrar_o_botao(ui, c, algo);
+    // O "Agendar mensagem" com algo no campo; vazio, o relógio das agendadas (7.24).
+    super::agendadas::mostrar_os_botoes(ui, c, algo);
 }
 
 /// A faixa de anexos acima do campo (4.3, FC-401, ANX-01; K `FilaAnexos`): um cartão por arquivo,
@@ -510,14 +534,8 @@ fn mostrar_o_anexar(ui: &mut Ui, c: &FrmChatComponents, pode: bool) {
         return;
     }
     c.btnAnexar.set_visible(ui, pode);
-    c.memMensagem.set_style(
-        ui,
-        if pode {
-            "campo_mensagem"
-        } else {
-            "campo_mensagem_sem_anexar"
-        },
-    );
+    // O estilo também depende da coluna do relógio das agendadas (7.24).
+    super::agendadas::acertar_o_campo(ui, c);
 }
 
 /// Roda `f` com o ViewModel do chat do form `form` (os handlers e o "Tentar de novo").
@@ -2257,6 +2275,13 @@ fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
     mostrar_os_anexos(ui, &c, estado.anexos);
     mostrar_o_anexar(ui, &c, estado.pode_anexar);
     barra_de_gravacao::permitir(ui, &c, estado.pode_gravar, algo_no_campo);
+    // A agendada não responde postagem: o servidor recusa (7.24).
+    super::agendadas::permitir(
+        ui,
+        &c,
+        estado.pode_agendar && estado.respondendo.is_none(),
+        algo_no_campo,
+    );
     let Some(cab) = estado.cabecalho else {
         return;
     };

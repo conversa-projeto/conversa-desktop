@@ -6,7 +6,10 @@
 //!   "Cancelar" não ocultam, e o foco volta para onde estava;
 //! - o "Ocultar" manda o `DELETE /mensagem?id=`, a bolha vira "Mensagem oculta" (sem o menu) e a
 //!   lista das conversas é relida;
-//! - na agendada que não saiu, a confirmação é a "Cancelar mensagem agendada", e ela some;
+//! - a agendada que não saiu fica fora do chat, no relógio ao lado do microfone (7.24); o
+//!   "Cancelar" da lista "Mensagens agendadas" pede a confirmação "Cancelar mensagem agendada", e
+//!   ela some;
+//! - o "Agendar mensagem" (7.24) abre com amanhã às 08:00 e recusa menos de 5 minutos;
 //! - a recusa do servidor vira o aviso "Não foi possível ocultar", com o texto dele.
 
 use std::path::{Path, PathBuf};
@@ -18,6 +21,7 @@ use aylis::controls::{Popover, VirtualList};
 use aylis::core::{ComponentId, Key, KeyEvent, Modifiers, PointF, PointerButton, PointerEvent, RectF, Ui};
 use conversa::componentes::dialogos;
 use conversa::generated::{FrmChatComponents, FrmConfirmacao, FrmConfirmacaoComponents, Label};
+use conversa::telas::chat::agendadas;
 use conversa::telas::chat::ligacao as chat;
 use conversa_banco::Banco;
 use conversa_dados::{ConfigDoNucleo, Nucleo};
@@ -40,11 +44,11 @@ const EU: i64 = 7;
 const BRUNO: i64 = 8;
 const RECUSA: &str = "Você não tem permissão para: ocultar as próprias mensagens.";
 
-/// As linhas do chat, na ordem: a do Bruno, as minhas duas e a minha agendada para amanhã.
+/// As linhas do chat, na ordem: a do Bruno e as minhas duas. A minha agendada para amanhã fica
+/// fora do chat, no relógio (7.24).
 const DO_BRUNO: usize = 0;
 const MINHA: usize = 1;
 const OUTRA_MINHA: usize = 2;
-const AGENDADA: usize = 3;
 const ID_DA_MINHA: i64 = 501;
 const ID_DA_OUTRA: i64 = 502;
 const ID_DA_AGENDADA: i64 = 503;
@@ -283,9 +287,10 @@ fn abrir_o_chat(ui: &mut Ui, nucleo: &Nucleo) -> (ComponentId, FrmChatComponents
     let c = chat::aberto(ui).map(|(c, _)| c).expect("o chat aberto");
     let lista = c.lstMensagens.id;
     assert!(
-        esperar(ui, |ui| c.lstMensagens.item_count(ui) == 4
-            && (0..4).all(|i| VirtualList::visible(ui, lista).contains(&i))),
-        "as quatro mensagens à mostra"
+        esperar(ui, |ui| c.lstMensagens.item_count(ui) == 3
+            && (0..3).all(|i| VirtualList::visible(ui, lista).contains(&i))
+            && c.btnAgendadas.visible(ui)),
+        "as três mensagens à mostra e a agendada no relógio"
     );
     sossegar(ui);
     (principal, c)
@@ -502,18 +507,42 @@ fn ocultar_manda_o_delete_e_a_bolha_vira_mensagem_oculta() {
     assert!(!Popover::is_open(ui, c.popAcoesMensagem.id), "a oculta fica sem menu");
 }
 
-/// Na minha agendada que ainda não saiu, a confirmação é a de cancelar o envio (W: "Cancelar
-/// mensagem agendada", "Cancelar envio" e "Voltar"), também de perigo; confirmada, a agendada some
-/// da conversa.
+/// A minha agendada que ainda não saiu fica fora do chat, no relógio com o número ao lado do
+/// microfone (7.24; W `7322e83`), que só aparece com o campo vazio. Ele abre "Mensagens
+/// agendadas", com o prazo e o resumo; o "Cancelar" pede a confirmação de cancelar o envio (W:
+/// "Cancelar mensagem agendada", "Cancelar envio" e "Voltar"), também de perigo; confirmada, a
+/// agendada é apagada no servidor, a lista fecha (era a última) e o relógio some.
 #[test]
-fn na_agendada_a_confirmacao_e_cancelar_o_envio_e_ela_some() {
+fn a_agendada_fica_no_relogio_e_o_cancelar_da_lista_a_apaga() {
     let cenario = cenario();
     let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
     let ui = &mut app.ui;
-    let (principal, c) = abrir_o_chat(ui, &cenario.nucleo);
+    let (_, c) = abrir_o_chat(ui, &cenario.nucleo);
+    assert_eq!(c.lstMensagens.item_count(ui), 3, "a agendada fica fora do chat");
+    assert_eq!(c.btnAgendadas.text(ui), "1");
+    assert_eq!(c.btnAgendadas.hint(ui), "1 mensagem agendada");
+    assert!(!c.btnAgendar.visible(ui), "o Agendar só com algo no campo");
 
-    abrir_o_menu(ui, principal, &c, AGENDADA);
-    clicar_no_ocultar(ui, &c);
+    assert!(ui.click(c.btnAgendadas.id), "o clique no relógio");
+    assert!(
+        esperar(ui, |ui| agendadas::janela_das_agendadas(ui).is_some_and(|l| {
+            l.lstAgendadas.item_count(ui) == 1 && VirtualList::item(ui, l.lstAgendadas.id, 0).is_some()
+        })),
+        "a lista abre com a agendada"
+    );
+    let l = agendadas::janela_das_agendadas(ui).expect("a lista");
+    assert_eq!(l.lblTituloAgendadas.text(ui), "Mensagens agendadas");
+    let linha = VirtualList::item(ui, l.lstAgendadas.id, 0).expect("a linha");
+    let texto = |nome: &str| {
+        Label {
+            id: ui.find_in(linha, nome).expect("a peça da linha"),
+        }
+        .text(ui)
+    };
+    assert!(texto("lblPrazoAgendada").starts_with("amanhã "), "o prazo do web");
+    assert_eq!(texto("lblResumoAgendada"), "Lembrete: a reunião é às nove.");
+    let cancelar = ui.find_in(linha, "btnCancelarAgendada").expect("o Cancelar");
+    assert!(ui.click(cancelar), "o clique no Cancelar");
     let (janela, d) = dialogo(ui);
     assert_eq!(
         textos(ui, &d),
@@ -529,13 +558,64 @@ fn na_agendada_a_confirmacao_e_cancelar_o_envio_e_ela_some() {
     assert!(ui.click(d.btnConfirmar.id), "o clique no Cancelar envio");
     assert!(
         esperar(ui, |ui| dialogos::aberto(ui).is_none()
-            && c.lstMensagens.item_count(ui) == 3),
-        "a agendada some"
+            && agendadas::janela_das_agendadas(ui).is_none()
+            && !c.btnAgendadas.visible(ui)),
+        "a agendada some, com a lista e o relógio"
     );
     assert_eq!(cenario.servidor.ocultadas(), [ID_DA_AGENDADA]);
     sossegar(ui);
     assert_eq!(c.lstMensagens.item_count(ui), 3);
     assert!((0..3).all(|i| !oculta_na_linha(ui, &c, i)), "nenhuma outra fica oculta");
+}
+
+/// O "Agendar mensagem" (7.24, FC-514; W `AgendarMensagemModal.vue`) só aparece com algo no campo
+/// (e o relógio some, como no web) e abre com amanhã às 08:00, que vale. Hoje, agora, é cedo
+/// demais: o erro do web e o "Agendar" desligado. O "Cancelar" fecha sem mandar nada, e o campo
+/// fica como estava.
+#[test]
+fn o_agendar_abre_com_amanha_as_8_e_recusa_menos_de_5_minutos() {
+    let cenario = cenario();
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let (_, c) = abrir_o_chat(ui, &cenario.nucleo);
+
+    c.memMensagem.set_text(ui, "Bom dia!");
+    assert!(
+        esperar(ui, |ui| c.btnAgendar.visible(ui) && !c.btnAgendadas.visible(ui)),
+        "o Agendar no lugar do relógio"
+    );
+    assert_eq!(c.btnAgendar.hint(ui), "Agendar mensagem");
+    assert!(ui.click(c.btnAgendar.id), "o clique no Agendar");
+    assert!(
+        esperar(ui, |ui| agendadas::janela_de_agendar(ui).is_some()),
+        "a janela abre"
+    );
+    let a = agendadas::janela_de_agendar(ui).expect("a janela");
+    let agora = OffsetDateTime::now_utc();
+    let local = agora.to_offset(conversa_registro::fuso_local(agora));
+    let amanha = local.date().next_day().expect("amanhã");
+    let iso = |d: time::Date| format!("{:04}-{:02}-{:02}", d.year(), u8::from(d.month()), d.day());
+    assert_eq!(a.dteData.date(ui), iso(amanha));
+    assert_eq!(a.tmeHora.time(ui), "08:00");
+    assert!(a.btnConfirmarAgendar.enabled(ui), "amanhã às 08:00 vale");
+    assert!(!a.lblErroAgendar.visible(ui));
+
+    a.dteData.set_date(ui, iso(local.date()));
+    a.tmeHora
+        .set_time(ui, format!("{:02}:{:02}", local.hour(), local.minute()));
+    assert!(esperar(ui, |ui| a.lblErroAgendar.visible(ui)), "o erro aparece");
+    assert_eq!(
+        a.lblErroAgendar.text(ui),
+        "O envio deve ser no mínimo 5 minutos no futuro"
+    );
+    assert!(!a.btnConfirmarAgendar.enabled(ui), "o Agendar desligado");
+
+    assert!(ui.click(a.btnCancelarAgendar.id), "o clique no Cancelar");
+    assert!(
+        esperar(ui, |ui| agendadas::janela_de_agendar(ui).is_none()),
+        "a janela fecha"
+    );
+    assert_eq!(c.memMensagem.text(ui), "Bom dia!", "o campo fica como estava");
 }
 
 /// A recusa do servidor (a permissão `ocultar`) vira o aviso do web, "Não foi possível ocultar",
@@ -639,14 +719,47 @@ fn fotos_do_ocultar() {
         foto(&mut h, "oculta");
     }
 
-    abrir_o_menu(&mut h.ui, principal, &c, AGENDADA);
-    clicar_no_ocultar(&mut h.ui, &c);
+    // A agendada fica no relógio (7.24): a lista dela, a confirmação do "Cancelar" e o chat sem o
+    // relógio depois.
+    foto(&mut h, "relogio-das-agendadas");
+    h.ui.click(c.btnAgendadas.id);
+    let foto_da_janela = |h: &mut aylis::headless::Headless, form: ComponentId, nome: &str| {
+        for _ in 0..20 {
+            h.ui.process_posted();
+            h.settle();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let (largura, altura) =
+            h.ui.control(form)
+                .map(|cb| (cb.width(), cb.height()))
+                .expect("o tamanho");
+        let _ = h.ui.render_png(form, largura, altura, 1.5);
+        h.advance(1.0);
+        let png =
+            h.ui.render_png(form, largura, altura, 1.5)
+                .expect("o renderizador fora da tela");
+        std::fs::write(fotos.join(format!("{prefixo}-{nome}.png")), png).expect("a foto gravada");
+    };
+    if let Some(l) = agendadas::janela_das_agendadas(&h.ui) {
+        foto_da_janela(&mut h, l.form.id, "agendadas");
+        if let Some(linha) = VirtualList::item(&h.ui, l.lstAgendadas.id, 0)
+            && let Some(cancelar) = h.ui.find_in(linha, "btnCancelarAgendada")
+        {
+            h.ui.click(cancelar);
+        }
+    }
     if foto_do_dialogo(&mut h, "dialogo-da-agendada") {
         confirmar(&mut h);
-        assert!(
-            esperar(&mut h.ui, |ui| c.lstMensagens.item_count(ui) == 3),
-            "a agendada some"
-        );
+        assert!(esperar(&mut h.ui, |ui| !c.btnAgendadas.visible(ui)), "a agendada some");
         foto(&mut h, "agendada-cancelada");
+    }
+
+    // O "Agendar mensagem" (7.24), com algo no campo.
+    c.memMensagem.set_text(&mut h.ui, "Bom dia!");
+    esperar(&mut h.ui, |ui| c.btnAgendar.visible(ui));
+    foto(&mut h, "campo-com-o-agendar");
+    h.ui.click(c.btnAgendar.id);
+    if let Some(a) = agendadas::janela_de_agendar(&h.ui) {
+        foto_da_janela(&mut h, a.form.id, "agendar");
     }
 }

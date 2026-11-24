@@ -3817,6 +3817,50 @@
                         "on_pointer_up": "btnGravar_pointer_up"
                       }
                     ]
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytColunaAgendar",
+                    "width": 40,
+                    "align": "right",
+                    "visible": false,
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Button",
+                        "name": "btnAgendar",
+                        "text": "",
+                        "icon": "material:schedule",
+                        "icon_size": 18,
+                        "hint": "Agendar mensagem",
+                        "width": 32,
+                        "height": 32,
+                        "align": "bottom",
+                        "self_align": "center",
+                        "margins": [0, 0, 0, 4],
+                        "style": "acao_do_chat",
+                        "visible": false,
+                        "on_click": "btnAgendar_click"
+                      },
+                      {
+                        "class": "Button",
+                        "name": "btnAgendadas",
+                        "text": "1",
+                        "icon": "material:schedule",
+                        "icon_size": 16,
+                        "hint": "1 mensagem agendada",
+                        "width": 40,
+                        "height": 32,
+                        "align": "bottom",
+                        "self_align": "center",
+                        "margins": [0, 0, 0, 4],
+                        "font_size": 11,
+                        "font_weight": "semibold",
+                        "style": "relogio_das_agendadas",
+                        "visible": false,
+                        "on_click": "btnAgendadas_click"
+                      }
+                    ]
                   }
                 ]
               },

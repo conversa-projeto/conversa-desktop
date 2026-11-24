@@ -67,6 +67,8 @@
 //! O que mexe nos componentes do form está no [`ligacao`].
 
 pub mod acoes;
+// Agendar mensagem e as agendadas que ainda não saíram (7.24): o relógio ao lado do microfone.
+pub mod agendadas;
 pub mod audio;
 pub mod citacao;
 pub mod colar;
@@ -232,6 +234,10 @@ pub struct EstadoDoChat {
     /// A foto pode ir (a permissão `imagem`, 4.24): o "Câmera" do "+" aparece, com alguma câmera
     /// ligada. O vídeo da câmera não existe ainda (IR-57): a `video` sozinha não basta.
     pub pode_fotografar: bool,
+    /// A mensagem pode ser agendada (a permissão `agendar`, 7.24; W
+    /// `auth.pode(CodigoPermissao.Agendar)`): o "Agendar mensagem" aparece com algo no campo, fora
+    /// da resposta de postagem (o servidor a recusa agendada).
+    pub pode_agendar: bool,
     /// As permissões das ações do menu da mensagem (7.2; W `auth.pode`).
     pub acoes: acoes::PermissoesDasAcoes,
 }
@@ -516,6 +522,8 @@ struct ParaEnviar {
     citada: Option<Mensagem>,
     anexos: Vec<AnexoLocal>,
     legenda_depois: bool,
+    /// A agendada (7.24): o horário em que ela sai.
+    visivel_em: Option<OffsetDateTime>,
 }
 
 /// O caminho de uma captura (a gravação de voz da 4.9, a foto da câmera da 4.24) até a fila de
@@ -564,6 +572,7 @@ impl EnviadorDeCapturas {
                 citada,
                 anexos: vec![anexo],
                 legenda_depois: true,
+                visivel_em: None,
             });
         }
     }
@@ -640,6 +649,9 @@ pub struct MensagensDoChat {
     pub respostas_locais: RespostasLocais,
     /// As respostas do "Ver todas" que já vieram (3.18).
     pub todas_as_respostas: TodasAsRespostas,
+    /// As minhas agendadas que ainda não saíram (7.24; W `agendadasAtivas`), na ordem do horário:
+    /// ficam fora da `lista` (o chat) e no relógio ao lado do microfone, até a hora.
+    pub agendadas: Vec<Mensagem>,
 }
 
 /// Uma parte da bolha provisória (3.3 e 3.4; as bolhas de cada tipo vêm da 3.5 em diante): o
@@ -1583,6 +1595,65 @@ impl ChatViewModel {
     ///
     /// O rascunho da conversa sai do banco na hora (7.18; W `limparCampo`).
     pub fn enviar(&self, texto: String) {
+        self.mandar(texto, None);
+    }
+
+    /// O "Agendar" da janela "Agendar mensagem" (7.24, FC-514, ENV-13; W `enviarAgendada`; K
+    /// `ChatViewModel.agendar`): a mesma mensagem do [`enviar`](Self::enviar) (o texto, os arquivos
+    /// da faixa e a citação), com o `visivel_em` em `quando` (a janela já conferiu o intervalo). Ela
+    /// fica fora do chat, no relógio ao lado do microfone, até a hora. Com a faixa da resposta de
+    /// postagem, nada vai: o servidor recusa a agendada (o botão nem aparece).
+    pub fn agendar(&self, texto: String, quando: OffsetDateTime) {
+        if self.controle.atual().respondendo.is_some() {
+            return;
+        }
+        self.mandar(texto, Some(quando));
+    }
+
+    /// O "Cancelar" da lista "Mensagens agendadas", já confirmado (7.24, ENV-14; W
+    /// `MensagensAgendadasModal.cancelar`; K `ChatViewModel.cancelarAgendada`): o `DELETE
+    /// /mensagem`, e o servidor a apaga de vez (ninguém a viu; doc 01 §10.9), e ela sai da lista
+    /// quando a resposta chega ([`MensagensRepositorio::ocultar`]). A que ainda está na fila (o id
+    /// local) só sai da fila, como o "Apagar". A recusa vira o aviso "Não foi possível cancelar",
+    /// com o texto do servidor (W).
+    pub fn cancelar_agendada(&self, mensagem_id: i64) {
+        let atual = self.mensagens.atual();
+        let Some(mensagem) = atual.agendadas.iter().find(|m| m.id == mensagem_id) else {
+            return;
+        };
+        if mensagem.remetente_id != atual.eu {
+            return;
+        }
+        if mensagem_id <= 0 {
+            self.apagar(mensagem_id);
+            return;
+        }
+        let Some(repositorio) = self.nucleo.mensagens().cloned() else {
+            return;
+        };
+        let (conversa_id, eventos, servidor, conversas) = (
+            self.conversa_id,
+            Arc::clone(&self.eventos),
+            nome_do_servidor(&self.nucleo),
+            self.nucleo.conversas().clone(),
+        );
+        self.nucleo.rt().spawn(async move {
+            match repositorio.ocultar(conversa_id, mensagem_id).await {
+                Ok(()) => {
+                    if let Err(erro) = conversas.atualizar().await {
+                        tracing::debug!(conversa_id, erro = %erro.para_registro(), "a lista não foi relida depois de cancelar");
+                    }
+                }
+                Err(erro) => eventos.enviar(EventoDoChat::Aviso {
+                    titulo: aylis::tr("Não foi possível cancelar"),
+                    mensagem: mensagens::erro_api(&erro, &servidor),
+                }),
+            }
+        });
+    }
+
+    /// O [`enviar`](Self::enviar) e o [`agendar`](Self::agendar): com `visivel_em`, a agendada.
+    fn mandar(&self, texto: String, visivel_em: Option<OffsetDateTime>) {
         let atual = self.controle.atual();
         let com_texto = !texto.trim().is_empty();
         if !com_texto && atual.anexos.is_empty() {
@@ -1610,6 +1681,7 @@ impl ChatViewModel {
                 citada,
                 anexos,
                 legenda_depois: false,
+                visivel_em,
             });
         }
     }
@@ -2133,8 +2205,23 @@ async fn por_na_fila(
         citada,
         anexos,
         legenda_depois,
+        visivel_em,
     }) = textos.recv().await
     {
+        // A agendada (7.24); nunca é resposta de postagem (o servidor recusa).
+        if let (Some(quando), None) = (visivel_em, postagem_id) {
+            let posta = envio
+                .agendar(conversa_id, citada.as_ref(), &texto, anexos, quando)
+                .await;
+            match posta {
+                Ok(_) | Err(ErroEnvio::Vazia) => {}
+                Err(erro) => {
+                    tracing::warn!(conversa_id, ?erro, "a agendada não entrou na fila de envio");
+                    eventos.enviar(EventoDoChat::NaoEnviada(None));
+                }
+            }
+            continue;
+        }
         let posta = match (postagem_id, citada) {
             (None, Some(citada)) => {
                 envio
@@ -2369,6 +2456,7 @@ async fn juntar(
             pode_anexar: permissoes.algum_anexo(),
             pode_gravar: permissoes.pode(codigo::AUDIO),
             pode_fotografar: permissoes.pode(codigo::IMAGEM),
+            pode_agendar: permissoes.pode(codigo::AGENDAR),
             acoes: acoes::PermissoesDasAcoes {
                 reagir: permissoes.pode(codigo::REAGIR),
                 responder: permissoes.pode(codigo::RESPONDER),
@@ -2425,7 +2513,9 @@ async fn juntar_as_mensagens(
             .as_mut()
             .and_then(|l| l.borrow_and_update().clone())
             .unwrap_or_else(|| saida.atual().lista);
-        let vazia = atual.is_empty();
+        // As agendadas que ainda não saíram ficam fora do chat até a hora (7.24).
+        let (atual, agendadas, proxima) = agendadas::separar(atual, OffsetDateTime::now_utc());
+        let vazia = atual.is_empty() && agendadas.is_empty();
         saida.definir(MensagensDoChat {
             lista: atual,
             eu,
@@ -2438,12 +2528,15 @@ async fn juntar_as_mensagens(
             no_inicio: c.inicio,
             respostas_locais,
             todas_as_respostas,
+            agendadas,
         });
         let mudou = tokio::select! {
             r = carga.changed() => r,
             r = mudanca_de(&mut listas.lista) => r,
             r = mudanca_de(&mut listas.respostas) => r,
             r = listas.todas.changed() => r,
+            // Na hora da próxima agendada, ela entra no chat (W `useAgora(proximaAgendada)`).
+            () = agendadas::ate_a_saida(proxima) => Ok(()),
         };
         if mudou.is_err() {
             return;

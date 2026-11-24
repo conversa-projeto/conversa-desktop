@@ -1,0 +1,157 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmAgendadas",
+    "caption": "Conversa",
+    "border_style": "single",
+    "show_in_taskbar": false,
+    "key_preview": true,
+    "width": 448,
+    "height": 440,
+    "padding": [0, 0, 0, 12],
+    "fill": "superficie",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytCabecalhoAgendadas",
+        "height": 64,
+        "align": "top",
+        "padding": [20, 16, 16, 16],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFecharAgendadas",
+            "text": "",
+            "hint": "Fechar",
+            "modal_result": "cancel",
+            "width": 32,
+            "height": 32,
+            "align": "right",
+            "icon": "material:close",
+            "icon_size": 18,
+            "style": "acao_do_chat"
+          },
+          {
+            "class": "Label",
+            "name": "lblTituloAgendadas",
+            "text": "Mensagens agendadas",
+            "align": "client",
+            "v_align": "center",
+            "font_size": 16,
+            "font_weight": "semibold",
+            "text_color": "texto_titulo",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlDivisorAgendadas",
+        "height": 1,
+        "align": "top",
+        "fill": "divisor",
+        "stroke_width": 0,
+        "radius": 0,
+        "hit_test": false
+      },
+      {
+        "class": "VirtualList",
+        "name": "lstAgendadas",
+        "align": "client",
+        "item_height": 76,
+        "on_bind": "lstAgendadas_bind",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlLinhaAgendada",
+            "width": 448,
+            "height": 76,
+            "fill": "transparent",
+            "stroke_width": 0,
+            "radius": 0,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlDivisorAgendada",
+                "height": 1,
+                "align": "bottom",
+                "fill": "divisor_lista",
+                "stroke_width": 0,
+                "radius": 0,
+                "hit_test": false
+              },
+              {
+                "class": "Layout",
+                "name": "lytAgendada",
+                "align": "client",
+                "padding": [20, 12, 16, 12],
+                "children": [
+                  {
+                    "class": "Icon",
+                    "name": "icoAgendada",
+                    "icon": "material:schedule",
+                    "color": "primaria",
+                    "width": 16,
+                    "height": 16,
+                    "align": "left",
+                    "self_align": "start",
+                    "margins": [0, 2, 12, 0],
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnCancelarAgendada",
+                    "text": "Cancelar",
+                    "hint": "Cancelar envio",
+                    "width": 80,
+                    "height": 28,
+                    "align": "right",
+                    "self_align": "start",
+                    "margins": [12, 0, 0, 0],
+                    "font_size": 12,
+                    "font_weight": "medium",
+                    "style": "cancelar_agendada"
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTextosAgendada",
+                    "align": "client",
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblPrazoAgendada",
+                        "text": "",
+                        "height": 16,
+                        "align": "top",
+                        "font_size": 12,
+                        "font_weight": "semibold",
+                        "text_color": "primaria",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblResumoAgendada",
+                        "text": "",
+                        "align": "client",
+                        "margins": [0, 2, 0, 0],
+                        "v_align": "leading",
+                        "wrap": true,
+                        "trimming": "character",
+                        "font_size": 14,
+                        "text_color": "texto_primario",
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

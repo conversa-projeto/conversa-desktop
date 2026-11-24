@@ -272,6 +272,22 @@ impl FrmChat {
         }
     }
 
+    /// "Agendar mensagem" (7.24, FC-514, ENV-13): a janela com a data e a hora (amanhã às 08:00).
+    pub fn btnAgendar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) -> Result<(), String> {
+        let Some(c) = FrmChat::components_of(ui, self.form.id) else {
+            return Ok(());
+        };
+        crate::telas::chat::agendadas::abrir_o_agendar(ui, &c).map_err(|erro| erro.to_string())
+    }
+
+    /// O relógio com o número (7.24, ENV-14): a janela "Mensagens agendadas", com o "Cancelar".
+    pub fn btnAgendadas_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) -> Result<(), String> {
+        let Some(c) = FrmChat::components_of(ui, self.form.id) else {
+            return Ok(());
+        };
+        crate::telas::chat::agendadas::abrir_as_agendadas(ui, &c).map_err(|erro| erro.to_string())
+    }
+
     /// "Pastas de mensagens" (só na direta; 3.21): abre ou fecha o painel das pastas à direita.
     pub fn btnPastas_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) -> Result<(), String> {
         let Some(tela) = &self.data.tela else {
