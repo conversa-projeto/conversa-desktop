@@ -1310,8 +1310,8 @@
 - [ ] **Teste:** pedir no desktop e confirmar no web muda a bolha do desktop
 
 ### 7.20 Criar postagem (FC-522, ENV-26)
-- [ ] "+" › "Postagem" (só grupo), faixa "Postagem: as respostas ficam embaixo dela" com "Título (opcional)" (≤ 150) e "Não postar"; a próxima mensagem vira a postagem (K FC-522)
-- [ ] **Teste:** postagem criada no desktop aparece no web com respostas
+- [x] "+" › "Postagem" (só grupo), faixa "Postagem: as respostas ficam embaixo dela" com "Título (opcional)" (≤ 150) e "Não postar"; a próxima mensagem vira a postagem (K FC-522) ✔ a68c913 (sem build; faixa no chat.json, título no Controle; registro 2026-11-24-74)
+- [ ] **Teste:** postagem criada no desktop aparece no web com respostas 👤 precisa do web e das contas de teste
 
 ### 7.21 Resumo da conversa por IA (FC-811, CON-14)
 - [ ] "Resumir conversa" só com `recursos.ia` (4.12); períodos "Últimas 24 horas", "7 dias", "30 dias", "Últimas 400 mensagens"; `POST /conversa/resumo` e `GET /conversa/resumo?id=` a cada 2 s (K `core/data` `ia/ResumosRepositorio.kt`; K `feature/chat` `ResumoConversa.kt`; W `components/ResumoConversaModal.vue`)
