@@ -1314,9 +1314,9 @@
 - [ ] **Teste:** postagem criada no desktop aparece no web com respostas
 
 ### 7.21 Resumo da conversa por IA (FC-811, CON-14)
-- [ ] "Resumir conversa" só com `recursos.ia` (4.12); períodos "Últimas 24 horas", "7 dias", "30 dias", "Últimas 400 mensagens"; `POST /conversa/resumo` e `GET /conversa/resumo?id=` a cada 2 s (K `core/data` `ia/ResumosRepositorio.kt`; K `feature/chat` `ResumoConversa.kt`; W `components/ResumoConversaModal.vue`)
-- [ ] Assuntos, pendências e "Ver na conversa" (7.8); último resumo por conversa no banco local (S21), apagado no "Sair da conta" (W2; W `services/resumosSalvos.ts`)
-- [ ] **Teste:** com um servidor de IA, resumir e ir à mensagem (a conferir: depende de servidor de IA)
+- [x] "Resumir conversa" só com `recursos.ia` (4.12); períodos "Últimas 24 horas", "7 dias", "30 dias", "Últimas 400 mensagens"; `POST /conversa/resumo` e `GET /conversa/resumo?id=` a cada 2 s (K `core/data` `ia/ResumosRepositorio.kt`; K `feature/chat` `ResumoConversa.kt`; W `components/ResumoConversaModal.vue`) ✔ 54ab84a (sem build): o `btnResumirConversa` no cabeçalho e a janela `frmResumoConversa` com as pílulas do web; o `ResumosRepositorio` (registro `2026-11-24-81`)
+- [x] Assuntos, pendências e "Ver na conversa" (7.8); último resumo por conversa no banco local (S21), apagado no "Sair da conta" (W2; W `services/resumosSalvos.ts`) ✔ 54ab84a (sem build): os cartões numa lista medida; o "Ver na conversa" fecha e vai pelo salto da 7.8; o último volta ao abrir (a tabela `resumo` da versão 1 já servia: sem V3); `tests/resumos.rs` e `tests/resumo_da_conversa.rs`
+- [ ] **Teste:** com um servidor de IA, resumir e ir à mensagem (a conferir: depende de servidor de IA) ⛔ servidor com a IA configurada; com o servidor falso, `tests/resumo_da_conversa.rs`
 
 ### 7.22 Responder no privado (FC-512, ENV-07)
 - [ ] Só em grupo e em mensagem de outro: abre a direta (2.8) com a citação (K FC-512)

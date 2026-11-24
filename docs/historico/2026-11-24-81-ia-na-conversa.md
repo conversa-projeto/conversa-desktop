@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 7.21 (as duas primeiras linhas) e 7.30; FC-811; CON-14; FC-523; ENV-25; S21 (o resumo só na memória do servidor); W2 (o "Sair da conta" apaga o banco, 2.4)
 - **Branch:** `rajada/2026-11-24-1-w11` (de `3235f83`; rajada 1, agente w11)
-- **Commits:** (preenchido no commit seguinte)
+- **Commits:** `54ab84a` (7.21: o código, os testes e este registro); as marcas da 7.21 no `TODO.md` no seguinte
 
 ## Contexto
 O servidor resume a conversa pela IA em segundo plano (doc 01 §13.5: `POST /conversa/resumo` e a consulta `GET /conversa/resumo?id=` até sair de `processando`; só na memória, 30 min, a S21) e sugere a continuação do que se digita (§13.6, `POST /ia/sugestao`). O web tem a janela `ResumoConversaModal.vue` (o último resumo no IndexedDB, por conta e conversa, `services/resumosSalvos.ts`) e o `useSugestaoIa.ts`; o Kotlin, o `ResumosRepositorio.kt` (no Room) e o `SugestaoIa.kt`. Aqui já existiam o modelo (`conversa-modelo` `resumo.rs`), os DTOs (`conversa-rede` `dto/ia.rs`, com o mapeador) e a tabela `resumo` do banco (a da versão 1 do esquema, a do Room 13, com a chave `usuarioId`, `conversaId`), com o `Banco::resumo` e o `salvar_resumo`; faltavam as rotas, o repositório e a tela.
