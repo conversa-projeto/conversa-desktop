@@ -252,6 +252,17 @@ impl FrmPrincipal {
         }
     }
 
+    /// As teclas de todas as janelas, antes do controle com foco (o `appAtalhos`, um
+    /// `ApplicationEvents`): os atalhos de teclado (8.10, DSK-12) são engolidos e feitos pelo
+    /// `poster` (o IR-46); o resto segue o caminho de sempre.
+    pub fn appAtalhos_key_down(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        if let EventArgs::Key(tecla) = args
+            && telas::principal::atalhos::tratar(ui, tecla)
+        {
+            ui.reply("handled", true);
+        }
+    }
+
     /// Clique num botão da barra (os cinco usam este handler): mostra a seção dele. O botão já
     /// marcado continua marcado (o `mostrar_secao` marca de novo).
     pub fn btnSecao_click(&mut self, ui: &mut Ui, sender: ComponentId, _args: &EventArgs) {

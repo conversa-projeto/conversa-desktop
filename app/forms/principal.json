@@ -502,6 +502,11 @@
         "interval": 30000,
         "enabled": false,
         "on_timer": "tmrNaoPerturbe_timer"
+      },
+      {
+        "class": "ApplicationEvents",
+        "name": "appAtalhos",
+        "on_key_down": "appAtalhos_key_down"
       }
     ]
   }

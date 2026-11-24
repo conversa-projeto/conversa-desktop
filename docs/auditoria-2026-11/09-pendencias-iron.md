@@ -110,6 +110,7 @@
 | IR-83 🆕 | O `Switch` dos temas "Windows 11" não tem o estado `disabled`: a chave travada (`enabled: false`) é desenhada igual à solta, e a pessoa não vê que ela não muda (os outros controles do mesmo tema, e o `Switch` dos outros temas, apagam com a `opacity`) | P3 | `aylis-core` (`themes.rs`, o `windows_11`: o `set_style("Switch", …)` sem o `.disabled`) | — (contorno pronto na 8.16) | a variante `Switch.chave` no `conversa-claro.json` (só o `disabled` com a `opacity` 0.4), nas três chaves da Privacidade e no "Iniciar com o Windows" (registro `2026-11-22-66`) |
 | IR-84 🆕 | O `Markdown` não avisa o mouse sobre um trecho dos `spans` (a menção): há o `on_span_click`, mas não um "entrou/saiu do trecho" com o endereço e o retângulo dele, e o layout montado fica privado | P3 | `aylis-markdown` (`lib.rs`, o `pointer_move` e o `pointer_leave`) | — (contorno na 7.11) | o `on_pointer_move` do texto da bolha monta o layout de novo, com a paleta e as medidas da pintura (`Palette::from_theme`, `apply_parts`, `Layout::build`), e acha a menção no ponto (`telas::chat::mencoes::mencao_no_ponto`; registro `2026-11-22-68`) |
 | IR-85 🆕 | O peso da fonte tem dois nomes: `semibold` nas propriedades do form (`FONT_WEIGHTS`) e `semi_bold` nos estilos do tema (`WEIGHTS` do `aylis-json`); o tema com `semibold` não abre (o app inteiro cai na abertura) | P4 | `aylis-json` (`theme.rs`, o `font`) e `aylis-core` (`component.rs`, `FONT_WEIGHTS`) | — (contorno na 7.11) | os estilos novos do tema usam `semi_bold` (registro `2026-11-22-68`) |
+| IR-117 🆕 | O `on_key_down` do `ApplicationEvents` não diz de que janela veio a tecla: o `ask` leva só o `EventArgs::Key`, sem o form (o `root` do `key_down`), e o `Ui` não responde qual janela está com o foco | P3 | `aylis-core` (`keyflow.rs`, o `Stage::App` do `key_down_from`) | — (contorno pronto na 8.10) | os atalhos da janela principal só valem com ela em foco, pelo `on_activate`/`on_deactivate` que o app já guarda (`telas::janela_ativa`; registro `2026-11-24-86`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -592,6 +593,13 @@ Achado na 7.11 (registro `2026-11-22-68`), no estilo `Markdown.mention` do tema 
 - **Contorno:** os estilos do tema usam `semi_bold`.
 - **Proposta:** o tema aceitar os nomes do `FONT_WEIGHTS` (o `semibold` e o `semi_bold`, sem diferença de maiúsculas), ou um nome só nos dois lugares.
 - **Pronto quando:** o teste do tema lê um estilo com `"font_weight": "semibold"` e dá o `FontWeight::SemiBold`.
+
+### IR-117 · P3 · O `ApplicationEvents` não diz de que janela veio a tecla 🆕 (TODO 8.10, 2026-11-24)
+Achado na 8.10 (registro `2026-11-24-86`), nos atalhos de teclado (DSK-12).
+- Os atalhos ficam no `on_key_down` do `ApplicationEvents` (`appAtalhos`), que recebe a tecla antes do controle com foco: sem isso, o `Memo` do campo de mensagem usa o Alt+↑/↓ para andar no texto. Mas o `Stage::App` do `key_down_from` pergunta só com o `EventArgs::Key`, sem o form que recebeu a tecla, e o `Ui` não tem um "qual janela está com o foco". Um Ctrl+N num visualizador por cima abriria a "Nova conversa" na janela de trás.
+- **Contorno:** o app já guarda as janelas com o foco pelo `on_activate`/`on_deactivate` da principal (`telas::definir_janela_ativa`, 3.10); os atalhos da principal só valem com ela em foco (`telas::janela_ativa`); o mudo (Ctrl+Shift+M) vale de qualquer janela.
+- **Proposta:** o form que recebeu a tecla no `on_key_down` do `ApplicationEvents` (um `EventArgs::KeyIn { form, event }`, ou o `sender` como o form), ou um `Ui::active_form()`.
+- **Pronto quando:** o teste do `aylis-core` aperta uma tecla em dois forms e o handler do `ApplicationEvents` recebe o form certo de cada uma; o app tira o `janela_ativa` dos atalhos.
 
 ---
 
