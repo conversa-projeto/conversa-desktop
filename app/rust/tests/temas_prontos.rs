@@ -1,4 +1,4 @@
-//! Teste da 8.22 (`TODO.md`, FC-821, CFG-10; W `utils/temasPredefinidos.ts` e
+//! Teste da 8.22 e da 9.12 (`TODO.md`, FC-821, CFG-10; W `utils/temasPredefinidos.ts` e
 //! `components/ConfiguracaoCores.vue`): os temas prontos e as cores dos balões, na aba Aparência ›
 //! Tema das Configurações, sem janela de verdade, com o banco em memória, o socket falso e um
 //! servidor falso.
@@ -9,7 +9,11 @@
 //!   a cita), os balões e os fundos do tema, no claro e no escuro; a janela que abre depois já
 //!   nasce com elas; a escolha vai às preferências; o "Padrão" volta à paleta do `cores.md`;
 //! - o tema pronto guardado vale ao abrir, antes de a primeira janela aparecer; sem o núcleo, o
-//!   "Padrão".
+//!   "Padrão";
+//! - as cores editadas à mão (9.12, FC-904, CFG-05; W `useCoresPersonalizadas.ts`): todo token
+//!   editável tem o campo dele; a cor editada vale em todas as janelas, só no tema em que foi
+//!   editada, e vai às preferências; "Restaurar grupo" e "Restaurar todas" voltam às do tema
+//!   pronto; escolher um tema pronto apaga as editadas.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -512,6 +516,139 @@ fn o_tema_pronto_guardado_vale_ao_abrir_e_sem_o_nucleo_e_o_padrao() {
     abrir_o_tema(&mut app.ui, janela);
     let q = cores::aberto(&app.ui).expect("o quadro das cores");
     assert_eq!(q.segTemaPronto.item_index(&app.ui), 1, "o seletor no Teams");
+}
+
+/// O nome do campo de cor do token no quadro (`bolha_propria` → `corBolhaPropria`).
+fn campo_do_token(token: &str) -> String {
+    let mut nome = String::from("cor");
+    for parte in token.split('_') {
+        let mut letras = parte.chars();
+        if let Some(primeira) = letras.next() {
+            nome.extend(primeira.to_uppercase());
+            nome.push_str(letras.as_str());
+        }
+    }
+    nome
+}
+
+/// A cor editada guardada no arquivo, no `modo` (a gravação é numa tarefa à parte).
+fn esperar_a_cor_no_arquivo(pasta: &Path, modo: &str, token: &str, cor: Option<&str>) -> bool {
+    let inicio = Instant::now();
+    while inicio.elapsed() < PRAZO {
+        let guardada = preferencias(pasta)
+            .ler()
+            .cores_personalizadas
+            .get(modo)
+            .and_then(|cores| cores.get(token).cloned());
+        if guardada.as_deref() == cor {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    false
+}
+
+/// A pessoa escolhe a cor no campo (o `ColorPicker` põe a cor no campo e avisa o `on_change`, como
+/// o valor posto pelo código).
+fn editar(ui: &mut Ui, campo: conversa::generated::ColorEdit, cor: &str) {
+    campo.set_color(ui, cor);
+    ui.process_posted();
+    ui.update_layout();
+}
+
+/// A 9.12: uma cor editada vale em todas as janelas, só no tema em que foi editada; "Restaurar
+/// grupo" e "Restaurar todas" voltam às do tema pronto; escolher um tema pronto apaga as editadas.
+#[test]
+fn uma_cor_editada_vale_em_todas_as_janelas_e_restaurar_volta() {
+    use conversa_modelo::cores_personalizadas::GRUPOS_DE_CORES;
+
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir(conversa_da_direta()));
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let janela = abrir_a_janela(ui);
+    let conversa = chat::abrir(ui, &nucleo, DIRETA).expect("o chat abre");
+    let recebida = abrir_a_chamada(ui);
+    let c = abrir_o_tema(ui, janela);
+    let q = cores::aberto(ui).expect("o quadro das cores");
+
+    // Todo token editável do modelo tem o campo dele no quadro, com a cor de agora.
+    for grupo in &GRUPOS_DE_CORES {
+        for tom in grupo.tons {
+            assert!(
+                ui.find_in(q.form.id, &campo_do_token(tom.token)).is_some(),
+                "o campo de {} no quadro",
+                tom.token
+            );
+        }
+    }
+    assert!(!q.btnRestaurarCores.enabled(ui), "nada a restaurar");
+    assert!(!q.btnRestaurarBaloes.visible(ui));
+
+    // O balão enviado rosa, no claro: todas as janelas.
+    let rosa = cor("#ffc0cb");
+    editar(ui, q.corBolhaPropria, "#FFC0CB");
+    assert_eq!(ui.theme().color("bolha_propria"), rosa, "vale na hora");
+    for (qual, form) in [
+        ("a principal", janela),
+        ("o chat", conversa),
+        ("as Configurações", c.form.id),
+        ("a chamada recebida", recebida),
+    ] {
+        conferir_as_cores(ui, form, qual);
+    }
+    assert!(q.btnRestaurarBaloes.visible(ui), "o grupo dos balões editado");
+    assert!(!q.btnRestaurarPrincipal.visible(ui));
+    assert!(q.btnRestaurarCores.enabled(ui));
+    assert!(esperar_a_cor_no_arquivo(
+        pasta.path(),
+        "claro",
+        "bolha_propria",
+        Some("#ffc0cb")
+    ));
+
+    // A cor de agora de novo (o `on_change` que volta da tela) não grava nada.
+    editar(ui, q.corFundo, "#F5F5F5");
+    assert!(!tema::cores_personalizadas(ui).claro.contains_key("fundo"));
+
+    // No escuro, a editada no claro não vale, e o quadro diz o tema que edita.
+    escolher(ui, janela, c.segTema.id, Key::Right);
+    assert!(ui.theme().dark);
+    assert_eq!(ui.theme().color("bolha_propria"), cor("#16406B"), "o escuro da paleta");
+    assert!(!q.btnRestaurarBaloes.visible(ui), "nada editado no escuro");
+    assert!(q.lblEditandoCores.text(ui).contains("escuro"));
+    escolher(ui, janela, c.segTema.id, Key::Left);
+    assert_eq!(ui.theme().color("bolha_propria"), rosa, "a do claro volta com o claro");
+    assert!(q.lblEditandoCores.text(ui).contains("claro"));
+
+    // "Restaurar grupo": a do tema pronto (o "Padrão": a paleta).
+    assert!(ui.click(q.btnRestaurarBaloes.id));
+    ui.process_posted();
+    assert_eq!(ui.theme().color("bolha_propria"), cor("#CFE7FF"));
+    assert!(!q.btnRestaurarBaloes.visible(ui));
+    assert!(esperar_a_cor_no_arquivo(pasta.path(), "claro", "bolha_propria", None));
+
+    // Escolher um tema pronto apaga as editadas (como no web).
+    editar(ui, q.corPrimaria, "#AA00AA");
+    assert_eq!(ui.theme().color("primaria"), cor("#aa00aa"));
+    assert_eq!(ui.theme().color("primary"), cor("#aa00aa"), "o papel do Aylis segue");
+    escolher(ui, janela, q.segTemaPronto.id, Key::Right);
+    escolher(ui, janela, q.segTemaPronto.id, Key::Right);
+    assert_eq!(tema::tema_pronto_escolhido(ui).id, "whatsapp");
+    assert_eq!(ui.theme().color("primaria"), cor("#00a884"), "a do tema pronto");
+    assert!(tema::cores_personalizadas(ui).claro.is_empty());
+    assert!(!q.btnRestaurarCores.enabled(ui));
+
+    // "Restaurar todas": a editada por cima do WhatsApp volta à dele.
+    editar(ui, q.corFundo, "#101010");
+    assert_eq!(ui.theme().color("fundo"), cor("#101010"));
+    assert!(ui.click(q.btnRestaurarCores.id));
+    ui.process_posted();
+    assert_eq!(ui.theme().color("fundo"), cor("#f5f2ea"), "o fundo do WhatsApp");
+    assert!(!q.btnRestaurarCores.enabled(ui));
 }
 
 /// As fotos dos temas prontos: a aba Tema e o chat no WhatsApp claro e no Messenger escuro. Não

@@ -31,6 +31,9 @@ pub struct Preferencias {
     /// chaves do web); `None` = o padrão.
     #[serde(default)]
     pub tema_pronto: Option<String>,
+    /// As cores editadas à mão (TODO 9.12): `"claro"`/`"escuro"` → token do `cores.md` → `#rrggbb`.
+    #[serde(default)]
+    pub cores_personalizadas: BTreeMap<String, BTreeMap<String, String>>,
     /// A qualidade das chamadas em texto; `None` = o padrão.
     pub config_chamada: Option<String>,
     /// "Sugerir a continuação ao digitar" (ENV-25): ligada até a pessoa desligar, como no web.
@@ -82,6 +85,7 @@ impl Default for Preferencias {
             dispositivos: BTreeMap::new(),
             tema: None,
             tema_pronto: None,
+            cores_personalizadas: BTreeMap::new(),
             config_chamada: None,
             sugestoes_ia: true,
             sugestoes_ignoradas: BTreeMap::new(),

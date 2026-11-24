@@ -122,6 +122,729 @@
                 ]
               }
             ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlCoresEditando",
+            "align": "top",
+            "auto_size": true,
+            "style": "secao_configuracoes",
+            "margins": [0, 12, 0, 0],
+            "padding": [16, 16, 16, 16],
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblTituloCores",
+                "text": "Cores",
+                "height": 20,
+                "align": "top",
+                "bold": true,
+                "text_color": "texto_titulo",
+                "hit_test": false
+              },
+              {
+                "class": "Label",
+                "name": "lblEditandoCores",
+                "text": "Editando as cores do tema claro. As alterações valem na hora e ficam salvas neste computador. Para editar o outro tema, troque entre claro e escuro acima.",
+                "align": "top",
+                "margins": [0, 4, 0, 0],
+                "auto_size": true,
+                "wrap": true,
+                "font_size": 12,
+                "text_color": "texto_secundario",
+                "hit_test": false
+              },
+              {
+                "class": "Layout",
+                "name": "lytRestaurarCores",
+                "align": "top",
+                "height": 32,
+                "margins": [0, 12, 0, 0],
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnRestaurarCores",
+                    "text": "Restaurar todas",
+                    "width": 150,
+                    "align": "left",
+                    "enabled": false,
+                    "on_click": "btnRestaurarCores_click"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlGrupoPrincipal",
+            "align": "top",
+            "auto_size": true,
+            "style": "secao_configuracoes",
+            "margins": [0, 12, 0, 0],
+            "padding": [16, 16, 16, 16],
+            "children": [
+              {
+                "class": "Layout",
+                "name": "lytCabecalhoPrincipal",
+                "align": "top",
+                "height": 28,
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnRestaurarPrincipal",
+                    "text": "Restaurar grupo",
+                    "width": 140,
+                    "align": "right",
+                    "visible": false,
+                    "on_click": "btnRestaurarGrupo_click"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTituloPrincipal",
+                    "text": "Principal",
+                    "align": "client",
+                    "bold": true,
+                    "text_color": "texto_titulo",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Label",
+                "name": "lblDescricaoPrincipal",
+                "text": "Suas mensagens, botões, links e destaques",
+                "align": "top",
+                "margins": [0, 2, 0, 0],
+                "auto_size": true,
+                "wrap": true,
+                "font_size": 12,
+                "text_color": "texto_secundario",
+                "hit_test": false
+              },
+              {
+                "class": "Layout",
+                "name": "lytPrimaria",
+                "align": "top",
+                "height": 36,
+                "margins": [0, 8, 0, 0],
+                "children": [
+                  {
+                    "class": "ColorEdit",
+                    "name": "corPrimaria",
+                    "color": "primaria",
+                    "width": 150,
+                    "align": "left",
+                    "on_change": "corPersonalizada_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblUsoPrimaria",
+                    "text": "Botões principais, links, o foco dos campos, a aba escolhida e o nome de quem mandou no grupo",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytItemSelecionado",
+                "align": "top",
+                "height": 36,
+                "margins": [0, 8, 0, 0],
+                "children": [
+                  {
+                    "class": "ColorEdit",
+                    "name": "corItemSelecionado",
+                    "color": "item_selecionado",
+                    "width": 150,
+                    "align": "left",
+                    "on_change": "corPersonalizada_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblUsoItemSelecionado",
+                    "text": "Conversa selecionada na lista e reações que você fez",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytBadgeNaoLidas",
+                "align": "top",
+                "height": 36,
+                "margins": [0, 8, 0, 0],
+                "children": [
+                  {
+                    "class": "ColorEdit",
+                    "name": "corBadgeNaoLidas",
+                    "color": "badge_nao_lidas",
+                    "width": 150,
+                    "align": "left",
+                    "on_change": "corPersonalizada_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblUsoBadgeNaoLidas",
+                    "text": "Contador de mensagens não lidas na lista de conversas",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytStatusLida",
+                "align": "top",
+                "height": 36,
+                "margins": [0, 8, 0, 0],
+                "children": [
+                  {
+                    "class": "ColorEdit",
+                    "name": "corStatusLida",
+                    "color": "status_lida",
+                    "width": 150,
+                    "align": "left",
+                    "on_change": "corPersonalizada_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblUsoStatusLida",
+                    "text": "Confirmação de leitura (✓✓) nas suas mensagens",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlGrupoSuperficies",
+            "align": "top",
+            "auto_size": true,
+            "style": "secao_configuracoes",
+            "margins": [0, 12, 0, 0],
+            "padding": [16, 16, 16, 16],
+            "children": [
+              {
+                "class": "Layout",
+                "name": "lytCabecalhoSuperficies",
+                "align": "top",
+                "height": 28,
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnRestaurarSuperficies",
+                    "text": "Restaurar grupo",
+                    "width": 140,
+                    "align": "right",
+                    "visible": false,
+                    "on_click": "btnRestaurarGrupo_click"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTituloSuperficies",
+                    "text": "Superfícies",
+                    "align": "client",
+                    "bold": true,
+                    "text_color": "texto_titulo",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Label",
+                "name": "lblDescricaoSuperficies",
+                "text": "Fundos, bordas e textos",
+                "align": "top",
+                "margins": [0, 2, 0, 0],
+                "auto_size": true,
+                "wrap": true,
+                "font_size": 12,
+                "text_color": "texto_secundario",
+                "hit_test": false
+              },
+              {
+                "class": "Layout",
+                "name": "lytFundo",
+                "align": "top",
+                "height": 36,
+                "margins": [0, 8, 0, 0],
+                "children": [
+                  {
+                    "class": "ColorEdit",
+                    "name": "corFundo",
+                    "color": "fundo",
+                    "width": 150,
+                    "align": "left",
+                    "on_change": "corPersonalizada_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblUsoFundo",
+                    "text": "Área das mensagens e quadros das configurações",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytSuperficie",
+                "align": "top",
+                "height": 36,
+                "margins": [0, 8, 0, 0],
+                "children": [
+                  {
+                    "class": "ColorEdit",
+                    "name": "corSuperficie",
+                    "color": "superficie",
+                    "width": 150,
+                    "align": "left",
+                    "on_change": "corPersonalizada_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblUsoSuperficie",
+                    "text": "Janelas, menus, cartões e painéis",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytTopo",
+                "align": "top",
+                "height": 36,
+                "margins": [0, 8, 0, 0],
+                "children": [
+                  {
+                    "class": "ColorEdit",
+                    "name": "corTopo",
+                    "color": "topo",
+                    "width": 150,
+                    "align": "left",
+                    "on_change": "corPersonalizada_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblUsoTopo",
+                    "text": "Cabeçalho das telas",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytMenuLateral",
+                "align": "top",
+                "height": 36,
+                "margins": [0, 8, 0, 0],
+                "children": [
+                  {
+                    "class": "ColorEdit",
+                    "name": "corMenuLateral",
+                    "color": "menu_lateral",
+                    "width": 150,
+                    "align": "left",
+                    "on_change": "corPersonalizada_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblUsoMenuLateral",
+                    "text": "Barra de navegação à esquerda e barras dos visualizadores",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytDivisor",
+                "align": "top",
+                "height": 36,
+                "margins": [0, 8, 0, 0],
+                "children": [
+                  {
+                    "class": "ColorEdit",
+                    "name": "corDivisor",
+                    "color": "divisor",
+                    "width": 150,
+                    "align": "left",
+                    "on_change": "corPersonalizada_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblUsoDivisor",
+                    "text": "Bordas de campos e cartões e divisores",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytTextoPrimario",
+                "align": "top",
+                "height": 36,
+                "margins": [0, 8, 0, 0],
+                "children": [
+                  {
+                    "class": "ColorEdit",
+                    "name": "corTextoPrimario",
+                    "color": "texto_primario",
+                    "width": 150,
+                    "align": "left",
+                    "on_change": "corPersonalizada_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblUsoTextoPrimario",
+                    "text": "Texto principal das telas",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytTextoSecundario",
+                "align": "top",
+                "height": 36,
+                "margins": [0, 8, 0, 0],
+                "children": [
+                  {
+                    "class": "ColorEdit",
+                    "name": "corTextoSecundario",
+                    "color": "texto_secundario",
+                    "width": 150,
+                    "align": "left",
+                    "on_change": "corPersonalizada_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblUsoTextoSecundario",
+                    "text": "Textos secundários: horários, legendas e dicas dos campos",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlGrupoBaloes",
+            "align": "top",
+            "auto_size": true,
+            "style": "secao_configuracoes",
+            "margins": [0, 12, 0, 0],
+            "padding": [16, 16, 16, 16],
+            "children": [
+              {
+                "class": "Layout",
+                "name": "lytCabecalhoBaloes",
+                "align": "top",
+                "height": 28,
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnRestaurarBaloes",
+                    "text": "Restaurar grupo",
+                    "width": 140,
+                    "align": "right",
+                    "visible": false,
+                    "on_click": "btnRestaurarGrupo_click"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTituloBaloes",
+                    "text": "Balões",
+                    "align": "client",
+                    "bold": true,
+                    "text_color": "texto_titulo",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Label",
+                "name": "lblDescricaoBaloes",
+                "text": "As mensagens na conversa",
+                "align": "top",
+                "margins": [0, 2, 0, 0],
+                "auto_size": true,
+                "wrap": true,
+                "font_size": 12,
+                "text_color": "texto_secundario",
+                "hit_test": false
+              },
+              {
+                "class": "Layout",
+                "name": "lytBolhaPropria",
+                "align": "top",
+                "height": 36,
+                "margins": [0, 8, 0, 0],
+                "children": [
+                  {
+                    "class": "ColorEdit",
+                    "name": "corBolhaPropria",
+                    "color": "bolha_propria",
+                    "width": 150,
+                    "align": "left",
+                    "on_change": "corPersonalizada_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblUsoBolhaPropria",
+                    "text": "Fundo das suas mensagens",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytTextoBolhaPropria",
+                "align": "top",
+                "height": 36,
+                "margins": [0, 8, 0, 0],
+                "children": [
+                  {
+                    "class": "ColorEdit",
+                    "name": "corTextoBolhaPropria",
+                    "color": "texto_bolha_propria",
+                    "width": 150,
+                    "align": "left",
+                    "on_change": "corPersonalizada_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblUsoTextoBolhaPropria",
+                    "text": "Texto das suas mensagens",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytBolhaOutro",
+                "align": "top",
+                "height": 36,
+                "margins": [0, 8, 0, 0],
+                "children": [
+                  {
+                    "class": "ColorEdit",
+                    "name": "corBolhaOutro",
+                    "color": "bolha_outro",
+                    "width": 150,
+                    "align": "left",
+                    "on_change": "corPersonalizada_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblUsoBolhaOutro",
+                    "text": "Fundo das mensagens recebidas",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytTextoBolhaOutro",
+                "align": "top",
+                "height": 36,
+                "margins": [0, 8, 0, 0],
+                "children": [
+                  {
+                    "class": "ColorEdit",
+                    "name": "corTextoBolhaOutro",
+                    "color": "texto_bolha_outro",
+                    "width": 150,
+                    "align": "left",
+                    "on_change": "corPersonalizada_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblUsoTextoBolhaOutro",
+                    "text": "Texto das mensagens recebidas",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlGrupoAvisos",
+            "align": "top",
+            "auto_size": true,
+            "style": "secao_configuracoes",
+            "margins": [0, 12, 0, 0],
+            "padding": [16, 16, 16, 16],
+            "children": [
+              {
+                "class": "Layout",
+                "name": "lytCabecalhoAvisos",
+                "align": "top",
+                "height": 28,
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnRestaurarAvisos",
+                    "text": "Restaurar grupo",
+                    "width": 140,
+                    "align": "right",
+                    "visible": false,
+                    "on_click": "btnRestaurarGrupo_click"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTituloAvisos",
+                    "text": "Avisos",
+                    "align": "client",
+                    "bold": true,
+                    "text_color": "texto_titulo",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Label",
+                "name": "lblDescricaoAvisos",
+                "text": "Erros, exclusões e estados positivos",
+                "align": "top",
+                "margins": [0, 2, 0, 0],
+                "auto_size": true,
+                "wrap": true,
+                "font_size": 12,
+                "text_color": "texto_secundario",
+                "hit_test": false
+              },
+              {
+                "class": "Layout",
+                "name": "lytErro",
+                "align": "top",
+                "height": 36,
+                "margins": [0, 8, 0, 0],
+                "children": [
+                  {
+                    "class": "ColorEdit",
+                    "name": "corErro",
+                    "color": "erro",
+                    "width": 150,
+                    "align": "left",
+                    "on_change": "corPersonalizada_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblUsoErro",
+                    "text": "Mensagens de erro, excluir e desligar",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytOnline",
+                "align": "top",
+                "height": 36,
+                "margins": [0, 8, 0, 0],
+                "children": [
+                  {
+                    "class": "ColorEdit",
+                    "name": "corOnline",
+                    "color": "online",
+                    "width": 150,
+                    "align": "left",
+                    "on_change": "corPersonalizada_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblUsoOnline",
+                    "text": "Bolinha de contato online e avisos de sucesso",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

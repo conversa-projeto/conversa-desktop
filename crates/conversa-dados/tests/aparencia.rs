@@ -155,3 +155,75 @@ async fn o_tema_pronto_vale_na_hora_e_volta_na_proxima_abertura() {
     let segundo = nucleo(Some(abrir(&caminho)));
     assert_eq!(segundo.aparencia().tema_pronto().id, "whatsapp");
 }
+
+/// As cores editadas à mão (9.12): valem na hora, vão ao arquivo por tema e voltam na próxima
+/// abertura; restaurar tira; escolher um tema pronto as apaga, como no web.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn as_cores_editadas_valem_por_tema_e_o_tema_pronto_as_apaga() {
+    use conversa_modelo::cores_personalizadas::{CoresPersonalizadas, ModoDasCores};
+    use conversa_modelo::temas_prontos::TemaPronto;
+
+    let pasta = tempfile::tempdir().expect("pasta");
+    let caminho = pasta.path().join("preferencias.json");
+    let guardada = |modo: &str, token: &str| {
+        abrir(&caminho)
+            .ler()
+            .cores_personalizadas
+            .get(modo)
+            .and_then(|cores| cores.get(token).cloned())
+    };
+    let primeiro = nucleo(Some(abrir(&caminho)));
+    let aparencia = primeiro.aparencia();
+    assert!(aparencia.cores_personalizadas().claro.is_empty());
+    assert!(aparencia.definir_cor(ModoDasCores::Claro, "primaria", "#00A884"));
+    assert!(aparencia.definir_cor(ModoDasCores::Escuro, "fundo", "#171717"));
+    assert!(
+        !aparencia.definir_cor(ModoDasCores::Claro, "hora_bolha", "#000000"),
+        "não editável"
+    );
+    assert!(
+        !aparencia.definir_cor(ModoDasCores::Claro, "primaria", "#00a884"),
+        "a mesma"
+    );
+    assert_eq!(
+        aparencia
+            .cores_personalizadas()
+            .claro
+            .get("primaria")
+            .map(String::as_str),
+        Some("#00a884"),
+        "vale na hora"
+    );
+    let inicio = Instant::now();
+    while guardada("escuro", "fundo").is_none() || guardada("claro", "primaria").is_none() {
+        assert!(
+            inicio.elapsed() < Duration::from_secs(10),
+            "as cores não chegaram ao arquivo"
+        );
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    drop(primeiro);
+
+    // A próxima abertura: as duas voltam; restaurar o claro tira só a dele.
+    let segundo = nucleo(Some(abrir(&caminho)));
+    let aparencia = segundo.aparencia();
+    assert_eq!(aparencia.cores_personalizadas().claro.len(), 1);
+    assert_eq!(aparencia.cores_personalizadas().escuro.len(), 1);
+    assert!(aparencia.restaurar_cores(ModoDasCores::Claro, None));
+    assert!(!aparencia.restaurar_cores(ModoDasCores::Claro, None), "nada mais");
+    assert!(aparencia.cores_personalizadas().claro.is_empty());
+    assert_eq!(aparencia.cores_personalizadas().escuro.len(), 1, "o escuro fica");
+
+    // O tema pronto começa dele: as editadas somem, também do arquivo.
+    aparencia.definir_tema_pronto(TemaPronto::de(Some("messenger")));
+    assert_eq!(aparencia.cores_personalizadas(), CoresPersonalizadas::default());
+    let inicio = Instant::now();
+    while guardada("escuro", "fundo").is_some() {
+        assert!(
+            inicio.elapsed() < Duration::from_secs(10),
+            "as cores não saíram do arquivo"
+        );
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert_eq!(abrir(&caminho).ler().tema_pronto.as_deref(), Some("messenger"));
+}

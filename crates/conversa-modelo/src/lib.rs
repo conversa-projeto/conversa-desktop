@@ -17,6 +17,7 @@ pub mod chat;
 pub mod conexao;
 pub mod confirmacao;
 pub mod conversa;
+pub mod cores_personalizadas;
 pub mod dispositivo;
 pub mod encaminhar;
 pub mod enquete;
