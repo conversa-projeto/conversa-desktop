@@ -637,13 +637,21 @@ fn a_direta_mostra_a_presenca_quem_digita_e_o_teclado_abre() {
         subtitulo(ui, &c),
         avatar(ui, &c)
     );
-    // Na direta, nem "Participantes e anexos" nem "Dados do grupo" no avatar.
+    // Na direta, nem "Participantes e anexos" nem "Dados do grupo" no avatar: ele abre o perfil da
+    // pessoa (8.8), sem dica, como o web.
     assert!(!c.btnParticipantes.visible(ui));
     assert_eq!(c.pnlAvatar.hint(ui), "");
-    assert_eq!(c.pnlAvatar.cursor(ui), "default");
+    assert_eq!(c.pnlAvatar.cursor(ui), "pointer");
     ui.fire(c.pnlAvatar.id, "on_click", &EventArgs::None);
     deixar_andar(ui);
     assert!(grupo::aberto(ui).is_none(), "o avatar da direta não abre o painel");
+    assert!(
+        conversa::telas::perfil_usuario::ligacao::aberta(ui).is_some_and(|(_, id)| id == DIRETA),
+        "o avatar da direta abre o perfil"
+    );
+    conversa::telas::perfil_usuario::ligacao::fechar(ui);
+    deixar_andar(ui);
+    assert!(conversa::telas::perfil_usuario::ligacao::aberta(ui).is_none());
     // Quem está com a direta aberta foi pedido ao abrir.
     assert_eq!(servidor.presentes_pedidos(DIRETA), 1);
 

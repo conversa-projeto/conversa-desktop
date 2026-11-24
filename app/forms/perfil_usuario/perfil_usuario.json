@@ -1,0 +1,228 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmPerfilUsuario",
+    "caption": "Conversa",
+    "border_style": "single",
+    "show_in_taskbar": false,
+    "key_preview": true,
+    "width": 300,
+    "height": 504,
+    "padding": [20, 12, 20, 20],
+    "fill": "superficie",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytFecharPerfilUsuario",
+        "height": 32,
+        "align": "top",
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFecharPerfilUsuario",
+            "text": "",
+            "hint": "Fechar",
+            "modal_result": "cancel",
+            "width": 32,
+            "height": 32,
+            "align": "right",
+            "icon": "material:close",
+            "icon_size": 18,
+            "style": "acao_do_chat"
+          }
+        ]
+      },
+      {
+        "class": "Layout",
+        "name": "lytAvatarUsuario",
+        "height": 160,
+        "align": "top",
+        "hit_test": false,
+        "children": [
+          {
+            "class": "Layout",
+            "name": "lytFotoUsuario",
+            "width": 160,
+            "height": 160,
+            "align": "center",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Label",
+        "name": "lblNomeUsuario",
+        "text": "",
+        "height": 28,
+        "align": "top",
+        "margins": [0, 12, 0, 0],
+        "h_align": "center",
+        "font_size": 18,
+        "font_weight": "semibold",
+        "trimming": "character",
+        "text_color": "texto_titulo",
+        "hit_test": false
+      },
+      {
+        "class": "Panel",
+        "name": "pnlDadosUsuario",
+        "align": "top",
+        "auto_size": true,
+        "margins": [0, 16, 0, 0],
+        "fill": "superficie",
+        "stroke_width": 1,
+        "border_color": "divisor",
+        "radius": 12,
+        "hit_test": false,
+        "children": [
+          {
+            "class": "Layout",
+            "name": "lytEmailUsuario",
+            "height": 56,
+            "align": "top",
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblRotuloEmailUsuario",
+                "text": "E-mail",
+                "height": 16,
+                "align": "top",
+                "margins": [16, 9, 16, 0],
+                "font_size": 11,
+                "font_weight": "semibold",
+                "text_color": "texto_terciario",
+                "hit_test": false
+              },
+              {
+                "class": "Label",
+                "name": "lblEmailUsuario",
+                "text": "",
+                "height": 20,
+                "align": "top",
+                "margins": [16, 2, 16, 0],
+                "font_size": 14,
+                "trimming": "character",
+                "text_color": "texto_primario",
+                "hit_test": false
+              }
+            ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlDivisorEmailUsuario",
+            "height": 1,
+            "align": "top",
+            "fill": "divisor",
+            "hit_test": false
+          },
+          {
+            "class": "Layout",
+            "name": "lytTelefoneUsuario",
+            "height": 56,
+            "align": "top",
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblRotuloTelefoneUsuario",
+                "text": "Telefone",
+                "height": 16,
+                "align": "top",
+                "margins": [16, 9, 16, 0],
+                "font_size": 11,
+                "font_weight": "semibold",
+                "text_color": "texto_terciario",
+                "hit_test": false
+              },
+              {
+                "class": "Label",
+                "name": "lblTelefoneUsuario",
+                "text": "",
+                "height": 20,
+                "align": "top",
+                "margins": [16, 2, 16, 0],
+                "font_size": 14,
+                "trimming": "character",
+                "text_color": "texto_primario",
+                "hit_test": false
+              }
+            ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlDivisorTelefoneUsuario",
+            "height": 1,
+            "align": "top",
+            "fill": "divisor",
+            "hit_test": false
+          },
+          {
+            "class": "Layout",
+            "name": "lytDesdeUsuario",
+            "height": 56,
+            "align": "top",
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblRotuloDesdeUsuario",
+                "text": "Usuário desde",
+                "height": 16,
+                "align": "top",
+                "margins": [16, 9, 16, 0],
+                "font_size": 11,
+                "font_weight": "semibold",
+                "text_color": "texto_terciario",
+                "hit_test": false
+              },
+              {
+                "class": "Label",
+                "name": "lblDesdeUsuario",
+                "text": "",
+                "height": 20,
+                "align": "top",
+                "margins": [16, 2, 16, 0],
+                "font_size": 14,
+                "trimming": "character",
+                "text_color": "texto_primario",
+                "hit_test": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Layout",
+        "name": "lytBotoesUsuario",
+        "height": 36,
+        "align": "top",
+        "margins": [0, 16, 0, 0],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnVerAnexosUsuario",
+            "text": "Ver anexos",
+            "modal_result": "ok",
+            "width": 124,
+            "align": "right",
+            "margins": [12, 0, 0, 0],
+            "icon": "attach",
+            "style": "accent",
+            "visible": false
+          },
+          {
+            "class": "Button",
+            "name": "btnLigarUsuario",
+            "text": "Ligar",
+            "modal_result": "yes",
+            "align": "client",
+            "icon": "phone"
+          }
+        ]
+      }
+    ]
+  }
+}
