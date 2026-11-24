@@ -66,6 +66,10 @@ pub fn mostrar_secao(ui: &mut Ui, secao: Secao) {
         // O histórico entra na página na primeira vez e lê de novo a cada volta (6.16).
         crate::telas::chamadas::ligacao::mostrar(ui);
     }
+    if secao == Secao::Anexos {
+        // A galeria entra na página na primeira vez e lê de novo a cada volta (8.26).
+        crate::telas::anexos::ligacao::mostrar(ui);
+    }
     if secao == Secao::Configuracoes {
         // As Configurações entram na página na primeira vez, na aba de antes (8.2).
         crate::telas::configuracoes::ligacao::mostrar(ui);
@@ -228,6 +232,7 @@ fn fechar_a_lista(ui: &mut Ui, c: &FrmPrincipalComponents) {
     crate::telas::pastas::ligacao::fechar(ui);
     crate::telas::chat::ligacao::fechar(ui);
     crate::telas::chamadas::ligacao::fechar(ui);
+    crate::telas::anexos::ligacao::fechar(ui);
     crate::telas::configuracoes::ligacao::fechar(ui);
     let listas: Vec<ComponentId> = ui
         .children(c.pnlLista.id)

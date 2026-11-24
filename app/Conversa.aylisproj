@@ -136,6 +136,11 @@
       "auto_create": false
     },
     {
+      "name": "frmAnexos",
+      "file": "forms/anexos/anexos.json",
+      "auto_create": false
+    },
+    {
       "name": "frmConfiguracoes",
       "file": "forms/configuracoes/configuracoes.json",
       "auto_create": false

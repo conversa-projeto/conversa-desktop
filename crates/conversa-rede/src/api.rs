@@ -690,6 +690,24 @@ impl ConversaApi {
         self.json(Rota::Autenticada, Ok(requisicao)).await
     }
 
+    /// `GET /anexos` (§8.5; linha 37 do §4; TODO 8.15 e 8.26): a galeria, do mais novo ao mais
+    /// antigo. Vão sempre os seis parâmetros, como o web: a `conversa` (`0` = todas as da pessoa),
+    /// o `autor` `0`, a `direcao` (vazia = todas), os `tipos` em CSV, o `antes` (`0` na primeira
+    /// página) e o `limite` (60, a página do web). Conversa alheia, 403.
+    pub async fn anexos(
+        &self,
+        consulta: &conversa_modelo::anexos_da_conversa::ConsultaDeAnexos,
+    ) -> Result<Vec<crate::dto::AnexoItemDto>, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "anexos")
+            .consulta("conversa", consulta.conversa.max(0))
+            .consulta("autor", 0)
+            .consulta("direcao", consulta.direcao.chave())
+            .consulta("tipos", consulta.filtro.parametro())
+            .consulta("antes", consulta.antes.max(0))
+            .consulta("limite", conversa_modelo::anexos_da_conversa::LIMITE_ANEXOS);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
     // --- Por baixo ---
 
     /// O `POST` com `{ "id": conversa_id }` dos avisos de digitando e gravando (a resposta, `{}`,

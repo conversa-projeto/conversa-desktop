@@ -359,18 +359,7 @@
             "class": "TabItem",
             "name": "tabAnexos",
             "caption": "Anexos",
-            "padding": 0,
-            "children": [
-              {
-                "class": "EmptyState",
-                "name": "estAnexos",
-                "icon": "settings",
-                "title": "Em desenvolvimento",
-                "text": "",
-                "action": "",
-                "align": "client"
-              }
-            ]
+            "padding": 0
           }
         ]
       },
