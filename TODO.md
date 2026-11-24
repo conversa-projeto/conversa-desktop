@@ -1286,18 +1286,18 @@
 - [ ] **Teste:** testes portados; um bloco de código do web aparece com o realce
 
 ### 7.15 Bolha de votação (FC-516, MSG-20)
-- [ ] `EnquetesRepositorio` (K `core/data` `enquetes/EnquetesRepositorio.kt`; K `core/model` `Enquetes.kt`; W `stores/enquetes.ts`): `GET /enquete?id=` com cache e leituras simultâneas juntadas; WS 62 relê só se carregada
+- [x] `EnquetesRepositorio` (K `core/data` `enquetes/EnquetesRepositorio.kt`; K `core/model` `Enquetes.kt`; W `stores/enquetes.ts`): `GET /enquete?id=` com cache e leituras simultâneas juntadas; WS 62 relê só se carregada ✔ 328f160 (sem build; registro `2026-11-24-72`): no `SyncManager` (`sync.enquetes()`), com votar, encerrar, a data final e criar; as regras do `Enquetes.kt` e do `prazoEnquete.ts` no `conversa-modelo` `enquete.rs`; as 5 rotas no `api.rs`; o fim da sessão esquece
 - [ ] Bolha no lugar do marcador da 3.14 (W `components/BolhaEnquete.vue`, `utils/prazoEnquete.ts`): única/múltipla; contagem, barra e votantes; votar com a lista completa (`POST /enquete/votar`)
 - [ ] Data final, "Encerrar votação", "🔒 Votação encerrada", 🏆; votação oculta revelada como resumo
-- [ ] **Teste:** testes portados de `EnquetesTest.kt`; votar no desktop atualiza o web
+- [ ] **Teste:** testes portados de `EnquetesTest.kt`; votar no desktop atualiza o web — os portados ✔ 328f160 (sem build: 11 de unidade no `enquete.rs` e 5 em `crates/conversa-dados/tests/enquetes.rs`, com o servidor falso); falta a bolha (linhas acima) e ⚠️ 👤 votar no desktop e conferir no web
 
 ### 7.16 Criar votação (FC-517, ENV-22)
-- [ ] "+" › "Votação" (só grupo): pergunta (≤ 300), 2–12 opções (≤ 200), "Permitir várias escolhas", data final opcional; `PUT /enquete`; erro do servidor à mostra (K `feature/chat` `NovaVotacao.kt`; W `components/EnqueteModal.vue`)
+- [ ] "+" › "Votação" (só grupo): pergunta (≤ 300), 2–12 opções (≤ 200), "Permitir várias escolhas", data final opcional; `PUT /enquete`; erro do servidor à mostra (K `feature/chat` `NovaVotacao.kt`; W `components/EnqueteModal.vue`) — a parte de dados ✔ 328f160 (`EnquetesRepositorio::criar`, `pode_criar_enquete`, `validar_prazo_enquete`, `sugestao_prazo_enquete`); falta a janela `frmNovaVotacao` e o item do "+" (plano no registro `2026-11-24-72`)
 - [ ] **Teste:** votação criada no desktop aparece no web
 
 ### 7.17 Esconder "Encaminhar" em votação (FC-518)
-- [ ] Tirar o item do menu (7.2) nas votações: o servidor recusa tipo 8 em `PUT /mensagem` (400)
-- [ ] **Teste:** o item não aparece no menu de uma votação
+- [x] Tirar o item do menu (7.2) nas votações: o servidor recusa tipo 8 em `PUT /mensagem` (400) ✔ a875c2d (já na 7.9: `acoes::encaminha` tira o "Encaminhar" da mensagem com o conteúdo tipo 8; conferido na rajada 1, registro `2026-11-24-72`)
+- [x] **Teste:** o item não aparece no menu de uma votação ✔ a875c2d (o teste de unidade `a_votacao_nao_se_encaminha_e_sem_a_permissao_o_encaminhar_sai`, em `app/rust/src/telas/chat/acoes.rs`)
 
 ### 7.18 Rascunho por conversa (FC-519, ENV-23)
 - [x] `RascunhosRepositorio` em `conversa-dados` + tabela no `conversa-banco` (K `core/data` `rascunhos/RascunhosRepositorio.kt` + teste; W `services/rascunhos.ts`): texto com menções, anexos e resposta pendente por conversa ✔ 53947a0 (registro `2026-11-22-69`): a versão 2 do esquema, com a conta na chave do `rascunho` (a chave do web, `usuarioId:conversaId`); `ler`, `guardar` (o vazio apaga; a gravação que ficou para trás não passa por cima; a geração do banco antes da sessão) e `apagar`; os arquivos pelo caminho, lidos de novo ao voltar; `tests/rascunhos.rs` com os casos do `RascunhosRepositorioTest.kt` que valem aqui (o "Rascunho:" da lista é só do Kotlin)
