@@ -174,6 +174,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     marcas::acompanhar(&mut ponte, nucleo, c, conversa_id);
     // O "Transcrever" de cada áudio segue o repositório e os recursos do servidor (4.13).
     transcricao::acompanhar(&mut ponte, nucleo, c);
+    // O "Resumir conversa" segue a IA do servidor (7.21).
+    super::resumo::ligar_o_botao(&mut ponte, nucleo, c);
     if let Some(progresso) = vm.progresso_dos_envios() {
         ponte.estado(progresso, move |ui, progresso| mostrar_o_progresso(ui, c, progresso));
     }

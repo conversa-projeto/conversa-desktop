@@ -280,6 +280,22 @@ impl FrmChat {
         ligacao::alternar_as_pastas(ui, &tela.vm).map_err(|erro| erro.to_string())
     }
 
+    /// "Resumir conversa" (só com a IA do servidor; 7.21): abre a janela do resumo, com o último
+    /// desta conversa.
+    pub fn btnResumirConversa_click(
+        &mut self,
+        ui: &mut Ui,
+        _sender: ComponentId,
+        _args: &EventArgs,
+    ) -> Result<(), String> {
+        let (Some(nucleo), Some((_, conversa_id))) = (crate::telas::nucleo(ui), ligacao::aberto(ui)) else {
+            return Ok(());
+        };
+        crate::telas::chat::resumo::abrir(ui, &nucleo, conversa_id)
+            .map(drop)
+            .map_err(|erro| erro.to_string())
+    }
+
     /// Os arquivos escolhidos no diálogo (4.3, FC-401): entram na faixa acima do campo, na ordem.
     /// O Aylis junta os caminhos com `;` (IR-50): o ViewModel os separa, fora da tela.
     pub fn dlgAnexos_select(&mut self, _ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {

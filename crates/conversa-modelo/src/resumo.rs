@@ -1,5 +1,12 @@
 //! O resumo da conversa pela IA (CON-14; ≈ K `core/model` `Resumo.kt`; doc 01 §13.5).
 
+use std::time::Duration;
+
+use time::OffsetDateTime;
+
+/// A pausa entre as consultas do resumo em andamento (W `INTERVALO_CONSULTA_MS`, TODO 7.21).
+pub const INTERVALO_CONSULTA_RESUMO: Duration = Duration::from_secs(2);
+
 /// Os períodos, na ordem das pílulas do web. Código desconhecido = 24 h.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PeriodoResumo {
@@ -11,6 +18,9 @@ pub enum PeriodoResumo {
 }
 
 impl PeriodoResumo {
+    /// Todos, na ordem das pílulas do web (W `PERIODOS`).
+    pub const TODOS: [PeriodoResumo; 4] = [Self::Horas24, Self::Dias7, Self::Dias30, Self::Recentes];
+
     pub fn de(codigo: &str) -> Self {
         match codigo {
             "7d" => Self::Dias7,
@@ -78,9 +88,33 @@ pub struct ResumoConversa {
     pub erro: String,
 }
 
+impl ResumoConversa {
+    /// A IA ainda resume: a janela consulta de novo e as pílulas e o "Resumir" ficam desligados (W
+    /// `processando`).
+    pub fn processando(&self) -> bool {
+        self.status == StatusResumo::Processando
+    }
+}
+
+/// O último resumo da conversa guardado no banco local, com quando foi pedido (W `ResumoSalvo` do
+/// `services/resumosSalvos.ts`; K `ResumoSalvo`): fechar a janela, ir à mensagem e voltar, ou
+/// fechar o app, não o perde, e o que estava em andamento volta a ser acompanhado.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResumoSalvo {
+    pub resumo: ResumoConversa,
+    /// Quando foi pedido (a linha "Resumo de dd/MM às HH:MM").
+    pub gerado_em: OffsetDateTime,
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn as_pilulas_vao_na_ordem_do_web() {
+        let codigos: Vec<&str> = PeriodoResumo::TODOS.iter().map(|p| p.codigo()).collect();
+        assert_eq!(codigos, ["24h", "7d", "30d", "recentes"]);
+    }
 
     #[test]
     fn os_codigos_de_ida_e_volta() {

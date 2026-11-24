@@ -37,6 +37,7 @@ use crate::permissoes::PermissoesRepositorio;
 use crate::rascunhos::RascunhosRepositorio;
 use crate::recarga::{ConfigDaRecarga, RecargaDaLista};
 use crate::recursos::{ConfigDosRecursos, RecursosRepositorio};
+use crate::resumos::ResumosRepositorio;
 use crate::servidor::{ServidorRepositorio, TrocaDeServidor};
 use crate::sessao::{MotivoDoFim, SessaoRepositorio};
 use crate::sincronizacao::{ConfigSincronizacao, SyncManager};
@@ -205,6 +206,8 @@ struct Interno {
     mensagens: Option<MensagensRepositorio>,
     /// O rascunho do campo de cada conversa (7.18), quando há banco.
     rascunhos: Option<RascunhosRepositorio>,
+    /// O último resumo de cada conversa pela IA (7.21), quando há banco.
+    resumos: Option<ResumosRepositorio>,
     /// O envio das mensagens (3.9), quando há banco: a fila fica nele.
     envio: Option<EnvioMensagens>,
     /// O envio dos anexos (4.2): o da fila e o da imagem do grupo.
@@ -333,6 +336,11 @@ impl Nucleo {
             .banco
             .clone()
             .map(|banco| RascunhosRepositorio::new(rt.clone(), banco, sessao.clone(), Arc::clone(&relogio)));
+        // O resumo da conversa pela IA (7.21): o último de cada conversa no banco, por conta.
+        let resumos = config
+            .banco
+            .clone()
+            .map(|banco| ResumosRepositorio::new(api.clone(), banco, sessao.clone(), Arc::clone(&relogio)));
         let downloads = DownloadsRepositorio::new(api.clone(), config.cache_de_anexos.clone(), Arc::clone(&relogio));
         // O envio entrega aos downloads a URL de leitura do que já estava pronto no servidor e mede
         // a duração e a onda dos áudios que saem (4.19).
@@ -470,6 +478,7 @@ impl Nucleo {
                 conversas,
                 mensagens,
                 rascunhos,
+                resumos,
                 envio,
                 anexos,
                 usuario,
@@ -551,6 +560,12 @@ impl Nucleo {
     /// arquivos da faixa e a mensagem que o campo responde, por conta e conversa.
     pub fn rascunhos(&self) -> Option<&RascunhosRepositorio> {
         self.interno.rascunhos.as_ref()
+    }
+
+    /// O resumo da conversa pela IA (7.21), quando há banco: o pedido, as consultas e o último de
+    /// cada conversa, por conta.
+    pub fn resumos(&self) -> Option<&ResumosRepositorio> {
+        self.interno.resumos.as_ref()
     }
 
     /// O envio das mensagens (3.9), quando há banco: a otimista e a fila ficam nele, e a tarefa da

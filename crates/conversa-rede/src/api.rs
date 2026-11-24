@@ -623,6 +623,26 @@ impl ConversaApi {
         self.json(Rota::Autenticada, Ok(requisicao)).await
     }
 
+    /// `POST /conversa/resumo` (§13.5; TODO 7.21): a IA resume a conversa no `periodo` (`24h`,
+    /// `7d`, `30d` ou `recentes`) em segundo plano, no servidor (na memória, 30 min): a resposta
+    /// vem `processando` (consultar pelo `id`) ou já `concluido` (o período vazio). O pedido igual
+    /// em andamento volta o mesmo `id`. A IA desligada, 400; quem não é membro, 403.
+    pub async fn pedir_resumo(
+        &self,
+        corpo: &crate::dto::PedirResumoRequisicao,
+    ) -> Result<crate::dto::ResumoDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::POST, "conversa/resumo").json(corpo);
+        self.json(Rota::Autenticada, requisicao).await
+    }
+
+    /// `GET /conversa/resumo?id=` (§13.5): o resumo pedido, pelo `id` (uuid). Só quem pediu;
+    /// vencido, inexistente ou perdido num reinício do servidor, 404 "Resumo não encontrado (pode
+    /// ter expirado). Peça de novo."
+    pub async fn resumo(&self, id: &str) -> Result<crate::dto::ResumoDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "conversa/resumo").consulta("id", id);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
     // --- Perfil e privacidade ---
 
     /// `PATCH /usuario` (§2, linha 46 do §4): só as chaves que vierem no corpo, e o `id` é o do

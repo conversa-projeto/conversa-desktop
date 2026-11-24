@@ -80,6 +80,8 @@ pub mod miniaturas;
 // O rascunho de cada conversa (7.18): volta ao abrir, grava a cada mudança, sai no envio.
 pub mod rascunho;
 pub mod reacoes;
+// O resumo da conversa pela IA (7.21): a janela, as consultas e o botão do cabeçalho.
+pub mod resumo;
 // Ir para a mensagem (7.8): o clique na citação, o "Ver na conversa" e o `?mensagem=`.
 pub mod salto;
 pub mod soltar;
