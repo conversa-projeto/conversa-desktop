@@ -1340,8 +1340,8 @@
 - [ ] **Teste:** pedir no desktop gera a atividade no web
 
 ### 7.27 Selecionar mensagens e pôr na pasta (FC-527, ENV-29)
-- [ ] "Selecionar" no menu (e clique direito na seleção, `d244fc8`); barra "N selecionadas" com "Pôr na pasta" e "×"; só ids > 0; `PUT /pasta/mensagens` (até 500) (W `composables/useSelecaoMensagens.ts`)
-- [ ] **Teste:** três mensagens selecionadas aparecem na pasta no web
+- [x] "Selecionar" no menu (e clique direito na seleção, `d244fc8`); barra "N selecionadas" com "Pôr na pasta" e "×"; só ids > 0; `PUT /pasta/mensagens` (até 500) (W `composables/useSelecaoMensagens.ts`) ✔ bfecd33 (sem build) (o "Selecionar" do menu e o Ctrl + clique, só na direta; a barra é o frame `frmSelecaoNoChat` no alto das mensagens; o "Pôr na pasta" lista as pastas e usa o `PastasRepositorio::por`; o clique direito fora da bolha na selecionada abre o menu dela; o "×", o Esc e a pasta aberta limpam; o arraste do web fica para depois)
+- [ ] **Teste:** três mensagens selecionadas aparecem na pasta no web 👤 com o servidor de verdade e o web (o `tests/selecionar_mensagens.rs` confere o `PUT` com as três no servidor falso, bfecd33)
 
 ### 7.28 Seletor de emojis como o do web (FC-418, ENV-03, ENV-17)
 - [ ] Sem tons de pele, bandeiras nem FE0F sobrando (a reação não pode se dividir da do web); "Pesquisar emoji", categorias e "Recentes" (até 32) (W `composables/useEmojis.ts`; K `core/ui` `SeletorEmojis.kt`; K `core/model` `Emojis.kt`)

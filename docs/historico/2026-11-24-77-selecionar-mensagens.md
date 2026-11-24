@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 7.27; FC-527; ENV-29 (com o W `d244fc8`, o clique direito na seleção)
 - **Branch:** `rajada/2026-11-24-1-w07` (rajada 1, agente w07)
-- **Commits:** (preenchido no commit seguinte)
+- **Commits:** `bfecd33` (código, testes e registro); o seguinte, com as marcas no `TODO.md`
 
 ## Contexto
 Na conversa direta, a pessoa seleciona mensagens e as põe numa pasta de uma vez (as pastas são da 3.21, e as marcas nas bolhas e a pasta aberta, da 3.22). O web seleciona arrastando ao lado das bolhas e com o Ctrl + clique (`composables/useSelecaoMensagens.ts`); a barra "N selecionadas" fica no alto das mensagens, com "Pôr na pasta" e o "×" (`MessageList.vue`), e a escolhida recebe as selecionadas pelo `PUT /pasta/mensagens` (`porMensagens` do `stores/pastas.ts`). O `d244fc8` do web acrescentou o clique direito na linha selecionada (`repassarCliqueDireito`). O Kotlin seleciona pelo "Selecionar" do menu da mensagem (`PastasViewModel.selecionar`, `BarraDeSelecao`).
