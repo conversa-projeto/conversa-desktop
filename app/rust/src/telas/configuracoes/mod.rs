@@ -10,10 +10,11 @@
 //!
 //! O Perfil (8.7, com o espaço usado da 8.25) é o [`perfil`], embutido na aba; o Tema (8.13) é o
 //! [`tema`], com o seletor no form; a Privacidade (8.16) é o [`privacidade`], com as chaves no
-//! quadro "Status" da 2.22.
+//! quadro "Status" da 2.22. A aba Pessoas › Usuários (8.18 e 8.19) recebe o `frmUsuarios` do
+//! `telas::administracao`: a lista das pessoas, o "Novo usuário" e a telefonia de cada pessoa.
 //! As abas do doc 07 §4 que ainda não têm a linha delas feita (Qualidade 8.14, Dispositivos 8.20,
-//! Ramal SIP 9.x, Sobre 8.10, Sistema 8.11, Usuários 8.11/8.12) ficam com o lugar e o texto do
-//! web e o "Em desenvolvimento".
+//! Ramal SIP 9.x, Sobre 8.10, Sistema 8.11) ficam com o lugar e o texto do web e o "Em
+//! desenvolvimento".
 
 pub mod ligacao;
 pub mod perfil;
@@ -213,6 +214,7 @@ impl Aba {
                 | Aba::Inicializacao
                 | Aba::Servidor
                 | Aba::Registro
+                | Aba::Usuarios
         )
     }
 }

@@ -17,7 +17,9 @@
 //! - a aba Tema (8.13) tem o seletor no form, e o [`super::tema`] guarda e aplica a escolha em
 //!   todas as janelas;
 //! - a aba Privacidade (8.16) tem as chaves no form, e o [`super::privacidade`] lê o servidor a
-//!   cada vez que ela aparece e cai quando ela sai (também com a seção).
+//!   cada vez que ela aparece e cai quando ela sai (também com a seção);
+//! - a aba Pessoas › Usuários recebe o `frmUsuarios` (8.18 e 8.19, o `telas::administracao`) a
+//!   cada vez que aparece, e ele sai quando ela sai (também com a seção).
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -103,6 +105,7 @@ pub fn fechar(ui: &mut Ui) {
 pub fn sair_da_secao(ui: &mut Ui) {
     if let Some(c) = aberto(ui) {
         super::perfil::ligacao::tirar_de(ui, c.pnlPerfilEmbutido.id);
+        crate::telas::administracao::ligacao::tirar_de(ui, c.pnlUsuariosEmbutido.id);
         ui.with_form::<FrmConfiguracoes>(c.form.id, |frm, _| frm.fechar_a_privacidade());
     }
 }
@@ -262,6 +265,14 @@ fn pintar_a_aba(ui: &mut Ui, c: FrmConfiguracoesComponents, aba: Aba, permissoes
     c.lytAbaInicializacao.set_visible(ui, aba == Aba::Inicializacao);
     c.lytAbaServidor.set_visible(ui, aba == Aba::Servidor);
     c.lytAbaRegistro.set_visible(ui, aba == Aba::Registro);
+    c.lytAbaUsuarios.set_visible(ui, aba == Aba::Usuarios);
+    // As Pessoas (8.18 e 8.19) entram a cada vez que a aba aparece e saem com ela: a senha digitada
+    // no "Novo usuário" ou no ramal não fica num campo escondido.
+    if aba == Aba::Usuarios {
+        crate::telas::administracao::ligacao::mostrar_em(ui, c.pnlUsuariosEmbutido.id);
+    } else {
+        crate::telas::administracao::ligacao::tirar_de(ui, c.pnlUsuariosEmbutido.id);
+    }
     c.lytAbaPerfil.set_visible(ui, aba == Aba::Perfil);
     c.lytAbaTema.set_visible(ui, aba == Aba::Tema);
     // O Perfil entra a cada vez que a aba aparece e sai com ela (8.7): a senha digitada não fica.

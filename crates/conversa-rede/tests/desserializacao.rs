@@ -91,9 +91,12 @@ fn dto_de_cada_fixture() -> Vec<LeituraDaFixture> {
         "recursos.json" => RecursosDto,
         "resumo.json" => ResumoDto,
         "sip-pabx.json" => SipDto,
+        "sip-usuario-vazio.json" => SipUsuarioDto,
+        "sip-usuario.json" => SipUsuarioDto,
         "sip-vazio.json" => SipDto,
         "sip.json" => SipDto,
         "transcricao.json" => TranscricaoDto,
+        "usuario-novo.json" => NovoUsuarioDto,
         "usuario-permissoes.json" => Vec<String>,
         "usuario.json" => UsuarioDto,
     }
@@ -472,6 +475,47 @@ fn sip_vazio_do_dono_e_com_o_turn_do_pabx() {
     assert_eq!(pabx.turn_user.as_deref(), Some("webrtc"));
     assert!(pabx.turn_password.is_some());
     assert_eq!(pabx.auth_user, None);
+}
+
+#[test]
+fn sip_do_usuario_na_visao_do_administrador_sem_as_senhas() {
+    // TODO 8.19: `{}` sem ramal; com ramal, só `tem_senha`/`tem_senha_turn` (S40).
+    let vazio: SipUsuarioDto = ler("sip-usuario-vazio.json");
+    assert_eq!(vazio, SipUsuarioDto::default());
+    assert!(!vazio.tem_ramal());
+    let ramal: SipUsuarioDto = ler("sip-usuario.json");
+    assert!(ramal.tem_ramal());
+    assert_eq!(
+        (ramal.usuario_id, ramal.sip_user.as_deref(), ramal.domain.as_deref()),
+        (Some(8), Some("1001"), Some("pbx.test"))
+    );
+    assert_eq!(ramal.ws_server.as_deref(), Some("wss://pbx.test:8089/ws"));
+    assert_eq!(
+        (ramal.turn_server.as_deref(), ramal.turn_user.as_deref()),
+        (Some("turns:pbx.test:443"), Some("webrtc"))
+    );
+    assert!(ramal.ativo && ramal.tem_senha && ramal.tem_senha_turn);
+    assert_eq!((ramal.auth_user, ramal.display_name), (None, None));
+    // Uma senha que viesse por engano não é lida (o DTO não tem o campo).
+    let com_senha: SipUsuarioDto = de_texto(r#"{"id":3,"sip_password":"vazou","tem_senha":true}"#);
+    assert!(!format!("{com_senha:?}").contains("vazou"));
+}
+
+#[test]
+fn usuario_novo_criado_pelo_administrador() {
+    // TODO 8.18: `{id, nome, login, bot}`; o bot pode vir sem login.
+    let pessoa: NovoUsuarioDto = ler("usuario-novo.json");
+    assert_eq!(
+        pessoa,
+        NovoUsuarioDto {
+            id: 41,
+            nome: "Carla Dias".into(),
+            login: Some("carla".into()),
+            bot: false,
+        }
+    );
+    let bot: NovoUsuarioDto = de_texto(r#"{"id":42,"nome":"Assistente","login":null,"bot":true}"#);
+    assert_eq!((bot.login, bot.bot), (None, true));
 }
 
 #[test]

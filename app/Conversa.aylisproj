@@ -151,6 +151,11 @@
       "auto_create": false
     },
     {
+      "name": "frmUsuarios",
+      "file": "forms/administracao/usuarios.json",
+      "auto_create": false
+    },
+    {
       "name": "frmEncaminhar",
       "file": "forms/chat/encaminhar.json",
       "auto_create": false

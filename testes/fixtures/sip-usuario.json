@@ -1,0 +1,16 @@
+{
+  "id": 3,
+  "usuario_id": 8,
+  "sip_user": "1001",
+  "auth_user": null,
+  "display_name": null,
+  "domain": "pbx.test",
+  "ws_server": "wss://pbx.test:8089/ws",
+  "turn_server": "turns:pbx.test:443",
+  "turn_user": "webrtc",
+  "ativo": true,
+  "tem_senha": true,
+  "tem_senha_turn": true,
+  "criado_em": "2026-10-18T18:32:56.123Z",
+  "criado_por": 7
+}

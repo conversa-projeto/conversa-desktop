@@ -676,6 +676,51 @@ impl ConversaApi {
             .await
     }
 
+    // --- Administração de pessoas (doc 01 §2.6, §13.1 e §14.1; TODO 8.18 e 8.19) ---
+
+    /// `GET /permissoes` (§13.1; permissão `permissoes`, 403 sem ela): as permissões do sistema e
+    /// as pessoas, com as de cada uma, o "Usuário desde", a marca de bot e o espaço usado.
+    pub async fn permissoes(&self) -> Result<crate::dto::PermissoesDto, ErroApi> {
+        self.json(Rota::Autenticada, Ok(Requisicao::api(Method::GET, "permissoes")))
+            .await
+    }
+
+    /// `PUT /usuario/novo` (§2.6; permissão `permissoes`): cria a pessoa ou o bot, mesmo com o
+    /// cadastro fechado. As recusas vêm com o texto do servidor ("Preencha nome, login, e-mail e
+    /// senha.", "Login já cadastrado!", a IA desligada no bot). O corpo nunca vai ao registro.
+    pub async fn cadastrar_usuario_novo(
+        &self,
+        corpo: &crate::dto::NovoUsuarioRequisicao,
+    ) -> Result<crate::dto::NovoUsuarioDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::PUT, "usuario/novo").json(corpo);
+        self.json(Rota::Autenticada, requisicao).await
+    }
+
+    /// `GET /sip/usuario?usuario_id=` (§14.1; permissão `sip`): o ramal da pessoa, sem as senhas;
+    /// `{}` sem ramal (e também para a conta que não existe).
+    pub async fn sip_do_usuario(&self, usuario_id: i64) -> Result<crate::dto::SipUsuarioDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "sip/usuario").consulta("usuario_id", usuario_id);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
+    /// `PUT /sip/usuario` (§14.1; permissão `sip`): cria ou altera o ramal e devolve o salvo, sem as
+    /// senhas. As conferências do servidor (400) vêm com o texto dele; a conta que não existe, 404
+    /// "Usuário não encontrado.". Sem WebSocket. O corpo (com as senhas) nunca vai ao registro.
+    pub async fn salvar_sip_do_usuario(
+        &self,
+        corpo: &crate::dto::SalvarSipUsuarioRequisicao,
+    ) -> Result<crate::dto::SipUsuarioDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::PUT, "sip/usuario").json(corpo);
+        self.json(Rota::Autenticada, requisicao).await
+    }
+
+    /// `DELETE /sip/usuario?usuario_id=` (§14.1; permissão `sip`): apaga o ramal; `{}` sempre.
+    pub async fn excluir_sip_do_usuario(&self, usuario_id: i64) -> Result<(), ErroApi> {
+        let requisicao = Requisicao::api(Method::DELETE, "sip/usuario").consulta("usuario_id", usuario_id);
+        let _: IgnoredAny = self.json(Rota::Autenticada, Ok(requisicao)).await?;
+        Ok(())
+    }
+
     // --- Anexos: baixar (doc 01 §8) ---
 
     /// `GET /anexo?identificador=` (§8.3): a URL assinada do download, um GET que vale 600 s
