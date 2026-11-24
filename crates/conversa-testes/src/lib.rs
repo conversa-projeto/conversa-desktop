@@ -55,6 +55,8 @@ pub use servidor_http::{RequisicaoRecebida, RespostaFalsa, ResumoFnv, ServidorHt
 pub use servidor_lento::{DEMORA_DO_SERVIDOR_LENTO, ServidorLento};
 pub use sistema_falso::SistemaFalso;
 pub use socket_falso::{ConexaoFalsa, PRAZO_DO_SOCKET_FALSO, SocketFalso};
+mod tema_falso;
+pub use tema_falso::TemaDoWindowsFalso;
 
 #[cfg(test)]
 mod regras {

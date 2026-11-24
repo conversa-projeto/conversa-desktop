@@ -22,6 +22,7 @@ use crate::dto::{
     RecursosDto, RespostasVistasDto, StatusMensagemDto, SucessoDto, UsuarioDto, VinculoConversaDto,
     VisualizarPostagemRequisicao,
 };
+use crate::dto::{AlterarSenhaRequisicao, AlterarUsuarioRequisicao, EspacoDto, PrivacidadeDto};
 use crate::erro::{ErroApi, Rota};
 use crate::http::{ClienteHttp, FalhaHttp, Method, Requisicao};
 
@@ -620,6 +621,48 @@ impl ConversaApi {
     pub async fn sugestoes_pastas(&self, id: &str) -> Result<crate::dto::SugestoesPastasDto, ErroApi> {
         let requisicao = Requisicao::api(Method::GET, "pastas/sugestao").consulta("id", id);
         self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
+    // --- Perfil e privacidade ---
+
+    /// `PATCH /usuario` (§2, linha 46 do §4): só as chaves que vierem no corpo, e o `id` é o do
+    /// token (403 "Acesso negado!"). O servidor confere uma permissão de uso por **chave** (a
+    /// `nome`, a `email` com o telefone, a `avatar`, a `privacidade`; pegadinha 76): a que falta dá
+    /// 403 "Você não tem permissão para: …" e nada é gravado. Com `nome` ou `email`, sai o WS 66.
+    /// Volta a linha do usuário, sem a senha.
+    pub async fn alterar_usuario(&self, corpo: &AlterarUsuarioRequisicao) -> Result<UsuarioDto, ErroApi> {
+        self.json(Rota::Autenticada, Requisicao::api(Method::PATCH, "usuario").json(corpo))
+            .await
+    }
+
+    /// `POST /alterar-senha` (§2, linha 3 do §4): 400 "Senha atual incorreta!", 400 "Senha
+    /// inválida!" acima de 72 caracteres e 403 sem a permissão `senha`. O token continua valendo. O
+    /// corpo nunca vai ao registro (a linha da requisição não leva corpo).
+    pub async fn alterar_senha(&self, corpo: &AlterarSenhaRequisicao) -> Result<(), ErroApi> {
+        let _: IgnoredAny = self
+            .json(
+                Rota::Autenticada,
+                Requisicao::api(Method::POST, "alterar-senha").json(corpo),
+            )
+            .await?;
+        Ok(())
+    }
+
+    /// `GET /usuario/espaco` (§8.7, linha 110 do §4): os bytes dos arquivos que a pessoa enviou,
+    /// cada um uma vez (S38: conta também o envio que não terminou).
+    pub async fn espaco_usado(&self) -> Result<EspacoDto, ErroApi> {
+        self.json(Rota::Autenticada, Ok(Requisicao::api(Method::GET, "usuario/espaco")))
+            .await
+    }
+
+    /// `GET /usuario/privacidade` (§2, linha 71 do §4): o visto por último, a conversa aberta e o
+    /// aparecer offline da própria conta.
+    pub async fn privacidade(&self) -> Result<PrivacidadeDto, ErroApi> {
+        self.json(
+            Rota::Autenticada,
+            Ok(Requisicao::api(Method::GET, "usuario/privacidade")),
+        )
+        .await
     }
 
     // --- Sistema (doc 01 §13) ---

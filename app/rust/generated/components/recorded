@@ -1,118 +1,122 @@
 {
   "rust/frmArquivoSalvo": {
-    "nanos": 1795360873144470100,
+    "nanos": 1795560631484513000,
     "len": 1101
   },
   "rust/frmCadastro": {
-    "nanos": 1795360873144672800,
+    "nanos": 1795560631484513000,
     "len": 3454
   },
   "rust/frmCamera": {
-    "nanos": 1795360873144879800,
+    "nanos": 1795560631485514200,
     "len": 3475
   },
   "rust/frmChamadaRecebida": {
-    "nanos": 1795360873145288100,
+    "nanos": 1795560631485514200,
     "len": 2186
   },
   "rust/frmChamadas": {
-    "nanos": 1795360873145493000,
+    "nanos": 1795560631485514200,
     "len": 3840
   },
   "rust/frmChamando": {
-    "nanos": 1795360972723392200,
+    "nanos": 1795560640449086200,
     "len": 1941
   },
   "rust/frmChat": {
-    "nanos": 1795360873145703000,
+    "nanos": 1795560640449086200,
     "len": 21497
   },
   "rust/frmComponentes": {
-    "nanos": 1795360873146496300,
+    "nanos": 1795560631485514200,
     "len": 8219
   },
   "rust/frmConfiguracoes": {
-    "nanos": 1795360873147087600,
-    "len": 3042
+    "nanos": 1795560640734721000,
+    "len": 4847
   },
   "rust/frmConfirmacao": {
-    "nanos": 1795360873146690300,
+    "nanos": 1795560631485514200,
     "len": 1057
   },
   "rust/frmConversas": {
-    "nanos": 1795360873147483300,
+    "nanos": 1795560631494526500,
     "len": 6381
   },
   "rust/frmCriarGrupo": {
-    "nanos": 1795360873147682000,
+    "nanos": 1795560631494526500,
     "len": 4571
   },
   "rust/frmDadosDoGrupo": {
-    "nanos": 1795360873147902000,
+    "nanos": 1795560631494526500,
     "len": 6540
   },
   "rust/frmEncaminhar": {
-    "nanos": 1795360873145895700,
+    "nanos": 1795560631485514200,
     "len": 2731
   },
   "rust/frmEstado": {
-    "nanos": 1795360873146884700,
+    "nanos": 1795560631485514200,
     "len": 1043
   },
   "rust/frmExemplo": {
-    "nanos": 1795360873148098500,
+    "nanos": 1795560631494526500,
     "len": 2165
   },
   "rust/frmGravacao": {
-    "nanos": 1795360873146092000,
+    "nanos": 1795560631485514200,
     "len": 2711
   },
   "rust/frmLogin": {
-    "nanos": 1795360873148297700,
+    "nanos": 1795560631494526500,
     "len": 3500
   },
   "rust/frmPastaAberta": {
-    "nanos": 1795360873148708500,
+    "nanos": 1795560631494526500,
     "len": 6725
   },
   "rust/frmPastas": {
-    "nanos": 1795360873148506700,
+    "nanos": 1795560631494526500,
     "len": 5437
   },
+  "rust/frmPerfil": {
+    "nanos": 1795560640734721000,
+    "len": 3149
+  },
   "rust/frmPrincipal": {
-    "nanos": 1795360873148921400,
+    "nanos": 1795560631494526500,
     "len": 15561
   },
   "rust/frmRegistroDoApp": {
-    "nanos": 1795360873147281900,
+    "nanos": 1795560631485514200,
     "len": 3134
   },
   "rust/frmServidor": {
-    "nanos": 1795360873149126300,
+    "nanos": 1795560631494526500,
     "len": 3494
   },
   "rust/frmSoltarArquivos": {
-    "nanos": 1795360873146285700,
+    "nanos": 1795560631485514200,
     "len": 684
   },
   "rust/frmToast": {
-    "nanos": 1795360873149320800,
+    "nanos": 1795560631494526500,
     "len": 1576
   },
   "rust/frmVisualizador": {
-    "nanos": 1795360873149526200,
+    "nanos": 1795560631501350200,
     "len": 8718
   },
   "rust/frmVisualizadorOffice": {
-    "nanos": 1795360873149736600,
+    "nanos": 1795560631501350200,
     "len": 3169
   },
   "rust/frmVisualizadorPdf": {
-    "nanos": 1795360873149947900,
+    "nanos": 1795560631501350200,
     "len": 4511
   },
   "rust/frmVisualizadorVideo": {
-    "nanos": 1795360873150151100,
+    "nanos": 1795560631501350200,
     "len": 5578
   }
 }

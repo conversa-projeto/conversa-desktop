@@ -1,0 +1,465 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmPerfil",
+    "width": 760,
+    "height": 600,
+    "fill": "superficie",
+    "children": [
+      {
+        "class": "OpenDialog",
+        "name": "dlgFotoPerfil",
+        "title": "Foto de perfil",
+        "filter": "Imagens|*.png;*.jpg;*.jpeg;*.gif;*.bmp",
+        "on_select": "dlgFotoPerfil_select"
+      },
+      {
+        "class": "ScrollBox",
+        "name": "scrPerfil",
+        "align": "client",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlFotoPerfil",
+            "align": "top",
+            "auto_size": true,
+            "style": "secao_configuracoes",
+            "padding": [16, 16, 16, 16],
+            "children": [
+              {
+                "class": "Layout",
+                "name": "lytFotoPerfil",
+                "height": 80,
+                "align": "top",
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytAvatarPerfil",
+                    "width": 80,
+                    "align": "left"
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTextoFotoPerfil",
+                    "align": "client",
+                    "margins": [16, 0, 0, 0],
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblTituloFotoPerfil",
+                        "text": "Foto de perfil",
+                        "height": 20,
+                        "align": "top",
+                        "bold": true,
+                        "text_color": "texto_titulo",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblTextoFotoPerfil",
+                        "text": "Atualize o avatar exibido no chat e nas conversas.",
+                        "height": 18,
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "trimming": "character",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytBotoesFotoPerfil",
+                        "height": 32,
+                        "align": "top",
+                        "margins": [0, 6, 0, 0],
+                        "children": [
+                          {
+                            "class": "Button",
+                            "name": "btnAlterarFoto",
+                            "text": "Alterar foto",
+                            "width": 120,
+                            "align": "left",
+                            "style": "accent",
+                            "on_click": "btnAlterarFoto_click"
+                          },
+                          {
+                            "class": "Button",
+                            "name": "btnRemoverFoto",
+                            "text": "Remover",
+                            "width": 96,
+                            "align": "left",
+                            "margins": [8, 0, 0, 0],
+                            "style": "perigo",
+                            "visible": false,
+                            "on_click": "btnRemoverFoto_click"
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblSemPermissaoFoto",
+                            "text": "Você não tem permissão para mudar o avatar.",
+                            "align": "client",
+                            "v_align": "center",
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "trimming": "character",
+                            "visible": false,
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Label",
+                "name": "lblAvisoFoto",
+                "align": "top",
+                "margins": [0, 8, 0, 0],
+                "auto_size": true,
+                "wrap": true,
+                "font_size": 12,
+                "text_color": "erro",
+                "visible": false,
+                "hit_test": false
+              }
+            ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlArmazenamento",
+            "align": "top",
+            "auto_size": true,
+            "margins": [0, 16, 0, 0],
+            "style": "secao_configuracoes",
+            "padding": [16, 16, 16, 16],
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblTituloArmazenamento",
+                "text": "Armazenamento",
+                "height": 20,
+                "align": "top",
+                "bold": true,
+                "text_color": "texto_titulo",
+                "hit_test": false
+              },
+              {
+                "class": "Label",
+                "name": "lblEspacoUsado",
+                "text": "Calculando...",
+                "align": "top",
+                "margins": [0, 4, 0, 0],
+                "auto_size": true,
+                "wrap": true,
+                "markup": true,
+                "font_size": 12,
+                "text_color": "texto_secundario",
+                "hit_test": false
+              }
+            ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlDadosPerfil",
+            "align": "top",
+            "auto_size": true,
+            "margins": [0, 16, 0, 0],
+            "style": "secao_configuracoes",
+            "padding": [16, 16, 16, 16],
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblTituloDadosPerfil",
+                "text": "Dados do usuário",
+                "height": 20,
+                "align": "top",
+                "bold": true,
+                "text_color": "texto_titulo",
+                "hit_test": false
+              },
+              {
+                "class": "Label",
+                "name": "lblTextoDadosPerfil",
+                "text": "Nome e e-mail visíveis na sua conta.",
+                "align": "top",
+                "margins": [0, 4, 0, 0],
+                "auto_size": true,
+                "wrap": true,
+                "font_size": 12,
+                "text_color": "texto_secundario",
+                "hit_test": false
+              },
+              {
+                "class": "Layout",
+                "name": "lytCamposDadosPerfil",
+                "height": 56,
+                "align": "top",
+                "margins": [0, 12, 0, 0],
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytNomePerfil",
+                    "width": 320,
+                    "align": "left",
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblNomePerfil",
+                        "text": "Nome",
+                        "height": 20,
+                        "align": "top",
+                        "focus_control": "edtNomePerfil"
+                      },
+                      {
+                        "class": "Edit",
+                        "name": "edtNomePerfil",
+                        "max_length": 100,
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "on_key_down": "edtDadosPerfil_key_down"
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytEmailPerfil",
+                    "align": "client",
+                    "margins": [16, 0, 0, 0],
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblEmailPerfil",
+                        "text": "E-mail",
+                        "height": 20,
+                        "align": "top",
+                        "focus_control": "edtEmailPerfil"
+                      },
+                      {
+                        "class": "Edit",
+                        "name": "edtEmailPerfil",
+                        "max_length": 100,
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "on_key_down": "edtDadosPerfil_key_down"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Panel",
+                "name": "pnlAvisoDados",
+                "fill": "danger_soft",
+                "stroke_width": 0,
+                "radius": 12,
+                "align": "top",
+                "margins": [0, 12, 0, 0],
+                "padding": [12, 8, 12, 8],
+                "auto_size": true,
+                "visible": false,
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblAvisoDados",
+                    "align": "top",
+                    "auto_size": true,
+                    "wrap": true,
+                    "text_color": "erro",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytSalvarDados",
+                "height": 32,
+                "align": "top",
+                "margins": [0, 12, 0, 0],
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnSalvarDados",
+                    "text": "Salvar dados",
+                    "width": 128,
+                    "align": "right",
+                    "style": "accent",
+                    "on_click": "btnSalvarDados_click"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlSenhaPerfil",
+            "align": "top",
+            "auto_size": true,
+            "margins": [0, 16, 0, 0],
+            "style": "secao_configuracoes",
+            "padding": [16, 16, 16, 16],
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblTituloSenhaPerfil",
+                "text": "Senha",
+                "height": 20,
+                "align": "top",
+                "bold": true,
+                "text_color": "texto_titulo",
+                "hit_test": false
+              },
+              {
+                "class": "Label",
+                "name": "lblTextoSenhaPerfil",
+                "text": "Altere sua senha de acesso.",
+                "align": "top",
+                "margins": [0, 4, 0, 0],
+                "auto_size": true,
+                "wrap": true,
+                "font_size": 12,
+                "text_color": "texto_secundario",
+                "hit_test": false
+              },
+              {
+                "class": "Layout",
+                "name": "lytSenhaAtual",
+                "height": 56,
+                "align": "top",
+                "margins": [0, 12, 0, 0],
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytCampoSenhaAtual",
+                    "width": 320,
+                    "align": "left",
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblSenhaAtual",
+                        "text": "Senha atual",
+                        "height": 20,
+                        "align": "top",
+                        "focus_control": "edtSenhaAtual"
+                      },
+                      {
+                        "class": "Edit",
+                        "name": "edtSenhaAtual",
+                        "password": true,
+                        "max_length": 72,
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "on_key_down": "edtSenhaPerfil_key_down"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytNovasSenhas",
+                "height": 56,
+                "align": "top",
+                "margins": [0, 12, 0, 0],
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytNovaSenha",
+                    "width": 320,
+                    "align": "left",
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblNovaSenha",
+                        "text": "Nova senha",
+                        "height": 20,
+                        "align": "top",
+                        "focus_control": "edtNovaSenha"
+                      },
+                      {
+                        "class": "Edit",
+                        "name": "edtNovaSenha",
+                        "password": true,
+                        "max_length": 72,
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "on_key_down": "edtSenhaPerfil_key_down"
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytConfirmarSenha",
+                    "align": "client",
+                    "margins": [16, 0, 0, 0],
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblConfirmarSenha",
+                        "text": "Confirmar nova senha",
+                        "height": 20,
+                        "align": "top",
+                        "focus_control": "edtConfirmarSenha"
+                      },
+                      {
+                        "class": "Edit",
+                        "name": "edtConfirmarSenha",
+                        "password": true,
+                        "max_length": 72,
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "on_key_down": "edtSenhaPerfil_key_down"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Panel",
+                "name": "pnlAvisoSenha",
+                "fill": "danger_soft",
+                "stroke_width": 0,
+                "radius": 12,
+                "align": "top",
+                "margins": [0, 12, 0, 0],
+                "padding": [12, 8, 12, 8],
+                "auto_size": true,
+                "visible": false,
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblAvisoSenha",
+                    "align": "top",
+                    "auto_size": true,
+                    "wrap": true,
+                    "text_color": "erro",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytSalvarSenha",
+                "height": 32,
+                "align": "top",
+                "margins": [0, 12, 0, 0],
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnSalvarSenha",
+                    "text": "Salvar senha",
+                    "width": 128,
+                    "align": "right",
+                    "style": "accent",
+                    "on_click": "btnSalvarSenha_click"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

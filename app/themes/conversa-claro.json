@@ -742,6 +742,9 @@
       "border": ["divisor", 1],
       "radius": 12,
       "shadow": "none"
+    },
+    "Switch.chave": {
+      "disabled": { "opacity": 0.4 }
     }
   }
 }

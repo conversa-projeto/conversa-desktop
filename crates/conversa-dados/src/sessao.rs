@@ -34,6 +34,8 @@ pub struct SessaoRepositorio {
     sigilo: Option<Sigilo>,
     /// Por que a última sessão acabou.
     fim: Arc<Mutex<Option<MotivoDoFim>>>,
+    /// A vez de mudar a sessão em uso entre o [`atualizar`](Self::atualizar) e o fim dela.
+    gravacao: Arc<Mutex<()>>,
 }
 
 /// Por que a sessão acabou (≈ K `MotivoFimSessao`): a tela de login avisa a que expirou.
@@ -86,6 +88,7 @@ impl SessaoRepositorio {
             store,
             sigilo,
             fim: Arc::new(Mutex::new(None)),
+            gravacao: Arc::new(Mutex::new(())),
         };
         repositorio.usar(guardada);
         repositorio
@@ -125,6 +128,44 @@ impl SessaoRepositorio {
         self.usar(Some(sessao));
     }
 
+    /// Muda os dados da sessão de agora (o nome, o e-mail e a foto do Perfil, 8.7) com `mudar`:
+    /// vai ao cofre e vale. O token, a conta e o dispositivo ficam como estão (a sessão não conta
+    /// como nova: nada de `PATCH /dispositivo` de novo). Sem sessão, ou com outra sessão quando
+    /// chega a vez de gravar (saiu, ou saiu e entrou, no meio), nada muda: a conferência, a
+    /// gravação e a troca ficam sob a mesma trava do fim da sessão, para o cofre apagado pelo
+    /// "Sair da conta" não voltar com a sessão que acabou.
+    pub async fn atualizar(&self, mudar: impl FnOnce(&mut Sessao)) {
+        let Some(antes) = self.atual() else {
+            return;
+        };
+        let mut sessao = antes.clone();
+        mudar(&mut sessao);
+        sessao.token = antes.token.clone();
+        sessao.usuario_id = antes.usuario_id;
+        sessao.dispositivo_id = antes.dispositivo_id;
+        if sessao == antes {
+            return;
+        }
+        let repositorio = self.clone();
+        let feito = tokio::task::spawn_blocking(move || {
+            let _vez = trava(&repositorio.gravacao);
+            if repositorio.atual().as_ref() != Some(&antes) {
+                return;
+            }
+            tracing::info!(usuario = sessao.usuario_id, "os dados da sessão mudaram");
+            if let Some(store) = &repositorio.store
+                && let Err(erro) = store.salvar(&sessao)
+            {
+                avisar_que_nao_gravou(&erro);
+            }
+            repositorio.usar(Some(sessao));
+        })
+        .await;
+        if let Err(erro) = feito {
+            tracing::error!(%erro, "a gravação dos dados da sessão não terminou");
+        }
+    }
+
     /// Por que a última sessão acabou (`None`: nenhuma acabou desde que o app abriu, ou já há uma
     /// nova). A tela de login mostra o aviso da que expirou.
     pub fn ultimo_fim(&self) -> Option<MotivoDoFim> {
@@ -141,7 +182,11 @@ impl SessaoRepositorio {
         };
         tracing::info!(usuario = sessao.usuario_id, motivo = motivo.nome(), "fim da sessão");
         *trava(&self.fim) = Some(motivo);
-        self.usar(None);
+        {
+            // A vez da gravação: um `atualizar` no meio não grava a sessão que acabou.
+            let _vez = trava(&self.gravacao);
+            self.usar(None);
+        }
         let Some(store) = self.store.clone() else {
             return;
         };
