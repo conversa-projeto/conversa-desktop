@@ -1575,8 +1575,8 @@
 - [ ] **Teste:** o ramal configurado pelo administrador aparece
 
 ### 9.8 Velocidade do áudio (FC-422, ANX-18)
-- [ ] Botão 1x → 1,5x → 2x → 3x, a mesma para todos os áudios, guardada no aparelho; tom preservado (IR-09)
-- [ ] **Teste:** a velocidade sobrevive a reabrir; 👤 voz sem tom de esquilo (alguém ouve)
+- [x] Botão 1x → 1,5x → 2x → 3x, a mesma para todos os áudios, guardada no aparelho; tom preservado (IR-09) ✔ 7d20e84 (sem build) (o botão em cada player do chat; a velocidade no núcleo, nas preferências do computador; o tom preservado pelo contorno da IR-09, a `FonteAcelerada` do `conversa-midia`, um WSOLA próprio; a troca vale na hora para o que toca)
+- [ ] **Teste:** a velocidade sobrevive a reabrir; 👤 voz sem tom de esquilo (alguém ouve) — a velocidade sobrevive a reabrir ✔ 7d20e84 (sem build) (`conversa-dados` `tests/velocidade_do_audio.rs`, o `audio_no_chat.rs` e o seno de 440 Hz que continua 440 Hz em 2x, no `velocidade.rs`) 👤 ouvir a voz em 2x e 3x
 
 ### 9.9 Mermaid (FC-511, ANX-08)
 - [ ] Diagrama nos blocos `mermaid` (IR-10; contorno: mostrar o código) (K `feature/chat` `DiagramaMermaid.kt`; W `composables/useMermaid.ts`)
