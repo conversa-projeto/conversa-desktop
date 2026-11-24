@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 7.14; FC-510; MSG-15; IR-03 (usada); IR-86 e IR-87 (novas)
 - **Branch:** `rajada/2026-11-24-1-w01` (rajada 1, agente w01; sem build)
-- **Commits:** (preenchido no commit seguinte)
+- **Commits:** `97a891b` (o código, os testes e o registro); as marcas do `TODO.md` no commit seguinte
 
 ## Contexto
 O web separa a mensagem em texto e blocos de código (`utils/codeBlocks.ts`) e mostra cada bloco com o cabeçalho (a linguagem, "Copiar"/"Copiado!"), o realce do highlight.js e, acima de 240 px, o "Expandir código"/"Recolher código" (`MessageContent.vue`). O ```` ```md ```` aparece formatado (`useMarkdown.ts`, com o DOMPurify). O Kotlin porta o realce num tokenizador próprio (`DestaqueCodigo.kt`) e desenha o bloco no `BlocoCodigo.kt`.
