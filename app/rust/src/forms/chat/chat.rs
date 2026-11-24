@@ -11,6 +11,7 @@ use aylis::prelude::*;
 use std::collections::HashSet;
 
 use conversa_dados::{ListaDeMensagens, ProgressoDosEnvios};
+use conversa_modelo::chamada::TipoChamada;
 
 use crate::generated::FrmChat;
 use crate::telas::chat::acoes;
@@ -439,6 +440,26 @@ impl FrmChat {
             return;
         };
         reacoes::preencher_quem_reagiu(ui, &c, indice);
+    }
+
+    /// "Chamada de voz" (6.6, FC-705): liga nesta conversa. Depois do clique: o ligar abre a
+    /// janela de "chamando".
+    pub fn btnChamadaVoz_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        self.ligar(ui, TipoChamada::Audio);
+    }
+
+    /// "Chamada de vídeo" (6.6): o tipo vídeo (até a 6.4, sem a mídia, a câmera nunca abre).
+    pub fn btnChamadaVideo_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        self.ligar(ui, TipoChamada::Video);
+    }
+
+    fn ligar(&mut self, ui: &mut Ui, tipo: TipoChamada) {
+        let Some(tela) = &self.data.tela else {
+            return;
+        };
+        let conversa_id = tela.vm.conversa_id();
+        ui.poster()
+            .post(move |ui| crate::telas::chamada::ligar_na_conversa(ui, conversa_id, tipo));
     }
 }
 

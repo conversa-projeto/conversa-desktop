@@ -10,7 +10,7 @@
 //! - o "De" e o "Até" pedem de novo, com o começo do dia local em UTC e o dia UTC em que o "Até"
 //!   local acaba, e a tela corta o que passa;
 //! - o clique na chamada abre a conversa dela no Chat; o "Ligar novamente" aparece só para quem
-//!   pode ligar daquele tipo, desligado até a 6.6;
+//!   pode ligar daquele tipo (o clique liga: `iniciar_chamada.rs`, 6.6);
 //! - a falha mostra o "Tentar de novo"; o fim da sessão tira o histórico.
 
 use std::path::Path;
@@ -399,11 +399,11 @@ fn a_secao_chamadas_mostra_o_historico_em_grupos_por_dia_e_le_de_novo_a_cada_vol
         label(ui, linha(ui, &c, 1), "lblNomeHistorico").text_color(ui),
         "texto_titulo"
     );
-    // O "Ligar novamente" à mostra (as duas permissões), desligado até a 6.6.
+    // O "Ligar novamente" à mostra (as duas permissões), ligado (6.6).
     let ligar = Button {
         id: ui.find_in(linha(ui, &c, 1), "btnLigarNovamente").expect("o ligar"),
     };
-    assert!(ligar.visible(ui) && !ligar.enabled(ui));
+    assert!(ligar.visible(ui) && ligar.enabled(ui));
     assert_eq!(ligar.hint(ui), "Ligar novamente");
 
     // Outra seção e a volta: a lista vem de novo do servidor, sem sair da tela no caminho.

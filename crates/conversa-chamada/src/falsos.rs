@@ -97,6 +97,8 @@ pub struct ConfigDaMidiaFalsa {
     pub publicar_falha: bool,
     /// O que o `ativar_video` devolve (conseguiu a câmera).
     pub camera_no_video: bool,
+    /// Faz o papel da `MidiaAusente` (o app até a 6.4): o `ausente` diz `true`.
+    pub ausente: bool,
 }
 
 impl Default for ConfigDaMidiaFalsa {
@@ -105,6 +107,7 @@ impl Default for ConfigDaMidiaFalsa {
             local: MidiaLocal::AudioVideo,
             publicar_falha: false,
             camera_no_video: true,
+            ausente: false,
         }
     }
 }
@@ -214,6 +217,10 @@ impl MidiaChamada for MidiaFalsa {
 
     fn encerrar(&self) {
         self.anotar("encerrar");
+    }
+
+    fn ausente(&self) -> bool {
+        travar(&self.config).ausente
     }
 }
 

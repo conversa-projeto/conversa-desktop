@@ -102,8 +102,8 @@
             "align": "right",
             "margins": [4, 4, 0, 4],
             "style": "acao_do_chat",
-            "enabled": false,
-            "visible": false
+            "visible": false,
+            "on_click": "btnChamadaVideo_click"
           },
           {
             "class": "Button",
@@ -116,8 +116,8 @@
             "align": "right",
             "margins": [4, 4, 0, 4],
             "style": "acao_do_chat",
-            "enabled": false,
-            "visible": false
+            "visible": false,
+            "on_click": "btnChamadaVoz_click"
           },
           {
             "class": "Panel",

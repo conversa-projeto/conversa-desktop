@@ -74,6 +74,7 @@ include!("components/forms/camera_camera.rs");
 include!("components/forms/visualizador_video_visualizador_video.rs");
 include!("components/forms/toasts_toast.rs");
 include!("components/forms/chamada_recebida.rs");
+include!("components/forms/chamada_chamando.rs");
 include!("components/forms/chamadas_chamadas.rs");
 include!("components/forms/configuracoes_configuracoes.rs");
 include!("components/forms/configuracoes_registro.rs");
