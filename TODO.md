@@ -1269,10 +1269,10 @@
 - [x] **Teste:** testes portados de `mencoesTexto.ts` ✔ 2095c1b (`conversa-modelo` `mencoes::testes`, com os casos do web e do Kotlin; `app/rust/tests/mencoes.rs`, 5 sem janela e as fotos `mencoes-*.png`; `colar.rs`; 14 de 15 provocações pegas)
 
 ### 7.12 Pacote Noto do web (FC-417, ENV-04)
-- [ ] Embutir as 55 figurinhas do web em `app/assets/` (`public/figurinhas/noto/`, ids `noto/<nome>`), com o crédito "Animated Noto Emoji © Google, CC BY 4.0" (S5) (K `core/model` `Figurinhas.kt` + teste; W `utils/figurinhasNoto.ts`)
-- [ ] Seletor só com elas; os pacotes antigos só para desenhar mensagens antigas (a conferir se o desktop precisa deles)
-- [ ] Conferir cada uma no `Lottie` do Iron (IR-14)
-- [ ] **Teste:** as 55 abrem no `Lottie`; 👤 uma figurinha do web aparece animada no desktop e vice-versa (alguém olha)
+- [x] Embutir as 55 figurinhas do web em `app/assets/` (`public/figurinhas/noto/`, ids `noto/<nome>`), com o crédito "Animated Noto Emoji © Google, CC BY 4.0" (S5) (K `core/model` `Figurinhas.kt` + teste; W `utils/figurinhasNoto.ts`) ✔ 93ccd9e (sem build): em `app/assets/figurinhas/noto/` (fora do `assets/lottie/`, que o "Gerar código" limpa), com o `LICENSE-noto.txt` (CC BY 4.0, conferida); o catálogo em `conversa_modelo::figurinhas`, com o caminho só para o que está nele; registro `2026-11-24-80`
+- [x] Seletor só com elas; os pacotes antigos só para desenhar mensagens antigas (a conferir se o desktop precisa deles) ✔ 93ccd9e (sem build): `PACOTES_FIGURINHAS` só com o Noto (o seletor é da 7.13); os antigos não vêm, como no web: a mensagem antiga com um deles fica com o quadro "Figurinha"
+- [ ] Conferir cada uma no `Lottie` do Iron (IR-14) — o teste do leitor (`figurinhas_noto.rs`) está escrito; a conferência desenhada fica com o agente do build da rajada 1
+- [ ] **Teste:** as 55 abrem no `Lottie`; 👤 uma figurinha do web aparece animada no desktop e vice-versa (alguém olha) — `as_55_abrem_no_lottie_do_aylis` escrito, sem rodar (rajada sem build); o 👤 fica
 
 ### 7.13 Figurinhas: bolha e seletor (FC-509, ENV-04)
 - [ ] Tipo 7 `pacote/nome`; bolha de 160 px; seletor (K `feature/chat` `Figurinhas.kt`; W `components/BolhaFigurinha.vue`, `FigurinhaLottie.vue`)
