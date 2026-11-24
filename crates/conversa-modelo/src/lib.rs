@@ -20,6 +20,7 @@ pub mod conversa;
 pub mod dispositivo;
 pub mod encaminhar;
 pub mod enquete;
+pub mod figurinhas;
 pub mod historico_chamadas;
 pub mod lista;
 pub mod localizacao;
