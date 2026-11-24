@@ -18,6 +18,7 @@ pub mod conexao;
 pub mod confirmacao;
 pub mod conversa;
 pub mod dispositivo;
+pub mod emojis;
 pub mod encaminhar;
 pub mod enquete;
 pub mod historico_chamadas;

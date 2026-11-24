@@ -110,6 +110,7 @@
 | IR-83 🆕 | O `Switch` dos temas "Windows 11" não tem o estado `disabled`: a chave travada (`enabled: false`) é desenhada igual à solta, e a pessoa não vê que ela não muda (os outros controles do mesmo tema, e o `Switch` dos outros temas, apagam com a `opacity`) | P3 | `aylis-core` (`themes.rs`, o `windows_11`: o `set_style("Switch", …)` sem o `.disabled`) | — (contorno pronto na 8.16) | a variante `Switch.chave` no `conversa-claro.json` (só o `disabled` com a `opacity` 0.4), nas três chaves da Privacidade e no "Iniciar com o Windows" (registro `2026-11-22-66`) |
 | IR-84 🆕 | O `Markdown` não avisa o mouse sobre um trecho dos `spans` (a menção): há o `on_span_click`, mas não um "entrou/saiu do trecho" com o endereço e o retângulo dele, e o layout montado fica privado | P3 | `aylis-markdown` (`lib.rs`, o `pointer_move` e o `pointer_leave`) | — (contorno na 7.11) | o `on_pointer_move` do texto da bolha monta o layout de novo, com a paleta e as medidas da pintura (`Palette::from_theme`, `apply_parts`, `Layout::build`), e acha a menção no ponto (`telas::chat::mencoes::mencao_no_ponto`; registro `2026-11-22-68`) |
 | IR-85 🆕 | O peso da fonte tem dois nomes: `semibold` nas propriedades do form (`FONT_WEIGHTS`) e `semi_bold` nos estilos do tema (`WEIGHTS` do `aylis-json`); o tema com `semibold` não abre (o app inteiro cai na abertura) | P4 | `aylis-json` (`theme.rs`, o `font`) e `aylis-core` (`component.rs`, `FONT_WEIGHTS`) | — (contorno na 7.11) | os estilos novos do tema usam `semi_bold` (registro `2026-11-22-68`) |
+| IR-100 🆕 | O `EmojiPicker` com os textos e a pesquisa do web: os títulos dos grupos fora do dicionário do app (`messages::t`), a pesquisa por pedaço de palavra (o web: pelo começo, até 200) e os ícones da barra | P3 | `aylis-controls-base` (`emoji.rs`) | — (contorno na 7.28) | o "Pesquisar emoji" pelo `locales/pt-BR.json`; o resto como o Aylis faz (registro `2026-11-24-78`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -186,6 +187,7 @@
 ### IR-13 · P2 · Emoji
 - Conferir a lista e os grupos do web ("todos os emojis", `d202c06`) e garantir cor no modo de texto `core` (`textcore.rs:294-302`).
 - **Tom de pele não é pedido ao Iron:** o web não tem tons de pele nem bandeiras, e o FC-418 segue o web para a reação não se dividir (👍 e 👍🏽 virariam chips diferentes). O `EmojiPicker` já tira as variações (`resources/emoji/emoji.tsv`), o que serve como está.
+- 🆕 **Conferida na 7.28 (2026-11-24, registro `2026-11-24-78`)** a lista do Aylis (`aylis-controls-base/data/emoji.tsv`, 1898 emojis) com a do web (`public/emojis/pt.json`, 1644): sem tom de pele nas duas e com o **mesmo FE0F** (o 👍 sem ele, o ❤️ com ele: 0 diferenças). Diferem em: **269 bandeiras** (o grupo "Bandeiras" do Aylis, que o web não tem) e **15 emojis novos** do web que o Aylis ainda não tem (🫩 🫪 🫯 🫈 🧑‍🩰 🫆 🫍 🪾 🫜 🛘 🪊 🪉 🪎 🪏 🫟, do Unicode 16 e 17). Os grupos têm outros nomes e ícones (IR-100). **Contorno no app:** a bandeira escolhida não vale nem entra nos "Recentes" (`conversa_modelo::emojis::e_bandeira`; o teste `seletor_de_emojis.rs` confere que ela pega o grupo inteiro e só ele). **Pronto quando** o `emoji.tsv` não tiver o grupo das bandeiras e tiver os 15.
 
 ### IR-14 · P1 · Figurinhas no `Lottie`
 - O web usa só o pacote Noto (`d202c06`). Conferir cada figurinha do pacote do web no `Lottie` do Iron (sem texto, imagens, efeitos nem expressões); evento `on_end`; carregar de arquivo do cache.
@@ -592,6 +594,15 @@ Achado na 7.11 (registro `2026-11-22-68`), no estilo `Markdown.mention` do tema 
 - **Contorno:** os estilos do tema usam `semi_bold`.
 - **Proposta:** o tema aceitar os nomes do `FONT_WEIGHTS` (o `semibold` e o `semi_bold`, sem diferença de maiúsculas), ou um nome só nos dois lugares.
 - **Pronto quando:** o teste do tema lê um estilo com `"font_weight": "semibold"` e dá o `FontWeight::SemiBold`.
+
+### IR-100 · P3 · O `EmojiPicker` com os textos e a pesquisa do web 🆕 (TODO 7.28, 2026-11-24)
+Achado na 7.28 (registro `2026-11-24-78`), comparando o seletor do Aylis com o `EmojiPicker.vue` do web (o resto da lista é a IR-13).
+- Os títulos dos grupos ("Pessoas", "Comidas e bebidas"...), o "Recentes" e o "Resultados" saem pelo `aylis_core::messages::t`, que não olha o dicionário do app: o app não os troca pelos do web ("Pessoas e corpo", "Comida e bebida"). O "Buscar emoji" e o "Nenhum resultado" saem pelo `Ui::tr`, e o app troca o primeiro ("Pesquisar emoji"); o segundo é o mesmo texto de outros controles do Aylis (`feedback.rs`), e o "Nenhum emoji encontrado" do web ficaria em todos.
+- A pesquisa acha a palavra digitada em qualquer lugar das palavras do emoji (`contains`); a do web exige o **começo** de uma palavra do nome ou das palavras-chave, e para em 200.
+- Os ícones da barra são outros (🧑 e 🐻; o web usa 👋 e 🐶) e o seletor não diz qual grupo está à vista ao rolar.
+- **Contorno:** o "Pesquisar emoji" pelo `locales/pt-BR.json`; o resto fica como o Aylis faz.
+- **Proposta:** os títulos dos grupos pelo `Ui::tr` (como os outros textos desenhados), a pesquisa pelo começo das palavras e uma propriedade com os ícones da barra.
+- **Pronto quando:** um app troca "Pessoas" por "Pessoas e corpo" no `locales/` e o seletor mostra o título novo; "rindo" acha o 😆 e "indo" não.
 
 ---
 

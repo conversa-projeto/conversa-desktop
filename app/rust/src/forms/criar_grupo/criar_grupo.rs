@@ -66,9 +66,11 @@ impl FrmCriarGrupo {
         }
     }
 
-    /// O emoji escolhido no seletor.
-    pub fn pkrEmoji_select(&mut self, _ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
-        if let (EventArgs::Text(emoji), Some(tela)) = (args, &self.data.tela) {
+    /// O emoji escolhido no seletor: entra nos "Recentes"; a bandeira não vale (7.28, IR-13).
+    pub fn pkrEmoji_select(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        if let (EventArgs::Text(emoji), Some(tela)) = (args, &self.data.tela)
+            && crate::componentes::seletor_de_emojis::usou(ui, self.pkrEmoji, emoji)
+        {
             tela.vm.escolher_emoji(emoji);
         }
     }

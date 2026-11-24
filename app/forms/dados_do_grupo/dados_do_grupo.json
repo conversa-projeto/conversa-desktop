@@ -146,6 +146,7 @@
         "class": "EmojiPicker",
         "name": "pkrEmoji",
         "height": 240,
+        "max_recent": 32,
         "align": "top",
         "margins": [16, 0, 16, 12],
         "visible": false,

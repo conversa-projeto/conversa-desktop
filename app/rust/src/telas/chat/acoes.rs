@@ -40,6 +40,7 @@ use conversa_modelo::reacoes::{REACOES_RAPIDAS, dividir_reacoes};
 use time::OffsetDateTime;
 
 use crate::componentes::dialogos::{self, Confirmacao};
+use crate::componentes::seletor_de_emojis;
 use crate::generated::{Button, FrmChat, FrmChatComponents, Label};
 use crate::telas::chat::copiar::{self, AlvoDaCopia, CopiaDoMenu};
 use crate::telas::chat::{encaminhar, ligacao, mencoes, reacoes};
@@ -280,8 +281,12 @@ pub(crate) fn ligar(ui: &mut Ui, c: &FrmChatComponents) {
     for botao in [c.btnMaisEmojisMenu.id, c.btnMaisEmojisRapidos.id] {
         ui.on(botao, "on_click", move |ui, _, _| abrir_mais_emojis(ui, form));
     }
+    // A escolha entra nos "Recentes" de todos os seletores; a bandeira não vale (7.28, IR-13).
+    let seletor = c.pkrReacao;
     ui.on(c.pkrReacao.id, "on_select", move |ui, _, args| {
-        if let EventArgs::Text(emoji) = args {
+        if let EventArgs::Text(emoji) = args
+            && seletor_de_emojis::usou(ui, seletor, emoji)
+        {
             escolher(ui, form, AcaoDoMenu::Reagir(emoji.clone()));
         }
     });
@@ -877,6 +882,8 @@ pub(crate) fn abrir_mais_emojis(ui: &mut Ui, form: ComponentId) {
     for menu in [c.popAcoesMensagem.id, c.popReacoesRapidas.id] {
         guardar(ui, c, menu);
     }
+    // A lista abre com os "Recentes" da conta (7.28).
+    seletor_de_emojis::preparar(ui, c.pkrReacao);
     abrir_em(ui, c, lista, lugar);
     ui.set_focus(c.pkrReacao.id);
 }
