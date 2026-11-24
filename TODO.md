@@ -1593,8 +1593,8 @@
 - [ ] **Teste:** ⚠️ ligar para um ramal de teste ⛔ depende de um PABX de teste (a conferir)
 
 ### 9.12 Cores personalizadas (FC-904, CFG-05)
-- [ ] Editar cores por grupo e tema, gravadas localmente, sobre os tokens de `cores.md`; "Restaurar" (W `composables/useCoresPersonalizadas.ts`)
-- [ ] **Teste:** uma cor mudada vale em todas as janelas
+- [x] Editar cores por grupo e tema, gravadas localmente, sobre os tokens de `cores.md`; "Restaurar" (W `composables/useCoresPersonalizadas.ts`) ✔ 4bee606 (sem build; registro `2026-11-24-89`): o quadro "Cores" no `frmCores`, embaixo dos temas prontos, com os 17 tokens em 4 grupos, por modo (claro/escuro), "Restaurar grupo" e "Restaurar todas"; o tema pronto apaga as editadas, como no web
+- [x] **Teste:** uma cor mudada vale em todas as janelas ✔ 4bee606 (sem build): `app/rust/tests/temas_prontos.rs` (`uma_cor_editada_vale_em_todas_as_janelas_e_restaurar_volta`, sem janela) e `conversa-dados/tests/aparencia.rs`; olhar nas janelas de verdade 👤
 
 ### 9.13 IME com composição (FC-911)
 - [ ] Composição no campo e posição da janela do IME (IR-05; doc 04 R9)
