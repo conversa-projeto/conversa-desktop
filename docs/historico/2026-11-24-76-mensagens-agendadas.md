@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 7.24; FC-514; ENV-13, ENV-14, MSG-17 (sem IR nova; sem S nova: IR-96, IR-97 e S71 reservadas e não usadas)
 - **Branch:** `rajada/2026-11-24-1-w06` (rajada 1, agente w06; da base `3235f83`)
-- **Commits:** (preenchido no commit seguinte)
+- **Commits:** `db3bb12` (código, testes e registro); marcas no `TODO.md` no commit seguinte
 
 ## Contexto
 O web agenda a mensagem pelo relógio à esquerda do "Enviar" (`AgendarMensagemModal.vue`: amanhã às 08:00, de 5 minutos a 1 ano, o `visivel_em` em ISO UTC) e, desde o `7322e83`, tira as agendadas que ainda não saíram do chat: elas ficam no relógio com o número ao lado do microfone, que abre "Mensagens agendadas" com o "Cancelar" (`MensagensAgendadasModal.vue`). O Kotlin faz o mesmo (`Agendamento.kt`, `StatusEAgendamento.kt`, `CampoMensagem.kt`). O servidor aceita o `visivel_em` no `PUT /mensagem` e apaga de vez a agendada que ainda não saiu no `DELETE /mensagem` (doc 01 §10.8 e §10.9). O desktop já guardava o `visivel_em` e já apagava a agendada pelo "Ocultar" (7.5), mas a mostrava no fim do chat e não tinha como agendar.
