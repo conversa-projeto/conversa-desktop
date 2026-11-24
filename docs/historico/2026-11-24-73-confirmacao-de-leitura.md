@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 7.19 e 7.26; FC-521, FC-525; MSG-21, ENV-24, ENV-27; S25, S27 (sem mudança); nenhuma IR nova (a IR-90, a IR-91 e o S68 reservados não foram usados)
 - **Branch:** `rajada/2026-11-24-1-w03` (rajada 1, agente w03; da base `3235f83`)
-- **Commits:** (preencher)
+- **Commits:** `efe73ab` (o código, os testes e este registro); o seguinte, com as marcas no `TODO.md`
 
 ## Contexto
 O servidor tem a confirmação de leitura (doc 01 §10.14): a mensagem pode pedir que quem a recebe confirme a leitura (`pede_confirmacao` no `PUT /mensagem`), quem está na lista confirma (`POST /mensagem/confirmar`) e quem enviou pode passar a pedir depois, até 24 h (`POST /mensagem/pedir-confirmacao`). O objeto `confirmacao` vem em cada mensagem, calculado para quem lê (`pode_confirmar`, `confirmou`), e os WS 8 e 65 avisam as mudanças.
