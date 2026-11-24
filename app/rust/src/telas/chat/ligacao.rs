@@ -44,8 +44,8 @@ use super::{
     por_cento_do_envio, respostas_do_cartao,
 };
 use super::{
-    acoes, audio, barra_de_gravacao, citacao, marcas, mencoes, midia, miniaturas, reacoes, salto, soltar, transcricao,
-    virada,
+    acoes, audio, barra_de_gravacao, citacao, confirmacao, marcas, mencoes, midia, miniaturas, reacoes, salto, soltar,
+    transcricao, virada,
 };
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
@@ -989,6 +989,8 @@ pub(crate) fn preencher_a_linha(
     acoes::preencher(ui, c, indice);
     // As reações embaixo da bolha (7.3); a oculta fica sem.
     reacoes::preencher(ui, c, indice, mensagem, eu);
+    // A confirmação de leitura, antes das reações, na mesma linha (7.19).
+    confirmacao::preencher(ui, c, indice, mensagem, eu);
     let ultimas = estado.ultimas == Some(mensagem.id);
     if classificar_mensagem(mensagem) == TipoExibicao::Postagem {
         // O cartão diz de quem é a postagem (W `BolhaPostagem.vue`): o nome não vai acima dele.

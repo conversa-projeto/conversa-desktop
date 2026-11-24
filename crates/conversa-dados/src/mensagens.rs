@@ -708,6 +708,40 @@ impl MensagensRepositorio {
         Ok(())
     }
 
+    /// "Confirmar leitura" no chip da bolha (7.19, FC-521, MSG-21; K
+    /// `MensagensRepositorio.confirmarLeitura`; W `confirmarLeitura`): o `POST /mensagem/confirmar`
+    /// e, aceito, a mensagem relida do servidor (o `confirmou`, a hora e o "N de T" de verdade). A
+    /// caixa só fica marcada com a resposta (W: "A caixa só fica marcada quando o servidor
+    /// confirma"). A recusa (o 403 de quem não está na lista, S25; a rede) não muda nada e volta
+    /// com o texto do servidor.
+    pub async fn confirmar_leitura(&self, conversa_id: i64, mensagem_id: i64) -> Result<(), ErroApi> {
+        let geracao = self.interno.banco.geracao();
+        self.interno.api.confirmar_leitura(mensagem_id).await?;
+        tracing::debug!(conversa_id, mensagem_id, "leitura confirmada");
+        self.reler_a_mensagem(conversa_id, mensagem_id, geracao).await;
+        Ok(())
+    }
+
+    /// "Pedir confirmação de leitura" numa minha já enviada (7.26, FC-525, ENV-27; K
+    /// `MensagensRepositorio.pedirConfirmacao`; W `pedirConfirmacaoDepois`): o `POST
+    /// /mensagem/pedir-confirmacao` com `usuarios` (`None`: todos os outros membros) e, aceito, a
+    /// mensagem relida do servidor (o chip "Aguardando confirmação" aparece com ela). O WS 65 que
+    /// chega também relê ([`crate::SyncManager`]). A recusa não muda nada e volta com o texto do
+    /// servidor.
+    pub async fn pedir_confirmacao(
+        &self,
+        conversa_id: i64,
+        mensagem_id: i64,
+        usuarios: Option<Vec<i64>>,
+    ) -> Result<(), ErroApi> {
+        let geracao = self.interno.banco.geracao();
+        let quantos = usuarios.as_ref().map(Vec::len);
+        self.interno.api.pedir_confirmacao(mensagem_id, usuarios).await?;
+        tracing::debug!(conversa_id, mensagem_id, ?quantos, "confirmação pedida");
+        self.reler_a_mensagem(conversa_id, mensagem_id, geracao).await;
+        Ok(())
+    }
+
     /// A mensagem `mensagem_id` de novo do servidor (o `GET /mensagens` com ela de referência),
     /// gravada no banco se a conta ainda é a da `geracao`. A falha vai só ao registro.
     async fn reler_a_mensagem(&self, conversa_id: i64, mensagem_id: i64, geracao: u64) {

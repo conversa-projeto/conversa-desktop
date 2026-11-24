@@ -70,6 +70,7 @@ pub mod acoes;
 pub mod audio;
 pub mod citacao;
 pub mod colar;
+pub mod confirmacao;
 pub mod copiar;
 pub mod encaminhar;
 pub mod ligacao;
@@ -107,6 +108,7 @@ use conversa_modelo::chat::{
     ArranjoDaLinha, TipoExibicao, arranjar_a_linha, classificar_mensagem, formatar_duracao, hora_no_fuso,
     status_entrega,
 };
+use conversa_modelo::confirmacao::{lista_de_confirmacao, pode_pedir_confirmacao};
 use conversa_modelo::conversa::{Contato, Conversa, MembroConversa, TipoConversa, ids_dos_bots};
 use conversa_modelo::encaminhar::{DestinoEncaminhar, conferir_o_encaminhar, conteudos_para_encaminhar};
 use conversa_modelo::lista::normalizar_busca;
@@ -1852,6 +1854,94 @@ impl ChatViewModel {
         });
     }
 
+    /// "Confirmar leitura" no chip da bolha da mensagem `mensagem_id` (7.19, FC-521, MSG-21; W
+    /// `MessageList.confirmarLeitura`; K `ChatViewModel.confirmarLeitura`): o `POST
+    /// /mensagem/confirmar`, e o chip vira "Leitura confirmada" com a mensagem relida
+    /// ([`MensagensRepositorio::confirmar_leitura`]): a caixa só fica marcada com a resposta (W).
+    /// Só na que tem o id do servidor, me pede (`pode_confirmar`) e não está oculta (o servidor
+    /// daria 400). A recusa (o 403 de quem saiu da lista, S25; a rede) vira o aviso "Não foi
+    /// possível confirmar a leitura", com o texto do servidor (W).
+    pub fn confirmar_leitura(&self, mensagem_id: i64) {
+        let lista = self.mensagens.atual().lista;
+        let Some(mensagem) = lista.iter().find(|m| m.id == mensagem_id) else {
+            return;
+        };
+        let me_pede = mensagem.confirmacao.as_ref().is_some_and(|c| c.pode_confirmar);
+        if mensagem_id <= 0 || mensagem.oculta() || !me_pede {
+            return;
+        }
+        let Some(repositorio) = self.nucleo.mensagens().cloned() else {
+            return;
+        };
+        let (conversa_id, eventos, servidor) = (
+            self.conversa_id,
+            Arc::clone(&self.eventos),
+            nome_do_servidor(&self.nucleo),
+        );
+        self.nucleo.rt().spawn(async move {
+            if let Err(erro) = repositorio.confirmar_leitura(conversa_id, mensagem_id).await {
+                eventos.enviar(EventoDoChat::Aviso {
+                    titulo: aylis::tr("Não foi possível confirmar a leitura"),
+                    mensagem: mensagens::erro_api(&erro, &servidor),
+                });
+            }
+        });
+    }
+
+    /// "Pedir confirmação de leitura" no menu da minha mensagem `mensagem_id` (7.26, FC-525,
+    /// ENV-27; W `MessageList.pedirConfirmacao`; K `ChatViewModel.pedirConfirmacaoDepois`): o `POST
+    /// /mensagem/pedir-confirmacao`, e o chip "Aguardando confirmação" aparece com a mensagem
+    /// relida ([`MensagensRepositorio::pedir_confirmacao`]). Só na minha que ainda pode pedir
+    /// ([`pode_pedir_confirmacao`]: até 24 h) e com a permissão (`acoes.pedir_confirmacao`, que já
+    /// tira a direta com bot).
+    ///
+    /// - na direta, sem a lista (o servidor pede à outra pessoa);
+    /// - no grupo, todos os outros membros sem os bots ([`lista_de_confirmacao`], CON-16): o
+    ///   "Todos" que o "Quem precisa confirmar" do web traz marcado. A escolha um a um é a janela
+    ///   que falta (7.19);
+    /// - a recusa vira o aviso "Não foi possível pedir a confirmação", com o texto do servidor (W).
+    pub fn pedir_confirmacao(&self, mensagem_id: i64) {
+        let atual = self.mensagens.atual();
+        let Some(mensagem) = atual.lista.iter().find(|m| m.id == mensagem_id) else {
+            return;
+        };
+        let agora = OffsetDateTime::now_utc();
+        if !pode_pedir_confirmacao(mensagem, atual.eu, agora) || !self.estado.atual().acoes.pedir_confirmacao {
+            return;
+        }
+        let Some(repositorio) = self.nucleo.mensagens().cloned() else {
+            return;
+        };
+        let usuarios = if atual.grupo {
+            let outros: Vec<i64> = self
+                .controle
+                .atual()
+                .membros
+                .unwrap_or_default()
+                .iter()
+                .map(|m| m.usuario_id)
+                .filter(|&id| id != atual.eu)
+                .collect();
+            let bots = ids_dos_bots(&self.nucleo.contatos().map(|c| c.outros()).unwrap_or_default());
+            lista_de_confirmacao(None, &outros, &bots)
+        } else {
+            None
+        };
+        let (conversa_id, eventos, servidor) = (
+            self.conversa_id,
+            Arc::clone(&self.eventos),
+            nome_do_servidor(&self.nucleo),
+        );
+        self.nucleo.rt().spawn(async move {
+            if let Err(erro) = repositorio.pedir_confirmacao(conversa_id, mensagem_id, usuarios).await {
+                eventos.enviar(EventoDoChat::Aviso {
+                    titulo: aylis::tr("Não foi possível pedir a confirmação"),
+                    mensagem: mensagens::erro_api(&erro, &servidor),
+                });
+            }
+        });
+    }
+
     /// O "Encaminhar" da mensagem `mensagem_id` para o `destino` escolhido na janela (7.9, FC-506,
     /// ENV-08; W `encaminharMensagemParaConversa`; K `ChatViewModel.encaminhar`): a encaminhada vai
     /// pela fila de envio (3.9), com a referência `tipo: 2` e os conteúdos da original renumerados
@@ -2374,6 +2464,9 @@ async fn juntar(
                 responder: permissoes.pode(codigo::RESPONDER),
                 ocultar: permissoes.pode(codigo::OCULTAR),
                 encaminhar: permissoes.pode(codigo::ENCAMINHAR),
+                // A direta com bot não pede confirmação (CON-16, S27).
+                pedir_confirmacao: permissoes.pode(codigo::CONFIRMACAO)
+                    && !conversa.as_ref().is_some_and(|c| c.com_bot(&arredores.bots)),
             },
         });
         let mudou = tokio::select! {

@@ -146,7 +146,8 @@ pub(crate) fn preencher(ui: &mut Ui, c: &FrmChatComponents, indice: usize, mensa
     let lista = c.lstMensagens.id;
     let form = c.form.id;
     let minha = mensagem.remetente_id == eu;
-    let com_chips = !mensagem.oculta() && !mensagem.reacoes.is_empty();
+    // A confirmação de leitura (7.19) fica na mesma linha, antes das reações ([`super::confirmacao`]).
+    let com_chips = !mensagem.oculta() && (!mensagem.reacoes.is_empty() || mensagem.confirmacao.is_some());
     let (a_mostra, extras) = dividir_reacoes(&mensagem.reacoes);
     for (propria, lado) in [(false, chips_do_outro(c)), (true, chips_da_propria(c))] {
         let Some(linha) = VirtualList::part(ui, lista, indice, lado.linha) else {
