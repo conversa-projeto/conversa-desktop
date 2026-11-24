@@ -1,0 +1,178 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmPesquisa",
+    "width": 290,
+    "height": 600,
+    "fill": "transparent",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytBuscaTodos",
+        "height": 52,
+        "align": "top",
+        "padding": [12, 10, 12, 10],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnCancelarPesquisa",
+            "text": "",
+            "icon": "fluent:dismiss",
+            "icon_size": 16,
+            "hint": "Cancelar",
+            "style": "acao_da_busca",
+            "width": 28,
+            "align": "right",
+            "margins": [4, 2, 0, 2],
+            "on_click": "btnCancelarPesquisa_click"
+          },
+          {
+            "class": "Edit",
+            "name": "edtPesquisaTodos",
+            "placeholder": "Pesquisar em todos os chats...",
+            "style": "busca",
+            "align": "client",
+            "on_key_down": "edtPesquisaTodos_key_down"
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlEstadoPesquisa",
+        "align": "client",
+        "fill": "transparent",
+        "stroke_width": 0,
+        "radius": 0,
+        "visible": false
+      },
+      {
+        "class": "VirtualList",
+        "name": "lstResultados",
+        "align": "client",
+        "item_height": 52,
+        "scroll_bar": true,
+        "visible": false,
+        "on_bind": "lstResultados_bind",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlLinhaResultado",
+            "width": 290,
+            "height": 52,
+            "fill": "transparent",
+            "stroke_width": 0,
+            "radius": 0,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlDivisorResultado",
+                "height": 1,
+                "align": "bottom",
+                "fill": "divisor_lista",
+                "stroke_width": 0,
+                "radius": 0,
+                "hit_test": false
+              },
+              {
+                "class": "Panel",
+                "name": "pnlGrupoResultado",
+                "align": "client",
+                "fill": "separador_data",
+                "stroke_width": 0,
+                "radius": 0,
+                "padding": [12, 0, 12, 0],
+                "visible": false,
+                "hit_test": false,
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblTituloGrupo",
+                    "text": "",
+                    "width": 200,
+                    "align": "left",
+                    "v_align": "center",
+                    "font_size": 12,
+                    "font_weight": "semibold",
+                    "text_color": "texto_secundario",
+                    "trimming": "character",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Badge",
+                    "name": "bdgQuantasNoGrupo",
+                    "text": "",
+                    "style": "resultados_da_pesquisa",
+                    "width": 22,
+                    "height": 16,
+                    "align": "left",
+                    "margins": [6, 6, 0, 6],
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Panel",
+                "name": "pnlResultado",
+                "align": "client",
+                "style": "item_lista",
+                "padding": [12, 8, 12, 8],
+                "cursor": "pointer",
+                "can_focus": true,
+                "tab_stop": true,
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytCabecalhoResultado",
+                    "height": 18,
+                    "align": "top",
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblQuandoResultado",
+                        "text": "",
+                        "width": 92,
+                        "align": "right",
+                        "h_align": "trailing",
+                        "v_align": "center",
+                        "font_size": 11,
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblRemetenteResultado",
+                        "text": "",
+                        "align": "client",
+                        "v_align": "center",
+                        "font_size": 12,
+                        "font_weight": "medium",
+                        "text_color": "texto_titulo",
+                        "trimming": "character",
+                        "hit_test": false
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTrechoResultado",
+                    "text": "",
+                    "height": 18,
+                    "align": "top",
+                    "margins": [0, 1, 0, 0],
+                    "v_align": "center",
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "trimming": "character",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

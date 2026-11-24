@@ -180,6 +180,11 @@
       "text": "primaria",
       "padding": [8, 0]
     },
+    "Badge.resultados_da_pesquisa": {
+      "fill": "divisor",
+      "text": "texto_secundario",
+      "padding": [4, 0]
+    },
     "Button.acao_do_chat": {
       "fill": "transparent",
       "text": "texto_secundario",

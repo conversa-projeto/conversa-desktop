@@ -137,6 +137,21 @@ impl FrmConversas {
         }
     }
 
+    /// "Pesquisar em todos os chats" (8.5, FC-801, PES-02): a pesquisa abre no lugar da lista, com
+    /// o que está no "Pesquisar..." (o `termoInicial` do web). Depois do clique: esta lista fica
+    /// escondida.
+    pub fn btnPesquisarTodos_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        let termo = self.edtBusca.text(ui);
+        ui.poster().post(move |ui| {
+            let Some(nucleo) = crate::telas::nucleo(ui) else {
+                return;
+            };
+            if let Err(erro) = crate::telas::pesquisa::ligacao::abrir(ui, &nucleo, &termo) {
+                tracing::error!(%erro, "a pesquisa em todos os chats não abriu");
+            }
+        });
+    }
+
     /// "Novo grupo" (2.13, CON-07): o "Criar grupo" por cima da janela.
     pub fn btnNovoGrupo_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) -> Result<(), String> {
         let Some(nucleo) = crate::telas::nucleo(ui) else {

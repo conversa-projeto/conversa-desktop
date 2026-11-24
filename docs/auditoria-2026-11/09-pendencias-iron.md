@@ -110,6 +110,7 @@
 | IR-83 🆕 | O `Switch` dos temas "Windows 11" não tem o estado `disabled`: a chave travada (`enabled: false`) é desenhada igual à solta, e a pessoa não vê que ela não muda (os outros controles do mesmo tema, e o `Switch` dos outros temas, apagam com a `opacity`) | P3 | `aylis-core` (`themes.rs`, o `windows_11`: o `set_style("Switch", …)` sem o `.disabled`) | — (contorno pronto na 8.16) | a variante `Switch.chave` no `conversa-claro.json` (só o `disabled` com a `opacity` 0.4), nas três chaves da Privacidade e no "Iniciar com o Windows" (registro `2026-11-22-66`) |
 | IR-84 🆕 | O `Markdown` não avisa o mouse sobre um trecho dos `spans` (a menção): há o `on_span_click`, mas não um "entrou/saiu do trecho" com o endereço e o retângulo dele, e o layout montado fica privado | P3 | `aylis-markdown` (`lib.rs`, o `pointer_move` e o `pointer_leave`) | — (contorno na 7.11) | o `on_pointer_move` do texto da bolha monta o layout de novo, com a paleta e as medidas da pintura (`Palette::from_theme`, `apply_parts`, `Layout::build`), e acha a menção no ponto (`telas::chat::mencoes::mencao_no_ponto`; registro `2026-11-22-68`) |
 | IR-85 🆕 | O peso da fonte tem dois nomes: `semibold` nas propriedades do form (`FONT_WEIGHTS`) e `semi_bold` nos estilos do tema (`WEIGHTS` do `aylis-json`); o tema com `semibold` não abre (o app inteiro cai na abertura) | P4 | `aylis-json` (`theme.rs`, o `font`) e `aylis-core` (`component.rs`, `FONT_WEIGHTS`) | — (contorno na 7.11) | os estilos novos do tema usam `semi_bold` (registro `2026-11-22-68`) |
+| IR-110 🆕 | O `highlight` do `Label` marca um termo só (a pesquisa inteira): as palavras da pesquisa separadas no texto não ganham o fundo, e o `markup` interpreta o texto e não tem fundo | P3 | `aylis-controls-base` (`basic.rs`, o `paint_highlighted` e o `find_matches`) | — (contorno na 8.5) | o `highlight` com a palavra mais comprida da pesquisa que aparece no trecho (`conversa_modelo::pesquisa::termo_do_destaque`; registro `2026-11-24-83`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -593,6 +594,13 @@ Achado na 7.11 (registro `2026-11-22-68`), no estilo `Markdown.mention` do tema 
 - **Proposta:** o tema aceitar os nomes do `FONT_WEIGHTS` (o `semibold` e o `semi_bold`, sem diferença de maiúsculas), ou um nome só nos dois lugares.
 - **Pronto quando:** o teste do tema lê um estilo com `"font_weight": "semibold"` e dá o `FontWeight::SemiBold`.
 
+### IR-110 · P3 · O destaque do `Label` é de um termo só 🆕 (TODO 8.5, 2026-11-24)
+Achado na 8.5 (registro `2026-11-24-83`), no trecho de cada resultado da pesquisa em todos os chats (W `partesDestacadas` do `utils/destacarTermos.ts`: cada palavra da pesquisa com 3 letras ou mais, em qualquer lugar do texto).
+- O `highlight` do `Label` (`aylis-controls-base`, `basic.rs`, o `paint_highlighted` com o `find_matches`) marca as ocorrências de **uma** frase, a pesquisa inteira aparada. A pesquisa "reunião amanhã" acha no servidor "a reunião de sexta ficou para amanhã" (as palavras em sequência com qualquer coisa entre elas), mas o rótulo não marca nada. O `markup` não serve: não tem fundo e interpreta os `<...>` do texto (a mensagem com `<b>` mudaria de estilo: o W1 do web, em outra forma).
+- **Contorno:** o `highlight` leva a palavra da pesquisa mais comprida que aparece no trecho (`conversa_modelo::pesquisa::termo_do_destaque`); sem nenhuma (só palavras curtas), a pesquisa inteira, como o `destacarTermo` antigo do web. As outras palavras ficam sem o fundo. As partes do web já estão no `partes_destacadas` do mesmo módulo, testadas, para quando o Aylis aceitar.
+- **Proposta:** o `highlight` aceitar vários termos (separados por `\n`, ou uma propriedade `highlights` com a lista), cada um marcado sem diferenciar maiúsculas nem acentos, como hoje; ou um `Label` com trechos de texto puro e o fundo marcado por trecho (sem interpretar o texto).
+- **Pronto quando:** o teste do `Label` com o texto "a reunião de sexta ficou para amanhã" e os termos "reuniao" e "amanha" pinta os dois fundos; o app passa todos os termos do `termos_da_pesquisa`.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)
@@ -605,4 +613,4 @@ Achado na 7.11 (registro `2026-11-22-68`), no estilo `Markdown.mention` do tema 
 6. **Etapa 6:** IR-25 (e IR-24 só se a reserva do ADR 0004 for usada); IR-80 (os botões da miniatura, antes da 6.17).
 7. **Etapa 7** (F4, ações): IR-13, IR-14; IR-30 se o campo rico entrar antes do corte.
 8. **Etapa 8** (F7): IR-15, IR-29; IR-26 conferida por inteiro (o Narrador é testado a cada etapa, mas a conferência completa fica aqui).
-9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43, IR-44, IR-45, IR-46, IR-47, IR-48, IR-49, IR-50, IR-51, IR-52, IR-53, IR-54, IR-55, IR-56, IR-57, IR-58, IR-59, IR-60, IR-66, IR-67, IR-72, IR-73, IR-74, IR-75, IR-78, IR-79, IR-82, IR-83, IR-84, IR-85.
+9. **Etapa 9** (F8, depois do corte): IR-23 (assinatura e atualização), IR-09, IR-10, IR-22, IR-05, IR-27, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38, IR-39, IR-40, IR-41, IR-42, IR-43, IR-44, IR-45, IR-46, IR-47, IR-48, IR-49, IR-50, IR-51, IR-52, IR-53, IR-54, IR-55, IR-56, IR-57, IR-58, IR-59, IR-60, IR-66, IR-67, IR-72, IR-73, IR-74, IR-75, IR-78, IR-79, IR-82, IR-83, IR-84, IR-85, IR-110.

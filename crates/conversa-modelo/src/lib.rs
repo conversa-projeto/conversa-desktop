@@ -30,6 +30,7 @@ pub mod parece_codigo;
 pub mod pasta;
 pub mod perfil;
 pub mod permissoes;
+pub mod pesquisa;
 pub mod presenca;
 pub mod privacidade;
 pub mod protegido;
