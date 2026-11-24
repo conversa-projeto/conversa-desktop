@@ -232,4 +232,68 @@ mod testes {
             .vazio()
         );
     }
+
+    /// A gravação que ficou para trás (uma mais nova da mesma conversa já foi pedida) não passa
+    /// por cima da nova (K, a `versao`). O runtime do teste só roda a tarefa da velha no `await`:
+    /// antes dele, a versão da conversa sobe como se a nova tivesse sido pedida.
+    #[tokio::test]
+    async fn a_gravacao_que_ficou_para_tras_nao_chega_ao_banco() {
+        use conversa_modelo::Segredo;
+        use conversa_modelo::sessao::Sessao;
+        use conversa_rede::ServerConfig;
+        use conversa_rede::http::ConfigHttp;
+        use conversa_testes::{ServidorHttpFalso, sincronizacao_vazia};
+
+        use crate::{ConfigDoNucleo, Nucleo};
+
+        let servidor = ServidorHttpFalso::subir().await;
+        servidor.despachar(sincronizacao_vazia);
+        let banco = Arc::new(Banco::em_memoria().expect("banco"));
+        let nucleo = Nucleo::montar(
+            Handle::current(),
+            ConfigDoNucleo {
+                banco: Some(Arc::clone(&banco)),
+                http: ConfigHttp {
+                    repetir_apos: Vec::new(),
+                    ..ConfigHttp::default()
+                },
+                ..ConfigDoNucleo::default()
+            },
+        )
+        .expect("núcleo");
+        nucleo
+            .servidor()
+            .salvar(ServerConfig::a_partir_de(&servidor.url("/")).expect("endereço"))
+            .expect("servidor salvo");
+        nucleo
+            .sessao()
+            .salvar(Sessao {
+                token: Segredo::new(String::from("tok-7")),
+                usuario_id: 7,
+                nome: "Conta de teste".into(),
+                email: None,
+                telefone: None,
+                avatar_identificador: None,
+                dispositivo_id: Some(12),
+            })
+            .await;
+        let rascunhos = nucleo.rascunhos().expect("com o banco, há rascunhos").clone();
+
+        let velha = rascunhos.guardar(
+            42,
+            Rascunho {
+                texto: "a velha".into(),
+                ..Rascunho::default()
+            },
+        );
+        if let Some(versao) = travar(&rascunhos.interno.versoes).get_mut(&(7, 42)) {
+            *versao += 1;
+        }
+        velha.await.expect("a gravação termina");
+        assert_eq!(
+            banco.rascunho(7, 42).expect("lê o banco"),
+            None,
+            "a velha não passa por cima"
+        );
+    }
 }
