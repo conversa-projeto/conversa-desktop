@@ -43,6 +43,7 @@ mod sistema;
 mod toasts;
 mod transcricoes;
 mod uso;
+mod zoom;
 
 pub use anexos::{
     AnexoEnviado, AnexoLocal, AnexosRepositorio, DadosDoAudio, ErroAnexo, LADO_DA_MINIATURA, LADO_DO_AVATAR,
@@ -93,6 +94,7 @@ pub use sistema::{ReacaoAoSistema, reagir_ao_sistema};
 pub use toasts::{AvisoDeToast, ESPERA_DO_AVATAR, ToastsDeMensagem};
 pub use transcricoes::{EstadoDasTranscricoes, MAX_CONSULTAS, TranscricoesRepositorio};
 pub use uso::{ConfigDoUso, SegundosSemEntrada, UsoDoApp};
+pub use zoom::ZoomRepositorio;
 
 #[cfg(test)]
 mod regras {

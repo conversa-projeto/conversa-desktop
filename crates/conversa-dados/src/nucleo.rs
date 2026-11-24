@@ -44,6 +44,7 @@ use crate::sistema::reagir_ao_sistema;
 use crate::toasts::{PecasDosToasts, ToastsDeMensagem};
 use crate::transcricoes::TranscricoesRepositorio;
 use crate::uso::{ConfigDoUso, SegundosSemEntrada, UsoDoApp};
+use crate::zoom::ZoomRepositorio;
 use crate::{Estado, ciclo, fim};
 
 /// O que o `main` entrega ao núcleo. Cresce a cada etapa (o servidor e as preferências na 1.13;
@@ -247,6 +248,8 @@ struct Interno {
     nao_perturbe: NaoPerturbe,
     /// O tema escolhido (8.13): vale na hora e grava o valor de agora, como a barra oculta.
     aparencia: AparenciaRepositorio,
+    /// O zoom da interface guardado (8.21): o app o lê ao abrir e guarda o novo.
+    zoom: ZoomRepositorio,
     /// A tarefa que reage aos eventos do sistema (1.18), se alguém os ligou.
     sistema: Mutex<Option<JoinHandle<()>>>,
     /// As tarefas que vivem com o núcleo: o fim pelo 401 e pelo vencimento (2.4), o ciclo da
@@ -317,6 +320,7 @@ impl Nucleo {
         // O "Não perturbe" (5.10), com o relógio do núcleo (o controlado, nos testes).
         let nao_perturbe = NaoPerturbe::novo(config.preferencias.clone(), Arc::clone(&relogio));
         let aparencia = AparenciaRepositorio::new(config.preferencias.clone(), rt.clone());
+        let zoom = ZoomRepositorio::new(config.preferencias.clone(), rt.clone());
         let conversas = ConversasRepositorio::new(
             &rt,
             api.clone(),
@@ -490,6 +494,7 @@ impl Nucleo {
                 midia_so_ao_clicar: Arc::new(AtomicBool::new(midia_so_ao_clicar)),
                 nao_perturbe,
                 aparencia,
+                zoom,
                 sistema: Mutex::new(None),
                 tarefas,
             }),
@@ -688,6 +693,12 @@ impl Nucleo {
     /// Windows, guardado neste computador para todas as contas. Quem aplica nas janelas é o app.
     pub fn aparencia(&self) -> &AparenciaRepositorio {
         &self.interno.aparencia
+    }
+
+    /// O zoom da interface (8.21, FC-820, DSK-27), em porcento, guardado neste computador para
+    /// todas as contas. Quem muda o zoom das janelas é o Aylis; o app guarda aqui o valor novo.
+    pub fn zoom(&self) -> &ZoomRepositorio {
+        &self.interno.zoom
     }
 
     /// Oculta (`true`) ou mostra a barra de navegação (2.30). Vale na hora; a gravação vai às
