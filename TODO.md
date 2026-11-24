@@ -1468,14 +1468,14 @@
 - [ ] **Teste:** salvar e testar com a conta administradora; o token nunca volta na tela nem no registro
 
 ### 8.18 Administração de usuários, bots, ferramentas e conhecimento (FC-815, CFG-11…14)
-- [ ] Os DTOs e as *fixtures* das rotas de administração: `PUT /usuario/novo`, bots (`/bots`, `/bot`, `/bot/ferramentas`, `/bot/conhecimento`, `/bot/permissoes`), conhecimento (`/conhecimento/*`) e ferramentas (`/ferramentas*`, `/ferramenta*`), com um teste de desserialização cada (a 1.10 trouxe os do Kotlin, que não tem estas telas)
-- [ ] As telas do web (Usuários, Bots, Ferramentas, Conhecimento), com as mensagens do servidor (W `components/ConfiguracaoUsuarios.vue`, `ConfiguracaoBots.vue`, `ConfiguracaoFerramentas.vue`, `ConfiguracaoConhecimento.vue`; S29, S30)
+- [ ] Os DTOs e as *fixtures* das rotas de administração: `PUT /usuario/novo`, bots (`/bots`, `/bot`, `/bot/ferramentas`, `/bot/conhecimento`, `/bot/permissoes`), conhecimento (`/conhecimento/*`) e ferramentas (`/ferramentas*`, `/ferramenta*`), com um teste de desserialização cada (a 1.10 trouxe os do Kotlin, que não tem estas telas) — parte ✔ f3d97fe (sem build; registro `2026-11-24-88`): o `PUT /usuario/novo` (`NovoUsuarioRequisicao`/`NovoUsuarioDto`, *fixture* `usuario-novo.json`) e a rota do `GET /permissoes`; faltam os de bots, conhecimento e ferramentas
+- [ ] As telas do web (Usuários, Bots, Ferramentas, Conhecimento), com as mensagens do servidor (W `components/ConfiguracaoUsuarios.vue`, `ConfiguracaoBots.vue`, `ConfiguracaoFerramentas.vue`, `ConfiguracaoConhecimento.vue`; S29, S30) — Usuários ✔ f3d97fe (sem build; registro `2026-11-24-88`): o `frmUsuarios` na aba Pessoas › Usuários, com a lista do `GET /permissoes` (login, "Usuário desde", espaço, selo "Bot") e o "Novo usuário" (pessoa ou bot, com o padrão de permissões do servidor; sem a foto ainda); faltam Bots, Ferramentas e Conhecimento
 - [ ] **Teste:** criar um usuário e um bot de teste pelo desktop (apagar depois)
 
 ### 8.19 Telefonia (SIP) de cada pessoa pelo administrador (FC-817, SIP-06)
-- [ ] Os DTOs de `GET`/`PUT`/`DELETE /sip/usuario` (o administrador vê só `tem_senha`/`tem_senha_turn`; doc 01 §14), com *fixture* e teste de desserialização
-- [ ] Com a permissão `sip`, a aba "Telefonia (SIP)" no painel da pessoa: ramal, senha, domínio, WebSocket, usuário de autenticação, nome de exibição, TURN do PABX, ativo; `GET`/`PUT`/`DELETE /sip/usuario` (W `components/ConfiguracaoSipUsuario.vue`)
-- [ ] **As senhas nunca voltam** à tela (S40) nem vão ao registro
+- [x] Os DTOs de `GET`/`PUT`/`DELETE /sip/usuario` (o administrador vê só `tem_senha`/`tem_senha_turn`; doc 01 §14), com *fixture* e teste de desserialização ✔ f3d97fe (sem build; registro `2026-11-24-88`): `SipUsuarioDto` (sem campo de senha) e `SalvarSipUsuarioRequisicao` (senhas `Segredo`), *fixtures* `sip-usuario.json` e `sip-usuario-vazio.json`, as três rotas no `api.rs`
+- [x] Com a permissão `sip`, a aba "Telefonia (SIP)" no painel da pessoa: ramal, senha, domínio, WebSocket, usuário de autenticação, nome de exibição, TURN do PABX, ativo; `GET`/`PUT`/`DELETE /sip/usuario` (W `components/ConfiguracaoSipUsuario.vue`) ✔ f3d97fe (sem build): a pessoa aberta na lista do `frmUsuarios` mostra a "Telefonia (SIP)", com a conferência do web (`problema_do_ramal`) antes de mandar, "Criar ramal"/"Salvar ramal" e "Excluir ramal" com confirmação; sem a `sip`, o aviso e o ramal nem é pedido
+- [x] **As senhas nunca voltam** à tela (S40) nem vão ao registro ✔ f3d97fe (sem build): os campos de senha sempre vazios, com "Salva (vazio mantém)"; a vazia vai `null` e mantém a salva; `Debug` sem as senhas; o form sai com a aba
 - [ ] **Teste:** configurar o ramal de uma conta de teste e vê-lo na aba Voip dela ⛔ a aba é o FC-900 (Etapa 9): fazer lá
 
 ### 8.20 Dispositivos (FC-818, CFG-03, DSK-30)

@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 8.18 (FC-815, CFG-11…14) e 8.19 (FC-817, SIP-06); 2.20 (as permissões `permissoes` e `sip`); S40 (as senhas do ramal não voltam). Reservados e **não usados**: IR-120, IR-121, S83.
 - **Branch:** `rajada/2026-11-24-1-w18` (de `3235f83`; rajada 1, agente w18)
-- **Commits:** o do código (8.18 e 8.19 juntos, com este registro) e o seguinte (as marcas do `TODO.md` e este campo)
+- **Commits:** `f3d97fe` (o código das duas, 8.18 e 8.19, juntas: o mesmo form e o mesmo ViewModel; com este registro) e o seguinte (as marcas do `TODO.md` e este campo)
 
 ## Contexto
 A aba Pessoas › Usuários das Configurações (8.2) estava com o "Em desenvolvimento". No web ela é uma tela só (`ConfiguracaoUsuarios.vue`): o "Novo usuário" (pessoa ou bot, `PUT /usuario/novo`) e, embaixo, a lista das pessoas com o painel de cada uma (`ConfiguracaoAcessos.vue`), com as abas Acessos e Telefonia (SIP) (`ConfiguracaoSipUsuario.vue`, `GET`/`PUT`/`DELETE /sip/usuario`). O Kotlin não tem estas telas.
