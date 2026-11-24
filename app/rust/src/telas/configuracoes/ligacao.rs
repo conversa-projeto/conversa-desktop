@@ -162,6 +162,7 @@ fn botao_da_aba(c: &FrmConfiguracoesComponents, aba: Aba) -> Button {
         Aba::Registro => c.btnAbaRegistro,
         Aba::Sobre => c.btnAbaSobre,
         Aba::Sistema => c.btnAbaSistema,
+        Aba::Ia => c.btnAbaIa,
         Aba::Usuarios => c.btnAbaUsuarios,
     }
 }
@@ -274,10 +275,16 @@ fn pintar_a_aba(ui: &mut Ui, c: FrmConfiguracoesComponents, aba: Aba, permissoes
     }
     // O Sistema e Pessoas › Usuários (8.11 e 8.12) também: lidos de novo a cada vez, e a chave
     // digitada não fica.
-    c.lytAbaSistema.set_visible(ui, aba == Aba::Sistema);
+    // O Sistema › Inteligência artificial (8.17) é o mesmo form, com a outra parte.
+    let parte_do_sistema = match aba {
+        Aba::Sistema => Some(super::sistema::ParteDoSistema::Geral),
+        Aba::Ia => Some(super::sistema::ParteDoSistema::Ia),
+        _ => None,
+    };
+    c.lytAbaSistema.set_visible(ui, parte_do_sistema.is_some());
     c.lytAbaUsuarios.set_visible(ui, aba == Aba::Usuarios);
-    if aba == Aba::Sistema {
-        super::sistema::ligacao::mostrar_em(ui, c.pnlSistemaEmbutido.id);
+    if let Some(parte) = parte_do_sistema {
+        super::sistema::ligacao::mostrar_em(ui, c.pnlSistemaEmbutido.id, parte);
     } else {
         super::sistema::ligacao::tirar_de(ui, c.pnlSistemaEmbutido.id);
     }

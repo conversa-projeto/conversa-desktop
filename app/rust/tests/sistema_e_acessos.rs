@@ -10,7 +10,10 @@
 //!   grupos (Administração, Enviar, Outras) e fecha de novo; marcar a caixa de outra pessoa manda
 //!   o `PUT /permissao/usuario` e relê as minhas; a própria marcada fica travada;
 //! - sem as permissões de administração, as duas abas nem aparecem (o 8.2 já confere; aqui, o
-//!   form que não entra).
+//!   form que não entra);
+//! - Sistema › Inteligência artificial (8.17, FC-812): o mesmo form com a parte da IA; o token
+//!   salvo só como "(configurado)", o campo em branco; "Testar conexão" vai com o que está na tela
+//!   e o token digitado; salvar manda o token e o campo volta em branco.
 //!
 //! Salvar e conceder com a conta administradora de teste, no servidor de desenvolvimento, fica com
 //! o responsável (👤).
@@ -80,6 +83,10 @@ async fn servidor(minhas: &[&'static str]) -> ServidorHttpFalso {
             }
             Some(RespostaFalsa::json(200, &linha.to_string()))
         }
+        ("POST", "/api/parametros/ia/testar") => Some(RespostaFalsa::json(
+            200,
+            r#"{"ok":true,"resposta":"Olá!","erro":"","milissegundos":1234}"#,
+        )),
         ("GET", "/api/permissoes") => Some(RespostaFalsa::json(200, &permissoes)),
         ("PUT", "/api/permissao/usuario") => Some(RespostaFalsa::json(200, r.corpo_texto().unwrap_or("{}"))),
         ("GET", "/api/recursos") => Some(RespostaFalsa::json(200, "{}")),
@@ -245,6 +252,78 @@ fn o_sistema_le_os_parametros_e_salva_so_o_que_mudou() {
     );
     assert!(ui.click(c.btnGrupoSistema.id));
     assert!(esperar(ui, |_| servidor.recebidas_em("GET", "/api/parametros").len() == 2));
+}
+
+#[test]
+fn a_inteligencia_artificial_testa_e_salva_o_token_sem_mostrar() {
+    let rt = runtime();
+    let servidor = rt.block_on(servidor(&["parametros", "permissoes"]));
+    let pasta = tempfile::tempdir().expect("pasta");
+    let (_nucleo, mut app) = o_app(&rt, &servidor, pasta.path());
+    let ui = &mut app.ui;
+    let janela = abrir_a_janela(ui);
+    let c = abrir_o_menu(ui, janela, |c| c.btnGrupoSistema.id);
+    assert!(c.btnAbaIa.visible(ui), "a sub-aba Inteligência artificial");
+    assert!(ui.click(c.btnAbaIa.id));
+    ui.process_posted();
+    ui.update_layout();
+    assert!(c.lytAbaSistema.visible(ui), "o mesmo lugar do Sistema");
+    let s = sistema::embutido(ui, c.pnlSistemaEmbutido.id).expect("a IA embutida");
+    assert!(esperar(ui, |ui| s.scrSistema.visible(ui)), "os parâmetros chegam");
+    assert!(
+        s.lytParteIa.visible(ui) && !s.lytParteGeral.visible(ui),
+        "só a parte da IA"
+    );
+
+    // O token salvo nunca volta: só "(configurado)", o campo em branco.
+    assert_eq!(s.edtIaUrl.text(ui), "http://ia.local:1234/v1");
+    assert_eq!(s.edtIaModelo.text(ui), "modelo-de-teste");
+    assert_eq!(s.lblSituacaoTokenIa.text(ui), "(configurado)");
+    assert_eq!(s.edtTokenIa.text(ui), "");
+    assert!(s.btnRemoverTokenIa.visible(ui));
+    assert!(
+        !s.lytTokenEmbeddings.visible(ui),
+        "sem endereço próprio, sem o token dos embeddings"
+    );
+    assert!(s.btnTestarIa.enabled(ui) && s.btnTestarEmbeddings.enabled(ui));
+
+    // "Testar conexão" com o token digitado (antes de salvar).
+    s.edtTokenIa.set_text(ui, "token-novo-da-ia");
+    assert!(
+        esperar(ui, |ui| s.btnSalvarSistema.enabled(ui)),
+        "o token digitado liga o Salvar"
+    );
+    assert!(ui.click(s.btnTestarIa.id));
+    assert!(esperar(ui, |_| servidor
+        .recebidas_em("POST", "/api/parametros/ia/testar")
+        .len()
+        == 1));
+    let corpo = servidor.recebidas_em("POST", "/api/parametros/ia/testar")[0]
+        .corpo_texto()
+        .unwrap_or_default()
+        .to_owned();
+    assert!(corpo.contains(r#""modelo":"modelo-de-teste""#) && corpo.contains(r#""token":"token-novo-da-ia""#));
+    assert!(
+        esperar(ui, |ui| s.lblResultadoIa.visible(ui)
+            && s.lblResultadoIa.text(ui) == "Funcionando (1,2 s): \"Olá!\""),
+        "o resultado do teste"
+    );
+
+    // Salvar: só o token vai, e o campo volta em branco.
+    assert!(ui.click(s.btnSalvarSistema.id));
+    assert!(esperar(ui, |_| servidor.recebidas_em("PATCH", "/api/parametros").len() == 1));
+    assert_eq!(
+        servidor.recebidas_em("PATCH", "/api/parametros")[0].corpo_texto(),
+        Some(r#"{"ia_token":"token-novo-da-ia"}"#)
+    );
+    assert!(esperar(ui, |ui| s.lblAvisoSistema.text(ui) == "Configurações salvas."));
+    assert_eq!(s.edtTokenIa.text(ui), "", "o token digitado sai da tela");
+
+    // Voltar à aba Sistema refaz o form com a parte geral.
+    assert!(ui.click(c.btnAbaSistema.id));
+    ui.process_posted();
+    let g = sistema::embutido(ui, c.pnlSistemaEmbutido.id).expect("o Sistema embutido");
+    assert!(g.lytParteGeral.visible(ui) && !g.lytParteIa.visible(ui));
 }
 
 /// O id do componente `nome` na linha `indice` da lista (a cópia do modelo).

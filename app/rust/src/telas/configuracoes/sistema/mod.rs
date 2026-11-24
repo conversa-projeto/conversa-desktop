@@ -10,13 +10,20 @@
 //!   devolve volta aos campos, e os segredos digitados saem da tela ("Configurações salvas.").
 //! - **A chave do Firebase nunca volta**: só "(configurada)"/"(não configurada)"; em branco mantém
 //!   a salva. Nada dela vai ao registro.
+//! - **Sistema › Inteligência artificial** (TODO 8.17, FC-812; W a parte "ia"): o mesmo form, com
+//!   a outra parte ([`ParteDoSistema`]): o endereço, o modelo e o token da IA, o servidor de
+//!   embeddings e os dois testes ("Testar conexão" e "Testar embeddings"), com o que está na tela,
+//!   antes de salvar. Os tokens nunca voltam ("O token salvo nunca é mostrado."): só
+//!   "(configurado)", "(será removido)" ou "(sem token)".
 
 pub mod ligacao;
 
 use std::sync::Arc;
 
 use conversa_dados::{AdministracaoRepositorio, Estado, Nucleo};
-use conversa_modelo::parametros::{AlteracaoDosParametros, ParametrosDoSistema};
+use conversa_modelo::parametros::{
+    AlteracaoDosParametros, ParametrosDoSistema, ResultadoDoTeste, TesteDaIa, TesteDosEmbeddings,
+};
 use conversa_rede::ErroApi;
 use tokio::sync::watch;
 
@@ -35,6 +42,16 @@ pub(crate) fn texto_do_erro(erro: &ErroApi, padrao: &str, servidor: &str) -> Str
     }
 }
 
+/// A parte do Sistema que a aba mostra (a `parte` do componente do web).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ParteDoSistema {
+    /// Administração › Sistema: cadastro, Firebase, chamadas, transcrição e o bucket.
+    #[default]
+    Geral,
+    /// Sistema › Inteligência artificial: a IA e os embeddings.
+    Ia,
+}
+
 /// O que a aba mostra.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct EstadoDoSistema {
@@ -51,6 +68,14 @@ pub struct EstadoDoSistema {
     pub salvo: bool,
     /// O erro da leitura ou do salvar, como veio.
     pub erro: Option<String>,
+    /// "Testando..." da IA.
+    pub testando_ia: bool,
+    /// O que o último "Testar conexão" respondeu.
+    pub teste_ia: Option<ResultadoDoTeste>,
+    /// "Testando..." dos embeddings.
+    pub testando_embeddings: bool,
+    /// O que o último "Testar embeddings" respondeu.
+    pub teste_embeddings: Option<ResultadoDoTeste>,
 }
 
 /// O ViewModel do Sistema: um por vez que a aba aparece (cai com o form).
@@ -141,6 +166,68 @@ impl SistemaViewModel {
                     }
                     Err(erro) => e.erro = Some(texto_do_erro(&erro, &padrao, &servidor)),
                 }
+            });
+        });
+    }
+
+    /// "Testar conexão" com o `teste` (com outro indo, nada).
+    pub fn testar_ia(&self, teste: TesteDaIa) {
+        let mut vai = false;
+        self.estado.alterar(|e| {
+            if e.testando_ia {
+                return;
+            }
+            vai = true;
+            e.testando_ia = true;
+            e.teste_ia = None;
+        });
+        if !vai {
+            return;
+        }
+        let (repositorio, estado, servidor) = (
+            self.repositorio.clone(),
+            Arc::clone(&self.estado),
+            nome_do_servidor(&self.nucleo),
+        );
+        let padrao = aylis::tr("Erro ao testar");
+        self.nucleo.rt().spawn(async move {
+            let resultado = repositorio.testar_ia(teste).await;
+            estado.alterar(move |e| {
+                e.testando_ia = false;
+                e.teste_ia = Some(
+                    resultado.unwrap_or_else(|erro| ResultadoDoTeste::Falhou(texto_do_erro(&erro, &padrao, &servidor))),
+                );
+            });
+        });
+    }
+
+    /// "Testar embeddings" com o `teste` (com outro indo, nada).
+    pub fn testar_embeddings(&self, teste: TesteDosEmbeddings) {
+        let mut vai = false;
+        self.estado.alterar(|e| {
+            if e.testando_embeddings {
+                return;
+            }
+            vai = true;
+            e.testando_embeddings = true;
+            e.teste_embeddings = None;
+        });
+        if !vai {
+            return;
+        }
+        let (repositorio, estado, servidor) = (
+            self.repositorio.clone(),
+            Arc::clone(&self.estado),
+            nome_do_servidor(&self.nucleo),
+        );
+        let padrao = aylis::tr("Erro ao testar");
+        self.nucleo.rt().spawn(async move {
+            let resultado = repositorio.testar_embeddings(teste).await;
+            estado.alterar(move |e| {
+                e.testando_embeddings = false;
+                e.teste_embeddings = Some(
+                    resultado.unwrap_or_else(|erro| ResultadoDoTeste::Falhou(texto_do_erro(&erro, &padrao, &servidor))),
+                );
             });
         });
     }

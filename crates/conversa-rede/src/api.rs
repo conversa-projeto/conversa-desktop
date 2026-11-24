@@ -728,6 +728,29 @@ impl ConversaApi {
         self.json(Rota::Autenticada, Ok(requisicao)).await
     }
 
+    /// `POST /parametros/ia/testar` (W `testarIa`, permissão `parametros`): testa a IA com o que
+    /// está na tela, antes de salvar. O corpo, com o token, nunca vai ao registro.
+    pub async fn testar_ia(&self, corpo: &crate::dto::TestarIaRequisicao) -> Result<crate::dto::TesteIaDto, ErroApi> {
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::POST, "parametros/ia/testar").json(corpo),
+        )
+        .await
+    }
+
+    /// `POST /parametros/ia/testar-embeddings` (W `testarEmbeddings`): testa o servidor de
+    /// embeddings (o próprio ou o da IA).
+    pub async fn testar_embeddings(
+        &self,
+        corpo: &crate::dto::TestarEmbeddingsRequisicao,
+    ) -> Result<crate::dto::TesteEmbeddingsDto, ErroApi> {
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::POST, "parametros/ia/testar-embeddings").json(corpo),
+        )
+        .await
+    }
+
     // --- Anexos: baixar (doc 01 §8) ---
 
     /// `GET /anexo?identificador=` (§8.3): a URL assinada do download, um GET que vale 600 s

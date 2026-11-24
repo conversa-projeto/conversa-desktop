@@ -432,6 +432,365 @@
             ]
           },
           {
+            "class": "Layout",
+            "name": "lytParteIa",
+            "align": "top",
+            "auto_size": true,
+            "visible": false,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlIaSistema",
+                "align": "top",
+                "auto_size": true,
+                "margins": [0, 16, 0, 0],
+                "style": "secao_configuracoes",
+                "padding": [16, 16, 16, 16],
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblTituloIa",
+                    "text": "Inteligência artificial",
+                    "height": 20,
+                    "align": "top",
+                    "bold": true,
+                    "text_color": "texto_titulo",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTextoIa",
+                    "text": "Servidor no padrão da OpenAI (vLLM, Ollama ou OpenAI), usado no resumo das conversas. As mensagens resumidas são enviadas a ele: prefira um servidor da sua rede.",
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "auto_size": true,
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblIaUrl",
+                    "text": "Endereço",
+                    "height": 20,
+                    "align": "top",
+                    "margins": [0, 12, 0, 0],
+                    "focus_control": "edtIaUrl"
+                  },
+                  {
+                    "class": "Edit",
+                    "name": "edtIaUrl",
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "placeholder": "http://ollama:11434/v1",
+                    "on_change": "edtSistema_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTextoIaUrl",
+                    "text": "Com ou sem o /v1. Em branco desliga os recursos de IA.",
+                    "height": 18,
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblIaModelo",
+                    "text": "Modelo",
+                    "height": 20,
+                    "align": "top",
+                    "margins": [0, 12, 0, 0],
+                    "focus_control": "edtIaModelo"
+                  },
+                  {
+                    "class": "Edit",
+                    "name": "edtIaModelo",
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "placeholder": "llama3.1, qwen2.5:14b, gpt-4o-mini...",
+                    "on_change": "edtSistema_change"
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytRotuloTokenIa",
+                    "height": 20,
+                    "align": "top",
+                    "margins": [0, 12, 0, 0],
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblTokenIa",
+                        "text": "Token",
+                        "align": "left",
+                        "auto_size": true,
+                        "v_align": "center",
+                        "focus_control": "edtTokenIa"
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblSituacaoTokenIa",
+                        "text": "(sem token)",
+                        "align": "left",
+                        "auto_size": true,
+                        "margins": [6, 0, 0, 0],
+                        "v_align": "center",
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Edit",
+                    "name": "edtTokenIa",
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "password": true,
+                    "on_change": "edtSistema_change"
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTextoTokenIa",
+                    "height": 24,
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblTextoTokenIa",
+                        "text": "O token salvo nunca é mostrado.",
+                        "align": "left",
+                        "auto_size": true,
+                        "v_align": "center",
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Button",
+                        "name": "btnRemoverTokenIa",
+                        "text": "Remover o token",
+                        "width": 128,
+                        "align": "left",
+                        "margins": [6, 0, 0, 0],
+                        "style": "flat",
+                        "visible": false,
+                        "on_click": "btnRemoverTokenIa_click"
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTestarIa",
+                    "height": 32,
+                    "align": "top",
+                    "margins": [0, 12, 0, 0],
+                    "children": [
+                      {
+                        "class": "Button",
+                        "name": "btnTestarIa",
+                        "text": "Testar conexão",
+                        "width": 144,
+                        "align": "left",
+                        "enabled": false,
+                        "on_click": "btnTestarIa_click"
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblResultadoIa",
+                        "align": "client",
+                        "margins": [12, 0, 0, 0],
+                        "v_align": "center",
+                        "wrap": true,
+                        "font_size": 12,
+                        "visible": false,
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Panel",
+                "name": "pnlEmbeddingsSistema",
+                "align": "top",
+                "auto_size": true,
+                "margins": [0, 16, 0, 0],
+                "style": "secao_configuracoes",
+                "padding": [16, 16, 16, 16],
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblTituloEmbeddings",
+                    "text": "Embeddings (base de conhecimento dos bots)",
+                    "height": 20,
+                    "align": "top",
+                    "bold": true,
+                    "text_color": "texto_titulo",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblEmbeddingsUrl",
+                    "text": "Endereço do servidor de embeddings",
+                    "height": 20,
+                    "align": "top",
+                    "margins": [0, 12, 0, 0],
+                    "focus_control": "edtEmbeddingsUrl"
+                  },
+                  {
+                    "class": "Edit",
+                    "name": "edtEmbeddingsUrl",
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "placeholder": "Vazio: o mesmo servidor da IA",
+                    "on_change": "edtSistema_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTextoEmbeddingsUrl",
+                    "text": "Só se os embeddings rodarem em outro host ou porta, ex.: http://192.168.0.20:1234.",
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "auto_size": true,
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTokenEmbeddings",
+                    "align": "top",
+                    "auto_size": true,
+                    "visible": false,
+                    "children": [
+                      {
+                        "class": "Layout",
+                        "name": "lytRotuloTokenEmbeddings",
+                        "height": 20,
+                        "align": "top",
+                        "margins": [0, 12, 0, 0],
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblTokenEmbeddings",
+                            "text": "Token do servidor de embeddings",
+                            "align": "left",
+                            "auto_size": true,
+                            "v_align": "center",
+                            "focus_control": "edtTokenEmbeddings"
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblSituacaoTokenEmbeddings",
+                            "text": "(sem token)",
+                            "align": "left",
+                            "auto_size": true,
+                            "margins": [6, 0, 0, 0],
+                            "v_align": "center",
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Edit",
+                        "name": "edtTokenEmbeddings",
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "password": true,
+                        "on_change": "edtSistema_change"
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytTextoTokenEmbeddings",
+                        "height": 24,
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblTextoTokenEmbeddings",
+                            "text": "O token da IA não vai para este servidor; o salvo aqui nunca é mostrado.",
+                            "align": "left",
+                            "auto_size": true,
+                            "v_align": "center",
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Button",
+                            "name": "btnRemoverTokenEmbeddings",
+                            "text": "Remover o token",
+                            "width": 128,
+                            "align": "left",
+                            "margins": [6, 0, 0, 0],
+                            "style": "flat",
+                            "visible": false,
+                            "on_click": "btnRemoverTokenEmbeddings_click"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblModeloEmbeddings",
+                    "text": "Modelo de embeddings",
+                    "height": 20,
+                    "align": "top",
+                    "margins": [0, 12, 0, 0],
+                    "focus_control": "edtModeloEmbeddings"
+                  },
+                  {
+                    "class": "Edit",
+                    "name": "edtModeloEmbeddings",
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "placeholder": "nomic-embed-text, text-embedding-3-small...",
+                    "on_change": "edtSistema_change"
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTestarEmbeddings",
+                    "height": 32,
+                    "align": "top",
+                    "margins": [0, 12, 0, 0],
+                    "children": [
+                      {
+                        "class": "Button",
+                        "name": "btnTestarEmbeddings",
+                        "text": "Testar embeddings",
+                        "width": 160,
+                        "align": "left",
+                        "enabled": false,
+                        "on_click": "btnTestarEmbeddings_click"
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblResultadoEmbeddings",
+                        "align": "client",
+                        "margins": [12, 0, 0, 0],
+                        "v_align": "center",
+                        "wrap": true,
+                        "font_size": 12,
+                        "visible": false,
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
             "class": "Panel",
             "name": "pnlAvisoSistema",
             "fill": "danger_soft",

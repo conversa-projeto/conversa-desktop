@@ -6,13 +6,20 @@
 //!   tokens só vão: o corpo do pedido nunca vai ao registro, e o servidor nunca os devolve. Depois de
 //!   salvar, os recursos do servidor são lidos de novo (a IA e o transcritor podem ter ligado ou
 //!   desligado, como o `recarregarRecursos` do web).
+//! - **Os testes da IA e dos embeddings** (8.17): o que está na tela, antes de salvar; o token
+//!   digitado só vai no corpo (nunca ao registro), e em branco o servidor usa o salvo.
 //! - **Pessoas › Usuários** (permissão `permissoes`): o `GET /permissoes`, o `PUT` e o `DELETE
 //!   /permissao/usuario`. Depois de cada mudança, as minhas permissões são lidas de novo (mexi nas
 //!   próprias, ou acabou o modo aberto, em que eu tinha todas), como o `auth.carregarPermissoes`.
 
 use conversa_modelo::acessos::{AcessosDoSistema, PermissaoDoSistema, PessoaComAcessos};
-use conversa_modelo::parametros::{AlteracaoDosParametros, ParametrosDoSistema};
-use conversa_rede::dto::{AlterarParametrosRequisicao, ParametrosDto, PermissaoUsuarioDto, PermissoesDto};
+use conversa_modelo::parametros::{
+    AlteracaoDosParametros, ParametrosDoSistema, ResultadoDoTeste, TesteDaIa, TesteDosEmbeddings, segundos,
+};
+use conversa_rede::dto::{
+    AlterarParametrosRequisicao, ParametrosDto, PermissaoUsuarioDto, PermissoesDto, TestarEmbeddingsRequisicao,
+    TestarIaRequisicao,
+};
 use conversa_rede::{ConversaApi, ErroApi};
 
 use crate::{PermissoesRepositorio, RecursosRepositorio};
@@ -58,6 +65,53 @@ impl AdministracaoRepositorio {
             recursos.recarregar().await;
         });
         Ok(parametros_do_dto(dto))
+    }
+
+    /// "Testar conexão": o servidor pergunta à IA com o `teste` (o `ok: false` é o erro dela).
+    pub async fn testar_ia(&self, teste: TesteDaIa) -> Result<ResultadoDoTeste, ErroApi> {
+        let corpo = TestarIaRequisicao {
+            url: teste.url,
+            modelo: teste.modelo,
+            token: teste.token,
+        };
+        let dto = self.api.testar_ia(&corpo).await.inspect_err(|erro| {
+            tracing::warn!(erro = %erro.para_registro(), "o teste da IA não foi feito");
+        })?;
+        tracing::info!(ok = dto.ok, milissegundos = dto.milissegundos, "o teste da IA voltou");
+        Ok(if dto.ok {
+            ResultadoDoTeste::IaFuncionando {
+                segundos: segundos(dto.milissegundos),
+                resposta: dto.resposta,
+            }
+        } else {
+            ResultadoDoTeste::Falhou(dto.erro)
+        })
+    }
+
+    /// "Testar embeddings": o servidor pede um vetor com o `teste`.
+    pub async fn testar_embeddings(&self, teste: TesteDosEmbeddings) -> Result<ResultadoDoTeste, ErroApi> {
+        let corpo = TestarEmbeddingsRequisicao {
+            url: teste.url,
+            url_ia: teste.url_ia,
+            modelo: teste.modelo,
+            token: teste.token,
+        };
+        let dto = self.api.testar_embeddings(&corpo).await.inspect_err(|erro| {
+            tracing::warn!(erro = %erro.para_registro(), "o teste dos embeddings não foi feito");
+        })?;
+        tracing::info!(
+            ok = dto.ok,
+            milissegundos = dto.milissegundos,
+            "o teste dos embeddings voltou"
+        );
+        Ok(if dto.ok {
+            ResultadoDoTeste::EmbeddingsFuncionando {
+                segundos: segundos(dto.milissegundos),
+                dimensoes: dto.dimensoes,
+            }
+        } else {
+            ResultadoDoTeste::Falhou(dto.erro)
+        })
     }
 
     /// `GET /permissoes`.

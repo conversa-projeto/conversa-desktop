@@ -152,6 +152,76 @@ pub fn situacao_do_token(configurado: bool, remover: bool) -> &'static str {
     }
 }
 
+/// O teste da IA (W `testarIa`): o que está na tela, antes de salvar; o token digitado, senão o
+/// servidor usa o salvo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TesteDaIa {
+    pub url: String,
+    pub modelo: String,
+    pub token: Option<Segredo>,
+}
+
+/// O teste dos embeddings (W `testarEmbeddings`): o endereço próprio (vazio, o da IA) e o token
+/// digitado do servidor que responde.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TesteDosEmbeddings {
+    pub url: String,
+    pub url_ia: String,
+    pub modelo: String,
+    pub token: Option<Segredo>,
+}
+
+/// O que um teste respondeu.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ResultadoDoTeste {
+    /// A IA respondeu, em `segundos`, com a `resposta` do modelo.
+    IaFuncionando { segundos: f64, resposta: String },
+    /// Os embeddings responderam, em `segundos`, com vetores de `dimensoes`.
+    EmbeddingsFuncionando { segundos: f64, dimensoes: i64 },
+    /// O erro (o do servidor ou o da rede).
+    Falhou(String),
+}
+
+fn token_digitado(digitado: &str) -> Option<Segredo> {
+    (!digitado.trim().is_empty()).then(|| Segredo::new(digitado))
+}
+
+/// O teste da IA com a `tela` (sem o endereço ou o modelo, nada: o botão fica desligado).
+pub fn teste_da_ia(tela: &ParametrosDoSistema, token_ia: &str) -> Option<TesteDaIa> {
+    if tela.ia_url.trim().is_empty() || tela.ia_modelo.trim().is_empty() {
+        return None;
+    }
+    Some(TesteDaIa {
+        url: tela.ia_url.clone(),
+        modelo: tela.ia_modelo.clone(),
+        token: token_digitado(token_ia),
+    })
+}
+
+/// O teste dos embeddings com a `tela` (sem endereço nenhum ou sem o modelo, nada). Com endereço
+/// próprio, vai o token digitado dos embeddings; sem, o da IA.
+pub fn teste_dos_embeddings(
+    tela: &ParametrosDoSistema,
+    token_ia: &str,
+    token_embeddings: &str,
+) -> Option<TesteDosEmbeddings> {
+    let proprio = tela.ia_embeddings_url.trim();
+    if (proprio.is_empty() && tela.ia_url.trim().is_empty()) || tela.ia_modelo_embeddings.trim().is_empty() {
+        return None;
+    }
+    Some(TesteDosEmbeddings {
+        url: proprio.to_owned(),
+        url_ia: tela.ia_url.clone(),
+        modelo: tela.ia_modelo_embeddings.clone(),
+        token: token_digitado(if proprio.is_empty() { token_ia } else { token_embeddings }),
+    })
+}
+
+/// Os milissegundos em segundos com uma casa (o `toFixed(1)` do web).
+pub fn segundos(milissegundos: i64) -> f64 {
+    (milissegundos.max(0) as f64 / 100.0).round() / 10.0
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -229,5 +299,48 @@ mod testes {
         assert_eq!(situacao_do_token(true, false), "(configurado)");
         assert_eq!(situacao_do_token(true, true), "(será removido)");
         assert_eq!(situacao_do_token(false, true), "(sem token)");
+    }
+
+    #[test]
+    fn os_testes_com_o_que_esta_na_tela_e_o_token_certo() {
+        let tela = do_servidor();
+        let ia = teste_da_ia(&tela, "").expect("com endereço e modelo");
+        assert_eq!(
+            (ia.url.as_str(), ia.modelo.as_str(), ia.token),
+            ("http://ia.local:1234/v1", "modelo-de-teste", None)
+        );
+        assert_eq!(
+            teste_da_ia(&tela, "tk")
+                .and_then(|t| t.token)
+                .as_ref()
+                .map(Segredo::valor),
+            Some("tk")
+        );
+        let sem_modelo = ParametrosDoSistema {
+            ia_modelo: " ".into(),
+            ..tela.clone()
+        };
+        assert!(
+            teste_da_ia(&sem_modelo, "").is_none(),
+            "sem o modelo, o botão desligado"
+        );
+
+        // Sem endereço próprio, o token da IA; com, o dos embeddings.
+        let mesmo = teste_dos_embeddings(&tela, "da-ia", "dos-embeddings").expect("com o da IA");
+        assert_eq!(mesmo.url, "");
+        assert_eq!(mesmo.token.as_ref().map(Segredo::valor), Some("da-ia"));
+        let proprio = ParametrosDoSistema {
+            ia_embeddings_url: "http://192.168.0.20:1234".into(),
+            ..tela.clone()
+        };
+        let outro = teste_dos_embeddings(&proprio, "da-ia", "dos-embeddings").expect("com o próprio");
+        assert_eq!(outro.url, "http://192.168.0.20:1234");
+        assert_eq!(outro.token.as_ref().map(Segredo::valor), Some("dos-embeddings"));
+        let sem_nada = ParametrosDoSistema {
+            ia_url: String::new(),
+            ..tela
+        };
+        assert!(teste_dos_embeddings(&sem_nada, "", "").is_none());
+        assert!((segundos(1234) - 1.2).abs() < f64::EPSILON);
     }
 }

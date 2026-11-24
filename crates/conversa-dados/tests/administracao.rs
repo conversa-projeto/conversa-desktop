@@ -15,7 +15,10 @@ use std::time::{Duration, Instant};
 
 use conversa_dados::{AdministracaoRepositorio, ConfigDoNucleo, Nucleo};
 use conversa_modelo::Segredo;
-use conversa_modelo::parametros::{AlteracaoDosParametros, MudancaDoToken, SegredosDigitados, alteracao};
+use conversa_modelo::parametros::{
+    AlteracaoDosParametros, MudancaDoToken, ResultadoDoTeste, SegredosDigitados, alteracao, teste_da_ia,
+    teste_dos_embeddings,
+};
 use conversa_modelo::sessao::Sessao;
 use conversa_rede::http::ConfigHttp;
 use conversa_rede::{ErroApi, ServerConfig};
@@ -64,6 +67,14 @@ async fn servidor() -> ServidorHttpFalso {
             }
             Some(RespostaFalsa::json(200, &linha.to_string()))
         }
+        ("POST", "/api/parametros/ia/testar") => Some(RespostaFalsa::json(
+            200,
+            r#"{"ok":true,"resposta":"Olá!","erro":"","milissegundos":1234}"#,
+        )),
+        ("POST", "/api/parametros/ia/testar-embeddings") => Some(RespostaFalsa::json(
+            200,
+            r#"{"ok":false,"dimensoes":0,"erro":"Modelo não encontrado","milissegundos":0}"#,
+        )),
         ("GET", "/api/permissoes") => Some(RespostaFalsa::json(200, &permissoes)),
         ("PUT", "/api/permissao/usuario") => Some(RespostaFalsa::json(200, r.corpo_texto().unwrap_or("{}"))),
         ("DELETE", "/api/permissao/usuario") => {
@@ -208,6 +219,45 @@ async fn salvar_sem_mudanca_nao_manda_nada_util() {
     let corpos = servidor.recebidas_em("PATCH", "/api/parametros");
     assert_eq!(corpos.len(), 1);
     assert_eq!(corpos[0].corpo_texto(), Some("{}"));
+}
+
+/// 8.17: os testes vão com o que está na tela e o token digitado só no corpo.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn os_testes_da_ia_e_dos_embeddings_vao_com_a_tela() {
+    let servidor = servidor().await;
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo(&servidor, pasta.path()).await;
+    let repositorio = repositorio(&nucleo);
+    let tela = repositorio.parametros().await.expect("os parâmetros");
+
+    let ia = teste_da_ia(&tela, "token-digitado").expect("com endereço e modelo");
+    let resultado = repositorio.testar_ia(ia).await.expect("o teste voltou");
+    assert_eq!(
+        resultado,
+        ResultadoDoTeste::IaFuncionando {
+            segundos: 1.2,
+            resposta: "Olá!".into()
+        }
+    );
+    let corpo: serde_json::Value = serde_json::from_str(
+        servidor.recebidas_em("POST", "/api/parametros/ia/testar")[0]
+            .corpo_texto()
+            .expect("o corpo"),
+    )
+    .expect("json");
+    assert_eq!(corpo["modelo"], "modelo-de-teste");
+    assert_eq!(corpo["token"], "token-digitado");
+
+    // Sem o token digitado, ele nem vai (o servidor usa o salvo).
+    let embeddings = teste_dos_embeddings(&tela, "", "").expect("com o endereço da IA");
+    let resultado = repositorio.testar_embeddings(embeddings).await.expect("o teste voltou");
+    assert_eq!(resultado, ResultadoDoTeste::Falhou("Modelo não encontrado".into()));
+    let corpo = servidor.recebidas_em("POST", "/api/parametros/ia/testar-embeddings")[0]
+        .corpo_texto()
+        .unwrap_or_default()
+        .to_owned();
+    assert!(!corpo.contains("token"), "{corpo}");
+    assert!(corpo.contains(r#""url":"""#) && corpo.contains("url_ia"));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

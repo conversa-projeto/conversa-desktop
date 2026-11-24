@@ -413,6 +413,17 @@
                   },
                   {
                     "class": "Button",
+                    "name": "btnAbaIa",
+                    "text": "Inteligência artificial",
+                    "width": 168,
+                    "align": "left",
+                    "style": "subaba_configuracoes",
+                    "checkable": true,
+                    "group_index": 2,
+                    "on_click": "btnAba_click"
+                  },
+                  {
+                    "class": "Button",
                     "name": "btnAbaUsuarios",
                     "text": "Usuários",
                     "width": 88,

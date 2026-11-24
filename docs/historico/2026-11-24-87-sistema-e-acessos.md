@@ -22,6 +22,11 @@ As abas Administração › Sistema e Pessoas › Usuários das Configurações 
   - Usuários: busca, aviso do modo aberto, a lista que se abre por pessoa (clique, Espaço ou Enter), o total "N de M", "Usuário desde", o espaço, os selos Administração e Bot, as caixas por grupo; as próprias marcadas travadas com a dica "Você não pode retirar as próprias permissões"; a caixa trava enquanto o pedido vai;
   - cor nova da paleta `aviso_soft` (`ausente/12` e `ausente/16`) para o aviso do modo aberto; textos novos no `pt-BR.json` (os do web);
   - teste sem janela `app/rust/tests/sistema_e_acessos.rs` (3 e o das fotos, ignorado).
+- **Sistema › Inteligência artificial (8.17)**:
+  - a sub-aba nova `btnAbaIa` ("Inteligência artificial", depois do `btnAbaSistema`) e a `Aba::Ia` no menu Sistema, com a permissão `parametros`; ela usa o mesmo lugar (`lytAbaSistema`/`pnlSistemaEmbutido`) e o mesmo `frmSistema`, com a parte `ParteDoSistema::Ia` (o `lytParteIa` novo no form): trocar entre as duas abas refaz o form e lê de novo, como os dois componentes do web;
+  - endereço, modelo e token da IA; o servidor de embeddings (endereço, token só com o endereço próprio, modelo); os tokens em campos de senha, nunca preenchidos: só "(configurado)"/"(será removido)"/"(sem token)" e "Remover o token"/"Manter o token"; "O token salvo nunca é mostrado.";
+  - "Testar conexão" e "Testar embeddings" com o que está na tela, antes de salvar (`POST /parametros/ia/testar` e `/parametros/ia/testar-embeddings`, DTOs novos em `dto/sistema.rs`; `AdministracaoRepositorio::testar_ia`/`testar_embeddings`; as regras em `conversa_modelo::parametros::{teste_da_ia, teste_dos_embeddings}`): o token digitado só vai no corpo; com o endereço próprio dos embeddings, o token deles, senão o da IA (o web); "Funcionando (1,2 s): …" ou o erro;
+  - testes: 1 de modelo, 1 do repositório e 1 sem janela (`a_inteligencia_artificial_testa_e_salva_o_token_sem_mostrar`).
 
 ## Como foi verificado
 - Rajada sem build: **nada compilado nem rodado aqui**. Os JSON validados com o `node`; os `.rs` passados no `rustfmt`.
@@ -35,7 +40,8 @@ APIs usadas sem certeza (conferir na compilação e nos testes):
 - o `on_click` da `CheckBox` (usado para separar o clique da pessoa do `set_checked` do código);
 - `VirtualList::set_sizes(ui, "52;28")` com as alturas por linha, e `VirtualList::item`/`ui.find_in` para os componentes da linha;
 - o `Label` com `auto_size` à esquerda e o `markup` do `lblNomeAcessos` e do `lblBucketSistema` (o nome passa por `escapar`);
-- no teste da tela: o número de linhas do bot aberto (8, com o grupo "Outras" do `enviar_mensagem`) e a ordem das linhas.
+- no teste da tela: o número de linhas do bot aberto (8, com o grupo "Outras" do `enviar_mensagem`) e a ordem das linhas;
+- 8.17: o `set_text` do código num `Edit` disparar o `on_change` (o teste da IA digita o token assim e espera o "Salvar" ligar); os botões `flat` do "Remover o token"; o `ui.free` e o `create_in` na mesma chamada do `mostrar_em` ao trocar de parte; o `password` nos dois `Edit` dos tokens (sem o `sensitive`, que nenhum form usa ainda).
 
 ## Decisões
 - A lista de Acessos é uma `VirtualList` só, "achatada": a pessoa aberta ganha embaixo as linhas de grupo e de pares de caixas. Assim cabem os códigos que o servidor criar depois (grupo "Outras") sem mexer no form.
@@ -44,3 +50,5 @@ APIs usadas sem certeza (conferir na compilação e nos testes):
 
 ## Pendências / próximos passos
 - 👤 8.11 e 8.12: os testes com a conta administradora de teste e o `psql` ficam com o responsável.
+- 👤 8.17: salvar e testar contra um servidor de IA de verdade, com a conta administradora de teste (o token nunca volta na tela nem no registro: conferir o registro do app depois).
+- Números reservados e não usados: IR-118, IR-119 e S82 (nada faltou no Aylis nem no servidor).
