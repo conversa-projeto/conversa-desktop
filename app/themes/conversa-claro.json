@@ -355,6 +355,17 @@
       "hover": { "fill": "item_pressionado" },
       "pressed": { "fill": "item_pressionado" }
     },
+    "Button.por_na_pasta": {
+      "fill": "transparent",
+      "text": "primaria",
+      "border": ["transparent", 0],
+      "radius": 12,
+      "shadow": "none",
+      "padding": [8, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" },
+      "focused": { "border": ["primaria", 2] }
+    },
     "Button.item_menu": {
       "fill": "transparent",
       "text": "texto_primario",
@@ -762,6 +773,12 @@
       "fill": "texto_titulo/7",
       "border": ["transparent", 0],
       "radius": 0,
+      "shadow": "none"
+    },
+    "Panel.mensagem_selecionada_no_chat": {
+      "fill": "primaria/25",
+      "border": ["primaria/60", 1],
+      "radius": 8,
       "shadow": "none"
     },
     "Memo.highlight": {

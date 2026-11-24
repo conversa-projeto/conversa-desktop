@@ -42,7 +42,7 @@ use time::OffsetDateTime;
 use crate::componentes::dialogos::{self, Confirmacao};
 use crate::generated::{Button, FrmChat, FrmChatComponents, Label};
 use crate::telas::chat::copiar::{self, AlvoDaCopia, CopiaDoMenu};
-use crate::telas::chat::{encaminhar, ligacao, mencoes, reacoes};
+use crate::telas::chat::{encaminhar, ligacao, mencoes, reacoes, selecao};
 
 /// A distância mínima do menu até a borda da janela (W `MARGEM`).
 const MARGEM: f32 = 8.0;
@@ -263,6 +263,8 @@ pub enum AcaoDoMenu {
     Responder,
     Ocultar,
     Encaminhar,
+    /// "Selecionar" (7.27): a mensagem entra na seleção para pôr na pasta.
+    Selecionar,
     Copiar,
 }
 
@@ -306,6 +308,9 @@ pub(crate) fn ligar(ui: &mut Ui, c: &FrmChatComponents) {
     });
     ui.on(c.btnCopiarMensagem.id, "on_click", move |ui, _, _| {
         escolher(ui, form, AcaoDoMenu::Copiar);
+    });
+    ui.on(c.btnSelecionarMensagem.id, "on_click", move |ui, _, _| {
+        escolher(ui, form, AcaoDoMenu::Selecionar);
     });
     for menu in menus(c) {
         ui.on(menu, "on_close", move |ui, _, _| fechou(ui, form));
@@ -445,6 +450,9 @@ fn preparar_o_menu(ui: &mut Ui, c: &FrmChatComponents, alvo: &AlvoDoMenu) {
     c.btnResponderMensagem.set_visible(ui, responder);
     c.btnEncaminharMensagem.set_visible(ui, encaminhar);
     c.btnCopiarMensagem.set_visible(ui, copiar);
+    // "Selecionar" (7.27): na direta, na que ainda não está selecionada.
+    let selecionar = selecao::pode_selecionar(ui, alvo.form, alvo.mensagem_id);
+    c.btnSelecionarMensagem.set_visible(ui, selecionar);
     c.pnlDivisorOcultar.set_visible(ui, acima_do_ocultar);
     c.btnOcultarMensagem.set_visible(ui, ocultar);
     let pecas = [
@@ -453,6 +461,7 @@ fn preparar_o_menu(ui: &mut Ui, c: &FrmChatComponents, alvo: &AlvoDoMenu) {
         c.btnResponderMensagem.id,
         c.btnEncaminharMensagem.id,
         c.btnCopiarMensagem.id,
+        c.btnSelecionarMensagem.id,
         c.pnlDivisorOcultar.id,
         c.btnOcultarMensagem.id,
     ];
@@ -683,13 +692,30 @@ pub(crate) fn soltou_o_botao(ui: &mut Ui, frm: &FrmChat, peca: ComponentId, even
     let na_bolha = bolha_da_linha(ui, &c, indice)
         .and_then(|bolha| ui.absolute_rect(bolha))
         .is_some_and(|r| r.contains(ponto));
-    if !na_bolha || alvo_da_linha(frm, indice).is_none() {
-        return;
-    }
+    let (indice, repassado) = if na_bolha && alvo_da_linha(frm, indice).is_some() {
+        (indice, false)
+    } else {
+        // Na linha selecionada (7.27, W `repassarCliqueDireito`): fora da bolha, ou na bolha sem
+        // menu, abre o menu da selecionada com menu mais perto, como se o clique fosse nela.
+        let selecionadas = selecao::selecionadas(ui, form);
+        let permissoes = permissoes_do_chat(frm);
+        let eu = frm.data.eu;
+        let Some(outra) = selecao::linha_com_menu_mais_perto(&frm.data.mensagens, indice, &selecionadas, |m| {
+            itens_do_menu(m, eu, permissoes).is_some()
+        }) else {
+            return;
+        };
+        (outra, true)
+    };
     if evento.modifiers.ctrl {
         abrir_a_barra(ui, form, indice, ponto);
     } else {
-        let alvo = copiar::alvo_da_peca(ui, &c, indice, peca);
+        // O "Copiar" do menu repassado não olha o ponto do clique (ele é de outra linha).
+        let alvo = if repassado {
+            AlvoDaCopia::Nada
+        } else {
+            copiar::alvo_da_peca(ui, &c, indice, peca)
+        };
         abrir_o_menu(ui, form, indice, alvo);
     }
 }
@@ -1046,6 +1072,17 @@ pub(crate) fn escolher(ui: &mut Ui, form: ComponentId, acao: AcaoDoMenu) {
             };
             if let Err(erro) = encaminhar::abrir(ui, form, &nucleo, &mensagem, alvo.foco) {
                 tracing::warn!("a janela de encaminhar não abriu: {erro}");
+            }
+        }
+        // A mensagem entra na seleção, e a barra "N selecionadas" aparece (7.27); o foco volta
+        // para onde estava antes do menu.
+        AcaoDoMenu::Selecionar => {
+            selecao::selecionar(ui, form, id);
+            if let Some(foco) = alvo
+                .foco
+                .filter(|&f| ui.contains(f) && ui.control(f).is_some_and(|cb| cb.visible()))
+            {
+                ui.set_focus(foco);
             }
         }
         // O que vai depende de onde foi o clique ([`copiar::o_que_copiar`]); o foco volta para

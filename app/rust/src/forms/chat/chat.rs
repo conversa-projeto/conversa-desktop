@@ -22,6 +22,7 @@ use crate::telas::chat::mencoes;
 use crate::telas::chat::rascunho;
 use crate::telas::chat::reacoes;
 use crate::telas::chat::salto;
+use crate::telas::chat::selecao;
 use crate::telas::chat::{AnexoNoCampo, EstadoDasPostagens, LinhaUltimas};
 
 /// O estado do form: cada chat aberto tem o seu (`self.data`).
@@ -153,6 +154,8 @@ impl FrmChat {
         ligacao::preencher_a_linha(ui, &c, indice, &self.data.mensagens, conta, estado);
         // O destaque do "Ir para a mensagem" e o cursor dos níveis da citação (7.8).
         salto::preencher(ui, &c, indice, self);
+        // O fundo das selecionadas para pôr na pasta (7.27), por cima do destaque.
+        selecao::preencher(ui, &c, indice, self);
         // A barra do envio, embaixo da minha com anexos (4.2).
         let fracao = self
             .data
@@ -330,6 +333,15 @@ impl FrmChat {
         let EventArgs::Key(tecla) = args else {
             return;
         };
+        // O Esc com mensagens selecionadas (7.27; W `aoTeclarSelecao`): a seleção sai primeiro.
+        if tecla.key == Key::Escape
+            && tecla.modifiers == Modifiers::default()
+            && !mencoes::lista_aberta(ui, self.memMensagem.id)
+            && selecao::limpar(ui, self.form.id)
+        {
+            ui.reply("handled", true);
+            return;
+        }
         if tecla.key == Key::Escape
             && tecla.modifiers == Modifiers::default()
             && self.pnlRespondendoMensagem.visible(ui)
@@ -428,7 +440,11 @@ impl FrmChat {
             return;
         }
         match (visto.event.as_str(), &visto.args) {
-            ("on_pointer_up", EventArgs::Pointer(evento)) => acoes::soltou_o_botao(ui, self, peca, evento),
+            ("on_pointer_up", EventArgs::Pointer(evento)) => {
+                acoes::soltou_o_botao(ui, self, peca, evento);
+                // O Ctrl + clique soma ou tira a mensagem da seleção (7.27).
+                selecao::soltou_o_botao(ui, self, peca, evento);
+            }
             ("on_pointer_enter" | "on_pointer_leave", _) => {
                 if visto.event == "on_pointer_enter" {
                     // O texto selecionado na linha, antes de o clique no botão de ações tirar o
