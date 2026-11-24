@@ -14,8 +14,9 @@
 //! 3. **a imagem** (a captura de tela, a imagem copiada de um programa) vira
 //!    `print-<ms>.png` no cache (o nome do web) e vai para a faixa.
 //!
-//! A tabela copiada do Excel entra como texto: o ` ```tsv ` do web é da 7.x (o porte do
-//! `tabelaCsv.ts`). A leitura é fora da tela (o Windows pode esperar o programa que copiou); o
+//! A tabela copiada do Excel, do Sheets ou de um CSV (7.32, MSG-26) entra cercada com o ` ```tsv `
+//! ou o ` ```csv `, como o código e antes dele ([`colagem_de_texto`], com o `parece_tabela` do
+//! `conversa-modelo`). A leitura é fora da tela (o Windows pode esperar o programa que copiou); o
 //! colado entra quando ela volta. O texto entra pelo caminho do digitado (`Ui::text_input`):
 //! o desfazer, a altura do campo e o `on_change` vêm junto (IR-60).
 //!
