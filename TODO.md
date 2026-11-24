@@ -1275,9 +1275,9 @@
 - [ ] **Teste:** as 55 abrem no `Lottie`; 👤 uma figurinha do web aparece animada no desktop e vice-versa (alguém olha) — `as_55_abrem_no_lottie_do_aylis` escrito, sem rodar (rajada sem build); o 👤 fica
 
 ### 7.13 Figurinhas: bolha e seletor (FC-509, ENV-04)
-- [ ] Tipo 7 `pacote/nome`; bolha de 160 px; seletor (K `feature/chat` `Figurinhas.kt`; W `components/BolhaFigurinha.vue`, `FigurinhaLottie.vue`)
-- [ ] Animar só enquanto visível ("parado não gasta"); respeitar "reduzir animações"
-- [ ] **Teste:** 👤 mandar uma figurinha do desktop anima no web (alguém olha)
+- [x] Tipo 7 `pacote/nome`; bolha de 160 px; seletor (K `feature/chat` `Figurinhas.kt`; W `components/BolhaFigurinha.vue`, `FigurinhaLottie.vue`) ✔ e83bbf5 (sem build): a bolha da figurinha sozinha nos dois lados (o `Lottie` de 160, o quadro "Figurinha" da desconhecida, a hora na pílula); o "+" › "Figurinha" abre a janela `frmFigurinhas` com as 55 em grade e o crédito CC BY; a escolhida vai na hora, sozinha (`EnvioMensagens::enviar_figurinha`, também como resposta); `telas/chat/figurinhas.rs`; teste `figurinhas_no_chat.rs`; registro `2026-11-24-80`
+- [x] Animar só enquanto visível ("parado não gasta"); respeitar "reduzir animações" ✔ e83bbf5 (sem build): o `Lottie` só pede quadro enquanto é desenhado, e as listas virtuais só têm o que está à vista; o "Efeitos de animação" do Windows (`conversa-sistema` `animacoes.rs`, contorno da IR-104, nova) deixa a figurinha parada no meio, como o web
+- [ ] **Teste:** 👤 mandar uma figurinha do desktop anima no web (alguém olha) — o `PUT /mensagem` com o tipo 7 `noto/<nome>` está conferido no `figurinhas_no_chat.rs` (sem rodar: rajada sem build)
 
 ### 7.14 Código e Markdown (FC-510, MSG-15)
 - [ ] Porte de `codeBlocks.ts` com os testes (W `utils/codeBlocks.ts`; K `core/model` `DestaqueCodigo.kt`)
