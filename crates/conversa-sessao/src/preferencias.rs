@@ -27,6 +27,10 @@ pub struct Preferencias {
     pub dispositivos: BTreeMap<String, i64>,
     /// `"sistema"`, `"claro"` ou `"escuro"`; `None` = nunca escolheu.
     pub tema: Option<String>,
+    /// O tema pronto das cores (TODO 8.22: `"padrao"`, `"teams"`, `"whatsapp"`, `"messenger"`, as
+    /// chaves do web); `None` = o padrão.
+    #[serde(default)]
+    pub tema_pronto: Option<String>,
     /// A qualidade das chamadas em texto; `None` = o padrão.
     pub config_chamada: Option<String>,
     /// "Sugerir a continuação ao digitar" (ENV-25): ligada até a pessoa desligar, como no web.
@@ -77,6 +81,7 @@ impl Default for Preferencias {
             ultimo_login: None,
             dispositivos: BTreeMap::new(),
             tema: None,
+            tema_pronto: None,
             config_chamada: None,
             sugestoes_ia: true,
             sugestoes_ignoradas: BTreeMap::new(),

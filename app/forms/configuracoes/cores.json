@@ -1,0 +1,130 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmCores",
+    "width": 760,
+    "height": 600,
+    "fill": "superficie",
+    "children": [
+      {
+        "class": "ScrollBox",
+        "name": "scrCores",
+        "align": "client",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlTemaPronto",
+            "align": "top",
+            "auto_size": true,
+            "style": "secao_configuracoes",
+            "padding": [16, 16, 16, 16],
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblTituloTemaPronto",
+                "text": "Temas prontos",
+                "height": 20,
+                "align": "top",
+                "bold": true,
+                "text_color": "texto_titulo",
+                "hit_test": false
+              },
+              {
+                "class": "Label",
+                "name": "lblTextoTemaPronto",
+                "text": "Cores prontas para os temas claro e escuro. Escolher um tema apaga as cores ajustadas abaixo.",
+                "align": "top",
+                "margins": [0, 4, 0, 0],
+                "auto_size": true,
+                "wrap": true,
+                "font_size": 12,
+                "text_color": "texto_secundario",
+                "hit_test": false
+              },
+              {
+                "class": "Layout",
+                "name": "lytSeletorTemaPronto",
+                "align": "top",
+                "height": 34,
+                "margins": [0, 12, 0, 0],
+                "children": [
+                  {
+                    "class": "SegmentedControl",
+                    "name": "segTemaPronto",
+                    "items": "Padrão;Teams;WhatsApp;Messenger",
+                    "item_index": 0,
+                    "width": 450,
+                    "align": "left",
+                    "on_change": "segTemaPronto_change"
+                  }
+                ]
+              },
+              {
+                "class": "Panel",
+                "name": "pnlAmostraTemaPronto",
+                "align": "top",
+                "height": 64,
+                "margins": [0, 12, 0, 0],
+                "fill": "fundo",
+                "stroke": "divisor",
+                "stroke_width": 1,
+                "radius": 10,
+                "padding": [12, 10, 12, 10],
+                "hit_test": false,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlAmostraRecebida",
+                    "align": "left",
+                    "width": 170,
+                    "margins": [0, 0, 0, 18],
+                    "fill": "bolha_outro",
+                    "stroke_width": 0,
+                    "radius": 12,
+                    "padding": [12, 0, 12, 0],
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblAmostraRecebida",
+                        "text": "Mensagem recebida",
+                        "align": "client",
+                        "font_size": 12,
+                        "text_color": "texto_bolha_outro",
+                        "hit_test": false
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlAmostraEnviada",
+                    "align": "right",
+                    "width": 170,
+                    "margins": [0, 18, 0, 0],
+                    "fill": "bolha_propria",
+                    "stroke_width": 0,
+                    "radius": 12,
+                    "padding": [12, 0, 12, 0],
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblAmostraEnviada",
+                        "text": "Mensagem enviada",
+                        "align": "client",
+                        "font_size": 12,
+                        "text_color": "texto_bolha_propria",
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

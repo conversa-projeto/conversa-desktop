@@ -116,3 +116,42 @@ async fn a_chave_desconhecida_e_o_claro_e_sem_preferencias_vale_ate_fechar() {
         "a próxima abertura volta ao claro"
     );
 }
+
+/// O tema pronto das cores (8.22), como o tema: vale na hora, vai ao arquivo com a chave do web e
+/// volta na próxima abertura; a chave desconhecida é o "Padrão".
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn o_tema_pronto_vale_na_hora_e_volta_na_proxima_abertura() {
+    use conversa_modelo::temas_prontos::{TEMA_PADRAO, TemaPronto};
+
+    let pasta = tempfile::tempdir().expect("pasta");
+    let caminho = pasta.path().join("preferencias.json");
+    std::fs::write(&caminho, r#"{"tema_pronto":"dracula"}"#).expect("o arquivo de antes");
+    let primeiro = nucleo(Some(abrir(&caminho)));
+    assert_eq!(
+        primeiro.aparencia().tema_pronto().id,
+        TEMA_PADRAO,
+        "a desconhecida é o padrão"
+    );
+
+    primeiro
+        .aparencia()
+        .definir_tema_pronto(TemaPronto::de(Some("whatsapp")));
+    assert_eq!(primeiro.aparencia().tema_pronto().id, "whatsapp", "vale na hora");
+    let inicio = Instant::now();
+    while abrir(&caminho).ler().tema_pronto.as_deref() != Some("whatsapp") {
+        assert!(
+            inicio.elapsed() < Duration::from_secs(10),
+            "a escolha não chegou ao arquivo"
+        );
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert_eq!(
+        primeiro.aparencia().tema(),
+        PreferenciaTema::Claro,
+        "o claro/escuro não muda"
+    );
+    drop(primeiro);
+
+    let segundo = nucleo(Some(abrir(&caminho)));
+    assert_eq!(segundo.aparencia().tema_pronto().id, "whatsapp");
+}
