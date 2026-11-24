@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 8.22 (FC-821, CFG-10) e 9.12 (FC-904, CFG-05); IR-122 (nova)
 - **Branch:** `rajada/2026-11-24-1-w19` (da `rajada/2026-11-24-base`, `3235f83`; rajada 1, agente w19)
-- **Commits:** (preenchido no commit seguinte)
+- **Commits:** 8.22: `ac86343` (o código, os testes, a IR-122 e este registro) e o seguinte (as marcas do `TODO.md` e este campo)
 
 ## Contexto
 A aba Aparência › Tema das Configurações já tinha o seletor "Claro / Escuro / Seguir o Windows" (8.13, registro `2026-11-22-65`): o escuro é o claro do projeto com as cores escuras da paleta, trocado pelo `Ui::set_shared_theme` em todas as janelas.

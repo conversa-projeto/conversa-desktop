@@ -1490,8 +1490,8 @@
 - [ ] **Teste:** zoom de 150% sobrevive a reabrir; a janela não muda de tamanho
 
 ### 8.22 Temas prontos e cores dos balões (FC-821, CFG-10)
-- [ ] Os temas prontos do web e as cores próprias dos balões, pela troca de paleta em execução do Iron, sempre a partir dos tokens de `docs/design/cores.md` (W `utils/temasPredefinidos.ts`, `components/ConfiguracaoCores.vue`; doc 04 §3.2)
-- [ ] **Teste:** trocar o tema pronto muda todas as janelas abertas
+- [x] Os temas prontos do web e as cores próprias dos balões, pela troca de paleta em execução do Iron, sempre a partir dos tokens de `docs/design/cores.md` (W `utils/temasPredefinidos.ts`, `components/ConfiguracaoCores.vue`; doc 04 §3.2) ✔ ac86343 (sem build; registro `2026-11-24-89`): "Padrão", "Teams", "WhatsApp" e "Messenger" com os valores do web (`conversa_modelo::temas_prontos`), cada cor num token que já existe (a `primaria`, o item selecionado, os balões e os fundos); a paleta do projeto com as do tema por cima pelo `Ui::set_palette`, em todas as janelas; o quadro "Temas prontos" num frame próprio (`frmCores`) embaixo do "Tema", com a amostra dos balões; guardado nas preferências; IR-122 (contorno `na_ordem_de_aplicar`)
+- [x] **Teste:** trocar o tema pronto muda todas as janelas abertas ✔ ac86343 (sem build: `app/rust/tests/temas_prontos.rs`, o WhatsApp troca a principal, o chat, as Configurações e a chamada recebida, o escuro leva as cores do mesmo tema e o "Padrão" volta; roda no agente do build)
 
 ### 8.23 Localização na conversa (FC-319, MSG-25)
 - [ ] Conteúdo tipo 9 (`{"pontos":[…],"rota"?,"distancia"?,"duracao"?}`) e as fórmulas de distância e tempo do web em `conversa-modelo` (K `core/model` `Localizacao.kt`, `ProjecaoMapa.kt`; W `utils/localizacao.ts`)
