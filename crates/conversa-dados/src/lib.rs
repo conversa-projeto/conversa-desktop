@@ -21,6 +21,7 @@ mod contatos;
 mod conversas;
 mod digitando;
 mod downloads;
+mod enquetes;
 mod envio;
 mod fim;
 mod historico_chamadas;
@@ -64,6 +65,7 @@ pub use contatos::ContatosRepositorio;
 pub use conversas::{AvatarDoGrupo, ConversasRepositorio, ErroDaDireta, ErroDoGrupo};
 pub use digitando::{AvisoDeDigitando, INTERVALO_DOS_AVISOS};
 pub use downloads::{DownloadsRepositorio, ErroDownload};
+pub use enquetes::{EnquetesPorId, EnquetesRepositorio};
 pub use envio::{
     AnexoPendente, ConfigDoEnvio, EnvioMensagens, ErroEnvio, MAX_TENTATIVAS, PREFIXO_LOCAL, PacoteEnvio,
     ProgressoDosEnvios, RecusaEnvio,

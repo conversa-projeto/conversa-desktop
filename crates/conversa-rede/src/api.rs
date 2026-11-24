@@ -333,6 +333,69 @@ impl ConversaApi {
         self.json(Rota::Autenticada, Ok(requisicao)).await
     }
 
+    // --- Enquetes (doc 01 §10.13; TODO 7.15 e 7.16) ---
+
+    /// `PUT /enquete` (§10.13, linha 65 do §4): cria a votação e a mensagem tipo 8 dela (WS 2 e
+    /// WS 3, como uma mensagem). Só em grupo (400 "Votação só pode ser criada em grupos."), com a
+    /// permissão `votacao` (403); a pergunta e as opções como o servidor confere (400 com o texto
+    /// para a pessoa). Volta a mensagem criada e o `enquete_id`. O cliente HTTP não repete o PUT.
+    pub async fn criar_enquete(
+        &self,
+        corpo: &crate::dto::CriarEnqueteRequisicao,
+    ) -> Result<crate::dto::EnqueteCriadaDto, ErroApi> {
+        self.json(Rota::Autenticada, Requisicao::api(Method::PUT, "enquete").json(corpo))
+            .await
+    }
+
+    /// `GET /enquete?id=` (§10.13, linha 66 do §4): a votação com as opções, quem votou em cada
+    /// uma e os meus votos. 404 "Votação não encontrada!"; quem não é membro, 403.
+    pub async fn enquete(&self, enquete_id: i64) -> Result<crate::dto::EnqueteDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "enquete").consulta("id", enquete_id);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
+    /// `POST /enquete/votar` (§10.13, linha 67 do §4): o meu voto passa a ser **exatamente** as
+    /// `opcoes` (vazia tira; pegadinha 48). Volta a votação; o WS 62 sai a todos os membros,
+    /// também a mim.
+    pub async fn votar_enquete(&self, enquete_id: i64, opcoes: &[i64]) -> Result<crate::dto::EnqueteDto, ErroApi> {
+        let corpo = crate::dto::VotarEnqueteRequisicao {
+            enquete_id,
+            opcoes: opcoes.to_vec(),
+        };
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::POST, "enquete/votar").json(&corpo),
+        )
+        .await
+    }
+
+    /// `POST /enquete/encerrar` (§10.13, linha 68 do §4): só quem criou a votação ou o grupo
+    /// (403); já encerrada, 400. Volta a votação; o WS 62 sai.
+    pub async fn encerrar_enquete(&self, enquete_id: i64) -> Result<crate::dto::EnqueteDto, ErroApi> {
+        let corpo = crate::dto::EncerrarEnqueteRequisicao { enquete_id };
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::POST, "enquete/encerrar").json(&corpo),
+        )
+        .await
+    }
+
+    /// `PATCH /enquete` (§10.13, linha 69 do §4): a data final (`None` vai como `null` e tira a
+    /// data). Só quem criou a votação (403); encerrada ou data fora das regras, 400. Volta a
+    /// votação; o WS 62 sai.
+    pub async fn alterar_prazo_enquete(
+        &self,
+        enquete_id: i64,
+        encerra_em: Option<String>,
+    ) -> Result<crate::dto::EnqueteDto, ErroApi> {
+        let corpo = crate::dto::PrazoEnqueteRequisicao { enquete_id, encerra_em };
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::PATCH, "enquete").json(&corpo),
+        )
+        .await
+    }
+
     // --- Chamadas (doc 01 §9) ---
 
     /// `GET /chamadas/pendentes` (§9.6): as que estão tocando para mim (quem trata é o
