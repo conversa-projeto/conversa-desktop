@@ -242,6 +242,7 @@ pub fn fechar(ui: &mut Ui) {
     super::encaminhar::fechar(ui);
     if let Some((form, conversa_id)) = ui.extension::<ChatAberto>().0.take() {
         audio::parar_se_for_da_conversa(ui, conversa_id);
+        super::privado::fechou(ui, form);
         if let Some(c) = FrmChat::components_of(ui, form) {
             acoes::fechar_tudo(ui, &c);
         }
@@ -322,6 +323,13 @@ fn ao_evento(ui: &mut Ui, form: ComponentId, evento: EventoDoChat) {
                 Err(erro) => tracing::warn!(conversa_id, "a conversa da encaminhada não abriu: {erro}"),
             }
         }),
+        // "Responder no privado" (7.22): o chat passa para a direta, com a mensagem pendente.
+        EventoDoChat::NoPrivado {
+            conversa_id,
+            mensagem_id,
+        } => ui
+            .poster()
+            .post(move |ui| super::privado::abrir_a_direta(ui, form, conversa_id, mensagem_id)),
         // A mensagem do salto já está no banco (7.8): ao meio da lista, agora ou quando a lista
         // com ela chegar.
         EventoDoChat::IrPara(mensagem_id) => salto::chegou(ui, form, mensagem_id),
@@ -369,7 +377,9 @@ pub(crate) fn enviar(ui: &mut Ui, form: ComponentId, texto: String) {
             return;
         };
         let com_anexos = com_o_chat(ui, form, |frm| !frm.data.anexos.is_empty()).unwrap_or(false);
-        if c.memMensagem.text(ui) != texto || (texto.trim().is_empty() && !com_anexos) {
+        // A encaminhada do "Responder no privado" (7.22) vai mesmo sem texto.
+        let do_privado = super::privado::no_campo(ui, form);
+        if c.memMensagem.text(ui) != texto || (texto.trim().is_empty() && !com_anexos && !do_privado) {
             return;
         }
         // As menções escolhidas vão como `@[Nome](id)` (7.11).
@@ -387,7 +397,8 @@ pub(crate) fn enviar(ui: &mut Ui, form: ComponentId, texto: String) {
 /// O texto do campo mudou: o botão de enviar aparece só com algo para enviar (W `temConteudo`):
 /// texto ou arquivo na faixa (`com_anexos`, 4.3).
 pub(crate) fn campo_mudou(ui: &mut Ui, c: &FrmChatComponents, com_anexos: bool) {
-    let algo = com_anexos || !c.memMensagem.text(ui).trim().is_empty();
+    // A encaminhada do "Responder no privado" (7.22) também é algo para enviar.
+    let algo = com_anexos || super::privado::no_campo(ui, c.form.id) || !c.memMensagem.text(ui).trim().is_empty();
     if c.btnEnviar.visible(ui) != algo {
         c.btnEnviar.set_visible(ui, algo);
     }
@@ -2253,7 +2264,9 @@ pub fn texto_do_marcador(marcador: Marcador) -> String {
 fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
     mostrar_a_faixa_da_postagem(ui, &c, estado.respondendo.as_ref());
     mostrar_a_faixa_da_resposta(ui, &c, estado.citando.as_ref());
-    let algo_no_campo = !estado.anexos.is_empty() || !c.memMensagem.text(ui).trim().is_empty();
+    super::privado::mostrar_a_faixa(ui, &c, estado.encaminhando.as_ref(), !estado.anexos.is_empty());
+    let algo_no_campo =
+        !estado.anexos.is_empty() || estado.encaminhando.is_some() || !c.memMensagem.text(ui).trim().is_empty();
     mostrar_os_anexos(ui, &c, estado.anexos);
     mostrar_o_anexar(ui, &c, estado.pode_anexar);
     barra_de_gravacao::permitir(ui, &c, estado.pode_gravar, algo_no_campo);

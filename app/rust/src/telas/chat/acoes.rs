@@ -16,8 +16,11 @@
 //!   um clique fora, e as teclas de rolar vão ao menu aberto;
 //! - sem menu (nem botão) na chamada, na oculta e na que ainda não tem o id do servidor
 //!   ([`abre_o_menu`]); o menu do sistema fica só no campo de texto (o `pmnCampo`);
-//! - "Responder no privado" (7.22) e "Pedir confirmação de leitura" (7.26) ficam fora até a linha
-//!   deles. Com o texto da bolha selecionado, o clique direito é do próprio texto (o "Copiar" do
+//! - "Responder no privado" (7.22; W `MensagemAcoes.vue`, K `AcoesMensagem.kt`), depois do
+//!   "Responder": só no grupo, na mensagem de outra pessoa, com as permissões `responder` e
+//!   `encaminhar` ([`responde_no_privado`]); a lógica fica em [`super::privado`];
+//! - "Pedir confirmação de leitura" (7.26) fica fora até a linha dela. Com o texto da bolha
+//!   selecionado, o clique direito é do próprio texto (o "Copiar" do
 //!   `Markdown`, que copia a seleção); pelo botão de ações e pelo Shift+F10, o "Copiar" do menu
 //!   copia a seleção.
 //!
@@ -42,7 +45,7 @@ use time::OffsetDateTime;
 use crate::componentes::dialogos::{self, Confirmacao};
 use crate::generated::{Button, FrmChat, FrmChatComponents, Label};
 use crate::telas::chat::copiar::{self, AlvoDaCopia, CopiaDoMenu};
-use crate::telas::chat::{encaminhar, ligacao, mencoes, reacoes};
+use crate::telas::chat::{encaminhar, ligacao, mencoes, privado, reacoes};
 
 /// A distância mínima do menu até a borda da janela (W `MARGEM`).
 const MARGEM: f32 = 8.0;
@@ -97,6 +100,8 @@ pub struct ItensDoMenu {
     /// Os emojis rápidos e o "Mais emojis".
     pub reagir: bool,
     pub responder: bool,
+    /// "Responder no privado" (7.22): só no grupo, na de outra pessoa ([`responde_no_privado`]).
+    pub responder_no_privado: bool,
     /// Só na minha, que ainda não está oculta.
     pub ocultar: bool,
     /// Menos na votação ([`encaminha`]).
@@ -114,12 +119,40 @@ impl ItensDoMenu {
     /// Os divisores à mostra: o de baixo dos emojis (com algum item embaixo deles) e o de cima do
     /// "Ocultar" (W `border-t`), menos quando ele é o único item.
     pub fn divisores(self) -> (bool, bool) {
-        let itens = self.responder || self.encaminhar || self.copiar;
+        let itens = self.responder || self.responder_no_privado || self.encaminhar || self.copiar;
         (
             self.reagir && (itens || self.ocultar),
             self.ocultar && (self.reagir || itens),
         )
     }
+}
+
+/// O "Responder no privado" da `mensagem` para a conta `eu` (7.22, FC-512, ENV-07; W
+/// `MensagemAcoes.vue`, `isGroup && !isOwn && pode(Responder) && pode(Encaminhar)`; K
+/// `AcoesMensagem.kt`): só no `grupo`, na de outra pessoa (com o id dela) que abre o menu
+/// ([`abre_o_menu`]) e com as permissões `responder` e `encaminhar` (a resposta vai encaminhada).
+/// A votação também, como no web e no Kotlin: vai só o comentário.
+pub fn responde_no_privado(mensagem: &Mensagem, eu: i64, grupo: bool, permissoes: PermissoesDasAcoes) -> bool {
+    grupo
+        && mensagem.remetente_id != eu
+        && mensagem.remetente_id > 0
+        && abre_o_menu(mensagem)
+        && permissoes.responder
+        && permissoes.encaminhar
+}
+
+/// Os itens do menu de `mensagem` no chat da conversa (`grupo` ou não) para a conta `eu`: os de
+/// [`itens_do_menu`] e o "Responder no privado" ([`responde_no_privado`]).
+pub fn itens_na_conversa(
+    mensagem: &Mensagem,
+    eu: i64,
+    grupo: bool,
+    permissoes: PermissoesDasAcoes,
+) -> Option<ItensDoMenu> {
+    itens_do_menu(mensagem, eu, permissoes).map(|itens| ItensDoMenu {
+        responder_no_privado: responde_no_privado(mensagem, eu, grupo, permissoes),
+        ..itens
+    })
 }
 
 /// A mensagem se encaminha: a votação não (K `AcoesMensagem.kt`, FC-518: o servidor recusa).
@@ -144,6 +177,7 @@ pub fn itens_do_menu(mensagem: &Mensagem, eu: i64, permissoes: PermissoesDasAcoe
     let itens = ItensDoMenu {
         reagir: permissoes.reagir,
         responder: permissoes.responder,
+        responder_no_privado: false,
         ocultar: mensagem.remetente_id == eu && permissoes.ocultar,
         encaminhar: permissoes.encaminhar && encaminha(mensagem),
         copiar: copiar::copia(mensagem),
@@ -261,6 +295,8 @@ struct MenuDaMensagem {
 pub enum AcaoDoMenu {
     Reagir(String),
     Responder,
+    /// "Responder no privado" (7.22).
+    ResponderNoPrivado,
     Ocultar,
     Encaminhar,
     Copiar,
@@ -298,6 +334,9 @@ pub(crate) fn ligar(ui: &mut Ui, c: &FrmChatComponents) {
     ui.on(c.btnResponderMensagem.id, "on_click", move |ui, _, _| {
         escolher(ui, form, AcaoDoMenu::Responder);
     });
+    ui.on(c.btnResponderNoPrivado.id, "on_click", move |ui, _, _| {
+        escolher(ui, form, AcaoDoMenu::ResponderNoPrivado);
+    });
     ui.on(c.btnOcultarMensagem.id, "on_click", move |ui, _, _| {
         escolher(ui, form, AcaoDoMenu::Ocultar);
     });
@@ -322,7 +361,8 @@ pub(crate) fn ligar(ui: &mut Ui, c: &FrmChatComponents) {
 /// O alvo do menu da linha `indice` do chat `frm` (`None`: a linha não tem menu).
 pub(crate) fn alvo_da_linha(frm: &FrmChat, indice: usize) -> Option<AlvoDoMenu> {
     let mensagem = frm.data.mensagens.get(indice)?;
-    let itens = itens_do_menu(mensagem, frm.data.eu, permissoes_do_chat(frm))?;
+    let grupo = frm.data.tela.as_ref().is_some_and(|tela| tela.vm.grupo());
+    let itens = itens_na_conversa(mensagem, frm.data.eu, grupo, permissoes_do_chat(frm))?;
     Some(alvo_da_mensagem(frm, mensagem, itens))
 }
 
@@ -435,6 +475,7 @@ fn preparar_o_menu(ui: &mut Ui, c: &FrmChatComponents, alvo: &AlvoDoMenu) {
     let ItensDoMenu {
         reagir,
         responder,
+        responder_no_privado,
         ocultar,
         encaminhar,
         copiar,
@@ -443,6 +484,7 @@ fn preparar_o_menu(ui: &mut Ui, c: &FrmChatComponents, alvo: &AlvoDoMenu) {
     c.lytEmojisDoMenu.set_visible(ui, reagir);
     c.pnlDivisorEmojisDoMenu.set_visible(ui, embaixo_dos_emojis);
     c.btnResponderMensagem.set_visible(ui, responder);
+    c.btnResponderNoPrivado.set_visible(ui, responder_no_privado);
     c.btnEncaminharMensagem.set_visible(ui, encaminhar);
     c.btnCopiarMensagem.set_visible(ui, copiar);
     c.pnlDivisorOcultar.set_visible(ui, acima_do_ocultar);
@@ -451,6 +493,7 @@ fn preparar_o_menu(ui: &mut Ui, c: &FrmChatComponents, alvo: &AlvoDoMenu) {
         c.lytEmojisDoMenu.id,
         c.pnlDivisorEmojisDoMenu.id,
         c.btnResponderMensagem.id,
+        c.btnResponderNoPrivado.id,
         c.btnEncaminharMensagem.id,
         c.btnCopiarMensagem.id,
         c.pnlDivisorOcultar.id,
@@ -1018,6 +1061,9 @@ pub(crate) fn escolher(ui: &mut Ui, form: ComponentId, acao: AcaoDoMenu) {
             ligacao::com_o_vm(ui, form, move |vm| vm.responder(id));
             ui.set_focus(c.memMensagem.id);
         }
+        // A direta com quem mandou é achada (ou criada) fora da tela, e o chat passa para ela
+        // com a mensagem pendente ([`privado`]).
+        AcaoDoMenu::ResponderNoPrivado => privado::escolhido(ui, form, id),
         // Só depois da confirmação do web; com qualquer resposta, o foco volta para onde estava
         // antes do menu (o diálogo é outra janela).
         AcaoDoMenu::Ocultar => {
@@ -1156,6 +1202,7 @@ mod testes {
             Some(ItensDoMenu {
                 reagir: true,
                 responder: true,
+                responder_no_privado: false,
                 ocultar: true,
                 encaminhar: true,
                 copiar: true,
@@ -1197,6 +1244,46 @@ mod testes {
         let itens = itens_do_menu(&texto(10, BRUNO), EU, todas()).expect("o menu");
         assert!(itens.reagir && itens.responder && itens.encaminhar);
         assert!(!itens.ocultar);
+    }
+
+    #[test]
+    fn o_responder_no_privado_fica_so_no_grupo_na_de_outra_pessoa_com_responder_e_encaminhar() {
+        let do_bruno = texto(10, BRUNO);
+        let no_grupo = itens_na_conversa(&do_bruno, EU, true, todas()).expect("o menu");
+        assert!(no_grupo.responder_no_privado, "no grupo, na do Bruno");
+        assert!(
+            !itens_na_conversa(&do_bruno, EU, false, todas())
+                .expect("o menu")
+                .responder_no_privado,
+            "na direta, não"
+        );
+        assert!(
+            !itens_na_conversa(&texto(10, EU), EU, true, todas())
+                .expect("o menu")
+                .responder_no_privado,
+            "na minha, não"
+        );
+        // Sem uma das duas permissões, o item sai (W `pode(Responder) && pode(Encaminhar)`).
+        for permissoes in [
+            PermissoesDasAcoes {
+                responder: false,
+                ..todas()
+            },
+            PermissoesDasAcoes {
+                encaminhar: false,
+                ..todas()
+            },
+        ] {
+            assert!(!responde_no_privado(&do_bruno, EU, true, permissoes), "{permissoes:?}");
+        }
+        // Sem o id do servidor e na oculta não há menu.
+        assert!(!responde_no_privado(&texto(-3, BRUNO), EU, true, todas()));
+        // O `itens_do_menu` sozinho não sabe da conversa: nunca o põe.
+        assert!(
+            !itens_do_menu(&do_bruno, EU, todas())
+                .expect("o menu")
+                .responder_no_privado
+        );
     }
 
     #[test]

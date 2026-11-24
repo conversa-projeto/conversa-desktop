@@ -77,6 +77,8 @@ pub mod marcas;
 pub mod mencoes;
 pub mod midia;
 pub mod miniaturas;
+// Responder no privado (7.22): a direta com a mensagem do grupo pendente como encaminhada.
+pub mod privado;
 // O rascunho de cada conversa (7.18): volta ao abrir, grava a cada mudança, sai no envio.
 pub mod rascunho;
 pub mod reacoes;
@@ -222,6 +224,9 @@ pub struct EstadoDoChat {
     /// A mensagem que a próxima do campo responde (7.4): a faixa com a citação acima do campo. Uma
     /// faixa ou a outra, nunca as duas.
     pub citando: Option<RespostaAMensagem>,
+    /// A mensagem do grupo que vai encaminhada na próxima do campo (7.22, "Responder no privado"):
+    /// a mesma faixa, com "Encaminhando de <remetente>". Exclui as duas de cima.
+    pub encaminhando: Option<RespostaAMensagem>,
     /// Os arquivos escolhidos para a próxima mensagem, na ordem (4.3): a faixa acima do campo.
     pub anexos: Vec<AnexoNoCampo>,
     /// Algum tipo de anexo pode ir (GER-09): o "Anexar" do campo aparece.
@@ -514,6 +519,8 @@ struct ParaEnviar {
     texto: String,
     postagem_id: Option<i64>,
     citada: Option<Mensagem>,
+    /// A do "Responder no privado" (7.22): os conteúdos dela vão antes do comentário.
+    encaminhada: Option<Mensagem>,
     anexos: Vec<AnexoLocal>,
     legenda_depois: bool,
 }
@@ -548,12 +555,13 @@ impl EnviadorDeCapturas {
     }
 
     fn por_na_fila(&self, anexo: AnexoLocal, legenda: String) {
-        let (mut postagem_id, mut citada) = (None, None);
+        let (mut postagem_id, mut citada, mut encaminhada) = (None, None, None);
         let atual = self.controle.atual();
-        if atual.respondendo.is_some() || atual.citando.is_some() {
+        if atual.respondendo.is_some() || atual.citando.is_some() || atual.encaminhando.is_some() {
             self.controle.alterar(|c| {
                 postagem_id = c.respondendo.take().map(|r| r.postagem_id);
                 citada = c.citando.take();
+                encaminhada = c.encaminhando.take();
             });
         }
         if let Some(envios) = &self.envios {
@@ -562,6 +570,7 @@ impl EnviadorDeCapturas {
                 texto: legenda,
                 postagem_id,
                 citada,
+                encaminhada,
                 anexos: vec![anexo],
                 legenda_depois: true,
             });
@@ -599,6 +608,11 @@ pub enum EventoDoChat {
     /// A encaminhada entrou na fila da conversa `conversa_id` (7.9): o chat passa para ela (W
     /// `selecionarConversa` depois de encaminhar; K `EventoChat.AbrirConversa`).
     Encaminhada(i64),
+    /// "Responder no privado" (7.22): a direta `conversa_id` com quem mandou a `mensagem_id` deste
+    /// grupo já existe (ou acabou de ser criada). O chat passa para ela, com a mensagem pendente
+    /// como encaminhada (W `selecionarConversa` e a `mensagemRespondendo` com a `Encaminhada`; K
+    /// `EventoChat.AbrirConversa` com o `encaminharDe`).
+    NoPrivado { conversa_id: i64, mensagem_id: i64 },
     /// Ir para a mensagem (7.8): ela já está na lista do banco (a tela a centraliza e destaca
     /// quando a lista dela chegar).
     IrPara(i64),
@@ -1402,6 +1416,8 @@ struct Controle {
     membros: Option<Vec<MembroConversa>>,
     respondendo: Option<RespostaAPostagem>,
     citando: Option<Mensagem>,
+    /// A do "Responder no privado" (7.22), inteira: a otimista leva os conteúdos dela.
+    encaminhando: Option<Mensagem>,
     anexos: Vec<AnexoNoCampo>,
 }
 
@@ -1585,20 +1601,27 @@ impl ChatViewModel {
     pub fn enviar(&self, texto: String) {
         let atual = self.controle.atual();
         let com_texto = !texto.trim().is_empty();
-        if !com_texto && atual.anexos.is_empty() {
+        // A do "Responder no privado" (7.22) pode ir sem texto: leva os conteúdos dela (K
+        // `encaminhando`).
+        if !com_texto && atual.anexos.is_empty() && atual.encaminhando.is_none() {
             return;
         }
         self.digitando.reiniciar();
         if let Some(rascunho) = &self.rascunho {
             rascunho.enviou();
         }
-        let (mut postagem_id, mut citada) = (None, None);
+        let (mut postagem_id, mut citada, mut encaminhada) = (None, None, None);
         let mut anexos = Vec::new();
-        if atual.respondendo.is_some() || atual.citando.is_some() || !atual.anexos.is_empty() {
+        if atual.respondendo.is_some()
+            || atual.citando.is_some()
+            || atual.encaminhando.is_some()
+            || !atual.anexos.is_empty()
+        {
             // Tirados de uma vez: a escolha que chega agora fica para a próxima mensagem.
             self.controle.alterar(|c| {
                 postagem_id = c.respondendo.take().map(|r| r.postagem_id);
                 citada = c.citando.take();
+                encaminhada = c.encaminhando.take();
                 anexos = std::mem::take(&mut c.anexos).into_iter().map(|a| a.anexo).collect();
             });
         }
@@ -1608,6 +1631,7 @@ impl ChatViewModel {
                 texto,
                 postagem_id,
                 citada,
+                encaminhada,
                 anexos,
                 legenda_depois: false,
             });
@@ -1666,6 +1690,7 @@ impl ChatViewModel {
             self.controle.alterar(|c| {
                 c.respondendo = Some(resposta);
                 c.citando = None;
+                c.encaminhando = None;
             });
         }
     }
@@ -1694,14 +1719,92 @@ impl ChatViewModel {
         self.controle.alterar(|c| {
             c.respondendo = None;
             c.citando = Some(mensagem);
+            c.encaminhando = None;
         });
     }
 
-    /// O × "Cancelar resposta" e o Esc do campo (7.4): a próxima mensagem vai sem a citação.
+    /// O × "Cancelar resposta" e o Esc do campo (7.4): a próxima mensagem vai sem a citação (nem
+    /// a encaminhada do "Responder no privado", 7.22: a mesma faixa, W `cancelarResposta`).
     pub fn nao_responder(&self) {
-        if self.controle.atual().citando.is_some() {
-            self.controle.alterar(|c| c.citando = None);
+        let atual = self.controle.atual();
+        if atual.citando.is_some() || atual.encaminhando.is_some() {
+            self.controle.alterar(|c| {
+                c.citando = None;
+                c.encaminhando = None;
+            });
         }
+    }
+
+    /// O "Responder no privado" do menu da mensagem `mensagem_id` deste grupo (7.22, FC-512,
+    /// ENV-07; W `responderNoPrivado`; K `ChatViewModel.responderNoPrivado`): a direta com quem a
+    /// mandou é achada (ou criada, W `obterOuCriarConversaDireta`) fora da tela, e o chat passa
+    /// para ela com a mensagem pendente como encaminhada ([`EventoDoChat::NoPrivado`]; lá,
+    /// [`trazer_do_grupo`](Self::trazer_do_grupo)). Só no grupo, na de outra pessoa que abre o
+    /// menu ([`acoes::responde_no_privado`]) e com as permissões `responder` e `encaminhar`.
+    ///
+    /// - os tipos copiados precisam da permissão de cada um, como o "Encaminhar" (S28: o servidor
+    ///   só confere o `encaminhar`): sem ela, o aviso "Erro ao encaminhar mensagem" com o que
+    ///   falta, e a direta não abre. A original sem nada que se copie (a votação) vai só com o
+    ///   comentário;
+    /// - a direta que não sai vira o aviso "Não foi possível responder no privado", com o texto
+    ///   do servidor.
+    pub fn responder_no_privado(&self, mensagem_id: i64) {
+        let lista = self.mensagens.atual().lista;
+        let Some(mensagem) = lista.iter().find(|m| m.id == mensagem_id) else {
+            return;
+        };
+        let eu = self.nucleo.usuario().borrow().unwrap_or_default();
+        if !acoes::responde_no_privado(mensagem, eu, self.grupo(), self.estado.atual().acoes) {
+            return;
+        }
+        let conteudos = conteudos_para_encaminhar(&mensagem.conteudos);
+        if !conteudos.is_empty()
+            && let Err(recusa) = conferir_o_encaminhar(&self.nucleo.permissoes().de_uso().atual(), &conteudos)
+        {
+            self.eventos.enviar(EventoDoChat::Aviso {
+                titulo: aylis::tr("Erro ao encaminhar mensagem"),
+                mensagem: encaminhar::texto_da_recusa(&recusa),
+            });
+            return;
+        }
+        let (remetente_id, conversas, eventos, servidor) = (
+            mensagem.remetente_id,
+            self.nucleo.conversas().clone(),
+            Arc::clone(&self.eventos),
+            nome_do_servidor(&self.nucleo),
+        );
+        let titulo = aylis::tr("Não foi possível responder no privado");
+        self.nucleo.rt().spawn(async move {
+            match conversas.obter_ou_criar_direta(remetente_id).await {
+                Ok(conversa_id) => eventos.enviar(EventoDoChat::NoPrivado {
+                    conversa_id,
+                    mensagem_id,
+                }),
+                Err(ErroDaDireta::SemSessao) => {}
+                Err(ErroDaDireta::Api(erro) | ErroDaDireta::Incompleta { erro, .. }) => {
+                    eventos.enviar(EventoDoChat::Aviso {
+                        titulo,
+                        mensagem: mensagens::erro_api(&erro, &servidor),
+                    });
+                }
+            }
+        });
+    }
+
+    /// A `mensagem` do grupo chega a esta direta pelo "Responder no privado" (7.22; W a
+    /// `mensagemRespondendo` com a `Encaminhada`): a faixa "Encaminhando de <remetente>" aparece
+    /// acima do campo, e a próxima mensagem leva os conteúdos dela antes do comentário (pode ir
+    /// sem texto). A citação e a resposta à postagem saem: uma faixa por vez. A minha ainda
+    /// saindo (sem o id do servidor) não vale.
+    pub fn trazer_do_grupo(&self, mensagem: Mensagem) {
+        if mensagem.id <= 0 {
+            return;
+        }
+        self.controle.alterar(|c| {
+            c.respondendo = None;
+            c.citando = None;
+            c.encaminhando = Some(mensagem);
+        });
     }
 
     /// O "Ver todas as N" da `postagem` (3.18; W `alternarTodas`, que relê a cada vez que abre):
@@ -2131,10 +2234,25 @@ async fn por_na_fila(
         texto,
         postagem_id,
         citada,
+        encaminhada,
         anexos,
         legenda_depois,
     }) = textos.recv().await
     {
+        // "Responder no privado" (7.22): os conteúdos da do grupo e depois o comentário.
+        if let Some(original) = encaminhada {
+            match envio
+                .responder_no_privado(conversa_id, &original, &texto, anexos, legenda_depois)
+                .await
+            {
+                Ok(_) | Err(ErroEnvio::Vazia) => {}
+                Err(erro) => {
+                    tracing::warn!(conversa_id, ?erro, "a resposta no privado não entrou na fila de envio");
+                    eventos.enviar(EventoDoChat::NaoEnviada(None));
+                }
+            }
+            continue;
+        }
         let posta = match (postagem_id, citada) {
             (None, Some(citada)) => {
                 envio
@@ -2322,6 +2440,7 @@ async fn juntar(
         let controle = f.controle.borrow_and_update().clone();
         let respondendo = controle.respondendo.clone();
         let citando = controle.citando.as_ref().and_then(RespostaAMensagem::da);
+        let encaminhando = controle.encaminhando.as_ref().and_then(RespostaAMensagem::da);
         let anexos = controle.anexos.clone();
         let permissoes = f.permissoes.borrow_and_update().clone();
         let contatos = f
@@ -2365,6 +2484,7 @@ async fn juntar(
                 .map(|c| montar_cabecalho(c, &arredores, agora, conversa_registro::fuso_local)),
             respondendo,
             citando,
+            encaminhando,
             anexos,
             pode_anexar: permissoes.algum_anexo(),
             pode_gravar: permissoes.pode(codigo::AUDIO),
