@@ -1350,10 +1350,10 @@
 - [ ] **Teste:** reagir com o mesmo emoji no web e no desktop soma no mesmo chip 👤 com o web (alguém reage nos dois); sem janela ✔ 6ab7331: `seletor_de_emojis.rs` (2) e 7 no `conversa_modelo::emojis`
 
 ### 7.29 Extras do campo (FC-515, ENV-02, ENV-09, ENV-10)
-- [ ] Atalhos `:)` → 🙂 (fora de código) (W `utils/emojiAtalhos.ts`)
-- [ ] Janela "Inserir código" (seletor de linguagens do web, Ctrl+Enter envia, Esc = Cancelar) (W `components/CodigoModal.vue`; K `feature/chat` `InserirCodigo.kt`)
-- [ ] Voltar à 4.15 (FC-412) e ligar o "texto com mais de 10 linhas → Inserir código"
-- [ ] **Teste:** testes portados de `emojiAtalhos.ts`
+- [x] Atalhos `:)` → 🙂 (fora de código) (W `utils/emojiAtalhos.ts`) ✔ 6b1c29a (sem build): `conversa_modelo::atalhos_de_emoji` (sem regex, como o Kotlin; o cursor em caracteres); no campo, o fechado por espaço ou quebra vira emoji na hora, só quando o texto cresce (`telas/chat/atalhos.rs`); no envio, o do fim
+- [ ] Janela "Inserir código" (seletor de linguagens do web, Ctrl+Enter envia, Esc = Cancelar) (W `components/CodigoModal.vue`; K `feature/chat` `InserirCodigo.kt`) — não feita na rajada 1 (registro `2026-11-24-78`: o "Código" no "+" muda o "sem câmera, direto o diálogo")
+- [ ] Voltar à 4.15 (FC-412) e ligar o "texto com mais de 10 linhas → Inserir código" ⛔ espera a janela (a linha de cima)
+- [x] **Teste:** testes portados de `emojiAtalhos.ts` ✔ 6b1c29a (sem build): 7 no `atalhos_de_emoji` (os do web e do `AtalhosTest.kt`, com o cursor em caracteres) e `app/rust/tests/atalhos_de_emoji.rs` (o campo e o envio)
 
 ### 7.30 Sugestão de texto da IA (FC-523, ENV-25)
 - [ ] `POST /ia/sugestao` depois de 600 ms parado, com ≥ 3 caracteres e o cursor no fim; Tab aceita (como o web no computador) (W `composables/useSugestaoIa.ts`; K `feature/chat` `SugestaoIa.kt`)

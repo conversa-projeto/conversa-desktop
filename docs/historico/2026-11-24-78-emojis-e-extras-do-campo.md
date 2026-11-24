@@ -4,7 +4,7 @@
 - **Tipo:** código (rajada 1, sem build)
 - **Itens:** `TODO.md` 7.28 e 7.29 (e a linha da 4.15 que esperava a 7.29); FC-418, FC-515, FC-412; ENV-02, ENV-03, ENV-09, ENV-10, ENV-17; IR-13 (conferida), IR-100 (nova)
 - **Branch:** `rajada/2026-11-24-1-w08` (da base `3235f83`)
-- **Commits:** `6ab7331` (7.28)
+- **Commits:** `6ab7331` (7.28), `6b1c29a` (7.29, os atalhos)
 
 ## Contexto
 O web tem um seletor de emojis só (`EmojiPicker.vue`, com o catálogo `public/emojis/pt.json` e o `useEmojis.ts`) no campo, no "Mais emojis" das reações e no emoji do grupo: sem tons de pele, sem bandeiras e sem o FE0F que sobra (a reação não se divide), com "Pesquisar emoji", as categorias e os "Recentes" (até 32, começando por 16 populares). O desktop usa o `EmojiPicker` do Aylis nos três lugares do app que já existem (o "Mais emojis" das reações e o emoji do grupo no "Criar grupo" e nos "Dados do grupo").
