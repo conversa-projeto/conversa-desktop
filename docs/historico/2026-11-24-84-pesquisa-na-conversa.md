@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 8.6; FC-524; PES-01; MSG-06. IR-112, IR-113 e S79 reservados e **não usados**.
 - **Branch:** `rajada/2026-11-24-1-w14` (rajada 1, agente w14), criada de `3235f83`
-- **Commits:** (preenchido no commit seguinte)
+- **Commits:** `164751e` (código, testes e registro); marcas no `TODO.md` no commit seguinte
 
 ## Contexto
 O web pesquisa nas mensagens da conversa pelo campo do cabeçalho (`ChatHeader.vue`, `chat.buscarNaConversa`): o `GET /pesquisar?texto=&conversa=` devolve as 100 mais recentes que têm o termo (sem diferenciar maiúsculas nem acentos, doc 01 §10.11) e, com a conversa, também as dos **chats das ligações** feitas nela, que têm outro `conversa_id`. O Android filtrava a lista pelo `conversa_id` e perdia essas; aqui elas ficam, com o selo "no chat da ligação". O botão "Pesquisar" do cabeçalho do chat estava desligado desde a 3.x.
