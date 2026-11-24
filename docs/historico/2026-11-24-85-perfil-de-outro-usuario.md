@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 8.8; FC-803 (AUT-10, AUT-11); 2.28 (o "Usuário desde"); 2.20 (a permissão `chamada_audio`); CON-16 (o bot)
 - **Branch:** `rajada/2026-11-24-1-w15` (da base `rajada/2026-11-24-base`, `3235f83`; rajada 1, agente w15)
-- **Commits:** (preencher depois do commit)
+- **Commits:** `7d19f37` (o código, os testes, os textos e este registro) e o seguinte (as marcas do `TODO.md` e este campo)
 
 ## Contexto
 O avatar do cabeçalho da direta não fazia nada ("o perfil da pessoa chega na Etapa 8"). O web abre o `UserInfoModal.vue` (a foto ou a inicial, o nome, "Email", "Telefone" e "Usuário desde", e o "Ver anexos" que leva à página dos anexos da conversa); o Kotlin tem a `FolhaPerfilUsuario` (`core/ui` `PerfilUsuario.kt`), com o "Ligar" (só com a permissão `chamada_audio` e nunca para bot) e a `FichaUsuario`/`fichaDaConversa` do `core/model` `Perfil.kt`, como o `resolverUsuarioDaConversa` do web. O contato já guarda o `criado_em` desde a 1.10 (2.28).
