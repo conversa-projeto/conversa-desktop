@@ -336,18 +336,7 @@
             "class": "TabItem",
             "name": "tabAtividades",
             "caption": "Atividades",
-            "padding": 0,
-            "children": [
-              {
-                "class": "EmptyState",
-                "name": "estAtividades",
-                "icon": "settings",
-                "title": "Em desenvolvimento",
-                "text": "",
-                "action": "",
-                "align": "client"
-              }
-            ]
+            "padding": 0
           },
           {
             "class": "TabItem",

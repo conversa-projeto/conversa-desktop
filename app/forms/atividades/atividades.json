@@ -1,0 +1,272 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmAtividades",
+    "width": 900,
+    "height": 640,
+    "fill": "superficie",
+    "children": [
+      {
+        "class": "Panel",
+        "name": "pnlCabecalhoAtividades",
+        "height": 52,
+        "align": "top",
+        "fill": "superficie",
+        "stroke_width": 0,
+        "radius": 0,
+        "padding": [16, 12, 16, 12],
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblTituloAtividades",
+            "text": "Atividades",
+            "height": 28,
+            "align": "top",
+            "v_align": "center",
+            "font_size": 18,
+            "bold": true,
+            "text_color": "texto_titulo",
+            "trimming": "character",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlDivisorAtividades",
+        "height": 1,
+        "align": "top",
+        "fill": "divisor",
+        "stroke_width": 0,
+        "radius": 0
+      },
+      {
+        "class": "Panel",
+        "name": "pnlEstadoAtividades",
+        "align": "client",
+        "fill": "transparent",
+        "stroke_width": 0,
+        "radius": 0,
+        "visible": false
+      },
+      {
+        "class": "VirtualList",
+        "name": "lstAtividades",
+        "align": "client",
+        "item_height": 68,
+        "scroll_bar": true,
+        "visible": false,
+        "on_bind": "lstAtividades_bind",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlLinhaAtividade",
+            "width": 880,
+            "height": 68,
+            "fill": "transparent",
+            "stroke_width": 0,
+            "radius": 0,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlDiaAtividade",
+                "align": "client",
+                "fill": "separador_data",
+                "stroke_width": 0,
+                "radius": 0,
+                "padding": [16, 0, 16, 0],
+                "visible": false,
+                "hit_test": false,
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblDiaAtividade",
+                    "text": "",
+                    "align": "client",
+                    "v_align": "center",
+                    "font_size": 12,
+                    "font_weight": "medium",
+                    "text_color": "texto_secundario",
+                    "trimming": "character",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Panel",
+                "name": "pnlAtividade",
+                "align": "client",
+                "style": "item_lista",
+                "padding": [16, 10, 8, 10],
+                "can_focus": true,
+                "tab_stop": true,
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytAvatarAtividade",
+                    "width": 44,
+                    "align": "left",
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Layout",
+                        "name": "lytFotoAtividade",
+                        "height": 40,
+                        "align": "top",
+                        "margins": [0, 0, 4, 0],
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlSeloAtividade",
+                        "left": 24,
+                        "top": 24,
+                        "width": 20,
+                        "height": 20,
+                        "align": "none",
+                        "fill": "superficie",
+                        "stroke": "superficie",
+                        "stroke_width": 2,
+                        "radius": 10,
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblSeloAtividade",
+                            "text": "",
+                            "align": "client",
+                            "h_align": "center",
+                            "v_align": "center",
+                            "font_size": 10,
+                            "bold": true,
+                            "text_color": "texto_primario",
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytConcluirAtividade",
+                    "width": 36,
+                    "align": "right",
+                    "children": [
+                      {
+                        "class": "Button",
+                        "name": "btnConcluirAtividade",
+                        "text": "",
+                        "icon": "material:check",
+                        "icon_size": 16,
+                        "hint": "Marcar como concluída",
+                        "height": 28,
+                        "align": "top",
+                        "margins": [8, 0, 0, 0],
+                        "style": "acao_do_chat",
+                        "tab_stop": false,
+                        "visible": false
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytLadoAtividade",
+                    "width": 52,
+                    "align": "right",
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblHoraAtividade",
+                        "text": "",
+                        "height": 18,
+                        "align": "top",
+                        "h_align": "trailing",
+                        "v_align": "center",
+                        "font_size": 11,
+                        "text_color": "texto_terciario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytPendenteAtividade",
+                        "height": 12,
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Panel",
+                            "name": "pnlPendenteAtividade",
+                            "width": 8,
+                            "align": "right",
+                            "margins": [0, 2, 0, 2],
+                            "fill": "primaria",
+                            "stroke_width": 0,
+                            "radius": 4,
+                            "visible": false,
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTextosAtividade",
+                    "align": "client",
+                    "margins": [12, 0, 8, 0],
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblTituloAtividade",
+                        "text": "",
+                        "height": 20,
+                        "align": "top",
+                        "v_align": "center",
+                        "markup": true,
+                        "font_size": 14,
+                        "text_color": "texto_titulo",
+                        "trimming": "character",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblOndeAtividade",
+                        "text": "",
+                        "height": 14,
+                        "align": "top",
+                        "v_align": "center",
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "trimming": "character",
+                        "visible": false,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblPreviaAtividade",
+                        "text": "",
+                        "height": 14,
+                        "align": "top",
+                        "margins": [0, 2, 0, 0],
+                        "v_align": "center",
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "trimming": "character",
+                        "visible": false,
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

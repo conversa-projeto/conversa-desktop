@@ -301,7 +301,8 @@ pub fn sincronizacao_vazia(requisicao: &RequisicaoRecebida) -> Option<RespostaFa
         | "/api/contatos/presenca"
         | "/api/conversa/presentes"
         | "/api/chamadas/pendentes"
-        | "/api/usuario/contatos" => Some(RespostaFalsa::json(200, "[]")),
+        | "/api/usuario/contatos"
+        | "/api/atividades" => Some(RespostaFalsa::json(200, "[]")),
         "/api/atividades/novas" => Some(RespostaFalsa::json(200, r#"{"quantidade":0}"#)),
         _ => None,
     }
