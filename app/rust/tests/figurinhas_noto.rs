@@ -54,6 +54,14 @@ fn as_55_abrem_no_lottie_do_aylis() {
         let (largura, altura) = animacao.size();
         assert!(largura > 0.0 && altura > 0.0, "{} sem tamanho", figurinha.id);
         assert!(animacao.duration() > 0.0, "{} sem duração", figurinha.id);
+        // Os quadros do catálogo (o meio da animação com "reduzir animações", 7.13) são os do arquivo.
+        assert!(
+            (animacao.duration() - figurinha.duracao()).abs() < 0.02,
+            "{}: {} s no arquivo e {} s no catálogo",
+            figurinha.id,
+            animacao.duration(),
+            figurinha.duracao()
+        );
         abertas += 1;
     }
     assert_eq!(abertas, 55);

@@ -1,0 +1,101 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmFigurinhas",
+    "caption": "Conversa",
+    "border_style": "single",
+    "show_in_taskbar": false,
+    "key_preview": true,
+    "width": 536,
+    "height": 520,
+    "padding": 16,
+    "fill": "superficie",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytCabecalho",
+        "height": 40,
+        "align": "top",
+        "margins": [0, 0, 0, 4],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFechar",
+            "text": "",
+            "hint": "Fechar",
+            "modal_result": "cancel",
+            "width": 40,
+            "height": 40,
+            "align": "right",
+            "margins": [12, 0, 0, 0],
+            "icon": "material:close",
+            "icon_size": 20,
+            "style": "acao_do_chat"
+          },
+          {
+            "class": "Label",
+            "name": "lblTitulo",
+            "text": "Figurinhas",
+            "align": "client",
+            "v_align": "center",
+            "style": "heading",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Label",
+        "name": "lblCredito",
+        "text": "Animated Noto Emoji © Google, CC BY 4.0",
+        "hint": "Abrir a licença CC BY 4.0 no navegador",
+        "height": 20,
+        "align": "top",
+        "margins": [0, 0, 0, 8],
+        "font_size": 11,
+        "font_underline": true,
+        "cursor": "pointer",
+        "text_color": "texto_secundario",
+        "hit_test": true,
+        "on_click": "lblCredito_click"
+      },
+      {
+        "class": "VirtualList",
+        "name": "lstFigurinhas",
+        "align": "client",
+        "columns": 6,
+        "item_height": 80,
+        "scroll_bar": true,
+        "accessible_name": "Figurinhas",
+        "on_bind": "lstFigurinhas_bind",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlFigurinha",
+            "width": 80,
+            "height": 80,
+            "padding": [8, 8, 8, 8],
+            "style": "item_lista",
+            "radius": 12,
+            "can_focus": true,
+            "tab_stop": true,
+            "cursor": "pointer",
+            "children": [
+              {
+                "class": "Lottie",
+                "name": "lotFigurinha",
+                "width": 64,
+                "height": 64,
+                "align": "client",
+                "source": "",
+                "playing": true,
+                "repeat": true
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

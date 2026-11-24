@@ -17,6 +17,7 @@ use crate::generated::FrmChat;
 use crate::telas::chat::acoes;
 use crate::telas::chat::barra_de_gravacao;
 use crate::telas::chat::colar;
+use crate::telas::chat::figurinhas;
 use crate::telas::chat::ligacao::{self, Tela};
 use crate::telas::chat::mencoes;
 use crate::telas::chat::rascunho;
@@ -383,6 +384,23 @@ impl FrmChat {
     /// "Selecionar tudo": o Ctrl+A.
     pub fn mniSelecionarTudo_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         teclar_depois(ui, self.form.id, 'a');
+    }
+
+    /// "+" › "Figurinha" (7.13, FC-509): o seletor, com as 55 do Noto; a escolhida vai na hora.
+    pub fn mniFigurinha_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if !figurinhas::pode_mandar(ui) {
+            return;
+        }
+        let (chat, foco) = (self.form.id, Some(self.memMensagem.id));
+        let poster = ui.poster();
+        // Depois do clique: o menu fecha, e a janela modal abre fora do handler do form.
+        poster.post(move |ui| {
+            if ui.contains(chat)
+                && let Err(erro) = figurinhas::abrir(ui, chat, foco)
+            {
+                tracing::warn!(%erro, "o seletor de figurinhas não abriu");
+            }
+        });
     }
 
     /// "+" › "Câmera" (4.24, FC-426): a câmera abre e liga (a ação explícita).

@@ -593,6 +593,13 @@ Achado na 7.11 (registro `2026-11-22-68`), no estilo `Markdown.mention` do tema 
 - **Proposta:** o tema aceitar os nomes do `FONT_WEIGHTS` (o `semibold` e o `semi_bold`, sem diferença de maiúsculas), ou um nome só nos dois lugares.
 - **Pronto quando:** o teste do tema lê um estilo com `"font_weight": "semibold"` e dá o `FontWeight::SemiBold`.
 
+### IR-104 · P3 · O Aylis não diz se o sistema pede menos animação 🆕 (TODO 7.13, 2026-11-24)
+Achado na 7.13 (registro `2026-11-24-80`), nas figurinhas: o web para a animação com o `prefers-reduced-motion` (`goToAndStop` no meio), e o Kotlin com o "Remover animações" do Android.
+- O Aylis não tem nada que diga a preferência do sistema ("Efeitos de animação" do Windows, o `prefers-reduced-motion` do navegador, o "Remover animações" do Android, o "Reduzir movimento" do macOS), nem avisa quando ela muda. O `Lottie` toca sempre que o `playing` está ligado, e as animações do tema (`FloatAnimation`, as transições) também não olham a preferência.
+- **Contorno:** o `conversa-sistema` (`animacoes.rs`) lê o `SPI_GETCLIENTAREAANIMATION` pelo `SystemParametersInfoW` a cada figurinha desenhada (sem aviso de troca: vale para a próxima), e o app desliga o `playing` do `Lottie` e põe o `position` no meio da animação (`telas::chat::figurinhas::a_mostrar`).
+- **Proposta:** um serviço da plataforma (`reduced_motion() -> bool`) com o evento de troca na `Application`, e o `Lottie` (e as animações do tema) respeitando-o sozinho, com uma propriedade para ignorar quando a animação é o conteúdo.
+- **Pronto quando:** o teste do `aylis-core` com a plataforma falsa pedindo menos animação vê o `Lottie` parado; o app tira o `animacoes.rs` do `conversa-sistema`.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)

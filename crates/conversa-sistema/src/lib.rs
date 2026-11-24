@@ -50,6 +50,8 @@ pub mod iniciar_com_o_windows;
 pub mod protocolo;
 // O tema dos apps do Windows (8.13; o contorno da IR-15).
 pub mod tema_do_windows;
+// O "reduzir animações" do sistema, para as figurinhas (7.13; o contorno da IR-104).
+pub mod animacoes;
 
 #[cfg(test)]
 mod regras {

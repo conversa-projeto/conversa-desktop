@@ -7,11 +7,30 @@
 //! 4.0, com o crédito no seletor). Os pacotes antigos do web (básico, rostos, coisas) não vêm para
 //! o desktop: como no web, a mensagem antiga com um deles mostra o quadro "Figurinha".
 
-/// Uma figurinha do catálogo: o identificador `pacote/nome` e o nome em português.
+/// Uma figurinha do catálogo: o identificador `pacote/nome`, o nome em português e quantos quadros
+/// a animação tem (a 60 por segundo, todas do quadro 0: conferido no teste `figurinhas_noto`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Figurinha {
     pub id: &'static str,
     pub nome: &'static str,
+    pub quadros: u16,
+}
+
+/// Os quadros por segundo das animações do Noto (o `fr` de todas).
+pub const QUADROS_POR_SEGUNDO: f32 = 60.0;
+
+impl Figurinha {
+    /// A duração da animação, em segundos.
+    pub fn duracao(&self) -> f32 {
+        f32::from(self.quadros) / QUADROS_POR_SEGUNDO
+    }
+
+    /// Onde a figurinha fica parada com "reduzir animações" (7.13): no meio da animação, como o
+    /// web (`goToAndStop(totalFrames / 2)`) e o Kotlin (`progress = 0.5`). O começo de muitas é o
+    /// rosto neutro.
+    pub fn meio_da_animacao(&self) -> f32 {
+        self.duracao() / 2.0
+    }
 }
 
 /// O crédito que a licença de um pacote de terceiros pede, mostrado no seletor.
@@ -41,67 +60,67 @@ pub const TAMANHO_NA_BOLHA: f32 = 160.0;
 /// O tamanho da figurinha no seletor (W `EmojiPicker.vue`, `:tamanho="64"`).
 pub const TAMANHO_NO_SELETOR: f32 = 64.0;
 
-const fn f(id: &'static str, nome: &'static str) -> Figurinha {
-    Figurinha { id, nome }
+const fn f(id: &'static str, nome: &'static str, quadros: u16) -> Figurinha {
+    Figurinha { id, nome, quadros }
 }
 
 /// As 55 do "Noto", na ordem do seletor do web (`utils/figurinhasNoto.ts`).
 const NOTO: &[Figurinha] = &[
-    f("noto/chorando-de-rir", "Chorando de rir"),
-    f("noto/rolando-de-rir", "Rolando de rir"),
-    f("noto/sorriso", "Sorriso"),
-    f("noto/ufa", "Ufa"),
-    f("noto/piscadinha", "Piscadinha"),
-    f("noto/apaixonado", "Apaixonado"),
-    f("noto/cheio-de-amor", "Cheio de amor"),
-    f("noto/beijinho", "Beijinho"),
-    f("noto/legal", "Legal"),
-    f("noto/deslumbrado", "Deslumbrado"),
-    f("noto/festejando", "Festejando"),
-    f("noto/abraco", "Abraço"),
-    f("noto/ops", "Ops"),
-    f("noto/pensando", "Pensando"),
-    f("noto/desconfiado", "Desconfiado"),
-    f("noto/revirando-os-olhos", "Revirando os olhos"),
-    f("noto/de-cabeca-para-baixo", "De cabeça para baixo"),
-    f("noto/envergonhado", "Envergonhado"),
-    f("noto/por-favorzinho", "Por favorzinho"),
-    f("noto/triste", "Triste"),
-    f("noto/chorando", "Chorando"),
-    f("noto/bravo", "Bravo"),
-    f("noto/assustado", "Assustado"),
-    f("noto/cabeca-explodindo", "Cabeça explodindo"),
-    f("noto/bocejando", "Bocejando"),
-    f("noto/dormindo", "Dormindo"),
-    f("noto/doente", "Doente"),
-    f("noto/morri", "Morri"),
-    f("noto/palhaco", "Palhaço"),
-    f("noto/fantasma", "Fantasma"),
-    f("noto/joinha", "Joinha"),
-    f("noto/negativo", "Negativo"),
-    f("noto/palmas", "Palmas"),
-    f("noto/aleluia", "Aleluia"),
-    f("noto/por-favor", "Por favor"),
-    f("noto/tchau", "Tchau"),
-    f("noto/forca", "Força"),
-    f("noto/combinado", "Combinado"),
-    f("noto/paz", "Paz"),
-    f("noto/de-olho", "De olho"),
-    f("noto/coracao", "Coração"),
-    f("noto/coracao-partido", "Coração partido"),
-    f("noto/fogo", "Fogo"),
-    f("noto/cem", "Cem"),
-    f("noto/brilhos", "Brilhos"),
-    f("noto/festa", "Festa"),
-    f("noto/confete", "Confete"),
-    f("noto/presente", "Presente"),
-    f("noto/bolo", "Bolo"),
-    f("noto/foguete", "Foguete"),
-    f("noto/ideia", "Ideia"),
-    f("noto/raio", "Raio"),
-    f("noto/arco-iris", "Arco-íris"),
-    f("noto/cafe", "Café"),
-    f("noto/brinde", "Brinde"),
+    f("noto/chorando-de-rir", "Chorando de rir", 118),
+    f("noto/rolando-de-rir", "Rolando de rir", 60),
+    f("noto/sorriso", "Sorriso", 159),
+    f("noto/ufa", "Ufa", 120),
+    f("noto/piscadinha", "Piscadinha", 150),
+    f("noto/apaixonado", "Apaixonado", 103),
+    f("noto/cheio-de-amor", "Cheio de amor", 98),
+    f("noto/beijinho", "Beijinho", 105),
+    f("noto/legal", "Legal", 145),
+    f("noto/deslumbrado", "Deslumbrado", 120),
+    f("noto/festejando", "Festejando", 108),
+    f("noto/abraco", "Abraço", 120),
+    f("noto/ops", "Ops", 108),
+    f("noto/pensando", "Pensando", 120),
+    f("noto/desconfiado", "Desconfiado", 86),
+    f("noto/revirando-os-olhos", "Revirando os olhos", 196),
+    f("noto/de-cabeca-para-baixo", "De cabeça para baixo", 105),
+    f("noto/envergonhado", "Envergonhado", 120),
+    f("noto/por-favorzinho", "Por favorzinho", 206),
+    f("noto/triste", "Triste", 110),
+    f("noto/chorando", "Chorando", 120),
+    f("noto/bravo", "Bravo", 180),
+    f("noto/assustado", "Assustado", 102),
+    f("noto/cabeca-explodindo", "Cabeça explodindo", 174),
+    f("noto/bocejando", "Bocejando", 141),
+    f("noto/dormindo", "Dormindo", 120),
+    f("noto/doente", "Doente", 162),
+    f("noto/morri", "Morri", 300),
+    f("noto/palhaco", "Palhaço", 138),
+    f("noto/fantasma", "Fantasma", 144),
+    f("noto/joinha", "Joinha", 72),
+    f("noto/negativo", "Negativo", 72),
+    f("noto/palmas", "Palmas", 44),
+    f("noto/aleluia", "Aleluia", 110),
+    f("noto/por-favor", "Por favor", 120),
+    f("noto/tchau", "Tchau", 92),
+    f("noto/forca", "Força", 94),
+    f("noto/combinado", "Combinado", 72),
+    f("noto/paz", "Paz", 113),
+    f("noto/de-olho", "De olho", 120),
+    f("noto/coracao", "Coração", 110),
+    f("noto/coracao-partido", "Coração partido", 198),
+    f("noto/fogo", "Fogo", 65),
+    f("noto/cem", "Cem", 135),
+    f("noto/brilhos", "Brilhos", 122),
+    f("noto/festa", "Festa", 92),
+    f("noto/confete", "Confete", 144),
+    f("noto/presente", "Presente", 144),
+    f("noto/bolo", "Bolo", 158),
+    f("noto/foguete", "Foguete", 40),
+    f("noto/ideia", "Ideia", 144),
+    f("noto/raio", "Raio", 83),
+    f("noto/arco-iris", "Arco-íris", 120),
+    f("noto/cafe", "Café", 121),
+    f("noto/brinde", "Brinde", 106),
 ];
 
 /// O pacote "Noto" (W `PACOTE_NOTO`), com o crédito da licença (S5).
@@ -160,9 +179,20 @@ mod testes {
         );
         assert_eq!(
             PACOTE_NOTO.figurinhas.first(),
-            Some(&f("noto/chorando-de-rir", "Chorando de rir"))
+            Some(&f("noto/chorando-de-rir", "Chorando de rir", 118))
         );
-        assert_eq!(PACOTE_NOTO.figurinhas.last(), Some(&f("noto/brinde", "Brinde")));
+        assert_eq!(PACOTE_NOTO.figurinhas.last(), Some(&f("noto/brinde", "Brinde", 106)));
+    }
+
+    #[test]
+    fn com_reduzir_animacoes_a_figurinha_fica_parada_no_meio() {
+        let fogo = figurinha("noto/fogo").expect("do catálogo");
+        assert_eq!(fogo.quadros, 65);
+        assert!((fogo.duracao() - 65.0 / 60.0).abs() < 1e-6);
+        assert!((fogo.meio_da_animacao() - 65.0 / 120.0).abs() < 1e-6);
+        let morri = figurinha("noto/morri").expect("do catálogo");
+        assert!((morri.meio_da_animacao() - 2.5).abs() < 1e-6);
+        assert!(figurinhas_do_seletor().all(|f| f.quadros > 0));
     }
 
     #[test]

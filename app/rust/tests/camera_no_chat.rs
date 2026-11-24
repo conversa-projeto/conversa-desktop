@@ -664,8 +664,9 @@ fn sem_a_permissao_de_imagem_ou_sem_camera_o_mais_abre_direto_o_dialogo() {
     assert!(aberta(ui).is_none());
     assert!(sem_imagem.camera.ligacoes().is_empty());
 
-    // Com a permissão, sem câmera ligada ao computador.
-    let sem_camera = cenario(None, &[]);
+    // Com a permissão, sem câmera ligada ao computador (e sem a de figurinha: com ela, o "+" abre
+    // o menu com o "Figurinha", 7.13).
+    let sem_camera = cenario(Some(&[codigo::ARQUIVO, codigo::IMAGEM]), &[]);
     let mut app = conversa::app_com(sem_camera.nucleo.clone()).expect("o app abre");
     let ui = &mut app.ui;
     let (principal, c, dialogo) = abrir_o_chat(ui, &sem_camera);

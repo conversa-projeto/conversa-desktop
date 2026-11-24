@@ -54,6 +54,8 @@ use crate::generated::{
 };
 use crate::telas::Ponte;
 use crate::telas::{self, camera, conversas, dados_do_grupo, pastas};
+// A bolha e o seletor das figurinhas (7.13).
+use super::figurinhas;
 
 /// A bolha ocupa até esta fração da largura da linha (como o web).
 pub(crate) const LARGURA_DA_BOLHA: f32 = 0.75;
@@ -240,6 +242,8 @@ pub fn levar_a_tecla_ao_campo(ui: &mut Ui, janela: ComponentId, tecla: &KeyEvent
 pub fn fechar(ui: &mut Ui) {
     camera::ligacao::fechar(ui);
     super::encaminhar::fechar(ui);
+    // O seletor de figurinhas (7.13) também: modal, sem o chat a quem mandar.
+    figurinhas::fechar(ui);
     if let Some((form, conversa_id)) = ui.extension::<ChatAberto>().0.take() {
         audio::parar_se_for_da_conversa(ui, conversa_id);
         if let Some(c) = FrmChat::components_of(ui, form) {
@@ -474,14 +478,16 @@ pub fn icone_do_anexo(anexo: &AnexoLocal) -> &'static str {
 /// do botão. O "Câmera" só aparece com a permissão de imagem e alguma câmera ligada; sem ele, o
 /// menu teria um item só, e o "+" abre direto o diálogo dos arquivos (4.3), como antes. Os outros
 /// itens do web (Código, Localização, Votação, Postagem, Confirmar leitura) entram com as linhas
-/// deles no `TODO.md`.
+/// deles no `TODO.md`. O "Figurinha" (7.13) aparece com a permissão de uso `figurinha`.
 pub(crate) fn abrir_o_mais(ui: &mut Ui, c: &FrmChatComponents, pode_fotografar: bool) {
     let com_a_camera = camera::mostra_a_camera(pode_fotografar, camera::ligacao::cameras_conhecidas(ui).len());
-    if !com_a_camera {
+    let com_a_figurinha = figurinhas::pode_mandar(ui);
+    if !com_a_camera && !com_a_figurinha {
         aylis::controls::OpenDialog::execute(ui, c.dlgAnexos.id);
         return;
     }
-    c.mniCamera.set_visible(ui, true);
+    c.mniCamera.set_visible(ui, com_a_camera);
+    c.mniFigurinha.set_visible(ui, com_a_figurinha);
     // No canto de cima do botão: o menu abre para cima, porque o campo fica no pé da janela.
     let canto = ui
         .absolute_rect(c.btnAnexar.id)
@@ -1079,6 +1085,8 @@ pub(crate) fn preencher_a_bolha(
     let emoji = tipo == TipoExibicao::Emoji;
     // A imagem sozinha tem a bolha dela (4.7).
     let imagem = tipo == TipoExibicao::Imagem;
+    // A figurinha sozinha também (7.13).
+    let figurinha = tipo == TipoExibicao::Figurinha;
     // Só a bolha do tipo e do lado da mensagem fica à mostra (o cartão da postagem também sai).
     let (propria, outra) = if chamada.is_some() {
         (c.pnlChamadaPropria.id, c.pnlChamadaOutro.id)
@@ -1086,6 +1094,8 @@ pub(crate) fn preencher_a_bolha(
         (c.pnlOcultaPropria.id, c.pnlOcultaOutro.id)
     } else if emoji {
         (c.pnlEmojiPropria.id, c.pnlEmojiOutro.id)
+    } else if figurinha {
+        (c.pnlFigurinhaPropria.id, c.pnlFigurinhaOutro.id)
     } else if imagem {
         (c.pnlImagemPropria.id, c.pnlImagemOutro.id)
     } else {
@@ -1174,6 +1184,11 @@ pub(crate) fn preencher_a_bolha(
             return;
         };
         preencher_o_emoji(ui, &pecas, mensagem, &hora)
+    } else if figurinha {
+        let Some(pecas) = figurinhas::PecasDaFigurinha::da_linha(ui, c, indice, minha) else {
+            return;
+        };
+        figurinhas::preencher_a_bolha(ui, &pecas, mensagem, &hora)
     } else if imagem {
         // A bolha da imagem tem a largura da imagem com a moldura (4.7).
         let Some(largura) = miniaturas::preencher_a_imagem_sozinha(ui, c, indice, mensagem, minha, &hora, maxima)
@@ -1529,13 +1544,15 @@ fn texto_do_detalhe(detalhe: &DetalheDaChamada) -> String {
 /// Põe as `partes` no `Markdown` `texto`, escapadas (W1), e devolve a largura da linha mais larga
 /// com o padding do texto.
 /// Os modelos das bolhas da linha, de todos os tipos e dos dois lados: a de texto, a só de
-/// emojis, a oculta e a de chamada. A bolha mostra só a sua; o cartão da postagem esconde todas.
-pub(crate) fn bolhas_da_linha(c: &FrmChatComponents) -> [ComponentId; 10] {
+/// emojis, a da figurinha (7.13), a oculta e a de chamada. A bolha mostra só a sua; o cartão da postagem esconde todas.
+pub(crate) fn bolhas_da_linha(c: &FrmChatComponents) -> [ComponentId; 12] {
     [
         c.pnlBolhaOutro.id,
         c.pnlBolhaPropria.id,
         c.pnlEmojiOutro.id,
         c.pnlEmojiPropria.id,
+        c.pnlFigurinhaOutro.id,
+        c.pnlFigurinhaPropria.id,
         c.pnlOcultaOutro.id,
         c.pnlOcultaPropria.id,
         c.pnlChamadaOutro.id,
