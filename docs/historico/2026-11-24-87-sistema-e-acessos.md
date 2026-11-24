@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** TODO 8.11, 8.12 e 8.17; FC-808, FC-813, FC-812; CFG-07, CFG-08, AUT-09; FC-816 (do Android)
 - **Branch:** `rajada/2026-11-24-1-w17` (rajada 1, agente w17)
-- **Commits:** `6c3b6f8` (8.11 e 8.12)
+- **Commits:** `6c3b6f8` (8.11 e 8.12), `5115556` (8.17)
 
 ## Contexto
 As abas Administração › Sistema e Pessoas › Usuários das Configurações existiam desde a 8.2 só com o "Em desenvolvimento". Este registro traz as duas telas do web (`ConfiguracaoSistema.vue`, `ConfiguracaoAcessos.vue`, `utils/permissoesUso.ts`) e, na 8.17, a parte de inteligência artificial do Sistema. Rajada sem build: nada foi compilado aqui (o agente do build da rajada 1 compila e roda os testes).

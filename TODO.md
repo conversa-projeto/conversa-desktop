@@ -1464,8 +1464,8 @@
 - [ ] **Teste:** com "Aparecer offline", o web vê o desktop offline — a tela portada ✔ f0cde1e (`app/rust/tests/privacidade.rs`, 4 sem janela e as fotos: o "Aparecer offline" trava as outras e manda `{"id":7,"aparecer_offline":true}`; os da privacidade no `conversa-dados/tests/perfil.rs`); 👤 o web vendo o desktop offline, com o servidor de desenvolvimento e duas contas de teste (fica para o responsável). O caminho está testado com os *fakes*
 
 ### 8.17 Sistema › Inteligência artificial (FC-812, CFG-07)
-- [ ] Endereço, modelo, token ("O token salvo nunca é mostrado."), "Testar conexão"; servidor de embeddings (endereço, token, "Testar embeddings") (W `components/ConfiguracaoSistema.vue`; S39)
-- [ ] **Teste:** salvar e testar com a conta administradora; o token nunca volta na tela nem no registro
+- [x] Endereço, modelo, token ("O token salvo nunca é mostrado."), "Testar conexão"; servidor de embeddings (endereço, token, "Testar embeddings") (W `components/ConfiguracaoSistema.vue`; S39) ✔ 5115556 (sem build) (registro `2026-11-24-87`): a sub-aba Inteligência artificial no menu Sistema, com a parte da IA do `frmSistema`; os tokens em campos de senha, nunca preenchidos; os testes com o que está na tela
+- [ ] **Teste:** salvar e testar com a conta administradora; o token nunca volta na tela nem no registro — teste sem janela escrito em 5115556 (`a_inteligencia_artificial_testa_e_salva_o_token_sem_mostrar`; o do repositório e o do modelo; rodam no agente do build); 👤 a conta administradora e um servidor de IA de verdade ficam com o responsável
 
 ### 8.18 Administração de usuários, bots, ferramentas e conhecimento (FC-815, CFG-11…14)
 - [ ] Os DTOs e as *fixtures* das rotas de administração: `PUT /usuario/novo`, bots (`/bots`, `/bot`, `/bot/ferramentas`, `/bot/conhecimento`, `/bot/permissoes`), conhecimento (`/conhecimento/*`) e ferramentas (`/ferramentas*`, `/ferramenta*`), com um teste de desserialização cada (a 1.10 trouxe os do Kotlin, que não tem estas telas)
