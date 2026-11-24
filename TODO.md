@@ -1344,9 +1344,10 @@
 - [ ] **Teste:** três mensagens selecionadas aparecem na pasta no web
 
 ### 7.28 Seletor de emojis como o do web (FC-418, ENV-03, ENV-17)
-- [ ] Sem tons de pele, bandeiras nem FE0F sobrando (a reação não pode se dividir da do web); "Pesquisar emoji", categorias e "Recentes" (até 32) (W `composables/useEmojis.ts`; K `core/ui` `SeletorEmojis.kt`; K `core/model` `Emojis.kt`)
-- [ ] Conferir a lista do `EmojiPicker` do Iron (IR-13) com a do web (`public/emojis/`)
-- [ ] **Teste:** reagir com o mesmo emoji no web e no desktop soma no mesmo chip
+- [ ] Sem tons de pele, bandeiras nem FE0F sobrando (a reação não pode se dividir da do web); "Pesquisar emoji", categorias e "Recentes" (até 32) (W `composables/useEmojis.ts`; K `core/ui` `SeletorEmojis.kt`; K `core/model` `Emojis.kt`) — ✔ 6ab7331 (sem build): os "Recentes" dos três seletores, os mesmos em todos (até 32, os 16 populares do web, no `sync_estado` da conta; `componentes/seletor_de_emojis.rs`); sem tom de pele e com o FE0F do web (conferido); a bandeira escolhida não vale; "Pesquisar emoji" pelo `pt-BR.json` ⛔ o grupo das bandeiras ainda aparece no seletor (IR-13) e os títulos dos grupos não são os do web (IR-100)
+- [x] Conferir a lista do `EmojiPicker` do Iron (IR-13) com a do web (`public/emojis/`) ✔ 6ab7331 (sem build): 1898 no Aylis × 1644 no web; o mesmo FE0F, nenhum tom de pele; 269 bandeiras a mais e 15 emojis do Unicode 16/17 a menos (doc 09, IR-13); o teste `seletor_de_emojis.rs` confere o tom, o FE0F e o grupo das bandeiras
+- [ ] Botão "Emoji" no campo de mensagem com o seletor, inserindo no cursor e com a aba "Figurinhas" (ENV-03, ENV-04; W `EmojiPicker.vue`, `MessageInput.vue`): não estava no TODO, achado na 7.28 (registro `2026-11-24-78`)
+- [ ] **Teste:** reagir com o mesmo emoji no web e no desktop soma no mesmo chip 👤 com o web (alguém reage nos dois); sem janela ✔ 6ab7331: `seletor_de_emojis.rs` (2) e 7 no `conversa_modelo::emojis`
 
 ### 7.29 Extras do campo (FC-515, ENV-02, ENV-09, ENV-10)
 - [ ] Atalhos `:)` → 🙂 (fora de código) (W `utils/emojiAtalhos.ts`)
