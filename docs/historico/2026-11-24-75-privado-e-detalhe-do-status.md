@@ -29,6 +29,13 @@ Rajada 1, sem compilar: o código foi escrito lendo as APIs do app, dos crates e
 - **`app/locales/pt-BR.json`:** "Encaminhando de {0}", "Não foi possível responder no privado", "Responder no privado".
 - **Testes (sem rodar):** `app/rust/tests/responder_no_privado.rs` (o apoio copiado do `encaminhar.rs`): o item só no grupo, na de outra pessoa, depois do "Responder"; o clique abre a direta que já existe com a faixa e o foco, e o campo vazio manda só a encaminhada; sem a direta, ela é criada e o comentário vai depois dos conteúdos (a foto pelo identificador, sem subir); o Esc desiste; sem a `encaminhar`, o item some; e o ignorado `fotos_do_responder_no_privado`. De unidade: `acoes.rs` (`o_responder_no_privado_fica_so_no_grupo_na_de_outra_pessoa_com_responder_e_encaminhar`), `privado.rs` (o título da faixa) e `envio.rs` (as ordens do comentário).
 
+### 7.23 Detalhe do status (a parte de dados; a tela fica para depois)
+- **`crates/conversa-modelo/src/detalhe_do_status.rs` (novo):** `StatusDestinatario`; `etapas_da_direta` ("Enviada" pelo `visivel_em` ou a `inserida`, "Recebida", "Visualizada", "Ouvida" só no áudio, "Oculta" só na oculta; sem data, a tela mostra "Aguardando"); `secoes_do_grupo` ("Visualizada por", "Recebida por" e "Aguardando", na ordem do servidor e sem as vazias); `hora_do_status` (hoje só a hora; outro dia, "dd/MM HH:mm", no fuso dado). Testes portados do `AgendamentoTest.kt` (direta, grupo e a hora) e um novo (a agendada conta de quando saiu; a meia-noite é a do fuso).
+- **`crates/conversa-rede/src/api.rs`:** `status_detalhe(mensagem_id)`, `GET /mensagem/status/detalhe?id=`, logo depois do `status_mensagens` (o DTO `StatusDetalheDto` já existia, com o teste de desserialização da *fixture*; pelo caminho `crate::dto::`, para não mexer na lista de `use` que os outros agentes também mexem).
+- **`crates/conversa-dados/src/mensagens.rs`:** `MensagensRepositorio::status_detalhe` (K `statusDetalhe`): a lista do servidor como `StatusDestinatario`, sem banco (a tela pede ao abrir, como o web).
+- **Testes (sem rodar):** `crates/conversa-dados/tests/detalhe_do_status.rs` (o id na consulta e as datas da *fixture* do doc 01; a recusa 403 com o texto do servidor) e os de unidade do `conversa-modelo`.
+- **Fica `[ ]`:** o *hover* de 300 ms e o clique no ✓ da minha mensagem, com o painel (W `MessageBubble.vue`, `abrirStatus`/`fecharStatus`; K `DetalheStatus`). O ✓ fica nas linhas da `VirtualList`, cujo *hover* chega pelo interceptor `itcMensagens` (7.2), e o painel teria de ser um `Popover` de form próprio; não coube no tempo da rajada. A linha da 7.23 foi dividida no `TODO.md`: a de dados marcada, a da tela aberta.
+
 ## Como foi verificado
 - Rajada sem build: só o `rustfmt --edition 2024` em cada arquivo `.rs` mexido (passou em todos; a edição 2024 por causa dos `let` encadeados, que o projeto já usa).
 - Provocações: não feitas (rajada sem build).
@@ -43,6 +50,8 @@ Rajada 1, sem compilar: o código foi escrito lendo as APIs do app, dos crates e
 - **Testes a rodar:** `cargo test -p conversa --test responder_no_privado`; `cargo test -p conversa --lib telas::chat::acoes telas::chat::privado`; `cargo test -p conversa-dados --lib envio`; e os que tocam no que mudou: `responder.rs`, `encaminhar.rs`, `rascunho.rs`, `acoes_da_mensagem.rs`, `envio_com_anexos.rs`.
 - **Fotos:** `cargo test -p conversa --test responder_no_privado -- --ignored fotos_do_responder_no_privado` (`responder-no-privado-menu.png`, `-faixa.png`, `-enviada.png`): conferir que o item cabe no menu de 184 e que a faixa mostra "Encaminhando de Carla".
 - O `popAcoesMensagem` ficou com 184 de largura; se outro agente (7.26, "Pedir confirmação de leitura") também mudou, fica a maior.
+- **7.23:** `cargo test -p conversa-modelo --lib detalhe_do_status`; `cargo test -p conversa-dados --test detalhe_do_status`. Módulo novo `detalhe_do_status` no `lib.rs` do `conversa-modelo` (depois do `conversa`). Sem tela nova, sem fotos.
 
 ## Pendências / próximos passos
 - 7.22 **Teste:** a citação chega na direta no web: 👤 com as contas de teste no servidor de desenvolvimento e o web aberto do outro lado.
+- 7.23: a tela do detalhe (o *hover* de 300 ms e o clique no ✓, o painel com os textos do web: "Carregando...", "Não foi possível carregar o status.", "Enviada", "Recebida", "Visualizada", "Ouvida", "Oculta", "Aguardando", "Visualizada por ({0})", "Recebida por ({0})", "Aguardando ({0})") e o teste sem janela dela, sobre o `MensagensRepositorio::status_detalhe` e as funções do `conversa_modelo::detalhe_do_status`.

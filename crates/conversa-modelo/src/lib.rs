@@ -17,6 +17,8 @@ pub mod chat;
 pub mod conexao;
 pub mod confirmacao;
 pub mod conversa;
+// O detalhe do status da minha mensagem (7.23): as etapas da direta e as seções do grupo.
+pub mod detalhe_do_status;
 pub mod dispositivo;
 pub mod encaminhar;
 pub mod enquete;

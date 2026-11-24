@@ -708,6 +708,27 @@ impl MensagensRepositorio {
         Ok(())
     }
 
+    /// O detalhe do status da minha mensagem `mensagem_id` (TODO 7.23, FC-513, MSG-09; K
+    /// `MensagensRepositorio.statusDetalhe`): `GET /mensagem/status/detalhe`, uma linha por
+    /// destinatário, com as datas, na ordem do servidor. Não vai ao banco: a tela pede quando o
+    /// detalhe abre (W `onMounted`), e cada vez traz o de agora.
+    pub async fn status_detalhe(
+        &self,
+        mensagem_id: i64,
+    ) -> Result<Vec<conversa_modelo::detalhe_do_status::StatusDestinatario>, ErroApi> {
+        let lista = self.interno.api.status_detalhe(mensagem_id).await?;
+        Ok(lista
+            .into_iter()
+            .map(|d| conversa_modelo::detalhe_do_status::StatusDestinatario {
+                usuario_id: d.usuario_id,
+                nome: d.nome,
+                recebida: d.recebida,
+                visualizada: d.visualizada,
+                reproduzida: d.reproduzida,
+            })
+            .collect())
+    }
+
     /// A mensagem `mensagem_id` de novo do servidor (o `GET /mensagens` com ela de referência),
     /// gravada no banco se a conta ainda é a da `geracao`. A falha vai só ao registro.
     async fn reler_a_mensagem(&self, conversa_id: i64, mensagem_id: i64, geracao: u64) {
