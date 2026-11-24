@@ -159,6 +159,10 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     if let Err(erro) = barra_de_gravacao::preparar(ui, &c, &vm, nucleo) {
         tracing::warn!(%erro, "a barra da gravação não entrou: o chat abre sem gravar");
     }
+    // A barra da pesquisa na conversa (8.6), escondida até o "Pesquisar na conversa".
+    if let Err(erro) = super::pesquisa::preparar(ui, &c, conversa_id) {
+        tracing::warn!(%erro, "a barra da pesquisa não entrou: o chat abre sem pesquisar");
+    }
     // As câmeras ligadas, para o "Câmera" do "+" (4.24), sem abrir nenhuma.
     camera::ligacao::conferir_as_cameras(ui, nucleo);
     let form = c.form.id;

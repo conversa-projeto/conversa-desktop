@@ -280,6 +280,12 @@ impl FrmChat {
         ligacao::alternar_as_pastas(ui, &tela.vm).map_err(|erro| erro.to_string())
     }
 
+    /// "Pesquisar na conversa" (8.6, PES-01): abre ou fecha a barra da pesquisa embaixo do
+    /// cabeçalho. Depois do clique: o botão marca pelo estado da barra, não pelo próprio clique.
+    pub fn btnPesquisar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ui.poster().post(crate::telas::chat::pesquisa::alternar);
+    }
+
     /// Os arquivos escolhidos no diálogo (4.3, FC-401): entram na faixa acima do campo, na ordem.
     /// O Aylis junta os caminhos com `;` (IR-50): o ViewModel os separa, fora da tela.
     pub fn dlgAnexos_select(&mut self, _ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {

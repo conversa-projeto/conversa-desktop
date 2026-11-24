@@ -82,6 +82,8 @@ pub mod rascunho;
 pub mod reacoes;
 // Ir para a mensagem (7.8): o clique na citação, o "Ver na conversa" e o `?mensagem=`.
 pub mod salto;
+// A pesquisa na conversa (8.6): a barra embaixo do cabeçalho e os resultados, que vão pelo salto.
+pub mod pesquisa;
 pub mod soltar;
 pub mod transcricao;
 // A gravação de voz (4.9): as regras e o controle, e a barra no form.

@@ -299,6 +299,19 @@ impl ConversaApi {
         self.json(Rota::Autenticada, Ok(requisicao)).await
     }
 
+    /// `GET /pesquisar?texto=&conversa=` (§10.11): as mensagens com o `texto` (só o conteúdo tipo
+    /// 1, sem diferenciar maiúsculas nem acentos; os espaços aceitam qualquer coisa entre as
+    /// palavras), as 100 mais recentes, em ordem crescente. Com `conversa_id` > 0, a conversa
+    /// **e os chats das ligações feitas nela** (outro `conversa_id`; pegadinha 69); com 0, todas as
+    /// conversas da conta. O texto em branco é 400 (`Texto inválido!`). O registro do pedido troca
+    /// o texto por `…` (`resumo_da_url`). Não marca recebida.
+    pub async fn pesquisar(&self, texto: &str, conversa_id: i64) -> Result<Vec<MensagemDto>, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "pesquisar")
+            .consulta("texto", texto)
+            .consulta("conversa", conversa_id);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
     /// `PUT /mensagem` (§10.3): cria a mensagem. Volta a linha crua (o `id`, o `usuario_id`, a
     /// conversa e as datas), sem os conteúdos nem o status: quem mandou já tem o resto. O 403 diz a
     /// permissão de uso que falta, num texto para a pessoa. O cliente HTTP não repete o PUT.

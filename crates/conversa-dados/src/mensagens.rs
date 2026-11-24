@@ -550,6 +550,26 @@ impl MensagensRepositorio {
             .collect())
     }
 
+    /// A pesquisa na conversa `conversa_id` (8.6, FC-524, PES-01; `GET /pesquisar`, doc 01
+    /// §10.11; W `chat.buscarNaConversa`; K `MensagensRepositorio.pesquisar`): as mensagens com o
+    /// `termo`, como o servidor manda (as 100 mais recentes, da mais antiga à mais nova).
+    ///
+    /// - o termo vai sem os espaços das pontas; em branco, nada vai ao servidor (ele recusaria com
+    ///   400) e a lista vem vazia;
+    /// - **não filtra pelo `conversa_id`**: o servidor manda também as dos chats das ligações
+    ///   feitas na conversa, com o `conversa_id` do chat (pegadinha 69; o erro do Android). Só as
+    ///   de id ≤ 0 ficam de fora, como em toda lista do servidor;
+    /// - não vai ao banco: o resultado é da tela da pesquisa, e a ida à mensagem traz o que faltar
+    ///   ([`Self::trazer_ate`]).
+    pub async fn pesquisar(&self, conversa_id: i64, termo: &str) -> Result<Vec<Mensagem>, ErroApi> {
+        let termo = termo.trim();
+        if termo.is_empty() {
+            return Ok(Vec::new());
+        }
+        let lista = self.interno.api.pesquisar(termo, conversa_id).await?;
+        Ok(so_as_do_servidor(lista).into_iter().map(|m| m.para_modelo()).collect())
+    }
+
     /// Eu vi as respostas das postagens à mostra na conversa `conversa_id` (3.12, FC-316, MSG-22
     /// mínimo; K `MensagensRepositorio.visualizarPostagem`; W `BolhaPostagem.vue`). As respostas
     /// ficam fora do fluxo do chat, mas contam nas não lidas da conversa: sem isto, o contador

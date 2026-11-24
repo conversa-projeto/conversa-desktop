@@ -259,6 +259,12 @@ pub fn resumo_da_citacao(citada: &MensagemResumida) -> ResumoCitacao {
     resumo_dos_conteudos(&citada.conteudos, citada.oculta())
 }
 
+/// O resumo da `mensagem` inteira, como o da citação (W `resumoMensagem`): a linha do resultado
+/// da pesquisa sem texto (8.6) diz o tipo do primeiro anexo.
+pub fn resumo_da_mensagem(mensagem: &Mensagem) -> ResumoCitacao {
+    resumo_dos_conteudos(&mensagem.conteudos, mensagem.oculta())
+}
+
 fn resumo_dos_conteudos(conteudos: &[Conteudo], oculta: bool) -> ResumoCitacao {
     if oculta {
         return ResumoCitacao::Oculta;
