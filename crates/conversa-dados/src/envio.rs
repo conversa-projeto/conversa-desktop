@@ -43,9 +43,11 @@ use std::time::{Duration, Instant};
 use conversa_banco::{Banco, ConteudoEntidade, EnvioPendenteEntidade, MensagemCompleta, MensagemEntidade};
 use conversa_modelo::Relogio;
 use conversa_modelo::encaminhar::conteudos_para_encaminhar;
-use conversa_modelo::mensagem::{Mensagem, TipoConteudo, TipoReferencia};
+use conversa_modelo::mensagem::{Mensagem, TipoConteudo, TipoReferencia, titulo_da_postagem};
 use conversa_modelo::tipo_de_anexo::{MIME_GENERICO, mime_pela_extensao};
-use conversa_rede::dto::{ConteudoEnvioDto, EnviarMensagemRequisicao, MensagemCriadaDto, ReferenciaEnvioDto};
+use conversa_rede::dto::{
+    ConteudoEnvioDto, EnviarMensagemRequisicao, MensagemCriadaDto, PostagemDto, PostagemEnvioDto, ReferenciaEnvioDto,
+};
 use conversa_rede::{ConversaApi, ErroApi, EstadoConexao};
 use serde::{Deserialize, Serialize};
 use tokio::runtime::Handle;
@@ -300,7 +302,8 @@ impl EnvioMensagens {
         texto: &str,
         anexos: Vec<AnexoLocal>,
     ) -> Result<i64, ErroEnvio> {
-        self.por_na_fila(conversa_id, texto, None, None, anexos, false).await
+        self.por_na_fila(conversa_id, texto, None, None, anexos, false, None)
+            .await
     }
 
     /// A foto da câmera com a legenda (4.24, ENV-21; W `onEnviarCamera`, o `enviarBlocos([arquivo,
@@ -314,7 +317,7 @@ impl EnvioMensagens {
         anexos: Vec<AnexoLocal>,
         legenda: &str,
     ) -> Result<i64, ErroEnvio> {
-        self.por_na_fila(conversa_id, legenda, postagem_id, None, anexos, true)
+        self.por_na_fila(conversa_id, legenda, postagem_id, None, anexos, true, None)
             .await
     }
 
@@ -329,7 +332,32 @@ impl EnvioMensagens {
         texto: &str,
         anexos: Vec<AnexoLocal>,
     ) -> Result<i64, ErroEnvio> {
-        self.por_na_fila(conversa_id, texto, Some(postagem_id), None, anexos, false)
+        self.por_na_fila(conversa_id, texto, Some(postagem_id), None, anexos, false, None)
+            .await
+    }
+
+    /// A postagem nova do grupo `conversa_id` (7.20, FC-522, ENV-26; W `postagemPendente` no
+    /// `enviarMensagemComConteudos`, K `PostagemEnvio.Nova`): a mensagem vai como as outras (o
+    /// `texto` e os `anexos`, na ordem do [`enviar_com_anexos`](Self::enviar_com_anexos); com
+    /// `texto_depois`, como a legenda da câmera), e o `PUT /mensagem` leva a `postagem {titulo}`. O
+    /// `titulo` sai como o digitado: aparado e cortado em 150 ([`titulo_da_postagem`]), e o vazio
+    /// vai `{}` (a postagem sem título). Com a `citada`, a postagem também a cita (o servidor deixa,
+    /// doc 01 §10.15). A otimista já é o cartão da postagem, sem resposta, no fluxo do chat: a real
+    /// do servidor toma o lugar dela, como a de qualquer mensagem. Só em grupo: na direta, o
+    /// servidor recusa com 400, e a otimista fica "falhou".
+    pub async fn postar(
+        &self,
+        conversa_id: i64,
+        titulo: &str,
+        citada: Option<&Mensagem>,
+        texto: &str,
+        anexos: Vec<AnexoLocal>,
+        texto_depois: bool,
+    ) -> Result<i64, ErroEnvio> {
+        let postagem = PostagemEnvioDto {
+            titulo: titulo_da_postagem(titulo),
+        };
+        self.por_na_fila(conversa_id, texto, None, citada, anexos, texto_depois, Some(postagem))
             .await
     }
 
@@ -347,7 +375,7 @@ impl EnvioMensagens {
         anexos: Vec<AnexoLocal>,
         texto_depois: bool,
     ) -> Result<i64, ErroEnvio> {
-        self.por_na_fila(conversa_id, texto, None, Some(citada), anexos, texto_depois)
+        self.por_na_fila(conversa_id, texto, None, Some(citada), anexos, texto_depois, None)
             .await
     }
 
@@ -460,12 +488,14 @@ impl EnvioMensagens {
     }
 
     async fn por_o_texto(&self, conversa_id: i64, texto: &str, postagem_id: Option<i64>) -> Result<i64, ErroEnvio> {
-        self.por_na_fila(conversa_id, texto, postagem_id, None, Vec::new(), false)
+        self.por_na_fila(conversa_id, texto, postagem_id, None, Vec::new(), false, None)
             .await
     }
 
     /// `texto_depois`: o texto vai depois dos arquivos (a legenda da câmera); senão, antes. Com a
-    /// `citada`, a resposta a ela (7.4).
+    /// `citada`, a resposta a ela (7.4). Com a `postagem`, a mensagem vira uma postagem nova do grupo
+    /// (7.20).
+    #[allow(clippy::too_many_arguments, reason = "cada um é uma parte do pedido; todos privados")]
     async fn por_na_fila(
         &self,
         conversa_id: i64,
@@ -474,6 +504,7 @@ impl EnvioMensagens {
         citada: Option<&Mensagem>,
         anexos: Vec<AnexoLocal>,
         texto_depois: bool,
+        postagem: Option<PostagemEnvioDto>,
     ) -> Result<i64, ErroEnvio> {
         let texto = texto.trim();
         if texto.is_empty() && anexos.is_empty() {
@@ -533,10 +564,25 @@ impl EnvioMensagens {
                 .map_err(|erro| tracing::warn!(%erro, "a citação da otimista não virou JSON"))
                 .ok()
         });
+        // A postagem nova (7.20): a otimista já é o cartão, sem resposta (K `postagemJson` com o
+        // `PostagemDto(titulo)`).
+        let nova_postagem = postagem.is_some();
+        let postagem_json = postagem.as_ref().and_then(|p| {
+            let resumo = PostagemDto {
+                titulo: p.titulo.clone(),
+                respostas: 0,
+                nao_lidas: 0,
+                ultimas: Vec::new(),
+            };
+            serde_json::to_string(&resumo)
+                .map_err(|erro| tracing::warn!(%erro, "a postagem da otimista não virou JSON"))
+                .ok()
+        });
         let pacote = PacoteEnvio {
             corpo: EnviarMensagemRequisicao {
                 conversa_id,
                 conteudos: conteudos_do_corpo,
+                postagem,
                 postagem_id,
                 mensagem_referencia: citada.map(|m| ReferenciaEnvioDto {
                     tipo: TipoReferencia::Resposta.codigo(),
@@ -568,7 +614,7 @@ impl EnvioMensagens {
                 reproduzida: false,
                 enviando: true,
                 falhou: false,
-                postagem_json: None,
+                postagem_json,
                 confirmacao_json: None,
                 postagem_id,
                 pastas: Vec::new(),
@@ -591,6 +637,13 @@ impl EnvioMensagens {
         .ok_or(ErroEnvio::Banco)?;
         let origem = citada.map(|m| m.id);
         match (postagem_id, origem) {
+            _ if nova_postagem => tracing::info!(
+                id_local,
+                conversa_id,
+                anexos = quantos_anexos,
+                citando = origem.is_some(),
+                "na fila: postagem nova"
+            ),
             (Some(postagem_id), _) => {
                 tracing::info!(id_local, conversa_id, postagem_id, "na fila: resposta de postagem")
             }

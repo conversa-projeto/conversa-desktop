@@ -36,6 +36,14 @@
             "text": "Câmera",
             "icon": "material:photo_camera",
             "on_click": "mniCamera_click"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniPostagem",
+            "text": "Postagem",
+            "icon": "material:campaign",
+            "visible": false,
+            "on_click": "mniPostagem_click"
           }
         ]
       },
@@ -3597,6 +3605,91 @@
                     "trimming": "character",
                     "text_color": "texto_secundario",
                     "hit_test": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlPostando",
+            "height": 48,
+            "align": "top",
+            "margins": [0, 0, 0, 6],
+            "padding": [0, 0, 4, 0],
+            "fill": "superficie",
+            "stroke_width": 0,
+            "radius": 8,
+            "clip_children": true,
+            "visible": false,
+            "children": [
+              {
+                "class": "Rectangle",
+                "name": "rctBarraPostando",
+                "width": 2,
+                "align": "left",
+                "fill": "primaria",
+                "stroke_width": 0,
+                "radius": 0,
+                "hit_test": false
+              },
+              {
+                "class": "Icon",
+                "name": "icoPostando",
+                "icon": "material:campaign",
+                "width": 16,
+                "height": 16,
+                "align": "left",
+                "self_align": "center",
+                "margins": [10, 0, 0, 0],
+                "color": "primaria",
+                "hit_test": false
+              },
+              {
+                "class": "Button",
+                "name": "btnNaoPostar",
+                "text": "",
+                "hint": "Não postar",
+                "width": 28,
+                "height": 28,
+                "align": "right",
+                "self_align": "center",
+                "icon": "material:close",
+                "icon_size": 16,
+                "style": "acao_do_chat",
+                "on_click": "btnNaoPostar_click"
+              },
+              {
+                "class": "Layout",
+                "name": "lytTextosPostando",
+                "align": "client",
+                "padding": [8, 5, 0, 5],
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblPostando",
+                    "text": "Postagem: as respostas ficam embaixo dela",
+                    "height": 16,
+                    "align": "top",
+                    "v_align": "center",
+                    "font_size": 12,
+                    "font_weight": "semibold",
+                    "trimming": "character",
+                    "text_color": "primaria",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Edit",
+                    "name": "edtTituloPostagem",
+                    "placeholder": "Título (opcional)",
+                    "hint": "Título da postagem",
+                    "max_length": 150,
+                    "height": 22,
+                    "align": "top",
+                    "font_size": 13,
+                    "font_weight": "medium",
+                    "style": "titulo_da_postagem",
+                    "on_change": "edtTituloPostagem_change"
                   }
                 ]
               }

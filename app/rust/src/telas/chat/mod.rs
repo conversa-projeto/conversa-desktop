@@ -77,6 +77,8 @@ pub mod marcas;
 pub mod mencoes;
 pub mod midia;
 pub mod miniaturas;
+// A postagem nova do grupo (7.20): o "+" › "Postagem", a faixa com o título e o envio.
+pub mod postagem;
 // O rascunho de cada conversa (7.18): volta ao abrir, grava a cada mudança, sai no envio.
 pub mod rascunho;
 pub mod reacoes;
@@ -219,6 +221,9 @@ pub struct EstadoDoChat {
     pub cabecalho: Option<CabecalhoDoChat>,
     /// A postagem que a próxima mensagem do campo responde (3.18): a faixa acima do campo.
     pub respondendo: Option<RespostaAPostagem>,
+    /// A próxima mensagem do campo vira uma postagem do grupo (7.20): a faixa "Postagem: as
+    /// respostas ficam embaixo dela", com o título. Nunca junto com o `respondendo`.
+    pub postando: bool,
     /// A mensagem que a próxima do campo responde (7.4): a faixa com a citação acima do campo. Uma
     /// faixa ou a outra, nunca as duas.
     pub citando: Option<RespostaAMensagem>,
@@ -232,6 +237,9 @@ pub struct EstadoDoChat {
     /// A foto pode ir (a permissão `imagem`, 4.24): o "Câmera" do "+" aparece, com alguma câmera
     /// ligada. O vídeo da câmera não existe ainda (IR-57): a `video` sozinha não basta.
     pub pode_fotografar: bool,
+    /// A postagem pode ir (7.20): o grupo e a permissão `postagem` (W `AnexoPopup.vue`, o
+    /// `comVotacao` e o `auth.pode(CodigoPermissao.Postagem)`): o "Postagem" do "+" aparece.
+    pub pode_postar: bool,
     /// As permissões das ações do menu da mensagem (7.2; W `auth.pode`).
     pub acoes: acoes::PermissoesDasAcoes,
 }
@@ -512,6 +520,8 @@ fn chave_das_respostas(postagem: &Mensagem) -> Option<ChaveDasRespostas> {
 #[derive(Debug)]
 struct ParaEnviar {
     texto: String,
+    /// A postagem nova (7.20): o título como foi digitado (o envio apara e corta).
+    postagem: Option<String>,
     postagem_id: Option<i64>,
     citada: Option<Mensagem>,
     anexos: Vec<AnexoLocal>,
@@ -548,18 +558,21 @@ impl EnviadorDeCapturas {
     }
 
     fn por_na_fila(&self, anexo: AnexoLocal, legenda: String) {
-        let (mut postagem_id, mut citada) = (None, None);
+        let (mut postagem_id, mut citada, mut postagem) = (None, None, None);
         let atual = self.controle.atual();
-        if atual.respondendo.is_some() || atual.citando.is_some() {
+        if atual.respondendo.is_some() || atual.citando.is_some() || atual.postando.is_some() {
             self.controle.alterar(|c| {
                 postagem_id = c.respondendo.take().map(|r| r.postagem_id);
                 citada = c.citando.take();
+                // Com a faixa da postagem nova (7.20), a captura vira a postagem (K `pegarPostagem`).
+                postagem = c.postando.take();
             });
         }
         if let Some(envios) = &self.envios {
             // Fechado, o chat já foi: não há a quem mandar.
             let _ = envios.send(ParaEnviar {
                 texto: legenda,
+                postagem,
                 postagem_id,
                 citada,
                 anexos: vec![anexo],
@@ -1401,6 +1414,8 @@ pub fn montar_cabecalho(
 struct Controle {
     membros: Option<Vec<MembroConversa>>,
     respondendo: Option<RespostaAPostagem>,
+    /// A postagem nova (7.20): o título digitado na faixa (vazio: sem título).
+    postando: Option<String>,
     citando: Option<Mensagem>,
     anexos: Vec<AnexoNoCampo>,
 }
@@ -1592,13 +1607,19 @@ impl ChatViewModel {
         if let Some(rascunho) = &self.rascunho {
             rascunho.enviou();
         }
-        let (mut postagem_id, mut citada) = (None, None);
+        let (mut postagem_id, mut citada, mut postagem) = (None, None, None);
         let mut anexos = Vec::new();
-        if atual.respondendo.is_some() || atual.citando.is_some() || !atual.anexos.is_empty() {
-            // Tirados de uma vez: a escolha que chega agora fica para a próxima mensagem.
+        if atual.respondendo.is_some()
+            || atual.citando.is_some()
+            || atual.postando.is_some()
+            || !atual.anexos.is_empty()
+        {
+            // Tirados de uma vez: a escolha que chega agora fica para a próxima mensagem. A faixa
+            // da postagem nova (7.20) sai com o título: esta mensagem vira a postagem.
             self.controle.alterar(|c| {
                 postagem_id = c.respondendo.take().map(|r| r.postagem_id);
                 citada = c.citando.take();
+                postagem = c.postando.take();
                 anexos = std::mem::take(&mut c.anexos).into_iter().map(|a| a.anexo).collect();
             });
         }
@@ -1606,6 +1627,7 @@ impl ChatViewModel {
             // Fechado, o chat já foi: não há a quem mandar.
             let _ = envios.send(ParaEnviar {
                 texto,
+                postagem,
                 postagem_id,
                 citada,
                 anexos,
@@ -1666,6 +1688,8 @@ impl ChatViewModel {
             self.controle.alterar(|c| {
                 c.respondendo = Some(resposta);
                 c.citando = None;
+                // A faixa da postagem nova (7.20) sai: uma ou a outra (K `CampoPostagem`).
+                c.postando = None;
             });
         }
     }
@@ -2129,6 +2153,7 @@ async fn por_na_fila(
 ) {
     while let Some(ParaEnviar {
         texto,
+        postagem,
         postagem_id,
         citada,
         anexos,
@@ -2136,6 +2161,13 @@ async fn por_na_fila(
     }) = textos.recv().await
     {
         let posta = match (postagem_id, citada) {
+            // A postagem nova (7.20), com a citação, se houver (o servidor deixa).
+            (None, citada) if postagem.is_some() => {
+                let titulo = postagem.unwrap_or_default();
+                envio
+                    .postar(conversa_id, &titulo, citada.as_ref(), &texto, anexos, legenda_depois)
+                    .await
+            }
             (None, Some(citada)) => {
                 envio
                     .responder_mensagem(conversa_id, &citada, &texto, anexos, legenda_depois)
@@ -2321,6 +2353,7 @@ async fn juntar(
         }
         let controle = f.controle.borrow_and_update().clone();
         let respondendo = controle.respondendo.clone();
+        let postando = controle.postando.is_some();
         let citando = controle.citando.as_ref().and_then(RespostaAMensagem::da);
         let anexos = controle.anexos.clone();
         let permissoes = f.permissoes.borrow_and_update().clone();
@@ -2364,11 +2397,13 @@ async fn juntar(
                 .as_ref()
                 .map(|c| montar_cabecalho(c, &arredores, agora, conversa_registro::fuso_local)),
             respondendo,
+            postando,
             citando,
             anexos,
             pode_anexar: permissoes.algum_anexo(),
             pode_gravar: permissoes.pode(codigo::AUDIO),
             pode_fotografar: permissoes.pode(codigo::IMAGEM),
+            pode_postar: postagem::pode_postar(conversa.as_ref(), &permissoes),
             acoes: acoes::PermissoesDasAcoes {
                 reagir: permissoes.pode(codigo::REAGIR),
                 responder: permissoes.pode(codigo::RESPONDER),
