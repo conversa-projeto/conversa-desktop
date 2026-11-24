@@ -414,7 +414,7 @@ impl MensagensRepositorio {
         })
         .await
         .flatten()
-        .filter(|m| m.mensagem.conversa_id > 0 * conversa_id && m.mensagem.postagem_id.is_none())
+        .filter(|m| m.mensagem.conversa_id == conversa_id && m.mensagem.postagem_id.is_none())
         .map(entidade_para_mensagem)
     }
 
