@@ -108,13 +108,17 @@ use conversa_modelo::chat::{
     status_entrega,
 };
 use conversa_modelo::conversa::{Contato, Conversa, MembroConversa, TipoConversa, ids_dos_bots};
+use conversa_modelo::destaque_codigo::{eh_linguagem_markdown, rotulo_da_linguagem};
 use conversa_modelo::encaminhar::{DestinoEncaminhar, conferir_o_encaminhar, conteudos_para_encaminhar};
 use conversa_modelo::lista::normalizar_busca;
 use conversa_modelo::mensagem::{ChamadaNaMensagem, Mensagem, TipoConteudo};
+use conversa_modelo::parece_codigo::cerca_de_codigo;
 use conversa_modelo::permissoes::{PermissoesDeUso, anexos_barrados, codigo, codigo_do_anexo};
 use conversa_modelo::presenca::{PresencaContato, SubtituloPresenca, subtitulo_presenca};
 use conversa_modelo::reacoes::{emoji_aceito, pode_reagir};
-use conversa_modelo::texto::{TrechoDeTexto, destino_do_link, resumir_texto, separar_texto};
+use conversa_modelo::texto::{
+    SegmentoCodigo, TrechoDeTexto, destino_do_link, resumir_texto, separar_blocos_de_codigo, separar_texto,
+};
 use conversa_rede::ErroApi;
 use conversa_rede::dto::ler_chamada_da_mensagem;
 use conversa_rede::tempo_real::EventoSocket;
@@ -858,6 +862,14 @@ pub enum Trecho {
     /// O *link* (3.16): `texto` como foi escrito e o `destino` que ele abre (o `www.` com o
     /// `https://`; [`destino_do_link`]).
     Link { texto: String, destino: String },
+    /// Um bloco de código (7.14, MSG-15; W `parseCodeBlocks`), sempre sozinho na linha dele: o
+    /// `Markdown` desenha o bloco com o realce da linguagem e o "Copiar" (IR-03), com a linguagem
+    /// numa linha acima (o cabeçalho do web: IR-86). O ```` ```md ```` vai formatado (W
+    /// `useMarkdown.ts`).
+    Codigo {
+        conteudo: String,
+        linguagem: Option<String>,
+    },
 }
 
 /// As linhas da bolha: cada parte começa numa linha, e o texto quebra onde a mensagem quebra. A
@@ -874,37 +886,66 @@ pub fn linhas_da_bolha(partes: &[ParteDaBolha], texto_do_marcador: impl Fn(Marca
             }
             ParteDaBolha::Texto(texto) => {
                 let texto = texto.replace("\r\n", "\n").replace('\r', "\n");
-                let mut linha = Vec::new();
-                for trecho in separar_texto(&texto) {
-                    match trecho {
-                        // O nome da menção pode ter quebra (o regex do web aceita): na bolha, um
-                        // espaço.
-                        TrechoDeTexto::Mencao { nome, usuario_id } => linha.push(Trecho::Mencao {
-                            nome: nome.replace('\n', " "),
-                            usuario_id,
-                        }),
-                        // O *link* nunca tem quebra (o `\s` termina o *link*).
-                        TrechoDeTexto::Link(url) => linha.push(Trecho::Link {
-                            destino: destino_do_link(&url),
-                            texto: url,
-                        }),
-                        TrechoDeTexto::Texto(t) => {
-                            for (i, pedaco) in t.split('\n').enumerate() {
-                                if i > 0 {
-                                    linhas.push(std::mem::take(&mut linha));
-                                }
-                                if !pedaco.is_empty() {
-                                    linha.push(Trecho::Texto(pedaco.to_owned()));
-                                }
+                // Os blocos de código (7.14) ficam numa linha só deles; o texto em volta segue a
+                // regra de sempre.
+                let segmentos = separar_blocos_de_codigo(&texto);
+                let quantos = segmentos.len();
+                for (n, segmento) in segmentos.into_iter().enumerate() {
+                    match segmento {
+                        SegmentoCodigo::Codigo { conteudo, linguagem } => {
+                            linhas.push(vec![Trecho::Codigo { conteudo, linguagem }]);
+                        }
+                        SegmentoCodigo::Texto(t) => {
+                            // A quebra entre o texto e o bloco é do bloco (no web, um `div`): ela
+                            // não vira linha vazia.
+                            let mut t = t.as_str();
+                            if n > 0 {
+                                t = t.strip_prefix('\n').unwrap_or(t);
+                            }
+                            if n + 1 < quantos {
+                                t = t.strip_suffix('\n').unwrap_or(t);
+                            }
+                            if quantos == 1 || !t.is_empty() {
+                                linhas_do_texto(t, &mut linhas);
                             }
                         }
                     }
                 }
-                linhas.push(linha);
             }
         }
     }
     linhas
+}
+
+/// As linhas de um texto sem blocos de código: o texto comum, as menções e os *links*, com a
+/// quebra da mensagem.
+fn linhas_do_texto(texto: &str, linhas: &mut Vec<Vec<Trecho>>) {
+    let mut linha = Vec::new();
+    for trecho in separar_texto(texto) {
+        match trecho {
+            // O nome da menção pode ter quebra (o regex do web aceita): na bolha, um espaço.
+            TrechoDeTexto::Mencao { nome, usuario_id } => linha.push(Trecho::Mencao {
+                nome: nome.replace('\n', " "),
+                usuario_id,
+            }),
+            // O *link* nunca tem quebra (o `\s` termina o *link*).
+            TrechoDeTexto::Link(url) => linha.push(Trecho::Link {
+                destino: destino_do_link(&url),
+                texto: url,
+            }),
+            TrechoDeTexto::Texto(t) => {
+                for (i, pedaco) in t.split('\n').enumerate() {
+                    if i > 0 {
+                        linhas.push(std::mem::take(&mut linha));
+                    }
+                    if !pedaco.is_empty() {
+                        linha.push(Trecho::Texto(pedaco.to_owned()));
+                    }
+                }
+            }
+        }
+    }
+    linhas.push(linha);
 }
 
 /// O espaço que não quebra: o Markdown tira os espaços do começo da linha e parte o parágrafo na
@@ -920,12 +961,24 @@ const ESPACO_FIXO: char = '\u{A0}';
 ///   deixa o `&amp;` virar `&`;
 /// - o marcador vai em itálico;
 /// - cada linha termina com a quebra forçada (`\` no fim). O recuo (espaços e tabs) e a linha
-///   vazia viram o [`ESPACO_FIXO`].
+///   vazia viram o [`ESPACO_FIXO`];
+/// - o bloco de código (7.14) é um bloco do Markdown, com uma linha em branco antes e depois (a
+///   quebra forçada ficaria à mostra no fim do parágrafo): [`escrever_o_bloco_de_codigo`].
 pub fn markdown_da_bolha(linhas: &[Vec<Trecho>]) -> String {
     let mut saida = String::new();
     for (i, linha) in linhas.iter().enumerate() {
+        let bloco = bloco_de_codigo(linha);
         if i > 0 {
-            saida.push_str("\\\n");
+            let depois_de_um_bloco = bloco_de_codigo(&linhas[i - 1]).is_some();
+            saida.push_str(if bloco.is_some() || depois_de_um_bloco {
+                "\n\n"
+            } else {
+                "\\\n"
+            });
+        }
+        if let Some((conteudo, linguagem)) = bloco {
+            escrever_o_bloco_de_codigo(conteudo, linguagem, &mut saida);
+            continue;
         }
         if linha.is_empty() {
             saida.push(ESPACO_FIXO);
@@ -961,9 +1014,74 @@ pub fn markdown_da_bolha(linhas: &[Vec<Trecho>]) -> String {
                     escapar_markdown(texto.trim(), &mut saida);
                     saida.push('*');
                 }
+                // O bloco vem sozinho na linha ([`linhas_da_bolha`]): no meio de outra, como texto.
+                Trecho::Codigo { conteudo, .. } => escapar_markdown(conteudo, &mut saida),
             }
         }
     }
+    saida
+}
+
+/// O bloco de código da linha, se ela for só ele.
+fn bloco_de_codigo(linha: &[Trecho]) -> Option<(&str, Option<&str>)> {
+    match linha {
+        [Trecho::Codigo { conteudo, linguagem }] => Some((conteudo.as_str(), linguagem.as_deref())),
+        _ => None,
+    }
+}
+
+/// O bloco de código no Markdown da bolha (7.14, MSG-15; W `MessageContent.vue`, K
+/// `BlocoCodigo`):
+/// - a linguagem (ou "code") numa linha acima, em itálico: o cabeçalho do web (IR-86);
+/// - o código entre cercas de crases maiores que qualquer fileira de crases dele
+///   ([`cerca_de_codigo`]): nada de dentro fecha o bloco, e o código aparece como foi escrito, sem
+///   HTML nem formatação (W1). A linguagem só tem `[A-Za-z0-9_]` (`separar_blocos_de_codigo`). O
+///   `Markdown` do Aylis desenha o realce dela e o "Copiar" (IR-03);
+/// - o ```` ```md ```` vai formatado, como o "Visualizar" do web (`useMarkdown.ts`), com as
+///   menções de mentira desarmadas ([`markdown_sem_mencoes`]). O HTML não vira nada (o `Markdown`
+///   do Aylis o ignora), o *link* só abre com `http`/`https` (o `ligacao::abrir_o_link`) e a imagem
+///   só vem dos recursos do app, nunca da rede.
+fn escrever_o_bloco_de_codigo(conteudo: &str, linguagem: Option<&str>, saida: &mut String) {
+    saida.push('*');
+    escapar_markdown(rotulo_da_linguagem(linguagem), saida);
+    saida.push_str("*\n\n");
+    if eh_linguagem_markdown(linguagem) {
+        saida.push_str(&markdown_sem_mencoes(conteudo));
+        return;
+    }
+    let cerca = cerca_de_codigo(conteudo);
+    saida.push_str(&cerca);
+    saida.push_str(linguagem.unwrap_or_default());
+    saida.push('\n');
+    saida.push_str(conteudo);
+    saida.push('\n');
+    saida.push_str(&cerca);
+}
+
+/// O Markdown de um bloco ```` ```md ```` sem as menções de mentira: o endereço `mention:` de um
+/// *link* (`[@Ana](mention:7)`, `<mention:7>`, `[ref]: mention:7`) faria um trecho de menção
+/// igual ao da bolha (o `spans` do `Markdown`), com o cartão de outra pessoa no clique. O
+/// `mention:` logo depois de `(`, `<` ou `:` (com espaços no meio) vira `mention%3A`: o *link*
+/// fica, sem esquema, e não abre nada. O web não tem o problema (o DOMPurify tira o esquema
+/// desconhecido).
+fn markdown_sem_mencoes(markdown: &str) -> String {
+    const ESQUEMA: &str = "mention:";
+    let mut saida = String::with_capacity(markdown.len());
+    let mut resto = markdown;
+    while let Some(posicao) = resto.to_ascii_lowercase().find(ESQUEMA) {
+        let antes = resto[..posicao].trim_end_matches([' ', '\t', '\n']);
+        let de_link = antes.ends_with(['(', '<', ':']);
+        saida.push_str(&resto[..posicao]);
+        let palavra = &resto[posicao..posicao + ESQUEMA.len()];
+        if de_link {
+            saida.push_str(&palavra[..ESQUEMA.len() - 1]);
+            saida.push_str("%3A");
+        } else {
+            saida.push_str(palavra);
+        }
+        resto = &resto[posicao + ESQUEMA.len()..];
+    }
+    saida.push_str(resto);
     saida
 }
 
@@ -3141,7 +3259,9 @@ mod testes {
             "1. um\n2) dois\n- três\n+ quatro\n* cinco\n- [ ] tarefa",
             "> citação\n>> dentro",
             "| a | b |\n|---|---|\n| 1 | 2 |",
-            "```js\nconst a = 1\n```\n~~~\nb\n~~~",
+            // A cerca que não abre bloco no web (o espaço antes da linguagem) e a de tis ficam
+            // como texto; o bloco de código de verdade é da 7.14 (o teste abaixo).
+            "``` js\nconst a = 1\n```\n~~~\nb\n~~~",
             "x\n    recuado como código\n\tcom tab\n  - lista recuada",
             "[link](http://exemplo.com) <http://exemplo.com> ![img](x.png) [ref]\n\n[ref]: http://x",
             "&amp; &lt;b&gt; &#65; \\* \\ fim\\",
@@ -3224,6 +3344,131 @@ mod testes {
                 .join("\n");
             assert_eq!(lido, esperado, "{texto:?}");
         }
+    }
+
+    /// O bloco de código (7.14, MSG-15): uma linha da bolha só dele, sem as quebras que o separam
+    /// do texto, e no Markdown a linguagem em itálico e o bloco cercado, que o leitor do `Markdown`
+    /// do Aylis lê como código, com a linguagem e o texto exatos.
+    #[test]
+    fn o_bloco_de_codigo_fica_numa_linha_so_dele_e_vira_bloco_do_markdown() {
+        use aylis::markdown::{Block, Inline, parse};
+        let t = |s: &str| Trecho::Texto(s.into());
+        let codigo = |conteudo: &str, linguagem: Option<&str>| Trecho::Codigo {
+            conteudo: conteudo.into(),
+            linguagem: linguagem.map(Into::into),
+        };
+        let partes = [ParteDaBolha::Texto(
+            "antes\n```ts\nconst a = '````';\n```\n\nmeio\n```\nx < y && z\n```".into(),
+        )];
+        let linhas = linhas_da_bolha(&partes, marcador_de_teste);
+        assert_eq!(
+            linhas,
+            vec![
+                vec![t("antes")],
+                vec![codigo("const a = '````';", Some("ts"))],
+                // A linha vazia que a pessoa deixou fica; a quebra do bloco, não.
+                vec![],
+                vec![t("meio")],
+                vec![codigo("x < y && z", None)],
+            ]
+        );
+        let markdown = markdown_da_bolha(&linhas);
+        assert_eq!(
+            markdown,
+            "antes\n\n*ts*\n\n`````ts\nconst a = '````';\n`````\n\n\u{A0}\\\nmeio\n\n*code*\n\n```\nx < y && z\n```"
+        );
+        let blocos = parse(&markdown);
+        let codigos: Vec<(&str, &str)> = blocos
+            .iter()
+            .filter_map(|b| match b {
+                Block::Code { lang, text } => Some((lang.as_str(), text.as_str())),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(codigos, vec![("ts", "const a = '````';"), ("", "x < y && z")]);
+        // O rótulo acima de cada bloco, em itálico.
+        let rotulos: Vec<String> = blocos
+            .iter()
+            .filter_map(|b| match b {
+                Block::Paragraph(inlines) => match inlines.as_slice() {
+                    [Inline::Text { text, emphasis, .. }] if emphasis.italic => Some(text.clone()),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect();
+        assert_eq!(rotulos, vec!["ts".to_string(), "code".to_string()]);
+    }
+
+    /// Só o bloco: a bolha é ele (a do `TipoExibicao::Codigo`), e a cerca do bloco que termina
+    /// colado nas crases também vale.
+    #[test]
+    fn a_mensagem_so_de_codigo_e_o_bloco_colado_nas_crases() {
+        let linhas = linhas_da_bolha(&[ParteDaBolha::Texto("```py\nprint(1)```".into())], marcador_de_teste);
+        assert_eq!(
+            linhas,
+            vec![vec![Trecho::Codigo {
+                conteudo: "print(1)".into(),
+                linguagem: Some("py".into())
+            }]]
+        );
+        assert_eq!(markdown_da_bolha(&linhas), "*py*\n\n```py\nprint(1)\n```");
+        // O texto sem bloco continua como antes: uma linha, escapada.
+        let sem_bloco = linhas_da_bolha(&[ParteDaBolha::Texto("``` não é bloco```".into())], marcador_de_teste);
+        assert_eq!(markdown_da_bolha(&sem_bloco), "\\`\\`\\` não é bloco\\`\\`\\`");
+    }
+
+    /// O ```` ```md ```` vai formatado (W `useMarkdown.ts`): título, lista e *link*, sem HTML e
+    /// sem menção de mentira; o *link* que não é `http`/`https` continua sem abrir.
+    #[test]
+    fn o_bloco_md_vai_formatado_sem_mencao_de_mentira() {
+        use aylis::markdown::{Block, Inline, parse};
+        let texto = "```md\n# Título\n- item [Ana](mention:7) <mention:8>\n\n[r]:  Mention:9\n\n<b>x</b> [y](javascript:z)\n```";
+        let linhas = linhas_da_bolha(&[ParteDaBolha::Texto(texto.into())], marcador_de_teste);
+        let markdown = markdown_da_bolha(&linhas);
+        assert!(markdown.starts_with("*md*\n\n# Título\n"), "{markdown:?}");
+        assert!(markdown.contains("[Ana](mention%3A7) <mention%3A8>"), "{markdown:?}");
+        assert!(markdown.contains("[r]:  Mention%3A9"), "{markdown:?}");
+        let blocos = parse(&markdown);
+        assert!(
+            blocos.iter().any(|b| matches!(b, Block::Heading(1, _))),
+            "o título: {blocos:?}"
+        );
+        assert!(
+            blocos.iter().any(|b| matches!(b, Block::List { .. })),
+            "a lista: {blocos:?}"
+        );
+        // Nenhum *link* vira menção, e o resto só abre se for `http`/`https` (nenhum aqui).
+        fn links(inlines: &[Inline], saida: &mut Vec<String>) {
+            for inline in inlines {
+                if let Inline::Text { link: Some(link), .. } = inline {
+                    saida.push(link.clone());
+                }
+            }
+        }
+        fn percorrer(blocos: &[Block], saida: &mut Vec<String>) {
+            for bloco in blocos {
+                match bloco {
+                    Block::Paragraph(i) | Block::Heading(_, i) => links(i, saida),
+                    Block::Quote(b) => percorrer(b, saida),
+                    Block::List { items, .. } => items.iter().for_each(|(_, b)| percorrer(b, saida)),
+                    _ => {}
+                }
+            }
+        }
+        let mut achados = Vec::new();
+        percorrer(&blocos, &mut achados);
+        assert!(!achados.is_empty(), "os links continuam links: {blocos:?}");
+        for link in achados {
+            assert!(
+                !link.to_ascii_lowercase().starts_with("mention:"),
+                "menção de mentira: {link:?}"
+            );
+            assert!(!conversa_modelo::texto::abre_no_navegador(&link), "{link:?}");
+        }
+        // O "mention:" do texto comum fica como foi escrito.
+        assert_eq!(markdown_sem_mencoes("veja mention: x"), "veja mention: x");
+        assert_eq!(markdown_sem_mencoes("[a]( MENTION:1)"), "[a]( MENTION%3A1)");
     }
 
     /// As mensagens das *fixtures* (TODO 3.4: os tipos 1 a 9 e um desconhecido): toda bolha tem

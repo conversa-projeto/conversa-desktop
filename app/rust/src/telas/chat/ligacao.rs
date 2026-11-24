@@ -28,6 +28,7 @@ use conversa_modelo::chat::{
     ArranjoDaLinha, RotuloDia, TipoExibicao, classificar_mensagem, formatar_dia, rotulo_dia,
     separar_conteudos_da_citacao,
 };
+use conversa_modelo::destaque_codigo::eh_linguagem_markdown;
 use conversa_modelo::mensagem::{Mensagem, TipoConteudo};
 use conversa_modelo::permissoes::codigo;
 use conversa_modelo::presenca::{SubtituloPresenca, VistoPorUltimo};
@@ -62,6 +63,11 @@ pub(crate) const LARGURA_DA_BOLHA: f32 = 0.75;
 /// da ligação fechado).
 const LARGURA_MINIMA_DA_CHAMADA: f32 = 220.0;
 const LARGURA_MAXIMA_DA_CHAMADA: f32 = 320.0;
+
+/// O bloco de código na bolha (7.14): o padding dele no `Markdown` do Aylis (10 de cada lado) e a
+/// largura mínima, para o "Copiar" do canto não cobrir o código curto.
+const PADDING_DO_BLOCO: f32 = 10.0;
+const LARGURA_MINIMA_DO_BLOCO: f32 = 180.0;
 
 /// O vão entre o conteúdo e a hora ao lado dele (o `gap-x-3` do web).
 const VAO_DA_HORA: f32 = 12.0;
@@ -1802,6 +1808,30 @@ fn largura_das_linhas(ui: &Ui, id: ComponentId, linhas: &[Vec<Trecho>]) -> f32 {
                             ..corpo.clone()
                         },
                     ),
+                    // O bloco de código (7.14): a linha mais larga na fonte `mono` do tema, a 92%
+                    // do corpo (a do `Markdown` do Aylis), com o padding do bloco; o ```md, a
+                    // linha mais larga do texto cru. A bolha corta no teto dela.
+                    Trecho::Codigo { conteudo, linguagem } => {
+                        let fonte = if eh_linguagem_markdown(linguagem.as_deref()) {
+                            corpo.clone()
+                        } else {
+                            let mono = ui
+                                .theme_of(id)
+                                .fonts
+                                .get("mono")
+                                .cloned()
+                                .unwrap_or_else(|| FontSpec::new("monospace", 13.0));
+                            FontSpec {
+                                size: corpo.size * 0.92,
+                                ..mono
+                            }
+                        };
+                        let mais_larga = conteudo
+                            .lines()
+                            .map(|linha| medir(&linha.replace('\t', "    "), fonte.clone()))
+                            .fold(0.0_f32, f32::max);
+                        (mais_larga + 2.0 * PADDING_DO_BLOCO).max(LARGURA_MINIMA_DO_BLOCO)
+                    }
                 })
                 .sum::<f32>()
         })
