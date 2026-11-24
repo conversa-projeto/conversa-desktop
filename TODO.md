@@ -1319,8 +1319,8 @@
 - [ ] **Teste:** com um servidor de IA, resumir e ir à mensagem (a conferir: depende de servidor de IA)
 
 ### 7.22 Responder no privado (FC-512, ENV-07)
-- [ ] Só em grupo e em mensagem de outro: abre a direta (2.8) com a citação (K FC-512)
-- [ ] **Teste:** a citação chega na direta no web
+- [x] Só em grupo e em mensagem de outro: abre a direta (2.8) com a citação (K FC-512) ✔ 86b1b48 (sem build; registro `2026-11-24-75`): o item depois do "Responder", com `responder` e `encaminhar` (W `MensagemAcoes.vue`); a direta achada ou criada fora da tela, e o chat passa para ela com a faixa "Encaminhando de <remetente>" e o foco no campo; o envio vai com o `tipo: 2`, os conteúdos da original primeiro e o comentário depois, mesmo sem texto (`EnvioMensagens::responder_no_privado`, `telas/chat/privado.rs`); as permissões dos tipos copiados conferidas antes (S28)
+- [ ] **Teste:** a citação chega na direta no web — os sem janela ✔ 86b1b48 (sem build: `app/rust/tests/responder_no_privado.rs`, 5 e as fotos; de unidade em `acoes.rs`, `privado.rs` e `envio.rs`); ⚠️ 👤 falta responder no privado no desktop e conferir no web, com as contas de teste
 
 ### 7.23 Detalhe do status (FC-513, MSG-09)
 - [ ] *Hover* de 300 ms no ✓ (e clique): direta "Enviada/Recebida/Visualizada/Ouvida/Oculta/Aguardando"; grupo "Visualizada por (N)"…; `GET /mensagem/status/detalhe?id=` (aqui são **datas**) (W `components/DetalheStatusMensagem.vue`; K `feature/chat` `StatusEAgendamento.kt`)
