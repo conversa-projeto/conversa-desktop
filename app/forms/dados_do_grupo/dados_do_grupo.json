@@ -329,6 +329,25 @@
         ]
       },
       {
+        "class": "Layout",
+        "name": "lytVerAnexos",
+        "height": 36,
+        "align": "bottom",
+        "margins": [16, 8, 16, 0],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnVerAnexos",
+            "text": "Ver anexos",
+            "icon": "attach",
+            "icon_size": 16,
+            "hint": "Os anexos do grupo, na seção Anexos",
+            "align": "client",
+            "on_click": "btnVerAnexos_click"
+          }
+        ]
+      },
+      {
         "class": "Panel",
         "name": "pnlErro",
         "fill": "danger_soft",
