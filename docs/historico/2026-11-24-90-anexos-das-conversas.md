@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 8.15 e 8.26 (e a parte "Anexos do grupo" da 2.14); FC-809, FC-424; ANX-13; S45 (conferido)
 - **Branch:** `rajada/2026-11-24-1-w20` (rajada 1, agente w20; sem build)
-- **Commits:** (preenchido no commit seguinte)
+- **Commits:** `78ab961` (8.26: a galeria, a seção e os testes)
 
 ## Contexto
 O servidor tem a galeria `GET /anexos` (doc 01 §8.5): `conversa` (0 = todas as da pessoa), `autor`, `direcao` (vazia, `enviados`, `recebidos`), `tipos` (CSV de 2 a 5), `antes` (o `anexo_id` da página de antes) e `limite`, do mais novo ao mais antigo. Cada item traz o `identificador`, o nome, o tamanho, a data, o tipo, a mensagem, a conversa (com a `conversa_descricao` do grupo) e quem mandou.

@@ -1510,8 +1510,8 @@
 - [ ] **Teste:** o número bate com o do web 👤 com o servidor de desenvolvimento, o web e uma conta de teste (fica para o responsável). O caminho está testado com os *fakes* (725b226): o `GET /usuario/espaco` da *fixture* vira "**50.0 MB** usados…" (`app/rust/tests/perfil.rs`)
 
 ### 8.26 Anexos de todas as conversas (FC-424, ANX-13)
-- [ ] `GET /anexos?conversa=0`, com o nome da conversa em cada item (o web tem a aba Anexos na barra) (W `components/AnexosPage.vue`)
-- [ ] **Teste:** a lista mostra anexos de duas conversas diferentes
+- [x] `GET /anexos?conversa=0`, com o nome da conversa em cada item (o web tem a aba Anexos na barra) (W `components/AnexosPage.vue`) ✔ 78ab961 (sem build; registro `2026-11-24-90`): o `frmAnexos` na página da seção Anexos, no lugar do "Em desenvolvimento"; cada item com a descrição do grupo ou o nome da direta na lista da conta; o `GaleriaRepositorio` e a rota, com o identificador validado (S45)
+- [x] **Teste:** a lista mostra anexos de duas conversas diferentes ✔ 78ab961 (sem build): `app/rust/tests/anexos_das_conversas.rs` (a direta e o grupo na mesma lista, cada um com o nome da sua) e `conversa-dados/tests/galeria.rs`
 
 ### 8.27 Fecho da Etapa 8
 - [ ] Nenhuma seção da barra mostra mais o "Em desenvolvimento" (GER-06 é "não replicar"; a 2.1 usa a tela até a etapa de cada seção)
