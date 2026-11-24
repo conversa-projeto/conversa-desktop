@@ -1486,9 +1486,9 @@
 - [ ] **Teste:** ⚠️ 👤 escolher outro microfone vale na próxima gravação e na próxima chamada (alguém fala e ouve)
 
 ### 8.21 Zoom da interface e formatos (FC-820, DSK-27, DSK-33)
-- [ ] Ctrl+= / Ctrl+− / Ctrl+0 e Ctrl+roda sem mudar o tamanho da janela (escala do `Ui`: a conferir no Iron, doc 04 §3.2)
-- [ ] Datas sempre em pt-BR fixo (3.8)
-- [ ] **Teste:** zoom de 150% sobrevive a reabrir; a janela não muda de tamanho
+- [x] Ctrl+= / Ctrl+− / Ctrl+0 e Ctrl+roda sem mudar o tamanho da janela (escala do `Ui`: a conferir no Iron, doc 04 §3.2) ✔ 1595383 (sem build; registro `2026-11-24-86`): o Aylis já tem (`set_zoom_keys`: a plataforma trata as teclas e a roda e refaz o form, a janela fica); o app liga no `montar`, guarda o percentual nas preferências (`zoom`, 50 a 300%, sem migração) e o põe de volta na abertura. O Aylis não avisa a mudança: o `tmrZoom` confere a cada 1 s (**IR-116**)
+- [x] Datas sempre em pt-BR fixo (3.8) ✔ 1595383 (sem build): já cumprido desde a 3.8 (`formatar_dia`/`hora_no_fuso`, sem a localidade do sistema); o teste agora varre os fontes do app e dos crates contra formato pela localidade
+- [x] **Teste:** zoom de 150% sobrevive a reabrir; a janela não muda de tamanho ✔ 1595383 (sem build: `app/rust/tests/zoom.rs` e `crates/conversa-dados/tests/zoom.rs`) 👤 conferir na janela de verdade a roda e as teclas da plataforma (o teste sem janela não passa pelo winit)
 
 ### 8.22 Temas prontos e cores dos balões (FC-821, CFG-10)
 - [ ] Os temas prontos do web e as cores próprias dos balões, pela troca de paleta em execução do Iron, sempre a partir dos tokens de `docs/design/cores.md` (W `utils/temasPredefinidos.ts`, `components/ConfiguracaoCores.vue`; doc 04 §3.2)
