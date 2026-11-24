@@ -67,6 +67,7 @@
 //! O que mexe nos componentes do form está no [`ligacao`].
 
 pub mod acoes;
+pub mod atalhos;
 pub mod audio;
 pub mod citacao;
 pub mod colar;
