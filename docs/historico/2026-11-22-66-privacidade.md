@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 8.16; FC-810 (CFG-09); 2.20 (a permissão `privacidade`); 2.22 (o quadro "Status"); IR-83 (nova)
 - **Branch:** `lote/2026-11-22-r7-b` (da `iron`, `c6d325e`; rodada 7, lote B)
-- **Commits:** _(a preencher)_
+- **Commits:** `5e927dc` (o código, salvo no wip da pausa de 2026-11-23), `f0cde1e` (depois da verificação: o registro, o índice e a IR-83 no doc 09) e o seguinte (as marcas do `TODO.md` e este campo)
 
 ## Contexto
 A aba Conta › Privacidade das Configurações (8.2) tinha só o quadro "Status" da 2.22, com o texto de quando os contatos veem você ativo ou ausente. As três chaves da privacidade da conta faltavam.

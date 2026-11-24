@@ -1460,8 +1460,8 @@
 - [ ] **Teste:** testes portados; a grade bate com a do web (capturas dos dois)
 
 ### 8.16 Privacidade (FC-810, CFG-09)
-- [ ] "Aparecer offline", "Mostrar o visto por último", "Mostrar quando estou na conversa" (textos do web); `GET /usuario/privacidade`, `PATCH /usuario`; com "Aparecer offline", as outras desabilitadas (K `feature/config` `PrivacidadeTela.kt` + teste; W `components/ConfiguracaoPrivacidade.vue`). A aba Conta › Privacidade já existe, com o quadro "Status" da 2.22 (8.2, ✔ b762de6): as chaves entram nela
-- [ ] **Teste:** com "Aparecer offline", o web vê o desktop offline
+- [x] "Aparecer offline", "Mostrar o visto por último", "Mostrar quando estou na conversa" (textos do web); `GET /usuario/privacidade`, `PATCH /usuario`; com "Aparecer offline", as outras desabilitadas (K `feature/config` `PrivacidadeTela.kt` + teste; W `components/ConfiguracaoPrivacidade.vue`). A aba Conta › Privacidade já existe, com o quadro "Status" da 2.22 (8.2, ✔ b762de6): as chaves entram nela ✔ f0cde1e (registro `2026-11-22-66`): as três chaves com a descrição do web no quadro "Status"; o `PATCH /usuario` só com a chave tocada (`PerfilRepositorio::alterar_privacidade`); a chave muda na hora e volta na recusa, com o erro do servidor; lida a cada vez que a aba aparece (`telas/configuracoes/privacidade/`); sem a permissão `privacidade`, as três travam com o aviso do web
+- [ ] **Teste:** com "Aparecer offline", o web vê o desktop offline — a tela portada ✔ f0cde1e (`app/rust/tests/privacidade.rs`, 4 sem janela e as fotos: o "Aparecer offline" trava as outras e manda `{"id":7,"aparecer_offline":true}`; os da privacidade no `conversa-dados/tests/perfil.rs`); 👤 o web vendo o desktop offline, com o servidor de desenvolvimento e duas contas de teste (fica para o responsável). O caminho está testado com os *fakes*
 
 ### 8.17 Sistema › Inteligência artificial (FC-812, CFG-07)
 - [ ] Endereço, modelo, token ("O token salvo nunca é mostrado."), "Testar conexão"; servidor de embeddings (endereço, token, "Testar embeddings") (W `components/ConfiguracaoSistema.vue`; S39)
