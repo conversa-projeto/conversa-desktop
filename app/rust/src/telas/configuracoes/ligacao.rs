@@ -103,6 +103,8 @@ pub fn fechar(ui: &mut Ui) {
 pub fn sair_da_secao(ui: &mut Ui) {
     if let Some(c) = aberto(ui) {
         super::perfil::ligacao::tirar_de(ui, c.pnlPerfilEmbutido.id);
+        super::sistema::ligacao::tirar_de(ui, c.pnlSistemaEmbutido.id);
+        super::acessos::ligacao::tirar_de(ui, c.pnlAcessosEmbutido.id);
         ui.with_form::<FrmConfiguracoes>(c.form.id, |frm, _| frm.fechar_a_privacidade());
     }
 }
@@ -269,6 +271,20 @@ fn pintar_a_aba(ui: &mut Ui, c: FrmConfiguracoesComponents, aba: Aba, permissoes
         super::perfil::ligacao::mostrar_em(ui, c.pnlPerfilEmbutido.id);
     } else {
         super::perfil::ligacao::tirar_de(ui, c.pnlPerfilEmbutido.id);
+    }
+    // O Sistema e Pessoas › Usuários (8.11 e 8.12) também: lidos de novo a cada vez, e a chave
+    // digitada não fica.
+    c.lytAbaSistema.set_visible(ui, aba == Aba::Sistema);
+    c.lytAbaUsuarios.set_visible(ui, aba == Aba::Usuarios);
+    if aba == Aba::Sistema {
+        super::sistema::ligacao::mostrar_em(ui, c.pnlSistemaEmbutido.id);
+    } else {
+        super::sistema::ligacao::tirar_de(ui, c.pnlSistemaEmbutido.id);
+    }
+    if aba == Aba::Usuarios {
+        super::acessos::ligacao::mostrar_em(ui, c.pnlAcessosEmbutido.id);
+    } else {
+        super::acessos::ligacao::tirar_de(ui, c.pnlAcessosEmbutido.id);
     }
     match aba {
         Aba::Servidor => embutir_o_servidor(ui, c),

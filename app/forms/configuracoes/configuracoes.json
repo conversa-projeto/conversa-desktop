@@ -803,6 +803,38 @@
               },
               {
                 "class": "Layout",
+                "name": "lytAbaSistema",
+                "align": "client",
+                "visible": false,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlSistemaEmbutido",
+                    "align": "client",
+                    "fill": "transparent",
+                    "stroke_width": 0,
+                    "radius": 0
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytAbaUsuarios",
+                "align": "client",
+                "visible": false,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlAcessosEmbutido",
+                    "align": "client",
+                    "fill": "transparent",
+                    "stroke_width": 0,
+                    "radius": 0
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
                 "name": "lytAbaTema",
                 "align": "client",
                 "visible": false,

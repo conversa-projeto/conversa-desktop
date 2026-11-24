@@ -676,6 +676,58 @@ impl ConversaApi {
             .await
     }
 
+    /// `GET /parametros` (§13.2, permissão `parametros`): os parâmetros do sistema, sem a chave do
+    /// Firebase e sem os tokens (só o "configurado").
+    pub async fn parametros(&self) -> Result<crate::dto::ParametrosDto, ErroApi> {
+        self.json(Rota::Autenticada, Ok(Requisicao::api(Method::GET, "parametros")))
+            .await
+    }
+
+    /// `PATCH /parametros` (§13.2): só os campos alterados; volta a linha inteira, como o `GET`. O
+    /// corpo, com a chave e os tokens, nunca vai ao registro (a linha da requisição não leva corpo).
+    pub async fn alterar_parametros(
+        &self,
+        corpo: &crate::dto::AlterarParametrosRequisicao,
+    ) -> Result<crate::dto::ParametrosDto, ErroApi> {
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::PATCH, "parametros").json(corpo),
+        )
+        .await
+    }
+
+    /// `GET /permissoes` (§13.1, permissão `permissoes`): as permissões do sistema, as pessoas com
+    /// as delas (o espaço e o "Usuário desde") e o modo aberto.
+    pub async fn permissoes_do_sistema(&self) -> Result<crate::dto::PermissoesDto, ErroApi> {
+        self.json(Rota::Autenticada, Ok(Requisicao::api(Method::GET, "permissoes")))
+            .await
+    }
+
+    /// `PUT /permissao/usuario {usuario_id, codigo}` (§13.1): concede.
+    pub async fn conceder_permissao(
+        &self,
+        corpo: &crate::dto::PermissaoUsuarioDto,
+    ) -> Result<crate::dto::PermissaoUsuarioDto, ErroApi> {
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::PUT, "permissao/usuario").json(corpo),
+        )
+        .await
+    }
+
+    /// `DELETE /permissao/usuario?usuario_id=&codigo=` (§13.1): retira. As próprias, o servidor
+    /// recusa.
+    pub async fn retirar_permissao(
+        &self,
+        usuario_id: i64,
+        codigo: &str,
+    ) -> Result<crate::dto::PermissaoUsuarioDto, ErroApi> {
+        let requisicao = Requisicao::api(Method::DELETE, "permissao/usuario")
+            .consulta("usuario_id", usuario_id)
+            .consulta("codigo", codigo);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
     // --- Anexos: baixar (doc 01 §8) ---
 
     /// `GET /anexo?identificador=` (§8.3): a URL assinada do download, um GET que vale 600 s

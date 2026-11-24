@@ -1,0 +1,480 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmSistema",
+    "width": 760,
+    "height": 600,
+    "fill": "superficie",
+    "children": [
+      {
+        "class": "Label",
+        "name": "lblCarregandoSistema",
+        "text": "Carregando...",
+        "height": 24,
+        "align": "top",
+        "text_color": "texto_secundario",
+        "hit_test": false
+      },
+      {
+        "class": "Panel",
+        "name": "pnlErroCarregarSistema",
+        "fill": "danger_soft",
+        "stroke_width": 0,
+        "radius": 12,
+        "align": "top",
+        "padding": [12, 8, 12, 8],
+        "auto_size": true,
+        "visible": false,
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblErroCarregarSistema",
+            "align": "top",
+            "auto_size": true,
+            "wrap": true,
+            "text_color": "erro",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "ScrollBox",
+        "name": "scrSistema",
+        "align": "client",
+        "visible": false,
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlValemParaTodos",
+            "align": "top",
+            "auto_size": true,
+            "style": "secao_configuracoes",
+            "padding": [16, 12, 16, 12],
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblValemParaTodos",
+                "text": "Valem para todos os usuários e entram em vigor ao salvar, sem reiniciar o servidor.",
+                "align": "top",
+                "auto_size": true,
+                "wrap": true,
+                "text_color": "texto_secundario",
+                "hit_test": false
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytParteGeral",
+            "align": "top",
+            "auto_size": true,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlCadastroSistema",
+                "align": "top",
+                "auto_size": true,
+                "margins": [0, 16, 0, 0],
+                "style": "secao_configuracoes",
+                "padding": [16, 16, 16, 16],
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblTituloCadastroSistema",
+                    "text": "Cadastro",
+                    "height": 20,
+                    "align": "top",
+                    "bold": true,
+                    "text_color": "texto_titulo",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "CheckBox",
+                    "name": "chkCadastroAberto",
+                    "text": "Permitir que as pessoas se cadastrem",
+                    "height": 24,
+                    "align": "top",
+                    "margins": [0, 12, 0, 0],
+                    "on_click": "chkSistema_click"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblCadastroAberto",
+                    "text": "Desligado, a tela de entrada não oferece o cadastro: só quem tem a permissão Usuários cria contas, em Pessoas › Usuários.",
+                    "align": "top",
+                    "margins": [28, 2, 0, 0],
+                    "auto_size": true,
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Panel",
+                "name": "pnlFirebaseSistema",
+                "align": "top",
+                "auto_size": true,
+                "margins": [0, 16, 0, 0],
+                "style": "secao_configuracoes",
+                "padding": [16, 16, 16, 16],
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblTituloFirebase",
+                    "text": "Notificações (Firebase)",
+                    "height": 20,
+                    "align": "top",
+                    "bold": true,
+                    "text_color": "texto_titulo",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTextoFirebase",
+                    "text": "Conta de serviço do Firebase Cloud Messaging, usada para avisar quem está com o app fechado.",
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "auto_size": true,
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblFcmProjeto",
+                    "text": "ID do projeto",
+                    "height": 20,
+                    "align": "top",
+                    "margins": [0, 12, 0, 0],
+                    "focus_control": "edtFcmProjeto"
+                  },
+                  {
+                    "class": "Edit",
+                    "name": "edtFcmProjeto",
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "on_change": "edtSistema_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblFcmEmail",
+                    "text": "E-mail da conta de serviço",
+                    "height": 20,
+                    "align": "top",
+                    "margins": [0, 12, 0, 0],
+                    "focus_control": "edtFcmEmail"
+                  },
+                  {
+                    "class": "Edit",
+                    "name": "edtFcmEmail",
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "on_change": "edtSistema_change"
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytRotuloChaveFcm",
+                    "height": 20,
+                    "align": "top",
+                    "margins": [0, 12, 0, 0],
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblChaveFcm",
+                        "text": "Chave privada",
+                        "align": "left",
+                        "auto_size": true,
+                        "v_align": "center",
+                        "focus_control": "memChaveFcm"
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblSituacaoChaveFcm",
+                        "text": "(não configurada)",
+                        "align": "left",
+                        "auto_size": true,
+                        "margins": [6, 0, 0, 0],
+                        "v_align": "center",
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Memo",
+                    "name": "memChaveFcm",
+                    "height": 72,
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "placeholder": "-----BEGIN PRIVATE KEY-----...",
+                    "on_change": "edtSistema_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTextoChaveFcm",
+                    "text": "A chave salva nunca é mostrada. Cole o campo private_key do JSON da conta de serviço para trocar.",
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "auto_size": true,
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Panel",
+                "name": "pnlChamadasSistema",
+                "align": "top",
+                "auto_size": true,
+                "margins": [0, 16, 0, 0],
+                "style": "secao_configuracoes",
+                "padding": [16, 16, 16, 16],
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblTituloChamadasSistema",
+                    "text": "Chamadas",
+                    "height": 20,
+                    "align": "top",
+                    "bold": true,
+                    "text_color": "texto_titulo",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "CheckBox",
+                    "name": "chkForcarRelay",
+                    "text": "Forçar relay pelo TURN",
+                    "height": 24,
+                    "align": "top",
+                    "margins": [0, 12, 0, 0],
+                    "on_click": "chkSistema_click"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblForcarRelay",
+                    "text": "Toda a mídia das chamadas passa pelo servidor TURN. Use quando redes com firewall não conectam direto.",
+                    "align": "top",
+                    "margins": [28, 2, 0, 0],
+                    "auto_size": true,
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblGravacaoDias",
+                    "text": "Guardar as gravações por (dias)",
+                    "height": 20,
+                    "align": "top",
+                    "margins": [0, 12, 0, 0],
+                    "focus_control": "edtGravacaoDias"
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytGravacaoDias",
+                    "height": 32,
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "children": [
+                      {
+                        "class": "Edit",
+                        "name": "edtGravacaoDias",
+                        "width": 128,
+                        "align": "left",
+                        "max_length": 5,
+                        "allowed_chars": "0123456789",
+                        "only_allowed": true,
+                        "on_change": "edtSistema_change"
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTextoGravacaoDias",
+                    "text": "0 guarda para sempre. As mais antigas são apagadas automaticamente.",
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "auto_size": true,
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Panel",
+                "name": "pnlTranscricaoSistema",
+                "align": "top",
+                "auto_size": true,
+                "margins": [0, 16, 0, 0],
+                "style": "secao_configuracoes",
+                "padding": [16, 16, 16, 16],
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblTituloTranscricao",
+                    "text": "Transcrição de áudio",
+                    "height": 20,
+                    "align": "top",
+                    "bold": true,
+                    "text_color": "texto_titulo",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTranscritorUrl",
+                    "text": "Endereço do transcritor",
+                    "height": 20,
+                    "align": "top",
+                    "margins": [0, 12, 0, 0],
+                    "focus_control": "edtTranscritorUrl"
+                  },
+                  {
+                    "class": "Edit",
+                    "name": "edtTranscritorUrl",
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "placeholder": "http://transcritor:8000",
+                    "on_change": "edtSistema_change"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTextoTranscritorUrl",
+                    "text": "Em branco desliga o botão Transcrever.",
+                    "height": 18,
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTranscritorIdioma",
+                    "text": "Idioma",
+                    "height": 20,
+                    "align": "top",
+                    "margins": [0, 12, 0, 0],
+                    "focus_control": "edtTranscritorIdioma"
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTranscritorIdioma",
+                    "height": 32,
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "children": [
+                      {
+                        "class": "Edit",
+                        "name": "edtTranscritorIdioma",
+                        "width": 128,
+                        "align": "left",
+                        "placeholder": "pt",
+                        "on_change": "edtSistema_change"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Panel",
+                "name": "pnlArmazenamentoSistema",
+                "align": "top",
+                "auto_size": true,
+                "margins": [0, 16, 0, 0],
+                "style": "secao_configuracoes",
+                "padding": [16, 16, 16, 16],
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblTituloArmazenamentoSistema",
+                    "text": "Armazenamento",
+                    "height": 20,
+                    "align": "top",
+                    "bold": true,
+                    "text_color": "texto_titulo",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblBucketSistema",
+                    "text": "",
+                    "align": "top",
+                    "margins": [0, 8, 0, 0],
+                    "auto_size": true,
+                    "wrap": true,
+                    "markup": true,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTextoBucketSistema",
+                    "text": "Não muda por aqui: os anexos já enviados ficariam no bucket anterior.",
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "auto_size": true,
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlAvisoSistema",
+            "fill": "danger_soft",
+            "stroke_width": 0,
+            "radius": 12,
+            "align": "top",
+            "margins": [0, 16, 0, 0],
+            "padding": [12, 8, 12, 8],
+            "auto_size": true,
+            "visible": false,
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblAvisoSistema",
+                "align": "top",
+                "auto_size": true,
+                "wrap": true,
+                "text_color": "erro",
+                "hit_test": false
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytSalvarSistema",
+            "height": 32,
+            "align": "top",
+            "margins": [0, 16, 0, 0],
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnSalvarSistema",
+                "text": "Salvar",
+                "width": 112,
+                "align": "right",
+                "style": "accent",
+                "enabled": false,
+                "on_click": "btnSalvarSistema_click"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

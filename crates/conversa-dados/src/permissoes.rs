@@ -53,6 +53,12 @@ impl PermissoesRepositorio {
         &self.interno.de_uso
     }
 
+    /// Lê de novo agora (as Configurações, depois de conceder ou retirar uma permissão: posso ter
+    /// mexido nas minhas, ou o modo aberto acabou). Sem resposta, fica o que já se sabia.
+    pub async fn recarregar(&self) {
+        self.carregar().await;
+    }
+
     /// O `GET /usuario/permissoes` da sessão de agora (as Configurações, Etapa 8, vão pedir de novo
     /// ao abrir e depois de conceder ou retirar).
     async fn carregar(&self) {
