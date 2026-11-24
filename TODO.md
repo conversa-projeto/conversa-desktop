@@ -1364,9 +1364,9 @@
 - [ ] **Teste:** o bloco chega no web como código
 
 ### 7.32 Tabelas CSV e TSV (FC-529, MSG-26)
-- [ ] Porte de `tabelaCsv.ts` com os testes (K `core/model` `TabelaCsv.kt`)
-- [ ] A tabela como terceiro visual do bloco de código ("Visualizar", rolagem horizontal, "Copiar" com os dados originais; `DataGrid` ou tabela do `Markdown`); colar tabela abre "Inserir código" já com a linguagem (7.29)
-- [ ] **Teste:** testes portados de `TabelaCsvTest.kt`
+- [x] Porte de `tabelaCsv.ts` com os testes (K `core/model` `TabelaCsv.kt`) ✔ fa1b02d (sem build) (`conversa-modelo` `tabela_csv.rs`, sem `regex`: o `montar_tabela` do Kotlin e o `tabela_para_markdown` do web para o `Markdown` do Aylis, que já desenha tabela GFM; a quebra na célula vira espaço, porque o `Markdown` do Aylis deixa o `<br>` de fora)
+- [ ] A tabela como terceiro visual do bloco de código ("Visualizar", rolagem horizontal, "Copiar" com os dados originais; `DataGrid` ou tabela do `Markdown`); colar tabela abre "Inserir código" já com a linguagem (7.29) — a colagem ✔ fa1b02d (sem build): como no web, a tabela colada entra direto como o bloco ```` ```tsv ````/```` ```csv ```` (o `colagem_de_texto`, antes do longo e do código), sem a janela ⛔ o visual espera a 7.14 (o bloco de código na bolha); o Markdown da tabela já está pronto
+- [x] **Teste:** testes portados de `TabelaCsvTest.kt` ✔ fa1b02d (sem build) (os do Kotlin e os do `tabelaCsv.test.ts` do web, com casos a mais; a colagem em `parece_codigo.rs`)
 
 ### 7.33 Fecho da Etapa 7
 - [ ] Segurança (FC-958, Q.2): permissão conferida no encaminhar (7.9); rascunhos e resumos apagados no "Sair da conta"; registrar no histórico

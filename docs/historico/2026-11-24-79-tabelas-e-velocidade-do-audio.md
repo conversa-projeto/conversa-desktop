@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 7.32 (FC-529, MSG-26) e 9.8 (FC-422, ANX-18; IR-09)
 - **Branch:** `rajada/2026-11-24-1-w09` (da `rajada/2026-11-24-base`, `3235f83`; rajada 1, agente w09)
-- **Commits:** (preencher)
+- **Commits:** 7.32: `fa1b02d` (o código, os testes e este registro); as marcas no `TODO.md` no seguinte
 
 ## Contexto
 **7.32.** O web mostra o bloco ```` ```csv ```` / ```` ```tsv ```` como tabela (o "terceiro visual" do bloco de código, ao lado do Markdown e do Mermaid), com o "Copiar" copiando os dados originais, e o texto colado que é uma tabela (do Excel, do Sheets, um CSV) entra no campo já como esse bloco (`utils/tabelaCsv.ts`, `MessageInput.vue` `aoColarNoChat`, `MessageContent.vue`). O Kotlin porta as mesmas regras (`core/model` `TabelaCsv.kt`) e desenha a grade direto, sem passar por Markdown. Aqui, o colar (4.15) já cercava o código, mas a tabela entrava como texto.
