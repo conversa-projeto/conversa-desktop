@@ -1355,9 +1355,9 @@
 - [ ] **Teste:** testes portados de `emojiAtalhos.ts`
 
 ### 7.30 Sugestão de texto da IA (FC-523, ENV-25)
-- [ ] `POST /ia/sugestao` depois de 600 ms parado, com ≥ 3 caracteres e o cursor no fim; Tab aceita (como o web no computador) (W `composables/useSugestaoIa.ts`; K `feature/chat` `SugestaoIa.kt`)
-- [ ] Chave "Sugerir a continuação ao digitar" na Privacidade (a aba é do FC-804, Etapa 8) ⛔ até a 7.30: a sugestão ainda não existe; a aba Conta › Privacidade já existe (8.2, ✔ b762de6) e a chave entra nela
-- [ ] **Teste:** com um servidor de IA, a sugestão aparece e o Tab aceita (a conferir: depende de servidor de IA)
+- [x] `POST /ia/sugestao` depois de 600 ms parado, com ≥ 3 caracteres e o cursor no fim; Tab aceita (como o web no computador) (W `composables/useSugestaoIa.ts`; K `feature/chat` `SugestaoIa.kt`) ✔ 5ff7644 (sem build; a continuação numa faixa acima do campo, porque o `Memo` não desenha texto fantasma; Tab ou clique aceita)
+- [x] Chave "Sugerir a continuação ao digitar" na Privacidade (a aba é do FC-804, Etapa 8) ✔ 5ff7644 (sem build; o quadro "Inteligência artificial", só com a IA do servidor; a escolha é do computador)
+- [ ] **Teste:** com um servidor de IA, a sugestão aparece e o Tab aceita (a conferir: depende de servidor de IA) ⛔ servidor com a IA configurada (os testes do repositório e do modelo estão em 5ff7644)
 
 ### 7.31 Código como peça no campo (FC-526, ENV-28)
 - [ ] "Inserir na mensagem" na janela de código (7.29): no campo simplificado, o bloco cercado entra como texto no cursor; no completo, a peça com prévia (IR-30) — conforme a decisão do FC-416
@@ -1393,7 +1393,7 @@
 
 ### 8.2 Configurações (FC-804, CFG-01)
 - [x] Janela ou painel (Ctrl+,) com as abas do doc 07 §4, em menus com sub-abas como o web (`f351190`): Perfil / Aparência / Notificações e sons / Chamadas e dispositivos / Inicialização / Servidor / Privacidade / Sistema* / Acessos* / Ramal SIP / Registro do app / Sobre (* só com a permissão: 2.20); rótulos não selecionáveis (K `feature/config` `ConfiguracoesTela.kt`, `SubTela.kt`; W `components/ProfileSettingsModal.vue`) ✔ b762de6 (o `frmConfiguracoes` na seção Configurações da barra, também pelo Ctrl+,; os menus Conta (Perfil, Privacidade), Aparência (Tema), Notificações e sons, Chamadas e dispositivos (Qualidade, Sessão e periféricos, Ramal SIP), Inicialização, Servidor, Registro do app, Sobre e, em "Administração", Sistema e Pessoas (o "Acessos" do doc 07 é o "Pessoas › Usuários" do web); as sub-abas só com mais de uma; cada aba some sem a permissão dela, e a aberta que a perde volta ao Perfil; as abas sem linha feita com o lugar, o título e a descrição do web e o "Em desenvolvimento")
-- [x] Ligar o que esperava esta tela: aba Servidor (1.13), aviso da regra D14 (2.17), Inicialização (5.7), "Limpar cache" (4.6), chave da sugestão da IA (7.30) e o texto da Privacidade (2.22) ✔ b762de6 (todas, menos a chave da IA, que fica ⛔ na linha da 7.30 até a sugestão existir)
+- [x] Ligar o que esperava esta tela: aba Servidor (1.13), aviso da regra D14 (2.17), Inicialização (5.7), "Limpar cache" (4.6), chave da sugestão da IA (7.30) e o texto da Privacidade (2.22) ✔ b762de6 (todas, menos a chave da IA, que entrou com a 7.30 em 5ff7644)
 - [x] **Teste:** teste sem janela abrindo cada aba; as com permissão somem sem ela ✔ b762de6 (`app/rust/tests/configuracoes.rs`: os 13 casos de menu e sub-aba pelo Ctrl+,, as permissões, a Inicialização com as chaves falsas e a aba Servidor; mais os 3 das regras no `telas::configuracoes`)
 
 ### 8.3 Tela "Registro do app" (FC-953, a parte P1)
