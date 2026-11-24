@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 7.22 e 7.23; FC-512, FC-513; ENV-07, MSG-09; S28
 - **Branch:** `rajada/2026-11-24-1-w05` (rajada 1, agente w05)
-- **Commits:** `86b1b48` (7.22)
+- **Commits:** `86b1b48` (7.22), `2a354c6` (7.23, a parte de dados)
 
 ## Contexto
 **7.22.** No grupo, o menu da mensagem de outra pessoa tem "Responder no privado" (W `MensagemAcoes.vue`, `isGroup && !isOwn && pode(Responder) && pode(Encaminhar)`; K `AcoesMensagem.kt`). O web abre (ou cria) a direta com quem mandou (`obterOuCriarConversaDireta`), passa para ela e põe a mensagem no campo como **encaminhada** (`tipoReferenciaPendente = Encaminhada`): a faixa diz "Encaminhando de <remetente>", e o envio leva os conteúdos dela primeiro e o comentário depois, com a `mensagem_referencia {tipo: 2}`; pode ir sem texto (`stores/chat.ts`, `enviarMensagemComConteudos`). O Kotlin faz o mesmo (`responderNoPrivado`, o `encaminharDe` da rota e a `ReferenciaPendente(ENCAMINHAMENTO)`).
