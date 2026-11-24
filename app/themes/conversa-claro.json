@@ -211,6 +211,17 @@
       "hover": { "fill": "item_pressionado", "text": "waveform" },
       "pressed": { "fill": "item_pressionado", "text": "waveform" }
     },
+    "Button.velocidade_audio": {
+      "fill": "item_pressionado",
+      "text": "texto_secundario",
+      "border": ["transparent", 0],
+      "radius": 12,
+      "shadow": "none",
+      "padding": [0, 0],
+      "font": "transcricao",
+      "hover": { "fill": "divisor", "text": "texto_titulo" },
+      "pressed": { "fill": "divisor", "text": "texto_titulo" }
+    },
     "Button.transcrever": {
       "fill": "transparent",
       "text": "texto_secundario",

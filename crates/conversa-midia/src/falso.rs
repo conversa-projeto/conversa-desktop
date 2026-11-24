@@ -37,6 +37,8 @@ struct Som {
     tocando: bool,
     posicao: f64,
     duracao: Option<f64>,
+    /// A velocidade pedida pelo player (9.8; 1 ao abrir).
+    velocidade: f64,
 }
 
 fn travar<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -76,13 +78,18 @@ impl AbridorFalso {
         self.som().map_or(0.0, |s| travar(&s).posicao)
     }
 
-    /// A posição do som aberto por último anda `segundos`, se ele estiver tocando (o relógio do
-    /// teste).
+    /// A velocidade do som aberto por último (9.8; sem som, 1).
+    pub fn velocidade(&self) -> f64 {
+        self.som().map_or(1.0, |s| travar(&s).velocidade)
+    }
+
+    /// A posição do som aberto por último anda `segundos` do relógio do teste, se ele estiver
+    /// tocando (vezes a velocidade: em 2x, o arquivo anda o dobro).
     pub fn avancar(&self, segundos: f64) {
         if let Some(som) = self.som() {
             let mut som = travar(&som);
             if som.tocando {
-                som.posicao += segundos;
+                som.posicao += segundos * som.velocidade;
             }
         }
     }
@@ -115,6 +122,7 @@ impl AbridorDeAudio for AbridorFalso {
         }
         let som = Arc::new(Mutex::new(Som {
             duracao: falso.duracao,
+            velocidade: 1.0,
             ..Som::default()
         }));
         falso.atual = Some(Aberto {
@@ -146,5 +154,9 @@ impl Tocador for TocadorFalso {
 
     fn duracao(&self) -> Option<f64> {
         travar(&self.0).duracao
+    }
+
+    fn definir_velocidade(&self, velocidade: f64) {
+        travar(&self.0).velocidade = velocidade;
     }
 }

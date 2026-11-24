@@ -50,6 +50,10 @@ pub struct Preferencias {
     /// A que sumiu (o fone desligado) toca na padrão.
     #[serde(default)]
     pub saida_dos_sons: Option<String>,
+    /// A velocidade dos áudios das mensagens (ANX-18, TODO 9.8; o `conversa.velocidadeAudio` do
+    /// web): 1, 1,5, 2 ou 3, a mesma para todos os áudios e todas as contas; `None` = 1x.
+    #[serde(default)]
+    pub velocidade_do_audio: Option<f64>,
     /// Baixar as imagens e os vídeos recebidos só ao clicar (MSG-18, TODO 4.22; a "conexão lenta"
     /// do web, aqui uma escolha da pessoa): a bolha mostra "Clique para abrir" ou "Clique para
     /// carregar" até o clique. Desligada até a pessoa ligar (a escolha fica nas Configurações,
@@ -85,6 +89,7 @@ impl Default for Preferencias {
             menu_oculto: false,
             sons_mudos: false,
             saida_dos_sons: None,
+            velocidade_do_audio: None,
             midia_so_ao_clicar: false,
             nao_perturbe_ate: None,
             chamada_so_pisca_no_silencio: false,

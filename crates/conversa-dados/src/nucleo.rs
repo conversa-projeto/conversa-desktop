@@ -243,6 +243,9 @@ struct Interno {
     menu_oculto: Arc<AtomicBool>,
     /// A mídia só ao clicar (4.22), como a barra oculta: vale na hora e grava o valor de agora.
     midia_so_ao_clicar: Arc<AtomicBool>,
+    /// A velocidade dos áudios (9.8), como a mídia só ao clicar: vale na hora e grava o valor de
+    /// agora (os bits do `f64`).
+    velocidade_do_audio: Arc<std::sync::atomic::AtomicU64>,
     /// O "Não perturbe" do app e o do Windows (5.10): o som e o toast perguntam a ele.
     nao_perturbe: NaoPerturbe,
     /// O tema escolhido (8.13): vale na hora e grava o valor de agora, como a barra oculta.
@@ -455,6 +458,9 @@ impl Nucleo {
             .as_ref()
             .map(|p| p.ler())
             .map_or((false, false), |p| (p.menu_oculto, p.midia_so_ao_clicar));
+        let velocidade_do_audio = conversa_modelo::audio::velocidade_valida(
+            config.preferencias.as_ref().and_then(|p| p.ler().velocidade_do_audio),
+        );
         Ok(Nucleo {
             interno: Arc::new(Interno {
                 rt,
@@ -488,6 +494,7 @@ impl Nucleo {
                 aviso_da_bandeja: AtomicBool::new(false),
                 menu_oculto: Arc::new(AtomicBool::new(menu_oculto)),
                 midia_so_ao_clicar: Arc::new(AtomicBool::new(midia_so_ao_clicar)),
+                velocidade_do_audio: Arc::new(std::sync::atomic::AtomicU64::new(velocidade_do_audio.to_bits())),
                 nao_perturbe,
                 aparencia,
                 sistema: Mutex::new(None),
@@ -731,6 +738,34 @@ impl Nucleo {
         interno.rt.spawn_blocking(move || {
             if let Err(erro) = preferencias.alterar(|p| p.midia_so_ao_clicar = atual.load(Ordering::SeqCst)) {
                 tracing::warn!(%erro, "a mídia só ao clicar não foi guardada: ela volta à de antes na próxima abertura");
+            }
+        });
+    }
+
+    /// A velocidade dos áudios das mensagens (ANX-18, 9.8; W `conversa.velocidadeAudio`): 1, 1,5, 2
+    /// ou 3, a mesma para todos os áudios, guardada nas preferências deste computador (sem elas, 1x
+    /// a cada abertura).
+    pub fn velocidade_do_audio(&self) -> f64 {
+        f64::from_bits(self.interno.velocidade_do_audio.load(Ordering::SeqCst))
+    }
+
+    /// Troca a velocidade dos áudios (o botão do player, 9.8); a que não é do botão vira 1x. Vale na
+    /// hora; a gravação vai às preferências fora da thread da tela, com o valor de quando grava (o
+    /// último clique ganha), como a [`definir_midia_so_ao_clicar`](Self::definir_midia_so_ao_clicar).
+    pub fn definir_velocidade_do_audio(&self, velocidade: f64) {
+        let interno = &self.interno;
+        let velocidade = conversa_modelo::audio::velocidade_valida(Some(velocidade));
+        if interno.velocidade_do_audio.swap(velocidade.to_bits(), Ordering::SeqCst) == velocidade.to_bits() {
+            return;
+        }
+        let Some(preferencias) = interno.config.preferencias.clone() else {
+            return;
+        };
+        let atual = Arc::clone(&interno.velocidade_do_audio);
+        interno.rt.spawn_blocking(move || {
+            let velocidade = f64::from_bits(atual.load(Ordering::SeqCst));
+            if let Err(erro) = preferencias.alterar(|p| p.velocidade_do_audio = Some(velocidade)) {
+                tracing::warn!(%erro, velocidade, "a velocidade dos áudios não foi guardada: ela volta à de antes na próxima abertura");
             }
         });
     }

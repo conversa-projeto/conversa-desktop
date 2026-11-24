@@ -747,6 +747,17 @@
                                     "hit_test": false
                                   },
                                   {
+                                    "class": "Button",
+                                    "name": "btnVelocidadeOutro",
+                                    "text": "1x",
+                                    "hint": "Velocidade",
+                                    "width": 34,
+                                    "align": "right",
+                                    "margins": [2, 6, 0, 6],
+                                    "font_weight": "semibold",
+                                    "style": "velocidade_audio"
+                                  },
+                                  {
                                     "class": "Waveform",
                                     "name": "wavAudioOutro",
                                     "align": "client",
@@ -2126,6 +2137,17 @@
                                         "active": false,
                                         "visible": false,
                                         "hit_test": false
+                                      },
+                                      {
+                                        "class": "Button",
+                                        "name": "btnVelocidadePropria",
+                                        "text": "1x",
+                                        "hint": "Velocidade",
+                                        "width": 34,
+                                        "align": "right",
+                                        "margins": [2, 6, 0, 6],
+                                        "font_weight": "semibold",
+                                        "style": "velocidade_audio"
                                       },
                                       {
                                         "class": "Waveform",

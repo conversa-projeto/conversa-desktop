@@ -799,6 +799,75 @@ fn pausa_continua_e_so_o_audio_do_player_busca() {
     assert_eq!(audio(ui, &c, 0, false).botao.icon(ui), "pause");
 }
 
+/// O botão da velocidade do áudio à mostra na linha do item `indice` (9.8).
+fn botao_de_velocidade(ui: &Ui, c: &FrmChatComponents, indice: usize, minha: bool) -> Button {
+    let (copia, modelo) = copia_a_mostra(ui, c, indice, minha);
+    let peca = if minha {
+        c.btnVelocidadePropria.id
+    } else {
+        c.btnVelocidadeOutro.id
+    };
+    Button {
+        id: peca_da_copia(ui, modelo, peca, copia),
+    }
+}
+
+#[test]
+fn a_velocidade_passa_de_1x_a_3x_vale_para_todos_e_fica_guardada() {
+    // 9.8 (FC-422, ANX-18; W `trocarVelocidade`): 1x → 1,5x → 2x → 3x → 1x, a mesma em todos os
+    // áudios, na hora para o que toca, e guardada no computador (o núcleo grava nas preferências).
+    let cenario = cenario(Some(2.94));
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &cenario, 4);
+    let rotulos = |ui: &Ui| {
+        [(0, false), (2, true), (3, false)].map(|(indice, minha)| botao_de_velocidade(ui, &c, indice, minha).text(ui))
+    };
+    assert_eq!(rotulos(ui), ["1x", "1x", "1x"], "1x até a pessoa trocar");
+    assert_eq!(botao_de_velocidade(ui, &c, 0, false).hint(ui), "Velocidade");
+
+    // Tocando, o clique vale na hora para o que toca, e todos os botões mostram a nova.
+    clicar(ui, audio(ui, &c, 0, false).botao);
+    assert!(esperar(ui, |_| cenario.falso.tocando()), "tocou");
+    clicar(ui, botao_de_velocidade(ui, &c, 3, false));
+    assert_eq!(rotulos(ui), ["1,5x", "1,5x", "1,5x"]);
+    assert_eq!(cenario.falso.velocidade(), 1.5, "o que toca troca na hora");
+    assert_eq!(cenario.nucleo.velocidade_do_audio(), 1.5, "o núcleo guarda");
+    assert_eq!(audio(ui, &c, 0, false).botao.icon(ui), "pause", "continua tocando");
+
+    // O tempo anda na velocidade: 1 s do relógio em 1,5x.
+    cenario.falso.avancar(1.0);
+    tique(ui, &c);
+    assert_eq!(audio(ui, &c, 0, false).tempo.text(ui), "00:01 / 00:02");
+    assert!((audio(ui, &c, 0, false).onda.position(ui) - 1.5).abs() < 1e-9);
+
+    // Os outros cliques: 2x, 3x e de volta a 1x; o próximo áudio abre na de agora.
+    clicar(ui, botao_de_velocidade(ui, &c, 2, true));
+    assert_eq!(rotulos(ui), ["2x", "2x", "2x"]);
+    clicar(ui, botao_de_velocidade(ui, &c, 0, false));
+    assert_eq!(rotulos(ui), ["3x", "3x", "3x"]);
+    clicar(ui, audio(ui, &c, 2, true).botao);
+    assert!(esperar(ui, |_| cenario.falso.abertos().len() == 2), "o meu tocou");
+    assert!(
+        esperar(ui, |_| cenario.falso.velocidade() == 3.0),
+        "o próximo abre em 3x"
+    );
+    clicar(ui, botao_de_velocidade(ui, &c, 0, false));
+    assert_eq!(rotulos(ui), ["1x", "1x", "1x"]);
+    assert_eq!(cenario.falso.velocidade(), 1.0);
+    clicar(ui, botao_de_velocidade(ui, &c, 0, false));
+    assert_eq!(cenario.nucleo.velocidade_do_audio(), 1.5);
+
+    // Guardada nas preferências do computador: a próxima abertura começa nela (o teste do núcleo,
+    // `velocidade_do_audio.rs` do `conversa-dados`, confere o arquivo; aqui, o que o app lê).
+    let caminho = cenario.pasta.path().join("preferencias.json");
+    let inicio = Instant::now();
+    while !PreferenciasStore::abrir(caminho.clone()).is_ok_and(|p| p.ler().velocidade_do_audio == Some(1.5)) {
+        assert!(inicio.elapsed() < PRAZO, "a velocidade não chegou às preferências");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
 #[test]
 fn um_por_vez_e_no_fim_o_tempo_volta_ao_total_que_o_player_achou() {
     let cenario = cenario(Some(7.0));
