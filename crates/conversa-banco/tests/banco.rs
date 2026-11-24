@@ -897,6 +897,7 @@ fn a_fila_nao_aceita_a_mesma_mensagem_duas_vezes() {
 fn rascunho_e_resumo() {
     let banco = banco();
     let rascunho = RascunhoEntidade {
+        usuario_id: 7,
         conversa_id: 42,
         texto: "olá @[Ana](7)".into(),
         anexos_json: "[]".into(),
@@ -913,13 +914,26 @@ fn rascunho_e_resumo() {
             ..rascunho.clone()
         })
         .expect("rascunho");
-    assert_eq!(banco.rascunho(42).expect("rascunho"), Some(rascunho.clone()));
-    assert_eq!(banco.rascunhos().expect("rascunhos").len(), 2);
-    banco.apagar_rascunho(42).expect("apagar");
-    assert_eq!(banco.rascunho(42).expect("rascunho"), None);
+    // Por conta (a chave do web, `usuarioId:conversaId`): a mesma conversa em outra conta é outro.
+    let de_outra_conta = RascunhoEntidade {
+        usuario_id: 8,
+        texto: "de outra conta".into(),
+        ..rascunho.clone()
+    };
+    banco.salvar_rascunho(&de_outra_conta).expect("rascunho");
+    assert_eq!(banco.rascunho(7, 42).expect("rascunho"), Some(rascunho.clone()));
+    assert_eq!(banco.rascunho(8, 42).expect("rascunho"), Some(de_outra_conta));
+    assert_eq!(banco.rascunho(9, 42).expect("rascunho"), None);
+    assert_eq!(banco.rascunhos(7).expect("rascunhos").len(), 2);
+    banco.apagar_rascunho(7, 42).expect("apagar");
+    assert_eq!(banco.rascunho(7, 42).expect("rascunho"), None);
+    assert!(
+        banco.rascunho(8, 42).expect("rascunho").is_some(),
+        "o da outra conta fica"
+    );
     assert_eq!(
         banco
-            .rascunhos()
+            .rascunhos(7)
             .expect("rascunhos")
             .iter()
             .map(|r| r.conversa_id)
@@ -952,6 +966,7 @@ fn as_datas_vao_em_milissegundos() {
     let com_nanos = datetime!(2026-10-06 12:00:00.123456789 UTC);
     banco
         .salvar_rascunho(&RascunhoEntidade {
+            usuario_id: 7,
             conversa_id: 1,
             texto: String::new(),
             anexos_json: "[]".into(),
@@ -961,7 +976,7 @@ fn as_datas_vao_em_milissegundos() {
         })
         .expect("rascunho");
     assert_eq!(
-        banco.rascunho(1).expect("rascunho").map(|r| r.atualizado_em),
+        banco.rascunho(7, 1).expect("rascunho").map(|r| r.atualizado_em),
         Some(AGORA)
     );
 }

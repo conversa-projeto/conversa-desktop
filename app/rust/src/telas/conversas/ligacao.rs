@@ -114,6 +114,21 @@ fn abrir_contato(ui: &mut Ui, form: ComponentId, contato_id: i64) {
     });
 }
 
+/// Abre a direta com `contato_id` de fora da lista (o clique numa menção do chat, 7.11; W
+/// `iniciarConversaDireta`): a que existe ou uma nova, pelo mesmo caminho da "Nova conversa", com
+/// o mesmo aviso se falhar, sem mexer na busca. `false`: sem a lista de conversas.
+pub(crate) fn abrir_a_direta(ui: &mut Ui, contato_id: i64) -> bool {
+    let Some(form) = FrmConversas::components(ui).map(|c| c.form.id) else {
+        return false;
+    };
+    ui.with_form::<FrmConversas>(form, move |frm, _| {
+        if let Some(tela) = &frm.data.tela {
+            tela.vm.abrir_contato(contato_id);
+        }
+    });
+    true
+}
+
 /// O que acontece uma vez na lista (a ponte chama, na thread da tela).
 fn ao_evento(ui: &mut Ui, form: ComponentId, evento: EventoDaLista) {
     match evento {

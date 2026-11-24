@@ -34,6 +34,7 @@ use crate::fim::{ChamadaDaSessao, ConfigDoVencimento, Encerramento, LugarDaChama
 use crate::mensagens::MensagensRepositorio;
 use crate::pastas::PastasRepositorio;
 use crate::permissoes::PermissoesRepositorio;
+use crate::rascunhos::RascunhosRepositorio;
 use crate::recarga::{ConfigDaRecarga, RecargaDaLista};
 use crate::recursos::{ConfigDosRecursos, RecursosRepositorio};
 use crate::servidor::{ServidorRepositorio, TrocaDeServidor};
@@ -202,6 +203,8 @@ struct Interno {
     conversas: ConversasRepositorio,
     /// As mensagens de cada conversa (3.3), quando há banco: ele é a fonte do chat.
     mensagens: Option<MensagensRepositorio>,
+    /// O rascunho do campo de cada conversa (7.18), quando há banco.
+    rascunhos: Option<RascunhosRepositorio>,
     /// O envio das mensagens (3.9), quando há banco: a fila fica nele.
     envio: Option<EnvioMensagens>,
     /// O envio dos anexos (4.2): o da fila e o da imagem do grupo.
@@ -325,6 +328,11 @@ impl Nucleo {
             .banco
             .clone()
             .map(|banco| MensagensRepositorio::new(rt.clone(), api.clone(), banco));
+        // O rascunho do campo de cada conversa (7.18), no banco, por conta.
+        let rascunhos = config
+            .banco
+            .clone()
+            .map(|banco| RascunhosRepositorio::new(rt.clone(), banco, sessao.clone(), Arc::clone(&relogio)));
         let downloads = DownloadsRepositorio::new(api.clone(), config.cache_de_anexos.clone(), Arc::clone(&relogio));
         // O envio entrega aos downloads a URL de leitura do que já estava pronto no servidor e mede
         // a duração e a onda dos áudios que saem (4.19).
@@ -461,6 +469,7 @@ impl Nucleo {
                 tempo_real,
                 conversas,
                 mensagens,
+                rascunhos,
                 envio,
                 anexos,
                 usuario,
@@ -536,6 +545,12 @@ impl Nucleo {
     /// `GET /mensagens` e a lista da conversa aberta.
     pub fn mensagens(&self) -> Option<&MensagensRepositorio> {
         self.interno.mensagens.as_ref()
+    }
+
+    /// O rascunho do campo de cada conversa (7.18), quando há banco: o texto com as menções, os
+    /// arquivos da faixa e a mensagem que o campo responde, por conta e conversa.
+    pub fn rascunhos(&self) -> Option<&RascunhosRepositorio> {
+        self.interno.rascunhos.as_ref()
     }
 
     /// O envio das mensagens (3.9), quando há banco: a otimista e a fila ficam nele, e a tarefa da

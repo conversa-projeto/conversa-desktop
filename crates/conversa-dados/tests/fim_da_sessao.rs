@@ -103,6 +103,7 @@ async fn entrar(nucleo: &Nucleo, servidor: &ServidorHttpFalso) -> Sessao {
 fn guardar_um_rascunho(banco: &Banco) {
     banco
         .salvar_rascunho(&RascunhoEntidade {
+            usuario_id: 7,
             conversa_id: 42,
             texto: "o texto que ninguém mais pode ver".into(),
             anexos_json: "[]".into(),
@@ -111,7 +112,7 @@ fn guardar_um_rascunho(banco: &Banco) {
             atualizado_em: AGORA,
         })
         .expect("rascunho salvo");
-    assert!(banco.rascunho(42).expect("lê").is_some());
+    assert!(banco.rascunho(7, 42).expect("lê").is_some());
 }
 
 /// Um JWT de mentira com o `exp` dado (a assinatura é do servidor; o app só lê a carga).
@@ -191,7 +192,7 @@ async fn o_401_fecha_o_socket_acaba_a_sessao_e_apaga_os_dados_da_conta() {
 
     esperar_que("a sessão acabar", || m.nucleo.sessao().atual().is_none()).await;
     assert_eq!(m.nucleo.sessao().ultimo_fim(), Some(MotivoDoFim::Expirou));
-    esperar_que("o banco ser apagado", || m.banco.rascunho(42).expect("lê").is_none()).await;
+    esperar_que("o banco ser apagado", || m.banco.rascunho(7, 42).expect("lê").is_none()).await;
     assert!(!cofre_tem_sessao(pasta.path()), "o cofre foi apagado");
     assert_eq!(dispositivo_guardado(pasta.path()), Some(12), "o dispositivo fica");
 
@@ -249,7 +250,7 @@ async fn sair_da_conta_fecha_o_socket_e_apaga_tudo_menos_o_dispositivo() {
     assert_eq!(m.nucleo.sessao().atual(), None);
     assert_eq!(m.nucleo.sessao().ultimo_fim(), Some(MotivoDoFim::Saiu));
     assert!(
-        m.banco.rascunho(42).expect("lê").is_none(),
+        m.banco.rascunho(7, 42).expect("lê").is_none(),
         "o banco da conta foi apagado"
     );
     assert!(!cofre_tem_sessao(pasta.path()));
@@ -303,7 +304,7 @@ async fn o_vencimento_avisa_15_minutos_antes_e_acaba_com_a_sessao_no_exp() {
     esperar_que("a sessão vencer", || m.nucleo.sessao().atual().is_none()).await;
     assert_eq!(m.nucleo.sessao().ultimo_fim(), Some(MotivoDoFim::Expirou));
     esperar_que("o aviso sair", || vencimento.borrow().is_none()).await;
-    esperar_que("o banco ser apagado", || m.banco.rascunho(42).expect("lê").is_none()).await;
+    esperar_que("o banco ser apagado", || m.banco.rascunho(7, 42).expect("lê").is_none()).await;
     assert!(!cofre_tem_sessao(pasta.path()));
 }
 
@@ -335,7 +336,7 @@ async fn trocar_para_outro_servidor_sai_da_conta_e_o_mesmo_nao() {
     let mesmo = ServerConfig::a_partir_de(&servidor.url("/api")).expect("endereço");
     assert_eq!(m.nucleo.trocar_servidor(mesmo).await.ok(), Some(TrocaDeServidor::Mesmo));
     assert_eq!(m.nucleo.sessao().atual(), Some(sessao));
-    assert!(m.banco.rascunho(42).expect("lê").is_some());
+    assert!(m.banco.rascunho(7, 42).expect("lê").is_some());
 
     // Outro: sai da conta antes de salvar.
     let outro = ServerConfig::a_partir_de("https://outro.teste").expect("endereço");
@@ -343,7 +344,7 @@ async fn trocar_para_outro_servidor_sai_da_conta_e_o_mesmo_nao() {
     assert!(matches!(troca, TrocaDeServidor::Outro { .. }), "{troca:?}");
     assert_eq!(m.nucleo.sessao().atual(), None);
     assert_eq!(m.nucleo.sessao().ultimo_fim(), Some(MotivoDoFim::Saiu));
-    assert!(m.banco.rascunho(42).expect("lê").is_none());
+    assert!(m.banco.rascunho(7, 42).expect("lê").is_none());
     assert_eq!(m.nucleo.servidor().atual(), Some(outro));
     assert_eq!(dispositivo_guardado(pasta.path()), Some(12));
 }

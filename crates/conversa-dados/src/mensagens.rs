@@ -15,6 +15,10 @@
 //! e de novo a cada escrita nas mensagens: as cargas daqui, a sincronização, o envio. A releitura
 //! vem depois da escrita; quem precisa da lista já com o que gravou espera por ela ([`EmDia`]).
 //!
+//! Ir para uma mensagem que a lista não tem ([`MensagensRepositorio::trazer_ate`], 7.8, FC-505): o
+//! contexto dela, [`CONTEXTO`] de cada lado (senão [`CONTEXTO_AMPLO`]), diz se ela existe; o banco
+//! continua sem buraco entre ela e as que já estavam (W `carregarContextoMensagem`; K `trazerAte`).
+//!
 //! As que eu vi ([`MensagensRepositorio::marcar_vistas`], 3.10) vão ao servidor uma por uma, e só
 //! a que ele marcou fica vista no banco. As respostas das postagens que eu vi
 //! ([`MensagensRepositorio::visualizar_postagens`], 3.12) vão por postagem, e o contador desce pelo
@@ -27,7 +31,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Duration;
 
 use conversa_banco::entidades::ReacaoEntidade;
-use conversa_banco::{Banco, Tabela};
+use conversa_banco::{Banco, MensagemCompleta, Tabela};
 use conversa_modelo::mensagem::{Mensagem, Reacao};
 use conversa_modelo::reacoes::{alternar_reacao, emoji_aceito};
 use conversa_rede::dto::UsuarioReacaoDto;
@@ -47,6 +51,16 @@ pub const RECENTES: u32 = 80;
 pub const PAGINA: u32 = 60;
 /// O máximo que [`EmDia::esperar`] espera a releitura.
 pub const ESPERA_DA_RELEITURA: Duration = Duration::from_secs(2);
+/// Ir para a mensagem (7.8): quantas de cada lado no contexto dela (W `irParaMensagem`, 30/30).
+pub const CONTEXTO: u32 = 30;
+/// O contexto de novo, mais largo, quando o primeiro não a trouxe (W `carregarContextoMensagem`,
+/// 120/120).
+pub const CONTEXTO_AMPLO: u32 = 120;
+/// Ir para a mensagem: as páginas de trás para a frente, da primeira salva até ela (K
+/// `PAGINA_SALTO`; o servidor manda até 100, a referência junto).
+pub const PAGINA_DO_SALTO: u32 = 99;
+/// Ir para a mensagem: até quantas páginas (K `MAXIMO_PAGINAS_SALTO`, perto de 2 000 mensagens).
+pub const MAXIMO_DE_PAGINAS_DO_SALTO: usize = 20;
 
 /// A lista de uma conversa, na ordem do chat.
 pub type ListaDeMensagens = Arc<Vec<Mensagem>>;
@@ -310,6 +324,118 @@ impl MensagensRepositorio {
             Some(ultima) => self.trazer(conversa_id, ultima, 0, PAGINA).await,
             None => self.carregar_recentes(conversa_id).await,
         }
+    }
+
+    /// Ir para a mensagem `mensagem_id` da conversa `conversa_id` (7.8, FC-505; W `irParaMensagem`
+    /// e `carregarContextoMensagem`; K `irParaMensagem` e `trazerAte`). Devolve se ela ficou no banco,
+    /// no fluxo do chat (a tela a acha pela releitura):
+    ///
+    /// - o id ≤ 0 (a marca do id local) não vai;
+    /// - já no banco, nesta conversa: nada a buscar;
+    /// - senão, o contexto dela, [`CONTEXTO`] de cada lado (senão [`CONTEXTO_AMPLO`]), diz se ela
+    ///   existe nesta conversa (a de outra conversa, o servidor só usa como data, e ela não vem);
+    /// - o banco não fica com buraco: o contexto que alcança a primeira salva é gravado; o que não
+    ///   alcança, não, e as páginas de [`PAGINA_DO_SALTO`] vêm de trás para a frente, a partir da
+    ///   primeira salva, até ela (no máximo [`MAXIMO_DE_PAGINAS_DO_SALTO`]);
+    /// - a conversa sem nada no banco traz as recentes antes;
+    /// - a resposta que chega depois de a conta sair não é gravada (a geração).
+    pub async fn trazer_ate(&self, conversa_id: i64, mensagem_id: i64) -> Result<bool, ErroApi> {
+        if mensagem_id <= 0 {
+            return Ok(false);
+        }
+        if self.no_fluxo(conversa_id, mensagem_id).await {
+            return Ok(true);
+        }
+        let banco = &self.interno.banco;
+        let geracao = banco.geracao();
+        let mut contexto = self.contexto(conversa_id, mensagem_id, CONTEXTO).await?;
+        if !contexto.iter().any(|m| m.mensagem.id == mensagem_id) {
+            contexto = self.contexto(conversa_id, mensagem_id, CONTEXTO_AMPLO).await?;
+        }
+        if !contexto.iter().any(|m| m.mensagem.id == mensagem_id) {
+            // Sem o id da mensagem: ele pode ter vindo de um link de fora (5.8).
+            tracing::debug!(conversa_id, "a mensagem não está no contexto da conversa");
+            return Ok(false);
+        }
+        // A conta saiu no caminho: nada mais desta conversa.
+        let saiu = || banco.geracao() != geracao;
+        let mut primeira = self.primeira_salva(conversa_id).await;
+        if primeira.is_none() && !saiu() {
+            self.trazer_na_geracao(conversa_id, (0, RECENTES, 0), geracao).await?;
+            if self.no_fluxo(conversa_id, mensagem_id).await {
+                return Ok(true);
+            }
+            primeira = self.primeira_salva(conversa_id).await;
+        }
+        let Some(primeira) = primeira.filter(|_| !saiu()) else {
+            return Ok(false);
+        };
+        if contexto.iter().any(|m| m.mensagem.id == primeira) {
+            let gravacao = no_banco_da_conta(banco, geracao, "o contexto da mensagem", move |b| {
+                b.salvar_completas(&contexto)
+            })
+            .await;
+            return Ok(matches!(gravacao, Gravacao::Feita(())) && self.no_fluxo(conversa_id, mensagem_id).await);
+        }
+        let mut referencia = primeira;
+        for _ in 0..MAXIMO_DE_PAGINAS_DO_SALTO {
+            let pagina = self
+                .trazer_na_geracao(conversa_id, (referencia, PAGINA_DO_SALTO, 0), geracao)
+                .await?;
+            if self.no_fluxo(conversa_id, mensagem_id).await {
+                return Ok(true);
+            }
+            match self.primeira_salva(conversa_id).await {
+                Some(nova) if !pagina.ponta && nova != referencia => referencia = nova,
+                _ => return Ok(false),
+            }
+        }
+        tracing::debug!(conversa_id, "a mensagem está longe demais da primeira salva");
+        Ok(false)
+    }
+
+    /// O `GET /mensagens` em volta de `mensagem_id`, `lado` de cada lado, só desta conversa e sem as
+    /// de id ≤ 0 (o mapeamento as deixa de fora).
+    async fn contexto(&self, conversa_id: i64, mensagem_id: i64, lado: u32) -> Result<Vec<MensagemCompleta>, ErroApi> {
+        let lista = self.interno.api.mensagens(conversa_id, mensagem_id, lado, lado).await?;
+        Ok(lista
+            .into_iter()
+            .filter(|m| m.conversa_id == conversa_id)
+            .filter_map(mensagem_para_entidade)
+            .collect())
+    }
+
+    /// A mensagem `mensagem_id` da conversa `conversa_id`, do banco, no fluxo do chat (não a
+    /// resposta de uma postagem): a citação do rascunho que volta (7.18; K `buscar`). `None`: não
+    /// está no banco, é de outra conversa, ou o banco falhou (vai ao registro).
+    pub async fn buscar(&self, conversa_id: i64, mensagem_id: i64) -> Option<Mensagem> {
+        no_banco(&self.interno.banco, "a mensagem citada", move |b| {
+            b.mensagem(mensagem_id)
+        })
+        .await
+        .flatten()
+        .filter(|m| m.mensagem.conversa_id == conversa_id && m.mensagem.postagem_id.is_none())
+        .map(entidade_para_mensagem)
+    }
+
+    /// A mensagem `mensagem_id` está no banco, nesta conversa e no fluxo do chat (não é a resposta
+    /// de uma postagem)?
+    async fn no_fluxo(&self, conversa_id: i64, mensagem_id: i64) -> bool {
+        no_banco(&self.interno.banco, "a mensagem do salto", move |b| {
+            b.mensagem(mensagem_id)
+        })
+        .await
+        .flatten()
+        .is_some_and(|m| m.mensagem.conversa_id == conversa_id && m.mensagem.postagem_id.is_none())
+    }
+
+    /// A primeira mensagem do servidor já salva na conversa (a falha do banco vai ao registro).
+    async fn primeira_salva(&self, conversa_id: i64) -> Option<i64> {
+        no_banco(&self.interno.banco, "a primeira salva", move |b| {
+            b.primeira_salva(conversa_id)
+        })
+        .await
+        .flatten()
     }
 
     /// Eu vi as mensagens `ids` da conversa `conversa_id`, de outras pessoas (3.10, MSG-04; W
@@ -606,8 +732,20 @@ impl MensagensRepositorio {
     /// Um `GET /mensagens` e a gravação no banco (a tela recebe pela releitura). A resposta que
     /// chega depois de a conta sair não é gravada (a geração, anotada antes de pedir).
     async fn trazer(&self, conversa_id: i64, referencia: i64, previas: u32, seguintes: u32) -> Result<Pagina, ErroApi> {
+        let geracao = self.interno.banco.geracao();
+        self.trazer_na_geracao(conversa_id, (referencia, previas, seguintes), geracao)
+            .await
+    }
+
+    /// O [`Self::trazer`] com a geração anotada antes (a do começo de um salto, 7.8), e o pedido: a
+    /// referência, as prévias e as seguintes.
+    async fn trazer_na_geracao(
+        &self,
+        conversa_id: i64,
+        (referencia, previas, seguintes): (i64, u32, u32),
+        geracao: u64,
+    ) -> Result<Pagina, ErroApi> {
         let banco = &self.interno.banco;
-        let geracao = banco.geracao();
         let lista = self
             .interno
             .api

@@ -74,9 +74,14 @@ pub mod copiar;
 pub mod encaminhar;
 pub mod ligacao;
 pub mod marcas;
+pub mod mencoes;
 pub mod midia;
 pub mod miniaturas;
+// O rascunho de cada conversa (7.18): volta ao abrir, grava a cada mudança, sai no envio.
+pub mod rascunho;
 pub mod reacoes;
+// Ir para a mensagem (7.8): o clique na citação, o "Ver na conversa" e o `?mensagem=`.
+pub mod salto;
 pub mod soltar;
 pub mod transcricao;
 // A gravação de voz (4.9): as regras e o controle, e a barra no form.
@@ -594,6 +599,18 @@ pub enum EventoDoChat {
     /// A encaminhada entrou na fila da conversa `conversa_id` (7.9): o chat passa para ela (W
     /// `selecionarConversa` depois de encaminhar; K `EventoChat.AbrirConversa`).
     Encaminhada(i64),
+    /// Ir para a mensagem (7.8): ela já está na lista do banco (a tela a centraliza e destaca
+    /// quando a lista dela chegar).
+    IrPara(i64),
+    /// O texto do rascunho voltou (7.18), com as menções no formato do servidor: a tela o põe no
+    /// campo, se ele ainda estiver vazio.
+    Rascunho(String),
+}
+
+/// O erro do "Ir para a mensagem" (7.8) quando ela não está no contexto da conversa (o texto do
+/// web, `App.vue`, acentuado).
+pub fn nao_localizada() -> String {
+    aylis::tr("Não foi possível localizar esta mensagem no contexto da conversa.")
 }
 
 /// As mensagens da conversa na tela (3.3).
@@ -1283,6 +1300,24 @@ impl Cargas {
         });
     }
 
+    /// Ir para a mensagem `mensagem_id` (7.8): depois da primeira carga, ela no banco (o contexto e,
+    /// se preciso, as páginas até ela), e a tela vai até ela com a lista em dia; a que não está no
+    /// contexto vira o erro do web, e a rede que falhou, o texto dela, na faixa do chat.
+    async fn ir_para(self, mensagem_id: i64) {
+        let mut carga = self.carga.assinar();
+        if carga.wait_for(|c| c.carregou).await.is_err() {
+            return;
+        }
+        match self.repositorio.trazer_ate(self.conversa_id, mensagem_id).await {
+            Ok(true) => {
+                self.em_dia.esperar().await;
+                self.eventos.enviar(EventoDoChat::IrPara(mensagem_id));
+            }
+            Ok(false) => self.eventos.enviar(EventoDoChat::Erro(nao_localizada())),
+            Err(erro) => self.eventos.enviar(EventoDoChat::Erro(self.texto_do_erro(&erro))),
+        }
+    }
+
     fn texto_do_erro(&self, erro: &ErroApi) -> String {
         mensagens::erro_api(erro, &self.servidor)
     }
@@ -1396,6 +1431,10 @@ pub struct ChatViewModel {
     /// O aviso de que estou digitando (3.17).
     digitando: AvisoDeDigitando,
     tarefas: Vec<tokio::task::AbortHandle>,
+    /// O "Ir para a mensagem" no caminho (7.8): o novo para o anterior.
+    salto: Mutex<Option<tokio::task::AbortHandle>>,
+    /// O rascunho da conversa (7.18). `None` sem o banco: não há onde guardar.
+    rascunho: Option<rascunho::RascunhoDoChat>,
 }
 
 impl ChatViewModel {
@@ -1506,6 +1545,9 @@ impl ChatViewModel {
             Arc::clone(&eventos),
         ));
         tarefas.push(faixa.abort_handle());
+        // O rascunho volta ao campo, e cada mudança dele é gravada (7.18).
+        let rascunho = rascunho::RascunhoDoChat::novo(&nucleo, conversa_id, &controle);
+        tarefas.extend(rascunho.as_ref().map(|r| r.iniciar(Arc::clone(&eventos))));
         let digitando = AvisoDeDigitando::da_conversa(nucleo.rt().clone(), nucleo.api().clone(), conversa_id);
         Self {
             nucleo,
@@ -1522,6 +1564,8 @@ impl ChatViewModel {
             respostas_pedidas: Arc::default(),
             digitando,
             tarefas,
+            salto: Mutex::new(None),
+            rascunho,
         }
     }
 
@@ -1536,6 +1580,8 @@ impl ChatViewModel {
     /// faixa (até a decisão do FC-416; o encaminhamento e a figurinha entram antes deles quando
     /// chegarem), e a faixa esvazia. Só arquivos, sem texto, também vai. Sem texto e sem arquivo,
     /// nada acontece.
+    ///
+    /// O rascunho da conversa sai do banco na hora (7.18; W `limparCampo`).
     pub fn enviar(&self, texto: String) {
         let atual = self.controle.atual();
         let com_texto = !texto.trim().is_empty();
@@ -1543,6 +1589,9 @@ impl ChatViewModel {
             return;
         }
         self.digitando.reiniciar();
+        if let Some(rascunho) = &self.rascunho {
+            rascunho.enviou();
+        }
         let (mut postagem_id, mut citada) = (None, None);
         let mut anexos = Vec::new();
         if atual.respondendo.is_some() || atual.citando.is_some() || !atual.anexos.is_empty() {
@@ -1705,6 +1754,14 @@ impl ChatViewModel {
     pub fn ao_digitar(&self, texto: &str) {
         if !texto.trim().is_empty() {
             self.digitando.avisar();
+        }
+    }
+
+    /// O campo mudou (o digitado, a menção escolhida ou colada): `texto` é o dele com as menções
+    /// no formato do servidor (`@[Nome](id)`). O rascunho da conversa acompanha (7.18).
+    pub fn ao_mudar_o_campo(&self, texto: String) {
+        if let Some(rascunho) = &self.rascunho {
+            rascunho.campo_mudou(texto);
         }
     }
 
@@ -1988,6 +2045,30 @@ impl ChatViewModel {
         }
     }
 
+    /// Ir para a mensagem `mensagem_id` desta conversa (7.8, FC-505; W `irParaMensagem`; K
+    /// `ChatViewModel.irParaMensagem`): o clique na citação, o "Ver na conversa" da pasta e o
+    /// `?mensagem=` do `conversa://`. O id ≤ 0 (a marca do id local) não vai. Depois da primeira
+    /// carga, ela vem ao banco ([`MensagensRepositorio::trazer_ate`]) e chega o
+    /// [`EventoDoChat::IrPara`]; a que não está no contexto, o [`EventoDoChat::Erro`] com o texto do
+    /// web ([`nao_localizada`]). Um salto novo para o anterior.
+    pub fn ir_para_mensagem(&self, mensagem_id: i64) {
+        if mensagem_id <= 0 {
+            return;
+        }
+        let Some(cargas) = &self.cargas else {
+            return;
+        };
+        let tarefa = self.nucleo.rt().spawn(cargas.clone().ir_para(mensagem_id));
+        let anterior = self
+            .salto
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .replace(tarefa.abort_handle());
+        if let Some(anterior) = anterior {
+            anterior.abort();
+        }
+    }
+
     pub fn eventos(&self) -> broadcast::Receiver<EventoDoChat> {
         self.eventos.assinar()
     }
@@ -1999,10 +2080,17 @@ impl ChatViewModel {
 }
 
 impl Drop for ChatViewModel {
-    /// As tarefas param, e a conversa deixa de ser a aberta (se outra não abriu antes).
+    /// As tarefas param, o que mudou no rascunho desde o último gravado vai ao banco (7.18), e a
+    /// conversa deixa de ser a aberta (se outra não abriu antes).
     fn drop(&mut self) {
         for tarefa in &self.tarefas {
             tarefa.abort();
+        }
+        if let Some(rascunho) = &self.rascunho {
+            rascunho.fechou();
+        }
+        if let Some(salto) = self.salto.get_mut().unwrap_or_else(PoisonError::into_inner).take() {
+            salto.abort();
         }
         if self.nucleo.uso().situacao().atual().conversa_aberta == Some(self.conversa_id) {
             self.nucleo.definir_conversa_aberta(None);
@@ -2083,56 +2171,68 @@ async fn por_na_faixa(
     eventos: Arc<Eventos<EventoDoChat>>,
 ) {
     while let Some(juntos) = escolhas.recv().await {
-        let descritos = tokio::task::spawn_blocking(move || {
-            caminhos_do_dialogo(&juntos)
-                .into_iter()
-                .filter_map(|caminho| match AnexoLocal::descrever(&caminho, false) {
-                    Ok(anexo) => Some(anexo),
-                    Err(erro) => {
-                        // Sem o caminho: o nome do arquivo é da pessoa.
-                        tracing::warn!(tipo = ?erro.kind(), "o arquivo escolhido não abriu: fica de fora");
-                        None
-                    }
-                })
-                .collect::<Vec<_>>()
-        })
-        .await;
-        let Ok(descritos) = descritos else {
-            tracing::error!("a descrição dos arquivos escolhidos caiu");
-            continue;
-        };
-        let permissoes = nucleo.permissoes().de_uso().atual();
-        let (novos, recusa) = escolher_os_anexos(descritos, &permissoes, &controle.atual().anexos);
-        if !recusa.vazia() {
-            eventos.enviar(EventoDoChat::AnexosRecusados(recusa));
-        }
-        if novos.is_empty() {
-            continue;
-        }
-        controle.alterar(|c| {
-            c.anexos.extend(novos.iter().map(|anexo| AnexoNoCampo {
-                anexo: anexo.clone(),
-                miniatura: None,
-            }));
-        });
-        let controle = Arc::clone(&controle);
-        tokio::task::spawn_blocking(move || {
-            for anexo in novos {
-                let Some(jpeg) = miniatura_do_anexo(&anexo) else {
-                    continue;
-                };
-                let jpeg: Arc<[u8]> = jpeg.into();
-                let na_faixa = |c: &Controle| c.anexos.iter().any(|a| a.anexo.caminho == anexo.caminho);
-                if na_faixa(&controle.atual()) {
-                    controle.alterar(|c| {
-                        for a in c.anexos.iter_mut().filter(|a| a.anexo.caminho == anexo.caminho) {
-                            a.miniatura = Some(Arc::clone(&jpeg));
-                        }
-                    });
-                }
-            }
-        });
+        por_os_arquivos_na_faixa(&nucleo, caminhos_do_dialogo(&juntos), &controle, &eventos).await;
     }
+}
+
+/// Põe `caminhos` no fim da faixa do campo: o caminho das escolhas do diálogo ([`por_na_faixa`]) e
+/// o dos arquivos do rascunho que voltou (7.18), com as mesmas regras (o que não abre fica de fora;
+/// o tamanho, o repetido e a permissão de agora, por [`escolher_os_anexos`]).
+async fn por_os_arquivos_na_faixa(
+    nucleo: &Nucleo,
+    caminhos: Vec<PathBuf>,
+    controle: &Arc<Estado<Controle>>,
+    eventos: &Eventos<EventoDoChat>,
+) {
+    let descritos = tokio::task::spawn_blocking(move || {
+        caminhos
+            .into_iter()
+            .filter_map(|caminho| match AnexoLocal::descrever(&caminho, false) {
+                Ok(anexo) => Some(anexo),
+                Err(erro) => {
+                    // Sem o caminho: o nome do arquivo é da pessoa.
+                    tracing::warn!(tipo = ?erro.kind(), "o arquivo escolhido não abriu: fica de fora");
+                    None
+                }
+            })
+            .collect::<Vec<_>>()
+    })
+    .await;
+    let Ok(descritos) = descritos else {
+        tracing::error!("a descrição dos arquivos escolhidos caiu");
+        return;
+    };
+    let permissoes = nucleo.permissoes().de_uso().atual();
+    let (novos, recusa) = escolher_os_anexos(descritos, &permissoes, &controle.atual().anexos);
+    if !recusa.vazia() {
+        eventos.enviar(EventoDoChat::AnexosRecusados(recusa));
+    }
+    if novos.is_empty() {
+        return;
+    }
+    controle.alterar(|c| {
+        c.anexos.extend(novos.iter().map(|anexo| AnexoNoCampo {
+            anexo: anexo.clone(),
+            miniatura: None,
+        }));
+    });
+    let controle = Arc::clone(controle);
+    tokio::task::spawn_blocking(move || {
+        for anexo in novos {
+            let Some(jpeg) = miniatura_do_anexo(&anexo) else {
+                continue;
+            };
+            let jpeg: Arc<[u8]> = jpeg.into();
+            let na_faixa = |c: &Controle| c.anexos.iter().any(|a| a.anexo.caminho == anexo.caminho);
+            if na_faixa(&controle.atual()) {
+                controle.alterar(|c| {
+                    for a in c.anexos.iter_mut().filter(|a| a.anexo.caminho == anexo.caminho) {
+                        a.miniatura = Some(Arc::clone(&jpeg));
+                    }
+                });
+            }
+        }
+    });
 }
 
 /// As recusas do servidor (o 403 de permissão) das mensagens desta conversa: o motivo vai para a

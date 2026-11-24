@@ -18,8 +18,9 @@
 //! `local:` de uma citada nunca vira arquivo do computador ([`super::midia::origem_do_conteudo`]
 //! só o abre na minha otimista, de id negativo). O clique numa imagem da citação abre o
 //! visualizador nela: na galeria da conversa, se a citada está carregada; senão, na galeria só das
-//! imagens dela. O clique que vai até a citada é a 7.8. A otimista já traz a citação (o
-//! `referencia_json` da fila de envio), e a bolha a mostra antes de o servidor responder.
+//! imagens dela. O clique no resto de um nível vai até a citada dele (7.8, o [`super::salto`]). A
+//! otimista já traz a citação (o `referencia_json` da fila de envio), e a bolha a mostra antes de
+//! o servidor responder.
 
 use aylis::controls::VirtualList;
 use aylis::prelude::*;
@@ -128,9 +129,9 @@ pub(crate) fn mensagens_dos_niveis(mensagem: &Mensagem) -> Vec<Mensagem> {
 }
 
 /// Os modelos de um nível no form: o painel, o título, o texto e o lugar das peças.
-type ModelosDoNivel = [ComponentId; 4];
+pub(crate) type ModelosDoNivel = [ComponentId; 4];
 
-fn modelos_dos_niveis(c: &FrmChatComponents, minha: bool) -> [ModelosDoNivel; 5] {
+pub(crate) fn modelos_dos_niveis(c: &FrmChatComponents, minha: bool) -> [ModelosDoNivel; 5] {
     if minha {
         [
             [

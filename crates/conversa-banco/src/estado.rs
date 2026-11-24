@@ -21,6 +21,7 @@ fn resumo_da_linha(linha: &Row<'_>) -> rusqlite::Result<ResumoEntidade> {
 
 fn rascunho_da_linha(linha: &Row<'_>) -> rusqlite::Result<RascunhoEntidade> {
     Ok(RascunhoEntidade {
+        usuario_id: linha.get("usuarioId")?,
         conversa_id: linha.get("conversaId")?,
         texto: linha.get("texto")?,
         anexos_json: linha.get("anexosJson")?,
@@ -67,19 +68,20 @@ impl Banco {
         })
     }
 
-    pub fn rascunho(&self, conversa_id: i64) -> Result<Option<RascunhoEntidade>, ErroBanco> {
+    /// O rascunho da conversa `conversa_id` na conta `usuario_id`.
+    pub fn rascunho(&self, usuario_id: i64, conversa_id: i64) -> Result<Option<RascunhoEntidade>, ErroBanco> {
         self.ler(|c| {
-            c.prepare_cached("SELECT * FROM rascunho WHERE conversaId = ?1")?
-                .query_row([conversa_id], rascunho_da_linha)
+            c.prepare_cached("SELECT * FROM rascunho WHERE usuarioId = ?1 AND conversaId = ?2")?
+                .query_row([usuario_id, conversa_id], rascunho_da_linha)
                 .optional()
         })
     }
 
-    /// Todos, para a lista de conversas mostrar "Rascunho:".
-    pub fn rascunhos(&self) -> Result<Vec<RascunhoEntidade>, ErroBanco> {
+    /// Os da conta `usuario_id`, pela conversa (a lista de conversas do Kotlin mostra "Rascunho:").
+    pub fn rascunhos(&self, usuario_id: i64) -> Result<Vec<RascunhoEntidade>, ErroBanco> {
         self.ler(|c| {
-            c.prepare_cached("SELECT * FROM rascunho ORDER BY conversaId")?
-                .query_map([], rascunho_da_linha)?
+            c.prepare_cached("SELECT * FROM rascunho WHERE usuarioId = ?1 ORDER BY conversaId")?
+                .query_map([usuario_id], rascunho_da_linha)?
                 .collect()
         })
     }
@@ -87,9 +89,10 @@ impl Banco {
     pub fn salvar_rascunho(&self, rascunho: &RascunhoEntidade) -> Result<(), ErroBanco> {
         self.escrever(&[Tabela::Rascunho], |c| {
             c.execute(
-                "INSERT OR REPLACE INTO rascunho (conversaId, texto, anexosJson, referenciaTipo, referenciaMensagemId, atualizadoEm) \
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                "INSERT OR REPLACE INTO rascunho (usuarioId, conversaId, texto, anexosJson, referenciaTipo, referenciaMensagemId, atualizadoEm) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
                 params![
+                    rascunho.usuario_id,
                     rascunho.conversa_id,
                     rascunho.texto,
                     rascunho.anexos_json,
@@ -102,10 +105,13 @@ impl Banco {
         })
     }
 
-    pub fn apagar_rascunho(&self, conversa_id: i64) -> Result<(), ErroBanco> {
+    pub fn apagar_rascunho(&self, usuario_id: i64, conversa_id: i64) -> Result<(), ErroBanco> {
         self.escrever(&[Tabela::Rascunho], |c| {
-            c.execute("DELETE FROM rascunho WHERE conversaId = ?1", [conversa_id])
-                .map(drop)
+            c.execute(
+                "DELETE FROM rascunho WHERE usuarioId = ?1 AND conversaId = ?2",
+                [usuario_id, conversa_id],
+            )
+            .map(drop)
         })
     }
 }

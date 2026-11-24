@@ -96,6 +96,20 @@ fn erro(status: u16, texto: &str) -> RespostaFalsa {
     RespostaFalsa::json(status, &json!({ "error": texto }).to_string())
 }
 
+/// O que o `GET /mensagens` da direta manda em volta da `referencia` (7.8): a conversa toda é a
+/// 1000..=1052 (as de dias de novembro) e depois as do chat; as `previas` até ela e as `seguintes`
+/// a partir dela, com ela uma vez só, como o servidor (doc 01 §10.4).
+fn contexto(referencia: i64, previas: i64, seguintes: i64) -> Vec<i64> {
+    let conversa: Vec<i64> = (1000..=1052).chain(NO_CHAT).collect();
+    let Some(onde) = conversa.iter().position(|&m| m == referencia) else {
+        return Vec::new();
+    };
+    let lado = |n: i64| usize::try_from(n).unwrap_or(0).min(100);
+    let de = onde.saturating_sub(lado(previas).saturating_sub(1));
+    let ate = (onde + lado(seguintes)).min(conversa.len());
+    conversa[de..ate.max(onde + 1)].to_vec()
+}
+
 /// A mensagem `id` como o servidor manda: as ímpares são minhas; a 1002 está oculta. As do chat
 /// são de hoje, e as outras, de dias de novembro (dez por dia).
 fn mensagem_json(id: i64, pastas: &[i64]) -> Value {
@@ -291,9 +305,16 @@ impl Servidor {
                 }
                 match (r.metodo.as_str(), r.caminho()) {
                     ("GET", "/api/mensagens") => {
-                        let da_direta = r.parametro("conversa").as_deref() == Some("42")
-                            && r.parametro("mensagemreferencia").as_deref() == Some("0");
-                        let lista: Vec<Value> = if da_direta {
+                        let da_direta = r.parametro("conversa").as_deref() == Some("42");
+                        let numero = |nome: &str| r.parametro(nome).and_then(|v| v.parse::<i64>().ok()).unwrap_or(0);
+                        let referencia = numero("mensagemreferencia");
+                        let lista: Vec<Value> = if da_direta && referencia >= 1000 {
+                            // O contexto de uma antiga, do "Ir para a mensagem" (7.8).
+                            contexto(referencia, numero("mensagensprevias"), numero("mensagensseguintes"))
+                                .into_iter()
+                                .map(|m| mensagem_json(m, &guardadas.da_mensagem(m)))
+                                .collect()
+                        } else if da_direta && referencia == 0 {
                             NO_CHAT
                                 .iter()
                                 .map(|&m| {
@@ -1018,6 +1039,47 @@ fn tirar_da_pasta_um_pelo_menu_e_as_selecionadas_pela_pilula_ver_na_conversa_e_a
     rt.block_on(repositorio.excluir(&agenda)).expect("exclui");
     assert!(esperar(ui, |ui| aberta(ui).is_none()), "a pasta excluída fecha");
     assert!(!ui.contains(a.form.id));
+}
+
+/// TODO 7.8: o "Ver na conversa" de uma mensagem que o chat não carregou (a 1049, de dias antes
+/// das três do chat) é o "Ir para a mensagem": o contexto dela alcança as do chat e fica no banco,
+/// e ela vai ao meio da lista, destacada.
+#[test]
+fn ver_na_conversa_com_a_que_o_chat_nao_carregou_salta_ate_ela() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_chat(ui, &nucleo, DIRETA);
+    assert!(esperar(ui, |ui| NO_CHAT.iter().all(|&m| no_chat(ui, &c, m).is_some())));
+    assert_eq!(no_chat(ui, &c, 1049), None, "a 1049 não está no chat");
+    let p = abrir_o_painel(ui, &c);
+    let a = abrir_pela_linha(ui, &p, "Trabalho");
+    assert!(esperar(ui, |ui| na_pasta(ui, &a)
+        .last()
+        .is_some_and(|m| m == "Mensagem 1052")));
+    escolher_no_menu(ui, &a, 1049, 1);
+    assert!(
+        esperar(ui, |ui| aberta(ui).is_none()),
+        "o Ver na conversa fecha a pasta"
+    );
+    let destacada = |ui: &Ui| {
+        no_chat(ui, &c, 1049).is_some_and(|i| {
+            VirtualList::part(ui, c.lstMensagens.id, i, c.pnlMensagem.id)
+                .is_some_and(|linha| Panel { id: linha }.style(ui) == "mensagem_destacada")
+        })
+    };
+    assert!(esperar(ui, destacada), "a 1049 à vista no chat, destacada");
+    let pedidos: Vec<String> = servidor
+        .http
+        .recebidas_em("GET", "/api/mensagens")
+        .iter()
+        .filter_map(|r| r.parametro("mensagemreferencia"))
+        .collect();
+    assert!(pedidos.contains(&"1049".to_owned()), "o contexto dela: {pedidos:?}");
 }
 
 /// A pasta das fotos: `CONVERSA_FOTOS` ou `target/fotos` na raiz do *workspace*.

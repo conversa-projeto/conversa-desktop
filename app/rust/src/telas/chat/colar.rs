@@ -7,9 +7,10 @@
 //! 1. **os arquivos** copiados no Explorer vão para a faixa do campo, na ordem, pelo mesmo caminho
 //!    dos escolhidos no "Anexar" e dos soltos (o campo é o simplificado, FC-416);
 //! 2. **o texto**: com cara de código, cercado com a linguagem provável numa linha própria
-//!    ([`colagem_de_texto`]); senão, como veio, sem formatação. O `@[Nome](id)` fica como está no
-//!    campo simplificado e sai como menção (o chip da menção é da 7.11). O texto com mais de 10
-//!    linhas entra como veio: é o "Cancelar" da janela "Inserir código", que é da Etapa 7 (7.29);
+//!    ([`colagem_de_texto`]); senão, como veio, sem formatação. O `@[Nome](id)` entra no campo
+//!    como `@Nome`, já escolhido (a menção da 7.11), e sai como menção no envio. O texto com mais
+//!    de 10 linhas entra como veio: é o "Cancelar" da janela "Inserir código", que é da Etapa 7
+//!    (7.29);
 //! 3. **a imagem** (a captura de tela, a imagem copiada de um programa) vira
 //!    `print-<ms>.png` no cache (o nome do web) e vai para a faixa.
 //!
@@ -30,7 +31,7 @@ use aylis::prelude::*;
 use conversa_modelo::parece_codigo::{Colagem, colagem_de_texto};
 use conversa_sistema::area_de_transferencia::{AreaDeTransferencia, Colado};
 
-use super::ligacao;
+use super::{ligacao, mencoes};
 use crate::componentes::faixa;
 use crate::generated::FrmChat;
 use crate::telas;
@@ -132,11 +133,19 @@ fn inserir_o_texto(ui: &mut Ui, form: ComponentId, texto: &str) {
     }
     let vazio = ui.get::<Memo>(campo).is_none_or(|m| m.text.is_empty());
     let colagem = colagem_de_texto(texto, vazio);
-    if let Colagem::Codigo { linguagem, .. } = &colagem {
-        tracing::debug!(linguagem, "o texto colado parece código");
-    }
     let root = ui.root_of(campo);
-    ui.text_input(root, colagem.texto());
+    match &colagem {
+        Colagem::Codigo { linguagem, .. } => {
+            tracing::debug!(linguagem, "o texto colado parece código");
+            ui.text_input(root, colagem.texto());
+        }
+        // O `@[Nome](id)` entra como `@Nome`, já escolhido (7.11).
+        Colagem::Texto(texto) => {
+            let (limpo, escolhidas) = mencoes::texto_colado(texto);
+            ui.text_input(root, &limpo);
+            mencoes::colou(ui, form, escolhidas);
+        }
+    }
 }
 
 /// Um atalho do campo pelo caminho da tecla (o "Recortar", o "Copiar" e o "Selecionar tudo" do

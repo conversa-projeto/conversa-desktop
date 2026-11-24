@@ -250,7 +250,7 @@ fn o_link_de_outra_instancia_traz_a_janela_e_abre_a_conversa() {
     assert_eq!(
         aberta(ui),
         Some(DIRETA),
-        "a direta abriu (o salto à mensagem é da Etapa 7)"
+        "a direta abriu (e o salto vai à mensagem: 7.8, `ir_para_a_mensagem.rs`)"
     );
 
     // Outro link troca a conversa; a arquivada também abre (é da conta).
