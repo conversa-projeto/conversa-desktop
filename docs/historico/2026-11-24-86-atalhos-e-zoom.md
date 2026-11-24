@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 8.10 e 8.21; FC-819, FC-820; DSK-12, DSK-27, DSK-33; IR-116 e IR-117 (novas)
 - **Branch:** `rajada/2026-11-24-1-w16` (rajada 1, agente w16)
-- **Commits:** (a preencher)
+- **Commits:** `059f827` (8.10); 8.21: (a preencher)
 
 ## Contexto
 O web não tem atalhos globais (doc 03 §7.1): os do DSK-12 são melhoria do desktop. A lista é a do `TODO.md`: Ctrl+F (na conversa), Ctrl+Shift+F (em todos), Ctrl+K/Ctrl+N (nova conversa), Ctrl+Shift+N (novo grupo), Alt+↑/↓ ou Ctrl+Tab (trocar de conversa), Ctrl+, (configurações, já da 8.2), Esc (fechar) e Ctrl+Shift+M (mudo na chamada), com a tabela no "Sobre". A referência do Kotlin no `TODO.md` (`core/model` `Atalhos.kt`) é dos atalhos de **emoji** (7.11): não serve aqui.
