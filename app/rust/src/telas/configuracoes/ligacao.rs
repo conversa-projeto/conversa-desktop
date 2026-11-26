@@ -223,6 +223,9 @@ impl FrmConfiguracoes {
             // não volta à escolha).
             if aba == Aba::Tema {
                 self.data.tema = Some(super::tema::ligacao::pintar_a_aba(ui, c));
+                // O quadro das cores (8.22), embaixo do seletor: entra na primeira vez e é pintado
+                // a cada vez.
+                super::cores::ligacao::mostrar_em(ui, c.pnlCoresEmbutido.id);
             }
         }
         // A Privacidade (8.16) lê o servidor quando a aba aparece e cai quando ela sai.

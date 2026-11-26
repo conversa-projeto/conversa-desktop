@@ -1326,6 +1326,15 @@
                         ]
                       }
                     ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlCoresEmbutido",
+                    "align": "client",
+                    "margins": [0, 12, 0, 0],
+                    "fill": "transparent",
+                    "stroke_width": 0,
+                    "radius": 0
                   }
                 ]
               }

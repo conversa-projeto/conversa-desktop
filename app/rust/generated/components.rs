@@ -454,6 +454,23 @@ impl aylis::prelude::PropEnum for CheckBoxStyle {
 
 /// Os valores de um enum do acesso tipado.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum ColorEditStyle {
+    #[default]
+    Default,
+}
+
+impl aylis::prelude::PropEnum for ColorEditStyle {
+    const NAMES: &'static [&'static str] = &[""];
+    fn from_index(index: usize) -> Option<Self> {
+        [Self::Default].get(index).copied()
+    }
+    fn index(self) -> usize {
+        self as usize
+    }
+}
+
+/// Os valores de um enum do acesso tipado.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum DateEditStyle {
     #[default]
     Default,
@@ -639,6 +656,7 @@ pub enum FormName {
     FrmPerfilUsuario,
     FrmSistema,
     FrmAcessos,
+    FrmCores,
     FrmEncaminhar,
     FrmAgendar,
     FrmAgendadas,
@@ -685,6 +703,7 @@ impl aylis::prelude::PropEnum for FormName {
         "frmPerfilUsuario",
         "frmSistema",
         "frmAcessos",
+        "frmCores",
         "frmEncaminhar",
         "frmAgendar",
         "frmAgendadas",
@@ -730,6 +749,7 @@ impl aylis::prelude::PropEnum for FormName {
             Self::FrmPerfilUsuario,
             Self::FrmSistema,
             Self::FrmAcessos,
+            Self::FrmCores,
             Self::FrmEncaminhar,
             Self::FrmAgendar,
             Self::FrmAgendadas,
@@ -1875,6 +1895,7 @@ include!("components/classes/Banner.rs");
 include!("components/classes/Button.rs");
 include!("components/classes/CameraView.rs");
 include!("components/classes/CheckBox.rs");
+include!("components/classes/ColorEdit.rs");
 include!("components/classes/DateEdit.rs");
 include!("components/classes/DocViewer.rs");
 include!("components/classes/Edit.rs");
@@ -1951,6 +1972,7 @@ include!("components/forms/configuracoes_perfil.rs");
 include!("components/forms/perfil_usuario_perfil_usuario.rs");
 include!("components/forms/configuracoes_sistema.rs");
 include!("components/forms/configuracoes_acessos.rs");
+include!("components/forms/configuracoes_cores.rs");
 include!("components/forms/chat_encaminhar.rs");
 include!("components/forms/chat_agendar.rs");
 include!("components/forms/chat_agendadas.rs");

@@ -135,6 +135,7 @@ pub struct FrmConfiguracoes {
     pub lblTextoTema: Label,
     pub lytSeletorTema: Layout,
     pub segTema: SegmentedControl,
+    pub pnlCoresEmbutido: Panel,
     pub data: super::configuracoes_configuracoes::Data,
 }
 
@@ -274,6 +275,7 @@ pub struct FrmConfiguracoesComponents {
     pub lblTextoTema: Label,
     pub lytSeletorTema: Layout,
     pub segTema: SegmentedControl,
+    pub pnlCoresEmbutido: Panel,
 }
 
 impl std::ops::Deref for FrmConfiguracoes {
@@ -422,6 +424,7 @@ impl FrmConfiguracoes {
             lblTextoTema: Label { id: handles::resolve(ui, root, "lblTextoTema", "Label", &mut problems) },
             lytSeletorTema: Layout { id: handles::resolve(ui, root, "lytSeletorTema", "Layout", &mut problems) },
             segTema: SegmentedControl { id: handles::resolve(ui, root, "segTema", "SegmentedControl", &mut problems) },
+            pnlCoresEmbutido: Panel { id: handles::resolve(ui, root, "pnlCoresEmbutido", "Panel", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -560,6 +563,7 @@ impl FrmConfiguracoes {
             lblTextoTema: instance.lblTextoTema,
             lytSeletorTema: instance.lytSeletorTema,
             segTema: instance.segTema,
+            pnlCoresEmbutido: instance.pnlCoresEmbutido,
         }));
         Ok(Box::new(instance))
     }
@@ -789,6 +793,7 @@ impl FrmConfiguracoes {
             "pnlSistemaEmbutido" => Some(self.pnlSistemaEmbutido),
             "pnlAcessosEmbutido" => Some(self.pnlAcessosEmbutido),
             "pnlTemaAparencia" => Some(self.pnlTemaAparencia),
+            "pnlCoresEmbutido" => Some(self.pnlCoresEmbutido),
             _ => None,
         }
     }

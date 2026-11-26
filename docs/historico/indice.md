@@ -63,6 +63,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-26 · [A junção da w15 da rajada: o perfil de outra pessoa](2026-11-26-22-juncao-w15-perfil-de-outro.md) — 8.8; o cursor do avatar e o fim da sessão juntados, o `ColorRef`/`CursorShape` da 0.12; 2 provocações pegas
 - 2026-11-26 · [A junção da w16 da rajada: atalhos de teclado e zoom](2026-11-26-23-juncao-w16-atalhos-e-zoom.md) — 8.10 e 8.21; o `tmrNaoPerturbe` que a 0.12 tirou não voltou; o Ctrl+Shift+F, que esperava a 8.5, ligado à pesquisa em todos os chats e na tabela do Sobre; 3 provocações pegas
 - 2026-11-26 · [A junção da w17 da rajada: Sistema, Acessos e IA nas Configurações](2026-11-26-24-juncao-w17-sistema-e-acessos.md) — 8.11, 8.12 e 8.17; o `ColorRef`/`Align`/`sizes` da 0.12 e o teste das Configurações que ainda esperava o "Em desenvolvimento"; 3 provocações pegas
+- 2026-11-26 · [A junção da w19 da rajada: temas prontos e cores personalizadas](2026-11-26-25-juncao-w19-temas-e-cores.md) — 8.22 e 9.12; os nomes dos temas no catálogo, o `from_hex` do app trocado e a regra das cores soltas sem olhar o módulo `#[cfg(test)]`; a w18 fica para decidir; 2 provocações pegas
 
 ## Fundação (etapa 1)
 - 2026-10-10 · [Branch `nova-base` e o app atual em `legado/`](2026-10-10-01-nova-base-legado.md) — 261 arquivos com `git mv`; restos locais movidos (nada apagado); `.gitignore` com `**/bin/...` para continuar ignorando os dados do app atual

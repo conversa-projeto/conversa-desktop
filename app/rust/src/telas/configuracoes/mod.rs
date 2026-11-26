@@ -9,7 +9,8 @@
 //! menus sem nenhuma aba à mostra somem, e o "Administração" junto quando não sobra nenhum.
 //!
 //! O Perfil (8.7, com o espaço usado da 8.25) é o [`perfil`], embutido na aba; o Tema (8.13) é o
-//! [`tema`], com o seletor no form; a Privacidade (8.16) é o [`privacidade`], com as chaves no
+//! [`tema`], com o seletor no form, e as cores dele (8.22 e 9.12) o [`cores`], embutido embaixo; a
+//! Privacidade (8.16) é o [`privacidade`], com as chaves no
 //! quadro "Status" da 2.22. O Sobre (8.10) tem a tabela dos atalhos de teclado no form.
 //! O Sistema (8.11) e o Sistema › Inteligência artificial (8.17) são o [`sistema`], cada aba com
 //! a parte dela, e Pessoas › Usuários (8.11 e 8.12) é o [`acessos`], cada um
@@ -18,6 +19,7 @@
 //! Ramal SIP 9.x) ficam com o lugar e o texto do web e o "Em desenvolvimento".
 
 pub mod acessos;
+pub mod cores;
 pub mod ligacao;
 pub mod perfil;
 pub mod privacidade;

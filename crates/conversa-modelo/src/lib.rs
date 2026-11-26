@@ -21,6 +21,7 @@ pub mod chat;
 pub mod conexao;
 pub mod confirmacao;
 pub mod conversa;
+pub mod cores_personalizadas;
 pub mod destaque_codigo;
 // O detalhe do status da minha mensagem (7.23): as etapas da direta e as seções do grupo.
 pub mod detalhe_do_status;
@@ -54,6 +55,7 @@ pub mod sessao;
 pub mod sistema;
 pub mod sugestao;
 pub mod tabela_csv;
+pub mod temas_prontos;
 pub mod texto;
 pub mod tipo_de_anexo;
 pub mod toast;

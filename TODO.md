@@ -1495,8 +1495,8 @@
 - [x] **Teste:** zoom de 150% sobrevive a reabrir; a janela não muda de tamanho ✔ 1595383 (sem build: `app/rust/tests/zoom.rs` e `crates/conversa-dados/tests/zoom.rs`) 👤 conferir na janela de verdade a roda e as teclas da plataforma (o teste sem janela não passa pelo winit)
 
 ### 8.22 Temas prontos e cores dos balões (FC-821, CFG-10)
-- [ ] Os temas prontos do web e as cores próprias dos balões, pela troca de paleta em execução do Iron, sempre a partir dos tokens de `docs/design/cores.md` (W `utils/temasPredefinidos.ts`, `components/ConfiguracaoCores.vue`; doc 04 §3.2)
-- [ ] **Teste:** trocar o tema pronto muda todas as janelas abertas
+- [x] Os temas prontos do web e as cores próprias dos balões, pela troca de paleta em execução do Iron, sempre a partir dos tokens de `docs/design/cores.md` (W `utils/temasPredefinidos.ts`, `components/ConfiguracaoCores.vue`; doc 04 §3.2) ✔ ac86343 (sem build; registro `2026-11-24-89`): "Padrão", "Teams", "WhatsApp" e "Messenger" com os valores do web (`conversa_modelo::temas_prontos`), cada cor num token que já existe (a `primaria`, o item selecionado, os balões e os fundos); a paleta do projeto com as do tema por cima pelo `Ui::set_palette`, em todas as janelas; o quadro "Temas prontos" num frame próprio (`frmCores`) embaixo do "Tema", com a amostra dos balões; guardado nas preferências; IR-122 (contorno `na_ordem_de_aplicar`)
+- [x] **Teste:** trocar o tema pronto muda todas as janelas abertas ✔ ac86343 (sem build: `app/rust/tests/temas_prontos.rs`, o WhatsApp troca a principal, o chat, as Configurações e a chamada recebida, o escuro leva as cores do mesmo tema e o "Padrão" volta; roda no agente do build)
 
 ### 8.23 Localização na conversa (FC-319, MSG-25)
 - [ ] Conteúdo tipo 9 (`{"pontos":[…],"rota"?,"distancia"?,"duracao"?}`) e as fórmulas de distância e tempo do web em `conversa-modelo` (K `core/model` `Localizacao.kt`, `ProjecaoMapa.kt`; W `utils/localizacao.ts`)
@@ -1598,8 +1598,8 @@
 - [ ] **Teste:** ⚠️ ligar para um ramal de teste ⛔ depende de um PABX de teste (a conferir)
 
 ### 9.12 Cores personalizadas (FC-904, CFG-05)
-- [ ] Editar cores por grupo e tema, gravadas localmente, sobre os tokens de `cores.md`; "Restaurar" (W `composables/useCoresPersonalizadas.ts`)
-- [ ] **Teste:** uma cor mudada vale em todas as janelas
+- [x] Editar cores por grupo e tema, gravadas localmente, sobre os tokens de `cores.md`; "Restaurar" (W `composables/useCoresPersonalizadas.ts`) ✔ 4bee606 (sem build; registro `2026-11-24-89`): o quadro "Cores" no `frmCores`, embaixo dos temas prontos, com os 17 tokens em 4 grupos, por modo (claro/escuro), "Restaurar grupo" e "Restaurar todas"; o tema pronto apaga as editadas, como no web
+- [x] **Teste:** uma cor mudada vale em todas as janelas ✔ 4bee606 (sem build): `app/rust/tests/temas_prontos.rs` (`uma_cor_editada_vale_em_todas_as_janelas_e_restaurar_volta`, sem janela) e `conversa-dados/tests/aparencia.rs`; olhar nas janelas de verdade 👤
 
 ### 9.13 IME com composição (FC-911)
 - [ ] Composição no campo e posição da janela do IME (IR-05; doc 04 R9)

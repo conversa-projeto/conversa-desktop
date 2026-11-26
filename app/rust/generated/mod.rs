@@ -115,6 +115,9 @@ pub mod configuracoes_sistema;
 #[path = "../src/forms/configuracoes/acessos.rs"]
 pub mod configuracoes_acessos;
 
+#[path = "../src/forms/configuracoes/cores.rs"]
+pub mod configuracoes_cores;
+
 #[path = "../src/forms/chat/encaminhar.rs"]
 pub mod chat_encaminhar;
 
@@ -1312,6 +1315,23 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmAcessos.lstAcessos_bind",
         aylis::prelude::instances::form_handler(FrmAcessos::lstAcessos_bind),
+    );
+    ui.register_form_class("frmCores", FrmCores::bind);
+    ui.register_handler(
+        "frmCores.segTemaPronto_change",
+        aylis::prelude::instances::form_handler(FrmCores::segTemaPronto_change),
+    );
+    ui.register_handler(
+        "frmCores.btnRestaurarCores_click",
+        aylis::prelude::instances::form_handler(FrmCores::btnRestaurarCores_click),
+    );
+    ui.register_handler(
+        "frmCores.btnRestaurarGrupo_click",
+        aylis::prelude::instances::form_handler(FrmCores::btnRestaurarGrupo_click),
+    );
+    ui.register_handler(
+        "frmCores.corPersonalizada_change",
+        aylis::prelude::instances::form_handler(FrmCores::corPersonalizada_change),
     );
     ui.register_form_class("frmEncaminhar", FrmEncaminhar::bind);
     ui.register_handler(
