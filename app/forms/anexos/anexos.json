@@ -1,0 +1,469 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmAnexos",
+    "width": 900,
+    "height": 640,
+    "fill": "superficie",
+    "children": [
+      {
+        "class": "Panel",
+        "name": "pnlCabecalhoAnexos",
+        "height": 124,
+        "align": "top",
+        "fill": "superficie",
+        "stroke_width": 0,
+        "radius": 0,
+        "padding": [16, 12, 16, 12],
+        "children": [
+          {
+            "class": "Layout",
+            "name": "lytTituloAnexos",
+            "height": 28,
+            "align": "top",
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblTituloAnexos",
+                "text": "Anexos",
+                "width": 96,
+                "align": "left",
+                "v_align": "center",
+                "font_size": 18,
+                "bold": true,
+                "text_color": "texto_titulo",
+                "trimming": "character",
+                "hit_test": false
+              },
+              {
+                "class": "Panel",
+                "name": "pnlConversaAnexos",
+                "width": 260,
+                "align": "left",
+                "margins": [12, 0, 0, 0],
+                "fill": "campo_entrada",
+                "stroke_width": 0,
+                "radius": 14,
+                "padding": [12, 0, 4, 0],
+                "visible": false,
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnLimparConversa",
+                    "text": "",
+                    "icon": "close",
+                    "icon_size": 12,
+                    "hint": "Limpar seleção",
+                    "width": 22,
+                    "align": "right",
+                    "margins": [4, 3, 0, 3],
+                    "style": "acao_do_chat",
+                    "on_click": "btnLimparConversa_click"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblConversaAnexos",
+                    "text": "",
+                    "align": "client",
+                    "v_align": "center",
+                    "font_size": 13,
+                    "text_color": "texto_primario",
+                    "trimming": "character",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytDirecaoAnexos",
+            "height": 28,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnDirecaoTodos",
+                "text": "Todos",
+                "width": 64,
+                "align": "left",
+                "font_size": 12,
+                "font_weight": "medium",
+                "style": "filtro_historico",
+                "checkable": true,
+                "checked": true,
+                "on_click": "btnDirecaoTodos_click"
+              },
+              {
+                "class": "Button",
+                "name": "btnEnviados",
+                "text": "Enviados",
+                "width": 84,
+                "align": "left",
+                "margins": [8, 0, 0, 0],
+                "font_size": 12,
+                "font_weight": "medium",
+                "style": "filtro_historico",
+                "checkable": true,
+                "on_click": "btnEnviados_click"
+              },
+              {
+                "class": "Button",
+                "name": "btnRecebidos",
+                "text": "Recebidos",
+                "width": 92,
+                "align": "left",
+                "margins": [8, 0, 0, 0],
+                "font_size": 12,
+                "font_weight": "medium",
+                "style": "filtro_historico",
+                "checkable": true,
+                "on_click": "btnRecebidos_click"
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytTiposAnexos",
+            "height": 28,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnTiposTodos",
+                "text": "Todos",
+                "width": 64,
+                "align": "left",
+                "font_size": 12,
+                "font_weight": "medium",
+                "style": "filtro_historico",
+                "checkable": true,
+                "checked": true,
+                "on_click": "btnTiposTodos_click"
+              },
+              {
+                "class": "Button",
+                "name": "btnImagens",
+                "text": "Imagens",
+                "width": 80,
+                "align": "left",
+                "margins": [8, 0, 0, 0],
+                "font_size": 12,
+                "font_weight": "medium",
+                "style": "filtro_historico",
+                "checkable": true,
+                "on_click": "btnImagens_click"
+              },
+              {
+                "class": "Button",
+                "name": "btnArquivos",
+                "text": "Arquivos",
+                "width": 80,
+                "align": "left",
+                "margins": [8, 0, 0, 0],
+                "font_size": 12,
+                "font_weight": "medium",
+                "style": "filtro_historico",
+                "checkable": true,
+                "on_click": "btnArquivos_click"
+              },
+              {
+                "class": "Button",
+                "name": "btnAudios",
+                "text": "Áudios",
+                "width": 72,
+                "align": "left",
+                "margins": [8, 0, 0, 0],
+                "font_size": 12,
+                "font_weight": "medium",
+                "style": "filtro_historico",
+                "checkable": true,
+                "on_click": "btnAudios_click"
+              },
+              {
+                "class": "Button",
+                "name": "btnGravacoes",
+                "text": "Gravações",
+                "width": 92,
+                "align": "left",
+                "margins": [8, 0, 0, 0],
+                "font_size": 12,
+                "font_weight": "medium",
+                "style": "filtro_historico",
+                "checkable": true,
+                "on_click": "btnGravacoes_click"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlDivisorAnexos",
+        "height": 1,
+        "align": "top",
+        "fill": "divisor",
+        "stroke_width": 0,
+        "radius": 0
+      },
+      {
+        "class": "Panel",
+        "name": "pnlEstadoAnexos",
+        "align": "client",
+        "fill": "transparent",
+        "stroke_width": 0,
+        "radius": 0,
+        "visible": false
+      },
+      {
+        "class": "VirtualList",
+        "name": "lstAnexos",
+        "align": "client",
+        "item_height": 72,
+        "scroll_bar": "always",
+        "on_bind": "lstAnexos_bind",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlLinhaAnexo",
+            "width": 880,
+            "height": 72,
+            "fill": "transparent",
+            "stroke_width": 0,
+            "radius": 0,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlItemAnexo",
+                "align": "client",
+                "style": "item_lista",
+                "padding": [16, 10, 12, 10],
+                "can_focus": true,
+                "tab_stop": true,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlIconeAnexo",
+                    "width": 40,
+                    "align": "left",
+                    "margins": [0, 6, 0, 6],
+                    "fill": "separador_data",
+                    "stroke_width": 0,
+                    "radius": 8,
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Image",
+                        "name": "imgIconeAnexo",
+                        "align": "contents",
+                        "fit": "cover",
+                        "radius": 8,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Icon",
+                        "name": "icnIconeAnexo",
+                        "icon": "material:draft",
+                        "width": 20,
+                        "height": 20,
+                        "align": "center",
+                        "color": "texto_secundario",
+                        "hit_test": false
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnBaixarAnexo",
+                    "text": "",
+                    "icon": "download",
+                    "icon_size": 16,
+                    "hint": "Baixar",
+                    "width": 32,
+                    "align": "right",
+                    "margins": [4, 10, 0, 10],
+                    "style": "acao_do_chat",
+                    "tab_stop": false
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnAbrirMensagemAnexo",
+                    "text": "",
+                    "icon": "chat",
+                    "icon_size": 16,
+                    "hint": "Abrir mensagem",
+                    "width": 32,
+                    "align": "right",
+                    "margins": [8, 10, 0, 10],
+                    "style": "acao_do_chat",
+                    "tab_stop": false
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTextosAnexo",
+                    "align": "client",
+                    "margins": [12, 0, 0, 0],
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblNomeAnexo",
+                        "text": "",
+                        "height": 20,
+                        "align": "top",
+                        "v_align": "center",
+                        "font_size": 14,
+                        "font_weight": "medium",
+                        "text_color": "texto_titulo",
+                        "trimming": "character",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblDetalheAnexo",
+                        "text": "",
+                        "height": 16,
+                        "align": "top",
+                        "v_align": "center",
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "trimming": "character",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblAutorAnexo",
+                        "text": "",
+                        "height": 16,
+                        "align": "top",
+                        "v_align": "center",
+                        "font_size": 12,
+                        "text_color": "texto_terciario",
+                        "trimming": "character",
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytGradeAnexo",
+                "align": "client",
+                "margins": [6, 0, 6, 0],
+                "visible": false,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlCelulaAnexo1",
+                    "width": 120,
+                    "align": "left",
+                    "margins": [2, 2, 2, 2],
+                    "fill": "separador_data",
+                    "stroke_width": 0,
+                    "radius": 4,
+                    "can_focus": true,
+                    "tab_stop": true,
+                    "visible": false,
+                    "children": [
+                      { "class": "Image", "name": "imgCelulaAnexo1", "align": "contents", "fit": "cover", "radius": 4, "hit_test": false },
+                      { "class": "Icon", "name": "icnCelulaAnexo1", "icon": "material:image", "width": 28, "height": 28, "align": "center", "color": "icone_discreto", "hit_test": false }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlCelulaAnexo2",
+                    "width": 120,
+                    "align": "left",
+                    "margins": [2, 2, 2, 2],
+                    "fill": "separador_data",
+                    "stroke_width": 0,
+                    "radius": 4,
+                    "can_focus": true,
+                    "tab_stop": true,
+                    "visible": false,
+                    "children": [
+                      { "class": "Image", "name": "imgCelulaAnexo2", "align": "contents", "fit": "cover", "radius": 4, "hit_test": false },
+                      { "class": "Icon", "name": "icnCelulaAnexo2", "icon": "material:image", "width": 28, "height": 28, "align": "center", "color": "icone_discreto", "hit_test": false }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlCelulaAnexo3",
+                    "width": 120,
+                    "align": "left",
+                    "margins": [2, 2, 2, 2],
+                    "fill": "separador_data",
+                    "stroke_width": 0,
+                    "radius": 4,
+                    "can_focus": true,
+                    "tab_stop": true,
+                    "visible": false,
+                    "children": [
+                      { "class": "Image", "name": "imgCelulaAnexo3", "align": "contents", "fit": "cover", "radius": 4, "hit_test": false },
+                      { "class": "Icon", "name": "icnCelulaAnexo3", "icon": "material:image", "width": 28, "height": 28, "align": "center", "color": "icone_discreto", "hit_test": false }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlCelulaAnexo4",
+                    "width": 120,
+                    "align": "left",
+                    "margins": [2, 2, 2, 2],
+                    "fill": "separador_data",
+                    "stroke_width": 0,
+                    "radius": 4,
+                    "can_focus": true,
+                    "tab_stop": true,
+                    "visible": false,
+                    "children": [
+                      { "class": "Image", "name": "imgCelulaAnexo4", "align": "contents", "fit": "cover", "radius": 4, "hit_test": false },
+                      { "class": "Icon", "name": "icnCelulaAnexo4", "icon": "material:image", "width": 28, "height": 28, "align": "center", "color": "icone_discreto", "hit_test": false }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlCelulaAnexo5",
+                    "width": 120,
+                    "align": "left",
+                    "margins": [2, 2, 2, 2],
+                    "fill": "separador_data",
+                    "stroke_width": 0,
+                    "radius": 4,
+                    "can_focus": true,
+                    "tab_stop": true,
+                    "visible": false,
+                    "children": [
+                      { "class": "Image", "name": "imgCelulaAnexo5", "align": "contents", "fit": "cover", "radius": 4, "hit_test": false },
+                      { "class": "Icon", "name": "icnCelulaAnexo5", "icon": "material:image", "width": 28, "height": 28, "align": "center", "color": "icone_discreto", "hit_test": false }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlCelulaAnexo6",
+                    "width": 120,
+                    "align": "left",
+                    "margins": [2, 2, 2, 2],
+                    "fill": "separador_data",
+                    "stroke_width": 0,
+                    "radius": 4,
+                    "can_focus": true,
+                    "tab_stop": true,
+                    "visible": false,
+                    "children": [
+                      { "class": "Image", "name": "imgCelulaAnexo6", "align": "contents", "fit": "cover", "radius": 4, "hit_test": false },
+                      { "class": "Icon", "name": "icnCelulaAnexo6", "icon": "material:image", "width": 28, "height": 28, "align": "center", "color": "icone_discreto", "hit_test": false }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

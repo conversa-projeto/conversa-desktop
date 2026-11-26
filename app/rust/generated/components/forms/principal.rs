@@ -38,7 +38,6 @@ pub struct FrmPrincipal {
     pub tabAtividades: TabItem,
     pub tabChamadas: TabItem,
     pub tabAnexos: TabItem,
-    pub estAnexos: EmptyState,
     pub pnlEntrada: Panel,
     pub lytAbaDoMenu: Layout,
     pub lytPeDaAba: Layout,
@@ -100,7 +99,6 @@ pub struct FrmPrincipalComponents {
     pub tabAtividades: TabItem,
     pub tabChamadas: TabItem,
     pub tabAnexos: TabItem,
-    pub estAnexos: EmptyState,
     pub pnlEntrada: Panel,
     pub lytAbaDoMenu: Layout,
     pub lytPeDaAba: Layout,
@@ -171,7 +169,6 @@ impl FrmPrincipal {
             tabAtividades: TabItem { id: handles::resolve(ui, root, "tabAtividades", "TabItem", &mut problems) },
             tabChamadas: TabItem { id: handles::resolve(ui, root, "tabChamadas", "TabItem", &mut problems) },
             tabAnexos: TabItem { id: handles::resolve(ui, root, "tabAnexos", "TabItem", &mut problems) },
-            estAnexos: EmptyState { id: handles::resolve(ui, root, "estAnexos", "EmptyState", &mut problems) },
             pnlEntrada: Panel { id: handles::resolve(ui, root, "pnlEntrada", "Panel", &mut problems) },
             lytAbaDoMenu: Layout { id: handles::resolve(ui, root, "lytAbaDoMenu", "Layout", &mut problems) },
             lytPeDaAba: Layout { id: handles::resolve(ui, root, "lytPeDaAba", "Layout", &mut problems) },
@@ -232,7 +229,6 @@ impl FrmPrincipal {
             tabAtividades: instance.tabAtividades,
             tabChamadas: instance.tabChamadas,
             tabAnexos: instance.tabAnexos,
-            estAnexos: instance.estAnexos,
             pnlEntrada: instance.pnlEntrada,
             lytAbaDoMenu: instance.lytAbaDoMenu,
             lytPeDaAba: instance.lytPeDaAba,
@@ -371,7 +367,6 @@ impl FrmPrincipal {
     pub fn find_empty_state(&self, name: &str) -> Option<EmptyState> {
         match name {
             "estConversa" => Some(self.estConversa),
-            "estAnexos" => Some(self.estAnexos),
             _ => None,
         }
     }

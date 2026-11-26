@@ -8,6 +8,7 @@
 
 pub mod acessos;
 pub mod agendamento;
+pub mod anexos_da_conversa;
 pub mod aparencia;
 pub mod atalhos;
 pub mod atalhos_de_emoji;

@@ -466,7 +466,7 @@
 - [x] A bolinha nos participantes (na 2.15, FC-213; eu também, como o web) ✔ 4038366
 - [ ] Remover outro membro ⛔ o servidor só aceita o próprio vínculo (S15): sem o botão, como o Kotlin
 - [x] "Sair do grupo" com o próprio vínculo (`DELETE /conversa/usuario?id=<vínculo>`, **não** o `usuario_id`) (S15) ✔ ef4577b
-- [ ] Anexos do grupo ⛔ são o FC-809 (Etapa 8)
+- [x] Anexos do grupo (FC-809, Etapa 8) ✔ 7d779dc (sem build; registro `2026-11-24-90`): o "Ver anexos" do painel abre a seção Anexos já no grupo
 - [x] **Teste:** teste do mapeamento `conversa_usuario_id` (2 do modelo, 5 do núcleo, 3 do ViewModel e 5 sem janela, ✔ ef4577b); `verificar.ps1` limpo (✔ 0a2a3d7) e 29 das 30 provocações pegas, com a troca de participante na mesma quantidade no teste (a do `fechar` no fim da sessão sozinho, não: o `Sumiu` também fecha o painel) ✔ 7e3877e
 - [ ] **Teste:** 👤 o nome novo e quem entrou aparecem no web, e a saída daqui tira o grupo da lista do web
 
@@ -1460,9 +1460,9 @@
 - [ ] **Teste:** teste do modelo; mudar o *bitrate* aparece no SDP (teste do `SdpOpus`, 6.5)
 
 ### 8.15 Anexos da conversa (FC-809, ANX-13)
-- [ ] `GET /anexos?conversa=&direcao=&tipos=&antes=&limite=60`; filtros, grade, paginação (K `feature/chat` `AnexosDaConversaTela.kt` + testes; W `components/AnexosPage.vue`)
-- [ ] Também no painel do grupo: voltar à 2.14 (a parte ⛔ "Anexos do grupo")
-- [ ] **Teste:** testes portados; a grade bate com a do web (capturas dos dois)
+- [x] `GET /anexos?conversa=&direcao=&tipos=&antes=&limite=60`; filtros, grade, paginação (K `feature/chat` `AnexosDaConversaTela.kt` + testes; W `components/AnexosPage.vue`) ✔ 78ab961 (sem build; registro `2026-11-24-90`): o `frmAnexos` serve à conversa e a todas; direção e tipo, imagens em grade, páginas de 60 pelo último `anexo_id`
+- [x] Também no painel do grupo: voltar à 2.14 (a parte ⛔ "Anexos do grupo") ✔ 7d779dc (sem build): o botão "Ver anexos" (a seção com o chip do grupo e o "×")
+- [ ] **Teste:** testes portados; a grade bate com a do web (capturas dos dois) — os testes portados ✔ 78ab961 (sem build: `anexos_das_conversas.rs`, `galeria.rs`, os do modelo); 👤 a comparação das capturas com o web fica para o responsável (`fotos_dos_anexos`)
 
 ### 8.16 Privacidade (FC-810, CFG-09)
 - [x] "Aparecer offline", "Mostrar o visto por último", "Mostrar quando estou na conversa" (textos do web); `GET /usuario/privacidade`, `PATCH /usuario`; com "Aparecer offline", as outras desabilitadas (K `feature/config` `PrivacidadeTela.kt` + teste; W `components/ConfiguracaoPrivacidade.vue`). A aba Conta › Privacidade já existe, com o quadro "Status" da 2.22 (8.2, ✔ b762de6): as chaves entram nela ✔ f0cde1e (registro `2026-11-22-66`): as três chaves com a descrição do web no quadro "Status"; o `PATCH /usuario` só com a chave tocada (`PerfilRepositorio::alterar_privacidade`); a chave muda na hora e volta na recusa, com o erro do servidor; lida a cada vez que a aba aparece (`telas/configuracoes/privacidade/`); sem a permissão `privacidade`, as três travam com o aviso do web
@@ -1515,8 +1515,8 @@
 - [ ] **Teste:** o número bate com o do web 👤 com o servidor de desenvolvimento, o web e uma conta de teste (fica para o responsável). O caminho está testado com os *fakes* (725b226): o `GET /usuario/espaco` da *fixture* vira "**50.0 MB** usados…" (`app/rust/tests/perfil.rs`)
 
 ### 8.26 Anexos de todas as conversas (FC-424, ANX-13)
-- [ ] `GET /anexos?conversa=0`, com o nome da conversa em cada item (o web tem a aba Anexos na barra) (W `components/AnexosPage.vue`)
-- [ ] **Teste:** a lista mostra anexos de duas conversas diferentes
+- [x] `GET /anexos?conversa=0`, com o nome da conversa em cada item (o web tem a aba Anexos na barra) (W `components/AnexosPage.vue`) ✔ 78ab961 (sem build; registro `2026-11-24-90`): o `frmAnexos` na página da seção Anexos, no lugar do "Em desenvolvimento"; cada item com a descrição do grupo ou o nome da direta na lista da conta; o `GaleriaRepositorio` e a rota, com o identificador validado (S45)
+- [x] **Teste:** a lista mostra anexos de duas conversas diferentes ✔ 78ab961 (sem build): `app/rust/tests/anexos_das_conversas.rs` (a direta e o grupo na mesma lista, cada um com o nome da sua) e `conversa-dados/tests/galeria.rs`
 
 ### 8.27 Fecho da Etapa 8
 - [ ] Nenhuma seção da barra mostra mais o "Em desenvolvimento" (GER-06 é "não replicar"; a 2.1 usa a tela até a etapa de cada seção)

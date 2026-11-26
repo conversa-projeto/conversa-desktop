@@ -97,6 +97,9 @@ pub mod chamadas_chamadas;
 #[path = "../src/forms/atividades/atividades.rs"]
 pub mod atividades_atividades;
 
+#[path = "../src/forms/anexos/anexos.rs"]
+pub mod anexos_anexos;
+
 #[path = "../src/forms/configuracoes/configuracoes.rs"]
 pub mod configuracoes_configuracoes;
 
@@ -531,6 +534,10 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmDadosDoGrupo.btnSairDoGrupo_click",
         aylis::prelude::instances::form_handler(FrmDadosDoGrupo::btnSairDoGrupo_click),
+    );
+    ui.register_handler(
+        "frmDadosDoGrupo.btnVerAnexos_click",
+        aylis::prelude::instances::form_handler(FrmDadosDoGrupo::btnVerAnexos_click),
     );
     ui.register_handler(
         "frmDadosDoGrupo.lstMembros_bind",
@@ -1189,6 +1196,47 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmAtividades.lstAtividades_bind",
         aylis::prelude::instances::form_handler(FrmAtividades::lstAtividades_bind),
+    );
+    ui.register_form_class("frmAnexos", FrmAnexos::bind);
+    ui.register_handler(
+        "frmAnexos.btnLimparConversa_click",
+        aylis::prelude::instances::form_handler(FrmAnexos::btnLimparConversa_click),
+    );
+    ui.register_handler(
+        "frmAnexos.btnDirecaoTodos_click",
+        aylis::prelude::instances::form_handler(FrmAnexos::btnDirecaoTodos_click),
+    );
+    ui.register_handler(
+        "frmAnexos.btnEnviados_click",
+        aylis::prelude::instances::form_handler(FrmAnexos::btnEnviados_click),
+    );
+    ui.register_handler(
+        "frmAnexos.btnRecebidos_click",
+        aylis::prelude::instances::form_handler(FrmAnexos::btnRecebidos_click),
+    );
+    ui.register_handler(
+        "frmAnexos.btnTiposTodos_click",
+        aylis::prelude::instances::form_handler(FrmAnexos::btnTiposTodos_click),
+    );
+    ui.register_handler(
+        "frmAnexos.btnImagens_click",
+        aylis::prelude::instances::form_handler(FrmAnexos::btnImagens_click),
+    );
+    ui.register_handler(
+        "frmAnexos.btnArquivos_click",
+        aylis::prelude::instances::form_handler(FrmAnexos::btnArquivos_click),
+    );
+    ui.register_handler(
+        "frmAnexos.btnAudios_click",
+        aylis::prelude::instances::form_handler(FrmAnexos::btnAudios_click),
+    );
+    ui.register_handler(
+        "frmAnexos.btnGravacoes_click",
+        aylis::prelude::instances::form_handler(FrmAnexos::btnGravacoes_click),
+    );
+    ui.register_handler(
+        "frmAnexos.lstAnexos_bind",
+        aylis::prelude::instances::form_handler(FrmAnexos::lstAnexos_bind),
     );
     ui.register_form_class("frmConfiguracoes", FrmConfiguracoes::bind);
     ui.register_handler(

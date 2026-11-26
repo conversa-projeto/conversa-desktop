@@ -26,6 +26,7 @@ mod emojis_recentes;
 mod enquetes;
 mod envio;
 mod fim;
+mod galeria;
 mod historico_chamadas;
 mod imagens;
 mod mapeadores;
@@ -78,6 +79,7 @@ pub use envio::{
     ProgressoDosEnvios, RecusaEnvio,
 };
 pub use fim::{ChamadaDaSessao, ConfigDoVencimento};
+pub use galeria::{GaleriaRepositorio, PaginaDaGaleria};
 pub use historico_chamadas::HistoricoChamadasRepositorio;
 pub use imagens::{
     AREA_MAXIMA, ImagemPronta, LADO_DA_MINIATURA_DA_BOLHA, LADO_MAXIMO, LADO_NO_VISUALIZADOR, LIMITE_DO_WEBP,

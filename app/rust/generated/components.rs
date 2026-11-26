@@ -650,6 +650,7 @@ pub enum FormName {
     FrmChamando,
     FrmChamadas,
     FrmAtividades,
+    FrmAnexos,
     FrmConfiguracoes,
     FrmRegistroDoApp,
     FrmPerfil,
@@ -697,6 +698,7 @@ impl aylis::prelude::PropEnum for FormName {
         "frmChamando",
         "frmChamadas",
         "frmAtividades",
+        "frmAnexos",
         "frmConfiguracoes",
         "frmRegistroDoApp",
         "frmPerfil",
@@ -743,6 +745,7 @@ impl aylis::prelude::PropEnum for FormName {
             Self::FrmChamando,
             Self::FrmChamadas,
             Self::FrmAtividades,
+            Self::FrmAnexos,
             Self::FrmConfiguracoes,
             Self::FrmRegistroDoApp,
             Self::FrmPerfil,
@@ -1966,6 +1969,7 @@ include!("components/forms/chamada_recebida.rs");
 include!("components/forms/chamada_chamando.rs");
 include!("components/forms/chamadas_chamadas.rs");
 include!("components/forms/atividades_atividades.rs");
+include!("components/forms/anexos_anexos.rs");
 include!("components/forms/configuracoes_configuracoes.rs");
 include!("components/forms/configuracoes_registro.rs");
 include!("components/forms/configuracoes_perfil.rs");

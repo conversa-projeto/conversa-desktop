@@ -127,6 +127,19 @@ impl FrmDadosDoGrupo {
         ligacao::confirmar_a_saida(ui, self.form.id).map_err(|erro| erro.to_string())
     }
 
+    /// "Ver anexos" (8.15, a parte "Anexos do grupo" da 2.14): a seção Anexos, já escolhida neste
+    /// grupo. Depois do clique: a troca de seção mexe na janela inteira.
+    pub fn btnVerAnexos_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        let Some((c, conversa_id)) = ligacao::aberto(ui) else {
+            return;
+        };
+        if c.form.id != self.form.id {
+            return;
+        }
+        ui.poster()
+            .post(move |ui| crate::telas::anexos::ligacao::mostrar_da_conversa(ui, conversa_id));
+    }
+
     /// A lista dos participantes pôs a linha `i` à vista (ou a reaproveitou para ela).
     pub fn lstMembros_bind(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
         let EventArgs::Value(PropValue::Int(indice)) = args else {

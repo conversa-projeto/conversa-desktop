@@ -82,6 +82,45 @@ pub struct AnexoItemDto {
     pub url: Option<UrlAssinada>,
 }
 
+impl AnexoItemDto {
+    /// O item no modelo (TODO 8.15 e 8.26). `None` para o que não entra na galeria: o
+    /// identificador que não casa com `^[0-9a-f]{64}$` (S45: ele viraria caminho no cache) e o
+    /// tipo que não é anexo (o servidor só lista 2 a 5). A `url` assinada não vai ao modelo: o
+    /// download pede a dele pelo identificador (o `DownloadsRepositorio`).
+    pub fn para_modelo(self) -> Option<conversa_modelo::anexos_da_conversa::AnexoDaConversa> {
+        use conversa_modelo::caminho_de_anexo::IdentificadorDeAnexo;
+        use conversa_modelo::mensagem::TipoConteudo;
+
+        let Ok(identificador) = IdentificadorDeAnexo::validar(&self.identificador) else {
+            tracing::warn!(anexo_id = self.anexo_id, "item da galeria com o identificador inválido");
+            return None;
+        };
+        let tipo = TipoConteudo::de(self.tipo);
+        if !tipo.eh_anexo() {
+            tracing::warn!(
+                anexo_id = self.anexo_id,
+                tipo = self.tipo,
+                "item da galeria que não é anexo"
+            );
+            return None;
+        }
+        Some(conversa_modelo::anexos_da_conversa::AnexoDaConversa {
+            anexo_id: self.anexo_id,
+            identificador,
+            nome: self.nome.unwrap_or_default(),
+            extensao: self.extensao.unwrap_or_default(),
+            tamanho: u64::try_from(self.tamanho).unwrap_or(0),
+            criado_em: self.criado_em,
+            tipo,
+            mensagem_id: self.mensagem_id.unwrap_or(0),
+            conversa_id: self.conversa_id.unwrap_or(0),
+            conversa_descricao: self.conversa_descricao.filter(|d| !d.trim().is_empty()),
+            autor_id: self.autor_id.unwrap_or(0),
+            autor_nome: self.autor_nome.unwrap_or_default(),
+        })
+    }
+}
+
 /// `GET /anexo/transcricao`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct TranscricaoDto {

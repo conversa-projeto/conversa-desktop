@@ -21,6 +21,7 @@
 //!
 //! O exemplo completo é o `frmExemplo`: [`exemplo`], o `ligacao` dele e `src/forms/exemplo.rs`.
 
+pub mod anexos;
 pub mod arquivos;
 pub mod atividades;
 pub mod cadastro;

@@ -73,6 +73,10 @@ pub fn mostrar_secao(ui: &mut Ui, secao: Secao) {
         // Fora da seção, o WS 61 relê só o contador (e a lista já lida), como o web.
         crate::telas::atividades::ligacao::sair_da_secao(ui);
     }
+    if secao == Secao::Anexos {
+        // A galeria entra na página na primeira vez e lê de novo a cada volta (8.26).
+        crate::telas::anexos::ligacao::mostrar(ui);
+    }
     if secao == Secao::Configuracoes {
         // As Configurações entram na página na primeira vez, na aba de antes (8.2).
         crate::telas::configuracoes::ligacao::mostrar(ui);
@@ -236,6 +240,7 @@ fn fechar_a_lista(ui: &mut Ui, c: &FrmPrincipalComponents) {
     crate::telas::chat::ligacao::fechar(ui);
     crate::telas::chamadas::ligacao::fechar(ui);
     crate::telas::atividades::ligacao::fechar(ui);
+    crate::telas::anexos::ligacao::fechar(ui);
     crate::telas::configuracoes::ligacao::fechar(ui);
     // A pesquisa em todos os chats (8.5) sai antes da lista que ela esconde.
     crate::telas::pesquisa::ligacao::fechar(ui);
