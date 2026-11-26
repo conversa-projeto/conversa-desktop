@@ -78,6 +78,13 @@ pub trait MidiaChamada: Send + Sync {
 
     /// Solta as trilhas e as conexões (o `dispose`) e fecha o microfone e a câmera.
     fn encerrar(&self);
+
+    /// Não há mídia neste app (a [`MidiaAusente`](crate::MidiaAusente), até a 6.4): o "Ligar" sai
+    /// mesmo sem o microfone, só com a sinalização (TODO 6.6), em vez de avisar que o microfone
+    /// não abriu. A mídia de verdade e os falsos de sempre dizem `false`.
+    fn ausente(&self) -> bool {
+        false
+    }
 }
 
 /// Os dois toques da chamada (os `.mp3` da 5.2).

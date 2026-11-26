@@ -558,15 +558,15 @@ fn o_clique_abre_o_grupo_ao_lado_da_lista_e_o_avatar_abre_o_painel() {
     // O título e os participantes no meio do cabeçalho, na altura do avatar.
     conferir_os_textos_no_meio(ui, &c);
 
-    // Os botões: as chamadas (posso tudo) e o "Pesquisar" à mostra, travados até as Etapas 6 e 7;
-    // o "Participantes e anexos", só no grupo.
-    for (botao, dica) in [
-        (c.btnChamadaVoz, "Chamada de voz"),
-        (c.btnChamadaVideo, "Chamada de vídeo"),
-        (c.btnPesquisar, "Pesquisar na conversa"),
+    // Os botões: as chamadas (posso tudo), que ligam (6.6), e o "Pesquisar" à mostra, travado até
+    // a Etapa 7; o "Participantes e anexos", só no grupo.
+    for (botao, dica, ligado) in [
+        (c.btnChamadaVoz, "Chamada de voz", true),
+        (c.btnChamadaVideo, "Chamada de vídeo", true),
+        (c.btnPesquisar, "Pesquisar na conversa", false),
     ] {
         assert!(botao.visible(ui), "{dica} à mostra");
-        assert!(!botao.enabled(ui), "{dica} travado");
+        assert_eq!(botao.enabled(ui), ligado, "{dica}");
         assert_eq!(botao.hint(ui), dica);
     }
     assert!(c.btnParticipantes.visible(ui) && c.btnParticipantes.enabled(ui));

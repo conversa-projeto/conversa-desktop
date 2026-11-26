@@ -32,6 +32,10 @@ mod toque;
 pub use ausente::MidiaAusente;
 pub use toque::ToqueDoComputador;
 
+// Ligar a partir das conversas, do histórico e do perfil (TODO 6.6).
+mod ligar;
+pub use ligar::{Ligar, MembrosDaConversa};
+
 #[cfg(test)]
 mod regras {
     include!("../../regras-de-dependencia.rs");

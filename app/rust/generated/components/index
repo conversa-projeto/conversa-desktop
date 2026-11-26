@@ -22,8 +22,9 @@ frmCamera
 frmVisualizadorVideo
 frmToast
 frmChamadaRecebida
+frmChamando
 frmChamadas
 frmConfiguracoes
 frmRegistroDoApp
 frmEncaminhar
-theme themes/conversa-claro.json 1795653041522789600 22219
+theme themes/conversa-claro.json 1795688475684521800 22219

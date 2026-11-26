@@ -126,6 +126,11 @@
       "auto_create": false
     },
     {
+      "name": "frmChamando",
+      "file": "forms/chamada/chamando.json",
+      "auto_create": false
+    },
+    {
       "name": "frmChamadas",
       "file": "forms/chamadas/chamadas.json",
       "auto_create": false

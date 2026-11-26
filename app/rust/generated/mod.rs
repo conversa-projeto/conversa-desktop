@@ -79,6 +79,9 @@ pub mod toasts_toast;
 #[path = "../src/forms/chamada/recebida.rs"]
 pub mod chamada_recebida;
 
+#[path = "../src/forms/chamada/chamando.rs"]
+pub mod chamada_chamando;
+
 #[path = "../src/forms/chamadas/chamadas.rs"]
 pub mod chamadas_chamadas;
 
@@ -522,6 +525,14 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmChat.btnParticipantes_click",
         aylis::prelude::instances::form_handler(FrmChat::btnParticipantes_click),
+    );
+    ui.register_handler(
+        "frmChat.btnChamadaVideo_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnChamadaVideo_click),
+    );
+    ui.register_handler(
+        "frmChat.btnChamadaVoz_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnChamadaVoz_click),
     );
     ui.register_handler(
         "frmChat.pnlAvatar_click",
@@ -981,6 +992,19 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmChamadaRecebida.ntfChamada_action",
         aylis::prelude::instances::form_handler(FrmChamadaRecebida::ntfChamada_action),
+    );
+    ui.register_form_class("frmChamando", FrmChamando::bind);
+    ui.register_handler(
+        "frmChamando.form_close_query",
+        aylis::prelude::instances::form_handler(FrmChamando::form_close_query),
+    );
+    ui.register_handler(
+        "frmChamando.btnDesligar_click",
+        aylis::prelude::instances::form_handler(FrmChamando::btnDesligar_click),
+    );
+    ui.register_handler(
+        "frmChamando.tskChamando_button",
+        aylis::prelude::instances::form_handler(FrmChamando::tskChamando_button),
     );
     ui.register_form_class("frmChamadas", FrmChamadas::bind);
     ui.register_handler(

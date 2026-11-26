@@ -192,7 +192,6 @@
                     "align": "right",
                     "margins": [8, 4, 0, 4],
                     "style": "acao_do_chat",
-                    "enabled": false,
                     "tab_stop": false
                   },
                   {

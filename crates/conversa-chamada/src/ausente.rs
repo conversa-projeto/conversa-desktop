@@ -1,8 +1,11 @@
 //! A mídia do app até a 6.4 (TODO 6.7): sem a libwebrtc (o ADR 0004 ainda é proposta), o
 //! computador não tem microfone nem câmera para a chamada. O [`MidiaAusente`] não abre nada: o
 //! "Atender" vai até o `POST /chamada/entrar` só recebendo (a `MidiaLocal::Nenhuma`, como o web sem
-//! microfone), e o "Ligar" avisa que o microfone não abriu. Nada é publicado nem assinado; a 6.4
-//! troca esta peça pela de verdade.
+//! microfone), e o "Ligar" (6.6) vai até o `PUT /chamada/iniciar` do mesmo jeito: a escolha
+//! "vídeo" só vai no `tipo` do pedido e no estado, e a câmera nunca abre ([`ausente`]). Nada é
+//! publicado nem assinado; a 6.4 troca esta peça pela de verdade.
+//!
+//! [`ausente`]: MidiaChamada::ausente
 
 use std::collections::BTreeSet;
 
@@ -53,4 +56,8 @@ impl MidiaChamada for MidiaAusente {
     fn apagar_os_recursos(&self) {}
 
     fn encerrar(&self) {}
+
+    fn ausente(&self) -> bool {
+        true
+    }
 }
