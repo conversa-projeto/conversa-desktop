@@ -27,7 +27,14 @@ Como compilar o cliente desktop (Rust + Iron) e testá-lo de ponta a ponta contr
 
 ## 3. Contas de teste
 
-O banco de desenvolvimento (`conversa_dev`) tem as contas descartáveis criadas para os testes do Android: `teste.android.a`, `teste.android.b` e `teste.android.c` (as senhas estão em `../conversa-android-kotlin/docs/desenvolvimento/emulador.md`). Elas só existem no servidor local. Se o desktop precisar de contas próprias, criar `teste.windows.a`/`b` pelo cadastro e registrar aqui.
+O banco de desenvolvimento (`conversa_dev`) tem as contas descartáveis criadas para os testes do Android: `teste.android.a`, `teste.android.b` e `teste.android.c` (as senhas estão em `../conversa-android-kotlin/docs/desenvolvimento/emulador.md`). Elas só existem no servidor local. As contas próprias do desktop, criadas pelo cadastro (`PUT /api/usuario`) em 2026-11-26, no banco novo desta máquina (C:\Users\daniel-araujo; as `teste.android.*` não existem nele). Senhas geradas ao acaso, só para o servidor local:
+
+| Login | Nome | E-mail | Senha |
+|---|---|---|---|
+| `teste.windows.a` | Teste Windows A | `teste.windows.a@conversa.test` | `6GO6aFObd3SBzci4` |
+| `teste.windows.b` | Teste Windows B | `teste.windows.b@conversa.test` | `4CIuIiWQZcIs0ZHn` |
+
+São as duas primeiras do banco (ids 1 e 2). Banco apagado (volume `conversa-postgres`)? Criar de novo pelo cadastro e atualizar esta tabela.
 
 ## 4. O outro lado: o cliente web
 
