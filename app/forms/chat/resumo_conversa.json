@@ -1,0 +1,325 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmResumoConversa",
+    "caption": "Conversa",
+    "border_style": "single",
+    "show_in_taskbar": false,
+    "key_preview": true,
+    "width": 640,
+    "height": 640,
+    "padding": 16,
+    "fill": "superficie",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytCabecalhoResumo",
+        "height": 40,
+        "align": "top",
+        "margins": [0, 0, 0, 12],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFecharResumo",
+            "text": "",
+            "hint": "Fechar",
+            "modal_result": "cancel",
+            "width": 40,
+            "height": 40,
+            "align": "right",
+            "margins": [12, 0, 0, 0],
+            "icon": "material:close",
+            "icon_size": 20,
+            "style": "acao_do_chat"
+          },
+          {
+            "class": "Icon",
+            "name": "icnResumo",
+            "icon": "fluent:sparkle",
+            "width": 20,
+            "height": 20,
+            "align": "left",
+            "margins": [0, 10, 8, 10],
+            "color": "primaria",
+            "hit_test": false
+          },
+          {
+            "class": "Label",
+            "name": "lblTituloResumo",
+            "text": "Resumo da conversa",
+            "align": "client",
+            "v_align": "center",
+            "style": "heading",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Layout",
+        "name": "lytPeriodos",
+        "height": 32,
+        "align": "top",
+        "margins": [0, 0, 0, 12],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnResumir",
+            "text": "Resumir",
+            "width": 136,
+            "align": "right",
+            "font_size": 14,
+            "font_weight": "medium",
+            "on_click": "btnResumir_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnPeriodo24h",
+            "text": "Últimas 24 horas",
+            "width": 128,
+            "align": "left",
+            "font_size": 12,
+            "font_weight": "medium",
+            "style": "filtro_historico",
+            "checkable": true,
+            "checked": true,
+            "on_click": "btnPeriodo24h_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnPeriodo7d",
+            "text": "7 dias",
+            "width": 72,
+            "align": "left",
+            "margins": [8, 0, 0, 0],
+            "font_size": 12,
+            "font_weight": "medium",
+            "style": "filtro_historico",
+            "checkable": true,
+            "on_click": "btnPeriodo7d_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnPeriodo30d",
+            "text": "30 dias",
+            "width": 76,
+            "align": "left",
+            "margins": [8, 0, 0, 0],
+            "font_size": 12,
+            "font_weight": "medium",
+            "style": "filtro_historico",
+            "checkable": true,
+            "on_click": "btnPeriodo30d_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnPeriodoRecentes",
+            "text": "Últimas 400 mensagens",
+            "width": 168,
+            "align": "left",
+            "margins": [8, 0, 0, 0],
+            "font_size": 12,
+            "font_weight": "medium",
+            "style": "filtro_historico",
+            "checkable": true,
+            "on_click": "btnPeriodoRecentes_click"
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlDivisorResumo",
+        "height": 1,
+        "align": "top",
+        "margins": [0, 0, 0, 12],
+        "fill": "divisor",
+        "stroke_width": 0,
+        "radius": 0,
+        "hit_test": false
+      },
+      {
+        "class": "Label",
+        "name": "lblAvisoIa",
+        "text": "",
+        "height": 20,
+        "align": "bottom",
+        "margins": [0, 8, 0, 0],
+        "h_align": "center",
+        "v_align": "center",
+        "font_size": 11,
+        "text_color": "texto_secundario",
+        "visible": false,
+        "hit_test": false
+      },
+      {
+        "class": "Layout",
+        "name": "lytResumindo",
+        "height": 120,
+        "align": "top",
+        "visible": false,
+        "hit_test": false,
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblResumindo",
+            "text": "",
+            "height": 24,
+            "align": "top",
+            "margins": [0, 32, 0, 4],
+            "h_align": "center",
+            "v_align": "center",
+            "font_size": 14,
+            "text_color": "texto_secundario",
+            "hit_test": false
+          },
+          {
+            "class": "Label",
+            "name": "lblPodeLevar",
+            "text": "Pode levar alguns minutos, dependendo do servidor de IA.",
+            "height": 18,
+            "align": "top",
+            "h_align": "center",
+            "v_align": "center",
+            "font_size": 12,
+            "text_color": "texto_secundario",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Label",
+        "name": "lblErroResumo",
+        "text": "",
+        "align": "top",
+        "auto_size": true,
+        "wrap": true,
+        "font_size": 14,
+        "text_color": "erro",
+        "visible": false,
+        "hit_test": false
+      },
+      {
+        "class": "Label",
+        "name": "lblVazioResumo",
+        "text": "Escolha o período e clique em Resumir. As mensagens são separadas por assunto.",
+        "height": 96,
+        "align": "top",
+        "h_align": "center",
+        "v_align": "center",
+        "wrap": true,
+        "font_size": 14,
+        "text_color": "texto_secundario",
+        "hit_test": false
+      },
+      {
+        "class": "Label",
+        "name": "lblGeradoEm",
+        "text": "",
+        "height": 18,
+        "align": "top",
+        "margins": [0, 0, 0, 8],
+        "font_size": 12,
+        "trimming": "character",
+        "text_color": "texto_secundario",
+        "visible": false,
+        "hit_test": false
+      },
+      {
+        "class": "VirtualList",
+        "name": "lstAssuntos",
+        "align": "client",
+        "item_height": 120,
+        "measure_items": true,
+        "scroll_bar": "always",
+        "visible": false,
+        "on_bind": "lstAssuntos_bind",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlLinhaAssunto",
+            "width": 596,
+            "height": 120,
+            "auto_size": true,
+            "padding": [0, 0, 0, 12],
+            "fill": "transparent",
+            "stroke_width": 0,
+            "radius": 0,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlAssunto",
+                "height": 108,
+                "align": "top",
+                "auto_size": true,
+                "padding": [12, 12, 12, 12],
+                "fill": "transparent",
+                "stroke_width": 1,
+                "border_color": "divisor",
+                "radius": 12,
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblTituloAssunto",
+                    "text": "",
+                    "align": "top",
+                    "auto_size": true,
+                    "wrap": true,
+                    "font_size": 14,
+                    "font_weight": "semibold",
+                    "text_color": "texto_titulo",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblResumoAssunto",
+                    "text": "",
+                    "align": "top",
+                    "auto_size": true,
+                    "wrap": true,
+                    "margins": [0, 4, 0, 0],
+                    "font_size": 14,
+                    "text_color": "texto_primario",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblPendenciasAssunto",
+                    "text": "",
+                    "align": "top",
+                    "auto_size": true,
+                    "wrap": true,
+                    "margins": [0, 8, 0, 0],
+                    "font_size": 12,
+                    "text_color": "texto_primario",
+                    "visible": false,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytVerNaConversa",
+                    "height": 28,
+                    "align": "top",
+                    "margins": [0, 8, 0, 0],
+                    "children": [
+                      {
+                        "class": "Button",
+                        "name": "btnVerNaConversa",
+                        "text": "",
+                        "width": 240,
+                        "align": "left",
+                        "font_size": 12,
+                        "font_weight": "medium",
+                        "style": "pilula"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

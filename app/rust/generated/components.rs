@@ -634,6 +634,7 @@ pub enum FormName {
     FrmAgendar,
     FrmAgendadas,
     FrmFigurinhas,
+    FrmResumoConversa,
 }
 
 impl aylis::prelude::PropEnum for FormName {
@@ -673,6 +674,7 @@ impl aylis::prelude::PropEnum for FormName {
         "frmAgendar",
         "frmAgendadas",
         "frmFigurinhas",
+        "frmResumoConversa",
     ];
     fn from_index(index: usize) -> Option<Self> {
         [
@@ -711,6 +713,7 @@ impl aylis::prelude::PropEnum for FormName {
             Self::FrmAgendar,
             Self::FrmAgendadas,
             Self::FrmFigurinhas,
+            Self::FrmResumoConversa,
         ]
         .get(index)
         .copied()
@@ -1921,3 +1924,4 @@ include!("components/forms/chat_encaminhar.rs");
 include!("components/forms/chat_agendar.rs");
 include!("components/forms/chat_agendadas.rs");
 include!("components/forms/chat_figurinhas.rs");
+include!("components/forms/chat_resumo_conversa.rs");

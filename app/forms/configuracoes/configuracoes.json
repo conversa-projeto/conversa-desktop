@@ -599,6 +599,50 @@
                         "hit_test": false
                       }
                     ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlSugestoesIa",
+                    "align": "top",
+                    "auto_size": true,
+                    "margins": [0, 16, 0, 0],
+                    "style": "secao_configuracoes",
+                    "padding": [16, 16, 16, 16],
+                    "visible": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblTituloSugestoesIa",
+                        "text": "Inteligência artificial",
+                        "height": 20,
+                        "align": "top",
+                        "bold": true,
+                        "text_color": "texto_titulo",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Switch",
+                        "name": "swtSugestoesIa",
+                        "style": "chave",
+                        "text": "Sugerir a continuação ao digitar",
+                        "height": 28,
+                        "align": "top",
+                        "margins": [0, 12, 0, 0],
+                        "on_change": "swtSugestoesIa_change"
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblSugestoesIa",
+                        "text": "Depois de uma pausa, a IA sugere acima do campo como continuar a mensagem: Tab aceita. Para isso, o que você digita e as últimas mensagens da conversa vão para o servidor de IA do sistema. Vale só neste computador.",
+                        "align": "top",
+                        "margins": [0, 2, 0, 0],
+                        "auto_size": true,
+                        "wrap": true,
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      }
+                    ]
                   }
                 ]
               },

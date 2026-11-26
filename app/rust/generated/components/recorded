@@ -32,16 +32,16 @@
     "len": 1941
   },
   "rust/frmChat": {
-    "nanos": 1795698593950757700,
-    "len": 27878
+    "nanos": 1795700516475722500,
+    "len": 29242
   },
   "rust/frmComponentes": {
     "nanos": 1795688050372238000,
     "len": 8219
   },
   "rust/frmConfiguracoes": {
-    "nanos": 1795689733754270300,
-    "len": 4847
+    "nanos": 1795700502925278900,
+    "len": 5154
   },
   "rust/frmConfirmacao": {
     "nanos": 1795688050372784000,
@@ -72,8 +72,8 @@
     "len": 2165
   },
   "rust/frmFigurinhas": {
-    "nanos": 1795698593951279000,
-    "len": 2506
+    "nanos": 1795700230053983500,
+    "len": 2445
   },
   "rust/frmGravacao": {
     "nanos": 1795688050370732100,
@@ -102,6 +102,10 @@
   "rust/frmRegistroDoApp": {
     "nanos": 1795688050374790200,
     "len": 3134
+  },
+  "rust/frmResumoConversa": {
+    "nanos": 1795700502925278900,
+    "len": 3294
   },
   "rust/frmSelecaoNoChat": {
     "nanos": 1795695040169478400,

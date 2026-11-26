@@ -98,6 +98,13 @@ impl FrmConfiguracoes {
         }
     }
 
+    /// A chave "Sugerir a continuação ao digitar" da Privacidade (7.30).
+    pub fn swtSugestoesIa_change(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        if let EventArgs::Value(PropValue::Bool(ligar)) = args {
+            self.tocar_nas_sugestoes(ui, *ligar);
+        }
+    }
+
     /// "Limpar cache" (4.6).
     pub fn btnLimparCache_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let Some(c) = self.componentes(ui) {

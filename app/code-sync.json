@@ -57,6 +57,7 @@
     "frmChat.btnNovasMensagens_click": 1,
     "frmChat.btnParticipantes_click": 1,
     "frmChat.btnPastas_click": 1,
+    "frmChat.btnResumirConversa_click": 1,
     "frmChat.dlgAnexos_select": 1,
     "frmChat.edtTituloPostagem_change": 1,
     "frmChat.itcMensagens_intercept": 5,
@@ -74,8 +75,8 @@
     "frmChat.mdTexto_pointer_leave": 1,
     "frmChat.mdTexto_pointer_move": 1,
     "frmChat.mdTexto_span_click": 1,
-    "frmChat.memMensagem_change": 6,
-    "frmChat.memMensagem_key_down": 4,
+    "frmChat.memMensagem_change": 7,
+    "frmChat.memMensagem_key_down": 5,
     "frmChat.memMensagem_submit": 2,
     "frmChat.memMensagem_suggest": 1,
     "frmChat.memMensagem_suggestion_pick": 1,
@@ -90,6 +91,7 @@
     "frmChat.pmnCampo_popup": 2,
     "frmChat.pnlAvatar_click": 1,
     "frmChat.pnlCitacao_click": 1,
+    "frmChat.pnlSugestaoIa_click": 1,
     "frmComponentes.bnrAviso_close": 1,
     "frmComponentes.btnAviso_click": 1,
     "frmComponentes.btnCarregando_click": 1,
@@ -107,6 +109,7 @@
     "frmConfiguracoes.segTema_change": 1,
     "frmConfiguracoes.swtIniciarComOWindows_change": 2,
     "frmConfiguracoes.swtPrivacidade_change": 1,
+    "frmConfiguracoes.swtSugestoesIa_change": 1,
     "frmConfirmacao.form_key_down": 3,
     "frmConversas.btnNovoGrupo_click": 1,
     "frmConversas.edtBusca_change": 1,
@@ -150,7 +153,7 @@
     "frmExemplo.form_show": 1,
     "frmFigurinhas.form_key_down": 1,
     "frmFigurinhas.lblCredito_click": 1,
-    "frmFigurinhas.lstFigurinhas_bind": 1,
+    "frmFigurinhas.lstFigurinhas_bind": 2,
     "frmGravacao.btnDescartarGravacao_click": 1,
     "frmGravacao.btnEnviarGravacao_click": 1,
     "frmGravacao.btnOuvirGravacao_click": 1,
@@ -220,6 +223,13 @@
     "frmRegistroDoApp.btnCopiarDiagnostico_click": 1,
     "frmRegistroDoApp.btnSoProblemas_click": 1,
     "frmRegistroDoApp.lstRegistro_bind": 1,
+    "frmResumoConversa.btnPeriodo24h_click": 1,
+    "frmResumoConversa.btnPeriodo30d_click": 1,
+    "frmResumoConversa.btnPeriodo7d_click": 1,
+    "frmResumoConversa.btnPeriodoRecentes_click": 1,
+    "frmResumoConversa.btnResumir_click": 1,
+    "frmResumoConversa.form_key_down": 1,
+    "frmResumoConversa.lstAssuntos_bind": 1,
     "frmSelecaoNoChat.btnLimparSelecaoNoChat_click": 1,
     "frmSelecaoNoChat.btnPorNaPasta_click": 1,
     "frmSelecaoNoChat.form_key_down": 1,
@@ -337,6 +347,7 @@
         "frmChat/btnNovasMensagens.on_click": "btnNovasMensagens_click",
         "frmChat/btnParticipantes.on_click": "btnParticipantes_click",
         "frmChat/btnPastas.on_click": "btnPastas_click",
+        "frmChat/btnResumirConversa.on_click": "btnResumirConversa_click",
         "frmChat/dlgAnexos.on_select": "dlgAnexos_select",
         "frmChat/edtTituloPostagem.on_change": "edtTituloPostagem_change",
         "frmChat/itcMensagens.on_intercept": "itcMensagens_intercept",
@@ -390,6 +401,7 @@
         "frmChat/pnlCitacao5Propria.on_click": "pnlCitacao_click",
         "frmChat/pnlCitacaoOutro.on_click": "pnlCitacao_click",
         "frmChat/pnlCitacaoPropria.on_click": "pnlCitacao_click",
+        "frmChat/pnlSugestaoIa.on_click": "pnlSugestaoIa_click",
         "frmComponentes/bnrAviso.on_close": "bnrAviso_close",
         "frmComponentes/btnAviso.on_click": "btnAviso_click",
         "frmComponentes/btnCarregando.on_click": "btnCarregando_click",
@@ -430,6 +442,7 @@
         "frmConfiguracoes/swtIniciarComOWindows.on_change": "swtIniciarComOWindows_change",
         "frmConfiguracoes/swtMostrarNaConversa.on_change": "swtPrivacidade_change",
         "frmConfiguracoes/swtMostrarVisto.on_change": "swtPrivacidade_change",
+        "frmConfiguracoes/swtSugestoesIa.on_change": "swtSugestoesIa_change",
         "frmConfirmacao/frmConfirmacao.on_key_down": "form_key_down",
         "frmConversas/btnNovoGrupo.on_click": "btnNovoGrupo_click",
         "frmConversas/edtBusca.on_change": "edtBusca_change",
@@ -551,6 +564,13 @@
         "frmRegistroDoApp/btnCopiarDiagnostico.on_click": "btnCopiarDiagnostico_click",
         "frmRegistroDoApp/btnSoProblemas.on_click": "btnSoProblemas_click",
         "frmRegistroDoApp/lstRegistro.on_bind": "lstRegistro_bind",
+        "frmResumoConversa/btnPeriodo24h.on_click": "btnPeriodo24h_click",
+        "frmResumoConversa/btnPeriodo30d.on_click": "btnPeriodo30d_click",
+        "frmResumoConversa/btnPeriodo7d.on_click": "btnPeriodo7d_click",
+        "frmResumoConversa/btnPeriodoRecentes.on_click": "btnPeriodoRecentes_click",
+        "frmResumoConversa/btnResumir.on_click": "btnResumir_click",
+        "frmResumoConversa/frmResumoConversa.on_key_down": "form_key_down",
+        "frmResumoConversa/lstAssuntos.on_bind": "lstAssuntos_bind",
         "frmSelecaoNoChat/btnLimparSelecaoNoChat.on_click": "btnLimparSelecaoNoChat_click",
         "frmSelecaoNoChat/btnPorNaPasta.on_click": "btnPorNaPasta_click",
         "frmSelecaoNoChat/frmSelecaoNoChat.on_key_down": "form_key_down",
@@ -834,6 +854,10 @@
           "hash": "v2:f2c831cd2ceeee13",
           "seen": 1
         },
+        "frmChat.btnResumirConversa_click": {
+          "hash": "v2:7c67ab520a85e59a",
+          "seen": 1
+        },
         "frmChat.dlgAnexos_select": {
           "hash": "v2:69203b52b3681b45",
           "seen": 1
@@ -903,12 +927,12 @@
           "seen": 1
         },
         "frmChat.memMensagem_change": {
-          "hash": "v2:b9bc1b0e87814dae",
-          "seen": 6
+          "hash": "v2:76385705aa2afebb",
+          "seen": 7
         },
         "frmChat.memMensagem_key_down": {
-          "hash": "v2:61bfae55fc4689ba",
-          "seen": 4
+          "hash": "v2:e4ca34c90d40caa9",
+          "seen": 5
         },
         "frmChat.memMensagem_submit": {
           "hash": "v2:8b028c8135d048a8",
@@ -964,6 +988,10 @@
         },
         "frmChat.pnlCitacao_click": {
           "hash": "v2:1804420a9e10f48d",
+          "seen": 1
+        },
+        "frmChat.pnlSugestaoIa_click": {
+          "hash": "v2:0a9a614cba332996",
           "seen": 1
         },
         "frmComponentes.bnrAviso_close": {
@@ -1032,6 +1060,10 @@
         },
         "frmConfiguracoes.swtPrivacidade_change": {
           "hash": "v2:c7f4bd6f0a410e80",
+          "seen": 1
+        },
+        "frmConfiguracoes.swtSugestoesIa_change": {
+          "hash": "v2:108ead44ebcf8988",
           "seen": 1
         },
         "frmConfirmacao.form_key_down": {
@@ -1207,8 +1239,8 @@
           "seen": 1
         },
         "frmFigurinhas.lstFigurinhas_bind": {
-          "hash": "v2:a3ea853c803e12f6",
-          "seen": 1
+          "hash": "v2:c4aa6254de5dbeb0",
+          "seen": 2
         },
         "frmGravacao.btnDescartarGravacao_click": {
           "hash": "v2:d2a1cf24335b7243",
@@ -1484,6 +1516,34 @@
         },
         "frmRegistroDoApp.lstRegistro_bind": {
           "hash": "v2:4ea7117e3a211714",
+          "seen": 1
+        },
+        "frmResumoConversa.btnPeriodo24h_click": {
+          "hash": "v2:4c412ed9efef3483",
+          "seen": 1
+        },
+        "frmResumoConversa.btnPeriodo30d_click": {
+          "hash": "v2:84985c6b5a298054",
+          "seen": 1
+        },
+        "frmResumoConversa.btnPeriodo7d_click": {
+          "hash": "v2:d779083522a554d0",
+          "seen": 1
+        },
+        "frmResumoConversa.btnPeriodoRecentes_click": {
+          "hash": "v2:80d18591e65ee133",
+          "seen": 1
+        },
+        "frmResumoConversa.btnResumir_click": {
+          "hash": "v2:148ada7f18df9781",
+          "seen": 1
+        },
+        "frmResumoConversa.form_key_down": {
+          "hash": "v2:d130f5ad3c42d813",
+          "seen": 1
+        },
+        "frmResumoConversa.lstAssuntos_bind": {
+          "hash": "v2:1ab4114a939666a4",
           "seen": 1
         },
         "frmSelecaoNoChat.btnLimparSelecaoNoChat_click": {
@@ -1816,6 +1876,7 @@
     "btnFecharCamera",
     "btnFecharOffice",
     "btnFecharPdf",
+    "btnFecharResumo",
     "btnFecharVideo",
     "btnGravar",
     "btnGrupoAparencia",
@@ -1858,6 +1919,10 @@
     "btnPedirConfirmacao",
     "btnPerdidas",
     "btnPerigo",
+    "btnPeriodo24h",
+    "btnPeriodo30d",
+    "btnPeriodo7d",
+    "btnPeriodoRecentes",
     "btnPesquisar",
     "btnPorNaPasta",
     "btnReacaoOutro0",
@@ -1890,6 +1955,8 @@
     "btnResponderMensagem",
     "btnResponderNoPrivado",
     "btnResponderPostagem",
+    "btnResumir",
+    "btnResumirConversa",
     "btnSairDaConta",
     "btnSairDoGrupo",
     "btnSalvar",
@@ -1917,6 +1984,7 @@
     "btnVazio",
     "btnVelocidadeOutro",
     "btnVelocidadePropria",
+    "btnVerNaConversa",
     "btnVerTodasPostagem",
     "btnVoltarAoChat",
     "btnZoomPdf",
@@ -1985,6 +2053,7 @@
     "frmPerfil",
     "frmPrincipal",
     "frmRegistroDoApp",
+    "frmResumoConversa",
     "frmSelecaoNoChat",
     "frmServidor",
     "frmSoltarArquivos",
@@ -1998,7 +2067,9 @@
     "icnPastaAberta",
     "icnPastaDaSelecao",
     "icnPastaSugestao",
+    "icnResumo",
     "icnSetaHistorico",
+    "icnSugestaoIa",
     "icoAgendada",
     "icoAnexoDoCampo",
     "icoArquivoOutro",
@@ -2058,6 +2129,7 @@
     "lblAvisoDoCache",
     "lblAvisoDoIniciar",
     "lblAvisoFoto",
+    "lblAvisoIa",
     "lblAvisoRegistro",
     "lblAvisoSenha",
     "lblBuscarDestino",
@@ -2100,6 +2172,7 @@
     "lblErroAgendar",
     "lblErroCamera",
     "lblErroPrivacidade",
+    "lblErroResumo",
     "lblErroTranscricaoOutro",
     "lblErroTranscricaoPropria",
     "lblEspacoUsado",
@@ -2114,6 +2187,7 @@
     "lblExplicacaoRegistro",
     "lblFalhaFigurinhaOutro",
     "lblFalhaFigurinhaPropria",
+    "lblGeradoEm",
     "lblGravando",
     "lblHora",
     "lblHoraAudioOutro",
@@ -2177,6 +2251,8 @@
     "lblParticipantesChamadaPropria",
     "lblPastaDaSelecao",
     "lblPastaSugestao",
+    "lblPendenciasAssunto",
+    "lblPodeLevar",
     "lblPostagem",
     "lblPostando",
     "lblPrazoAgendada",
@@ -2189,7 +2265,9 @@
     "lblRespondendoMensagem",
     "lblRespondendoPostagem",
     "lblResposta",
+    "lblResumindo",
     "lblResumoAgendada",
+    "lblResumoAssunto",
     "lblResumoRespondendo",
     "lblResumoRespondendoMensagem",
     "lblResumoSelecionada",
@@ -2216,7 +2294,10 @@
     "lblStatusSugestoes",
     "lblSubtitulo",
     "lblSucesso",
+    "lblSugestaoIa",
+    "lblSugestoesIa",
     "lblTamanhoAnexo",
+    "lblTeclaSugestaoIa",
     "lblTempoAudioOutro",
     "lblTempoAudioPropria",
     "lblTempoGravacao",
@@ -2246,6 +2327,7 @@
     "lblTituloAgendadas",
     "lblTituloAgendar",
     "lblTituloArmazenamento",
+    "lblTituloAssunto",
     "lblTituloAvisoCelular",
     "lblTituloCamera",
     "lblTituloChamadaOutro",
@@ -2269,8 +2351,10 @@
     "lblTituloHistorico",
     "lblTituloPostagem",
     "lblTituloRecebida",
+    "lblTituloResumo",
     "lblTituloSenhaPerfil",
     "lblTituloSugestoes",
+    "lblTituloSugestoesIa",
     "lblTituloTema",
     "lblTranscrevendoOutro",
     "lblTranscrevendoPropria",
@@ -2280,12 +2364,14 @@
     "lblUltimasRegistro",
     "lblUsuario",
     "lblVazio",
+    "lblVazioResumo",
     "lblZoom",
     "lotFigurinha",
     "lotFigurinhaOutro",
     "lotFigurinhaPropria",
     "lstAgendadas",
     "lstAnexosDoCampo",
+    "lstAssuntos",
     "lstCandidatos",
     "lstConversas",
     "lstDestinos",
@@ -2369,6 +2455,7 @@
     "lytCabecalhoChamadaPropria",
     "lytCabecalhoConfiguracoes",
     "lytCabecalhoPostagem",
+    "lytCabecalhoResumo",
     "lytCampoSenhaAtual",
     "lytCamposDadosPerfil",
     "lytCarregando",
@@ -2446,6 +2533,7 @@
     "lytPecaOutro",
     "lytPecaPropria",
     "lytPerfil",
+    "lytPeriodos",
     "lytPrevia",
     "lytQuemReagiu",
     "lytReacoesOutro",
@@ -2455,6 +2543,7 @@
     "lytRemoverESalvando",
     "lytRespostaPostagem",
     "lytRespostasPostagem",
+    "lytResumindo",
     "lytSair",
     "lytSalvarDados",
     "lytSalvarSenha",
@@ -2498,6 +2587,7 @@
     "lytUltimas",
     "lytVaoPasta",
     "lytVaoRemetente",
+    "lytVerNaConversa",
     "mdReveladaOutro",
     "mdReveladaPropria",
     "mdTextoAntesOutro",
@@ -2562,6 +2652,7 @@
     "pnlArquivada",
     "pnlArquivoOutro",
     "pnlArquivoPropria",
+    "pnlAssunto",
     "pnlAvatar",
     "pnlAvisoCelular",
     "pnlAvisoDados",
@@ -2631,6 +2722,7 @@
     "pnlDivisorPostagem",
     "pnlDivisorRegistro",
     "pnlDivisorRespostas",
+    "pnlDivisorResumo",
     "pnlDivisorSugestoes",
     "pnlDivisorTopoConfiguracoes",
     "pnlDivisorTopoPasta",
@@ -2679,6 +2771,7 @@
     "pnlLinha",
     "pnlLinhaAgendada",
     "pnlLinhaAntes",
+    "pnlLinhaAssunto",
     "pnlLinhaCandidato",
     "pnlLinhaDepois",
     "pnlLinhaDestino",
@@ -2733,7 +2826,9 @@
     "pnlStatusPrivacidade",
     "pnlSucesso",
     "pnlSugestao",
+    "pnlSugestaoIa",
     "pnlSugestoes",
+    "pnlSugestoesIa",
     "pnlTemaAparencia",
     "pnlTopo",
     "pnlTopoOffice",
@@ -2767,6 +2862,7 @@
     "swtIniciarComOWindows",
     "swtMostrarNaConversa",
     "swtMostrarVisto",
+    "swtSugestoesIa",
     "tabAnexos",
     "tabAtividades",
     "tabChamadas",

@@ -67,8 +67,47 @@ impl FrmConfiguracoes {
         self.data.privacidade = None;
     }
 
+    /// O quadro "Inteligência artificial" (7.30, W `ConfiguracaoPrivacidade.vue`): só com a IA do
+    /// servidor (`recursos.ia`); a chave com a escolha guardada neste computador, travada sem a
+    /// permissão da privacidade (W `podeMudar`).
+    pub(crate) fn mostrar_as_sugestoes(&mut self, ui: &mut Ui) {
+        let (Some(c), Some(nucleo)) = (
+            FrmConfiguracoes::components_of(ui, self.form.id),
+            crate::telas::nucleo(ui),
+        ) else {
+            return;
+        };
+        let sugestoes = nucleo.sugestoes();
+        c.pnlSugestoesIa.set_visible(ui, sugestoes.disponivel());
+        // O `on_change` deste `set_checked` volta com o valor guardado: o handler o ignora.
+        c.swtSugestoesIa.set_checked(ui, sugestoes.preferencia());
+        c.swtSugestoesIa
+            .set_enabled(ui, self.data.permissoes.pode(codigo::PRIVACIDADE));
+        ui.invalidate();
+    }
+
+    /// A pessoa tocou a chave das sugestões: vale na hora no chat e fica guardada (só a troca do
+    /// valor guardado; o `on_change` do `set_checked` volta com ele).
+    pub(crate) fn tocar_nas_sugestoes(&mut self, ui: &mut Ui, ligar: bool) {
+        let Some(nucleo) = crate::telas::nucleo(ui) else {
+            return;
+        };
+        let sugestoes = nucleo.sugestoes();
+        if sugestoes.preferencia() == ligar {
+            return;
+        }
+        if !self.data.permissoes.pode(codigo::PRIVACIDADE) {
+            // A chave travada (o clique pelo código passa por cima do `enabled`): volta.
+            self.mostrar_as_sugestoes(ui);
+            return;
+        }
+        sugestoes.definir(ligar);
+    }
+
     /// O estado do ViewModel na tela.
     pub(crate) fn mostrar_a_privacidade(&mut self, ui: &mut Ui, estado: EstadoDaPrivacidade) {
+        // O quadro da IA junto (a permissão pode chegar depois da aba).
+        self.mostrar_as_sugestoes(ui);
         let Some(c) = FrmConfiguracoes::components_of(ui, self.form.id) else {
             return;
         };

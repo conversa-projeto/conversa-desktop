@@ -37,10 +37,12 @@ use crate::permissoes::PermissoesRepositorio;
 use crate::rascunhos::RascunhosRepositorio;
 use crate::recarga::{ConfigDaRecarga, RecargaDaLista};
 use crate::recursos::{ConfigDosRecursos, RecursosRepositorio};
+use crate::resumos::ResumosRepositorio;
 use crate::servidor::{ServidorRepositorio, TrocaDeServidor};
 use crate::sessao::{MotivoDoFim, SessaoRepositorio};
 use crate::sincronizacao::{ConfigSincronizacao, SyncManager};
 use crate::sistema::reagir_ao_sistema;
+use crate::sugestoes::SugestoesRepositorio;
 use crate::toasts::{PecasDosToasts, ToastsDeMensagem};
 use crate::transcricoes::TranscricoesRepositorio;
 use crate::uso::{ConfigDoUso, SegundosSemEntrada, UsoDoApp};
@@ -205,6 +207,8 @@ struct Interno {
     mensagens: Option<MensagensRepositorio>,
     /// O rascunho do campo de cada conversa (7.18), quando há banco.
     rascunhos: Option<RascunhosRepositorio>,
+    /// O último resumo de cada conversa pela IA (7.21), quando há banco.
+    resumos: Option<ResumosRepositorio>,
     /// O envio das mensagens (3.9), quando há banco: a fila fica nele.
     envio: Option<EnvioMensagens>,
     /// O envio dos anexos (4.2): o da fila e o da imagem do grupo.
@@ -227,6 +231,8 @@ struct Interno {
     permissoes: PermissoesRepositorio,
     /// O que o servidor tem ligado (4.12).
     recursos: RecursosRepositorio,
+    /// A sugestão de texto da IA ao digitar (7.30).
+    sugestoes: SugestoesRepositorio,
     /// A transcrição dos áudios (4.13), quando há banco: o resultado vai às mensagens dele.
     transcricoes: Option<TranscricoesRepositorio>,
     /// O fim da sessão: o socket, a sessão e os dados da conta (2.4).
@@ -336,6 +342,11 @@ impl Nucleo {
             .banco
             .clone()
             .map(|banco| RascunhosRepositorio::new(rt.clone(), banco, sessao.clone(), Arc::clone(&relogio)));
+        // O resumo da conversa pela IA (7.21): o último de cada conversa no banco, por conta.
+        let resumos = config
+            .banco
+            .clone()
+            .map(|banco| ResumosRepositorio::new(api.clone(), banco, sessao.clone(), Arc::clone(&relogio)));
         let downloads = DownloadsRepositorio::new(api.clone(), config.cache_de_anexos.clone(), Arc::clone(&relogio));
         // O envio entrega aos downloads a URL de leitura do que já estava pronto no servidor e mede
         // a duração e a onda dos áudios que saem (4.19).
@@ -434,6 +445,9 @@ impl Nucleo {
         }
         let recursos = RecursosRepositorio::new(api.clone(), config.recursos);
         tarefas.extend(recursos.iniciar(&rt, usuario.assinar(), tempo_real.assinar_estado()));
+        // A sugestão de texto da IA (7.30): a IA do servidor e a escolha da pessoa.
+        let sugestoes =
+            SugestoesRepositorio::new(rt.clone(), api.clone(), recursos.clone(), config.preferencias.clone());
         let transcricoes = config.banco.clone().map(|banco| {
             TranscricoesRepositorio::new(rt.clone(), api.clone(), banco, recursos.clone(), config.audio.clone())
         });
@@ -476,6 +490,7 @@ impl Nucleo {
                 conversas,
                 mensagens,
                 rascunhos,
+                resumos,
                 envio,
                 anexos,
                 usuario,
@@ -487,6 +502,7 @@ impl Nucleo {
                 conexao,
                 permissoes,
                 recursos,
+                sugestoes,
                 transcricoes,
                 encerramento,
                 downloads,
@@ -558,6 +574,12 @@ impl Nucleo {
     /// arquivos da faixa e a mensagem que o campo responde, por conta e conversa.
     pub fn rascunhos(&self) -> Option<&RascunhosRepositorio> {
         self.interno.rascunhos.as_ref()
+    }
+
+    /// O resumo da conversa pela IA (7.21), quando há banco: o pedido, as consultas e o último de
+    /// cada conversa, por conta.
+    pub fn resumos(&self) -> Option<&ResumosRepositorio> {
+        self.interno.resumos.as_ref()
     }
 
     /// O envio das mensagens (3.9), quando há banco: a otimista e a fila ficam nele, e a tarefa da
@@ -637,6 +659,12 @@ impl Nucleo {
     /// chegou; as telas escondem o que o servidor não tem.
     pub fn recursos(&self) -> &RecursosRepositorio {
         &self.interno.recursos
+    }
+
+    /// A sugestão de texto da IA ao digitar (7.30, ENV-25): ligada com a IA do servidor e a
+    /// escolha da pessoa, guardada neste computador.
+    pub fn sugestoes(&self) -> &SugestoesRepositorio {
+        &self.interno.sugestoes
     }
 
     /// A transcrição dos áudios (4.13), quando há banco.

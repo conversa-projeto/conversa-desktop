@@ -185,6 +185,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     transcricao::acompanhar(&mut ponte, nucleo, c);
     // O relógio das agendadas ao lado do microfone (7.24).
     super::agendadas::acompanhar(ui, &mut ponte, &vm, c);
+    // O "Resumir conversa" segue a IA do servidor (7.21).
+    super::resumo::ligar_o_botao(&mut ponte, nucleo, c);
     if let Some(progresso) = vm.progresso_dos_envios() {
         ponte.estado(progresso, move |ui, progresso| mostrar_o_progresso(ui, c, progresso));
     }

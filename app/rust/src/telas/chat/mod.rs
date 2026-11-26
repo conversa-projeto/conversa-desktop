@@ -90,11 +90,15 @@ pub mod privado;
 // O rascunho de cada conversa (7.18): volta ao abrir, grava a cada mudança, sai no envio.
 pub mod rascunho;
 pub mod reacoes;
+// O resumo da conversa pela IA (7.21): a janela, as consultas e o botão do cabeçalho.
+pub mod resumo;
 // Ir para a mensagem (7.8): o clique na citação, o "Ver na conversa" e o `?mensagem=`.
 pub mod salto;
 // Selecionar mensagens e pôr na pasta (7.27): o "Selecionar", o Ctrl + clique e a barra.
 pub mod selecao;
 pub mod soltar;
+// A sugestão de texto da IA no campo (7.30): a espera, o pedido, a faixa e o Tab.
+pub mod sugestao;
 pub mod transcricao;
 // A gravação de voz (4.9): as regras e o controle, e a barra no form.
 pub mod barra_de_gravacao;

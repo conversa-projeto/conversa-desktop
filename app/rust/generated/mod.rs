@@ -109,6 +109,9 @@ pub mod chat_agendadas;
 #[path = "../src/forms/chat/figurinhas.rs"]
 pub mod chat_figurinhas;
 
+#[path = "../src/forms/chat/resumo_conversa.rs"]
+pub mod chat_resumo_conversa;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -546,6 +549,10 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmChat::btnPastas_click),
     );
     ui.register_handler(
+        "frmChat.btnResumirConversa_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnResumirConversa_click),
+    );
+    ui.register_handler(
         "frmChat.btnParticipantes_click",
         aylis::prelude::instances::form_handler(FrmChat::btnParticipantes_click),
     );
@@ -652,6 +659,10 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmChat.lstAnexosDoCampo_bind",
         aylis::prelude::instances::form_handler(FrmChat::lstAnexosDoCampo_bind),
+    );
+    ui.register_handler(
+        "frmChat.pnlSugestaoIa_click",
+        aylis::prelude::instances::form_handler(FrmChat::pnlSugestaoIa_click),
     );
     ui.register_handler(
         "frmChat.memMensagem_change",
@@ -1121,6 +1132,10 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmConfiguracoes::swtPrivacidade_change),
     );
     ui.register_handler(
+        "frmConfiguracoes.swtSugestoesIa_change",
+        aylis::prelude::instances::form_handler(FrmConfiguracoes::swtSugestoesIa_change),
+    );
+    ui.register_handler(
         "frmConfiguracoes.swtIniciarComOWindows_change",
         aylis::prelude::instances::form_handler(FrmConfiguracoes::swtIniciarComOWindows_change),
     );
@@ -1237,5 +1252,34 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmFigurinhas.lstFigurinhas_bind",
         aylis::prelude::instances::form_handler(FrmFigurinhas::lstFigurinhas_bind),
+    );
+    ui.register_form_class("frmResumoConversa", FrmResumoConversa::bind);
+    ui.register_handler(
+        "frmResumoConversa.form_key_down",
+        aylis::prelude::instances::form_handler(FrmResumoConversa::form_key_down),
+    );
+    ui.register_handler(
+        "frmResumoConversa.btnResumir_click",
+        aylis::prelude::instances::form_handler(FrmResumoConversa::btnResumir_click),
+    );
+    ui.register_handler(
+        "frmResumoConversa.btnPeriodo24h_click",
+        aylis::prelude::instances::form_handler(FrmResumoConversa::btnPeriodo24h_click),
+    );
+    ui.register_handler(
+        "frmResumoConversa.btnPeriodo7d_click",
+        aylis::prelude::instances::form_handler(FrmResumoConversa::btnPeriodo7d_click),
+    );
+    ui.register_handler(
+        "frmResumoConversa.btnPeriodo30d_click",
+        aylis::prelude::instances::form_handler(FrmResumoConversa::btnPeriodo30d_click),
+    );
+    ui.register_handler(
+        "frmResumoConversa.btnPeriodoRecentes_click",
+        aylis::prelude::instances::form_handler(FrmResumoConversa::btnPeriodoRecentes_click),
+    );
+    ui.register_handler(
+        "frmResumoConversa.lstAssuntos_bind",
+        aylis::prelude::instances::form_handler(FrmResumoConversa::lstAssuntos_bind),
     );
 }

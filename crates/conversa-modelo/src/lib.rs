@@ -45,6 +45,7 @@ mod relogio;
 pub mod resumo;
 pub mod sessao;
 pub mod sistema;
+pub mod sugestao;
 pub mod tabela_csv;
 pub mod texto;
 pub mod tipo_de_anexo;
