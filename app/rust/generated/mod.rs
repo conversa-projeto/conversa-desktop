@@ -106,6 +106,9 @@ pub mod configuracoes_registro;
 #[path = "../src/forms/configuracoes/perfil.rs"]
 pub mod configuracoes_perfil;
 
+#[path = "../src/forms/perfil_usuario/perfil_usuario.rs"]
+pub mod perfil_usuario_perfil_usuario;
+
 #[path = "../src/forms/chat/encaminhar.rs"]
 pub mod chat_encaminhar;
 
@@ -1252,6 +1255,11 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmPerfil.btnSalvarSenha_click",
         aylis::prelude::instances::form_handler(FrmPerfil::btnSalvarSenha_click),
+    );
+    ui.register_form_class("frmPerfilUsuario", FrmPerfilUsuario::bind);
+    ui.register_handler(
+        "frmPerfilUsuario.form_key_down",
+        aylis::prelude::instances::form_handler(FrmPerfilUsuario::form_key_down),
     );
     ui.register_form_class("frmEncaminhar", FrmEncaminhar::bind);
     ui.register_handler(

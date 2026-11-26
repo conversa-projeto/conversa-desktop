@@ -36,6 +36,7 @@ pub mod nao_perturbe;
 pub mod parece_codigo;
 pub mod pasta;
 pub mod perfil;
+pub mod perfil_usuario;
 pub mod permissoes;
 pub mod pesquisa;
 // A pesquisa na conversa aberta (8.6); a de todos os chats (8.5) é o `pesquisa`.

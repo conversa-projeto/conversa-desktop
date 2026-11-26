@@ -171,6 +171,11 @@
       "auto_create": false
     },
     {
+      "name": "frmPerfilUsuario",
+      "file": "forms/perfil_usuario/perfil_usuario.json",
+      "auto_create": false
+    },
+    {
       "name": "frmEncaminhar",
       "file": "forms/chat/encaminhar.json",
       "auto_create": false

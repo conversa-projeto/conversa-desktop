@@ -1427,8 +1427,8 @@
 - [ ] **Teste:** teste do *ViewModel*; trocar o avatar aparece no web — o teste do *ViewModel* ✔ 725b226 (`app/rust/tests/perfil.rs`, 6 sem janela e as fotos; `conversa-dados/tests/perfil.rs`, 7); 👤 o avatar no web, com o servidor de desenvolvimento e uma conta de teste (fica para o responsável). O caminho está testado com os *fakes*: o `PUT /anexo` do `avatar.jpg` e o `PATCH /usuario {id, avatar_anexo_id}`
 
 ### 8.8 Perfil de outro usuário (FC-803, AUT-10, AUT-11)
-- [ ] Foto, nome, "E-mail", "Telefone" ("Não informado"), "Usuário desde" (2.28), "Ver anexos", "Ligar" (não para bot) (W `components/UserInfoModal.vue`; K `core/ui` `PerfilUsuario.kt`)
-- [ ] **Teste:** abrir pelo avatar na direta
+- [x] Foto, nome, "E-mail", "Telefone" ("Não informado"), "Usuário desde" (2.28), "Ver anexos", "Ligar" (não para bot) (W `components/UserInfoModal.vue`; K `core/ui` `PerfilUsuario.kt`) ✔ 7d19f37 (sem build; registro `2026-11-24-85`): a janela modal `frmPerfilUsuario` pelo avatar do cabeçalho da direta (`telas/perfil_usuario/`), com a `FichaUsuario` do `conversa-modelo` (o contato, ou a conversa); "Não informado" no terciário; o "Usuário desde" só com a data; o "Ligar" com a `chamada_audio` e nunca para bot, pelo mesmo caminho do "Chamada de voz"; o "Ver anexos" fica no form, escondido, ⛔ até a tela dos anexos da conversa (8.15)
+- [x] **Teste:** abrir pelo avatar na direta ✔ 7d19f37 (sem build: `app/rust/tests/perfil_de_outro_usuario.rs`, 4 sem janela e as fotos; o modelo e os textos com testes de unidade)
 
 ### 8.9 Permissões do Windows (FC-806, CFG-04, NOT-06)
 - [ ] Estado do acesso a microfone, câmera e notificações (Privacidade do Windows; como ler o "Permitir que aplicativos da área de trabalho…": a conferir), com botões que abrem `ms-settings:privacy-microphone`, `ms-settings:privacy-webcam` e `ms-settings:notifications` (doc 03 §7.9; K `feature/config` `PermissoesTela.kt`)

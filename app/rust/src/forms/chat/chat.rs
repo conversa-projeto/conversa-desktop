@@ -71,11 +71,15 @@ pub struct Data {
 // Os handlers têm o nome do componente (`btnSalvar_click`).
 #[allow(non_snake_case)]
 impl FrmChat {
-    /// O avatar: no grupo, o "Dados do grupo" (2.14).
+    /// O avatar: no grupo, o "Dados do grupo" (2.14); na direta, o perfil da pessoa (8.8).
     pub fn pnlAvatar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) -> Result<(), String> {
         let Some(tela) = &self.data.tela else {
             return Ok(());
         };
+        if !tela.vm.grupo() {
+            return crate::telas::perfil_usuario::ligacao::abrir_da_direta(ui, tela.vm.conversa_id())
+                .map_err(|erro| erro.to_string());
+        }
         ligacao::abrir_o_grupo(ui, &tela.vm).map_err(|erro| erro.to_string())
     }
 

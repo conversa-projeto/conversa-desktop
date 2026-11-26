@@ -36,8 +36,8 @@
     "len": 1941
   },
   "rust/frmChat": {
-    "nanos": 1795703521578172700,
-    "len": 29606
+    "nanos": 1795707064939253500,
+    "len": 29835
   },
   "rust/frmComponentes": {
     "nanos": 1795688050372238000,
@@ -98,6 +98,10 @@
   "rust/frmPerfil": {
     "nanos": 1795689733755821600,
     "len": 3149
+  },
+  "rust/frmPerfilUsuario": {
+    "nanos": 1795707064940851400,
+    "len": 1539
   },
   "rust/frmPesquisa": {
     "nanos": 1795702577217113400,

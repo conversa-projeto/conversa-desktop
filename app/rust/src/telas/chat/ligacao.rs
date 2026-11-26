@@ -253,7 +253,8 @@ pub fn levar_a_tecla_ao_campo(ui: &mut Ui, janela: ComponentId, tecla: &KeyEvent
 /// "Selecione uma conversa.", a lista desmarca a linha, o áudio da conversa para (4.8, ANX-10) e
 /// a câmera aberta por ele fecha, desligada (4.24). Os menus da mensagem abertos fecham antes
 /// (7.2): na raiz da janela (IR-73), eles não saem com o form. A janela de encaminhar aberta
-/// (7.25) fecha sem encaminhar: ela é modal e ficaria por cima do login.
+/// (7.25) fecha sem encaminhar: ela é modal e ficaria por cima do login. O perfil da pessoa da
+/// direta (8.8) também.
 pub fn fechar(ui: &mut Ui) {
     camera::ligacao::fechar(ui);
     super::encaminhar::fechar(ui);
@@ -261,6 +262,7 @@ pub fn fechar(ui: &mut Ui) {
     super::agendadas::fechar(ui);
     // O seletor de figurinhas (7.13) também: modal, sem o chat a quem mandar.
     figurinhas::fechar(ui);
+    crate::telas::perfil_usuario::ligacao::fechar(ui);
     if let Some((form, conversa_id)) = ui.extension::<ChatAberto>().0.take() {
         audio::parar_se_for_da_conversa(ui, conversa_id);
         super::privado::fechou(ui, form);
@@ -2379,16 +2381,9 @@ fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
         a.emoji = cab.emoji.clone().unwrap_or_default();
         a.presence = conversas::ligacao::presenca_do_avatar(cab.presenca);
     }
-    // O avatar do grupo abre o "Dados do grupo"; o da direta, por enquanto, nada (o perfil da
-    // pessoa chega na Etapa 8).
-    c.pnlAvatar.set_cursor(
-        ui,
-        if cab.grupo {
-            CursorShape::Pointer
-        } else {
-            CursorShape::Default
-        },
-    );
+    // O avatar do grupo abre o "Dados do grupo"; o da direta, o perfil da pessoa (8.8), sem dica,
+    // como o web.
+    c.pnlAvatar.set_cursor(ui, CursorShape::Pointer);
     c.pnlAvatar.set_hint(
         ui,
         if cab.grupo {

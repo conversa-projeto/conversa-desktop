@@ -636,6 +636,7 @@ pub enum FormName {
     FrmConfiguracoes,
     FrmRegistroDoApp,
     FrmPerfil,
+    FrmPerfilUsuario,
     FrmEncaminhar,
     FrmAgendar,
     FrmAgendadas,
@@ -679,6 +680,7 @@ impl aylis::prelude::PropEnum for FormName {
         "frmConfiguracoes",
         "frmRegistroDoApp",
         "frmPerfil",
+        "frmPerfilUsuario",
         "frmEncaminhar",
         "frmAgendar",
         "frmAgendadas",
@@ -721,6 +723,7 @@ impl aylis::prelude::PropEnum for FormName {
             Self::FrmConfiguracoes,
             Self::FrmRegistroDoApp,
             Self::FrmPerfil,
+            Self::FrmPerfilUsuario,
             Self::FrmEncaminhar,
             Self::FrmAgendar,
             Self::FrmAgendadas,
@@ -1938,6 +1941,7 @@ include!("components/forms/atividades_atividades.rs");
 include!("components/forms/configuracoes_configuracoes.rs");
 include!("components/forms/configuracoes_registro.rs");
 include!("components/forms/configuracoes_perfil.rs");
+include!("components/forms/perfil_usuario_perfil_usuario.rs");
 include!("components/forms/chat_encaminhar.rs");
 include!("components/forms/chat_agendar.rs");
 include!("components/forms/chat_agendadas.rs");
