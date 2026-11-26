@@ -30,7 +30,7 @@ use super::gravacao::{
 };
 use super::{audio, ligacao};
 use crate::componentes::faixa;
-use crate::generated::{FrmChatComponents, FrmGravacao, FrmGravacaoComponents};
+use crate::generated::{ButtonStyle, FrmChatComponents, FrmGravacao, FrmGravacaoComponents, PanelStyle};
 
 /// A barra do chat aberto e se a permissão deixa gravar (no `Ui`: um chat aberto de cada vez).
 #[derive(Default)]
@@ -48,7 +48,7 @@ pub(crate) fn preparar(
     nucleo: &Nucleo,
 ) -> Result<(), aylis::Error> {
     let g = FrmGravacao::create_in(ui, c.lytBarraCampo.id)?;
-    g.form.set_align(ui, "top");
+    g.form.set_align(ui, aylis::prelude::Align::Top);
     g.form.set_visible(ui, false);
     let controle = ControleGravacao::novo(nucleo.clone(), vm.conversa_id(), vm.enviador_de_capturas(), config(ui));
     ui.with_form::<FrmGravacao>(g.form.id, move |frm, _| {
@@ -339,13 +339,19 @@ fn mostrar(ui: &mut Ui, frm: &mut FrmGravacao) {
     g.pnlBarraGravacao.set_style(
         ui,
         if pausada {
-            "barra_gravacao_pausada"
+            PanelStyle::BarraGravacaoPausada
         } else {
-            "barra_gravacao"
+            PanelStyle::BarraGravacao
         },
     );
-    g.pnlPontoGravacao
-        .set_style(ui, if pausada { "ponto_pausado" } else { "ponto_gravando" });
+    g.pnlPontoGravacao.set_style(
+        ui,
+        if pausada {
+            PanelStyle::PontoPausado
+        } else {
+            PanelStyle::PontoGravando
+        },
+    );
     g.btnOuvirGravacao.set_visible(ui, pausada);
     g.btnOuvirGravacao.set_icon(ui, if ouvindo { "stop" } else { "play" });
     g.btnOuvirGravacao.set_hint(
@@ -365,8 +371,14 @@ fn mostrar(ui: &mut Ui, frm: &mut FrmGravacao) {
             aylis::tr("Pausar gravação")
         },
     );
-    g.btnPausarGravacao
-        .set_style(ui, if pausada { "continuar_gravacao" } else { "acao_do_chat" });
+    g.btnPausarGravacao.set_style(
+        ui,
+        if pausada {
+            ButtonStyle::ContinuarGravacao
+        } else {
+            ButtonStyle::AcaoDoChat
+        },
+    );
     let duracao = controle.duracao(agora);
     g.lblTempoGravacao.set_text(ui, tempo_da_gravacao(duracao));
     // Gravando, a onda corre com os níveis (nada "tocado"); pausada, ela é a barra da prévia.

@@ -153,7 +153,7 @@
     "frmPastas.btnNovaPasta_click": 1,
     "frmPastas.btnSugerirPastas_click": 1,
     "frmPastas.edtNovaPasta_exit": 1,
-    "frmPastas.edtNovaPasta_key_down": 2,
+    "frmPastas.edtNovaPasta_key_down": 3,
     "frmPastas.lstPastas_bind": 1,
     "frmPastas.lstSugestoes_bind": 1,
     "frmPrincipal.btnMostrarMenu_click": 1,
@@ -173,8 +173,8 @@
     "frmPrincipal.mniNaoPerturbe30_click": 1,
     "frmPrincipal.mniNaoPerturbe8h_click": 1,
     "frmPrincipal.mniNaoPerturbeDesligar_click": 1,
-    "frmPrincipal.tmrNaoPerturbe_timer": 2,
     "frmPrincipal.trayIcone_click": 2,
+    "frmPrincipal.trayIcone_context": 1,
     "frmPrincipal.trayIcone_menu": 4,
     "frmPrincipal.zonConversa_change": 1,
     "frmPrincipal.zonConversa_file_enter": 1,
@@ -190,7 +190,7 @@
     "frmServidor.edtEndereco_change": 1,
     "frmServidor.edtEndereco_key_down": 2,
     "frmServidor.form_key_down": 2,
-    "frmServidor.form_show": 1,
+    "frmServidor.form_show": 2,
     "frmToast.ntfMensagem_action": 1,
     "frmToast.ntfMensagem_click": 1,
     "frmVisualizador.btnAfastar_click": 1,
@@ -443,8 +443,8 @@
         "frmPrincipal/mniNaoPerturbe30.on_click": "mniNaoPerturbe30_click",
         "frmPrincipal/mniNaoPerturbe8h.on_click": "mniNaoPerturbe8h_click",
         "frmPrincipal/mniNaoPerturbeDesligar.on_click": "mniNaoPerturbeDesligar_click",
-        "frmPrincipal/tmrNaoPerturbe.on_timer": "tmrNaoPerturbe_timer",
         "frmPrincipal/trayIcone.on_click": "trayIcone_click",
+        "frmPrincipal/trayIcone.on_context": "trayIcone_context",
         "frmPrincipal/trayIcone.on_menu": "trayIcone_menu",
         "frmPrincipal/zonConversa.on_change": "zonConversa_change",
         "frmPrincipal/zonConversa.on_file_enter": "zonConversa_file_enter",
@@ -1120,8 +1120,8 @@
           "seen": 1
         },
         "frmPastas.edtNovaPasta_key_down": {
-          "hash": "v2:a439cb18d63040a4",
-          "seen": 2
+          "hash": "v2:ad07f251363ce12a",
+          "seen": 3
         },
         "frmPastas.lstPastas_bind": {
           "hash": "v2:8cb00a10ca1aed06",
@@ -1199,13 +1199,13 @@
           "hash": "v2:9a11c51c2dc949c0",
           "seen": 1
         },
-        "frmPrincipal.tmrNaoPerturbe_timer": {
-          "hash": "v2:d47847b3804a7423",
-          "seen": 2
-        },
         "frmPrincipal.trayIcone_click": {
           "hash": "v2:4fedda58207ba6fe",
           "seen": 2
+        },
+        "frmPrincipal.trayIcone_context": {
+          "hash": "v2:d47847b3804a7423",
+          "seen": 1
         },
         "frmPrincipal.trayIcone_menu": {
           "hash": "v2:3573884257d7796f",
@@ -1268,8 +1268,8 @@
           "seen": 2
         },
         "frmServidor.form_show": {
-          "hash": "v2:5e68367df45cff62",
-          "seen": 1
+          "hash": "v2:888d2ee90b4a8292",
+          "seen": 2
         },
         "frmToast.ntfMensagem_action": {
           "hash": "v2:3a65bf070dbcd7b6",

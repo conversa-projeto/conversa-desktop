@@ -126,6 +126,7 @@ fn enter(ui: &mut Ui, janela: ComponentId) {
             key: Key::Enter,
             modifiers: Modifiers::default(),
             repeat: false,
+            ..KeyEvent::default()
         },
     );
     ui.process_posted();

@@ -18,6 +18,8 @@ use aylis::core::{Color, ComponentId, Image, Key, KeyEvent, Modifiers, PointF, P
 use conversa::componentes::avatar::AvatarConversa;
 use conversa::componentes::dialogos::{self, Confirmacao};
 use conversa::componentes::estado::{PainelDeEstado, TextosDoEstado};
+use conversa::generated::BannerStyle;
+use conversa::generated::ButtonStyle;
 use conversa::generated::componentes_componentes::AVATARES;
 use conversa::generated::{FrmComponentes, FrmComponentesComponents, FrmConfirmacao, FrmConfirmacaoComponents};
 use conversa::telas::EstadoDaTela;
@@ -94,6 +96,7 @@ fn tecla(ui: &mut Ui, form: ComponentId, key: Key) {
             key,
             modifiers: Modifiers::default(),
             repeat: false,
+            ..KeyEvent::default()
         },
     );
     ui.process_posted();
@@ -257,7 +260,11 @@ fn a_confirmacao_perigosa_comeca_no_cancelar_e_o_esc_cancela() {
     assert_eq!(d.lblMensagem.text(ui), "Ela continua na conversa, marcada como oculta.");
     assert_eq!(d.btnConfirmar.text(ui), "Ocultar");
     assert_eq!(d.btnCancelar.text(ui), "Cancelar");
-    assert_eq!(d.btnConfirmar.style(ui), "danger", "o botão de confirmar fica vermelho");
+    assert_eq!(
+        d.btnConfirmar.style(ui),
+        ButtonStyle::Danger,
+        "o botão de confirmar fica vermelho"
+    );
     assert!(d.btnCancelar.visible(ui));
     assert_eq!(ui.focused(dlg), Some(d.btnCancelar.id), "o foco começa no Cancelar");
     // O cartão branco do web (`bg-surface-base`).
@@ -294,7 +301,7 @@ fn o_enter_aciona_o_botao_com_foco() {
     assert_eq!(d.lblTitulo.text(ui), "Cancelar mensagem agendada");
     assert_eq!(d.btnConfirmar.text(ui), "Cancelar envio");
     assert_eq!(d.btnCancelar.text(ui), "Voltar");
-    assert_eq!(d.btnConfirmar.style(ui), "accent");
+    assert_eq!(d.btnConfirmar.style(ui), ButtonStyle::Accent);
     assert_eq!(ui.focused(dlg), Some(d.btnConfirmar.id), "o foco começa no confirmar");
     tecla(ui, dlg, Key::Enter);
     assert!(!ui.contains(dlg));
@@ -364,7 +371,7 @@ fn a_faixa_de_erro_aparece_e_o_x_esconde() {
     let ui = v.ui();
     assert!(faixa.visible(ui));
     assert_eq!(faixa.title(ui), "Não foi possível baixar");
-    assert_eq!(faixa.style(ui), "danger");
+    assert_eq!(faixa.style(ui), BannerStyle::Danger);
     assert_eq!(
         ui.theme().color("danger_soft"),
         cor("#E53935").with_opacity(0.10),

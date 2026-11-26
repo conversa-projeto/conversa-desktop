@@ -23,7 +23,7 @@ use aylis::prelude::*;
 use conversa_dados::{ImagemPronta, LADO_NO_VISUALIZADOR, imagem_para_copiar};
 
 use super::{Visualizador, ZOOM_MAXIMO, ZOOM_MINIMO, retangulo_da_imagem};
-use crate::generated::{FrmPrincipal, FrmVisualizador, FrmVisualizadorComponents, Icon, Panel};
+use crate::generated::{FrmPrincipal, FrmVisualizador, FrmVisualizadorComponents, Icon, Panel, PanelStyle};
 use crate::telas;
 use crate::telas::chat::colar;
 use crate::telas::chat::ligacao::{folga_horizontal, largura_do_rotulo};
@@ -99,7 +99,7 @@ pub fn abrir(ui: &mut Ui, galeria: Vec<ImagemDaConversa>, atual: usize) -> Resul
         return Err(aylis::tr("A imagem não abriu.").into());
     };
     let c = FrmVisualizador::create_in(ui, principal.form.id)?;
-    c.form.set_align(ui, "contents");
+    c.form.set_align(ui, aylis::prelude::Align::Contents);
     let form = c.form.id;
     ui.extension::<VisualizadorAberto>().0 = Some(form);
     ui.with_form::<FrmVisualizador>(form, move |frm, ui| {
@@ -483,9 +483,9 @@ pub(crate) fn preencher_a_miniatura(
     moldura.set_style(
         ui,
         if atual {
-            "miniatura_atual"
+            PanelStyle::MiniaturaAtual
         } else {
-            "miniatura_da_galeria"
+            PanelStyle::MiniaturaDaGaleria
         },
     );
     // A apagada é a imagem, sobre o fundo escuro da moldura (o chat, por baixo, não aparece nela).

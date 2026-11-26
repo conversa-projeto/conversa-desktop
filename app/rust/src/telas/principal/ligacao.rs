@@ -316,9 +316,9 @@ fn mostrar_minha_presenca(ui: &mut Ui, estado: Option<EstadoPresenca>) {
         return;
     };
     let (bolinha, texto) = match estado {
-        Some(EstadoPresenca::Ativo) => ("online", aylis::tr("Para os outros você aparece ativo")),
-        Some(EstadoPresenca::Ausente) => ("away", aylis::tr("Para os outros você aparece ausente")),
-        Some(EstadoPresenca::Offline) | None => ("offline", aylis::tr("Para os outros você aparece offline")),
+        Some(EstadoPresenca::Ativo) => (Presence::Online, aylis::tr("Para os outros você aparece ativo")),
+        Some(EstadoPresenca::Ausente) => (Presence::Away, aylis::tr("Para os outros você aparece ausente")),
+        Some(EstadoPresenca::Offline) | None => (Presence::Offline, aylis::tr("Para os outros você aparece offline")),
     };
     c.avtPerfil.set_presence(ui, bolinha);
     c.btnConfiguracoes

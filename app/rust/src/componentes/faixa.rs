@@ -10,7 +10,7 @@
 
 use aylis::core::Ui;
 
-use crate::generated::Banner;
+use crate::generated::{Banner, BannerStyle};
 
 /// O tipo do aviso: a variante do `Banner` (a cor e o ícone).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,12 +21,12 @@ pub enum Tom {
 }
 
 impl Tom {
-    fn variante(self) -> &'static str {
+    fn variante(self) -> BannerStyle {
         match self {
-            Tom::Erro => "danger",
-            Tom::Aviso => "warning",
+            Tom::Erro => BannerStyle::Danger,
+            Tom::Aviso => BannerStyle::Warning,
             // A variante padrão do `Banner` é a de informação.
-            Tom::Informacao => "",
+            Tom::Informacao => BannerStyle::Default,
         }
     }
 }

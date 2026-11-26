@@ -55,7 +55,7 @@ pub(crate) struct Tela {
 /// e começa a carga (a cópia local e o `GET /conversas`).
 pub fn embutir(ui: &mut Ui, pai: ComponentId, nucleo: &Nucleo) -> Result<FrmConversasComponents, aylis::Error> {
     let c = FrmConversas::create_in(ui, pai)?;
-    c.form.set_align(ui, "client");
+    c.form.set_align(ui, aylis::prelude::Align::Client);
     por_o_avatar_no_modelo(ui, &c)?;
     let painel = PainelDeEstado::embutir(ui, c.pnlEstadoLista.id)?;
     let vm = ConversasViewModel::new(nucleo.clone());

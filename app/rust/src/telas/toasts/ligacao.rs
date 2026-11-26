@@ -87,7 +87,7 @@ fn mostrar(ui: &mut Ui, toast: &ToastDeMensagem) {
         .map(|foto| foto.display().to_string());
     c.ntfMensagem.set_image(ui, foto.unwrap_or_default());
     c.ntfMensagem.set_notification_id(ui, i64::from(numero));
-    c.ntfMensagem.set_actions(ui, acoes_do_toast());
+    c.ntfMensagem.set_actions(ui, &acoes_do_toast());
     // Só os ids no registro: nada do título nem do corpo.
     match aylis::controls::Notification::show(ui, c.ntfMensagem.id) {
         Ok(()) => tracing::info!(conversa = conversa_id, mensagem = toast.mensagem_id, "o toast apareceu"),

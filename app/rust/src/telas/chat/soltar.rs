@@ -29,7 +29,7 @@ pub(super) fn preparar(ui: &mut Ui, zona: ComponentId) -> Result<(), aylis::Erro
         return Ok(());
     }
     let c = FrmSoltarArquivos::create_in(ui, zona)?;
-    c.form.set_align(ui, "client");
+    c.form.set_align(ui, aylis::prelude::Align::Client);
     c.form.set_visible(ui, false);
     ui.extension::<CamadaDeSoltar>().0 = Some(c);
     Ok(())

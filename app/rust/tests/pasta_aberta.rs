@@ -23,7 +23,7 @@ use aylis::core::{ComponentId, Key, KeyEvent, Modifiers, PointF, PointerButton, 
 use conversa::componentes::dialogos;
 use conversa::generated::{
     FlowLayout, FrmChatComponents, FrmConfirmacao, FrmPastaAbertaComponents, FrmPastasComponents, Label, Markdown,
-    Panel,
+    Panel, PanelStyle,
 };
 use conversa::telas::chat::ligacao as chat;
 use conversa::telas::pasta_aberta::ligacao as pasta_aberta;
@@ -492,7 +492,10 @@ fn bolinhas(ui: &Ui, c: &FrmChatComponents, id: i64) -> Vec<(String, String)> {
             if let Some(b) = parte(modelo).map(|id| Panel { id })
                 && b.visible(ui)
             {
-                saida.push((b.fill(ui).to_lowercase(), b.hint(ui)));
+                let cor = ui
+                    .color_name(b.id, "fill")
+                    .map_or_else(|| b.fill(ui).to_hex(), str::to_owned);
+                saida.push((cor.to_lowercase(), b.hint(ui)));
             }
         }
     }
@@ -585,7 +588,7 @@ fn linha_na_pasta(ui: &Ui, a: &FrmPastaAbertaComponents, id: i64) -> ComponentId
 }
 
 /// O estilo da mensagem `id` na pasta aberta (o fundo da seleção fica nela, sem o separador de dia).
-fn estilo_na_pasta(ui: &Ui, a: &FrmPastaAbertaComponents, id: i64) -> String {
+fn estilo_na_pasta(ui: &Ui, a: &FrmPastaAbertaComponents, id: i64) -> PanelStyle {
     let linha = linha_na_pasta(ui, a, id);
     let mensagem = ui.find_in(linha, "pnlMensagemPasta").expect("a mensagem da linha");
     Panel { id: mensagem }.style(ui)
@@ -794,20 +797,20 @@ fn a_pasta_abre_pela_linha_traz_50_por_vez_com_as_ocultas_e_o_esc_e_a_outra_conv
         "a contagem: {}",
         a.lblContagemPastaAberta.text(ui)
     );
-    assert_eq!(a.icnPastaAberta.color(ui).to_lowercase(), "#ef4444");
+    assert_eq!(a.icnPastaAberta.color(ui).to_hex().to_lowercase(), "#ef4444");
     assert_eq!(a.btnVoltarAoChat.text(ui), "Voltar ao chat");
     assert_eq!(a.btnVoltarAoChat.hint(ui), "Voltar ao chat (Esc)");
     assert!(esperar(ui, |ui| Panel {
         id: linha_do_painel(ui, &p, "Trabalho")
     }
     .style(ui)
-        == "linha_pasta_aberta"));
+        == PanelStyle::LinhaPastaAberta));
     assert_eq!(
         Panel {
             id: linha_do_painel(ui, &p, "agenda")
         }
         .style(ui),
-        "linha_pasta"
+        PanelStyle::LinhaPasta
     );
     let cobre = ui.absolute_rect(a.form.id).expect("a pasta tem lugar");
     let campo = ui.absolute_rect(c.pnlCampo.id).expect("o campo tem lugar");
@@ -873,13 +876,13 @@ fn a_pasta_abre_pela_linha_traz_50_por_vez_com_as_ocultas_e_o_esc_e_a_outra_conv
         id: linha_do_painel(ui, &p, "Trabalho")
     }
     .style(ui)
-        == "linha_pasta"));
+        == PanelStyle::LinhaPasta));
 
     // O "Voltar ao chat" também; a pasta da outra pessoa abre e mostra que é compartilhada.
     let a = abrir_pela_linha(ui, &p, "Receitas");
     assert!(esperar(ui, |ui| a.lblContagemPastaAberta.text(ui)
         == "· 1 mensagem · compartilhada"));
-    assert_eq!(a.icnPastaAberta.color(ui), "primaria");
+    assert_eq!(ui.color_name(a.icnPastaAberta.id, "color"), Some("primaria"));
     assert!(ui.click(a.btnVoltarAoChat.id));
     assert!(esperar(ui, |ui| aberta(ui).is_none()), "o Voltar ao chat fecha");
 
@@ -913,7 +916,7 @@ fn tirar_da_pasta_um_pelo_menu_e_as_selecionadas_pela_pilula_ver_na_conversa_e_a
     clicar_com(ui, linha_na_pasta(ui, &a, 1052), PointerButton::Primary, ctrl());
     assert!(esperar(ui, |ui| a.lytSelecaoPasta.visible(ui)), "a pílula aparece");
     assert_eq!(a.lblSelecionadas.text(ui), "1 selecionada");
-    assert_eq!(estilo_na_pasta(ui, &a, 1052), "mensagem_da_pasta_selecionada");
+    assert_eq!(estilo_na_pasta(ui, &a, 1052), PanelStyle::MensagemDaPastaSelecionada);
     clicar_com(ui, linha_na_pasta(ui, &a, 1051), PointerButton::Primary, ctrl());
     assert!(esperar(ui, |ui| a.lblSelecionadas.text(ui) == "2 selecionadas"));
     assert_eq!(a.btnTirarSelecionadas.text(ui), "Tirar da pasta");
@@ -934,7 +937,7 @@ fn tirar_da_pasta_um_pelo_menu_e_as_selecionadas_pela_pilula_ver_na_conversa_e_a
         "o Esc limpa a seleção"
     );
     assert!(aberta(ui).is_some());
-    assert_eq!(estilo_na_pasta(ui, &a, 1052), "mensagem_da_pasta");
+    assert_eq!(estilo_na_pasta(ui, &a, 1052), PanelStyle::MensagemDaPasta);
 
     // De novo duas; a pílula tira as duas de uma vez, com o corpo JSON (S33).
     clicar_com(ui, linha_na_pasta(ui, &a, 1052), PointerButton::Primary, ctrl());

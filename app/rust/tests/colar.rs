@@ -272,6 +272,7 @@ fn teclar(ui: &mut Ui, janela: ComponentId, key: Key, ctrl: bool, shift: bool) {
             ..Modifiers::default()
         },
         repeat: false,
+        ..KeyEvent::default()
     };
     ui.key_down(janela, tecla);
     ui.key_up(janela, tecla);

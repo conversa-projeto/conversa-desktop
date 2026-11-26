@@ -121,7 +121,7 @@ fn mostrar_o_toast(ui: &mut Ui, form: ComponentId, estado: &EstadoChamada) -> bo
     };
     c.ntfChamada.set_text(ui, corpo_do_toast(estado));
     c.ntfChamada.set_notification_id(ui, ID_DO_TOAST);
-    c.ntfChamada.set_actions(ui, acoes_do_toast());
+    c.ntfChamada.set_actions(ui, &acoes_do_toast());
     match aylis::controls::Notification::show(ui, c.ntfChamada.id) {
         Ok(()) => true,
         Err(erro) => {
@@ -187,10 +187,14 @@ pub fn ao_clicar_no_toast(ui: &mut Ui) {
     let Some(c) = FrmChamadaRecebida::components_of(ui, form) else {
         return;
     };
-    // A pessoa pediu a janela: desta vez ela vem com o foco.
-    c.form.set_activate_on_show(ui, true);
-    let mostrou = ui.show_owned(form, None);
-    c.form.set_activate_on_show(ui, false);
+    // A pessoa pediu a janela: desta vez ela vem com o foco. O form continua sem o
+    // `activate_on_show` (a próxima volta sem o foco); o `bring_to_front` do Aylis (o
+    // `WindowCommand::BringToFront`, o caminho forçado do Windows) traz esta, depois de a
+    // plataforma mostrar a janela (era o contorno da IR-75).
+    let mostrou = ui
+        .show_owned(form, None)
+        .map_err(|erro| erro.to_string())
+        .and_then(|()| c.form.bring_to_front(ui));
     match mostrou {
         Ok(()) => tracing::info!(chamada = id, "o toast da chamada trouxe a janela"),
         Err(erro) => tracing::warn!(chamada = id, %erro, "a janela da chamada recebida não voltou"),

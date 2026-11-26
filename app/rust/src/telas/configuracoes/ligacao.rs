@@ -16,6 +16,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use aylis::prelude::handles::ColorRef;
 use aylis::prelude::*;
 use conversa_dados::{ErroDoCache, Nucleo};
 use conversa_modelo::permissoes::PermissoesDeUso;
@@ -91,7 +92,7 @@ fn embutir(ui: &mut Ui, nucleo: &Nucleo) -> Result<ComponentId, aylis::Error> {
         return Err(aylis::tr("As Configurações não abriram.").into());
     };
     let c = FrmConfiguracoes::create_in(ui, principal.tabConfiguracoes.id)?;
-    c.form.set_align(ui, "client");
+    c.form.set_align(ui, aylis::prelude::Align::Client);
     let form = c.form.id;
     let mut ponte = Ponte::new(ui, form, nucleo.rt().clone());
     // As abas seguem as permissões (a primeira volta da ponte traz as de agora).
@@ -248,7 +249,7 @@ fn embutir_o_servidor(ui: &mut Ui, c: FrmConfiguracoesComponents) {
     }
     match FrmServidor::create_in(ui, c.pnlServidorEmbutido.id) {
         Ok(servidor) => {
-            servidor.form.set_align(ui, "client");
+            servidor.form.set_align(ui, aylis::prelude::Align::Client);
             let id = servidor.form.id;
             // O `on_show` não vem com o `create_in`: o assistente começa como se abrisse.
             ui.with_form::<FrmServidor>(id, move |frm, ui| frm.form_show(ui, id, &EventArgs::None));
@@ -272,7 +273,8 @@ pub(crate) fn limpar_o_cache(ui: &mut Ui, c: FrmConfiguracoesComponents) {
     };
     c.btnLimparCache.set_enabled(ui, false);
     c.lblAvisoDoCache.set_text(ui, aylis::tr("Limpando o cache..."));
-    c.lblAvisoDoCache.set_text_color(ui, "texto_secundario");
+    c.lblAvisoDoCache
+        .set_text_color(ui, ColorRef::token("texto_secundario"));
     let poster = ui.poster();
     let rt = nucleo.rt().clone();
     rt.spawn(async move {
@@ -291,7 +293,7 @@ pub(crate) fn limpar_o_cache(ui: &mut Ui, c: FrmConfiguracoesComponents) {
             };
             c.lblAvisoDoCache.set_text(ui, texto);
             c.lblAvisoDoCache
-                .set_text_color(ui, if erro { "erro" } else { "texto_secundario" });
+                .set_text_color(ui, ColorRef::token(if erro { "erro" } else { "texto_secundario" }));
             c.btnLimparCache.set_enabled(ui, true);
         });
     });

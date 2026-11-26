@@ -11,6 +11,7 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use aylis::controls::{ScrollAlign, VirtualList};
+use aylis::prelude::handles::ColorRef;
 use aylis::prelude::*;
 use conversa_dados::Nucleo;
 use conversa_modelo::chat::{RotuloDia, TipoExibicao, classificar_mensagem, formatar_dia, rotulo_dia};
@@ -22,7 +23,7 @@ use super::{
 };
 use crate::componentes::dialogos;
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
-use crate::generated::{FrmPastaAberta, FrmPastaAbertaComponents, Label, Layout, Markdown, Panel};
+use crate::generated::{FrmPastaAberta, FrmPastaAbertaComponents, Label, Layout, Markdown, Panel, PanelStyle};
 use crate::telas::chat::ligacao::{
     LARGURA_DA_BOLHA, folga_horizontal, largura_do_rotulo, por_a_hora, preencher_o_texto, titulo_da_chamada,
 };
@@ -73,8 +74,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64, pasta_id: i64) -> R
         .into_iter()
         .filter_map(|id| ui.control(id).map(|cb| cb.height() + cb.margins().vertical()))
         .sum();
-    c.form.set_align(ui, "contents");
-    c.form.set_margins(ui, format!("0,{topo},0,0"));
+    c.form.set_align(ui, aylis::prelude::Align::Contents);
+    c.form.set_margins(ui, [0.0, topo, 0.0, 0.0].into());
     let estado_da_lista = match PainelDeEstado::embutir(ui, c.pnlEstadoPasta.id) {
         Ok(painel) => painel,
         Err(erro) => {
@@ -206,7 +207,7 @@ fn mostrar_o_topo(ui: &mut Ui, c: &FrmPastaAbertaComponents, estado: &EstadoDaPa
     } else {
         "primaria".to_owned()
     };
-    c.icnPastaAberta.set_color(ui, cor);
+    c.icnPastaAberta.set_color(ui, ColorRef::token(&cor));
     c.lblNomePastaAberta.set_text(ui, topo.nome.as_str());
     c.lblContagemPastaAberta.set_text(ui, texto_da_contagem(topo));
 }
@@ -393,9 +394,9 @@ pub(crate) fn preencher_a_linha(
     p.mensagem.set_style(
         ui,
         if selecionada {
-            "mensagem_da_pasta_selecionada"
+            PanelStyle::MensagemDaPastaSelecionada
         } else {
-            "mensagem_da_pasta"
+            PanelStyle::MensagemDaPasta
         },
     );
     ligar_a_linha(ui, c, &p, mensagem.id);

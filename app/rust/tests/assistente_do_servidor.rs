@@ -65,6 +65,7 @@ fn tecla(ui: &mut Ui, form: ComponentId, key: Key) {
             key,
             modifiers: Modifiers::default(),
             repeat: false,
+            ..Default::default()
         },
     );
     ui.process_posted();
@@ -137,7 +138,7 @@ fn endereco_invalido_e_http_dao_o_aviso_sem_salvar() {
     assert!(esperar(ui, |ui| c.lblNormalizado.text(ui).is_empty()));
     assert!(ui.click(c.btnSalvar.id));
     assert!(esperar(ui, |ui| c.lblAviso.text(ui) == "Endereço inválido."));
-    assert_eq!(c.lblAviso.color(ui), "erro");
+    assert_eq!(ui.color_name(c.lblAviso.id, "color"), Some("erro"));
 
     // Digitar tira o aviso e mostra o endereço como será usado.
     digitar(ui, &c, "http://127.0.0.1:9/api");
@@ -177,6 +178,6 @@ fn porta_fechada_da_nao_foi_possivel_conectar() {
         "{}",
         c.lblAviso.text(ui)
     );
-    assert_eq!(c.lblAviso.color(ui), "erro");
+    assert_eq!(ui.color_name(c.lblAviso.id, "color"), Some("erro"));
     assert_eq!(c.btnTestar.text(ui), "Testar conexão");
 }

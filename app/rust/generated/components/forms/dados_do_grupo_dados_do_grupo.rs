@@ -100,6 +100,67 @@ pub struct FrmDadosDoGrupoComponents {
     pub lblParticipante: Label,
 }
 
+/// Uma linha do `lstCandidatos` (as cópias das peças do modelo na linha do item `index`).
+#[derive(Clone, Copy, Debug)]
+pub struct FrmDadosDoGrupoLstCandidatosRow {
+    pub index: usize,
+    pub pnlLinhaCandidato: Panel,
+    pub pnlCandidato: Panel,
+    pub lytAvatarCandidato: Layout,
+    pub lblAdicionando: Label,
+    pub lblCandidato: Label,
+}
+
+/// Uma linha do `lstMembros` (as cópias das peças do modelo na linha do item `index`).
+#[derive(Clone, Copy, Debug)]
+pub struct FrmDadosDoGrupoLstMembrosRow {
+    pub index: usize,
+    pub pnlLinhaParticipante: Panel,
+    pub lytAvatarParticipante: Layout,
+    pub lblNestaConversa: Label,
+    pub lblParticipante: Label,
+}
+
+impl FrmDadosDoGrupoComponents {
+    /// A linha do item `index` do `lstCandidatos` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstCandidatos_row(&self, ui: &Ui, index: usize) -> Option<FrmDadosDoGrupoLstCandidatosRow> {
+        Some(FrmDadosDoGrupoLstCandidatosRow {
+            index,
+            pnlLinhaCandidato: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstCandidatos.id, index, self.pnlLinhaCandidato.id)? },
+            pnlCandidato: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstCandidatos.id, index, self.pnlCandidato.id)? },
+            lytAvatarCandidato: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstCandidatos.id, index, self.lytAvatarCandidato.id)? },
+            lblAdicionando: Label { id: aylis::prelude::VirtualList::part(ui, self.lstCandidatos.id, index, self.lblAdicionando.id)? },
+            lblCandidato: Label { id: aylis::prelude::VirtualList::part(ui, self.lstCandidatos.id, index, self.lblCandidato.id)? },
+        })
+    }
+
+    /// A linha do `lstCandidatos` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstCandidatos_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmDadosDoGrupoLstCandidatosRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstCandidatos.id, component)?;
+        self.lstCandidatos_row(ui, index)
+    }
+
+    /// A linha do item `index` do `lstMembros` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstMembros_row(&self, ui: &Ui, index: usize) -> Option<FrmDadosDoGrupoLstMembrosRow> {
+        Some(FrmDadosDoGrupoLstMembrosRow {
+            index,
+            pnlLinhaParticipante: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.pnlLinhaParticipante.id)? },
+            lytAvatarParticipante: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.lytAvatarParticipante.id)? },
+            lblNestaConversa: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.lblNestaConversa.id)? },
+            lblParticipante: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.lblParticipante.id)? },
+        })
+    }
+
+    /// A linha do `lstMembros` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstMembros_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmDadosDoGrupoLstMembrosRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstMembros.id, component)?;
+        self.lstMembros_row(ui, index)
+    }
+
+}
+
 impl std::ops::Deref for FrmDadosDoGrupo {
     type Target = Form;
     fn deref(&self) -> &Form {
@@ -108,9 +169,47 @@ impl std::ops::Deref for FrmDadosDoGrupo {
 }
 
 impl FrmDadosDoGrupo {
+    /// A linha do item `index` do `lstCandidatos` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstCandidatos_row(&self, ui: &Ui, index: usize) -> Option<FrmDadosDoGrupoLstCandidatosRow> {
+        Some(FrmDadosDoGrupoLstCandidatosRow {
+            index,
+            pnlLinhaCandidato: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstCandidatos.id, index, self.pnlLinhaCandidato.id)? },
+            pnlCandidato: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstCandidatos.id, index, self.pnlCandidato.id)? },
+            lytAvatarCandidato: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstCandidatos.id, index, self.lytAvatarCandidato.id)? },
+            lblAdicionando: Label { id: aylis::prelude::VirtualList::part(ui, self.lstCandidatos.id, index, self.lblAdicionando.id)? },
+            lblCandidato: Label { id: aylis::prelude::VirtualList::part(ui, self.lstCandidatos.id, index, self.lblCandidato.id)? },
+        })
+    }
+
+    /// A linha do `lstCandidatos` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstCandidatos_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmDadosDoGrupoLstCandidatosRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstCandidatos.id, component)?;
+        self.lstCandidatos_row(ui, index)
+    }
+
+    /// A linha do item `index` do `lstMembros` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstMembros_row(&self, ui: &Ui, index: usize) -> Option<FrmDadosDoGrupoLstMembrosRow> {
+        Some(FrmDadosDoGrupoLstMembrosRow {
+            index,
+            pnlLinhaParticipante: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.pnlLinhaParticipante.id)? },
+            lytAvatarParticipante: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.lytAvatarParticipante.id)? },
+            lblNestaConversa: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.lblNestaConversa.id)? },
+            lblParticipante: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.lblParticipante.id)? },
+        })
+    }
+
+    /// A linha do `lstMembros` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstMembros_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmDadosDoGrupoLstMembrosRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstMembros.id, component)?;
+        self.lstMembros_row(ui, index)
+    }
+
     /// Monta a instância de um frmDadosDoGrupo recém-criado (o `register` liga). Um componente que
     /// sumiu do form ou mudou de classe impede o form de abrir, com a lista do que não bate.
     pub fn bind(ui: &mut Ui, root: ComponentId) -> Result<Box<dyn std::any::Any>, String> {
+        #[allow(unused_mut)] // um form sem componentes não acrescenta nada
         let mut problems: Vec<String> = Vec::new();
         let instance = Self {
             form: Form { id: root },
@@ -212,12 +311,13 @@ impl FrmDadosDoGrupo {
     }
 
     /// Os componentes do frmDadosDoGrupo aberto (o primeiro, se houver dois), sem o estado: valem
-    /// também enquanto um handler dele roda, quando o `get` dá `None`.
+    /// também enquanto um handler dele roda, quando o `get` dá `None`. É o caminho no
+    /// código que um handler do próprio frmDadosDoGrupo chama (no handler mesmo, o `self`).
     pub fn components(ui: &Ui) -> Option<FrmDadosDoGrupoComponents> {
         ui.form_components(ui.find_path("frmDadosDoGrupo")?)
     }
 
-    /// Cria o frmDadosDoGrupo (ou devolve o que já está criado, como o `CreateForm`); mostrar é com
+    /// Cria o frmDadosDoGrupo (ou devolve o que já está criado); mostrar é com
     /// `ui.show`.
     pub fn create(ui: &mut Ui) -> Result<ComponentId, aylis::prelude::Error> {
         ui.create_form("frmDadosDoGrupo")
@@ -247,6 +347,10 @@ impl FrmDadosDoGrupo {
     }
 
     /// O frmDadosDoGrupo aberto (o primeiro, se houver dois), para outro form ler ou mexer nele.
+    ///
+    /// Dentro de um handler do próprio frmDadosDoGrupo, dá `None`: a instância está emprestada ao
+    /// handler que roda. Ali, use o `self` do handler ou, no código chamado por ele,
+    /// [`components`](Self::components) (em debug, o `None` por empréstimo avisa no stderr).
     pub fn get(ui: &Ui) -> Option<&FrmDadosDoGrupo> {
         ui.form_instance(ui.find_path("frmDadosDoGrupo")?)
     }

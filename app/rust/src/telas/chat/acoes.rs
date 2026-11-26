@@ -40,7 +40,7 @@ use conversa_modelo::reacoes::{REACOES_RAPIDAS, dividir_reacoes};
 use time::OffsetDateTime;
 
 use crate::componentes::dialogos::{self, Confirmacao};
-use crate::generated::{Button, FrmChat, FrmChatComponents, Label};
+use crate::generated::{Button, ButtonStyle, FrmChat, FrmChatComponents, Label};
 use crate::telas::chat::copiar::{self, AlvoDaCopia, CopiaDoMenu};
 use crate::telas::chat::{encaminhar, ligacao, reacoes};
 
@@ -981,9 +981,9 @@ fn preencher_mais_reacao(ui: &mut Ui, form: ComponentId, indice: usize) {
     botao.set_style(
         ui,
         if reacao.reagiu {
-            "item_reacao_reagiu"
+            ButtonStyle::ItemReacaoReagiu
         } else {
-            "item_reacao"
+            ButtonStyle::ItemReacao
         },
     );
     botao.set_hint(ui, quem.clone());

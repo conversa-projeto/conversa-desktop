@@ -58,7 +58,7 @@ impl PainelDeEstado {
     /// Põe um `frmEstado` dentro de `pai`, ocupando tudo, no Carregando.
     pub fn embutir(ui: &mut Ui, pai: ComponentId) -> Result<Self, aylis::Error> {
         let c = FrmEstado::create_in(ui, pai)?;
-        c.form.set_align(ui, "client");
+        c.form.set_align(ui, aylis::prelude::Align::Client);
         let painel = Self { c };
         painel.carregando(ui, &aylis::tr("Carregando..."));
         Ok(painel)

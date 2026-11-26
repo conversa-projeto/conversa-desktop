@@ -47,6 +47,7 @@ use std::time::{Duration, Instant};
 
 use aylis::controls::{ImageView, ScrollAlign, VirtualList};
 use aylis::core::{ComponentId, EventArgs, PropValue, RectF, Ui};
+use conversa::generated::ButtonStyle;
 use conversa::generated::{ActivityIndicator, Button, FrmChatComponents, Label, Layout, Markdown, Panel, Waveform};
 use conversa::telas::chat::audio::usar_o_player;
 use conversa::telas::chat::ligacao as chat;
@@ -702,7 +703,11 @@ fn o_do_bruno_baixa_toca_e_deixa_de_ser_verde_com_um_post_so() {
 
     // Antes de tocar: verde, o "Ouvir" e o total do envio.
     let p = audio(ui, &c, 0, false);
-    assert_eq!(p.botao.style(ui), "tocar_audio_nao_ouvido", "o não ouvido é verde");
+    assert_eq!(
+        p.botao.style(ui),
+        ButtonStyle::TocarAudioNaoOuvido,
+        "o não ouvido é verde"
+    );
     assert_eq!(p.botao.icon(ui), "play");
     assert_eq!(p.botao.hint(ui), "Ouvir");
     assert_eq!(p.tempo.text(ui), "00:02");
@@ -735,7 +740,8 @@ fn o_do_bruno_baixa_toca_e_deixa_de_ser_verde_com_um_post_so() {
     // Ouvido: um POST, e o botão de sempre (o banco marca, a lista refaz a linha).
     assert!(esperar(ui, |_| cenario.servidor.ouvidas() == [1]), "o POST vai");
     assert!(
-        esperar(ui, |ui| audio(ui, &c, 0, false).botao.style(ui) == "tocar_audio"),
+        esperar(ui, |ui| audio(ui, &c, 0, false).botao.style(ui)
+            == ButtonStyle::TocarAudio),
         "deixa de ser verde"
     );
     // Pausar e tocar de novo não manda outro, nem baixa de novo.
@@ -748,7 +754,7 @@ fn o_do_bruno_baixa_toca_e_deixa_de_ser_verde_com_um_post_so() {
 
     // O meu: nunca verde, e tocar não manda o POST.
     let minha = audio(ui, &c, 2, true);
-    assert_eq!(minha.botao.style(ui), "tocar_audio");
+    assert_eq!(minha.botao.style(ui), ButtonStyle::TocarAudio);
     clicar(ui, minha.botao);
     assert!(esperar(ui, |_| cenario.falso.abertos().len() == 2), "o meu tocou");
     sossegar(ui);
@@ -859,7 +865,10 @@ fn dois_pedidos_seguidos_so_o_ultimo_toca() {
     sossegar(ui);
     assert_eq!(cenario.falso.extensoes(), ["mp3"], "só o último pedido toca");
     // O primeiro não tocou: continua verde, sem o POST.
-    assert_eq!(audio(ui, &c, 0, false).botao.style(ui), "tocar_audio_nao_ouvido");
+    assert_eq!(
+        audio(ui, &c, 0, false).botao.style(ui),
+        ButtonStyle::TocarAudioNaoOuvido
+    );
     assert!(cenario.servidor.ouvidas().is_empty());
 }
 
@@ -1084,7 +1093,7 @@ fn a_bolha_so_de_audio_nao_leva_o_texto_nem_a_hora_dela() {
     // Com texto, que veio antes do áudio: o texto em cima, o áudio, e a hora da bolha embaixo.
     let p = audio(ui, &c, 3, false);
     assert!(p.lugar.visible(ui));
-    assert_eq!(p.botao.style(ui), "tocar_audio_nao_ouvido");
+    assert_eq!(p.botao.style(ui), ButtonStyle::TocarAudioNaoOuvido);
     assert_eq!(p.tempo.text(ui), "00:05");
     let texto = Markdown {
         id: parte(ui, &c, 3, c.mdTextoAntesOutro.id),
@@ -1550,7 +1559,7 @@ fn a_minha_gravacao_ainda_saindo_toca_o_arquivo_dela() {
         "a minha saindo na lista"
     );
     let p = audio(ui, &c, 4, true);
-    assert_eq!(p.botao.style(ui), "tocar_audio");
+    assert_eq!(p.botao.style(ui), ButtonStyle::TocarAudio);
     // Ainda saindo, não se transcreve (a minha que já foi, sim).
     assert!(!transcricao_do_audio(ui, &c, 4, true).lugar.visible(ui));
     assert!(transcricao_do_audio(ui, &c, 2, true).botao.visible(ui));
@@ -2047,7 +2056,8 @@ fn o_audio_que_termina_toca_o_seguinte_da_mensagem_e_depois_o_de_baixo() {
     assert_eq!(no_player(&cenario).as_deref(), Some("42:2:1"));
     assert!(esperar(ui, |_| cenario.servidor.ouvidas() == [1, 2]), "as duas ouvidas");
     assert!(
-        esperar(ui, |ui| audio(ui, &c, 1, false).botao.style(ui) == "tocar_audio"),
+        esperar(ui, |ui| audio(ui, &c, 1, false).botao.style(ui)
+            == ButtonStyle::TocarAudio),
         "a de baixo deixa de ser verde"
     );
     // A mensagem de baixo não tem áudio: a sequência para (a minha, mais abaixo, não toca).

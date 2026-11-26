@@ -14,7 +14,7 @@ use conversa_modelo::permissoes::PermissoesDeUso;
 
 use crate::generated::FrmChamadas;
 use crate::telas::chamadas::ligacao::{self, Tela};
-use crate::telas::chamadas::{LinhaDoHistorico, dia_do_iso};
+use crate::telas::chamadas::{LinhaDoHistorico, dia_do_date_edit};
 
 /// O estado do form: um por sessão (`self.data`).
 #[derive(Default)]
@@ -87,8 +87,8 @@ impl FrmChamadas {
 
     fn mudar_o_periodo(&mut self, ui: &mut Ui) {
         let periodo = PeriodoDoHistorico {
-            de: dia_do_iso(&self.dteDe.date(ui)),
-            ate: dia_do_iso(&self.dteAte.date(ui)),
+            de: dia_do_date_edit(self.dteDe.date(ui)),
+            ate: dia_do_date_edit(self.dteAte.date(ui)),
         };
         if let Some(tela) = &self.data.tela {
             tela.vm.definir_periodo(periodo);

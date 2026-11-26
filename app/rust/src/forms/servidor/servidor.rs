@@ -7,6 +7,7 @@
 //! no `ligacao` dela, o que mexe nos componentes. A aba "Servidor" das Configurações (FC-804,
 //! Etapa 8) usa o mesmo ViewModel.
 
+use aylis::prelude::handles::ColorRef;
 #[allow(unused_imports)]
 use aylis::prelude::*;
 
@@ -31,7 +32,7 @@ impl FrmServidor {
         let Some(nucleo) = telas::nucleo(ui) else {
             let erro = ui.tr("O app abriu sem o núcleo.");
             self.lblAviso.set_text(ui, erro);
-            self.lblAviso.set_color(ui, "erro");
+            self.lblAviso.set_color(ui, ColorRef::token("erro"));
             return;
         };
         let vm = ServidorViewModel::new(nucleo.clone());

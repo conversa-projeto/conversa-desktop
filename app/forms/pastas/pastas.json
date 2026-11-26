@@ -172,7 +172,7 @@
             "margins": [0, 6, 0, 0],
             "item_height": 84,
             "measure_items": true,
-            "scroll_bar": true,
+            "scroll_bar": "always",
             "visible": false,
             "on_bind": "lstSugestoes_bind",
             "children": [

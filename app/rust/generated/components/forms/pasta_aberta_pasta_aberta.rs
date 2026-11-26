@@ -76,6 +76,53 @@ pub struct FrmPastaAbertaComponents {
     pub mniTirarDaPasta: MenuItem,
 }
 
+/// Uma linha do `lstPasta` (as cópias das peças do modelo na linha do item `index`).
+#[derive(Clone, Copy, Debug)]
+pub struct FrmPastaAbertaLstPastaRow {
+    pub index: usize,
+    pub pnlItemPasta: Panel,
+    pub lytDiaPasta: Layout,
+    pub pnlDiaPasta: Panel,
+    pub lblDiaPasta: Label,
+    pub pnlMensagemPasta: Panel,
+    pub lytVaoPasta: Layout,
+    pub pnlBolhaOutraPasta: Panel,
+    pub mdTextoOutraPasta: Markdown,
+    pub lblHoraOutraPasta: Label,
+    pub pnlBolhaPropriaPasta: Panel,
+    pub mdTextoPropriaPasta: Markdown,
+    pub lblHoraPropriaPasta: Label,
+}
+
+impl FrmPastaAbertaComponents {
+    /// A linha do item `index` do `lstPasta` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstPasta_row(&self, ui: &Ui, index: usize) -> Option<FrmPastaAbertaLstPastaRow> {
+        Some(FrmPastaAbertaLstPastaRow {
+            index,
+            pnlItemPasta: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.pnlItemPasta.id)? },
+            lytDiaPasta: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.lytDiaPasta.id)? },
+            pnlDiaPasta: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.pnlDiaPasta.id)? },
+            lblDiaPasta: Label { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.lblDiaPasta.id)? },
+            pnlMensagemPasta: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.pnlMensagemPasta.id)? },
+            lytVaoPasta: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.lytVaoPasta.id)? },
+            pnlBolhaOutraPasta: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.pnlBolhaOutraPasta.id)? },
+            mdTextoOutraPasta: Markdown { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.mdTextoOutraPasta.id)? },
+            lblHoraOutraPasta: Label { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.lblHoraOutraPasta.id)? },
+            pnlBolhaPropriaPasta: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.pnlBolhaPropriaPasta.id)? },
+            mdTextoPropriaPasta: Markdown { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.mdTextoPropriaPasta.id)? },
+            lblHoraPropriaPasta: Label { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.lblHoraPropriaPasta.id)? },
+        })
+    }
+
+    /// A linha do `lstPasta` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstPasta_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmPastaAbertaLstPastaRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstPasta.id, component)?;
+        self.lstPasta_row(ui, index)
+    }
+
+}
+
 impl std::ops::Deref for FrmPastaAberta {
     type Target = Form;
     fn deref(&self) -> &Form {
@@ -84,9 +131,36 @@ impl std::ops::Deref for FrmPastaAberta {
 }
 
 impl FrmPastaAberta {
+    /// A linha do item `index` do `lstPasta` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstPasta_row(&self, ui: &Ui, index: usize) -> Option<FrmPastaAbertaLstPastaRow> {
+        Some(FrmPastaAbertaLstPastaRow {
+            index,
+            pnlItemPasta: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.pnlItemPasta.id)? },
+            lytDiaPasta: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.lytDiaPasta.id)? },
+            pnlDiaPasta: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.pnlDiaPasta.id)? },
+            lblDiaPasta: Label { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.lblDiaPasta.id)? },
+            pnlMensagemPasta: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.pnlMensagemPasta.id)? },
+            lytVaoPasta: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.lytVaoPasta.id)? },
+            pnlBolhaOutraPasta: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.pnlBolhaOutraPasta.id)? },
+            mdTextoOutraPasta: Markdown { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.mdTextoOutraPasta.id)? },
+            lblHoraOutraPasta: Label { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.lblHoraOutraPasta.id)? },
+            pnlBolhaPropriaPasta: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.pnlBolhaPropriaPasta.id)? },
+            mdTextoPropriaPasta: Markdown { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.mdTextoPropriaPasta.id)? },
+            lblHoraPropriaPasta: Label { id: aylis::prelude::VirtualList::part(ui, self.lstPasta.id, index, self.lblHoraPropriaPasta.id)? },
+        })
+    }
+
+    /// A linha do `lstPasta` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstPasta_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmPastaAbertaLstPastaRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstPasta.id, component)?;
+        self.lstPasta_row(ui, index)
+    }
+
     /// Monta a instância de um frmPastaAberta recém-criado (o `register` liga). Um componente que
     /// sumiu do form ou mudou de classe impede o form de abrir, com a lista do que não bate.
     pub fn bind(ui: &mut Ui, root: ComponentId) -> Result<Box<dyn std::any::Any>, String> {
+        #[allow(unused_mut)] // um form sem componentes não acrescenta nada
         let mut problems: Vec<String> = Vec::new();
         let instance = Self {
             form: Form { id: root },
@@ -164,12 +238,13 @@ impl FrmPastaAberta {
     }
 
     /// Os componentes do frmPastaAberta aberto (o primeiro, se houver dois), sem o estado: valem
-    /// também enquanto um handler dele roda, quando o `get` dá `None`.
+    /// também enquanto um handler dele roda, quando o `get` dá `None`. É o caminho no
+    /// código que um handler do próprio frmPastaAberta chama (no handler mesmo, o `self`).
     pub fn components(ui: &Ui) -> Option<FrmPastaAbertaComponents> {
         ui.form_components(ui.find_path("frmPastaAberta")?)
     }
 
-    /// Cria o frmPastaAberta (ou devolve o que já está criado, como o `CreateForm`); mostrar é com
+    /// Cria o frmPastaAberta (ou devolve o que já está criado); mostrar é com
     /// `ui.show`.
     pub fn create(ui: &mut Ui) -> Result<ComponentId, aylis::prelude::Error> {
         ui.create_form("frmPastaAberta")
@@ -199,6 +274,10 @@ impl FrmPastaAberta {
     }
 
     /// O frmPastaAberta aberto (o primeiro, se houver dois), para outro form ler ou mexer nele.
+    ///
+    /// Dentro de um handler do próprio frmPastaAberta, dá `None`: a instância está emprestada ao
+    /// handler que roda. Ali, use o `self` do handler ou, no código chamado por ele,
+    /// [`components`](Self::components) (em debug, o `None` por empréstimo avisa no stderr).
     pub fn get(ui: &Ui) -> Option<&FrmPastaAberta> {
         ui.form_instance(ui.find_path("frmPastaAberta")?)
     }

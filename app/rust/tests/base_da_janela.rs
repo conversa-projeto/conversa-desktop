@@ -68,6 +68,7 @@ fn a_posicao_num_monitor_que_sumiu_ou_fora_da_tela_nao_vale() {
             width: 1100,
             height: 720,
             maximized: false,
+            ..WindowPlacement::default()
         },
     };
     let dois = [monitor(r"\\.\DISPLAY1", 0), monitor(r"\\.\DISPLAY2", 1920)];

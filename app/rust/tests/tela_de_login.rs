@@ -127,6 +127,7 @@ fn enter(ui: &mut Ui, janela: ComponentId) {
             key: Key::Enter,
             modifiers: Modifiers::default(),
             repeat: false,
+            ..KeyEvent::default()
         },
     );
     ui.process_posted();
@@ -227,7 +228,7 @@ fn a_recusa_aparece_no_cartao_e_o_botao_volta() {
         "{}",
         c.lblErro.text(ui)
     );
-    assert_eq!(c.lblErro.color(ui), "erro");
+    assert_eq!(ui.color_name(c.lblErro.id, "color"), Some("erro"));
     assert!(c.btnEntrar.enabled(ui));
     assert_eq!(c.btnEntrar.text(ui), "Entrar");
     assert!(login(ui).is_some(), "continua no login");
@@ -317,6 +318,7 @@ fn o_trocar_abre_o_assistente_com_o_servidor_atual() {
             key: Key::Escape,
             modifiers: Modifiers::default(),
             repeat: false,
+            ..KeyEvent::default()
         },
     );
     ui.process_posted();

@@ -13,6 +13,7 @@
 //! fechar o painel libera o menu junto.
 
 use aylis::controls::{Edit as EditDoAylis, Popover, VirtualList};
+use aylis::prelude::handles::ColorRef;
 use aylis::prelude::*;
 use conversa_dados::Nucleo;
 use conversa_modelo::pasta::{CORES_PASTA, rgb_da_cor};
@@ -24,7 +25,7 @@ use super::{
 };
 use crate::componentes::dialogos::{self, Confirmacao};
 use crate::componentes::estado::PainelDeEstado;
-use crate::generated::{Button, Edit, FrmPastas, FrmPastasComponents, FrmPrincipal, Icon, Label, Panel};
+use crate::generated::{Button, Edit, FrmPastas, FrmPastasComponents, FrmPrincipal, Icon, Label, Panel, PanelStyle};
 use crate::telas::{Ponte, dados_do_grupo};
 
 /// O que fica no `Data` do form enquanto ele vive (cai com ele).
@@ -94,7 +95,7 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
         return Err(aylis::tr("O painel das pastas não abriu.").into());
     };
     let c = FrmPastas::create_in(ui, principal.lytConversa.id)?;
-    c.form.set_align(ui, "right");
+    c.form.set_align(ui, aylis::prelude::Align::Right);
     let estado_da_lista = match PainelDeEstado::embutir(ui, c.pnlEstadoPastas.id) {
         Ok(painel) => painel,
         Err(erro) => {
@@ -233,7 +234,7 @@ fn mostrar_as_sugestoes(ui: &mut Ui, c: &FrmPastasComponents, estado: &EstadoDas
         Some((texto, erro)) => {
             c.lblStatusSugestoes.set_text(ui, texto);
             c.lblStatusSugestoes
-                .set_text_color(ui, if erro { "erro" } else { "texto_secundario" });
+                .set_text_color(ui, ColorRef::token(if erro { "erro" } else { "texto_secundario" }));
             c.lblStatusSugestoes.set_visible(ui, true);
         }
         None => c.lblStatusSugestoes.set_visible(ui, false),
@@ -339,7 +340,7 @@ pub(crate) fn preencher_sugestao(
     } else {
         "primaria".to_owned()
     };
-    l.icone.set_color(ui, cor);
+    l.icone.set_color(ui, ColorRef::token(&cor));
     l.pasta.set_text(ui, sugestao.pasta.as_str());
     l.aceitar.set_hint(ui, dica_do_aceitar(sugestao));
     l.aceitar.set_enabled(ui, !aceitando);
@@ -388,24 +389,25 @@ pub(crate) fn confirmar_a_criacao(ui: &mut Ui, c: &FrmPastasComponents, vm: &Pas
     vm.criar(&nome);
 }
 
-/// O Enter (`criar`) ou o Esc no nome da pasta nova, depois do handler da tecla (veja o
+/// O Enter (`criar`) ou o Esc no nome da pasta nova, dentro do handler da tecla (veja o
 /// `edtNovaPasta_key_down`): o campo some, a pasta vai (no Enter, com nome), e o foco volta ao
-/// "Nova pasta".
-pub(crate) fn terminar_a_criacao(ui: &mut Ui, form: ComponentId, criar: bool) {
-    let Some(c) = FrmPastas::components_of(ui, form) else {
-        return;
-    };
+/// "Nova pasta". `vazia`: a lista não tem pasta (o texto dela volta).
+pub(crate) fn terminar_a_criacao(
+    ui: &mut Ui,
+    c: &FrmPastasComponents,
+    vm: Option<&PastasViewModel>,
+    vazia: bool,
+    criar: bool,
+) {
     if !c.edtNovaPasta.visible(ui) {
         return;
     }
-    let vazia = ui
-        .form_instance::<FrmPastas>(form)
-        .is_none_or(|frm| frm.data.pastas.is_empty());
     let nome = c.edtNovaPasta.text(ui);
-    // Escondido, o campo perde o foco, e a saída dele (o `on_exit`) já não cria.
-    esconder_o_campo_novo(ui, &c, vazia);
-    if criar {
-        com_o_vm(ui, form, move |vm| vm.criar(&nome));
+    // Escondido, o campo perde o foco, e a saída dele (o `on_exit`, que roda depois deste
+    // handler) já não cria.
+    esconder_o_campo_novo(ui, c, vazia);
+    if criar && let Some(vm) = vm {
+        vm.criar(&nome);
     }
     ui.set_focus(c.btnNovaPasta.id);
 }
@@ -476,7 +478,7 @@ pub(crate) fn preencher_pasta(
     } else {
         "primaria".to_owned()
     };
-    l.icone.set_color(ui, cor);
+    l.icone.set_color(ui, ColorRef::token(&cor));
     l.nome.set_text(ui, pasta.nome.as_str());
     l.pasta.set_hint(ui, dica_da_linha(pasta, outra_pessoa));
     l.compartilhada.set_visible(ui, pasta.compartilhada);
@@ -487,9 +489,9 @@ pub(crate) fn preencher_pasta(
     l.pasta.set_style(
         ui,
         if aberta == Some(pasta.id) {
-            "linha_pasta_aberta"
+            PanelStyle::LinhaPastaAberta
         } else {
-            "linha_pasta"
+            PanelStyle::LinhaPasta
         },
     );
     let renomeando = interacao(ui).renomeando == Some(pasta.id);
@@ -606,9 +608,9 @@ fn ligar_o_menu(ui: &mut Ui, c: FrmPastasComponents) {
         let cor = CORES_PASTA[indice];
         if !cor.is_empty() {
             // As cores do web (dado, não tema: `docs/design/cores.md`); a primeira é a do tema.
-            bolinha.set_fill(ui, cor);
+            bolinha.set_fill(ui, ColorRef::token(cor));
         }
-        bolinha.set_cursor(ui, "pointer");
+        bolinha.set_cursor(ui, CursorShape::Pointer);
         ui.on(bolinha.id, "on_click", move |ui, _, _| {
             if let Some(id) = fechar_o_menu(ui, c) {
                 com_o_vm(ui, form, move |vm| vm.mudar_a_cor(id, cor));
@@ -652,7 +654,7 @@ fn abrir_o_menu(ui: &mut Ui, form: ComponentId, pasta_id: i64, ancora: Component
     c.pnlCompartilharPasta.set_hint(ui, compartilhar);
     for (indice, bolinha) in bolinhas(&c).into_iter().enumerate() {
         let atual = CORES_PASTA[indice] == pasta.cor;
-        bolinha.set_stroke(ui, "texto_secundario");
+        bolinha.set_stroke(ui, ColorRef::token("texto_secundario"));
         bolinha.set_stroke_width(ui, if atual { 2.0 } else { 0.0 });
     }
     ui.extension::<Interacao>().opcoes_de = Some(pasta_id);

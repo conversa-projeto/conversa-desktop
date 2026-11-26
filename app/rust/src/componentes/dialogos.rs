@@ -20,7 +20,7 @@
 
 use aylis::core::{ComponentId, ModalResult, TextStyle, Ui};
 
-use crate::generated::FrmConfirmacao;
+use crate::generated::{ButtonStyle, FrmConfirmacao};
 
 /// A largura da janela (o `max-w-sm` do web, com a margem).
 pub const LARGURA: f64 = 420.0;
@@ -124,8 +124,14 @@ fn abrir(ui: &mut Ui, dialogo: Confirmacao, so_aviso: bool, responder: Resposta)
     c.lblTitulo.set_text(ui, dialogo.titulo.as_str());
     c.lblMensagem.set_text(ui, dialogo.mensagem.as_str());
     c.btnConfirmar.set_text(ui, dialogo.confirmar.as_str());
-    c.btnConfirmar
-        .set_style(ui, if dialogo.perigo { "danger" } else { "accent" });
+    c.btnConfirmar.set_style(
+        ui,
+        if dialogo.perigo {
+            ButtonStyle::Danger
+        } else {
+            ButtonStyle::Accent
+        },
+    );
     c.btnCancelar.set_text(ui, dialogo.cancelar.as_str());
     c.btnCancelar.set_visible(ui, !so_aviso);
     let estilo = TextStyle {

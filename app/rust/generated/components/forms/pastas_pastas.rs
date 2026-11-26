@@ -110,6 +110,83 @@ pub struct FrmPastasComponents {
     pub btnExcluirPasta: Button,
 }
 
+/// Uma linha do `lstSugestoes` (as cópias das peças do modelo na linha do item `index`).
+#[derive(Clone, Copy, Debug)]
+pub struct FrmPastasLstSugestoesRow {
+    pub index: usize,
+    pub pnlLinhaSugestao: Panel,
+    pub pnlSugestao: Panel,
+    pub lblAutorSugestao: Label,
+    pub lblTextoSugestao: Label,
+    pub lytAcoesSugestao: Layout,
+    pub icnPastaSugestao: Icon,
+    pub btnIgnorarSugestao: Button,
+    pub btnAceitarSugestao: Button,
+    pub lblPastaSugestao: Label,
+}
+
+/// Uma linha do `lstPastas` (as cópias das peças do modelo na linha do item `index`).
+#[derive(Clone, Copy, Debug)]
+pub struct FrmPastasLstPastasRow {
+    pub index: usize,
+    pub pnlLinhaPasta: Panel,
+    pub pnlPasta: Panel,
+    pub icnPasta: Icon,
+    pub btnOpcoesPasta: Button,
+    pub lblQuantidade: Label,
+    pub icnCompartilhada: Icon,
+    pub edtRenomearPasta: Edit,
+    pub lblNomePasta: Label,
+}
+
+impl FrmPastasComponents {
+    /// A linha do item `index` do `lstSugestoes` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstSugestoes_row(&self, ui: &Ui, index: usize) -> Option<FrmPastasLstSugestoesRow> {
+        Some(FrmPastasLstSugestoesRow {
+            index,
+            pnlLinhaSugestao: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.pnlLinhaSugestao.id)? },
+            pnlSugestao: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.pnlSugestao.id)? },
+            lblAutorSugestao: Label { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.lblAutorSugestao.id)? },
+            lblTextoSugestao: Label { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.lblTextoSugestao.id)? },
+            lytAcoesSugestao: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.lytAcoesSugestao.id)? },
+            icnPastaSugestao: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.icnPastaSugestao.id)? },
+            btnIgnorarSugestao: Button { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.btnIgnorarSugestao.id)? },
+            btnAceitarSugestao: Button { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.btnAceitarSugestao.id)? },
+            lblPastaSugestao: Label { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.lblPastaSugestao.id)? },
+        })
+    }
+
+    /// A linha do `lstSugestoes` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstSugestoes_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmPastasLstSugestoesRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstSugestoes.id, component)?;
+        self.lstSugestoes_row(ui, index)
+    }
+
+    /// A linha do item `index` do `lstPastas` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstPastas_row(&self, ui: &Ui, index: usize) -> Option<FrmPastasLstPastasRow> {
+        Some(FrmPastasLstPastasRow {
+            index,
+            pnlLinhaPasta: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstPastas.id, index, self.pnlLinhaPasta.id)? },
+            pnlPasta: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstPastas.id, index, self.pnlPasta.id)? },
+            icnPasta: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstPastas.id, index, self.icnPasta.id)? },
+            btnOpcoesPasta: Button { id: aylis::prelude::VirtualList::part(ui, self.lstPastas.id, index, self.btnOpcoesPasta.id)? },
+            lblQuantidade: Label { id: aylis::prelude::VirtualList::part(ui, self.lstPastas.id, index, self.lblQuantidade.id)? },
+            icnCompartilhada: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstPastas.id, index, self.icnCompartilhada.id)? },
+            edtRenomearPasta: Edit { id: aylis::prelude::VirtualList::part(ui, self.lstPastas.id, index, self.edtRenomearPasta.id)? },
+            lblNomePasta: Label { id: aylis::prelude::VirtualList::part(ui, self.lstPastas.id, index, self.lblNomePasta.id)? },
+        })
+    }
+
+    /// A linha do `lstPastas` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstPastas_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmPastasLstPastasRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstPastas.id, component)?;
+        self.lstPastas_row(ui, index)
+    }
+
+}
+
 impl std::ops::Deref for FrmPastas {
     type Target = Form;
     fn deref(&self) -> &Form {
@@ -118,9 +195,55 @@ impl std::ops::Deref for FrmPastas {
 }
 
 impl FrmPastas {
+    /// A linha do item `index` do `lstSugestoes` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstSugestoes_row(&self, ui: &Ui, index: usize) -> Option<FrmPastasLstSugestoesRow> {
+        Some(FrmPastasLstSugestoesRow {
+            index,
+            pnlLinhaSugestao: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.pnlLinhaSugestao.id)? },
+            pnlSugestao: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.pnlSugestao.id)? },
+            lblAutorSugestao: Label { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.lblAutorSugestao.id)? },
+            lblTextoSugestao: Label { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.lblTextoSugestao.id)? },
+            lytAcoesSugestao: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.lytAcoesSugestao.id)? },
+            icnPastaSugestao: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.icnPastaSugestao.id)? },
+            btnIgnorarSugestao: Button { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.btnIgnorarSugestao.id)? },
+            btnAceitarSugestao: Button { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.btnAceitarSugestao.id)? },
+            lblPastaSugestao: Label { id: aylis::prelude::VirtualList::part(ui, self.lstSugestoes.id, index, self.lblPastaSugestao.id)? },
+        })
+    }
+
+    /// A linha do `lstSugestoes` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstSugestoes_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmPastasLstSugestoesRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstSugestoes.id, component)?;
+        self.lstSugestoes_row(ui, index)
+    }
+
+    /// A linha do item `index` do `lstPastas` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstPastas_row(&self, ui: &Ui, index: usize) -> Option<FrmPastasLstPastasRow> {
+        Some(FrmPastasLstPastasRow {
+            index,
+            pnlLinhaPasta: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstPastas.id, index, self.pnlLinhaPasta.id)? },
+            pnlPasta: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstPastas.id, index, self.pnlPasta.id)? },
+            icnPasta: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstPastas.id, index, self.icnPasta.id)? },
+            btnOpcoesPasta: Button { id: aylis::prelude::VirtualList::part(ui, self.lstPastas.id, index, self.btnOpcoesPasta.id)? },
+            lblQuantidade: Label { id: aylis::prelude::VirtualList::part(ui, self.lstPastas.id, index, self.lblQuantidade.id)? },
+            icnCompartilhada: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstPastas.id, index, self.icnCompartilhada.id)? },
+            edtRenomearPasta: Edit { id: aylis::prelude::VirtualList::part(ui, self.lstPastas.id, index, self.edtRenomearPasta.id)? },
+            lblNomePasta: Label { id: aylis::prelude::VirtualList::part(ui, self.lstPastas.id, index, self.lblNomePasta.id)? },
+        })
+    }
+
+    /// A linha do `lstPastas` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstPastas_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmPastasLstPastasRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstPastas.id, component)?;
+        self.lstPastas_row(ui, index)
+    }
+
     /// Monta a instância de um frmPastas recém-criado (o `register` liga). Um componente que
     /// sumiu do form ou mudou de classe impede o form de abrir, com a lista do que não bate.
     pub fn bind(ui: &mut Ui, root: ComponentId) -> Result<Box<dyn std::any::Any>, String> {
+        #[allow(unused_mut)] // um form sem componentes não acrescenta nada
         let mut problems: Vec<String> = Vec::new();
         let instance = Self {
             form: Form { id: root },
@@ -232,12 +355,13 @@ impl FrmPastas {
     }
 
     /// Os componentes do frmPastas aberto (o primeiro, se houver dois), sem o estado: valem
-    /// também enquanto um handler dele roda, quando o `get` dá `None`.
+    /// também enquanto um handler dele roda, quando o `get` dá `None`. É o caminho no
+    /// código que um handler do próprio frmPastas chama (no handler mesmo, o `self`).
     pub fn components(ui: &Ui) -> Option<FrmPastasComponents> {
         ui.form_components(ui.find_path("frmPastas")?)
     }
 
-    /// Cria o frmPastas (ou devolve o que já está criado, como o `CreateForm`); mostrar é com
+    /// Cria o frmPastas (ou devolve o que já está criado); mostrar é com
     /// `ui.show`.
     pub fn create(ui: &mut Ui) -> Result<ComponentId, aylis::prelude::Error> {
         ui.create_form("frmPastas")
@@ -267,6 +391,10 @@ impl FrmPastas {
     }
 
     /// O frmPastas aberto (o primeiro, se houver dois), para outro form ler ou mexer nele.
+    ///
+    /// Dentro de um handler do próprio frmPastas, dá `None`: a instância está emprestada ao
+    /// handler que roda. Ali, use o `self` do handler ou, no código chamado por ele,
+    /// [`components`](Self::components) (em debug, o `None` por empréstimo avisa no stderr).
     pub fn get(ui: &Ui) -> Option<&FrmPastas> {
         ui.form_instance(ui.find_path("frmPastas")?)
     }

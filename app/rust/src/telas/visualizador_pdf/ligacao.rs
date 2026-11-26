@@ -68,7 +68,7 @@ pub fn abrir(
     };
     let antes = ui.focused(principal.form.id);
     let c = FrmVisualizadorPdf::create_in(ui, principal.form.id)?;
-    c.form.set_align(ui, "contents");
+    c.form.set_align(ui, aylis::prelude::Align::Contents);
     c.lblNomePdf.set_text(ui, nome);
     c.lblNomePdf.set_hint(ui, nome);
     c.btnBaixarPdf.set_visible(ui, ao_baixar.is_some());

@@ -20,7 +20,7 @@ pub fn embutir(
     conta_criada: Option<&str>,
 ) -> Result<FrmLoginComponents, aylis::Error> {
     let c = FrmLogin::create_in(ui, pai)?;
-    c.form.set_align(ui, "client");
+    c.form.set_align(ui, aylis::prelude::Align::Client);
     let vm = LoginViewModel::new(nucleo.clone());
     if let Some(usuario) = conta_criada {
         vm.veio_do_cadastro(usuario);

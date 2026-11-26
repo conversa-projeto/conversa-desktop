@@ -32,6 +32,7 @@ use aylis::controls::VirtualList;
 use aylis::core::platform::{FileDialogOptions, FileDialogService, LinkService};
 use aylis::core::{ComponentId, Key, KeyEvent, RectF, Ui};
 use conversa::componentes::dialogos;
+use conversa::generated::ButtonStyle;
 use conversa::generated::{
     Button, FrmArquivoSalvo, FrmArquivoSalvoComponents, FrmChatComponents, FrmConfirmacao, FrmConfirmacaoComponents,
     Icon, Label, Layout, Markdown, Panel,
@@ -762,7 +763,7 @@ fn o_tipo_perigoso_pede_confirmacao_antes_e_o_aviso_nao_oferece_o_abrir() {
         "instalador.exe pode instalar programas ou mudar o computador ao ser aberto. Só baixe se você confia em quem mandou."
     );
     assert_eq!(d.btnConfirmar.text(ui), "Baixar");
-    assert_eq!(d.btnConfirmar.style(ui), "danger", "o botão vermelho");
+    assert_eq!(d.btnConfirmar.style(ui), ButtonStyle::Danger, "o botão vermelho");
     assert!(ui.click(d.btnCancelar.id));
     assert!(esperar(ui, |ui| dialogos::aberto(ui).is_none()));
     deixar_andar(ui);

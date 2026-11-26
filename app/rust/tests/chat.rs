@@ -24,6 +24,7 @@ use std::time::{Duration, Instant};
 
 use aylis::controls::{Presence, VirtualList};
 use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, PointF, PointerButton, PointerEvent, RectF, Ui};
+use aylis::prelude::CursorShape;
 use conversa::componentes::avatar::AvatarConversa;
 use conversa::generated::{
     FrmChat, FrmChatComponents, FrmConversas, FrmConversasComponents, FrmPrincipal, Label, Panel,
@@ -553,7 +554,7 @@ fn o_clique_abre_o_grupo_ao_lado_da_lista_e_o_avatar_abre_o_painel() {
     );
     assert!(!c.bdgBot.visible(ui));
     assert_eq!(c.pnlAvatar.hint(ui), "Dados do grupo");
-    assert_eq!(c.pnlAvatar.cursor(ui), "pointer");
+    assert_eq!(c.pnlAvatar.cursor(ui), CursorShape::Pointer);
     // O título e os participantes no meio do cabeçalho, na altura do avatar.
     conferir_os_textos_no_meio(ui, &c);
 
@@ -640,7 +641,7 @@ fn a_direta_mostra_a_presenca_quem_digita_e_o_teclado_abre() {
     // Na direta, nem "Participantes e anexos" nem "Dados do grupo" no avatar.
     assert!(!c.btnParticipantes.visible(ui));
     assert_eq!(c.pnlAvatar.hint(ui), "");
-    assert_eq!(c.pnlAvatar.cursor(ui), "default");
+    assert_eq!(c.pnlAvatar.cursor(ui), CursorShape::Default);
     ui.fire(c.pnlAvatar.id, "on_click", &EventArgs::None);
     deixar_andar(ui);
     assert!(grupo::aberto(ui).is_none(), "o avatar da direta não abre o painel");

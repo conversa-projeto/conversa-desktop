@@ -165,7 +165,7 @@ fn com_o_servidor_lento_a_tela_continua_respondendo_e_mostra_testando() {
         "{}",
         c.lblAviso.text(ui)
     );
-    assert_eq!(c.lblAviso.color(ui), "erro");
+    assert_eq!(ui.color_name(c.lblAviso.id, "color"), Some("erro"));
     assert_eq!(c.btnTestar.text(ui), "Testar conexão");
     assert!(c.edtEndereco.enabled(ui) && c.btnTestar.enabled(ui) && c.btnSalvar.enabled(ui));
 }
@@ -190,6 +190,7 @@ fn fechar_no_meio_da_espera_fecha_na_hora() {
             key: Key::Escape,
             modifiers: Modifiers::default(),
             repeat: false,
+            ..KeyEvent::default()
         },
     );
     ui.process_posted();

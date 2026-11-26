@@ -219,16 +219,15 @@ pub fn linhas_do_historico(
         .collect()
 }
 
-/// O `sizes` da lista: a altura de cada linha, na ordem (`28;64;64`).
-pub fn tamanhos_das_linhas(linhas: &[LinhaDoHistorico]) -> String {
+/// O `sizes` da lista: a altura de cada linha, na ordem (`[28, 64, 64]`).
+pub fn tamanhos_das_linhas(linhas: &[LinhaDoHistorico]) -> Vec<f64> {
     linhas
         .iter()
         .map(|linha| match linha {
-            LinhaDoHistorico::Dia(_) => ALTURA_DO_DIA.to_string(),
-            LinhaDoHistorico::Chamada(_) => ALTURA_DA_CHAMADA.to_string(),
+            LinhaDoHistorico::Dia(_) => f64::from(ALTURA_DO_DIA),
+            LinhaDoHistorico::Chamada(_) => f64::from(ALTURA_DA_CHAMADA),
         })
-        .collect::<Vec<_>>()
-        .join(";")
+        .collect()
 }
 
 /// "Hoje", "Ontem" ou a data `dd/mm/aaaa` (o `toLocaleDateString` do web, com o dia, o mês e o
@@ -308,13 +307,10 @@ pub fn pode_ligar(permissoes: &PermissoesDeUso, tipo: TipoChamada) -> bool {
     })
 }
 
-/// O dia de um texto ISO (`2026-10-24`, o `date` do `DateEdit`); vazio ou inválido, nenhum.
-pub fn dia_do_iso(texto: &str) -> Option<Date> {
-    let mut partes = texto.trim().splitn(3, '-');
-    let ano: i32 = partes.next()?.parse().ok()?;
-    let mes: u8 = partes.next()?.parse().ok()?;
-    let dia: u8 = partes.next()?.parse().ok()?;
-    Date::from_calendar_date(ano, Month::try_from(mes).ok()?, dia).ok()
+/// O dia do `date` do `DateEdit` (a data do Aylis); sem data, nenhum.
+pub fn dia_do_date_edit(data: Option<aylis::prelude::Date>) -> Option<Date> {
+    let data = data?;
+    Date::from_calendar_date(data.year(), Month::try_from(data.month()).ok()?, data.day()).ok()
 }
 
 #[cfg(test)]
@@ -385,7 +381,7 @@ mod testes {
         };
         let linhas = linhas_do_historico(&estado, 7, hoje, sao_paulo);
         assert_eq!(ids(&linhas), ["Hoje", "1", "2", "2026-10-01", "3"]);
-        assert_eq!(tamanhos_das_linhas(&linhas), "28;64;64;28;64");
+        assert_eq!(tamanhos_das_linhas(&linhas), [28.0, 64.0, 64.0, 28.0, 64.0]);
 
         let perdidas = EstadoDoHistorico {
             so_perdidas: true,
@@ -431,10 +427,11 @@ mod testes {
 
     #[test]
     fn o_dia_do_date_edit_e_quem_pode_ligar() {
-        assert_eq!(dia_do_iso("2026-10-24"), Some(date!(2026 - 10 - 24)));
-        assert_eq!(dia_do_iso(""), None);
-        assert_eq!(dia_do_iso("2026-02-30"), None);
-        assert_eq!(dia_do_iso("ontem"), None);
+        assert_eq!(
+            dia_do_date_edit(aylis::prelude::Date::new(2026, 10, 24)),
+            Some(date!(2026 - 10 - 24))
+        );
+        assert_eq!(dia_do_date_edit(None), None);
         let tudo = PermissoesDeUso::default();
         assert!(pode_ligar(&tudo, TipoChamada::Video), "antes de chegarem, tudo pode");
         let so_audio = PermissoesDeUso::carregadas(vec![codigo::CHAMADA_AUDIO.to_owned()]);

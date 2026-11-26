@@ -36,6 +36,7 @@ use aylis::core::platform::{FileDialogOptions, FileDialogService};
 use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, PointF, PointerButton, PointerEvent, Ui};
 use conversa::componentes::avatar::AvatarConversa;
 use conversa::componentes::dialogos;
+use conversa::generated::ButtonStyle;
 use conversa::generated::{
     FrmConfirmacao, FrmConversas, FrmConversasComponents, FrmDadosDoGrupoComponents, FrmEstado, FrmEstadoComponents,
     FrmPrincipal, Label, Panel,
@@ -929,7 +930,7 @@ fn sair_do_grupo_pede_confirmacao_tira_o_meu_vinculo_e_o_painel_fecha() {
         "Você deixa de receber as mensagens deste grupo e só volta se alguém adicionar você de novo."
     );
     assert_eq!(d.btnConfirmar.text(ui), "Sair do grupo");
-    assert_eq!(d.btnConfirmar.style(ui), "danger", "o botão vermelho");
+    assert_eq!(d.btnConfirmar.style(ui), ButtonStyle::Danger, "o botão vermelho");
     assert!(ui.click(d.btnCancelar.id));
     assert!(esperar(ui, |ui| dialogos::aberto(ui).is_none()));
     deixar_andar(ui);

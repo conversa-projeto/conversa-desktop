@@ -62,6 +62,53 @@ pub struct FrmChamadasComponents {
     pub lblDetalheHistorico: Label,
 }
 
+/// Uma linha do `lstHistorico` (as cópias das peças do modelo na linha do item `index`).
+#[derive(Clone, Copy, Debug)]
+pub struct FrmChamadasLstHistoricoRow {
+    pub index: usize,
+    pub pnlLinhaHistorico: Panel,
+    pub pnlDiaHistorico: Panel,
+    pub lblDiaHistorico: Label,
+    pub pnlChamadaHistorico: Panel,
+    pub lytAvatarHistorico: Layout,
+    pub btnLigarNovamente: Button,
+    pub lytTextosHistorico: Layout,
+    pub lytNomeHistorico: Layout,
+    pub icnSetaHistorico: Icon,
+    pub lblHoraHistorico: Label,
+    pub lblNomeHistorico: Label,
+    pub lblDetalheHistorico: Label,
+}
+
+impl FrmChamadasComponents {
+    /// A linha do item `index` do `lstHistorico` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstHistorico_row(&self, ui: &Ui, index: usize) -> Option<FrmChamadasLstHistoricoRow> {
+        Some(FrmChamadasLstHistoricoRow {
+            index,
+            pnlLinhaHistorico: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.pnlLinhaHistorico.id)? },
+            pnlDiaHistorico: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.pnlDiaHistorico.id)? },
+            lblDiaHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblDiaHistorico.id)? },
+            pnlChamadaHistorico: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.pnlChamadaHistorico.id)? },
+            lytAvatarHistorico: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lytAvatarHistorico.id)? },
+            btnLigarNovamente: Button { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.btnLigarNovamente.id)? },
+            lytTextosHistorico: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lytTextosHistorico.id)? },
+            lytNomeHistorico: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lytNomeHistorico.id)? },
+            icnSetaHistorico: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.icnSetaHistorico.id)? },
+            lblHoraHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblHoraHistorico.id)? },
+            lblNomeHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblNomeHistorico.id)? },
+            lblDetalheHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblDetalheHistorico.id)? },
+        })
+    }
+
+    /// A linha do `lstHistorico` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstHistorico_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmChamadasLstHistoricoRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstHistorico.id, component)?;
+        self.lstHistorico_row(ui, index)
+    }
+
+}
+
 impl std::ops::Deref for FrmChamadas {
     type Target = Form;
     fn deref(&self) -> &Form {
@@ -70,9 +117,36 @@ impl std::ops::Deref for FrmChamadas {
 }
 
 impl FrmChamadas {
+    /// A linha do item `index` do `lstHistorico` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstHistorico_row(&self, ui: &Ui, index: usize) -> Option<FrmChamadasLstHistoricoRow> {
+        Some(FrmChamadasLstHistoricoRow {
+            index,
+            pnlLinhaHistorico: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.pnlLinhaHistorico.id)? },
+            pnlDiaHistorico: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.pnlDiaHistorico.id)? },
+            lblDiaHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblDiaHistorico.id)? },
+            pnlChamadaHistorico: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.pnlChamadaHistorico.id)? },
+            lytAvatarHistorico: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lytAvatarHistorico.id)? },
+            btnLigarNovamente: Button { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.btnLigarNovamente.id)? },
+            lytTextosHistorico: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lytTextosHistorico.id)? },
+            lytNomeHistorico: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lytNomeHistorico.id)? },
+            icnSetaHistorico: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.icnSetaHistorico.id)? },
+            lblHoraHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblHoraHistorico.id)? },
+            lblNomeHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblNomeHistorico.id)? },
+            lblDetalheHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblDetalheHistorico.id)? },
+        })
+    }
+
+    /// A linha do `lstHistorico` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstHistorico_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmChamadasLstHistoricoRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstHistorico.id, component)?;
+        self.lstHistorico_row(ui, index)
+    }
+
     /// Monta a instância de um frmChamadas recém-criado (o `register` liga). Um componente que
     /// sumiu do form ou mudou de classe impede o form de abrir, com a lista do que não bate.
     pub fn bind(ui: &mut Ui, root: ComponentId) -> Result<Box<dyn std::any::Any>, String> {
+        #[allow(unused_mut)] // um form sem componentes não acrescenta nada
         let mut problems: Vec<String> = Vec::new();
         let instance = Self {
             form: Form { id: root },
@@ -136,12 +210,13 @@ impl FrmChamadas {
     }
 
     /// Os componentes do frmChamadas aberto (o primeiro, se houver dois), sem o estado: valem
-    /// também enquanto um handler dele roda, quando o `get` dá `None`.
+    /// também enquanto um handler dele roda, quando o `get` dá `None`. É o caminho no
+    /// código que um handler do próprio frmChamadas chama (no handler mesmo, o `self`).
     pub fn components(ui: &Ui) -> Option<FrmChamadasComponents> {
         ui.form_components(ui.find_path("frmChamadas")?)
     }
 
-    /// Cria o frmChamadas (ou devolve o que já está criado, como o `CreateForm`); mostrar é com
+    /// Cria o frmChamadas (ou devolve o que já está criado); mostrar é com
     /// `ui.show`.
     pub fn create(ui: &mut Ui) -> Result<ComponentId, aylis::prelude::Error> {
         ui.create_form("frmChamadas")
@@ -171,6 +246,10 @@ impl FrmChamadas {
     }
 
     /// O frmChamadas aberto (o primeiro, se houver dois), para outro form ler ou mexer nele.
+    ///
+    /// Dentro de um handler do próprio frmChamadas, dá `None`: a instância está emprestada ao
+    /// handler que roda. Ali, use o `self` do handler ou, no código chamado por ele,
+    /// [`components`](Self::components) (em debug, o `None` por empréstimo avisa no stderr).
     pub fn get(ui: &Ui) -> Option<&FrmChamadas> {
         ui.form_instance(ui.find_path("frmChamadas")?)
     }

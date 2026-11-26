@@ -193,6 +193,15 @@ fn esperar(ui: &mut Ui, pronto: impl Fn(&Ui) -> bool) -> bool {
     loop {
         ui.process_posted();
         ui.update_layout();
+        // O que o layout desta volta postou roda antes de olhar: a primeira volta dá à lista a
+        // largura de verdade, e o `on_resize` dela só posta o `refresh` que preenche as linhas de
+        // novo nessa largura (as que chegaram antes do primeiro layout foram preenchidas na do
+        // form no designer). Sem isso, a tela era olhada no meio, com as bolhas estreitas.
+        let mut voltas = 0;
+        while ui.process_posted() > 0 && voltas < 20 {
+            ui.update_layout();
+            voltas += 1;
+        }
         if pronto(ui) {
             return true;
         }

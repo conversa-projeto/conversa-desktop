@@ -22,6 +22,7 @@
 //! "Ver na conversa", da pasta aberta, também passa por aqui ([`mostrar_a_mensagem`]).
 
 use aylis::controls::{ScrollAlign, VirtualList};
+use aylis::prelude::handles::ColorRef;
 use aylis::prelude::*;
 use conversa_dados::{Nucleo, PastasPorConversa};
 use conversa_modelo::pasta::{Pasta, marcas_da_mensagem, rgb_da_cor};
@@ -153,10 +154,10 @@ pub(crate) fn preencher(ui: &mut Ui, c: &FrmChatComponents, indice: usize, ids: 
         };
         bolinha.set_visible(ui, true);
         if minha {
-            bolinha.set_fill(ui, cor_da_marca(&pasta.cor, 70));
+            bolinha.set_fill(ui, ColorRef::token(&cor_da_marca(&pasta.cor, 70)));
             bolinha.set_hint(ui, dica_da_minha.as_str());
         } else {
-            bolinha.set_fill(ui, cor_da_marca(&pasta.cor, 80));
+            bolinha.set_fill(ui, ColorRef::token(&cor_da_marca(&pasta.cor, 80)));
             bolinha.set_hint(ui, dica_da_marca(pasta));
             let pasta_id = pasta.id;
             // A linha passa a outra mensagem: o clique troca a cada preenchimento.
@@ -170,13 +171,10 @@ pub(crate) fn preencher(ui: &mut Ui, c: &FrmChatComponents, indice: usize, ids: 
         let margens = ui.control(outra).map(|cb| cb.margins()).unwrap_or_default();
         lugar.set_margins(
             ui,
-            format!(
-                "{},{},{},{}",
-                largura + VAO_DAS_MARCAS,
-                margens.top,
-                margens.right,
-                margens.bottom
-            ),
+            Bounds {
+                left: largura + VAO_DAS_MARCAS,
+                ..margens
+            },
         );
     }
 }

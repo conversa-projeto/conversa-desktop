@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 
 use aylis::controls::{Presence, VirtualList};
 use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, PointF, PointerButton, PointerEvent, Ui};
+use aylis::prelude::PropEnum;
 use conversa::componentes::avatar::AvatarConversa;
 use conversa::generated::{
     FrmConversas, FrmConversasComponents, FrmDadosDoGrupoComponents, FrmPrincipal, Label, Panel,
@@ -263,7 +264,7 @@ fn no_contato(ui: &Ui, nome: &str) -> Option<Presence> {
 /// O meu avatar na barra: a bolinha (`online`, `away`, `offline`) e a dica do botão.
 fn na_barra(ui: &Ui) -> (String, String) {
     let c = FrmPrincipal::components(ui).expect("a janela principal");
-    (c.avtPerfil.presence(ui), c.btnConfiguracoes.hint(ui))
+    (c.avtPerfil.presence(ui).name().to_owned(), c.btnConfiguracoes.hint(ui))
 }
 
 fn mouse(posicao: PointF, botao: PointerButton) -> PointerEvent {

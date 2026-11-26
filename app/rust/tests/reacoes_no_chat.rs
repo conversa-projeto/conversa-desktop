@@ -19,8 +19,10 @@ use std::time::{Duration, Instant};
 
 use aylis::controls::{Popover, VirtualList};
 use aylis::core::{ComponentId, Key, KeyEvent, Modifiers, PointF, PointerButton, PointerEvent, RectF, Ui};
+use aylis::prelude::PropEnum;
 use conversa::componentes::avatar::AvatarConversa;
 use conversa::componentes::dialogos;
+use conversa::generated::ButtonStyle;
 use conversa::generated::{Button, FrmChatComponents, FrmConfirmacao, Label};
 use conversa::telas::chat::ligacao as chat;
 use conversa::telas::chat::reacoes;
@@ -466,7 +468,11 @@ fn o_que_mostra(ui: &Ui, c: &FrmChatComponents, indice: usize, propria: bool) ->
         .chain([mais])
         .filter(|b| visivel(ui, b.id))
         .map(|b| {
-            let marca = if b.style(ui) == "reacao_reagiu" { "*" } else { "" };
+            let marca = if b.style(ui) == ButtonStyle::ReacaoReagiu {
+                "*"
+            } else {
+                ""
+            };
             format!("{}{marca}", b.text(ui))
         })
         .collect()
@@ -798,7 +804,7 @@ fn o_mais_abre_a_lista_com_o_resto_e_o_clique_nela_reage() {
         let nomes = Label {
             id: VirtualList::part(ui, lista, i, c.lblNomesMaisReacao.id).expect("os nomes da linha"),
         };
-        (b.text(ui), b.style(ui), nomes.text(ui))
+        (b.text(ui), b.style(ui).name().to_owned(), nomes.text(ui))
     };
     assert!(esperar(ui, |ui| linha(ui, 0).0 == "👏 1"));
     assert_eq!(

@@ -107,7 +107,7 @@ pub fn abrir(
     };
     let antes = ui.focused(principal.form.id);
     let c = FrmVisualizadorVideo::create_in(ui, principal.form.id)?;
-    c.form.set_align(ui, "contents");
+    c.form.set_align(ui, aylis::prelude::Align::Contents);
     c.lblNomeVideo.set_text(ui, nome);
     c.lblNomeVideo.set_hint(ui, nome);
     c.btnBaixarVideo.set_visible(ui, ao_baixar.is_some());

@@ -110,7 +110,7 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, enviador: EnviadorDeCapturas) -> Resu
         return Err(nao_abriu_o_texto().into());
     };
     let c = FrmCamera::create_in(ui, principal.form.id)?;
-    c.form.set_align(ui, "contents");
+    c.form.set_align(ui, aylis::prelude::Align::Contents);
     let cameras = cameras_conhecidas(ui);
     c.btnTrocarCamera.set_visible(ui, cameras.len() > 1);
     let sessao = Sessao {

@@ -31,7 +31,7 @@ use time::OffsetDateTime;
 
 use super::{acoes, ligacao, miniaturas};
 use crate::componentes::avatar;
-use crate::generated::{Button, FlowLayout, FrmChat, FrmChatComponents, Label, Layout};
+use crate::generated::{Button, ButtonStyle, FlowLayout, FrmChat, FrmChatComponents, Label, Layout};
 use crate::telas::chat::midia::OrigemDoAnexo;
 use crate::telas::dados_do_grupo::identificador_da_imagem;
 
@@ -52,8 +52,12 @@ pub fn texto_do_chip(reacao: &Reacao) -> String {
 
 /// O estilo do chip: destacado quando eu reagi (W `reacao-reagiu` e `reacao-normal`); o "+N" se
 /// destaca quando eu reagi com algum dos dele.
-pub fn estilo_do_chip(reagiu: bool) -> &'static str {
-    if reagiu { "reacao_reagiu" } else { "reacao" }
+pub fn estilo_do_chip(reagiu: bool) -> ButtonStyle {
+    if reagiu {
+        ButtonStyle::ReacaoReagiu
+    } else {
+        ButtonStyle::Reacao
+    }
 }
 
 /// Os nomes de quem reagiu, juntos (W `reacao.usuarios.map((u) => u.nome).join(', ')`).
@@ -396,8 +400,8 @@ mod testes {
     fn o_chip_tem_o_emoji_e_a_quantidade_e_destaca_o_meu() {
         assert_eq!(texto_do_chip(&reacao("👍", 1, false, &["Bruno"])), "👍 1");
         assert_eq!(texto_do_chip(&reacao("😂", 3, true, &[])), "😂 3");
-        assert_eq!(estilo_do_chip(true), "reacao_reagiu");
-        assert_eq!(estilo_do_chip(false), "reacao");
+        assert_eq!(estilo_do_chip(true), ButtonStyle::ReacaoReagiu);
+        assert_eq!(estilo_do_chip(false), ButtonStyle::Reacao);
     }
 
     #[test]

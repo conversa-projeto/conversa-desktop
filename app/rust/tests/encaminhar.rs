@@ -595,7 +595,10 @@ fn cores_das_etiquetas(ui: &Ui, e: &FrmEncaminharComponents) -> Vec<(String, Str
             let etiqueta = Label {
                 id: ui.find_in(linha, "lblEtiquetaDestino").expect("a etiqueta"),
             };
-            (etiqueta.text(ui), etiqueta.text_color(ui))
+            (
+                etiqueta.text(ui),
+                ui.color_name(etiqueta.id, "text_color").unwrap_or_default().to_owned(),
+            )
         })
         .collect()
 }

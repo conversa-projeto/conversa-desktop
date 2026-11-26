@@ -62,7 +62,7 @@ fn a_janela_principal_tem_o_titulo_e_a_bandeja() {
     assert_eq!(texto(ui, "frmPrincipal.trayIcone", "hint"), "Conversa");
     // O menu do ícone é o `pmnBandeja` (5.10): abrir, o "Não perturbe" com os prazos e sair.
     let c = conversa::generated::FrmPrincipal::components(ui).expect("principal");
-    assert_eq!(c.trayIcone.popup_menu(ui), "frmPrincipal.pmnBandeja");
+    assert_eq!(c.trayIcone.popup_menu(ui), Some(c.pmnBandeja.id));
     let itens = |pai| -> Vec<String> {
         ui.children(pai)
             .iter()

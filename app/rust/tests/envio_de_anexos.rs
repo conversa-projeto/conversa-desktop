@@ -27,6 +27,8 @@ use aylis::controls::{ImageView, VirtualList};
 use aylis::core::platform::{FileDialogOptions, FileDialogService};
 use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, RectF, Ui, WindowCommand};
 use conversa::componentes::dialogos;
+use conversa::generated::ButtonStyle;
+use conversa::generated::MemoStyle;
 use conversa::generated::{
     Button, FlowLayout, FrmChatComponents, FrmConfirmacao, FrmConfirmacaoComponents, FrmPrincipal, Icon, Image, Label,
     Layout, Panel, ProgressBar,
@@ -457,7 +459,11 @@ fn fechar_com_arquivo_subindo_pergunta_e_manter_aberto_esconde_a_janela() {
     );
     assert_eq!(d.btnConfirmar.text(ui), "Sair agora");
     assert_eq!(d.btnCancelar.text(ui), "Manter aberto");
-    assert_eq!(d.btnConfirmar.style(ui), "danger", "sair no meio do envio é a perigosa");
+    assert_eq!(
+        d.btnConfirmar.style(ui),
+        ButtonStyle::Danger,
+        "sair no meio do envio é a perigosa"
+    );
 
     // "Manter aberto": a janela some, e o app e o envio seguem.
     assert!(ui.click(d.btnCancelar.id));
@@ -970,13 +976,13 @@ fn sem_a_permissao_o_tipo_fica_de_fora_com_o_aviso_e_sem_nenhuma_o_anexar_some()
         esperar(ui, |ui| !c.btnAnexar.visible(ui)),
         "sem nenhum tipo, sem o Anexar"
     );
-    assert_eq!(c.memMensagem.style(ui), "campo_mensagem_sem_anexar");
+    assert_eq!(c.memMensagem.style(ui), MemoStyle::CampoMensagemSemAnexar);
     // E volta com uma.
     servidor.permitir(&[codigo::IMAGEM]);
     nucleo.definir_janela_visivel(false);
     nucleo.definir_janela_visivel(true);
     assert!(esperar(ui, |ui| c.btnAnexar.visible(ui)), "o Anexar volta");
-    assert_eq!(c.memMensagem.style(ui), "campo_mensagem");
+    assert_eq!(c.memMensagem.style(ui), MemoStyle::CampoMensagem);
 
     // O texto do que passa de 1 GB, depois do das permissões (o Kotlin).
     assert_eq!(

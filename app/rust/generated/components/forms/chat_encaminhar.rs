@@ -56,6 +56,45 @@ pub struct FrmEncaminharComponents {
     pub lblDescricaoDestino: Label,
 }
 
+/// Uma linha do `lstDestinos` (as cópias das peças do modelo na linha do item `index`).
+#[derive(Clone, Copy, Debug)]
+pub struct FrmEncaminharLstDestinosRow {
+    pub index: usize,
+    pub pnlLinhaDestino: Panel,
+    pub pnlDivisorDestino: Panel,
+    pub pnlDestino: Panel,
+    pub pnlEtiquetaDestino: Panel,
+    pub lblEtiquetaDestino: Label,
+    pub lytTextosDestino: Layout,
+    pub lblTituloDestino: Label,
+    pub lblDescricaoDestino: Label,
+}
+
+impl FrmEncaminharComponents {
+    /// A linha do item `index` do `lstDestinos` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstDestinos_row(&self, ui: &Ui, index: usize) -> Option<FrmEncaminharLstDestinosRow> {
+        Some(FrmEncaminharLstDestinosRow {
+            index,
+            pnlLinhaDestino: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstDestinos.id, index, self.pnlLinhaDestino.id)? },
+            pnlDivisorDestino: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstDestinos.id, index, self.pnlDivisorDestino.id)? },
+            pnlDestino: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstDestinos.id, index, self.pnlDestino.id)? },
+            pnlEtiquetaDestino: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstDestinos.id, index, self.pnlEtiquetaDestino.id)? },
+            lblEtiquetaDestino: Label { id: aylis::prelude::VirtualList::part(ui, self.lstDestinos.id, index, self.lblEtiquetaDestino.id)? },
+            lytTextosDestino: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstDestinos.id, index, self.lytTextosDestino.id)? },
+            lblTituloDestino: Label { id: aylis::prelude::VirtualList::part(ui, self.lstDestinos.id, index, self.lblTituloDestino.id)? },
+            lblDescricaoDestino: Label { id: aylis::prelude::VirtualList::part(ui, self.lstDestinos.id, index, self.lblDescricaoDestino.id)? },
+        })
+    }
+
+    /// A linha do `lstDestinos` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstDestinos_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmEncaminharLstDestinosRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstDestinos.id, component)?;
+        self.lstDestinos_row(ui, index)
+    }
+
+}
+
 impl std::ops::Deref for FrmEncaminhar {
     type Target = Form;
     fn deref(&self) -> &Form {
@@ -64,9 +103,32 @@ impl std::ops::Deref for FrmEncaminhar {
 }
 
 impl FrmEncaminhar {
+    /// A linha do item `index` do `lstDestinos` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstDestinos_row(&self, ui: &Ui, index: usize) -> Option<FrmEncaminharLstDestinosRow> {
+        Some(FrmEncaminharLstDestinosRow {
+            index,
+            pnlLinhaDestino: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstDestinos.id, index, self.pnlLinhaDestino.id)? },
+            pnlDivisorDestino: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstDestinos.id, index, self.pnlDivisorDestino.id)? },
+            pnlDestino: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstDestinos.id, index, self.pnlDestino.id)? },
+            pnlEtiquetaDestino: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstDestinos.id, index, self.pnlEtiquetaDestino.id)? },
+            lblEtiquetaDestino: Label { id: aylis::prelude::VirtualList::part(ui, self.lstDestinos.id, index, self.lblEtiquetaDestino.id)? },
+            lytTextosDestino: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstDestinos.id, index, self.lytTextosDestino.id)? },
+            lblTituloDestino: Label { id: aylis::prelude::VirtualList::part(ui, self.lstDestinos.id, index, self.lblTituloDestino.id)? },
+            lblDescricaoDestino: Label { id: aylis::prelude::VirtualList::part(ui, self.lstDestinos.id, index, self.lblDescricaoDestino.id)? },
+        })
+    }
+
+    /// A linha do `lstDestinos` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstDestinos_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmEncaminharLstDestinosRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstDestinos.id, component)?;
+        self.lstDestinos_row(ui, index)
+    }
+
     /// Monta a instância de um frmEncaminhar recém-criado (o `register` liga). Um componente que
     /// sumiu do form ou mudou de classe impede o form de abrir, com a lista do que não bate.
     pub fn bind(ui: &mut Ui, root: ComponentId) -> Result<Box<dyn std::any::Any>, String> {
+        #[allow(unused_mut)] // um form sem componentes não acrescenta nada
         let mut problems: Vec<String> = Vec::new();
         let instance = Self {
             form: Form { id: root },
@@ -124,12 +186,13 @@ impl FrmEncaminhar {
     }
 
     /// Os componentes do frmEncaminhar aberto (o primeiro, se houver dois), sem o estado: valem
-    /// também enquanto um handler dele roda, quando o `get` dá `None`.
+    /// também enquanto um handler dele roda, quando o `get` dá `None`. É o caminho no
+    /// código que um handler do próprio frmEncaminhar chama (no handler mesmo, o `self`).
     pub fn components(ui: &Ui) -> Option<FrmEncaminharComponents> {
         ui.form_components(ui.find_path("frmEncaminhar")?)
     }
 
-    /// Cria o frmEncaminhar (ou devolve o que já está criado, como o `CreateForm`); mostrar é com
+    /// Cria o frmEncaminhar (ou devolve o que já está criado); mostrar é com
     /// `ui.show`.
     pub fn create(ui: &mut Ui) -> Result<ComponentId, aylis::prelude::Error> {
         ui.create_form("frmEncaminhar")
@@ -159,6 +222,10 @@ impl FrmEncaminhar {
     }
 
     /// O frmEncaminhar aberto (o primeiro, se houver dois), para outro form ler ou mexer nele.
+    ///
+    /// Dentro de um handler do próprio frmEncaminhar, dá `None`: a instância está emprestada ao
+    /// handler que roda. Ali, use o `self` do handler ou, no código chamado por ele,
+    /// [`components`](Self::components) (em debug, o `None` por empréstimo avisa no stderr).
     pub fn get(ui: &Ui) -> Option<&FrmEncaminhar> {
         ui.form_instance(ui.find_path("frmEncaminhar")?)
     }

@@ -21,6 +21,7 @@ use std::time::{Duration, Instant};
 
 use aylis::controls::{ImageView, ScrollAlign, VirtualList};
 use aylis::core::{ComponentId, Key, KeyEvent, Modifiers, PointF, PointerButton, PointerEvent, RectF, Ui, WheelEvent};
+use conversa::generated::PanelStyle;
 use conversa::generated::{FrmChatComponents, FrmVisualizadorComponents, Icon, Label, Layout, Markdown, Panel};
 use conversa::telas::chat::colar;
 use conversa::telas::chat::ligacao as chat;
@@ -504,7 +505,7 @@ fn atual_na_galeria(ui: &Ui, v: &FrmVisualizadorComponents) -> Option<usize> {
     let quantas = usize::try_from(v.lstGaleria.item_count(ui)).unwrap_or(0);
     (0..quantas).find(|&i| {
         VirtualList::part(ui, lista, i, v.pnlMolduraMiniatura.id)
-            .is_some_and(|m| Panel { id: m }.style(ui) == "miniatura_atual")
+            .is_some_and(|m| Panel { id: m }.style(ui) == PanelStyle::MiniaturaAtual)
     })
 }
 

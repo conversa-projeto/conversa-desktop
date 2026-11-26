@@ -22,7 +22,7 @@
 > **Segurança (vale em todas as linhas):** certificado sempre validado (nada de "aceitar tudo"); nunca guardar a senha, nem com cifra reversível; só o token, com DPAPI; nada de token, senha ou conteúdo de mensagem no registro; identificador vindo do servidor validado antes de virar caminho de arquivo; vídeo e tela **nunca** enviados sem ação explícita.
 > **Iron:** o que faltar é uma IR-nn, feita **só** na worktree `C:\Users\danie\Desktop\GIT\iron-conversa` (nunca na árvore principal `C:\Users\danie\Desktop\GIT\iron`), com a bateria "antes do commit" do Iron (doc 09 §1.5), registrada no `AJUSTES-PENDENTES.md` da worktree e no histórico (fluxo "Iron"); commit na `iron-conversa` só com a autorização do responsável; push e junção na `main` do Iron, só pelo autor do Iron.
 > 🆕 **Aylis (2026-11-13):** o Iron passou a se chamar **Aylis** ([ADR 0005](docs/adr/0005-iron-virou-aylis.md)). Nas linhas abaixo, onde está escrito Iron, leia-se Aylis:
-> - **Pastas:** a `iron-conversa` é a `C:\Users\danie\Desktop\GIT\aylis-conversa` (branch `aylis-conversa`), e a árvore principal é a `C:\Users\danie\Desktop\GIT\aylis`.
+> - **Pastas:** a `iron-conversa` é a `C:\Users\daniel-araujo\GIT\e-rust\aylis-conversa` (branch `aylis-conversa`), e a árvore principal é a `C:\Users\daniel-araujo\GIT\e-rust\aylis`.
 > - **Nomes:** os crates `iron-*` são `aylis-*`, o `iron-tool` é o `aylis-tool`, e o `AJUSTES-PENDENTES.md` é o `docs/ajustes-pendentes.md` da worktree.
 > - **Histórico:** o fluxo é "Aylis (antes Iron)".
 >
@@ -1702,7 +1702,7 @@
 - [ ] Web: `git -C ../conversa-web fetch` e `git -C ../conversa-web log HEAD..origin/main --oneline` → funcionalidade nova entra aqui e no doc 03; conferir W1–W5
 - [ ] Kotlin: `git -C ../conversa-android-kotlin fetch` e `git -C ../conversa-android-kotlin log reescrita..origin/reescrita --oneline` → regra ou teste novo que o desktop deve portar entra aqui
 - [ ] Matriz de paridade (doc 05): atualizar com o que mudou no web, no Kotlin e aqui, com evidência por item ✅
-- [ ] Iron (hoje Aylis): `git -C C:\Users\danie\Desktop\GIT\aylis-conversa log --oneline aylis-conversa..main` (só ler); trazer da `main` para a `iron-conversa` **de propósito**, nunca sozinho: rodar a bateria do Iron e os testes do app, registrar no histórico (fluxo "Iron") e no doc 09 ⛔ o commit da junção na `iron-conversa` só com a autorização do responsável
+- [ ] Iron (hoje Aylis): `git -C C:\Users\daniel-araujo\GIT\e-rust\aylis-conversa log --oneline aylis-conversa..main` (só ler); trazer da `main` para a `iron-conversa` **de propósito**, nunca sozinho: rodar a bateria do Iron e os testes do app, registrar no histórico (fluxo "Iron") e no doc 09 ⛔ o commit da junção na `iron-conversa` só com a autorização do responsável
 - [ ] Doc 09: IR-nn pronta, contorno que pode sair, IR nova que apareceu
 - [ ] Fila (doc 06): conferir que todo FC dela está neste TODO (`grep -o '^- \[ \] \*\*FC-[0-9]\{3\}'` na fila × `grep -o 'FC-[0-9]\{3\}'` aqui, comparados com `comm`)
 - [ ] Disco: conferir o espaço livre no C: antes de builds longos e parar abaixo de ~1 GB; `cargo clean` no fim de sessões longas (no projeto e na `iron-conversa`); nunca apagar nada fora do projeto

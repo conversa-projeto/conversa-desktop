@@ -57,7 +57,6 @@ pub struct FrmPrincipal {
     pub mniNaoPerturbeDesligar: MenuItem,
     pub mniSeparadorDoSair: MenuItem,
     pub mniSairDoConversa: MenuItem,
-    pub tmrNaoPerturbe: Timer,
     pub data: super::principal::Data,
 }
 
@@ -119,7 +118,6 @@ pub struct FrmPrincipalComponents {
     pub mniNaoPerturbeDesligar: MenuItem,
     pub mniSeparadorDoSair: MenuItem,
     pub mniSairDoConversa: MenuItem,
-    pub tmrNaoPerturbe: Timer,
 }
 
 impl std::ops::Deref for FrmPrincipal {
@@ -133,6 +131,7 @@ impl FrmPrincipal {
     /// Monta a instância de um frmPrincipal recém-criado (o `register` liga). Um componente que
     /// sumiu do form ou mudou de classe impede o form de abrir, com a lista do que não bate.
     pub fn bind(ui: &mut Ui, root: ComponentId) -> Result<Box<dyn std::any::Any>, String> {
+        #[allow(unused_mut)] // um form sem componentes não acrescenta nada
         let mut problems: Vec<String> = Vec::new();
         let instance = Self {
             form: Form { id: root },
@@ -189,7 +188,6 @@ impl FrmPrincipal {
             mniNaoPerturbeDesligar: MenuItem { id: handles::resolve(ui, root, "mniNaoPerturbeDesligar", "MenuItem", &mut problems) },
             mniSeparadorDoSair: MenuItem { id: handles::resolve(ui, root, "mniSeparadorDoSair", "MenuItem", &mut problems) },
             mniSairDoConversa: MenuItem { id: handles::resolve(ui, root, "mniSairDoConversa", "MenuItem", &mut problems) },
-            tmrNaoPerturbe: Timer { id: handles::resolve(ui, root, "tmrNaoPerturbe", "Timer", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -250,18 +248,18 @@ impl FrmPrincipal {
             mniNaoPerturbeDesligar: instance.mniNaoPerturbeDesligar,
             mniSeparadorDoSair: instance.mniSeparadorDoSair,
             mniSairDoConversa: instance.mniSairDoConversa,
-            tmrNaoPerturbe: instance.tmrNaoPerturbe,
         }));
         Ok(Box::new(instance))
     }
 
     /// Os componentes do frmPrincipal aberto (o primeiro, se houver dois), sem o estado: valem
-    /// também enquanto um handler dele roda, quando o `get` dá `None`.
+    /// também enquanto um handler dele roda, quando o `get` dá `None`. É o caminho no
+    /// código que um handler do próprio frmPrincipal chama (no handler mesmo, o `self`).
     pub fn components(ui: &Ui) -> Option<FrmPrincipalComponents> {
         ui.form_components(ui.find_path("frmPrincipal")?)
     }
 
-    /// Cria o frmPrincipal (ou devolve o que já está criado, como o `CreateForm`); mostrar é com
+    /// Cria o frmPrincipal (ou devolve o que já está criado); mostrar é com
     /// `ui.show`.
     pub fn create(ui: &mut Ui) -> Result<ComponentId, aylis::prelude::Error> {
         ui.create_form("frmPrincipal")
@@ -291,6 +289,10 @@ impl FrmPrincipal {
     }
 
     /// O frmPrincipal aberto (o primeiro, se houver dois), para outro form ler ou mexer nele.
+    ///
+    /// Dentro de um handler do próprio frmPrincipal, dá `None`: a instância está emprestada ao
+    /// handler que roda. Ali, use o `self` do handler ou, no código chamado por ele,
+    /// [`components`](Self::components) (em debug, o `None` por empréstimo avisa no stderr).
     pub fn get(ui: &Ui) -> Option<&FrmPrincipal> {
         ui.form_instance(ui.find_path("frmPrincipal")?)
     }
@@ -530,19 +532,6 @@ impl FrmPrincipal {
     /// O Taskbar que disparou o evento (`None` se o `sender` não é um Taskbar deste form).
     pub fn sender_as_taskbar(&self, ui: &Ui, sender: ComponentId) -> Option<Taskbar> {
         self.find_taskbar(ui.name(sender)?)
-    }
-
-    /// O Timer deste form com o nome (`None` se não há um Timer com ele).
-    pub fn find_timer(&self, name: &str) -> Option<Timer> {
-        match name {
-            "tmrNaoPerturbe" => Some(self.tmrNaoPerturbe),
-            _ => None,
-        }
-    }
-
-    /// O Timer que disparou o evento (`None` se o `sender` não é um Timer deste form).
-    pub fn sender_as_timer(&self, ui: &Ui, sender: ComponentId) -> Option<Timer> {
-        self.find_timer(ui.name(sender)?)
     }
 
     /// O TrayIcon deste form com o nome (`None` se não há um TrayIcon com ele).

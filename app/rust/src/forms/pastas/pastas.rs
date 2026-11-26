@@ -51,10 +51,10 @@ impl FrmPastas {
         }
     }
 
-    /// No nome da pasta nova, o Enter cria e o Esc desiste (só do campo: o painel fica). O resto
-    /// vai depois do handler: esconder o campo tira o foco dele, e a saída (`on_exit`, deste form)
-    /// esperaria o handler terminar e levaria junto a resposta da tecla; o Esc seguiria até o X
-    /// (IR-46).
+    /// No nome da pasta nova, o Enter cria e o Esc desiste (só do campo: o painel fica). Tudo aqui
+    /// dentro: esconder o campo tira o foco dele, e a saída (`on_exit`, deste form) espera o
+    /// handler terminar sem levar a resposta da tecla (o `claim_question` do Aylis 0.12; era o
+    /// contorno da IR-46), e acha o campo já escondido.
     pub fn edtNovaPasta_key_down(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
         let EventArgs::Key(tecla) = args else {
             return;
@@ -65,8 +65,10 @@ impl FrmPastas {
             _ => return,
         };
         ui.reply("handled", true);
-        let form = self.form.id;
-        ui.poster().post(move |ui| ligacao::terminar_a_criacao(ui, form, criar));
+        if let Some(c) = FrmPastas::components_of(ui, self.form.id) {
+            let vm = self.data.tela.as_ref().map(|tela| &tela.vm);
+            ligacao::terminar_a_criacao(ui, &c, vm, self.data.pastas.is_empty(), criar);
+        }
     }
 
     /// O foco saiu do nome da pasta nova: cria, como o Enter (o `blur` do web).

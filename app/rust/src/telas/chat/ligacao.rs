@@ -49,7 +49,8 @@ use super::{
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
 use crate::generated::{
-    Button, FrmChat, FrmChatComponents, FrmPrincipal, Icon, Label, Layout, Markdown, Panel, ProgressBar,
+    Button, FrmChat, FrmChatComponents, FrmPrincipal, Icon, IconStyle, Label, LabelStyle, Layout, Markdown, MemoStyle,
+    Panel, PanelStyle, ProgressBar,
 };
 use crate::telas::Ponte;
 use crate::telas::{self, camera, conversas, dados_do_grupo, pastas};
@@ -130,7 +131,7 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     let zona = principal.zonConversa.id;
     soltar::preparar(ui, zona)?;
     let c = FrmChat::create_in(ui, zona)?;
-    c.form.set_align(ui, "client");
+    c.form.set_align(ui, aylis::prelude::Align::Client);
     // O `tmrAudio` acompanha o player (4.8).
     audio::ligar(ui, &c);
     // Os menus da mensagem (7.2).
@@ -500,9 +501,9 @@ fn mostrar_o_anexar(ui: &mut Ui, c: &FrmChatComponents, pode: bool) {
     c.memMensagem.set_style(
         ui,
         if pode {
-            "campo_mensagem"
+            MemoStyle::CampoMensagem
         } else {
-            "campo_mensagem_sem_anexar"
+            MemoStyle::CampoMensagemSemAnexar
         },
     );
 }
@@ -1405,9 +1406,17 @@ impl PecasDaChamada {
 /// largura do conteúdo.
 fn preencher_a_chamada(ui: &mut Ui, p: &PecasDaChamada, remetente: &str, chamada: &BolhaDeChamada) -> f32 {
     let (fundo, icone, detalhe) = match chamada.situacao {
-        SituacaoDaChamada::Encerrada => ("icone_chamada_encerrada", "chamada_encerrada", "detalhe_chamada"),
-        SituacaoDaChamada::Falhou => ("icone_chamada_falhou", "chamada_falhou", "detalhe_chamada_falhou"),
-        SituacaoDaChamada::Outra => ("icone_chamada", "chamada", "detalhe_chamada"),
+        SituacaoDaChamada::Encerrada => (
+            PanelStyle::IconeChamadaEncerrada,
+            IconStyle::ChamadaEncerrada,
+            LabelStyle::DetalheChamada,
+        ),
+        SituacaoDaChamada::Falhou => (
+            PanelStyle::IconeChamadaFalhou,
+            IconStyle::ChamadaFalhou,
+            LabelStyle::DetalheChamadaFalhou,
+        ),
+        SituacaoDaChamada::Outra => (PanelStyle::IconeChamada, IconStyle::Chamada, LabelStyle::DetalheChamada),
     };
     p.fundo_do_icone.set_style(ui, fundo);
     p.icone.set_style(ui, icone);
@@ -1644,10 +1653,10 @@ pub(crate) fn por_a_hora(ui: &mut Ui, rotulo: Label, hora: &str, conteudo: f32, 
     let junto = conteudo + VAO_DA_HORA + largura;
     if ao_lado && junto <= cabe {
         let altura = ui.control(rotulo.id).map_or(0.0, |cb| cb.height());
-        rotulo.set_margins(ui, format!("0,{},0,0", -altura));
+        rotulo.set_margins(ui, [0.0, -altura, 0.0, 0.0].into());
         junto
     } else {
-        rotulo.set_margins(ui, "0,0,0,0");
+        rotulo.set_margins(ui, Bounds::ZERO);
         conteudo.max(largura)
     }
 }
@@ -2221,8 +2230,14 @@ fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
     }
     // O avatar do grupo abre o "Dados do grupo"; o da direta, por enquanto, nada (o perfil da
     // pessoa chega na Etapa 8).
-    c.pnlAvatar
-        .set_cursor(ui, if cab.grupo { "pointer" } else { "default" });
+    c.pnlAvatar.set_cursor(
+        ui,
+        if cab.grupo {
+            CursorShape::Pointer
+        } else {
+            CursorShape::Default
+        },
+    );
     c.pnlAvatar.set_hint(
         ui,
         if cab.grupo {

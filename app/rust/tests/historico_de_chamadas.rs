@@ -377,7 +377,10 @@ fn a_secao_chamadas_mostra_o_historico_em_grupos_por_dia_e_le_de_novo_a_cada_vol
         let icone = Icon {
             id: ui.find_in(linha(ui, &c, n), "icnSetaHistorico").expect("a seta"),
         };
-        (icone.icon(ui), icone.color(ui))
+        (
+            icone.icon(ui),
+            ui.color_name(icone.id, "color").unwrap_or_default().to_owned(),
+        )
     };
     assert_eq!(
         seta(ui, 1),
@@ -392,12 +395,12 @@ fn a_secao_chamadas_mostra_o_historico_em_grupos_por_dia_e_le_de_novo_a_cada_vol
         ("material:call_received".to_owned(), "chamada_recebida".to_owned())
     );
     assert_eq!(
-        label(ui, linha(ui, &c, 2), "lblNomeHistorico").text_color(ui),
-        "chamada_perdida"
+        ui.color_name(label(ui, linha(ui, &c, 2), "lblNomeHistorico").id, "text_color"),
+        Some("chamada_perdida")
     );
     assert_eq!(
-        label(ui, linha(ui, &c, 1), "lblNomeHistorico").text_color(ui),
-        "texto_titulo"
+        ui.color_name(label(ui, linha(ui, &c, 1), "lblNomeHistorico").id, "text_color"),
+        Some("texto_titulo")
     );
     // O "Ligar novamente" à mostra (as duas permissões), desligado até a 6.6.
     let ligar = Button {
@@ -487,9 +490,10 @@ fn o_periodo_pede_de_novo_pelos_dias_locais_e_a_tela_corta_o_que_passa() {
 
     // "De" e "Até" ontem: o servidor falso manda tudo, e a tela fica só com a de ontem.
     let ontem = hoje() - Intervalo::days(1);
-    let iso = format!("{:04}-{:02}-{:02}", ontem.year(), u8::from(ontem.month()), ontem.day());
-    c.dteDe.set_date(ui, iso.as_str());
-    c.dteAte.set_date(ui, iso.as_str());
+    let dia = aylis::prelude::Date::new(ontem.year(), u8::from(ontem.month()), ontem.day());
+    assert!(dia.is_some(), "ontem é uma data");
+    c.dteDe.set_date(ui, dia);
+    c.dteAte.set_date(ui, dia);
     let so_ontem = vec!["— Ontem —".to_owned(), "Grupo (3) · 10:00 · Áudio · 01:00".to_owned()];
     assert!(esperar(ui, |ui| linhas(ui, &c) == so_ontem), "{:?}", linhas(ui, &c));
     let (de, ate) = PeriodoDoHistorico {
@@ -509,8 +513,8 @@ fn o_periodo_pede_de_novo_pelos_dias_locais_e_a_tela_corta_o_que_passa() {
     assert!(pedidos.contains(&("0".to_owned(), de, ate)), "{pedidos:?}");
 
     // Apagar o período volta às 25 últimas (o pedido sem o `de` e o `ate`).
-    c.dteDe.set_date(ui, "");
-    c.dteAte.set_date(ui, "");
+    c.dteDe.set_date(ui, None);
+    c.dteAte.set_date(ui, None);
     assert!(esperar(ui, |ui| linhas(ui, &c) == todas()));
     assert!(
         esperar(ui, |_| servidor.pedidos().len() == 5),

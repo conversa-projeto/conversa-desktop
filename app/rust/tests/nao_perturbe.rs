@@ -4,10 +4,11 @@
 //! `PiscarFalso` só guarda os pedidos).
 //!
 //! - o "Por 1 hora" do menu (pelo caminho da bandeja: o clique direito abre o menu, e o clique na
-//!   linha escolhe) liga o modo: o item diz até quando, com a marca, o "Desligar" aparece, o tique
-//!   liga, o app fica calado e as preferências guardam o prazo;
-//! - ao acabar o prazo, o modo volta sozinho (sem ninguém desligar), e o tique seguinte põe o menu
-//!   e o arquivo como antes;
+//!   linha escolhe) liga o modo: o item diz até quando, com a marca, o "Desligar" aparece, o app
+//!   fica calado e as preferências guardam o prazo;
+//! - ao acabar o prazo, o modo volta sozinho (sem ninguém desligar), e o menu aberto depois mostra
+//!   o de agora e põe o arquivo como antes, sem tique nenhum (o `on_context` do ícone, antes de o
+//!   menu abrir: era a IR-64);
 //! - o prazo da última abertura volta no menu, o "Desligar" desliga, e o prazo que acabou com o app
 //!   fechado sai do arquivo ao abrir;
 //! - a chamada recebida (Etapa 6) pisca sempre e, no silêncio, só toca sem a escolha de só piscar.
@@ -18,7 +19,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration as Espera, Instant};
 
-use aylis::core::{ComponentId, EventArgs, PointF, PointerButton, PointerEvent, TrayEvent, TrayEventKind, Ui};
+use aylis::core::{ComponentId, PointF, PointerButton, PointerEvent, TrayEvent, TrayEventKind, Ui};
 use conversa::generated::FrmPrincipal;
 use conversa::telas::principal::barra_de_tarefas::usar_o_piscar;
 use conversa::telas::principal::nao_perturbe::{chamada_recebida, texto_do_item};
@@ -137,31 +138,24 @@ fn clicar(ui: &mut Ui, menu: ComponentId, ponto: PointF) {
     assentar(ui);
 }
 
-/// O item do menu, a marca, o "Desligar" à mostra e o tique ligado.
-fn o_menu(ui: &Ui) -> (String, bool, bool, bool) {
+/// O item do menu, a marca e o "Desligar" à mostra.
+fn o_menu(ui: &Ui) -> (String, bool, bool) {
     let c = FrmPrincipal::components(ui).expect("principal");
     (
         c.mniNaoPerturbe.text(ui),
         c.mniNaoPerturbe.checked(ui),
         c.mniNaoPerturbeDesligar.visible(ui),
-        c.tmrNaoPerturbe.enabled(ui),
     )
 }
 
 /// O menu ligado até `ate` (o texto na hora local da máquina do teste).
-fn ligado_ate(ate: OffsetDateTime) -> (String, bool, bool, bool) {
+fn ligado_ate(ate: OffsetDateTime) -> (String, bool, bool) {
     let texto = texto_do_item(Some(ate), conversa_registro::fuso_local(OffsetDateTime::now_utc()));
-    (texto, true, true, true)
+    (texto, true, true)
 }
 
-fn desligado() -> (String, bool, bool, bool) {
-    ("Não perturbe".to_string(), false, false, false)
-}
-
-fn tique(ui: &mut Ui) {
-    let tmr = FrmPrincipal::components(ui).expect("principal").tmrNaoPerturbe.id;
-    ui.fire(tmr, "on_timer", &EventArgs::None);
-    assentar(ui);
+fn desligado() -> (String, bool, bool) {
+    ("Não perturbe".to_string(), false, false)
 }
 
 /// O prazo no arquivo das preferências, quando chegar a `esperado` (o disco é do `spawn_blocking`).
@@ -214,18 +208,26 @@ fn com_o_modo_ligado_pelo_menu_o_app_cala_e_ao_acabar_o_prazo_volta_sozinho() {
     assert!(o_menu(ui).0.starts_with("Não perturbe até "), "{}", o_menu(ui).0);
     assert!(no_arquivo(pasta.path(), Some(fim)), "o prazo não foi guardado");
 
-    // Meia hora depois, o tique não muda nada.
+    // Meia hora depois, abrir o menu não muda nada.
     relogio.avancar(Duration::minutes(30));
-    tique(ui);
+    let menu = abrir_o_menu_da_bandeja(ui);
+    assert!(ui.is_open(menu));
     assert!(nucleo.nao_perturbe().calado_agora());
     assert_eq!(o_menu(ui), ligado_ate(fim));
 
-    // No fim do prazo, o modo volta sozinho (antes do tique: ninguém desliga)...
+    // No fim do prazo, o modo volta sozinho (com o menu fechado: ninguém desliga)...
     relogio.avancar(Duration::minutes(30));
     assert!(!nucleo.nao_perturbe().calado_agora(), "o prazo acabou");
     assert_eq!(nucleo.nao_perturbe().ligado_ate(), None);
-    // ... e o tique seguinte põe o menu e o arquivo como antes.
-    tique(ui);
+    assentar(ui);
+    assert_eq!(
+        o_menu(ui),
+        ligado_ate(fim),
+        "sem tique: o item só muda quando o menu vai abrir"
+    );
+    // ... e o clique direito no ícone põe o menu em dia antes de abrir, e o arquivo como antes.
+    let menu = abrir_o_menu_da_bandeja(ui);
+    assert!(ui.is_open(menu));
     assert_eq!(o_menu(ui), desligado());
     assert!(no_arquivo(pasta.path(), None), "o prazo que acabou ficou no arquivo");
 }

@@ -123,8 +123,10 @@ impl FrmPrincipal {
         nao_perturbe::desligar(ui);
     }
 
-    /// O tique do "Não perturbe" (30 s, só com o modo ligado): o prazo que acabou volta sozinho.
-    pub fn tmrNaoPerturbe_timer(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+    /// O clique direito no ícone da bandeja, antes de o menu abrir (o `on_context` do Aylis; era o
+    /// contorno da IR-64, um tique de 30 s): o "Não perturbe" do menu mostra o de agora, e o
+    /// prazo que acabou sai das preferências.
+    pub fn trayIcone_context(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         nao_perturbe::conferir(ui);
     }
 

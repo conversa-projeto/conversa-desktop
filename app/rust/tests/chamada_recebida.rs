@@ -30,7 +30,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use aylis::core::{ComponentId, EventArgs, Ui};
+use aylis::core::{ComponentId, EventArgs, Ui, WindowCommand};
 use conversa::generated::{FrmChamadaRecebida, FrmPrincipal};
 use conversa::telas::chamada::ligacao::{aberta, ao_mudar};
 use conversa::telas::chamada::usar_o_gerenciador;
@@ -534,12 +534,22 @@ fn o_x_so_esconde_o_toque_continua_e_o_toast_traz_a_janela_com_o_foco() {
     assert!(cena.recusas().is_empty());
     assert_eq!(cena.gerenciador.atual().fase, FaseChamada::Recebendo);
     let _ = cena.ui().take_activation();
+    let _ = cena.ui().take_window_commands();
 
-    // O clique no toast: a janela volta, agora com o foco.
+    // O clique no toast: a janela volta, agora com o foco (o `bring_to_front`, sem mexer no
+    // `activate_on_show`: a IR-75).
     cena.toasts.tocar(CLIQUE);
     esperar(cena.ui(), "a janela voltou", move |ui| ui.is_open(form));
     let ui = cena.ui();
-    assert_eq!(ui.take_activation(), Some(form), "a pessoa pediu a janela");
+    assert!(
+        ui.take_window_commands().contains(&(form, WindowCommand::BringToFront)),
+        "a pessoa pediu a janela: ela vem para a frente com o foco"
+    );
+    assert_ne!(
+        ui.take_activation(),
+        Some(form),
+        "o show continua sem pedir o foco: quem traz é o bring_to_front"
+    );
     assert!(
         !componentes(ui, form).form.activate_on_show(ui),
         "a próxima volta sem o foco"

@@ -36,7 +36,8 @@
         "badge_color": "badge_nao_lidas",
         "popup_menu": "pmnBandeja",
         "on_click": "trayIcone_click",
-        "on_menu": "trayIcone_menu"
+        "on_menu": "trayIcone_menu",
+        "on_context": "trayIcone_context"
       },
       {
         "class": "Taskbar",
@@ -495,13 +496,6 @@
             "text": "Sair do Conversa"
           }
         ]
-      },
-      {
-        "class": "Timer",
-        "name": "tmrNaoPerturbe",
-        "interval": 30000,
-        "enabled": false,
-        "on_timer": "tmrNaoPerturbe_timer"
       }
     ]
   }

@@ -66,7 +66,7 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
         return Err(aylis::tr("O painel do grupo não abriu.").into());
     };
     let c = FrmDadosDoGrupo::create_in(ui, principal.lytConversa.id)?;
-    c.form.set_align(ui, "right");
+    c.form.set_align(ui, aylis::prelude::Align::Right);
     // O avatar novo começa sem foto: a do painel de antes não vale para ele.
     ui.extension::<FotoNoAvatar>().0 = None;
     if let Err(erro) = por_os_avatares(ui, &c) {

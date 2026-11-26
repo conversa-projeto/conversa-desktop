@@ -66,6 +66,41 @@ pub struct FrmCriarGrupoComponents {
     pub lblMembro: Label,
 }
 
+/// Uma linha do `lstMembros` (as cópias das peças do modelo na linha do item `index`).
+#[derive(Clone, Copy, Debug)]
+pub struct FrmCriarGrupoLstMembrosRow {
+    pub index: usize,
+    pub pnlLinhaMembro: Panel,
+    pub pnlDivisorMembro: Panel,
+    pub pnlMembro: Panel,
+    pub chkMembro: CheckBox,
+    pub lytAvatarMembro: Layout,
+    pub lblMembro: Label,
+}
+
+impl FrmCriarGrupoComponents {
+    /// A linha do item `index` do `lstMembros` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstMembros_row(&self, ui: &Ui, index: usize) -> Option<FrmCriarGrupoLstMembrosRow> {
+        Some(FrmCriarGrupoLstMembrosRow {
+            index,
+            pnlLinhaMembro: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.pnlLinhaMembro.id)? },
+            pnlDivisorMembro: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.pnlDivisorMembro.id)? },
+            pnlMembro: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.pnlMembro.id)? },
+            chkMembro: CheckBox { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.chkMembro.id)? },
+            lytAvatarMembro: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.lytAvatarMembro.id)? },
+            lblMembro: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.lblMembro.id)? },
+        })
+    }
+
+    /// A linha do `lstMembros` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstMembros_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmCriarGrupoLstMembrosRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstMembros.id, component)?;
+        self.lstMembros_row(ui, index)
+    }
+
+}
+
 impl std::ops::Deref for FrmCriarGrupo {
     type Target = Form;
     fn deref(&self) -> &Form {
@@ -74,9 +109,30 @@ impl std::ops::Deref for FrmCriarGrupo {
 }
 
 impl FrmCriarGrupo {
+    /// A linha do item `index` do `lstMembros` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstMembros_row(&self, ui: &Ui, index: usize) -> Option<FrmCriarGrupoLstMembrosRow> {
+        Some(FrmCriarGrupoLstMembrosRow {
+            index,
+            pnlLinhaMembro: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.pnlLinhaMembro.id)? },
+            pnlDivisorMembro: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.pnlDivisorMembro.id)? },
+            pnlMembro: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.pnlMembro.id)? },
+            chkMembro: CheckBox { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.chkMembro.id)? },
+            lytAvatarMembro: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.lytAvatarMembro.id)? },
+            lblMembro: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMembros.id, index, self.lblMembro.id)? },
+        })
+    }
+
+    /// A linha do `lstMembros` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstMembros_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmCriarGrupoLstMembrosRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstMembros.id, component)?;
+        self.lstMembros_row(ui, index)
+    }
+
     /// Monta a instância de um frmCriarGrupo recém-criado (o `register` liga). Um componente que
     /// sumiu do form ou mudou de classe impede o form de abrir, com a lista do que não bate.
     pub fn bind(ui: &mut Ui, root: ComponentId) -> Result<Box<dyn std::any::Any>, String> {
+        #[allow(unused_mut)] // um form sem componentes não acrescenta nada
         let mut problems: Vec<String> = Vec::new();
         let instance = Self {
             form: Form { id: root },
@@ -144,12 +200,13 @@ impl FrmCriarGrupo {
     }
 
     /// Os componentes do frmCriarGrupo aberto (o primeiro, se houver dois), sem o estado: valem
-    /// também enquanto um handler dele roda, quando o `get` dá `None`.
+    /// também enquanto um handler dele roda, quando o `get` dá `None`. É o caminho no
+    /// código que um handler do próprio frmCriarGrupo chama (no handler mesmo, o `self`).
     pub fn components(ui: &Ui) -> Option<FrmCriarGrupoComponents> {
         ui.form_components(ui.find_path("frmCriarGrupo")?)
     }
 
-    /// Cria o frmCriarGrupo (ou devolve o que já está criado, como o `CreateForm`); mostrar é com
+    /// Cria o frmCriarGrupo (ou devolve o que já está criado); mostrar é com
     /// `ui.show`.
     pub fn create(ui: &mut Ui) -> Result<ComponentId, aylis::prelude::Error> {
         ui.create_form("frmCriarGrupo")
@@ -179,6 +236,10 @@ impl FrmCriarGrupo {
     }
 
     /// O frmCriarGrupo aberto (o primeiro, se houver dois), para outro form ler ou mexer nele.
+    ///
+    /// Dentro de um handler do próprio frmCriarGrupo, dá `None`: a instância está emprestada ao
+    /// handler que roda. Ali, use o `self` do handler ou, no código chamado por ele,
+    /// [`components`](Self::components) (em debug, o `None` por empréstimo avisa no stderr).
     pub fn get(ui: &Ui) -> Option<&FrmCriarGrupo> {
         ui.form_instance(ui.find_path("frmCriarGrupo")?)
     }

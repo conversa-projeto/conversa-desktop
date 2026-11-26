@@ -104,6 +104,97 @@ pub struct FrmConversasComponents {
     pub pnlLinhaDepois: Panel,
 }
 
+/// Uma linha do `lstConversas` (as cópias das peças do modelo na linha do item `index`).
+#[derive(Clone, Copy, Debug)]
+pub struct FrmConversasLstConversasRow {
+    pub index: usize,
+    pub pnlLinha: Panel,
+    pub pnlAberta: Panel,
+    pub pnlDivisorLinha: Panel,
+    pub pnlSecao: Panel,
+    pub icoSecaoFechada: Icon,
+    pub icoSecaoAberta: Icon,
+    pub lblSecao: Label,
+    pub pnlSecaoNova: Panel,
+    pub lblNovaConversa: Label,
+    pub pnlTracoNovaConversa: Panel,
+    pub pnlContato: Panel,
+    pub lytAvatarContato: Layout,
+    pub lblContato: Label,
+    pub pnlItem: Panel,
+    pub lytAvatar: Layout,
+    pub btnMaisOpcoes: Button,
+    pub lytTextosItem: Layout,
+    pub lytLinhaTitulo: Layout,
+    pub lblHora: Label,
+    pub icoFixada: Icon,
+    pub pnlArquivada: Panel,
+    pub lblArquivada: Label,
+    pub icoGrupo: Icon,
+    pub lblTitulo: Label,
+    pub lytLinhaPrevia: Layout,
+    pub bdgNaoLidas: Badge,
+    pub actDigitando: ActivityIndicator,
+    pub actGravando: ActivityIndicator,
+    pub lblPrevia: Label,
+    pub lytSoltar: Layout,
+    pub pnlSoltarAntes: Panel,
+    pub pnlLinhaAntes: Panel,
+    pub pnlSoltarDepois: Panel,
+    pub pnlLinhaDepois: Panel,
+}
+
+impl FrmConversasComponents {
+    /// A linha do item `index` do `lstConversas` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstConversas_row(&self, ui: &Ui, index: usize) -> Option<FrmConversasLstConversasRow> {
+        Some(FrmConversasLstConversasRow {
+            index,
+            pnlLinha: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlLinha.id)? },
+            pnlAberta: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlAberta.id)? },
+            pnlDivisorLinha: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlDivisorLinha.id)? },
+            pnlSecao: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlSecao.id)? },
+            icoSecaoFechada: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.icoSecaoFechada.id)? },
+            icoSecaoAberta: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.icoSecaoAberta.id)? },
+            lblSecao: Label { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lblSecao.id)? },
+            pnlSecaoNova: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlSecaoNova.id)? },
+            lblNovaConversa: Label { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lblNovaConversa.id)? },
+            pnlTracoNovaConversa: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlTracoNovaConversa.id)? },
+            pnlContato: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlContato.id)? },
+            lytAvatarContato: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lytAvatarContato.id)? },
+            lblContato: Label { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lblContato.id)? },
+            pnlItem: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlItem.id)? },
+            lytAvatar: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lytAvatar.id)? },
+            btnMaisOpcoes: Button { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.btnMaisOpcoes.id)? },
+            lytTextosItem: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lytTextosItem.id)? },
+            lytLinhaTitulo: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lytLinhaTitulo.id)? },
+            lblHora: Label { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lblHora.id)? },
+            icoFixada: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.icoFixada.id)? },
+            pnlArquivada: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlArquivada.id)? },
+            lblArquivada: Label { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lblArquivada.id)? },
+            icoGrupo: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.icoGrupo.id)? },
+            lblTitulo: Label { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lblTitulo.id)? },
+            lytLinhaPrevia: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lytLinhaPrevia.id)? },
+            bdgNaoLidas: Badge { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.bdgNaoLidas.id)? },
+            actDigitando: ActivityIndicator { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.actDigitando.id)? },
+            actGravando: ActivityIndicator { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.actGravando.id)? },
+            lblPrevia: Label { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lblPrevia.id)? },
+            lytSoltar: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lytSoltar.id)? },
+            pnlSoltarAntes: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlSoltarAntes.id)? },
+            pnlLinhaAntes: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlLinhaAntes.id)? },
+            pnlSoltarDepois: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlSoltarDepois.id)? },
+            pnlLinhaDepois: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlLinhaDepois.id)? },
+        })
+    }
+
+    /// A linha do `lstConversas` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstConversas_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmConversasLstConversasRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstConversas.id, component)?;
+        self.lstConversas_row(ui, index)
+    }
+
+}
+
 impl std::ops::Deref for FrmConversas {
     type Target = Form;
     fn deref(&self) -> &Form {
@@ -112,9 +203,58 @@ impl std::ops::Deref for FrmConversas {
 }
 
 impl FrmConversas {
+    /// A linha do item `index` do `lstConversas` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstConversas_row(&self, ui: &Ui, index: usize) -> Option<FrmConversasLstConversasRow> {
+        Some(FrmConversasLstConversasRow {
+            index,
+            pnlLinha: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlLinha.id)? },
+            pnlAberta: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlAberta.id)? },
+            pnlDivisorLinha: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlDivisorLinha.id)? },
+            pnlSecao: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlSecao.id)? },
+            icoSecaoFechada: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.icoSecaoFechada.id)? },
+            icoSecaoAberta: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.icoSecaoAberta.id)? },
+            lblSecao: Label { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lblSecao.id)? },
+            pnlSecaoNova: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlSecaoNova.id)? },
+            lblNovaConversa: Label { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lblNovaConversa.id)? },
+            pnlTracoNovaConversa: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlTracoNovaConversa.id)? },
+            pnlContato: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlContato.id)? },
+            lytAvatarContato: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lytAvatarContato.id)? },
+            lblContato: Label { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lblContato.id)? },
+            pnlItem: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlItem.id)? },
+            lytAvatar: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lytAvatar.id)? },
+            btnMaisOpcoes: Button { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.btnMaisOpcoes.id)? },
+            lytTextosItem: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lytTextosItem.id)? },
+            lytLinhaTitulo: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lytLinhaTitulo.id)? },
+            lblHora: Label { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lblHora.id)? },
+            icoFixada: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.icoFixada.id)? },
+            pnlArquivada: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlArquivada.id)? },
+            lblArquivada: Label { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lblArquivada.id)? },
+            icoGrupo: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.icoGrupo.id)? },
+            lblTitulo: Label { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lblTitulo.id)? },
+            lytLinhaPrevia: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lytLinhaPrevia.id)? },
+            bdgNaoLidas: Badge { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.bdgNaoLidas.id)? },
+            actDigitando: ActivityIndicator { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.actDigitando.id)? },
+            actGravando: ActivityIndicator { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.actGravando.id)? },
+            lblPrevia: Label { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lblPrevia.id)? },
+            lytSoltar: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.lytSoltar.id)? },
+            pnlSoltarAntes: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlSoltarAntes.id)? },
+            pnlLinhaAntes: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlLinhaAntes.id)? },
+            pnlSoltarDepois: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlSoltarDepois.id)? },
+            pnlLinhaDepois: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstConversas.id, index, self.pnlLinhaDepois.id)? },
+        })
+    }
+
+    /// A linha do `lstConversas` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstConversas_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmConversasLstConversasRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstConversas.id, component)?;
+        self.lstConversas_row(ui, index)
+    }
+
     /// Monta a instância de um frmConversas recém-criado (o `register` liga). Um componente que
     /// sumiu do form ou mudou de classe impede o form de abrir, com a lista do que não bate.
     pub fn bind(ui: &mut Ui, root: ComponentId) -> Result<Box<dyn std::any::Any>, String> {
+        #[allow(unused_mut)] // um form sem componentes não acrescenta nada
         let mut problems: Vec<String> = Vec::new();
         let instance = Self {
             form: Form { id: root },
@@ -220,12 +360,13 @@ impl FrmConversas {
     }
 
     /// Os componentes do frmConversas aberto (o primeiro, se houver dois), sem o estado: valem
-    /// também enquanto um handler dele roda, quando o `get` dá `None`.
+    /// também enquanto um handler dele roda, quando o `get` dá `None`. É o caminho no
+    /// código que um handler do próprio frmConversas chama (no handler mesmo, o `self`).
     pub fn components(ui: &Ui) -> Option<FrmConversasComponents> {
         ui.form_components(ui.find_path("frmConversas")?)
     }
 
-    /// Cria o frmConversas (ou devolve o que já está criado, como o `CreateForm`); mostrar é com
+    /// Cria o frmConversas (ou devolve o que já está criado); mostrar é com
     /// `ui.show`.
     pub fn create(ui: &mut Ui) -> Result<ComponentId, aylis::prelude::Error> {
         ui.create_form("frmConversas")
@@ -255,6 +396,10 @@ impl FrmConversas {
     }
 
     /// O frmConversas aberto (o primeiro, se houver dois), para outro form ler ou mexer nele.
+    ///
+    /// Dentro de um handler do próprio frmConversas, dá `None`: a instância está emprestada ao
+    /// handler que roda. Ali, use o `self` do handler ou, no código chamado por ele,
+    /// [`components`](Self::components) (em debug, o `None` por empréstimo avisa no stderr).
     pub fn get(ui: &Ui) -> Option<&FrmConversas> {
         ui.form_instance(ui.find_path("frmConversas")?)
     }

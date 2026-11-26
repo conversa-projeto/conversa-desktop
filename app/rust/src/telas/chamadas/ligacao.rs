@@ -10,6 +10,7 @@
 //! closures do modelo.
 
 use aylis::controls::VirtualList;
+use aylis::prelude::handles::ColorRef;
 use aylis::prelude::*;
 use conversa_dados::Nucleo;
 use conversa_modelo::permissoes::PermissoesDeUso;
@@ -78,7 +79,7 @@ fn embutir(ui: &mut Ui, nucleo: &Nucleo) -> Result<ComponentId, aylis::Error> {
         return Err(aylis::tr("O histórico de chamadas não abriu.").into());
     };
     let c = FrmChamadas::create_in(ui, principal.tabChamadas.id)?;
-    c.form.set_align(ui, "client");
+    c.form.set_align(ui, aylis::prelude::Align::Client);
     let preparado = por_o_avatar_no_modelo(ui, &c).and_then(|()| PainelDeEstado::embutir(ui, c.pnlEstadoHistorico.id));
     let painel = match preparado {
         Ok(painel) => painel,
@@ -157,7 +158,7 @@ fn mostrar_o_estado(ui: &mut Ui, c: FrmChamadasComponents, painel: PainelDeEstad
     c.pnlEstadoHistorico.set_visible(ui, !com_lista);
     c.lstHistorico.set_visible(ui, com_lista);
     let quantas = i64::try_from(linhas.len()).unwrap_or(i64::MAX);
-    c.lstHistorico.set_sizes(ui, tamanhos_das_linhas(&linhas));
+    c.lstHistorico.set_sizes(ui, &tamanhos_das_linhas(&linhas));
     ui.with_form::<FrmChamadas>(c.form.id, move |frm, _| frm.data.linhas = linhas);
     c.lstHistorico.set_item_count(ui, quantas);
     VirtualList::refresh(ui, c.lstHistorico.id);
@@ -238,13 +239,13 @@ pub(crate) fn preencher_linha(
     l.nome.set_text_color(
         ui,
         if chamada.perdida {
-            "chamada_perdida"
+            ColorRef::token("chamada_perdida")
         } else {
-            "texto_titulo"
+            ColorRef::token("texto_titulo")
         },
     );
     l.seta.set_icon(ui, icone_da_seta(chamada.seta));
-    l.seta.set_color(ui, cor_da_seta(chamada.cor_da_seta));
+    l.seta.set_color(ui, ColorRef::token(cor_da_seta(chamada.cor_da_seta)));
     l.hora
         .set_text(ui, texto_da_hora(chamada.criado_em, conversa_registro::fuso_local));
     l.detalhe.set_text(ui, texto_do_detalhe(chamada.tipo, chamada.detalhe));

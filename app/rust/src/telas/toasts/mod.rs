@@ -7,6 +7,7 @@
 pub mod ligacao;
 pub mod servico;
 
+use crate::generated::NotificationAction;
 use aylis::core::Ui;
 use conversa_modelo::toast::{CorpoDoToast, ResumoDoToast, ToastDeMensagem};
 
@@ -62,15 +63,20 @@ pub fn corpo_do_toast(corpo: &CorpoDoToast) -> String {
     }
 }
 
-/// Os botões do toast (5.4, FC-604; K `AcoesNotificacaoReceiver`), no formato do `actions` do
-/// `Notification` ("identificador:texto;…"): "Marcar como lida" e "Responder". O "Responder" abre
-/// a conversa com o campo focado: o texto digitado no toast espera a IR-19.
-pub fn acoes_do_toast() -> String {
-    format!(
-        "{ACAO_LIDA}:{};{ACAO_RESPONDER}:{}",
-        aylis::tr("Marcar como lida"),
-        aylis::tr("Responder")
-    )
+/// Os botões do toast (5.4, FC-604; K `AcoesNotificacaoReceiver`), para o `actions` do
+/// `Notification`: "Marcar como lida" e "Responder". O "Responder" abre a conversa com o campo
+/// focado: o texto digitado no toast espera a IR-19.
+pub fn acoes_do_toast() -> Vec<NotificationAction> {
+    vec![
+        NotificationAction {
+            id: ACAO_LIDA.to_owned(),
+            text: aylis::tr("Marcar como lida"),
+        },
+        NotificationAction {
+            id: ACAO_RESPONDER.to_owned(),
+            text: aylis::tr("Responder"),
+        },
+    ]
 }
 
 /// O ponto único de decisão antes de o toast sair: a regra de quem notifica já passou no núcleo
@@ -130,7 +136,14 @@ mod testes {
 
     #[test]
     fn os_botoes_sao_marcar_como_lida_e_responder() {
-        assert_eq!(acoes_do_toast(), "lida:Marcar como lida;responder:Responder");
+        let acoes: Vec<(String, String)> = acoes_do_toast().into_iter().map(|a| (a.id, a.text)).collect();
+        assert_eq!(
+            acoes,
+            [
+                ("lida".into(), "Marcar como lida".into()),
+                ("responder".into(), "Responder".into())
+            ]
+        );
     }
 
     #[test]

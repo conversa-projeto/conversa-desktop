@@ -11,7 +11,20 @@ impl Handle for Memo {
     }
 }
 
+/// Quem disparou um handler tipado (`sender: Memo`): só um Memo.
+impl aylis::prelude::FromSender for Memo {
+    fn from_sender(ui: &Ui, id: ComponentId) -> Option<Self> {
+        (ui.class_name(id) == Some("Memo")).then_some(Self { id })
+    }
+}
+
 impl Memo {
+    pub fn overscroll(self, ui: &Ui) -> aylis::prelude::Overscroll {
+        handles::read_enum::<aylis::prelude::Overscroll>(ui, self.id, "overscroll")
+    }
+    pub fn set_overscroll(self, ui: &mut Ui, value: aylis::prelude::Overscroll) {
+        handles::write(ui, self.id, "overscroll", PropValue::enum_value(value))
+    }
     pub fn text(self, ui: &Ui) -> String {
         handles::text(ui, handles::read(ui, self.id, "text"))
     }
@@ -29,6 +42,12 @@ impl Memo {
     }
     pub fn set_border(self, ui: &mut Ui, value: bool) {
         handles::write(ui, self.id, "border", value)
+    }
+    pub fn plain(self, ui: &Ui) -> bool {
+        handles::read(ui, self.id, "plain").and_then(|v| v.to_bool().ok()).unwrap_or_default()
+    }
+    pub fn set_plain(self, ui: &mut Ui, value: bool) {
+        handles::write(ui, self.id, "plain", value)
     }
     pub fn read_only(self, ui: &Ui) -> bool {
         handles::read(ui, self.id, "read_only").and_then(|v| v.to_bool().ok()).unwrap_or_default()
@@ -72,17 +91,17 @@ impl Memo {
     pub fn set_char_map(self, ui: &mut Ui, value: impl Into<String>) {
         handles::write(ui, self.id, "char_map", Into::<String>::into(value))
     }
-    pub fn char_case(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "char_case"))
+    pub fn char_case(self, ui: &Ui) -> aylis::prelude::CharCase {
+        handles::read_enum::<aylis::prelude::CharCase>(ui, self.id, "char_case")
     }
-    pub fn set_char_case(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "char_case", Into::<String>::into(value))
+    pub fn set_char_case(self, ui: &mut Ui, value: aylis::prelude::CharCase) {
+        handles::write(ui, self.id, "char_case", PropValue::enum_value(value))
     }
-    pub fn h_align(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "h_align"))
+    pub fn h_align(self, ui: &Ui) -> aylis::prelude::TextAlign {
+        handles::read_enum::<aylis::prelude::TextAlign>(ui, self.id, "h_align")
     }
-    pub fn set_h_align(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "h_align", Into::<String>::into(value))
+    pub fn set_h_align(self, ui: &mut Ui, value: aylis::prelude::TextAlign) {
+        handles::write(ui, self.id, "h_align", PropValue::enum_value(value))
     }
     pub fn wrap(self, ui: &Ui) -> bool {
         handles::read(ui, self.id, "wrap").and_then(|v| v.to_bool().ok()).unwrap_or_default()
@@ -90,17 +109,59 @@ impl Memo {
     pub fn set_wrap(self, ui: &mut Ui, value: bool) {
         handles::write(ui, self.id, "wrap", value)
     }
-    pub fn trimming(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "trimming"))
+    pub fn trimming(self, ui: &Ui) -> aylis::prelude::Trimming {
+        handles::read_enum::<aylis::prelude::Trimming>(ui, self.id, "trimming")
     }
-    pub fn set_trimming(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "trimming", Into::<String>::into(value))
+    pub fn set_trimming(self, ui: &mut Ui, value: aylis::prelude::Trimming) {
+        handles::write(ui, self.id, "trimming", PropValue::enum_value(value))
     }
     pub fn syntax(self, ui: &Ui) -> String {
         handles::text(ui, handles::read(ui, self.id, "syntax"))
     }
     pub fn set_syntax(self, ui: &mut Ui, value: impl Into<String>) {
         handles::write(ui, self.id, "syntax", Into::<String>::into(value))
+    }
+    pub fn keyword_color(self, ui: &Ui) -> aylis::prelude::Color {
+        handles::read(ui, self.id, "keyword_color").and_then(|v| v.to_color().ok()).unwrap_or_default()
+    }
+    pub fn set_keyword_color(self, ui: &mut Ui, value: impl Into<handles::ColorRef>) {
+        handles::write(ui, self.id, "keyword_color", Into::<handles::ColorRef>::into(value))
+    }
+    pub fn type_color(self, ui: &Ui) -> aylis::prelude::Color {
+        handles::read(ui, self.id, "type_color").and_then(|v| v.to_color().ok()).unwrap_or_default()
+    }
+    pub fn set_type_color(self, ui: &mut Ui, value: impl Into<handles::ColorRef>) {
+        handles::write(ui, self.id, "type_color", Into::<handles::ColorRef>::into(value))
+    }
+    pub fn string_color(self, ui: &Ui) -> aylis::prelude::Color {
+        handles::read(ui, self.id, "string_color").and_then(|v| v.to_color().ok()).unwrap_or_default()
+    }
+    pub fn set_string_color(self, ui: &mut Ui, value: impl Into<handles::ColorRef>) {
+        handles::write(ui, self.id, "string_color", Into::<handles::ColorRef>::into(value))
+    }
+    pub fn number_color(self, ui: &Ui) -> aylis::prelude::Color {
+        handles::read(ui, self.id, "number_color").and_then(|v| v.to_color().ok()).unwrap_or_default()
+    }
+    pub fn set_number_color(self, ui: &mut Ui, value: impl Into<handles::ColorRef>) {
+        handles::write(ui, self.id, "number_color", Into::<handles::ColorRef>::into(value))
+    }
+    pub fn comment_color(self, ui: &Ui) -> aylis::prelude::Color {
+        handles::read(ui, self.id, "comment_color").and_then(|v| v.to_color().ok()).unwrap_or_default()
+    }
+    pub fn set_comment_color(self, ui: &mut Ui, value: impl Into<handles::ColorRef>) {
+        handles::write(ui, self.id, "comment_color", Into::<handles::ColorRef>::into(value))
+    }
+    pub fn function_color(self, ui: &Ui) -> aylis::prelude::Color {
+        handles::read(ui, self.id, "function_color").and_then(|v| v.to_color().ok()).unwrap_or_default()
+    }
+    pub fn set_function_color(self, ui: &mut Ui, value: impl Into<handles::ColorRef>) {
+        handles::write(ui, self.id, "function_color", Into::<handles::ColorRef>::into(value))
+    }
+    pub fn syntax_tokens(self, ui: &Ui) -> Vec<SyntaxToken> {
+        SyntaxToken::list_from_text(&handles::text(ui, handles::read(ui, self.id, "syntax_tokens")))
+    }
+    pub fn set_syntax_tokens(self, ui: &mut Ui, value: &[SyntaxToken]) {
+        handles::write(ui, self.id, "syntax_tokens", PropValue::String(SyntaxToken::list_text(value)))
     }
     pub fn line_numbers(self, ui: &Ui) -> bool {
         handles::read(ui, self.id, "line_numbers").and_then(|v| v.to_bool().ok()).unwrap_or_default()
@@ -144,11 +205,17 @@ impl Memo {
     pub fn set_keyboard_suggestions(self, ui: &mut Ui, value: bool) {
         handles::write(ui, self.id, "keyboard_suggestions", value)
     }
-    pub fn caret_color(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "caret_color"))
+    pub fn text_menu(self, ui: &Ui) -> bool {
+        handles::read(ui, self.id, "text_menu").and_then(|v| v.to_bool().ok()).unwrap_or_default()
     }
-    pub fn set_caret_color(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "caret_color", Into::<String>::into(value))
+    pub fn set_text_menu(self, ui: &mut Ui, value: bool) {
+        handles::write(ui, self.id, "text_menu", value)
+    }
+    pub fn caret_color(self, ui: &Ui) -> aylis::prelude::Color {
+        handles::read(ui, self.id, "caret_color").and_then(|v| v.to_color().ok()).unwrap_or_default()
+    }
+    pub fn set_caret_color(self, ui: &mut Ui, value: impl Into<handles::ColorRef>) {
+        handles::write(ui, self.id, "caret_color", Into::<handles::ColorRef>::into(value))
     }
     pub fn caret_width(self, ui: &Ui) -> f64 {
         handles::read(ui, self.id, "caret_width").and_then(|v| v.to_f64().ok()).unwrap_or_default()
@@ -156,17 +223,47 @@ impl Memo {
     pub fn set_caret_width(self, ui: &mut Ui, value: f64) {
         handles::write(ui, self.id, "caret_width", value)
     }
-    pub fn caret_style(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "caret_style"))
+    pub fn caret_style(self, ui: &Ui) -> aylis::prelude::CaretStyle {
+        handles::read_enum::<aylis::prelude::CaretStyle>(ui, self.id, "caret_style")
     }
-    pub fn set_caret_style(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "caret_style", Into::<String>::into(value))
+    pub fn set_caret_style(self, ui: &mut Ui, value: aylis::prelude::CaretStyle) {
+        handles::write(ui, self.id, "caret_style", PropValue::enum_value(value))
     }
     pub fn caret_blink(self, ui: &Ui) -> f64 {
         handles::read(ui, self.id, "caret_blink").and_then(|v| v.to_f64().ok()).unwrap_or_default()
     }
     pub fn set_caret_blink(self, ui: &mut Ui, value: f64) {
         handles::write(ui, self.id, "caret_blink", value)
+    }
+    pub fn on_change(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_change"))
+    }
+    pub fn set_on_change(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_change", Into::<String>::into(value))
+    }
+    pub fn on_caret_move(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_caret_move"))
+    }
+    pub fn set_on_caret_move(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_caret_move", Into::<String>::into(value))
+    }
+    pub fn on_gutter_click(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_gutter_click"))
+    }
+    pub fn set_on_gutter_click(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_gutter_click", Into::<String>::into(value))
+    }
+    pub fn on_bookmarks_change(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_bookmarks_change"))
+    }
+    pub fn set_on_bookmarks_change(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_bookmarks_change", Into::<String>::into(value))
+    }
+    pub fn on_paste(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_paste"))
+    }
+    pub fn set_on_paste(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_paste", Into::<String>::into(value))
     }
     pub fn sel_start(self, ui: &Ui) -> i64 {
         handles::read(ui, self.id, "sel_start").and_then(|v| v.to_i64().ok()).unwrap_or_default()
@@ -222,29 +319,29 @@ impl Memo {
     pub fn set_height(self, ui: &mut Ui, value: f64) {
         handles::write(ui, self.id, "height", value)
     }
-    pub fn align(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "align"))
+    pub fn align(self, ui: &Ui) -> aylis::prelude::Align {
+        handles::read_enum::<aylis::prelude::Align>(ui, self.id, "align")
     }
-    pub fn set_align(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "align", Into::<String>::into(value))
+    pub fn set_align(self, ui: &mut Ui, value: aylis::prelude::Align) {
+        handles::write(ui, self.id, "align", PropValue::enum_value(value))
     }
-    pub fn anchors(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "anchors"))
+    pub fn anchors(self, ui: &Ui) -> aylis::prelude::Anchors {
+        handles::read(ui, self.id, "anchors").and_then(|v| v.to_anchors().ok()).unwrap_or_default()
     }
-    pub fn set_anchors(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "anchors", Into::<String>::into(value))
+    pub fn set_anchors(self, ui: &mut Ui, value: aylis::prelude::Anchors) {
+        handles::write(ui, self.id, "anchors", PropValue::from(value))
     }
-    pub fn margins(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "margins"))
+    pub fn margins(self, ui: &Ui) -> aylis::prelude::Bounds {
+        handles::read(ui, self.id, "margins").and_then(|v| v.to_bounds().ok()).unwrap_or_default()
     }
-    pub fn set_margins(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "margins", Into::<String>::into(value))
+    pub fn set_margins(self, ui: &mut Ui, value: aylis::prelude::Bounds) {
+        handles::write(ui, self.id, "margins", value)
     }
-    pub fn padding(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "padding"))
+    pub fn padding(self, ui: &Ui) -> aylis::prelude::Bounds {
+        handles::read(ui, self.id, "padding").and_then(|v| v.to_bounds().ok()).unwrap_or_default()
     }
-    pub fn set_padding(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "padding", Into::<String>::into(value))
+    pub fn set_padding(self, ui: &mut Ui, value: aylis::prelude::Bounds) {
+        handles::write(ui, self.id, "padding", value)
     }
     pub fn visible(self, ui: &Ui) -> bool {
         handles::read(ui, self.id, "visible").and_then(|v| v.to_bool().ok()).unwrap_or_default()
@@ -288,6 +385,12 @@ impl Memo {
     pub fn set_captures_wheel(self, ui: &mut Ui, value: bool) {
         handles::write(ui, self.id, "captures_wheel", value)
     }
+    pub fn captures_gesture(self, ui: &Ui) -> bool {
+        handles::read(ui, self.id, "captures_gesture").and_then(|v| v.to_bool().ok()).unwrap_or_default()
+    }
+    pub fn set_captures_gesture(self, ui: &mut Ui, value: bool) {
+        handles::write(ui, self.id, "captures_gesture", value)
+    }
     pub fn can_focus(self, ui: &Ui) -> bool {
         handles::read(ui, self.id, "can_focus").and_then(|v| v.to_bool().ok()).unwrap_or_default()
     }
@@ -318,11 +421,11 @@ impl Memo {
     pub fn set_drag_label(self, ui: &mut Ui, value: impl Into<String>) {
         handles::write(ui, self.id, "drag_label", Into::<String>::into(value))
     }
-    pub fn drag_image(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "drag_image"))
+    pub fn drag_image(self, ui: &Ui) -> Option<ComponentId> {
+        handles::read_ref(ui, self.id, "drag_image")
     }
-    pub fn set_drag_image(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "drag_image", Into::<String>::into(value))
+    pub fn set_drag_image(self, ui: &mut Ui, value: impl Into<handles::Ref>) {
+        handles::write(ui, self.id, "drag_image", Into::<handles::Ref>::into(value))
     }
     pub fn drop_types(self, ui: &Ui) -> String {
         handles::text(ui, handles::read(ui, self.id, "drop_types"))
@@ -336,17 +439,23 @@ impl Memo {
     pub fn set_tab_stop(self, ui: &mut Ui, value: bool) {
         handles::write(ui, self.id, "tab_stop", value)
     }
-    pub fn cursor(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "cursor"))
+    pub fn cursor(self, ui: &Ui) -> aylis::prelude::CursorShape {
+        handles::read_enum::<aylis::prelude::CursorShape>(ui, self.id, "cursor")
     }
-    pub fn set_cursor(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "cursor", Into::<String>::into(value))
+    pub fn set_cursor(self, ui: &mut Ui, value: aylis::prelude::CursorShape) {
+        handles::write(ui, self.id, "cursor", PropValue::enum_value(value))
     }
     pub fn opacity(self, ui: &Ui) -> f64 {
         handles::read(ui, self.id, "opacity").and_then(|v| v.to_f64().ok()).unwrap_or_default()
     }
     pub fn set_opacity(self, ui: &mut Ui, value: f64) {
         handles::write(ui, self.id, "opacity", value)
+    }
+    pub fn blend_mode(self, ui: &Ui) -> aylis::prelude::BlendMode {
+        handles::read_enum::<aylis::prelude::BlendMode>(ui, self.id, "blend_mode")
+    }
+    pub fn set_blend_mode(self, ui: &mut Ui, value: aylis::prelude::BlendMode) {
+        handles::write(ui, self.id, "blend_mode", PropValue::enum_value(value))
     }
     pub fn cache_layer(self, ui: &Ui) -> bool {
         handles::read(ui, self.id, "cache_layer").and_then(|v| v.to_bool().ok()).unwrap_or_default()
@@ -359,6 +468,12 @@ impl Memo {
     }
     pub fn set_rotation(self, ui: &mut Ui, value: f64) {
         handles::write(ui, self.id, "rotation", value)
+    }
+    pub fn scale(self, ui: &Ui) -> f64 {
+        handles::read(ui, self.id, "scale").and_then(|v| v.to_f64().ok()).unwrap_or_default()
+    }
+    pub fn set_scale(self, ui: &mut Ui, value: f64) {
+        handles::write(ui, self.id, "scale", value)
     }
     pub fn translate_x(self, ui: &Ui) -> f64 {
         handles::read(ui, self.id, "translate_x").and_then(|v| v.to_f64().ok()).unwrap_or_default()
@@ -402,11 +517,11 @@ impl Memo {
     pub fn set_max_height(self, ui: &mut Ui, value: f64) {
         handles::write(ui, self.id, "max_height", value)
     }
-    pub fn self_align(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "self_align"))
+    pub fn self_align(self, ui: &Ui) -> aylis::prelude::SelfAlign {
+        handles::read_enum::<aylis::prelude::SelfAlign>(ui, self.id, "self_align")
     }
-    pub fn set_self_align(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "self_align", Into::<String>::into(value))
+    pub fn set_self_align(self, ui: &mut Ui, value: aylis::prelude::SelfAlign) {
+        handles::write(ui, self.id, "self_align", PropValue::enum_value(value))
     }
     pub fn auto_size(self, ui: &Ui) -> bool {
         handles::read(ui, self.id, "auto_size").and_then(|v| v.to_bool().ok()).unwrap_or_default()
@@ -444,65 +559,65 @@ impl Memo {
     pub fn set_grow(self, ui: &mut Ui, value: f64) {
         handles::write(ui, self.id, "grow", value)
     }
-    pub fn shadow(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "shadow"))
+    pub fn shadow(self, ui: &Ui) -> Option<aylis::prelude::Shadow> {
+        handles::read_shadow(ui, self.id, "shadow")
     }
-    pub fn set_shadow(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "shadow", Into::<String>::into(value))
+    pub fn set_shadow(self, ui: &mut Ui, value: Option<aylis::prelude::Shadow>) {
+        handles::write(ui, self.id, "shadow", handles::shadow_value(value))
     }
-    pub fn style(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "style"))
+    pub fn style(self, ui: &Ui) -> MemoStyle {
+        handles::read_enum::<MemoStyle>(ui, self.id, "style")
     }
-    pub fn set_style(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "style", Into::<String>::into(value))
+    pub fn set_style(self, ui: &mut Ui, value: MemoStyle) {
+        handles::write(ui, self.id, "style", PropValue::enum_value(value))
     }
-    pub fn theme(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "theme"))
+    pub fn theme(self, ui: &Ui) -> ThemeName {
+        handles::read_enum::<ThemeName>(ui, self.id, "theme")
     }
-    pub fn set_theme(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "theme", Into::<String>::into(value))
+    pub fn set_theme(self, ui: &mut Ui, value: ThemeName) {
+        handles::write(ui, self.id, "theme", PropValue::enum_value(value))
     }
-    pub fn fill(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "fill"))
+    pub fn fill(self, ui: &Ui) -> aylis::prelude::Color {
+        handles::read(ui, self.id, "fill").and_then(|v| v.to_color().ok()).unwrap_or_default()
     }
-    pub fn set_fill(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "fill", Into::<String>::into(value))
+    pub fn set_fill(self, ui: &mut Ui, value: impl Into<handles::ColorRef>) {
+        handles::write(ui, self.id, "fill", Into::<handles::ColorRef>::into(value))
     }
-    pub fn border_color(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "border_color"))
+    pub fn border_color(self, ui: &Ui) -> aylis::prelude::Color {
+        handles::read(ui, self.id, "border_color").and_then(|v| v.to_color().ok()).unwrap_or_default()
     }
-    pub fn set_border_color(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "border_color", Into::<String>::into(value))
+    pub fn set_border_color(self, ui: &mut Ui, value: impl Into<handles::ColorRef>) {
+        handles::write(ui, self.id, "border_color", Into::<handles::ColorRef>::into(value))
     }
-    pub fn text_color(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "text_color"))
+    pub fn text_color(self, ui: &Ui) -> aylis::prelude::Color {
+        handles::read(ui, self.id, "text_color").and_then(|v| v.to_color().ok()).unwrap_or_default()
     }
-    pub fn set_text_color(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "text_color", Into::<String>::into(value))
+    pub fn set_text_color(self, ui: &mut Ui, value: impl Into<handles::ColorRef>) {
+        handles::write(ui, self.id, "text_color", Into::<handles::ColorRef>::into(value))
     }
-    pub fn accent_color(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "accent_color"))
+    pub fn accent_color(self, ui: &Ui) -> aylis::prelude::Color {
+        handles::read(ui, self.id, "accent_color").and_then(|v| v.to_color().ok()).unwrap_or_default()
     }
-    pub fn set_accent_color(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "accent_color", Into::<String>::into(value))
+    pub fn set_accent_color(self, ui: &mut Ui, value: impl Into<handles::ColorRef>) {
+        handles::write(ui, self.id, "accent_color", Into::<handles::ColorRef>::into(value))
     }
-    pub fn success_color(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "success_color"))
+    pub fn success_color(self, ui: &Ui) -> aylis::prelude::Color {
+        handles::read(ui, self.id, "success_color").and_then(|v| v.to_color().ok()).unwrap_or_default()
     }
-    pub fn set_success_color(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "success_color", Into::<String>::into(value))
+    pub fn set_success_color(self, ui: &mut Ui, value: impl Into<handles::ColorRef>) {
+        handles::write(ui, self.id, "success_color", Into::<handles::ColorRef>::into(value))
     }
-    pub fn warning_color(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "warning_color"))
+    pub fn warning_color(self, ui: &Ui) -> aylis::prelude::Color {
+        handles::read(ui, self.id, "warning_color").and_then(|v| v.to_color().ok()).unwrap_or_default()
     }
-    pub fn set_warning_color(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "warning_color", Into::<String>::into(value))
+    pub fn set_warning_color(self, ui: &mut Ui, value: impl Into<handles::ColorRef>) {
+        handles::write(ui, self.id, "warning_color", Into::<handles::ColorRef>::into(value))
     }
-    pub fn danger_color(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "danger_color"))
+    pub fn danger_color(self, ui: &Ui) -> aylis::prelude::Color {
+        handles::read(ui, self.id, "danger_color").and_then(|v| v.to_color().ok()).unwrap_or_default()
     }
-    pub fn set_danger_color(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "danger_color", Into::<String>::into(value))
+    pub fn set_danger_color(self, ui: &mut Ui, value: impl Into<handles::ColorRef>) {
+        handles::write(ui, self.id, "danger_color", Into::<handles::ColorRef>::into(value))
     }
     pub fn font_family(self, ui: &Ui) -> String {
         handles::text(ui, handles::read(ui, self.id, "font_family"))
@@ -516,11 +631,11 @@ impl Memo {
     pub fn set_font_size(self, ui: &mut Ui, value: f64) {
         handles::write(ui, self.id, "font_size", value)
     }
-    pub fn font_weight(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "font_weight"))
+    pub fn font_weight(self, ui: &Ui) -> Option<aylis::prelude::FontWeight> {
+        handles::read_enum::<Option<aylis::prelude::FontWeight>>(ui, self.id, "font_weight")
     }
-    pub fn set_font_weight(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "font_weight", Into::<String>::into(value))
+    pub fn set_font_weight(self, ui: &mut Ui, value: Option<aylis::prelude::FontWeight>) {
+        handles::write(ui, self.id, "font_weight", PropValue::enum_value(value))
     }
     pub fn font_italic(self, ui: &Ui) -> bool {
         handles::read(ui, self.id, "font_italic").and_then(|v| v.to_bool().ok()).unwrap_or_default()
@@ -564,11 +679,125 @@ impl Memo {
     pub fn set_accessible_name(self, ui: &mut Ui, value: impl Into<String>) {
         handles::write(ui, self.id, "accessible_name", Into::<String>::into(value))
     }
-    pub fn popup_menu(self, ui: &Ui) -> String {
-        handles::text(ui, handles::read(ui, self.id, "popup_menu"))
+    pub fn popup_menu(self, ui: &Ui) -> Option<ComponentId> {
+        handles::read_ref(ui, self.id, "popup_menu")
     }
-    pub fn set_popup_menu(self, ui: &mut Ui, value: impl Into<String>) {
-        handles::write(ui, self.id, "popup_menu", Into::<String>::into(value))
+    pub fn set_popup_menu(self, ui: &mut Ui, value: impl Into<handles::Ref>) {
+        handles::write(ui, self.id, "popup_menu", Into::<handles::Ref>::into(value))
+    }
+    pub fn on_click(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_click"))
+    }
+    pub fn set_on_click(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_click", Into::<String>::into(value))
+    }
+    pub fn on_dbl_click(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_dbl_click"))
+    }
+    pub fn set_on_dbl_click(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_dbl_click", Into::<String>::into(value))
+    }
+    pub fn on_long_press(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_long_press"))
+    }
+    pub fn set_on_long_press(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_long_press", Into::<String>::into(value))
+    }
+    pub fn on_pointer_down(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_pointer_down"))
+    }
+    pub fn set_on_pointer_down(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_pointer_down", Into::<String>::into(value))
+    }
+    pub fn on_pointer_up(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_pointer_up"))
+    }
+    pub fn set_on_pointer_up(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_pointer_up", Into::<String>::into(value))
+    }
+    pub fn on_pointer_move(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_pointer_move"))
+    }
+    pub fn set_on_pointer_move(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_pointer_move", Into::<String>::into(value))
+    }
+    pub fn on_pointer_enter(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_pointer_enter"))
+    }
+    pub fn set_on_pointer_enter(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_pointer_enter", Into::<String>::into(value))
+    }
+    pub fn on_pointer_leave(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_pointer_leave"))
+    }
+    pub fn set_on_pointer_leave(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_pointer_leave", Into::<String>::into(value))
+    }
+    pub fn on_wheel(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_wheel"))
+    }
+    pub fn set_on_wheel(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_wheel", Into::<String>::into(value))
+    }
+    pub fn on_gesture(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_gesture"))
+    }
+    pub fn set_on_gesture(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_gesture", Into::<String>::into(value))
+    }
+    pub fn on_swipe(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_swipe"))
+    }
+    pub fn set_on_swipe(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_swipe", Into::<String>::into(value))
+    }
+    pub fn on_key_up(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_key_up"))
+    }
+    pub fn set_on_key_up(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_key_up", Into::<String>::into(value))
+    }
+    pub fn on_enter(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_enter"))
+    }
+    pub fn set_on_enter(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_enter", Into::<String>::into(value))
+    }
+    pub fn on_exit(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_exit"))
+    }
+    pub fn set_on_exit(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_exit", Into::<String>::into(value))
+    }
+    pub fn on_resize(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_resize"))
+    }
+    pub fn set_on_resize(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_resize", Into::<String>::into(value))
+    }
+    pub fn on_drag_move(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_drag_move"))
+    }
+    pub fn set_on_drag_move(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_drag_move", Into::<String>::into(value))
+    }
+    pub fn on_drag_leave(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_drag_leave"))
+    }
+    pub fn set_on_drag_leave(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_drag_leave", Into::<String>::into(value))
+    }
+    pub fn on_drag_drop(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_drag_drop"))
+    }
+    pub fn set_on_drag_drop(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_drag_drop", Into::<String>::into(value))
+    }
+    pub fn on_drag_end(self, ui: &Ui) -> String {
+        handles::text(ui, handles::read(ui, self.id, "on_drag_end"))
+    }
+    pub fn set_on_drag_end(self, ui: &mut Ui, value: impl Into<String>) {
+        handles::write(ui, self.id, "on_drag_end", Into::<String>::into(value))
     }
     pub fn set_focus(self, ui: &mut Ui) -> bool {
         ui.set_focus(self.id)

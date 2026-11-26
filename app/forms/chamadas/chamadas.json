@@ -128,7 +128,7 @@
         "name": "lstHistorico",
         "align": "client",
         "item_height": 64,
-        "scroll_bar": true,
+        "scroll_bar": "always",
         "on_bind": "lstHistorico_bind",
         "children": [
           {

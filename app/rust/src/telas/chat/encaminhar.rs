@@ -13,6 +13,7 @@
 //!   ViewModel do chat encaminha ([`ChatViewModel::encaminhar`](super::ChatViewModel::encaminhar));
 //! - o ×, o Esc e o fechar da janela saem sem encaminhar, e o foco volta para onde estava.
 
+use aylis::prelude::handles::ColorRef;
 use aylis::prelude::*;
 use conversa_dados::Nucleo;
 use conversa_modelo::encaminhar::{
@@ -253,7 +254,7 @@ pub(crate) fn preencher(ui: &mut Ui, form: ComponentId, linha: ComponentId, indi
         (aylis::tr("Conversa"), "primaria")
     };
     l.etiqueta.set_text(ui, etiqueta);
-    l.etiqueta.set_text_color(ui, cor);
+    l.etiqueta.set_text_color(ui, ColorRef::token(cor));
     ui.on(l.destino.id, "on_click", move |ui, _, _| escolher(ui, form, indice));
     ui.on(l.destino.id, "on_key_down", move |ui, _, args| {
         if let EventArgs::Key(tecla) = args

@@ -64,7 +64,7 @@ pub fn abrir(
     };
     let antes = ui.focused(principal.form.id);
     let c = FrmVisualizadorOffice::create_in(ui, principal.form.id)?;
-    c.form.set_align(ui, "contents");
+    c.form.set_align(ui, aylis::prelude::Align::Contents);
     c.lblNomeOffice.set_text(ui, nome);
     c.lblNomeOffice.set_hint(ui, nome);
     c.btnBaixarOffice.set_visible(ui, ao_baixar.is_some());

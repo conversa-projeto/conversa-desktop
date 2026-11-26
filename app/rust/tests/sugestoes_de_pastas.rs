@@ -481,7 +481,10 @@ fn sugerir_analisa_ate_ficar_pronta_e_o_aceitar_o_ignorar_e_o_aceitar_todas_segu
         status(ui, &p).as_deref(),
         Some("Analisando as mensagens que ainda não estão em pasta...")
     );
-    assert_eq!(p.lblStatusSugestoes.text_color(ui), "texto_secundario");
+    assert_eq!(
+        ui.color_name(p.lblStatusSugestoes.id, "text_color"),
+        Some("texto_secundario")
+    );
     assert!(esperar(ui, |_| servidor.pedidos().len() == 1));
     assert_eq!(servidor.pedidos()[0], json!({"conversa_id": DIRETA, "ignorar": [900]}));
 
@@ -507,11 +510,12 @@ fn sugerir_analisa_ate_ficar_pronta_e_o_aceitar_o_ignorar_e_o_aceitar_todas_segu
         LONGA
     );
     let cor = |ui: &Ui, trecho: &str| {
-        Icon {
+        let icone = Icon {
             id: na_sugestao(ui, &p, trecho, "icnPastaSugestao"),
-        }
-        .color(ui)
-        .to_lowercase()
+        };
+        ui.color_name(icone.id, "color")
+            .map_or_else(|| icone.color(ui).to_hex(), str::to_owned)
+            .to_lowercase()
     };
     assert_eq!(cor(ui, "o contrato novo"), "#ef4444");
     assert_eq!(cor(ui, "pão de queijo"), "primaria");
@@ -608,7 +612,7 @@ fn a_recusa_aparece_em_vermelho_o_que_nao_entra_vira_o_aviso_e_fechar_o_painel_l
     // A recusa: o texto do servidor, em vermelho, e o botão volta.
     assert!(ui.click(p.btnSugerirPastas.id));
     assert!(esperar(ui, |ui| status(ui, &p).as_deref() == Some(SEM_PASTA)));
-    assert_eq!(p.lblStatusSugestoes.text_color(ui), "erro");
+    assert_eq!(ui.color_name(p.lblStatusSugestoes.id, "text_color"), Some("erro"));
     assert!(p.btnSugerirPastas.enabled(ui));
     assert_eq!(p.btnSugerirPastas.text(ui), "Sugerir pastas");
     assert_eq!(servidor.consultas(), 0);

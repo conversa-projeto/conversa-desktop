@@ -12,6 +12,7 @@
 //! - **"Apagar o registro"** confirma antes (a variante perigo do `frmConfirmacao`).
 
 use aylis::controls::{AppLink, VirtualList};
+use aylis::prelude::handles::ColorRef;
 use aylis::prelude::*;
 use conversa_registro::{EntradaDoRegistro, Registro};
 
@@ -34,7 +35,7 @@ pub fn mostrar_em(ui: &mut Ui, pai: ComponentId) {
         Some(c) => c.form.id,
         None => match FrmRegistroDoApp::create_in(ui, pai) {
             Ok(c) => {
-                c.form.set_align(ui, "client");
+                c.form.set_align(ui, aylis::prelude::Align::Client);
                 c.form.id
             }
             Err(erro) => {
@@ -139,15 +140,14 @@ impl FrmRegistroDoApp {
         let com_lista = !self.data.visiveis.is_empty();
         c.lblRegistroVazio.set_visible(ui, !com_lista);
         c.lstRegistro.set_visible(ui, com_lista);
-        // A altura de cada linha, como a lista quer: "40;28;28".
-        let tamanhos = self
+        // A altura de cada linha, na ordem: [40, 28, 28].
+        let tamanhos: Vec<f64> = self
             .data
             .visiveis
             .iter()
-            .map(|entrada| altura_da_entrada(entrada).to_string())
-            .collect::<Vec<_>>()
-            .join(";");
-        c.lstRegistro.set_sizes(ui, tamanhos);
+            .map(|entrada| f64::from(altura_da_entrada(entrada)))
+            .collect();
+        c.lstRegistro.set_sizes(ui, &tamanhos);
         c.lstRegistro
             .set_item_count(ui, i64::try_from(self.data.visiveis.len()).unwrap_or(i64::MAX));
         VirtualList::refresh(ui, c.lstRegistro.id);
@@ -232,7 +232,7 @@ impl FrmRegistroDoApp {
         self.lblAvisoRegistro.set_visible(ui, true);
         self.lblAvisoRegistro.set_text(ui, texto);
         self.lblAvisoRegistro
-            .set_text_color(ui, if erro { "erro" } else { "texto_secundario" });
+            .set_text_color(ui, ColorRef::token(if erro { "erro" } else { "texto_secundario" }));
         ui.invalidate();
     }
 
@@ -271,7 +271,7 @@ pub(crate) fn preencher_linha(ui: &mut Ui, linha: ComponentId, entrada: &Entrada
         tracing::warn!("a linha do registro não tem as peças do modelo");
         return;
     };
-    Panel { id: faixa }.set_fill(ui, cor_da_faixa(entrada.nivel));
+    Panel { id: faixa }.set_fill(ui, ColorRef::token(cor_da_faixa(entrada.nivel)));
     // O `&` do texto (as URLs) não vira a letra do atalho do Label.
     Label { id: texto }.set_text(ui, texto_da_entrada(entrada).replace('&', "&&"));
     ui.invalidate();

@@ -26,23 +26,23 @@ Links:
 Requisitos:
 - **Windows 10 (1809+) ou 11, 64 bits.**
 - **Rust** pelo `rustup`, com as *Build Tools* do Visual Studio (MSVC, "Desenvolvimento para desktop com C++"). A versão fica no [`rust-toolchain.toml`](rust-toolchain.toml) (1.99.0): o `rustup` a instala na primeira chamada do `cargo`.
-- O **Aylis**: a worktree `aylis-conversa` (branch `aylis-conversa`) do repositório do Aylis, em `C:\Users\danie\Desktop\GIT\aylis-conversa` nesta máquina (ver [`CLAUDE.md`](CLAUDE.md), "Aylis"). O app chega a ela por `app/.aylis/sdk`, uma junção que fica fora do git. O `"sdk": ".aylis/sdk"` do `app/Conversa.aylisproj` faz o gerador escrever esse caminho no `Cargo.toml` sem trocar a junção.
+- O **Aylis**: a worktree `aylis-conversa` (branch `aylis-conversa`) do repositório do Aylis, em `C:\Users\daniel-araujo\GIT\e-rust\aylis-conversa` nesta máquina (ver [`CLAUDE.md`](CLAUDE.md), "Aylis"). O app chega a ela por `app/.aylis/sdk`, uma junção que fica fora do git. O `"sdk": ".aylis/sdk"` do `app/Conversa.aylisproj` faz o gerador escrever esse caminho no `Cargo.toml` sem trocar a junção.
 - **Disco:** uns 7 GB livres para o `target/` (debug, release, clippy e a feature `dev` somavam 6,2 GB em 2026-11-09). Abaixo de ~1 GB livre no C:, pare; `cargo clean` no fim de uma sessão longa.
 - Em tempo de execução: WebView2 Runtime e Media Foundation (já vêm no Windows 10/11 atualizado; nas edições "N", o *Media Feature Pack*).
 
 Primeira vez num clone limpo (PowerShell):
 
 ```powershell
-# 1. A worktree do Aylis (uma vez por máquina; o repositório do Aylis em C:\Users\danie\Desktop\GIT\aylis).
-git -C C:\Users\danie\Desktop\GIT\aylis worktree add ..\aylis-conversa -b aylis-conversa main
+# 1. A worktree do Aylis (uma vez por máquina; o repositório do Aylis em C:\Users\daniel-araujo\GIT\e-rust\aylis).
+git -C C:\Users\daniel-araujo\GIT\e-rust\aylis worktree add ..\aylis-conversa -b aylis-conversa main
 
 # 2. Na raiz deste repositório: a junção app/.aylis/sdk até ela, e o app/rust/generated/ de novo.
-New-Item -ItemType Junction -Path app\.aylis\sdk -Target C:\Users\danie\Desktop\GIT\aylis-conversa
+New-Item -ItemType Junction -Path app\.aylis\sdk -Target C:\Users\daniel-araujo\GIT\e-rust\aylis-conversa
 & "$env:LOCALAPPDATA\Programs\aylis\aylis-tool.exe" generate app\Conversa.aylisproj
 cargo fmt -p conversa
 ```
 
-O `aylis-tool` instalado com a IDE serve enquanto for da mesma versão da worktree (o `GENERATOR_VERSION` e o catálogo iguais); senão, o da própria worktree (`cargo build --release -p aylis-tools --manifest-path C:\Users\danie\Desktop\GIT\aylis-conversa\Cargo.toml`).
+O `aylis-tool` instalado com a IDE serve enquanto for da mesma versão da worktree (o `GENERATOR_VERSION` e o catálogo iguais); senão, o da própria worktree (`cargo build --release -p aylis-tools --manifest-path C:\Users\daniel-araujo\GIT\e-rust\aylis-conversa\Cargo.toml`).
 
 Comandos, na raiz (os mesmos do [`CLAUDE.md`](CLAUDE.md), "Build e testes"):
 

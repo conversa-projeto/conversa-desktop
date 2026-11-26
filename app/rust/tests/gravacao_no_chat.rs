@@ -20,6 +20,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use aylis::core::{ComponentId, EventArgs, PointF, PointerButton, PointerEvent, RectF, Ui};
+use conversa::generated::PanelStyle;
 use conversa::generated::{FrmChatComponents, FrmGravacaoComponents};
 use conversa::telas::chat::audio::usar_o_player;
 use conversa::telas::chat::barra_de_gravacao::{barra, barra_a_mostra, estado_da_gravacao};
@@ -468,7 +469,7 @@ fn o_clique_curto_trava_e_a_barra_pausa_ouve_continua_e_envia_os_trechos_juntos(
     assert_eq!(g.btnPausarGravacao.hint(ui), "Pausar gravação");
     assert_eq!(g.btnEnviarGravacao.hint(ui), "Enviar áudio");
     assert!(!g.btnOuvirGravacao.visible(ui), "gravando, não há o que ouvir");
-    assert_eq!(g.pnlBarraGravacao.style(ui), "barra_gravacao");
+    assert_eq!(g.pnlBarraGravacao.style(ui), PanelStyle::BarraGravacao);
     for _ in 0..10 {
         ui.advance(0.1);
     }
@@ -490,7 +491,7 @@ fn o_clique_curto_trava_e_a_barra_pausa_ouve_continua_e_envia_os_trechos_juntos(
     assert!(g.btnOuvirGravacao.visible(ui));
     assert_eq!(g.btnOuvirGravacao.hint(ui), "Ouvir gravação");
     assert_eq!(g.btnPausarGravacao.hint(ui), "Continuar gravação");
-    assert_eq!(g.pnlBarraGravacao.style(ui), "barra_gravacao_pausada");
+    assert_eq!(g.pnlBarraGravacao.style(ui), PanelStyle::BarraGravacaoPausada);
     assert_eq!(g.lblTempoGravacao.text(ui), "0:01");
     assert!(
         esperar(ui, |_| cenario.servidor.avisos_de_gravando() >= 2),
@@ -722,7 +723,7 @@ fn a_janela_escondida_pausa_a_gravacao_e_o_aviso_e_a_volta_retoma_so_o_aviso() {
     assert_eq!(estado_da_gravacao(ui), Some(EstadoGravacao::Pausada));
     assert!(!cenario.microfone.aberto(), "escondida, o microfone fecha");
     assert!(!g.tmrGravacao.enabled(ui), "e o tique da barra para");
-    assert_eq!(g.pnlPontoGravacao.style(ui), "ponto_pausado");
+    assert_eq!(g.pnlPontoGravacao.style(ui), PanelStyle::PontoPausado);
     sossegar(ui);
     let avisos = cenario.servidor.avisos_de_gravando();
     sossegar(ui);

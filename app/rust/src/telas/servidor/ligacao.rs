@@ -2,6 +2,7 @@
 //! e mostrar nele o estado e os eventos do [`super::ServidorViewModel`]. Os handlers ficam no
 //! `src/forms/servidor.rs` (o arquivo que a IDE liga ao form).
 
+use aylis::prelude::handles::ColorRef;
 use aylis::prelude::*;
 
 use super::{EstadoDoServidor, EventoDoServidor};
@@ -55,7 +56,7 @@ impl FrmServidor {
         };
         self.lblAviso.set_text(ui, aviso);
         self.lblAviso
-            .set_color(ui, if erro { "erro" } else { "texto_primario" });
+            .set_color(ui, ColorRef::token(if erro { "erro" } else { "texto_primario" }));
     }
 
     /// Salvo: o assistente fecha. Trocar de servidor com uma conta aberta é o "Sair da conta"

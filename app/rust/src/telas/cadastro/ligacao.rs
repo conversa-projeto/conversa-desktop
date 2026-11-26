@@ -16,7 +16,7 @@ use crate::telas::principal::ligacao::voltar_ao_login;
 /// e o foco no nome.
 pub fn embutir(ui: &mut Ui, pai: ComponentId, nucleo: &Nucleo) -> Result<FrmCadastroComponents, aylis::Error> {
     let c = FrmCadastro::create_in(ui, pai)?;
-    c.form.set_align(ui, "client");
+    c.form.set_align(ui, aylis::prelude::Align::Client);
     let vm = CadastroViewModel::new(nucleo.clone());
     let mut ponte = Ponte::new(ui, c.form.id, nucleo.rt().clone());
     ponte.estado_no_form(vm.estado(), FrmCadastro::mostrar);

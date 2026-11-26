@@ -1,9 +1,9 @@
 //! O "Não perturbe" no menu da bandeja (TODO 5.10, FC-614, DSK-07; doc 07 D15): o item
 //! `mniNaoPerturbe` do `pmnBandeja` (o menu do `trayIcone`, 2.19) com os prazos (30 minutos, 1 hora,
 //! 2 horas e até as 8h) e o "Desligar". Ligado, o item diz até quando ("Não perturbe até 15:00"),
-//! com a marca, e o `tmrNaoPerturbe` confere o prazo de 30 em 30 s: quando ele acaba, o modo volta
-//! sozinho, e o menu também. O Aylis não avisa antes de abrir o menu da bandeja (a IR-64): o menu
-//! fica sempre certo pelo tique.
+//! com a marca. Quando o prazo acaba, o modo volta sozinho (o núcleo olha o relógio), e o menu
+//! fica certo na hora de abrir: o clique direito no ícone confere o prazo antes (o `on_context`
+//! do `trayIcone`, que o Aylis 0.12 dispara antes do menu; até lá, a IR-64, era um tique de 30 s).
 //!
 //! A decisão é do núcleo (`Nucleo::nao_perturbe`, o `NaoPerturbe::calado_agora`, que junta o modo e
 //! o Windows); aqui só o menu e a chamada da Etapa 6 ([`chamada_recebida`]).
@@ -51,7 +51,7 @@ pub fn desligar(ui: &mut Ui) {
     mostrar(ui);
 }
 
-/// Confere o prazo (no `form_show` e no tique do `tmrNaoPerturbe`): o que acabou sai da memória e
+/// Confere o prazo (no `form_show` e antes de o menu da bandeja abrir): o que acabou sai da memória e
 /// das preferências (o modo já tinha voltado sozinho), e o menu mostra o de agora.
 pub fn conferir(ui: &mut Ui) {
     let Some(nucleo) = crate::telas::nucleo(ui) else {
@@ -65,7 +65,7 @@ pub fn conferir(ui: &mut Ui) {
     mostrar(ui);
 }
 
-/// O item do menu, o "Desligar" e o tique como o modo está agora.
+/// O item do menu e o "Desligar" como o modo está agora.
 pub fn mostrar(ui: &mut Ui) {
     let (Some(c), Some(nucleo)) = (FrmPrincipal::components(ui), crate::telas::nucleo(ui)) else {
         return;
@@ -75,7 +75,6 @@ pub fn mostrar(ui: &mut Ui) {
     c.mniNaoPerturbe.set_text(ui, texto_do_item(ligado_ate, fuso()));
     c.mniNaoPerturbe.set_checked(ui, ligado);
     c.mniNaoPerturbeDesligar.set_visible(ui, ligado);
-    c.tmrNaoPerturbe.set_enabled(ui, ligado);
 }
 
 /// O disco fora da thread da tela (o valor de quando grava: o último clique ganha).

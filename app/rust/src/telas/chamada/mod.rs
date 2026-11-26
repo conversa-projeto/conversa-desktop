@@ -30,7 +30,7 @@ use conversa_chamada::{
 use conversa_modelo::Relogio;
 use conversa_modelo::chamada::TipoChamada;
 
-use crate::generated::FrmPrincipal;
+use crate::generated::{FrmPrincipal, NotificationAction};
 use crate::telas::Ponte;
 
 /// O botão "Atender" do toast (o identificador que volta no `on_action`).
@@ -147,13 +147,18 @@ pub fn corpo_do_toast(estado: &EstadoChamada) -> String {
     aylis::tr_with("{0} está ligando ({1})", &[&nome_de_quem_liga(estado), &tipo])
 }
 
-/// Os botões do toast, no formato do `actions` do `Notification` (`id:texto;...`).
-pub fn acoes_do_toast() -> String {
-    format!(
-        "{ACAO_ATENDER}:{};{ACAO_RECUSAR}:{}",
-        aylis::tr("Atender"),
-        aylis::tr("Recusar")
-    )
+/// Os botões do toast, para o `actions` do `Notification`: "Atender" e "Recusar".
+pub fn acoes_do_toast() -> Vec<NotificationAction> {
+    vec![
+        NotificationAction {
+            id: ACAO_ATENDER.to_owned(),
+            text: aylis::tr("Atender"),
+        },
+        NotificationAction {
+            id: ACAO_RECUSAR.to_owned(),
+            text: aylis::tr("Recusar"),
+        },
+    ]
 }
 
 #[cfg(test)]
@@ -203,7 +208,14 @@ mod testes {
         assert_eq!(texto_do_tipo(audio.tipo), "Somente Áudio");
         assert_eq!(corpo_do_toast(&audio), "Bruno Lima está ligando (Áudio)");
         assert_eq!(icone_do_tipo(audio.tipo), "material:call-fill");
-        assert_eq!(acoes_do_toast(), "atender:Atender;recusar:Recusar");
+        let acoes: Vec<(String, String)> = acoes_do_toast().into_iter().map(|a| (a.id, a.text)).collect();
+        assert_eq!(
+            acoes,
+            [
+                ("atender".into(), "Atender".into()),
+                ("recusar".into(), "Recusar".into())
+            ]
+        );
     }
 
     #[test]

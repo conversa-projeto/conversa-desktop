@@ -47,7 +47,7 @@ use conversa_modelo::mensagem::{Conteudo, Mensagem, TipoConteudo};
 use super::ParteDaBolha;
 use super::ligacao::{copias_das_respostas, peca_da_copia};
 use crate::componentes::faixa;
-use crate::generated::{ActivityIndicator, Button, FrmChat, FrmChatComponents, Label, Layout, Waveform};
+use crate::generated::{ActivityIndicator, Button, ButtonStyle, FrmChat, FrmChatComponents, Label, Layout, Waveform};
 
 /// A largura do player na bolha (entre o `w-56` e o `md:w-72` do web).
 pub const LARGURA_DO_AUDIO: f32 = 260.0;
@@ -304,9 +304,9 @@ fn mostrar_a_situacao(ui: &mut Ui, p: &PecasDoAudio, audio: &AudioDaBolha) {
     p.botao.set_style(
         ui,
         if audio.nao_ouvido {
-            "tocar_audio_nao_ouvido"
+            ButtonStyle::TocarAudioNaoOuvido
         } else {
-            "tocar_audio"
+            ButtonStyle::TocarAudio
         },
     );
     p.onda.set_duration(ui, s.duracao.unwrap_or(0.0));

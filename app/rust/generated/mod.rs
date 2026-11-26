@@ -132,6 +132,10 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmPrincipal::trayIcone_menu),
     );
     ui.register_handler(
+        "frmPrincipal.trayIcone_context",
+        aylis::prelude::instances::form_handler(FrmPrincipal::trayIcone_context),
+    );
+    ui.register_handler(
         "frmPrincipal.btnTentarAgora_click",
         aylis::prelude::instances::form_handler(FrmPrincipal::btnTentarAgora_click),
     );
@@ -182,10 +186,6 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmPrincipal.mniNaoPerturbeDesligar_click",
         aylis::prelude::instances::form_handler(FrmPrincipal::mniNaoPerturbeDesligar_click),
-    );
-    ui.register_handler(
-        "frmPrincipal.tmrNaoPerturbe_timer",
-        aylis::prelude::instances::form_handler(FrmPrincipal::tmrNaoPerturbe_timer),
     );
     ui.register_form_class("frmExemplo", FrmExemplo::bind);
     ui.register_handler(

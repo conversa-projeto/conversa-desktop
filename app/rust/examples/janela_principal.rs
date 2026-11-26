@@ -89,7 +89,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 fn preencher(ui: &mut Ui, atividades: i64) {
     if let Some(c) = FrmPrincipal::components(ui) {
         c.avtPerfil.set_display_name(ui, inicial_do_nome("Ana Souza"));
-        c.avtPerfil.set_presence(ui, "online");
+        c.avtPerfil.set_presence(ui, aylis::prelude::Presence::Online);
     }
     mostrar_atividades(ui, atividades);
 }

@@ -158,6 +158,7 @@ pub fn teclar_no_campo(ui: &mut Ui, form: ComponentId, letra: char) {
             ..Modifiers::default()
         },
         repeat: false,
+        ..KeyEvent::default()
     };
     ui.key_down(root, tecla);
     ui.key_up(root, tecla);
@@ -175,8 +176,10 @@ mod testes {
                 shift,
                 alt,
                 meta: false,
+                ..Modifiers::default()
             },
             repeat: false,
+            ..KeyEvent::default()
         }
     }
 

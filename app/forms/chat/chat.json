@@ -300,7 +300,7 @@
             "anchor": "end",
             "load_more_at": "start",
             "measure_items": true,
-            "scroll_bar": true,
+            "scroll_bar": "always",
             "on_bind": "lstMensagens_bind",
             "on_load_previous": "lstMensagens_load_previous",
             "on_resize": "lstMensagens_resize",
@@ -4250,7 +4250,7 @@
             "name": "lstMaisReacoes",
             "align": "client",
             "item_height": 28,
-            "scroll_bar": true,
+            "scroll_bar": "always",
             "children": [
               {
                 "class": "Layout",

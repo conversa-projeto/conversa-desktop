@@ -22,6 +22,7 @@
 //! `referencia_json` da fila de envio), e a bolha a mostra antes de o servidor responder.
 
 use aylis::controls::VirtualList;
+use aylis::prelude::handles::ColorRef;
 use aylis::prelude::*;
 use conversa_modelo::chat::{NivelDaCitacao, ResumoCitacao, hora_no_fuso, niveis_da_citacao};
 use conversa_modelo::mensagem::{Conteudo, Mensagem, MensagemResumida, TipoConteudo, TipoReferencia};
@@ -276,7 +277,7 @@ pub(crate) fn preencher(
         texto.set_text(ui, linhas.join("\n"));
         // A linha passa a outra mensagem: o itálico e a cor voltam a cada preenchimento.
         texto.set_font_italic(ui, nivel.oculta);
-        texto.set_text_color(ui, if nivel.oculta { cor_da_oculta } else { cor });
+        texto.set_text_color(ui, ColorRef::token(if nivel.oculta { cor_da_oculta } else { cor }));
         let mut conteudo = largura_sem_quebrar(ui, titulo);
         if !linhas.is_empty() {
             conteudo = conteudo.max(largura_sem_quebrar(ui, texto));

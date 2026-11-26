@@ -17,6 +17,7 @@ use std::time::{Duration, Instant};
 use aylis::controls::{Popover, VirtualList};
 use aylis::core::{ComponentId, Key, KeyEvent, Modifiers, PointF, PointerButton, PointerEvent, RectF, Ui};
 use conversa::componentes::dialogos;
+use conversa::generated::ButtonStyle;
 use conversa::generated::{FrmChatComponents, FrmConfirmacao, FrmConfirmacaoComponents, Label};
 use conversa::telas::chat::ligacao as chat;
 use conversa_banco::Banco;
@@ -442,7 +443,11 @@ fn o_ocultar_pede_a_confirmacao_do_web_e_cancelar_nao_oculta() {
             "Cancelar"
         ]
     );
-    assert_eq!(d.btnConfirmar.style(ui), "danger", "o botão de confirmar fica vermelho");
+    assert_eq!(
+        d.btnConfirmar.style(ui),
+        ButtonStyle::Danger,
+        "o botão de confirmar fica vermelho"
+    );
     assert_eq!(ui.focused(janela), Some(d.btnCancelar.id), "o foco começa no Cancelar");
     tecla(ui, janela, Key::Enter);
     assert!(esperar(ui, |ui| dialogos::aberto(ui).is_none()), "o Enter cancela");
@@ -524,7 +529,7 @@ fn na_agendada_a_confirmacao_e_cancelar_o_envio_e_ela_some() {
             "Voltar"
         ]
     );
-    assert_eq!(d.btnConfirmar.style(ui), "danger");
+    assert_eq!(d.btnConfirmar.style(ui), ButtonStyle::Danger);
     assert_eq!(ui.focused(janela), Some(d.btnCancelar.id), "o foco começa no Voltar");
     assert!(ui.click(d.btnConfirmar.id), "o clique no Cancelar envio");
     assert!(

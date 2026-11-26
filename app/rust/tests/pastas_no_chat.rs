@@ -23,6 +23,7 @@ use std::time::{Duration, Instant};
 use aylis::controls::{Popover, VirtualList};
 use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, PointF, PointerEvent, Ui};
 use conversa::componentes::dialogos;
+use conversa::generated::ButtonStyle;
 use conversa::generated::{
     Edit, FrmChatComponents, FrmConfirmacao, FrmPastasComponents, FrmPrincipal, Icon, Label, Panel,
 };
@@ -469,11 +470,12 @@ fn na_linha(ui: &Ui, p: &FrmPastasComponents, nome: &str, parte: &str) -> Compon
 
 /// A cor do ícone da pasta `nome` (o nome da paleta, ou o hex em minúsculas).
 fn cor_do_icone(ui: &Ui, p: &FrmPastasComponents, nome: &str) -> String {
-    Icon {
+    let icone = Icon {
         id: na_linha(ui, p, nome, "icnPasta"),
-    }
-    .color(ui)
-    .to_lowercase()
+    };
+    ui.color_name(icone.id, "color")
+        .map_or_else(|| icone.color(ui).to_hex(), str::to_owned)
+        .to_lowercase()
 }
 
 /// O ponteiro sobre o canto esquerdo de `alvo` (na linha, o espaço antes do ícone).
@@ -752,7 +754,7 @@ fn o_menu_da_minha_pasta_renomeia_muda_a_cor_compartilha_e_exclui_com_confirmaca
     assert_eq!(p.lblCompartilharPasta.text(ui), "Compartilhar com Bruno Lima");
     assert_eq!(p.btnExcluirPasta.text(ui), "Excluir");
     assert_eq!(p.pnlCor0.hint(ui), "Cor do tema");
-    assert_eq!(p.pnlCor1.fill(ui).to_lowercase(), "#ef4444");
+    assert_eq!(p.pnlCor1.fill(ui).to_hex().to_lowercase(), "#ef4444");
     assert!(p.pnlCor1.stroke_width(ui) > 1.5, "o anel na vermelha");
     assert!(p.pnlCor0.stroke_width(ui) < 0.5);
     // Com o menu aberto, o "⋯" fica, mesmo com o mouse em outra linha.
@@ -868,7 +870,7 @@ fn o_menu_da_minha_pasta_renomeia_muda_a_cor_compartilha_e_exclui_com_confirmaca
         "A pasta \"Projetos\" sai daqui e de Bruno Lima. As mensagens continuam na conversa."
     );
     assert_eq!(d.btnConfirmar.text(ui), "Excluir");
-    assert_eq!(d.btnConfirmar.style(ui), "danger", "o botão vermelho");
+    assert_eq!(d.btnConfirmar.style(ui), ButtonStyle::Danger, "o botão vermelho");
     assert!(ui.click(d.btnCancelar.id));
     assert!(esperar(ui, |ui| dialogos::aberto(ui).is_none()));
     deixar_andar(ui);
