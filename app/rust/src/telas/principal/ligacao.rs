@@ -237,6 +237,8 @@ fn fechar_a_lista(ui: &mut Ui, c: &FrmPrincipalComponents) {
     crate::telas::chamadas::ligacao::fechar(ui);
     crate::telas::atividades::ligacao::fechar(ui);
     crate::telas::configuracoes::ligacao::fechar(ui);
+    // A pesquisa em todos os chats (8.5) sai antes da lista que ela esconde.
+    crate::telas::pesquisa::ligacao::fechar(ui);
     let listas: Vec<ComponentId> = ui
         .children(c.pnlLista.id)
         .iter()

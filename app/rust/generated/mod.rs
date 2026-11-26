@@ -34,6 +34,9 @@ pub mod cadastro_cadastro;
 #[path = "../src/forms/conversas/conversas.rs"]
 pub mod conversas_conversas;
 
+#[path = "../src/forms/pesquisa/pesquisa.rs"]
+pub mod pesquisa_pesquisa;
+
 #[path = "../src/forms/criar_grupo/criar_grupo.rs"]
 pub mod criar_grupo_criar_grupo;
 
@@ -364,6 +367,10 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmConversas::btnNovoGrupo_click),
     );
     ui.register_handler(
+        "frmConversas.btnPesquisarTodos_click",
+        aylis::prelude::instances::form_handler(FrmConversas::btnPesquisarTodos_click),
+    );
+    ui.register_handler(
         "frmConversas.edtBusca_change",
         aylis::prelude::instances::form_handler(FrmConversas::edtBusca_change),
     );
@@ -394,6 +401,19 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmConversas.lstConversas_bind",
         aylis::prelude::instances::form_handler(FrmConversas::lstConversas_bind),
+    );
+    ui.register_form_class("frmPesquisa", FrmPesquisa::bind);
+    ui.register_handler(
+        "frmPesquisa.btnCancelarPesquisa_click",
+        aylis::prelude::instances::form_handler(FrmPesquisa::btnCancelarPesquisa_click),
+    );
+    ui.register_handler(
+        "frmPesquisa.edtPesquisaTodos_key_down",
+        aylis::prelude::instances::form_handler(FrmPesquisa::edtPesquisaTodos_key_down),
+    );
+    ui.register_handler(
+        "frmPesquisa.lstResultados_bind",
+        aylis::prelude::instances::form_handler(FrmPesquisa::lstResultados_bind),
     );
     ui.register_form_class("frmCriarGrupo", FrmCriarGrupo::bind);
     ui.register_handler(

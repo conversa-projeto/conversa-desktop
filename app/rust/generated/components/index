@@ -7,6 +7,7 @@ frmServidor
 frmLogin
 frmCadastro
 frmConversas
+frmPesquisa
 frmCriarGrupo
 frmDadosDoGrupo
 frmPastas
@@ -34,5 +35,5 @@ frmAgendar
 frmAgendadas
 frmFigurinhas
 frmResumoConversa
-theme themes/conversa-claro.json 1795701323948887400 25572
+theme themes/conversa-claro.json 1795702577223134600 25700
 theme themes/conversa-escuro.json 1795689733768959100 101

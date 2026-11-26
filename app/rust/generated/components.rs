@@ -91,6 +91,7 @@ pub enum BadgeStyle {
     Warning,
     Bot,
     NaoLidas,
+    ResultadosDaPesquisa,
 }
 
 impl aylis::prelude::PropEnum for BadgeStyle {
@@ -106,6 +107,7 @@ impl aylis::prelude::PropEnum for BadgeStyle {
         "warning",
         "bot",
         "nao_lidas",
+        "resultados_da_pesquisa",
     ];
     fn from_index(index: usize) -> Option<Self> {
         [
@@ -120,6 +122,7 @@ impl aylis::prelude::PropEnum for BadgeStyle {
             Self::Warning,
             Self::Bot,
             Self::NaoLidas,
+            Self::ResultadosDaPesquisa,
         ]
         .get(index)
         .copied()
@@ -609,6 +612,7 @@ pub enum FormName {
     FrmLogin,
     FrmCadastro,
     FrmConversas,
+    FrmPesquisa,
     FrmCriarGrupo,
     FrmDadosDoGrupo,
     FrmPastas,
@@ -650,6 +654,7 @@ impl aylis::prelude::PropEnum for FormName {
         "frmLogin",
         "frmCadastro",
         "frmConversas",
+        "frmPesquisa",
         "frmCriarGrupo",
         "frmDadosDoGrupo",
         "frmPastas",
@@ -690,6 +695,7 @@ impl aylis::prelude::PropEnum for FormName {
             Self::FrmLogin,
             Self::FrmCadastro,
             Self::FrmConversas,
+            Self::FrmPesquisa,
             Self::FrmCriarGrupo,
             Self::FrmDadosDoGrupo,
             Self::FrmPastas,
@@ -1905,6 +1911,7 @@ include!("components/forms/servidor_servidor.rs");
 include!("components/forms/login_login.rs");
 include!("components/forms/cadastro_cadastro.rs");
 include!("components/forms/conversas_conversas.rs");
+include!("components/forms/pesquisa_pesquisa.rs");
 include!("components/forms/criar_grupo_criar_grupo.rs");
 include!("components/forms/dados_do_grupo_dados_do_grupo.rs");
 include!("components/forms/pastas_pastas.rs");

@@ -550,6 +550,28 @@ impl MensagensRepositorio {
             .collect())
     }
 
+    /// A pesquisa de mensagens (8.5, FC-801, PES-02; `GET /pesquisar`, doc 01 §10.11; K
+    /// `MensagensRepositorio.pesquisar`; W `pesquisarMensagens`): o `texto` aparado em todas as
+    /// conversas da conta (`conversa_id` 0) ou numa só, com os chats das ligações feitas nela (que
+    /// voltam com o `conversa_id` deles). No máximo 100, as mais recentes, da mais antiga para a mais
+    /// nova. Não vão ao banco e nada é marcado. O texto em branco não vai ao servidor (o 400 dele)
+    /// e volta a lista vazia. O texto pesquisado não vai ao registro.
+    pub async fn pesquisar(&self, texto: &str, conversa_id: i64) -> Result<Vec<Mensagem>, ErroApi> {
+        let Some(texto) = conversa_modelo::pesquisa::termo_da_pesquisa(texto) else {
+            return Ok(Vec::new());
+        };
+        let lista = self
+            .interno
+            .api
+            .pesquisar(&texto, conversa_id)
+            .await
+            .inspect_err(|erro| tracing::info!(conversa_id, "a pesquisa não veio: {}", erro.para_registro()))?;
+        Ok(so_as_do_servidor(lista)
+            .into_iter()
+            .map(|dto| dto.para_modelo())
+            .collect())
+    }
+
     /// Eu vi as respostas das postagens à mostra na conversa `conversa_id` (3.12, FC-316, MSG-22
     /// mínimo; K `MensagensRepositorio.visualizarPostagem`; W `BolhaPostagem.vue`). As respostas
     /// ficam fora do fluxo do chat, mas contam nas não lidas da conversa: sem isto, o contador

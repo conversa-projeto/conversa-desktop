@@ -6,6 +6,7 @@ pub struct FrmConversas {
     pub form: Form,
     pub lytBusca: Layout,
     pub btnNovoGrupo: Button,
+    pub btnPesquisarTodos: Button,
     pub edtBusca: Edit,
     pub pnlEstadoLista: Panel,
     pub pmnConversa: PopupMenu,
@@ -59,6 +60,7 @@ pub struct FrmConversasComponents {
     pub form: Form,
     pub lytBusca: Layout,
     pub btnNovoGrupo: Button,
+    pub btnPesquisarTodos: Button,
     pub edtBusca: Edit,
     pub pnlEstadoLista: Panel,
     pub pmnConversa: PopupMenu,
@@ -260,6 +262,7 @@ impl FrmConversas {
             form: Form { id: root },
             lytBusca: Layout { id: handles::resolve(ui, root, "lytBusca", "Layout", &mut problems) },
             btnNovoGrupo: Button { id: handles::resolve(ui, root, "btnNovoGrupo", "Button", &mut problems) },
+            btnPesquisarTodos: Button { id: handles::resolve(ui, root, "btnPesquisarTodos", "Button", &mut problems) },
             edtBusca: Edit { id: handles::resolve(ui, root, "edtBusca", "Edit", &mut problems) },
             pnlEstadoLista: Panel { id: handles::resolve(ui, root, "pnlEstadoLista", "Panel", &mut problems) },
             pmnConversa: PopupMenu { id: handles::resolve(ui, root, "pmnConversa", "PopupMenu", &mut problems) },
@@ -312,6 +315,7 @@ impl FrmConversas {
             form: instance.form,
             lytBusca: instance.lytBusca,
             btnNovoGrupo: instance.btnNovoGrupo,
+            btnPesquisarTodos: instance.btnPesquisarTodos,
             edtBusca: instance.edtBusca,
             pnlEstadoLista: instance.pnlEstadoLista,
             pmnConversa: instance.pmnConversa,
@@ -440,6 +444,7 @@ impl FrmConversas {
     pub fn find_button(&self, name: &str) -> Option<Button> {
         match name {
             "btnNovoGrupo" => Some(self.btnNovoGrupo),
+            "btnPesquisarTodos" => Some(self.btnPesquisarTodos),
             "btnMaisOpcoes" => Some(self.btnMaisOpcoes),
             _ => None,
         }

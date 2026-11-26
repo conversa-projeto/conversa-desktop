@@ -28,6 +28,19 @@
             "on_click": "btnNovoGrupo_click"
           },
           {
+            "class": "Button",
+            "name": "btnPesquisarTodos",
+            "text": "",
+            "icon": "fluent:options",
+            "icon_size": 16,
+            "hint": "Pesquisar em todos os chats",
+            "style": "acao_da_busca",
+            "width": 28,
+            "align": "right",
+            "margins": [4, 2, 0, 2],
+            "on_click": "btnPesquisarTodos_click"
+          },
+          {
             "class": "Edit",
             "name": "edtBusca",
             "placeholder": "Pesquisar...",

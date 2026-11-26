@@ -52,8 +52,8 @@
     "len": 1057
   },
   "rust/frmConversas": {
-    "nanos": 1795688050374790200,
-    "len": 6381
+    "nanos": 1795702577216106900,
+    "len": 7093
   },
   "rust/frmCriarGrupo": {
     "nanos": 1795696481743466700,
@@ -98,6 +98,10 @@
   "rust/frmPerfil": {
     "nanos": 1795689733755821600,
     "len": 3149
+  },
+  "rust/frmPesquisa": {
+    "nanos": 1795702577217113400,
+    "len": 2834
   },
   "rust/frmPrincipal": {
     "nanos": 1795688050381316700,

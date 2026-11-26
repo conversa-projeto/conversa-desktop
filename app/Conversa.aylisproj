@@ -51,6 +51,11 @@
       "auto_create": false
     },
     {
+      "name": "frmPesquisa",
+      "file": "forms/pesquisa/pesquisa.json",
+      "auto_create": false
+    },
+    {
       "name": "frmCriarGrupo",
       "file": "forms/criar_grupo/criar_grupo.json",
       "auto_create": false

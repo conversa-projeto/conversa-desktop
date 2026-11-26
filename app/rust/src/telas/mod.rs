@@ -38,6 +38,7 @@ pub mod janela_escondida;
 pub mod login;
 pub mod pasta_aberta;
 pub mod pastas;
+pub mod pesquisa;
 mod ponte;
 pub mod principal;
 pub mod servidor;
