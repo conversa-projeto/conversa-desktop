@@ -106,6 +106,9 @@ pub mod chat_agendar;
 #[path = "../src/forms/chat/agendadas.rs"]
 pub mod chat_agendadas;
 
+#[path = "../src/forms/chat/figurinhas.rs"]
+pub mod chat_figurinhas;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -529,6 +532,10 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmChat.mniCamera_click",
         aylis::prelude::instances::form_handler(FrmChat::mniCamera_click),
+    );
+    ui.register_handler(
+        "frmChat.mniFigurinha_click",
+        aylis::prelude::instances::form_handler(FrmChat::mniFigurinha_click),
     );
     ui.register_handler(
         "frmChat.mniPostagem_click",
@@ -1217,5 +1224,18 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmAgendadas.lstAgendadas_bind",
         aylis::prelude::instances::form_handler(FrmAgendadas::lstAgendadas_bind),
+    );
+    ui.register_form_class("frmFigurinhas", FrmFigurinhas::bind);
+    ui.register_handler(
+        "frmFigurinhas.form_key_down",
+        aylis::prelude::instances::form_handler(FrmFigurinhas::form_key_down),
+    );
+    ui.register_handler(
+        "frmFigurinhas.lblCredito_click",
+        aylis::prelude::instances::form_handler(FrmFigurinhas::lblCredito_click),
+    );
+    ui.register_handler(
+        "frmFigurinhas.lstFigurinhas_bind",
+        aylis::prelude::instances::form_handler(FrmFigurinhas::lstFigurinhas_bind),
     );
 }

@@ -169,6 +169,11 @@
       "name": "frmAgendadas",
       "file": "forms/chat/agendadas.json",
       "auto_create": false
+    },
+    {
+      "name": "frmFigurinhas",
+      "file": "forms/chat/figurinhas.json",
+      "auto_create": false
     }
   ],
   "theme": "themes/conversa-claro.json",

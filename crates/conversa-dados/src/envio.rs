@@ -669,6 +669,104 @@ impl EnvioMensagens {
         Ok(id_local)
     }
 
+    /// A `figurinha` (`pacote/nome`; TODO 7.13, FC-509, ENV-04; W `enviarFigurinha`, o
+    /// `enviarMensagemComConteudos('', [], null, figurinha)`; K `EnvioMensagens` com o conteúdo tipo
+    /// 7): sozinha numa mensagem, o conteúdo tipo 7 na ordem 1, pela fila (3.9). Com a
+    /// `postagem_id`, vai como resposta da postagem; senão, com a `citada`, como resposta a ela (W:
+    /// "Figurinha vai sozinha, como no envio pelo seletor (ou como resposta)"). Só as do catálogo
+    /// ([`conversa_modelo::figurinhas`]); o resto é [`ErroEnvio::Vazia`]. A permissão de uso
+    /// (`figurinha`) é de quem chama.
+    pub async fn enviar_figurinha(
+        &self,
+        conversa_id: i64,
+        postagem_id: Option<i64>,
+        citada: Option<&Mensagem>,
+        figurinha: &str,
+    ) -> Result<i64, ErroEnvio> {
+        if conversa_modelo::figurinhas::figurinha(figurinha).is_none() {
+            return Err(ErroEnvio::Vazia);
+        }
+        let sessao = self.interno.sessao.atual().ok_or(ErroEnvio::SemSessao)?;
+        let agora = self.interno.relogio.agora();
+        let tipo = TipoConteudo::Figurinha.codigo();
+        // A resposta da postagem não leva a citação (uma faixa ou a outra, como no texto).
+        let citada = citada.filter(|m| m.id > 0 && postagem_id.is_none());
+        let referencia_json = citada.and_then(|m| {
+            serde_json::to_string(&citacao_da_otimista(TipoReferencia::Resposta, m))
+                .map_err(|erro| tracing::warn!(%erro, "a citação da figurinha não virou JSON"))
+                .ok()
+        });
+        let pacote = PacoteEnvio {
+            corpo: EnviarMensagemRequisicao {
+                conversa_id,
+                conteudos: vec![ConteudoEnvioDto {
+                    ordem: 1,
+                    tipo,
+                    conteudo: Some(figurinha.to_owned()),
+                }],
+                postagem_id,
+                mensagem_referencia: citada.map(|m| ReferenciaEnvioDto {
+                    tipo: TipoReferencia::Resposta.codigo(),
+                    origem_mensagem_id: m.id,
+                }),
+                ..EnviarMensagemRequisicao::default()
+            },
+            anexos: Vec::new(),
+        };
+        let payload_json = serde_json::to_string(&pacote).map_err(|erro| {
+            tracing::error!(%erro, "o pacote da figurinha não virou JSON");
+            ErroEnvio::Banco
+        })?;
+        let otimista = MensagemCompleta {
+            mensagem: MensagemEntidade {
+                // O id vem do banco, na transação (`por_na_fila`).
+                id: 0,
+                conversa_id,
+                remetente_id: sessao.usuario_id,
+                remetente: primeiro_nome(&sessao.nome),
+                inserida: agora,
+                visivel_em: None,
+                excluida_em: None,
+                data_efetiva: agora,
+                referencia_json,
+                recebida: false,
+                visualizada: false,
+                reproduzida: false,
+                enviando: true,
+                falhou: false,
+                postagem_json: None,
+                confirmacao_json: None,
+                postagem_id,
+                pastas: Vec::new(),
+            },
+            conteudos: vec![ConteudoEntidade {
+                mensagem_id: 0,
+                ordem: 1,
+                tipo,
+                conteudo: figurinha.to_owned(),
+                ..ConteudoEntidade::default()
+            }],
+            reacoes: Vec::new(),
+        };
+        let envio = EnvioPendenteEntidade {
+            id_fila: 0,
+            conversa_id,
+            mensagem_id_local: 0,
+            payload_json,
+            tentativas: 0,
+            criado_em: agora,
+        };
+        let id_local = no_banco(&self.interno.banco, "a figurinha na fila", move |b| {
+            b.por_na_fila(otimista, envio)
+        })
+        .await
+        .ok_or(ErroEnvio::Banco)?;
+        // Sem o identificador da figurinha: é conteúdo de mensagem.
+        tracing::info!(id_local, conversa_id, "na fila: figurinha");
+        self.interno.acordar.notify_one();
+        Ok(id_local)
+    }
+
     /// A fração enviada das mensagens com anexos, pelo id local (a barra da bolha).
     pub fn progresso(&self) -> watch::Receiver<ProgressoDosEnvios> {
         self.interno.progresso.assinar()

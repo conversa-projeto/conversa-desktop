@@ -76,6 +76,7 @@ pub mod colar;
 pub mod confirmacao;
 pub mod copiar;
 pub mod encaminhar;
+pub mod figurinhas;
 pub mod ligacao;
 pub mod marcas;
 pub mod mencoes;
@@ -1855,6 +1856,41 @@ impl ChatViewModel {
                 visivel_em,
             });
         }
+    }
+
+    /// A figurinha `id` escolhida no seletor (7.13, FC-509, ENV-04; W `escolherFigurinha` com o
+    /// campo vazio; K `SeletorDeFigurinhas`): vai na hora, sozinha, pela fila (a otimista aparece
+    /// antes da rede). Com a faixa da postagem (3.18) ou a da citação (7.4), vai como resposta, e a
+    /// faixa sai. O texto do campo fica onde está: o campo do desktop não é rico (IR-30), e a
+    /// figurinha não entra no meio do texto como no web. Sem a permissão `figurinha`, nada vai.
+    pub fn enviar_figurinha(&self, id: &str) {
+        if !self.nucleo.permissoes().de_uso().atual().pode(codigo::FIGURINHA) {
+            return;
+        }
+        let Some(envio) = self.nucleo.envio().cloned() else {
+            return;
+        };
+        let (mut postagem_id, mut citada) = (None, None);
+        let atual = self.controle.atual();
+        if atual.respondendo.is_some() || atual.citando.is_some() {
+            self.controle.alterar(|c| {
+                postagem_id = c.respondendo.take().map(|r| r.postagem_id);
+                citada = c.citando.take();
+            });
+        }
+        let (conversa_id, figurinha, eventos) = (self.conversa_id, id.to_owned(), Arc::clone(&self.eventos));
+        self.nucleo.rt().spawn(async move {
+            match envio
+                .enviar_figurinha(conversa_id, postagem_id, citada.as_ref(), &figurinha)
+                .await
+            {
+                Ok(_) | Err(ErroEnvio::Vazia | ErroEnvio::SemSessao) => {}
+                Err(erro) => {
+                    tracing::warn!(conversa_id, ?erro, "a figurinha não entrou na fila de envio");
+                    eventos.enviar(EventoDoChat::NaoEnviada(None));
+                }
+            }
+        });
     }
 
     /// O caminho das gravações de voz (4.9) e das fotos da câmera (4.24) deste chat até a fila de

@@ -1269,15 +1269,15 @@
 - [x] **Teste:** testes portados de `mencoesTexto.ts` ✔ 2095c1b (`conversa-modelo` `mencoes::testes`, com os casos do web e do Kotlin; `app/rust/tests/mencoes.rs`, 5 sem janela e as fotos `mencoes-*.png`; `colar.rs`; 14 de 15 provocações pegas)
 
 ### 7.12 Pacote Noto do web (FC-417, ENV-04)
-- [ ] Embutir as 55 figurinhas do web em `app/assets/` (`public/figurinhas/noto/`, ids `noto/<nome>`), com o crédito "Animated Noto Emoji © Google, CC BY 4.0" (S5) (K `core/model` `Figurinhas.kt` + teste; W `utils/figurinhasNoto.ts`)
-- [ ] Seletor só com elas; os pacotes antigos só para desenhar mensagens antigas (a conferir se o desktop precisa deles)
-- [ ] Conferir cada uma no `Lottie` do Iron (IR-14)
-- [ ] **Teste:** as 55 abrem no `Lottie`; 👤 uma figurinha do web aparece animada no desktop e vice-versa (alguém olha)
+- [x] Embutir as 55 figurinhas do web em `app/assets/` (`public/figurinhas/noto/`, ids `noto/<nome>`), com o crédito "Animated Noto Emoji © Google, CC BY 4.0" (S5) (K `core/model` `Figurinhas.kt` + teste; W `utils/figurinhasNoto.ts`) ✔ 93ccd9e (sem build): em `app/assets/figurinhas/noto/` (fora do `assets/lottie/`, que o "Gerar código" limpa), com o `LICENSE-noto.txt` (CC BY 4.0, conferida); o catálogo em `conversa_modelo::figurinhas`, com o caminho só para o que está nele; registro `2026-11-24-80`
+- [x] Seletor só com elas; os pacotes antigos só para desenhar mensagens antigas (a conferir se o desktop precisa deles) ✔ 93ccd9e (sem build): `PACOTES_FIGURINHAS` só com o Noto (o seletor é da 7.13); os antigos não vêm, como no web: a mensagem antiga com um deles fica com o quadro "Figurinha"
+- [ ] Conferir cada uma no `Lottie` do Iron (IR-14) — o teste do leitor (`figurinhas_noto.rs`) está escrito; a conferência desenhada fica com o agente do build da rajada 1
+- [ ] **Teste:** as 55 abrem no `Lottie`; 👤 uma figurinha do web aparece animada no desktop e vice-versa (alguém olha) — `as_55_abrem_no_lottie_do_aylis` escrito, sem rodar (rajada sem build); o 👤 fica
 
 ### 7.13 Figurinhas: bolha e seletor (FC-509, ENV-04)
-- [ ] Tipo 7 `pacote/nome`; bolha de 160 px; seletor (K `feature/chat` `Figurinhas.kt`; W `components/BolhaFigurinha.vue`, `FigurinhaLottie.vue`)
-- [ ] Animar só enquanto visível ("parado não gasta"); respeitar "reduzir animações"
-- [ ] **Teste:** 👤 mandar uma figurinha do desktop anima no web (alguém olha)
+- [x] Tipo 7 `pacote/nome`; bolha de 160 px; seletor (K `feature/chat` `Figurinhas.kt`; W `components/BolhaFigurinha.vue`, `FigurinhaLottie.vue`) ✔ e83bbf5 (sem build): a bolha da figurinha sozinha nos dois lados (o `Lottie` de 160, o quadro "Figurinha" da desconhecida, a hora na pílula); o "+" › "Figurinha" abre a janela `frmFigurinhas` com as 55 em grade e o crédito CC BY; a escolhida vai na hora, sozinha (`EnvioMensagens::enviar_figurinha`, também como resposta); `telas/chat/figurinhas.rs`; teste `figurinhas_no_chat.rs`; registro `2026-11-24-80`
+- [x] Animar só enquanto visível ("parado não gasta"); respeitar "reduzir animações" ✔ e83bbf5 (sem build): o `Lottie` só pede quadro enquanto é desenhado, e as listas virtuais só têm o que está à vista; o "Efeitos de animação" do Windows (`conversa-sistema` `animacoes.rs`, contorno da IR-104, nova) deixa a figurinha parada no meio, como o web
+- [ ] **Teste:** 👤 mandar uma figurinha do desktop anima no web (alguém olha) — o `PUT /mensagem` com o tipo 7 `noto/<nome>` está conferido no `figurinhas_no_chat.rs` (sem rodar: rajada sem build)
 
 ### 7.14 Código e Markdown (FC-510, MSG-15)
 - [x] Porte de `codeBlocks.ts` com os testes (W `utils/codeBlocks.ts`; K `core/model` `DestaqueCodigo.kt`) ✔ 97a891b (sem build): `conversa_modelo::destaque_codigo` (o realce do Kotlin, com os 7 testes dele) e o `remover_blocos_de_codigo` com os casos do `codeBlocks.test.ts` que faltavam (o resto já estava no `texto.rs` e no `parece_codigo.rs`)

@@ -503,8 +503,12 @@ fn nao_postar_desiste_e_a_faixa_seguinte_comeca_sem_titulo() {
 
 #[test]
 fn na_direta_e_sem_a_permissao_o_mais_nao_tem_postagem() {
-    // A direta: sem câmera, o "+" abre direto o diálogo, como antes.
-    let direta = cenario(Modo::Aceitar, None);
+    // A direta: sem câmera e sem a figurinha (7.13), o "+" abre direto o diálogo, como antes, mesmo
+    // com a permissão `postagem`.
+    let direta = cenario(
+        Modo::Aceitar,
+        Some(&[codigo::ARQUIVO, codigo::IMAGEM, codigo::POSTAGEM]),
+    );
     let mut app = conversa::app_com(direta.nucleo.clone()).expect("o app abre");
     let ui = &mut app.ui;
     let (principal, c, dialogo) = abrir_o_chat(ui, &direta.nucleo, DIRETA);
@@ -536,7 +540,7 @@ fn na_direta_e_sem_a_permissao_o_mais_nao_tem_postagem() {
     assert!(esperar(ui, |ui| c.btnAnexar.visible(ui)), "o \"+\" da postagem");
     clicar(ui, c.btnAnexar.id);
     assert!(menu_aberto(ui, principal));
-    assert!(!c.mniArquivo.visible(ui) && !c.mniCamera.visible(ui));
+    assert!(!c.mniArquivo.visible(ui) && !c.mniCamera.visible(ui) && !c.mniFigurinha.visible(ui));
     assert!(c.mniPostagem.visible(ui));
     assert_eq!(dialogo.aberturas(), 0);
 }

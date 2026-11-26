@@ -633,6 +633,7 @@ pub enum FormName {
     FrmEncaminhar,
     FrmAgendar,
     FrmAgendadas,
+    FrmFigurinhas,
 }
 
 impl aylis::prelude::PropEnum for FormName {
@@ -671,6 +672,7 @@ impl aylis::prelude::PropEnum for FormName {
         "frmEncaminhar",
         "frmAgendar",
         "frmAgendadas",
+        "frmFigurinhas",
     ];
     fn from_index(index: usize) -> Option<Self> {
         [
@@ -708,6 +710,7 @@ impl aylis::prelude::PropEnum for FormName {
             Self::FrmEncaminhar,
             Self::FrmAgendar,
             Self::FrmAgendadas,
+            Self::FrmFigurinhas,
         ]
         .get(index)
         .copied()
@@ -841,6 +844,23 @@ pub enum LayoutStyle {
 }
 
 impl aylis::prelude::PropEnum for LayoutStyle {
+    const NAMES: &'static [&'static str] = &[""];
+    fn from_index(index: usize) -> Option<Self> {
+        [Self::Default].get(index).copied()
+    }
+    fn index(self) -> usize {
+        self as usize
+    }
+}
+
+/// Os valores de um enum do acesso tipado.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum LottieStyle {
+    #[default]
+    Default,
+}
+
+impl aylis::prelude::PropEnum for LottieStyle {
     const NAMES: &'static [&'static str] = &[""];
     fn from_index(index: usize) -> Option<Self> {
         [Self::Default].get(index).copied()
@@ -1841,6 +1861,7 @@ include!("components/classes/Icon.rs");
 include!("components/classes/Image.rs");
 include!("components/classes/Label.rs");
 include!("components/classes/Layout.rs");
+include!("components/classes/Lottie.rs");
 include!("components/classes/Markdown.rs");
 include!("components/classes/Memo.rs");
 include!("components/classes/MenuItem.rs");
@@ -1899,3 +1920,4 @@ include!("components/forms/configuracoes_perfil.rs");
 include!("components/forms/chat_encaminhar.rs");
 include!("components/forms/chat_agendar.rs");
 include!("components/forms/chat_agendadas.rs");
+include!("components/forms/chat_figurinhas.rs");

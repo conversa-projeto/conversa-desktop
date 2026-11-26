@@ -117,6 +117,7 @@
 | IR-84 🆕 | O `Markdown` não avisa o mouse sobre um trecho dos `spans` (a menção): há o `on_span_click`, mas não um "entrou/saiu do trecho" com o endereço e o retângulo dele, e o layout montado fica privado | P3 | `aylis-markdown` (`lib.rs`, o `pointer_move` e o `pointer_leave`) | — (contorno na 7.11) | o `on_pointer_move` do texto da bolha monta o layout de novo, com a paleta e as medidas da pintura (`Palette::from_theme`, `apply_parts`, `Layout::build`), e acha a menção no ponto (`telas::chat::mencoes::mencao_no_ponto`; registro `2026-11-22-68`) |
 | IR-85 🆕 | O peso da fonte tem dois nomes: `semibold` nas propriedades do form (`FONT_WEIGHTS`) e `semi_bold` nos estilos do tema (`WEIGHTS` do `aylis-json`); o tema com `semibold` não abre (o app inteiro cai na abertura) | P4 | `aylis-json` (`theme.rs`, o `font`) e `aylis-core` (`component.rs`, `FONT_WEIGHTS`) | — (contorno na 7.11) | os estilos novos do tema usam `semi_bold` (registro `2026-11-22-68`) |
 | IR-100 🆕 | O `EmojiPicker` com os textos e a pesquisa do web: os títulos dos grupos fora do dicionário do app (`messages::t`), a pesquisa por pedaço de palavra (o web: pelo começo, até 200) e os ícones da barra | P3 | `aylis-controls-base` (`emoji.rs`) | — (contorno na 7.28) | o "Pesquisar emoji" pelo `locales/pt-BR.json`; o resto como o Aylis faz (registro `2026-11-24-78`) |
+| IR-123 🆕 | Na cópia da linha da `VirtualList` (o `clone_component` do `on_bind`), o `Lottie` sai com a largura do padrão (96) e a altura do modelo: o modelo de 160 × 160 (com `align: top` e `self_align: start`, num painel escondido) vira 96 × 160 | P3 | `aylis-core` (`ui.rs`, o `clone_node`), `aylis-vector` (`Lottie`) | — (contorno na 7.13) | a bolha da figurinha põe a largura e a altura do `Lottie` a cada preenchimento (`telas::chat::figurinhas::preencher_a_bolha`; registro `2026-11-26-17`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -624,6 +625,20 @@ Achado na 7.28 (registro `2026-11-24-78`), comparando o seletor do Aylis com o `
 - **Contorno:** o "Pesquisar emoji" pelo `locales/pt-BR.json`; o resto fica como o Aylis faz.
 - **Proposta:** os títulos dos grupos pelo `Ui::tr` (como os outros textos desenhados), a pesquisa pelo começo das palavras e uma propriedade com os ícones da barra.
 - **Pronto quando:** um app troca "Pessoas" por "Pessoas e corpo" no `locales/` e o seletor mostra o título novo; "rindo" acha o 😆 e "indo" não.
+
+### IR-104 · P3 · O Aylis não diz se o sistema pede menos animação 🆕 (TODO 7.13, 2026-11-24)
+Achado na 7.13 (registro `2026-11-24-80`), nas figurinhas: o web para a animação com o `prefers-reduced-motion` (`goToAndStop` no meio), e o Kotlin com o "Remover animações" do Android.
+- O Aylis não tem nada que diga a preferência do sistema ("Efeitos de animação" do Windows, o `prefers-reduced-motion` do navegador, o "Remover animações" do Android, o "Reduzir movimento" do macOS), nem avisa quando ela muda. O `Lottie` toca sempre que o `playing` está ligado, e as animações do tema (`FloatAnimation`, as transições) também não olham a preferência.
+- **Contorno:** o `conversa-sistema` (`animacoes.rs`) lê o `SPI_GETCLIENTAREAANIMATION` pelo `SystemParametersInfoW` a cada figurinha desenhada (sem aviso de troca: vale para a próxima), e o app desliga o `playing` do `Lottie` e põe o `position` no meio da animação (`telas::chat::figurinhas::a_mostrar`).
+- **Proposta:** um serviço da plataforma (`reduced_motion() -> bool`) com o evento de troca na `Application`, e o `Lottie` (e as animações do tema) respeitando-o sozinho, com uma propriedade para ignorar quando a animação é o conteúdo.
+- **Pronto quando:** o teste do `aylis-core` com a plataforma falsa pedindo menos animação vê o `Lottie` parado; o app tira o `animacoes.rs` do `conversa-sistema`.
+
+### IR-123 · P3 · A cópia da linha da `VirtualList` perde a largura do `Lottie` 🆕 (TODO 7.13, 2026-11-26)
+Achado na junção da w10 da rajada (registro `2026-11-26-17`), no teste `a_figurinha_sozinha_anima_em_160_sem_fundo_com_a_hora_na_pilula`, que nunca tinha rodado.
+- O modelo `lotFigurinhaOutro` do `chat.json` tem 160 × 160, `align: top` e `self_align: start`, dentro do painel `pnlFigurinhaOutro` (escondido no modelo). Na linha da `lstMensagens`, a cópia sai com 96 × 160: a largura é a do `Lottie::default` (`ControlBase::new(96.0, 96.0)`), e a altura é a do modelo. O painel da cópia tem a largura certa (162). Com o `self_align: start`, a faixa usa a largura do próprio controle (`band_width`), então a cópia fica estreita.
+- Não foi achado onde a largura se perde: o `clone_node` copia as propriedades na ordem do `prop_infos` (o `align` e o `anchors` por último). Falta isolar num teste do `aylis-core` (um `Lottie` de 160 × 160 clonado, sozinho e dentro de um painel escondido).
+- **Contorno:** a bolha da figurinha põe a largura e a altura (`TAMANHO_NA_BOLHA`) a cada preenchimento.
+- **Pronto quando:** o teste do `aylis-core` clona um `Lottie` de 160 × 160 (com `align: top` e `self_align: start`, dentro de um painel escondido) e a cópia tem 160 × 160; o app tira o contorno.
 
 ---
 

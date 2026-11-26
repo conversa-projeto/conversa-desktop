@@ -5,7 +5,9 @@
 //! - a otimista já é o cartão da postagem (sem resposta) no fluxo do chat, e a real toma o lugar
 //!   dela;
 //! - o título longo vai cortado em 150; a postagem com a citação leva as duas;
-//! - os outros envios continuam sem a `postagem`.
+//! - os outros envios continuam sem a `postagem`;
+//! - a figurinha (7.13, `EnvioMensagens::enviar_figurinha`, pela mesma fila e o mesmo servidor
+//!   falso): só a do catálogo vai, como o conteúdo tipo 7 sozinho; a desconhecida não sai.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -339,4 +341,31 @@ async fn sem_titulo_vai_a_postagem_vazia_o_longo_e_cortado_e_a_citacao_vai_junto
     );
     assert_eq!(corpos[3].get("postagem"), None);
     assert_eq!(corpos[3].get("postagem_id"), None);
+}
+
+/// A figurinha (7.13): a do catálogo vai pela fila como o conteúdo tipo 7 sozinho, na ordem 1, sem
+/// a `postagem`; a que não está no catálogo é recusada como vazia e não sai da máquina.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_figurinha_so_do_catalogo_vai_como_tipo_7_sozinha() {
+    let servidor = Servidor::subir().await;
+    let nucleo = montar(&servidor).await;
+    let envio = nucleo.envio().expect("com banco");
+
+    let recusada = envio.enviar_figurinha(CONVERSA, None, None, "noto/nao-existe").await;
+    assert!(matches!(recusada, Err(ErroEnvio::Vazia)), "{recusada:?}");
+    let recusada = envio.enviar_figurinha(CONVERSA, None, None, "../../segredo").await;
+    assert!(matches!(recusada, Err(ErroEnvio::Vazia)), "{recusada:?}");
+
+    envio
+        .enviar_figurinha(CONVERSA, None, None, "noto/fogo")
+        .await
+        .expect("na fila");
+    esperar_os_puts(&servidor, 1).await;
+    let corpos = servidor.corpos();
+    assert_eq!(corpos.len(), 1, "só a do catálogo saiu: {corpos:?}");
+    assert_eq!(
+        corpos[0]["conteudos"],
+        serde_json::json!([{"ordem": 1, "tipo": 7, "conteudo": "noto/fogo"}])
+    );
+    assert!(corpos[0].get("postagem").is_none_or(serde_json::Value::is_null));
 }

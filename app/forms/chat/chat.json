@@ -39,6 +39,13 @@
           },
           {
             "class": "MenuItem",
+            "name": "mniFigurinha",
+            "text": "Figurinha",
+            "icon": "material:mood",
+            "on_click": "mniFigurinha_click"
+          },
+          {
+            "class": "MenuItem",
             "name": "mniPostagem",
             "text": "Postagem",
             "icon": "material:campaign",
@@ -1114,6 +1121,86 @@
                           {
                             "class": "Label",
                             "name": "lblHoraEmojiOutro",
+                            "text": "",
+                            "align": "client",
+                            "h_align": "center",
+                            "v_align": "center",
+                            "font_size": 11,
+                            "text_color": "hora_bolha",
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlFigurinhaOutro",
+                    "width": 160,
+                    "height": 180,
+                    "align": "top",
+                    "self_align": "start",
+                    "auto_size": true,
+                    "padding": [0, 0, 0, 0],
+                    "fill": "transparent",
+                    "stroke_width": 0,
+                    "radius": 0,
+                    "visible": false,
+                    "children": [
+                      {
+                        "class": "Lottie",
+                        "name": "lotFigurinhaOutro",
+                        "width": 160,
+                        "height": 160,
+                        "align": "top",
+                        "self_align": "start",
+                        "source": "",
+                        "playing": true,
+                        "repeat": true
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlFalhaFigurinhaOutro",
+                        "width": 160,
+                        "height": 160,
+                        "align": "top",
+                        "self_align": "start",
+                        "fill": "campo_entrada",
+                        "stroke_width": 0,
+                        "radius": 12,
+                        "visible": false,
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblFalhaFigurinhaOutro",
+                            "text": "Figurinha",
+                            "align": "client",
+                            "h_align": "center",
+                            "v_align": "center",
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlHoraFigurinhaOutro",
+                        "width": 48,
+                        "height": 18,
+                        "align": "top",
+                        "self_align": "start",
+                        "margins": [0, 2, 0, 0],
+                        "padding": [8, 0, 8, 0],
+                        "fill": "bolha_outro",
+                        "stroke_width": 0,
+                        "radius": 9,
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblHoraFigurinhaOutro",
                             "text": "",
                             "align": "client",
                             "h_align": "center",
@@ -2507,6 +2594,86 @@
                               {
                                 "class": "Label",
                                 "name": "lblHoraEmojiPropria",
+                                "text": "",
+                                "align": "client",
+                                "h_align": "center",
+                                "v_align": "center",
+                                "font_size": 11,
+                                "text_color": "hora_bolha",
+                                "hit_test": false
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlFigurinhaPropria",
+                        "width": 160,
+                        "height": 180,
+                        "align": "top",
+                        "self_align": "end",
+                        "auto_size": true,
+                        "padding": [0, 0, 0, 0],
+                        "fill": "transparent",
+                        "stroke_width": 0,
+                        "radius": 0,
+                        "visible": false,
+                        "children": [
+                          {
+                            "class": "Lottie",
+                            "name": "lotFigurinhaPropria",
+                            "width": 160,
+                            "height": 160,
+                            "align": "top",
+                            "self_align": "end",
+                            "source": "",
+                            "playing": true,
+                            "repeat": true
+                          },
+                          {
+                            "class": "Panel",
+                            "name": "pnlFalhaFigurinhaPropria",
+                            "width": 160,
+                            "height": 160,
+                            "align": "top",
+                            "self_align": "end",
+                            "fill": "campo_entrada",
+                            "stroke_width": 0,
+                            "radius": 12,
+                            "visible": false,
+                            "hit_test": false,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblFalhaFigurinhaPropria",
+                                "text": "Figurinha",
+                                "align": "client",
+                                "h_align": "center",
+                                "v_align": "center",
+                                "font_size": 12,
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Panel",
+                            "name": "pnlHoraFigurinhaPropria",
+                            "width": 48,
+                            "height": 18,
+                            "align": "top",
+                            "self_align": "end",
+                            "margins": [0, 2, 0, 0],
+                            "padding": [8, 0, 8, 0],
+                            "fill": "bolha_propria",
+                            "stroke_width": 0,
+                            "radius": 9,
+                            "hit_test": false,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblHoraFigurinhaPropria",
                                 "text": "",
                                 "align": "client",
                                 "h_align": "center",

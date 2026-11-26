@@ -56,6 +56,8 @@ use crate::generated::{
 };
 use crate::telas::Ponte;
 use crate::telas::{self, camera, conversas, dados_do_grupo, pastas};
+// A bolha e o seletor das figurinhas (7.13).
+use super::figurinhas;
 
 /// A bolha ocupa até esta fração da largura da linha (como o web).
 pub(crate) const LARGURA_DA_BOLHA: f32 = 0.75;
@@ -251,6 +253,8 @@ pub fn fechar(ui: &mut Ui) {
     super::encaminhar::fechar(ui);
     // As janelas das agendadas (7.24) também são modais.
     super::agendadas::fechar(ui);
+    // O seletor de figurinhas (7.13) também: modal, sem o chat a quem mandar.
+    figurinhas::fechar(ui);
     if let Some((form, conversa_id)) = ui.extension::<ChatAberto>().0.take() {
         audio::parar_se_for_da_conversa(ui, conversa_id);
         super::privado::fechou(ui, form);
@@ -513,15 +517,18 @@ pub fn icone_do_anexo(anexo: &AnexoLocal) -> &'static str {
     }
 }
 
-/// O "Anexar" ("+") do campo (4.24, 7.20; W `AnexoPopup.vue`): o menu acima do botão, com os itens
-/// que valem agora, na ordem do web: "Arquivo" (algum tipo de anexo), "Câmera" (a permissão de
-/// imagem e alguma câmera ligada) e "Postagem" (só no grupo, com a permissão `postagem`). Com só o
-/// "Arquivo", o "+" abre direto o diálogo dos arquivos (4.3), como antes. Os outros itens do web
-/// (Código, Localização, Votação, Confirmar leitura) entram com as linhas deles no `TODO.md`.
+/// O "Anexar" ("+") do campo (4.24, 7.13, 7.20; W `AnexoPopup.vue`): o menu acima do botão, com os
+/// itens que valem agora, na ordem do web: "Arquivo" (algum tipo de anexo), "Câmera" (a permissão
+/// de imagem e alguma câmera ligada), "Figurinha" (a permissão de uso `figurinha`; no web ela fica
+/// numa aba do seletor de emojis, que o campo ainda não tem) e "Postagem" (só no grupo, com a
+/// permissão `postagem`). Com só o "Arquivo", o "+" abre direto o diálogo dos arquivos (4.3), como
+/// antes. Os outros itens do web (Código, Localização, Votação, Confirmar leitura) entram com as
+/// linhas deles no `TODO.md`.
 pub(crate) fn abrir_o_mais(ui: &mut Ui, c: &FrmChatComponents, estado: &EstadoDoChat) {
     let com_a_camera = camera::mostra_a_camera(estado.pode_fotografar, camera::ligacao::cameras_conhecidas(ui).len());
+    let com_a_figurinha = figurinhas::pode_mandar(ui);
     let com_a_postagem = estado.pode_postar;
-    if !com_a_camera && !com_a_postagem {
+    if !com_a_camera && !com_a_figurinha && !com_a_postagem {
         if estado.pode_anexar {
             aylis::controls::OpenDialog::execute(ui, c.dlgAnexos.id);
         }
@@ -529,6 +536,7 @@ pub(crate) fn abrir_o_mais(ui: &mut Ui, c: &FrmChatComponents, estado: &EstadoDo
     }
     c.mniArquivo.set_visible(ui, estado.pode_anexar);
     c.mniCamera.set_visible(ui, com_a_camera);
+    c.mniFigurinha.set_visible(ui, com_a_figurinha);
     c.mniPostagem.set_visible(ui, com_a_postagem);
     // No canto de cima do botão: o menu abre para cima, porque o campo fica no pé da janela.
     let canto = ui
@@ -1123,6 +1131,8 @@ pub(crate) fn preencher_a_bolha(
     let emoji = tipo == TipoExibicao::Emoji;
     // A imagem sozinha tem a bolha dela (4.7).
     let imagem = tipo == TipoExibicao::Imagem;
+    // A figurinha sozinha também (7.13).
+    let figurinha = tipo == TipoExibicao::Figurinha;
     // Só a bolha do tipo e do lado da mensagem fica à mostra (o cartão da postagem também sai).
     let (propria, outra) = if chamada.is_some() {
         (c.pnlChamadaPropria.id, c.pnlChamadaOutro.id)
@@ -1130,6 +1140,8 @@ pub(crate) fn preencher_a_bolha(
         (c.pnlOcultaPropria.id, c.pnlOcultaOutro.id)
     } else if emoji {
         (c.pnlEmojiPropria.id, c.pnlEmojiOutro.id)
+    } else if figurinha {
+        (c.pnlFigurinhaPropria.id, c.pnlFigurinhaOutro.id)
     } else if imagem {
         (c.pnlImagemPropria.id, c.pnlImagemOutro.id)
     } else {
@@ -1218,6 +1230,11 @@ pub(crate) fn preencher_a_bolha(
             return;
         };
         preencher_o_emoji(ui, &pecas, mensagem, &hora)
+    } else if figurinha {
+        let Some(pecas) = figurinhas::PecasDaFigurinha::da_linha(ui, c, indice, minha) else {
+            return;
+        };
+        figurinhas::preencher_a_bolha(ui, &pecas, mensagem, &hora)
     } else if imagem {
         // A bolha da imagem tem a largura da imagem com a moldura (4.7).
         let Some(largura) = miniaturas::preencher_a_imagem_sozinha(ui, c, indice, mensagem, minha, &hora, maxima)
@@ -1581,13 +1598,15 @@ fn texto_do_detalhe(detalhe: &DetalheDaChamada) -> String {
 /// Põe as `partes` no `Markdown` `texto`, escapadas (W1), e devolve a largura da linha mais larga
 /// com o padding do texto.
 /// Os modelos das bolhas da linha, de todos os tipos e dos dois lados: a de texto, a só de
-/// emojis, a oculta e a de chamada. A bolha mostra só a sua; o cartão da postagem esconde todas.
-pub(crate) fn bolhas_da_linha(c: &FrmChatComponents) -> [ComponentId; 10] {
+/// emojis, a da figurinha (7.13), a oculta e a de chamada. A bolha mostra só a sua; o cartão da postagem esconde todas.
+pub(crate) fn bolhas_da_linha(c: &FrmChatComponents) -> [ComponentId; 12] {
     [
         c.pnlBolhaOutro.id,
         c.pnlBolhaPropria.id,
         c.pnlEmojiOutro.id,
         c.pnlEmojiPropria.id,
+        c.pnlFigurinhaOutro.id,
+        c.pnlFigurinhaPropria.id,
         c.pnlOcultaOutro.id,
         c.pnlOcultaPropria.id,
         c.pnlChamadaOutro.id,

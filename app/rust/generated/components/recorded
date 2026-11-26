@@ -32,8 +32,8 @@
     "len": 1941
   },
   "rust/frmChat": {
-    "nanos": 1795696481742477200,
-    "len": 27122
+    "nanos": 1795698593950757700,
+    "len": 27878
   },
   "rust/frmComponentes": {
     "nanos": 1795688050372238000,
@@ -70,6 +70,10 @@
   "rust/frmExemplo": {
     "nanos": 1795688050377804700,
     "len": 2165
+  },
+  "rust/frmFigurinhas": {
+    "nanos": 1795698593951279000,
+    "len": 2506
   },
   "rust/frmGravacao": {
     "nanos": 1795688050370732100,

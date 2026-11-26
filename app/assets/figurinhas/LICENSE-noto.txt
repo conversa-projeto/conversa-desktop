@@ -1,0 +1,6 @@
+figurinhas/noto/*.json: Animated Noto Emoji, © Google, licença CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+Origem: googlefonts.github.io/noto-emoji-animation (o mesmo pacote do conversa-web,
+public/figurinhas/noto, d202c06, gerado pelo scripts/baixar-figurinhas-noto.ts do web; os
+arquivos são iguais byte a byte aos do web e aos do pacote "noto" da IDE do Aylis).
+O crédito aparece no seletor de figurinhas, como a licença pede (TODO 7.12, S5).
