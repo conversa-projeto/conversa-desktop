@@ -9,6 +9,7 @@ pub struct FrmChat {
     pub pmnMais: PopupMenu,
     pub mniArquivo: MenuItem,
     pub mniCamera: MenuItem,
+    pub mniPostagem: MenuItem,
     pub pnlCabecalho: Panel,
     pub btnPesquisar: Button,
     pub btnPastas: Button,
@@ -316,6 +317,13 @@ pub struct FrmChat {
     pub lytTextosRespondendo: Layout,
     pub lblRespondendoPostagem: Label,
     pub lblResumoRespondendo: Label,
+    pub pnlPostando: Panel,
+    pub rctBarraPostando: Rectangle,
+    pub icoPostando: Icon,
+    pub btnNaoPostar: Button,
+    pub lytTextosPostando: Layout,
+    pub lblPostando: Label,
+    pub edtTituloPostagem: Edit,
     pub lytAnexosDoCampo: Layout,
     pub lstAnexosDoCampo: VirtualList,
     pub lytAnexoDoCampo: Layout,
@@ -402,6 +410,7 @@ pub struct FrmChatComponents {
     pub pmnMais: PopupMenu,
     pub mniArquivo: MenuItem,
     pub mniCamera: MenuItem,
+    pub mniPostagem: MenuItem,
     pub pnlCabecalho: Panel,
     pub btnPesquisar: Button,
     pub btnPastas: Button,
@@ -709,6 +718,13 @@ pub struct FrmChatComponents {
     pub lytTextosRespondendo: Layout,
     pub lblRespondendoPostagem: Label,
     pub lblResumoRespondendo: Label,
+    pub pnlPostando: Panel,
+    pub rctBarraPostando: Rectangle,
+    pub icoPostando: Icon,
+    pub btnNaoPostar: Button,
+    pub lytTextosPostando: Layout,
+    pub lblPostando: Label,
+    pub edtTituloPostagem: Edit,
     pub lytAnexosDoCampo: Layout,
     pub lstAnexosDoCampo: VirtualList,
     pub lytAnexoDoCampo: Layout,
@@ -1726,6 +1742,7 @@ impl FrmChat {
             pmnMais: PopupMenu { id: handles::resolve(ui, root, "pmnMais", "PopupMenu", &mut problems) },
             mniArquivo: MenuItem { id: handles::resolve(ui, root, "mniArquivo", "MenuItem", &mut problems) },
             mniCamera: MenuItem { id: handles::resolve(ui, root, "mniCamera", "MenuItem", &mut problems) },
+            mniPostagem: MenuItem { id: handles::resolve(ui, root, "mniPostagem", "MenuItem", &mut problems) },
             pnlCabecalho: Panel { id: handles::resolve(ui, root, "pnlCabecalho", "Panel", &mut problems) },
             btnPesquisar: Button { id: handles::resolve(ui, root, "btnPesquisar", "Button", &mut problems) },
             btnPastas: Button { id: handles::resolve(ui, root, "btnPastas", "Button", &mut problems) },
@@ -2033,6 +2050,13 @@ impl FrmChat {
             lytTextosRespondendo: Layout { id: handles::resolve(ui, root, "lytTextosRespondendo", "Layout", &mut problems) },
             lblRespondendoPostagem: Label { id: handles::resolve(ui, root, "lblRespondendoPostagem", "Label", &mut problems) },
             lblResumoRespondendo: Label { id: handles::resolve(ui, root, "lblResumoRespondendo", "Label", &mut problems) },
+            pnlPostando: Panel { id: handles::resolve(ui, root, "pnlPostando", "Panel", &mut problems) },
+            rctBarraPostando: Rectangle { id: handles::resolve(ui, root, "rctBarraPostando", "Rectangle", &mut problems) },
+            icoPostando: Icon { id: handles::resolve(ui, root, "icoPostando", "Icon", &mut problems) },
+            btnNaoPostar: Button { id: handles::resolve(ui, root, "btnNaoPostar", "Button", &mut problems) },
+            lytTextosPostando: Layout { id: handles::resolve(ui, root, "lytTextosPostando", "Layout", &mut problems) },
+            lblPostando: Label { id: handles::resolve(ui, root, "lblPostando", "Label", &mut problems) },
+            edtTituloPostagem: Edit { id: handles::resolve(ui, root, "edtTituloPostagem", "Edit", &mut problems) },
             lytAnexosDoCampo: Layout { id: handles::resolve(ui, root, "lytAnexosDoCampo", "Layout", &mut problems) },
             lstAnexosDoCampo: VirtualList { id: handles::resolve(ui, root, "lstAnexosDoCampo", "VirtualList", &mut problems) },
             lytAnexoDoCampo: Layout { id: handles::resolve(ui, root, "lytAnexoDoCampo", "Layout", &mut problems) },
@@ -2118,6 +2142,7 @@ impl FrmChat {
             pmnMais: instance.pmnMais,
             mniArquivo: instance.mniArquivo,
             mniCamera: instance.mniCamera,
+            mniPostagem: instance.mniPostagem,
             pnlCabecalho: instance.pnlCabecalho,
             btnPesquisar: instance.btnPesquisar,
             btnPastas: instance.btnPastas,
@@ -2425,6 +2450,13 @@ impl FrmChat {
             lytTextosRespondendo: instance.lytTextosRespondendo,
             lblRespondendoPostagem: instance.lblRespondendoPostagem,
             lblResumoRespondendo: instance.lblResumoRespondendo,
+            pnlPostando: instance.pnlPostando,
+            rctBarraPostando: instance.rctBarraPostando,
+            icoPostando: instance.icoPostando,
+            btnNaoPostar: instance.btnNaoPostar,
+            lytTextosPostando: instance.lytTextosPostando,
+            lblPostando: instance.lblPostando,
+            edtTituloPostagem: instance.edtTituloPostagem,
             lytAnexosDoCampo: instance.lytAnexosDoCampo,
             lstAnexosDoCampo: instance.lstAnexosDoCampo,
             lytAnexoDoCampo: instance.lytAnexoDoCampo,
@@ -2644,6 +2676,7 @@ impl FrmChat {
             "btnIrAoFinal" => Some(self.btnIrAoFinal),
             "btnCancelarResposta" => Some(self.btnCancelarResposta),
             "btnNaoResponderPostagem" => Some(self.btnNaoResponderPostagem),
+            "btnNaoPostar" => Some(self.btnNaoPostar),
             "btnRemoverAnexo" => Some(self.btnRemoverAnexo),
             "btnAnexar" => Some(self.btnAnexar),
             "btnEnviar" => Some(self.btnEnviar),
@@ -2677,6 +2710,19 @@ impl FrmChat {
     /// O Button que disparou o evento (`None` se o `sender` não é um Button deste form).
     pub fn sender_as_button(&self, ui: &Ui, sender: ComponentId) -> Option<Button> {
         self.find_button(ui.name(sender)?)
+    }
+
+    /// O Edit deste form com o nome (`None` se não há um Edit com ele).
+    pub fn find_edit(&self, name: &str) -> Option<Edit> {
+        match name {
+            "edtTituloPostagem" => Some(self.edtTituloPostagem),
+            _ => None,
+        }
+    }
+
+    /// O Edit que disparou o evento (`None` se o `sender` não é um Edit deste form).
+    pub fn sender_as_edit(&self, ui: &Ui, sender: ComponentId) -> Option<Edit> {
+        self.find_edit(ui.name(sender)?)
     }
 
     /// O EmojiPicker deste form com o nome (`None` se não há um EmojiPicker com ele).
@@ -2758,6 +2804,7 @@ impl FrmChat {
             "icoEntregue" => Some(self.icoEntregue),
             "icoLida" => Some(self.icoLida),
             "icoFalhou" => Some(self.icoFalhou),
+            "icoPostando" => Some(self.icoPostando),
             "icoAnexoDoCampo" => Some(self.icoAnexoDoCampo),
             _ => None,
         }
@@ -2877,6 +2924,7 @@ impl FrmChat {
             "lblResumoRespondendoMensagem" => Some(self.lblResumoRespondendoMensagem),
             "lblRespondendoPostagem" => Some(self.lblRespondendoPostagem),
             "lblResumoRespondendo" => Some(self.lblResumoRespondendo),
+            "lblPostando" => Some(self.lblPostando),
             "lblNomeAnexo" => Some(self.lblNomeAnexo),
             "lblTamanhoAnexo" => Some(self.lblTamanhoAnexo),
             "lblNomesMaisReacao" => Some(self.lblNomesMaisReacao),
@@ -2957,6 +3005,7 @@ impl FrmChat {
             "lytAtividadeAcima" => Some(self.lytAtividadeAcima),
             "lytTextosRespondendoMensagem" => Some(self.lytTextosRespondendoMensagem),
             "lytTextosRespondendo" => Some(self.lytTextosRespondendo),
+            "lytTextosPostando" => Some(self.lytTextosPostando),
             "lytAnexosDoCampo" => Some(self.lytAnexosDoCampo),
             "lytAnexoDoCampo" => Some(self.lytAnexoDoCampo),
             "lytMiniaturaAnexo" => Some(self.lytMiniaturaAnexo),
@@ -3016,6 +3065,7 @@ impl FrmChat {
         match name {
             "mniArquivo" => Some(self.mniArquivo),
             "mniCamera" => Some(self.mniCamera),
+            "mniPostagem" => Some(self.mniPostagem),
             "mniRecortar" => Some(self.mniRecortar),
             "mniCopiar" => Some(self.mniCopiar),
             "mniColar" => Some(self.mniColar),
@@ -3104,6 +3154,7 @@ impl FrmChat {
             "pnlChipAtividade" => Some(self.pnlChipAtividade),
             "pnlRespondendoMensagem" => Some(self.pnlRespondendoMensagem),
             "pnlRespondendoPostagem" => Some(self.pnlRespondendoPostagem),
+            "pnlPostando" => Some(self.pnlPostando),
             "pnlAnexoDoCampo" => Some(self.pnlAnexoDoCampo),
             "pnlDivisorEmojisDoMenu" => Some(self.pnlDivisorEmojisDoMenu),
             "pnlDivisorOcultar" => Some(self.pnlDivisorOcultar),
@@ -3164,6 +3215,7 @@ impl FrmChat {
         match name {
             "rctBarraRespondendoMensagem" => Some(self.rctBarraRespondendoMensagem),
             "rctBarraRespondendo" => Some(self.rctBarraRespondendo),
+            "rctBarraPostando" => Some(self.rctBarraPostando),
             "rctGravandoInicio" => Some(self.rctGravandoInicio),
             "rctGravandoFim" => Some(self.rctGravandoFim),
             "rctGravandoMeio" => Some(self.rctGravandoMeio),

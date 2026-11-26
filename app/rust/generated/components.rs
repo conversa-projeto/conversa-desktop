@@ -482,10 +482,20 @@ pub enum EditStyle {
     Search,
     Busca,
     LegendaDaCamera,
+    TituloDaPostagem,
 }
 
 impl aylis::prelude::PropEnum for EditStyle {
-    const NAMES: &'static [&'static str] = &["", "filled", "flat", "outlined", "search", "busca", "legenda_da_camera"];
+    const NAMES: &'static [&'static str] = &[
+        "",
+        "filled",
+        "flat",
+        "outlined",
+        "search",
+        "busca",
+        "legenda_da_camera",
+        "titulo_da_postagem",
+    ];
     fn from_index(index: usize) -> Option<Self> {
         [
             Self::Default,
@@ -495,6 +505,7 @@ impl aylis::prelude::PropEnum for EditStyle {
             Self::Search,
             Self::Busca,
             Self::LegendaDaCamera,
+            Self::TituloDaPostagem,
         ]
         .get(index)
         .copied()

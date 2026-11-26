@@ -522,6 +522,10 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmChat::mniCamera_click),
     );
     ui.register_handler(
+        "frmChat.mniPostagem_click",
+        aylis::prelude::instances::form_handler(FrmChat::mniPostagem_click),
+    );
+    ui.register_handler(
         "frmChat.btnPastas_click",
         aylis::prelude::instances::form_handler(FrmChat::btnPastas_click),
     );
@@ -620,6 +624,14 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmChat.btnNaoResponderPostagem_click",
         aylis::prelude::instances::form_handler(FrmChat::btnNaoResponderPostagem_click),
+    );
+    ui.register_handler(
+        "frmChat.btnNaoPostar_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnNaoPostar_click),
+    );
+    ui.register_handler(
+        "frmChat.edtTituloPostagem_change",
+        aylis::prelude::instances::form_handler(FrmChat::edtTituloPostagem_change),
     );
     ui.register_handler(
         "frmChat.lstAnexosDoCampo_bind",

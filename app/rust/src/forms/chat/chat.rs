@@ -19,6 +19,7 @@ use crate::telas::chat::barra_de_gravacao;
 use crate::telas::chat::colar;
 use crate::telas::chat::ligacao::{self, Tela};
 use crate::telas::chat::mencoes;
+use crate::telas::chat::postagem;
 use crate::telas::chat::rascunho;
 use crate::telas::chat::reacoes;
 use crate::telas::chat::salto;
@@ -100,6 +101,23 @@ impl FrmChat {
     pub fn btnNaoResponderPostagem_click(&mut self, _ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let Some(tela) = &self.data.tela {
             tela.vm.nao_responder_postagem();
+        }
+    }
+
+    /// O × "Não postar" da faixa da postagem nova (7.20): a próxima mensagem volta a ser comum, e o
+    /// foco volta ao campo.
+    pub fn btnNaoPostar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            tela.vm.nao_postar();
+        }
+        ui.set_focus(self.memMensagem.id);
+    }
+
+    /// O "Título (opcional)" da postagem nova mudou (7.20): o ViewModel o guarda (a gravação e a
+    /// foto da câmera também postam).
+    pub fn edtTituloPostagem_change(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            tela.vm.titulo_da_postagem(&self.edtTituloPostagem.text(ui));
         }
     }
 
@@ -302,16 +320,15 @@ impl FrmChat {
         }
     }
 
-    /// "Anexar" (4.3, FC-401, ANX-01; o "+" da 4.24): o menu com "Arquivo" e "Câmera" ou, sem a
-    /// câmera, direto o diálogo do sistema, com vários arquivos de uma vez.
+    /// "Anexar" (4.3, FC-401, ANX-01; o "+" da 4.24 e da 7.20): o menu com "Arquivo", "Câmera" e
+    /// "Postagem" (os que valem) ou, só com o "Arquivo", direto o diálogo do sistema, com vários
+    /// arquivos de uma vez.
     pub fn btnAnexar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
-        let pode_fotografar = self
-            .data
-            .tela
-            .as_ref()
-            .is_some_and(|tela| tela.vm.estado().borrow().pode_fotografar);
+        let Some(estado) = self.data.tela.as_ref().map(|tela| tela.vm.estado().borrow().clone()) else {
+            return;
+        };
         if let Some(c) = FrmChat::components_of(ui, self.form.id) {
-            ligacao::abrir_o_mais(ui, &c, pode_fotografar);
+            ligacao::abrir_o_mais(ui, &c, &estado);
         }
     }
 
@@ -389,6 +406,14 @@ impl FrmChat {
     pub fn mniCamera_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let Some(tela) = &self.data.tela {
             ligacao::abrir_a_camera(ui, &tela.vm);
+        }
+    }
+
+    /// "+" › "Postagem" (7.20, FC-522, ENV-26; só no grupo): a próxima mensagem vira uma postagem,
+    /// com a faixa e o título acima do campo, e o foco vai ao campo.
+    pub fn mniPostagem_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            postagem::postar(ui, &tela.vm, self.memMensagem.id);
         }
     }
 

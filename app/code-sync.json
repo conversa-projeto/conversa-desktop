@@ -33,7 +33,7 @@
     "frmChamando.form_close_query": 1,
     "frmChamando.tskChamando_button": 1,
     "frmChat.btnAcoesMensagem_click": 1,
-    "frmChat.btnAnexar_click": 2,
+    "frmChat.btnAnexar_click": 3,
     "frmChat.btnAnteriores_click": 1,
     "frmChat.btnCancelarResposta_click": 1,
     "frmChat.btnChamadaVideo_click": 1,
@@ -44,11 +44,13 @@
     "frmChat.btnGravar_pointer_move": 2,
     "frmChat.btnGravar_pointer_up": 1,
     "frmChat.btnIrAoFinal_click": 1,
+    "frmChat.btnNaoPostar_click": 1,
     "frmChat.btnNaoResponderPostagem_click": 1,
     "frmChat.btnNovasMensagens_click": 1,
     "frmChat.btnParticipantes_click": 1,
     "frmChat.btnPastas_click": 1,
     "frmChat.dlgAnexos_select": 1,
+    "frmChat.edtTituloPostagem_change": 1,
     "frmChat.itcMensagens_intercept": 4,
     "frmChat.lstAnexosDoCampo_bind": 1,
     "frmChat.lstMensagens_bind": 8,
@@ -73,6 +75,7 @@
     "frmChat.mniCamera_click": 1,
     "frmChat.mniColar_click": 1,
     "frmChat.mniCopiar_click": 1,
+    "frmChat.mniPostagem_click": 1,
     "frmChat.mniRecortar_click": 1,
     "frmChat.mniSelecionarTudo_click": 1,
     "frmChat.pmnCampo_popup": 2,
@@ -306,11 +309,13 @@
         "frmChat/btnGravar.on_pointer_move": "btnGravar_pointer_move",
         "frmChat/btnGravar.on_pointer_up": "btnGravar_pointer_up",
         "frmChat/btnIrAoFinal.on_click": "btnIrAoFinal_click",
+        "frmChat/btnNaoPostar.on_click": "btnNaoPostar_click",
         "frmChat/btnNaoResponderPostagem.on_click": "btnNaoResponderPostagem_click",
         "frmChat/btnNovasMensagens.on_click": "btnNovasMensagens_click",
         "frmChat/btnParticipantes.on_click": "btnParticipantes_click",
         "frmChat/btnPastas.on_click": "btnPastas_click",
         "frmChat/dlgAnexos.on_select": "dlgAnexos_select",
+        "frmChat/edtTituloPostagem.on_change": "edtTituloPostagem_change",
         "frmChat/itcMensagens.on_intercept": "itcMensagens_intercept",
         "frmChat/lstAnexosDoCampo.on_bind": "lstAnexosDoCampo_bind",
         "frmChat/lstMensagens.on_bind": "lstMensagens_bind",
@@ -346,6 +351,7 @@
         "frmChat/mniCamera.on_click": "mniCamera_click",
         "frmChat/mniColar.on_click": "mniColar_click",
         "frmChat/mniCopiar.on_click": "mniCopiar_click",
+        "frmChat/mniPostagem.on_click": "mniPostagem_click",
         "frmChat/mniRecortar.on_click": "mniRecortar_click",
         "frmChat/mniSelecionarTudo.on_click": "mniSelecionarTudo_click",
         "frmChat/pmnCampo.on_popup": "pmnCampo_popup",
@@ -703,8 +709,8 @@
           "seen": 1
         },
         "frmChat.btnAnexar_click": {
-          "hash": "v2:b34c89fa6e6e0c15",
-          "seen": 2
+          "hash": "v2:160ba5f79ec2e77b",
+          "seen": 3
         },
         "frmChat.btnAnteriores_click": {
           "hash": "v2:31146529d894eef8",
@@ -746,6 +752,10 @@
           "hash": "v2:67b10af991c2b211",
           "seen": 1
         },
+        "frmChat.btnNaoPostar_click": {
+          "hash": "v2:cdc4e3ee0209bf02",
+          "seen": 1
+        },
         "frmChat.btnNaoResponderPostagem_click": {
           "hash": "v2:95cd1a74d3c19ac6",
           "seen": 1
@@ -764,6 +774,10 @@
         },
         "frmChat.dlgAnexos_select": {
           "hash": "v2:69203b52b3681b45",
+          "seen": 1
+        },
+        "frmChat.edtTituloPostagem_change": {
+          "hash": "v2:a96de6faa8c02270",
           "seen": 1
         },
         "frmChat.itcMensagens_intercept": {
@@ -860,6 +874,10 @@
         },
         "frmChat.mniCopiar_click": {
           "hash": "v2:6134f38f3ed483d5",
+          "seen": 1
+        },
+        "frmChat.mniPostagem_click": {
+          "hash": "v2:340b8e5a5f136a78",
           "seen": 1
         },
         "frmChat.mniRecortar_click": {
@@ -1727,6 +1745,7 @@
     "btnMaisReacoesOutro",
     "btnMaisReacoesPropria",
     "btnMostrarMenu",
+    "btnNaoPostar",
     "btnNaoResponderPostagem",
     "btnNovaPasta",
     "btnNovasMensagens",
@@ -1825,6 +1844,7 @@
     "edtRenomearPasta",
     "edtSenha",
     "edtSenhaAtual",
+    "edtTituloPostagem",
     "edtUsuario",
     "estAbaEmDesenvolvimento",
     "estAnexos",
@@ -1893,6 +1913,7 @@
     "icoPlayFotoOutro",
     "icoPlayFotoPropria",
     "icoPostagem",
+    "icoPostando",
     "icoSecao",
     "icoSecaoAberta",
     "icoSecaoFechada",
@@ -2039,6 +2060,7 @@
     "lblParticipantesChamadaPropria",
     "lblPastaSugestao",
     "lblPostagem",
+    "lblPostando",
     "lblPrevia",
     "lblQuantidade",
     "lblQuemLiga",
@@ -2323,6 +2345,7 @@
     "lytTextosDestino",
     "lytTextosHistorico",
     "lytTextosItem",
+    "lytTextosPostando",
     "lytTextosRespondendo",
     "lytTextosRespondendoMensagem",
     "lytTitulos",
@@ -2368,6 +2391,7 @@
     "mniNaoPerturbe30",
     "mniNaoPerturbe8h",
     "mniNaoPerturbeDesligar",
+    "mniPostagem",
     "mniRecortar",
     "mniSairDoConversa",
     "mniSelecionar",
@@ -2539,6 +2563,7 @@
     "pnlPlayFotoPropria",
     "pnlPontoGravacao",
     "pnlPostagem",
+    "pnlPostando",
     "pnlQuemReagiu",
     "pnlRegistroEmbutido",
     "pnlRespondendoMensagem",
@@ -2574,6 +2599,7 @@
     "popReacoesRapidas",
     "prgCarregando",
     "prgEnvioPropria",
+    "rctBarraPostando",
     "rctBarraRespondendo",
     "rctBarraRespondendoMensagem",
     "rctDigitandoFim",

@@ -45,8 +45,8 @@ use super::{
     por_cento_do_envio, respostas_do_cartao,
 };
 use super::{
-    acoes, audio, barra_de_gravacao, citacao, confirmacao, marcas, mencoes, midia, miniaturas, reacoes, salto, soltar,
-    transcricao, virada,
+    acoes, audio, barra_de_gravacao, citacao, confirmacao, marcas, mencoes, midia, miniaturas, postagem, reacoes,
+    salto, soltar, transcricao, virada,
 };
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
@@ -477,18 +477,23 @@ pub fn icone_do_anexo(anexo: &AnexoLocal) -> &'static str {
     }
 }
 
-/// O "Anexar" ("+") do campo (4.24; W `AnexoPopup.vue`): o menu com "Arquivo" e "Câmera", acima
-/// do botão. O "Câmera" só aparece com a permissão de imagem e alguma câmera ligada; sem ele, o
-/// menu teria um item só, e o "+" abre direto o diálogo dos arquivos (4.3), como antes. Os outros
-/// itens do web (Código, Localização, Votação, Postagem, Confirmar leitura) entram com as linhas
-/// deles no `TODO.md`.
-pub(crate) fn abrir_o_mais(ui: &mut Ui, c: &FrmChatComponents, pode_fotografar: bool) {
-    let com_a_camera = camera::mostra_a_camera(pode_fotografar, camera::ligacao::cameras_conhecidas(ui).len());
-    if !com_a_camera {
-        aylis::controls::OpenDialog::execute(ui, c.dlgAnexos.id);
+/// O "Anexar" ("+") do campo (4.24, 7.20; W `AnexoPopup.vue`): o menu acima do botão, com os itens
+/// que valem agora, na ordem do web: "Arquivo" (algum tipo de anexo), "Câmera" (a permissão de
+/// imagem e alguma câmera ligada) e "Postagem" (só no grupo, com a permissão `postagem`). Com só o
+/// "Arquivo", o "+" abre direto o diálogo dos arquivos (4.3), como antes. Os outros itens do web
+/// (Código, Localização, Votação, Confirmar leitura) entram com as linhas deles no `TODO.md`.
+pub(crate) fn abrir_o_mais(ui: &mut Ui, c: &FrmChatComponents, estado: &EstadoDoChat) {
+    let com_a_camera = camera::mostra_a_camera(estado.pode_fotografar, camera::ligacao::cameras_conhecidas(ui).len());
+    let com_a_postagem = estado.pode_postar;
+    if !com_a_camera && !com_a_postagem {
+        if estado.pode_anexar {
+            aylis::controls::OpenDialog::execute(ui, c.dlgAnexos.id);
+        }
         return;
     }
-    c.mniCamera.set_visible(ui, true);
+    c.mniArquivo.set_visible(ui, estado.pode_anexar);
+    c.mniCamera.set_visible(ui, com_a_camera);
+    c.mniPostagem.set_visible(ui, com_a_postagem);
     // No canto de cima do botão: o menu abre para cima, porque o campo fica no pé da janela.
     let canto = ui
         .absolute_rect(c.btnAnexar.id)
@@ -2294,9 +2299,11 @@ pub fn texto_do_marcador(marcador: Marcador) -> String {
 fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
     mostrar_a_faixa_da_postagem(ui, &c, estado.respondendo.as_ref());
     mostrar_a_faixa_da_resposta(ui, &c, estado.citando.as_ref());
+    postagem::mostrar_a_faixa(ui, &c, estado.postando);
     let algo_no_campo = !estado.anexos.is_empty() || !c.memMensagem.text(ui).trim().is_empty();
     mostrar_os_anexos(ui, &c, estado.anexos);
-    mostrar_o_anexar(ui, &c, estado.pode_anexar);
+    // O "+" também serve à postagem (7.20): no grupo, aparece só com ela.
+    mostrar_o_anexar(ui, &c, estado.pode_anexar || estado.pode_postar);
     barra_de_gravacao::permitir(ui, &c, estado.pode_gravar, algo_no_campo);
     let Some(cab) = estado.cabecalho else {
         return;

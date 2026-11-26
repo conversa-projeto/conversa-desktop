@@ -192,6 +192,27 @@ pub struct Postagem {
     pub ultimas: Vec<Mensagem>,
 }
 
+/// O título da postagem nova vai até 150 caracteres (7.20, FC-522; W `maxlength="150"`, K
+/// `LIMITE_TITULO_POSTAGEM`); o servidor corta no mesmo lugar, sem erro (doc 01 §10.3).
+pub const LIMITE_DO_TITULO_DA_POSTAGEM: usize = 150;
+
+/// O título que vai no `PUT /mensagem {…, postagem: {titulo}}` (7.20; W
+/// `postagemPendente.titulo.trim() || null`, K `pegarPostagem`): sem os espaços das pontas e
+/// cortado em [`LIMITE_DO_TITULO_DA_POSTAGEM`] (contados em UTF-16, como o `slice` do servidor e o
+/// `take` do Kotlin, sem partir um emoji ao meio); o vazio vira `None` (a postagem sem título).
+pub fn titulo_da_postagem(digitado: &str) -> Option<String> {
+    let mut unidades = 0;
+    let titulo: String = digitado
+        .trim()
+        .chars()
+        .take_while(|letra| {
+            unidades += letra.len_utf16();
+            unidades <= LIMITE_DO_TITULO_DA_POSTAGEM
+        })
+        .collect();
+    (!titulo.is_empty()).then_some(titulo)
+}
+
 /// Confirmação de leitura (MSG-21): quem precisa confirmar e quem já confirmou.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConfirmacaoLeitura {
@@ -316,5 +337,23 @@ mod testes {
         assert!(TipoConteudo::Imagem.eh_anexo() && !TipoConteudo::Imagem.eh_audio());
         assert!(TipoConteudo::GravacaoAudio.eh_anexo() && TipoConteudo::GravacaoAudio.eh_audio());
         assert!(!TipoConteudo::Figurinha.eh_anexo());
+    }
+
+    #[test]
+    fn o_titulo_da_postagem_sai_aparado_cortado_em_150_e_o_vazio_vira_nenhum() {
+        assert_eq!(
+            titulo_da_postagem("  Reunião de sexta  "),
+            Some("Reunião de sexta".into())
+        );
+        assert_eq!(titulo_da_postagem(""), None);
+        assert_eq!(titulo_da_postagem("   \n "), None);
+        // O longo é cortado em 150 (o Kotlin: `"t".repeat(200)` vira `"t".repeat(150)`).
+        assert_eq!(titulo_da_postagem(&"t".repeat(200)), Some("t".repeat(150)));
+        assert_eq!(titulo_da_postagem(&"á".repeat(150)), Some("á".repeat(150)));
+        // O emoji conta 2 (UTF-16), como no servidor, e não é partido ao meio.
+        let com_emoji = format!("{}😀", "a".repeat(149));
+        assert_eq!(titulo_da_postagem(&com_emoji), Some("a".repeat(149)));
+        let cabe = format!("{}😀", "a".repeat(148));
+        assert_eq!(titulo_da_postagem(&cabe), Some(cabe.clone()));
     }
 }

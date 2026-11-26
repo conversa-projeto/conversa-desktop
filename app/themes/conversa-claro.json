@@ -502,6 +502,14 @@
       "padding": [16, 0, 16, 0],
       "focused": { "fill": "sobre_primaria/20", "border": ["transparent", 0] }
     },
+    "Edit.titulo_da_postagem": {
+      "fill": "transparent",
+      "text": "texto_titulo",
+      "border": ["transparent", 0],
+      "radius": 0,
+      "padding": [0, 0, 0, 0],
+      "focused": { "fill": "transparent", "border": ["transparent", 0] }
+    },
     "Panel.divisor_visualizador": {
       "fill": "sobre_primaria/20",
       "border": ["transparent", 0],
