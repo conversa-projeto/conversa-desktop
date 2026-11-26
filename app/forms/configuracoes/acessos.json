@@ -1,0 +1,308 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmAcessos",
+    "width": 760,
+    "height": 600,
+    "fill": "superficie",
+    "children": [
+      {
+        "class": "Label",
+        "name": "lblCarregandoAcessos",
+        "text": "Carregando...",
+        "height": 24,
+        "align": "top",
+        "text_color": "texto_secundario",
+        "hit_test": false
+      },
+      {
+        "class": "Layout",
+        "name": "lytTopoAcessos",
+        "align": "top",
+        "auto_size": true,
+        "visible": false,
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlModoAberto",
+            "align": "top",
+            "auto_size": true,
+            "fill": "aviso_soft",
+            "stroke": "ausente",
+            "radius": 12,
+            "padding": [16, 12, 16, 12],
+            "margins": [0, 0, 0, 12],
+            "visible": false,
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblModoAberto",
+                "text": "<b>Ninguém tem a permissão Pessoas ainda:</b> todos os usuários podem mexer nas configurações e nas permissões. Marque Sistema e Pessoas para quem deve cuidar disso; ao marcar Pessoas para alguém, só passa a valer o que estiver marcado.",
+                "align": "top",
+                "auto_size": true,
+                "wrap": true,
+                "markup": true,
+                "text_color": "texto_titulo",
+                "hit_test": false
+              }
+            ]
+          },
+          {
+            "class": "Label",
+            "name": "lblPropriasAcessos",
+            "text": "Ninguém retira as próprias permissões: outra pessoa com a permissão Pessoas precisa fazer isso.",
+            "align": "top",
+            "auto_size": true,
+            "wrap": true,
+            "font_size": 12,
+            "text_color": "texto_secundario",
+            "hit_test": false
+          },
+          {
+            "class": "Edit",
+            "name": "edtBuscaAcessos",
+            "align": "top",
+            "margins": [0, 12, 0, 0],
+            "placeholder": "Buscar usuário",
+            "on_change": "edtBuscaAcessos_change"
+          },
+          {
+            "class": "Panel",
+            "name": "pnlErroAcessos",
+            "fill": "danger_soft",
+            "stroke_width": 0,
+            "radius": 12,
+            "align": "top",
+            "margins": [0, 12, 0, 0],
+            "padding": [12, 8, 12, 8],
+            "auto_size": true,
+            "visible": false,
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblErroAcessos",
+                "align": "top",
+                "auto_size": true,
+                "wrap": true,
+                "text_color": "erro",
+                "hit_test": false
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytEspacoAcessos",
+            "height": 12,
+            "align": "top"
+          }
+        ]
+      },
+      {
+        "class": "Label",
+        "name": "lblNinguemAcessos",
+        "text": "Nenhum usuário encontrado.",
+        "height": 40,
+        "align": "top",
+        "padding": [16, 0, 0, 0],
+        "text_color": "texto_secundario",
+        "visible": false,
+        "hit_test": false
+      },
+      {
+        "class": "VirtualList",
+        "name": "lstAcessos",
+        "align": "client",
+        "item_height": 52,
+        "scroll_bar": "always",
+        "visible": false,
+        "on_bind": "lstAcessos_bind",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlLinhaAcessos",
+            "width": 700,
+            "height": 52,
+            "fill": "transparent",
+            "stroke_width": 0,
+            "radius": 0,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlDivisorAcessos",
+                "height": 1,
+                "align": "bottom",
+                "fill": "divisor_lista",
+                "stroke_width": 0,
+                "radius": 0,
+                "hit_test": false
+              },
+              {
+                "class": "Panel",
+                "name": "pnlPessoaAcessos",
+                "align": "client",
+                "style": "item_lista",
+                "padding": [16, 8, 16, 8],
+                "cursor": "pointer",
+                "can_focus": true,
+                "tab_stop": true,
+                "children": [
+                  {
+                    "class": "Icon",
+                    "name": "icoAbrirPessoa",
+                    "icon": "chevron-right",
+                    "width": 16,
+                    "align": "right",
+                    "margins": [8, 0, 0, 0],
+                    "color": "texto_secundario",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTotalAcessos",
+                    "text": "",
+                    "width": 64,
+                    "align": "right",
+                    "h_align": "trailing",
+                    "v_align": "center",
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblDesdeAcessos",
+                    "text": "",
+                    "hint": "Usuário desde",
+                    "width": 80,
+                    "align": "right",
+                    "h_align": "trailing",
+                    "v_align": "center",
+                    "font_size": 12,
+                    "text_color": "texto_secundario"
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblEspacoAcessos",
+                    "text": "",
+                    "hint": "Espaço dos arquivos que enviou",
+                    "width": 72,
+                    "align": "right",
+                    "h_align": "trailing",
+                    "v_align": "center",
+                    "font_size": 12,
+                    "text_color": "texto_secundario"
+                  },
+                  {
+                    "class": "Badge",
+                    "name": "bdgAdministracao",
+                    "text": "Administração",
+                    "style": "bot",
+                    "width": 96,
+                    "height": 16,
+                    "align": "right",
+                    "self_align": "center",
+                    "margins": [8, 0, 8, 0],
+                    "font_size": 10,
+                    "visible": false
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTextosPessoaAcessos",
+                    "align": "client",
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Layout",
+                        "name": "lytNomePessoaAcessos",
+                        "height": 20,
+                        "align": "top",
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblNomeAcessos",
+                            "text": "",
+                            "align": "left",
+                            "auto_size": true,
+                            "v_align": "center",
+                            "text_color": "texto_titulo",
+                            "trimming": "character",
+                            "markup": true,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Badge",
+                            "name": "bdgBotAcessos",
+                            "text": "Bot",
+                            "style": "bot",
+                            "width": 34,
+                            "height": 16,
+                            "align": "left",
+                            "self_align": "center",
+                            "margins": [8, 0, 0, 0],
+                            "font_size": 10,
+                            "visible": false
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblLoginAcessos",
+                        "text": "",
+                        "height": 16,
+                        "align": "top",
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "trimming": "character",
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Label",
+                "name": "lblGrupoAcessos",
+                "text": "",
+                "align": "client",
+                "padding": [32, 8, 16, 0],
+                "v_align": "center",
+                "font_size": 11,
+                "bold": true,
+                "text_case": "upper",
+                "text_color": "texto_secundario",
+                "visible": false,
+                "hit_test": false
+              },
+              {
+                "class": "Layout",
+                "name": "lytPermissoesAcessos",
+                "align": "client",
+                "padding": [32, 0, 16, 0],
+                "visible": false,
+                "children": [
+                  {
+                    "class": "CheckBox",
+                    "name": "chkPermissaoEsquerda",
+                    "text": "",
+                    "width": 300,
+                    "align": "left"
+                  },
+                  {
+                    "class": "CheckBox",
+                    "name": "chkPermissaoDireita",
+                    "text": "",
+                    "width": 300,
+                    "align": "left",
+                    "margins": [16, 0, 0, 0]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

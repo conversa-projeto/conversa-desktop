@@ -176,6 +176,16 @@
       "auto_create": false
     },
     {
+      "name": "frmSistema",
+      "file": "forms/configuracoes/sistema.json",
+      "auto_create": false
+    },
+    {
+      "name": "frmAcessos",
+      "file": "forms/configuracoes/acessos.json",
+      "auto_create": false
+    },
+    {
       "name": "frmEncaminhar",
       "file": "forms/chat/encaminhar.json",
       "auto_create": false
@@ -393,6 +403,10 @@
     "success_soft": {
       "light": "online/10",
       "dark": "online/16"
+    },
+    "aviso_soft": {
+      "light": "ausente/12",
+      "dark": "ausente/16"
     }
   },
   "locale": "pt-BR",

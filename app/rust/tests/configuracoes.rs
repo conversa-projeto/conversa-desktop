@@ -322,7 +322,7 @@ fn conteudo(ui: &Ui, c: &FrmConfiguracoesComponents) -> Vec<&'static str> {
     if c.estAbaEmDesenvolvimento.visible(ui) {
         a_mostra.push("em desenvolvimento");
     }
-    let layouts: [(Layout, &'static str); 8] = [
+    let layouts: [(Layout, &'static str); 10] = [
         (c.lytAbaPerfil, "perfil"),
         (c.lytAbaPrivacidade, "privacidade"),
         (c.lytAbaTema, "tema"),
@@ -331,6 +331,8 @@ fn conteudo(ui: &Ui, c: &FrmConfiguracoesComponents) -> Vec<&'static str> {
         (c.lytAbaServidor, "servidor"),
         (c.lytAbaRegistro, "registro"),
         (c.lytAbaSobre, "sobre"),
+        (c.lytAbaSistema, "sistema"),
+        (c.lytAbaUsuarios, "usuários"),
     ];
     for (layout, nome) in layouts {
         if layout.visible(ui) {
@@ -466,8 +468,8 @@ fn o_ctrl_virgula_abre_as_configuracoes_e_cada_aba_tem_o_titulo_o_texto_e_o_cont
             None,
             "Sistema",
             "Configurações que valem para todos",
-            &[],
-            "em desenvolvimento",
+            &["Sistema", "Inteligência artificial"],
+            "sistema",
         ),
         (
             c.btnGrupoPessoas,
@@ -475,7 +477,7 @@ fn o_ctrl_virgula_abre_as_configuracoes_e_cada_aba_tem_o_titulo_o_texto_e_o_cont
             "Pessoas",
             "Cadastrar pessoas e bots e o que cada um pode fazer",
             &[],
-            "em desenvolvimento",
+            "usuários",
         ),
         (
             c.btnGrupoConta,
@@ -588,7 +590,7 @@ fn sem_as_permissoes_as_abas_somem_e_a_que_perde_a_permissao_volta_ao_perfil() {
     assert!(c.lblSecaoAdministracao.visible(ui));
     assert!(!c.btnGrupoPessoas.visible(ui), "as Pessoas pedem a `permissoes`");
     clicar(ui, c.btnGrupoSistema);
-    assert_eq!(conteudo(ui, &c), ["em desenvolvimento"]);
+    assert_eq!(conteudo(ui, &c), ["sistema"]);
 
     // A permissão sai com a aba aberta: volta ao Perfil.
     servidor.trocar_as_permissoes(&["chamada_audio"]);

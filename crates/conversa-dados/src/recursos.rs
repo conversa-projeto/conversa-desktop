@@ -80,6 +80,12 @@ impl RecursosRepositorio {
         self.interno.recursos.atual().is_some_and(|r| r.ia)
     }
 
+    /// Lê de novo agora (o Sistema salvou os parâmetros: a IA ou o transcritor podem ter ligado ou
+    /// desligado). `false` se não deu (fica o que já se sabia).
+    pub async fn recarregar(&self) -> bool {
+        self.ler().await
+    }
+
     /// Um `GET /recursos`; `false` se não deu (fica o que já se sabia).
     async fn ler(&self) -> bool {
         match self.interno.api.recursos().await {

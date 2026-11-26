@@ -11,14 +11,18 @@
 //! O Perfil (8.7, com o espaço usado da 8.25) é o [`perfil`], embutido na aba; o Tema (8.13) é o
 //! [`tema`], com o seletor no form; a Privacidade (8.16) é o [`privacidade`], com as chaves no
 //! quadro "Status" da 2.22. O Sobre (8.10) tem a tabela dos atalhos de teclado no form.
+//! O Sistema (8.11) e o Sistema › Inteligência artificial (8.17) são o [`sistema`], cada aba com
+//! a parte dela, e Pessoas › Usuários (8.11 e 8.12) é o [`acessos`], cada um
+//! no form dele, embutido na aba a cada vez que ela aparece.
 //! As abas do doc 07 §4 que ainda não têm a linha delas feita (Qualidade 8.14, Dispositivos 8.20,
-//! Ramal SIP 9.x, Sistema 8.11, Usuários 8.11/8.12) ficam com o lugar e o texto do web e o "Em
-//! desenvolvimento".
+//! Ramal SIP 9.x) ficam com o lugar e o texto do web e o "Em desenvolvimento".
 
+pub mod acessos;
 pub mod ligacao;
 pub mod perfil;
 pub mod privacidade;
 pub mod registro;
+pub mod sistema;
 pub mod tema;
 
 use conversa_modelo::permissoes::{PermissoesDeUso, codigo};
@@ -55,6 +59,7 @@ pub enum Aba {
     Registro,
     Sobre,
     Sistema,
+    Ia,
     Usuarios,
 }
 
@@ -119,7 +124,7 @@ impl Grupo {
             Grupo::Servidor => &[Aba::Servidor],
             Grupo::Registro => &[Aba::Registro],
             Grupo::Sobre => &[Aba::Sobre],
-            Grupo::Sistema => &[Aba::Sistema],
+            Grupo::Sistema => &[Aba::Sistema, Aba::Ia],
             Grupo::Pessoas => &[Aba::Usuarios],
         }
     }
@@ -162,7 +167,7 @@ impl Aba {
             Aba::Servidor => Grupo::Servidor,
             Aba::Registro => Grupo::Registro,
             Aba::Sobre => Grupo::Sobre,
-            Aba::Sistema => Grupo::Sistema,
+            Aba::Sistema | Aba::Ia => Grupo::Sistema,
             Aba::Usuarios => Grupo::Pessoas,
         }
     }
@@ -172,7 +177,7 @@ impl Aba {
             Aba::Tema => Visivel::Usa(codigo::CORES),
             Aba::Qualidade => Visivel::Usa(codigo::CONFIG_CHAMADAS),
             Aba::RamalSip => Visivel::Usa(codigo::TELEFONIA),
-            Aba::Sistema => Visivel::Administra(codigo::PARAMETROS),
+            Aba::Sistema | Aba::Ia => Visivel::Administra(codigo::PARAMETROS),
             Aba::Usuarios => Visivel::Administra(codigo::PERMISSOES),
             _ => Visivel::Sempre,
         }
@@ -198,6 +203,7 @@ impl Aba {
             Aba::Registro => aylis::tr("O que o app fez nos últimos 7 dias, para investigar problemas"),
             Aba::Sobre => aylis::tr("A versão do app e os atalhos de teclado"),
             Aba::Sistema => aylis::tr("Configurações que valem para todos"),
+            Aba::Ia => aylis::tr("Servidor de IA e de embeddings"),
             Aba::Usuarios => aylis::tr("Cadastrar pessoas e bots e o que cada um pode fazer"),
         }
     }
@@ -214,6 +220,9 @@ impl Aba {
                 | Aba::Servidor
                 | Aba::Registro
                 | Aba::Sobre
+                | Aba::Sistema
+                | Aba::Ia
+                | Aba::Usuarios
         )
     }
 }
@@ -290,6 +299,8 @@ mod testes {
         assert_eq!(aba_que_fica(Aba::Privacidade, &nenhuma), Aba::Privacidade);
         assert_eq!(primeira_aba(Grupo::Chamadas, &nenhuma), Some(Aba::Dispositivos));
         assert_eq!(primeira_aba(Grupo::Sistema, &nenhuma), None);
+        let sistema = com(&[codigo::PARAMETROS]);
+        assert_eq!(Grupo::Sistema.abas_visiveis(&sistema), [Aba::Sistema, Aba::Ia]);
         for grupo in Grupo::todos() {
             for aba in grupo.abas() {
                 assert_eq!(aba.grupo(), grupo, "{aba:?}");

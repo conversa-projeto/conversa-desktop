@@ -109,6 +109,12 @@ pub mod configuracoes_perfil;
 #[path = "../src/forms/perfil_usuario/perfil_usuario.rs"]
 pub mod perfil_usuario_perfil_usuario;
 
+#[path = "../src/forms/configuracoes/sistema.rs"]
+pub mod configuracoes_sistema;
+
+#[path = "../src/forms/configuracoes/acessos.rs"]
+pub mod configuracoes_acessos;
+
 #[path = "../src/forms/chat/encaminhar.rs"]
 pub mod chat_encaminhar;
 
@@ -1268,6 +1274,44 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmPerfilUsuario.form_key_down",
         aylis::prelude::instances::form_handler(FrmPerfilUsuario::form_key_down),
+    );
+    ui.register_form_class("frmSistema", FrmSistema::bind);
+    ui.register_handler(
+        "frmSistema.chkSistema_click",
+        aylis::prelude::instances::form_handler(FrmSistema::chkSistema_click),
+    );
+    ui.register_handler(
+        "frmSistema.edtSistema_change",
+        aylis::prelude::instances::form_handler(FrmSistema::edtSistema_change),
+    );
+    ui.register_handler(
+        "frmSistema.btnRemoverTokenIa_click",
+        aylis::prelude::instances::form_handler(FrmSistema::btnRemoverTokenIa_click),
+    );
+    ui.register_handler(
+        "frmSistema.btnTestarIa_click",
+        aylis::prelude::instances::form_handler(FrmSistema::btnTestarIa_click),
+    );
+    ui.register_handler(
+        "frmSistema.btnRemoverTokenEmbeddings_click",
+        aylis::prelude::instances::form_handler(FrmSistema::btnRemoverTokenEmbeddings_click),
+    );
+    ui.register_handler(
+        "frmSistema.btnTestarEmbeddings_click",
+        aylis::prelude::instances::form_handler(FrmSistema::btnTestarEmbeddings_click),
+    );
+    ui.register_handler(
+        "frmSistema.btnSalvarSistema_click",
+        aylis::prelude::instances::form_handler(FrmSistema::btnSalvarSistema_click),
+    );
+    ui.register_form_class("frmAcessos", FrmAcessos::bind);
+    ui.register_handler(
+        "frmAcessos.edtBuscaAcessos_change",
+        aylis::prelude::instances::form_handler(FrmAcessos::edtBuscaAcessos_change),
+    );
+    ui.register_handler(
+        "frmAcessos.lstAcessos_bind",
+        aylis::prelude::instances::form_handler(FrmAcessos::lstAcessos_bind),
     );
     ui.register_form_class("frmEncaminhar", FrmEncaminhar::bind);
     ui.register_handler(

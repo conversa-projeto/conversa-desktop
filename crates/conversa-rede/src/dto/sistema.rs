@@ -178,6 +178,53 @@ pub struct AlterarParametrosRequisicao {
     pub ia_embeddings_token: Option<Segredo>,
 }
 
+/// `POST /parametros/ia/testar` (W `testarIa`): o que está na tela, antes de salvar. Sem o
+/// `token`, o servidor usa o salvo.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
+pub struct TestarIaRequisicao {
+    pub url: String,
+    pub modelo: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub token: Option<Segredo>,
+}
+
+/// A resposta do teste da IA: `ok` com a `resposta` do modelo, ou o `erro`.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
+pub struct TesteIaDto {
+    #[serde(default, deserialize_with = "nulo_e_padrao")]
+    pub ok: bool,
+    #[serde(default, deserialize_with = "nulo_e_padrao")]
+    pub resposta: String,
+    #[serde(default, deserialize_with = "nulo_e_padrao")]
+    pub erro: String,
+    #[serde(default, deserialize_with = "nulo_e_padrao")]
+    pub milissegundos: i64,
+}
+
+/// `POST /parametros/ia/testar-embeddings` (W `testarEmbeddings`): o `url` próprio (vazio, o da
+/// IA, `url_ia`). Com endereço próprio, o `token` é o dos embeddings; sem, o da IA.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
+pub struct TestarEmbeddingsRequisicao {
+    pub url: String,
+    pub url_ia: String,
+    pub modelo: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub token: Option<Segredo>,
+}
+
+/// A resposta do teste dos embeddings: `ok` com as `dimensoes` do vetor, ou o `erro`.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
+pub struct TesteEmbeddingsDto {
+    #[serde(default, deserialize_with = "nulo_e_padrao")]
+    pub ok: bool,
+    #[serde(default, deserialize_with = "nulo_e_padrao")]
+    pub dimensoes: i64,
+    #[serde(default, deserialize_with = "nulo_e_padrao")]
+    pub erro: String,
+    #[serde(default, deserialize_with = "nulo_e_padrao")]
+    pub milissegundos: i64,
+}
+
 /// `GET /sip`: a linha ou `{}` (então tudo é opcional). Com o TURN do PABX, opcional, que a mídia
 /// das chamadas SIP usa no lugar do TURN do Conversa (doc 01 §14.1). As duas senhas só vêm ao dono.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
