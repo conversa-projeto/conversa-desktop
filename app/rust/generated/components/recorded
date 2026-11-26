@@ -11,6 +11,10 @@
     "nanos": 1795688050365185000,
     "len": 1101
   },
+  "rust/frmAtividades": {
+    "nanos": 1795701323937128500,
+    "len": 2292
+  },
   "rust/frmCadastro": {
     "nanos": 1795688050366693500,
     "len": 3454

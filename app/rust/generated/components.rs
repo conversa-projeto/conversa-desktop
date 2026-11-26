@@ -627,6 +627,7 @@ pub enum FormName {
     FrmChamadaRecebida,
     FrmChamando,
     FrmChamadas,
+    FrmAtividades,
     FrmConfiguracoes,
     FrmRegistroDoApp,
     FrmPerfil,
@@ -667,6 +668,7 @@ impl aylis::prelude::PropEnum for FormName {
         "frmChamadaRecebida",
         "frmChamando",
         "frmChamadas",
+        "frmAtividades",
         "frmConfiguracoes",
         "frmRegistroDoApp",
         "frmPerfil",
@@ -706,6 +708,7 @@ impl aylis::prelude::PropEnum for FormName {
             Self::FrmChamadaRecebida,
             Self::FrmChamando,
             Self::FrmChamadas,
+            Self::FrmAtividades,
             Self::FrmConfiguracoes,
             Self::FrmRegistroDoApp,
             Self::FrmPerfil,
@@ -951,6 +954,7 @@ pub enum PanelStyle {
     Sidebar,
     ArquivoOutro,
     ArquivoPropria,
+    AtividadePendente,
     BarraGravacao,
     BarraGravacaoPausada,
     BolhaOcultaOutro,
@@ -1002,6 +1006,7 @@ impl aylis::prelude::PropEnum for PanelStyle {
         "sidebar",
         "arquivo_outro",
         "arquivo_propria",
+        "atividade_pendente",
         "barra_gravacao",
         "barra_gravacao_pausada",
         "bolha_oculta_outro",
@@ -1052,6 +1057,7 @@ impl aylis::prelude::PropEnum for PanelStyle {
             Self::Sidebar,
             Self::ArquivoOutro,
             Self::ArquivoPropria,
+            Self::AtividadePendente,
             Self::BarraGravacao,
             Self::BarraGravacaoPausada,
             Self::BolhaOcultaOutro,
@@ -1917,6 +1923,7 @@ include!("components/forms/toasts_toast.rs");
 include!("components/forms/chamada_recebida.rs");
 include!("components/forms/chamada_chamando.rs");
 include!("components/forms/chamadas_chamadas.rs");
+include!("components/forms/atividades_atividades.rs");
 include!("components/forms/configuracoes_configuracoes.rs");
 include!("components/forms/configuracoes_registro.rs");
 include!("components/forms/configuracoes_perfil.rs");

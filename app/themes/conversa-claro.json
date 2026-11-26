@@ -68,6 +68,15 @@
       "pressed": { "fill": "item_pressionado" },
       "focused": { "border": ["primaria", 2] }
     },
+    "Panel.atividade_pendente": {
+      "fill": "item_selecionado",
+      "border": ["transparent", 0],
+      "radius": 0,
+      "shadow": "none",
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" },
+      "focused": { "border": ["primaria", 2] }
+    },
     "Button.mais_opcoes": {
       "fill": "transparent",
       "text": "icone_discreto",

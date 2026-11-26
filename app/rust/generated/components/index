@@ -25,6 +25,7 @@ frmToast
 frmChamadaRecebida
 frmChamando
 frmChamadas
+frmAtividades
 frmConfiguracoes
 frmRegistroDoApp
 frmPerfil
@@ -33,5 +34,5 @@ frmAgendar
 frmAgendadas
 frmFigurinhas
 frmResumoConversa
-theme themes/conversa-claro.json 1795697873542319100 25275
+theme themes/conversa-claro.json 1795701323948887400 25572
 theme themes/conversa-escuro.json 1795689733768959100 101

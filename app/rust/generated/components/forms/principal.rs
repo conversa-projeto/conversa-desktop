@@ -36,7 +36,6 @@ pub struct FrmPrincipal {
     pub estConversa: EmptyState,
     pub zonConversa: FileDropZone,
     pub tabAtividades: TabItem,
-    pub estAtividades: EmptyState,
     pub tabChamadas: TabItem,
     pub tabAnexos: TabItem,
     pub estAnexos: EmptyState,
@@ -97,7 +96,6 @@ pub struct FrmPrincipalComponents {
     pub estConversa: EmptyState,
     pub zonConversa: FileDropZone,
     pub tabAtividades: TabItem,
-    pub estAtividades: EmptyState,
     pub tabChamadas: TabItem,
     pub tabAnexos: TabItem,
     pub estAnexos: EmptyState,
@@ -167,7 +165,6 @@ impl FrmPrincipal {
             estConversa: EmptyState { id: handles::resolve(ui, root, "estConversa", "EmptyState", &mut problems) },
             zonConversa: FileDropZone { id: handles::resolve(ui, root, "zonConversa", "FileDropZone", &mut problems) },
             tabAtividades: TabItem { id: handles::resolve(ui, root, "tabAtividades", "TabItem", &mut problems) },
-            estAtividades: EmptyState { id: handles::resolve(ui, root, "estAtividades", "EmptyState", &mut problems) },
             tabChamadas: TabItem { id: handles::resolve(ui, root, "tabChamadas", "TabItem", &mut problems) },
             tabAnexos: TabItem { id: handles::resolve(ui, root, "tabAnexos", "TabItem", &mut problems) },
             estAnexos: EmptyState { id: handles::resolve(ui, root, "estAnexos", "EmptyState", &mut problems) },
@@ -227,7 +224,6 @@ impl FrmPrincipal {
             estConversa: instance.estConversa,
             zonConversa: instance.zonConversa,
             tabAtividades: instance.tabAtividades,
-            estAtividades: instance.estAtividades,
             tabChamadas: instance.tabChamadas,
             tabAnexos: instance.tabAnexos,
             estAnexos: instance.estAnexos,
@@ -354,7 +350,6 @@ impl FrmPrincipal {
     pub fn find_empty_state(&self, name: &str) -> Option<EmptyState> {
         match name {
             "estConversa" => Some(self.estConversa),
-            "estAtividades" => Some(self.estAtividades),
             "estAnexos" => Some(self.estAnexos),
             _ => None,
         }

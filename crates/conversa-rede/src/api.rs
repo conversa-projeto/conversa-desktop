@@ -23,6 +23,7 @@ use crate::dto::{
     VisualizarPostagemRequisicao,
 };
 use crate::dto::{AlterarSenhaRequisicao, AlterarUsuarioRequisicao, EspacoDto, PrivacidadeDto};
+use crate::dto::{AtividadeDto, ConcluidasDto, ReacoesVistasRequisicao};
 use crate::erro::{ErroApi, Rota};
 use crate::http::{ClienteHttp, FalhaHttp, Method, Requisicao};
 
@@ -557,6 +558,42 @@ impl ConversaApi {
     pub async fn atividades_novas(&self) -> Result<QuantidadeDto, ErroApi> {
         self.json(Rota::Autenticada, Ok(Requisicao::api(Method::GET, "atividades/novas")))
             .await
+    }
+
+    /// `GET /atividades?antes=&limite=` (§12; W `getAtividades`): da mais nova para a mais antiga,
+    /// só das conversas em que ainda sou membro. `antes` 0 é a primeira página; senão, o `id` da
+    /// última da página anterior. O `limite` vai de 1 a 100 (o web e o Kotlin pedem 30).
+    pub async fn atividades(&self, antes: i64, limite: u32) -> Result<Vec<AtividadeDto>, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "atividades")
+            .consulta("antes", antes)
+            .consulta("limite", limite);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
+    /// `POST /atividade/concluir {id}` (§12, rota 108; W `concluirAtividade`): conclui à mão uma
+    /// atividade minha. Responde `{sucesso: true}` sempre (a alheia ou a já concluída não muda
+    /// nada); se concluiu agora, o WS 61 vem a mim.
+    pub async fn concluir_atividade(&self, atividade_id: i64) -> Result<(), ErroApi> {
+        let corpo = IdDto { id: atividade_id };
+        let _: IgnoredAny = self
+            .json(
+                Rota::Autenticada,
+                Requisicao::api(Method::POST, "atividade/concluir").json(&corpo),
+            )
+            .await?;
+        Ok(())
+    }
+
+    /// `POST /atividades/reacoes-vistas {mensagens}` (§12, rota 109; W `concluirReacoesVistas`):
+    /// conclui as atividades de reação das minhas `mensagens` (até 200) que apareceram na tela;
+    /// se concluiu alguma, o WS 61 vem a mim.
+    pub async fn concluir_reacoes_vistas(&self, mensagens: Vec<i64>) -> Result<ConcluidasDto, ErroApi> {
+        let corpo = ReacoesVistasRequisicao { mensagens };
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::POST, "atividades/reacoes-vistas").json(&corpo),
+        )
+        .await
     }
 
     // --- Anexos: envio (doc 01 §8.2) ---

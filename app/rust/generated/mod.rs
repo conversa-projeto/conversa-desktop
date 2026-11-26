@@ -88,6 +88,9 @@ pub mod chamada_chamando;
 #[path = "../src/forms/chamadas/chamadas.rs"]
 pub mod chamadas_chamadas;
 
+#[path = "../src/forms/atividades/atividades.rs"]
+pub mod atividades_atividades;
+
 #[path = "../src/forms/configuracoes/configuracoes.rs"]
 pub mod configuracoes_configuracoes;
 
@@ -1117,6 +1120,11 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmChamadas.lstHistorico_bind",
         aylis::prelude::instances::form_handler(FrmChamadas::lstHistorico_bind),
+    );
+    ui.register_form_class("frmAtividades", FrmAtividades::bind);
+    ui.register_handler(
+        "frmAtividades.lstAtividades_bind",
+        aylis::prelude::instances::form_handler(FrmAtividades::lstAtividades_bind),
     );
     ui.register_form_class("frmConfiguracoes", FrmConfiguracoes::bind);
     ui.register_handler(

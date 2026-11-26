@@ -57,6 +57,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-26 · [A junção da w09 da rajada: tabelas CSV e a velocidade do áudio](2026-11-26-16-juncao-w09-tabelas-audio.md) — 7.32 e 9.8, sem choque nem mudança na 0.12; um caso novo no teste do separador do CSV, porque a provocação da regra das colunas iguais não era pega
 - 2026-11-26 · [A junção da w10 da rajada: o pacote Noto e as figurinhas](2026-11-26-17-juncao-w10-figurinhas.md) — 7.12 e 7.13; o envio e o "+" juntados à mão com o privado, a postagem e as agendadas; o seletor que procurava as células pelo nome (nenhuma era preenchida na 0.12), a largura do `Lottie` perdida na cópia da linha (IR-123, com contorno) e o teste que faltava do catálogo
 - 2026-11-26 · [A junção da w11 da rajada: o resumo e a sugestão da IA](2026-11-26-18-juncao-w11-ia.md) — 7.21 e 7.30; as teclas do campo (o Esc da seleção e o Tab da sugestão) e o `ligar` do chat juntados; 2 provocações pegas
+- 2026-11-26 · [A junção da w12 da rajada: a seção Atividades](2026-11-26-19-juncao-w12-atividades.md) — 8.4, sem choque; o `sizes` da lista como números, o `PanelStyle`/`Align`/`ColorRef` da 0.12 e a `Box` que o clippy pediu; 2 provocações pegas
 
 ## Fundação (etapa 1)
 - 2026-10-10 · [Branch `nova-base` e o app atual em `legado/`](2026-10-10-01-nova-base-legado.md) — 261 arquivos com `git mv`; restos locais movidos (nada apagado); `.gitignore` com `**/bin/...` para continuar ignorando os dados do app atual

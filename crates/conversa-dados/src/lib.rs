@@ -54,7 +54,7 @@ pub use anexos::{
     resumir,
 };
 pub use aparencia::AparenciaRepositorio;
-pub use atividades::AtividadesRepositorio;
+pub use atividades::{AtividadesRepositorio, ListaDeAtividades};
 pub use audio::{ConfigDoAudio, INTERVALO_DA_TRANSCRICAO, MedidorDeAudio, TAMANHO_MAXIMO_PARA_MEDIR};
 pub use autenticacao::{AutenticacaoRepositorio, ErroCadastro};
 pub use avisos::{Aviso, AvisosDeMensagem};

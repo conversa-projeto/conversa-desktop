@@ -66,6 +66,13 @@ pub fn mostrar_secao(ui: &mut Ui, secao: Secao) {
         // O histórico entra na página na primeira vez e lê de novo a cada volta (6.16).
         crate::telas::chamadas::ligacao::mostrar(ui);
     }
+    if secao == Secao::Atividades {
+        // A lista entra na página na primeira vez e lê de novo a cada volta (8.4).
+        crate::telas::atividades::ligacao::mostrar(ui);
+    } else {
+        // Fora da seção, o WS 61 relê só o contador (e a lista já lida), como o web.
+        crate::telas::atividades::ligacao::sair_da_secao(ui);
+    }
     if secao == Secao::Configuracoes {
         // As Configurações entram na página na primeira vez, na aba de antes (8.2).
         crate::telas::configuracoes::ligacao::mostrar(ui);
@@ -228,6 +235,7 @@ fn fechar_a_lista(ui: &mut Ui, c: &FrmPrincipalComponents) {
     crate::telas::pastas::ligacao::fechar(ui);
     crate::telas::chat::ligacao::fechar(ui);
     crate::telas::chamadas::ligacao::fechar(ui);
+    crate::telas::atividades::ligacao::fechar(ui);
     crate::telas::configuracoes::ligacao::fechar(ui);
     let listas: Vec<ComponentId> = ui
         .children(c.pnlLista.id)
@@ -285,6 +293,10 @@ pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Pont
         ponte.estado(sync.presenca().presencas().assinar(), move |ui, presencas| {
             let eu = *usuario.borrow();
             mostrar_minha_presenca(ui, eu.and_then(|eu| presencas.get(&eu)).map(|p| p.estado));
+        });
+        // O contador das atividades pendentes na barra (8.4, ATV-02): o fim da sessão o zera.
+        ponte.estado(sync.atividades().novas().assinar(), |ui, pendentes| {
+            mostrar_atividades(ui, i64::from(pendentes))
         });
     }
     ponte
