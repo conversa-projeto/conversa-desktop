@@ -1305,9 +1305,9 @@
 - [x] **Teste:** trocar de conversa e voltar mantém o rascunho; sair da conta apaga ✔ 53947a0: `app/rust/tests/rascunho.rs` (4, e a foto `rascunho-restaurado.png`); 14 de 15 provocações pegas
 
 ### 7.19 Confirmação de leitura (FC-521, ENV-24, MSG-21)
-- [ ] Pedir pelo "+" › "Confirmar leitura" (com a lista "Quem precisa confirmar" em grupo; bot fora: S27) (K `core/model` `Confirmacao.kt` + teste; W `components/ConfirmacaoLeituraModal.vue`)
-- [ ] Na bolha, "Confirmar leitura" → "Leitura confirmada" (`POST /mensagem/confirmar`); quem enviou vê "Aguardando confirmação"/"Confirmada por N de T"; WS 8 e 65; o 403 com a mensagem do web (S25)
-- [ ] **Teste:** pedir no desktop e confirmar no web muda a bolha do desktop
+- [ ] Pedir pelo "+" › "Confirmar leitura" (com a lista "Quem precisa confirmar" em grupo; bot fora: S27) (K `core/model` `Confirmacao.kt` + teste; W `components/ConfirmacaoLeituraModal.vue`) — parcial em efe73ab (sem build): o porte do `Confirmacao.kt` com o teste (o `filtrar_membros` do modal já está pronto); falta o menu do "+" (hoje o `btnAnexar` só abre os arquivos; o mesmo menu da 7.16 e da 7.20), a faixa do campo, o `pede_confirmacao` no envio e o modal (registro `2026-11-24-73`)
+- [x] Na bolha, "Confirmar leitura" → "Leitura confirmada" (`POST /mensagem/confirmar`); quem enviou vê "Aguardando confirmação"/"Confirmada por N de T"; WS 8 e 65; o 403 com a mensagem do web (S25) ✔ efe73ab (sem build): o chip antes das reações (`btnConfirmacaoOutro`/`btnConfirmacaoPropria`, `telas/chat/confirmacao.rs`), com a caixa só marcada com a resposta (a mensagem relida), a dica de quem confirmou e de quem falta (texto, sem as fotos), os WS 8 e 65 pela releitura que já existia e o aviso "Não foi possível confirmar a leitura" com o texto do servidor
+- [ ] **Teste:** pedir no desktop e confirmar no web muda a bolha do desktop 👤 com o web do outro lado; com o servidor falso, `tests/confirmacao_no_chat.rs` e `conversa-dados/tests/confirmacao.rs` (efe73ab, sem build)
 
 ### 7.20 Criar postagem (FC-522, ENV-26)
 - [ ] "+" › "Postagem" (só grupo), faixa "Postagem: as respostas ficam embaixo dela" com "Título (opcional)" (≤ 150) e "Não postar"; a próxima mensagem vira a postagem (K FC-522)
@@ -1336,8 +1336,9 @@
 - [x] **Teste:** teste portado ✔ c98794a (o da encaminhada de encaminhada do `ChatTest` e o da tela, em `tests/citacao_recursiva.rs`)
 
 ### 7.26 Pedir confirmação depois do envio (FC-525, ENV-27)
-- [ ] "Pedir confirmação de leitura" no menu (minha mensagem salva, não oculta, até 24 h); em grupo, o modal; `POST /mensagem/pedir-confirmacao`; erro "Não foi possível pedir a confirmação" (K FC-525)
-- [ ] **Teste:** pedir no desktop gera a atividade no web
+- [x] "Pedir confirmação de leitura" no menu (minha mensagem salva, não oculta, até 24 h); em grupo, o modal; `POST /mensagem/pedir-confirmacao`; erro "Não foi possível pedir a confirmação" (K FC-525) ✔ efe73ab (sem build): o item `btnPedirConfirmacao` depois do "Copiar" (`pode_pedir_confirmacao`, a permissão `confirmacao`, fora da direta com bot); a direta sem a lista; no grupo, por enquanto, todos os outros sem os bots (o "Todos" do modal; o modal é a linha de baixo); o aviso com o texto do servidor
+- [ ] Em grupo, o modal "Quem precisa confirmar" antes do pedido (filtro pelo nome, "Todos (N)", um a um; W `components/ConfirmacaoLeituraModal.vue`; K `QuemPrecisaConfirmar`), o mesmo do "+" da 7.19 (linha nova em 2026-11-24, registro `2026-11-24-73`)
+- [ ] **Teste:** pedir no desktop gera a atividade no web 👤 com o web do outro lado; com o servidor falso, o item e o pedido em `tests/confirmacao_no_chat.rs` (efe73ab, sem build)
 
 ### 7.27 Selecionar mensagens e pôr na pasta (FC-527, ENV-29)
 - [ ] "Selecionar" no menu (e clique direito na seleção, `d244fc8`); barra "N selecionadas" com "Pôr na pasta" e "×"; só ids > 0; `PUT /pasta/mensagens` (até 500) (W `composables/useSelecaoMensagens.ts`)

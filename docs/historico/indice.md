@@ -48,6 +48,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-26 · [A junção do lote C da rodada 7 no Aylis 0.12](2026-11-26-07-juncao-r7-c.md) — o C (ir para a mensagem, menções e rascunho: 7.8, 7.11, 7.18) revisado; os choques com o A e o B, os `spans` da IR-03 refeita no cartão da menção e o `PanelStyle`/`CursorShape` no salto; o resultado igual ao da `rajada/2026-11-24-base`
 - 2026-11-26 · [A junção da w01 da rajada: código e Markdown na bolha](2026-11-26-08-juncao-w01-codigo.md) — a 7.14 da rajada "sem build" revisada, compilada na 0.12 sem mudança e testada, com as provocações que faltavam
 - 2026-11-26 · [A junção da w02 da rajada: as votações (dados)](2026-11-26-09-juncao-w02-votacoes.md) — o `EnquetesRepositorio` e as regras do Kotlin (7.15) e a 7.17 conferida, sem choque nem mudança na 0.12; 2 provocações pegas
+- 2026-11-26 · [A junção da w03 da rajada: a confirmação de leitura](2026-11-26-10-juncao-w03-confirmacao.md) — o chip da bolha e o "Pedir confirmação" (7.19, 7.26); as rotas juntadas com as da w02, o `ButtonStyle` da 0.12 no chip; 2 provocações pegas
 
 ## Fundação (etapa 1)
 - 2026-10-10 · [Branch `nova-base` e o app atual em `legado/`](2026-10-10-01-nova-base-legado.md) — 261 arquivos com `git mv`; restos locais movidos (nada apagado); `.gitignore` com `**/bin/...` para continuar ignorando os dados do app atual

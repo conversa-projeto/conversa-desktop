@@ -396,6 +396,39 @@ impl ConversaApi {
         .await
     }
 
+    /// `POST /mensagem/confirmar` (§10.14, a linha 73 do §4): confirmo a leitura da mensagem
+    /// `mensagem_id` (idempotente). 404; 403 fora da conversa ou fora da lista de quem precisa
+    /// confirmar (o texto vai para a pessoa, S25); 400 sem pedido, do próprio autor ou oculta. Na
+    /// primeira vez, o servidor manda o WS 8 aos outros. O cliente HTTP não repete o POST.
+    pub async fn confirmar_leitura(&self, mensagem_id: i64) -> Result<(), ErroApi> {
+        let corpo = crate::dto::MensagemIdDto { mensagem_id };
+        let _: crate::dto::MensagemIdDto = self
+            .json(
+                Rota::Autenticada,
+                Requisicao::api(Method::POST, "mensagem/confirmar").json(&corpo),
+            )
+            .await?;
+        Ok(())
+    }
+
+    /// `POST /mensagem/pedir-confirmacao` (§10.14, a linha 82 do §4): quem enviou passa a pedir a
+    /// confirmação de leitura da mensagem `mensagem_id`, até 24 h depois do envio; `usuarios`
+    /// `None` = todos os outros membros. Só o autor e com a permissão `confirmacao` (403); oculta,
+    /// já pede, fora do prazo ou lista inválida (400). Volta a `confirmacao` de quem pediu, e o
+    /// servidor manda o WS 65 a todos os membros. O cliente HTTP não repete o POST.
+    pub async fn pedir_confirmacao(
+        &self,
+        mensagem_id: i64,
+        usuarios: Option<Vec<i64>>,
+    ) -> Result<crate::dto::ConfirmacaoDto, ErroApi> {
+        let corpo = crate::dto::PedirConfirmacaoRequisicao { mensagem_id, usuarios };
+        self.json(
+            Rota::Autenticada,
+            Requisicao::api(Method::POST, "mensagem/pedir-confirmacao").json(&corpo),
+        )
+        .await
+    }
+
     // --- Chamadas (doc 01 §9) ---
 
     /// `GET /chamadas/pendentes` (§9.6): as que estão tocando para mim (quem trata é o

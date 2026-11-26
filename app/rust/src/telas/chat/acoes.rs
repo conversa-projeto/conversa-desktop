@@ -16,8 +16,9 @@
 //!   um clique fora, e as teclas de rolar vão ao menu aberto;
 //! - sem menu (nem botão) na chamada, na oculta e na que ainda não tem o id do servidor
 //!   ([`abre_o_menu`]); o menu do sistema fica só no campo de texto (o `pmnCampo`);
-//! - "Responder no privado" (7.22) e "Pedir confirmação de leitura" (7.26) ficam fora até a linha
-//!   deles. Com o texto da bolha selecionado, o clique direito é do próprio texto (o "Copiar" do
+//! - "Pedir confirmação de leitura" (7.26, FC-525) depois do "Copiar", na minha que ainda pode
+//!   pedir ([`pode_pedir_confirmacao`]), com a permissão `confirmacao` e fora da direta com bot;
+//! - "Responder no privado" (7.22) fica fora até a linha dele. Com o texto da bolha selecionado, o clique direito é do próprio texto (o "Copiar" do
 //!   `Markdown`, que copia a seleção); pelo botão de ações e pelo Shift+F10, o "Copiar" do menu
 //!   copia a seleção.
 //!
@@ -35,6 +36,7 @@
 use aylis::controls::{Popover, VirtualList};
 use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, PointF, PointerButton, PointerEvent, PropValue, RectF, Ui};
 use conversa_modelo::chat::{TipoExibicao, classificar_mensagem};
+use conversa_modelo::confirmacao::pode_pedir_confirmacao;
 use conversa_modelo::mensagem::{Mensagem, Reacao, TipoConteudo};
 use conversa_modelo::reacoes::{REACOES_RAPIDAS, dividir_reacoes};
 use time::OffsetDateTime;
@@ -65,6 +67,10 @@ const VAO_DO_MAIS: f32 = 6.0;
 const LINHA_DO_MAIS: f32 = 28.0;
 /// As linhas à mostra na lista do "+N"; com mais reações, ela rola.
 const LINHAS_DO_MAIS: usize = 8;
+/// A largura do menu completo (a do `popAcoesMensagem` no form).
+const LARGURA_DO_MENU: f64 = 168.0;
+/// A largura do menu completo com o "Pedir confirmação de leitura" (7.26), que é mais comprido.
+const LARGURA_COM_O_PEDIR: f64 = 232.0;
 
 /// As permissões que decidem os itens (W `auth.pode`; doc 01 §13.1). Antes de o servidor dizer,
 /// tudo pode (como as outras permissões do chat).
@@ -78,6 +84,8 @@ pub struct PermissoesDasAcoes {
     pub ocultar: bool,
     /// O "Encaminhar" (`encaminhar`; 7.9).
     pub encaminhar: bool,
+    /// O "Pedir confirmação de leitura" (`confirmacao`; 7.26), fora da direta com bot (CON-16).
+    pub pedir_confirmacao: bool,
 }
 
 impl Default for PermissoesDasAcoes {
@@ -87,6 +95,7 @@ impl Default for PermissoesDasAcoes {
             responder: true,
             ocultar: true,
             encaminhar: true,
+            pedir_confirmacao: true,
         }
     }
 }
@@ -103,18 +112,21 @@ pub struct ItensDoMenu {
     pub encaminhar: bool,
     /// Na mensagem com texto ou imagem ([`copiar::copia`]); sem permissão, como no web.
     pub copiar: bool,
+    /// "Pedir confirmação de leitura" (7.26): na minha que ainda pode pedir
+    /// ([`pode_pedir_confirmacao`]).
+    pub pedir_confirmacao: bool,
 }
 
 impl ItensDoMenu {
     /// O menu tem o que mostrar.
     pub fn algum(self) -> bool {
-        self.reagir || self.responder || self.encaminhar || self.copiar || self.ocultar
+        self.reagir || self.responder || self.encaminhar || self.copiar || self.pedir_confirmacao || self.ocultar
     }
 
     /// Os divisores à mostra: o de baixo dos emojis (com algum item embaixo deles) e o de cima do
     /// "Ocultar" (W `border-t`), menos quando ele é o único item.
     pub fn divisores(self) -> (bool, bool) {
-        let itens = self.responder || self.encaminhar || self.copiar;
+        let itens = self.responder || self.encaminhar || self.copiar || self.pedir_confirmacao;
         (
             self.reagir && (itens || self.ocultar),
             self.ocultar && (self.reagir || itens),
@@ -136,8 +148,20 @@ pub fn abre_o_menu(mensagem: &Mensagem) -> bool {
 /// Os itens do menu de `mensagem` para a conta `eu` (W `MensagemAcoes.vue`): `None` é sem menu, e
 /// sem o botão de ações. O "Ocultar" só na minha, com a permissão (W `isOwn && podeExcluir &&
 /// auth.pode(Ocultar)`); o "Encaminhar", com a permissão e fora da votação; o "Copiar", com texto
-/// ou imagem.
+/// ou imagem. O "Pedir confirmação de leitura" conta o prazo de 24 h até agora
+/// ([`itens_do_menu_em`]).
 pub fn itens_do_menu(mensagem: &Mensagem, eu: i64, permissoes: PermissoesDasAcoes) -> Option<ItensDoMenu> {
+    itens_do_menu_em(mensagem, eu, permissoes, OffsetDateTime::now_utc())
+}
+
+/// O [`itens_do_menu`] em `agora` (o prazo do "Pedir confirmação de leitura", W
+/// `podePedirConfirmacao`, com a permissão `confirmacao`).
+pub fn itens_do_menu_em(
+    mensagem: &Mensagem,
+    eu: i64,
+    permissoes: PermissoesDasAcoes,
+    agora: OffsetDateTime,
+) -> Option<ItensDoMenu> {
     if !abre_o_menu(mensagem) {
         return None;
     }
@@ -147,6 +171,7 @@ pub fn itens_do_menu(mensagem: &Mensagem, eu: i64, permissoes: PermissoesDasAcoe
         ocultar: mensagem.remetente_id == eu && permissoes.ocultar,
         encaminhar: permissoes.encaminhar && encaminha(mensagem),
         copiar: copiar::copia(mensagem),
+        pedir_confirmacao: permissoes.pedir_confirmacao && pode_pedir_confirmacao(mensagem, eu, agora),
     };
     itens.algum().then_some(itens)
 }
@@ -264,6 +289,8 @@ pub enum AcaoDoMenu {
     Ocultar,
     Encaminhar,
     Copiar,
+    /// "Pedir confirmação de leitura" (7.26).
+    PedirConfirmacao,
 }
 
 /// O form do chat acaba de ser criado: os botões dos menus da mensagem, a lista de emojis e o
@@ -306,6 +333,9 @@ pub(crate) fn ligar(ui: &mut Ui, c: &FrmChatComponents) {
     });
     ui.on(c.btnCopiarMensagem.id, "on_click", move |ui, _, _| {
         escolher(ui, form, AcaoDoMenu::Copiar);
+    });
+    ui.on(c.btnPedirConfirmacao.id, "on_click", move |ui, _, _| {
+        escolher(ui, form, AcaoDoMenu::PedirConfirmacao);
     });
     for menu in menus(c) {
         ui.on(menu, "on_close", move |ui, _, _| fechou(ui, form));
@@ -438,6 +468,7 @@ fn preparar_o_menu(ui: &mut Ui, c: &FrmChatComponents, alvo: &AlvoDoMenu) {
         ocultar,
         encaminhar,
         copiar,
+        pedir_confirmacao,
     } = alvo.itens;
     let (embaixo_dos_emojis, acima_do_ocultar) = alvo.itens.divisores();
     c.lytEmojisDoMenu.set_visible(ui, reagir);
@@ -445,6 +476,15 @@ fn preparar_o_menu(ui: &mut Ui, c: &FrmChatComponents, alvo: &AlvoDoMenu) {
     c.btnResponderMensagem.set_visible(ui, responder);
     c.btnEncaminharMensagem.set_visible(ui, encaminhar);
     c.btnCopiarMensagem.set_visible(ui, copiar);
+    c.btnPedirConfirmacao.set_visible(ui, pedir_confirmacao);
+    // O "Pedir confirmação de leitura" não cabe na largura do form: o menu cresce com ele (W o
+    // `whitespace-nowrap` do item, num menu `min-w-[140px]` sem largura fixa).
+    let largura = if pedir_confirmacao {
+        LARGURA_COM_O_PEDIR
+    } else {
+        LARGURA_DO_MENU
+    };
+    c.popAcoesMensagem.set_width(ui, largura);
     c.pnlDivisorOcultar.set_visible(ui, acima_do_ocultar);
     c.btnOcultarMensagem.set_visible(ui, ocultar);
     let pecas = [
@@ -453,6 +493,7 @@ fn preparar_o_menu(ui: &mut Ui, c: &FrmChatComponents, alvo: &AlvoDoMenu) {
         c.btnResponderMensagem.id,
         c.btnEncaminharMensagem.id,
         c.btnCopiarMensagem.id,
+        c.btnPedirConfirmacao.id,
         c.pnlDivisorOcultar.id,
         c.btnOcultarMensagem.id,
     ];
@@ -1065,6 +1106,17 @@ pub(crate) fn escolher(ui: &mut Ui, form: ComponentId, acao: AcaoDoMenu) {
                 ui.set_focus(foco);
             }
         }
+        // Na direta, a outra pessoa; no grupo, todos os outros membros sem os bots (o "Quem precisa
+        // confirmar" do web ainda não está aqui: 7.19). O chip aparece com a mensagem relida.
+        AcaoDoMenu::PedirConfirmacao => {
+            ligacao::com_o_vm(ui, form, move |vm| vm.pedir_confirmacao(id));
+            if let Some(foco) = alvo
+                .foco
+                .filter(|&f| ui.contains(f) && ui.control(f).is_some_and(|cb| cb.visible()))
+            {
+                ui.set_focus(foco);
+            }
+        }
     }
 }
 
@@ -1159,6 +1211,8 @@ mod testes {
                 ocultar: true,
                 encaminhar: true,
                 copiar: true,
+                // De 2026-11-15: o prazo de pedir a confirmação (24 h) já passou.
+                pedir_confirmacao: false,
             })
         );
     }
@@ -1181,6 +1235,7 @@ mod testes {
             responder: false,
             ocultar: false,
             encaminhar: false,
+            pedir_confirmacao: false,
         };
         assert_eq!(
             itens_do_menu(&texto(10, BRUNO), EU, nada),
@@ -1219,6 +1274,7 @@ mod testes {
             responder: false,
             ocultar: false,
             encaminhar: true,
+            pedir_confirmacao: false,
         };
         let itens = itens_do_menu(&texto(10, BRUNO), EU, so_encaminhar).expect("o menu");
         assert!(itens.encaminhar && !itens.reagir && !itens.responder);
@@ -1284,6 +1340,7 @@ mod testes {
             responder: false,
             ocultar: false,
             encaminhar: false,
+            pedir_confirmacao: false,
         };
         assert_eq!(itens_do_menu(&arquivo, EU, nada), None);
         // Na de outra pessoa, sem reagir, responder nem encaminhar, o "Ocultar" (que não vale) não
@@ -1293,6 +1350,7 @@ mod testes {
             responder: false,
             ocultar: true,
             encaminhar: false,
+            pedir_confirmacao: false,
         };
         arquivo.remetente_id = BRUNO;
         assert_eq!(itens_do_menu(&arquivo, EU, so_ocultar), None);
@@ -1335,6 +1393,46 @@ mod testes {
         };
         assert_eq!(so_copiar(true, false).divisores(), (true, false));
         assert_eq!(so_copiar(false, true).divisores(), (false, true));
+        // E o "Pedir confirmação de leitura" (7.26), que também segura o menu sozinho.
+        let so_pedir = |reagir, ocultar| ItensDoMenu {
+            reagir,
+            ocultar,
+            pedir_confirmacao: true,
+            ..ItensDoMenu::default()
+        };
+        assert_eq!(so_pedir(true, false).divisores(), (true, false));
+        assert_eq!(so_pedir(false, true).divisores(), (false, true));
+        assert!(so_pedir(false, false).algum());
+    }
+
+    #[test]
+    fn pedir_confirmacao_so_na_minha_dentro_das_24_h_e_com_a_permissao() {
+        // A `texto` é de 2026-11-15 10:00.
+        let logo_depois = datetime!(2026-11-15 11:00 UTC);
+        let itens = |mensagem: &Mensagem, permissoes| {
+            itens_do_menu_em(mensagem, EU, permissoes, logo_depois).map(|i| i.pedir_confirmacao)
+        };
+        assert_eq!(itens(&texto(10, EU), todas()), Some(true));
+        assert_eq!(itens(&texto(10, BRUNO), todas()), Some(false), "de outra pessoa");
+        let sem_permissao = PermissoesDasAcoes {
+            pedir_confirmacao: false,
+            ..todas()
+        };
+        assert_eq!(itens(&texto(10, EU), sem_permissao), Some(false), "sem a permissão");
+        let mut ja_pede = texto(10, EU);
+        ja_pede.confirmacao = Some(conversa_modelo::mensagem::ConfirmacaoLeitura {
+            total: 1,
+            confirmou: false,
+            pode_confirmar: false,
+            destinatarios: Vec::new(),
+            usuarios: Vec::new(),
+        });
+        assert_eq!(itens(&ja_pede, todas()), Some(false), "já pede");
+        assert_eq!(
+            itens_do_menu_em(&texto(10, EU), EU, todas(), datetime!(2026-11-16 10:00 UTC)).map(|i| i.pedir_confirmacao),
+            Some(false),
+            "24 h depois"
+        );
     }
 
     #[test]

@@ -2886,6 +2886,19 @@
                     "children": [
                       {
                         "class": "Button",
+                        "name": "btnConfirmacaoOutro",
+                        "text": "Confirmar leitura",
+                        "hint": "",
+                        "height": 22,
+                        "auto_size": true,
+                        "icon": "material:check_box_outline_blank",
+                        "icon_size": 14,
+                        "font_size": 12,
+                        "style": "reacao",
+                        "visible": false
+                      },
+                      {
+                        "class": "Button",
                         "name": "btnReacaoOutro0",
                         "text": "",
                         "height": 22,
@@ -2967,6 +2980,19 @@
                     "v_align": "center",
                     "visible": false,
                     "children": [
+                      {
+                        "class": "Button",
+                        "name": "btnConfirmacaoPropria",
+                        "text": "Aguardando confirmação",
+                        "hint": "",
+                        "height": 22,
+                        "auto_size": true,
+                        "icon": "material:check_circle",
+                        "icon_size": 14,
+                        "font_size": 12,
+                        "style": "reacao",
+                        "visible": false
+                      },
                       {
                         "class": "Button",
                         "name": "btnReacaoPropria0",
@@ -4134,6 +4160,18 @@
             "icon": "material:content_copy",
             "icon_size": 16,
             "style": "item_menu"
+          },
+          {
+            "class": "Button",
+            "name": "btnPedirConfirmacao",
+            "text": "Pedir confirmação de leitura",
+            "height": 32,
+            "align": "top",
+            "h_align": "leading",
+            "icon": "material:check_circle",
+            "icon_size": 16,
+            "style": "item_menu",
+            "visible": false
           },
           {
             "class": "Panel",
