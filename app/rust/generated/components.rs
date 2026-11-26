@@ -620,6 +620,7 @@ pub enum FormName {
     FrmPastaAberta,
     FrmSelecaoNoChat,
     FrmSoltarArquivos,
+    FrmPesquisaNaConversa,
     FrmVisualizadorPdf,
     FrmVisualizadorOffice,
     FrmVisualizador,
@@ -662,6 +663,7 @@ impl aylis::prelude::PropEnum for FormName {
         "frmPastaAberta",
         "frmSelecaoNoChat",
         "frmSoltarArquivos",
+        "frmPesquisaNaConversa",
         "frmVisualizadorPdf",
         "frmVisualizadorOffice",
         "frmVisualizador",
@@ -703,6 +705,7 @@ impl aylis::prelude::PropEnum for FormName {
             Self::FrmPastaAberta,
             Self::FrmSelecaoNoChat,
             Self::FrmSoltarArquivos,
+            Self::FrmPesquisaNaConversa,
             Self::FrmVisualizadorPdf,
             Self::FrmVisualizadorOffice,
             Self::FrmVisualizador,
@@ -1919,6 +1922,7 @@ include!("components/forms/chat_chat.rs");
 include!("components/forms/pasta_aberta_pasta_aberta.rs");
 include!("components/forms/chat_selecao.rs");
 include!("components/forms/chat_soltar_arquivos.rs");
+include!("components/forms/chat_pesquisa_na_conversa.rs");
 include!("components/forms/visualizador_pdf_visualizador_pdf.rs");
 include!("components/forms/visualizador_office_visualizador_office.rs");
 include!("components/forms/visualizador_visualizador.rs");

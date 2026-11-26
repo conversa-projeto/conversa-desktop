@@ -364,7 +364,7 @@ fn linha_com_o_foco(ui: &Ui, form: ComponentId) -> Option<usize> {
 
 /// Tab até a linha `indice` receber o foco (o Tab passa antes pelo que vem antes da lista).
 fn tab_ate_a_linha(ui: &mut Ui, form: ComponentId, indice: usize) {
-    for _ in 0..12 {
+    for _ in 0..24 {
         if linha_com_o_foco(ui, form) == Some(indice) {
             return;
         }

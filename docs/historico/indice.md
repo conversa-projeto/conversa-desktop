@@ -59,6 +59,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-26 · [A junção da w11 da rajada: o resumo e a sugestão da IA](2026-11-26-18-juncao-w11-ia.md) — 7.21 e 7.30; as teclas do campo (o Esc da seleção e o Tab da sugestão) e o `ligar` do chat juntados; 2 provocações pegas
 - 2026-11-26 · [A junção da w12 da rajada: a seção Atividades](2026-11-26-19-juncao-w12-atividades.md) — 8.4, sem choque; o `sizes` da lista como números, o `PanelStyle`/`Align`/`ColorRef` da 0.12 e a `Box` que o clippy pediu; 2 provocações pegas
 - 2026-11-26 · [A junção da w13 da rajada: a pesquisa em todos os chats](2026-11-26-20-juncao-w13-pesquisa.md) — 8.5; o `sizes` e o `Align` da 0.12, a hora inválida do servidor falso do teste que nunca rodou; a instabilidade antiga do foco da lista anotada; 2 provocações pegas
+- 2026-11-26 · [A junção da w14 da rajada: a pesquisa na conversa](2026-11-26-21-juncao-w14-pesquisa-na-conversa.md) — 8.6; a w13 e a w14 criaram o mesmo módulo `pesquisa` e o mesmo `pesquisar`: o da w14 virou `pesquisa_na_conversa`, e fica um `pesquisar` só; 2 provocações pegas
 
 ## Fundação (etapa 1)
 - 2026-10-10 · [Branch `nova-base` e o app atual em `legado/`](2026-10-10-01-nova-base-legado.md) — 261 arquivos com `git mv`; restos locais movidos (nada apagado); `.gitignore` com `**/bin/...` para continuar ignorando os dados do app atual

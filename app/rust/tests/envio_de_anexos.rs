@@ -807,7 +807,7 @@ fn os_arquivos_escolhidos_entram_na_faixa_na_ordem_e_vao_com_o_texto() {
     // O diálogo do sistema, com vários de uma vez e qualquer arquivo: os três entram na ordem,
     // a foto com a miniatura e os outros com o ícone do tipo.
     dialogo.escolher(&[&foto, &pdf, &filme]);
-    assert!(ui.click(c.btnAnexar.id));
+    assert!(anexar(ui, &c));
     let pedidos = dialogo.pedidos();
     assert_eq!(pedidos.len(), 1);
     assert!(pedidos[0].multiple && !pedidos[0].save);
@@ -844,7 +844,7 @@ fn os_arquivos_escolhidos_entram_na_faixa_na_ordem_e_vao_com_o_texto() {
         nomes_na_faixa(ui, &c)
     );
     dialogo.escolher(&[&pdf, &foto]);
-    assert!(ui.click(c.btnAnexar.id));
+    assert!(anexar(ui, &c));
     assert!(
         esperar(ui, |ui| nomes_na_faixa(ui, &c)
             == ["foto da equipe.png", "filme.mp4", "contrato.pdf"]),
@@ -852,7 +852,7 @@ fn os_arquivos_escolhidos_entram_na_faixa_na_ordem_e_vao_com_o_texto() {
         nomes_na_faixa(ui, &c)
     );
     // Cancelar o diálogo não muda nada.
-    assert!(ui.click(c.btnAnexar.id));
+    assert!(anexar(ui, &c));
     ui.process_posted();
     assert_eq!(dialogo.pedidos().len(), 3);
     assert_eq!(nomes_na_faixa(ui, &c).len(), 3);
@@ -913,7 +913,7 @@ fn so_arquivos_vao_pelo_enter_com_o_campo_vazio_e_o_enter_vazio_nao_manda_nada()
     // O Enter no campo vazio, sem arquivo, não manda nada.
     enter(ui);
     dialogo.escolher(&[&pdf]);
-    assert!(ui.click(c.btnAnexar.id));
+    assert!(anexar(ui, &c));
     assert!(esperar(ui, |ui| nomes_na_faixa(ui, &c) == ["contrato.pdf"]));
     assert!(servidor.http.recebidas_em("PUT", "/api/mensagem").is_empty());
 
@@ -956,7 +956,7 @@ fn sem_a_permissao_o_tipo_fica_de_fora_com_o_aviso_e_sem_nenhuma_o_anexar_some()
     // Só arquivos: o "Anexar" fica; a foto e o vídeo ficam de fora, com o texto do web.
     assert!(c.btnAnexar.visible(ui));
     dialogo.escolher(&[&foto, &pdf, &filme]);
-    assert!(ui.click(c.btnAnexar.id));
+    assert!(anexar(ui, &c));
     assert!(esperar(ui, |ui| c.bnrErroCampo.visible(ui)), "o aviso");
     assert_eq!(
         c.bnrErroCampo.title(ui),
@@ -1011,7 +1011,7 @@ fn foto_dos_anexos_no_campo() {
     let (principal, c) = abrir_o_chat(&mut h.ui, &nucleo);
     let [foto, pdf, filme] = tres_arquivos(pasta.path());
     dialogo.escolher(&[&foto, &pdf, &filme]);
-    assert!(h.ui.click(c.btnAnexar.id));
+    assert!(anexar(&mut h.ui, &c));
     assert!(esperar(&mut h.ui, |ui| faixa(ui, &c).len() == 3 && faixa(ui, &c)[0].miniatura));
     h.ui.set_focus(c.memMensagem.id);
     h.ui.text_input(principal, "Os três arquivos da reunião");
@@ -1026,4 +1026,28 @@ fn foto_dos_anexos_no_campo() {
     h.advance(1.0);
     let png = h.render_png_scaled(1.5).expect("o renderizador fora da tela");
     std::fs::write(fotos.join("anexos-no-campo.png"), png).expect("a foto gravada");
+}
+
+/// O "Anexar" ("+") até o diálogo dos arquivos. Com a "Figurinha" (7.13) no "+", ele abre o menu
+/// (como o do web), e o "Arquivo" dele abre o diálogo; com só o "Arquivo", o "+" vai direto.
+fn anexar(ui: &mut Ui, c: &FrmChatComponents) -> bool {
+    if !ui.click(c.btnAnexar.id) {
+        return false;
+    }
+    ui.process_posted();
+    let principal = ui.root_of(c.btnAnexar.id);
+    let camadas: Vec<ComponentId> = ui
+        .children(principal)
+        .iter()
+        .copied()
+        .filter(|&filho| ui.class_name(filho) == Some("MenuOverlay"))
+        .collect();
+    if !camadas.is_empty() {
+        for camada in camadas {
+            ui.free(camada);
+        }
+        ui.fire(c.mniArquivo.id, "on_click", &aylis::core::EventArgs::None);
+        ui.process_posted();
+    }
+    true
 }

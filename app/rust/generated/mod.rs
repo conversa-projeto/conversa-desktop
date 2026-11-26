@@ -58,6 +58,9 @@ pub mod chat_selecao;
 #[path = "../src/forms/chat/soltar_arquivos.rs"]
 pub mod chat_soltar_arquivos;
 
+#[path = "../src/forms/chat/pesquisa_na_conversa.rs"]
+pub mod chat_pesquisa_na_conversa;
+
 #[path = "../src/forms/visualizador_pdf/visualizador_pdf.rs"]
 pub mod visualizador_pdf_visualizador_pdf;
 
@@ -568,6 +571,10 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmChat::mniPostagem_click),
     );
     ui.register_handler(
+        "frmChat.btnPesquisar_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnPesquisar_click),
+    );
+    ui.register_handler(
         "frmChat.btnPastas_click",
         aylis::prelude::instances::form_handler(FrmChat::btnPastas_click),
     );
@@ -830,6 +837,23 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmSelecaoNoChat::btnPorNaPasta_click),
     );
     ui.register_form_class("frmSoltarArquivos", FrmSoltarArquivos::bind);
+    ui.register_form_class("frmPesquisaNaConversa", FrmPesquisaNaConversa::bind);
+    ui.register_handler(
+        "frmPesquisaNaConversa.btnFecharPesquisa_click",
+        aylis::prelude::instances::form_handler(FrmPesquisaNaConversa::btnFecharPesquisa_click),
+    );
+    ui.register_handler(
+        "frmPesquisaNaConversa.btnBuscarNaConversa_click",
+        aylis::prelude::instances::form_handler(FrmPesquisaNaConversa::btnBuscarNaConversa_click),
+    );
+    ui.register_handler(
+        "frmPesquisaNaConversa.edtPesquisaNaConversa_key_down",
+        aylis::prelude::instances::form_handler(FrmPesquisaNaConversa::edtPesquisaNaConversa_key_down),
+    );
+    ui.register_handler(
+        "frmPesquisaNaConversa.lstResultadosPesquisa_bind",
+        aylis::prelude::instances::form_handler(FrmPesquisaNaConversa::lstResultadosPesquisa_bind),
+    );
     ui.register_form_class("frmVisualizadorPdf", FrmVisualizadorPdf::bind);
     ui.register_handler(
         "frmVisualizadorPdf.form_key_down",

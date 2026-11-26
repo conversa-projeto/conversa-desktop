@@ -1,0 +1,185 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmPesquisaNaConversa",
+    "width": 640,
+    "height": 49,
+    "fill": "topo",
+    "children": [
+      {
+        "class": "Panel",
+        "name": "pnlBarraPesquisa",
+        "height": 48,
+        "align": "top",
+        "fill": "topo",
+        "stroke_width": 0,
+        "radius": 0,
+        "padding": [16, 8, 12, 8],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFecharPesquisa",
+            "text": "",
+            "icon": "material:close",
+            "icon_size": 16,
+            "hint": "Fechar pesquisa",
+            "width": 32,
+            "align": "right",
+            "margins": [4, 0, 0, 0],
+            "style": "acao_do_chat",
+            "on_click": "btnFecharPesquisa_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnBuscarNaConversa",
+            "text": "",
+            "icon": "search",
+            "icon_size": 16,
+            "hint": "Pesquisar",
+            "width": 32,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "acao_do_chat",
+            "on_click": "btnBuscarNaConversa_click"
+          },
+          {
+            "class": "Edit",
+            "name": "edtPesquisaNaConversa",
+            "placeholder": "Pesquisar nesta conversa",
+            "style": "busca",
+            "align": "client",
+            "on_key_down": "edtPesquisaNaConversa_key_down"
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlDivisorPesquisa",
+        "height": 1,
+        "align": "top",
+        "fill": "divisor_lista",
+        "stroke_width": 0,
+        "radius": 0,
+        "hit_test": false
+      },
+      {
+        "class": "Panel",
+        "name": "pnlResultadosPesquisa",
+        "align": "client",
+        "fill": "superficie",
+        "stroke_width": 0,
+        "radius": 0,
+        "visible": false,
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblContagemPesquisa",
+            "text": "",
+            "height": 28,
+            "align": "top",
+            "padding": [16, 0, 16, 0],
+            "v_align": "center",
+            "font_size": 12,
+            "trimming": "character",
+            "text_color": "texto_secundario",
+            "hit_test": false
+          },
+          {
+            "class": "Panel",
+            "name": "pnlDivisorContagem",
+            "height": 1,
+            "align": "top",
+            "fill": "divisor_lista",
+            "stroke_width": 0,
+            "radius": 0,
+            "hit_test": false
+          },
+          {
+            "class": "VirtualList",
+            "name": "lstResultadosPesquisa",
+            "align": "client",
+            "item_height": 52,
+            "scroll_bar": "always",
+            "on_bind": "lstResultadosPesquisa_bind",
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlResultadoPesquisa",
+                "width": 640,
+                "height": 52,
+                "padding": [16, 6, 16, 6],
+                "style": "item_lista",
+                "cursor": "pointer",
+                "can_focus": true,
+                "tab_stop": true,
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytAutorResultado",
+                    "height": 18,
+                    "align": "top",
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblQuandoResultado",
+                        "text": "",
+                        "align": "right",
+                        "auto_size": true,
+                        "margins": [8, 0, 0, 0],
+                        "v_align": "center",
+                        "font_size": 11,
+                        "text_color": "texto_terciario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblAutorResultado",
+                        "text": "",
+                        "align": "left",
+                        "auto_size": true,
+                        "v_align": "center",
+                        "font_size": 12,
+                        "font_weight": "semibold",
+                        "trimming": "character",
+                        "text_color": "texto_titulo",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Badge",
+                        "name": "bdgChatDaLigacao",
+                        "text": "no chat da ligação",
+                        "width": 118,
+                        "height": 16,
+                        "align": "left",
+                        "self_align": "center",
+                        "margins": [8, 0, 0, 0],
+                        "font_size": 10,
+                        "fill": "item_pressionado",
+                        "text_color": "texto_secundario",
+                        "visible": false,
+                        "hit_test": false
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTrechoResultado",
+                    "text": "",
+                    "align": "client",
+                    "v_align": "center",
+                    "font_size": 13,
+                    "trimming": "character",
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

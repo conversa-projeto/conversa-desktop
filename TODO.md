@@ -1416,9 +1416,9 @@
 - [x] **Teste:** pesquisar um termo dentro de uma mensagem com `<img onerror>` mostra o texto literal ✔ d9471af (sem build): `app/rust/tests/pesquisa_em_todos_os_chats.rs` (4 sem janela e as fotos), `conversa-dados/tests/pesquisa.rs` (3) e os 12 das regras; a rodar no agente do build
 
 ### 8.6 Pesquisa na conversa e destaque (FC-524, PES-01, MSG-06)
-- [ ] Painel com "N resultados para “termo”"/"Nenhuma mensagem com “termo”", autor, quando e trecho destacado; ir à mensagem com a faixa de destaque (K `feature/chat` `PesquisaNaConversa.kt`)
-- [ ] Incluir os chats das ligações feitas na conversa (selo "no chat da ligação"): **não filtrar por `conversa_id`** (o erro do Android)
-- [ ] **Teste:** um termo escrito no chat de uma ligação aparece na pesquisa da conversa e abre a conversa certa
+- [x] Painel com "N resultados para “termo”"/"Nenhuma mensagem com “termo”", autor, quando e trecho destacado; ir à mensagem com a faixa de destaque (K `feature/chat` `PesquisaNaConversa.kt`) ✔ 164751e (sem build): form `frmPesquisaNaConversa`, `telas/chat/pesquisa.rs`
+- [x] Incluir os chats das ligações feitas na conversa (selo "no chat da ligação"): **não filtrar por `conversa_id`** (o erro do Android) ✔ 164751e (sem build): `MensagensRepositorio::pesquisar` não filtra; selo pelo `conversa_id` diferente
+- [x] **Teste:** um termo escrito no chat de uma ligação aparece na pesquisa da conversa e abre a conversa certa ✔ 164751e (sem build): `app/rust/tests/pesquisa_na_conversa.rs` e `conversa-dados/tests/pesquisa_na_conversa.rs`
 
 ### 8.7 Perfil (FC-802, AUT-06, AUT-07, AUT-08)
 - [x] `PerfilRepositorio` (K `core/data` `perfil/PerfilRepositorio.kt`; K `feature/config` `PerfilViewModel.kt` + teste): nome/e-mail por `PATCH /usuario {id, …}`, só as chaves que mudaram (2.20). A aba Conta › Perfil já existe nas Configurações, com o "Em desenvolvimento" (8.2, ✔ b762de6) ✔ 725b226 (registro `2026-11-22-64`; o código entrou no *wip* e431a82): `conversa-dados/src/perfil.rs`; o `frmPerfil` embutido na aba a cada vez que ela aparece, com o `PerfilViewModel` (`telas/configuracoes/perfil/`); só vai a chave que a pessoa pode mudar e mudou (pegadinha 76); a sessão guardada acompanha, pelo `SessaoRepositorio::atualizar`

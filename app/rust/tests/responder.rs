@@ -758,7 +758,7 @@ fn a_gravacao_e_os_arquivos_vao_citando() {
     let nota = cenario.pasta.path().join("nota.txt");
     std::fs::write(&nota, b"os numeros do trimestre").expect("o arquivo");
     dialogo.escolher(&[&nota]);
-    assert!(ui.click(c.btnAnexar.id));
+    assert!(anexar(ui, &c));
     assert!(
         esperar(ui, |ui| c.lytAnexosDoCampo.visible(ui)),
         "o arquivo na faixa do campo"
@@ -846,4 +846,28 @@ fn fotos_do_responder() {
         "a otimista com a citação"
     );
     foto(&mut h, "responder-depois-otimista.png");
+}
+
+/// O "Anexar" ("+") até o diálogo dos arquivos. Com a "Figurinha" (7.13) no "+", ele abre o menu
+/// (como o do web), e o "Arquivo" dele abre o diálogo; com só o "Arquivo", o "+" vai direto.
+fn anexar(ui: &mut Ui, c: &FrmChatComponents) -> bool {
+    if !ui.click(c.btnAnexar.id) {
+        return false;
+    }
+    ui.process_posted();
+    let principal = ui.root_of(c.btnAnexar.id);
+    let camadas: Vec<ComponentId> = ui
+        .children(principal)
+        .iter()
+        .copied()
+        .filter(|&filho| ui.class_name(filho) == Some("MenuOverlay"))
+        .collect();
+    if !camadas.is_empty() {
+        for camada in camadas {
+            ui.free(camada);
+        }
+        ui.fire(c.mniArquivo.id, "on_click", &aylis::core::EventArgs::None);
+        ui.process_posted();
+    }
+    true
 }

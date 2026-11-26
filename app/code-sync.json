@@ -58,6 +58,7 @@
     "frmChat.btnNovasMensagens_click": 1,
     "frmChat.btnParticipantes_click": 1,
     "frmChat.btnPastas_click": 1,
+    "frmChat.btnPesquisar_click": 1,
     "frmChat.btnResumirConversa_click": 1,
     "frmChat.dlgAnexos_select": 1,
     "frmChat.edtTituloPostagem_change": 1,
@@ -199,6 +200,10 @@
     "frmPesquisa.btnCancelarPesquisa_click": 1,
     "frmPesquisa.edtPesquisaTodos_key_down": 1,
     "frmPesquisa.lstResultados_bind": 1,
+    "frmPesquisaNaConversa.btnBuscarNaConversa_click": 1,
+    "frmPesquisaNaConversa.btnFecharPesquisa_click": 1,
+    "frmPesquisaNaConversa.edtPesquisaNaConversa_key_down": 1,
+    "frmPesquisaNaConversa.lstResultadosPesquisa_bind": 1,
     "frmPrincipal.btnMostrarMenu_click": 1,
     "frmPrincipal.btnOcultarMenu_click": 1,
     "frmPrincipal.btnSairDaConta_click": 1,
@@ -353,6 +358,7 @@
         "frmChat/btnNovasMensagens.on_click": "btnNovasMensagens_click",
         "frmChat/btnParticipantes.on_click": "btnParticipantes_click",
         "frmChat/btnPastas.on_click": "btnPastas_click",
+        "frmChat/btnPesquisar.on_click": "btnPesquisar_click",
         "frmChat/btnResumirConversa.on_click": "btnResumirConversa_click",
         "frmChat/dlgAnexos.on_select": "dlgAnexos_select",
         "frmChat/edtTituloPostagem.on_change": "edtTituloPostagem_change",
@@ -541,6 +547,10 @@
         "frmPesquisa/btnCancelarPesquisa.on_click": "btnCancelarPesquisa_click",
         "frmPesquisa/edtPesquisaTodos.on_key_down": "edtPesquisaTodos_key_down",
         "frmPesquisa/lstResultados.on_bind": "lstResultados_bind",
+        "frmPesquisaNaConversa/btnBuscarNaConversa.on_click": "btnBuscarNaConversa_click",
+        "frmPesquisaNaConversa/btnFecharPesquisa.on_click": "btnFecharPesquisa_click",
+        "frmPesquisaNaConversa/edtPesquisaNaConversa.on_key_down": "edtPesquisaNaConversa_key_down",
+        "frmPesquisaNaConversa/lstResultadosPesquisa.on_bind": "lstResultadosPesquisa_bind",
         "frmPrincipal/btnAnexos.on_click": "btnSecao_click",
         "frmPrincipal/btnAtividades.on_click": "btnSecao_click",
         "frmPrincipal/btnChamadas.on_click": "btnSecao_click",
@@ -866,6 +876,10 @@
         },
         "frmChat.btnPastas_click": {
           "hash": "v2:f2c831cd2ceeee13",
+          "seen": 1
+        },
+        "frmChat.btnPesquisar_click": {
+          "hash": "v2:d8f13cd8aa22790f",
           "seen": 1
         },
         "frmChat.btnResumirConversa_click": {
@@ -1432,6 +1446,22 @@
           "hash": "v2:160ebae4f8fca87d",
           "seen": 1
         },
+        "frmPesquisaNaConversa.btnBuscarNaConversa_click": {
+          "hash": "v2:bccee38ee1c5b93c",
+          "seen": 1
+        },
+        "frmPesquisaNaConversa.btnFecharPesquisa_click": {
+          "hash": "v2:164b9adfa752d191",
+          "seen": 1
+        },
+        "frmPesquisaNaConversa.edtPesquisaNaConversa_key_down": {
+          "hash": "v2:fc593e547c844dfe",
+          "seen": 1
+        },
+        "frmPesquisaNaConversa.lstResultadosPesquisa_bind": {
+          "hash": "v2:d2e1458b0e02d279",
+          "seen": 1
+        },
         "frmPrincipal.btnMostrarMenu_click": {
           "hash": "v2:2e1c4ffb7dba9178",
           "seen": 1
@@ -1808,6 +1838,7 @@
     "avtPerfil",
     "bdgAtividades",
     "bdgBot",
+    "bdgChatDaLigacao",
     "bdgMenuOculto",
     "bdgNaoLidas",
     "bdgQuantasNoGrupo",
@@ -1860,6 +1891,7 @@
     "btnBaixarPdf",
     "btnBaixarPropria",
     "btnBaixarVideo",
+    "btnBuscarNaConversa",
     "btnCadastrar",
     "btnCancelar",
     "btnCancelarAgendada",
@@ -1909,6 +1941,7 @@
     "btnFecharCamera",
     "btnFecharOffice",
     "btnFecharPdf",
+    "btnFecharPesquisa",
     "btnFecharResumo",
     "btnFecharVideo",
     "btnGravar",
@@ -2047,6 +2080,7 @@
     "edtNomePerfil",
     "edtNovaPasta",
     "edtNovaSenha",
+    "edtPesquisaNaConversa",
     "edtPesquisaTodos",
     "edtRenomearPasta",
     "edtSenha",
@@ -2088,6 +2122,7 @@
     "frmPastas",
     "frmPerfil",
     "frmPesquisa",
+    "frmPesquisaNaConversa",
     "frmPrincipal",
     "frmRegistroDoApp",
     "frmResumoConversa",
@@ -2158,6 +2193,7 @@
     "lblArquivoPropria",
     "lblAtender",
     "lblAutorPostagem",
+    "lblAutorResultado",
     "lblAutorSugestao",
     "lblAvatares",
     "lblAviso",
@@ -2181,6 +2217,7 @@
     "lblCompartilharPasta",
     "lblConfirmarSenha",
     "lblContagemPastaAberta",
+    "lblContagemPesquisa",
     "lblContagemPostagem",
     "lblContato",
     "lblConteudo",
@@ -2436,6 +2473,7 @@
     "lstQuemReagiu",
     "lstRegistro",
     "lstResultados",
+    "lstResultadosPesquisa",
     "lstSugestoes",
     "lytAbaDoMenu",
     "lytAbaInicializacao",
@@ -2471,6 +2509,7 @@
     "lytAudioPropria",
     "lytAudiosOutro",
     "lytAudiosPropria",
+    "lytAutorResultado",
     "lytAvatar",
     "lytAvatarAtividade",
     "lytAvatarCandidato",
@@ -2718,6 +2757,7 @@
     "pnlAvisoSenha",
     "pnlBarra",
     "pnlBarraGravacao",
+    "pnlBarraPesquisa",
     "pnlBolhaOutraPasta",
     "pnlBolhaOutro",
     "pnlBolhaPropria",
@@ -2770,6 +2810,7 @@
     "pnlDivisorBarra",
     "pnlDivisorCabecalho",
     "pnlDivisorConfiguracoes",
+    "pnlDivisorContagem",
     "pnlDivisorControles",
     "pnlDivisorDestino",
     "pnlDivisorEmojisDoMenu",
@@ -2781,6 +2822,7 @@
     "pnlDivisorMenuConfiguracoes",
     "pnlDivisorOcultar",
     "pnlDivisorPainel",
+    "pnlDivisorPesquisa",
     "pnlDivisorPostagem",
     "pnlDivisorRegistro",
     "pnlDivisorRespostas",
@@ -2881,6 +2923,8 @@
     "pnlRespondendoPostagem",
     "pnlRespostasPostagem",
     "pnlResultado",
+    "pnlResultadoPesquisa",
+    "pnlResultadosPesquisa",
     "pnlRotuloUltimas",
     "pnlSairDaConta",
     "pnlSecao",

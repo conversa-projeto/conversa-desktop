@@ -412,7 +412,7 @@ fn responder_ao_bruno(ui: &mut Ui, janela: ComponentId, c: &FrmChatComponents) {
 /// O "Anexar" com o `arquivo` escolhido no diálogo: ele entra na faixa.
 fn anexar(ui: &mut Ui, c: &FrmChatComponents, arquivo: &Path) {
     ui.services_mut().file_dialogs = Some(Box::new(DialogoFalso(vec![arquivo.display().to_string()])));
-    assert!(ui.click(c.btnAnexar.id), "o clique no Anexar");
+    assert!(abrir_os_arquivos(ui, c), "o clique no Anexar");
     let nome = arquivo
         .file_name()
         .and_then(|n| n.to_str())
@@ -689,4 +689,28 @@ fn fotos_do_rascunho() {
     }
     let png = h.render_png_scaled(1.5).expect("o renderizador fora da tela");
     std::fs::write(fotos.join("rascunho-restaurado.png"), png).expect("a foto gravada");
+}
+
+/// O "Anexar" ("+") até o diálogo dos arquivos. Com a "Figurinha" (7.13) no "+", ele abre o menu
+/// (como o do web), e o "Arquivo" dele abre o diálogo; com só o "Arquivo", o "+" vai direto.
+fn abrir_os_arquivos(ui: &mut Ui, c: &FrmChatComponents) -> bool {
+    if !ui.click(c.btnAnexar.id) {
+        return false;
+    }
+    ui.process_posted();
+    let principal = ui.root_of(c.btnAnexar.id);
+    let camadas: Vec<ComponentId> = ui
+        .children(principal)
+        .iter()
+        .copied()
+        .filter(|&filho| ui.class_name(filho) == Some("MenuOverlay"))
+        .collect();
+    if !camadas.is_empty() {
+        for camada in camadas {
+            ui.free(camada);
+        }
+        ui.fire(c.mniArquivo.id, "on_click", &aylis::core::EventArgs::None);
+        ui.process_posted();
+    }
+    true
 }
