@@ -245,6 +245,14 @@ impl ConversaApi {
         self.json(Rota::Autenticada, Ok(requisicao)).await
     }
 
+    /// `GET /mensagem/status/detalhe?id=` (§10.5; TODO 7.23): uma linha por destinatário da minha
+    /// mensagem `mensagem_id`, e aqui os status são **datas** (W `getDetalheStatusMensagem`). Só o
+    /// autor pede.
+    pub async fn status_detalhe(&self, mensagem_id: i64) -> Result<Vec<crate::dto::StatusDetalheDto>, ErroApi> {
+        let requisicao = Requisicao::api(Method::GET, "mensagem/status/detalhe").consulta("id", mensagem_id);
+        self.json(Rota::Autenticada, Ok(requisicao)).await
+    }
+
     /// `POST /mensagem/visualizar` (§10.5): eu vi a mensagem `mensagem_id` de outra pessoa. A rota
     /// marca uma só (pegadinha 22, S9) e manda o WS 3 aos outros. O cliente HTTP não repete o POST.
     pub async fn visualizar_mensagem(&self, conversa_id: i64, mensagem_id: i64) -> Result<(), ErroApi> {

@@ -1319,12 +1319,13 @@
 - [ ] **Teste:** com um servidor de IA, resumir e ir à mensagem (a conferir: depende de servidor de IA)
 
 ### 7.22 Responder no privado (FC-512, ENV-07)
-- [ ] Só em grupo e em mensagem de outro: abre a direta (2.8) com a citação (K FC-512)
-- [ ] **Teste:** a citação chega na direta no web
+- [x] Só em grupo e em mensagem de outro: abre a direta (2.8) com a citação (K FC-512) ✔ 86b1b48 (sem build; registro `2026-11-24-75`): o item depois do "Responder", com `responder` e `encaminhar` (W `MensagemAcoes.vue`); a direta achada ou criada fora da tela, e o chat passa para ela com a faixa "Encaminhando de <remetente>" e o foco no campo; o envio vai com o `tipo: 2`, os conteúdos da original primeiro e o comentário depois, mesmo sem texto (`EnvioMensagens::responder_no_privado`, `telas/chat/privado.rs`); as permissões dos tipos copiados conferidas antes (S28)
+- [ ] **Teste:** a citação chega na direta no web — os sem janela ✔ 86b1b48 (sem build: `app/rust/tests/responder_no_privado.rs`, 5 e as fotos; de unidade em `acoes.rs`, `privado.rs` e `envio.rs`); ⚠️ 👤 falta responder no privado no desktop e conferir no web, com as contas de teste
 
 ### 7.23 Detalhe do status (FC-513, MSG-09)
-- [ ] *Hover* de 300 ms no ✓ (e clique): direta "Enviada/Recebida/Visualizada/Ouvida/Oculta/Aguardando"; grupo "Visualizada por (N)"…; `GET /mensagem/status/detalhe?id=` (aqui são **datas**) (W `components/DetalheStatusMensagem.vue`; K `feature/chat` `StatusEAgendamento.kt`)
-- [ ] **Teste:** teste do mapeamento; *hover* abre o detalhe (teste sem janela)
+- [x] Dados do detalhe: `GET /mensagem/status/detalhe?id=` (aqui são **datas**) e o mapeamento: direta "Enviada/Recebida/Visualizada/Ouvida/Oculta/Aguardando"; grupo "Visualizada por (N)", "Recebida por (N)", "Aguardando (N)" (K `core/model` `Agendamento.kt`; W `components/DetalheStatusMensagem.vue`) ✔ 2a354c6 (sem build; registro `2026-11-24-75`): `conversa_modelo::detalhe_do_status` (`etapas_da_direta`, `secoes_do_grupo`, `hora_do_status`), `ConversaApi::status_detalhe` e `MensagensRepositorio::status_detalhe`
+- [ ] *Hover* de 300 ms no ✓ (e clique) abre o painel do detalhe com os dados de cima (W `components/DetalheStatusMensagem.vue`, `MessageBubble.vue` `abrirStatus`; K `feature/chat` `StatusEAgendamento.kt`) (o ✓ fica nas linhas da `VirtualList`: o *hover* pelo interceptor `itcMensagens` da 7.2, e o painel num `Popover`)
+- [ ] **Teste:** teste do mapeamento; *hover* abre o detalhe (teste sem janela) — o do mapeamento ✔ 2a354c6 (sem build: os portados do `AgendamentoTest.kt` em `detalhe_do_status.rs` e `crates/conversa-dados/tests/detalhe_do_status.rs`, 2); falta o do *hover*, com a tela
 
 ### 7.24 Agendar e cancelar agendada (FC-514, ENV-13, ENV-14, MSG-17)
 - [ ] "Agendar mensagem" (padrão amanhã 08:00; entre 5 min e 1 ano; `visivel_em` em ISO UTC); a agendada fica fora do chat até a hora (K `core/model` `Agendamento.kt`)

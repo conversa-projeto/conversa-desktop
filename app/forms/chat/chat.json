@@ -4098,7 +4098,7 @@
       {
         "class": "Popover",
         "name": "popAcoesMensagem",
-        "width": 168,
+        "width": 184,
         "height": 150,
         "placement": "bottom",
         "gap": 4,
@@ -4231,6 +4231,18 @@
             "icon": "material:reply",
             "icon_size": 16,
             "style": "item_menu"
+          },
+          {
+            "class": "Button",
+            "name": "btnResponderNoPrivado",
+            "text": "Responder no privado",
+            "height": 32,
+            "align": "top",
+            "h_align": "leading",
+            "icon": "material:person",
+            "icon_size": 16,
+            "style": "item_menu",
+            "visible": false
           },
           {
             "class": "Button",

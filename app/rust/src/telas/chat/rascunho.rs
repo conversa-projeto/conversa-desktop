@@ -178,10 +178,12 @@ impl RascunhoDoChat {
                 .filter(acoes::abre_o_menu)
             && !self.enviou_antes()
         {
+            // A do "Responder no privado" (7.22), escolhida enquanto o rascunho era lido, fica no
+            // lugar da salva (W `aplicarRascunho`).
             let agora = self.controle.atual();
-            if agora.citando.is_none() && agora.respondendo.is_none() {
+            if agora.citando.is_none() && agora.respondendo.is_none() && agora.encaminhando.is_none() {
                 self.controle.alterar(|c| {
-                    if c.citando.is_none() && c.respondendo.is_none() {
+                    if c.citando.is_none() && c.respondendo.is_none() && c.encaminhando.is_none() {
                         c.citando = Some(citada);
                     }
                 });

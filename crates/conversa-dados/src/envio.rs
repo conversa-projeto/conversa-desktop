@@ -482,6 +482,168 @@ impl EnvioMensagens {
         Ok(id_local)
     }
 
+    /// O "Responder no privado" (TODO 7.22, FC-512, ENV-07; W `responderNoPrivado` e o
+    /// `enviarMensagemComConteudos` com a referência `Encaminhada`; K `ChatViewModel.enviar` com a
+    /// `ENCAMINHAMENTO`): a mensagem `original` do grupo vai para a direta `conversa_id` como
+    /// encaminhada (`mensagem_referencia {tipo: 2, origem_mensagem_id}`), com os conteúdos dela
+    /// primeiro ([`conteudos_para_encaminhar`]: renumerados de 1 a n, os anexos pelo identificador,
+    /// sem subir de novo) e depois o comentário: o `texto` e os `anexos` novos, que sobem pela fila
+    /// como os do [`enviar_com_anexos`](Self::enviar_com_anexos) (com `texto_depois`, os arquivos
+    /// antes do texto, como a gravação e a foto da câmera). Pode ir sem texto e sem arquivo (W "a
+    /// encaminhada pode ir sem texto"). A otimista já mostra o "Encaminhado de". A original sem o id
+    /// do servidor, ou nada que vá (a original sem conteúdo que se copie e o comentário vazio):
+    /// [`ErroEnvio::Vazia`]. A permissão de uso dos tipos copiados é de quem chama (S28).
+    pub async fn responder_no_privado(
+        &self,
+        conversa_id: i64,
+        original: &Mensagem,
+        texto: &str,
+        anexos: Vec<AnexoLocal>,
+        texto_depois: bool,
+    ) -> Result<i64, ErroEnvio> {
+        let texto = texto.trim();
+        let copiados = conteudos_para_encaminhar(&original.conteudos);
+        if original.id <= 0 || (copiados.is_empty() && texto.is_empty() && anexos.is_empty()) {
+            return Err(ErroEnvio::Vazia);
+        }
+        let sessao = self.interno.sessao.atual().ok_or(ErroEnvio::SemSessao)?;
+        let agora = self.interno.relogio.agora();
+        let (ordem_do_texto, primeira) = ordens_do_comentario(
+            i32::try_from(copiados.len()).unwrap_or(i32::MAX),
+            !texto.is_empty(),
+            i32::try_from(anexos.len()).unwrap_or(i32::MAX),
+            texto_depois,
+        );
+        let mut conteudos_do_corpo: Vec<ConteudoEnvioDto> = copiados
+            .iter()
+            .map(|c| ConteudoEnvioDto {
+                ordem: c.ordem,
+                tipo: c.tipo.codigo(),
+                conteudo: Some(c.conteudo.clone()),
+            })
+            .collect();
+        // O áudio copiado leva a duração e a onda da original (ANX-10), como no encaminhar.
+        let mut conteudos: Vec<ConteudoEntidade> = copiados
+            .into_iter()
+            .map(|c| ConteudoEntidade {
+                mensagem_id: 0,
+                ordem: c.ordem,
+                tipo: c.tipo.codigo(),
+                conteudo: c.conteudo,
+                nome: c.nome,
+                extensao: c.extensao,
+                duracao: c.duracao,
+                intensidade: c.intensidade,
+                ..ConteudoEntidade::default()
+            })
+            .collect();
+        if !texto.is_empty() {
+            conteudos_do_corpo.push(ConteudoEnvioDto {
+                ordem: ordem_do_texto,
+                tipo: TIPO_TEXTO,
+                conteudo: Some(texto.to_owned()),
+            });
+            conteudos.push(ConteudoEntidade {
+                mensagem_id: 0,
+                ordem: ordem_do_texto,
+                tipo: TIPO_TEXTO,
+                conteudo: texto.to_owned(),
+                ..ConteudoEntidade::default()
+            });
+        }
+        let anexos: Vec<AnexoPendente> = anexos
+            .into_iter()
+            .zip(primeira..)
+            .map(|(anexo, ordem)| AnexoPendente {
+                ordem,
+                caminho: anexo.caminho,
+                nome: anexo.nome,
+                tamanho: anexo.tamanho,
+                tipo: anexo.tipo.codigo(),
+                extensao: anexo.extensao,
+                identificador: None,
+            })
+            .collect();
+        conteudos.extend(anexos.iter().map(|anexo| ConteudoEntidade {
+            mensagem_id: 0,
+            ordem: anexo.ordem,
+            tipo: anexo.tipo,
+            conteudo: format!("{PREFIXO_LOCAL}{}", anexo.caminho.display()),
+            nome: anexo.nome.clone(),
+            extensao: anexo.extensao.clone(),
+            ..ConteudoEntidade::default()
+        }));
+        conteudos.sort_by_key(|conteudo| conteudo.ordem);
+        conteudos_do_corpo.sort_by_key(|conteudo| conteudo.ordem);
+        let quantos_anexos = anexos.len();
+        let referencia_json = serde_json::to_string(&citacao_da_otimista(TipoReferencia::Encaminhamento, original))
+            .map_err(|erro| tracing::warn!(%erro, "a citação da resposta no privado não virou JSON"))
+            .ok();
+        let pacote = PacoteEnvio {
+            corpo: EnviarMensagemRequisicao {
+                conversa_id,
+                conteudos: conteudos_do_corpo,
+                mensagem_referencia: Some(ReferenciaEnvioDto {
+                    tipo: TipoReferencia::Encaminhamento.codigo(),
+                    origem_mensagem_id: original.id,
+                }),
+                ..EnviarMensagemRequisicao::default()
+            },
+            anexos,
+        };
+        let payload_json = serde_json::to_string(&pacote).map_err(|erro| {
+            tracing::error!(%erro, "o pacote da resposta no privado não virou JSON");
+            ErroEnvio::Banco
+        })?;
+        let otimista = MensagemCompleta {
+            mensagem: MensagemEntidade {
+                // O id vem do banco, na transação (`por_na_fila`).
+                id: 0,
+                conversa_id,
+                remetente_id: sessao.usuario_id,
+                remetente: primeiro_nome(&sessao.nome),
+                inserida: agora,
+                visivel_em: None,
+                excluida_em: None,
+                data_efetiva: agora,
+                referencia_json,
+                recebida: false,
+                visualizada: false,
+                reproduzida: false,
+                enviando: true,
+                falhou: false,
+                postagem_json: None,
+                confirmacao_json: None,
+                postagem_id: None,
+                pastas: Vec::new(),
+            },
+            conteudos,
+            reacoes: Vec::new(),
+        };
+        let envio = EnvioPendenteEntidade {
+            id_fila: 0,
+            conversa_id,
+            mensagem_id_local: 0,
+            payload_json,
+            tentativas: 0,
+            criado_em: agora,
+        };
+        let id_local = no_banco(&self.interno.banco, "a resposta no privado na fila", move |b| {
+            b.por_na_fila(otimista, envio)
+        })
+        .await
+        .ok_or(ErroEnvio::Banco)?;
+        tracing::info!(
+            id_local,
+            conversa_id,
+            origem = original.id,
+            anexos = quantos_anexos,
+            "na fila: resposta no privado"
+        );
+        self.interno.acordar.notify_one();
+        Ok(id_local)
+    }
+
     /// A fração enviada das mensagens com anexos, pelo id local (a barra da bolha).
     pub fn progresso(&self) -> watch::Receiver<ProgressoDosEnvios> {
         self.interno.progresso.assinar()
@@ -1189,6 +1351,18 @@ fn primeiro_nome(nome: &str) -> String {
     nome.split_whitespace().next().unwrap_or_default().to_owned()
 }
 
+/// As ordens do comentário da resposta no privado (7.22), depois dos `copiados` conteúdos da
+/// original (1..n): a do texto (0 sem texto) e a do primeiro dos `anexos`. O texto vem antes dos
+/// arquivos; com `texto_depois` (a gravação e a foto da câmera), depois deles.
+fn ordens_do_comentario(copiados: i32, com_texto: bool, anexos: i32, texto_depois: bool) -> (i32, i32) {
+    let proxima = copiados.saturating_add(1);
+    match (com_texto, texto_depois) {
+        (false, _) => (0, proxima),
+        (true, false) => (proxima, proxima.saturating_add(1)),
+        (true, true) => (proxima.saturating_add(anexos), proxima),
+    }
+}
+
 /// Espera o socket passar a conectado (uma vez por conexão). Sem o socket, espera para sempre.
 async fn ate_conectar(conexao: &mut watch::Receiver<EstadoConexao>) {
     loop {
@@ -1254,6 +1428,18 @@ mod testes {
         assert_eq!(primeiro_nome("  Ana Maria Souza "), "Ana");
         assert_eq!(primeiro_nome("Bruno"), "Bruno");
         assert_eq!(primeiro_nome(""), "");
+    }
+
+    #[test]
+    fn o_comentario_da_resposta_no_privado_vem_depois_dos_conteudos_da_original() {
+        // Dois copiados: o texto no 3 e os arquivos do 4 em diante.
+        assert_eq!(ordens_do_comentario(2, true, 2, false), (3, 4));
+        // Sem texto, os arquivos logo depois dos copiados.
+        assert_eq!(ordens_do_comentario(2, false, 1, false), (0, 3));
+        // A gravação e a foto da câmera: os arquivos primeiro e a legenda depois deles.
+        assert_eq!(ordens_do_comentario(2, true, 1, true), (4, 3));
+        // A original sem nada que se copie (a votação): o comentário começa no 1.
+        assert_eq!(ordens_do_comentario(0, true, 0, false), (1, 2));
     }
 
     #[test]
