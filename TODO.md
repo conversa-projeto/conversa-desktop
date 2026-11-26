@@ -1436,9 +1436,10 @@
 - [ ] **Teste:** com o microfone bloqueado no Windows, gravar mostra o aviso e o botão abre a página certa — bloquear e desbloquear o microfone é mudança no Windows: feito pelo responsável
 
 ### 8.10 Atalhos de teclado (FC-819, DSK-12)
-- [ ] Ctrl+F (na conversa), Ctrl+Shift+F (todos), Ctrl+K/Ctrl+N (nova conversa), Ctrl+Shift+N (novo grupo), Alt+↑/↓ ou Ctrl+Tab (trocar de conversa), Ctrl+, (configurações), Esc (fechar), Ctrl+Shift+M (mudo na chamada) (doc 03 §7.1; K `core/model` `Atalhos.kt`). O Ctrl+, já abre as Configurações (8.2, ✔ b762de6)
-- [ ] Tabela dos atalhos no "Sobre"
-- [ ] **Teste:** teste sem janela de cada atalho
+- [x] Ctrl+F (na conversa), Ctrl+Shift+F (todos), Ctrl+K/Ctrl+N (nova conversa), Ctrl+Shift+N (novo grupo), Alt+↑/↓ ou Ctrl+Tab (trocar de conversa), Ctrl+, (configurações), Esc (fechar), Ctrl+Shift+M (mudo na chamada) (doc 03 §7.1; K `core/model` `Atalhos.kt`). O Ctrl+, já abre as Configurações (8.2, ✔ b762de6) ✔ 059f827 (sem build; registro `2026-11-24-86`): o `appAtalhos` (`ApplicationEvents` do `principal.json`) recebe as teclas antes do controle com foco (o campo usa as setas) e só engole o atalho que vale agora; a regra no `conversa-modelo` `atalhos.rs`. Ctrl+K/N: o "Pesquisar..." da lista (a "Nova conversa" do web); Ctrl+Shift+N: o "Novo grupo"; Ctrl+Tab/Alt+↓ e Ctrl+Shift+Tab/Alt+↑: a vizinha na lista à mostra, dando a volta; Ctrl+F: a lupa do chat, quando a 8.6 a ligar; Ctrl+Shift+M: o microfone, com chamada, de qualquer janela; os da principal só com ela em foco (**IR-117**). O Esc segue com cada menu, painel e janela; o Ctrl+, no `form_key_down` (8.2). O `Atalhos.kt` é o dos emojis (7.11): não serve aqui. Menos o Ctrl+Shift+F, na linha abaixo
+- [x] Ctrl+Shift+F (pesquisa em todos os chats) ✔ na junção da w16 (registro `2026-11-26-23`): com a 8.5 já na `iron`, o `executar` clica no "Pesquisar em todos os chats" da lista (com o que estiver na busca) e a linha está na tabela do Sobre; teste no `app/rust/tests/atalhos.rs`
+- [x] Tabela dos atalhos no "Sobre" ✔ 059f827 (sem build): o `lytAbaSobre` das Configurações, toda no form (a tecla em negrito e a ação, uma linha por atalho, com o zoom da 8.21); a aba Sobre perdeu o "Em desenvolvimento" (a versão do app fica para a etapa dela)
+- [ ] **Teste:** teste sem janela de cada atalho — os atalhos ✔ 059f827 (sem build: `app/rust/tests/atalhos.rs`, 5 sem janela e as fotos; os do modelo no `atalhos.rs`); ⛔ o Ctrl+Shift+M mudando o microfone: os testes de tela têm o `MidiaAusente` (sem microfone, o `alternar_microfone` não muda nada), até a mídia falsa da 6.4; o teste só confere que, sem chamada, a tecla segue
 
 ### 8.11 Sistema e Acessos (FC-808, CFG-07, CFG-08, AUT-09)
 - [ ] Abas visíveis conforme `GET /usuario/permissoes` (2.20); `GET/PATCH /parametros`; `GET /permissoes`, `PUT/DELETE /permissao/usuario`; textos do web (K `feature/config` `SistemaTela.kt`, `AcessosTela.kt`; W `components/ConfiguracaoSistema.vue`). As abas Sistema e Pessoas › Usuários já existem nas Configurações, só para quem administra `parametros` e `permissoes`, com o "Em desenvolvimento" (8.2, ✔ b762de6)
@@ -1489,9 +1490,9 @@
 - [ ] **Teste:** ⚠️ 👤 escolher outro microfone vale na próxima gravação e na próxima chamada (alguém fala e ouve)
 
 ### 8.21 Zoom da interface e formatos (FC-820, DSK-27, DSK-33)
-- [ ] Ctrl+= / Ctrl+− / Ctrl+0 e Ctrl+roda sem mudar o tamanho da janela (escala do `Ui`: a conferir no Iron, doc 04 §3.2)
-- [ ] Datas sempre em pt-BR fixo (3.8)
-- [ ] **Teste:** zoom de 150% sobrevive a reabrir; a janela não muda de tamanho
+- [x] Ctrl+= / Ctrl+− / Ctrl+0 e Ctrl+roda sem mudar o tamanho da janela (escala do `Ui`: a conferir no Iron, doc 04 §3.2) ✔ 1595383 (sem build; registro `2026-11-24-86`): o Aylis já tem (`set_zoom_keys`: a plataforma trata as teclas e a roda e refaz o form, a janela fica); o app liga no `montar`, guarda o percentual nas preferências (`zoom`, 50 a 300%, sem migração) e o põe de volta na abertura. O Aylis não avisa a mudança: o `tmrZoom` confere a cada 1 s (**IR-116**)
+- [x] Datas sempre em pt-BR fixo (3.8) ✔ 1595383 (sem build): já cumprido desde a 3.8 (`formatar_dia`/`hora_no_fuso`, sem a localidade do sistema); o teste agora varre os fontes do app e dos crates contra formato pela localidade
+- [x] **Teste:** zoom de 150% sobrevive a reabrir; a janela não muda de tamanho ✔ 1595383 (sem build: `app/rust/tests/zoom.rs` e `crates/conversa-dados/tests/zoom.rs`) 👤 conferir na janela de verdade a roda e as teclas da plataforma (o teste sem janela não passa pelo winit)
 
 ### 8.22 Temas prontos e cores dos balões (FC-821, CFG-10)
 - [ ] Os temas prontos do web e as cores próprias dos balões, pela troca de paleta em execução do Iron, sempre a partir dos tokens de `docs/design/cores.md` (W `utils/temasPredefinidos.ts`, `components/ConfiguracaoCores.vue`; doc 04 §3.2)

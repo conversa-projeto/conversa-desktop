@@ -1862,6 +1862,7 @@ impl Default for TrayMenuItem {
     }
 }
 include!("components/classes/ActivityIndicator.rs");
+include!("components/classes/ApplicationEvents.rs");
 include!("components/classes/Avatar.rs");
 include!("components/classes/Badge.rs");
 include!("components/classes/Banner.rs");

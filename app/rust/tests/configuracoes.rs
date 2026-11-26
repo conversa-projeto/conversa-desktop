@@ -322,7 +322,7 @@ fn conteudo(ui: &Ui, c: &FrmConfiguracoesComponents) -> Vec<&'static str> {
     if c.estAbaEmDesenvolvimento.visible(ui) {
         a_mostra.push("em desenvolvimento");
     }
-    let layouts: [(Layout, &'static str); 7] = [
+    let layouts: [(Layout, &'static str); 8] = [
         (c.lytAbaPerfil, "perfil"),
         (c.lytAbaPrivacidade, "privacidade"),
         (c.lytAbaTema, "tema"),
@@ -330,6 +330,7 @@ fn conteudo(ui: &Ui, c: &FrmConfiguracoesComponents) -> Vec<&'static str> {
         (c.lytAbaInicializacao, "inicialização"),
         (c.lytAbaServidor, "servidor"),
         (c.lytAbaRegistro, "registro"),
+        (c.lytAbaSobre, "sobre"),
     ];
     for (layout, nome) in layouts {
         if layout.visible(ui) {
@@ -458,7 +459,7 @@ fn o_ctrl_virgula_abre_as_configuracoes_e_cada_aba_tem_o_titulo_o_texto_e_o_cont
             "Sobre",
             "A versão do app e os atalhos de teclado",
             &[],
-            "em desenvolvimento",
+            "sobre",
         ),
         (
             c.btnGrupoSistema,

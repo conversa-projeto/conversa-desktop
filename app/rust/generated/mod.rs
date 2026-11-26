@@ -220,6 +220,14 @@ pub fn register(ui: &mut Ui) {
         "frmPrincipal.mniNaoPerturbeDesligar_click",
         aylis::prelude::instances::form_handler(FrmPrincipal::mniNaoPerturbeDesligar_click),
     );
+    ui.register_handler(
+        "frmPrincipal.tmrZoom_timer",
+        aylis::prelude::instances::form_handler(FrmPrincipal::tmrZoom_timer),
+    );
+    ui.register_handler(
+        "frmPrincipal.appAtalhos_key_down",
+        aylis::prelude::instances::form_handler(FrmPrincipal::appAtalhos_key_down),
+    );
     ui.register_form_class("frmExemplo", FrmExemplo::bind);
     ui.register_handler(
         "frmExemplo.form_show",

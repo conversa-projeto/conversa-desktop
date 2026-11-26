@@ -485,6 +485,18 @@
             "text": "Sair do Conversa"
           }
         ]
+      },
+      {
+        "class": "Timer",
+        "name": "tmrZoom",
+        "interval": 1000,
+        "enabled": true,
+        "on_timer": "tmrZoom_timer"
+      },
+      {
+        "class": "ApplicationEvents",
+        "name": "appAtalhos",
+        "on_key_down": "appAtalhos_key_down"
       }
     ]
   }

@@ -130,6 +130,12 @@ impl FrmPrincipal {
         nao_perturbe::conferir(ui);
     }
 
+    /// O tique do zoom (1 s; 8.21, o contorno da IR-116): o zoom que o Aylis mudou pelas teclas ou
+    /// pela roda vai às preferências.
+    pub fn tmrZoom_timer(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        telas::principal::zoom::conferir(ui);
+    }
+
     /// O X da janela (e o Alt+F4, que chega como o X): com o "fechar para a bandeja" ligado (o
     /// padrão, DSK-04), a janela some na bandeja e o app segue aberto, com o socket dentro da regra
     /// D14; na primeira vez, o aviso de onde ele ficou. Desligado, ou saindo de verdade, fecha.
@@ -251,6 +257,17 @@ impl FrmPrincipal {
                 return;
             }
             telas::chat::ligacao::levar_a_tecla_ao_campo(ui, self.form.id, tecla);
+        }
+    }
+
+    /// As teclas de todas as janelas, antes do controle com foco (o `appAtalhos`, um
+    /// `ApplicationEvents`): os atalhos de teclado (8.10, DSK-12) são engolidos e feitos pelo
+    /// `poster` (o IR-46); o resto segue o caminho de sempre.
+    pub fn appAtalhos_key_down(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        if let EventArgs::Key(tecla) = args
+            && telas::principal::atalhos::tratar(ui, tecla)
+        {
+            ui.reply("handled", true);
         }
     }
 

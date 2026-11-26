@@ -56,6 +56,8 @@ pub struct FrmPrincipal {
     pub mniNaoPerturbeDesligar: MenuItem,
     pub mniSeparadorDoSair: MenuItem,
     pub mniSairDoConversa: MenuItem,
+    pub tmrZoom: Timer,
+    pub appAtalhos: ApplicationEvents,
     pub data: super::principal::Data,
 }
 
@@ -116,6 +118,8 @@ pub struct FrmPrincipalComponents {
     pub mniNaoPerturbeDesligar: MenuItem,
     pub mniSeparadorDoSair: MenuItem,
     pub mniSairDoConversa: MenuItem,
+    pub tmrZoom: Timer,
+    pub appAtalhos: ApplicationEvents,
 }
 
 impl std::ops::Deref for FrmPrincipal {
@@ -185,6 +189,8 @@ impl FrmPrincipal {
             mniNaoPerturbeDesligar: MenuItem { id: handles::resolve(ui, root, "mniNaoPerturbeDesligar", "MenuItem", &mut problems) },
             mniSeparadorDoSair: MenuItem { id: handles::resolve(ui, root, "mniSeparadorDoSair", "MenuItem", &mut problems) },
             mniSairDoConversa: MenuItem { id: handles::resolve(ui, root, "mniSairDoConversa", "MenuItem", &mut problems) },
+            tmrZoom: Timer { id: handles::resolve(ui, root, "tmrZoom", "Timer", &mut problems) },
+            appAtalhos: ApplicationEvents { id: handles::resolve(ui, root, "appAtalhos", "ApplicationEvents", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -244,6 +250,8 @@ impl FrmPrincipal {
             mniNaoPerturbeDesligar: instance.mniNaoPerturbeDesligar,
             mniSeparadorDoSair: instance.mniSeparadorDoSair,
             mniSairDoConversa: instance.mniSairDoConversa,
+            tmrZoom: instance.tmrZoom,
+            appAtalhos: instance.appAtalhos,
         }));
         Ok(Box::new(instance))
     }
@@ -296,6 +304,19 @@ impl FrmPrincipal {
     pub fn get_mut(ui: &mut Ui) -> Option<&mut FrmPrincipal> {
         let form = ui.find_path("frmPrincipal")?;
         ui.form_instance_mut(form)
+    }
+
+    /// O ApplicationEvents deste form com o nome (`None` se não há um ApplicationEvents com ele).
+    pub fn find_application_events(&self, name: &str) -> Option<ApplicationEvents> {
+        match name {
+            "appAtalhos" => Some(self.appAtalhos),
+            _ => None,
+        }
+    }
+
+    /// O ApplicationEvents que disparou o evento (`None` se o `sender` não é um ApplicationEvents deste form).
+    pub fn sender_as_application_events(&self, ui: &Ui, sender: ComponentId) -> Option<ApplicationEvents> {
+        self.find_application_events(ui.name(sender)?)
     }
 
     /// O Avatar deste form com o nome (`None` se não há um Avatar com ele).
@@ -527,6 +548,19 @@ impl FrmPrincipal {
     /// O Taskbar que disparou o evento (`None` se o `sender` não é um Taskbar deste form).
     pub fn sender_as_taskbar(&self, ui: &Ui, sender: ComponentId) -> Option<Taskbar> {
         self.find_taskbar(ui.name(sender)?)
+    }
+
+    /// O Timer deste form com o nome (`None` se não há um Timer com ele).
+    pub fn find_timer(&self, name: &str) -> Option<Timer> {
+        match name {
+            "tmrZoom" => Some(self.tmrZoom),
+            _ => None,
+        }
+    }
+
+    /// O Timer que disparou o evento (`None` se o `sender` não é um Timer deste form).
+    pub fn sender_as_timer(&self, ui: &Ui, sender: ComponentId) -> Option<Timer> {
+        self.find_timer(ui.name(sender)?)
     }
 
     /// O TrayIcon deste form com o nome (`None` se não há um TrayIcon com ele).

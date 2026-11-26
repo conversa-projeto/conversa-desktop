@@ -27,6 +27,10 @@ pub struct Preferencias {
     pub dispositivos: BTreeMap<String, i64>,
     /// `"sistema"`, `"claro"` ou `"escuro"`; `None` = nunca escolheu.
     pub tema: Option<String>,
+    /// O zoom da interface em porcento (DSK-27, TODO 8.21; Ctrl+=, Ctrl+− e Ctrl+0); `None` = o
+    /// normal (100%). Vale para todas as contas, neste computador.
+    #[serde(default)]
+    pub zoom: Option<u16>,
     /// A qualidade das chamadas em texto; `None` = o padrão.
     pub config_chamada: Option<String>,
     /// "Sugerir a continuação ao digitar" (ENV-25): ligada até a pessoa desligar, como no web.
@@ -81,6 +85,7 @@ impl Default for Preferencias {
             ultimo_login: None,
             dispositivos: BTreeMap::new(),
             tema: None,
+            zoom: None,
             config_chamada: None,
             sugestoes_ia: true,
             sugestoes_ignoradas: BTreeMap::new(),

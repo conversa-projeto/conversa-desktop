@@ -106,6 +106,8 @@ fn montar(nucleo: Option<Nucleo>) -> Result<aylis::Application, aylis::Error> {
     componentes::registrar(&mut app.ui);
     // O tema guardado (8.13) antes do primeiro form: a janela já nasce nele.
     telas::configuracoes::tema::ligacao::preparar(&mut app.ui);
+    // O zoom guardado (8.21) e as teclas dele, também antes do primeiro form.
+    telas::principal::zoom::preparar(&mut app.ui);
     generated::register(&mut app.ui);
     Ok(app)
 }

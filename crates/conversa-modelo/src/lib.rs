@@ -8,6 +8,7 @@
 
 pub mod agendamento;
 pub mod aparencia;
+pub mod atalhos;
 pub mod atalhos_de_emoji;
 pub mod atividade;
 pub mod audio;
@@ -54,6 +55,7 @@ pub mod tabela_csv;
 pub mod texto;
 pub mod tipo_de_anexo;
 pub mod toast;
+pub mod zoom;
 
 pub use protegido::{Segredo, UrlAssinada};
 pub use relogio::{Relogio, RelogioDoSistema};

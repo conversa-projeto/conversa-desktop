@@ -263,6 +263,8 @@ fn pintar_a_aba(ui: &mut Ui, c: FrmConfiguracoesComponents, aba: Aba, permissoes
     c.lytAbaInicializacao.set_visible(ui, aba == Aba::Inicializacao);
     c.lytAbaServidor.set_visible(ui, aba == Aba::Servidor);
     c.lytAbaRegistro.set_visible(ui, aba == Aba::Registro);
+    // A tabela dos atalhos de teclado (8.10), toda no form.
+    c.lytAbaSobre.set_visible(ui, aba == Aba::Sobre);
     c.lytAbaPerfil.set_visible(ui, aba == Aba::Perfil);
     c.lytAbaTema.set_visible(ui, aba == Aba::Tema);
     // O Perfil entra a cada vez que a aba aparece e sai com ela (8.7): a senha digitada não fica.

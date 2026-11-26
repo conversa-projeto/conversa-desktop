@@ -831,6 +831,389 @@
               },
               {
                 "class": "Layout",
+                "name": "lytAbaSobre",
+                "align": "client",
+                "visible": false,
+                "children": [
+                  {
+                    "class": "ScrollBox",
+                    "name": "scrAbaSobre",
+                    "align": "client",
+                    "children": [
+                      {
+                        "class": "Panel",
+                        "name": "pnlAtalhos",
+                        "align": "top",
+                        "auto_size": true,
+                        "style": "secao_configuracoes",
+                        "padding": [16, 16, 16, 16],
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblTituloAtalhos",
+                            "text": "Atalhos de teclado",
+                            "height": 20,
+                            "align": "top",
+                            "bold": true,
+                            "text_color": "texto_titulo",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblTextoAtalhos",
+                            "text": "Valem na janela principal do Conversa; o microfone e o zoom, em todas as janelas dele.",
+                            "align": "top",
+                            "margins": [0, 4, 0, 8],
+                            "auto_size": true,
+                            "wrap": true,
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytAtalhoPesquisar",
+                            "align": "top",
+                            "height": 28,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblTeclaPesquisar",
+                                "text": "Ctrl+F",
+                                "width": 240,
+                                "align": "left",
+                                "v_align": "center",
+                                "bold": true,
+                                "text_color": "texto_titulo",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblAcaoPesquisar",
+                                "text": "Pesquisar na conversa aberta",
+                                "align": "client",
+                                "v_align": "center",
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytAtalhoPesquisarTodos",
+                            "align": "top",
+                            "height": 28,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblTeclaPesquisarTodos",
+                                "text": "Ctrl+Shift+F",
+                                "width": 240,
+                                "align": "left",
+                                "v_align": "center",
+                                "bold": true,
+                                "text_color": "texto_titulo",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblAcaoPesquisarTodos",
+                                "text": "Pesquisar em todos os chats",
+                                "align": "client",
+                                "v_align": "center",
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytAtalhoNovaConversa",
+                            "align": "top",
+                            "height": 28,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblTeclaNovaConversa",
+                                "text": "Ctrl+K ou Ctrl+N",
+                                "width": 240,
+                                "align": "left",
+                                "v_align": "center",
+                                "bold": true,
+                                "text_color": "texto_titulo",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblAcaoNovaConversa",
+                                "text": "Nova conversa",
+                                "align": "client",
+                                "v_align": "center",
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytAtalhoNovoGrupo",
+                            "align": "top",
+                            "height": 28,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblTeclaNovoGrupo",
+                                "text": "Ctrl+Shift+N",
+                                "width": 240,
+                                "align": "left",
+                                "v_align": "center",
+                                "bold": true,
+                                "text_color": "texto_titulo",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblAcaoNovoGrupo",
+                                "text": "Novo grupo",
+                                "align": "client",
+                                "v_align": "center",
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytAtalhoProxima",
+                            "align": "top",
+                            "height": 28,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblTeclaProxima",
+                                "text": "Alt+↓ ou Ctrl+Tab",
+                                "width": 240,
+                                "align": "left",
+                                "v_align": "center",
+                                "bold": true,
+                                "text_color": "texto_titulo",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblAcaoProxima",
+                                "text": "A conversa de baixo na lista",
+                                "align": "client",
+                                "v_align": "center",
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytAtalhoAnterior",
+                            "align": "top",
+                            "height": 28,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblTeclaAnterior",
+                                "text": "Alt+↑ ou Ctrl+Shift+Tab",
+                                "width": 240,
+                                "align": "left",
+                                "v_align": "center",
+                                "bold": true,
+                                "text_color": "texto_titulo",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblAcaoAnterior",
+                                "text": "A conversa de cima na lista",
+                                "align": "client",
+                                "v_align": "center",
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytAtalhoConfiguracoes",
+                            "align": "top",
+                            "height": 28,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblTeclaConfiguracoes",
+                                "text": "Ctrl+,",
+                                "width": 240,
+                                "align": "left",
+                                "v_align": "center",
+                                "bold": true,
+                                "text_color": "texto_titulo",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblAcaoConfiguracoes",
+                                "text": "Configurações",
+                                "align": "client",
+                                "v_align": "center",
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytAtalhoFechar",
+                            "align": "top",
+                            "height": 28,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblTeclaFechar",
+                                "text": "Esc",
+                                "width": 240,
+                                "align": "left",
+                                "v_align": "center",
+                                "bold": true,
+                                "text_color": "texto_titulo",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblAcaoFechar",
+                                "text": "Fechar o menu, o painel ou a janela aberta",
+                                "align": "client",
+                                "v_align": "center",
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytAtalhoMudo",
+                            "align": "top",
+                            "height": 28,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblTeclaMudo",
+                                "text": "Ctrl+Shift+M",
+                                "width": 240,
+                                "align": "left",
+                                "v_align": "center",
+                                "bold": true,
+                                "text_color": "texto_titulo",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblAcaoMudo",
+                                "text": "Ligar ou desligar o microfone na chamada",
+                                "align": "client",
+                                "v_align": "center",
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytAtalhoMaisZoom",
+                            "align": "top",
+                            "height": 28,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblTeclaMaisZoom",
+                                "text": "Ctrl+= ou Ctrl+roda para cima",
+                                "width": 240,
+                                "align": "left",
+                                "v_align": "center",
+                                "bold": true,
+                                "text_color": "texto_titulo",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblAcaoMaisZoom",
+                                "text": "Aumentar o zoom",
+                                "align": "client",
+                                "v_align": "center",
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytAtalhoMenosZoom",
+                            "align": "top",
+                            "height": 28,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblTeclaMenosZoom",
+                                "text": "Ctrl+− ou Ctrl+roda para baixo",
+                                "width": 240,
+                                "align": "left",
+                                "v_align": "center",
+                                "bold": true,
+                                "text_color": "texto_titulo",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblAcaoMenosZoom",
+                                "text": "Diminuir o zoom",
+                                "align": "client",
+                                "v_align": "center",
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytAtalhoZoomNormal",
+                            "align": "top",
+                            "height": 28,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblTeclaZoomNormal",
+                                "text": "Ctrl+0",
+                                "width": 240,
+                                "align": "left",
+                                "v_align": "center",
+                                "bold": true,
+                                "text_color": "texto_titulo",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblAcaoZoomNormal",
+                                "text": "Voltar ao zoom normal (100%)",
+                                "align": "client",
+                                "v_align": "center",
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
                 "name": "lytAbaPerfil",
                 "align": "client",
                 "visible": false,
