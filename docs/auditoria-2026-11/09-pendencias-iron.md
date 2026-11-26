@@ -599,6 +599,20 @@ Achado na 7.11 (registro `2026-11-22-68`), no estilo `Markdown.mention` do tema 
 - **Proposta:** o tema aceitar os nomes do `FONT_WEIGHTS` (o `semibold` e o `semi_bold`, sem diferença de maiúsculas), ou um nome só nos dois lugares.
 - **Pronto quando:** o teste do tema lê um estilo com `"font_weight": "semibold"` e dá o `FontWeight::SemiBold`.
 
+### IR-86 · P3 · O bloco de código do `Markdown` sem cabeçalho e sem altura máxima 🆕 (TODO 7.14, 2026-11-24)
+Achado na 7.14 (registro `2026-11-24-71`), no bloco de código da bolha (W `MessageContent.vue`; K `BlocoCodigo.kt`).
+- O bloco de código do `Markdown` (fora do `editor_look`) desenha o fundo, o realce e o "Copiar" no canto de cima, por cima do código. Falta o que o chat do web tem: a faixa de cabeçalho com a linguagem ("code" sem ela) e o "Copiar" nela; o "Copiado!" por 2 s (o do Aylis é "Copiado", até o mouse sair); a altura máxima (240 px, o `max-h-60`) com o fim num degradê e o "Expandir código"/"Recolher código" embaixo; e a rolagem horizontal da linha longa (o Aylis termina a linha em "…"). Os textos são do Aylis (`messages::t`): o app não os troca.
+- **Contorno:** a linguagem vai numa linha acima do bloco, em itálico (`escrever_o_bloco_de_codigo` em `app/rust/src/telas/chat/mod.rs`); o "Copiar"/"Copiado" do Aylis fica como está; o bloco aparece inteiro, sem recolher; a linha longa termina em "…" no teto da bolha (a largura do bloco é a da linha mais larga, `largura_das_linhas` em `ligacao.rs`). A linha 7.14 do "Expandir código" fica ⛔ por esta IR.
+- **Proposta:** no `Markdown`, uma propriedade `code_header` (a faixa com a linguagem e o "Copiar"), o `code_max_height` (com o degradê e o botão de expandir/recolher por bloco, guardado no controle) e a rolagem horizontal do bloco; o "Copiado" com o tempo, e os textos pelo catálogo do app.
+- **Pronto quando:** o teste do `Markdown` com um bloco de 40 linhas e `code_max_height: 240` mede 240 mais o botão, o clique no botão mede o bloco inteiro, e a faixa mostra a linguagem; o app tira a linha em itálico.
+
+### IR-87 · P3 · O realce do Aylis sem sql, xml/html, css e bash, e sem cores de fora 🆕 (TODO 7.14, 2026-11-24)
+Achado na 7.14 (registro `2026-11-24-71`), no realce do bloco de código da bolha.
+- O `syntax::highlight` do `aylis-controls-base` (o do bloco de código do `Markdown`) conhece rust, python, json, pascal, typescript/javascript, csharp, java, go e c/c++. O web registra no highlight.js também sql, xml/html, css e bash/sh; com eles, o bloco da bolha sai sem cor. E o `Markdown` não aceita os trechos de cor de fora (o realce do projeto).
+- **Contorno:** o realce do projeto foi portado do Kotlin (`conversa_modelo::destaque_codigo`, com os testes do `DestaqueCodigoTest.kt`), mas a bolha usa o do Aylis; o bloco de sql, html, css e bash aparece com o fundo de código e o "Copiar", sem cores.
+- **Proposta:** sql, xml/html, css e bash no `syntax.rs` (a tabela `Def` já cobre comentário de linha e de bloco, aspas e palavras sem diferença de maiúsculas; o xml pede as tags e os atributos), ou um gancho no `Markdown` para o app dar os trechos de cor de um bloco.
+- **Pronto quando:** o teste do `syntax` destaca `SELECT id FROM t -- x` (as palavras e o comentário), `<a href="x">` (a tag, o atributo e o valor), `a { color: red; } /* c */` e `echo "x" # y`; o bloco de sql da bolha sai com cor.
+
 ---
 
 ## 4. Ordem sugerida (casada com o `TODO.md`)

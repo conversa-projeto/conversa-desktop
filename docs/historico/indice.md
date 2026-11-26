@@ -46,6 +46,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-26 · [A junção do lote A da rodada 7 no Aylis 0.12](2026-11-26-05-juncao-r7-a.md) — a rodada 7 da máquina antiga (no `origin`, fora da `iron`) entra lote a lote: o A (6.6, 6.8, 6.12, 6.13, 6.20) revisado, os gerados refeitos e três trocas da API com tipos (cursor e botões da miniatura)
 - 2026-11-26 · [A junção do lote B da rodada 7 no Aylis 0.12](2026-11-26-06-juncao-r7-b.md) — o B (Perfil, espaço usado, Tema e Privacidade: 8.7, 8.25, 8.13, 8.16) revisado; os choques com o A (textos, `code-sync`, doc 09) e o `Align`/`ColorRef` da 0.12 no Perfil
 - 2026-11-26 · [A junção do lote C da rodada 7 no Aylis 0.12](2026-11-26-07-juncao-r7-c.md) — o C (ir para a mensagem, menções e rascunho: 7.8, 7.11, 7.18) revisado; os choques com o A e o B, os `spans` da IR-03 refeita no cartão da menção e o `PanelStyle`/`CursorShape` no salto; o resultado igual ao da `rajada/2026-11-24-base`
+- 2026-11-26 · [A junção da w01 da rajada: código e Markdown na bolha](2026-11-26-08-juncao-w01-codigo.md) — a 7.14 da rajada "sem build" revisada, compilada na 0.12 sem mudança e testada, com as provocações que faltavam
 
 ## Fundação (etapa 1)
 - 2026-10-10 · [Branch `nova-base` e o app atual em `legado/`](2026-10-10-01-nova-base-legado.md) — 261 arquivos com `git mv`; restos locais movidos (nada apagado); `.gitignore` com `**/bin/...` para continuar ignorando os dados do app atual

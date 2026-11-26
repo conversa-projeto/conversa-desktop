@@ -1280,10 +1280,10 @@
 - [ ] **Teste:** 👤 mandar uma figurinha do desktop anima no web (alguém olha)
 
 ### 7.14 Código e Markdown (FC-510, MSG-15)
-- [ ] Porte de `codeBlocks.ts` com os testes (W `utils/codeBlocks.ts`; K `core/model` `DestaqueCodigo.kt`)
-- [ ] Cabeçalho com a linguagem, "Copiar"/"Copiado!", destaque de sintaxe, "Expandir código"/"Recolher código" (K `feature/chat` `BlocoCodigo.kt`)
-- [ ] Markdown renderizado (`Markdown` do Iron com altura automática, IR-03; W `composables/useMarkdown.ts`)
-- [ ] **Teste:** testes portados; um bloco de código do web aparece com o realce
+- [x] Porte de `codeBlocks.ts` com os testes (W `utils/codeBlocks.ts`; K `core/model` `DestaqueCodigo.kt`) ✔ 97a891b (sem build): `conversa_modelo::destaque_codigo` (o realce do Kotlin, com os 7 testes dele) e o `remover_blocos_de_codigo` com os casos do `codeBlocks.test.ts` que faltavam (o resto já estava no `texto.rs` e no `parece_codigo.rs`)
+- [ ] Cabeçalho com a linguagem, "Copiar"/"Copiado!", destaque de sintaxe, "Expandir código"/"Recolher código" (K `feature/chat` `BlocoCodigo.kt`) ⛔ IR-86 (o cabeçalho e o recolher no `Markdown` do Aylis) e IR-87 (sql, html, css e bash sem realce). Feito em 97a891b (sem build): o bloco na bolha como bloco do `Markdown` (realce e "Copiar"/"Copiado" do Aylis), a linguagem em itálico acima; falta o "Expandir"/"Recolher" (o bloco aparece inteiro)
+- [x] Markdown renderizado (`Markdown` do Iron com altura automática, IR-03; W `composables/useMarkdown.ts`) ✔ 97a891b (sem build): o ```` ```md ```` vai formatado no `Markdown` da bolha, sem HTML e sem menção de mentira (`markdown_sem_mencoes`); sem o "Visualizar"/"Código" do web (IR-86)
+- [x] **Teste:** testes portados; um bloco de código do web aparece com o realce ✔ 97a891b (sem build): `app/rust/tests/codigo_no_chat.rs` (o `const` e o comentário em cores diferentes, sem janela) e a foto `chat-codigo.png` (ignorada; 👤 olhar)
 
 ### 7.15 Bolha de votação (FC-516, MSG-20)
 - [ ] `EnquetesRepositorio` (K `core/data` `enquetes/EnquetesRepositorio.kt`; K `core/model` `Enquetes.kt`; W `stores/enquetes.ts`): `GET /enquete?id=` com cache e leituras simultâneas juntadas; WS 62 relê só se carregada

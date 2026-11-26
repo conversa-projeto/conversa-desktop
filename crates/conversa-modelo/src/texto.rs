@@ -71,6 +71,18 @@ pub fn tem_bloco_de_codigo(texto: &str) -> bool {
     !encontrar_blocos(texto).is_empty()
 }
 
+/// O texto sem os blocos de código (W `removerBlocosCodigo`): só os pedaços de texto comum,
+/// juntos como estavam.
+pub fn remover_blocos_de_codigo(texto: &str) -> String {
+    separar_blocos_de_codigo(texto)
+        .into_iter()
+        .filter_map(|segmento| match segmento {
+            SegmentoCodigo::Texto(conteudo) => Some(conteudo),
+            SegmentoCodigo::Codigo { .. } => None,
+        })
+        .collect()
+}
+
 /// Separa o texto em pedaços de texto comum e blocos de código (K `separarBlocosDeCodigo`).
 pub fn separar_blocos_de_codigo(texto: &str) -> Vec<SegmentoCodigo> {
     let mut segmentos = Vec::new();
@@ -693,6 +705,53 @@ mod testes {
         assert!(!tem_bloco_de_codigo("```js x```"));
         // A cerca aberta sem fechamento não é bloco.
         assert!(!tem_bloco_de_codigo("```js\nx"));
+    }
+
+    /// Os testes do `parseCodeBlocks` e das funções derivadas do web
+    /// (`tests/unit/codeBlocks.test.ts`), um a um; os do `cercaCodigo` e do `pareceCodigo` estão
+    /// no `parece_codigo`.
+    #[test]
+    fn os_blocos_do_web() {
+        assert_eq!(
+            separar_blocos_de_codigo("antes\n```ts\nconst a = 1\n```\ndepois"),
+            vec![
+                SegmentoCodigo::Texto("antes\n".into()),
+                codigo("const a = 1", Some("ts")),
+                SegmentoCodigo::Texto("\ndepois".into()),
+            ]
+        );
+        // Bloco sem linguagem.
+        assert_eq!(separar_blocos_de_codigo("```\nx\n```"), vec![codigo("x", None)]);
+        // As crases no meio da linha fazem parte do código.
+        assert_eq!(
+            separar_blocos_de_codigo("```js\ntexto.split('```')\n```"),
+            vec![codigo("texto.split('```')", Some("js"))]
+        );
+        // A cerca maior permite crases triplas dentro.
+        assert_eq!(
+            separar_blocos_de_codigo("````md\n```js\nx\n```\n````"),
+            vec![codigo("```js\nx\n```", Some("md"))]
+        );
+        // O bloco interno com linguagem não fecha o de fora.
+        assert_eq!(
+            separar_blocos_de_codigo("```md\n# Título\n```js\nx\n```\nfim\n```"),
+            vec![codigo("# Título\n```js\nx\n```\nfim", Some("md"))]
+        );
+        // A abertura sem fechamento continua texto.
+        assert_eq!(
+            separar_blocos_de_codigo("```js\nsem fim"),
+            vec![SegmentoCodigo::Texto("```js\nsem fim".into())]
+        );
+        // As funções derivadas.
+        assert!(tem_bloco_de_codigo("```\nx\n```"));
+        assert!(!tem_bloco_de_codigo("só texto com `crase`"));
+        assert_eq!(remover_blocos_de_codigo("a\n```\nx\n```\nb"), "a\n\nb");
+        assert_eq!(remover_blocos_de_codigo("sem bloco"), "sem bloco");
+        assert_eq!(remover_blocos_de_codigo("```\nx\n```"), "");
+        assert_eq!(
+            resumir_codigo("veja\n```sql\nselect 1\n```\nok"),
+            "veja Código (sql) ok"
+        );
     }
 
     #[test]
