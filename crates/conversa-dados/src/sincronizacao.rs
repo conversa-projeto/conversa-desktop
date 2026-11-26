@@ -17,8 +17,8 @@
 //! direto à presença (2.15), com a conexão em que chegou (o meu diz que o login dela entrou, e a
 //! minha presença vai pelo 63, 2.16), e o socket que cai esquece o meu estado. O 4 e o 5 (quem
 //! digita e quem grava) vão à presença, com a expiração (3.17). O 67 vai às pastas (3.21 e 3.22:
-//! a lista da conversa e as marcas das mensagens; a pasta aberta relê sozinha). As enquetes (o 62)
-//! entram com a Etapa 7.
+//! a lista da conversa e as marcas das mensagens; a pasta aberta relê sozinha). O 62 relê a
+//! votação, se ela já foi lida (7.15, [`EnquetesRepositorio`]).
 
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -38,6 +38,7 @@ use tokio::task::JoinHandle;
 
 use crate::atividades::AtividadesRepositorio;
 use crate::contatos::ContatosRepositorio;
+use crate::enquetes::EnquetesRepositorio;
 use crate::mapeadores::{conversa_para_entidade, mensagem_para_entidade, so_as_do_servidor};
 use crate::no_banco::{Gravacao, no_banco, no_banco_da_conta};
 use crate::pastas::PastasRepositorio;
@@ -106,6 +107,8 @@ struct Interno {
     atividades: AtividadesRepositorio,
     /// As pastas das conversas diretas já lidas (3.21): o WS 67 e a ressincronização releem.
     pastas: PastasRepositorio,
+    /// As votações já lidas (7.15): o WS 62 relê.
+    enquetes: EnquetesRepositorio,
     config: ConfigSincronizacao,
     /// Uma sincronização de mensagens por vez (a completa, a do WS 2 e a do WS 3: S3, S47).
     trava: tokio::sync::Mutex<()>,
@@ -169,6 +172,7 @@ impl SyncManager {
                 contatos: ContatosRepositorio::new(api.clone(), Arc::clone(&banco), Arc::clone(&usuario)),
                 atividades: AtividadesRepositorio::new(api.clone()),
                 pastas: PastasRepositorio::new(api.clone(), Arc::clone(&banco)),
+                enquetes: EnquetesRepositorio::new(api.clone()),
                 rt,
                 api,
                 tempo_real,
@@ -220,6 +224,11 @@ impl SyncManager {
     /// As pastas de mensagens das conversas diretas (3.21).
     pub fn pastas(&self) -> &PastasRepositorio {
         &self.interno.pastas
+    }
+
+    /// As votações dos grupos (7.15 e 7.16).
+    pub fn enquetes(&self) -> &EnquetesRepositorio {
+        &self.interno.enquetes
     }
 
     /// As chamadas tocando para o usuário, a cada sincronização (avisa mesmo quando a lista é a
@@ -410,6 +419,7 @@ impl SyncManager {
     pub fn limpar(&self) {
         self.interno.atividades.limpar();
         self.interno.pastas.limpar();
+        self.interno.enquetes.limpar();
         self.interno.presenca.limpar();
         self.interno.chamadas_pendentes.definir(None);
         trava(&self.interno.fora_do_fluxo).clear();
@@ -716,8 +726,15 @@ impl SyncManager {
                         .await;
                 });
             }
-            // 62 (enquetes) entra com a Etapa 7. Os de chamada (51–57) não passam por aqui: a fonte
-            // única deles é o `GerenciadorChamadas` (6.2), que assina o socket por conta própria.
+            // 62: alguém votou, tirou o voto, encerrou ou mudou a data final de uma votação (7.15).
+            // Relê só a que já foi lida (W `aoAtualizar`).
+            EventoSocket::EnqueteAtualizada { enquete_id, .. } => {
+                self.interno.rt.spawn(async move {
+                    sync.interno.enquetes.ao_atualizar(enquete_id).await;
+                });
+            }
+            // Os de chamada (51–57) não passam por aqui: a fonte única deles é o
+            // `GerenciadorChamadas` (6.2), que assina o socket por conta própria.
             _ => {}
         }
     }
