@@ -4,7 +4,7 @@
 - **Tipo:** código (no Aylis) | build | documentação
 - **Itens:** IR-01, IR-02, IR-03, IR-06 (doc 09); `TODO.md` 3.1
 - **Branch:** `iron` (este repositório); `aylis-conversa` (a worktree do Aylis), com as branches de trabalho `conversa-ir01`, `conversa-ir03` e `conversa-ir06`
-- **Commits:** na `aylis-conversa`: `f64ccc9f` (IR-01 e IR-02), `fb848272` (IR-03) e o merge `942b9593`, `ca383efb` (o teste da lista do chat com a bolha de Markdown), `4efcc32b` (IR-06) e o merge `1a7b5d8a`, e o commit dos rótulos, do catálogo e da documentação (campo preenchido no commit seguinte); neste repositório, o do registro `2026-11-26-02`
+- **Commits:** na `aylis-conversa`: `f64ccc9f` (IR-01 e IR-02), `fb848272` (IR-03) e o merge `942b9593`, `ca383efb` (o teste da lista do chat com a bolha de Markdown), `4efcc32b` (IR-06) e o merge `1a7b5d8a`, e `4792104e` (os rótulos, o catálogo e a documentação); neste repositório, `39f7b56`
 
 ## Contexto
 O trabalho passou para outra máquina (o usuário `daniel-araujo`; a anterior era `danie`). Nela, o Aylis está em `C:\Users\daniel-araujo\GIT\e-rust\aylis`, na 0.12.0 (`e231c750`, 25/11), e não havia a worktree `aylis-conversa` nem a junção `app/.aylis/sdk`. O app usava a 0.2.0-beta.5 (`3255a77`) mais o commit `f71de57` da `aylis-conversa` (IR-01, IR-02, IR-03 e IR-06, registro `2026-11-15-59`), que nunca foi enviado: ele só existia na máquina antiga e se perdeu. A `main` do Aylis não tem essas APIs com nome nenhum (levantamento de 25/11, a tabela do doc 09). Pedido do responsável: "Atualize o Conversa-Desktop para a versão atual do Aylis" e "veja tudo aquilo que foi alterado desde a versão utilizada no projeto, e faça correções no nosso projeto".

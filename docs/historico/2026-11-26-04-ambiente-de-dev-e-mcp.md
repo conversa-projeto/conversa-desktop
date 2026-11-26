@@ -4,7 +4,7 @@
 - **Tipo:** configuração | documentação
 - **Itens:** `docs/desenvolvimento/servidor-de-dev.md` §2 e §3
 - **Branch:** `iron`
-- **Commits:** o deste registro (campo preenchido no commit seguinte)
+- **Commits:** `032bc11`
 
 ## Contexto
 Na máquina nova (registro `2026-11-26-01`), o Docker estava ligado, mas sem nenhum container nem volume do Conversa, sem o certificado e sem a CA do mkcert. O responsável pediu "Sim, preparar tudo": a CA no usuário, os containers e as contas de teste do desktop pelo cadastro. Pediu também para "utilizar o MCP do Aylis corretamente".
