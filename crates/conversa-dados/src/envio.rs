@@ -42,6 +42,7 @@ use std::time::{Duration, Instant};
 
 use conversa_banco::{Banco, ConteudoEntidade, EnvioPendenteEntidade, MensagemCompleta, MensagemEntidade};
 use conversa_modelo::Relogio;
+use conversa_modelo::agendamento::visivel_em_iso;
 use conversa_modelo::encaminhar::conteudos_para_encaminhar;
 use conversa_modelo::mensagem::{Mensagem, TipoConteudo, TipoReferencia, titulo_da_postagem};
 use conversa_modelo::tipo_de_anexo::{MIME_GENERICO, mime_pela_extensao};
@@ -50,6 +51,7 @@ use conversa_rede::dto::{
 };
 use conversa_rede::{ConversaApi, ErroApi, EstadoConexao};
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 use tokio::runtime::Handle;
 use tokio::sync::{Notify, broadcast, watch};
 use tokio::task::JoinHandle;
@@ -379,6 +381,29 @@ impl EnvioMensagens {
             .await
     }
 
+    /// A mensagem agendada para `visivel_em` (TODO 7.24, FC-514, ENV-13; W `enviarMensagem(quando)`;
+    /// K `EnvioMensagens.enviar` com o `visivelEm`): o `texto` e os `anexos` vão como no
+    /// [`enviar_com_anexos`](Self::enviar_com_anexos) (com a `citada`, como resposta a ela, 7.4),
+    /// e o `PUT /mensagem` leva o `visivel_em` em ISO UTC ([`visivel_em_iso`]). A otimista já guarda
+    /// o horário (a data da ordem é ele): a tela a tira do chat até a hora (a lista "Mensagens
+    /// agendadas"). O intervalo (de 5 minutos a 1 ano) é de quem chama; a fila que só sai depois da
+    /// hora leva o 400 do servidor, e a mensagem fica `falhou`, como no Kotlin. A resposta de
+    /// postagem não se agenda (o servidor recusa: doc 01 §10.15).
+    pub async fn agendar(
+        &self,
+        conversa_id: i64,
+        citada: Option<&Mensagem>,
+        texto: &str,
+        anexos: Vec<AnexoLocal>,
+        visivel_em: OffsetDateTime,
+    ) -> Result<i64, ErroEnvio> {
+        let id_local = self
+            .por_na_fila_agendada(conversa_id, texto, None, citada, anexos, false, None, Some(visivel_em))
+            .await?;
+        tracing::info!(id_local, conversa_id, "a mensagem na fila é agendada");
+        Ok(id_local)
+    }
+
     /// O encaminhamento da mensagem `original` para a conversa `conversa_id` (TODO 7.9, FC-506,
     /// ENV-08; W `encaminharMensagemParaConversa`, K `EnvioMensagens.enviar` com a referência de
     /// encaminhamento): os conteúdos dela ([`conteudos_para_encaminhar`]: pela ordem, renumerados de
@@ -668,6 +693,33 @@ impl EnvioMensagens {
         texto_depois: bool,
         postagem: Option<PostagemEnvioDto>,
     ) -> Result<i64, ErroEnvio> {
+        self.por_na_fila_agendada(
+            conversa_id,
+            texto,
+            postagem_id,
+            citada,
+            anexos,
+            texto_depois,
+            postagem,
+            None,
+        )
+        .await
+    }
+
+    /// O [`por_na_fila`](Self::por_na_fila) (com a postagem nova, 7.20) e o horário da agendada (7.24): o `visivel_em` vai no
+    /// corpo e na otimista.
+    #[allow(clippy::too_many_arguments, reason = "o mesmo envio, com o horário da agendada")]
+    async fn por_na_fila_agendada(
+        &self,
+        conversa_id: i64,
+        texto: &str,
+        postagem_id: Option<i64>,
+        citada: Option<&Mensagem>,
+        anexos: Vec<AnexoLocal>,
+        texto_depois: bool,
+        postagem: Option<PostagemEnvioDto>,
+        visivel_em: Option<OffsetDateTime>,
+    ) -> Result<i64, ErroEnvio> {
         let texto = texto.trim();
         if texto.is_empty() && anexos.is_empty() {
             return Err(ErroEnvio::Vazia);
@@ -745,6 +797,7 @@ impl EnvioMensagens {
                 conversa_id,
                 conteudos: conteudos_do_corpo,
                 postagem,
+                visivel_em: visivel_em.map(visivel_em_iso),
                 postagem_id,
                 mensagem_referencia: citada.map(|m| ReferenciaEnvioDto {
                     tipo: TipoReferencia::Resposta.codigo(),
@@ -767,9 +820,10 @@ impl EnvioMensagens {
                 // O servidor manda só o primeiro nome do remetente.
                 remetente: primeiro_nome(&sessao.nome),
                 inserida: agora,
-                visivel_em: None,
+                // A agendada (7.24) já fica na ordem do horário dela, fora do chat até lá.
+                visivel_em,
                 excluida_em: None,
-                data_efetiva: agora,
+                data_efetiva: visivel_em.unwrap_or(agora),
                 referencia_json,
                 recebida: false,
                 visualizada: false,

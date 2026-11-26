@@ -1,5 +1,11 @@
 {
   "revisions": {
+    "frmAgendadas.form_key_down": 1,
+    "frmAgendadas.lstAgendadas_bind": 1,
+    "frmAgendar.btnConfirmarAgendar_click": 1,
+    "frmAgendar.dteData_change": 1,
+    "frmAgendar.form_key_down": 1,
+    "frmAgendar.tmeHora_change": 1,
     "frmArquivoSalvo.form_key_down": 2,
     "frmCadastro.btnCadastrar_click": 1,
     "frmCadastro.btnJaTenhoConta_click": 1,
@@ -33,6 +39,8 @@
     "frmChamando.form_close_query": 1,
     "frmChamando.tskChamando_button": 1,
     "frmChat.btnAcoesMensagem_click": 1,
+    "frmChat.btnAgendadas_click": 1,
+    "frmChat.btnAgendar_click": 1,
     "frmChat.btnAnexar_click": 3,
     "frmChat.btnAnteriores_click": 1,
     "frmChat.btnCancelarResposta_click": 1,
@@ -262,6 +270,12 @@
   "languages": {
     "rust": {
       "bindings": {
+        "frmAgendadas/frmAgendadas.on_key_down": "form_key_down",
+        "frmAgendadas/lstAgendadas.on_bind": "lstAgendadas_bind",
+        "frmAgendar/btnConfirmarAgendar.on_click": "btnConfirmarAgendar_click",
+        "frmAgendar/dteData.on_change": "dteData_change",
+        "frmAgendar/frmAgendar.on_key_down": "form_key_down",
+        "frmAgendar/tmeHora.on_change": "tmeHora_change",
         "frmArquivoSalvo/frmArquivoSalvo.on_key_down": "form_key_down",
         "frmCadastro/btnCadastrar.on_click": "btnCadastrar_click",
         "frmCadastro/btnJaTenhoConta.on_click": "btnJaTenhoConta_click",
@@ -298,6 +312,8 @@
         "frmChamando/frmChamando.on_close_query": "form_close_query",
         "frmChamando/tskChamando.on_button": "tskChamando_button",
         "frmChat/btnAcoesMensagem.on_click": "btnAcoesMensagem_click",
+        "frmChat/btnAgendadas.on_click": "btnAgendadas_click",
+        "frmChat/btnAgendar.on_click": "btnAgendar_click",
         "frmChat/btnAnexar.on_click": "btnAnexar_click",
         "frmChat/btnAnteriores.on_click": "btnAnteriores_click",
         "frmChat/btnCancelarResposta.on_click": "btnCancelarResposta_click",
@@ -576,6 +592,30 @@
         "frmVisualizadorVideo/vidVideo.on_ready": "vidVideo_ready"
       },
       "handlers": {
+        "frmAgendadas.form_key_down": {
+          "hash": "v2:d130f5ad3c42d813",
+          "seen": 1
+        },
+        "frmAgendadas.lstAgendadas_bind": {
+          "hash": "v2:d0a564f01fe4884f",
+          "seen": 1
+        },
+        "frmAgendar.btnConfirmarAgendar_click": {
+          "hash": "v2:f15d9eefc00f8a80",
+          "seen": 1
+        },
+        "frmAgendar.dteData_change": {
+          "hash": "v2:c8a57aa258a4cc98",
+          "seen": 1
+        },
+        "frmAgendar.form_key_down": {
+          "hash": "v2:d130f5ad3c42d813",
+          "seen": 1
+        },
+        "frmAgendar.tmeHora_change": {
+          "hash": "v2:c8a57aa258a4cc98",
+          "seen": 1
+        },
         "frmArquivoSalvo.form_key_down": {
           "hash": "v2:4c58ce5afb35786c",
           "seen": 2
@@ -706,6 +746,14 @@
         },
         "frmChat.btnAcoesMensagem_click": {
           "hash": "v2:2495d49e28217124",
+          "seen": 1
+        },
+        "frmChat.btnAgendadas_click": {
+          "hash": "v2:6c69a9c93172b5dc",
+          "seen": 1
+        },
+        "frmChat.btnAgendar_click": {
+          "hash": "v2:bfbde7d429bcab71",
           "seen": 1
         },
         "frmChat.btnAnexar_click": {
@@ -1659,6 +1707,8 @@
     "btnAcoesMensagem",
     "btnAdicionar",
     "btnAfastar",
+    "btnAgendadas",
+    "btnAgendar",
     "btnAlterarFoto",
     "btnAnexar",
     "btnAnexos",
@@ -1679,6 +1729,8 @@
     "btnBaixarVideo",
     "btnCadastrar",
     "btnCancelar",
+    "btnCancelarAgendada",
+    "btnCancelarAgendar",
     "btnCancelarResposta",
     "btnCarregando",
     "btnChamadaVideo",
@@ -1690,6 +1742,7 @@
     "btnConfirmacaoOutro",
     "btnConfirmacaoPropria",
     "btnConfirmar",
+    "btnConfirmarAgendar",
     "btnConteudo",
     "btnCopiar",
     "btnCopiarDiagnostico",
@@ -1716,6 +1769,8 @@
     "btnExcluirPasta",
     "btnFaixa",
     "btnFechar",
+    "btnFecharAgendadas",
+    "btnFecharAgendar",
     "btnFecharCamera",
     "btnFecharOffice",
     "btnFecharPdf",
@@ -1827,6 +1882,7 @@
     "docOffice",
     "docPdf",
     "dteAte",
+    "dteData",
     "dteDe",
     "edtBusca",
     "edtBuscaContato",
@@ -1856,6 +1912,8 @@
     "estErro",
     "estSecao",
     "estVazio",
+    "frmAgendadas",
+    "frmAgendar",
     "frmArquivoSalvo",
     "frmCadastro",
     "frmCamera",
@@ -1891,6 +1949,7 @@
     "icnPastaAberta",
     "icnPastaSugestao",
     "icnSetaHistorico",
+    "icoAgendada",
     "icoAnexoDoCampo",
     "icoArquivoOutro",
     "icoArquivoPropria",
@@ -1966,6 +2025,7 @@
     "lblContagemPostagem",
     "lblContato",
     "lblConteudo",
+    "lblData",
     "lblDescricaoDaAba",
     "lblDescricaoDestino",
     "lblDesdeRegistro",
@@ -1986,6 +2046,7 @@
     "lblEntradaRegistro",
     "lblEnvioPropria",
     "lblErro",
+    "lblErroAgendar",
     "lblErroCamera",
     "lblErroPrivacidade",
     "lblErroTranscricaoOutro",
@@ -2062,6 +2123,7 @@
     "lblPastaSugestao",
     "lblPostagem",
     "lblPostando",
+    "lblPrazoAgendada",
     "lblPrevia",
     "lblQuantidade",
     "lblQuemLiga",
@@ -2071,6 +2133,7 @@
     "lblRespondendoMensagem",
     "lblRespondendoPostagem",
     "lblResposta",
+    "lblResumoAgendada",
     "lblResumoRespondendo",
     "lblResumoRespondendoMensagem",
     "lblResumoSelecionada",
@@ -2122,6 +2185,8 @@
     "lblTipoChamando",
     "lblTipoRecebida",
     "lblTitulo",
+    "lblTituloAgendadas",
+    "lblTituloAgendar",
     "lblTituloArmazenamento",
     "lblTituloAvisoCelular",
     "lblTituloCamera",
@@ -2158,6 +2223,7 @@
     "lblUsuario",
     "lblVazio",
     "lblZoom",
+    "lstAgendadas",
     "lstAnexosDoCampo",
     "lstCandidatos",
     "lstConversas",
@@ -2182,6 +2248,7 @@
     "lytAbaTema",
     "lytAcoesRegistro",
     "lytAcoesSugestao",
+    "lytAgendada",
     "lytAnexoDoCampo",
     "lytAnexosCitacao2Outro",
     "lytAnexosCitacao2Propria",
@@ -2224,6 +2291,7 @@
     "lytBarraCampo",
     "lytBarraPrevia",
     "lytBotoes",
+    "lytBotoesAgendar",
     "lytBotoesChamando",
     "lytBotoesDoAvatar",
     "lytBotoesFotoPerfil",
@@ -2232,6 +2300,8 @@
     "lytBuscaHistorico",
     "lytCabecaResposta",
     "lytCabecalho",
+    "lytCabecalhoAgendadas",
+    "lytCabecalhoAgendar",
     "lytCabecalhoChamadaOutro",
     "lytCabecalhoChamadaPropria",
     "lytCabecalhoConfiguracoes",
@@ -2243,6 +2313,7 @@
     "lytCentroDosBotoes",
     "lytChat",
     "lytChavesPrivacidade",
+    "lytColunaAgendar",
     "lytColunaAnexar",
     "lytColunaEnviar",
     "lytConfirmarSenha",
@@ -2340,6 +2411,7 @@
     "lytTempoGravacao",
     "lytTextoFotoPerfil",
     "lytTextos",
+    "lytTextosAgendada",
     "lytTextosAnexo",
     "lytTextosChamadaOutro",
     "lytTextosChamadaPropria",
@@ -2475,6 +2547,8 @@
     "pnlDia",
     "pnlDiaHistorico",
     "pnlDiaPasta",
+    "pnlDivisorAgendada",
+    "pnlDivisorAgendadas",
     "pnlDivisorBarra",
     "pnlDivisorCabecalho",
     "pnlDivisorConfiguracoes",
@@ -2531,6 +2605,7 @@
     "pnlItemPasta",
     "pnlLegenda",
     "pnlLinha",
+    "pnlLinhaAgendada",
     "pnlLinhaAntes",
     "pnlLinhaCandidato",
     "pnlLinhaDepois",
@@ -2623,6 +2698,7 @@
     "tabChat",
     "tabConfiguracoes",
     "tabSecoes",
+    "tmeHora",
     "tmrAudio",
     "tmrDestaque",
     "tmrGravacao",

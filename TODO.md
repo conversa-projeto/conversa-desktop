@@ -1328,9 +1328,9 @@
 - [ ] **Teste:** teste do mapeamento; *hover* abre o detalhe (teste sem janela) — o do mapeamento ✔ 2a354c6 (sem build: os portados do `AgendamentoTest.kt` em `detalhe_do_status.rs` e `crates/conversa-dados/tests/detalhe_do_status.rs`, 2); falta o do *hover*, com a tela
 
 ### 7.24 Agendar e cancelar agendada (FC-514, ENV-13, ENV-14, MSG-17)
-- [ ] "Agendar mensagem" (padrão amanhã 08:00; entre 5 min e 1 ano; `visivel_em` em ISO UTC); a agendada fica fora do chat até a hora (K `core/model` `Agendamento.kt`)
-- [ ] Relógio com o número ao lado do microfone abre "Mensagens agendadas" com "Cancelar" (7.5)
-- [ ] **Teste:** testes portados de `AgendamentoTest.kt`; a agendada sai na hora no web
+- [x] "Agendar mensagem" (padrão amanhã 08:00; entre 5 min e 1 ano; `visivel_em` em ISO UTC); a agendada fica fora do chat até a hora (K `core/model` `Agendamento.kt`) ✔ db3bb12 (sem build) (`agendamento.rs` no modelo, `EnvioMensagens::agendar` e a janela `frmAgendar`)
+- [x] Relógio com o número ao lado do microfone abre "Mensagens agendadas" com "Cancelar" (7.5) ✔ db3bb12 (sem build) (`btnAgendadas` no campo e a janela `frmAgendadas`)
+- [ ] **Teste:** testes portados de `AgendamentoTest.kt`; a agendada sai na hora no web 👤 (os testes portados estão no db3bb12, sem build; a saída na hora no web pede o servidor de verdade e uma pessoa)
 
 ### 7.25 Encaminhada de encaminhada (FC-520, MSG-19)
 - [x] Na citação aninhada, não repetir o que a citação de baixo já mostra (K FC-520) ✔ c98794a (`niveis_da_citacao` tira de cada nível a cópia do de baixo, e a bolha mostra embaixo só os próprios da mensagem)

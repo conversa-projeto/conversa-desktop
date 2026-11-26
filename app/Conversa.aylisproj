@@ -154,6 +154,16 @@
       "name": "frmEncaminhar",
       "file": "forms/chat/encaminhar.json",
       "auto_create": false
+    },
+    {
+      "name": "frmAgendar",
+      "file": "forms/chat/agendar.json",
+      "auto_create": false
+    },
+    {
+      "name": "frmAgendadas",
+      "file": "forms/chat/agendadas.json",
+      "auto_create": false
     }
   ],
   "theme": "themes/conversa-claro.json",

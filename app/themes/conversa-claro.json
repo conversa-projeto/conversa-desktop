@@ -191,6 +191,27 @@
       "pressed": { "fill": "item_pressionado", "text": "texto_titulo" },
       "checked": { "fill": "item_pressionado", "text": "texto_titulo" }
     },
+    "Button.relogio_das_agendadas": {
+      "fill": "transparent",
+      "text": "primaria",
+      "border": ["transparent", 0],
+      "radius": 16,
+      "shadow": "none",
+      "padding": [2, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" }
+    },
+    "Button.cancelar_agendada": {
+      "fill": "transparent",
+      "text": "erro",
+      "border": ["transparent", 0],
+      "radius": 8,
+      "shadow": "none",
+      "padding": [8, 0],
+      "hover": { "fill": "erro/10" },
+      "pressed": { "fill": "erro/20" },
+      "disabled": { "text": "erro/50" }
+    },
     "Button.tocar_audio": {
       "fill": "transparent",
       "text": "texto_secundario",
@@ -245,6 +266,20 @@
       "border": ["divisor", 1],
       "radius": 20,
       "padding": [14, 10, 44, 10],
+      "focused": { "border": ["primaria", 1] }
+    },
+    "Memo.campo_mensagem_com_agendar": {
+      "fill": "superficie",
+      "border": ["divisor", 1],
+      "radius": 20,
+      "padding": [44, 10, 84, 10],
+      "focused": { "border": ["primaria", 1] }
+    },
+    "Memo.campo_mensagem_sem_anexar_com_agendar": {
+      "fill": "superficie",
+      "border": ["divisor", 1],
+      "radius": 20,
+      "padding": [14, 10, 84, 10],
       "focused": { "border": ["primaria", 1] }
     },
     "Button.enviar": {

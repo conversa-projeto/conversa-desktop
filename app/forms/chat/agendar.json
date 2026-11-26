@@ -1,0 +1,130 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmAgendar",
+    "caption": "Conversa",
+    "border_style": "single",
+    "show_in_taskbar": false,
+    "key_preview": true,
+    "width": 384,
+    "height": 300,
+    "padding": 20,
+    "fill": "superficie",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytCabecalhoAgendar",
+        "height": 32,
+        "align": "top",
+        "margins": [0, 0, 0, 16],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFecharAgendar",
+            "text": "",
+            "hint": "Fechar",
+            "modal_result": "cancel",
+            "width": 32,
+            "height": 32,
+            "align": "right",
+            "icon": "material:close",
+            "icon_size": 18,
+            "style": "acao_do_chat"
+          },
+          {
+            "class": "Label",
+            "name": "lblTituloAgendar",
+            "text": "Agendar mensagem",
+            "align": "client",
+            "v_align": "center",
+            "style": "heading",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Label",
+        "name": "lblData",
+        "text": "Data",
+        "focus_control": "dteData",
+        "height": 18,
+        "align": "top",
+        "font_size": 12,
+        "font_weight": "medium",
+        "text_color": "texto_secundario"
+      },
+      {
+        "class": "DateEdit",
+        "name": "dteData",
+        "placeholder": "Selecionar data",
+        "hint": "Data",
+        "align": "top",
+        "margins": [0, 4, 0, 12],
+        "on_change": "dteData_change"
+      },
+      {
+        "class": "Label",
+        "name": "lblHora",
+        "text": "Hora",
+        "focus_control": "tmeHora",
+        "height": 18,
+        "align": "top",
+        "font_size": 12,
+        "font_weight": "medium",
+        "text_color": "texto_secundario"
+      },
+      {
+        "class": "TimeEdit",
+        "name": "tmeHora",
+        "hint": "Hora",
+        "increment": 1,
+        "align": "top",
+        "margins": [0, 4, 0, 8],
+        "on_change": "tmeHora_change"
+      },
+      {
+        "class": "Label",
+        "name": "lblErroAgendar",
+        "text": "",
+        "height": 32,
+        "align": "top",
+        "wrap": true,
+        "v_align": "leading",
+        "font_size": 12,
+        "text_color": "erro",
+        "visible": false
+      },
+      {
+        "class": "Layout",
+        "name": "lytBotoesAgendar",
+        "height": 32,
+        "align": "bottom",
+        "margins": [0, 16, 0, 0],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnConfirmarAgendar",
+            "text": "Agendar",
+            "width": 120,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "accent",
+            "on_click": "btnConfirmarAgendar_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnCancelarAgendar",
+            "text": "Cancelar",
+            "modal_result": "cancel",
+            "width": 120,
+            "align": "right",
+            "style": "flat",
+            "text_color": "texto_secundario"
+          }
+        ]
+      }
+    ]
+  }
+}

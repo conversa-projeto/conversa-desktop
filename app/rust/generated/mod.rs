@@ -97,6 +97,12 @@ pub mod configuracoes_perfil;
 #[path = "../src/forms/chat/encaminhar.rs"]
 pub mod chat_encaminhar;
 
+#[path = "../src/forms/chat/agendar.rs"]
+pub mod chat_agendar;
+
+#[path = "../src/forms/chat/agendadas.rs"]
+pub mod chat_agendadas;
+
 /// Registra as classes dos forms (cada form aberto ganha a instância dele), os handlers e
 /// as classes dos pacotes de código.
 pub fn register(ui: &mut Ui) {
@@ -682,6 +688,14 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmChat::btnGravar_pointer_up),
     );
     ui.register_handler(
+        "frmChat.btnAgendar_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnAgendar_click),
+    );
+    ui.register_handler(
+        "frmChat.btnAgendadas_click",
+        aylis::prelude::instances::form_handler(FrmChat::btnAgendadas_click),
+    );
+    ui.register_handler(
         "frmChat.pmnCampo_popup",
         aylis::prelude::instances::form_handler(FrmChat::pmnCampo_popup),
     );
@@ -1161,5 +1175,31 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmEncaminhar.lstDestinos_bind",
         aylis::prelude::instances::form_handler(FrmEncaminhar::lstDestinos_bind),
+    );
+    ui.register_form_class("frmAgendar", FrmAgendar::bind);
+    ui.register_handler(
+        "frmAgendar.form_key_down",
+        aylis::prelude::instances::form_handler(FrmAgendar::form_key_down),
+    );
+    ui.register_handler(
+        "frmAgendar.dteData_change",
+        aylis::prelude::instances::form_handler(FrmAgendar::dteData_change),
+    );
+    ui.register_handler(
+        "frmAgendar.tmeHora_change",
+        aylis::prelude::instances::form_handler(FrmAgendar::tmeHora_change),
+    );
+    ui.register_handler(
+        "frmAgendar.btnConfirmarAgendar_click",
+        aylis::prelude::instances::form_handler(FrmAgendar::btnConfirmarAgendar_click),
+    );
+    ui.register_form_class("frmAgendadas", FrmAgendadas::bind);
+    ui.register_handler(
+        "frmAgendadas.form_key_down",
+        aylis::prelude::instances::form_handler(FrmAgendadas::form_key_down),
+    );
+    ui.register_handler(
+        "frmAgendadas.lstAgendadas_bind",
+        aylis::prelude::instances::form_handler(FrmAgendadas::lstAgendadas_bind),
     );
 }

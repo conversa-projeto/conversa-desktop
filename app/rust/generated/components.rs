@@ -195,6 +195,7 @@ pub enum ButtonStyle {
     AcoesDaMensagem,
     AtenderChamada,
     BarraDoVisualizador,
+    CancelarAgendada,
     ContinuarGravacao,
     DescartarGravacao,
     EmojiDoMenu,
@@ -220,6 +221,7 @@ pub enum ButtonStyle {
     Reacao,
     ReacaoReagiu,
     RecusarChamada,
+    RelogioDasAgendadas,
     ResponderPostagem,
     Secao,
     SoAssistir,
@@ -276,6 +278,7 @@ impl aylis::prelude::PropEnum for ButtonStyle {
         "acoes_da_mensagem",
         "atender_chamada",
         "barra_do_visualizador",
+        "cancelar_agendada",
         "continuar_gravacao",
         "descartar_gravacao",
         "emoji_do_menu",
@@ -301,6 +304,7 @@ impl aylis::prelude::PropEnum for ButtonStyle {
         "reacao",
         "reacao_reagiu",
         "recusar_chamada",
+        "relogio_das_agendadas",
         "responder_postagem",
         "secao",
         "so_assistir",
@@ -356,6 +360,7 @@ impl aylis::prelude::PropEnum for ButtonStyle {
             Self::AcoesDaMensagem,
             Self::AtenderChamada,
             Self::BarraDoVisualizador,
+            Self::CancelarAgendada,
             Self::ContinuarGravacao,
             Self::DescartarGravacao,
             Self::EmojiDoMenu,
@@ -381,6 +386,7 @@ impl aylis::prelude::PropEnum for ButtonStyle {
             Self::Reacao,
             Self::ReacaoReagiu,
             Self::RecusarChamada,
+            Self::RelogioDasAgendadas,
             Self::ResponderPostagem,
             Self::Secao,
             Self::SoAssistir,
@@ -618,6 +624,8 @@ pub enum FormName {
     FrmRegistroDoApp,
     FrmPerfil,
     FrmEncaminhar,
+    FrmAgendar,
+    FrmAgendadas,
 }
 
 impl aylis::prelude::PropEnum for FormName {
@@ -653,6 +661,8 @@ impl aylis::prelude::PropEnum for FormName {
         "frmRegistroDoApp",
         "frmPerfil",
         "frmEncaminhar",
+        "frmAgendar",
+        "frmAgendadas",
     ];
     fn from_index(index: usize) -> Option<Self> {
         [
@@ -687,6 +697,8 @@ impl aylis::prelude::PropEnum for FormName {
             Self::FrmRegistroDoApp,
             Self::FrmPerfil,
             Self::FrmEncaminhar,
+            Self::FrmAgendar,
+            Self::FrmAgendadas,
         ]
         .get(index)
         .copied()
@@ -857,18 +869,30 @@ pub enum MemoStyle {
     Default,
     Flat,
     CampoMensagem,
+    CampoMensagemComAgendar,
     CampoMensagemSemAnexar,
+    CampoMensagemSemAnexarComAgendar,
     Highlight,
 }
 
 impl aylis::prelude::PropEnum for MemoStyle {
-    const NAMES: &'static [&'static str] = &["", "flat", "campo_mensagem", "campo_mensagem_sem_anexar", "highlight"];
+    const NAMES: &'static [&'static str] = &[
+        "",
+        "flat",
+        "campo_mensagem",
+        "campo_mensagem_com_agendar",
+        "campo_mensagem_sem_anexar",
+        "campo_mensagem_sem_anexar_com_agendar",
+        "highlight",
+    ];
     fn from_index(index: usize) -> Option<Self> {
         [
             Self::Default,
             Self::Flat,
             Self::CampoMensagem,
+            Self::CampoMensagemComAgendar,
             Self::CampoMensagemSemAnexar,
+            Self::CampoMensagemSemAnexarComAgendar,
             Self::Highlight,
         ]
         .get(index)
@@ -1343,6 +1367,23 @@ impl aylis::prelude::PropEnum for ThemeName {
 
 /// Os valores de um enum do acesso tipado.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum TimeEditStyle {
+    #[default]
+    Default,
+}
+
+impl aylis::prelude::PropEnum for TimeEditStyle {
+    const NAMES: &'static [&'static str] = &[""];
+    fn from_index(index: usize) -> Option<Self> {
+        [Self::Default].get(index).copied()
+    }
+    fn index(self) -> usize {
+        self as usize
+    }
+}
+
+/// Os valores de um enum do acesso tipado.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum TrackBarStyle {
     #[default]
     Default,
@@ -1806,6 +1847,7 @@ include!("components/classes/Switch.rs");
 include!("components/classes/TabControl.rs");
 include!("components/classes/TabItem.rs");
 include!("components/classes/Taskbar.rs");
+include!("components/classes/TimeEdit.rs");
 include!("components/classes/Timer.rs");
 include!("components/classes/TrackBar.rs");
 include!("components/classes/TrayIcon.rs");
@@ -1842,3 +1884,5 @@ include!("components/forms/configuracoes_configuracoes.rs");
 include!("components/forms/configuracoes_registro.rs");
 include!("components/forms/configuracoes_perfil.rs");
 include!("components/forms/chat_encaminhar.rs");
+include!("components/forms/chat_agendar.rs");
+include!("components/forms/chat_agendadas.rs");

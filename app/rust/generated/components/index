@@ -28,5 +28,7 @@ frmConfiguracoes
 frmRegistroDoApp
 frmPerfil
 frmEncaminhar
-theme themes/conversa-claro.json 1795693286352781500 23366
+frmAgendar
+frmAgendadas
+theme themes/conversa-claro.json 1795694272568309000 24411
 theme themes/conversa-escuro.json 1795689733768959100 101
