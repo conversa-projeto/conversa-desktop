@@ -233,6 +233,7 @@ _(nada ainda)_
 - 2026-10-09 · [Verificador estático das units](2026-10-09-07-verificador-de-uses.md) — `ferramentas/verificar-uses/`: `uses`, identificadores sem unit, blocos, métodos × implementação, `.fmx`; calibrado no legado (1.963 → só acertos reais)
 - 2026-11-09 · [Etapa 1.3: o script de verificação e como um agente vê a janela](2026-11-09-15-script-de-verificacao.md) — `ferramentas/verificar.ps1`: fmt, *clippy* `-D warnings`, testes e `cargo deny`, saída 1 com qualquer falha (provocado: teste e aviso); a janela pelo `IRON_SNAPSHOT` e o `app_command` da IDE pelo `iron-sessao`
 - 2026-11-26 · [O `url` 2.5.9 (RUSTSEC-2026-0592)](2026-11-26-03-url-2-5-9.md) — o `cargo deny` pegou o aviso novo (pilha estourada no `Url::origin()` com `blob:` aninhado): `cargo update -p url`, sem mudar código
+- 2026-11-26 · [O teste dos filtros dos anexos que falhava às vezes](2026-11-26-28-teste-dos-filtros-dos-anexos.md) — os dois pedidos dos cliques seguidos chegam ao servidor falso em qualquer ordem: o teste confere que o pedido foi feito, sem exigir que seja o último
 
 ## Aylis (antes Iron; worktree `aylis-conversa`)
 _(a `iron-conversa` foi criada em 2026-11-08 a partir do `db6f961`, sem mudanças no Iron; em 2026-11-12 o Iron virou o Aylis, e a `aylis-conversa` saiu do `3255a77` em 2026-11-13, também sem mudanças)_

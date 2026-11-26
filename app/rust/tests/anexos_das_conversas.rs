@@ -404,9 +404,14 @@ fn os_filtros_pedem_de_novo_e_as_imagens_ficam_em_grade() {
     assert!(ui.click(c.btnImagens.id));
     assert!(esperar(ui, |ui| celulas(ui, &c) == 1), "a foto na grade");
     assert!(linhas(ui, &c).is_empty(), "na grade, sem as linhas da lista");
-    assert_eq!(
-        servidor.pedidos().last().cloned(),
-        Some(("0".into(), "enviados".into(), "2".into(), "0".into()))
+    // Os dois cliques seguidos fazem dois pedidos ao mesmo tempo, que chegam ao servidor em
+    // qualquer ordem: a tela (a foto na grade) é a do último clique, e o pedido dele foi feito.
+    let das_imagens_enviadas: (String, String, String, String) =
+        ("0".into(), "enviados".into(), "2".into(), "0".into());
+    assert!(
+        servidor.pedidos().contains(&das_imagens_enviadas),
+        "{:?}",
+        servidor.pedidos()
     );
     assert!(c.btnImagens.checked(ui) && !c.btnTiposTodos.checked(ui));
 
