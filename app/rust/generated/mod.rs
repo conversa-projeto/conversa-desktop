@@ -49,6 +49,9 @@ pub mod chat_chat;
 #[path = "../src/forms/pasta_aberta/pasta_aberta.rs"]
 pub mod pasta_aberta_pasta_aberta;
 
+#[path = "../src/forms/chat/selecao.rs"]
+pub mod chat_selecao;
+
 #[path = "../src/forms/chat/soltar_arquivos.rs"]
 pub mod chat_soltar_arquivos;
 
@@ -771,6 +774,19 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmPastaAberta.mniTirarDaPasta_click",
         aylis::prelude::instances::form_handler(FrmPastaAberta::mniTirarDaPasta_click),
+    );
+    ui.register_form_class("frmSelecaoNoChat", FrmSelecaoNoChat::bind);
+    ui.register_handler(
+        "frmSelecaoNoChat.form_key_down",
+        aylis::prelude::instances::form_handler(FrmSelecaoNoChat::form_key_down),
+    );
+    ui.register_handler(
+        "frmSelecaoNoChat.btnLimparSelecaoNoChat_click",
+        aylis::prelude::instances::form_handler(FrmSelecaoNoChat::btnLimparSelecaoNoChat_click),
+    );
+    ui.register_handler(
+        "frmSelecaoNoChat.btnPorNaPasta_click",
+        aylis::prelude::instances::form_handler(FrmSelecaoNoChat::btnPorNaPasta_click),
     );
     ui.register_form_class("frmSoltarArquivos", FrmSoltarArquivos::bind);
     ui.register_form_class("frmVisualizadorPdf", FrmVisualizadorPdf::bind);

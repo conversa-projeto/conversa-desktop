@@ -52,6 +52,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-26 · [A junção da w04 da rajada: criar postagem](2026-11-26-11-juncao-w04-postagem.md) — o "+ › Postagem" do grupo (7.20); o teste que nunca rodou datava a mensagem nova antes da antiga (corrigido no servidor falso); 2 provocações pegas
 - 2026-11-26 · [A junção da w05 da rajada: responder no privado e o detalhe do status](2026-11-26-12-juncao-w05-privado.md) — 7.22 e os dados da 7.23; o envio, as faixas e o menu juntados à mão com a postagem (w04) e a confirmação (w03); 2 provocações pegas
 - 2026-11-26 · [A junção da w06 da rajada: agendar e cancelar a agendada](2026-11-26-13-juncao-w06-agendadas.md) — 7.24; a fila de envio e o envio juntados com o privado e a postagem, o `MemoStyle` e o `Date`/`Time` da 0.12, e duas contagens que o teste nunca rodado esqueceu; 2 provocações pegas
+- 2026-11-26 · [A junção da w07 da rajada: selecionar mensagens e pôr na pasta](2026-11-26-14-juncao-w07-selecao.md) — 7.27; o menu juntado com o "Pedir confirmação", o `scroll_bar: true` do frame novo (não abria na 0.12) e o `PanelStyle`/`Align`/`ColorRef`; 2 provocações pegas
 
 ## Fundação (etapa 1)
 - 2026-10-10 · [Branch `nova-base` e o app atual em `legado/`](2026-10-10-01-nova-base-legado.md) — 261 arquivos com `git mv`; restos locais movidos (nada apagado); `.gitignore` com `**/bin/...` para continuar ignorando os dados do app atual

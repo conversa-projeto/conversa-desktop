@@ -218,6 +218,7 @@ pub enum ButtonStyle {
     OcultarMenu,
     Perigo,
     Pilula,
+    PorNaPasta,
     Reacao,
     ReacaoReagiu,
     RecusarChamada,
@@ -301,6 +302,7 @@ impl aylis::prelude::PropEnum for ButtonStyle {
         "ocultar_menu",
         "perigo",
         "pilula",
+        "por_na_pasta",
         "reacao",
         "reacao_reagiu",
         "recusar_chamada",
@@ -383,6 +385,7 @@ impl aylis::prelude::PropEnum for ButtonStyle {
             Self::OcultarMenu,
             Self::Perigo,
             Self::Pilula,
+            Self::PorNaPasta,
             Self::Reacao,
             Self::ReacaoReagiu,
             Self::RecusarChamada,
@@ -608,6 +611,7 @@ pub enum FormName {
     FrmPastas,
     FrmChat,
     FrmPastaAberta,
+    FrmSelecaoNoChat,
     FrmSoltarArquivos,
     FrmVisualizadorPdf,
     FrmVisualizadorOffice,
@@ -645,6 +649,7 @@ impl aylis::prelude::PropEnum for FormName {
         "frmPastas",
         "frmChat",
         "frmPastaAberta",
+        "frmSelecaoNoChat",
         "frmSoltarArquivos",
         "frmVisualizadorPdf",
         "frmVisualizadorOffice",
@@ -681,6 +686,7 @@ impl aylis::prelude::PropEnum for FormName {
             Self::FrmPastas,
             Self::FrmChat,
             Self::FrmPastaAberta,
+            Self::FrmSelecaoNoChat,
             Self::FrmSoltarArquivos,
             Self::FrmVisualizadorPdf,
             Self::FrmVisualizadorOffice,
@@ -944,6 +950,7 @@ pub enum PanelStyle {
     MensagemDestacada,
     MensagemDestacadaSumindo,
     MensagemDoChat,
+    MensagemSelecionadaNoChat,
     MiniaturaAtual,
     MiniaturaDaGaleria,
     PilulaDaSelecao,
@@ -994,6 +1001,7 @@ impl aylis::prelude::PropEnum for PanelStyle {
         "mensagem_destacada",
         "mensagem_destacada_sumindo",
         "mensagem_do_chat",
+        "mensagem_selecionada_no_chat",
         "miniatura_atual",
         "miniatura_da_galeria",
         "pilula_da_selecao",
@@ -1043,6 +1051,7 @@ impl aylis::prelude::PropEnum for PanelStyle {
             Self::MensagemDestacada,
             Self::MensagemDestacadaSumindo,
             Self::MensagemDoChat,
+            Self::MensagemSelecionadaNoChat,
             Self::MiniaturaAtual,
             Self::MiniaturaDaGaleria,
             Self::PilulaDaSelecao,
@@ -1868,6 +1877,7 @@ include!("components/forms/dados_do_grupo_dados_do_grupo.rs");
 include!("components/forms/pastas_pastas.rs");
 include!("components/forms/chat_chat.rs");
 include!("components/forms/pasta_aberta_pasta_aberta.rs");
+include!("components/forms/chat_selecao.rs");
 include!("components/forms/chat_soltar_arquivos.rs");
 include!("components/forms/visualizador_pdf_visualizador_pdf.rs");
 include!("components/forms/visualizador_office_visualizador_office.rs");

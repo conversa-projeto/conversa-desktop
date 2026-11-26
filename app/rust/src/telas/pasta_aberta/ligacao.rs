@@ -68,6 +68,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64, pasta_id: i64) -> R
     let Some((chat, _)) = chat::ligacao::aberto(ui).filter(|(_, aberto)| *aberto == conversa_id) else {
         return Err(aylis::tr("A pasta não abriu.").into());
     };
+    // A seleção do chat para pôr na pasta acaba (7.27; W `abrirPasta`).
+    chat::selecao::limpar(ui, chat.form.id);
     let c = FrmPastaAberta::create_in(ui, chat.form.id)?;
     // Por cima de tudo abaixo do cabeçalho do chat (as mensagens e o campo).
     let topo: f32 = [chat.pnlCabecalho.id, chat.pnlDivisorCabecalho.id]

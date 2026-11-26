@@ -59,9 +59,9 @@
     "frmChat.btnPastas_click": 1,
     "frmChat.dlgAnexos_select": 1,
     "frmChat.edtTituloPostagem_change": 1,
-    "frmChat.itcMensagens_intercept": 4,
+    "frmChat.itcMensagens_intercept": 5,
     "frmChat.lstAnexosDoCampo_bind": 1,
-    "frmChat.lstMensagens_bind": 8,
+    "frmChat.lstMensagens_bind": 9,
     "frmChat.lstMensagens_load_previous": 1,
     "frmChat.lstMensagens_resize": 4,
     "frmChat.lstMensagens_wheel": 5,
@@ -75,7 +75,7 @@
     "frmChat.mdTexto_pointer_move": 1,
     "frmChat.mdTexto_span_click": 1,
     "frmChat.memMensagem_change": 5,
-    "frmChat.memMensagem_key_down": 3,
+    "frmChat.memMensagem_key_down": 4,
     "frmChat.memMensagem_submit": 2,
     "frmChat.memMensagem_suggest": 1,
     "frmChat.memMensagem_suggestion_pick": 1,
@@ -216,6 +216,9 @@
     "frmRegistroDoApp.btnCopiarDiagnostico_click": 1,
     "frmRegistroDoApp.btnSoProblemas_click": 1,
     "frmRegistroDoApp.lstRegistro_bind": 1,
+    "frmSelecaoNoChat.btnLimparSelecaoNoChat_click": 1,
+    "frmSelecaoNoChat.btnPorNaPasta_click": 1,
+    "frmSelecaoNoChat.form_key_down": 1,
     "frmServidor.btnSalvar_click": 1,
     "frmServidor.btnTestar_click": 1,
     "frmServidor.edtEndereco_change": 1,
@@ -540,6 +543,9 @@
         "frmRegistroDoApp/btnCopiarDiagnostico.on_click": "btnCopiarDiagnostico_click",
         "frmRegistroDoApp/btnSoProblemas.on_click": "btnSoProblemas_click",
         "frmRegistroDoApp/lstRegistro.on_bind": "lstRegistro_bind",
+        "frmSelecaoNoChat/btnLimparSelecaoNoChat.on_click": "btnLimparSelecaoNoChat_click",
+        "frmSelecaoNoChat/btnPorNaPasta.on_click": "btnPorNaPasta_click",
+        "frmSelecaoNoChat/frmSelecaoNoChat.on_key_down": "form_key_down",
         "frmServidor/btnSalvar.on_click": "btnSalvar_click",
         "frmServidor/btnTestar.on_click": "btnTestar_click",
         "frmServidor/edtEndereco.on_change": "edtEndereco_change",
@@ -829,16 +835,16 @@
           "seen": 1
         },
         "frmChat.itcMensagens_intercept": {
-          "hash": "v2:10671773ae83fde7",
-          "seen": 4
+          "hash": "v2:2ae548189502d1da",
+          "seen": 5
         },
         "frmChat.lstAnexosDoCampo_bind": {
           "hash": "v2:3ed84008986407ea",
           "seen": 1
         },
         "frmChat.lstMensagens_bind": {
-          "hash": "v2:fb9379345c377599",
-          "seen": 8
+          "hash": "v2:9afb402445f5a9d2",
+          "seen": 9
         },
         "frmChat.lstMensagens_load_previous": {
           "hash": "v2:31146529d894eef8",
@@ -893,8 +899,8 @@
           "seen": 5
         },
         "frmChat.memMensagem_key_down": {
-          "hash": "v2:cf15ef1c7b6f608c",
-          "seen": 3
+          "hash": "v2:61bfae55fc4689ba",
+          "seen": 4
         },
         "frmChat.memMensagem_submit": {
           "hash": "v2:8b028c8135d048a8",
@@ -1456,6 +1462,18 @@
           "hash": "v2:4ea7117e3a211714",
           "seen": 1
         },
+        "frmSelecaoNoChat.btnLimparSelecaoNoChat_click": {
+          "hash": "v2:052a710849d94759",
+          "seen": 1
+        },
+        "frmSelecaoNoChat.btnPorNaPasta_click": {
+          "hash": "v2:a6487096ad77181e",
+          "seen": 1
+        },
+        "frmSelecaoNoChat.form_key_down": {
+          "hash": "v2:a78d287e735f9633",
+          "seen": 1
+        },
         "frmServidor.btnSalvar_click": {
           "hash": "v2:218e80b97fe4d1d0",
           "seen": 1
@@ -1793,6 +1811,7 @@
     "btnLigarNovamente",
     "btnLimparCache",
     "btnLimparSelecao",
+    "btnLimparSelecaoNoChat",
     "btnMaisEmojisMenu",
     "btnMaisEmojisRapidos",
     "btnMaisOpcoes",
@@ -1816,6 +1835,7 @@
     "btnPerdidas",
     "btnPerigo",
     "btnPesquisar",
+    "btnPorNaPasta",
     "btnReacaoOutro0",
     "btnReacaoOutro1",
     "btnReacaoOutro2",
@@ -1853,6 +1873,7 @@
     "btnSalvarComoPropria",
     "btnSalvarDados",
     "btnSalvarSenha",
+    "btnSelecionarMensagem",
     "btnSoAssistir",
     "btnSoProblemas",
     "btnSomVideo",
@@ -1937,6 +1958,7 @@
     "frmPerfil",
     "frmPrincipal",
     "frmRegistroDoApp",
+    "frmSelecaoNoChat",
     "frmServidor",
     "frmSoltarArquivos",
     "frmToast",
@@ -1947,6 +1969,7 @@
     "icnCompartilhada",
     "icnPasta",
     "icnPastaAberta",
+    "icnPastaDaSelecao",
     "icnPastaSugestao",
     "icnSetaHistorico",
     "icoAgendada",
@@ -2120,6 +2143,7 @@
     "lblParticipantes",
     "lblParticipantesChamadaOutro",
     "lblParticipantesChamadaPropria",
+    "lblPastaDaSelecao",
     "lblPastaSugestao",
     "lblPostagem",
     "lblPostando",
@@ -2144,8 +2168,10 @@
     "lblSecaoAdministracao",
     "lblSecaoPessoal",
     "lblSelecionadas",
+    "lblSelecionadasNoChat",
     "lblSelecionar",
     "lblSemCandidatos",
+    "lblSemPastasDaSelecao",
     "lblSemPermissaoFoto",
     "lblSemPermissaoPrivacidade",
     "lblSemTempoReal",
@@ -2235,6 +2261,7 @@
     "lstMensagens",
     "lstPasta",
     "lstPastas",
+    "lstPastasDaSelecao",
     "lstQuemReagiu",
     "lstRegistro",
     "lstSugestoes",
@@ -2396,6 +2423,7 @@
     "lytSalvarDados",
     "lytSalvarSenha",
     "lytSecao",
+    "lytSelecaoNoChat",
     "lytSelecaoPasta",
     "lytSeletorTema",
     "lytSemTempoReal",
@@ -2634,6 +2662,7 @@
     "pnlOcultaOutro",
     "pnlOcultaPropria",
     "pnlPasta",
+    "pnlPastaDaSelecao",
     "pnlPerfilEmbutido",
     "pnlPlayFotoOutro",
     "pnlPlayFotoPropria",
@@ -2649,6 +2678,7 @@
     "pnlSairDaConta",
     "pnlSecao",
     "pnlSecaoNova",
+    "pnlSelecaoNoChat",
     "pnlSelecaoPasta",
     "pnlSemTempoReal",
     "pnlSenhaPerfil",
@@ -2672,6 +2702,7 @@
     "popMaisEmojis",
     "popMaisReacoes",
     "popOpcoesPasta",
+    "popPastasDaSelecao",
     "popReacoesRapidas",
     "prgCarregando",
     "prgEnvioPropria",

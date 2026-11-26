@@ -90,6 +90,8 @@ pub mod rascunho;
 pub mod reacoes;
 // Ir para a mensagem (7.8): o clique na citação, o "Ver na conversa" e o `?mensagem=`.
 pub mod salto;
+// Selecionar mensagens e pôr na pasta (7.27): o "Selecionar", o Ctrl + clique e a barra.
+pub mod selecao;
 pub mod soltar;
 pub mod transcricao;
 // A gravação de voz (4.9): as regras e o controle, e a barra no form.

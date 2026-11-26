@@ -76,6 +76,11 @@
       "auto_create": false
     },
     {
+      "name": "frmSelecaoNoChat",
+      "file": "forms/chat/selecao.json",
+      "auto_create": false
+    },
+    {
       "name": "frmSoltarArquivos",
       "file": "forms/chat/soltar_arquivos.json",
       "auto_create": false

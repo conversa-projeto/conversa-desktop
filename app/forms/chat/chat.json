@@ -4323,6 +4323,17 @@
             "visible": false
           },
           {
+            "class": "Button",
+            "name": "btnSelecionarMensagem",
+            "text": "Selecionar",
+            "height": 32,
+            "align": "top",
+            "h_align": "leading",
+            "icon": "material:check_box",
+            "icon_size": 16,
+            "style": "item_menu"
+          },
+          {
             "class": "Panel",
             "name": "pnlDivisorOcultar",
             "height": 1,
