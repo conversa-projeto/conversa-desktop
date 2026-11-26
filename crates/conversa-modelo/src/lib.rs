@@ -6,6 +6,7 @@
 //! que moram neles (o título da conversa, a mensagem oculta, a chamada perdida); as regras de cada
 //! tela entram com a etapa dela. As datas são `OffsetDateTime` em UTC: o fuso local é só da tela.
 
+pub mod aparencia;
 pub mod atividade;
 pub mod audio;
 pub mod aviso;
@@ -26,8 +27,10 @@ pub mod mensagem;
 pub mod nao_perturbe;
 pub mod parece_codigo;
 pub mod pasta;
+pub mod perfil;
 pub mod permissoes;
 pub mod presenca;
+pub mod privacidade;
 pub mod protegido;
 pub mod reacoes;
 mod relogio;

@@ -48,6 +48,8 @@ pub mod argumentos;
 pub mod chaves_do_usuario;
 pub mod iniciar_com_o_windows;
 pub mod protocolo;
+// O tema dos apps do Windows (8.13; o contorno da IR-15).
+pub mod tema_do_windows;
 
 #[cfg(test)]
 mod regras {

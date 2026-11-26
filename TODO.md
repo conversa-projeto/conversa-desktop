@@ -1417,10 +1417,10 @@
 - [ ] **Teste:** um termo escrito no chat de uma ligação aparece na pesquisa da conversa e abre a conversa certa
 
 ### 8.7 Perfil (FC-802, AUT-06, AUT-07, AUT-08)
-- [ ] `PerfilRepositorio` (K `core/data` `perfil/PerfilRepositorio.kt`; K `feature/config` `PerfilViewModel.kt` + teste): nome/e-mail por `PATCH /usuario {id, …}`, só as chaves que mudaram (2.20). A aba Conta › Perfil já existe nas Configurações, com o "Em desenvolvimento" (8.2, ✔ b762de6)
-- [ ] Senha: `POST /alterar-senha {senha_atual, senha}`, mínimo 6; **nada dela no registro** e nada guardado
-- [ ] Avatar: 256×256 JPEG 85% → upload (4.2) → `avatar_anexo_id` (W `utils/imageResize.ts`)
-- [ ] **Teste:** teste do *ViewModel*; trocar o avatar aparece no web
+- [x] `PerfilRepositorio` (K `core/data` `perfil/PerfilRepositorio.kt`; K `feature/config` `PerfilViewModel.kt` + teste): nome/e-mail por `PATCH /usuario {id, …}`, só as chaves que mudaram (2.20). A aba Conta › Perfil já existe nas Configurações, com o "Em desenvolvimento" (8.2, ✔ b762de6) ✔ 725b226 (registro `2026-11-22-64`; o código entrou no *wip* e431a82): `conversa-dados/src/perfil.rs`; o `frmPerfil` embutido na aba a cada vez que ela aparece, com o `PerfilViewModel` (`telas/configuracoes/perfil/`); só vai a chave que a pessoa pode mudar e mudou (pegadinha 76); a sessão guardada acompanha, pelo `SessaoRepositorio::atualizar`
+- [x] Senha: `POST /alterar-senha {senha_atual, senha}`, mínimo 6; **nada dela no registro** e nada guardado ✔ 725b226 (as conferências e os textos do web, na ordem dele; a senha só no corpo do pedido; os campos limpam com a troca certa, e o form sai com a aba e com a seção; `perfil_registro.rs` e o `diagnostico_sem_segredos.rs` provam o registro e o diagnóstico sem ela)
+- [x] Avatar: 256×256 JPEG 85% → upload (4.2) → `avatar_anexo_id` (W `utils/imageResize.ts`) ✔ 725b226 (a caixa do sistema pelo `OpenDialog` do Aylis; o `preparar_o_avatar` da foto do grupo; "Remover" manda o `null`; a foto da sessão vem pelos downloads)
+- [ ] **Teste:** teste do *ViewModel*; trocar o avatar aparece no web — o teste do *ViewModel* ✔ 725b226 (`app/rust/tests/perfil.rs`, 6 sem janela e as fotos; `conversa-dados/tests/perfil.rs`, 7); 👤 o avatar no web, com o servidor de desenvolvimento e uma conta de teste (fica para o responsável). O caminho está testado com os *fakes*: o `PUT /anexo` do `avatar.jpg` e o `PATCH /usuario {id, avatar_anexo_id}`
 
 ### 8.8 Perfil de outro usuário (FC-803, AUT-10, AUT-11)
 - [ ] Foto, nome, "E-mail", "Telefone" ("Não informado"), "Usuário desde" (2.28), "Ver anexos", "Ligar" (não para bot) (W `components/UserInfoModal.vue`; K `core/ui` `PerfilUsuario.kt`)
@@ -1446,8 +1446,8 @@
 - [ ] **Teste:** tirar uma permissão de uma conta de teste no desktop vale no web (antes, copiar `permissao_usuario`; restaurar depois pelo `psql`)
 
 ### 8.13 Tema (FC-805, CFG-02, DSK-13)
-- [ ] Claro / escuro / seguir o Windows (IR-15; contorno: `AppsUseLightTheme` + `WM_SETTINGCHANGE`), em todas as janelas (K `core/model` `Aparencia.kt` + teste; W `composables/useTheme.ts`). A aba Aparência › Tema já existe nas Configurações, com a permissão `cores` e o "Em desenvolvimento" (8.2, ✔ b762de6)
-- [ ] **Teste:** teste do modelo; trocar o tema do Windows com o app aberto troca o app — a troca do tema do Windows é feita pelo responsável
+- [x] Claro / escuro / seguir o Windows (IR-15; contorno: `AppsUseLightTheme` + `WM_SETTINGCHANGE`), em todas as janelas (K `core/model` `Aparencia.kt` + teste; W `composables/useTheme.ts`). A aba Aparência › Tema já existe nas Configurações, com a permissão `cores` e o "Em desenvolvimento" (8.2, ✔ b762de6) ✔ 66393b1 (registro `2026-11-22-65`): o seletor "Claro / Escuro / Seguir o Windows" na aba; a troca pelo `Ui::set_shared_theme` em todas as janelas de uma vez, e a que abre depois já nasce no tema; o escuro é o claro com as cores escuras da paleta (o `conversa-escuro.json` só com o cabeçalho; **IR-82**); a escolha nas preferências, para o computador; o "Seguir o Windows" lê o `AppsUseLightTheme` (só leitura) e escuta o `WM_SETTINGCHANGE` numa janela de cima invisível só com ele escolhido (`conversa-sistema/src/tema_do_windows.rs`; o falso no `conversa-testes`)
+- [ ] **Teste:** teste do modelo; trocar o tema do Windows com o app aberto troca o app — a troca do tema do Windows é feita pelo responsável — o teste do modelo ✔ 66393b1 (`conversa-modelo` `aparencia.rs`, `conversa-dados/tests/aparencia.rs` e `app/rust/tests/tema.rs`, com o `TemaDoWindowsFalso`: o aviso troca o app e outra escolha para de escutar; a janela da escuta com o `WM_SETTINGCHANGE` mandado só a ela, em `conversa-sistema/tests/tema_do_windows.rs`); 👤 a troca do modo dos aplicativos do Windows com o app aberto (fica para o responsável). O caminho está testado com o falso
 
 ### 8.14 Qualidade das chamadas (FC-807, CFG-06, CHA-20)
 - [ ] Modelo em `conversa-modelo` (K `core/model` `ConfigChamada.kt`; W `composables/useConfigChamada.ts`): redução de ruído, eco e ganho (ligados); áudio 32/64/128 kbps (estéreo na próxima chamada); câmera 360p/720p/1080p (720p) e 15/24/30 fps (24); banda Automático/0,5/3 Mbps; tela Nitidez (até 15 fps)/Fluidez (até 30 fps); "Restaurar padrão"
@@ -1460,8 +1460,8 @@
 - [ ] **Teste:** testes portados; a grade bate com a do web (capturas dos dois)
 
 ### 8.16 Privacidade (FC-810, CFG-09)
-- [ ] "Aparecer offline", "Mostrar o visto por último", "Mostrar quando estou na conversa" (textos do web); `GET /usuario/privacidade`, `PATCH /usuario`; com "Aparecer offline", as outras desabilitadas (K `feature/config` `PrivacidadeTela.kt` + teste; W `components/ConfiguracaoPrivacidade.vue`). A aba Conta › Privacidade já existe, com o quadro "Status" da 2.22 (8.2, ✔ b762de6): as chaves entram nela
-- [ ] **Teste:** com "Aparecer offline", o web vê o desktop offline
+- [x] "Aparecer offline", "Mostrar o visto por último", "Mostrar quando estou na conversa" (textos do web); `GET /usuario/privacidade`, `PATCH /usuario`; com "Aparecer offline", as outras desabilitadas (K `feature/config` `PrivacidadeTela.kt` + teste; W `components/ConfiguracaoPrivacidade.vue`). A aba Conta › Privacidade já existe, com o quadro "Status" da 2.22 (8.2, ✔ b762de6): as chaves entram nela ✔ f0cde1e (registro `2026-11-22-66`): as três chaves com a descrição do web no quadro "Status"; o `PATCH /usuario` só com a chave tocada (`PerfilRepositorio::alterar_privacidade`); a chave muda na hora e volta na recusa, com o erro do servidor; lida a cada vez que a aba aparece (`telas/configuracoes/privacidade/`); sem a permissão `privacidade`, as três travam com o aviso do web
+- [ ] **Teste:** com "Aparecer offline", o web vê o desktop offline — a tela portada ✔ f0cde1e (`app/rust/tests/privacidade.rs`, 4 sem janela e as fotos: o "Aparecer offline" trava as outras e manda `{"id":7,"aparecer_offline":true}`; os da privacidade no `conversa-dados/tests/perfil.rs`); 👤 o web vendo o desktop offline, com o servidor de desenvolvimento e duas contas de teste (fica para o responsável). O caminho está testado com os *fakes*
 
 ### 8.17 Sistema › Inteligência artificial (FC-812, CFG-07)
 - [ ] Endereço, modelo, token ("O token salvo nunca é mostrado."), "Testar conexão"; servidor de embeddings (endereço, token, "Testar embeddings") (W `components/ConfiguracaoSistema.vue`; S39)
@@ -1506,8 +1506,8 @@
 - [ ] **Teste:** um trajeto mandado do desktop abre no web
 
 ### 8.25 Espaço usado (FC-423, ANX-17)
-- [ ] `GET /usuario/espaco` → "Armazenamento" no Perfil, com o texto do web (K `feature/config` `Armazenamento.kt`; S38)
-- [ ] **Teste:** o número bate com o do web
+- [x] `GET /usuario/espaco` → "Armazenamento" no Perfil, com o texto do web (K `feature/config` `Armazenamento.kt`; S38) ✔ 725b226 (registro `2026-11-22-64`: o tamanho em negrito, como o `formatarTamanho` do web; lido de novo a cada vez que a aba aparece; o erro do web quando falha)
+- [ ] **Teste:** o número bate com o do web 👤 com o servidor de desenvolvimento, o web e uma conta de teste (fica para o responsável). O caminho está testado com os *fakes* (725b226): o `GET /usuario/espaco` da *fixture* vira "**50.0 MB** usados…" (`app/rust/tests/perfil.rs`)
 
 ### 8.26 Anexos de todas as conversas (FC-424, ANX-13)
 - [ ] `GET /anexos?conversa=0`, com o nome da conversa em cada item (o web tem a aba Anexos na barra) (W `components/AnexosPage.vue`)

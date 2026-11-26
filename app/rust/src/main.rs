@@ -219,6 +219,11 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
         );
         // As chaves do Windows da aba Inicialização das Configurações (5.7, 8.2).
         usar_as_chaves_do_iniciar(&mut app.ui);
+        // O tema dos apps do Windows para o "Seguir o Windows" (8.13; o contorno da IR-15).
+        conversa::telas::configuracoes::tema::ligacao::usar_o_tema_do_windows(
+            &mut app.ui,
+            conversa_sistema::tema_do_windows::do_sistema(),
+        );
         // Os argumentos do começo: o `--minimizado` do iniciar com o Windows (5.7) abre só na
         // bandeja, sem janela; o link do `conversa://` (5.8) abre a conversa quando a lista chega.
         let argumentos = conversa_sistema::argumentos::ArgumentosDoApp::ler(&argumentos_do_processo());

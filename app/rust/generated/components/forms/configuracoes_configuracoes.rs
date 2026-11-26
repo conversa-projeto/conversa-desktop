@@ -48,6 +48,16 @@ pub struct FrmConfiguracoes {
     pub pnlStatusPrivacidade: Panel,
     pub lblStatusPrivacidade: Label,
     pub lblTextoStatusPrivacidade: Label,
+    pub lblSemPermissaoPrivacidade: Label,
+    pub lblCarregandoPrivacidade: Label,
+    pub lytChavesPrivacidade: Layout,
+    pub swtAparecerOffline: Switch,
+    pub lblAparecerOffline: Label,
+    pub swtMostrarVisto: Switch,
+    pub lblMostrarVisto: Label,
+    pub swtMostrarNaConversa: Switch,
+    pub lblMostrarNaConversa: Label,
+    pub lblErroPrivacidade: Label,
     pub lytAbaNotificacoes: Layout,
     pub pnlAvisoCelular: Panel,
     pub lblTituloAvisoCelular: Label,
@@ -67,6 +77,14 @@ pub struct FrmConfiguracoes {
     pub lblAvisoDoCache: Label,
     pub lytAbaRegistro: Layout,
     pub pnlRegistroEmbutido: Panel,
+    pub lytAbaPerfil: Layout,
+    pub pnlPerfilEmbutido: Panel,
+    pub lytAbaTema: Layout,
+    pub pnlTemaAparencia: Panel,
+    pub lblTituloTema: Label,
+    pub lblTextoTema: Label,
+    pub lytSeletorTema: Layout,
+    pub segTema: SegmentedControl,
     pub data: super::configuracoes_configuracoes::Data,
 }
 
@@ -119,6 +137,16 @@ pub struct FrmConfiguracoesComponents {
     pub pnlStatusPrivacidade: Panel,
     pub lblStatusPrivacidade: Label,
     pub lblTextoStatusPrivacidade: Label,
+    pub lblSemPermissaoPrivacidade: Label,
+    pub lblCarregandoPrivacidade: Label,
+    pub lytChavesPrivacidade: Layout,
+    pub swtAparecerOffline: Switch,
+    pub lblAparecerOffline: Label,
+    pub swtMostrarVisto: Switch,
+    pub lblMostrarVisto: Label,
+    pub swtMostrarNaConversa: Switch,
+    pub lblMostrarNaConversa: Label,
+    pub lblErroPrivacidade: Label,
     pub lytAbaNotificacoes: Layout,
     pub pnlAvisoCelular: Panel,
     pub lblTituloAvisoCelular: Label,
@@ -138,6 +166,14 @@ pub struct FrmConfiguracoesComponents {
     pub lblAvisoDoCache: Label,
     pub lytAbaRegistro: Layout,
     pub pnlRegistroEmbutido: Panel,
+    pub lytAbaPerfil: Layout,
+    pub pnlPerfilEmbutido: Panel,
+    pub lytAbaTema: Layout,
+    pub pnlTemaAparencia: Panel,
+    pub lblTituloTema: Label,
+    pub lblTextoTema: Label,
+    pub lytSeletorTema: Layout,
+    pub segTema: SegmentedControl,
 }
 
 impl std::ops::Deref for FrmConfiguracoes {
@@ -199,6 +235,16 @@ impl FrmConfiguracoes {
             pnlStatusPrivacidade: Panel { id: handles::resolve(ui, root, "pnlStatusPrivacidade", "Panel", &mut problems) },
             lblStatusPrivacidade: Label { id: handles::resolve(ui, root, "lblStatusPrivacidade", "Label", &mut problems) },
             lblTextoStatusPrivacidade: Label { id: handles::resolve(ui, root, "lblTextoStatusPrivacidade", "Label", &mut problems) },
+            lblSemPermissaoPrivacidade: Label { id: handles::resolve(ui, root, "lblSemPermissaoPrivacidade", "Label", &mut problems) },
+            lblCarregandoPrivacidade: Label { id: handles::resolve(ui, root, "lblCarregandoPrivacidade", "Label", &mut problems) },
+            lytChavesPrivacidade: Layout { id: handles::resolve(ui, root, "lytChavesPrivacidade", "Layout", &mut problems) },
+            swtAparecerOffline: Switch { id: handles::resolve(ui, root, "swtAparecerOffline", "Switch", &mut problems) },
+            lblAparecerOffline: Label { id: handles::resolve(ui, root, "lblAparecerOffline", "Label", &mut problems) },
+            swtMostrarVisto: Switch { id: handles::resolve(ui, root, "swtMostrarVisto", "Switch", &mut problems) },
+            lblMostrarVisto: Label { id: handles::resolve(ui, root, "lblMostrarVisto", "Label", &mut problems) },
+            swtMostrarNaConversa: Switch { id: handles::resolve(ui, root, "swtMostrarNaConversa", "Switch", &mut problems) },
+            lblMostrarNaConversa: Label { id: handles::resolve(ui, root, "lblMostrarNaConversa", "Label", &mut problems) },
+            lblErroPrivacidade: Label { id: handles::resolve(ui, root, "lblErroPrivacidade", "Label", &mut problems) },
             lytAbaNotificacoes: Layout { id: handles::resolve(ui, root, "lytAbaNotificacoes", "Layout", &mut problems) },
             pnlAvisoCelular: Panel { id: handles::resolve(ui, root, "pnlAvisoCelular", "Panel", &mut problems) },
             lblTituloAvisoCelular: Label { id: handles::resolve(ui, root, "lblTituloAvisoCelular", "Label", &mut problems) },
@@ -218,6 +264,14 @@ impl FrmConfiguracoes {
             lblAvisoDoCache: Label { id: handles::resolve(ui, root, "lblAvisoDoCache", "Label", &mut problems) },
             lytAbaRegistro: Layout { id: handles::resolve(ui, root, "lytAbaRegistro", "Layout", &mut problems) },
             pnlRegistroEmbutido: Panel { id: handles::resolve(ui, root, "pnlRegistroEmbutido", "Panel", &mut problems) },
+            lytAbaPerfil: Layout { id: handles::resolve(ui, root, "lytAbaPerfil", "Layout", &mut problems) },
+            pnlPerfilEmbutido: Panel { id: handles::resolve(ui, root, "pnlPerfilEmbutido", "Panel", &mut problems) },
+            lytAbaTema: Layout { id: handles::resolve(ui, root, "lytAbaTema", "Layout", &mut problems) },
+            pnlTemaAparencia: Panel { id: handles::resolve(ui, root, "pnlTemaAparencia", "Panel", &mut problems) },
+            lblTituloTema: Label { id: handles::resolve(ui, root, "lblTituloTema", "Label", &mut problems) },
+            lblTextoTema: Label { id: handles::resolve(ui, root, "lblTextoTema", "Label", &mut problems) },
+            lytSeletorTema: Layout { id: handles::resolve(ui, root, "lytSeletorTema", "Layout", &mut problems) },
+            segTema: SegmentedControl { id: handles::resolve(ui, root, "segTema", "SegmentedControl", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -269,6 +323,16 @@ impl FrmConfiguracoes {
             pnlStatusPrivacidade: instance.pnlStatusPrivacidade,
             lblStatusPrivacidade: instance.lblStatusPrivacidade,
             lblTextoStatusPrivacidade: instance.lblTextoStatusPrivacidade,
+            lblSemPermissaoPrivacidade: instance.lblSemPermissaoPrivacidade,
+            lblCarregandoPrivacidade: instance.lblCarregandoPrivacidade,
+            lytChavesPrivacidade: instance.lytChavesPrivacidade,
+            swtAparecerOffline: instance.swtAparecerOffline,
+            lblAparecerOffline: instance.lblAparecerOffline,
+            swtMostrarVisto: instance.swtMostrarVisto,
+            lblMostrarVisto: instance.lblMostrarVisto,
+            swtMostrarNaConversa: instance.swtMostrarNaConversa,
+            lblMostrarNaConversa: instance.lblMostrarNaConversa,
+            lblErroPrivacidade: instance.lblErroPrivacidade,
             lytAbaNotificacoes: instance.lytAbaNotificacoes,
             pnlAvisoCelular: instance.pnlAvisoCelular,
             lblTituloAvisoCelular: instance.lblTituloAvisoCelular,
@@ -288,6 +352,14 @@ impl FrmConfiguracoes {
             lblAvisoDoCache: instance.lblAvisoDoCache,
             lytAbaRegistro: instance.lytAbaRegistro,
             pnlRegistroEmbutido: instance.pnlRegistroEmbutido,
+            lytAbaPerfil: instance.lytAbaPerfil,
+            pnlPerfilEmbutido: instance.pnlPerfilEmbutido,
+            lytAbaTema: instance.lytAbaTema,
+            pnlTemaAparencia: instance.pnlTemaAparencia,
+            lblTituloTema: instance.lblTituloTema,
+            lblTextoTema: instance.lblTextoTema,
+            lytSeletorTema: instance.lytSeletorTema,
+            segTema: instance.segTema,
         }));
         Ok(Box::new(instance))
     }
@@ -402,6 +474,12 @@ impl FrmConfiguracoes {
             "lblDescricaoDaAba" => Some(self.lblDescricaoDaAba),
             "lblStatusPrivacidade" => Some(self.lblStatusPrivacidade),
             "lblTextoStatusPrivacidade" => Some(self.lblTextoStatusPrivacidade),
+            "lblSemPermissaoPrivacidade" => Some(self.lblSemPermissaoPrivacidade),
+            "lblCarregandoPrivacidade" => Some(self.lblCarregandoPrivacidade),
+            "lblAparecerOffline" => Some(self.lblAparecerOffline),
+            "lblMostrarVisto" => Some(self.lblMostrarVisto),
+            "lblMostrarNaConversa" => Some(self.lblMostrarNaConversa),
+            "lblErroPrivacidade" => Some(self.lblErroPrivacidade),
             "lblTituloAvisoCelular" => Some(self.lblTituloAvisoCelular),
             "lblAvisoCelular" => Some(self.lblAvisoCelular),
             "lblIniciarComOWindows" => Some(self.lblIniciarComOWindows),
@@ -409,6 +487,8 @@ impl FrmConfiguracoes {
             "lblTituloDadosLocais" => Some(self.lblTituloDadosLocais),
             "lblTextoLimparCache" => Some(self.lblTextoLimparCache),
             "lblAvisoDoCache" => Some(self.lblAvisoDoCache),
+            "lblTituloTema" => Some(self.lblTituloTema),
+            "lblTextoTema" => Some(self.lblTextoTema),
             _ => None,
         }
     }
@@ -428,11 +508,15 @@ impl FrmConfiguracoes {
             "lytSubabas" => Some(self.lytSubabas),
             "lytConteudoConfiguracoes" => Some(self.lytConteudoConfiguracoes),
             "lytAbaPrivacidade" => Some(self.lytAbaPrivacidade),
+            "lytChavesPrivacidade" => Some(self.lytChavesPrivacidade),
             "lytAbaNotificacoes" => Some(self.lytAbaNotificacoes),
             "lytAbaInicializacao" => Some(self.lytAbaInicializacao),
             "lytAbaServidor" => Some(self.lytAbaServidor),
             "lytLimparCache" => Some(self.lytLimparCache),
             "lytAbaRegistro" => Some(self.lytAbaRegistro),
+            "lytAbaPerfil" => Some(self.lytAbaPerfil),
+            "lytAbaTema" => Some(self.lytAbaTema),
+            "lytSeletorTema" => Some(self.lytSeletorTema),
             _ => None,
         }
     }
@@ -455,6 +539,8 @@ impl FrmConfiguracoes {
             "pnlServidorEmbutido" => Some(self.pnlServidorEmbutido),
             "pnlDadosLocais" => Some(self.pnlDadosLocais),
             "pnlRegistroEmbutido" => Some(self.pnlRegistroEmbutido),
+            "pnlPerfilEmbutido" => Some(self.pnlPerfilEmbutido),
+            "pnlTemaAparencia" => Some(self.pnlTemaAparencia),
             _ => None,
         }
     }
@@ -464,9 +550,25 @@ impl FrmConfiguracoes {
         self.find_panel(ui.name(sender)?)
     }
 
+    /// O SegmentedControl deste form com o nome (`None` se não há um SegmentedControl com ele).
+    pub fn find_segmented_control(&self, name: &str) -> Option<SegmentedControl> {
+        match name {
+            "segTema" => Some(self.segTema),
+            _ => None,
+        }
+    }
+
+    /// O SegmentedControl que disparou o evento (`None` se o `sender` não é um SegmentedControl deste form).
+    pub fn sender_as_segmented_control(&self, ui: &Ui, sender: ComponentId) -> Option<SegmentedControl> {
+        self.find_segmented_control(ui.name(sender)?)
+    }
+
     /// O Switch deste form com o nome (`None` se não há um Switch com ele).
     pub fn find_switch(&self, name: &str) -> Option<Switch> {
         match name {
+            "swtAparecerOffline" => Some(self.swtAparecerOffline),
+            "swtMostrarVisto" => Some(self.swtMostrarVisto),
+            "swtMostrarNaConversa" => Some(self.swtMostrarNaConversa),
             "swtIniciarComOWindows" => Some(self.swtIniciarComOWindows),
             _ => None,
         }

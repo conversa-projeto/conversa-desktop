@@ -26,5 +26,7 @@ frmChamando
 frmChamadas
 frmConfiguracoes
 frmRegistroDoApp
+frmPerfil
 frmEncaminhar
-theme themes/conversa-claro.json 1795688475684521800 22219
+theme themes/conversa-claro.json 1795689733767445000 22285
+theme themes/conversa-escuro.json 1795689733768959100 101

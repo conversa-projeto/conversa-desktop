@@ -605,6 +605,7 @@ pub enum FormName {
     FrmChamadas,
     FrmConfiguracoes,
     FrmRegistroDoApp,
+    FrmPerfil,
     FrmEncaminhar,
 }
 
@@ -639,6 +640,7 @@ impl aylis::prelude::PropEnum for FormName {
         "frmChamadas",
         "frmConfiguracoes",
         "frmRegistroDoApp",
+        "frmPerfil",
         "frmEncaminhar",
     ];
     fn from_index(index: usize) -> Option<Self> {
@@ -672,6 +674,7 @@ impl aylis::prelude::PropEnum for FormName {
             Self::FrmChamadas,
             Self::FrmConfiguracoes,
             Self::FrmRegistroDoApp,
+            Self::FrmPerfil,
             Self::FrmEncaminhar,
         ]
         .get(index)
@@ -1110,16 +1113,34 @@ impl aylis::prelude::PropEnum for ScrollBoxStyle {
 
 /// Os valores de um enum do acesso tipado.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum SegmentedControlStyle {
+    #[default]
+    Default,
+}
+
+impl aylis::prelude::PropEnum for SegmentedControlStyle {
+    const NAMES: &'static [&'static str] = &[""];
+    fn from_index(index: usize) -> Option<Self> {
+        [Self::Default].get(index).copied()
+    }
+    fn index(self) -> usize {
+        self as usize
+    }
+}
+
+/// Os valores de um enum do acesso tipado.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum SwitchStyle {
     #[default]
     Default,
     Success,
+    Chave,
 }
 
 impl aylis::prelude::PropEnum for SwitchStyle {
-    const NAMES: &'static [&'static str] = &["", "success"];
+    const NAMES: &'static [&'static str] = &["", "success", "chave"];
     fn from_index(index: usize) -> Option<Self> {
-        [Self::Default, Self::Success].get(index).copied()
+        [Self::Default, Self::Success, Self::Chave].get(index).copied()
     }
     fn index(self) -> usize {
         self as usize
@@ -1201,6 +1222,7 @@ pub enum ThemeName {
     Quasar2Light,
     Quasar2Dark,
     ConversaClaro,
+    ConversaEscuro,
 }
 
 impl aylis::prelude::PropEnum for ThemeName {
@@ -1242,6 +1264,7 @@ impl aylis::prelude::PropEnum for ThemeName {
         "Quasar 2 Light",
         "Quasar 2 Dark",
         "Conversa Claro",
+        "Conversa Escuro",
     ];
     fn from_index(index: usize) -> Option<Self> {
         [
@@ -1282,6 +1305,7 @@ impl aylis::prelude::PropEnum for ThemeName {
             Self::Quasar2Light,
             Self::Quasar2Dark,
             Self::ConversaClaro,
+            Self::ConversaEscuro,
         ]
         .get(index)
         .copied()
@@ -1751,6 +1775,7 @@ include!("components/classes/ProgressCircle.rs");
 include!("components/classes/Rectangle.rs");
 include!("components/classes/SaveDialog.rs");
 include!("components/classes/ScrollBox.rs");
+include!("components/classes/SegmentedControl.rs");
 include!("components/classes/Switch.rs");
 include!("components/classes/TabControl.rs");
 include!("components/classes/TabItem.rs");
@@ -1789,4 +1814,5 @@ include!("components/forms/chamada_chamando.rs");
 include!("components/forms/chamadas_chamadas.rs");
 include!("components/forms/configuracoes_configuracoes.rs");
 include!("components/forms/configuracoes_registro.rs");
+include!("components/forms/configuracoes_perfil.rs");
 include!("components/forms/chat_encaminhar.rs");
