@@ -1357,8 +1357,40 @@ pub fn register(ui: &mut Ui) {
     );
     ui.register_form_class("frmAcessos", FrmAcessos::bind);
     ui.register_handler(
+        "frmAcessos.btnNovoUsuario_click",
+        aylis::prelude::instances::form_handler(FrmAcessos::btnNovoUsuario_click),
+    );
+    ui.register_handler(
+        "frmAcessos.btnAtualizarUsuarios_click",
+        aylis::prelude::instances::form_handler(FrmAcessos::btnAtualizarUsuarios_click),
+    );
+    ui.register_handler(
+        "frmAcessos.swtBotNovo_change",
+        aylis::prelude::instances::form_handler(FrmAcessos::swtBotNovo_change),
+    );
+    ui.register_handler(
+        "frmAcessos.edtNovo_change",
+        aylis::prelude::instances::form_handler(FrmAcessos::edtNovo_change),
+    );
+    ui.register_handler(
+        "frmAcessos.btnCriarUsuario_click",
+        aylis::prelude::instances::form_handler(FrmAcessos::btnCriarUsuario_click),
+    );
+    ui.register_handler(
+        "frmAcessos.btnCancelarNovo_click",
+        aylis::prelude::instances::form_handler(FrmAcessos::btnCancelarNovo_click),
+    );
+    ui.register_handler(
         "frmAcessos.edtBuscaAcessos_change",
         aylis::prelude::instances::form_handler(FrmAcessos::edtBuscaAcessos_change),
+    );
+    ui.register_handler(
+        "frmAcessos.btnSalvarRamal_click",
+        aylis::prelude::instances::form_handler(FrmAcessos::btnSalvarRamal_click),
+    );
+    ui.register_handler(
+        "frmAcessos.btnExcluirRamal_click",
+        aylis::prelude::instances::form_handler(FrmAcessos::btnExcluirRamal_click),
     );
     ui.register_handler(
         "frmAcessos.lstAcessos_bind",

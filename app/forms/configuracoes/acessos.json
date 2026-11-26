@@ -9,6 +9,308 @@
     "children": [
       {
         "class": "Label",
+        "name": "lblExplicacaoUsuarios",
+        "text": "Crie contas para pessoas ou bots, mesmo com o cadastro pela tela de entrada fechado (em Sistema). Abra uma pessoa na lista para ver e mudar os acessos e a telefonia dela.",
+        "align": "top",
+        "auto_size": true,
+        "wrap": true,
+        "font_size": 12,
+        "text_color": "texto_secundario",
+        "hit_test": false
+      },
+      {
+        "class": "Panel",
+        "name": "pnlAvisoAcessos",
+        "fill": "danger_soft",
+        "stroke_width": 0,
+        "radius": 12,
+        "align": "top",
+        "margins": [0, 12, 0, 0],
+        "padding": [12, 8, 12, 8],
+        "auto_size": true,
+        "visible": false,
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblAvisoAcessos",
+            "align": "top",
+            "auto_size": true,
+            "wrap": true,
+            "text_color": "erro",
+            "hit_test": false,
+            "text": ""
+          }
+        ]
+      },
+      {
+        "class": "Layout",
+        "name": "lytAcoesUsuarios",
+        "height": 32,
+        "align": "top",
+        "margins": [0, 12, 0, 0],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnNovoUsuario",
+            "text": "Novo usuário",
+            "width": 128,
+            "align": "right",
+            "style": "accent",
+            "on_click": "btnNovoUsuario_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnAtualizarUsuarios",
+            "text": "Atualizar",
+            "width": 92,
+            "align": "right",
+            "margins": [0, 0, 8, 0],
+            "on_click": "btnAtualizarUsuarios_click"
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlNovoUsuario",
+        "align": "top",
+        "auto_size": true,
+        "margins": [0, 12, 0, 0],
+        "style": "secao_configuracoes",
+        "padding": [16, 16, 16, 16],
+        "visible": false,
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblTituloNovoUsuario",
+            "text": "Novo usuário",
+            "height": 20,
+            "align": "top",
+            "bold": true,
+            "text_color": "texto_titulo",
+            "hit_test": false
+          },
+          {
+            "class": "Switch",
+            "name": "swtBotNovo",
+            "style": "chave",
+            "text": "É um bot de IA",
+            "height": 28,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "on_change": "swtBotNovo_change"
+          },
+          {
+            "class": "Label",
+            "name": "lblTextoBotNovo",
+            "text": "Responde com a IA; não entra pelo login, então não tem login, e-mail nem senha.",
+            "align": "top",
+            "auto_size": true,
+            "wrap": true,
+            "font_size": 12,
+            "text_color": "texto_secundario",
+            "hit_test": false
+          },
+          {
+            "class": "Label",
+            "name": "lblSemIaNovo",
+            "text": "A IA está desligada: configure o servidor de IA em Sistema para criar bots.",
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "auto_size": true,
+            "wrap": true,
+            "font_size": 12,
+            "text_color": "erro",
+            "visible": false,
+            "hit_test": false
+          },
+          {
+            "class": "Label",
+            "name": "lblNomeNovo",
+            "text": "Nome",
+            "height": 20,
+            "align": "top",
+            "margins": [0, 12, 0, 0],
+            "focus_control": "edtNomeNovo"
+          },
+          {
+            "class": "Edit",
+            "name": "edtNomeNovo",
+            "on_change": "edtNovo_change",
+            "max_length": 60,
+            "align": "top",
+            "margins": [0, 4, 0, 0]
+          },
+          {
+            "class": "Layout",
+            "name": "lytInstrucoesNovo",
+            "height": 112,
+            "align": "top",
+            "margins": [0, 12, 0, 0],
+            "visible": false,
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblInstrucoesNovo",
+                "text": "Instruções (personalidade e o que ele faz)",
+                "height": 20,
+                "align": "top",
+                "focus_control": "memInstrucoesNovo"
+              },
+              {
+                "class": "Memo",
+                "name": "memInstrucoesNovo",
+                "on_change": "edtNovo_change",
+                "align": "client",
+                "margins": [0, 4, 0, 0],
+                "wrap": true
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytContaNovo",
+            "height": 56,
+            "align": "top",
+            "margins": [0, 12, 0, 0],
+            "children": [
+              {
+                "class": "Layout",
+                "name": "lytLoginNovo",
+                "width": 220,
+                "align": "left",
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblLoginNovo",
+                    "text": "Login",
+                    "height": 20,
+                    "align": "top",
+                    "focus_control": "edtLoginNovo"
+                  },
+                  {
+                    "class": "Edit",
+                    "name": "edtLoginNovo",
+                    "on_change": "edtNovo_change",
+                    "max_length": 100,
+                    "align": "top",
+                    "margins": [0, 4, 0, 0]
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytSenhaNovo",
+                "width": 200,
+                "align": "right",
+                "margins": [16, 0, 0, 0],
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblSenhaNovo",
+                    "text": "Senha",
+                    "height": 20,
+                    "align": "top",
+                    "focus_control": "edtSenhaNovo"
+                  },
+                  {
+                    "class": "Edit",
+                    "name": "edtSenhaNovo",
+                    "on_change": "edtNovo_change",
+                    "password": true,
+                    "max_length": 72,
+                    "align": "top",
+                    "margins": [0, 4, 0, 0]
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytEmailNovo",
+                "align": "client",
+                "margins": [16, 0, 0, 0],
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblEmailNovo",
+                    "text": "E-mail",
+                    "height": 20,
+                    "align": "top",
+                    "focus_control": "edtEmailNovo"
+                  },
+                  {
+                    "class": "Edit",
+                    "name": "edtEmailNovo",
+                    "on_change": "edtNovo_change",
+                    "max_length": 100,
+                    "align": "top",
+                    "margins": [0, 4, 0, 0]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "Label",
+            "name": "lblTextoSenhaNovo",
+            "text": "Entre 4 e 72 caracteres. A pessoa pode trocar depois, se tiver a permissão.",
+            "align": "top",
+            "margins": [0, 4, 0, 0],
+            "auto_size": true,
+            "wrap": true,
+            "font_size": 12,
+            "text_color": "texto_secundario",
+            "hit_test": false
+          },
+          {
+            "class": "Label",
+            "name": "lblAcessosNovo",
+            "text": "Vem com todas as permissões de uso e nenhuma de administração; os acessos de cada um mudam depois, na lista.",
+            "align": "top",
+            "margins": [0, 12, 0, 0],
+            "auto_size": true,
+            "wrap": true,
+            "font_size": 12,
+            "text_color": "texto_secundario",
+            "hit_test": false
+          },
+          {
+            "class": "Layout",
+            "name": "lytBotoesNovo",
+            "height": 32,
+            "align": "top",
+            "margins": [0, 12, 0, 0],
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnCriarUsuario",
+                "text": "Criar",
+                "width": 112,
+                "align": "right",
+                "style": "accent",
+                "enabled": false,
+                "on_click": "btnCriarUsuario_click"
+              },
+              {
+                "class": "Button",
+                "name": "btnCancelarNovo",
+                "text": "Cancelar",
+                "width": 104,
+                "align": "right",
+                "margins": [0, 0, 8, 0],
+                "on_click": "btnCancelarNovo_click"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Layout",
+        "name": "lytEspacoNovoUsuario",
+        "height": 12,
+        "align": "top"
+      },
+      {
+        "class": "Label",
         "name": "lblCarregandoAcessos",
         "text": "Carregando...",
         "height": 24,
@@ -68,29 +370,6 @@
             "on_change": "edtBuscaAcessos_change"
           },
           {
-            "class": "Panel",
-            "name": "pnlErroAcessos",
-            "fill": "danger_soft",
-            "stroke_width": 0,
-            "radius": 12,
-            "align": "top",
-            "margins": [0, 12, 0, 0],
-            "padding": [12, 8, 12, 8],
-            "auto_size": true,
-            "visible": false,
-            "children": [
-              {
-                "class": "Label",
-                "name": "lblErroAcessos",
-                "align": "top",
-                "auto_size": true,
-                "wrap": true,
-                "text_color": "erro",
-                "hit_test": false
-              }
-            ]
-          },
-          {
             "class": "Layout",
             "name": "lytEspacoAcessos",
             "height": 12,
@@ -108,6 +387,384 @@
         "text_color": "texto_secundario",
         "visible": false,
         "hit_test": false
+      },
+      {
+        "class": "Panel",
+        "name": "pnlRamal",
+        "height": 300,
+        "align": "bottom",
+        "margins": [0, 12, 0, 0],
+        "style": "secao_configuracoes",
+        "padding": [16, 12, 16, 12],
+        "visible": false,
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblTituloRamal",
+            "text": "Telefonia (SIP)",
+            "height": 20,
+            "align": "top",
+            "bold": true,
+            "text_color": "texto_titulo",
+            "trimming": "character",
+            "hit_test": false
+          },
+          {
+            "class": "Label",
+            "name": "lblCarregandoRamal",
+            "text": "Carregando...",
+            "height": 24,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "font_size": 12,
+            "text_color": "texto_secundario",
+            "visible": false,
+            "hit_test": false
+          },
+          {
+            "class": "Layout",
+            "name": "lytBotoesRamal",
+            "height": 32,
+            "align": "bottom",
+            "margins": [0, 8, 0, 0],
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnSalvarRamal",
+                "text": "Criar ramal",
+                "width": 128,
+                "align": "right",
+                "style": "accent",
+                "on_click": "btnSalvarRamal_click"
+              },
+              {
+                "class": "Button",
+                "name": "btnExcluirRamal",
+                "text": "Excluir ramal",
+                "width": 120,
+                "align": "right",
+                "margins": [0, 0, 8, 0],
+                "style": "perigo",
+                "visible": false,
+                "on_click": "btnExcluirRamal_click"
+              }
+            ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlAvisoRamal",
+            "fill": "danger_soft",
+            "stroke_width": 0,
+            "radius": 12,
+            "align": "bottom",
+            "margins": [0, 8, 0, 0],
+            "padding": [12, 8, 12, 8],
+            "auto_size": true,
+            "visible": false,
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblAvisoRamal",
+                "text": "",
+                "align": "top",
+                "auto_size": true,
+                "wrap": true,
+                "text_color": "erro",
+                "hit_test": false
+              }
+            ]
+          },
+          {
+            "class": "ScrollBox",
+            "name": "scrRamal",
+            "align": "client",
+            "margins": [0, 4, 0, 0],
+            "children": [
+              {
+                "class": "Layout",
+                "name": "lytCamposRamal",
+                "align": "top",
+                "auto_size": true,
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytRamalESenha",
+                    "height": 56,
+                    "align": "top",
+                    "margins": [0, 8, 0, 0],
+                    "children": [
+                      {
+                        "class": "Layout",
+                        "name": "lytSenhaRamal",
+                        "width": 220,
+                        "align": "right",
+                        "margins": [16, 0, 0, 0],
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblSenhaRamal",
+                            "text": "Senha do ramal",
+                            "height": 20,
+                            "align": "top",
+                            "focus_control": "edtSenhaRamal"
+                          },
+                          {
+                            "class": "Edit",
+                            "name": "edtSenhaRamal",
+                            "password": true,
+                            "max_length": 255,
+                            "align": "top",
+                            "margins": [0, 4, 0, 0]
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytRamal",
+                        "align": "client",
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblRamal",
+                            "text": "Ramal",
+                            "height": 20,
+                            "align": "top",
+                            "focus_control": "edtRamal"
+                          },
+                          {
+                            "class": "Edit",
+                            "name": "edtRamal",
+                            "placeholder": "1001",
+                            "max_length": 100,
+                            "align": "top",
+                            "margins": [0, 4, 0, 0]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytDominioEWs",
+                    "height": 56,
+                    "align": "top",
+                    "margins": [0, 12, 0, 0],
+                    "children": [
+                      {
+                        "class": "Layout",
+                        "name": "lytWsRamal",
+                        "width": 220,
+                        "align": "right",
+                        "margins": [16, 0, 0, 0],
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblWsRamal",
+                            "text": "Servidor WebSocket",
+                            "height": 20,
+                            "align": "top",
+                            "focus_control": "edtWsRamal"
+                          },
+                          {
+                            "class": "Edit",
+                            "name": "edtWsRamal",
+                            "placeholder": "wss://voip.empresa.com:8089/ws",
+                            "max_length": 255,
+                            "align": "top",
+                            "margins": [0, 4, 0, 0]
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytDominioRamal",
+                        "align": "client",
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblDominioRamal",
+                            "text": "Domínio SIP",
+                            "height": 20,
+                            "align": "top",
+                            "focus_control": "edtDominioRamal"
+                          },
+                          {
+                            "class": "Edit",
+                            "name": "edtDominioRamal",
+                            "placeholder": "voip.empresa.com",
+                            "max_length": 150,
+                            "align": "top",
+                            "margins": [0, 4, 0, 0]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytAutenticacaoEExibicao",
+                    "height": 56,
+                    "align": "top",
+                    "margins": [0, 12, 0, 0],
+                    "children": [
+                      {
+                        "class": "Layout",
+                        "name": "lytExibicaoRamal",
+                        "width": 220,
+                        "align": "right",
+                        "margins": [16, 0, 0, 0],
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblExibicaoRamal",
+                            "text": "Nome de exibição",
+                            "height": 20,
+                            "align": "top",
+                            "focus_control": "edtExibicaoRamal"
+                          },
+                          {
+                            "class": "Edit",
+                            "name": "edtExibicaoRamal",
+                            "max_length": 100,
+                            "align": "top",
+                            "margins": [0, 4, 0, 0]
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytAutenticacaoRamal",
+                        "align": "client",
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblAutenticacaoRamal",
+                            "text": "Usuário de autenticação",
+                            "height": 20,
+                            "align": "top",
+                            "focus_control": "edtAutenticacaoRamal"
+                          },
+                          {
+                            "class": "Edit",
+                            "name": "edtAutenticacaoRamal",
+                            "placeholder": "O mesmo do ramal",
+                            "max_length": 100,
+                            "align": "top",
+                            "margins": [0, 4, 0, 0]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTituloTurn",
+                    "text": "TURN do PABX (opcional; vazio = somente STUN)",
+                    "height": 18,
+                    "align": "top",
+                    "margins": [0, 16, 0, 0],
+                    "font_size": 11,
+                    "font_weight": "semibold",
+                    "text_color": "texto_secundario",
+                    "trimming": "character",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTurnRamal",
+                    "height": 56,
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "children": [
+                      {
+                        "class": "Layout",
+                        "name": "lytSenhaTurn",
+                        "width": 150,
+                        "align": "right",
+                        "margins": [12, 0, 0, 0],
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblSenhaTurn",
+                            "text": "Senha",
+                            "height": 20,
+                            "align": "top",
+                            "focus_control": "edtSenhaTurn"
+                          },
+                          {
+                            "class": "Edit",
+                            "name": "edtSenhaTurn",
+                            "password": true,
+                            "max_length": 255,
+                            "align": "top",
+                            "margins": [0, 4, 0, 0]
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytUsuarioTurn",
+                        "width": 150,
+                        "align": "right",
+                        "margins": [12, 0, 0, 0],
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblUsuarioTurn",
+                            "text": "Usuário",
+                            "height": 20,
+                            "align": "top",
+                            "focus_control": "edtUsuarioTurn"
+                          },
+                          {
+                            "class": "Edit",
+                            "name": "edtUsuarioTurn",
+                            "max_length": 200,
+                            "align": "top",
+                            "margins": [0, 4, 0, 0]
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytServidorTurn",
+                        "align": "client",
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblServidorTurn",
+                            "text": "Servidor",
+                            "height": 20,
+                            "align": "top",
+                            "focus_control": "edtServidorTurn"
+                          },
+                          {
+                            "class": "Edit",
+                            "name": "edtServidorTurn",
+                            "placeholder": "turns:voip.empresa.com:443",
+                            "max_length": 300,
+                            "align": "top",
+                            "margins": [0, 4, 0, 0]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Switch",
+                    "name": "swtRamalAtivo",
+                    "style": "chave",
+                    "text": "Ramal ativo (registra ao entrar no app)",
+                    "height": 28,
+                    "align": "top",
+                    "margins": [0, 16, 0, 0],
+                    "checked": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       },
       {
         "class": "VirtualList",

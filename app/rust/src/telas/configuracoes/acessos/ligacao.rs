@@ -7,13 +7,27 @@
 //! "Usuário desde" e o "N de M"), o título de um grupo e duas permissões lado a lado. O clique na
 //! pessoa a abre (ou fecha), e as linhas do painel dela entram embaixo: é a lista que se abre do
 //! web, com o modelo da linha do form (as três partes, uma à mostra por vez).
+//!
+//! Em cima, o "Novo usuário" (o `ConfiguracaoUsuarios.vue`): o botão, o formulário e o aviso do que
+//! foi criado. Embaixo da lista, a telefonia (SIP) da pessoa aberta, num painel fixo com o nome
+//! dela no título ("Telefonia de Ana Souza"): no web ela fica dentro do painel da pessoa, mas aqui
+//! as linhas da `VirtualList` são cópias recicladas, e campos de texto nelas perderiam o que foi
+//! digitado ao rolar. Só com a permissão `sip`, e não no bot.
+//!
+//! Os campos do "Novo usuário" e do ramal são da pessoa: a tela só os preenche quando o estado pede
+//! (a `versao` mudou), e o que foi digitado fica enquanto isso. As senhas do ramal e do TURN nunca
+//! vêm do servidor: o campo fica vazio, com "Salva (vazio mantém)" quando há uma salva.
 
 use aylis::controls::VirtualList;
+use aylis::prelude::handles::ColorRef;
 use aylis::prelude::*;
 use conversa_modelo::acessos::{self, AcessosDoSistema, LinhaDeAcessos, PermissaoDoSistema, nome_da_permissao};
+use conversa_modelo::administracao::{NovoUsuario, RamalNoFormulario};
+use conversa_modelo::permissoes::codigo;
 use time::OffsetDateTime;
 
-use super::{AcessosViewModel, EstadoDosAcessos};
+use super::{AcessosViewModel, Aviso, EstadoDoRamal, EstadoDosAcessos};
+use crate::componentes::dialogos::{self, Confirmacao};
 use crate::generated::{Badge, CheckBox, FrmAcessos, FrmAcessosComponents, Icon, Label, Layout, Panel};
 use crate::telas::Ponte;
 
@@ -52,7 +66,9 @@ pub fn mostrar_em(ui: &mut Ui, pai: ComponentId) {
         }
     };
     c.form.set_align(ui, Align::Client);
-    let vm = AcessosViewModel::new(nucleo.clone());
+    let permissoes = nucleo.permissoes().de_uso().atual();
+    let pode_sip = crate::telas::configuracoes::administra(&permissoes, codigo::SIP);
+    let vm = AcessosViewModel::new(nucleo.clone(), pode_sip);
     let form = c.form.id;
     let mut ponte = Ponte::new(ui, form, nucleo.rt().clone());
     ponte.estado_no_form(vm.estado(), FrmAcessos::mostrar);
@@ -64,31 +80,247 @@ pub fn mostrar_em(ui: &mut Ui, pai: ComponentId) {
     });
 }
 
-/// Libera a lista embutida no `pai` (a aba saiu).
+/// Libera a lista embutida no `pai` (a aba saiu): os campos, as senhas digitadas e a ponte caem
+/// com o form.
 pub fn tirar_de(ui: &mut Ui, pai: ComponentId) {
     if let Some(c) = embutido(ui, pai) {
         ui.free(c.form.id);
     }
 }
 
+/// Um aviso num painel (o `pnl`) com o texto (o `lbl`): vermelho no erro, verde no que deu certo.
+fn mostrar_o_aviso(ui: &mut Ui, pnl: Panel, lbl: Label, aviso: Option<&Aviso>) {
+    pnl.set_visible(ui, aviso.is_some());
+    match aviso {
+        Some(Aviso::Erro(texto)) => {
+            pnl.set_fill(ui, ColorRef::token("danger_soft"));
+            lbl.set_text_color(ui, ColorRef::token("erro"));
+            lbl.set_text(ui, texto.clone());
+        }
+        Some(Aviso::Sucesso(texto)) => {
+            pnl.set_fill(ui, ColorRef::token("success_soft"));
+            lbl.set_text_color(ui, ColorRef::token("texto_primario"));
+            lbl.set_text(ui, texto.clone());
+        }
+        None => lbl.set_text(ui, ""),
+    }
+}
+
+/// O título da telefonia: de quem é.
+pub fn titulo_da_telefonia(nome: &str) -> String {
+    aylis::tr_with("Telefonia de {0}", &[&nome.to_owned()])
+}
+
 impl FrmAcessos {
+    fn vm(&self) -> Option<&AcessosViewModel> {
+        self.data.tela.as_ref().map(|t| &t.vm)
+    }
+
     /// O estado do ViewModel na tela.
     pub(crate) fn mostrar(&mut self, ui: &mut Ui, estado: EstadoDosAcessos) {
         let Some(c) = FrmAcessos::components_of(ui, self.form.id) else {
             return;
         };
         let com_lista = estado.acessos.is_some();
-        c.lblCarregandoAcessos.set_visible(ui, estado.carregando);
-        c.lytTopoAcessos
-            .set_visible(ui, !estado.carregando && (com_lista || estado.erro.is_some()));
+        // "Carregando..." só na primeira vez: o "Atualizar" lê com a lista à mostra.
+        c.lblCarregandoAcessos.set_visible(ui, estado.carregando && !com_lista);
+        c.lytTopoAcessos.set_visible(ui, com_lista);
         c.pnlModoAberto
             .set_visible(ui, estado.acessos.as_ref().is_some_and(|a| a.modo_aberto));
-        c.lblPropriasAcessos.set_visible(ui, com_lista);
-        c.edtBuscaAcessos.set_visible(ui, com_lista);
-        c.pnlErroAcessos.set_visible(ui, estado.erro.is_some());
-        c.lblErroAcessos.set_text(ui, estado.erro.clone().unwrap_or_default());
+        c.btnAtualizarUsuarios.set_enabled(ui, !estado.carregando);
+        mostrar_o_aviso(ui, c.pnlAvisoAcessos, c.lblAvisoAcessos, estado.aviso.as_ref());
+        self.mostrar_o_novo(ui, &c, &estado);
+        self.mostrar_o_ramal(ui, &c, &estado);
         self.data.estado = estado;
         self.refazer_a_lista(ui);
+    }
+
+    /// O "Novo usuário": vazio a cada vez que abre (e depois de criar).
+    fn mostrar_o_novo(&mut self, ui: &mut Ui, c: &FrmAcessosComponents, estado: &EstadoDosAcessos) {
+        c.pnlNovoUsuario.set_visible(ui, estado.novo_aberto);
+        c.btnNovoUsuario.set_visible(ui, !estado.novo_aberto);
+        if self.data.versao_do_novo != estado.versao_do_novo {
+            self.data.versao_do_novo = estado.versao_do_novo;
+            for campo in [c.edtNomeNovo, c.edtLoginNovo, c.edtEmailNovo, c.edtSenhaNovo] {
+                campo.set_text(ui, "");
+            }
+            c.memInstrucoesNovo.set_text(ui, "");
+            self.data.bot_novo = false;
+            c.swtBotNovo.set_checked(ui, false);
+        }
+        self.data.estado.criando = estado.criando;
+        self.conferir_o_novo(ui);
+    }
+
+    /// A telefonia da pessoa aberta: o título, os campos (só quando a versão muda), os botões e o
+    /// aviso. Sem ela (nenhuma aberta, sem a `sip`, o bot), o painel some.
+    fn mostrar_o_ramal(&mut self, ui: &mut Ui, c: &FrmAcessosComponents, estado: &EstadoDosAcessos) {
+        let ramal = estado.ramal.as_ref();
+        c.pnlRamal.set_visible(ui, ramal.is_some());
+        let Some(ramal) = ramal else {
+            self.data.versao_do_ramal = None;
+            return;
+        };
+        let nome = estado.nome_da_pessoa(ramal.usuario_id).unwrap_or_default().to_owned();
+        c.lblTituloRamal.set_text(ui, titulo_da_telefonia(&nome));
+        c.lblCarregandoRamal.set_visible(ui, ramal.carregando);
+        c.scrRamal.set_visible(ui, !ramal.carregando);
+        self.preencher_o_ramal(ui, c, ramal);
+        c.edtSenhaRamal.set_placeholder(
+            ui,
+            if ramal.tem_senha {
+                aylis::tr("Salva (vazio mantém)")
+            } else {
+                aylis::tr("Senha do ramal")
+            },
+        );
+        c.edtSenhaTurn.set_placeholder(
+            ui,
+            if ramal.tem_senha_turn {
+                aylis::tr("Salva (vazio mantém)")
+            } else {
+                String::new()
+            },
+        );
+        c.edtExibicaoRamal.set_placeholder(ui, nome);
+        c.btnSalvarRamal.set_text(
+            ui,
+            if ramal.salvando {
+                aylis::tr("Salvando...")
+            } else if ramal.existe {
+                aylis::tr("Salvar ramal")
+            } else {
+                aylis::tr("Criar ramal")
+            },
+        );
+        c.btnSalvarRamal.set_enabled(ui, !ramal.salvando && !ramal.carregando);
+        c.btnExcluirRamal.set_visible(ui, ramal.existe);
+        c.btnExcluirRamal.set_enabled(ui, !ramal.salvando);
+        mostrar_o_aviso(ui, c.pnlAvisoRamal, c.lblAvisoRamal, ramal.aviso.as_ref());
+    }
+
+    /// Os campos do ramal com o salvo, só quando a pessoa ou a versão mudou (o digitado fica).
+    fn preencher_o_ramal(&mut self, ui: &mut Ui, c: &FrmAcessosComponents, ramal: &EstadoDoRamal) {
+        let versao = (ramal.usuario_id, ramal.versao);
+        if self.data.versao_do_ramal == Some(versao) {
+            return;
+        }
+        self.data.versao_do_ramal = Some(versao);
+        let salvo = &ramal.salvo;
+        c.edtRamal.set_text(ui, salvo.sip_user.clone());
+        c.edtDominioRamal.set_text(ui, salvo.domain.clone());
+        c.edtWsRamal.set_text(ui, salvo.ws_server.clone());
+        c.edtAutenticacaoRamal.set_text(ui, salvo.auth_user.clone());
+        c.edtExibicaoRamal.set_text(ui, salvo.display_name.clone());
+        c.edtServidorTurn.set_text(ui, salvo.turn_server.clone());
+        c.edtUsuarioTurn.set_text(ui, salvo.turn_user.clone());
+        // As senhas nunca voltam (S40): os campos sempre vazios.
+        c.edtSenhaRamal.set_text(ui, "");
+        c.edtSenhaTurn.set_text(ui, "");
+        c.swtRamalAtivo.set_checked(ui, salvo.ativo);
+    }
+
+    /// O "Novo usuário" como a pessoa preencheu.
+    pub(crate) fn ler_o_novo(&self, ui: &Ui) -> NovoUsuario {
+        NovoUsuario {
+            nome: self.edtNomeNovo.text(ui),
+            bot: self.data.bot_novo,
+            instrucoes: self.memInstrucoesNovo.text(ui),
+            login: self.edtLoginNovo.text(ui),
+            email: self.edtEmailNovo.text(ui),
+            senha: self.edtSenhaNovo.text(ui),
+        }
+    }
+
+    /// Mostra os campos do tipo (pessoa ou bot), o aviso da IA e o "Criar" só com tudo preenchido.
+    pub(crate) fn conferir_o_novo(&mut self, ui: &mut Ui) {
+        let ia = self.vm().is_some_and(AcessosViewModel::ia);
+        let (bot, criando) = (self.data.bot_novo, self.data.estado.criando);
+        self.lytInstrucoesNovo.set_visible(ui, bot);
+        self.lytContaNovo.set_visible(ui, !bot);
+        self.lblTextoSenhaNovo.set_visible(ui, !bot);
+        self.lblAcessosNovo.set_text(
+            ui,
+            if bot {
+                aylis::tr("O bot só recebe permissões de uso; vem com o básico (emojis, responder e reagir).")
+            } else {
+                aylis::tr(
+                    "Vem com todas as permissões de uso e nenhuma de administração; os acessos de cada um mudam depois, na lista.",
+                )
+            },
+        );
+        let novo = self.ler_o_novo(ui);
+        self.lblSemIaNovo.set_visible(ui, novo.falta_a_ia(ia));
+        self.btnCriarUsuario.set_enabled(ui, !criando && novo.completo(ia));
+        self.btnCriarUsuario.set_text(
+            ui,
+            if criando {
+                aylis::tr("Criando...")
+            } else {
+                aylis::tr("Criar")
+            },
+        );
+    }
+
+    /// "Criar".
+    pub(crate) fn criar(&mut self, ui: &mut Ui) {
+        let novo = self.ler_o_novo(ui);
+        if let Some(vm) = self.vm() {
+            vm.criar(novo);
+        }
+    }
+
+    /// O ramal como a pessoa preencheu.
+    pub(crate) fn ler_o_ramal(&self, ui: &Ui) -> RamalNoFormulario {
+        RamalNoFormulario {
+            sip_user: self.edtRamal.text(ui),
+            sip_password: self.edtSenhaRamal.text(ui),
+            domain: self.edtDominioRamal.text(ui),
+            ws_server: self.edtWsRamal.text(ui),
+            auth_user: self.edtAutenticacaoRamal.text(ui),
+            display_name: self.edtExibicaoRamal.text(ui),
+            turn_server: self.edtServidorTurn.text(ui),
+            turn_user: self.edtUsuarioTurn.text(ui),
+            turn_password: self.edtSenhaTurn.text(ui),
+            ativo: self.swtRamalAtivo.checked(ui),
+        }
+    }
+
+    /// "Salvar ramal" / "Criar ramal".
+    pub(crate) fn salvar_o_ramal(&mut self, ui: &mut Ui) {
+        let ramal = self.ler_o_ramal(ui);
+        if let Some(vm) = self.vm() {
+            vm.salvar_o_ramal(ramal);
+        }
+    }
+
+    /// "Excluir ramal": confirma (a variante perigo) e apaga.
+    pub(crate) fn excluir_o_ramal(&mut self, ui: &mut Ui) {
+        let Some(vm) = self.vm().cloned() else {
+            return;
+        };
+        let nome = self
+            .data
+            .estado
+            .ramal
+            .as_ref()
+            .and_then(|r| self.data.estado.nome_da_pessoa(r.usuario_id))
+            .unwrap_or_default()
+            .to_owned();
+        let confirmacao = Confirmacao::new(
+            aylis::tr_with("Excluir o ramal de {0}?", &[&nome]),
+            aylis::tr("A pessoa deixa de registrar o ramal e de fazer e receber ligações pela telefonia."),
+        )
+        .confirmar_com(aylis::tr("Excluir"))
+        .perigosa();
+        let aberto = dialogos::confirmar(ui, confirmacao, move |_ui, sim| {
+            if sim {
+                vm.excluir_o_ramal();
+            }
+        });
+        if let Err(erro) = aberto {
+            tracing::warn!(%erro, "a confirmação de excluir o ramal não abriu");
+        }
     }
 
     /// As linhas de agora (a busca e a pessoa aberta) na lista.
@@ -121,7 +353,7 @@ impl FrmAcessos {
         self.refazer_a_lista(ui);
     }
 
-    /// O clique na pessoa: abre (e fecha a outra) ou fecha.
+    /// O clique na pessoa: abre (e fecha a outra) ou fecha. A telefonia acompanha a aberta.
     pub(crate) fn abrir_ou_fechar(&mut self, ui: &mut Ui, usuario_id: i64) {
         self.data.aberta = if self.data.aberta == Some(usuario_id) {
             None
@@ -129,6 +361,12 @@ impl FrmAcessos {
             Some(usuario_id)
         };
         self.refazer_a_lista(ui);
+        let Some(vm) = self.vm().cloned() else {
+            return;
+        };
+        vm.escolher(self.data.aberta);
+        let estado = vm.estado().borrow().clone();
+        self.mostrar(ui, estado);
     }
 
     /// O clique na caixa: vai ao ViewModel, e a tela volta ao estado dele na hora (a caixa

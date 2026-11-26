@@ -117,6 +117,41 @@ pub struct PermissaoUsuarioDto {
     pub codigo: String,
 }
 
+/// `PUT /usuario/novo` (doc 01 §2.6; permissão `permissoes`): a pessoa (nome, login, e-mail e
+/// senha) ou o bot (nome e instruções). Sem `permissoes`, o servidor dá o padrão (a pessoa com todas
+/// as de uso; o bot com o básico); a lista vazia criaria a conta sem nenhuma (pegadinha 104), por
+/// isso ela só vai quando a tela escolher. A senha não aparece no `Debug`.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
+pub struct NovoUsuarioRequisicao {
+    pub nome: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub login: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub email: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub senha: Option<Segredo>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub avatar_anexo_id: Option<i64>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub bot: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub instrucoes: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub permissoes: Option<Vec<String>>,
+}
+
+/// A resposta do `PUT /usuario/novo`: `{id, nome, login, bot}` (o `login` do bot é o que o
+/// servidor inventou, ou `null`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct NovoUsuarioDto {
+    pub id: i64,
+    pub nome: String,
+    #[serde(default)]
+    pub login: Option<String>,
+    #[serde(default, deserialize_with = "nulo_e_padrao")]
+    pub bot: bool,
+}
+
 /// `GET /parametros` e a resposta do `PATCH` (doc 01 §13.2). Chave e tokens nunca voltam: só o
 /// `…_configurad…`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -243,6 +278,54 @@ pub struct SipDto {
     pub turn_password: Option<Segredo>,
 }
 
+/// `GET /sip/usuario?usuario_id=` e a resposta do `PUT` (doc 01 §14.1; permissão `sip`): o ramal da
+/// pessoa na visão do administrador, **sem as senhas** (S40): só `tem_senha` e `tem_senha_turn`.
+/// Sem ramal, `{}` (então tudo é opcional; [`SipUsuarioDto::tem_ramal`] diz). Não há campo de senha
+/// aqui: se o servidor mandasse uma, ela nem seria lida.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
+pub struct SipUsuarioDto {
+    pub id: Option<i64>,
+    pub usuario_id: Option<i64>,
+    pub sip_user: Option<String>,
+    pub auth_user: Option<String>,
+    pub display_name: Option<String>,
+    pub domain: Option<String>,
+    pub ws_server: Option<String>,
+    pub turn_server: Option<String>,
+    pub turn_user: Option<String>,
+    #[serde(default, deserialize_with = "nulo_e_padrao")]
+    pub ativo: bool,
+    #[serde(default, deserialize_with = "nulo_e_padrao")]
+    pub tem_senha: bool,
+    #[serde(default, deserialize_with = "nulo_e_padrao")]
+    pub tem_senha_turn: bool,
+}
+
+impl SipUsuarioDto {
+    /// A pessoa tem ramal (o `temRamal` do web: o `{}` não tem `id`).
+    pub fn tem_ramal(&self) -> bool {
+        self.id.is_some()
+    }
+}
+
+/// `PUT /sip/usuario` (doc 01 §14.1): cria ou altera o ramal da pessoa. É um "substituir": os
+/// opcionais vazios vão `null` (como o web); as senhas `null` mantêm as salvas. O TURN sem servidor
+/// não leva usuário nem senha. As senhas não aparecem no `Debug`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SalvarSipUsuarioRequisicao {
+    pub usuario_id: i64,
+    pub sip_user: String,
+    pub sip_password: Option<Segredo>,
+    pub domain: String,
+    pub ws_server: String,
+    pub auth_user: Option<String>,
+    pub display_name: Option<String>,
+    pub turn_server: Option<String>,
+    pub turn_user: Option<String>,
+    pub turn_password: Option<Segredo>,
+    pub ativo: bool,
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -265,5 +348,47 @@ mod testes {
             serde_json::to_string(&pedido).expect("json"),
             r#"{"ia_token":"token-da-ia"}"#
         );
+    }
+
+    #[test]
+    fn as_senhas_da_administracao_nao_aparecem_no_debug_e_o_padrao_nao_vai() {
+        let pessoa = NovoUsuarioRequisicao {
+            nome: "Carla".into(),
+            login: Some("carla".into()),
+            email: Some("carla@exemplo.test".into()),
+            senha: Some(Segredo::new("senha-da-carla")),
+            ..NovoUsuarioRequisicao::default()
+        };
+        assert!(!format!("{pessoa:?}").contains("senha-da-carla"));
+        assert_eq!(
+            serde_json::to_string(&pessoa).expect("json"),
+            r#"{"nome":"Carla","login":"carla","email":"carla@exemplo.test","senha":"senha-da-carla"}"#,
+            "sem bot, sem avatar e sem a lista de permissões (o padrão do servidor)"
+        );
+        let bot = NovoUsuarioRequisicao {
+            nome: "Assistente".into(),
+            bot: true,
+            instrucoes: Some("Ajuda.".into()),
+            ..NovoUsuarioRequisicao::default()
+        };
+        assert_eq!(
+            serde_json::to_string(&bot).expect("json"),
+            r#"{"nome":"Assistente","bot":true,"instrucoes":"Ajuda."}"#
+        );
+
+        let ramal = SalvarSipUsuarioRequisicao {
+            usuario_id: 8,
+            sip_user: "1001".into(),
+            sip_password: Some(Segredo::new("senha-do-ramal")),
+            domain: "pbx.test".into(),
+            ws_server: "wss://pbx.test/ws".into(),
+            auth_user: None,
+            display_name: None,
+            turn_server: None,
+            turn_user: None,
+            turn_password: Some(Segredo::new("senha-do-turn")),
+            ativo: true,
+        };
+        assert!(!format!("{ramal:?}").contains("senha-do"));
     }
 }

@@ -13,8 +13,9 @@
 //! Privacidade (8.16) é o [`privacidade`], com as chaves no
 //! quadro "Status" da 2.22. O Sobre (8.10) tem a tabela dos atalhos de teclado no form.
 //! O Sistema (8.11) e o Sistema › Inteligência artificial (8.17) são o [`sistema`], cada aba com
-//! a parte dela, e Pessoas › Usuários (8.11 e 8.12) é o [`acessos`], cada um
-//! no form dele, embutido na aba a cada vez que ela aparece.
+//! a parte dela, e Pessoas › Usuários (8.11, 8.12, 8.18 e 8.19: o "Novo usuário", a lista com as
+//! permissões de cada pessoa e a telefonia da aberta, uma tela só como o web) é o [`acessos`],
+//! cada um no form dele, embutido na aba a cada vez que ela aparece.
 //! As abas do doc 07 §4 que ainda não têm a linha delas feita (Qualidade 8.14, Dispositivos 8.20,
 //! Ramal SIP 9.x) ficam com o lugar e o texto do web e o "Em desenvolvimento".
 

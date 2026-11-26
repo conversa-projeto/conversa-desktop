@@ -17,7 +17,10 @@
 //! - a aba Tema (8.13) tem o seletor no form, e o [`super::tema`] guarda e aplica a escolha em
 //!   todas as janelas;
 //! - a aba Privacidade (8.16) tem as chaves no form, e o [`super::privacidade`] lê o servidor a
-//!   cada vez que ela aparece e cai quando ela sai (também com a seção).
+//!   cada vez que ela aparece e cai quando ela sai (também com a seção);
+//! - a aba Pessoas › Usuários recebe o `frmAcessos` (8.11, 8.12, 8.18 e 8.19, o [`super::acessos`])
+//!   a cada vez que aparece, e ele sai quando ela sai (também com a seção): a senha digitada no
+//!   "Novo usuário" ou no ramal não fica num campo escondido.
 
 use std::path::PathBuf;
 use std::sync::Arc;

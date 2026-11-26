@@ -7,6 +7,7 @@
 //! tela entram com a etapa dela. As datas são `OffsetDateTime` em UTC: o fuso local é só da tela.
 
 pub mod acessos;
+pub mod administracao;
 pub mod agendamento;
 pub mod anexos_da_conversa;
 pub mod aparencia;

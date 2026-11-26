@@ -65,6 +65,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-26 · [A junção da w17 da rajada: Sistema, Acessos e IA nas Configurações](2026-11-26-24-juncao-w17-sistema-e-acessos.md) — 8.11, 8.12 e 8.17; o `ColorRef`/`Align`/`sizes` da 0.12 e o teste das Configurações que ainda esperava o "Em desenvolvimento"; 3 provocações pegas
 - 2026-11-26 · [A junção da w19 da rajada: temas prontos e cores personalizadas](2026-11-26-25-juncao-w19-temas-e-cores.md) — 8.22 e 9.12; os nomes dos temas no catálogo, o `from_hex` do app trocado e a regra das cores soltas sem olhar o módulo `#[cfg(test)]`; a w18 fica para decidir; 2 provocações pegas
 - 2026-11-26 · [A junção da w20 da rajada: os anexos de todas as conversas](2026-11-26-26-juncao-w20-anexos.md) — 8.26 e 8.15; a troca de seção juntada com as Atividades, o `sizes` e o `Align` da 0.12; 2 provocações pegas
+- 2026-11-26 · [A junção da w18 da rajada: Pessoas e telefonia numa tela só](2026-11-26-27-juncao-w18-pessoas.md) — 8.18 e 8.19 na tela da w17, como o web: o "Novo usuário" em cima e o ramal da pessoa aberta num painel fixo embaixo da lista; o `PessoasRepositorio` e o `GET /permissoes` só uma vez; 6 provocações pegas
 
 ## Fundação (etapa 1)
 - 2026-10-10 · [Branch `nova-base` e o app atual em `legado/`](2026-10-10-01-nova-base-legado.md) — 261 arquivos com `git mv`; restos locais movidos (nada apagado); `.gitignore` com `**/bin/...` para continuar ignorando os dados do app atual
