@@ -8,6 +8,7 @@
 
 pub mod agendamento;
 pub mod aparencia;
+pub mod atalhos_de_emoji;
 pub mod atividade;
 pub mod audio;
 pub mod aviso;
@@ -22,6 +23,7 @@ pub mod destaque_codigo;
 // O detalhe do status da minha mensagem (7.23): as etapas da direta e as seções do grupo.
 pub mod detalhe_do_status;
 pub mod dispositivo;
+pub mod emojis;
 pub mod encaminhar;
 pub mod enquete;
 pub mod historico_chamadas;

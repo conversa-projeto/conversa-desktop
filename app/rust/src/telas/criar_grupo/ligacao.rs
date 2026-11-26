@@ -18,7 +18,7 @@ use aylis::prelude::*;
 use conversa_dados::Nucleo;
 
 use super::{AvisoDoGrupo, ContatoParaMarcar, CriarGrupoViewModel, EstadoDoGrupo, EventoDoGrupo};
-use crate::componentes::avatar;
+use crate::componentes::{avatar, seletor_de_emojis};
 use crate::generated::{CheckBox, FrmCriarGrupo, FrmCriarGrupoComponents, Label, Panel};
 use crate::telas::Ponte;
 
@@ -156,6 +156,8 @@ fn mostrar_o_avatar(ui: &mut Ui, c: &FrmCriarGrupoComponents, estado: &EstadoDoG
         !estado.escolhendo_emoji && c.pkrEmoji.visible(ui) && ui.focused(c.form.id) == Some(c.pkrEmoji.id);
     c.pkrEmoji.set_visible(ui, estado.escolhendo_emoji);
     if abriu {
+        // Os "Recentes" de todos os seletores (7.28).
+        seletor_de_emojis::preparar(ui, c.pkrEmoji);
         ui.set_focus(c.pkrEmoji.id);
     } else if fechou_com_o_foco {
         ui.set_focus(c.btnEmoji.id);

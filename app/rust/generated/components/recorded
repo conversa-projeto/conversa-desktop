@@ -32,8 +32,8 @@
     "len": 1941
   },
   "rust/frmChat": {
-    "nanos": 1795695040168970900,
-    "len": 26977
+    "nanos": 1795696481742477200,
+    "len": 27122
   },
   "rust/frmComponentes": {
     "nanos": 1795688050372238000,
@@ -52,12 +52,12 @@
     "len": 6381
   },
   "rust/frmCriarGrupo": {
-    "nanos": 1795688050375789100,
-    "len": 4571
+    "nanos": 1795696481743466700,
+    "len": 4721
   },
   "rust/frmDadosDoGrupo": {
-    "nanos": 1795688050376789400,
-    "len": 6540
+    "nanos": 1795696481743466700,
+    "len": 6699
   },
   "rust/frmEncaminhar": {
     "nanos": 1795688050369722700,

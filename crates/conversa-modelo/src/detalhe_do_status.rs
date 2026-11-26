@@ -71,12 +71,13 @@ pub enum SecaoStatus {
     Aguardando,
 }
 
+/// Uma pessoa numa seção do detalhe do grupo: o nome e a hora (sem hora no "Aguardando").
+pub type PessoaDoStatus = (String, Option<OffsetDateTime>);
+
 /// Grupo: quem viu (com a hora em que viu), quem só recebeu (com a hora em que recebeu) e quem
 /// ainda não recebeu (sem hora), na ordem do servidor; as seções vazias somem. A oculta mostra
 /// também a linha "Oculta" em cima (a tela, com o `excluida_em` da mensagem).
-pub fn secoes_do_grupo(
-    destinatarios: &[StatusDestinatario],
-) -> Vec<(SecaoStatus, Vec<(String, Option<OffsetDateTime>)>)> {
+pub fn secoes_do_grupo(destinatarios: &[StatusDestinatario]) -> Vec<(SecaoStatus, Vec<PessoaDoStatus>)> {
     let visualizada: Vec<_> = destinatarios
         .iter()
         .filter(|d| d.visualizada.is_some())

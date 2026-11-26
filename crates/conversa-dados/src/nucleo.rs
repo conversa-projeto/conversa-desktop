@@ -776,6 +776,11 @@ impl Nucleo {
         self.interno.config.banco.as_ref()
     }
 
+    /// Os emojis recentes da conta (7.28), na geração de agora do banco; sem banco, `None`.
+    pub fn emojis_recentes(&self) -> Option<crate::EmojisRecentes> {
+        self.banco().map(crate::EmojisRecentes::da_conta)
+    }
+
     /// Os downloads dos anexos (4.5): as URLs assinadas e o cache (`baixar` devolve o arquivo).
     pub fn downloads(&self) -> &DownloadsRepositorio {
         &self.interno.downloads

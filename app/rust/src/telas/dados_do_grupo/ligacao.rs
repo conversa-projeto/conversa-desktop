@@ -18,9 +18,9 @@ use super::{
     CandidatoNaTela, CargaDosMembros, DadosDoGrupoViewModel, EstadoDoPainel, EventoDoPainel, GrupoNaTela, MembroNaTela,
     MensagemDoPainel, SemCandidatos,
 };
-use crate::componentes::avatar;
 use crate::componentes::dialogos::{self, Confirmacao};
 use crate::componentes::estado::PainelDeEstado;
+use crate::componentes::{avatar, seletor_de_emojis};
 use crate::generated::{FrmDadosDoGrupo, FrmDadosDoGrupoComponents, FrmPrincipal, Label, Panel};
 use crate::telas::Ponte;
 use crate::telas::chat::midia::OrigemDoAnexo;
@@ -254,6 +254,8 @@ fn mostrar_o_avatar(ui: &mut Ui, c: &FrmDadosDoGrupoComponents, estado: &EstadoD
     c.pkrEmoji.set_visible(ui, estado.escolhendo_emoji);
     if abriu {
         ui.extension::<FocoNoEmoji>().0 = false;
+        // Os "Recentes" de todos os seletores (7.28).
+        seletor_de_emojis::preparar(ui, c.pkrEmoji);
         ui.set_focus(c.pkrEmoji.id);
         return;
     }

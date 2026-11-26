@@ -4486,7 +4486,8 @@
           {
             "class": "EmojiPicker",
             "name": "pkrReacao",
-            "align": "client"
+            "align": "client",
+            "max_recent": 32
           }
         ]
       },

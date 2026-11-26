@@ -408,8 +408,9 @@ fn mandar(ui: &mut Ui, form: ComponentId, texto: String, quando: Option<time::Of
         if c.memMensagem.text(ui) != texto || (texto.trim().is_empty() && !com_anexos && !do_privado) {
             return;
         }
-        // As menções escolhidas vão como `@[Nome](id)` (7.11).
-        let do_campo = texto.clone();
+        // O atalho que ficou no fim vira emoji (7.29, ENV-02), e as menções escolhidas vão como
+        // `@[Nome](id)` (7.11).
+        let do_campo = conversa_modelo::atalhos_de_emoji::substituir_atalho_no_fim(&texto);
         let para_o_servidor =
             com_o_chat(ui, form, move |frm| mencoes::para_o_servidor(frm, &do_campo)).unwrap_or(texto);
         com_o_vm(ui, form, move |vm| match quando {

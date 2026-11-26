@@ -15,6 +15,7 @@ use conversa_modelo::chamada::TipoChamada;
 
 use crate::generated::FrmChat;
 use crate::telas::chat::acoes;
+use crate::telas::chat::atalhos;
 use crate::telas::chat::barra_de_gravacao;
 use crate::telas::chat::colar;
 use crate::telas::chat::ligacao::{self, Tela};
@@ -265,9 +266,10 @@ impl FrmChat {
 
     /// O texto do campo mudou: o botão de enviar aparece ou some (3.9), os outros sabem que
     /// estou digitando (3.17; o campo que esvazia não avisa), a menção apagada sai (7.11), e o
-    /// rascunho acompanha (7.18).
+    /// rascunho acompanha (7.18). Antes de tudo, o atalho fechado por um espaço vira emoji (7.29).
     pub fn memMensagem_change(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let Some(c) = FrmChat::components_of(ui, self.form.id) {
+            atalhos::trocar_no_campo(ui, &c);
             ligacao::campo_mudou(ui, &c, !self.data.anexos.is_empty());
             let texto = c.memMensagem.text(ui);
             mencoes::campo_mudou(ui, self, &texto);

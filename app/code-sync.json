@@ -74,7 +74,7 @@
     "frmChat.mdTexto_pointer_leave": 1,
     "frmChat.mdTexto_pointer_move": 1,
     "frmChat.mdTexto_span_click": 1,
-    "frmChat.memMensagem_change": 5,
+    "frmChat.memMensagem_change": 6,
     "frmChat.memMensagem_key_down": 4,
     "frmChat.memMensagem_submit": 2,
     "frmChat.memMensagem_suggest": 1,
@@ -125,7 +125,7 @@
     "frmCriarGrupo.edtNome_change": 1,
     "frmCriarGrupo.form_key_down": 2,
     "frmCriarGrupo.lstMembros_bind": 1,
-    "frmCriarGrupo.pkrEmoji_select": 1,
+    "frmCriarGrupo.pkrEmoji_select": 2,
     "frmDadosDoGrupo.btnAdicionar_click": 1,
     "frmDadosDoGrupo.btnEmoji_click": 1,
     "frmDadosDoGrupo.btnFechar_click": 2,
@@ -139,7 +139,7 @@
     "frmDadosDoGrupo.edtNome_key_down": 1,
     "frmDadosDoGrupo.lstCandidatos_bind": 1,
     "frmDadosDoGrupo.lstMembros_bind": 1,
-    "frmDadosDoGrupo.pkrEmoji_select": 1,
+    "frmDadosDoGrupo.pkrEmoji_select": 2,
     "frmEncaminhar.edtBuscaDestino_change": 1,
     "frmEncaminhar.form_key_down": 2,
     "frmEncaminhar.lstDestinos_bind": 1,
@@ -895,8 +895,8 @@
           "seen": 1
         },
         "frmChat.memMensagem_change": {
-          "hash": "v2:5bf18d98381a51c9",
-          "seen": 5
+          "hash": "v2:b9bc1b0e87814dae",
+          "seen": 6
         },
         "frmChat.memMensagem_key_down": {
           "hash": "v2:61bfae55fc4689ba",
@@ -1099,8 +1099,8 @@
           "seen": 1
         },
         "frmCriarGrupo.pkrEmoji_select": {
-          "hash": "v2:ffc38287321f5e1c",
-          "seen": 1
+          "hash": "v2:d60d319726691838",
+          "seen": 2
         },
         "frmDadosDoGrupo.btnAdicionar_click": {
           "hash": "v2:a4de107ee64f37f7",
@@ -1155,8 +1155,8 @@
           "seen": 1
         },
         "frmDadosDoGrupo.pkrEmoji_select": {
-          "hash": "v2:ffc38287321f5e1c",
-          "seen": 1
+          "hash": "v2:d60d319726691838",
+          "seen": 2
         },
         "frmEncaminhar.edtBuscaDestino_change": {
           "hash": "v2:abda5a05b5914297",

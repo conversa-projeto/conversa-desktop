@@ -69,6 +69,7 @@
 pub mod acoes;
 // Agendar mensagem e as agendadas que ainda não saíram (7.24): o relógio ao lado do microfone.
 pub mod agendadas;
+pub mod atalhos;
 pub mod audio;
 pub mod citacao;
 pub mod colar;
