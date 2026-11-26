@@ -183,6 +183,8 @@ pub struct ResumoEntidade {
 /// formato `@[Nome](id)`), a fila de anexos em JSON e a resposta ou encaminhamento pendente.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RascunhoEntidade {
+    /// A conta do rascunho (a chave é a conta e a conversa, como a do web; a versão 2 do esquema).
+    pub usuario_id: i64,
     pub conversa_id: i64,
     pub texto: String,
     pub anexos_json: String,

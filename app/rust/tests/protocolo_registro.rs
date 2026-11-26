@@ -1,7 +1,8 @@
 //! Teste da 5.8 (`TODO.md`, FC-617; FC-958, Q.2): o link do `conversa://` fica fora do registro do
 //! app. Vem de fora (uma página, outro programa) e pode trazer qualquer texto: nem o link recusado,
 //! nem o de outro esquema, nem os ids do link bom aparecem em linha nenhuma, no começo (o `main`) e
-//! repassados por outra instância. Sem janela de verdade, com o banco em memória e o servidor e o
+//! repassados por outra instância. A exceção é o pedido do "Ir para a mensagem" (7.8): a linha do
+//! cliente HTTP mostra os números da *query* de propósito, e o id da mensagem vai nela. Sem janela de verdade, com o banco em memória e o servidor e o
 //! socket falsos (nada sai da máquina), e o registro de **todas** as threads capturado sem a redação
 //! do `conversa-registro` ([`RegistroCapturado::instalar_em_todas_as_threads`]).
 //!
@@ -173,6 +174,14 @@ fn o_link_de_fora_nao_vai_ao_registro() {
         esperar(ui, |ui| chat::aberto(ui).is_some_and(|(_, id)| id == 42)),
         "o link bom abriu a direta"
     );
+    // O "Ir para a mensagem" do link bom (7.8) pede ao servidor a mensagem que não está no banco.
+    assert!(
+        esperar(ui, |_| http
+            .recebidas_em("GET", "/api/mensagens")
+            .iter()
+            .any(|r| r.parametro("mensagemreferencia").as_deref() == Some(SALTO))),
+        "o salto pediu a mensagem do link"
+    );
     // A tela anda um pouco, para o que ela registra depois de abrir chegar à captura.
     let ate = Instant::now() + Duration::from_millis(300);
     while Instant::now() < ate {
@@ -194,9 +203,22 @@ fn o_link_de_fora_nao_vai_ao_registro() {
     for linha in &linhas {
         for de_fora in DE_FORA {
             assert!(
-                !linha.contains(de_fora),
+                !linha.contains(de_fora) || pedido_do_salto(linha, de_fora),
                 "o {de_fora:?} do link foi ao registro: {linha}"
             );
         }
     }
+}
+
+/// O id da mensagem do link bom da direta 42: o "Ir para a mensagem" (7.8) a pede ao servidor.
+const SALTO: &str = "555666777";
+
+/// A linha do pedido do "Ir para a mensagem" (7.8): a do cliente HTTP mostra os números da *query*
+/// de propósito (o `resumo_da_url`, como em qualquer outro pedido), e o id já passou pela validação
+/// do link (um número maior que zero). O link em si, e o id em qualquer outra linha, seguem fora.
+fn pedido_do_salto(linha: &str, de_fora: &str) -> bool {
+    de_fora == SALTO
+        && linha.contains("conversa_rede::http::registro")
+        && linha.contains(&format!("/api/mensagens?conversa=42&mensagemreferencia={SALTO}&"))
+        && !linha.contains("conversa://")
 }

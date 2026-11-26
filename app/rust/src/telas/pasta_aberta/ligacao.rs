@@ -121,15 +121,13 @@ pub(crate) fn voltar_ao_chat(ui: &mut Ui) {
     });
 }
 
-/// "Ver na conversa": a pasta fecha, e a mensagem fica no meio da lista do chat, se ela já está
-/// carregada (a que não está espera o "Ir para a mensagem", 7.8).
+/// "Ver na conversa": a pasta fecha, e a mensagem vai ao meio da lista do chat, destacada; a que o
+/// chat ainda não carregou vem pelo "Ir para a mensagem" (7.8, o mesmo salto da citação).
 pub(crate) fn ver_na_conversa(ui: &mut Ui, mensagem_id: i64) {
     ui.poster().post(move |ui| {
         fechar(ui);
         chat::ligacao::focar_o_campo(ui);
-        if !chat::marcas::mostrar_a_mensagem(ui, mensagem_id) {
-            tracing::info!(mensagem_id, "a mensagem da pasta não está carregada no chat");
-        }
+        chat::salto::ir_para_a_mensagem(ui, mensagem_id);
     });
 }
 

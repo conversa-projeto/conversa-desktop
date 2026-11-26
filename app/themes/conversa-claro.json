@@ -745,6 +745,38 @@
     },
     "Switch.chave": {
       "disabled": { "opacity": 0.4 }
+    },
+    "Panel.mensagem_do_chat": {
+      "fill": "transparent",
+      "border": ["transparent", 0],
+      "radius": 0,
+      "shadow": "none"
+    },
+    "Panel.mensagem_destacada": {
+      "fill": "texto_titulo/15",
+      "border": ["transparent", 0],
+      "radius": 0,
+      "shadow": "none"
+    },
+    "Panel.mensagem_destacada_sumindo": {
+      "fill": "texto_titulo/7",
+      "border": ["transparent", 0],
+      "radius": 0,
+      "shadow": "none"
+    },
+    "Memo.highlight": {
+      "text": "primaria",
+      "fill": "primaria/12"
+    },
+    "Markdown.mention": {
+      "text": "primaria",
+      "fill": "primaria/10",
+      "font_weight": "semi_bold"
+    },
+    "Markdown.bolha_propria.mention": {
+      "text": "texto_bolha_propria/90",
+      "fill": "texto_bolha_propria/20",
+      "font_weight": "semi_bold"
     }
   }
 }

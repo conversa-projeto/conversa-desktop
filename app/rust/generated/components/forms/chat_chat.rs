@@ -292,6 +292,9 @@ pub struct FrmChat {
     pub lytAvatarQuemReagiu: Layout,
     pub lblHoraQuemReagiu: Label,
     pub lblNomeQuemReagiu: Label,
+    pub pnlCartaoMencao: Panel,
+    pub lytAvatarCartaoMencao: Layout,
+    pub lblNomeCartaoMencao: Label,
     pub pnlCampo: Panel,
     pub lytAtividadeAcima: Layout,
     pub pnlChipAtividade: Panel,
@@ -382,6 +385,7 @@ pub struct FrmChat {
     pub lblNomesMaisReacao: Label,
     pub itcMensagens: EventInterceptor,
     pub tmrVirada: Timer,
+    pub tmrDestaque: Timer,
     pub data: super::chat_chat::Data,
 }
 
@@ -678,6 +682,9 @@ pub struct FrmChatComponents {
     pub lytAvatarQuemReagiu: Layout,
     pub lblHoraQuemReagiu: Label,
     pub lblNomeQuemReagiu: Label,
+    pub pnlCartaoMencao: Panel,
+    pub lytAvatarCartaoMencao: Layout,
+    pub lblNomeCartaoMencao: Label,
     pub pnlCampo: Panel,
     pub lytAtividadeAcima: Layout,
     pub pnlChipAtividade: Panel,
@@ -768,6 +775,7 @@ pub struct FrmChatComponents {
     pub lblNomesMaisReacao: Label,
     pub itcMensagens: EventInterceptor,
     pub tmrVirada: Timer,
+    pub tmrDestaque: Timer,
 }
 
 /// Uma linha do `lstMensagens` (as cópias das peças do modelo na linha do item `index`).
@@ -1989,6 +1997,9 @@ impl FrmChat {
             lytAvatarQuemReagiu: Layout { id: handles::resolve(ui, root, "lytAvatarQuemReagiu", "Layout", &mut problems) },
             lblHoraQuemReagiu: Label { id: handles::resolve(ui, root, "lblHoraQuemReagiu", "Label", &mut problems) },
             lblNomeQuemReagiu: Label { id: handles::resolve(ui, root, "lblNomeQuemReagiu", "Label", &mut problems) },
+            pnlCartaoMencao: Panel { id: handles::resolve(ui, root, "pnlCartaoMencao", "Panel", &mut problems) },
+            lytAvatarCartaoMencao: Layout { id: handles::resolve(ui, root, "lytAvatarCartaoMencao", "Layout", &mut problems) },
+            lblNomeCartaoMencao: Label { id: handles::resolve(ui, root, "lblNomeCartaoMencao", "Label", &mut problems) },
             pnlCampo: Panel { id: handles::resolve(ui, root, "pnlCampo", "Panel", &mut problems) },
             lytAtividadeAcima: Layout { id: handles::resolve(ui, root, "lytAtividadeAcima", "Layout", &mut problems) },
             pnlChipAtividade: Panel { id: handles::resolve(ui, root, "pnlChipAtividade", "Panel", &mut problems) },
@@ -2079,6 +2090,7 @@ impl FrmChat {
             lblNomesMaisReacao: Label { id: handles::resolve(ui, root, "lblNomesMaisReacao", "Label", &mut problems) },
             itcMensagens: EventInterceptor { id: handles::resolve(ui, root, "itcMensagens", "EventInterceptor", &mut problems) },
             tmrVirada: Timer { id: handles::resolve(ui, root, "tmrVirada", "Timer", &mut problems) },
+            tmrDestaque: Timer { id: handles::resolve(ui, root, "tmrDestaque", "Timer", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -2374,6 +2386,9 @@ impl FrmChat {
             lytAvatarQuemReagiu: instance.lytAvatarQuemReagiu,
             lblHoraQuemReagiu: instance.lblHoraQuemReagiu,
             lblNomeQuemReagiu: instance.lblNomeQuemReagiu,
+            pnlCartaoMencao: instance.pnlCartaoMencao,
+            lytAvatarCartaoMencao: instance.lytAvatarCartaoMencao,
+            lblNomeCartaoMencao: instance.lblNomeCartaoMencao,
             pnlCampo: instance.pnlCampo,
             lytAtividadeAcima: instance.lytAtividadeAcima,
             pnlChipAtividade: instance.pnlChipAtividade,
@@ -2464,6 +2479,7 @@ impl FrmChat {
             lblNomesMaisReacao: instance.lblNomesMaisReacao,
             itcMensagens: instance.itcMensagens,
             tmrVirada: instance.tmrVirada,
+            tmrDestaque: instance.tmrDestaque,
         }));
         Ok(Box::new(instance))
     }
@@ -2834,6 +2850,7 @@ impl FrmChat {
             "lblAnteriores" => Some(self.lblAnteriores),
             "lblHoraQuemReagiu" => Some(self.lblHoraQuemReagiu),
             "lblNomeQuemReagiu" => Some(self.lblNomeQuemReagiu),
+            "lblNomeCartaoMencao" => Some(self.lblNomeCartaoMencao),
             "lblChipAtividade" => Some(self.lblChipAtividade),
             "lblRespondendoMensagem" => Some(self.lblRespondendoMensagem),
             "lblResumoRespondendoMensagem" => Some(self.lblResumoRespondendoMensagem),
@@ -2915,6 +2932,7 @@ impl FrmChat {
             "lytDicaReacoes" => Some(self.lytDicaReacoes),
             "lytQuemReagiu" => Some(self.lytQuemReagiu),
             "lytAvatarQuemReagiu" => Some(self.lytAvatarQuemReagiu),
+            "lytAvatarCartaoMencao" => Some(self.lytAvatarCartaoMencao),
             "lytAtividadeAcima" => Some(self.lytAtividadeAcima),
             "lytTextosRespondendoMensagem" => Some(self.lytTextosRespondendoMensagem),
             "lytTextosRespondendo" => Some(self.lytTextosRespondendo),
@@ -3060,6 +3078,7 @@ impl FrmChat {
             "pnlEstadoMensagens" => Some(self.pnlEstadoMensagens),
             "pnlAnteriores" => Some(self.pnlAnteriores),
             "pnlQuemReagiu" => Some(self.pnlQuemReagiu),
+            "pnlCartaoMencao" => Some(self.pnlCartaoMencao),
             "pnlCampo" => Some(self.pnlCampo),
             "pnlChipAtividade" => Some(self.pnlChipAtividade),
             "pnlRespondendoMensagem" => Some(self.pnlRespondendoMensagem),
@@ -3157,6 +3176,7 @@ impl FrmChat {
         match name {
             "tmrAudio" => Some(self.tmrAudio),
             "tmrVirada" => Some(self.tmrVirada),
+            "tmrDestaque" => Some(self.tmrDestaque),
             _ => None,
         }
     }

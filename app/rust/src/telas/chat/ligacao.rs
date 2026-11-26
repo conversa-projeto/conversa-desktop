@@ -44,7 +44,8 @@ use super::{
     por_cento_do_envio, respostas_do_cartao,
 };
 use super::{
-    acoes, audio, barra_de_gravacao, citacao, marcas, midia, miniaturas, reacoes, soltar, transcricao, virada,
+    acoes, audio, barra_de_gravacao, citacao, marcas, mencoes, midia, miniaturas, reacoes, salto, soltar, transcricao,
+    virada,
 };
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
@@ -138,6 +139,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     acoes::ligar(ui, &c);
     // O `tmrVirada` refaz os rótulos do dia na meia-noite (3.8).
     virada::ligar(ui, &c);
+    // O `tmrDestaque` apaga o destaque do "Ir para a mensagem" (7.8).
+    salto::ligar(ui, &c);
     let painel = match soltar::por_o_chat_embaixo(ui, c.form.id)
         .and_then(|()| por_o_avatar(ui, &c))
         // O avatar da dica de quem reagiu (7.3).
@@ -320,6 +323,11 @@ fn ao_evento(ui: &mut Ui, form: ComponentId, evento: EventoDoChat) {
                 Err(erro) => tracing::warn!(conversa_id, "a conversa da encaminhada não abriu: {erro}"),
             }
         }),
+        // A mensagem do salto já está no banco (7.8): ao meio da lista, agora ou quando a lista
+        // com ela chegar.
+        EventoDoChat::IrPara(mensagem_id) => salto::chegou(ui, form, mensagem_id),
+        // O texto do rascunho voltou (7.18): ao campo, se ele ainda está vazio.
+        EventoDoChat::Rascunho(texto) => super::rascunho::restaurar(ui, form, texto),
     }
 }
 
@@ -365,8 +373,13 @@ pub(crate) fn enviar(ui: &mut Ui, form: ComponentId, texto: String) {
         if c.memMensagem.text(ui) != texto || (texto.trim().is_empty() && !com_anexos) {
             return;
         }
-        com_o_vm(ui, form, move |vm| vm.enviar(texto));
+        // As menções escolhidas vão como `@[Nome](id)` (7.11).
+        let do_campo = texto.clone();
+        let para_o_servidor =
+            com_o_chat(ui, form, move |frm| mencoes::para_o_servidor(frm, &do_campo)).unwrap_or(texto);
+        com_o_vm(ui, form, move |vm| vm.enviar(para_o_servidor));
         c.memMensagem.set_text(ui, "");
+        ui.with_form::<FrmChat>(form, |frm, ui| mencoes::esvaziar(ui, frm));
         c.btnEnviar.set_visible(ui, false);
         faixa::esconder(ui, c.bnrErroCampo);
     });
@@ -519,7 +532,11 @@ pub(crate) fn com_o_vm(ui: &mut Ui, form: ComponentId, f: impl FnOnce(&ChatViewM
 
 /// Roda `f` com o form do chat `form` e devolve o que ela devolveu (`None`: o form já foi, ou
 /// está ocupado com um handler e `f` fica para depois dele).
-fn com_o_chat<R: 'static>(ui: &mut Ui, form: ComponentId, f: impl FnOnce(&mut FrmChat) -> R + 'static) -> Option<R> {
+pub(crate) fn com_o_chat<R: 'static>(
+    ui: &mut Ui,
+    form: ComponentId,
+    f: impl FnOnce(&mut FrmChat) -> R + 'static,
+) -> Option<R> {
     let saida = Rc::new(RefCell::new(None));
     let guarda = Rc::clone(&saida);
     ui.with_form::<FrmChat>(form, move |frm, _| {
@@ -869,6 +886,8 @@ fn mostrar_as_mensagens(
     if m.carregou && m.falha.is_none() {
         posicionar_na_abertura(ui, &c, &m.lista, m.eu);
     }
+    // A mensagem do "Ir para a mensagem" que esperava a lista (7.8).
+    salto::depois_da_lista(ui, &c);
     // Os botões de rolagem e as vistas, com a lista no lugar.
     agendar_a_olhada(ui, form);
     ui.invalidate();

@@ -313,9 +313,7 @@
                 "height": 44,
                 "auto_size": true,
                 "padding": [16, 3, 16, 3],
-                "fill": "transparent",
-                "stroke_width": 0,
-                "radius": 0,
+                "style": "mensagem_do_chat",
                 "children": [
                   {
                     "class": "Layout",
@@ -442,7 +440,7 @@
                         "margins": [0, 0, 0, 4],
                         "padding": [10, 3, 8, 4],
                         "style": "citacao_outro",
-                        "hit_test": false,
+                        "on_click": "pnlCitacao_click",
                         "visible": false,
                         "children": [
                           {
@@ -467,7 +465,7 @@
                             "margins": [0, 2, 0, 2],
                             "padding": [10, 3, 8, 4],
                             "style": "citacao_outro",
-                            "hit_test": false,
+                            "on_click": "pnlCitacao_click",
                             "visible": false,
                             "children": [
                               {
@@ -492,7 +490,7 @@
                                 "margins": [0, 2, 0, 2],
                                 "padding": [10, 3, 8, 4],
                                 "style": "citacao_outro",
-                                "hit_test": false,
+                                "on_click": "pnlCitacao_click",
                                 "visible": false,
                                 "children": [
                                   {
@@ -517,7 +515,7 @@
                                     "margins": [0, 2, 0, 2],
                                     "padding": [10, 3, 8, 4],
                                     "style": "citacao_outro",
-                                    "hit_test": false,
+                                    "on_click": "pnlCitacao_click",
                                     "visible": false,
                                     "children": [
                                       {
@@ -542,7 +540,7 @@
                                         "margins": [0, 2, 0, 2],
                                         "padding": [10, 3, 8, 4],
                                         "style": "citacao_outro",
-                                        "hit_test": false,
+                                        "on_click": "pnlCitacao_click",
                                         "visible": false,
                                         "children": [
                                           {
@@ -685,7 +683,10 @@
                         "spans": "mention",
                         "text_color": "texto_bolha_outro",
                         "visible": false,
-                        "on_link": "mdTextoOutro_link"
+                        "on_link": "mdTextoOutro_link",
+                        "on_span_click": "mdTexto_span_click",
+                        "on_pointer_move": "mdTexto_pointer_move",
+                        "on_pointer_leave": "mdTexto_pointer_leave"
                       },
                       {
                         "class": "Layout",
@@ -877,7 +878,10 @@
                         "selectable": true,
                         "spans": "mention",
                         "text_color": "texto_bolha_outro",
-                        "on_link": "mdTextoOutro_link"
+                        "on_link": "mdTextoOutro_link",
+                        "on_span_click": "mdTexto_span_click",
+                        "on_pointer_move": "mdTexto_pointer_move",
+                        "on_pointer_leave": "mdTexto_pointer_leave"
                       },
                       {
                         "class": "Layout",
@@ -1816,7 +1820,7 @@
                             "margins": [0, 0, 0, 4],
                             "padding": [10, 3, 8, 4],
                             "style": "citacao_propria",
-                            "hit_test": false,
+                            "on_click": "pnlCitacao_click",
                             "visible": false,
                             "children": [
                               {
@@ -1841,7 +1845,7 @@
                                 "margins": [0, 2, 0, 2],
                                 "padding": [10, 3, 8, 4],
                                 "style": "citacao_propria",
-                                "hit_test": false,
+                                "on_click": "pnlCitacao_click",
                                 "visible": false,
                                 "children": [
                                   {
@@ -1866,7 +1870,7 @@
                                     "margins": [0, 2, 0, 2],
                                     "padding": [10, 3, 8, 4],
                                     "style": "citacao_propria",
-                                    "hit_test": false,
+                                    "on_click": "pnlCitacao_click",
                                     "visible": false,
                                     "children": [
                                       {
@@ -1891,7 +1895,7 @@
                                         "margins": [0, 2, 0, 2],
                                         "padding": [10, 3, 8, 4],
                                         "style": "citacao_propria",
-                                        "hit_test": false,
+                                        "on_click": "pnlCitacao_click",
                                         "visible": false,
                                         "children": [
                                           {
@@ -1916,7 +1920,7 @@
                                             "margins": [0, 2, 0, 2],
                                             "padding": [10, 3, 8, 4],
                                             "style": "citacao_propria",
-                                            "hit_test": false,
+                                            "on_click": "pnlCitacao_click",
                                             "visible": false,
                                             "children": [
                                               {
@@ -2057,9 +2061,13 @@
                             "tab_stop": false,
                             "selectable": true,
                             "spans": "mention",
+                            "style": "bolha_propria",
                             "text_color": "texto_bolha_propria",
                             "visible": false,
-                            "on_link": "mdTextoPropria_link"
+                            "on_link": "mdTextoPropria_link",
+                            "on_span_click": "mdTexto_span_click",
+                            "on_pointer_move": "mdTexto_pointer_move",
+                            "on_pointer_leave": "mdTexto_pointer_leave"
                           },
                           {
                             "class": "Layout",
@@ -2250,8 +2258,12 @@
                             "tab_stop": false,
                             "selectable": true,
                             "spans": "mention",
+                            "style": "bolha_propria",
                             "text_color": "texto_bolha_propria",
-                            "on_link": "mdTextoPropria_link"
+                            "on_link": "mdTextoPropria_link",
+                            "on_span_click": "mdTexto_span_click",
+                            "on_pointer_move": "mdTexto_pointer_move",
+                            "on_pointer_leave": "mdTexto_pointer_leave"
                           },
                           {
                             "class": "Layout",
@@ -3315,6 +3327,48 @@
                     ]
                   }
                 ]
+              },
+              {
+                "class": "Panel",
+                "name": "pnlCartaoMencao",
+                "left": 0,
+                "top": 0,
+                "width": 112,
+                "height": 88,
+                "align": "none",
+                "padding": [12, 8, 12, 8],
+                "fill": "superficie",
+                "stroke": "divisor",
+                "stroke_width": 1,
+                "radius": 12,
+                "shadow": "lg",
+                "visible": false,
+                "hit_test": false,
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytAvatarCartaoMencao",
+                    "height": 48,
+                    "align": "top",
+                    "margins": [20, 0, 20, 0],
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblNomeCartaoMencao",
+                    "text": "",
+                    "height": 20,
+                    "align": "top",
+                    "margins": [0, 4, 0, 0],
+                    "h_align": "center",
+                    "v_align": "center",
+                    "font_size": 12,
+                    "font_weight": "medium",
+                    "trimming": "character",
+                    "text_color": "texto_primario",
+                    "hit_test": false
+                  }
+                ]
               }
             ]
           }
@@ -3682,9 +3736,12 @@
                 "wrap": true,
                 "want_tabs": true,
                 "submit_on_enter": true,
+                "suggest_triggers": "@",
                 "on_change": "memMensagem_change",
                 "on_submit": "memMensagem_submit",
                 "on_key_down": "memMensagem_key_down",
+                "on_suggest": "memMensagem_suggest",
+                "on_suggestion_pick": "memMensagem_suggestion_pick",
                 "popup_menu": "pmnCampo"
               },
               {
@@ -4301,6 +4358,13 @@
         "class": "Timer",
         "name": "tmrVirada",
         "interval": 60000,
+        "enabled": false,
+        "one_shot": true
+      },
+      {
+        "class": "Timer",
+        "name": "tmrDestaque",
+        "interval": 1500,
         "enabled": false,
         "one_shot": true
       }

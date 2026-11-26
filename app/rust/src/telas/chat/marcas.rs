@@ -19,15 +19,15 @@
 //! resto do modelo. Na de outra pessoa, a largura da bolha só se sabe ao preenchê-la: o código põe
 //! a margem esquerda das bolinhas depois dela.
 //!
-//! "Ver na conversa", da pasta aberta, também passa por aqui ([`mostrar_a_mensagem`]).
+//! "Ver na conversa", da pasta aberta, é o "Ir para a mensagem" ([`super::salto`], 7.8).
 
-use aylis::controls::{ScrollAlign, VirtualList};
+use aylis::controls::VirtualList;
 use aylis::prelude::handles::ColorRef;
 use aylis::prelude::*;
 use conversa_dados::{Nucleo, PastasPorConversa};
 use conversa_modelo::pasta::{Pasta, marcas_da_mensagem, rgb_da_cor};
 
-use crate::generated::{FlowLayout, FrmChat, FrmChatComponents, Panel};
+use crate::generated::{FlowLayout, FrmChatComponents, Panel};
 use crate::telas::Ponte;
 
 /// O vão entre a bolha de outra pessoa e as bolinhas dela (o `gap` da linha do web).
@@ -187,22 +187,4 @@ fn abrir_a_pasta(ui: &mut Ui, conversa_id: i64, pasta_id: i64) {
     if let Err(erro) = crate::telas::pasta_aberta::ligacao::abrir(ui, &nucleo, conversa_id, pasta_id) {
         tracing::warn!("a pasta não abriu: {erro}");
     }
-}
-
-/// "Ver na conversa" (da pasta aberta): a mensagem `mensagem_id` no meio da lista do chat aberto, se
-/// ela já está carregada. Devolve se achou. A que ainda não foi carregada espera o "Ir para a
-/// mensagem" (7.8, FC-505), que busca em volta dela.
-pub(crate) fn mostrar_a_mensagem(ui: &mut Ui, mensagem_id: i64) -> bool {
-    let Some((c, _)) = super::ligacao::aberto(ui) else {
-        return false;
-    };
-    let Some(indice) = ui
-        .form_instance::<FrmChat>(c.form.id)
-        .and_then(|frm| frm.data.mensagens.iter().position(|m| m.id == mensagem_id))
-    else {
-        return false;
-    };
-    VirtualList::scroll_to_item(ui, c.lstMensagens.id, indice, ScrollAlign::Center, 0.0);
-    super::ligacao::agendar_a_olhada(ui, c.form.id);
-    true
 }

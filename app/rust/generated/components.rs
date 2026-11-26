@@ -823,12 +823,16 @@ impl aylis::prelude::PropEnum for LayoutStyle {
 pub enum MarkdownStyle {
     #[default]
     Default,
+    BolhaPropriaMention,
+    Mention,
 }
 
 impl aylis::prelude::PropEnum for MarkdownStyle {
-    const NAMES: &'static [&'static str] = &[""];
+    const NAMES: &'static [&'static str] = &["", "bolha_propria.mention", "mention"];
     fn from_index(index: usize) -> Option<Self> {
-        [Self::Default].get(index).copied()
+        [Self::Default, Self::BolhaPropriaMention, Self::Mention]
+            .get(index)
+            .copied()
     }
     fn index(self) -> usize {
         self as usize
@@ -843,16 +847,18 @@ pub enum MemoStyle {
     Flat,
     CampoMensagem,
     CampoMensagemSemAnexar,
+    Highlight,
 }
 
 impl aylis::prelude::PropEnum for MemoStyle {
-    const NAMES: &'static [&'static str] = &["", "flat", "campo_mensagem", "campo_mensagem_sem_anexar"];
+    const NAMES: &'static [&'static str] = &["", "flat", "campo_mensagem", "campo_mensagem_sem_anexar", "highlight"];
     fn from_index(index: usize) -> Option<Self> {
         [
             Self::Default,
             Self::Flat,
             Self::CampoMensagem,
             Self::CampoMensagemSemAnexar,
+            Self::Highlight,
         ]
         .get(index)
         .copied()
@@ -900,6 +906,9 @@ pub enum PanelStyle {
     MarcaPasta,
     MensagemDaPasta,
     MensagemDaPastaSelecionada,
+    MensagemDestacada,
+    MensagemDestacadaSumindo,
+    MensagemDoChat,
     MiniaturaAtual,
     MiniaturaDaGaleria,
     PilulaDaSelecao,
@@ -947,6 +956,9 @@ impl aylis::prelude::PropEnum for PanelStyle {
         "marca_pasta",
         "mensagem_da_pasta",
         "mensagem_da_pasta_selecionada",
+        "mensagem_destacada",
+        "mensagem_destacada_sumindo",
+        "mensagem_do_chat",
         "miniatura_atual",
         "miniatura_da_galeria",
         "pilula_da_selecao",
@@ -993,6 +1005,9 @@ impl aylis::prelude::PropEnum for PanelStyle {
             Self::MarcaPasta,
             Self::MensagemDaPasta,
             Self::MensagemDaPastaSelecionada,
+            Self::MensagemDestacada,
+            Self::MensagemDestacadaSumindo,
+            Self::MensagemDoChat,
             Self::MiniaturaAtual,
             Self::MiniaturaDaGaleria,
             Self::PilulaDaSelecao,

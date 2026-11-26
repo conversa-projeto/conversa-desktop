@@ -33,6 +33,7 @@ mod pastas;
 mod perfil;
 mod permissoes;
 mod presenca;
+mod rascunhos;
 mod recarga;
 mod recursos;
 mod servidor;
@@ -74,14 +75,15 @@ pub use imagens::{
     imagem_para_copiar, preparar_a_imagem, tamanho_do_webp,
 };
 pub use mensagens::{
-    ESPERA_DA_RELEITURA, EmDia, ListaDeMensagens, MensagensRepositorio, Observacao, PAGINA, Pagina, PostagemAMostra,
-    RECENTES, RespostasLocais,
+    CONTEXTO, CONTEXTO_AMPLO, ESPERA_DA_RELEITURA, EmDia, ListaDeMensagens, MAXIMO_DE_PAGINAS_DO_SALTO,
+    MensagensRepositorio, Observacao, PAGINA, PAGINA_DO_SALTO, Pagina, PostagemAMostra, RECENTES, RespostasLocais,
 };
 pub use nucleo::{ConfigDoNucleo, ErroDoNucleo, Nucleo};
 pub use pastas::{PastasPorConversa, PastasRepositorio, chave_das_ignoradas};
 pub use perfil::{ErroDoPerfil, FotoDoPerfil, PerfilRepositorio};
 pub use permissoes::PermissoesRepositorio;
 pub use presenca::{PorConversa, PresencaRepositorio};
+pub use rascunhos::{Rascunho, RascunhosRepositorio};
 pub use recarga::ConfigDaRecarga;
 pub use recursos::{ConfigDosRecursos, RecursosRepositorio};
 pub use servidor::{ServidorRepositorio, TrocaDeServidor};
