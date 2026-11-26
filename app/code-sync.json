@@ -1891,6 +1891,8 @@
     "btnTrocarCamera",
     "btnTrocarServidor",
     "btnVazio",
+    "btnVelocidadeOutro",
+    "btnVelocidadePropria",
     "btnVerTodasPostagem",
     "btnVoltarAoChat",
     "btnZoomPdf",

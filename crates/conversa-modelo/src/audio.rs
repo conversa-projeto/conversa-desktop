@@ -88,6 +88,28 @@ pub fn texto_do_tempo_do_audio(posicao: Option<f64>, total: Option<f64>) -> Stri
     }
 }
 
+/// As velocidades do botão do player, na ordem do clique (9.8, FC-422, ANX-18; W `VELOCIDADES`, em
+/// `useAudioPlayer.ts`): a escolhida vale para todos os áudios e fica guardada no computador.
+pub const VELOCIDADES_DO_AUDIO: [f64; 4] = [1.0, 1.5, 2.0, 3.0];
+
+/// A velocidade guardada, se é uma das [`VELOCIDADES_DO_AUDIO`]; senão (nenhuma, ou um valor que
+/// outra versão gravou), 1x, como o `VELOCIDADES.includes(salva) ? salva : 1` do web.
+pub fn velocidade_valida(guardada: Option<f64>) -> f64 {
+    guardada.filter(|v| VELOCIDADES_DO_AUDIO.contains(v)).unwrap_or(1.0)
+}
+
+/// A próxima do clique: 1x → 1,5x → 2x → 3x → 1x (W `trocarVelocidade`). A que não está na lista
+/// volta a 1x.
+pub fn proxima_velocidade(atual: f64) -> f64 {
+    let indice = VELOCIDADES_DO_AUDIO.iter().position(|v| *v == atual);
+    indice.map_or(1.0, |i| VELOCIDADES_DO_AUDIO[(i + 1) % VELOCIDADES_DO_AUDIO.len()])
+}
+
+/// O texto do botão (W `rotuloVelocidade`): "1x", "1,5x", "2x", "3x", com a vírgula do pt-BR.
+pub fn rotulo_da_velocidade(velocidade: f64) -> String {
+    format!("{velocidade}x").replace('.', ",")
+}
+
 /// As barras da onda (o `BARRAS_ONDA` do web e do Kotlin; o servidor aceita até 200).
 pub const BARRAS_ONDA: usize = 48;
 
@@ -147,6 +169,22 @@ pub fn alturas_da_onda(intensidade: Option<&[i32]>) -> Vec<f32> {
 mod testes {
     use super::*;
     use crate::mensagem::TipoConteudo;
+
+    #[test]
+    fn a_velocidade_passa_de_1x_a_3x_e_volta_e_o_rotulo_tem_a_virgula() {
+        let mut v = velocidade_valida(None);
+        let mut rotulos = vec![rotulo_da_velocidade(v)];
+        for _ in 0..4 {
+            v = proxima_velocidade(v);
+            rotulos.push(rotulo_da_velocidade(v));
+        }
+        assert_eq!(rotulos, ["1x", "1,5x", "2x", "3x", "1x"]);
+        // A guardada só vale se é uma das do botão; a estranha volta a 1x.
+        assert_eq!(velocidade_valida(Some(2.0)), 2.0);
+        assert_eq!(velocidade_valida(Some(1.25)), 1.0);
+        assert_eq!(velocidade_valida(Some(f64::NAN)), 1.0);
+        assert_eq!(proxima_velocidade(0.5), 1.0);
+    }
 
     fn conteudo(ordem: i32, tipo: TipoConteudo) -> Conteudo {
         Conteudo {

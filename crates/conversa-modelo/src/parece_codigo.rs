@@ -18,6 +18,8 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
+use crate::tabela_csv::parece_tabela;
+
 /// A linguagem do bloco quando nenhuma marca decide (o "texto puro" do seletor do web).
 pub const SEM_LINGUAGEM: &str = "texto";
 
@@ -197,9 +199,20 @@ impl Colagem {
 /// não (`campo_vazio`): o código vai cercado ([`parece_codigo`]), numa linha própria (depois de
 /// uma quebra, se o campo já tem algo) e com uma quebra no fim; o longo ([`texto_longo`], que no
 /// web abre a janela "Inserir código") e o resto vão como estavam. As quebras do Windows (`\r\n`)
-/// viram `\n`, como o campo faz com o digitado. A tabela (MSG-26) é da 7.32.
+/// viram `\n`, como o campo faz com o digitado. A tabela (do Excel, do Sheets, um CSV; MSG-26,
+/// 7.32) vem antes de tudo, como no web, e entra do mesmo jeito do código, cercada com o `tsv` ou
+/// o `csv` ([`parece_tabela`]), mesmo longa: a bolha a mostra como tabela.
 pub fn colagem_de_texto(texto: &str, campo_vazio: bool) -> Colagem {
     let texto = texto.replace("\r\n", "\n");
+    if let Some(colada) = parece_tabela(&texto) {
+        let cerca = cerca_de_codigo(&colada.tabela);
+        let antes = if campo_vazio { "" } else { "\n" };
+        let bloco = format!("{antes}{cerca}{}\n{}\n{cerca}\n", colada.linguagem, colada.tabela);
+        return Colagem::Codigo {
+            linguagem: colada.linguagem,
+            bloco,
+        };
+    }
     if texto_longo(&texto) || !parece_codigo(&texto) {
         return Colagem::Texto(texto);
     }
@@ -400,6 +413,38 @@ mod testes {
         assert_eq!(
             colagem_de_texto("Oi,\r\ntudo bem?", true),
             Colagem::Texto("Oi,\ntudo bem?".into())
+        );
+    }
+
+    #[test]
+    fn a_tabela_colada_vai_cercada_com_tsv_ou_csv_antes_do_codigo_e_do_longo() {
+        // Do Excel (com os tabs e o CRLF do Windows), no campo vazio.
+        assert_eq!(
+            colagem_de_texto("Nome\tIdade\r\nAna\t30\r\n", true),
+            Colagem::Codigo {
+                linguagem: "tsv".into(),
+                bloco: "```tsv\nNome\tIdade\nAna\t30\n```\n".into(),
+            }
+        );
+        // O CSV do Excel em português, no campo que já tem texto: numa linha própria.
+        assert_eq!(
+            colagem_de_texto("nome;valor\nA;1,5", false).texto(),
+            "\n```csv\nnome;valor\nA;1,5\n```\n"
+        );
+        // A longa continua tabela: no web, a tabela vem antes do "Inserir código".
+        let longa = std::iter::once("item\tqtd".to_owned())
+            .chain((1..=12).map(|i| format!("item {i}\t{i}")))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(texto_longo(&longa));
+        assert_eq!(
+            colagem_de_texto(&longa, true).texto(),
+            format!("```tsv\n{longa}\n```\n")
+        );
+        // A frase com vírgula não é tabela.
+        assert_eq!(
+            colagem_de_texto("Oi, tudo bem?\nSim, e você?", true),
+            Colagem::Texto("Oi, tudo bem?\nSim, e você?".into())
         );
     }
 

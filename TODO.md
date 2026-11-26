@@ -1367,9 +1367,9 @@
 - [ ] **Teste:** o bloco chega no web como código
 
 ### 7.32 Tabelas CSV e TSV (FC-529, MSG-26)
-- [ ] Porte de `tabelaCsv.ts` com os testes (K `core/model` `TabelaCsv.kt`)
-- [ ] A tabela como terceiro visual do bloco de código ("Visualizar", rolagem horizontal, "Copiar" com os dados originais; `DataGrid` ou tabela do `Markdown`); colar tabela abre "Inserir código" já com a linguagem (7.29)
-- [ ] **Teste:** testes portados de `TabelaCsvTest.kt`
+- [x] Porte de `tabelaCsv.ts` com os testes (K `core/model` `TabelaCsv.kt`) ✔ fa1b02d (sem build) (`conversa-modelo` `tabela_csv.rs`, sem `regex`: o `montar_tabela` do Kotlin e o `tabela_para_markdown` do web para o `Markdown` do Aylis, que já desenha tabela GFM; a quebra na célula vira espaço, porque o `Markdown` do Aylis deixa o `<br>` de fora)
+- [ ] A tabela como terceiro visual do bloco de código ("Visualizar", rolagem horizontal, "Copiar" com os dados originais; `DataGrid` ou tabela do `Markdown`); colar tabela abre "Inserir código" já com a linguagem (7.29) — a colagem ✔ fa1b02d (sem build): como no web, a tabela colada entra direto como o bloco ```` ```tsv ````/```` ```csv ```` (o `colagem_de_texto`, antes do longo e do código), sem a janela ⛔ o visual espera a 7.14 (o bloco de código na bolha); o Markdown da tabela já está pronto
+- [x] **Teste:** testes portados de `TabelaCsvTest.kt` ✔ fa1b02d (sem build) (os do Kotlin e os do `tabelaCsv.test.ts` do web, com casos a mais; a colagem em `parece_codigo.rs`)
 
 ### 7.33 Fecho da Etapa 7
 - [ ] Segurança (FC-958, Q.2): permissão conferida no encaminhar (7.9); rascunhos e resumos apagados no "Sair da conta"; registrar no histórico
@@ -1578,8 +1578,8 @@
 - [ ] **Teste:** o ramal configurado pelo administrador aparece
 
 ### 9.8 Velocidade do áudio (FC-422, ANX-18)
-- [ ] Botão 1x → 1,5x → 2x → 3x, a mesma para todos os áudios, guardada no aparelho; tom preservado (IR-09)
-- [ ] **Teste:** a velocidade sobrevive a reabrir; 👤 voz sem tom de esquilo (alguém ouve)
+- [x] Botão 1x → 1,5x → 2x → 3x, a mesma para todos os áudios, guardada no aparelho; tom preservado (IR-09) ✔ 7d20e84 (sem build) (o botão em cada player do chat; a velocidade no núcleo, nas preferências do computador; o tom preservado pelo contorno da IR-09, a `FonteAcelerada` do `conversa-midia`, um WSOLA próprio; a troca vale na hora para o que toca)
+- [ ] **Teste:** a velocidade sobrevive a reabrir; 👤 voz sem tom de esquilo (alguém ouve) — a velocidade sobrevive a reabrir ✔ 7d20e84 (sem build) (`conversa-dados` `tests/velocidade_do_audio.rs`, o `audio_no_chat.rs` e o seno de 440 Hz que continua 440 Hz em 2x, no `velocidade.rs`) 👤 ouvir a voz em 2x e 3x
 
 ### 9.9 Mermaid (FC-511, ANX-08)
 - [ ] Diagrama nos blocos `mermaid` (IR-10; contorno: mostrar o código) (K `feature/chat` `DiagramaMermaid.kt`; W `composables/useMermaid.ts`)

@@ -8,12 +8,15 @@ mod fonte_opus;
 mod medidor;
 mod player;
 mod sons;
+mod velocidade;
 
 pub use falso::AbridorFalso;
 pub use fonte_opus::{FonteOpus, abrir_fonte};
 pub use medidor::{MedidorDoSistema, medir_fonte};
 pub use player::{AbridorDeAudio, AbridorDoSistema, AoTerminar, AvisoDoPlayer, EstadoAudio, PlayerAudio, Tocador};
 pub use sons::{AjustesDosSons, SaidaDeSom, SaidaDoSistema, SaidaFalsa, Som, SomTocado, Sons};
+// A velocidade dos áudios com o tom preservado (TODO 9.8, o contorno da IR-09).
+pub use velocidade::{FonteAcelerada, VelocidadeCompartilhada};
 
 // A gravação de voz (TODO 4.9): o `GravadorAudio`, o microfone por trás de uma interface e o falso.
 mod gravador;

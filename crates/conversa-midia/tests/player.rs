@@ -51,6 +51,40 @@ fn um_audio_por_vez_com_a_posicao_e_a_duracao() {
 }
 
 #[test]
+fn a_velocidade_vale_para_o_que_toca_e_para_os_proximos() {
+    // 9.8 (ANX-18): a mesma velocidade para todos os áudios.
+    let falso = AbridorFalso::com_duracao(Some(30.0));
+    let player = PlayerAudio::novo(Arc::new(falso.clone()));
+    assert_eq!(player.velocidade(), 1.0, "1x até a primeira troca");
+    player.tocar("7:1:1", Path::new("a.webm"), "webm");
+    esperar(&player, "tocando", tocando("7:1:1"));
+    assert_eq!(falso.velocidade(), 1.0);
+    falso.avancar(1.0);
+
+    // Tocando: vale na hora, de onde está.
+    player.definir_velocidade(2.0);
+    assert_eq!(player.velocidade(), 2.0);
+    assert_eq!(falso.velocidade(), 2.0, "o que toca troca na hora");
+    falso.avancar(1.0);
+    assert_eq!(player.estado().posicao, 3.0, "1 s em 1x e 1 s em 2x");
+
+    // O próximo já abre na velocidade escolhida, e a pausa não a muda.
+    player.tocar("7:2:1", Path::new("b.webm"), "webm");
+    esperar(&player, "o segundo tocando", tocando("7:2:1"));
+    assert_eq!(falso.velocidade(), 2.0, "o próximo abre em 2x");
+    player.pausar();
+    player.definir_velocidade(3.0);
+    player.continuar();
+    assert_eq!(falso.velocidade(), 3.0);
+    // Parado, a troca fica para o próximo.
+    player.parar();
+    player.definir_velocidade(1.5);
+    player.tocar("7:3:1", Path::new("c.webm"), "webm");
+    esperar(&player, "o terceiro tocando", tocando("7:3:1"));
+    assert_eq!(falso.velocidade(), 1.5);
+}
+
+#[test]
 fn pausar_continuar_e_buscar() {
     let falso = AbridorFalso::com_duracao(Some(10.0));
     let player = PlayerAudio::novo(Arc::new(falso.clone()));

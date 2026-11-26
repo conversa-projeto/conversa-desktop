@@ -180,6 +180,7 @@
 
 ### IR-09 · P2 · Velocidade no `MediaPlayer`
 - O web tem velocidade do áudio: 1×, 1,5×, 2× e 3× (`f351190`; doc 06 FC-422). Proposta: `rate` com *time-stretch* (tom preservado).
+- 🆕 **Contorno no app (2026-11-24, TODO 9.8, registro `2026-11-24-79`, sem build):** a `FonteAcelerada` do `conversa-midia` (`velocidade.rs`) fica entre a fonte do arquivo e o `AudioPlayer` e estica o tempo pelo WSOLA (janelas de 30 ms, busca de ±10 ms); em 1× a fonte passa direto. Como a `AudioPlayer::position` conta o que saiu no alto-falante, o tocador do sistema (`player.rs`) converte para o tempo do arquivo (a base da última busca mais o tocado vezes a velocidade) e busca o ponto de agora a cada troca (um corte curto: a fila de ~250 ms recomeça). Com a IR-09 no Aylis (`AudioPlayer::set_rate`, com a posição no tempo da fonte), o contorno sai.
 
 ### IR-10 · P3 · Mermaid
 - O web e o Kotlin desenham Mermaid nos blocos de código. Fase tardia.

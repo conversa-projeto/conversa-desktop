@@ -16,9 +16,10 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
-use aylis_media::{AudioOpener, AudioPlayer};
+use aylis_media::{AudioOpener, AudioPlayer, AudioSource};
 
 use crate::fonte_opus::abrir_fonte;
+use crate::velocidade::{FonteAcelerada, VelocidadeCompartilhada};
 
 /// Chamado (em outra thread) quando o som toca até o fim.
 pub type AoTerminar = Box<dyn Fn() + Send>;
@@ -32,6 +33,9 @@ pub trait Tocador: Send {
     /// Em segundos: o que já saiu no alto-falante.
     fn posicao(&self) -> f64;
     fn duracao(&self) -> Option<f64>;
+    /// Toca na `velocidade` (1, 1,5, 2 ou 3; 9.8), com o tom preservado, de onde está. O padrão
+    /// não muda nada (o tocador sem velocidade).
+    fn definir_velocidade(&self, _velocidade: f64) {}
 }
 
 /// Abre os arquivos de áudio (o do sistema, ou o falso dos testes).
@@ -44,43 +48,77 @@ pub trait AbridorDeAudio: Send + Sync {
 /// O áudio no alto-falante do sistema: o `AudioPlayer` do `aylis-media` (cpal, a mistura a 48 kHz,
 /// a posição e o fim), com a [`crate::FonteOpus`] para o Opus do web e o `SymphoniaSource` do
 /// Aylis para o resto ([`crate::abrir_fonte`]). O arquivo é lido inteiro (as mensagens de voz são
-/// pequenas) na thread do áudio.
+/// pequenas) na thread do áudio. A fonte passa pela [`FonteAcelerada`] (a velocidade, 9.8: o
+/// contorno da IR-09), que em 1x não muda nada.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct AbridorDoSistema;
 
 impl AbridorDeAudio for AbridorDoSistema {
     fn abrir(&self, arquivo: &Path, extensao: &str, ao_terminar: AoTerminar) -> Result<Box<dyn Tocador>, String> {
         let (arquivo, extensao) = (arquivo.to_path_buf(), extensao.to_string());
+        let velocidade = VelocidadeCompartilhada::nova(1.0);
+        let da_fonte = velocidade.clone();
         let abridor: AudioOpener = Box::new(move || {
             let bytes = std::fs::read(&arquivo).map_err(|erro| format!("o arquivo não abriu: {erro}"))?;
-            abrir_fonte(bytes, &extensao)
+            let fonte = abrir_fonte(bytes, &extensao)?;
+            Ok(Box::new(FonteAcelerada::nova(fonte, da_fonte)) as Box<dyn AudioSource>)
         });
         let player = AudioPlayer::open(abridor, Some(ao_terminar))?;
-        Ok(Box::new(TocadorDoSistema(player)))
+        Ok(Box::new(TocadorDoSistema {
+            player,
+            velocidade,
+            base: Mutex::new(0.0),
+        }))
     }
 }
 
-struct TocadorDoSistema(AudioPlayer);
+/// O `AudioPlayer` com a velocidade. A posição dele conta o que saiu no alto-falante desde a
+/// última busca; o tempo do arquivo é a `base` (onde a busca deixou) mais esse tanto vezes a
+/// velocidade. Trocar a velocidade busca o ponto de agora, para a conta recomeçar nela.
+struct TocadorDoSistema {
+    player: AudioPlayer,
+    velocidade: VelocidadeCompartilhada,
+    /// O tempo do arquivo na última busca (em segundos).
+    base: Mutex<f64>,
+}
+
+impl TocadorDoSistema {
+    fn base(&self) -> MutexGuard<'_, f64> {
+        self.base.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
 
 impl Tocador for TocadorDoSistema {
     fn tocar(&self) {
-        self.0.play();
+        self.player.play();
     }
 
     fn pausar(&self) {
-        self.0.pause();
+        self.player.pause();
     }
 
     fn buscar(&self, segundos: f64) {
-        self.0.seek(segundos);
+        *self.base() = segundos.max(0.0);
+        self.player.seek(segundos);
     }
 
     fn posicao(&self) -> f64 {
-        self.0.position()
+        let base = *self.base();
+        let tocado = (self.player.position() - base).max(0.0);
+        base + tocado * self.velocidade.ler()
     }
 
     fn duracao(&self) -> Option<f64> {
-        self.0.duration()
+        self.player.duration()
+    }
+
+    fn definir_velocidade(&self, velocidade: f64) {
+        if (self.velocidade.ler() - velocidade).abs() < 1e-9 {
+            return;
+        }
+        let agora = self.posicao();
+        self.velocidade.definir(velocidade);
+        self.buscar(agora);
     }
 }
 
@@ -131,6 +169,8 @@ struct Dentro {
     /// Tocou até o fim: parado no começo.
     terminou: bool,
     avisos: Vec<AvisoDoPlayer>,
+    /// A velocidade de todos os áudios (9.8): o que abrir já toca nela.
+    velocidade: f64,
 }
 
 impl PlayerAudio {
@@ -139,7 +179,10 @@ impl PlayerAudio {
         Self {
             interno: Arc::new(Interno {
                 abridor,
-                estado: Mutex::new(Dentro::default()),
+                estado: Mutex::new(Dentro {
+                    velocidade: 1.0,
+                    ..Dentro::default()
+                }),
             }),
         }
     }
@@ -200,6 +243,24 @@ impl PlayerAudio {
         tocador.tocar();
         dentro.tocando = true;
         dentro.terminou = false;
+    }
+
+    /// A velocidade de todos os áudios (9.8, ANX-18): vale na hora para o que está no player, de
+    /// onde ele está, e para os que abrirem depois.
+    pub fn definir_velocidade(&self, velocidade: f64) {
+        let mut dentro = self.interno.travar();
+        if (dentro.velocidade - velocidade).abs() < 1e-9 {
+            return;
+        }
+        dentro.velocidade = velocidade;
+        if let Some(tocador) = &dentro.tocador {
+            tocador.definir_velocidade(velocidade);
+        }
+    }
+
+    /// A velocidade de agora (1x até a primeira troca).
+    pub fn velocidade(&self) -> f64 {
+        self.interno.travar().velocidade
     }
 
     /// Pula para `segundos` no áudio do player, tocando ou não.
@@ -276,6 +337,9 @@ impl Interno {
         dentro.abrindo = false;
         match aberto {
             Ok(tocador) => {
+                if (dentro.velocidade - 1.0).abs() > 1e-9 {
+                    tocador.definir_velocidade(dentro.velocidade);
+                }
                 tocador.tocar();
                 dentro.tocador = Some(tocador);
                 dentro.tocando = true;

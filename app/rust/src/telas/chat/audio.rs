@@ -40,7 +40,8 @@ use aylis::prelude::*;
 use conversa_dados::{ErroDownload, Nucleo, PREFIXO_LOCAL};
 use conversa_midia::{AvisoDoPlayer, EstadoAudio, PlayerAudio};
 use conversa_modelo::audio::{
-    alturas_da_onda, audios_da, chave_do_audio, partes_da_chave, proximo_audio, texto_do_tempo_do_audio,
+    alturas_da_onda, audios_da, chave_do_audio, partes_da_chave, proxima_velocidade, proximo_audio,
+    rotulo_da_velocidade, texto_do_tempo_do_audio,
 };
 use conversa_modelo::mensagem::{Conteudo, Mensagem, TipoConteudo};
 
@@ -63,12 +64,36 @@ struct AudiosDoApp {
     duracoes: HashMap<String, f64>,
 }
 
-/// O player do app (o do sistema, na primeira vez).
+/// O player do app (o do sistema, na primeira vez), na velocidade escolhida (9.8).
 pub(crate) fn player(ui: &mut Ui) -> PlayerAudio {
-    ui.extension::<AudiosDoApp>()
+    let velocidade = velocidade(ui);
+    let player = ui
+        .extension::<AudiosDoApp>()
         .player
         .get_or_insert_with(PlayerAudio::do_sistema)
-        .clone()
+        .clone();
+    player.definir_velocidade(velocidade);
+    player
+}
+
+/// A velocidade dos áudios (9.8, FC-422, ANX-18; W `useAudioPlayer.ts`): a do núcleo, guardada nas
+/// preferências do computador; sem o núcleo, 1x.
+fn velocidade(ui: &Ui) -> f64 {
+    crate::telas::nucleo(ui).map_or(1.0, |nucleo| nucleo.velocidade_do_audio())
+}
+
+/// O clique no botão de velocidade de qualquer áudio (W `trocarVelocidade`): a próxima (1x → 1,5x
+/// → 2x → 3x → 1x) vale para todos os áudios, para o que está tocando na hora (de onde está), e
+/// fica guardada no computador; os botões à vista mostram a nova.
+fn trocar_a_velocidade(ui: &mut Ui, form: ComponentId) {
+    let proxima = proxima_velocidade(velocidade(ui));
+    if let Some(nucleo) = crate::telas::nucleo(ui) {
+        nucleo.definir_velocidade_do_audio(proxima);
+    }
+    if let Some(player) = ui.extension::<AudiosDoApp>().player.clone() {
+        player.definir_velocidade(velocidade(ui));
+    }
+    atualizar(ui, form);
 }
 
 /// Troca o player do app (os testes põem o do `AbridorFalso`, que não abre a saída de áudio).
@@ -174,6 +199,8 @@ struct PecasDoAudio {
     onda: Waveform,
     hora: Label,
     tempo: Label,
+    /// O botão da velocidade (9.8).
+    velocidade: Button,
 }
 
 impl PecasDoAudio {
@@ -188,6 +215,7 @@ impl PecasDoAudio {
                     c.wavAudioPropria.id,
                     c.lblHoraAudioPropria.id,
                     c.lblTempoAudioPropria.id,
+                    c.btnVelocidadePropria.id,
                 ],
             )
         } else {
@@ -200,10 +228,12 @@ impl PecasDoAudio {
                     c.wavAudioOutro.id,
                     c.lblHoraAudioOutro.id,
                     c.lblTempoAudioOutro.id,
+                    c.btnVelocidadeOutro.id,
                 ],
             )
         };
-        let [nome, botao, carregando, onda, hora, tempo] = pecas.map(|peca| peca_da_copia(ui, modelo, peca, copia));
+        let [nome, botao, carregando, onda, hora, tempo, velocidade] =
+            pecas.map(|peca| peca_da_copia(ui, modelo, peca, copia));
         Some(Self {
             audio: Layout { id: copia },
             nome: Label { id: nome? },
@@ -212,6 +242,7 @@ impl PecasDoAudio {
             onda: Waveform { id: onda? },
             hora: Label { id: hora? },
             tempo: Label { id: tempo? },
+            velocidade: Button { id: velocidade? },
         })
     }
 }
@@ -277,6 +308,9 @@ pub(crate) fn preencher(
             buscar(ui, form, onda, &chave, args)
         });
         ui.on(p.botao.id, "on_click", move |ui, _, _| alternar(ui, form, &audio));
+        ui.on(p.velocidade.id, "on_click", move |ui, _, _| {
+            trocar_a_velocidade(ui, form)
+        });
     }
     largura
 }
@@ -313,6 +347,8 @@ fn mostrar_a_situacao(ui: &mut Ui, p: &PecasDoAudio, audio: &AudioDaBolha) {
     p.onda.set_position(ui, s.posicao.unwrap_or(0.0));
     p.onda.set_paused(ui, !s.tocando);
     p.tempo.set_text(ui, texto_do_tempo_do_audio(s.posicao, s.duracao));
+    // A mesma velocidade em todos os áudios (9.8).
+    p.velocidade.set_text(ui, rotulo_da_velocidade(velocidade(ui)));
 }
 
 /// O form do chat acaba de ser criado: o `tmrAudio` acompanha o player.
