@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** TODO 8.20 (FC-818, CFG-03, DSK-30), 8.9 (FC-806, CFG-04, NOT-06), 6.14 (FC-713, a escolha lembrada); IR-128, IR-129
 - **Branch:** `lote/2026-11-26-r8-b` (lote B da rodada 8, saída da `iron` em `3b9428c`)
-- **Commits:** (preencher)
+- **Commits:** `86b9f73`
 
 ## Contexto
 A 8.20 pede a lista de microfones, saídas e câmeras com as etiquetas "Padrão" e "Comunicação" do web e a **escolha lembrada** (o web só lista), aplicada na gravação e deixada pronta para a chamada; a 8.9 pede o estado das permissões do Windows. Este registro é a parte dos crates (sem tela): o modelo, as preferências, o repositório, a abertura do microfone escolhido e a leitura do Windows. A tela é o `2026-11-26-34`; o aviso no uso, o `2026-11-26-35`.

@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** TODO 8.9 (FC-806, CFG-04, NOT-06; doc 03 §7.9); 4.9 (gravar), 4.24 (a foto), 6.x (chamar), 5.3 (o toast); IR-129
 - **Branch:** `lote/2026-11-26-r8-b`
-- **Commits:** (preencher)
+- **Commits:** `55d36b4`
 
 ## Contexto
 A segunda linha da 8.9: quando o Windows bloqueia, o app avisa na hora em que a pessoa usa, em vez do "Não foi possível iniciar a gravação" (que não diz o porquê) ou do toast que some calado. O leitor e a tela são os registros `2026-11-26-33` e `-34`.

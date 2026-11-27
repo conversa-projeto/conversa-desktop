@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** TODO 8.20 (FC-818, CFG-03, DSK-30), 8.9 (FC-806, CFG-04), 6.14 (a escolha lembrada), 8.2 (a sub-aba nova); IR-128, IR-129
 - **Branch:** `lote/2026-11-26-r8-b`
-- **Commits:** (preencher)
+- **Commits:** `5942bfd`
 
 ## Contexto
 A aba Chamadas e dispositivos › Sessão e periféricos estava com o "Em desenvolvimento" (8.2). O web tem, no menu Dispositivos, duas sub-abas: "Sessão e periféricos" e "Permissões do navegador". Aqui, a segunda é a **Permissões do Windows**, no mesmo menu (a 8.9). Os crates são o `2026-11-26-33`.
