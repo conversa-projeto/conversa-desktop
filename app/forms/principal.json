@@ -42,7 +42,17 @@
       {
         "class": "Taskbar",
         "name": "tskBarra",
-        "badge_color": "badge_nao_lidas"
+        "badge_color": "badge_nao_lidas",
+        "tasks": [
+          {
+            "name": "Nova conversa",
+            "arguments": "--nova-conversa"
+          },
+          {
+            "name": "Sair do Conversa",
+            "arguments": "--sair"
+          }
+        ]
       },
       {
         "class": "Notification",

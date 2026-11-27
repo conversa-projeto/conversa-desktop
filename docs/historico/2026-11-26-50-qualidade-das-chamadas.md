@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** TODO 8.14 (FC-807, CFG-06, CHA-20); 6.5 (o `SdpOpus`, a `MidiaWebRtc`)
 - **Branch:** `lote/2026-11-26-r9-c`
-- **Commits:** (este commit; o hash vai no registro `2026-11-26-52`)
+- **Commits:** `5ed13bf`
 
 ## Contexto
 A aba Chamadas e dispositivos › Qualidade estava com o "Em desenvolvimento" desde a 8.2. A mídia real (`MidiaWebRtc`, o Opus de 32/64/128 kbps no `RtpSender` e o estéreo na oferta) já existia atrás da feature `nativa` (registros `2026-11-26-29` a `-32`), com uma `ConfigDaMidia` fixa no `new` e os padrões do Kotlin (do celular). Faltavam o modelo guardado, a tela e a ligação da escolha com a mídia, valendo na hora durante a chamada (o `aplicarConfigAoVivo` do web).

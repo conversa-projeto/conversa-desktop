@@ -42,8 +42,8 @@ fn ler(caminho: &Path) -> String {
 }
 
 /// Os textos que o Aylis não traduz por estarem fora do `TRANSLATABLE` (IR-31): os itens dos
-/// menus (`menu_items` da `TrayIcon`), sem os separadores, e a ajuda dos campos (`helper` do
-/// `Edit`, 2.5).
+/// menus (`menu_items` da `TrayIcon`), sem os separadores, a ajuda dos campos (`helper` do
+/// `Edit`, 2.5) e as tarefas da Jump List (`tasks` do `Taskbar`, 9.10).
 fn textos_fora_do_aylis(no: &Value, saida: &mut BTreeSet<String>) {
     if let Some(itens) = no.get("menu_items").and_then(Value::as_str) {
         saida.extend(
@@ -53,6 +53,16 @@ fn textos_fora_do_aylis(no: &Value, saida: &mut BTreeSet<String>) {
                 .filter(|t| i18n::translatable(t))
                 .map(String::from),
         );
+    }
+    // As tarefas da Jump List (`tasks` do `Taskbar`, 9.10): a lista de registros no form.
+    for tarefa in no.get("tasks").and_then(Value::as_array).into_iter().flatten() {
+        if let Some(nome) = tarefa
+            .get("name")
+            .and_then(Value::as_str)
+            .filter(|t| i18n::translatable(t))
+        {
+            saida.insert(nome.trim().to_string());
+        }
     }
     if let Some(ajuda) = no
         .get("helper")

@@ -1,6 +1,7 @@
 //! Os argumentos da linha de comando do app (os do começo e os que outra instância repassa pela
 //! instância única, 1.17): o [`ARGUMENTO_MINIMIZADO`] do iniciar com o Windows (TODO 5.7) e o link
-//! do `conversa://` (TODO 5.8, o [`crate::protocolo`]).
+//! do `conversa://` (TODO 5.8, o [`crate::protocolo`]); as tarefas da Jump List (TODO 9.10,
+//! DSK-28): o [`ARGUMENTO_NOVA_CONVERSA`] e o [`ARGUMENTO_SAIR`].
 //!
 //! Vêm de fora (o atalho, o registro, o navegador, outro programa): o que não é conhecido é
 //! ignorado, o link fora do formato é recusado, e nada deles vai ao registro do app, só quantos são.
@@ -8,12 +9,24 @@
 use crate::iniciar_com_o_windows::ARGUMENTO_MINIMIZADO;
 use crate::protocolo::{LeituraDoLink, LinkDoConversa, ler_link};
 
+/// A tarefa "Nova conversa" da Jump List (o menu do clique direito no botão da barra de tarefas):
+/// o app vem para a frente com a busca da lista (a "Nova conversa" do web, o mesmo do Ctrl+K).
+pub const ARGUMENTO_NOVA_CONVERSA: &str = "--nova-conversa";
+
+/// A tarefa "Sair do Conversa" da Jump List: o mesmo do "Sair do Conversa" da bandeja. Com o app
+/// fechado (a Jump List fica no botão fixado), a instância que abre sai sem abrir nada.
+pub const ARGUMENTO_SAIR: &str = "--sair";
+
 /// O que os argumentos pedem.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ArgumentosDoApp {
     /// Abrir só na bandeja, sem janela (o iniciar com o Windows, 5.7). Com um link do
-    /// `conversa://` (bom ou recusado), não vale: quem clica num link quer ver o app.
+    /// `conversa://` (bom ou recusado) ou a "Nova conversa", não vale: quem pede quer ver o app.
     pub minimizado: bool,
+    /// A "Nova conversa" da Jump List (9.10).
+    pub nova_conversa: bool,
+    /// O "Sair do Conversa" da Jump List (9.10): vale sobre todo o resto (nada abre).
+    pub sair: bool,
     /// O link do `conversa://` (5.8): só quando há **um**, no formato, e nenhum recusado.
     pub link: Option<LinkDoConversa>,
     /// Quantos argumentos do `conversa://` ficaram de fora (fora do formato, ou mais de um link):
@@ -33,6 +46,14 @@ impl ArgumentosDoApp {
                 lidos.minimizado = true;
                 continue;
             }
+            if argumento == ARGUMENTO_NOVA_CONVERSA {
+                lidos.nova_conversa = true;
+                continue;
+            }
+            if argumento == ARGUMENTO_SAIR {
+                lidos.sair = true;
+                continue;
+            }
             match ler_link(argumento) {
                 LeituraDoLink::NaoE => lidos.ignorados += 1,
                 LeituraDoLink::Recusado => lidos.recusados += 1,
@@ -44,8 +65,14 @@ impl ArgumentosDoApp {
         } else {
             lidos.recusados += links.len();
         }
-        if lidos.link.is_some() || lidos.recusados > 0 {
+        if lidos.link.is_some() || lidos.recusados > 0 || lidos.nova_conversa {
             lidos.minimizado = false;
+        }
+        if lidos.sair {
+            // Sair vale sobre todo o resto: nada abre nem vem para a frente.
+            lidos.minimizado = false;
+            lidos.nova_conversa = false;
+            lidos.link = None;
         }
         lidos
     }
@@ -143,6 +170,58 @@ mod testes {
                 ignorados: 1,
                 ..ArgumentosDoApp::default()
             }
+        );
+    }
+
+    #[test]
+    fn as_tarefas_da_jump_list_so_com_o_argumento_exato() {
+        assert_eq!(
+            ler(&["--nova-conversa"]),
+            ArgumentosDoApp {
+                nova_conversa: true,
+                ..ArgumentosDoApp::default()
+            }
+        );
+        assert_eq!(
+            ler(&["--sair"]),
+            ArgumentosDoApp {
+                sair: true,
+                ..ArgumentosDoApp::default()
+            }
+        );
+        for outro in [
+            "--NOVA-CONVERSA",
+            "--nova",
+            "--sair=1",
+            "sair",
+            " --sair",
+            "--nova-conversa ",
+        ] {
+            let lidos = ler(&[outro]);
+            assert!(!lidos.nova_conversa && !lidos.sair, "{outro:?}");
+            assert_eq!(lidos.ignorados, 1, "{outro:?}");
+        }
+    }
+
+    #[test]
+    fn a_nova_conversa_tira_o_minimizado_e_o_sair_vale_sobre_tudo() {
+        assert_eq!(
+            ler(&["--minimizado", "--nova-conversa"]),
+            ArgumentosDoApp {
+                nova_conversa: true,
+                ..ArgumentosDoApp::default()
+            },
+            "quem pede a nova conversa quer ver o app"
+        );
+        let link = ler(&["--nova-conversa", "conversa://conversa/12"]);
+        assert!(link.nova_conversa && link.link.is_some(), "os dois valem");
+        assert_eq!(
+            ler(&["--minimizado", "--nova-conversa", "conversa://conversa/12", "--sair"]),
+            ArgumentosDoApp {
+                sair: true,
+                ..ArgumentosDoApp::default()
+            },
+            "sair: nada abre"
         );
     }
 }

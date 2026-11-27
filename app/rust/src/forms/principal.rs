@@ -66,6 +66,19 @@ fn sair_do_app(ui: &mut Ui, principal: ComponentId) {
     ui.close(principal);
 }
 
+/// O "Sair do Conversa" de fora de um handler deste form (a Jump List, 9.10, pela instância única):
+/// o mesmo da bandeja, com a pergunta antes se há arquivo subindo (4.2).
+pub(crate) fn pedir_a_saida(ui: &mut Ui) {
+    let Some(principal) = FrmPrincipal::get(ui).map(|f| f.form.id) else {
+        return;
+    };
+    if telas::nucleo(ui).is_some_and(|n| telas::principal::enviando_arquivos(&n)) {
+        ligacao::confirmar_a_saida(ui, principal, move |ui| sair_do_app(ui, principal));
+        return;
+    }
+    sair_do_app(ui, principal);
+}
+
 // Os handlers têm o nome do componente (`btnSalvar_click`).
 #[allow(non_snake_case)]
 impl FrmPrincipal {

@@ -52,7 +52,7 @@
     "len": 8219
   },
   "rust/frmConfiguracoes": {
-    "nanos": 1795747504567663900,
+    "nanos": 1795747547528132200,
     "len": 7111
   },
   "rust/frmConfirmacao": {
@@ -128,8 +128,8 @@
     "len": 3026
   },
   "rust/frmPrincipal": {
-    "nanos": 1795746657305643400,
-    "len": 16647
+    "nanos": 1795748276622810300,
+    "len": 17195
   },
   "rust/frmRegistroDoApp": {
     "nanos": 1795688052685492600,

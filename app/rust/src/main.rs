@@ -54,6 +54,12 @@ fn comecar(registro: Option<Registro>) -> ExitCode {
             None
         }
     };
+    // O "Sair do Conversa" da Jump List (9.10) com o app fechado (a lista fica no botão fixado):
+    // não há o que fechar, e nada abre (nem o núcleo, nem a janela).
+    if conversa_sistema::argumentos::ArgumentosDoApp::ler(&argumentos_do_processo()).sair {
+        tracing::info!("o \"Sair do Conversa\" da Jump List com o app fechado: nada abre");
+        return ExitCode::SUCCESS;
+    }
     rodar(registro, instancia.as_ref())
 }
 
