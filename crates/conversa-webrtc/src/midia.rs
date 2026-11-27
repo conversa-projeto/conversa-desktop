@@ -146,7 +146,9 @@ struct Interno {
     whip: Arc<dyn Sinalizacao>,
     ice: Arc<dyn FonteDoIce>,
     rt: Handle,
-    config: ConfigDaMidia,
+    /// A qualidade de agora: a do começo e, durante a chamada, a que a pessoa escolher
+    /// ([`MidiaWebRtc::aplicar_config`]).
+    config: Mutex<ConfigDaMidia>,
     estado: Mutex<Estado>,
     trilhas: watch::Sender<TrilhasDaChamada>,
 }
@@ -250,7 +252,7 @@ impl MidiaWebRtc {
                 whip,
                 ice,
                 rt,
-                config,
+                config: Mutex::new(config),
                 estado: Mutex::new(Estado::default()),
                 trilhas: watch::Sender::new(TrilhasDaChamada::default()),
             }),
@@ -270,10 +272,10 @@ impl MidiaWebRtc {
             let e = i.trava();
             (e.sessao, e.microfone, e.camera)
         };
-        let microfone = ja_microfone || i.motor.abrir_microfone(&i.config);
+        let microfone = ja_microfone || i.motor.abrir_microfone(&i.config());
         // Sem microfone, a chamada não transmite (o gerenciador não publica a `Nenhuma`): a câmera
         // nem abre.
-        let camera = ja_camera || (video && microfone && i.motor.abrir_camera(&i.config));
+        let camera = ja_camera || (video && microfone && i.motor.abrir_camera(&i.config()));
         let mut e = i.trava();
         if e.sessao == s {
             e.microfone = microfone;
@@ -387,7 +389,7 @@ impl MidiaWebRtc {
             .na_vez(s, async move {
                 ao_etapa(EtapaDoVideo::Camera);
                 let ja = i.trava().camera;
-                let camera = ja || i.motor.abrir_camera(&i.config);
+                let camera = ja || i.motor.abrir_camera(&i.config());
                 if camera && !transmitir {
                     i.motor.camera(false);
                 }
@@ -422,6 +424,44 @@ impl MidiaWebRtc {
                 Ok(camera)
             })
             .await
+    }
+
+    /// A qualidade de agora (a do começo, ou a última aplicada).
+    pub fn config(&self) -> ConfigDaMidia {
+        self.interno.config()
+    }
+
+    /// A qualidade que a pessoa escolheu durante a chamada (TODO 8.14, o `aplicarConfigAoVivo` do
+    /// web): vale na hora. Os tetos do envio (o bitrate do Opus, os quadros e a banda do vídeo) vão
+    /// ao `RtpSender` da publicação no ar; o estéreo vai na oferta, então só na próxima publicação;
+    /// o microfone e a câmera abertos ficam como estão (a trilha do ADM da libwebrtc 0.4.0 liga o
+    /// eco, o ruído e o ganho juntos, e a câmera ainda não é capturada: TODO 6.18) e leem a nova ao
+    /// abrir de novo. A mesma de agora não faz nada.
+    pub fn aplicar_config(&self, nova: ConfigDaMidia) {
+        let i = &self.interno;
+        let antes = {
+            let mut atual = i.config.lock().unwrap_or_else(PoisonError::into_inner);
+            std::mem::replace(&mut *atual, nova)
+        };
+        let mudancas = nova.mudancas_desde(&antes);
+        if !mudancas.alguma() {
+            return;
+        }
+        let conexao = i.trava().publicacao.as_ref().map(|p| Arc::clone(&p.conexao));
+        tracing::info!(
+            limites = mudancas.limites,
+            microfone = mudancas.microfone,
+            camera = mudancas.camera,
+            estereo_na_proxima = mudancas.estereo_na_proxima,
+            no_ar = conexao.is_some(),
+            "a qualidade da chamada mudou"
+        );
+        if mudancas.limites
+            && let Some(conexao) = conexao
+        {
+            // Fora da trava: a libwebrtc pode avisar o estado de dentro do `set_parameters`.
+            conexao.aplicar_limites(&nova);
+        }
     }
 
     /// O mudo: a trilha continua, sem mandar som.
@@ -496,6 +536,11 @@ impl MidiaWebRtc {
 }
 
 impl Interno {
+    /// A qualidade de agora.
+    fn config(&self) -> ConfigDaMidia {
+        *self.config.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     fn trava(&self) -> MutexGuard<'_, Estado> {
         // Um aviso que entrou em pânico no meio não deixa o estado pela metade: cada passo só muda
         // campos inteiros.
@@ -603,7 +648,7 @@ impl Interno {
         let pedido = PedidoDeConexao {
             ice,
             tipo: TipoDeConexao::Publicacao {
-                estereo: self.config.qualidade_audio.estereo(),
+                estereo: self.config().qualidade_audio.estereo(),
             },
             avisos: self.avisos_da_publicacao(s, id),
             rotulo: "publicação".into(),
@@ -679,7 +724,7 @@ impl Interno {
         );
         conexao.aplicar_resposta(sessao.resposta).await?;
         self.conferir_publicacao(s, id)?;
-        conexao.aplicar_limites(&self.config);
+        conexao.aplicar_limites(&self.config());
         self.vigiar_publicacao(s, id);
         Ok(())
     }

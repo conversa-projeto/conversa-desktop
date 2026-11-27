@@ -33,6 +33,7 @@ pub use ausente::MidiaAusente;
 // A mídia de verdade (TODO 6.4): a `MidiaWebRtc` do `conversa-webrtc` atrás da `MidiaChamada`.
 mod webrtc;
 pub use toque::ToqueDoComputador;
+pub use webrtc::seguir_a_qualidade;
 
 // Ligar a partir das conversas, do histórico e do perfil (TODO 6.6).
 mod ligar;

@@ -15,6 +15,7 @@ use crate::generated::{FrmConfiguracoes, FrmConfiguracoesComponents};
 use crate::telas::configuracoes::Aba;
 use crate::telas::configuracoes::ligacao::{self, Tela};
 use crate::telas::configuracoes::privacidade::ligacao::{TelaDaPrivacidade, opcao_da_chave};
+use crate::telas::configuracoes::qualidade;
 use crate::telas::configuracoes::sobre;
 use crate::telas::configuracoes::tema::tema_do_indice;
 
@@ -85,6 +86,35 @@ impl FrmConfiguracoes {
         };
         self.data.tema = Some(tema);
         crate::telas::configuracoes::tema::ligacao::escolher(ui, tema);
+    }
+
+    /// As chaves da Qualidade das chamadas (8.14; as três usam este handler): "Redução de ruído",
+    /// "Cancelamento de eco" e "Ganho automático do microfone".
+    pub fn swtQualidade_change(&mut self, ui: &mut Ui, sender: ComponentId, args: &EventArgs) {
+        let (EventArgs::Value(PropValue::Bool(ligada)), Some(c)) = (args, self.componentes(ui)) else {
+            return;
+        };
+        if let Some(opcao) = qualidade::ligacao::chave_do_sender(&c, sender) {
+            qualidade::ligacao::tocar_na_chave(ui, c, opcao, *ligada);
+        }
+    }
+
+    /// Os seletores da Qualidade das chamadas (8.14; os cinco usam este handler): a qualidade do
+    /// áudio, a resolução, os quadros, a banda e a prioridade da tela.
+    pub fn segQualidade_change(&mut self, ui: &mut Ui, sender: ComponentId, args: &EventArgs) {
+        let (EventArgs::Value(PropValue::Int(indice)), Some(c)) = (args, self.componentes(ui)) else {
+            return;
+        };
+        if let Some(qual) = qualidade::ligacao::seletor_do_sender(&c, sender) {
+            qualidade::ligacao::tocar_no_seletor(ui, c, qual, *indice);
+        }
+    }
+
+    /// "Restaurar padrão" da Qualidade das chamadas (8.14).
+    pub fn btnRestaurarQualidade_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(c) = self.componentes(ui) {
+            qualidade::ligacao::restaurar_o_padrao(ui, c);
+        }
     }
 
     /// As chaves da Privacidade (8.16; as três usam este handler): "Aparecer offline", "Mostrar o

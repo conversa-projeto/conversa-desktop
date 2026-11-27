@@ -96,6 +96,50 @@ async fn publicar_busca_o_ice_antes_da_conexao_e_publica_no_caminho_da_chamada()
     assert_eq!(limites.qualidade_audio.bitrate(), 32_000);
 }
 
+/// A qualidade escolhida durante a chamada (TODO 8.14): o bitrate novo vai na hora ao envio da
+/// publicação no ar (sem refazer a conexão); o estéreo da "Música" vai na oferta da próxima
+/// publicação (o `com_opus_estereo` do `sdp.rs`); a mesma de agora não mexe em nada.
+#[tokio::test(start_paused = true)]
+async fn a_qualidade_nova_vale_na_hora_no_envio_e_o_estereo_na_proxima_oferta() {
+    let c = cenario(true, false);
+    publicado(&c).await;
+    let publicacao = Arc::clone(&c.motor.conexoes_de("publicação")[0]);
+
+    let alta = ConfigDaMidia {
+        qualidade_audio: QualidadeAudio::Alta,
+        ..ConfigDaMidia::default()
+    };
+    c.midia.aplicar_config(alta);
+    assert_eq!(c.midia.config(), alta);
+    let limites = publicacao.limites().expect("os limites de novo");
+    assert_eq!(limites.qualidade_audio.bitrate(), 64_000, "o Opus a 64 kbps, na hora");
+    assert_eq!(c.motor.conexoes_de("publicação").len(), 1, "a mesma conexão");
+
+    let musica = ConfigDaMidia {
+        qualidade_audio: QualidadeAudio::Musica,
+        ..ConfigDaMidia::default()
+    };
+    c.midia.aplicar_config(musica);
+    assert_eq!(publicacao.limites().map(|l| l.qualidade_audio.bitrate()), Some(128_000));
+    assert_eq!(
+        publicacao.tipo,
+        TipoDeConexao::Publicacao { estereo: false },
+        "a oferta já foi: o estéreo fica para a próxima"
+    );
+
+    // A próxima publicação (outra chamada) já sai com o estéreo na oferta.
+    c.midia.encerrar();
+    publicado(&c).await;
+    let proxima = c.motor.conexoes_de("publicação").pop().expect("a nova publicação");
+    assert_eq!(proxima.tipo, TipoDeConexao::Publicacao { estereo: true });
+    assert_eq!(proxima.limites().map(|l| l.qualidade_audio.bitrate()), Some(128_000));
+
+    // Sem publicação no ar, só guarda.
+    c.midia.encerrar();
+    c.midia.aplicar_config(ConfigDaMidia::default());
+    assert_eq!(c.midia.config(), ConfigDaMidia::default());
+}
+
 #[tokio::test(start_paused = true)]
 async fn nunca_publica_duas_vezes_da_mesma_instancia() {
     let c = cenario(true, false);

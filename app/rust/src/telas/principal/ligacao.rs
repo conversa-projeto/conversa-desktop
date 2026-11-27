@@ -278,6 +278,8 @@ pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Pont
     });
     // O link do `conversa://` que esperava a lista da sessão abre quando ela chega (5.8).
     ponte.estado(nucleo.conversas().assinar_carregada(), super::links::ao_carregar);
+    // A "Nova conversa" da Jump List (9.10) que esperava a lista também.
+    ponte.estado(nucleo.conversas().assinar_carregada(), super::jump_list::ao_carregar);
     // A mensagem nova com a janela sem o foco pisca o botão da barra (5.6).
     ponte.eventos(nucleo.avisos().assinar(), |ui, aviso| {
         crate::telas::principal::barra_de_tarefas::ao_avisar(ui, &aviso)
@@ -481,15 +483,23 @@ fn mostrar_as_nao_lidas(ui: &mut Ui, nao_lidas: i64) {
 /// Outra instância do Conversa foi aberta nesta sessão do Windows e repassou os `argumentos`
 /// (`conversa_sistema::instancia`): a janela desta vem para a frente, menos com o `--minimizado`
 /// (5.7, o [`super::inicio`]); com o link do `conversa://` (5.8), a conversa dele abre (o
-/// [`super::links`]), e o link recusado não faz nada. No registro, só quantos são (vêm de fora).
+/// [`super::links`]), e o link recusado não faz nada. As tarefas da Jump List (9.10, o
+/// [`super::jump_list`]): o "Sair do Conversa" fecha o app (como o da bandeja), e a "Nova
+/// conversa" traz a janela com a busca da lista. No registro, só quantos são (vêm de fora).
 pub fn abrir_de_novo(ui: &mut Ui, argumentos: Vec<String>) {
     let pedido = conversa_sistema::argumentos::ArgumentosDoApp::ler(&argumentos);
     tracing::info!(
         argumentos = argumentos.len(),
         link = pedido.link.is_some(),
         recusados = pedido.recusados,
+        nova_conversa = pedido.nova_conversa,
+        sair = pedido.sair,
         "outra instância pediu a janela"
     );
+    if pedido.sair {
+        super::jump_list::sair(ui);
+        return;
+    }
     if !super::inicio::trazer_a_janela(&pedido) {
         if pedido.recusados > 0 {
             tracing::info!("o link do conversa:// não está no formato: nada abre");
@@ -504,5 +514,8 @@ pub fn abrir_de_novo(ui: &mut Ui, argumentos: Vec<String>) {
     trazer_para_frente(ui, principal);
     if let Some(link) = pedido.link {
         super::links::pedir(ui, link);
+    }
+    if pedido.nova_conversa {
+        super::jump_list::pedir_a_nova_conversa(ui);
     }
 }

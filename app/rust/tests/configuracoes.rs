@@ -322,7 +322,7 @@ fn conteudo(ui: &Ui, c: &FrmConfiguracoesComponents) -> Vec<&'static str> {
     if c.estAbaEmDesenvolvimento.visible(ui) {
         a_mostra.push("em desenvolvimento");
     }
-    let layouts: [(Layout, &'static str); 11] = [
+    let layouts: [(Layout, &'static str); 12] = [
         (c.lytAbaPerfil, "perfil"),
         (c.lytAbaPrivacidade, "privacidade"),
         (c.lytAbaTema, "tema"),
@@ -334,6 +334,7 @@ fn conteudo(ui: &Ui, c: &FrmConfiguracoesComponents) -> Vec<&'static str> {
         (c.lytAbaSistema, "sistema"),
         (c.lytAbaUsuarios, "usuários"),
         (c.lytAbaDispositivos, "dispositivos"),
+        (c.lytAbaQualidade, "qualidade"),
     ];
     for (layout, nome) in layouts {
         if layout.visible(ui) {
@@ -419,7 +420,7 @@ fn o_ctrl_virgula_abre_as_configuracoes_e_cada_aba_tem_o_titulo_o_texto_e_o_cont
                 "Permissões do Windows",
                 "Ramal SIP",
             ],
-            "em desenvolvimento",
+            "qualidade",
         ),
         (
             c.btnGrupoChamadas,

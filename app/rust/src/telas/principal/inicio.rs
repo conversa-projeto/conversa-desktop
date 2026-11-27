@@ -5,7 +5,9 @@
 //!   escondida, só na bandeja, como a escondida pelo X (2.19); o clique no ícone e o "Abrir
 //!   Conversa" a trazem. Repassado por outra instância, a janela fica onde está;
 //! - o link do `conversa://` (TODO 5.8, o [`super::links`]): a conversa abre quando a lista da
-//!   sessão chega. O link recusado não abre nada (no começo, a janela abre como sempre).
+//!   sessão chega. O link recusado não abre nada (no começo, a janela abre como sempre);
+//! - as tarefas da Jump List (TODO 9.10, o [`super::jump_list`]): a "Nova conversa" espera a lista
+//!   como o link; o "Sair do Conversa" no começo sai antes, no `main`.
 
 use aylis::prelude::*;
 use conversa_sistema::argumentos::ArgumentosDoApp;
@@ -26,6 +28,10 @@ pub fn usar_os_argumentos(ui: &mut Ui, argumentos: &ArgumentosDoApp) {
     if let Some(link) = argumentos.link {
         super::links::guardar(ui, link);
     }
+    // A "Nova conversa" da Jump List (9.10) espera a lista da sessão, como o link.
+    if argumentos.nova_conversa {
+        super::jump_list::guardar_a_nova_conversa(ui);
+    }
     if !argumentos.minimizado {
         return;
     }
@@ -42,7 +48,7 @@ pub fn usar_os_argumentos(ui: &mut Ui, argumentos: &ArgumentosDoApp) {
 
 /// Se o pedido de outra instância traz a janela para a frente: sim, menos com o `--minimizado` (o
 /// iniciar com o Windows de novo, com o app já aberto: ele continua onde está) e com o link do
-/// `conversa://` recusado (nada acontece).
+/// `conversa://` recusado (nada acontece) e com o "Sair do Conversa" da Jump List (o app fecha).
 pub fn trazer_a_janela(argumentos: &ArgumentosDoApp) -> bool {
-    argumentos.recusados == 0 && !argumentos.minimizado
+    argumentos.recusados == 0 && !argumentos.minimizado && !argumentos.sair
 }

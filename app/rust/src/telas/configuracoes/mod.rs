@@ -18,7 +18,8 @@
 //! cada um no form dele, embutido na aba a cada vez que ela aparece.
 //! Chamadas e dispositivos › Sessão e periféricos (8.20) e › Permissões do Windows (8.9) são o
 //! [`dispositivos`], um form com as duas partes, embutido a cada vez que uma delas aparece.
-//! As abas do doc 07 §4 que ainda não têm a linha delas feita (Qualidade 8.14, Ramal SIP 9.x) ficam
+//! Chamadas e dispositivos › Qualidade (8.14) é o [`qualidade`], toda no form, com as regras dos
+//! seletores lá. A aba do doc 07 §4 que ainda não tem a linha dela feita (Ramal SIP 9.x) fica
 //! com o lugar e o texto do web e o "Em desenvolvimento".
 
 pub mod acessos;
@@ -27,6 +28,7 @@ pub mod dispositivos;
 pub mod ligacao;
 pub mod perfil;
 pub mod privacidade;
+pub mod qualidade;
 pub mod registro;
 pub mod sistema;
 pub mod sobre;
@@ -225,6 +227,7 @@ impl Aba {
                 | Aba::Privacidade
                 | Aba::Tema
                 | Aba::Notificacoes
+                | Aba::Qualidade
                 | Aba::Dispositivos
                 | Aba::Permissoes
                 | Aba::Inicializacao

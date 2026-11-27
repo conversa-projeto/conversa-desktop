@@ -141,3 +141,26 @@ fn com_a_primeira_presa_a_segunda_desiste_e_nao_abre() {
     // SAFETY: o handle é deste teste.
     unsafe { CloseHandle(mutex) }.expect("fecha");
 }
+
+/// O "Sair do Conversa" da Jump List com o app fechado (TODO 9.10): o executável abre como a
+/// primeira instância com o `--sair` e sai logo, com sucesso, sem montar o núcleo nem abrir janela.
+#[test]
+fn o_sair_da_jump_list_sem_o_app_aberto_nao_abre_nada() {
+    let pasta = tempfile::tempdir().expect("pasta temporária");
+    let nome = nome_novo();
+
+    let (saida, levou) = abrir_o_conversa(&nome, pasta.path(), &["--sair"]);
+
+    assert!(saida.success(), "{saida:?}");
+    assert!(levou < Duration::from_secs(5), "saiu logo: {levou:?}");
+    let registro = registro(pasta.path());
+    assert!(
+        registro.contains("da Jump List com o app fechado: nada abre"),
+        "{registro}"
+    );
+    assert!(!registro.contains("núcleo montado"), "nem o núcleo: {registro}");
+    assert!(!registro.contains("o app fechou"), "o Aylis não rodou: {registro}");
+    assert!(!pasta.path().join("roaming").exists(), "nada gravado nas preferências");
+    // A instância saiu: o nome está livre de novo.
+    assert!(matches!(InstanciaUnica::tentar(&nome), Ok(Inicio::Primeira(_))));
+}

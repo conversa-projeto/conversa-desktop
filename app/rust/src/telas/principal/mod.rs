@@ -18,6 +18,7 @@ pub mod ligacao;
 
 pub mod atalhos;
 pub mod inicio;
+pub mod jump_list;
 pub mod links;
 pub mod nao_perturbe;
 pub mod zoom;
