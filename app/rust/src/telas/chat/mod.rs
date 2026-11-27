@@ -76,12 +76,14 @@ pub mod colar;
 pub mod confirmacao;
 pub mod copiar;
 pub mod encaminhar;
+pub mod enquete;
 pub mod figurinhas;
 pub mod ligacao;
 pub mod marcas;
 pub mod mencoes;
 pub mod midia;
 pub mod miniaturas;
+pub mod nova_votacao;
 // A postagem nova do grupo (7.20): o "+" › "Postagem", a faixa com o título e o envio.
 pub mod postagem;
 
@@ -264,6 +266,9 @@ pub struct EstadoDoChat {
     /// A postagem pode ir (7.20): o grupo e a permissão `postagem` (W `AnexoPopup.vue`, o
     /// `comVotacao` e o `auth.pode(CodigoPermissao.Postagem)`): o "Postagem" do "+" aparece.
     pub pode_postar: bool,
+    /// A votação pode ser criada (7.16): o grupo e a permissão `votacao` (W `AnexoPopup.vue`, o
+    /// `comVotacao` e o `auth.pode(CodigoPermissao.Votacao)`): o "Votação" do "+" aparece.
+    pub pode_criar_votacao: bool,
     /// A mensagem pode ser agendada (a permissão `agendar`, 7.24; W
     /// `auth.pode(CodigoPermissao.Agendar)`): o "Agendar mensagem" aparece com algo no campo, fora
     /// da resposta de postagem (o servidor a recusa agendada).
@@ -2866,6 +2871,7 @@ async fn juntar(
             pode_gravar: permissoes.pode(codigo::AUDIO),
             pode_fotografar: permissoes.pode(codigo::IMAGEM),
             pode_postar: postagem::pode_postar(conversa.as_ref(), &permissoes),
+            pode_criar_votacao: nova_votacao::pode_criar(conversa.as_ref(), &permissoes),
             pode_agendar: permissoes.pode(codigo::AGENDAR),
             acoes: acoes::PermissoesDasAcoes {
                 reagir: permissoes.pode(codigo::REAGIR),

@@ -1,0 +1,653 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmNovaVotacao",
+    "caption": "Conversa",
+    "border_style": "single",
+    "show_in_taskbar": false,
+    "key_preview": true,
+    "width": 448,
+    "height": 600,
+    "padding": [20, 16, 20, 16],
+    "fill": "superficie",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytCabecalhoVotacao",
+        "height": 32,
+        "align": "top",
+        "margins": [0, 0, 0, 12],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFecharVotacao",
+            "text": "",
+            "hint": "Fechar",
+            "modal_result": "cancel",
+            "width": 32,
+            "height": 32,
+            "align": "right",
+            "icon": "material:close",
+            "icon_size": 18,
+            "style": "acao_do_chat"
+          },
+          {
+            "class": "Label",
+            "name": "lblTituloVotacao",
+            "text": "Nova votação",
+            "align": "client",
+            "v_align": "center",
+            "style": "heading",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Layout",
+        "name": "lytBotoesVotacao",
+        "height": 32,
+        "align": "bottom",
+        "margins": [0, 12, 0, 0],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnCriarVotacao",
+            "text": "Criar votação",
+            "width": 140,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "accent",
+            "enabled": false,
+            "on_click": "btnCriarVotacao_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnCancelarVotacao",
+            "text": "Cancelar",
+            "modal_result": "cancel",
+            "width": 120,
+            "align": "right",
+            "style": "flat",
+            "text_color": "texto_secundario"
+          }
+        ]
+      },
+      {
+        "class": "ScrollBox",
+        "name": "scrVotacao",
+        "align": "client",
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblPergunta",
+            "text": "Pergunta",
+            "focus_control": "edtPergunta",
+            "height": 18,
+            "align": "top",
+            "margins": [0, 0, 0, 0],
+            "font_size": 12,
+            "font_weight": "medium",
+            "text_color": "texto_secundario"
+          },
+          {
+            "class": "Edit",
+            "name": "edtPergunta",
+            "text": "",
+            "placeholder": "Ex.: Onde vamos almoçar?",
+            "max_length": 300,
+            "align": "top",
+            "margins": [0, 4, 0, 16],
+            "on_change": "edtPergunta_change"
+          },
+          {
+            "class": "Label",
+            "name": "lblOpcoes",
+            "text": "Opções",
+            "focus_control": "edtOpcao1",
+            "height": 18,
+            "align": "top",
+            "margins": [0, 0, 0, 0],
+            "font_size": 12,
+            "font_weight": "medium",
+            "text_color": "texto_secundario"
+          },
+          {
+            "class": "Layout",
+            "name": "lytOpcao1",
+            "height": 36,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "visible": true,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnRemoverOpcao1",
+                "text": "",
+                "hint": "Remover opção 1",
+                "width": 32,
+                "height": 32,
+                "align": "right",
+                "margins": [8, 2, 0, 2],
+                "icon": "material:close",
+                "icon_size": 16,
+                "style": "acao_do_chat",
+                "visible": false,
+                "on_click": "btnRemoverOpcao_click"
+              },
+              {
+                "class": "Edit",
+                "name": "edtOpcao1",
+                "text": "",
+                "placeholder": "Opção 1",
+                "max_length": 200,
+                "align": "client",
+                "on_change": "edtOpcao_change"
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytOpcao2",
+            "height": 36,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "visible": true,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnRemoverOpcao2",
+                "text": "",
+                "hint": "Remover opção 2",
+                "width": 32,
+                "height": 32,
+                "align": "right",
+                "margins": [8, 2, 0, 2],
+                "icon": "material:close",
+                "icon_size": 16,
+                "style": "acao_do_chat",
+                "visible": false,
+                "on_click": "btnRemoverOpcao_click"
+              },
+              {
+                "class": "Edit",
+                "name": "edtOpcao2",
+                "text": "",
+                "placeholder": "Opção 2",
+                "max_length": 200,
+                "align": "client",
+                "on_change": "edtOpcao_change"
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytOpcao3",
+            "height": 36,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "visible": false,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnRemoverOpcao3",
+                "text": "",
+                "hint": "Remover opção 3",
+                "width": 32,
+                "height": 32,
+                "align": "right",
+                "margins": [8, 2, 0, 2],
+                "icon": "material:close",
+                "icon_size": 16,
+                "style": "acao_do_chat",
+                "visible": false,
+                "on_click": "btnRemoverOpcao_click"
+              },
+              {
+                "class": "Edit",
+                "name": "edtOpcao3",
+                "text": "",
+                "placeholder": "Opção 3",
+                "max_length": 200,
+                "align": "client",
+                "on_change": "edtOpcao_change"
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytOpcao4",
+            "height": 36,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "visible": false,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnRemoverOpcao4",
+                "text": "",
+                "hint": "Remover opção 4",
+                "width": 32,
+                "height": 32,
+                "align": "right",
+                "margins": [8, 2, 0, 2],
+                "icon": "material:close",
+                "icon_size": 16,
+                "style": "acao_do_chat",
+                "visible": false,
+                "on_click": "btnRemoverOpcao_click"
+              },
+              {
+                "class": "Edit",
+                "name": "edtOpcao4",
+                "text": "",
+                "placeholder": "Opção 4",
+                "max_length": 200,
+                "align": "client",
+                "on_change": "edtOpcao_change"
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytOpcao5",
+            "height": 36,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "visible": false,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnRemoverOpcao5",
+                "text": "",
+                "hint": "Remover opção 5",
+                "width": 32,
+                "height": 32,
+                "align": "right",
+                "margins": [8, 2, 0, 2],
+                "icon": "material:close",
+                "icon_size": 16,
+                "style": "acao_do_chat",
+                "visible": false,
+                "on_click": "btnRemoverOpcao_click"
+              },
+              {
+                "class": "Edit",
+                "name": "edtOpcao5",
+                "text": "",
+                "placeholder": "Opção 5",
+                "max_length": 200,
+                "align": "client",
+                "on_change": "edtOpcao_change"
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytOpcao6",
+            "height": 36,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "visible": false,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnRemoverOpcao6",
+                "text": "",
+                "hint": "Remover opção 6",
+                "width": 32,
+                "height": 32,
+                "align": "right",
+                "margins": [8, 2, 0, 2],
+                "icon": "material:close",
+                "icon_size": 16,
+                "style": "acao_do_chat",
+                "visible": false,
+                "on_click": "btnRemoverOpcao_click"
+              },
+              {
+                "class": "Edit",
+                "name": "edtOpcao6",
+                "text": "",
+                "placeholder": "Opção 6",
+                "max_length": 200,
+                "align": "client",
+                "on_change": "edtOpcao_change"
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytOpcao7",
+            "height": 36,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "visible": false,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnRemoverOpcao7",
+                "text": "",
+                "hint": "Remover opção 7",
+                "width": 32,
+                "height": 32,
+                "align": "right",
+                "margins": [8, 2, 0, 2],
+                "icon": "material:close",
+                "icon_size": 16,
+                "style": "acao_do_chat",
+                "visible": false,
+                "on_click": "btnRemoverOpcao_click"
+              },
+              {
+                "class": "Edit",
+                "name": "edtOpcao7",
+                "text": "",
+                "placeholder": "Opção 7",
+                "max_length": 200,
+                "align": "client",
+                "on_change": "edtOpcao_change"
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytOpcao8",
+            "height": 36,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "visible": false,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnRemoverOpcao8",
+                "text": "",
+                "hint": "Remover opção 8",
+                "width": 32,
+                "height": 32,
+                "align": "right",
+                "margins": [8, 2, 0, 2],
+                "icon": "material:close",
+                "icon_size": 16,
+                "style": "acao_do_chat",
+                "visible": false,
+                "on_click": "btnRemoverOpcao_click"
+              },
+              {
+                "class": "Edit",
+                "name": "edtOpcao8",
+                "text": "",
+                "placeholder": "Opção 8",
+                "max_length": 200,
+                "align": "client",
+                "on_change": "edtOpcao_change"
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytOpcao9",
+            "height": 36,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "visible": false,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnRemoverOpcao9",
+                "text": "",
+                "hint": "Remover opção 9",
+                "width": 32,
+                "height": 32,
+                "align": "right",
+                "margins": [8, 2, 0, 2],
+                "icon": "material:close",
+                "icon_size": 16,
+                "style": "acao_do_chat",
+                "visible": false,
+                "on_click": "btnRemoverOpcao_click"
+              },
+              {
+                "class": "Edit",
+                "name": "edtOpcao9",
+                "text": "",
+                "placeholder": "Opção 9",
+                "max_length": 200,
+                "align": "client",
+                "on_change": "edtOpcao_change"
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytOpcao10",
+            "height": 36,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "visible": false,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnRemoverOpcao10",
+                "text": "",
+                "hint": "Remover opção 10",
+                "width": 32,
+                "height": 32,
+                "align": "right",
+                "margins": [8, 2, 0, 2],
+                "icon": "material:close",
+                "icon_size": 16,
+                "style": "acao_do_chat",
+                "visible": false,
+                "on_click": "btnRemoverOpcao_click"
+              },
+              {
+                "class": "Edit",
+                "name": "edtOpcao10",
+                "text": "",
+                "placeholder": "Opção 10",
+                "max_length": 200,
+                "align": "client",
+                "on_change": "edtOpcao_change"
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytOpcao11",
+            "height": 36,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "visible": false,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnRemoverOpcao11",
+                "text": "",
+                "hint": "Remover opção 11",
+                "width": 32,
+                "height": 32,
+                "align": "right",
+                "margins": [8, 2, 0, 2],
+                "icon": "material:close",
+                "icon_size": 16,
+                "style": "acao_do_chat",
+                "visible": false,
+                "on_click": "btnRemoverOpcao_click"
+              },
+              {
+                "class": "Edit",
+                "name": "edtOpcao11",
+                "text": "",
+                "placeholder": "Opção 11",
+                "max_length": 200,
+                "align": "client",
+                "on_change": "edtOpcao_change"
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytOpcao12",
+            "height": 36,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "visible": false,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnRemoverOpcao12",
+                "text": "",
+                "hint": "Remover opção 12",
+                "width": 32,
+                "height": 32,
+                "align": "right",
+                "margins": [8, 2, 0, 2],
+                "icon": "material:close",
+                "icon_size": 16,
+                "style": "acao_do_chat",
+                "visible": false,
+                "on_click": "btnRemoverOpcao_click"
+              },
+              {
+                "class": "Edit",
+                "name": "edtOpcao12",
+                "text": "",
+                "placeholder": "Opção 12",
+                "max_length": 200,
+                "align": "client",
+                "on_change": "edtOpcao_change"
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytAdicionarOpcao",
+            "height": 28,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnAdicionarOpcao",
+                "text": "+ Adicionar opção",
+                "height": 28,
+                "align": "left",
+                "auto_size": true,
+                "style": "pilula",
+                "on_click": "btnAdicionarOpcao_click"
+              }
+            ]
+          },
+          {
+            "class": "CheckBox",
+            "name": "chkMultipla",
+            "text": "Permitir várias escolhas",
+            "height": 24,
+            "align": "top",
+            "margins": [0, 16, 0, 0],
+            "on_change": "chkMultipla_change"
+          },
+          {
+            "class": "Label",
+            "name": "lblDicaMultipla",
+            "text": "Cada pessoa pode marcar mais de uma opção.",
+            "align": "top",
+            "auto_size": true,
+            "wrap": true,
+            "margins": [28, 0, 0, 0],
+            "font_size": 12,
+            "text_color": "texto_secundario",
+            "hit_test": false
+          },
+          {
+            "class": "CheckBox",
+            "name": "chkComPrazo",
+            "text": "Definir data final",
+            "height": 24,
+            "align": "top",
+            "margins": [0, 16, 0, 0],
+            "on_change": "chkComPrazo_change"
+          },
+          {
+            "class": "Label",
+            "name": "lblDicaPrazo",
+            "text": "Depois dela ninguém vota mais. Dá para mudar ou encerrar antes pela votação.",
+            "align": "top",
+            "auto_size": true,
+            "wrap": true,
+            "margins": [28, 0, 0, 0],
+            "font_size": 12,
+            "text_color": "texto_secundario",
+            "hit_test": false
+          },
+          {
+            "class": "Layout",
+            "name": "lytPrazoVotacao",
+            "height": 36,
+            "align": "top",
+            "margins": [28, 8, 0, 0],
+            "visible": false,
+            "children": [
+              {
+                "class": "DateEdit",
+                "name": "dtePrazoVotacao",
+                "placeholder": "Selecionar data",
+                "hint": "Data",
+                "width": 180,
+                "align": "left",
+                "on_change": "prazo_change"
+              },
+              {
+                "class": "TimeEdit",
+                "name": "tmePrazoVotacao",
+                "hint": "Hora",
+                "increment": 1,
+                "width": 120,
+                "align": "left",
+                "margins": [8, 0, 0, 0],
+                "on_change": "prazo_change"
+              }
+            ]
+          },
+          {
+            "class": "Label",
+            "name": "lblErroPrazoVotacao",
+            "text": "",
+            "align": "top",
+            "auto_size": true,
+            "wrap": true,
+            "margins": [28, 4, 0, 0],
+            "font_size": 12,
+            "text_color": "erro",
+            "visible": false
+          },
+          {
+            "class": "Panel",
+            "name": "pnlErroVotacao",
+            "height": 40,
+            "align": "top",
+            "auto_size": true,
+            "margins": [0, 16, 0, 0],
+            "padding": [12, 8, 12, 8],
+            "style": "erro_da_votacao",
+            "visible": false,
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblErroVotacao",
+                "text": "",
+                "align": "top",
+                "auto_size": true,
+                "wrap": true,
+                "text_color": "erro",
+                "hit_test": false
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

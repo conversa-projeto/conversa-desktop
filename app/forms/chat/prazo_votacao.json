@@ -1,0 +1,128 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmPrazoVotacao",
+    "caption": "Conversa",
+    "border_style": "single",
+    "show_in_taskbar": false,
+    "key_preview": true,
+    "width": 384,
+    "height": 248,
+    "padding": 20,
+    "fill": "superficie",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytCabecalhoPrazo",
+        "height": 32,
+        "align": "top",
+        "margins": [0, 0, 0, 12],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFecharPrazo",
+            "text": "",
+            "hint": "Fechar",
+            "modal_result": "cancel",
+            "width": 32,
+            "height": 32,
+            "align": "right",
+            "icon": "material:close",
+            "icon_size": 18,
+            "style": "acao_do_chat"
+          },
+          {
+            "class": "Label",
+            "name": "lblTituloPrazo",
+            "text": "Data final",
+            "align": "client",
+            "v_align": "center",
+            "style": "heading",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Layout",
+        "name": "lytCamposPrazo",
+        "height": 36,
+        "align": "top",
+        "children": [
+          {
+            "class": "DateEdit",
+            "name": "dteNovoPrazo",
+            "placeholder": "Selecionar data",
+            "hint": "Data",
+            "width": 180,
+            "align": "left",
+            "on_change": "prazo_change"
+          },
+          {
+            "class": "TimeEdit",
+            "name": "tmeNovoPrazo",
+            "hint": "Hora",
+            "increment": 1,
+            "width": 120,
+            "align": "left",
+            "margins": [8, 0, 0, 0],
+            "on_change": "prazo_change"
+          }
+        ]
+      },
+      {
+        "class": "Label",
+        "name": "lblErroNovoPrazo",
+        "text": "",
+        "align": "top",
+        "auto_size": true,
+        "wrap": true,
+        "margins": [0, 8, 0, 0],
+        "font_size": 12,
+        "text_color": "erro",
+        "visible": false
+      },
+      {
+        "class": "Layout",
+        "name": "lytBotoesPrazo",
+        "height": 32,
+        "align": "bottom",
+        "margins": [0, 16, 0, 0],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnSalvarPrazo",
+            "text": "Salvar",
+            "width": 100,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "accent",
+            "on_click": "btnSalvarPrazo_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnCancelarPrazo",
+            "text": "Cancelar",
+            "modal_result": "cancel",
+            "width": 100,
+            "align": "right",
+            "style": "flat",
+            "text_color": "texto_secundario"
+          },
+          {
+            "class": "Button",
+            "name": "btnTirarPrazo",
+            "text": "Tirar data",
+            "width": 100,
+            "align": "left",
+            "style": "flat",
+            "text_color": "erro",
+            "visible": false,
+            "on_click": "btnTirarPrazo_click"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -636,6 +636,25 @@ impl FrmChat {
     pub fn mdTexto_pointer_leave(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         mencoes::esconder_o_cartao_de(ui, self.form.id);
     }
+
+    /// "+" › "Votação" (7.16, FC-517, ENV-22; só no grupo, com a permissão): a janela "Nova
+    /// votação", depois do handler (o menu que fecha e o form livre).
+    pub fn mniVotacao_click(&mut self, ui: &mut Ui, _sender: crate::generated::MenuItem) {
+        let Some(tela) = &self.data.tela else {
+            return;
+        };
+        let pode = tela.vm.estado().borrow().pode_criar_votacao;
+        let conversa_id = tela.vm.conversa_id();
+        let form = self.form.id;
+        ui.poster().post(move |ui| {
+            let Some(c) = crate::generated::FrmChat::components_of(ui, form) else {
+                return;
+            };
+            if let Err(erro) = crate::telas::chat::nova_votacao::abrir(ui, &c, pode, conversa_id) {
+                tracing::warn!("a janela da votação não abriu: {erro}");
+            }
+        });
+    }
 }
 
 /// O atalho do item do menu do campo, depois do clique: o campo recebe a tecla com o form livre (a

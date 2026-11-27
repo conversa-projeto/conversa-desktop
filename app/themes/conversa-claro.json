@@ -172,6 +172,47 @@
     "Label.detalhe_chamada": { "text": "hora_bolha" },
     "Label.detalhe_chamada_falhou": { "text": "chamada_perdida" },
     "ProgressBar.envio_na_bolha": { "fill": "primaria/20", "radius": 2 },
+    "Panel.opcao_enquete": {
+      "fill": "transparent",
+      "border": ["transparent", 0],
+      "radius": 8,
+      "shadow": "none",
+      "hover": { "fill": "texto_bolha_outro/8" },
+      "pressed": { "fill": "texto_bolha_outro/12" },
+      "focused": { "border": ["primaria", 2] }
+    },
+    "Panel.opcao_enquete_encerrada": {
+      "fill": "transparent",
+      "border": ["transparent", 0],
+      "radius": 8,
+      "shadow": "none"
+    },
+    "Panel.marca_enquete": { "fill": "transparent", "border": ["primaria", 2], "radius": 8, "shadow": "none" },
+    "Panel.marca_enquete_marcada": { "fill": "primaria", "border": ["primaria", 2], "radius": 8, "shadow": "none" },
+    "Panel.marca_enquete_multipla": { "fill": "transparent", "border": ["primaria", 2], "radius": 4, "shadow": "none" },
+    "Panel.marca_enquete_multipla_marcada": { "fill": "primaria", "border": ["primaria", 2], "radius": 4, "shadow": "none" },
+    "ProgressBar.barra_enquete": { "fill": "texto_bolha_outro/15", "radius": 3 },
+    "Button.acao_da_enquete": {
+      "fill": "transparent",
+      "text": "primaria",
+      "border": ["transparent", 0],
+      "radius": 4,
+      "shadow": "none",
+      "padding": [8, 0],
+      "hover": { "fill": "texto_bolha_outro/8" },
+      "pressed": { "fill": "texto_bolha_outro/12" }
+    },
+    "Button.acao_da_enquete_perigo": {
+      "fill": "transparent",
+      "text": "erro",
+      "border": ["transparent", 0],
+      "radius": 4,
+      "shadow": "none",
+      "padding": [8, 0],
+      "hover": { "fill": "texto_bolha_outro/8" },
+      "pressed": { "fill": "texto_bolha_outro/12" }
+    },
+    "Panel.erro_da_votacao": { "fill": "danger_soft", "border": ["transparent", 0], "radius": 12, "shadow": "none" },
     "Edit.busca": {
       "fill": "fundo",
       "border": ["divisor", 1],

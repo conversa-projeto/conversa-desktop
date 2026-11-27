@@ -46,6 +46,14 @@
           },
           {
             "class": "MenuItem",
+            "name": "mniVotacao",
+            "text": "Votação",
+            "icon": "material:bar_chart",
+            "visible": false,
+            "on_click": "mniVotacao_click"
+          },
+          {
+            "class": "MenuItem",
             "name": "mniPostagem",
             "text": "Postagem",
             "icon": "material:campaign",
@@ -1495,6 +1503,237 @@
                         "font_size": 11,
                         "text_color": "texto_secundario",
                         "visible": false,
+                        "hit_test": false
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlEnqueteOutro",
+                    "width": 288,
+                    "height": 96,
+                    "align": "top",
+                    "self_align": "start",
+                    "auto_size": true,
+                    "padding": [12, 8, 12, 4],
+                    "fill": "bolha_outro",
+                    "stroke_width": 0,
+                    "radius": 12,
+                    "visible": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblCarregandoEnqueteOutro",
+                        "text": "Carregando votação...",
+                        "align": "top",
+                        "auto_size": true,
+                        "margins": [0, 8, 0, 8],
+                        "wrap": true,
+                        "font_size": 12,
+                        "text_color": "hora_bolha",
+                        "visible": false,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblPerguntaEnqueteOutro",
+                        "text": "",
+                        "align": "top",
+                        "auto_size": true,
+                        "wrap": true,
+                        "font_weight": "semibold",
+                        "text_color": "texto_bolha_outro",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblSituacaoEnqueteOutro",
+                        "text": "",
+                        "align": "top",
+                        "auto_size": true,
+                        "margins": [0, 0, 0, 8],
+                        "wrap": true,
+                        "font_size": 11,
+                        "text_color": "hora_bolha",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytOpcoesEnqueteOutro",
+                        "height": 48,
+                        "align": "top",
+                        "auto_size": true,
+                        "children": [
+                          {
+                            "class": "Panel",
+                            "name": "pnlOpcaoEnqueteOutro",
+                            "height": 48,
+                            "align": "top",
+                            "auto_size": true,
+                            "margins": [0, 0, 0, 6],
+                            "padding": [8, 6, 8, 6],
+                            "style": "opcao_enquete",
+                            "cursor": "pointer",
+                            "can_focus": true,
+                            "tab_stop": true,
+                            "visible": false,
+                            "children": [
+                              {
+                                "class": "Layout",
+                                "name": "lytLinhaOpcaoOutro",
+                                "height": 20,
+                                "align": "top",
+                                "hit_test": false,
+                                "children": [
+                                  {
+                                    "class": "Panel",
+                                    "name": "pnlMarcaOpcaoOutro",
+                                    "width": 16,
+                                    "align": "left",
+                                    "margins": [0, 2, 8, 2],
+                                    "padding": [1, 1, 1, 1],
+                                    "style": "marca_enquete",
+                                    "hit_test": false,
+                                    "children": [
+                                      {
+                                        "class": "Icon",
+                                        "name": "icoMarcaOpcaoOutro",
+                                        "icon": "material:check",
+                                        "align": "client",
+                                        "color": "sobre_primaria",
+                                        "visible": false,
+                                        "hit_test": false
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "class": "Label",
+                                    "name": "lblVotosOpcaoOutro",
+                                    "text": "0",
+                                    "width": 24,
+                                    "align": "right",
+                                    "margins": [8, 0, 0, 0],
+                                    "h_align": "trailing",
+                                    "v_align": "leading",
+                                    "font_size": 12,
+                                    "font_weight": "semibold",
+                                    "text_color": "texto_bolha_outro",
+                                    "hit_test": false
+                                  },
+                                  {
+                                    "class": "Label",
+                                    "name": "lblTextoOpcaoOutro",
+                                    "text": "",
+                                    "align": "client",
+                                    "v_align": "leading",
+                                    "wrap": true,
+                                    "text_color": "texto_bolha_outro",
+                                    "hit_test": false
+                                  }
+                                ]
+                              },
+                              {
+                                "class": "ProgressBar",
+                                "name": "prgOpcaoOutro",
+                                "height": 6,
+                                "align": "top",
+                                "margins": [0, 4, 0, 0],
+                                "style": "barra_enquete",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblVotantesOpcaoOutro",
+                                "text": "",
+                                "height": 14,
+                                "align": "top",
+                                "margins": [0, 2, 0, 0],
+                                "font_size": 10,
+                                "trimming": "character",
+                                "text_color": "hora_bolha",
+                                "visible": false,
+                                "hit_test": false
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblErroEnqueteOutro",
+                        "text": "",
+                        "align": "top",
+                        "auto_size": true,
+                        "wrap": true,
+                        "font_size": 11,
+                        "text_color": "erro",
+                        "visible": false,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblTotalEnqueteOutro",
+                        "text": "",
+                        "height": 16,
+                        "align": "top",
+                        "font_size": 11,
+                        "text_color": "hora_bolha",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytAcoesEnqueteOutro",
+                        "height": 31,
+                        "align": "top",
+                        "margins": [0, 6, 0, 0],
+                        "visible": false,
+                        "children": [
+                          {
+                            "class": "Panel",
+                            "name": "pnlDivisorEnqueteOutro",
+                            "height": 1,
+                            "align": "top",
+                            "margins": [0, 0, 0, 6],
+                            "fill": "divisor",
+                            "stroke_width": 0,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Button",
+                            "name": "btnPrazoEnqueteOutro",
+                            "text": "Definir data final",
+                            "height": 24,
+                            "align": "left",
+                            "auto_size": true,
+                            "font_size": 11,
+                            "font_weight": "medium",
+                            "style": "acao_da_enquete"
+                          },
+                          {
+                            "class": "Button",
+                            "name": "btnEncerrarEnqueteOutro",
+                            "text": "Encerrar votação",
+                            "height": 24,
+                            "align": "left",
+                            "auto_size": true,
+                            "margins": [4, 0, 0, 0],
+                            "font_size": 11,
+                            "font_weight": "medium",
+                            "style": "acao_da_enquete_perigo"
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblHoraEnqueteOutro",
+                        "text": "",
+                        "height": 14,
+                        "align": "top",
+                        "margins": [0, 2, 0, 0],
+                        "h_align": "trailing",
+                        "v_align": "trailing",
+                        "font_size": 11,
+                        "text_color": "hora_bolha",
                         "hit_test": false
                       }
                     ]
@@ -2968,6 +3207,237 @@
                             "font_size": 11,
                             "text_color": "texto_secundario",
                             "visible": false,
+                            "hit_test": false
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlEnquetePropria",
+                        "width": 288,
+                        "height": 96,
+                        "align": "top",
+                        "self_align": "end",
+                        "auto_size": true,
+                        "padding": [12, 8, 12, 4],
+                        "fill": "bolha_propria",
+                        "stroke_width": 0,
+                        "radius": 12,
+                        "visible": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblCarregandoEnquetePropria",
+                            "text": "Carregando votação...",
+                            "align": "top",
+                            "auto_size": true,
+                            "margins": [0, 8, 0, 8],
+                            "wrap": true,
+                            "font_size": 12,
+                            "text_color": "hora_bolha",
+                            "visible": false,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblPerguntaEnquetePropria",
+                            "text": "",
+                            "align": "top",
+                            "auto_size": true,
+                            "wrap": true,
+                            "font_weight": "semibold",
+                            "text_color": "texto_bolha_propria",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblSituacaoEnquetePropria",
+                            "text": "",
+                            "align": "top",
+                            "auto_size": true,
+                            "margins": [0, 0, 0, 8],
+                            "wrap": true,
+                            "font_size": 11,
+                            "text_color": "hora_bolha",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytOpcoesEnquetePropria",
+                            "height": 48,
+                            "align": "top",
+                            "auto_size": true,
+                            "children": [
+                              {
+                                "class": "Panel",
+                                "name": "pnlOpcaoEnquetePropria",
+                                "height": 48,
+                                "align": "top",
+                                "auto_size": true,
+                                "margins": [0, 0, 0, 6],
+                                "padding": [8, 6, 8, 6],
+                                "style": "opcao_enquete",
+                                "cursor": "pointer",
+                                "can_focus": true,
+                                "tab_stop": true,
+                                "visible": false,
+                                "children": [
+                                  {
+                                    "class": "Layout",
+                                    "name": "lytLinhaOpcaoPropria",
+                                    "height": 20,
+                                    "align": "top",
+                                    "hit_test": false,
+                                    "children": [
+                                      {
+                                        "class": "Panel",
+                                        "name": "pnlMarcaOpcaoPropria",
+                                        "width": 16,
+                                        "align": "left",
+                                        "margins": [0, 2, 8, 2],
+                                        "padding": [1, 1, 1, 1],
+                                        "style": "marca_enquete",
+                                        "hit_test": false,
+                                        "children": [
+                                          {
+                                            "class": "Icon",
+                                            "name": "icoMarcaOpcaoPropria",
+                                            "icon": "material:check",
+                                            "align": "client",
+                                            "color": "sobre_primaria",
+                                            "visible": false,
+                                            "hit_test": false
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "class": "Label",
+                                        "name": "lblVotosOpcaoPropria",
+                                        "text": "0",
+                                        "width": 24,
+                                        "align": "right",
+                                        "margins": [8, 0, 0, 0],
+                                        "h_align": "trailing",
+                                        "v_align": "leading",
+                                        "font_size": 12,
+                                        "font_weight": "semibold",
+                                        "text_color": "texto_bolha_propria",
+                                        "hit_test": false
+                                      },
+                                      {
+                                        "class": "Label",
+                                        "name": "lblTextoOpcaoPropria",
+                                        "text": "",
+                                        "align": "client",
+                                        "v_align": "leading",
+                                        "wrap": true,
+                                        "text_color": "texto_bolha_propria",
+                                        "hit_test": false
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "class": "ProgressBar",
+                                    "name": "prgOpcaoPropria",
+                                    "height": 6,
+                                    "align": "top",
+                                    "margins": [0, 4, 0, 0],
+                                    "style": "barra_enquete",
+                                    "hit_test": false
+                                  },
+                                  {
+                                    "class": "Label",
+                                    "name": "lblVotantesOpcaoPropria",
+                                    "text": "",
+                                    "height": 14,
+                                    "align": "top",
+                                    "margins": [0, 2, 0, 0],
+                                    "font_size": 10,
+                                    "trimming": "character",
+                                    "text_color": "hora_bolha",
+                                    "visible": false,
+                                    "hit_test": false
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblErroEnquetePropria",
+                            "text": "",
+                            "align": "top",
+                            "auto_size": true,
+                            "wrap": true,
+                            "font_size": 11,
+                            "text_color": "erro",
+                            "visible": false,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblTotalEnquetePropria",
+                            "text": "",
+                            "height": 16,
+                            "align": "top",
+                            "font_size": 11,
+                            "text_color": "hora_bolha",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytAcoesEnquetePropria",
+                            "height": 31,
+                            "align": "top",
+                            "margins": [0, 6, 0, 0],
+                            "visible": false,
+                            "children": [
+                              {
+                                "class": "Panel",
+                                "name": "pnlDivisorEnquetePropria",
+                                "height": 1,
+                                "align": "top",
+                                "margins": [0, 0, 0, 6],
+                                "fill": "divisor",
+                                "stroke_width": 0,
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Button",
+                                "name": "btnPrazoEnquetePropria",
+                                "text": "Definir data final",
+                                "height": 24,
+                                "align": "left",
+                                "auto_size": true,
+                                "font_size": 11,
+                                "font_weight": "medium",
+                                "style": "acao_da_enquete"
+                              },
+                              {
+                                "class": "Button",
+                                "name": "btnEncerrarEnquetePropria",
+                                "text": "Encerrar votação",
+                                "height": 24,
+                                "align": "left",
+                                "auto_size": true,
+                                "margins": [4, 0, 0, 0],
+                                "font_size": 11,
+                                "font_weight": "medium",
+                                "style": "acao_da_enquete_perigo"
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblHoraEnquetePropria",
+                            "text": "",
+                            "height": 14,
+                            "align": "top",
+                            "margins": [0, 2, 0, 0],
+                            "h_align": "trailing",
+                            "v_align": "trailing",
+                            "font_size": 11,
+                            "text_color": "hora_bolha",
                             "hit_test": false
                           }
                         ]
@@ -4806,6 +5276,13 @@
         "scope": "application",
         "events": "on_pointer_up;on_pointer_enter;on_pointer_leave",
         "on_intercept": "itcMensagens_intercept"
+      },
+      {
+        "class": "Timer",
+        "name": "tmrPrazoEnquete",
+        "interval": 60000,
+        "enabled": false,
+        "one_shot": true
       },
       {
         "class": "Timer",

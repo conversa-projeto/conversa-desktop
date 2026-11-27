@@ -211,6 +211,16 @@
       "auto_create": false
     },
     {
+      "name": "frmNovaVotacao",
+      "file": "forms/chat/nova_votacao.json",
+      "auto_create": false
+    },
+    {
+      "name": "frmPrazoVotacao",
+      "file": "forms/chat/prazo_votacao.json",
+      "auto_create": false
+    },
+    {
       "name": "frmAgendadas",
       "file": "forms/chat/agendadas.json",
       "auto_create": false

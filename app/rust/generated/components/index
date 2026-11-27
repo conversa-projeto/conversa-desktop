@@ -39,8 +39,10 @@ frmAcessos
 frmCores
 frmEncaminhar
 frmAgendar
+frmNovaVotacao
+frmPrazoVotacao
 frmAgendadas
 frmFigurinhas
 frmResumoConversa
-theme themes/conversa-claro.json 1795746657323275200 27059
-theme themes/conversa-escuro.json 1795738703261205900 101
+theme themes/conversa-claro.json 1795820713858653400 28785
+theme themes/conversa-escuro.json 1795689733768959100 101
