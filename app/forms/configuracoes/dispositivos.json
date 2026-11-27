@@ -1,0 +1,701 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmDispositivos",
+    "width": 720,
+    "height": 600,
+    "fill": "superficie",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytParteSessao",
+        "align": "client",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlSessaoAtual",
+            "align": "top",
+            "auto_size": true,
+            "style": "secao_configuracoes",
+            "padding": [16, 16, 16, 16],
+            "children": [
+              {
+                "class": "Layout",
+                "name": "lytTopoSessao",
+                "align": "top",
+                "height": 40,
+                "children": [
+                  {
+                    "class": "Badge",
+                    "name": "bdgSessaoAtiva",
+                    "text": "Ativo",
+                    "style": "permitida",
+                    "width": 52,
+                    "height": 20,
+                    "align": "right",
+                    "self_align": "start",
+                    "font_size": 11
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTextosSessao",
+                    "align": "client",
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblTituloSessao",
+                        "text": "Sessão atual",
+                        "height": 20,
+                        "align": "top",
+                        "bold": true,
+                        "text_color": "texto_titulo",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblTextoSessao",
+                        "text": "Informações do computador autenticado neste momento.",
+                        "height": 18,
+                        "align": "top",
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "trimming": "character",
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytCamposSessao",
+                "align": "top",
+                "height": 56,
+                "margins": [0, 12, 0, 0],
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlNomeDoComputador",
+                    "width": 200,
+                    "align": "left",
+                    "margins": [0, 0, 8, 0],
+                    "style": "campo_da_sessao",
+                    "padding": [12, 8, 12, 8],
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblRotuloNomeDoComputador",
+                        "text": "Dispositivo",
+                        "height": 16,
+                        "align": "top",
+                        "font_size": 11,
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblNomeDoComputador",
+                        "text": "",
+                        "height": 20,
+                        "align": "top",
+                        "margins": [0, 2, 0, 0],
+                        "font_size": 13,
+                        "text_color": "texto_titulo",
+                        "trimming": "character"
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlModeloDaSessao",
+                    "width": 120,
+                    "align": "left",
+                    "margins": [0, 0, 8, 0],
+                    "style": "campo_da_sessao",
+                    "padding": [12, 8, 12, 8],
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblRotuloModeloDaSessao",
+                        "text": "Modelo",
+                        "height": 16,
+                        "align": "top",
+                        "font_size": 11,
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblModeloDaSessao",
+                        "text": "",
+                        "height": 20,
+                        "align": "top",
+                        "margins": [0, 2, 0, 0],
+                        "font_size": 13,
+                        "text_color": "texto_titulo",
+                        "trimming": "character"
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlSistemaDaSessao",
+                    "width": 140,
+                    "align": "left",
+                    "margins": [0, 0, 8, 0],
+                    "style": "campo_da_sessao",
+                    "padding": [12, 8, 12, 8],
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblRotuloSistemaDaSessao",
+                        "text": "Sistema",
+                        "height": 16,
+                        "align": "top",
+                        "font_size": 11,
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblSistemaDaSessao",
+                        "text": "",
+                        "height": 20,
+                        "align": "top",
+                        "margins": [0, 2, 0, 0],
+                        "font_size": 13,
+                        "text_color": "texto_titulo",
+                        "trimming": "character"
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlPlataformaDaSessao",
+                    "width": 120,
+                    "align": "left",
+                    "style": "campo_da_sessao",
+                    "padding": [12, 8, 12, 8],
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblRotuloPlataformaDaSessao",
+                        "text": "Plataforma",
+                        "height": 16,
+                        "align": "top",
+                        "font_size": 11,
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblPlataformaDaSessao",
+                        "text": "",
+                        "height": 20,
+                        "align": "top",
+                        "margins": [0, 2, 0, 0],
+                        "font_size": 13,
+                        "text_color": "texto_titulo",
+                        "trimming": "character"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlMidia",
+            "align": "client",
+            "margins": [0, 16, 0, 0],
+            "style": "secao_configuracoes",
+            "padding": [16, 16, 16, 16],
+            "children": [
+              {
+                "class": "Layout",
+                "name": "lytTopoMidia",
+                "align": "top",
+                "height": 56,
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnAtualizarLista",
+                    "text": "Atualizar lista",
+                    "width": 124,
+                    "height": 32,
+                    "align": "right",
+                    "self_align": "start",
+                    "margins": [12, 0, 0, 0],
+                    "on_click": "btnAtualizarLista_click"
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTextosMidia",
+                    "align": "client",
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblTituloMidia",
+                        "text": "Dispositivos de mídia",
+                        "height": 20,
+                        "align": "top",
+                        "bold": true,
+                        "text_color": "texto_titulo",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblTextoMidia",
+                        "text": "Os microfones, as câmeras e as saídas de áudio deste computador. O escolhido fica guardado e vale na gravação, na foto, nos sons e nas chamadas.",
+                        "align": "top",
+                        "auto_size": true,
+                        "wrap": true,
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Label",
+                "name": "lblCarregandoMidia",
+                "text": "Atualizando...",
+                "height": 24,
+                "align": "top",
+                "font_size": 12,
+                "text_color": "texto_secundario",
+                "visible": false,
+                "hit_test": false
+              },
+              {
+                "class": "VirtualList",
+                "name": "lstPerifericos",
+                "align": "client",
+                "margins": [0, 8, 0, 0],
+                "item_height": 44,
+                "scroll_bar": "auto",
+                "on_bind": "lstPerifericos_bind",
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlLinhaPeriferico",
+                    "width": 640,
+                    "height": 44,
+                    "fill": "transparent",
+                    "stroke_width": 0,
+                    "radius": 0,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblTituloDoTipo",
+                        "text": "",
+                        "align": "client",
+                        "padding": [0, 12, 0, 0],
+                        "v_align": "center",
+                        "font_size": 11,
+                        "bold": true,
+                        "text_color": "texto_secundario",
+                        "visible": false,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblNenhumPeriferico",
+                        "text": "",
+                        "align": "client",
+                        "padding": [12, 0, 12, 0],
+                        "v_align": "center",
+                        "font_size": 12,
+                        "text_color": "texto_terciario",
+                        "visible": false,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlPeriferico",
+                        "align": "client",
+                        "margins": [0, 2, 4, 2],
+                        "style": "periferico",
+                        "padding": [12, 0, 12, 0],
+                        "cursor": "pointer",
+                        "can_focus": true,
+                        "tab_stop": true,
+                        "visible": false,
+                        "children": [
+                          {
+                            "class": "Icon",
+                            "name": "icoEscolhido",
+                            "icon": "circle",
+                            "width": 18,
+                            "align": "left",
+                            "margins": [0, 0, 10, 0],
+                            "color": "texto_secundario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Badge",
+                            "name": "bdgEtiquetaPeriferico",
+                            "text": "Padrão",
+                            "style": "padrao",
+                            "width": 92,
+                            "height": 18,
+                            "align": "right",
+                            "self_align": "center",
+                            "margins": [8, 0, 0, 0],
+                            "font_size": 10,
+                            "visible": false,
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblNomePeriferico",
+                            "text": "",
+                            "align": "client",
+                            "v_align": "center",
+                            "font_size": 13,
+                            "text_color": "texto_titulo",
+                            "trimming": "character",
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Layout",
+        "name": "lytPartePermissoes",
+        "align": "client",
+        "visible": false,
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlPermissoes",
+            "align": "top",
+            "auto_size": true,
+            "style": "secao_configuracoes",
+            "padding": [16, 16, 16, 16],
+            "children": [
+              {
+                "class": "Layout",
+                "name": "lytTopoPermissoes",
+                "align": "top",
+                "height": 56,
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnConferirPermissoes",
+                    "text": "Conferir de novo",
+                    "width": 136,
+                    "height": 32,
+                    "align": "right",
+                    "self_align": "start",
+                    "margins": [12, 0, 0, 0],
+                    "on_click": "btnConferirPermissoes_click"
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTextosPermissoes",
+                    "align": "client",
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblTituloPermissoes",
+                        "text": "Permissões do Windows",
+                        "height": 20,
+                        "align": "top",
+                        "bold": true,
+                        "text_color": "texto_titulo",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblTextoPermissoes",
+                        "text": "Gerencie as permissões necessárias para o funcionamento completo do aplicativo.",
+                        "align": "top",
+                        "auto_size": true,
+                        "wrap": true,
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Label",
+                "name": "lblVerificandoPermissoes",
+                "text": "Verificando permissões...",
+                "height": 32,
+                "align": "top",
+                "margins": [0, 8, 0, 0],
+                "font_size": 12,
+                "text_color": "texto_secundario",
+                "visible": false,
+                "hit_test": false
+              },
+              {
+                "class": "Layout",
+                "name": "lytListaPermissoes",
+                "align": "top",
+                "auto_size": true,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlPermissaoMicrofone",
+                    "align": "top",
+                    "height": 72,
+                    "margins": [0, 12, 0, 0],
+                    "style": "campo_da_sessao",
+                    "padding": [16, 0, 16, 0],
+                    "children": [
+                      {
+                        "class": "Button",
+                        "name": "btnAbrirMicrofone",
+                        "text": "Abrir no Windows",
+                        "width": 140,
+                        "height": 32,
+                        "align": "right",
+                        "self_align": "center",
+                        "margins": [12, 0, 0, 0],
+                        "on_click": "btnAbrirMicrofone_click"
+                      },
+                      {
+                        "class": "Badge",
+                        "name": "bdgMicrofone",
+                        "text": "Concedida",
+                        "style": "permitida",
+                        "width": 92,
+                        "height": 20,
+                        "align": "right",
+                        "self_align": "center",
+                        "font_size": 11
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytTextosMicrofone",
+                        "align": "client",
+                        "padding": [0, 10, 12, 10],
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblMicrofone",
+                            "text": "Microfone",
+                            "height": 18,
+                            "align": "top",
+                            "font_size": 13,
+                            "text_color": "texto_titulo",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblDescricaoMicrofone",
+                            "text": "Gravação de áudio e chamadas de voz",
+                            "height": 16,
+                            "align": "top",
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "trimming": "character",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblMotivoMicrofone",
+                            "text": "",
+                            "height": 16,
+                            "align": "top",
+                            "font_size": 11,
+                            "text_color": "erro",
+                            "trimming": "character",
+                            "visible": false,
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlPermissaoCamera",
+                    "align": "top",
+                    "height": 72,
+                    "margins": [0, 12, 0, 0],
+                    "style": "campo_da_sessao",
+                    "padding": [16, 0, 16, 0],
+                    "children": [
+                      {
+                        "class": "Button",
+                        "name": "btnAbrirCamera",
+                        "text": "Abrir no Windows",
+                        "width": 140,
+                        "height": 32,
+                        "align": "right",
+                        "self_align": "center",
+                        "margins": [12, 0, 0, 0],
+                        "on_click": "btnAbrirCamera_click"
+                      },
+                      {
+                        "class": "Badge",
+                        "name": "bdgCamera",
+                        "text": "Concedida",
+                        "style": "permitida",
+                        "width": 92,
+                        "height": 20,
+                        "align": "right",
+                        "self_align": "center",
+                        "font_size": 11
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytTextosCamera",
+                        "align": "client",
+                        "padding": [0, 10, 12, 10],
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblCamera",
+                            "text": "Câmera",
+                            "height": 18,
+                            "align": "top",
+                            "font_size": 13,
+                            "text_color": "texto_titulo",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblDescricaoCamera",
+                            "text": "Chamadas de vídeo",
+                            "height": 16,
+                            "align": "top",
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "trimming": "character",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblMotivoCamera",
+                            "text": "",
+                            "height": 16,
+                            "align": "top",
+                            "font_size": 11,
+                            "text_color": "erro",
+                            "trimming": "character",
+                            "visible": false,
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlPermissaoNotificacoes",
+                    "align": "top",
+                    "height": 72,
+                    "margins": [0, 12, 0, 0],
+                    "style": "campo_da_sessao",
+                    "padding": [16, 0, 16, 0],
+                    "children": [
+                      {
+                        "class": "Button",
+                        "name": "btnAbrirNotificacoes",
+                        "text": "Abrir no Windows",
+                        "width": 140,
+                        "height": 32,
+                        "align": "right",
+                        "self_align": "center",
+                        "margins": [12, 0, 0, 0],
+                        "on_click": "btnAbrirNotificacoes_click"
+                      },
+                      {
+                        "class": "Badge",
+                        "name": "bdgNotificacoes",
+                        "text": "Concedida",
+                        "style": "permitida",
+                        "width": 92,
+                        "height": 20,
+                        "align": "right",
+                        "self_align": "center",
+                        "font_size": 11
+                      },
+                      {
+                        "class": "Layout",
+                        "name": "lytTextosNotificacoes",
+                        "align": "client",
+                        "padding": [0, 10, 12, 10],
+                        "hit_test": false,
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblNotificacoes",
+                            "text": "Notificações",
+                            "height": 18,
+                            "align": "top",
+                            "font_size": 13,
+                            "text_color": "texto_titulo",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblDescricaoNotificacoes",
+                            "text": "Alertas de novas mensagens e chamadas recebidas",
+                            "height": 16,
+                            "align": "top",
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "trimming": "character",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblMotivoNotificacoes",
+                            "text": "",
+                            "height": 16,
+                            "align": "top",
+                            "font_size": 11,
+                            "text_color": "erro",
+                            "trimming": "character",
+                            "visible": false,
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Label",
+                "name": "lblRodapePermissoes",
+                "text": "Se uma permissão foi negada, mude nas Configurações do Windows pelo botão dela e volte aqui: o Conversa confere de novo ao abrir esta aba.",
+                "align": "top",
+                "margins": [0, 16, 0, 0],
+                "auto_size": true,
+                "wrap": true,
+                "font_size": 12,
+                "text_color": "texto_secundario",
+                "hit_test": false
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

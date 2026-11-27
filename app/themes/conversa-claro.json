@@ -822,6 +822,60 @@
       "radius": 12,
       "shadow": "none"
     },
+    "Panel.campo_da_sessao": {
+      "fill": "superficie",
+      "border": ["divisor", 1],
+      "radius": 10,
+      "shadow": "none"
+    },
+    "Panel.periferico": {
+      "fill": "superficie",
+      "border": ["divisor", 1],
+      "radius": 10,
+      "shadow": "none",
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" },
+      "focused": { "border": ["primaria", 2] }
+    },
+    "Panel.periferico_escolhido": {
+      "fill": "item_selecionado",
+      "border": ["primaria", 1],
+      "radius": 10,
+      "shadow": "none",
+      "focused": { "border": ["primaria", 2] }
+    },
+    "Panel.periferico_ausente": {
+      "fill": "superficie",
+      "border": ["divisor", 1],
+      "border_style": "dashed",
+      "radius": 10,
+      "shadow": "none"
+    },
+    "Badge.padrao": {
+      "fill": "primaria",
+      "text": "sobre_primaria",
+      "padding": [8, 0]
+    },
+    "Badge.comunicacao": {
+      "fill": "divisor",
+      "text": "texto_secundario",
+      "padding": [8, 0]
+    },
+    "Badge.permitida": {
+      "fill": "success_soft",
+      "text": "online",
+      "padding": [8, 0]
+    },
+    "Badge.negada": {
+      "fill": "danger_soft",
+      "text": "erro",
+      "padding": [8, 0]
+    },
+    "Badge.nao_conferida": {
+      "fill": "divisor",
+      "text": "texto_secundario",
+      "padding": [8, 0]
+    },
     "Switch.chave": {
       "disabled": { "opacity": 0.4 }
     },

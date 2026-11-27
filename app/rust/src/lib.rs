@@ -93,8 +93,19 @@ pub fn app_com(nucleo: Nucleo) -> Result<aylis::Application, aylis::Error> {
 /// app não tem nenhum (os testes põem os falsos): um teste nunca abre o microfone nem a câmera por
 /// engano.
 pub fn usar_os_aparelhos_do_sistema(ui: &mut aylis::prelude::Ui) {
-    telas::chat::gravacao::usar_na_gravacao(ui, telas::chat::gravacao::ConfigDaGravacao::do_sistema());
+    // O microfone escolhido nas Configurações (8.20), com o núcleo; sem ele, o padrão.
+    let gravacao = match telas::nucleo(ui) {
+        Some(nucleo) => telas::chat::gravacao::ConfigDaGravacao::escolhido(nucleo.perifericos().clone()),
+        None => telas::chat::gravacao::ConfigDaGravacao::do_sistema(),
+    };
+    telas::chat::gravacao::usar_na_gravacao(ui, gravacao);
     telas::camera::usar_na_camera(ui, telas::camera::ConfigDaCamera::do_sistema());
+    // A lista dos periféricos (8.20) e as permissões do Windows (8.9).
+    telas::configuracoes::dispositivos::usar_a_lista(
+        ui,
+        std::sync::Arc::new(telas::configuracoes::dispositivos::PerifericosDoSistema),
+    );
+    telas::permissoes::usar_o_leitor(ui, conversa_sistema::permissoes::do_sistema(AUMID));
 }
 
 fn montar(nucleo: Option<Nucleo>) -> Result<aylis::Application, aylis::Error> {

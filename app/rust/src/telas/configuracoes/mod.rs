@@ -16,11 +16,14 @@
 //! a parte dela, e Pessoas › Usuários (8.11, 8.12, 8.18 e 8.19: o "Novo usuário", a lista com as
 //! permissões de cada pessoa e a telefonia da aberta, uma tela só como o web) é o [`acessos`],
 //! cada um no form dele, embutido na aba a cada vez que ela aparece.
-//! As abas do doc 07 §4 que ainda não têm a linha delas feita (Qualidade 8.14, Dispositivos 8.20,
-//! Ramal SIP 9.x) ficam com o lugar e o texto do web e o "Em desenvolvimento".
+//! Chamadas e dispositivos › Sessão e periféricos (8.20) e › Permissões do Windows (8.9) são o
+//! [`dispositivos`], um form com as duas partes, embutido a cada vez que uma delas aparece.
+//! As abas do doc 07 §4 que ainda não têm a linha delas feita (Qualidade 8.14, Ramal SIP 9.x) ficam
+//! com o lugar e o texto do web e o "Em desenvolvimento".
 
 pub mod acessos;
 pub mod cores;
+pub mod dispositivos;
 pub mod ligacao;
 pub mod perfil;
 pub mod privacidade;
@@ -56,6 +59,7 @@ pub enum Aba {
     Notificacoes,
     Qualidade,
     Dispositivos,
+    Permissoes,
     RamalSip,
     Inicializacao,
     Servidor,
@@ -122,7 +126,7 @@ impl Grupo {
             Grupo::Conta => &[Aba::Perfil, Aba::Privacidade],
             Grupo::Aparencia => &[Aba::Tema],
             Grupo::Notificacoes => &[Aba::Notificacoes],
-            Grupo::Chamadas => &[Aba::Qualidade, Aba::Dispositivos, Aba::RamalSip],
+            Grupo::Chamadas => &[Aba::Qualidade, Aba::Dispositivos, Aba::Permissoes, Aba::RamalSip],
             Grupo::Inicializacao => &[Aba::Inicializacao],
             Grupo::Servidor => &[Aba::Servidor],
             Grupo::Registro => &[Aba::Registro],
@@ -165,7 +169,7 @@ impl Aba {
             Aba::Perfil | Aba::Privacidade => Grupo::Conta,
             Aba::Tema => Grupo::Aparencia,
             Aba::Notificacoes => Grupo::Notificacoes,
-            Aba::Qualidade | Aba::Dispositivos | Aba::RamalSip => Grupo::Chamadas,
+            Aba::Qualidade | Aba::Dispositivos | Aba::Permissoes | Aba::RamalSip => Grupo::Chamadas,
             Aba::Inicializacao => Grupo::Inicializacao,
             Aba::Servidor => Grupo::Servidor,
             Aba::Registro => Grupo::Registro,
@@ -200,6 +204,7 @@ impl Aba {
             Aba::Notificacoes => aylis::tr("Avisos das mensagens e das chamadas neste computador"),
             Aba::Qualidade => aylis::tr("Qualidade do áudio, vídeo e tela"),
             Aba::Dispositivos => aylis::tr("Sessão atual e periféricos locais"),
+            Aba::Permissoes => aylis::tr("Notificações, microfone e câmera"),
             Aba::RamalSip => aylis::tr("Seu ramal SIP, configurado pelo administrador"),
             Aba::Inicializacao => aylis::tr("Abrir o Conversa ao entrar no Windows"),
             Aba::Servidor => aylis::tr("O endereço do servidor e os dados deste computador"),
@@ -219,6 +224,8 @@ impl Aba {
                 | Aba::Privacidade
                 | Aba::Tema
                 | Aba::Notificacoes
+                | Aba::Dispositivos
+                | Aba::Permissoes
                 | Aba::Inicializacao
                 | Aba::Servidor
                 | Aba::Registro
@@ -275,7 +282,7 @@ mod testes {
         );
         assert_eq!(
             Grupo::Chamadas.abas_visiveis(&antes),
-            [Aba::Qualidade, Aba::Dispositivos, Aba::RamalSip]
+            [Aba::Qualidade, Aba::Dispositivos, Aba::Permissoes, Aba::RamalSip]
         );
     }
 
@@ -285,7 +292,10 @@ mod testes {
         let grupos = grupos_visiveis(&nenhuma);
         assert!(!grupos.contains(&Grupo::Aparencia), "o Tema pede as cores");
         assert!(!grupos.iter().any(|g| g.admin()));
-        assert_eq!(Grupo::Chamadas.abas_visiveis(&nenhuma), [Aba::Dispositivos]);
+        assert_eq!(
+            Grupo::Chamadas.abas_visiveis(&nenhuma),
+            [Aba::Dispositivos, Aba::Permissoes]
+        );
 
         let admin = com(&[codigo::PARAMETROS, codigo::PERMISSOES, codigo::CORES]);
         let grupos = grupos_visiveis(&admin);

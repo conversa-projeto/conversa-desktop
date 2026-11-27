@@ -347,6 +347,17 @@
                   },
                   {
                     "class": "Button",
+                    "name": "btnAbaPermissoes",
+                    "text": "Permissões do Windows",
+                    "width": 172,
+                    "align": "left",
+                    "style": "subaba_configuracoes",
+                    "checkable": true,
+                    "group_index": 2,
+                    "on_click": "btnAba_click"
+                  },
+                  {
+                    "class": "Button",
                     "name": "btnAbaRamalSip",
                     "text": "Ramal SIP",
                     "width": 96,
@@ -1264,6 +1275,22 @@
                   {
                     "class": "Panel",
                     "name": "pnlAcessosEmbutido",
+                    "align": "client",
+                    "fill": "transparent",
+                    "stroke_width": 0,
+                    "radius": 0
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
+                "name": "lytAbaDispositivos",
+                "align": "client",
+                "visible": false,
+                "children": [
+                  {
+                    "class": "Panel",
+                    "name": "pnlDispositivosEmbutido",
                     "align": "client",
                     "fill": "transparent",
                     "stroke_width": 0,

@@ -186,6 +186,11 @@
       "auto_create": false
     },
     {
+      "name": "frmDispositivos",
+      "file": "forms/configuracoes/dispositivos.json",
+      "auto_create": false
+    },
+    {
       "name": "frmAcessos",
       "file": "forms/configuracoes/acessos.json",
       "auto_create": false

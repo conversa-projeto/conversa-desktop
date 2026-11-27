@@ -322,7 +322,7 @@ fn conteudo(ui: &Ui, c: &FrmConfiguracoesComponents) -> Vec<&'static str> {
     if c.estAbaEmDesenvolvimento.visible(ui) {
         a_mostra.push("em desenvolvimento");
     }
-    let layouts: [(Layout, &'static str); 10] = [
+    let layouts: [(Layout, &'static str); 11] = [
         (c.lytAbaPerfil, "perfil"),
         (c.lytAbaPrivacidade, "privacidade"),
         (c.lytAbaTema, "tema"),
@@ -333,6 +333,7 @@ fn conteudo(ui: &Ui, c: &FrmConfiguracoesComponents) -> Vec<&'static str> {
         (c.lytAbaSobre, "sobre"),
         (c.lytAbaSistema, "sistema"),
         (c.lytAbaUsuarios, "usuários"),
+        (c.lytAbaDispositivos, "dispositivos"),
     ];
     for (layout, nome) in layouts {
         if layout.visible(ui) {
@@ -382,7 +383,7 @@ fn o_ctrl_virgula_abre_as_configuracoes_e_cada_aba_tem_o_titulo_o_texto_e_o_cont
     assert_eq!(conteudo(ui, &c), ["perfil"]);
 
     // Cada menu abre a primeira aba dele; cada sub-aba, a dela.
-    let casos: [Caso; 13] = [
+    let casos: [Caso; 14] = [
         (
             c.btnGrupoConta,
             Some(c.btnAbaPrivacidade),
@@ -412,7 +413,12 @@ fn o_ctrl_virgula_abre_as_configuracoes_e_cada_aba_tem_o_titulo_o_texto_e_o_cont
             None,
             "Chamadas e dispositivos",
             "Qualidade do áudio, vídeo e tela",
-            &["Qualidade", "Sessão e periféricos", "Ramal SIP"],
+            &[
+                "Qualidade",
+                "Sessão e periféricos",
+                "Permissões do Windows",
+                "Ramal SIP",
+            ],
             "em desenvolvimento",
         ),
         (
@@ -420,15 +426,38 @@ fn o_ctrl_virgula_abre_as_configuracoes_e_cada_aba_tem_o_titulo_o_texto_e_o_cont
             Some(c.btnAbaDispositivos),
             "Chamadas e dispositivos",
             "Sessão atual e periféricos locais",
-            &["Qualidade", "Sessão e periféricos", "Ramal SIP"],
-            "em desenvolvimento",
+            &[
+                "Qualidade",
+                "Sessão e periféricos",
+                "Permissões do Windows",
+                "Ramal SIP",
+            ],
+            "dispositivos",
+        ),
+        (
+            c.btnGrupoChamadas,
+            Some(c.btnAbaPermissoes),
+            "Chamadas e dispositivos",
+            "Notificações, microfone e câmera",
+            &[
+                "Qualidade",
+                "Sessão e periféricos",
+                "Permissões do Windows",
+                "Ramal SIP",
+            ],
+            "dispositivos",
         ),
         (
             c.btnGrupoChamadas,
             Some(c.btnAbaRamalSip),
             "Chamadas e dispositivos",
             "Seu ramal SIP, configurado pelo administrador",
-            &["Qualidade", "Sessão e periféricos", "Ramal SIP"],
+            &[
+                "Qualidade",
+                "Sessão e periféricos",
+                "Permissões do Windows",
+                "Ramal SIP",
+            ],
             "em desenvolvimento",
         ),
         (
@@ -577,7 +606,11 @@ fn sem_as_permissoes_as_abas_somem_e_a_que_perde_a_permissao_volta_ao_perfil() {
             "Sessão atual e periféricos locais".to_owned()
         )
     );
-    assert!(subabas(ui, &c).is_empty(), "uma aba só: sem a faixa");
+    assert_eq!(
+        subabas(ui, &c),
+        ["Sessão e periféricos", "Permissões do Windows"],
+        "as duas abas que não pedem permissão"
+    );
 
     // A permissão chega (a janela volta e lê de novo): o "Sistema" aparece.
     servidor.trocar_as_permissoes(&["chamada_audio", "parametros"]);
@@ -794,13 +827,14 @@ fn fotos_das_configuracoes() {
             foto(&mut h, &format!("configuracoes{sufixo}.png"));
             continue;
         }
-        let abas: [(Button, Option<Button>, &str); 13] = [
+        let abas: [(Button, Option<Button>, &str); 14] = [
             (c.btnGrupoConta, None, "perfil"),
             (c.btnGrupoConta, Some(c.btnAbaPrivacidade), "privacidade"),
             (c.btnGrupoAparencia, None, "tema"),
             (c.btnGrupoNotificacoes, None, "notificacoes"),
             (c.btnGrupoChamadas, None, "qualidade"),
             (c.btnGrupoChamadas, Some(c.btnAbaDispositivos), "dispositivos"),
+            (c.btnGrupoChamadas, Some(c.btnAbaPermissoes), "permissoes"),
             (c.btnGrupoChamadas, Some(c.btnAbaRamalSip), "ramal-sip"),
             (c.btnGrupoInicializacao, None, "inicializacao"),
             (c.btnGrupoServidor, None, "servidor"),
