@@ -10,7 +10,7 @@ use serde::de::{DeserializeOwned, IgnoredAny};
 
 use crate::dto::ChamadaHistoricoDto;
 use crate::dto::{
-    AdicionarUsuarioChamadaRequisicao, ChamarNovamenteRequisicao, ChatChamadaDto, DadosChamadaDto,
+    AdicionarUsuarioChamadaRequisicao, ChamarNovamenteRequisicao, ChatChamadaDto, DadosChamadaDto, IceDto,
     IniciarChamadaRequisicao, RecusarChamadaRequisicao,
 };
 use crate::dto::{
@@ -543,6 +543,14 @@ impl ConversaApi {
             Requisicao::api(Method::PUT, "chamada/chat").json(&corpo),
         )
         .await
+    }
+
+    /// `GET /ice` (§9.5): os servidores ICE (o TURN com a credencial de 1 h) e a
+    /// `iceTransportPolicy`, a única resposta em camelCase. A mídia pede **antes de cada** conexão
+    /// (TODO 6.3), como o web e o Kotlin: a credencial vence.
+    pub async fn ice(&self) -> Result<IceDto, ErroApi> {
+        self.json(Rota::Autenticada, Ok(Requisicao::api(Method::GET, "ice")))
+            .await
     }
 
     /// As ações com `{ "id": chamada_id }` no corpo (§9.2).

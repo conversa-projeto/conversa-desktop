@@ -1,5 +1,9 @@
 # Mídia da chamada (≈ `:core:webrtc` do Kotlin): MidiaChamada, WHIP/WHEP, libwebrtc da LiveKit
 # (ADR 0004). Usa o `conversa-dados`; do Aylis, só o `aylis-media` (doc 07 §2; o teste confere).
+#
+# A lógica (o ICE, a espera da coleta, o SDP, o cliente WHIP/WHEP e a `MidiaWebRtc`, que decide quando
+# publicar, assinar e refazer) não depende da libwebrtc: fica atrás do `Motor` (`src/motor.rs`) e é
+# testada com o motor falso. A libwebrtc entra na 6.5.
 [package]
 name = "conversa-webrtc"
 version.workspace = true
@@ -9,3 +13,15 @@ license.workspace = true
 publish = false
 
 [dependencies]
+# Os servidores ICE (`ServidoresIce`) e a credencial do TURN como `Segredo`.
+conversa-modelo.workspace = true
+# O `GET /api/ice` da `ConversaApi` e o `ClienteHttp` do WHIP/WHEP (sem o token: só a API o leva).
+conversa-rede.workspace = true
+# Os tempos (a coleta, as repetições do WHEP, os prazos para conectar), o `watch` e as tarefas.
+tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
+tracing.workspace = true
+
+[dev-dependencies]
+# O servidor HTTP falso (o MediaMTX e o `GET /api/ice` dos testes).
+conversa-testes.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "time", "test-util"] }
