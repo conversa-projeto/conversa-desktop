@@ -21,6 +21,7 @@ pub mod caminho_de_anexo;
 pub mod chamada;
 pub mod chat;
 pub mod conexao;
+pub mod config_chamada;
 pub mod confirmacao;
 pub mod conversa;
 pub mod cores_personalizadas;

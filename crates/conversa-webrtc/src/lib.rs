@@ -35,7 +35,7 @@ pub mod sdp;
 pub mod whip;
 
 pub use coleta::EsperaColeta;
-pub use config::{BandaVideo, ConfigDaMidia, QualidadeAudio, ResolucaoVideo};
+pub use config::{BandaVideo, ConfigChamada, ConfigDaMidia, PrioridadeTela, QualidadeAudio, ResolucaoVideo};
 pub use ice::{FonteDoIce, PoliticaIce};
 pub use midia::{
     ESPERA_RECONEXAO, ESPERA_VIDEO, EtapaDoVideo, FalhaWebRtc, INTERVALO_AUDIO, INTERVALO_VIDEO, MidiaAberta,

@@ -1432,6 +1432,364 @@
               },
               {
                 "class": "Layout",
+                "name": "lytAbaQualidade",
+                "align": "client",
+                "visible": false,
+                "children": [
+                  {
+                    "class": "ScrollBox",
+                    "name": "scrAbaQualidade",
+                    "align": "client",
+                    "children": [
+                      {
+                        "class": "Panel",
+                        "name": "pnlIntroQualidade",
+                        "align": "top",
+                        "auto_size": true,
+                        "style": "secao_configuracoes",
+                        "padding": [16, 16, 16, 16],
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblTextoQualidade",
+                            "text": "Estas opções valem para o que você envia nas chamadas e ficam salvas neste computador. Durante uma chamada, as mudanças valem na hora.",
+                            "align": "top",
+                            "auto_size": true,
+                            "wrap": true,
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytRestaurarQualidade",
+                            "align": "top",
+                            "height": 34,
+                            "margins": [0, 12, 0, 0],
+                            "children": [
+                              {
+                                "class": "Button",
+                                "name": "btnRestaurarQualidade",
+                                "text": "Restaurar padrão",
+                                "width": 150,
+                                "align": "left",
+                                "on_click": "btnRestaurarQualidade_click"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlAudioQualidade",
+                        "align": "top",
+                        "auto_size": true,
+                        "margins": [0, 16, 0, 0],
+                        "style": "secao_configuracoes",
+                        "padding": [16, 16, 16, 16],
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblTituloAudioQualidade",
+                            "text": "Áudio",
+                            "height": 20,
+                            "align": "top",
+                            "bold": true,
+                            "text_color": "texto_titulo",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Switch",
+                            "name": "swtReducaoRuido",
+                            "style": "chave",
+                            "text": "Redução de ruído",
+                            "height": 28,
+                            "align": "top",
+                            "margins": [0, 12, 0, 0],
+                            "on_change": "swtQualidade_change"
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblReducaoRuido",
+                            "text": "Tira barulho de fundo, como ventilador e teclado.",
+                            "align": "top",
+                            "margins": [0, 2, 0, 0],
+                            "auto_size": true,
+                            "wrap": true,
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Switch",
+                            "name": "swtCancelamentoEco",
+                            "style": "chave",
+                            "text": "Cancelamento de eco",
+                            "height": 28,
+                            "align": "top",
+                            "margins": [0, 12, 0, 0],
+                            "on_change": "swtQualidade_change"
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblCancelamentoEco",
+                            "text": "Evita que os outros ouçam a própria voz saindo do seu alto-falante. Desligue só usando fone.",
+                            "align": "top",
+                            "margins": [0, 2, 0, 0],
+                            "auto_size": true,
+                            "wrap": true,
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Switch",
+                            "name": "swtGanhoAutomatico",
+                            "style": "chave",
+                            "text": "Ganho automático do microfone",
+                            "height": 28,
+                            "align": "top",
+                            "margins": [0, 12, 0, 0],
+                            "on_change": "swtQualidade_change"
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblGanhoAutomatico",
+                            "text": "Ajusta o volume da sua voz sozinho.",
+                            "align": "top",
+                            "margins": [0, 2, 0, 0],
+                            "auto_size": true,
+                            "wrap": true,
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblQualidadeAudio",
+                            "text": "Qualidade do áudio",
+                            "height": 20,
+                            "align": "top",
+                            "margins": [0, 16, 0, 0],
+                            "text_color": "texto_primario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytSeletorQualidadeAudio",
+                            "align": "top",
+                            "height": 34,
+                            "margins": [0, 6, 0, 0],
+                            "children": [
+                              {
+                                "class": "SegmentedControl",
+                                "name": "segQualidadeAudio",
+                                "items": "Normal;Alta;Música",
+                                "item_index": 0,
+                                "width": 330,
+                                "align": "left",
+                                "on_change": "segQualidade_change"
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblDescricaoQualidadeAudio",
+                            "text": "Voz clara usando pouca banda (32 kbps).",
+                            "align": "top",
+                            "margins": [0, 4, 0, 0],
+                            "auto_size": true,
+                            "wrap": true,
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlVideoQualidade",
+                        "align": "top",
+                        "auto_size": true,
+                        "margins": [0, 16, 0, 0],
+                        "style": "secao_configuracoes",
+                        "padding": [16, 16, 16, 16],
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblTituloVideoQualidade",
+                            "text": "Vídeo da câmera",
+                            "height": 20,
+                            "align": "top",
+                            "bold": true,
+                            "text_color": "texto_titulo",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblResolucao",
+                            "text": "Resolução",
+                            "height": 20,
+                            "align": "top",
+                            "margins": [0, 12, 0, 0],
+                            "text_color": "texto_primario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytSeletorResolucao",
+                            "align": "top",
+                            "height": 34,
+                            "margins": [0, 6, 0, 0],
+                            "children": [
+                              {
+                                "class": "SegmentedControl",
+                                "name": "segResolucao",
+                                "items": "360p;720p;1080p",
+                                "item_index": 1,
+                                "width": 270,
+                                "align": "left",
+                                "on_change": "segQualidade_change"
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblQuadros",
+                            "text": "Quadros por segundo",
+                            "height": 20,
+                            "align": "top",
+                            "margins": [0, 12, 0, 0],
+                            "text_color": "texto_primario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytSeletorQuadros",
+                            "align": "top",
+                            "height": 34,
+                            "margins": [0, 6, 0, 0],
+                            "children": [
+                              {
+                                "class": "SegmentedControl",
+                                "name": "segQuadros",
+                                "items": "15;24;30",
+                                "item_index": 1,
+                                "width": 210,
+                                "align": "left",
+                                "on_change": "segQualidade_change"
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblBanda",
+                            "text": "Limite de banda",
+                            "height": 20,
+                            "align": "top",
+                            "margins": [0, 12, 0, 0],
+                            "text_color": "texto_primario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytSeletorBanda",
+                            "align": "top",
+                            "height": 34,
+                            "margins": [0, 6, 0, 0],
+                            "children": [
+                              {
+                                "class": "SegmentedControl",
+                                "name": "segBanda",
+                                "items": "Automático;Econômico;Alto",
+                                "item_index": 0,
+                                "width": 360,
+                                "align": "left",
+                                "on_change": "segQualidade_change"
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblDescricaoBanda",
+                            "text": "O Conversa ajusta conforme a conexão.",
+                            "align": "top",
+                            "margins": [0, 4, 0, 0],
+                            "auto_size": true,
+                            "wrap": true,
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlTelaQualidade",
+                        "align": "top",
+                        "auto_size": true,
+                        "margins": [0, 16, 0, 0],
+                        "style": "secao_configuracoes",
+                        "padding": [16, 16, 16, 16],
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblTituloTelaQualidade",
+                            "text": "Compartilhamento de tela",
+                            "height": 20,
+                            "align": "top",
+                            "bold": true,
+                            "text_color": "texto_titulo",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblPrioridadeTela",
+                            "text": "Prioridade",
+                            "height": 20,
+                            "align": "top",
+                            "margins": [0, 12, 0, 0],
+                            "text_color": "texto_primario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytSeletorPrioridadeTela",
+                            "align": "top",
+                            "height": 34,
+                            "margins": [0, 6, 0, 0],
+                            "children": [
+                              {
+                                "class": "SegmentedControl",
+                                "name": "segPrioridadeTela",
+                                "items": "Nitidez;Fluidez",
+                                "item_index": 0,
+                                "width": 240,
+                                "align": "left",
+                                "on_change": "segQualidade_change"
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblDescricaoPrioridadeTela",
+                            "text": "Texto e código legíveis; até 15 quadros por segundo.",
+                            "align": "top",
+                            "margins": [0, 4, 0, 0],
+                            "auto_size": true,
+                            "wrap": true,
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "class": "Layout",
                 "name": "lytAbaDispositivos",
                 "align": "client",
                 "visible": false,

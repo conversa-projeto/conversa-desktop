@@ -1271,6 +1271,18 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmConfiguracoes::lstAvisos_bind),
     );
     ui.register_handler(
+        "frmConfiguracoes.btnRestaurarQualidade_click",
+        aylis::prelude::instances::form_handler(FrmConfiguracoes::btnRestaurarQualidade_click),
+    );
+    ui.register_handler(
+        "frmConfiguracoes.swtQualidade_change",
+        aylis::prelude::instances::form_handler(FrmConfiguracoes::swtQualidade_change),
+    );
+    ui.register_handler(
+        "frmConfiguracoes.segQualidade_change",
+        aylis::prelude::instances::form_handler(FrmConfiguracoes::segQualidade_change),
+    );
+    ui.register_handler(
         "frmConfiguracoes.segTema_change",
         aylis::prelude::instances::form_handler(FrmConfiguracoes::segTema_change),
     );

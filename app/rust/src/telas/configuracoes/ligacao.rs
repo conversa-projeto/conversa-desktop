@@ -284,6 +284,11 @@ fn pintar_a_aba(ui: &mut Ui, c: FrmConfiguracoesComponents, aba: Aba, permissoes
     }
     c.lytAbaPerfil.set_visible(ui, aba == Aba::Perfil);
     c.lytAbaTema.set_visible(ui, aba == Aba::Tema);
+    // A Qualidade (8.14), toda no form: a escolha de agora a cada vez que a aba aparece.
+    c.lytAbaQualidade.set_visible(ui, aba == Aba::Qualidade);
+    if aba == Aba::Qualidade {
+        super::qualidade::ligacao::pintar_a_aba(ui, c);
+    }
     // O Perfil entra a cada vez que a aba aparece e sai com ela (8.7): a senha digitada não fica.
     if aba == Aba::Perfil {
         super::perfil::ligacao::mostrar_em(ui, c.pnlPerfilEmbutido.id);

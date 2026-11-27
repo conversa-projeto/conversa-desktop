@@ -11,7 +11,10 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use conversa_dados::QualidadeDasChamadasRepositorio;
 use conversa_webrtc::{EtapaDoVideo, FalhaWebRtc, MidiaAberta, MidiaWebRtc};
+use tokio::runtime::Handle;
+use tokio::task::JoinHandle;
 
 use crate::estado::{EtapaVideo, MidiaLocal};
 use crate::pecas::{AoEtapa, FalhaDaMidia, Futuro, MidiaChamada};
@@ -90,4 +93,25 @@ impl MidiaChamada for MidiaWebRtc {
     fn encerrar(&self) {
         MidiaWebRtc::encerrar(self);
     }
+}
+
+/// A qualidade das chamadas escolhida (TODO 8.14) seguida pela mídia: a de agora logo, e cada troca
+/// da aba Chamadas e dispositivos › Qualidade na hora, também com a chamada em andamento (o
+/// [`MidiaWebRtc::aplicar_config`]). A *trait* [`MidiaChamada`] não muda: quem monta a
+/// `MidiaWebRtc` (o `main.rs`, quando ela trocar a `MidiaAusente`) chama isto com o repositório do
+/// núcleo. A tarefa acaba com o núcleo (o canal fecha) ou abortada pela volta.
+pub fn seguir_a_qualidade(
+    midia: &MidiaWebRtc,
+    qualidade: &QualidadeDasChamadasRepositorio,
+    rt: &Handle,
+) -> JoinHandle<()> {
+    let mut mudancas = qualidade.assinar();
+    midia.aplicar_config(*mudancas.borrow_and_update());
+    let midia = midia.clone();
+    rt.spawn(async move {
+        while mudancas.changed().await.is_ok() {
+            let nova = *mudancas.borrow_and_update();
+            midia.aplicar_config(nova);
+        }
+    })
 }
