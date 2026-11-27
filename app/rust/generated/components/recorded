@@ -40,8 +40,8 @@
     "len": 3856
   },
   "rust/frmChamando": {
-    "nanos": 1795747624590308200,
-    "len": 3126
+    "nanos": 1795748726144060500,
+    "len": 4435
   },
   "rust/frmChat": {
     "nanos": 1795738702761386800,
@@ -128,8 +128,8 @@
     "len": 3026
   },
   "rust/frmPrincipal": {
-    "nanos": 1795741970804299600,
-    "len": 16647
+    "nanos": 1795748736509048800,
+    "len": 16904
   },
   "rust/frmRegistroDoApp": {
     "nanos": 1795688051551856300,

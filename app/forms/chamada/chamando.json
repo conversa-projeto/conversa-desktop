@@ -4,15 +4,57 @@
     "class": "Form",
     "name": "frmChamando",
     "caption": "Chamada",
-    "border_style": "single",
-    "position": "screen_center",
+    "border_style": "custom",
+    "position": "top_right",
+    "topmost": true,
     "width": 420,
     "height": 350,
+    "min_width": 320,
+    "min_height": 240,
     "fill": "chamada_fundo",
+    "views": [
+      {
+        "name": "estreita",
+        "max_width": 399,
+        "changes": {
+          "lblPessoasChamada": {
+            "visible": false
+          },
+          "lytIconeChamando": {
+            "visible": false
+          },
+          "lytControlesChamada": {
+            "gap": 4
+          },
+          "btnMicrofone": {
+            "width": 38
+          },
+          "btnCamera": {
+            "width": 38
+          },
+          "btnSom": {
+            "width": 38
+          },
+          "btnTela": {
+            "width": 38
+          },
+          "btnChatDaChamada": {
+            "width": 38
+          },
+          "btnPonteiro": {
+            "width": 38
+          },
+          "btnDesligar": {
+            "width": 48
+          }
+        }
+      }
+    ],
     "key_preview": true,
-    "tab_order": "btnMicrofone;btnCamera;btnSom;btnTela;btnChatDaChamada;btnPonteiro;btnDesligar",
+    "tab_order": "btnMicrofone;btnCamera;btnSom;btnTela;btnChatDaChamada;btnPonteiro;btnDesligar;btnFixarChamada;btnMinimizarChamada;btnExpandirChamada",
     "on_close_query": "form_close_query",
     "on_key_down": "form_key_down",
+    "on_resize": "form_resize",
     "children": [
       {
         "class": "Panel",
@@ -23,7 +65,51 @@
         "fill": "chamada_barra_inferior",
         "stroke_width": 0,
         "radius": 0,
+        "cursor": "move",
+        "on_pointer_down": "pnlCabecalhoChamada_pointer_down",
         "children": [
+          {
+            "class": "Button",
+            "name": "btnExpandirChamada",
+            "text": "",
+            "icon": "material:open_in_full",
+            "icon_size": 16,
+            "hint": "Expandir",
+            "accessible_name": "Expandir",
+            "width": 32,
+            "align": "right",
+            "margins": [2, 6, 0, 6],
+            "style": "cabecalho_da_chamada",
+            "on_click": "btnExpandirChamada_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnMinimizarChamada",
+            "text": "",
+            "icon": "material:remove",
+            "icon_size": 16,
+            "hint": "Minimizar",
+            "accessible_name": "Minimizar",
+            "width": 32,
+            "align": "right",
+            "margins": [2, 6, 0, 6],
+            "style": "cabecalho_da_chamada",
+            "on_click": "btnMinimizarChamada_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnFixarChamada",
+            "text": "",
+            "icon": "material:keep-fill",
+            "icon_size": 16,
+            "hint": "Deixar de manter por cima",
+            "accessible_name": "Deixar de manter por cima",
+            "width": 32,
+            "align": "right",
+            "margins": [8, 6, 0, 6],
+            "style": "cabecalho_da_chamada",
+            "on_click": "btnFixarChamada_click"
+          },
           {
             "class": "Panel",
             "name": "pnlPontoDaFase",

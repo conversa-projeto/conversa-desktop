@@ -5,6 +5,9 @@
 pub struct FrmChamando {
     pub form: Form,
     pub pnlCabecalhoChamada: Panel,
+    pub btnExpandirChamada: Button,
+    pub btnMinimizarChamada: Button,
+    pub btnFixarChamada: Button,
     pub pnlPontoDaFase: Panel,
     pub lblEstadoChamando: Label,
     pub lblDuracaoChamada: Label,
@@ -39,6 +42,9 @@ pub struct FrmChamando {
 pub struct FrmChamandoComponents {
     pub form: Form,
     pub pnlCabecalhoChamada: Panel,
+    pub btnExpandirChamada: Button,
+    pub btnMinimizarChamada: Button,
+    pub btnFixarChamada: Button,
     pub pnlPontoDaFase: Panel,
     pub lblEstadoChamando: Label,
     pub lblDuracaoChamada: Label,
@@ -82,6 +88,9 @@ impl FrmChamando {
         let instance = Self {
             form: Form { id: root },
             pnlCabecalhoChamada: Panel { id: handles::resolve(ui, root, "pnlCabecalhoChamada", "Panel", &mut problems) },
+            btnExpandirChamada: Button { id: handles::resolve(ui, root, "btnExpandirChamada", "Button", &mut problems) },
+            btnMinimizarChamada: Button { id: handles::resolve(ui, root, "btnMinimizarChamada", "Button", &mut problems) },
+            btnFixarChamada: Button { id: handles::resolve(ui, root, "btnFixarChamada", "Button", &mut problems) },
             pnlPontoDaFase: Panel { id: handles::resolve(ui, root, "pnlPontoDaFase", "Panel", &mut problems) },
             lblEstadoChamando: Label { id: handles::resolve(ui, root, "lblEstadoChamando", "Label", &mut problems) },
             lblDuracaoChamada: Label { id: handles::resolve(ui, root, "lblDuracaoChamada", "Label", &mut problems) },
@@ -115,6 +124,9 @@ impl FrmChamando {
         ui.set_form_components(root, Box::new(FrmChamandoComponents {
             form: instance.form,
             pnlCabecalhoChamada: instance.pnlCabecalhoChamada,
+            btnExpandirChamada: instance.btnExpandirChamada,
+            btnMinimizarChamada: instance.btnMinimizarChamada,
+            btnFixarChamada: instance.btnFixarChamada,
             pnlPontoDaFase: instance.pnlPontoDaFase,
             lblEstadoChamando: instance.lblEstadoChamando,
             lblDuracaoChamada: instance.lblDuracaoChamada,
@@ -197,6 +209,9 @@ impl FrmChamando {
     /// O Button deste form com o nome (`None` se não há um Button com ele).
     pub fn find_button(&self, name: &str) -> Option<Button> {
         match name {
+            "btnExpandirChamada" => Some(self.btnExpandirChamada),
+            "btnMinimizarChamada" => Some(self.btnMinimizarChamada),
+            "btnFixarChamada" => Some(self.btnFixarChamada),
             "btnMicrofone" => Some(self.btnMicrofone),
             "btnCamera" => Some(self.btnCamera),
             "btnSom" => Some(self.btnSom),

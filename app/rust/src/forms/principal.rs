@@ -329,4 +329,9 @@ impl FrmPrincipal {
             nucleo.conexao().tentar_agora();
         }
     }
+
+    /// A faixa "Voltar para a chamada" (6.17): a janela da chamada vem para a frente.
+    pub fn btnVoltarParaAChamada_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ui.poster().post(telas::chamada::faixa::voltar);
+    }
 }

@@ -692,15 +692,18 @@ fn o_botao_da_miniatura_cancela_pelo_mesmo_comando() {
     let mut cena = Cena::montar();
     let form = cena.ligando_para_o_bruno();
     let tsk: Taskbar = componentes(cena.ui(), form).tskChamando;
-    // Sem o ícone do app na miniatura, o botão ainda não aparece (IR-80); o evento é o mesmo.
+    // Sem o ícone do botão na miniatura, eles ainda não aparecem (IR-80); o evento é o mesmo. Os
+    // botões são o microfone, a câmera e sair (6.17): os dois primeiros não desligam.
     assert!(tsk.buttons(cena.ui()).is_empty());
-    cena.ui()
-        .fire(tsk.id, "on_button", &EventArgs::Value(PropValue::Int(1)));
+    for indice in [0, 1] {
+        cena.ui()
+            .fire(tsk.id, "on_button", &EventArgs::Value(PropValue::Int(indice)));
+    }
     sossegar(cena.ui());
-    assert!(cena.corpos(CANCELAR).is_empty(), "só o primeiro botão desliga");
+    assert!(cena.corpos(CANCELAR).is_empty(), "só o terceiro botão desliga");
 
     cena.ui()
-        .fire(tsk.id, "on_button", &EventArgs::Value(PropValue::Int(0)));
+        .fire(tsk.id, "on_button", &EventArgs::Value(PropValue::Int(2)));
     cena.tudo_acabou(form);
     assert_eq!(cena.corpos(CANCELAR), [serde_json::json!({"id": 10})]);
 }

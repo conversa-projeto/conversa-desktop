@@ -27,6 +27,7 @@
 //! o [`ID_DO_TOAST`] (3) e os das conversas, de 1000 em diante (`toasts::BASE_DOS_TOASTS`).
 
 pub mod chamando;
+pub mod faixa;
 pub mod ligacao;
 
 use std::sync::Arc;
@@ -104,6 +105,7 @@ pub fn usar_o_gerenciador(
     ponte.estado(gerenciador.estado(), |ui, estado| {
         ligacao::ao_mudar(ui, &estado);
         chamando::ao_mudar(ui, &estado);
+        faixa::ao_mudar(ui, &estado);
     });
     ponte.eventos(gerenciador.avisos(), |ui, aviso| mostrar_o_aviso(ui, &aviso));
     let ligar = Ligar::new(

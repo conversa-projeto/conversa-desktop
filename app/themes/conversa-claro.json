@@ -820,6 +820,28 @@
       "focused": { "border": ["chamada_icone_botao", 2] },
       "disabled": { "opacity": 0.4 }
     },
+    "Button.cabecalho_da_chamada": {
+      "fill": "transparent",
+      "text": "chamada_icone_botao",
+      "border": ["transparent", 0],
+      "radius": 6,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" },
+      "focused": { "border": ["primaria", 2] }
+    },
+    "Button.faixa_da_chamada": {
+      "fill": "transparent",
+      "text": "sobre_primaria",
+      "border": ["transparent", 0],
+      "radius": 0,
+      "shadow": "none",
+      "padding": [12, 0],
+      "hover": { "fill": "sobre_primaria/15" },
+      "pressed": { "fill": "sobre_primaria/25" },
+      "focused": { "border": ["sobre_primaria", 2] }
+    },
     "Panel.ponto_chamando": {
       "fill": "ausente",
       "border": ["transparent", 0],

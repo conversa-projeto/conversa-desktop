@@ -58,12 +58,17 @@
     "frmChamadas.lstHistorico_bind": 1,
     "frmChamando.btnCamera_click": 1,
     "frmChamando.btnDesligar_click": 1,
+    "frmChamando.btnExpandirChamada_click": 1,
+    "frmChamando.btnFixarChamada_click": 1,
     "frmChamando.btnMicrofone_click": 1,
+    "frmChamando.btnMinimizarChamada_click": 1,
     "frmChamando.btnSom_click": 1,
     "frmChamando.form_close_query": 1,
     "frmChamando.form_key_down": 1,
+    "frmChamando.form_resize": 1,
+    "frmChamando.pnlCabecalhoChamada_pointer_down": 1,
     "frmChamando.tmrDuracaoChamada_timer": 1,
-    "frmChamando.tskChamando_button": 1,
+    "frmChamando.tskChamando_button": 2,
     "frmChat.btnAcoesMensagem_click": 1,
     "frmChat.btnAgendadas_click": 1,
     "frmChat.btnAgendar_click": 1,
@@ -248,6 +253,7 @@
     "frmPrincipal.btnSairDaConta_click": 1,
     "frmPrincipal.btnSecao_click": 1,
     "frmPrincipal.btnTentarAgora_click": 1,
+    "frmPrincipal.btnVoltarParaAChamada_click": 1,
     "frmPrincipal.form_activate": 5,
     "frmPrincipal.form_close_query": 2,
     "frmPrincipal.form_deactivate": 3,
@@ -409,10 +415,15 @@
         "frmChamadas/lstHistorico.on_bind": "lstHistorico_bind",
         "frmChamando/btnCamera.on_click": "btnCamera_click",
         "frmChamando/btnDesligar.on_click": "btnDesligar_click",
+        "frmChamando/btnExpandirChamada.on_click": "btnExpandirChamada_click",
+        "frmChamando/btnFixarChamada.on_click": "btnFixarChamada_click",
         "frmChamando/btnMicrofone.on_click": "btnMicrofone_click",
+        "frmChamando/btnMinimizarChamada.on_click": "btnMinimizarChamada_click",
         "frmChamando/btnSom.on_click": "btnSom_click",
         "frmChamando/frmChamando.on_close_query": "form_close_query",
         "frmChamando/frmChamando.on_key_down": "form_key_down",
+        "frmChamando/frmChamando.on_resize": "form_resize",
+        "frmChamando/pnlCabecalhoChamada.on_pointer_down": "pnlCabecalhoChamada_pointer_down",
         "frmChamando/tmrDuracaoChamada.on_timer": "tmrDuracaoChamada_timer",
         "frmChamando/tskChamando.on_button": "tskChamando_button",
         "frmChat/btnAcoesMensagem.on_click": "btnAcoesMensagem_click",
@@ -671,6 +682,7 @@
         "frmPrincipal/btnOcultarMenu.on_click": "btnOcultarMenu_click",
         "frmPrincipal/btnSairDaConta.on_click": "btnSairDaConta_click",
         "frmPrincipal/btnTentarAgora.on_click": "btnTentarAgora_click",
+        "frmPrincipal/btnVoltarParaAChamada.on_click": "btnVoltarParaAChamada_click",
         "frmPrincipal/frmPrincipal.on_activate": "form_activate",
         "frmPrincipal/frmPrincipal.on_close_query": "form_close_query",
         "frmPrincipal/frmPrincipal.on_deactivate": "form_deactivate",
@@ -1009,8 +1021,20 @@
           "hash": "v2:94f880af05d5493f",
           "seen": 1
         },
+        "frmChamando.btnExpandirChamada_click": {
+          "hash": "v2:2bf65c4990a4b437",
+          "seen": 1
+        },
+        "frmChamando.btnFixarChamada_click": {
+          "hash": "v2:87b5134470a7562a",
+          "seen": 1
+        },
         "frmChamando.btnMicrofone_click": {
           "hash": "v2:3ff0ed4aceffc008",
+          "seen": 1
+        },
+        "frmChamando.btnMinimizarChamada_click": {
+          "hash": "v2:7bd5aa9193d1bec6",
           "seen": 1
         },
         "frmChamando.btnSom_click": {
@@ -1025,13 +1049,21 @@
           "hash": "v2:deb9ddf7d046b3e8",
           "seen": 1
         },
+        "frmChamando.form_resize": {
+          "hash": "v2:ca5ad6510ea594bf",
+          "seen": 1
+        },
+        "frmChamando.pnlCabecalhoChamada_pointer_down": {
+          "hash": "v2:9da5b89cd3db4e34",
+          "seen": 1
+        },
         "frmChamando.tmrDuracaoChamada_timer": {
           "hash": "v2:77c8b6a591ea7a24",
           "seen": 1
         },
         "frmChamando.tskChamando_button": {
-          "hash": "v2:1452464abf487dbc",
-          "seen": 1
+          "hash": "v2:c4a8042162fe74a5",
+          "seen": 2
         },
         "frmChat.btnAcoesMensagem_click": {
           "hash": "v2:2495d49e28217124",
@@ -1769,6 +1801,10 @@
           "hash": "v2:73dcad1b35cc71ec",
           "seen": 1
         },
+        "frmPrincipal.btnVoltarParaAChamada_click": {
+          "hash": "v2:a650d51f2f2ff8ec",
+          "seen": 1
+        },
         "frmPrincipal.form_activate": {
           "hash": "v2:762438ce18aa4862",
           "seen": 5
@@ -2280,6 +2316,7 @@
     "btnErro",
     "btnExcluirPasta",
     "btnExcluirRamal",
+    "btnExpandirChamada",
     "btnFaixa",
     "btnFechar",
     "btnFecharAgendadas",
@@ -2291,6 +2328,7 @@
     "btnFecharPesquisa",
     "btnFecharResumo",
     "btnFecharVideo",
+    "btnFixarChamada",
     "btnGravacoes",
     "btnGravar",
     "btnGrupoAparencia",
@@ -2321,6 +2359,7 @@
     "btnMaisReacoesOutro",
     "btnMaisReacoesPropria",
     "btnMicrofone",
+    "btnMinimizarChamada",
     "btnMostrarMenu",
     "btnNaoPostar",
     "btnNaoResponderPostagem",
@@ -2425,6 +2464,7 @@
     "btnVerNaConversa",
     "btnVerTodasPostagem",
     "btnVoltarAoChat",
+    "btnVoltarParaAChamada",
     "btnZoomPdf",
     "camVisor",
     "chkCadastroAberto",
@@ -2719,6 +2759,7 @@
     "lblDigitando",
     "lblDominioRamal",
     "lblDuracaoChamada",
+    "lblDuracaoNaFaixa",
     "lblEditandoCores",
     "lblEmail",
     "lblEmailNovo",
@@ -3628,6 +3669,7 @@
     "pnlEstadoPesquisa",
     "pnlEstadoVideo",
     "pnlEtiquetaDestino",
+    "pnlFaixaDaChamada",
     "pnlFaixaRegistro",
     "pnlFalhaFigurinhaOutro",
     "pnlFalhaFigurinhaPropria",

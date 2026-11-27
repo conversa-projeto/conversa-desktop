@@ -23,15 +23,24 @@
 //! `ui.free` direto, sem o `close`, que traria a principal para a frente: IR-74). O `Encerrando` só
 //! muda os textos da que já está aberta: recusar uma recebida não a abre. Ela não tem dona
 //! (`show_owned` com `None`): tem o botão próprio na barra de tarefas e aparece com a principal
-//! minimizada ou só na bandeja. O "×" não desliga: a janela vai para a barra de tarefas.
+//! minimizada ou só na bandeja.
 //!
-//! **A bandeja e a miniatura (6.12, FC-711)** chamam o mesmo comando:
+//! **A janela flutuante (6.17, FC-717; doc 03 §7.6):** sem a barra de título do sistema (o
+//! `border_style` `custom`, que deixa as bordas para redimensionar), 420×350 no canto superior
+//! direito da área útil (`top_right`), no mínimo 320×240, e por cima das outras (`topmost`, que o
+//! alfinete do cabeçalho tira e põe). Arrasta pelo cabeçalho ([`no_cabecalho`]; o duplo clique
+//! expande); os botões dele minimizam, expandem e fixam. Estreita (menos de 400), o selo das
+//! pessoas some (a vista `estreita` do form). Nada disso desliga: o Alt+F4 também só minimiza. A
+//! faixa "Voltar para a chamada" da principal é a [`super::faixa`].
+//!
+//! **A bandeja e a miniatura (6.12, FC-711)** chamam os mesmos comandos:
 //! - **a bandeja:** enquanto a janela está aberta, o item dela ("Cancelar a chamada" ou "Sair da
 //!   chamada") e a divisória vão para o alto do menu da bandeja da principal. O `principal.json` não
 //!   muda, e os dois saem com a janela. O clique é ligado aqui (`ui.on`): o handler do JSON
 //!   procuraria a instância pelo form de agora, a principal (como na IR-73);
-//! - **a miniatura:** o `tskChamando` da janela, com o `on_button` no comando. Sem o ícone do app na
-//!   miniatura (IR-80), nenhum botão aparece.
+//! - **a miniatura:** o `tskChamando` da janela, com o `on_button` no [`na_miniatura`] (o
+//!   microfone, a câmera e sair). Sem o ícone do botão (IR-80: só de um arquivo no disco), nenhum
+//!   aparece.
 //!
 //! O `chamando.mp3` em laço é do gerenciador (o toque segue o estado, 6.7), não desta janela.
 
@@ -436,8 +445,9 @@ pub fn ao_passar_um_segundo(ui: &mut Ui, form: ComponentId) {
         .filter(|e| e.fase == FaseChamada::Ativa)
         .and_then(|e| e.ativa_desde);
     if let Some(desde) = desde {
-        c.lblDuracaoChamada
-            .set_text(ui, texto_da_duracao(segundos_desde(desde, super::agora(ui))));
+        let texto = texto_da_duracao(segundos_desde(desde, super::agora(ui)));
+        c.lblDuracaoChamada.set_text(ui, texto.clone());
+        super::faixa::mostrar_a_duracao(ui, Some(texto));
     }
 }
 
@@ -495,11 +505,84 @@ pub fn tratar_a_tecla(ui: &mut Ui, tecla: &KeyEvent) -> bool {
     true
 }
 
-/// O "×": a janela vai para a barra de tarefas (o `on_close_query` já recusou o fechar).
+/// O "Minimizar" do cabeçalho e o Alt+F4 (o `on_close_query` já recusou o fechar): a janela vai
+/// para a barra de tarefas, e a chamada continua.
 pub fn minimizar(ui: &mut Ui, form: ComponentId) {
     if aberta(ui) == Some(form) {
         ui.window_command(form, WindowCommand::Minimize);
-        tracing::info!("a janela da chamada foi para a barra de tarefas pelo ×: a chamada continua");
+        tracing::info!("a janela da chamada foi para a barra de tarefas: a chamada continua");
+    }
+}
+
+/// O botão do mouse apertado no cabeçalho (fora dos botões dele): arrasta a janela; o duplo
+/// clique expande ou volta, como a barra de título do sistema (o form não tem a dele: o
+/// `border_style` `custom` deixa só as bordas para redimensionar).
+pub fn no_cabecalho(ui: &mut Ui, form: ComponentId, evento: &PointerEvent) {
+    if evento.button != PointerButton::Primary || aberta(ui) != Some(form) {
+        return;
+    }
+    if evento.click_count >= 2 {
+        ui.window_command(form, WindowCommand::ToggleMaximize);
+    } else {
+        ui.window_command(form, WindowCommand::StartDrag);
+    }
+}
+
+/// O "Expandir" do cabeçalho: a janela ocupa a tela, ou volta ao tamanho de antes.
+pub fn expandir(ui: &mut Ui, form: ComponentId) {
+    if aberta(ui) == Some(form) {
+        ui.window_command(form, WindowCommand::ToggleMaximize);
+    }
+}
+
+/// A janela mudou de tamanho (expandida ou não): o botão diz o que faz agora.
+pub fn ao_redimensionar(ui: &mut Ui, form: ComponentId) {
+    let Some(c) = FrmChamando::components_of(ui, form) else {
+        return;
+    };
+    let (icone, texto) = if ui.is_maximized(form) {
+        ("material:close_fullscreen", aylis::tr("Restaurar"))
+    } else {
+        ("material:open_in_full", aylis::tr("Expandir"))
+    };
+    c.btnExpandirChamada.set_icon(ui, icone);
+    c.btnExpandirChamada.set_hint(ui, texto.clone());
+    c.btnExpandirChamada.set_accessible_name(ui, texto);
+}
+
+/// O alfinete do cabeçalho: a janela fica (ou deixa de ficar) por cima das outras. Começa por cima
+/// (o `topmost` do form), como a janela flutuante do web.
+pub fn alternar_por_cima(ui: &mut Ui, form: ComponentId) {
+    let Some(c) = FrmChamando::components_of(ui, form) else {
+        return;
+    };
+    let por_cima = !c.form.topmost(ui);
+    c.form.set_topmost(ui, por_cima);
+    let (icone, texto) = if por_cima {
+        ("material:keep-fill", aylis::tr("Deixar de manter por cima"))
+    } else {
+        ("material:keep", aylis::tr("Manter por cima"))
+    };
+    c.btnFixarChamada.set_icon(ui, icone);
+    c.btnFixarChamada.set_hint(ui, texto.clone());
+    c.btnFixarChamada.set_accessible_name(ui, texto);
+    tracing::info!(por_cima, "a janela da chamada por cima das outras");
+}
+
+/// Os botões da miniatura da barra de tarefas (6.17), na ordem: o microfone, a câmera e sair.
+pub const MINIATURA_MICROFONE: i64 = 0;
+pub const MINIATURA_CAMERA: i64 = 1;
+pub const MINIATURA_SAIR: i64 = 2;
+
+/// Um botão da miniatura (o `on_button` do `tskChamando`): os mesmos comandos das pílulas e do
+/// botão vermelho. Até a IR-80 (o ícone do botão vem só de um arquivo no disco), o `buttons` fica
+/// vazio e nenhum aparece.
+pub fn na_miniatura(ui: &mut Ui, indice: i64) {
+    match indice {
+        MINIATURA_MICROFONE => alternar_o_microfone(ui),
+        MINIATURA_CAMERA => alternar_a_camera(ui),
+        MINIATURA_SAIR => super::desligar(ui),
+        _ => {}
     }
 }
 

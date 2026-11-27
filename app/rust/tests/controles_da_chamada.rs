@@ -20,8 +20,11 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use aylis::core::{ComponentId, Key, KeyEvent, Modifiers, Ui};
-use conversa::generated::{ButtonStyle, FrmChamadaRecebida, FrmChamandoComponents, PanelStyle};
+use aylis::core::{
+    ComponentId, EventArgs, Key, KeyEvent, Modifiers, PointF, PointerButton, PointerEvent, PropValue, Ui, WindowCommand,
+};
+use aylis::prelude::{BorderStyle, FormPosition};
+use conversa::generated::{ButtonStyle, FrmChamadaRecebida, FrmChamandoComponents, FrmPrincipal, PanelStyle};
 use conversa::telas::chamada::chamando;
 use conversa::telas::chamada::ligacao;
 use conversa::telas::chamada::usar_o_gerenciador;
@@ -579,6 +582,185 @@ fn o_ctrl_shift_h_na_janela_principal_nao_desliga() {
     assert_eq!(cena.gerenciador.atual().fase, FaseChamada::Ativa);
 }
 
+// --- A janela flutuante e a faixa "Voltar para a chamada" (TODO 6.17, FC-717, CHA-13) ---
+
+/// Um clique do botão principal no ponto (`vezes`: 2 é o duplo clique).
+fn apertar_o_mouse(ui: &mut Ui, janela: ComponentId, x: f32, y: f32, vezes: u8) {
+    let evento = PointerEvent {
+        position: PointF::new(x, y),
+        button: PointerButton::Primary,
+        click_count: vezes,
+        ..PointerEvent::default()
+    };
+    ui.pointer_down(janela, evento);
+    ui.pointer_up(janela, evento);
+    ui.process_posted();
+}
+
+#[test]
+fn a_janela_e_sem_borda_no_canto_superior_direito_por_cima_e_com_o_minimo_de_320_por_240() {
+    let mut cena = Cena::montar();
+    let c = cena.atendida();
+    let ui = cena.ui();
+    let form = c.form;
+    assert_eq!(
+        form.border_style(ui),
+        BorderStyle::Custom,
+        "sem a barra do sistema, com as bordas"
+    );
+    assert_eq!(form.position(ui), FormPosition::TopRight);
+    assert!(form.topmost(ui), "por cima das outras");
+    assert_eq!((form.width(ui), form.height(ui)), (420.0, 350.0));
+    assert_eq!((form.min_width(ui), form.min_height(ui)), (320.0, 240.0));
+    assert_eq!(ui.form_owner(form.id), None, "independente da principal");
+}
+
+#[test]
+fn arrastar_pelo_cabecalho_move_a_janela_e_o_duplo_clique_expande() {
+    let mut cena = Cena::montar();
+    let c = cena.atendida();
+    let janela = c.form.id;
+    let ui = cena.ui();
+    ui.update_layout();
+    let _ = ui.take_window_commands();
+
+    // Sobre o texto do cabeçalho (o rótulo deixa o clique passar): arrasta.
+    apertar_o_mouse(ui, janela, 120.0, 20.0, 1);
+    assert_eq!(ui.take_window_commands(), [(janela, WindowCommand::StartDrag)]);
+    apertar_o_mouse(ui, janela, 120.0, 20.0, 2);
+    assert!(
+        ui.take_window_commands()
+            .contains(&(janela, WindowCommand::ToggleMaximize))
+    );
+    // No meio da janela, nada.
+    apertar_o_mouse(ui, janela, 200.0, 180.0, 1);
+    assert!(
+        !ui.take_window_commands()
+            .iter()
+            .any(|(_, comando)| *comando == WindowCommand::StartDrag),
+        "só o cabeçalho arrasta"
+    );
+}
+
+#[test]
+fn os_botoes_do_cabecalho_minimizam_expandem_e_tiram_de_cima_sem_desligar() {
+    let mut cena = Cena::montar();
+    let c = cena.atendida();
+    let janela = c.form.id;
+    let ui = cena.ui();
+    let _ = ui.take_window_commands();
+
+    assert_eq!(c.btnMinimizarChamada.accessible_name(ui), "Minimizar");
+    assert!(ui.click(c.btnMinimizarChamada.id));
+    ui.process_posted();
+    assert!(ui.take_window_commands().contains(&(janela, WindowCommand::Minimize)));
+
+    assert_eq!(c.btnExpandirChamada.accessible_name(ui), "Expandir");
+    assert!(ui.click(c.btnExpandirChamada.id));
+    ui.process_posted();
+    assert!(
+        ui.take_window_commands()
+            .contains(&(janela, WindowCommand::ToggleMaximize))
+    );
+
+    assert_eq!(c.btnFixarChamada.accessible_name(ui), "Deixar de manter por cima");
+    assert!(ui.click(c.btnFixarChamada.id));
+    ui.process_posted();
+    assert!(!c.form.topmost(ui), "deixou de ficar por cima");
+    assert!(
+        ui.take_window_commands()
+            .contains(&(janela, WindowCommand::UpdateLevel))
+    );
+    assert_eq!(c.btnFixarChamada.accessible_name(ui), "Manter por cima");
+    assert_eq!(c.btnFixarChamada.icon(ui), "material:keep");
+    assert!(ui.click(c.btnFixarChamada.id));
+    ui.process_posted();
+    assert!(c.form.topmost(ui), "por cima de novo");
+
+    sossegar(cena.ui());
+    assert!(cena.http.recebidas_em("POST", SAIR).is_empty(), "nada disso desliga");
+    assert_eq!(cena.gerenciador.atual().fase, FaseChamada::Ativa);
+    assert_eq!(chamando::aberta(cena.ui()), Some(janela));
+}
+
+#[test]
+fn a_faixa_aparece_na_principal_durante_a_chamada_traz_a_janela_e_some_no_fim() {
+    let mut cena = Cena::montar();
+    let p = FrmPrincipal::components(cena.ui()).expect("a principal");
+    assert!(!p.pnlFaixaDaChamada.visible(cena.ui()), "sem chamada, sem faixa");
+
+    let c = cena.atendida();
+    let janela = c.form.id;
+    let ui = cena.ui();
+    assert!(p.pnlFaixaDaChamada.visible(ui));
+    assert_eq!(p.btnVoltarParaAChamada.text(ui), "Voltar para a chamada");
+    assert!(p.lblDuracaoNaFaixa.visible(ui), "a duração na ativa");
+    let duracao = p.lblDuracaoNaFaixa.text(ui);
+    assert!(
+        Regex::new(r"^\d\d:\d\d$").expect("regex").is_match(&duracao),
+        "{duracao}"
+    );
+    assert_eq!(
+        p.btnVoltarParaAChamada.accessible_name(ui),
+        format!("Voltar para a chamada ({duracao})")
+    );
+
+    // Minimizada pelo cabeçalho, a faixa a traz de volta para a frente.
+    assert!(ui.click(c.btnMinimizarChamada.id));
+    ui.process_posted();
+    let _ = ui.take_window_commands();
+    assert!(ui.click(p.btnVoltarParaAChamada.id));
+    ui.process_posted();
+    let comandos = ui.take_window_commands();
+    assert!(comandos.contains(&(janela, WindowCommand::Show)), "{comandos:?}");
+    assert!(
+        comandos
+            .iter()
+            .any(|(form, comando)| *form == janela && *comando != WindowCommand::Show),
+        "e vem para a frente: {comandos:?}"
+    );
+
+    // O fim da chamada tira a faixa.
+    assert!(cena.ui().click(c.btnDesligar.id));
+    let gerenciador = cena.gerenciador.clone();
+    esperar(cena.ui(), "o fim, sem a faixa", move |ui| {
+        gerenciador.atual().fase == FaseChamada::Inativo && !p.pnlFaixaDaChamada.visible(ui)
+    });
+}
+
+#[test]
+fn os_botoes_da_miniatura_sao_o_microfone_a_camera_e_sair() {
+    let mut cena = Cena::montar();
+    *travar(&cena.dados) = dados_da_chamada(2);
+    let c = cena.atendida();
+    let tsk = c.tskChamando;
+    // Sem o ícone (IR-80), nenhum botão à mostra; o evento já liga.
+    assert!(tsk.buttons(cena.ui()).is_empty());
+
+    cena.ui().fire(
+        tsk.id,
+        "on_button",
+        &EventArgs::Value(PropValue::Int(chamando::MINIATURA_MICROFONE)),
+    );
+    cena.ui().fire(
+        tsk.id,
+        "on_button",
+        &EventArgs::Value(PropValue::Int(chamando::MINIATURA_CAMERA)),
+    );
+    let gerenciador = cena.gerenciador.clone();
+    esperar(cena.ui(), "o microfone e a câmera desligados", move |_| {
+        let e = gerenciador.atual();
+        !e.microfone_ligado && !e.camera_ligada
+    });
+    assert!(cena.http.recebidas_em("POST", SAIR).is_empty());
+
+    cena.ui().fire(
+        tsk.id,
+        "on_button",
+        &EventArgs::Value(PropValue::Int(chamando::MINIATURA_SAIR)),
+    );
+    cena.esperar_as_chegadas(SAIR, 1);
+}
 // --- As fotos ---
 
 fn pasta_das_fotos() -> PathBuf {
@@ -659,5 +841,26 @@ fn fotos_dos_controles() {
         let png = foto_da_janela(&mut h, &estado);
         std::fs::write(fotos.join(format!("{nome}.png")), png).expect("a foto");
     }
+
+    // A janela no mínimo (320×240, a vista estreita: sem o selo das pessoas).
+    let video = ativa_de_video(&[]);
+    let _ = foto_da_janela(&mut h, &video);
+    let c = chamando::componentes(&h.ui).expect("a janela");
+    c.form.set_width(&mut h.ui, 320.0);
+    c.form.set_height(&mut h.ui, 240.0);
+    assentar(&mut h);
+    let _ = h.render_png();
+    let minima = h.render_png_scaled(1.5).expect("o renderizador fora da tela");
+    std::fs::write(fotos.join("chamada-no-minimo.png"), minima).expect("a foto");
+
+    // A faixa "Voltar para a chamada" no alto da principal.
+    let principal = h.ui.find_path("frmPrincipal").expect("form principal");
+    conversa::telas::chamada::faixa::ao_mudar(&mut h.ui, &video);
+    h.set_form(principal);
+    assentar(&mut h);
+    let _ = h.render_png();
+    let faixa = h.render_png_scaled(1.0).expect("o renderizador fora da tela");
+    std::fs::write(fotos.join("chamada-faixa-na-principal.png"), faixa).expect("a foto");
     chamando::ao_mudar(&mut h.ui, &EstadoChamada::default());
+    conversa::telas::chamada::faixa::ao_mudar(&mut h.ui, &EstadoChamada::default());
 }

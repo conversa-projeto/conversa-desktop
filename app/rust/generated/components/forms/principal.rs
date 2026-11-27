@@ -8,6 +8,9 @@ pub struct FrmPrincipal {
     pub tskBarra: Taskbar,
     pub ntfSessao: Notification,
     pub ntfBandeja: Notification,
+    pub pnlFaixaDaChamada: Panel,
+    pub lblDuracaoNaFaixa: Label,
+    pub btnVoltarParaAChamada: Button,
     pub pnlSemTempoReal: Panel,
     pub btnTentarAgora: Button,
     pub lytSemTempoReal: Layout,
@@ -69,6 +72,9 @@ pub struct FrmPrincipalComponents {
     pub tskBarra: Taskbar,
     pub ntfSessao: Notification,
     pub ntfBandeja: Notification,
+    pub pnlFaixaDaChamada: Panel,
+    pub lblDuracaoNaFaixa: Label,
+    pub btnVoltarParaAChamada: Button,
     pub pnlSemTempoReal: Panel,
     pub btnTentarAgora: Button,
     pub lytSemTempoReal: Layout,
@@ -139,6 +145,9 @@ impl FrmPrincipal {
             tskBarra: Taskbar { id: handles::resolve(ui, root, "tskBarra", "Taskbar", &mut problems) },
             ntfSessao: Notification { id: handles::resolve(ui, root, "ntfSessao", "Notification", &mut problems) },
             ntfBandeja: Notification { id: handles::resolve(ui, root, "ntfBandeja", "Notification", &mut problems) },
+            pnlFaixaDaChamada: Panel { id: handles::resolve(ui, root, "pnlFaixaDaChamada", "Panel", &mut problems) },
+            lblDuracaoNaFaixa: Label { id: handles::resolve(ui, root, "lblDuracaoNaFaixa", "Label", &mut problems) },
+            btnVoltarParaAChamada: Button { id: handles::resolve(ui, root, "btnVoltarParaAChamada", "Button", &mut problems) },
             pnlSemTempoReal: Panel { id: handles::resolve(ui, root, "pnlSemTempoReal", "Panel", &mut problems) },
             btnTentarAgora: Button { id: handles::resolve(ui, root, "btnTentarAgora", "Button", &mut problems) },
             lytSemTempoReal: Layout { id: handles::resolve(ui, root, "lytSemTempoReal", "Layout", &mut problems) },
@@ -199,6 +208,9 @@ impl FrmPrincipal {
             tskBarra: instance.tskBarra,
             ntfSessao: instance.ntfSessao,
             ntfBandeja: instance.ntfBandeja,
+            pnlFaixaDaChamada: instance.pnlFaixaDaChamada,
+            lblDuracaoNaFaixa: instance.lblDuracaoNaFaixa,
+            btnVoltarParaAChamada: instance.btnVoltarParaAChamada,
             pnlSemTempoReal: instance.pnlSemTempoReal,
             btnTentarAgora: instance.btnTentarAgora,
             lytSemTempoReal: instance.lytSemTempoReal,
@@ -345,6 +357,7 @@ impl FrmPrincipal {
     /// O Button deste form com o nome (`None` se não há um Button com ele).
     pub fn find_button(&self, name: &str) -> Option<Button> {
         match name {
+            "btnVoltarParaAChamada" => Some(self.btnVoltarParaAChamada),
             "btnTentarAgora" => Some(self.btnTentarAgora),
             "btnConfiguracoes" => Some(self.btnConfiguracoes),
             "btnChat" => Some(self.btnChat),
@@ -405,6 +418,7 @@ impl FrmPrincipal {
     /// O Label deste form com o nome (`None` se não há um Label com ele).
     pub fn find_label(&self, name: &str) -> Option<Label> {
         match name {
+            "lblDuracaoNaFaixa" => Some(self.lblDuracaoNaFaixa),
             "lblSemTempoReal" => Some(self.lblSemTempoReal),
             _ => None,
         }
@@ -472,6 +486,7 @@ impl FrmPrincipal {
     /// O Panel deste form com o nome (`None` se não há um Panel com ele).
     pub fn find_panel(&self, name: &str) -> Option<Panel> {
         match name {
+            "pnlFaixaDaChamada" => Some(self.pnlFaixaDaChamada),
             "pnlSemTempoReal" => Some(self.pnlSemTempoReal),
             "pnlBarra" => Some(self.pnlBarra),
             "pnlDivisorBarra" => Some(self.pnlDivisorBarra),

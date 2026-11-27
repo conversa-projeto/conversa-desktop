@@ -59,12 +59,41 @@ impl FrmChamando {
         ui.poster().post(move |ui| chamando::ao_passar_um_segundo(ui, form));
     }
 
-    /// Um botão da miniatura da barra de tarefas (6.12): o primeiro é o botão vermelho, o mesmo
-    /// comando da janela e da bandeja. Até a IR-80 (o ícone do app na miniatura), o `buttons` do
-    /// `tskChamando` fica vazio e nenhum botão aparece.
+    /// Um botão da miniatura da barra de tarefas (6.12, 6.17): o microfone, a câmera e sair, os
+    /// mesmos comandos da janela. Até a IR-80 (o ícone do botão vem só de um arquivo no disco), o
+    /// `buttons` do `tskChamando` fica vazio e nenhum botão aparece.
     pub fn tskChamando_button(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
-        if matches!(args, EventArgs::Value(aylis::core::PropValue::Int(0))) {
-            ui.poster().post(crate::telas::chamada::desligar);
+        if let EventArgs::Value(aylis::core::PropValue::Int(indice)) = args {
+            let indice = *indice;
+            ui.poster().post(move |ui| chamando::na_miniatura(ui, indice));
         }
+    }
+
+    /// O botão apertado no cabeçalho: arrasta a janela (ela não tem a barra do sistema).
+    pub fn pnlCabecalhoChamada_pointer_down(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        if let EventArgs::Pointer(evento) = args {
+            chamando::no_cabecalho(ui, self.form.id, evento);
+        }
+    }
+
+    pub fn btnMinimizarChamada_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        let form = self.form.id;
+        ui.poster().post(move |ui| chamando::minimizar(ui, form));
+    }
+
+    pub fn btnExpandirChamada_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        let form = self.form.id;
+        ui.poster().post(move |ui| chamando::expandir(ui, form));
+    }
+
+    pub fn btnFixarChamada_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        let form = self.form.id;
+        ui.poster().post(move |ui| chamando::alternar_por_cima(ui, form));
+    }
+
+    /// Expandida ou de volta: o botão do cabeçalho diz o que faz agora.
+    pub fn form_resize(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        let form = self.form.id;
+        ui.poster().post(move |ui| chamando::ao_redimensionar(ui, form));
     }
 }
