@@ -103,6 +103,32 @@ impl Atalho {
     }
 }
 
+/// Os atalhos da janela da chamada (TODO 6.15, FC-714; os mesmos do Teams): valem só com ela em
+/// foco, para a pessoa não desligar sem querer de outra janela. O mudo (Ctrl+Shift+M) é o
+/// [`Atalho::MudoNaChamada`], de qualquer janela, e não se repete aqui.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum AtalhoDaChamada {
+    /// Ctrl+Shift+O: liga e desliga a câmera.
+    Camera,
+    /// Ctrl+Shift+H: sai da chamada (ou cancela, enquanto chama).
+    Sair,
+}
+
+impl AtalhoDaChamada {
+    /// O atalho da combinação, se houver (sem o AltGr e sem a tecla do Windows, como o [`Atalho`]).
+    pub fn da_combinacao(combinacao: Combinacao) -> Option<AtalhoDaChamada> {
+        let Modificadores { ctrl, shift, alt, meta } = combinacao.modificadores;
+        if meta || alt || !ctrl || !shift {
+            return None;
+        }
+        match combinacao.tecla {
+            Tecla::Caractere(c) if c.eq_ignore_ascii_case(&'o') => Some(AtalhoDaChamada::Camera),
+            Tecla::Caractere(c) if c.eq_ignore_ascii_case(&'h') => Some(AtalhoDaChamada::Sair),
+            _ => None,
+        }
+    }
+}
+
 /// A conversa vizinha de `aberta` em `ids` (as conversas na ordem da lista à mostra): a de baixo
 /// (`para_baixo`) ou a de cima, dando a volta nas pontas, como o Ctrl+Tab dos navegadores. Sem
 /// conversa aberta (ou com a aberta fora da lista, escondida pela busca), a primeira para baixo e
@@ -183,6 +209,57 @@ mod testes {
             },
         };
         assert_eq!(Atalho::da_combinacao(com_meta), None);
+    }
+
+    fn da_chamada(tecla: Tecla, ctrl: bool, shift: bool, alt: bool) -> Option<AtalhoDaChamada> {
+        AtalhoDaChamada::da_combinacao(Combinacao {
+            tecla,
+            modificadores: Modificadores {
+                ctrl,
+                shift,
+                alt,
+                meta: false,
+            },
+        })
+    }
+
+    #[test]
+    fn os_da_janela_da_chamada_sao_o_ctrl_shift_o_e_o_ctrl_shift_h() {
+        use Tecla::*;
+        assert_eq!(
+            da_chamada(Caractere('o'), true, true, false),
+            Some(AtalhoDaChamada::Camera)
+        );
+        assert_eq!(
+            da_chamada(Caractere('O'), true, true, false),
+            Some(AtalhoDaChamada::Camera)
+        );
+        assert_eq!(
+            da_chamada(Caractere('h'), true, true, false),
+            Some(AtalhoDaChamada::Sair)
+        );
+        assert_eq!(
+            da_chamada(Caractere('H'), true, true, false),
+            Some(AtalhoDaChamada::Sair)
+        );
+        // Sem o Ctrl ou sem o Shift, com o AltGr ou a tecla do Windows: nada.
+        assert_eq!(da_chamada(Caractere('h'), true, false, false), None);
+        assert_eq!(da_chamada(Caractere('h'), false, true, false), None);
+        assert_eq!(da_chamada(Caractere('o'), true, true, true), None);
+        let com_meta = Combinacao {
+            tecla: Caractere('h'),
+            modificadores: Modificadores {
+                ctrl: true,
+                shift: true,
+                meta: true,
+                ..Modificadores::default()
+            },
+        };
+        assert_eq!(AtalhoDaChamada::da_combinacao(com_meta), None);
+        // O mudo é do atalho de qualquer janela, não daqui; e os daqui não são da principal.
+        assert_eq!(da_chamada(Caractere('m'), true, true, false), None);
+        assert_eq!(com(Caractere('o'), true, true, false), None);
+        assert_eq!(com(Caractere('h'), true, true, false), None);
     }
 
     #[test]

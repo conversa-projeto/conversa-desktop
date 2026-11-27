@@ -408,8 +408,8 @@ fn chamada_de_voz_na_direta_manda_o_iniciar_com_o_outro_e_eu_e_abre_a_janela_de_
     assert_eq!(j.lblParaQuem.text(ui), "Bruno Lima", "o outro, sem mim");
     assert_eq!(j.lblTipoChamando.text(ui), "Somente Áudio");
     assert_eq!(j.icoTipoChamando.icon(ui), "material:call-fill");
-    assert_eq!(j.lblDesligar.text(ui), "Cancelar");
-    assert_eq!(j.btnDesligar.hint(ui), "Cancelar");
+    assert_eq!(j.btnDesligar.accessible_name(ui), "Cancelar", "o nome para o Narrador");
+    assert_eq!(j.btnDesligar.hint(ui), "Cancelar (Ctrl+Shift+H)");
     assert!(j.btnDesligar.enabled(ui));
     // O `chamando.mp3` em laço (o falso: nada toca).
     assert_eq!(cena.laco.tocando(), Some(SomEmLaco::Chamando));
@@ -692,15 +692,18 @@ fn o_botao_da_miniatura_cancela_pelo_mesmo_comando() {
     let mut cena = Cena::montar();
     let form = cena.ligando_para_o_bruno();
     let tsk: Taskbar = componentes(cena.ui(), form).tskChamando;
-    // Sem o ícone do app na miniatura, o botão ainda não aparece (IR-80); o evento é o mesmo.
+    // Sem o ícone do botão na miniatura, eles ainda não aparecem (IR-80); o evento é o mesmo. Os
+    // botões são o microfone, a câmera e sair (6.17): os dois primeiros não desligam.
     assert!(tsk.buttons(cena.ui()).is_empty());
-    cena.ui()
-        .fire(tsk.id, "on_button", &EventArgs::Value(PropValue::Int(1)));
+    for indice in [0, 1] {
+        cena.ui()
+            .fire(tsk.id, "on_button", &EventArgs::Value(PropValue::Int(indice)));
+    }
     sossegar(cena.ui());
-    assert!(cena.corpos(CANCELAR).is_empty(), "só o primeiro botão desliga");
+    assert!(cena.corpos(CANCELAR).is_empty(), "só o terceiro botão desliga");
 
     cena.ui()
-        .fire(tsk.id, "on_button", &EventArgs::Value(PropValue::Int(0)));
+        .fire(tsk.id, "on_button", &EventArgs::Value(PropValue::Int(2)));
     cena.tudo_acabou(form);
     assert_eq!(cena.corpos(CANCELAR), [serde_json::json!({"id": 10})]);
 }
@@ -761,7 +764,7 @@ fn na_ativa_o_botao_sai_da_chamada_e_o_historico_aberto_le_de_novo() {
         j.lblEstadoChamando.text(ui) == "Em chamada"
     });
     let ui = cena.ui();
-    assert_eq!(j.lblDesligar.text(ui), "Sair da chamada");
+    assert_eq!(j.btnDesligar.accessible_name(ui), "Sair da chamada");
     assert_eq!(j.mniDesligarNaBandeja.text(ui), "Sair da chamada");
     let laco = cena.laco.clone();
     esperar(cena.ui(), "atendida, o chamando.mp3 parou", move |_| {

@@ -153,6 +153,9 @@ pub struct EstadoChamada {
     pub midia_local: MidiaLocal,
     pub microfone_ligado: bool,
     pub camera_ligada: bool,
+    /// O som dos outros (a saída da chamada; o `alternarSaidaAudio` do web): desligado, ninguém se
+    /// ouve aqui, e a chamada continua (TODO 6.15).
+    pub som_ligado: bool,
     /// Quando ficou ativa: a duração conta daqui (a tela e a bandeja).
     pub ativa_desde: Option<OffsetDateTime>,
     pub pedido_video: Option<PedidoVideo>,
@@ -181,6 +184,7 @@ impl Default for EstadoChamada {
             midia_local: MidiaLocal::Nenhuma,
             microfone_ligado: true,
             camera_ligada: false,
+            som_ligado: true,
             ativa_desde: None,
             pedido_video: None,
             conversa_chat_id: None,
@@ -232,6 +236,9 @@ impl EstadoChamada {
             if self.microfone_ligado { "ligado" } else { "mudo" },
             if self.camera_ligada { "ligada" } else { "desligada" },
         );
+        if !self.som_ligado {
+            resumo.push_str(", som mudo");
+        }
         if let Some(dados) = self.dados.as_ref().filter(|d| !d.participantes.is_empty()) {
             let lista: Vec<String> = dados
                 .participantes

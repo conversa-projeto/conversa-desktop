@@ -190,6 +190,10 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmPrincipal::trayIcone_context),
     );
     ui.register_handler(
+        "frmPrincipal.btnVoltarParaAChamada_click",
+        aylis::prelude::instances::form_handler(FrmPrincipal::btnVoltarParaAChamada_click),
+    );
+    ui.register_handler(
         "frmPrincipal.btnTentarAgora_click",
         aylis::prelude::instances::form_handler(FrmPrincipal::btnTentarAgora_click),
     );
@@ -1173,8 +1177,48 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmChamando::form_close_query),
     );
     ui.register_handler(
+        "frmChamando.form_key_down",
+        aylis::prelude::instances::form_handler(FrmChamando::form_key_down),
+    );
+    ui.register_handler(
+        "frmChamando.form_resize",
+        aylis::prelude::instances::form_handler(FrmChamando::form_resize),
+    );
+    ui.register_handler(
+        "frmChamando.pnlCabecalhoChamada_pointer_down",
+        aylis::prelude::instances::form_handler(FrmChamando::pnlCabecalhoChamada_pointer_down),
+    );
+    ui.register_handler(
+        "frmChamando.btnExpandirChamada_click",
+        aylis::prelude::instances::form_handler(FrmChamando::btnExpandirChamada_click),
+    );
+    ui.register_handler(
+        "frmChamando.btnMinimizarChamada_click",
+        aylis::prelude::instances::form_handler(FrmChamando::btnMinimizarChamada_click),
+    );
+    ui.register_handler(
+        "frmChamando.btnFixarChamada_click",
+        aylis::prelude::instances::form_handler(FrmChamando::btnFixarChamada_click),
+    );
+    ui.register_handler(
+        "frmChamando.btnMicrofone_click",
+        aylis::prelude::instances::form_handler(FrmChamando::btnMicrofone_click),
+    );
+    ui.register_handler(
+        "frmChamando.btnCamera_click",
+        aylis::prelude::instances::form_handler(FrmChamando::btnCamera_click),
+    );
+    ui.register_handler(
+        "frmChamando.btnSom_click",
+        aylis::prelude::instances::form_handler(FrmChamando::btnSom_click),
+    );
+    ui.register_handler(
         "frmChamando.btnDesligar_click",
         aylis::prelude::instances::form_handler(FrmChamando::btnDesligar_click),
+    );
+    ui.register_handler(
+        "frmChamando.tmrDuracaoChamada_timer",
+        aylis::prelude::instances::form_handler(FrmChamando::tmrDuracaoChamada_timer),
     );
     ui.register_handler(
         "frmChamando.tskChamando_button",

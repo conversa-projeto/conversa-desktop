@@ -1,34 +1,58 @@
-//! A janela de quem liga, e da chamada enquanto ela não tem a janela própria (TODO 6.6, FC-705; o
-//! mínimo que o web mostra, o cabeçalho do `CallWindow.vue`): "Chamando...", para quem, o tipo e o
-//! botão vermelho, "Cancelar" (o `POST /chamada/cancelar`). Atendida (ou atendi), "Em chamada" e
-//! "Sair da chamada" (o `sair`); no fim, "Encerrando..." com o botão travado. A janela da chamada
-//! ativa, com os controles, é da 6.13 e da 6.15.
+//! A janela da chamada (o `frmChamando`): nasce quando eu ligo (TODO 6.6, FC-705) e é a da
+//! chamada em curso, a que liguei e a que atendi (6.15, FC-714; W `CallWindow.vue`,
+//! `CallControlButton.vue`; K `feature/chamada` `TelaChamada.kt`).
 //!
-//! - **abre** quando a fase passa a `Chamando`, `Conectando` ou `Ativa` (a recebida atendida
-//!   também: sem ela não haveria como sair) e **fecha** no `Inativo` (o `ui.free` direto, sem o
-//!   `close`, que traria a principal para a frente: IR-74). O `Encerrando` só muda os textos da que
-//!   já está aberta: recusar uma recebida não a abre;
-//! - **sem dona** (`show_owned` com `None`): tem o botão próprio na barra de tarefas e aparece com a
-//!   principal minimizada ou só na bandeja;
-//! - **o "×"** não desliga: a janela vai para a barra de tarefas, e a chamada continua;
-//! - **o botão vermelho** é o comando único ([`super::desligar`]): quem fecha é o estado.
+//! - **o cabeçalho:** o ponto (amarelo enquanto chama, verde na ativa), "Chamando...", "Em chamada"
+//!   ou "Encerrando...", a duração `mm:ss` (só na ativa; `hh:mm:ss` passando de uma hora, como o
+//!   web), o selo do tipo ("Áudio"/"Vídeo") e o de quantas pessoas estão nela;
+//! - **o meio:** o ícone do tipo, para quem e "Somente Áudio"/"Vídeo + Áudio";
+//! - **as pílulas** ([`pilulas`]): microfone, câmera e som **vermelhos quando desligados**; tela,
+//!   chat e ponteiro **azuis quando ligados**; e o botão vermelho, "Cancelar" enquanto chama e
+//!   "Sair da chamada" depois (o [`super::desligar`]). Sem a mídia local (a `MidiaAusente` do app,
+//!   ou quem atendeu só assistindo), o microfone e a câmera ficam vermelhos e, na ativa, viram o
+//!   "Ativar microfone"/"Ativar câmera" do Kotlin. A tela (6.30), o chat (6.21) e o ponteiro
+//!   (6.27) ficam à mostra na ativa, mas travados, até os itens deles;
+//! - **o teclado:** o Tab passa pelas pílulas e pelo botão vermelho (o `tab_order` do form); o
+//!   Enter e o Espaço apertam. Os atalhos da janela ([`AtalhoDaChamada`]): Ctrl+Shift+O, a câmera,
+//!   e Ctrl+Shift+H, sair; o Ctrl+Shift+M do mudo vale de qualquer janela (8.10, o `appAtalhos`);
+//! - **o Narrador:** cada pílula tem o nome com o estado ("Microfone desligado"), no
+//!   `accessible_name`: o `Button` do Aylis só diz "alternar" ao Narrador quando está marcado
+//!   (IR-140), e a cor sozinha não diz nada a quem não vê.
 //!
-//! **A bandeja e a miniatura (6.12, FC-711)** chamam o mesmo comando:
+//! Abre quando a fase passa a `Chamando`, `Conectando` ou `Ativa` e **fecha** no `Inativo` (o
+//! `ui.free` direto, sem o `close`, que traria a principal para a frente: IR-74). O `Encerrando` só
+//! muda os textos da que já está aberta: recusar uma recebida não a abre. Ela não tem dona
+//! (`show_owned` com `None`): tem o botão próprio na barra de tarefas e aparece com a principal
+//! minimizada ou só na bandeja.
+//!
+//! **A janela flutuante (6.17, FC-717; doc 03 §7.6):** sem a barra de título do sistema (o
+//! `border_style` `custom`, que deixa as bordas para redimensionar), 420×350 no canto superior
+//! direito da área útil (`top_right`), no mínimo 320×240, e por cima das outras (`topmost`, que o
+//! alfinete do cabeçalho tira e põe). Arrasta pelo cabeçalho ([`no_cabecalho`]; o duplo clique
+//! expande); os botões dele minimizam, expandem e fixam. Estreita (menos de 400), o selo das
+//! pessoas some (a vista `estreita` do form). Nada disso desliga: o Alt+F4 também só minimiza. A
+//! faixa "Voltar para a chamada" da principal é a [`super::faixa`].
+//!
+//! **A bandeja e a miniatura (6.12, FC-711)** chamam os mesmos comandos:
 //! - **a bandeja:** enquanto a janela está aberta, o item dela ("Cancelar a chamada" ou "Sair da
 //!   chamada") e a divisória vão para o alto do menu da bandeja da principal. O `principal.json` não
 //!   muda, e os dois saem com a janela. O clique é ligado aqui (`ui.on`): o handler do JSON
 //!   procuraria a instância pelo form de agora, a principal (como na IR-73);
-//! - **a miniatura:** o `tskChamando` da janela, com o `on_button` no comando. Sem o ícone do app na
-//!   miniatura (IR-80), nenhum botão aparece.
+//! - **a miniatura:** o `tskChamando` da janela, com o `on_button` no [`na_miniatura`] (o
+//!   microfone, a câmera e sair). Sem o ícone do botão (IR-80: só de um arquivo no disco), nenhum
+//!   aparece.
 //!
 //! O `chamando.mp3` em laço é do gerenciador (o toque segue o estado, 6.7), não desta janela.
 
 use aylis::core::WindowCommand;
 use aylis::prelude::*;
-use conversa_chamada::{EstadoChamada, FaseChamada};
+use conversa_chamada::{EstadoChamada, FaseChamada, MidiaLocal};
+use conversa_modelo::atalhos::AtalhoDaChamada;
+use conversa_modelo::chamada::{StatusParticipante, TipoChamada};
+use time::OffsetDateTime;
 
-use super::{icone_do_tipo, texto_do_tipo};
-use crate::generated::{FrmChamando, FrmPrincipal};
+use super::{gerenciador, icone_do_tipo, texto_do_tipo};
+use crate::generated::{Button, ButtonStyle, FrmChamando, FrmChamandoComponents, FrmPrincipal, PanelStyle};
 
 /// A janela aberta e os itens dela no menu da bandeja, no `Ui`.
 #[derive(Default)]
@@ -62,19 +86,19 @@ fn abrir_a_janela(ui: &mut Ui, estado: &EstadoChamada) {
     let form = match ui.create_form_instance("frmChamando") {
         Ok(form) => form,
         Err(erro) => {
-            tracing::warn!(chamada = estado.chamada_id, %erro, "a janela de chamando não abriu");
+            tracing::warn!(chamada = estado.chamada_id, %erro, "a janela da chamada não abriu");
             return;
         }
     };
     preencher(ui, form, estado);
     if let Err(erro) = ui.show_owned(form, None) {
-        tracing::warn!(chamada = estado.chamada_id, %erro, "a janela de chamando não apareceu");
+        tracing::warn!(chamada = estado.chamada_id, %erro, "a janela da chamada não apareceu");
         ui.free(form);
         return;
     }
     ui.extension::<Chamando>().aberta = Some(form);
     por_na_bandeja(ui, form);
-    tracing::info!(chamada = estado.chamada_id, fase = ?estado.fase, "a janela de chamando abriu");
+    tracing::info!(chamada = estado.chamada_id, fase = ?estado.fase, "a janela da chamada abriu");
 }
 
 /// O item do botão vermelho e a divisória vão para o alto do menu da bandeja da principal.
@@ -96,27 +120,228 @@ fn por_na_bandeja(ui: &mut Ui, form: ComponentId) {
     ui.on(c.mniDesligarNaBandeja.id, "on_click", |ui, _, _| super::desligar(ui));
 }
 
-/// Os textos, o ícone e o botão da fase de agora.
+/// Eu, pelo núcleo (sem o núcleo, ninguém).
+fn eu(ui: &Ui) -> Option<i64> {
+    crate::telas::nucleo(ui).and_then(|nucleo| *nucleo.usuario().borrow())
+}
+
+/// Os textos, o cabeçalho, as pílulas e o botão vermelho da fase de agora.
 fn preencher(ui: &mut Ui, form: ComponentId, estado: &EstadoChamada) {
     let Some(c) = FrmChamando::components_of(ui, form) else {
         return;
     };
-    c.icoTipoChamando.set_icon(ui, icone_do_tipo(estado.tipo));
+    let eu = eu(ui);
+    // O cabeçalho.
+    let ativa = estado.fase == FaseChamada::Ativa;
+    c.pnlPontoDaFase.set_style(
+        ui,
+        if ativa {
+            PanelStyle::PontoEmChamada
+        } else {
+            PanelStyle::PontoChamando
+        },
+    );
     c.lblEstadoChamando.set_text(ui, texto_da_fase(estado.fase));
-    // Os nomes compridos são cortados com as reticências: a dica mostra todos.
-    let eu = crate::telas::nucleo(ui).and_then(|nucleo| *nucleo.usuario().borrow());
+    c.lblSeloDoTipo.set_text(ui, texto_do_selo_do_tipo(estado.tipo));
+    c.lblPessoasChamada
+        .set_text(ui, texto_das_pessoas(pessoas_na_chamada(estado)));
+    let duracao = estado.ativa_desde.filter(|_| ativa);
+    c.lblDuracaoChamada.set_visible(ui, duracao.is_some());
+    c.tmrDuracaoChamada.set_enabled(ui, duracao.is_some());
+    if let Some(desde) = duracao {
+        c.lblDuracaoChamada
+            .set_text(ui, texto_da_duracao(segundos_desde(desde, super::agora(ui))));
+    }
+    // O meio. Os nomes compridos são cortados com as reticências: a dica mostra todos.
+    c.icoTipoChamando.set_icon(ui, icone_do_tipo(estado.tipo));
     let para_quem = texto_de_para_quem(estado, eu);
     c.lblParaQuem.set_hint(ui, para_quem.clone());
     c.lblParaQuem.set_text(ui, para_quem);
     c.lblTipoChamando.set_text(ui, texto_do_tipo(estado.tipo));
-    let acao = texto_do_botao(estado.fase);
-    c.lblDesligar.set_text(ui, acao.clone());
-    c.btnDesligar.set_hint(ui, acao);
+    // As pílulas.
+    let p = pilulas(estado, eu);
+    for (botao, pilula) in [
+        (c.btnMicrofone, &p.microfone),
+        (c.btnCamera, &p.camera),
+        (c.btnSom, &p.som),
+        (c.btnTela, &p.tela),
+        (c.btnChatDaChamada, &p.chat),
+        (c.btnPonteiro, &p.ponteiro),
+    ] {
+        mostrar_a_pilula(ui, botao, pilula);
+    }
+    // O botão vermelho e o mesmo comando no menu da bandeja (mesmo fora do form, o id é o mesmo).
     let pode = estado.fase != FaseChamada::Encerrando;
+    let acao = texto_do_botao(estado.fase);
+    c.btnDesligar.set_accessible_name(ui, acao.clone());
+    c.btnDesligar
+        .set_hint(ui, aylis::tr_with("{0} (Ctrl+Shift+H)", &[&acao]));
     c.btnDesligar.set_enabled(ui, pode);
-    // O mesmo botão no menu da bandeja (mesmo fora do form, o id é o mesmo).
     c.mniDesligarNaBandeja.set_text(ui, texto_na_bandeja(estado.fase));
     c.mniDesligarNaBandeja.set_enabled(ui, pode);
+}
+
+fn mostrar_a_pilula(ui: &mut Ui, botao: Button, pilula: &Pilula) {
+    botao.set_visible(ui, pilula.visivel);
+    botao.set_enabled(ui, pilula.ativa);
+    botao.set_icon(ui, pilula.icone);
+    botao.set_accessible_name(ui, pilula.nome.clone());
+    botao.set_style(
+        ui,
+        match pilula.cor {
+            CorDaPilula::Neutra => ButtonStyle::Pilula,
+            CorDaPilula::Vermelha => ButtonStyle::PilulaDesligada,
+            CorDaPilula::Azul => ButtonStyle::PilulaLigada,
+        },
+    );
+}
+
+/// A cor de uma pílula: os liga/desliga de mídia ficam vermelhos desligados; os de destaque
+/// (tela, chat, ponteiro), azuis ligados; o resto, neutro.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CorDaPilula {
+    Neutra,
+    Vermelha,
+    Azul,
+}
+
+/// Como uma pílula fica: à mostra, ativa (pode apertar), a cor, o ícone e o nome para o Narrador
+/// (com o estado).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pilula {
+    pub visivel: bool,
+    pub ativa: bool,
+    pub cor: CorDaPilula,
+    pub icone: &'static str,
+    pub nome: String,
+}
+
+/// As seis pílulas da janela da chamada.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pilulas {
+    pub microfone: Pilula,
+    pub camera: Pilula,
+    pub som: Pilula,
+    pub tela: Pilula,
+    pub chat: Pilula,
+    pub ponteiro: Pilula,
+}
+
+/// Microfone, câmera e som: neutros ligados, vermelhos desligados.
+fn de_midia(ligado: bool) -> CorDaPilula {
+    if ligado {
+        CorDaPilula::Neutra
+    } else {
+        CorDaPilula::Vermelha
+    }
+}
+
+/// Tela, chat e ponteiro: azuis ligados, neutros desligados.
+fn de_destaque(ligado: bool) -> CorDaPilula {
+    if ligado { CorDaPilula::Azul } else { CorDaPilula::Neutra }
+}
+
+/// As pílulas pelo estado (a regra, sem a tela): o que aparece, o que pode apertar, a cor e o
+/// nome. O chat (6.21) e o ponteiro (6.27) ainda não abrem: começam desligados e travados.
+pub fn pilulas(estado: &EstadoChamada, eu: Option<i64>) -> Pilulas {
+    let em_curso = matches!(
+        estado.fase,
+        FaseChamada::Chamando | FaseChamada::Conectando | FaseChamada::Ativa
+    );
+    let ativa = estado.fase == FaseChamada::Ativa;
+    let sem_midia = estado.midia_local == MidiaLocal::Nenhuma;
+    // Sem a mídia, o microfone só abre na ativa (o `ativar_transmissao` do gerenciador).
+    let microfone_ligado = !sem_midia && estado.microfone_ligado;
+    let microfone = Pilula {
+        visivel: true,
+        ativa: em_curso && (!sem_midia || ativa),
+        cor: de_midia(microfone_ligado),
+        icone: if microfone_ligado {
+            "material:mic-fill"
+        } else {
+            "material:mic_off-fill"
+        },
+        nome: if sem_midia && ativa {
+            aylis::tr("Ativar microfone")
+        } else if microfone_ligado {
+            aylis::tr("Microfone ligado")
+        } else {
+            aylis::tr("Microfone desligado")
+        },
+    };
+    let com_camera = estado.midia_local == MidiaLocal::AudioVideo;
+    let camera_ligada = com_camera && estado.camera_ligada;
+    let camera = Pilula {
+        visivel: estado.tipo == TipoChamada::Video || com_camera,
+        ativa: em_curso && (com_camera || (sem_midia && ativa)),
+        cor: de_midia(camera_ligada),
+        icone: if camera_ligada {
+            "material:videocam-fill"
+        } else {
+            "material:videocam_off-fill"
+        },
+        nome: if sem_midia && ativa {
+            aylis::tr("Ativar câmera")
+        } else if camera_ligada {
+            aylis::tr("Câmera ligada")
+        } else {
+            aylis::tr("Câmera desligada")
+        },
+    };
+    let som = Pilula {
+        visivel: true,
+        ativa: em_curso,
+        cor: de_midia(estado.som_ligado),
+        icone: if estado.som_ligado {
+            "material:volume_up-fill"
+        } else {
+            "material:volume_off-fill"
+        },
+        nome: if estado.som_ligado {
+            aylis::tr("Som ligado")
+        } else {
+            aylis::tr("Som desligado")
+        },
+    };
+    let compartilhando = eu.is_some_and(|eu| estado.telas.contains(&eu));
+    let tela = Pilula {
+        visivel: ativa,
+        ativa: false,
+        cor: de_destaque(compartilhando),
+        icone: if compartilhando {
+            "material:stop_screen_share"
+        } else {
+            "material:screen_share"
+        },
+        nome: if compartilhando {
+            aylis::tr("Compartilhando a tela")
+        } else {
+            aylis::tr("Compartilhar tela")
+        },
+    };
+    let chat = Pilula {
+        visivel: ativa,
+        ativa: false,
+        cor: de_destaque(false),
+        icone: "material:chat",
+        nome: aylis::tr("Chat da chamada"),
+    };
+    let tela_de_outro = estado.telas.iter().any(|&quem| Some(quem) != eu);
+    let ponteiro = Pilula {
+        visivel: ativa && tela_de_outro,
+        ativa: false,
+        cor: de_destaque(false),
+        icone: "material:ads_click",
+        nome: aylis::tr("Apontar na tela compartilhada"),
+    };
+    Pilulas {
+        microfone,
+        camera,
+        som,
+        tela,
+        chat,
+        ponteiro,
+    }
 }
 
 /// "Chamando...", "Em chamada" ou "Encerrando..." (os textos do web).
@@ -125,6 +350,56 @@ pub fn texto_da_fase(fase: FaseChamada) -> String {
         FaseChamada::Chamando => aylis::tr("Chamando..."),
         FaseChamada::Encerrando => aylis::tr("Encerrando..."),
         _ => aylis::tr("Em chamada"),
+    }
+}
+
+/// O selo do cabeçalho: "Áudio" ou "Vídeo" (o do web).
+pub fn texto_do_selo_do_tipo(tipo: TipoChamada) -> String {
+    match tipo {
+        TipoChamada::Video => aylis::tr("Vídeo"),
+        TipoChamada::Audio => aylis::tr("Áudio"),
+    }
+}
+
+/// Quantas pessoas estão na chamada: as que "Entrou" nos dados (eu entre elas), e ao menos eu
+/// (como o `peers.size + 1` do web).
+pub fn pessoas_na_chamada(estado: &EstadoChamada) -> usize {
+    estado
+        .dados
+        .as_ref()
+        .map_or(0, |dados| {
+            dados
+                .participantes
+                .iter()
+                .filter(|p| p.status == StatusParticipante::Entrou)
+                .count()
+        })
+        .max(1)
+}
+
+/// "1 pessoa" ou "N pessoas".
+pub fn texto_das_pessoas(pessoas: usize) -> String {
+    if pessoas == 1 {
+        aylis::tr("1 pessoa")
+    } else {
+        aylis::tr_with("{0} pessoas", &[&pessoas.to_string()])
+    }
+}
+
+/// Os segundos inteiros de `desde` até `agora` (nunca negativo: o relógio que volta não dá
+/// duração negativa).
+pub fn segundos_desde(desde: OffsetDateTime, agora: OffsetDateTime) -> u64 {
+    u64::try_from((agora - desde).whole_seconds()).unwrap_or(0)
+}
+
+/// A duração como o web e o Kotlin (`formatarDuracao`): `mm:ss`, e `hh:mm:ss` passando de uma
+/// hora.
+pub fn texto_da_duracao(segundos: u64) -> String {
+    let (h, m, s) = (segundos / 3600, (segundos % 3600) / 60, segundos % 60);
+    if h > 0 {
+        format!("{h:02}:{m:02}:{s:02}")
+    } else {
+        format!("{m:02}:{s:02}")
     }
 }
 
@@ -160,12 +435,160 @@ pub fn texto_de_para_quem(estado: &EstadoChamada, eu: Option<i64>) -> String {
     nomes.join(", ")
 }
 
-/// O "×": a janela vai para a barra de tarefas (o `on_close_query` já recusou o fechar).
+/// O relógio de um segundo da janela (só ligado na ativa): a duração anda.
+pub fn ao_passar_um_segundo(ui: &mut Ui, form: ComponentId) {
+    let Some(c) = FrmChamando::components_of(ui, form) else {
+        return;
+    };
+    let desde = gerenciador(ui)
+        .map(|g| g.atual())
+        .filter(|e| e.fase == FaseChamada::Ativa)
+        .and_then(|e| e.ativa_desde);
+    if let Some(desde) = desde {
+        let texto = texto_da_duracao(segundos_desde(desde, super::agora(ui)));
+        c.lblDuracaoChamada.set_text(ui, texto.clone());
+        super::faixa::mostrar_a_duracao(ui, Some(texto));
+    }
+}
+
+/// O microfone: liga e desliga; sem a mídia, na ativa, tenta abrir (o "Ativar microfone").
+pub fn alternar_o_microfone(ui: &mut Ui) {
+    let Some(g) = gerenciador(ui) else {
+        return;
+    };
+    let atual = g.atual();
+    if atual.midia_local == MidiaLocal::Nenhuma {
+        if atual.fase == FaseChamada::Ativa {
+            g.ativar_transmissao(false);
+        }
+    } else {
+        g.alternar_microfone();
+    }
+}
+
+/// A câmera: liga e desliga; sem a mídia, na ativa de vídeo, tenta abrir (o "Ativar câmera").
+pub fn alternar_a_camera(ui: &mut Ui) {
+    let Some(g) = gerenciador(ui) else {
+        return;
+    };
+    let atual = g.atual();
+    match atual.midia_local {
+        MidiaLocal::AudioVideo => g.alternar_camera(),
+        MidiaLocal::Nenhuma if atual.fase == FaseChamada::Ativa && atual.tipo == TipoChamada::Video => {
+            g.ativar_transmissao(true);
+        }
+        _ => {}
+    }
+}
+
+/// O som dos outros.
+pub fn alternar_o_som(ui: &mut Ui) {
+    if let Some(g) = gerenciador(ui) {
+        g.alternar_som();
+    }
+}
+
+/// Uma tecla na janela (o `key_preview`: antes do controle com foco). `true`: é um atalho da
+/// janela da chamada ([`AtalhoDaChamada`]), e o handler a engole; a ação vai pelo `poster`. A
+/// tecla mantida apertada não repete.
+pub fn tratar_a_tecla(ui: &mut Ui, tecla: &KeyEvent) -> bool {
+    let combinacao = crate::telas::principal::atalhos::combinacao_da_tecla(tecla);
+    let Some(atalho) = AtalhoDaChamada::da_combinacao(combinacao) else {
+        return false;
+    };
+    if !tecla.repeat {
+        ui.poster().post(move |ui| match atalho {
+            AtalhoDaChamada::Camera => alternar_a_camera(ui),
+            AtalhoDaChamada::Sair => super::desligar(ui),
+        });
+    }
+    true
+}
+
+/// O "Minimizar" do cabeçalho e o Alt+F4 (o `on_close_query` já recusou o fechar): a janela vai
+/// para a barra de tarefas, e a chamada continua.
 pub fn minimizar(ui: &mut Ui, form: ComponentId) {
     if aberta(ui) == Some(form) {
         ui.window_command(form, WindowCommand::Minimize);
-        tracing::info!("a janela de chamando foi para a barra de tarefas pelo ×: a chamada continua");
+        tracing::info!("a janela da chamada foi para a barra de tarefas: a chamada continua");
     }
+}
+
+/// O botão do mouse apertado no cabeçalho (fora dos botões dele): arrasta a janela; o duplo
+/// clique expande ou volta, como a barra de título do sistema (o form não tem a dele: o
+/// `border_style` `custom` deixa só as bordas para redimensionar).
+pub fn no_cabecalho(ui: &mut Ui, form: ComponentId, evento: &PointerEvent) {
+    if evento.button != PointerButton::Primary || aberta(ui) != Some(form) {
+        return;
+    }
+    if evento.click_count >= 2 {
+        ui.window_command(form, WindowCommand::ToggleMaximize);
+    } else {
+        ui.window_command(form, WindowCommand::StartDrag);
+    }
+}
+
+/// O "Expandir" do cabeçalho: a janela ocupa a tela, ou volta ao tamanho de antes.
+pub fn expandir(ui: &mut Ui, form: ComponentId) {
+    if aberta(ui) == Some(form) {
+        ui.window_command(form, WindowCommand::ToggleMaximize);
+    }
+}
+
+/// A janela mudou de tamanho (expandida ou não): o botão diz o que faz agora.
+pub fn ao_redimensionar(ui: &mut Ui, form: ComponentId) {
+    let Some(c) = FrmChamando::components_of(ui, form) else {
+        return;
+    };
+    let (icone, texto) = if ui.is_maximized(form) {
+        ("material:close_fullscreen", aylis::tr("Restaurar"))
+    } else {
+        ("material:open_in_full", aylis::tr("Expandir"))
+    };
+    c.btnExpandirChamada.set_icon(ui, icone);
+    c.btnExpandirChamada.set_hint(ui, texto.clone());
+    c.btnExpandirChamada.set_accessible_name(ui, texto);
+}
+
+/// O alfinete do cabeçalho: a janela fica (ou deixa de ficar) por cima das outras. Começa por cima
+/// (o `topmost` do form), como a janela flutuante do web.
+pub fn alternar_por_cima(ui: &mut Ui, form: ComponentId) {
+    let Some(c) = FrmChamando::components_of(ui, form) else {
+        return;
+    };
+    let por_cima = !c.form.topmost(ui);
+    c.form.set_topmost(ui, por_cima);
+    let (icone, texto) = if por_cima {
+        ("material:keep-fill", aylis::tr("Deixar de manter por cima"))
+    } else {
+        ("material:keep", aylis::tr("Manter por cima"))
+    };
+    c.btnFixarChamada.set_icon(ui, icone);
+    c.btnFixarChamada.set_hint(ui, texto.clone());
+    c.btnFixarChamada.set_accessible_name(ui, texto);
+    tracing::info!(por_cima, "a janela da chamada por cima das outras");
+}
+
+/// Os botões da miniatura da barra de tarefas (6.17), na ordem: o microfone, a câmera e sair.
+pub const MINIATURA_MICROFONE: i64 = 0;
+pub const MINIATURA_CAMERA: i64 = 1;
+pub const MINIATURA_SAIR: i64 = 2;
+
+/// Um botão da miniatura (o `on_button` do `tskChamando`): os mesmos comandos das pílulas e do
+/// botão vermelho. Até a IR-80 (o ícone do botão vem só de um arquivo no disco), o `buttons` fica
+/// vazio e nenhum aparece.
+pub fn na_miniatura(ui: &mut Ui, indice: i64) {
+    match indice {
+        MINIATURA_MICROFONE => alternar_o_microfone(ui),
+        MINIATURA_CAMERA => alternar_a_camera(ui),
+        MINIATURA_SAIR => super::desligar(ui),
+        _ => {}
+    }
+}
+
+/// Os componentes da janela aberta (para os testes).
+pub fn componentes(ui: &Ui) -> Option<FrmChamandoComponents> {
+    FrmChamando::components_of(ui, aberta(ui)?)
 }
 
 /// Solta o form (sem o `close`: a principal fica onde está) e os itens dele que estão na bandeja.
@@ -177,5 +600,145 @@ fn fechar(ui: &mut Ui) {
     let mut soltar = na_bandeja;
     soltar.push(form);
     ui.free_many(&soltar);
-    tracing::info!("a janela de chamando fechou");
+    tracing::info!("a janela da chamada fechou");
+}
+
+#[cfg(test)]
+mod testes {
+    use std::collections::BTreeSet;
+
+    use super::*;
+
+    fn em(fase: FaseChamada, tipo: TipoChamada, midia_local: MidiaLocal) -> EstadoChamada {
+        EstadoChamada {
+            fase,
+            chamada_id: Some(10),
+            tipo,
+            midia_local,
+            microfone_ligado: midia_local != MidiaLocal::Nenhuma,
+            camera_ligada: midia_local == MidiaLocal::AudioVideo,
+            ..EstadoChamada::default()
+        }
+    }
+
+    #[test]
+    fn a_duracao_e_mm_ss_e_hh_mm_ss_depois_de_uma_hora_como_o_web() {
+        // Os do `TelaChamadaTest.kt`.
+        assert_eq!(texto_da_duracao(0), "00:00");
+        assert_eq!(texto_da_duracao(65), "01:05");
+        assert_eq!(texto_da_duracao(3_599), "59:59");
+        assert_eq!(texto_da_duracao(3_725), "01:02:05");
+        let desde = OffsetDateTime::UNIX_EPOCH;
+        assert_eq!(segundos_desde(desde, desde + time::Duration::milliseconds(65_900)), 65);
+        assert_eq!(
+            segundos_desde(desde + time::Duration::seconds(5), desde),
+            0,
+            "nunca negativa"
+        );
+    }
+
+    #[test]
+    fn microfone_camera_e_som_ficam_vermelhos_desligados() {
+        let mut estado = em(FaseChamada::Ativa, TipoChamada::Video, MidiaLocal::AudioVideo);
+        let p = pilulas(&estado, Some(7));
+        assert_eq!(
+            (p.microfone.cor, p.camera.cor, p.som.cor),
+            (CorDaPilula::Neutra, CorDaPilula::Neutra, CorDaPilula::Neutra)
+        );
+        assert_eq!(p.microfone.nome, "Microfone ligado");
+        assert_eq!(p.camera.nome, "Câmera ligada");
+        assert_eq!(p.som.nome, "Som ligado");
+        assert!(p.microfone.ativa && p.camera.ativa && p.som.ativa);
+
+        estado.microfone_ligado = false;
+        estado.camera_ligada = false;
+        estado.som_ligado = false;
+        let p = pilulas(&estado, Some(7));
+        assert_eq!(
+            (p.microfone.cor, p.camera.cor, p.som.cor),
+            (CorDaPilula::Vermelha, CorDaPilula::Vermelha, CorDaPilula::Vermelha)
+        );
+        assert_eq!(p.microfone.icone, "material:mic_off-fill");
+        assert_eq!(p.camera.icone, "material:videocam_off-fill");
+        assert_eq!(p.som.icone, "material:volume_off-fill");
+        assert_eq!(p.microfone.nome, "Microfone desligado");
+        assert_eq!(p.camera.nome, "Câmera desligada");
+        assert_eq!(p.som.nome, "Som desligado");
+    }
+
+    #[test]
+    fn tela_chat_e_ponteiro_ficam_azuis_ligados_e_so_na_ativa() {
+        let mut estado = em(FaseChamada::Ativa, TipoChamada::Audio, MidiaLocal::Audio);
+        let p = pilulas(&estado, Some(7));
+        assert!(p.tela.visivel && p.chat.visivel);
+        assert!(!p.ponteiro.visivel, "sem tela de outro, sem ponteiro");
+        assert_eq!(
+            (p.tela.cor, p.chat.cor, p.ponteiro.cor),
+            (CorDaPilula::Neutra, CorDaPilula::Neutra, CorDaPilula::Neutra)
+        );
+        assert!(
+            !p.tela.ativa && !p.chat.ativa && !p.ponteiro.ativa,
+            "até a 6.21, 6.27 e 6.30"
+        );
+
+        // Eu compartilhando: a tela azul; o Bruno compartilhando: o ponteiro aparece.
+        estado.telas = BTreeSet::from([7]);
+        let p = pilulas(&estado, Some(7));
+        assert_eq!(p.tela.cor, CorDaPilula::Azul);
+        assert_eq!(p.tela.nome, "Compartilhando a tela");
+        assert_eq!(p.tela.icone, "material:stop_screen_share");
+        assert!(!p.ponteiro.visivel, "a minha tela não tem ponteiro");
+        estado.telas = BTreeSet::from([8]);
+        let p = pilulas(&estado, Some(7));
+        assert_eq!(p.tela.cor, CorDaPilula::Neutra);
+        assert!(p.ponteiro.visivel);
+
+        // Chamando, nada disso aparece.
+        let p = pilulas(
+            &em(FaseChamada::Chamando, TipoChamada::Audio, MidiaLocal::Audio),
+            Some(7),
+        );
+        assert!(!p.tela.visivel && !p.chat.visivel && !p.ponteiro.visivel);
+    }
+
+    #[test]
+    fn sem_a_midia_o_microfone_fica_vermelho_e_na_ativa_vira_ativar() {
+        let chamando = pilulas(
+            &em(FaseChamada::Chamando, TipoChamada::Video, MidiaLocal::Nenhuma),
+            Some(7),
+        );
+        assert_eq!(chamando.microfone.cor, CorDaPilula::Vermelha);
+        assert!(!chamando.microfone.ativa, "chamando, sem mídia, não há o que ligar");
+        assert!(chamando.camera.visivel && !chamando.camera.ativa);
+        let ativa = pilulas(
+            &em(FaseChamada::Ativa, TipoChamada::Video, MidiaLocal::Nenhuma),
+            Some(7),
+        );
+        assert!(ativa.microfone.ativa && ativa.camera.ativa);
+        assert_eq!(ativa.microfone.nome, "Ativar microfone");
+        assert_eq!(ativa.camera.nome, "Ativar câmera");
+        // Na de áudio só com o áudio, a câmera nem aparece.
+        let audio = pilulas(&em(FaseChamada::Ativa, TipoChamada::Audio, MidiaLocal::Audio), Some(7));
+        assert!(!audio.camera.visivel);
+    }
+
+    #[test]
+    fn no_encerrando_nada_mais_aperta() {
+        let p = pilulas(
+            &em(FaseChamada::Encerrando, TipoChamada::Video, MidiaLocal::AudioVideo),
+            Some(7),
+        );
+        assert!(!p.microfone.ativa && !p.camera.ativa && !p.som.ativa);
+        assert!(p.microfone.visivel && p.som.visivel);
+    }
+
+    #[test]
+    fn o_cabecalho_diz_o_tipo_e_quantas_pessoas() {
+        assert_eq!(texto_do_selo_do_tipo(TipoChamada::Audio), "Áudio");
+        assert_eq!(texto_do_selo_do_tipo(TipoChamada::Video), "Vídeo");
+        assert_eq!(texto_das_pessoas(1), "1 pessoa");
+        assert_eq!(texto_das_pessoas(3), "3 pessoas");
+        assert_eq!(pessoas_na_chamada(&EstadoChamada::default()), 1, "ao menos eu");
+        assert_eq!(texto_da_fase(FaseChamada::Conectando), "Em chamada");
+    }
 }

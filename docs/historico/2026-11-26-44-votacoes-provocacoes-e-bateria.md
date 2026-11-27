@@ -4,7 +4,7 @@
 - **Tipo:** documentação
 - **Itens:** `TODO.md` 7.15 e 7.16; FC-516, FC-517; MSG-20, ENV-22
 - **Branch:** `lote/2026-11-26-r9-a` (rodada 9, lote A)
-- **Commits:** `PREENCHER` (este registro, as marcas no `TODO.md` e os hashes dos registros `2026-11-26-42` e `-43`)
+- **Commits:** `3df0eda` (este registro, as marcas no `TODO.md` e os hashes dos registros `2026-11-26-42` e `-43`)
 
 ## Contexto
 O fecho do lote A da rodada 9: a bolha da votação (registro `2026-11-26-42`) e a janela "Nova votação" (registro `2026-11-26-43`), no commit `5f0e752`.
