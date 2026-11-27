@@ -206,6 +206,8 @@ pub enum ButtonStyle {
     Warning,
     AbaDoMenu,
     AcaoDaBusca,
+    AcaoDaEnquete,
+    AcaoDaEnquetePerigo,
     AcaoDoArquivo,
     AcaoDoChat,
     AceitarSugestao,
@@ -291,6 +293,8 @@ impl aylis::prelude::PropEnum for ButtonStyle {
         "warning",
         "aba_do_menu",
         "acao_da_busca",
+        "acao_da_enquete",
+        "acao_da_enquete_perigo",
         "acao_do_arquivo",
         "acao_do_chat",
         "aceitar_sugestao",
@@ -375,6 +379,8 @@ impl aylis::prelude::PropEnum for ButtonStyle {
             Self::Warning,
             Self::AbaDoMenu,
             Self::AcaoDaBusca,
+            Self::AcaoDaEnquete,
+            Self::AcaoDaEnquetePerigo,
             Self::AcaoDoArquivo,
             Self::AcaoDoChat,
             Self::AceitarSugestao,
@@ -676,6 +682,8 @@ pub enum FormName {
     FrmCores,
     FrmEncaminhar,
     FrmAgendar,
+    FrmNovaVotacao,
+    FrmPrazoVotacao,
     FrmAgendadas,
     FrmFigurinhas,
     FrmResumoConversa,
@@ -725,6 +733,8 @@ impl aylis::prelude::PropEnum for FormName {
         "frmCores",
         "frmEncaminhar",
         "frmAgendar",
+        "frmNovaVotacao",
+        "frmPrazoVotacao",
         "frmAgendadas",
         "frmFigurinhas",
         "frmResumoConversa",
@@ -773,6 +783,8 @@ impl aylis::prelude::PropEnum for FormName {
             Self::FrmCores,
             Self::FrmEncaminhar,
             Self::FrmAgendar,
+            Self::FrmNovaVotacao,
+            Self::FrmPrazoVotacao,
             Self::FrmAgendadas,
             Self::FrmFigurinhas,
             Self::FrmResumoConversa,
@@ -1024,6 +1036,7 @@ pub enum PanelStyle {
     CitacaoPropria,
     CorPasta,
     DivisorVisualizador,
+    ErroDaVotacao,
     EstadoDoVisualizador,
     IconeChamada,
     IconeChamadaEncerrada,
@@ -1034,6 +1047,10 @@ pub enum PanelStyle {
     ItemMenu,
     LinhaPasta,
     LinhaPastaAberta,
+    MarcaEnquete,
+    MarcaEnqueteMarcada,
+    MarcaEnqueteMultipla,
+    MarcaEnqueteMultiplaMarcada,
     MarcaPasta,
     MensagemDaPasta,
     MensagemDaPastaSelecionada,
@@ -1043,6 +1060,8 @@ pub enum PanelStyle {
     MensagemSelecionadaNoChat,
     MiniaturaAtual,
     MiniaturaDaGaleria,
+    OpcaoEnquete,
+    OpcaoEnqueteEncerrada,
     Periferico,
     PerifericoAusente,
     PerifericoEscolhido,
@@ -1080,6 +1099,7 @@ impl aylis::prelude::PropEnum for PanelStyle {
         "citacao_propria",
         "cor_pasta",
         "divisor_visualizador",
+        "erro_da_votacao",
         "estado_do_visualizador",
         "icone_chamada",
         "icone_chamada_encerrada",
@@ -1090,6 +1110,10 @@ impl aylis::prelude::PropEnum for PanelStyle {
         "item_menu",
         "linha_pasta",
         "linha_pasta_aberta",
+        "marca_enquete",
+        "marca_enquete_marcada",
+        "marca_enquete_multipla",
+        "marca_enquete_multipla_marcada",
         "marca_pasta",
         "mensagem_da_pasta",
         "mensagem_da_pasta_selecionada",
@@ -1099,6 +1123,8 @@ impl aylis::prelude::PropEnum for PanelStyle {
         "mensagem_selecionada_no_chat",
         "miniatura_atual",
         "miniatura_da_galeria",
+        "opcao_enquete",
+        "opcao_enquete_encerrada",
         "periferico",
         "periferico_ausente",
         "periferico_escolhido",
@@ -1135,6 +1161,7 @@ impl aylis::prelude::PropEnum for PanelStyle {
             Self::CitacaoPropria,
             Self::CorPasta,
             Self::DivisorVisualizador,
+            Self::ErroDaVotacao,
             Self::EstadoDoVisualizador,
             Self::IconeChamada,
             Self::IconeChamadaEncerrada,
@@ -1145,6 +1172,10 @@ impl aylis::prelude::PropEnum for PanelStyle {
             Self::ItemMenu,
             Self::LinhaPasta,
             Self::LinhaPastaAberta,
+            Self::MarcaEnquete,
+            Self::MarcaEnqueteMarcada,
+            Self::MarcaEnqueteMultipla,
+            Self::MarcaEnqueteMultiplaMarcada,
             Self::MarcaPasta,
             Self::MensagemDaPasta,
             Self::MensagemDaPastaSelecionada,
@@ -1154,6 +1185,8 @@ impl aylis::prelude::PropEnum for PanelStyle {
             Self::MensagemSelecionadaNoChat,
             Self::MiniaturaAtual,
             Self::MiniaturaDaGaleria,
+            Self::OpcaoEnquete,
+            Self::OpcaoEnqueteEncerrada,
             Self::Periferico,
             Self::PerifericoAusente,
             Self::PerifericoEscolhido,
@@ -1198,17 +1231,19 @@ pub enum ProgressBarStyle {
     Danger,
     Success,
     Thin,
+    BarraEnquete,
     EnvioNaBolha,
 }
 
 impl aylis::prelude::PropEnum for ProgressBarStyle {
-    const NAMES: &'static [&'static str] = &["", "danger", "success", "thin", "envio_na_bolha"];
+    const NAMES: &'static [&'static str] = &["", "danger", "success", "thin", "barra_enquete", "envio_na_bolha"];
     fn from_index(index: usize) -> Option<Self> {
         [
             Self::Default,
             Self::Danger,
             Self::Success,
             Self::Thin,
+            Self::BarraEnquete,
             Self::EnvioNaBolha,
         ]
         .get(index)
@@ -2010,6 +2045,8 @@ include!("components/forms/configuracoes_acessos.rs");
 include!("components/forms/configuracoes_cores.rs");
 include!("components/forms/chat_encaminhar.rs");
 include!("components/forms/chat_agendar.rs");
+include!("components/forms/chat_nova_votacao.rs");
+include!("components/forms/chat_prazo_votacao.rs");
 include!("components/forms/chat_agendadas.rs");
 include!("components/forms/chat_figurinhas.rs");
 include!("components/forms/chat_resumo_conversa.rs");

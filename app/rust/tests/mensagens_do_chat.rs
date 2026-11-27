@@ -931,7 +931,8 @@ fn fotos_do_chat() {
         (de(6, carla), agora - minuto * 30, "Alguém tem o link da sala?"),
         (de(7, ana), agora - minuto * 28, "Mando já."),
     ];
-    // E a votação que a Carla criou no web (3.14): o marcador, até a bolha da Etapa 7.
+    // E a votação que a Carla criou no web: a bolha dela (7.15; o servidor falso não a tem, e a
+    // bolha mostra o erro no lugar dela).
     let mut no_grupo: Vec<serde_json::Value> = grupo
         .iter()
         .map(|&(quem, quando, texto)| mensagem_em(GRUPO, quem, quando, so_texto(quem.0, texto)))
@@ -1242,69 +1243,6 @@ fn as_bolhas_mostram_o_texto_como_foi_escrito() {
     assert!(
         (altura(ui, 2) - uma).abs() < 1.0,
         "a legenda, uma linha (a imagem fica fora do texto)"
-    );
-}
-
-/// TODO 3.14 (FC-315, MSG-20): a votação criada no web (o conteúdo tipo 8, com o id da enquete)
-/// aparece, até a bolha dela (7.12), com o marcador e onde votar: duas linhas em itálico, nunca a
-/// bolha vazia.
-#[test]
-fn a_votacao_aparece_com_o_marcador_e_onde_votar() {
-    let rt = runtime();
-    let servidor = rt.block_on(Servidor::subir());
-    let lista = serde_json::json!([
-        mensagem_json(
-            1,
-            8,
-            serde_json::json!([{"id": 101, "ordem": 1, "tipo": 8, "conteudo": "5"}])
-        ),
-        mensagem_json(
-            2,
-            8,
-            serde_json::json!([{"id": 102, "ordem": 1, "tipo": 1, "conteudo": "Votem!"}])
-        ),
-    ]);
-    *servidor.fixas.lock().unwrap_or_else(PoisonError::into_inner) = Some(lista.to_string());
-    let socket = SocketFalso::novo();
-    let pasta = tempfile::tempdir().expect("pasta");
-    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
-    let (mut app, _principal, c) = abrir_o_chat(&nucleo);
-    let ui = &mut app.ui;
-    ui.set_text_mode(TextMode::Native);
-    assert!(
-        esperar(ui, |ui| quantas(ui, &c) == 2
-            && VirtualList::visible(ui, c.lstMensagens.id).len() == 2),
-        "as 2 mensagens: {}",
-        quantas(ui, &c)
-    );
-
-    let (minha, texto) = bolha(ui, &c, 0).expect("a votação");
-    assert!(!minha);
-    assert_eq!(texto, "*📊 Votação*\\\n*Abra a votação no web*");
-
-    // O desenho da bolha (a prévia da lista também diz "Votação"): as duas linhas em itálico.
-    let (_, md) = texto_da_bolha(ui, &c, 0).expect("a bolha da votação");
-    let ops = pintar(ui, md.id);
-    for pedaco in ["Votação", "Abra a votação no web"] {
-        let estilo = ops
-            .iter()
-            .find_map(|op| match op {
-                Op::Text { text, style, .. } if text.contains(pedaco) => Some(style),
-                _ => None,
-            })
-            .unwrap_or_else(|| panic!("{pedaco:?} desenhado"));
-        assert!(estilo.font.italic, "{pedaco:?} em itálico");
-    }
-
-    // Duas linhas: a bolha da votação tem o dobro da altura da de uma linha.
-    let altura = |ui: &Ui, i: usize| {
-        let (_, md) = texto_da_bolha(ui, &c, i).expect("a bolha");
-        ui.absolute_rect(md.id).expect("o texto").height
-    };
-    let (votacao, uma) = (altura(ui, 0), altura(ui, 1));
-    assert!(
-        votacao > 1.8 * uma,
-        "a votação em duas linhas ({votacao}) e a de uma ({uma})"
     );
 }
 

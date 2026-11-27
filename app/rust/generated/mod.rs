@@ -130,6 +130,12 @@ pub mod chat_encaminhar;
 #[path = "../src/forms/chat/agendar.rs"]
 pub mod chat_agendar;
 
+#[path = "../src/forms/chat/nova_votacao.rs"]
+pub mod chat_nova_votacao;
+
+#[path = "../src/forms/chat/prazo_votacao.rs"]
+pub mod chat_prazo_votacao;
+
 #[path = "../src/forms/chat/agendadas.rs"]
 pub mod chat_agendadas;
 
@@ -595,6 +601,10 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmChat.mniFigurinha_click",
         aylis::prelude::instances::form_handler(FrmChat::mniFigurinha_click),
+    );
+    ui.register_handler(
+        "frmChat.mniVotacao_click",
+        aylis::prelude::instances::form_handler(FrmChat::mniVotacao_click),
     );
     ui.register_handler(
         "frmChat.mniPostagem_click",
@@ -1474,6 +1484,60 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmAgendar.btnConfirmarAgendar_click",
         aylis::prelude::instances::form_handler(FrmAgendar::btnConfirmarAgendar_click),
+    );
+    ui.register_form_class("frmNovaVotacao", FrmNovaVotacao::bind);
+    ui.register_handler(
+        "frmNovaVotacao.form_key_down",
+        aylis::prelude::instances::form_handler(FrmNovaVotacao::form_key_down),
+    );
+    ui.register_handler(
+        "frmNovaVotacao.btnCriarVotacao_click",
+        aylis::prelude::instances::form_handler(FrmNovaVotacao::btnCriarVotacao_click),
+    );
+    ui.register_handler(
+        "frmNovaVotacao.edtPergunta_change",
+        aylis::prelude::instances::form_handler(FrmNovaVotacao::edtPergunta_change),
+    );
+    ui.register_handler(
+        "frmNovaVotacao.btnRemoverOpcao_click",
+        aylis::prelude::instances::form_handler(FrmNovaVotacao::btnRemoverOpcao_click),
+    );
+    ui.register_handler(
+        "frmNovaVotacao.edtOpcao_change",
+        aylis::prelude::instances::form_handler(FrmNovaVotacao::edtOpcao_change),
+    );
+    ui.register_handler(
+        "frmNovaVotacao.btnAdicionarOpcao_click",
+        aylis::prelude::instances::form_handler(FrmNovaVotacao::btnAdicionarOpcao_click),
+    );
+    ui.register_handler(
+        "frmNovaVotacao.chkMultipla_change",
+        aylis::prelude::instances::form_handler(FrmNovaVotacao::chkMultipla_change),
+    );
+    ui.register_handler(
+        "frmNovaVotacao.chkComPrazo_change",
+        aylis::prelude::instances::form_handler(FrmNovaVotacao::chkComPrazo_change),
+    );
+    ui.register_handler(
+        "frmNovaVotacao.prazo_change",
+        aylis::prelude::instances::form_handler(FrmNovaVotacao::prazo_change),
+    );
+    ui.register_form_class("frmPrazoVotacao", FrmPrazoVotacao::bind);
+    ui.register_handler(
+        "frmPrazoVotacao.form_key_down",
+        aylis::prelude::instances::form_handler(FrmPrazoVotacao::form_key_down),
+    );
+    ui.register_handler(
+        "frmPrazoVotacao.prazo_change",
+        aylis::prelude::instances::form_handler(FrmPrazoVotacao::prazo_change),
+    );
+    ui.register_handler(
+        "frmPrazoVotacao.btnSalvarPrazo_click",
+        aylis::prelude::instances::form_handler(FrmPrazoVotacao::btnSalvarPrazo_click),
+    );
+    ui.register_handler(
+        "frmPrazoVotacao.btnTirarPrazo_click",
+        aylis::prelude::instances::form_handler(FrmPrazoVotacao::btnTirarPrazo_click),
     );
     ui.register_form_class("frmAgendadas", FrmAgendadas::bind);
     ui.register_handler(

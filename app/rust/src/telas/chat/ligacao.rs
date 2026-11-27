@@ -45,8 +45,8 @@ use super::{
     por_cento_do_envio, respostas_do_cartao,
 };
 use super::{
-    acoes, audio, barra_de_gravacao, citacao, confirmacao, marcas, mencoes, midia, miniaturas, postagem, reacoes,
-    salto, soltar, transcricao, virada,
+    acoes, audio, barra_de_gravacao, citacao, confirmacao, enquete, marcas, mencoes, midia, miniaturas, postagem,
+    reacoes, salto, soltar, transcricao, virada,
 };
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
@@ -191,6 +191,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     transcricao::acompanhar(&mut ponte, nucleo, c);
     // O relógio das agendadas ao lado do microfone (7.24).
     super::agendadas::acompanhar(ui, &mut ponte, &vm, c);
+    // As bolhas das votações seguem o repositório delas (7.15).
+    enquete::acompanhar(ui, &mut ponte, nucleo, c);
     // O "Resumir conversa" segue a IA do servidor (7.21).
     super::resumo::ligar_o_botao(&mut ponte, nucleo, c);
     if let Some(progresso) = vm.progresso_dos_envios() {
@@ -264,6 +266,9 @@ pub fn fechar(ui: &mut Ui) {
     super::agendadas::fechar(ui);
     // O seletor de figurinhas (7.13) também: modal, sem o chat a quem mandar.
     figurinhas::fechar(ui);
+    // As janelas da votação (7.15 e 7.16) também.
+    enquete::fechar(ui);
+    super::nova_votacao::fechar(ui);
     crate::telas::perfil_usuario::ligacao::fechar(ui);
     if let Some((form, conversa_id)) = ui.extension::<ChatAberto>().0.take() {
         audio::parar_se_for_da_conversa(ui, conversa_id);
@@ -530,15 +535,16 @@ pub fn icone_do_anexo(anexo: &AnexoLocal) -> &'static str {
 /// O "Anexar" ("+") do campo (4.24, 7.13, 7.20; W `AnexoPopup.vue`): o menu acima do botão, com os
 /// itens que valem agora, na ordem do web: "Arquivo" (algum tipo de anexo), "Câmera" (a permissão
 /// de imagem e alguma câmera ligada), "Figurinha" (a permissão de uso `figurinha`; no web ela fica
-/// numa aba do seletor de emojis, que o campo ainda não tem) e "Postagem" (só no grupo, com a
-/// permissão `postagem`). Com só o "Arquivo", o "+" abre direto o diálogo dos arquivos (4.3), como
-/// antes. Os outros itens do web (Código, Localização, Votação, Confirmar leitura) entram com as
-/// linhas deles no `TODO.md`.
+/// numa aba do seletor de emojis, que o campo ainda não tem), "Votação" (7.16: só no grupo, com a
+/// permissão `votacao`) e "Postagem" (só no grupo, com a permissão `postagem`). Com só o
+/// "Arquivo", o "+" abre direto o diálogo dos arquivos (4.3), como antes. Os outros itens do web
+/// (Código, Localização, Confirmar leitura) entram com as linhas deles no `TODO.md`.
 pub(crate) fn abrir_o_mais(ui: &mut Ui, c: &FrmChatComponents, estado: &EstadoDoChat) {
     let com_a_camera = camera::mostra_a_camera(estado.pode_fotografar, camera::ligacao::cameras_conhecidas(ui).len());
     let com_a_figurinha = figurinhas::pode_mandar(ui);
+    let com_a_votacao = estado.pode_criar_votacao;
     let com_a_postagem = estado.pode_postar;
-    if !com_a_camera && !com_a_figurinha && !com_a_postagem {
+    if !com_a_camera && !com_a_figurinha && !com_a_votacao && !com_a_postagem {
         if estado.pode_anexar {
             aylis::controls::OpenDialog::execute(ui, c.dlgAnexos.id);
         }
@@ -547,6 +553,7 @@ pub(crate) fn abrir_o_mais(ui: &mut Ui, c: &FrmChatComponents, estado: &EstadoDo
     c.mniArquivo.set_visible(ui, estado.pode_anexar);
     c.mniCamera.set_visible(ui, com_a_camera);
     c.mniFigurinha.set_visible(ui, com_a_figurinha);
+    c.mniVotacao.set_visible(ui, com_a_votacao);
     c.mniPostagem.set_visible(ui, com_a_postagem);
     // No canto de cima do botão: o menu abre para cima, porque o campo fica no pé da janela.
     let canto = ui
@@ -1147,6 +1154,8 @@ pub(crate) fn preencher_a_bolha(
     let imagem = tipo == TipoExibicao::Imagem;
     // A figurinha sozinha também (7.13).
     let figurinha = tipo == TipoExibicao::Figurinha;
+    // A votação, no lugar do marcador da 3.14 (7.15).
+    let votacao = tipo == TipoExibicao::Enquete;
     // Só a bolha do tipo e do lado da mensagem fica à mostra (o cartão da postagem também sai).
     let (propria, outra) = if chamada.is_some() {
         (c.pnlChamadaPropria.id, c.pnlChamadaOutro.id)
@@ -1158,6 +1167,8 @@ pub(crate) fn preencher_a_bolha(
         (c.pnlFigurinhaPropria.id, c.pnlFigurinhaOutro.id)
     } else if imagem {
         (c.pnlImagemPropria.id, c.pnlImagemOutro.id)
+    } else if votacao {
+        (c.pnlEnquetePropria.id, c.pnlEnqueteOutro.id)
     } else {
         (c.pnlBolhaPropria.id, c.pnlBolhaOutro.id)
     };
@@ -1236,7 +1247,13 @@ pub(crate) fn preencher_a_bolha(
                 alternar_a_oculta(ui, form, painel, mensagem_id);
             }
         });
-        let conteudo = preencher_a_oculta(ui, &pecas, mensagem, revelada);
+        // A votação revelada mostra o resumo (7.15; W EnqueteResumo.vue).
+        let partes = if revelada {
+            enquete::partes_da_oculta(ui, c.form.id, mensagem).unwrap_or_else(|| partes_do_conteudo(mensagem))
+        } else {
+            Vec::new()
+        };
+        let conteudo = preencher_a_oculta(ui, &pecas, &partes, revelada);
         // Fechada, a hora vai ao lado do "Mensagem oculta"; revelada, embaixo do conteúdo.
         por_a_hora(ui, pecas.hora, &hora, conteudo, !revelada, cabe)
     } else if emoji {
@@ -1253,6 +1270,13 @@ pub(crate) fn preencher_a_bolha(
         // A bolha da imagem tem a largura da imagem com a moldura (4.7).
         let Some(largura) = miniaturas::preencher_a_imagem_sozinha(ui, c, indice, mensagem, minha, &hora, maxima)
         else {
+            return;
+        };
+        limites = (largura, largura);
+        0.0
+    } else if votacao {
+        // A bolha da votação tem a largura do web (7.15).
+        let Some(largura) = enquete::preencher_a_bolha(ui, c, indice, mensagem, minha, &hora, maxima) else {
             return;
         };
         limites = (largura, largura);
@@ -1613,7 +1637,7 @@ fn texto_do_detalhe(detalhe: &DetalheDaChamada) -> String {
 /// com o padding do texto.
 /// Os modelos das bolhas da linha, de todos os tipos e dos dois lados: a de texto, a só de
 /// emojis, a da figurinha (7.13), a oculta e a de chamada. A bolha mostra só a sua; o cartão da postagem esconde todas.
-pub(crate) fn bolhas_da_linha(c: &FrmChatComponents) -> [ComponentId; 12] {
+pub(crate) fn bolhas_da_linha(c: &FrmChatComponents) -> [ComponentId; 14] {
     [
         c.pnlBolhaOutro.id,
         c.pnlBolhaPropria.id,
@@ -1627,6 +1651,8 @@ pub(crate) fn bolhas_da_linha(c: &FrmChatComponents) -> [ComponentId; 12] {
         c.pnlChamadaPropria.id,
         c.pnlImagemOutro.id,
         c.pnlImagemPropria.id,
+        c.pnlEnqueteOutro.id,
+        c.pnlEnquetePropria.id,
     ]
 }
 
@@ -1749,7 +1775,7 @@ impl PecasDaOculta {
 /// conteúdo original), com a dica do clique. Fechada, o conteúdo não fica no `Markdown`. Devolve a
 /// largura do conteúdo: a do ícone com o rótulo, fechada; a maior entre o cabeçalho e o texto,
 /// revelada.
-fn preencher_a_oculta(ui: &mut Ui, p: &PecasDaOculta, mensagem: &Mensagem, revelada: bool) -> f32 {
+fn preencher_a_oculta(ui: &mut Ui, p: &PecasDaOculta, partes: &[ParteDaBolha], revelada: bool) -> f32 {
     p.fechada.set_visible(ui, !revelada);
     p.cabecalho.set_visible(ui, revelada);
     p.conteudo.set_visible(ui, revelada);
@@ -1760,7 +1786,7 @@ fn preencher_a_oculta(ui: &mut Ui, p: &PecasDaOculta, mensagem: &Mensagem, revel
     };
     p.painel.set_hint(ui, dica);
     if revelada {
-        let texto = preencher_o_texto(ui, p.conteudo, &partes_do_conteudo(mensagem));
+        let texto = preencher_o_texto(ui, p.conteudo, partes);
         largura_do_rotulo(ui, p.cabecalho).max(texto)
     } else {
         p.conteudo.set_text(ui, String::new());
@@ -2350,8 +2376,9 @@ pub fn texto_do_marcador(marcador: Marcador) -> String {
         Marcador::Imagem => aylis::tr("Imagem"),
         Marcador::AnexoOuChamada => aylis::tr("Anexo ou chamada"),
         Marcador::Figurinha => aylis::tr("Figurinha"),
-        // Até a bolha da votação (7.12), o marcador e onde votar (3.14, FC-315).
-        Marcador::Votacao => format!("{}\n{}", aylis::tr("📊 Votação"), aylis::tr("Abra a votação no web")),
+        // A votação tem a bolha dela (7.15); o marcador fica para onde ela vai como texto (a
+        // votação dentro de outra mensagem, que o servidor não cria).
+        Marcador::Votacao => aylis::tr("📊 Votação"),
         Marcador::Localizacao => aylis::tr("Localização"),
         Marcador::Desconhecido => aylis::tr("Conteúdo que esta versão ainda não mostra"),
     }
@@ -2368,7 +2395,11 @@ fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
         !estado.anexos.is_empty() || estado.encaminhando.is_some() || !c.memMensagem.text(ui).trim().is_empty();
     mostrar_os_anexos(ui, &c, estado.anexos);
     // O "+" também serve à postagem (7.20): no grupo, aparece só com ela.
-    mostrar_o_anexar(ui, &c, estado.pode_anexar || estado.pode_postar);
+    mostrar_o_anexar(
+        ui,
+        &c,
+        estado.pode_anexar || estado.pode_postar || estado.pode_criar_votacao,
+    );
     barra_de_gravacao::permitir(ui, &c, estado.pode_gravar, algo_no_campo);
     // A agendada não responde postagem: o servidor recusa (7.24).
     super::agendadas::permitir(
