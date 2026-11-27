@@ -739,6 +739,19 @@ fn encerrar_pede_a_confirmacao_e_a_encerrada_tem_o_cadeado_e_o_trofeu() {
     );
 
     let encerrar = VirtualList::part(ui, c.lstMensagens.id, 2, c.btnEncerrarEnquetePropria.id).expect("o botão");
+    // O "Cancelar" da confirmação: o diálogo fecha e nada vai ao servidor.
+    clicar(ui, encerrar);
+    assert!(esperar(ui, |ui| dialogos::aberto(ui).is_some()), "o diálogo abre");
+    let form = dialogos::aberto(ui).expect("o diálogo");
+    let d = FrmConfirmacao::components_of(ui, form).expect("os componentes do diálogo");
+    clicar(ui, d.btnCancelar.id);
+    assert!(esperar(ui, |ui| dialogos::aberto(ui).is_none()), "o diálogo fecha");
+    sossegar(ui);
+    assert!(
+        cenario.servidor.corpos("POST", "/api/enquete/encerrar").is_empty(),
+        "o Cancelar não encerra"
+    );
+    // O "Encerrar": a votação acaba.
     clicar(ui, encerrar);
     confirmar_o_dialogo(
         ui,

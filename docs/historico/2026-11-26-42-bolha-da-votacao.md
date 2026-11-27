@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 7.15 (linhas 2 a 4; a 3.14 sai); FC-516; MSG-20
 - **Branch:** `lote/2026-11-26-r9-a` (rodada 9, lote A; sai da `iron` em `6eb12b2`)
-- **Commits:** `PREENCHER` (o código, com a 7.16 e o registro `2026-11-26-43`); as marcas no `TODO.md` e o fecho no registro `2026-11-26-44`
+- **Commits:** `5f0e752` (o código, com a 7.16 e o registro `2026-11-26-43`); as marcas no `TODO.md` e o fecho no registro `2026-11-26-44`
 
 ## Contexto
 A parte de dados da votação entrou na rajada 1 (registro `2026-11-24-72`, juntado no `2026-11-26-09`): o `EnquetesRepositorio` no `SyncManager` (as leituras juntadas, votar, encerrar, a data final, criar e o WS 62 relendo a que foi lida) e as regras do `Enquetes.kt` e do `prazoEnquete.ts` no `conversa-modelo` (`enquete.rs`). Faltava a tela: até aqui a mensagem tipo 8 mostrava o marcador da 3.14 ("📊 Votação" e "Abra a votação no web").

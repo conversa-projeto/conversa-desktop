@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 7.16; FC-517; ENV-22
 - **Branch:** `lote/2026-11-26-r9-a` (rodada 9, lote A; sai da `iron` em `6eb12b2`)
-- **Commits:** `PREENCHER` (o mesmo da bolha, registro `2026-11-26-42`); as marcas no `TODO.md` e o fecho no registro `2026-11-26-44`
+- **Commits:** `5f0e752` (o mesmo da bolha, registro `2026-11-26-42`); as marcas no `TODO.md` e o fecho no registro `2026-11-26-44`
 
 ## Contexto
 A regra de criar (`pode_criar_enquete`, `validar_prazo_enquete`, `sugestao_prazo_enquete`) e o `EnquetesRepositorio::criar` (`PUT /enquete`) vieram da rajada 1 (registro `2026-11-24-72`). Faltava o "Votação" no "+" do campo e a janela. A referência é o `EnqueteModal.vue` do web (o `criarEnquete` do `stores/chat.ts` relê as mensagens depois) e o `AnexoPopup.vue` (a ordem dos itens e o `comVotacao`); o Kotlin tem o `NovaVotacao.kt`.
