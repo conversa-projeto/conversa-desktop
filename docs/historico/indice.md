@@ -24,7 +24,7 @@
 - 2026-11-09 · [Protótipo P3: o vídeo recebido pelo WHEP numa janela do Iron](2026-11-09-11-p3-video-no-framesink.md) — `loopback --janela`: form do Iron montado no código, I420 → BGRA pela libyuv (~0,13 ms) no `FrameSink`; H264 143/143 e VP9 79/79 quadros na janela, cores certas na captura do `IRON_SNAPSHOT`, fechar a janela encerra as sessões; exe de 28,9 MB com o Iron; Iron sem mudança
 - 2026-11-09 · [Protótipo P4: o áudio gravado no web no motor de áudio do Iron](2026-11-09-12-prototipo-p4-audio.md) — `ferramentas/prototipo-audio/`: WebM do `MediaRecorder` (sem duração) e Ogg com Opus pelo symphonia `mkv`/`ogg` + `unsafe-libopus` (Rust puro, sem símbolos C); duração pelos pacotes, busca com *pre-roll* (erro 0,00 ms); toca pelo `AudioPlayer` do Iron (contorno da IR-07); 👤 falta ouvir
 - 2026-11-09 · [Decisões 4, 6, 8 e 10 da Etapa 0 e o começo da Etapa 1](2026-11-09-13-decisoes-da-etapa-0.md) — recomendações aceitas ("Sim, começa a Etapa 1"): commits locais na `iron-conversa` com autorização, D13/D14 reconfirmados, *issues* do servidor/web com a lista vista antes, E1–E9; ADR 0003 aceito
-
+- 2026-11-27 · [O estado de hoje no `TODO.md`](2026-11-27-02-estado-do-todo.md) — o "Estado em 2026-11-27" no cabeçalho (o que está pronto em cada etapa e o que espera decisão) e a nota da libwebrtc na 9.2
 ## Sincronização com servidor e web
 _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8ed` e o web em `e8d82cb`; a de novembro sincronizou com o servidor `331083b`, o web `1dab7dd` e o Kotlin `35fd51d`, no doc 02 dela)_
 
