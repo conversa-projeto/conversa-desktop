@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** TODO 6.17 (FC-717, CHA-13; doc 03 §7.6); toca a 6.12 (os botões da miniatura) e a IR-80 (conferida: continua)
 - **Branch:** `lote/2026-11-26-r9-b`
-- **Commits:** (preenchido no registro `2026-11-26-48`)
+- **Commits:** `ec6db6a` (o hash entrou no registro `2026-11-26-48`)
 
 ## Contexto
 Com os controles da 6.15 (registro `2026-11-26-46`), a janela da chamada (`frmChamando`) ainda era um diálogo com a borda do sistema no meio da tela. O TODO 6.17 pede o form próprio sem borda, no topo (opcional), arrastável pelo cabeçalho e redimensionável (mínimo 320×240; 420×350 no canto superior direito), minimizar e expandir; a faixa "voltar para a chamada" na janela principal (K `BannerChamada.kt`, o `ComBannerDaChamada`; W `components/CallBar.vue`); e os botões da miniatura da barra de tarefas (mudo, câmera, sair), se o Aylis 0.12 deixar (IR-80).

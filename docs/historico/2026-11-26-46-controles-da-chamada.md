@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** TODO 6.15 (FC-714, CHA-11; FC-951 na parte da janela da chamada); toca a 6.14 (o som dos outros) e a 8.10 (dois atalhos novos na tabela do Sobre); IR-140 e IR-141 🆕
 - **Branch:** `lote/2026-11-26-r9-b` (saída da `iron` em `6eb12b2`)
-- **Commits:** (preenchido no registro `2026-11-26-48`)
+- **Commits:** `94c65b0` (o hash entrou no registro `2026-11-26-48`)
 
 ## Contexto
 A chamada em curso não tinha tela própria: a janela de "chamando" da 6.6 (`frmChamando`) só dizia a fase, para quem e o tipo, com o botão vermelho. O TODO 6.15 pede o cabeçalho ("Chamando..."/"Em chamada"/"Encerrando...", a duração `mm:ss`, o tipo e as pessoas), as pílulas com estado (microfone, câmera e som vermelhos quando desligados; tela, chat e ponteiro azuis quando ligados), os atalhos e o teclado e o Narrador. Referências: o K `feature/chamada` `TelaChamada.kt` (o `Cabecalho`, o `formatarDuracao` e o `TelaChamadaTest.kt`, o `BotaoAlternar` com o `chamadaEncerrar` nos desligados), o W `CallWindow.vue` e o `CallControlButton.vue`. O web trocou as cores por uma chave verde/cinza em `eaa8bac` (doc 03 CHA-11); o desktop segue o TODO e o Kotlin, com as cores.
