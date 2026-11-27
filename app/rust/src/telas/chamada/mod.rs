@@ -40,6 +40,7 @@ use conversa_modelo::Relogio;
 use conversa_modelo::chamada::TipoChamada;
 use conversa_modelo::conversa::ids_dos_bots;
 use conversa_modelo::permissoes_do_windows::Uso;
+use time::OffsetDateTime;
 
 use crate::generated::{FrmPrincipal, NotificationAction};
 use crate::telas::Ponte;
@@ -56,12 +57,21 @@ pub const ID_DO_TOAST: i64 = 3;
 struct ChamadaDoApp {
     gerenciador: Option<GerenciadorChamadas>,
     ligar: Option<Ligar>,
+    /// O relógio do gerenciador: a duração da janela conta pelo mesmo (o `ativa_desde` vem dele).
+    relogio: Option<Arc<dyn Relogio>>,
     _ponte: Option<Ponte>,
 }
 
 /// O gerenciador ligado (`None` antes do [`usar_o_gerenciador`] ou sem o núcleo).
 pub fn gerenciador(ui: &Ui) -> Option<GerenciadorChamadas> {
     ui.extension_ref::<ChamadaDoApp>()?.gerenciador.clone()
+}
+
+/// Agora, pelo relógio do gerenciador (sem ele, o do sistema).
+pub fn agora(ui: &Ui) -> OffsetDateTime {
+    ui.extension_ref::<ChamadaDoApp>()
+        .and_then(|chamada| chamada.relogio.as_ref())
+        .map_or_else(OffsetDateTime::now_utc, |relogio| relogio.agora())
 }
 
 /// Liga o gerenciador de chamadas do núcleo com o toque e a mídia do computador (o `main`) ou os
@@ -83,7 +93,7 @@ pub fn usar_o_gerenciador(
         toasts: Arc::new(ToastsDaTela(poster.clone())),
         janelas: Arc::new(JanelasDaTela(poster)),
     };
-    let gerenciador = match GerenciadorChamadas::do_nucleo(&nucleo, aparelhos, relogio) {
+    let gerenciador = match GerenciadorChamadas::do_nucleo(&nucleo, aparelhos, Arc::clone(&relogio)) {
         Ok(gerenciador) => gerenciador,
         Err(erro) => {
             tracing::error!(%erro, "o gerenciador de chamadas não abriu: o app fica sem chamadas");
@@ -104,6 +114,7 @@ pub fn usar_o_gerenciador(
     let chamada = ui.extension::<ChamadaDoApp>();
     chamada.gerenciador = Some(gerenciador.clone());
     chamada.ligar = Some(ligar);
+    chamada.relogio = Some(relogio);
     chamada._ponte = Some(ponte);
     tracing::info!("o gerenciador de chamadas foi ligado");
     Some(gerenciador)

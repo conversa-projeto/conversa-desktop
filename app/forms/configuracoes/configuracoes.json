@@ -1178,6 +1178,62 @@
                           },
                           {
                             "class": "Layout",
+                            "name": "lytAtalhoCameraNaChamada",
+                            "align": "top",
+                            "height": 28,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblTeclaCameraNaChamada",
+                                "text": "Ctrl+Shift+O",
+                                "width": 240,
+                                "align": "left",
+                                "v_align": "center",
+                                "bold": true,
+                                "text_color": "texto_titulo",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblAcaoCameraNaChamada",
+                                "text": "Ligar ou desligar a câmera na janela da chamada",
+                                "align": "client",
+                                "v_align": "center",
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Layout",
+                            "name": "lytAtalhoSairDaChamada",
+                            "align": "top",
+                            "height": 28,
+                            "children": [
+                              {
+                                "class": "Label",
+                                "name": "lblTeclaSairDaChamada",
+                                "text": "Ctrl+Shift+H",
+                                "width": 240,
+                                "align": "left",
+                                "v_align": "center",
+                                "bold": true,
+                                "text_color": "texto_titulo",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblAcaoSairDaChamada",
+                                "text": "Sair da chamada (na janela da chamada)",
+                                "align": "client",
+                                "v_align": "center",
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Layout",
                             "name": "lytAtalhoMaisZoom",
                             "align": "top",
                             "height": 28,

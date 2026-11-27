@@ -408,8 +408,8 @@ fn chamada_de_voz_na_direta_manda_o_iniciar_com_o_outro_e_eu_e_abre_a_janela_de_
     assert_eq!(j.lblParaQuem.text(ui), "Bruno Lima", "o outro, sem mim");
     assert_eq!(j.lblTipoChamando.text(ui), "Somente Áudio");
     assert_eq!(j.icoTipoChamando.icon(ui), "material:call-fill");
-    assert_eq!(j.lblDesligar.text(ui), "Cancelar");
-    assert_eq!(j.btnDesligar.hint(ui), "Cancelar");
+    assert_eq!(j.btnDesligar.accessible_name(ui), "Cancelar", "o nome para o Narrador");
+    assert_eq!(j.btnDesligar.hint(ui), "Cancelar (Ctrl+Shift+H)");
     assert!(j.btnDesligar.enabled(ui));
     // O `chamando.mp3` em laço (o falso: nada toca).
     assert_eq!(cena.laco.tocando(), Some(SomEmLaco::Chamando));
@@ -761,7 +761,7 @@ fn na_ativa_o_botao_sai_da_chamada_e_o_historico_aberto_le_de_novo() {
         j.lblEstadoChamando.text(ui) == "Em chamada"
     });
     let ui = cena.ui();
-    assert_eq!(j.lblDesligar.text(ui), "Sair da chamada");
+    assert_eq!(j.btnDesligar.accessible_name(ui), "Sair da chamada");
     assert_eq!(j.mniDesligarNaBandeja.text(ui), "Sair da chamada");
     let laco = cena.laco.clone();
     esperar(cena.ui(), "atendida, o chamando.mp3 parou", move |_| {

@@ -71,6 +71,11 @@ pub trait MidiaChamada: Send + Sync {
 
     fn camera(&self, ligada: bool);
 
+    /// Liga ou desliga o som dos outros (as trilhas de áudio recebidas; TODO 6.15). O padrão não
+    /// faz nada: a `MidiaWebRtc` ainda não cala as trilhas remotas (o mudo da saída é da 6.14, com
+    /// a saída escolhida), e a [`MidiaAusente`](crate::MidiaAusente) não tem o que calar.
+    fn som(&self, _ligado: bool) {}
+
     /// O `DELETE` dos recursos WHIP e WHEP (pelo `Location` de cada um). Dispara e não espera: a
     /// resposta não muda nada, e o fim da chamada não pode ficar preso na rede. Vem antes do
     /// [`encerrar`](Self::encerrar), que solta as conexões.

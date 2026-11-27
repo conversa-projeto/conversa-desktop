@@ -772,6 +772,72 @@
       "hover": { "fill": "item_selecionado" },
       "pressed": { "fill": "item_selecionado" }
     },
+    "Button.pilula": {
+      "fill": "chamada_botao",
+      "text": "chamada_icone_botao",
+      "border": ["transparent", 0],
+      "radius": 20,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" },
+      "focused": { "border": ["primaria", 2] },
+      "disabled": { "opacity": 0.4 }
+    },
+    "Button.pilula_desligada": {
+      "fill": "chamada_encerrar",
+      "text": "sobre_erro",
+      "border": ["transparent", 0],
+      "radius": 20,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "chamada_encerrar/85" },
+      "pressed": { "fill": "chamada_encerrar/70" },
+      "focused": { "border": ["chamada_icone_botao", 2] },
+      "disabled": { "opacity": 0.4 }
+    },
+    "Button.pilula_ligada": {
+      "fill": "primaria",
+      "text": "sobre_primaria",
+      "border": ["transparent", 0],
+      "radius": 20,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "primaria/85" },
+      "pressed": { "fill": "primaria/70" },
+      "focused": { "border": ["chamada_icone_botao", 2] },
+      "disabled": { "opacity": 0.4 }
+    },
+    "Button.sair_da_chamada": {
+      "fill": "chamada_encerrar",
+      "text": "sobre_erro",
+      "border": ["transparent", 0],
+      "radius": 20,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "chamada_encerrar/85" },
+      "pressed": { "fill": "chamada_encerrar/70" },
+      "focused": { "border": ["chamada_icone_botao", 2] },
+      "disabled": { "opacity": 0.4 }
+    },
+    "Panel.ponto_chamando": {
+      "fill": "ausente",
+      "border": ["transparent", 0],
+      "radius": 4,
+      "shadow": "none"
+    },
+    "Panel.ponto_em_chamada": {
+      "fill": "online",
+      "border": ["transparent", 0],
+      "radius": 4,
+      "shadow": "none"
+    },
+    "Label.selo_da_chamada": {
+      "fill": "chamada_botao",
+      "text": "texto_secundario",
+      "radius": 9,
+      "padding": [8, 0]
+    },
     "Button.filtro_historico": {
       "fill": "campo_entrada",
       "text": "texto_secundario",

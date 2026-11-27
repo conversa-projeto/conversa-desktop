@@ -211,6 +211,10 @@ impl MidiaChamada for MidiaFalsa {
         self.anotar(format!("camera {ligada}"));
     }
 
+    fn som(&self, ligado: bool) {
+        self.anotar(format!("som {ligado}"));
+    }
+
     fn apagar_os_recursos(&self) {
         self.anotar("apagar_os_recursos");
     }

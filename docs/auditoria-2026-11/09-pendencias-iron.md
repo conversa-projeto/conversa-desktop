@@ -128,6 +128,8 @@
 | IR-133 🆕 | O instalador só registra o prefixo de um `UrlScheme` ligado num form (o Conversa trata o `conversa://` pelo `conversa-sistema`), e a desinstalação não tira as chaves que o app grava no `HKCU` | P2 | `aylis-project` (`WindowsOptions`), `aylis-tools` (`win_installer.rs`, `publish.rs` `url_schemes`) | 9.2, 5.8 | o app registra o `conversa://` na primeira abertura (5.8); desinstalado, a chave do protocolo e a do AUMID ficam (registro `2026-11-26-39`) |
 | IR-134 🆕 | O `data_dir` da desinstalação é uma pasta só; o Conversa guarda no `%LOCALAPPDATA%\Conversa` e no `%APPDATA%\Conversa` | P3 | `aylis-project` (`WindowsOptions`), `aylis-tools` (`win_installer.rs`) | 9.2 | o `data_dir` com o `%LOCALAPPDATA%\Conversa`; as preferências ficam (registro `2026-11-26-39`) |
 | IR-135 🆕 | A versão publicada (o `.exe` e o instalador) vem do `publish.version` do `.aylisproj`, e a do app em Rust do `Cargo.toml`: dois lugares | P3 | `aylis-build`, `aylis-project` (`published_version`) | 9.3 | o teste `sobre.rs` confere as duas e os dados de versão do `conversa.exe` (registro `2026-11-26-37`) |
+| IR-140 🆕 | O `Button` só diz "alternar" ao Narrador quando está marcado: o `access.rs` põe o `Toggled` no botão com `checked` verdadeiro e nada no desmarcado (nem com `checkable`); um botão de liga/desliga sem o `checkable` (o estilo trocado pelo código) não tem como dizer o estado | P2 | `aylis-platform-winit` (`access.rs`, o `build`), `aylis-controls-base` (`Button`) | 6.15 (as pílulas da chamada), FC-951 | o nome com o estado no `accessible_name`, posto pelo código ("Microfone desligado"; registro `2026-11-26-46`) |
+| IR-141 🆕 | O `accessible_name` escrito no JSON do form não passa pelo catálogo: fica fora do `TRANSLATABLE` do `aylis-core` (`i18n.rs`) e do "Atualizar traduções" | P3 | `aylis-core` (`i18n.rs`), `aylis-project` (a coleta dos textos) | 6.15, outros idiomas | no JSON, só textos que já são chaves do `pt-BR.json`; o que muda com o estado vai pelo código com o `tr` (registro `2026-11-26-46`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -716,6 +718,18 @@ Achado ao configurar o instalador (registro `2026-11-26-39`); é a parte "o mesm
 - **Proposta:** `publish.version_from_cargo` (a versão do pacote do executável, `cargo metadata`), como o `version_from_git_tag`, no `aylis-build` e no `publish`.
 - **Contorno:** o teste `app/rust/tests/sobre.rs` falha se o `publish.version` do `.aylisproj` não for a do `Cargo.toml` do workspace, ou se os dados de versão do `conversa.exe` não forem os mesmos.
 - **Pronto quando:** teste do `aylis-build` com o `version_from_cargo`; o Conversa tira a versão do `.aylisproj` e o teste continua passando.
+
+### IR-140 · P2 · O botão de liga/desliga sem o estado para o Narrador 🆕 (TODO 6.15, 2026-11-26)
+- No `access.rs` (`build`), o `Toggled` só vai para o `Button` com `checked` verdadeiro: o desmarcado não diz "desligado", mesmo com `checkable`. As pílulas da chamada (microfone, câmera, som, tela, chat, ponteiro) não usam o `checkable` (o clique alternaria o botão antes de o gerenciador decidir, e a mídia pode recusar) e trocam o estilo pelo código: o Narrador não teria o estado.
+- **Proposta:** o `Button` com `checkable` com o papel de alternar (o `Toggled::False` desmarcado), e uma propriedade (`toggle`, como o `aria-pressed`) para o botão que só mostra o estado, sem alternar no clique.
+- **Contorno:** o `accessible_name` com o estado, posto pelo código com o `tr` ("Microfone ligado", "Microfone desligado", "Compartilhando a tela").
+- **Pronto quando:** teste do `access.rs` com o botão desmarcado dizendo `Toggled::False`; as pílulas passam a usar a propriedade, e o nome volta a ser só "Microfone".
+
+### IR-141 · P3 · O `accessible_name` do JSON fora do catálogo 🆕 (TODO 6.15, 2026-11-26)
+- O `TRANSLATABLE` do `aylis-core` (`i18n.rs`) é `text`, `caption`, `placeholder`, `title`, `display_label`, `hint`, `items`, `labels` e `display_values`: o `accessible_name` escrito no form não é traduzido ao carregar, e o "Atualizar traduções" não o junta.
+- **Proposta:** o `accessible_name` no `TRANSLATABLE`.
+- **Contorno:** no JSON, só textos que já são chaves do `pt-BR.json` ("Atender", "Recusar"); o que muda com o estado vai pelo código, com o `tr`.
+- **Pronto quando:** teste do `i18n` com o `accessible_name` traduzido ao carregar o form.
 
 ---
 

@@ -935,6 +935,37 @@ async fn microfone_liga_e_desliga() {
     assert_eq!(c.midia_com("microfone"), ["microfone false", "microfone true"]);
 }
 
+/// O som dos outros (a pílula "Som", TODO 6.15): começa ligado, alterna só com chamada e não mexe
+/// no microfone; a chamada seguinte começa com ele ligado de novo.
+#[tokio::test(start_paused = true)]
+async fn o_som_dos_outros_liga_e_desliga_so_na_chamada() {
+    let c = Cena::montar();
+    c.g.alternar_som();
+    rodar().await;
+    assert!(c.atual().som_ligado, "sem chamada, nada muda");
+    assert!(c.midia_com("som").is_empty());
+
+    c.ativa_com_o_outro().await;
+    assert!(c.atual().som_ligado);
+    c.g.alternar_som();
+    rodar().await;
+    let atual = c.atual();
+    assert!(!atual.som_ligado);
+    assert!(atual.microfone_ligado, "o microfone continua");
+    assert!(atual.resumo_para_registro().contains("som mudo"));
+    c.g.alternar_som();
+    rodar().await;
+    assert!(c.atual().som_ligado);
+    assert_eq!(c.midia_com("som"), ["som false", "som true"]);
+
+    c.g.alternar_som();
+    rodar().await;
+    c.g.desligar();
+    rodar().await;
+    assert_eq!(c.atual().fase, FaseChamada::Inativo);
+    assert!(c.atual().som_ligado, "a próxima chamada começa com o som");
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_camera_so_alterna_com_ela_aberta() {
     let c = Cena::montar();

@@ -423,6 +423,21 @@ impl GerenciadorChamadas {
         });
     }
 
+    /// O som dos outros (a pílula "Som" da janela da chamada, TODO 6.15; o `alternarSaidaAudio` do
+    /// web): desligado, nada dos outros toca aqui, e eles continuam me ouvindo. Vale em toda a
+    /// chamada, mesmo sem a mídia local (quem só assiste também ouve).
+    pub fn alternar_som(&self) {
+        self.na_vez(|interno| async move {
+            let atual = interno.estado.atual();
+            if !atual.em_chamada() {
+                return;
+            }
+            let ligado = !atual.som_ligado;
+            interno.midia.som(ligado);
+            interno.atualizar(|e| e.som_ligado = ligado);
+        });
+    }
+
     /// "Adicionar à chamada": um `PUT /chamada/usuario` por pessoa, em sequência (como o web), e
     /// depois os dados.
     pub fn adicionar(&self, usuarios: Vec<i64>) {
