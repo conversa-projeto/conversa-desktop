@@ -90,7 +90,12 @@ pub enum BadgeStyle {
     Success,
     Warning,
     Bot,
+    Comunicacao,
+    NaoConferida,
     NaoLidas,
+    Negada,
+    Padrao,
+    Permitida,
     ResultadosDaPesquisa,
 }
 
@@ -106,7 +111,12 @@ impl aylis::prelude::PropEnum for BadgeStyle {
         "success",
         "warning",
         "bot",
+        "comunicacao",
+        "nao_conferida",
         "nao_lidas",
+        "negada",
+        "padrao",
+        "permitida",
         "resultados_da_pesquisa",
     ];
     fn from_index(index: usize) -> Option<Self> {
@@ -121,7 +131,12 @@ impl aylis::prelude::PropEnum for BadgeStyle {
             Self::Success,
             Self::Warning,
             Self::Bot,
+            Self::Comunicacao,
+            Self::NaoConferida,
             Self::NaoLidas,
+            Self::Negada,
+            Self::Padrao,
+            Self::Permitida,
             Self::ResultadosDaPesquisa,
         ]
         .get(index)
@@ -656,6 +671,7 @@ pub enum FormName {
     FrmPerfil,
     FrmPerfilUsuario,
     FrmSistema,
+    FrmDispositivos,
     FrmAcessos,
     FrmCores,
     FrmEncaminhar,
@@ -704,6 +720,7 @@ impl aylis::prelude::PropEnum for FormName {
         "frmPerfil",
         "frmPerfilUsuario",
         "frmSistema",
+        "frmDispositivos",
         "frmAcessos",
         "frmCores",
         "frmEncaminhar",
@@ -751,6 +768,7 @@ impl aylis::prelude::PropEnum for FormName {
             Self::FrmPerfil,
             Self::FrmPerfilUsuario,
             Self::FrmSistema,
+            Self::FrmDispositivos,
             Self::FrmAcessos,
             Self::FrmCores,
             Self::FrmEncaminhar,
@@ -1001,6 +1019,7 @@ pub enum PanelStyle {
     BolhaOcultaOutro,
     BolhaOcultaPropria,
     CamadaSoltar,
+    CampoDaSessao,
     CitacaoOutro,
     CitacaoPropria,
     CorPasta,
@@ -1024,6 +1043,9 @@ pub enum PanelStyle {
     MensagemSelecionadaNoChat,
     MiniaturaAtual,
     MiniaturaDaGaleria,
+    Periferico,
+    PerifericoAusente,
+    PerifericoEscolhido,
     PilulaDaSelecao,
     PlayDoVideo,
     PontoGravando,
@@ -1053,6 +1075,7 @@ impl aylis::prelude::PropEnum for PanelStyle {
         "bolha_oculta_outro",
         "bolha_oculta_propria",
         "camada_soltar",
+        "campo_da_sessao",
         "citacao_outro",
         "citacao_propria",
         "cor_pasta",
@@ -1076,6 +1099,9 @@ impl aylis::prelude::PropEnum for PanelStyle {
         "mensagem_selecionada_no_chat",
         "miniatura_atual",
         "miniatura_da_galeria",
+        "periferico",
+        "periferico_ausente",
+        "periferico_escolhido",
         "pilula_da_selecao",
         "play_do_video",
         "ponto_gravando",
@@ -1104,6 +1130,7 @@ impl aylis::prelude::PropEnum for PanelStyle {
             Self::BolhaOcultaOutro,
             Self::BolhaOcultaPropria,
             Self::CamadaSoltar,
+            Self::CampoDaSessao,
             Self::CitacaoOutro,
             Self::CitacaoPropria,
             Self::CorPasta,
@@ -1127,6 +1154,9 @@ impl aylis::prelude::PropEnum for PanelStyle {
             Self::MensagemSelecionadaNoChat,
             Self::MiniaturaAtual,
             Self::MiniaturaDaGaleria,
+            Self::Periferico,
+            Self::PerifericoAusente,
+            Self::PerifericoEscolhido,
             Self::PilulaDaSelecao,
             Self::PlayDoVideo,
             Self::PontoGravando,
@@ -1975,6 +2005,7 @@ include!("components/forms/configuracoes_registro.rs");
 include!("components/forms/configuracoes_perfil.rs");
 include!("components/forms/perfil_usuario_perfil_usuario.rs");
 include!("components/forms/configuracoes_sistema.rs");
+include!("components/forms/configuracoes_dispositivos.rs");
 include!("components/forms/configuracoes_acessos.rs");
 include!("components/forms/configuracoes_cores.rs");
 include!("components/forms/chat_encaminhar.rs");

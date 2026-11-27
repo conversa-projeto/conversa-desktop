@@ -40,6 +40,8 @@ pub mod login;
 pub mod pasta_aberta;
 pub mod pastas;
 pub mod perfil_usuario;
+// As permissões do Windows e o aviso no momento do uso (8.9).
+pub mod permissoes;
 pub mod pesquisa;
 mod ponte;
 pub mod principal;

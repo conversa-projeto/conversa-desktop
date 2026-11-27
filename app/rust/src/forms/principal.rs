@@ -210,6 +210,8 @@ impl FrmPrincipal {
             telas::principal::ligacao::avisar_o_foco(ui, &nucleo);
         }
         telas::olhar_de_novo(ui);
+        // A volta das Configurações do Windows (8.9): as permissões são lidas de novo, fora da tela.
+        telas::permissoes::conferir(ui);
     }
 
     /// A janela perdeu o foco (outro app, minimizada, escondida na bandeja): nada mais é marcado

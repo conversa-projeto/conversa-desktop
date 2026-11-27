@@ -23,6 +23,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use aylis::prelude::*;
 use conversa_dados::{AnexoLocal, Nucleo};
 use conversa_midia::foto_em_jpeg;
+use conversa_modelo::perifericos::TipoDePeriferico;
 
 use super::{CameraDoComputador, ConfigDaCamera, config, nome_da_foto, nome_do_quadro, proxima_camera};
 use crate::generated::{FrmCamera, FrmCameraComponents, FrmPrincipal};
@@ -113,12 +114,22 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, enviador: EnviadorDeCapturas) -> Resu
     c.form.set_align(ui, aylis::prelude::Align::Contents);
     let cameras = cameras_conhecidas(ui);
     c.btnTrocarCamera.set_visible(ui, cameras.len() > 1);
+    // A câmera escolhida nas Configurações (8.20), se está ligada; senão, a primeira.
+    let atual = nucleo
+        .perifericos()
+        .escolhidos()
+        .para_abrir(
+            TipoDePeriferico::Camera,
+            cameras.iter().map(|camera| camera.id.as_str()),
+        )
+        .and_then(|id| cameras.iter().position(|camera| camera.id == id))
+        .unwrap_or(0);
     let sessao = Sessao {
         nucleo: nucleo.clone(),
         enviador,
         config: config(ui),
         cameras,
-        atual: 0,
+        atual,
         pronta: false,
         tirando: false,
         previa: None,

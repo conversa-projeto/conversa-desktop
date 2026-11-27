@@ -22,10 +22,14 @@ pub use velocidade::{FonteAcelerada, VelocidadeCompartilhada};
 mod gravador;
 mod gravador_falso;
 pub use gravador::{
-    Captura, EXTENSAO_DA_GRAVACAO, GravadorAudio, MIME_DA_GRAVACAO, Microfone, MicrofoneDoSistema, SemMicrofone,
-    SomPcm, juntar_trechos, ler_wav,
+    Captura, EXTENSAO_DA_GRAVACAO, EntradasDeAudio, GravadorAudio, MIME_DA_GRAVACAO, Microfone, MicrofoneDoSistema,
+    MicrofoneEscolhido, SemMicrofone, SomPcm, juntar_trechos, ler_wav,
 };
-pub use gravador_falso::{MicrofoneFalso, TAXA_DO_MICROFONE_FALSO};
+pub use gravador_falso::{EntradasFalsas, MicrofoneFalso, TAXA_DO_MICROFONE_FALSO};
+
+// Os periféricos que o `aylis-media` lista (TODO 8.20): microfones, saídas e câmeras.
+mod perifericos;
+pub use perifericos::{ListaDoAylis, listar_do_sistema, microfones_do_sistema, sem_loopback};
 
 // A foto da câmera (TODO 4.24): o quadro em PNG do `CameraView` vira o JPEG do envio (IR-57).
 mod camera;

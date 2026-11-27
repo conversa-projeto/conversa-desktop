@@ -115,6 +115,9 @@ pub mod perfil_usuario_perfil_usuario;
 #[path = "../src/forms/configuracoes/sistema.rs"]
 pub mod configuracoes_sistema;
 
+#[path = "../src/forms/configuracoes/dispositivos.rs"]
+pub mod configuracoes_dispositivos;
+
 #[path = "../src/forms/configuracoes/acessos.rs"]
 pub mod configuracoes_acessos;
 
@@ -1358,6 +1361,31 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmSistema.btnSalvarSistema_click",
         aylis::prelude::instances::form_handler(FrmSistema::btnSalvarSistema_click),
+    );
+    ui.register_form_class("frmDispositivos", FrmDispositivos::bind);
+    ui.register_handler(
+        "frmDispositivos.btnAtualizarLista_click",
+        aylis::prelude::instances::form_handler(FrmDispositivos::btnAtualizarLista_click),
+    );
+    ui.register_handler(
+        "frmDispositivos.lstPerifericos_bind",
+        aylis::prelude::instances::form_handler(FrmDispositivos::lstPerifericos_bind),
+    );
+    ui.register_handler(
+        "frmDispositivos.btnConferirPermissoes_click",
+        aylis::prelude::instances::form_handler(FrmDispositivos::btnConferirPermissoes_click),
+    );
+    ui.register_handler(
+        "frmDispositivos.btnAbrirMicrofone_click",
+        aylis::prelude::instances::form_handler(FrmDispositivos::btnAbrirMicrofone_click),
+    );
+    ui.register_handler(
+        "frmDispositivos.btnAbrirCamera_click",
+        aylis::prelude::instances::form_handler(FrmDispositivos::btnAbrirCamera_click),
+    );
+    ui.register_handler(
+        "frmDispositivos.btnAbrirNotificacoes_click",
+        aylis::prelude::instances::form_handler(FrmDispositivos::btnAbrirNotificacoes_click),
     );
     ui.register_form_class("frmAcessos", FrmAcessos::bind);
     ui.register_handler(

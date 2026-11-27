@@ -17,6 +17,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use aylis_media::capture::{AudioInput, write_wav};
+use conversa_dados::PerifericosRepositorio;
+use conversa_modelo::perifericos::TipoDePeriferico;
 
 /// A extensão das gravações (o contorno da IR-08).
 pub const EXTENSAO_DA_GRAVACAO: &str = "wav";
@@ -40,15 +42,74 @@ pub trait Captura: Send {
     fn terminar(self: Box<Self>, destino: &Path) -> Result<f64, String>;
 }
 
+/// As entradas de áudio pelo nome (TODO 8.20): a lista e a abertura de uma delas (vazio: a padrão
+/// do sistema). A do app é o [`MicrofoneDoSistema`]; a dos testes, a
+/// [`EntradasFalsas`](crate::EntradasFalsas).
+pub trait EntradasDeAudio: Send + Sync {
+    /// Os nomes dos microfones ligados agora (sem o som das saídas, o *loopback*).
+    fn listar(&self) -> Vec<String>;
+    /// Abre o microfone `nome` (vazio: o padrão) e começa a gravar um trecho.
+    fn abrir_pelo_nome(&self, nome: &str) -> Result<Box<dyn Captura>, String>;
+}
+
 /// O microfone padrão do sistema, pelo `aylis-media` (o WASAPI no Windows).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct MicrofoneDoSistema;
 
 impl Microfone for MicrofoneDoSistema {
     fn abrir(&self) -> Result<Box<dyn Captura>, String> {
-        let entrada = AudioInput::open("")?;
+        self.abrir_pelo_nome("")
+    }
+}
+
+impl EntradasDeAudio for MicrofoneDoSistema {
+    fn listar(&self) -> Vec<String> {
+        crate::perifericos::microfones_do_sistema()
+    }
+
+    fn abrir_pelo_nome(&self, nome: &str) -> Result<Box<dyn Captura>, String> {
+        let entrada = AudioInput::open(nome)?;
         entrada.start_recording();
         Ok(Box::new(CapturaDoSistema(entrada)))
+    }
+}
+
+/// O microfone escolhido nas Configurações (TODO 8.20): a cada trecho, o escolhido, se está ligado;
+/// senão (ou sem escolha), o padrão do Windows. O escolhido que não abre (ocupado, tirado agora)
+/// também dá lugar ao padrão. O registro não leva o nome do microfone.
+pub struct MicrofoneEscolhido {
+    entradas: Arc<dyn EntradasDeAudio>,
+    perifericos: PerifericosRepositorio,
+}
+
+impl MicrofoneEscolhido {
+    pub fn novo(entradas: Arc<dyn EntradasDeAudio>, perifericos: PerifericosRepositorio) -> Self {
+        Self { entradas, perifericos }
+    }
+
+    /// O microfone do sistema com a escolha do núcleo.
+    pub fn do_sistema(perifericos: PerifericosRepositorio) -> Self {
+        Self::novo(Arc::new(MicrofoneDoSistema), perifericos)
+    }
+}
+
+impl Microfone for MicrofoneEscolhido {
+    fn abrir(&self) -> Result<Box<dyn Captura>, String> {
+        let escolha = self.perifericos.escolhidos();
+        if escolha.microfone.is_none() {
+            return self.entradas.abrir_pelo_nome("");
+        }
+        let ligados = self.entradas.listar();
+        match escolha.para_abrir(TipoDePeriferico::Microfone, ligados.iter().map(String::as_str)) {
+            Some(nome) => self.entradas.abrir_pelo_nome(&nome).or_else(|erro| {
+                tracing::info!(%erro, "o microfone escolhido não abriu: a gravação vai no padrão");
+                self.entradas.abrir_pelo_nome("")
+            }),
+            None => {
+                tracing::info!("o microfone escolhido não está ligado: a gravação vai no padrão");
+                self.entradas.abrir_pelo_nome("")
+            }
+        }
     }
 }
 
@@ -283,6 +344,33 @@ mod testes {
         drop(g);
         assert!(!falso.aberto(), "o gravador solto fecha o microfone");
         assert_eq!((falso.aberturas(), falso.fechamentos()), (3, 3));
+    }
+
+    #[test]
+    fn o_microfone_escolhido_grava_e_o_que_sumiu_ou_recusa_da_lugar_ao_padrao() {
+        let rt = tokio::runtime::Builder::new_current_thread().build().expect("runtime");
+        let perifericos = PerifericosRepositorio::new(None, rt.handle().clone());
+        let falso = MicrofoneFalso::novo();
+        let entradas = crate::EntradasFalsas::novas(&["Microfone (Realtek)", "Fone USB"], falso.clone());
+        let microfone = MicrofoneEscolhido::novo(Arc::new(entradas.clone()), perifericos.clone());
+        let abrir_e_fechar = || drop(microfone.abrir().expect("abre"));
+
+        abrir_e_fechar();
+        perifericos.escolher(TipoDePeriferico::Microfone, Some("Fone USB".into()));
+        abrir_e_fechar();
+        entradas.ligar(&["Microfone (Realtek)"]);
+        abrir_e_fechar();
+        entradas.ligar(&["Microfone (Realtek)", "Fone USB"]);
+        abrir_e_fechar();
+        entradas.recusar("Fone USB");
+        abrir_e_fechar();
+        assert_eq!(
+            entradas.abertas(),
+            ["", "Fone USB", "", "Fone USB", "Fone USB", ""],
+            "o padrão sem escolha; o escolhido; o padrão sem ele; ele de volta; ele recusa e vai o padrão"
+        );
+        assert!(!falso.aberto(), "cada trecho fechou");
+        assert_eq!(falso.aberturas(), 5);
     }
 
     #[test]

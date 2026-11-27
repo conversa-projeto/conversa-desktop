@@ -29,9 +29,10 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use aylis::prelude::*;
-use conversa_dados::{AnexoLocal, Nucleo, caminho_padrao_das_gravacoes};
+use conversa_dados::{AnexoLocal, Nucleo, PerifericosRepositorio, caminho_padrao_das_gravacoes};
 use conversa_midia::{
-    EXTENSAO_DA_GRAVACAO, GravadorAudio, Microfone, MicrofoneDoSistema, PlayerAudio, SemMicrofone, juntar_trechos,
+    EXTENSAO_DA_GRAVACAO, GravadorAudio, Microfone, MicrofoneDoSistema, MicrofoneEscolhido, PlayerAudio, SemMicrofone,
+    juntar_trechos,
 };
 use conversa_modelo::audio::BARRAS_ONDA;
 use tokio::task::AbortHandle;
@@ -129,6 +130,15 @@ impl ConfigDaGravacao {
     pub fn do_sistema() -> Self {
         Self {
             microfone: Arc::new(MicrofoneDoSistema),
+            ..Self::sem_microfone()
+        }
+    }
+
+    /// O microfone escolhido nas Configurações (8.20; o padrão do Windows sem escolha, ou com o
+    /// escolhido desligado), com as gravações no cache dos anexos.
+    pub fn escolhido(perifericos: PerifericosRepositorio) -> Self {
+        Self {
+            microfone: Arc::new(MicrofoneEscolhido::do_sistema(perifericos)),
             ..Self::sem_microfone()
         }
     }

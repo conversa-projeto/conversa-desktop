@@ -20,7 +20,9 @@
 //!   cada vez que ela aparece e cai quando ela sai (também com a seção);
 //! - a aba Pessoas › Usuários recebe o `frmAcessos` (8.11, 8.12, 8.18 e 8.19, o [`super::acessos`])
 //!   a cada vez que aparece, e ele sai quando ela sai (também com a seção): a senha digitada no
-//!   "Novo usuário" ou no ramal não fica num campo escondido.
+//!   "Novo usuário" ou no ramal não fica num campo escondido;
+//! - as abas Sessão e periféricos (8.20) e Permissões do Windows (8.9) recebem o `frmDispositivos`
+//!   (o [`super::dispositivos`]), cada uma com a parte dela, a cada vez que aparecem.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -109,6 +111,7 @@ pub fn sair_da_secao(ui: &mut Ui) {
         super::perfil::ligacao::tirar_de(ui, c.pnlPerfilEmbutido.id);
         super::sistema::ligacao::tirar_de(ui, c.pnlSistemaEmbutido.id);
         super::acessos::ligacao::tirar_de(ui, c.pnlAcessosEmbutido.id);
+        super::dispositivos::ligacao::tirar_de(ui, c.pnlDispositivosEmbutido.id);
         ui.with_form::<FrmConfiguracoes>(c.form.id, |frm, _| frm.fechar_a_privacidade());
     }
 }
@@ -160,6 +163,7 @@ fn botao_da_aba(c: &FrmConfiguracoesComponents, aba: Aba) -> Button {
         Aba::Notificacoes => c.btnAbaNotificacoes,
         Aba::Qualidade => c.btnAbaQualidade,
         Aba::Dispositivos => c.btnAbaDispositivos,
+        Aba::Permissoes => c.btnAbaPermissoes,
         Aba::RamalSip => c.btnAbaRamalSip,
         Aba::Inicializacao => c.btnAbaInicializacao,
         Aba::Servidor => c.btnAbaServidor,
@@ -305,6 +309,18 @@ fn pintar_a_aba(ui: &mut Ui, c: FrmConfiguracoesComponents, aba: Aba, permissoes
         super::acessos::ligacao::mostrar_em(ui, c.pnlAcessosEmbutido.id);
     } else {
         super::acessos::ligacao::tirar_de(ui, c.pnlAcessosEmbutido.id);
+    }
+    // Sessão e periféricos (8.20) e Permissões do Windows (8.9): o mesmo form, cada aba com a parte
+    // dela, lido de novo a cada vez que aparece (os periféricos e as permissões mudam fora do app).
+    let parte_dos_dispositivos = match aba {
+        Aba::Dispositivos => Some(super::dispositivos::ParteDosDispositivos::Sessao),
+        Aba::Permissoes => Some(super::dispositivos::ParteDosDispositivos::Permissoes),
+        _ => None,
+    };
+    c.lytAbaDispositivos.set_visible(ui, parte_dos_dispositivos.is_some());
+    match parte_dos_dispositivos {
+        Some(parte) => super::dispositivos::ligacao::mostrar_em(ui, c.pnlDispositivosEmbutido.id, parte),
+        None => super::dispositivos::ligacao::tirar_de(ui, c.pnlDispositivosEmbutido.id),
     }
     match aba {
         Aba::Servidor => embutir_o_servidor(ui, c),

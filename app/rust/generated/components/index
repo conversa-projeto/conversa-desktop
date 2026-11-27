@@ -34,6 +34,7 @@ frmRegistroDoApp
 frmPerfil
 frmPerfilUsuario
 frmSistema
+frmDispositivos
 frmAcessos
 frmCores
 frmEncaminhar
@@ -41,5 +42,5 @@ frmAgendar
 frmAgendadas
 frmFigurinhas
 frmResumoConversa
-theme themes/conversa-claro.json 1795738703261205900 25700
-theme themes/conversa-escuro.json 1795738703261205900 101
+theme themes/conversa-claro.json 1795744998628690400 27059
+theme themes/conversa-escuro.json 1795689733768959100 101

@@ -33,6 +33,7 @@ use crate::envio::{ConfigDoEnvio, EnvioMensagens};
 use crate::fim::{ChamadaDaSessao, ConfigDoVencimento, Encerramento, LugarDaChamada};
 use crate::mensagens::MensagensRepositorio;
 use crate::pastas::PastasRepositorio;
+use crate::perifericos::PerifericosRepositorio;
 use crate::permissoes::PermissoesRepositorio;
 use crate::rascunhos::RascunhosRepositorio;
 use crate::recarga::{ConfigDaRecarga, RecargaDaLista};
@@ -259,6 +260,8 @@ struct Interno {
     aparencia: AparenciaRepositorio,
     /// O zoom da interface guardado (8.21): o app o lê ao abrir e guarda o novo.
     zoom: ZoomRepositorio,
+    /// O microfone, a saída e a câmera escolhidos (8.20): quem abre lê daqui.
+    perifericos: PerifericosRepositorio,
     /// A tarefa que reage aos eventos do sistema (1.18), se alguém os ligou.
     sistema: Mutex<Option<JoinHandle<()>>>,
     /// As tarefas que vivem com o núcleo: o fim pelo 401 e pelo vencimento (2.4), o ciclo da
@@ -330,6 +333,7 @@ impl Nucleo {
         let nao_perturbe = NaoPerturbe::novo(config.preferencias.clone(), Arc::clone(&relogio));
         let aparencia = AparenciaRepositorio::new(config.preferencias.clone(), rt.clone());
         let zoom = ZoomRepositorio::new(config.preferencias.clone(), rt.clone());
+        let perifericos = PerifericosRepositorio::new(config.preferencias.clone(), rt.clone());
         let conversas = ConversasRepositorio::new(
             &rt,
             api.clone(),
@@ -518,6 +522,7 @@ impl Nucleo {
                 nao_perturbe,
                 aparencia,
                 zoom,
+                perifericos,
                 sistema: Mutex::new(None),
                 tarefas,
             }),
@@ -734,6 +739,12 @@ impl Nucleo {
     /// todas as contas. Quem muda o zoom das janelas é o Aylis; o app guarda aqui o valor novo.
     pub fn zoom(&self) -> &ZoomRepositorio {
         &self.interno.zoom
+    }
+
+    /// O microfone, a saída de áudio e a câmera escolhidos (8.20, FC-818), guardados neste
+    /// computador para todas as contas: a gravação, a foto, os sons e a chamada abrem por aqui.
+    pub fn perifericos(&self) -> &PerifericosRepositorio {
+        &self.interno.perifericos
     }
 
     /// Oculta (`true`) ou mostra a barra de navegação (2.30). Vale na hora; a gravação vai às

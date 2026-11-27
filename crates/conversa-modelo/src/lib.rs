@@ -43,7 +43,11 @@ pub mod parece_codigo;
 pub mod pasta;
 pub mod perfil;
 pub mod perfil_usuario;
+// Os microfones, as saídas e as câmeras, com a escolha lembrada (8.20).
+pub mod perifericos;
 pub mod permissoes;
+// A Privacidade do Windows: o microfone, a câmera e as notificações (8.9).
+pub mod permissoes_do_windows;
 pub mod pesquisa;
 // A pesquisa na conversa aberta (8.6); a de todos os chats (8.5) é o `pesquisa`.
 pub mod pesquisa_na_conversa;

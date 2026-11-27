@@ -174,6 +174,8 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     }
     // As câmeras ligadas, para o "Câmera" do "+" (4.24), sem abrir nenhuma.
     camera::ligacao::conferir_as_cameras(ui, nucleo);
+    // As permissões do Windows (8.9), para o aviso do gravar, da câmera e do chamar.
+    telas::permissoes::conferir(ui);
     let form = c.form.id;
     let mut ponte = Ponte::new(ui, form, nucleo.rt().clone());
     ponte.estado(vm.estado(), move |ui, estado| mostrar(ui, c, estado));
@@ -562,6 +564,10 @@ pub(crate) fn abrir_a_camera(ui: &mut Ui, vm: &ChatViewModel) {
     let Some(nucleo) = telas::nucleo(ui) else {
         return;
     };
+    // O Windows bloqueia a câmera (8.9): o aviso no lugar dela.
+    if telas::permissoes::avisar_se_bloqueado(ui, conversa_modelo::permissoes_do_windows::Uso::Fotografar) {
+        return;
+    }
     if let Err(erro) = camera::ligacao::abrir(ui, &nucleo, vm.enviador_de_capturas()) {
         tracing::warn!(%erro, "a câmera não abriu");
     }
