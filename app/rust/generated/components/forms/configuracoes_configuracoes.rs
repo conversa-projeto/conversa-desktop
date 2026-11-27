@@ -84,6 +84,9 @@ pub struct FrmConfiguracoes {
     pub pnlRegistroEmbutido: Panel,
     pub lytAbaSobre: Layout,
     pub scrAbaSobre: ScrollBox,
+    pub pnlVersao: Panel,
+    pub lblTituloVersao: Label,
+    pub lblVersao: Label,
     pub pnlAtalhos: Panel,
     pub lblTituloAtalhos: Label,
     pub lblTextoAtalhos: Label,
@@ -123,6 +126,17 @@ pub struct FrmConfiguracoes {
     pub lytAtalhoZoomNormal: Layout,
     pub lblTeclaZoomNormal: Label,
     pub lblAcaoZoomNormal: Label,
+    pub pnlAvisosDeTerceiros: Panel,
+    pub lblTituloAvisos: Label,
+    pub lblTextoAvisos: Label,
+    pub lblQuantosAvisos: Label,
+    pub lstAvisos: VirtualList,
+    pub pnlLinhaAviso: Panel,
+    pub pnlDivisorAviso: Panel,
+    pub lblLicencaAviso: Label,
+    pub lytTextosAviso: Layout,
+    pub lblNomeAviso: Label,
+    pub lblOrigemAviso: Label,
     pub lytAbaPerfil: Layout,
     pub pnlPerfilEmbutido: Panel,
     pub lytAbaSistema: Layout,
@@ -224,6 +238,9 @@ pub struct FrmConfiguracoesComponents {
     pub pnlRegistroEmbutido: Panel,
     pub lytAbaSobre: Layout,
     pub scrAbaSobre: ScrollBox,
+    pub pnlVersao: Panel,
+    pub lblTituloVersao: Label,
+    pub lblVersao: Label,
     pub pnlAtalhos: Panel,
     pub lblTituloAtalhos: Label,
     pub lblTextoAtalhos: Label,
@@ -263,6 +280,17 @@ pub struct FrmConfiguracoesComponents {
     pub lytAtalhoZoomNormal: Layout,
     pub lblTeclaZoomNormal: Label,
     pub lblAcaoZoomNormal: Label,
+    pub pnlAvisosDeTerceiros: Panel,
+    pub lblTituloAvisos: Label,
+    pub lblTextoAvisos: Label,
+    pub lblQuantosAvisos: Label,
+    pub lstAvisos: VirtualList,
+    pub pnlLinhaAviso: Panel,
+    pub pnlDivisorAviso: Panel,
+    pub lblLicencaAviso: Label,
+    pub lytTextosAviso: Layout,
+    pub lblNomeAviso: Label,
+    pub lblOrigemAviso: Label,
     pub lytAbaPerfil: Layout,
     pub pnlPerfilEmbutido: Panel,
     pub lytAbaSistema: Layout,
@@ -278,6 +306,41 @@ pub struct FrmConfiguracoesComponents {
     pub pnlCoresEmbutido: Panel,
 }
 
+/// Uma linha do `lstAvisos` (as cópias das peças do modelo na linha do item `index`).
+#[derive(Clone, Copy, Debug)]
+pub struct FrmConfiguracoesLstAvisosRow {
+    pub index: usize,
+    pub pnlLinhaAviso: Panel,
+    pub pnlDivisorAviso: Panel,
+    pub lblLicencaAviso: Label,
+    pub lytTextosAviso: Layout,
+    pub lblNomeAviso: Label,
+    pub lblOrigemAviso: Label,
+}
+
+impl FrmConfiguracoesComponents {
+    /// A linha do item `index` do `lstAvisos` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstAvisos_row(&self, ui: &Ui, index: usize) -> Option<FrmConfiguracoesLstAvisosRow> {
+        Some(FrmConfiguracoesLstAvisosRow {
+            index,
+            pnlLinhaAviso: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstAvisos.id, index, self.pnlLinhaAviso.id)? },
+            pnlDivisorAviso: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstAvisos.id, index, self.pnlDivisorAviso.id)? },
+            lblLicencaAviso: Label { id: aylis::prelude::VirtualList::part(ui, self.lstAvisos.id, index, self.lblLicencaAviso.id)? },
+            lytTextosAviso: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstAvisos.id, index, self.lytTextosAviso.id)? },
+            lblNomeAviso: Label { id: aylis::prelude::VirtualList::part(ui, self.lstAvisos.id, index, self.lblNomeAviso.id)? },
+            lblOrigemAviso: Label { id: aylis::prelude::VirtualList::part(ui, self.lstAvisos.id, index, self.lblOrigemAviso.id)? },
+        })
+    }
+
+    /// A linha do `lstAvisos` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstAvisos_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmConfiguracoesLstAvisosRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstAvisos.id, component)?;
+        self.lstAvisos_row(ui, index)
+    }
+
+}
+
 impl std::ops::Deref for FrmConfiguracoes {
     type Target = Form;
     fn deref(&self) -> &Form {
@@ -286,6 +349,26 @@ impl std::ops::Deref for FrmConfiguracoes {
 }
 
 impl FrmConfiguracoes {
+    /// A linha do item `index` do `lstAvisos` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstAvisos_row(&self, ui: &Ui, index: usize) -> Option<FrmConfiguracoesLstAvisosRow> {
+        Some(FrmConfiguracoesLstAvisosRow {
+            index,
+            pnlLinhaAviso: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstAvisos.id, index, self.pnlLinhaAviso.id)? },
+            pnlDivisorAviso: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstAvisos.id, index, self.pnlDivisorAviso.id)? },
+            lblLicencaAviso: Label { id: aylis::prelude::VirtualList::part(ui, self.lstAvisos.id, index, self.lblLicencaAviso.id)? },
+            lytTextosAviso: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstAvisos.id, index, self.lytTextosAviso.id)? },
+            lblNomeAviso: Label { id: aylis::prelude::VirtualList::part(ui, self.lstAvisos.id, index, self.lblNomeAviso.id)? },
+            lblOrigemAviso: Label { id: aylis::prelude::VirtualList::part(ui, self.lstAvisos.id, index, self.lblOrigemAviso.id)? },
+        })
+    }
+
+    /// A linha do `lstAvisos` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstAvisos_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmConfiguracoesLstAvisosRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstAvisos.id, component)?;
+        self.lstAvisos_row(ui, index)
+    }
+
     /// Monta a instância de um frmConfiguracoes recém-criado (o `register` liga). Um componente que
     /// sumiu do form ou mudou de classe impede o form de abrir, com a lista do que não bate.
     pub fn bind(ui: &mut Ui, root: ComponentId) -> Result<Box<dyn std::any::Any>, String> {
@@ -373,6 +456,9 @@ impl FrmConfiguracoes {
             pnlRegistroEmbutido: Panel { id: handles::resolve(ui, root, "pnlRegistroEmbutido", "Panel", &mut problems) },
             lytAbaSobre: Layout { id: handles::resolve(ui, root, "lytAbaSobre", "Layout", &mut problems) },
             scrAbaSobre: ScrollBox { id: handles::resolve(ui, root, "scrAbaSobre", "ScrollBox", &mut problems) },
+            pnlVersao: Panel { id: handles::resolve(ui, root, "pnlVersao", "Panel", &mut problems) },
+            lblTituloVersao: Label { id: handles::resolve(ui, root, "lblTituloVersao", "Label", &mut problems) },
+            lblVersao: Label { id: handles::resolve(ui, root, "lblVersao", "Label", &mut problems) },
             pnlAtalhos: Panel { id: handles::resolve(ui, root, "pnlAtalhos", "Panel", &mut problems) },
             lblTituloAtalhos: Label { id: handles::resolve(ui, root, "lblTituloAtalhos", "Label", &mut problems) },
             lblTextoAtalhos: Label { id: handles::resolve(ui, root, "lblTextoAtalhos", "Label", &mut problems) },
@@ -412,6 +498,17 @@ impl FrmConfiguracoes {
             lytAtalhoZoomNormal: Layout { id: handles::resolve(ui, root, "lytAtalhoZoomNormal", "Layout", &mut problems) },
             lblTeclaZoomNormal: Label { id: handles::resolve(ui, root, "lblTeclaZoomNormal", "Label", &mut problems) },
             lblAcaoZoomNormal: Label { id: handles::resolve(ui, root, "lblAcaoZoomNormal", "Label", &mut problems) },
+            pnlAvisosDeTerceiros: Panel { id: handles::resolve(ui, root, "pnlAvisosDeTerceiros", "Panel", &mut problems) },
+            lblTituloAvisos: Label { id: handles::resolve(ui, root, "lblTituloAvisos", "Label", &mut problems) },
+            lblTextoAvisos: Label { id: handles::resolve(ui, root, "lblTextoAvisos", "Label", &mut problems) },
+            lblQuantosAvisos: Label { id: handles::resolve(ui, root, "lblQuantosAvisos", "Label", &mut problems) },
+            lstAvisos: VirtualList { id: handles::resolve(ui, root, "lstAvisos", "VirtualList", &mut problems) },
+            pnlLinhaAviso: Panel { id: handles::resolve(ui, root, "pnlLinhaAviso", "Panel", &mut problems) },
+            pnlDivisorAviso: Panel { id: handles::resolve(ui, root, "pnlDivisorAviso", "Panel", &mut problems) },
+            lblLicencaAviso: Label { id: handles::resolve(ui, root, "lblLicencaAviso", "Label", &mut problems) },
+            lytTextosAviso: Layout { id: handles::resolve(ui, root, "lytTextosAviso", "Layout", &mut problems) },
+            lblNomeAviso: Label { id: handles::resolve(ui, root, "lblNomeAviso", "Label", &mut problems) },
+            lblOrigemAviso: Label { id: handles::resolve(ui, root, "lblOrigemAviso", "Label", &mut problems) },
             lytAbaPerfil: Layout { id: handles::resolve(ui, root, "lytAbaPerfil", "Layout", &mut problems) },
             pnlPerfilEmbutido: Panel { id: handles::resolve(ui, root, "pnlPerfilEmbutido", "Panel", &mut problems) },
             lytAbaSistema: Layout { id: handles::resolve(ui, root, "lytAbaSistema", "Layout", &mut problems) },
@@ -512,6 +609,9 @@ impl FrmConfiguracoes {
             pnlRegistroEmbutido: instance.pnlRegistroEmbutido,
             lytAbaSobre: instance.lytAbaSobre,
             scrAbaSobre: instance.scrAbaSobre,
+            pnlVersao: instance.pnlVersao,
+            lblTituloVersao: instance.lblTituloVersao,
+            lblVersao: instance.lblVersao,
             pnlAtalhos: instance.pnlAtalhos,
             lblTituloAtalhos: instance.lblTituloAtalhos,
             lblTextoAtalhos: instance.lblTextoAtalhos,
@@ -551,6 +651,17 @@ impl FrmConfiguracoes {
             lytAtalhoZoomNormal: instance.lytAtalhoZoomNormal,
             lblTeclaZoomNormal: instance.lblTeclaZoomNormal,
             lblAcaoZoomNormal: instance.lblAcaoZoomNormal,
+            pnlAvisosDeTerceiros: instance.pnlAvisosDeTerceiros,
+            lblTituloAvisos: instance.lblTituloAvisos,
+            lblTextoAvisos: instance.lblTextoAvisos,
+            lblQuantosAvisos: instance.lblQuantosAvisos,
+            lstAvisos: instance.lstAvisos,
+            pnlLinhaAviso: instance.pnlLinhaAviso,
+            pnlDivisorAviso: instance.pnlDivisorAviso,
+            lblLicencaAviso: instance.lblLicencaAviso,
+            lytTextosAviso: instance.lytTextosAviso,
+            lblNomeAviso: instance.lblNomeAviso,
+            lblOrigemAviso: instance.lblOrigemAviso,
             lytAbaPerfil: instance.lytAbaPerfil,
             pnlPerfilEmbutido: instance.pnlPerfilEmbutido,
             lytAbaSistema: instance.lytAbaSistema,
@@ -694,6 +805,8 @@ impl FrmConfiguracoes {
             "lblTituloDadosLocais" => Some(self.lblTituloDadosLocais),
             "lblTextoLimparCache" => Some(self.lblTextoLimparCache),
             "lblAvisoDoCache" => Some(self.lblAvisoDoCache),
+            "lblTituloVersao" => Some(self.lblTituloVersao),
+            "lblVersao" => Some(self.lblVersao),
             "lblTituloAtalhos" => Some(self.lblTituloAtalhos),
             "lblTextoAtalhos" => Some(self.lblTextoAtalhos),
             "lblTeclaPesquisar" => Some(self.lblTeclaPesquisar),
@@ -720,6 +833,12 @@ impl FrmConfiguracoes {
             "lblAcaoMenosZoom" => Some(self.lblAcaoMenosZoom),
             "lblTeclaZoomNormal" => Some(self.lblTeclaZoomNormal),
             "lblAcaoZoomNormal" => Some(self.lblAcaoZoomNormal),
+            "lblTituloAvisos" => Some(self.lblTituloAvisos),
+            "lblTextoAvisos" => Some(self.lblTextoAvisos),
+            "lblQuantosAvisos" => Some(self.lblQuantosAvisos),
+            "lblLicencaAviso" => Some(self.lblLicencaAviso),
+            "lblNomeAviso" => Some(self.lblNomeAviso),
+            "lblOrigemAviso" => Some(self.lblOrigemAviso),
             "lblTituloTema" => Some(self.lblTituloTema),
             "lblTextoTema" => Some(self.lblTextoTema),
             _ => None,
@@ -760,6 +879,7 @@ impl FrmConfiguracoes {
             "lytAtalhoMaisZoom" => Some(self.lytAtalhoMaisZoom),
             "lytAtalhoMenosZoom" => Some(self.lytAtalhoMenosZoom),
             "lytAtalhoZoomNormal" => Some(self.lytAtalhoZoomNormal),
+            "lytTextosAviso" => Some(self.lytTextosAviso),
             "lytAbaPerfil" => Some(self.lytAbaPerfil),
             "lytAbaSistema" => Some(self.lytAbaSistema),
             "lytAbaUsuarios" => Some(self.lytAbaUsuarios),
@@ -788,7 +908,11 @@ impl FrmConfiguracoes {
             "pnlServidorEmbutido" => Some(self.pnlServidorEmbutido),
             "pnlDadosLocais" => Some(self.pnlDadosLocais),
             "pnlRegistroEmbutido" => Some(self.pnlRegistroEmbutido),
+            "pnlVersao" => Some(self.pnlVersao),
             "pnlAtalhos" => Some(self.pnlAtalhos),
+            "pnlAvisosDeTerceiros" => Some(self.pnlAvisosDeTerceiros),
+            "pnlLinhaAviso" => Some(self.pnlLinhaAviso),
+            "pnlDivisorAviso" => Some(self.pnlDivisorAviso),
             "pnlPerfilEmbutido" => Some(self.pnlPerfilEmbutido),
             "pnlSistemaEmbutido" => Some(self.pnlSistemaEmbutido),
             "pnlAcessosEmbutido" => Some(self.pnlAcessosEmbutido),
@@ -844,5 +968,18 @@ impl FrmConfiguracoes {
     /// O Switch que disparou o evento (`None` se o `sender` não é um Switch deste form).
     pub fn sender_as_switch(&self, ui: &Ui, sender: ComponentId) -> Option<Switch> {
         self.find_switch(ui.name(sender)?)
+    }
+
+    /// O VirtualList deste form com o nome (`None` se não há um VirtualList com ele).
+    pub fn find_virtual_list(&self, name: &str) -> Option<VirtualList> {
+        match name {
+            "lstAvisos" => Some(self.lstAvisos),
+            _ => None,
+        }
+    }
+
+    /// O VirtualList que disparou o evento (`None` se o `sender` não é um VirtualList deste form).
+    pub fn sender_as_virtual_list(&self, ui: &Ui, sender: ComponentId) -> Option<VirtualList> {
+        self.find_virtual_list(ui.name(sender)?)
     }
 }

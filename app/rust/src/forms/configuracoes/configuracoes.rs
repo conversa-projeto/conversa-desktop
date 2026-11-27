@@ -15,6 +15,7 @@ use crate::generated::{FrmConfiguracoes, FrmConfiguracoesComponents};
 use crate::telas::configuracoes::Aba;
 use crate::telas::configuracoes::ligacao::{self, Tela};
 use crate::telas::configuracoes::privacidade::ligacao::{TelaDaPrivacidade, opcao_da_chave};
+use crate::telas::configuracoes::sobre;
 use crate::telas::configuracoes::tema::tema_do_indice;
 
 /// O estado do form: um por sessão (`self.data`).
@@ -114,5 +115,16 @@ impl FrmConfiguracoes {
 
     fn componentes(&self, ui: &Ui) -> Option<FrmConfiguracoesComponents> {
         FrmConfiguracoes::components_of(ui, self.form.id)
+    }
+
+    /// A lista dos avisos de terceiros do Sobre (9.5) pôs a linha `i` à vista.
+    pub fn lstAvisos_bind(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        let EventArgs::Value(PropValue::Int(indice)) = args else {
+            return;
+        };
+        let (Ok(indice), Some(c)) = (usize::try_from(*indice), self.componentes(ui)) else {
+            return;
+        };
+        sobre::preencher(ui, &c, indice);
     }
 }

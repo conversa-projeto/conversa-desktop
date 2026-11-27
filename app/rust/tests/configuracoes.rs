@@ -459,7 +459,7 @@ fn o_ctrl_virgula_abre_as_configuracoes_e_cada_aba_tem_o_titulo_o_texto_e_o_cont
             c.btnGrupoSobre,
             None,
             "Sobre",
-            "A versão do app e os atalhos de teclado",
+            "A versão do app, os atalhos de teclado e os avisos de terceiros",
             &[],
             "sobre",
         ),

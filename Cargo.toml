@@ -17,6 +17,7 @@ members = [
     "crates/conversa-sistema",
     "crates/conversa-testes",
     "ferramentas/capturar-fixtures",
+    "ferramentas/avisos-de-terceiros",
     "ferramentas/prototipo-rede",
     "ferramentas/prototipo-audio",
 ]

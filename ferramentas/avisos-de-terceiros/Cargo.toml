@@ -1,0 +1,15 @@
+# Gera os avisos de terceiros (TODO 9.5, FC-907, DSK-32): a lista do "Sobre" (`app/avisos/terceiros.tsv`)
+# e o arquivo que vai no instalador (`app/avisos/AVISOS-DE-TERCEIROS.txt`), a partir do Cargo.lock (pelo
+# `cargo deny list`) e dos outros componentes que o app leva (`app/avisos/outros.json`). Ferramenta de
+# desenvolvimento: não vai no instalador. Uso: `cargo run -p avisos-de-terceiros` (`-- --conferir`
+# só confere, sem gravar).
+[package]
+name = "avisos-de-terceiros"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+serde_json.workspace = true

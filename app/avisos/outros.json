@@ -1,0 +1,56 @@
+{
+  "_leia": "Os componentes do app que não são crates (TODO 9.5): o ferramentas/avisos-de-terceiros junta estes aos do Cargo.lock. Cada um com a licença (SPDX), a origem e os arquivos com o texto da licença (relativos à raiz; '#cabecalho' no fim pega só as linhas '#| ' do cabeçalho; ${VAR:-padrão} lê a variável de ambiente). O 'quando_houver_o_crate' só põe o item quando o crate está no grafo.",
+  "componentes": [
+    {
+      "nome": "libwebrtc (WebRTC do Google, compilada pela LiveKit)",
+      "versao": "webrtc-a545de4",
+      "licenca": "BSD-3-Clause",
+      "origem": "LiveKit (github.com/livekit/rust-sdks)",
+      "tipo": "binário",
+      "endereco": "https://webrtc.googlesource.com/src",
+      "nota": "O binário pré-compilado leva os componentes do LICENSE.md dele (abaixo, inteiro), entre eles o FFmpeg (LGPL-2.1, o decodificador H.264) e o OpenH264 (BSD-2-Clause): a exceção aceita no ADR 0004.",
+      "quando_houver_o_crate": "webrtc-sys",
+      "textos": ["${LK_CUSTOM_WEBRTC:-.cache/livekit-webrtc/webrtc-a545de4/win-x64-release}/LICENSE.md"]
+    },
+    {
+      "nome": "Animated Noto Emoji (as figurinhas)",
+      "versao": "",
+      "licenca": "CC-BY-4.0",
+      "origem": "Google (googlefonts.github.io/noto-emoji-animation)",
+      "tipo": "figurinhas",
+      "endereco": "https://creativecommons.org/licenses/by/4.0/",
+      "nota": "© Google; o crédito também aparece no seletor de figurinhas.",
+      "textos": ["app/assets/figurinhas/LICENSE-noto.txt"]
+    },
+    {
+      "nome": "Fluent System Icons",
+      "versao": "",
+      "licenca": "MIT",
+      "origem": "Microsoft",
+      "tipo": "ícones",
+      "endereco": "https://github.com/microsoft/fluentui-system-icons",
+      "nota": "Os ícones que o \"Gerar código\" do Aylis grava em app/assets/icons/fluent.txt.",
+      "textos": ["app/assets/icons/fluent.txt#cabecalho"]
+    },
+    {
+      "nome": "Material Symbols",
+      "versao": "",
+      "licenca": "Apache-2.0",
+      "origem": "Google",
+      "tipo": "ícones",
+      "endereco": "https://github.com/google/material-design-icons",
+      "nota": "Os ícones que o \"Gerar código\" do Aylis grava em app/assets/icons/material.txt.",
+      "textos": ["app/assets/icons/material.txt#cabecalho"]
+    },
+    {
+      "nome": "Inter",
+      "versao": "",
+      "licenca": "OFL-1.1",
+      "origem": "The Inter Project Authors",
+      "tipo": "fonte",
+      "endereco": "https://github.com/rsms/inter",
+      "nota": "",
+      "textos": ["app/assets/fonts/inter/OFL.txt"]
+    }
+  ]
+}

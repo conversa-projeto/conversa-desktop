@@ -227,7 +227,8 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-22 · [Etapa 8.16: a Privacidade](2026-11-22-66-privacidade.md) — as três chaves do web ("Aparecer offline", "Mostrar o visto por último", "Mostrar quando estou na conversa") no quadro "Status" da aba Conta › Privacidade: lidas do `GET /usuario/privacidade` a cada vez que a aba aparece, o `PATCH /usuario` só com a chave tocada, a chave que muda na hora e volta na recusa com o erro do servidor, "Aparecer offline" travando as outras duas e, sem a permissão `privacidade`, as três travadas com o aviso do web
 
 ## Extras e distribuição (etapa 9)
-_(nada ainda)_
+- 2026-11-26 · [Etapa 9.3: a versão do app no exe, no instalador e no Sobre](2026-11-26-37-versao-do-app.md) — a versão do `Cargo.toml` no quadro novo do Sobre, a mesma do `publish.version` do `.aylisproj` (o instalador) e dos dados de versão do `conversa.exe` (o `aylis-build`), presas por teste até a IR-135; a assinatura já existe no Aylis 0.12, ⛔ falta o certificado do responsável
+- 2026-11-26 · [Etapa 9.5: os avisos de terceiros no Sobre e no instalador](2026-11-26-38-avisos-de-terceiros.md) — o `ferramentas/avisos-de-terceiros` gera do `cargo deny list` (o `cargo about` não está na máquina), do `cargo metadata` e do `app/avisos/outros.json` a lista do Sobre (512 componentes, numa `VirtualList`) e o `AVISOS-DE-TERCEIROS.txt` com os textos; a libwebrtc com o `LICENSE.md` inteiro entra com o `webrtc-sys`; o teste confere o grafo inteiro
 
 ## Qualidade, segurança e publicação
 - 2026-10-09 · [Verificador estático das units](2026-10-09-07-verificador-de-uses.md) — `ferramentas/verificar-uses/`: `uses`, identificadores sem unit, blocos, métodos × implementação, `.fmx`; calibrado no legado (1.963 → só acertos reais)
