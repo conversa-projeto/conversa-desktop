@@ -4,7 +4,7 @@
 - **Tipo:** correção | documentação
 - **Itens:** TODO 9.2, 9.3, 9.5 (os hashes); 8.19 (os textos de exemplo); rodada 8, lote C
 - **Branch:** `lote/2026-11-26-r8-c` (saída da `iron` em `3b9428c`)
-- **Commits:** (preencher)
+- **Commits:** `e0e1e13` (a mensagem saiu com um BOM no começo, do `Set-Content` do PowerShell 5.1)
 
 ## Contexto
 O fim do lote C (registros `-37` a `-39`): a bateria inteira e os hashes nos itens do TODO. No caminho, o `textos_e_cores` falhava já na saída da `iron` (`3b9428c`): o `acessos.json` da junção da w18 (registro `2026-11-26-27`) tem três textos de exemplo dos campos do telefone (os `hint` "voip.empresa.com", "wss://voip.empresa.com:8089/ws" e "turns:voip.empresa.com:443") fora do catálogo.
