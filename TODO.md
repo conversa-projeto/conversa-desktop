@@ -1016,25 +1016,26 @@
 - [x] **Teste:** testes de **todas** as transições, inclusive eventos fora de ordem e repetidos, com relógio controlado ✔ b109708: 96 no tempo pausado do `tokio`, 6 com o núcleo, 1 do registro e 3 do fim da sessão; 13 provocações pegas (uma só depois de corrigir o teste dos 45 s)
 
 ### 6.3 ICE/TURN (FC-702)
-- [ ] `GET /api/ice` (camelCase) **antes de cada** PC; `urls` em lista (ou texto); a `iceTransportPolicy` que vier (`relay` quando o servidor força o TURN) (K `core/webrtc` `FabricaWebRtc.kt`; doc 07 §3.7)
-- [ ] Coleta única até 5 s ou 1 s depois do primeiro candidato do TURN, sem *trickle* (K `EsperaColeta` + `EsperaColetaTest.kt`; S41). No P3 os candidatos do TURN vieram em ~55 ms, e a coleta só termina quando a conexão sobe ou, sozinha, em ~40 s (STUN e TURN esgotando o tempo pelas outras interfaces): esperar a coleta inteira custa sempre o limite
-- [ ] `continual_gathering_policy = GatherOnce` (com o padrão da LiveKit, `GatherContinually`, a coleta nunca chega a `Complete`) e o SDP da oferta montado com os candidatos do `on_ice_candidate`: a `libwebrtc` 0.4.0 só expõe o `current_local_description`, vazio até a resposta (P3, `ferramentas/prototipo-midia/src/loopback.rs`)
-- [ ] **Teste:** testes da espera da coleta portados
-- [ ] **Teste:** ⚠️ 👤 chamada entre redes diferentes com áudio nos dois lados (alguém ouve em cada ponta); tempo da oferta medido e registrado (no Kotlin caiu de 5,3 s para 1,3 s)
+- [x] `GET /api/ice` (camelCase) **antes de cada** PC; `urls` em lista (ou texto); a `iceTransportPolicy` que vier (`relay` quando o servidor força o TURN) (K `core/webrtc` `FabricaWebRtc.kt`; doc 07 §3.7) ✔ bad0d8e (registro `2026-11-26-29`): a `ConversaApi::ice()` e a `FonteDoIce` (sem resposta, segue sem TURN); o `relay` só com servidor; a `MidiaWebRtc` pede o ICE na publicação, em cada assinatura e em cada refeita
+- [x] Coleta única até 5 s ou 1 s depois do primeiro candidato do TURN, sem *trickle* (K `EsperaColeta` + `EsperaColetaTest.kt`; S41). No P3 os candidatos do TURN vieram em ~55 ms, e a coleta só termina quando a conexão sobe ou, sozinha, em ~40 s (STUN e TURN esgotando o tempo pelas outras interfaces): esperar a coleta inteira custa sempre o limite ✔ bad0d8e: a `EsperaColeta` com `watch` (o TURN que chegou antes da espera também conta)
+- [x] `continual_gathering_policy = GatherOnce` (com o padrão da LiveKit, `GatherContinually`, a coleta nunca chega a `Complete`) e o SDP da oferta montado com os candidatos do `on_ice_candidate`: a `libwebrtc` 0.4.0 só expõe o `current_local_description`, vazio até a resposta (P3, `ferramentas/prototipo-midia/src/loopback.rs`) ✔ bad0d8e (o `sdp_com_candidatos`) e 641b878 (o `MotorLiveKit`, registro `2026-11-26-31`): na libwebrtc de verdade, a oferta sai com os candidatos em menos de 0,2 s; com o `GatherContinually` (provocação), leva os 5 s
+- [x] **Teste:** testes da espera da coleta portados ✔ bad0d8e (`crates/conversa-webrtc/tests/coleta.rs`: os 6 do Kotlin no tempo pausado e mais 1)
+- [ ] **Teste:** ⚠️ 👤 chamada entre redes diferentes com áudio nos dois lados (alguém ouve em cada ponta); tempo da oferta medido e registrado (no Kotlin caiu de 5,3 s para 1,3 s) — não feito: toca como chamada real e espera o responsável (e a mídia ligada no app, 6.4)
 
 ### 6.4 WHIP/WHEP (FC-703)
-- [ ] `conversa-webrtc` (K `core/webrtc` `ClienteWhipWhep.kt`, `MidiaWebRtc.kt`): publicar em `<base>/webrtc/call-<chamada>-u-<eu>/whip`, assistir `…-u-<outro>/whep` (**sem Bearer**); ler o `Location` e `DELETE` ao sair (o `Location` vem da raiz do MediaMTX, `/<caminho>/whip/<id>`, sem o `/webrtc` do nginx: conferido no P3)
-- [ ] WHEP 404 → repetir (vídeo 40 × 1 s, áudio 12 × 0,8 s); assinante registrado **antes** do `setRemoteDescription`
-- [ ] Uma *factory* por processo; trava só para estado, nunca durante a rede; ICE `failed` → refazer o PC daquele participante; nunca publicar duas vezes da mesma instância (S48)
-- [ ] **Teste:** testes do cliente WHIP/WHEP com servidor falso, portados de `WhipWhepTest.kt`
-- [ ] **Teste:** ⚠️ 👤 derrubar a rede 10 s numa chamada → volta sozinha (alguém ouve o áudio voltar)
+- [x] `conversa-webrtc` (K `core/webrtc` `ClienteWhipWhep.kt`, `MidiaWebRtc.kt`): publicar em `<base>/webrtc/call-<chamada>-u-<eu>/whip`, assistir `…-u-<outro>/whep` (**sem Bearer**); ler o `Location` e `DELETE` ao sair (o `Location` vem da raiz do MediaMTX, `/<caminho>/whip/<id>`, sem o `/webrtc` do nginx: conferido no P3) ✔ bad0d8e (registro `2026-11-26-30`): o `ClienteWhipWhep` sobre o `ClienteHttp` e a `MidiaWebRtc` atrás de um `Motor`; a ponte `impl MidiaChamada for MidiaWebRtc` no `conversa-chamada`, sem mudar a *trait*
+- [x] WHEP 404 → repetir (vídeo 40 × 1 s, áudio 12 × 0,8 s); assinante registrado **antes** do `setRemoteDescription` ✔ bad0d8e
+- [x] Uma *factory* por processo; trava só para estado, nunca durante a rede; ICE `failed` → refazer o PC daquele participante; nunca publicar duas vezes da mesma instância (S48) ✔ bad0d8e (a trava, o refazer, a publicação única) e 641b878 (a fábrica única do `MotorLiveKit`)
+- [ ] Ligar a `MidiaWebRtc` com o `MotorLiveKit` no `main.rs`, no lugar da `MidiaAusente` ⛔ a libwebrtc liga só com o `+crt-static` no executável inteiro (o CRT estático dela, LNK2038): decisão do responsável (o build de todos os crates e o instalador mudam); registro `2026-11-26-31`
+- [x] **Teste:** testes do cliente WHIP/WHEP com servidor falso, portados de `WhipWhepTest.kt` ✔ bad0d8e (`crates/conversa-webrtc/tests/whip_whep.rs`, sem Bearer em todos; os de SDP e `Location` em `src/`; e 21 da `MidiaWebRtc` no tempo pausado, `tests/midia.rs`, e 1 com o HTTP de verdade, `tests/com_http.rs`)
+- [ ] **Teste:** ⚠️ 👤 derrubar a rede 10 s numa chamada → volta sozinha (alguém ouve o áudio voltar) — não feito: toca como chamada real e espera o responsável; o refazer está nos testes com o motor falso (bad0d8e)
 
 ### 6.5 Mídia correta: codec gravável e áudio limpo (FC-704)
-- [ ] Preferência de codec **H264 → VP9** (o MediaMTX não grava VP8) e Opus (32/64/128 kbps, FC-807) (K `core/webrtc` `SdpOpus.kt` + teste)
-- [ ] Áudio pelo ADM (WASAPI) com cancelamento de eco, supressão de ruído e ganho automático ligados
-- [ ] Binário da libwebrtc com versão e SHA-256 fixos; DLL (se houver) carregada por caminho completo; licenças no `cargo deny`
-- [ ] **Teste:** ⚠️ a gravação aparece no MediaMTX do servidor de desenvolvimento
-- [ ] **Teste:** ⚠️ 👤 sem eco com alto-falante (matriz FC-955, 6.34; uma pessoa ouvindo do outro lado)
+- [x] Preferência de codec **H264 → VP9** (o MediaMTX não grava VP8) e Opus (32/64/128 kbps, FC-807) (K `core/webrtc` `SdpOpus.kt` + teste) ✔ bad0d8e (o `sdp.rs` com os do `SdpOpusTest.kt` e a `QualidadeAudio`) e 641b878 (o `set_codec_preferences` e o teto do Opus no `RtpSender`, registro `2026-11-26-31`); a preferência de vídeo só vale com a câmera (6.18)
+- [x] Áudio pelo ADM (WASAPI) com cancelamento de eco, supressão de ruído e ganho automático ligados ✔ 641b878: a fábrica com o ADM da plataforma (a reprodução ligada, a gravação só com o microfone aberto) e o microfone pela trilha do ADM, que a ponte da LiveKit cria com os três ligados; ouvir é o 👤 abaixo
+- [x] Binário da libwebrtc com versão e SHA-256 fixos; DLL (se houver) carregada por caminho completo; licenças no `cargo deny` ✔ 641b878: as versões do P3 no workspace e no `Cargo.lock` (teste `versoes_fixas_da_libwebrtc`), o `LK_CUSTOM_WEBRTC` do cache conferido no `.cargo/config.toml`, a feature `nativa` no `[graph]` do `deny.toml`; não há DLL (ligada estática)
+- [ ] **Teste:** ⚠️ a gravação aparece no MediaMTX do servidor de desenvolvimento — não feito: pede uma chamada real (espera o responsável e a mídia ligada no app, 6.4)
+- [ ] **Teste:** ⚠️ 👤 sem eco com alto-falante (matriz FC-955, 6.34; uma pessoa ouvindo do outro lado) — não feito: espera o responsável
 
 ### 6.6 Iniciar (FC-705, CHA-01)
 - [x] "Chamada de voz"/"Chamada de vídeo" no cabeçalho (3.2) e "Ligar de novo" na bolha (3.7); membros por `/conversa/usuarios` ✔ bc31462 (registro `2026-11-22-61`): os dois botões do `chat.json` ligados (só o `on_click` e o `enabled`); a bolha da ligação com o cursor de mão e a dica "Ligar de novo", pelo código, sem componente novo no chat; 🆕 o "Ligar novamente" do histórico (6.16) também liga, com as mesmas pessoas e o tipo, sem abrir a conversa; o `Ligar` do `conversa-chamada` busca os membros do grupo na hora
@@ -1102,7 +1103,7 @@
 - [ ] **Teste:** ⚠️ 👤 arrastar a janela para outro monitor; fechar a principal para a bandeja não derruba a chamada (precisa de dois monitores e de alguém olhando)
 
 ### 6.18 Vídeo (FC-716, CHA-12, CHA-16)
-- [ ] Câmera (360p/720p a 15/24 fps, FC-807) **só por ação explícita**; trocar câmera
+- [ ] Câmera (360p/720p a 15/24 fps, FC-807) **só por ação explícita**; trocar câmera — 🆕 a libwebrtc 0.4.0 da LiveKit não captura a câmera (só a tela): falta a fonte própria (Media Foundation pelo `windows`, ou um crate de captura) empurrando os quadros num `NativeVideoSource`; até lá, o `MotorLiveKit` diz que não há câmera (registro `2026-11-26-31`)
 - [ ] Grade (1–4 colunas)/destaque/tela única, no controle leve da IR-25 (sem barra de *player*, espelho, `cover`/`contain`) (K `core/ui` `QuadroVideo.kt`)
 - [ ] "Ativar vídeo" (`POST /chamada/video`); WS 56 → "Apenas assistir / Transmitir também" (15 s)
 - [ ] **Teste:** ⚠️ 👤 subir de áudio para vídeo no meio da chamada; o web vê a câmera e a gravação tem vídeo (alguém olha)

@@ -61,6 +61,12 @@ icu_properties = { version = "2.4", default-features = false, features = ["compi
 # (os decodificadores ficam nas features de quem usa).
 image = { version = "0.25", default-features = false }
 regex = "1"
+# A mídia da chamada (TODO 6.5, ADR 0004): a libwebrtc da LiveKit nas versões exatas do protótipo P3.
+# O `webrtc-sys` 0.3.53 liga o binário do `webrtc-sys-build` 0.3.21 (`webrtc-a545de4`), que vem do
+# cache conferido por SHA-256 (o `LK_CUSTOM_WEBRTC` do `.cargo/config.toml`). Só com a feature
+# `nativa` do `conversa-webrtc`: o build do dia a dia não baixa nem compila a libwebrtc.
+libwebrtc = "=0.4.0"
+webrtc-sys = "=0.3.53"
 # O banco local (TODO 1.11, doc 07 D12): o SQLite compilado junto (`bundled`), sem depender do
 # sqlite3 do sistema; o `array` dá o `rarray(?)` para as listas de ids nas consultas.
 rusqlite = { version = "0.41", features = ["bundled", "array"] }

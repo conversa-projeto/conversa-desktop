@@ -13,6 +13,9 @@ targets = [
     "aarch64-apple-darwin",
 ]
 all-features = false
+# A libwebrtc da LiveKit (a feature `nativa` do `conversa-webrtc`, TODO 6.5) entra sempre na
+# conferência, mesmo fora do build do dia a dia: os crates dela (Apache-2.0) e os do build.rs.
+features = ["conversa-webrtc/nativa"]
 
 [advisories]
 version = 2

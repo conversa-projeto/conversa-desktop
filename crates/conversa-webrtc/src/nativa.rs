@@ -1,0 +1,517 @@
+//! O [`MotorLiveKit`]: o [`Motor`] sobre a libwebrtc da LiveKit (TODO 6.5, FC-704; ADR 0004; o que
+//! o protótipo P3 provou em `ferramentas/prototipo-midia/src/loopback.rs`). Só com a feature
+//! `nativa`.
+//!
+//! - **Uma fábrica por processo** ([`fabrica`]), criada na primeira chamada e nunca trocada (a
+//!   libwebrtc tem as threads e o ADM dela; uma segunda fábrica abriria outro ADM).
+//! - **Áudio pelo ADM do Windows (WASAPI):** a fábrica pega o ADM da plataforma
+//!   (`acquire_platform_adm`) com a reprodução ligada (o áudio de quem fala sai no alto-falante, e o
+//!   cancelamento de eco tem a referência do que tocou) e a gravação desligada até abrir o
+//!   microfone. O microfone é a trilha do ADM (`create_device_audio_track`), que a ponte da LiveKit
+//!   cria com o **cancelamento de eco, a supressão de ruído e o ganho automático** ligados
+//!   (`webrtc-sys` 0.3.53, `peer_connection_factory.cpp`): o APM da libwebrtc, o mesmo do Chrome.
+//! - **ICE:** os servidores do `GET /api/ice` de cada conexão, o `relay` quando o servidor força o
+//!   TURN e o `GatherOnce` (com o padrão da LiveKit, `GatherContinually`, a coleta nunca chega a
+//!   `Complete`); a oferta sai pela [`EsperaColeta`] com os candidatos do `on_ice_candidate`
+//!   ([`sdp_com_candidatos`]), porque a 0.4.0 só expõe o `current_local_description`, vazio até a
+//!   resposta.
+//! - **Codecs:** o vídeo com o H264 e o VP9 primeiro ([`ordenar_gravaveis`]); o Opus estéreo na
+//!   oferta da "Música" e na de toda assinatura (como o Kotlin); o teto do Opus no `RtpSender`.
+//! - **Câmera:** a libwebrtc 0.4.0 da LiveKit não captura a câmera (só a tela, pelo
+//!   `desktop_capturer`): até a 6.18, o [`Motor::abrir_camera`] diz que não há câmera, e a chamada
+//!   de vídeo sai só com o áudio (o `fallback` do gerenciador).
+//! - **Registro:** o estado das conexões, os tipos dos candidatos e o tempo da coleta; nunca o SDP,
+//!   a credencial do TURN nem os endereços dos candidatos. O erro da libwebrtc vai só pelo tipo (a
+//!   mensagem pode trazer uma linha do SDP).
+//!
+//! O binário vem do cache conferido (o `LK_CUSTOM_WEBRTC` do `.cargo/config.toml` da raiz) e é
+//! ligado estático: não há DLL para carregar. Ligar pede o `+crt-static` no executável.
+
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+
+use libwebrtc::peer_connection::{IceCandidateError, TrackEvent};
+use libwebrtc::peer_connection_factory::native::PeerConnectionFactoryExt;
+use libwebrtc::prelude::*;
+
+use crate::coleta::{CandidatoColhido, EsperaColeta, resumo_dos_candidatos, sdp_com_candidatos};
+use crate::config::ConfigDaMidia;
+use crate::ice::{self, PoliticaIce};
+use crate::midia::FalhaWebRtc;
+use crate::motor::{AvisosDaConexao, Conexao, EstadoDaConexao, Futuro, Motor, PedidoDeConexao, TipoDeConexao};
+use crate::sdp::{com_opus_estereo, ordenar_gravaveis};
+
+/// O nome do *stream* das trilhas publicadas (o do Kotlin).
+const STREAM: &str = "conversa";
+
+/// A fábrica do processo (o `@Singleton` do Kotlin): criada uma vez, nunca trocada.
+static FABRICA: OnceLock<PeerConnectionFactory> = OnceLock::new();
+
+/// A fábrica única, com o ADM do Windows: a reprodução ligada e a gravação desligada até o microfone
+/// abrir.
+pub fn fabrica() -> &'static PeerConnectionFactory {
+    FABRICA.get_or_init(|| {
+        let fabrica = PeerConnectionFactory::default();
+        let adm = fabrica.acquire_platform_adm();
+        fabrica.set_adm_recording_enabled(false);
+        fabrica.set_adm_playout_enabled(true);
+        tracing::info!(
+            "libwebrtc: fábrica criada; ADM do sistema {}, {} microfone(s), {} saída(s) de som",
+            if adm { "ativo" } else { "indisponível" },
+            fabrica.recording_devices().max(0),
+            fabrica.playout_devices().max(0)
+        );
+        fabrica
+    })
+}
+
+fn trava<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// O motor de verdade. Um por app (a fábrica é uma só de qualquer jeito).
+#[derive(Default)]
+pub struct MotorLiveKit {
+    local: Mutex<Local>,
+}
+
+#[derive(Default)]
+struct Local {
+    audio: Option<RtcAudioTrack>,
+    /// A câmera (6.18): a 0.4.0 não a captura; fica para a fonte de vídeo própria.
+    video: Option<RtcVideoTrack>,
+}
+
+impl MotorLiveKit {
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
+impl Motor for MotorLiveKit {
+    fn abrir_microfone(&self, config: &ConfigDaMidia) -> bool {
+        let mut local = trava(&self.local);
+        if local.audio.is_some() {
+            return true;
+        }
+        let fabrica = fabrica();
+        if fabrica.recording_devices() <= 0 {
+            tracing::warn!("microfone indisponível: nenhum dispositivo de gravação");
+            return false;
+        }
+        if !(config.cancelamento_eco && config.reducao_ruido && config.ganho_automatico) {
+            // A trilha do ADM da 0.4.0 sempre liga os três (não há como escolher na ponte).
+            tracing::debug!("o eco, o ruído e o ganho ficam ligados: a trilha do ADM não os separa");
+        }
+        fabrica.set_adm_recording_enabled(true);
+        local.audio = Some(fabrica.create_device_audio_track("audio0"));
+        true
+    }
+
+    fn abrir_camera(&self, _config: &ConfigDaMidia) -> bool {
+        tracing::debug!("a libwebrtc 0.4.0 não captura a câmera (TODO 6.18): só o áudio");
+        trava(&self.local).video.is_some()
+    }
+
+    fn microfone(&self, ligado: bool) {
+        if let Some(audio) = &trava(&self.local).audio {
+            audio.set_enabled(ligado);
+        }
+    }
+
+    fn camera(&self, ligada: bool) {
+        if let Some(video) = &trava(&self.local).video {
+            video.set_enabled(ligada);
+        }
+    }
+
+    fn conexao(&self, pedido: PedidoDeConexao) -> Result<Arc<dyn Conexao>, FalhaWebRtc> {
+        let fabrica = fabrica();
+        let pc = fabrica
+            .create_peer_connection(configuracao(&pedido.ice))
+            .map_err(|erro| {
+                FalhaWebRtc(format!(
+                    "{}: a conexão não abriu ({:?})",
+                    pedido.rotulo, erro.error_type
+                ))
+            })?;
+        let espera = Arc::new(EsperaColeta::new());
+        let candidatos: Arc<Mutex<Vec<CandidatoColhido>>> = Arc::default();
+        observar(&pc, &pedido.rotulo, &pedido.avisos, &espera, &candidatos);
+        let transceptores = match pedido.tipo {
+            TipoDeConexao::Publicacao { .. } => self.trilhas_da_publicacao(&pc, fabrica),
+            TipoDeConexao::Assinatura { video } => trilhas_da_assinatura(&pc, video),
+        };
+        if let Err(falha) = transceptores {
+            pc.close();
+            return Err(FalhaWebRtc(format!("{}: {falha}", pedido.rotulo)));
+        }
+        Ok(Arc::new(ConexaoLiveKit {
+            pc,
+            tipo: pedido.tipo,
+            rotulo: pedido.rotulo,
+            espera,
+            candidatos,
+        }))
+    }
+
+    fn fechar_local(&self) {
+        let mut local = trava(&self.local);
+        if let Some(audio) = local.audio.take() {
+            audio.set_enabled(false);
+            fabrica().set_adm_recording_enabled(false);
+        }
+        if let Some(video) = local.video.take() {
+            video.set_enabled(false);
+        }
+    }
+}
+
+impl MotorLiveKit {
+    /// Só envio: o microfone e, se houver, a câmera com os codecs graváveis primeiro (o MediaMTX
+    /// recusa mais de uma trilha de cada tipo, 406).
+    fn trilhas_da_publicacao(&self, pc: &PeerConnection, fabrica: &PeerConnectionFactory) -> Result<(), String> {
+        let (audio, video) = {
+            let local = trava(&self.local);
+            (local.audio.clone(), local.video.clone())
+        };
+        if audio.is_none() && video.is_none() {
+            return Err("nada para publicar".into());
+        }
+        let so_envio = || RtpTransceiverInit {
+            direction: RtpTransceiverDirection::SendOnly,
+            stream_ids: vec![STREAM.into()],
+            send_encodings: Vec::new(),
+        };
+        if let Some(audio) = audio {
+            pc.add_transceiver(MediaStreamTrack::Audio(audio), so_envio())
+                .map_err(|erro| format!("transceptor do áudio ({:?})", erro.error_type))?;
+        }
+        if let Some(video) = video {
+            let transceptor = pc
+                .add_transceiver(MediaStreamTrack::Video(video), so_envio())
+                .map_err(|erro| format!("transceptor do vídeo ({:?})", erro.error_type))?;
+            let codecs = ordenar_gravaveis(fabrica.get_rtp_sender_capabilities(MediaType::Video).codecs, |c| {
+                c.mime_type.as_str()
+            });
+            if let Err(erro) = transceptor.set_codec_preferences(codecs) {
+                tracing::warn!("a preferência de codec foi recusada ({:?})", erro.error_type);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Só recepção, como o web (`addTransceiver('audio', { direction: 'recvonly' })`).
+fn trilhas_da_assinatura(pc: &PeerConnection, video: bool) -> Result<(), String> {
+    let so_recepcao = || RtpTransceiverInit {
+        direction: RtpTransceiverDirection::RecvOnly,
+        stream_ids: Vec::new(),
+        send_encodings: Vec::new(),
+    };
+    pc.add_transceiver_for_media(MediaType::Audio, so_recepcao())
+        .map_err(|erro| format!("transceptor do áudio ({:?})", erro.error_type))?;
+    if video {
+        pc.add_transceiver_for_media(MediaType::Video, so_recepcao())
+            .map_err(|erro| format!("transceptor do vídeo ({:?})", erro.error_type))?;
+    }
+    Ok(())
+}
+
+/// A `RtcConfiguration` de uma conexão: os servidores com URL, o `relay` e o `GatherOnce`.
+fn configuracao(ice: &conversa_modelo::chamada::ServidoresIce) -> RtcConfiguration {
+    let (servidores, politica) = ice::configuracao(ice);
+    let mut config = RtcConfiguration::default();
+    config.ice_servers = servidores
+        .into_iter()
+        .map(|s| IceServer {
+            urls: s.urls.clone(),
+            username: s.usuario.clone().unwrap_or_default(),
+            password: s.credencial.as_ref().map(|c| c.valor().to_owned()).unwrap_or_default(),
+        })
+        .collect();
+    config.ice_transport_type = match politica {
+        PoliticaIce::SoRelay => IceTransportsType::Relay,
+        PoliticaIce::Todos => IceTransportsType::All,
+    };
+    config.continual_gathering_policy = ContinualGatheringPolicy::GatherOnce;
+    config
+}
+
+/// Os avisos da libwebrtc: os candidatos e a coleta (para a [`EsperaColeta`]), o estado da conexão e
+/// a trilha de vídeo que chega. Ligados ao criar: antes do `setRemoteDescription`.
+fn observar(
+    pc: &PeerConnection,
+    rotulo: &str,
+    avisos: &AvisosDaConexao,
+    espera: &Arc<EsperaColeta>,
+    candidatos: &Arc<Mutex<Vec<CandidatoColhido>>>,
+) {
+    {
+        let espera = Arc::clone(espera);
+        let candidatos = Arc::clone(candidatos);
+        pc.on_ice_candidate(Some(Box::new(move |candidato: IceCandidate| {
+            let texto = candidato.candidate();
+            espera.ao_candidato(&texto);
+            trava(&candidatos).push(CandidatoColhido {
+                linha_m: candidato.sdp_mline_index(),
+                texto,
+            });
+        })));
+    }
+    {
+        let espera = Arc::clone(espera);
+        pc.on_ice_gathering_state_change(Some(Box::new(move |estado: IceGatheringState| {
+            espera.ao_mudar_coleta(estado == IceGatheringState::Complete);
+        })));
+    }
+    {
+        let rotulo = rotulo.to_owned();
+        pc.on_ice_candidate_error(Some(Box::new(move |erro: IceCandidateError| {
+            // O código e o texto do TURN (a alocação recusada, por exemplo); o endereço do TURN é o
+            // do `GET /api/ice`, sem a credencial.
+            tracing::debug!(
+                "{rotulo}: erro na coleta ICE em {}: {} {}",
+                erro.url,
+                erro.error_code,
+                erro.error_text
+            );
+        })));
+    }
+    {
+        let ao_mudar = Arc::clone(&avisos.ao_mudar);
+        pc.on_connection_state_change(Some(Box::new(move |estado: PeerConnectionState| {
+            ao_mudar(estado_da_conexao(estado));
+        })));
+    }
+    {
+        let ao_video = Arc::clone(&avisos.ao_video);
+        pc.on_track(Some(Box::new(move |evento: TrackEvent| {
+            // O áudio de quem fala toca sozinho, pelo ADM; o vídeo vai para a tela (6.18).
+            if matches!(evento.track, MediaStreamTrack::Video(_)) {
+                ao_video();
+            }
+        })));
+    }
+}
+
+fn estado_da_conexao(estado: PeerConnectionState) -> EstadoDaConexao {
+    match estado {
+        PeerConnectionState::New => EstadoDaConexao::Nova,
+        PeerConnectionState::Connecting => EstadoDaConexao::Conectando,
+        PeerConnectionState::Connected => EstadoDaConexao::Conectada,
+        PeerConnectionState::Disconnected => EstadoDaConexao::Desconectada,
+        PeerConnectionState::Failed => EstadoDaConexao::Falhou,
+        PeerConnectionState::Closed => EstadoDaConexao::Fechada,
+    }
+}
+
+struct ConexaoLiveKit {
+    pc: PeerConnection,
+    tipo: TipoDeConexao,
+    rotulo: String,
+    espera: Arc<EsperaColeta>,
+    candidatos: Arc<Mutex<Vec<CandidatoColhido>>>,
+}
+
+impl ConexaoLiveKit {
+    async fn montar_oferta(&self) -> Result<String, FalhaWebRtc> {
+        let opcoes = OfferOptions {
+            ice_restart: false,
+            // `None`: os transceptores ficam com a direção que têm (o `Some(false)` padrão da 0.4.0
+            // deixaria a assinatura inativa).
+            offer_to_receive_audio: None,
+            offer_to_receive_video: None,
+        };
+        let oferta = self
+            .pc
+            .create_offer(opcoes)
+            .await
+            .map_err(|erro| FalhaWebRtc(format!("{}: create_offer ({:?})", self.rotulo, erro.error_type)))?;
+        let estereo = match self.tipo {
+            TipoDeConexao::Publicacao { estereo } => estereo,
+            TipoDeConexao::Assinatura { .. } => true,
+        };
+        let (sdp, local) = if estereo {
+            let sdp = com_opus_estereo(&oferta.to_string());
+            let local = SessionDescription::parse(&sdp, SdpType::Offer)
+                .map_err(|_| FalhaWebRtc(format!("{}: a oferta estéreo não se lê", self.rotulo)))?;
+            (sdp, local)
+        } else {
+            (oferta.to_string(), oferta)
+        };
+        self.pc.set_local_description(local).await.map_err(|erro| {
+            FalhaWebRtc(format!(
+                "{}: set_local_description ({:?})",
+                self.rotulo, erro.error_type
+            ))
+        })?;
+        let inicio = tokio::time::Instant::now();
+        self.espera.esperar().await;
+        let lista = trava(&self.candidatos).clone();
+        tracing::info!(
+            "{}: oferta pronta depois de {} ms de coleta (candidatos: {})",
+            self.rotulo,
+            inicio.elapsed().as_millis(),
+            resumo_dos_candidatos(lista.iter().map(|c| c.texto.as_str()))
+        );
+        if lista.is_empty() {
+            return Err(FalhaWebRtc(format!(
+                "{}: nenhum candidato ICE (o TURN respondeu?)",
+                self.rotulo
+            )));
+        }
+        Ok(sdp_com_candidatos(&sdp, &lista))
+    }
+
+    async fn aplicar(&self, sdp: String) -> Result<(), FalhaWebRtc> {
+        let resposta = SessionDescription::parse(&sdp, SdpType::Answer)
+            .map_err(|_| FalhaWebRtc(format!("{}: a resposta do MediaMTX não se lê", self.rotulo)))?;
+        self.pc.set_remote_description(resposta).await.map_err(|erro| {
+            FalhaWebRtc(format!(
+                "{}: set_remote_description ({:?})",
+                self.rotulo, erro.error_type
+            ))
+        })
+    }
+}
+
+impl Conexao for ConexaoLiveKit {
+    fn oferta(&self) -> Futuro<'_, Result<String, FalhaWebRtc>> {
+        Box::pin(self.montar_oferta())
+    }
+
+    fn aplicar_resposta(&self, sdp: String) -> Futuro<'_, Result<(), FalhaWebRtc>> {
+        Box::pin(self.aplicar(sdp))
+    }
+
+    /// O teto do Opus (32/64/128 kbps) e, no vídeo, os quadros e a banda, como o
+    /// `aplicarParametrosEnvio` do web.
+    fn aplicar_limites(&self, config: &ConfigDaMidia) {
+        for transceptor in self.pc.transceivers() {
+            let envio = transceptor.sender();
+            let Some(trilha) = envio.track() else {
+                continue;
+            };
+            let mut parametros = envio.parameters();
+            let Some(codificacao) = parametros.encodings.first_mut() else {
+                continue;
+            };
+            match trilha {
+                MediaStreamTrack::Audio(_) => codificacao.max_bitrate = Some(config.qualidade_audio.bitrate()),
+                MediaStreamTrack::Video(_) => {
+                    codificacao.max_framerate = Some(f64::from(config.quadros));
+                    codificacao.max_bitrate = config.banda.bitrate();
+                }
+            }
+            if let Err(erro) = envio.set_parameters(parametros) {
+                tracing::warn!(
+                    "{}: os limites de envio foram recusados ({:?})",
+                    self.rotulo,
+                    erro.error_type
+                );
+            }
+        }
+    }
+
+    fn fechar(&self) {
+        self.pc.on_connection_state_change(None);
+        self.pc.on_track(None);
+        self.pc.on_ice_candidate(None);
+        self.pc.on_ice_gathering_state_change(None);
+        self.pc.on_ice_candidate_error(None);
+        self.pc.close();
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use conversa_modelo::Segredo;
+    use conversa_modelo::chamada::{ServidorIce, ServidoresIce};
+
+    use super::*;
+
+    #[test]
+    fn a_configuracao_leva_o_turn_o_relay_e_o_gather_once() {
+        let ice = ServidoresIce {
+            servidores: vec![
+                ServidorIce {
+                    urls: vec!["turn:h:3478?transport=udp".into()],
+                    usuario: Some("1791:7".into()),
+                    credencial: Some(Segredo::new("c")),
+                },
+                ServidorIce {
+                    urls: Vec::new(),
+                    usuario: None,
+                    credencial: None,
+                },
+            ],
+            somente_relay: true,
+        };
+        let config = configuracao(&ice);
+        assert_eq!(config.ice_servers.len(), 1);
+        assert_eq!(config.ice_servers[0].username, "1791:7");
+        assert_eq!(config.ice_servers[0].password, "c");
+        assert_eq!(config.ice_transport_type, IceTransportsType::Relay);
+        assert_eq!(config.continual_gathering_policy, ContinualGatheringPolicy::GatherOnce);
+    }
+
+    /// A fábrica de verdade sobe, com o ADM, sem abrir o microfone, e os codecs de envio têm o H264
+    /// e o VP9 (o que o MediaMTX grava), que a ordenação põe na frente.
+    #[test]
+    fn a_fabrica_sobe_e_tem_os_codecs_gravaveis() {
+        let fabrica = fabrica();
+        assert!(std::ptr::eq(fabrica, super::fabrica()), "uma fábrica só");
+        let codecs = ordenar_gravaveis(fabrica.get_rtp_sender_capabilities(MediaType::Video).codecs, |c| {
+            c.mime_type.as_str()
+        });
+        let mimes: Vec<String> = codecs.iter().map(|c| c.mime_type.to_ascii_lowercase()).collect();
+        assert_eq!(mimes.first().map(String::as_str), Some("video/h264"), "{mimes:?}");
+        assert!(mimes.iter().any(|m| m == "video/vp9"), "{mimes:?}");
+        let audio: Vec<String> = fabrica
+            .get_rtp_sender_capabilities(MediaType::Audio)
+            .codecs
+            .iter()
+            .map(|c| c.mime_type.to_ascii_lowercase())
+            .collect();
+        assert!(audio.iter().any(|m| m == "audio/opus"), "{audio:?}");
+    }
+
+    /// Uma assinatura de verdade monta a oferta sem rede (sem TURN, só os candidatos `host`), com o
+    /// Opus estéreo e os candidatos no SDP. Não fala com servidor nenhum.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_oferta_da_assinatura_sai_com_os_candidatos_e_o_opus_estereo() {
+        let motor = MotorLiveKit::new();
+        let avisos = AvisosDaConexao {
+            ao_mudar: Arc::new(|_| {}),
+            ao_video: Arc::new(|| {}),
+        };
+        let conexao = motor
+            .conexao(PedidoDeConexao {
+                ice: ServidoresIce {
+                    servidores: Vec::new(),
+                    somente_relay: false,
+                },
+                tipo: TipoDeConexao::Assinatura { video: true },
+                avisos,
+                rotulo: "assinatura de teste".into(),
+            })
+            .expect("conexão");
+
+        let oferta = conexao.oferta().await;
+        conexao.fechar();
+
+        // Sem placa de rede nenhuma (uma máquina de CI isolada), não há candidato: a falha diz isso.
+        let oferta = match oferta {
+            Ok(oferta) => oferta,
+            Err(falha) => {
+                assert!(falha.0.contains("nenhum candidato"), "{falha}");
+                return;
+            }
+        };
+        assert!(oferta.contains("m=audio"), "sem a seção do áudio");
+        assert!(oferta.contains("m=video"), "sem a seção do vídeo");
+        assert!(oferta.contains("a=recvonly"));
+        assert!(oferta.contains("stereo=1;sprop-stereo=1"));
+        assert!(oferta.contains("a=candidate:") && oferta.contains("a=end-of-candidates"));
+    }
+}

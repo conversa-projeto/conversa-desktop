@@ -26,6 +26,8 @@ tracing.workspace = true
 # sons e o "Não perturbe" (5.10) do `conversa-sessao`.
 conversa-midia.workspace = true
 conversa-sessao.workspace = true
+# A mídia de verdade (TODO 6.4): a `MidiaWebRtc` faz o papel da `MidiaChamada` (`src/webrtc.rs`).
+conversa-webrtc.workspace = true
 
 [dev-dependencies]
 # O servidor HTTP falso e o socket falso (os testes com o núcleo, TODO 6.2).

@@ -25,7 +25,7 @@ BINÁRIOS E RECURSOS (4)
   https://github.com/rsms/inter
   textos: [T288]
 
-CRATES DO RUST (508)
+CRATES DO RUST (505)
 -----------------
 
 - ab_glyph 0.2.32 — Apache-2.0 — crates.io
@@ -1402,16 +1402,10 @@ CRATES DO RUST (508)
 - windows-strings 0.5.1 — MIT OR Apache-2.0 — crates.io
   https://github.com/microsoft/windows-rs
   textos: [T264] [T265]
-- windows-sys 0.45.0 — MIT OR Apache-2.0 — crates.io
-  https://github.com/microsoft/windows-rs
-  textos: [T264] [T265]
 - windows-sys 0.52.0 — MIT OR Apache-2.0 — crates.io
   https://github.com/microsoft/windows-rs
   textos: [T264] [T265]
 - windows-sys 0.61.2 — MIT OR Apache-2.0 — crates.io
-  https://github.com/microsoft/windows-rs
-  textos: [T264] [T265]
-- windows-targets 0.42.2 — MIT OR Apache-2.0 — crates.io
   https://github.com/microsoft/windows-rs
   textos: [T264] [T265]
 - windows-targets 0.52.6 — MIT OR Apache-2.0 — crates.io
@@ -1421,9 +1415,6 @@ CRATES DO RUST (508)
   https://github.com/microsoft/windows-rs
   textos: [T264] [T265]
 - windows_x86_64_gnu 0.52.6 — MIT OR Apache-2.0 — crates.io
-  https://github.com/microsoft/windows-rs
-  textos: [T264] [T265]
-- windows_x86_64_msvc 0.42.2 — MIT OR Apache-2.0 — crates.io
   https://github.com/microsoft/windows-rs
   textos: [T264] [T265]
 - windows_x86_64_msvc 0.52.6 — MIT OR Apache-2.0 — crates.io

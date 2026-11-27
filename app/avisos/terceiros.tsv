@@ -462,14 +462,11 @@ windows-link	0.2.1	MIT OR Apache-2.0	crates.io	crate
 windows-numerics	0.3.1	MIT OR Apache-2.0	crates.io	crate
 windows-result	0.4.1	MIT OR Apache-2.0	crates.io	crate
 windows-strings	0.5.1	MIT OR Apache-2.0	crates.io	crate
-windows-sys	0.45.0	MIT OR Apache-2.0	crates.io	crate
 windows-sys	0.52.0	MIT OR Apache-2.0	crates.io	crate
 windows-sys	0.61.2	MIT OR Apache-2.0	crates.io	crate
-windows-targets	0.42.2	MIT OR Apache-2.0	crates.io	crate
 windows-targets	0.52.6	MIT OR Apache-2.0	crates.io	crate
 windows-threading	0.2.1	MIT OR Apache-2.0	crates.io	crate
 windows_x86_64_gnu	0.52.6	MIT OR Apache-2.0	crates.io	crate
-windows_x86_64_msvc	0.42.2	MIT OR Apache-2.0	crates.io	crate
 windows_x86_64_msvc	0.52.6	MIT OR Apache-2.0	crates.io	crate
 winit	0.30.13	Apache-2.0	crates.io	crate
 winnow	1.0.5	MIT	crates.io	crate

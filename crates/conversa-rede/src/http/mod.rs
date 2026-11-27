@@ -36,4 +36,6 @@ pub use cliente::{AGENTE_DO_APP, ClienteHttp, ConfigHttp, EnderecoDaApi, FonteDo
 pub(crate) use falha::sem_valores;
 pub use falha::{FalhaHttp, RespostaDeErro};
 pub use registro::{resumo_da_url, tamanho};
+// O `HeaderValue` do tipo do corpo (o `application/sdp` do WHIP/WHEP, TODO 6.4).
+pub use reqwest::header::HeaderValue;
 pub use reqwest::{Method, Url};

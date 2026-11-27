@@ -30,6 +30,8 @@ pub use remoto::{ChamadasRemotas, ChamadasRepositorio, requisicao_de_iniciar};
 mod ausente;
 mod toque;
 pub use ausente::MidiaAusente;
+// A mídia de verdade (TODO 6.4): a `MidiaWebRtc` do `conversa-webrtc` atrás da `MidiaChamada`.
+mod webrtc;
 pub use toque::ToqueDoComputador;
 
 // Ligar a partir das conversas, do histórico e do perfil (TODO 6.6).
