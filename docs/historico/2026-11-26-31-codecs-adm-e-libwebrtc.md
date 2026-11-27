@@ -4,7 +4,7 @@
 - **Tipo:** código e build
 - **Itens:** `TODO.md` 6.5 (e o `GatherOnce` da 6.3, a fábrica única da 6.4); FC-704, FC-807; ADR 0004
 - **Branch:** `lote/2026-11-26-r8-a`
-- **Commits:** preencher (o SDP e a qualidade, `src/sdp.rs` e `src/config.rs`, foram no commit da 6.3/6.4, porque a `MidiaWebRtc` os usa)
+- **Commits:** `641b878`; o SDP e a qualidade (`src/sdp.rs`, `src/config.rs`) foram no `bad0d8e` (o da 6.3/6.4), porque a `MidiaWebRtc` os usa; as marcas no `TODO.md` no commit do registro `-32`
 
 ## Contexto
 A 0.7 parou na parte nativa: o binário da LiveKit foi compilado com o Windows SDK 10.0.26100, e o SDK da máquina antiga (10.0.22621) não compilava a ponte em C++ do `webrtc-sys` (o P3 tinha um contorno, `-DNTDDI_WIN11_GE=0x0A000010`). **O SDK 10.0.26100 está instalado nesta máquina** (`C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0`, o único): conferir se compila e, se compilar, ligar a mídia de verdade atrás da *trait*.

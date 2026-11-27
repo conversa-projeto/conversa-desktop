@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 6.4 (e a parte pura da 6.3 e da 6.5); FC-703; S48
 - **Branch:** `lote/2026-11-26-r8-a`
-- **Commits:** preencher (junto com o da 6.3, registro `-29`)
+- **Commits:** `bad0d8e` (junto com o da 6.3, registro `-29`); a fábrica única no `641b878` (registro `-31`); as marcas no `TODO.md` no commit do registro `-32`
 
 ## Contexto
 A mídia da chamada pelo MediaMTX (doc 01 §9.9; doc 07 §3.7; K `core/webrtc` `ClienteWhipWhep.kt` e `MidiaWebRtc.kt`). O gerenciador (6.2) já decidia **quando** publicar, assinar e soltar, atrás da *trait* `MidiaChamada` (`crates/conversa-chamada/src/pecas.rs`), com a `MidiaAusente` no app até aqui. Faltava o **como**: o WHIP e o WHEP, as repetições, o refazer, a sessão que o encerrar troca.
