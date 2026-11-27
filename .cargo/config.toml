@@ -1,0 +1,13 @@
+# A configuração do cargo para o workspace (TODO 6.5, registro 2026-11-26-31).
+#
+# Só o endereço do binário da libwebrtc da LiveKit, que o build.rs do `webrtc-sys` lê quando a feature
+# `nativa` do `conversa-webrtc` está ligada: o cache conferido por SHA-256 pelo
+# `ferramentas/prototipo-midia/baixar-webrtc.ps1` (fora do git, em `.cache/`). Sem ele, o build.rs
+# baixaria o mesmo arquivo sem conferir nada. O build do dia a dia (sem a feature) não lê esta linha.
+#
+# Ligar a libwebrtc pede o `+crt-static` (ela vem com o CRT estático, /MT; sem ele, LNK2038), que não
+# fica aqui: vale para o executável inteiro e mudaria o build de todos os crates. Por enquanto só os
+# testes da feature o usam, com `RUSTFLAGS` e um target próprio (`target\nativa`); levar a mídia ao
+# app (e o `+crt-static` ao app inteiro) é decisão pendente, no registro.
+[env]
+LK_CUSTOM_WEBRTC = { value = ".cache/livekit-webrtc/webrtc-a545de4/win-x64-release", relative = true }

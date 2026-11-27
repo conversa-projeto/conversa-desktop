@@ -29,6 +29,8 @@ pub mod falsos;
 pub mod ice;
 mod midia;
 pub mod motor;
+#[cfg(feature = "nativa")]
+pub mod nativa;
 pub mod sdp;
 pub mod whip;
 
@@ -49,5 +51,26 @@ mod regras {
     #[test]
     fn respeita_as_regras_de_dependencia() {
         conferir_dependencias(env!("CARGO_PKG_NAME"), include_str!("../Cargo.toml"));
+    }
+
+    /// A libwebrtc com versão fixa (TODO 6.5): o Cargo.lock tem as versões do P3, que ligam o
+    /// binário `webrtc-a545de4` conferido pelo SHA-256 do `baixar-webrtc.ps1`.
+    #[test]
+    fn versoes_fixas_da_libwebrtc() {
+        let trava = include_str!("../../../Cargo.lock");
+        for (nome, versao) in [
+            ("libwebrtc", "0.4.0"),
+            ("webrtc-sys", "0.3.53"),
+            ("webrtc-sys-build", "0.3.21"),
+        ] {
+            let pacote = format!("name = \"{nome}\"\nversion = \"{versao}\"\n");
+            assert!(
+                trava.replace("\r\n", "\n").contains(&pacote),
+                "o Cargo.lock não tem {nome} {versao}"
+            );
+        }
+        let script = include_str!("../../../ferramentas/prototipo-midia/baixar-webrtc.ps1");
+        assert!(script.contains("$Tag = 'webrtc-a545de4'"));
+        assert!(script.contains("$Sha256 = '862403FCB248C7D8803487E4C22B8821C6130E89100CB9C69BE95EF45FF46146'"));
     }
 }

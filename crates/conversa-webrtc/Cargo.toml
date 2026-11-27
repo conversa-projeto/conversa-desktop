@@ -3,7 +3,9 @@
 #
 # A lógica (o ICE, a espera da coleta, o SDP, o cliente WHIP/WHEP e a `MidiaWebRtc`, que decide quando
 # publicar, assinar e refazer) não depende da libwebrtc: fica atrás do `Motor` (`src/motor.rs`) e é
-# testada com o motor falso. A libwebrtc entra na 6.5.
+# testada com o motor falso. A libwebrtc só entra com a feature `nativa` (`src/nativa.rs`), que pede o
+# binário conferido no cache (`ferramentas/prototipo-midia/baixar-webrtc.ps1`, o `LK_CUSTOM_WEBRTC` do
+# `.cargo/config.toml` da raiz) e, para ligar, o `+crt-static` (TODO 6.5; registro `2026-11-26-31`).
 [package]
 name = "conversa-webrtc"
 version.workspace = true
@@ -11,6 +13,11 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish = false
+
+[features]
+default = []
+# A `MotorLiveKit` sobre a libwebrtc da LiveKit (o P3, `ferramentas/prototipo-midia`).
+nativa = ["dep:libwebrtc", "dep:webrtc-sys"]
 
 [dependencies]
 # Os servidores ICE (`ServidoresIce`) e a credencial do TURN como `Segredo`.
@@ -20,6 +27,11 @@ conversa-rede.workspace = true
 # Os tempos (a coleta, as repetições do WHEP, os prazos para conectar), o `watch` e as tarefas.
 tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
 tracing.workspace = true
+# A libwebrtc da LiveKit, com as versões exatas do P3: o `webrtc-sys` 0.3.53 liga o binário do
+# `webrtc-sys-build` 0.3.21 (`webrtc-a545de4`, SHA-256 no `baixar-webrtc.ps1`). O teste
+# `versoes_fixas` confere o Cargo.lock.
+libwebrtc = { workspace = true, optional = true }
+webrtc-sys = { workspace = true, optional = true }
 
 [dev-dependencies]
 # O servidor HTTP falso (o MediaMTX e o `GET /api/ice` dos testes).
