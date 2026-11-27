@@ -4,7 +4,7 @@
 - **Tipo:** configuração | build | documentação
 - **Itens:** TODO 9.2 (FC-909, DSK-18; doc 07 D19; doc 04 §3.7), 4.6 (FC-956), 5.7, 5.8, 1.17; IR-23 (atualizada), IR-132, IR-133, IR-134 (novas); rodada 8, lote C
 - **Branch:** `lote/2026-11-26-r8-c` (saída da `iron` em `3b9428c`)
-- **Commits:** (preencher)
+- **Commits:** `62be48d`
 
 ## Contexto
 A 9.2 pede o `aylis-tool publish --installer` por usuário, sem administrador, com o atalho do AUMID, o `conversa://`, o iniciar com o Windows ligado por padrão, a desinstalação limpa e os avisos de terceiros. Combinado para esta rodada: não instalar nada na máquina nem rodar o instalador; conferir o que o Aylis gera e configurar o que der; o que faltar vira IR.
