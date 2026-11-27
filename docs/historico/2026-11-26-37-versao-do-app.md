@@ -4,7 +4,7 @@
 - **Tipo:** código | build
 - **Itens:** TODO 9.3 (FC-906, DSK-20); IR-135 (nova), IR-23; rodada 8, lote C
 - **Branch:** `lote/2026-11-26-r8-c` (saída da `iron` em `3b9428c`)
-- **Commits:** (preencher)
+- **Commits:** `7d7292f`
 
 ## Contexto
 A 9.3 pede a versão automática no exe e no instalador, a mesma nos dois e mostrada no "Sobre"; a assinatura Authenticode espera o certificado do responsável.

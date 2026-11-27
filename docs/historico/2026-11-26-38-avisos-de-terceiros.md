@@ -4,7 +4,7 @@
 - **Tipo:** código | build
 - **Itens:** TODO 9.5 (FC-907, DSK-32; doc 07 D19; ADR 0004 e registro `2026-11-09-10`); rodada 8, lote C
 - **Branch:** `lote/2026-11-26-r8-c` (saída da `iron` em `3b9428c`)
-- **Commits:** (preencher)
+- **Commits:** `7d7292f`
 
 ## Contexto
 A 9.5 pede a lista das licenças dos crates e dos binários, gerada do `Cargo.lock`, no "Sobre" e no instalador, com o `LICENSE.md` inteiro do binário da libwebrtc (a condição da exceção do ADR 0004), os pacotes de ícones e um teste que confere que toda dependência do `cargo deny list` aparece. O mesmo commit leva a versão no Sobre (9.3, registro `2026-11-26-37`): as duas mexem nas mesmas linhas do form.

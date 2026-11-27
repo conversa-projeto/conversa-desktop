@@ -122,6 +122,10 @@
 | IR-116 🆕 | O zoom mudado pela plataforma não avisa o app: com o `set_zoom_keys`, o Ctrl+=/−/0 e o Ctrl+roda mudam o `Ui::zoom` antes do caminho das teclas (o app não recebe a tecla), e o `take_zoom_changed` é consumido pela plataforma; não há evento de zoom mudado | P3 | `aylis-core` (`ui.rs`, o `set_zoom`), `aylis-platform-winit` (`lib.rs`, o `MouseWheel` e o `KeyboardInput` do zoom) | — (contorno pronto na 8.21) | o `tmrZoom` do `principal.json` (1 s) confere o `Ui::zoom` e guarda o que mudou (`telas::principal::zoom::conferir`; registro `2026-11-24-86`) |
 | IR-117 🆕 | O `on_key_down` do `ApplicationEvents` não diz de que janela veio a tecla: o `ask` leva só o `EventArgs::Key`, sem o form (o `root` do `key_down`), e o `Ui` não responde qual janela está com o foco | P3 | `aylis-core` (`keyflow.rs`, o `Stage::App` do `key_down_from`) | — (contorno pronto na 8.10) | os atalhos da janela principal só valem com ela em foco, pelo `on_activate`/`on_deactivate` que o app já guarda (`telas::janela_ativa`; registro `2026-11-24-86`) |
 | IR-123 🆕 | Na cópia da linha da `VirtualList` (o `clone_component` do `on_bind`), o `Lottie` sai com a largura do padrão (96) e a altura do modelo: o modelo de 160 × 160 (com `align: top` e `self_align: start`, num painel escondido) vira 96 × 160 | P3 | `aylis-core` (`ui.rs`, o `clone_node`), `aylis-vector` (`Lottie`) | — (contorno na 7.13) | a bolha da figurinha põe a largura e a altura do `Lottie` a cada preenchimento (`telas::chat::figurinhas::preencher_a_bolha`; registro `2026-11-26-17`) |
+| IR-132 🆕 | O atalho do instalador (NSIS, Inno e `.msi`) sai sem o `System.AppUserModel.ID`: o atalho fixado e a janela do app (`Conversa.Desktop` no processo) podem virar dois botões na barra de tarefas | P2 | `aylis-project` (`WindowsOptions`), `aylis-tools` (`win_installer.rs`, `publish.rs`) | 9.2 | nenhum no instalador; o nome do toast vem do `AppUserModelId` que o app registra (5.3) (registro `2026-11-26-39`) |
+| IR-133 🆕 | O instalador só registra o prefixo de um `UrlScheme` ligado num form (o Conversa trata o `conversa://` pelo `conversa-sistema`), e a desinstalação não tira as chaves que o app grava no `HKCU` | P2 | `aylis-project` (`WindowsOptions`), `aylis-tools` (`win_installer.rs`, `publish.rs` `url_schemes`) | 9.2, 5.8 | o app registra o `conversa://` na primeira abertura (5.8); desinstalado, a chave do protocolo e a do AUMID ficam (registro `2026-11-26-39`) |
+| IR-134 🆕 | O `data_dir` da desinstalação é uma pasta só; o Conversa guarda no `%LOCALAPPDATA%\Conversa` e no `%APPDATA%\Conversa` | P3 | `aylis-project` (`WindowsOptions`), `aylis-tools` (`win_installer.rs`) | 9.2 | o `data_dir` com o `%LOCALAPPDATA%\Conversa`; as preferências ficam (registro `2026-11-26-39`) |
+| IR-135 🆕 | A versão publicada (o `.exe` e o instalador) vem do `publish.version` do `.aylisproj`, e a do app em Rust do `Cargo.toml`: dois lugares | P3 | `aylis-build`, `aylis-project` (`published_version`) | 9.3 | o teste `sobre.rs` confere as duas e os dados de versão do `conversa.exe` (registro `2026-11-26-37`) |
 
 **P0 (seis):** IR-01, IR-03, IR-04, IR-07, IR-16, IR-18 — mais a IR-25 antes da etapa de chamadas.
 
@@ -240,6 +244,7 @@
 ### IR-23 · Distribuição
 - **P1:** manifesto (PerMonitorV2, `supportedOS` Windows 10/11, `asInvoker`), `SetCurrentProcessExplicitAppUserModelID` e o mesmo AUMID no atalho do instalador (o toast mostra o nome certo e agrupa).
 - **P2:** assinatura Authenticode no `publish` (certificado do responsável); atualização automática (verificar a versão publicada — o servidor não expõe: S49 do doc 08 —, baixar, validar a assinatura, reiniciar).
+- 🆕 **Na 0.12.0 (conferido em 2026-11-26, registro `2026-11-26-39`):** o `aylis-tool publish` já assina o `.exe` e o instalador pelo `signtool` (`aylis-tools` `codesign.rs`), com o certificado da máquina nas Opções da IDE (o `tools.json`: a impressão digital, um `.pfx` com a senha só na variável `AYLIS_SIGN_PASSWORD`, ou a assinatura na nuvem), nunca no projeto; falta só o certificado do responsável. O instalador NSIS/Inno é por usuário. O AUMID no atalho continua faltando: virou a **IR-132**. A atualização automática continua sem nada no Aylis.
 
 ### IR-24 · P3 · `WebView` para chamada (só na reserva do ADR 0004)
 - `PermissionRequested` (conceder microfone/câmera/tela à própria origem), script antes da carga (token), pasta de dados do WebView2 (`WebContext`).
@@ -670,6 +675,32 @@ Achado na junção da w10 da rajada (registro `2026-11-26-17`), no teste `a_figu
 - Não foi achado onde a largura se perde: o `clone_node` copia as propriedades na ordem do `prop_infos` (o `align` e o `anchors` por último). Falta isolar num teste do `aylis-core` (um `Lottie` de 160 × 160 clonado, sozinho e dentro de um painel escondido).
 - **Contorno:** a bolha da figurinha põe a largura e a altura (`TAMANHO_NA_BOLHA`) a cada preenchimento.
 - **Pronto quando:** o teste do `aylis-core` clona um `Lottie` de 160 × 160 (com `align: top` e `self_align: start`, dentro de um painel escondido) e a cópia tem 160 × 160; o app tira o contorno.
+
+### IR-132 · P2 · O atalho do instalador sem o AppUserModelID 🆕 (TODO 9.2, 2026-11-26)
+Achado ao configurar o instalador (registro `2026-11-26-39`); é a parte "o mesmo AUMID no atalho" da IR-23, que a 0.12.0 ainda não faz.
+- O `nsis_script` cria o atalho do Menu Iniciar com um `CreateShortcut` simples, e o `inno_script` com uma linha `[Icons]` sem o `AppUserModelID:`; o `.msi` (WiX) também não põe a propriedade. O app marca o `Conversa.Desktop` no processo (`SetCurrentProcessExplicitAppUserModelID`, 1.17): sem a mesma `System.AppUserModel.ID` no atalho, o atalho fixado na barra de tarefas e a janela aberta podem virar dois botões, e o Menu Iniciar não liga o atalho ao app que notifica.
+- **Proposta:** `publish.windows.app_user_model_id` (texto; vazio: nenhum) no `WindowsOptions`; no Inno, o `AppUserModelID: "<id>"` da linha `[Icons]` (o Inno já tem); no NSIS, gravar a propriedade no `.lnk` (o `IPropertyStore` do atalho: um *plugin* como o `WinShell::SetLnkAUMI`, ou um passo do próprio `aylis-tool` depois do `makensis`, sem *plugin* de terceiros); no WiX, o `<ShortcutProperty Key="System.AppUserModel.ID">`.
+- **Contorno:** nenhum no instalador. O nome no toast não depende do atalho: o app registra o `HKCU\Software\Classes\AppUserModelId\Conversa.Desktop` com o `DisplayName` (5.3).
+- **Pronto quando:** teste do `win_installer.rs` com o `app_user_model_id` nos dois roteiros (e no `.wxs`); o `.aylisproj` do Conversa passa `Conversa.Desktop`.
+
+### IR-133 · P2 · O protocolo só no instalador e as chaves que o app grava fora da desinstalação 🆕 (TODO 9.2, 5.8, 2026-11-26)
+- O instalador só registra os prefixos dos `UrlScheme` ligados (`active: true`) nos forms (`publish.rs` `url_schemes`). O Conversa não usa o `UrlScheme`: o `conversa://` é registrado e tratado pelo `conversa_sistema::protocolo` (5.8), junto da instância única dele (1.17); ligar um `UrlScheme` daria dois donos para o mesmo link. Não há como pedir o prefixo só ao instalador.
+- A desinstalação tira só o que o próprio instalador gravou (a chave de desinstalação, o `Software\<app>`, o `Run`, os prefixos): as chaves que o app grava em execução no `HKCU` ficam (`Software\Classes\conversa`, `Software\Classes\AppUserModelId\Conversa.Desktop`).
+- **Proposta:** `publish.windows.url_schemes` (`[{ "scheme": "conversa", "description": "Conversa" }]`, registrados e tirados como os do `UrlScheme`, sem o componente) e `publish.windows.uninstall_registry` (as chaves do `HKCU` que a desinstalação apaga; só `HKCU`, conferidas contra caminhos fora do `Software\`).
+- **Contorno:** o app registra o `conversa://` na primeira abertura depois de instalado (5.8: quando a chave falta ou aponta para um executável que não existe). Desinstalado, as duas chaves ficam no registro do usuário apontando para o executável que saiu (inofensivas: o Windows diz que não acha o programa).
+- **Pronto quando:** teste do `win_installer.rs` com o `url_schemes` e o `uninstall_registry` nos dois roteiros; o `.aylisproj` do Conversa passa o `conversa` e as duas chaves.
+
+### IR-134 · P3 · O `data_dir` da desinstalação aceita uma pasta só 🆕 (TODO 9.2, 4.6, 2026-11-26)
+- O "Apagar também as configurações e os dados?" da desinstalação apaga só o `publish.windows.data_dir`. O Conversa guarda em duas (doc 07 D12, 4.6): o `%LOCALAPPDATA%\Conversa` (o banco, o cofre da sessão, o registro, o cache dos anexos) e o `%APPDATA%\Conversa` (as preferências, no perfil móvel).
+- **Proposta:** `data_dir` aceitar a lista (`"data_dirs": ["{localappdata}/Conversa", "{appdata}/Conversa"]`), com a mesma pergunta para todas.
+- **Contorno:** o `data_dir` com o `%LOCALAPPDATA%\Conversa` (o token e o banco saem, que é o que importa); as preferências do `%APPDATA%\Conversa` ficam.
+- **Pronto quando:** teste do `win_installer.rs` com duas pastas nos dois roteiros.
+
+### IR-135 · P3 · A versão do app em dois lugares 🆕 (TODO 9.3, 2026-11-26)
+- O `aylis-build` (os dados de versão do `.exe`) e o `aylis-tool publish` (o instalador) leem o `publish.version` do `.aylisproj` (ou a tag do git, com o `version_from_git_tag`); o app em Rust tem a versão do `Cargo.toml` (`CARGO_PKG_VERSION`, a que o Sobre mostra). Subir a versão é mexer nos dois.
+- **Proposta:** `publish.version_from_cargo` (a versão do pacote do executável, `cargo metadata`), como o `version_from_git_tag`, no `aylis-build` e no `publish`.
+- **Contorno:** o teste `app/rust/tests/sobre.rs` falha se o `publish.version` do `.aylisproj` não for a do `Cargo.toml` do workspace, ou se os dados de versão do `conversa.exe` não forem os mesmos.
+- **Pronto quando:** teste do `aylis-build` com o `version_from_cargo`; o Conversa tira a versão do `.aylisproj` e o teste continua passando.
 
 ---
 
