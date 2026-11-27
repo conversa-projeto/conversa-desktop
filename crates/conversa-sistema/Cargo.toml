@@ -28,6 +28,13 @@ windows = { workspace = true, features = [
     "Data_Xml_Dom",
     "Foundation",
     "UI_Notifications",
+    # Os papéis "Padrão" e "Comunicação" dos periféricos de áudio (TODO 8.20; o contorno da IR-128):
+    # o `IMMDeviceEnumerator` e o nome amigável do aparelho (`PKEY_Device_FriendlyName`).
+    "Win32_Devices_FunctionDiscovery",
+    "Win32_Media_Audio",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Variant",
+    "Win32_UI_Shell_PropertiesSystem",
     # O `RtlGetVersion` (a versão do Windows sem depender do manifesto; TODO 2.3).
     "Wdk_System_SystemServices",
     "Win32_Foundation",

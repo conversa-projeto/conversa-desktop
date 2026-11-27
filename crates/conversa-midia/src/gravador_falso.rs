@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use aylis_media::capture::write_wav;
 
-use crate::gravador::{Captura, Microfone};
+use crate::gravador::{Captura, EntradasDeAudio, Microfone};
 
 /// A taxa dos trechos do falso.
 pub const TAXA_DO_MICROFONE_FALSO: u32 = 8000;
@@ -89,6 +89,70 @@ impl Microfone for MicrofoneFalso {
             interno: Arc::clone(&self.interno),
             leituras: AtomicU32::new(0),
         }))
+    }
+}
+
+/// As entradas falsas dos testes (TODO 8.20): a lista que o teste der, e cada abertura pelo nome
+/// guardada (o vazio é o padrão) e feita no [`MicrofoneFalso`]. Os nomes de `recusar` não abrem
+/// (o escolhido ocupado). Clonar é barato (o mesmo estado).
+#[derive(Clone)]
+pub struct EntradasFalsas {
+    microfone: MicrofoneFalso,
+    estado: Arc<Mutex<Entradas>>,
+}
+
+#[derive(Default)]
+struct Entradas {
+    ligadas: Vec<String>,
+    recusar: Vec<String>,
+    abertas: Vec<String>,
+}
+
+impl EntradasFalsas {
+    pub fn novas(ligadas: &[&str], microfone: MicrofoneFalso) -> Self {
+        Self {
+            microfone,
+            estado: Arc::new(Mutex::new(Entradas {
+                ligadas: ligadas.iter().map(|n| (*n).to_owned()).collect(),
+                ..Entradas::default()
+            })),
+        }
+    }
+
+    /// Troca as ligadas (o fone tirado, o novo ligado).
+    pub fn ligar(&self, ligadas: &[&str]) {
+        self.travar().ligadas = ligadas.iter().map(|n| (*n).to_owned()).collect();
+    }
+
+    /// O `nome` não abre daqui em diante.
+    pub fn recusar(&self, nome: &str) {
+        self.travar().recusar.push(nome.to_owned());
+    }
+
+    /// Os nomes pedidos, na ordem (o vazio: o padrão).
+    pub fn abertas(&self) -> Vec<String> {
+        self.travar().abertas.clone()
+    }
+
+    fn travar(&self) -> MutexGuard<'_, Entradas> {
+        self.estado.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+impl EntradasDeAudio for EntradasFalsas {
+    fn listar(&self) -> Vec<String> {
+        self.travar().ligadas.clone()
+    }
+
+    fn abrir_pelo_nome(&self, nome: &str) -> Result<Box<dyn Captura>, String> {
+        {
+            let mut estado = self.travar();
+            estado.abertas.push(nome.to_owned());
+            if estado.recusar.iter().any(|r| r == nome) {
+                return Err("a entrada falsa recusou".into());
+            }
+        }
+        self.microfone.abrir()
     }
 }
 

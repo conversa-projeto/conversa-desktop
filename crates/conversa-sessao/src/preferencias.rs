@@ -7,6 +7,7 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use conversa_modelo::perifericos::PerifericosEscolhidos;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -58,9 +59,18 @@ pub struct Preferencias {
     #[serde(default)]
     pub sons_mudos: bool,
     /// A saída de áudio dos sons (o nome do `AudioOutput`, DSK-06); `None` = a padrão do sistema.
-    /// A que sumiu (o fone desligado) toca na padrão.
+    /// A que sumiu (o fone desligado) toca na padrão. É a saída escolhida em Chamadas e
+    /// dispositivos › Sessão e periféricos (TODO 8.20), a mesma da chamada (6.14).
     #[serde(default)]
     pub saida_dos_sons: Option<String>,
+    /// O microfone escolhido (o nome do `AudioInput`, TODO 8.20): o da gravação (4.9) e da
+    /// chamada (6.14); `None` = o padrão do Windows. O que sumiu grava no padrão até voltar.
+    #[serde(default)]
+    pub microfone_escolhido: Option<String>,
+    /// A câmera escolhida (o identificador do `CameraView`, TODO 8.20): a da foto (4.24) e da
+    /// chamada de vídeo (6.14); `None` = a primeira.
+    #[serde(default)]
+    pub camera_escolhida: Option<String>,
     /// A velocidade dos áudios das mensagens (ANX-18, TODO 9.8; o `conversa.velocidadeAudio` do
     /// web): 1, 1,5, 2 ou 3, a mesma para todos os áudios e todas as contas; `None` = 1x.
     #[serde(default)]
@@ -103,6 +113,8 @@ impl Default for Preferencias {
             menu_oculto: false,
             sons_mudos: false,
             saida_dos_sons: None,
+            microfone_escolhido: None,
+            camera_escolhida: None,
             velocidade_do_audio: None,
             midia_so_ao_clicar: false,
             nao_perturbe_ate: None,
@@ -137,6 +149,22 @@ impl Preferencias {
     pub fn ignorar_sugestoes(&mut self, usuario_id: i64, conversa_id: i64, pastas: Vec<i64>) {
         self.sugestoes_ignoradas
             .insert(format!("{usuario_id}:{conversa_id}"), pastas);
+    }
+
+    /// Os periféricos escolhidos (TODO 8.20): o microfone, a saída e a câmera.
+    pub fn perifericos(&self) -> PerifericosEscolhidos {
+        PerifericosEscolhidos {
+            microfone: self.microfone_escolhido.clone(),
+            saida: self.saida_dos_sons.clone(),
+            camera: self.camera_escolhida.clone(),
+        }
+    }
+
+    /// Guarda os periféricos `escolhidos`.
+    pub fn guardar_perifericos(&mut self, escolhidos: &PerifericosEscolhidos) {
+        self.microfone_escolhido = escolhidos.microfone.clone();
+        self.saida_dos_sons = escolhidos.saida.clone();
+        self.camera_escolhida = escolhidos.camera.clone();
     }
 }
 

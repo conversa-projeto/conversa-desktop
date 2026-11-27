@@ -57,6 +57,9 @@ pub use sistema_falso::SistemaFalso;
 pub use socket_falso::{ConexaoFalsa, PRAZO_DO_SOCKET_FALSO, SocketFalso};
 mod tema_falso;
 pub use tema_falso::TemaDoWindowsFalso;
+// As permissões do Windows falsas (8.9).
+mod permissoes_falsas;
+pub use permissoes_falsas::PermissoesFalsas;
 
 #[cfg(test)]
 mod regras {

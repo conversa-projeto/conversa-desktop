@@ -52,6 +52,10 @@ pub mod protocolo;
 pub mod tema_do_windows;
 // O "reduzir animações" do sistema, para as figurinhas (7.13; o contorno da IR-104).
 pub mod animacoes;
+// Os papéis "Padrão" e "Comunicação" dos periféricos de áudio (8.20; o contorno da IR-128).
+pub mod perifericos;
+// A Privacidade do Windows: o microfone, a câmera e as notificações, só lidos (8.9).
+pub mod permissoes;
 
 #[cfg(test)]
 mod regras {
