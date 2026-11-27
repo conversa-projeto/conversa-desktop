@@ -26,6 +26,7 @@ pub mod perfil;
 pub mod privacidade;
 pub mod registro;
 pub mod sistema;
+pub mod sobre;
 pub mod tema;
 
 use conversa_modelo::permissoes::{PermissoesDeUso, codigo};
@@ -204,7 +205,7 @@ impl Aba {
             Aba::Inicializacao => aylis::tr("Abrir o Conversa ao entrar no Windows"),
             Aba::Servidor => aylis::tr("O endereço do servidor e os dados deste computador"),
             Aba::Registro => aylis::tr("O que o app fez nos últimos 7 dias, para investigar problemas"),
-            Aba::Sobre => aylis::tr("A versão do app e os atalhos de teclado"),
+            Aba::Sobre => aylis::tr("A versão do app, os atalhos de teclado e os avisos de terceiros"),
             Aba::Sistema => aylis::tr("Configurações que valem para todos"),
             Aba::Ia => aylis::tr("Servidor de IA e de embeddings"),
             Aba::Usuarios => aylis::tr("Cadastrar pessoas e bots e o que cada um pode fazer"),

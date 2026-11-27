@@ -853,9 +853,41 @@
                     "children": [
                       {
                         "class": "Panel",
+                        "name": "pnlVersao",
+                        "align": "top",
+                        "auto_size": true,
+                        "style": "secao_configuracoes",
+                        "padding": [16, 16, 16, 16],
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblTituloVersao",
+                            "text": "Conversa",
+                            "height": 20,
+                            "align": "top",
+                            "bold": true,
+                            "text_color": "texto_titulo",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblVersao",
+                            "text": "",
+                            "height": 18,
+                            "align": "top",
+                            "margins": [0, 4, 0, 0],
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Panel",
                         "name": "pnlAtalhos",
                         "align": "top",
                         "auto_size": true,
+                        "margins": [0, 16, 0, 0],
                         "style": "secao_configuracoes",
                         "padding": [16, 16, 16, 16],
                         "children": [
@@ -1214,6 +1246,122 @@
                                 "v_align": "center",
                                 "text_color": "texto_secundario",
                                 "hit_test": false
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "class": "Panel",
+                        "name": "pnlAvisosDeTerceiros",
+                        "align": "top",
+                        "auto_size": true,
+                        "margins": [0, 16, 0, 0],
+                        "style": "secao_configuracoes",
+                        "padding": [16, 16, 16, 16],
+                        "children": [
+                          {
+                            "class": "Label",
+                            "name": "lblTituloAvisos",
+                            "text": "Avisos de terceiros",
+                            "height": 20,
+                            "align": "top",
+                            "bold": true,
+                            "text_color": "texto_titulo",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblTextoAvisos",
+                            "text": "O Conversa é feito com estes componentes de código aberto, cada um com a sua licença. Os textos completos das licenças estão no arquivo AVISOS-DE-TERCEIROS.txt, na pasta em que o Conversa foi instalado.",
+                            "align": "top",
+                            "margins": [0, 4, 0, 4],
+                            "auto_size": true,
+                            "wrap": true,
+                            "font_size": 12,
+                            "text_color": "texto_secundario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblQuantosAvisos",
+                            "text": "",
+                            "height": 18,
+                            "align": "top",
+                            "margins": [0, 0, 0, 8],
+                            "font_size": 12,
+                            "text_color": "texto_terciario",
+                            "hit_test": false
+                          },
+                          {
+                            "class": "VirtualList",
+                            "name": "lstAvisos",
+                            "align": "top",
+                            "height": 360,
+                            "item_height": 44,
+                            "scroll_bar": "auto",
+                            "on_bind": "lstAvisos_bind",
+                            "children": [
+                              {
+                                "class": "Panel",
+                                "name": "pnlLinhaAviso",
+                                "width": 600,
+                                "height": 44,
+                                "fill": "transparent",
+                                "stroke_width": 0,
+                                "radius": 0,
+                                "children": [
+                                  {
+                                    "class": "Panel",
+                                    "name": "pnlDivisorAviso",
+                                    "height": 1,
+                                    "align": "bottom",
+                                    "fill": "divisor_lista",
+                                    "stroke_width": 0,
+                                    "radius": 0,
+                                    "hit_test": false
+                                  },
+                                  {
+                                    "class": "Label",
+                                    "name": "lblLicencaAviso",
+                                    "text": "",
+                                    "width": 240,
+                                    "align": "right",
+                                    "v_align": "center",
+                                    "margins": [12, 0, 8, 0],
+                                    "font_size": 12,
+                                    "text_color": "texto_secundario",
+                                    "hit_test": false
+                                  },
+                                  {
+                                    "class": "Layout",
+                                    "name": "lytTextosAviso",
+                                    "align": "client",
+                                    "padding": [0, 4, 0, 4],
+                                    "hit_test": false,
+                                    "children": [
+                                      {
+                                        "class": "Label",
+                                        "name": "lblNomeAviso",
+                                        "text": "",
+                                        "height": 18,
+                                        "align": "top",
+                                        "text_color": "texto_titulo",
+                                        "hit_test": false
+                                      },
+                                      {
+                                        "class": "Label",
+                                        "name": "lblOrigemAviso",
+                                        "text": "",
+                                        "height": 16,
+                                        "align": "top",
+                                        "font_size": 11,
+                                        "text_color": "texto_terciario",
+                                        "hit_test": false
+                                      }
+                                    ]
+                                  }
+                                ]
                               }
                             ]
                           }

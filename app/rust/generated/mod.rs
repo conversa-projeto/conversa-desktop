@@ -1264,6 +1264,10 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmConfiguracoes::btnLimparCache_click),
     );
     ui.register_handler(
+        "frmConfiguracoes.lstAvisos_bind",
+        aylis::prelude::instances::form_handler(FrmConfiguracoes::lstAvisos_bind),
+    );
+    ui.register_handler(
         "frmConfiguracoes.segTema_change",
         aylis::prelude::instances::form_handler(FrmConfiguracoes::segTema_change),
     );

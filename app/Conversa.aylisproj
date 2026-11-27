@@ -424,7 +424,16 @@
     "app_name": "Conversa",
     "version": "0.1.0",
     "icon": "assets/images/icone.png",
-    "publisher": "Conversa"
+    "publisher": "Conversa",
+    "windows": {
+      "installer": "nsis",
+      "files": ["avisos/AVISOS-DE-TERCEIROS.txt"],
+      "autostart": "on",
+      "autostart_args": "--minimizado",
+      "close_running": true,
+      "run_after_install": true,
+      "data_dir": "{localappdata}/Conversa"
+    }
   },
   "render": {
     "windows": "d2d",

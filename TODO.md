@@ -784,7 +784,7 @@
 - [x] O fim da sessão apaga o cache de anexos da conta: o `Encerramento` do núcleo (`conversa-dados/src/fim.rs`, 2.4) chama o "Limpar cache" depois do banco (o 401, o vencimento e o "Sair da conta"; W2, AUT-05) ✔ 8b41289 (também na troca de servidor; um teste para cada um dos três)
 - [x] As gravações de voz (4.9) e as fotos da câmera (4.24) dentro do cache dos anexos (`gravacoes` e `camera`, como o `colados` da 4.15): saem no "Limpar cache", no fim da sessão e, esquecidas, depois de uma semana (pendência da junção da rodada 3) ✔ d8d371c (a gravação sai pela pasta inteira, com a idade do arquivo mais novo dela; fora da cota; o microfone e a câmera pelo `caminho_padrao_das_gravacoes` e o `caminho_padrao_da_camera`; 2 testes novos no `cache_de_anexos.rs` e a pasta padrão conferida nos do app; 10 de 10 provocações; as pastas antigas `cache\gravacoes` e `cache\camera` ficam; registro `2026-11-15-34`)
 - [x] **Teste:** passar da cota apaga os mais antigos (teste) ✔ 8b41289 (`passar_da_cota_apaga_os_usados_ha_mais_tempo` com o servidor falso, e 5 de unidade no `cache_de_anexos.rs`; 15 de 15 provocações pegas)
-- [ ] **Teste:** o app instalado não escreve em `Program Files` ⛔ o instalador é o FC-909 (Etapa 9): fazer lá
+- [ ] **Teste:** o app instalado não escreve em `Program Files` ⛔ o instalador é o FC-909 (Etapa 9): fazer lá — 🆕 o instalador (9.2, registro `2026-11-26-39`) vai ao `%LOCALAPPDATA%\Programs\Conversa`, por usuário; o teste instalado espera o responsável (o ⚠️ da 9.2)
 
 ### 4.7 Imagens (FC-404, ANX-04)
 - [x] Bolha com a hora sobre a imagem; miniatura gerada no app ✔ 6b3b3ac (a imagem sozinha na bolha dela, a hora numa pílula embaixo à direita; com texto, a imagem embaixo do texto na bolha padrão; a miniatura do cache da 4.5 pelo `preparar_a_imagem`, girada pelo EXIF; o identificador inválido fica com a imagem quebrada, sem pedido; `tests/imagens_no_chat.rs`; registro `2026-11-15-01`)
@@ -1545,16 +1545,16 @@
 - [ ] **Teste:** a bateria do Iron passa, sem falha nova em relação à linha de base
 
 ### 9.2 Instalador (FC-909, DSK-18)
-- [ ] `iron-tool publish --installer` por usuário, sem administrador (doc 07 D19; doc 04 §3.7)
-- [ ] Atalho no Menu Iniciar com o mesmo AUMID; o protocolo `conversa://` (5.8) e a inicialização com o Windows ligada por padrão (5.7)
-- [ ] O binário da libwebrtc (ou o *bootstrapper* do WebView2 na reserva do ADR 0004)
-- [ ] Desinstalação limpa (dados do usuário só se ele pedir)
-- [ ] Voltar à 4.6 (FC-956) e fazer o **Teste** "o app instalado não escreve em `Program Files`"
-- [ ] **Teste:** ⚠️ instalar numa conta sem administrador, abrir pelo Menu Iniciar, receber um toast com o nome certo e desinstalar sem sobras em `Program Files` — a conta sem administrador é do responsável (outra conta do Windows)
+- [x] `aylis-tool publish --installer` por usuário, sem administrador (doc 07 D19; doc 04 §3.7) ✔ 62be48d (registro `2026-11-26-39`): o `publish.windows` do `.aylisproj` com o `installer: nsis` (o `RequestExecutionLevel user`, em `%LOCALAPPDATA%\Programs\Conversa`), o `close_running` e o `run_after_install`; o pacote não foi gerado: o NSIS não está nesta máquina (baixar com a autorização do responsável)
+- [ ] Atalho no Menu Iniciar com o mesmo AUMID; o protocolo `conversa://` (5.8) e a inicialização com o Windows ligada por padrão (5.7) — a inicialização ✔ 62be48d (`autostart: on` com o `--minimizado`, o mesmo valor do `Run` da 5.7); ⛔ o AUMID no atalho é a IR-132 e o protocolo no instalador a IR-133 (até lá o app registra o `conversa://` na primeira abertura, 5.8)
+- [ ] O binário da libwebrtc (ou o *bootstrapper* do WebView2 na reserva do ADR 0004) ⛔ o binário é do lote A da rodada 8: o `webrtc-sys` o liga no `.exe` (sem DLL ao lado, a conferir na junção); o lugar nos avisos de terceiros está pronto (o `app/avisos/outros.json` com o `LICENSE.md` inteiro, só com o `webrtc-sys` no grafo; o teste `avisos_de_terceiros.rs` falha até regerar)
+- [ ] Desinstalação limpa (dados do usuário só se ele pedir) — 62be48d: o desinstalador tira o `.exe`, os avisos, o atalho, o `Run` e a chave de desinstalação, e só com o "sim" apaga o `%LOCALAPPDATA%\Conversa` (`data_dir`); ⛔ ficam a chave do `conversa://` e a do AUMID que o app grava (IR-133) e as preferências do `%APPDATA%\Conversa` (IR-134)
+- [ ] Voltar à 4.6 (FC-956) e fazer o **Teste** "o app instalado não escreve em `Program Files`" — a instalação vai ao `%LOCALAPPDATA%\Programs\Conversa` (62be48d); o teste instalado é do responsável (o item abaixo)
+- [ ] **Teste:** ⚠️ instalar numa conta sem administrador, abrir pelo Menu Iniciar, receber um toast com o nome certo e desinstalar sem sobras em `Program Files` — a conta sem administrador é do responsável (outra conta do Windows); espera também o NSIS na máquina que gera o instalador
 
 ### 9.3 Versão e assinatura de código (FC-906, DSK-20)
-- [ ] Versão automática no exe e no instalador
-- [ ] Assinatura Authenticode no `publish` com o certificado do responsável, **fora do Git** ⛔ o certificado é do responsável
+- [x] Versão automática no exe e no instalador ✔ 7d7292f (registro `2026-11-26-37`): a do `Cargo.toml` do workspace no Sobre ("Versão 0.1.0"), a mesma do `publish.version` do `.aylisproj` (que o `aylis-tool publish` põe no instalador) e dos dados de versão do `conversa.exe` (o `aylis-build`); o teste `sobre.rs` prende as três (a fonte única é a IR-135)
+- [ ] Assinatura Authenticode no `publish` com o certificado do responsável, **fora do Git** ⛔ o certificado é do responsável (o Aylis 0.12 já assina o `.exe` e o instalador pelo `signtool` com o certificado das Opções da IDE, fora do projeto: falta só o certificado)
 - [ ] **Teste:** `Get-AuthenticodeSignature` válido no exe e no instalador ⛔ com o certificado
 
 ### 9.4 Atualização automática (FC-905, DSK-19)
@@ -1563,10 +1563,10 @@
 - [ ] **Teste:** uma versão de teste publicada atualiza um app instalado ⛔ publicar uma *release* só com a autorização do responsável
 
 ### 9.5 Avisos de terceiros (FC-907, DSK-32)
-- [ ] Lista das licenças dos crates e binários (libwebrtc BSD-3, crates da LiveKit Apache-2.0, figurinhas Noto CC BY 4.0, OpenStreetMap…), gerada a partir do `Cargo.lock` (ferramenta a escolher), no "Sobre" e no instalador (doc 07 D19); com o `LICENSE.md` inteiro do binário da libwebrtc (FFmpeg LGPL, OpenH264 e os outros 24: condição da exceção do ADR 0004)
-- [ ] Os pacotes de ícones que o "Gerar código" grava em `app/assets/icons/` (o Fluent, MIT, desde a 2.6, com o cabeçalho da licença no `fluent.txt`) nos avisos de terceiros
-- [ ] Antes do primeiro instalador publicado: rever as patentes do H.264 (OpenH264 compilado do código, sem a licença de patentes da Cisco) e a libwebrtc própria sem H.264 (ADR 0004)
-- [ ] **Teste:** toda dependência do `cargo deny list` aparece no "Sobre"
+- [x] Lista das licenças dos crates e binários (libwebrtc BSD-3, crates da LiveKit Apache-2.0, figurinhas Noto CC BY 4.0, OpenStreetMap…), gerada a partir do `Cargo.lock` (ferramenta a escolher), no "Sobre" e no instalador (doc 07 D19); com o `LICENSE.md` inteiro do binário da libwebrtc (FFmpeg LGPL, OpenH264 e os outros 24: condição da exceção do ADR 0004) ✔ 7d7292f (registro `2026-11-26-38`): o `cargo run -p avisos-de-terceiros` (o `cargo deny list`; o `cargo about` não está na máquina) grava a lista do Sobre (`app/avisos/terceiros.tsv`, 512 componentes numa `VirtualList`) e o `AVISOS-DE-TERCEIROS.txt` com os textos, que vai no instalador (9.2); a libwebrtc com o `LICENSE.md` inteiro entra sozinha com o `webrtc-sys` (lote A), e os crates da LiveKit pelo `Cargo.lock`; o OpenStreetMap entra quando o app mostrar mapa (8.23)
+- [x] Os pacotes de ícones que o "Gerar código" grava em `app/assets/icons/` (o Fluent, MIT, desde a 2.6, com o cabeçalho da licença no `fluent.txt`) nos avisos de terceiros ✔ 7d7292f: o Fluent (MIT) e o Material Symbols (Apache-2.0) pelo cabeçalho `#|`, com a fonte Inter (OFL-1.1) e as figurinhas Noto (CC-BY-4.0)
+- [ ] Antes do primeiro instalador publicado: rever as patentes do H.264 (OpenH264 compilado do código, sem a licença de patentes da Cisco) e a libwebrtc própria sem H.264 (ADR 0004) — 👤 decisão do responsável: o binário da LiveKit leva o OpenH264 compilado do código e o decodificador H.264 do FFmpeg; a licença de patentes que a Cisco paga cobre só o binário do OpenH264 que ela distribui (baixado à parte), não o compilado. Decidir entre (a) publicar assim, aceitando o risco das patentes do H.264 onde elas valem; (b) a libwebrtc própria sem H.264 (`rtc_use_h264 = false`: VP8/VP9 + Opus, que o MediaMTX também grava; só em CI, `depot_tools` ~30 GB), o que também tira o FFmpeg LGPL do binário; (c) o H.264 pelo binário da Cisco baixado na primeira chamada. Convém ouvir alguém de patentes antes da (a)
+- [x] **Teste:** toda dependência do `cargo deny list` aparece no "Sobre" ✔ 7d7292f: `app/rust/tests/avisos_de_terceiros.rs` (o grafo inteiro, as versões, as licenças, nenhuma sobra, a linha no `AVISOS-DE-TERCEIROS.txt`; a libwebrtc só com o `webrtc-sys` e com o `LICENSE.md`) e o `sobre.rs` (a tela); provocações 7 de 7
 
 ### 9.6 Janela de conversa separada (FC-903, CON-10, DSK-16)
 - [ ] "Abrir em nova janela" no menu (2.12) e no *hover* da lista: um form por conversa, reaproveitado se já aberto, 900×700 centrado na principal, posição lembrada (doc 03 §7.5; W `chat-popup.ts`, `components/ChatPopup.vue`)

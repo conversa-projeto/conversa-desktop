@@ -22,6 +22,8 @@
 Cargo.lock  text eol=lf
 *.aylisproj  text eol=lf
 /app/**/*.json text eol=lf
+# Os avisos de terceiros (TODO 9.5), que o ferramentas/avisos-de-terceiros grava em LF e confere.
+/app/avisos/** text eol=lf
 # Os arquivos de controle do gerador (sem extensão), que o aylis-tool compara byte a byte.
 /app/rust/generated/** text eol=lf
 
