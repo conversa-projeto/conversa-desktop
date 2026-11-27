@@ -39,6 +39,7 @@ use conversa_chamada::{
 use conversa_modelo::Relogio;
 use conversa_modelo::chamada::TipoChamada;
 use conversa_modelo::conversa::ids_dos_bots;
+use conversa_modelo::permissoes_do_windows::Uso;
 
 use crate::generated::{FrmPrincipal, NotificationAction};
 use crate::telas::Ponte;
@@ -112,6 +113,9 @@ pub fn usar_o_gerenciador(
 /// ligação): a direta, com o outro; o grupo, com os membros (`GET /conversa/usuarios`). A direta
 /// com um bot não liga. Sem o gerenciador ou sem a conversa na lista, nada.
 pub fn ligar_na_conversa(ui: &mut Ui, conversa_id: i64, tipo: TipoChamada) {
+    if bloqueada_no_windows(ui, tipo) {
+        return;
+    }
     let (Some(ligar), Some(nucleo)) = (ligador(ui), crate::telas::nucleo(ui)) else {
         return;
     };
@@ -134,9 +138,22 @@ pub fn ligar_na_conversa(ui: &mut Ui, conversa_id: i64, tipo: TipoChamada) {
     ligar.ligar(&conversa, &bots, tipo);
 }
 
+/// O Windows bloqueia o microfone (ou a câmera, na de vídeo; 8.9): o aviso com o "Abrir no
+/// Windows" sai, e a chamada não começa. Pelo que o app já sabe (lido fora da tela).
+fn bloqueada_no_windows(ui: &mut Ui, tipo: TipoChamada) -> bool {
+    let uso = match tipo {
+        TipoChamada::Audio => Uso::ChamarComAudio,
+        TipoChamada::Video => Uso::ChamarComVideo,
+    };
+    crate::telas::permissoes::avisar_se_bloqueado(ui, uso)
+}
+
 /// Liga para os `participantes` já conhecidos (o "Ligar novamente" do histórico): o mesmo tipo e
 /// as mesmas pessoas.
 pub fn ligar_para(ui: &mut Ui, tipo: TipoChamada, participantes: Vec<i64>, conversa_id: Option<i64>) {
+    if bloqueada_no_windows(ui, tipo) {
+        return;
+    }
     if let Some(ligar) = ligador(ui) {
         ligar.ligar_para(tipo, participantes, conversa_id);
     }

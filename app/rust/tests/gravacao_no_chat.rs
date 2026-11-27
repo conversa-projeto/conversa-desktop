@@ -20,21 +20,26 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use aylis::core::{ComponentId, EventArgs, PointF, PointerButton, PointerEvent, RectF, Ui};
+use conversa::componentes::dialogos;
+use conversa::generated::FrmConfirmacao;
 use conversa::generated::PanelStyle;
 use conversa::generated::{FrmChatComponents, FrmGravacaoComponents};
 use conversa::telas::chat::audio::usar_o_player;
 use conversa::telas::chat::barra_de_gravacao::{barra, barra_a_mostra, estado_da_gravacao};
 use conversa::telas::chat::gravacao::{ConfigDaGravacao, EstadoGravacao, usar_na_gravacao};
 use conversa::telas::chat::ligacao as chat;
+use conversa::telas::permissoes;
 use conversa_banco::Banco;
 use conversa_dados::{ConfigDoAudio, ConfigDoEnvio, ConfigDoNucleo, Nucleo};
 use conversa_midia::{AbridorFalso, MedidorDoSistema, MicrofoneFalso, PlayerAudio};
 use conversa_modelo::audio::BARRAS_ONDA;
 use conversa_modelo::permissoes::codigo;
+use conversa_modelo::permissoes_do_windows::AcessoAoAparelho;
 use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
 use conversa_rede::tempo_real::AbrirSocket;
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
+use conversa_testes::PermissoesFalsas;
 use conversa_testes::{AnexosFalsos, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures, sincronizacao_vazia};
 
 const PRAZO: Duration = Duration::from_secs(10);
@@ -635,6 +640,81 @@ fn o_microfone_que_nao_abre_avisa_na_faixa_e_nao_fica_gravando() {
     segurar_e_soltar(ui, principal, &c, 0.1);
     assert_eq!(estado_da_gravacao(ui), Some(EstadoGravacao::Gravando { travada: true }));
     assert!(!c.bnrErroCampo.visible(ui));
+}
+
+/// O serviço de links falso: guarda os endereços pedidos (nenhum abre de verdade).
+struct LinksFalsos(Arc<Mutex<Vec<String>>>);
+
+impl aylis::core::platform::LinkService for LinksFalsos {
+    fn open_url(&mut self, url: &str) -> Result<(), String> {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(url.to_owned());
+        Ok(())
+    }
+}
+
+/// TODO 8.9, com o leitor falso (o microfone de verdade bloqueado no Windows é do responsável):
+/// com o microfone bloqueado, apertar "Gravar áudio" não abre o microfone e mostra o aviso, e o
+/// "Abrir no Windows" abre a página da Privacidade do microfone. Desbloqueado, grava.
+#[test]
+fn com_o_microfone_bloqueado_no_windows_gravar_avisa_e_abre_a_pagina_certa() {
+    let cenario = cenario(None, 1.0);
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let abertos = Arc::new(Mutex::new(Vec::new()));
+    ui.services_mut().links = Some(Box::new(LinksFalsos(Arc::clone(&abertos))));
+    let permissoes = PermissoesFalsas::todas_permitidas();
+    permissoes.definir(|p| p.microfone = AcessoAoAparelho::BloqueadoParaAreaDeTrabalho);
+    permissoes::usar_o_leitor(ui, Some(Arc::new(permissoes.clone())));
+    let (principal, c, _) = abrir_o_chat(ui, &cenario);
+    assert!(
+        esperar(ui, |ui| permissoes::conhecidas(ui).microfone.bloqueado()),
+        "a leitura chegou (fora da tela)"
+    );
+
+    segurar_e_soltar(ui, principal, &c, 0.5);
+    assert_eq!(estado_da_gravacao(ui), Some(EstadoGravacao::Parada));
+    assert_eq!(cenario.microfone.aberturas(), 0, "o microfone nem abriu");
+    assert!(!barra_a_mostra(ui));
+    let form = dialogos::aberto(ui).expect("o aviso");
+    let d = FrmConfirmacao::components_of(ui, form).expect("os componentes do aviso");
+    assert_eq!(d.lblTitulo.text(ui), "O Windows está bloqueando o microfone");
+    assert!(
+        d.lblMensagem
+            .text(ui)
+            .ends_with("os aplicativos da área de trabalho não podem acessar."),
+        "{}",
+        d.lblMensagem.text(ui)
+    );
+    assert_eq!(d.btnConfirmar.text(ui), "Abrir no Windows");
+    let leituras = permissoes.leituras();
+    clicar(ui, d.btnConfirmar.id);
+    assert_eq!(
+        *abertos.lock().unwrap_or_else(PoisonError::into_inner),
+        ["ms-settings:privacy-microphone"]
+    );
+
+    // O aviso, ao fechar, já leu de novo (ainda bloqueado: a pessoa está nas Configurações).
+    assert!(
+        esperar(ui, |_| permissoes.leituras() > leituras),
+        "o aviso confere de novo ao fechar"
+    );
+    sossegar(ui);
+    assert!(permissoes::conhecidas(ui).microfone.bloqueado());
+    // A pessoa desbloqueou no Windows e voltou ao Conversa: a janela focada lê de novo, e o
+    // próximo apertar grava.
+    permissoes.definir(|p| p.microfone = AcessoAoAparelho::Permitido);
+    ui.fire(principal, "on_activate", &EventArgs::None);
+    assert!(
+        esperar(ui, |ui| !permissoes::conhecidas(ui).microfone.bloqueado()),
+        "a volta à janela confere de novo"
+    );
+    ui.advance(0.5);
+    segurar_e_soltar(ui, principal, &c, 0.1);
+    assert_eq!(estado_da_gravacao(ui), Some(EstadoGravacao::Gravando { travada: true }));
+    assert!(dialogos::aberto(ui).is_none());
 }
 
 #[test]

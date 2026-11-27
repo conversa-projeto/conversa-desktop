@@ -1082,7 +1082,7 @@
 ### 6.14 Áudio e dispositivos da chamada (FC-713, CHA-11, CHA-23, DSK-30)
 - [ ] Mudo por *flag* na trilha; saída escolhida; seguir o dispositivo de comunicação padrão; reagir a fone conectado/desconectado (alinhar com os dispositivos da libwebrtc: doc 04 §3.6)
 - [ ] Parar o áudio de mensagem ao entrar (4.8); áudio remoto estável por participante, independente da janela
-- [ ] Escolha de dispositivos lembrada ⛔ depende do FC-818 (Etapa 8): voltar aqui na Etapa 8
+- [ ] Escolha de dispositivos lembrada ⛔ depende do FC-818 (Etapa 8): voltar aqui na Etapa 8 — 🆕 o FC-818 entrou (8.20, 86b9f73 + 5942bfd): a escolha fica no `Nucleo::perifericos()` (o `PerifericosEscolhidos::para_abrir` dá o escolhido ligado ou o padrão); ⛔ falta ligar na mídia real da chamada (6.3 a 6.5)
 - [ ] **Teste:** ⚠️ 👤 tirar o fone no meio da chamada passa para o alto-falante sem cair (alguém tira o fone e ouve)
 
 ### 6.15 Controles da chamada (FC-714, CHA-11)
@@ -1431,7 +1431,7 @@
 - [x] **Teste:** abrir pelo avatar na direta ✔ 7d19f37 (sem build: `app/rust/tests/perfil_de_outro_usuario.rs`, 4 sem janela e as fotos; o modelo e os textos com testes de unidade)
 
 ### 8.9 Permissões do Windows (FC-806, CFG-04, NOT-06)
-- [ ] Estado do acesso a microfone, câmera e notificações (Privacidade do Windows; como ler o "Permitir que aplicativos da área de trabalho…": a conferir), com botões que abrem `ms-settings:privacy-microphone`, `ms-settings:privacy-webcam` e `ms-settings:notifications` (doc 03 §7.9; K `feature/config` `PermissoesTela.kt`)
+- [x] Estado do acesso a microfone, câmera e notificações (Privacidade do Windows; como ler o "Permitir que aplicativos da área de trabalho…": a conferir), com botões que abrem `ms-settings:privacy-microphone`, `ms-settings:privacy-webcam` e `ms-settings:notifications` (doc 03 §7.9; K `feature/config` `PermissoesTela.kt`) ✔ 86b9f73 + 5942bfd (registros `2026-11-26-33` e `-34`): a sub-aba nova Chamadas e dispositivos › Permissões do Windows (a "Permissões do navegador" do web), com o selo do web ("Concedida", "Negada", "Indisponível"), a chave que bloqueia e o "Abrir no Windows" de cada uma (o `AppLink::open_url` do Aylis), lida a cada vez que aparece e no "Conferir de novo". Conferido: o `CapabilityAccessManager\ConsentStore\<microphone|webcam>` com o `Value` `Deny` bloqueia em cascata (o do computador no `HKEY_LOCAL_MACHINE`, o dos apps e o `NonPackaged`, o dos apps da área de trabalho, no do usuário); as notificações pelo `ToastEnabled`, o `Enabled` do AppUserModelID e o `ToastNotifier::Setting` (`conversa_sistema::permissoes`, só lido; o contorno da **IR-129**)
 - [ ] Aviso no momento do uso quando bloqueado (gravar, chamar, toast)
 - [ ] **Teste:** com o microfone bloqueado no Windows, gravar mostra o aviso e o botão abre a página certa — bloquear e desbloquear o microfone é mudança no Windows: feito pelo responsável
 
@@ -1484,10 +1484,10 @@
 - [ ] **Teste:** configurar o ramal de uma conta de teste e vê-lo na aba Voip dela ⛔ a aba é o FC-900 (Etapa 9): fazer lá
 
 ### 8.20 Dispositivos (FC-818, CFG-03, DSK-30)
-- [ ] "Sessão atual" (nome do computador, "Desktop", versão do Windows, "Windows"; os mesmos valores da 2.3). A aba Chamadas e dispositivos › Sessão e periféricos já existe, com o "Em desenvolvimento" (8.2, ✔ b762de6)
-- [ ] Lista de microfones, saídas e câmeras com "Atualizar lista" e as etiquetas "Padrão"/"Comunicação"; **escolha** lembrada (melhoria em relação ao web), aplicada na chamada e na gravação (doc 03 §7.9)
-- [ ] Voltar à 6.14 (FC-713) e ligar a escolha lembrada na chamada
-- [ ] **Teste:** ⚠️ 👤 escolher outro microfone vale na próxima gravação e na próxima chamada (alguém fala e ouve)
+- [x] "Sessão atual" (nome do computador, "Desktop", versão do Windows, "Windows"; os mesmos valores da 2.3). A aba Chamadas e dispositivos › Sessão e periféricos já existe, com o "Em desenvolvimento" (8.2, ✔ b762de6) ✔ 5942bfd (registro `2026-11-26-34`): o `frmDispositivos` na aba (a parte Sessão), com o "Ativo" do web e o `conversa_sistema::computador::descricao().nos_limites()` (o mesmo do `PATCH /dispositivo`)
+- [x] Lista de microfones, saídas e câmeras com "Atualizar lista" e as etiquetas "Padrão"/"Comunicação"; **escolha** lembrada (melhoria em relação ao web), aplicada na chamada e na gravação (doc 03 §7.9) ✔ 86b9f73 + 5942bfd (registros `2026-11-26-33` e `-34`): a lista do `aylis-media` (o `input_devices` sem o *loopback*, o `output_devices`, o `cameras`) com os papéis do Windows pelo `IMMDeviceEnumerator` (o contorno da **IR-128**: o Aylis não diz o microfone padrão nem os de comunicação), lida fora da tela; o clique, o Espaço e o Enter escolhem, e o "Padrão do Windows" volta ao padrão; a escolha no `Nucleo::perifericos` (as preferências deste computador; a saída é o `saida_dos_sons` dos sons); o escolhido desligado vale o padrão até voltar ("(desligado: …)" na lista). Aplicada na gravação (o `MicrofoneEscolhido`), na foto (a câmera escolhida) e nos sons; a chamada na linha abaixo
+- [ ] Voltar à 6.14 (FC-713) e ligar a escolha lembrada na chamada — a interface está pronta (86b9f73): o `conversa-chamada` lê o `Nucleo::perifericos().escolhidos()` e abre o `para_abrir` de cada tipo; ⛔ falta a mídia real da chamada (6.3 a 6.5, o lote A no `conversa-webrtc`)
+- [ ] **Teste:** ⚠️ 👤 escolher outro microfone vale na próxima gravação e na próxima chamada (alguém fala e ouve) — espera o responsável; com os falsos ✔ 86b9f73 + 5942bfd (`conversa-midia` `o_microfone_escolhido_grava_e_o_que_sumiu_ou_recusa_da_lugar_ao_padrao`, `conversa-dados/tests/perifericos.rs`, `app/rust/tests/dispositivos.rs`)
 
 ### 8.21 Zoom da interface e formatos (FC-820, DSK-27, DSK-33)
 - [x] Ctrl+= / Ctrl+− / Ctrl+0 e Ctrl+roda sem mudar o tamanho da janela (escala do `Ui`: a conferir no Iron, doc 04 §3.2) ✔ 1595383 (sem build; registro `2026-11-24-86`): o Aylis já tem (`set_zoom_keys`: a plataforma trata as teclas e a roda e refaz o form, a janela fica); o app liga no `montar`, guarda o percentual nas preferências (`zoom`, 50 a 300%, sem migração) e o põe de volta na abertura. O Aylis não avisa a mudança: o `tmrZoom` confere a cada 1 s (**IR-116**)

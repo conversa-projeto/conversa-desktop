@@ -16,6 +16,8 @@
 //!   Pausada, a onda mostra a gravação inteira e é a barra da prévia (clicar busca).
 //! - **A janela escondida** pausa a gravação e para o aviso de gravando ([`janela_escondida`]; a
 //!   volta, [`janela_voltou`], retoma o aviso).
+//! - **O microfone bloqueado no Windows** (8.9) abre o aviso com o "Abrir no Windows" no lugar de
+//!   gravar (o [`crate::telas::permissoes`]).
 //! - **O microfone que não abre** mostra "Não foi possível iniciar a gravação" na faixa do campo (o
 //!   texto do web); a gravação que não se junta, "Não foi possível salvar o áudio." (o Kotlin).
 //! - **Fechar o chat** solta o form da barra e, com ele, o [`ControleGravacao`]: o microfone
@@ -23,6 +25,7 @@
 
 use aylis::prelude::*;
 use conversa_dados::Nucleo;
+use conversa_modelo::permissoes_do_windows::Uso;
 
 use super::ChatViewModel;
 use super::gravacao::{
@@ -180,6 +183,10 @@ fn iniciar(ui: &mut Ui, frm: &mut FrmGravacao, travada: bool) -> bool {
         return false;
     };
     if controle.aberta() {
+        return false;
+    }
+    // O Windows bloqueia o microfone (8.9): o aviso com o "Abrir no Windows", e nada grava.
+    if crate::telas::permissoes::avisar_se_bloqueado(ui, Uso::Gravar) {
         return false;
     }
     let comecou = controle.iniciar(agora, travada, &player).is_ok();

@@ -19,6 +19,7 @@ use std::collections::BTreeMap;
 
 use aylis::prelude::*;
 use conversa_dados::{AvisoDeToast, Nucleo};
+use conversa_modelo::permissoes_do_windows::Uso;
 use conversa_modelo::toast::ToastDeMensagem;
 
 use super::{
@@ -70,6 +71,14 @@ fn mostrar(ui: &mut Ui, toast: &ToastDeMensagem) {
             "sem as notificações do sistema: o toast não sai"
         );
         return;
+    }
+    // As notificações desligadas no Windows (8.9): o aviso, uma vez por abertura; o toast vai do
+    // mesmo jeito (o Windows o descarta, e a leitura errada não cala ninguém). A leitura vai de
+    // novo, para o próximo.
+    if crate::telas::permissoes::avisar_se_bloqueado(ui, Uso::Notificar) {
+        tracing::info!(conversa = conversa_id, "as notificações do Windows estão desligadas");
+    } else {
+        crate::telas::permissoes::conferir(ui);
     }
     let Some(numero) = id_da_notificacao(conversa_id) else {
         return;
