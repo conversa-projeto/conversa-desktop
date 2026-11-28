@@ -387,7 +387,9 @@ fn o_pedido_de_video_pergunta_e_apenas_assistir_abre_em_tela_unica_em_quem_ligou
     let c = cena.atendida();
 
     cena.conexao.enviar(r#"{"tipo":56,"chamada_id":20,"usuario_id":8}"#);
-    esperar(cena.ui(), "o pedido de vídeo", move |ui| c.pnlPedidoDeVideo.visible(ui));
+    esperar(cena.ui(), "o pedido de vídeo", move |ui| {
+        c.pnlPedidoDeVideo.visible(ui)
+    });
     assert_eq!(
         c.lblPedidoDeVideo.text(cena.ui()),
         "Bruno Lima ativou o vídeo. Deseja transmitir seu vídeo também?"
@@ -398,14 +400,19 @@ fn o_pedido_de_video_pergunta_e_apenas_assistir_abre_em_tela_unica_em_quem_ligou
     esperar(cena.ui(), "a tela única no Bruno", move |ui| {
         gerenciador.atual().exibicao.modo == ModoExibicao::Unica && !c.pnlPedidoDeVideo.visible(ui)
     });
-    esperar(cena.ui(), "o Bruno sozinho no quadro", |ui| nomes(ui).1 == ["Bruno Lima"]);
+    esperar(cena.ui(), "o Bruno sozinho no quadro", |ui| {
+        nomes(ui).1 == ["Bruno Lima"]
+    });
     let ui = cena.ui();
     assert!(nomes(ui).0.is_empty() && nomes(ui).2.is_empty());
     assert!(c.btnAnteriorNaChamada.visible(ui) && c.btnProximoNaChamada.visible(ui));
     // Passou a vídeo: os modos aparecem, com a tela única marcada.
     assert_eq!(cena.gerenciador.atual().tipo, TipoChamada::Video);
     assert!(c.btnModoUnica.visible(cena.ui()) && c.btnModoUnica.checked(cena.ui()));
-    assert!(cena.midia_com("ativar_video false").len() == 1, "a câmera fica desligada");
+    assert!(
+        cena.midia_com("ativar_video false").len() == 1,
+        "a câmera fica desligada"
+    );
     assert!(
         cena.servidor.http.recebidas_em("POST", "/api/chamada/video").is_empty(),
         "quem só respondeu não anuncia de novo"
@@ -494,13 +501,18 @@ fn adicionar_mostra_so_os_contatos_fora_da_chamada_e_manda_um_put_por_pessoa() {
         .text(ui)
     };
     // Sem mim, sem o Bruno (na chamada) e sem o bot; pelo nome.
-    assert_eq!([nome_da_linha(ui, 0), nome_da_linha(ui, 1)], ["Carla Dias", "Duda Reis"]);
+    assert_eq!(
+        [nome_da_linha(ui, 0), nome_da_linha(ui, 1)],
+        ["Carla Dias", "Duda Reis"]
+    );
     assert!(!j.btnConfirmarAdicionar.enabled(ui), "ninguém marcado no começo");
 
     let linha = VirtualList::item(ui, lista, 1).expect("a linha da Duda");
     let painel = ui.find_in(linha, "pnlContatoAdicionar").expect("o painel");
     assert!(ui.click(painel));
-    esperar(ui, "o Adicionar habilitado", move |ui| j.btnConfirmarAdicionar.enabled(ui));
+    esperar(ui, "o Adicionar habilitado", move |ui| {
+        j.btnConfirmarAdicionar.enabled(ui)
+    });
     assert!(ui.click(j.btnConfirmarAdicionar.id));
     esperar(ui, "a janela fecha", |ui| adicionar::aberta(ui).is_none());
 

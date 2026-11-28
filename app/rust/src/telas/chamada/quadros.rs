@@ -22,7 +22,9 @@
 use std::collections::BTreeSet;
 
 use aylis::prelude::*;
-use conversa_chamada::quadros::{Disposicao, Quadro, SituacaoDoQuadro, colunas_da_grade, conectados_pelos_dados, dispor, vizinho};
+use conversa_chamada::quadros::{
+    Disposicao, Quadro, SituacaoDoQuadro, colunas_da_grade, conectados_pelos_dados, dispor, vizinho,
+};
 use conversa_chamada::{EstadoChamada, FaseChamada, MidiaLocal, ModoExibicao};
 use conversa_modelo::chamada::TipoChamada;
 
@@ -160,8 +162,7 @@ pub fn preencher(ui: &mut Ui, form: ComponentId, estado: &EstadoChamada) {
     c.lblTipoChamando.set_visible(ui, !quadros);
     c.lytQuadrosDaChamada.set_visible(ui, quadros);
     // O pedido de vídeo (WS 56).
-    c.pnlPedidoDeVideo
-        .set_visible(ui, estado.pedido_video.is_some());
+    c.pnlPedidoDeVideo.set_visible(ui, estado.pedido_video.is_some());
     if let Some(pedido) = &estado.pedido_video {
         c.lblPedidoDeVideo.set_text(ui, texto_do_pedido(&pedido.nome));
     }
@@ -183,12 +184,17 @@ pub fn preencher(ui: &mut Ui, form: ComponentId, estado: &EstadoChamada) {
         botao.set_checked(ui, d.modo == modo);
     }
     if !quadros {
-        mostrar_os_quadros(ui, &c, &Disposicao {
-            modo: ModoExibicao::Grade,
-            principal: None,
-            quadros: Vec::new(),
-            setas: false,
-        }, estado);
+        mostrar_os_quadros(
+            ui,
+            &c,
+            &Disposicao {
+                modo: ModoExibicao::Grade,
+                principal: None,
+                quadros: Vec::new(),
+                setas: false,
+            },
+            estado,
+        );
         return;
     }
     mostrar_os_quadros(ui, &c, &d, estado);
@@ -290,7 +296,11 @@ fn preencher_o_quadro(
     let painel = Panel { id: copia };
     // Na grade e na faixa, quem arruma é a `GridLayout` (sem `align`); o grande ocupa o lugar.
     if let Some(base) = ui.control_mut(copia) {
-        base.set_align(if lugar == Lugar::Principal { Align::Client } else { Align::None });
+        base.set_align(if lugar == Lugar::Principal {
+            Align::Client
+        } else {
+            Align::None
+        });
     }
     let convidado = quadro.situacao != SituacaoDoQuadro::NaChamada;
     painel.set_style(
@@ -488,8 +498,14 @@ mod testes {
 
     #[test]
     fn os_textos_do_quadro_como_o_web() {
-        assert_eq!(nome_do_quadro(&quadro("Daniel", true, SituacaoDoQuadro::NaChamada)), "Daniel (você)");
-        assert_eq!(nome_do_quadro(&quadro(" ", false, SituacaoDoQuadro::NaChamada)), "Participante");
+        assert_eq!(
+            nome_do_quadro(&quadro("Daniel", true, SituacaoDoQuadro::NaChamada)),
+            "Daniel (você)"
+        );
+        assert_eq!(
+            nome_do_quadro(&quadro(" ", false, SituacaoDoQuadro::NaChamada)),
+            "Participante"
+        );
         assert_eq!(
             situacao_do_quadro(&quadro("Bruno", false, SituacaoDoQuadro::Chamando)).as_deref(),
             Some("Chamando...")
@@ -498,7 +514,10 @@ mod testes {
             situacao_do_quadro(&quadro("Bruno", false, SituacaoDoQuadro::NaoAtendeu)).as_deref(),
             Some("Não atendeu")
         );
-        assert_eq!(situacao_do_quadro(&quadro("Bruno", false, SituacaoDoQuadro::NaChamada)), None);
+        assert_eq!(
+            situacao_do_quadro(&quadro("Bruno", false, SituacaoDoQuadro::NaChamada)),
+            None
+        );
         let mut tela = quadro("Bruno", false, SituacaoDoQuadro::NaChamada);
         tela.compartilhando_tela = true;
         assert_eq!(situacao_do_quadro(&tela).as_deref(), Some("Compartilhando a tela"));
@@ -525,15 +544,27 @@ mod testes {
             texto_do_pedido("Bruno Lima"),
             "Bruno Lima ativou o vídeo. Deseja transmitir seu vídeo também?"
         );
-        assert_eq!(texto_do_pedido(""), "Alguém ativou o vídeo. Deseja transmitir seu vídeo também?");
+        assert_eq!(
+            texto_do_pedido(""),
+            "Alguém ativou o vídeo. Deseja transmitir seu vídeo também?"
+        );
     }
 
     #[test]
     fn o_clique_poe_em_destaque_e_o_grande_volta_a_grade() {
         let bruno = quadro("Bruno", false, SituacaoDoQuadro::NaChamada);
-        assert_eq!(clique_do_quadro(&bruno, Lugar::Grade), Some((ModoExibicao::Destaque, Some(8))));
-        assert_eq!(clique_do_quadro(&bruno, Lugar::Faixa), Some((ModoExibicao::Destaque, Some(8))));
-        assert_eq!(clique_do_quadro(&bruno, Lugar::Principal), Some((ModoExibicao::Grade, None)));
+        assert_eq!(
+            clique_do_quadro(&bruno, Lugar::Grade),
+            Some((ModoExibicao::Destaque, Some(8)))
+        );
+        assert_eq!(
+            clique_do_quadro(&bruno, Lugar::Faixa),
+            Some((ModoExibicao::Destaque, Some(8)))
+        );
+        assert_eq!(
+            clique_do_quadro(&bruno, Lugar::Principal),
+            Some((ModoExibicao::Grade, None))
+        );
         let convidado = quadro("Carla", false, SituacaoDoQuadro::Chamando);
         assert_eq!(clique_do_quadro(&convidado, Lugar::Grade), None);
     }

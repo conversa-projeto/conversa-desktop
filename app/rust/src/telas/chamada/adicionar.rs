@@ -327,12 +327,20 @@ mod testes {
 
         let nomes: Vec<&str> = fora.iter().map(|m| m.nome.as_str()).collect();
         assert_eq!(nomes, ["Ana", "Carla"]);
-        assert_eq!(contatos_fora_da_chamada(&contatos, None, Some(7)).len(), 4, "sem os dados, todos menos eu e o bot");
+        assert_eq!(
+            contatos_fora_da_chamada(&contatos, None, Some(7)).len(),
+            4,
+            "sem os dados, todos menos eu e o bot"
+        );
     }
 
     #[test]
     fn ninguem_vem_marcado_e_o_adicionar_so_com_alguem() {
-        let contatos = [contato(8, "Bruno", false), contato(9, "Carla", false), contato(11, "Ana", false)];
+        let contatos = [
+            contato(8, "Bruno", false),
+            contato(9, "Carla", false),
+            contato(11, "Ana", false),
+        ];
         let mut quem = QuemPrecisaConfirmar::new(contatos_fora_da_chamada(&contatos, None, Some(7)), Some(&[]));
         assert!(!quem.pode_confirmar());
         assert!(escolhidos(&quem).is_empty());
@@ -350,7 +358,10 @@ mod testes {
     #[test]
     fn o_aviso_sem_contatos_e_com_o_filtro_sem_ninguem() {
         let vazio = QuemPrecisaConfirmar::new(Vec::new(), Some(&[]));
-        assert_eq!(aviso_da_lista(&vazio).as_deref(), Some("Nenhum contato disponível para adicionar."));
+        assert_eq!(
+            aviso_da_lista(&vazio).as_deref(),
+            Some("Nenhum contato disponível para adicionar.")
+        );
         let contatos = [contato(8, "Bruno", false)];
         let mut quem = QuemPrecisaConfirmar::new(contatos_fora_da_chamada(&contatos, None, None), Some(&[]));
         assert_eq!(aviso_da_lista(&quem), None);

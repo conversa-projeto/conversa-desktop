@@ -57,7 +57,10 @@ impl FrmAdicionarAChamada {
             return;
         };
         let visiveis = self.data.escolha.quem.visiveis();
-        let (Some(&contato), Some(linha)) = (visiveis.get(indice), VirtualList::item(ui, self.lstAdicionar.id, indice)) else {
+        let (Some(&contato), Some(linha)) = (
+            visiveis.get(indice),
+            VirtualList::item(ui, self.lstAdicionar.id, indice),
+        ) else {
             return;
         };
         let contato = contato.clone();

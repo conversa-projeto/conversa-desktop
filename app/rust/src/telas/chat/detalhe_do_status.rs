@@ -200,7 +200,9 @@ fn icones(c: &FrmChatComponents) -> [ComponentId; 5] {
 pub(crate) fn ligar(ui: &mut Ui, c: &FrmChatComponents) {
     let form = c.form.id;
     ui.on(c.tmrDetalheStatus.id, "on_timer", move |ui, _, _| passou(ui, form));
-    ui.on(c.popDetalheStatus.id, "on_close", move |ui, _, _| fechou_sozinho(ui, form));
+    ui.on(c.popDetalheStatus.id, "on_close", move |ui, _, _| {
+        fechou_sozinho(ui, form)
+    });
     ui.on(c.lstDetalheStatus.id, "on_bind", move |ui, _, args| {
         if let EventArgs::Value(PropValue::Int(indice)) = args
             && let Ok(indice) = usize::try_from(*indice)
@@ -234,9 +236,7 @@ pub(crate) fn viu(ui: &mut Ui, frm: &FrmChat, peca: ComponentId, evento: &str, a
 
 /// O painel está aberto no chat `form`: a mensagem dele.
 fn aberto_em(ui: &Ui, form: ComponentId) -> Option<Aberto> {
-    ui.extension_ref::<DetalheDoStatus>()?
-        .aberto
-        .filter(|a| a.form == form)
+    ui.extension_ref::<DetalheDoStatus>()?.aberto.filter(|a| a.form == form)
 }
 
 /// O detalhe à mostra no chat `c`: a mensagem dele (os testes).
@@ -278,12 +278,7 @@ fn no_painel(ui: &Ui, c: &FrmChatComponents, peca: ComponentId) -> bool {
 /// A mensagem do ✓ em que está `peca` (a coluna do status de uma linha do chat `frm`, ou uma
 /// bolinha de pasta dela) e a coluna: só na minha já salva e com o ✓ à mostra (a de chamada não
 /// tem).
-fn mensagem_do_status(
-    ui: &Ui,
-    c: &FrmChatComponents,
-    frm: &FrmChat,
-    peca: ComponentId,
-) -> Option<(i64, ComponentId)> {
+fn mensagem_do_status(ui: &Ui, c: &FrmChatComponents, frm: &FrmChat, peca: ComponentId) -> Option<(i64, ComponentId)> {
     let lista = c.lstMensagens.id;
     let indice = VirtualList::index_of(ui, lista, peca)?;
     let coluna = VirtualList::part(ui, lista, indice, c.lytStatusPropria.id)?;
@@ -434,7 +429,13 @@ fn clicou(ui: &mut Ui, frm: &FrmChat, c: &FrmChatComponents, peca: ComponentId, 
 }
 
 /// Abre o painel da mensagem no ✓ `ancora`, com o "Carregando...", e pede o detalhe ao servidor.
-fn abrir(ui: &mut Ui, c: &FrmChatComponents, (mensagem, grupo): (Mensagem, bool), ancora: ComponentId, pelo_clique: bool) {
+fn abrir(
+    ui: &mut Ui,
+    c: &FrmChatComponents,
+    (mensagem, grupo): (Mensagem, bool),
+    ancora: ComponentId,
+    pelo_clique: bool,
+) {
     let form = c.form.id;
     desarmar(ui, c);
     // A dica de quem reagiu (7.3) não fica junto.
@@ -629,10 +630,7 @@ fn fechou_sozinho(ui: &mut Ui, form: ComponentId) {
 pub(crate) fn fechar(ui: &mut Ui, c: &FrmChatComponents) {
     let form = c.form.id;
     desarmar(ui, c);
-    let aberto = ui
-        .extension::<DetalheDoStatus>()
-        .aberto
-        .take_if(|a| a.form == form);
+    let aberto = ui.extension::<DetalheDoStatus>().aberto.take_if(|a| a.form == form);
     let painel = c.popDetalheStatus.id;
     if let Some(aberto) = aberto
         && aberto.pelo_clique
@@ -697,7 +695,11 @@ mod testes {
         }
     }
 
-    fn destinatario(nome: &str, recebida: Option<OffsetDateTime>, visualizada: Option<OffsetDateTime>) -> StatusDestinatario {
+    fn destinatario(
+        nome: &str,
+        recebida: Option<OffsetDateTime>,
+        visualizada: Option<OffsetDateTime>,
+    ) -> StatusDestinatario {
         StatusDestinatario {
             usuario_id: 2,
             nome: nome.into(),
@@ -738,15 +740,10 @@ mod testes {
             ]
         );
         // O áudio tem a "Ouvida"; a oculta, a "Oculta" no fim.
-        let titulos: Vec<_> = linhas_do_detalhe(
-            &mensagem(TipoConteudo::GravacaoAudio, Some(AGORA)),
-            &[],
-            false,
-            hora,
-        )
-        .into_iter()
-        .map(|l| l.titulo)
-        .collect();
+        let titulos: Vec<_> = linhas_do_detalhe(&mensagem(TipoConteudo::GravacaoAudio, Some(AGORA)), &[], false, hora)
+            .into_iter()
+            .map(|l| l.titulo)
+            .collect();
         assert_eq!(titulos, ["Enviada", "Recebida", "Visualizada", "Ouvida", "Oculta"]);
     }
 

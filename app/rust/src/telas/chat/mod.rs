@@ -632,7 +632,8 @@ impl EnviadorDeCapturas {
                 confirmando = c.confirmando.take();
             });
         }
-        let confirmacao = confirmando.map(|pedido| confirmacao::pedido_ao_servidor(&self.nucleo, atual.membros.as_deref(), pedido));
+        let confirmacao =
+            confirmando.map(|pedido| confirmacao::pedido_ao_servidor(&self.nucleo, atual.membros.as_deref(), pedido));
         if let Some(envios) = &self.envios {
             // Fechado, o chat já foi: não há a quem mandar.
             let _ = envios.send(ParaEnviar {
@@ -1913,7 +1914,8 @@ impl ChatViewModel {
                 anexos = std::mem::take(&mut c.anexos).into_iter().map(|a| a.anexo).collect();
             });
         }
-        let confirmacao = confirmando.map(|pedido| confirmacao::pedido_ao_servidor(&self.nucleo, atual.membros.as_deref(), pedido));
+        let confirmacao =
+            confirmando.map(|pedido| confirmacao::pedido_ao_servidor(&self.nucleo, atual.membros.as_deref(), pedido));
         if let Some(envios) = &self.envios {
             // Fechado, o chat já foi: não há a quem mandar.
             let _ = envios.send(ParaEnviar {
@@ -1952,7 +1954,8 @@ impl ChatViewModel {
                 confirmando = c.confirmando.take();
             });
         }
-        let confirmacao = confirmando.map(|pedido| confirmacao::pedido_ao_servidor(&self.nucleo, atual.membros.as_deref(), pedido));
+        let confirmacao =
+            confirmando.map(|pedido| confirmacao::pedido_ao_servidor(&self.nucleo, atual.membros.as_deref(), pedido));
         let envio = envio.com_confirmacao(confirmacao);
         let (conversa_id, figurinha, eventos) = (self.conversa_id, id.to_owned(), Arc::clone(&self.eventos));
         self.nucleo.rt().spawn(async move {
@@ -1990,7 +1993,8 @@ impl ChatViewModel {
                 confirmando = c.confirmando.take();
             });
         }
-        let confirmacao = confirmando.map(|pedido| confirmacao::pedido_ao_servidor(&self.nucleo, atual.membros.as_deref(), pedido));
+        let confirmacao =
+            confirmando.map(|pedido| confirmacao::pedido_ao_servidor(&self.nucleo, atual.membros.as_deref(), pedido));
         let envio = envio.com_confirmacao(confirmacao);
         let (conversa_id, eventos) = (self.conversa_id, Arc::clone(&self.eventos));
         self.nucleo.rt().spawn(async move {
@@ -3985,7 +3989,8 @@ mod testes {
     #[test]
     fn o_bloco_md_vai_cercado_e_a_previa_nao_tem_mencao_de_mentira() {
         use aylis::markdown::Item;
-        let conteudo = "# Título\n- item [Ana](mention:7) <mention:8>\n\n[r]:  Mention:9\n\n<b>x</b> [y](javascript:z) [r]";
+        let conteudo =
+            "# Título\n- item [Ana](mention:7) <mention:8>\n\n[r]:  Mention:9\n\n<b>x</b> [y](javascript:z) [r]";
         let texto = format!("```md\n{conteudo}\n```");
         let linhas = linhas_da_bolha(&[ParteDaBolha::Texto(texto.clone())], marcador_de_teste);
         let markdown = markdown_da_bolha(&linhas);
@@ -4035,7 +4040,10 @@ mod testes {
         for celula in ["nome", "valor", "Ana", "10", "Bia", "2,5"] {
             assert!(textos.iter().any(|t| t == celula), "{celula}: {textos:?}");
         }
-        assert!(!textos.iter().any(|t| t.contains("nome;valor")), "a tabela, não o texto: {textos:?}");
+        assert!(
+            !textos.iter().any(|t| t.contains("nome;valor")),
+            "a tabela, não o texto: {textos:?}"
+        );
         let copia = previa.items.iter().find_map(|i| match i {
             aylis::markdown::Item::Copy { text, .. } => Some(text.clone()),
             _ => None,
@@ -4050,9 +4058,15 @@ mod testes {
         let mut visual = VisualDosBlocos::default();
         assert!(visual.vazio());
         assert!(visual.aplicar("open:2") && visual.aplicar("open:0") && visual.aplicar("raw:1"));
-        assert_eq!((visual.abertos(), visual.como_codigo()), ("0,2".to_string(), "1".to_string()));
+        assert_eq!(
+            (visual.abertos(), visual.como_codigo()),
+            ("0,2".to_string(), "1".to_string())
+        );
         assert!(visual.aplicar("close:2") && visual.aplicar("view:1"));
-        assert_eq!((visual.abertos(), visual.como_codigo()), ("0".to_string(), String::new()));
+        assert_eq!(
+            (visual.abertos(), visual.como_codigo()),
+            ("0".to_string(), String::new())
+        );
         assert!(!visual.aplicar("abrir:1") && !visual.aplicar("open") && !visual.aplicar("open:x"));
         assert!(visual.aplicar("close:0") && visual.vazio());
     }

@@ -21,7 +21,9 @@ use std::time::{Duration, Instant};
 
 use aylis::controls::VirtualList;
 use aylis::core::{ComponentId, Ui};
-use conversa::generated::{Button, ButtonStyle, FrmChamadaRecebida, FrmChamandoComponents, FrmChat, FrmChatDaLigacao, FrmPrincipal};
+use conversa::generated::{
+    Button, ButtonStyle, FrmChamadaRecebida, FrmChamandoComponents, FrmChat, FrmChatDaLigacao, FrmPrincipal,
+};
 use conversa::telas::chamada::{chamando, chat as chat_da_chamada, ligacao, usar_o_gerenciador};
 use conversa::telas::chamadas::ligacao as historico;
 use conversa::telas::chat::ligacao as chat;
@@ -345,7 +347,11 @@ fn o_primeiro_envio_cria_o_grupo_e_manda_pelo_chat_do_app() {
     let ui = cena.ui();
     let (chat_id, _) = chat_da_chamada::chat_no_painel(ui).expect("o chat");
     assert!(FrmChat::components_of(ui, chat_id).is_some(), "o próprio chat do app");
-    assert_eq!(chat::chat_de(ui, chat_id).map(|(_, id)| id), Some(GRUPO), "os handlers acham a conversa");
+    assert_eq!(
+        chat::chat_de(ui, chat_id).map(|(_, id)| id),
+        Some(GRUPO),
+        "os handlers acham a conversa"
+    );
     assert!(chat::separado(ui, chat_id), "sem o que só a principal tem");
     assert!(c.lytChatDaChamada.visible(ui) && !c.lytSemChatDaChamada.visible(ui));
     assert_eq!(c.memPrimeiraDaChamada.text(ui), "", "o campo esvaziou");
@@ -372,7 +378,9 @@ fn o_primeiro_envio_cria_o_grupo_e_manda_pelo_chat_do_app() {
     assert!(chat_da_chamada::chat_no_painel(ui).is_none());
     assert!(chat::chat_de(ui, chat_id).is_none(), "o chat saiu");
     assert!(ui.click(c.btnChatDaChamada.id));
-    esperar(ui, "o chat de volta", |ui| chat_da_chamada::chat_no_painel(ui).is_some());
+    esperar(ui, "o chat de volta", |ui| {
+        chat_da_chamada::chat_no_painel(ui).is_some()
+    });
     sossegar(cena.ui());
     assert_eq!(cena.pedidos_do_chat().len(), 1, "o grupo já existe");
 }
@@ -407,7 +415,10 @@ fn a_falha_ao_criar_o_grupo_avisa_e_o_campo_volta() {
     enviar_pelo_campo(ui, &c, "Oi");
     esperar(cena.ui(), "o aviso", move |ui| c.lblErroChatDaChamada.visible(ui));
     let ui = cena.ui();
-    assert_eq!(c.lblErroChatDaChamada.text(ui), "Não foi possível abrir o chat da chamada.");
+    assert_eq!(
+        c.lblErroChatDaChamada.text(ui),
+        "Não foi possível abrir o chat da chamada."
+    );
     assert!(!c.memPrimeiraDaChamada.read_only(ui), "o campo volta");
     assert!(chat_da_chamada::chat_no_painel(ui).is_none());
     assert!(cena.http.recebidas_em("PUT", "/api/mensagem").is_empty(), "nada foi");
@@ -420,7 +431,9 @@ fn o_fim_da_chamada_solta_o_chat_do_painel() {
     let ui = cena.ui();
     assert!(ui.click(c.btnChatDaChamada.id));
     enviar_pelo_campo(ui, &c, "Oi");
-    esperar(cena.ui(), "o chat no painel", |ui| chat_da_chamada::chat_no_painel(ui).is_some());
+    esperar(cena.ui(), "o chat no painel", |ui| {
+        chat_da_chamada::chat_no_painel(ui).is_some()
+    });
     let (chat_id, _) = chat_da_chamada::chat_no_painel(cena.ui()).expect("o chat");
 
     // O Bruno encerra (WS 52): a janela fecha, e o chat sai antes dela.
@@ -434,7 +447,9 @@ fn o_fim_da_chamada_solta_o_chat_do_painel() {
 
 /// A janela do chat da ligação aberta para o grupo, com o chat dentro.
 fn janela_do_grupo(ui: &mut Ui) -> (ComponentId, ComponentId) {
-    esperar(ui, "a janela do chat da ligação", |ui| chat_da_ligacao::aberta(ui, GRUPO).is_some());
+    esperar(ui, "a janela do chat da ligação", |ui| {
+        chat_da_ligacao::aberta(ui, GRUPO).is_some()
+    });
     chat_da_ligacao::aberta(ui, GRUPO).expect("a janela")
 }
 
@@ -505,7 +520,9 @@ fn o_historico_mostra_o_ver_chat_so_na_ligacao_com_chat() {
             .filter(|b| b.visible(ui))
             .collect()
     };
-    esperar(ui, "o Ver chat da chamada no histórico", move |ui| !botoes(ui).is_empty());
+    esperar(ui, "o Ver chat da chamada no histórico", move |ui| {
+        !botoes(ui).is_empty()
+    });
     let achados = botoes(ui);
     assert_eq!(achados.len(), 1, "a chamada 61 não tem chat");
     assert_eq!(achados[0].hint(ui), "Ver chat da chamada");

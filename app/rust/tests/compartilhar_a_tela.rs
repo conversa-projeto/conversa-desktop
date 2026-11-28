@@ -296,7 +296,8 @@ fn escolher_a_janela_compartilha_e_a_pilula_de_novo_para() {
     assert!(ui.click(c.btnTela.id));
     let gerenciador = cena.gerenciador.clone();
     esperar(cena.ui(), "parou", move |ui| {
-        !gerenciador.atual().telas.contains(&EU) && !chamando::componentes(ui).is_some_and(|c| c.lblVendoSuaTela.visible(ui))
+        !gerenciador.atual().telas.contains(&EU)
+            && !chamando::componentes(ui).is_some_and(|c| c.lblVendoSuaTela.visible(ui))
     });
     assert_eq!(cena.captura().last().map(String::as_str), Some("parar"));
     assert!(escolha::aberta(cena.ui()).is_none(), "parar não abre a escolha");

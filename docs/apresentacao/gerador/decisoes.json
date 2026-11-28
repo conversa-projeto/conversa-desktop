@@ -130,5 +130,17 @@
         "itens":  "ANX-20, ANX-04, ANX-05, ANX-16, MSG-18, ATV-05, DSK-15, DSK-22, DSK-19",
         "pergunta":  "Ficaram para a próxima rodada (pausa pelos créditos).",
         "registro":  "—"
+    },
+    {
+        "tema":  "Defeito: a ordem dos conteúdos na bolha",
+        "itens":  "MSG (bolha com texto e anexos)",
+        "pergunta":  "Achado no teste de 2026-11-27: a mensagem com vários conteúdos (ex.: imagem, texto, imagem) aparece no desktop com todos os textos em cima e todos os anexos embaixo; o web segue a ordem de cada conteúdo (a coluna ordem do mensagem_conteudo). Refazer a montagem da bolha para intercalar.",
+        "registro":  "mensagens 23 e 24 do banco de desenvolvimento"
+    },
+    {
+        "tema":  "Cores e ícones iguais aos do web",
+        "itens":  "tema escuro, blocos de código, ícones",
+        "pergunta":  "Pedido do responsável em 2026-11-27: o tema escuro do desktop usa cinzas (#323232, #3C3C3C) e o web quase preto (surface-base #0e1011, surface-100 #1a1c1d, surface-200 #232627...); o realce do código no desktop é azul e o do web, vermelho; os ícones do desktop são outros. Trazer a paleta escura, o realce e os ícones do web.",
+        "registro":  "docs/design/cores.md; conversa-web src/style.css"
     }
 ]

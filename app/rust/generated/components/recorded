@@ -4,8 +4,8 @@
     "len": 4607
   },
   "rust/frmAdicionarAChamada": {
-    "nanos": 1795828302434030800,
-    "len": 3317
+    "nanos": 1795837727968463600,
+    "len": 3352
   },
   "rust/frmAgendadas": {
     "nanos": 1795822530011023800,
@@ -112,8 +112,8 @@
     "len": 2711
   },
   "rust/frmInserirCodigo": {
-    "nanos": 1795827447226346300,
-    "len": 3864
+    "nanos": 1795837727982497300,
+    "len": 3922
   },
   "rust/frmJanelaConversa": {
     "nanos": 1795826320315776200,
@@ -160,8 +160,8 @@
     "len": 17776
   },
   "rust/frmQuemPrecisaConfirmar": {
-    "nanos": 1795827189738951700,
-    "len": 3529
+    "nanos": 1795837727985498200,
+    "len": 3564
   },
   "rust/frmRegistroDoApp": {
     "nanos": 1795653041427821100,

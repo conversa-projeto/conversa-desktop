@@ -160,7 +160,12 @@ impl Retangulo {
         let fim = y_do_inicio.max(self.ponteiro.y).min(area.bottom());
         let esquerda = self.inicio_x.min(self.ponteiro.x).max(area.x);
         let direita = self.inicio_x.max(self.ponteiro.x).min(area.right());
-        Some(RectF::new(esquerda, topo, (direita - esquerda).max(0.0), (fim - topo).max(0.0)))
+        Some(RectF::new(
+            esquerda,
+            topo,
+            (direita - esquerda).max(0.0),
+            (fim - topo).max(0.0),
+        ))
     }
 }
 

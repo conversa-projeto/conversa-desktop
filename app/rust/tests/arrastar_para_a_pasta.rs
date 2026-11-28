@@ -501,7 +501,9 @@ fn o_retangulo_ao_lado_das_bolhas_seleciona_o_ctrl_soma_e_o_clique_no_vazio_limp
     let ate = vazio_da_linha(ui, linha_no_chat(ui, &c, 101));
     arrastar(ui, de, ate, Modifiers::default(), |ui| {
         assert!(c.pnlRetanguloSelecao.visible(ui), "o retângulo à mostra");
-        let r = ui.absolute_rect(c.pnlRetanguloSelecao.id).expect("o retângulo tem lugar");
+        let r = ui
+            .absolute_rect(c.pnlRetanguloSelecao.id)
+            .expect("o retângulo tem lugar");
         assert!(r.height > 0.0, "o retângulo cresce: {r:?}");
     });
     assert!(
@@ -526,7 +528,10 @@ fn o_retangulo_ao_lado_das_bolhas_seleciona_o_ctrl_soma_e_o_clique_no_vazio_limp
     // seleção passa a ser só a que o retângulo cruza.
     let lista = ui.absolute_rect(c.lstMensagens.id).expect("a lista tem lugar");
     let primeira = ui.absolute_rect(linha_no_chat(ui, &c, 100)).expect("a linha");
-    assert!(primeira.y > lista.y + 20.0, "com três mensagens, sobra o fundo acima delas");
+    assert!(
+        primeira.y > lista.y + 20.0,
+        "com três mensagens, sobra o fundo acima delas"
+    );
     let de = PointF::new(lista.x + 8.0, lista.y + 10.0);
     let ate = vazio_da_linha(ui, linha_no_chat(ui, &c, 100));
     arrastar(ui, de, ate, Modifiers::default(), |_| {});
@@ -536,7 +541,10 @@ fn o_retangulo_ao_lado_das_bolhas_seleciona_o_ctrl_soma_e_o_clique_no_vazio_limp
     // O clique no vazio (sem arrastar) de uma que não está selecionada limpa.
     let ponto = vazio_da_linha(ui, linha_no_chat(ui, &c, 102));
     clicar_em(ui, ponto, Modifiers::default());
-    assert!(esperar(ui, |ui| texto_da_barra(ui, &c).is_empty()), "o clique no vazio limpa");
+    assert!(
+        esperar(ui, |ui| texto_da_barra(ui, &c).is_empty()),
+        "o clique no vazio limpa"
+    );
     assert!(selecao::selecionadas(ui, c.form.id).is_empty());
     assert!(servidor.pedidos("PUT").is_empty(), "nada foi para a pasta");
 }
@@ -567,7 +575,13 @@ fn as_selecionadas_e_a_barra_arrastam_ate_a_pasta_do_painel() {
         .draggable(ui)),
         "a selecionada arrasta"
     );
-    assert!(!Panel { id: linha_no_chat(ui, &c, 101) }.draggable(ui), "a outra, não");
+    assert!(
+        !Panel {
+            id: linha_no_chat(ui, &c, 101)
+        }
+        .draggable(ui),
+        "a outra, não"
+    );
 
     // Arrasta a 100 (do vazio da linha dela) até "Receitas": no caminho, "Solte numa pasta" e a
     // pasta destacada; ao soltar, as duas vão para ela, e a seleção acaba.
@@ -576,7 +590,11 @@ fn as_selecionadas_e_a_barra_arrastam_ate_a_pasta_do_painel() {
     let ate = centro(ui, receitas);
     arrastar(ui, de, ate, Modifiers::default(), |ui| {
         let dados = ui.drag_data(principal(ui)).map(str::to_owned);
-        assert_eq!(dados.as_deref(), Some("conversa-mensagens:100,102"), "o arraste das selecionadas");
+        assert_eq!(
+            dados.as_deref(),
+            Some("conversa-mensagens:100,102"),
+            "o arraste das selecionadas"
+        );
         assert!(p.lblSolteNumaPasta.visible(ui), "Solte numa pasta");
         assert_eq!(Panel { id: receitas }.style(ui), PanelStyle::LinhaPastaSobOArraste);
         let trabalho = linha_do_painel(ui, &p, "Trabalho");
@@ -584,7 +602,10 @@ fn as_selecionadas_e_a_barra_arrastam_ate_a_pasta_do_painel() {
     });
     assert!(esperar(ui, |_| servidor.pedidos("PUT").len() == 1), "o PUT");
     assert_eq!(servidor.pedidos("PUT"), [(RECEITAS, vec![100, 102])]);
-    assert!(esperar(ui, |ui| texto_da_barra(ui, &c).is_empty()), "deu certo, a seleção acaba");
+    assert!(
+        esperar(ui, |ui| texto_da_barra(ui, &c).is_empty()),
+        "deu certo, a seleção acaba"
+    );
     assert!(!p.lblSolteNumaPasta.visible(ui));
     assert!(esperar(ui, |ui| Panel {
         id: linha_do_painel(ui, &p, "Receitas")
@@ -662,7 +683,8 @@ fn na_pasta_aberta_o_retangulo_seleciona_e_a_pilula_tira_varias() {
         assert!(a.pnlRetanguloPasta.visible(ui), "o retângulo à mostra na pasta");
     });
     assert!(
-        esperar(ui, |ui| a.lytSelecaoPasta.visible(ui) && a.lblSelecionadas.text(ui) == "2 selecionadas"),
+        esperar(ui, |ui| a.lytSelecaoPasta.visible(ui)
+            && a.lblSelecionadas.text(ui) == "2 selecionadas"),
         "a pílula: {:?}",
         a.lblSelecionadas.text(ui)
     );
@@ -671,7 +693,10 @@ fn na_pasta_aberta_o_retangulo_seleciona_e_a_pilula_tira_varias() {
     // O clique no vazio limpa.
     let ponto = vazio_da_linha(ui, linha(ui, 102));
     clicar_em(ui, ponto, Modifiers::default());
-    assert!(esperar(ui, |ui| !a.lytSelecaoPasta.visible(ui)), "o clique no vazio limpa");
+    assert!(
+        esperar(ui, |ui| !a.lytSelecaoPasta.visible(ui)),
+        "o clique no vazio limpa"
+    );
 
     // De novo, e com o Ctrl a 102 soma; a pílula tira as três de uma vez.
     let de = vazio_da_linha(ui, linha(ui, 100));
@@ -688,9 +713,8 @@ fn na_pasta_aberta_o_retangulo_seleciona_e_a_pilula_tira_varias() {
     tiradas.sort_unstable();
     assert_eq!((pasta_id, tiradas), (RECEITAS, NO_CHAT.to_vec()));
     assert!(
-        esperar(ui, |ui| !a.lytSelecaoPasta.visible(ui) && NO_CHAT
-            .iter()
-            .all(|&m| linha_na_pasta(ui, &a, m).is_none())),
+        esperar(ui, |ui| !a.lytSelecaoPasta.visible(ui)
+            && NO_CHAT.iter().all(|&m| linha_na_pasta(ui, &a, m).is_none())),
         "as três saem da pasta"
     );
 }

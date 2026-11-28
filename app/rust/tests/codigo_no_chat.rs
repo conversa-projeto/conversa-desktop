@@ -178,7 +178,10 @@ fn abrir_o_chat_com(ui: &mut Ui, nucleo: &Nucleo, quantas: usize) -> FrmChatComp
     ui.process_posted();
     chat::abrir(ui, nucleo, DIRETA).expect("o chat abre");
     let c = chat::aberto(ui).map(|(c, _)| c).expect("o chat aberto");
-    assert!(esperar(ui, |ui| c.lstMensagens.item_count(ui) == quantas), "as mensagens");
+    assert!(
+        esperar(ui, |ui| c.lstMensagens.item_count(ui) == quantas),
+        "as mensagens"
+    );
     c
 }
 
@@ -277,10 +280,22 @@ fn a_mensagem_so_de_codigo_e_o_bloco_e_o_md_vai_formatado() {
         ui.process_posted();
         ui.update_layout();
     }
-    assert!(cor_desenhada(ui, |t| t == "code").is_some(), "o sem linguagem: \"code\" na faixa");
-    assert!(cor_desenhada(ui, |t| t == "Visualizar").is_some(), "o md com o Visualizar");
-    assert!(cor_desenhada(ui, |t| t.contains("# Título")).is_none(), "o md formatado, não cru");
-    assert!(cor_desenhada(ui, |t| t.contains("Título")).is_some(), "o título da prévia");
+    assert!(
+        cor_desenhada(ui, |t| t == "code").is_some(),
+        "o sem linguagem: \"code\" na faixa"
+    );
+    assert!(
+        cor_desenhada(ui, |t| t == "Visualizar").is_some(),
+        "o md com o Visualizar"
+    );
+    assert!(
+        cor_desenhada(ui, |t| t.contains("# Título")).is_none(),
+        "o md formatado, não cru"
+    );
+    assert!(
+        cor_desenhada(ui, |t| t.contains("Título")).is_some(),
+        "o título da prévia"
+    );
 }
 
 /// Onde `texto` foi desenhado na janela (o primeiro trecho igual).
@@ -320,8 +335,16 @@ fn altura(ui: &Ui, id: ComponentId) -> f32 {
 #[test]
 fn o_bloco_longo_fica_recolhido_e_o_clique_abre_e_fecha() {
     let rt = runtime();
-    let codigo: String = (1..=40).map(|i| format!("let x{i} = {i};")).collect::<Vec<_>>().join("\n");
-    let servidor = rt.block_on(servidor_com(vec![mensagem(1, (8, "Bruno"), 1, &format!("```rust\n{codigo}\n```"))]));
+    let codigo: String = (1..=40)
+        .map(|i| format!("let x{i} = {i};"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let servidor = rt.block_on(servidor_com(vec![mensagem(
+        1,
+        (8, "Bruno"),
+        1,
+        &format!("```rust\n{codigo}\n```"),
+    )]));
     let socket = SocketFalso::novo();
     let pasta = tempfile::tempdir().expect("pasta");
     let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
@@ -335,7 +358,10 @@ fn o_bloco_longo_fica_recolhido_e_o_clique_abre_e_fecha() {
     let texto = parte(ui, &c, 0, c.mdTextoOutro.id);
     let recolhida = altura(ui, texto);
     assert!(recolhida < 400.0, "recolhida: {recolhida}");
-    assert!(cor_desenhada(ui, |t| t.contains("x40")).is_none(), "a última linha fica escondida");
+    assert!(
+        cor_desenhada(ui, |t| t.contains("x40")).is_none(),
+        "a última linha fica escondida"
+    );
     let expandir = onde_desenhou(ui, "Expandir código").expect("o Expandir código desenhado");
     clicar_em(ui, expandir);
     assert!(
@@ -362,10 +388,7 @@ fn o_bloco_longo_fica_recolhido_e_o_clique_abre_e_fecha() {
     );
     let recolher = onde_desenhou(ui, "Recolher código").expect("o Recolher código desenhado");
     clicar_em(ui, recolher);
-    assert!(
-        esperar_o_desenho(ui, "Expandir código"),
-        "recolhida de novo"
-    );
+    assert!(esperar_o_desenho(ui, "Expandir código"), "recolhida de novo");
 }
 
 /// Espera `texto` aparecer desenhado na janela (com o prazo de sempre).
@@ -413,14 +436,15 @@ fn a_tabela_csv_aparece_e_o_codigo_mostra_os_dados() {
     let bolha = Panel {
         id: parte(ui, &c, 0, c.pnlBolhaOutro.id),
     };
-    assert!(bolha.width(ui) >= 260.0, "a faixa com o Visualizar cabe: {}", bolha.width(ui));
+    assert!(
+        bolha.width(ui) >= 260.0,
+        "a faixa com o Visualizar cabe: {}",
+        bolha.width(ui)
+    );
     // O "Código": os dados como vieram; o form guarda.
     let codigo = onde_desenhou(ui, "Código").expect("o Código desenhado");
     clicar_em(ui, codigo);
-    assert!(
-        esperar_o_desenho(ui, "nome;valor"),
-        "o código depois do clique"
-    );
+    assert!(esperar_o_desenho(ui, "nome;valor"), "o código depois do clique");
     let texto = parte(ui, &c, 0, c.mdTextoOutro.id);
     assert!(
         matches!(ui.get_prop(texto, "code_raw"), Ok(PropValue::String(l)) if l == "0"),
@@ -484,7 +508,11 @@ fn o_bloco_mermaid_aparece_desenhado_e_o_codigo_mostra_o_texto() {
     let bolha = Panel {
         id: parte(ui, &c, 0, c.pnlBolhaOutro.id),
     };
-    assert!(bolha.width(ui) >= 260.0, "a faixa com o Visualizar cabe: {}", bolha.width(ui));
+    assert!(
+        bolha.width(ui) >= 260.0,
+        "a faixa com o Visualizar cabe: {}",
+        bolha.width(ui)
+    );
     // O que o Aylis não entende: o código, e só um "Visualizar" na tela (o do fluxograma).
     assert!(onde_desenhou(ui, "pie title Pets").is_some(), "o inválido como código");
     let mut canvas = RecordingCanvas::new(None);

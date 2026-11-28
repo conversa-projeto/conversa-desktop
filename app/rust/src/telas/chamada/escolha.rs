@@ -182,15 +182,13 @@ fn preencher_a_janela(ui: &mut Ui, form: ComponentId, escolha: &EscolhaDeTela) {
     let Some(c) = FrmEscolherTela::components_of(ui, form) else {
         return;
     };
-    let mudou = ui
-        .form_instance_mut::<FrmEscolherTela>(form)
-        .is_some_and(|frm| {
-            let mudou = frm.data.fontes.fontes != escolha.fontes;
-            if mudou {
-                frm.data.fontes.fontes = escolha.fontes.clone();
-            }
-            mudou
-        });
+    let mudou = ui.form_instance_mut::<FrmEscolherTela>(form).is_some_and(|frm| {
+        let mudou = frm.data.fontes.fontes != escolha.fontes;
+        if mudou {
+            frm.data.fontes.fontes = escolha.fontes.clone();
+        }
+        mudou
+    });
     mostrar_as_linhas(ui, &c, escolha.procurando, escolha.fontes.len(), mudou);
 }
 
@@ -228,7 +226,9 @@ impl ComponentesDaLinha {
             titulo: Label {
                 id: achar("lblTituloFonte")?,
             },
-            tipo: Label { id: achar("lblTipoFonte")? },
+            tipo: Label {
+                id: achar("lblTipoFonte")?,
+            },
         })
     }
 }

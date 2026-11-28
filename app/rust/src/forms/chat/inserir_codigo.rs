@@ -29,7 +29,12 @@ impl FrmInserirCodigo {
     /// `on_key_down` (com `key_preview`, o form recebe antes do editor): o Esc fecha como o
     /// "Cancelar"; o Ctrl+Enter é o "Inserir na mensagem" (e, editando a peça, o "Salvar"), como
     /// o `Mod-Enter` do CodeMirror do web.
-    pub fn form_key_down(&mut self, ui: &mut Ui, sender: crate::generated::Form, value: aylis::prelude::KeyEvent) -> Result<(), String> {
+    pub fn form_key_down(
+        &mut self,
+        ui: &mut Ui,
+        sender: crate::generated::Form,
+        value: aylis::prelude::KeyEvent,
+    ) -> Result<(), String> {
         let _ = sender;
         let form = self.form.id;
         let sem_outras = !value.modifiers.alt && !value.modifiers.shift && !value.modifiers.meta;

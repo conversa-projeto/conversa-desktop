@@ -122,7 +122,9 @@ pub(crate) fn ligar(ui: &mut Ui, c: &FrmChatComponents) {
             preencher_a_peca(ui, form, indice);
         }
     });
-    ui.on(c.btnEmojiDoCampo.id, "on_click", move |ui, _, _| abrir_os_emojis(ui, form));
+    ui.on(c.btnEmojiDoCampo.id, "on_click", move |ui, _, _| {
+        abrir_os_emojis(ui, form)
+    });
     let seletor = c.pkrEmojiDoCampo;
     ui.on(c.pkrEmojiDoCampo.id, "on_select", move |ui, _, args| {
         if let EventArgs::Text(emoji) = args
@@ -214,10 +216,15 @@ pub(crate) fn abrir(
     conferir(ui, &v);
     ui.show_modal(form, move |ui, resultado| {
         ui.extension::<JanelaAberta>().0 = None;
-        let pedido = FrmInserirCodigo::components_of(ui, form).map(|v| (linguagem_escolhida(ui, &v), v.memCodigo.text(ui)));
-        let estado = ui
-            .form_instance_mut::<FrmInserirCodigo>(form)
-            .and_then(|frm| Some((frm.data.chat?, std::mem::take(&mut frm.data.origem), frm.data.escolha.take())));
+        let pedido =
+            FrmInserirCodigo::components_of(ui, form).map(|v| (linguagem_escolhida(ui, &v), v.memCodigo.text(ui)));
+        let estado = ui.form_instance_mut::<FrmInserirCodigo>(form).and_then(|frm| {
+            Some((
+                frm.data.chat?,
+                std::mem::take(&mut frm.data.origem),
+                frm.data.escolha.take(),
+            ))
+        });
         ui.free(form);
         let Some((chat, origem, escolha)) = estado else {
             return;

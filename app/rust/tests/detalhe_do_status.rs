@@ -411,7 +411,10 @@ fn o_clique_no_status_abre_e_fecha_e_o_esc_fecha() {
     assert!(esperar(ui, |ui| linhas_a_mostra(ui, &c).len() == 3));
     // O clique de novo fecha, e o mouse parado nele não o abre de novo.
     clicar(ui, principal, meio(ui, status));
-    assert!(esperar(ui, |ui| detalhe_aberto(ui, &c).is_none()), "o clique de novo fecha");
+    assert!(
+        esperar(ui, |ui| detalhe_aberto(ui, &c).is_none()),
+        "o clique de novo fecha"
+    );
     andar(ui, 0.5);
     sossegar(ui);
     assert_eq!(detalhe_aberto(ui, &c), None, "fechado pelo clique, fica fechado");
@@ -435,9 +438,13 @@ fn a_recusa_do_servidor_mostra_o_aviso_do_web() {
     let (principal, c) = abrir_o_chat(ui, &cenario.nucleo, DIRETA, 3);
 
     clicar(ui, principal, meio(ui, status_da_linha(ui, &c, LINHA_RECUSADA)));
-    assert!(esperar(ui, |ui| detalhe_aberto(ui, &c) == Some(RECUSADA)), "o clique abre");
     assert!(
-        esperar(ui, |ui| c.lblAvisoDetalheStatus.text(ui) == "Não foi possível carregar o status."),
+        esperar(ui, |ui| detalhe_aberto(ui, &c) == Some(RECUSADA)),
+        "o clique abre"
+    );
+    assert!(
+        esperar(ui, |ui| c.lblAvisoDetalheStatus.text(ui)
+            == "Não foi possível carregar o status."),
         "o aviso: {:?}",
         c.lblAvisoDetalheStatus.text(ui)
     );
@@ -455,7 +462,10 @@ fn no_grupo_o_detalhe_mostra_quem_viu_e_quem_aguarda() {
 
     passar(ui, principal, meio(ui, status_da_linha(ui, &c, 0)));
     andar(ui, 0.35);
-    assert!(esperar(ui, |ui| detalhe_aberto(ui, &c) == Some(NO_GRUPO)), "o painel abre");
+    assert!(
+        esperar(ui, |ui| detalhe_aberto(ui, &c) == Some(NO_GRUPO)),
+        "o painel abre"
+    );
     assert!(
         esperar(ui, |ui| linhas_a_mostra(ui, &c).len() == 4),
         "as seções: {:?}",

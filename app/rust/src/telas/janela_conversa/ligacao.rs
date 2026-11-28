@@ -111,10 +111,7 @@ fn posicionar(ui: &mut Ui, nucleo: &Nucleo, janela: ComponentId, conversa_id: i6
     let Some(principal) = FrmPrincipal::components(ui).map(|c| c.form.id) else {
         return;
     };
-    let Some(dona) = ui
-        .window_placement(principal)
-        .filter(|p| p.width > 0 && p.height > 0)
-    else {
+    let Some(dona) = ui.window_placement(principal).filter(|p| p.width > 0 && p.height > 0) else {
         return;
     };
     let escala = ui
@@ -244,8 +241,8 @@ fn acertar_a_visibilidade(ui: &mut Ui, menos: Option<ComponentId>) {
     let Some(nucleo) = telas::nucleo(ui) else {
         return;
     };
-    let principal = FrmPrincipal::components(ui)
-        .is_some_and(|c| !ui.is_minimized(c.form.id) && !janela_escondida::escondida(ui));
+    let principal =
+        FrmPrincipal::components(ui).is_some_and(|c| !ui.is_minimized(c.form.id) && !janela_escondida::escondida(ui));
     nucleo.definir_janela_visivel(principal || alguma_separada_a_mostra(ui, menos));
 }
 

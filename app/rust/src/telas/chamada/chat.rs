@@ -177,11 +177,8 @@ pub fn primeiro_envio(ui: &mut Ui, form: ComponentId, texto: String) {
     if texto.is_empty() || painel(ui).is_some_and(|p| p.criando) {
         return;
     }
-    let (Some(c), Some(g), Some(nucleo)) = (
-        FrmChamando::components_of(ui, form),
-        gerenciador(ui),
-        telas::nucleo(ui),
-    ) else {
+    let (Some(c), Some(g), Some(nucleo)) = (FrmChamando::components_of(ui, form), gerenciador(ui), telas::nucleo(ui))
+    else {
         return;
     };
     ui.extension::<PainelDoChat>().criando = true;
@@ -210,8 +207,10 @@ fn depois_de_criar(ui: &mut Ui, form: ComponentId, conversa: Option<i64>, texto:
         return;
     };
     c.memPrimeiraDaChamada.set_read_only(ui, false);
-    c.lblSemChatDaChamada
-        .set_text(ui, aylis::tr("As mensagens enviadas aqui ficam num grupo com quem está na chamada."));
+    c.lblSemChatDaChamada.set_text(
+        ui,
+        aylis::tr("As mensagens enviadas aqui ficam num grupo com quem está na chamada."),
+    );
     let Some(conversa_id) = conversa else {
         c.lblErroChatDaChamada
             .set_text(ui, aylis::tr("Não foi possível abrir o chat da chamada."));

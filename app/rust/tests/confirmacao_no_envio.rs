@@ -85,7 +85,14 @@ fn iso(em: OffsetDateTime) -> String {
 }
 
 /// Uma mensagem de texto, vista, no formato do `GET /mensagens`.
-fn mensagem(id: i64, conversa_id: i64, remetente_id: i64, nome: &str, texto: &str, inserida: &str) -> serde_json::Value {
+fn mensagem(
+    id: i64,
+    conversa_id: i64,
+    remetente_id: i64,
+    nome: &str,
+    texto: &str,
+    inserida: &str,
+) -> serde_json::Value {
     serde_json::json!({
         "id": id,
         "remetente_id": remetente_id,
@@ -125,7 +132,14 @@ impl Servidor {
         let http = ServidorHttpFalso::subir().await;
         let recente = iso(OffsetDateTime::now_utc() - time::Duration::hours(1));
         let fluxo = Arc::new(Mutex::new(vec![
-            mensagem(100, GRUPO, BRUNO, "Bruno", "Bom dia, pessoal", "2026-11-20T10:00:00.000Z"),
+            mensagem(
+                100,
+                GRUPO,
+                BRUNO,
+                "Bruno",
+                "Bom dia, pessoal",
+                "2026-11-20T10:00:00.000Z",
+            ),
             mensagem(101, DIRETA, BRUNO, "Bruno", "Oi, Ana", "2026-11-20T10:01:00.000Z"),
             mensagem(MINHA_NO_GRUPO, GRUPO, EU, "Ana", "Chego às nove.", &recente),
         ]));
@@ -391,7 +405,8 @@ fn janela(ui: &mut Ui) -> FrmQuemPrecisaConfirmarComponents {
     );
     let j = quem_precisa_confirmar::aberta(ui).expect("a janela");
     // As linhas preenchidas (o `refresh` vai depois do abrir).
-    assert!(esperar(ui, |ui| linhas(ui, &j).len() == j.lstQuemConfirma.item_count(ui) as usize));
+    assert!(esperar(ui, |ui| linhas(ui, &j).len()
+        == j.lstQuemConfirma.item_count(ui) as usize));
     j
 }
 
@@ -445,7 +460,10 @@ fn na_direta_o_mais_marca_a_proxima_e_o_x_desfaz() {
     assert!(esperar(ui, |_| cenario.servidor.enviados().len() == 1), "o PUT");
     let enviada = &cenario.servidor.enviados()[0];
     assert_eq!(enviada["pede_confirmacao"], true, "{enviada}");
-    assert!(enviada.get("confirmacao_usuarios").is_none(), "na direta, sem a lista: {enviada}");
+    assert!(
+        enviada.get("confirmacao_usuarios").is_none(),
+        "na direta, sem a lista: {enviada}"
+    );
 
     // A seguinte vai comum.
     mandar(ui, principal, &c, "Depois");
@@ -456,7 +474,10 @@ fn na_direta_o_mais_marca_a_proxima_e_o_x_desfaz() {
     confirmar_leitura_pelo_mais(ui, principal, &c);
     assert!(esperar(ui, |ui| confirmacao::faixa_a_mostra(ui, &c)), "a faixa");
     clicar(ui, c.btnNaoConfirmar.id);
-    assert!(esperar(ui, |ui| !confirmacao::faixa_a_mostra(ui, &c)), "o × tira a faixa");
+    assert!(
+        esperar(ui, |ui| !confirmacao::faixa_a_mostra(ui, &c)),
+        "o × tira a faixa"
+    );
     assert_eq!(ui.focused(principal), Some(c.memMensagem.id), "o foco volta ao campo");
     mandar(ui, principal, &c, "Sem pedido");
     assert!(esperar(ui, |_| cenario.servidor.enviados().len() == 3), "o PUT");
@@ -504,7 +525,10 @@ fn no_grupo_a_janela_vem_sem_o_bot_com_todos_e_a_escolha_vai_na_lista() {
     );
     assert!(!j.chkTodos.checked(ui));
     clicar(ui, j.btnConfirmarEscolha.id);
-    assert!(esperar(ui, |ui| quem_precisa_confirmar::aberta(ui).is_none()), "a janela fecha");
+    assert!(
+        esperar(ui, |ui| quem_precisa_confirmar::aberta(ui).is_none()),
+        "a janela fecha"
+    );
     assert!(esperar(ui, |ui| confirmacao::faixa_a_mostra(ui, &c)), "a faixa");
     assert_eq!(
         c.lblConfirmando.text(ui),
@@ -532,7 +556,11 @@ fn no_grupo_a_janela_vem_sem_o_bot_com_todos_e_a_escolha_vai_na_lista() {
     mandar(ui, principal, &c, "Todos, leiam");
     assert!(esperar(ui, |_| cenario.servidor.enviados().len() == 2), "o PUT");
     let enviada = &cenario.servidor.enviados()[1];
-    assert_eq!(enviada["confirmacao_usuarios"], serde_json::json!([BRUNO, CARLA]), "{enviada}");
+    assert_eq!(
+        enviada["confirmacao_usuarios"],
+        serde_json::json!([BRUNO, CARLA]),
+        "{enviada}"
+    );
 }
 
 #[test]
@@ -545,7 +573,10 @@ fn no_grupo_o_cancelar_nao_abre_a_faixa_e_o_escolher_volta_com_a_escolha() {
     confirmar_leitura_pelo_mais(ui, principal, &c);
     let j = janela(ui);
     clicar(ui, j.btnCancelarConfirmacao.id);
-    assert!(esperar(ui, |ui| quem_precisa_confirmar::aberta(ui).is_none()), "a janela fecha");
+    assert!(
+        esperar(ui, |ui| quem_precisa_confirmar::aberta(ui).is_none()),
+        "a janela fecha"
+    );
     sossegar(ui);
     assert!(!confirmacao::faixa_a_mostra(ui, &c), "sem escolha, sem faixa");
 
@@ -578,7 +609,10 @@ fn no_grupo_o_cancelar_nao_abre_a_faixa_e_o_escolher_volta_com_a_escolha() {
             ..KeyEvent::default()
         },
     );
-    assert!(esperar(ui, |ui| quem_precisa_confirmar::aberta(ui).is_none()), "o Esc fecha");
+    assert!(
+        esperar(ui, |ui| quem_precisa_confirmar::aberta(ui).is_none()),
+        "o Esc fecha"
+    );
     mandar(ui, principal, &c, "Carla, leia");
     assert!(esperar(ui, |_| cenario.servidor.enviados().len() == 1), "o PUT");
     assert_eq!(
@@ -634,14 +668,20 @@ fn no_grupo_o_pedido_depois_do_envio_passa_pela_janela() {
     let j = janela(ui);
     assert_eq!(j.btnConfirmarEscolha.text(ui), "Pedir confirmação");
     assert!(
-        cenario.servidor.corpos("POST", "/api/mensagem/pedir-confirmacao").is_empty(),
+        cenario
+            .servidor
+            .corpos("POST", "/api/mensagem/pedir-confirmacao")
+            .is_empty(),
         "nada sai antes da escolha"
     );
     // Só o Bruno.
     alternar_linha(ui, &j, 1);
     clicar(ui, j.btnConfirmarEscolha.id);
     assert!(
-        esperar(ui, |_| !cenario.servidor.corpos("POST", "/api/mensagem/pedir-confirmacao").is_empty()),
+        esperar(ui, |_| !cenario
+            .servidor
+            .corpos("POST", "/api/mensagem/pedir-confirmacao")
+            .is_empty()),
         "o pedido"
     );
     assert_eq!(

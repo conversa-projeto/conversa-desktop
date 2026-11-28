@@ -304,7 +304,10 @@ fn o_enviar_da_janela_manda_o_bloco_sozinho_e_o_campo_fica() {
     assert_eq!(v.cbxLinguagemCodigo.items(ui).len(), 15, "a lista do web");
     assert_eq!(v.cbxLinguagemCodigo.item_index(ui), 0, "começa em texto");
     assert!(v.btnInserirCodigo.visible(ui));
-    assert!(!v.btnEnviarCodigo.enabled(ui) && !v.btnInserirCodigo.enabled(ui), "sem código, desligados");
+    assert!(
+        !v.btnEnviarCodigo.enabled(ui) && !v.btnInserirCodigo.enabled(ui),
+        "sem código, desligados"
+    );
     assert!(
         esperar(ui, |ui| ui.focused(v.form.id) == Some(v.memCodigo.id)),
         "o foco no editor"
@@ -316,7 +319,10 @@ fn o_enviar_da_janela_manda_o_bloco_sozinho_e_o_campo_fica() {
     escrever_na_janela(ui, "print('oi')");
     assert!(esperar(ui, |ui| v.btnEnviarCodigo.enabled(ui) && v.btnInserirCodigo.enabled(ui)));
     escolher_a_linguagem(ui, "python");
-    assert!(esperar(ui, |ui| v.memCodigo.syntax(ui) == "python"), "o realce acompanha");
+    assert!(
+        esperar(ui, |ui| v.memCodigo.syntax(ui) == "python"),
+        "o realce acompanha"
+    );
 
     clicar(ui, v.btnEnviarCodigo.id);
     assert!(esperar(ui, |ui| codigo::janela(ui).is_none()), "a janela fecha");
@@ -388,7 +394,10 @@ fn a_peca_no_campo_edita_remove_e_vai_como_bloco_proprio_depois_do_texto() {
     );
     assert_eq!(
         cartao(ui, &c, 0),
-        ("python · 5 linhas".to_owned(), "a = 1\nb = 2\nc = 3\nd = 4\n…".to_owned())
+        (
+            "python · 5 linhas".to_owned(),
+            "a = 1\nb = 2\nc = 3\nd = 4\n…".to_owned()
+        )
     );
     assert!(c.btnEnviar.visible(ui), "a peça sozinha já é algo para enviar");
     assert!(enviados(&servidor).is_empty(), "nada enviado ainda");
@@ -399,7 +408,10 @@ fn a_peca_no_campo_edita_remove_e_vai_como_bloco_proprio_depois_do_texto() {
     escolher_a_linguagem(ui, "bash");
     let v = codigo::janela(ui).expect("a janela");
     teclar(ui, v.form.id, Key::Enter, true);
-    assert!(esperar(ui, |ui| codigo::pecas(ui, c.form.id).len() == 2), "a segunda peça");
+    assert!(
+        esperar(ui, |ui| codigo::pecas(ui, c.form.id).len() == 2),
+        "a segunda peça"
+    );
     assert!(esperar(ui, |ui| c.lstCodigosDoCampo.item_count(ui) == 2));
     assert_eq!(cartao(ui, &c, 1).0, "bash · 1 linha");
 
@@ -412,7 +424,10 @@ fn a_peca_no_campo_edita_remove_e_vai_como_bloco_proprio_depois_do_texto() {
     assert_eq!(v.btnEnviarCodigo.text(ui), "Salvar");
     assert!(!v.btnInserirCodigo.visible(ui), "editando, sem o Inserir");
     assert_eq!(v.memCodigo.text(ui), "ls -la");
-    assert_eq!(v.cbxLinguagemCodigo.items(ui)[usize::try_from(v.cbxLinguagemCodigo.item_index(ui)).expect("índice")], "bash");
+    assert_eq!(
+        v.cbxLinguagemCodigo.items(ui)[usize::try_from(v.cbxLinguagemCodigo.item_index(ui)).expect("índice")],
+        "bash"
+    );
     escrever_na_janela(ui, " /tmp");
     clicar(ui, v.btnEnviarCodigo.id);
     assert!(esperar(ui, |ui| codigo::janela(ui).is_none()));
@@ -431,7 +446,8 @@ fn a_peca_no_campo_edita_remove_e_vai_como_bloco_proprio_depois_do_texto() {
     let remover = VirtualList::part(ui, c.lstCodigosDoCampo.id, 0, c.btnRemoverCodigo.id).expect("o remover");
     assert_eq!(dica(ui, remover), "Remover código");
     ui.fire(remover, "on_click", &EventArgs::None);
-    assert!(esperar(ui, |ui| codigo::pecas(ui, c.form.id) == [CodigoNoCampo::new("bash", "ls -la /tmp")]));
+    assert!(esperar(ui, |ui| codigo::pecas(ui, c.form.id)
+        == [CodigoNoCampo::new("bash", "ls -la /tmp")]));
 
     // O envio: o texto e a peça como um bloco próprio depois dele; a faixa esvazia.
     ui.set_focus(c.memMensagem.id);
@@ -487,7 +503,8 @@ fn o_texto_longo_colado_abre_a_janela_e_o_cancelar_cola_como_veio() {
     let v = codigo::janela(ui).expect("a janela");
     assert_eq!(v.memCodigo.text(ui), sem_cr, "preenchida, sem as quebras do fim");
     let linguagem = conversa_modelo::parece_codigo::linguagem_provavel(&sem_cr);
-    let escolhida = v.cbxLinguagemCodigo.items(ui)[usize::try_from(v.cbxLinguagemCodigo.item_index(ui)).expect("índice")].clone();
+    let escolhida =
+        v.cbxLinguagemCodigo.items(ui)[usize::try_from(v.cbxLinguagemCodigo.item_index(ui)).expect("índice")].clone();
     assert_eq!(escolhida, linguagem);
     assert!(v.btnEnviarCodigo.enabled(ui));
     assert_eq!(campo(ui, &c).0, "", "nada no campo ainda");
@@ -537,12 +554,18 @@ fn o_emoji_do_campo_entra_no_cursor_e_a_bandeira_nao() {
     }
 
     clicar(ui, c.btnEmojiDoCampo.id);
-    assert!(esperar(ui, |ui| Popover::is_open(ui, c.popEmojiDoCampo.id)), "o seletor abre");
+    assert!(
+        esperar(ui, |ui| Popover::is_open(ui, c.popEmojiDoCampo.id)),
+        "o seletor abre"
+    );
     assert!(
         esperar(ui, |ui| ui.focused(principal) == Some(c.pkrEmojiDoCampo.id)),
         "o foco no seletor"
     );
-    assert!(!c.pkrEmojiDoCampo.recent(ui).is_empty(), "os recentes da conta (ou os populares)");
+    assert!(
+        !c.pkrEmojiDoCampo.recent(ui).is_empty(),
+        "os recentes da conta (ou os populares)"
+    );
 
     // A bandeira não entra (IR-13), e o seletor fica.
     ui.fire(c.pkrEmojiDoCampo.id, "on_select", &EventArgs::Text("🇧🇷".into()));
@@ -552,7 +575,10 @@ fn o_emoji_do_campo_entra_no_cursor_e_a_bandeira_nao() {
 
     // O emoji: o seletor fecha, e ele entra no cursor, como digitado.
     ui.fire(c.pkrEmojiDoCampo.id, "on_select", &EventArgs::Text("😀".into()));
-    assert!(esperar(ui, |ui| !Popover::is_open(ui, c.popEmojiDoCampo.id)), "o seletor fecha");
+    assert!(
+        esperar(ui, |ui| !Popover::is_open(ui, c.popEmojiDoCampo.id)),
+        "o seletor fecha"
+    );
     assert!(
         esperar(ui, |ui| campo(ui, &c).0 == "Oi😀 tudo bem"),
         "no cursor: {:?}",
@@ -569,7 +595,10 @@ fn o_emoji_do_campo_entra_no_cursor_e_a_bandeira_nao() {
     clicar(ui, c.btnEmojiDoCampo.id);
     assert!(esperar(ui, |ui| Popover::is_open(ui, c.popEmojiDoCampo.id)));
     teclar(ui, principal, Key::Escape, false);
-    assert!(esperar(ui, |ui| !Popover::is_open(ui, c.popEmojiDoCampo.id)), "o Esc fecha");
+    assert!(
+        esperar(ui, |ui| !Popover::is_open(ui, c.popEmojiDoCampo.id)),
+        "o Esc fecha"
+    );
     assert_eq!(campo(ui, &c).0, "Oi😀 tudo bem");
 
     um_tempo(ui);

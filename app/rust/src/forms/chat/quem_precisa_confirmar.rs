@@ -58,7 +58,10 @@ impl FrmQuemPrecisaConfirmar {
             return;
         };
         let visiveis = self.data.escolha.quem.visiveis();
-        let (Some(&membro), Some(linha)) = (visiveis.get(indice), VirtualList::item(ui, self.lstQuemConfirma.id, indice)) else {
+        let (Some(&membro), Some(linha)) = (
+            visiveis.get(indice),
+            VirtualList::item(ui, self.lstQuemConfirma.id, indice),
+        ) else {
             return;
         };
         let membro = membro.clone();

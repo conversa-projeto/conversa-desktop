@@ -302,7 +302,11 @@ fn a_conversa_na_janela_separada_focada_nao_avisa_e_o_socket_e_um_so() {
     // A mensagem na conversa da janela focada: nem aviso (o toast) nem som.
     chegou_pelo_ws2(ui, &servidor, &conexao, DIRETA, 1);
     assert_eq!(so_os_avisos(&mut avisos), [], "a direta na janela separada focada");
-    assert_eq!(saida.quantos(), sons_antes, "sem som na conversa que a pessoa está vendo");
+    assert_eq!(
+        saida.quantos(),
+        sons_antes,
+        "sem som na conversa que a pessoa está vendo"
+    );
     // A do grupo (aberto na principal, sem o foco) avisa e toca uma vez.
     chegou_pelo_ws2(ui, &servidor, &conexao, GRUPO, 2);
     assert_eq!(so_os_avisos(&mut avisos), [Aviso::Mostrar(vec![GRUPO])]);
@@ -362,7 +366,8 @@ fn o_cabecalho_da_janela_separada_fica_sem_os_paineis_da_principal() {
     assert!(!grupo.btnParticipantes.visible(ui), "sem os participantes na separada");
     // A da principal continua com a pesquisa (a janela separada não tomou o lugar dela).
     assert!(
-        conversa::telas::chat::pesquisa::barra(ui).is_some_and(|p| ui.root_of(p.form.id) == ui.root_of(da_principal.form.id)),
+        conversa::telas::chat::pesquisa::barra(ui)
+            .is_some_and(|p| ui.root_of(p.form.id) == ui.root_of(da_principal.form.id)),
         "a barra da pesquisa é a do chat da principal"
     );
     // As duas janelas da direta mostram a mesma conversa, com o mesmo núcleo.
@@ -421,7 +426,10 @@ fn a_primeira_abre_no_meio_da_principal_e_a_proxima_no_lugar_guardado() {
     });
     // Ficou no arquivo das preferências deste computador.
     let arquivo = std::fs::read_to_string(pasta.path().join("preferencias.json")).expect("o arquivo");
-    assert!(arquivo.contains("janelas_de_conversa"), "o lugar está no arquivo: {arquivo}");
+    assert!(
+        arquivo.contains("janelas_de_conversa"),
+        "o lugar está no arquivo: {arquivo}"
+    );
 
     // A próxima abre onde a pessoa deixou; outra conversa, no meio da principal.
     let segunda = janela::abrir(ui, &nucleo, DIRETA).expect("abre de novo");

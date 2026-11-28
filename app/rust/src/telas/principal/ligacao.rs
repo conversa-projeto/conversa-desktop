@@ -483,7 +483,9 @@ pub fn trazer_para_frente(ui: &mut Ui, principal: ComponentId) {
 pub fn esconder_na_bandeja(ui: &mut Ui, principal: ComponentId, nucleo: &Nucleo) {
     ui.window_command(principal, WindowCommand::Hide);
     // Uma janela de conversa separada à mostra (9.6) segura o app à mostra para a presença.
-    nucleo.definir_janela_visivel(crate::telas::janela_conversa::ligacao::alguma_separada_a_mostra(ui, None));
+    nucleo.definir_janela_visivel(crate::telas::janela_conversa::ligacao::alguma_separada_a_mostra(
+        ui, None,
+    ));
     crate::telas::janela_escondida::definir(ui, false);
     tracing::info!("o X escondeu a janela na bandeja");
     if !nucleo.primeira_vez_na_bandeja() {
