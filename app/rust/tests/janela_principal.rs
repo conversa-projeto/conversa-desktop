@@ -20,36 +20,36 @@ fn texto(ui: &Ui, caminho: &str, prop: &str) -> String {
 fn as_cores_do_tema_vem_da_paleta_do_conversa() {
     let app = conversa::app().expect("o app abre");
     let tema = app.ui.theme();
-    // docs/design/cores.md §7.2, claro.
-    assert_eq!(tema.color("background"), cor("#F5F5F5"), "background = fundo");
+    // docs/design/cores.md §7.8, claro (as do `style.css` do web, 2026-11-27).
+    assert_eq!(tema.color("background"), cor("#F5F6F7"), "background = fundo");
     assert_eq!(tema.color("surface"), cor("#FFFFFF"), "surface = superficie");
-    assert_eq!(tema.color("text"), cor("#141414"), "text = texto_primario");
+    assert_eq!(tema.color("text"), cor("#2C2F30"), "text = texto_primario");
     assert_eq!(
         tema.color("text_muted"),
-        cor("#646464"),
+        cor("#A0A4A7"),
         "text_muted = texto_secundario"
     );
-    assert_eq!(tema.color("border"), cor("#DBDBDB"), "border = divisor");
-    assert_eq!(tema.color("primary"), cor("#007DFF"), "primary = primaria");
-    assert_eq!(tema.color("danger"), cor("#E53935"), "danger = erro");
-    assert_eq!(tema.color("bolha_propria"), cor("#CFE7FF"));
-    assert_eq!(tema.color("hora_bolha"), cor("#00000080"));
+    assert_eq!(tema.color("border"), cor("#E6E8EA"), "border = divisor");
+    assert_eq!(tema.color("primary"), cor("#007FFF"), "primary = primaria");
+    assert_eq!(tema.color("danger"), cor("#E11D48"), "danger = erro");
+    assert_eq!(tema.color("bolha_propria"), cor("#0066CC"));
+    assert_eq!(tema.color("hora_bolha"), cor("#A0A4A7"));
     // A presença do avatar e o fundo da faixa de erro (1.6, cores.md §7.8).
     assert_eq!(
         tema.color("presence_online"),
-        cor("#43A047"),
+        cor("#10B981"),
         "presence_online = online"
     );
-    assert_eq!(tema.color("presence_away"), cor("#FFB300"), "presence_away = ausente");
+    assert_eq!(tema.color("presence_away"), cor("#F59E0B"), "presence_away = ausente");
     // O offline, só no meu avatar da barra (2.15, como o `com-offline` do web).
     assert_eq!(
         tema.color("presence_offline"),
-        cor("#808080"),
-        "presence_offline = icone_discreto"
+        cor("#DADDDF"),
+        "presence_offline = o surface-400 do web"
     );
     assert_eq!(
         tema.color("danger_soft"),
-        cor("#E53935").with_opacity(0.10),
+        cor("#E11D48").with_opacity(0.10),
         "danger_soft = erro/10"
     );
 }

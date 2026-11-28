@@ -124,16 +124,15 @@ pub static TEMAS_PRONTOS: [TemaPronto; 4] = [
 ];
 
 /// Os tons da escala, pela posição.
-const TOM_50: usize = 0;
-const TOM_100: usize = 1;
 const TOM_500: usize = 5;
 const TOM_600: usize = 6;
-const TOM_900: usize = 9;
 /// Os fundos, pela posição.
 const BASE: usize = 0;
+const FUNDO_50: usize = 1;
 const FUNDO_100: usize = 2;
 const FUNDO_200: usize = 3;
 const FUNDO_300: usize = 4;
+const FUNDO_400: usize = 5;
 
 impl TemaPronto {
     /// O tema da chave guardada; a desconhecida e a ausente são o "Padrão".
@@ -172,13 +171,18 @@ impl TemaPronto {
 /// `(token, "#rrggbb")`, na ordem em que entram. O que o tema não diz fica o da paleta.
 ///
 /// - **A cor principal** (o tom 500, o `#007FFF` do web, que é a `primaria` daqui): `primaria`,
-///   `badge_nao_lidas` e `icone_acao`; o item selecionado no tom 50 (claro) ou 900 (escuro);
-/// - **o balão enviado** (`bolha_propria`): o do tema; sem ele, o tom 100 da escala no claro (o
-///   balão daqui é claro com o texto escuro, como o do WhatsApp) e o 600 no escuro (o balão do web);
-///   o texto dele, só quando o tema tem um;
-/// - **os fundos**, quando o tema os tem: o `base` na `superficie` e no `topo` (as janelas, os menus
-///   e o cabeçalho da conversa), o 100 no `fundo` (a área das mensagens), o 200 no `menu_lateral` (a
-///   barra de navegação) e o 300 no `divisor` (as bordas);
+///   `icone_acao`, `link` e `status_lida`; o contador de não lidas no 600 (o `bg-primary-600` da
+///   lista do web);
+/// - **o balão enviado** (`bolha_propria`): o do tema; sem ele, o tom 600 da escala, nos dois modos
+///   (o `--bolha-enviada` do web, com o texto branco da paleta); o texto dele, só quando o tema tem
+///   um;
+/// - **os fundos**, quando o tema os tem (os papéis do `style.css` do web, como na paleta): o `base`
+///   na `superficie` e no `topo` (as janelas, os menus e o cabeçalho da conversa); o 50 no
+///   `item_selecionado` (a conversa aberta na lista) e no `codigo_fundo` (o bloco de código); o 100
+///   no `fundo` (a área das mensagens); o 200 no `menu_lateral` (a barra de navegação e a lista) e
+///   no `campo_entrada`; o 300 no `divisor` (as bordas), no `divisor_lista` e no
+///   `item_pressionado` (o *hover*); o 400 no `avatar_fundo`; a pílula do dia no 300 (claro) ou
+///   200 (escuro);
 /// - **o balão recebido** (`bolha_outro`): o do tema; sem ele, com os fundos, o 300 no claro e o
 ///   200 no escuro (o `--bolha-recebida` do web).
 pub fn cores_do_tema(tema: &TemaPronto, escuro: bool) -> Vec<(&'static str, &'static str)> {
@@ -186,14 +190,14 @@ pub fn cores_do_tema(tema: &TemaPronto, escuro: bool) -> Vec<(&'static str, &'st
     let mut cores = Vec::new();
     if let Some(escala) = modo.principal {
         cores.push(("primaria", escala[TOM_500]));
-        cores.push(("badge_nao_lidas", escala[TOM_500]));
+        cores.push(("badge_nao_lidas", escala[TOM_600]));
         cores.push(("icone_acao", escala[TOM_500]));
-        cores.push(("item_selecionado", escala[if escuro { TOM_900 } else { TOM_50 }]));
+        cores.push(("link", escala[TOM_500]));
+        cores.push(("status_lida", escala[TOM_500]));
     }
-    let enviada = modo.bolha_enviada.or_else(|| {
-        modo.principal
-            .map(|escala| escala[if escuro { TOM_600 } else { TOM_100 }])
-    });
+    let enviada = modo
+        .bolha_enviada
+        .or_else(|| modo.principal.map(|escala| escala[TOM_600]));
     if let Some(enviada) = enviada {
         cores.push(("bolha_propria", enviada));
     }
@@ -203,9 +207,16 @@ pub fn cores_do_tema(tema: &TemaPronto, escuro: bool) -> Vec<(&'static str, &'st
     if let Some(fundos) = modo.fundos {
         cores.push(("superficie", fundos[BASE]));
         cores.push(("topo", fundos[BASE]));
+        cores.push(("item_selecionado", fundos[FUNDO_50]));
+        cores.push(("codigo_fundo", fundos[FUNDO_50]));
         cores.push(("fundo", fundos[FUNDO_100]));
         cores.push(("menu_lateral", fundos[FUNDO_200]));
+        cores.push(("campo_entrada", fundos[FUNDO_200]));
         cores.push(("divisor", fundos[FUNDO_300]));
+        cores.push(("divisor_lista", fundos[FUNDO_300]));
+        cores.push(("item_pressionado", fundos[FUNDO_300]));
+        cores.push(("avatar_fundo", fundos[FUNDO_400]));
+        cores.push(("separador_data", fundos[if escuro { FUNDO_200 } else { FUNDO_300 }]));
     }
     let recebida = modo.bolha_recebida.or_else(|| {
         modo.fundos
@@ -262,7 +273,16 @@ mod testes {
         assert_eq!(cor(&escuro, "bolha_propria"), Some("#144d37"));
         assert_eq!(cor(&escuro, "bolha_outro"), Some("#242626"));
         assert_eq!(cor(&escuro, "texto_bolha_propria"), None, "o texto fica o do Conversa");
-        assert_eq!(cor(&escuro, "item_selecionado"), Some("#0a291d"));
+        assert_eq!(
+            cor(&escuro, "item_selecionado"),
+            Some("#2f2f2f"),
+            "a conversa aberta no fundo 50"
+        );
+        assert_eq!(
+            cor(&escuro, "badge_nao_lidas"),
+            Some("#144d37"),
+            "o contador no tom 600"
+        );
     }
 
     #[test]
@@ -270,9 +290,17 @@ mod testes {
         let teams = TemaPronto::de(Some("teams"));
         let claro = cores_do_tema(teams, false);
         assert_eq!(cor(&claro, "primaria"), Some("#7f85f5"));
-        assert_eq!(cor(&claro, "item_selecionado"), Some("#f5f5fc"));
-        assert_eq!(cor(&claro, "bolha_propria"), Some("#e8ebfa"));
-        for token in ["fundo", "superficie", "topo", "menu_lateral", "divisor", "bolha_outro"] {
+        assert_eq!(cor(&claro, "item_selecionado"), None, "sem os fundos, o da paleta");
+        assert_eq!(cor(&claro, "bolha_propria"), Some("#5b5fc7"), "o tom 600, como o web");
+        for token in [
+            "fundo",
+            "superficie",
+            "topo",
+            "menu_lateral",
+            "divisor",
+            "bolha_outro",
+            "texto_bolha_propria",
+        ] {
             assert_eq!(cor(&claro, token), None, "{token} fica o da paleta");
         }
         let escuro = cores_do_tema(teams, true);

@@ -45,11 +45,11 @@ const EU: i64 = 7;
 /// A direta com o Bruno, da *fixture* da lista.
 const DIRETA: i64 = 42;
 /// O `fundo` da paleta do projeto (`docs/design/cores.md` §7.8): o claro e o escuro.
-const FUNDO_CLARO: Color = Color::rgb(0xF5, 0xF5, 0xF5);
-const FUNDO_ESCURO: Color = Color::rgb(0x32, 0x32, 0x32);
+const FUNDO_CLARO: Color = Color::rgb(0xF5, 0xF6, 0xF7);
+const FUNDO_ESCURO: Color = Color::rgb(0x1A, 0x1C, 0x1D);
 /// O `superficie`: o claro e o escuro.
 const SUPERFICIE_CLARA: Color = Color::rgb(0xFF, 0xFF, 0xFF);
-const SUPERFICIE_ESCURA: Color = Color::rgb(0x3C, 0x3C, 0x3C);
+const SUPERFICIE_ESCURA: Color = Color::rgb(0x0E, 0x10, 0x11);
 /// O `control` dos temas base do Aylis (fora da paleta do projeto): o "Windows 11 Light" e o
 /// "Windows 11 Dark".
 const CONTROLE_CLARO: Color = Color::rgb(0xFB, 0xFB, 0xFB);

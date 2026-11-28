@@ -69,7 +69,7 @@
       "focused": { "border": ["primaria", 2] }
     },
     "Panel.atividade_pendente": {
-      "fill": "item_selecionado",
+      "fill": "primaria/10",
       "border": ["transparent", 0],
       "radius": 0,
       "shadow": "none",
@@ -226,7 +226,7 @@
       "padding": [4, 0]
     },
     "Badge.bot": {
-      "fill": "item_selecionado",
+      "fill": "primaria/10",
       "text": "primaria",
       "padding": [8, 0]
     },
@@ -772,8 +772,8 @@
       "radius": 11,
       "shadow": "none",
       "padding": [6, 0],
-      "hover": { "fill": "item_selecionado" },
-      "pressed": { "fill": "item_selecionado" }
+      "hover": { "fill": "primaria/10" },
+      "pressed": { "fill": "primaria/10" }
     },
     "Button.item_reacao": {
       "fill": "transparent",
@@ -828,8 +828,8 @@
       "radius": 16,
       "shadow": "none",
       "padding": [12, 0],
-      "hover": { "fill": "item_selecionado" },
-      "pressed": { "fill": "item_selecionado" }
+      "hover": { "fill": "primaria/10" },
+      "pressed": { "fill": "primaria/10" }
     },
     "Button.pilula": {
       "fill": "chamada_botao",
@@ -1017,7 +1017,7 @@
       "padding": [8, 0],
       "hover": { "text": "texto_titulo" },
       "pressed": { "text": "texto_titulo" },
-      "checked": { "fill": "item_selecionado", "text": "primaria" }
+      "checked": { "fill": "primaria/10", "text": "primaria" }
     },
     "Panel.secao_configuracoes": {
       "fill": "fundo",
@@ -1041,7 +1041,7 @@
       "focused": { "border": ["primaria", 2] }
     },
     "Panel.periferico_escolhido": {
-      "fill": "item_selecionado",
+      "fill": "primaria/10",
       "border": ["primaria", 1],
       "radius": 10,
       "shadow": "none",
@@ -1119,6 +1119,9 @@
       "text": "texto_bolha_propria/90",
       "fill": "texto_bolha_propria/20",
       "font_weight": "semi_bold"
+    },
+    "Markdown.code_header": {
+      "fill": "menu_lateral"
     }
   }
 }

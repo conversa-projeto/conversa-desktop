@@ -169,7 +169,7 @@ fn os_avatares_mostram_a_inicial_o_emoji_e_a_presenca() {
     let (fundo, letra) = (tema.color("avatar_fundo"), tema.color("avatar_letra"));
     assert_eq!(
         (fundo, letra),
-        (cor("#F5F5F5"), cor("#007DFF")),
+        (cor("#DADDDF"), cor("#4A4F52")),
         "as cores do avatar são as da paleta"
     );
 
@@ -198,7 +198,7 @@ fn os_avatares_mostram_a_inicial_o_emoji_e_a_presenca() {
     let circulos = elipses(&pintar(v.ui(), avatares[1]));
     assert_eq!(
         circulos.last().map(|c| c.1),
-        Some(cor("#FFB300")),
+        Some(cor("#F59E0B")),
         "ausente é o amarelo"
     );
 
@@ -374,7 +374,7 @@ fn a_faixa_de_erro_aparece_e_o_x_esconde() {
     assert_eq!(faixa.style(ui), BannerStyle::Danger);
     assert_eq!(
         ui.theme().color("danger_soft"),
-        cor("#E53935").with_opacity(0.10),
+        cor("#E11D48").with_opacity(0.10),
         "o fundo é o erro a 10 %"
     );
 

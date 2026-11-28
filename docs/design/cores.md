@@ -10,6 +10,12 @@
 > a **paleta do projeto Iron** (`app/Conversa.ironproj`), com os mesmos nomes de papel, no claro e no
 > escuro; "código do FMX" acima passa a ser "paleta do app desktop". Os `arquivo:linha` das §3–§6
 > apontam para o app de abril (`legado/`), que fica congelado.
+>
+> **2026-11-27 — as cores do web (pedido do responsável):** a paleta do desktop passou a ter os
+> valores do `conversa-web/src/style.css` (o `:root` no claro e o `.dark` no escuro), com o mesmo
+> papel de cada nome, e o realce do código os do highlight.js do web (o `github.css` e as regras
+> `.dark .hljs-*`). Os valores das §4–§7.7 ficam como histórico do FMX; **os de agora são os da
+> §7.9** (registro `docs/historico/2026-11-27-I0-cores-do-web.md`).
 
 | | |
 |---|---|
@@ -759,6 +765,82 @@ O protótipo P1 da Etapa 0 levou os tokens da §7.2 para o `colors` do projeto I
 - **Conferido:** o teste sem janela `app/rust/tests/janela_principal.rs` confere as cores do tema contra esta tabela, e a captura da janela (`IRON_SNAPSHOT`) deu `#F5F5F5` em todas as amostras.
 
 Cor nova: entra aqui primeiro (§8) e depois no `colors` do `.ironproj`, com o mesmo nome em `snake_case`.
+
+### 7.9 As cores do web (desde 2026-11-27)
+
+O escuro do desktop era o `escuro.pss` do FMX (cinzas `#323232`, `#3C3C3C`, `#282828`); o web é
+quase preto. A paleta do `app/Conversa.aylisproj` passou a ter os valores do
+`conversa-web/src/style.css` (o `:root` e o `.dark`), nome por nome, pelo papel que cada um faz no
+web (a classe que o componente do web usa no mesmo lugar). Os papéis dos fundos são os mesmos do
+`conversa_modelo::temas_prontos` (8.22): assim o "Padrão" do desktop dá as cores do web, e os
+temas prontos trocam os mesmos nomes que o web troca.
+
+| Nome da paleta | Papel | Variável do web | Claro | Escuro |
+|---|---|---|---|---|
+| `fundo` | área das mensagens, quadros | `surface-100` (`bg-surface-100` do `MessageList`) | `#F5F6F7` | `#1A1C1D` |
+| `superficie` | janelas, menus, cartões | `surface-base` | `#FFFFFF` | `#0E1011` |
+| `topo` | cabeçalho das telas | `surface-base` | `#FFFFFF` | `#0E1011` |
+| `menu_lateral` | barra de navegação, lista, faixa do bloco de código | `surface-200` (`NavBar`, `ChatSidebar`) | `#EFF1F2` | `#232627` |
+| `divisor` | bordas | `surface-300` | `#E6E8EA` | `#2E3133` |
+| `divisor_lista` | divisor entre as linhas | `surface-300` (`border-b` da lista) | `#E6E8EA` | `#2E3133` |
+| `item_pressionado` | *hover* das linhas e botões | `surface-300` (`hover:bg-surface-300` da lista) | `#E6E8EA` | `#2E3133` |
+| `item_selecionado` | a conversa aberta na lista | `surface-50` (`bg-surface-50` da conversa ativa) | `#FCFCFD` | `#141617` |
+| `campo_entrada` | campos, chips, cartões | `surface-200` | `#EFF1F2` | `#232627` |
+| `separador_data` | pílula do dia | `surface-300` / `dark:surface-200` | `#E6E8EA` | `#232627` |
+| `avatar_fundo` | círculo do avatar | `surface-400` | `#DADDDF` | `#3E4143` |
+| `avatar_letra` | inicial do avatar | `surface-700` | `#4A4F52` | `#C5C8CA` |
+| `presence_offline` | bolinha do offline | `surface-400` (`IndicadorPresenca`) | `#DADDDF` | `#3E4143` |
+| `texto_primario` | texto | `surface-800` (o `body`) | `#2C2F30` | `#E0E2E3` |
+| `texto_titulo` | títulos | `surface-900` | `#1A1D1E` | `#F0F1F2` |
+| `texto_secundario` | horários, legendas, dicas | `surface-500` | `#A0A4A7` | `#8A8F92` |
+| `texto_terciario` | textos apagados | `surface-500` (o `surface-400` do web some como texto) | `#A0A4A7` | `#8A8F92` |
+| `icone_discreto` | ícones discretos | `surface-500` | `#A0A4A7` | `#8A8F92` |
+| `texto_campo` | texto digitado | `surface-800` | `#2C2F30` | `#E0E2E3` |
+| `bolha_propria` | balão enviado | `--bolha-enviada` (`primary-600`) | `#0066CC` | `#0066CC` |
+| `texto_bolha_propria` | texto do balão enviado | `--bolha-enviada-texto` | `#FFFFFF` | `#FFFFFF` |
+| `bolha_outro` | balão recebido | `--bolha-recebida` (`surface-300` / `.dark` `surface-200`) | `#E6E8EA` | `#232627` |
+| `texto_bolha_outro` | texto do balão recebido | `surface-800` | `#2C2F30` | `#E0E2E3` |
+| `hora_bolha` | hora no balão recebido | `surface-500` (no enviado, o web usa `enviada-texto/65`) | `#A0A4A7` | `#8A8F92` |
+| `status_entregue` | ✓ entregue | `surface-500` | `#A0A4A7` | `#8A8F92` |
+| `primaria`, `icone_acao`, `link` | botões, links, foco | `primary-500` | `#007FFF` | `#007FFF` |
+| `status_lida`, `chamada_realizada` | ✓✓ lida, chamada feita | `primary-500` / `dark:primary-400` | `#007FFF` | `#4D96FF` |
+| `badge_nao_lidas` | contador de não lidas | `primary-600` (`bg-primary-600` da lista) | `#0066CC` | `#0066CC` |
+| `separador_nao_lidas` | linha das não lidas | `primary-500/60` | `#007FFF99` | `#007FFF99` |
+| `erro` | erros, excluir | `danger-600` / `dark:danger-400` | `#E11D48` | `#FB7185` |
+| `online` | presença, sucesso | `success-500` | `#10B981` | `#10B981` |
+| `ausente` | presença ausente | `warning-500` | `#F59E0B` | `#F59E0B` |
+| papel `highlight` | o termo achado na pesquisa | `primary-500` a 20 % (era o `item_selecionado`) | `primaria/20` | `primaria/20` |
+
+Os estilos do tema que pintavam o azul claro com o `item_selecionado` (a atividade pendente, o selo
+do bot, o *hover* das reações, o filtro marcado, o periférico escolhido) passaram para
+`primaria/10` (o `bg-primary-50` do web), porque o `item_selecionado` agora é o fundo neutro da
+conversa aberta. As cores da chamada (`chamada_*`), o `aviso_conexao`, o `gravando_audio` e as fixas
+(`overlay_modal`, `fundo_visualizador_midia`, `fundo_camera`, `waveform`) não mudaram.
+
+**O realce do código** (o `Markdown` das bolhas; IR-142 na `aylis-conversa`, pedido 28 do
+`docs/aylis/pedidos-ao-aylis.md`): o Aylis lê os papéis `code_background`, `code_text`,
+`code_keyword`, `code_type`, `code_string`, `code_number`, `code_comment` e `code_function` do
+tema, e a paleta os aponta para nomes dela. Os valores são os do `highlight.js/styles/github.css`
+(claro) e das regras `.dark .hljs-*` do `style.css` (escuro); o fundo é o `bg-surface-50` do
+`<pre>` do `MessageContent.vue`, e a faixa de cima (o estilo `Markdown.code_header`) o
+`bg-surface-200`.
+
+| Nome da paleta | Papel do Aylis | Classe do highlight.js | Claro | Escuro |
+|---|---|---|---|---|
+| `codigo_fundo` | `code_background` | `bg-surface-50` do `<pre>` | `#FCFCFD` | `#141617` |
+| `codigo_texto` | `code_text` | `.hljs` | `#24292E` | `#E6EDF3` |
+| `codigo_palavra_chave` | `code_keyword` | `hljs-keyword`, `hljs-type` | `#D73A49` | `#FF7B72` |
+| `codigo_atributo` | `code_type` | `hljs-attr`, `hljs-attribute` (as chaves do JSON, os atributos do HTML e as propriedades do CSS) | `#005CC5` | `#79C0FF` |
+| `codigo_texto_literal` | `code_string` | `hljs-string`, `hljs-regexp` | `#032F62` | `#A5D6FF` |
+| `codigo_numero` | `code_number` | `hljs-number`, `hljs-operator`, `hljs-literal` | `#005CC5` | `#79C0FF` |
+| `codigo_comentario` | `code_comment` | `hljs-comment` | `#6A737D` | `#8B949E` |
+| `codigo_funcao` | `code_function` | `hljs-title.function_` | `#6F42C1` | `#D2A8FF` |
+
+O `*`, o `=` e os outros operadores do SQL saem na cor dos números, como o `hljs-operator` (o
+`syntax.rs` da `aylis-conversa` os marca como `Number` só no SQL). Diferenças que ficam: a tag do
+HTML sai na cor da palavra-chave (no web, `hljs-name`, verde), os tipos do SQL e do Rust na do
+atributo (no web, vermelho e roxo) e as funções do SQL (`COUNT`) em roxo (no web, `hljs-built_in`,
+laranja), porque o realce do Aylis tem sete tipos de trecho e o highlight.js, mais.
 
 ## 8. Regras
 

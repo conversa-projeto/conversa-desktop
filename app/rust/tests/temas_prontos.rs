@@ -387,8 +387,8 @@ fn o_tema_pronto_troca_as_cores_de_todas_as_janelas_e_o_padrao_volta() {
     assert!(q.pnlTemaPronto.visible(ui));
     assert_eq!(q.segTemaPronto.item_index(ui), 0, "o seletor no Padrão");
     assert_eq!(tema::tema_pronto_escolhido(ui).id, "padrao");
-    assert_eq!(ui.theme().color("primaria"), cor("#007DFF"));
-    assert_eq!(ui.theme().color("bolha_propria"), cor("#CFE7FF"));
+    assert_eq!(ui.theme().color("primaria"), cor("#007FFF"));
+    assert_eq!(ui.theme().color("bolha_propria"), cor("#0066CC"));
     let mut janelas = [
         ("a principal", janela),
         ("o chat", conversa),
@@ -424,7 +424,7 @@ fn o_tema_pronto_troca_as_cores_de_todas_as_janelas_e_o_padrao_volta() {
     assert_eq!(ui.theme().color("fundo"), cor("#f5f2ea"), "a área das mensagens");
     assert_eq!(
         ui.theme().color("texto_primario"),
-        cor("#141414"),
+        cor("#2C2F30"),
         "os textos ficam os do Conversa"
     );
     for ((qual, form), antes) in janelas.iter().zip(&padrao) {
@@ -472,11 +472,11 @@ fn o_tema_pronto_troca_as_cores_de_todas_as_janelas_e_o_padrao_volta() {
     escolher(ui, janela, q.segTemaPronto.id, Key::Left);
     assert_eq!(q.segTemaPronto.item_index(ui), 0);
     assert_eq!(tema::tema_pronto_escolhido(ui).id, "padrao");
-    assert_eq!(ui.theme().color("primaria"), cor("#007DFF"));
-    assert_eq!(ui.theme().color("primary"), cor("#007DFF"));
-    assert_eq!(ui.theme().color("bolha_propria"), cor("#CFE7FF"));
-    assert_eq!(ui.theme().color("bolha_outro"), cor("#EDEDED"));
-    assert_eq!(ui.theme().color("fundo"), cor("#F5F5F5"));
+    assert_eq!(ui.theme().color("primaria"), cor("#007FFF"));
+    assert_eq!(ui.theme().color("primary"), cor("#007FFF"));
+    assert_eq!(ui.theme().color("bolha_propria"), cor("#0066CC"));
+    assert_eq!(ui.theme().color("bolha_outro"), cor("#E6E8EA"));
+    assert_eq!(ui.theme().color("fundo"), cor("#F5F6F7"));
     for ((qual, form), antes) in janelas.iter().zip(&padrao) {
         assert_eq!(&conferir_as_cores(ui, *form, qual), antes, "{qual}: as cores de antes");
     }
@@ -488,7 +488,7 @@ fn o_tema_pronto_guardado_vale_ao_abrir_e_sem_o_nucleo_e_o_padrao() {
     // Sem o núcleo (os testes de tela antigos): o "Padrão".
     let app = conversa::app().expect("o app abre");
     assert_eq!(tema::tema_pronto_escolhido(&app.ui).id, "padrao");
-    assert_eq!(app.ui.theme().color("primaria"), cor("#007DFF"));
+    assert_eq!(app.ui.theme().color("primaria"), cor("#007FFF"));
     drop(app);
 
     let rt = runtime();
@@ -611,13 +611,17 @@ fn uma_cor_editada_vale_em_todas_as_janelas_e_restaurar_volta() {
     ));
 
     // A cor de agora de novo (o `on_change` que volta da tela) não grava nada.
-    editar(ui, q.corFundo, "#F5F5F5");
+    editar(ui, q.corFundo, "#F5F6F7");
     assert!(!tema::cores_personalizadas(ui).claro.contains_key("fundo"));
 
     // No escuro, a editada no claro não vale, e o quadro diz o tema que edita.
     escolher(ui, janela, c.segTema.id, Key::Right);
     assert!(ui.theme().dark);
-    assert_eq!(ui.theme().color("bolha_propria"), cor("#16406B"), "o escuro da paleta");
+    assert_eq!(
+        ui.theme().color("bolha_propria"),
+        cor("#0066CC"),
+        "o da paleta (o mesmo nos dois modos)"
+    );
     assert!(!q.btnRestaurarBaloes.visible(ui), "nada editado no escuro");
     assert!(q.lblEditandoCores.text(ui).contains("escuro"));
     escolher(ui, janela, c.segTema.id, Key::Left);
@@ -627,7 +631,7 @@ fn uma_cor_editada_vale_em_todas_as_janelas_e_restaurar_volta() {
     // "Restaurar grupo": a do tema pronto (o "Padrão": a paleta).
     assert!(ui.click(q.btnRestaurarBaloes.id));
     ui.process_posted();
-    assert_eq!(ui.theme().color("bolha_propria"), cor("#CFE7FF"));
+    assert_eq!(ui.theme().color("bolha_propria"), cor("#0066CC"));
     assert!(!q.btnRestaurarBaloes.visible(ui));
     assert!(esperar_a_cor_no_arquivo(pasta.path(), "claro", "bolha_propria", None));
 

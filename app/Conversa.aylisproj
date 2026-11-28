@@ -279,128 +279,124 @@
     "danger": "erro",
     "on_danger": "sobre_erro",
     "presence_online": "online",
-    "highlight": "item_selecionado",
-    "primaria": "#007DFF",
+    "highlight": "primaria/20",
+    "code_background": "codigo_fundo",
+    "code_text": "codigo_texto",
+    "code_keyword": "codigo_palavra_chave",
+    "code_type": "codigo_atributo",
+    "code_string": "codigo_texto_literal",
+    "code_number": "codigo_numero",
+    "code_comment": "codigo_comentario",
+    "code_function": "codigo_funcao",
+    "primaria": "#007FFF",
     "sobre_primaria": "#FFFFFF",
     "fundo": {
-      "light": "#F5F5F5",
-      "dark": "#323232"
+      "light": "#F5F6F7",
+      "dark": "#1A1C1D"
     },
     "superficie": {
       "light": "#FFFFFF",
-      "dark": "#3C3C3C"
+      "dark": "#0E1011"
     },
     "topo": {
-      "light": "#F0F0F0",
-      "dark": "#323232"
+      "light": "#FFFFFF",
+      "dark": "#0E1011"
     },
     "menu_lateral": {
-      "light": "#C8C8C8",
-      "dark": "#282828"
+      "light": "#EFF1F2",
+      "dark": "#232627"
     },
     "texto_primario": {
-      "light": "#141414",
-      "dark": "#F0F0F0"
+      "light": "#2C2F30",
+      "dark": "#E0E2E3"
     },
     "texto_secundario": {
-      "light": "#646464",
-      "dark": "#B4B4B4"
+      "light": "#A0A4A7",
+      "dark": "#8A8F92"
     },
     "texto_titulo": {
-      "light": "#333333",
-      "dark": "#F0F0F0"
+      "light": "#1A1D1E",
+      "dark": "#F0F1F2"
     },
     "divisor": {
-      "light": "#DBDBDB",
-      "dark": "#464646"
+      "light": "#E6E8EA",
+      "dark": "#2E3133"
     },
     "erro": {
-      "light": "#E53935",
-      "dark": "#EF5350"
+      "light": "#E11D48",
+      "dark": "#FB7185"
     },
     "sobre_erro": "#FFFFFF",
     "texto_aviso_conexao": {
       "light": "#410002",
       "dark": "#FFDAD6"
     },
-    "bolha_propria": {
-      "light": "#CFE7FF",
-      "dark": "#16406B"
-    },
+    "bolha_propria": "#0066CC",
     "bolha_outro": {
-      "light": "#EDEDED",
-      "dark": "#3C3C3C"
+      "light": "#E6E8EA",
+      "dark": "#232627"
     },
-    "texto_bolha_propria": {
-      "light": "#000000",
-      "dark": "#F0F0F0"
-    },
+    "texto_bolha_propria": "#FFFFFF",
     "texto_bolha_outro": {
-      "light": "#000000",
-      "dark": "#F0F0F0"
+      "light": "#2C2F30",
+      "dark": "#E0E2E3"
     },
     "hora_bolha": {
-      "light": "#00000080",
-      "dark": "#FFFFFF99"
+      "light": "#A0A4A7",
+      "dark": "#8A8F92"
     },
     "status_entregue": {
-      "light": "#808080",
-      "dark": "#9E9E9E"
+      "light": "#A0A4A7",
+      "dark": "#8A8F92"
     },
     "status_lida": {
-      "light": "#007DFF",
-      "dark": "#4DA3FF"
+      "light": "#007FFF",
+      "dark": "#4D96FF"
     },
-    "link": {
-      "light": "#0000EE",
-      "dark": "#8AB4F8"
-    },
-    "badge_nao_lidas": "#007DFF",
+    "link": "#007FFF",
+    "badge_nao_lidas": "#0066CC",
     "texto_badge": "#FFFFFF",
     "item_selecionado": {
-      "light": "#E3F1FF",
-      "dark": "#2B3A4A"
+      "light": "#FCFCFD",
+      "dark": "#141617"
     },
     "item_pressionado": {
-      "light": "#E6E6E6",
-      "dark": "#464646"
+      "light": "#E6E8EA",
+      "dark": "#2E3133"
     },
     "divisor_lista": {
-      "light": "#00000032",
-      "dark": "#FFFFFF33"
+      "light": "#E6E8EA",
+      "dark": "#2E3133"
     },
-    "separador_nao_lidas": {
-      "light": "#B0C4DE",
-      "dark": "#3A4A5E"
-    },
+    "separador_nao_lidas": "#007FFF99",
     "separador_data": {
-      "light": "#E0E0E0",
-      "dark": "#464646"
+      "light": "#E6E8EA",
+      "dark": "#232627"
     },
     "campo_entrada": {
-      "light": "#E0E0E0",
-      "dark": "#464646"
+      "light": "#EFF1F2",
+      "dark": "#232627"
     },
     "texto_campo": {
-      "light": "#545454",
-      "dark": "#DCDCDC"
+      "light": "#2C2F30",
+      "dark": "#E0E2E3"
     },
-    "icone_acao": "#007DFF",
+    "icone_acao": "#007FFF",
     "icone_discreto": {
-      "light": "#808080",
-      "dark": "#9E9E9E"
+      "light": "#A0A4A7",
+      "dark": "#8A8F92"
     },
     "avatar_fundo": {
-      "light": "#F5F5F5",
-      "dark": "#464646"
+      "light": "#DADDDF",
+      "dark": "#3E4143"
     },
     "avatar_letra": {
-      "light": "#007DFF",
-      "dark": "#4DA3FF"
+      "light": "#4A4F52",
+      "dark": "#C5C8CA"
     },
     "texto_terciario": {
-      "light": "#9E9E9E",
-      "dark": "#8C8C8C"
+      "light": "#A0A4A7",
+      "dark": "#8A8F92"
     },
     "gravando_audio": {
       "light": "#FF0000",
@@ -433,8 +429,8 @@
     },
     "waveform": "#00D26A",
     "chamada_realizada": {
-      "light": "#007DFF",
-      "dark": "#4DA3FF"
+      "light": "#007FFF",
+      "dark": "#4D96FF"
     },
     "chamada_recebida": "#00C853",
     "chamada_perdida": "#FF5252",
@@ -447,10 +443,13 @@
     "overlay_modal": "#00000064",
     "fundo_visualizador_midia": "#000000C8",
     "fundo_camera": "#000000",
-    "online": "#43A047",
-    "ausente": "#FFB300",
+    "online": "#10B981",
+    "ausente": "#F59E0B",
     "presence_away": "ausente",
-    "presence_offline": "icone_discreto",
+    "presence_offline": {
+      "light": "#DADDDF",
+      "dark": "#3E4143"
+    },
     "danger_soft": {
       "light": "erro/10",
       "dark": "erro/16"
@@ -462,6 +461,38 @@
     "aviso_soft": {
       "light": "ausente/12",
       "dark": "ausente/16"
+    },
+    "codigo_fundo": {
+      "light": "#FCFCFD",
+      "dark": "#141617"
+    },
+    "codigo_texto": {
+      "light": "#24292E",
+      "dark": "#E6EDF3"
+    },
+    "codigo_palavra_chave": {
+      "light": "#D73A49",
+      "dark": "#FF7B72"
+    },
+    "codigo_atributo": {
+      "light": "#005CC5",
+      "dark": "#79C0FF"
+    },
+    "codigo_texto_literal": {
+      "light": "#032F62",
+      "dark": "#A5D6FF"
+    },
+    "codigo_numero": {
+      "light": "#005CC5",
+      "dark": "#79C0FF"
+    },
+    "codigo_comentario": {
+      "light": "#6A737D",
+      "dark": "#8B949E"
+    },
+    "codigo_funcao": {
+      "light": "#6F42C1",
+      "dark": "#D2A8FF"
     }
   },
   "locale": "pt-BR",
