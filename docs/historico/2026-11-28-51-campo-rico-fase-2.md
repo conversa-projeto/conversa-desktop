@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** FC-415, FC-416, FC-526, FC-519; ENV-21, ENV-28, ENV-23, ENV-04; TODO 4.17, 7.1, 7.31; IR-30
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `8b6c484`
 
 ## Contexto
 Com a IR-30 pronta na `aylis-conversa` (registro `2026-11-28-50`), o campo do chat troca a faixa de anexos e a do código, acima do campo, pelas peças no meio do texto, como o `MessageInput.vue` do web (o Tiptap, o `editor/pecas.ts`): a peça entra no cursor, se apaga como um caractere, entra na seleção, tem o desfazer e o refazer, e os conteúdos saem na ordem do campo (o `blocosDoDocumento`).

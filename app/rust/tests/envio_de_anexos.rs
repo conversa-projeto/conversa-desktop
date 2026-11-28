@@ -1134,6 +1134,85 @@ fn o_campo_rico_manda_os_conteudos_na_ordem_do_campo() {
     assert!(!c.btnEnviar.visible(ui));
 }
 
+/// Arrastar uma peça muda a ordem dela no campo (a fase 3 do campo rico; W o `draggable` das
+/// peças): o PDF arrastado do fim para o começo do texto vai primeiro no `PUT /mensagem`.
+#[test]
+fn arrastar_uma_peca_muda_a_ordem_dela_no_envio() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let dialogo = DialogoFalso::instalar(ui);
+    let (principal, c) = abrir_o_chat(ui, &nucleo);
+    let [_, pdf, _] = tres_arquivos(pasta.path());
+    ui.set_focus(c.memMensagem.id);
+    ui.text_input(principal, "Segue o contrato");
+    ui.process_posted();
+    dialogo.escolher(&[&pdf]);
+    assert!(anexar(ui, &c));
+    assert!(esperar(ui, |ui| nomes_na_faixa(ui, &c) == ["contrato.pdf"]));
+    let peca = conversa::telas::chat::pecas::no_campo(ui, c.form.id)[0].componente;
+    assert!(
+        esperar(ui, |ui| ui.absolute_rect(peca).is_some_and(|r| r.width > 0.0)),
+        "a peça no lugar"
+    );
+    let (de, campo) = (
+        ui.absolute_rect(peca).expect("a peça"),
+        ui.absolute_rect(c.memMensagem.id).expect("o campo"),
+    );
+    // Do meio da peça até o começo da primeira linha do texto.
+    let meio = aylis::core::PointF::new(de.x + de.width / 2.0, de.y + de.height / 2.0);
+    let comeco = aylis::core::PointF::new(campo.x + 2.0, campo.y + 4.0);
+    let botao = |p: aylis::core::PointF| aylis::core::PointerEvent {
+        position: p,
+        click_count: 1,
+        ..Default::default()
+    };
+    ui.pointer_down(principal, botao(meio));
+    ui.pointer_move(principal, botao(aylis::core::PointF::new(meio.x, meio.y - 10.0)));
+    ui.pointer_move(principal, botao(comeco));
+    ui.pointer_up(principal, botao(comeco));
+    ui.process_posted();
+    let ordem = |ui: &Ui| {
+        ui.get::<aylis::controls::Memo>(c.memMensagem.id)
+            .map(|m| {
+                m.document()
+                    .into_iter()
+                    .map(|p| if p.object.is_empty() { p.text } else { "[pdf]".into() })
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default()
+    };
+    assert!(
+        esperar(ui, |ui| ordem(ui) == ["[pdf]", "Segue o contrato"]),
+        "o PDF foi para o começo: {:?}",
+        ordem(ui)
+    );
+    ui.set_focus(c.memMensagem.id);
+    ui.key_down(
+        principal,
+        KeyEvent {
+            key: Key::Enter,
+            ..KeyEvent::default()
+        },
+    );
+    ui.process_posted();
+    assert!(
+        esperar(ui, |_| servidor.http.recebidas_em("PUT", "/api/mensagem").len() == 1),
+        "a mensagem foi"
+    );
+    assert_eq!(
+        mensagem_enviada(&servidor, 0)["conteudos"],
+        serde_json::json!([
+            {"ordem": 1, "tipo": 3, "conteudo": identificador(&pdf)},
+            {"ordem": 2, "tipo": 1, "conteudo": "Segue o contrato"},
+        ])
+    );
+}
+
 /// A foto da faixa de anexos no campo (a foto, o PDF e o vídeo, com texto no campo), desenhada
 /// pelo renderizador da janela, fora da tela, com os servidores falsos (para a comparação visual,
 /// 👤). Não roda com os outros testes: `cargo test -p conversa --test envio_de_anexos foto_dos
