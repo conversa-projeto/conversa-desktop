@@ -72,6 +72,7 @@ _(nada em separado — a auditoria de outubro foi feita com o servidor em `779c8
 - 2026-11-26 · [A junção da rodada 8](2026-11-26-41-juncao-da-rodada-8.md) — os lotes C (versão, avisos, instalador), A (a mídia das chamadas, atrás da feature `nativa`) e B (dispositivos e permissões do Windows) na `iron`; os avisos gerados de novo e o catálogo refeito com as chaves do B; o download da libwebrtc pelo lote A registrado
 - 2026-11-27 · [A junção da rodada 9](2026-11-27-01-juncao-da-rodada-9.md) — os lotes C (Qualidade das chamadas, Jump List), A (a votação no chat) e B (os controles e a janela da chamada) na `iron`; o fecho do A e do B, parados pelo desligamento, com o caso do "Cancelar" que faltava no teste do encerrar votação
 
+- 2026-11-27 · [As contas de teste do web e do Android](2026-11-27-G0-contas-de-teste-web-e-android.md) — o web de desenvolvimento no ar e as contas `teste.web` e `teste.android` no servidor local, para o teste à mão nas três plataformas
 ## Fundação (etapa 1)
 - 2026-10-10 · [Branch `nova-base` e o app atual em `legado/`](2026-10-10-01-nova-base-legado.md) — 261 arquivos com `git mv`; restos locais movidos (nada apagado); `.gitignore` com `**/bin/...` para continuar ignorando os dados do app atual
 - 2026-11-09 · [Etapa 1.2: os 11 crates do núcleo e as regras de dependência](2026-11-09-14-crates-do-workspace.md) — `crates/conversa-*` com um teste cada, que confere a própria regra (`crates/regras-de-dependencia.rs`); `Relogio` e `RelogioControlado`, *fixtures*; nenhum crate do núcleo puxa o Iron; IR da 1.1 adiadas (contornos)

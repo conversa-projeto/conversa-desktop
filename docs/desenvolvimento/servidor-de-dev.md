@@ -33,6 +33,8 @@ O banco de desenvolvimento (`conversa_dev`) tem as contas descartáveis criadas 
 |---|---|---|---|
 | `teste.windows.a` | Teste Windows A | `teste.windows.a@conversa.test` | `6GO6aFObd3SBzci4` |
 | `teste.windows.b` | Teste Windows B | `teste.windows.b@conversa.test` | `4CIuIiWQZcIs0ZHn` |
+| `teste.web` | Teste Web | `teste.web@conversa.test` | `mvKf8YaZnjZ3cS7U` |
+| `teste.android` | Teste Android | `teste.android@conversa.test` | `fbbWGuaVD28AJFrb` |
 
 São as duas primeiras do banco (ids 1 e 2). Banco apagado (volume `conversa-postgres`)? Criar de novo pelo cadastro e atualizar esta tabela.
 
