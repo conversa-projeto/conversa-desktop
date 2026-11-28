@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** MSG-18, TODO 4.22 (a linha da chave nas Configurações), FC-414, FC-804
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `11d13d4`
 
 ## Contexto
 O "baixar mídia só ao clicar" (4.22) estava pronto no núcleo desde o `9efb8eb` (a preferência `midia_so_ao_clicar` do `PreferenciasStore` e o `Nucleo::definir_midia_so_ao_clicar`), mas só dava para ligar pelo `preferencias.json`: faltava a chave nas Configurações (pedido MSG-18 da rodada de 2026-11-28).
