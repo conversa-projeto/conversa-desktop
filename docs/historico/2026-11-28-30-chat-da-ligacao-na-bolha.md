@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** TODO 6.29 (FC-727, CHA-26, MSG-13, CHA-22); pedido 23 ao Aylis; doc 01 §9.7, §9.8
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `786b515`
 
 ## Contexto
 Em 2026-11-27 (registro `2026-11-27-C0`), o "Ver chat da chamada" da bolha da ligação e do histórico abria o chat numa janela pequena só de leitura, porque a linha do histórico tinha a altura fixa e a bolha era medida numa cópia (o pedido 23 ao Aylis). O responsável decidiu **resolver**: o chat abre dentro da bolha e dentro da linha, como no web (`ChatDaChamada.vue`, `BolhaChamada.vue`, `ChamadaHistorico.vue`): "Ver chat da chamada" expande, "Esconder o chat da chamada" recolhe, e "Abrir o chat completo" abre o grupo.
