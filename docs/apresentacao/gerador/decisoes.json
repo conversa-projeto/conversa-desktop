@@ -56,7 +56,7 @@
     {
         "tema":  "Patentes do H.264",
         "itens":  "chamadas com vídeo",
-        "pergunta":  "DECIDIDO (2026-11-28): opção (a), publicar com o H.264 da libwebrtc como está. A VALIDAR NO FUTURO: ouvir alguém de patentes antes de publicar o instalador para fora; se for contra, ainda há a (b) libwebrtc própria sem H.264 e a (c) o binário da Cisco baixado na primeira chamada.",
+        "pergunta":  "DECIDIDO (2026-11-28): opção (a), publicar com o H.264 da libwebrtc como está. De início o app é usado SÓ LOCALMENTE, sem distribuição para fora, e por isso não é um perigo agora. A VALIDAR NO FUTURO, antes de distribuir para fora: ouvir alguém de patentes; se for contra, ainda há a (b) libwebrtc própria sem H.264 e a (c) o binário da Cisco baixado na primeira chamada.",
         "registro":  "2026-11-28-02, TODO 9.5"
     },
     {
@@ -109,7 +109,7 @@
     },
     {
         "tema":  "Anexos, atividades, integração e distribuição",
-        "itens":  "ANX-20, ANX-04, ANX-05, ANX-16, MSG-18, ATV-05, DSK-15, DSK-22, DSK-19",
+        "itens":  "ANX-20, ANX-04, ANX-05, ANX-16, MSG-18, ATV-05, DSK-15 (o DSK-19 e o DSK-22 ficaram para depois)",
         "pergunta":  "EM ANDAMENTO (2026-11-28, decisão: resolver), em blocos de 5 agentes, dos menores aos maiores.",
         "registro":  "—"
     },
@@ -118,5 +118,11 @@
         "itens":  "mensagens com texto e anexos",
         "pergunta":  "CORRIGIDO (7b104ee, com teste das mensagens 23 e 24): FALTA VOCÊ VALIDAR no app.",
         "registro":  "2026-11-27-H0"
+    },
+    {
+        "tema":  "Acessibilidade e Narrador",
+        "itens":  "DSK-22 (e o resto da acessibilidade)",
+        "pergunta":  "MANTIDA PENDENTE (2026-11-28): deixada para depois pelo responsável. O teclado e o foco já estão nas telas; falta conferir a leitura pelo Narrador (IR-26) e o resto da acessibilidade.",
+        "registro":  "doc 09 IR-26"
     }
 ]
