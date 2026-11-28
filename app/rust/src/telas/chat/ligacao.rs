@@ -1470,7 +1470,11 @@ pub(crate) fn preencher_a_bolha(
         // "Ligar de novo" (6.6): o clique na bolha liga nesta conversa, com o tipo dela.
         ligar_pela_bolha(ui, c.form.id, bolha, chamada.tipo);
         // "Ver chat da chamada" (6.29), embaixo dos textos.
-        let ver_chat = ligar_o_ver_chat(ui, &pecas, chat_da_ligacao(mensagem));
+        // Expandido, o chat da ligação dentro da bolha, que fica na largura máxima.
+        let ver_chat = ligar_o_ver_chat(ui, c, &pecas, mensagem.id, chat_da_ligacao(mensagem));
+        if ver_chat == f32::MAX {
+            limites.1 = f32::MAX;
+        }
         // A hora embaixo, à direita (W `BolhaChamada`).
         pecas.hora.set_text(ui, &hora);
         conteudo.max(largura_do_rotulo(ui, pecas.hora)).max(ver_chat)
@@ -1772,6 +1776,9 @@ struct PecasDaChamada {
     hora: Label,
     /// "Ver chat da chamada" (6.29), só com o `chat_chamada_id`.
     ver_chat: Label,
+    /// O chat da ligação expandido (CHA-26), em texto, e o "Abrir o chat completo".
+    chat: Label,
+    abrir_completo: Label,
 }
 
 impl PecasDaChamada {
@@ -1788,6 +1795,8 @@ impl PecasDaChamada {
                 c.lblParticipantesChamadaPropria.id,
                 c.lblHoraChamadaPropria.id,
                 c.lblVerChatChamadaPropria.id,
+                c.lblChatLigacaoPropria.id,
+                c.lblAbrirChatCompletoPropria.id,
             ]
         } else {
             [
@@ -1799,9 +1808,22 @@ impl PecasDaChamada {
                 c.lblParticipantesChamadaOutro.id,
                 c.lblHoraChamadaOutro.id,
                 c.lblVerChatChamadaOutro.id,
+                c.lblChatLigacaoOutro.id,
+                c.lblAbrirChatCompletoOutro.id,
             ]
         };
-        let [fundo, icone, textos, titulo, detalhe, participantes, hora, ver_chat] = modelos.map(parte);
+        let [
+            fundo,
+            icone,
+            textos,
+            titulo,
+            detalhe,
+            participantes,
+            hora,
+            ver_chat,
+            chat,
+            abrir_completo,
+        ] = modelos.map(parte);
         Some(Self {
             fundo_do_icone: Panel { id: fundo? },
             icone: Icon { id: icone? },
@@ -1811,6 +1833,8 @@ impl PecasDaChamada {
             participantes: Label { id: participantes? },
             hora: Label { id: hora? },
             ver_chat: Label { id: ver_chat? },
+            chat: Label { id: chat? },
+            abrir_completo: Label { id: abrir_completo? },
         })
     }
 }
@@ -1822,24 +1846,88 @@ fn chat_da_ligacao(mensagem: &Mensagem) -> Option<i64> {
     crate::telas::chat_da_ligacao::tem_chat(conteudo.chat_chamada_id)
 }
 
-/// "Ver chat da chamada" na bolha da ligação (6.29): só com o chat, e o clique abre a janela do
-/// chat só para ler (o texto tem o mouse: o clique nele não liga de novo). Devolve a largura dele
-/// (0 sem o chat). O clique troca a cada preenchimento (a linha passa a outra mensagem).
-fn ligar_o_ver_chat(ui: &mut Ui, pecas: &PecasDaChamada, chat: Option<i64>) -> f32 {
+/// "Ver chat da chamada" na bolha da ligação (6.29, CHA-26; W `BolhaChamada`): só com o chat; o
+/// clique expande o chat dentro da bolha, só para ler, e vira "Esconder o chat da chamada"; com
+/// ele aberto, "Abrir o chat completo" abre o grupo na principal (os textos têm o mouse: o clique
+/// neles não liga de novo). Devolve a largura do texto (0 sem o chat; `f32::MAX` expandido: a bolha
+/// fica na máxima). Os cliques trocam a cada preenchimento (a linha passa a outra mensagem).
+fn ligar_o_ver_chat(
+    ui: &mut Ui,
+    c: &FrmChatComponents,
+    pecas: &PecasDaChamada,
+    mensagem_id: i64,
+    chat: Option<i64>,
+) -> f32 {
+    use crate::telas::chat_da_ligacao::{self as chat_da_ligacao, ligacao as expansoes};
+    let lista = c.lstMensagens.id;
+    let texto = chat.and_then(|_| expansoes::texto_expandido(ui, lista, mensagem_id));
+    let expandido = texto.is_some();
     pecas.ver_chat.set_visible(ui, chat.is_some());
+    pecas
+        .ver_chat
+        .set_text(ui, chat_da_ligacao::texto_do_alternar(expandido));
+    pecas.chat.set_visible(ui, expandido);
+    pecas.chat.set_text(ui, texto.unwrap_or_default());
+    pecas.abrir_completo.set_visible(ui, expandido);
+    let form = c.form.id;
     ui.on(pecas.ver_chat.id, "on_click", move |ui, _, _| {
-        if let Some(conversa_id) = chat {
+        if let Some(chat) = chat {
             ui.poster()
-                .post(move |ui| crate::telas::chat_da_ligacao::ligacao::ver(ui, conversa_id));
+                .post(move |ui| alternar_o_chat_da_ligacao(ui, form, mensagem_id, chat));
+        }
+    });
+    ui.on(pecas.abrir_completo.id, "on_click", move |ui, _, _| {
+        if let Some(chat) = chat {
+            ui.poster().post(move |ui| expansoes::abrir_na_principal(ui, chat));
         }
     });
     if chat.is_none() {
         return 0.0;
     }
+    if expandido {
+        return f32::MAX;
+    }
     let margens = ui
         .control(pecas.ver_chat.id)
         .map_or(0.0, |cb| cb.margins().horizontal());
     largura_do_rotulo(ui, pecas.ver_chat) + margens
+}
+
+/// Expande ou recolhe o chat da ligação na bolha da mensagem `mensagem_id` do chat `form`.
+fn alternar_o_chat_da_ligacao(ui: &mut Ui, form: ComponentId, mensagem_id: i64, chat: i64) {
+    let Some(c) = FrmChat::components_of(ui, form) else {
+        return;
+    };
+    let redesenhar: crate::telas::chat_da_ligacao::ligacao::Redesenhar =
+        Rc::new(move |ui: &mut Ui, mensagem_id: i64| redesenhar_a_bolha(ui, form, mensagem_id));
+    crate::telas::chat_da_ligacao::ligacao::alternar(ui, c.lstMensagens.id, mensagem_id, chat, redesenhar);
+}
+
+/// A bolha da mensagem `mensagem_id` preenchida de novo (o chat da ligação abriu, fechou ou chegou)
+/// e a linha medida de novo (a altura muda).
+fn redesenhar_a_bolha(ui: &mut Ui, form: ComponentId, mensagem_id: i64) {
+    let Some(c) = FrmChat::components_of(ui, form) else {
+        return;
+    };
+    let achada = Rc::new(RefCell::new(None));
+    let saida = Rc::clone(&achada);
+    ui.with_form::<FrmChat>(form, move |frm, _| {
+        let Some(indice) = frm.data.mensagens.iter().position(|m| m.id == mensagem_id) else {
+            return;
+        };
+        let revelada = frm.data.reveladas.contains(&mensagem_id);
+        *saida.borrow_mut() = frm
+            .data
+            .mensagens
+            .get(indice)
+            .map(|m| (indice, m.clone(), frm.data.eu, revelada));
+    });
+    let Some((indice, mensagem, eu, revelada)) = achada.take() else {
+        return;
+    };
+    preencher_a_bolha(ui, &c, indice, &mensagem, eu, revelada);
+    VirtualList::invalidate_sizes(ui, c.lstMensagens.id, indice, 1);
+    ui.invalidate();
 }
 
 /// A bolha de chamada: o ícone do tipo na cor da situação (os estilos do tema), o título e, fora

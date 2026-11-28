@@ -242,6 +242,8 @@ fn fechar_a_lista(ui: &mut Ui, c: &FrmPrincipalComponents) {
     crate::telas::janela_conversa::ligacao::fechar_todas(ui);
     // As janelas do chat de uma ligação (6.29) também.
     crate::telas::chat_da_ligacao::ligacao::fechar_todas(ui);
+    // E os chats de ligação expandidos na bolha e no histórico, com as mensagens lidas.
+    crate::telas::chat_da_ligacao::ligacao::esquecer_as_expansoes(ui);
     crate::telas::chamadas::ligacao::fechar(ui);
     crate::telas::atividades::ligacao::fechar(ui);
     crate::telas::anexos::ligacao::fechar(ui);

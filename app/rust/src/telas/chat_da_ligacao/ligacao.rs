@@ -2,10 +2,17 @@
 //! já está aberta para o mesmo chat), montar o chat só de leitura, mostrar o "Ninguém escreveu no
 //! chat da chamada.", o "Abrir o chat completo" e fechar. As regras estão no [`super`]; os
 //! handlers, no `src/forms/chat_da_ligacao/chat_da_ligacao.rs`.
+//!
+//! E o chat expandido na bolha da ligação e na linha do histórico (as `Expansoes`): quais linhas
+//! estão abertas, as mensagens de cada chat e quem redesenha a linha quando elas chegam.
+
+use std::collections::HashMap;
+use std::rc::Rc;
 
 use aylis::core::WindowCommand;
 use aylis::prelude::*;
 
+use super::ChatExpandido;
 use crate::generated::{FrmChamando, FrmChat, FrmChatDaLigacao, FrmPrincipal};
 use crate::telas::chat::ligacao::{self as chat, ChatEmbutido};
 use crate::telas::{self, Ponte};
@@ -176,6 +183,92 @@ pub fn abrir_na_principal(ui: &mut Ui, conversa_id: i64) {
         Ok(false) => tracing::warn!(conversa_id, "o chat da chamada não está na lista da conta"),
         Err(erro) => tracing::warn!(conversa_id, %erro, "o chat completo da chamada não abriu"),
     }
+}
+
+/// Quem redesenha uma linha de uma lista com o chat expandido: recebe a chave da linha (o id da
+/// mensagem da ligação, no chat; o da chamada, no histórico).
+pub type Redesenhar = Rc<dyn Fn(&mut Ui, i64)>;
+
+/// Os chats de ligação expandidos (no `Ui`): as linhas abertas de cada lista, as mensagens de cada
+/// chat (lidas uma vez na sessão) e quem redesenha cada lista quando elas chegam.
+#[derive(Default)]
+struct Expansoes {
+    /// (a lista, a chave da linha) → o chat.
+    abertas: HashMap<(ComponentId, i64), i64>,
+    chats: HashMap<i64, ChatExpandido>,
+    redesenhar: HashMap<ComponentId, Redesenhar>,
+    /// Sobe no fim da sessão: a leitura que volta depois não entra (é da conta anterior).
+    geracao: u64,
+}
+
+/// O texto do chat expandido na linha `chave` da `lista`, ou `None` se ela está recolhida.
+pub fn texto_expandido(ui: &Ui, lista: ComponentId, chave: i64) -> Option<String> {
+    let e = ui.extension_ref::<Expansoes>()?;
+    let chat = e.abertas.get(&(lista, chave))?;
+    let estado = e.chats.get(chat).unwrap_or(&ChatExpandido::Carregando);
+    Some(super::texto_do_chat(estado, conversa_registro::fuso_local))
+}
+
+/// O "Ver chat da chamada"/"Esconder o chat da chamada" da linha `chave` da `lista`: expande (e lê
+/// o chat `chat`, na primeira vez ou depois de uma falha) ou recolhe, e redesenha a linha.
+pub fn alternar(ui: &mut Ui, lista: ComponentId, chave: i64, chat: i64, redesenhar: Redesenhar) {
+    let e = ui.extension::<Expansoes>();
+    e.redesenhar.insert(lista, Rc::clone(&redesenhar));
+    if e.abertas.remove(&(lista, chave)).is_none() {
+        e.abertas.insert((lista, chave), chat);
+        let ler = !matches!(
+            e.chats.get(&chat),
+            Some(ChatExpandido::Pronto(_) | ChatExpandido::Carregando)
+        );
+        if ler {
+            e.chats.insert(chat, ChatExpandido::Carregando);
+            let geracao = e.geracao;
+            ler_o_chat(ui, lista, chat, geracao);
+        }
+    }
+    redesenhar(ui, chave);
+}
+
+/// Lê o chat no runtime do núcleo; na volta, as linhas abertas dele são redesenhadas.
+fn ler_o_chat(ui: &mut Ui, lista: ComponentId, chat: i64, geracao: u64) {
+    let Some(nucleo) = telas::nucleo(ui) else {
+        ui.extension::<Expansoes>().chats.insert(chat, ChatExpandido::Erro);
+        return;
+    };
+    let api = nucleo.api().clone();
+    let poster = ui.poster();
+    nucleo.rt().spawn(async move {
+        let lido = super::carregar(api, chat).await;
+        poster.post_to(lista, move |ui| chegou(ui, chat, geracao, lido));
+    });
+}
+
+/// O chat `chat` chegou (ou falhou): guarda e redesenha as linhas abertas dele, em todas as listas.
+fn chegou(ui: &mut Ui, chat: i64, geracao: u64, lido: ChatExpandido) {
+    let e = ui.extension::<Expansoes>();
+    if e.geracao != geracao {
+        return;
+    }
+    e.chats.insert(chat, lido);
+    let linhas: Vec<(Redesenhar, i64)> = e
+        .abertas
+        .iter()
+        .filter(|(_, c)| **c == chat)
+        .filter_map(|((lista, chave), _)| Some((Rc::clone(e.redesenhar.get(lista)?), *chave)))
+        .collect();
+    for (redesenhar, chave) in linhas {
+        redesenhar(ui, chave);
+    }
+}
+
+/// O fim da sessão: tudo recolhe e as mensagens lidas saem (a próxima conta não as vê).
+pub fn esquecer_as_expansoes(ui: &mut Ui) {
+    let e = ui.extension::<Expansoes>();
+    let geracao = e.geracao.wrapping_add(1);
+    *e = Expansoes {
+        geracao,
+        ..Expansoes::default()
+    };
 }
 
 /// O grupo de um chat embutido sumiu da lista (saí dele): no painel da chamada, ele volta ao

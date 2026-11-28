@@ -11,10 +11,12 @@
 //! "Perdidas" e a busca filtram na tela o que veio, como o web e o Kotlin.
 //!
 //! O "Ligar novamente" fica à mostra para quem pode ligar daquele tipo (o `auth.pode` do web) e
-//! **desligado** até a 6.6, que faz a chamada. O "Ver chat da chamada" é da 6.29.
+//! **desligado** até a 6.6, que faz a chamada. O "Ver chat da chamada" é da 6.29: expande o chat
+//! da ligação dentro da linha, que cresce a altura dele (`tamanhos_com_os_chats`).
 
 pub mod ligacao;
 
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -221,11 +223,17 @@ pub fn linhas_do_historico(
 
 /// O `sizes` da lista: a altura de cada linha, na ordem (`[28, 64, 64]`).
 pub fn tamanhos_das_linhas(linhas: &[LinhaDoHistorico]) -> Vec<f64> {
+    tamanhos_com_os_chats(linhas, &HashMap::new())
+}
+
+/// O `sizes` com o chat da ligação expandido (6.29, CHA-26): a chamada com o chat aberto cresce a
+/// altura medida dele (`extras`, pelo id da chamada).
+pub fn tamanhos_com_os_chats(linhas: &[LinhaDoHistorico], extras: &HashMap<i64, f32>) -> Vec<f64> {
     linhas
         .iter()
         .map(|linha| match linha {
             LinhaDoHistorico::Dia(_) => f64::from(ALTURA_DO_DIA),
-            LinhaDoHistorico::Chamada(_) => f64::from(ALTURA_DA_CHAMADA),
+            LinhaDoHistorico::Chamada(c) => f64::from(ALTURA_DA_CHAMADA + extras.get(&c.id).copied().unwrap_or(0.0)),
         })
         .collect()
 }
@@ -397,6 +405,9 @@ mod testes {
             ["Hoje", "1", "2026-10-01", "3"]
         );
         assert!(tamanhos_das_linhas(&[]).is_empty());
+        // O chat expandido da chamada 2 soma a altura dele só à linha dela.
+        let extras = HashMap::from([(2, 90.0)]);
+        assert_eq!(tamanhos_com_os_chats(&linhas, &extras), [28.0, 64.0, 154.0, 28.0, 64.0]);
     }
 
     #[test]

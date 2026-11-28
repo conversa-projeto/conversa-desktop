@@ -9,17 +9,21 @@
 //! a conversa de origem (W `abrirConversa`), ligado a cada preenchimento: a cópia não leva as
 //! closures do modelo.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use aylis::controls::VirtualList;
 use aylis::prelude::handles::ColorRef;
 use aylis::prelude::*;
 use conversa_dados::Nucleo;
+use conversa_modelo::historico_chamadas::ChamadaNaLinha;
 use conversa_modelo::permissoes::PermissoesDeUso;
 use time::OffsetDateTime;
 
 use super::{
     CargaDoHistorico, EstadoDoHistorico, HistoricoViewModel, LinhaDoHistorico, Seguindo, cor_da_seta, icone_da_seta,
-    linhas_do_historico, pode_ligar, tamanhos_das_linhas, texto_da_hora, texto_do_detalhe, texto_do_dia, texto_do_nome,
-    texto_do_vazio,
+    linhas_do_historico, pode_ligar, tamanhos_com_os_chats, texto_da_hora, texto_do_detalhe, texto_do_dia,
+    texto_do_nome, texto_do_vazio,
 };
 use crate::componentes::avatar;
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
@@ -158,8 +162,14 @@ fn mostrar_o_estado(ui: &mut Ui, c: FrmChamadasComponents, painel: PainelDeEstad
     c.pnlEstadoHistorico.set_visible(ui, !com_lista);
     c.lstHistorico.set_visible(ui, com_lista);
     let quantas = i64::try_from(linhas.len()).unwrap_or(i64::MAX);
-    c.lstHistorico.set_sizes(ui, &tamanhos_das_linhas(&linhas));
-    ui.with_form::<FrmChamadas>(c.form.id, move |frm, _| frm.data.linhas = linhas);
+    // As chamadas com o chat expandido continuam maiores (a altura medida dele).
+    let tamanhos = Rc::new(RefCell::new(Vec::new()));
+    let saida = Rc::clone(&tamanhos);
+    ui.with_form::<FrmChamadas>(c.form.id, move |frm, _| {
+        *saida.borrow_mut() = tamanhos_com_os_chats(&linhas, &frm.data.extras);
+        frm.data.linhas = linhas;
+    });
+    c.lstHistorico.set_sizes(ui, &tamanhos.take());
     c.lstHistorico.set_item_count(ui, quantas);
     VirtualList::refresh(ui, c.lstHistorico.id);
     ui.invalidate();
@@ -179,6 +189,10 @@ pub(crate) struct Linha {
     pub(crate) ligar: Button,
     /// O "Ver chat da chamada" (6.29), só com o chat da ligação.
     pub(crate) ver_chat: Button,
+    /// O chat da ligação expandido embaixo da chamada (6.29, CHA-26) e o "Abrir o chat completo".
+    pub(crate) painel_do_chat: Panel,
+    pub(crate) texto_do_chat: Label,
+    pub(crate) abrir_completo: Label,
 }
 
 impl Linha {
@@ -212,6 +226,15 @@ impl Linha {
             ver_chat: Button {
                 id: ui.find_in(linha, "btnVerChatHistorico")?,
             },
+            painel_do_chat: Panel {
+                id: ui.find_in(linha, "pnlChatHistorico")?,
+            },
+            texto_do_chat: Label {
+                id: ui.find_in(linha, "lblChatHistorico")?,
+            },
+            abrir_completo: Label {
+                id: ui.find_in(linha, "lblAbrirChatCompletoHistorico")?,
+            },
         })
     }
 }
@@ -232,6 +255,7 @@ pub(crate) fn preencher_linha(
         LinhaDoHistorico::Dia(dia) => {
             l.dia.set_visible(ui, true);
             l.chamada.set_visible(ui, false);
+            l.painel_do_chat.set_visible(ui, false);
             l.rotulo_do_dia.set_text(ui, texto_do_dia(*dia));
             return;
         }
@@ -263,17 +287,7 @@ pub(crate) fn preencher_linha(
         ui.poster()
             .post(move |ui| crate::telas::chamada::ligar_para(ui, tipo, participantes, conversa_id));
     });
-    // "Ver chat da chamada" (6.29; W `alternarChat`): o chat da ligação só para ler, numa janela
-    // pequena. Só para quem é membro do chat (o servidor só manda o `conversa_chat_id` a ele). O
-    // clique não abre a conversa de origem.
-    let chat_da_ligacao = crate::telas::chat_da_ligacao::tem_chat(chamada.conversa_chat_id);
-    l.ver_chat.set_visible(ui, chat_da_ligacao.is_some());
-    ui.on(l.ver_chat.id, "on_click", move |ui, _, _| {
-        if let Some(conversa_id) = chat_da_ligacao {
-            ui.poster()
-                .post(move |ui| crate::telas::chat_da_ligacao::ligacao::ver(ui, conversa_id));
-        }
-    });
+    preencher_o_chat(ui, form, &l, chamada);
     if let Some(a) = ui.get_mut::<avatar::AvatarConversa>(l.avatar) {
         a.display_name = nome;
         a.emoji.clear();
@@ -295,6 +309,100 @@ pub(crate) fn preencher_linha(
         }
     });
     ui.invalidate();
+}
+
+/// "Ver chat da chamada" (6.29, CHA-26; W `ChamadaHistorico`, o `alternarChat`): só para quem é
+/// membro do chat (o servidor só manda o `conversa_chat_id` a ele). O clique expande o chat da
+/// ligação embaixo da chamada, só para ler, e a linha cresce a altura dele; de novo, recolhe. Com
+/// ele aberto, "Abrir o chat completo" abre o grupo na principal. Os cliques não abrem a conversa
+/// de origem (ficam fora do `pnlChamadaHistorico`).
+fn preencher_o_chat(ui: &mut Ui, form: ComponentId, l: &Linha, chamada: &ChamadaNaLinha) {
+    use crate::telas::chat_da_ligacao::{self as chat_da_ligacao, ligacao as expansoes};
+    let Some(lista) = FrmChamadas::components_of(ui, form).map(|c| c.lstHistorico.id) else {
+        return;
+    };
+    let chat = chat_da_ligacao::tem_chat(chamada.conversa_chat_id);
+    let texto = chat.and_then(|_| expansoes::texto_expandido(ui, lista, chamada.id));
+    let expandido = texto.is_some();
+    l.ver_chat.set_visible(ui, chat.is_some());
+    let rotulo = chat_da_ligacao::texto_do_alternar(expandido);
+    l.ver_chat.set_hint(ui, rotulo.clone());
+    l.ver_chat.set_accessible_name(ui, rotulo);
+    l.painel_do_chat.set_visible(ui, expandido);
+    l.texto_do_chat.set_text(ui, texto.unwrap_or_default());
+    let chamada_id = chamada.id;
+    ui.on(l.ver_chat.id, "on_click", move |ui, _, _| {
+        if let Some(chat) = chat {
+            ui.poster().post(move |ui| {
+                let redesenhar: expansoes::Redesenhar =
+                    Rc::new(move |ui: &mut Ui, chamada_id: i64| redesenhar_a_linha(ui, form, chamada_id));
+                expansoes::alternar(ui, lista, chamada_id, chat, redesenhar);
+            });
+        }
+    });
+    ui.on(l.abrir_completo.id, "on_click", move |ui, _, _| {
+        if let Some(chat) = chat {
+            ui.poster().post(move |ui| expansoes::abrir_na_principal(ui, chat));
+        }
+    });
+    // A altura a mais: a do chat na largura da linha (o texto quebra nela).
+    let extra = if expandido {
+        let largura = VirtualList::item_extent(ui, lista);
+        ui.content_height(l.painel_do_chat.id, largura).unwrap_or(0.0)
+    } else {
+        0.0
+    };
+    acertar_a_altura(ui, form, chamada_id, extra);
+}
+
+/// A chamada `chamada_id` passou a ter `extra` de altura a mais: o `sizes` da lista muda (depois
+/// do `on_bind` que mediu, que roda com o form ocupado).
+fn acertar_a_altura(ui: &mut Ui, form: ComponentId, chamada_id: i64, extra: f32) {
+    ui.with_form::<FrmChamadas>(form, move |frm, ui| {
+        let antes = frm.data.extras.get(&chamada_id).copied().unwrap_or(0.0);
+        if (antes - extra).abs() < 0.5 {
+            return;
+        }
+        if extra > 0.0 {
+            frm.data.extras.insert(chamada_id, extra);
+        } else {
+            frm.data.extras.remove(&chamada_id);
+        }
+        let tamanhos = tamanhos_com_os_chats(&frm.data.linhas, &frm.data.extras);
+        let lista = frm.lstHistorico;
+        ui.poster().post(move |ui| {
+            lista.set_sizes(ui, &tamanhos);
+            ui.invalidate();
+        });
+    });
+}
+
+/// A linha da chamada `chamada_id` preenchida de novo (o chat abriu, fechou ou chegou), se está à
+/// vista; a medida no fim do preenchimento acerta a altura.
+fn redesenhar_a_linha(ui: &mut Ui, form: ComponentId, chamada_id: i64) {
+    let achada = Rc::new(RefCell::new(None));
+    let saida = Rc::clone(&achada);
+    ui.with_form::<FrmChamadas>(form, move |frm, _| {
+        let indice = frm
+            .data
+            .linhas
+            .iter()
+            .position(|l| matches!(l, LinhaDoHistorico::Chamada(c) if c.id == chamada_id));
+        *saida.borrow_mut() = indice.map(|i| {
+            (
+                i,
+                frm.lstHistorico.id,
+                frm.data.linhas[i].clone(),
+                frm.data.permissoes.clone(),
+            )
+        });
+    });
+    let Some((indice, lista, item, permissoes)) = achada.take() else {
+        return;
+    };
+    if let Some(linha) = VirtualList::item(ui, lista, indice) {
+        preencher_linha(ui, form, linha, &item, &permissoes);
+    }
 }
 
 /// O clique na chamada: a conversa de origem abre na seção Chat, se for da lista da conta. A

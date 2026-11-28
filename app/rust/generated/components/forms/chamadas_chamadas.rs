@@ -29,6 +29,9 @@ pub struct FrmChamadas {
     pub lblHoraHistorico: Label,
     pub lblNomeHistorico: Label,
     pub lblDetalheHistorico: Label,
+    pub pnlChatHistorico: Panel,
+    pub lblChatHistorico: Label,
+    pub lblAbrirChatCompletoHistorico: Label,
     pub data: super::chamadas_chamadas::Data,
 }
 
@@ -62,6 +65,9 @@ pub struct FrmChamadasComponents {
     pub lblHoraHistorico: Label,
     pub lblNomeHistorico: Label,
     pub lblDetalheHistorico: Label,
+    pub pnlChatHistorico: Panel,
+    pub lblChatHistorico: Label,
+    pub lblAbrirChatCompletoHistorico: Label,
 }
 
 /// Uma linha do `lstHistorico` (as cópias das peças do modelo na linha do item `index`).
@@ -81,6 +87,9 @@ pub struct FrmChamadasLstHistoricoRow {
     pub lblHoraHistorico: Label,
     pub lblNomeHistorico: Label,
     pub lblDetalheHistorico: Label,
+    pub pnlChatHistorico: Panel,
+    pub lblChatHistorico: Label,
+    pub lblAbrirChatCompletoHistorico: Label,
 }
 
 impl FrmChamadasComponents {
@@ -102,6 +111,9 @@ impl FrmChamadasComponents {
             lblHoraHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblHoraHistorico.id)? },
             lblNomeHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblNomeHistorico.id)? },
             lblDetalheHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblDetalheHistorico.id)? },
+            pnlChatHistorico: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.pnlChatHistorico.id)? },
+            lblChatHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblChatHistorico.id)? },
+            lblAbrirChatCompletoHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblAbrirChatCompletoHistorico.id)? },
         })
     }
 
@@ -139,6 +151,9 @@ impl FrmChamadas {
             lblHoraHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblHoraHistorico.id)? },
             lblNomeHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblNomeHistorico.id)? },
             lblDetalheHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblDetalheHistorico.id)? },
+            pnlChatHistorico: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.pnlChatHistorico.id)? },
+            lblChatHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblChatHistorico.id)? },
+            lblAbrirChatCompletoHistorico: Label { id: aylis::prelude::VirtualList::part(ui, self.lstHistorico.id, index, self.lblAbrirChatCompletoHistorico.id)? },
         })
     }
 
@@ -180,6 +195,9 @@ impl FrmChamadas {
             lblHoraHistorico: Label { id: handles::resolve(ui, root, "lblHoraHistorico", "Label", &mut problems) },
             lblNomeHistorico: Label { id: handles::resolve(ui, root, "lblNomeHistorico", "Label", &mut problems) },
             lblDetalheHistorico: Label { id: handles::resolve(ui, root, "lblDetalheHistorico", "Label", &mut problems) },
+            pnlChatHistorico: Panel { id: handles::resolve(ui, root, "pnlChatHistorico", "Panel", &mut problems) },
+            lblChatHistorico: Label { id: handles::resolve(ui, root, "lblChatHistorico", "Label", &mut problems) },
+            lblAbrirChatCompletoHistorico: Label { id: handles::resolve(ui, root, "lblAbrirChatCompletoHistorico", "Label", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -212,6 +230,9 @@ impl FrmChamadas {
             lblHoraHistorico: instance.lblHoraHistorico,
             lblNomeHistorico: instance.lblNomeHistorico,
             lblDetalheHistorico: instance.lblDetalheHistorico,
+            pnlChatHistorico: instance.pnlChatHistorico,
+            lblChatHistorico: instance.lblChatHistorico,
+            lblAbrirChatCompletoHistorico: instance.lblAbrirChatCompletoHistorico,
         }));
         Ok(Box::new(instance))
     }
@@ -330,6 +351,8 @@ impl FrmChamadas {
             "lblHoraHistorico" => Some(self.lblHoraHistorico),
             "lblNomeHistorico" => Some(self.lblNomeHistorico),
             "lblDetalheHistorico" => Some(self.lblDetalheHistorico),
+            "lblChatHistorico" => Some(self.lblChatHistorico),
+            "lblAbrirChatCompletoHistorico" => Some(self.lblAbrirChatCompletoHistorico),
             _ => None,
         }
     }
@@ -365,6 +388,7 @@ impl FrmChamadas {
             "pnlLinhaHistorico" => Some(self.pnlLinhaHistorico),
             "pnlDiaHistorico" => Some(self.pnlDiaHistorico),
             "pnlChamadaHistorico" => Some(self.pnlChamadaHistorico),
+            "pnlChatHistorico" => Some(self.pnlChatHistorico),
             _ => None,
         }
     }

@@ -10,10 +10,10 @@
 //! - o WS 57 `{acao:"chat"}` de quem criou, com o painel aberto, abre o chat sem o `PUT`;
 //! - fechar o painel solta o chat e a janela volta à largura; o fim da chamada também o solta;
 //! - a bolha da ligação com o `chat_chamada_id` e a linha do histórico com o `conversa_chat_id`
-//!   mostram o "Ver chat da chamada", que abre o chat só para ler (sem o campo), com "Ninguém
-//!   escreveu no chat da chamada." no vazio e "Abrir o chat completo"; sem o identificador, nada.
-//!
-//! Escritos sem rodar (2026-11-27, sem build): a sessão principal compila e roda.
+//!   mostram o "Ver chat da chamada", que expande o chat dentro da bolha e da linha, só para ler
+//!   (a linha cresce; "Esconder o chat da chamada" volta), com "Ninguém escreveu no chat da
+//!   chamada." no vazio e "Abrir o chat completo"; sem o identificador, nada (registro
+//!   `2026-11-28-30`). A janela só de leitura de antes continua (o último teste).
 
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -21,9 +21,7 @@ use std::time::{Duration, Instant};
 
 use aylis::controls::VirtualList;
 use aylis::core::{ComponentId, Ui};
-use conversa::generated::{
-    Button, ButtonStyle, FrmChamadaRecebida, FrmChamandoComponents, FrmChat, FrmChatDaLigacao, FrmPrincipal,
-};
+use conversa::generated::{Button, ButtonStyle, FrmChamadaRecebida, FrmChamandoComponents, FrmChat, FrmPrincipal};
 use conversa::telas::chamada::{chamando, chat as chat_da_chamada, ligacao, usar_o_gerenciador};
 use conversa::telas::chamadas::ligacao as historico;
 use conversa::telas::chat::ligacao as chat;
@@ -78,20 +76,39 @@ fn runtime() -> tokio::runtime::Runtime {
         .expect("runtime")
 }
 
-/// O servidor falso: as conversas da conta (com o grupo 15 e a direta 42), as mensagens da direta
+/// As mensagens da direta 42 com a 1180 só com o conteúdo da ligação (no fixture ela leva também
+/// a localização e o áudio, e aí é uma bolha comum, sem as peças da chamada).
+fn so_a_ligacao(fixture: &str) -> String {
+    let mut lista: serde_json::Value = serde_json::from_str(fixture).expect("o fixture");
+    for m in lista.as_array_mut().into_iter().flatten() {
+        if m["id"] == 1180
+            && let Some(conteudos) = m["conteudos"].as_array_mut()
+        {
+            conteudos.retain(|c| c["tipo"] == 6);
+        }
+    }
+    lista.to_string()
+}
+
+/// O servidor falso:as conversas da conta (com o grupo 15 e a direta 42), as mensagens da direta
 /// (a bolha da ligação), o grupo vazio, os dados da chamada 20 do Bruno, as ações da chamada, o
 /// `PUT /chamada/chat` (o grupo 15) e o envio. `falhar_o_chat` faz o `PUT /chamada/chat` falhar.
-fn servidor(rt: &tokio::runtime::Runtime) -> (ServidorHttpFalso, Arc<Mutex<bool>>) {
+fn servidor(rt: &tokio::runtime::Runtime) -> (ServidorHttpFalso, Arc<Mutex<bool>>, Arc<Mutex<String>>) {
     let http = rt.block_on(ServidorHttpFalso::subir());
     let falhar_o_chat = Arc::new(Mutex::new(false));
+    let do_grupo = Arc::new(Mutex::new("[]".to_owned()));
     let conversas = fixtures::ler("conversas-atuais.json");
-    let mensagens = fixtures::ler("mensagens-atuais.json");
+    let mensagens = so_a_ligacao(&fixtures::ler("mensagens-atuais.json"));
     http.despachar({
         let falhar_o_chat = Arc::clone(&falhar_o_chat);
+        let do_grupo = Arc::clone(&do_grupo);
         move |r: &RequisicaoRecebida| match (r.metodo.as_str(), r.caminho()) {
             ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, &conversas)),
             ("GET", "/api/mensagens") if r.parametro("conversa").as_deref() == Some("42") => {
                 Some(RespostaFalsa::json(200, &mensagens))
+            }
+            ("GET", "/api/mensagens") if r.parametro("conversa").as_deref() == Some("15") => {
+                Some(RespostaFalsa::json(200, &travar(&do_grupo)))
             }
             ("GET", "/api/mensagens") => Some(RespostaFalsa::json(200, "[]")),
             ("GET", "/api/chamada/dados") => Some(RespostaFalsa::json(200, &fixtures::ler("chamada-recebida.json"))),
@@ -116,7 +133,7 @@ fn servidor(rt: &tokio::runtime::Runtime) -> (ServidorHttpFalso, Arc<Mutex<bool>
             _ => sincronizacao_vazia(r),
         }
     });
-    (http, falhar_o_chat)
+    (http, falhar_o_chat, do_grupo)
 }
 
 /// O núcleo com o banco em memória e a sessão da Ana (7), com o socket conectado.
@@ -173,6 +190,8 @@ struct Cena {
     nucleo: Nucleo,
     http: ServidorHttpFalso,
     falhar_o_chat: Arc<Mutex<bool>>,
+    /// As mensagens do grupo 15 no `GET /mensagens` (vazio de início).
+    do_grupo: Arc<Mutex<String>>,
     _socket: Arc<SocketFalso>,
     _pasta: tempfile::TempDir,
     _rt: tokio::runtime::Runtime,
@@ -181,7 +200,7 @@ struct Cena {
 impl Cena {
     fn montar() -> Self {
         let rt = runtime();
-        let (http, falhar_o_chat) = servidor(&rt);
+        let (http, falhar_o_chat, do_grupo) = servidor(&rt);
         let pasta = tempfile::tempdir().expect("pasta");
         let socket = SocketFalso::novo();
         let (nucleo, conexao) = nucleo_na_conta(&rt, pasta.path(), &http, &socket);
@@ -212,6 +231,7 @@ impl Cena {
             nucleo,
             http,
             falhar_o_chat,
+            do_grupo,
             _socket: socket,
             _pasta: pasta,
             _rt: rt,
@@ -445,63 +465,183 @@ fn o_fim_da_chamada_solta_o_chat_do_painel() {
     assert!(!ui.contains(chat_id));
 }
 
-/// A janela do chat da ligação aberta para o grupo, com o chat dentro.
-fn janela_do_grupo(ui: &mut Ui) -> (ComponentId, ComponentId) {
-    esperar(ui, "a janela do chat da ligação", |ui| {
-        chat_da_ligacao::aberta(ui, GRUPO).is_some()
-    });
-    chat_da_ligacao::aberta(ui, GRUPO).expect("a janela")
+/// O chat do grupo 15 com duas mensagens (o Bruno escreveu e mandou um arquivo; a Ana respondeu).
+const CHAT_DO_GRUPO: &str = r#"[
+  {"id":2001,"remetente_id":8,"remetente":"Bruno Lima","conversa_id":15,"inserida":"2026-10-16T22:41:00.000Z","alterada":null,"visivel_em":null,"excluida_em":null,"recebida":true,"visualizada":true,"reproduzida":false,
+   "conteudos":[{"id":3001,"ordem":1,"tipo":1,"conteudo":"Segue a pauta","nome":"","extensao":"","transcricao_status":0,"transcricao":""},
+                {"id":3002,"ordem":2,"tipo":3,"conteudo":"0f343b0931126a20f133d67c2b018a3b5f3bd3b1d9c0d0a3e0b1c2a3b4c5d6e7","nome":"pauta.pdf","extensao":"pdf","transcricao_status":0,"transcricao":""}],
+   "reacoes":[]},
+  {"id":2002,"remetente_id":7,"remetente":"Ana Souza","conversa_id":15,"inserida":"2026-10-16T22:42:00.000Z","alterada":null,"visivel_em":null,"excluida_em":null,"recebida":true,"visualizada":true,"reproduzida":false,
+   "conteudos":[{"id":3003,"ordem":1,"tipo":1,"conteudo":"Recebi, obrigada","nome":"","extensao":"","transcricao_status":0,"transcricao":""}],
+   "reacoes":[]}
+]"#;
+
+/// O "Ver chat da chamada" à mostra na bolha da ligação (a minha, a 1180) e as peças dela.
+#[derive(Clone, Copy)]
+struct BolhaDaLigacao {
+    indice: usize,
+    bolha: ComponentId,
+    ver: ComponentId,
+    chat: ComponentId,
+    abrir: ComponentId,
 }
 
-/// Só leitura: sem o campo e sem o cabeçalho; o vazio diz que ninguém escreveu; o "Abrir o chat
-/// completo" abre o grupo na principal e fecha a janela.
-fn conferir_a_janela_so_de_leitura(ui: &mut Ui) {
-    let (janela, chat_id) = janela_do_grupo(ui);
-    let j = FrmChatDaLigacao::components_of(ui, janela).expect("a janela");
-    let c = FrmChat::components_of(ui, chat_id).expect("o chat dentro");
-    assert!(!c.pnlCampo.visible(ui), "sem o campo");
-    assert!(!c.pnlCabecalho.visible(ui), "sem o cabeçalho");
-    assert_eq!(j.form.caption(ui), "Chat da chamada · Ana Souza, Bruno Lima");
-    esperar(ui, "o vazio", move |ui| j.lblVazioChatDaLigacao.visible(ui));
-    assert_eq!(j.lblVazioChatDaLigacao.text(ui), "Ninguém escreveu no chat da chamada.");
-    assert_eq!(j.btnAbrirChatCompleto.text(ui), "Abrir o chat completo");
+fn bolha_da_ligacao(ui: &Ui, c: &conversa::generated::FrmChatComponents) -> Option<BolhaDaLigacao> {
+    let lista = c.lstMensagens.id;
+    VirtualList::visible(ui, lista).into_iter().find_map(|i| {
+        let ver = VirtualList::part(ui, lista, i, c.lblVerChatChamadaPropria.id)?;
+        ui.control(ver).is_some_and(|b| b.visible()).then_some(())?;
+        Some(BolhaDaLigacao {
+            indice: i,
+            bolha: VirtualList::part(ui, lista, i, c.pnlChamadaPropria.id)?,
+            ver,
+            chat: VirtualList::part(ui, lista, i, c.lblChatLigacaoPropria.id)?,
+            abrir: VirtualList::part(ui, lista, i, c.lblAbrirChatCompletoPropria.id)?,
+        })
+    })
+}
 
-    assert!(ui.click(j.btnAbrirChatCompleto.id));
-    esperar(ui, "o grupo na principal", |ui| {
-        chat::aberto(ui).is_some_and(|(_, id)| id == GRUPO)
-    });
-    assert!(chat_da_ligacao::aberta(ui, GRUPO).is_none(), "a janela fechou");
-    assert!(!ui.contains(janela));
-    assert!(chat::embutidos(ui).is_empty());
+fn texto(ui: &Ui, id: ComponentId) -> String {
+    conversa::generated::Label { id }.text(ui)
+}
+
+fn visivel(ui: &Ui, id: ComponentId) -> bool {
+    ui.control(id).is_some_and(|b| b.visible())
 }
 
 #[test]
-fn a_bolha_da_ligacao_abre_o_chat_so_para_ler() {
+fn a_bolha_da_ligacao_expande_o_chat_e_a_linha_cresce() {
+    let mut cena = Cena::montar();
+    *travar(&cena.do_grupo) = CHAT_DO_GRUPO.to_owned();
+    let nucleo = cena.nucleo.clone();
+    let ui = cena.ui();
+    chat::abrir(ui, &nucleo, DIRETA).expect("a direta abre");
+    let (c, _) = chat::aberto(ui).expect("o chat da direta");
+    let lista = c.lstMensagens.id;
+    esperar(ui, "o Ver chat da chamada na bolha", move |ui| {
+        bolha_da_ligacao(ui, &c).is_some()
+    });
+    let b = bolha_da_ligacao(ui, &c).expect("a bolha");
+    assert_eq!(texto(ui, b.ver), "Ver chat da chamada");
+    assert!(!visivel(ui, b.chat) && !visivel(ui, b.abrir), "recolhido de início");
+    let (_, altura) = VirtualList::item_span(ui, lista, b.indice).expect("a linha");
+    let largura = ui.control(b.bolha).map(|cb| cb.width()).unwrap_or_default();
+
+    // Expandir: as mensagens dentro da bolha, a linha mais alta e a bolha mais larga.
+    assert!(ui.click(b.ver));
+    esperar(ui, "as mensagens do chat na bolha", move |ui| {
+        bolha_da_ligacao(ui, &c).is_some_and(|b| texto(ui, b.chat).contains("Recebi, obrigada"))
+    });
+    sossegar(cena.ui());
+    let ui = cena.ui();
+    let b = bolha_da_ligacao(ui, &c).expect("a bolha");
+    let mostrado = texto(ui, b.chat);
+    assert!(mostrado.contains("Segue a pauta"), "{mostrado}");
+    assert!(mostrado.contains("Arquivo · pauta.pdf"), "{mostrado}");
+    assert!(mostrado.contains("Bruno"), "{mostrado}");
+    assert!(visivel(ui, b.chat) && visivel(ui, b.abrir));
+    assert_eq!(texto(ui, b.ver), "Esconder o chat da chamada");
+    assert_eq!(texto(ui, b.abrir), "Abrir o chat completo");
+    let (_, expandida) = VirtualList::item_span(ui, lista, b.indice).expect("a linha");
+    assert!(expandida > altura + 30.0, "a linha cresceu: {altura} → {expandida}");
+    // A bolha mostra o chat inteiro: a altura dela é a que o conteúdo pede.
+    let caixa = ui.control(b.bolha).map(|cb| cb.bounds()).unwrap_or_default();
+    let pede = ui.content_height(b.bolha, caixa.width).unwrap_or_default();
+    assert!(
+        caixa.height + 1.0 >= pede,
+        "o chat cabe na bolha: {} de {pede}",
+        caixa.height
+    );
+    let mais_larga = ui.control(b.bolha).map(|cb| cb.width()).unwrap_or_default();
+    assert!(mais_larga >= largura, "a bolha não encolheu: {largura} → {mais_larga}");
+    assert!(chamando::aberta(ui).is_none(), "nenhuma chamada saiu do clique");
+    assert_eq!(
+        cena.http
+            .recebidas_em("GET", "/api/mensagens")
+            .iter()
+            .filter(|r| r.parametro("conversa").as_deref() == Some("15"))
+            .count(),
+        1,
+        "o chat foi lido uma vez"
+    );
+
+    // Esconder: volta ao tamanho de antes, sem ler de novo.
+    let ui = cena.ui();
+    assert!(ui.click(b.ver));
+    esperar(ui, "o chat recolhido", move |ui| {
+        bolha_da_ligacao(ui, &c).is_some_and(|b| !visivel(ui, b.chat))
+    });
+    sossegar(cena.ui());
+    let ui = cena.ui();
+    let b = bolha_da_ligacao(ui, &c).expect("a bolha");
+    assert_eq!(texto(ui, b.ver), "Ver chat da chamada");
+    assert!(!visivel(ui, b.abrir));
+    let (_, recolhida) = VirtualList::item_span(ui, lista, b.indice).expect("a linha");
+    assert!(
+        (recolhida - altura).abs() < 1.0,
+        "a linha voltou: {altura} → {recolhida}"
+    );
+
+    // De novo aberto, as mensagens já estão (sem outro pedido), e o "Abrir o chat completo" abre o
+    // grupo na principal.
+    assert!(ui.click(b.ver));
+    ui.process_posted();
+    esperar(ui, "o chat de novo", move |ui| {
+        bolha_da_ligacao(ui, &c).is_some_and(|b| texto(ui, b.chat).contains("Recebi, obrigada"))
+    });
+    let lidas = cena
+        .http
+        .recebidas_em("GET", "/api/mensagens")
+        .iter()
+        .filter(|r| r.parametro("conversa").as_deref() == Some("15"))
+        .count();
+    assert_eq!(lidas, 1, "o expandido não leu de novo");
+    let ui = cena.ui();
+    let b = bolha_da_ligacao(ui, &c).expect("a bolha");
+    assert!(ui.click(b.abrir));
+    esperar(ui, "o grupo na principal", |ui| {
+        chat::aberto(ui).is_some_and(|(_, id)| id == GRUPO)
+    });
+    assert!(chat_da_ligacao::aberta(ui, GRUPO).is_none(), "nenhuma janela pequena");
+}
+
+#[test]
+fn o_chat_vazio_diz_que_ninguem_escreveu() {
     let mut cena = Cena::montar();
     let nucleo = cena.nucleo.clone();
     let ui = cena.ui();
     chat::abrir(ui, &nucleo, DIRETA).expect("a direta abre");
     let (c, _) = chat::aberto(ui).expect("o chat da direta");
-    // A bolha da ligação (a minha, a 1180, com o `chat_chamada_id` 15) e o "Ver chat da chamada".
-    let lista = c.lstMensagens.id;
-    let achar = move |ui: &Ui| -> Option<ComponentId> {
-        VirtualList::visible(ui, lista).into_iter().find_map(|i| {
-            let id = VirtualList::part(ui, lista, i, c.lblVerChatChamadaPropria.id)?;
-            ui.control(id).is_some_and(|b| b.visible()).then_some(id)
+    esperar(ui, "o Ver chat da chamada na bolha", move |ui| {
+        bolha_da_ligacao(ui, &c).is_some()
+    });
+    let b = bolha_da_ligacao(ui, &c).expect("a bolha");
+    assert!(ui.click(b.ver));
+    esperar(ui, "o vazio na bolha", move |ui| {
+        bolha_da_ligacao(ui, &c).is_some_and(|b| texto(ui, b.chat) == "Ninguém escreveu no chat da chamada.")
+    });
+}
+
+/// As linhas do histórico à vista com o "Ver chat da chamada", com o índice.
+fn com_o_ver_chat(ui: &Ui, lista: ComponentId) -> Vec<(usize, ComponentId)> {
+    VirtualList::visible(ui, lista)
+        .into_iter()
+        .filter_map(|i| Some((i, VirtualList::item(ui, lista, i)?)))
+        .filter(|&(_, linha)| {
+            ui.find_in(linha, "btnVerChatHistorico")
+                .is_some_and(|id| visivel(ui, id))
         })
-    };
-    esperar(ui, "o Ver chat da chamada na bolha", move |ui| achar(ui).is_some());
-    let ver = achar(ui).expect("o Ver chat da chamada");
-    assert!(ui.click(ver));
-    ui.process_posted();
-    // O clique no texto não liga de novo.
-    assert!(chamando::aberta(ui).is_none(), "nenhuma chamada saiu do clique");
-    conferir_a_janela_so_de_leitura(ui);
+        .collect()
+}
+
+fn peca(ui: &Ui, linha: ComponentId, nome: &str) -> ComponentId {
+    ui.find_in(linha, nome).expect(nome)
 }
 
 #[test]
-fn o_historico_mostra_o_ver_chat_so_na_ligacao_com_chat() {
+fn o_historico_expande_o_chat_so_na_ligacao_com_chat_e_a_linha_cresce() {
     let mut cena = Cena::montar();
+    *travar(&cena.do_grupo) = CHAT_DO_GRUPO.to_owned();
     let ui = cena.ui();
     let p = FrmPrincipal::components(ui).expect("o principal");
     assert!(ui.click(p.btnChamadas.id), "o botão Chamadas");
@@ -510,25 +650,84 @@ fn o_historico_mostra_o_ver_chat_so_na_ligacao_com_chat() {
     });
     let h = historico::aberto(ui).expect("o histórico");
     let lista = h.lstHistorico.id;
-    // Os botões "Ver chat da chamada" à mostra: só o da chamada 60 (`conversa_chat_id` 15).
-    let botoes = move |ui: &Ui| -> Vec<Button> {
-        VirtualList::visible(ui, lista)
-            .into_iter()
-            .filter_map(|i| VirtualList::item(ui, lista, i))
-            .filter_map(|linha| ui.find_in(linha, "btnVerChatHistorico"))
-            .map(|id| Button { id })
-            .filter(|b| b.visible(ui))
-            .collect()
-    };
     esperar(ui, "o Ver chat da chamada no histórico", move |ui| {
-        !botoes(ui).is_empty()
+        !com_o_ver_chat(ui, lista).is_empty()
     });
-    let achados = botoes(ui);
+    let achados = com_o_ver_chat(ui, lista);
     assert_eq!(achados.len(), 1, "a chamada 61 não tem chat");
-    assert_eq!(achados[0].hint(ui), "Ver chat da chamada");
-    assert!(ui.click(achados[0].id));
-    ui.process_posted();
-    conferir_a_janela_so_de_leitura(ui);
+    let (indice, linha) = achados[0];
+    let ver = Button {
+        id: peca(ui, linha, "btnVerChatHistorico"),
+    };
+    assert_eq!(ver.hint(ui), "Ver chat da chamada");
+    assert!(!visivel(ui, peca(ui, linha, "pnlChatHistorico")));
+    let (_, altura) = VirtualList::item_span(ui, lista, indice).expect("a linha");
+
+    // Expandir: as mensagens embaixo da chamada e a linha mais alta.
+    assert!(ui.click(ver.id));
+    esperar(ui, "as mensagens na linha", move |ui| {
+        VirtualList::item(ui, lista, indice).is_some_and(|l| {
+            ui.find_in(l, "lblChatHistorico")
+                .is_some_and(|id| visivel(ui, id) && texto(ui, id).contains("Recebi, obrigada"))
+        }) && VirtualList::item_span(ui, lista, indice).is_some_and(|(_, h)| h > altura + 30.0)
+    });
+    sossegar(cena.ui());
+    let ui = cena.ui();
+    let linha = VirtualList::item(ui, lista, indice).expect("a linha");
+    assert!(texto(ui, peca(ui, linha, "lblChatHistorico")).contains("Arquivo · pauta.pdf"));
+    assert_eq!(
+        Button {
+            id: peca(ui, linha, "btnVerChatHistorico")
+        }
+        .hint(ui),
+        "Esconder o chat da chamada"
+    );
+    assert!(visivel(ui, peca(ui, linha, "lblAbrirChatCompletoHistorico")));
+    // O chat inteiro cabe na linha: o painel dele termina dentro dela.
+    let (_, expandida) = VirtualList::item_span(ui, lista, indice).expect("a linha");
+    let painel = ui
+        .control(peca(ui, linha, "pnlChatHistorico"))
+        .map(|cb| cb.bounds())
+        .unwrap_or_default();
+    let precisa = ui
+        .content_height(peca(ui, linha, "pnlChatHistorico"), painel.width)
+        .unwrap_or_default();
+    assert!(precisa > 30.0, "o chat tem altura: {precisa}");
+    assert!(
+        painel.height + 1.0 >= precisa,
+        "o chat cabe: {} de {precisa} (linha {expandida})",
+        painel.height
+    );
+
+    // Esconder: a linha volta.
+    let ver = peca(ui, linha, "btnVerChatHistorico");
+    assert!(ui.click(ver));
+    esperar(ui, "a linha recolhida", move |ui| {
+        VirtualList::item_span(ui, lista, indice).is_some_and(|(_, h)| (h - altura).abs() < 1.0)
+    });
+    let ui = cena.ui();
+    let linha = VirtualList::item(ui, lista, indice).expect("a linha");
+    assert!(!visivel(ui, peca(ui, linha, "pnlChatHistorico")));
+    assert_eq!(
+        Button {
+            id: peca(ui, linha, "btnVerChatHistorico")
+        }
+        .hint(ui),
+        "Ver chat da chamada"
+    );
+
+    // Aberto de novo, o "Abrir o chat completo" abre o grupo na principal.
+    assert!(ui.click(peca(ui, linha, "btnVerChatHistorico")));
+    esperar(ui, "o chat de novo", move |ui| {
+        VirtualList::item(ui, lista, indice)
+            .and_then(|l| ui.find_in(l, "lblAbrirChatCompletoHistorico"))
+            .is_some_and(|id| visivel(ui, id))
+    });
+    let linha = VirtualList::item(ui, lista, indice).expect("a linha");
+    assert!(ui.click(peca(ui, linha, "lblAbrirChatCompletoHistorico")));
+    esperar(ui, "o grupo na principal", |ui| {
+        chat::aberto(ui).is_some_and(|(_, id)| id == GRUPO)
+    });
 }
 
 #[test]

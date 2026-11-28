@@ -25,6 +25,8 @@ pub struct Data {
     pub(crate) linhas: Vec<LinhaDoHistorico>,
     /// Quem pode ligar de cada tipo (o "Ligar novamente").
     pub(crate) permissoes: PermissoesDeUso,
+    /// A altura a mais de cada chamada com o chat da ligação expandido (6.29), pelo id dela.
+    pub(crate) extras: std::collections::HashMap<i64, f32>,
 }
 
 // Os handlers têm o nome do componente (`btnSalvar_click`).

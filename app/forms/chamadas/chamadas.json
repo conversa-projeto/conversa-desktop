@@ -168,7 +168,8 @@
               {
                 "class": "Panel",
                 "name": "pnlChamadaHistorico",
-                "align": "client",
+                "height": 64,
+                "align": "top",
                 "style": "item_lista",
                 "padding": [16, 12, 12, 12],
                 "can_focus": true,
@@ -273,6 +274,42 @@
                         "hit_test": false
                       }
                     ]
+                  }
+                ]
+              },
+              {
+                "class": "Panel",
+                "name": "pnlChatHistorico",
+                "align": "client",
+                "padding": [68, 0, 16, 12],
+                "fill": "transparent",
+                "stroke_width": 0,
+                "radius": 0,
+                "visible": false,
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblChatHistorico",
+                    "text": "",
+                    "align": "top",
+                    "auto_size": true,
+                    "wrap": true,
+                    "font_size": 12,
+                    "text_color": "texto_secundario",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblAbrirChatCompletoHistorico",
+                    "text": "Abrir o chat completo",
+                    "height": 18,
+                    "align": "top",
+                    "margins": [0, 6, 0, 0],
+                    "v_align": "center",
+                    "font_size": 12,
+                    "font_weight": "medium",
+                    "text_color": "primaria",
+                    "cursor": "pointer"
                   }
                 ]
               }
