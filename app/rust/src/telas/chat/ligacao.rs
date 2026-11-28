@@ -1125,10 +1125,10 @@ fn marcar_as_vistas(ui: &mut Ui, form: ComponentId) {
             .filter_map(|&i| frm.data.mensagens.get(i))
             .filter_map(|m| reacao_a_avisar(m, eu))
             .collect();
+        let eu = frm.data.eu;
         if let Some(tela) = &frm.data.tela {
             tela.vm.avisar_reacoes_vistas(reacoes);
         }
-        let eu = frm.data.eu;
         let linhas = || a_mostra.iter().filter_map(|&i| frm.data.mensagens.get(i));
         let ids: Vec<i64> = linhas().filter(|m| a_marcar_como_vista(m, eu)).map(|m| m.id).collect();
         // A postagem à mostra com respostas não lidas (3.12): as respostas, fora do fluxo.
