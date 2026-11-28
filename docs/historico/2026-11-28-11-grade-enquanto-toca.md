@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** TODO 6.18; CHA-12 (e o CHA-25 enquanto chama)
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `9f5f892`
 
 ## Contexto
 Na janela da chamada (`frmChamando`), enquanto a chamada tocava do outro lado, aparecia o meio antigo (o ícone, para quem e o tipo); os quadros só vinham quando alguém entrava. O agente do registro `2026-11-27-D0` deixou assim de propósito, por medo de a grade não caber na janela de 420×350, e deixou a decisão para o responsável. O web (`CallWindow.vue`) mostra a grade desde o começo: eu e cada convidado com o "Chamando..." (o `convidadosAguardando`). O responsável decidiu **seguir o web**.
