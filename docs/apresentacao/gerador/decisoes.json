@@ -18,9 +18,9 @@
         "registro":  "2026-11-27-07"
     },
     {
-        "tema":  "Campo de mensagem rico (explicação)",
+        "tema":  "Campo de mensagem rico",
         "itens":  "ENV-21, ENV-28",
-        "pergunta":  "AGUARDA DECISÃO. Hoje o campo do desktop é texto puro, com uma faixa em cima para os anexos e a peça de código; tudo vai depois do texto. No web o campo é um editor rico (Tiptap): a imagem, a figurinha, o código e a menção ficam no meio do texto, onde a pessoa os pôs, podem ser arrastados e apagados como um caractere, e saem na mensagem nessa ordem. Para o desktop ter isso, o Aylis precisa de um editor com objetos no meio do texto (a IR-30): hoje o Edit/Memo só têm texto. Opções: (a) pedir ao desenvolvedor do Aylis o editor rico (ou fazer na cópia do Aylis do app); (b) manter o campo simplificado, que já envia tudo, só não na ordem livre. É a decisão FC-416.",
+        "pergunta":  "EM ANDAMENTO (2026-11-28, decisão: resolver). O campo com a imagem, a figurinha, o código e a menção no meio do texto, como o web (Tiptap), que saem nessa ordem; pede o editor com objetos no texto (IR-30), feito na cópia do Aylis do app e anotado para o desenvolvedor do Aylis.",
         "registro":  "TODO 4.x (FC-416), doc 09 IR-30"
     },
     {
@@ -54,10 +54,10 @@
         "registro":  "2026-11-26-39, 2026-11-26-41"
     },
     {
-        "tema":  "Patentes do H.264 (explicação)",
+        "tema":  "Patentes do H.264",
         "itens":  "chamadas com vídeo",
-        "pergunta":  "AGUARDA DECISÃO. O H.264 é o formato de vídeo mais usado nas chamadas, e é coberto por patentes em vários países (EUA, Europa, Brasil...), cobradas por um consórcio. A libwebrtc da LiveKit que o app agora leva traz o codificador OpenH264 compilado do código-fonte e o decodificador H.264 do FFmpeg. A Cisco paga as patentes só do OpenH264 que ELA distribui, já compilado e baixado à parte; o compilado do código não fica coberto. Opções do TODO 9.5: (a) publicar assim, aceitando o risco onde as patentes valem; (b) uma libwebrtc própria sem H.264 (só VP8/VP9 e Opus, que o MediaMTX também grava; compila só em CI, cerca de 30 GB), o que também tira o FFmpeg LGPL; (c) usar o H.264 pelo binário da Cisco, baixado na primeira chamada. Recomendado ouvir alguém de patentes antes da (a). Só importa antes de publicar o instalador para fora.",
-        "registro":  "TODO 9.5, ADR 0004"
+        "pergunta":  "DECIDIDO (2026-11-28): opção (a), publicar com o H.264 da libwebrtc como está. A VALIDAR NO FUTURO: ouvir alguém de patentes antes de publicar o instalador para fora; se for contra, ainda há a (b) libwebrtc própria sem H.264 e a (c) o binário da Cisco baixado na primeira chamada.",
+        "registro":  "2026-11-28-02, TODO 9.5"
     },
     {
         "tema":  "Linux e macOS",
@@ -96,9 +96,9 @@
         "registro":  "2026-11-27-C0"
     },
     {
-        "tema":  "Janela separada: o que falta nela (explicação)",
+        "tema":  "Janela separada: o que falta nela",
         "itens":  "CON-10, DSK-16",
-        "pergunta":  "AGUARDA DECISÃO. Não é a posição: a janela já abre centrada na principal da primeira vez e, depois, onde estava. O que falta é que, dentro da janela separada, quatro coisas do chat não funcionam e ficaram escondidas: gravar mensagem de voz, pesquisar na conversa, agendar mensagem e as bolinhas das pastas nas mensagens. Cada uma guarda o estado de UM chat só (o da janela principal); com duas conversas abertas, a da janela separada pegaria o estado da outra. Resolver = passar esse estado para um por chat (uma refatoração no telas/chat). Pequenos também: o título da janela não acompanha a conversa renomeada, e soltar arquivo não mostra a camada \u0027Solte para enviar\u0027.",
+        "pergunta":  "EM ANDAMENTO (2026-11-28, decisão: resolver). Passar para um estado por chat a gravação de voz, a pesquisa na conversa, o agendar e as marcas das pastas, para funcionarem também na janela separada; e o título que acompanha a conversa renomeada e a camada \u0027Solte para enviar\u0027.",
         "registro":  "2026-11-27-20"
     },
     {
