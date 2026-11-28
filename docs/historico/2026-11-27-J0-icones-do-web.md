@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** paridade visual com o web (doc 03 §6); IR-143 (pacote de ícones de traço, feito na `aylis-conversa`, sem commit); pedido 29 do `docs/aylis/pedidos-ao-aylis.md`
 - **Branch:** `iron` (Aylis: `aylis-conversa`, sem commit)
-- **Commits:** (preencher)
+- **Commits:** `7628aec` (app); Aylis: sem commit
 
 ## Contexto
 O responsável pediu os mesmos ícones do web. O `conversa-web` não usa biblioteca: os ícones são os SVG do **Heroicons** escritos nos `.vue` (o outline de 24 com traço de 1,5, quase sempre; o mini de 20 e o solid de 24, preenchidos, em alguns lugares). O desktop usava subconjuntos do Material Symbols e do Fluent.
