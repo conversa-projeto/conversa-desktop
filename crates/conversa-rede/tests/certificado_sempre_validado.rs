@@ -9,8 +9,19 @@
 //!
 //! Os comentários ficam de fora (a documentação pode citar o que é proibido). O verificador do
 //! sistema faz o `dangerous()` dentro dele, na biblioteca: isso não é código daqui.
+//!
+//! **A única exceção** é o `conversa-rede/src/certificado_local.rs` (decisão do responsável,
+//! 2026-11-28, registro `2026-11-28-60`): o verificador que delega ao do sistema e, só num host de
+//! rede local, fixa a impressão do certificado. Nele também não pode haver o "aceitar tudo"
+//! ([`SEMPRE_PROIBIDOS`]), e ele tem de delegar ao verificador do sistema.
 
 use std::path::{Path, PathBuf};
+
+/// O verificador da rede local, o único que pode usar o `danger` do `rustls`.
+const EXCECAO: &str = "certificado_local.rs";
+
+/// O que nem a exceção pode ter.
+const SEMPRE_PROIBIDOS: &[&str] = &["danger_accept", "accept_invalid", "NoCertificateVerification"];
 
 /// O que não pode aparecer no código (sem os comentários).
 const PROIBIDOS: &[&str] = &[
@@ -75,12 +86,18 @@ fn nenhum_jeito_de_aceitar_qualquer_certificado() {
     }
     assert!(arquivos.len() > 20, "poucos fontes achados: {arquivos:?}");
 
+    let excecao = raiz().join("crates/conversa-rede/src").join(EXCECAO);
     let mut problemas = Vec::new();
     for arquivo in arquivos.iter().filter(|a| a.file_name() != Some(este)) {
         let codigo = std::fs::read_to_string(arquivo).unwrap_or_else(|e| panic!("{}: {e}", arquivo.display()));
+        let proibidos = if mesmo_arquivo(arquivo, &excecao) {
+            SEMPRE_PROIBIDOS
+        } else {
+            PROIBIDOS
+        };
         for (n, linha) in codigo.lines().enumerate() {
             let codigo = sem_comentario(linha);
-            for proibido in PROIBIDOS.iter().filter(|p| codigo.contains(**p)) {
+            for proibido in proibidos.iter().filter(|p| codigo.contains(**p)) {
                 problemas.push(format!(
                     "{}:{}: `{proibido}`: {}",
                     arquivo.display(),
@@ -95,4 +112,28 @@ fn nenhum_jeito_de_aceitar_qualquer_certificado() {
         "a validação do certificado não pode ser desligada (FC-106):\n{}",
         problemas.join("\n")
     );
+}
+
+fn mesmo_arquivo(a: &Path, b: &Path) -> bool {
+    match (a.canonicalize(), b.canonicalize()) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => false,
+    }
+}
+
+/// A exceção delega ao verificador do sistema: a recusa dele só é trocada pela fixação num host
+/// de rede local.
+#[test]
+fn a_excecao_da_rede_local_delega_ao_verificador_do_sistema() {
+    let caminho = raiz().join("crates/conversa-rede/src").join(EXCECAO);
+    let codigo = std::fs::read_to_string(&caminho).unwrap_or_else(|e| panic!("{}: {e}", caminho.display()));
+    for exigido in [
+        "rustls_platform_verifier::Verifier::new",
+        ".verify_server_cert(end_entity, intermediates, server_name, ocsp_response, now)",
+        "host_local(&host) && substituivel(&recusa)",
+        "self.sistema.verify_tls12_signature(",
+        "self.sistema.verify_tls13_signature(",
+    ] {
+        assert!(codigo.contains(exigido), "{EXCECAO} sem `{exigido}`");
+    }
 }

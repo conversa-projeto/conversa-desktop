@@ -8,6 +8,7 @@ use conversa_modelo::dispositivo::DescricaoDoAparelho;
 use conversa_modelo::janela_de_conversa::{LugarDaJanela, chave_da_conversa};
 use conversa_modelo::sistema::EventoDoSistema;
 use conversa_modelo::{Relogio, RelogioDoSistema};
+use conversa_rede::certificado_local::ImpressoesGuardadas;
 use conversa_rede::http::{ClienteHttp, ConfigHttp};
 use conversa_rede::tempo_real::{AbrirSocket, ConfigTempoReal};
 use conversa_rede::tls::Tls;
@@ -196,6 +197,8 @@ struct Interno {
     rt: Handle,
     config: ConfigDoNucleo,
     servidor: ServidorRepositorio,
+    /// As impressões dos certificados fixados, por host (registro `2026-11-28-60`).
+    certificados: Arc<dyn ImpressoesGuardadas>,
     /// O token da sessão, que o cliente HTTP lê a cada requisição. Quem põe é a
     /// [`SessaoRepositorio`].
     token: Arc<Estado<Option<Token>>>,
@@ -296,7 +299,11 @@ impl Nucleo {
     /// a lista segue o banco. O 401 e o `exp` do token acabam com a sessão (2.4, `crate::fim`).
     pub fn montar(rt: Handle, config: ConfigDoNucleo) -> Result<Nucleo, ErroDoNucleo> {
         let servidor = ServidorRepositorio::carregar(config.preferencias.clone());
-        let tls = Tls::do_sistema().map_err(|erro| ErroDoNucleo::Tls(erro.to_string()))?;
+        // O TLS do sistema com a fixação dos certificados (a rede local e o "Confiar"; registro
+        // 2026-11-28-60): um só, para a API, o WebSocket, os anexos, o WHIP/WHEP e o teste.
+        let certificados = crate::certificados::impressoes(config.preferencias.as_ref());
+        let tls = Tls::com_certificado_local(Arc::clone(&certificados))
+            .map_err(|erro| ErroDoNucleo::Tls(erro.to_string()))?;
         let token: Arc<Estado<Option<Token>>> = Arc::new(Estado::new(None));
         let aviso_de_sessao = AvisoDeSessao::new();
         let http = ClienteHttp::novo(
@@ -493,6 +500,7 @@ impl Nucleo {
                 rt,
                 config,
                 servidor,
+                certificados,
                 token,
                 aviso_de_sessao,
                 sessao,
@@ -547,6 +555,12 @@ impl Nucleo {
     /// O servidor configurado: o de agora, a troca e o salvar (1.13).
     pub fn servidor(&self) -> &ServidorRepositorio {
         &self.interno.servidor
+    }
+
+    /// As impressões dos certificados fixados (a rede local e o "Confiar"), por host: a tela do
+    /// servidor mostra, confia e esquece por aqui.
+    pub fn certificados(&self) -> &Arc<dyn ImpressoesGuardadas> {
+        &self.interno.certificados
     }
 
     /// O cliente HTTP do app (o "Testar conexão", os anexos, o WHIP/WHEP).

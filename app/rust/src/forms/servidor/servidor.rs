@@ -22,6 +22,14 @@ pub struct Data {
     tela: Option<(ServidorViewModel, Ponte)>,
 }
 
+impl FrmServidor {
+    /// O ViewModel desta janela, se o `form_show` já o criou (a resposta das perguntas do
+    /// certificado, no `crate::telas::servidor::ligacao`).
+    pub(crate) fn vm(&self) -> Option<&ServidorViewModel> {
+        self.data.tela.as_ref().map(|(vm, _)| vm)
+    }
+}
+
 // Os handlers têm o nome do componente (`btnSalvar_click`).
 #[allow(non_snake_case)]
 impl FrmServidor {

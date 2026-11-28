@@ -212,6 +212,22 @@ pub fn certificado_recusado(recusa: &CertificadoRecusado, endereco: &str) -> Avi
             ),
             None,
         ),
+        MotivoDoCertificado::CertificadoLocalMudou => (
+            aylis::tr_with(
+                "O certificado de {0} mudou desde que foi aceito neste computador. A conexão foi recusada para proteger seus dados.",
+                &[&endereco],
+            ),
+            Some(aylis::tr(
+                "Se o certificado do servidor foi trocado de propósito, use \"Esquecer este certificado\" em Configurações › Servidor e teste de novo.",
+            )),
+        ),
+        MotivoDoCertificado::ConfiarNoCertificado => (
+            aylis::tr_with(
+                "O certificado de {0} não foi emitido por uma autoridade em que este computador confia. Para conectar, confie neste certificado.",
+                &[&endereco],
+            ),
+            None,
+        ),
         MotivoDoCertificado::Outro => (
             aylis::tr_with(
                 "O certificado de {0} não passou na verificação. A conexão foi recusada para proteger seus dados.",
@@ -235,6 +251,7 @@ mod testes {
         CertificadoRecusado {
             motivo,
             detalhe: "invalid peer certificate".into(),
+            impressao: None,
         }
     }
 

@@ -17,6 +17,7 @@
 //! - [`tempo_real`]: o [`RealtimeClient`] do WebSocket e os [`EventoSocket`] (1.14).
 
 pub mod api;
+pub mod certificado_local;
 pub mod dto;
 mod erro;
 pub mod http;

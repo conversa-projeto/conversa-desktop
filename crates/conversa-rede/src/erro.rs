@@ -306,6 +306,7 @@ mod testes {
         let recusa = CertificadoRecusado {
             motivo: MotivoDoCertificado::AutoridadeDesconhecida,
             detalhe: "UnknownIssuer".into(),
+            impressao: None,
         };
         assert_eq!(
             ErroApi::classificar(FalhaHttp::Certificado(recusa.clone()), Autenticada),

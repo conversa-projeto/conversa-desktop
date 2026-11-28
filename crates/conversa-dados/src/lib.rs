@@ -16,6 +16,7 @@ mod autenticacao;
 mod avisos;
 mod cache_de_anexos;
 mod canais;
+mod certificados;
 mod ciclo;
 mod conexao;
 mod contatos;
@@ -70,6 +71,7 @@ pub use cache_de_anexos::{
     caminho_padrao_do_cache,
 };
 pub use canais::{CAPACIDADE_EVENTOS, Estado, Eventos};
+pub use certificados::ImpressoesNasPreferencias;
 pub use conexao::{ConexaoTempoReal, ConfigDaConexao};
 pub use contatos::ContatosRepositorio;
 pub use conversas::{AvatarDoGrupo, ConversasRepositorio, ErroDaDireta, ErroDoGrupo};

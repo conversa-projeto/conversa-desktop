@@ -22,6 +22,8 @@ futures-util = { workspace = true, features = ["sink"] }
 reqwest = { workspace = true, features = ["rustls-no-provider", "stream"] }
 rustls = { workspace = true, features = ["ring", "std", "tls12"] }
 rustls-platform-verifier.workspace = true
+# A impressão SHA-256 do certificado de rede local fixado (registro 2026-11-28-60).
+sha2.workspace = true
 # Os DTOs do contrato (TODO 1.8: os da sessão; 1.10: o resto).
 serde.workspace = true
 serde_json.workspace = true

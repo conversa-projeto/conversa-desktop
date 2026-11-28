@@ -8,8 +8,12 @@
 //!   sistema (no desenvolvimento, a CA do mkcert instalada no repositório do usuário), o nome e a
 //!   revogação do certificado final. A "revogação desconhecida" é ignorada, como no navegador: o
 //!   mkcert não publica lista de revogação, e é ela que derruba o `curl` do Windows. Nenhum
-//!   verificador próprio nem "aceitar tudo": o teste `certificado_sempre_validado` procura no
-//!   código do *workspace*.
+//!   "aceitar tudo": o teste `certificado_sempre_validado` procura no código do *workspace*.
+//! - **A exceção da rede local** (decisão do responsável, 2026-11-28; registro `2026-11-28-60`):
+//!   o TLS do app ([`Tls::com_certificado_local`]) aceita, num host de rede local, o certificado
+//!   que o sistema recusa pela autoridade ou pelo nome, **fixando a impressão SHA-256** dele na
+//!   primeira conexão; outra impressão depois é recusada. A regra inteira está no
+//!   [`crate::certificado_local`], o único verificador próprio do *workspace*.
 //! - O provedor `ring` vai na configuração, e não instalado no processo (nada de estado global).
 //! - Certificado recusado → [`CertificadoRecusado`], com o [`MotivoDoCertificado`] que a tela
 //!   transforma na mensagem com o guia do mkcert (`app/rust/src/mensagens.rs`).
@@ -30,6 +34,10 @@ use tokio_rustls::TlsConnector;
 use tokio_rustls::client::TlsStream;
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+
+use crate::certificado_local::{
+    CertificadoAConfirmar, CertificadoLocalMudou, ImpressoesGuardadas, config_com_fixacao_local,
+};
 
 /// Quanto esperar uma conexão: TCP, TLS e o *upgrade* do WebSocket, juntos.
 pub const PRAZO_DE_CONEXAO: Duration = Duration::from_secs(10);
@@ -53,6 +61,14 @@ impl Tls {
             .with_no_client_auth();
         Ok(Self {
             config: Arc::new(config),
+        })
+    }
+
+    /// O TLS do app: o do sistema e, num host de rede local, a fixação da impressão do certificado
+    /// (as impressões em `guardadas`; [`crate::certificado_local`]).
+    pub fn com_certificado_local(guardadas: Arc<dyn ImpressoesGuardadas>) -> Result<Self, rustls::Error> {
+        Ok(Self {
+            config: Arc::new(config_com_fixacao_local(guardadas)?),
         })
     }
 
@@ -153,6 +169,14 @@ pub enum MotivoDoCertificado {
     ForaDaValidade,
     /// Revogado por quem o emitiu.
     Revogado,
+    /// O certificado não é o que foi fixado (o de rede local aceito na primeira conexão, ou o
+    /// confiado pela pessoa; [`crate::certificado_local`]): a pessoa esquece o guardado em
+    /// Configurações › Servidor.
+    CertificadoLocalMudou,
+    /// Autoridade desconhecida num host fora da rede local, sem impressão guardada: a tela do
+    /// servidor pergunta "Confiar neste certificado?" (a impressão vai no
+    /// [`CertificadoRecusado::impressao`]).
+    ConfiarNoCertificado,
     /// Outro motivo (uso errado, assinatura, codificação...): o detalhe vai para o registro.
     Outro,
 }
@@ -167,9 +191,28 @@ impl MotivoDoCertificado {
                 Self::ForaDaValidade
             }
             E::Revoked => Self::Revogado,
+            E::Other(rustls::OtherError(causa)) if causa.downcast_ref::<CertificadoLocalMudou>().is_some() => {
+                Self::CertificadoLocalMudou
+            }
+            E::Other(rustls::OtherError(causa)) if causa.downcast_ref::<CertificadoAConfirmar>().is_some() => {
+                Self::ConfiarNoCertificado
+            }
             _ => Self::Outro,
         }
     }
+}
+
+/// A impressão SHA-256 do certificado recebido, quando a recusa veio da fixação.
+fn impressao_da_recusa(erro: &rustls::CertificateError) -> Option<String> {
+    let rustls::CertificateError::Other(rustls::OtherError(causa)) = erro else {
+        return None;
+    };
+    if let Some(confirmar) = causa.downcast_ref::<CertificadoAConfirmar>() {
+        return Some(confirmar.impressao.clone());
+    }
+    causa
+        .downcast_ref::<CertificadoLocalMudou>()
+        .map(|mudou| mudou.recebida.clone())
 }
 
 /// O certificado do servidor foi recusado, e a conexão não foi feita.
@@ -178,6 +221,9 @@ pub struct CertificadoRecusado {
     pub motivo: MotivoDoCertificado,
     /// O erro do `rustls`, para o registro (o motivo técnico; não tem segredo nenhum).
     pub detalhe: String,
+    /// A impressão SHA-256 do certificado recebido, quando a fixação recusou (o que mudou ou o
+    /// que espera o "Confiar").
+    pub impressao: Option<String>,
 }
 
 /// Procura nas causas de `erro` o certificado recusado pelo `rustls`. Serve para o erro do
@@ -190,6 +236,7 @@ pub fn certificado_recusado(erro: &(dyn Error + 'static)) -> Option<CertificadoR
             return Some(CertificadoRecusado {
                 motivo: MotivoDoCertificado::de(certificado),
                 detalhe: e.to_string(),
+                impressao: impressao_da_recusa(certificado),
             });
         }
         atual = proxima_causa(e);

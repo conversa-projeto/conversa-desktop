@@ -102,7 +102,7 @@ Instruções para quem trabalha neste repositório, pessoas ou agentes de IA. Le
 - **Idioma:** português do Brasil em código de domínio (tipos, funções, campos, como no Kotlin), textos de UI, commits e documentação. Nomes do Rust/serde/Aylis e das bibliotecas ficam como são; campos de DTO com os nomes do JSON do servidor.
 - **Contrato:** nunca deduza formatos do código legado. Consulte o doc 01 e, em caso de dúvida, o código do servidor (`../conversa/src`) e o web (`../conversa-web/src`).
 - **Segurança:**
-  - nunca desligar a validação de certificado (no desenvolvimento, a CA do mkcert instalada no repositório do usuário; `rustls` com as raízes do sistema);
+  - nunca desligar a validação de certificado (`rustls` com as raízes do sistema). **Exceção pela fixação** (decisão do responsável, 2026-11-28, registro `2026-11-28-60`): quando o sistema recusa, o `crates/conversa-rede/src/certificado_local.rs` fixa a impressão SHA-256 do certificado folha por host. Na rede local (`localhost`, IPs privados, `.local`/`.lan`/`.test`/`.home.arpa`), sozinho na primeira conexão (autoridade desconhecida ou nome que não bate); nos outros hosts, só a autoridade desconhecida e só com o "Confiar" da pessoa na tela do servidor. Outra impressão depois recusa; vencido, revogado e o resto recusam como sempre. É o único verificador próprio do *workspace* (o teste `certificado_sempre_validado` confere);
   - nunca registrar em log token, senha ou conteúdo de mensagem (redação no `conversa-registro`);
   - nunca guardar a senha do usuário, nem em texto nem com cifra reversível; só o token, com DPAPI (ADR 0003);
   - validar todo identificador vindo do servidor antes de usá-lo como caminho de arquivo;

@@ -97,6 +97,11 @@ pub struct Preferencias {
     /// próxima abre ali. Vale neste computador, para todas as contas.
     #[serde(default)]
     pub janelas_de_conversa: BTreeMap<String, LugarDaJanela>,
+    /// As impressões SHA-256 dos certificados fixados, por host (registro `2026-11-28-60`): o de
+    /// rede local aceito na primeira conexão e o que a pessoa confiou ("Confiar neste
+    /// certificado?"). Vale neste computador; não é segredo.
+    #[serde(default)]
+    pub certificados_fixados: BTreeMap<String, String>,
     #[serde(flatten)]
     pub outras: Map<String, Value>,
 }
@@ -126,6 +131,7 @@ impl Default for Preferencias {
             nao_perturbe_ate: None,
             chamada_so_pisca_no_silencio: false,
             janelas_de_conversa: BTreeMap::new(),
+            certificados_fixados: BTreeMap::new(),
             outras: Map::new(),
         }
     }

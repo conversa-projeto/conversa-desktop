@@ -1156,5 +1156,15 @@
   "Ninguém com “{0}”": "Ninguém com “{0}”",
   "Pedir confirmação": "Pedir confirmação",
   "Pronto": "Pronto",
-  "A janela \"Quem precisa confirmar\" não abriu.": "A janela \"Quem precisa confirmar\" não abriu."
+  "A janela \"Quem precisa confirmar\" não abriu.": "A janela \"Quem precisa confirmar\" não abriu.",
+  "Certificado aceito por impressão digital (SHA-256): {0}": "Certificado aceito por impressão digital (SHA-256): {0}",
+  "Confiar neste certificado?": "Confiar neste certificado?",
+  "Confiar": "Confiar",
+  "O certificado de {0} não foi emitido por uma autoridade em que este computador confia. Confie só se você reconhece este servidor.\n\nImpressão digital (SHA-256):\n{1}": "O certificado de {0} não foi emitido por uma autoridade em que este computador confia. Confie só se você reconhece este servidor.\n\nImpressão digital (SHA-256):\n{1}",
+  "O certificado mudou": "O certificado mudou",
+  "O certificado de {0} não é o que foi aceito neste computador. Se o certificado do servidor foi trocado de propósito, esqueça o guardado e teste de novo.": "O certificado de {0} não é o que foi aceito neste computador. Se o certificado do servidor foi trocado de propósito, esqueça o guardado e teste de novo.",
+  "Esquecer este certificado": "Esquecer este certificado",
+  "O certificado de {0} mudou desde que foi aceito neste computador. A conexão foi recusada para proteger seus dados.": "O certificado de {0} mudou desde que foi aceito neste computador. A conexão foi recusada para proteger seus dados.",
+  "Se o certificado do servidor foi trocado de propósito, use \"Esquecer este certificado\" em Configurações › Servidor e teste de novo.": "Se o certificado do servidor foi trocado de propósito, use \"Esquecer este certificado\" em Configurações › Servidor e teste de novo.",
+  "O certificado de {0} não foi emitido por uma autoridade em que este computador confia. Para conectar, confie neste certificado.": "O certificado de {0} não foi emitido por uma autoridade em que este computador confia. Para conectar, confie neste certificado."
 }
