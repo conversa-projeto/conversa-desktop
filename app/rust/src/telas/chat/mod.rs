@@ -1234,6 +1234,30 @@ pub fn fim_a_mostra(topo: f32, altura: f32, altura_da_lista: f32) -> bool {
     fim >= 0.0 && fim <= altura_da_lista + 2.0
 }
 
+/// Algum pedaço da linha que começa em `topo` e tem `altura` está na lista de `altura_da_lista`
+/// (ATV-05; W `box.bottom > limite.top && box.top < limite.bottom`): basta para a reação contar
+/// como vista.
+pub fn algo_a_mostra(topo: f32, altura: f32, altura_da_lista: f32) -> bool {
+    topo + altura > 0.0 && topo < altura_da_lista
+}
+
+/// As reações de outras pessoas na `mensagem` (W `deOutros`): a soma das quantidades, sem a minha.
+pub fn reacoes_de_outros(mensagem: &Mensagem) -> i64 {
+    mensagem
+        .reacoes
+        .iter()
+        .map(|r| i64::from(r.quantidade) - i64::from(r.reagiu))
+        .sum()
+}
+
+/// A minha `mensagem` à mostra, já no servidor e com reação de outra pessoa, conclui a atividade da
+/// reação (ATV-05; W `useScrollManager`, o `reacoesVistas`): o id e quantas reações de outros ela
+/// tem (uma reação nova avisa de novo).
+pub fn reacao_a_avisar(mensagem: &Mensagem, eu: i64) -> Option<(i64, i64)> {
+    let de_outros = reacoes_de_outros(mensagem);
+    (mensagem.id > 0 && mensagem.remetente_id == eu && de_outros > 0).then_some((mensagem.id, de_outros))
+}
+
 /// O que vai na coluna à direita da minha bolha (3.11, MSG-08; W `MessageBubble.vue`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ColunaDoStatus {
@@ -2534,6 +2558,21 @@ impl ChatViewModel {
             let conversa_id = self.conversa_id;
             self.nucleo.rt().spawn(async move {
                 mensagens.marcar_vistas(conversa_id, ids).await;
+            });
+        }
+    }
+
+    /// As minhas mensagens com reação de outra pessoa que a pessoa viu, com a janela ativa (ATV-05):
+    /// `vistas` com o id e as reações de outros ([`reacao_a_avisar`]). Vão ao `POST
+    /// /atividades/reacoes-vistas` fora da thread da tela; o repositório das atividades não manda
+    /// a mesma de novo (só com uma reação nova) e a que falhou volta a ir na próxima olhada.
+    pub fn avisar_reacoes_vistas(&self, vistas: Vec<(i64, i64)>) {
+        if vistas.is_empty() {
+            return;
+        }
+        if let Some(sync) = self.nucleo.sincronizacao().cloned() {
+            self.nucleo.rt().spawn(async move {
+                sync.atividades().concluir_reacoes_vistas(&vistas).await;
             });
         }
     }
@@ -4272,6 +4311,40 @@ mod testes {
         // A mais alta que a lista: só com o fim à mostra.
         assert!(fim_a_mostra(-200.0, 400.0, 300.0));
         assert!(!fim_a_mostra(-50.0, 400.0, 300.0));
+    }
+
+    #[test]
+    fn a_reacao_conta_como_vista_com_algum_pedaco_a_mostra() {
+        assert!(algo_a_mostra(0.0, 60.0, 300.0), "inteira");
+        assert!(algo_a_mostra(250.0, 60.0, 300.0), "o fim cortado embaixo");
+        assert!(algo_a_mostra(-50.0, 60.0, 300.0), "o começo cortado em cima");
+        assert!(algo_a_mostra(-50.0, 400.0, 300.0), "a mais alta que a lista");
+        assert!(!algo_a_mostra(-60.0, 60.0, 300.0), "logo acima da lista");
+        assert!(!algo_a_mostra(300.0, 60.0, 300.0), "logo abaixo da lista");
+    }
+
+    #[test]
+    fn so_a_minha_no_servidor_com_reacao_de_outros_avisa() {
+        let reacao = |emoji: &str, quantidade: i32, reagiu: bool| conversa_modelo::mensagem::Reacao {
+            emoji: emoji.into(),
+            quantidade,
+            reagiu,
+            usuarios: Vec::new(),
+        };
+        let com = |id: i64, reacoes| Mensagem { reacoes, ..minha(id) };
+        // Dois no 👍 (um sou eu) e um no ❤️: duas de outros.
+        let duas = com(10, vec![reacao("👍", 2, true), reacao("❤️", 1, false)]);
+        assert_eq!(reacoes_de_outros(&duas), 2);
+        assert_eq!(reacao_a_avisar(&duas, 7), Some((10, 2)));
+        assert_eq!(
+            reacao_a_avisar(&com(11, vec![reacao("👍", 1, true)]), 7),
+            None,
+            "só a minha"
+        );
+        assert_eq!(reacao_a_avisar(&com(12, Vec::new()), 7), None, "sem reação");
+        assert_eq!(reacao_a_avisar(&duas, 8), None, "de outra pessoa");
+        let otimista = Mensagem { id: -3, ..duas };
+        assert_eq!(reacao_a_avisar(&otimista, 7), None, "ainda no aparelho");
     }
 
     #[test]

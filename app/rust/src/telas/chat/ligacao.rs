@@ -49,6 +49,7 @@ use super::{
     acoes, audio, barra_de_gravacao, citacao, confirmacao, enquete, marcas, mencoes, midia, miniaturas, postagem,
     reacoes, salto, soltar, transcricao, virada,
 };
+use super::{algo_a_mostra, reacao_a_avisar};
 use crate::componentes::estado::{PainelDeEstado, TentarDeNovo};
 use crate::componentes::{avatar, faixa};
 use crate::generated::{
@@ -1083,6 +1084,11 @@ fn topo_das_ultimas(ui: &Ui, c: &FrmChatComponents, indice: usize) -> f32 {
 /// ([`a_marcar_como_vista`]) vão ao ViewModel, e as postagens à mostra com respostas não lidas
 /// ([`PostagemAMostra::da`], 3.12) também. Minimizada, sem foco ou na bandeja, nada vai. Antes da
 /// abertura pôr a lista no lugar (3.15), também não: a linha "Últimas" é decidida com as não lidas
+///
+/// Na mesma olhada, as minhas com reação de outra pessoa que têm algum pedaço à mostra
+/// ([`algo_a_mostra`], [`reacao_a_avisar`]) concluem a atividade da reação (ATV-05; W
+/// `validarMensagensCompletamenteVisiveis`, o `reacoesVistas`): o repositório manda cada uma uma
+/// vez por quantidade de reações.
 /// de antes.
 fn marcar_as_vistas(ui: &mut Ui, form: ComponentId) {
     let Some(c) = FrmChat::components_of(ui, form) else {
@@ -1094,17 +1100,34 @@ fn marcar_as_vistas(ui: &mut Ui, form: ComponentId) {
     }
     let altura = ui.control(lista).map_or(0.0, |l| l.bounds().height);
     let deslocamento = VirtualList::scroll_offset(ui, lista);
-    let a_mostra: Vec<usize> = VirtualList::visible(ui, lista)
+    let posicoes: Vec<(usize, f32, f32)> = VirtualList::visible(ui, lista)
         .into_iter()
-        .filter(|&i| {
-            VirtualList::item_span(ui, lista, i)
-                .is_some_and(|(inicio, tamanho)| fim_a_mostra(inicio - deslocamento, tamanho, altura))
+        .filter_map(|i| {
+            VirtualList::item_span(ui, lista, i).map(|(inicio, tamanho)| (i, inicio - deslocamento, tamanho))
         })
         .collect();
-    if a_mostra.is_empty() {
+    let a_mostra: Vec<usize> = posicoes
+        .iter()
+        .filter(|&&(_, topo, tamanho)| fim_a_mostra(topo, tamanho, altura))
+        .map(|&(i, _, _)| i)
+        .collect();
+    let com_algo: Vec<usize> = posicoes
+        .iter()
+        .filter(|&&(_, topo, tamanho)| algo_a_mostra(topo, tamanho, altura))
+        .map(|&(i, _, _)| i)
+        .collect();
+    if com_algo.is_empty() {
         return;
     }
     ui.with_form::<FrmChat>(form, move |frm, _| {
+        let reacoes: Vec<(i64, i64)> = com_algo
+            .iter()
+            .filter_map(|&i| frm.data.mensagens.get(i))
+            .filter_map(|m| reacao_a_avisar(m, eu))
+            .collect();
+        if let Some(tela) = &frm.data.tela {
+            tela.vm.avisar_reacoes_vistas(reacoes);
+        }
         let eu = frm.data.eu;
         let linhas = || a_mostra.iter().filter_map(|&i| frm.data.mensagens.get(i));
         let ids: Vec<i64> = linhas().filter(|m| a_marcar_como_vista(m, eu)).map(|m| m.id).collect();
