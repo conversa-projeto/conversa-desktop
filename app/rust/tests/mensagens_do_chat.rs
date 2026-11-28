@@ -1173,8 +1173,8 @@ fn as_bolhas_mostram_o_texto_como_foi_escrito() {
             3,
             8,
             serde_json::json!([
-                {"id": 103, "ordem": 1, "tipo": 2, "conteudo": "abc", "nome": "foto", "extensao": "png"},
-                {"id": 104, "ordem": 2, "tipo": 1, "conteudo": "legenda"}
+                {"id": 104, "ordem": 1, "tipo": 1, "conteudo": "legenda"},
+                {"id": 103, "ordem": 2, "tipo": 2, "conteudo": "abc", "nome": "foto", "extensao": "png"}
             ])
         ),
     ]);

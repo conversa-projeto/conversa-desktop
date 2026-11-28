@@ -40,10 +40,10 @@ use super::{
     AnexoNoCampo, AoChegar, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada,
     EstadoDasPostagens, EstadoDoChat, EventoDoChat, LONGE_DO_FIM, LinhaUltimas, Marcador, MensagensDoChat,
     MudancaNaLista, NO_FIM, PERTO_DO_FIM, ParteDaBolha, RecusaDosAnexos, RespostaAMensagem, RespostaAPostagem,
-    ResumoDaPostagem, SituacaoDaChamada, StatusEntrega, SubtituloDoChat, Trecho, VisualDosBlocos, a_marcar_como_vista, a_ultimas_segura,
-    ao_chegar, arranjo_da_linha, bolha_de_chamada, coluna_do_status, comparar_listas, distancia_do_fim, fim_a_mostra,
-    hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
-    por_cento_do_envio, respostas_do_cartao,
+    ResumoDaPostagem, SituacaoDaChamada, StatusEntrega, SubtituloDoChat, Trecho, VisualDosBlocos, a_marcar_como_vista,
+    a_ultimas_segura, ao_chegar, arranjo_da_linha, bolha_de_chamada, coluna_do_status, comparar_listas,
+    distancia_do_fim, fim_a_mostra, hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe,
+    partes_da_bolha, partes_do_conteudo, por_cento_do_envio, respostas_do_cartao,
 };
 use super::{
     acoes, audio, barra_de_gravacao, citacao, confirmacao, enquete, marcas, mencoes, midia, miniaturas, postagem,
@@ -1543,9 +1543,10 @@ pub(crate) fn preencher_a_bolha(
         let (partes, pecas) = if so_audio || sem_proprios {
             (Vec::new(), Vec::new())
         } else if audios > 0.0 {
-            midia::bolha_com_midia(&audio::sem_os_audios(mensagem))
+            midia::bolha_na_ordem(&audio::sem_os_audios(mensagem))
         } else {
-            midia::bolha_com_midia(mensagem)
+            // Na ordem do `ordem` (o web intercala): o texto depois de uma peça vai entre as peças.
+            midia::bolha_na_ordem(mensagem)
         };
         let antes = audios > 0.0 && texto_antes_dos_audios(mensagem);
         let (usado, outro) = if antes { (id_antes, id) } else { (id, id_antes) };
@@ -2138,7 +2139,8 @@ pub(crate) fn preencher_os_blocos(
             continue;
         };
         for (propriedade, valor) in [("code_open", &abertos), ("code_raw", &como_codigo)] {
-            let igual = matches!(ui.get_prop(id, propriedade), Ok(aylis::core::PropValue::String(atual)) if atual == *valor);
+            let igual =
+                matches!(ui.get_prop(id, propriedade), Ok(aylis::core::PropValue::String(atual)) if atual == *valor);
             if !igual && let Err(erro) = ui.set_prop(id, propriedade, valor.clone()) {
                 tracing::warn!("o estado dos blocos de código não foi para a bolha: {erro}");
             }

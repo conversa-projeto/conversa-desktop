@@ -37,7 +37,7 @@ use super::midia::{
     tamanho_na_bolha,
 };
 use super::video::{self, PecasDaFoto};
-use crate::generated::{FrmChat, FrmChatComponents, Icon, Label, Layout, Panel};
+use crate::generated::{FrmChat, FrmChatComponents, Icon, Label, Layout, Markdown, Panel};
 use crate::telas::arquivos::ligacao::PecasDaLinha;
 use crate::telas::{self, arquivos, visualizador};
 
@@ -469,6 +469,17 @@ fn preencher_as_pecas_em(
     else {
         return 0.0;
     };
+    // O `Markdown` do trecho de texto entre as peças (a bolha na ordem, `midia::bolha_na_ordem`).
+    let Some(trecho) = parte(
+        ui,
+        if minha {
+            c.mdTrechoPropria.id
+        } else {
+            c.mdTrechoOutro.id
+        },
+    ) else {
+        return 0.0;
+    };
     let lugar = no_lugar.unwrap_or(lugar);
     Layout { id: lugar }.set_visible(ui, !pecas.is_empty());
     let copias = copias_das_respostas(ui, lugar, modelo, pecas.len());
@@ -482,8 +493,27 @@ fn preencher_as_pecas_em(
         };
         // A cópia que mostrava uma imagem pode passar a vídeo ou a arquivo (7.10).
         super::copiar::registrar_a_imagem(ui, foto, None);
+        // O trecho de texto (a cópia pode passar de texto a mídia e de volta).
+        let trecho = na_copia(ui, trecho).map(|id| Markdown { id });
+        if let PecaDaBolha::Texto(partes) = peca {
+            Panel { id: foto }.set_visible(ui, false);
+            Panel { id: linha }.set_visible(ui, false);
+            let Some(texto) = trecho else {
+                continue;
+            };
+            texto.set_visible(ui, true);
+            // Os eventos não vão na cópia: o *link* e o Shift+F10, como no texto da bolha.
+            ui.on(texto.id, "on_link", move |ui, _, args| ligacao::abrir_o_link(ui, args));
+            super::acoes::ligar_o_teclado(ui, c.form.id, texto.id);
+            mais_larga = mais_larga.max(ligacao::preencher_o_texto(ui, texto, partes));
+            continue;
+        }
+        if let Some(texto) = trecho {
+            texto.set_visible(ui, false);
+            texto.set_text(ui, String::new());
+        }
         let arquivo = match peca {
-            PecaDaBolha::Imagem { .. } | PecaDaBolha::Video(_) => None,
+            PecaDaBolha::Imagem { .. } | PecaDaBolha::Video(_) | PecaDaBolha::Texto(_) => None,
             PecaDaBolha::Arquivo(arquivo) => Some(arquivo),
         };
         Panel { id: foto }.set_visible(ui, arquivo.is_none());
@@ -539,7 +569,7 @@ fn preencher_as_pecas_em(
                 ligar_a_abertura(ui, c.form.id, foto, mensagem.id, *ordem, origem.clone(), citada.clone());
                 original
             }
-            PecaDaBolha::Arquivo(_) => continue,
+            PecaDaBolha::Arquivo(_) | PecaDaBolha::Texto(_) => continue,
         };
         let (largura, altura) = tamanho_na_bolha(original, largura_maxima);
         painel.set_width(ui, f64::from(largura));

@@ -144,6 +144,19 @@ fn textos_da_linha(c: &FrmChatComponents) -> [ComponentId; 5] {
     ]
 }
 
+/// Os trechos de texto entre as peças da linha `indice` (a bolha na ordem, `midia::bolha_na_ordem`):
+/// o `Markdown` de cada cópia da peça, o último filho dela.
+fn trechos_da_linha(ui: &Ui, c: &FrmChatComponents, indice: usize) -> Vec<ComponentId> {
+    let lista = c.lstMensagens.id;
+    [c.lytAnexosOutro.id, c.lytAnexosPropria.id]
+        .into_iter()
+        .filter_map(|modelo| VirtualList::part(ui, lista, indice, modelo))
+        .flat_map(|lugar| ui.children(lugar).to_vec())
+        .filter_map(|copia| ui.children(copia).last().copied())
+        .filter(|&id| ui.get::<aylis::prelude::Markdown>(id).is_some())
+        .collect()
+}
+
 /// Onde caiu o clique em `peca`, da linha `indice` (W `alvoDoClique`: `closest('img')` e
 /// `[data-conteudo-texto]`): no texto da mensagem, numa imagem (a peça ou algo dentro dela) ou em
 /// nenhum dos dois.
@@ -153,6 +166,7 @@ pub(crate) fn alvo_da_peca(ui: &Ui, c: &FrmChatComponents, indice: usize, peca: 
         .into_iter()
         .filter_map(|modelo| VirtualList::part(ui, lista, indice, modelo))
         .any(|texto| texto == peca)
+        || trechos_da_linha(ui, c, indice).contains(&peca)
     {
         return AlvoDaCopia::Texto;
     }
@@ -177,6 +191,7 @@ pub(crate) fn selecao_na_linha(ui: &Ui, c: &FrmChatComponents, indice: usize) ->
     textos_da_linha(c)
         .into_iter()
         .filter_map(|modelo| VirtualList::part(ui, lista, indice, modelo))
+        .chain(trechos_da_linha(ui, c, indice))
         .filter(|&id| ui.control(id).is_some_and(|cb| cb.visible()))
         .filter_map(|id| {
             ui.get::<aylis::prelude::Markdown>(id)

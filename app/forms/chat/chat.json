@@ -1117,6 +1117,22 @@
                                     "text_color": "texto_bolha_outro"
                                   }
                                 ]
+                              },
+                              {
+                                "class": "Markdown",
+                                "name": "mdTrechoOutro",
+                                "text": "",
+                                "align": "top",
+                                "auto_size": true,
+                                "padding": [0, 0, 0, 0],
+                                "tab_stop": false,
+                                "selectable": true,
+                                "spans": "mention",
+                                "code_header": true,
+                                "code_max_height": 240,
+                                "code_previews": "md, markdown, csv, tsv, mermaid",
+                                "text_color": "texto_bolha_outro",
+                                "visible": false
                               }
                             ]
                           }
@@ -2852,6 +2868,23 @@
                                         "text_color": "texto_bolha_propria"
                                       }
                                     ]
+                                  },
+                                  {
+                                    "class": "Markdown",
+                                    "name": "mdTrechoPropria",
+                                    "text": "",
+                                    "align": "top",
+                                    "auto_size": true,
+                                    "padding": [0, 0, 0, 0],
+                                    "tab_stop": false,
+                                    "selectable": true,
+                                    "spans": "mention",
+                                    "code_header": true,
+                                    "code_max_height": 240,
+                                    "code_previews": "md, markdown, csv, tsv, mermaid",
+                                    "style": "bolha_propria",
+                                    "text_color": "texto_bolha_propria",
+                                    "visible": false
                                   }
                                 ]
                               }

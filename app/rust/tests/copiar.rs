@@ -407,8 +407,15 @@ fn bolha(ui: &Ui, c: &FrmChatComponents, indice: usize) -> ComponentId {
         .unwrap_or_else(|| panic!("a linha {indice} tem bolha"))
 }
 
-/// O texto à mostra da mensagem da linha `indice` (o `Markdown` da bolha).
+/// O texto à mostra da mensagem da linha `indice` (o `Markdown` da bolha ou, com o texto depois
+/// da imagem, o trecho entre as peças: o último filho de cada cópia da peça).
 fn texto_da_linha(ui: &Ui, c: &FrmChatComponents, indice: usize) -> ComponentId {
+    let trechos: Vec<ComponentId> = [c.lytAnexosOutro.id, c.lytAnexosPropria.id]
+        .into_iter()
+        .map(|modelo| na_linha(ui, c, indice, modelo))
+        .flat_map(|lugar| ui.children(lugar).to_vec())
+        .filter_map(|copia| ui.children(copia).last().copied())
+        .collect();
     [
         c.mdTextoOutro.id,
         c.mdTextoAntesOutro.id,
@@ -417,6 +424,7 @@ fn texto_da_linha(ui: &Ui, c: &FrmChatComponents, indice: usize) -> ComponentId 
     ]
     .into_iter()
     .map(|modelo| na_linha(ui, c, indice, modelo))
+    .chain(trechos)
     .find(|&id| visivel(ui, id) && ui.get::<Markdown>(id).is_some_and(|m| !m.text.is_empty()))
     .unwrap_or_else(|| panic!("a linha {indice} tem texto"))
 }

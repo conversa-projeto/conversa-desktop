@@ -83,6 +83,9 @@ pub enum PecaDaBolha {
     /// Um vídeo (o arquivo com a extensão de vídeo, 4.11): o primeiro quadro com o "play"; o
     /// clique abre o visualizador de vídeo.
     Video(VideoDaBolha),
+    /// Um trecho de texto entre as peças ([`bolha_na_ordem`]): os textos seguidos (e os marcadores
+    /// dos tipos sem bolha própria) entre uma peça e a outra, no `Markdown` da cópia da peça.
+    Texto(Vec<ParteDaBolha>),
 }
 
 /// O que a bolha do vídeo mostra e o visualizador abre.
@@ -237,6 +240,60 @@ pub fn bolha_com_midia(mensagem: &Mensagem) -> (Vec<ParteDaBolha>, Vec<PecaDaBol
         ..mensagem.clone()
     };
     (partes_do_conteudo(&so_o_texto), pecas)
+}
+
+/// A bolha padrão de `mensagem` (não oculta) com os conteúdos na ordem do `ordem`, como o web
+/// (W `BolhaPadrao.vue` e `MessageContent.vue`, que mostram um conteúdo depois do outro). Quando
+/// algum texto vem depois de uma imagem ou de um arquivo (a `[imagem, texto, imagem]`), tudo vai
+/// nas peças, na ordem: cada trecho de texto entre elas vira um [`PecaDaBolha::Texto`], e as
+/// partes do texto de cima ficam vazias. Sem texto depois de peça, o mesmo de [`bolha_com_midia`]
+/// (o texto em cima e as peças embaixo, que já é a ordem).
+pub fn bolha_na_ordem(mensagem: &Mensagem) -> (Vec<ParteDaBolha>, Vec<PecaDaBolha>) {
+    let mut conteudos: Vec<&Conteudo> = mensagem.conteudos.iter().collect();
+    conteudos.sort_by_key(|c| c.ordem);
+    let intercalada = conteudos.iter().skip_while(|c| !e_peca(c)).any(|c| conta_no_trecho(c));
+    if !intercalada {
+        if conteudos
+            .iter()
+            .zip(&mensagem.conteudos)
+            .all(|(a, b)| std::ptr::eq(*a, b))
+        {
+            return bolha_com_midia(mensagem);
+        }
+        let ordenada = Mensagem {
+            conteudos: conteudos.into_iter().cloned().collect(),
+            ..mensagem.clone()
+        };
+        return bolha_com_midia(&ordenada);
+    }
+    let mut blocos = Vec::new();
+    let mut trecho: Vec<Conteudo> = Vec::new();
+    let fechar = |trecho: &mut Vec<Conteudo>, blocos: &mut Vec<PecaDaBolha>| {
+        if trecho.iter().any(|c| conta_no_trecho(&c)) {
+            let so_o_trecho = Mensagem {
+                conteudos: std::mem::take(trecho),
+                ..mensagem.clone()
+            };
+            blocos.push(PecaDaBolha::Texto(partes_do_conteudo(&so_o_trecho)));
+        }
+        trecho.clear();
+    };
+    for c in conteudos {
+        if e_peca(c) {
+            fechar(&mut trecho, &mut blocos);
+            blocos.push(peca(mensagem, c));
+        } else {
+            trecho.push(c.clone());
+        }
+    }
+    fechar(&mut trecho, &mut blocos);
+    (Vec::new(), blocos)
+}
+
+/// O conteúdo que não é peça e aparece no trecho (o texto em branco fica de fora, como em
+/// [`partes_do_conteudo`]).
+fn conta_no_trecho(conteudo: &&Conteudo) -> bool {
+    !e_peca(conteudo) && (conteudo.tipo != TipoConteudo::Texto || !conteudo.conteudo.trim().is_empty())
 }
 
 /// A imagem sozinha da `mensagem` (a bolha de imagem, `TipoExibicao::Imagem`): a ordem e a origem
@@ -578,5 +635,56 @@ mod testes {
         assert_eq!(imagem_sozinha(&m), Some((3, Some(OrigemDoAnexo::Servidor(ID.into())))));
         let texto = mensagem(5, vec![conteudo(1, TipoConteudo::Texto, "oi")]);
         assert_eq!(imagem_sozinha(&texto), None);
+    }
+
+    #[test]
+    fn a_bolha_na_ordem_intercala_o_texto_e_as_pecas() {
+        let imagem = |ordem| PecaDaBolha::Imagem {
+            ordem,
+            origem: Some(OrigemDoAnexo::Servidor(ID.into())),
+        };
+        let trecho = |t: &str| PecaDaBolha::Texto(vec![ParteDaBolha::Texto(t.into())]);
+        // A [imagem, texto, imagem]: tudo nas peças, na ordem.
+        let m = mensagem(
+            23,
+            vec![
+                conteudo(1, TipoConteudo::Imagem, ID),
+                conteudo(2, TipoConteudo::Texto, "Algo aqui"),
+                conteudo(3, TipoConteudo::Imagem, ID),
+            ],
+        );
+        assert_eq!(
+            bolha_na_ordem(&m),
+            (Vec::new(), vec![imagem(1), trecho("Algo aqui"), imagem(3)])
+        );
+        // A [texto, imagem, texto, imagem], com os conteúdos fora da ordem e um texto em branco.
+        let m = mensagem(
+            24,
+            vec![
+                conteudo(4, TipoConteudo::Imagem, ID),
+                conteudo(3, TipoConteudo::Texto, "MENSAGEM"),
+                conteudo(1, TipoConteudo::Texto, "MENSAGEM 1"),
+                conteudo(2, TipoConteudo::Imagem, ID),
+                conteudo(5, TipoConteudo::Texto, "   "),
+            ],
+        );
+        assert_eq!(
+            bolha_na_ordem(&m),
+            (
+                Vec::new(),
+                vec![trecho("MENSAGEM 1"), imagem(2), trecho("MENSAGEM"), imagem(4)]
+            )
+        );
+        // O texto só antes das peças fica em cima, como antes.
+        let m = mensagem(
+            5,
+            vec![
+                conteudo(1, TipoConteudo::Texto, "Olha"),
+                conteudo(2, TipoConteudo::Imagem, ID),
+                conteudo(3, TipoConteudo::Texto, " "),
+            ],
+        );
+        assert_eq!(bolha_na_ordem(&m), bolha_com_midia(&m));
+        assert_eq!(bolha_na_ordem(&m).0, vec![ParteDaBolha::Texto("Olha".into())]);
     }
 }
