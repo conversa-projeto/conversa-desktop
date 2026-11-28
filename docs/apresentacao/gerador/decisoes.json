@@ -1,146 +1,122 @@
 [
     {
-        "tema":  "Mídia real das chamadas",
-        "itens":  "CHA-01, CHA-03, CHA-04, CHA-10, CHA-11, CHA-20, CFG-06, DSK-30 (e a pré-conexão do CHA-27)",
-        "pergunta":  "Ligar a libwebrtc no app pede o +crt-static no executável inteiro (muda o build de todos os crates e o instalador). Ligar?",
-        "registro":  "2026-11-26-31, 2026-11-26-41"
-    },
-    {
         "tema":  "Mudo por conversa",
         "itens":  "DSK-06",
-        "pergunta":  "Nem o web, nem o Android, nem o servidor têm. Opções: (1) esperar o campo no servidor (S57), recomendado; (2) mudo só no desktop, nas preferências do computador (decidir onde liga, o que cala, se a menção avisa e se tem prazo); (3) tirar da paridade.",
+        "pergunta":  "MANTIDA PENDENTE (2026-11-28). Nem o web, nem o Android, nem o servidor têm. Opções: esperar o campo no servidor (S57); mudo só no desktop; tirar da paridade.",
         "registro":  "2026-11-15-21"
     },
     {
         "tema":  "Remover membro: grupos antigos",
         "itens":  "CON-08",
-        "pergunta":  "Nos grupos antigos o criado_por está vazio, e nesses ninguém remove os outros (o mesmo no grupo cujo criador saiu). Preencher por migração (com que regra?) ou deixar?",
-        "registro":  "2026-11-27-06"
-    },
-    {
-        "tema":  "Commits no servidor e no web",
-        "itens":  "CON-08",
-        "pergunta":  "O servidor (conversa) e o web (conversa-web) têm mudanças sem commit do CON-08 (só quem criou remove; o aviso pelo WS 40; o criador na lista de membros). Commitar e enviar?",
+        "pergunta":  "MANTIDA PENDENTE (2026-11-28). Nos grupos antigos o criado_por está vazio, e nesses ninguém remove os outros (o mesmo no grupo cujo criador saiu).",
         "registro":  "2026-11-27-06"
     },
     {
         "tema":  "Ativador COM do toast",
         "itens":  "CON-12, DSK-05",
-        "pergunta":  "O \"Marcar como lida\" com o app fechado e a resposta digitada no toast pedem o ativador COM no Aylis (estimativa: 2 a 3 dias com a bateria). Pedir ao desenvolvedor do Aylis ou deixar?",
+        "pergunta":  "EM ANDAMENTO (2026-11-28, decisão: resolver internamente). O \u0027Marcar como lida\u0027 com o app fechado e a resposta digitada no toast pedem o ativador COM; feito na cópia do Aylis do app e anotado para o desenvolvedor do Aylis.",
         "registro":  "2026-11-27-07"
     },
     {
-        "tema":  "Campo de mensagem rico",
-        "itens":  "ENV-21 (e a peça de código no meio do texto, ENV-28)",
-        "pergunta":  "A decisão FC-416 e a IR-30: o campo com anexo, figurinha, código e menção no meio do texto.",
-        "registro":  "TODO 4.x, FC-416"
+        "tema":  "Campo de mensagem rico (explicação)",
+        "itens":  "ENV-21, ENV-28",
+        "pergunta":  "AGUARDA DECISÃO. Hoje o campo do desktop é texto puro, com uma faixa em cima para os anexos e a peça de código; tudo vai depois do texto. No web o campo é um editor rico (Tiptap): a imagem, a figurinha, o código e a menção ficam no meio do texto, onde a pessoa os pôs, podem ser arrastados e apagados como um caractere, e saem na mensagem nessa ordem. Para o desktop ter isso, o Aylis precisa de um editor com objetos no meio do texto (a IR-30): hoje o Edit/Memo só têm texto. Opções: (a) pedir ao desenvolvedor do Aylis o editor rico (ou fazer na cópia do Aylis do app); (b) manter o campo simplificado, que já envia tudo, só não na ordem livre. É a decisão FC-416.",
+        "registro":  "TODO 4.x (FC-416), doc 09 IR-30"
     },
     {
-        "tema":  "O \"+\" sem permissão nenhuma",
+        "tema":  "O \u0027+\u0027 sem permissão nenhuma",
         "itens":  "ENV-10, GER-09",
-        "pergunta":  "Sem permissão de anexo, postagem, votação ou confirmação, o \"+\" some e leva o \"Código\" junto (o web mostra). Seguir o web?",
+        "pergunta":  "EM ANDAMENTO (2026-11-28, decisão: seguir o web). O \u0027+\u0027 fica sempre, com o \u0027Código\u0027, e cada item aparece segundo a sua permissão.",
         "registro":  "2026-11-27-90"
     },
     {
         "tema":  "Bots, Ferramentas e Conhecimento",
         "itens":  "CFG-12, CFG-13, CFG-14",
-        "pergunta":  "A decisão da 8.18 (fazer agora ou não).",
+        "pergunta":  "MANTIDA PENDENTE (2026-11-28).",
         "registro":  "TODO 8.18"
     },
     {
         "tema":  "Localização e trajeto (mapa)",
         "itens":  "MSG-25, ENV-30",
-        "pergunta":  "Deixado pendente pelo responsável em 2026-11-27.",
+        "pergunta":  "MANTIDA PENDENTE (2026-11-28).",
         "registro":  "TODO 8.23, 8.24"
     },
     {
         "tema":  "Chamada SIP",
         "itens":  "SIP-01 a SIP-05",
-        "pergunta":  "Deixada pendente pelo responsável em 2026-11-27 (e a escolha da pilha SIP, 9.11).",
+        "pergunta":  "MANTIDA PENDENTE (2026-11-28).",
         "registro":  "TODO 9.7, 9.11"
     },
     {
         "tema":  "Instalador e assinatura",
         "itens":  "DSK-18, DSK-28, DSK-20",
-        "pergunta":  "Baixar o NSIS (cerca de 1,5 MB) e o certificado de assinatura do responsável; o atalho com o AUMID depende da IR-132 no Aylis.",
+        "pergunta":  "AGUARDA. Baixar o NSIS (cerca de 1,5 MB) e o certificado de assinatura do responsável; o atalho com o AUMID depende da IR-132. Com o +crt-static, o instalador não precisa mais do vcruntime.",
         "registro":  "2026-11-26-39, 2026-11-26-41"
     },
     {
-        "tema":  "Patentes do H.264",
+        "tema":  "Patentes do H.264 (explicação)",
         "itens":  "chamadas com vídeo",
-        "pergunta":  "As três opções no TODO 9.5.",
-        "registro":  "TODO 9.5"
+        "pergunta":  "AGUARDA DECISÃO. O H.264 é o formato de vídeo mais usado nas chamadas, e é coberto por patentes em vários países (EUA, Europa, Brasil...), cobradas por um consórcio. A libwebrtc da LiveKit que o app agora leva traz o codificador OpenH264 compilado do código-fonte e o decodificador H.264 do FFmpeg. A Cisco paga as patentes só do OpenH264 que ELA distribui, já compilado e baixado à parte; o compilado do código não fica coberto. Opções do TODO 9.5: (a) publicar assim, aceitando o risco onde as patentes valem; (b) uma libwebrtc própria sem H.264 (só VP8/VP9 e Opus, que o MediaMTX também grava; compila só em CI, cerca de 30 GB), o que também tira o FFmpeg LGPL; (c) usar o H.264 pelo binário da Cisco, baixado na primeira chamada. Recomendado ouvir alguém de patentes antes da (a). Só importa antes de publicar o instalador para fora.",
+        "registro":  "TODO 9.5, ADR 0004"
     },
     {
         "tema":  "Linux e macOS",
         "itens":  "FC-910",
-        "pergunta":  "Qual o escopo agora (hoje só Windows).",
+        "pergunta":  "MANTIDA PENDENTE (2026-11-28).",
         "registro":  "TODO 9.15"
     },
     {
         "tema":  "IA de verdade",
         "itens":  "CON-14, CON-18, ENV-25, ANX-12",
-        "pergunta":  "Prontos; falta conferir com um servidor de IA e com o transcritor de verdade.",
+        "pergunta":  "MANTIDA PENDENTE (2026-11-28). Prontos; falta conferir com um servidor de IA e com o transcritor de verdade.",
         "registro":  "—"
     },
     {
         "tema":  "Pedidos ao desenvolvedor do Aylis",
         "itens":  "vários",
-        "pergunta":  "Revisar e enviar a lista docs/aylis/pedidos-ao-aylis.md. O app mexeu no Aylis (aylis-conversa) sem commit: IR-86/87 (blocos de código) e o Mermaid (IR-10).",
+        "pergunta":  "ATUALIZAR E ENVIAR. A lista docs/aylis/pedidos-ao-aylis.md, com o que o app já fez na cópia do Aylis (aylis-conversa, sem commit: blocos de código, Mermaid, cores do realce, ícones de traço, e o que vier desta rodada).",
         "registro":  "docs/aylis/pedidos-ao-aylis.md"
-    },
-    {
-        "tema":  "Nada commitado",
-        "itens":  "tudo o que está ⏳ \"feito em 2026-11-27 (sem build)\"",
-        "pergunta":  "Tudo o que os agentes fizeram em 2026-11-27 está sem commit no checkout principal e na aylis-conversa, sem a bateria de testes nem as provocações. Rodar a bateria e commitar quando os créditos voltarem.",
-        "registro":  "docs/historico/2026-11-27-05 a -F0"
     },
     {
         "tema":  "Grade enquanto toca",
         "itens":  "CHA-12",
-        "pergunta":  "O web já mostra a grade enquanto a chamada toca do outro lado; o desktop mantém o meio antigo (ícone e nomes) porque a janela de 420×350 ficaria apertada. Seguir o web?",
+        "pergunta":  "EM ANDAMENTO (2026-11-28, decisão: seguir o web): a grade com \u0027Chamando...\u0027 já enquanto toca.",
         "registro":  "2026-11-27-D0"
     },
     {
         "tema":  "Bots no Adicionar participante",
         "itens":  "CHA-14",
-        "pergunta":  "O web lista os bots no Adicionar participante; o desktop os tira, porque eles não atendem. Seguir o web?",
+        "pergunta":  "MANTIDA PENDENTE (2026-11-28). O web lista os bots; o desktop os tira, porque eles não atendem.",
         "registro":  "2026-11-27-D0"
     },
     {
         "tema":  "Chat da ligação dentro da bolha",
         "itens":  "CHA-26",
-        "pergunta":  "O web expande o chat da ligação dentro da bolha e da linha do histórico; o desktop abre uma janela só de leitura, porque a linha da lista do Aylis não cresce com uma lista dentro (pedido 23 ao Aylis). Aceitar a janela até o Aylis ter isso?",
+        "pergunta":  "EM ANDAMENTO (2026-11-28, decisão: resolver): expandir dentro da bolha e da linha do histórico, como o web (a linha da lista do Aylis que cresce com uma lista dentro, pedido 23).",
         "registro":  "2026-11-27-C0"
     },
     {
-        "tema":  "Janela separada: o que falta nela",
+        "tema":  "Janela separada: o que falta nela (explicação)",
         "itens":  "CON-10, DSK-16",
-        "pergunta":  "Na janela separada ficaram escondidos a gravação de voz, a pesquisa, o agendar e as marcas das pastas (cada um guarda o estado de um chat só); fazer a refatoração para um estado por chat?",
+        "pergunta":  "AGUARDA DECISÃO. Não é a posição: a janela já abre centrada na principal da primeira vez e, depois, onde estava. O que falta é que, dentro da janela separada, quatro coisas do chat não funcionam e ficaram escondidas: gravar mensagem de voz, pesquisar na conversa, agendar mensagem e as bolinhas das pastas nas mensagens. Cada uma guarda o estado de UM chat só (o da janela principal); com duas conversas abertas, a da janela separada pegaria o estado da outra. Resolver = passar esse estado para um por chat (uma refatoração no telas/chat). Pequenos também: o título da janela não acompanha a conversa renomeada, e soltar arquivo não mostra a camada \u0027Solte para enviar\u0027.",
         "registro":  "2026-11-27-20"
     },
     {
         "tema":  "Ponteiro remoto e o resto das chamadas",
         "itens":  "CHA-17, CHA-19 (a tela do indicador de fala)",
-        "pergunta":  "Não foram feitos nesta rodada (pausa pelos créditos). O CHA-17 (6.27) depende do compartilhar a tela, já escrito.",
+        "pergunta":  "MANTIDA PENDENTE (2026-11-28).",
         "registro":  "TODO 6.25, 6.27"
     },
     {
         "tema":  "Anexos, atividades, integração e distribuição",
         "itens":  "ANX-20, ANX-04, ANX-05, ANX-16, MSG-18, ATV-05, DSK-15, DSK-22, DSK-19",
-        "pergunta":  "Ficaram para a próxima rodada (pausa pelos créditos).",
+        "pergunta":  "EM ANDAMENTO (2026-11-28, decisão: resolver), em blocos de 5 agentes, dos menores aos maiores.",
         "registro":  "—"
     },
     {
-        "tema":  "Defeito: a ordem dos conteúdos na bolha",
-        "itens":  "MSG (bolha com texto e anexos)",
-        "pergunta":  "Achado no teste de 2026-11-27: a mensagem com vários conteúdos (ex.: imagem, texto, imagem) aparece no desktop com todos os textos em cima e todos os anexos embaixo; o web segue a ordem de cada conteúdo (a coluna ordem do mensagem_conteudo). Refazer a montagem da bolha para intercalar.",
-        "registro":  "mensagens 23 e 24 do banco de desenvolvimento"
-    },
-    {
-        "tema":  "Cores e ícones iguais aos do web",
-        "itens":  "tema escuro, blocos de código, ícones",
-        "pergunta":  "Pedido do responsável em 2026-11-27: o tema escuro do desktop usa cinzas (#323232, #3C3C3C) e o web quase preto (surface-base #0e1011, surface-100 #1a1c1d, surface-200 #232627...); o realce do código no desktop é azul e o do web, vermelho; os ícones do desktop são outros. Trazer a paleta escura, o realce e os ícones do web.",
-        "registro":  "docs/design/cores.md; conversa-web src/style.css"
+        "tema":  "A ordem dos conteúdos na bolha",
+        "itens":  "mensagens com texto e anexos",
+        "pergunta":  "CORRIGIDO (7b104ee, com teste das mensagens 23 e 24): FALTA VOCÊ VALIDAR no app.",
+        "registro":  "2026-11-27-H0"
     }
 ]
