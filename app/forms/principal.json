@@ -31,7 +31,7 @@
       {
         "class": "TrayIcon",
         "name": "trayIcone",
-        "icons": "assets/images/icone.png",
+        "icons": "assets/images/icone-app.png",
         "hint": "Conversa",
         "badge_color": "badge_nao_lidas",
         "popup_menu": "pmnBandeja",

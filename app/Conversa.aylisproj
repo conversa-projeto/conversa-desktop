@@ -511,7 +511,7 @@
   "publish": {
     "app_name": "Conversa",
     "version": "0.1.0",
-    "icon": "assets/images/icone.png",
+    "icon": "assets/images/icone-app.png",
     "publisher": "Conversa",
     "windows": {
       "installer": "nsis",
