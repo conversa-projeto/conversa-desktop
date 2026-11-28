@@ -302,15 +302,38 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
 
 /// Monta um chat da conversa `conversa_id` dentro de `pai` (9.6: a zona da janela principal ou a
 /// janela própria da conversa) e devolve o form dele. Com `na_principal`, ele vai para baixo da
-/// camada de soltar da principal (4.14) e ganha o que só o chat da principal tem (a gravação, a
-/// pesquisa, o agendar e as marcas das pastas). Quem chama guarda onde o chat ficou (o
-/// [`ChatAberto`] ou o registro das janelas separadas).
+/// camada de soltar da principal (4.14) e ganha a gravação, a pesquisa, o agendar e as marcas das
+/// pastas; o chat embutido (o painel da chamada, o chat da ligação) fica sem eles. Quem chama
+/// guarda onde o chat ficou (o [`ChatAberto`] ou o registro dos embutidos).
 pub(crate) fn montar(
     ui: &mut Ui,
     nucleo: &Nucleo,
     conversa_id: i64,
     pai: ComponentId,
     na_principal: bool,
+) -> Result<ComponentId, aylis::Error> {
+    montar_em(ui, nucleo, conversa_id, pai, na_principal, na_principal)
+}
+
+/// O [`montar`] da janela separada (9.6): fora da camada de soltar da principal, mas com a
+/// gravação, a pesquisa, o agendar e as marcas das pastas, cada um com o estado deste chat.
+pub(crate) fn montar_separado(
+    ui: &mut Ui,
+    nucleo: &Nucleo,
+    conversa_id: i64,
+    pai: ComponentId,
+) -> Result<ComponentId, aylis::Error> {
+    montar_em(ui, nucleo, conversa_id, pai, false, true)
+}
+
+/// O [`montar`]: `completo` dá ao chat a gravação, a pesquisa, o agendar e as marcas das pastas.
+fn montar_em(
+    ui: &mut Ui,
+    nucleo: &Nucleo,
+    conversa_id: i64,
+    pai: ComponentId,
+    na_principal: bool,
+    completo: bool,
 ) -> Result<ComponentId, aylis::Error> {
     let c = FrmChat::create_in(ui, pai)?;
     c.form.set_align(ui, aylis::prelude::Align::Client);
@@ -345,9 +368,8 @@ pub(crate) fn montar(
     };
     let vm = ChatViewModel::new(nucleo.clone(), conversa_id);
     // A gravação de voz (4.9), a pesquisa na conversa (8.6), o agendar (7.24) e as marcas das
-    // pastas (3.22) guardam no `Ui` um chat só, o da principal: a janela separada (9.6) fica sem
-    // eles (os botões somem), para não tomar o lugar do chat da principal.
-    if na_principal {
+    // pastas (3.22) guardam o estado por chat (9.6): o da principal e o de cada janela separada.
+    if completo {
         // A barra da gravação de voz (4.9), escondida até o "Gravar áudio".
         if let Err(erro) = barra_de_gravacao::preparar(ui, &c, &vm, nucleo) {
             tracing::warn!(%erro, "a barra da gravação não entrou: o chat abre sem gravar");
@@ -373,13 +395,13 @@ pub(crate) fn montar(
         mostrar_as_mensagens(ui, c, painel, &na_tela, mensagens);
     });
     ponte.eventos(vm.eventos(), move |ui, evento| ao_evento(ui, form, evento));
-    if na_principal {
+    if completo {
         // As marcas das pastas nas bolhas da direta (3.22).
         marcas::acompanhar(&mut ponte, nucleo, c, conversa_id);
     }
     // O "Transcrever" de cada áudio segue o repositório e os recursos do servidor (4.13).
     transcricao::acompanhar(&mut ponte, nucleo, c);
-    if na_principal {
+    if completo {
         // O relógio das agendadas ao lado do microfone (7.24).
         super::agendadas::acompanhar(ui, &mut ponte, &vm, c);
     }
@@ -483,6 +505,12 @@ pub(crate) fn soltar_o_chat(ui: &mut Ui, form: ComponentId, conversa_id: i64) {
     super::privado::fechou(ui, form);
     // As peças de código, o seletor de emoji do campo e a janela de código dele (7.29, 7.31).
     super::codigo_no_campo::fechou(ui, form);
+    // O estado por chat da gravação, da pesquisa, do agendar (as janelas modais dele fecham) e
+    // das marcas das pastas (9.6).
+    super::agendadas::fechou(ui, form);
+    barra_de_gravacao::fechou(ui, form);
+    super::pesquisa::fechou(ui, form);
+    marcas::fechou(ui, form);
     if let Some(c) = FrmChat::components_of(ui, form) {
         acoes::fechar_tudo(ui, &c);
     }
@@ -2950,6 +2978,8 @@ fn mostrar_o_subtitulo(ui: &mut Ui, c: &FrmChatComponents, cab: &CabecalhoDoChat
     c.actDigitando.set_active(ui, digitando.is_some());
     mostrar_a_atividade_no_campo(ui, c, gravando.as_deref(), digitando.as_deref());
     let com_texto = gravando.is_some() || digitando.is_some() || nesta_conversa.is_some() || comum.is_some();
+    // A janela separada (9.6) acompanha o título (a conversa renomeada também).
+    telas::janela_conversa::ligacao::titulo_mudou(ui, c.form.id, cab.titulo.as_str());
     for (rotulo, texto) in [
         (c.lblGravando, gravando),
         (c.lblDigitando, digitando),

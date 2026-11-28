@@ -21,6 +21,8 @@
 //!
 //! "Ver na conversa", da pasta aberta, é o "Ir para a mensagem" ([`super::salto`], 7.8).
 
+use std::collections::HashMap;
+
 use aylis::controls::VirtualList;
 use aylis::prelude::handles::ColorRef;
 use aylis::prelude::*;
@@ -33,12 +35,15 @@ use crate::telas::Ponte;
 /// O vão entre a bolha de outra pessoa e as bolinhas dela (o `gap` da linha do web).
 const VAO_DAS_MARCAS: f32 = 4.0;
 
-/// As pastas da conversa do chat aberto, para o `on_bind` das linhas (no `Ui`: a lista do form não
-/// muda por isso). Valem para o form que as recebeu.
+/// As pastas da conversa de cada chat aberto, pelo form do chat, para o `on_bind` das linhas (no
+/// `Ui`: a lista do form não muda por isso). O da principal e o de cada janela separada (9.6) têm
+/// as suas; o form que sai leva as dele ([`fechou`]).
 #[derive(Default)]
-struct PastasDoChat {
-    form: Option<ComponentId>,
-    pastas: Vec<Pasta>,
+struct PastasDosChats(HashMap<ComponentId, Vec<Pasta>>);
+
+/// O chat `form` saiu: as pastas dele saem também.
+pub(crate) fn fechou(ui: &mut Ui, form: ComponentId) {
+    ui.extension::<PastasDosChats>().0.remove(&form);
 }
 
 /// O chat `c` da conversa `conversa_id` acaba de abrir: na direta, lê as pastas da conversa e
@@ -67,12 +72,14 @@ pub(crate) fn acompanhar(ponte: &mut Ponte, nucleo: &Nucleo, c: FrmChatComponent
 /// a pasta que sumiu).
 fn lista_mudou(ui: &mut Ui, c: FrmChatComponents, pastas: Option<Vec<Pasta>>) {
     let pastas = pastas.unwrap_or_default();
-    let guardadas = ui.extension::<PastasDoChat>();
-    if guardadas.form == Some(c.form.id) && guardadas.pastas == pastas {
+    if !ui.contains(c.form.id) {
         return;
     }
-    guardadas.form = Some(c.form.id);
-    guardadas.pastas = pastas;
+    let guardadas = &mut ui.extension::<PastasDosChats>().0;
+    if guardadas.get(&c.form.id) == Some(&pastas) {
+        return;
+    }
+    guardadas.insert(c.form.id, pastas);
     if ui.contains(c.lstMensagens.id) {
         VirtualList::refresh(ui, c.lstMensagens.id);
     }
@@ -80,9 +87,8 @@ fn lista_mudou(ui: &mut Ui, c: FrmChatComponents, pastas: Option<Vec<Pasta>>) {
 
 /// As pastas da conversa do chat `form` (vazia fora da direta, ou antes de a lista chegar).
 fn pastas_do_chat(ui: &Ui, form: ComponentId) -> Vec<Pasta> {
-    ui.extension_ref::<PastasDoChat>()
-        .filter(|p| p.form == Some(form))
-        .map(|p| p.pastas.clone())
+    ui.extension_ref::<PastasDosChats>()
+        .and_then(|p| p.0.get(&form).cloned())
         .unwrap_or_default()
 }
 
@@ -147,6 +153,9 @@ pub(crate) fn preencher(ui: &mut Ui, c: &FrmChatComponents, indice: usize, ids: 
     }
     let dica_da_minha = dica_da_minha(&marcas);
     let conversa_id = marcas[0].conversa_id;
+    // A pasta abre por cima do chat da principal (a `pasta_aberta`): na janela separada (9.6), a
+    // bolinha só mostra a cor e o nome.
+    let abre = !super::ligacao::separado(ui, c.form.id);
     for (indice, bolinha) in bolinhas.into_iter().enumerate() {
         let Some(pasta) = marcas.get(indice) else {
             bolinha.set_visible(ui, false);
@@ -159,6 +168,9 @@ pub(crate) fn preencher(ui: &mut Ui, c: &FrmChatComponents, indice: usize, ids: 
         } else {
             bolinha.set_fill(ui, ColorRef::token(&cor_da_marca(&pasta.cor, 80)));
             bolinha.set_hint(ui, dica_da_marca(pasta));
+            if !abre {
+                continue;
+            }
             let pasta_id = pasta.id;
             // A linha passa a outra mensagem: o clique troca a cada preenchimento.
             ui.on(bolinha.id, "on_click", move |ui, _, _| {

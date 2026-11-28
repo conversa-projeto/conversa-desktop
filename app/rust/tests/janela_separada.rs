@@ -8,8 +8,11 @@
 //! - **com a conversa na janela separada focada, a mensagem nela não avisa nem toca** (nem toast
 //!   nem som); a de outra conversa avisa; e **um só socket** do começo ao fim;
 //! - a presença (a conversa aberta do núcleo) segue a janela ativa;
-//! - o cabeçalho da separada fica sem as pastas, o "Participantes e anexos", a pesquisa e a
-//!   gravação; os de ligar ficam (a chamada é do app);
+//! - o cabeçalho da separada fica sem as pastas e o "Participantes e anexos" (os painéis da
+//!   principal); a pesquisa, a gravação e os de ligar ficam; o título da janela é o do cabeçalho;
+//! - **a principal e a separada abertas ao mesmo tempo, cada uma com a sua pesquisa, a sua
+//!   gravação, o seu agendamento e a sua camada de soltar**, sem misturar; fechar a separada leva
+//!   o estado dela (o microfone fecha) e deixa o da principal;
 //! - a primeira abre 900×700 no meio da principal; fechada, o lugar fica nas preferências, e a
 //!   próxima abre nele;
 //! - o fim da sessão fecha as janelas separadas.
@@ -18,13 +21,16 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use aylis::core::{ComponentId, EventArgs, Ui, WindowPlacement};
-use conversa::generated::FrmChat;
+use aylis::core::{ComponentId, EventArgs, ModalResult, Ui, WindowPlacement};
+use conversa::generated::{FrmChat, FrmChatComponents, FrmJanelaConversa};
+use conversa::telas::chat::audio::usar_o_player;
+use conversa::telas::chat::gravacao::{ConfigDaGravacao, EstadoGravacao, usar_na_gravacao};
 use conversa::telas::chat::ligacao as chat;
+use conversa::telas::chat::{agendadas, barra_de_gravacao, pesquisa, soltar};
 use conversa::telas::janela_conversa::ligacao as janela;
 use conversa_banco::Banco;
 use conversa_dados::{Aviso, ConfigDoNucleo, Nucleo};
-use conversa_midia::{SaidaFalsa, Sons};
+use conversa_midia::{AbridorFalso, MicrofoneFalso, PlayerAudio, SaidaFalsa, Sons};
 use conversa_modelo::janela_de_conversa::LugarDaJanela;
 use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
@@ -101,6 +107,9 @@ impl Servidor {
                     Some(RespostaFalsa::json(200, &serde_json::Value::from(lista).to_string()))
                 }
                 ("POST", "/api/mensagem/visualizar") => Some(RespostaFalsa::json(200, r#"{"sucesso":true}"#)),
+                // A pesquisa na conversa não acha nada (o termo de cada chat é o que importa).
+                ("GET", "/api/pesquisar") => Some(RespostaFalsa::json(200, "[]")),
+                ("POST", "/api/conversa/digitando" | "/api/conversa/gravando") => Some(RespostaFalsa::json(200, "{}")),
                 ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, &fixtures::ler("conversas-casos.json"))),
                 ("GET", "/api/cadastro") => Some(RespostaFalsa::json(200, r#"{"aberto":true}"#)),
                 ("GET", "/api/usuario/contatos") => Some(RespostaFalsa::json(200, contatos)),
@@ -124,6 +133,24 @@ impl Servidor {
         }));
         *travar(&self.novas) =
             format!(r#"[{{"conversa_id":{conversa},"mensagem_id":{id},"ate":"2026-11-27T14:00:01.000Z"}}]"#);
+    }
+
+    /// Uma minha agendada para amanhã na `conversa` (vem na carga das mensagens dela).
+    fn agendada(&self, conversa: i64, id: i64) {
+        let amanha = (time::OffsetDateTime::now_utc() + time::Duration::days(1))
+            .format(&time::format_description::well_known::Rfc3339)
+            .expect("a data");
+        travar(&self.mensagens).push(serde_json::json!({
+            "id": id,
+            "remetente_id": EU,
+            "remetente": "Ana",
+            "conversa_id": conversa,
+            "inserida": "2026-11-27T14:00:01.000Z",
+            "visivel_em": amanha,
+            "recebida": false,
+            "visualizada": false,
+            "conteudos": [{"id": 9000 + id, "ordem": 1, "tipo": 1, "conteudo": "Lembrete agendado"}],
+        }));
     }
 
     fn buscas_de(&self, conversa: i64) -> usize {
@@ -357,18 +384,29 @@ fn o_cabecalho_da_janela_separada_fica_sem_os_paineis_da_principal() {
     sossegar(ui);
     // Na principal, a direta tem as pastas.
     assert!(da_principal.btnPastas.visible(ui), "as pastas na principal");
-    // Na separada, nem as pastas, nem a pesquisa, nem a gravação (que são de um chat só).
+    // Na separada, sem as pastas (o painel é da principal); a pesquisa e a gravação ficam, cada
+    // uma com o estado do próprio chat.
     assert!(!direta.btnPastas.visible(ui), "sem as pastas na separada");
-    assert!(!direta.btnPesquisar.visible(ui), "sem a pesquisa na separada");
-    assert!(!direta.btnGravar.visible(ui), "sem a gravação na separada");
-    assert!(!direta.btnAgendar.visible(ui), "sem o agendar na separada");
+    assert!(direta.btnPesquisar.visible(ui), "a pesquisa na separada");
+    assert!(direta.btnGravar.visible(ui), "a gravação na separada (o campo vazio)");
+    assert!(!direta.btnAgendar.visible(ui), "o campo vazio: sem o Agendar");
     // O grupo separado fica sem o "Participantes e anexos".
     assert!(!grupo.btnParticipantes.visible(ui), "sem os participantes na separada");
-    // A da principal continua com a pesquisa (a janela separada não tomou o lugar dela).
+    // A barra da pesquisa de cada chat fica na janela dele.
     assert!(
-        conversa::telas::chat::pesquisa::barra(ui)
-            .is_some_and(|p| ui.root_of(p.form.id) == ui.root_of(da_principal.form.id)),
+        pesquisa::barra(ui).is_some_and(|p| ui.root_of(p.form.id) == ui.root_of(da_principal.form.id)),
         "a barra da pesquisa é a do chat da principal"
+    );
+    assert!(
+        pesquisa::barra_de(ui, direta.form.id).is_some_and(|p| ui.root_of(p.form.id) == ui.root_of(direta.form.id)),
+        "a da separada, na janela dela"
+    );
+    // O título da janela é o do cabeçalho.
+    let janela_da_direta = chat::separado_da_conversa(ui, DIRETA).expect("a janela").janela;
+    let titulo = direta.lblTitulo.text(ui);
+    assert_eq!(
+        FrmJanelaConversa::components_of(ui, janela_da_direta).map(|j| j.form.caption(ui)),
+        Some(titulo)
     );
     // As duas janelas da direta mostram a mesma conversa, com o mesmo núcleo.
     assert_eq!(chat::todos(ui).len(), 3);
@@ -456,4 +494,196 @@ fn o_fim_da_sessao_fecha_as_janelas_separadas() {
         chat::separados(ui).is_empty() && !ui.contains(direta) && !ui.contains(grupo)
     });
     assert!(conversa::telas::principal::ligacao::no_login(ui), "de volta ao login");
+}
+
+/// O chat `c` mostrou as mensagens da carga (a busca dele já voltou).
+fn carregado(ui: &Ui, c: &FrmChatComponents) -> bool {
+    !c.lblTitulo.text(ui).is_empty() && c.lstMensagens.item_count(ui) > 0
+}
+
+/// O resultado da pesquisa do chat `chat`, depois da resposta.
+fn contagem_da_pesquisa(ui: &Ui, chat: ComponentId) -> Option<String> {
+    pesquisa::pesquisa_de(ui, chat)
+        .filter(|p| !p.buscando())
+        .and_then(|p| p.contagem())
+}
+
+#[test]
+fn a_principal_e_a_separada_tem_cada_uma_a_sua_pesquisa_gravacao_agendar_e_camada() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    // Uma minha agendada só na direta (a da janela separada); o grupo tem uma mensagem comum.
+    servidor.agendada(DIRETA, 70);
+    servidor.mensagem_nova(DIRETA, 71);
+    servidor.mensagem_nova(GRUPO, 72);
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let (nucleo, _conexao) = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let (mut app, principal) = app_na_conta(&nucleo);
+    let ui = &mut app.ui;
+    // O microfone e o player falsos: nada abre o microfone nem toca de verdade.
+    let microfone = MicrofoneFalso::novo();
+    microfone.com_trechos_de(0.5);
+    usar_o_player(ui, PlayerAudio::novo(Arc::new(AbridorFalso::com_duracao(None))));
+    usar_na_gravacao(
+        ui,
+        ConfigDaGravacao {
+            microfone: Arc::new(microfone.clone()),
+            pasta: pasta.path().join("gravacoes"),
+            intervalo_do_aviso: Duration::from_secs(3600),
+        },
+    );
+    chat::abrir(ui, &nucleo, GRUPO).expect("o grupo na principal");
+    let separada = janela::abrir(ui, &nucleo, DIRETA).expect("a direta na janela separada");
+    let p = chat::aberto(ui).map(|(c, _)| c).expect("o chat da principal");
+    let s = chat::separado_da_conversa(ui, DIRETA)
+        .and_then(|s| FrmChat::components_of(ui, s.chat))
+        .expect("o chat da separada");
+    esperar(ui, "os dois chats carregados", |ui| {
+        carregado(ui, &p) && carregado(ui, &s)
+    });
+    sossegar(ui);
+
+    // O agendar: o relógio com o número só na separada, que tem a agendada.
+    assert_eq!(agendadas::agendadas_de(ui, s.form.id).len(), 1, "a agendada da direta");
+    assert!(agendadas::agendadas_de(ui, p.form.id).is_empty(), "o grupo não tem");
+    assert!(s.btnAgendadas.visible(ui) && s.btnAgendadas.text(ui) == "1");
+    assert!(!p.btnAgendadas.visible(ui), "o relógio da direta não vai à principal");
+    // O "Agendar mensagem" da separada abre a janela dela, e a principal continua sem nenhuma.
+    s.memMensagem.set_text(ui, "Para amanhã");
+    esperar(ui, "o Agendar da separada", |ui| s.btnAgendar.visible(ui));
+    assert!(!p.btnAgendar.visible(ui), "o campo da principal está vazio");
+    assert!(ui.click(s.btnAgendar.id), "o clique no Agendar da separada");
+    esperar(ui, "a janela de agendar da separada", |ui| {
+        agendadas::janela_de_agendar_de(ui, s.form.id).is_some()
+    });
+    assert!(
+        agendadas::janela_de_agendar(ui).is_none(),
+        "a principal não abriu a dela"
+    );
+    let agendar = agendadas::janela_de_agendar_de(ui, s.form.id).expect("a janela");
+    ui.set_modal_result(agendar.form.id, ModalResult::Cancel);
+    esperar(ui, "a janela de agendar fechou", |ui| {
+        agendadas::janela_de_agendar_de(ui, s.form.id).is_none()
+    });
+    s.memMensagem.set_text(ui, "");
+    esperar(ui, "o campo da separada vazio", |ui| s.btnGravar.visible(ui));
+    // A principal continua com o seu agendar (a separada, aberta depois, não o tomou).
+    p.memMensagem.set_text(ui, "Para o grupo");
+    esperar(ui, "o Agendar da principal", |ui| p.btnAgendar.visible(ui));
+    assert!(ui.click(p.btnAgendar.id), "o clique no Agendar da principal");
+    esperar(ui, "a janela de agendar da principal", |ui| {
+        agendadas::janela_de_agendar(ui).is_some()
+    });
+    assert!(
+        agendadas::janela_de_agendar_de(ui, s.form.id).is_none(),
+        "a separada fica sem"
+    );
+    if let Some(a) = agendadas::janela_de_agendar(ui) {
+        ui.set_modal_result(a.form.id, ModalResult::Cancel);
+    }
+    esperar(ui, "a da principal fechou", |ui| {
+        agendadas::janela_de_agendar(ui).is_none()
+    });
+    p.memMensagem.set_text(ui, "");
+    esperar(ui, "o campo da principal vazio", |ui| p.btnGravar.visible(ui));
+
+    // A pesquisa: cada chat abre a sua barra, na janela dele, com o seu termo.
+    assert!(ui.click(s.btnPesquisar.id), "o Pesquisar da separada");
+    esperar(ui, "a barra da separada", |ui| pesquisa::aberta_em(ui, s.form.id));
+    assert!(!pesquisa::aberta(ui), "a da principal continua fechada");
+    assert!(s.btnPesquisar.checked(ui) && !p.btnPesquisar.checked(ui));
+    assert!(ui.click(p.btnPesquisar.id), "o Pesquisar da principal");
+    esperar(ui, "a barra da principal", pesquisa::aberta);
+    let barra_s = pesquisa::barra_de(ui, s.form.id).expect("a barra da separada");
+    let barra_p = pesquisa::barra(ui).expect("a barra da principal");
+    assert_ne!(barra_s.form.id, barra_p.form.id);
+    assert_eq!(
+        ui.root_of(barra_s.form.id),
+        separada,
+        "a barra da separada na janela dela"
+    );
+    assert_eq!(ui.root_of(barra_p.form.id), principal);
+    barra_s.edtPesquisaNaConversa.set_text(ui, "almoço");
+    assert!(ui.click(barra_s.btnBuscarNaConversa.id));
+    barra_p.edtPesquisaNaConversa.set_text(ui, "reunião");
+    assert!(ui.click(barra_p.btnBuscarNaConversa.id));
+    esperar(ui, "as duas respostas", |ui| {
+        contagem_da_pesquisa(ui, s.form.id).is_some() && contagem_da_pesquisa(ui, p.form.id).is_some()
+    });
+    assert_eq!(
+        contagem_da_pesquisa(ui, s.form.id).as_deref(),
+        Some("Nenhuma mensagem com “almoço”")
+    );
+    assert_eq!(
+        contagem_da_pesquisa(ui, p.form.id).as_deref(),
+        Some("Nenhuma mensagem com “reunião”")
+    );
+    assert_eq!(
+        pesquisa::pesquisa_de(ui, s.form.id).map(|p| p.conversa_id()),
+        Some(DIRETA)
+    );
+    assert_eq!(
+        pesquisa::pesquisa_de(ui, p.form.id).map(|p| p.conversa_id()),
+        Some(GRUPO)
+    );
+    // O × da separada fecha só a dela.
+    assert!(ui.click(barra_s.btnFecharPesquisa.id));
+    esperar(ui, "a barra da separada fechou", |ui| {
+        !pesquisa::aberta_em(ui, s.form.id)
+    });
+    assert!(pesquisa::aberta(ui), "a da principal continua aberta");
+    assert_eq!(
+        contagem_da_pesquisa(ui, p.form.id).as_deref(),
+        Some("Nenhuma mensagem com “reunião”")
+    );
+
+    // A gravação: o "Gravar áudio" da separada (o teclado começa travada) grava só nela.
+    assert!(ui.click(s.btnGravar.id), "o Gravar da separada");
+    esperar(ui, "a separada gravando", |ui| {
+        barra_de_gravacao::estado_da_gravacao_de(ui, s.form.id) == Some(EstadoGravacao::Gravando { travada: true })
+    });
+    assert_eq!(
+        barra_de_gravacao::estado_da_gravacao(ui),
+        Some(EstadoGravacao::Parada),
+        "a principal não grava"
+    );
+    assert!(
+        !barra_de_gravacao::barra_a_mostra(ui),
+        "a barra da principal fica escondida"
+    );
+    let gravando = barra_de_gravacao::barra_de(ui, s.form.id).expect("a barra da separada");
+    assert_eq!(ui.root_of(gravando.form.id), separada);
+    assert!(gravando.form.visible(ui) && !s.memMensagem.visible(ui));
+    assert!(p.memMensagem.visible(ui), "o campo da principal continua");
+    assert!(microfone.aberto());
+    // Minimizar a separada pausa a gravação dela (como a principal escondida).
+    avisar(ui, separada, "on_minimize");
+    assert_eq!(
+        barra_de_gravacao::estado_da_gravacao_de(ui, s.form.id),
+        Some(EstadoGravacao::Pausada)
+    );
+    avisar(ui, separada, "on_restore");
+
+    // A camada "Solte para enviar o arquivo": a de cada janela, por cima do chat dela.
+    let zona = FrmJanelaConversa::components_of(ui, separada)
+        .expect("a janela")
+        .zonJanelaConversa
+        .id;
+    ui.fire(zona, "on_file_enter", &EventArgs::None);
+    ui.process_posted();
+    assert!(soltar::camada_a_mostra_em(ui, zona), "a camada da separada");
+    assert!(!soltar::camada_a_mostra(ui), "a da principal fica escondida");
+    ui.fire(zona, "on_file_leave", &EventArgs::None);
+    ui.process_posted();
+    assert!(!soltar::camada_a_mostra_em(ui, zona));
+
+    // Fechar a separada leva o estado dela: a gravação sai sem enviar, e a principal fica com o seu.
+    avisar(ui, separada, "on_close");
+    esperar(ui, "a separada fechou", |ui| !ui.contains(separada));
+    assert!(!microfone.aberto(), "o microfone fechou com a janela");
+    assert_eq!(barra_de_gravacao::estado_da_gravacao_de(ui, s.form.id), None);
+    assert!(pesquisa::barra_de(ui, s.form.id).is_none());
+    assert!(pesquisa::aberta(ui), "a pesquisa da principal continua");
+    assert_eq!(barra_de_gravacao::estado_da_gravacao(ui), Some(EstadoGravacao::Parada));
 }

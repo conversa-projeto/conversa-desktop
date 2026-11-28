@@ -38,7 +38,7 @@ impl FrmPesquisaNaConversa {
         if pesquisar {
             ui.poster().post(move |ui| pesquisa::pesquisar_o_campo(ui, form));
         } else {
-            ui.poster().post(pesquisa::fechar);
+            ui.poster().post(move |ui| pesquisa::fechar_a_barra(ui, form));
         }
     }
 
@@ -50,7 +50,8 @@ impl FrmPesquisaNaConversa {
 
     /// O ×: fecha a barra e limpa a pesquisa.
     pub fn btnFecharPesquisa_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
-        ui.poster().post(pesquisa::fechar);
+        let form = self.form.id;
+        ui.poster().post(move |ui| pesquisa::fechar_a_barra(ui, form));
     }
 
     /// A lista pôs a linha `i` à vista (ou a reaproveitou para ela).

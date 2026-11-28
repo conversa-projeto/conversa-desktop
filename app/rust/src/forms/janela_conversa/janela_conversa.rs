@@ -67,4 +67,15 @@ impl FrmJanelaConversa {
             ligacao::soltar(ui, self.form.id, sender, juntos);
         }
     }
+
+    /// Arquivos do sistema passando por cima da janela (4.14): a camada "Solte para enviar o
+    /// arquivo", como na principal.
+    pub fn zonJanelaConversa_file_enter(&mut self, ui: &mut Ui, sender: ComponentId, _args: &EventArgs) {
+        crate::telas::chat::soltar::mostrar_a_camada_em(ui, sender, true);
+    }
+
+    /// Saíram, foram soltos ou o arrasto acabou (4.14): a camada some.
+    pub fn zonJanelaConversa_file_leave(&mut self, ui: &mut Ui, sender: ComponentId, _args: &EventArgs) {
+        crate::telas::chat::soltar::mostrar_a_camada_em(ui, sender, false);
+    }
 }

@@ -24,7 +24,9 @@
         "cursor": "default",
         "multiple": true,
         "title": "",
-        "on_change": "zonJanelaConversa_change"
+        "on_change": "zonJanelaConversa_change",
+        "on_file_enter": "zonJanelaConversa_file_enter",
+        "on_file_leave": "zonJanelaConversa_file_leave"
       }
     ]
   }

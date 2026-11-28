@@ -10,6 +10,7 @@ use conversa_modelo::janela_de_conversa::{self as regras, LugarDaJanela};
 
 use crate::generated::{FrmJanelaConversa, FrmPrincipal};
 use crate::telas::chat::ligacao::{self as chat, ChatSeparado};
+use crate::telas::chat::{barra_de_gravacao, soltar};
 use crate::telas::{self, janela_escondida};
 
 /// A última janela do app que teve o foco (a principal ou uma separada): sem nenhuma ativa, a
@@ -48,13 +49,20 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
         ui.free(janela);
         return Err(aylis::tr("A conversa não abriu.").into());
     };
-    let chat_id = match chat::montar(ui, nucleo, conversa_id, j.zonJanelaConversa.id, false) {
+    // A camada "Solte para enviar o arquivo" (4.14) da janela, por cima do chat.
+    if let Err(erro) = soltar::preparar(ui, j.zonJanelaConversa.id) {
+        tracing::warn!(%erro, "a camada de soltar da janela da conversa não entrou");
+    }
+    let chat_id = match chat::montar_separado(ui, nucleo, conversa_id, j.zonJanelaConversa.id) {
         Ok(chat_id) => chat_id,
         Err(erro) => {
             ui.free(janela);
             return Err(erro);
         }
     };
+    if let Err(erro) = soltar::por_o_chat_embaixo(ui, chat_id) {
+        tracing::warn!(%erro, "o chat da janela da conversa não foi para baixo da camada de soltar");
+    }
     chat::registrar_separado(
         ui,
         ChatSeparado {
@@ -74,6 +82,19 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     tracing::info!(conversa_id, "a conversa abriu numa janela própria");
     ui.poster().post(move |ui| focar_o_campo(ui, janela));
     Ok(janela)
+}
+
+/// O cabeçalho do chat `chat` mostrou o título `titulo` (a conversa renomeada também): a janela
+/// separada dele, se é de uma, fica com o mesmo título.
+pub fn titulo_mudou(ui: &mut Ui, chat: ComponentId, titulo: &str) {
+    let Some(s) = chat::separados(ui).into_iter().find(|s| s.chat == chat) else {
+        return;
+    };
+    if let Some(j) = FrmJanelaConversa::components_of(ui, s.janela)
+        && j.form.caption(ui) != titulo
+    {
+        j.form.set_caption(ui, titulo);
+    }
 }
 
 /// A janela `janela` vem para a frente (já aberta, ou escondida pelo ×), com o foco.
@@ -208,9 +229,12 @@ pub fn minimizou(ui: &mut Ui, janela: ComponentId, minimizada: bool) {
     };
     if minimizada {
         chat::com_o_chat(ui, s.chat, |frm| frm.data.ultimas.perdeu_o_foco());
+        // A gravação aberta nesta janela pausa, como na principal escondida (Q.5).
+        barra_de_gravacao::chat_escondido(ui, s.chat);
         acertar_a_visibilidade(ui, Some(janela));
     } else {
         chat::agendar_a_olhada(ui, s.chat);
+        barra_de_gravacao::chat_voltou(ui, s.chat);
         acertar_a_visibilidade(ui, None);
     }
     acertar_o_foco(ui);

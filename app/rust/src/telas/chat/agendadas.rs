@@ -18,6 +18,7 @@
 //!   última sai (W `watch(agendadasAtivas.length)`).
 //! - **O campo** abre espaço para a coluna do relógio quando ela aparece ([`estilo_do_campo`]).
 
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -56,7 +57,7 @@ use crate::telas::Ponte;
 /// exata ela já saiu ([`agendamento::agendada_futura`]).
 const FOLGA: Duration = Duration::from_millis(50);
 
-/// O que os botões do relógio e as janelas sabem do chat aberto (no `Ui`: um chat de cada vez).
+/// O que os botões do relógio e as janelas sabem de um chat.
 #[derive(Default)]
 struct Agendamento {
     /// A permissão `agendar`, fora da resposta de postagem.
@@ -71,6 +72,27 @@ struct Agendamento {
     agendar: Option<ComponentId>,
     /// A janela "Mensagens agendadas" aberta.
     lista: Option<ComponentId>,
+}
+
+/// O [`Agendamento`] de cada chat, pelo form do chat (no `Ui`): o da principal e o de cada janela
+/// separada (9.6) têm o seu. O chat sem ele (o embutido na chamada) fica sem o agendar.
+#[derive(Default)]
+struct AgendamentosDosChats(HashMap<ComponentId, Agendamento>);
+
+/// O agendamento do chat `chat`, se ele tem.
+fn de(ui: &mut Ui, chat: ComponentId) -> Option<&mut Agendamento> {
+    ui.extension::<AgendamentosDosChats>().0.get_mut(&chat)
+}
+
+/// O agendamento do chat `chat`, só para ler.
+fn de_ref(ui: &Ui, chat: ComponentId) -> Option<&Agendamento> {
+    ui.extension_ref::<AgendamentosDosChats>()?.0.get(&chat)
+}
+
+/// O chat `chat` saiu: as janelas dele fecham sem fazer nada e o agendamento dele sai.
+pub(crate) fn fechou(ui: &mut Ui, chat: ComponentId) {
+    fechar_do_chat(ui, chat);
+    ui.extension::<AgendamentosDosChats>().0.remove(&chat);
 }
 
 /// A lista do chat sem as agendadas que ainda não saíram em `agora`, as agendadas (na ordem do
@@ -110,14 +132,14 @@ pub fn estilo_do_campo(anexar: bool, relogio: bool) -> MemoStyle {
 
 /// Acerta o estilo do campo do chat `c` pelos botões à mostra (o "Anexar" e a coluna do relógio).
 pub(crate) fn acertar_o_campo(ui: &mut Ui, c: &FrmChatComponents) {
-    // A janela separada (9.6) fica sem o agendar e sem o guardado do chat da principal.
-    if ligacao::separado(ui, c.form.id) {
-        c.memMensagem
-            .set_style(ui, estilo_do_campo(c.btnAnexar.visible(ui), false));
+    let anexar = c.btnAnexar.visible(ui);
+    let coluna = c.lytColunaAgendar.visible(ui);
+    // O chat sem o agendar (o embutido na chamada) fica sem a coluna do relógio.
+    let Some(estado) = de(ui, c.form.id) else {
+        c.memMensagem.set_style(ui, estilo_do_campo(anexar, false));
         return;
-    }
-    let estilo = estilo_do_campo(c.btnAnexar.visible(ui), c.lytColunaAgendar.visible(ui));
-    let estado = ui.extension::<Agendamento>();
+    };
+    let estilo = estilo_do_campo(anexar, coluna);
     if estado.estilo == Some(estilo) {
         return;
     }
@@ -125,10 +147,12 @@ pub(crate) fn acertar_o_campo(ui: &mut Ui, c: &FrmChatComponents) {
     c.memMensagem.set_style(ui, estilo);
 }
 
-/// O chat `c` acaba de abrir: o estado dos botões começa do zero, e o relógio acompanha as
+/// O chat `c` acaba de abrir: o estado dos botões dele começa do zero, e o relógio acompanha as
 /// agendadas do `vm` (a janela da lista aberta também).
 pub(crate) fn acompanhar(ui: &mut Ui, ponte: &mut Ponte, vm: &ChatViewModel, c: FrmChatComponents) {
-    *ui.extension::<Agendamento>() = Agendamento::default();
+    ui.extension::<AgendamentosDosChats>()
+        .0
+        .insert(c.form.id, Agendamento::default());
     ponte.estado(vm.mensagens(), move |ui, mensagens| {
         mostrar_as_agendadas(ui, &c, mensagens.agendadas);
     });
@@ -136,31 +160,25 @@ pub(crate) fn acompanhar(ui: &mut Ui, ponte: &mut Ponte, vm: &ChatViewModel, c: 
 
 /// A permissão de agendar mudou (o estado do chat): `pode` já sem a resposta de postagem.
 pub(crate) fn permitir(ui: &mut Ui, c: &FrmChatComponents, pode: bool, algo_no_campo: bool) {
-    if ligacao::separado(ui, c.form.id) {
-        mostrar_os_botoes(ui, c, algo_no_campo);
-        return;
+    if let Some(estado) = de(ui, c.form.id) {
+        estado.pode_agendar = pode;
     }
-    ui.extension::<Agendamento>().pode_agendar = pode;
     mostrar_os_botoes(ui, c, algo_no_campo);
 }
 
 /// O campo mudou: com algo nele, o "Agendar mensagem" (com a permissão); vazio, o relógio com o
 /// número (com alguma agendada). A coluna some sem nenhum dos dois, e o campo acompanha.
 pub(crate) fn mostrar_os_botoes(ui: &mut Ui, c: &FrmChatComponents, algo_no_campo: bool) {
-    // A janela separada (9.6): sem o "Agendar mensagem" e sem o relógio (o guardado é um só, o
-    // do chat da principal).
-    if ligacao::separado(ui, c.form.id) {
+    let Some(estado) = de(ui, c.form.id) else {
+        // O chat sem o agendar: sem o "Agendar mensagem" e sem o relógio.
         c.btnAgendar.set_visible(ui, false);
         c.btnAgendadas.set_visible(ui, false);
         c.lytColunaAgendar.set_visible(ui, false);
         acertar_o_campo(ui, c);
         return;
-    }
-    let (agendar, quantas) = {
-        let estado = ui.extension::<Agendamento>();
-        estado.algo_no_campo = algo_no_campo;
-        (estado.pode_agendar && algo_no_campo, estado.agendadas.len())
     };
+    estado.algo_no_campo = algo_no_campo;
+    let (agendar, quantas) = (estado.pode_agendar && algo_no_campo, estado.agendadas.len());
     let relogio = !algo_no_campo && quantas > 0;
     if c.btnAgendar.visible(ui) != agendar {
         c.btnAgendar.set_visible(ui, agendar);
@@ -208,7 +226,9 @@ pub fn texto_do_prazo(instante: OffsetDateTime, agora: OffsetDateTime) -> String
 /// As agendadas mudaram (uma nova, uma que saiu na hora, uma cancelada): o número do relógio e a
 /// janela da lista, se aberta. A janela sem nenhuma fecha.
 fn mostrar_as_agendadas(ui: &mut Ui, c: &FrmChatComponents, agendadas: Vec<Mensagem>) {
-    let estado = ui.extension::<Agendamento>();
+    let Some(estado) = de(ui, c.form.id) else {
+        return;
+    };
     if estado.agendadas == agendadas {
         return;
     }
@@ -230,24 +250,52 @@ fn mostrar_as_agendadas(ui: &mut Ui, c: &FrmChatComponents, agendadas: Vec<Mensa
     }
 }
 
-/// A janela "Agendar mensagem" aberta (para os testes e para não abrir duas).
+/// O form do chat da principal, se houver (o que as funções sem o chat usam).
+fn da_principal(ui: &Ui) -> Option<ComponentId> {
+    ligacao::aberto(ui).map(|(c, _)| c.form.id)
+}
+
+/// A janela "Agendar mensagem" aberta pelo chat da principal (para os testes).
 pub fn janela_de_agendar(ui: &Ui) -> Option<FrmAgendarComponents> {
-    let form = ui.extension_ref::<Agendamento>()?.agendar?;
+    janela_de_agendar_de(ui, da_principal(ui)?)
+}
+
+/// A janela "Agendar mensagem" aberta pelo chat `chat` (para os testes e para não abrir duas).
+pub fn janela_de_agendar_de(ui: &Ui, chat: ComponentId) -> Option<FrmAgendarComponents> {
+    let form = de_ref(ui, chat)?.agendar?;
     FrmAgendar::components_of(ui, form)
 }
 
-/// A janela "Mensagens agendadas" aberta (para os testes e para não abrir duas).
+/// A janela "Mensagens agendadas" aberta pelo chat da principal (para os testes).
 pub fn janela_das_agendadas(ui: &Ui) -> Option<FrmAgendadasComponents> {
-    let form = ui.extension_ref::<Agendamento>()?.lista?;
+    janela_das_agendadas_de(ui, da_principal(ui)?)
+}
+
+/// A janela "Mensagens agendadas" aberta pelo chat `chat` (para os testes e para não abrir duas).
+pub fn janela_das_agendadas_de(ui: &Ui, chat: ComponentId) -> Option<FrmAgendadasComponents> {
+    let form = de_ref(ui, chat)?.lista?;
     FrmAgendadas::components_of(ui, form)
 }
 
-/// Fecha as janelas abertas sem fazer nada: o chat delas fechou (são modais e ficariam por cima).
+/// As agendadas que o relógio do chat `chat` conta agora (para os testes).
+pub fn agendadas_de(ui: &Ui, chat: ComponentId) -> Vec<Mensagem> {
+    de_ref(ui, chat).map(|e| e.agendadas.clone()).unwrap_or_default()
+}
+
+/// Fecha as janelas abertas pelo chat da principal sem fazer nada: o chat delas fechou (são
+/// modais e ficariam por cima).
 pub fn fechar(ui: &mut Ui) {
-    if let Some(a) = janela_de_agendar(ui) {
+    if let Some(chat) = da_principal(ui) {
+        fechar_do_chat(ui, chat);
+    }
+}
+
+/// Fecha as janelas abertas pelo chat `chat` sem fazer nada.
+fn fechar_do_chat(ui: &mut Ui, chat: ComponentId) {
+    if let Some(a) = janela_de_agendar_de(ui, chat) {
         ui.set_modal_result(a.form.id, ModalResult::Cancel);
     }
-    if let Some(l) = janela_das_agendadas(ui) {
+    if let Some(l) = janela_das_agendadas_de(ui, chat) {
         ui.set_modal_result(l.form.id, ModalResult::Cancel);
     }
 }
@@ -256,7 +304,8 @@ pub fn fechar(ui: &mut Ui) {
 /// "Agendar" manda o que estiver no campo nessa hora, com o horário ([`ligacao::agendar`]);
 /// fechada sem agendar, o foco volta ao campo.
 pub(crate) fn abrir_o_agendar(ui: &mut Ui, c: &FrmChatComponents) -> Result<(), aylis::Error> {
-    if janela_de_agendar(ui).is_some() || !ui.extension::<Agendamento>().pode_agendar {
+    let chat = c.form.id;
+    if janela_de_agendar_de(ui, chat).is_some() || !de_ref(ui, chat).is_some_and(|e| e.pode_agendar) {
         return Ok(());
     }
     let sugestao = sugestao_agendamento(virada::agora(ui), conversa_registro::fuso_local);
@@ -270,9 +319,11 @@ pub(crate) fn abrir_o_agendar(ui: &mut Ui, c: &FrmChatComponents) -> Result<(), 
     a.tmeHora
         .set_time(ui, aylis::prelude::Time::parse_iso(&hora_do_campo(sugestao)));
     conferir(ui, &a);
-    let (chat, campo) = (c.form.id, c.memMensagem.id);
+    let campo = c.memMensagem.id;
     ui.show_modal(form, move |ui, resultado| {
-        ui.extension::<Agendamento>().agendar = None;
+        if let Some(estado) = de(ui, chat) {
+            estado.agendar = None;
+        }
         let quando = ui
             .form_instance_mut::<FrmAgendar>(form)
             .and_then(|frm| frm.data.quando.take());
@@ -286,7 +337,9 @@ pub(crate) fn abrir_o_agendar(ui: &mut Ui, c: &FrmChatComponents) -> Result<(), 
             }
         }
     })?;
-    ui.extension::<Agendamento>().agendar = Some(form);
+    if let Some(estado) = de(ui, chat) {
+        estado.agendar = Some(form);
+    }
     ui.set_focus(a.btnConfirmarAgendar.id);
     Ok(())
 }
@@ -318,8 +371,9 @@ pub(crate) fn conferir(ui: &mut Ui, a: &FrmAgendarComponents) -> Option<OffsetDa
 
 /// O relógio com o número do chat `c`: a janela "Mensagens agendadas" com as de agora.
 pub(crate) fn abrir_as_agendadas(ui: &mut Ui, c: &FrmChatComponents) -> Result<(), aylis::Error> {
-    let agendadas = ui.extension::<Agendamento>().agendadas.clone();
-    if janela_das_agendadas(ui).is_some() || agendadas.is_empty() {
+    let chat = c.form.id;
+    let agendadas = agendadas_de(ui, chat);
+    if janela_das_agendadas_de(ui, chat).is_some() || agendadas.is_empty() {
         return Ok(());
     }
     let form = ui.create_form_instance("frmAgendadas")?;
@@ -327,20 +381,24 @@ pub(crate) fn abrir_as_agendadas(ui: &mut Ui, c: &FrmChatComponents) -> Result<(
         ui.free(form);
         return Err(aylis::tr("A lista das agendadas não abriu.").into());
     };
-    let (chat, campo, quantas) = (c.form.id, c.memMensagem.id, agendadas.len());
+    let (campo, quantas) = (c.memMensagem.id, agendadas.len());
     ui.with_form::<FrmAgendadas>(form, move |frm, _| {
         frm.data.chat = Some(chat);
         frm.data.agendadas = agendadas;
     });
     mostrar_as_linhas(ui, &l, quantas);
     ui.show_modal(form, move |ui, _| {
-        ui.extension::<Agendamento>().lista = None;
+        if let Some(estado) = de(ui, chat) {
+            estado.lista = None;
+        }
         ui.free(form);
         if ui.contains(campo) {
             ui.set_focus(campo);
         }
     })?;
-    ui.extension::<Agendamento>().lista = Some(form);
+    if let Some(estado) = de(ui, chat) {
+        estado.lista = Some(form);
+    }
     Ok(())
 }
 

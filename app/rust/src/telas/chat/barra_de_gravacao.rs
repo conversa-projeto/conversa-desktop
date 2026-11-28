@@ -23,6 +23,8 @@
 //! - **Fechar o chat** solta o form da barra e, com ele, o [`ControleGravacao`]: o microfone
 //!   fecha, o aviso de gravando para e os trechos saem do disco.
 
+use std::collections::HashMap;
+
 use aylis::prelude::*;
 use conversa_dados::Nucleo;
 use conversa_modelo::permissoes_do_windows::Uso;
@@ -35,11 +37,35 @@ use super::{audio, ligacao};
 use crate::componentes::faixa;
 use crate::generated::{ButtonStyle, FrmChatComponents, FrmGravacao, FrmGravacaoComponents, PanelStyle};
 
-/// A barra do chat aberto e se a permissão deixa gravar (no `Ui`: um chat aberto de cada vez).
-#[derive(Default)]
+/// A barra de um chat e se a permissão deixa gravar nele.
 struct BarraDoChat {
-    barra: Option<FrmGravacaoComponents>,
+    barra: FrmGravacaoComponents,
     pode_gravar: bool,
+}
+
+/// A [`BarraDoChat`] de cada chat, pelo form do chat (no `Ui`): o da principal e o de cada janela
+/// separada (9.6) têm a sua, com a gravação dele. O chat sem ela (o embutido na chamada) fica sem
+/// o "Gravar áudio".
+#[derive(Default)]
+struct BarrasDosChats(HashMap<ComponentId, BarraDoChat>);
+
+/// O chat `form` saiu: a barra dele sai do registro (o form dela, com a gravação, saiu com ele).
+pub(crate) fn fechou(ui: &mut Ui, form: ComponentId) {
+    ui.extension::<BarrasDosChats>().0.remove(&form);
+}
+
+/// O chat (o form) da barra `barra`, se ela é de um chat aberto.
+fn chat_da_barra(ui: &Ui, barra: ComponentId) -> Option<ComponentId> {
+    ui.extension_ref::<BarrasDosChats>()?
+        .0
+        .iter()
+        .find(|(_, b)| b.barra.form.id == barra)
+        .map(|(chat, _)| *chat)
+}
+
+/// O form do chat da principal, se houver (o que as funções sem o chat usam).
+fn da_principal(ui: &Ui) -> Option<ComponentId> {
+    ligacao::aberto(ui).map(|(c, _)| c.form.id)
 }
 
 /// O chat `c` acaba de abrir: a barra entra no `lytBarraCampo` dele, escondida, com a gravação da
@@ -57,71 +83,78 @@ pub(crate) fn preparar(
     ui.with_form::<FrmGravacao>(g.form.id, move |frm, _| {
         frm.data.controle = Some(controle);
     });
-    *ui.extension::<BarraDoChat>() = BarraDoChat {
-        barra: Some(g),
-        pode_gravar: false,
-    };
+    ui.extension::<BarrasDosChats>().0.insert(
+        c.form.id,
+        BarraDoChat {
+            barra: g,
+            pode_gravar: false,
+        },
+    );
     Ok(())
 }
 
-/// A barra do chat aberto, se houver (os testes clicam nos botões dela).
+/// A barra do chat da principal, se houver (os testes clicam nos botões dela).
 pub fn barra(ui: &Ui) -> Option<FrmGravacaoComponents> {
-    ui.extension_ref::<BarraDoChat>()
-        .and_then(|b| b.barra)
+    barra_de(ui, da_principal(ui)?)
+}
+
+/// A barra do chat `chat` (o da principal ou o de uma janela separada), se houver.
+pub fn barra_de(ui: &Ui, chat: ComponentId) -> Option<FrmGravacaoComponents> {
+    ui.extension_ref::<BarrasDosChats>()
+        .and_then(|b| b.0.get(&chat).map(|b| b.barra))
         .filter(|g| ui.contains(g.form.id))
 }
 
-/// A barra à mostra agora (para os testes).
+/// A barra do chat da principal à mostra agora (para os testes).
 pub fn barra_a_mostra(ui: &Ui) -> bool {
     barra(ui).is_some_and(|g| g.form.visible(ui))
 }
 
-/// A gravação do chat aberto está como `estado` (para os testes).
+/// A gravação do chat da principal está como `estado` (para os testes).
 pub fn estado_da_gravacao(ui: &Ui) -> Option<EstadoGravacao> {
-    let g = barra(ui)?;
+    estado_da_gravacao_de(ui, da_principal(ui)?)
+}
+
+/// A gravação do chat `chat` está como `estado` (para os testes).
+pub fn estado_da_gravacao_de(ui: &Ui, chat: ComponentId) -> Option<EstadoGravacao> {
+    let g = barra_de(ui, chat)?;
     let frm = ui.form_instance::<FrmGravacao>(g.form.id)?;
     frm.data.controle.as_ref().map(ControleGravacao::estado)
 }
 
 /// A permissão `audio` mudou (o estado do chat): o botão acompanha. `algo_no_campo`: texto ou
-/// arquivo na faixa.
+/// arquivo na faixa. O chat sem a barra fica sem o "Gravar áudio".
 pub(crate) fn permitir(ui: &mut Ui, c: &FrmChatComponents, pode: bool, algo_no_campo: bool) {
-    // A janela separada (9.6) não tem a barra (ela é uma só, a do chat da principal): sem o
-    // "Gravar áudio", e a permissão guardada continua a do chat da principal.
-    if ligacao::separado(ui, c.form.id) {
-        if c.btnGravar.visible(ui) {
-            c.btnGravar.set_visible(ui, false);
-        }
-        return;
+    if let Some(b) = ui.extension::<BarrasDosChats>().0.get_mut(&c.form.id) {
+        b.pode_gravar = pode;
     }
-    ui.extension::<BarraDoChat>().pode_gravar = pode;
     mostrar_o_botao(ui, c, algo_no_campo);
 }
 
 /// O "Gravar áudio" só com o campo vazio e a permissão (o "Enviar" fica no lugar dele).
 pub(crate) fn mostrar_o_botao(ui: &mut Ui, c: &FrmChatComponents, algo_no_campo: bool) {
-    let mostrar = pode_gravar(ui) && !algo_no_campo && !ligacao::separado(ui, c.form.id);
+    let mostrar = pode_gravar(ui, c.form.id) && !algo_no_campo;
     if c.btnGravar.visible(ui) != mostrar {
         c.btnGravar.set_visible(ui, mostrar);
     }
 }
 
-/// Roda `f` com o form da barra do chat aberto (os eventos do `btnGravar`, que são do `frmChat`).
-fn com_a_barra(ui: &mut Ui, f: impl FnOnce(&mut FrmGravacao, &mut Ui) + 'static) {
-    if let Some(g) = barra(ui) {
+/// Roda `f` com o form da barra do chat `chat` (os eventos do `btnGravar`, que são do `frmChat`).
+fn com_a_barra(ui: &mut Ui, chat: ComponentId, f: impl FnOnce(&mut FrmGravacao, &mut Ui) + 'static) {
+    if let Some(g) = barra_de(ui, chat) {
         ui.with_form::<FrmGravacao>(g.form.id, f);
     }
 }
 
-/// Apertou o "Gravar áudio" (o botão principal): a gravação começa, com a barra, e o tempo do
-/// apertar fica para o soltar.
-pub(crate) fn apertou(ui: &mut Ui, botao: ComponentId, args: &EventArgs) {
-    if !matches!(args, EventArgs::Pointer(e) if e.button == PointerButton::Primary) || !pode_gravar(ui) {
+/// Apertou o "Gravar áudio" (o botão principal) do chat `chat`: a gravação começa, com a barra, e
+/// o tempo do apertar fica para o soltar.
+pub(crate) fn apertou(ui: &mut Ui, chat: ComponentId, botao: ComponentId, args: &EventArgs) {
+    if !matches!(args, EventArgs::Pointer(e) if e.button == PointerButton::Primary) || !pode_gravar(ui, chat) {
         return;
     }
     // O tamanho do botão agora, antes de a barra o esconder (o mover compara com ele).
     let tamanho = ui.bounds(botao).map_or((0.0, 0.0), |caixa| (caixa.width, caixa.height));
-    com_a_barra(ui, move |frm, ui| {
+    com_a_barra(ui, chat, move |frm, ui| {
         let agora = ui.time();
         if iniciar(ui, frm, false) {
             frm.data.segurando = Some(agora);
@@ -130,19 +163,21 @@ pub(crate) fn apertou(ui: &mut Ui, botao: ComponentId, args: &EventArgs) {
     });
 }
 
-/// A permissão `audio` deixa gravar no chat aberto.
-fn pode_gravar(ui: &Ui) -> bool {
-    ui.extension_ref::<BarraDoChat>().is_some_and(|b| b.pode_gravar)
+/// A permissão `audio` deixa gravar no chat `chat` (e ele tem a barra).
+fn pode_gravar(ui: &Ui, chat: ComponentId) -> bool {
+    ui.extension_ref::<BarrasDosChats>()
+        .and_then(|b| b.0.get(&chat))
+        .is_some_and(|b| b.pode_gravar)
 }
 
-/// O ponteiro andou com o "Gravar áudio" apertado: fora do botão, o segurar acaba (trava, como o
-/// web).
-pub(crate) fn moveu(ui: &mut Ui, args: &EventArgs) {
+/// O ponteiro andou com o "Gravar áudio" do chat `chat` apertado: fora do botão, o segurar acaba
+/// (trava, como o web).
+pub(crate) fn moveu(ui: &mut Ui, chat: ComponentId, args: &EventArgs) {
     let EventArgs::Pointer(e) = args else {
         return;
     };
     let (x, y) = (e.position.x, e.position.y);
-    com_a_barra(ui, move |frm, _| {
+    com_a_barra(ui, chat, move |frm, _| {
         let (largura, altura) = frm.data.tamanho_do_botao;
         let dentro = x >= 0.0 && y >= 0.0 && x <= largura && y <= altura;
         if frm.data.segurando.is_some() && !dentro {
@@ -154,9 +189,10 @@ pub(crate) fn moveu(ui: &mut Ui, args: &EventArgs) {
     });
 }
 
-/// Soltou o "Gravar áudio": segurou o bastante, a gravação vai; o clique curto trava a barra.
-pub(crate) fn soltou(ui: &mut Ui) {
-    com_a_barra(ui, |frm, ui| {
+/// Soltou o "Gravar áudio" do chat `chat`: segurou o bastante, a gravação vai; o clique curto
+/// trava a barra.
+pub(crate) fn soltou(ui: &mut Ui, chat: ComponentId) {
+    com_a_barra(ui, chat, |frm, ui| {
         let agora = ui.time();
         let Some(inicio) = frm.data.segurando.take() else {
             return;
@@ -174,11 +210,11 @@ pub(crate) fn soltou(ui: &mut Ui) {
 
 /// O clique do "Gravar áudio", que só vem do teclado: a gravação começa já travada. O do mouse
 /// não chega (no soltar, o botão já saiu da tela com a barra, e o Aylis não gera o clique).
-pub(crate) fn clicou(ui: &mut Ui) {
-    if !pode_gravar(ui) {
+pub(crate) fn clicou(ui: &mut Ui, chat: ComponentId) {
+    if !pode_gravar(ui, chat) {
         return;
     }
-    com_a_barra(ui, |frm, ui| {
+    com_a_barra(ui, chat, |frm, ui| {
         iniciar(ui, frm, true);
     });
 }
@@ -198,10 +234,11 @@ fn iniciar(ui: &mut Ui, frm: &mut FrmGravacao, travada: bool) -> bool {
         return false;
     }
     let comecou = controle.iniciar(agora, travada, &player).is_ok();
+    let chat = chat_da_barra(ui, frm.form.id).and_then(|chat| ligacao::chat_de(ui, chat));
     if !comecou {
-        mostrar_o_erro(ui, &aylis::tr("Não foi possível iniciar a gravação"));
+        mostrar_o_erro(ui, frm.form.id, &aylis::tr("Não foi possível iniciar a gravação"));
     }
-    if let Some((c, _)) = ligacao::aberto(ui) {
+    if let Some((c, _)) = chat {
         // O áudio que tocava parou: o botão dele volta.
         audio::atualizar(ui, c.form.id);
         faixa_sem_erro(ui, &c, comecou);
@@ -239,7 +276,7 @@ pub(crate) fn pausar_ou_continuar(ui: &mut Ui, frm: &mut FrmGravacao) {
         EstadoGravacao::Gravando { .. } => controle.pausar(),
         EstadoGravacao::Pausada => {
             if controle.continuar(agora, &player).is_err() {
-                mostrar_o_erro(ui, &aylis::tr("Não foi possível iniciar a gravação"));
+                mostrar_o_erro(ui, frm.form.id, &aylis::tr("Não foi possível iniciar a gravação"));
             }
         }
         EstadoGravacao::Parada => {}
@@ -265,10 +302,25 @@ pub(crate) fn buscar(ui: &mut Ui, frm: &mut FrmGravacao, segundos: f64) {
     mostrar(ui, frm);
 }
 
-/// A janela escondeu (Q.5): a gravação aberta pausa, sem aviso de gravando nem prévia, e a barra
-/// mostra a pausada (o `tmrGravacao` desliga).
+/// A janela principal escondeu (Q.5): a gravação aberta no chat dela pausa (o [`chat_escondido`]).
 pub(crate) fn janela_escondida(ui: &mut Ui) {
-    com_a_barra(ui, |frm, ui| {
+    if let Some(chat) = da_principal(ui) {
+        chat_escondido(ui, chat);
+    }
+}
+
+/// A janela principal voltou: o [`chat_voltou`] do chat dela.
+pub(crate) fn janela_voltou(ui: &mut Ui) {
+    if let Some(chat) = da_principal(ui) {
+        chat_voltou(ui, chat);
+    }
+}
+
+/// A janela do chat `chat` escondeu (a principal, ou a separada minimizada, 9.6): a gravação
+/// aberta nele pausa, sem aviso de gravando nem prévia, e a barra mostra a pausada (o
+/// `tmrGravacao` desliga).
+pub(crate) fn chat_escondido(ui: &mut Ui, chat: ComponentId) {
+    com_a_barra(ui, chat, |frm, ui| {
         let player = audio::player(ui);
         if let Some(controle) = frm.data.controle.as_mut() {
             controle.janela_escondida(&player);
@@ -277,9 +329,9 @@ pub(crate) fn janela_escondida(ui: &mut Ui) {
     });
 }
 
-/// A janela voltou: com a gravação aberta, o aviso de gravando volta.
-pub(crate) fn janela_voltou(ui: &mut Ui) {
-    com_a_barra(ui, |frm, ui| {
+/// A janela do chat `chat` voltou: com a gravação aberta, o aviso de gravando volta.
+pub(crate) fn chat_voltou(ui: &mut Ui, chat: ComponentId) {
+    com_a_barra(ui, chat, |frm, ui| {
         if let Some(controle) = frm.data.controle.as_mut() {
             controle.janela_voltou();
         }
@@ -295,8 +347,9 @@ pub(crate) fn tique(ui: &mut Ui, frm: &mut FrmGravacao) {
     mostrar(ui, frm);
 }
 
-fn mostrar_o_erro(ui: &mut Ui, texto: &str) {
-    if let Some((c, _)) = ligacao::aberto(ui) {
+/// O erro na faixa do campo do chat da barra `barra`.
+fn mostrar_o_erro(ui: &mut Ui, barra: ComponentId, texto: &str) {
+    if let Some((c, _)) = chat_da_barra(ui, barra).and_then(|chat| ligacao::chat_de(ui, chat)) {
         faixa::mostrar_erro(ui, c.bnrErroCampo, texto);
     }
 }
@@ -311,7 +364,9 @@ fn faixa_sem_erro(ui: &mut Ui, c: &FrmChatComponents, comecou: bool) {
 /// A barra e o campo como a gravação está: aberta, a barra no lugar do campo e dos botões dele;
 /// parada, o campo de volta.
 fn mostrar(ui: &mut Ui, frm: &mut FrmGravacao) {
-    let (Some(g), Some((c, _))) = (FrmGravacao::components_of(ui, frm.form.id), ligacao::aberto(ui)) else {
+    // O chat da própria barra (o da principal ou o de uma janela separada, 9.6).
+    let chat = chat_da_barra(ui, frm.form.id).and_then(|chat| ligacao::chat_de(ui, chat));
+    let (Some(g), Some((c, _))) = (FrmGravacao::components_of(ui, frm.form.id), chat) else {
         return;
     };
     let Some(controle) = frm.data.controle.as_ref() else {
@@ -325,7 +380,12 @@ fn mostrar(ui: &mut Ui, frm: &mut FrmGravacao) {
         c.lytEnviar.set_visible(ui, !aberta);
         if !aberta {
             // O campo volta com o foco (o botão apertado saiu da tela e o perdeu).
-            ui.poster().post(ligacao::focar_o_campo);
+            let campo = c.memMensagem.id;
+            ui.poster().post(move |ui| {
+                if ui.contains(campo) {
+                    ui.set_focus(campo);
+                }
+            });
         }
     }
     let pausada = estado == EstadoGravacao::Pausada;

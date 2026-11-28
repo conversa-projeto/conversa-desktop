@@ -25,6 +25,8 @@
 //! A ordem é a do web: ele inverte o que o servidor manda (as 100 mais recentes, da mais antiga à
 //! mais nova; doc 01 §10.11), e a mais nova fica em cima.
 
+use std::collections::HashMap;
+
 use aylis::controls::VirtualList;
 use aylis::prelude::*;
 use conversa_modelo::chat::resumo_da_mensagem;
@@ -222,9 +224,24 @@ impl PesquisaNaConversa {
     }
 }
 
-/// A barra da pesquisa do chat aberto (no `Ui`: um chat aberto de cada vez).
+/// A barra da pesquisa de cada chat, pelo form do chat (no `Ui`): o da principal e o de cada
+/// janela separada (9.6) têm a sua. O form que sai leva a dele ([`fechou`]).
 #[derive(Default)]
-struct PesquisaDoChat(Option<FrmPesquisaNaConversaComponents>);
+struct PesquisasDosChats(HashMap<ComponentId, FrmPesquisaNaConversaComponents>);
+
+/// O chat `form` saiu: a barra dele sai do registro (o form dela já saiu com ele).
+pub(crate) fn fechou(ui: &mut Ui, form: ComponentId) {
+    ui.extension::<PesquisasDosChats>().0.remove(&form);
+}
+
+/// O chat (o form) da barra `barra`, se ela é de um chat aberto.
+fn chat_da_barra(ui: &Ui, barra: ComponentId) -> Option<ComponentId> {
+    ui.extension_ref::<PesquisasDosChats>()?
+        .0
+        .iter()
+        .find(|(_, p)| p.form.id == barra)
+        .map(|(chat, _)| *chat)
+}
 
 /// O chat `c` da conversa `conversa_id` acaba de abrir: a barra entra no alto do `lytMensagens`
 /// dele (antes da faixa do chat e da lista), escondida.
@@ -238,53 +255,73 @@ pub(crate) fn preparar(ui: &mut Ui, c: &FrmChatComponents, conversa_id: i64) -> 
     if let Some(frm) = ui.form_instance_mut::<FrmPesquisaNaConversa>(p.form.id) {
         frm.data.pesquisa = PesquisaNaConversa::da_conversa(conversa_id);
     }
-    ui.extension::<PesquisaDoChat>().0 = Some(p);
+    ui.extension::<PesquisasDosChats>().0.insert(c.form.id, p);
     Ok(())
 }
 
-/// A barra da pesquisa do chat aberto, se houver (os testes mexem nela).
+/// O form do chat da principal, se houver (o que as funções sem o chat usam).
+fn da_principal(ui: &Ui) -> Option<ComponentId> {
+    ligacao::aberto(ui).map(|(c, _)| c.form.id)
+}
+
+/// A barra da pesquisa do chat da principal, se houver (os testes mexem nela).
 pub fn barra(ui: &Ui) -> Option<FrmPesquisaNaConversaComponents> {
-    ui.extension_ref::<PesquisaDoChat>()
-        .and_then(|p| p.0)
+    barra_de(ui, da_principal(ui)?)
+}
+
+/// A barra da pesquisa do chat `chat` (o da principal ou o de uma janela separada), se houver.
+pub fn barra_de(ui: &Ui, chat: ComponentId) -> Option<FrmPesquisaNaConversaComponents> {
+    ui.extension_ref::<PesquisasDosChats>()
+        .and_then(|p| p.0.get(&chat).copied())
         .filter(|p| ui.contains(p.form.id))
 }
 
-/// A barra à mostra agora.
+/// A barra do chat da principal à mostra agora.
 pub fn aberta(ui: &Ui) -> bool {
-    barra(ui).is_some_and(|p| p.form.visible(ui))
+    da_principal(ui).is_some_and(|chat| aberta_em(ui, chat))
 }
 
-/// A pesquisa do chat aberto agora (para os testes).
+/// A barra do chat `chat` à mostra agora.
+pub fn aberta_em(ui: &Ui, chat: ComponentId) -> bool {
+    barra_de(ui, chat).is_some_and(|p| p.form.visible(ui))
+}
+
+/// A pesquisa do chat da principal agora (para os testes).
 pub fn pesquisa(ui: &Ui) -> Option<PesquisaNaConversa> {
-    let p = barra(ui)?;
+    pesquisa_de(ui, da_principal(ui)?)
+}
+
+/// A pesquisa do chat `chat` agora (para os testes).
+pub fn pesquisa_de(ui: &Ui, chat: ComponentId) -> Option<PesquisaNaConversa> {
+    let p = barra_de(ui, chat)?;
     ui.form_instance::<FrmPesquisaNaConversa>(p.form.id)
         .map(|frm| frm.data.pesquisa.clone())
 }
 
-/// O "Pesquisar na conversa" do cabeçalho: abre a barra fechada e fecha a aberta.
-pub fn alternar(ui: &mut Ui) {
-    if aberta(ui) {
-        fechar(ui);
+/// O "Pesquisar na conversa" do cabeçalho do chat `chat`: abre a barra fechada e fecha a aberta.
+pub fn alternar(ui: &mut Ui, chat: ComponentId) {
+    if aberta_em(ui, chat) {
+        fechar(ui, chat);
     } else {
-        abrir(ui);
+        abrir(ui, chat);
     }
 }
 
-/// Abre a barra da pesquisa do chat aberto, com o foco no campo (o que já estava pesquisado fica).
-pub fn abrir(ui: &mut Ui) {
-    let Some(p) = barra(ui) else {
+/// Abre a barra da pesquisa do chat `chat`, com o foco no campo (o que já estava pesquisado fica).
+pub fn abrir(ui: &mut Ui, chat: ComponentId) {
+    let Some(p) = barra_de(ui, chat) else {
         return;
     };
     p.form.set_visible(ui, true);
     mostrar(ui, &p);
     ui.set_focus(p.edtPesquisaNaConversa.id);
-    marcar_o_botao(ui, true);
+    marcar_o_botao(ui, chat, true);
 }
 
-/// Fecha a barra e limpa a pesquisa (W `limparPesquisa`): o campo esvazia, os resultados somem e
-/// o foco volta ao campo de mensagem.
-pub fn fechar(ui: &mut Ui) {
-    let Some(p) = barra(ui) else {
+/// Fecha a barra do chat `chat` e limpa a pesquisa (W `limparPesquisa`): o campo esvazia, os
+/// resultados somem e o foco volta ao campo de mensagem dele.
+pub fn fechar(ui: &mut Ui, chat: ComponentId) {
+    let Some(p) = barra_de(ui, chat) else {
         return;
     };
     if let Some(frm) = ui.form_instance_mut::<FrmPesquisaNaConversa>(p.form.id) {
@@ -293,13 +330,22 @@ pub fn fechar(ui: &mut Ui) {
     p.edtPesquisaNaConversa.set_text(ui, "");
     mostrar(ui, &p);
     p.form.set_visible(ui, false);
-    marcar_o_botao(ui, false);
-    ligacao::focar_o_campo(ui);
+    marcar_o_botao(ui, chat, false);
+    if let Some((c, _)) = ligacao::chat_de(ui, chat) {
+        ui.set_focus(c.memMensagem.id);
+    }
 }
 
-/// O "Pesquisar na conversa" marcado com a barra aberta.
-fn marcar_o_botao(ui: &mut Ui, aberta: bool) {
-    if let Some((c, _)) = ligacao::aberto(ui) {
+/// O Esc e o × da barra `barra`: fecha a do chat dela.
+pub(crate) fn fechar_a_barra(ui: &mut Ui, barra: ComponentId) {
+    if let Some(chat) = chat_da_barra(ui, barra) {
+        fechar(ui, chat);
+    }
+}
+
+/// O "Pesquisar na conversa" do chat `chat` marcado com a barra aberta.
+fn marcar_o_botao(ui: &mut Ui, chat: ComponentId, aberta: bool) {
+    if let Some((c, _)) = ligacao::chat_de(ui, chat) {
         c.btnPesquisar.set_checked(ui, aberta);
     }
 }
@@ -411,8 +457,11 @@ pub(crate) fn preencher(
     trecho.set_text(ui, linha.trecho.as_str());
     trecho.set_highlight(ui, termo);
     let (mensagem_id, conversa_id) = (linha.mensagem_id, linha.conversa_id);
+    let Some(chat) = chat_da_barra(ui, p.form.id) else {
+        return;
+    };
     ui.on(painel, "on_click", move |ui, _, _| {
-        abrir_o_resultado(ui, mensagem_id, conversa_id)
+        abrir_o_resultado(ui, chat, mensagem_id, conversa_id)
     });
     ui.on(painel, "on_key_down", move |ui, _, args| {
         if let EventArgs::Key(tecla) = args
@@ -420,21 +469,22 @@ pub(crate) fn preencher(
             && !tecla.repeat
         {
             ui.reply("handled", true);
-            abrir_o_resultado(ui, mensagem_id, conversa_id);
+            abrir_o_resultado(ui, chat, mensagem_id, conversa_id);
         }
     });
 }
 
-/// O resultado escolhido: a mensagem desta conversa vai ao meio da lista, destacada (a pesquisa
-/// fica aberta, como no web); a do chat de uma ligação abre aquela conversa, na mensagem (este
-/// chat sai, com a barra). Depois do evento: a outra conversa libera este form.
-fn abrir_o_resultado(ui: &mut Ui, mensagem_id: i64, conversa_id: i64) {
+/// O resultado escolhido no chat `chat`: a mensagem desta conversa vai ao meio da lista dele,
+/// destacada (a pesquisa fica aberta, como no web); a do chat de uma ligação abre aquela conversa
+/// na principal, na mensagem (o chat da principal sai, com a barra). Depois do evento: a outra
+/// conversa libera este form.
+fn abrir_o_resultado(ui: &mut Ui, chat: ComponentId, mensagem_id: i64, conversa_id: i64) {
     ui.poster().post(move |ui| {
-        let Some((_, aqui)) = ligacao::aberto(ui) else {
+        let Some((_, aqui)) = ligacao::chat_de(ui, chat) else {
             return;
         };
         if conversa_id == aqui {
-            salto::ir_para_a_mensagem(ui, mensagem_id);
+            salto::ir_para_a_mensagem_no_chat(ui, chat, mensagem_id);
             return;
         }
         let Some(nucleo) = telas::nucleo(ui) else {

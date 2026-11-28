@@ -387,7 +387,9 @@ impl FrmChat {
     /// "Pesquisar na conversa" (8.6, PES-01): abre ou fecha a barra da pesquisa embaixo do
     /// cabeçalho. Depois do clique: o botão marca pelo estado da barra, não pelo próprio clique.
     pub fn btnPesquisar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
-        ui.poster().post(crate::telas::chat::pesquisa::alternar);
+        let chat = self.form.id;
+        ui.poster()
+            .post(move |ui| crate::telas::chat::pesquisa::alternar(ui, chat));
     }
 
     /// Os arquivos escolhidos no diálogo (4.3, FC-401): entram na faixa acima do campo, na ordem.
@@ -569,22 +571,22 @@ impl FrmChat {
     /// "Gravar áudio" pelo teclado (4.9): a gravação começa já travada, com a barra. O clique do
     /// mouse não faz nada aqui (o apertar e o soltar cuidam).
     pub fn btnGravar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
-        barra_de_gravacao::clicou(ui);
+        barra_de_gravacao::clicou(ui, self.form.id);
     }
 
     /// Apertou o "Gravar áudio" (4.9): a gravação começa.
     pub fn btnGravar_pointer_down(&mut self, ui: &mut Ui, sender: ComponentId, args: &EventArgs) {
-        barra_de_gravacao::apertou(ui, sender, args);
+        barra_de_gravacao::apertou(ui, self.form.id, sender, args);
     }
 
     /// O ponteiro andou com o "Gravar áudio" apertado (4.9): fora dele, a barra trava.
     pub fn btnGravar_pointer_move(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
-        barra_de_gravacao::moveu(ui, args);
+        barra_de_gravacao::moveu(ui, self.form.id, args);
     }
 
     /// Soltou o "Gravar áudio" (4.9): a regra dos 300 ms (segurou, envia; o clique curto trava).
     pub fn btnGravar_pointer_up(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
-        barra_de_gravacao::soltou(ui);
+        barra_de_gravacao::soltou(ui, self.form.id);
     }
 
     /// O que o `EventInterceptor` viu nas peças da lista de mensagens (7.2): o botão do mouse que

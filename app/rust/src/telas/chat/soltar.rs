@@ -13,53 +13,83 @@
 //! conversas chega à zona mesmo assim (a procura de reserva do `Ui::drop_files`). O campo é o
 //! simplificado (a faixa de anexos, FC-416): o arquivo não entra "no ponto do mouse".
 
+use std::collections::HashMap;
+
 use aylis::prelude::*;
 
 use super::ligacao;
-use crate::generated::{FrmSoltarArquivos, FrmSoltarArquivosComponents};
+use crate::generated::{FrmPrincipal, FrmSoltarArquivos, FrmSoltarArquivosComponents};
 
-/// A camada de soltar, criada na primeira conversa aberta (no `Ui`, como o chat aberto).
+/// A camada de soltar de cada zona (no `Ui`, pelo id da zona): a da principal, criada na primeira
+/// conversa aberta, e a de cada janela separada (9.6), que sai com ela.
 #[derive(Default)]
-struct CamadaDeSoltar(Option<FrmSoltarArquivosComponents>);
+struct CamadasDeSoltar(HashMap<ComponentId, FrmSoltarArquivosComponents>);
 
 /// Põe a camada na `zona`, escondida, se ainda não estiver lá. O chat que entra depois dela vai
 /// para baixo dela ([`por_o_chat_embaixo`]).
-pub(super) fn preparar(ui: &mut Ui, zona: ComponentId) -> Result<(), aylis::Error> {
-    if camada(ui).is_some() {
+pub(crate) fn preparar(ui: &mut Ui, zona: ComponentId) -> Result<(), aylis::Error> {
+    if camada(ui, zona).is_some() {
         return Ok(());
+    }
+    // As camadas das zonas que já saíram (as janelas separadas fechadas) saem do registro.
+    let mortas: Vec<ComponentId> = ui
+        .extension_ref::<CamadasDeSoltar>()
+        .map(|c| c.0.keys().copied().filter(|z| !ui.contains(*z)).collect())
+        .unwrap_or_default();
+    let camadas = &mut ui.extension::<CamadasDeSoltar>().0;
+    for zona in mortas {
+        camadas.remove(&zona);
     }
     let c = FrmSoltarArquivos::create_in(ui, zona)?;
     c.form.set_align(ui, aylis::prelude::Align::Client);
     c.form.set_visible(ui, false);
-    ui.extension::<CamadaDeSoltar>().0 = Some(c);
+    ui.extension::<CamadasDeSoltar>().0.insert(zona, c);
     Ok(())
 }
 
 /// O chat `form`, recém-criado na zona, fica embaixo da camada (o primeiro dos filhos da zona é
 /// pintado primeiro).
-pub(super) fn por_o_chat_embaixo(ui: &mut Ui, form: ComponentId) -> Result<(), aylis::Error> {
+pub(crate) fn por_o_chat_embaixo(ui: &mut Ui, form: ComponentId) -> Result<(), aylis::Error> {
     ui.set_child_index(form, 0)?;
     Ok(())
 }
 
-/// A camada que está na zona, se houver.
-fn camada(ui: &Ui) -> Option<FrmSoltarArquivosComponents> {
-    ui.extension_ref::<CamadaDeSoltar>()
-        .and_then(|c| c.0)
+/// A camada que está na `zona`, se houver.
+fn camada(ui: &Ui, zona: ComponentId) -> Option<FrmSoltarArquivosComponents> {
+    ui.extension_ref::<CamadasDeSoltar>()
+        .and_then(|c| c.0.get(&zona).copied())
         .filter(|c| ui.contains(c.form.id))
 }
 
+/// A zona da janela principal, se houver.
+fn zona_da_principal(ui: &Ui) -> Option<ComponentId> {
+    FrmPrincipal::components(ui).map(|p| p.zonConversa.id)
+}
+
 /// Mostra (arquivos passando por cima da conversa: o `on_file_enter` da zona) ou esconde (saíram,
-/// foram soltos ou o arrasto acabou: o `on_file_leave`) a camada "Solte para enviar o arquivo".
+/// foram soltos ou o arrasto acabou: o `on_file_leave`) a camada "Solte para enviar o arquivo" da
+/// janela principal.
 pub fn mostrar_a_camada(ui: &mut Ui, mostrar: bool) {
-    if let Some(c) = camada(ui) {
+    if let Some(zona) = zona_da_principal(ui) {
+        mostrar_a_camada_em(ui, zona, mostrar);
+    }
+}
+
+/// O [`mostrar_a_camada`] da `zona` (a da principal ou a de uma janela separada, 9.6).
+pub fn mostrar_a_camada_em(ui: &mut Ui, zona: ComponentId, mostrar: bool) {
+    if let Some(c) = camada(ui, zona) {
         c.form.set_visible(ui, mostrar);
     }
 }
 
-/// À mostra agora (para os testes).
+/// A da principal à mostra agora (para os testes).
 pub fn camada_a_mostra(ui: &Ui) -> bool {
-    camada(ui).is_some_and(|c| c.form.visible(ui))
+    zona_da_principal(ui).is_some_and(|zona| camada_a_mostra_em(ui, zona))
+}
+
+/// A da `zona` à mostra agora (para os testes).
+pub fn camada_a_mostra_em(ui: &Ui, zona: ComponentId) -> bool {
+    camada(ui, zona).is_some_and(|c| c.form.visible(ui))
 }
 
 /// Os arquivos soltos na `zona` (o `on_change` dela leva os que entraram, juntados com `;`): vão
