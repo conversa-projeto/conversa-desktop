@@ -314,6 +314,7 @@ _(a `iron-conversa` foi criada em 2026-11-08 a partir do `db6f961`, sem mudança
 - 2026-11-27 · [IR-10: o Mermaid desenhado pelo `Markdown`](2026-11-27-F0-diagramas-mermaid.md) — na `aylis-conversa`, sem commit e sem build: o `aylis_markdown::mermaid` (a leitura do fluxograma e da sequência, o layout em camadas), o `mermaid` no `code_previews` e as peças `Item::Outline`/`Item::Path`
 - 2026-11-27 · [IR-142: as cores do realce do `Markdown` pelo tema](2026-11-27-I0-cores-do-web.md) — na `aylis-conversa`, sem commit: o `CodeColors` (os papéis `code_*` do tema) e os operadores do SQL como `Number`
 - 2026-11-27 · [IR-143: pacote de ícones de traço (`# stroke:`) e `# fill-rule: evenodd`](2026-11-27-J0-icones-do-web.md) — na `aylis-conversa`, sem commit: o `IconPack` traça os caminhos com a espessura do cabeçalho (ou da terceira coluna) e o `Icon.stroke_width`; para o Heroicons do web
+- 2026-11-28 · [Campo rico, fase 1: os objetos no meio do texto do `Memo` (IR-30)](2026-11-28-50-campo-rico-fase-1.md) — na `aylis-conversa` (`3a4af4bf`, `956cfcb4`): cada objeto é um caractere do texto ligado a uma chave e a um componente filho, numa linha só dele; o cursor, a seleção, o apagar, o desfazer, o arrastar e o `document()` na ordem; 7 testes, 2 provocações
 
 ## App legado (remendos opcionais)
 _(nada ainda)_
