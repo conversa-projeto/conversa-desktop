@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** DSK-15, TODO 5.6, FC-616, IR-61, pedido 13 do `docs/aylis/pedidos-ao-aylis.md`
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `0474b7b`
 
 ## Contexto
 O contador de não lidas no botão da janela na barra de tarefas já existia (o `badge` do `tskBarra`, 5.6), mas o Aylis passa o próprio texto do selo como a descrição do `ITaskbarList3::SetOverlayIcon` (`aylis-platform-winit/src/win32.rs`, o `apply`): o Narrador lia "3" (ou "99+"), e o DSK-15 pede "3 mensagens não lidas". No doc 09, a IR-61 dizia "sem contorno": chamar o `SetOverlayIcon` pelo app brigaria com o do Aylis.
