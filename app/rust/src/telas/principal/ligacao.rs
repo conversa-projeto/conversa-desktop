@@ -295,6 +295,11 @@ pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Pont
     ponte.estado(nucleo.uso().situacao().assinar(), move |ui, situacao| {
         avisar_o_foco_em(ui, &avisos, situacao.conversa_aberta)
     });
+    // O meu avatar na barra com a inicial do meu nome (W `inicialUsuario`, no `NavBar`): a sessão
+    // de agora, e de novo a cada troca.
+    ponte.estado(nucleo.sessao().assinar(), |ui, sessao| {
+        mostrar_meu_nome(ui, sessao.as_ref().map_or("", |s| s.nome.as_str()))
+    });
     if let Some(sync) = nucleo.sincronizacao() {
         // A sessão nova começa com a presença vazia (o fim da outra a limpa), e o meu 60 muda o
         // mapa: o usuário lido a cada mudança basta.
@@ -330,6 +335,13 @@ fn avisar_o_foco_em(ui: &Ui, avisos: &AvisosDeMensagem, aberta: Option<i64>) {
 fn mostrar_a_faixa(ui: &mut Ui, sem_tempo_real: bool) {
     if let Some(c) = FrmPrincipal::components(ui) {
         c.pnlSemTempoReal.set_visible(ui, sem_tempo_real);
+    }
+}
+
+/// O nome da sessão no meu avatar da barra: dele sai a inicial (sem sessão, o avatar vazio).
+fn mostrar_meu_nome(ui: &mut Ui, nome: &str) {
+    if let Some(c) = FrmPrincipal::components(ui) {
+        c.avtPerfil.set_display_name(ui, nome);
     }
 }
 

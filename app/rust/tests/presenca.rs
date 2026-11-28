@@ -394,6 +394,14 @@ fn a_bolinha_segue_a_presenca_na_lista_nos_contatos_no_grupo_e_na_barra() {
             "Configurações\nPara os outros você aparece offline".to_string()
         )
     );
+    // O meu avatar com o meu nome, de onde sai a inicial (W `inicialUsuario`).
+    assert_eq!(
+        FrmPrincipal::components(ui)
+            .expect("a janela principal")
+            .avtPerfil
+            .display_name(ui),
+        "Ana Souza"
+    );
 
     // O meu 60 (logo depois do login) e o Bruno que fica parado.
     ws.enviar(r#"{"tipo":60,"usuario_id":7,"online":true,"estado":"ativo"}"#);
