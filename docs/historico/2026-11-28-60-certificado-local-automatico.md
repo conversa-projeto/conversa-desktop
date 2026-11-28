@@ -4,7 +4,7 @@
 - **Tipo:** decisão | código | documentação
 - **Itens:** FC-105, FC-106, DSK-01, DSK-02; TODO 1.7 e 1.13
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `2daa8ec`
 
 ## Contexto
 O responsável usa um servidor de desenvolvimento em `https://10.0.5.78/`, com o certificado do mkcert. O app recusava com "O certificado de 10.0.5.78 não foi emitido por uma autoridade em que este computador confia" e pedia para copiar o `rootCA.pem`. Ele pediu que fosse automático:
