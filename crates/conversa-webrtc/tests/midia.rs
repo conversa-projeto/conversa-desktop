@@ -658,3 +658,44 @@ async fn encerrar_volta_o_som_dos_outros_ao_ligado() {
     let assinaturas = c.motor.conexoes_de("assinatura de 7");
     assert!(assinaturas.last().is_some_and(|a| a.som_ligado()));
 }
+
+/// Duas chamadas seguidas na mesma mídia (registro `2026-11-28-61`: no app, a segunda não abria o
+/// microfone): o fim de cada uma fecha todas as conexões antes de soltar o microfone e a câmera, e
+/// a próxima abre os dois de novo, publica e assina como a primeira.
+#[tokio::test(start_paused = true)]
+async fn a_segunda_chamada_abre_o_microfone_de_novo_e_o_fim_fecha_tudo() {
+    let c = cenario(true, true);
+    for (vez, chamada) in [(1_usize, 10_i64), (2, 11)] {
+        assert_eq!(
+            c.midia.abrir_local(true).await,
+            MidiaAberta::AudioVideo,
+            "chamada {vez}"
+        );
+        c.midia.publicar(chamada, 1).await.expect("publicou");
+        c.midia
+            .sincronizar(chamada, participantes(&[7]), true)
+            .await
+            .expect("sincronizou");
+        andar(1).await;
+        c.midia.apagar_os_recursos();
+        c.midia.encerrar();
+        andar(1).await;
+
+        assert_eq!(c.diario.com("abrir microfone").len(), vez, "chamada {vez}");
+        assert_eq!(c.diario.com("abrir câmera").len(), vez, "chamada {vez}");
+        assert!(c.motor.conexoes().iter().all(|c| c.fechada()), "chamada {vez}");
+        assert_eq!(c.diario.com("fechar local").len(), vez, "chamada {vez}");
+        // As conexões fecham antes do microfone e da câmera soltos.
+        let linhas = c.diario.linhas();
+        let fechar_local = linhas.iter().rposition(|l| l == "fechar local").expect("fechar local");
+        let ultimo_fechar = linhas
+            .iter()
+            .rposition(|l| l.starts_with("fechar ") && l != "fechar local")
+            .expect("fechar conexão");
+        assert!(ultimo_fechar < fechar_local, "{linhas:?}");
+        assert!(c.midia.trilhas().borrow().remotos.is_empty());
+    }
+    assert_eq!(c.diario.com("WHIP"), ["WHIP call-10-u-1", "WHIP call-11-u-1"]);
+    assert_eq!(c.motor.conexoes_de("publicação").len(), 2);
+    assert_eq!(c.motor.conexoes_de("assinatura de 7").len(), 2);
+}

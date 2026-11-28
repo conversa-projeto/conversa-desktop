@@ -16,6 +16,10 @@
 //! - `CONVERSA_SERVIDOR` (padrão `https://localhost`), com a validação do certificado ligada (a CA
 //!   do mkcert no repositório do usuário);
 //! - `ENSAIO_SEGUNDOS` (padrão 120): quanto tempo fica na chamada; sai antes se ela acabar;
+//! - `ENSAIO_CHAMADAS` (padrão 1): quantas chamadas seguidas no mesmo processo, cada uma desligada
+//!   de verdade antes da próxima (registro `2026-11-28-61`: a segunda não abria o microfone). Com
+//!   mais de uma, o código de saída é só o do microfone (4) e o da câmera (5) de cada uma: o outro
+//!   lado não precisa atender;
 //! - `ENSAIO_ECOAR=1`: as linhas do registro do app também no terminal.
 //!
 //! As preferências e o registro do app ficam numa pasta temporária nova (o caminho sai na primeira
@@ -60,6 +64,8 @@ const PRAZO_DA_REDE: Duration = Duration::from_secs(15);
 const PRAZO_DO_FIM: Duration = Duration::from_secs(10);
 /// O rótulo da publicação na `MidiaWebRtc` (o `PedidoDeConexao::rotulo`).
 const ROTULO_DA_PUBLICACAO: &str = "publicação";
+/// Entre uma chamada e a próxima, com o `ENSAIO_CHAMADAS` acima de 1.
+const PAUSA_ENTRE_CHAMADAS: Duration = Duration::from_secs(3);
 
 /// Por que o ensaio parou antes da chamada (o código de saída e o motivo).
 struct Parada {
@@ -93,6 +99,8 @@ struct Entrada {
     senha: String,
     para: String,
     duracao: Duration,
+    /// Quantas chamadas seguidas no mesmo processo (`ENSAIO_CHAMADAS`, padrão 1).
+    chamadas: u32,
     ecoar: bool,
 }
 
@@ -116,12 +124,22 @@ fn ler_a_entrada() -> Result<Entrada, Parada> {
             .ok_or_else(|| Parada::nova(1, "o ENSAIO_SEGUNDOS não é um número de segundos"))?,
         Err(_) => SEGUNDOS_PADRAO,
     };
+    let chamadas = match std::env::var("ENSAIO_CHAMADAS") {
+        Ok(texto) => texto
+            .trim()
+            .parse::<u32>()
+            .ok()
+            .filter(|n| *n > 0)
+            .ok_or_else(|| Parada::nova(1, "o ENSAIO_CHAMADAS não é um número de chamadas"))?,
+        Err(_) => 1,
+    };
     Ok(Entrada {
         servidor,
         login: variavel("CONVERSA_LOGIN")?.trim().to_owned(),
         senha: variavel("CONVERSA_SENHA")?,
         para: variavel("CONVERSA_PARA")?.trim().to_owned(),
         duracao: Duration::from_secs(duracao),
+        chamadas,
         ecoar: std::env::var("ENSAIO_ECOAR").is_ok_and(|v| v == "1"),
     })
 }
@@ -250,68 +268,104 @@ async fn na_chamada(entrada: Entrada, pasta: &std::path::Path, registro: Registr
         "ensaio: nota: a MidiaWebRtc ainda não conta o áudio recebido nem avisa o primeiro áudio; \
          a assinatura conectada é o sinal de que a mídia do outro chega"
     );
-    println!(
-        "ensaio: ligando (vídeo) para o usuário {outro}; até {} s",
-        entrada.duracao.as_secs()
-    );
-    gerenciador.ligar(TipoChamada::Video, vec![outro], Some(conversa));
-
-    // 4. Na chamada até o prazo (ou até ela acabar), uma linha a cada 5 s.
-    let comeco = Instant::now();
     let mut estado = gerenciador.estado();
     let mut socket = nucleo.tempo_real().assinar_estado();
-    let mut esteve_na_chamada = false;
-    let mut proxima = tokio::time::Instant::now() + INTERVALO_DAS_LINHAS;
-    let fim = tokio::time::Instant::now() + entrada.duracao;
-    loop {
-        tokio::select! {
-            _ = tokio::time::sleep_until(proxima) => {
-                imprimir_a_linha(comeco, &estado.borrow(), *socket.borrow_and_update(), &trilhas.borrow(), &espia, &placar);
-                proxima += INTERVALO_DAS_LINHAS;
-            }
-            _ = tokio::time::sleep_until(fim) => break,
-            aviso = avisos.recv() => match aviso {
-                Ok(aviso) => println!("ensaio: aviso do gerenciador: {}", texto_do_aviso(&aviso)),
-                Err(broadcast::error::RecvError::Lagged(_)) => {}
-                Err(broadcast::error::RecvError::Closed) => break,
-            },
-            mudou = estado.changed() => {
-                if mudou.is_err() {
-                    break;
-                }
-                let fase = estado.borrow_and_update().fase;
-                if fase != FaseChamada::Inativo {
-                    esteve_na_chamada = true;
-                } else if esteve_na_chamada {
-                    println!("ensaio: a chamada acabou antes do prazo");
-                    break;
-                }
-            }
+    let mut codigos = Vec::new();
+    for vez in 1..=entrada.chamadas {
+        if vez > 1 {
+            // Entre as chamadas: o placar zera (cada uma conta o seu microfone) e o app respira.
+            *trava(&placar) = Placar::default();
+            tokio::time::sleep(PAUSA_ENTRE_CHAMADAS).await;
         }
-    }
-    imprimir_a_linha(
-        comeco,
-        &estado.borrow(),
-        *socket.borrow(),
-        &trilhas.borrow(),
-        &espia,
-        &placar,
-    );
+        println!(
+            "ensaio: chamada {vez} de {}: ligando (vídeo) para o usuário {outro}; até {} s",
+            entrada.chamadas,
+            entrada.duracao.as_secs()
+        );
+        gerenciador.ligar(TipoChamada::Video, vec![outro], Some(conversa));
 
-    // 5. O fim: o desligar do app (cancela, ou sai) e a espera da fase voltar a inativo.
-    if gerenciador.atual().fase != FaseChamada::Inativo {
-        println!("ensaio: desligando");
-        gerenciador.desligar();
-        let voltou = tokio::time::timeout(PRAZO_DO_FIM, estado.wait_for(|e| e.fase == FaseChamada::Inativo)).await;
-        if !matches!(voltou, Ok(Ok(_))) {
-            println!("ensaio: a chamada não voltou a inativo em {} s", PRAZO_DO_FIM.as_secs());
+        // 4. Na chamada até o prazo (ou até ela acabar), uma linha a cada 5 s.
+        let comeco = Instant::now();
+        estado.mark_unchanged();
+        let mut esteve_na_chamada = false;
+        let mut proxima = tokio::time::Instant::now() + INTERVALO_DAS_LINHAS;
+        let fim = tokio::time::Instant::now() + entrada.duracao;
+        loop {
+            tokio::select! {
+                _ = tokio::time::sleep_until(proxima) => {
+                    imprimir_a_linha(comeco, &estado.borrow(), *socket.borrow_and_update(), &trilhas.borrow(), &espia, &placar);
+                    proxima += INTERVALO_DAS_LINHAS;
+                }
+                _ = tokio::time::sleep_until(fim) => break,
+                aviso = avisos.recv() => match aviso {
+                    Ok(aviso) => println!("ensaio: aviso do gerenciador: {}", texto_do_aviso(&aviso)),
+                    Err(broadcast::error::RecvError::Lagged(_)) => {}
+                    Err(broadcast::error::RecvError::Closed) => break,
+                },
+                mudou = estado.changed() => {
+                    if mudou.is_err() {
+                        break;
+                    }
+                    let fase = estado.borrow_and_update().fase;
+                    if fase != FaseChamada::Inativo {
+                        esteve_na_chamada = true;
+                    } else if esteve_na_chamada {
+                        println!("ensaio: a chamada acabou antes do prazo");
+                        break;
+                    }
+                }
+            }
         }
+        imprimir_a_linha(
+            comeco,
+            &estado.borrow(),
+            *socket.borrow(),
+            &trilhas.borrow(),
+            &espia,
+            &placar,
+        );
+
+        // 5. O fim: o desligar do app (cancela, ou sai) e a espera da fase voltar a inativo.
+        if gerenciador.atual().fase != FaseChamada::Inativo {
+            println!("ensaio: desligando");
+            gerenciador.desligar();
+            let voltou = tokio::time::timeout(PRAZO_DO_FIM, estado.wait_for(|e| e.fase == FaseChamada::Inativo)).await;
+            if !matches!(voltou, Ok(Ok(_))) {
+                println!("ensaio: a chamada não voltou a inativo em {} s", PRAZO_DO_FIM.as_secs());
+            }
+        }
+        let p = trava(&placar);
+        println!(
+            "ensaio: chamada {vez} de {}: microfone {}, câmera {}",
+            entrada.chamadas,
+            aberto(p.microfone),
+            aberto(p.camera)
+        );
+        codigos.push(if entrada.chamadas == 1 {
+            veredito(&p)
+        } else {
+            veredito_do_aparelho(vez, &p)
+        });
     }
     gerenciador.encerrar().await;
     qualidade.abort();
     drop(gerenciador);
     nucleo.sair_da_conta().await;
-    Ok(veredito(&trava(&placar)))
+    let codigo = codigos.iter().copied().filter(|c| *c != 0).min().unwrap_or(0);
+    if entrada.chamadas > 1 {
+        if codigo == 0 {
+            println!(
+                "ensaio: OK: o microfone e a câmera abriram nas {} chamadas",
+                entrada.chamadas
+            );
+        } else {
+            println!(
+                "ensaio: FALHOU (código {codigo}) em alguma das {} chamadas",
+                entrada.chamadas
+            );
+        }
+    }
+    Ok(codigo)
 }
 
 /// O socket do tempo real (os 52–55 chegam por ele): espera conectar, e segue mesmo sem (o
@@ -376,6 +430,22 @@ struct Placar {
 
 fn trava<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Com mais de uma chamada (o outro lado não precisa atender): só o microfone (4) e a câmera (5)
+/// de cada uma; a publicação fica só nas linhas.
+fn veredito_do_aparelho(vez: u32, placar: &Placar) -> u8 {
+    match (placar.microfone, placar.camera) {
+        (Some(true), Some(true)) => 0,
+        (Some(true), _) => {
+            println!("ensaio: chamada {vez}: a câmera não abriu");
+            5
+        }
+        _ => {
+            println!("ensaio: chamada {vez}: o microfone não abriu");
+            4
+        }
+    }
 }
 
 /// O código de saída e os motivos, no fim.

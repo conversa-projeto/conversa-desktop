@@ -4,6 +4,12 @@
 //!
 //! - **Uma fábrica por processo** ([`fabrica`]), criada na primeira chamada e nunca trocada (a
 //!   libwebrtc tem as threads e o ADM dela; uma segunda fábrica abriria outro ADM).
+//! - **A conexão âncora (registro `2026-11-28-61`):** quando a última `PeerConnection` do processo
+//!   é solta, a libwebrtc 0.4.0 termina o ADM (o `Terminate`), e o `Init` do `AdmProxy` da LiveKit
+//!   não faz nada: o ADM ficava morto (o `recording_devices()` e o `playout_devices()` davam -1), e
+//!   a segunda chamada do processo não abria o microfone (nem tocava o som dos outros). A fábrica
+//!   nasce com uma conexão vazia que nunca é fechada nem solta ([`ANCORA`]): sem transceptor nem
+//!   ICE, não abre porta nem fala com ninguém, e o ADM fica vivo do começo ao fim do processo.
 //! - **Áudio pelo ADM do Windows (WASAPI):** a fábrica pega o ADM da plataforma
 //!   (`acquire_platform_adm`) com a reprodução ligada (o áudio de quem fala sai no alto-falante, e o
 //!   cancelamento de eco tem a referência do que tocou) e a gravação desligada até abrir o
@@ -57,14 +63,29 @@ const STREAM: &str = "conversa";
 /// A fábrica do processo (o `@Singleton` do Kotlin): criada uma vez, nunca trocada.
 static FABRICA: OnceLock<PeerConnectionFactory> = OnceLock::new();
 
+/// A conexão vazia que segura o ADM vivo (ver o topo do módulo): criada com a fábrica, nunca
+/// fechada nem solta. `None` se a libwebrtc a recusou (fica no registro).
+static ANCORA: OnceLock<Option<PeerConnection>> = OnceLock::new();
+
 /// A fábrica única, com o ADM do Windows: a reprodução ligada e a gravação desligada até o microfone
-/// abrir.
+/// abrir, e a [`ANCORA`] criada junto.
 pub fn fabrica() -> &'static PeerConnectionFactory {
     FABRICA.get_or_init(|| {
         let fabrica = PeerConnectionFactory::default();
         let adm = fabrica.acquire_platform_adm();
         fabrica.set_adm_recording_enabled(false);
         fabrica.set_adm_playout_enabled(true);
+        let ancora = match fabrica.create_peer_connection(RtcConfiguration::default()) {
+            Ok(ancora) => Some(ancora),
+            Err(erro) => {
+                tracing::warn!(
+                    "libwebrtc: a conexão âncora não abriu ({:?}): o ADM morre ao fim da primeira chamada",
+                    erro.error_type
+                );
+                None
+            }
+        };
+        let _ = ANCORA.set(ancora);
         tracing::info!(
             "libwebrtc: fábrica criada; ADM do sistema {}, {} microfone(s), {} saída(s) de som",
             if adm { "ativo" } else { "indisponível" },
@@ -129,7 +150,13 @@ impl Motor for MotorLiveKit {
             return true;
         }
         let fabrica = fabrica();
-        if fabrica.recording_devices() <= 0 {
+        let dispositivos = fabrica.recording_devices();
+        if dispositivos < 0 {
+            // O ADM terminado (a falta da âncora; registro `2026-11-28-61`).
+            tracing::warn!("microfone indisponível: o ADM do sistema não está iniciado");
+            return false;
+        }
+        if dispositivos == 0 {
             tracing::warn!("microfone indisponível: nenhum dispositivo de gravação");
             return false;
         }
@@ -595,6 +622,56 @@ mod testes {
             .map(|c| c.mime_type.to_ascii_lowercase())
             .collect();
         assert!(audio.iter().any(|m| m == "audio/opus"), "{audio:?}");
+    }
+
+    /// A conexão âncora nasce com a fábrica (registro `2026-11-28-61`).
+    #[test]
+    fn a_ancora_nasce_com_a_fabrica() {
+        let _ = fabrica();
+        assert!(ANCORA.get().is_some_and(Option::is_some), "sem a âncora");
+    }
+
+    /// O ADM sobrevive à última conexão de uma chamada (registro `2026-11-28-61`): duas chamadas
+    /// seguidas, cada uma com o microfone aberto, a publicação com a oferta, o fechar, o `drop` da
+    /// conexão e o `fechar_local`; a segunda ainda abre o microfone e vê os mesmos dispositivos. Sem a
+    /// âncora, o `recording_devices()` e o `playout_devices()` davam -1 depois da primeira, e o
+    /// microfone não abria. **Abre o microfone de verdade** (sem rede), por isso fica de fora da
+    /// bateria: `cargo test -p conversa-webrtc --features nativa --lib -- --ignored o_adm`.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    #[ignore = "abre o microfone de verdade"]
+    async fn o_adm_sobrevive_a_ultima_conexao_da_chamada() {
+        let motor = MotorLiveKit::new();
+        let fabrica = fabrica();
+        let config = ConfigDaMidia::default();
+        let antes = (fabrica.recording_devices(), fabrica.playout_devices());
+        assert!(antes.0 > 0, "sem microfone nesta máquina: {antes:?}");
+        for vez in 1..=2 {
+            assert!(motor.abrir_microfone(&config), "o microfone não abriu na chamada {vez}");
+            let conexao = motor
+                .conexao(PedidoDeConexao {
+                    ice: ServidoresIce {
+                        servidores: Vec::new(),
+                        somente_relay: false,
+                    },
+                    tipo: TipoDeConexao::Publicacao { estereo: false },
+                    avisos: AvisosDaConexao {
+                        ao_mudar: Arc::new(|_| {}),
+                        ao_video: Arc::new(|| {}),
+                    },
+                    rotulo: format!("publicação {vez}"),
+                })
+                .expect("conexão");
+            let _ = conexao.oferta().await;
+            conexao.fechar();
+            drop(conexao);
+            motor.fechar_local();
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+            assert_eq!(
+                (fabrica.recording_devices(), fabrica.playout_devices()),
+                antes,
+                "o ADM morreu com a conexão da chamada {vez}"
+            );
+        }
     }
 
     /// Uma assinatura de verdade monta a oferta sem rede (sem TURN, só os candidatos `host`), com o
