@@ -81,6 +81,13 @@
         "on_error": "docOffice_error"
       },
       {
+        "class": "ScrollBox",
+        "name": "sbxSlidesOffice",
+        "align": "client",
+        "can_focus": true,
+        "visible": false
+      },
+      {
         "class": "Layout",
         "name": "lytEstadoOffice",
         "height": 72,

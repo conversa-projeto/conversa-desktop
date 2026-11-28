@@ -90,6 +90,10 @@ sha2 = "0.10"
 # símbolos que briguem com a libopus da libwebrtc). Já estavam no Cargo.lock pelo protótipo.
 symphonia = { version = "0.5", default-features = false, features = ["mkv", "ogg"] }
 unsafe-libopus = "0.2"
+# O `.pptx` no visualizador do Office (ANX-16): o ZIP e o XML dos slides, nas versões e features que
+# o Aylis já traz (o `zip` do `aylis-docview`, o `roxmltree` do `aylis-vector`): nenhum crate novo.
+zip = { version = "9", default-features = false, features = ["deflate"] }
+roxmltree = "0.20"
 tempfile = "3"
 time = "0.3"
 # Sem features aqui: cada crate pede as dele (o núcleo, `rt` e `sync`; o app, o `rt-multi-thread`).

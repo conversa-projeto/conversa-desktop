@@ -8,14 +8,17 @@
 //!   as duas abas, o texto; o nome, o "Baixar" (o da linha), o "Abrir no programa do sistema" e o
 //!   "Fechar (Esc)"; nada vai ao programa do sistema nem à pasta do "Baixar" só por abrir; as
 //!   letras e o espaço não chegam ao campo do chat, e o Esc fecha e devolve o foco ao campo;
-//! - o `.pptx` abre no programa do sistema, pela cópia para abrir, sem o visualizador;
+//! - o `.pptx` abre no visualizador do app (ANX-16), com os slides um embaixo do outro: o número de
+//!   slides, os textos (os títulos herdados do layout e do mestre, a lista com o marcador), a foto,
+//!   a escala e a proporção, as teclas que rolam e o "Abrir"; o que não é uma apresentação mostra o
+//!   texto do web;
 //! - o documento estragado mostra o texto do web, e o "Abrir" dele leva a cópia ao programa do
 //!   sistema; o programa que não abre é o aviso com o mesmo texto; o que saiu do cache mostra o
 //!   mesmo texto, sem o "Abrir";
 //! - o fim da sessão fecha o visualizador.
 //!
 //! Os arquivos do Office são feitos aqui, num ZIP sem compressão: o mínimo que o `calamine` lê (a
-//! planilha) e o `word/document.xml` (o texto).
+//! planilha), o `word/document.xml` (o texto) e uma apresentação de dois slides (o [`slides`]).
 
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
@@ -95,10 +98,16 @@ fn crc32(bytes: &[u8]) -> u32 {
 
 /// Um ZIP sem compressão com os `arquivos` (nome, conteúdo).
 fn zip(arquivos: &[(&str, &str)]) -> Vec<u8> {
+    let bytes: Vec<(&str, &[u8])> = arquivos.iter().map(|(n, c)| (*n, c.as_bytes())).collect();
+    zip_de_bytes(&bytes)
+}
+
+/// O mesmo, com conteúdos binários (a imagem do slide).
+fn zip_de_bytes(arquivos: &[(&str, &[u8])]) -> Vec<u8> {
     let mut saida = Vec::new();
     let mut central = Vec::new();
     for (nome, conteudo) in arquivos {
-        let (nome, dados) = (nome.as_bytes(), conteudo.as_bytes());
+        let (nome, dados) = (nome.as_bytes(), *conteudo);
         let crc = crc32(dados);
         let tamanho = u32::try_from(dados.len()).expect("pequeno");
         let comprimento = u16::try_from(nome.len()).expect("nome curto");
@@ -212,6 +221,140 @@ fn texto() -> Vec<u8> {
     zip(&[("word/document.xml", documento)])
 }
 
+const DRAWING: &str = r#"xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main""#;
+const PACOTE: &str = r#"xmlns="http://schemas.openxmlformats.org/package/2006/relationships""#;
+
+/// Uma forma (`p:sp`) com o `ph` (o marcador de lugar), a caixa (em pontos), o resto do `spPr` e
+/// os parágrafos.
+fn forma(ph: &str, caixa: Option<[i64; 4]>, props: &str, paragrafos: &str) -> String {
+    let xfrm = caixa.map_or_else(String::new, |[x, y, l, a]| {
+        format!(
+            r#"<a:xfrm><a:off x="{}" y="{}"/><a:ext cx="{}" cy="{}"/></a:xfrm>"#,
+            x * 12_700,
+            y * 12_700,
+            l * 12_700,
+            a * 12_700
+        )
+    });
+    format!(
+        r#"<p:sp><p:nvSpPr><p:cNvPr id="2" name="F"/><p:cNvSpPr/><p:nvPr>{ph}</p:nvPr></p:nvSpPr><p:spPr>{xfrm}{props}</p:spPr><p:txBody><a:bodyPr/><a:lstStyle/>{paragrafos}</p:txBody></p:sp>"#
+    )
+}
+
+/// A apresentação do Bruno, em 16:9 (960 × 540 pt): o título de cada slide vem do layout (a caixa)
+/// e do mestre (o tamanho); no primeiro, uma caixa azul com o texto e a foto; no segundo, a lista.
+fn slides() -> Vec<u8> {
+    let titulo = |texto: &str| {
+        forma(
+            r#"<p:ph type="title"/>"#,
+            None,
+            "",
+            &format!("<a:p><a:r><a:t>{texto}</a:t></a:r></a:p>"),
+        )
+    };
+    let caixa = forma(
+        "",
+        Some([60, 160, 400, 200]),
+        r#"<a:prstGeom prst="roundRect"/><a:solidFill><a:schemeClr val="accent1"/></a:solidFill>"#,
+        r#"<a:p><a:pPr algn="ctr"/><a:r><a:rPr sz="2400" b="1"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:rPr><a:t>Meta: 61 pedidos</a:t></a:r></a:p>"#,
+    );
+    let foto = r#"<p:pic><p:nvPicPr><p:cNvPr id="5" name="Foto"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId2"/></p:blipFill><p:spPr><a:xfrm><a:off x="6350000" y="2032000"/><a:ext cx="3810000" cy="2540000"/></a:xfrm></p:spPr></p:pic>"#;
+    let lista = forma(
+        r#"<p:ph idx="1"/>"#,
+        None,
+        "",
+        "<a:p><a:r><a:t>Revisar o contrato</a:t></a:r></a:p><a:p><a:r><a:t>Lançar em novembro</a:t></a:r></a:p>",
+    );
+    let um = format!("{}{caixa}{foto}", titulo("Vendas de outubro"));
+    let dois = format!("{}{lista}", titulo("Próximos passos"));
+    let mut png = Vec::new();
+    image::RgbaImage::from_pixel(4, 3, image::Rgba([0xED, 0x7D, 0x31, 255]))
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .expect("o PNG");
+
+    let tipo = |t: &str| format!("http://schemas.openxmlformats.org/officeDocument/2006/relationships/{t}");
+    let slide = |arvore: &str| format!(r#"<p:sld {DRAWING}><p:cSld><p:spTree>{arvore}</p:spTree></p:cSld></p:sld>"#);
+    let rels_do_slide = format!(
+        r#"<Relationships {PACOTE}><Relationship Id="rId1" Type="{}" Target="../slideLayouts/slideLayout1.xml"/><Relationship Id="rId2" Type="{}" Target="../media/image1.png"/></Relationships>"#,
+        tipo("slideLayout"),
+        tipo("image")
+    );
+    let partes: Vec<(&str, String)> = vec![
+        (
+            "_rels/.rels",
+            format!(
+                r#"<Relationships {PACOTE}><Relationship Id="rId1" Type="{}" Target="ppt/presentation.xml"/></Relationships>"#,
+                tipo("officeDocument")
+            ),
+        ),
+        (
+            "ppt/presentation.xml",
+            format!(
+                r#"<p:presentation {DRAWING}><p:sldIdLst><p:sldId id="256" r:id="rId7"/><p:sldId id="257" r:id="rId8"/></p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/></p:presentation>"#
+            ),
+        ),
+        (
+            "ppt/_rels/presentation.xml.rels",
+            // De propósito fora da ordem: vale a do `sldIdLst`.
+            format!(
+                r#"<Relationships {PACOTE}><Relationship Id="rId8" Type="{0}" Target="slides/slide2.xml"/><Relationship Id="rId7" Type="{0}" Target="slides/slide1.xml"/></Relationships>"#,
+                tipo("slide")
+            ),
+        ),
+        ("ppt/slides/slide1.xml", slide(&um)),
+        ("ppt/slides/_rels/slide1.xml.rels", rels_do_slide.clone()),
+        ("ppt/slides/slide2.xml", slide(&dois)),
+        ("ppt/slides/_rels/slide2.xml.rels", rels_do_slide),
+        (
+            "ppt/slideLayouts/slideLayout1.xml",
+            format!(
+                r#"<p:sldLayout {DRAWING}><p:cSld><p:spTree>{}{}</p:spTree></p:cSld></p:sldLayout>"#,
+                forma(
+                    r#"<p:ph type="title"/>"#,
+                    Some([60, 30, 840, 100]),
+                    "",
+                    "<a:p><a:r><a:t>Clique para editar o título</a:t></a:r></a:p>"
+                ),
+                forma(
+                    r#"<p:ph idx="1"/>"#,
+                    Some([60, 160, 840, 340]),
+                    "",
+                    "<a:p><a:r><a:t>Clique para editar o texto</a:t></a:r></a:p>"
+                ),
+            ),
+        ),
+        (
+            "ppt/slideLayouts/_rels/slideLayout1.xml.rels",
+            format!(
+                r#"<Relationships {PACOTE}><Relationship Id="rId1" Type="{}" Target="../slideMasters/slideMaster1.xml"/></Relationships>"#,
+                tipo("slideMaster")
+            ),
+        ),
+        (
+            "ppt/slideMasters/slideMaster1.xml",
+            format!(
+                r#"<p:sldMaster {DRAWING}><p:cSld><p:spTree/></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1"/><p:txStyles><p:titleStyle><a:lvl1pPr><a:defRPr sz="4400"/></a:lvl1pPr></p:titleStyle><p:bodyStyle><a:lvl1pPr><a:buChar char="•"/><a:defRPr sz="2800"/></a:lvl1pPr></p:bodyStyle></p:txStyles></p:sldMaster>"#
+            ),
+        ),
+        (
+            "ppt/slideMasters/_rels/slideMaster1.xml.rels",
+            format!(
+                r#"<Relationships {PACOTE}><Relationship Id="rId1" Type="{}" Target="../theme/theme1.xml"/></Relationships>"#,
+                tipo("theme")
+            ),
+        ),
+        (
+            "ppt/theme/theme1.xml",
+            format!(
+                r#"<a:theme {DRAWING}><a:themeElements><a:clrScheme name="Conversa"><a:dk1><a:srgbClr val="000000"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:accent1><a:srgbClr val="4472C4"/></a:accent1></a:clrScheme></a:themeElements></a:theme>"#
+            ),
+        ),
+    ];
+    let mut arquivos: Vec<(&str, &[u8])> = partes.iter().map(|(n, c)| (*n, c.as_bytes())).collect();
+    arquivos.push(("ppt/media/image1.png", &png));
+    zip_de_bytes(&arquivos)
+}
+
 /// Um conteúdo de arquivo (3) no formato do `GET /mensagens`.
 fn arquivo(id: i64, identificador: &str, nome: &str, extensao: &str) -> serde_json::Value {
     serde_json::json!({
@@ -275,10 +418,7 @@ impl Servidor {
         let originais = Originais {
             planilha: novo("vendas.xlsx", planilha()),
             texto: novo("ata.docx", texto()),
-            slides: novo(
-                "apresentacao.pptx",
-                zip(&[("ppt/presentation.xml", "<p:presentation/>")]),
-            ),
+            slides: novo("apresentacao.pptx", slides()),
             estragada: novo("estragada.xlsx", b"isto nao e uma planilha".to_vec()),
         };
         let o = &originais;
@@ -529,7 +669,9 @@ fn esperar_o_documento(ui: &mut Ui, nome: &str) -> FrmVisualizadorOfficeComponen
             .lblNomeOffice
             .text(ui)
             == nome
-            && (v.docOffice.visible(ui) || v.lblEstadoOffice.text(ui) == NAO_ABRIU))),
+            && (v.docOffice.visible(ui)
+                || v.sbxSlidesOffice.visible(ui)
+                || v.lblEstadoOffice.text(ui) == NAO_ABRIU))),
         "o visualizador de {nome}"
     );
     visualizador::aberto(ui).expect("o visualizador aberto")
@@ -691,8 +833,33 @@ fn a_planilha_e_o_texto_abrem_no_app_pela_copia_para_abrir() {
     assert!(!ui.contains(v.form.id));
 }
 
+/// O texto de um `Label` com as marcas (`markup`), sem elas: o que aparece.
+fn sem_as_marcas(texto: &str) -> String {
+    let marcas = regex::Regex::new(r"</?(b|i|u|size|color)(=[^>]*)?>|<br>").expect("a expressão");
+    marcas
+        .replace_all(texto, |m: &regex::Captures| if &m[0] == "<br>" { "\n" } else { "" })
+        .replace('\u{2060}', "")
+}
+
+/// Os componentes de dentro de um slide (o `Rectangle` do `sbxSlidesOffice`) da classe.
+fn da_classe(ui: &Ui, slide: ComponentId, classe: &str) -> Vec<ComponentId> {
+    ui.children(slide)
+        .iter()
+        .copied()
+        .filter(|&id| ui.class_name(id).as_deref() == Some(classe))
+        .collect()
+}
+
+/// O que um slide mostra: os textos (sem as marcas), um por `Label`.
+fn textos_do_slide(ui: &Ui, slide: ComponentId) -> Vec<String> {
+    da_classe(ui, slide, "Label")
+        .into_iter()
+        .filter_map(|id| ui.get::<aylis::controls::Label>(id).map(|l| sem_as_marcas(&l.text)))
+        .collect()
+}
+
 #[test]
-fn o_pptx_vai_ao_programa_do_sistema_e_o_estragado_mostra_o_texto_do_web() {
+fn a_apresentacao_abre_no_app_com_os_slides_rolando() {
     let s = Cenario::montar();
     let mut app = conversa::app_com(s.nucleo.clone()).expect("o app abre");
     let ui = &mut app.ui;
@@ -700,20 +867,110 @@ fn o_pptx_vai_ao_programa_do_sistema_e_o_estragado_mostra_o_texto_do_web() {
     let c = abrir_o_chat(ui, &s.nucleo);
     let o = &s.servidor.originais;
 
-    // O `.pptx`: o programa do sistema, pela cópia para abrir, sem o visualizador.
+    // O `.pptx` no visualizador do app, lido da cópia para abrir: os dois slides, na ordem do
+    // `sldIdLst`, com os títulos herdados do layout, a caixa com o texto e a foto.
     let abrir = abrir_da_linha(ui, &c, 2, "apresentacao.pptx");
     clicar(ui, abrir);
+    let v = esperar_o_documento(ui, "apresentacao.pptx");
+    assert!(v.sbxSlidesOffice.visible(ui), "os slides à mostra");
     assert!(
-        esperar(ui, |_| !abertos.arquivos.borrow().is_empty()),
-        "o pptx no programa do sistema"
+        !v.docOffice.visible(ui) && !v.lytEstadoOffice.visible(ui),
+        "sem o DocViewer nem a pílula"
     );
-    let copia = s.copia(&o.slides, "apresentacao.pptx");
-    assert_eq!(*abertos.arquivos.borrow(), [copia.display().to_string()]);
-    copia_com_a_marca(&copia, &o.slides);
+    let lidos: Vec<ComponentId> = ui.children(v.sbxSlidesOffice.id).to_vec();
+    assert_eq!(lidos.len(), 2, "os dois slides");
+    assert_eq!(textos_do_slide(ui, lidos[0]), ["Vendas de outubro", "Meta: 61 pedidos"]);
+    assert_eq!(
+        textos_do_slide(ui, lidos[1]),
+        ["Próximos passos", "• Revisar o contrato\n• Lançar em novembro"],
+        "a lista com o marcador do mestre"
+    );
+    let fotos = da_classe(ui, lidos[0], "Image");
+    assert_eq!(fotos.len(), 1, "a foto do primeiro slide");
+    assert!(
+        ui.get::<aylis::controls::ImageView>(fotos[0])
+            .and_then(|f| f.picture())
+            .is_some(),
+        "com os bytes da imagem do pacote"
+    );
+    assert_eq!(da_classe(ui, lidos[0], "Rectangle").len(), 1, "a caixa arredondada");
+    assert!(da_classe(ui, lidos[1], "Image").is_empty());
+
+    // O título com a caixa do layout (60, 30) e os 44 pt do mestre, em pontos do slide; o slide
+    // na largura da área (a escala é a largura na tela pelos 960 pt).
+    let titulo = da_classe(ui, lidos[0], "Label")[0];
+    let b = ui.control(titulo).expect("o título").bounds();
+    assert!(
+        (b.x - 67.2).abs() < 0.01 && (b.y - 33.6).abs() < 0.01,
+        "a caixa do layout, com a margem: {b:?}"
+    );
+    assert_eq!(
+        ui.get_prop(titulo, "font_size").ok().and_then(|v| v.to_f32().ok()),
+        Some(44.0),
+        "os 44 pt do mestre"
+    );
+    // A caixa de um jeito só vai sem as marcas, centralizada, em negrito e branca.
+    let meta = da_classe(ui, lidos[0], "Label")[1];
+    let l = ui.get::<aylis::controls::Label>(meta).expect("o texto da caixa");
+    assert!(!l.markup && l.bold, "sem as marcas, em negrito");
+    assert_eq!(l.h_align, aylis::core::TextAlign::Center, "o algn=ctr do parágrafo");
+    assert_eq!(l.color, Some(aylis::core::Color::rgba(255, 255, 255, 255)));
+    let slide = ui.control(lidos[0]).expect("o slide");
+    let (largura, escala) = (slide.bounds().width, slide.inner_size().width);
+    assert!(largura > 100.0, "o slide com largura: {largura}");
+    assert!((escala - 960.0).abs() < 0.5, "o slide desenhado em 960 pt: {escala}");
+    assert!(
+        (slide.bounds().height - largura * 540.0 / 960.0).abs() < 1.0,
+        "a proporção 16:9"
+    );
+    let janela = FrmPrincipal::components(ui).expect("principal").form.id;
+    assert_eq!(ui.focused(janela), Some(v.sbxSlidesOffice.id), "o foco nos slides");
+
+    // As teclas rolam: o End vai ao fim (o segundo slide), o Home volta, a seta anda um pouco.
+    tecla(ui, Key::End);
+    let fim = v.sbxSlidesOffice.scroll_position(ui);
+    assert!(fim > 0.0, "o End rola até o fim: {fim}");
+    tecla(ui, Key::Home);
+    assert_eq!(v.sbxSlidesOffice.scroll_position(ui), 0.0, "o Home volta ao começo");
+    tecla(ui, Key::Down);
+    assert!(v.sbxSlidesOffice.scroll_position(ui) > 0.0, "a seta para baixo rola");
+    tecla(ui, Key::Char('a'));
+    assert_eq!(c.memMensagem.text(ui), "", "a letra não chega ao campo do chat");
+
+    // Nada vai ao programa do sistema só por abrir; o "Abrir" entrega a cópia com a marca.
     deixar_andar(ui);
-    assert!(visualizador::aberto(ui).is_none(), "sem o visualizador do Office");
+    assert!(abertos.arquivos.borrow().is_empty(), "nada no programa do sistema");
     assert!(visualizador_pdf::aberto(ui).is_none());
+    let copia = s.copia(&o.slides, "apresentacao.pptx");
+    copia_com_a_marca(&copia, &o.slides);
+    assert!(v.btnAbrirOffice.visible(ui));
+    clicar(ui, v.btnAbrirOffice.id);
+    assert_eq!(*abertos.arquivos.borrow(), [copia.display().to_string()]);
+
+    // O Esc fecha.
+    tecla(ui, Key::Escape);
+    assert!(esperar(ui, |ui| visualizador::aberto(ui).is_none()), "o Esc fecha");
+
+    // O que não é uma apresentação, com o nome `.pptx`: o texto do web, com o "Abrir".
+    let cache =
+        s.rt.block_on(s.nucleo.downloads().baixar(&o.estragada.identificador))
+            .expect("no cache");
+    visualizador::abrir(ui, &s.nucleo, cache, "falsa.pptx", "falsa.pptx".to_owned(), None).expect("abre");
+    let v = esperar_o_documento(ui, "falsa.pptx");
+    assert_eq!(v.lblEstadoOffice.text(ui), NAO_ABRIU);
+    assert!(!v.sbxSlidesOffice.visible(ui) && !v.docOffice.visible(ui));
+    assert!(v.btnAbrirOffice.visible(ui), "o programa do sistema pode ler");
     assert!(dialogos::aberto(ui).is_none(), "sem aviso");
+}
+
+#[test]
+fn o_estragado_mostra_o_texto_do_web() {
+    let s = Cenario::montar();
+    let mut app = conversa::app_com(s.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let abertos = instalar_o_programa(ui);
+    let c = abrir_o_chat(ui, &s.nucleo);
+    let o = &s.servidor.originais;
 
     // O estragado: o texto do web, sem o documento; o "Abrir" fica, com a cópia.
     let abrir = abrir_da_linha(ui, &c, 3, "estragada.xlsx");
@@ -734,7 +991,7 @@ fn o_pptx_vai_ao_programa_do_sistema_e_o_estragado_mostra_o_texto_do_web() {
     let d = aviso(ui);
     assert_eq!(d.lblTitulo.text(ui), "Não foi possível abrir");
     assert_eq!(d.lblMensagem.text(ui), NAO_ABRIU);
-    assert_eq!(abertos.arquivos.borrow().len(), 1, "só o pptx");
+    assert!(abertos.arquivos.borrow().is_empty(), "o sistema recusou");
     assert!(!s.baixar.exists(), "nada na pasta do Baixar");
 
     // O que saiu do cache (ou nunca entrou): o mesmo texto, sem o "Abrir" (não há cópia) e, sem
@@ -780,11 +1037,15 @@ fn fotos_do_visualizador_do_office() {
     for (i, nome, foto) in [
         (0, "vendas.xlsx", "visualizador-office-planilha.png"),
         (1, "ata.docx", "visualizador-office-texto.png"),
+        (2, "apresentacao.pptx", "visualizador-office-slides.png"),
     ] {
         let abrir = abrir_da_linha(&mut h.ui, &c, i, nome);
         clicar(&mut h.ui, abrir);
         let v = esperar_o_documento(&mut h.ui, nome);
-        assert!(v.docOffice.visible(&h.ui), "{nome} à mostra");
+        assert!(
+            v.docOffice.visible(&h.ui) || v.sbxSlidesOffice.visible(&h.ui),
+            "{nome} à mostra"
+        );
         for _ in 0..10 {
             let _ = h.render_png();
             h.ui.process_posted();

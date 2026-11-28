@@ -26,11 +26,18 @@ pub struct Data {
 impl FrmVisualizadorOffice {
     /// O Esc fecha (W `aoTeclar`). As letras e o espaço que o `DocViewer` não usou não seguem para
     /// o campo do chat, que está por baixo (o `levar_a_tecla_ao_campo` da janela). As setas, o
-    /// PageUp/PageDown, o espaço, o Home e o End chegam antes ao `DocViewer`, com o foco nele.
+    /// PageUp/PageDown, o espaço, o Home e o End chegam antes ao `DocViewer`, com o foco nele; nos
+    /// slides do `.pptx`, rolam por aqui.
     pub fn form_key_down(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
         let EventArgs::Key(tecla) = args else {
             return;
         };
+        if let Some(c) = FrmVisualizadorOffice::components_of(ui, self.form.id)
+            && ligacao::rolar_os_slides(ui, c, tecla.key, tecla.modifiers.shift)
+        {
+            ui.reply("handled", true);
+            return;
+        }
         match tecla.key {
             Key::Escape => {
                 ui.reply("handled", true);

@@ -1430,6 +1430,7 @@ dependencies = [
  "image",
  "regex",
  "reqwest 0.13.5",
+ "roxmltree",
  "rustls",
  "serde_json",
  "tempfile",
@@ -1439,6 +1440,7 @@ dependencies = [
  "tracing-subscriber",
  "unicode-segmentation",
  "windows",
+ "zip",
 ]
 
 [[package]]

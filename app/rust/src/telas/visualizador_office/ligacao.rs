@@ -17,9 +17,12 @@
 //! - **A planilha** tem as abas do `DocViewer`, embaixo; **o texto** rola. O zoom é a roda com o
 //!   Ctrl do próprio `DocViewer` (o web, com o `@silurus/ooxml`, tem os botões do zoom e pagina o
 //!   Word; o `DocViewer` não pagina o texto: IR-59).
+//! - **A apresentação** (ANX-16) não passa pelo `DocViewer`: a thread do disco já a lê
+//!   ([`pptx::ler`]) e a tela monta os slides no `sbxSlidesOffice`, um embaixo do outro, na largura
+//!   da área (o [`mostrar_os_slides`]); sem os botões de slide e de zoom do web.
 //! - **As teclas:** as setas, o PageUp/PageDown, o espaço, o Home e o End rolam (as do próprio
-//!   `DocViewer`, com o foco nele); o Esc fecha; as letras ficam aqui (o campo do chat, por baixo,
-//!   não as recebe).
+//!   `DocViewer`, com o foco nele; nos slides, o [`rolar_os_slides`]); o Esc fecha; as letras ficam
+//!   aqui (o campo do chat, por baixo, não as recebe).
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -27,7 +30,8 @@ use std::path::{Path, PathBuf};
 use aylis::prelude::*;
 use conversa_dados::Nucleo;
 
-use super::{texto_de_nao_abriu_o_documento, texto_de_preparando};
+use super::pptx::{self, Apresentacao};
+use super::{e_apresentacao, marcacao, texto_de_nao_abriu_o_documento, texto_de_preparando, uniforme};
 use crate::generated::{FrmPrincipal, FrmVisualizadorOffice, FrmVisualizadorOfficeComponents};
 use crate::telas::arquivos::ligacao::abrir_a_copia;
 use crate::telas::chat::ligacao::{folga_horizontal, largura_do_rotulo};
@@ -74,17 +78,28 @@ pub fn abrir(
     ui.extension::<Aberto>().0 = Some((form, antes));
     ui.set_focus(c.btnFecharOffice.id);
 
-    // A cópia para abrir, longe da thread da tela.
+    // A cópia para abrir, longe da thread da tela; a apresentação já sai lida.
     let cache = nucleo.downloads().cache().cloned();
     let poster = ui.poster();
+    let apresentacao = e_apresentacao(&nome_da_copia);
     nucleo.rt().spawn_blocking(move || {
         let pronto = match cache {
             Some(cache) => crate::telas::arquivos::copia_para_abrir(&cache, &arquivo, &nome_da_copia),
             None => Err(io::Error::other("o núcleo está sem o cache de anexos")),
         };
-        poster.post_to(form, move |ui| ler_o_documento(ui, form, pronto));
+        let slides = match &pronto {
+            Ok(caminho) if apresentacao => Some(ler_a_apresentacao(caminho)),
+            _ => None,
+        };
+        poster.post_to(form, move |ui| ler_o_documento(ui, form, pronto, slides));
     });
     Ok(form)
+}
+
+/// O `.pptx` em `caminho`, lido (na thread do disco). O erro não traz nada do documento.
+fn ler_a_apresentacao(caminho: &Path) -> Result<Apresentacao, String> {
+    let bytes = std::fs::read(caminho).map_err(|e| format!("a cópia não lê: {:?}", e.kind()))?;
+    pptx::ler(&bytes).map_err(|e| e.to_string())
 }
 
 /// Fecha o visualizador aberto (o "Fechar", o Esc, o fim da sessão), e o foco volta para onde
@@ -107,8 +122,13 @@ pub(crate) fn fechar_depois(ui: &mut Ui) {
 }
 
 /// A cópia para abrir ficou pronta (ou não): o `DocViewer` a lê (a planilha e o texto numa thread
-/// dele; o fim chega pelo `on_load` ou pelo `on_error`).
-fn ler_o_documento(ui: &mut Ui, form: ComponentId, pronto: io::Result<PathBuf>) {
+/// dele; o fim chega pelo `on_load` ou pelo `on_error`); a apresentação, já lida, vira os slides.
+fn ler_o_documento(
+    ui: &mut Ui,
+    form: ComponentId,
+    pronto: io::Result<PathBuf>,
+    slides: Option<Result<Apresentacao, String>>,
+) {
     let Some(c) = FrmVisualizadorOffice::components_of(ui, form) else {
         return;
     };
@@ -121,6 +141,22 @@ fn ler_o_documento(ui: &mut Ui, form: ComponentId, pronto: io::Result<PathBuf>) 
             return;
         }
     };
+    if let Some(slides) = slides {
+        ui.with_form::<FrmVisualizadorOffice>(form, move |frm, _| frm.data.aberto = Some(caminho));
+        c.btnAbrirOffice.set_visible(ui, true);
+        match slides.map(|a| mostrar_os_slides(ui, c, &a)) {
+            Ok(Ok(())) => {}
+            Ok(Err(erro)) => {
+                tracing::warn!(%erro, "os slides não montaram");
+                nao_abriu(ui, c);
+            }
+            Err(erro) => {
+                tracing::warn!(%erro, "a apresentação não abriu");
+                nao_abriu(ui, c);
+            }
+        }
+        return;
+    }
     c.docOffice.set_file(ui, caminho.to_string_lossy());
     ui.with_form::<FrmVisualizadorOffice>(form, move |frm, _| frm.data.aberto = Some(caminho));
     c.btnAbrirOffice.set_visible(ui, true);
@@ -140,6 +176,7 @@ pub(crate) fn abriu(ui: &mut Ui, c: FrmVisualizadorOfficeComponents) {
 /// "Abrir" fica, se a cópia existe, e o foco vai para o "Fechar".
 pub(crate) fn nao_abriu(ui: &mut Ui, c: FrmVisualizadorOfficeComponents) {
     c.docOffice.set_visible(ui, false);
+    c.sbxSlidesOffice.set_visible(ui, false);
     mostrar_o_estado(ui, c, &texto_de_nao_abriu_o_documento());
     ui.set_focus(c.btnFecharOffice.id);
 }
@@ -156,4 +193,213 @@ fn mostrar_o_estado(ui: &mut Ui, c: FrmVisualizadorOfficeComponents, texto: &str
 /// HTML da 4.21); a recusa é o aviso com o texto do web.
 pub(crate) fn abrir_no_sistema(ui: &mut Ui, aberto: &Path) {
     abrir_a_copia(ui, aberto, TipoDoArquivo::Office);
+}
+
+/// O espaço em volta de cada slide, em pixels da tela.
+const MARGEM_DO_SLIDE: f32 = 24.0;
+/// O espaço entre um slide e o próximo.
+const ENTRE_OS_SLIDES: f32 = 16.0;
+/// O slide não passa desta largura (a janela grande não deixa a letra enorme).
+const LARGURA_MAXIMA_DO_SLIDE: f32 = 1280.0;
+/// Quanto as setas rolam.
+const PASSO_DA_SETA: f32 = 48.0;
+
+/// Os slides, um embaixo do outro, no `sbxSlidesOffice` (o `PptxScrollViewer` do web).
+///
+/// O conteúdo do documento não cabe no JSON do form (cada slide traz as formas dele), e por isso
+/// cada slide e cada forma são criados aqui (`ui.create`, registro 2026-11-28-21): o slide é um
+/// `Rectangle` com a proporção do documento, desenhado em pontos (o `scale` dele é a largura na
+/// tela pela do slide, refeito a cada `on_resize`), e as formas são as classes do Aylis dentro dele
+/// (`Rectangle`, `Ellipse`, `Image` e `Label` com as marcas). As cores são as do documento.
+fn mostrar_os_slides(ui: &mut Ui, c: FrmVisualizadorOfficeComponents, a: &Apresentacao) -> Result<(), aylis::Error> {
+    let lugar = c.sbxSlidesOffice.id;
+    for filho in ui.children(lugar).to_vec() {
+        ui.free(filho);
+    }
+    let quantos = a.slides.len();
+    let (largura, altura) = (a.largura, a.altura);
+    for (i, slide) in a.slides.iter().enumerate() {
+        let id = ui.create("Rectangle", Some(lugar))?;
+        let em_cima = if i == 0 { MARGEM_DO_SLIDE } else { ENTRE_OS_SLIDES };
+        let embaixo = if i + 1 == quantos { MARGEM_DO_SLIDE } else { 0.0 };
+        ui.set_prop(id, "align", Align::Top)?;
+        ui.set_prop(
+            id,
+            "margins",
+            Bounds::new(MARGEM_DO_SLIDE, em_cima, MARGEM_DO_SLIDE, embaixo),
+        )?;
+        ui.set_prop(id, "aspect_ratio", largura / altura)?;
+        ui.set_prop(id, "max_width", LARGURA_MAXIMA_DO_SLIDE)?;
+        ui.set_prop(id, "clip_children", true)?;
+        ui.set_prop(id, "hit_test", false)?;
+        retangulo(ui, id, Some(slide.cor_do_fundo()), None, 0.0);
+        ui.on(id, "on_resize", move |ui, slide, _| {
+            ajustar_a_escala(ui, slide, largura)
+        });
+        for forma in &slide.formas {
+            desenhar(ui, id, forma)?;
+        }
+    }
+    c.lytEstadoOffice.set_visible(ui, false);
+    c.sbxSlidesOffice.set_visible(ui, true);
+    c.sbxSlidesOffice.set_scroll_position(ui, 0.0);
+    ui.set_focus(lugar);
+    Ok(())
+}
+
+/// O `scale` do slide: a largura dele na tela pela largura do documento (em pontos).
+fn ajustar_a_escala(ui: &mut Ui, slide: ComponentId, largura_do_documento: f32) {
+    let Some(na_tela) = ui.control(slide).map(|b| b.bounds().width) else {
+        return;
+    };
+    if na_tela > 0.0 && largura_do_documento > 0.0 {
+        let _ = ui.set_prop(slide, "scale", na_tela / largura_do_documento);
+    }
+}
+
+fn cor(c: pptx::Cor) -> Color {
+    Color::rgba(c.r, c.g, c.b, c.a)
+}
+
+/// O `Rectangle` com o fundo e a borda do documento (sem eles, nada: não vale o do tema).
+fn retangulo(ui: &mut Ui, id: ComponentId, fundo: Option<pptx::Cor>, borda: Option<(pptx::Cor, f32)>, raio: f32) {
+    if let Some(r) = ui.get_mut::<aylis::controls::Rectangle>(id) {
+        r.fill = Some(fundo.map_or(Color::TRANSPARENT, cor));
+        r.stroke = Some(borda.map_or(Color::TRANSPARENT, |(c, _)| cor(c)));
+        r.stroke_width = Some(borda.map_or(0.0, |(_, w)| w));
+        r.radius = Some(Bounds::all(raio));
+    }
+}
+
+/// O lugar e o giro da forma, em pontos do slide.
+fn posicionar(ui: &mut Ui, id: ComponentId, caixa: pptx::Caixa, giro: f32) -> Result<(), aylis::Error> {
+    ui.set_prop(id, "align", Align::None)?;
+    ui.set_prop(id, "left", caixa.x)?;
+    ui.set_prop(id, "top", caixa.y)?;
+    ui.set_prop(id, "width", caixa.largura.max(0.0))?;
+    ui.set_prop(id, "height", caixa.altura.max(0.0))?;
+    if giro != 0.0 {
+        ui.set_prop(id, "rotation", giro)?;
+    }
+    ui.set_prop(id, "hit_test", false)?;
+    Ok(())
+}
+
+/// Uma forma do slide: a figura (ou a imagem) e, por cima, o texto.
+fn desenhar(ui: &mut Ui, slide: ComponentId, forma: &pptx::Forma) -> Result<(), aylis::Error> {
+    let (figura, fundo, borda, texto) = match &forma.conteudo {
+        pptx::Conteudo::Imagem(bytes) => {
+            let id = ui.create("Image", Some(slide))?;
+            posicionar(ui, id, forma.caixa, forma.giro)?;
+            ui.set_prop(id, "fit", "stretch")?;
+            aylis::controls::ImageView::set_image_bytes(ui, id, bytes.as_ref().clone());
+            return Ok(());
+        }
+        pptx::Conteudo::Forma {
+            figura,
+            preenchimento,
+            borda,
+            texto,
+        } => (*figura, *preenchimento, *borda, texto.as_ref()),
+    };
+    if fundo.is_some() || borda.is_some() {
+        match figura {
+            Some(pptx::Figura::Elipse) => {
+                let id = ui.create("Ellipse", Some(slide))?;
+                posicionar(ui, id, forma.caixa, forma.giro)?;
+                if let Some(e) = ui.get_mut::<aylis::controls::shapes::Ellipse>(id) {
+                    e.fill = fundo.map(cor);
+                    e.stroke = borda.map(|(c, _)| cor(c));
+                    e.stroke_width = borda.map_or(0.0, |(_, w)| w);
+                }
+            }
+            Some(pptx::Figura::Arredondado(raio)) => {
+                let id = ui.create("Rectangle", Some(slide))?;
+                posicionar(ui, id, forma.caixa, forma.giro)?;
+                retangulo(ui, id, fundo, borda, raio);
+            }
+            Some(pptx::Figura::Retangulo) | None => {
+                let id = ui.create("Rectangle", Some(slide))?;
+                posicionar(ui, id, forma.caixa, forma.giro)?;
+                retangulo(ui, id, fundo, borda, 0.0);
+            }
+        }
+    }
+    let Some(texto) = texto else {
+        return Ok(());
+    };
+    let [esquerda, cima, direita, baixo] = texto.margens;
+    let dentro = pptx::Caixa {
+        x: forma.caixa.x + esquerda,
+        y: forma.caixa.y + cima,
+        largura: (forma.caixa.largura - esquerda - direita).max(1.0),
+        altura: (forma.caixa.altura - cima - baixo).max(1.0),
+    };
+    let id = ui.create("Label", Some(slide))?;
+    posicionar(ui, id, dentro, forma.giro)?;
+    let primeiro = texto.paragrafos.iter().find(|p| !p.texto().trim().is_empty());
+    if let Some(p) = primeiro {
+        ui.set_prop(id, "font_size", p.tamanho)?;
+    }
+    // Um jeito só: sem as marcas, para o alinhamento valer; senão, com elas (à esquerda).
+    let simples = uniforme(texto);
+    if let Some(u) = &simples {
+        ui.set_prop(id, "font_size", u.tamanho)?;
+    }
+    if let Some(l) = ui.get_mut::<aylis::controls::Label>(id) {
+        match simples {
+            Some(u) => {
+                l.text = u.texto;
+                l.markup = false;
+                l.bold = u.negrito;
+            }
+            None => {
+                l.text = marcacao(texto);
+                l.markup = true;
+            }
+        }
+        l.wrap = texto.quebra;
+        l.trimming = Trimming::None;
+        l.color = primeiro.map(|p| cor(p.cor));
+        l.h_align = match primeiro.map(|p| p.alinhamento) {
+            Some(pptx::Alinhamento::Centro) => TextAlign::Center,
+            Some(pptx::Alinhamento::Direita) => TextAlign::Trailing,
+            Some(pptx::Alinhamento::Justificado) => TextAlign::Justify,
+            _ => TextAlign::Leading,
+        };
+        l.v_align = match texto.ancora {
+            pptx::Ancora::Topo => TextAlign::Leading,
+            pptx::Ancora::Meio => TextAlign::Center,
+            pptx::Ancora::Base => TextAlign::Trailing,
+        };
+    }
+    Ok(())
+}
+
+/// As teclas que rolam os slides (as do `DocViewer`): as setas, o PageUp/PageDown, o espaço (com
+/// o Shift, para cima), o Home e o End. `false`: não é uma delas, ou os slides não estão à mostra.
+pub(crate) fn rolar_os_slides(ui: &mut Ui, c: FrmVisualizadorOfficeComponents, tecla: Key, shift: bool) -> bool {
+    if !c.sbxSlidesOffice.visible(ui) {
+        return false;
+    }
+    let altura = ui.control(c.sbxSlidesOffice.id).map_or(0.0, |b| b.bounds().height);
+    let pagina = (altura - PASSO_DA_SETA).max(PASSO_DA_SETA);
+    #[allow(clippy::cast_possible_truncation, reason = "a rolagem cabe num f32")]
+    let agora = c.sbxSlidesOffice.scroll_position(ui) as f32;
+    let destino = match tecla {
+        Key::Up => agora - PASSO_DA_SETA,
+        Key::Down => agora + PASSO_DA_SETA,
+        Key::PageUp => agora - pagina,
+        Key::Space if shift => agora - pagina,
+        Key::PageDown | Key::Space => agora + pagina,
+        Key::Home => 0.0,
+        Key::End => f32::MAX,
+        _ => return false,
+    };
+    let maximo = ui
+        .get::<aylis::controls::ScrollBox>(c.sbxSlidesOffice.id)
+        .map_or(0.0, aylis::controls::ScrollBox::max_scroll);
+    c.sbxSlidesOffice
+        .set_scroll_position(ui, f64::from(destino.clamp(0.0, maximo)));
+    true
 }

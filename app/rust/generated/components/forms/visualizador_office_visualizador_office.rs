@@ -10,6 +10,7 @@ pub struct FrmVisualizadorOffice {
     pub btnBaixarOffice: Button,
     pub lblNomeOffice: Label,
     pub docOffice: DocViewer,
+    pub sbxSlidesOffice: ScrollBox,
     pub lytEstadoOffice: Layout,
     pub pnlEstadoOffice: Panel,
     pub lblEstadoOffice: Label,
@@ -27,6 +28,7 @@ pub struct FrmVisualizadorOfficeComponents {
     pub btnBaixarOffice: Button,
     pub lblNomeOffice: Label,
     pub docOffice: DocViewer,
+    pub sbxSlidesOffice: ScrollBox,
     pub lytEstadoOffice: Layout,
     pub pnlEstadoOffice: Panel,
     pub lblEstadoOffice: Label,
@@ -53,6 +55,7 @@ impl FrmVisualizadorOffice {
             btnBaixarOffice: Button { id: handles::resolve(ui, root, "btnBaixarOffice", "Button", &mut problems) },
             lblNomeOffice: Label { id: handles::resolve(ui, root, "lblNomeOffice", "Label", &mut problems) },
             docOffice: DocViewer { id: handles::resolve(ui, root, "docOffice", "DocViewer", &mut problems) },
+            sbxSlidesOffice: ScrollBox { id: handles::resolve(ui, root, "sbxSlidesOffice", "ScrollBox", &mut problems) },
             lytEstadoOffice: Layout { id: handles::resolve(ui, root, "lytEstadoOffice", "Layout", &mut problems) },
             pnlEstadoOffice: Panel { id: handles::resolve(ui, root, "pnlEstadoOffice", "Panel", &mut problems) },
             lblEstadoOffice: Label { id: handles::resolve(ui, root, "lblEstadoOffice", "Label", &mut problems) },
@@ -69,6 +72,7 @@ impl FrmVisualizadorOffice {
             btnBaixarOffice: instance.btnBaixarOffice,
             lblNomeOffice: instance.lblNomeOffice,
             docOffice: instance.docOffice,
+            sbxSlidesOffice: instance.sbxSlidesOffice,
             lytEstadoOffice: instance.lytEstadoOffice,
             pnlEstadoOffice: instance.pnlEstadoOffice,
             lblEstadoOffice: instance.lblEstadoOffice,
@@ -193,5 +197,18 @@ impl FrmVisualizadorOffice {
     /// O Panel que disparou o evento (`None` se o `sender` não é um Panel deste form).
     pub fn sender_as_panel(&self, ui: &Ui, sender: ComponentId) -> Option<Panel> {
         self.find_panel(ui.name(sender)?)
+    }
+
+    /// O ScrollBox deste form com o nome (`None` se não há um ScrollBox com ele).
+    pub fn find_scroll_box(&self, name: &str) -> Option<ScrollBox> {
+        match name {
+            "sbxSlidesOffice" => Some(self.sbxSlidesOffice),
+            _ => None,
+        }
+    }
+
+    /// O ScrollBox que disparou o evento (`None` se o `sender` não é um ScrollBox deste form).
+    pub fn sender_as_scroll_box(&self, ui: &Ui, sender: ComponentId) -> Option<ScrollBox> {
+        self.find_scroll_box(ui.name(sender)?)
     }
 }
