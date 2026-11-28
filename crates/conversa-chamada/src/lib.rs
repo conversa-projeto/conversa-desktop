@@ -22,12 +22,13 @@ pub use estado::{
     ModoExibicao, PedidoVideo, PonteiroRemoto, TipoDeFonte, convidados_aguardando,
 };
 pub use gerenciador::{
-    AoEntrarNaChamada, AoMudarChamadaAtiva, AparelhosDaChamada, ESPERA_CONEXAO, ESPERA_ENCERRAR, ESPERA_PUBLICAR_ANTES, GerenciadorChamadas,
-    IDADE_MAXIMA_PENDENTE, INTERVALO_MONITOR, PONTEIRO_SOME, PecasDaChamada, TEMPO_PEDIDO_VIDEO, TEMPO_SEM_RESPOSTA,
-    TEMPO_TOCANDO,
+    AoEntrarNaChamada, AoMudarChamadaAtiva, AparelhosDaChamada, ESPERA_CONEXAO, ESPERA_ENCERRAR, ESPERA_PUBLICAR_ANTES,
+    GerenciadorChamadas, IDADE_MAXIMA_PENDENTE, INTERVALO_MONITOR, PONTEIRO_SOME, PecasDaChamada, TEMPO_PEDIDO_VIDEO,
+    TEMPO_SEM_RESPOSTA, TEMPO_TOCANDO,
 };
 pub use pecas::{
-    AoEtapa, CapturaDeTela, FalhaDaMidia, Futuro, JanelasChamada, MidiaChamada, SinaisDaChamada, ToastsChamada, Toque, ToqueChamada,
+    AoEtapa, CapturaDeTela, FalhaDaMidia, Futuro, JanelasChamada, MidiaChamada, SinaisDaChamada, ToastsChamada, Toque,
+    ToqueChamada,
 };
 pub use remoto::{ChamadasRemotas, ChamadasRepositorio, requisicao_de_iniciar};
 

@@ -3793,6 +3793,7 @@
                         "width": 14,
                         "align": "most_right",
                         "margins": [4, 0, 0, 0],
+                        "hit_test": true,
                         "children": [
                           {
                             "class": "FlowLayout",

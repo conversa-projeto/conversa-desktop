@@ -86,7 +86,11 @@ pub trait MidiaChamada: Send + Sync {
     /// da captura (falta ligar a `CapturaLiveKit` ao `Motor`), e a
     /// [`MidiaAusente`](crate::MidiaAusente) não publica nada.
     fn tela(&self, _ligada: bool) -> Futuro<'_, Result<(), FalhaDaMidia>> {
-        Box::pin(async { Err(FalhaDaMidia("a tela no lugar da câmera ainda não está nesta mídia".into())) })
+        Box::pin(async {
+            Err(FalhaDaMidia(
+                "a tela no lugar da câmera ainda não está nesta mídia".into(),
+            ))
+        })
     }
 
     /// O `DELETE` dos recursos WHIP e WHEP (pelo `Location` de cada um). Dispara e não espera: a

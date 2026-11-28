@@ -49,7 +49,8 @@ use crate::estado::{
     ModoExibicao, PedidoVideo, PonteiroRemoto,
 };
 use crate::pecas::{
-    AoEtapa, CapturaDeTela, FalhaDaMidia, JanelasChamada, MidiaChamada, SinaisDaChamada, ToastsChamada, Toque, ToqueChamada,
+    AoEtapa, CapturaDeTela, FalhaDaMidia, JanelasChamada, MidiaChamada, SinaisDaChamada, ToastsChamada, Toque,
+    ToqueChamada,
 };
 use crate::remoto::{ChamadasRemotas, ChamadasRepositorio};
 
@@ -820,8 +821,11 @@ impl Interno {
                 let mut com_camera = false;
                 if video && !so_assistir && local != MidiaLocal::Nenhuma {
                     let sem_etapas: AoEtapa = Arc::new(|_| {});
-                    com_camera = ok_midia(self.midia.ativar_video(true, sem_etapas).await, "ligar a câmera ao atender")
-                        .unwrap_or(false);
+                    com_camera = ok_midia(
+                        self.midia.ativar_video(true, sem_etapas).await,
+                        "ligar a câmera ao atender",
+                    )
+                    .unwrap_or(false);
                     if !self.vivo(g) {
                         return;
                     }
@@ -1100,7 +1104,9 @@ impl Interno {
         };
         let _ = self.fechar_escolha();
         // Antes de ligar (CHA-02), nada vai a ninguém: não há chamada.
-        if !escolha.ao_ligar && let Some(id) = atual.chamada_id {
+        if !escolha.ao_ligar
+            && let Some(id) = atual.chamada_id
+        {
             self.enviar_sinal_da_tela(id, "escolhendo", false);
         }
     }
@@ -1124,7 +1130,10 @@ impl Interno {
         let com_som = com_som && self.captura.captura_o_som();
         if let Err(falha) = self.captura.iniciar(fonte, com_som).await {
             tracing::warn!("a captura da tela não começou: {falha}");
-            if !escolha.ao_ligar && self.vivo(g) && let Some(id) = atual.chamada_id {
+            if !escolha.ao_ligar
+                && self.vivo(g)
+                && let Some(id) = atual.chamada_id
+            {
                 self.enviar_sinal_da_tela(id, "escolhendo", false);
             }
             self.avisos.enviar(AvisoChamada::TelaIndisponivel);
@@ -1152,7 +1161,10 @@ impl Interno {
             return;
         }
         let atual = self.estado.atual();
-        let Some(id) = atual.chamada_id.filter(|_| self.vivo(g) && atual.fase == FaseChamada::Ativa) else {
+        let Some(id) = atual
+            .chamada_id
+            .filter(|_| self.vivo(g) && atual.fase == FaseChamada::Ativa)
+        else {
             self.parar_captura();
             return;
         };
@@ -1219,7 +1231,12 @@ impl Interno {
         dados.insert("acao".into(), Value::from(acao));
         dados.insert("ativa".into(), Value::from(ativa));
         if !self.sinais.enviar_sinal(id, dados) {
-            tracing::warn!(chamada = id, acao, ativa, "o sinal da tela não foi: o socket está fechado");
+            tracing::warn!(
+                chamada = id,
+                acao,
+                ativa,
+                "o sinal da tela não foi: o socket está fechado"
+            );
         }
     }
 
@@ -1385,8 +1402,8 @@ impl Interno {
             self.midia.microfone(false);
         }
         self.avancar_o_preparo(id, EtapaDoPreparo::Publicando(local));
-        let publicou =
-            local != MidiaLocal::Nenhuma && ok_midia(self.midia.publicar(id, eu).await, "publicar enquanto toca").is_some();
+        let publicou = local != MidiaLocal::Nenhuma
+            && ok_midia(self.midia.publicar(id, eu).await, "publicar enquanto toca").is_some();
         if !self.vivo(g) {
             return;
         }

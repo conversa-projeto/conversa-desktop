@@ -251,7 +251,7 @@ pub fn bolha_com_midia(mensagem: &Mensagem) -> (Vec<ParteDaBolha>, Vec<PecaDaBol
 pub fn bolha_na_ordem(mensagem: &Mensagem) -> (Vec<ParteDaBolha>, Vec<PecaDaBolha>) {
     let mut conteudos: Vec<&Conteudo> = mensagem.conteudos.iter().collect();
     conteudos.sort_by_key(|c| c.ordem);
-    let intercalada = conteudos.iter().skip_while(|c| !e_peca(c)).any(|c| conta_no_trecho(c));
+    let intercalada = conteudos.iter().skip_while(|c| !e_peca(c)).any(conta_no_trecho);
     if !intercalada {
         if conteudos
             .iter()

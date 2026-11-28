@@ -357,18 +357,19 @@ impl Obturador {
     }
 }
 
-/// A dica embaixo do botão (e a do botão; W `dica` do `CameraModal.vue`).
-pub fn dica_do_obturador(obturador: Obturador, pode_foto: bool, pode_video: bool) -> &'static str {
+/// A dica embaixo do botão (e a do botão; W `dica` do `CameraModal.vue`), já traduzida (cada texto
+/// no seu `tr`, para o catálogo os achar).
+pub fn dica_do_obturador(obturador: Obturador, pode_foto: bool, pode_video: bool) -> String {
     let gravando = obturador.gravando();
     if obturador == (Obturador::Gravando { travada: true }) && pode_foto {
-        return "Gravação travada: clique para parar";
+        return aylis::tr("Gravação travada: clique para parar");
     }
     match (pode_foto, pode_video) {
-        (true, true) if gravando => "Solte para parar ou arraste para fora para travar",
-        (true, true) => "Clique para tirar uma foto, segure para gravar um vídeo",
-        (false, true) if gravando => "Clique para parar",
-        (false, true) => "Clique para gravar um vídeo",
-        _ => "Clique para tirar uma foto",
+        (true, true) if gravando => aylis::tr("Solte para parar ou arraste para fora para travar"),
+        (true, true) => aylis::tr("Clique para tirar uma foto, segure para gravar um vídeo"),
+        (false, true) if gravando => aylis::tr("Clique para parar"),
+        (false, true) => aylis::tr("Clique para gravar um vídeo"),
+        _ => aylis::tr("Clique para tirar uma foto"),
     }
 }
 

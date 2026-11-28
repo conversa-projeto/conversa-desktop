@@ -91,7 +91,10 @@ async fn o_fim_da_chamada_fecha_a_janela_depois_de_encerrar_a_midia() {
     rodar().await;
 
     let linhas = c.diario.linhas();
-    let encerrar = linhas.iter().position(|l| l == "midia: encerrar").expect("a mídia encerrou");
+    let encerrar = linhas
+        .iter()
+        .position(|l| l == "midia: encerrar")
+        .expect("a mídia encerrou");
     let janela = linhas
         .iter()
         .position(|l| l.starts_with("janelas: fechar"))

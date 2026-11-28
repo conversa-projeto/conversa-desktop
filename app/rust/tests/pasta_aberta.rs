@@ -942,15 +942,22 @@ fn tirar_da_pasta_um_pelo_menu_e_as_selecionadas_pela_pilula_ver_na_conversa_e_a
     assert!(esperar(ui, |ui| a.lblSelecionadas.text(ui) == "2 selecionadas"));
     assert_eq!(a.btnTirarSelecionadas.text(ui), "Tirar da pasta");
     assert_eq!(a.btnLimparSelecao.hint(ui), "Limpar seleção (Esc)");
-    // O clique sem o Ctrl não seleciona.
+    // O clique sem o Ctrl no vazio da linha não selecionada não seleciona: limpa a seleção (ENV-29,
+    // o `aoSoltar` do web; registro `2026-11-27-30`).
     clicar_com(
         ui,
         linha_na_pasta(ui, &a, 1050),
         PointerButton::Primary,
         Modifiers::default(),
     );
-    deixar_andar(ui);
-    assert_eq!(a.lblSelecionadas.text(ui), "2 selecionadas");
+    assert!(
+        esperar(ui, |ui| !a.lytSelecaoPasta.visible(ui)),
+        "o clique no vazio limpa a seleção"
+    );
+    assert_eq!(estilo_na_pasta(ui, &a, 1050), PanelStyle::MensagemDaPasta);
+    clicar_com(ui, linha_na_pasta(ui, &a, 1052), PointerButton::Primary, ctrl());
+    clicar_com(ui, linha_na_pasta(ui, &a, 1051), PointerButton::Primary, ctrl());
+    assert!(esperar(ui, |ui| a.lblSelecionadas.text(ui) == "2 selecionadas"));
     // O Esc limpa a seleção, e a pasta fica.
     tecla(ui, Key::Escape);
     assert!(

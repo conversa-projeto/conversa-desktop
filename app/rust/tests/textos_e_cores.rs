@@ -159,7 +159,9 @@ fn nenhuma_cor_solta_nos_forms_nem_no_codigo() {
         }
     }
     // Os testes podem citar a cor para conferir a paleta (também o módulo `#[cfg(test)]` no fim de
-    // um arquivo do app); o código do app, não.
+    // um arquivo do app); o código do app, não. A exceção é a cor que vem do conteúdo de um
+    // arquivo (como os pixels de uma imagem: o fundo e o texto de um slide do `.pptx`, registro
+    // `2026-11-28-21`), na linha marcada com `// cor do documento`.
     let cor_no_codigo =
         Regex::new(r##"Color::(rgb|rgba|from_hex|from_rgba|new)\s*\(|"#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?""##)
             .expect("regex");
@@ -168,7 +170,7 @@ fn nenhuma_cor_solta_nos_forms_nem_no_codigo() {
         let codigo = ler(&arquivo);
         let do_app = codigo.split("#[cfg(test)]").next().unwrap_or_default();
         for (n, linha) in do_app.lines().enumerate() {
-            if cor_no_codigo.is_match(linha) {
+            if cor_no_codigo.is_match(linha) && !linha.contains("// cor do documento") {
                 problemas.push(format!("{}:{}: {}", arquivo.display(), n + 1, linha.trim()));
             }
         }

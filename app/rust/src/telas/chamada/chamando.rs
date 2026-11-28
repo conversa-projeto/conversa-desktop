@@ -216,7 +216,7 @@ fn preencher(ui: &mut Ui, form: ComponentId, estado: &EstadoChamada) {
 
 /// Posso ligar o vídeo numa chamada de áudio: a permissão `chamada_video` (tudo pode antes de as
 /// permissões chegarem, como o web; sem o núcleo, também).
-fn pode_ligar_o_video(ui: &Ui) -> bool {
+pub(super) fn pode_ligar_o_video(ui: &Ui) -> bool {
     crate::telas::nucleo(ui).is_none_or(|nucleo| {
         nucleo
             .permissoes()

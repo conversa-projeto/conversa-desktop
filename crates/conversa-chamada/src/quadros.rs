@@ -74,7 +74,11 @@ pub fn conectados_pelos_dados(estado: &EstadoChamada, eu: i64) -> BTreeSet<i64> 
 /// Os quadros de quem está na chamada: eu primeiro e os `conectados` na ordem do servidor (os que
 /// a mídia conhece e os dados ainda não trazem vêm no fim, sem nome).
 fn na_chamada(estado: &EstadoChamada, eu: i64, meu_nome: &str, conectados: &BTreeSet<i64>) -> Vec<Quadro> {
-    let participantes = estado.dados.as_ref().map(|d| d.participantes.as_slice()).unwrap_or_default();
+    let participantes = estado
+        .dados
+        .as_ref()
+        .map(|d| d.participantes.as_slice())
+        .unwrap_or_default();
     let nome_nos_dados = |id: i64| {
         participantes
             .iter()
@@ -89,7 +93,11 @@ fn na_chamada(estado: &EstadoChamada, eu: i64, meu_nome: &str, conectados: &BTre
         situacao: SituacaoDoQuadro::NaChamada,
         compartilhando_tela: estado.telas.contains(&usuario_id),
     };
-    let mut quadros = vec![quadro(eu, nome_nos_dados(eu).unwrap_or_else(|| meu_nome.trim().to_owned()), true)];
+    let mut quadros = vec![quadro(
+        eu,
+        nome_nos_dados(eu).unwrap_or_else(|| meu_nome.trim().to_owned()),
+        true,
+    )];
     let mut vistos = BTreeSet::from([eu]);
     for p in participantes {
         if conectados.contains(&p.usuario_id) && vistos.insert(p.usuario_id) {
@@ -179,7 +187,10 @@ pub fn dispor(estado: &EstadoChamada, eu: i64, meu_nome: &str, conectados: &BTre
 /// A seta da tela única: quem vem `passo` depois (ou antes, negativo) de quem está no quadro, em
 /// volta (eu primeiro, os outros na ordem). Sem ninguém na chamada além de mim, `None`.
 pub fn vizinho(estado: &EstadoChamada, eu: i64, conectados: &BTreeSet<i64>, passo: i32) -> Option<i64> {
-    let lista: Vec<i64> = na_chamada(estado, eu, "", conectados).iter().map(|q| q.usuario_id).collect();
+    let lista: Vec<i64> = na_chamada(estado, eu, "", conectados)
+        .iter()
+        .map(|q| q.usuario_id)
+        .collect();
     if lista.len() < 2 {
         return None;
     }

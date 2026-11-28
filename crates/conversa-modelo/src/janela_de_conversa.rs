@@ -30,7 +30,11 @@ pub type AreaUtil = (i32, i32, u32, u32);
 /// principal, centrado sobre ela (`dona`). A janela principal menor que a nova fica no meio dela
 /// do mesmo jeito (a nova passa das bordas), como o web.
 pub fn centrada_sobre(dona: LugarDaJanela, escala: f64) -> LugarDaJanela {
-    let escala = if escala.is_finite() && escala > 0.0 { escala } else { 1.0 };
+    let escala = if escala.is_finite() && escala > 0.0 {
+        escala
+    } else {
+        1.0
+    };
     let largura = em_pixels(LARGURA, escala);
     let altura = em_pixels(ALTURA, escala);
     let x = i64::from(dona.x) + (i64::from(dona.largura) - i64::from(largura)) / 2;

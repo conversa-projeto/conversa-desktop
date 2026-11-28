@@ -264,7 +264,7 @@ fn mostrar_ao_vivo(ui: &mut Ui, c: FrmCameraComponents, sessao: &Sessao) {
 /// O botão redondo como está: a dica (embaixo e no botão), o vermelho e o tempo gravando, o
 /// "Trocar de câmera" escondido gravando, e o relógio ligado enquanto aperta ou grava.
 fn mostrar_o_obturador(ui: &mut Ui, c: FrmCameraComponents, sessao: &Sessao) {
-    let dica = aylis::tr(dica_do_obturador(sessao.obturador, sessao.pode_foto, sessao.pode_video));
+    let dica = dica_do_obturador(sessao.obturador, sessao.pode_foto, sessao.pode_video);
     c.lblDicaCamera.set_text(ui, dica.clone());
     c.btnTirarFoto.set_hint(ui, dica);
     let gravando = sessao.obturador.gravando();

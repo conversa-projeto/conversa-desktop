@@ -179,7 +179,7 @@ fn abrir_o_chat_com(ui: &mut Ui, nucleo: &Nucleo, quantas: usize) -> FrmChatComp
     chat::abrir(ui, nucleo, DIRETA).expect("o chat abre");
     let c = chat::aberto(ui).map(|(c, _)| c).expect("o chat aberto");
     assert!(
-        esperar(ui, |ui| c.lstMensagens.item_count(ui) == quantas),
+        esperar(ui, |ui| usize::try_from(c.lstMensagens.item_count(ui)) == Ok(quantas)),
         "as mensagens"
     );
     c

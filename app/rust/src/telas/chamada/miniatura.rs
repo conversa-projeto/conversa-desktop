@@ -6,7 +6,8 @@
 //!   `tskChamando` ([`chamando::MINIATURA_MICROFONE`] e os outros). O microfone e a câmera seguem
 //!   as pílulas da janela ([`chamando::pilulas`]): o ícone com o estado (o `mic_off-fill` com o
 //!   microfone desligado), vermelho desligado (o `chamada_encerrar` da paleta), travado quando a
-//!   pílula está travada; a câmera some na chamada de áudio. O sair é o botão vermelho ("Cancelar"
+//!   pílula está travada; na chamada de áudio, a câmera é o "Ativar vídeo" da pílula (6.18, CHA-16:
+//!   só na ativa, e escondida sem a permissão `chamada_video`). O sair é o botão vermelho ("Cancelar"
 //!   enquanto chama, "Sair da chamada" depois), travado no "Encerrando...". Testada sem o Windows.
 //! - **Os ícones** são os do catálogo do app (`assets/icons/material.txt`, pelo `ui.icon`),
 //!   desenhados em pixels aqui ([`desenhar`]): o Aylis só lê o ícone do botão de um PNG no disco.
@@ -22,6 +23,7 @@ use std::sync::Arc;
 
 use aylis::core::{Color, ComponentId, Icon, PointF, Poster, Ui};
 use conversa_chamada::{EstadoChamada, FaseChamada};
+use conversa_modelo::chamada::TipoChamada;
 use conversa_sistema::miniatura::{BarraDaMiniatura, BotaoDaMiniatura, IconeRgba};
 
 use super::chamando::{self, CorDaPilula, MINIATURA_CAMERA, MINIATURA_MICROFONE, MINIATURA_SAIR, Pilula};
@@ -215,7 +217,15 @@ fn icone(ui: &mut Ui, nome: &'static str, cor: Color) -> Option<Arc<IconeRgba>> 
 /// Os botões como o Windows os recebe (com os ícones desenhados nas cores do tema de agora).
 fn nativos(ui: &mut Ui, estado: &EstadoChamada) -> Vec<BotaoDaMiniatura> {
     let eu = crate::telas::nucleo(ui).and_then(|nucleo| *nucleo.usuario().borrow());
-    botoes(estado, eu)
+    let mut botoes = botoes(estado, eu);
+    // O "Ativar vídeo" só para quem pode ligar o vídeo, como a pílula da janela.
+    if estado.tipo == TipoChamada::Audio
+        && !chamando::pode_ligar_o_video(ui)
+        && let Some(camera) = botoes.iter_mut().find(|b| b.id == MINIATURA_CAMERA)
+    {
+        camera.visivel = false;
+    }
+    botoes
         .into_iter()
         .map(|b| {
             let cor = ui.theme().color(b.cor);
@@ -320,7 +330,6 @@ pub fn gancho_do_windows() -> GanchoDoBotaoCriado {
 #[cfg(test)]
 mod testes {
     use conversa_chamada::MidiaLocal;
-    use conversa_modelo::chamada::TipoChamada;
 
     use super::*;
 
@@ -344,7 +353,8 @@ mod testes {
     }
 
     #[test]
-    fn na_de_audio_o_microfone_e_o_sair_e_a_camera_escondida() {
+    fn na_de_audio_a_camera_e_o_ativar_video_so_na_ativa() {
+        // A pílula da câmera na de áudio é o "Ativar vídeo" (6.18, CHA-16), e a miniatura a segue.
         let b = botoes(
             &estado(FaseChamada::Ativa, TipoChamada::Audio, MidiaLocal::Audio),
             Some(7),
@@ -353,18 +363,19 @@ mod testes {
             resumo(&b),
             [
                 (MINIATURA_MICROFONE, "material:mic-fill", COR_NEUTRA, true, true),
-                (
-                    MINIATURA_CAMERA,
-                    "material:videocam_off-fill",
-                    COR_VERMELHA,
-                    false,
-                    false
-                ),
+                (MINIATURA_CAMERA, "material:videocam-fill", COR_NEUTRA, true, true),
                 (MINIATURA_SAIR, "material:call_end-fill", COR_VERMELHA, true, true),
             ]
         );
         assert_eq!(b[0].dica, "Microfone ligado");
+        assert_eq!(b[1].dica, "Ativar vídeo");
         assert_eq!(b[2].dica, chamando::texto_do_botao(FaseChamada::Ativa));
+        // Enquanto chama, a câmera da de áudio fica escondida (o vídeo só liga na ativa).
+        let chamando_ = botoes(
+            &estado(FaseChamada::Chamando, TipoChamada::Audio, MidiaLocal::Audio),
+            Some(7),
+        );
+        assert!(!chamando_[1].visivel, "{chamando_:?}");
     }
 
     #[test]

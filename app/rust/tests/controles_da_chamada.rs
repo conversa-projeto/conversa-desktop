@@ -374,14 +374,17 @@ fn atendida_a_janela_mostra_o_cabecalho_a_duracao_e_as_pilulas() {
     assert_eq!(c.btnMicrofone.style(ui), ButtonStyle::Pilula);
     assert_eq!(c.btnMicrofone.accessible_name(ui), "Microfone ligado");
     assert_eq!(c.btnMicrofone.hint(ui), "Microfone (Ctrl+Shift+M)");
-    assert!(!c.btnCamera.visible(ui), "a de áudio não tem câmera");
+    // Na de áudio, a pílula da câmera é o "Ativar vídeo" (6.18, CHA-16; registro `2026-11-27-D0`).
+    assert!(c.btnCamera.visible(ui) && c.btnCamera.enabled(ui), "o Ativar vídeo");
+    assert_eq!(c.btnCamera.accessible_name(ui), "Ativar vídeo");
     assert_eq!(c.btnSom.style(ui), ButtonStyle::Pilula);
     assert_eq!(c.btnSom.accessible_name(ui), "Som ligado");
-    for (pilula, nome) in [(c.btnTela, "Compartilhar tela")] {
-        assert!(pilula.visible(ui) && !pilula.enabled(ui), "{nome}: à mostra e travada");
-        assert_eq!(pilula.style(ui), ButtonStyle::Pilula);
-        assert_eq!(pilula.accessible_name(ui), nome);
-    }
+    assert!(
+        c.btnTela.visible(ui) && !c.btnTela.enabled(ui),
+        "Compartilhar tela: à mostra e travada"
+    );
+    assert_eq!(c.btnTela.style(ui), ButtonStyle::Pilula);
+    assert_eq!(c.btnTela.accessible_name(ui), "Compartilhar tela");
     // O chat (6.21): à mostra e ativa na ativa, neutro com o painel fechado.
     assert!(c.btnChatDaChamada.visible(ui) && c.btnChatDaChamada.enabled(ui));
     assert_eq!(c.btnChatDaChamada.style(ui), ButtonStyle::Pilula);
@@ -526,8 +529,9 @@ fn atender_e_desligar_so_pelo_teclado() {
     assert_eq!(tab_ate(ui, janela, c.btnMicrofone.id), 1, "o Tab começa no microfone");
     let tabs = tab_ate(ui, janela, c.btnDesligar.id);
     assert!(
-        tabs <= 3,
-        "microfone, som, o chat (6.21) e o botão vermelho (as travadas ficam de fora): {tabs}"
+        tabs <= 5,
+        "microfone, o Ativar vídeo (6.18), som, o chat (6.21), o adicionar (6.26) e o botão \
+         vermelho (as travadas ficam de fora): {tabs}"
     );
     apertar(ui, janela, Key::Enter, false, false);
     cena.esperar_as_chegadas(SAIR, 1);
@@ -880,7 +884,9 @@ fn a_miniatura_mostra_os_tres_botoes_com_os_icones_e_segue_o_mudo() {
 }
 
 #[test]
-fn na_chamada_de_audio_a_camera_da_miniatura_fica_escondida() {
+fn na_chamada_de_audio_a_camera_da_miniatura_e_o_ativar_video() {
+    // A miniatura segue a pílula (registro `2026-11-27-E0`), e a pílula da câmera na de áudio é o
+    // "Ativar vídeo" (6.18, CHA-16; registro `2026-11-27-D0`).
     let mut cena = Cena::montar();
     let barra = Arc::new(BarraFalsa::default());
     miniatura::usar_a_miniatura(cena.ui(), Arc::clone(&barra) as _, hwnd_falso, None);
@@ -888,7 +894,8 @@ fn na_chamada_de_audio_a_camera_da_miniatura_fica_escondida() {
     let botoes = barra.ultimos().expect("os botões foram postos");
     let ids: Vec<u32> = botoes.iter().map(|b| b.id).collect();
     assert_eq!(ids, [0, 1, 2], "os três, sempre (o Windows não aceita mais depois)");
-    assert!(!botoes[1].visivel && !botoes[1].ativo, "a câmera escondida");
+    assert!(botoes[1].visivel && botoes[1].ativo, "o Ativar vídeo");
+    assert_eq!(botoes[1].dica, "Ativar vídeo");
     assert!(botoes[0].visivel && botoes[2].visivel);
 }
 

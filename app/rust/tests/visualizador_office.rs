@@ -846,7 +846,7 @@ fn da_classe(ui: &Ui, slide: ComponentId, classe: &str) -> Vec<ComponentId> {
     ui.children(slide)
         .iter()
         .copied()
-        .filter(|&id| ui.class_name(id).as_deref() == Some(classe))
+        .filter(|&id| ui.class_name(id) == Some(classe))
         .collect()
 }
 

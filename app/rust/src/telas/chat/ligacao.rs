@@ -837,7 +837,6 @@ pub(crate) fn abrir_a_camera(ui: &mut Ui, vm: &ChatViewModel) {
     }
 }
 
-
 /// Roda `f` com o ViewModel do chat do form `form` (os handlers e o "Tentar de novo").
 pub(crate) fn com_o_vm(ui: &mut Ui, form: ComponentId, f: impl FnOnce(&ChatViewModel) + 'static) {
     ui.with_form::<FrmChat>(form, move |frm, _| {
@@ -1121,12 +1120,12 @@ fn topo_das_ultimas(ui: &Ui, c: &FrmChatComponents, indice: usize) -> f32 {
 /// ([`a_marcar_como_vista`]) vão ao ViewModel, e as postagens à mostra com respostas não lidas
 /// ([`PostagemAMostra::da`], 3.12) também. Minimizada, sem foco ou na bandeja, nada vai. Antes da
 /// abertura pôr a lista no lugar (3.15), também não: a linha "Últimas" é decidida com as não lidas
+/// de antes.
 ///
 /// Na mesma olhada, as minhas com reação de outra pessoa que têm algum pedaço à mostra
 /// ([`algo_a_mostra`], [`reacao_a_avisar`]) concluem a atividade da reação (ATV-05; W
 /// `validarMensagensCompletamenteVisiveis`, o `reacoesVistas`): o repositório manda cada uma uma
 /// vez por quantidade de reações.
-/// de antes.
 fn marcar_as_vistas(ui: &mut Ui, form: ComponentId) {
     let Some(c) = FrmChat::components_of(ui, form) else {
         return;
@@ -1157,12 +1156,12 @@ fn marcar_as_vistas(ui: &mut Ui, form: ComponentId) {
         return;
     }
     ui.with_form::<FrmChat>(form, move |frm, _| {
+        let eu = frm.data.eu;
         let reacoes: Vec<(i64, i64)> = com_algo
             .iter()
             .filter_map(|&i| frm.data.mensagens.get(i))
             .filter_map(|m| reacao_a_avisar(m, eu))
             .collect();
-        let eu = frm.data.eu;
         if let Some(tela) = &frm.data.tela {
             tela.vm.avisar_reacoes_vistas(reacoes);
         }
@@ -2979,6 +2978,8 @@ fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
         },
     );
     c.lblTitulo.set_text(ui, cab.titulo.as_str());
+    // A janela separada (9.6) acompanha o título (a conversa renomeada também).
+    telas::janela_conversa::ligacao::titulo_mudou(ui, c.form.id, cab.titulo.as_str());
     c.bdgBot.set_visible(ui, cab.com_bot);
     ajustar_o_titulo(ui, &c);
     c.btnChamadaVoz.set_visible(ui, cab.chamada_de_voz);
@@ -3075,8 +3076,6 @@ fn mostrar_o_subtitulo(ui: &mut Ui, c: &FrmChatComponents, cab: &CabecalhoDoChat
     c.actDigitando.set_active(ui, digitando.is_some());
     mostrar_a_atividade_no_campo(ui, c, gravando.as_deref(), digitando.as_deref());
     let com_texto = gravando.is_some() || digitando.is_some() || nesta_conversa.is_some() || comum.is_some();
-    // A janela separada (9.6) acompanha o título (a conversa renomeada também).
-    telas::janela_conversa::ligacao::titulo_mudou(ui, c.form.id, cab.titulo.as_str());
     for (rotulo, texto) in [
         (c.lblGravando, gravando),
         (c.lblDigitando, digitando),

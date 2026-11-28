@@ -1290,6 +1290,14 @@ pub fn register(ui: &mut Ui) {
         "frmJanelaConversa.zonJanelaConversa_change",
         aylis::prelude::instances::form_handler(FrmJanelaConversa::zonJanelaConversa_change),
     );
+    ui.register_handler(
+        "frmJanelaConversa.zonJanelaConversa_file_enter",
+        aylis::prelude::instances::form_handler(FrmJanelaConversa::zonJanelaConversa_file_enter),
+    );
+    ui.register_handler(
+        "frmJanelaConversa.zonJanelaConversa_file_leave",
+        aylis::prelude::instances::form_handler(FrmJanelaConversa::zonJanelaConversa_file_leave),
+    );
     ui.register_form_class("frmChamando", FrmChamando::bind);
     ui.register_handler(
         "frmChamando.form_close_query",
@@ -1314,14 +1322,6 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmChamando.pnlCabecalhoChamada_pointer_down",
         aylis::prelude::instances::form_handler(FrmChamando::pnlCabecalhoChamada_pointer_down),
-    ui.register_handler(
-        "frmJanelaConversa.zonJanelaConversa_file_enter",
-        aylis::prelude::instances::form_handler(FrmJanelaConversa::zonJanelaConversa_file_enter),
-    );
-    ui.register_handler(
-        "frmJanelaConversa.zonJanelaConversa_file_leave",
-        aylis::prelude::instances::form_handler(FrmJanelaConversa::zonJanelaConversa_file_leave),
-    );
     );
     ui.register_handler(
         "frmChamando.btnExpandirChamada_click",

@@ -213,10 +213,17 @@ async fn a_lista_vai_no_confirmacao_usuarios_na_postagem_na_agendada_e_na_figuri
     let envio = nucleo.envio().expect("com banco");
 
     let com_lista = envio.com_confirmacao(de(&[8, 9]));
-    let id_local = com_lista.enviar_texto(CONVERSA, "Só vocês dois").await.expect("na fila");
+    let id_local = com_lista
+        .enviar_texto(CONVERSA, "Só vocês dois")
+        .await
+        .expect("na fila");
     let antes = esperar(&mut lista, |l| l.iter().any(|m| m.id == id_local)).await;
     let otimista = antes.iter().find(|m| m.id == id_local).expect("a otimista");
-    assert_eq!(otimista.confirmacao.as_ref().map(|c| c.total), Some(2), "o total da lista");
+    assert_eq!(
+        otimista.confirmacao.as_ref().map(|c| c.total),
+        Some(2),
+        "o total da lista"
+    );
 
     envio
         .com_confirmacao(de(&[8]))
@@ -225,7 +232,13 @@ async fn a_lista_vai_no_confirmacao_usuarios_na_postagem_na_agendada_e_na_figuri
         .expect("na fila");
     envio
         .com_confirmacao(de_todos())
-        .agendar(CONVERSA, None, "Agendada com pedido", Vec::new(), AGORA + time::Duration::hours(1))
+        .agendar(
+            CONVERSA,
+            None,
+            "Agendada com pedido",
+            Vec::new(),
+            AGORA + time::Duration::hours(1),
+        )
         .await
         .expect("na fila");
     envio

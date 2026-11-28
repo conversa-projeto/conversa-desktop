@@ -257,8 +257,10 @@ fn ajustar_a_escala(ui: &mut Ui, slide: ComponentId, largura_do_documento: f32) 
     }
 }
 
+/// A cor do documento na tela: é conteúdo do arquivo, como os pixels de uma imagem, e não entra na
+/// paleta (registro `2026-11-28-21`).
 fn cor(c: pptx::Cor) -> Color {
-    Color::rgba(c.r, c.g, c.b, c.a)
+    Color::rgba(c.r, c.g, c.b, c.a) // cor do documento
 }
 
 /// O `Rectangle` com o fundo e a borda do documento (sem eles, nada: não vale o do tema).

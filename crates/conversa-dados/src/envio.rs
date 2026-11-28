@@ -48,7 +48,8 @@ use conversa_modelo::encaminhar::conteudos_para_encaminhar;
 use conversa_modelo::mensagem::{Mensagem, TipoConteudo, TipoReferencia, titulo_da_postagem};
 use conversa_modelo::tipo_de_anexo::{MIME_GENERICO, mime_pela_extensao};
 use conversa_rede::dto::{
-    ConfirmacaoDto, ConteudoEnvioDto, EnviarMensagemRequisicao, MensagemCriadaDto, PostagemDto, PostagemEnvioDto, ReferenciaEnvioDto,
+    ConfirmacaoDto, ConteudoEnvioDto, EnviarMensagemRequisicao, MensagemCriadaDto, PostagemDto, PostagemEnvioDto,
+    ReferenciaEnvioDto,
 };
 use conversa_rede::{ConversaApi, ErroApi, EstadoConexao};
 use serde::{Deserialize, Serialize};

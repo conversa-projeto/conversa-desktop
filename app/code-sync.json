@@ -42,12 +42,18 @@
     "frmCamera.btnEnviarFoto_click": 1,
     "frmCamera.btnFecharCamera_click": 1,
     "frmCamera.btnRefazer_click": 1,
-    "frmCamera.btnTirarFoto_click": 1,
+    "frmCamera.btnTirarFoto_click": 2,
+    "frmCamera.btnTirarFoto_pointer_down": 1,
+    "frmCamera.btnTirarFoto_pointer_move": 1,
+    "frmCamera.btnTirarFoto_pointer_up": 1,
     "frmCamera.btnTrocarCamera_click": 1,
     "frmCamera.camVisor_error": 1,
     "frmCamera.camVisor_ready": 1,
     "frmCamera.edtLegenda_key_down": 1,
     "frmCamera.form_key_down": 1,
+    "frmCamera.tmrGravacao_timer": 1,
+    "frmCamera.vidPrevia_click": 1,
+    "frmCamera.vidPrevia_end": 1,
     "frmChamadaRecebida.btnAtender_click": 1,
     "frmChamadaRecebida.btnRecusar_click": 1,
     "frmChamadaRecebida.btnSoAssistir_click": 1,
@@ -251,14 +257,14 @@
     "frmJanelaConversa.form_minimize": 1,
     "frmJanelaConversa.form_restore": 1,
     "frmJanelaConversa.zonJanelaConversa_change": 1,
+    "frmJanelaConversa.zonJanelaConversa_file_enter": 1,
+    "frmJanelaConversa.zonJanelaConversa_file_leave": 1,
     "frmLogin.btnCriarConta_click": 1,
     "frmLogin.btnEntrar_click": 1,
     "frmLogin.btnTrocarServidor_click": 1,
     "frmLogin.edtCampo_key_down": 2,
     "frmLogin.edtSenha_change": 1,
     "frmLogin.edtUsuario_change": 1,
-    "frmJanelaConversa.zonJanelaConversa_file_enter": 1,
-    "frmJanelaConversa.zonJanelaConversa_file_leave": 1,
     "frmNovaVotacao.btnAdicionarOpcao_click": 1,
     "frmNovaVotacao.btnCriarVotacao_click": 1,
     "frmNovaVotacao.btnRemoverOpcao_click": 1,
@@ -373,14 +379,14 @@
     "frmVisualizador.btnAproximar_click": 1,
     "frmVisualizador.btnCopiar_click": 1,
     "frmVisualizador.btnFechar_click": 1,
-    "frmVisualizador.form_key_down": 4,
+    "frmVisualizador.form_key_down": 5,
     "frmVisualizador.lstGaleria_bind": 1,
     "frmVisualizador.lytPalco_dbl_click": 1,
     "frmVisualizador.lytPalco_pointer_down": 3,
     "frmVisualizador.lytPalco_pointer_move": 3,
     "frmVisualizador.lytPalco_pointer_up": 1,
     "frmVisualizador.lytPalco_resize": 1,
-    "frmVisualizador.lytPalco_wheel": 1,
+    "frmVisualizador.lytPalco_wheel": 2,
     "frmVisualizador.mniCopiarImagem_click": 1,
     "frmVisualizador.pmnImagem_close": 1,
     "frmVisualizador.pmnImagem_popup": 1,
@@ -389,7 +395,7 @@
     "frmVisualizadorOffice.btnFecharOffice_click": 1,
     "frmVisualizadorOffice.docOffice_error": 1,
     "frmVisualizadorOffice.docOffice_load": 1,
-    "frmVisualizadorOffice.form_key_down": 1,
+    "frmVisualizadorOffice.form_key_down": 2,
     "frmVisualizadorPdf.btnAbrirPdf_click": 1,
     "frmVisualizadorPdf.btnAumentarPdf_click": 1,
     "frmVisualizadorPdf.btnBaixarPdf_click": 1,
@@ -471,11 +477,17 @@
         "frmCamera/btnFecharCamera.on_click": "btnFecharCamera_click",
         "frmCamera/btnRefazer.on_click": "btnRefazer_click",
         "frmCamera/btnTirarFoto.on_click": "btnTirarFoto_click",
+        "frmCamera/btnTirarFoto.on_pointer_down": "btnTirarFoto_pointer_down",
+        "frmCamera/btnTirarFoto.on_pointer_move": "btnTirarFoto_pointer_move",
+        "frmCamera/btnTirarFoto.on_pointer_up": "btnTirarFoto_pointer_up",
         "frmCamera/btnTrocarCamera.on_click": "btnTrocarCamera_click",
         "frmCamera/camVisor.on_error": "camVisor_error",
         "frmCamera/camVisor.on_ready": "camVisor_ready",
         "frmCamera/edtLegenda.on_key_down": "edtLegenda_key_down",
         "frmCamera/frmCamera.on_key_down": "form_key_down",
+        "frmCamera/tmrGravacao.on_timer": "tmrGravacao_timer",
+        "frmCamera/vidPrevia.on_click": "vidPrevia_click",
+        "frmCamera/vidPrevia.on_end": "vidPrevia_end",
         "frmChamadaRecebida/btnAtender.on_click": "btnAtender_click",
         "frmChamadaRecebida/btnRecusar.on_click": "btnRecusar_click",
         "frmChamadaRecebida/btnSoAssistir.on_click": "btnSoAssistir_click",
@@ -755,6 +767,8 @@
         "frmJanelaConversa/frmJanelaConversa.on_minimize": "form_minimize",
         "frmJanelaConversa/frmJanelaConversa.on_restore": "form_restore",
         "frmJanelaConversa/zonJanelaConversa.on_change": "zonJanelaConversa_change",
+        "frmJanelaConversa/zonJanelaConversa.on_file_enter": "zonJanelaConversa_file_enter",
+        "frmJanelaConversa/zonJanelaConversa.on_file_leave": "zonJanelaConversa_file_leave",
         "frmLogin/btnCriarConta.on_click": "btnCriarConta_click",
         "frmLogin/btnEntrar.on_click": "btnEntrar_click",
         "frmLogin/btnTrocarServidor.on_click": "btnTrocarServidor_click",
@@ -767,8 +781,6 @@
         "frmNovaVotacao/btnRemoverOpcao1.on_click": "btnRemoverOpcao_click",
         "frmNovaVotacao/btnRemoverOpcao10.on_click": "btnRemoverOpcao_click",
         "frmNovaVotacao/btnRemoverOpcao11.on_click": "btnRemoverOpcao_click",
-        "frmJanelaConversa/zonJanelaConversa.on_file_enter": "zonJanelaConversa_file_enter",
-        "frmJanelaConversa/zonJanelaConversa.on_file_leave": "zonJanelaConversa_file_leave",
         "frmNovaVotacao/btnRemoverOpcao12.on_click": "btnRemoverOpcao_click",
         "frmNovaVotacao/btnRemoverOpcao2.on_click": "btnRemoverOpcao_click",
         "frmNovaVotacao/btnRemoverOpcao3.on_click": "btnRemoverOpcao_click",
@@ -1145,7 +1157,19 @@
           "seen": 1
         },
         "frmCamera.btnTirarFoto_click": {
-          "hash": "v2:537f3541f4d311d4",
+          "hash": "v2:091465887c421118",
+          "seen": 2
+        },
+        "frmCamera.btnTirarFoto_pointer_down": {
+          "hash": "v2:b6c5d83eda6edf87",
+          "seen": 1
+        },
+        "frmCamera.btnTirarFoto_pointer_move": {
+          "hash": "v2:ce07991de1afbe55",
+          "seen": 1
+        },
+        "frmCamera.btnTirarFoto_pointer_up": {
+          "hash": "v2:bec68a021878cb8d",
           "seen": 1
         },
         "frmCamera.btnTrocarCamera_click": {
@@ -1166,6 +1190,18 @@
         },
         "frmCamera.form_key_down": {
           "hash": "v2:99b8caa37f2eb995",
+          "seen": 1
+        },
+        "frmCamera.tmrGravacao_timer": {
+          "hash": "v2:110cbc0645708705",
+          "seen": 1
+        },
+        "frmCamera.vidPrevia_click": {
+          "hash": "v2:d8e09cd76d0c1884",
+          "seen": 1
+        },
+        "frmCamera.vidPrevia_end": {
+          "hash": "v2:b2fe3e129d43e6d8",
           "seen": 1
         },
         "frmChamadaRecebida.btnAtender_click": {
@@ -1369,20 +1405,20 @@
           "seen": 1
         },
         "frmChat.btnGravar_click": {
-          "hash": "v2:0e1beaaac5000095",
-          "seen": 1
+          "hash": "v2:3abe33cc355e56e6",
+          "seen": 2
         },
         "frmChat.btnGravar_pointer_down": {
-          "hash": "v2:2e075ba828af3118",
-          "seen": 2
+          "hash": "v2:74eca1627a135251",
+          "seen": 3
         },
         "frmChat.btnGravar_pointer_move": {
-          "hash": "v2:7b3dab4ad5755e29",
-          "seen": 2
+          "hash": "v2:5b693a5e5963eb3a",
+          "seen": 3
         },
         "frmChat.btnGravar_pointer_up": {
-          "hash": "v2:a20c1fda027cdbae",
-          "seen": 1
+          "hash": "v2:066471ff95f043e3",
+          "seen": 2
         },
         "frmChat.btnIrAoFinal_click": {
           "hash": "v2:67b10af991c2b211",
@@ -1413,8 +1449,8 @@
           "seen": 1
         },
         "frmChat.btnPesquisar_click": {
-          "hash": "v2:d8f13cd8aa22790f",
-          "seen": 1
+          "hash": "v2:692c70ac0647b6fd",
+          "seen": 2
         },
         "frmChat.btnResumirConversa_click": {
           "hash": "v2:752aab21f94d0bbb",
@@ -1984,6 +2020,14 @@
           "hash": "v2:e1b4cc19c47e58ef",
           "seen": 1
         },
+        "frmJanelaConversa.zonJanelaConversa_file_enter": {
+          "hash": "v2:46965fdd9878afea",
+          "seen": 1
+        },
+        "frmJanelaConversa.zonJanelaConversa_file_leave": {
+          "hash": "v2:2987944467f25591",
+          "seen": 1
+        },
         "frmLogin.btnCriarConta_click": {
           "hash": "v2:6aff292a9ed438da",
           "seen": 1
@@ -2177,12 +2221,12 @@
           "seen": 1
         },
         "frmPesquisaNaConversa.btnFecharPesquisa_click": {
-          "hash": "v2:164b9adfa752d191",
-          "seen": 1
+          "hash": "v2:446d64e67f1533a6",
+          "seen": 2
         },
         "frmPesquisaNaConversa.edtPesquisaNaConversa_key_down": {
-          "hash": "v2:fc593e547c844dfe",
-          "seen": 1
+          "hash": "v2:31be8dcc382eddc1",
+          "seen": 2
         },
         "frmPesquisaNaConversa.lstResultadosPesquisa_bind": {
           "hash": "v2:d2e1458b0e02d279",
@@ -2465,8 +2509,8 @@
           "seen": 1
         },
         "frmVisualizador.form_key_down": {
-          "hash": "v2:be0c3312405ce5e5",
-          "seen": 4
+          "hash": "v2:c15562e2a3190a27",
+          "seen": 5
         },
         "frmVisualizador.lstGaleria_bind": {
           "hash": "v2:8c0afe361d32fc1f",
@@ -2493,8 +2537,8 @@
           "seen": 1
         },
         "frmVisualizador.lytPalco_wheel": {
-          "hash": "v2:c156bb901a55fd32",
-          "seen": 1
+          "hash": "v2:d30fabc751455afd",
+          "seen": 2
         },
         "frmVisualizador.mniCopiarImagem_click": {
           "hash": "v2:38d86b1f9c8b2b06",
@@ -2529,8 +2573,8 @@
           "seen": 1
         },
         "frmVisualizadorOffice.form_key_down": {
-          "hash": "v2:99b8caa37f2eb995",
-          "seen": 1
+          "hash": "v2:084c7d331975baf2",
+          "seen": 2
         },
         "frmVisualizadorPdf.btnAbrirPdf_click": {
           "hash": "v2:10e118cdeccc5685",
@@ -2651,6 +2695,7 @@
     "actChipGravando",
     "actDigitando",
     "actGravando",
+    "actGravandoVideo",
     "actTranscrevendoOutro",
     "actTranscrevendoPropria",
     "anmPontoGravacao",
@@ -2843,6 +2888,7 @@
     "btnImagem",
     "btnImagens",
     "btnInserirCodigo",
+    "btnInstalarEReiniciar",
     "btnIrAoFinal",
     "btnJaTenhoConta",
     "btnLigarNovamente",
@@ -3234,6 +3280,9 @@
     "imgMiniaturaAnexo",
     "imgPrevia",
     "itcMensagens",
+    "lblAbrirChatCompletoHistorico",
+    "lblAbrirChatCompletoOutro",
+    "lblAbrirChatCompletoPropria",
     "lblAcaoAnterior",
     "lblAcaoCameraNaChamada",
     "lblAcaoConfiguracoes",
@@ -3295,6 +3344,9 @@
     "lblCarregandoPrivacidade",
     "lblCarregandoRamal",
     "lblCarregandoSistema",
+    "lblChatHistorico",
+    "lblChatLigacaoOutro",
+    "lblChatLigacaoPropria",
     "lblChaveFcm",
     "lblChipAtividade",
     "lblCliqueFotoOutro",
@@ -3478,6 +3530,7 @@
     "lblNotificacoes",
     "lblNovaConversa",
     "lblNovaSenha",
+    "lblNovaVersao",
     "lblNovasPostagem",
     "lblOcultaOutro",
     "lblOcultaPropria",
@@ -4114,6 +4167,7 @@
     "lytServidor",
     "lytServidorTurn",
     "lytSoAssistir",
+    "lytSobreOVisor",
     "lytSoltar",
     "lytStatusLida",
     "lytStatusPropria",
@@ -4316,6 +4370,7 @@
     "pnlChamadaPropria",
     "pnlChamadasSistema",
     "pnlChatDaChamada",
+    "pnlChatHistorico",
     "pnlChipAtividade",
     "pnlCitacao2Outro",
     "pnlCitacao2Propria",
@@ -4500,6 +4555,7 @@
     "pnlModoAberto",
     "pnlMolduraMiniatura",
     "pnlNomeDoComputador",
+    "pnlNovaVersao",
     "pnlNovasPostagem",
     "pnlNovoUsuario",
     "pnlOcultaOutro",
@@ -4563,6 +4619,7 @@
     "pnlTelaQualidade",
     "pnlTemaAparencia",
     "pnlTemaPronto",
+    "pnlTempoGravacao",
     "pnlTodos",
     "pnlTopo",
     "pnlTopoOffice",
@@ -4653,6 +4710,7 @@
     "tskChamando",
     "vidFotoOutro",
     "vidFotoPropria",
+    "vidPrevia",
     "vidVideo",
     "wavAudioOutro",
     "wavAudioPropria",

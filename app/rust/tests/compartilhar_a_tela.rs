@@ -278,8 +278,11 @@ fn escolher_a_janela_compartilha_e_a_pilula_de_novo_para() {
     // A segunda linha é a janela do Bloco de Notas (a da captura falsa).
     escolha::escolher(cena.ui(), form, 1);
     let gerenciador = cena.gerenciador.clone();
+    // O estado do gerenciador chega à janela por um `post`: espera também a pílula.
     esperar(cena.ui(), "compartilhando", move |ui| {
-        escolha::aberta(ui).is_none() && gerenciador.atual().telas.contains(&EU)
+        escolha::aberta(ui).is_none()
+            && gerenciador.atual().telas.contains(&EU)
+            && c.btnTela.style(ui) == ButtonStyle::PilulaLigada
     });
     assert_eq!(cena.captura(), ["fontes", "iniciar janela 501 som=false"]);
     let ui = cena.ui();

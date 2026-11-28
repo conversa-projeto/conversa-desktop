@@ -499,7 +499,10 @@ mod testes {
     #[test]
     fn o_texto_longo_abre_a_janela_com_a_linguagem_do_web() {
         // Texto comum longo: a janela também, como sugestão, com o "texto".
-        let conversa = (1..=12).map(|i| format!("linha {i} da conversa")).collect::<Vec<_>>().join("\n");
+        let conversa = (1..=12)
+            .map(|i| format!("linha {i} da conversa"))
+            .collect::<Vec<_>>()
+            .join("\n");
         assert_eq!(
             colagem_de_texto(&conversa, true),
             Colagem::Longo {

@@ -270,7 +270,10 @@ fn o_da_lista(nucleo: &Nucleo) -> String {
 /// O selo de mentira (DSK-15): guarda o que iria ao `SetOverlayIcon` (a janela, o texto do ícone
 /// redesenhado e a descrição), sem tocar a barra de quem roda o teste.
 #[derive(Default)]
-struct SeloFalso(Mutex<Vec<(isize, Option<(IconeRgba, String)>)>>);
+struct SeloFalso(Mutex<Vec<SeloPedido>>);
+
+/// Um pedido ao selo: a janela e, se houver, o ícone e a descrição.
+type SeloPedido = (isize, Option<(IconeRgba, String)>);
 
 impl SeloDaBarra for SeloFalso {
     fn definir(&self, hwnd: isize, selo: Option<(&IconeRgba, &str)>) -> bool {

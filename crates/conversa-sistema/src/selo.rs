@@ -183,8 +183,10 @@ mod testes {
         assert_eq!(pixel(&icone, 2, 15), [0xE5, 0x39, 0x35, 255], "a borda do círculo");
         let brancos = icone
             .pixels
-            .chunks_exact(4)
-            .filter(|p| *p == [255, 255, 255, 255])
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|p| **p == [255, 255, 255, 255])
             .count();
         // O "3" tem 11 dos 15 pixels do algarismo, cada um 3x3 na escala do ícone de 32.
         assert_eq!(brancos, 11 * 9);
@@ -195,7 +197,7 @@ mod testes {
         let noventa_e_nove = desenhar("99+", VERMELHO, LADO_DO_SELO);
         assert_eq!(noventa_e_nove, desenhar("99", VERMELHO, LADO_DO_SELO));
         let ponto = desenhar("•", VERMELHO, LADO_DO_SELO);
-        assert!(!ponto.pixels.chunks_exact(4).any(|p| p == [255, 255, 255, 255]));
+        assert!(!ponto.pixels.as_chunks::<4>().0.contains(&[255, 255, 255, 255]));
         assert_eq!(pixel(&ponto, 15, 15), [0xE5, 0x39, 0x35, 255]);
     }
 }

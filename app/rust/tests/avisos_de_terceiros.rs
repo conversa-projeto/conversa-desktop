@@ -129,8 +129,11 @@ fn com_a_libwebrtc_no_grafo_o_license_md_do_binario_esta_nos_avisos() {
             .unwrap_or_else(|| panic!("o LICENSE.md do binário da libwebrtc nos avisos ({REGERAR})"));
         let licenca = &texto[inicio..];
         let fim = licenca[1..].find("\n========== [T").map_or(licenca.len(), |f| f + 1);
+        // As seções do arquivo pelo nome do componente (o binário da `webrtc-sys` 0.3.53 os põe
+        // em minúsculas: "# ffmpeg", "# openh264").
+        let secoes = licenca[..fim].to_lowercase();
         assert!(
-            licenca[..fim].contains("FFmpeg") && licenca[..fim].contains("OpenH264"),
+            secoes.contains("\n# ffmpeg") && secoes.contains("\n# openh264"),
             "o LICENSE.md inteiro, com o FFmpeg e o OpenH264 ({REGERAR})"
         );
     }

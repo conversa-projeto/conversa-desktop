@@ -376,9 +376,10 @@ fn o_icone_segue_o_status_e_o_ws3_troca_na_hora() {
         ui.update_layout();
     }
 
-    // O desenho: o ✓ e o ✓✓ recebido em cinza, o ✓✓ visto na cor primária (a paleta do projeto),
-    // e o ✓✓ com mais traço que o ✓.
-    let (cinza, azul) = (cor(ui, "status_entregue"), cor(ui, "status_lida"));
+    // O desenho: o ✓ e o ✓✓ recebido na cor apagada da bolha enviada, o ✓✓ visto na cor cheia (os
+    // nomes `_propria` da paleta, sobre o azul: registro `2026-11-28-01`), e o ✓✓ com mais traço
+    // que o ✓.
+    let (cinza, azul) = (cor(ui, "status_entregue_propria"), cor(ui, "status_lida_propria"));
     let (enviada, entregue, lida) = (icone(ui, &c, 0), icone(ui, &c, 1), icone(ui, &c, 2));
     assert_eq!((enviada.0, entregue.0, lida.0), (cinza, cinza, azul), "as cores");
     assert!(

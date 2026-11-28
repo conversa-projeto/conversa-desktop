@@ -412,6 +412,12 @@ fn ctrl() -> Modifiers {
 /// Aperta o botão em `de`, anda até `ate` em passos (com a tela andando entre eles) e, com
 /// `durante`, confere algo antes de soltar.
 fn arrastar(ui: &mut Ui, de: PointF, ate: PointF, modifiers: Modifiers, durante: impl Fn(&mut Ui)) {
+    arrastar_ate(ui, de, move |_| ate, modifiers, durante);
+}
+
+/// O [`arrastar`] com o destino lido a cada passo: com o arraste, o "Solte numa pasta" aparece no
+/// alto do painel e desce as linhas das pastas, e a pessoa mira onde a pasta está agora.
+fn arrastar_ate(ui: &mut Ui, de: PointF, ate: impl Fn(&Ui) -> PointF, modifiers: Modifiers, durante: impl Fn(&mut Ui)) {
     let janela = principal(ui);
     ui.pointer_move(janela, mouse(de, Modifiers::default()));
     ui.pointer_down(janela, mouse(de, modifiers));
@@ -420,13 +426,15 @@ fn arrastar(ui: &mut Ui, de: PointF, ate: PointF, modifiers: Modifiers, durante:
     const PASSOS: usize = 6;
     for passo in 1..=PASSOS {
         let t = passo as f32 / PASSOS as f32;
-        let ponto = PointF::new(de.x + (ate.x - de.x) * t, de.y + (ate.y - de.y) * t);
+        let alvo = ate(ui);
+        let ponto = PointF::new(de.x + (alvo.x - de.x) * t, de.y + (alvo.y - de.y) * t);
         ui.pointer_move(janela, mouse(ponto, modifiers));
         ui.process_posted();
         ui.update_layout();
     }
     durante(ui);
-    ui.pointer_up(janela, mouse(ate, modifiers));
+    let alvo = ate(ui);
+    ui.pointer_up(janela, mouse(alvo, modifiers));
     ui.process_posted();
     ui.update_layout();
 }
@@ -587,8 +595,8 @@ fn as_selecionadas_e_a_barra_arrastam_ate_a_pasta_do_painel() {
     // pasta destacada; ao soltar, as duas vão para ela, e a seleção acaba.
     let receitas = linha_do_painel(ui, &p, "Receitas");
     let de = vazio_da_linha(ui, linha_no_chat(ui, &c, 100));
-    let ate = centro(ui, receitas);
-    arrastar(ui, de, ate, Modifiers::default(), |ui| {
+    let ate = |ui: &Ui| centro(ui, linha_do_painel(ui, &p, "Receitas"));
+    arrastar_ate(ui, de, ate, Modifiers::default(), |ui| {
         let dados = ui.drag_data(principal(ui)).map(str::to_owned);
         assert_eq!(
             dados.as_deref(),
@@ -620,8 +628,8 @@ fn as_selecionadas_e_a_barra_arrastam_ate_a_pasta_do_painel() {
     let b = selecao::barra(ui, c.form.id).expect("a barra");
     let pilula = ui.absolute_rect(b.pnlSelecaoNoChat.id).expect("a pílula tem lugar");
     let de = PointF::new(pilula.x + 20.0, pilula.y + pilula.height / 2.0);
-    let ate = centro(ui, linha_do_painel(ui, &p, "Trabalho"));
-    arrastar(ui, de, ate, Modifiers::default(), |_| {});
+    let ate = |ui: &Ui| centro(ui, linha_do_painel(ui, &p, "Trabalho"));
+    arrastar_ate(ui, de, ate, Modifiers::default(), |_| {});
     assert!(esperar(ui, |_| servidor.pedidos("PUT").len() == 2), "o PUT da barra");
     assert_eq!(servidor.pedidos("PUT")[1], (TRABALHO, vec![101]));
     assert!(esperar(ui, |ui| texto_da_barra(ui, &c).is_empty()));

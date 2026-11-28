@@ -47,9 +47,12 @@ fn atender_mensagens() {
 }
 
 /// Abre o executável como a segunda instância de `nome`, atende as mensagens até ele terminar e
-/// devolve como saiu e quanto levou.
+/// devolve como saiu e quanto levou depois de o processo existir. O `CreateProcess` fica de fora da
+/// conta: o executável de debug com a libwebrtc tem uns 98 MB, e aberto por este teste (um
+/// executável novo a cada build) o Windows leva uns 6 s só para criar o processo, que de um shell
+/// sai em 0,2 s (registro `2026-11-28-40`); a espera que conta é a do app pela primeira.
 fn abrir_o_conversa(nome: &str, pasta: &Path, argumentos: &[&str]) -> (ExitStatus, Duration) {
-    let inicio = Instant::now();
+    let antes = Instant::now();
     let mut filho = Command::new(env!("CARGO_BIN_EXE_conversa"))
         .args(argumentos)
         .env("CONVERSA_INSTANCIA", nome)
@@ -60,12 +63,13 @@ fn abrir_o_conversa(nome: &str, pasta: &Path, argumentos: &[&str]) -> (ExitStatu
         .stderr(Stdio::null())
         .spawn()
         .expect("abre o executável");
+    let inicio = Instant::now();
     loop {
         atender_mensagens();
         if let Some(saida) = filho.try_wait().expect("o estado do processo") {
             return (saida, inicio.elapsed());
         }
-        if inicio.elapsed() > PRAZO {
+        if antes.elapsed() > PRAZO {
             let _ = filho.kill();
             panic!("o executável não terminou em {PRAZO:?}: abriu como primeira?");
         }

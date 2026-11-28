@@ -242,7 +242,11 @@ pub fn quadros_do_gif(caminho: &Path, lado: u32) -> Result<Option<GifAnimado>, S
         let quadro = quadro.map_err(|erro| erro.to_string())?;
         let (numerador, denominador) = quadro.delay().numer_denom_ms();
         let espera = numerador.checked_div(denominador).unwrap_or(0);
-        let espera_ms = if espera < ESPERA_MINIMA_MS { ESPERA_PADRAO_MS } else { espera };
+        let espera_ms = if espera < ESPERA_MINIMA_MS {
+            ESPERA_PADRAO_MS
+        } else {
+            espera
+        };
         let mut buffer = quadro.into_buffer();
         if (buffer.width(), buffer.height()) != (nova_largura, nova_altura) {
             buffer = image::imageops::resize(&buffer, nova_largura, nova_altura, FilterType::Triangle);
@@ -693,7 +697,11 @@ mod testes {
         let quadros = quadros_do_gif(&animado, 4096).unwrap().expect("animado");
         assert_eq!((quadros.largura, quadros.altura), (40, 40));
         let esperas: Vec<u32> = quadros.quadros.iter().map(|q| q.espera_ms).collect();
-        assert_eq!(esperas, vec![200, ESPERA_PADRAO_MS, 500], "o 0 vira 100 ms, como no navegador");
+        assert_eq!(
+            esperas,
+            vec![200, ESPERA_PADRAO_MS, 500],
+            "o 0 vira 100 ms, como no navegador"
+        );
         let cor = |q: &QuadroDoGif| [q.rgba[0], q.rgba[1], q.rgba[2]];
         assert_eq!(cor(&quadros.quadros[0]), [255, 0, 0]);
         assert_eq!(cor(&quadros.quadros[1]), [0, 0, 255]);

@@ -109,7 +109,11 @@ async fn escolher_no_chat_liga_o_video_ja_com_a_tela_e_avisa() {
     assert!(c.atual().telas.contains(&EU), "a chamada nasce compartilhando");
     assert_eq!(c.diario.de("captura"), ["fontes", "iniciar monitor 1 som=false"]);
     assert_eq!(c.remoto_com("iniciar"), ["iniciar video [7, 8] conversa 42"]);
-    assert_eq!(c.midia_com("abrir"), ["abrir video=false"], "a câmera não abre: o vídeo é a tela");
+    assert_eq!(
+        c.midia_com("abrir"),
+        ["abrir video=false"],
+        "a câmera não abre: o vídeo é a tela"
+    );
     assert_eq!(c.midia_com("tela"), ["tela true"]);
     assert_eq!(
         c.diario.de("sinal"),
@@ -306,7 +310,8 @@ async fn vendo_sua_tela_marca_quem_ja_ve_e_parar_desliga() {
 
     // O Outro já vê a minha tela; o aviso para a tela de outra pessoa não conta.
     c.sinal(RECEBIDA, OUTRO, json!({"acao": "vendo", "alvo": EU})).await;
-    c.sinal(RECEBIDA, TERCEIRO, json!({"acao": "vendo", "alvo": OUTRO})).await;
+    c.sinal(RECEBIDA, TERCEIRO, json!({"acao": "vendo", "alvo": OUTRO}))
+        .await;
     assert_eq!(c.atual().vendo_minha_tela.iter().copied().collect::<Vec<_>>(), [OUTRO]);
 
     c.g.parar_tela();
@@ -319,7 +324,10 @@ async fn vendo_sua_tela_marca_quem_ja_ve_e_parar_desliga() {
     assert_eq!(c.fase(), FaseChamada::Ativa, "a chamada continua");
     assert_eq!(c.diario.de("captura").last().map(String::as_str), Some("parar"));
     assert_eq!(c.midia_com("tela"), ["tela true", "tela false"], "a câmera volta");
-    assert_eq!(c.diario.de("sinal").last().map(String::as_str), Some("20 tela ativa=false"));
+    assert_eq!(
+        c.diario.de("sinal").last().map(String::as_str),
+        Some("20 tela ativa=false")
+    );
 
     // Parar de novo não faz nada.
     c.diario.limpar();
@@ -368,8 +376,10 @@ async fn nenhuma_captura_sem_o_clique() {
     assert_eq!(c.fase(), FaseChamada::Ativa);
     c.sinal(CHAMADA_INICIADA, OUTRO, json!({"acao": "escolhendo", "ativa": true}))
         .await;
-    c.sinal(CHAMADA_INICIADA, OUTRO, json!({"acao": "tela", "ativa": true})).await;
-    c.sinal(CHAMADA_INICIADA, OUTRO, json!({"acao": "vendo", "alvo": EU})).await;
+    c.sinal(CHAMADA_INICIADA, OUTRO, json!({"acao": "tela", "ativa": true}))
+        .await;
+    c.sinal(CHAMADA_INICIADA, OUTRO, json!({"acao": "vendo", "alvo": EU}))
+        .await;
     // Escolher sem a escolha aberta (um clique perdido) também não captura.
     c.g.escolher_tela(monitor(), false);
     rodar().await;
