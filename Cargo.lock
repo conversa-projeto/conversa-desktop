@@ -1510,6 +1510,7 @@ dependencies = [
  "tokio",
  "tracing",
  "unsafe-libopus",
+ "windows",
 ]
 
 [[package]]

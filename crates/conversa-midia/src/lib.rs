@@ -34,6 +34,13 @@ pub use perifericos::{ListaDoAylis, listar_do_sistema, microfones_do_sistema, se
 // A foto da câmera (TODO 4.24): o quadro em PNG do `CameraView` vira o JPEG do envio (IR-57).
 mod camera;
 pub use camera::{EXTENSAO_DA_FOTO, MIME_DA_FOTO, QUALIDADE_DA_FOTO, foto_em_jpeg};
+// O vídeo da câmera (ANX-20): os quadros do `CameraView` e o microfone num MP4 (IR-57).
+mod gravador_de_video;
+pub use gravador_de_video::{
+    EXTENSAO_DO_VIDEO, GravadorDeVideo, MIME_DO_VIDEO, OrdemDasCores, QuadroDaCamera, som_para_o_video, tamanho_par,
+};
+#[cfg(windows)]
+pub use gravador_de_video::{InfoDoMp4, ler_mp4};
 
 // O vídeo (TODO 4.11): o `ReprodutorVideo`, o som do WebM e o decodificador falso dos testes.
 mod som_do_webm;

@@ -614,6 +614,17 @@
       "pressed": { "fill": "sobre_primaria/70" },
       "disabled": { "opacity": 0.4 }
     },
+    "Button.obturador_gravando": {
+      "fill": "gravando_audio",
+      "text": "sobre_primaria",
+      "border": ["sobre_primaria", 4],
+      "radius": 32,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "gravando_audio/85" },
+      "pressed": { "fill": "gravando_audio/70" },
+      "disabled": { "opacity": 0.4 }
+    },
     "Button.enviar_da_camera": {
       "fill": "primaria",
       "text": "sobre_primaria",

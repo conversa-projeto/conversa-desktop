@@ -791,7 +791,11 @@ pub fn icone_do_anexo(anexo: &AnexoLocal) -> &'static str {
 /// votação ou confirmação (até 2026-11-28 ele sumia, e o "Código" com ele; W `MessageInput.vue`,
 /// o botão sem `v-if`). A "Localização" do web entra com a linha dela no `TODO.md`.
 pub(crate) fn abrir_o_mais(ui: &mut Ui, c: &FrmChatComponents, estado: &EstadoDoChat) {
-    let com_a_camera = camera::mostra_a_camera(estado.pode_fotografar, camera::ligacao::cameras_conhecidas(ui).len());
+    let com_a_camera = camera::mostra_a_camera(
+        estado.pode_fotografar,
+        estado.pode_gravar_video,
+        camera::ligacao::cameras_conhecidas(ui).len(),
+    );
     let com_a_figurinha = figurinhas::pode_mandar(ui);
     let com_a_votacao = estado.pode_criar_votacao;
     let com_a_postagem = estado.pode_postar;
@@ -810,10 +814,15 @@ pub(crate) fn abrir_o_mais(ui: &mut Ui, c: &FrmChatComponents, estado: &EstadoDo
     aylis::controls::PopupMenu::popup(ui, c.pmnMais.id, canto);
 }
 
-/// O "Câmera" do "+": a câmera abre por cima da janela, ligada, e a foto vai por este chat. A
-/// permissão é conferida de novo (pode ter mudado com o menu aberto).
+/// O "Câmera" do "+": a câmera abre por cima da janela, ligada, e a foto ou o vídeo (ANX-20) vai
+/// por este chat. As permissões são conferidas de novo (podem ter mudado com o menu aberto).
 pub(crate) fn abrir_a_camera(ui: &mut Ui, vm: &ChatViewModel) {
-    if !vm.estado().borrow().pode_fotografar {
+    let estado = vm.estado();
+    let (pode_foto, pode_video) = {
+        let estado = estado.borrow();
+        (estado.pode_fotografar, estado.pode_gravar_video)
+    };
+    if !pode_foto && !pode_video {
         return;
     }
     let Some(nucleo) = telas::nucleo(ui) else {
@@ -823,7 +832,7 @@ pub(crate) fn abrir_a_camera(ui: &mut Ui, vm: &ChatViewModel) {
     if telas::permissoes::avisar_se_bloqueado(ui, conversa_modelo::permissoes_do_windows::Uso::Fotografar) {
         return;
     }
-    if let Err(erro) = camera::ligacao::abrir(ui, &nucleo, vm.enviador_de_capturas()) {
+    if let Err(erro) = camera::ligacao::abrir(ui, &nucleo, vm.enviador_de_capturas(), pode_foto, pode_video) {
         tracing::warn!(%erro, "a câmera não abriu");
     }
 }

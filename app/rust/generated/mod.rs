@@ -1115,6 +1115,18 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmCamera::btnTirarFoto_click),
     );
     ui.register_handler(
+        "frmCamera.btnTirarFoto_pointer_down",
+        aylis::prelude::instances::form_handler(FrmCamera::btnTirarFoto_pointer_down),
+    );
+    ui.register_handler(
+        "frmCamera.btnTirarFoto_pointer_move",
+        aylis::prelude::instances::form_handler(FrmCamera::btnTirarFoto_pointer_move),
+    );
+    ui.register_handler(
+        "frmCamera.btnTirarFoto_pointer_up",
+        aylis::prelude::instances::form_handler(FrmCamera::btnTirarFoto_pointer_up),
+    );
+    ui.register_handler(
         "frmCamera.camVisor_ready",
         aylis::prelude::instances::form_handler(FrmCamera::camVisor_ready),
     );
@@ -1133,6 +1145,18 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmCamera.edtLegenda_key_down",
         aylis::prelude::instances::form_handler(FrmCamera::edtLegenda_key_down),
+    );
+    ui.register_handler(
+        "frmCamera.vidPrevia_click",
+        aylis::prelude::instances::form_handler(FrmCamera::vidPrevia_click),
+    );
+    ui.register_handler(
+        "frmCamera.vidPrevia_end",
+        aylis::prelude::instances::form_handler(FrmCamera::vidPrevia_end),
+    );
+    ui.register_handler(
+        "frmCamera.tmrGravacao_timer",
+        aylis::prelude::instances::form_handler(FrmCamera::tmrGravacao_timer),
     );
     ui.register_form_class("frmVisualizadorVideo", FrmVisualizadorVideo::bind);
     ui.register_handler(

@@ -18,13 +18,14 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use aylis::core::platform::{FileDialogOptions, FileDialogService};
-use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, Ui};
+use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, PointF, PointerButton, PointerEvent, RectF, Ui};
 use conversa::generated::{FrmCameraComponents, FrmChatComponents};
 use conversa::telas::camera::ligacao::{aberta, cameras_conhecidas};
-use conversa::telas::camera::{Camera, CameraDoComputador, ConfigDaCamera, usar_na_camera};
+use conversa::telas::camera::{Camera, CameraDoComputador, ConfigDaCamera, GravacaoDaCamera, usar_na_camera};
 use conversa::telas::chat::ligacao as chat;
 use conversa_banco::Banco;
 use conversa_dados::{ConfigDoEnvio, ConfigDoNucleo, Nucleo, resumir};
+use conversa_midia::{registrar_o_video_falso, video_falso};
 use conversa_modelo::permissoes::codigo;
 use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
@@ -77,6 +78,44 @@ struct EstadoDaCamera {
     fotos: usize,
     /// A câmera não abre (o `on_error`).
     nao_abre: bool,
+    /// As gravações de vídeo começadas, terminadas e jogadas fora, e os quadros que foram.
+    gravacoes: usize,
+    terminadas: usize,
+    descartadas: usize,
+    quadros: usize,
+    /// Uma gravação está aberta (o microfone falso aberto).
+    gravando: bool,
+}
+
+/// O vídeo falso gravando: conta os quadros; o fim grava um vídeo falso de 1 s (o decodificador
+/// falso do `conversa-midia` o abre na prévia); solto sem o fim, conta como jogado fora.
+struct GravacaoFalsa {
+    camera: CameraFalsa,
+    destino: PathBuf,
+    terminada: bool,
+}
+
+impl GravacaoDaCamera for GravacaoFalsa {
+    fn quadro(&mut self, _ui: &Ui, _visor: ComponentId) {
+        self.camera.estado().quadros += 1;
+    }
+
+    fn terminar(mut self: Box<Self>) -> Result<f64, String> {
+        self.terminada = true;
+        std::fs::write(&self.destino, video_falso(64, 48, 1.0)).map_err(|erro| erro.to_string())?;
+        self.camera.estado().terminadas += 1;
+        Ok(1.0)
+    }
+}
+
+impl Drop for GravacaoFalsa {
+    fn drop(&mut self) {
+        let mut estado = self.camera.estado();
+        estado.gravando = false;
+        if !self.terminada {
+            estado.descartadas += 1;
+        }
+    }
 }
 
 /// A câmera falsa: guarda o que pediram, avisa o visor como o `CameraView` (o `on_ready` ou o
@@ -159,6 +198,20 @@ impl Camera for CameraFalsa {
         quadro.save(destino).map_err(|erro| erro.to_string())?;
         self.estado().fotos += 1;
         Ok(())
+    }
+
+    fn gravar(&self, _ui: &mut Ui, _visor: ComponentId, destino: &Path) -> Result<Box<dyn GravacaoDaCamera>, String> {
+        let mut estado = self.estado();
+        if estado.ligada.is_none() {
+            return Err("a câmera está desligada".into());
+        }
+        estado.gravacoes += 1;
+        estado.gravando = true;
+        Ok(Box::new(GravacaoFalsa {
+            camera: self.clone(),
+            destino: destino.to_path_buf(),
+            terminada: false,
+        }))
     }
 }
 
@@ -338,6 +391,8 @@ impl Cenario {
 /// O cenário: o servidor com as `permissoes` (`None`: tudo pode) e a câmera falsa com as
 /// `cameras`.
 fn cenario(permissoes: Option<&[&'static str]>, cameras: &[&str]) -> Cenario {
+    // A prévia do vídeo abre pelo decodificador falso (nunca o Media Foundation).
+    registrar_o_video_falso();
     let rt = runtime();
     let servidor = rt.block_on(Servidor::subir());
     if let Some(lista) = permissoes {
@@ -441,6 +496,7 @@ fn escolher(ui: &mut Ui, principal: ComponentId, item: ComponentId) {
 fn abrir_a_camera(ui: &mut Ui, principal: ComponentId, c: &FrmChatComponents) -> FrmCameraComponents {
     clicar(ui, c.btnAnexar.id);
     assert!(menu_aberto(ui, principal), "o menu do \"+\"");
+    assert!(c.mniCamera.visible(ui), "o \"Câmera\" no menu");
     escolher(ui, principal, c.mniCamera.id);
     ui.process_posted();
     let k = aberta(ui).expect("a câmera aberta");
@@ -463,6 +519,65 @@ fn visor_desligado(ui: &Ui, k: &FrmCameraComponents) -> bool {
 fn eh_nome_de_foto(nome: &str) -> bool {
     nome.strip_prefix("foto-")
         .and_then(|resto| resto.strip_suffix(".jpg"))
+        .is_some_and(|numero| !numero.is_empty() && numero.bytes().all(|b| b.is_ascii_digit()))
+}
+
+fn mouse(posicao: PointF) -> PointerEvent {
+    PointerEvent {
+        position: posicao,
+        button: PointerButton::Primary,
+        click_count: 1,
+        ..PointerEvent::default()
+    }
+}
+
+fn lugar(ui: &Ui, id: ComponentId) -> RectF {
+    ui.absolute_rect(id).expect("o controle tem lugar")
+}
+
+fn centro(r: RectF) -> PointF {
+    PointF::new(r.x + r.width / 2.0, r.y + r.height / 2.0)
+}
+
+/// Aperta o botão redondo no meio dele.
+fn apertar(ui: &mut Ui, principal: ComponentId, k: &FrmCameraComponents) -> PointF {
+    ui.update_layout();
+    let p = centro(lugar(ui, k.btnTirarFoto.id));
+    ui.pointer_down(principal, mouse(p));
+    ui.process_posted();
+    p
+}
+
+/// Solta o botão do mouse em `p`.
+fn soltar(ui: &mut Ui, principal: ComponentId, p: PointF) {
+    ui.pointer_up(principal, mouse(p));
+    ui.process_posted();
+    ui.update_layout();
+}
+
+/// O relógio da tela anda `segundos`, em voltas de 0,1 s (o relógio da gravação roda a cada uma).
+fn passar(ui: &mut Ui, segundos: f64) {
+    let voltas = (segundos / 0.1).round() as usize;
+    for _ in 0..voltas {
+        ui.advance(0.1);
+        ui.process_posted();
+    }
+    ui.update_layout();
+}
+
+/// Segura o botão até gravar (o vídeo começou).
+fn segurar_ate_gravar(ui: &mut Ui, principal: ComponentId, cenario: &Cenario, k: &FrmCameraComponents) -> PointF {
+    let antes = cenario.camera.estado().gravacoes;
+    let p = apertar(ui, principal, k);
+    passar(ui, 0.4);
+    assert_eq!(cenario.camera.estado().gravacoes, antes + 1, "segurar grava");
+    p
+}
+
+/// O vídeo que ficou na pasta da câmera (`video-<ms>.mp4`).
+fn eh_nome_de_video(nome: &str) -> bool {
+    nome.strip_prefix("video-")
+        .and_then(|resto| resto.strip_suffix(".mp4"))
         .is_some_and(|numero| !numero.is_empty() && numero.bytes().all(|b| b.is_ascii_digit()))
 }
 
@@ -513,8 +628,11 @@ fn o_mais_tem_arquivo_e_camera_e_a_camera_so_liga_pelo_clique() {
     assert!(visor_desligado(ui, &k), "a câmera de verdade não liga no teste");
     assert_eq!(k.lblTituloCamera.text(ui), "Câmera");
     assert_eq!(k.btnFecharCamera.hint(ui), "Fechar");
-    assert_eq!(k.btnTirarFoto.hint(ui), "Clique para tirar uma foto");
-    assert_eq!(k.lblDicaCamera.text(ui), "Clique para tirar uma foto");
+    // Com a foto e o vídeo, a dica do web das duas (ANX-20).
+    let dica = "Clique para tirar uma foto, segure para gravar um vídeo";
+    assert_eq!(k.btnTirarFoto.hint(ui), dica);
+    assert_eq!(k.lblDicaCamera.text(ui), dica);
+    assert!(!k.pnlTempoGravacao.visible(ui), "sem gravar, sem o tempo");
     assert!(k.lytAoVivo.visible(ui) && !k.lytPrevia.visible(ui));
     assert!(!k.btnTrocarCamera.visible(ui), "uma câmera só: sem trocar");
     assert!(!k.lblErroCamera.visible(ui));
@@ -650,10 +768,10 @@ fn refazer_apaga_a_foto_e_liga_de_novo_e_o_esc_fecha_sem_mandar_nada() {
 
 #[test]
 fn sem_a_permissao_de_imagem_ou_sem_camera_o_mais_nao_tem_a_camera() {
-    // Sem a permissão de imagem (o vídeo sozinho não basta: a câmera ainda não grava vídeo). O "+"
-    // abre o menu, sem o "Câmera": o "Código" (7.29) está sempre nele (até a 7.29, com só o
-    // "Arquivo", o "+" ia direto ao diálogo).
-    let sem_imagem = cenario(Some(&[codigo::ARQUIVO, codigo::VIDEO]), &["webcam-1"]);
+    // Sem a permissão de imagem nem a de vídeo (só a de vídeo basta: ANX-20). O "+" abre o menu,
+    // sem o "Câmera": o "Código" (7.29) está sempre nele (até a 7.29, com só o "Arquivo", o "+"
+    // ia direto ao diálogo).
+    let sem_imagem = cenario(Some(&[codigo::ARQUIVO]), &["webcam-1"]);
     let mut app = conversa::app_com(sem_imagem.nucleo.clone()).expect("o app abre");
     let ui = &mut app.ui;
     let (principal, c, dialogo) = abrir_o_chat(ui, &sem_imagem);
@@ -777,6 +895,201 @@ fn a_janela_escondida_fecha_a_camera_ao_vivo_e_a_previa_fica() {
     assert!(!cenario.camera.ligada());
 }
 
+// ---------------------------------------------------------------------------------------------
+// O vídeo da câmera (ANX-20).
+// ---------------------------------------------------------------------------------------------
+
+#[test]
+fn segurar_grava_o_video_e_soltar_para_e_o_clique_curto_tira_a_foto() {
+    let cenario = cenario(None, &["webcam-1", "webcam-2"]);
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let (principal, c, _) = abrir_o_chat(ui, &cenario);
+    let k = abrir_a_camera(ui, principal, &c);
+
+    // O clique curto (antes dos 300 ms) tira a foto, uma vez só (o clique do mouse não repete).
+    let p = apertar(ui, principal, &k);
+    passar(ui, 0.1);
+    soltar(ui, principal, p);
+    assert!(esperar(ui, |ui| k.lytPrevia.visible(ui)), "a prévia da foto");
+    assert_eq!(cenario.camera.fotos(), 1);
+    assert_eq!(cenario.camera.estado().gravacoes, 0, "o clique curto não grava");
+    assert!(k.imgPrevia.visible(ui) && !k.vidPrevia.visible(ui));
+    clicar(ui, k.btnRefazer.id);
+    assert!(esperar(ui, |ui| k.btnTirarFoto.enabled(ui)));
+
+    // Segurar: até os 300 ms nada; depois, grava, com o tempo, o botão vermelho e sem trocar.
+    let p = apertar(ui, principal, &k);
+    passar(ui, 0.2);
+    assert_eq!(cenario.camera.estado().gravacoes, 0, "antes dos 300 ms não grava");
+    passar(ui, 0.2);
+    assert_eq!(cenario.camera.estado().gravacoes, 1, "segurou: grava");
+    assert!(cenario.camera.estado().gravando);
+    assert!(k.pnlTempoGravacao.visible(ui));
+    assert_eq!(k.lblTempoGravacao.text(ui), "00:00");
+    assert_eq!(
+        k.lblDicaCamera.text(ui),
+        "Solte para parar ou arraste para fora para travar"
+    );
+    assert_eq!(
+        k.btnTirarFoto.style(ui),
+        conversa::generated::ButtonStyle::ObturadorGravando
+    );
+    assert!(!k.btnTrocarCamera.visible(ui), "gravando, sem trocar de câmera");
+    passar(ui, 1.2);
+    assert_eq!(k.lblTempoGravacao.text(ui), "00:01", "o tempo anda");
+    assert!(cenario.camera.estado().quadros >= 10, "os quadros vão para o vídeo");
+    assert!(cenario.camera.ligada(), "gravando, a câmera fica ligada");
+
+    // Soltar para: a câmera desliga e a prévia mostra o vídeo, com o foco na legenda.
+    soltar(ui, principal, p);
+    assert!(esperar(ui, |ui| k.lytPrevia.visible(ui)), "a prévia do vídeo");
+    assert_eq!(cenario.camera.estado().terminadas, 1);
+    assert!(!cenario.camera.estado().gravando, "o microfone fechou");
+    assert!(!cenario.camera.ligada(), "a câmera desliga ao parar");
+    assert!(k.vidPrevia.visible(ui) && !k.imgPrevia.visible(ui));
+    assert_eq!(k.lblTituloCamera.text(ui), "Enviar");
+    assert_eq!(k.btnRefazer.text(ui), "Refazer");
+    assert_eq!(k.edtLegenda.placeholder(ui), "Adicione uma legenda...");
+    assert_eq!(ui.focused(principal), Some(k.edtLegenda.id), "o foco na legenda");
+    let sobras = cenario.sobras();
+    assert_eq!(sobras.len(), 1, "{sobras:?}");
+    let nome = sobras[0]
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    assert!(eh_nome_de_video(&nome), "{nome}");
+    assert!(k.vidPrevia.file(ui).ends_with(&nome), "a prévia toca o vídeo gravado");
+    assert_eq!(cenario.camera.fotos(), 1, "parar não tira foto");
+}
+
+#[test]
+fn arrastar_para_fora_trava_e_o_proximo_clique_para() {
+    let cenario = cenario(None, &["webcam-1"]);
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let (principal, c, _) = abrir_o_chat(ui, &cenario);
+    let k = abrir_a_camera(ui, principal, &c);
+
+    let p = segurar_ate_gravar(ui, principal, &cenario, &k);
+    // Dentro do botão, segue segurando; fora, trava.
+    ui.pointer_move(principal, mouse(PointF::new(p.x + 2.0, p.y)));
+    ui.process_posted();
+    assert_eq!(
+        k.lblDicaCamera.text(ui),
+        "Solte para parar ou arraste para fora para travar"
+    );
+    let r = lugar(ui, k.btnTirarFoto.id);
+    let fora = PointF::new(r.x - 80.0, r.y - 60.0);
+    ui.pointer_move(principal, mouse(fora));
+    ui.process_posted();
+    assert_eq!(k.lblDicaCamera.text(ui), "Gravação travada: clique para parar");
+    assert_eq!(k.btnTirarFoto.hint(ui), "Gravação travada: clique para parar");
+    // Soltar fora não para: a gravação continua sozinha.
+    soltar(ui, principal, fora);
+    passar(ui, 0.5);
+    assert!(cenario.camera.estado().gravando, "travada, soltar não para");
+    assert_eq!(cenario.camera.estado().terminadas, 0);
+    assert!(!k.lytPrevia.visible(ui));
+
+    // O próximo clique para: a prévia do vídeo.
+    let p = apertar(ui, principal, &k);
+    soltar(ui, principal, p);
+    assert!(esperar(ui, |ui| k.lytPrevia.visible(ui)), "parou: a prévia");
+    assert_eq!(cenario.camera.estado().terminadas, 1);
+    assert_eq!(
+        cenario.camera.estado().gravacoes,
+        1,
+        "o clique que para não grava outro"
+    );
+    assert_eq!(cenario.camera.fotos(), 0, "nem tira foto");
+    assert!(k.vidPrevia.visible(ui));
+}
+
+#[test]
+fn o_enviar_manda_o_video_e_a_legenda_na_mesma_mensagem_e_o_refazer_apaga() {
+    let cenario = cenario(None, &["webcam-1"]);
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let (principal, c, _) = abrir_o_chat(ui, &cenario);
+    let k = abrir_a_camera(ui, principal, &c);
+
+    // Refazer o vídeo: o arquivo sai do disco e a câmera liga de novo.
+    let p = segurar_ate_gravar(ui, principal, &cenario, &k);
+    soltar(ui, principal, p);
+    assert!(esperar(ui, |ui| k.vidPrevia.visible(ui)));
+    let primeiro = cenario.sobras().first().cloned().expect("o vídeo");
+    clicar(ui, k.btnRefazer.id);
+    assert!(!k.vidPrevia.visible(ui) && k.lytAoVivo.visible(ui));
+    assert!(esperar(ui, |_| !primeiro.exists()), "o vídeo refeito sai do disco");
+    assert_eq!(cenario.camera.ligacoes().len(), 2, "o \"Refazer\" liga a câmera");
+    assert!(esperar(ui, |ui| k.btnTirarFoto.enabled(ui)));
+
+    // Outro vídeo e o "Enviar": o vídeo e, depois dele, a legenda aparada, numa mensagem só.
+    let p = segurar_ate_gravar(ui, principal, &cenario, &k);
+    passar(ui, 0.5);
+    soltar(ui, principal, p);
+    assert!(esperar(ui, |ui| k.vidPrevia.visible(ui)));
+    let video = cenario.sobras().first().cloned().expect("o vídeo");
+    k.edtLegenda.set_text(ui, "  olha o vídeo  ");
+    clicar(ui, k.btnEnviarFoto.id);
+    assert!(esperar(ui, |ui| aberta(ui).is_none()), "a câmera fecha");
+    assert!(
+        esperar(ui, |_| cenario.servidor.mensagens_enviadas().len() == 1),
+        "a mensagem foi"
+    );
+    let (identificador, _) = resumir(&video).expect("o resumo do vídeo");
+    assert_eq!(
+        cenario.servidor.mensagens_enviadas()[0]["conteudos"],
+        serde_json::json!([
+            {"ordem": 1, "tipo": 3, "conteudo": identificador},
+            {"ordem": 2, "tipo": 1, "conteudo": "olha o vídeo"},
+        ])
+    );
+    let anexo = cenario.servidor.anexos.pedido(&identificador).expect("o PUT /anexo");
+    assert!(anexo["nome"].as_str().is_some_and(eh_nome_de_video), "{anexo}");
+    assert_eq!(anexo["extensao"], "mp4", "{anexo}");
+    assert!(video.is_file(), "o vídeo fica: a fila lê dele");
+    assert_eq!(cenario.camera.estado().descartadas, 0);
+}
+
+#[test]
+fn so_com_o_video_o_clique_liga_e_desliga_e_fechar_gravando_joga_fora() {
+    let cenario = cenario(Some(&[codigo::ARQUIVO, codigo::VIDEO]), &["webcam-1"]);
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let (principal, c, _) = abrir_o_chat(ui, &cenario);
+    let k = abrir_a_camera(ui, principal, &c);
+    assert_eq!(k.lblDicaCamera.text(ui), "Clique para gravar um vídeo");
+
+    // O clique (o do teclado também) liga; o próximo desliga.
+    clicar(ui, k.btnTirarFoto.id);
+    assert!(cenario.camera.estado().gravando, "o clique grava");
+    assert_eq!(k.lblDicaCamera.text(ui), "Clique para parar");
+    passar(ui, 0.3);
+    clicar(ui, k.btnTirarFoto.id);
+    assert!(esperar(ui, |ui| k.vidPrevia.visible(ui)), "parou: a prévia");
+    assert_eq!(cenario.camera.fotos(), 0, "sem a permissão de foto, nunca foto");
+
+    // Pelo mouse: apertar liga, soltar não para.
+    clicar(ui, k.btnRefazer.id);
+    assert!(esperar(ui, |ui| k.btnTirarFoto.enabled(ui)));
+    let p = apertar(ui, principal, &k);
+    soltar(ui, principal, p);
+    assert!(cenario.camera.estado().gravando, "apertar grava; soltar não para");
+    assert_eq!(cenario.camera.estado().gravacoes, 2);
+
+    // Fechar (o Esc) gravando: o vídeo é jogado fora, nada vai, nada fica no disco.
+    tecla(ui, principal, Key::Escape);
+    assert!(esperar(ui, |ui| aberta(ui).is_none()), "o Esc fecha");
+    assert!(!cenario.camera.ligada());
+    assert_eq!(cenario.camera.estado().descartadas, 1, "o vídeo gravando é jogado fora");
+    assert!(!cenario.camera.estado().gravando, "o microfone fechou");
+    assert!(esperar(ui, |_| cenario.sobras().is_empty()), "nada no disco");
+    sossegar(ui);
+    assert!(cenario.servidor.mensagens_enviadas().is_empty(), "nada foi");
+}
+
 #[test]
 #[ignore = "gera as fotos em target/fotos (ou CONVERSA_FOTOS); rodar com --ignored"]
 fn fotos_da_camera() {
@@ -808,4 +1121,16 @@ fn fotos_da_camera() {
     tirar_a_foto(&mut h.ui, &k);
     k.edtLegenda.set_text(&mut h.ui, "Olha a vista daqui");
     foto(&mut h, "camera-previa.png");
+    // O vídeo (ANX-20): gravando, com o tempo, e a prévia dele.
+    clicar(&mut h.ui, k.btnRefazer.id);
+    assert!(esperar(&mut h.ui, |ui| k.btnTirarFoto.enabled(ui)));
+    let p = segurar_ate_gravar(&mut h.ui, principal, &cenario, &k);
+    // A troca de cor do botão é uma transição: a primeira pintura a começa, e o relógio a termina.
+    let _ = h.render_png();
+    passar(&mut h.ui, 3.0);
+    foto(&mut h, "camera-gravando.png");
+    soltar(&mut h.ui, principal, p);
+    assert!(esperar(&mut h.ui, |ui| k.vidPrevia.visible(ui)));
+    k.edtLegenda.set_text(&mut h.ui, "Olha o vídeo");
+    foto(&mut h, "camera-previa-video.png");
 }

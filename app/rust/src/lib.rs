@@ -98,8 +98,10 @@ pub fn usar_os_aparelhos_do_sistema(ui: &mut aylis::prelude::Ui) {
         Some(nucleo) => telas::chat::gravacao::ConfigDaGravacao::escolhido(nucleo.perifericos().clone()),
         None => telas::chat::gravacao::ConfigDaGravacao::do_sistema(),
     };
+    // O som dos vídeos da câmera (ANX-20) pelo mesmo microfone.
+    let microfone = gravacao.microfone.clone();
     telas::chat::gravacao::usar_na_gravacao(ui, gravacao);
-    telas::camera::usar_na_camera(ui, telas::camera::ConfigDaCamera::do_sistema());
+    telas::camera::usar_na_camera(ui, telas::camera::ConfigDaCamera::do_sistema(microfone));
     // A lista dos periféricos (8.20) e as permissões do Windows (8.9).
     telas::configuracoes::dispositivos::usar_a_lista(
         ui,

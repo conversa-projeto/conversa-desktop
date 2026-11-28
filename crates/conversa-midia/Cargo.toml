@@ -28,6 +28,11 @@ tracing.workspace = true
 conversa-sessao.workspace = true
 tokio = { workspace = true, features = ["rt", "sync"] }
 
+# O vídeo da câmera (TODO 4.24, ANX-20): o MP4 H.264 + AAC pelo `IMFSinkWriter` do Media Foundation
+# (o contorno da IR-57). A mesma versão e as mesmas features que o `aylis-media` já liga.
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Win32_Media_MediaFoundation", "Win32_System_Com"] }
+
 # O teste dos sons (TODO 5.2): o núcleo com o servidor e o socket falsos e o banco na memória.
 [dev-dependencies]
 conversa-banco.workspace = true

@@ -275,8 +275,11 @@ pub struct EstadoDoChat {
     /// áudio" do campo aparece (com o campo vazio).
     pub pode_gravar: bool,
     /// A foto pode ir (a permissão `imagem`, 4.24): o "Câmera" do "+" aparece, com alguma câmera
-    /// ligada. O vídeo da câmera não existe ainda (IR-57): a `video` sozinha não basta.
+    /// ligada, e o clique tira a foto.
     pub pode_fotografar: bool,
+    /// O vídeo pode ir (a permissão `video`, ANX-20): o "Câmera" do "+" aparece também só com ela,
+    /// e segurar o botão grava o vídeo.
+    pub pode_gravar_video: bool,
     /// A postagem pode ir (7.20): o grupo e a permissão `postagem` (W `AnexoPopup.vue`, o
     /// `comVotacao` e o `auth.pode(CodigoPermissao.Postagem)`): o "Postagem" do "+" aparece.
     pub pode_postar: bool,
@@ -3036,6 +3039,7 @@ async fn juntar(
             pode_anexar: permissoes.algum_anexo(),
             pode_gravar: permissoes.pode(codigo::AUDIO),
             pode_fotografar: permissoes.pode(codigo::IMAGEM),
+            pode_gravar_video: permissoes.pode(codigo::VIDEO),
             pode_postar: postagem::pode_postar(conversa.as_ref(), &permissoes),
             pode_criar_votacao: nova_votacao::pode_criar(conversa.as_ref(), &permissoes),
             pode_agendar: permissoes.pode(codigo::AGENDAR),

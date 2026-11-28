@@ -16,12 +16,18 @@ pub struct FrmCamera {
     pub btnTirarFoto: Button,
     pub lblErroCamera: Label,
     pub camVisor: CameraView,
+    pub lytSobreOVisor: Layout,
+    pub pnlTempoGravacao: Panel,
+    pub actGravandoVideo: ActivityIndicator,
+    pub lblTempoGravacao: Label,
     pub lytPrevia: Layout,
     pub lytBarraPrevia: Layout,
     pub btnRefazer: Button,
     pub btnEnviarFoto: Button,
     pub edtLegenda: Edit,
     pub imgPrevia: Image,
+    pub vidPrevia: VideoPlayer,
+    pub tmrGravacao: Timer,
     pub data: super::camera_camera::Data,
 }
 
@@ -42,12 +48,18 @@ pub struct FrmCameraComponents {
     pub btnTirarFoto: Button,
     pub lblErroCamera: Label,
     pub camVisor: CameraView,
+    pub lytSobreOVisor: Layout,
+    pub pnlTempoGravacao: Panel,
+    pub actGravandoVideo: ActivityIndicator,
+    pub lblTempoGravacao: Label,
     pub lytPrevia: Layout,
     pub lytBarraPrevia: Layout,
     pub btnRefazer: Button,
     pub btnEnviarFoto: Button,
     pub edtLegenda: Edit,
     pub imgPrevia: Image,
+    pub vidPrevia: VideoPlayer,
+    pub tmrGravacao: Timer,
 }
 
 impl std::ops::Deref for FrmCamera {
@@ -77,12 +89,18 @@ impl FrmCamera {
             btnTirarFoto: Button { id: handles::resolve(ui, root, "btnTirarFoto", "Button", &mut problems) },
             lblErroCamera: Label { id: handles::resolve(ui, root, "lblErroCamera", "Label", &mut problems) },
             camVisor: CameraView { id: handles::resolve(ui, root, "camVisor", "CameraView", &mut problems) },
+            lytSobreOVisor: Layout { id: handles::resolve(ui, root, "lytSobreOVisor", "Layout", &mut problems) },
+            pnlTempoGravacao: Panel { id: handles::resolve(ui, root, "pnlTempoGravacao", "Panel", &mut problems) },
+            actGravandoVideo: ActivityIndicator { id: handles::resolve(ui, root, "actGravandoVideo", "ActivityIndicator", &mut problems) },
+            lblTempoGravacao: Label { id: handles::resolve(ui, root, "lblTempoGravacao", "Label", &mut problems) },
             lytPrevia: Layout { id: handles::resolve(ui, root, "lytPrevia", "Layout", &mut problems) },
             lytBarraPrevia: Layout { id: handles::resolve(ui, root, "lytBarraPrevia", "Layout", &mut problems) },
             btnRefazer: Button { id: handles::resolve(ui, root, "btnRefazer", "Button", &mut problems) },
             btnEnviarFoto: Button { id: handles::resolve(ui, root, "btnEnviarFoto", "Button", &mut problems) },
             edtLegenda: Edit { id: handles::resolve(ui, root, "edtLegenda", "Edit", &mut problems) },
             imgPrevia: Image { id: handles::resolve(ui, root, "imgPrevia", "Image", &mut problems) },
+            vidPrevia: VideoPlayer { id: handles::resolve(ui, root, "vidPrevia", "VideoPlayer", &mut problems) },
+            tmrGravacao: Timer { id: handles::resolve(ui, root, "tmrGravacao", "Timer", &mut problems) },
             data: Default::default(),
         };
         if !problems.is_empty() {
@@ -102,12 +120,18 @@ impl FrmCamera {
             btnTirarFoto: instance.btnTirarFoto,
             lblErroCamera: instance.lblErroCamera,
             camVisor: instance.camVisor,
+            lytSobreOVisor: instance.lytSobreOVisor,
+            pnlTempoGravacao: instance.pnlTempoGravacao,
+            actGravandoVideo: instance.actGravandoVideo,
+            lblTempoGravacao: instance.lblTempoGravacao,
             lytPrevia: instance.lytPrevia,
             lytBarraPrevia: instance.lytBarraPrevia,
             btnRefazer: instance.btnRefazer,
             btnEnviarFoto: instance.btnEnviarFoto,
             edtLegenda: instance.edtLegenda,
             imgPrevia: instance.imgPrevia,
+            vidPrevia: instance.vidPrevia,
+            tmrGravacao: instance.tmrGravacao,
         }));
         Ok(Box::new(instance))
     }
@@ -160,6 +184,19 @@ impl FrmCamera {
     pub fn get_mut(ui: &mut Ui) -> Option<&mut FrmCamera> {
         let form = ui.find_path("frmCamera")?;
         ui.form_instance_mut(form)
+    }
+
+    /// O ActivityIndicator deste form com o nome (`None` se não há um ActivityIndicator com ele).
+    pub fn find_activity_indicator(&self, name: &str) -> Option<ActivityIndicator> {
+        match name {
+            "actGravandoVideo" => Some(self.actGravandoVideo),
+            _ => None,
+        }
+    }
+
+    /// O ActivityIndicator que disparou o evento (`None` se o `sender` não é um ActivityIndicator deste form).
+    pub fn sender_as_activity_indicator(&self, ui: &Ui, sender: ComponentId) -> Option<ActivityIndicator> {
+        self.find_activity_indicator(ui.name(sender)?)
     }
 
     /// O Button deste form com o nome (`None` se não há um Button com ele).
@@ -224,6 +261,7 @@ impl FrmCamera {
             "lblTituloCamera" => Some(self.lblTituloCamera),
             "lblDicaCamera" => Some(self.lblDicaCamera),
             "lblErroCamera" => Some(self.lblErroCamera),
+            "lblTempoGravacao" => Some(self.lblTempoGravacao),
             _ => None,
         }
     }
@@ -241,6 +279,7 @@ impl FrmCamera {
             "lytObturador" => Some(self.lytObturador),
             "lytAntesDoObturador" => Some(self.lytAntesDoObturador),
             "lytDepoisDoObturador" => Some(self.lytDepoisDoObturador),
+            "lytSobreOVisor" => Some(self.lytSobreOVisor),
             "lytPrevia" => Some(self.lytPrevia),
             "lytBarraPrevia" => Some(self.lytBarraPrevia),
             _ => None,
@@ -250,5 +289,44 @@ impl FrmCamera {
     /// O Layout que disparou o evento (`None` se o `sender` não é um Layout deste form).
     pub fn sender_as_layout(&self, ui: &Ui, sender: ComponentId) -> Option<Layout> {
         self.find_layout(ui.name(sender)?)
+    }
+
+    /// O Panel deste form com o nome (`None` se não há um Panel com ele).
+    pub fn find_panel(&self, name: &str) -> Option<Panel> {
+        match name {
+            "pnlTempoGravacao" => Some(self.pnlTempoGravacao),
+            _ => None,
+        }
+    }
+
+    /// O Panel que disparou o evento (`None` se o `sender` não é um Panel deste form).
+    pub fn sender_as_panel(&self, ui: &Ui, sender: ComponentId) -> Option<Panel> {
+        self.find_panel(ui.name(sender)?)
+    }
+
+    /// O Timer deste form com o nome (`None` se não há um Timer com ele).
+    pub fn find_timer(&self, name: &str) -> Option<Timer> {
+        match name {
+            "tmrGravacao" => Some(self.tmrGravacao),
+            _ => None,
+        }
+    }
+
+    /// O Timer que disparou o evento (`None` se o `sender` não é um Timer deste form).
+    pub fn sender_as_timer(&self, ui: &Ui, sender: ComponentId) -> Option<Timer> {
+        self.find_timer(ui.name(sender)?)
+    }
+
+    /// O VideoPlayer deste form com o nome (`None` se não há um VideoPlayer com ele).
+    pub fn find_video_player(&self, name: &str) -> Option<VideoPlayer> {
+        match name {
+            "vidPrevia" => Some(self.vidPrevia),
+            _ => None,
+        }
+    }
+
+    /// O VideoPlayer que disparou o evento (`None` se o `sender` não é um VideoPlayer deste form).
+    pub fn sender_as_video_player(&self, ui: &Ui, sender: ComponentId) -> Option<VideoPlayer> {
+        self.find_video_player(ui.name(sender)?)
     }
 }

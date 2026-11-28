@@ -59,9 +59,44 @@ impl FrmCamera {
         self.com_a_sessao(ui, ligacao::nao_abriu);
     }
 
-    /// O botão redondo: tira a foto.
+    /// O botão redondo pelo teclado: tira a foto (ou, só com o vídeo, liga e desliga a gravação).
+    /// O do mouse vem pelo apertar e pelo soltar.
     pub fn btnTirarFoto_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
-        self.com_a_sessao(ui, ligacao::tirar_a_foto);
+        self.com_a_sessao(ui, ligacao::clicou);
+    }
+
+    /// Apertou o botão redondo: segurar grava o vídeo (ANX-20).
+    pub fn btnTirarFoto_pointer_down(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        self.com_a_sessao(ui, |ui, c, sessao| ligacao::apertou(ui, c, sessao, args));
+    }
+
+    /// O ponteiro andou com o botão apertado: fora dele, a gravação trava.
+    pub fn btnTirarFoto_pointer_move(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        self.com_a_sessao(ui, |ui, c, sessao| ligacao::moveu(ui, c, sessao, args));
+    }
+
+    /// Soltou o botão redondo: o clique curto tira a foto; gravando, para.
+    pub fn btnTirarFoto_pointer_up(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        self.com_a_sessao(ui, ligacao::soltou);
+    }
+
+    /// O relógio da gravação: o segurar, os quadros do vídeo e o tempo.
+    pub fn tmrGravacao_timer(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        self.com_a_sessao(ui, ligacao::tique);
+    }
+
+    /// O clique no vídeo da prévia: pausa e continua.
+    pub fn vidPrevia_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(c) = FrmCamera::components_of(ui, self.form.id) {
+            ligacao::tocar_ou_pausar_a_previa(ui, c);
+        }
+    }
+
+    /// O vídeo da prévia chegou ao fim.
+    pub fn vidPrevia_end(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(c) = FrmCamera::components_of(ui, self.form.id) {
+            ligacao::a_previa_terminou(ui, c);
+        }
     }
 
     /// "Trocar de câmera".

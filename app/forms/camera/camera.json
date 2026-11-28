@@ -104,7 +104,10 @@
                 "align": "center",
                 "style": "obturador",
                 "enabled": false,
-                "on_click": "btnTirarFoto_click"
+                "on_click": "btnTirarFoto_click",
+                "on_pointer_down": "btnTirarFoto_pointer_down",
+                "on_pointer_move": "btnTirarFoto_pointer_move",
+                "on_pointer_up": "btnTirarFoto_pointer_up"
               }
             ]
           },
@@ -133,6 +136,52 @@
             "fill": "fundo_camera",
             "on_ready": "camVisor_ready",
             "on_error": "camVisor_error"
+          },
+          {
+            "class": "Layout",
+            "name": "lytSobreOVisor",
+            "align": "contents",
+            "padding": [0, 12, 0, 0],
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlTempoGravacao",
+                "width": 88,
+                "height": 28,
+                "align": "top",
+                "self_align": "center",
+                "padding": [12, 0, 12, 0],
+                "fill": "fundo_camera/60",
+                "stroke_width": 0,
+                "radius": 14,
+                "visible": false,
+                "hit_test": false,
+                "children": [
+                  {
+                    "class": "ActivityIndicator",
+                    "name": "actGravandoVideo",
+                    "kind": "dots",
+                    "width": 14,
+                    "align": "left",
+                    "margins": [0, 0, 6, 0],
+                    "accent_color": "gravando_audio",
+                    "active": false,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblTempoGravacao",
+                    "text": "",
+                    "align": "client",
+                    "v_align": "center",
+                    "font_size": 14,
+                    "text_color": "sobre_primaria",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
           }
         ]
       },
@@ -192,8 +241,28 @@
             "fit": "contain",
             "radius": 8,
             "hit_test": false
+          },
+          {
+            "class": "VideoPlayer",
+            "name": "vidPrevia",
+            "align": "client",
+            "margins": [16, 0, 16, 0],
+            "fit": "contain",
+            "radius": 8,
+            "visible": false,
+            "cursor": "pointer",
+            "hint": "Pausar",
+            "on_click": "vidPrevia_click",
+            "on_end": "vidPrevia_end"
           }
         ]
+      },
+      {
+        "class": "Timer",
+        "name": "tmrGravacao",
+        "interval": 33,
+        "enabled": false,
+        "on_timer": "tmrGravacao_timer"
       }
     ]
   }
