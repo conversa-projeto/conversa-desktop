@@ -1052,6 +1052,92 @@
                                     "text_color": "texto_secundario",
                                     "visible": false,
                                     "hit_test": false
+                                  },
+                                  {
+                                    "class": "VideoPlayer",
+                                    "name": "vidFotoOutro",
+                                    "align": "contents",
+                                    "fit": "contain",
+                                    "radius": 8,
+                                    "visible": false,
+                                    "hit_test": false
+                                  },
+                                  {
+                                    "class": "Panel",
+                                    "name": "pnlBarraVideoOutro",
+                                    "height": 32,
+                                    "align": "bottom",
+                                    "fill": "overlay_modal",
+                                    "stroke_width": 0,
+                                    "radius": 0,
+                                    "padding": [
+                                      6,
+                                      0,
+                                      6,
+                                      0
+                                    ],
+                                    "visible": false,
+                                    "children": [
+                                      {
+                                        "class": "Button",
+                                        "name": "btnTocarVideoOutro",
+                                        "text": "",
+                                        "icon": "pause",
+                                        "icon_size": 16,
+                                        "hint": "Pausar",
+                                        "width": 28,
+                                        "align": "left",
+                                        "style": "barra_do_visualizador",
+                                        "text_color": "sobre_primaria"
+                                      },
+                                      {
+                                        "class": "Label",
+                                        "name": "lblTempoVideoOutro",
+                                        "text": "--:-- / --:--",
+                                        "align": "left",
+                                        "auto_size": true,
+                                        "margins": [
+                                          6,
+                                          0,
+                                          0,
+                                          0
+                                        ],
+                                        "v_align": "center",
+                                        "font_size": 11,
+                                        "text_color": "sobre_primaria",
+                                        "hit_test": false
+                                      },
+                                      {
+                                        "class": "Button",
+                                        "name": "btnTelaCheiaVideoOutro",
+                                        "text": "",
+                                        "icon": "fullscreen",
+                                        "icon_size": 16,
+                                        "hint": "Tela cheia",
+                                        "width": 28,
+                                        "align": "right",
+                                        "style": "barra_do_visualizador",
+                                        "text_color": "sobre_primaria"
+                                      },
+                                      {
+                                        "class": "Button",
+                                        "name": "btnExpandirVideoOutro",
+                                        "text": "",
+                                        "icon": "material:open_in_full",
+                                        "icon_size": 16,
+                                        "hint": "Abrir no visualizador",
+                                        "width": 28,
+                                        "align": "right",
+                                        "margins": [
+                                          4,
+                                          0,
+                                          0,
+                                          0
+                                        ],
+                                        "style": "barra_do_visualizador",
+                                        "text_color": "sobre_primaria"
+                                      }
+                                    ]
                                   }
                                 ]
                               },
@@ -2803,6 +2889,92 @@
                                         "text_color": "texto_secundario",
                                         "visible": false,
                                         "hit_test": false
+                                      },
+                                      {
+                                        "class": "VideoPlayer",
+                                        "name": "vidFotoPropria",
+                                        "align": "contents",
+                                        "fit": "contain",
+                                        "radius": 8,
+                                        "visible": false,
+                                        "hit_test": false
+                                      },
+                                      {
+                                        "class": "Panel",
+                                        "name": "pnlBarraVideoPropria",
+                                        "height": 32,
+                                        "align": "bottom",
+                                        "fill": "overlay_modal",
+                                        "stroke_width": 0,
+                                        "radius": 0,
+                                        "padding": [
+                                          6,
+                                          0,
+                                          6,
+                                          0
+                                        ],
+                                        "visible": false,
+                                        "children": [
+                                          {
+                                            "class": "Button",
+                                            "name": "btnTocarVideoPropria",
+                                            "text": "",
+                                            "icon": "pause",
+                                            "icon_size": 16,
+                                            "hint": "Pausar",
+                                            "width": 28,
+                                            "align": "left",
+                                            "style": "barra_do_visualizador",
+                                            "text_color": "sobre_primaria"
+                                          },
+                                          {
+                                            "class": "Label",
+                                            "name": "lblTempoVideoPropria",
+                                            "text": "--:-- / --:--",
+                                            "align": "left",
+                                            "auto_size": true,
+                                            "margins": [
+                                              6,
+                                              0,
+                                              0,
+                                              0
+                                            ],
+                                            "v_align": "center",
+                                            "font_size": 11,
+                                            "text_color": "sobre_primaria",
+                                            "hit_test": false
+                                          },
+                                          {
+                                            "class": "Button",
+                                            "name": "btnTelaCheiaVideoPropria",
+                                            "text": "",
+                                            "icon": "fullscreen",
+                                            "icon_size": 16,
+                                            "hint": "Tela cheia",
+                                            "width": 28,
+                                            "align": "right",
+                                            "style": "barra_do_visualizador",
+                                            "text_color": "sobre_primaria"
+                                          },
+                                          {
+                                            "class": "Button",
+                                            "name": "btnExpandirVideoPropria",
+                                            "text": "",
+                                            "icon": "material:open_in_full",
+                                            "icon_size": 16,
+                                            "hint": "Abrir no visualizador",
+                                            "width": 28,
+                                            "align": "right",
+                                            "margins": [
+                                              4,
+                                              0,
+                                              0,
+                                              0
+                                            ],
+                                            "style": "barra_do_visualizador",
+                                            "text_color": "sobre_primaria"
+                                          }
+                                        ]
                                       }
                                     ]
                                   },
@@ -5740,6 +5912,12 @@
         "interval": 1500,
         "enabled": false,
         "one_shot": true
+      },
+      {
+        "class": "Timer",
+        "name": "tmrVideoNaBolha",
+        "interval": 200,
+        "enabled": false
       }
     ]
   }

@@ -39,7 +39,11 @@ impl FrmVisualizadorVideo {
         match tecla.key {
             Key::Escape => {
                 ui.reply("handled", true);
-                ligacao::fechar_depois(ui);
+                // Em tela cheia, o Esc sai dela antes (o do navegador); depois, fecha.
+                match FrmVisualizadorVideo::components_of(ui, self.form.id) {
+                    Some(c) if ligacao::em_tela_cheia(ui, c) => ligacao::mudar_a_tela_cheia(ui, c, false),
+                    _ => ligacao::fechar_depois(ui),
+                }
             }
             Key::Space => {
                 ui.reply("handled", true);
@@ -106,7 +110,7 @@ impl FrmVisualizadorVideo {
         let (form, duracao) = (self.form.id, self.data.duracao);
         ui.poster().post(move |ui| {
             if let Some(c) = FrmVisualizadorVideo::components_of(ui, form) {
-                ligacao::atualizar_a_barra(ui, c, duracao);
+                ligacao::o_player_abriu(ui, c, duracao);
             }
         });
     }
@@ -130,6 +134,52 @@ impl FrmVisualizadorVideo {
     pub fn tmrVideo_timer(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let Some(c) = FrmVisualizadorVideo::components_of(ui, self.form.id) {
             ligacao::atualizar_a_barra(ui, c, self.data.duracao);
+        }
+    }
+
+    /// O clique no vídeo toca ou pausa (W `cliqueNoVideo`).
+    pub fn vidVideo_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(c) = FrmVisualizadorVideo::components_of(ui, self.form.id) {
+            ligacao::tocar_ou_pausar(ui, c, self.data.duracao);
+        }
+    }
+
+    /// O duplo clique no vídeo entra ou sai da tela cheia (os dois cliques tocaram e pausaram).
+    pub fn vidVideo_dbl_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(c) = FrmVisualizadorVideo::components_of(ui, self.form.id) {
+            ligacao::alternar_a_tela_cheia(ui, c);
+        }
+    }
+
+    /// "Tela cheia"/"Sair da tela cheia".
+    pub fn btnTelaCheiaVideo_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(c) = FrmVisualizadorVideo::components_of(ui, self.form.id) {
+            ligacao::alternar_a_tela_cheia(ui, c);
+        }
+    }
+
+    /// "Velocidade": o menu.
+    pub fn btnVelocidadeVideo_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(c) = FrmVisualizadorVideo::components_of(ui, self.form.id) {
+            ligacao::abrir_o_menu_da_velocidade(ui, c);
+        }
+    }
+
+    /// Uma velocidade do menu (o mesmo handler nos dez itens).
+    pub fn mniVelocidadeVideo_click(&mut self, ui: &mut Ui, sender: ComponentId, _args: &EventArgs) {
+        if let Some(c) = FrmVisualizadorVideo::components_of(ui, self.form.id) {
+            ligacao::escolheu_a_velocidade(ui, c, sender);
+        }
+    }
+
+    /// A barra do volume (de 0 a 200%).
+    pub fn trkVolumeVideo_change(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        let EventArgs::Value(PropValue::Float(valor)) = args else {
+            return;
+        };
+        let valor = *valor;
+        if let Some(c) = FrmVisualizadorVideo::components_of(ui, self.form.id) {
+            ligacao::mudou_o_volume(ui, c, valor);
         }
     }
 }

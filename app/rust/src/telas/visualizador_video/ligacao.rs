@@ -21,15 +21,17 @@ use std::io;
 use std::path::PathBuf;
 
 use aylis::controls::AppLink;
+use aylis::prelude::handles::ColorRef;
 use aylis::prelude::*;
 use conversa_dados::{ErroDownload, Nucleo};
 use conversa_midia::{ErroDoVideo, ReprodutorVideo};
 
 use super::{
-    LADO_DA_CONFERENCIA, botao_de_tocar, botao_do_som, e_busca, erro_do_player, texto_do_erro, texto_do_tempo,
+    LADO_DA_CONFERENCIA, Som, VELOCIDADES, botao_da_tela_cheia, botao_de_tocar, botao_do_som, e_busca, erro_do_player,
+    rotulo_da_velocidade, texto_do_erro, texto_do_tempo, texto_do_volume,
 };
 use crate::componentes::dialogos;
-use crate::generated::{FrmPrincipal, FrmVisualizadorVideo, FrmVisualizadorVideoComponents};
+use crate::generated::{FrmPrincipal, FrmVisualizadorVideo, FrmVisualizadorVideoComponents, MenuItem};
 use crate::telas::arquivos::{self, ErroAoSalvar};
 use crate::telas::chat::ligacao::{folga_horizontal, largura_do_rotulo};
 use crate::telas::chat::midia::{OrigemDoAnexo, VideoDaBolha};
@@ -72,9 +74,23 @@ pub fn aberto(ui: &Ui) -> Option<FrmVisualizadorVideoComponents> {
     FrmVisualizadorVideo::components_of(ui, form)
 }
 
+/// Como o vídeo começa no visualizador: do início, ou de onde a bolha estava (W `expandir`), e em
+/// tela cheia (o "Tela cheia" e o duplo clique da bolha).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Inicio {
+    /// Os segundos em que começa (zero: do início).
+    pub posicao: f64,
+    pub tela_cheia: bool,
+}
+
 /// O vídeo da bolha do chat no visualizador: o anexo do servidor, com o "Baixar vídeo" (o "Baixar"
 /// da 4.10), ou a minha otimista, sem ele. Sem origem (o identificador que não casa), não abre.
 pub fn abrir_do_chat(ui: &mut Ui, video: VideoDaBolha) -> Result<ComponentId, aylis::Error> {
+    abrir_do_chat_em(ui, video, Inicio::default())
+}
+
+/// O [`abrir_do_chat`] começando no [`Inicio`] (a posição da bolha, a tela cheia).
+pub fn abrir_do_chat_em(ui: &mut Ui, video: VideoDaBolha, inicio: Inicio) -> Result<ComponentId, aylis::Error> {
     let Some(nucleo) = telas::nucleo(ui) else {
         return Err(texto_do_erro(ErroDoVideo::NaoAbriu).into());
     };
@@ -87,8 +103,14 @@ pub fn abrir_do_chat(ui: &mut Ui, video: VideoDaBolha) -> Result<ComponentId, ay
         let (identificador, nome) = (identificador.to_owned(), video.nome.clone());
         Box::new(move |ui: &mut Ui| arquivos::ligacao::baixar(ui, identificador.clone(), nome.clone())) as AoBaixar
     });
-    abrir(ui, &nucleo, fonte, &video.nome, &video.extensao, ao_baixar)
+    let form = abrir(ui, &nucleo, fonte, &video.nome, &video.extensao, ao_baixar)?;
+    ui.extension::<InicioPedido>().0 = Some((form, inicio));
+    Ok(form)
 }
+
+/// O [`Inicio`] pedido para o visualizador aberto (vale quando o player começa a tocar).
+#[derive(Default)]
+struct InicioPedido(Option<(ComponentId, Inicio)>);
 
 /// Abre o vídeo da `fonte`, o anexo com o `nome` e a `extensao` (sem o ponto), por cima da janela
 /// (o outro aberto dá lugar a ele). O "Baixar vídeo" aparece com o `ao_baixar`. O foco vai para o
@@ -219,13 +241,35 @@ fn tocar_o_arquivo(ui: &mut Ui, c: FrmVisualizadorVideoComponents, arquivo: Path
         c.trkVideo.set_value(ui, 0.0);
     });
     c.tmrVideo.set_enabled(ui, true);
+    aplicar_o_som(ui, c, Som::default());
+    escolher_a_velocidade(ui, c, 1.0);
+    let tela_cheia = matches!(ui.extension::<InicioPedido>().0, Some((de, i)) if de == form && i.tela_cheia);
     if let Err(erro) = Player::play(ui, c.vidVideo.id) {
         // O texto do sistema traz o caminho: só o tipo vai ao registro (o `on_error` mostra).
         tracing::info!(tamanho = erro.len(), "o player não começou a tocar");
         return;
     }
+    if tela_cheia {
+        mudar_a_tela_cheia(ui, c, true);
+    }
     atualizar_a_barra(ui, c, duracao);
     ui.set_focus(c.trkVideo.id);
+}
+
+/// O player abriu o arquivo (o `on_ready`, depois do `play`): a posição em que a bolha estava (a
+/// busca antes de abrir se perderia: o player recomeça o relógio ao abrir).
+pub(crate) fn o_player_abriu(ui: &mut Ui, c: FrmVisualizadorVideoComponents, duracao: Option<f64>) {
+    let inicio = match ui.extension::<InicioPedido>().0.take() {
+        Some((de, inicio)) if de == c.form.id => inicio,
+        outro => {
+            ui.extension::<InicioPedido>().0 = outro;
+            Inicio::default()
+        }
+    };
+    if inicio.posicao > 0.0 && inicio.posicao.is_finite() {
+        Player::seek(ui, c.vidVideo.id, inicio.posicao);
+    }
+    atualizar_a_barra(ui, c, duracao);
 }
 
 /// O vídeo não toca (a conferência, ou o `on_error` do player): o aviso no lugar dele, sem a barra,
@@ -257,7 +301,12 @@ pub fn fechar(ui: &mut Ui) {
     if let Some(c) = FrmVisualizadorVideo::components_of(ui, form) {
         c.tmrVideo.set_enabled(ui, false);
         Player::stop(ui, c.vidVideo.id);
+        // Fechar em tela cheia devolve a janela.
+        if em_tela_cheia(ui, c) {
+            mudar_a_tela_cheia(ui, c, false);
+        }
     }
+    ui.extension::<InicioPedido>().0 = None;
     if ui.contains(form) {
         ui.free(form);
     }
@@ -318,13 +367,103 @@ pub(crate) fn tocar_ou_pausar(ui: &mut Ui, c: FrmVisualizadorVideoComponents, du
     atualizar_a_barra(ui, c, duracao);
 }
 
-/// O "Silenciar"/"Ativar som".
-pub(crate) fn mudar_o_som(ui: &mut Ui, c: FrmVisualizadorVideoComponents) {
-    let mudo = !c.vidVideo.muted(ui);
-    c.vidVideo.set_muted(ui, mudo);
-    let (icone, dica) = botao_do_som(mudo);
+/// O som que o player tem agora (o `volume` e o `muted` dele).
+fn som_do_player(ui: &Ui, c: FrmVisualizadorVideoComponents) -> Som {
+    Som {
+        volume: c.vidVideo.volume(ui),
+        mudo: c.vidVideo.muted(ui),
+    }
+}
+
+/// Põe o `som` no player e na barra: o volume (até 2, o ganho do Aylis), o mudo, a barra do volume
+/// (sem o `on_change`), o "%" (em `erro` acima de 100%) e o botão do som.
+fn aplicar_o_som(ui: &mut Ui, c: FrmVisualizadorVideoComponents, som: Som) {
+    c.vidVideo.set_volume(ui, som.volume);
+    c.vidVideo.set_muted(ui, som.mudo);
+    let exibido = som.exibido();
+    ui.without_change_events(|ui| c.trkVolumeVideo.set_value(ui, exibido));
+    c.lblVolumeVideo.set_text(ui, texto_do_volume(exibido));
+    let cor = if som.acima_de_cem() { "erro" } else { "texto_titulo" };
+    c.lblVolumeVideo.set_text_color(ui, ColorRef::token(cor));
+    let destaque = if som.acima_de_cem() { "erro" } else { "primaria" };
+    c.trkVolumeVideo.set_accent_color(ui, ColorRef::token(destaque));
+    let (icone, dica) = botao_do_som(exibido == 0.0);
     c.btnSomVideo.set_icon(ui, icone);
     c.btnSomVideo.set_hint(ui, dica);
+}
+
+/// O "Silenciar"/"Ativar som" (W `alternarMudo`).
+pub(crate) fn mudar_o_som(ui: &mut Ui, c: FrmVisualizadorVideoComponents) {
+    let som = som_do_player(ui, c).alternar_mudo();
+    aplicar_o_som(ui, c, som);
+}
+
+/// A barra do volume mudou pela pessoa (W `mudarVolume`): de 5 em 5%, até 200%; o zero é o mudo.
+pub(crate) fn mudou_o_volume(ui: &mut Ui, c: FrmVisualizadorVideoComponents, valor: f64) {
+    aplicar_o_som(ui, c, Som::na_barra(valor));
+}
+
+/// O "Velocidade": o menu com as do web, para cima do botão (a barra fica no pé).
+pub(crate) fn abrir_o_menu_da_velocidade(ui: &mut Ui, c: FrmVisualizadorVideoComponents) {
+    let canto = ui
+        .absolute_rect(c.btnVelocidadeVideo.id)
+        .map_or(PointF::ZERO, |r| PointF::new(r.x, r.y));
+    aylis::controls::PopupMenu::popup(ui, c.pmnVelocidadeVideo.id, canto);
+}
+
+/// Os itens do menu da velocidade, na ordem de [`VELOCIDADES`].
+fn itens_da_velocidade(c: FrmVisualizadorVideoComponents) -> [ComponentId; 10] {
+    [
+        c.mniVelocidade025.id,
+        c.mniVelocidade050.id,
+        c.mniVelocidade075.id,
+        c.mniVelocidade100.id,
+        c.mniVelocidade125.id,
+        c.mniVelocidade150.id,
+        c.mniVelocidade175.id,
+        c.mniVelocidade200.id,
+        c.mniVelocidade250.id,
+        c.mniVelocidade300.id,
+    ]
+}
+
+/// O item `item` do menu da velocidade foi escolhido.
+pub(crate) fn escolheu_a_velocidade(ui: &mut Ui, c: FrmVisualizadorVideoComponents, item: ComponentId) {
+    if let Some(i) = itens_da_velocidade(c).iter().position(|&id| id == item) {
+        escolher_a_velocidade(ui, c, VELOCIDADES[i]);
+    }
+}
+
+/// A velocidade no player (o `rate`; fora de 1x o Aylis cala o som), no botão e no menu (marcada).
+pub(crate) fn escolher_a_velocidade(ui: &mut Ui, c: FrmVisualizadorVideoComponents, velocidade: f64) {
+    c.vidVideo.set_rate(ui, velocidade);
+    c.btnVelocidadeVideo.set_text(ui, rotulo_da_velocidade(velocidade));
+    for (id, v) in itens_da_velocidade(c).into_iter().zip(VELOCIDADES) {
+        MenuItem { id }.set_checked(ui, (v - velocidade).abs() < f64::EPSILON);
+    }
+}
+
+/// O visualizador está em tela cheia (a barra de cima some nela).
+pub fn em_tela_cheia(ui: &Ui, c: FrmVisualizadorVideoComponents) -> bool {
+    !c.pnlTopoVideo.visible(ui)
+}
+
+/// Entra na tela cheia, ou sai (W `alternarTelaCheia`): a janela principal inteira no monitor dela,
+/// só com o vídeo e a barra do player.
+pub(crate) fn mudar_a_tela_cheia(ui: &mut Ui, c: FrmVisualizadorVideoComponents, tela_cheia: bool) {
+    if let Some(principal) = FrmPrincipal::components(ui) {
+        ui.window_command(principal.form.id, aylis::core::WindowCommand::SetFullscreen(tela_cheia));
+    }
+    c.pnlTopoVideo.set_visible(ui, !tela_cheia);
+    let (icone, dica) = botao_da_tela_cheia(tela_cheia);
+    c.btnTelaCheiaVideo.set_icon(ui, icone);
+    c.btnTelaCheiaVideo.set_hint(ui, dica);
+}
+
+/// O "Tela cheia"/"Sair da tela cheia" e o duplo clique no vídeo.
+pub(crate) fn alternar_a_tela_cheia(ui: &mut Ui, c: FrmVisualizadorVideoComponents) {
+    let tela_cheia = !em_tela_cheia(ui, c);
+    mudar_a_tela_cheia(ui, c, tela_cheia);
 }
 
 /// A posição mudou pela pessoa (o arraste, as setas): busca, se ela foi para longe de onde o player
@@ -362,6 +501,8 @@ pub(crate) fn foco_num_botao(ui: &Ui, c: FrmVisualizadorVideoComponents) -> bool
         c.btnBaixarVideo.id,
         c.btnTocarVideo.id,
         c.btnSomVideo.id,
+        c.btnVelocidadeVideo.id,
+        c.btnTelaCheiaVideo.id,
     ];
     ui.focused(principal.form.id).is_some_and(|f| botoes.contains(&f))
 }

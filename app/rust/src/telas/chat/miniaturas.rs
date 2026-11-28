@@ -560,8 +560,9 @@ fn preencher_as_pecas_em(
                     icone,
                     play,
                     clique,
+                    minha,
                 };
-                video::preencher_o_video(ui, pecas, video)
+                video::preencher_o_video(ui, c, pecas, video)
             }
             PecaDaBolha::Imagem { ordem, origem } => {
                 Panel { id: play }.set_visible(ui, false);

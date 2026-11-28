@@ -12,12 +12,27 @@ pub struct FrmVisualizadorVideo {
     pub pnlControlesVideo: Panel,
     pub btnTocarVideo: Button,
     pub lblTempoVideo: Label,
+    pub btnTelaCheiaVideo: Button,
+    pub btnVelocidadeVideo: Button,
+    pub lblVolumeVideo: Label,
+    pub trkVolumeVideo: TrackBar,
     pub btnSomVideo: Button,
     pub trkVideo: TrackBar,
     pub vidVideo: VideoPlayer,
     pub lytEstadoVideo: Layout,
     pub pnlEstadoVideo: Panel,
     pub lblEstadoVideo: Label,
+    pub pmnVelocidadeVideo: PopupMenu,
+    pub mniVelocidade025: MenuItem,
+    pub mniVelocidade050: MenuItem,
+    pub mniVelocidade075: MenuItem,
+    pub mniVelocidade100: MenuItem,
+    pub mniVelocidade125: MenuItem,
+    pub mniVelocidade150: MenuItem,
+    pub mniVelocidade175: MenuItem,
+    pub mniVelocidade200: MenuItem,
+    pub mniVelocidade250: MenuItem,
+    pub mniVelocidade300: MenuItem,
     pub tmrVideo: Timer,
     pub data: super::visualizador_video_visualizador_video::Data,
 }
@@ -35,12 +50,27 @@ pub struct FrmVisualizadorVideoComponents {
     pub pnlControlesVideo: Panel,
     pub btnTocarVideo: Button,
     pub lblTempoVideo: Label,
+    pub btnTelaCheiaVideo: Button,
+    pub btnVelocidadeVideo: Button,
+    pub lblVolumeVideo: Label,
+    pub trkVolumeVideo: TrackBar,
     pub btnSomVideo: Button,
     pub trkVideo: TrackBar,
     pub vidVideo: VideoPlayer,
     pub lytEstadoVideo: Layout,
     pub pnlEstadoVideo: Panel,
     pub lblEstadoVideo: Label,
+    pub pmnVelocidadeVideo: PopupMenu,
+    pub mniVelocidade025: MenuItem,
+    pub mniVelocidade050: MenuItem,
+    pub mniVelocidade075: MenuItem,
+    pub mniVelocidade100: MenuItem,
+    pub mniVelocidade125: MenuItem,
+    pub mniVelocidade150: MenuItem,
+    pub mniVelocidade175: MenuItem,
+    pub mniVelocidade200: MenuItem,
+    pub mniVelocidade250: MenuItem,
+    pub mniVelocidade300: MenuItem,
     pub tmrVideo: Timer,
 }
 
@@ -67,12 +97,27 @@ impl FrmVisualizadorVideo {
             pnlControlesVideo: Panel { id: handles::resolve(ui, root, "pnlControlesVideo", "Panel", &mut problems) },
             btnTocarVideo: Button { id: handles::resolve(ui, root, "btnTocarVideo", "Button", &mut problems) },
             lblTempoVideo: Label { id: handles::resolve(ui, root, "lblTempoVideo", "Label", &mut problems) },
+            btnTelaCheiaVideo: Button { id: handles::resolve(ui, root, "btnTelaCheiaVideo", "Button", &mut problems) },
+            btnVelocidadeVideo: Button { id: handles::resolve(ui, root, "btnVelocidadeVideo", "Button", &mut problems) },
+            lblVolumeVideo: Label { id: handles::resolve(ui, root, "lblVolumeVideo", "Label", &mut problems) },
+            trkVolumeVideo: TrackBar { id: handles::resolve(ui, root, "trkVolumeVideo", "TrackBar", &mut problems) },
             btnSomVideo: Button { id: handles::resolve(ui, root, "btnSomVideo", "Button", &mut problems) },
             trkVideo: TrackBar { id: handles::resolve(ui, root, "trkVideo", "TrackBar", &mut problems) },
             vidVideo: VideoPlayer { id: handles::resolve(ui, root, "vidVideo", "VideoPlayer", &mut problems) },
             lytEstadoVideo: Layout { id: handles::resolve(ui, root, "lytEstadoVideo", "Layout", &mut problems) },
             pnlEstadoVideo: Panel { id: handles::resolve(ui, root, "pnlEstadoVideo", "Panel", &mut problems) },
             lblEstadoVideo: Label { id: handles::resolve(ui, root, "lblEstadoVideo", "Label", &mut problems) },
+            pmnVelocidadeVideo: PopupMenu { id: handles::resolve(ui, root, "pmnVelocidadeVideo", "PopupMenu", &mut problems) },
+            mniVelocidade025: MenuItem { id: handles::resolve(ui, root, "mniVelocidade025", "MenuItem", &mut problems) },
+            mniVelocidade050: MenuItem { id: handles::resolve(ui, root, "mniVelocidade050", "MenuItem", &mut problems) },
+            mniVelocidade075: MenuItem { id: handles::resolve(ui, root, "mniVelocidade075", "MenuItem", &mut problems) },
+            mniVelocidade100: MenuItem { id: handles::resolve(ui, root, "mniVelocidade100", "MenuItem", &mut problems) },
+            mniVelocidade125: MenuItem { id: handles::resolve(ui, root, "mniVelocidade125", "MenuItem", &mut problems) },
+            mniVelocidade150: MenuItem { id: handles::resolve(ui, root, "mniVelocidade150", "MenuItem", &mut problems) },
+            mniVelocidade175: MenuItem { id: handles::resolve(ui, root, "mniVelocidade175", "MenuItem", &mut problems) },
+            mniVelocidade200: MenuItem { id: handles::resolve(ui, root, "mniVelocidade200", "MenuItem", &mut problems) },
+            mniVelocidade250: MenuItem { id: handles::resolve(ui, root, "mniVelocidade250", "MenuItem", &mut problems) },
+            mniVelocidade300: MenuItem { id: handles::resolve(ui, root, "mniVelocidade300", "MenuItem", &mut problems) },
             tmrVideo: Timer { id: handles::resolve(ui, root, "tmrVideo", "Timer", &mut problems) },
             data: Default::default(),
         };
@@ -89,12 +134,27 @@ impl FrmVisualizadorVideo {
             pnlControlesVideo: instance.pnlControlesVideo,
             btnTocarVideo: instance.btnTocarVideo,
             lblTempoVideo: instance.lblTempoVideo,
+            btnTelaCheiaVideo: instance.btnTelaCheiaVideo,
+            btnVelocidadeVideo: instance.btnVelocidadeVideo,
+            lblVolumeVideo: instance.lblVolumeVideo,
+            trkVolumeVideo: instance.trkVolumeVideo,
             btnSomVideo: instance.btnSomVideo,
             trkVideo: instance.trkVideo,
             vidVideo: instance.vidVideo,
             lytEstadoVideo: instance.lytEstadoVideo,
             pnlEstadoVideo: instance.pnlEstadoVideo,
             lblEstadoVideo: instance.lblEstadoVideo,
+            pmnVelocidadeVideo: instance.pmnVelocidadeVideo,
+            mniVelocidade025: instance.mniVelocidade025,
+            mniVelocidade050: instance.mniVelocidade050,
+            mniVelocidade075: instance.mniVelocidade075,
+            mniVelocidade100: instance.mniVelocidade100,
+            mniVelocidade125: instance.mniVelocidade125,
+            mniVelocidade150: instance.mniVelocidade150,
+            mniVelocidade175: instance.mniVelocidade175,
+            mniVelocidade200: instance.mniVelocidade200,
+            mniVelocidade250: instance.mniVelocidade250,
+            mniVelocidade300: instance.mniVelocidade300,
             tmrVideo: instance.tmrVideo,
         }));
         Ok(Box::new(instance))
@@ -157,6 +217,8 @@ impl FrmVisualizadorVideo {
             "btnAbrirVideo" => Some(self.btnAbrirVideo),
             "btnBaixarVideo" => Some(self.btnBaixarVideo),
             "btnTocarVideo" => Some(self.btnTocarVideo),
+            "btnTelaCheiaVideo" => Some(self.btnTelaCheiaVideo),
+            "btnVelocidadeVideo" => Some(self.btnVelocidadeVideo),
             "btnSomVideo" => Some(self.btnSomVideo),
             _ => None,
         }
@@ -172,6 +234,7 @@ impl FrmVisualizadorVideo {
         match name {
             "lblNomeVideo" => Some(self.lblNomeVideo),
             "lblTempoVideo" => Some(self.lblTempoVideo),
+            "lblVolumeVideo" => Some(self.lblVolumeVideo),
             "lblEstadoVideo" => Some(self.lblEstadoVideo),
             _ => None,
         }
@@ -195,6 +258,28 @@ impl FrmVisualizadorVideo {
         self.find_layout(ui.name(sender)?)
     }
 
+    /// O MenuItem deste form com o nome (`None` se não há um MenuItem com ele).
+    pub fn find_menu_item(&self, name: &str) -> Option<MenuItem> {
+        match name {
+            "mniVelocidade025" => Some(self.mniVelocidade025),
+            "mniVelocidade050" => Some(self.mniVelocidade050),
+            "mniVelocidade075" => Some(self.mniVelocidade075),
+            "mniVelocidade100" => Some(self.mniVelocidade100),
+            "mniVelocidade125" => Some(self.mniVelocidade125),
+            "mniVelocidade150" => Some(self.mniVelocidade150),
+            "mniVelocidade175" => Some(self.mniVelocidade175),
+            "mniVelocidade200" => Some(self.mniVelocidade200),
+            "mniVelocidade250" => Some(self.mniVelocidade250),
+            "mniVelocidade300" => Some(self.mniVelocidade300),
+            _ => None,
+        }
+    }
+
+    /// O MenuItem que disparou o evento (`None` se o `sender` não é um MenuItem deste form).
+    pub fn sender_as_menu_item(&self, ui: &Ui, sender: ComponentId) -> Option<MenuItem> {
+        self.find_menu_item(ui.name(sender)?)
+    }
+
     /// O Panel deste form com o nome (`None` se não há um Panel com ele).
     pub fn find_panel(&self, name: &str) -> Option<Panel> {
         match name {
@@ -208,6 +293,19 @@ impl FrmVisualizadorVideo {
     /// O Panel que disparou o evento (`None` se o `sender` não é um Panel deste form).
     pub fn sender_as_panel(&self, ui: &Ui, sender: ComponentId) -> Option<Panel> {
         self.find_panel(ui.name(sender)?)
+    }
+
+    /// O PopupMenu deste form com o nome (`None` se não há um PopupMenu com ele).
+    pub fn find_popup_menu(&self, name: &str) -> Option<PopupMenu> {
+        match name {
+            "pmnVelocidadeVideo" => Some(self.pmnVelocidadeVideo),
+            _ => None,
+        }
+    }
+
+    /// O PopupMenu que disparou o evento (`None` se o `sender` não é um PopupMenu deste form).
+    pub fn sender_as_popup_menu(&self, ui: &Ui, sender: ComponentId) -> Option<PopupMenu> {
+        self.find_popup_menu(ui.name(sender)?)
     }
 
     /// O Timer deste form com o nome (`None` se não há um Timer com ele).
@@ -226,6 +324,7 @@ impl FrmVisualizadorVideo {
     /// O TrackBar deste form com o nome (`None` se não há um TrackBar com ele).
     pub fn find_track_bar(&self, name: &str) -> Option<TrackBar> {
         match name {
+            "trkVolumeVideo" => Some(self.trkVolumeVideo),
             "trkVideo" => Some(self.trkVideo),
             _ => None,
         }

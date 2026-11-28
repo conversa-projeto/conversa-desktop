@@ -109,6 +109,59 @@
           },
           {
             "class": "Button",
+            "name": "btnTelaCheiaVideo",
+            "text": "",
+            "icon": "fullscreen",
+            "icon_size": 18,
+            "hint": "Tela cheia",
+            "width": 32,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "barra_do_visualizador",
+            "on_click": "btnTelaCheiaVideo_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnVelocidadeVideo",
+            "text": "1x",
+            "hint": "Velocidade",
+            "width": 44,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "font_size": 12,
+            "font_weight": "medium",
+            "style": "barra_do_visualizador",
+            "on_click": "btnVelocidadeVideo_click"
+          },
+          {
+            "class": "Label",
+            "name": "lblVolumeVideo",
+            "text": "100%",
+            "width": 36,
+            "align": "right",
+            "margins": [4, 0, 0, 0],
+            "h_align": "trailing",
+            "v_align": "center",
+            "font_size": 12,
+            "text_color": "texto_titulo",
+            "hit_test": false
+          },
+          {
+            "class": "TrackBar",
+            "name": "trkVolumeVideo",
+            "width": 96,
+            "align": "right",
+            "margins": [4, 0, 0, 0],
+            "min": 0,
+            "max": 2,
+            "value": 1,
+            "frequency": 0,
+            "solid_thumb": true,
+            "hint": "Volume",
+            "on_change": "trkVolumeVideo_change"
+          },
+          {
+            "class": "Button",
             "name": "btnSomVideo",
             "text": "",
             "icon": "volume",
@@ -139,6 +192,9 @@
         "name": "vidVideo",
         "align": "client",
         "visible": false,
+        "cursor": "pointer",
+        "on_click": "vidVideo_click",
+        "on_dbl_click": "vidVideo_dbl_click",
         "on_ready": "vidVideo_ready",
         "on_end": "vidVideo_end",
         "on_error": "vidVideo_error"
@@ -175,6 +231,22 @@
               }
             ]
           }
+        ]
+      },
+      {
+        "class": "PopupMenu",
+        "name": "pmnVelocidadeVideo",
+        "children": [
+          { "class": "MenuItem", "name": "mniVelocidade025", "text": "0,25x", "on_click": "mniVelocidadeVideo_click" },
+          { "class": "MenuItem", "name": "mniVelocidade050", "text": "0,5x", "on_click": "mniVelocidadeVideo_click" },
+          { "class": "MenuItem", "name": "mniVelocidade075", "text": "0,75x", "on_click": "mniVelocidadeVideo_click" },
+          { "class": "MenuItem", "name": "mniVelocidade100", "text": "1x", "checked": true, "on_click": "mniVelocidadeVideo_click" },
+          { "class": "MenuItem", "name": "mniVelocidade125", "text": "1,25x", "on_click": "mniVelocidadeVideo_click" },
+          { "class": "MenuItem", "name": "mniVelocidade150", "text": "1,5x", "on_click": "mniVelocidadeVideo_click" },
+          { "class": "MenuItem", "name": "mniVelocidade175", "text": "1,75x", "on_click": "mniVelocidadeVideo_click" },
+          { "class": "MenuItem", "name": "mniVelocidade200", "text": "2x", "on_click": "mniVelocidadeVideo_click" },
+          { "class": "MenuItem", "name": "mniVelocidade250", "text": "2,5x", "on_click": "mniVelocidadeVideo_click" },
+          { "class": "MenuItem", "name": "mniVelocidade300", "text": "3x", "on_click": "mniVelocidadeVideo_click" }
         ]
       },
       {

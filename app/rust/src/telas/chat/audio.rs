@@ -462,6 +462,8 @@ pub(crate) fn atualizar(ui: &mut Ui, form: ComponentId) {
 /// O clique no botão de `audio`: pausa ou continua o que está no player; outro áudio baixa (se
 /// preciso) e toca no lugar.
 fn alternar(ui: &mut Ui, form: ComponentId, audio: &AudioDaBolha) {
+    // Um som por vez: o vídeo tocando na bolha pausa (ANX-05).
+    super::video::pausar_na_bolha(ui);
     let player = player(ui);
     let estado = player.estado();
     if estado.chave.as_deref() == Some(audio.chave.as_str()) {

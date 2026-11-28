@@ -402,13 +402,19 @@
     "frmVisualizadorVideo.btnBaixarVideo_click": 1,
     "frmVisualizadorVideo.btnFecharVideo_click": 1,
     "frmVisualizadorVideo.btnSomVideo_click": 1,
+    "frmVisualizadorVideo.btnTelaCheiaVideo_click": 1,
     "frmVisualizadorVideo.btnTocarVideo_click": 1,
-    "frmVisualizadorVideo.form_key_down": 1,
+    "frmVisualizadorVideo.btnVelocidadeVideo_click": 1,
+    "frmVisualizadorVideo.form_key_down": 2,
+    "frmVisualizadorVideo.mniVelocidadeVideo_click": 1,
     "frmVisualizadorVideo.tmrVideo_timer": 1,
     "frmVisualizadorVideo.trkVideo_change": 1,
+    "frmVisualizadorVideo.trkVolumeVideo_change": 1,
+    "frmVisualizadorVideo.vidVideo_click": 1,
+    "frmVisualizadorVideo.vidVideo_dbl_click": 1,
     "frmVisualizadorVideo.vidVideo_end": 1,
     "frmVisualizadorVideo.vidVideo_error": 1,
-    "frmVisualizadorVideo.vidVideo_ready": 2
+    "frmVisualizadorVideo.vidVideo_ready": 3
   },
   "languages": {
     "rust": {
@@ -942,10 +948,25 @@
         "frmVisualizadorVideo/btnBaixarVideo.on_click": "btnBaixarVideo_click",
         "frmVisualizadorVideo/btnFecharVideo.on_click": "btnFecharVideo_click",
         "frmVisualizadorVideo/btnSomVideo.on_click": "btnSomVideo_click",
+        "frmVisualizadorVideo/btnTelaCheiaVideo.on_click": "btnTelaCheiaVideo_click",
         "frmVisualizadorVideo/btnTocarVideo.on_click": "btnTocarVideo_click",
+        "frmVisualizadorVideo/btnVelocidadeVideo.on_click": "btnVelocidadeVideo_click",
         "frmVisualizadorVideo/frmVisualizadorVideo.on_key_down": "form_key_down",
+        "frmVisualizadorVideo/mniVelocidade025.on_click": "mniVelocidadeVideo_click",
+        "frmVisualizadorVideo/mniVelocidade050.on_click": "mniVelocidadeVideo_click",
+        "frmVisualizadorVideo/mniVelocidade075.on_click": "mniVelocidadeVideo_click",
+        "frmVisualizadorVideo/mniVelocidade100.on_click": "mniVelocidadeVideo_click",
+        "frmVisualizadorVideo/mniVelocidade125.on_click": "mniVelocidadeVideo_click",
+        "frmVisualizadorVideo/mniVelocidade150.on_click": "mniVelocidadeVideo_click",
+        "frmVisualizadorVideo/mniVelocidade175.on_click": "mniVelocidadeVideo_click",
+        "frmVisualizadorVideo/mniVelocidade200.on_click": "mniVelocidadeVideo_click",
+        "frmVisualizadorVideo/mniVelocidade250.on_click": "mniVelocidadeVideo_click",
+        "frmVisualizadorVideo/mniVelocidade300.on_click": "mniVelocidadeVideo_click",
         "frmVisualizadorVideo/tmrVideo.on_timer": "tmrVideo_timer",
         "frmVisualizadorVideo/trkVideo.on_change": "trkVideo_change",
+        "frmVisualizadorVideo/trkVolumeVideo.on_change": "trkVolumeVideo_change",
+        "frmVisualizadorVideo/vidVideo.on_click": "vidVideo_click",
+        "frmVisualizadorVideo/vidVideo.on_dbl_click": "vidVideo_dbl_click",
         "frmVisualizadorVideo/vidVideo.on_end": "vidVideo_end",
         "frmVisualizadorVideo/vidVideo.on_error": "vidVideo_error",
         "frmVisualizadorVideo/vidVideo.on_ready": "vidVideo_ready"
@@ -2563,12 +2584,24 @@
           "hash": "v2:d2454dd67b067801",
           "seen": 1
         },
+        "frmVisualizadorVideo.btnTelaCheiaVideo_click": {
+          "hash": "v2:2de0cfdd731c5045",
+          "seen": 1
+        },
         "frmVisualizadorVideo.btnTocarVideo_click": {
           "hash": "v2:5fb5e9693bb4dfa0",
           "seen": 1
         },
+        "frmVisualizadorVideo.btnVelocidadeVideo_click": {
+          "hash": "v2:95360137b8c9f65b",
+          "seen": 1
+        },
         "frmVisualizadorVideo.form_key_down": {
-          "hash": "v2:f8871fbfc8368a26",
+          "hash": "v2:065332e4d614bd39",
+          "seen": 2
+        },
+        "frmVisualizadorVideo.mniVelocidadeVideo_click": {
+          "hash": "v2:ef640b3788141fca",
           "seen": 1
         },
         "frmVisualizadorVideo.tmrVideo_timer": {
@@ -2577,6 +2610,18 @@
         },
         "frmVisualizadorVideo.trkVideo_change": {
           "hash": "v2:add9ca8c581cd47c",
+          "seen": 1
+        },
+        "frmVisualizadorVideo.trkVolumeVideo_change": {
+          "hash": "v2:b7a835405af3b8dc",
+          "seen": 1
+        },
+        "frmVisualizadorVideo.vidVideo_click": {
+          "hash": "v2:5fb5e9693bb4dfa0",
+          "seen": 1
+        },
+        "frmVisualizadorVideo.vidVideo_dbl_click": {
+          "hash": "v2:2de0cfdd731c5045",
           "seen": 1
         },
         "frmVisualizadorVideo.vidVideo_end": {
@@ -2588,8 +2633,8 @@
           "seen": 1
         },
         "frmVisualizadorVideo.vidVideo_ready": {
-          "hash": "v2:ce7932031905d953",
-          "seen": 2
+          "hash": "v2:24daac242ffa0d1c",
+          "seen": 3
         }
       }
     }
@@ -2757,6 +2802,8 @@
     "btnExcluirPasta",
     "btnExcluirRamal",
     "btnExpandirChamada",
+    "btnExpandirVideoOutro",
+    "btnExpandirVideoPropria",
     "btnFaixa",
     "btnFechar",
     "btnFecharAdicionar",
@@ -2913,6 +2960,9 @@
     "btnSomVideo",
     "btnSugerirPastas",
     "btnTela",
+    "btnTelaCheiaVideo",
+    "btnTelaCheiaVideoOutro",
+    "btnTelaCheiaVideoPropria",
     "btnTentarAgora",
     "btnTestar",
     "btnTestarEmbeddings",
@@ -2924,6 +2974,8 @@
     "btnTocarOutro",
     "btnTocarPropria",
     "btnTocarVideo",
+    "btnTocarVideoOutro",
+    "btnTocarVideoPropria",
     "btnTodas",
     "btnTranscreverOutro",
     "btnTranscreverPropria",
@@ -2933,6 +2985,7 @@
     "btnVazio",
     "btnVelocidadeOutro",
     "btnVelocidadePropria",
+    "btnVelocidadeVideo",
     "btnVerAnexos",
     "btnVerAnexosUsuario",
     "btnVerChatHistorico",
@@ -3546,6 +3599,8 @@
     "lblTempoAudioPropria",
     "lblTempoGravacao",
     "lblTempoVideo",
+    "lblTempoVideoOutro",
+    "lblTempoVideoPropria",
     "lblTextoAtalhos",
     "lblTextoAvisos",
     "lblTextoBotNovo",
@@ -3704,6 +3759,7 @@
     "lblVerChatChamadaPropria",
     "lblVerificandoPermissoes",
     "lblVersao",
+    "lblVolumeVideo",
     "lblVotantesOpcaoOutro",
     "lblVotantesOpcaoPropria",
     "lblVotosOpcaoOutro",
@@ -4171,6 +4227,16 @@
     "mniSeparadorDaChamada",
     "mniSeparadorDoSair",
     "mniTirarDaPasta",
+    "mniVelocidade025",
+    "mniVelocidade050",
+    "mniVelocidade075",
+    "mniVelocidade100",
+    "mniVelocidade125",
+    "mniVelocidade150",
+    "mniVelocidade175",
+    "mniVelocidade200",
+    "mniVelocidade250",
+    "mniVelocidade300",
     "mniVerNaConversa",
     "mniVotacao",
     "ntfBandeja",
@@ -4187,6 +4253,7 @@
     "pmnImagem",
     "pmnMais",
     "pmnMensagemPasta",
+    "pmnVelocidadeVideo",
     "pnlAbaDoMenu",
     "pnlAberta",
     "pnlAcessosEmbutido",
@@ -4216,6 +4283,8 @@
     "pnlBarra",
     "pnlBarraGravacao",
     "pnlBarraPesquisa",
+    "pnlBarraVideoOutro",
+    "pnlBarraVideoPropria",
     "pnlBolhaOutraPasta",
     "pnlBolhaOutro",
     "pnlBolhaPropria",
@@ -4569,12 +4638,16 @@
     "tmrPdf",
     "tmrPrazoEnquete",
     "tmrVideo",
+    "tmrVideoNaBolha",
     "tmrVirada",
     "tmrZoom",
     "trayIcone",
     "trkVideo",
+    "trkVolumeVideo",
     "tskBarra",
     "tskChamando",
+    "vidFotoOutro",
+    "vidFotoPropria",
     "vidVideo",
     "wavAudioOutro",
     "wavAudioPropria",

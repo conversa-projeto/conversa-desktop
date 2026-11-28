@@ -1156,12 +1156,32 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmVisualizadorVideo::btnTocarVideo_click),
     );
     ui.register_handler(
+        "frmVisualizadorVideo.btnTelaCheiaVideo_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorVideo::btnTelaCheiaVideo_click),
+    );
+    ui.register_handler(
+        "frmVisualizadorVideo.btnVelocidadeVideo_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorVideo::btnVelocidadeVideo_click),
+    );
+    ui.register_handler(
+        "frmVisualizadorVideo.trkVolumeVideo_change",
+        aylis::prelude::instances::form_handler(FrmVisualizadorVideo::trkVolumeVideo_change),
+    );
+    ui.register_handler(
         "frmVisualizadorVideo.btnSomVideo_click",
         aylis::prelude::instances::form_handler(FrmVisualizadorVideo::btnSomVideo_click),
     );
     ui.register_handler(
         "frmVisualizadorVideo.trkVideo_change",
         aylis::prelude::instances::form_handler(FrmVisualizadorVideo::trkVideo_change),
+    );
+    ui.register_handler(
+        "frmVisualizadorVideo.vidVideo_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorVideo::vidVideo_click),
+    );
+    ui.register_handler(
+        "frmVisualizadorVideo.vidVideo_dbl_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorVideo::vidVideo_dbl_click),
     );
     ui.register_handler(
         "frmVisualizadorVideo.vidVideo_ready",
@@ -1174,6 +1194,10 @@ pub fn register(ui: &mut Ui) {
     ui.register_handler(
         "frmVisualizadorVideo.vidVideo_error",
         aylis::prelude::instances::form_handler(FrmVisualizadorVideo::vidVideo_error),
+    );
+    ui.register_handler(
+        "frmVisualizadorVideo.mniVelocidadeVideo_click",
+        aylis::prelude::instances::form_handler(FrmVisualizadorVideo::mniVelocidadeVideo_click),
     );
     ui.register_handler(
         "frmVisualizadorVideo.tmrVideo_timer",

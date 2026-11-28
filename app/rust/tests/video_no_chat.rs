@@ -9,10 +9,13 @@
 //! - o vídeo vai na bolha como a imagem: o primeiro quadro (reduzido), no tamanho da proporção do
 //!   vídeo, com o "play" por cima; a cópia com o nome que o decodificador lê leva a marca da
 //!   internet;
-//! - o clique abre o visualizador por cima da janela: o nome, o "Baixar vídeo", o "Abrir", o player
-//!   tocando, o tempo "mm:ss / mm:ss", "Pausar"/"Reproduzir", "Silenciar"/"Ativar som", a posição
-//!   que busca e o Espaço; o "Abrir" entrega a cópia com a marca; o "Baixar vídeo" salva; o Esc
-//!   fecha e para o player;
+//! - o clique toca o vídeo na própria bolha (ANX-05), com a barra (o tempo, "Pausar"/"Reproduzir");
+//!   o "Abrir no visualizador" pausa a bolha e continua de onde ela estava, por cima da janela: o
+//!   nome, o "Baixar vídeo", o "Abrir", o player tocando, o tempo "mm:ss / mm:ss",
+//!   "Pausar"/"Reproduzir", "Silenciar"/"Ativar som", o volume até 200% (o "%" em vermelho acima de
+//!   100%), a velocidade do web (de 0,25x a 3x), a tela cheia (a janela, e o Esc sai antes de
+//!   fechar), a posição que busca e o Espaço; o "Abrir" entrega a cópia com a marca; o "Baixar
+//!   vídeo" salva; o Esc fecha e para o player; o duplo clique na bolha abre em tela cheia;
 //! - o WebM sem o codec mostra o aviso claro (com o "Abrir"), o anexo que não baixa mostra o texto
 //!   do "Baixar", o identificador que não casa fica com o ícone quebrado e não abre;
 //! - a minha otimista toca o arquivo do computador, sem baixar nem copiar, e para o áudio do chat
@@ -25,11 +28,13 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use aylis::controls::{ImageView, ScrollAlign, VirtualList};
+use aylis::core::WindowCommand as W;
 use aylis::core::pages::RecordingCanvas;
 use aylis::core::platform::LinkService;
 use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, PropValue, Ui};
 use conversa::generated::{
-    FrmArquivoSalvo, FrmChatComponents, FrmPrincipal, FrmVisualizadorVideoComponents, Icon, Layout, Panel,
+    Button, FrmArquivoSalvo, FrmChatComponents, FrmPrincipal, FrmVisualizadorVideoComponents, Icon, Label, Layout,
+    Panel,
 };
 use conversa::telas::arquivos::ligacao::aviso_aberto;
 use conversa::telas::chat::audio::usar_o_player;
@@ -317,6 +322,14 @@ struct Foto {
     imagem: ComponentId,
     icone: ComponentId,
     play: ComponentId,
+    /// O player da bolha (ANX-05) e a barra dele: o tocar, o tempo, o "Tela cheia" e o "Abrir no
+    /// visualizador".
+    player: ComponentId,
+    barra: ComponentId,
+    tocar: ComponentId,
+    tempo: ComponentId,
+    tela_cheia: ComponentId,
+    expandir: ComponentId,
 }
 
 fn foto(ui: &Ui, c: &FrmChatComponents, i: usize, minha: bool) -> Option<Foto> {
@@ -335,11 +348,19 @@ fn foto(ui: &Ui, c: &FrmChatComponents, i: usize, minha: bool) -> Option<Foto> {
         .find(|&copia| copia != modelo && Layout { id: copia }.visible(ui))?;
     let painel = *ui.children(copia).first()?;
     let filhos = ui.children(painel);
+    let barra = *filhos.get(5)?;
+    let da_barra = ui.children(barra);
     Some(Foto {
         painel,
         imagem: *filhos.first()?,
         icone: *filhos.get(1)?,
         play: *filhos.get(2)?,
+        player: *filhos.get(4)?,
+        barra,
+        tocar: *da_barra.first()?,
+        tempo: *da_barra.get(1)?,
+        tela_cheia: *da_barra.get(2)?,
+        expandir: *da_barra.get(3)?,
     })
 }
 
@@ -391,6 +412,16 @@ fn esperar_o_visualizador(ui: &mut Ui) -> FrmVisualizadorVideoComponents {
         "o vídeo pronto, ou o aviso"
     );
     v
+}
+
+/// O nome da paleta no `text_color` de `id` (o que o código pôs, antes do tema resolver).
+fn cor_do_texto(ui: &Ui, id: ComponentId) -> String {
+    let valor = format!("{:?}", ui.get_prop(id, "text_color").expect("o text_color"));
+    ["texto_titulo", "erro"]
+        .into_iter()
+        .find(|nome| valor.contains(nome))
+        .unwrap_or("outra")
+        .to_string()
 }
 
 fn cache_de(nucleo: &Nucleo) -> PathBuf {
@@ -448,9 +479,37 @@ fn o_video_vai_na_bolha_com_o_primeiro_quadro_e_toca_no_visualizador() {
     assert!(marca.contains("ZoneId=3") && !marca.contains("HostUrl"), "{marca}");
     assert_eq!(servidor.pedidos_de(&servidor.videos.gol), 1, "baixou uma vez");
 
-    // O clique abre o visualizador por cima da janela, e o vídeo começa tocando.
+    // O clique toca na própria bolha (ANX-05): o player por cima do quadro, com a barra, sem o
+    // "play" do quadro, e sem baixar de novo.
     clicar(ui, f.painel);
+    assert!(
+        esperar(ui, |ui| aylis::media::VideoPlayer::is_ready(ui, f.player)),
+        "o vídeo abre na bolha"
+    );
+    let na_bolha = |ui: &Ui| aylis::media::VideoPlayer::is_playing(ui, f.player);
+    assert!(na_bolha(ui), "tocando na bolha");
+    assert!(visualizador::aberto(ui).is_none(), "sem abrir o visualizador");
+    assert!(Panel { id: f.barra }.visible(ui) && !Panel { id: f.play }.visible(ui));
+    let tocar = Button { id: f.tocar };
+    let tempo = Label { id: f.tempo };
+    assert_eq!(tocar.hint(ui), "Pausar");
+    assert_eq!(servidor.pedidos_de(&servidor.videos.gol), 1, "sem baixar de novo");
+    andar(ui, janela, 2.25);
+    assert_eq!(tempo.text(ui), "00:02 / 00:12", "o tempo da bolha segue");
+    // O clique de novo pausa; o "Reproduzir" da barra continua.
+    clicar(ui, f.painel);
+    assert!(!na_bolha(ui), "pausou");
+    assert_eq!(tocar.hint(ui), "Reproduzir");
+    clicar(ui, f.tocar);
+    assert!(na_bolha(ui), "continua pela barra");
+
+    // "Abrir no visualizador": a bolha pausa e o visualizador continua de onde ela estava, por cima
+    // da janela.
+    clicar(ui, f.expandir);
     let v = esperar_o_visualizador(ui);
+    assert!(!na_bolha(ui), "a bolha pausou");
+    andar(ui, janela, 0.0);
+    assert_eq!(v.lblTempoVideo.text(ui), "00:02 / 00:12", "de onde a bolha estava");
     assert_eq!(ui.children(janela).last(), Some(&v.form.id), "por cima de tudo");
     assert_eq!(
         ui.absolute_rect(v.form.id),
@@ -467,14 +526,17 @@ fn o_video_vai_na_bolha_com_o_primeiro_quadro_e_toca_no_visualizador() {
         ("pause".to_string(), "Pausar".to_string()),
         "tocando"
     );
-    assert_eq!(v.lblTempoVideo.text(ui), "00:00 / 00:12");
     assert_eq!(v.trkVideo.max(ui), 12.5, "a posição vai até a duração");
     assert_eq!(ui.focused(janela), Some(v.trkVideo.id), "o foco na posição");
+    // Do começo, para o resto do teste.
+    ui.fire(v.trkVideo.id, "on_change", &EventArgs::Value(PropValue::Float(0.0)));
+    andar(ui, janela, 0.25);
+    assert_eq!(v.lblTempoVideo.text(ui), "00:00 / 00:12");
 
     // O relógio anda: o tempo e a posição seguem.
     andar(ui, janela, 2.25);
     assert_eq!(v.lblTempoVideo.text(ui), "00:02 / 00:12");
-    assert!((v.trkVideo.value(ui) - 2.25).abs() < 0.01);
+    assert!((v.trkVideo.value(ui) - 2.5).abs() < 0.01, "0,25 s + 2,25 s");
 
     // "Pausar": o tempo para; "Reproduzir" volta.
     clicar(ui, v.btnTocarVideo.id);
@@ -506,6 +568,76 @@ fn o_video_vai_na_bolha_com_o_primeiro_quadro_e_toca_no_visualizador() {
     assert!(!v.vidVideo.muted(ui));
     assert_eq!(v.btnSomVideo.hint(ui), "Silenciar");
 
+    // O volume até 200% (W `aplicarVolume`): de 5 em 5%, o "%" em vermelho acima de 100%; o
+    // "Silenciar" volta ao mesmo volume, e o zero é o mudo, que volta a 100%.
+    assert_eq!(v.lblVolumeVideo.text(ui), "100%");
+    assert_eq!(v.trkVolumeVideo.max(ui), 2.0, "até 200%");
+    ui.fire(
+        v.trkVolumeVideo.id,
+        "on_change",
+        &EventArgs::Value(PropValue::Float(1.52)),
+    );
+    ui.process_posted();
+    assert_eq!(v.vidVideo.volume(ui), 1.5, "o ganho no player");
+    assert_eq!(v.lblVolumeVideo.text(ui), "150%");
+    assert_eq!(
+        cor_do_texto(ui, v.lblVolumeVideo.id),
+        "erro",
+        "acima de 100%, em vermelho"
+    );
+    clicar(ui, v.btnSomVideo.id);
+    assert!(v.vidVideo.muted(ui));
+    assert_eq!(v.lblVolumeVideo.text(ui), "0%");
+    assert_eq!(v.trkVolumeVideo.value(ui), 0.0);
+    clicar(ui, v.btnSomVideo.id);
+    assert_eq!(v.lblVolumeVideo.text(ui), "150%", "volta ao volume de antes");
+    assert!(!v.vidVideo.muted(ui) && v.vidVideo.volume(ui) == 1.5);
+    ui.fire(
+        v.trkVolumeVideo.id,
+        "on_change",
+        &EventArgs::Value(PropValue::Float(0.0)),
+    );
+    assert!(v.vidVideo.muted(ui), "o zero é o mudo");
+    assert_eq!(v.btnSomVideo.hint(ui), "Ativar som");
+    clicar(ui, v.btnSomVideo.id);
+    assert_eq!(v.lblVolumeVideo.text(ui), "100%", "o zero volta a 100%");
+    assert_eq!(cor_do_texto(ui, v.lblVolumeVideo.id), "texto_titulo");
+
+    // A velocidade (W `VELOCIDADES`): o menu marca a escolhida, e o relógio anda nela.
+    assert_eq!(v.btnVelocidadeVideo.text(ui), "1x");
+    assert!(v.mniVelocidade100.checked(ui));
+    ui.fire(v.mniVelocidade150.id, "on_click", &EventArgs::None);
+    ui.process_posted();
+    assert_eq!(v.vidVideo.rate(ui), 1.5);
+    assert_eq!(v.btnVelocidadeVideo.text(ui), "1,5x");
+    assert!(v.mniVelocidade150.checked(ui) && !v.mniVelocidade100.checked(ui));
+    ui.fire(v.trkVideo.id, "on_change", &EventArgs::Value(PropValue::Float(4.0)));
+    andar(ui, janela, 2.0);
+    assert_eq!(v.lblTempoVideo.text(ui), "00:07 / 00:12", "4 s, mais 2 s a 1,5x");
+    ui.fire(v.mniVelocidade100.id, "on_click", &EventArgs::None);
+    assert_eq!(v.btnVelocidadeVideo.text(ui), "1x");
+
+    // A tela cheia: a janela inteira, sem a barra de cima; o Esc sai dela antes de fechar.
+    ui.take_window_commands();
+    clicar(ui, v.btnTelaCheiaVideo.id);
+    assert!(ui.take_window_commands().contains(&(janela, W::SetFullscreen(true))));
+    assert!(!v.pnlTopoVideo.visible(ui), "sem a barra de cima");
+    assert_eq!(v.btnTelaCheiaVideo.hint(ui), "Sair da tela cheia");
+    ui.set_focus(v.trkVideo.id);
+    tecla(ui, janela, Key::Escape);
+    assert!(
+        visualizador::aberto(ui).is_some(),
+        "o Esc sai da tela cheia, sem fechar"
+    );
+    assert!(ui.take_window_commands().contains(&(janela, W::SetFullscreen(false))));
+    assert!(v.pnlTopoVideo.visible(ui));
+    assert_eq!(v.btnTelaCheiaVideo.hint(ui), "Tela cheia");
+    // O duplo clique no vídeo entra e sai.
+    ui.fire(v.vidVideo.id, "on_dbl_click", &EventArgs::None);
+    assert!(ui.take_window_commands().contains(&(janela, W::SetFullscreen(true))));
+    ui.fire(v.vidVideo.id, "on_dbl_click", &EventArgs::None);
+    assert!(ui.take_window_commands().contains(&(janela, W::SetFullscreen(false))));
+
     // "Abrir": a cópia com a marca no programa do sistema (o falso).
     clicar(ui, v.btnAbrirVideo.id);
     assert_eq!(*abertos.borrow(), [copia.to_string_lossy().into_owned()]);
@@ -528,6 +660,80 @@ fn o_video_vai_na_bolha_com_o_primeiro_quadro_e_toca_no_visualizador() {
     tecla(ui, janela, Key::Escape);
     assert!(visualizador::aberto(ui).is_none(), "fechou");
     assert!(!ui.contains(v.form.id) && !ui.contains(player));
+
+    // O duplo clique na bolha abre em tela cheia; o Esc sai dela, o outro fecha.
+    ui.take_window_commands();
+    let f = foto(ui, &c, 0, false).expect("a foto do vídeo");
+    assert_eq!(Button { id: f.tela_cheia }.hint(ui), "Tela cheia");
+    ui.fire(f.painel, "on_dbl_click", &EventArgs::None);
+    let v = esperar_o_visualizador(ui);
+    assert!(ui.take_window_commands().contains(&(janela, W::SetFullscreen(true))));
+    assert!(!v.pnlTopoVideo.visible(ui), "em tela cheia");
+    ui.set_focus(v.trkVideo.id);
+    tecla(ui, janela, Key::Escape);
+    tecla(ui, janela, Key::Escape);
+    assert!(visualizador::aberto(ui).is_none(), "fechou");
+    assert!(ui.take_window_commands().contains(&(janela, W::SetFullscreen(false))));
+}
+
+/// A linha da bolha reaproveitada (ANX-05): o vídeo tocando na bolha para quando outro começa, e
+/// o áudio do chat que começa o pausa (um som por vez).
+#[test]
+fn um_video_por_vez_na_bolha_e_o_audio_do_chat_o_pausa() {
+    let _falso = registrar_o_video_falso();
+    let rt = runtime();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let servidor = rt.block_on(Servidor::subir(pasta.path()));
+    let socket = SocketFalso::novo();
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let (janela, c) = abrir_o_chat(ui, &nucleo);
+    assert!(
+        esperar_na_linha(ui, &c, 0, |ui| foto(ui, &c, 0, false)
+            .and_then(|f| imagem_da_foto(ui, f))
+            .is_some()),
+        "o primeiro quadro na bolha"
+    );
+    let f = foto(ui, &c, 0, false).expect("a foto do vídeo");
+    clicar(ui, f.painel);
+    assert!(esperar(ui, |ui| aylis::media::VideoPlayer::is_playing(ui, f.player)));
+
+    // O áudio do chat que começa pausa o vídeo da bolha (o player continua ali, pausado).
+    conversa::telas::chat::video::pausar_na_bolha(ui);
+    assert!(!aylis::media::VideoPlayer::is_playing(ui, f.player), "pausou");
+    assert!(Panel { id: f.barra }.visible(ui), "a barra fica");
+    assert_eq!(Button { id: f.tocar }.hint(ui), "Reproduzir");
+
+    // O WebM que não decodifica (a linha 1) não toca na bolha: vai ao visualizador, que diz o
+    // motivo, e o da bolha para (um vídeo por vez).
+    clicar(ui, f.tocar);
+    assert!(aylis::media::VideoPlayer::is_playing(ui, f.player));
+    let webm = foto(ui, &c, 1, false).expect("a foto do WebM");
+    assert!(esperar(ui, |ui| imagem_da_foto(ui, webm).is_none()
+        && Panel { id: webm.play }.visible(ui)));
+    let inicio = Instant::now();
+    while inicio.elapsed() < Duration::from_millis(200) {
+        ui.process_posted();
+    }
+    clicar(ui, webm.painel);
+    let v = esperar_o_visualizador(ui);
+    assert_eq!(v.lblEstadoVideo.text(ui), SEM_O_VP9);
+    assert!(
+        !aylis::media::VideoPlayer::is_playing(ui, webm.player),
+        "não tocou na bolha"
+    );
+    visualizador::fechar(ui);
+
+    // O fim do vídeo na bolha volta ao "Reproduzir", e o clique começa do início.
+    andar(ui, janela, 20.0);
+    assert!(
+        esperar(ui, |ui| Button { id: f.tocar }.hint(ui) == "Reproduzir"),
+        "o fim"
+    );
+    clicar(ui, f.painel);
+    andar(ui, janela, 1.0);
+    assert_eq!(Label { id: f.tempo }.text(ui), "00:01 / 00:12", "do início");
 }
 
 #[test]
@@ -746,8 +952,18 @@ fn fotos_do_video() {
     fotografar(&mut h, "video-no-chat.png");
     let f = foto(&h.ui, &c, 0, false).expect("a foto");
     assert!(h.ui.click(f.painel));
+    assert!(esperar(&mut h.ui, |ui| aylis::media::VideoPlayer::is_ready(
+        ui, f.player
+    )));
+    fotografar(&mut h, "video-tocando-na-bolha.png");
+    assert!(h.ui.click(f.expandir));
     h.ui.process_posted();
-    esperar_o_visualizador(&mut h.ui);
+    let v = esperar_o_visualizador(&mut h.ui);
+    h.ui.fire(
+        v.trkVolumeVideo.id,
+        "on_change",
+        &EventArgs::Value(PropValue::Float(1.5)),
+    );
     fotografar(&mut h, "visualizador-video.png");
     let f = foto(&h.ui, &c, 1, false).expect("a foto do WebM");
     visualizador::fechar(&mut h.ui);
