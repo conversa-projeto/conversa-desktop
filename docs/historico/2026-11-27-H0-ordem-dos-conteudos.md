@@ -4,7 +4,7 @@
 - **Tipo:** correção
 - **Itens:** MSG-07 (a bolha padrão), ANX-04 (as imagens na bolha); W `BolhaPadrao.vue`, `MessageContent.vue`
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `7b104ee`
 
 ## Contexto
 O responsável viu, testando o app, que a mensagem com vários conteúdos (a `mensagem_conteudo`, cada um com a sua `ordem`) aparecia misturada: o desktop juntava todos os textos numa bolha só, em cima ("MENSAGEM 1\nMENSAGEM"), e punha todos os anexos embaixo. Os exemplos do banco de desenvolvimento: a mensagem 23, [imagem, "Algo aqui", imagem], e a 24, ["MENSAGEM 1", imagem, "MENSAGEM", imagem]. O web mostra os conteúdos um depois do outro, na ordem.
