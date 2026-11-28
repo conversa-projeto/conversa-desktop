@@ -27,7 +27,7 @@ impl FonteDoIce for ConversaApi {
         Box::pin(async move {
             match self.ice().await {
                 Ok(dto) => {
-                    let ice = dto.para_modelo();
+                    let ice = sem_loopback(dto.para_modelo(), ip_desta_maquina());
                     tracing::debug!("ICE: {}", resumo_do_ice(&ice));
                     ice
                 }
@@ -41,6 +41,41 @@ impl FonteDoIce for ConversaApi {
             }
         })
     }
+}
+
+/// O TURN em `localhost` (o servidor de desenvolvimento devolve o nome que o cliente usou para a API)
+/// não é alcançável pela libwebrtc: ela abre os sockets nos endereços das placas de rede e ignora o
+/// loopback, e a coleta termina sem candidato nenhum (registro `2026-11-28-44`). Em `turn:` com
+/// `localhost`, `127.0.0.1` ou `[::1]`, o host vira o IP de rede desta máquina, onde o Docker também
+/// publica a porta do coturn. O `turns:` fica como está (o TLS confere o nome), e sem IP também.
+pub fn sem_loopback(mut ice: ServidoresIce, ip: Option<std::net::IpAddr>) -> ServidoresIce {
+    let Some(ip) = ip.filter(|ip| !ip.is_loopback() && !ip.is_unspecified()) else {
+        return ice;
+    };
+    let host = match ip {
+        std::net::IpAddr::V4(v4) => v4.to_string(),
+        std::net::IpAddr::V6(v6) => format!("[{v6}]"),
+    };
+    for servidor in &mut ice.servidores {
+        for url in &mut servidor.urls {
+            for loopback in ["localhost", "127.0.0.1", "[::1]"] {
+                let prefixo = format!("turn:{loopback}:");
+                if let Some(resto) = url.strip_prefix(&prefixo) {
+                    *url = format!("turn:{host}:{resto}");
+                    break;
+                }
+            }
+        }
+    }
+    ice
+}
+
+/// O IP de rede desta máquina, o da rota padrão: um socket UDP "conectado" a um endereço externo só
+/// escolhe a interface de saída; nenhum pacote sai. `None` sem rede.
+pub fn ip_desta_maquina() -> Option<std::net::IpAddr> {
+    let socket = std::net::UdpSocket::bind(("0.0.0.0", 0)).ok()?;
+    socket.connect(("192.0.2.1", 9)).ok()?;
+    socket.local_addr().ok().map(|endereco| endereco.ip())
 }
 
 /// Por onde a mídia pode passar (o `iceTransportPolicy` da `RTCConfiguration`).
@@ -121,6 +156,39 @@ mod testes {
         let (servidores, politica) = configuracao(&vazio);
         assert!(servidores.is_empty());
         assert_eq!(politica, PoliticaIce::Todos);
+    }
+
+    #[test]
+    fn o_turn_em_localhost_vira_o_ip_da_maquina_e_o_resto_fica() {
+        let ice = ServidoresIce {
+            servidores: vec![
+                servidor(&["turn:localhost:3478?transport=udp", "turn:127.0.0.1:3478?transport=tcp"]),
+                servidor(&["turn:[::1]:3478?transport=udp", "turns:localhost:443?transport=tcp"]),
+                servidor(&["turn:conversa.empresa.com:3478?transport=udp"]),
+            ],
+            somente_relay: true,
+        };
+        let ip: std::net::IpAddr = [192, 168, 2, 2].into();
+        let trocado = sem_loopback(ice.clone(), Some(ip));
+        let urls: Vec<&str> = trocado
+            .servidores
+            .iter()
+            .flat_map(|s| s.urls.iter().map(String::as_str))
+            .collect();
+        assert_eq!(
+            urls,
+            vec![
+                "turn:192.168.2.2:3478?transport=udp",
+                "turn:192.168.2.2:3478?transport=tcp",
+                "turn:192.168.2.2:3478?transport=udp",
+                "turns:localhost:443?transport=tcp",
+                "turn:conversa.empresa.com:3478?transport=udp",
+            ]
+        );
+        assert!(trocado.somente_relay);
+        // Sem IP, ou com um IP de loopback, nada muda.
+        assert_eq!(sem_loopback(ice.clone(), None), ice);
+        assert_eq!(sem_loopback(ice.clone(), Some([127, 0, 0, 1].into())), ice);
     }
 
     #[test]
