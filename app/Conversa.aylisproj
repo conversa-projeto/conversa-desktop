@@ -353,6 +353,18 @@
       "light": "#007FFF",
       "dark": "#4D96FF"
     },
+    "hora_bolha_propria": {
+      "light": "texto_bolha_propria/65",
+      "dark": "texto_bolha_propria/65"
+    },
+    "status_entregue_propria": {
+      "light": "texto_bolha_propria/65",
+      "dark": "texto_bolha_propria/65"
+    },
+    "status_lida_propria": {
+      "light": "texto_bolha_propria",
+      "dark": "texto_bolha_propria"
+    },
     "link": "#007FFF",
     "badge_nao_lidas": "#0066CC",
     "texto_badge": "#FFFFFF",

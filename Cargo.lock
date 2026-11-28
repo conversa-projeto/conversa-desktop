@@ -1426,6 +1426,7 @@ dependencies = [
  "conversa-sessao",
  "conversa-sistema",
  "conversa-testes",
+ "conversa-webrtc",
  "image",
  "regex",
  "reqwest 0.13.5",

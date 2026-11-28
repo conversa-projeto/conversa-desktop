@@ -25,6 +25,8 @@ path = "src/main.rs"
 aylis = { path = "../.aylis/sdk/crates/aylis", default-features = false, features = ["docview", "markdown", "media", "tray", "vector"] }
 # O gerenciador de chamadas (Etapa 6): a recebida, com o toque e a janela (TODO 6.7).
 conversa-chamada.workspace = true
+# A libwebrtc da LiveKit (TODO 6.4; o `+crt-static` no `.cargo/config.toml`, registro 2026-11-28).
+conversa-webrtc = { workspace = true, features = ["nativa"] }
 # O núcleo (doc 07 §2): só o app/ depende do Aylis. O tokio multi-thread é o do `main` (doc 07 D7).
 conversa-dados.workspace = true
 # O player dos áudios das mensagens (TODO 4.8): o `PlayerAudio` sobre o `aylis-media`.

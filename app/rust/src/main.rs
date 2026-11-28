@@ -196,6 +196,20 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
     // O som Opus do WebM da câmera do web pela `FonteOpus` (4.11; o vídeo, pelo Media Foundation).
     // Só aqui: os testes do app usam o decodificador falso.
     conversa_midia::registrar_o_som_do_webm();
+    // A mídia de verdade das chamadas (6.4): a libwebrtc da LiveKit, ligada com o `+crt-static` no
+    // executável (decisão do responsável em 2026-11-28), com o WHIP/WHEP do MediaMTX em
+    // `<servidor>/webrtc/` e o ICE pela API; a qualidade escolhida segue na hora (8.14).
+    let midia = conversa_webrtc::MidiaWebRtc::new(
+        Arc::new(conversa_webrtc::nativa::MotorLiveKit::new()),
+        Arc::new(conversa_webrtc::ClienteWhipWhep::new(nucleo.http().clone(), {
+            let servidor = nucleo.servidor().clone();
+            move || servidor.atual().map(|config| config.webrtc().clone())
+        })),
+        Arc::new(nucleo.api().clone()),
+        nucleo.rt().clone(),
+        conversa_webrtc::ConfigDaMidia::default(),
+    );
+    let _qualidade = conversa_chamada::seguir_a_qualidade(&midia, nucleo.qualidade_das_chamadas(), nucleo.rt());
     let resultado = conversa::app_com(nucleo).and_then(|mut app| {
         // O microfone (4.9) e a câmera (4.24) do sistema: só o app de verdade os tem.
         conversa::usar_os_aparelhos_do_sistema(&mut app.ui);
@@ -225,14 +239,16 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
         // no "não perturbe" com a escolha de só piscar) e, até a 6.4, sem a mídia (a ADR 0004 ainda é
         // uma proposta): o "Atender" entra, sem som. Depois dos toasts e do piscar, que a janela usa.
         let toque = conversa_chamada::ToqueDoComputador::novo(
-            Arc::new(conversa_midia::LacoDoSistema::new(TOQUE_DA_CHAMADA, SOM_DE_CHAMANDO).com_aguardando(SOM_DE_AGUARDANDO)),
+            Arc::new(
+                conversa_midia::LacoDoSistema::new(TOQUE_DA_CHAMADA, SOM_DE_CHAMANDO).com_aguardando(SOM_DE_AGUARDANDO),
+            ),
             preferencias_da_chamada,
             Some(nao_perturbe),
         );
         conversa::telas::chamada::usar_o_gerenciador(
             &mut app.ui,
             Arc::new(toque),
-            Arc::new(conversa_chamada::MidiaAusente),
+            Arc::new(midia),
             Arc::new(conversa_modelo::RelogioDoSistema),
         );
         // As chaves do Windows da aba Inicialização das Configurações (5.7, 8.2).

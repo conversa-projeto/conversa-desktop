@@ -9,5 +9,11 @@
 # fica aqui: vale para o executável inteiro e mudaria o build de todos os crates. Por enquanto só os
 # testes da feature o usam, com `RUSTFLAGS` e um target próprio (`target\nativa`); levar a mídia ao
 # app (e o `+crt-static` ao app inteiro) é decisão pendente, no registro.
+#
+# 2026-11-28: o responsável decidiu ligar a mídia no app. O `+crt-static` vale agora para todo o
+# workspace no Windows (o app, os testes e o instalador vão com o CRT estático, sem o `vcruntime`).
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
 [env]
 LK_CUSTOM_WEBRTC = { value = ".cache/livekit-webrtc/webrtc-a545de4/win-x64-release", relative = true }
