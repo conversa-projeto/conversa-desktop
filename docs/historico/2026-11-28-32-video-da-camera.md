@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** `TODO.md` 4.24 (a linha do vídeo, antes ⛔ IR-57); ANX-20; FC-426; ENV-21; IR-57 (contorno no app, sem mexer no Aylis); pedido 9 do `docs/aylis/pedidos-ao-aylis.md`
 - **Branch:** `iron`
-- **Commits:** (a preencher)
+- **Commits:** `7f5d487`
 
 ## Contexto
 No web (`CameraModal.vue`), o "+" › Câmera tira a foto com o clique e grava o vídeo segurando o botão (`MediaRecorder`, WebM): segurar 300 ms começa, soltar para, arrastar para fora do botão trava a gravação ("Gravação travada: clique para parar") e o próximo clique para; sem a permissão de foto, o clique liga e desliga. Gravando, o tempo aparece no alto do visor, com o ponto vermelho, e o "Trocar de câmera" some. Depois, a prévia toca o vídeo, com a legenda, o "Refazer" e o "Enviar", que manda na hora o vídeo e a legenda na mesma mensagem.
