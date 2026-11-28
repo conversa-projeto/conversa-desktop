@@ -5,7 +5,8 @@
 //!
 //! - o contador do `Taskbar` e o selo da bandeja batem com a soma da lista, sem as arquivadas, com
 //!   o "99+" e sem número quando não há não lidas, e somem no fim da sessão; a dica da bandeja diz a
-//!   frase (2.19);
+//!   frase (2.19); o selo com a descrição (DSK-15, o contorno da IR-61) vai com o mesmo ícone e
+//!   "N mensagens não lidas";
 //! - a mensagem nova com a janela sem o foco (atrás de outra, minimizada) pisca o botão algumas
 //!   vezes; com a janela focada, não; a chamada recebida (Etapa 6) pisca sem parar até o `parar`.
 
@@ -15,7 +16,7 @@ use std::time::{Duration, Instant};
 
 use aylis::core::{ComponentId, EventArgs, Ui};
 use conversa::generated::FrmPrincipal;
-use conversa::telas::principal::barra_de_tarefas::{self, piscar_pela_chamada, usar_o_piscar};
+use conversa::telas::principal::barra_de_tarefas::{self, piscar_pela_chamada, usar_o_piscar, usar_o_selo};
 use conversa::telas::principal::texto_do_contador;
 use conversa_banco::Banco;
 use conversa_dados::{Aviso, ConfigDoNucleo, Nucleo};
@@ -25,6 +26,7 @@ use conversa_rede::http::ConfigHttp;
 use conversa_rede::tempo_real::{AbrirSocket, EstadoConexao};
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
 use conversa_sistema::piscar::{Piscada, PiscarJanela};
+use conversa_sistema::selo::{IconeRgba, SeloDaBarra};
 use conversa_testes::{
     ConexaoFalsa, PedidoDePiscar, PiscarFalso, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures,
     sincronizacao_vazia,
@@ -265,6 +267,38 @@ fn o_da_lista(nucleo: &Nucleo) -> String {
     texto_do_contador(total_de_nao_lidas(&nucleo.conversas().atuais())).unwrap_or_default()
 }
 
+/// O selo de mentira (DSK-15): guarda o que iria ao `SetOverlayIcon` (a janela, o texto do ícone
+/// redesenhado e a descrição), sem tocar a barra de quem roda o teste.
+#[derive(Default)]
+struct SeloFalso(Mutex<Vec<(isize, Option<(IconeRgba, String)>)>>);
+
+impl SeloDaBarra for SeloFalso {
+    fn definir(&self, hwnd: isize, selo: Option<(&IconeRgba, &str)>) -> bool {
+        travar(&self.0).push((
+            hwnd,
+            selo.map(|(icone, descricao)| (icone.clone(), descricao.to_string())),
+        ));
+        true
+    }
+}
+
+/// O selo que vai agora (o `set_timeout` não corre sem a plataforma: o teste o chama), com o ícone
+/// comparado ao desenho do contador na cor do `tskBarra`.
+fn selo_posto(ui: &mut Ui, falso: &SeloFalso) -> Option<String> {
+    barra_de_tarefas::aplicar_o_selo(ui);
+    let (hwnd, selo) = travar(&falso.0).pop().expect("o selo foi");
+    assert_eq!(hwnd, HWND);
+    let (icone, descricao) = selo?;
+    let c = FrmPrincipal::components(ui).expect("a principal");
+    let cor = c.tskBarra.badge_color(ui);
+    assert_eq!(
+        icone,
+        conversa_sistema::selo::desenhar(&c.tskBarra.badge(ui), [cor.r, cor.g, cor.b], 32),
+        "o mesmo ícone do selo do Aylis"
+    );
+    Some(descricao)
+}
+
 /// O Bruno manda a `id` na `conversa`, e o WS 2 chega; volta quando o núcleo avisa o lote.
 fn chegou_pelo_ws2(
     ui: &mut Ui,
@@ -301,9 +335,12 @@ fn o_contador_bate_com_a_soma_da_lista() {
     let (nucleo, _conexao) = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
     let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
     let ui = &mut app.ui;
+    let selo = Arc::new(SeloFalso::default());
+    usar_o_selo(ui, Arc::clone(&selo) as Arc<dyn SeloDaBarra>, hwnd_de_teste, None);
     let _principal = abrir_principal(ui);
 
     esperar(ui, "o contador com as cinco", |ui| contadores(ui).0 == "5");
+    assert_eq!(selo_posto(ui, &selo).as_deref(), Some("5 mensagens não lidas"));
     assert_eq!(o_da_lista(&nucleo), "5", "a soma da lista, sem a arquivada");
     assert_eq!(
         contadores(ui),
@@ -318,6 +355,7 @@ fn o_contador_bate_com_a_soma_da_lista() {
     servidor.trocar_a_lista(&[(DIRETA, 120), (ARQUIVADA, 5), (GRUPO, 2)]);
     rt.block_on(nucleo.conversas().atualizar()).expect("a lista");
     esperar(ui, "o 99+", |ui| contadores(ui).0 == "99+");
+    assert_eq!(selo_posto(ui, &selo).as_deref(), Some("99+ mensagens não lidas"));
     assert_eq!(o_da_lista(&nucleo), "99+");
     assert_eq!(
         contadores(ui),
@@ -332,6 +370,7 @@ fn o_contador_bate_com_a_soma_da_lista() {
     servidor.trocar_a_lista(&[(DIRETA, 0), (ARQUIVADA, 5), (GRUPO, 1)]);
     rt.block_on(nucleo.conversas().atualizar()).expect("a lista");
     esperar(ui, "o contador com uma", |ui| contadores(ui).0 == "1");
+    assert_eq!(selo_posto(ui, &selo).as_deref(), Some("1 mensagem não lida"));
     assert_eq!(
         contadores(ui),
         (
@@ -345,6 +384,7 @@ fn o_contador_bate_com_a_soma_da_lista() {
     servidor.trocar_a_lista(&[(DIRETA, 0), (ARQUIVADA, 5), (GRUPO, 0)]);
     rt.block_on(nucleo.conversas().atualizar()).expect("a lista");
     esperar(ui, "o contador sem número", |ui| contadores(ui).0.is_empty());
+    assert_eq!(selo_posto(ui, &selo), None, "sem não lidas, o selo sai");
     assert_eq!(o_da_lista(&nucleo), "");
     assert_eq!(contadores(ui), (String::new(), String::new(), "Conversa".to_string()));
 

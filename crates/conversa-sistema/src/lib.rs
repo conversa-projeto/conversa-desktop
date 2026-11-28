@@ -58,6 +58,8 @@ pub mod perifericos;
 pub mod permissoes;
 // Os botões na miniatura da barra de tarefas da chamada (6.17, CHA-13; o contorno da IR-80).
 pub mod miniatura;
+// A descrição acessível do contador no botão da barra de tarefas (DSK-15; o contorno da IR-61).
+pub mod selo;
 
 #[cfg(test)]
 mod regras {

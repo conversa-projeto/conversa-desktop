@@ -532,9 +532,9 @@ pub fn confirmar_a_saida(ui: &mut Ui, principal: ComponentId, sair: impl FnOnce(
 
 /// As não lidas (o núcleo conta, sem as arquivadas) no contador do botão da barra de tarefas
 /// (`tskBarra`, 5.6, DSK-11, DSK-15) e no selo e na dica do ícone da bandeja (DSK-03, 2.19). O
-/// contador some sem não lidas e para em "99+", como o da barra do app; o Windows lê o número do
-/// contador como a descrição dele (a frase inteira, "3 mensagens não lidas", é a IR-61), e a dica
-/// da bandeja diz a frase.
+/// contador some sem não lidas e para em "99+", como o da barra do app; o selo com a descrição que
+/// o Narrador lê ("3 mensagens não lidas", o contorno da IR-61) vai pelo [`super::barra_de_tarefas`],
+/// e a dica da bandeja diz a frase.
 fn mostrar_as_nao_lidas(ui: &mut Ui, nao_lidas: i64) {
     let Some(c) = FrmPrincipal::components(ui) else {
         return;
@@ -542,6 +542,7 @@ fn mostrar_as_nao_lidas(ui: &mut Ui, nao_lidas: i64) {
     let contador = texto_do_contador(nao_lidas).unwrap_or_default();
     c.tskBarra.set_badge(ui, contador.clone());
     c.trayIcone.set_badge(ui, contador);
+    super::barra_de_tarefas::mostrar_o_selo(ui, nao_lidas);
     let dica = match dica_da_bandeja(nao_lidas) {
         DicaDaBandeja::SoONome => aylis::tr("Conversa"),
         DicaDaBandeja::UmaNaoLida => aylis::tr("Conversa — 1 mensagem não lida"),

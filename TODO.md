@@ -957,7 +957,8 @@
 
 ### 5.6 Barra de tarefas: contador e piscar (FC-616, DSK-11, DSK-15)
 - [x] Contador (`Taskbar` do Iron), sem as arquivadas; o mesmo contador na dica da bandeja (2.19) (doc 04 §3.5) ✔ db0dd59 — o `tskBarra` e o selo da bandeja ("99+", sem número com zero, zerados no fim da sessão), na cor `badge_nao_lidas`; a dica com a frase
-- [ ] A descrição acessível do contador ("3 mensagens não lidas") ⛔ IR-61 🆕 (o Aylis passa o próprio número como a descrição do `SetOverlayIcon`; sem contorno); até lá, a frase fica na dica da bandeja
+- [x] A descrição acessível do contador ("3 mensagens não lidas") (IR-61: o Aylis passa o próprio número como a descrição do `SetOverlayIcon`; contorno: o mesmo ícone com a frase por cima, pelo `conversa-sistema` `selo.rs`) ✔ (hash no registro `2026-11-28-14`) — `telas/principal/barra_de_tarefas.rs` (`descricao_do_selo`, o selo 150 ms depois do do Aylis, quando o número muda, quando nasce o botão da principal ou da chamada e quando a paleta muda); teste no `barra_de_tarefas.rs` com o `SeloFalso`
+- [ ] **Teste:** 👤 o Narrador lê "3 mensagens não lidas" no botão do Conversa na barra (Win+T; passo a passo no registro `2026-11-28-14`)
 - [x] Piscar em mensagem nova com a janela sem foco e contínuo em chamada recebida (IR-20; contorno: `FlashWindowEx` pelo `hwnd`) ✔ db0dd59 — `telas/principal/barra_de_tarefas.rs` segue os `Aviso` do núcleo; a chamada é o `piscar_pela_chamada`, pronto para a Etapa 6
 - [x] **Teste:** o contador bate com a soma da lista (teste) ✔ db0dd59 — `app/rust/tests/barra_de_tarefas.rs` (3: o contador, o piscar com o `PiscarFalso` e sem o piscar ligado) e os sinais do `piscar.rs`; provocações 12 de 12
 - [ ] **Teste:** 👤 ao focar, para de piscar (alguém olha a barra de tarefas)

@@ -82,6 +82,10 @@ pub fn sinais(visivel: bool, ativo: bool) -> i32 {
     sinais
 }
 
+/// O ícone do Windows dos pixels, também para o selo do contador ([`crate::selo`]).
+#[cfg(windows)]
+pub(crate) use imp::hicon;
+
 #[cfg(windows)]
 mod imp {
     use std::collections::HashMap;
@@ -121,7 +125,7 @@ mod imp {
 
     /// O ícone do Windows dos pixels: o recurso de ícone (o cabeçalho do bitmap, os pixels em BGRA
     /// de baixo para cima e a máscara vazia), como o `hicon_from_rgba` do Aylis.
-    fn hicon(icone: &IconeRgba) -> Option<HICON> {
+    pub(crate) fn hicon(icone: &IconeRgba) -> Option<HICON> {
         let (w, h) = (icone.largura, icone.altura);
         let tamanho = usize::try_from(w.checked_mul(h)?.checked_mul(4)?).ok()?;
         if w == 0 || h == 0 || icone.pixels.len() != tamanho {
@@ -140,7 +144,7 @@ mod imp {
         }
         let linha = usize::try_from(w).ok()? * 4;
         for y in (0..usize::try_from(h).ok()?).rev() {
-            for px in icone.pixels[y * linha..(y + 1) * linha].chunks_exact(4) {
+            for px in icone.pixels[y * linha..(y + 1) * linha].as_chunks::<4>().0 {
                 recurso.extend_from_slice(&[px[2], px[1], px[0], px[3]]);
             }
         }

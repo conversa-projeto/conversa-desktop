@@ -224,6 +224,15 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
             conversa_sistema::piscar::do_sistema(),
             aylis::platform::win::hwnd,
         );
+        // O selo do contador com a descrição que o Narrador lê (DSK-15; o contorno da IR-61): o
+        // `SetOverlayIcon` pelo `hwnd` do form, por cima do do Aylis.
+        #[cfg(windows)]
+        conversa::telas::principal::barra_de_tarefas::usar_o_selo(
+            &mut app.ui,
+            conversa_sistema::selo::do_sistema(),
+            aylis::platform::win::hwnd,
+            Some(conversa::telas::principal::barra_de_tarefas::gancho_do_windows()),
+        );
         // Os botões da miniatura da janela da chamada (6.17, CHA-13; o contorno da IR-80): o
         // `ITaskbarList3` pelo `hwnd` do form, com o gancho do `TaskbarButtonCreated`.
         #[cfg(windows)]

@@ -265,6 +265,9 @@ pub fn aplicar(ui: &mut Ui, form: ComponentId, estado: &EstadoChamada) {
 /// O botão da janela da chamada nasceu na barra (o `TaskbarButtonCreated`: a janela apareceu, ou o
 /// Explorer reiniciou): os botões vão de novo, com o estado de agora.
 pub fn botao_criado(ui: &mut Ui, form: ComponentId) {
+    // O Aylis refaz os selos de todas as janelas quando um botão nasce: o da principal, com a
+    // descrição (DSK-15), vai de novo por cima.
+    crate::telas::principal::barra_de_tarefas::refazer_o_selo(ui);
     let Some((barra, hwnd, _)) = ui.extension_ref::<MiniaturaDoApp>().and_then(|m| m.ligada.clone()) else {
         return;
     };

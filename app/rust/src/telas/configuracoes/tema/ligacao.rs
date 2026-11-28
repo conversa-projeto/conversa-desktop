@@ -141,6 +141,8 @@ pub fn aplicar_as_cores(ui: &mut Ui) {
     tracing::info!(tema_pronto = pronto.id, "as cores das janelas mudaram");
     ui.set_palette(paleta);
     super::super::cores::ligacao::repintar_se_aberto(ui);
+    // A cor do selo do Aylis mudou, e ele o refaz (com o número): o da descrição vai por cima (DSK-15).
+    crate::telas::principal::barra_de_tarefas::refazer_o_selo(ui);
 }
 
 /// As cores editadas à mão agora (9.12; sem o núcleo, nenhuma).
