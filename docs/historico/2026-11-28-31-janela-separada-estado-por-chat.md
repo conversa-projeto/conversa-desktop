@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** TODO 9.6; FC-903; CON-10, DSK-16; 4.9 (ANX-11), 8.6 (PES-01), 7.24 (ENV-13, ENV-14), 3.22 (MSG-23), 4.14 (GER-04)
 - **Branch:** `iron` (checkout principal, junto com outros agentes)
-- **Commits:** (preencher)
+- **Commits:** `fb97b1b`
 
 ## Contexto
 O registro `2026-11-27-20` deixou a janela de conversa separada sem a gravação de voz, a pesquisa na conversa, o agendar e as marcas das pastas, porque cada um guardava no `Ui` o estado de um chat só (uma extensão única), e o da separada tomaria o lugar do da principal. O responsável decidiu resolver: passar cada um a um estado por chat, guardado pelo form do chat, e mostrá-los na separada. De quebra, o título da janela que não acompanhava a conversa renomeada e a camada "Solte para enviar o arquivo", que não aparecia nela.
