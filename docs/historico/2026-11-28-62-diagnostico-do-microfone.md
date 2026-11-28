@@ -4,7 +4,7 @@
 - **Tipo:** código | teste
 - **Itens:** `TODO.md` 6.5 e 6.15; FC-704, FC-714; DSK-30 (o microfone escolhido), DSK-21 (o registro do app); defeito relatado pelo responsável na release `v0.1.0-teste.3`; registros `2026-11-28-43` e `2026-11-28-61`
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `38e4e76`
 
 ## Contexto
 O responsável testou a `v0.1.0-teste.3` em duas máquinas: numa o microfone funcionou; na outra, não, embora o alto-falante funcione. Sem nada no registro do app sobre o microfone, não havia como saber o porquê. O pedido teve duas partes:
