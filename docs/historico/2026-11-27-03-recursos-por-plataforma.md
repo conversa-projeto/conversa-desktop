@@ -4,7 +4,7 @@
 - **Tipo:** documentação
 - **Itens:** os 178 IDs do doc 03 (AUT, CON, MSG, ENV, ANX, PES, CHA, SIP, NOT, PRE, ATV, CFG, GER), DSK-01 a DSK-41 do doc 05, FC-910
 - **Branch:** `iron`
-- **Commits:** (preencher depois do commit)
+- **Commits:** `e43c968` (a página); os pendentes nos selos no commit seguinte
 
 ## Contexto
 O responsável vai apresentar o projeto e pediu uma página HTML estática, de um arquivo só e sem rede, com todos os recursos do Conversa numa árvore e três colunas (Web, Android, Desktop) dizendo onde cada recurso existe.
@@ -17,6 +17,7 @@ O responsável vai apresentar o projeto e pediu uma página HTML estática, de u
   - Android: 150 / 5 / 3 / 20 / 44;
   - Desktop: 150 / 25 / 15 / 31 / 1.
 - A página foi gerada por um script fora do repositório (os dados num arquivo JavaScript), que confere que todo ID do doc 05 entrou.
+- **Os pendentes nos selos** (pedido do responsável, depois do primeiro envio): cada selo de área e de subgrupo diz, por coluna, os ✅ e os pendentes (🟡 + ⏳ + ❌; o "não se aplica" não conta), o número em âmbar e cinza quando é zero; a dica separa os pendentes por tipo, e o "Como ler" explica a conta. Desktop no total: 71 pendentes; Android, 28; Web, 6.
 
 ## Como foi verificado
 - O gerador conferiu os 219 IDs do doc 05 contra a página.
