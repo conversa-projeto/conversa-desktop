@@ -43,6 +43,9 @@ pub use eventos::{ErroDosEventos, EventosDoSistema};
 pub use instancia::{ErroDaInstancia, Inicio, InstanciaUnica, OutraInstancia};
 // O toast do Windows com o som do app (5.3; o contorno da IR-19).
 pub mod toast;
+// O ativador COM do toast: as ações em segundo plano e a resposta digitada, também com o app
+// fechado (IR-19, resolvida no app; CON-12, DSK-05).
+pub mod ativador;
 
 pub mod argumentos;
 pub mod chaves_do_usuario;

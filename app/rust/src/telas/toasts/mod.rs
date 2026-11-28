@@ -4,6 +4,7 @@
 //! `Notification` do Aylis (um `frmToast` por conversa) e o [`servico`] é o toast do Windows com o
 //! som do app e a ativação por protocolo (o contorno da IR-19; CON-12).
 
+pub mod ativacao;
 pub mod ligacao;
 pub mod servico;
 
@@ -15,6 +16,8 @@ use conversa_modelo::toast::{CorpoDoToast, ResumoDoToast, ToastDeMensagem};
 pub const ACAO_LIDA: &str = "lida";
 /// O identificador do botão "Responder" do toast (5.4).
 pub const ACAO_RESPONDER: &str = "responder";
+/// O identificador do campo de texto da resposta no toast (o `<input>`, com o ativador COM; IR-19).
+pub const CAMPO_DA_RESPOSTA: &str = "resposta";
 
 /// O número do toast da conversa é ela mais isto: os números de baixo são os avisos da janela
 /// principal (o `ntfSessao` é o 1, o `ntfBandeja` é o 2).
@@ -71,8 +74,8 @@ pub fn corpo_do_toast(corpo: &CorpoDoToast) -> String {
 }
 
 /// Os botões do toast (5.4, FC-604; K `AcoesNotificacaoReceiver`), para o `actions` do
-/// `Notification`: "Marcar como lida" e "Responder". O "Responder" abre a conversa com o campo
-/// focado: o texto digitado no toast espera a IR-19.
+/// `Notification`: "Marcar como lida" e "Responder". Com o ativador COM (o [`ativacao`]), o
+/// "Responder" manda o texto do campo do toast; sem ele, abre a conversa com o campo focado.
 pub fn acoes_do_toast() -> Vec<NotificationAction> {
     vec![
         NotificationAction {

@@ -22,6 +22,11 @@
 //!   começa com o link no argumento; com o app aberto, a segunda instância o repassa à primeira
 //!   (1.17). O app desktop sem pacote não precisa do ativador COM para isso; os outros botões
 //!   (`activationType="foreground"`) só chegam ao `ao_tocar` com o app aberto.
+//! - **O ativador COM** (IR-19, resolvida no app; CON-12, DSK-05): os botões de
+//!   [`PedidoDeToast::acoes_em_segundo_plano`] saem com o `activationType="background"` e os
+//!   argumentos deles, e o [`PedidoDeToast::campo_de_texto`] vira o `<input>` (o botão do
+//!   [`PedidoDeToast::acao_do_campo`] fica ao lado dele, com o `hint-inputId`). Esses toques não
+//!   passam pelo `ao_tocar`: chegam ao [`crate::ativador`], também com o app fechado.
 //!
 //! Nada de título nem de corpo no registro: só a etiqueta.
 
@@ -58,6 +63,14 @@ pub struct PedidoDeToast {
     /// Os botões (pelo identificador) que abrem o [`link`](Self::link) pelo protocolo, como o
     /// clique no corpo; sem o link, ficam como os outros.
     pub acoes_pelo_link: Vec<String>,
+    /// O campo de texto do toast (o `<input type="text">`, antes dos botões): (identificador,
+    /// dica). O valor chega pelo ativador COM ([`crate::ativador`]).
+    pub campo_de_texto: Option<(String, String)>,
+    /// Os botões que vão em segundo plano pelo ativador COM (o `activationType="background"`):
+    /// (identificador do botão, argumentos que ele leva). Vencem o [`acoes_pelo_link`](Self::acoes_pelo_link).
+    pub acoes_em_segundo_plano: Vec<(String, String)>,
+    /// O botão ao lado do campo (o `hint-inputId`), pelo identificador.
+    pub acao_do_campo: Option<String>,
     /// Sem o som do Windows (o app toca o dele).
     pub silencioso: bool,
     /// Fica na tela até a pessoa tirar.
@@ -123,21 +136,38 @@ pub fn xml_do_toast(pedido: &PedidoDeToast, imagem: Option<&str>) -> String {
         .acoes
         .iter()
         .map(|(id, texto)| {
-            let (argumentos, ativacao) = match &pedido.link {
-                Some(link) if pedido.acoes_pelo_link.contains(id) => (link.as_str(), "protocol"),
+            let em_segundo_plano = pedido
+                .acoes_em_segundo_plano
+                .iter()
+                .find(|(acao, _)| acao == id)
+                .map(|(_, argumentos)| argumentos.as_str());
+            let (argumentos, ativacao) = match (em_segundo_plano, &pedido.link) {
+                (Some(argumentos), _) => (argumentos, "background"),
+                (None, Some(link)) if pedido.acoes_pelo_link.contains(id) => (link.as_str(), "protocol"),
                 _ => (id.as_str(), "foreground"),
             };
+            let campo = match (&pedido.campo_de_texto, &pedido.acao_do_campo) {
+                (Some((campo, _)), Some(acao)) if acao == id => format!(r#" hint-inputId="{}""#, escapar(campo)),
+                _ => String::new(),
+            };
             format!(
-                r#"<action content="{}" arguments="{}" activationType="{ativacao}"/>"#,
+                r#"<action content="{}" arguments="{}" activationType="{ativacao}"{campo}/>"#,
                 escapar(texto),
                 escapar(argumentos)
             )
         })
         .collect();
-    let acoes = if acoes.is_empty() {
+    let campo = pedido.campo_de_texto.as_ref().map_or_else(String::new, |(id, dica)| {
+        format!(
+            r#"<input id="{}" type="text" placeHolderContent="{}"/>"#,
+            escapar(id),
+            escapar(dica)
+        )
+    });
+    let acoes = if acoes.is_empty() && campo.is_empty() {
         acoes
     } else {
-        format!("<actions>{acoes}</actions>")
+        format!("<actions>{campo}{acoes}</actions>")
     };
     let cenario = if pedido.fixo { r#" scenario="reminder""# } else { "" };
     let audio = if pedido.silencioso {
@@ -437,6 +467,59 @@ mod testes {
             "{xml}"
         );
         assert!(!xml.contains("protocol"), "{xml}");
+    }
+
+    #[test]
+    fn com_o_ativador_o_campo_vem_antes_e_os_botoes_vao_em_segundo_plano() {
+        let pedido = PedidoDeToast {
+            acoes: vec![
+                ("lida".into(), "Marcar como lida".into()),
+                ("responder".into(), "Responder".into()),
+            ],
+            link: Some("conversa://conversa/42".into()),
+            // O segundo plano vence o link.
+            acoes_pelo_link: vec!["responder".into()],
+            campo_de_texto: Some(("resposta".into(), "Digite uma \"mensagem\"".into())),
+            acoes_em_segundo_plano: vec![
+                ("lida".into(), "toast;acao=lida;conversa=42".into()),
+                ("responder".into(), "toast;acao=responder;conversa=42".into()),
+            ],
+            acao_do_campo: Some("responder".into()),
+            silencioso: true,
+            ..pedido()
+        };
+        let xml = xml_do_toast(&pedido, None);
+        assert!(
+            xml.starts_with(r#"<toast launch="conversa://conversa/42" activationType="protocol"><visual>"#),
+            "o corpo continua pelo protocolo: {xml}"
+        );
+        assert!(
+            xml.ends_with(concat!(
+                r#"<actions><input id="resposta" type="text" placeHolderContent="Digite uma &quot;mensagem&quot;"/>"#,
+                r#"<action content="Marcar como lida" arguments="toast;acao=lida;conversa=42" activationType="background"/>"#,
+                r#"<action content="Responder" arguments="toast;acao=responder;conversa=42" activationType="background" hint-inputId="resposta"/>"#,
+                r#"</actions><audio silent="true"/></toast>"#
+            )),
+            "{xml}"
+        );
+        assert!(!xml.contains("foreground"), "{xml}");
+    }
+
+    #[test]
+    fn so_o_campo_sem_botoes_ainda_tem_as_acoes() {
+        let pedido = PedidoDeToast {
+            campo_de_texto: Some(("resposta".into(), "Digite".into())),
+            acao_do_campo: Some("responder".into()),
+            ..pedido()
+        };
+        let xml = xml_do_toast(&pedido, None);
+        assert!(
+            xml.ends_with(
+                r#"<actions><input id="resposta" type="text" placeHolderContent="Digite"/></actions></toast>"#
+            ),
+            "{xml}"
+        );
+        assert!(!xml.contains("hint-inputId"), "sem o botão, sem o hint: {xml}");
     }
 
     #[test]

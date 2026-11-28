@@ -284,6 +284,11 @@ pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Pont
     ponte.estado(nucleo.conversas().assinar_carregada(), super::links::ao_carregar);
     // A "Nova conversa" da Jump List (9.10) que esperava a lista também.
     ponte.estado(nucleo.conversas().assinar_carregada(), super::jump_list::ao_carregar);
+    // O toque no toast pelo ativador COM (IR-19) que esperava a lista também.
+    ponte.estado(
+        nucleo.conversas().assinar_carregada(),
+        crate::telas::toasts::ativacao::ao_carregar,
+    );
     // A mensagem nova com a janela sem o foco pisca o botão da barra (5.6).
     ponte.eventos(nucleo.avisos().assinar(), |ui, aviso| {
         crate::telas::principal::barra_de_tarefas::ao_avisar(ui, &aviso)
@@ -567,10 +572,17 @@ pub fn abrir_de_novo(ui: &mut Ui, argumentos: Vec<String>) {
         recusados = pedido.recusados,
         nova_conversa = pedido.nova_conversa,
         sair = pedido.sair,
+        toque = pedido.toque.is_some(),
         "outra instância pediu a janela"
     );
     if pedido.sair {
         super::jump_list::sair(ui);
+        return;
+    }
+    // O toque no toast que outra instância recebeu do ativador COM (IR-19): quem decide a janela é
+    // a ação dele (o "Marcar como lida" e a resposta digitada não a trazem).
+    if let Some(toque) = pedido.toque {
+        crate::telas::toasts::ativacao::ao_tocar(ui, toque);
         return;
     }
     if !super::inicio::trazer_a_janela(&pedido) {

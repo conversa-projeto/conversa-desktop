@@ -30,6 +30,9 @@ windows = { workspace = true, features = [
     "Data_Xml_Dom",
     "Foundation",
     "UI_Notifications",
+    # O ativador COM do toast (o `INotificationActivationCallback` e a fábrica pelo
+    # `CoRegisterClassObject`, do `Win32_System_Com`; IR-19, CON-12, DSK-05).
+    "Win32_UI_Notifications",
     # Os papéis "Padrão" e "Comunicação" dos periféricos de áudio (TODO 8.20; o contorno da IR-128):
     # o `IMMDeviceEnumerator` e o nome amigável do aparelho (`PKEY_Device_FriendlyName`).
     "Win32_Devices_FunctionDiscovery",
@@ -64,3 +67,6 @@ windows = { workspace = true, features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
+# O `#[implement]` do ativador COM do toast (o código que ele gera chama o `windows_core` pelo
+# nome; a mesma versão que o `windows` já traz no `Cargo.lock`).
+windows-core = "0.62"

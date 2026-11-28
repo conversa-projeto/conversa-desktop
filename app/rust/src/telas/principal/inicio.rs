@@ -7,7 +7,9 @@
 //! - o link do `conversa://` (TODO 5.8, o [`super::links`]): a conversa abre quando a lista da
 //!   sessão chega. O link recusado não abre nada (no começo, a janela abre como sempre);
 //! - as tarefas da Jump List (TODO 9.10, o [`super::jump_list`]): a "Nova conversa" espera a lista
-//!   como o link; o "Sair do Conversa" no começo sai antes, no `main`.
+//!   como o link; o "Sair do Conversa" no começo sai antes, no `main`;
+//! - o `-ToastActivated` do ativador COM do toast (IR-19): o app sobe na bandeja, como o
+//!   `--minimizado`, e o toque chega pela fábrica (o `crate::telas::toasts::ativacao`).
 
 use aylis::prelude::*;
 use conversa_sistema::argumentos::ArgumentosDoApp;
@@ -31,6 +33,11 @@ pub fn usar_os_argumentos(ui: &mut Ui, argumentos: &ArgumentosDoApp) {
     // A "Nova conversa" da Jump List (9.10) espera a lista da sessão, como o link.
     if argumentos.nova_conversa {
         super::jump_list::guardar_a_nova_conversa(ui);
+    }
+    // O toque no toast vindo nos argumentos (o repassado; o do ativador COM chega pela fábrica)
+    // também espera a lista.
+    if let Some(toque) = argumentos.toque.clone() {
+        crate::telas::toasts::ativacao::ao_tocar(ui, toque);
     }
     if !argumentos.minimizado {
         return;

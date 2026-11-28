@@ -13,6 +13,10 @@ use conversa_sistema::{Inicio, InstanciaUnica, OutraInstancia};
 /// Quanto o fim do app espera as tarefas do núcleo terminarem.
 const ESPERA_NO_FIM: Duration = Duration::from_secs(2);
 
+/// Quanto a instância que o COM começou para um toque no toast (com o Conversa já aberto) espera o
+/// toque chegar à fábrica antes de sair sem repassar nada (IR-19).
+const ESPERA_DO_TOQUE: Duration = Duration::from_secs(10);
+
 /// O som de mensagem do web (`public/notification.mp3`, TODO 5.2), nos recursos do app.
 const SOM_DE_MENSAGEM: &[u8] = include_bytes!("../../assets/sons/notification.mp3");
 
@@ -70,6 +74,9 @@ fn comecar(registro: Option<Registro>) -> ExitCode {
 /// frente, e esta instância sai sem montar o núcleo (nenhum socket, nenhuma janela).
 fn repassar(outra: &OutraInstancia) -> ExitCode {
     let argumentos = argumentos_do_processo();
+    if conversa_sistema::argumentos::ArgumentosDoApp::ler(&argumentos).ativador {
+        return repassar_o_toque(outra);
+    }
     match outra.repassar(&argumentos) {
         Ok(()) => {
             tracing::info!(
@@ -81,6 +88,90 @@ fn repassar(outra: &OutraInstancia) -> ExitCode {
         Err(erro) => {
             tracing::warn!(%erro, "o Conversa já estava aberto nesta sessão e não atendeu: esta instância sai");
             ExitCode::FAILURE
+        }
+    }
+}
+
+/// O COM começou esta instância para um toque no toast (o `-ToastActivated`, IR-19), mas o Conversa
+/// já estava aberto sem a fábrica ligada (a corrida do começo, ou a fábrica que não ligou): esta
+/// liga a fábrica, espera o toque e o repassa à primeira pela instância única, sem núcleo nem
+/// janela. Sem toque em [`ESPERA_DO_TOQUE`], sai sem repassar nada. O texto digitado não vai ao
+/// registro do app.
+fn repassar_o_toque(outra: &OutraInstancia) -> ExitCode {
+    let (enviar, receber) = std::sync::mpsc::channel();
+    let ativador = conversa_sistema::ativador::ligar(Box::new(move |toque| {
+        let _ = enviar.send(toque);
+    }));
+    let _ativador = match ativador {
+        Ok(ativador) => ativador,
+        Err(erro) => {
+            tracing::warn!(%erro, "o toque no toast com o Conversa já aberto: a fábrica não ligou");
+            return ExitCode::FAILURE;
+        }
+    };
+    let Ok(toque) = receber.recv_timeout(ESPERA_DO_TOQUE) else {
+        tracing::info!("o COM começou o Conversa para um toque no toast, e nenhum chegou: esta instância sai");
+        return ExitCode::SUCCESS;
+    };
+    match outra.repassar(&toque.para_repassar()) {
+        Ok(()) => {
+            tracing::info!("o toque no toast foi repassado ao Conversa já aberto");
+            ExitCode::SUCCESS
+        }
+        Err(erro) => {
+            tracing::warn!(%erro, "o Conversa já estava aberto e não recebeu o toque no toast");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// O ativador COM do toast no registro do usuário (IR-19, resolvida no app): o `LocalServer32`
+/// deste executável (o de outro que existe, o do instalador, fica) e o `CustomActivator` do
+/// AppUserModelID. Poucos valores, antes da janela. A instância de teste (o `CONVERSA_INSTANCIA`)
+/// não mexe e fica sem o ativador (a fábrica é a do app de verdade). No registro do app, só a
+/// situação (o caminho tem o nome do usuário).
+fn registrar_o_ativador() -> bool {
+    if conversa::nome_da_instancia() != conversa::NOME_DA_INSTANCIA {
+        tracing::info!("instância de teste: o ativador do toast fica desligado");
+        return false;
+    }
+    let Some(chaves) = conversa_sistema::chaves_do_usuario::do_sistema() else {
+        return false;
+    };
+    let exe = match std::env::current_exe() {
+        Ok(exe) => exe,
+        Err(erro) => {
+            tracing::warn!(erro = %resumo_do_erro(&erro), "sem o caminho do executável: o ativador do toast fica desligado");
+            return false;
+        }
+    };
+    let existe = |caminho: &std::path::Path| caminho.exists();
+    match conversa_sistema::ativador::registrar_se_preciso(chaves.as_ref(), &exe, conversa::AUMID, &existe) {
+        Ok(situacao) => {
+            tracing::info!(?situacao, "o ativador do toast foi conferido no Windows");
+            true
+        }
+        Err(erro) => {
+            tracing::warn!(%erro, "o ativador do toast não foi registrado no Windows");
+            false
+        }
+    }
+}
+
+/// Liga a fábrica do ativador (IR-19): o toque no toast volta à tela pelo `Poster`.
+fn ligar_o_ativador(ui: &aylis::prelude::Ui) -> Option<conversa_sistema::ativador::AtivadorLigado> {
+    let poster = ui.poster();
+    let ligado = conversa_sistema::ativador::ligar(Box::new(move |toque| {
+        poster.post(move |ui| conversa::telas::toasts::ativacao::ao_tocar(ui, toque));
+    }));
+    match ligado {
+        Ok(ativador) => {
+            tracing::info!("o ativador do toast está ligado");
+            Some(ativador)
+        }
+        Err(erro) => {
+            tracing::warn!(%erro, "o ativador do toast não ligou: os botões do toast ficam pelo app aberto");
+            None
         }
     }
 }
@@ -183,6 +274,8 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
     let sistema = conversa::ouvir_o_sistema(&nucleo);
     // O `conversa://` no Windows (5.8; o contorno da IR-17), fora da thread da tela.
     registrar_o_protocolo(&rt);
+    // O ativador COM do toast no Windows (IR-19): o registro, antes da janela.
+    let ativador_registrado = registrar_o_ativador();
     // Os sons (5.2): um por lote de mensagens que avisa, no alto-falante (a saída escolhida, ou a
     // padrão), com o mudo das preferências e calados no "Não perturbe" (5.10: o do app e o do
     // Windows, que o `ouvir_o_sistema` ligou).
@@ -242,8 +335,15 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
             aylis::platform::win::hwnd,
             Some(conversa::telas::chamada::miniatura::gancho_do_windows()),
         );
-        // O toast do Windows com o som do app (5.3; o contorno da IR-19), no lugar do do Aylis.
-        conversa::telas::toasts::servico::usar_os_toasts_do_sistema(&mut app.ui);
+        // O toast do Windows com o som do app (5.3), no lugar do do Aylis, com o ativador COM (IR-19:
+        // os botões em segundo plano e a resposta digitada, também com o app fechado). A fábrica
+        // vive até o fim do `run`.
+        let ativador = if ativador_registrado {
+            ligar_o_ativador(&app.ui)
+        } else {
+            None
+        };
+        conversa::telas::toasts::servico::usar_os_toasts_do_sistema(&mut app.ui, ativador.is_some());
         // As chamadas (6.7): o gerenciador do núcleo, com o toque em laço na saída dos sons (calado
         // no "não perturbe" com a escolha de só piscar) e, até a 6.4, sem a mídia (a ADR 0004 ainda é
         // uma proposta): o "Atender" entra, sem som. Depois dos toasts e do piscar, que a janela usa.

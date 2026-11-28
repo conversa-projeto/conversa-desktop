@@ -246,8 +246,8 @@ impl ToastsDeMensagem {
     }
 
     /// "Responder" no toast com o texto (5.4): o texto vai pela fila de envio (3.9) e a conversa
-    /// fica lida, como o Kotlin. O Aylis ainda não dá o campo de texto do toast (IR-19): até lá, o
-    /// "Responder" do app abre a conversa com o campo focado, e isto espera a IR-19.
+    /// fica lida, como o Kotlin. O texto vem do campo do toast pelo ativador COM do app (IR-19,
+    /// resolvida no app: `conversa_sistema::ativador`), também com o app fechado.
     pub async fn responder(&self, conversa_id: i64, texto: &str) -> Result<i64, ErroEnvio> {
         let id = self.interno.pecas.envio.enviar_texto(conversa_id, texto).await?;
         tracing::info!(conversa = conversa_id, "a resposta do toast foi para a fila de envio");

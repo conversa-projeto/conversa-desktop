@@ -405,3 +405,48 @@ fn os_links_ruins_do_comeco_nao_abrem_nada() {
         assert_eq!(secao_atual(ui), Secao::Chat, "{ruim:?}");
     }
 }
+
+/// O toque no toast com o app fechado pelo ativador COM (IR-19, resolvida no app; CON-12,
+/// DSK-05): o COM começa o app com o `-ToastActivated -Embedding`, que sobe na bandeja (sem
+/// janela), e a fábrica entrega os toques antes de a lista chegar: eles esperam a lista (nada abre
+/// antes) e, com ela, o "Responder" sem texto traz a janela e abre o grupo.
+#[test]
+fn o_toque_do_ativador_com_o_app_fechado_sobe_na_bandeja_e_espera_a_lista() {
+    use conversa_sistema::ativador::{AcaoDoToast, ToqueNoToast, argumentos_da_acao};
+
+    let rt = runtime();
+    let http = rt.block_on(servidor(Some(LISTA_LENTA)));
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &http, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    // O `main` do app que o COM começou: `"<exe>" -ToastActivated -Embedding`.
+    usar_os_argumentos(
+        ui,
+        &ArgumentosDoApp::ler(&argumentos(&["-ToastActivated", "-Embedding"])),
+    );
+    let form = abrir_como_a_plataforma(ui);
+    assert!(ui.take_start_hidden(form), "o app do ativador sobe na bandeja");
+    let toque = |acao| ToqueNoToast {
+        argumentos: argumentos_da_acao(acao, GRUPO).expect("id positivo"),
+        entradas: vec![("resposta".into(), String::new())],
+    };
+    // A fábrica entrega os toques (pelo `Poster`, como o `main`) antes de a lista chegar.
+    conversa::telas::toasts::ativacao::ao_tocar(ui, toque(AcaoDoToast::MarcarComoLida));
+    conversa::telas::toasts::ativacao::ao_tocar(ui, toque(AcaoDoToast::Responder));
+    ui.process_posted();
+    assert!(
+        !*nucleo.conversas().assinar_carregada().borrow(),
+        "a lista ainda não chegou"
+    );
+    assert_eq!(aberta(ui), None, "antes da lista, nada abre");
+    assert!(!pedidos(ui, form).contains(&WindowCommand::Show), "nem a janela vem");
+    assert!(!janela_a_mostra(&nucleo));
+    assert!(
+        esperar(ui, |ui| aberta(ui) == Some(GRUPO)),
+        "o Responder sem texto abre o grupo"
+    );
+    assert!(pedidos(ui, form).contains(&WindowCommand::Show));
+    assert!(janela_a_mostra(&nucleo));
+}

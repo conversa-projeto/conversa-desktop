@@ -17,7 +17,10 @@
 //!   fim da sessão tira todos e solta os forms;
 //! - a resposta a uma postagem (5.9, o WS 64): "<nome> respondeu a uma postagem", com o grupo e a
 //!   hora no título e sem foto;
-//! - sem o serviço do sistema, nada sai (nem o texto dentro da janela).
+//! - sem o serviço do sistema, nada sai (nem o texto dentro da janela);
+//! - com o ativador COM (IR-19, resolvida no app): o campo da resposta e os botões em segundo
+//!   plano; o toque como a fábrica o entrega (ou repassado) marca como lida e responde com o texto
+//!   pela fila de envio, sem abrir a janela.
 //!
 //! E os pontos de encontro com os outros lotes da rodada 4 (a junção):
 //! - o "não perturbe" (5.10): com o modo do app até o prazo, ou o "não incomodar", a apresentação e
@@ -53,6 +56,7 @@ use conversa_rede::http::ConfigHttp;
 use conversa_rede::tempo_real::{AbrirSocket, EstadoConexao};
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
 use conversa_sistema::argumentos::ArgumentosDoApp;
+use conversa_sistema::ativador::ToqueNoToast;
 use conversa_sistema::toast::{AoTocar, PedidoDeToast, ToastsDoSistema};
 use conversa_testes::{
     ConexaoFalsa, RelogioControlado, RespostaFalsa, ServidorHttpFalso, SistemaFalso, SocketFalso, fixtures,
@@ -235,6 +239,13 @@ impl Servidor {
                     Some(RespostaFalsa::json(200, &serde_json::Value::from(lista).to_string()))
                 }
                 ("POST", "/api/mensagem/visualizar") => Some(RespostaFalsa::json(200, r#"{"sucesso":true}"#)),
+                // A resposta digitada no toast (o ativador COM, IR-19), pela fila de envio.
+                ("PUT", "/api/mensagem") => Some(RespostaFalsa::json(
+                    200,
+                    &format!(
+                        r#"{{"id":299,"usuario_id":{EU},"conversa_id":{DIRETA},"inserida":"2026-11-15T14:00:00.000Z","alterada":null,"visivel_em":null,"excluida_em":null,"excluida_por":null,"mensagem_referencia":null}}"#
+                    ),
+                )),
                 ("GET", "/api/cadastro") => Some(RespostaFalsa::json(200, r#"{"aberto":true}"#)),
                 ("GET", "/api/usuario/contatos") => Some(RespostaFalsa::json(200, contatos)),
                 _ => sincronizacao_vazia(r),
@@ -414,6 +425,14 @@ fn buscas_da(servidor: &Servidor, conversa: i64) -> usize {
         .iter()
         .filter(|r| r.parametro("conversa").as_deref() == Some(conversa.as_str()))
         .count()
+}
+
+/// O [`com_os_toasts_falsos`] com o ativador COM ligado (IR-19): os botões em segundo plano e o campo.
+fn com_os_toasts_falsos_e_o_ativador(ui: &mut Ui) -> ToastsFalsos {
+    let falsos = ToastsFalsos::default();
+    let servico = ToastsEmSilencio::com_o_ativador(Box::new(falsos.clone()), ui.poster());
+    ui.services_mut().notifications = Some(Box::new(servico));
+    falsos
 }
 
 /// O app com o serviço do app no lugar do do Aylis, e o "Windows" falso por baixo.
@@ -1290,4 +1309,172 @@ fn depois_do_sair_da_conta_nenhum_toast_chega_e_os_abertos_somem() {
     assert_eq!(saida.quantos(), 2, "nem som");
     assert!(ui.find_path("frmToast").is_none(), "nenhum form de toast");
     tarefa_dos_sons.abort();
+}
+
+/// Os textos dos `PUT /mensagem` que chegaram (a fila de envio).
+fn textos_enviados(servidor: &Servidor) -> Vec<(i64, String)> {
+    servidor
+        .http
+        .recebidas_em("PUT", "/api/mensagem")
+        .iter()
+        .map(|r| {
+            let corpo: serde_json::Value =
+                serde_json::from_str(r.corpo_texto().unwrap_or_default()).expect("o corpo é JSON");
+            (
+                corpo["conversa_id"].as_i64().unwrap_or(0),
+                corpo["conteudos"][0]["conteudo"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned(),
+            )
+        })
+        .collect()
+}
+
+/// O toque como o Windows o entrega à fábrica do ativador (o `Activate`): os argumentos do botão
+/// do pedido na tela e o valor do campo.
+fn toque_do_ativador(falsos: &ToastsFalsos, etiqueta: u32, botao: &str, texto: &str) -> ToqueNoToast {
+    let pedido = travar(&falsos.0)
+        .na_tela
+        .get(&etiqueta)
+        .cloned()
+        .expect("o toast está na tela");
+    let argumentos = pedido
+        .acoes_em_segundo_plano
+        .iter()
+        .find(|(id, _)| id == botao)
+        .map(|(_, argumentos)| argumentos.clone())
+        .expect("o botão vai em segundo plano");
+    let (campo, _) = pedido.campo_de_texto.expect("o toast tem o campo");
+    ToqueNoToast {
+        argumentos,
+        entradas: vec![(campo, texto.to_owned())],
+    }
+}
+
+/// O ativador COM (IR-19, resolvida no app; CON-12, DSK-05): o toast de conversa tem o campo da
+/// resposta, o "Marcar como lida" e o "Responder" vão em segundo plano (o corpo continua pelo
+/// link). O toque chega como a fábrica o entrega (o `ao_tocar`) ou repassado por outra instância
+/// (o `abrir_de_novo`); o mesmo argumento pelo `Activated` não faz nada. "Marcar como lida" e a
+/// resposta com texto não abrem a janela nem a conversa; o texto vai pela fila de envio; sem
+/// texto, a conversa abre com o campo focado; o toque de uma conversa fora da lista não faz nada.
+#[test]
+fn com_o_ativador_o_campo_e_os_botoes_em_segundo_plano_marcam_como_lida_e_respondem_sem_abrir() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let (nucleo, conexao) = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut avisos = nucleo.avisos().assinar();
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let falsos = com_os_toasts_falsos_e_o_ativador(ui);
+    // A janela na bandeja (o app que o COM começou sobe assim): nada a traz, menos o "Responder"
+    // sem texto.
+    usar_os_argumentos(
+        ui,
+        &ArgumentosDoApp::ler(&["-ToastActivated".to_owned(), "-Embedding".to_owned()]),
+    );
+    let principal = abrir_principal(ui);
+    assert!(ui.take_start_hidden(principal), "o app do ativador sobe na bandeja");
+    sossegar(ui);
+    let _ = pedidos_a_janela(ui, principal);
+
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, DIRETA, 301);
+    let pedido = mostrados(ui, &falsos, 1).pop().expect("o toast");
+    assert_eq!(
+        pedido.link.as_deref(),
+        Some("conversa://conversa/42"),
+        "o corpo pelo link"
+    );
+    assert!(pedido.acoes_pelo_link.is_empty(), "o Responder não vai mais pelo link");
+    assert_eq!(
+        pedido.campo_de_texto,
+        Some(("resposta".into(), "Digite uma mensagem".into()))
+    );
+    assert_eq!(pedido.acao_do_campo.as_deref(), Some(ACAO_RESPONDER));
+    assert_eq!(
+        pedido.acoes_em_segundo_plano,
+        [
+            ("lida".into(), "toast;acao=lida;conversa=42".into()),
+            ("responder".into(), "toast;acao=responder;conversa=42".into())
+        ]
+    );
+    let xml = conversa_sistema::toast::xml_do_toast(&pedido, None);
+    assert!(
+        xml.contains(r#"<input id="resposta" type="text""#)
+            && xml.contains(r#"arguments="toast;acao=lida;conversa=42" activationType="background"/>"#)
+            && xml.contains(r#"activationType="background" hint-inputId="resposta"/>"#),
+        "{xml}"
+    );
+
+    // O argumento do botão pelo `Activated` (se o Windows também o mandar): nada.
+    falsos.tocar(1042, "toast;acao=lida;conversa=42");
+    sossegar(ui);
+    assert!(
+        vistas_pedidas(&servidor).is_empty(),
+        "o Activated não marca: quem marca é o ativador"
+    );
+
+    // "Marcar como lida" pela fábrica: a não lida vai ao servidor, o toast sai, nada abre.
+    let lida = toque_do_ativador(&falsos, 1042, ACAO_LIDA, "");
+    conversa::telas::toasts::ativacao::ao_tocar(ui, lida);
+    esperar(ui, "a mensagem vista no servidor", |_| {
+        vistas_pedidas(&servidor) == [(DIRETA, 301)]
+    });
+    esperar(ui, "o toast fora da central", |_| falsos.na_tela().is_empty());
+    sossegar(ui);
+    assert!(
+        conversa::telas::chat::ligacao::aberto(ui).is_none(),
+        "a conversa não abre"
+    );
+    assert!(!pedidos_a_janela(ui, principal).contains(&WindowCommand::Show));
+    assert!(!janela_a_mostra(&nucleo));
+
+    // "Responder" com o texto, repassado por outra instância (o COM começou outro processo): o
+    // texto vai pela fila de envio, a conversa fica lida, nada abre.
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, DIRETA, 302);
+    assert_eq!(mostrados(ui, &falsos, 1).len(), 1);
+    let resposta = toque_do_ativador(&falsos, 1042, ACAO_RESPONDER, "  até já  ");
+    abrir_de_novo(ui, resposta.para_repassar());
+    esperar(ui, "a resposta no servidor", |_| {
+        textos_enviados(&servidor) == [(DIRETA, "até já".to_owned())]
+    });
+    esperar(ui, "a 302 vista no servidor", |_| {
+        vistas_pedidas(&servidor).contains(&(DIRETA, 302))
+    });
+    sossegar(ui);
+    assert!(
+        conversa::telas::chat::ligacao::aberto(ui).is_none(),
+        "a conversa não abre"
+    );
+    assert!(!pedidos_a_janela(ui, principal).contains(&WindowCommand::Show));
+    assert!(!janela_a_mostra(&nucleo));
+
+    // O toque de uma conversa fora da lista da conta: nada (nem vista, nem envio).
+    let vistas = vistas_pedidas(&servidor).len();
+    for argumentos in ["toast;acao=lida;conversa=999", "toast;acao=responder;conversa=999"] {
+        conversa::telas::toasts::ativacao::ao_tocar(
+            ui,
+            ToqueNoToast {
+                argumentos: argumentos.into(),
+                entradas: vec![("resposta".into(), "não vai".into())],
+            },
+        );
+    }
+    sossegar(ui);
+    assert_eq!(vistas_pedidas(&servidor).len(), vistas);
+    assert_eq!(textos_enviados(&servidor).len(), 1);
+
+    // "Responder" sem texto: a janela vem e a conversa abre com o campo focado.
+    chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, DIRETA, 303);
+    assert_eq!(mostrados(ui, &falsos, 1).len(), 1);
+    let vazio = toque_do_ativador(&falsos, 1042, ACAO_RESPONDER, "   ");
+    conversa::telas::toasts::ativacao::ao_tocar(ui, vazio);
+    esperar(ui, "a conversa aberta com o campo focado", |ui| {
+        conversa::telas::chat::ligacao::aberto(ui)
+            .is_some_and(|(c, id)| id == DIRETA && ui.focused(principal) == Some(c.memMensagem.id))
+    });
+    assert!(pedidos_a_janela(ui, principal).contains(&WindowCommand::Show));
+    assert_eq!(textos_enviados(&servidor).len(), 1, "sem texto, nada vai");
 }

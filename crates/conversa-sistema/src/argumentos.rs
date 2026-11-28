@@ -1,11 +1,14 @@
 //! Os argumentos da linha de comando do app (os do começo e os que outra instância repassa pela
 //! instância única, 1.17): o [`ARGUMENTO_MINIMIZADO`] do iniciar com o Windows (TODO 5.7) e o link
 //! do `conversa://` (TODO 5.8, o [`crate::protocolo`]); as tarefas da Jump List (TODO 9.10,
-//! DSK-28): o [`ARGUMENTO_NOVA_CONVERSA`] e o [`ARGUMENTO_SAIR`].
+//! DSK-28): o [`ARGUMENTO_NOVA_CONVERSA`] e o [`ARGUMENTO_SAIR`]; o toque no toast pelo ativador
+//! COM (IR-19, o [`crate::ativador`]): o `-ToastActivated` (o `-Embedding` do COM fica de fora) e o
+//! toque que outra instância repassa.
 //!
 //! Vêm de fora (o atalho, o registro, o navegador, outro programa): o que não é conhecido é
 //! ignorado, o link fora do formato é recusado, e nada deles vai ao registro do app, só quantos são.
 
+use crate::ativador::{ARGUMENTO_DO_ATIVADOR, ARGUMENTO_DO_COM, ToqueNoToast};
 use crate::iniciar_com_o_windows::ARGUMENTO_MINIMIZADO;
 use crate::protocolo::{LeituraDoLink, LinkDoConversa, ler_link};
 
@@ -29,6 +32,12 @@ pub struct ArgumentosDoApp {
     pub sair: bool,
     /// O link do `conversa://` (5.8): só quando há **um**, no formato, e nenhum recusado.
     pub link: Option<LinkDoConversa>,
+    /// O app começado pelo COM para um toque no toast (o `-ToastActivated` do ativador, IR-19): sobe
+    /// na bandeja, sem janela, como o `--minimizado`, e o toque chega pelo ativador.
+    pub ativador: bool,
+    /// O toque no toast que outra instância recebeu do ativador e repassou (o
+    /// [`ToqueNoToast::para_repassar`]).
+    pub toque: Option<ToqueNoToast>,
     /// Quantos argumentos do `conversa://` ficaram de fora (fora do formato, ou mais de um link):
     /// com algum, nenhum link abre.
     pub recusados: usize,
@@ -41,6 +50,7 @@ impl ArgumentosDoApp {
     pub fn ler(argumentos: &[String]) -> Self {
         let mut lidos = Self::default();
         let mut links = Vec::new();
+        let mut toque = ToqueNoToast::default();
         for argumento in argumentos {
             if argumento == ARGUMENTO_MINIMIZADO {
                 lidos.minimizado = true;
@@ -54,6 +64,17 @@ impl ArgumentosDoApp {
                 lidos.sair = true;
                 continue;
             }
+            if argumento == ARGUMENTO_DO_ATIVADOR {
+                lidos.ativador = true;
+                continue;
+            }
+            if argumento.eq_ignore_ascii_case(ARGUMENTO_DO_COM) || argumento.eq_ignore_ascii_case("/Embedding") {
+                // O que o COM acrescenta ao começar o servidor local: nada a fazer.
+                continue;
+            }
+            if toque.ler_argumento(argumento) {
+                continue;
+            }
             match ler_link(argumento) {
                 LeituraDoLink::NaoE => lidos.ignorados += 1,
                 LeituraDoLink::Recusado => lidos.recusados += 1,
@@ -65,6 +86,13 @@ impl ArgumentosDoApp {
         } else {
             lidos.recusados += links.len();
         }
+        if !toque.argumentos.is_empty() {
+            lidos.toque = Some(toque);
+        }
+        // O toque no toast (pelo COM ou repassado) sobe sem janela: quem decide é a ação dele.
+        if lidos.ativador || lidos.toque.is_some() {
+            lidos.minimizado = true;
+        }
         if lidos.link.is_some() || lidos.recusados > 0 || lidos.nova_conversa {
             lidos.minimizado = false;
         }
@@ -73,6 +101,8 @@ impl ArgumentosDoApp {
             lidos.minimizado = false;
             lidos.nova_conversa = false;
             lidos.link = None;
+            lidos.toque = None;
+            lidos.ativador = false;
         }
         lidos
     }
@@ -223,5 +253,50 @@ mod testes {
             },
             "sair: nada abre"
         );
+    }
+
+    #[test]
+    fn o_comeco_pelo_ativador_sobe_na_bandeja_e_o_embedding_fica_de_fora() {
+        for argumentos in [
+            &["-ToastActivated"][..],
+            &["-ToastActivated", "-Embedding"][..],
+            &["-ToastActivated", "/Embedding"][..],
+        ] {
+            assert_eq!(
+                ler(argumentos),
+                ArgumentosDoApp {
+                    ativador: true,
+                    minimizado: true,
+                    ..ArgumentosDoApp::default()
+                },
+                "{argumentos:?}"
+            );
+        }
+        for outro in ["-toastactivated", "--ToastActivated", "-ToastActivated=1"] {
+            let lidos = ler(&[outro]);
+            assert!(!lidos.ativador && !lidos.minimizado, "{outro:?}");
+            assert_eq!(lidos.ignorados, 1, "{outro:?}");
+        }
+        assert!(!ler(&["-ToastActivated", "--sair"]).ativador, "sair vale sobre tudo");
+    }
+
+    #[test]
+    fn o_toque_repassado_volta_com_o_texto_e_sem_janela() {
+        let toque = ToqueNoToast {
+            argumentos: "toast;acao=responder;conversa=42".into(),
+            entradas: vec![("resposta".into(), "oi --sair conversa://conversa/1".into())],
+        };
+        let lidos = ArgumentosDoApp::ler(&toque.para_repassar());
+        assert_eq!(
+            lidos,
+            ArgumentosDoApp {
+                toque: Some(toque.clone()),
+                minimizado: true,
+                ..ArgumentosDoApp::default()
+            },
+            "o texto não vira argumento"
+        );
+        // Só a entrada, sem o toque: nada.
+        assert_eq!(ler(&["--entrada-do-toast=resposta=oi"]), ArgumentosDoApp::default());
     }
 }

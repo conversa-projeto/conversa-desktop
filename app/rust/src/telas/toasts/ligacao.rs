@@ -13,8 +13,9 @@
 //!   que ainda vier pelo `Activated` com o [`conversa_sistema::toast::CLIQUE`];
 //! - com o "não perturbe" (5.10), nada sai (o [`super::deve_mostrar`]);
 //! - os botões (5.4, FC-604): "Marcar como lida" vê as não lidas da conversa pelo núcleo, sem abrir
-//!   a janela; "Responder" abre a conversa com o campo focado, como o clique (o texto digitado no
-//!   toast espera a IR-19);
+//!   a janela; "Responder" abre a conversa com o campo focado, como o clique; com o ativador COM
+//!   (IR-19, o [`super::ativacao`]), os dois vão em segundo plano, e o texto digitado no toast vai
+//!   pela fila de envio, também com o app fechado;
 //! - sem o serviço de notificações do sistema (os testes de tela que não o põem, o app sem
 //!   plataforma), nada sai: o Aylis mostraria o texto dentro da janela, e o toast não é isso.
 
@@ -145,7 +146,8 @@ pub fn ao_clicar(ui: &mut Ui, conversa_id: i64) {
 pub fn ao_tocar_no_botao(ui: &mut Ui, conversa_id: i64, acao: &str) {
     match acao {
         ACAO_LIDA => marcar_como_lida(ui, conversa_id),
-        // Até a IR-19, sem o texto: abre a conversa com o campo focado, como o clique.
+        // Pelo `Activated` (sem o ativador COM), sem o texto: abre a conversa com o campo focado,
+        // como o clique. Com o ativador, o texto chega pelo `super::ativacao`.
         ACAO_RESPONDER => ao_clicar(ui, conversa_id),
         _ => tracing::warn!(conversa = conversa_id, "botão de toast desconhecido"),
     }
@@ -153,7 +155,7 @@ pub fn ao_tocar_no_botao(ui: &mut Ui, conversa_id: i64, acao: &str) {
 
 /// "Marcar como lida": o núcleo fecha o toast e vê as não lidas da conversa, fora da tela; a janela
 /// fica como estava.
-fn marcar_como_lida(ui: &mut Ui, conversa_id: i64) {
+pub(crate) fn marcar_como_lida(ui: &mut Ui, conversa_id: i64) {
     tracing::info!(conversa = conversa_id, "o botão do toast marca a conversa como lida");
     let Some(nucleo) = crate::telas::nucleo(ui) else {
         return;
