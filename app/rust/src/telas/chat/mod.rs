@@ -269,7 +269,7 @@ pub struct EstadoDoChat {
     pub encaminhando: Option<RespostaAMensagem>,
     /// Os arquivos escolhidos para a próxima mensagem, na ordem (4.3): a faixa acima do campo.
     pub anexos: Vec<AnexoNoCampo>,
-    /// Algum tipo de anexo pode ir (GER-09): o "Anexar" do campo aparece.
+    /// Algum tipo de anexo pode ir (GER-09): o "Arquivo" do "+" aparece (o "+" fica sempre).
     pub pode_anexar: bool,
     /// O áudio pode ir (a permissão `audio`, 4.9; W `auth.pode(CodigoPermissao.Audio)`): o "Gravar
     /// áudio" do campo aparece (com o campo vazio).

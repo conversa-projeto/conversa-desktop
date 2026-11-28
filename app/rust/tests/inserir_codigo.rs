@@ -24,7 +24,7 @@ use aylis::controls::{Memo, Popover, VirtualList};
 use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, Modifiers, Ui};
 use conversa::generated::{FrmChatComponents, Label};
 use conversa::telas::chat::ligacao as chat;
-use conversa::telas::chat::{codigo, colar};
+use conversa::telas::chat::{codigo_no_campo as codigo, colar};
 use conversa_banco::Banco;
 use conversa_dados::{ConfigDoEnvio, ConfigDoNucleo, Nucleo};
 use conversa_modelo::codigo_no_campo::CodigoNoCampo;

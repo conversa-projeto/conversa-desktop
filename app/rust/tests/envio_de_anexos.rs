@@ -936,7 +936,7 @@ fn so_arquivos_vao_pelo_enter_com_o_campo_vazio_e_o_enter_vazio_nao_manda_nada()
 }
 
 #[test]
-fn sem_a_permissao_o_tipo_fica_de_fora_com_o_aviso_e_sem_nenhuma_o_anexar_some() {
+fn sem_a_permissao_o_tipo_fica_de_fora_com_o_aviso_e_sem_nenhuma_o_mais_fica_com_o_codigo() {
     let rt = runtime();
     let servidor = rt.block_on(Servidor::subir());
     servidor.permitir(&[codigo::ARQUIVO]);
@@ -968,20 +968,31 @@ fn sem_a_permissao_o_tipo_fica_de_fora_com_o_aviso_e_sem_nenhuma_o_anexar_some()
         nomes_na_faixa(ui, &c)
     );
 
-    // Sem nenhum tipo de anexo, o "Anexar" some, e o texto do campo começa perto da borda.
+    // Sem nenhuma permissão de anexo, postagem, votação ou confirmação, o "+" fica, como no web
+    // (GER-09, 2026-11-28), só com o "Código"; o campo não muda de estilo.
     servidor.permitir(&[codigo::REAGIR]);
     nucleo.definir_janela_visivel(false);
     nucleo.definir_janela_visivel(true);
     assert!(
-        esperar(ui, |ui| !c.btnAnexar.visible(ui)),
-        "sem nenhum tipo, sem o Anexar"
+        esperar(ui, |_| !nucleo.permissoes().de_uso().atual().algum_anexo()),
+        "as permissões novas vieram"
     );
-    assert_eq!(c.memMensagem.style(ui), MemoStyle::CampoMensagemSemAnexar);
-    // E volta com uma.
-    servidor.permitir(&[codigo::IMAGEM]);
+    assert!(
+        esperar_o_mais(ui, &c, &["Código"]),
+        "o \"+\" só com o Código: {:?}",
+        itens_do_mais(ui, &c)
+    );
+    assert!(c.btnAnexar.visible(ui), "o \"+\" fica sem nenhuma permissão");
+    assert_eq!(c.memMensagem.style(ui), MemoStyle::CampoMensagem);
+    // E o "Arquivo" volta com um tipo.
+    servidor.permitir(&[codigo::ARQUIVO]);
     nucleo.definir_janela_visivel(false);
     nucleo.definir_janela_visivel(true);
-    assert!(esperar(ui, |ui| c.btnAnexar.visible(ui)), "o Anexar volta");
+    assert!(
+        esperar_o_mais(ui, &c, &["Arquivo", "Código"]),
+        "o Arquivo volta: {:?}",
+        itens_do_mais(ui, &c)
+    );
     assert_eq!(c.memMensagem.style(ui), MemoStyle::CampoMensagem);
 
     // O texto do que passa de 1 GB, depois do das permissões (o Kotlin).
@@ -1050,4 +1061,53 @@ fn anexar(ui: &mut Ui, c: &FrmChatComponents) -> bool {
         ui.process_posted();
     }
     true
+}
+
+/// Abre o "+" e devolve os textos dos itens à mostra, na ordem do menu, e fecha o menu (vazio: o
+/// "+" não abriu).
+fn itens_do_mais(ui: &mut Ui, c: &FrmChatComponents) -> Vec<String> {
+    if !ui.click(c.btnAnexar.id) {
+        return Vec::new();
+    }
+    ui.process_posted();
+    let principal = ui.root_of(c.btnAnexar.id);
+    let camadas: Vec<ComponentId> = ui
+        .children(principal)
+        .iter()
+        .copied()
+        .filter(|&filho| ui.class_name(filho) == Some("MenuOverlay"))
+        .collect();
+    if camadas.is_empty() {
+        return Vec::new();
+    }
+    for camada in camadas {
+        ui.free(camada);
+    }
+    let itens = [
+        (c.mniArquivo.visible(ui), c.mniArquivo.text(ui)),
+        (c.mniCamera.visible(ui), c.mniCamera.text(ui)),
+        (c.mniFigurinha.visible(ui), c.mniFigurinha.text(ui)),
+        (c.mniCodigo.visible(ui), c.mniCodigo.text(ui)),
+        (c.mniVotacao.visible(ui), c.mniVotacao.text(ui)),
+        (c.mniPostagem.visible(ui), c.mniPostagem.text(ui)),
+        (c.mniConfirmarLeitura.visible(ui), c.mniConfirmarLeitura.text(ui)),
+    ];
+    itens
+        .into_iter()
+        .filter(|(visivel, _)| *visivel)
+        .map(|(_, texto)| texto.to_string())
+        .collect()
+}
+
+/// Espera o "+" mostrar exatamente `esperados` (as permissões chegam ao chat pela ponte).
+fn esperar_o_mais(ui: &mut Ui, c: &FrmChatComponents, esperados: &[&str]) -> bool {
+    let limite = Instant::now() + Duration::from_secs(5);
+    while Instant::now() < limite {
+        if itens_do_mais(ui, c) == esperados {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+        ui.process_posted();
+    }
+    false
 }

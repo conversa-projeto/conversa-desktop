@@ -758,7 +758,9 @@ pub fn icone_do_anexo(anexo: &AnexoLocal) -> &'static str {
 /// numa aba do seletor de emojis, que o campo ainda não tem), "Votação" (7.16: só no grupo, com a
 /// permissão `votacao`) e "Postagem" (só no grupo, com a permissão `postagem`). O "Código" (7.29,
 /// sem permissão própria, como no web) está sempre: o "+" abre sempre o menu (até a 7.29, com só o
-/// "Arquivo", ia direto ao diálogo). A "Localização" do web entra com a linha dela no `TODO.md`.
+/// "Arquivo", ia direto ao diálogo) e fica à mostra mesmo sem nenhuma permissão de anexo, postagem,
+/// votação ou confirmação (até 2026-11-28 ele sumia, e o "Código" com ele; W `MessageInput.vue`,
+/// o botão sem `v-if`). A "Localização" do web entra com a linha dela no `TODO.md`.
 pub(crate) fn abrir_o_mais(ui: &mut Ui, c: &FrmChatComponents, estado: &EstadoDoChat) {
     let com_a_camera = camera::mostra_a_camera(estado.pode_fotografar, camera::ligacao::cameras_conhecidas(ui).len());
     let com_a_figurinha = figurinhas::pode_mandar(ui);
@@ -797,16 +799,6 @@ pub(crate) fn abrir_a_camera(ui: &mut Ui, vm: &ChatViewModel) {
     }
 }
 
-/// O "Anexar" do campo (4.3): só com algum tipo de anexo permitido (GER-09). Sem ele, o texto do
-/// campo começa mais perto da borda (o estilo sem a coluna do botão).
-fn mostrar_o_anexar(ui: &mut Ui, c: &FrmChatComponents, pode: bool) {
-    if c.btnAnexar.visible(ui) == pode {
-        return;
-    }
-    c.btnAnexar.set_visible(ui, pode);
-    // O estilo também depende da coluna do relógio das agendadas (7.24).
-    super::agendadas::acertar_o_campo(ui, c);
-}
 
 /// Roda `f` com o ViewModel do chat do form `form` (os handlers e o "Tentar de novo").
 pub(crate) fn com_o_vm(ui: &mut Ui, form: ComponentId, f: impl FnOnce(&ChatViewModel) + 'static) {
@@ -2785,13 +2777,8 @@ fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
     mostrar_os_anexos(ui, &c, estado.anexos);
     // O "Emoji" do campo, com a permissão `emoji` (7.28).
     super::codigo_no_campo::mostrar_o_emoji(ui, &c);
-    // O "+" também serve à postagem (7.20): no grupo, aparece só com ela; e à confirmação de
-    // leitura (7.19).
-    mostrar_o_anexar(
-        ui,
-        &c,
-        estado.pode_anexar || estado.pode_postar || estado.pode_criar_votacao || estado.acoes.pedir_confirmacao,
-    );
+    // O "+" fica sempre, como no web (GER-09, decisão de 2026-11-28): o "Código" não tem
+    // permissão; cada item do menu segue a sua no `abrir_o_mais`.
     barra_de_gravacao::permitir(ui, &c, estado.pode_gravar, algo_no_campo);
     // A agendada não responde postagem: o servidor recusa (7.24).
     super::agendadas::permitir(

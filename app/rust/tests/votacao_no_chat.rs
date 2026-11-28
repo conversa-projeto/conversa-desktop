@@ -1085,13 +1085,15 @@ fn o_erro_do_servidor_aparece_na_janela_e_o_botao_volta() {
 
 #[test]
 fn na_direta_e_sem_a_permissao_o_mais_nao_tem_votacao() {
-    // A direta: o "+" abre direto o diálogo, mesmo com a permissão `votacao`.
+    // A direta: o "+" abre o menu sem a "Votação", mesmo com a permissão `votacao` (o "Código" da
+    // 7.29 está sempre nele: até a 7.29, ia direto ao diálogo).
     let direta = cenario(Some(&[codigo::ARQUIVO, codigo::IMAGEM, codigo::VOTACAO]));
     let mut app = conversa::app_com(direta.nucleo.clone()).expect("o app abre");
     let ui = &mut app.ui;
     let (_, c, dialogo) = abrir_o_chat(ui, &direta.nucleo, DIRETA, 0);
     clicar(ui, c.btnAnexar.id);
-    assert_eq!(dialogo.aberturas(), 1, "o diálogo, direto");
+    assert_eq!(dialogo.aberturas(), 0, "o menu, não o diálogo");
+    assert!(!c.mniVotacao.visible(ui) && c.mniCodigo.visible(ui));
     ui.fire(c.mniVotacao.id, "on_click", &EventArgs::None);
     sossegar(ui);
     assert!(
