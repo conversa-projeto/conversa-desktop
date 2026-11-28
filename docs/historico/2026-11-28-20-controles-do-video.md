@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** ANX-05, TODO 4.11 (FC-408), pedido 30 ao Aylis
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `824d015`
 
 ## Contexto
 O vídeo da conversa já tocava no visualizador (registro `2026-11-15-15`), mas ficaram de fora do
