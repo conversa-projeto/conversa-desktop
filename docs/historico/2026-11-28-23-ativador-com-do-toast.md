@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** CON-12, DSK-05; IR-19 (o ativador COM e a resposta digitada); `TODO.md` 5.4 (a nota do "Responder" com o texto) e 5.8 (duas linhas novas); `docs/aylis/pedidos-ao-aylis.md` linhas 1 e 2
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `1fc1d53`
 
 ## Contexto
 O toast de conversa já abria a conversa pelo protocolo `conversa://`, também com o app fechado (registro `2026-11-27-07`). Faltavam duas coisas da IR-19: o **"Marcar como lida" com o app fechado**, que não fazia nada (o `foreground` só chega pelo `Activated`, com o app aberto), e a **resposta digitada no próprio toast** (o `<input>`). As duas pedem o ativador COM: o app desktop sem pacote só recebe os botões em segundo plano e o texto do campo por um servidor COM do `INotificationActivationCallback`. O responsável decidiu **resolver internamente** e anotar para o desenvolvedor do Aylis.
