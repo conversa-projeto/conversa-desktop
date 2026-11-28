@@ -4,7 +4,7 @@
 - **Tipo:** correção | build
 - **Itens:** CHA-13, CHA-16 (a miniatura e a pílula da câmera na de áudio), MSG-09 (o detalhe do status), ENV-29 (o clique que limpa a seleção), ANX-05 (os rótulos da velocidade), ANX-16 (a cor do slide), ANX-20 (as dicas do obturador), TODO 9.5 (os avisos de terceiros), TODO 1.17 (a instância única)
 - **Branch:** `iron`
-- **Commits:** o deste registro
+- **Commits:** `e192ca8`
 
 ## Contexto
 Fim da rodada de 2026-11-27 e 2026-11-28, com vários agentes e rodadas "sem build": a bateria inteira e o clippy, para o responsável testar e para as releases de teste. O workspace agora compila com `+crt-static` e o app liga a libwebrtc (feature `nativa`, registro `2026-11-28-01`). Um agente só no checkout; tudo num `CARGO_TARGET_DIR` próprio (`%USERPROFILE%\.aylis\target-fechamento`), do zero.
