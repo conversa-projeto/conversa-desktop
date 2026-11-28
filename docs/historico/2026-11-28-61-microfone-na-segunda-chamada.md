@@ -4,7 +4,7 @@
 - **Tipo:** correção | teste
 - **Itens:** `TODO.md` 6.5; FC-704; defeito relatado pelo responsável na release `v0.1.0-teste.2`; registros `2026-11-26-31`, `2026-11-27-A0`, `2026-11-27-E0`, `2026-11-28-43` e `2026-11-28-45`
 - **Branch:** `iron`
-- **Commits:** o deste registro
+- **Commits:** `32593bc`
 
 ## Contexto
 Com o app aberto, a primeira ligação funcionava e a segunda saía sem microfone ("microfone indisponível"). O pedido era achar a causa no motor ou na mídia, corrigir e provar com o ensaio real em duas chamadas no mesmo processo.
