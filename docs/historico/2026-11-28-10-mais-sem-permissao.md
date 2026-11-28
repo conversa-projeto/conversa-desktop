@@ -4,7 +4,7 @@
 - **Tipo:** código | decisão
 - **Itens:** GER-09, ENV-10 / TODO 7.29 / FC-814
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `9096f8f`
 
 ## Contexto
 No registro `2026-11-27-90` ficou para o responsável: no desktop, o "+" do campo sumia quando a pessoa não tinha nenhuma permissão de anexo, postagem, votação ou confirmação, e levava junto o "Código" (7.29), que não depende de permissão. No web o botão "Anexar" do `MessageInput.vue` não tem `v-if`: fica sempre, e o `AnexoPopup.vue` mostra cada item segundo a sua permissão. O responsável decidiu **seguir o web**.
