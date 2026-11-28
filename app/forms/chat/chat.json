@@ -39,6 +39,12 @@
           },
           {
             "class": "MenuItem",
+            "name": "mniCodigo",
+            "text": "Código",
+            "icon": "material:code"
+          },
+          {
+            "class": "MenuItem",
             "name": "mniFigurinha",
             "text": "Figurinha",
             "icon": "material:mood",
@@ -59,6 +65,14 @@
             "icon": "material:campaign",
             "visible": false,
             "on_click": "mniPostagem_click"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniConfirmarLeitura",
+            "text": "Confirmar leitura",
+            "icon": "material:check_circle",
+            "visible": false,
+            "on_click": "mniConfirmarLeitura_click"
           }
         ]
       },
@@ -128,6 +142,21 @@
             "style": "acao_do_chat",
             "visible": false,
             "on_click": "btnParticipantes_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnChamadaTela",
+            "text": "",
+            "icon": "material:screen_share",
+            "icon_size": 16,
+            "hint": "Compartilhar tela",
+            "accessible_name": "Compartilhar tela",
+            "width": 32,
+            "align": "right",
+            "margins": [4, 4, 0, 4],
+            "style": "acao_do_chat",
+            "visible": false,
+            "on_click": "btnChamadaTela_click"
           },
           {
             "class": "Button",
@@ -719,6 +748,10 @@
                         "tab_stop": false,
                         "selectable": true,
                         "spans": "mention",
+                        "code_header": true,
+                        "code_max_height": 240,
+                        "code_previews": "md, markdown, csv, tsv, mermaid",
+                        "on_code_toggle": "mdTexto_code_toggle",
                         "text_color": "texto_bolha_outro",
                         "visible": false,
                         "on_link": "mdTextoOutro_link",
@@ -926,6 +959,10 @@
                         "tab_stop": false,
                         "selectable": true,
                         "spans": "mention",
+                        "code_header": true,
+                        "code_max_height": 240,
+                        "code_previews": "md, markdown, csv, tsv, mermaid",
+                        "on_code_toggle": "mdTexto_code_toggle",
                         "text_color": "texto_bolha_outro",
                         "on_link": "mdTextoOutro_link",
                         "on_span_click": "mdTexto_span_click",
@@ -1275,6 +1312,10 @@
                         "tab_stop": false,
                         "selectable": false,
                         "spans": "mention",
+                        "code_header": true,
+                        "code_max_height": 240,
+                        "code_previews": "md, markdown, csv, tsv, mermaid",
+                        "on_code_toggle": "mdTexto_code_toggle",
                         "text_color": "texto_bolha_outro",
                         "visible": false
                       },
@@ -1406,6 +1447,20 @@
                         "text_color": "texto_bolha_outro",
                         "visible": false,
                         "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblVerChatChamadaOutro",
+                        "text": "Ver chat da chamada",
+                        "height": 18,
+                        "align": "top",
+                        "margins": [40, 6, 0, 0],
+                        "v_align": "center",
+                        "font_size": 12,
+                        "font_weight": "medium",
+                        "text_color": "primaria",
+                        "cursor": "pointer",
+                        "visible": false
                       },
                       {
                         "class": "Label",
@@ -1892,6 +1947,10 @@
                             "tab_stop": false,
                             "selectable": true,
                             "spans": "mention",
+                            "code_header": true,
+                            "code_max_height": 240,
+                            "code_previews": "md, markdown, csv, tsv, mermaid",
+                            "on_code_toggle": "mdTexto_code_toggle",
                             "text_color": "texto_bolha_outro",
                             "on_link": "mdTextoPostagem_link"
                           },
@@ -2062,6 +2121,7 @@
                                     "tab_stop": false,
                                     "selectable": true,
                                     "spans": "mention",
+                                    "code_header": true,
                                     "text_color": "texto_bolha_outro",
                                     "on_link": "mdTextoResposta_link"
                                   },
@@ -2421,6 +2481,10 @@
                             "tab_stop": false,
                             "selectable": true,
                             "spans": "mention",
+                            "code_header": true,
+                            "code_max_height": 240,
+                            "code_previews": "md, markdown, csv, tsv, mermaid",
+                            "on_code_toggle": "mdTexto_code_toggle",
                             "style": "bolha_propria",
                             "text_color": "texto_bolha_propria",
                             "visible": false,
@@ -2629,6 +2693,10 @@
                             "tab_stop": false,
                             "selectable": true,
                             "spans": "mention",
+                            "code_header": true,
+                            "code_max_height": 240,
+                            "code_previews": "md, markdown, csv, tsv, mermaid",
+                            "on_code_toggle": "mdTexto_code_toggle",
                             "style": "bolha_propria",
                             "text_color": "texto_bolha_propria",
                             "on_link": "mdTextoPropria_link",
@@ -2979,6 +3047,10 @@
                             "tab_stop": false,
                             "selectable": false,
                             "spans": "mention",
+                            "code_header": true,
+                            "code_max_height": 240,
+                            "code_previews": "md, markdown, csv, tsv, mermaid",
+                            "on_code_toggle": "mdTexto_code_toggle",
                             "text_color": "texto_bolha_propria",
                             "visible": false
                           },
@@ -3110,6 +3182,20 @@
                             "text_color": "texto_bolha_propria",
                             "visible": false,
                             "hit_test": false
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblVerChatChamadaPropria",
+                            "text": "Ver chat da chamada",
+                            "height": 18,
+                            "align": "top",
+                            "margins": [40, 6, 0, 0],
+                            "v_align": "center",
+                            "font_size": 12,
+                            "font_weight": "medium",
+                            "text_color": "texto_bolha_propria",
+                            "cursor": "pointer",
+                            "visible": false
                           },
                           {
                             "class": "Label",
@@ -3448,7 +3534,6 @@
                         "width": 14,
                         "align": "most_right",
                         "margins": [4, 0, 0, 0],
-                        "hit_test": false,
                         "children": [
                           {
                             "class": "FlowLayout",
@@ -4079,6 +4164,18 @@
                 ]
               }
             ]
+          },
+          {
+            "class": "Panel",
+            "name": "pnlRetanguloSelecao",
+            "left": 0,
+            "top": 0,
+            "width": 0,
+            "height": 0,
+            "align": "none",
+            "style": "retangulo_da_selecao",
+            "visible": false,
+            "hit_test": false
           }
         ]
       },
@@ -4396,6 +4493,197 @@
             ]
           },
           {
+            "class": "Panel",
+            "name": "pnlConfirmando",
+            "height": 36,
+            "align": "top",
+            "margins": [0, 0, 0, 6],
+            "padding": [0, 0, 4, 0],
+            "fill": "superficie",
+            "stroke_width": 0,
+            "radius": 8,
+            "clip_children": true,
+            "visible": false,
+            "children": [
+              {
+                "class": "Rectangle",
+                "name": "rctBarraConfirmando",
+                "width": 2,
+                "align": "left",
+                "fill": "primaria",
+                "stroke_width": 0,
+                "radius": 0,
+                "hit_test": false
+              },
+              {
+                "class": "Icon",
+                "name": "icoConfirmando",
+                "icon": "material:check_circle",
+                "width": 16,
+                "height": 16,
+                "align": "left",
+                "self_align": "center",
+                "margins": [10, 0, 0, 0],
+                "color": "primaria",
+                "hit_test": false
+              },
+              {
+                "class": "Button",
+                "name": "btnNaoConfirmar",
+                "text": "",
+                "hint": "Não pedir confirmação",
+                "width": 28,
+                "height": 28,
+                "align": "right",
+                "self_align": "center",
+                "icon": "material:close",
+                "icon_size": 16,
+                "style": "acao_do_chat",
+                "on_click": "btnNaoConfirmar_click"
+              },
+              {
+                "class": "Button",
+                "name": "btnEscolherConfirmacao",
+                "text": "Escolher",
+                "hint": "Escolher quem precisa confirmar",
+                "width": 76,
+                "height": 28,
+                "align": "right",
+                "self_align": "center",
+                "margins": [0, 0, 4, 0],
+                "font_size": 12,
+                "style": "flat",
+                "text_color": "primaria",
+                "visible": false,
+                "on_click": "btnEscolherConfirmacao_click"
+              },
+              {
+                "class": "Label",
+                "name": "lblConfirmando",
+                "text": "A mensagem vai pedir confirmação de leitura",
+                "align": "client",
+                "margins": [8, 0, 0, 0],
+                "v_align": "center",
+                "font_size": 12,
+                "trimming": "character",
+                "text_color": "texto_primario",
+                "hit_test": false
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytCodigosDoCampo",
+            "height": 104,
+            "align": "top",
+            "margins": [0, 0, 0, 6],
+            "visible": false,
+            "children": [
+              {
+                "class": "VirtualList",
+                "name": "lstCodigosDoCampo",
+                "align": "client",
+                "orientation": "horizontal",
+                "item_width": 296,
+                "accessible_name": "Código na mensagem",
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytCodigoDoCampo",
+                    "width": 296,
+                    "height": 104,
+                    "padding": [0, 0, 8, 0],
+                    "children": [
+                      {
+                        "class": "Panel",
+                        "name": "pnlCodigoDoCampo",
+                        "align": "client",
+                        "fill": "campo_entrada",
+                        "stroke_width": 0,
+                        "radius": 10,
+                        "clip_children": true,
+                        "children": [
+                          {
+                            "class": "Layout",
+                            "name": "lytCabecalhoCodigoDoCampo",
+                            "height": 30,
+                            "align": "top",
+                            "padding": [8, 0, 2, 0],
+                            "children": [
+                              {
+                                "class": "Icon",
+                                "name": "icoCodigoDoCampo",
+                                "icon": "material:code",
+                                "width": 14,
+                                "align": "left",
+                                "margins": [0, 8, 6, 8],
+                                "color": "texto_secundario",
+                                "hit_test": false
+                              },
+                              {
+                                "class": "Button",
+                                "name": "btnRemoverCodigo",
+                                "text": "",
+                                "hint": "Remover código",
+                                "accessible_name": "Remover código",
+                                "width": 28,
+                                "height": 28,
+                                "align": "right",
+                                "self_align": "center",
+                                "icon": "material:close",
+                                "icon_size": 16,
+                                "style": "acao_do_chat"
+                              },
+                              {
+                                "class": "Button",
+                                "name": "btnEditarCodigo",
+                                "text": "",
+                                "hint": "Editar código",
+                                "accessible_name": "Editar código",
+                                "width": 28,
+                                "height": 28,
+                                "align": "right",
+                                "self_align": "center",
+                                "icon": "material:edit",
+                                "icon_size": 16,
+                                "style": "acao_do_chat"
+                              },
+                              {
+                                "class": "Label",
+                                "name": "lblLinguagemCodigo",
+                                "text": "",
+                                "align": "client",
+                                "v_align": "center",
+                                "font_size": 11,
+                                "font_weight": "medium",
+                                "trimming": "character",
+                                "text_color": "texto_secundario",
+                                "hit_test": false
+                              }
+                            ]
+                          },
+                          {
+                            "class": "Label",
+                            "name": "lblPreviaCodigo",
+                            "text": "",
+                            "align": "client",
+                            "margins": [8, 0, 8, 6],
+                            "v_align": "leading",
+                            "font_family": "Consolas",
+                            "font_size": 11,
+                            "trimming": "character",
+                            "text_color": "texto_primario",
+                            "hit_test": false
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
             "class": "Layout",
             "name": "lytAnexosDoCampo",
             "height": 60,
@@ -4702,6 +4990,30 @@
                         "style": "relogio_das_agendadas",
                         "visible": false,
                         "on_click": "btnAgendadas_click"
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytColunaEmoji",
+                    "width": 40,
+                    "align": "right",
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Button",
+                        "name": "btnEmojiDoCampo",
+                        "text": "",
+                        "icon": "emoji",
+                        "icon_size": 18,
+                        "hint": "Emoji",
+                        "accessible_name": "Emoji",
+                        "width": 32,
+                        "height": 32,
+                        "align": "bottom",
+                        "self_align": "center",
+                        "margins": [0, 0, 0, 4],
+                        "style": "acao_do_chat"
                       }
                     ]
                   }
@@ -5217,6 +5529,24 @@
       },
       {
         "class": "Popover",
+        "name": "popEmojiDoCampo",
+        "width": 320,
+        "height": 310,
+        "placement": "top",
+        "gap": 4,
+        "padding": [0, 0, 0, 0],
+        "accessible_name": "Emoji",
+        "children": [
+          {
+            "class": "EmojiPicker",
+            "name": "pkrEmojiDoCampo",
+            "align": "client",
+            "max_recent": 32
+          }
+        ]
+      },
+      {
+        "class": "Popover",
         "name": "popMaisReacoes",
         "width": 240,
         "height": 64,
@@ -5271,10 +5601,90 @@
         ]
       },
       {
+        "class": "Popover",
+        "name": "popDetalheStatus",
+        "width": 240,
+        "height": 36,
+        "placement": "top",
+        "gap": 4,
+        "padding": [8, 8, 8, 8],
+        "accessible_name": "Detalhe do status",
+        "children": [
+          {
+            "class": "Layout",
+            "name": "lytDetalheStatus",
+            "align": "client",
+            "children": [
+              {
+                "class": "Label",
+                "name": "lblAvisoDetalheStatus",
+                "text": "",
+                "height": 20,
+                "align": "top",
+                "v_align": "center",
+                "font_size": 12,
+                "text_color": "texto_secundario",
+                "visible": false,
+                "hit_test": false
+              },
+              {
+                "class": "VirtualList",
+                "name": "lstDetalheStatus",
+                "align": "client",
+                "item_height": 20,
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytLinhaDetalheStatus",
+                    "width": 224,
+                    "height": 20,
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblHoraDetalheStatus",
+                        "text": "",
+                        "height": 20,
+                        "align": "right",
+                        "auto_size": true,
+                        "v_align": "center",
+                        "margins": [12, 0, 0, 0],
+                        "font_size": 12,
+                        "text_color": "texto_primario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblTituloDetalheStatus",
+                        "text": "",
+                        "height": 20,
+                        "align": "client",
+                        "v_align": "center",
+                        "font_size": 12,
+                        "trimming": "character",
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "class": "Timer",
+        "name": "tmrDetalheStatus",
+        "interval": 300,
+        "enabled": false,
+        "one_shot": true
+      },
+      {
         "class": "EventInterceptor",
         "name": "itcMensagens",
         "scope": "application",
-        "events": "on_pointer_up;on_pointer_enter;on_pointer_leave",
+        "events": "on_pointer_down;on_pointer_move;on_pointer_up;on_pointer_enter;on_pointer_leave",
         "on_intercept": "itcMensagens_intercept"
       },
       {

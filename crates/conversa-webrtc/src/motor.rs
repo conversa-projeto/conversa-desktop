@@ -77,6 +77,12 @@ pub trait Conexao: Send + Sync {
     /// Os tetos de envio (o bitrate do Opus, os quadros e a banda do vídeo), depois da resposta.
     fn aplicar_limites(&self, config: &ConfigDaMidia);
 
+    /// Liga ou desliga o som recebido nesta conexão (as trilhas de áudio que chegam na
+    /// assinatura; TODO 6.14, CHA-23): desligado, nada dela sai no alto-falante, e a trilha
+    /// continua. Vale também para a trilha que chegar depois. O padrão não faz nada (a publicação
+    /// não recebe som).
+    fn som(&self, _ligado: bool) {}
+
     /// Fecha a conexão (o `close`/`dispose`). Idempotente.
     fn fechar(&self);
 }

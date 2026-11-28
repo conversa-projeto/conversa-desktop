@@ -1,0 +1,134 @@
+[
+    {
+        "tema":  "Mídia real das chamadas",
+        "itens":  "CHA-01, CHA-03, CHA-04, CHA-10, CHA-11, CHA-20, CFG-06, DSK-30 (e a pré-conexão do CHA-27)",
+        "pergunta":  "Ligar a libwebrtc no app pede o +crt-static no executável inteiro (muda o build de todos os crates e o instalador). Ligar?",
+        "registro":  "2026-11-26-31, 2026-11-26-41"
+    },
+    {
+        "tema":  "Mudo por conversa",
+        "itens":  "DSK-06",
+        "pergunta":  "Nem o web, nem o Android, nem o servidor têm. Opções: (1) esperar o campo no servidor (S57), recomendado; (2) mudo só no desktop, nas preferências do computador (decidir onde liga, o que cala, se a menção avisa e se tem prazo); (3) tirar da paridade.",
+        "registro":  "2026-11-15-21"
+    },
+    {
+        "tema":  "Remover membro: grupos antigos",
+        "itens":  "CON-08",
+        "pergunta":  "Nos grupos antigos o criado_por está vazio, e nesses ninguém remove os outros (o mesmo no grupo cujo criador saiu). Preencher por migração (com que regra?) ou deixar?",
+        "registro":  "2026-11-27-06"
+    },
+    {
+        "tema":  "Commits no servidor e no web",
+        "itens":  "CON-08",
+        "pergunta":  "O servidor (conversa) e o web (conversa-web) têm mudanças sem commit do CON-08 (só quem criou remove; o aviso pelo WS 40; o criador na lista de membros). Commitar e enviar?",
+        "registro":  "2026-11-27-06"
+    },
+    {
+        "tema":  "Ativador COM do toast",
+        "itens":  "CON-12, DSK-05",
+        "pergunta":  "O \"Marcar como lida\" com o app fechado e a resposta digitada no toast pedem o ativador COM no Aylis (estimativa: 2 a 3 dias com a bateria). Pedir ao desenvolvedor do Aylis ou deixar?",
+        "registro":  "2026-11-27-07"
+    },
+    {
+        "tema":  "Campo de mensagem rico",
+        "itens":  "ENV-21 (e a peça de código no meio do texto, ENV-28)",
+        "pergunta":  "A decisão FC-416 e a IR-30: o campo com anexo, figurinha, código e menção no meio do texto.",
+        "registro":  "TODO 4.x, FC-416"
+    },
+    {
+        "tema":  "O \"+\" sem permissão nenhuma",
+        "itens":  "ENV-10, GER-09",
+        "pergunta":  "Sem permissão de anexo, postagem, votação ou confirmação, o \"+\" some e leva o \"Código\" junto (o web mostra). Seguir o web?",
+        "registro":  "2026-11-27-90"
+    },
+    {
+        "tema":  "Bots, Ferramentas e Conhecimento",
+        "itens":  "CFG-12, CFG-13, CFG-14",
+        "pergunta":  "A decisão da 8.18 (fazer agora ou não).",
+        "registro":  "TODO 8.18"
+    },
+    {
+        "tema":  "Localização e trajeto (mapa)",
+        "itens":  "MSG-25, ENV-30",
+        "pergunta":  "Deixado pendente pelo responsável em 2026-11-27.",
+        "registro":  "TODO 8.23, 8.24"
+    },
+    {
+        "tema":  "Chamada SIP",
+        "itens":  "SIP-01 a SIP-05",
+        "pergunta":  "Deixada pendente pelo responsável em 2026-11-27 (e a escolha da pilha SIP, 9.11).",
+        "registro":  "TODO 9.7, 9.11"
+    },
+    {
+        "tema":  "Instalador e assinatura",
+        "itens":  "DSK-18, DSK-28, DSK-20",
+        "pergunta":  "Baixar o NSIS (cerca de 1,5 MB) e o certificado de assinatura do responsável; o atalho com o AUMID depende da IR-132 no Aylis.",
+        "registro":  "2026-11-26-39, 2026-11-26-41"
+    },
+    {
+        "tema":  "Patentes do H.264",
+        "itens":  "chamadas com vídeo",
+        "pergunta":  "As três opções no TODO 9.5.",
+        "registro":  "TODO 9.5"
+    },
+    {
+        "tema":  "Linux e macOS",
+        "itens":  "FC-910",
+        "pergunta":  "Qual o escopo agora (hoje só Windows).",
+        "registro":  "TODO 9.15"
+    },
+    {
+        "tema":  "IA de verdade",
+        "itens":  "CON-14, CON-18, ENV-25, ANX-12",
+        "pergunta":  "Prontos; falta conferir com um servidor de IA e com o transcritor de verdade.",
+        "registro":  "—"
+    },
+    {
+        "tema":  "Pedidos ao desenvolvedor do Aylis",
+        "itens":  "vários",
+        "pergunta":  "Revisar e enviar a lista docs/aylis/pedidos-ao-aylis.md. O app mexeu no Aylis (aylis-conversa) sem commit: IR-86/87 (blocos de código) e o Mermaid (IR-10).",
+        "registro":  "docs/aylis/pedidos-ao-aylis.md"
+    },
+    {
+        "tema":  "Nada commitado",
+        "itens":  "tudo o que está ⏳ \"feito em 2026-11-27 (sem build)\"",
+        "pergunta":  "Tudo o que os agentes fizeram em 2026-11-27 está sem commit no checkout principal e na aylis-conversa, sem a bateria de testes nem as provocações. Rodar a bateria e commitar quando os créditos voltarem.",
+        "registro":  "docs/historico/2026-11-27-05 a -F0"
+    },
+    {
+        "tema":  "Grade enquanto toca",
+        "itens":  "CHA-12",
+        "pergunta":  "O web já mostra a grade enquanto a chamada toca do outro lado; o desktop mantém o meio antigo (ícone e nomes) porque a janela de 420×350 ficaria apertada. Seguir o web?",
+        "registro":  "2026-11-27-D0"
+    },
+    {
+        "tema":  "Bots no Adicionar participante",
+        "itens":  "CHA-14",
+        "pergunta":  "O web lista os bots no Adicionar participante; o desktop os tira, porque eles não atendem. Seguir o web?",
+        "registro":  "2026-11-27-D0"
+    },
+    {
+        "tema":  "Chat da ligação dentro da bolha",
+        "itens":  "CHA-26",
+        "pergunta":  "O web expande o chat da ligação dentro da bolha e da linha do histórico; o desktop abre uma janela só de leitura, porque a linha da lista do Aylis não cresce com uma lista dentro (pedido 23 ao Aylis). Aceitar a janela até o Aylis ter isso?",
+        "registro":  "2026-11-27-C0"
+    },
+    {
+        "tema":  "Janela separada: o que falta nela",
+        "itens":  "CON-10, DSK-16",
+        "pergunta":  "Na janela separada ficaram escondidos a gravação de voz, a pesquisa, o agendar e as marcas das pastas (cada um guarda o estado de um chat só); fazer a refatoração para um estado por chat?",
+        "registro":  "2026-11-27-20"
+    },
+    {
+        "tema":  "Ponteiro remoto e o resto das chamadas",
+        "itens":  "CHA-17, CHA-19 (a tela do indicador de fala)",
+        "pergunta":  "Não foram feitos nesta rodada (pausa pelos créditos). O CHA-17 (6.27) depende do compartilhar a tela, já escrito.",
+        "registro":  "TODO 6.25, 6.27"
+    },
+    {
+        "tema":  "Anexos, atividades, integração e distribuição",
+        "itens":  "ANX-20, ANX-04, ANX-05, ANX-16, MSG-18, ATV-05, DSK-15, DSK-22, DSK-19",
+        "pergunta":  "Ficaram para a próxima rodada (pausa pelos créditos).",
+        "registro":  "—"
+    }
+]

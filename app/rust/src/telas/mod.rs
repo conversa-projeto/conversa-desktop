@@ -29,12 +29,16 @@ pub mod camera;
 pub mod chamada;
 pub mod chamadas;
 pub mod chat;
+pub mod chat_da_ligacao;
 pub mod configuracoes;
 pub mod conversas;
 pub mod criar_grupo;
 pub mod dados_do_grupo;
 mod estado;
 pub mod exemplo;
+pub mod fotos;
+// A janela de conversa separada (9.6, CON-10, DSK-16).
+pub mod janela_conversa;
 pub mod janela_escondida;
 pub mod login;
 pub mod pasta_aberta;

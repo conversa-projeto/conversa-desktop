@@ -7,6 +7,8 @@
 //!   piscar (5.10, `NaoPerturbe::aviso_da_chamada_agora`), não sai som: a janela e o piscar saem
 //!   pela tela (o `telas::principal::nao_perturbe::chamada_recebida` do app pergunta o mesmo).
 //! - **O "chamando"** (`chamando.mp3`) toca sempre: é a resposta ao meu próprio clique.
+//! - **O "aguardando"** (`aguardando.mp3`, TODO 6.23, CHA-27) também: atendi, ou atenderam a
+//!   minha, e ainda não chegou som de ninguém (até 10 s).
 //! - **A saída** é a dos sons do app (a `saida_dos_sons` das preferências, 5.2); o **mudo** dos sons
 //!   (o `sons_mudos`) é só das mensagens: a chamada toca mesmo assim (perder uma chamada é pior que
 //!   ouvir; o web não tem mudo nenhum).
@@ -58,6 +60,8 @@ impl ToqueChamada for ToqueDoComputador {
             }
             Toque::Recebida => SomEmLaco::Toque,
             Toque::Chamando => SomEmLaco::Chamando,
+            // Como o "chamando": é a resposta à chamada que acabou de começar (CHA-27).
+            Toque::Aguardando => SomEmLaco::Aguardando,
         };
         let saida = self.preferencias.as_ref().and_then(|p| p.ler().saida_dos_sons);
         self.saida.tocar(som, saida.as_deref());

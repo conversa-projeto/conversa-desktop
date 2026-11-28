@@ -7,6 +7,7 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use conversa_modelo::janela_de_conversa::LugarDaJanela;
 use conversa_modelo::perifericos::PerifericosEscolhidos;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -91,6 +92,11 @@ pub struct Preferencias {
     /// Desligado: a chamada toca.
     #[serde(default)]
     pub chamada_so_pisca_no_silencio: bool,
+    /// Onde a janela separada de cada conversa estava quando fechou (TODO 9.6, CON-10, DSK-16),
+    /// pela [`chave_da_conversa`](conversa_modelo::janela_de_conversa::chave_da_conversa): a
+    /// próxima abre ali. Vale neste computador, para todas as contas.
+    #[serde(default)]
+    pub janelas_de_conversa: BTreeMap<String, LugarDaJanela>,
     #[serde(flatten)]
     pub outras: Map<String, Value>,
 }
@@ -119,6 +125,7 @@ impl Default for Preferencias {
             midia_so_ao_clicar: false,
             nao_perturbe_ate: None,
             chamada_so_pisca_no_silencio: false,
+            janelas_de_conversa: BTreeMap::new(),
             outras: Map::new(),
         }
     }

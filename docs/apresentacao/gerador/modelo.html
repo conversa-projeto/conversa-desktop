@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversa — recursos por plataforma</title>
+<style>
+:root {
+  --fundo: #f6f7f9; --papel: #ffffff; --zebra: #f3f5f8; --texto: #1c2430; --suave: #5b6676; --linha: #dde2e9;
+  --realce: #2457c5; --realce-fundo: #e8efff;
+  --sim: #1a7f37; --sim-fundo: #dcf5e3;
+  --parcial: #8a5a00; --parcial-fundo: #fff2c7;
+  --pronto: #3b4fb8; --pronto-fundo: #e4e8ff;
+  --andamento: #0e6f86; --andamento-fundo: #d3f1f7;
+  --nao: #b42318; --nao-fundo: #fde4e1;
+  --na: #6b7380; --na-fundo: #eceef1;
+  --sombra: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #12161c; --papel: #1a2028; --zebra: #1f262f; --texto: #e6eaf0; --suave: #9aa5b4; --linha: #2c3540;
+    --realce: #8fb0ff; --realce-fundo: #22304d;
+    --sim: #6fdc8c; --sim-fundo: #163322;
+    --parcial: #f5c94d; --parcial-fundo: #3a2f10;
+    --pronto: #a9b6ff; --pronto-fundo: #252b52;
+  --andamento: #6fd6ec; --andamento-fundo: #123842;
+    --nao: #ff9b8f; --nao-fundo: #3d1b18;
+    --na: #a0a8b4; --na-fundo: #262c34;
+    --sombra: none;
+  }
+}
+* { box-sizing: border-box; }
+html { font-size: 17px; }
+body { margin: 0; background: var(--fundo); color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; line-height: 1.45; }
+.pagina { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+header h1 { margin: 0 0 4px; font-size: 2rem; letter-spacing: -.01em; }
+header .data { color: var(--suave); margin: 0 0 18px; }
+.intro { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; margin-bottom: 18px; }
+.cartao { background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; padding: 16px 18px; box-shadow: var(--sombra); }
+.cartao h2 { margin: 0 0 10px; font-size: 1.05rem; }
+.cartao p { margin: 0 0 8px; }
+.resumo { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.resumo th, .resumo td { padding: 6px 8px; border-bottom: 1px solid var(--linha); }
+.resumo thead th { text-align: center; color: var(--suave); font-weight: 600; font-size: .9rem; }
+.resumo thead th:first-child, .resumo tbody th { text-align: left; font-weight: 500; }
+.resumo td { text-align: center; font-weight: 700; font-size: 1.1rem; }
+.resumo td.sim { color: var(--sim); } .resumo td.parcial { color: var(--parcial); } .resumo td.pronto { color: var(--pronto); } .resumo td.andamento { color: var(--andamento); }
+.resumo td.nao { color: var(--nao); } .resumo td.na { color: var(--na); }
+.resumo tr.total th, .resumo tr.total td { border-bottom: 0; color: var(--suave); font-size: .95rem; }
+.legenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.legenda li { display: flex; gap: 10px; align-items: flex-start; }
+.legenda .chip { flex: 0 0 auto; min-width: 2.1rem; text-align: center; border-radius: 8px; padding: 2px 6px; }
+.chip.sim { background: var(--sim-fundo); } .chip.parcial { background: var(--parcial-fundo); } .chip.pronto { background: var(--pronto-fundo); } .chip.andamento { background: var(--andamento-fundo); }
+.chip.nao { background: var(--nao-fundo); } .chip.na { background: var(--na-fundo); color: var(--na); font-weight: 700; }
+.barra { position: sticky; top: 0; z-index: 5; background: var(--fundo); padding: 10px 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-bottom: 1px solid var(--linha); }
+.barra button, .barra input { font: inherit; font-size: .95rem; border: 1px solid var(--linha); background: var(--papel); color: var(--texto); border-radius: 8px; padding: 7px 12px; }
+.barra button { cursor: pointer; }
+.barra button:hover { border-color: var(--realce); }
+.barra input { flex: 1 1 260px; min-width: 0; }
+.barra button:focus-visible, .barra input:focus-visible, summary:focus-visible { outline: 3px solid var(--realce); outline-offset: 2px; }
+.barra .achados { color: var(--suave); font-size: .9rem; }
+.cabecalho-col { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 84px); gap: 0; padding: 8px 12px 6px; color: var(--suave); font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.cabecalho-col span:not(:first-child) { text-align: center; }
+details.grupo { background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; margin: 12px 0; box-shadow: var(--sombra); overflow: hidden; }
+details.grupo > summary { font-size: 1.2rem; font-weight: 700; padding: 12px 14px; }
+details.sub { border-top: 1px solid var(--linha); }
+details.sub > summary { font-size: 1rem; font-weight: 600; padding: 9px 14px 9px 30px; background: var(--zebra); }
+summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+summary::-webkit-details-marker { display: none; }
+.seta { width: 0; height: 0; border-left: 7px solid var(--suave); border-top: 5px solid transparent; border-bottom: 5px solid transparent; transition: transform .15s; flex: 0 0 auto; }
+details[open] > summary .seta { transform: rotate(90deg); }
+.qtd { color: var(--suave); font-weight: 500; font-size: .85rem; }
+.selos { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.selo { font-size: .82rem; font-weight: 600; background: var(--sim-fundo); color: var(--sim); border-radius: 999px; padding: 2px 9px; white-space: nowrap; font-variant-numeric: tabular-nums; display: inline-flex; gap: 6px; align-items: baseline; }
+.selo .pend { color: var(--parcial); font-weight: 700; }
+.selo .pend.zero { color: var(--suave); font-weight: 500; }
+.selo .sep { color: var(--suave); font-weight: 400; }
+
+.selo-col { color: var(--texto); font-weight: 500; }
+.tabela { display: block; }
+.linha { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 84px); align-items: center; border-top: 1px solid var(--linha); }
+.linha:nth-child(even) { background: var(--zebra); }
+.nome { padding: 8px 12px 8px 46px; }
+.titulo { font-weight: 500; }
+.id { font-size: .72rem; color: var(--suave); font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: nowrap; margin-left: 4px; }
+.notas { display: block; margin-top: 2px; }
+.nota { display: block; font-size: .82rem; color: var(--suave); }
+.nota b { font-weight: 600; color: var(--texto); }
+.cel { align-self: stretch; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; border-left: 1px solid var(--linha); }
+.cel.sim { background: color-mix(in srgb, var(--sim-fundo) 55%, transparent); }
+.cel.parcial { background: color-mix(in srgb, var(--parcial-fundo) 70%, transparent); }
+.cel.pronto { background: color-mix(in srgb, var(--pronto-fundo) 70%, transparent); }
+.cel.andamento { background: color-mix(in srgb, var(--andamento-fundo) 80%, transparent); box-shadow: inset 0 0 0 1px var(--andamento); }
+.cel.nao { background: color-mix(in srgb, var(--nao-fundo) 70%, transparent); }
+.cel.na { color: var(--na); font-weight: 700; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.oculto { display: none !important; }
+section.final { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+section.final ul { margin: 0; padding-left: 20px; }
+section.final li { margin-bottom: 6px; }
+code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .88em; background: var(--zebra); padding: 0 4px; border-radius: 4px; }
+@media (max-width: 760px) {
+  html { font-size: 15px; }
+  .pagina { padding: 18px 12px 40px; }
+  .intro, section.final { grid-template-columns: 1fr; }
+  .linha, .cabecalho-col { grid-template-columns: minmax(0, 1fr) repeat(3, 52px); }
+  .nome { padding-left: 14px; }
+  details.sub > summary { padding-left: 16px; }
+  .selos { margin-left: 0; }
+}
+@media print {
+  .barra { display: none; }
+  details.grupo { break-inside: avoid-page; box-shadow: none; }
+}
+.decisoes { margin: 18px 0 26px; } .tab-decisoes { width: 100%; border-collapse: collapse; font-size: .9rem; } .tab-decisoes th, .tab-decisoes td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid color-mix(in srgb, var(--suave) 35%, transparent); } .tab-decisoes thead th { color: var(--suave); font-weight: 600; } .tab-decisoes tbody th { color: var(--parcial); white-space: nowrap; } .tab-decisoes code { font-size: .8rem; color: var(--suave); }
+</style>
+</head>
+<body>
+<div class="pagina">
+<header>
+  <h1>Conversa — recursos por plataforma</h1>
+  <p class="data">Situação em 27/11/2026 · {{TOTAL}} recursos em {{GRUPOS}} áreas e {{SUB}} subgrupos · Web, Android (Kotlin) e Desktop (Rust + Aylis, Windows)</p>
+</header>
+
+<div class="intro">
+  <div class="cartao">
+    <h2>Resumo por plataforma</h2>
+    {{RESUMO}}
+  </div>
+  <div class="cartao">
+    <h2>Legenda</h2>
+    <ul class="legenda">
+      <li><span class="chip sim">✅</span><span><b>Sim</b>: existe e funciona.</span></li>
+      <li><span class="chip parcial">🟡</span><span><b>Parcial</b>: existe em parte; a nota embaixo do nome diz o que falta.</span></li>
+      <li><span class="chip andamento">🔧</span><span><b>Em andamento</b>: um agente está fazendo agora (a nota diz o quê). Quando termina, passa a ⏳ até compilar e testar.</span></li>
+<li><span class="chip pronto">⏳</span><span><b>Pronto, falta ligar ou testar</b>: feito, mas espera algo de fora (a mídia da chamada desligada no app, o NSIS, o certificado, um servidor de IA).</span></li>
+      <li><span class="chip nao">❌</span><span><b>Não</b>: não existe (a nota diz a etapa prevista).</span></li>
+      <li><span class="chip na">—</span><span><b>Não se aplica</b>: requisito próprio de outra plataforma.</span></li>
+    </ul>
+    <p style="margin-top:10px;color:var(--suave);font-size:.9rem">Passe o mouse sobre uma célula para ver o estado e a nota. Ao lado de cada área, em cada coluna: quantos estão com ✅ e quantos estão pendentes (🔧 em andamento, 🟡 parcial, ⏳ falta ligar ou testar e ❌ não existe; o "não se aplica" não conta). A dica do selo separa os pendentes por tipo.</p>
+  </div>
+</div>
+
+{{DECISOES}}
+<div class="barra" role="search">
+  <button type="button" id="abrir">Abrir tudo</button>
+  <button type="button" id="fechar">Fechar tudo</button>
+  <input type="search" id="filtro" placeholder="Filtrar pelo nome ou pelo ID (ex.: chamada, MSG-04, bandeja)" aria-label="Filtrar recursos pelo nome ou pelo ID">
+  <span class="achados" id="achados" aria-live="polite"></span>
+</div>
+
+<div class="cabecalho-col" aria-hidden="true"><span>Recurso</span><span>Web</span><span>Android</span><span>Desktop</span></div>
+
+<main id="arvore">
+{{ARVORE}}
+</main>
+
+<section class="final">
+  <div class="cartao">
+    <h2>Como ler</h2>
+    <ul>
+      <li>Cada linha é um recurso, com o ID de origem em letra pequena: <code>AUT</code>, <code>CON</code>, <code>MSG</code>, <code>ENV</code>, <code>ANX</code>, <code>PES</code>, <code>CHA</code>, <code>SIP</code>, <code>NOT</code>, <code>PRE</code>, <code>ATV</code>, <code>CFG</code> e <code>GER</code> são as funcionalidades do web (178); <code>DSK</code> são os requisitos próprios do desktop (41). O <code>DSK-28</code> aparece em três linhas (protocolo, Jump List e atalho do Menu Iniciar), e o <code>FC-910</code> (Linux e macOS) vem da fila de trabalho.</li>
+      <li><b>Web</b> é a referência de comportamento: quase tudo é ✅ por definição; as exceções têm nota.</li>
+      <li><b>Android</b> é o app Kotlin da branch <code>reescrita</code>. Os ⏳ dele são recursos prontos que ainda esperam um servidor de IA para a conferência.</li>
+      <li><b>Desktop</b>: ✅ quer dizer que a tela existe e os testes automáticos passam (com o servidor falso). A conferência à mão contra o servidor de desenvolvimento e o web, com uma pessoa olhando (as marcas 👤 e ⚠️ do <code>TODO.md</code>), ainda espera o responsável na maior parte dos recursos.</li>
+      <li>O que só existe no núcleo, sem tela, nunca é ✅: fica 🟡 com a nota. As chamadas têm a sinalização, o toque, as janelas e os controles prontos, mas o áudio e o vídeo estão atrás da feature <code>nativa</code>, ainda desligada no app (falta decidir o <code>+crt-static</code>): por isso os ⏳.</li>
+      <li>Os requisitos do desktop ficam “—” no Web e no Android, menos onde há um equivalente direto (atalhos globais, dispositivos, idioma, registro).</li>
+    </ul>
+  </div>
+  <div class="cartao">
+    <h2>Fontes</h2>
+    <ul>
+      <li>Inventário do web: <code>docs/auditoria-2026-11/03-inventario-web.md</code> (178 IDs, web <code>1dab7dd</code>; o web segue nele, com um commit a mais só de anexos).</li>
+      <li>Matriz de paridade e requisitos do desktop: <code>docs/auditoria-2026-11/05-matriz-paridade.md</code> (colunas Kotlin e DSK-01 a DSK-41).</li>
+      <li>Estado do desktop: <code>TODO.md</code> do <code>conversa-desktop</code> (“Estado em 2026-11-27”, as marcas <code>[x]</code> com o commit, os ⛔, 👤 e ⚠️), conferido no código de <code>app/rust/src/telas/</code>, <code>app/forms/</code> e <code>crates/</code>.</li>
+      <li>Android: o <code>TODO.md</code> e o código da branch <code>reescrita</code> do <code>conversa-android-kotlin</code> (<code>0c22e37</code>).</li>
+      <li>Web: o código de <code>conversa-web/src</code> e o doc 08 (pendências do servidor, como a S15).</li>
+    </ul>
+  </div>
+</section>
+</div>
+
+<script>
+(function () {
+  var grupos = Array.prototype.slice.call(document.querySelectorAll('details'));
+  var linhas = Array.prototype.slice.call(document.querySelectorAll('.linha'));
+  var filtro = document.getElementById('filtro');
+  var achados = document.getElementById('achados');
+  document.getElementById('abrir').addEventListener('click', function () { grupos.forEach(function (d) { d.open = true; }); });
+  document.getElementById('fechar').addEventListener('click', function () { grupos.forEach(function (d) { d.open = false; }); });
+  function semAcento(t) { return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  linhas.forEach(function (l) { l.dataset.b = semAcento(l.dataset.busca || ''); });
+  filtro.addEventListener('input', function () {
+    var termo = semAcento(filtro.value.trim());
+    var n = 0;
+    linhas.forEach(function (l) {
+      var ok = !termo || l.dataset.b.indexOf(termo) >= 0;
+      l.classList.toggle('oculto', !ok);
+      if (ok) n++;
+    });
+    document.querySelectorAll('details.sub, details.grupo').forEach(function (d) {
+      var visiveis = d.querySelectorAll('.linha:not(.oculto)').length;
+      d.classList.toggle('oculto', visiveis === 0);
+      if (termo && visiveis > 0) d.open = true;
+    });
+    achados.textContent = termo ? (n === 1 ? '1 recurso' : n + ' recursos') : '';
+  });
+})();
+</script>
+</body>
+</html>

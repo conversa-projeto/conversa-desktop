@@ -1,0 +1,199 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmEscolherTela",
+    "caption": "Compartilhar a tela",
+    "border_style": "single",
+    "show_in_taskbar": false,
+    "key_preview": true,
+    "width": 460,
+    "height": 480,
+    "padding": 20,
+    "fill": "superficie",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytCabecalhoEscolha",
+        "height": 32,
+        "align": "top",
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFecharEscolha",
+            "text": "",
+            "hint": "Fechar",
+            "accessible_name": "Fechar",
+            "modal_result": "cancel",
+            "width": 32,
+            "height": 32,
+            "align": "right",
+            "icon": "material:close",
+            "icon_size": 18,
+            "style": "acao_do_chat"
+          },
+          {
+            "class": "Label",
+            "name": "lblTituloEscolha",
+            "text": "Escolha o que compartilhar",
+            "align": "client",
+            "v_align": "center",
+            "style": "heading",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Label",
+        "name": "lblDicaEscolha",
+        "text": "Os participantes vão ver a tela ou a janela que você escolher.",
+        "align": "top",
+        "auto_size": true,
+        "wrap": true,
+        "margins": [0, 4, 0, 12],
+        "font_size": 12,
+        "text_color": "texto_secundario",
+        "hit_test": false
+      },
+      {
+        "class": "Layout",
+        "name": "lytBotoesEscolha",
+        "height": 32,
+        "align": "bottom",
+        "margins": [0, 12, 0, 0],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnCancelarEscolha",
+            "text": "Cancelar",
+            "modal_result": "cancel",
+            "width": 100,
+            "align": "right",
+            "style": "flat",
+            "text_color": "texto_secundario"
+          }
+        ]
+      },
+      {
+        "class": "CheckBox",
+        "name": "chkSomDaTela",
+        "text": "Compartilhar também o som do computador",
+        "height": 24,
+        "align": "bottom",
+        "margins": [0, 12, 0, 0]
+      },
+      {
+        "class": "Label",
+        "name": "lblProcurandoFontes",
+        "text": "Procurando as telas e as janelas...",
+        "align": "top",
+        "auto_size": true,
+        "margins": [0, 8, 0, 0],
+        "h_align": "center",
+        "font_size": 12,
+        "text_color": "texto_secundario",
+        "hit_test": false
+      },
+      {
+        "class": "Label",
+        "name": "lblNenhumaFonte",
+        "text": "Nenhuma tela ou janela para compartilhar.",
+        "align": "top",
+        "auto_size": true,
+        "margins": [0, 8, 0, 0],
+        "h_align": "center",
+        "font_size": 12,
+        "text_color": "texto_secundario",
+        "visible": false,
+        "hit_test": false
+      },
+      {
+        "class": "VirtualList",
+        "name": "lstFontes",
+        "align": "client",
+        "item_height": 52,
+        "visible": false,
+        "on_bind": "lstFontes_bind",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlLinhaFonte",
+            "width": 420,
+            "height": 52,
+            "fill": "transparent",
+            "stroke_width": 0,
+            "radius": 0,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlDivisorFonte",
+                "height": 1,
+                "align": "bottom",
+                "fill": "divisor_lista",
+                "stroke_width": 0,
+                "radius": 0,
+                "hit_test": false
+              },
+              {
+                "class": "Panel",
+                "name": "pnlFonte",
+                "align": "client",
+                "style": "item_lista",
+                "padding": [12, 8, 12, 8],
+                "cursor": "pointer",
+                "can_focus": true,
+                "tab_stop": true,
+                "children": [
+                  {
+                    "class": "Icon",
+                    "name": "icoFonte",
+                    "icon": "material:screen_share",
+                    "width": 24,
+                    "align": "left",
+                    "margins": [0, 6, 12, 6],
+                    "color": "texto_secundario",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTextosFonte",
+                    "align": "client",
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblTituloFonte",
+                        "text": "",
+                        "height": 20,
+                        "align": "top",
+                        "v_align": "center",
+                        "font_size": 14,
+                        "font_weight": "medium",
+                        "trimming": "character",
+                        "text_color": "texto_primario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblTipoFonte",
+                        "text": "",
+                        "height": 16,
+                        "align": "top",
+                        "v_align": "center",
+                        "font_size": 12,
+                        "trimming": "character",
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmInserirCodigo",
+    "caption": "Conversa",
+    "border_style": "single",
+    "show_in_taskbar": false,
+    "key_preview": true,
+    "width": 672,
+    "height": 460,
+    "padding": 20,
+    "fill": "superficie",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytCabecalhoCodigo",
+        "height": 32,
+        "align": "top",
+        "margins": [0, 0, 0, 12],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFecharCodigo",
+            "text": "",
+            "hint": "Fechar",
+            "modal_result": "cancel",
+            "width": 32,
+            "height": 32,
+            "align": "right",
+            "icon": "material:close",
+            "icon_size": 18,
+            "style": "acao_do_chat"
+          },
+          {
+            "class": "Label",
+            "name": "lblTituloCodigo",
+            "text": "Inserir código",
+            "align": "client",
+            "v_align": "center",
+            "style": "heading",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "ComboBox",
+        "name": "cbxLinguagemCodigo",
+        "hint": "Linguagem",
+        "accessible_name": "Linguagem",
+        "drop_down_count": 10,
+        "height": 36,
+        "align": "top",
+        "margins": [0, 0, 0, 12],
+        "on_change": "cbxLinguagemCodigo_change"
+      },
+      {
+        "class": "Layout",
+        "name": "lytBotoesCodigo",
+        "height": 32,
+        "align": "bottom",
+        "margins": [0, 12, 0, 0],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnEnviarCodigo",
+            "text": "Enviar",
+            "width": 96,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "accent",
+            "enabled": false,
+            "on_click": "btnEnviarCodigo_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnInserirCodigo",
+            "text": "Inserir na mensagem",
+            "width": 168,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "enabled": false,
+            "on_click": "btnInserirCodigo_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnCancelarCodigo",
+            "text": "Cancelar",
+            "modal_result": "cancel",
+            "width": 96,
+            "align": "right",
+            "style": "flat",
+            "text_color": "texto_secundario"
+          }
+        ]
+      },
+      {
+        "class": "Memo",
+        "name": "memCodigo",
+        "align": "client",
+        "placeholder": "Cole ou escreva seu código aqui...",
+        "accessible_name": "Código",
+        "font_family": "Consolas",
+        "font_size": 13,
+        "wrap": false,
+        "want_tabs": true,
+        "line_numbers": true,
+        "spellcheck": false,
+        "autocomplete": false,
+        "on_change": "memCodigo_change"
+      }
+    ]
+  }
+}

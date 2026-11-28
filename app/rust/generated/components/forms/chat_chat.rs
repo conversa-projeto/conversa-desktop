@@ -9,14 +9,17 @@ pub struct FrmChat {
     pub pmnMais: PopupMenu,
     pub mniArquivo: MenuItem,
     pub mniCamera: MenuItem,
+    pub mniCodigo: MenuItem,
     pub mniFigurinha: MenuItem,
     pub mniVotacao: MenuItem,
     pub mniPostagem: MenuItem,
+    pub mniConfirmarLeitura: MenuItem,
     pub pnlCabecalho: Panel,
     pub btnPesquisar: Button,
     pub btnPastas: Button,
     pub btnResumirConversa: Button,
     pub btnParticipantes: Button,
+    pub btnChamadaTela: Button,
     pub btnChamadaVideo: Button,
     pub btnChamadaVoz: Button,
     pub pnlAvatar: Panel,
@@ -127,6 +130,7 @@ pub struct FrmChat {
     pub lblDetalheChamadaOutro: Label,
     pub lblTituloChamadaOutro: Label,
     pub lblParticipantesChamadaOutro: Label,
+    pub lblVerChatChamadaOutro: Label,
     pub lblHoraChamadaOutro: Label,
     pub pnlImagemOutro: Panel,
     pub imgImagemOutro: Image,
@@ -273,6 +277,7 @@ pub struct FrmChat {
     pub lblDetalheChamadaPropria: Label,
     pub lblTituloChamadaPropria: Label,
     pub lblParticipantesChamadaPropria: Label,
+    pub lblVerChatChamadaPropria: Label,
     pub lblHoraChamadaPropria: Label,
     pub pnlImagemPropria: Panel,
     pub imgImagemPropria: Image,
@@ -355,6 +360,7 @@ pub struct FrmChat {
     pub pnlCartaoMencao: Panel,
     pub lytAvatarCartaoMencao: Layout,
     pub lblNomeCartaoMencao: Label,
+    pub pnlRetanguloSelecao: Panel,
     pub pnlCampo: Panel,
     pub lytAtividadeAcima: Layout,
     pub pnlChipAtividade: Panel,
@@ -381,6 +387,22 @@ pub struct FrmChat {
     pub lytTextosPostando: Layout,
     pub lblPostando: Label,
     pub edtTituloPostagem: Edit,
+    pub pnlConfirmando: Panel,
+    pub rctBarraConfirmando: Rectangle,
+    pub icoConfirmando: Icon,
+    pub btnNaoConfirmar: Button,
+    pub btnEscolherConfirmacao: Button,
+    pub lblConfirmando: Label,
+    pub lytCodigosDoCampo: Layout,
+    pub lstCodigosDoCampo: VirtualList,
+    pub lytCodigoDoCampo: Layout,
+    pub pnlCodigoDoCampo: Panel,
+    pub lytCabecalhoCodigoDoCampo: Layout,
+    pub icoCodigoDoCampo: Icon,
+    pub btnRemoverCodigo: Button,
+    pub btnEditarCodigo: Button,
+    pub lblLinguagemCodigo: Label,
+    pub lblPreviaCodigo: Label,
     pub lytAnexosDoCampo: Layout,
     pub lstAnexosDoCampo: VirtualList,
     pub lytAnexoDoCampo: Layout,
@@ -407,6 +429,8 @@ pub struct FrmChat {
     pub lytColunaAgendar: Layout,
     pub btnAgendar: Button,
     pub btnAgendadas: Button,
+    pub lytColunaEmoji: Layout,
+    pub btnEmojiDoCampo: Button,
     pub lytLinhaAtividade: Layout,
     pub anmPulsoAtividade: FloatAnimation,
     pub lytLinhaGravando: Layout,
@@ -455,11 +479,21 @@ pub struct FrmChat {
     pub btnMaisEmojisRapidos: Button,
     pub popMaisEmojis: Popover,
     pub pkrReacao: EmojiPicker,
+    pub popEmojiDoCampo: Popover,
+    pub pkrEmojiDoCampo: EmojiPicker,
     pub popMaisReacoes: Popover,
     pub lstMaisReacoes: VirtualList,
     pub lytMaisReacao: Layout,
     pub btnMaisReacao: Button,
     pub lblNomesMaisReacao: Label,
+    pub popDetalheStatus: Popover,
+    pub lytDetalheStatus: Layout,
+    pub lblAvisoDetalheStatus: Label,
+    pub lstDetalheStatus: VirtualList,
+    pub lytLinhaDetalheStatus: Layout,
+    pub lblHoraDetalheStatus: Label,
+    pub lblTituloDetalheStatus: Label,
+    pub tmrDetalheStatus: Timer,
     pub itcMensagens: EventInterceptor,
     pub tmrPrazoEnquete: Timer,
     pub tmrVirada: Timer,
@@ -477,14 +511,17 @@ pub struct FrmChatComponents {
     pub pmnMais: PopupMenu,
     pub mniArquivo: MenuItem,
     pub mniCamera: MenuItem,
+    pub mniCodigo: MenuItem,
     pub mniFigurinha: MenuItem,
     pub mniVotacao: MenuItem,
     pub mniPostagem: MenuItem,
+    pub mniConfirmarLeitura: MenuItem,
     pub pnlCabecalho: Panel,
     pub btnPesquisar: Button,
     pub btnPastas: Button,
     pub btnResumirConversa: Button,
     pub btnParticipantes: Button,
+    pub btnChamadaTela: Button,
     pub btnChamadaVideo: Button,
     pub btnChamadaVoz: Button,
     pub pnlAvatar: Panel,
@@ -595,6 +632,7 @@ pub struct FrmChatComponents {
     pub lblDetalheChamadaOutro: Label,
     pub lblTituloChamadaOutro: Label,
     pub lblParticipantesChamadaOutro: Label,
+    pub lblVerChatChamadaOutro: Label,
     pub lblHoraChamadaOutro: Label,
     pub pnlImagemOutro: Panel,
     pub imgImagemOutro: Image,
@@ -741,6 +779,7 @@ pub struct FrmChatComponents {
     pub lblDetalheChamadaPropria: Label,
     pub lblTituloChamadaPropria: Label,
     pub lblParticipantesChamadaPropria: Label,
+    pub lblVerChatChamadaPropria: Label,
     pub lblHoraChamadaPropria: Label,
     pub pnlImagemPropria: Panel,
     pub imgImagemPropria: Image,
@@ -823,6 +862,7 @@ pub struct FrmChatComponents {
     pub pnlCartaoMencao: Panel,
     pub lytAvatarCartaoMencao: Layout,
     pub lblNomeCartaoMencao: Label,
+    pub pnlRetanguloSelecao: Panel,
     pub pnlCampo: Panel,
     pub lytAtividadeAcima: Layout,
     pub pnlChipAtividade: Panel,
@@ -849,6 +889,22 @@ pub struct FrmChatComponents {
     pub lytTextosPostando: Layout,
     pub lblPostando: Label,
     pub edtTituloPostagem: Edit,
+    pub pnlConfirmando: Panel,
+    pub rctBarraConfirmando: Rectangle,
+    pub icoConfirmando: Icon,
+    pub btnNaoConfirmar: Button,
+    pub btnEscolherConfirmacao: Button,
+    pub lblConfirmando: Label,
+    pub lytCodigosDoCampo: Layout,
+    pub lstCodigosDoCampo: VirtualList,
+    pub lytCodigoDoCampo: Layout,
+    pub pnlCodigoDoCampo: Panel,
+    pub lytCabecalhoCodigoDoCampo: Layout,
+    pub icoCodigoDoCampo: Icon,
+    pub btnRemoverCodigo: Button,
+    pub btnEditarCodigo: Button,
+    pub lblLinguagemCodigo: Label,
+    pub lblPreviaCodigo: Label,
     pub lytAnexosDoCampo: Layout,
     pub lstAnexosDoCampo: VirtualList,
     pub lytAnexoDoCampo: Layout,
@@ -875,6 +931,8 @@ pub struct FrmChatComponents {
     pub lytColunaAgendar: Layout,
     pub btnAgendar: Button,
     pub btnAgendadas: Button,
+    pub lytColunaEmoji: Layout,
+    pub btnEmojiDoCampo: Button,
     pub lytLinhaAtividade: Layout,
     pub anmPulsoAtividade: FloatAnimation,
     pub lytLinhaGravando: Layout,
@@ -923,11 +981,21 @@ pub struct FrmChatComponents {
     pub btnMaisEmojisRapidos: Button,
     pub popMaisEmojis: Popover,
     pub pkrReacao: EmojiPicker,
+    pub popEmojiDoCampo: Popover,
+    pub pkrEmojiDoCampo: EmojiPicker,
     pub popMaisReacoes: Popover,
     pub lstMaisReacoes: VirtualList,
     pub lytMaisReacao: Layout,
     pub btnMaisReacao: Button,
     pub lblNomesMaisReacao: Label,
+    pub popDetalheStatus: Popover,
+    pub lytDetalheStatus: Layout,
+    pub lblAvisoDetalheStatus: Label,
+    pub lstDetalheStatus: VirtualList,
+    pub lytLinhaDetalheStatus: Layout,
+    pub lblHoraDetalheStatus: Label,
+    pub lblTituloDetalheStatus: Label,
+    pub tmrDetalheStatus: Timer,
     pub itcMensagens: EventInterceptor,
     pub tmrPrazoEnquete: Timer,
     pub tmrVirada: Timer,
@@ -1029,6 +1097,7 @@ pub struct FrmChatLstMensagensRow {
     pub lblDetalheChamadaOutro: Label,
     pub lblTituloChamadaOutro: Label,
     pub lblParticipantesChamadaOutro: Label,
+    pub lblVerChatChamadaOutro: Label,
     pub lblHoraChamadaOutro: Label,
     pub pnlImagemOutro: Panel,
     pub imgImagemOutro: Image,
@@ -1175,6 +1244,7 @@ pub struct FrmChatLstMensagensRow {
     pub lblDetalheChamadaPropria: Label,
     pub lblTituloChamadaPropria: Label,
     pub lblParticipantesChamadaPropria: Label,
+    pub lblVerChatChamadaPropria: Label,
     pub lblHoraChamadaPropria: Label,
     pub pnlImagemPropria: Panel,
     pub imgImagemPropria: Image,
@@ -1249,6 +1319,20 @@ pub struct FrmChatLstQuemReagiuRow {
     pub lblNomeQuemReagiu: Label,
 }
 
+/// Uma linha do `lstCodigosDoCampo` (as cópias das peças do modelo na linha do item `index`).
+#[derive(Clone, Copy, Debug)]
+pub struct FrmChatLstCodigosDoCampoRow {
+    pub index: usize,
+    pub lytCodigoDoCampo: Layout,
+    pub pnlCodigoDoCampo: Panel,
+    pub lytCabecalhoCodigoDoCampo: Layout,
+    pub icoCodigoDoCampo: Icon,
+    pub btnRemoverCodigo: Button,
+    pub btnEditarCodigo: Button,
+    pub lblLinguagemCodigo: Label,
+    pub lblPreviaCodigo: Label,
+}
+
 /// Uma linha do `lstAnexosDoCampo` (as cópias das peças do modelo na linha do item `index`).
 #[derive(Clone, Copy, Debug)]
 pub struct FrmChatLstAnexosDoCampoRow {
@@ -1271,6 +1355,15 @@ pub struct FrmChatLstMaisReacoesRow {
     pub lytMaisReacao: Layout,
     pub btnMaisReacao: Button,
     pub lblNomesMaisReacao: Label,
+}
+
+/// Uma linha do `lstDetalheStatus` (as cópias das peças do modelo na linha do item `index`).
+#[derive(Clone, Copy, Debug)]
+pub struct FrmChatLstDetalheStatusRow {
+    pub index: usize,
+    pub lytLinhaDetalheStatus: Layout,
+    pub lblHoraDetalheStatus: Label,
+    pub lblTituloDetalheStatus: Label,
 }
 
 impl FrmChatComponents {
@@ -1370,6 +1463,7 @@ impl FrmChatComponents {
             lblDetalheChamadaOutro: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblDetalheChamadaOutro.id)? },
             lblTituloChamadaOutro: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblTituloChamadaOutro.id)? },
             lblParticipantesChamadaOutro: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblParticipantesChamadaOutro.id)? },
+            lblVerChatChamadaOutro: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblVerChatChamadaOutro.id)? },
             lblHoraChamadaOutro: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblHoraChamadaOutro.id)? },
             pnlImagemOutro: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.pnlImagemOutro.id)? },
             imgImagemOutro: Image { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.imgImagemOutro.id)? },
@@ -1516,6 +1610,7 @@ impl FrmChatComponents {
             lblDetalheChamadaPropria: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblDetalheChamadaPropria.id)? },
             lblTituloChamadaPropria: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblTituloChamadaPropria.id)? },
             lblParticipantesChamadaPropria: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblParticipantesChamadaPropria.id)? },
+            lblVerChatChamadaPropria: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblVerChatChamadaPropria.id)? },
             lblHoraChamadaPropria: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblHoraChamadaPropria.id)? },
             pnlImagemPropria: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.pnlImagemPropria.id)? },
             imgImagemPropria: Image { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.imgImagemPropria.id)? },
@@ -1605,6 +1700,28 @@ impl FrmChatComponents {
         self.lstQuemReagiu_row(ui, index)
     }
 
+    /// A linha do item `index` do `lstCodigosDoCampo` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstCodigosDoCampo_row(&self, ui: &Ui, index: usize) -> Option<FrmChatLstCodigosDoCampoRow> {
+        Some(FrmChatLstCodigosDoCampoRow {
+            index,
+            lytCodigoDoCampo: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.lytCodigoDoCampo.id)? },
+            pnlCodigoDoCampo: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.pnlCodigoDoCampo.id)? },
+            lytCabecalhoCodigoDoCampo: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.lytCabecalhoCodigoDoCampo.id)? },
+            icoCodigoDoCampo: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.icoCodigoDoCampo.id)? },
+            btnRemoverCodigo: Button { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.btnRemoverCodigo.id)? },
+            btnEditarCodigo: Button { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.btnEditarCodigo.id)? },
+            lblLinguagemCodigo: Label { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.lblLinguagemCodigo.id)? },
+            lblPreviaCodigo: Label { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.lblPreviaCodigo.id)? },
+        })
+    }
+
+    /// A linha do `lstCodigosDoCampo` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstCodigosDoCampo_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmChatLstCodigosDoCampoRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstCodigosDoCampo.id, component)?;
+        self.lstCodigosDoCampo_row(ui, index)
+    }
+
     /// A linha do item `index` do `lstAnexosDoCampo` (no `on_bind`, as peças daquele item); `None`
     /// fora da tela.
     pub fn lstAnexosDoCampo_row(&self, ui: &Ui, index: usize) -> Option<FrmChatLstAnexosDoCampoRow> {
@@ -1643,6 +1760,23 @@ impl FrmChatComponents {
     pub fn lstMaisReacoes_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmChatLstMaisReacoesRow> {
         let index = aylis::prelude::VirtualList::index_of(ui, self.lstMaisReacoes.id, component)?;
         self.lstMaisReacoes_row(ui, index)
+    }
+
+    /// A linha do item `index` do `lstDetalheStatus` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstDetalheStatus_row(&self, ui: &Ui, index: usize) -> Option<FrmChatLstDetalheStatusRow> {
+        Some(FrmChatLstDetalheStatusRow {
+            index,
+            lytLinhaDetalheStatus: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstDetalheStatus.id, index, self.lytLinhaDetalheStatus.id)? },
+            lblHoraDetalheStatus: Label { id: aylis::prelude::VirtualList::part(ui, self.lstDetalheStatus.id, index, self.lblHoraDetalheStatus.id)? },
+            lblTituloDetalheStatus: Label { id: aylis::prelude::VirtualList::part(ui, self.lstDetalheStatus.id, index, self.lblTituloDetalheStatus.id)? },
+        })
+    }
+
+    /// A linha do `lstDetalheStatus` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstDetalheStatus_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmChatLstDetalheStatusRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstDetalheStatus.id, component)?;
+        self.lstDetalheStatus_row(ui, index)
     }
 
 }
@@ -1751,6 +1885,7 @@ impl FrmChat {
             lblDetalheChamadaOutro: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblDetalheChamadaOutro.id)? },
             lblTituloChamadaOutro: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblTituloChamadaOutro.id)? },
             lblParticipantesChamadaOutro: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblParticipantesChamadaOutro.id)? },
+            lblVerChatChamadaOutro: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblVerChatChamadaOutro.id)? },
             lblHoraChamadaOutro: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblHoraChamadaOutro.id)? },
             pnlImagemOutro: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.pnlImagemOutro.id)? },
             imgImagemOutro: Image { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.imgImagemOutro.id)? },
@@ -1897,6 +2032,7 @@ impl FrmChat {
             lblDetalheChamadaPropria: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblDetalheChamadaPropria.id)? },
             lblTituloChamadaPropria: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblTituloChamadaPropria.id)? },
             lblParticipantesChamadaPropria: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblParticipantesChamadaPropria.id)? },
+            lblVerChatChamadaPropria: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblVerChatChamadaPropria.id)? },
             lblHoraChamadaPropria: Label { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.lblHoraChamadaPropria.id)? },
             pnlImagemPropria: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.pnlImagemPropria.id)? },
             imgImagemPropria: Image { id: aylis::prelude::VirtualList::part(ui, self.lstMensagens.id, index, self.imgImagemPropria.id)? },
@@ -1986,6 +2122,28 @@ impl FrmChat {
         self.lstQuemReagiu_row(ui, index)
     }
 
+    /// A linha do item `index` do `lstCodigosDoCampo` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstCodigosDoCampo_row(&self, ui: &Ui, index: usize) -> Option<FrmChatLstCodigosDoCampoRow> {
+        Some(FrmChatLstCodigosDoCampoRow {
+            index,
+            lytCodigoDoCampo: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.lytCodigoDoCampo.id)? },
+            pnlCodigoDoCampo: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.pnlCodigoDoCampo.id)? },
+            lytCabecalhoCodigoDoCampo: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.lytCabecalhoCodigoDoCampo.id)? },
+            icoCodigoDoCampo: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.icoCodigoDoCampo.id)? },
+            btnRemoverCodigo: Button { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.btnRemoverCodigo.id)? },
+            btnEditarCodigo: Button { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.btnEditarCodigo.id)? },
+            lblLinguagemCodigo: Label { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.lblLinguagemCodigo.id)? },
+            lblPreviaCodigo: Label { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.lblPreviaCodigo.id)? },
+        })
+    }
+
+    /// A linha do `lstCodigosDoCampo` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstCodigosDoCampo_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmChatLstCodigosDoCampoRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstCodigosDoCampo.id, component)?;
+        self.lstCodigosDoCampo_row(ui, index)
+    }
+
     /// A linha do item `index` do `lstAnexosDoCampo` (no `on_bind`, as peças daquele item); `None`
     /// fora da tela.
     pub fn lstAnexosDoCampo_row(&self, ui: &Ui, index: usize) -> Option<FrmChatLstAnexosDoCampoRow> {
@@ -2026,6 +2184,23 @@ impl FrmChat {
         self.lstMaisReacoes_row(ui, index)
     }
 
+    /// A linha do item `index` do `lstDetalheStatus` (no `on_bind`, as peças daquele item); `None`
+    /// fora da tela.
+    pub fn lstDetalheStatus_row(&self, ui: &Ui, index: usize) -> Option<FrmChatLstDetalheStatusRow> {
+        Some(FrmChatLstDetalheStatusRow {
+            index,
+            lytLinhaDetalheStatus: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstDetalheStatus.id, index, self.lytLinhaDetalheStatus.id)? },
+            lblHoraDetalheStatus: Label { id: aylis::prelude::VirtualList::part(ui, self.lstDetalheStatus.id, index, self.lblHoraDetalheStatus.id)? },
+            lblTituloDetalheStatus: Label { id: aylis::prelude::VirtualList::part(ui, self.lstDetalheStatus.id, index, self.lblTituloDetalheStatus.id)? },
+        })
+    }
+
+    /// A linha do `lstDetalheStatus` em que está `component` (quem disparou um clique dentro da linha).
+    pub fn lstDetalheStatus_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmChatLstDetalheStatusRow> {
+        let index = aylis::prelude::VirtualList::index_of(ui, self.lstDetalheStatus.id, component)?;
+        self.lstDetalheStatus_row(ui, index)
+    }
+
     /// Monta a instância de um frmChat recém-criado (o `register` liga). Um componente que
     /// sumiu do form ou mudou de classe impede o form de abrir, com a lista do que não bate.
     pub fn bind(ui: &mut Ui, root: ComponentId) -> Result<Box<dyn std::any::Any>, String> {
@@ -2038,14 +2213,17 @@ impl FrmChat {
             pmnMais: PopupMenu { id: handles::resolve(ui, root, "pmnMais", "PopupMenu", &mut problems) },
             mniArquivo: MenuItem { id: handles::resolve(ui, root, "mniArquivo", "MenuItem", &mut problems) },
             mniCamera: MenuItem { id: handles::resolve(ui, root, "mniCamera", "MenuItem", &mut problems) },
+            mniCodigo: MenuItem { id: handles::resolve(ui, root, "mniCodigo", "MenuItem", &mut problems) },
             mniFigurinha: MenuItem { id: handles::resolve(ui, root, "mniFigurinha", "MenuItem", &mut problems) },
             mniVotacao: MenuItem { id: handles::resolve(ui, root, "mniVotacao", "MenuItem", &mut problems) },
             mniPostagem: MenuItem { id: handles::resolve(ui, root, "mniPostagem", "MenuItem", &mut problems) },
+            mniConfirmarLeitura: MenuItem { id: handles::resolve(ui, root, "mniConfirmarLeitura", "MenuItem", &mut problems) },
             pnlCabecalho: Panel { id: handles::resolve(ui, root, "pnlCabecalho", "Panel", &mut problems) },
             btnPesquisar: Button { id: handles::resolve(ui, root, "btnPesquisar", "Button", &mut problems) },
             btnPastas: Button { id: handles::resolve(ui, root, "btnPastas", "Button", &mut problems) },
             btnResumirConversa: Button { id: handles::resolve(ui, root, "btnResumirConversa", "Button", &mut problems) },
             btnParticipantes: Button { id: handles::resolve(ui, root, "btnParticipantes", "Button", &mut problems) },
+            btnChamadaTela: Button { id: handles::resolve(ui, root, "btnChamadaTela", "Button", &mut problems) },
             btnChamadaVideo: Button { id: handles::resolve(ui, root, "btnChamadaVideo", "Button", &mut problems) },
             btnChamadaVoz: Button { id: handles::resolve(ui, root, "btnChamadaVoz", "Button", &mut problems) },
             pnlAvatar: Panel { id: handles::resolve(ui, root, "pnlAvatar", "Panel", &mut problems) },
@@ -2156,6 +2334,7 @@ impl FrmChat {
             lblDetalheChamadaOutro: Label { id: handles::resolve(ui, root, "lblDetalheChamadaOutro", "Label", &mut problems) },
             lblTituloChamadaOutro: Label { id: handles::resolve(ui, root, "lblTituloChamadaOutro", "Label", &mut problems) },
             lblParticipantesChamadaOutro: Label { id: handles::resolve(ui, root, "lblParticipantesChamadaOutro", "Label", &mut problems) },
+            lblVerChatChamadaOutro: Label { id: handles::resolve(ui, root, "lblVerChatChamadaOutro", "Label", &mut problems) },
             lblHoraChamadaOutro: Label { id: handles::resolve(ui, root, "lblHoraChamadaOutro", "Label", &mut problems) },
             pnlImagemOutro: Panel { id: handles::resolve(ui, root, "pnlImagemOutro", "Panel", &mut problems) },
             imgImagemOutro: Image { id: handles::resolve(ui, root, "imgImagemOutro", "Image", &mut problems) },
@@ -2302,6 +2481,7 @@ impl FrmChat {
             lblDetalheChamadaPropria: Label { id: handles::resolve(ui, root, "lblDetalheChamadaPropria", "Label", &mut problems) },
             lblTituloChamadaPropria: Label { id: handles::resolve(ui, root, "lblTituloChamadaPropria", "Label", &mut problems) },
             lblParticipantesChamadaPropria: Label { id: handles::resolve(ui, root, "lblParticipantesChamadaPropria", "Label", &mut problems) },
+            lblVerChatChamadaPropria: Label { id: handles::resolve(ui, root, "lblVerChatChamadaPropria", "Label", &mut problems) },
             lblHoraChamadaPropria: Label { id: handles::resolve(ui, root, "lblHoraChamadaPropria", "Label", &mut problems) },
             pnlImagemPropria: Panel { id: handles::resolve(ui, root, "pnlImagemPropria", "Panel", &mut problems) },
             imgImagemPropria: Image { id: handles::resolve(ui, root, "imgImagemPropria", "Image", &mut problems) },
@@ -2384,6 +2564,7 @@ impl FrmChat {
             pnlCartaoMencao: Panel { id: handles::resolve(ui, root, "pnlCartaoMencao", "Panel", &mut problems) },
             lytAvatarCartaoMencao: Layout { id: handles::resolve(ui, root, "lytAvatarCartaoMencao", "Layout", &mut problems) },
             lblNomeCartaoMencao: Label { id: handles::resolve(ui, root, "lblNomeCartaoMencao", "Label", &mut problems) },
+            pnlRetanguloSelecao: Panel { id: handles::resolve(ui, root, "pnlRetanguloSelecao", "Panel", &mut problems) },
             pnlCampo: Panel { id: handles::resolve(ui, root, "pnlCampo", "Panel", &mut problems) },
             lytAtividadeAcima: Layout { id: handles::resolve(ui, root, "lytAtividadeAcima", "Layout", &mut problems) },
             pnlChipAtividade: Panel { id: handles::resolve(ui, root, "pnlChipAtividade", "Panel", &mut problems) },
@@ -2410,6 +2591,22 @@ impl FrmChat {
             lytTextosPostando: Layout { id: handles::resolve(ui, root, "lytTextosPostando", "Layout", &mut problems) },
             lblPostando: Label { id: handles::resolve(ui, root, "lblPostando", "Label", &mut problems) },
             edtTituloPostagem: Edit { id: handles::resolve(ui, root, "edtTituloPostagem", "Edit", &mut problems) },
+            pnlConfirmando: Panel { id: handles::resolve(ui, root, "pnlConfirmando", "Panel", &mut problems) },
+            rctBarraConfirmando: Rectangle { id: handles::resolve(ui, root, "rctBarraConfirmando", "Rectangle", &mut problems) },
+            icoConfirmando: Icon { id: handles::resolve(ui, root, "icoConfirmando", "Icon", &mut problems) },
+            btnNaoConfirmar: Button { id: handles::resolve(ui, root, "btnNaoConfirmar", "Button", &mut problems) },
+            btnEscolherConfirmacao: Button { id: handles::resolve(ui, root, "btnEscolherConfirmacao", "Button", &mut problems) },
+            lblConfirmando: Label { id: handles::resolve(ui, root, "lblConfirmando", "Label", &mut problems) },
+            lytCodigosDoCampo: Layout { id: handles::resolve(ui, root, "lytCodigosDoCampo", "Layout", &mut problems) },
+            lstCodigosDoCampo: VirtualList { id: handles::resolve(ui, root, "lstCodigosDoCampo", "VirtualList", &mut problems) },
+            lytCodigoDoCampo: Layout { id: handles::resolve(ui, root, "lytCodigoDoCampo", "Layout", &mut problems) },
+            pnlCodigoDoCampo: Panel { id: handles::resolve(ui, root, "pnlCodigoDoCampo", "Panel", &mut problems) },
+            lytCabecalhoCodigoDoCampo: Layout { id: handles::resolve(ui, root, "lytCabecalhoCodigoDoCampo", "Layout", &mut problems) },
+            icoCodigoDoCampo: Icon { id: handles::resolve(ui, root, "icoCodigoDoCampo", "Icon", &mut problems) },
+            btnRemoverCodigo: Button { id: handles::resolve(ui, root, "btnRemoverCodigo", "Button", &mut problems) },
+            btnEditarCodigo: Button { id: handles::resolve(ui, root, "btnEditarCodigo", "Button", &mut problems) },
+            lblLinguagemCodigo: Label { id: handles::resolve(ui, root, "lblLinguagemCodigo", "Label", &mut problems) },
+            lblPreviaCodigo: Label { id: handles::resolve(ui, root, "lblPreviaCodigo", "Label", &mut problems) },
             lytAnexosDoCampo: Layout { id: handles::resolve(ui, root, "lytAnexosDoCampo", "Layout", &mut problems) },
             lstAnexosDoCampo: VirtualList { id: handles::resolve(ui, root, "lstAnexosDoCampo", "VirtualList", &mut problems) },
             lytAnexoDoCampo: Layout { id: handles::resolve(ui, root, "lytAnexoDoCampo", "Layout", &mut problems) },
@@ -2436,6 +2633,8 @@ impl FrmChat {
             lytColunaAgendar: Layout { id: handles::resolve(ui, root, "lytColunaAgendar", "Layout", &mut problems) },
             btnAgendar: Button { id: handles::resolve(ui, root, "btnAgendar", "Button", &mut problems) },
             btnAgendadas: Button { id: handles::resolve(ui, root, "btnAgendadas", "Button", &mut problems) },
+            lytColunaEmoji: Layout { id: handles::resolve(ui, root, "lytColunaEmoji", "Layout", &mut problems) },
+            btnEmojiDoCampo: Button { id: handles::resolve(ui, root, "btnEmojiDoCampo", "Button", &mut problems) },
             lytLinhaAtividade: Layout { id: handles::resolve(ui, root, "lytLinhaAtividade", "Layout", &mut problems) },
             anmPulsoAtividade: FloatAnimation { id: handles::resolve(ui, root, "anmPulsoAtividade", "FloatAnimation", &mut problems) },
             lytLinhaGravando: Layout { id: handles::resolve(ui, root, "lytLinhaGravando", "Layout", &mut problems) },
@@ -2484,11 +2683,21 @@ impl FrmChat {
             btnMaisEmojisRapidos: Button { id: handles::resolve(ui, root, "btnMaisEmojisRapidos", "Button", &mut problems) },
             popMaisEmojis: Popover { id: handles::resolve(ui, root, "popMaisEmojis", "Popover", &mut problems) },
             pkrReacao: EmojiPicker { id: handles::resolve(ui, root, "pkrReacao", "EmojiPicker", &mut problems) },
+            popEmojiDoCampo: Popover { id: handles::resolve(ui, root, "popEmojiDoCampo", "Popover", &mut problems) },
+            pkrEmojiDoCampo: EmojiPicker { id: handles::resolve(ui, root, "pkrEmojiDoCampo", "EmojiPicker", &mut problems) },
             popMaisReacoes: Popover { id: handles::resolve(ui, root, "popMaisReacoes", "Popover", &mut problems) },
             lstMaisReacoes: VirtualList { id: handles::resolve(ui, root, "lstMaisReacoes", "VirtualList", &mut problems) },
             lytMaisReacao: Layout { id: handles::resolve(ui, root, "lytMaisReacao", "Layout", &mut problems) },
             btnMaisReacao: Button { id: handles::resolve(ui, root, "btnMaisReacao", "Button", &mut problems) },
             lblNomesMaisReacao: Label { id: handles::resolve(ui, root, "lblNomesMaisReacao", "Label", &mut problems) },
+            popDetalheStatus: Popover { id: handles::resolve(ui, root, "popDetalheStatus", "Popover", &mut problems) },
+            lytDetalheStatus: Layout { id: handles::resolve(ui, root, "lytDetalheStatus", "Layout", &mut problems) },
+            lblAvisoDetalheStatus: Label { id: handles::resolve(ui, root, "lblAvisoDetalheStatus", "Label", &mut problems) },
+            lstDetalheStatus: VirtualList { id: handles::resolve(ui, root, "lstDetalheStatus", "VirtualList", &mut problems) },
+            lytLinhaDetalheStatus: Layout { id: handles::resolve(ui, root, "lytLinhaDetalheStatus", "Layout", &mut problems) },
+            lblHoraDetalheStatus: Label { id: handles::resolve(ui, root, "lblHoraDetalheStatus", "Label", &mut problems) },
+            lblTituloDetalheStatus: Label { id: handles::resolve(ui, root, "lblTituloDetalheStatus", "Label", &mut problems) },
+            tmrDetalheStatus: Timer { id: handles::resolve(ui, root, "tmrDetalheStatus", "Timer", &mut problems) },
             itcMensagens: EventInterceptor { id: handles::resolve(ui, root, "itcMensagens", "EventInterceptor", &mut problems) },
             tmrPrazoEnquete: Timer { id: handles::resolve(ui, root, "tmrPrazoEnquete", "Timer", &mut problems) },
             tmrVirada: Timer { id: handles::resolve(ui, root, "tmrVirada", "Timer", &mut problems) },
@@ -2505,14 +2714,17 @@ impl FrmChat {
             pmnMais: instance.pmnMais,
             mniArquivo: instance.mniArquivo,
             mniCamera: instance.mniCamera,
+            mniCodigo: instance.mniCodigo,
             mniFigurinha: instance.mniFigurinha,
             mniVotacao: instance.mniVotacao,
             mniPostagem: instance.mniPostagem,
+            mniConfirmarLeitura: instance.mniConfirmarLeitura,
             pnlCabecalho: instance.pnlCabecalho,
             btnPesquisar: instance.btnPesquisar,
             btnPastas: instance.btnPastas,
             btnResumirConversa: instance.btnResumirConversa,
             btnParticipantes: instance.btnParticipantes,
+            btnChamadaTela: instance.btnChamadaTela,
             btnChamadaVideo: instance.btnChamadaVideo,
             btnChamadaVoz: instance.btnChamadaVoz,
             pnlAvatar: instance.pnlAvatar,
@@ -2623,6 +2835,7 @@ impl FrmChat {
             lblDetalheChamadaOutro: instance.lblDetalheChamadaOutro,
             lblTituloChamadaOutro: instance.lblTituloChamadaOutro,
             lblParticipantesChamadaOutro: instance.lblParticipantesChamadaOutro,
+            lblVerChatChamadaOutro: instance.lblVerChatChamadaOutro,
             lblHoraChamadaOutro: instance.lblHoraChamadaOutro,
             pnlImagemOutro: instance.pnlImagemOutro,
             imgImagemOutro: instance.imgImagemOutro,
@@ -2769,6 +2982,7 @@ impl FrmChat {
             lblDetalheChamadaPropria: instance.lblDetalheChamadaPropria,
             lblTituloChamadaPropria: instance.lblTituloChamadaPropria,
             lblParticipantesChamadaPropria: instance.lblParticipantesChamadaPropria,
+            lblVerChatChamadaPropria: instance.lblVerChatChamadaPropria,
             lblHoraChamadaPropria: instance.lblHoraChamadaPropria,
             pnlImagemPropria: instance.pnlImagemPropria,
             imgImagemPropria: instance.imgImagemPropria,
@@ -2851,6 +3065,7 @@ impl FrmChat {
             pnlCartaoMencao: instance.pnlCartaoMencao,
             lytAvatarCartaoMencao: instance.lytAvatarCartaoMencao,
             lblNomeCartaoMencao: instance.lblNomeCartaoMencao,
+            pnlRetanguloSelecao: instance.pnlRetanguloSelecao,
             pnlCampo: instance.pnlCampo,
             lytAtividadeAcima: instance.lytAtividadeAcima,
             pnlChipAtividade: instance.pnlChipAtividade,
@@ -2877,6 +3092,22 @@ impl FrmChat {
             lytTextosPostando: instance.lytTextosPostando,
             lblPostando: instance.lblPostando,
             edtTituloPostagem: instance.edtTituloPostagem,
+            pnlConfirmando: instance.pnlConfirmando,
+            rctBarraConfirmando: instance.rctBarraConfirmando,
+            icoConfirmando: instance.icoConfirmando,
+            btnNaoConfirmar: instance.btnNaoConfirmar,
+            btnEscolherConfirmacao: instance.btnEscolherConfirmacao,
+            lblConfirmando: instance.lblConfirmando,
+            lytCodigosDoCampo: instance.lytCodigosDoCampo,
+            lstCodigosDoCampo: instance.lstCodigosDoCampo,
+            lytCodigoDoCampo: instance.lytCodigoDoCampo,
+            pnlCodigoDoCampo: instance.pnlCodigoDoCampo,
+            lytCabecalhoCodigoDoCampo: instance.lytCabecalhoCodigoDoCampo,
+            icoCodigoDoCampo: instance.icoCodigoDoCampo,
+            btnRemoverCodigo: instance.btnRemoverCodigo,
+            btnEditarCodigo: instance.btnEditarCodigo,
+            lblLinguagemCodigo: instance.lblLinguagemCodigo,
+            lblPreviaCodigo: instance.lblPreviaCodigo,
             lytAnexosDoCampo: instance.lytAnexosDoCampo,
             lstAnexosDoCampo: instance.lstAnexosDoCampo,
             lytAnexoDoCampo: instance.lytAnexoDoCampo,
@@ -2903,6 +3134,8 @@ impl FrmChat {
             lytColunaAgendar: instance.lytColunaAgendar,
             btnAgendar: instance.btnAgendar,
             btnAgendadas: instance.btnAgendadas,
+            lytColunaEmoji: instance.lytColunaEmoji,
+            btnEmojiDoCampo: instance.btnEmojiDoCampo,
             lytLinhaAtividade: instance.lytLinhaAtividade,
             anmPulsoAtividade: instance.anmPulsoAtividade,
             lytLinhaGravando: instance.lytLinhaGravando,
@@ -2951,11 +3184,21 @@ impl FrmChat {
             btnMaisEmojisRapidos: instance.btnMaisEmojisRapidos,
             popMaisEmojis: instance.popMaisEmojis,
             pkrReacao: instance.pkrReacao,
+            popEmojiDoCampo: instance.popEmojiDoCampo,
+            pkrEmojiDoCampo: instance.pkrEmojiDoCampo,
             popMaisReacoes: instance.popMaisReacoes,
             lstMaisReacoes: instance.lstMaisReacoes,
             lytMaisReacao: instance.lytMaisReacao,
             btnMaisReacao: instance.btnMaisReacao,
             lblNomesMaisReacao: instance.lblNomesMaisReacao,
+            popDetalheStatus: instance.popDetalheStatus,
+            lytDetalheStatus: instance.lytDetalheStatus,
+            lblAvisoDetalheStatus: instance.lblAvisoDetalheStatus,
+            lstDetalheStatus: instance.lstDetalheStatus,
+            lytLinhaDetalheStatus: instance.lytLinhaDetalheStatus,
+            lblHoraDetalheStatus: instance.lblHoraDetalheStatus,
+            lblTituloDetalheStatus: instance.lblTituloDetalheStatus,
+            tmrDetalheStatus: instance.tmrDetalheStatus,
             itcMensagens: instance.itcMensagens,
             tmrPrazoEnquete: instance.tmrPrazoEnquete,
             tmrVirada: instance.tmrVirada,
@@ -3069,6 +3312,7 @@ impl FrmChat {
             "btnPastas" => Some(self.btnPastas),
             "btnResumirConversa" => Some(self.btnResumirConversa),
             "btnParticipantes" => Some(self.btnParticipantes),
+            "btnChamadaTela" => Some(self.btnChamadaTela),
             "btnChamadaVideo" => Some(self.btnChamadaVideo),
             "btnChamadaVoz" => Some(self.btnChamadaVoz),
             "btnTocarOutro" => Some(self.btnTocarOutro),
@@ -3114,12 +3358,17 @@ impl FrmChat {
             "btnCancelarResposta" => Some(self.btnCancelarResposta),
             "btnNaoResponderPostagem" => Some(self.btnNaoResponderPostagem),
             "btnNaoPostar" => Some(self.btnNaoPostar),
+            "btnNaoConfirmar" => Some(self.btnNaoConfirmar),
+            "btnEscolherConfirmacao" => Some(self.btnEscolherConfirmacao),
+            "btnRemoverCodigo" => Some(self.btnRemoverCodigo),
+            "btnEditarCodigo" => Some(self.btnEditarCodigo),
             "btnRemoverAnexo" => Some(self.btnRemoverAnexo),
             "btnAnexar" => Some(self.btnAnexar),
             "btnEnviar" => Some(self.btnEnviar),
             "btnGravar" => Some(self.btnGravar),
             "btnAgendar" => Some(self.btnAgendar),
             "btnAgendadas" => Some(self.btnAgendadas),
+            "btnEmojiDoCampo" => Some(self.btnEmojiDoCampo),
             "btnEmojiMenu0" => Some(self.btnEmojiMenu0),
             "btnEmojiMenu1" => Some(self.btnEmojiMenu1),
             "btnEmojiMenu2" => Some(self.btnEmojiMenu2),
@@ -3170,6 +3419,7 @@ impl FrmChat {
     pub fn find_emoji_picker(&self, name: &str) -> Option<EmojiPicker> {
         match name {
             "pkrReacao" => Some(self.pkrReacao),
+            "pkrEmojiDoCampo" => Some(self.pkrEmojiDoCampo),
             _ => None,
         }
     }
@@ -3248,6 +3498,8 @@ impl FrmChat {
             "icoLida" => Some(self.icoLida),
             "icoFalhou" => Some(self.icoFalhou),
             "icoPostando" => Some(self.icoPostando),
+            "icoConfirmando" => Some(self.icoConfirmando),
+            "icoCodigoDoCampo" => Some(self.icoCodigoDoCampo),
             "icoAnexoDoCampo" => Some(self.icoAnexoDoCampo),
             "icnSugestaoIa" => Some(self.icnSugestaoIa),
             _ => None,
@@ -3316,6 +3568,7 @@ impl FrmChat {
             "lblDetalheChamadaOutro" => Some(self.lblDetalheChamadaOutro),
             "lblTituloChamadaOutro" => Some(self.lblTituloChamadaOutro),
             "lblParticipantesChamadaOutro" => Some(self.lblParticipantesChamadaOutro),
+            "lblVerChatChamadaOutro" => Some(self.lblVerChatChamadaOutro),
             "lblHoraChamadaOutro" => Some(self.lblHoraChamadaOutro),
             "lblHoraImagemOutro" => Some(self.lblHoraImagemOutro),
             "lblCliqueImagemOutro" => Some(self.lblCliqueImagemOutro),
@@ -3367,6 +3620,7 @@ impl FrmChat {
             "lblDetalheChamadaPropria" => Some(self.lblDetalheChamadaPropria),
             "lblTituloChamadaPropria" => Some(self.lblTituloChamadaPropria),
             "lblParticipantesChamadaPropria" => Some(self.lblParticipantesChamadaPropria),
+            "lblVerChatChamadaPropria" => Some(self.lblVerChatChamadaPropria),
             "lblHoraChamadaPropria" => Some(self.lblHoraChamadaPropria),
             "lblHoraImagemPropria" => Some(self.lblHoraImagemPropria),
             "lblCliqueImagemPropria" => Some(self.lblCliqueImagemPropria),
@@ -3391,11 +3645,17 @@ impl FrmChat {
             "lblRespondendoPostagem" => Some(self.lblRespondendoPostagem),
             "lblResumoRespondendo" => Some(self.lblResumoRespondendo),
             "lblPostando" => Some(self.lblPostando),
+            "lblConfirmando" => Some(self.lblConfirmando),
+            "lblLinguagemCodigo" => Some(self.lblLinguagemCodigo),
+            "lblPreviaCodigo" => Some(self.lblPreviaCodigo),
             "lblNomeAnexo" => Some(self.lblNomeAnexo),
             "lblTamanhoAnexo" => Some(self.lblTamanhoAnexo),
             "lblTeclaSugestaoIa" => Some(self.lblTeclaSugestaoIa),
             "lblSugestaoIa" => Some(self.lblSugestaoIa),
             "lblNomesMaisReacao" => Some(self.lblNomesMaisReacao),
+            "lblAvisoDetalheStatus" => Some(self.lblAvisoDetalheStatus),
+            "lblHoraDetalheStatus" => Some(self.lblHoraDetalheStatus),
+            "lblTituloDetalheStatus" => Some(self.lblTituloDetalheStatus),
             _ => None,
         }
     }
@@ -3480,6 +3740,9 @@ impl FrmChat {
             "lytTextosRespondendoMensagem" => Some(self.lytTextosRespondendoMensagem),
             "lytTextosRespondendo" => Some(self.lytTextosRespondendo),
             "lytTextosPostando" => Some(self.lytTextosPostando),
+            "lytCodigosDoCampo" => Some(self.lytCodigosDoCampo),
+            "lytCodigoDoCampo" => Some(self.lytCodigoDoCampo),
+            "lytCabecalhoCodigoDoCampo" => Some(self.lytCabecalhoCodigoDoCampo),
             "lytAnexosDoCampo" => Some(self.lytAnexosDoCampo),
             "lytAnexoDoCampo" => Some(self.lytAnexoDoCampo),
             "lytMiniaturaAnexo" => Some(self.lytMiniaturaAnexo),
@@ -3489,10 +3752,13 @@ impl FrmChat {
             "lytColunaAnexar" => Some(self.lytColunaAnexar),
             "lytColunaEnviar" => Some(self.lytColunaEnviar),
             "lytColunaAgendar" => Some(self.lytColunaAgendar),
+            "lytColunaEmoji" => Some(self.lytColunaEmoji),
             "lytLinhaAtividade" => Some(self.lytLinhaAtividade),
             "lytLinhaGravando" => Some(self.lytLinhaGravando),
             "lytLinhaDigitando" => Some(self.lytLinhaDigitando),
             "lytMaisReacao" => Some(self.lytMaisReacao),
+            "lytDetalheStatus" => Some(self.lytDetalheStatus),
+            "lytLinhaDetalheStatus" => Some(self.lytLinhaDetalheStatus),
             _ => None,
         }
     }
@@ -3554,9 +3820,11 @@ impl FrmChat {
         match name {
             "mniArquivo" => Some(self.mniArquivo),
             "mniCamera" => Some(self.mniCamera),
+            "mniCodigo" => Some(self.mniCodigo),
             "mniFigurinha" => Some(self.mniFigurinha),
             "mniVotacao" => Some(self.mniVotacao),
             "mniPostagem" => Some(self.mniPostagem),
+            "mniConfirmarLeitura" => Some(self.mniConfirmarLeitura),
             "mniRecortar" => Some(self.mniRecortar),
             "mniCopiar" => Some(self.mniCopiar),
             "mniColar" => Some(self.mniColar),
@@ -3655,11 +3923,14 @@ impl FrmChat {
             "pnlAnteriores" => Some(self.pnlAnteriores),
             "pnlQuemReagiu" => Some(self.pnlQuemReagiu),
             "pnlCartaoMencao" => Some(self.pnlCartaoMencao),
+            "pnlRetanguloSelecao" => Some(self.pnlRetanguloSelecao),
             "pnlCampo" => Some(self.pnlCampo),
             "pnlChipAtividade" => Some(self.pnlChipAtividade),
             "pnlRespondendoMensagem" => Some(self.pnlRespondendoMensagem),
             "pnlRespondendoPostagem" => Some(self.pnlRespondendoPostagem),
             "pnlPostando" => Some(self.pnlPostando),
+            "pnlConfirmando" => Some(self.pnlConfirmando),
+            "pnlCodigoDoCampo" => Some(self.pnlCodigoDoCampo),
             "pnlAnexoDoCampo" => Some(self.pnlAnexoDoCampo),
             "pnlSugestaoIa" => Some(self.pnlSugestaoIa),
             "pnlDivisorEmojisDoMenu" => Some(self.pnlDivisorEmojisDoMenu),
@@ -3679,7 +3950,9 @@ impl FrmChat {
             "popAcoesMensagem" => Some(self.popAcoesMensagem),
             "popReacoesRapidas" => Some(self.popReacoesRapidas),
             "popMaisEmojis" => Some(self.popMaisEmojis),
+            "popEmojiDoCampo" => Some(self.popEmojiDoCampo),
             "popMaisReacoes" => Some(self.popMaisReacoes),
+            "popDetalheStatus" => Some(self.popDetalheStatus),
             _ => None,
         }
     }
@@ -3724,6 +3997,7 @@ impl FrmChat {
             "rctBarraRespondendoMensagem" => Some(self.rctBarraRespondendoMensagem),
             "rctBarraRespondendo" => Some(self.rctBarraRespondendo),
             "rctBarraPostando" => Some(self.rctBarraPostando),
+            "rctBarraConfirmando" => Some(self.rctBarraConfirmando),
             "rctGravandoInicio" => Some(self.rctGravandoInicio),
             "rctGravandoFim" => Some(self.rctGravandoFim),
             "rctGravandoMeio" => Some(self.rctGravandoMeio),
@@ -3756,6 +4030,7 @@ impl FrmChat {
     pub fn find_timer(&self, name: &str) -> Option<Timer> {
         match name {
             "tmrAudio" => Some(self.tmrAudio),
+            "tmrDetalheStatus" => Some(self.tmrDetalheStatus),
             "tmrPrazoEnquete" => Some(self.tmrPrazoEnquete),
             "tmrVirada" => Some(self.tmrVirada),
             "tmrDestaque" => Some(self.tmrDestaque),
@@ -3773,8 +4048,10 @@ impl FrmChat {
         match name {
             "lstMensagens" => Some(self.lstMensagens),
             "lstQuemReagiu" => Some(self.lstQuemReagiu),
+            "lstCodigosDoCampo" => Some(self.lstCodigosDoCampo),
             "lstAnexosDoCampo" => Some(self.lstAnexosDoCampo),
             "lstMaisReacoes" => Some(self.lstMaisReacoes),
+            "lstDetalheStatus" => Some(self.lstDetalheStatus),
             _ => None,
         }
     }

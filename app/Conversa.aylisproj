@@ -141,13 +141,33 @@
       "auto_create": false
     },
     {
+      "name": "frmJanelaConversa",
+      "file": "forms/janela_conversa/janela_conversa.json",
+      "auto_create": false
+    },
+    {
       "name": "frmChamando",
       "file": "forms/chamada/chamando.json",
       "auto_create": false
     },
     {
+      "name": "frmEscolherTela",
+      "file": "forms/chamada/escolher_tela.json",
+      "auto_create": false
+    },
+    {
+      "name": "frmAdicionarAChamada",
+      "file": "forms/chamada/adicionar.json",
+      "auto_create": false
+    },
+    {
       "name": "frmChamadas",
       "file": "forms/chamadas/chamadas.json",
+      "auto_create": false
+    },
+    {
+      "name": "frmChatDaLigacao",
+      "file": "forms/chat_da_ligacao/chat_da_ligacao.json",
       "auto_create": false
     },
     {
@@ -208,6 +228,16 @@
     {
       "name": "frmAgendar",
       "file": "forms/chat/agendar.json",
+      "auto_create": false
+    },
+    {
+      "name": "frmQuemPrecisaConfirmar",
+      "file": "forms/chat/quem_precisa_confirmar.json",
+      "auto_create": false
+    },
+    {
+      "name": "frmInserirCodigo",
+      "file": "forms/chat/inserir_codigo.json",
       "auto_create": false
     },
     {

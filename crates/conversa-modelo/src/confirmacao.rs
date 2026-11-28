@@ -106,6 +106,124 @@ pub fn filtrar_membros<'a>(membros: &'a [MembroConversa], termo: &str) -> Vec<&'
         .collect()
 }
 
+/// O pedido de confirmação de leitura que vai no envio (7.19, ENV-24; W `pedeConfirmacao` do
+/// `enviarMensagem`; doc 01 §10.14): o `PUT /mensagem` leva `pede_confirmacao: true` e, com a
+/// lista, o `confirmacao_usuarios`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PedidoDeConfirmacao {
+    /// Quem precisa confirmar, já sem os bots ([`lista_de_confirmacao`]); `None`: todos os outros
+    /// membros, escolhidos pelo servidor no envio.
+    pub usuarios: Option<Vec<i64>>,
+}
+
+/// Quem aparece no "Quem precisa confirmar" (W `membros` do `ConfirmacaoLeituraModal.vue`): os
+/// `membros` sem `eu` e sem os `bots` (S27: o bot nunca confirma), pelo nome
+/// ([`crate::conversa::ordenar_membros`]).
+pub fn membros_para_confirmar(membros: &[MembroConversa], eu: i64, bots: &HashSet<i64>) -> Vec<MembroConversa> {
+    let mut lista: Vec<MembroConversa> = membros
+        .iter()
+        .filter(|m| m.usuario_id != eu && !bots.contains(&m.usuario_id))
+        .cloned()
+        .collect();
+    crate::conversa::ordenar_membros(&mut lista);
+    lista
+}
+
+/// A escolha da janela "Quem precisa confirmar" (W `ConfirmacaoLeituraModal.vue`; K
+/// `QuemPrecisaConfirmar`): os membros ([`membros_para_confirmar`]), o filtro pelo nome e os
+/// marcados. Sem escolha anterior, todos vêm marcados; a escolha de todos volta `None`, para quem
+/// entrar no grupo antes do envio também entrar na lista (W `emit('escolher', todos ? null : …)`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct QuemPrecisaConfirmar {
+    membros: Vec<MembroConversa>,
+    /// Os marcados, na ordem em que foram marcados.
+    marcados: Vec<i64>,
+    filtro: String,
+}
+
+impl QuemPrecisaConfirmar {
+    /// A janela com os `membros` e a escolha `anterior` (`None`: todos). Da anterior, fica só quem
+    /// ainda está entre os membros.
+    pub fn new(membros: Vec<MembroConversa>, anterior: Option<&[i64]>) -> Self {
+        let marcados = match anterior {
+            Some(ids) => {
+                let mut marcados: Vec<i64> = Vec::new();
+                for &id in ids {
+                    if membros.iter().any(|m| m.usuario_id == id) && !marcados.contains(&id) {
+                        marcados.push(id);
+                    }
+                }
+                marcados
+            }
+            None => membros.iter().map(|m| m.usuario_id).collect(),
+        };
+        Self {
+            membros,
+            marcados,
+            filtro: String::new(),
+        }
+    }
+
+    /// Todos os membros da janela ("Todos (N)").
+    pub fn membros(&self) -> &[MembroConversa] {
+        &self.membros
+    }
+
+    /// O filtro pelo nome (W `filtro`).
+    pub fn filtrar(&mut self, termo: &str) {
+        termo.clone_into(&mut self.filtro);
+    }
+
+    /// O filtro de agora, aparado (o "Ninguém com “…”").
+    pub fn filtro(&self) -> &str {
+        self.filtro.trim()
+    }
+
+    /// Os membros que o filtro deixa, na ordem ([`filtrar_membros`]).
+    pub fn visiveis(&self) -> Vec<&MembroConversa> {
+        filtrar_membros(&self.membros, &self.filtro)
+    }
+
+    /// O membro `usuario_id` está marcado.
+    pub fn marcado(&self, usuario_id: i64) -> bool {
+        self.marcados.contains(&usuario_id)
+    }
+
+    /// Marca ou desmarca o membro `usuario_id` (quem não é membro, nada).
+    pub fn alternar(&mut self, usuario_id: i64) {
+        if let Some(i) = self.marcados.iter().position(|&id| id == usuario_id) {
+            self.marcados.remove(i);
+        } else if self.membros.iter().any(|m| m.usuario_id == usuario_id) {
+            self.marcados.push(usuario_id);
+        }
+    }
+
+    /// A caixa "Todos" marcada: todos os membros marcados (sem membro nenhum, não; W `todos`).
+    pub fn todos(&self) -> bool {
+        !self.membros.is_empty() && self.membros.iter().all(|m| self.marcados.contains(&m.usuario_id))
+    }
+
+    /// O clique no "Todos" (W `alternarTodos`): com todos marcados, desmarca todos; senão, marca
+    /// todos (mesmo os que o filtro esconde).
+    pub fn alternar_todos(&mut self) {
+        self.marcados = if self.todos() {
+            Vec::new()
+        } else {
+            self.membros.iter().map(|m| m.usuario_id).collect()
+        };
+    }
+
+    /// O botão de confirmar fica habilitado: alguém marcado (W `:disabled="!escolhidos.length"`).
+    pub fn pode_confirmar(&self) -> bool {
+        !self.marcados.is_empty()
+    }
+
+    /// A escolha que a janela devolve: `None` com todos marcados; senão, os marcados.
+    pub fn escolha(&self) -> Option<Vec<i64>> {
+        (!self.todos()).then(|| self.marcados.clone())
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use time::macros::datetime;
@@ -297,5 +415,68 @@ mod testes {
         assert_eq!(ids("elc"), [9]);
         assert_eq!(ids("  "), [8, 9, 35]);
         assert!(ids("zé").is_empty());
+    }
+
+    fn membro(usuario_id: i64, nome: &str) -> MembroConversa {
+        MembroConversa {
+            vinculo_id: usuario_id + 100,
+            usuario_id,
+            nome: nome.into(),
+            avatar_url: None,
+        }
+    }
+
+    #[test]
+    fn quem_precisa_confirmar_fica_sem_mim_e_sem_os_bots_pelo_nome() {
+        let membros = [
+            membro(7, "Ana Souza"),
+            membro(9, "Carla"),
+            membro(50, "Assistente"),
+            membro(8, "Bruno Lima"),
+        ];
+        let ids: Vec<i64> = membros_para_confirmar(&membros, 7, &HashSet::from([50]))
+            .iter()
+            .map(|m| m.usuario_id)
+            .collect();
+        assert_eq!(ids, [8, 9]);
+    }
+
+    #[test]
+    fn a_janela_comeca_com_todos_e_todos_marcados_volta_sem_lista() {
+        let mut q = QuemPrecisaConfirmar::new(vec![membro(8, "Bruno"), membro(9, "Carla")], None);
+        assert!(q.todos() && q.marcado(8) && q.marcado(9));
+        assert_eq!(q.escolha(), None);
+        q.alternar(9);
+        assert!(!q.todos());
+        assert_eq!(q.escolha(), Some(vec![8]));
+        // O "Todos" com um desmarcado marca todos; com todos, desmarca todos.
+        q.alternar_todos();
+        assert_eq!(q.escolha(), None);
+        q.alternar_todos();
+        assert!(!q.pode_confirmar());
+        assert_eq!(q.escolha(), Some(vec![]));
+        // Quem não é membro não entra.
+        q.alternar(35);
+        assert!(!q.pode_confirmar());
+    }
+
+    #[test]
+    fn a_escolha_anterior_volta_marcada_so_com_quem_ainda_e_membro() {
+        let q = QuemPrecisaConfirmar::new(vec![membro(8, "Bruno"), membro(9, "Carla")], Some(&[9, 35, 9]));
+        assert!(!q.marcado(8) && q.marcado(9));
+        assert_eq!(q.escolha(), Some(vec![9]));
+        // Sem membros (ainda carregando), o "Todos" fica desmarcado e nada se confirma.
+        let vazia = QuemPrecisaConfirmar::new(Vec::new(), None);
+        assert!(!vazia.todos() && !vazia.pode_confirmar());
+    }
+
+    #[test]
+    fn o_filtro_da_janela_esconde_sem_desmarcar() {
+        let mut q = QuemPrecisaConfirmar::new(vec![membro(8, "Bruno"), membro(9, "Élcio")], None);
+        q.filtrar("  elc ");
+        assert_eq!(q.filtro(), "elc");
+        assert_eq!(q.visiveis().iter().map(|m| m.usuario_id).collect::<Vec<_>>(), [9]);
+        assert!(q.marcado(8), "o escondido continua marcado");
+        assert_eq!(q.escolha(), None);
     }
 }

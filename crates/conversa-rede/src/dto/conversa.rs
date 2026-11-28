@@ -96,6 +96,10 @@ pub struct MembroDto {
     pub usuario_id: i64,
     pub nome: String,
     pub avatar_url: Option<UrlAssinada>,
+    /// Quem criou a conversa (`conversa.criado_por`): no grupo, remove os outros (S15). O servidor
+    /// de antes não manda: ninguém.
+    #[serde(default)]
+    pub criador: bool,
 }
 
 /// `PUT /conversa/usuario`.

@@ -24,33 +24,9 @@ pub enum ActivityIndicatorStyle {
 }
 
 impl aylis::prelude::PropEnum for ActivityIndicatorStyle {
-    const NAMES: &'static [&'static str] = &[
-        "",
-        "audio",
-        "bars",
-        "dots",
-        "grid",
-        "hourglass",
-        "ios",
-        "orbit",
-        "puff",
-        "tail",
-    ];
+    const NAMES: &'static [&'static str] = &["", "audio", "bars", "dots", "grid", "hourglass", "ios", "orbit", "puff", "tail"];
     fn from_index(index: usize) -> Option<Self> {
-        [
-            Self::Default,
-            Self::Audio,
-            Self::Bars,
-            Self::Dots,
-            Self::Grid,
-            Self::Hourglass,
-            Self::Ios,
-            Self::Orbit,
-            Self::Puff,
-            Self::Tail,
-        ]
-        .get(index)
-        .copied()
+        [Self::Default, Self::Audio, Self::Bars, Self::Dots, Self::Grid, Self::Hourglass, Self::Ios, Self::Orbit, Self::Puff, Self::Tail].get(index).copied()
     }
     fn index(self) -> usize {
         self as usize
@@ -100,47 +76,9 @@ pub enum BadgeStyle {
 }
 
 impl aylis::prelude::PropEnum for BadgeStyle {
-    const NAMES: &'static [&'static str] = &[
-        "",
-        "counter",
-        "danger",
-        "info",
-        "live",
-        "outline",
-        "primary",
-        "success",
-        "warning",
-        "bot",
-        "comunicacao",
-        "nao_conferida",
-        "nao_lidas",
-        "negada",
-        "padrao",
-        "permitida",
-        "resultados_da_pesquisa",
-    ];
+    const NAMES: &'static [&'static str] = &["", "counter", "danger", "info", "live", "outline", "primary", "success", "warning", "bot", "comunicacao", "nao_conferida", "nao_lidas", "negada", "padrao", "permitida", "resultados_da_pesquisa"];
     fn from_index(index: usize) -> Option<Self> {
-        [
-            Self::Default,
-            Self::Counter,
-            Self::Danger,
-            Self::Info,
-            Self::Live,
-            Self::Outline,
-            Self::Primary,
-            Self::Success,
-            Self::Warning,
-            Self::Bot,
-            Self::Comunicacao,
-            Self::NaoConferida,
-            Self::NaoLidas,
-            Self::Negada,
-            Self::Padrao,
-            Self::Permitida,
-            Self::ResultadosDaPesquisa,
-        ]
-        .get(index)
-        .copied()
+        [Self::Default, Self::Counter, Self::Danger, Self::Info, Self::Live, Self::Outline, Self::Primary, Self::Success, Self::Warning, Self::Bot, Self::Comunicacao, Self::NaoConferida, Self::NaoLidas, Self::Negada, Self::Padrao, Self::Permitida, Self::ResultadosDaPesquisa].get(index).copied()
     }
     fn index(self) -> usize {
         self as usize
@@ -160,9 +98,7 @@ pub enum BannerStyle {
 impl aylis::prelude::PropEnum for BannerStyle {
     const NAMES: &'static [&'static str] = &["", "danger", "success", "warning"];
     fn from_index(index: usize) -> Option<Self> {
-        [Self::Default, Self::Danger, Self::Success, Self::Warning]
-            .get(index)
-            .copied()
+        [Self::Default, Self::Danger, Self::Success, Self::Warning].get(index).copied()
     }
     fn index(self) -> usize {
         self as usize
@@ -217,6 +153,7 @@ pub enum ButtonStyle {
     BarraDoVisualizador,
     CabecalhoDaChamada,
     CancelarAgendada,
+    ChamarDeNovo,
     ContinuarGravacao,
     DescartarGravacao,
     EmojiDoMenu,
@@ -236,6 +173,7 @@ pub enum ButtonStyle {
     MaisEmojis,
     MaisOpcoes,
     MenuConfiguracoes,
+    ModoDaChamada,
     Obturador,
     OcultarMenu,
     Perigo,
@@ -250,6 +188,7 @@ pub enum ButtonStyle {
     ResponderPostagem,
     SairDaChamada,
     Secao,
+    SetaDaChamada,
     SoAssistir,
     SubabaConfiguracoes,
     SugerirPastas,
@@ -264,189 +203,9 @@ pub enum ButtonStyle {
 }
 
 impl aylis::prelude::PropEnum for ButtonStyle {
-    const NAMES: &'static [&'static str] = &[
-        "",
-        "accent",
-        "danger",
-        "elevated",
-        "fab",
-        "fab_extended",
-        "flat",
-        "ghost",
-        "glass",
-        "glass_prominent",
-        "glossy",
-        "icon",
-        "icon_filled",
-        "icon_outlined",
-        "icon_tonal",
-        "info",
-        "link",
-        "negative",
-        "outline",
-        "pill",
-        "positive",
-        "push",
-        "reveal",
-        "round",
-        "rounded",
-        "secondary",
-        "success",
-        "text",
-        "tonal",
-        "unelevated",
-        "warning",
-        "aba_do_menu",
-        "acao_da_busca",
-        "acao_da_enquete",
-        "acao_da_enquete_perigo",
-        "acao_do_arquivo",
-        "acao_do_chat",
-        "aceitar_sugestao",
-        "aceitar_todas",
-        "acoes_da_mensagem",
-        "atender_chamada",
-        "barra_do_visualizador",
-        "cabecalho_da_chamada",
-        "cancelar_agendada",
-        "continuar_gravacao",
-        "descartar_gravacao",
-        "emoji_do_menu",
-        "enviar",
-        "enviar_da_camera",
-        "faixa",
-        "faixa_da_chamada",
-        "filtro_historico",
-        "filtro_perdidas",
-        "ha_novas",
-        "ignorar_sugestao",
-        "ir_ao_final",
-        "item_menu",
-        "item_menu_perigo",
-        "item_reacao",
-        "item_reacao_reagiu",
-        "mais_emojis",
-        "mais_opcoes",
-        "menu_configuracoes",
-        "obturador",
-        "ocultar_menu",
-        "perigo",
-        "pilula",
-        "pilula_desligada",
-        "pilula_ligada",
-        "por_na_pasta",
-        "reacao",
-        "reacao_reagiu",
-        "recusar_chamada",
-        "relogio_das_agendadas",
-        "responder_postagem",
-        "sair_da_chamada",
-        "secao",
-        "so_assistir",
-        "subaba_configuracoes",
-        "sugerir_pastas",
-        "tirar_da_pasta",
-        "tocar_audio",
-        "tocar_audio_nao_ouvido",
-        "transcrever",
-        "velocidade_audio",
-        "visualizador",
-        "voltar_ao_chat",
-        "zoom_do_visualizador",
-    ];
+    const NAMES: &'static [&'static str] = &["", "accent", "danger", "elevated", "fab", "fab_extended", "flat", "ghost", "glass", "glass_prominent", "glossy", "icon", "icon_filled", "icon_outlined", "icon_tonal", "info", "link", "negative", "outline", "pill", "positive", "push", "reveal", "round", "rounded", "secondary", "success", "text", "tonal", "unelevated", "warning", "aba_do_menu", "acao_da_busca", "acao_da_enquete", "acao_da_enquete_perigo", "acao_do_arquivo", "acao_do_chat", "aceitar_sugestao", "aceitar_todas", "acoes_da_mensagem", "atender_chamada", "barra_do_visualizador", "cabecalho_da_chamada", "cancelar_agendada", "chamar_de_novo", "continuar_gravacao", "descartar_gravacao", "emoji_do_menu", "enviar", "enviar_da_camera", "faixa", "faixa_da_chamada", "filtro_historico", "filtro_perdidas", "ha_novas", "ignorar_sugestao", "ir_ao_final", "item_menu", "item_menu_perigo", "item_reacao", "item_reacao_reagiu", "mais_emojis", "mais_opcoes", "menu_configuracoes", "modo_da_chamada", "obturador", "ocultar_menu", "perigo", "pilula", "pilula_desligada", "pilula_ligada", "por_na_pasta", "reacao", "reacao_reagiu", "recusar_chamada", "relogio_das_agendadas", "responder_postagem", "sair_da_chamada", "secao", "seta_da_chamada", "so_assistir", "subaba_configuracoes", "sugerir_pastas", "tirar_da_pasta", "tocar_audio", "tocar_audio_nao_ouvido", "transcrever", "velocidade_audio", "visualizador", "voltar_ao_chat", "zoom_do_visualizador"];
     fn from_index(index: usize) -> Option<Self> {
-        [
-            Self::Default,
-            Self::Accent,
-            Self::Danger,
-            Self::Elevated,
-            Self::Fab,
-            Self::FabExtended,
-            Self::Flat,
-            Self::Ghost,
-            Self::Glass,
-            Self::GlassProminent,
-            Self::Glossy,
-            Self::Icon,
-            Self::IconFilled,
-            Self::IconOutlined,
-            Self::IconTonal,
-            Self::Info,
-            Self::Link,
-            Self::Negative,
-            Self::Outline,
-            Self::Pill,
-            Self::Positive,
-            Self::Push,
-            Self::Reveal,
-            Self::Round,
-            Self::Rounded,
-            Self::Secondary,
-            Self::Success,
-            Self::Text,
-            Self::Tonal,
-            Self::Unelevated,
-            Self::Warning,
-            Self::AbaDoMenu,
-            Self::AcaoDaBusca,
-            Self::AcaoDaEnquete,
-            Self::AcaoDaEnquetePerigo,
-            Self::AcaoDoArquivo,
-            Self::AcaoDoChat,
-            Self::AceitarSugestao,
-            Self::AceitarTodas,
-            Self::AcoesDaMensagem,
-            Self::AtenderChamada,
-            Self::BarraDoVisualizador,
-            Self::CabecalhoDaChamada,
-            Self::CancelarAgendada,
-            Self::ContinuarGravacao,
-            Self::DescartarGravacao,
-            Self::EmojiDoMenu,
-            Self::Enviar,
-            Self::EnviarDaCamera,
-            Self::Faixa,
-            Self::FaixaDaChamada,
-            Self::FiltroHistorico,
-            Self::FiltroPerdidas,
-            Self::HaNovas,
-            Self::IgnorarSugestao,
-            Self::IrAoFinal,
-            Self::ItemMenu,
-            Self::ItemMenuPerigo,
-            Self::ItemReacao,
-            Self::ItemReacaoReagiu,
-            Self::MaisEmojis,
-            Self::MaisOpcoes,
-            Self::MenuConfiguracoes,
-            Self::Obturador,
-            Self::OcultarMenu,
-            Self::Perigo,
-            Self::Pilula,
-            Self::PilulaDesligada,
-            Self::PilulaLigada,
-            Self::PorNaPasta,
-            Self::Reacao,
-            Self::ReacaoReagiu,
-            Self::RecusarChamada,
-            Self::RelogioDasAgendadas,
-            Self::ResponderPostagem,
-            Self::SairDaChamada,
-            Self::Secao,
-            Self::SoAssistir,
-            Self::SubabaConfiguracoes,
-            Self::SugerirPastas,
-            Self::TirarDaPasta,
-            Self::TocarAudio,
-            Self::TocarAudioNaoOuvido,
-            Self::Transcrever,
-            Self::VelocidadeAudio,
-            Self::Visualizador,
-            Self::VoltarAoChat,
-            Self::ZoomDoVisualizador,
-        ]
-        .get(index)
-        .copied()
+        [Self::Default, Self::Accent, Self::Danger, Self::Elevated, Self::Fab, Self::FabExtended, Self::Flat, Self::Ghost, Self::Glass, Self::GlassProminent, Self::Glossy, Self::Icon, Self::IconFilled, Self::IconOutlined, Self::IconTonal, Self::Info, Self::Link, Self::Negative, Self::Outline, Self::Pill, Self::Positive, Self::Push, Self::Reveal, Self::Round, Self::Rounded, Self::Secondary, Self::Success, Self::Text, Self::Tonal, Self::Unelevated, Self::Warning, Self::AbaDoMenu, Self::AcaoDaBusca, Self::AcaoDaEnquete, Self::AcaoDaEnquetePerigo, Self::AcaoDoArquivo, Self::AcaoDoChat, Self::AceitarSugestao, Self::AceitarTodas, Self::AcoesDaMensagem, Self::AtenderChamada, Self::BarraDoVisualizador, Self::CabecalhoDaChamada, Self::CancelarAgendada, Self::ChamarDeNovo, Self::ContinuarGravacao, Self::DescartarGravacao, Self::EmojiDoMenu, Self::Enviar, Self::EnviarDaCamera, Self::Faixa, Self::FaixaDaChamada, Self::FiltroHistorico, Self::FiltroPerdidas, Self::HaNovas, Self::IgnorarSugestao, Self::IrAoFinal, Self::ItemMenu, Self::ItemMenuPerigo, Self::ItemReacao, Self::ItemReacaoReagiu, Self::MaisEmojis, Self::MaisOpcoes, Self::MenuConfiguracoes, Self::ModoDaChamada, Self::Obturador, Self::OcultarMenu, Self::Perigo, Self::Pilula, Self::PilulaDesligada, Self::PilulaLigada, Self::PorNaPasta, Self::Reacao, Self::ReacaoReagiu, Self::RecusarChamada, Self::RelogioDasAgendadas, Self::ResponderPostagem, Self::SairDaChamada, Self::Secao, Self::SetaDaChamada, Self::SoAssistir, Self::SubabaConfiguracoes, Self::SugerirPastas, Self::TirarDaPasta, Self::TocarAudio, Self::TocarAudioNaoOuvido, Self::Transcrever, Self::VelocidadeAudio, Self::Visualizador, Self::VoltarAoChat, Self::ZoomDoVisualizador].get(index).copied()
     }
     fn index(self) -> usize {
         self as usize
@@ -507,6 +266,24 @@ impl aylis::prelude::PropEnum for ColorEditStyle {
 
 /// Os valores de um enum do acesso tipado.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum ComboBoxStyle {
+    #[default]
+    Default,
+    Outlined,
+}
+
+impl aylis::prelude::PropEnum for ComboBoxStyle {
+    const NAMES: &'static [&'static str] = &["", "outlined"];
+    fn from_index(index: usize) -> Option<Self> {
+        [Self::Default, Self::Outlined].get(index).copied()
+    }
+    fn index(self) -> usize {
+        self as usize
+    }
+}
+
+/// Os valores de um enum do acesso tipado.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum DateEditStyle {
     #[default]
     Default,
@@ -554,29 +331,9 @@ pub enum EditStyle {
 }
 
 impl aylis::prelude::PropEnum for EditStyle {
-    const NAMES: &'static [&'static str] = &[
-        "",
-        "filled",
-        "flat",
-        "outlined",
-        "search",
-        "busca",
-        "legenda_da_camera",
-        "titulo_da_postagem",
-    ];
+    const NAMES: &'static [&'static str] = &["", "filled", "flat", "outlined", "search", "busca", "legenda_da_camera", "titulo_da_postagem"];
     fn from_index(index: usize) -> Option<Self> {
-        [
-            Self::Default,
-            Self::Filled,
-            Self::Flat,
-            Self::Outlined,
-            Self::Search,
-            Self::Busca,
-            Self::LegendaDaCamera,
-            Self::TituloDaPostagem,
-        ]
-        .get(index)
-        .copied()
+        [Self::Default, Self::Filled, Self::Flat, Self::Outlined, Self::Search, Self::Busca, Self::LegendaDaCamera, Self::TituloDaPostagem].get(index).copied()
     }
     fn index(self) -> usize {
         self as usize
@@ -683,8 +440,12 @@ pub enum FormName {
     FrmVisualizadorVideo,
     FrmToast,
     FrmChamadaRecebida,
+    FrmJanelaConversa,
     FrmChamando,
+    FrmEscolherTela,
+    FrmAdicionarAChamada,
     FrmChamadas,
+    FrmChatDaLigacao,
     FrmAtividades,
     FrmAnexos,
     FrmConfiguracoes,
@@ -697,6 +458,8 @@ pub enum FormName {
     FrmCores,
     FrmEncaminhar,
     FrmAgendar,
+    FrmQuemPrecisaConfirmar,
+    FrmInserirCodigo,
     FrmNovaVotacao,
     FrmPrazoVotacao,
     FrmAgendadas,
@@ -705,107 +468,9 @@ pub enum FormName {
 }
 
 impl aylis::prelude::PropEnum for FormName {
-    const NAMES: &'static [&'static str] = &[
-        "",
-        "frmPrincipal",
-        "frmExemplo",
-        "frmConfirmacao",
-        "frmEstado",
-        "frmComponentes",
-        "frmServidor",
-        "frmLogin",
-        "frmCadastro",
-        "frmConversas",
-        "frmPesquisa",
-        "frmCriarGrupo",
-        "frmDadosDoGrupo",
-        "frmPastas",
-        "frmChat",
-        "frmPastaAberta",
-        "frmSelecaoNoChat",
-        "frmSoltarArquivos",
-        "frmPesquisaNaConversa",
-        "frmVisualizadorPdf",
-        "frmVisualizadorOffice",
-        "frmVisualizador",
-        "frmArquivoSalvo",
-        "frmGravacao",
-        "frmCamera",
-        "frmVisualizadorVideo",
-        "frmToast",
-        "frmChamadaRecebida",
-        "frmChamando",
-        "frmChamadas",
-        "frmAtividades",
-        "frmAnexos",
-        "frmConfiguracoes",
-        "frmRegistroDoApp",
-        "frmPerfil",
-        "frmPerfilUsuario",
-        "frmSistema",
-        "frmDispositivos",
-        "frmAcessos",
-        "frmCores",
-        "frmEncaminhar",
-        "frmAgendar",
-        "frmNovaVotacao",
-        "frmPrazoVotacao",
-        "frmAgendadas",
-        "frmFigurinhas",
-        "frmResumoConversa",
-    ];
+    const NAMES: &'static [&'static str] = &["", "frmPrincipal", "frmExemplo", "frmConfirmacao", "frmEstado", "frmComponentes", "frmServidor", "frmLogin", "frmCadastro", "frmConversas", "frmPesquisa", "frmCriarGrupo", "frmDadosDoGrupo", "frmPastas", "frmChat", "frmPastaAberta", "frmSelecaoNoChat", "frmSoltarArquivos", "frmPesquisaNaConversa", "frmVisualizadorPdf", "frmVisualizadorOffice", "frmVisualizador", "frmArquivoSalvo", "frmGravacao", "frmCamera", "frmVisualizadorVideo", "frmToast", "frmChamadaRecebida", "frmJanelaConversa", "frmChamando", "frmEscolherTela", "frmAdicionarAChamada", "frmChamadas", "frmChatDaLigacao", "frmAtividades", "frmAnexos", "frmConfiguracoes", "frmRegistroDoApp", "frmPerfil", "frmPerfilUsuario", "frmSistema", "frmDispositivos", "frmAcessos", "frmCores", "frmEncaminhar", "frmAgendar", "frmQuemPrecisaConfirmar", "frmInserirCodigo", "frmNovaVotacao", "frmPrazoVotacao", "frmAgendadas", "frmFigurinhas", "frmResumoConversa"];
     fn from_index(index: usize) -> Option<Self> {
-        [
-            Self::Default,
-            Self::FrmPrincipal,
-            Self::FrmExemplo,
-            Self::FrmConfirmacao,
-            Self::FrmEstado,
-            Self::FrmComponentes,
-            Self::FrmServidor,
-            Self::FrmLogin,
-            Self::FrmCadastro,
-            Self::FrmConversas,
-            Self::FrmPesquisa,
-            Self::FrmCriarGrupo,
-            Self::FrmDadosDoGrupo,
-            Self::FrmPastas,
-            Self::FrmChat,
-            Self::FrmPastaAberta,
-            Self::FrmSelecaoNoChat,
-            Self::FrmSoltarArquivos,
-            Self::FrmPesquisaNaConversa,
-            Self::FrmVisualizadorPdf,
-            Self::FrmVisualizadorOffice,
-            Self::FrmVisualizador,
-            Self::FrmArquivoSalvo,
-            Self::FrmGravacao,
-            Self::FrmCamera,
-            Self::FrmVisualizadorVideo,
-            Self::FrmToast,
-            Self::FrmChamadaRecebida,
-            Self::FrmChamando,
-            Self::FrmChamadas,
-            Self::FrmAtividades,
-            Self::FrmAnexos,
-            Self::FrmConfiguracoes,
-            Self::FrmRegistroDoApp,
-            Self::FrmPerfil,
-            Self::FrmPerfilUsuario,
-            Self::FrmSistema,
-            Self::FrmDispositivos,
-            Self::FrmAcessos,
-            Self::FrmCores,
-            Self::FrmEncaminhar,
-            Self::FrmAgendar,
-            Self::FrmNovaVotacao,
-            Self::FrmPrazoVotacao,
-            Self::FrmAgendadas,
-            Self::FrmFigurinhas,
-            Self::FrmResumoConversa,
-        ]
-        .get(index)
-        .copied()
+        [Self::Default, Self::FrmPrincipal, Self::FrmExemplo, Self::FrmConfirmacao, Self::FrmEstado, Self::FrmComponentes, Self::FrmServidor, Self::FrmLogin, Self::FrmCadastro, Self::FrmConversas, Self::FrmPesquisa, Self::FrmCriarGrupo, Self::FrmDadosDoGrupo, Self::FrmPastas, Self::FrmChat, Self::FrmPastaAberta, Self::FrmSelecaoNoChat, Self::FrmSoltarArquivos, Self::FrmPesquisaNaConversa, Self::FrmVisualizadorPdf, Self::FrmVisualizadorOffice, Self::FrmVisualizador, Self::FrmArquivoSalvo, Self::FrmGravacao, Self::FrmCamera, Self::FrmVisualizadorVideo, Self::FrmToast, Self::FrmChamadaRecebida, Self::FrmJanelaConversa, Self::FrmChamando, Self::FrmEscolherTela, Self::FrmAdicionarAChamada, Self::FrmChamadas, Self::FrmChatDaLigacao, Self::FrmAtividades, Self::FrmAnexos, Self::FrmConfiguracoes, Self::FrmRegistroDoApp, Self::FrmPerfil, Self::FrmPerfilUsuario, Self::FrmSistema, Self::FrmDispositivos, Self::FrmAcessos, Self::FrmCores, Self::FrmEncaminhar, Self::FrmAgendar, Self::FrmQuemPrecisaConfirmar, Self::FrmInserirCodigo, Self::FrmNovaVotacao, Self::FrmPrazoVotacao, Self::FrmAgendadas, Self::FrmFigurinhas, Self::FrmResumoConversa].get(index).copied()
     }
     fn index(self) -> usize {
         self as usize
@@ -831,6 +496,23 @@ impl aylis::prelude::PropEnum for FormStyle {
 
 /// Os valores de um enum do acesso tipado.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum GridLayoutStyle {
+    #[default]
+    Default,
+}
+
+impl aylis::prelude::PropEnum for GridLayoutStyle {
+    const NAMES: &'static [&'static str] = &[""];
+    fn from_index(index: usize) -> Option<Self> {
+        [Self::Default].get(index).copied()
+    }
+    fn index(self) -> usize {
+        self as usize
+    }
+}
+
+/// Os valores de um enum do acesso tipado.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum IconStyle {
     #[default]
     Default,
@@ -843,15 +525,7 @@ pub enum IconStyle {
 impl aylis::prelude::PropEnum for IconStyle {
     const NAMES: &'static [&'static str] = &["", "muted", "chamada", "chamada_encerrada", "chamada_falhou"];
     fn from_index(index: usize) -> Option<Self> {
-        [
-            Self::Default,
-            Self::Muted,
-            Self::Chamada,
-            Self::ChamadaEncerrada,
-            Self::ChamadaFalhou,
-        ]
-        .get(index)
-        .copied()
+        [Self::Default, Self::Muted, Self::Chamada, Self::ChamadaEncerrada, Self::ChamadaFalhou].get(index).copied()
     }
     fn index(self) -> usize {
         self as usize
@@ -894,37 +568,9 @@ pub enum LabelStyle {
 }
 
 impl aylis::prelude::PropEnum for LabelStyle {
-    const NAMES: &'static [&'static str] = &[
-        "",
-        "caption",
-        "error",
-        "heading",
-        "kbd",
-        "link",
-        "mono",
-        "muted",
-        "title",
-        "detalhe_chamada",
-        "detalhe_chamada_falhou",
-        "selo_da_chamada",
-    ];
+    const NAMES: &'static [&'static str] = &["", "caption", "error", "heading", "kbd", "link", "mono", "muted", "title", "detalhe_chamada", "detalhe_chamada_falhou", "selo_da_chamada"];
     fn from_index(index: usize) -> Option<Self> {
-        [
-            Self::Default,
-            Self::Caption,
-            Self::Error,
-            Self::Heading,
-            Self::Kbd,
-            Self::Link,
-            Self::Mono,
-            Self::Muted,
-            Self::Title,
-            Self::DetalheChamada,
-            Self::DetalheChamadaFalhou,
-            Self::SeloDaChamada,
-        ]
-        .get(index)
-        .copied()
+        [Self::Default, Self::Caption, Self::Error, Self::Heading, Self::Kbd, Self::Link, Self::Mono, Self::Muted, Self::Title, Self::DetalheChamada, Self::DetalheChamadaFalhou, Self::SeloDaChamada].get(index).copied()
     }
     fn index(self) -> usize {
         self as usize
@@ -977,9 +623,7 @@ pub enum MarkdownStyle {
 impl aylis::prelude::PropEnum for MarkdownStyle {
     const NAMES: &'static [&'static str] = &["", "bolha_propria.mention", "mention"];
     fn from_index(index: usize) -> Option<Self> {
-        [Self::Default, Self::BolhaPropriaMention, Self::Mention]
-            .get(index)
-            .copied()
+        [Self::Default, Self::BolhaPropriaMention, Self::Mention].get(index).copied()
     }
     fn index(self) -> usize {
         self as usize
@@ -1000,27 +644,9 @@ pub enum MemoStyle {
 }
 
 impl aylis::prelude::PropEnum for MemoStyle {
-    const NAMES: &'static [&'static str] = &[
-        "",
-        "flat",
-        "campo_mensagem",
-        "campo_mensagem_com_agendar",
-        "campo_mensagem_sem_anexar",
-        "campo_mensagem_sem_anexar_com_agendar",
-        "highlight",
-    ];
+    const NAMES: &'static [&'static str] = &["", "flat", "campo_mensagem", "campo_mensagem_com_agendar", "campo_mensagem_sem_anexar", "campo_mensagem_sem_anexar_com_agendar", "highlight"];
     fn from_index(index: usize) -> Option<Self> {
-        [
-            Self::Default,
-            Self::Flat,
-            Self::CampoMensagem,
-            Self::CampoMensagemComAgendar,
-            Self::CampoMensagemSemAnexar,
-            Self::CampoMensagemSemAnexarComAgendar,
-            Self::Highlight,
-        ]
-        .get(index)
-        .copied()
+        [Self::Default, Self::Flat, Self::CampoMensagem, Self::CampoMensagemComAgendar, Self::CampoMensagemSemAnexar, Self::CampoMensagemSemAnexarComAgendar, Self::Highlight].get(index).copied()
     }
     fn index(self) -> usize {
         self as usize
@@ -1065,6 +691,8 @@ pub enum PanelStyle {
     ItemMenu,
     LinhaPasta,
     LinhaPastaAberta,
+    LinhaPastaNoArraste,
+    LinhaPastaSobOArraste,
     MarcaEnquete,
     MarcaEnqueteMarcada,
     MarcaEnqueteMultipla,
@@ -1080,6 +708,7 @@ pub enum PanelStyle {
     MiniaturaDaGaleria,
     OpcaoEnquete,
     OpcaoEnqueteEncerrada,
+    PedidoDeVideo,
     Periferico,
     PerifericoAusente,
     PerifericoEscolhido,
@@ -1089,141 +718,18 @@ pub enum PanelStyle {
     PontoEmChamada,
     PontoGravando,
     PontoPausado,
+    QuadroDaChamada,
+    QuadroDoConvidado,
+    RetanguloDaSelecao,
     SecaoConfiguracoes,
     SecaoLista,
     SugestaoPasta,
 }
 
 impl aylis::prelude::PropEnum for PanelStyle {
-    const NAMES: &'static [&'static str] = &[
-        "",
-        "appbar",
-        "card",
-        "filled",
-        "flat",
-        "glass",
-        "outlined",
-        "overlay",
-        "reveal",
-        "sidebar",
-        "arquivo_outro",
-        "arquivo_propria",
-        "atividade_pendente",
-        "barra_gravacao",
-        "barra_gravacao_pausada",
-        "bolha_oculta_outro",
-        "bolha_oculta_propria",
-        "camada_soltar",
-        "campo_da_sessao",
-        "citacao_outro",
-        "citacao_propria",
-        "cor_pasta",
-        "divisor_visualizador",
-        "erro_da_votacao",
-        "estado_do_visualizador",
-        "icone_chamada",
-        "icone_chamada_encerrada",
-        "icone_chamada_falhou",
-        "icone_recebida",
-        "icone_soltar",
-        "item_lista",
-        "item_menu",
-        "linha_pasta",
-        "linha_pasta_aberta",
-        "marca_enquete",
-        "marca_enquete_marcada",
-        "marca_enquete_multipla",
-        "marca_enquete_multipla_marcada",
-        "marca_pasta",
-        "mensagem_da_pasta",
-        "mensagem_da_pasta_selecionada",
-        "mensagem_destacada",
-        "mensagem_destacada_sumindo",
-        "mensagem_do_chat",
-        "mensagem_selecionada_no_chat",
-        "miniatura_atual",
-        "miniatura_da_galeria",
-        "opcao_enquete",
-        "opcao_enquete_encerrada",
-        "periferico",
-        "periferico_ausente",
-        "periferico_escolhido",
-        "pilula_da_selecao",
-        "play_do_video",
-        "ponto_chamando",
-        "ponto_em_chamada",
-        "ponto_gravando",
-        "ponto_pausado",
-        "secao_configuracoes",
-        "secao_lista",
-        "sugestao_pasta",
-    ];
+    const NAMES: &'static [&'static str] = &["", "appbar", "card", "filled", "flat", "glass", "outlined", "overlay", "reveal", "sidebar", "arquivo_outro", "arquivo_propria", "atividade_pendente", "barra_gravacao", "barra_gravacao_pausada", "bolha_oculta_outro", "bolha_oculta_propria", "camada_soltar", "campo_da_sessao", "citacao_outro", "citacao_propria", "cor_pasta", "divisor_visualizador", "erro_da_votacao", "estado_do_visualizador", "icone_chamada", "icone_chamada_encerrada", "icone_chamada_falhou", "icone_recebida", "icone_soltar", "item_lista", "item_menu", "linha_pasta", "linha_pasta_aberta", "linha_pasta_no_arraste", "linha_pasta_sob_o_arraste", "marca_enquete", "marca_enquete_marcada", "marca_enquete_multipla", "marca_enquete_multipla_marcada", "marca_pasta", "mensagem_da_pasta", "mensagem_da_pasta_selecionada", "mensagem_destacada", "mensagem_destacada_sumindo", "mensagem_do_chat", "mensagem_selecionada_no_chat", "miniatura_atual", "miniatura_da_galeria", "opcao_enquete", "opcao_enquete_encerrada", "pedido_de_video", "periferico", "periferico_ausente", "periferico_escolhido", "pilula_da_selecao", "play_do_video", "ponto_chamando", "ponto_em_chamada", "ponto_gravando", "ponto_pausado", "quadro_da_chamada", "quadro_do_convidado", "retangulo_da_selecao", "secao_configuracoes", "secao_lista", "sugestao_pasta"];
     fn from_index(index: usize) -> Option<Self> {
-        [
-            Self::Default,
-            Self::Appbar,
-            Self::Card,
-            Self::Filled,
-            Self::Flat,
-            Self::Glass,
-            Self::Outlined,
-            Self::Overlay,
-            Self::Reveal,
-            Self::Sidebar,
-            Self::ArquivoOutro,
-            Self::ArquivoPropria,
-            Self::AtividadePendente,
-            Self::BarraGravacao,
-            Self::BarraGravacaoPausada,
-            Self::BolhaOcultaOutro,
-            Self::BolhaOcultaPropria,
-            Self::CamadaSoltar,
-            Self::CampoDaSessao,
-            Self::CitacaoOutro,
-            Self::CitacaoPropria,
-            Self::CorPasta,
-            Self::DivisorVisualizador,
-            Self::ErroDaVotacao,
-            Self::EstadoDoVisualizador,
-            Self::IconeChamada,
-            Self::IconeChamadaEncerrada,
-            Self::IconeChamadaFalhou,
-            Self::IconeRecebida,
-            Self::IconeSoltar,
-            Self::ItemLista,
-            Self::ItemMenu,
-            Self::LinhaPasta,
-            Self::LinhaPastaAberta,
-            Self::MarcaEnquete,
-            Self::MarcaEnqueteMarcada,
-            Self::MarcaEnqueteMultipla,
-            Self::MarcaEnqueteMultiplaMarcada,
-            Self::MarcaPasta,
-            Self::MensagemDaPasta,
-            Self::MensagemDaPastaSelecionada,
-            Self::MensagemDestacada,
-            Self::MensagemDestacadaSumindo,
-            Self::MensagemDoChat,
-            Self::MensagemSelecionadaNoChat,
-            Self::MiniaturaAtual,
-            Self::MiniaturaDaGaleria,
-            Self::OpcaoEnquete,
-            Self::OpcaoEnqueteEncerrada,
-            Self::Periferico,
-            Self::PerifericoAusente,
-            Self::PerifericoEscolhido,
-            Self::PilulaDaSelecao,
-            Self::PlayDoVideo,
-            Self::PontoChamando,
-            Self::PontoEmChamada,
-            Self::PontoGravando,
-            Self::PontoPausado,
-            Self::SecaoConfiguracoes,
-            Self::SecaoLista,
-            Self::SugestaoPasta,
-        ]
-        .get(index)
-        .copied()
+        [Self::Default, Self::Appbar, Self::Card, Self::Filled, Self::Flat, Self::Glass, Self::Outlined, Self::Overlay, Self::Reveal, Self::Sidebar, Self::ArquivoOutro, Self::ArquivoPropria, Self::AtividadePendente, Self::BarraGravacao, Self::BarraGravacaoPausada, Self::BolhaOcultaOutro, Self::BolhaOcultaPropria, Self::CamadaSoltar, Self::CampoDaSessao, Self::CitacaoOutro, Self::CitacaoPropria, Self::CorPasta, Self::DivisorVisualizador, Self::ErroDaVotacao, Self::EstadoDoVisualizador, Self::IconeChamada, Self::IconeChamadaEncerrada, Self::IconeChamadaFalhou, Self::IconeRecebida, Self::IconeSoltar, Self::ItemLista, Self::ItemMenu, Self::LinhaPasta, Self::LinhaPastaAberta, Self::LinhaPastaNoArraste, Self::LinhaPastaSobOArraste, Self::MarcaEnquete, Self::MarcaEnqueteMarcada, Self::MarcaEnqueteMultipla, Self::MarcaEnqueteMultiplaMarcada, Self::MarcaPasta, Self::MensagemDaPasta, Self::MensagemDaPastaSelecionada, Self::MensagemDestacada, Self::MensagemDestacadaSumindo, Self::MensagemDoChat, Self::MensagemSelecionadaNoChat, Self::MiniaturaAtual, Self::MiniaturaDaGaleria, Self::OpcaoEnquete, Self::OpcaoEnqueteEncerrada, Self::PedidoDeVideo, Self::Periferico, Self::PerifericoAusente, Self::PerifericoEscolhido, Self::PilulaDaSelecao, Self::PlayDoVideo, Self::PontoChamando, Self::PontoEmChamada, Self::PontoGravando, Self::PontoPausado, Self::QuadroDaChamada, Self::QuadroDoConvidado, Self::RetanguloDaSelecao, Self::SecaoConfiguracoes, Self::SecaoLista, Self::SugestaoPasta].get(index).copied()
     }
     fn index(self) -> usize {
         self as usize
@@ -1262,16 +768,7 @@ pub enum ProgressBarStyle {
 impl aylis::prelude::PropEnum for ProgressBarStyle {
     const NAMES: &'static [&'static str] = &["", "danger", "success", "thin", "barra_enquete", "envio_na_bolha"];
     fn from_index(index: usize) -> Option<Self> {
-        [
-            Self::Default,
-            Self::Danger,
-            Self::Success,
-            Self::Thin,
-            Self::BarraEnquete,
-            Self::EnvioNaBolha,
-        ]
-        .get(index)
-        .copied()
+        [Self::Default, Self::Danger, Self::Success, Self::Thin, Self::BarraEnquete, Self::EnvioNaBolha].get(index).copied()
     }
     fn index(self) -> usize {
         self as usize
@@ -1447,89 +944,9 @@ pub enum ThemeName {
 }
 
 impl aylis::prelude::PropEnum for ThemeName {
-    const NAMES: &'static [&'static str] = &[
-        "",
-        "Aylis Light",
-        "Aylis Dark",
-        "Material 3 Light",
-        "Material 3 Dark",
-        "Material 2 Light",
-        "Material 2 Dark",
-        "Android 7 Light",
-        "Android 7 Dark",
-        "iOS 26 Light",
-        "iOS 26 Dark",
-        "iOS 13 Light",
-        "iOS 13 Dark",
-        "iOS 7 Light",
-        "WinUI 3 Light",
-        "WinUI 3 Dark",
-        "Windows 11 Light",
-        "Windows 11 Dark",
-        "Windows 10 Light",
-        "Windows 10 Dark",
-        "Win32",
-        "Windows 7",
-        "Windows Phone Dark",
-        "Windows Phone Light",
-        "Vuetify 3 Light",
-        "Vuetify 3 Dark",
-        "Bootstrap 5 Light",
-        "Bootstrap 5 Dark",
-        "shadcn/ui Light",
-        "shadcn/ui Dark",
-        "Ant Design 5 Light",
-        "Ant Design 5 Dark",
-        "Chakra UI Light",
-        "Chakra UI Dark",
-        "Quasar 2 Light",
-        "Quasar 2 Dark",
-        "Conversa Claro",
-        "Conversa Escuro",
-    ];
+    const NAMES: &'static [&'static str] = &["", "Aylis Light", "Aylis Dark", "Material 3 Light", "Material 3 Dark", "Material 2 Light", "Material 2 Dark", "Android 7 Light", "Android 7 Dark", "iOS 26 Light", "iOS 26 Dark", "iOS 13 Light", "iOS 13 Dark", "iOS 7 Light", "WinUI 3 Light", "WinUI 3 Dark", "Windows 11 Light", "Windows 11 Dark", "Windows 10 Light", "Windows 10 Dark", "Win32", "Windows 7", "Windows Phone Dark", "Windows Phone Light", "Vuetify 3 Light", "Vuetify 3 Dark", "Bootstrap 5 Light", "Bootstrap 5 Dark", "shadcn/ui Light", "shadcn/ui Dark", "Ant Design 5 Light", "Ant Design 5 Dark", "Chakra UI Light", "Chakra UI Dark", "Quasar 2 Light", "Quasar 2 Dark", "Conversa Claro", "Conversa Escuro"];
     fn from_index(index: usize) -> Option<Self> {
-        [
-            Self::Default,
-            Self::AylisLight,
-            Self::AylisDark,
-            Self::Material3Light,
-            Self::Material3Dark,
-            Self::Material2Light,
-            Self::Material2Dark,
-            Self::Android7Light,
-            Self::Android7Dark,
-            Self::IOS26Light,
-            Self::IOS26Dark,
-            Self::IOS13Light,
-            Self::IOS13Dark,
-            Self::IOS7Light,
-            Self::WinUI3Light,
-            Self::WinUI3Dark,
-            Self::Windows11Light,
-            Self::Windows11Dark,
-            Self::Windows10Light,
-            Self::Windows10Dark,
-            Self::Win32,
-            Self::Windows7,
-            Self::WindowsPhoneDark,
-            Self::WindowsPhoneLight,
-            Self::Vuetify3Light,
-            Self::Vuetify3Dark,
-            Self::Bootstrap5Light,
-            Self::Bootstrap5Dark,
-            Self::ShadcnUiLight,
-            Self::ShadcnUiDark,
-            Self::AntDesign5Light,
-            Self::AntDesign5Dark,
-            Self::ChakraUILight,
-            Self::ChakraUIDark,
-            Self::Quasar2Light,
-            Self::Quasar2Dark,
-            Self::ConversaClaro,
-            Self::ConversaEscuro,
-        ]
-        .get(index)
-        .copied()
+        [Self::Default, Self::AylisLight, Self::AylisDark, Self::Material3Light, Self::Material3Dark, Self::Material2Light, Self::Material2Dark, Self::Android7Light, Self::Android7Dark, Self::IOS26Light, Self::IOS26Dark, Self::IOS13Light, Self::IOS13Dark, Self::IOS7Light, Self::WinUI3Light, Self::WinUI3Dark, Self::Windows11Light, Self::Windows11Dark, Self::Windows10Light, Self::Windows10Dark, Self::Win32, Self::Windows7, Self::WindowsPhoneDark, Self::WindowsPhoneLight, Self::Vuetify3Light, Self::Vuetify3Dark, Self::Bootstrap5Light, Self::Bootstrap5Dark, Self::ShadcnUiLight, Self::ShadcnUiDark, Self::AntDesign5Light, Self::AntDesign5Dark, Self::ChakraUILight, Self::ChakraUIDark, Self::Quasar2Light, Self::Quasar2Dark, Self::ConversaClaro, Self::ConversaEscuro].get(index).copied()
     }
     fn index(self) -> usize {
         self as usize
@@ -1633,16 +1050,8 @@ impl ItemBinding {
     /// O registro lido do JSON.
     pub fn from_json(v: &aylis::json::serde_json::Value) -> Self {
         Self {
-            component: v
-                .get("component")
-                .and_then(|x| x.as_str())
-                .unwrap_or_default()
-                .to_string(),
-            property: v
-                .get("property")
-                .and_then(|x| x.as_str())
-                .unwrap_or_default()
-                .to_string(),
+            component: v.get("component").and_then(|x| x.as_str()).unwrap_or_default().to_string(),
+            property: v.get("property").and_then(|x| x.as_str()).unwrap_or_default().to_string(),
             field: v.get("field").and_then(|x| x.as_str()).unwrap_or_default().to_string(),
         }
     }
@@ -1650,14 +1059,8 @@ impl ItemBinding {
     /// O registro em JSON.
     pub fn to_json(&self) -> aylis::json::serde_json::Value {
         let mut m = aylis::json::serde_json::Map::new();
-        m.insert(
-            "component".into(),
-            aylis::json::serde_json::Value::from(self.component.clone()),
-        );
-        m.insert(
-            "property".into(),
-            aylis::json::serde_json::Value::from(self.property.clone()),
-        );
+        m.insert("component".into(), aylis::json::serde_json::Value::from(self.component.clone()));
+        m.insert("property".into(), aylis::json::serde_json::Value::from(self.property.clone()));
         m.insert("field".into(), aylis::json::serde_json::Value::from(self.field.clone()));
         aylis::json::serde_json::Value::Object(m)
     }
@@ -1669,10 +1072,7 @@ impl ItemBinding {
 
     /// A lista do texto com o JSON (vazia se não é uma lista).
     pub fn list_from_text(text: &str) -> Vec<Self> {
-        aylis::json::serde_json::from_str::<aylis::json::serde_json::Value>(text)
-            .ok()
-            .and_then(|j| j.as_array().map(|a| a.iter().map(Self::from_json).collect()))
-            .unwrap_or_default()
+        aylis::json::serde_json::from_str::<aylis::json::serde_json::Value>(text).ok().and_then(|j| j.as_array().map(|a| a.iter().map(Self::from_json).collect())).unwrap_or_default()
     }
 }
 
@@ -1694,11 +1094,7 @@ impl JumpTask {
     pub fn from_json(v: &aylis::json::serde_json::Value) -> Self {
         Self {
             name: v.get("name").and_then(|x| x.as_str()).unwrap_or_default().to_string(),
-            arguments: v
-                .get("arguments")
-                .and_then(|x| x.as_str())
-                .unwrap_or_default()
-                .to_string(),
+            arguments: v.get("arguments").and_then(|x| x.as_str()).unwrap_or_default().to_string(),
         }
     }
 
@@ -1706,10 +1102,7 @@ impl JumpTask {
     pub fn to_json(&self) -> aylis::json::serde_json::Value {
         let mut m = aylis::json::serde_json::Map::new();
         m.insert("name".into(), aylis::json::serde_json::Value::from(self.name.clone()));
-        m.insert(
-            "arguments".into(),
-            aylis::json::serde_json::Value::from(self.arguments.clone()),
-        );
+        m.insert("arguments".into(), aylis::json::serde_json::Value::from(self.arguments.clone()));
         aylis::json::serde_json::Value::Object(m)
     }
 
@@ -1720,10 +1113,7 @@ impl JumpTask {
 
     /// A lista do texto com o JSON (vazia se não é uma lista).
     pub fn list_from_text(text: &str) -> Vec<Self> {
-        aylis::json::serde_json::from_str::<aylis::json::serde_json::Value>(text)
-            .ok()
-            .and_then(|j| j.as_array().map(|a| a.iter().map(Self::from_json).collect()))
-            .unwrap_or_default()
+        aylis::json::serde_json::from_str::<aylis::json::serde_json::Value>(text).ok().and_then(|j| j.as_array().map(|a| a.iter().map(Self::from_json).collect())).unwrap_or_default()
     }
 }
 
@@ -1764,10 +1154,7 @@ impl NotificationAction {
 
     /// A lista do texto com o JSON (vazia se não é uma lista).
     pub fn list_from_text(text: &str) -> Vec<Self> {
-        aylis::json::serde_json::from_str::<aylis::json::serde_json::Value>(text)
-            .ok()
-            .and_then(|j| j.as_array().map(|a| a.iter().map(Self::from_json).collect()))
-            .unwrap_or_default()
+        aylis::json::serde_json::from_str::<aylis::json::serde_json::Value>(text).ok().and_then(|j| j.as_array().map(|a| a.iter().map(Self::from_json).collect())).unwrap_or_default()
     }
 }
 
@@ -1811,10 +1198,7 @@ impl OutputSpec {
 
     /// A lista do texto com o JSON (vazia se não é uma lista).
     pub fn list_from_text(text: &str) -> Vec<Self> {
-        aylis::json::serde_json::from_str::<aylis::json::serde_json::Value>(text)
-            .ok()
-            .and_then(|j| j.as_array().map(|a| a.iter().map(Self::from_json).collect()))
-            .unwrap_or_default()
+        aylis::json::serde_json::from_str::<aylis::json::serde_json::Value>(text).ok().and_then(|j| j.as_array().map(|a| a.iter().map(Self::from_json).collect())).unwrap_or_default()
     }
 }
 
@@ -1838,16 +1222,9 @@ impl SyntaxToken {
     pub fn from_json(v: &aylis::json::serde_json::Value) -> Self {
         Self {
             name: v.get("name").and_then(|x| x.as_str()).unwrap_or_default().to_string(),
-            words: v
-                .get("words")
-                .and_then(|x| x.as_array())
-                .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
-                .unwrap_or_default(),
+            words: v.get("words").and_then(|x| x.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default(),
             prefix: v.get("prefix").and_then(|x| x.as_str()).unwrap_or_default().to_string(),
-            color: v
-                .get("color")
-                .and_then(|x| x.as_str())
-                .and_then(aylis::prelude::Color::from_hex),
+            color: v.get("color").and_then(|x| x.as_str()).and_then(aylis::prelude::Color::from_hex),
         }
     }
 
@@ -1856,10 +1233,7 @@ impl SyntaxToken {
         let mut m = aylis::json::serde_json::Map::new();
         m.insert("name".into(), aylis::json::serde_json::Value::from(self.name.clone()));
         m.insert("words".into(), aylis::json::serde_json::Value::from(self.words.clone()));
-        m.insert(
-            "prefix".into(),
-            aylis::json::serde_json::Value::from(self.prefix.clone()),
-        );
+        m.insert("prefix".into(), aylis::json::serde_json::Value::from(self.prefix.clone()));
         if let Some(x) = self.color {
             m.insert("color".into(), aylis::json::serde_json::Value::from(x.to_hex()));
         }
@@ -1873,10 +1247,7 @@ impl SyntaxToken {
 
     /// A lista do texto com o JSON (vazia se não é uma lista).
     pub fn list_from_text(text: &str) -> Vec<Self> {
-        aylis::json::serde_json::from_str::<aylis::json::serde_json::Value>(text)
-            .ok()
-            .and_then(|j| j.as_array().map(|a| a.iter().map(Self::from_json).collect()))
-            .unwrap_or_default()
+        aylis::json::serde_json::from_str::<aylis::json::serde_json::Value>(text).ok().and_then(|j| j.as_array().map(|a| a.iter().map(Self::from_json).collect())).unwrap_or_default()
     }
 }
 
@@ -1917,10 +1288,7 @@ impl ThumbButton {
 
     /// A lista do texto com o JSON (vazia se não é uma lista).
     pub fn list_from_text(text: &str) -> Vec<Self> {
-        aylis::json::serde_json::from_str::<aylis::json::serde_json::Value>(text)
-            .ok()
-            .and_then(|j| j.as_array().map(|a| a.iter().map(Self::from_json).collect()))
-            .unwrap_or_default()
+        aylis::json::serde_json::from_str::<aylis::json::serde_json::Value>(text).ok().and_then(|j| j.as_array().map(|a| a.iter().map(Self::from_json).collect())).unwrap_or_default()
     }
 }
 
@@ -1967,10 +1335,7 @@ impl TrayMenuItem {
 
     /// A lista do texto com o JSON (vazia se não é uma lista).
     pub fn list_from_text(text: &str) -> Vec<Self> {
-        aylis::json::serde_json::from_str::<aylis::json::serde_json::Value>(text)
-            .ok()
-            .and_then(|j| j.as_array().map(|a| a.iter().map(Self::from_json).collect()))
-            .unwrap_or_default()
+        aylis::json::serde_json::from_str::<aylis::json::serde_json::Value>(text).ok().and_then(|j| j.as_array().map(|a| a.iter().map(Self::from_json).collect())).unwrap_or_default()
     }
 }
 
@@ -1988,6 +1353,7 @@ include!("components/classes/Button.rs");
 include!("components/classes/CameraView.rs");
 include!("components/classes/CheckBox.rs");
 include!("components/classes/ColorEdit.rs");
+include!("components/classes/ComboBox.rs");
 include!("components/classes/DateEdit.rs");
 include!("components/classes/DocViewer.rs");
 include!("components/classes/Edit.rs");
@@ -1998,6 +1364,7 @@ include!("components/classes/FileDropZone.rs");
 include!("components/classes/FloatAnimation.rs");
 include!("components/classes/FlowLayout.rs");
 include!("components/classes/Form.rs");
+include!("components/classes/GridLayout.rs");
 include!("components/classes/Icon.rs");
 include!("components/classes/Image.rs");
 include!("components/classes/Label.rs");
@@ -2055,8 +1422,12 @@ include!("components/forms/camera_camera.rs");
 include!("components/forms/visualizador_video_visualizador_video.rs");
 include!("components/forms/toasts_toast.rs");
 include!("components/forms/chamada_recebida.rs");
+include!("components/forms/janela_conversa_janela_conversa.rs");
 include!("components/forms/chamada_chamando.rs");
+include!("components/forms/chamada_escolher_tela.rs");
+include!("components/forms/chamada_adicionar.rs");
 include!("components/forms/chamadas_chamadas.rs");
+include!("components/forms/chat_da_ligacao_chat_da_ligacao.rs");
 include!("components/forms/atividades_atividades.rs");
 include!("components/forms/anexos_anexos.rs");
 include!("components/forms/configuracoes_configuracoes.rs");
@@ -2069,6 +1440,8 @@ include!("components/forms/configuracoes_acessos.rs");
 include!("components/forms/configuracoes_cores.rs");
 include!("components/forms/chat_encaminhar.rs");
 include!("components/forms/chat_agendar.rs");
+include!("components/forms/chat_quem_precisa_confirmar.rs");
+include!("components/forms/chat_inserir_codigo.rs");
 include!("components/forms/chat_nova_votacao.rs");
 include!("components/forms/chat_prazo_votacao.rs");
 include!("components/forms/chat_agendadas.rs");

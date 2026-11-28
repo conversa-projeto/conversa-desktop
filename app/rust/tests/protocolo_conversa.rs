@@ -8,6 +8,8 @@
 //!   também); o de uma conversa fora da lista traz a janela e não abre nada;
 //! - o link do começo espera a lista da sessão e então abre a conversa (com o `--minimizado`
 //!   junto, a janela abre: quem clicou num link quer vê-la);
+//! - o endereço do toast de conversa (a ativação por protocolo, CON-12) é um link desses: com o
+//!   app fechado, o Windows o começa com ele, e a conversa do toast abre na partida;
 //! - os links ruins (o id vazio, negativo, com letras, enorme, o `..`, o `%2F`, outro esquema, o
 //!   parâmetro a mais, o texto depois do id, e os dois links juntos) não abrem nada: nem a janela,
 //!   nem a seção, nem a conversa; no começo, a janela abre como sempre, sem conversa.
@@ -295,6 +297,50 @@ fn o_link_do_comeco_espera_a_lista_da_sessao() {
     assert!(
         esperar(ui, |ui| aberta(ui) == Some(GRUPO)),
         "a lista chegou e o grupo abriu"
+    );
+    assert_eq!(secao_atual(ui), Secao::Chat);
+    assert!(janela_a_mostra(&nucleo));
+}
+
+/// O clique no toast com o app fechado (CON-12, a ativação por protocolo): o Windows começa o app
+/// com o `launch` do toast no argumento. O endereço sai do pedido que o serviço dos toasts monta
+/// para o toast do grupo (o número 1044), e o começo o trata como qualquer link: espera a lista e
+/// abre o grupo, com a janela à mostra.
+#[test]
+fn o_endereco_do_toast_com_o_app_fechado_abre_a_conversa_na_partida() {
+    let notificacao = aylis::core::platform::SystemNotification {
+        id: 1044,
+        ..Default::default()
+    };
+    let pedido = conversa::telas::toasts::servico::pedido_de(&notificacao);
+    let link = pedido.link.expect("o toast da conversa tem o link");
+    assert_eq!(link, "conversa://conversa/44");
+    assert_eq!(pedido.acoes_pelo_link, ["responder"]);
+    // Os avisos da janela (o 1 e o 2) e a chamada (o 3) não abrem pelo protocolo.
+    for numero in [1, 2, 3] {
+        let aviso = aylis::core::platform::SystemNotification {
+            id: numero,
+            ..Default::default()
+        };
+        let pedido = conversa::telas::toasts::servico::pedido_de(&aviso);
+        assert_eq!((pedido.link, pedido.acoes_pelo_link.len()), (None, 0), "{numero}");
+    }
+
+    let rt = runtime();
+    let http = rt.block_on(servidor(Some(LISTA_LENTA)));
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &http, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    // O `main` do app que o Windows abriu pelo protocolo: `"<exe>" "conversa://conversa/44"`.
+    usar_os_argumentos(ui, &ArgumentosDoApp::ler(&[link]));
+    let form = abrir_como_a_plataforma(ui);
+    assert!(!ui.take_start_hidden(form), "a janela abre");
+    assert_eq!(aberta(ui), None, "antes da lista, nada abre");
+    assert!(
+        esperar(ui, |ui| aberta(ui) == Some(GRUPO)),
+        "a lista chegou e o grupo do toast abriu"
     );
     assert_eq!(secao_atual(ui), Secao::Chat);
     assert!(janela_a_mostra(&nucleo));

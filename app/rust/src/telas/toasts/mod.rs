@@ -2,7 +2,7 @@
 //! `notificacoes/NotificadorMensagens.kt`): o título, o corpo e o número de cada toast. Quem decide
 //! quando é o núcleo (`conversa_dados::ToastsDeMensagem`); o [`ligacao`] mostra com o
 //! `Notification` do Aylis (um `frmToast` por conversa) e o [`servico`] é o toast do Windows com o
-//! som do app (o contorno da IR-19).
+//! som do app e a ativação por protocolo (o contorno da IR-19; CON-12).
 
 pub mod ligacao;
 pub mod servico;
@@ -26,6 +26,13 @@ pub fn id_da_notificacao(conversa_id: i64) -> Option<u32> {
     conversa_id
         .checked_add(BASE_DOS_TOASTS)
         .and_then(|id| u32::try_from(id).ok())
+}
+
+/// A conversa do toast pelo número dele (o contrário do [`id_da_notificacao`]): só os números
+/// acima da [`BASE_DOS_TOASTS`] são de conversa (os de baixo são os avisos da janela e a chamada).
+pub fn conversa_do_toast(numero: u32) -> Option<i64> {
+    let conversa_id = i64::from(numero) - BASE_DOS_TOASTS;
+    (conversa_id > 0).then_some(conversa_id)
 }
 
 /// O título: quem mandou (ou o grupo, na resposta a uma postagem) e a hora local, "Bruno Lima ·
@@ -132,6 +139,18 @@ mod testes {
         assert_eq!(id_da_notificacao(42), Some(1042));
         assert_eq!(id_da_notificacao(i64::MAX), None);
         assert_eq!(id_da_notificacao(i64::from(u32::MAX)), None);
+    }
+
+    #[test]
+    fn a_conversa_do_toast_e_o_contrario_do_numero_e_os_avisos_nao_tem() {
+        for conversa_id in [1, 42, i64::from(u32::MAX) - BASE_DOS_TOASTS] {
+            let numero = id_da_notificacao(conversa_id).expect("cabe no número");
+            assert_eq!(conversa_do_toast(numero), Some(conversa_id));
+        }
+        // O `ntfSessao` (1), o `ntfBandeja` (2), a chamada (3) e o número do form (1000).
+        for numero in [0, 1, 2, 3, 999, 1000] {
+            assert_eq!(conversa_do_toast(numero), None, "{numero}");
+        }
     }
 
     #[test]

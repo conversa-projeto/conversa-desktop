@@ -69,6 +69,17 @@ impl Ligar {
     /// roda no runtime do gerenciador, e a tela não espera). `bots` são os ids dos bots (o
     /// `ids_dos_bots` dos contatos).
     pub fn ligar(&self, conversa: &Conversa, bots: &HashSet<i64>, tipo: TipoChamada) {
+        self.ligar_na_conversa(conversa, bots, tipo, false);
+    }
+
+    /// O "Compartilhar tela" do cabeçalho do chat (CHA-02): as mesmas pessoas do [`ligar`](Self::ligar)
+    /// de vídeo, mas a escolha da tela abre antes, e a chamada só começa depois de a pessoa
+    /// escolher (o [`GerenciadorChamadas::ligar_com_tela`]).
+    pub fn ligar_com_tela(&self, conversa: &Conversa, bots: &HashSet<i64>) {
+        self.ligar_na_conversa(conversa, bots, TipoChamada::Video, true);
+    }
+
+    fn ligar_na_conversa(&self, conversa: &Conversa, bots: &HashSet<i64>, tipo: TipoChamada, com_tela: bool) {
         let Some(eu) = self.eu() else {
             return;
         };
@@ -78,7 +89,7 @@ impl Ligar {
                 let ligar = self.clone();
                 self.gerenciador.no_runtime(async move {
                     match ligar.membros.membros(conversa_id).await {
-                        Ok(membros) => ligar.gerenciador.ligar(tipo, com_eu(membros, eu), Some(conversa_id)),
+                        Ok(membros) => ligar.chamar(tipo, com_tela, com_eu(membros, eu), Some(conversa_id)),
                         Err(erro) => {
                             tracing::warn!(
                                 conversa = conversa_id,
@@ -100,8 +111,17 @@ impl Ligar {
                 let Some(outro) = conversa.destinatario_id else {
                     return;
                 };
-                self.gerenciador.ligar(tipo, com_eu(vec![outro], eu), Some(conversa_id));
+                self.chamar(tipo, com_tela, com_eu(vec![outro], eu), Some(conversa_id));
             }
+        }
+    }
+
+    /// Liga já, ou abre antes a escolha da tela (`com_tela`, CHA-02).
+    fn chamar(&self, tipo: TipoChamada, com_tela: bool, participantes: Vec<i64>, conversa_id: Option<i64>) {
+        if com_tela {
+            self.gerenciador.ligar_com_tela(participantes, conversa_id);
+        } else {
+            self.gerenciador.ligar(tipo, participantes, conversa_id);
         }
     }
 

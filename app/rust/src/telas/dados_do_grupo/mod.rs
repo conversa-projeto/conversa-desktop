@@ -10,8 +10,11 @@
 //! - **Adicionar pessoas** abre, no painel, os contatos que não estão no grupo, com a busca (sem
 //!   diferenciar acentos, como as outras buscas daqui); um clique põe a pessoa, e a lista continua
 //!   aberta para a próxima (web).
-//! - **Remover outra pessoa não existe:** o servidor só aceita o próprio vínculo (S15). O web
-//!   mostra o "Remover", que sempre volta 403; o Kotlin não o mostra, e aqui também não.
+//! - **Remover outra pessoa** (S15, resolvida no servidor em 2026-11-27; W `remover`): só quem
+//!   criou o grupo (o `criador` do `GET /conversa/usuarios`, enquanto está no grupo) vê o
+//!   "Remover" nos outros. Aqui com a confirmação (o web tira na hora); "Removendo..." na linha, um
+//!   por vez, e "Participante removido com sucesso." no fim, com os participantes pedidos de novo.
+//!   A recusa do servidor aparece como as outras falhas do painel.
 //! - **Sair do grupo** (Kotlin; o web não tem): tira o meu vínculo, e a conversa some da lista. O
 //!   painel fecha ([`EventoDoPainel::Saiu`]), como fecha quando o grupo some da lista por outro
 //!   caminho ([`EventoDoPainel::Sumiu`]).
@@ -66,6 +69,22 @@ pub struct MembroNaTela {
     pub presenca: Presenca,
     /// Com o grupo aberto agora (2.21): "nesta conversa". No meu, nunca.
     pub nesta_conversa: bool,
+    /// O vínculo `conversa_usuario` (o que o "Remover" tira).
+    pub vinculo_id: i64,
+    /// O "Remover" da linha (S15).
+    pub remover: BotaoRemover,
+}
+
+/// O "Remover" na linha de um participante.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BotaoRemover {
+    /// Eu não criei o grupo, ou a linha é a minha.
+    Escondido,
+    Livre,
+    /// Este está saindo: "Removendo...".
+    Removendo,
+    /// Outro está saindo: um por vez.
+    Travado,
 }
 
 /// Um contato que pode entrar no grupo.
@@ -92,6 +111,7 @@ pub enum CargaDosMembros {
 pub enum MensagemDoPainel {
     Renomeado,
     Adicionado,
+    Removido,
     /// O texto do erro, para a pessoa.
     Erro(String),
 }
@@ -199,6 +219,10 @@ pub struct Formulario {
     /// A imagem que eu pus no grupo com o painel aberto (2.23).
     pub foto: Option<FotoPosta>,
     pub carga: CargaDosMembros,
+    /// Quem criou o grupo, se ainda está nele (vem com os participantes).
+    pub criador: Option<i64>,
+    /// O vínculo que está saindo pelo "Remover".
+    pub removendo: Option<i64>,
     pub adicionar_aberto: bool,
     pub termo: String,
     /// O contato que está entrando.
@@ -211,6 +235,24 @@ pub struct Formulario {
 pub fn pode_renomear(formulario: &Formulario) -> bool {
     let nome = formulario.nome.trim();
     !formulario.renomeando && !nome.is_empty() && nome != formulario.original.trim()
+}
+
+/// A regra do servidor (S15): no grupo, quem o criou remove os outros; eu me tiro pelo "Sair do
+/// grupo".
+pub fn pode_remover(eu: Option<i64>, criador: Option<i64>, usuario_id: i64) -> bool {
+    eu.is_some_and(|eu| criador == Some(eu) && usuario_id != eu)
+}
+
+/// O "Remover" da linha do participante `membro`.
+fn botao_remover(formulario: &Formulario, eu: Option<i64>, membro: &MembroConversa) -> BotaoRemover {
+    if !pode_remover(eu, formulario.criador, membro.usuario_id) {
+        return BotaoRemover::Escondido;
+    }
+    match formulario.removendo {
+        None => BotaoRemover::Livre,
+        Some(vinculo) if vinculo == membro.vinculo_id => BotaoRemover::Removendo,
+        Some(_) => BotaoRemover::Travado,
+    }
 }
 
 /// Os contatos que não estão no grupo e combinam com a busca, na ordem dos contatos.
@@ -285,6 +327,8 @@ pub fn montar_estado(
                     voce,
                     presenca: Presenca::de(presencas.get(&m.usuario_id)),
                     nesta_conversa: !voce && presentes.contains(&m.usuario_id),
+                    vinculo_id: m.vinculo_id,
+                    remover: botao_remover(formulario, eu, m),
                 }
             })
             .collect(),
@@ -597,6 +641,52 @@ impl DadosDoGrupoViewModel {
         });
     }
 
+    /// "Remover" (depois da confirmação; S15): tira o vínculo `vinculo` de outra pessoa. Só quem
+    /// criou o grupo, um por vez, e só um participante que está na lista; o resto, nada. Saindo,
+    /// "Participante removido com sucesso." e os participantes de novo; a recusa mostra o motivo.
+    pub fn remover(&self, vinculo: i64) {
+        let eu = *self.nucleo.usuario().borrow();
+        let mut vai = false;
+        self.formulario.alterar(|f| {
+            if f.removendo.is_some() {
+                return;
+            }
+            let CargaDosMembros::Pronta(membros) = &f.carga else {
+                return;
+            };
+            let alvo = membros.iter().find(|m| m.vinculo_id == vinculo).map(|m| m.usuario_id);
+            if alvo.is_some_and(|alvo| pode_remover(eu, f.criador, alvo)) {
+                f.removendo = Some(vinculo);
+                f.mensagem = None;
+                vai = true;
+            }
+        });
+        if !vai {
+            return;
+        }
+        let nucleo = self.nucleo.clone();
+        let id = self.conversa_id;
+        let formulario = Arc::clone(&self.formulario);
+        self.nucleo.rt().spawn(async move {
+            match nucleo.conversas().remover_membro(id, vinculo).await {
+                Ok(()) => {
+                    formulario.alterar(|f| {
+                        f.removendo = None;
+                        f.mensagem = Some(MensagemDoPainel::Removido);
+                    });
+                    carregar_os_membros(&nucleo, id, &formulario);
+                }
+                Err(erro) => {
+                    let texto = mensagens::erro_api(&erro, &nome_do_servidor(&nucleo));
+                    formulario.alterar(|f| {
+                        f.removendo = None;
+                        f.mensagem = Some(MensagemDoPainel::Erro(texto));
+                    });
+                }
+            }
+        });
+    }
+
     /// "Sair do grupo" (depois da confirmação): tira o meu vínculo. Sem ele (os participantes não
     /// chegaram, ou eu não estou neles), nada (Kotlin).
     pub fn sair(&self) {
@@ -656,13 +746,16 @@ fn carregar_os_membros(nucleo: &Nucleo, conversa_id: i64, formulario: &Arc<Estad
                 f.carga = CargaDosMembros::Carregando;
             }
         });
-        let resultado = nucleo.conversas().membros(conversa_id).await;
+        let resultado = nucleo.conversas().membros_e_criador(conversa_id).await;
         let texto = resultado
             .as_ref()
             .err()
             .map(|erro| mensagens::erro_api(erro, &nome_do_servidor(&nucleo)));
         formulario.alterar(|f| match (resultado, texto) {
-            (Ok(membros), _) => f.carga = CargaDosMembros::Pronta(membros),
+            (Ok((membros, criador)), _) => {
+                f.carga = CargaDosMembros::Pronta(membros);
+                f.criador = criador;
+            }
             (Err(_), Some(texto)) if !matches!(f.carga, CargaDosMembros::Pronta(_)) => {
                 f.carga = CargaDosMembros::Erro(texto);
             }
@@ -671,7 +764,7 @@ fn carregar_os_membros(nucleo: &Nucleo, conversa_id: i64, formulario: &Arc<Estad
     });
 }
 
-/// O WS 40 do grupo (alguém entrou, saiu do jeito dele ou mudou o nome): os participantes de novo.
+/// O WS 40 do grupo (alguém entrou, saiu, foi removido ou mudou o nome): os participantes de novo.
 /// Os eventos perdidos (o canal cheio) também pedem de novo.
 async fn ouvir_o_socket(
     nucleo: Nucleo,
@@ -881,6 +974,41 @@ mod testes {
         let estado = montar_estado(None, &contatos, &f, Some(7), &presencas, &ninguem);
         assert!(!estado.pode_sair);
         assert!(estado.membros.is_empty());
+    }
+
+    #[test]
+    fn so_quem_criou_o_grupo_ve_o_remover_nos_outros_um_por_vez() {
+        let mut f = Formulario {
+            carga: CargaDosMembros::Pronta(vec![
+                membro(301, 7, "Ana"),
+                membro(302, 8, "Bruno Lima"),
+                membro(303, 9, "Carla"),
+            ]),
+            criador: Some(7),
+            ..Formulario::default()
+        };
+        let botoes = |f: &Formulario, eu: i64| -> Vec<BotaoRemover> {
+            montar_estado(None, &[], f, Some(eu), &HashMap::new(), &HashSet::new())
+                .membros
+                .iter()
+                .map(|m| m.remover)
+                .collect()
+        };
+        use BotaoRemover::{Escondido, Livre, Removendo, Travado};
+        assert_eq!(
+            botoes(&f, 7),
+            [Escondido, Livre, Livre],
+            "eu criei: nos outros, não no meu"
+        );
+        assert_eq!(botoes(&f, 8), [Escondido, Escondido, Escondido], "outro criou");
+        f.removendo = Some(302);
+        assert_eq!(botoes(&f, 7), [Escondido, Removendo, Travado], "um por vez");
+        // Quem criou saiu (o servidor não marca ninguém): ninguém remove.
+        f.removendo = None;
+        f.criador = None;
+        assert_eq!(botoes(&f, 7), [Escondido, Escondido, Escondido]);
+        assert!(!pode_remover(None, Some(7), 8), "sem saber quem sou eu");
+        assert!(!pode_remover(Some(7), Some(7), 7), "eu saio pelo Sair do grupo");
     }
 
     #[test]

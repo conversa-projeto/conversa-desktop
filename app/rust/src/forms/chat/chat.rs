@@ -46,6 +46,9 @@ pub struct Data {
     /// As ocultas com o conteúdo à mostra (3.6), pelo id: o clique revela, outro oculta. Valem
     /// enquanto o chat está aberto, como no web.
     pub(crate) reveladas: HashSet<i64>,
+    /// Os blocos de código abertos e os que mostram o código no lugar da prévia (IR-86, MSG-15 e
+    /// MSG-26), pelo id da mensagem. Valem enquanto o chat está aberto, como no web.
+    pub(crate) blocos: std::collections::HashMap<i64, crate::telas::chat::VisualDosBlocos>,
     /// A linha "Últimas" (3.15): antes de qual mensagem ela fica. Vale enquanto o chat está
     /// aberto.
     pub(crate) ultimas: LinhaUltimas,
@@ -80,6 +83,10 @@ impl FrmChat {
             return crate::telas::perfil_usuario::ligacao::abrir_da_direta(ui, tela.vm.conversa_id())
                 .map_err(|erro| erro.to_string());
         }
+        // Na janela separada (9.6), o painel do grupo (que é da principal) não abre.
+        if ligacao::separado(ui, self.form.id) {
+            return Ok(());
+        }
         ligacao::abrir_o_grupo(ui, &tela.vm).map_err(|erro| erro.to_string())
     }
 
@@ -103,6 +110,23 @@ impl FrmChat {
     /// linha de resposta levam o handler pelo nome.
     pub fn mdTextoResposta_link(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
         ligacao::abrir_o_link(ui, args);
+    }
+
+    /// O clique numa faixa de um bloco de código da bolha (IR-86, MSG-15 e MSG-26): o "Expandir
+    /// código", o "Recolher código", o "Visualizar" e o "Código". O form guarda, e a linha é
+    /// medida de novo.
+    pub fn mdTexto_code_toggle(&mut self, ui: &mut Ui, sender: ComponentId, args: &EventArgs) {
+        if let EventArgs::Text(aviso) = args {
+            let mensagens = &self.data.mensagens;
+            ligacao::bloco_alternado(
+                ui,
+                self.form.id,
+                sender,
+                aviso,
+                |indice| mensagens.get(indice).map(|m| m.id),
+                &mut self.data.blocos,
+            );
+        }
     }
 
     /// O × da faixa "Respondendo à postagem de …" (3.18): a próxima mensagem volta ao fluxo.
@@ -177,6 +201,9 @@ impl FrmChat {
             postagens: &self.data.postagens,
         };
         ligacao::preencher_a_linha(ui, &c, indice, &self.data.mensagens, conta, estado);
+        // O aberto e o "Código" dos blocos de código da bolha (IR-86), também na cópia que mede.
+        let mensagem_id = self.data.mensagens.get(indice).map(|m| m.id);
+        ligacao::preencher_os_blocos(ui, &c, indice, mensagem_id, &self.data.blocos);
         // O destaque do "Ir para a mensagem" e o cursor dos níveis da citação (7.8).
         salto::preencher(ui, &c, indice, self);
         // O fundo das selecionadas para pôr na pasta (7.27), por cima do destaque.
@@ -214,6 +241,8 @@ impl FrmChat {
             // mouse foi junto com a rolagem.
             reacoes::esconder_a_dica(ui, &c);
             mencoes::esconder_o_cartao(ui, &c);
+            // E o detalhe do status (7.23).
+            crate::telas::chat::detalhe_do_status::fechar(ui, &c);
         }
     }
 
@@ -335,7 +364,11 @@ impl FrmChat {
         _sender: ComponentId,
         _args: &EventArgs,
     ) -> Result<(), String> {
-        let (Some(nucleo), Some((_, conversa_id))) = (crate::telas::nucleo(ui), ligacao::aberto(ui)) else {
+        // A conversa deste chat (o da principal ou o de uma janela separada, 9.6).
+        let (Some(nucleo), Some(conversa_id)) = (
+            crate::telas::nucleo(ui),
+            self.data.tela.as_ref().map(|tela| tela.vm.conversa_id()),
+        ) else {
             return Ok(());
         };
         crate::telas::chat::resumo::abrir(ui, &nucleo, conversa_id)
@@ -508,6 +541,31 @@ impl FrmChat {
         }
     }
 
+    /// "+" › "Confirmar leitura" (7.19, FC-521, ENV-24; com a permissão `confirmacao`): a próxima
+    /// mensagem pede a confirmação; no grupo, o "Quem precisa confirmar" abre antes.
+    pub fn mniConfirmarLeitura_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            crate::telas::chat::confirmacao::pelo_mais(ui, &tela.vm, self.form.id, self.memMensagem.id);
+        }
+    }
+
+    /// O × "Não pedir confirmação" da faixa da confirmação (7.19): a próxima mensagem vai sem o
+    /// pedido, e o foco volta ao campo.
+    pub fn btnNaoConfirmar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            tela.vm.nao_pedir_confirmacao();
+        }
+        ui.set_focus(self.memMensagem.id);
+    }
+
+    /// O "Escolher" da faixa da confirmação (7.19; só no grupo): o "Quem precisa confirmar" com a
+    /// escolha de agora.
+    pub fn btnEscolherConfirmacao_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(tela) = &self.data.tela {
+            crate::telas::chat::confirmacao::escolher_para_a_proxima(ui, &tela.vm, self.form.id, self.memMensagem.id);
+        }
+    }
+
     /// "Gravar áudio" pelo teclado (4.9): a gravação começa já travada, com a barra. O clique do
     /// mouse não faz nada aqui (o apertar e o soltar cuidam).
     pub fn btnGravar_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
@@ -530,9 +588,10 @@ impl FrmChat {
     }
 
     /// O que o `EventInterceptor` viu nas peças da lista de mensagens (7.2): o botão do mouse que
-    /// soltou (o direito abre o menu da mensagem) e o mouse que entrou ou saiu de uma peça (o botão
-    /// de ações vai para a linha sob ele). Só olha: o evento segue para o handler dele. Ele vê o
-    /// app inteiro (o de escopo `form` não vê as linhas da lista: IR-72), e o resto fica de fora.
+    /// apertou, andou e soltou (o retângulo da seleção, 7.27; o direito abre o menu da mensagem) e
+    /// o mouse que entrou ou saiu de uma peça (o botão de ações vai para a linha sob ele). Só
+    /// olha: o evento segue para o handler dele. Ele vê o app inteiro (o de escopo `form` não vê
+    /// as linhas da lista: IR-72), e o resto fica de fora.
     pub fn itcMensagens_intercept(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
         let EventArgs::Intercept(visto) = args else {
             return;
@@ -540,10 +599,20 @@ impl FrmChat {
         let Some(peca) = visto.sender else {
             return;
         };
+        // O detalhe do status no ✓ (7.23): também o mouse no painel, e fora da lista com ele aberto.
+        crate::telas::chat::detalhe_do_status::viu(ui, self, peca, visto.event.as_str(), &visto.args);
         if !acoes::na_lista(ui, self.form.id, peca) {
             return;
         }
         match (visto.event.as_str(), &visto.args) {
+            // O retângulo da seleção (7.27): começa no vazio ao lado das bolhas e cresce com o
+            // mouse preso na peça apertada.
+            ("on_pointer_down", EventArgs::Pointer(evento)) => {
+                selecao::apertou_o_botao(ui, self, peca, evento);
+            }
+            ("on_pointer_move", EventArgs::Pointer(evento)) => {
+                selecao::moveu_o_mouse(ui, self, peca, evento);
+            }
             ("on_pointer_up", EventArgs::Pointer(evento)) => {
                 acoes::soltou_o_botao(ui, self, peca, evento);
                 // O Ctrl + clique soma ou tira a mensagem da seleção (7.27).
@@ -587,6 +656,17 @@ impl FrmChat {
     /// "Chamada de vídeo" (6.6): o tipo vídeo (até a 6.4, sem a mídia, a câmera nunca abre).
     pub fn btnChamadaVideo_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         self.ligar(ui, TipoChamada::Video);
+    }
+
+    /// "Compartilhar tela" (6.31, CHA-02; W `ChatHeader.vue`): a escolha da tela abre antes, e
+    /// a chamada de vídeo começa já com ela.
+    pub fn btnChamadaTela_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        let Some(tela) = &self.data.tela else {
+            return;
+        };
+        let conversa_id = tela.vm.conversa_id();
+        ui.poster()
+            .post(move |ui| crate::telas::chamada::ligar_com_tela_na_conversa(ui, conversa_id));
     }
 
     fn ligar(&mut self, ui: &mut Ui, tipo: TipoChamada) {
@@ -654,6 +734,10 @@ impl FrmChat {
                 tracing::warn!("a janela da votação não abriu: {erro}");
             }
         });
+    }
+
+    pub fn mniCodigo_click(&mut self, ui: &mut Ui, sender: crate::generated::MenuItem) {
+        let _ = (ui, sender);
     }
 }
 

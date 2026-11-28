@@ -14,7 +14,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use conversa_chamada::falsos::{Diario, JanelasFalsas, MidiaFalsa, ToastsFalsos, ToqueFalso};
+use conversa_chamada::falsos::{CapturaFalsa, Diario, JanelasFalsas, MidiaFalsa, ToastsFalsos, ToqueFalso};
 use conversa_chamada::{
     AparelhosDaChamada, ChamadasRemotas, ChamadasRepositorio, EstadoChamada, FaseChamada, GerenciadorChamadas, Toque,
 };
@@ -117,6 +117,7 @@ fn gerenciador(cena: &Cena) -> GerenciadorChamadas {
             toque: Arc::clone(&cena.toque) as _,
             toasts: Arc::new(ToastsFalsos::new(cena.diario.clone())),
             janelas: Arc::clone(&janelas) as _,
+            captura: Arc::new(CapturaFalsa::new(cena.diario.clone())),
         },
         Arc::new(RelogioDoSistema),
     )

@@ -17,9 +17,10 @@ use conversa_rede::ErroApi;
 use serde_json::{Map, Value};
 use tokio::sync::watch;
 
-use crate::estado::{EstadoChamada, EtapaVideo, MidiaLocal};
+use crate::estado::{EstadoChamada, EtapaVideo, FonteDeTela, MidiaLocal, TipoDeFonte};
 use crate::pecas::{
-    AoEtapa, FalhaDaMidia, Futuro, JanelasChamada, MidiaChamada, SinaisDaChamada, ToastsChamada, Toque, ToqueChamada,
+    AoEtapa, CapturaDeTela, FalhaDaMidia, Futuro, JanelasChamada, MidiaChamada, SinaisDaChamada, ToastsChamada, Toque,
+    ToqueChamada,
 };
 use crate::remoto::ChamadasRemotas;
 
@@ -99,6 +100,9 @@ pub struct ConfigDaMidiaFalsa {
     pub camera_no_video: bool,
     /// Faz o papel da `MidiaAusente` (o app até a 6.4): o `ausente` diz `true`.
     pub ausente: bool,
+    /// Faz o papel da mídia que prepara a chamada enquanto toca (CHA-27): o `pre_conexao` diz
+    /// `true`. Desligado, como a mídia do app hoje (os testes de antes não mudam).
+    pub pre_conexao: bool,
 }
 
 impl Default for ConfigDaMidiaFalsa {
@@ -108,6 +112,7 @@ impl Default for ConfigDaMidiaFalsa {
             publicar_falha: false,
             camera_no_video: true,
             ausente: false,
+            pre_conexao: false,
         }
     }
 }
@@ -123,6 +128,8 @@ pub struct MidiaFalsa {
     pub portao_video: Portao,
     /// Segura o `ativar_video` depois da etapa "recebendo".
     pub portao_recebendo: Portao,
+    /// Já chegou som de alguém (CHA-27): o [`chegou_audio`](Self::chegou_audio) liga.
+    audio_remoto: watch::Sender<bool>,
 }
 
 impl MidiaFalsa {
@@ -133,11 +140,17 @@ impl MidiaFalsa {
             portao_publicar: Portao::default(),
             portao_video: Portao::default(),
             portao_recebendo: Portao::default(),
+            audio_remoto: watch::Sender::new(false),
         }
     }
 
     pub fn configurar(&self, mudar: impl FnOnce(&mut ConfigDaMidiaFalsa)) {
         mudar(&mut travar(&self.config));
+    }
+
+    /// O primeiro pacote de áudio de alguém chegou (o `onunmute` do web; CHA-27).
+    pub fn chegou_audio(&self) {
+        self.audio_remoto.send_replace(true);
     }
 
     fn anotar(&self, linha: impl AsRef<str>) {
@@ -215,16 +228,42 @@ impl MidiaChamada for MidiaFalsa {
         self.anotar(format!("som {ligado}"));
     }
 
+    fn tela(&self, ligada: bool) -> Futuro<'_, Result<(), FalhaDaMidia>> {
+        Box::pin(async move {
+            self.anotar(format!("tela {ligada}"));
+            Ok(())
+        })
+    }
+
     fn apagar_os_recursos(&self) {
         self.anotar("apagar_os_recursos");
     }
 
     fn encerrar(&self) {
         self.anotar("encerrar");
+        // As trilhas recebidas saem junto: a próxima chamada começa sem som de ninguém.
+        self.audio_remoto.send_replace(false);
     }
 
     fn ausente(&self) -> bool {
         travar(&self.config).ausente
+    }
+
+    fn pre_conexao(&self) -> bool {
+        travar(&self.config).pre_conexao
+    }
+
+    fn audio_remoto_chegou(&self) -> bool {
+        *self.audio_remoto.borrow()
+    }
+
+    fn primeiro_audio_remoto(&self) -> Futuro<'_, ()> {
+        let mut chegou = self.audio_remoto.subscribe();
+        Box::pin(async move {
+            if chegou.wait_for(|chegou| *chegou).await.is_err() {
+                std::future::pending::<()>().await;
+            }
+        })
     }
 }
 
@@ -254,6 +293,7 @@ impl ToqueChamada for ToqueFalso {
         let nome = match toque {
             Toque::Recebida => "recebida",
             Toque::Chamando => "chamando",
+            Toque::Aguardando => "aguardando",
         };
         self.diario.anotar(format!("toque: tocar {nome}"));
         *travar(&self.tocando) = Some(toque);
@@ -339,11 +379,104 @@ impl SinaisDaChamada for SinaisFalsos {
     fn enviar_sinal(&self, chamada_id: i64, dados: Map<String, Value>) -> bool {
         let acao = dados.get("acao").and_then(Value::as_str).unwrap_or_default();
         let alvo = dados.get("alvo").map(Value::to_string).unwrap_or_default();
+        // O `ativa` do `tela` e do `escolhendo` (6.31): `sinal: 30 tela ativa=true`.
+        let ativa = dados
+            .get("ativa")
+            .map(|ativa| format!("ativa={ativa}"))
+            .unwrap_or_default();
         let aberto = *travar(&self.aberto);
         let fechado = if aberto { "" } else { " (fechado)" };
         self.diario
-            .anotar(format!("sinal: {chamada_id} {acao} {alvo}{fechado}"));
+            .anotar(format!("sinal: {chamada_id} {acao} {alvo}{ativa}{fechado}"));
         aberto
+    }
+}
+
+/// A captura de tela falsa (6.31): as fontes são as que o teste diz (um monitor e uma janela, de
+/// começo), e nada é capturado. Anota `captura: fontes`, `captura: iniciar monitor 1 som=false` e
+/// `captura: parar`, para o teste conferir que nada é capturado antes da escolha.
+#[derive(Debug)]
+pub struct CapturaFalsa {
+    diario: Diario,
+    fontes: Mutex<Vec<FonteDeTela>>,
+    falhar: Mutex<bool>,
+    ausente: Mutex<bool>,
+    /// Segura o `fontes` (a procura demorando).
+    pub portao_fontes: Portao,
+}
+
+impl CapturaFalsa {
+    pub fn new(diario: Diario) -> Self {
+        Self {
+            diario,
+            fontes: Mutex::new(vec![
+                FonteDeTela {
+                    tipo: TipoDeFonte::Monitor,
+                    id: 1,
+                    titulo: "Tela 1".into(),
+                },
+                FonteDeTela {
+                    tipo: TipoDeFonte::Janela,
+                    id: 501,
+                    titulo: "Bloco de Notas".into(),
+                },
+            ]),
+            falhar: Mutex::new(false),
+            ausente: Mutex::new(false),
+            portao_fontes: Portao::default(),
+        }
+    }
+
+    /// As fontes que a captura acha.
+    pub fn definir_fontes(&self, fontes: Vec<FonteDeTela>) {
+        *travar(&self.fontes) = fontes;
+    }
+
+    /// O `iniciar` falha (a janela fechou antes de começar).
+    pub fn definir_falha(&self, falhar: bool) {
+        *travar(&self.falhar) = falhar;
+    }
+
+    /// Faz o papel da `CapturaAusente` (o app sem a mídia): o `ausente` diz `true`.
+    pub fn definir_ausente(&self, ausente: bool) {
+        *travar(&self.ausente) = ausente;
+    }
+}
+
+impl CapturaDeTela for CapturaFalsa {
+    fn fontes(&self) -> Futuro<'_, Vec<FonteDeTela>> {
+        Box::pin(async move {
+            self.diario.anotar("captura: fontes");
+            self.portao_fontes.passar().await;
+            travar(&self.fontes).clone()
+        })
+    }
+
+    fn iniciar(&self, fonte: FonteDeTela, com_som: bool) -> Futuro<'_, Result<(), FalhaDaMidia>> {
+        Box::pin(async move {
+            let tipo = match fonte.tipo {
+                TipoDeFonte::Monitor => "monitor",
+                TipoDeFonte::Janela => "janela",
+            };
+            self.diario
+                .anotar(format!("captura: iniciar {tipo} {} som={com_som}", fonte.id));
+            if *travar(&self.falhar) {
+                return Err(FalhaDaMidia("a captura não começou (falso)".into()));
+            }
+            Ok(())
+        })
+    }
+
+    fn parar(&self) {
+        self.diario.anotar("captura: parar");
+    }
+
+    fn ausente(&self) -> bool {
+        *travar(&self.ausente)
+    }
+
+    fn captura_o_som(&self) -> bool {
+        true
     }
 }
 

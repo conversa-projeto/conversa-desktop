@@ -177,6 +177,8 @@ pub(crate) struct Linha {
     pub(crate) hora: Label,
     pub(crate) detalhe: Label,
     pub(crate) ligar: Button,
+    /// O "Ver chat da chamada" (6.29), só com o chat da ligação.
+    pub(crate) ver_chat: Button,
 }
 
 impl Linha {
@@ -206,6 +208,9 @@ impl Linha {
             },
             ligar: Button {
                 id: ui.find_in(linha, "btnLigarNovamente")?,
+            },
+            ver_chat: Button {
+                id: ui.find_in(linha, "btnVerChatHistorico")?,
             },
         })
     }
@@ -257,6 +262,17 @@ pub(crate) fn preencher_linha(
         let participantes = participantes.clone();
         ui.poster()
             .post(move |ui| crate::telas::chamada::ligar_para(ui, tipo, participantes, conversa_id));
+    });
+    // "Ver chat da chamada" (6.29; W `alternarChat`): o chat da ligação só para ler, numa janela
+    // pequena. Só para quem é membro do chat (o servidor só manda o `conversa_chat_id` a ele). O
+    // clique não abre a conversa de origem.
+    let chat_da_ligacao = crate::telas::chat_da_ligacao::tem_chat(chamada.conversa_chat_id);
+    l.ver_chat.set_visible(ui, chat_da_ligacao.is_some());
+    ui.on(l.ver_chat.id, "on_click", move |ui, _, _| {
+        if let Some(conversa_id) = chat_da_ligacao {
+            ui.poster()
+                .post(move |ui| crate::telas::chat_da_ligacao::ligacao::ver(ui, conversa_id));
+        }
     });
     if let Some(a) = ui.get_mut::<avatar::AvatarConversa>(l.avatar) {
         a.display_name = nome;

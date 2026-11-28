@@ -324,28 +324,28 @@
       "fill": "superficie",
       "border": ["divisor", 1],
       "radius": 20,
-      "padding": [44, 10, 44, 10],
+      "padding": [44, 10, 84, 10],
       "focused": { "border": ["primaria", 1] }
     },
     "Memo.campo_mensagem_sem_anexar": {
       "fill": "superficie",
       "border": ["divisor", 1],
       "radius": 20,
-      "padding": [14, 10, 44, 10],
+      "padding": [14, 10, 84, 10],
       "focused": { "border": ["primaria", 1] }
     },
     "Memo.campo_mensagem_com_agendar": {
       "fill": "superficie",
       "border": ["divisor", 1],
       "radius": 20,
-      "padding": [44, 10, 84, 10],
+      "padding": [44, 10, 124, 10],
       "focused": { "border": ["primaria", 1] }
     },
     "Memo.campo_mensagem_sem_anexar_com_agendar": {
       "fill": "superficie",
       "border": ["divisor", 1],
       "radius": 20,
-      "padding": [14, 10, 84, 10],
+      "padding": [14, 10, 124, 10],
       "focused": { "border": ["primaria", 1] }
     },
     "Button.enviar": {
@@ -435,6 +435,24 @@
       "border": ["divisor", 1],
       "radius": 16,
       "shadow": "lg"
+    },
+    "Panel.retangulo_da_selecao": {
+      "fill": "primaria/15",
+      "border": ["primaria/60", 1],
+      "radius": 2,
+      "shadow": "none"
+    },
+    "Panel.linha_pasta_no_arraste": {
+      "fill": "transparent",
+      "border": ["texto_secundario/60", 1],
+      "radius": 6,
+      "shadow": "none"
+    },
+    "Panel.linha_pasta_sob_o_arraste": {
+      "fill": "primaria/15",
+      "border": ["primaria", 1],
+      "radius": 6,
+      "shadow": "none"
     },
     "Button.voltar_ao_chat": {
       "fill": "transparent",
@@ -900,6 +918,62 @@
       "text": "texto_secundario",
       "radius": 9,
       "padding": [8, 0]
+    },
+    "Panel.quadro_da_chamada": {
+      "fill": "chamada_botao",
+      "border": ["transparent", 0],
+      "radius": 8,
+      "shadow": "none",
+      "hover": { "border": ["divisor", 1] },
+      "focused": { "border": ["primaria", 2] }
+    },
+    "Panel.quadro_do_convidado": {
+      "fill": "chamada_botao/60",
+      "border": ["transparent", 0],
+      "radius": 8,
+      "shadow": "none",
+      "focused": { "border": ["primaria", 2] }
+    },
+    "Panel.pedido_de_video": {
+      "fill": "chamada_botao",
+      "border": ["primaria", 1],
+      "radius": 10,
+      "shadow": "none"
+    },
+    "Button.chamar_de_novo": {
+      "fill": "botao_atender",
+      "text": "sobre_primaria",
+      "border": ["transparent", 0],
+      "radius": 13,
+      "shadow": "none",
+      "padding": [10, 0],
+      "hover": { "fill": "botao_atender/85" },
+      "pressed": { "fill": "botao_atender/70" },
+      "focused": { "border": ["chamada_icone_botao", 2] },
+      "disabled": { "opacity": 0.5 }
+    },
+    "Button.modo_da_chamada": {
+      "fill": "transparent",
+      "text": "chamada_icone_botao",
+      "border": ["transparent", 0],
+      "radius": 6,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "item_pressionado" },
+      "pressed": { "fill": "item_pressionado" },
+      "checked": { "fill": "primaria", "text": "sobre_primaria" },
+      "focused": { "border": ["primaria", 2] }
+    },
+    "Button.seta_da_chamada": {
+      "fill": "chamada_barra_inferior/80",
+      "text": "chamada_icone_botao",
+      "border": ["transparent", 0],
+      "radius": 18,
+      "shadow": "none",
+      "padding": [0, 0],
+      "hover": { "fill": "chamada_barra_inferior" },
+      "pressed": { "fill": "item_pressionado" },
+      "focused": { "border": ["primaria", 2] }
     },
     "Button.filtro_historico": {
       "fill": "campo_entrada",

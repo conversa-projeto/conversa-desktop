@@ -554,6 +554,13 @@ impl ConversasRepositorio {
     /// `carregarUsuariosConversa`). O servidor manda sem ordem; o Kotlin ordena pelo nome, e aqui
     /// também. Cada um leva o id do vínculo (o que o "Sair do grupo" tira).
     pub async fn membros(&self, conversa_id: i64) -> Result<Vec<MembroConversa>, ErroApi> {
+        self.membros_e_criador(conversa_id).await.map(|(membros, _)| membros)
+    }
+
+    /// Os [`membros`](Self::membros) e o `usuario_id` de quem criou a conversa, se ainda estiver
+    /// nela (o `criador` do `GET /conversa/usuarios`; S15): no grupo, só essa pessoa remove os
+    /// outros.
+    pub async fn membros_e_criador(&self, conversa_id: i64) -> Result<(Vec<MembroConversa>, Option<i64>), ErroApi> {
         let lista = self.interno.api.membros(conversa_id).await.inspect_err(|erro| {
             tracing::info!(
                 conversa = conversa_id,
@@ -561,9 +568,25 @@ impl ConversasRepositorio {
                 erro.para_registro()
             );
         })?;
+        let criador = lista.iter().find(|m| m.criador).map(|m| m.usuario_id);
         let mut membros: Vec<MembroConversa> = lista.into_iter().map(MembroDto::para_modelo).collect();
         ordenar_membros(&mut membros);
-        Ok(membros)
+        Ok((membros, criador))
+    }
+
+    /// Tira outra pessoa do grupo (`DELETE /conversa/usuario?id=<vínculo>`; W
+    /// `removerMembroGrupo`; S15): `vinculo` é o `vinculo_id` do [`MembroConversa`]. Só quem criou
+    /// o grupo pode; o servidor recusa o resto com o motivo. A conversa continua na minha lista;
+    /// quem chama pede os membros de novo.
+    pub async fn remover_membro(&self, conversa_id: i64, vinculo: i64) -> Result<(), ErroApi> {
+        self.interno
+            .api
+            .remover_vinculo(vinculo)
+            .await
+            .map(|_| ())
+            .inspect_err(|erro| {
+                tracing::info!(conversa = conversa_id, "o membro não saiu: {}", erro.para_registro());
+            })
     }
 
     /// Renomeia o grupo (`PATCH /conversa {id, descricao}`; ≈ K `renomear`; W `renomearGrupo`),

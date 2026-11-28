@@ -9,8 +9,8 @@
 
 use std::collections::BTreeSet;
 
-use crate::estado::MidiaLocal;
-use crate::pecas::{AoEtapa, FalhaDaMidia, Futuro, MidiaChamada};
+use crate::estado::{FonteDeTela, MidiaLocal};
+use crate::pecas::{AoEtapa, CapturaDeTela, FalhaDaMidia, Futuro, MidiaChamada};
 
 /// A mídia que não há (até a 6.4).
 #[derive(Debug, Clone, Copy, Default)]
@@ -56,6 +56,27 @@ impl MidiaChamada for MidiaAusente {
     fn apagar_os_recursos(&self) {}
 
     fn encerrar(&self) {}
+
+    fn ausente(&self) -> bool {
+        true
+    }
+}
+
+/// A captura de tela que não há (até a mídia ligar, TODO 6.31): o "Compartilhar tela" fica
+/// travado, nenhuma fonte aparece e nada é capturado.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct CapturaAusente;
+
+impl CapturaDeTela for CapturaAusente {
+    fn fontes(&self) -> Futuro<'_, Vec<FonteDeTela>> {
+        Box::pin(async { Vec::new() })
+    }
+
+    fn iniciar(&self, _fonte: FonteDeTela, _com_som: bool) -> Futuro<'_, Result<(), FalhaDaMidia>> {
+        Box::pin(async { Err(FalhaDaMidia("sem a captura de tela até a mídia ligar".into())) })
+    }
+
+    fn parar(&self) {}
 
     fn ausente(&self) -> bool {
         true

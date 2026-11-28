@@ -238,6 +238,10 @@ fn fechar_a_lista(ui: &mut Ui, c: &FrmPrincipalComponents) {
     crate::telas::dados_do_grupo::ligacao::fechar(ui);
     crate::telas::pastas::ligacao::fechar(ui);
     crate::telas::chat::ligacao::fechar(ui);
+    // As janelas de conversa separadas (9.6) também.
+    crate::telas::janela_conversa::ligacao::fechar_todas(ui);
+    // As janelas do chat de uma ligação (6.29) também.
+    crate::telas::chat_da_ligacao::ligacao::fechar_todas(ui);
     crate::telas::chamadas::ligacao::fechar(ui);
     crate::telas::atividades::ligacao::fechar(ui);
     crate::telas::anexos::ligacao::fechar(ui);
@@ -295,10 +299,12 @@ pub fn seguir_a_sessao(ui: &Ui, principal: ComponentId, nucleo: &Nucleo) -> Pont
     ponte.estado(nucleo.uso().situacao().assinar(), move |ui, situacao| {
         avisar_o_foco_em(ui, &avisos, situacao.conversa_aberta)
     });
-    // O meu avatar na barra com a inicial do meu nome (W `inicialUsuario`, no `NavBar`): a sessão
-    // de agora, e de novo a cada troca.
+    // O meu avatar na barra com a minha foto ou a inicial do meu nome (W `inicialUsuario` e o
+    // `auth.avatarUrl`, no `NavBar`): a sessão de agora, e de novo a cada troca (a foto nova do
+    // Perfil muda o `avatar_identificador` da sessão).
     ponte.estado(nucleo.sessao().assinar(), |ui, sessao| {
-        mostrar_meu_nome(ui, sessao.as_ref().map_or("", |s| s.nome.as_str()))
+        mostrar_meu_nome(ui, sessao.as_ref().map_or("", |s| s.nome.as_str()));
+        mostrar_minha_foto(ui, sessao.as_ref().and_then(|s| s.avatar_identificador.clone()));
     });
     if let Some(sync) = nucleo.sincronizacao() {
         // A sessão nova começa com a presença vazia (o fim da outra a limpa), e o meu 60 muda o
@@ -327,7 +333,12 @@ pub fn avisar_o_foco(ui: &Ui, nucleo: &Nucleo) {
 fn avisar_o_foco_em(ui: &Ui, avisos: &AvisosDeMensagem, aberta: Option<i64>) {
     // Pelos componentes (o `get` do form não serve: dentro do `form_activate` ele está ocupado).
     let focada = FrmPrincipal::components(ui).is_some_and(|c| crate::telas::olhando_para(ui, c.form.id));
-    avisos.definir_em_foco(aberta.filter(|_| focada));
+    // Com a principal sem o foco, a conversa da janela separada que a pessoa está olhando (9.6):
+    // a regra vale para qualquer janela que mostre a conversa.
+    let em_foco = aberta
+        .filter(|_| focada)
+        .or_else(|| crate::telas::janela_conversa::ligacao::conversa_separada_em_foco(ui));
+    avisos.definir_em_foco(em_foco);
 }
 
 /// A faixa "sem conexão em tempo real" no alto da janela (2.18, FC-214, GER-02): o núcleo diz
@@ -342,6 +353,52 @@ fn mostrar_a_faixa(ui: &mut Ui, sem_tempo_real: bool) {
 fn mostrar_meu_nome(ui: &mut Ui, nome: &str) {
     if let Some(c) = FrmPrincipal::components(ui) {
         c.avtPerfil.set_display_name(ui, nome);
+    }
+}
+
+/// O identificador da minha foto na barra (o da sessão de agora), para a foto que chega depois
+/// ([`foto_chegou`]) ir só se ainda for a minha, e se a foto está posta no avatar (o `Avatar` do
+/// Aylis não diz: os testes perguntam aqui, [`minha_foto_na_barra`]).
+#[derive(Default)]
+struct MinhaFoto(Option<String>, bool);
+
+/// O meu avatar da barra está com a foto (e não com a inicial).
+pub fn minha_foto_na_barra(ui: &Ui) -> bool {
+    ui.extension_ref::<MinhaFoto>().is_some_and(|f| f.1)
+}
+
+/// A minha foto no avatar da barra (o `avatar_identificador` da sessão, validado pelos
+/// [`fotos`](crate::telas::fotos)); sem ela, ou até ela chegar, a inicial.
+fn mostrar_minha_foto(ui: &mut Ui, identificador: Option<String>) {
+    let foto = identificador
+        .as_deref()
+        .and_then(|id| crate::telas::fotos::foto(ui, id));
+    ui.extension::<MinhaFoto>().0 = identificador;
+    por_a_minha_foto(ui, foto);
+}
+
+fn por_a_minha_foto(ui: &mut Ui, foto: Option<aylis::core::Image>) {
+    let com_foto = foto.is_some();
+    let posta = if let Some(c) = FrmPrincipal::components(ui)
+        && let Some(a) = ui.get_mut::<aylis::controls::Avatar>(c.avtPerfil.id)
+    {
+        a.set_picture(foto);
+        com_foto
+    } else {
+        false
+    };
+    ui.extension::<MinhaFoto>().1 = posta;
+    ui.invalidate();
+}
+
+/// A foto `identificador` chegou: o meu avatar da barra a recebe, se ainda é a minha.
+pub(crate) fn foto_chegou(ui: &mut Ui, identificador: &str) {
+    let minha = ui
+        .extension_ref::<MinhaFoto>()
+        .is_some_and(|f| f.0.as_deref() == Some(identificador));
+    if minha {
+        let foto = crate::telas::fotos::foto(ui, identificador);
+        por_a_minha_foto(ui, foto);
     }
 }
 
@@ -425,7 +482,8 @@ pub fn trazer_para_frente(ui: &mut Ui, principal: ComponentId) {
 /// (`ntfBandeja`, a notificação do Windows).
 pub fn esconder_na_bandeja(ui: &mut Ui, principal: ComponentId, nucleo: &Nucleo) {
     ui.window_command(principal, WindowCommand::Hide);
-    nucleo.definir_janela_visivel(false);
+    // Uma janela de conversa separada à mostra (9.6) segura o app à mostra para a presença.
+    nucleo.definir_janela_visivel(crate::telas::janela_conversa::ligacao::alguma_separada_a_mostra(ui, None));
     crate::telas::janela_escondida::definir(ui, false);
     tracing::info!("o X escondeu a janela na bandeja");
     if !nucleo.primeira_vez_na_bandeja() {

@@ -20,6 +20,8 @@ pub mod cadastro;
 pub mod caminho_de_anexo;
 pub mod chamada;
 pub mod chat;
+// A janela "Inserir código" e a peça de código no campo (7.29, 7.31).
+pub mod codigo_no_campo;
 pub mod conexao;
 pub mod config_chamada;
 pub mod confirmacao;
@@ -34,6 +36,8 @@ pub mod encaminhar;
 pub mod enquete;
 pub mod figurinhas;
 pub mod historico_chamadas;
+// A janela de conversa separada (9.6): o tamanho, o centro sobre a principal e o lugar lembrado.
+pub mod janela_de_conversa;
 pub mod lista;
 pub mod localizacao;
 pub mod mencoes;

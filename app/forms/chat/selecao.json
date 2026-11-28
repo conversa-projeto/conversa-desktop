@@ -23,6 +23,9 @@
             "self_align": "center",
             "padding": [14, 0, 4, 0],
             "style": "pilula_da_selecao",
+            "hint": "Arraste até uma pasta",
+            "draggable": true,
+            "cursor": "grab",
             "children": [
               {
                 "class": "Button",

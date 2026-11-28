@@ -86,13 +86,21 @@ pub fn estado_da_gravacao(ui: &Ui) -> Option<EstadoGravacao> {
 /// A permissão `audio` mudou (o estado do chat): o botão acompanha. `algo_no_campo`: texto ou
 /// arquivo na faixa.
 pub(crate) fn permitir(ui: &mut Ui, c: &FrmChatComponents, pode: bool, algo_no_campo: bool) {
+    // A janela separada (9.6) não tem a barra (ela é uma só, a do chat da principal): sem o
+    // "Gravar áudio", e a permissão guardada continua a do chat da principal.
+    if ligacao::separado(ui, c.form.id) {
+        if c.btnGravar.visible(ui) {
+            c.btnGravar.set_visible(ui, false);
+        }
+        return;
+    }
     ui.extension::<BarraDoChat>().pode_gravar = pode;
     mostrar_o_botao(ui, c, algo_no_campo);
 }
 
 /// O "Gravar áudio" só com o campo vazio e a permissão (o "Enviar" fica no lugar dele).
 pub(crate) fn mostrar_o_botao(ui: &mut Ui, c: &FrmChatComponents, algo_no_campo: bool) {
-    let mostrar = pode_gravar(ui) && !algo_no_campo;
+    let mostrar = pode_gravar(ui) && !algo_no_campo && !ligacao::separado(ui, c.form.id);
     if c.btnGravar.visible(ui) != mostrar {
         c.btnGravar.set_visible(ui, mostrar);
     }

@@ -14,7 +14,7 @@
 //! mensagens ficam no `Data` do form antes de a lista refazer as linhas (o `on_bind` lê de lá).
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -28,10 +28,11 @@ use conversa_modelo::chat::{
     ArranjoDaLinha, RotuloDia, TipoExibicao, classificar_mensagem, formatar_dia, rotulo_dia,
     separar_conteudos_da_citacao,
 };
-use conversa_modelo::destaque_codigo::eh_linguagem_markdown;
+use conversa_modelo::destaque_codigo::{eh_linguagem_markdown, eh_linguagem_mermaid};
 use conversa_modelo::mensagem::{Mensagem, TipoConteudo};
 use conversa_modelo::permissoes::codigo;
 use conversa_modelo::presenca::{SubtituloPresenca, VistoPorUltimo};
+use conversa_modelo::tabela_csv::{eh_linguagem_tabela, montar_tabela};
 use conversa_modelo::texto::abre_no_navegador;
 use conversa_modelo::tipo_de_anexo::formatar_tamanho;
 
@@ -39,7 +40,7 @@ use super::{
     AnexoNoCampo, AoChegar, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada,
     EstadoDasPostagens, EstadoDoChat, EventoDoChat, LONGE_DO_FIM, LinhaUltimas, Marcador, MensagensDoChat,
     MudancaNaLista, NO_FIM, PERTO_DO_FIM, ParteDaBolha, RecusaDosAnexos, RespostaAMensagem, RespostaAPostagem,
-    ResumoDaPostagem, SituacaoDaChamada, StatusEntrega, SubtituloDoChat, Trecho, a_marcar_como_vista, a_ultimas_segura,
+    ResumoDaPostagem, SituacaoDaChamada, StatusEntrega, SubtituloDoChat, Trecho, VisualDosBlocos, a_marcar_como_vista, a_ultimas_segura,
     ao_chegar, arranjo_da_linha, bolha_de_chamada, coluna_do_status, comparar_listas, distancia_do_fim, fim_a_mostra,
     hora_da_mensagem, linhas_da_bolha, markdown_da_bolha, nome_e_detalhe, partes_da_bolha, partes_do_conteudo,
     por_cento_do_envio, respostas_do_cartao,
@@ -55,7 +56,7 @@ use crate::generated::{
     PanelStyle, ProgressBar,
 };
 use crate::telas::Ponte;
-use crate::telas::{self, camera, conversas, dados_do_grupo, pastas};
+use crate::telas::{self, camera, conversas, dados_do_grupo, fotos, pastas};
 // A bolha e o seletor das figurinhas (7.13).
 use super::figurinhas;
 
@@ -68,9 +69,14 @@ const LARGURA_MINIMA_DA_CHAMADA: f32 = 220.0;
 const LARGURA_MAXIMA_DA_CHAMADA: f32 = 320.0;
 
 /// O bloco de código na bolha (7.14): o padding dele no `Markdown` do Aylis (10 de cada lado) e a
-/// largura mínima, para o "Copiar" do canto não cobrir o código curto.
+/// largura mínima, para a faixa de cima (a linguagem e o "Copiar", IR-86) caber.
 const PADDING_DO_BLOCO: f32 = 10.0;
 const LARGURA_MINIMA_DO_BLOCO: f32 = 180.0;
+/// O bloco com prévia (o ```md, o ```csv e o ```tsv; IR-86, 7.32): o padding da prévia no
+/// `Markdown` do Aylis (12 de cada lado) e a largura mínima, para a faixa com o
+/// "Visualizar"/"Código" caber.
+const PADDING_DA_PREVIA: f32 = 12.0;
+const LARGURA_MINIMA_COM_PREVIA: f32 = 260.0;
 
 /// O vão entre o conteúdo e a hora ao lado dele (o `gap-x-3` do web).
 const VAO_DA_HORA: f32 = 12.0;
@@ -113,6 +119,149 @@ pub fn aberto(ui: &Ui) -> Option<(FrmChatComponents, i64)> {
     Some((c, conversa_id))
 }
 
+/// Uma conversa aberta numa janela própria (9.6, FC-903, CON-10, DSK-16): o form da janela, o do
+/// chat dentro dela e a conversa. O [`aberto`] continua sendo o chat da janela principal.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ChatSeparado {
+    pub janela: ComponentId,
+    pub chat: ComponentId,
+    pub conversa_id: i64,
+}
+
+/// As janelas separadas abertas, uma por conversa (no `Ui`).
+#[derive(Default)]
+struct ChatsSeparados(Vec<ChatSeparado>);
+
+/// As janelas separadas abertas agora.
+pub fn separados(ui: &Ui) -> Vec<ChatSeparado> {
+    ui.extension_ref::<ChatsSeparados>()
+        .map(|s| s.0.clone())
+        .unwrap_or_default()
+}
+
+/// A janela separada da conversa `conversa_id`, se estiver aberta.
+pub fn separado_da_conversa(ui: &Ui, conversa_id: i64) -> Option<ChatSeparado> {
+    separados(ui).into_iter().find(|s| s.conversa_id == conversa_id)
+}
+
+/// A janela separada cujo form é `janela`, se for uma.
+pub fn separado_da_janela(ui: &Ui, janela: ComponentId) -> Option<ChatSeparado> {
+    separados(ui).into_iter().find(|s| s.janela == janela)
+}
+
+/// O chat `chat` está fora da janela principal: numa janela separada ou embutido (o painel da
+/// chamada, a janela do chat da ligação). Os dois ficam sem o que só o chat da principal tem.
+pub fn separado(ui: &Ui, chat: ComponentId) -> bool {
+    separados(ui).iter().any(|s| s.chat == chat) || embutidos(ui).iter().any(|e| e.chat == chat)
+}
+
+/// Um chat montado dentro de outra tela (6.21, 6.24, 6.29; CHA-18, CHA-24, CHA-26): o painel do
+/// chat na janela da chamada e a janela só de leitura do chat de uma ligação. `janela` é o form
+/// raiz onde ele está. Não entra nas janelas separadas: o fim dele é de quem o montou.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ChatEmbutido {
+    pub janela: ComponentId,
+    pub chat: ComponentId,
+    pub conversa_id: i64,
+}
+
+/// Os chats embutidos abertos (no `Ui`).
+#[derive(Default)]
+struct ChatsEmbutidos(Vec<ChatEmbutido>);
+
+/// Os chats embutidos abertos agora.
+pub fn embutidos(ui: &Ui) -> Vec<ChatEmbutido> {
+    ui.extension_ref::<ChatsEmbutidos>()
+        .map(|e| e.0.clone())
+        .unwrap_or_default()
+}
+
+/// Guarda o chat embutido (o mesmo chat, se já estava, sai antes).
+pub(crate) fn registrar_embutido(ui: &mut Ui, embutido: ChatEmbutido) {
+    let lista = &mut ui.extension::<ChatsEmbutidos>().0;
+    lista.retain(|e| e.chat != embutido.chat);
+    lista.push(embutido);
+}
+
+/// Tira o chat embutido `chat` do registro, solta o form dele e acerta a conversa aberta do núcleo
+/// (a presença): a do chat que a pessoa olha agora, se houver. Devolve o que ele tinha.
+pub(crate) fn soltar_o_embutido(ui: &mut Ui, chat: ComponentId) -> Option<ChatEmbutido> {
+    let lista = &mut ui.extension::<ChatsEmbutidos>().0;
+    let indice = lista.iter().position(|e| e.chat == chat)?;
+    let embutido = lista.remove(indice);
+    soltar_o_chat(ui, embutido.chat, embutido.conversa_id);
+    if let Some(nucleo) = telas::nucleo(ui) {
+        nucleo.definir_conversa_aberta(telas::janela_conversa::ligacao::conversa_da_presenca(ui));
+    }
+    Some(embutido)
+}
+
+/// Guarda a janela separada (a da mesma conversa, se havia, sai do registro).
+pub(crate) fn registrar_separado(ui: &mut Ui, separado: ChatSeparado) {
+    let lista = &mut ui.extension::<ChatsSeparados>().0;
+    lista.retain(|s| s.conversa_id != separado.conversa_id);
+    lista.push(separado);
+}
+
+/// Tira a janela `janela` do registro e devolve o que ela tinha.
+pub(crate) fn tirar_separado(ui: &mut Ui, janela: ComponentId) -> Option<ChatSeparado> {
+    let lista = &mut ui.extension::<ChatsSeparados>().0;
+    let indice = lista.iter().position(|s| s.janela == janela)?;
+    Some(lista.remove(indice))
+}
+
+/// O chat `chat`, onde quer que esteja (na principal ou numa janela separada), e a conversa dele.
+/// Os handlers do próprio chat usam este, e não o [`aberto`], para não confundir os dois (9.6).
+pub fn chat_de(ui: &Ui, chat: ComponentId) -> Option<(FrmChatComponents, i64)> {
+    let da_principal = ui
+        .extension_ref::<ChatAberto>()
+        .and_then(|c| c.0)
+        .filter(|(form, _)| *form == chat)
+        .map(|(_, id)| id);
+    let conversa_id = da_principal
+        .or_else(|| {
+            separados(ui)
+                .into_iter()
+                .find(|s| s.chat == chat)
+                .map(|s| s.conversa_id)
+        })
+        .or_else(|| {
+            embutidos(ui)
+                .into_iter()
+                .find(|e| e.chat == chat)
+                .map(|e| e.conversa_id)
+        })?;
+    Some((FrmChat::components_of(ui, chat)?, conversa_id))
+}
+
+/// O chat da janela `janela` (o form raiz): o da principal ou o da separada.
+pub fn chat_da_janela(ui: &Ui, janela: ComponentId) -> Option<(FrmChatComponents, i64)> {
+    if let Some(s) = separado_da_janela(ui, janela) {
+        return chat_de(ui, s.chat);
+    }
+    // O chat do painel da chamada (6.24) também recebe a tecla da janela dele.
+    if let Some(e) = embutidos(ui).into_iter().find(|e| e.janela == janela) {
+        return chat_de(ui, e.chat);
+    }
+    aberto(ui).filter(|(c, _)| ui.root_of(c.form.id) == janela)
+}
+
+/// Um chat aberto da conversa `conversa_id` (o da principal primeiro), se houver.
+fn chat_aberto_da_conversa(ui: &Ui, conversa_id: i64) -> Option<ComponentId> {
+    aberto(ui)
+        .filter(|(_, id)| *id == conversa_id)
+        .map(|(c, _)| c.form.id)
+        .or_else(|| separado_da_conversa(ui, conversa_id).map(|s| s.chat))
+}
+
+/// Todos os chats abertos (o da principal e os das janelas separadas), com a conversa de cada um.
+pub fn todos(ui: &Ui) -> Vec<(FrmChatComponents, i64)> {
+    let mut chats: Vec<(FrmChatComponents, i64)> = aberto(ui).into_iter().collect();
+    chats.extend(separados(ui).into_iter().filter_map(|s| chat_de(ui, s.chat)));
+    chats.extend(embutidos(ui).into_iter().filter_map(|e| chat_de(ui, e.chat)));
+    chats
+}
+
 /// Abre a conversa `conversa_id` ao lado da lista. A mesma já aberta fica; outra dá lugar a esta,
 /// e o painel do grupo de outra conversa fecha (o painel acompanha a conversa aberta). O foco vai
 /// para o campo de mensagem, nas duas (3.19, ENV-12; W `App.vue`, o `focarInput` a cada conversa
@@ -139,17 +288,49 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     // O chat fica dentro da zona de soltar arquivos, embaixo da camada dela (4.14).
     let zona = principal.zonConversa.id;
     soltar::preparar(ui, zona)?;
-    let c = FrmChat::create_in(ui, zona)?;
+    let form = montar(ui, nucleo, conversa_id, zona, true)?;
+    principal.estConversa.set_visible(ui, false);
+    principal.zonConversa.set_visible(ui, true);
+    ui.extension::<ChatAberto>().0 = Some((form, conversa_id));
+    conversas::ligacao::marcar_a_aberta(ui, Some(conversa_id));
+    // O painel das pastas que ficou aberto da direta de antes marca o botão do chat novo.
+    pastas::ligacao::marcar_o_botao(ui);
+    ui.poster().post(focar_o_campo);
+    Ok(form)
+}
+
+/// Monta um chat da conversa `conversa_id` dentro de `pai` (9.6: a zona da janela principal ou a
+/// janela própria da conversa) e devolve o form dele. Com `na_principal`, ele vai para baixo da
+/// camada de soltar da principal (4.14) e ganha o que só o chat da principal tem (a gravação, a
+/// pesquisa, o agendar e as marcas das pastas). Quem chama guarda onde o chat ficou (o
+/// [`ChatAberto`] ou o registro das janelas separadas).
+pub(crate) fn montar(
+    ui: &mut Ui,
+    nucleo: &Nucleo,
+    conversa_id: i64,
+    pai: ComponentId,
+    na_principal: bool,
+) -> Result<ComponentId, aylis::Error> {
+    let c = FrmChat::create_in(ui, pai)?;
     c.form.set_align(ui, aylis::prelude::Align::Client);
     // O `tmrAudio` acompanha o player (4.8).
     audio::ligar(ui, &c);
     // Os menus da mensagem (7.2).
     acoes::ligar(ui, &c);
+    // O "+" › "Código", a faixa das peças de código e o "Emoji" do campo (7.29, 7.31, 7.28).
+    super::codigo::ligar(ui, &c);
     // O `tmrVirada` refaz os rótulos do dia na meia-noite (3.8).
     virada::ligar(ui, &c);
     // O `tmrDestaque` apaga o destaque do "Ir para a mensagem" (7.8).
     salto::ligar(ui, &c);
-    let painel = match soltar::por_o_chat_embaixo(ui, c.form.id)
+    // O `tmrDetalheStatus` e o painel do detalhe do status no ✓ (7.23).
+    super::detalhe_do_status::ligar(ui, &c);
+    let embaixo = if na_principal {
+        soltar::por_o_chat_embaixo(ui, c.form.id)
+    } else {
+        Ok(())
+    };
+    let painel = match embaixo
         .and_then(|()| por_o_avatar(ui, &c))
         // O avatar da dica de quem reagiu (7.3).
         .and_then(|()| reacoes::ligar(ui, &c))
@@ -161,16 +342,22 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
             return Err(erro);
         }
     };
-    principal.estConversa.set_visible(ui, false);
-    principal.zonConversa.set_visible(ui, true);
     let vm = ChatViewModel::new(nucleo.clone(), conversa_id);
-    // A barra da gravação de voz (4.9), escondida até o "Gravar áudio".
-    if let Err(erro) = barra_de_gravacao::preparar(ui, &c, &vm, nucleo) {
-        tracing::warn!(%erro, "a barra da gravação não entrou: o chat abre sem gravar");
-    }
-    // A barra da pesquisa na conversa (8.6), escondida até o "Pesquisar na conversa".
-    if let Err(erro) = super::pesquisa::preparar(ui, &c, conversa_id) {
-        tracing::warn!(%erro, "a barra da pesquisa não entrou: o chat abre sem pesquisar");
+    // A gravação de voz (4.9), a pesquisa na conversa (8.6), o agendar (7.24) e as marcas das
+    // pastas (3.22) guardam no `Ui` um chat só, o da principal: a janela separada (9.6) fica sem
+    // eles (os botões somem), para não tomar o lugar do chat da principal.
+    if na_principal {
+        // A barra da gravação de voz (4.9), escondida até o "Gravar áudio".
+        if let Err(erro) = barra_de_gravacao::preparar(ui, &c, &vm, nucleo) {
+            tracing::warn!(%erro, "a barra da gravação não entrou: o chat abre sem gravar");
+        }
+        // A barra da pesquisa na conversa (8.6), escondida até o "Pesquisar na conversa".
+        if let Err(erro) = super::pesquisa::preparar(ui, &c, conversa_id) {
+            tracing::warn!(%erro, "a barra da pesquisa não entrou: o chat abre sem pesquisar");
+        }
+    } else {
+        c.btnPesquisar.set_visible(ui, false);
+        c.btnGravar.set_visible(ui, false);
     }
     // As câmeras ligadas, para o "Câmera" do "+" (4.24), sem abrir nenhuma.
     camera::ligacao::conferir_as_cameras(ui, nucleo);
@@ -185,12 +372,16 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
         mostrar_as_mensagens(ui, c, painel, &na_tela, mensagens);
     });
     ponte.eventos(vm.eventos(), move |ui, evento| ao_evento(ui, form, evento));
-    // As marcas das pastas nas bolhas da direta (3.22).
-    marcas::acompanhar(&mut ponte, nucleo, c, conversa_id);
+    if na_principal {
+        // As marcas das pastas nas bolhas da direta (3.22).
+        marcas::acompanhar(&mut ponte, nucleo, c, conversa_id);
+    }
     // O "Transcrever" de cada áudio segue o repositório e os recursos do servidor (4.13).
     transcricao::acompanhar(&mut ponte, nucleo, c);
-    // O relógio das agendadas ao lado do microfone (7.24).
-    super::agendadas::acompanhar(ui, &mut ponte, &vm, c);
+    if na_principal {
+        // O relógio das agendadas ao lado do microfone (7.24).
+        super::agendadas::acompanhar(ui, &mut ponte, &vm, c);
+    }
     // As bolhas das votações seguem o repositório delas (7.15).
     enquete::acompanhar(ui, &mut ponte, nucleo, c);
     // O "Resumir conversa" segue a IA do servidor (7.21).
@@ -201,11 +392,6 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64) -> Result<Component
     ui.with_form::<FrmChat>(form, move |frm, _| {
         frm.data.tela = Some(Tela { vm, _ponte: ponte });
     });
-    ui.extension::<ChatAberto>().0 = Some((form, conversa_id));
-    conversas::ligacao::marcar_a_aberta(ui, Some(conversa_id));
-    // O painel das pastas que ficou aberto da direta de antes marca o botão do chat novo.
-    pastas::ligacao::marcar_o_botao(ui);
-    ui.poster().post(focar_o_campo);
     Ok(form)
 }
 
@@ -242,7 +428,8 @@ pub fn levar_a_tecla_ao_campo(ui: &mut Ui, janela: ComponentId, tecla: &KeyEvent
     if atalho || !caractere || ui.wants_text_input(janela) {
         return;
     }
-    let Some((c, _)) = aberto(ui) else {
+    // O chat da própria janela: o da principal ou o de uma janela separada (9.6).
+    let Some((c, _)) = chat_da_janela(ui, janela) else {
         return;
     };
     let campo = c.memMensagem.id;
@@ -264,6 +451,8 @@ pub fn fechar(ui: &mut Ui) {
     super::encaminhar::fechar(ui);
     // As janelas das agendadas (7.24) também são modais.
     super::agendadas::fechar(ui);
+    // O "Quem precisa confirmar" (7.19, 7.26) também.
+    super::quem_precisa_confirmar::fechar(ui);
     // O seletor de figurinhas (7.13) também: modal, sem o chat a quem mandar.
     figurinhas::fechar(ui);
     // As janelas da votação (7.15 e 7.16) também.
@@ -271,14 +460,7 @@ pub fn fechar(ui: &mut Ui) {
     super::nova_votacao::fechar(ui);
     crate::telas::perfil_usuario::ligacao::fechar(ui);
     if let Some((form, conversa_id)) = ui.extension::<ChatAberto>().0.take() {
-        audio::parar_se_for_da_conversa(ui, conversa_id);
-        super::privado::fechou(ui, form);
-        if let Some(c) = FrmChat::components_of(ui, form) {
-            acoes::fechar_tudo(ui, &c);
-        }
-        if ui.contains(form) {
-            ui.free(form);
-        }
+        soltar_o_chat(ui, form, conversa_id);
     }
     if let Some(principal) = FrmPrincipal::components(ui) {
         // Sem conversa, a zona some, e soltar arquivos não faz nada (4.14).
@@ -288,11 +470,34 @@ pub fn fechar(ui: &mut Ui) {
     conversas::ligacao::marcar_a_aberta(ui, None);
 }
 
+/// Solta o chat `form` da conversa `conversa_id` (o da principal, pelo [`fechar`], ou o de uma
+/// janela separada, 9.6): o áudio dela para, os menus da mensagem fecham e o form sai.
+pub(crate) fn soltar_o_chat(ui: &mut Ui, form: ComponentId, conversa_id: i64) {
+    // O mesmo áudio pode estar tocando pela outra janela da mesma conversa: só para se ela não
+    // continua aberta em outro chat.
+    let em_outro = chat_aberto_da_conversa(ui, conversa_id).is_some_and(|outro| outro != form);
+    if !em_outro {
+        audio::parar_se_for_da_conversa(ui, conversa_id);
+    }
+    super::privado::fechou(ui, form);
+    // As peças de código, o seletor de emoji do campo e a janela de código dele (7.29, 7.31).
+    super::codigo::fechou(ui, form);
+    if let Some(c) = FrmChat::components_of(ui, form) {
+        acoes::fechar_tudo(ui, &c);
+    }
+    if ui.contains(form) {
+        ui.free(form);
+    }
+}
+
 /// O avatar do app nos lugares dele (a IDE não conhece a classe): o do cabeçalho e o do modelo da
 /// linha de resposta das postagens (3.18), antes de a lista fazer as cópias das linhas. O da
 /// resposta fica sobre o `fundo` das respostas, a mesma cor do `avatar_fundo`: o círculo dele é
 /// o `superficie` (o `fill` do controle vale por cima da paleta), para não sumir.
 fn por_o_avatar(ui: &mut Ui, c: &FrmChatComponents) -> Result<(), aylis::Error> {
+    // O avatar novo começa sem foto (o form é novo: a foto que chegar para outro chat não vale
+    // para ele).
+    ui.extension::<FotoDoCabecalho>().0.remove(&c.form.id);
     let id = ui.create(avatar::CLASSE, Some(c.lytAvatarChat.id))?;
     ui.set_name(id, AVATAR)?;
     let da_resposta = ui.create(avatar::CLASSE, Some(c.lytAvatarResposta.id))?;
@@ -312,6 +517,13 @@ fn ao_evento(ui: &mut Ui, form: ComponentId, evento: EventoDoChat) {
         EventoDoChat::Sumiu => {
             if aberto(ui).is_some_and(|(c, _)| c.form.id == form) {
                 fechar(ui);
+            } else if let Some(s) = separados(ui).into_iter().find(|s| s.chat == form) {
+                // A conversa da janela separada sumiu (9.6): a janela fecha.
+                telas::janela_conversa::ligacao::fechar(ui, s.janela);
+            } else if let Some(e) = embutidos(ui).into_iter().find(|e| e.chat == form) {
+                // O grupo da chamada sumiu (saí dele): o painel da chamada ou a janela do chat da
+                // ligação soltam o chat (6.24, 6.29).
+                telas::chat_da_ligacao::ligacao::sumiu(ui, e);
             }
         }
         EventoDoChat::Erro(texto) => {
@@ -424,7 +636,9 @@ fn mandar(ui: &mut Ui, form: ComponentId, texto: String, quando: Option<time::Of
         let com_anexos = com_o_chat(ui, form, |frm| !frm.data.anexos.is_empty()).unwrap_or(false);
         // A encaminhada do "Responder no privado" (7.22) vai mesmo sem texto.
         let do_privado = super::privado::no_campo(ui, form);
-        if c.memMensagem.text(ui) != texto || (texto.trim().is_empty() && !com_anexos && !do_privado) {
+        // As peças de código da faixa (7.31) também vão sem texto.
+        let com_codigo = super::codigo::no_campo(ui, form);
+        if c.memMensagem.text(ui) != texto || (texto.trim().is_empty() && !com_anexos && !do_privado && !com_codigo) {
             return;
         }
         // O atalho que ficou no fim vira emoji (7.29, ENV-02), e as menções escolhidas vão como
@@ -432,6 +646,8 @@ fn mandar(ui: &mut Ui, form: ComponentId, texto: String, quando: Option<time::Of
         let do_campo = conversa_modelo::atalhos_de_emoji::substituir_atalho_no_fim(&texto);
         let para_o_servidor =
             com_o_chat(ui, form, move |frm| mencoes::para_o_servidor(frm, &do_campo)).unwrap_or(texto);
+        // Cada peça de código vira um bloco ``` próprio depois do texto, e a faixa delas esvazia.
+        let para_o_servidor = super::codigo::juntar_e_esvaziar(ui, form, &para_o_servidor);
         com_o_vm(ui, form, move |vm| match quando {
             Some(quando) => vm.agendar(para_o_servidor, quando),
             None => vm.enviar(para_o_servidor),
@@ -447,7 +663,11 @@ fn mandar(ui: &mut Ui, form: ComponentId, texto: String, quando: Option<time::Of
 /// texto ou arquivo na faixa (`com_anexos`, 4.3).
 pub(crate) fn campo_mudou(ui: &mut Ui, c: &FrmChatComponents, com_anexos: bool) {
     // A encaminhada do "Responder no privado" (7.22) também é algo para enviar.
-    let algo = com_anexos || super::privado::no_campo(ui, c.form.id) || !c.memMensagem.text(ui).trim().is_empty();
+    // As peças de código da faixa (7.31) também.
+    let algo = com_anexos
+        || super::privado::no_campo(ui, c.form.id)
+        || super::codigo::no_campo(ui, c.form.id)
+        || !c.memMensagem.text(ui).trim().is_empty();
     if c.btnEnviar.visible(ui) != algo {
         c.btnEnviar.set_visible(ui, algo);
     }
@@ -536,25 +756,22 @@ pub fn icone_do_anexo(anexo: &AnexoLocal) -> &'static str {
 /// itens que valem agora, na ordem do web: "Arquivo" (algum tipo de anexo), "Câmera" (a permissão
 /// de imagem e alguma câmera ligada), "Figurinha" (a permissão de uso `figurinha`; no web ela fica
 /// numa aba do seletor de emojis, que o campo ainda não tem), "Votação" (7.16: só no grupo, com a
-/// permissão `votacao`) e "Postagem" (só no grupo, com a permissão `postagem`). Com só o
-/// "Arquivo", o "+" abre direto o diálogo dos arquivos (4.3), como antes. Os outros itens do web
-/// (Código, Localização, Confirmar leitura) entram com as linhas deles no `TODO.md`.
+/// permissão `votacao`) e "Postagem" (só no grupo, com a permissão `postagem`). O "Código" (7.29,
+/// sem permissão própria, como no web) está sempre: o "+" abre sempre o menu (até a 7.29, com só o
+/// "Arquivo", ia direto ao diálogo). A "Localização" do web entra com a linha dela no `TODO.md`.
 pub(crate) fn abrir_o_mais(ui: &mut Ui, c: &FrmChatComponents, estado: &EstadoDoChat) {
     let com_a_camera = camera::mostra_a_camera(estado.pode_fotografar, camera::ligacao::cameras_conhecidas(ui).len());
     let com_a_figurinha = figurinhas::pode_mandar(ui);
     let com_a_votacao = estado.pode_criar_votacao;
     let com_a_postagem = estado.pode_postar;
-    if !com_a_camera && !com_a_figurinha && !com_a_votacao && !com_a_postagem {
-        if estado.pode_anexar {
-            aylis::controls::OpenDialog::execute(ui, c.dlgAnexos.id);
-        }
-        return;
-    }
+    // "Confirmar leitura" (7.19): a permissão `confirmacao`, fora da direta com bot.
+    let com_a_confirmacao = estado.acoes.pedir_confirmacao;
     c.mniArquivo.set_visible(ui, estado.pode_anexar);
     c.mniCamera.set_visible(ui, com_a_camera);
     c.mniFigurinha.set_visible(ui, com_a_figurinha);
     c.mniVotacao.set_visible(ui, com_a_votacao);
     c.mniPostagem.set_visible(ui, com_a_postagem);
+    c.mniConfirmarLeitura.set_visible(ui, com_a_confirmacao);
     // No canto de cima do botão: o menu abre para cima, porque o campo fica no pé da janela.
     let canto = ui
         .absolute_rect(c.btnAnexar.id)
@@ -1209,9 +1426,11 @@ pub(crate) fn preencher_a_bolha(
         let conteudo = preencher_a_chamada(ui, &pecas, &mensagem.remetente, chamada);
         // "Ligar de novo" (6.6): o clique na bolha liga nesta conversa, com o tipo dela.
         ligar_pela_bolha(ui, c.form.id, bolha, chamada.tipo);
+        // "Ver chat da chamada" (6.29), embaixo dos textos.
+        let ver_chat = ligar_o_ver_chat(ui, &pecas, chat_da_ligacao(mensagem));
         // A hora embaixo, à direita (W `BolhaChamada`).
         pecas.hora.set_text(ui, &hora);
-        conteudo.max(largura_do_rotulo(ui, pecas.hora))
+        conteudo.max(largura_do_rotulo(ui, pecas.hora)).max(ver_chat)
     } else if oculta {
         let Some(pecas) = PecasDaOculta::da_linha(ui, c, indice, minha) else {
             return;
@@ -1507,6 +1726,8 @@ struct PecasDaChamada {
     /// Uma linha por participante (no grupo).
     participantes: Label,
     hora: Label,
+    /// "Ver chat da chamada" (6.29), só com o `chat_chamada_id`.
+    ver_chat: Label,
 }
 
 impl PecasDaChamada {
@@ -1522,6 +1743,7 @@ impl PecasDaChamada {
                 c.lblDetalheChamadaPropria.id,
                 c.lblParticipantesChamadaPropria.id,
                 c.lblHoraChamadaPropria.id,
+                c.lblVerChatChamadaPropria.id,
             ]
         } else {
             [
@@ -1532,9 +1754,10 @@ impl PecasDaChamada {
                 c.lblDetalheChamadaOutro.id,
                 c.lblParticipantesChamadaOutro.id,
                 c.lblHoraChamadaOutro.id,
+                c.lblVerChatChamadaOutro.id,
             ]
         };
-        let [fundo, icone, textos, titulo, detalhe, participantes, hora] = modelos.map(parte);
+        let [fundo, icone, textos, titulo, detalhe, participantes, hora, ver_chat] = modelos.map(parte);
         Some(Self {
             fundo_do_icone: Panel { id: fundo? },
             icone: Icon { id: icone? },
@@ -1543,8 +1766,36 @@ impl PecasDaChamada {
             detalhe: Label { id: detalhe? },
             participantes: Label { id: participantes? },
             hora: Label { id: hora? },
+            ver_chat: Label { id: ver_chat? },
         })
     }
+}
+
+/// O chat da ligação da mensagem (6.29; W `BolhaChamada`, o `chatId`): o `chat_chamada_id` do
+/// conteúdo da chamada, que o servidor só manda a quem é membro do chat.
+fn chat_da_ligacao(mensagem: &Mensagem) -> Option<i64> {
+    let conteudo = mensagem.conteudos.iter().find(|c| c.tipo == TipoConteudo::Chamada)?;
+    crate::telas::chat_da_ligacao::tem_chat(conteudo.chat_chamada_id)
+}
+
+/// "Ver chat da chamada" na bolha da ligação (6.29): só com o chat, e o clique abre a janela do
+/// chat só para ler (o texto tem o mouse: o clique nele não liga de novo). Devolve a largura dele
+/// (0 sem o chat). O clique troca a cada preenchimento (a linha passa a outra mensagem).
+fn ligar_o_ver_chat(ui: &mut Ui, pecas: &PecasDaChamada, chat: Option<i64>) -> f32 {
+    pecas.ver_chat.set_visible(ui, chat.is_some());
+    ui.on(pecas.ver_chat.id, "on_click", move |ui, _, _| {
+        if let Some(conversa_id) = chat {
+            ui.poster()
+                .post(move |ui| crate::telas::chat_da_ligacao::ligacao::ver(ui, conversa_id));
+        }
+    });
+    if chat.is_none() {
+        return 0.0;
+    }
+    let margens = ui
+        .control(pecas.ver_chat.id)
+        .map_or(0.0, |cb| cb.margins().horizontal());
+    largura_do_rotulo(ui, pecas.ver_chat) + margens
 }
 
 /// A bolha de chamada: o ícone do tipo na cor da situação (os estilos do tema), o título e, fora
@@ -1852,6 +2103,84 @@ fn alternar_a_oculta(ui: &mut Ui, form: ComponentId, painel: ComponentId, mensag
     ui.invalidate();
 }
 
+/// Os `Markdown` das bolhas com os blocos de código como no chat (o `code_header` do form,
+/// IR-86): os dos dois lados, os de antes dos áudios, os da oculta revelada e o do cartão da
+/// postagem. (O da resposta da postagem, numa lista de dentro, tem só a faixa: sem recolher e sem
+/// prévia, a altura dele não muda.)
+fn markdowns_com_blocos(c: &FrmChatComponents) -> [ComponentId; 7] {
+    [
+        c.mdTextoAntesOutro.id,
+        c.mdTextoOutro.id,
+        c.mdReveladaOutro.id,
+        c.mdTextoAntesPropria.id,
+        c.mdTextoPropria.id,
+        c.mdReveladaPropria.id,
+        c.mdTextoPostagem.id,
+    ]
+}
+
+/// Devolve aos `Markdown` da linha `indice` o aberto e o "Código" dos blocos da mensagem
+/// `mensagem_id` (o `code_open` e o `code_raw`; IR-86, MSG-15 e MSG-26): a lista reaproveita a
+/// linha para outra mensagem e mede a altura numa cópia, e as duas precisam do que o clique mudou.
+/// Só troca o que mudou (trocar refaz o layout do texto).
+pub(crate) fn preencher_os_blocos(
+    ui: &mut Ui,
+    c: &FrmChatComponents,
+    indice: usize,
+    mensagem_id: Option<i64>,
+    blocos: &HashMap<i64, VisualDosBlocos>,
+) {
+    let visual = mensagem_id.and_then(|id| blocos.get(&id));
+    let abertos = visual.map(VisualDosBlocos::abertos).unwrap_or_default();
+    let como_codigo = visual.map(VisualDosBlocos::como_codigo).unwrap_or_default();
+    for modelo in markdowns_com_blocos(c) {
+        let Some(id) = VirtualList::part(ui, c.lstMensagens.id, indice, modelo) else {
+            continue;
+        };
+        for (propriedade, valor) in [("code_open", &abertos), ("code_raw", &como_codigo)] {
+            let igual = matches!(ui.get_prop(id, propriedade), Ok(aylis::core::PropValue::String(atual)) if atual == *valor);
+            if !igual && let Err(erro) = ui.set_prop(id, propriedade, valor.clone()) {
+                tracing::warn!("o estado dos blocos de código não foi para a bolha: {erro}");
+            }
+        }
+    }
+}
+
+/// O clique numa faixa de um bloco de código da bolha (o `on_code_toggle` do `Markdown`
+/// `markdown`, com o `aviso` `open:2`, `close:2`, `view:2` ou `raw:2`; IR-86): o form guarda o que
+/// mudou na mensagem da linha (`mensagem_de` dá o id da mensagem do item), e a linha é medida de
+/// novo, depois do handler (a altura muda). O `Markdown` já se redesenhou sozinho.
+pub(crate) fn bloco_alternado(
+    ui: &mut Ui,
+    form: ComponentId,
+    markdown: ComponentId,
+    aviso: &str,
+    mensagem_de: impl Fn(usize) -> Option<i64>,
+    blocos: &mut HashMap<i64, VisualDosBlocos>,
+) {
+    let Some(c) = FrmChat::components_of(ui, form) else {
+        return;
+    };
+    let lista = c.lstMensagens.id;
+    let Some(indice) = VirtualList::index_of(ui, lista, markdown) else {
+        return;
+    };
+    let Some(mensagem_id) = mensagem_de(indice) else {
+        return;
+    };
+    let visual = blocos.entry(mensagem_id).or_default();
+    if !visual.aplicar(aviso) {
+        return;
+    }
+    if visual.vazio() {
+        blocos.remove(&mensagem_id);
+    }
+    ui.poster().post(move |ui| {
+        VirtualList::invalidate_sizes(ui, lista, indice, 1);
+        ui.invalidate();
+    });
+}
+
 /// O Enter e o Espaço na oculta com o foco: o mesmo que o clique (como o web).
 fn teclado_na_oculta(ui: &mut Ui, form: ComponentId, painel: ComponentId, mensagem_id: i64, args: &EventArgs) {
     let EventArgs::Key(tecla) = args else {
@@ -1914,28 +2243,83 @@ fn largura_das_linhas(ui: &Ui, id: ComponentId, linhas: &[Vec<Trecho>]) -> f32 {
                         },
                     ),
                     // O bloco de código (7.14): a linha mais larga na fonte `mono` do tema, a 92%
-                    // do corpo (a do `Markdown` do Aylis), com o padding do bloco; o ```md, a
-                    // linha mais larga do texto cru. A bolha corta no teto dela.
+                    // do corpo (a do `Markdown` do Aylis), com o padding do bloco. Os de prévia
+                    // (IR-86) cabem os dois visuais: o ```md também com a linha mais larga no
+                    // corpo, o ```csv/```tsv também com a tabela (7.32), e a faixa de cima com o
+                    // "Visualizar"/"Código". A bolha corta no teto dela.
                     Trecho::Codigo { conteudo, linguagem } => {
-                        let fonte = if eh_linguagem_markdown(linguagem.as_deref()) {
-                            corpo.clone()
-                        } else {
-                            let mono = ui
-                                .theme_of(id)
-                                .fonts
-                                .get("mono")
-                                .cloned()
-                                .unwrap_or_else(|| FontSpec::new("monospace", 13.0));
-                            FontSpec {
-                                size: corpo.size * 0.92,
-                                ..mono
-                            }
+                        let linguagem = linguagem.as_deref();
+                        let mono = ui
+                            .theme_of(id)
+                            .fonts
+                            .get("mono")
+                            .cloned()
+                            .unwrap_or_else(|| FontSpec::new("monospace", 13.0));
+                        let mono = FontSpec {
+                            size: corpo.size * 0.92,
+                            ..mono
                         };
-                        let mais_larga = conteudo
-                            .lines()
-                            .map(|linha| medir(&linha.replace('\t', "    "), fonte.clone()))
-                            .fold(0.0_f32, f32::max);
-                        (mais_larga + 2.0 * PADDING_DO_BLOCO).max(LARGURA_MINIMA_DO_BLOCO)
+                        let mais_larga = |fonte: &FontSpec| {
+                            conteudo
+                                .lines()
+                                .map(|linha| medir(&linha.replace('\t', "    "), fonte.clone()))
+                                .fold(0.0_f32, f32::max)
+                        };
+                        let codigo = mais_larga(&mono) + 2.0 * PADDING_DO_BLOCO;
+                        if eh_linguagem_markdown(linguagem) {
+                            let previa = mais_larga(&corpo) + 2.0 * PADDING_DA_PREVIA;
+                            codigo.max(previa).max(LARGURA_MINIMA_COM_PREVIA)
+                        } else if let Some(desenho) = eh_linguagem_mermaid(linguagem)
+                            .then(|| {
+                                // O ```mermaid entendido (IR-10, 9.9): o desenho na largura
+                                // natural, na fonte do diagrama (90% do corpo), como o Aylis o
+                                // monta; o que não se entende é só código.
+                                aylis::markdown::mermaid::natural_width(
+                                    conteudo,
+                                    corpo.size * 0.9,
+                                    &mut |texto: &str, tamanho: f32| {
+                                        medir(
+                                            texto,
+                                            FontSpec {
+                                                size: tamanho,
+                                                ..corpo.clone()
+                                            },
+                                        )
+                                    },
+                                )
+                            })
+                            .flatten()
+                        {
+                            codigo
+                                .max(desenho + 2.0 * PADDING_DA_PREVIA)
+                                .max(LARGURA_MINIMA_COM_PREVIA)
+                        } else if let Some(tabela) = linguagem
+                            .filter(|l| eh_linguagem_tabela(Some(*l)))
+                            .and_then(|l| montar_tabela(conteudo, l))
+                        {
+                            let negrito = FontSpec {
+                                weight: FontWeight::Bold,
+                                ..corpo.clone()
+                            };
+                            let colunas: f32 = (0..tabela.cabecalho.len())
+                                .map(|i| {
+                                    let corpo_da_coluna = tabela
+                                        .corpo
+                                        .iter()
+                                        .filter_map(|linha| linha.get(i))
+                                        .map(|celula| medir(celula, corpo.clone()))
+                                        .fold(0.0_f32, f32::max);
+                                    let titulo = medir(&tabela.cabecalho[i], negrito.clone());
+                                    // O padding da célula do `Markdown` (8 de cada lado) e a borda.
+                                    titulo.max(corpo_da_coluna).max(24.0) + 18.0
+                                })
+                                .sum();
+                            codigo
+                                .max(colunas + 2.0 * PADDING_DA_PREVIA)
+                                .max(LARGURA_MINIMA_COM_PREVIA)
+                        } else {
+                            codigo.max(LARGURA_MINIMA_DO_BLOCO)
+                        }
                     }
                 })
                 .sum::<f32>()
@@ -2390,15 +2774,21 @@ fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
     mostrar_a_faixa_da_postagem(ui, &c, estado.respondendo.as_ref());
     mostrar_a_faixa_da_resposta(ui, &c, estado.citando.as_ref());
     postagem::mostrar_a_faixa(ui, &c, estado.postando);
+    super::confirmacao::mostrar_a_faixa(ui, &c, estado.confirmando.as_ref());
     super::privado::mostrar_a_faixa(ui, &c, estado.encaminhando.as_ref(), !estado.anexos.is_empty());
-    let algo_no_campo =
-        !estado.anexos.is_empty() || estado.encaminhando.is_some() || !c.memMensagem.text(ui).trim().is_empty();
+    let algo_no_campo = !estado.anexos.is_empty()
+        || estado.encaminhando.is_some()
+        || super::codigo::no_campo(ui, c.form.id)
+        || !c.memMensagem.text(ui).trim().is_empty();
     mostrar_os_anexos(ui, &c, estado.anexos);
-    // O "+" também serve à postagem (7.20): no grupo, aparece só com ela.
+    // O "Emoji" do campo, com a permissão `emoji` (7.28).
+    super::codigo::mostrar_o_emoji(ui, &c);
+    // O "+" também serve à postagem (7.20): no grupo, aparece só com ela; e à confirmação de
+    // leitura (7.19).
     mostrar_o_anexar(
         ui,
         &c,
-        estado.pode_anexar || estado.pode_postar || estado.pode_criar_votacao,
+        estado.pode_anexar || estado.pode_postar || estado.pode_criar_votacao || estado.acoes.pedir_confirmacao,
     );
     barra_de_gravacao::permitir(ui, &c, estado.pode_gravar, algo_no_campo);
     // A agendada não responde postagem: o servidor recusa (7.24).
@@ -2411,19 +2801,41 @@ fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
     let Some(cab) = estado.cabecalho else {
         return;
     };
+    // A foto da pessoa ou a imagem do grupo (CON-09, CON-15), senão o emoji do grupo ou a inicial.
+    // A foto é trocada sempre: a de antes pode ser de outra conversa ou de outra imagem.
+    let guardadas = &mut ui.extension::<FotoDoCabecalho>().0;
+    match &cab.foto {
+        Some(identificador) => {
+            guardadas.insert(c.form.id, identificador.clone());
+        }
+        None => {
+            guardadas.remove(&c.form.id);
+        }
+    }
+    let foto = cab.foto.as_deref().and_then(|id| fotos::foto(ui, id));
     if let Some(id) = ui.find_in(c.lytAvatarChat.id, AVATAR)
         && let Some(a) = ui.get_mut::<avatar::AvatarConversa>(id)
     {
         a.display_name = cab.titulo.clone();
         a.emoji = cab.emoji.clone().unwrap_or_default();
         a.presence = conversas::ligacao::presenca_do_avatar(cab.presenca);
+        a.set_foto(foto);
     }
     // O avatar do grupo abre o "Dados do grupo"; o da direta, o perfil da pessoa (8.8), sem dica,
     // como o web.
-    c.pnlAvatar.set_cursor(ui, CursorShape::Pointer);
+    // Na janela separada (9.6), o avatar do grupo não abre o painel da principal.
+    let abre = !cab.grupo || !separado(ui, c.form.id);
+    c.pnlAvatar.set_cursor(
+        ui,
+        if abre {
+            CursorShape::Pointer
+        } else {
+            CursorShape::Default
+        },
+    );
     c.pnlAvatar.set_hint(
         ui,
-        if cab.grupo {
+        if cab.grupo && abre {
             aylis::tr("Dados do grupo")
         } else {
             String::new()
@@ -2434,10 +2846,51 @@ fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
     ajustar_o_titulo(ui, &c);
     c.btnChamadaVoz.set_visible(ui, cab.chamada_de_voz);
     c.btnChamadaVideo.set_visible(ui, cab.chamada_de_video);
-    c.btnParticipantes.set_visible(ui, cab.grupo);
+    // O "Compartilhar tela" (CHA-02): só com a captura no app (sem ela, a `CapturaAusente`).
+    c.btnChamadaTela.set_visible(
+        ui,
+        cab.compartilhar_tela && crate::telas::chamada::pode_compartilhar_tela(ui),
+    );
+    // Na janela separada (9.6), sem os painéis da principal: o "Participantes e anexos" e as
+    // "Pastas de mensagens" ficam escondidos (W `ChatHeader.vue` com o `popout`).
+    let na_principal = !separado(ui, c.form.id);
+    c.btnParticipantes.set_visible(ui, cab.grupo && na_principal);
     // As pastas só existem na direta (3.21).
-    c.btnPastas.set_visible(ui, !cab.grupo);
+    c.btnPastas.set_visible(ui, !cab.grupo && na_principal);
     mostrar_o_subtitulo(ui, &c, &cab);
+    ui.invalidate();
+}
+
+/// O identificador da foto que o avatar do cabeçalho de cada chat mostra agora (o do último
+/// estado), pelo form do chat (o da janela principal e os das janelas separadas), para a foto que
+/// chega depois ([`foto_chegou`]) ir só ao cabeçalho de que ainda é.
+#[derive(Default)]
+struct FotoDoCabecalho(std::collections::HashMap<ComponentId, String>);
+
+/// A foto `identificador` chegou ([`fotos`]): o avatar do cabeçalho de cada chat que ainda a
+/// mostra a recebe. O chat que já fechou sai da lista.
+pub(crate) fn foto_chegou(ui: &mut Ui, identificador: &str) {
+    let forms: Vec<ComponentId> = ui
+        .extension_ref::<FotoDoCabecalho>()
+        .map(|f| {
+            f.0.iter()
+                .filter(|(_, id)| id.as_str() == identificador)
+                .map(|(form, _)| *form)
+                .collect()
+        })
+        .unwrap_or_default();
+    for form in forms {
+        let Some(c) = FrmChat::components_of(ui, form) else {
+            ui.extension::<FotoDoCabecalho>().0.remove(&form);
+            continue;
+        };
+        let foto = fotos::foto(ui, identificador);
+        if let Some(id) = ui.find_in(c.lytAvatarChat.id, AVATAR)
+            && let Some(a) = ui.get_mut::<avatar::AvatarConversa>(id)
+        {
+            a.set_foto(foto);
+        }
+    }
     ui.invalidate();
 }
 

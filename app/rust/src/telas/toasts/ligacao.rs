@@ -7,7 +7,10 @@
 //!   quando ele fecha (5.5: o contador zerado, a arquivada, a conversa aberta e, todos, o fim da
 //!   sessão);
 //! - o clique traz a janela (também da bandeja), mostra o Chat e abre a conversa recarregando
-//!   (3.13, FC-314), pelo mesmo caminho do link do `conversa://` (5.8): só a da lista da conta;
+//!   (3.13, FC-314), pelo mesmo caminho do link do `conversa://` (5.8): só a da lista da conta.
+//!   Desde a ativação por protocolo (CON-12, o [`super::servico`]), o clique e o "Responder" chegam
+//!   como o link (o `abrir_de_novo`, também com o app fechado); o [`ao_clicar`] fica para o toque
+//!   que ainda vier pelo `Activated` com o [`conversa_sistema::toast::CLIQUE`];
 //! - com o "não perturbe" (5.10), nada sai (o [`super::deve_mostrar`]);
 //! - os botões (5.4, FC-604): "Marcar como lida" vê as não lidas da conversa pelo núcleo, sem abrir
 //!   a janela; "Responder" abre a conversa com o campo focado, como o clique (o texto digitado no

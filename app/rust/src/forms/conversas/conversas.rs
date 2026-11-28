@@ -101,6 +101,15 @@ impl FrmConversas {
             .map_err(|erro| erro.to_string())
     }
 
+    /// "Abrir em nova janela" (9.6, CON-10, DSK-16): a conversa numa janela própria (a mesma, se
+    /// já está aberta), depois do clique (o menu fecha antes).
+    pub fn mniNovaJanela_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        if let Some(id) = self.data.menu {
+            ui.poster()
+                .post(move |ui| crate::telas::janela_conversa::ligacao::abrir_da_lista(ui, id));
+        }
+    }
+
     /// "Fixar": a conversa entra no fim das fixadas.
     pub fn mniFixar_click(&mut self, _ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let (Some(tela), Some(id)) = (&self.data.tela, self.data.menu) {

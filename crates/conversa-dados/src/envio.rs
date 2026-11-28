@@ -43,11 +43,12 @@ use std::time::{Duration, Instant};
 use conversa_banco::{Banco, ConteudoEntidade, EnvioPendenteEntidade, MensagemCompleta, MensagemEntidade};
 use conversa_modelo::Relogio;
 use conversa_modelo::agendamento::visivel_em_iso;
+use conversa_modelo::confirmacao::PedidoDeConfirmacao;
 use conversa_modelo::encaminhar::conteudos_para_encaminhar;
 use conversa_modelo::mensagem::{Mensagem, TipoConteudo, TipoReferencia, titulo_da_postagem};
 use conversa_modelo::tipo_de_anexo::{MIME_GENERICO, mime_pela_extensao};
 use conversa_rede::dto::{
-    ConteudoEnvioDto, EnviarMensagemRequisicao, MensagemCriadaDto, PostagemDto, PostagemEnvioDto, ReferenciaEnvioDto,
+    ConfirmacaoDto, ConteudoEnvioDto, EnviarMensagemRequisicao, MensagemCriadaDto, PostagemDto, PostagemEnvioDto, ReferenciaEnvioDto,
 };
 use conversa_rede::{ConversaApi, ErroApi, EstadoConexao};
 use serde::{Deserialize, Serialize};
@@ -229,6 +230,9 @@ fn decidir_o_anexo(erro: &ErroAnexo) -> Decisao {
 #[derive(Clone)]
 pub struct EnvioMensagens {
     interno: Arc<Interno>,
+    /// O pedido de confirmação de leitura das mensagens que esta cópia põe na fila (7.19, ENV-24):
+    /// só na de [`com_confirmacao`](Self::com_confirmacao); o envio do núcleo fica sem.
+    confirmacao: Option<PedidoDeConfirmacao>,
 }
 
 struct Interno {
@@ -269,7 +273,45 @@ impl EnvioMensagens {
                 acordar: Notify::new(),
                 recusas: Eventos::new(),
             }),
+            confirmacao: None,
         }
+    }
+
+    /// O mesmo envio (a mesma fila e a mesma tarefa), mas a mensagem que a cópia põe na fila pede a
+    /// confirmação de leitura com o `pedido` (7.19, FC-521, ENV-24; W `pedeConfirmacao` do
+    /// `enviarMensagem`): o `PUT /mensagem` leva `pede_confirmacao: true` e, com a lista, o
+    /// `confirmacao_usuarios` (doc 01 §10.14), e a otimista já mostra "Aguardando confirmação".
+    /// Vale para o texto, os anexos, a legenda, a postagem, a resposta, a agendada, a resposta no
+    /// privado e a figurinha; o encaminhamento não leva (vai para outra conversa). `None`: sem
+    /// pedido.
+    pub fn com_confirmacao(&self, pedido: Option<PedidoDeConfirmacao>) -> Self {
+        Self {
+            interno: Arc::clone(&self.interno),
+            confirmacao: pedido,
+        }
+    }
+
+    /// Os campos do pedido de confirmação no corpo (`pede_confirmacao`, `confirmacao_usuarios`) e a
+    /// confirmação da otimista: ninguém confirmou, com o total da lista (sem a lista, 0). As duas
+    /// dão "Aguardando confirmação" até a mensagem do servidor chegar.
+    fn confirmacao_do_envio(&self) -> (Option<bool>, Option<Vec<i64>>, Option<String>) {
+        let Some(pedido) = &self.confirmacao else {
+            return (None, None, None);
+        };
+        let otimista = ConfirmacaoDto {
+            total: pedido
+                .usuarios
+                .as_ref()
+                .map_or(0, |u| i32::try_from(u.len()).unwrap_or(i32::MAX)),
+            confirmou: false,
+            pode_confirmar: false,
+            destinatarios: Vec::new(),
+            usuarios: Vec::new(),
+        };
+        let json = serde_json::to_string(&otimista)
+            .map_err(|erro| tracing::warn!(%erro, "a confirmação da otimista não virou JSON"))
+            .ok();
+        (Some(true), pedido.usuarios.clone(), json)
     }
 
     /// As recusas do servidor com o motivo (o 403), para a tela da conversa mostrar.
@@ -604,6 +646,7 @@ impl EnvioMensagens {
         let referencia_json = serde_json::to_string(&citacao_da_otimista(TipoReferencia::Encaminhamento, original))
             .map_err(|erro| tracing::warn!(%erro, "a citação da resposta no privado não virou JSON"))
             .ok();
+        let (pede_confirmacao, confirmacao_usuarios, confirmacao_json) = self.confirmacao_do_envio();
         let pacote = PacoteEnvio {
             corpo: EnviarMensagemRequisicao {
                 conversa_id,
@@ -612,6 +655,8 @@ impl EnvioMensagens {
                     tipo: TipoReferencia::Encaminhamento.codigo(),
                     origem_mensagem_id: original.id,
                 }),
+                pede_confirmacao,
+                confirmacao_usuarios,
                 ..EnviarMensagemRequisicao::default()
             },
             anexos,
@@ -638,7 +683,7 @@ impl EnvioMensagens {
                 enviando: true,
                 falhou: false,
                 postagem_json: None,
-                confirmacao_json: None,
+                confirmacao_json,
                 postagem_id: None,
                 pastas: Vec::new(),
             },
@@ -696,6 +741,7 @@ impl EnvioMensagens {
                 .map_err(|erro| tracing::warn!(%erro, "a citação da figurinha não virou JSON"))
                 .ok()
         });
+        let (pede_confirmacao, confirmacao_usuarios, confirmacao_json) = self.confirmacao_do_envio();
         let pacote = PacoteEnvio {
             corpo: EnviarMensagemRequisicao {
                 conversa_id,
@@ -709,6 +755,8 @@ impl EnvioMensagens {
                     tipo: TipoReferencia::Resposta.codigo(),
                     origem_mensagem_id: m.id,
                 }),
+                pede_confirmacao,
+                confirmacao_usuarios,
                 ..EnviarMensagemRequisicao::default()
             },
             anexos: Vec::new(),
@@ -735,7 +783,7 @@ impl EnvioMensagens {
                 enviando: true,
                 falhou: false,
                 postagem_json: None,
-                confirmacao_json: None,
+                confirmacao_json,
                 postagem_id,
                 pastas: Vec::new(),
             },
@@ -890,6 +938,7 @@ impl EnvioMensagens {
                 .map_err(|erro| tracing::warn!(%erro, "a postagem da otimista não virou JSON"))
                 .ok()
         });
+        let (pede_confirmacao, confirmacao_usuarios, confirmacao_json) = self.confirmacao_do_envio();
         let pacote = PacoteEnvio {
             corpo: EnviarMensagemRequisicao {
                 conversa_id,
@@ -901,7 +950,8 @@ impl EnvioMensagens {
                     tipo: TipoReferencia::Resposta.codigo(),
                     origem_mensagem_id: m.id,
                 }),
-                ..EnviarMensagemRequisicao::default()
+                pede_confirmacao,
+                confirmacao_usuarios,
             },
             anexos,
         };
@@ -929,7 +979,7 @@ impl EnvioMensagens {
                 enviando: true,
                 falhou: false,
                 postagem_json,
-                confirmacao_json: None,
+                confirmacao_json,
                 postagem_id,
                 pastas: Vec::new(),
             },

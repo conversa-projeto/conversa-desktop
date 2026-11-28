@@ -471,13 +471,22 @@ fn o_texto_colado_com_cara_de_codigo_entra_cercado_e_o_resto_como_veio() {
     ctrl_v(ui, janela);
     assert!(esperar(ui, |ui| campo(ui, &c).0 == "só isto"), "{:?}", campo(ui, &c));
 
-    // O texto com mais de 10 linhas entra como veio (a janela "Inserir código" é da Etapa 7), no
-    // campo vazio.
+    // O texto com mais de 10 linhas abre a janela "Inserir código" já preenchida (7.29), e o
+    // "Cancelar" dela o cola como veio (sem as quebras do fim), no campo vazio. O resto da janela
+    // está em `inserir_codigo.rs`.
     teclar(ui, janela, Key::Char('a'), true, false);
     teclar(ui, janela, Key::Delete, false, false);
     let longo: String = (1..=12).map(|i| format!("let x{i} = {i};\n")).collect();
     area.copiar(Colado::Texto(longo.clone()));
     ctrl_v(ui, janela);
+    assert!(
+        esperar(ui, |ui| conversa::telas::chat::codigo::janela(ui).is_some()),
+        "a janela de código"
+    );
+    let v = conversa::telas::chat::codigo::janela(ui).expect("a janela");
+    assert_eq!(campo(ui, &c).0, "", "nada no campo com a janela aberta");
+    assert!(ui.click(v.btnCancelarCodigo.id), "o Cancelar");
+    let longo = longo.trim_end_matches('\n').to_owned();
     assert!(
         esperar(ui, |ui| campo(ui, &c).0 == longo),
         "o longo como veio: {:?}",

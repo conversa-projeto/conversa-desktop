@@ -56,7 +56,7 @@
 | S12 | Contrato publicado sem respostas, sem versão e sem CHANGELOG | Aberta (piorou em outubro) | Atrapalha | Média |
 | **S13** | **JWT de 12 h sem renovação nem logout** | Aberta | **Bloqueia** | **Alta** |
 | S14 | Limite de login por IP (e IP do gateway em desenvolvimento) | Aberta | Atrapalha | Média |
-| S15 | Remover participante do grupo | Aberta | Indiferente | Baixa |
+| S15 | Remover participante do grupo | 🆕 Resolvida, sem commit no servidor (2026-11-27) | Indiferente | Baixa |
 | S16 | Prévia da conversa sem o tipo do conteúdo | Parcial | Atrapalha | Baixa |
 | S17 | Respostas de postagem contam em `/conversas` e `/mensagens/novas` | Aberta | Atrapalha | Média |
 | **S18** | **Push bloqueado por qualquer socket, mesmo "ausente"** (= FMX S18) | Parcial (FMX) / Aberta (Android); `331083b` mudou a conversa aberta | **Bloqueia** | **Alta** |
@@ -285,10 +285,11 @@ Mantém as decisões D11 e D13 do FMX (`docs/auditoria-2026-10/`, ADR 0001), que
 
 ### S15 · Remover participante do grupo
 
-- **Origem:** Android S15; FMX S15. **Estado:** Aberta.
-- **Evidência:** `src/autorizacao.ts:17-26` (só a auto-remoção); `src/conversas.ts:274-277`. O web continua mostrando "Remover" para os outros (sempre 403).
-- **Efeito no desktop:** *Indiferente.* Não oferecer "remover outros".
-- **Pedido ao servidor:** deixar `conversa.criado_por` remover membros.
+- **Origem:** Android S15; FMX S15. **Estado:** 🆕 Resolvida em 2026-11-27, **sem commit** no `conversa` nem no `conversa-web` (esperando o responsável; registro `2026-11-27-06`).
+- **Evidência (antes):** `src/autorizacao.ts:17-26` (só a auto-remoção); `src/conversas.ts:274-277`. O web mostrava "Remover" para os outros (sempre 403).
+- **O que mudou:** `validarRemocaoConversaUsuario` aceita o próprio vínculo e, no grupo (tipo 2), o de outro quando quem pede é o `conversa.criado_por` e ainda é membro (a regra do comentário do código e a do "dono do grupo" que já encerra votações, `src/enquetes.ts`); o resto, 403 "Só quem criou o grupo remove outros participantes.". O `excluirMembro` manda o WS 40 aos que ficam e a quem foi removido. O `GET /conversa/usuarios` traz `criador` em cada membro. O web esconde o "Remover" de quem não criou. Testes no `tests/conversas.test.ts` e no `tests/websocket.test.ts`.
+- **O que fica:** o grupo antigo com `criado_por` nulo (a coluna veio na migração 013 sem preencher as linhas antigas) e o grupo cujo criador saiu ficam sem ninguém que remova os outros. Preencher o `criado_por` antigo (pela auditoria, por exemplo) é migração com dados: para o responsável decidir.
+- **Efeito no desktop:** o "Remover" no painel do grupo, só para quem criou, com a confirmação.
 
 ### S16 · Prévia da conversa sem o tipo do conteúdo
 

@@ -4,8 +4,7 @@
 //! - o texto com cara de código vai cercado de crases, com a linguagem provável numa linha própria
 //!   (W `colarComoCodigo`);
 //! - o texto com mais de 10 linhas abre a janela "Inserir código" já preenchida no web, e
-//!   "Cancelar" cola o texto como estava: a janela é o FC-515 (Etapa 7), e até lá ele entra como
-//!   estava ([`Colagem::Texto`]);
+//!   "Cancelar" cola o texto como estava ([`Colagem::Longo`]; a janela é a do FC-515, 7.29);
 //! - o resto entra como texto sem formatação.
 //!
 //! Os padrões são os do web, um a um, com o `regex` (são muitos, e a leitura à mão erraria). O
@@ -180,19 +179,29 @@ pub fn linguagem_provavel(codigo: &str) -> &'static str {
 pub enum Colagem {
     /// O código cercado de crases, com a linguagem, numa linha própria (W `colarComoCodigo`).
     Codigo { linguagem: String, bloco: String },
-    /// O texto como estava, sem formatação (o longo também, por enquanto: a janela "Inserir
-    /// código" é da Etapa 7).
+    /// O texto como estava, sem formatação.
     Texto(String),
+    /// O texto longo ([`texto_longo`]): abre a janela "Inserir código" já preenchida, com a
+    /// linguagem provável (W `sugerirCodigo`: o `markdown` com blocos de crases dentro, o `texto`
+    /// no desenho ASCII). O `codigo` vai sem as quebras do fim; o "Cancelar" da janela o cola como
+    /// estava.
+    Longo { linguagem: String, codigo: String },
 }
 
 impl Colagem {
-    /// O texto que entra no campo, no cursor.
+    /// O texto que entra no campo, no cursor (o do longo: o "Cancelar" da janela).
     pub fn texto(&self) -> &str {
         match self {
             Self::Codigo { bloco, .. } => bloco,
             Self::Texto(texto) => texto,
+            Self::Longo { codigo, .. } => codigo,
         }
     }
+}
+
+/// A linha só de crases que abre um bloco (W `/^`{3}/m`): o texto com ela é Markdown.
+fn tem_bloco_de_crases(texto: &str) -> bool {
+    texto.split('\n').any(|linha| linha.starts_with("```"))
 }
 
 /// O que colar `texto` põe no campo (W `aoColarNoChat`, a parte do texto), com o campo vazio ou
@@ -213,7 +222,22 @@ pub fn colagem_de_texto(texto: &str, campo_vazio: bool) -> Colagem {
             bloco,
         };
     }
-    if texto_longo(&texto) || !parece_codigo(&texto) {
+    if texto_longo(&texto) {
+        // W `sugerirCodigo`.
+        let codigo = texto.trim_end_matches('\n').to_owned();
+        let linguagem = if tem_bloco_de_crases(&codigo) {
+            "markdown"
+        } else if e_desenho_ascii(&codigo) {
+            SEM_LINGUAGEM
+        } else {
+            linguagem_provavel(&codigo)
+        };
+        return Colagem::Longo {
+            linguagem: linguagem.to_owned(),
+            codigo,
+        };
+    }
+    if !parece_codigo(&texto) {
         return Colagem::Texto(texto);
     }
     let linguagem = if e_desenho_ascii(&texto) {
@@ -454,13 +478,55 @@ mod testes {
             colagem_de_texto("Oi, @[Ana](7)!\nAté amanhã.", false),
             Colagem::Texto("Oi, @[Ana](7)!\nAté amanhã.".into())
         );
-        // O longo, mesmo com cara de código: a janela "Inserir código" é da Etapa 7.
+        // O longo, mesmo com cara de código, abre a janela "Inserir código" (7.29, W
+        // `sugerirCodigo`), sem as quebras do fim e com a linguagem provável.
         let longo = (1..=11)
             .map(|i| format!("const a{i} = {i};"))
             .collect::<Vec<_>>()
             .join("\n");
         assert!(parece_codigo(&longo));
-        assert_eq!(colagem_de_texto(&longo, true), Colagem::Texto(longo.clone()));
+        assert_eq!(
+            colagem_de_texto(&format!("{longo}\n\n"), true),
+            Colagem::Longo {
+                linguagem: linguagem_provavel(&longo).into(),
+                codigo: longo.clone(),
+            }
+        );
+        // O "Cancelar" cola o texto como estava (sem as quebras do fim).
+        assert_eq!(colagem_de_texto(&longo, false).texto(), longo);
+    }
+
+    #[test]
+    fn o_texto_longo_abre_a_janela_com_a_linguagem_do_web() {
+        // Texto comum longo: a janela também, como sugestão, com o "texto".
+        let conversa = (1..=12).map(|i| format!("linha {i} da conversa")).collect::<Vec<_>>().join("\n");
+        assert_eq!(
+            colagem_de_texto(&conversa, true),
+            Colagem::Longo {
+                linguagem: SEM_LINGUAGEM.into(),
+                codigo: conversa.clone(),
+            }
+        );
+        // Com um bloco de crases dentro, é Markdown.
+        let markdown = format!("# Notas\n```js\nconst a = 1;\n```\n{conversa}");
+        assert!(matches!(
+            colagem_de_texto(&markdown, true),
+            Colagem::Longo { linguagem, .. } if linguagem == "markdown"
+        ));
+        // O desenho ASCII fica "texto", mesmo com cara de código.
+        let desenho = (1..=11).map(|_| "┌──┐ fn x() {}").collect::<Vec<_>>().join("\n");
+        if e_desenho_ascii(&desenho) {
+            assert!(matches!(
+                colagem_de_texto(&desenho, true),
+                Colagem::Longo { linguagem, .. } if linguagem == SEM_LINGUAGEM
+            ));
+        }
+        // As quebras do Windows viram as do campo também no longo.
+        let com_cr = conversa.replace('\n', "\r\n");
+        assert_eq!(colagem_de_texto(&com_cr, true).texto(), conversa);
+        // Dez linhas não é longo.
+        let dez = (1..=10).map(|i| format!("linha {i}")).collect::<Vec<_>>().join("\n");
+        assert_eq!(colagem_de_texto(&dez, true), Colagem::Texto(dez.clone()));
     }
 
     #[test]

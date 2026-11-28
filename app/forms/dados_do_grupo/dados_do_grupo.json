@@ -436,6 +436,16 @@
                     "hit_test": false
                   },
                   {
+                    "class": "Button",
+                    "name": "btnRemoverParticipante",
+                    "text": "Remover",
+                    "width": 96,
+                    "align": "right",
+                    "style": "perigo",
+                    "margins": [6, 8, 0, 8],
+                    "visible": false
+                  },
+                  {
                     "class": "Label",
                     "name": "lblNestaConversa",
                     "text": "nesta conversa",

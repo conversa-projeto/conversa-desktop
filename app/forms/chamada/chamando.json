@@ -44,6 +44,9 @@
           "btnPonteiro": {
             "width": 38
           },
+          "btnAdicionarAChamada": {
+            "width": 38
+          },
           "btnDesligar": {
             "width": 48
           }
@@ -51,10 +54,12 @@
       }
     ],
     "key_preview": true,
-    "tab_order": "btnMicrofone;btnCamera;btnSom;btnTela;btnChatDaChamada;btnPonteiro;btnDesligar;btnFixarChamada;btnMinimizarChamada;btnExpandirChamada",
+    "tab_order": "btnMicrofone;btnCamera;btnSom;btnTela;btnChatDaChamada;btnPonteiro;btnAdicionarAChamada;btnDesligar;btnFixarChamada;btnMinimizarChamada;btnExpandirChamada",
     "on_close_query": "form_close_query",
     "on_key_down": "form_key_down",
     "on_resize": "form_resize",
+    "on_activate": "form_activate",
+    "on_deactivate": "form_deactivate",
     "children": [
       {
         "class": "Panel",
@@ -109,6 +114,54 @@
             "margins": [8, 6, 0, 6],
             "style": "cabecalho_da_chamada",
             "on_click": "btnFixarChamada_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnModoUnica",
+            "text": "",
+            "icon": "material:crop_square",
+            "icon_size": 16,
+            "hint": "Tela única: só um participante, ocupando toda a área",
+            "accessible_name": "Tela única",
+            "width": 28,
+            "align": "right",
+            "margins": [2, 7, 0, 7],
+            "checkable": true,
+            "style": "modo_da_chamada",
+            "visible": false,
+            "on_click": "btnModoUnica_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnModoDestaque",
+            "text": "",
+            "icon": "material:view_sidebar",
+            "icon_size": 16,
+            "hint": "Destaque: um participante grande e os demais na lateral",
+            "accessible_name": "Destaque",
+            "width": 28,
+            "align": "right",
+            "margins": [2, 7, 0, 7],
+            "checkable": true,
+            "style": "modo_da_chamada",
+            "visible": false,
+            "on_click": "btnModoDestaque_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnModoGrade",
+            "text": "",
+            "icon": "material:grid_view",
+            "icon_size": 16,
+            "hint": "Grade: todos os participantes lado a lado",
+            "accessible_name": "Grade",
+            "width": 28,
+            "align": "right",
+            "margins": [8, 7, 0, 7],
+            "checkable": true,
+            "style": "modo_da_chamada",
+            "visible": false,
+            "on_click": "btnModoGrade_click"
           },
           {
             "class": "Panel",
@@ -242,7 +295,8 @@
                 "height": 40,
                 "style": "pilula",
                 "enabled": false,
-                "visible": false
+                "visible": false,
+                "on_click": "btnTela_click"
               },
               {
                 "class": "Button",
@@ -256,7 +310,8 @@
                 "height": 40,
                 "style": "pilula",
                 "enabled": false,
-                "visible": false
+                "visible": false,
+                "on_click": "btnChatDaChamada_click"
               },
               {
                 "class": "Button",
@@ -271,6 +326,20 @@
                 "style": "pilula",
                 "enabled": false,
                 "visible": false
+              },
+              {
+                "class": "Button",
+                "name": "btnAdicionarAChamada",
+                "text": "",
+                "icon": "material:person_add",
+                "icon_size": 20,
+                "hint": "Adicionar usuário",
+                "accessible_name": "Adicionar usuário",
+                "width": 48,
+                "height": 40,
+                "style": "pilula",
+                "visible": false,
+                "on_click": "btnAdicionarAChamada_click"
               },
               {
                 "class": "Button",
@@ -290,10 +359,111 @@
         ]
       },
       {
+        "class": "Panel",
+        "name": "pnlChatDaChamada",
+        "width": 340,
+        "align": "right",
+        "fill": "fundo",
+        "stroke_width": 0,
+        "radius": 0,
+        "visible": false,
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlCabecalhoChatDaChamada",
+            "height": 36,
+            "align": "top",
+            "padding": [12, 0, 4, 0],
+            "fill": "chamada_barra_inferior",
+            "stroke_width": 0,
+            "radius": 0,
+            "children": [
+              {
+                "class": "Button",
+                "name": "btnFecharChatDaChamada",
+                "text": "",
+                "icon": "material:close",
+                "icon_size": 16,
+                "hint": "Fechar chat",
+                "accessible_name": "Fechar chat",
+                "width": 32,
+                "align": "right",
+                "margins": [0, 2, 0, 2],
+                "style": "cabecalho_da_chamada",
+                "on_click": "btnFecharChatDaChamada_click"
+              },
+              {
+                "class": "Label",
+                "name": "lblTituloChatDaChamada",
+                "text": "Chat da chamada",
+                "align": "client",
+                "v_align": "center",
+                "font_size": 12,
+                "bold": true,
+                "text_color": "texto_titulo",
+                "hit_test": false
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytChatDaChamada",
+            "align": "client",
+            "visible": false
+          },
+          {
+            "class": "Layout",
+            "name": "lytSemChatDaChamada",
+            "align": "client",
+            "padding": [12, 12, 12, 12],
+            "children": [
+              {
+                "class": "Memo",
+                "name": "memPrimeiraDaChamada",
+                "height": 40,
+                "align": "bottom",
+                "auto_size": true,
+                "max_height": 120,
+                "style": "campo_mensagem_sem_anexar",
+                "placeholder": "Digite uma mensagem",
+                "accessible_name": "Mensagem para o chat da chamada",
+                "wrap": true,
+                "submit_on_enter": true,
+                "on_submit": "memPrimeiraDaChamada_submit"
+              },
+              {
+                "class": "Label",
+                "name": "lblErroChatDaChamada",
+                "text": "",
+                "align": "bottom",
+                "auto_size": true,
+                "margins": [0, 0, 0, 8],
+                "wrap": true,
+                "font_size": 12,
+                "text_color": "erro",
+                "visible": false
+              },
+              {
+                "class": "Label",
+                "name": "lblSemChatDaChamada",
+                "text": "As mensagens enviadas aqui ficam num grupo com quem está na chamada.",
+                "align": "client",
+                "h_align": "center",
+                "v_align": "center",
+                "wrap": true,
+                "font_size": 12,
+                "text_color": "texto_secundario",
+                "hit_test": false
+              }
+            ]
+          }
+        ]
+      },
+      {
         "class": "Layout",
         "name": "lytCentroDaChamada",
         "align": "client",
-        "padding": [24, 24, 24, 16],
+        "padding": [12, 12, 12, 12],
         "hit_test": false,
         "children": [
           {
@@ -301,6 +471,7 @@
             "name": "lytIconeChamando",
             "height": 64,
             "align": "top",
+            "margins": [0, 12, 0, 0],
             "hit_test": false,
             "children": [
               {
@@ -345,6 +516,233 @@
             "h_align": "center",
             "font_size": 12,
             "text_color": "texto_terciario"
+          },
+          {
+            "class": "Label",
+            "name": "lblVendoSuaTela",
+            "text": "Compartilhando a tela",
+            "height": 36,
+            "align": "top",
+            "margins": [0, 8, 0, 0],
+            "h_align": "center",
+            "wrap": true,
+            "font_size": 12,
+            "text_color": "texto_secundario",
+            "visible": false
+          },
+          {
+            "class": "Panel",
+            "name": "pnlPedidoDeVideo",
+            "height": 96,
+            "align": "top",
+            "margins": [0, 0, 0, 8],
+            "padding": [12, 8, 12, 8],
+            "style": "pedido_de_video",
+            "visible": false,
+            "children": [
+              {
+                "class": "Layout",
+                "name": "lytBotoesDoPedido",
+                "height": 30,
+                "align": "bottom",
+                "hit_test": false,
+                "children": [
+                  {
+                    "class": "Button",
+                    "name": "btnTransmitirTambem",
+                    "text": "Transmitir também",
+                    "width": 148,
+                    "align": "right",
+                    "style": "accent",
+                    "on_click": "btnTransmitirTambem_click"
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnApenasAssistir",
+                    "text": "Apenas assistir",
+                    "width": 124,
+                    "align": "right",
+                    "margins": [0, 0, 8, 0],
+                    "style": "flat",
+                    "on_click": "btnApenasAssistir_click"
+                  }
+                ]
+              },
+              {
+                "class": "Label",
+                "name": "lblTituloDoPedido",
+                "text": "Vídeo ativado",
+                "height": 18,
+                "align": "top",
+                "font_size": 13,
+                "bold": true,
+                "text_color": "texto_titulo",
+                "hit_test": false
+              },
+              {
+                "class": "Label",
+                "name": "lblPedidoDeVideo",
+                "text": "",
+                "align": "client",
+                "wrap": true,
+                "font_size": 12,
+                "text_color": "texto_secundario",
+                "hit_test": false
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytQuadrosDaChamada",
+            "align": "client",
+            "visible": false,
+            "hit_test": false,
+            "children": [
+              {
+                "class": "GridLayout",
+                "name": "grdQuadrosDaChamada",
+                "align": "client",
+                "columns": 1,
+                "gap": 8,
+                "hit_test": false
+              },
+              {
+                "class": "Layout",
+                "name": "lytDestaqueDaChamada",
+                "align": "client",
+                "visible": false,
+                "hit_test": false,
+                "children": [
+                  {
+                    "class": "GridLayout",
+                    "name": "grdFaixaDaChamada",
+                    "width": 112,
+                    "align": "right",
+                    "margins": [8, 0, 0, 0],
+                    "columns": 1,
+                    "gap": 6,
+                    "row_height": 72,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnAnteriorNaChamada",
+                    "text": "",
+                    "icon": "material:chevron_left",
+                    "icon_size": 20,
+                    "hint": "Participante anterior",
+                    "accessible_name": "Participante anterior",
+                    "width": 36,
+                    "height": 36,
+                    "align": "left",
+                    "self_align": "center",
+                    "margins": [0, 0, 6, 0],
+                    "style": "seta_da_chamada",
+                    "visible": false,
+                    "on_click": "btnAnteriorNaChamada_click"
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnProximoNaChamada",
+                    "text": "",
+                    "icon": "material:chevron_right",
+                    "icon_size": 20,
+                    "hint": "Próximo participante",
+                    "accessible_name": "Próximo participante",
+                    "width": 36,
+                    "height": 36,
+                    "align": "right",
+                    "self_align": "center",
+                    "margins": [6, 0, 0, 0],
+                    "style": "seta_da_chamada",
+                    "visible": false,
+                    "on_click": "btnProximoNaChamada_click"
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytQuadroPrincipal",
+                    "align": "client",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "class": "Layout",
+            "name": "lytModelosDaChamada",
+            "width": 160,
+            "height": 120,
+            "visible": false,
+            "hit_test": false,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlQuadroDaChamada",
+                "align": "client",
+                "padding": [8, 8, 8, 6],
+                "style": "quadro_da_chamada",
+                "cursor": "pointer",
+                "can_focus": true,
+                "tab_stop": true,
+                "children": [
+                  {
+                    "class": "Label",
+                    "name": "lblNomeDoQuadro",
+                    "text": "",
+                    "height": 18,
+                    "align": "bottom",
+                    "h_align": "center",
+                    "v_align": "center",
+                    "font_size": 11,
+                    "trimming": "character",
+                    "text_color": "texto_titulo",
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnChamarDeNovo",
+                    "text": "Chamar de novo",
+                    "icon": "material:call-fill",
+                    "icon_size": 14,
+                    "height": 26,
+                    "align": "bottom",
+                    "margins": [12, 4, 12, 2],
+                    "style": "chamar_de_novo",
+                    "visible": false
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblSituacaoDoQuadro",
+                    "text": "Chamando...",
+                    "height": 16,
+                    "align": "bottom",
+                    "h_align": "center",
+                    "v_align": "center",
+                    "font_size": 11,
+                    "text_color": "texto_terciario",
+                    "visible": false,
+                    "hit_test": false
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytMeioDoQuadro",
+                    "align": "client",
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Layout",
+                        "name": "lytAvatarDoQuadro",
+                        "width": 48,
+                        "height": 48,
+                        "align": "center",
+                        "hit_test": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           }
         ]
       },

@@ -15,13 +15,13 @@ use aylis::prelude::*;
 use conversa_dados::{LADO_DO_AVATAR, Nucleo};
 
 use super::{
-    CandidatoNaTela, CargaDosMembros, DadosDoGrupoViewModel, EstadoDoPainel, EventoDoPainel, GrupoNaTela, MembroNaTela,
-    MensagemDoPainel, SemCandidatos,
+    BotaoRemover, CandidatoNaTela, CargaDosMembros, DadosDoGrupoViewModel, EstadoDoPainel, EventoDoPainel, GrupoNaTela,
+    MembroNaTela, MensagemDoPainel, SemCandidatos,
 };
 use crate::componentes::dialogos::{self, Confirmacao};
 use crate::componentes::estado::PainelDeEstado;
 use crate::componentes::{avatar, seletor_de_emojis};
-use crate::generated::{FrmDadosDoGrupo, FrmDadosDoGrupoComponents, FrmPrincipal, Label, Panel};
+use crate::generated::{Button, FrmDadosDoGrupo, FrmDadosDoGrupoComponents, FrmPrincipal, Label, Panel};
 use crate::telas::Ponte;
 use crate::telas::chat::midia::OrigemDoAnexo;
 use crate::telas::chat::miniaturas;
@@ -282,6 +282,7 @@ fn mostrar_a_mensagem(ui: &mut Ui, c: &FrmDadosDoGrupoComponents, mensagem: Opti
     let (sucesso, erro) = match mensagem {
         Some(MensagemDoPainel::Renomeado) => (Some(aylis::tr("Grupo renomeado com sucesso.")), None),
         Some(MensagemDoPainel::Adicionado) => (Some(aylis::tr("Participante adicionado com sucesso.")), None),
+        Some(MensagemDoPainel::Removido) => (Some(aylis::tr("Participante removido com sucesso.")), None),
         Some(MensagemDoPainel::Erro(texto)) => (None, Some(texto.clone())),
         None => (None, None),
     };
@@ -426,13 +427,39 @@ pub fn confirmar_a_saida(ui: &mut Ui, form: ComponentId) -> Result<(), aylis::Er
     .map(drop)
 }
 
+/// A confirmação do "Remover" (S15; o web remove sem perguntar), com o botão vermelho e o foco no
+/// "Cancelar"; o "Remover" dela tira o vínculo `vinculo`.
+pub fn confirmar_a_remocao(ui: &mut Ui, form: ComponentId, vinculo: i64, nome: &str) -> Result<(), aylis::Error> {
+    let confirmacao = Confirmacao::new(
+        aylis::tr("Remover participante"),
+        aylis::tr_with(
+            "{0} deixa de receber as mensagens deste grupo e só volta se alguém adicionar de novo.",
+            &[&nome],
+        ),
+    )
+    .confirmar_com(aylis::tr("Remover"))
+    .perigosa();
+    dialogos::confirmar(ui, confirmacao, move |ui, sim| {
+        if sim {
+            ui.with_form::<FrmDadosDoGrupo>(form, |frm, _| {
+                if let Some(tela) = &frm.data.tela {
+                    tela.vm.remover(vinculo);
+                }
+            });
+        }
+    })
+    .map(drop)
+}
+
 /// Preenche a linha do participante: o nome, com "(você)" no meu, o "nesta conversa" de quem está
-/// com o grupo aberto (2.21) e o avatar com a bolinha.
-pub(crate) fn preencher_participante(ui: &mut Ui, linha: ComponentId, membro: &MembroNaTela) {
-    let (Some(lbl), Some(nesta_conversa), Some(avatar_id)) = (
+/// com o grupo aberto (2.21), o avatar com a bolinha e o "Remover" (S15), só para quem criou o
+/// grupo. O clique do "Remover" é ligado a cada preenchimento, como o da linha do contato.
+pub(crate) fn preencher_participante(ui: &mut Ui, form: ComponentId, linha: ComponentId, membro: &MembroNaTela) {
+    let (Some(lbl), Some(nesta_conversa), Some(avatar_id), Some(btn_remover)) = (
         ui.find_in(linha, "lblParticipante"),
         ui.find_in(linha, "lblNestaConversa"),
         ui.find_in(linha, AVATAR_DO_PARTICIPANTE),
+        ui.find_in(linha, "btnRemoverParticipante"),
     ) else {
         tracing::warn!("a linha do participante não tem os componentes do modelo");
         return;
@@ -450,7 +477,26 @@ pub(crate) fn preencher_participante(ui: &mut Ui, linha: ComponentId, membro: &M
         a.emoji = String::new();
         a.presence = crate::telas::conversas::ligacao::presenca_do_avatar(membro.presenca);
     }
+    let remover = Button { id: btn_remover };
+    remover.set_visible(ui, membro.remover != BotaoRemover::Escondido);
+    remover.set_enabled(ui, membro.remover == BotaoRemover::Livre);
+    remover.set_text(ui, texto_do_remover(membro.remover));
+    let (vinculo, nome) = (membro.vinculo_id, membro.nome.clone());
+    ui.on(remover.id, "on_click", move |ui, _, _| {
+        if let Err(erro) = confirmar_a_remocao(ui, form, vinculo, &nome) {
+            tracing::warn!("a confirmação do Remover não abriu: {erro}");
+        }
+    });
     ui.invalidate();
+}
+
+/// "Remover", ou "Removendo..." na linha que está saindo (web).
+pub fn texto_do_remover(botao: BotaoRemover) -> String {
+    if botao == BotaoRemover::Removendo {
+        aylis::tr("Removendo...")
+    } else {
+        aylis::tr("Remover")
+    }
 }
 
 /// Preenche a linha do contato do "Adicionar pessoas". O clique, o Enter e o Espaço são ligados a

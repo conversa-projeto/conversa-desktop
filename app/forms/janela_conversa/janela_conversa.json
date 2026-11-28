@@ -1,0 +1,31 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmJanelaConversa",
+    "caption": "Conversa",
+    "position": "screen_center",
+    "width": 900,
+    "height": 700,
+    "min_width": 480,
+    "min_height": 400,
+    "on_activate": "form_activate",
+    "on_deactivate": "form_deactivate",
+    "on_minimize": "form_minimize",
+    "on_restore": "form_restore",
+    "on_close": "form_close",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "FileDropZone",
+        "name": "zonJanelaConversa",
+        "align": "client",
+        "hit_test": false,
+        "cursor": "default",
+        "multiple": true,
+        "title": "",
+        "on_change": "zonJanelaConversa_change"
+      }
+    ]
+  }
+}

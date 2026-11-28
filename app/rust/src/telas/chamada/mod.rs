@@ -27,15 +27,25 @@
 //! o [`ID_DO_TOAST`] (3) e os das conversas, de 1000 em diante (`toasts::BASE_DOS_TOASTS`).
 
 pub mod chamando;
+// O painel do chat na janela da chamada (6.21, 6.24; CHA-18, CHA-24).
+pub mod chat;
+// A escolha da tela ou da janela (6.31, CHA-02, CHA-15).
+pub mod escolha;
 pub mod faixa;
 pub mod ligacao;
+// Os botões na miniatura da barra de tarefas (6.17, CHA-13; o contorno da IR-80).
+pub mod miniatura;
+// A grade, o destaque e a tela única, os convidados e o pedido de vídeo (6.18, 6.28; CHA-12,
+// CHA-16, CHA-25), e a janela "Adicionar à chamada" (6.19, CHA-14).
+pub mod adicionar;
+pub mod quadros;
 
 use std::sync::Arc;
 
 use aylis::core::{Poster, Ui};
 use conversa_chamada::{
-    AparelhosDaChamada, AvisoChamada, EstadoChamada, GerenciadorChamadas, JanelasChamada, Ligar, MidiaChamada,
-    ToastsChamada, ToqueChamada,
+    AparelhosDaChamada, AvisoChamada, CapturaAusente, CapturaDeTela, EstadoChamada, GerenciadorChamadas,
+    JanelasChamada, Ligar, MidiaChamada, ToastsChamada, ToqueChamada,
 };
 use conversa_modelo::Relogio;
 use conversa_modelo::chamada::TipoChamada;
@@ -85,6 +95,18 @@ pub fn usar_o_gerenciador(
     midia: Arc<dyn MidiaChamada>,
     relogio: Arc<dyn Relogio>,
 ) -> Option<GerenciadorChamadas> {
+    usar_o_gerenciador_com_a_captura(ui, toque, midia, Arc::new(CapturaAusente), relogio)
+}
+
+/// O [`usar_o_gerenciador`] com a captura da tela (6.31): o app, sem a mídia ligada, segue com a
+/// `CapturaAusente` (o "Compartilhar tela" fica travado); os testes passam a `CapturaFalsa`.
+pub fn usar_o_gerenciador_com_a_captura(
+    ui: &mut Ui,
+    toque: Arc<dyn ToqueChamada>,
+    midia: Arc<dyn MidiaChamada>,
+    captura: Arc<dyn CapturaDeTela>,
+    relogio: Arc<dyn Relogio>,
+) -> Option<GerenciadorChamadas> {
     let nucleo = crate::telas::nucleo(ui)?;
     let principal = FrmPrincipal::components(ui)?.form.id;
     let poster = ui.poster();
@@ -93,6 +115,7 @@ pub fn usar_o_gerenciador(
         toque,
         toasts: Arc::new(ToastsDaTela(poster.clone())),
         janelas: Arc::new(JanelasDaTela(poster)),
+        captura,
     };
     let gerenciador = match GerenciadorChamadas::do_nucleo(&nucleo, aparelhos, Arc::clone(&relogio)) {
         Ok(gerenciador) => gerenciador,
@@ -104,10 +127,18 @@ pub fn usar_o_gerenciador(
     let mut ponte = Ponte::new(ui, principal, nucleo.rt().clone());
     ponte.estado(gerenciador.estado(), |ui, estado| {
         ligacao::ao_mudar(ui, &estado);
+        // O chat do painel antes da janela: no fim, ele sai antes do form dela (6.24).
+        chat::ao_mudar(ui, &estado);
         chamando::ao_mudar(ui, &estado);
+        escolha::ao_mudar(ui, &estado);
         faixa::ao_mudar(ui, &estado);
+        quadros::ao_mudar(ui, &estado);
     });
     ponte.eventos(gerenciador.avisos(), |ui, aviso| mostrar_o_aviso(ui, &aviso));
+    // Entrar numa chamada para o áudio de mensagem que estiver tocando (6.14, 4.8): o gerenciador
+    // diz quando, de qualquer janela (a chamada não depende da janela dela, CHA-23).
+    let poster_do_audio = ui.poster();
+    gerenciador.ao_entrar_na_chamada(move || poster_do_audio.post(crate::telas::chat::audio::parar));
     let ligar = Ligar::new(
         gerenciador.clone(),
         Arc::new(nucleo.conversas().clone()),
@@ -151,6 +182,40 @@ pub fn ligar_na_conversa(ui: &mut Ui, conversa_id: i64, tipo: TipoChamada) {
     ligar.ligar(&conversa, &bots, tipo);
 }
 
+/// O "Compartilhar tela" do cabeçalho do chat (CHA-02; o `start-call` com a tela do web): a
+/// escolha da tela abre antes, e a chamada de vídeo com as mesmas pessoas do [`ligar_na_conversa`]
+/// só começa depois de a pessoa escolher. Cancelada, nada é chamado.
+pub fn ligar_com_tela_na_conversa(ui: &mut Ui, conversa_id: i64) {
+    if crate::telas::permissoes::avisar_se_bloqueado(ui, Uso::ChamarComAudio) {
+        return;
+    }
+    let (Some(ligar), Some(nucleo)) = (ligador(ui), crate::telas::nucleo(ui)) else {
+        return;
+    };
+    let Some(conversa) = nucleo
+        .conversas()
+        .atuais()
+        .into_iter()
+        .find(|conversa| conversa.id == conversa_id)
+    else {
+        tracing::warn!(
+            conversa = conversa_id,
+            "a conversa para ligar com a tela não está na lista da conta"
+        );
+        return;
+    };
+    let bots = nucleo
+        .contatos()
+        .map(|contatos| ids_dos_bots(&contatos.outros()))
+        .unwrap_or_default();
+    ligar.ligar_com_tela(&conversa, &bots);
+}
+
+/// Há captura de tela neste app (o "Compartilhar tela" do chat e da janela da chamada).
+pub fn pode_compartilhar_tela(ui: &Ui) -> bool {
+    gerenciador(ui).is_some_and(|g| g.pode_compartilhar_tela())
+}
+
 /// O Windows bloqueia o microfone (ou a câmera, na de vídeo; 8.9): o aviso com o "Abrir no
 /// Windows" sai, e a chamada não começa. Pelo que o app já sabe (lido fora da tela).
 fn bloqueada_no_windows(ui: &mut Ui, tipo: TipoChamada) -> bool {
@@ -192,6 +257,7 @@ pub fn texto_do_aviso(aviso: &AvisoChamada) -> String {
         AvisoChamada::MicrofoneIndisponivel => aylis::tr("Não foi possível acessar o microfone"),
         AvisoChamada::Falhou(Some(detalhe)) => aylis::tr_with("Não foi possível completar a chamada: {0}", &[detalhe]),
         AvisoChamada::Falhou(None) => aylis::tr("Não foi possível completar a chamada"),
+        AvisoChamada::TelaIndisponivel => aylis::tr("Não foi possível compartilhar a tela"),
     }
 }
 

@@ -12,7 +12,7 @@ use std::sync::Arc;
 use conversa_rede::RealtimeClient;
 use serde_json::{Map, Value};
 
-use crate::estado::{EtapaVideo, MidiaLocal};
+use crate::estado::{EtapaVideo, FonteDeTela, MidiaLocal};
 
 /// O futuro das *traits* do gerenciador (sem `async fn` em *trait object*).
 pub type Futuro<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -45,7 +45,8 @@ pub trait MidiaChamada: Send + Sync {
     /// [`MidiaLocal::Nenhuma`].
     fn abrir_local(&self, video: bool) -> Futuro<'_, MidiaLocal>;
 
-    /// Publica a mídia local em `call-<chamada>-u-<eu>`.
+    /// Publica a mídia local em `call-<chamada>-u-<eu>`. Com a mesma publicação no ar ou a
+    /// caminho, não publica de novo (S48; a `MidiaWebRtc` já faz assim).
     fn publicar(&self, chamada_id: i64, eu: i64) -> Futuro<'_, Result<(), FalhaDaMidia>>;
 
     /// Deixa assinados exatamente estes `participantes`: assina quem falta, solta quem saiu e
@@ -71,10 +72,22 @@ pub trait MidiaChamada: Send + Sync {
 
     fn camera(&self, ligada: bool);
 
-    /// Liga ou desliga o som dos outros (as trilhas de áudio recebidas; TODO 6.15). O padrão não
-    /// faz nada: a `MidiaWebRtc` ainda não cala as trilhas remotas (o mudo da saída é da 6.14, com
-    /// a saída escolhida), e a [`MidiaAusente`](crate::MidiaAusente) não tem o que calar.
+    /// Liga ou desliga o som dos outros (as trilhas de áudio recebidas; TODO 6.14, 6.15, CHA-23).
+    /// Vale para as assinaturas de agora e para as que vierem (quem entrar depois, a refeita). O som
+    /// recebido toca na mídia, no núcleo, e **nunca depende da janela da chamada** (aberta,
+    /// minimizada, escondida atrás da faixa "voltar para a chamada" ou com o app na bandeja): só o
+    /// gerenciador o liga ou desliga. A `MidiaWebRtc` cala as trilhas (o `set_enabled` das recebidas);
+    /// o padrão não faz nada (a [`MidiaAusente`](crate::MidiaAusente) não tem o que calar).
     fn som(&self, _ligado: bool) {}
+
+    /// Põe a imagem da [`CapturaDeTela`] no lugar da câmera, na mesma publicação (`ligada`), ou
+    /// volta a câmera (6.31; o `replaceTrack` do web, doc 01 §9.9). Sem vídeo na publicação, a
+    /// mídia publica de novo com a tela. O padrão recusa: a `MidiaWebRtc` ainda não leva a trilha
+    /// da captura (falta ligar a `CapturaLiveKit` ao `Motor`), e a
+    /// [`MidiaAusente`](crate::MidiaAusente) não publica nada.
+    fn tela(&self, _ligada: bool) -> Futuro<'_, Result<(), FalhaDaMidia>> {
+        Box::pin(async { Err(FalhaDaMidia("a tela no lugar da câmera ainda não está nesta mídia".into())) })
+    }
 
     /// O `DELETE` dos recursos WHIP e WHEP (pelo `Location` de cada um). Dispara e não espera: a
     /// resposta não muda nada, e o fim da chamada não pode ficar preso na rede. Vem antes do
@@ -90,15 +103,43 @@ pub trait MidiaChamada: Send + Sync {
     fn ausente(&self) -> bool {
         false
     }
+
+    /// A mídia prepara a chamada enquanto toca (TODO 6.23, CHA-27; doc 03 §5.10): o gerenciador
+    /// então pré-assina, com o som dos outros desligado ([`som`](Self::som)), quem já está; abre só
+    /// o microfone, desligado ([`microfone`](Self::microfone)), e publica antes de atender; quem
+    /// está na chamada assina também quem ainda toca; e, ao entrar, o som de espera toca até o
+    /// [`primeiro_audio_remoto`](Self::primeiro_audio_remoto). Só a mídia que cala as trilhas
+    /// recebidas e avisa o primeiro áudio diz `true`: o padrão, a `MidiaAusente` e, por enquanto,
+    /// a `MidiaWebRtc` (sem o `som` nem o aviso do áudio) dizem `false`, e nada muda nelas. A mídia
+    /// que diz `true` volta o som dos outros a ligado no [`encerrar`](Self::encerrar) (a próxima
+    /// chamada não pode nascer muda).
+    fn pre_conexao(&self) -> bool {
+        false
+    }
+
+    /// Já chegou som de alguém (alguma trilha de áudio recebida, de assinatura ou de
+    /// pré-assinatura, trouxe pacote: o `audioRemotoChegou` do web).
+    fn audio_remoto_chegou(&self) -> bool {
+        false
+    }
+
+    /// Termina no primeiro áudio que chegar de alguém (o `onunmute` do web); logo, se já chegou.
+    /// O padrão nunca termina (o gerenciador desiste em [`ESPERA_CONEXAO`](crate::ESPERA_CONEXAO)).
+    fn primeiro_audio_remoto(&self) -> Futuro<'_, ()> {
+        Box::pin(std::future::pending())
+    }
 }
 
-/// Os dois toques da chamada (os `.mp3` da 5.2).
+/// Os toques da chamada (os `.mp3` da 5.2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Toque {
     /// `toque.mp3`: está tocando aqui (a recebida).
     Recebida,
     /// `chamando.mp3`: liguei e está chamando do outro lado.
     Chamando,
+    /// `aguardando.mp3` (TODO 6.23, CHA-27): atendi, ou alguém atendeu a minha, e ainda não chegou
+    /// som de ninguém (até [`ESPERA_CONEXAO`](crate::ESPERA_CONEXAO)).
+    Aguardando,
 }
 
 /// O toque em loop (o de verdade é o [`ToqueDoComputador`](crate::ToqueDoComputador), 6.7, com o
@@ -121,6 +162,39 @@ pub trait ToastsChamada: Send + Sync {
 /// [`EstadoChamada`](crate::EstadoChamada); o gerenciador só as fecha, no fim.
 pub trait JanelasChamada: Send + Sync {
     fn fechar(&self);
+}
+
+/// A captura da tela ou de uma janela (6.31, CHA-02, CHA-15; o `getDisplayMedia` do web). Quem
+/// decide **quando** é o gerenciador, e só depois de a pessoa escolher a fonte: o
+/// [`fontes`](Self::fontes) só lista (para a escolha que ela abriu), e nada é capturado antes do
+/// [`iniciar`](Self::iniciar). A de verdade é a `CapturaLiveKit` do `conversa-webrtc` (o
+/// `desktop_capturer` da libwebrtc, atrás da feature `nativa`); os testes usam a
+/// [`CapturaFalsa`](crate::falsos::CapturaFalsa), e o app sem a mídia, a
+/// [`CapturaAusente`](crate::CapturaAusente).
+///
+/// A imagem vai **no lugar da câmera**, na mesma publicação (doc 01 §9.9): quem liga a captura à
+/// trilha de vídeo publicada é a mídia.
+pub trait CapturaDeTela: Send + Sync {
+    /// Os monitores e as janelas que dá para compartilhar agora.
+    fn fontes(&self) -> Futuro<'_, Vec<FonteDeTela>>;
+
+    /// Começa a capturar `fonte`, com o som do computador se `com_som` (onde a plataforma deixa).
+    fn iniciar(&self, fonte: FonteDeTela, com_som: bool) -> Futuro<'_, Result<(), FalhaDaMidia>>;
+
+    /// Para a captura (idempotente: sem captura, nada muda).
+    fn parar(&self);
+
+    /// Captura o som do computador com a tela (CHA-15): sem isso, a escolha nem oferece. O padrão
+    /// diz que não (a libwebrtc 0.4.0 não tem o *loopback* do WASAPI).
+    fn captura_o_som(&self) -> bool {
+        false
+    }
+
+    /// Não há captura neste app (a [`CapturaAusente`](crate::CapturaAusente)): o "Compartilhar
+    /// tela" fica travado. A de verdade e o falso dizem `false`.
+    fn ausente(&self) -> bool {
+        false
+    }
 }
 
 /// O sinal 57 pelo socket (o `vendo` da tela compartilhada).

@@ -9,8 +9,8 @@
 //! 2. **o texto**: com cara de código, cercado com a linguagem provável numa linha própria
 //!    ([`colagem_de_texto`]); senão, como veio, sem formatação. O `@[Nome](id)` entra no campo
 //!    como `@Nome`, já escolhido (a menção da 7.11), e sai como menção no envio. O texto com mais
-//!    de 10 linhas entra como veio: é o "Cancelar" da janela "Inserir código", que é da Etapa 7
-//!    (7.29);
+//!    de 10 linhas abre a janela "Inserir código" já preenchida, com a linguagem provável (7.29;
+//!    `telas::chat::codigo`), e o "Cancelar" dela o cola como veio;
 //! 3. **a imagem** (a captura de tela, a imagem copiada de um programa) vira
 //!    `print-<ms>.png` no cache (o nome do web) e vai para a faixa.
 //!
@@ -146,7 +146,30 @@ fn inserir_o_texto(ui: &mut Ui, form: ComponentId, texto: &str) {
             ui.text_input(root, &limpo);
             mencoes::colou(ui, form, escolhidas);
         }
+        // O longo abre a janela "Inserir código" já preenchida (7.29, W `sugerirCodigo`); o
+        // "Cancelar" dela o cola como estava ([`inserir_como_veio`]).
+        Colagem::Longo { linguagem, codigo } => {
+            tracing::debug!(linguagem, "o texto colado é longo: a janela de código");
+            super::codigo::colou_texto_longo(ui, form, linguagem, codigo);
+        }
     }
+}
+
+/// O `texto` no cursor do campo do chat `form`, como veio (o "Cancelar" da janela "Inserir código"
+/// aberta pelo texto longo; W `fecharCodigo`, o `inserirTexto(colado.codigo)`): o `@[Nome](id)`
+/// entra como `@Nome`, como no colar do texto comum.
+pub(crate) fn inserir_como_veio(ui: &mut Ui, form: ComponentId, texto: &str) {
+    let Some(c) = FrmChat::components_of(ui, form) else {
+        return;
+    };
+    let campo = c.memMensagem.id;
+    if !c.memMensagem.enabled(ui) || !ui.set_focus(campo) {
+        return;
+    }
+    let root = ui.root_of(campo);
+    let (limpo, escolhidas) = mencoes::texto_colado(texto);
+    ui.text_input(root, &limpo);
+    mencoes::colou(ui, form, escolhidas);
 }
 
 /// Um atalho do campo pelo caminho da tecla (o "Recortar", o "Copiar" e o "Selecionar tudo" do

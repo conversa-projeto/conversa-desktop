@@ -3,7 +3,8 @@
     "id": 31,
     "usuario_id": 7,
     "nome": "Ana Souza",
-    "avatar_url": null
+    "avatar_url": null,
+    "criador": true
   },
   {
     "id": 32,

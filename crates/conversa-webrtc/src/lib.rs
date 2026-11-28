@@ -18,7 +18,9 @@
 //! - [`midia`]: a [`MidiaWebRtc`], o porte do `MidiaWebRtc.kt` (quando publicar, assinar, repetir e
 //!   refazer), TODO 6.4;
 //! - `nativa` (feature `nativa`): o `MotorLiveKit` sobre a libwebrtc da LiveKit, com o ADM do Windows
-//!   (WASAPI) e o eco, o ruído e o ganho tratados, TODO 6.5.
+//!   (WASAPI) e o eco, o ruído e o ganho tratados, TODO 6.5;
+//! - [`tela`]: a captura da tela ou de uma janela atrás da [`CapturaDaTela`] (TODO 6.31); a de
+//!   verdade, a `CapturaLiveKit` (feature `nativa`, `tela_nativa`), sobre o `desktop_capturer`.
 //!
 //! Nada de SDP, credencial do TURN nem token no registro: só o resumo (os tipos dos candidatos, o
 //! status do WHIP/WHEP, o estado das conexões).
@@ -32,6 +34,10 @@ pub mod motor;
 #[cfg(feature = "nativa")]
 pub mod nativa;
 pub mod sdp;
+// A captura da tela (TODO 6.31): a *trait* sempre; a da libwebrtc só com a `nativa`.
+pub mod tela;
+#[cfg(feature = "nativa")]
+pub mod tela_nativa;
 pub mod whip;
 
 pub use coleta::EsperaColeta;
@@ -42,6 +48,7 @@ pub use midia::{
     MidiaWebRtc, TENTATIVAS_AUDIO, TENTATIVAS_VIDEO, TrilhaRemota, TrilhasDaChamada, prazo_para_conectar,
 };
 pub use motor::{AvisosDaConexao, Conexao, EstadoDaConexao, Futuro, Motor, PedidoDeConexao, TipoDeConexao};
+pub use tela::{CapturaDaTela, FonteDaCaptura, TipoDaFonte};
 pub use whip::{BaseDaMidia, ClienteWhipWhep, FalhaWhip, SessaoWhip, caminho_stream, recurso_da_sessao};
 
 #[cfg(test)]

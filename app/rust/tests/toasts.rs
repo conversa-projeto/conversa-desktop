@@ -8,7 +8,9 @@
 //!   de quem mandou, a hora local e o resumo; um por conversa, e o segundo da conversa troca o
 //!   primeiro (o mesmo número);
 //! - o clique abre a conversa (e o toast sai); com ela aberta e a janela focada, a mensagem nova
-//!   não tem toast;
+//!   não tem toast. O clique e o "Responder" vão pela ativação por protocolo (CON-12): o link
+//!   `conversa://conversa/<id>` do toast chega como o Windows o entrega, repassado por outra
+//!   instância (o `abrir_de_novo`); o `Activated` com o link não abre nada (uma vez só, pelo link);
 //! - os botões (5.4): "Marcar como lida" vê a não lida no servidor sem abrir a conversa;
 //!   "Responder" abre a conversa com o campo focado (o texto digitado espera a IR-19);
 //! - fecha (5.5): a conversa lida em outro aparelho (a lista recarregada) tira o toast dela, e o
@@ -51,7 +53,7 @@ use conversa_rede::http::ConfigHttp;
 use conversa_rede::tempo_real::{AbrirSocket, EstadoConexao};
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
 use conversa_sistema::argumentos::ArgumentosDoApp;
-use conversa_sistema::toast::{AoTocar, CLIQUE, PedidoDeToast, ToastsDoSistema};
+use conversa_sistema::toast::{AoTocar, PedidoDeToast, ToastsDoSistema};
 use conversa_testes::{
     ConexaoFalsa, RelogioControlado, RespostaFalsa, ServidorHttpFalso, SistemaFalso, SocketFalso, fixtures,
     sincronizacao_vazia,
@@ -136,7 +138,8 @@ impl ToastsFalsos {
         travar(&self.0).escondidos.clone()
     }
 
-    /// A pessoa toca no toast da `etiqueta` (no corpo, [`CLIQUE`], ou num botão).
+    /// O `Activated` do toast da `etiqueta` (o corpo, o botão do app ou o link de um toque que vai
+    /// pelo protocolo).
     fn tocar(&self, etiqueta: u32, argumentos: &str) {
         let registro = travar(&self.0);
         let tocar = registro
@@ -145,6 +148,27 @@ impl ToastsFalsos {
             .expect("o toast está na tela e ouve o toque");
         tocar(argumentos.to_owned());
     }
+}
+
+/// O toque no toast como o Windows faz com a ativação por protocolo (CON-12): o corpo (`botao:
+/// None`) ou o botão que abre pelo link mandam o `conversa://conversa/<id>` a um processo novo, que
+/// a instância única repassa a este (o `abrir_de_novo`, como no `main`). O `Activated` com o link,
+/// se o Windows também o mandar, vai antes e não faz nada (o `o_clique_abre_a_conversa_…`).
+fn tocar_pelo_protocolo(ui: &mut Ui, falsos: &ToastsFalsos, etiqueta: u32, botao: Option<&str>) {
+    let pedido = travar(&falsos.0)
+        .na_tela
+        .get(&etiqueta)
+        .cloned()
+        .expect("o toast está na tela");
+    let link = pedido.link.clone().expect("o toast de conversa abre pelo protocolo");
+    if let Some(botao) = botao {
+        assert!(
+            pedido.acoes_pelo_link.iter().any(|a| a == botao),
+            "o botão {botao} abre pelo link"
+        );
+    }
+    falsos.tocar(etiqueta, &link);
+    abrir_de_novo(ui, vec![link]);
 }
 
 impl ToastsDoSistema for ToastsFalsos {
@@ -464,6 +488,9 @@ fn o_toast_sai_em_silencio_um_por_conversa_e_o_segundo_troca_o_primeiro() {
                 ("lida".into(), "Marcar como lida".into()),
                 ("responder".into(), "Responder".into())
             ],
+            // A ativação por protocolo (CON-12): o clique e o "Responder" abrem pelo link.
+            link: Some("conversa://conversa/42".into()),
+            acoes_pelo_link: vec!["responder".into()],
             ..PedidoDeToast::default()
         }]
     );
@@ -505,8 +532,16 @@ fn o_clique_abre_a_conversa_e_com_ela_aberta_e_focada_nao_ha_toast() {
     assert_eq!(mostrados(ui, &falsos, 1).len(), 1);
     assert_eq!(falsos.na_tela(), [1042]);
 
-    // O clique no corpo: a conversa abre, e o toast sai da central (o form dele é solto).
-    falsos.tocar(1042, CLIQUE);
+    // O `Activated` com o link sozinho (se o Windows o mandar junto com o protocolo): nada abre
+    // por ele, e o toast fica; quem abre é o link.
+    falsos.tocar(1042, "conversa://conversa/42");
+    sossegar(ui);
+    assert_eq!(nucleo.uso().situacao().atual().conversa_aberta, None);
+    assert_eq!(falsos.na_tela(), [1042]);
+
+    // O clique no corpo, pelo protocolo: a conversa abre, e o toast sai da central (o form dele
+    // é solto).
+    tocar_pelo_protocolo(ui, &falsos, 1042, None);
     esperar(ui, "a conversa do toast aberta", |_| {
         nucleo.uso().situacao().atual().conversa_aberta == Some(DIRETA)
     });
@@ -608,7 +643,7 @@ fn os_botoes_marcam_como_lida_sem_abrir_e_respondem_com_o_campo_focado() {
     // "Responder": até a IR-19, sem o texto: a conversa abre com o campo de mensagem focado.
     chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, DIRETA, 302);
     assert_eq!(mostrados(ui, &falsos, 1).len(), 1);
-    falsos.tocar(1042, ACAO_RESPONDER);
+    tocar_pelo_protocolo(ui, &falsos, 1042, Some(ACAO_RESPONDER));
     esperar(ui, "a conversa aberta com o campo focado", |ui| {
         conversa::telas::chat::ligacao::aberto(ui)
             .is_some_and(|(c, id)| id == DIRETA && ui.focused(principal) == Some(c.memMensagem.id))
@@ -906,7 +941,7 @@ fn um_lote_em_duas_conversas_da_um_som_e_um_toast_em_cada_e_a_aberta_e_focada_ne
 
     // A direta aberta pelo toast, com a janela focada: a mensagem nova nela não tem nem som nem
     // toast (a mesma regra dos `AvisosDeMensagem`); a do grupo tem os dois.
-    falsos.tocar(1042, CLIQUE);
+    tocar_pelo_protocolo(ui, &falsos, 1042, None);
     esperar(ui, "a direta aberta", |_| {
         nucleo.uso().situacao().atual().conversa_aberta == Some(DIRETA)
     });
@@ -973,7 +1008,7 @@ fn com_a_janela_na_bandeja_o_clique_e_o_responder_trazem_a_janela_e_o_marcar_com
     // O clique no toast: a janela vem da bandeja e a conversa abre.
     chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, DIRETA, 302);
     assert_eq!(mostrados(ui, &falsos, 1).len(), 1);
-    falsos.tocar(1042, CLIQUE);
+    tocar_pelo_protocolo(ui, &falsos, 1042, None);
     esperar(ui, "a direta aberta", |ui| {
         conversa::telas::chat::ligacao::aberto(ui).is_some_and(|(_, id)| id == DIRETA)
     });
@@ -989,7 +1024,7 @@ fn com_a_janela_na_bandeja_o_clique_e_o_responder_trazem_a_janela_e_o_marcar_com
     assert!(!janela_a_mostra(&nucleo));
     chegou_pelo_ws2(ui, &servidor, &conexao, &mut avisos, GRUPO, 303);
     assert_eq!(corpos(&mostrados(ui, &falsos, 1)), [toast(1044, "Mensagem 303")]);
-    falsos.tocar(1044, ACAO_RESPONDER);
+    tocar_pelo_protocolo(ui, &falsos, 1044, Some(ACAO_RESPONDER));
     esperar(ui, "o grupo aberto com o campo focado", |ui| {
         conversa::telas::chat::ligacao::aberto(ui)
             .is_some_and(|(c, id)| id == GRUPO && ui.focused(principal) == Some(c.memMensagem.id))
@@ -1019,7 +1054,7 @@ fn o_toast_e_o_link_de_uma_conversa_fora_da_lista_trazem_a_janela_e_nao_abrem_na
     let pedido = mostrados(ui, &falsos, 1).pop().expect("o toast");
     assert_eq!(pedido.etiqueta, 1077);
     assert!(pedido.titulo.starts_with("Grupo · "), "{}", pedido.titulo);
-    falsos.tocar(1077, CLIQUE);
+    tocar_pelo_protocolo(ui, &falsos, 1077, None);
     esperar(ui, "o toast fora da central", |_| falsos.na_tela().is_empty());
     sossegar(ui);
     assert!(
@@ -1033,7 +1068,7 @@ fn o_toast_e_o_link_de_uma_conversa_fora_da_lista_trazem_a_janela_e_nao_abrem_na
     // O "Responder" do mesmo toast, também.
     respondeu_na_postagem(&conexao, FORA_DA_LISTA);
     assert_eq!(mostrados(ui, &falsos, 1).len(), 1);
-    falsos.tocar(1077, ACAO_RESPONDER);
+    tocar_pelo_protocolo(ui, &falsos, 1077, Some(ACAO_RESPONDER));
     esperar(ui, "o toast fora da central", |_| falsos.na_tela().is_empty());
     sossegar(ui);
     assert_eq!(secao_atual(ui), Secao::Atividades);
@@ -1057,7 +1092,7 @@ fn o_toast_e_o_link_de_uma_conversa_fora_da_lista_trazem_a_janela_e_nao_abrem_na
         corpos(&mostrados(ui, &falsos, 1)),
         [toast(1042, "Bruno Lima respondeu a uma postagem")]
     );
-    falsos.tocar(1042, CLIQUE);
+    tocar_pelo_protocolo(ui, &falsos, 1042, None);
     esperar(ui, "a direta aberta pelo toast", |ui| {
         conversa::telas::chat::ligacao::aberto(ui).is_some_and(|(_, id)| id == DIRETA)
     });

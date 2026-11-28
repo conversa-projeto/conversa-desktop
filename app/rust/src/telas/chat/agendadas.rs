@@ -110,6 +110,12 @@ pub fn estilo_do_campo(anexar: bool, relogio: bool) -> MemoStyle {
 
 /// Acerta o estilo do campo do chat `c` pelos botões à mostra (o "Anexar" e a coluna do relógio).
 pub(crate) fn acertar_o_campo(ui: &mut Ui, c: &FrmChatComponents) {
+    // A janela separada (9.6) fica sem o agendar e sem o guardado do chat da principal.
+    if ligacao::separado(ui, c.form.id) {
+        c.memMensagem
+            .set_style(ui, estilo_do_campo(c.btnAnexar.visible(ui), false));
+        return;
+    }
     let estilo = estilo_do_campo(c.btnAnexar.visible(ui), c.lytColunaAgendar.visible(ui));
     let estado = ui.extension::<Agendamento>();
     if estado.estilo == Some(estilo) {
@@ -130,6 +136,10 @@ pub(crate) fn acompanhar(ui: &mut Ui, ponte: &mut Ponte, vm: &ChatViewModel, c: 
 
 /// A permissão de agendar mudou (o estado do chat): `pode` já sem a resposta de postagem.
 pub(crate) fn permitir(ui: &mut Ui, c: &FrmChatComponents, pode: bool, algo_no_campo: bool) {
+    if ligacao::separado(ui, c.form.id) {
+        mostrar_os_botoes(ui, c, algo_no_campo);
+        return;
+    }
     ui.extension::<Agendamento>().pode_agendar = pode;
     mostrar_os_botoes(ui, c, algo_no_campo);
 }
@@ -137,6 +147,15 @@ pub(crate) fn permitir(ui: &mut Ui, c: &FrmChatComponents, pode: bool, algo_no_c
 /// O campo mudou: com algo nele, o "Agendar mensagem" (com a permissão); vazio, o relógio com o
 /// número (com alguma agendada). A coluna some sem nenhum dos dois, e o campo acompanha.
 pub(crate) fn mostrar_os_botoes(ui: &mut Ui, c: &FrmChatComponents, algo_no_campo: bool) {
+    // A janela separada (9.6): sem o "Agendar mensagem" e sem o relógio (o guardado é um só, o
+    // do chat da principal).
+    if ligacao::separado(ui, c.form.id) {
+        c.btnAgendar.set_visible(ui, false);
+        c.btnAgendadas.set_visible(ui, false);
+        c.lytColunaAgendar.set_visible(ui, false);
+        acertar_o_campo(ui, c);
+        return;
+    }
     let (agendar, quantas) = {
         let estado = ui.extension::<Agendamento>();
         estado.algo_no_campo = algo_no_campo;

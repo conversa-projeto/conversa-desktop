@@ -491,6 +491,8 @@ fn abrir_em(ui: &mut Ui, c: &FrmChatComponents, menu: ComponentId, lugar: PointF
     // A dica de quem reagiu (7.3) não fica junto de um menu.
     reacoes::esconder_a_dica(ui, c);
     mencoes::esconder_o_cartao(ui, c);
+    // Nem o detalhe do status (7.23).
+    super::detalhe_do_status::fechar(ui, c);
     if let Err(erro) = Popover::popup(ui, menu, c.lstMensagens.id) {
         tracing::warn!("o menu da mensagem não abriu: {erro}");
         return;
@@ -931,6 +933,8 @@ pub(crate) fn fechar_tudo(ui: &mut Ui, c: &FrmChatComponents) {
     fechar_os_menus(ui, c);
     reacoes::esconder_a_dica(ui, c);
     mencoes::esconder_o_cartao(ui, c);
+    // O detalhe do status (7.23) também abre na raiz da janela.
+    super::detalhe_do_status::fechar(ui, c);
     let estado = ui.extension::<MenuDaMensagem>();
     if estado.aberto.as_ref().is_some_and(|alvo| alvo.form == c.form.id) {
         estado.aberto = None;
@@ -1197,10 +1201,10 @@ pub(crate) fn escolher(ui: &mut Ui, form: ComponentId, acao: AcaoDoMenu) {
                 ui.set_focus(foco);
             }
         }
-        // Na direta, a outra pessoa; no grupo, todos os outros membros sem os bots (o "Quem precisa
-        // confirmar" do web ainda não está aqui: 7.19). O chip aparece com a mensagem relida.
+        // Na direta, a outra pessoa; no grupo, o "Quem precisa confirmar" antes (7.26), com todos
+        // marcados (sem os bots). O chip aparece com a mensagem relida.
         AcaoDoMenu::PedirConfirmacao => {
-            ligacao::com_o_vm(ui, form, move |vm| vm.pedir_confirmacao(id));
+            super::confirmacao::pedir_depois_do_envio(ui, form, id);
             if let Some(foco) = alvo
                 .foco
                 .filter(|&f| ui.contains(f) && ui.control(f).is_some_and(|cb| cb.visible()))

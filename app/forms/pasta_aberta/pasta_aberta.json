@@ -262,6 +262,18 @@
           },
           {
             "class": "Panel",
+            "name": "pnlRetanguloPasta",
+            "left": 0,
+            "top": 0,
+            "width": 0,
+            "height": 0,
+            "align": "none",
+            "style": "retangulo_da_selecao",
+            "visible": false,
+            "hit_test": false
+          },
+          {
+            "class": "Panel",
             "name": "pnlEstadoPasta",
             "align": "contents",
             "fill": "transparent",

@@ -69,6 +69,13 @@ pub fn ler_link(texto: &str) -> LeituraDoLink {
     }
 }
 
+/// O link que abre a conversa (`conversa://conversa/<id>`), o mesmo que o [`ler_link`] aceita: o
+/// endereço do toast de mensagem (a ativação por protocolo, CON-12; o contorno da IR-19). `None`
+/// para o id que o servidor nunca manda (≤ 0).
+pub fn link_da_conversa(conversa_id: i64) -> Option<String> {
+    (conversa_id > 0).then(|| format!("{ESQUEMA}://{LUGAR_DA_CONVERSA}/{conversa_id}"))
+}
+
 /// O que vem depois do `conversa:`, se o texto começa com ele.
 fn tirar_o_esquema(texto: &str) -> Option<&str> {
     let cabeca = texto.get(..PREFIXO.len())?;
@@ -234,6 +241,17 @@ mod testes {
             ler_link("conversa://conversa/9223372036854775807?mensagem=9223372036854775807"),
             link(i64::MAX, Some(i64::MAX))
         );
+    }
+
+    #[test]
+    fn o_link_da_conversa_e_o_que_o_ler_link_aceita() {
+        assert_eq!(link_da_conversa(42).as_deref(), Some("conversa://conversa/42"));
+        for id in [1, 42, i64::MAX] {
+            let texto = link_da_conversa(id).expect("o id positivo tem link");
+            assert_eq!(ler_link(&texto), link(id, None), "{texto}");
+        }
+        assert_eq!(link_da_conversa(0), None);
+        assert_eq!(link_da_conversa(-5), None);
     }
 
     /// As entradas ruins do pedido do lote (id vazio, negativo, com letras, enorme, `..`, `%2F`,

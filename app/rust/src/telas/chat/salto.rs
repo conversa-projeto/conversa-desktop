@@ -64,18 +64,35 @@ pub fn ir_para_a_mensagem(ui: &mut Ui, mensagem_id: i64) -> bool {
     let Some((c, _)) = ligacao::aberto(ui) else {
         return false;
     };
+    ir_no_chat(ui, &c, mensagem_id);
+    true
+}
+
+/// O [`ir_para_a_mensagem`] no chat `form`, onde quer que ele esteja (na principal ou numa janela
+/// separada, 9.6). Devolve se o pedido foi.
+pub fn ir_para_a_mensagem_no_chat(ui: &mut Ui, form: ComponentId, mensagem_id: i64) -> bool {
+    if mensagem_id <= 0 {
+        return false;
+    }
+    let Some((c, _)) = ligacao::chat_de(ui, form) else {
+        return false;
+    };
+    ir_no_chat(ui, &c, mensagem_id);
+    true
+}
+
+fn ir_no_chat(ui: &mut Ui, c: &FrmChatComponents, mensagem_id: i64) {
     let na_lista = ui
         .form_instance::<FrmChat>(c.form.id)
         .is_some_and(|frm| frm.data.mensagens.iter().any(|m| m.id == mensagem_id));
     if na_lista {
-        guardar(ui, &c, mensagem_id);
-        tentar(ui, &c);
+        guardar(ui, c, mensagem_id);
+        tentar(ui, c);
     } else {
         ligacao::com_o_vm(ui, c.form.id, move |vm: &ChatViewModel| {
             vm.ir_para_mensagem(mensagem_id)
         });
     }
-    true
 }
 
 /// Abre a conversa `conversa_id` da lista da conta (o caminho do clique na linha) e vai à
@@ -250,9 +267,11 @@ pub(crate) fn clicou_na_citacao(ui: &mut Ui, frm: &FrmChat, painel: ComponentId)
         return;
     };
     let aqui = frm_conversa(frm);
+    let form = frm.form.id;
     ui.poster().post(move |ui| {
         if Some(conversa_id) == aqui {
-            ir_para_a_mensagem(ui, mensagem_id);
+            // No chat do clique, que pode ser o de uma janela separada (9.6).
+            ir_para_a_mensagem_no_chat(ui, form, mensagem_id);
             return;
         }
         let Some(nucleo) = telas::nucleo(ui) else {

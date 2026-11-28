@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use conversa_banco::Banco;
 use conversa_modelo::dispositivo::DescricaoDoAparelho;
+use conversa_modelo::janela_de_conversa::{LugarDaJanela, chave_da_conversa};
 use conversa_modelo::sistema::EventoDoSistema;
 use conversa_modelo::{Relogio, RelogioDoSistema};
 use conversa_rede::http::{ClienteHttp, ConfigHttp};
@@ -827,6 +828,35 @@ impl Nucleo {
             let velocidade = f64::from_bits(atual.load(Ordering::SeqCst));
             if let Err(erro) = preferencias.alterar(|p| p.velocidade_do_audio = Some(velocidade)) {
                 tracing::warn!(%erro, velocidade, "a velocidade dos áudios não foi guardada: ela volta à de antes na próxima abertura");
+            }
+        });
+    }
+
+    /// Onde a janela separada da conversa `conversa_id` estava quando fechou (9.6, CON-10, DSK-16),
+    /// guardado nas preferências deste computador; sem elas (os testes) ou na primeira vez, `None`.
+    pub fn lugar_da_janela_de_conversa(&self, conversa_id: i64) -> Option<LugarDaJanela> {
+        let preferencias = self.interno.config.preferencias.as_ref()?;
+        preferencias
+            .ler()
+            .janelas_de_conversa
+            .get(&chave_da_conversa(conversa_id))
+            .copied()
+    }
+
+    /// Guarda onde a janela separada da conversa `conversa_id` estava (o fechar dela, 9.6). A
+    /// gravação vai às preferências fora da thread da tela; a falha fica no registro, e a próxima
+    /// abre como a primeira.
+    pub fn guardar_lugar_da_janela_de_conversa(&self, conversa_id: i64, lugar: LugarDaJanela) {
+        let Some(preferencias) = self.interno.config.preferencias.clone() else {
+            return;
+        };
+        self.interno.rt.spawn_blocking(move || {
+            let gravou = preferencias.alterar(|p| {
+                p.janelas_de_conversa
+                    .insert(chave_da_conversa(conversa_id), lugar);
+            });
+            if let Err(erro) = gravou {
+                tracing::warn!(%erro, conversa_id, "o lugar da janela da conversa não foi guardado: ela abre no meio da principal");
             }
         });
     }

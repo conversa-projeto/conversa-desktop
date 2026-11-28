@@ -217,6 +217,8 @@ impl FrmPrincipal {
     /// aberto vê de novo o que está à mostra.
     pub fn form_activate(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         telas::definir_janela_ativa(ui, self.form.id, true);
+        // Com janelas de conversa separadas (9.6), a conversa aberta volta a ser a desta janela.
+        telas::janela_conversa::ligacao::principal_ativou(ui, self.form.id);
         if let Some(nucleo) = telas::nucleo(ui) {
             nucleo.janela_focada();
             // A conversa aberta com a janela focada não avisa nem toca (2.11, 5.2).
@@ -243,7 +245,8 @@ impl FrmPrincipal {
     /// para a próxima mensagem de outra pessoa (3.15).
     pub fn form_minimize(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let Some(nucleo) = telas::nucleo(ui) {
-            nucleo.definir_janela_visivel(false);
+            // Uma janela de conversa separada à mostra (9.6) segura o app à mostra.
+            nucleo.definir_janela_visivel(telas::janela_conversa::ligacao::alguma_separada_a_mostra(ui, None));
         }
         telas::janela_escondida::definir(ui, false);
         telas::chat::ligacao::perdeu_o_foco(ui);

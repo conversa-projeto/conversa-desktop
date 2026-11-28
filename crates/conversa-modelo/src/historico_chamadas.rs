@@ -180,6 +180,8 @@ pub struct ChamadaNaLinha {
     pub conversa_id: Option<i64>,
     /// Quem entra no "Ligar novamente" (todos, eu também, como o web).
     pub participantes: Vec<i64>,
+    /// O chat da ligação (6.29, CHA-26): o "Ver chat da chamada", só para quem é membro dele.
+    pub conversa_chat_id: Option<i64>,
 }
 
 /// A linha da `chamada`, vista por `eu`.
@@ -228,6 +230,7 @@ pub fn linha_do_historico(chamada: &ChamadaHistorico, eu: i64) -> ChamadaNaLinha
         criado_em: chamada.criado_em,
         conversa_id: chamada.conversa_id,
         participantes: chamada.participantes.iter().map(|p| p.usuario_id).collect(),
+        conversa_chat_id: chamada.conversa_chat_id.filter(|id| *id > 0),
     }
 }
 
@@ -266,6 +269,16 @@ mod testes {
             participantes,
             conversa_chat_id: None,
         }
+    }
+
+    #[test]
+    fn a_linha_leva_o_chat_da_ligacao_so_com_o_identificador_valido() {
+        let mut com_chat = chamada(3, EU, vec![p(EU, "Ana", StatusParticipante::Entrou)]);
+        assert_eq!(linha_do_historico(&com_chat, EU).conversa_chat_id, None);
+        com_chat.conversa_chat_id = Some(15);
+        assert_eq!(linha_do_historico(&com_chat, EU).conversa_chat_id, Some(15));
+        com_chat.conversa_chat_id = Some(0);
+        assert_eq!(linha_do_historico(&com_chat, EU).conversa_chat_id, None);
     }
 
     fn com_status(mut chamada: ChamadaHistorico, status: StatusChamada) -> ChamadaHistorico {

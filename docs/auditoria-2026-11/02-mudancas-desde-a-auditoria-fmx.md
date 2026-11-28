@@ -43,6 +43,8 @@
 | `b104db8` | 10-18 | Sugestão de pasta pela IA (`/pastas/sugerir`, `/pastas/sugestao`) | Painel de sugestões nas pastas |
 | `331083b` | 10-22 | A conexão parada continua "nesta conversa": o "nesta conversa" só sai com `conversa_id: null` ou ao fechar | Mandar `conversa_id: null` ao sair da conversa, minimizar para a bandeja ou bloquear a sessão |
 
+🆕 **2026-11-27, sem commit ainda** (no `conversa` e no `conversa-web`, esperando o responsável; registro `2026-11-27-06`): a **S15**. O `DELETE /conversa/usuario` aceita, além do próprio vínculo, o de outra pessoa quando quem pede **criou o grupo** (`conversa.criado_por`, a mesma regra do "dono do grupo" das votações) e ainda está nele; o resto volta 403 "Só quem criou o grupo remove outros participantes.". A saída e a remoção mandam o **WS 40** aos que ficam e a quem foi removido. O `GET /conversa/usuarios` traz `criador` em cada membro. No web, o "Remover" só aparece para quem criou. O desktop: o "Remover" no painel do grupo (CON-08).
+
 Pendências novas do servidor que vieram dessas mudanças (S25–S42 no Android) estão no doc 08 desta pasta, já com a numeração única.
 
 ---

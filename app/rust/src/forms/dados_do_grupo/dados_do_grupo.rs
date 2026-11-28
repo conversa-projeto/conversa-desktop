@@ -154,7 +154,7 @@ impl FrmDadosDoGrupo {
         ) else {
             return;
         };
-        ligacao::preencher_participante(ui, linha, membro);
+        ligacao::preencher_participante(ui, self.form.id, linha, membro);
     }
 
     /// A lista do "Adicionar pessoas" pôs a linha `i` à vista.

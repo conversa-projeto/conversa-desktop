@@ -597,3 +597,64 @@ async fn ativar_o_video_sem_camera_so_assiste() {
         TipoDeConexao::Assinatura { video: true }
     );
 }
+
+// --- O som dos outros (TODO 6.14, 6.15, CHA-23) ---
+
+#[tokio::test(start_paused = true)]
+async fn o_som_desligado_cala_as_assinaturas_de_agora_e_as_que_vierem() {
+    let c = cenario(true, false);
+    publicado(&c).await;
+    c.midia
+        .sincronizar(10, participantes(&[7]), false)
+        .await
+        .expect("sincronizou");
+    andar(1).await;
+    let sete = Arc::clone(&c.motor.conexoes_de("assinatura de 7")[0]);
+    assert!(sete.som_ligado(), "o som dos outros começa ligado");
+    assert!(c.midia.som_ligado());
+
+    c.midia.som(false);
+    assert!(!sete.som_ligado());
+    assert!(!c.midia.som_ligado());
+    assert!(
+        c.motor.conexoes_de("publicação")[0].som_ligado(),
+        "a publicação não recebe som: nada muda nela"
+    );
+
+    // Quem entra depois já nasce calado.
+    c.midia
+        .sincronizar(10, participantes(&[7, 8]), false)
+        .await
+        .expect("sincronizou");
+    andar(1).await;
+    assert!(!c.motor.conexoes_de("assinatura de 8")[0].som_ligado());
+
+    // A assinatura refeita (o ICE falhou) também.
+    sete.avisar(EstadoDaConexao::Falhou);
+    andar(2_100).await;
+    let refeita = c.motor.conexoes_de("assinatura de 7");
+    assert_eq!(refeita.len(), 2);
+    assert!(!refeita[1].som_ligado());
+
+    c.midia.som(true);
+    assert!(refeita[1].som_ligado());
+    assert!(c.motor.conexoes_de("assinatura de 8")[0].som_ligado());
+}
+
+#[tokio::test(start_paused = true)]
+async fn encerrar_volta_o_som_dos_outros_ao_ligado() {
+    let c = cenario(true, false);
+    publicado(&c).await;
+    c.midia.som(false);
+    c.midia.encerrar();
+    assert!(c.midia.som_ligado(), "a próxima chamada não nasce muda");
+
+    publicado(&c).await;
+    c.midia
+        .sincronizar(10, participantes(&[7]), false)
+        .await
+        .expect("sincronizou");
+    andar(1).await;
+    let assinaturas = c.motor.conexoes_de("assinatura de 7");
+    assert!(assinaturas.last().is_some_and(|a| a.som_ligado()));
+}

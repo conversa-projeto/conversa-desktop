@@ -72,7 +72,8 @@ pub(crate) fn campo_mudou(ui: &mut Ui, form: ComponentId) {
         estado.form = Some(form);
     }
     esconder(ui, &c);
-    let (Some(nucleo), Some((_, conversa_id))) = (crate::telas::nucleo(ui), super::ligacao::aberto(ui)) else {
+    // A conversa do chat `form` (o da principal ou o de uma janela separada, 9.6).
+    let (Some(nucleo), Some((_, conversa_id))) = (crate::telas::nucleo(ui), super::ligacao::chat_de(ui, form)) else {
         return;
     };
     let sugestoes = nucleo.sugestoes().clone();

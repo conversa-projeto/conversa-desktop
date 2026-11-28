@@ -608,7 +608,8 @@ pub fn parar(ui: &mut Ui) {
     if let Some(player) = &guardado.player {
         player.parar();
     }
-    if let Some((c, _)) = super::ligacao::aberto(ui) {
+    // Os botões de todos os chats abertos, os das janelas separadas também (9.6).
+    for (c, _) in super::ligacao::todos(ui) {
         atualizar(ui, c.form.id);
     }
 }

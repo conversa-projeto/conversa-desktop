@@ -1,0 +1,182 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmAdicionarAChamada",
+    "caption": "Conversa",
+    "border_style": "single",
+    "show_in_taskbar": false,
+    "key_preview": true,
+    "width": 384,
+    "height": 440,
+    "padding": 20,
+    "fill": "superficie",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytCabecalhoAdicionar",
+        "height": 32,
+        "align": "top",
+        "margins": [0, 0, 0, 12],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFecharAdicionar",
+            "text": "",
+            "hint": "Fechar",
+            "modal_result": "cancel",
+            "width": 32,
+            "height": 32,
+            "align": "right",
+            "icon": "material:close",
+            "icon_size": 18,
+            "style": "acao_do_chat"
+          },
+          {
+            "class": "Label",
+            "name": "lblTituloAdicionar",
+            "text": "Adicionar à chamada",
+            "align": "client",
+            "v_align": "center",
+            "style": "heading",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Edit",
+        "name": "edtFiltroAdicionar",
+        "placeholder": "Filtrar por nome",
+        "hint": "Filtrar contatos por nome",
+        "align": "top",
+        "margins": [0, 0, 0, 8],
+        "on_change": "edtFiltroAdicionar_change"
+      },
+      {
+        "class": "Layout",
+        "name": "lytBotoesAdicionar",
+        "height": 32,
+        "align": "bottom",
+        "margins": [0, 16, 0, 0],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnConfirmarAdicionar",
+            "text": "Adicionar",
+            "width": 120,
+            "align": "right",
+            "margins": [8, 0, 0, 0],
+            "style": "accent",
+            "enabled": false,
+            "on_click": "btnConfirmarAdicionar_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnCancelarAdicionar",
+            "text": "Cancelar",
+            "modal_result": "cancel",
+            "width": 120,
+            "align": "right",
+            "style": "flat",
+            "text_color": "texto_secundario"
+          }
+        ]
+      },
+      {
+        "class": "Label",
+        "name": "lblAvisoAdicionar",
+        "text": "Nenhum contato disponível para adicionar.",
+        "height": 40,
+        "align": "top",
+        "h_align": "center",
+        "v_align": "center",
+        "font_size": 14,
+        "trimming": "character",
+        "text_color": "texto_secundario",
+        "visible": false
+      },
+      {
+        "class": "VirtualList",
+        "name": "lstAdicionar",
+        "align": "client",
+        "item_height": 40,
+        "on_bind": "lstAdicionar_bind",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlLinhaAdicionar",
+            "width": 344,
+            "height": 40,
+            "fill": "transparent",
+            "stroke_width": 0,
+            "radius": 0,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlContatoAdicionar",
+                "align": "client",
+                "style": "item_lista",
+                "padding": [4, 6, 4, 6],
+                "cursor": "pointer",
+                "can_focus": true,
+                "tab_stop": true,
+                "children": [
+                  {
+                    "class": "CheckBox",
+                    "name": "chkContatoAdicionar",
+                    "text": "",
+                    "width": 20,
+                    "align": "left",
+                    "margins": [0, 0, 8, 0],
+                    "hit_test": false,
+                    "can_focus": false,
+                    "tab_stop": false
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlInicialAdicionar",
+                    "width": 24,
+                    "height": 24,
+                    "align": "left",
+                    "self_align": "center",
+                    "margins": [0, 0, 8, 0],
+                    "fill": "campo_entrada",
+                    "stroke_width": 0,
+                    "radius": 12,
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblInicialAdicionar",
+                        "text": "",
+                        "align": "client",
+                        "h_align": "center",
+                        "v_align": "center",
+                        "font_size": 10,
+                        "font_weight": "semibold",
+                        "text_color": "primaria",
+                        "hit_test": false
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblNomeAdicionar",
+                    "text": "",
+                    "align": "client",
+                    "v_align": "center",
+                    "font_size": 14,
+                    "trimming": "character",
+                    "text_color": "texto_primario",
+                    "hit_test": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

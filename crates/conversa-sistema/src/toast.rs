@@ -15,6 +15,13 @@
 //!   com o ícone do app (sem a imagem, em vez de não sair).
 //! - **O toque** (no corpo ou num botão) chega ao `ao_tocar` com os argumentos: [`CLIQUE`] no
 //!   corpo, o identificador da ação num botão.
+//! - **A ativação por protocolo** (CON-12; o resto da IR-19 sem o ativador COM): com o
+//!   [`PedidoDeToast::link`], o corpo e os botões de [`PedidoDeToast::acoes_pelo_link`] saem com o
+//!   `activationType="protocol"` e o link (`conversa://conversa/<id>`) no `launch` e no
+//!   `arguments`. O Windows abre o link pelo protocolo registrado (5.8): com o app fechado, ele
+//!   começa com o link no argumento; com o app aberto, a segunda instância o repassa à primeira
+//!   (1.17). O app desktop sem pacote não precisa do ativador COM para isso; os outros botões
+//!   (`activationType="foreground"`) só chegam ao `ao_tocar` com o app aberto.
 //!
 //! Nada de título nem de corpo no registro: só a etiqueta.
 
@@ -45,6 +52,12 @@ pub struct PedidoDeToast {
     pub etiqueta: u32,
     /// Os botões: (identificador, texto).
     pub acoes: Vec<(String, String)>,
+    /// O link que o clique no corpo abre pelo protocolo (`conversa://conversa/<id>`); `None`: o
+    /// clique chega ao `ao_tocar` com o [`CLIQUE`], só com o app aberto.
+    pub link: Option<String>,
+    /// Os botões (pelo identificador) que abrem o [`link`](Self::link) pelo protocolo, como o
+    /// clique no corpo; sem o link, ficam como os outros.
+    pub acoes_pelo_link: Vec<String>,
     /// Sem o som do Windows (o app toca o dele).
     pub silencioso: bool,
     /// Fica na tela até a pessoa tirar.
@@ -87,7 +100,8 @@ pub fn extensao_da_imagem(cabeca: &[u8]) -> Option<&'static str> {
 }
 
 /// O XML do toast (`ToastGeneric`), com a imagem já num arquivo que o toast lê
-/// (`imagem`, o caminho absoluto) e, no silencioso, o `<audio silent="true"/>`.
+/// (`imagem`, o caminho absoluto) e, no silencioso, o `<audio silent="true"/>`. Com o link, o
+/// corpo e os botões que o abrem vão pelo protocolo (o `activationType="protocol"`).
 pub fn xml_do_toast(pedido: &PedidoDeToast, imagem: Option<&str>) -> String {
     let imagem = imagem.map_or_else(String::new, |caminho| {
         let colocacao = if pedido.imagem_grande {
@@ -109,10 +123,14 @@ pub fn xml_do_toast(pedido: &PedidoDeToast, imagem: Option<&str>) -> String {
         .acoes
         .iter()
         .map(|(id, texto)| {
+            let (argumentos, ativacao) = match &pedido.link {
+                Some(link) if pedido.acoes_pelo_link.contains(id) => (link.as_str(), "protocol"),
+                _ => (id.as_str(), "foreground"),
+            };
             format!(
-                r#"<action content="{}" arguments="{}" activationType="foreground"/>"#,
+                r#"<action content="{}" arguments="{}" activationType="{ativacao}"/>"#,
                 escapar(texto),
-                escapar(id)
+                escapar(argumentos)
             )
         })
         .collect();
@@ -127,8 +145,12 @@ pub fn xml_do_toast(pedido: &PedidoDeToast, imagem: Option<&str>) -> String {
     } else {
         ""
     };
+    let inicio = match &pedido.link {
+        Some(link) => format!(r#"launch="{}" activationType="protocol""#, escapar(link)),
+        None => format!(r#"launch="{CLIQUE}""#),
+    };
     format!(
-        r#"<toast launch="{CLIQUE}"{cenario}><visual><binding template="ToastGeneric"><text>{}</text><text>{}</text>{imagem}{progresso}</binding></visual>{acoes}{audio}</toast>"#,
+        r#"<toast {inicio}{cenario}><visual><binding template="ToastGeneric"><text>{}</text><text>{}</text>{imagem}{progresso}</binding></visual>{acoes}{audio}</toast>"#,
         escapar(&pedido.titulo),
         escapar(&pedido.corpo)
     )
@@ -359,6 +381,62 @@ mod testes {
         assert!(xml.starts_with(r#"<toast launch="clique" scenario="reminder">"#));
         assert!(xml.contains(r#"<image placement="hero" src="file:///C:/x.png"/>"#));
         assert!(xml.contains(r#"<progress value="0.500" status="50%"/>"#));
+    }
+
+    #[test]
+    fn com_o_link_o_corpo_e_o_responder_vao_pelo_protocolo_e_o_marcar_como_lida_nao() {
+        let pedido = PedidoDeToast {
+            acoes: vec![
+                ("lida".into(), "Marcar como lida".into()),
+                ("responder".into(), "Responder".into()),
+            ],
+            link: Some("conversa://conversa/42".into()),
+            acoes_pelo_link: vec!["responder".into()],
+            fixo: true,
+            ..pedido()
+        };
+        let xml = xml_do_toast(&pedido, None);
+        assert!(
+            xml.starts_with(
+                r#"<toast launch="conversa://conversa/42" activationType="protocol" scenario="reminder"><visual>"#
+            ),
+            "{xml}"
+        );
+        assert!(
+            xml.ends_with(
+                r#"<actions><action content="Marcar como lida" arguments="lida" activationType="foreground"/><action content="Responder" arguments="conversa://conversa/42" activationType="protocol"/></actions></toast>"#
+            ),
+            "{xml}"
+        );
+        assert!(!xml.contains(CLIQUE), "o corpo não chega pelo `Activated`");
+    }
+
+    #[test]
+    fn o_link_vai_escapado_e_sem_ele_os_botoes_do_link_ficam_no_app() {
+        let com_link = PedidoDeToast {
+            acoes: vec![("responder".into(), "Responder".into())],
+            link: Some(r#"conversa://conversa/42?mensagem=1&x="<y>""#.into()),
+            acoes_pelo_link: vec!["responder".into()],
+            ..pedido()
+        };
+        let xml = xml_do_toast(&com_link, None);
+        let escapado = "conversa://conversa/42?mensagem=1&amp;x=&quot;&lt;y&gt;&quot;";
+        assert!(
+            xml.starts_with(&format!(r#"<toast launch="{escapado}" activationType="protocol">"#)),
+            "{xml}"
+        );
+        assert!(
+            xml.contains(&format!(r#"arguments="{escapado}" activationType="protocol""#)),
+            "{xml}"
+        );
+        let sem_link = PedidoDeToast { link: None, ..com_link };
+        let xml = xml_do_toast(&sem_link, None);
+        assert!(xml.starts_with(r#"<toast launch="clique"><visual>"#), "{xml}");
+        assert!(
+            xml.contains(r#"arguments="responder" activationType="foreground""#),
+            "{xml}"
+        );
+        assert!(!xml.contains("protocol"), "{xml}");
     }
 
     #[test]

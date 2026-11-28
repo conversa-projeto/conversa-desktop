@@ -1,0 +1,277 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmQuemPrecisaConfirmar",
+    "caption": "Conversa",
+    "border_style": "single",
+    "show_in_taskbar": false,
+    "key_preview": true,
+    "width": 384,
+    "height": 480,
+    "padding": 20,
+    "fill": "superficie",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Layout",
+        "name": "lytCabecalhoConfirmacao",
+        "height": 32,
+        "align": "top",
+        "margins": [
+          0,
+          0,
+          0,
+          12
+        ],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnFecharConfirmacao",
+            "text": "",
+            "hint": "Fechar",
+            "modal_result": "cancel",
+            "width": 32,
+            "height": 32,
+            "align": "right",
+            "icon": "material:close",
+            "icon_size": 18,
+            "style": "acao_do_chat"
+          },
+          {
+            "class": "Label",
+            "name": "lblTituloConfirmacao",
+            "text": "Quem precisa confirmar",
+            "align": "client",
+            "v_align": "center",
+            "style": "heading",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Edit",
+        "name": "edtFiltroConfirmacao",
+        "placeholder": "Filtrar por nome",
+        "hint": "Filtrar participantes por nome",
+        "align": "top",
+        "margins": [
+          0,
+          0,
+          0,
+          8
+        ],
+        "on_change": "edtFiltroConfirmacao_change"
+      },
+      {
+        "class": "Panel",
+        "name": "pnlTodos",
+        "height": 36,
+        "align": "top",
+        "style": "item_lista",
+        "padding": [
+          4,
+          6,
+          4,
+          6
+        ],
+        "cursor": "pointer",
+        "can_focus": true,
+        "tab_stop": true,
+        "children": [
+          {
+            "class": "CheckBox",
+            "name": "chkTodos",
+            "text": "",
+            "width": 20,
+            "align": "left",
+            "margins": [
+              0,
+              0,
+              8,
+              0
+            ],
+            "hit_test": false,
+            "can_focus": false,
+            "tab_stop": false
+          },
+          {
+            "class": "Label",
+            "name": "lblTodos",
+            "text": "Todos (0)",
+            "align": "client",
+            "v_align": "center",
+            "font_size": 14,
+            "font_weight": "medium",
+            "text_color": "texto_primario",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlDivisorTodos",
+        "height": 1,
+        "align": "top",
+        "margins": [
+          0,
+          4,
+          0,
+          4
+        ],
+        "fill": "divisor",
+        "stroke_width": 0,
+        "radius": 0,
+        "hit_test": false
+      },
+      {
+        "class": "Layout",
+        "name": "lytBotoesConfirmacao",
+        "height": 32,
+        "align": "bottom",
+        "margins": [
+          0,
+          16,
+          0,
+          0
+        ],
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnConfirmarEscolha",
+            "text": "Pedir confirmação",
+            "width": 152,
+            "align": "right",
+            "margins": [
+              8,
+              0,
+              0,
+              0
+            ],
+            "style": "accent",
+            "on_click": "btnConfirmarEscolha_click"
+          },
+          {
+            "class": "Button",
+            "name": "btnCancelarConfirmacao",
+            "text": "Cancelar",
+            "modal_result": "cancel",
+            "width": 120,
+            "align": "right",
+            "style": "flat",
+            "text_color": "texto_secundario"
+          }
+        ]
+      },
+      {
+        "class": "Label",
+        "name": "lblAvisoConfirmacao",
+        "text": "Carregando participantes",
+        "height": 40,
+        "align": "top",
+        "h_align": "center",
+        "v_align": "center",
+        "font_size": 14,
+        "trimming": "character",
+        "text_color": "texto_secundario",
+        "visible": false
+      },
+      {
+        "class": "VirtualList",
+        "name": "lstQuemConfirma",
+        "align": "client",
+        "item_height": 40,
+        "on_bind": "lstQuemConfirma_bind",
+        "children": [
+          {
+            "class": "Panel",
+            "name": "pnlLinhaQuemConfirma",
+            "width": 344,
+            "height": 40,
+            "fill": "transparent",
+            "stroke_width": 0,
+            "radius": 0,
+            "children": [
+              {
+                "class": "Panel",
+                "name": "pnlQuemConfirma",
+                "style": "item_lista",
+                "padding": [
+                  4,
+                  6,
+                  4,
+                  6
+                ],
+                "cursor": "pointer",
+                "can_focus": true,
+                "tab_stop": true,
+                "children": [
+                  {
+                    "class": "CheckBox",
+                    "name": "chkQuemConfirma",
+                    "text": "",
+                    "width": 20,
+                    "align": "left",
+                    "margins": [
+                      0,
+                      0,
+                      8,
+                      0
+                    ],
+                    "hit_test": false,
+                    "can_focus": false,
+                    "tab_stop": false
+                  },
+                  {
+                    "class": "Panel",
+                    "name": "pnlInicialQuemConfirma",
+                    "width": 24,
+                    "height": 24,
+                    "align": "left",
+                    "self_align": "center",
+                    "margins": [
+                      0,
+                      0,
+                      8,
+                      0
+                    ],
+                    "fill": "campo_entrada",
+                    "stroke_width": 0,
+                    "radius": 12,
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblInicialQuemConfirma",
+                        "text": "",
+                        "align": "client",
+                        "h_align": "center",
+                        "v_align": "center",
+                        "font_size": 10,
+                        "font_weight": "semibold",
+                        "text_color": "primaria",
+                        "hit_test": false
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblNomeQuemConfirma",
+                    "text": "",
+                    "align": "client",
+                    "v_align": "center",
+                    "font_size": 14,
+                    "trimming": "character",
+                    "text_color": "texto_primario",
+                    "hit_test": false
+                  }
+                ],
+                "align": "client"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

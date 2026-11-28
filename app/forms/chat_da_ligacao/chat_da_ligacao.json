@@ -1,0 +1,67 @@
+{
+  "aylis": 1,
+  "root": {
+    "class": "Form",
+    "name": "frmChatDaLigacao",
+    "caption": "Chat da chamada",
+    "position": "screen_center",
+    "width": 440,
+    "height": 560,
+    "min_width": 320,
+    "min_height": 320,
+    "fill": "fundo",
+    "key_preview": true,
+    "on_close": "form_close",
+    "on_key_down": "form_key_down",
+    "children": [
+      {
+        "class": "Panel",
+        "name": "pnlRodapeChatDaLigacao",
+        "height": 48,
+        "align": "bottom",
+        "padding": [12, 8, 12, 8],
+        "fill": "superficie",
+        "stroke_width": 0,
+        "radius": 0,
+        "children": [
+          {
+            "class": "Button",
+            "name": "btnAbrirChatCompleto",
+            "text": "Abrir o chat completo",
+            "width": 190,
+            "align": "right",
+            "style": "acao_do_arquivo",
+            "on_click": "btnAbrirChatCompleto_click"
+          }
+        ]
+      },
+      {
+        "class": "Panel",
+        "name": "pnlDivisorChatDaLigacao",
+        "height": 1,
+        "align": "bottom",
+        "fill": "divisor",
+        "stroke_width": 0,
+        "radius": 0
+      },
+      {
+        "class": "Label",
+        "name": "lblVazioChatDaLigacao",
+        "text": "Ninguém escreveu no chat da chamada.",
+        "align": "client",
+        "h_align": "center",
+        "v_align": "center",
+        "wrap": true,
+        "font_size": 13,
+        "text_color": "texto_secundario",
+        "visible": false,
+        "hit_test": false
+      },
+      {
+        "class": "Layout",
+        "name": "lytChatDaLigacao",
+        "align": "client"
+      }
+    ]
+  }
+}

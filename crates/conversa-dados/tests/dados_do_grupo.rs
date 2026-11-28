@@ -32,7 +32,7 @@ const PRAZO: Duration = Duration::from_secs(5);
 /// Os membros como o servidor manda: sem ordem, e o `id` de cada linha é o do vínculo.
 const MEMBROS: &str = r#"[
     {"id":301,"usuario_id":9,"nome":"Conceição Dias","avatar_url":null},
-    {"id":302,"usuario_id":7,"nome":"Ana Souza","avatar_url":null},
+    {"id":302,"usuario_id":7,"nome":"Ana Souza","avatar_url":null,"criador":true},
     {"id":303,"usuario_id":8,"nome":"bruno Lima","avatar_url":null}
 ]"#;
 
@@ -68,7 +68,7 @@ impl Servidor {
                 }
                 ("GET", "/api/conversas") => Some(RespostaFalsa::json(200, &conversas.lock().expect("lista"))),
                 ("GET", "/api/conversa/usuarios") => Some(RespostaFalsa::json(200, MEMBROS)),
-                ("PATCH" | "PUT", _) if recusar.load(Ordering::SeqCst) => {
+                ("PATCH" | "PUT" | "DELETE", _) if recusar.load(Ordering::SeqCst) => {
                     Some(RespostaFalsa::json(403, r#"{"error":"Acesso negado!"}"#))
                 }
                 ("PATCH", "/api/conversa") => Some(RespostaFalsa::json(
@@ -81,6 +81,10 @@ impl Servidor {
                 )),
                 ("DELETE", "/api/conversa/usuario") if r.parametro("id").as_deref() == Some("302") => Some(
                     RespostaFalsa::json(200, &format!(r#"{{"id":302,"conversa_id":{GRUPO},"usuario_id":{EU}}}"#)),
+                ),
+                // O do Bruno: eu criei o grupo (S15).
+                ("DELETE", "/api/conversa/usuario") if r.parametro("id").as_deref() == Some("303") => Some(
+                    RespostaFalsa::json(200, &format!(r#"{{"id":303,"conversa_id":{GRUPO},"usuario_id":8}}"#)),
                 ),
                 ("DELETE", "/api/conversa/usuario") => Some(RespostaFalsa::json(403, r#"{"error":"Acesso negado!"}"#)),
                 _ => None,
@@ -304,6 +308,24 @@ async fn sair_tira_o_meu_vinculo_e_a_conversa_some_mesmo_sem_a_recarga() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quem_criou_vem_com_os_membros_e_remover_tira_o_vinculo_do_outro_sem_tirar_a_conversa() {
+    let servidor = Servidor::subir().await;
+    let nucleo = montar(&servidor).await;
+    let (membros, criador) = nucleo.conversas().membros_e_criador(GRUPO).await.expect("os membros");
+    assert_eq!(criador, Some(EU), "o criador marcado");
+    assert_eq!(membros.len(), 3);
+    let antes = servidor.quantos();
+
+    assert_eq!(nucleo.conversas().remover_membro(GRUPO, 303).await, Ok(()));
+    assert_eq!(
+        servidor.pedidos_desde(antes),
+        ["DELETE /api/conversa/usuario?id=303"],
+        "o vínculo do Bruno (303), e não o id dele (8); a lista não recarrega"
+    );
+    assert!(nome_do_grupo(&nucleo).is_some(), "o grupo fica na minha lista");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn o_403_volta_com_a_mensagem_e_nada_muda() {
     let servidor = Servidor::subir().await;
     let nucleo = montar(&servidor).await;
@@ -317,8 +339,8 @@ async fn o_403_volta_com_a_mensagem_e_nada_muda() {
             .alterar_avatar_do_grupo(GRUPO, Some(&AvatarDoGrupo::Emoji("🏠".into())))
             .await,
         nucleo.conversas().adicionar_membro(GRUPO, 10).await,
-        // O vínculo de outra pessoa (o do Bruno): o servidor de hoje só aceita o próprio (S15).
-        nucleo.conversas().sair_do_grupo(GRUPO, 303).await,
+        // O vínculo de outra pessoa (o do Bruno), recusado (S15: quem não criou o grupo).
+        nucleo.conversas().remover_membro(GRUPO, 303).await,
     ] {
         match erro {
             Err(erro @ ErroApi::Servidor { status: 403, .. }) => {

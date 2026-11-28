@@ -10,6 +10,10 @@
     "frmAcessos.edtNovo_change": 1,
     "frmAcessos.lstAcessos_bind": 1,
     "frmAcessos.swtBotNovo_change": 1,
+    "frmAdicionarAChamada.btnConfirmarAdicionar_click": 1,
+    "frmAdicionarAChamada.edtFiltroAdicionar_change": 1,
+    "frmAdicionarAChamada.form_key_down": 1,
+    "frmAdicionarAChamada.lstAdicionar_bind": 1,
     "frmAgendadas.form_key_down": 1,
     "frmAgendadas.lstAgendadas_bind": 1,
     "frmAgendar.btnConfirmarAgendar_click": 1,
@@ -56,16 +60,30 @@
     "frmChamadas.dteDe_change": 1,
     "frmChamadas.edtBuscaHistorico_change": 1,
     "frmChamadas.lstHistorico_bind": 1,
+    "frmChamando.btnAdicionarAChamada_click": 1,
+    "frmChamando.btnAnteriorNaChamada_click": 1,
+    "frmChamando.btnApenasAssistir_click": 1,
     "frmChamando.btnCamera_click": 1,
+    "frmChamando.btnChatDaChamada_click": 1,
     "frmChamando.btnDesligar_click": 1,
     "frmChamando.btnExpandirChamada_click": 1,
+    "frmChamando.btnFecharChatDaChamada_click": 1,
     "frmChamando.btnFixarChamada_click": 1,
     "frmChamando.btnMicrofone_click": 1,
     "frmChamando.btnMinimizarChamada_click": 1,
+    "frmChamando.btnModoDestaque_click": 1,
+    "frmChamando.btnModoGrade_click": 1,
+    "frmChamando.btnModoUnica_click": 1,
+    "frmChamando.btnProximoNaChamada_click": 1,
     "frmChamando.btnSom_click": 1,
+    "frmChamando.btnTela_click": 1,
+    "frmChamando.btnTransmitirTambem_click": 1,
+    "frmChamando.form_activate": 1,
     "frmChamando.form_close_query": 1,
+    "frmChamando.form_deactivate": 1,
     "frmChamando.form_key_down": 1,
     "frmChamando.form_resize": 1,
+    "frmChamando.memPrimeiraDaChamada_submit": 1,
     "frmChamando.pnlCabecalhoChamada_pointer_down": 1,
     "frmChamando.tmrDuracaoChamada_timer": 1,
     "frmChamando.tskChamando_button": 2,
@@ -75,35 +93,39 @@
     "frmChat.btnAnexar_click": 3,
     "frmChat.btnAnteriores_click": 1,
     "frmChat.btnCancelarResposta_click": 1,
+    "frmChat.btnChamadaTela_click": 1,
     "frmChat.btnChamadaVideo_click": 1,
     "frmChat.btnChamadaVoz_click": 1,
     "frmChat.btnEnviar_click": 2,
+    "frmChat.btnEscolherConfirmacao_click": 1,
     "frmChat.btnGravar_click": 1,
     "frmChat.btnGravar_pointer_down": 2,
     "frmChat.btnGravar_pointer_move": 2,
     "frmChat.btnGravar_pointer_up": 1,
     "frmChat.btnIrAoFinal_click": 1,
+    "frmChat.btnNaoConfirmar_click": 1,
     "frmChat.btnNaoPostar_click": 1,
     "frmChat.btnNaoResponderPostagem_click": 1,
     "frmChat.btnNovasMensagens_click": 1,
     "frmChat.btnParticipantes_click": 1,
     "frmChat.btnPastas_click": 1,
     "frmChat.btnPesquisar_click": 1,
-    "frmChat.btnResumirConversa_click": 1,
+    "frmChat.btnResumirConversa_click": 2,
     "frmChat.dlgAnexos_select": 1,
     "frmChat.edtTituloPostagem_change": 1,
-    "frmChat.itcMensagens_intercept": 5,
+    "frmChat.itcMensagens_intercept": 7,
     "frmChat.lstAnexosDoCampo_bind": 1,
-    "frmChat.lstMensagens_bind": 9,
+    "frmChat.lstMensagens_bind": 10,
     "frmChat.lstMensagens_load_previous": 1,
     "frmChat.lstMensagens_resize": 4,
-    "frmChat.lstMensagens_wheel": 5,
+    "frmChat.lstMensagens_wheel": 6,
     "frmChat.lstQuemReagiu_bind": 1,
     "frmChat.lytLinhaTitulo_resize": 1,
     "frmChat.mdTextoOutro_link": 1,
     "frmChat.mdTextoPostagem_link": 1,
     "frmChat.mdTextoPropria_link": 1,
     "frmChat.mdTextoResposta_link": 1,
+    "frmChat.mdTexto_code_toggle": 1,
     "frmChat.mdTexto_pointer_leave": 1,
     "frmChat.mdTexto_pointer_move": 1,
     "frmChat.mdTexto_span_click": 1,
@@ -115,6 +137,7 @@
     "frmChat.mniArquivo_click": 1,
     "frmChat.mniCamera_click": 1,
     "frmChat.mniColar_click": 1,
+    "frmChat.mniConfirmarLeitura_click": 1,
     "frmChat.mniCopiar_click": 1,
     "frmChat.mniFigurinha_click": 1,
     "frmChat.mniPostagem_click": 1,
@@ -122,9 +145,12 @@
     "frmChat.mniSelecionarTudo_click": 1,
     "frmChat.mniVotacao_click": 1,
     "frmChat.pmnCampo_popup": 2,
-    "frmChat.pnlAvatar_click": 2,
+    "frmChat.pnlAvatar_click": 3,
     "frmChat.pnlCitacao_click": 1,
     "frmChat.pnlSugestaoIa_click": 1,
+    "frmChatDaLigacao.btnAbrirChatCompleto_click": 1,
+    "frmChatDaLigacao.form_close": 1,
+    "frmChatDaLigacao.form_key_down": 1,
     "frmComponentes.bnrAviso_close": 1,
     "frmComponentes.btnAviso_click": 1,
     "frmComponentes.btnCarregando_click": 1,
@@ -157,6 +183,7 @@
     "frmConversas.mniDesafixar_click": 1,
     "frmConversas.mniDesarquivar_click": 1,
     "frmConversas.mniFixar_click": 1,
+    "frmConversas.mniNovaJanela_click": 1,
     "frmConversas.pmnConversa_popup": 3,
     "frmCores.btnRestaurarCores_click": 1,
     "frmCores.btnRestaurarGrupo_click": 1,
@@ -185,7 +212,7 @@
     "frmDadosDoGrupo.edtNome_change": 1,
     "frmDadosDoGrupo.edtNome_key_down": 1,
     "frmDadosDoGrupo.lstCandidatos_bind": 1,
-    "frmDadosDoGrupo.lstMembros_bind": 1,
+    "frmDadosDoGrupo.lstMembros_bind": 2,
     "frmDadosDoGrupo.pkrEmoji_select": 2,
     "frmDispositivos.btnAbrirCamera_click": 1,
     "frmDispositivos.btnAbrirMicrofone_click": 1,
@@ -196,6 +223,8 @@
     "frmEncaminhar.edtBuscaDestino_change": 1,
     "frmEncaminhar.form_key_down": 2,
     "frmEncaminhar.lstDestinos_bind": 1,
+    "frmEscolherTela.form_key_down": 1,
+    "frmEscolherTela.lstFontes_bind": 1,
     "frmEstado.estErro_action": 1,
     "frmExemplo.btnRecarregar_click": 1,
     "frmExemplo.form_close": 1,
@@ -209,6 +238,18 @@
     "frmGravacao.btnPausarGravacao_click": 1,
     "frmGravacao.tmrGravacao_timer": 1,
     "frmGravacao.wavGravacao_seek": 1,
+    "frmInserirCodigo.btnEnviarCodigo_click": 1,
+    "frmInserirCodigo.btnInserirCodigo_click": 1,
+    "frmInserirCodigo.cbxLinguagemCodigo_change": 1,
+    "frmInserirCodigo.form_key_down": 1,
+    "frmInserirCodigo.memCodigo_change": 1,
+    "frmJanelaConversa.form_activate": 1,
+    "frmJanelaConversa.form_close": 1,
+    "frmJanelaConversa.form_deactivate": 1,
+    "frmJanelaConversa.form_key_down": 1,
+    "frmJanelaConversa.form_minimize": 1,
+    "frmJanelaConversa.form_restore": 1,
+    "frmJanelaConversa.zonJanelaConversa_change": 1,
     "frmLogin.btnCriarConta_click": 1,
     "frmLogin.btnEntrar_click": 1,
     "frmLogin.btnTrocarServidor_click": 1,
@@ -271,11 +312,11 @@
     "frmPrincipal.btnSecao_click": 1,
     "frmPrincipal.btnTentarAgora_click": 1,
     "frmPrincipal.btnVoltarParaAChamada_click": 1,
-    "frmPrincipal.form_activate": 5,
+    "frmPrincipal.form_activate": 6,
     "frmPrincipal.form_close_query": 2,
     "frmPrincipal.form_deactivate": 3,
     "frmPrincipal.form_key_down": 3,
-    "frmPrincipal.form_minimize": 3,
+    "frmPrincipal.form_minimize": 4,
     "frmPrincipal.form_restore": 4,
     "frmPrincipal.form_show": 6,
     "frmPrincipal.mniNaoPerturbe1h_click": 1,
@@ -290,6 +331,10 @@
     "frmPrincipal.zonConversa_change": 1,
     "frmPrincipal.zonConversa_file_enter": 1,
     "frmPrincipal.zonConversa_file_leave": 1,
+    "frmQuemPrecisaConfirmar.btnConfirmarEscolha_click": 1,
+    "frmQuemPrecisaConfirmar.edtFiltroConfirmacao_change": 1,
+    "frmQuemPrecisaConfirmar.form_key_down": 1,
+    "frmQuemPrecisaConfirmar.lstQuemConfirma_bind": 1,
     "frmRegistroDoApp.btnAbrirPastaRegistro_click": 1,
     "frmRegistroDoApp.btnApagarRegistro_click": 1,
     "frmRegistroDoApp.btnAtualizarRegistro_click": 1,
@@ -381,6 +426,10 @@
         "frmAcessos/lstAcessos.on_bind": "lstAcessos_bind",
         "frmAcessos/memInstrucoesNovo.on_change": "edtNovo_change",
         "frmAcessos/swtBotNovo.on_change": "swtBotNovo_change",
+        "frmAdicionarAChamada/btnConfirmarAdicionar.on_click": "btnConfirmarAdicionar_click",
+        "frmAdicionarAChamada/edtFiltroAdicionar.on_change": "edtFiltroAdicionar_change",
+        "frmAdicionarAChamada/frmAdicionarAChamada.on_key_down": "form_key_down",
+        "frmAdicionarAChamada/lstAdicionar.on_bind": "lstAdicionar_bind",
         "frmAgendadas/frmAgendadas.on_key_down": "form_key_down",
         "frmAgendadas/lstAgendadas.on_bind": "lstAgendadas_bind",
         "frmAgendar/btnConfirmarAgendar.on_click": "btnConfirmarAgendar_click",
@@ -430,16 +479,30 @@
         "frmChamadas/dteDe.on_change": "dteDe_change",
         "frmChamadas/edtBuscaHistorico.on_change": "edtBuscaHistorico_change",
         "frmChamadas/lstHistorico.on_bind": "lstHistorico_bind",
+        "frmChamando/btnAdicionarAChamada.on_click": "btnAdicionarAChamada_click",
+        "frmChamando/btnAnteriorNaChamada.on_click": "btnAnteriorNaChamada_click",
+        "frmChamando/btnApenasAssistir.on_click": "btnApenasAssistir_click",
         "frmChamando/btnCamera.on_click": "btnCamera_click",
+        "frmChamando/btnChatDaChamada.on_click": "btnChatDaChamada_click",
         "frmChamando/btnDesligar.on_click": "btnDesligar_click",
         "frmChamando/btnExpandirChamada.on_click": "btnExpandirChamada_click",
+        "frmChamando/btnFecharChatDaChamada.on_click": "btnFecharChatDaChamada_click",
         "frmChamando/btnFixarChamada.on_click": "btnFixarChamada_click",
         "frmChamando/btnMicrofone.on_click": "btnMicrofone_click",
         "frmChamando/btnMinimizarChamada.on_click": "btnMinimizarChamada_click",
+        "frmChamando/btnModoDestaque.on_click": "btnModoDestaque_click",
+        "frmChamando/btnModoGrade.on_click": "btnModoGrade_click",
+        "frmChamando/btnModoUnica.on_click": "btnModoUnica_click",
+        "frmChamando/btnProximoNaChamada.on_click": "btnProximoNaChamada_click",
         "frmChamando/btnSom.on_click": "btnSom_click",
+        "frmChamando/btnTela.on_click": "btnTela_click",
+        "frmChamando/btnTransmitirTambem.on_click": "btnTransmitirTambem_click",
+        "frmChamando/frmChamando.on_activate": "form_activate",
         "frmChamando/frmChamando.on_close_query": "form_close_query",
+        "frmChamando/frmChamando.on_deactivate": "form_deactivate",
         "frmChamando/frmChamando.on_key_down": "form_key_down",
         "frmChamando/frmChamando.on_resize": "form_resize",
+        "frmChamando/memPrimeiraDaChamada.on_submit": "memPrimeiraDaChamada_submit",
         "frmChamando/pnlCabecalhoChamada.on_pointer_down": "pnlCabecalhoChamada_pointer_down",
         "frmChamando/tmrDuracaoChamada.on_timer": "tmrDuracaoChamada_timer",
         "frmChamando/tskChamando.on_button": "tskChamando_button",
@@ -449,14 +512,17 @@
         "frmChat/btnAnexar.on_click": "btnAnexar_click",
         "frmChat/btnAnteriores.on_click": "btnAnteriores_click",
         "frmChat/btnCancelarResposta.on_click": "btnCancelarResposta_click",
+        "frmChat/btnChamadaTela.on_click": "btnChamadaTela_click",
         "frmChat/btnChamadaVideo.on_click": "btnChamadaVideo_click",
         "frmChat/btnChamadaVoz.on_click": "btnChamadaVoz_click",
         "frmChat/btnEnviar.on_click": "btnEnviar_click",
+        "frmChat/btnEscolherConfirmacao.on_click": "btnEscolherConfirmacao_click",
         "frmChat/btnGravar.on_click": "btnGravar_click",
         "frmChat/btnGravar.on_pointer_down": "btnGravar_pointer_down",
         "frmChat/btnGravar.on_pointer_move": "btnGravar_pointer_move",
         "frmChat/btnGravar.on_pointer_up": "btnGravar_pointer_up",
         "frmChat/btnIrAoFinal.on_click": "btnIrAoFinal_click",
+        "frmChat/btnNaoConfirmar.on_click": "btnNaoConfirmar_click",
         "frmChat/btnNaoPostar.on_click": "btnNaoPostar_click",
         "frmChat/btnNaoResponderPostagem.on_click": "btnNaoResponderPostagem_click",
         "frmChat/btnNovasMensagens.on_click": "btnNovasMensagens_click",
@@ -474,19 +540,26 @@
         "frmChat/lstMensagens.on_wheel": "lstMensagens_wheel",
         "frmChat/lstQuemReagiu.on_bind": "lstQuemReagiu_bind",
         "frmChat/lytLinhaTitulo.on_resize": "lytLinhaTitulo_resize",
+        "frmChat/mdReveladaOutro.on_code_toggle": "mdTexto_code_toggle",
+        "frmChat/mdReveladaPropria.on_code_toggle": "mdTexto_code_toggle",
+        "frmChat/mdTextoAntesOutro.on_code_toggle": "mdTexto_code_toggle",
         "frmChat/mdTextoAntesOutro.on_link": "mdTextoOutro_link",
         "frmChat/mdTextoAntesOutro.on_pointer_leave": "mdTexto_pointer_leave",
         "frmChat/mdTextoAntesOutro.on_pointer_move": "mdTexto_pointer_move",
         "frmChat/mdTextoAntesOutro.on_span_click": "mdTexto_span_click",
+        "frmChat/mdTextoAntesPropria.on_code_toggle": "mdTexto_code_toggle",
         "frmChat/mdTextoAntesPropria.on_link": "mdTextoPropria_link",
         "frmChat/mdTextoAntesPropria.on_pointer_leave": "mdTexto_pointer_leave",
         "frmChat/mdTextoAntesPropria.on_pointer_move": "mdTexto_pointer_move",
         "frmChat/mdTextoAntesPropria.on_span_click": "mdTexto_span_click",
+        "frmChat/mdTextoOutro.on_code_toggle": "mdTexto_code_toggle",
         "frmChat/mdTextoOutro.on_link": "mdTextoOutro_link",
         "frmChat/mdTextoOutro.on_pointer_leave": "mdTexto_pointer_leave",
         "frmChat/mdTextoOutro.on_pointer_move": "mdTexto_pointer_move",
         "frmChat/mdTextoOutro.on_span_click": "mdTexto_span_click",
+        "frmChat/mdTextoPostagem.on_code_toggle": "mdTexto_code_toggle",
         "frmChat/mdTextoPostagem.on_link": "mdTextoPostagem_link",
+        "frmChat/mdTextoPropria.on_code_toggle": "mdTexto_code_toggle",
         "frmChat/mdTextoPropria.on_link": "mdTextoPropria_link",
         "frmChat/mdTextoPropria.on_pointer_leave": "mdTexto_pointer_leave",
         "frmChat/mdTextoPropria.on_pointer_move": "mdTexto_pointer_move",
@@ -500,6 +573,7 @@
         "frmChat/mniArquivo.on_click": "mniArquivo_click",
         "frmChat/mniCamera.on_click": "mniCamera_click",
         "frmChat/mniColar.on_click": "mniColar_click",
+        "frmChat/mniConfirmarLeitura.on_click": "mniConfirmarLeitura_click",
         "frmChat/mniCopiar.on_click": "mniCopiar_click",
         "frmChat/mniFigurinha.on_click": "mniFigurinha_click",
         "frmChat/mniPostagem.on_click": "mniPostagem_click",
@@ -519,6 +593,9 @@
         "frmChat/pnlCitacaoOutro.on_click": "pnlCitacao_click",
         "frmChat/pnlCitacaoPropria.on_click": "pnlCitacao_click",
         "frmChat/pnlSugestaoIa.on_click": "pnlSugestaoIa_click",
+        "frmChatDaLigacao/btnAbrirChatCompleto.on_click": "btnAbrirChatCompleto_click",
+        "frmChatDaLigacao/frmChatDaLigacao.on_close": "form_close",
+        "frmChatDaLigacao/frmChatDaLigacao.on_key_down": "form_key_down",
         "frmComponentes/bnrAviso.on_close": "bnrAviso_close",
         "frmComponentes/btnAviso.on_click": "btnAviso_click",
         "frmComponentes/btnCarregando.on_click": "btnCarregando_click",
@@ -582,6 +659,7 @@
         "frmConversas/mniDesafixar.on_click": "mniDesafixar_click",
         "frmConversas/mniDesarquivar.on_click": "mniDesarquivar_click",
         "frmConversas/mniFixar.on_click": "mniFixar_click",
+        "frmConversas/mniNovaJanela.on_click": "mniNovaJanela_click",
         "frmConversas/pmnConversa.on_popup": "pmnConversa_popup",
         "frmCores/btnRestaurarAvisos.on_click": "btnRestaurarGrupo_click",
         "frmCores/btnRestaurarBaloes.on_click": "btnRestaurarGrupo_click",
@@ -640,6 +718,8 @@
         "frmEncaminhar/edtBuscaDestino.on_change": "edtBuscaDestino_change",
         "frmEncaminhar/frmEncaminhar.on_key_down": "form_key_down",
         "frmEncaminhar/lstDestinos.on_bind": "lstDestinos_bind",
+        "frmEscolherTela/frmEscolherTela.on_key_down": "form_key_down",
+        "frmEscolherTela/lstFontes.on_bind": "lstFontes_bind",
         "frmEstado/estErro.on_action": "estErro_action",
         "frmExemplo/btnRecarregar.on_click": "btnRecarregar_click",
         "frmExemplo/frmExemplo.on_close": "form_close",
@@ -653,6 +733,18 @@
         "frmGravacao/btnPausarGravacao.on_click": "btnPausarGravacao_click",
         "frmGravacao/tmrGravacao.on_timer": "tmrGravacao_timer",
         "frmGravacao/wavGravacao.on_seek": "wavGravacao_seek",
+        "frmInserirCodigo/btnEnviarCodigo.on_click": "btnEnviarCodigo_click",
+        "frmInserirCodigo/btnInserirCodigo.on_click": "btnInserirCodigo_click",
+        "frmInserirCodigo/cbxLinguagemCodigo.on_change": "cbxLinguagemCodigo_change",
+        "frmInserirCodigo/frmInserirCodigo.on_key_down": "form_key_down",
+        "frmInserirCodigo/memCodigo.on_change": "memCodigo_change",
+        "frmJanelaConversa/frmJanelaConversa.on_activate": "form_activate",
+        "frmJanelaConversa/frmJanelaConversa.on_close": "form_close",
+        "frmJanelaConversa/frmJanelaConversa.on_deactivate": "form_deactivate",
+        "frmJanelaConversa/frmJanelaConversa.on_key_down": "form_key_down",
+        "frmJanelaConversa/frmJanelaConversa.on_minimize": "form_minimize",
+        "frmJanelaConversa/frmJanelaConversa.on_restore": "form_restore",
+        "frmJanelaConversa/zonJanelaConversa.on_change": "zonJanelaConversa_change",
         "frmLogin/btnCriarConta.on_click": "btnCriarConta_click",
         "frmLogin/btnEntrar.on_click": "btnEntrar_click",
         "frmLogin/btnTrocarServidor.on_click": "btnTrocarServidor_click",
@@ -766,6 +858,10 @@
         "frmPrincipal/zonConversa.on_change": "zonConversa_change",
         "frmPrincipal/zonConversa.on_file_enter": "zonConversa_file_enter",
         "frmPrincipal/zonConversa.on_file_leave": "zonConversa_file_leave",
+        "frmQuemPrecisaConfirmar/btnConfirmarEscolha.on_click": "btnConfirmarEscolha_click",
+        "frmQuemPrecisaConfirmar/edtFiltroConfirmacao.on_change": "edtFiltroConfirmacao_change",
+        "frmQuemPrecisaConfirmar/frmQuemPrecisaConfirmar.on_key_down": "form_key_down",
+        "frmQuemPrecisaConfirmar/lstQuemConfirma.on_bind": "lstQuemConfirma_bind",
         "frmRegistroDoApp/btnAbrirPastaRegistro.on_click": "btnAbrirPastaRegistro_click",
         "frmRegistroDoApp/btnApagarRegistro.on_click": "btnApagarRegistro_click",
         "frmRegistroDoApp/btnAtualizarRegistro.on_click": "btnAtualizarRegistro_click",
@@ -891,6 +987,22 @@
         },
         "frmAcessos.swtBotNovo_change": {
           "hash": "v2:1eac1f3fa4305e8a",
+          "seen": 1
+        },
+        "frmAdicionarAChamada.btnConfirmarAdicionar_click": {
+          "hash": "v2:bee4000467399f21",
+          "seen": 1
+        },
+        "frmAdicionarAChamada.edtFiltroAdicionar_change": {
+          "hash": "v2:e27ce58b42d07520",
+          "seen": 1
+        },
+        "frmAdicionarAChamada.form_key_down": {
+          "hash": "v2:e4b166e970b73297",
+          "seen": 1
+        },
+        "frmAdicionarAChamada.lstAdicionar_bind": {
+          "hash": "v2:b0d5da888e5056c1",
           "seen": 1
         },
         "frmAgendadas.form_key_down": {
@@ -1077,8 +1189,24 @@
           "hash": "v2:039310da6d786ae5",
           "seen": 1
         },
+        "frmChamando.btnAdicionarAChamada_click": {
+          "hash": "v2:53371a9f94c1fb06",
+          "seen": 1
+        },
+        "frmChamando.btnAnteriorNaChamada_click": {
+          "hash": "v2:34c7bbddacf87a3c",
+          "seen": 1
+        },
+        "frmChamando.btnApenasAssistir_click": {
+          "hash": "v2:aad7492fec5551f7",
+          "seen": 1
+        },
         "frmChamando.btnCamera_click": {
           "hash": "v2:48f8843a87047267",
+          "seen": 1
+        },
+        "frmChamando.btnChatDaChamada_click": {
+          "hash": "v2:70ebebc4bc81a75b",
           "seen": 1
         },
         "frmChamando.btnDesligar_click": {
@@ -1087,6 +1215,10 @@
         },
         "frmChamando.btnExpandirChamada_click": {
           "hash": "v2:2bf65c4990a4b437",
+          "seen": 1
+        },
+        "frmChamando.btnFecharChatDaChamada_click": {
+          "hash": "v2:47f02a058b164005",
           "seen": 1
         },
         "frmChamando.btnFixarChamada_click": {
@@ -1101,12 +1233,44 @@
           "hash": "v2:7bd5aa9193d1bec6",
           "seen": 1
         },
+        "frmChamando.btnModoDestaque_click": {
+          "hash": "v2:f78063f9b74373f9",
+          "seen": 1
+        },
+        "frmChamando.btnModoGrade_click": {
+          "hash": "v2:4fb09c6ee6e068e0",
+          "seen": 1
+        },
+        "frmChamando.btnModoUnica_click": {
+          "hash": "v2:3807dbaf6e98c7cb",
+          "seen": 1
+        },
+        "frmChamando.btnProximoNaChamada_click": {
+          "hash": "v2:5237f04bb4a31ba9",
+          "seen": 1
+        },
         "frmChamando.btnSom_click": {
           "hash": "v2:cb4e3ef6cbc3864b",
           "seen": 1
         },
+        "frmChamando.btnTela_click": {
+          "hash": "v2:8c0721ebae1e5de0",
+          "seen": 1
+        },
+        "frmChamando.btnTransmitirTambem_click": {
+          "hash": "v2:cf7595970820b33c",
+          "seen": 1
+        },
+        "frmChamando.form_activate": {
+          "hash": "v2:630c755584072019",
+          "seen": 1
+        },
         "frmChamando.form_close_query": {
           "hash": "v2:5062727527c9b749",
+          "seen": 1
+        },
+        "frmChamando.form_deactivate": {
+          "hash": "v2:3867010cc28a7f1c",
           "seen": 1
         },
         "frmChamando.form_key_down": {
@@ -1115,6 +1279,10 @@
         },
         "frmChamando.form_resize": {
           "hash": "v2:ca5ad6510ea594bf",
+          "seen": 1
+        },
+        "frmChamando.memPrimeiraDaChamada_submit": {
+          "hash": "v2:60660a3e7dae7faa",
           "seen": 1
         },
         "frmChamando.pnlCabecalhoChamada_pointer_down": {
@@ -1153,6 +1321,10 @@
           "hash": "v2:f8a9e5e2e417c241",
           "seen": 1
         },
+        "frmChat.btnChamadaTela_click": {
+          "hash": "v2:b5aa98ec282b75d0",
+          "seen": 1
+        },
         "frmChat.btnChamadaVideo_click": {
           "hash": "v2:2d58dcf21b462964",
           "seen": 1
@@ -1164,6 +1336,10 @@
         "frmChat.btnEnviar_click": {
           "hash": "v2:b629d1a210e69f4f",
           "seen": 2
+        },
+        "frmChat.btnEscolherConfirmacao_click": {
+          "hash": "v2:b800adeec195e325",
+          "seen": 1
         },
         "frmChat.btnGravar_click": {
           "hash": "v2:0e1beaaac5000095",
@@ -1183,6 +1359,10 @@
         },
         "frmChat.btnIrAoFinal_click": {
           "hash": "v2:67b10af991c2b211",
+          "seen": 1
+        },
+        "frmChat.btnNaoConfirmar_click": {
+          "hash": "v2:50c534bbf92b496e",
           "seen": 1
         },
         "frmChat.btnNaoPostar_click": {
@@ -1210,8 +1390,8 @@
           "seen": 1
         },
         "frmChat.btnResumirConversa_click": {
-          "hash": "v2:7c67ab520a85e59a",
-          "seen": 1
+          "hash": "v2:752aab21f94d0bbb",
+          "seen": 2
         },
         "frmChat.dlgAnexos_select": {
           "hash": "v2:69203b52b3681b45",
@@ -1222,16 +1402,16 @@
           "seen": 1
         },
         "frmChat.itcMensagens_intercept": {
-          "hash": "v2:2ae548189502d1da",
-          "seen": 5
+          "hash": "v2:299d62ea4cef600a",
+          "seen": 7
         },
         "frmChat.lstAnexosDoCampo_bind": {
           "hash": "v2:3ed84008986407ea",
           "seen": 1
         },
         "frmChat.lstMensagens_bind": {
-          "hash": "v2:9afb402445f5a9d2",
-          "seen": 9
+          "hash": "v2:6c9a3d4303fcbae0",
+          "seen": 10
         },
         "frmChat.lstMensagens_load_previous": {
           "hash": "v2:31146529d894eef8",
@@ -1242,8 +1422,8 @@
           "seen": 4
         },
         "frmChat.lstMensagens_wheel": {
-          "hash": "v2:e86968dc996475a7",
-          "seen": 5
+          "hash": "v2:d11c27b32cd2af71",
+          "seen": 6
         },
         "frmChat.lstQuemReagiu_bind": {
           "hash": "v2:ebe4bc5617d380de",
@@ -1267,6 +1447,10 @@
         },
         "frmChat.mdTextoResposta_link": {
           "hash": "v2:3ed2ddf2341b050b",
+          "seen": 1
+        },
+        "frmChat.mdTexto_code_toggle": {
+          "hash": "v2:6ada66756802bd7d",
           "seen": 1
         },
         "frmChat.mdTexto_pointer_leave": {
@@ -1309,8 +1493,16 @@
           "hash": "v2:1af702ae81996972",
           "seen": 1
         },
+        "frmChat.mniCodigo_click": {
+          "hash": "v2:bb34aa548afcaeb1",
+          "seen": 0
+        },
         "frmChat.mniColar_click": {
           "hash": "v2:06e43c3e0c089f90",
+          "seen": 1
+        },
+        "frmChat.mniConfirmarLeitura_click": {
+          "hash": "v2:e236e57b89eb6f75",
           "seen": 1
         },
         "frmChat.mniCopiar_click": {
@@ -1342,8 +1534,8 @@
           "seen": 2
         },
         "frmChat.pnlAvatar_click": {
-          "hash": "v2:5a968a4e9e51e176",
-          "seen": 2
+          "hash": "v2:193304a639b61701",
+          "seen": 3
         },
         "frmChat.pnlCitacao_click": {
           "hash": "v2:1804420a9e10f48d",
@@ -1351,6 +1543,18 @@
         },
         "frmChat.pnlSugestaoIa_click": {
           "hash": "v2:0a9a614cba332996",
+          "seen": 1
+        },
+        "frmChatDaLigacao.btnAbrirChatCompleto_click": {
+          "hash": "v2:60359339d7e7029d",
+          "seen": 1
+        },
+        "frmChatDaLigacao.form_close": {
+          "hash": "v2:981c03f94fa775a4",
+          "seen": 1
+        },
+        "frmChatDaLigacao.form_key_down": {
+          "hash": "v2:193875e88befb6bd",
           "seen": 1
         },
         "frmComponentes.bnrAviso_close": {
@@ -1481,6 +1685,10 @@
           "hash": "v2:4a21336c7f7581ee",
           "seen": 1
         },
+        "frmConversas.mniNovaJanela_click": {
+          "hash": "v2:82e18f471df74211",
+          "seen": 1
+        },
         "frmConversas.pmnConversa_popup": {
           "hash": "v2:b23dfcd6a5e9e2e6",
           "seen": 3
@@ -1594,8 +1802,8 @@
           "seen": 1
         },
         "frmDadosDoGrupo.lstMembros_bind": {
-          "hash": "v2:66ea49b9d67a6b8f",
-          "seen": 1
+          "hash": "v2:611e7f35c03f7a3a",
+          "seen": 2
         },
         "frmDadosDoGrupo.pkrEmoji_select": {
           "hash": "v2:d60d319726691838",
@@ -1635,6 +1843,14 @@
         },
         "frmEncaminhar.lstDestinos_bind": {
           "hash": "v2:e10c73217803e65f",
+          "seen": 1
+        },
+        "frmEscolherTela.form_key_down": {
+          "hash": "v2:d130f5ad3c42d813",
+          "seen": 1
+        },
+        "frmEscolherTela.lstFontes_bind": {
+          "hash": "v2:9047fa5cb3a37ae2",
           "seen": 1
         },
         "frmEstado.estErro_action": {
@@ -1687,6 +1903,54 @@
         },
         "frmGravacao.wavGravacao_seek": {
           "hash": "v2:53acf671bd6664fe",
+          "seen": 1
+        },
+        "frmInserirCodigo.btnEnviarCodigo_click": {
+          "hash": "v2:72b99f024dadf9fd",
+          "seen": 1
+        },
+        "frmInserirCodigo.btnInserirCodigo_click": {
+          "hash": "v2:bcbdd36b18c894f0",
+          "seen": 1
+        },
+        "frmInserirCodigo.cbxLinguagemCodigo_change": {
+          "hash": "v2:7f499a26f6edf7a7",
+          "seen": 1
+        },
+        "frmInserirCodigo.form_key_down": {
+          "hash": "v2:9db55554a39ddd17",
+          "seen": 1
+        },
+        "frmInserirCodigo.memCodigo_change": {
+          "hash": "v2:63167296ba24f65b",
+          "seen": 1
+        },
+        "frmJanelaConversa.form_activate": {
+          "hash": "v2:06bc32f372305a4b",
+          "seen": 1
+        },
+        "frmJanelaConversa.form_close": {
+          "hash": "v2:981c03f94fa775a4",
+          "seen": 1
+        },
+        "frmJanelaConversa.form_deactivate": {
+          "hash": "v2:829fb4fb8b63ca0e",
+          "seen": 1
+        },
+        "frmJanelaConversa.form_key_down": {
+          "hash": "v2:ded2546ca685343f",
+          "seen": 1
+        },
+        "frmJanelaConversa.form_minimize": {
+          "hash": "v2:93488d2126a8f112",
+          "seen": 1
+        },
+        "frmJanelaConversa.form_restore": {
+          "hash": "v2:70008efde4e3cd79",
+          "seen": 1
+        },
+        "frmJanelaConversa.zonJanelaConversa_change": {
+          "hash": "v2:e1b4cc19c47e58ef",
           "seen": 1
         },
         "frmLogin.btnCriarConta_click": {
@@ -1938,8 +2202,8 @@
           "seen": 1
         },
         "frmPrincipal.form_activate": {
-          "hash": "v2:762438ce18aa4862",
-          "seen": 5
+          "hash": "v2:0970807b54dc9a1e",
+          "seen": 6
         },
         "frmPrincipal.form_close_query": {
           "hash": "v2:6342610edb7a56bb",
@@ -1954,8 +2218,8 @@
           "seen": 3
         },
         "frmPrincipal.form_minimize": {
-          "hash": "v2:45e9f01091d76c0f",
-          "seen": 3
+          "hash": "v2:7d5b583bed1d5389",
+          "seen": 4
         },
         "frmPrincipal.form_restore": {
           "hash": "v2:fc2f843d04bd7609",
@@ -2011,6 +2275,22 @@
         },
         "frmPrincipal.zonConversa_file_leave": {
           "hash": "v2:711df0510d70e4f6",
+          "seen": 1
+        },
+        "frmQuemPrecisaConfirmar.btnConfirmarEscolha_click": {
+          "hash": "v2:bee4000467399f21",
+          "seen": 1
+        },
+        "frmQuemPrecisaConfirmar.edtFiltroConfirmacao_change": {
+          "hash": "v2:64d31e8a64154908",
+          "seen": 1
+        },
+        "frmQuemPrecisaConfirmar.form_key_down": {
+          "hash": "v2:d130f5ad3c42d813",
+          "seen": 1
+        },
+        "frmQuemPrecisaConfirmar.lstQuemConfirma_bind": {
+          "hash": "v2:d9044e63f0c37fec",
           "seen": 1
         },
         "frmRegistroDoApp.btnAbrirPastaRegistro_click": {
@@ -2357,6 +2637,7 @@
     "btnAbaUsuarios",
     "btnAbrir",
     "btnAbrirCamera",
+    "btnAbrirChatCompleto",
     "btnAbrirMensagemAnexo",
     "btnAbrirMicrofone",
     "btnAbrirNotificacoes",
@@ -2371,6 +2652,7 @@
     "btnAceitarTodas",
     "btnAcoesMensagem",
     "btnAdicionar",
+    "btnAdicionarAChamada",
     "btnAdicionarOpcao",
     "btnAfastar",
     "btnAgendadas",
@@ -2378,10 +2660,12 @@
     "btnAlterarFoto",
     "btnAnexar",
     "btnAnexos",
+    "btnAnteriorNaChamada",
     "btnAnteriores",
     "btnApagarPropria",
     "btnApagarRegistro",
     "btnApagarResposta",
+    "btnApenasAssistir",
     "btnAproximar",
     "btnArquivos",
     "btnAtender",
@@ -2402,17 +2686,23 @@
     "btnCadastrar",
     "btnCamera",
     "btnCancelar",
+    "btnCancelarAdicionar",
     "btnCancelarAgendada",
     "btnCancelarAgendar",
+    "btnCancelarCodigo",
+    "btnCancelarConfirmacao",
+    "btnCancelarEscolha",
     "btnCancelarNovo",
     "btnCancelarPesquisa",
     "btnCancelarPrazo",
     "btnCancelarResposta",
     "btnCancelarVotacao",
     "btnCarregando",
+    "btnChamadaTela",
     "btnChamadaVideo",
     "btnChamadaVoz",
     "btnChamadas",
+    "btnChamarDeNovo",
     "btnChat",
     "btnChatDaChamada",
     "btnCompartilharPasta",
@@ -2422,7 +2712,9 @@
     "btnConfirmacaoOutro",
     "btnConfirmacaoPropria",
     "btnConfirmar",
+    "btnConfirmarAdicionar",
     "btnConfirmarAgendar",
+    "btnConfirmarEscolha",
     "btnConteudo",
     "btnCopiar",
     "btnCopiarDiagnostico",
@@ -2435,7 +2727,9 @@
     "btnDesligar",
     "btnDiminuirPdf",
     "btnDirecaoTodos",
+    "btnEditarCodigo",
     "btnEmoji",
+    "btnEmojiDoCampo",
     "btnEmojiMenu0",
     "btnEmojiMenu1",
     "btnEmojiMenu2",
@@ -2449,17 +2743,24 @@
     "btnEntrar",
     "btnEnviados",
     "btnEnviar",
+    "btnEnviarCodigo",
     "btnEnviarFoto",
     "btnEnviarGravacao",
     "btnErro",
+    "btnEscolherConfirmacao",
     "btnExcluirPasta",
     "btnExcluirRamal",
     "btnExpandirChamada",
     "btnFaixa",
     "btnFechar",
+    "btnFecharAdicionar",
     "btnFecharAgendadas",
     "btnFecharAgendar",
     "btnFecharCamera",
+    "btnFecharChatDaChamada",
+    "btnFecharCodigo",
+    "btnFecharConfirmacao",
+    "btnFecharEscolha",
     "btnFecharOffice",
     "btnFecharPdf",
     "btnFecharPerfilUsuario",
@@ -2484,6 +2785,7 @@
     "btnIgnorarSugestao",
     "btnImagem",
     "btnImagens",
+    "btnInserirCodigo",
     "btnIrAoFinal",
     "btnJaTenhoConta",
     "btnLigarNovamente",
@@ -2500,9 +2802,14 @@
     "btnMaisReacoesPropria",
     "btnMicrofone",
     "btnMinimizarChamada",
+    "btnModoDestaque",
+    "btnModoGrade",
+    "btnModoUnica",
     "btnMostrarMenu",
+    "btnNaoConfirmar",
     "btnNaoPostar",
     "btnNaoResponderPostagem",
+    "btnNovaJanela",
     "btnNovaPasta",
     "btnNovasMensagens",
     "btnNovoGrupo",
@@ -2527,6 +2834,7 @@
     "btnPorNaPasta",
     "btnPrazoEnqueteOutro",
     "btnPrazoEnquetePropria",
+    "btnProximoNaChamada",
     "btnReacaoOutro0",
     "btnReacaoOutro1",
     "btnReacaoOutro2",
@@ -2552,6 +2860,7 @@
     "btnRefazer",
     "btnRemoverAnexo",
     "btnRemoverAvatar",
+    "btnRemoverCodigo",
     "btnRemoverFoto",
     "btnRemoverOpcao1",
     "btnRemoverOpcao10",
@@ -2565,6 +2874,7 @@
     "btnRemoverOpcao7",
     "btnRemoverOpcao8",
     "btnRemoverOpcao9",
+    "btnRemoverParticipante",
     "btnRemoverTokenEmbeddings",
     "btnRemoverTokenIa",
     "btnRenomear",
@@ -2611,6 +2921,7 @@
     "btnTodas",
     "btnTranscreverOutro",
     "btnTranscreverPropria",
+    "btnTransmitirTambem",
     "btnTrocarCamera",
     "btnTrocarServidor",
     "btnVazio",
@@ -2618,19 +2929,25 @@
     "btnVelocidadePropria",
     "btnVerAnexos",
     "btnVerAnexosUsuario",
+    "btnVerChatHistorico",
     "btnVerNaConversa",
     "btnVerTodasPostagem",
     "btnVoltarAoChat",
     "btnVoltarParaAChamada",
     "btnZoomPdf",
     "camVisor",
+    "cbxLinguagemCodigo",
     "chkCadastroAberto",
     "chkComPrazo",
+    "chkContatoAdicionar",
     "chkForcarRelay",
     "chkMembro",
     "chkMultipla",
     "chkPermissaoDireita",
     "chkPermissaoEsquerda",
+    "chkQuemConfirma",
+    "chkSomDaTela",
+    "chkTodos",
     "corBadgeNaoLidas",
     "corBolhaOutro",
     "corBolhaPropria",
@@ -2676,6 +2993,8 @@
     "edtFcmEmail",
     "edtFcmProjeto",
     "edtFiltro",
+    "edtFiltroAdicionar",
+    "edtFiltroConfirmacao",
     "edtGravacaoDias",
     "edtIaModelo",
     "edtIaUrl",
@@ -2728,6 +3047,7 @@
     "estSecao",
     "estVazio",
     "frmAcessos",
+    "frmAdicionarAChamada",
     "frmAgendadas",
     "frmAgendar",
     "frmAnexos",
@@ -2739,6 +3059,7 @@
     "frmChamadas",
     "frmChamando",
     "frmChat",
+    "frmChatDaLigacao",
     "frmComponentes",
     "frmConfiguracoes",
     "frmConfirmacao",
@@ -2748,10 +3069,13 @@
     "frmDadosDoGrupo",
     "frmDispositivos",
     "frmEncaminhar",
+    "frmEscolherTela",
     "frmEstado",
     "frmExemplo",
     "frmFigurinhas",
     "frmGravacao",
+    "frmInserirCodigo",
+    "frmJanelaConversa",
     "frmLogin",
     "frmNovaVotacao",
     "frmPastaAberta",
@@ -2762,6 +3086,7 @@
     "frmPesquisaNaConversa",
     "frmPrazoVotacao",
     "frmPrincipal",
+    "frmQuemPrecisaConfirmar",
     "frmRegistroDoApp",
     "frmResumoConversa",
     "frmSelecaoNoChat",
@@ -2773,6 +3098,8 @@
     "frmVisualizadorOffice",
     "frmVisualizadorPdf",
     "frmVisualizadorVideo",
+    "grdFaixaDaChamada",
+    "grdQuadrosDaChamada",
     "icnCelulaAnexo1",
     "icnCelulaAnexo2",
     "icnCelulaAnexo3",
@@ -2795,6 +3122,8 @@
     "icoArquivoPropria",
     "icoChamadaOutro",
     "icoChamadaPropria",
+    "icoCodigoDoCampo",
+    "icoConfirmando",
     "icoEntregue",
     "icoEnviada",
     "icoEnviando",
@@ -2802,6 +3131,7 @@
     "icoEscolhido",
     "icoFalhou",
     "icoFixada",
+    "icoFonte",
     "icoFotoOutro",
     "icoFotoPropria",
     "icoGrupo",
@@ -2874,8 +3204,11 @@
     "lblAvatares",
     "lblAviso",
     "lblAvisoAcessos",
+    "lblAvisoAdicionar",
     "lblAvisoCelular",
+    "lblAvisoConfirmacao",
     "lblAvisoDados",
+    "lblAvisoDetalheStatus",
     "lblAvisoDoCache",
     "lblAvisoDoIniciar",
     "lblAvisoFoto",
@@ -2906,6 +3239,7 @@
     "lblCliqueImagemOutro",
     "lblCliqueImagemPropria",
     "lblCompartilharPasta",
+    "lblConfirmando",
     "lblConfirmarSenha",
     "lblContagemPastaAberta",
     "lblContagemPesquisa",
@@ -2941,6 +3275,7 @@
     "lblDiaPasta",
     "lblDialogos",
     "lblDicaCamera",
+    "lblDicaEscolha",
     "lblDicaMultipla",
     "lblDicaPrazo",
     "lblDigitando",
@@ -2962,6 +3297,7 @@
     "lblErroAgendar",
     "lblErroCamera",
     "lblErroCarregarSistema",
+    "lblErroChatDaChamada",
     "lblErroEnqueteOutro",
     "lblErroEnquetePropria",
     "lblErroNovoPrazo",
@@ -3000,6 +3336,7 @@
     "lblHoraAudioPropria",
     "lblHoraChamadaOutro",
     "lblHoraChamadaPropria",
+    "lblHoraDetalheStatus",
     "lblHoraEmojiOutro",
     "lblHoraEmojiPropria",
     "lblHoraEnqueteOutro",
@@ -3020,10 +3357,13 @@
     "lblHoraResposta",
     "lblIaModelo",
     "lblIaUrl",
+    "lblInicialAdicionar",
+    "lblInicialQuemConfirma",
     "lblIniciarComOWindows",
     "lblInstrucoesNovo",
     "lblLegenda",
     "lblLicencaAviso",
+    "lblLinguagemCodigo",
     "lblLoginAcessos",
     "lblLoginNovo",
     "lblMembro",
@@ -3043,16 +3383,19 @@
     "lblNenhumContato",
     "lblNenhumDestino",
     "lblNenhumPeriferico",
+    "lblNenhumaFonte",
     "lblNestaConversa",
     "lblNinguemAcessos",
     "lblNome",
     "lblNomeAcessos",
+    "lblNomeAdicionar",
     "lblNomeAnexo",
     "lblNomeAudioOutro",
     "lblNomeAudioPropria",
     "lblNomeAviso",
     "lblNomeCartaoMencao",
     "lblNomeDoComputador",
+    "lblNomeDoQuadro",
     "lblNomeHistorico",
     "lblNomeNovo",
     "lblNomeOffice",
@@ -3061,6 +3404,7 @@
     "lblNomePdf",
     "lblNomePerfil",
     "lblNomePeriferico",
+    "lblNomeQuemConfirma",
     "lblNomeQuemReagiu",
     "lblNomeResposta",
     "lblNomeUsuario",
@@ -3084,6 +3428,7 @@
     "lblParticipantesChamadaPropria",
     "lblPastaDaSelecao",
     "lblPastaSugestao",
+    "lblPedidoDeVideo",
     "lblPendenciasAssunto",
     "lblPergunta",
     "lblPerguntaEnqueteOutro",
@@ -3096,7 +3441,9 @@
     "lblPrazoAgendada",
     "lblPrevia",
     "lblPreviaAtividade",
+    "lblPreviaCodigo",
     "lblPrioridadeTela",
+    "lblProcurandoFontes",
     "lblPropriasAcessos",
     "lblQuadros",
     "lblQualidadeAudio",
@@ -3142,6 +3489,7 @@
     "lblSeloAtividade",
     "lblSeloDoTipo",
     "lblSemCandidatos",
+    "lblSemChatDaChamada",
     "lblSemIaNovo",
     "lblSemPastasDaSelecao",
     "lblSemPermissaoFoto",
@@ -3156,12 +3504,14 @@
     "lblServidorTurn",
     "lblSistemaDaSessao",
     "lblSituacaoChaveFcm",
+    "lblSituacaoDoQuadro",
     "lblSituacaoEnqueteOutro",
     "lblSituacaoEnquetePropria",
     "lblSituacaoTokenEmbeddings",
     "lblSituacaoTokenIa",
     "lblSobretituloConfiguracoes",
     "lblSoltar",
+    "lblSolteNumaPasta",
     "lblStatusPrivacidade",
     "lblStatusSugestoes",
     "lblSubtitulo",
@@ -3230,8 +3580,10 @@
     "lblTextoTokenIa",
     "lblTextoTranscritorUrl",
     "lblTipoChamando",
+    "lblTipoFonte",
     "lblTipoRecebida",
     "lblTitulo",
+    "lblTituloAdicionar",
     "lblTituloAgendadas",
     "lblTituloAgendar",
     "lblTituloAnexos",
@@ -3250,6 +3602,7 @@
     "lblTituloChamadaOutro",
     "lblTituloChamadaPropria",
     "lblTituloChamadasSistema",
+    "lblTituloChatDaChamada",
     "lblTituloCitacao2Outro",
     "lblTituloCitacao2Propria",
     "lblTituloCitacao3Outro",
@@ -3260,15 +3613,21 @@
     "lblTituloCitacao5Propria",
     "lblTituloCitacaoOutro",
     "lblTituloCitacaoPropria",
+    "lblTituloCodigo",
     "lblTituloConfiguracoes",
+    "lblTituloConfirmacao",
     "lblTituloCores",
     "lblTituloDadosLocais",
     "lblTituloDadosPerfil",
     "lblTituloDestino",
+    "lblTituloDetalheStatus",
     "lblTituloDoGrupo",
+    "lblTituloDoPedido",
     "lblTituloDoTipo",
     "lblTituloEmbeddings",
+    "lblTituloEscolha",
     "lblTituloFirebase",
+    "lblTituloFonte",
     "lblTituloFotoPerfil",
     "lblTituloGrupo",
     "lblTituloHistorico",
@@ -3295,6 +3654,7 @@
     "lblTituloVersao",
     "lblTituloVideoQualidade",
     "lblTituloVotacao",
+    "lblTodos",
     "lblTokenEmbeddings",
     "lblTokenIa",
     "lblTotalAcessos",
@@ -3330,7 +3690,11 @@
     "lblUsuarioTurn",
     "lblValemParaTodos",
     "lblVazio",
+    "lblVazioChatDaLigacao",
     "lblVazioResumo",
+    "lblVendoSuaTela",
+    "lblVerChatChamadaOutro",
+    "lblVerChatChamadaPropria",
     "lblVerificandoPermissoes",
     "lblVersao",
     "lblVotantesOpcaoOutro",
@@ -3343,6 +3707,7 @@
     "lotFigurinhaOutro",
     "lotFigurinhaPropria",
     "lstAcessos",
+    "lstAdicionar",
     "lstAgendadas",
     "lstAnexos",
     "lstAnexosDoCampo",
@@ -3350,9 +3715,12 @@
     "lstAtividades",
     "lstAvisos",
     "lstCandidatos",
+    "lstCodigosDoCampo",
     "lstConversas",
     "lstDestinos",
+    "lstDetalheStatus",
     "lstFigurinhas",
+    "lstFontes",
     "lstGaleria",
     "lstHistorico",
     "lstMaisReacoes",
@@ -3362,6 +3730,7 @@
     "lstPastas",
     "lstPastasDaSelecao",
     "lstPerifericos",
+    "lstQuemConfirma",
     "lstQuemReagiu",
     "lstRegistro",
     "lstResultados",
@@ -3435,6 +3804,7 @@
     "lytAvatarContato",
     "lytAvatarDaResposta",
     "lytAvatarDoGrupo",
+    "lytAvatarDoQuadro",
     "lytAvatarGrupo",
     "lytAvatarHistorico",
     "lytAvatarMembro",
@@ -3451,9 +3821,14 @@
     "lytBolhaOutro",
     "lytBolhaPropria",
     "lytBotoes",
+    "lytBotoesAdicionar",
     "lytBotoesAgendar",
     "lytBotoesChamando",
+    "lytBotoesCodigo",
+    "lytBotoesConfirmacao",
     "lytBotoesDoAvatar",
+    "lytBotoesDoPedido",
+    "lytBotoesEscolha",
     "lytBotoesFotoPerfil",
     "lytBotoesNovo",
     "lytBotoesPrazo",
@@ -3466,13 +3841,18 @@
     "lytBuscaTodos",
     "lytCabecaResposta",
     "lytCabecalho",
+    "lytCabecalhoAdicionar",
     "lytCabecalhoAgendadas",
     "lytCabecalhoAgendar",
     "lytCabecalhoAvisos",
     "lytCabecalhoBaloes",
     "lytCabecalhoChamadaOutro",
     "lytCabecalhoChamadaPropria",
+    "lytCabecalhoCodigo",
+    "lytCabecalhoCodigoDoCampo",
     "lytCabecalhoConfiguracoes",
+    "lytCabecalhoConfirmacao",
+    "lytCabecalhoEscolha",
     "lytCabecalhoPostagem",
     "lytCabecalhoPrazo",
     "lytCabecalhoPrincipal",
@@ -3490,9 +3870,14 @@
     "lytCentroDaChamada",
     "lytCentroDosBotoes",
     "lytChat",
+    "lytChatDaChamada",
+    "lytChatDaLigacao",
     "lytChavesPrivacidade",
+    "lytCodigoDoCampo",
+    "lytCodigosDoCampo",
     "lytColunaAgendar",
     "lytColunaAnexar",
+    "lytColunaEmoji",
     "lytColunaEnviar",
     "lytConcluirAtividade",
     "lytConfirmarSenha",
@@ -3507,6 +3892,8 @@
     "lytDepoisDoObturador",
     "lytDesdeUsuario",
     "lytDesligar",
+    "lytDestaqueDaChamada",
+    "lytDetalheStatus",
     "lytDia",
     "lytDiaPasta",
     "lytDialogos",
@@ -3556,6 +3943,7 @@
     "lytLegenda",
     "lytLimparCache",
     "lytLinhaAtividade",
+    "lytLinhaDetalheStatus",
     "lytLinhaDigitando",
     "lytLinhaGravando",
     "lytLinhaOpcaoOutro",
@@ -3569,9 +3957,11 @@
     "lytListaPermissoes",
     "lytLoginNovo",
     "lytMaisReacao",
+    "lytMeioDoQuadro",
     "lytMensagens",
     "lytMenuLateral",
     "lytMiniaturaAnexo",
+    "lytModelosDaChamada",
     "lytNome",
     "lytNomeHistorico",
     "lytNomePerfil",
@@ -3616,6 +4006,8 @@
     "lytPrazoVotacao",
     "lytPrevia",
     "lytPrimaria",
+    "lytQuadroPrincipal",
+    "lytQuadrosDaChamada",
     "lytQuemReagiu",
     "lytRamal",
     "lytRamalESenha",
@@ -3646,6 +4038,7 @@
     "lytSeletorResolucao",
     "lytSeletorTema",
     "lytSeletorTemaPronto",
+    "lytSemChatDaChamada",
     "lytSemTempoReal",
     "lytSenhaAtual",
     "lytSenhaNovo",
@@ -3682,6 +4075,7 @@
     "lytTextosChamadaOutro",
     "lytTextosChamadaPropria",
     "lytTextosDestino",
+    "lytTextosFonte",
     "lytTextosHistorico",
     "lytTextosItem",
     "lytTextosMicrofone",
@@ -3731,14 +4125,18 @@
     "mdTextoPropriaPasta",
     "mdTextoResposta",
     "memChaveFcm",
+    "memCodigo",
     "memInstrucoesNovo",
     "memLinhas",
     "memMensagem",
+    "memPrimeiraDaChamada",
     "mniAbrirConversa",
     "mniArquivar",
     "mniArquivo",
     "mniCamera",
+    "mniCodigo",
     "mniColar",
+    "mniConfirmarLeitura",
     "mniCopiar",
     "mniCopiarImagem",
     "mniDadosDoGrupo",
@@ -3753,6 +4151,7 @@
     "mniNaoPerturbe30",
     "mniNaoPerturbe8h",
     "mniNaoPerturbeDesligar",
+    "mniNovaJanela",
     "mniPostagem",
     "mniRecortar",
     "mniSairDoConversa",
@@ -3770,6 +4169,7 @@
     "ntfMensagem",
     "ntfSessao",
     "pkrEmoji",
+    "pkrEmojiDoCampo",
     "pkrReacao",
     "pmnBandeja",
     "pmnCampo",
@@ -3815,6 +4215,7 @@
     "pnlCabecalhoAnexos",
     "pnlCabecalhoAtividades",
     "pnlCabecalhoChamada",
+    "pnlCabecalhoChatDaChamada",
     "pnlCabecalhoHistorico",
     "pnlCadastroSistema",
     "pnlCampo",
@@ -3832,6 +4233,7 @@
     "pnlChamadaOutro",
     "pnlChamadaPropria",
     "pnlChamadasSistema",
+    "pnlChatDaChamada",
     "pnlChipAtividade",
     "pnlCitacao2Outro",
     "pnlCitacao2Propria",
@@ -3843,8 +4245,11 @@
     "pnlCitacao5Propria",
     "pnlCitacaoOutro",
     "pnlCitacaoPropria",
+    "pnlCodigoDoCampo",
     "pnlCompartilharPasta",
+    "pnlConfirmando",
     "pnlContato",
+    "pnlContatoAdicionar",
     "pnlControles",
     "pnlControlesChamada",
     "pnlControlesVideo",
@@ -3877,6 +4282,7 @@
     "pnlDivisorAviso",
     "pnlDivisorBarra",
     "pnlDivisorCabecalho",
+    "pnlDivisorChatDaLigacao",
     "pnlDivisorConfiguracoes",
     "pnlDivisorContagem",
     "pnlDivisorControles",
@@ -3886,6 +4292,7 @@
     "pnlDivisorEnqueteOutro",
     "pnlDivisorEnquetePropria",
     "pnlDivisorEntradaRegistro",
+    "pnlDivisorFonte",
     "pnlDivisorHistorico",
     "pnlDivisorLinha",
     "pnlDivisorLista",
@@ -3901,6 +4308,7 @@
     "pnlDivisorResumo",
     "pnlDivisorSugestoes",
     "pnlDivisorTelefoneUsuario",
+    "pnlDivisorTodos",
     "pnlDivisorTopoConfiguracoes",
     "pnlDivisorTopoPasta",
     "pnlEmbeddingsSistema",
@@ -3936,6 +4344,7 @@
     "pnlFigurinhaOutro",
     "pnlFigurinhaPropria",
     "pnlFirebaseSistema",
+    "pnlFonte",
     "pnlFotoOutro",
     "pnlFotoPerfil",
     "pnlFotoPropria",
@@ -3959,6 +4368,8 @@
     "pnlIconeSoltar",
     "pnlImagemOutro",
     "pnlImagemPropria",
+    "pnlInicialAdicionar",
+    "pnlInicialQuemConfirma",
     "pnlIniciarComOWindows",
     "pnlIntroQualidade",
     "pnlItem",
@@ -3967,6 +4378,7 @@
     "pnlLegenda",
     "pnlLinha",
     "pnlLinhaAcessos",
+    "pnlLinhaAdicionar",
     "pnlLinhaAgendada",
     "pnlLinhaAnexo",
     "pnlLinhaAntes",
@@ -3976,11 +4388,13 @@
     "pnlLinhaCandidato",
     "pnlLinhaDepois",
     "pnlLinhaDestino",
+    "pnlLinhaFonte",
     "pnlLinhaHistorico",
     "pnlLinhaMembro",
     "pnlLinhaParticipante",
     "pnlLinhaPasta",
     "pnlLinhaPeriferico",
+    "pnlLinhaQuemConfirma",
     "pnlLinhaResultado",
     "pnlLinhaSugestao",
     "pnlLista",
@@ -4012,6 +4426,7 @@
     "pnlOpcaoEnquetePropria",
     "pnlPasta",
     "pnlPastaDaSelecao",
+    "pnlPedidoDeVideo",
     "pnlPendenteAtividade",
     "pnlPerfilEmbutido",
     "pnlPeriferico",
@@ -4027,6 +4442,8 @@
     "pnlPontoGravacao",
     "pnlPostagem",
     "pnlPostando",
+    "pnlQuadroDaChamada",
+    "pnlQuemConfirma",
     "pnlQuemReagiu",
     "pnlRamal",
     "pnlRegistroEmbutido",
@@ -4036,6 +4453,9 @@
     "pnlResultado",
     "pnlResultadoPesquisa",
     "pnlResultadosPesquisa",
+    "pnlRetanguloPasta",
+    "pnlRetanguloSelecao",
+    "pnlRodapeChatDaLigacao",
     "pnlRotuloUltimas",
     "pnlSairDaConta",
     "pnlSecao",
@@ -4061,6 +4481,7 @@
     "pnlTelaQualidade",
     "pnlTemaAparencia",
     "pnlTemaPronto",
+    "pnlTodos",
     "pnlTopo",
     "pnlTopoOffice",
     "pnlTopoPasta",
@@ -4073,6 +4494,8 @@
     "pnlVersao",
     "pnlVideoQualidade",
     "popAcoesMensagem",
+    "popDetalheStatus",
+    "popEmojiDoCampo",
     "popMaisEmojis",
     "popMaisReacoes",
     "popOpcoesPasta",
@@ -4082,6 +4505,7 @@
     "prgEnvioPropria",
     "prgOpcaoOutro",
     "prgOpcaoPropria",
+    "rctBarraConfirmando",
     "rctBarraPostando",
     "rctBarraRespondendo",
     "rctBarraRespondendoMensagem",
@@ -4128,6 +4552,7 @@
     "tmePrazoVotacao",
     "tmrAudio",
     "tmrDestaque",
+    "tmrDetalheStatus",
     "tmrDuracaoChamada",
     "tmrGravacao",
     "tmrNaoPerturbe",
@@ -4144,6 +4569,7 @@
     "wavAudioOutro",
     "wavAudioPropria",
     "wavGravacao",
-    "zonConversa"
+    "zonConversa",
+    "zonJanelaConversa"
   ]
 }

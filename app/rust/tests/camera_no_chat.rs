@@ -4,7 +4,7 @@
 //! **câmera falsa** (nenhum teste liga a webcam: o `CameraView` do form fica sempre desligado).
 //!
 //! - o "+" abre o menu com "Arquivo" e "Câmera"; sem a permissão de imagem ou sem câmera ligada,
-//!   o "Câmera" não existe, e o "+" abre direto o diálogo dos arquivos (o de antes);
+//!   o "Câmera" não existe (o "+" abre o menu assim mesmo: o "Código" da 7.29 está sempre nele);
 //! - **a câmera só liga pela ação** ("Câmera", "Refazer", "Trocar de câmera") e desliga ao tirar a
 //!   foto, ao fechar e com o chat que fecha;
 //! - a foto vai em JPEG (`foto-<ms>.jpg`) e, depois dela, a legenda aparada, numa mensagem só
@@ -649,15 +649,20 @@ fn refazer_apaga_a_foto_e_liga_de_novo_e_o_esc_fecha_sem_mandar_nada() {
 }
 
 #[test]
-fn sem_a_permissao_de_imagem_ou_sem_camera_o_mais_abre_direto_o_dialogo() {
-    // Sem a permissão de imagem (o vídeo sozinho não basta: a câmera ainda não grava vídeo).
+fn sem_a_permissao_de_imagem_ou_sem_camera_o_mais_nao_tem_a_camera() {
+    // Sem a permissão de imagem (o vídeo sozinho não basta: a câmera ainda não grava vídeo). O "+"
+    // abre o menu, sem o "Câmera": o "Código" (7.29) está sempre nele (até a 7.29, com só o
+    // "Arquivo", o "+" ia direto ao diálogo).
     let sem_imagem = cenario(Some(&[codigo::ARQUIVO, codigo::VIDEO]), &["webcam-1"]);
     let mut app = conversa::app_com(sem_imagem.nucleo.clone()).expect("o app abre");
     let ui = &mut app.ui;
     let (principal, c, dialogo) = abrir_o_chat(ui, &sem_imagem);
     clicar(ui, c.btnAnexar.id);
-    assert_eq!(dialogo.aberturas(), 1, "o diálogo, direto");
-    assert!(!menu_aberto(ui, principal));
+    assert_eq!(dialogo.aberturas(), 0, "o menu, não o diálogo");
+    assert!(menu_aberto(ui, principal));
+    assert!(!c.mniCamera.visible(ui) && c.mniArquivo.visible(ui) && c.mniCodigo.visible(ui));
+    escolher(ui, principal, c.mniArquivo.id);
+    assert_eq!(dialogo.aberturas(), 1, "o Arquivo abre o diálogo");
     // O "Câmera" chamado assim mesmo (o menu aberto antes de a permissão sair) não liga nada.
     ui.fire(c.mniCamera.id, "on_click", &EventArgs::None);
     ui.process_posted();
@@ -671,8 +676,11 @@ fn sem_a_permissao_de_imagem_ou_sem_camera_o_mais_abre_direto_o_dialogo() {
     let ui = &mut app.ui;
     let (principal, c, dialogo) = abrir_o_chat(ui, &sem_camera);
     clicar(ui, c.btnAnexar.id);
-    assert_eq!(dialogo.aberturas(), 1, "o diálogo, direto");
-    assert!(!menu_aberto(ui, principal));
+    assert_eq!(dialogo.aberturas(), 0, "o menu, não o diálogo");
+    assert!(menu_aberto(ui, principal));
+    assert!(!c.mniCamera.visible(ui) && c.mniCodigo.visible(ui));
+    escolher(ui, principal, c.mniArquivo.id);
+    assert_eq!(dialogo.aberturas(), 1, "o Arquivo abre o diálogo");
     assert!(sem_camera.camera.ligacoes().is_empty());
 }
 

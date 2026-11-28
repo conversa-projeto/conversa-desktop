@@ -852,6 +852,32 @@ async fn ligar_o_video_anuncia_uma_vez_mesmo_com_clique_duplo() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_chamada_de_audio_que_ganha_video_passa_a_video_tambem_nos_dados() {
+    // CHA-16: o `POST /chamada/video` grava `tipo = 2` no servidor; os dados daqui acompanham
+    // (a janela, o histórico e a bolha leem o tipo deles).
+    let c = Cena::montar();
+    c.ativa_com_o_outro().await;
+    assert_eq!(c.atual().dados.map(|d| d.tipo), Some(TipoChamada::Audio));
+
+    c.g.ligar_video();
+    rodar().await;
+
+    let estado = c.atual();
+    assert_eq!(estado.tipo, TipoChamada::Video);
+    assert_eq!(estado.dados.map(|d| d.tipo), Some(TipoChamada::Video));
+    assert_eq!(c.remoto_com("video"), ["video 20"]);
+
+    // Do outro lado: "Apenas assistir" também passa os dados a vídeo, sem anunciar de novo.
+    let outro = Cena::montar();
+    outro.ativa_com_o_outro().await;
+    outro.video_ativado(RECEBIDA, OUTRO).await;
+    outro.g.responder_video(false);
+    rodar().await;
+    assert_eq!(outro.atual().dados.map(|d| d.tipo), Some(TipoChamada::Video));
+    assert!(outro.remoto_com("video").is_empty());
+}
+
+#[tokio::test(start_paused = true)]
 async fn ligar_o_video_mostra_as_etapas_e_some_no_fim() {
     let c = Cena::montar();
     c.ativa_com_o_outro().await;

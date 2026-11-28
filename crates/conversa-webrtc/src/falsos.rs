@@ -85,9 +85,17 @@ pub struct ConexaoFalsa {
     fechada: Mutex<bool>,
     resposta: Mutex<Option<String>>,
     limites: Mutex<Option<ConfigDaMidia>>,
+    /// O último `som(ligado)` pedido (CHA-23); `None`: nunca pediram.
+    som: Mutex<Option<bool>>,
 }
 
 impl ConexaoFalsa {
+    /// O som recebido nesta conexão sai no alto-falante: o último `som` pedido (sem pedido, sai,
+    /// como a libwebrtc).
+    pub fn som_ligado(&self) -> bool {
+        trava(&self.som).unwrap_or(true)
+    }
+
     /// Avisa um estado, como a libwebrtc (de qualquer thread).
     pub fn avisar(&self, estado: EstadoDaConexao) {
         (self.avisos.ao_mudar)(estado);
@@ -140,6 +148,10 @@ impl Conexao for ConexaoFalsa {
 
     fn aplicar_limites(&self, config: &ConfigDaMidia) {
         *trava(&self.limites) = Some(*config);
+    }
+
+    fn som(&self, ligado: bool) {
+        *trava(&self.som) = Some(ligado);
     }
 
     fn fechar(&self) {
@@ -233,6 +245,7 @@ impl Motor for MotorFalso {
             fechada: Mutex::new(false),
             resposta: Mutex::default(),
             limites: Mutex::default(),
+            som: Mutex::default(),
         });
         trava(&self.conexoes).push(Arc::clone(&conexao));
         Ok(conexao)

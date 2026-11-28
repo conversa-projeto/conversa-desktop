@@ -541,10 +541,10 @@ fn contatos_presenca_e_presentes() {
     assert_eq!(ler::<IdsDto>("conversa-presentes.json").0, [7, 8]);
     assert_eq!(de_texto::<IdsDto>("null").0, Vec::<i64>::new());
 
-    let membros: Vec<_> = ler::<Vec<MembroDto>>("membros.json")
-        .into_iter()
-        .map(MembroDto::para_modelo)
-        .collect();
+    let dtos = ler::<Vec<MembroDto>>("membros.json");
+    // Quem criou vem marcado; sem o campo (o servidor de antes), ninguém.
+    assert_eq!(dtos.iter().map(|m| m.criador).collect::<Vec<_>>(), [true, false]);
+    let membros: Vec<_> = dtos.into_iter().map(MembroDto::para_modelo).collect();
     assert_eq!((membros[0].vinculo_id, membros[0].usuario_id), (31, 7));
 }
 

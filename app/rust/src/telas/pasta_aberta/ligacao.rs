@@ -27,6 +27,7 @@ use crate::generated::{FrmPastaAberta, FrmPastaAbertaComponents, Label, Layout, 
 use crate::telas::chat::ligacao::{
     LARGURA_DA_BOLHA, folga_horizontal, largura_do_rotulo, por_a_hora, preencher_o_texto, titulo_da_chamada,
 };
+use crate::telas::chat::selecao::retangulo::Retangulo;
 use crate::telas::chat::{
     MudancaNaLista, ParteDaBolha, arranjo_da_linha, bolha_de_chamada, comparar_listas, hora_da_mensagem,
     partes_da_bolha,
@@ -97,6 +98,7 @@ pub fn abrir(ui: &mut Ui, nucleo: &Nucleo, conversa_id: i64, pasta_id: i64) -> R
         frm.data.tela = Some(Tela { vm, _ponte: ponte });
     });
     ui.extension::<PastaAberta>().0 = Some((form, conversa_id, pasta_id));
+    ligar_o_retangulo_na_lista(ui, form, c.lstPasta.id);
     pastas::ligacao::marcar_a_aberta(ui);
     // O foco na lista: o Esc e as letras chegam ao form (o clique numa mensagem também o põe lá),
     // sem o anel do botão.
@@ -411,12 +413,23 @@ fn ligar_a_linha(ui: &mut Ui, c: &FrmPastaAbertaComponents, p: &PecasDaLinha, me
     }
     let form = c.form.id;
     // O ponteiro vai só ao controle sob ele: a linha, a mensagem, a bolha e o texto (que recebe o
-    // mouse).
-    for alvo in [p.linha.id, p.mensagem.id, p.bolha.id, p.texto.id] {
+    // mouse). A linha e a mensagem fora da bolha são o vazio, onde começa o retângulo (7.27).
+    for (alvo, vazio) in [
+        (p.linha.id, true),
+        (p.mensagem.id, true),
+        (p.bolha.id, false),
+        (p.texto.id, false),
+    ] {
+        if vazio {
+            ligar_o_retangulo(ui, form, alvo);
+        }
         ui.on(alvo, "on_pointer_down", move |ui, _, args| {
             let EventArgs::Pointer(ponteiro) = args else {
                 return;
             };
+            if vazio {
+                comecar_o_retangulo(ui, form, alvo, ponteiro);
+            }
             let m = ponteiro.modifiers;
             if ponteiro.button == PointerButton::Primary && (m.ctrl || m.meta) && !m.alt {
                 ui.with_form::<FrmPastaAberta>(form, move |frm, _| {
@@ -426,5 +439,124 @@ fn ligar_a_linha(ui: &mut Ui, c: &FrmPastaAbertaComponents, p: &PecasDaLinha, me
                 });
             }
         });
+    }
+}
+
+// --- O retângulo da seleção (7.27; W, o `useSelecaoMensagens` do `ChatDaPasta.vue`) ---
+
+/// O retângulo da pasta aberta: o form dele e o retângulo, do apertar ao soltar.
+#[derive(Default)]
+struct RetanguloDaPasta(Option<(ComponentId, Retangulo)>);
+
+/// O fundo da lista (onde não há linha) também começa o retângulo. Uma vez, ao abrir.
+fn ligar_o_retangulo_na_lista(ui: &mut Ui, form: ComponentId, lista: ComponentId) {
+    ui.on(lista, "on_pointer_down", move |ui, _, args| {
+        if let EventArgs::Pointer(ponteiro) = args {
+            comecar_o_retangulo(ui, form, lista, ponteiro);
+        }
+    });
+    ligar_o_retangulo(ui, form, lista);
+}
+
+/// O mouse preso em `alvo` (o apertado) faz crescer o retângulo, e o soltar o acaba.
+fn ligar_o_retangulo(ui: &mut Ui, form: ComponentId, alvo: ComponentId) {
+    ui.on(alvo, "on_pointer_move", move |ui, _, args| {
+        if let EventArgs::Pointer(ponteiro) = args {
+            mover_o_retangulo(ui, form, alvo, ponteiro);
+        }
+    });
+    ui.on(alvo, "on_pointer_up", move |ui, _, args| {
+        if let EventArgs::Pointer(ponteiro) = args
+            && ponteiro.button == PointerButton::Primary
+        {
+            soltar_o_retangulo(ui, form);
+        }
+    });
+}
+
+/// Apertou o botão principal (sem o Alt e o Shift) no vazio `alvo` da pasta `form`: o retângulo
+/// começa, com as de antes se o Ctrl está apertado (W `aoPressionar`).
+fn comecar_o_retangulo(ui: &mut Ui, form: ComponentId, alvo: ComponentId, ponteiro: &PointerEvent) {
+    esconder_o_retangulo(ui, form);
+    ui.extension::<RetanguloDaPasta>().0 = None;
+    let m = ponteiro.modifiers;
+    if ponteiro.button != PointerButton::Primary || m.alt || m.shift || ponteiro.kind == PointerKind::Touch {
+        return;
+    }
+    let (Some(c), Some(ponto)) = (
+        FrmPastaAberta::components_of(ui, form),
+        chat::selecao::retangulo::ponto_no_form(ui, alvo, ponteiro.position),
+    ) else {
+        return;
+    };
+    let base = ui
+        .form_instance::<FrmPastaAberta>(form)
+        .map(|frm| frm.data.selecionadas.clone())
+        .unwrap_or_default();
+    let somar = m.ctrl || m.meta;
+    if let Some(novo) = Retangulo::comecar(ui, c.lstPasta.id, ponto, base, somar) {
+        ui.extension::<RetanguloDaPasta>().0 = Some((form, novo));
+    }
+}
+
+/// O mouse andou com o botão apertado: o retângulo cresce, e a seleção passa a ser a de antes
+/// (com o Ctrl) e as que ele cruza (W `aoMover`).
+fn mover_o_retangulo(ui: &mut Ui, form: ComponentId, alvo: ComponentId, ponteiro: &PointerEvent) {
+    let Some(mut atual) = ui
+        .extension_ref::<RetanguloDaPasta>()
+        .and_then(|r| r.0.clone())
+        .filter(|(dono, _)| *dono == form)
+        .map(|(_, r)| r)
+    else {
+        return;
+    };
+    let Some(ponto) = chat::selecao::retangulo::ponto_no_form(ui, alvo, ponteiro.position) else {
+        return;
+    };
+    let valendo = atual.mover(ui, ponto);
+    let ids: Vec<i64> = ui
+        .form_instance::<FrmPastaAberta>(form)
+        .map(|frm| frm.data.mensagens.iter().map(|m| m.id).collect())
+        .unwrap_or_default();
+    let novas = valendo.then(|| atual.selecionadas(ui, &ids));
+    let caixa = atual.caixa(ui);
+    ui.extension::<RetanguloDaPasta>().0 = Some((form, atual));
+    let Some(novas) = novas else {
+        return;
+    };
+    ui.with_form::<FrmPastaAberta>(form, move |frm, _| {
+        if let Some(tela) = &frm.data.tela
+            && frm.data.selecionadas != novas
+        {
+            tela.vm.definir_selecao(&novas);
+        }
+    });
+    if let Some(c) = FrmPastaAberta::components_of(ui, form) {
+        chat::selecao::retangulo::mostrar(ui, c.pnlRetanguloPasta, caixa);
+    }
+}
+
+/// Soltou: o retângulo some; o clique no vazio sem arrastar (e sem o Ctrl) limpa a seleção (W
+/// `aoSoltar`).
+fn soltar_o_retangulo(ui: &mut Ui, form: ComponentId) {
+    let Some((dono, atual)) = ui.extension::<RetanguloDaPasta>().0.take() else {
+        return;
+    };
+    esconder_o_retangulo(ui, form);
+    if dono != form || !atual.limpa_ao_soltar() {
+        return;
+    }
+    ui.with_form::<FrmPastaAberta>(form, |frm, _| {
+        if let Some(tela) = &frm.data.tela
+            && !frm.data.selecionadas.is_empty()
+        {
+            tela.vm.limpar_selecao();
+        }
+    });
+}
+
+fn esconder_o_retangulo(ui: &mut Ui, form: ComponentId) {
+    if let Some(c) = FrmPastaAberta::components_of(ui, form) {
+        chat::selecao::retangulo::mostrar(ui, c.pnlRetanguloPasta, None);
     }
 }

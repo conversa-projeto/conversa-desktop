@@ -25,8 +25,12 @@ frmCamera
 frmVisualizadorVideo
 frmToast
 frmChamadaRecebida
+frmJanelaConversa
 frmChamando
+frmEscolherTela
+frmAdicionarAChamada
 frmChamadas
+frmChatDaLigacao
 frmAtividades
 frmAnexos
 frmConfiguracoes
@@ -39,10 +43,12 @@ frmAcessos
 frmCores
 frmEncaminhar
 frmAgendar
+frmQuemPrecisaConfirmar
+frmInserirCodigo
 frmNovaVotacao
 frmPrazoVotacao
 frmAgendadas
 frmFigurinhas
 frmResumoConversa
-theme themes/conversa-claro.json 1795820908989684600 31501
-theme themes/conversa-escuro.json 1795689733768959100 101
+theme themes/conversa-claro.json 1795828168900861400 33745
+theme themes/conversa-escuro.json 1795822530141427700 101

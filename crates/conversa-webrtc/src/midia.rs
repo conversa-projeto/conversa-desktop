@@ -172,6 +172,10 @@ struct Estado {
     assinaturas: BTreeMap<i64, Assinatura>,
     /// Assinaturas refeitas seguidas, por participante, por não conectar no prazo.
     assinatura_refeitas: BTreeMap<i64, u32>,
+    /// O som dos outros desligado ([`MidiaWebRtc::som`]; TODO 6.14, CHA-23): vale para toda
+    /// assinatura, a de agora e as que vierem (quem entra depois, a refeita). O `encerrar` volta ao
+    /// padrão (ligado): a próxima chamada não nasce muda.
+    som_desligado: bool,
 }
 
 impl Estado {
@@ -475,6 +479,29 @@ impl MidiaWebRtc {
         if self.interno.trava().camera {
             self.interno.motor.camera(ligada);
         }
+    }
+
+    /// O som dos outros (TODO 6.14 e 6.15, CHA-23; o `saidaAudioMutada` do web): desligado, nada
+    /// das assinaturas sai no alto-falante, e elas continuam (os outros seguem me ouvindo, e eu
+    /// volto a ouvi-los sem assinar de novo). Vale para as assinaturas de agora e para as que vierem
+    /// (quem entrar depois, a refeita). O som toca pelo ADM da libwebrtc, no processo: nada aqui
+    /// depende da janela da chamada aberta, à mostra ou focada.
+    pub fn som(&self, ligado: bool) {
+        let i = &self.interno;
+        let conexoes: Vec<Arc<dyn Conexao>> = {
+            let mut e = i.trava();
+            e.som_desligado = !ligado;
+            e.assinaturas.values().filter_map(|a| a.conexao.clone()).collect()
+        };
+        // Fora da trava: a libwebrtc pode avisar de dentro do `set_enabled`.
+        for conexao in conexoes {
+            conexao.som(ligado);
+        }
+    }
+
+    /// O som dos outros está ligado ([`Self::som`]).
+    pub fn som_ligado(&self) -> bool {
+        !self.interno.trava().som_desligado
     }
 
     /// O `DELETE` das sessões WHIP e WHEP (pelo `Location` de cada uma). Dispara e não espera.
@@ -884,9 +911,13 @@ impl Interno {
             rotulo: format!("assinatura de {usuario}"),
         };
         let conexao = self.motor.conexao(pedido)?;
-        {
+        // O som dos outros (CHA-23) antes da resposta: a trilha que chegar já nasce como está.
+        let som_antes = !self.trava().som_desligado;
+        conexao.som(som_antes);
+        let som_agora = {
             // Registrada antes da resposta: as trilhas que chegam já têm onde ficar (#10 do Kotlin).
             let mut e = self.trava();
+            let som_agora = !e.som_desligado;
             match e.assinatura_atual(s, usuario, id) {
                 Some(a) => a.conexao = Some(Arc::clone(&conexao)),
                 None => {
@@ -895,6 +926,11 @@ impl Interno {
                     return Err(Parou::Cancelada);
                 }
             }
+            som_agora
+        };
+        // O `som` que veio no meio não viu esta conexão ainda.
+        if som_agora != som_antes {
+            conexao.som(som_agora);
         }
         let oferta = conexao.oferta().await?;
         self.conferir_assinatura(s, usuario, id)?;

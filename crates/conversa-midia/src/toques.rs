@@ -28,6 +28,9 @@ pub enum SomEmLaco {
     Toque,
     /// Liguei e está chamando do outro lado (W `public/chamando.mp3`).
     Chamando,
+    /// Entrei na chamada e ainda não chegou som de ninguém, até 10 s (W `public/aguardando.mp3`;
+    /// TODO 6.23, CHA-27).
+    Aguardando,
 }
 
 /// Quem toca os sons em laço (a do sistema, ou a falsa dos testes).
@@ -47,6 +50,9 @@ pub trait SaidaEmLaco: Send + Sync {
 pub struct LacoDoSistema {
     toque: &'static [u8],
     chamando: &'static [u8],
+    /// O `aguardando.mp3` (CHA-27), quando o app o tem nos recursos; sem ele, o som de espera não
+    /// sai (e o que tocava para).
+    aguardando: Option<&'static [u8]>,
     /// O número do toque mais novo (o `parar` também conta): a thread de um mais velho sai.
     vez: Arc<AtomicU64>,
 }
@@ -57,8 +63,16 @@ impl LacoDoSistema {
         Self {
             toque,
             chamando,
+            aguardando: None,
             vez: Arc::new(AtomicU64::new(0)),
         }
+    }
+
+    /// Com o som de espera da conexão (o `aguardando.mp3` dos recursos do app; TODO 6.23, CHA-27).
+    #[must_use]
+    pub fn com_aguardando(mut self, aguardando: &'static [u8]) -> Self {
+        self.aguardando = Some(aguardando);
+        self
     }
 }
 
@@ -67,6 +81,14 @@ impl SaidaEmLaco for LacoDoSistema {
         let bytes = match som {
             SomEmLaco::Toque => self.toque,
             SomEmLaco::Chamando => self.chamando,
+            SomEmLaco::Aguardando => match self.aguardando {
+                Some(bytes) => bytes,
+                None => {
+                    tracing::debug!("sem o aguardando.mp3 nos recursos: o som de espera não sai");
+                    self.parar();
+                    return;
+                }
+            },
         };
         let vez = self.vez.fetch_add(1, Ordering::SeqCst) + 1;
         let atual = Arc::clone(&self.vez);

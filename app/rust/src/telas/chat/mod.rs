@@ -72,9 +72,13 @@ pub mod agendadas;
 pub mod atalhos;
 pub mod audio;
 pub mod citacao;
+// A janela "Inserir código", a peça de código no campo e o botão "Emoji" do campo (7.29, 7.31).
+pub mod codigo;
 pub mod colar;
 pub mod confirmacao;
 pub mod copiar;
+// O detalhe do status no ✓ da minha mensagem (7.23).
+pub mod detalhe_do_status;
 pub mod encaminhar;
 pub mod enquete;
 pub mod figurinhas;
@@ -89,6 +93,8 @@ pub mod postagem;
 
 // Responder no privado (7.22): a direta com a mensagem do grupo pendente como encaminhada.
 pub mod privado;
+// O "Quem precisa confirmar" (7.19, 7.26): a janela do grupo antes do pedido de confirmação.
+pub mod quem_precisa_confirmar;
 // O rascunho de cada conversa (7.18): volta ao abrir, grava a cada mudança, sai no envio.
 pub mod rascunho;
 pub mod reacoes;
@@ -127,9 +133,8 @@ use conversa_modelo::chat::{
     ArranjoDaLinha, TipoExibicao, arranjar_a_linha, classificar_mensagem, formatar_duracao, hora_no_fuso,
     status_entrega,
 };
-use conversa_modelo::confirmacao::{lista_de_confirmacao, pode_pedir_confirmacao};
+use conversa_modelo::confirmacao::{PedidoDeConfirmacao, lista_de_confirmacao, pode_pedir_confirmacao};
 use conversa_modelo::conversa::{Contato, Conversa, MembroConversa, TipoConversa, ids_dos_bots};
-use conversa_modelo::destaque_codigo::{eh_linguagem_markdown, rotulo_da_linguagem};
 use conversa_modelo::encaminhar::{DestinoEncaminhar, conferir_o_encaminhar, conteudos_para_encaminhar};
 use conversa_modelo::lista::normalizar_busca;
 use conversa_modelo::mensagem::{ChamadaNaMensagem, Mensagem, TipoConteudo};
@@ -227,6 +232,9 @@ pub struct CabecalhoDoChat {
     pub titulo: String,
     /// O emoji do grupo, no lugar da inicial (CON-15).
     pub emoji: Option<String>,
+    /// A foto do avatar (CON-09, CON-15): o identificador validado do `avatar_url` da conversa (na
+    /// direta, o do outro; no grupo, a imagem dele). Vence o emoji e a inicial.
+    pub foto: Option<String>,
     pub grupo: bool,
     /// A bolinha do outro da direta (2.15); no grupo, nenhuma.
     pub presenca: Presenca,
@@ -235,6 +243,9 @@ pub struct CabecalhoDoChat {
     pub subtitulo: SubtituloDoChat,
     pub chamada_de_voz: bool,
     pub chamada_de_video: bool,
+    /// O "Compartilhar tela" (CHA-02, 6.31): a de vídeo começando já com a tela, com a permissão
+    /// `compartilhar_tela` (W `ChatHeader.vue`). O app ainda o esconde sem a captura.
+    pub compartilhar_tela: bool,
 }
 
 /// O que a tela mostra.
@@ -247,6 +258,9 @@ pub struct EstadoDoChat {
     /// A próxima mensagem do campo vira uma postagem do grupo (7.20): a faixa "Postagem: as
     /// respostas ficam embaixo dela", com o título. Nunca junto com o `respondendo`.
     pub postando: bool,
+    /// A próxima mensagem do campo pede a confirmação de leitura (7.19, ENV-24): a faixa "A mensagem
+    /// vai pedir confirmação de leitura", com o × e, no grupo, o "Escolher". Junto de qualquer outra.
+    pub confirmando: Option<confirmacao::FaixaDaConfirmacao>,
     /// A mensagem que a próxima do campo responde (7.4): a faixa com a citação acima do campo. Uma
     /// faixa ou a outra, nunca as duas.
     pub citando: Option<RespostaAMensagem>,
@@ -563,6 +577,8 @@ struct ParaEnviar {
     legenda_depois: bool,
     /// A agendada (7.24): o horário em que ela sai.
     visivel_em: Option<OffsetDateTime>,
+    /// O pedido de confirmação de leitura (7.19), já com a lista que vai ao servidor.
+    confirmacao: Option<PedidoDeConfirmacao>,
 }
 
 /// O caminho de uma captura (a gravação de voz da 4.9, a foto da câmera da 4.24) até a fila de
@@ -574,6 +590,8 @@ pub struct EnviadorDeCapturas {
     envios: Option<mpsc::UnboundedSender<ParaEnviar>>,
     controle: Arc<Estado<Controle>>,
     eventos: Arc<Eventos<EventoDoChat>>,
+    /// Para a lista de quem precisa confirmar (7.19): a conta e os bots.
+    nucleo: Nucleo,
 }
 
 impl EnviadorDeCapturas {
@@ -596,11 +614,13 @@ impl EnviadorDeCapturas {
 
     fn por_na_fila(&self, anexo: AnexoLocal, legenda: String) {
         let (mut postagem_id, mut citada, mut postagem, mut encaminhada) = (None, None, None, None);
+        let mut confirmando = None;
         let atual = self.controle.atual();
         if atual.respondendo.is_some()
             || atual.citando.is_some()
             || atual.postando.is_some()
             || atual.encaminhando.is_some()
+            || atual.confirmando.is_some()
         {
             self.controle.alterar(|c| {
                 postagem_id = c.respondendo.take().map(|r| r.postagem_id);
@@ -608,8 +628,11 @@ impl EnviadorDeCapturas {
                 // Com a faixa da postagem nova (7.20), a captura vira a postagem (K `pegarPostagem`).
                 postagem = c.postando.take();
                 encaminhada = c.encaminhando.take();
+                // Com a faixa da confirmação (7.19), a captura pede a confirmação (W o mesmo envio).
+                confirmando = c.confirmando.take();
             });
         }
+        let confirmacao = confirmando.map(|pedido| confirmacao::pedido_ao_servidor(&self.nucleo, atual.membros.as_deref(), pedido));
         if let Some(envios) = &self.envios {
             // Fechado, o chat já foi: não há a quem mandar.
             let _ = envios.send(ParaEnviar {
@@ -621,6 +644,7 @@ impl EnviadorDeCapturas {
                 anexos: vec![anexo],
                 legenda_depois: true,
                 visivel_em: None,
+                confirmacao,
             });
         }
     }
@@ -924,9 +948,10 @@ pub enum Trecho {
     /// `https://`; [`destino_do_link`]).
     Link { texto: String, destino: String },
     /// Um bloco de código (7.14, MSG-15; W `parseCodeBlocks`), sempre sozinho na linha dele: o
-    /// `Markdown` desenha o bloco com o realce da linguagem e o "Copiar" (IR-03), com a linguagem
-    /// numa linha acima (o cabeçalho do web: IR-86). O ```` ```md ```` vai formatado (W
-    /// `useMarkdown.ts`).
+    /// `Markdown` desenha o bloco com a faixa da linguagem e do "Copiar", o realce e o recolher
+    /// (o `code_header` do form, IR-86 e IR-87). O ```` ```md ````, o ```` ```csv ```` e o
+    /// ```` ```tsv ```` têm a prévia, com o "Visualizar"/"Código" (W `useMarkdown.ts`,
+    /// `tabelaCsv.ts`).
     Codigo {
         conteudo: String,
         linguagem: Option<String>,
@@ -1091,25 +1116,22 @@ fn bloco_de_codigo(linha: &[Trecho]) -> Option<(&str, Option<&str>)> {
     }
 }
 
-/// O bloco de código no Markdown da bolha (7.14, MSG-15; W `MessageContent.vue`, K
-/// `BlocoCodigo`):
-/// - a linguagem (ou "code") numa linha acima, em itálico: o cabeçalho do web (IR-86);
-/// - o código entre cercas de crases maiores que qualquer fileira de crases dele
-///   ([`cerca_de_codigo`]): nada de dentro fecha o bloco, e o código aparece como foi escrito, sem
-///   HTML nem formatação (W1). A linguagem só tem `[A-Za-z0-9_]` (`separar_blocos_de_codigo`). O
-///   `Markdown` do Aylis desenha o realce dela e o "Copiar" (IR-03);
-/// - o ```` ```md ```` vai formatado, como o "Visualizar" do web (`useMarkdown.ts`), com as
-///   menções de mentira desarmadas ([`markdown_sem_mencoes`]). O HTML não vira nada (o `Markdown`
-///   do Aylis o ignora), o *link* só abre com `http`/`https` (o `ligacao::abrir_o_link`) e a imagem
-///   só vem dos recursos do app, nunca da rede.
+/// O bloco de código no Markdown da bolha (7.14, MSG-15; 7.32, MSG-26; W `MessageContent.vue`, K
+/// `BlocoCodigo`): o código entre cercas de crases maiores que qualquer fileira de crases dele
+/// ([`cerca_de_codigo`]): nada de dentro fecha o bloco, e o código aparece como foi escrito, sem
+/// HTML nem formatação (W1). A linguagem só tem `[A-Za-z0-9_]` (`separar_blocos_de_codigo`).
+///
+/// O resto é do `Markdown` do Aylis, com o `code_header` do form (IR-86): a faixa com a
+/// linguagem (ou "code") e o "Copiar"/"Copiado!", o realce (IR-87), o recolhido acima de 240 com o
+/// "Expandir código"/"Recolher código" e, para o ```` ```md ````, o ```` ```csv ```` e o
+/// ```` ```tsv ```` (o `code_previews`), o "Visualizar"/"Código": o md formatado e o CSV/TSV como
+/// tabela, com o "Copiar" do texto original; o ```` ```mermaid ```` (9.9, IR-10), o desenho do
+/// fluxograma ou da sequência, feito pelo Aylis (o que ele não entende fica só código). Na prévia
+/// do md, o *link* `mention:` escrito no bloco
+/// é só texto (o Aylis não o deixa imitar a menção da bolha), o HTML não vira nada, o *link* só
+/// abre com `http`/`https` (o `ligacao::abrir_o_link`) e a imagem só vem dos recursos do app,
+/// nunca da rede. O aberto e o "Código" de cada bloco ficam no form ([`VisualDosBlocos`]).
 fn escrever_o_bloco_de_codigo(conteudo: &str, linguagem: Option<&str>, saida: &mut String) {
-    saida.push('*');
-    escapar_markdown(rotulo_da_linguagem(linguagem), saida);
-    saida.push_str("*\n\n");
-    if eh_linguagem_markdown(linguagem) {
-        saida.push_str(&markdown_sem_mencoes(conteudo));
-        return;
-    }
     let cerca = cerca_de_codigo(conteudo);
     saida.push_str(&cerca);
     saida.push_str(linguagem.unwrap_or_default());
@@ -1119,31 +1141,55 @@ fn escrever_o_bloco_de_codigo(conteudo: &str, linguagem: Option<&str>, saida: &m
     saida.push_str(&cerca);
 }
 
-/// O Markdown de um bloco ```` ```md ```` sem as menções de mentira: o endereço `mention:` de um
-/// *link* (`[@Ana](mention:7)`, `<mention:7>`, `[ref]: mention:7`) faria um trecho de menção
-/// igual ao da bolha (o `spans` do `Markdown`), com o cartão de outra pessoa no clique. O
-/// `mention:` logo depois de `(`, `<` ou `:` (com espaços no meio) vira `mention%3A`: o *link*
-/// fica, sem esquema, e não abre nada. O web não tem o problema (o DOMPurify tira o esquema
-/// desconhecido).
-fn markdown_sem_mencoes(markdown: &str) -> String {
-    const ESQUEMA: &str = "mention:";
-    let mut saida = String::with_capacity(markdown.len());
-    let mut resto = markdown;
-    while let Some(posicao) = resto.to_ascii_lowercase().find(ESQUEMA) {
-        let antes = resto[..posicao].trim_end_matches([' ', '\t', '\n']);
-        let de_link = antes.ends_with(['(', '<', ':']);
-        saida.push_str(&resto[..posicao]);
-        let palavra = &resto[posicao..posicao + ESQUEMA.len()];
-        if de_link {
-            saida.push_str(&palavra[..ESQUEMA.len() - 1]);
-            saida.push_str("%3A");
-        } else {
-            saida.push_str(palavra);
-        }
-        resto = &resto[posicao + ESQUEMA.len()..];
+/// O que o clique nas faixas dos blocos de código de uma bolha mudou (o `on_code_toggle` do
+/// `Markdown`, IR-86): os blocos abertos ("Expandir código") e os que mostram o código no lugar da
+/// prévia ("Código"), pelo número da ordem do bloco no texto. Fica no form enquanto o chat está
+/// aberto (como o web, que guarda no componente), e volta ao `Markdown` em cada preenchimento da
+/// linha: a lista virtual reaproveita as linhas e mede a altura numa cópia.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct VisualDosBlocos {
+    abertos: std::collections::BTreeSet<usize>,
+    como_codigo: std::collections::BTreeSet<usize>,
+}
+
+impl VisualDosBlocos {
+    /// Aplica o aviso do `on_code_toggle` (`open:2`, `close:2`, `raw:2`, `view:2`). Devolve se
+    /// era um aviso conhecido.
+    pub fn aplicar(&mut self, aviso: &str) -> bool {
+        let Some((acao, numero)) = aviso.split_once(':') else {
+            return false;
+        };
+        let Ok(numero) = numero.trim().parse::<usize>() else {
+            return false;
+        };
+        match acao.trim() {
+            "open" => self.abertos.insert(numero),
+            "close" => self.abertos.remove(&numero),
+            "raw" => self.como_codigo.insert(numero),
+            "view" => self.como_codigo.remove(&numero),
+            _ => return false,
+        };
+        true
     }
-    saida.push_str(resto);
-    saida
+
+    /// Nada mudado (a bolha fica como o padrão: recolhida e com a prévia).
+    pub fn vazio(&self) -> bool {
+        self.abertos.is_empty() && self.como_codigo.is_empty()
+    }
+
+    /// O `code_open` do `Markdown` (`"0,2"`).
+    pub fn abertos(&self) -> String {
+        lista_de_numeros(&self.abertos)
+    }
+
+    /// O `code_raw` do `Markdown` (`"1"`).
+    pub fn como_codigo(&self) -> String {
+        lista_de_numeros(&self.como_codigo)
+    }
+}
+
+fn lista_de_numeros(numeros: &std::collections::BTreeSet<usize>) -> String {
+    numeros.iter().map(usize::to_string).collect::<Vec<_>>().join(",")
 }
 
 /// `texto` com a pontuação ASCII escapada (o CommonMark aceita a barra antes de qualquer uma).
@@ -1516,6 +1562,8 @@ pub struct Arredores {
     /// As permissões de uso de ligar (2.20).
     pub pode_chamada_de_voz: bool,
     pub pode_chamada_de_video: bool,
+    /// A permissão de uso `compartilhar_tela` (só o cliente confere, doc 01 §9).
+    pub pode_compartilhar_tela: bool,
 }
 
 /// O cabeçalho de `conversa`, com `agora` e o `fuso` de cada instante (o "visto por último").
@@ -1563,6 +1611,10 @@ pub fn montar_cabecalho(
     CabecalhoDoChat {
         titulo: conversa.titulo(),
         emoji: conversa.emoji.clone().filter(|e| !e.trim().is_empty()),
+        foto: conversa
+            .avatar_url
+            .as_ref()
+            .and_then(crate::telas::dados_do_grupo::identificador_da_imagem),
         grupo,
         presenca: outro
             .map(|id| Presenca::de(arredores.presencas.get(&id)))
@@ -1571,6 +1623,7 @@ pub fn montar_cabecalho(
         subtitulo,
         chamada_de_voz: arredores.pode_chamada_de_voz && !com_bot,
         chamada_de_video: arredores.pode_chamada_de_video && !com_bot,
+        compartilhar_tela: arredores.pode_chamada_de_video && arredores.pode_compartilhar_tela && !com_bot,
     }
 }
 
@@ -1585,6 +1638,8 @@ struct Controle {
     citando: Option<Mensagem>,
     /// A do "Responder no privado" (7.22), inteira: a otimista leva os conteúdos dela.
     encaminhando: Option<Mensagem>,
+    /// O "+" › "Confirmar leitura" (7.19): a próxima mensagem pede a confirmação.
+    confirmando: Option<confirmacao::ConfirmacaoNoCampo>,
     anexos: Vec<AnexoNoCampo>,
 }
 
@@ -1837,23 +1892,28 @@ impl ChatViewModel {
             rascunho.enviou();
         }
         let (mut postagem_id, mut citada, mut postagem, mut encaminhada) = (None, None, None, None);
+        let mut confirmando = None;
         let mut anexos = Vec::new();
         if atual.respondendo.is_some()
             || atual.citando.is_some()
             || atual.postando.is_some()
             || atual.encaminhando.is_some()
+            || atual.confirmando.is_some()
             || !atual.anexos.is_empty()
         {
             // Tirados de uma vez: a escolha que chega agora fica para a próxima mensagem. A faixa
-            // da postagem nova (7.20) sai com o título: esta mensagem vira a postagem.
+            // da postagem nova (7.20) sai com o título: esta mensagem vira a postagem. A da
+            // confirmação (7.19) sai também: esta mensagem pede a confirmação.
             self.controle.alterar(|c| {
                 postagem_id = c.respondendo.take().map(|r| r.postagem_id);
                 citada = c.citando.take();
                 postagem = c.postando.take();
                 encaminhada = c.encaminhando.take();
+                confirmando = c.confirmando.take();
                 anexos = std::mem::take(&mut c.anexos).into_iter().map(|a| a.anexo).collect();
             });
         }
+        let confirmacao = confirmando.map(|pedido| confirmacao::pedido_ao_servidor(&self.nucleo, atual.membros.as_deref(), pedido));
         if let Some(envios) = &self.envios {
             // Fechado, o chat já foi: não há a quem mandar.
             let _ = envios.send(ParaEnviar {
@@ -1865,6 +1925,7 @@ impl ChatViewModel {
                 anexos,
                 legenda_depois: false,
                 visivel_em,
+                confirmacao,
             });
         }
     }
@@ -1881,14 +1942,18 @@ impl ChatViewModel {
         let Some(envio) = self.nucleo.envio().cloned() else {
             return;
         };
-        let (mut postagem_id, mut citada) = (None, None);
+        let (mut postagem_id, mut citada, mut confirmando) = (None, None, None);
         let atual = self.controle.atual();
-        if atual.respondendo.is_some() || atual.citando.is_some() {
+        if atual.respondendo.is_some() || atual.citando.is_some() || atual.confirmando.is_some() {
             self.controle.alterar(|c| {
                 postagem_id = c.respondendo.take().map(|r| r.postagem_id);
                 citada = c.citando.take();
+                // A faixa da confirmação (7.19): a figurinha pede a confirmação.
+                confirmando = c.confirmando.take();
             });
         }
+        let confirmacao = confirmando.map(|pedido| confirmacao::pedido_ao_servidor(&self.nucleo, atual.membros.as_deref(), pedido));
+        let envio = envio.com_confirmacao(confirmacao);
         let (conversa_id, figurinha, eventos) = (self.conversa_id, id.to_owned(), Arc::clone(&self.eventos));
         self.nucleo.rt().spawn(async move {
             match envio
@@ -1904,6 +1969,50 @@ impl ChatViewModel {
         });
     }
 
+    /// O "Enviar" da janela "Inserir código" (7.29, FC-515, ENV-10; W `onEnviarCodigo`, o
+    /// `enviarBlocos([{ texto: blocoDeCodigo(payload) }])`): o `bloco` cercado vai na hora, sozinho,
+    /// pela fila, e o que está no campo (o texto, os arquivos e as peças da faixa) fica lá. Com a
+    /// faixa da postagem (3.18), a da citação (7.4) ou a da confirmação (7.19), vai com ela, e a
+    /// faixa sai, como a figurinha. O bloco vazio não vai.
+    pub fn enviar_codigo(&self, bloco: String) {
+        if bloco.trim().is_empty() {
+            return;
+        }
+        let Some(envio) = self.nucleo.envio().cloned() else {
+            return;
+        };
+        let (mut postagem_id, mut citada, mut confirmando) = (None, None, None);
+        let atual = self.controle.atual();
+        if atual.respondendo.is_some() || atual.citando.is_some() || atual.confirmando.is_some() {
+            self.controle.alterar(|c| {
+                postagem_id = c.respondendo.take().map(|r| r.postagem_id);
+                citada = c.citando.take();
+                confirmando = c.confirmando.take();
+            });
+        }
+        let confirmacao = confirmando.map(|pedido| confirmacao::pedido_ao_servidor(&self.nucleo, atual.membros.as_deref(), pedido));
+        let envio = envio.com_confirmacao(confirmacao);
+        let (conversa_id, eventos) = (self.conversa_id, Arc::clone(&self.eventos));
+        self.nucleo.rt().spawn(async move {
+            let posta = match (postagem_id, citada) {
+                (Some(postagem_id), _) => envio.responder_postagem(conversa_id, postagem_id, &bloco).await,
+                (None, Some(citada)) => {
+                    envio
+                        .responder_mensagem(conversa_id, &citada, &bloco, Vec::new(), false)
+                        .await
+                }
+                (None, None) => envio.enviar_texto(conversa_id, &bloco).await,
+            };
+            match posta {
+                Ok(_) | Err(ErroEnvio::Vazia | ErroEnvio::SemSessao) => {}
+                Err(erro) => {
+                    tracing::warn!(conversa_id, ?erro, "o código não entrou na fila de envio");
+                    eventos.enviar(EventoDoChat::NaoEnviada(None));
+                }
+            }
+        });
+    }
+
     /// O caminho das gravações de voz (4.9) e das fotos da câmera (4.24) deste chat até a fila de
     /// envio.
     pub fn enviador_de_capturas(&self) -> EnviadorDeCapturas {
@@ -1911,6 +2020,7 @@ impl ChatViewModel {
             envios: self.envios.clone(),
             controle: Arc::clone(&self.controle),
             eventos: Arc::clone(&self.eventos),
+            nucleo: self.nucleo.clone(),
         }
     }
 
@@ -2266,10 +2376,17 @@ impl ChatViewModel {
     ///
     /// - na direta, sem a lista (o servidor pede à outra pessoa);
     /// - no grupo, todos os outros membros sem os bots ([`lista_de_confirmacao`], CON-16): o
-    ///   "Todos" que o "Quem precisa confirmar" do web traz marcado. A escolha um a um é a janela
-    ///   que falta (7.19);
+    ///   "Todos" que o "Quem precisa confirmar" do web traz marcado. A escolha um a um vem da
+    ///   janela, pelo [`pedir_confirmacao_de`](Self::pedir_confirmacao_de) (7.19);
     /// - a recusa vira o aviso "Não foi possível pedir a confirmação", com o texto do servidor (W).
     pub fn pedir_confirmacao(&self, mensagem_id: i64) {
+        self.pedir_confirmacao_de(mensagem_id, None);
+    }
+
+    /// O [`pedir_confirmacao`](Self::pedir_confirmacao) com a `escolha` do "Quem precisa
+    /// confirmar" (7.26, ENV-27; W `pedirConfirmacaoDe`): `None`, todos (sem os bots); senão, os
+    /// escolhidos, sem os bots. Na direta, a escolha não conta (o servidor pede à outra pessoa).
+    pub fn pedir_confirmacao_de(&self, mensagem_id: i64, escolha: Option<Vec<i64>>) {
         let atual = self.mensagens.atual();
         let Some(mensagem) = atual.lista.iter().find(|m| m.id == mensagem_id) else {
             return;
@@ -2292,7 +2409,7 @@ impl ChatViewModel {
                 .filter(|&id| id != atual.eu)
                 .collect();
             let bots = ids_dos_bots(&self.nucleo.contatos().map(|c| c.outros()).unwrap_or_default());
-            lista_de_confirmacao(None, &outros, &bots)
+            lista_de_confirmacao(escolha.as_deref(), &outros, &bots)
         } else {
             None
         };
@@ -2581,7 +2698,7 @@ fn carregar_os_membros(nucleo: &Nucleo, conversa_id: i64, controle: &Arc<Estado<
 /// Põe os `textos` na fila de envio, um de cada vez, na ordem em que chegaram: a otimista de cada
 /// um ganha o id na mesma ordem. A que não entra (o banco falhou) vai para a faixa.
 async fn por_na_fila(
-    envio: EnvioMensagens,
+    envio_do_nucleo: EnvioMensagens,
     conversa_id: i64,
     mut textos: mpsc::UnboundedReceiver<ParaEnviar>,
     eventos: Arc<Eventos<EventoDoChat>>,
@@ -2595,8 +2712,11 @@ async fn por_na_fila(
         anexos,
         legenda_depois,
         visivel_em,
+        confirmacao,
     }) = textos.recv().await
     {
+        // O pedido de confirmação de leitura (7.19) vai nesta mensagem, seja qual for o caminho.
+        let envio = envio_do_nucleo.com_confirmacao(confirmacao);
         // "Responder no privado" (7.22): os conteúdos da do grupo e depois o comentário.
         if let Some(original) = encaminhada {
             match envio
@@ -2819,6 +2939,7 @@ async fn juntar(
         let controle = f.controle.borrow_and_update().clone();
         let respondendo = controle.respondendo.clone();
         let postando = controle.postando.is_some();
+        let confirmando = controle.confirmando.as_ref().map(confirmacao::FaixaDaConfirmacao::da);
         let citando = controle.citando.as_ref().and_then(RespostaAMensagem::da);
         let encaminhando = controle.encaminhando.as_ref().and_then(RespostaAMensagem::da);
         let anexos = controle.anexos.clone();
@@ -2856,6 +2977,7 @@ async fn juntar(
             atividade,
             pode_chamada_de_voz: permissoes.pode(codigo::CHAMADA_AUDIO),
             pode_chamada_de_video: permissoes.pode(codigo::CHAMADA_VIDEO),
+            pode_compartilhar_tela: permissoes.pode(codigo::COMPARTILHAR_TELA),
         };
         let agora = OffsetDateTime::now_utc();
         estado.definir(EstadoDoChat {
@@ -2864,6 +2986,7 @@ async fn juntar(
                 .map(|c| montar_cabecalho(c, &arredores, agora, conversa_registro::fuso_local)),
             respondendo,
             postando,
+            confirmando,
             citando,
             encaminhando,
             anexos,
@@ -3297,7 +3420,18 @@ mod testes {
         let cab = montar_cabecalho(&direta, &so_voz, AGORA, sao_paulo);
         assert!(cab.chamada_de_voz);
         assert!(!cab.chamada_de_video);
+        assert!(!cab.compartilhar_tela, "sem o vídeo, sem a tela");
         assert!(!cab.com_bot);
+
+        // O "Compartilhar tela" (CHA-02): o vídeo e a permissão `compartilhar_tela`.
+        let cab = montar_cabecalho(&direta, &podendo_ligar(), AGORA, sao_paulo);
+        assert!(!cab.compartilhar_tela, "sem a permissão da tela");
+        let com_tela = Arredores {
+            pode_compartilhar_tela: true,
+            ..podendo_ligar()
+        };
+        let cab = montar_cabecalho(&direta, &com_tela, AGORA, sao_paulo);
+        assert!(cab.compartilhar_tela);
 
         let com_bot = Arredores {
             bots: HashSet::from([8]),
@@ -3306,6 +3440,16 @@ mod testes {
         let cab = montar_cabecalho(&direta, &com_bot, AGORA, sao_paulo);
         assert!(cab.com_bot);
         assert!(!cab.chamada_de_voz && !cab.chamada_de_video, "bot nunca atende");
+        let cab = montar_cabecalho(
+            &direta,
+            &Arredores {
+                pode_compartilhar_tela: true,
+                ..com_bot.clone()
+            },
+            AGORA,
+            sao_paulo,
+        );
+        assert!(!cab.compartilhar_tela, "nem a tela com o bot");
 
         // O grupo com um bot entre os participantes não é "com bot" (só a direta).
         let grupo = conversa(44, TipoConversa::Grupo, Some("Projeto"), None);
@@ -3741,11 +3885,12 @@ mod testes {
     }
 
     /// O bloco de código (7.14, MSG-15): uma linha da bolha só dele, sem as quebras que o separam
-    /// do texto, e no Markdown a linguagem em itálico e o bloco cercado, que o leitor do `Markdown`
-    /// do Aylis lê como código, com a linguagem e o texto exatos.
+    /// do texto, e no Markdown o bloco cercado (a faixa com a linguagem é do `code_header` do
+    /// `Markdown`, IR-86), que o leitor do `Markdown` do Aylis lê como código, com a linguagem e o
+    /// texto exatos.
     #[test]
     fn o_bloco_de_codigo_fica_numa_linha_so_dele_e_vira_bloco_do_markdown() {
-        use aylis::markdown::{Block, Inline, parse};
+        use aylis::markdown::{Block, parse};
         let t = |s: &str| Trecho::Texto(s.into());
         let codigo = |conteudo: &str, linguagem: Option<&str>| Trecho::Codigo {
             conteudo: conteudo.into(),
@@ -3769,7 +3914,7 @@ mod testes {
         let markdown = markdown_da_bolha(&linhas);
         assert_eq!(
             markdown,
-            "antes\n\n*ts*\n\n`````ts\nconst a = '````';\n`````\n\n\u{A0}\\\nmeio\n\n*code*\n\n```\nx < y && z\n```"
+            "antes\n\n`````ts\nconst a = '````';\n`````\n\n\u{A0}\\\nmeio\n\n```\nx < y && z\n```"
         );
         let blocos = parse(&markdown);
         let codigos: Vec<(&str, &str)> = blocos
@@ -3780,18 +3925,9 @@ mod testes {
             })
             .collect();
         assert_eq!(codigos, vec![("ts", "const a = '````';"), ("", "x < y && z")]);
-        // O rótulo acima de cada bloco, em itálico.
-        let rotulos: Vec<String> = blocos
-            .iter()
-            .filter_map(|b| match b {
-                Block::Paragraph(inlines) => match inlines.as_slice() {
-                    [Inline::Text { text, emphasis, .. }] if emphasis.italic => Some(text.clone()),
-                    _ => None,
-                },
-                _ => None,
-            })
-            .collect();
-        assert_eq!(rotulos, vec!["ts".to_string(), "code".to_string()]);
+        // Sem a linha em itálico de antes (o contorno da IR-86): só os dois parágrafos do texto.
+        let paragrafos = blocos.iter().filter(|b| matches!(b, Block::Paragraph(_))).count();
+        assert_eq!(paragrafos, 2, "{blocos:?}");
     }
 
     /// Só o bloco: a bolha é ele (a do `TipoExibicao::Codigo`), e a cerca do bloco que termina
@@ -3806,63 +3942,119 @@ mod testes {
                 linguagem: Some("py".into())
             }]]
         );
-        assert_eq!(markdown_da_bolha(&linhas), "*py*\n\n```py\nprint(1)\n```");
+        assert_eq!(markdown_da_bolha(&linhas), "```py\nprint(1)\n```");
         // O texto sem bloco continua como antes: uma linha, escapada.
         let sem_bloco = linhas_da_bolha(&[ParteDaBolha::Texto("``` não é bloco```".into())], marcador_de_teste);
         assert_eq!(markdown_da_bolha(&sem_bloco), "\\`\\`\\` não é bloco\\`\\`\\`");
     }
 
-    /// O ```` ```md ```` vai formatado (W `useMarkdown.ts`): título, lista e *link*, sem HTML e
-    /// sem menção de mentira; o *link* que não é `http`/`https` continua sem abrir.
+    /// A prévia de um bloco como o `Markdown` da bolha a monta: o `code_header` e o
+    /// `code_previews` do form (IR-86), na largura `largura`, com a fonte de teste (7 por letra).
+    fn previa_da_bolha(markdown: &str, cru: &[usize]) -> aylis::markdown::Layout {
+        use aylis::markdown::{CodeBlocks, CodeLabels, Layout, Palette, parse, span_schemes};
+        let mut paleta = Palette::from_theme(&aylis::core::Theme::light(), 0.0);
+        paleta.spans = span_schemes("mention");
+        paleta.code_blocks = Some(CodeBlocks {
+            max_height: 240.0,
+            previews: span_schemes("md, markdown, csv, tsv"),
+            open: Vec::new(),
+            raw: cru.to_vec(),
+            header_bg: aylis::core::Color::BLACK,
+            labels: CodeLabels::default(),
+        });
+        let mut medir = |s: &str, _: &aylis::core::TextStyle| s.chars().count() as f32 * 7.0;
+        let mut imagens = |_: &str| None;
+        Layout::build(&parse(markdown), 400.0, &paleta, &mut medir, &mut imagens)
+    }
+
+    fn textos_da_previa(layout: &aylis::markdown::Layout) -> Vec<String> {
+        layout
+            .items
+            .iter()
+            .filter_map(|i| match i {
+                aylis::markdown::Item::Text { text, .. } => Some(text.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// O ```` ```md ```` vai cercado, como foi escrito (o "Copiar" copia o original), e a prévia
+    /// do Aylis (o "Visualizar" do web, `useMarkdown.ts`) sai formatada, sem HTML e sem menção de
+    /// mentira: o `mention:` escrito no bloco não vira *link*, e o *link* que não é `http`/`https`
+    /// continua sem abrir.
     #[test]
-    fn o_bloco_md_vai_formatado_sem_mencao_de_mentira() {
-        use aylis::markdown::{Block, Inline, parse};
-        let texto = "```md\n# Título\n- item [Ana](mention:7) <mention:8>\n\n[r]:  Mention:9\n\n<b>x</b> [y](javascript:z)\n```";
-        let linhas = linhas_da_bolha(&[ParteDaBolha::Texto(texto.into())], marcador_de_teste);
+    fn o_bloco_md_vai_cercado_e_a_previa_nao_tem_mencao_de_mentira() {
+        use aylis::markdown::Item;
+        let conteudo = "# Título\n- item [Ana](mention:7) <mention:8>\n\n[r]:  Mention:9\n\n<b>x</b> [y](javascript:z) [r]";
+        let texto = format!("```md\n{conteudo}\n```");
+        let linhas = linhas_da_bolha(&[ParteDaBolha::Texto(texto.clone())], marcador_de_teste);
         let markdown = markdown_da_bolha(&linhas);
-        assert!(markdown.starts_with("*md*\n\n# Título\n"), "{markdown:?}");
-        assert!(markdown.contains("[Ana](mention%3A7) <mention%3A8>"), "{markdown:?}");
-        assert!(markdown.contains("[r]:  Mention%3A9"), "{markdown:?}");
-        let blocos = parse(&markdown);
-        assert!(
-            blocos.iter().any(|b| matches!(b, Block::Heading(1, _))),
-            "o título: {blocos:?}"
-        );
-        assert!(
-            blocos.iter().any(|b| matches!(b, Block::List { .. })),
-            "a lista: {blocos:?}"
-        );
-        // Nenhum *link* vira menção, e o resto só abre se for `http`/`https` (nenhum aqui).
-        fn links(inlines: &[Inline], saida: &mut Vec<String>) {
-            for inline in inlines {
-                if let Inline::Text { link: Some(link), .. } = inline {
-                    saida.push(link.clone());
-                }
-            }
-        }
-        fn percorrer(blocos: &[Block], saida: &mut Vec<String>) {
-            for bloco in blocos {
-                match bloco {
-                    Block::Paragraph(i) | Block::Heading(_, i) => links(i, saida),
-                    Block::Quote(b) => percorrer(b, saida),
-                    Block::List { items, .. } => items.iter().for_each(|(_, b)| percorrer(b, saida)),
-                    _ => {}
-                }
-            }
-        }
-        let mut achados = Vec::new();
-        percorrer(&blocos, &mut achados);
-        assert!(!achados.is_empty(), "os links continuam links: {blocos:?}");
-        for link in achados {
+        assert_eq!(markdown, texto, "o bloco como foi escrito");
+        let previa = previa_da_bolha(&markdown, &[]);
+        let textos = textos_da_previa(&previa);
+        assert!(textos.iter().any(|t| t.contains("Título")), "o título: {textos:?}");
+        assert!(!textos.iter().any(|t| t.contains("# Título")), "formatado: {textos:?}");
+        assert!(textos.iter().any(|t| t.contains("Ana")), "{textos:?}");
+        let links: Vec<String> = previa
+            .items
+            .iter()
+            .filter_map(|i| match i {
+                Item::Text { link: Some(link), .. } => Some(link.clone()),
+                _ => None,
+            })
+            .collect();
+        assert!(!links.is_empty(), "os links continuam links: {textos:?}");
+        for link in &links {
             assert!(
                 !link.to_ascii_lowercase().starts_with("mention:"),
                 "menção de mentira: {link:?}"
             );
-            assert!(!conversa_modelo::texto::abre_no_navegador(&link), "{link:?}");
+            assert!(!conversa_modelo::texto::abre_no_navegador(link), "{link:?}");
         }
-        // O "mention:" do texto comum fica como foi escrito.
-        assert_eq!(markdown_sem_mencoes("veja mention: x"), "veja mention: x");
-        assert_eq!(markdown_sem_mencoes("[a]( MENTION:1)"), "[a]( MENTION%3A1)");
+        // O "Copiar" leva o original, e o "Código" mostra o texto cru.
+        let copia = previa.items.iter().find_map(|i| match i {
+            Item::Copy { text, .. } => Some(text.clone()),
+            _ => None,
+        });
+        assert_eq!(copia.as_deref(), Some(conteudo));
+        let cru = textos_da_previa(&previa_da_bolha(&markdown, &[0]));
+        assert!(cru.iter().any(|t| t.contains("# Título")), "o código: {cru:?}");
+    }
+
+    /// A tabela do ```` ```csv ```` (7.32, MSG-26; W `tabelaCsv.ts`): na bolha, o bloco cercado com
+    /// os dados originais; na prévia, as células, com o "Copiar" dos dados como vieram.
+    #[test]
+    fn o_bloco_csv_vai_cercado_e_a_previa_e_a_tabela() {
+        let dados = "nome;valor\nAna;10\nBia;2,5";
+        let texto = format!("```csv\n{dados}\n```");
+        let linhas = linhas_da_bolha(&[ParteDaBolha::Texto(texto.clone())], marcador_de_teste);
+        let markdown = markdown_da_bolha(&linhas);
+        assert_eq!(markdown, texto);
+        let previa = previa_da_bolha(&markdown, &[]);
+        let textos = textos_da_previa(&previa);
+        for celula in ["nome", "valor", "Ana", "10", "Bia", "2,5"] {
+            assert!(textos.iter().any(|t| t == celula), "{celula}: {textos:?}");
+        }
+        assert!(!textos.iter().any(|t| t.contains("nome;valor")), "a tabela, não o texto: {textos:?}");
+        let copia = previa.items.iter().find_map(|i| match i {
+            aylis::markdown::Item::Copy { text, .. } => Some(text.clone()),
+            _ => None,
+        });
+        assert_eq!(copia.as_deref(), Some(dados), "o Copiar leva os dados originais");
+    }
+
+    /// O que o clique nas faixas dos blocos mudou (o `on_code_toggle`, IR-86) e volta ao
+    /// `Markdown` como o `code_open` e o `code_raw`.
+    #[test]
+    fn o_visual_dos_blocos_guarda_os_abertos_e_os_em_codigo() {
+        let mut visual = VisualDosBlocos::default();
+        assert!(visual.vazio());
+        assert!(visual.aplicar("open:2") && visual.aplicar("open:0") && visual.aplicar("raw:1"));
+        assert_eq!((visual.abertos(), visual.como_codigo()), ("0,2".to_string(), "1".to_string()));
+        assert!(visual.aplicar("close:2") && visual.aplicar("view:1"));
+        assert_eq!((visual.abertos(), visual.como_codigo()), ("0".to_string(), String::new()));
+        assert!(!visual.aplicar("abrir:1") && !visual.aplicar("open") && !visual.aplicar("open:x"));
+        assert!(visual.aplicar("close:0") && visual.vazio());
     }
 
     /// As mensagens das *fixtures* (TODO 3.4: os tipos 1 a 9 e um desconhecido): toda bolha tem

@@ -12,12 +12,14 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use conversa_dados::QualidadeDasChamadasRepositorio;
-use conversa_webrtc::{EtapaDoVideo, FalhaWebRtc, MidiaAberta, MidiaWebRtc};
+use conversa_webrtc::{
+    CapturaDaTela, EtapaDoVideo, FalhaWebRtc, FonteDaCaptura, MidiaAberta, MidiaWebRtc, TipoDaFonte,
+};
 use tokio::runtime::Handle;
 use tokio::task::JoinHandle;
 
-use crate::estado::{EtapaVideo, MidiaLocal};
-use crate::pecas::{AoEtapa, FalhaDaMidia, Futuro, MidiaChamada};
+use crate::estado::{EtapaVideo, FonteDeTela, MidiaLocal, TipoDeFonte};
+use crate::pecas::{AoEtapa, CapturaDeTela, FalhaDaMidia, Futuro, MidiaChamada};
 
 fn falha(falha: FalhaWebRtc) -> FalhaDaMidia {
     FalhaDaMidia(falha.0)
@@ -86,12 +88,26 @@ impl MidiaChamada for MidiaWebRtc {
         MidiaWebRtc::camera(self, ligada);
     }
 
+    // O som dos outros (6.14, 6.15, CHA-23): as trilhas recebidas caladas ou de volta, também as
+    // de quem entrar depois; o `encerrar` da `MidiaWebRtc` volta ao ligado.
+    fn som(&self, ligado: bool) {
+        MidiaWebRtc::som(self, ligado);
+    }
+
     fn apagar_os_recursos(&self) {
         MidiaWebRtc::apagar_os_recursos(self);
     }
 
     fn encerrar(&self) {
         MidiaWebRtc::encerrar(self);
+    }
+
+    // A pré-conexão enquanto toca (TODO 6.23, CHA-27) fica desligada aqui até a `MidiaWebRtc` calar
+    // as trilhas recebidas (o `som`, 6.14/6.15) e avisar o primeiro áudio que chega: sem isso, a
+    // voz de quem ligou sairia no alto-falante antes do clique, e o `aguardando.mp3` tocaria os
+    // 10 s inteiros. Com as duas, esta linha vira `true`, e a regra do gerenciador não muda.
+    fn pre_conexao(&self) -> bool {
+        false
     }
 }
 
@@ -114,4 +130,50 @@ pub fn seguir_a_qualidade(
             midia.aplicar_config(nova);
         }
     })
+}
+
+/// A captura da tela do `conversa-webrtc` (a `CapturaLiveKit`, feature `nativa`) atrás da
+/// [`CapturaDeTela`] do gerenciador (TODO 6.31): só troca os tipos, como a ponte da mídia acima.
+/// Quem montar a mídia de verdade no `main.rs` monta esta também, com a mesma `CapturaLiveKit` que
+/// o `Motor` usa para a trilha da tela.
+pub struct CapturaWebRtc(pub Arc<dyn CapturaDaTela>);
+
+fn fonte_da_captura(fonte: FonteDeTela) -> FonteDaCaptura {
+    FonteDaCaptura {
+        tipo: match fonte.tipo {
+            TipoDeFonte::Monitor => TipoDaFonte::Monitor,
+            TipoDeFonte::Janela => TipoDaFonte::Janela,
+        },
+        id: fonte.id,
+        titulo: fonte.titulo,
+    }
+}
+
+fn fonte_de_tela(fonte: FonteDaCaptura) -> FonteDeTela {
+    FonteDeTela {
+        tipo: match fonte.tipo {
+            TipoDaFonte::Monitor => TipoDeFonte::Monitor,
+            TipoDaFonte::Janela => TipoDeFonte::Janela,
+        },
+        id: fonte.id,
+        titulo: fonte.titulo,
+    }
+}
+
+impl CapturaDeTela for CapturaWebRtc {
+    fn fontes(&self) -> Futuro<'_, Vec<FonteDeTela>> {
+        Box::pin(async move { self.0.fontes().await.into_iter().map(fonte_de_tela).collect() })
+    }
+
+    fn iniciar(&self, fonte: FonteDeTela, com_som: bool) -> Futuro<'_, Result<(), FalhaDaMidia>> {
+        Box::pin(async move { self.0.iniciar(fonte_da_captura(fonte), com_som).await.map_err(falha) })
+    }
+
+    fn parar(&self) {
+        self.0.parar();
+    }
+
+    fn captura_o_som(&self) -> bool {
+        self.0.captura_o_som()
+    }
 }

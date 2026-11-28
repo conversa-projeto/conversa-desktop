@@ -13,6 +13,9 @@
 //!   muda quem está, com a mesma quantidade;
 //! - "Sair do grupo" pede confirmação; o "Cancelar" não manda nada, e o "Sair do grupo" tira o
 //!   **meu vínculo** (o id da linha, e não o meu id): o painel fecha, e o grupo sai da lista;
+//! - "Remover" (S15) só aparece para quem criou o grupo, nos outros: pede confirmação, tira o
+//!   vínculo da pessoa, mostra "Participante removido com sucesso." e os participantes de novo; a
+//!   recusa do servidor mostra o motivo dele; um por vez, com "Removendo..." na linha;
 //! - o grupo que sai da lista por outro caminho (a saída pelo celular, que chega pelo WS 40) também
 //!   fecha o painel;
 //! - a primeira carga que falha mostra o erro com o "Tentar de novo";
@@ -38,8 +41,8 @@ use conversa::componentes::avatar::AvatarConversa;
 use conversa::componentes::dialogos;
 use conversa::generated::ButtonStyle;
 use conversa::generated::{
-    FrmConfirmacao, FrmConversas, FrmConversasComponents, FrmDadosDoGrupoComponents, FrmEstado, FrmEstadoComponents,
-    FrmPrincipal, Label, Panel,
+    Button, FrmConfirmacao, FrmConversas, FrmConversasComponents, FrmDadosDoGrupoComponents, FrmEstado,
+    FrmEstadoComponents, FrmPrincipal, Label, Panel,
 };
 use conversa::telas::dados_do_grupo::ligacao;
 use conversa_banco::Banco;
@@ -98,10 +101,12 @@ fn membro(usuario_id: i64, nome: &str) -> serde_json::Value {
 /// - a lista da *fixture*, com o nome do grupo que o `PATCH` muda e sem o grupo depois que eu
 ///   saio;
 /// - os membros do grupo (o Bruno antes de mim: o servidor manda sem ordem), que o `PUT` aumenta;
-/// - o `DELETE` que só aceita o meu vínculo (302), como o servidor de hoje (S15).
+/// - o `DELETE` do meu vínculo (307), a saída; o de outro, só com o `criador` sendo eu (7), como o
+///   servidor depois da S15, que o tira dos membros; senão, o 403 com o motivo do servidor.
 ///
 /// Com `recusar`, o `PATCH` volta 403; com `lento`, ele demora; com `membros_fora`, os membros
-/// voltam 500. O `PATCH` muda o nome ou o emoji do grupo na lista (o que vier). O resto da
+/// voltam 500. O `criador` (ninguém, de começo) vai marcado nos membros; com `recusar_remocao`, o
+/// `DELETE` de outro volta 403 mesmo comigo criador (a regra mudou no servidor). O `PATCH` muda o nome ou o emoji do grupo na lista (o que vier). O resto da
 /// ressincronização do socket volta vazio.
 struct Servidor {
     http: ServidorHttpFalso,
@@ -114,7 +119,12 @@ struct Servidor {
     recusar: Arc<AtomicBool>,
     lento: Arc<AtomicBool>,
     membros_fora: Arc<AtomicBool>,
+    criador: Arc<Mutex<Option<i64>>>,
+    recusar_remocao: Arc<AtomicBool>,
 }
+
+/// O motivo do servidor para o `DELETE` do vínculo de outro sem ter criado o grupo (S15).
+const SO_QUEM_CRIOU: &str = "Só quem criou o grupo remove outros participantes.";
 
 impl Servidor {
     async fn subir() -> Self {
@@ -126,6 +136,8 @@ impl Servidor {
         let recusar = Arc::new(AtomicBool::new(false));
         let lento = Arc::new(AtomicBool::new(false));
         let membros_fora = Arc::new(AtomicBool::new(false));
+        let criador = Arc::new(Mutex::new(None::<i64>));
+        let recusar_remocao = Arc::new(AtomicBool::new(false));
         let anexos = AnexosFalsos::novo(&http);
         let downloads = DownloadsFalsos::novo(&http);
         let armazenamento = http.url("/storage/conversa");
@@ -135,6 +147,8 @@ impl Servidor {
             let recusar = Arc::clone(&recusar);
             let lento = Arc::clone(&lento);
             let membros_fora = Arc::clone(&membros_fora);
+            let criador = Arc::clone(&criador);
+            let recusar_remocao = Arc::clone(&recusar_remocao);
             let anexos = anexos.clone();
             let downloads = downloads.clone();
             move |r| match (r.metodo.as_str(), r.caminho()) {
@@ -147,10 +161,20 @@ impl Servidor {
                 ("GET", "/api/conversa/usuarios") if membros_fora.load(Ordering::SeqCst) => {
                     Some(RespostaFalsa::json(500, r#"{"error":"erro interno"}"#))
                 }
-                ("GET", "/api/conversa/usuarios") => Some(RespostaFalsa::json(
-                    200,
-                    &serde_json::Value::Array(membros.lock().expect("os membros").clone()).to_string(),
-                )),
+                ("GET", "/api/conversa/usuarios") => {
+                    let quem_criou = *criador.lock().expect("o criador");
+                    let lista: Vec<serde_json::Value> = membros
+                        .lock()
+                        .expect("os membros")
+                        .iter()
+                        .cloned()
+                        .map(|mut m| {
+                            m["criador"] = (m["usuario_id"].as_i64() == quem_criou).into();
+                            m
+                        })
+                        .collect();
+                    Some(RespostaFalsa::json(200, &serde_json::Value::Array(lista).to_string()))
+                }
                 ("PATCH", "/api/conversa") if recusar.load(Ordering::SeqCst) => {
                     Some(RespostaFalsa::json(403, r#"{"error":"Acesso negado!"}"#))
                 }
@@ -218,7 +242,27 @@ impl Servidor {
                         &format!(r#"{{"id":307,"conversa_id":{GRUPO},"usuario_id":7}}"#),
                     ))
                 }
-                ("DELETE", "/api/conversa/usuario") => Some(RespostaFalsa::json(403, r#"{"error":"Acesso negado!"}"#)),
+                ("DELETE", "/api/conversa/usuario")
+                    if *criador.lock().expect("o criador") == Some(7) && !recusar_remocao.load(Ordering::SeqCst) =>
+                {
+                    let vinculo: i64 = r.parametro("id")?.parse().ok()?;
+                    let mut lista = membros.lock().expect("os membros");
+                    let usuario = lista.iter().find(|m| m["id"].as_i64() == Some(vinculo))?["usuario_id"].as_i64()?;
+                    lista.retain(|m| m["id"].as_i64() != Some(vinculo));
+                    let resposta = RespostaFalsa::json(
+                        200,
+                        &format!(r#"{{"id":{vinculo},"conversa_id":{GRUPO},"usuario_id":{usuario}}}"#),
+                    );
+                    Some(if lento.load(Ordering::SeqCst) {
+                        resposta.com_atraso(Duration::from_millis(1500))
+                    } else {
+                        resposta
+                    })
+                }
+                ("DELETE", "/api/conversa/usuario") => Some(RespostaFalsa::json(
+                    403,
+                    &serde_json::json!({ "error": SO_QUEM_CRIOU }).to_string(),
+                )),
                 _ => downloads
                     .responder(r)
                     .or_else(|| anexos.responder(r))
@@ -234,6 +278,8 @@ impl Servidor {
             recusar,
             lento,
             membros_fora,
+            criador,
+            recusar_remocao,
         }
     }
 
@@ -951,6 +997,190 @@ fn sair_do_grupo_pede_confirmacao_tira_o_meu_vinculo_e_o_painel_fecha() {
         "a lista: {:?}",
         conversas(ui)
     );
+}
+
+/// Os "Remover" à mostra nas linhas dos participantes: `nome (texto)`, com `travado` no que não
+/// aceita o clique.
+fn removiveis(ui: &Ui, p: &FrmDadosDoGrupoComponents) -> Vec<String> {
+    VirtualList::visible(ui, p.lstMembros.id)
+        .into_iter()
+        .filter_map(|i| {
+            let row = VirtualList::item(ui, p.lstMembros.id, i)?;
+            let botao = Button {
+                id: ui.find_in(row, "btnRemoverParticipante")?,
+            };
+            if !botao.visible(ui) {
+                return None;
+            }
+            let nome = Label {
+                id: ui.find_in(row, "lblParticipante")?,
+            }
+            .text(ui);
+            let travado = if botao.enabled(ui) { "" } else { ", travado" };
+            Some(format!("{nome} ({}{travado})", botao.text(ui)))
+        })
+        .collect()
+}
+
+/// O "Remover" da linha do participante `nome`.
+fn remover_de(ui: &Ui, p: &FrmDadosDoGrupoComponents, nome: &str) -> ComponentId {
+    VirtualList::visible(ui, p.lstMembros.id)
+        .into_iter()
+        .find_map(|i| {
+            let row = VirtualList::item(ui, p.lstMembros.id, i)?;
+            let lbl = Label {
+                id: ui.find_in(row, "lblParticipante")?,
+            };
+            (lbl.text(ui) == nome).then(|| ui.find_in(row, "btnRemoverParticipante"))?
+        })
+        .unwrap_or_else(|| panic!("o Remover de {nome}: {:?}", participantes(ui, p)))
+}
+
+#[test]
+fn quem_criou_o_grupo_remove_outro_participante_com_confirmacao() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let conexao = conexao(&rt, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let principal = abrir_principal(ui);
+    assert!(esperar(ui, |ui| conversas(ui) == SEM_TERMO));
+
+    // O Bruno criou o grupo: nenhum "Remover".
+    *servidor.criador.lock().expect("o criador") = Some(8);
+    let p = abrir_o_painel(ui, principal);
+    assert!(esperar(ui, |ui| participantes(ui, &p) == NO_COMECO));
+    deixar_andar(ui);
+    assert!(removiveis(ui, &p).is_empty(), "{:?}", removiveis(ui, &p));
+
+    // Eu criei (o WS 40 traz os participantes de novo): o "Remover" no Bruno, nunca no meu.
+    *servidor.criador.lock().expect("o criador") = Some(7);
+    conexao.enviar(&format!(r#"{{"tipo":40,"conversa_id":{GRUPO},"usuario_id":8}}"#));
+    assert!(
+        esperar(ui, |ui| removiveis(ui, &p) == ["Bruno Lima (Remover)"]),
+        "{:?}",
+        removiveis(ui, &p)
+    );
+
+    // A confirmação; o "Cancelar" não manda nada.
+    ui.fire(remover_de(ui, &p, "Bruno Lima"), "on_click", &EventArgs::None);
+    assert!(esperar(ui, |ui| dialogos::aberto(ui).is_some()), "a confirmação abre");
+    let dialogo = dialogos::aberto(ui).expect("a confirmação");
+    let d = FrmConfirmacao::components_of(ui, dialogo).expect("os componentes da confirmação");
+    assert_eq!(d.lblTitulo.text(ui), "Remover participante");
+    assert_eq!(
+        d.lblMensagem.text(ui),
+        "Bruno Lima deixa de receber as mensagens deste grupo e só volta se alguém adicionar de novo."
+    );
+    assert_eq!(d.btnConfirmar.text(ui), "Remover");
+    assert_eq!(d.btnConfirmar.style(ui), ButtonStyle::Danger, "o botão vermelho");
+    assert!(ui.click(d.btnCancelar.id));
+    assert!(esperar(ui, |ui| dialogos::aberto(ui).is_none()));
+    deixar_andar(ui);
+    assert!(servidor.mudancas().is_empty(), "{:?}", servidor.mudancas());
+
+    // A regra mudou no servidor: a recusa mostra o motivo dele, e o Bruno fica.
+    servidor.recusar_remocao.store(true, Ordering::SeqCst);
+    ui.fire(remover_de(ui, &p, "Bruno Lima"), "on_click", &EventArgs::None);
+    assert!(esperar(ui, |ui| dialogos::aberto(ui).is_some()));
+    let dialogo = dialogos::aberto(ui).expect("a confirmação");
+    let d = FrmConfirmacao::components_of(ui, dialogo).expect("os componentes da confirmação");
+    assert!(ui.click(d.btnConfirmar.id));
+    let recusa = format!("erro: {SO_QUEM_CRIOU}");
+    assert!(
+        esperar(ui, |ui| mensagem(ui, &p) == recusa),
+        "a mensagem: {}",
+        mensagem(ui, &p)
+    );
+    assert_eq!(participantes(ui, &p), NO_COMECO);
+    assert_eq!(removiveis(ui, &p), ["Bruno Lima (Remover)"], "destrava");
+
+    // Aceita: o vínculo do Bruno (308), e não o id dele (8); ele sai da lista, o painel fica.
+    servidor.recusar_remocao.store(false, Ordering::SeqCst);
+    ui.fire(remover_de(ui, &p, "Bruno Lima"), "on_click", &EventArgs::None);
+    assert!(esperar(ui, |ui| dialogos::aberto(ui).is_some()));
+    let dialogo = dialogos::aberto(ui).expect("a confirmação");
+    let d = FrmConfirmacao::components_of(ui, dialogo).expect("os componentes da confirmação");
+    assert!(ui.click(d.btnConfirmar.id));
+    assert!(
+        esperar(ui, |ui| mensagem(ui, &p) == "ok: Participante removido com sucesso."),
+        "a mensagem: {}",
+        mensagem(ui, &p)
+    );
+    assert!(
+        esperar(ui, |ui| participantes(ui, &p) == ["Ana Souza (você)"]),
+        "os participantes: {:?}",
+        participantes(ui, &p)
+    );
+    assert_eq!(p.lblParticipantes.text(ui), "1 participante");
+    assert_eq!(
+        servidor.mudancas(),
+        [
+            "DELETE /api/conversa/usuario?id=308",
+            "DELETE /api/conversa/usuario?id=308"
+        ]
+    );
+    assert!(painel(ui).is_some(), "o painel continua");
+    assert!(
+        conversas(ui).contains(&"Projeto".to_owned()),
+        "o grupo continua na minha lista"
+    );
+}
+
+/// O "Removendo..." na linha que sai e os outros "Remover" travados, um por vez (o `DELETE`
+/// demora, com o `lento`).
+#[test]
+fn remover_e_um_por_vez_com_removendo_na_linha() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    servidor
+        .membros
+        .lock()
+        .expect("os membros")
+        .push(membro(10, "Carla Ávila"));
+    *servidor.criador.lock().expect("o criador") = Some(7);
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let principal = abrir_principal(ui);
+    assert!(esperar(ui, |ui| conversas(ui) == SEM_TERMO));
+    let p = abrir_o_painel(ui, principal);
+    let os_tres = ["Ana Souza (você)", "Bruno Lima", "Carla Ávila"];
+    assert!(esperar(ui, |ui| participantes(ui, &p) == os_tres));
+    assert_eq!(removiveis(ui, &p), ["Bruno Lima (Remover)", "Carla Ávila (Remover)"]);
+
+    // O DELETE demora: enquanto vai, o Bruno "Removendo..." e a Carla travada; o "Remover" da
+    // Carla confirmado no meio não manda outro pedido.
+    servidor.lento.store(true, Ordering::SeqCst);
+    for nome in ["Bruno Lima", "Carla Ávila"] {
+        ui.fire(remover_de(ui, &p, nome), "on_click", &EventArgs::None);
+        assert!(
+            esperar(ui, |ui| dialogos::aberto(ui).is_some()),
+            "a confirmação de {nome}"
+        );
+        let dialogo = dialogos::aberto(ui).expect("a confirmação");
+        let d = FrmConfirmacao::components_of(ui, dialogo).expect("os componentes da confirmação");
+        assert!(ui.click(d.btnConfirmar.id));
+        assert!(esperar(ui, |ui| dialogos::aberto(ui).is_none()));
+        assert!(
+            esperar(ui, |ui| removiveis(ui, &p)
+                == ["Bruno Lima (Removendo..., travado)", "Carla Ávila (Remover, travado)"]),
+            "{:?}",
+            removiveis(ui, &p)
+        );
+    }
+    assert!(
+        esperar(ui, |ui| participantes(ui, &p) == ["Ana Souza (você)", "Carla Ávila"]),
+        "{:?}",
+        participantes(ui, &p)
+    );
+    assert_eq!(removiveis(ui, &p), ["Carla Ávila (Remover)"]);
+    assert_eq!(servidor.mudancas(), ["DELETE /api/conversa/usuario?id=308"]);
 }
 
 #[test]

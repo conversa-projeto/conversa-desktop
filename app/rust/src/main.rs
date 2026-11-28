@@ -19,6 +19,9 @@ const SOM_DE_MENSAGEM: &[u8] = include_bytes!("../../assets/sons/notification.mp
 /// O toque da chamada recebida e o "chamando" de quem liga (os do web, TODO 5.2), em laço (6.7).
 const TOQUE_DA_CHAMADA: &[u8] = include_bytes!("../../assets/sons/toque.mp3");
 const SOM_DE_CHAMANDO: &[u8] = include_bytes!("../../assets/sons/chamando.mp3");
+/// O "aguardando a conexão" do web (`public/aguardando.mp3`, do `17c49a4`): depois de atender,
+/// até o primeiro áudio chegar ou 10 s (6.23).
+const SOM_DE_AGUARDANDO: &[u8] = include_bytes!("../../assets/sons/aguardando.mp3");
 
 /// A ordem do começo (doc 07 D7, TODO 1.5, 1.17 e 1.18): o registro; o AppUserModelID e a
 /// instância única (a segunda instância repassa e sai aqui, antes do núcleo: nunca dois sockets);
@@ -207,13 +210,22 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
             conversa_sistema::piscar::do_sistema(),
             aylis::platform::win::hwnd,
         );
+        // Os botões da miniatura da janela da chamada (6.17, CHA-13; o contorno da IR-80): o
+        // `ITaskbarList3` pelo `hwnd` do form, com o gancho do `TaskbarButtonCreated`.
+        #[cfg(windows)]
+        conversa::telas::chamada::miniatura::usar_a_miniatura(
+            &mut app.ui,
+            conversa_sistema::miniatura::do_sistema(),
+            aylis::platform::win::hwnd,
+            Some(conversa::telas::chamada::miniatura::gancho_do_windows()),
+        );
         // O toast do Windows com o som do app (5.3; o contorno da IR-19), no lugar do do Aylis.
         conversa::telas::toasts::servico::usar_os_toasts_do_sistema(&mut app.ui);
         // As chamadas (6.7): o gerenciador do núcleo, com o toque em laço na saída dos sons (calado
         // no "não perturbe" com a escolha de só piscar) e, até a 6.4, sem a mídia (a ADR 0004 ainda é
         // uma proposta): o "Atender" entra, sem som. Depois dos toasts e do piscar, que a janela usa.
         let toque = conversa_chamada::ToqueDoComputador::novo(
-            Arc::new(conversa_midia::LacoDoSistema::new(TOQUE_DA_CHAMADA, SOM_DE_CHAMANDO)),
+            Arc::new(conversa_midia::LacoDoSistema::new(TOQUE_DA_CHAMADA, SOM_DE_CHAMANDO).com_aguardando(SOM_DE_AGUARDANDO)),
             preferencias_da_chamada,
             Some(nao_perturbe),
         );

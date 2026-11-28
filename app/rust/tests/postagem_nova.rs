@@ -8,8 +8,8 @@
 //! - a próxima mensagem vai com a `postagem {titulo}` (o título aparado), a faixa sai, e a
 //!   mensagem entra no fluxo como o cartão da postagem;
 //! - o × "Não postar" desiste: a próxima vai comum, e a faixa seguinte começa sem título;
-//! - na direta e sem a permissão `postagem`, o "+" não tem "Postagem" (abre direto o diálogo, sem
-//!   a câmera); só com a `postagem`, o "+" aparece com ela sozinha.
+//! - na direta e sem a permissão `postagem`, o "+" não tem "Postagem" (o menu com o "Arquivo" e o
+//!   "Código", sem a câmera); só com a `postagem`, o "+" aparece com ela e o "Código".
 
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -503,8 +503,9 @@ fn nao_postar_desiste_e_a_faixa_seguinte_comeca_sem_titulo() {
 
 #[test]
 fn na_direta_e_sem_a_permissao_o_mais_nao_tem_postagem() {
-    // A direta: sem câmera e sem a figurinha (7.13), o "+" abre direto o diálogo, como antes, mesmo
-    // com a permissão `postagem`.
+    // A direta: sem câmera e sem a figurinha (7.13), o "+" abre o menu sem a "Postagem", mesmo com
+    // a permissão `postagem` (o "Código" da 7.29 está sempre nele: até a 7.29, ia direto ao
+    // diálogo).
     let direta = cenario(
         Modo::Aceitar,
         Some(&[codigo::ARQUIVO, codigo::IMAGEM, codigo::POSTAGEM]),
@@ -513,8 +514,11 @@ fn na_direta_e_sem_a_permissao_o_mais_nao_tem_postagem() {
     let ui = &mut app.ui;
     let (principal, c, dialogo) = abrir_o_chat(ui, &direta.nucleo, DIRETA);
     clicar(ui, c.btnAnexar.id);
-    assert_eq!(dialogo.aberturas(), 1, "o diálogo, direto");
-    assert!(!menu_aberto(ui, principal));
+    assert_eq!(dialogo.aberturas(), 0, "o menu, não o diálogo");
+    assert!(menu_aberto(ui, principal));
+    assert!(!c.mniPostagem.visible(ui) && c.mniCodigo.visible(ui));
+    escolher(ui, principal, c.mniArquivo.id);
+    assert_eq!(dialogo.aberturas(), 1, "o Arquivo abre o diálogo");
     // O "Postagem" chamado assim mesmo não abre a faixa.
     ui.fire(c.mniPostagem.id, "on_click", &EventArgs::None);
     sossegar(ui);
@@ -526,8 +530,11 @@ fn na_direta_e_sem_a_permissao_o_mais_nao_tem_postagem() {
     let ui = &mut app.ui;
     let (principal, c, dialogo) = abrir_o_chat(ui, &sem_postagem.nucleo, GRUPO);
     clicar(ui, c.btnAnexar.id);
-    assert_eq!(dialogo.aberturas(), 1, "o diálogo, direto");
-    assert!(!menu_aberto(ui, principal));
+    assert_eq!(dialogo.aberturas(), 0, "o menu, não o diálogo");
+    assert!(menu_aberto(ui, principal));
+    assert!(!c.mniPostagem.visible(ui) && c.mniCodigo.visible(ui));
+    escolher(ui, principal, c.mniArquivo.id);
+    assert_eq!(dialogo.aberturas(), 1, "o Arquivo abre o diálogo");
     ui.fire(c.mniPostagem.id, "on_click", &EventArgs::None);
     sossegar(ui);
     assert!(!postagem::faixa_a_mostra(ui, &c));

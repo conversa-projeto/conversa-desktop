@@ -140,6 +140,36 @@ pub struct PedidoVideo {
     pub nome: String,
 }
 
+/// Um monitor inteiro ou uma janela (6.31, CHA-02, CHA-15).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum TipoDeFonte {
+    Monitor,
+    Janela,
+}
+
+/// O que dá para compartilhar: o `id` é o da captura (o `CaptureSource::id` da libwebrtc), e o
+/// `titulo`, o nome do monitor ou o título da janela. O título fica fora do registro (pode ter o
+/// nome de um arquivo aberto).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct FonteDeTela {
+    pub tipo: TipoDeFonte,
+    pub id: u64,
+    pub titulo: String,
+}
+
+/// A escolha da tela aberta aqui, sempre por um clique (o seletor do `getDisplayMedia` do web):
+/// nada é capturado nem enviado antes de a pessoa escolher.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct EscolhaDeTela {
+    /// Os monitores e as janelas que a captura achou (vazia enquanto procura ou se não há nenhum).
+    pub fontes: Vec<FonteDeTela>,
+    /// Ainda procurando as fontes.
+    pub procurando: bool,
+    /// A escolha veio do "Compartilhar tela" do cabeçalho do chat (CHA-02): escolhida, a chamada
+    /// de vídeo começa já com a tela; cancelada, nada é chamado.
+    pub ao_ligar: bool,
+}
+
 /// Tudo o que as telas, o toque, a bandeja e a regra D14 precisam saber da chamada.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EstadoChamada {
@@ -163,14 +193,26 @@ pub struct EstadoChamada {
     pub conversa_chat_id: Option<i64>,
     /// Quem escolhe "só assistir" abre em tela única em quem transmite.
     pub exibicao: Exibicao,
-    /// Quem está compartilhando a tela (WS 57 `{acao:"tela"}`).
+    /// Quem está compartilhando a tela (WS 57 `{acao:"tela"}`). Eu entro aqui também, quando
+    /// compartilho (6.31).
     pub telas: BTreeSet<i64>,
+    /// A escolha da tela aberta aqui (6.31): `None` fechada.
+    pub escolha_de_tela: Option<EscolhaDeTela>,
+    /// Compartilho a tela com o som do computador (CHA-15).
+    pub som_da_tela: bool,
+    /// Quem já vê a tela que eu compartilho (WS 57 `{acao:"vendo", alvo: eu}`): o ✓ do "Vendo sua
+    /// tela:"; os outros ficam "(conectando...)".
+    pub vendo_minha_tela: BTreeSet<i64>,
     /// Quem está com a escolha da tela aberta (WS 57 `{acao:"escolhendo"}`).
     pub escolhendo_tela: BTreeSet<i64>,
     /// Os ponteiros dos outros sobre as telas compartilhadas (somem em 5 s sem atualizar).
     pub ponteiros: BTreeMap<i64, PonteiroRemoto>,
     /// Ligando o vídeo numa chamada de áudio: em que etapa está (FC-728); `None` fora disso.
     pub etapa_video: Option<EtapaVideo>,
+    /// Entrei (ou alguém atendeu a minha) e ainda não chegou som de ninguém: o `aguardando.mp3`
+    /// toca com a chamada ativa, até o primeiro áudio ou 10 s (TODO 6.23, CHA-27; o
+    /// `aguardandoConexao` do web). Só com a mídia que prepara a chamada enquanto toca.
+    pub aguardando_conexao: bool,
 }
 
 impl Default for EstadoChamada {
@@ -190,9 +232,13 @@ impl Default for EstadoChamada {
             conversa_chat_id: None,
             exibicao: Exibicao::default(),
             telas: BTreeSet::new(),
+            escolha_de_tela: None,
+            som_da_tela: false,
+            vendo_minha_tela: BTreeSet::new(),
             escolhendo_tela: BTreeSet::new(),
             ponteiros: BTreeMap::new(),
             etapa_video: None,
+            aguardando_conexao: false,
         }
     }
 }
@@ -215,7 +261,11 @@ impl EstadoChamada {
     /// daqui e cada participante com o status. Sem nomes e sem as posições dos ponteiros.
     pub fn resumo_para_registro(&self) -> String {
         if self.fase == FaseChamada::Inativo {
-            return "sem chamada".into();
+            return match &self.escolha_de_tela {
+                // A escolha do "Compartilhar tela" do chat, antes de ligar (CHA-02).
+                Some(_) => "sem chamada; escolhendo a tela para ligar".into(),
+                None => "sem chamada".into(),
+            };
         }
         let mut resumo = String::from(self.fase.nome());
         if let Some(id) = self.chamada_id {
@@ -253,6 +303,13 @@ impl EstadoChamada {
         if !self.escolhendo_tela.is_empty() {
             let _ = write!(resumo, "; escolhendo a tela: {}", juntar(&self.escolhendo_tela));
         }
+        // A minha escolha e o som da tela (sem os títulos das janelas).
+        if self.escolha_de_tela.is_some() {
+            resumo.push_str("; a escolha da tela aberta aqui");
+        }
+        if self.som_da_tela {
+            resumo.push_str("; com o som do computador");
+        }
         if let Some(etapa) = self.etapa_video {
             let _ = write!(resumo, "; ligando o vídeo: {}", etapa.nome());
         }
@@ -261,6 +318,9 @@ impl EstadoChamada {
         }
         if self.exibicao.modo != ModoExibicao::Grade {
             let _ = write!(resumo, "; exibição {}", self.exibicao.modo.nome());
+        }
+        if self.aguardando_conexao {
+            resumo.push_str("; aguardando a conexão");
         }
         resumo
     }
@@ -311,4 +371,7 @@ pub enum AvisoChamada {
     MicrofoneIndisponivel,
     /// O servidor recusou iniciar, entrar ou adicionar: o texto dele, quando há (o 5xx não traz).
     Falhou(Option<String>),
+    /// A tela escolhida não pôde ser capturada (a janela fechou, a captura falhou ou não há
+    /// captura neste app): nada foi enviado (6.31).
+    TelaIndisponivel,
 }

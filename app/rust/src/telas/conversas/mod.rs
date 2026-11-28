@@ -37,6 +37,7 @@ use conversa_modelo::presenca::{EstadoPresenca, PresencaContato};
 use time::OffsetDateTime;
 use tokio::sync::{broadcast, watch};
 
+use super::dados_do_grupo::identificador_da_imagem;
 use super::login::nome_do_servidor;
 use super::{EstadoDaTela, mudanca_de};
 use crate::mensagens;
@@ -89,6 +90,9 @@ pub struct ItemConversa {
     pub titulo: String,
     /// O emoji do grupo, no lugar da inicial (CON-15).
     pub emoji: Option<String>,
+    /// A foto do avatar (CON-01, CON-15): o identificador validado do `avatar_url` (na direta, o
+    /// do outro; no grupo, a imagem dele). Vence o emoji e a inicial.
+    pub foto: Option<String>,
     /// O ícone de pessoas depois do nome, com "Conversa em grupo" (web `e33ecba`).
     pub grupo: bool,
     pub fixada: bool,
@@ -116,6 +120,9 @@ pub struct ItemConversa {
 pub struct ItemContato {
     pub id: i64,
     pub nome: String,
+    /// A foto do avatar, pelo identificador validado do `avatar_url` do contato (hoje o
+    /// `GET /usuario/contatos` não a traz, doc 01 §6).
+    pub foto: Option<String>,
     pub presenca: Presenca,
 }
 
@@ -200,6 +207,7 @@ pub fn item_da_conversa(conversa: &Conversa, sinais: &SinaisDaLista, agora: Offs
         id: conversa.id,
         titulo: conversa.titulo(),
         emoji: conversa.emoji.clone().filter(|e| !e.trim().is_empty()),
+        foto: conversa.avatar_url.as_ref().and_then(identificador_da_imagem),
         grupo: conversa.tipo == TipoConversa::Grupo,
         // Como no web: a arquivada não mostra o alfinete.
         fixada: conversa.fixada() && !conversa.arquivada(),
@@ -223,6 +231,7 @@ pub fn item_do_contato(contato: &Contato, sinais: &SinaisDaLista) -> ItemContato
     ItemContato {
         id: contato.id,
         nome: contato.nome.clone(),
+        foto: contato.avatar_url.as_ref().and_then(identificador_da_imagem),
         presenca: sinais.presenca.get(&contato.id).copied().unwrap_or_default(),
     }
 }
@@ -849,6 +858,50 @@ mod testes {
         let item = item_da_conversa(&arquivada, &sinais, AGORA);
         assert!(!item.fixada);
         assert_eq!(item.nao_lidas, 0);
+    }
+
+    /// A foto do avatar (CON-01, CON-15) sai do fim do nome do objeto no `avatar_url`, na direta e
+    /// no grupo, e só com o identificador válido (vira caminho de arquivo no cache).
+    #[test]
+    fn a_foto_do_item_e_o_identificador_validado_do_avatar_url() {
+        use conversa_modelo::protegido::UrlAssinada;
+        let identificador = "a".repeat(64);
+        let url = |nome: &str| {
+            Some(UrlAssinada::new(format!(
+                "https://s/storage/conversa/2026-11-14/{nome}?X-Amz-Signature=x"
+            )))
+        };
+        let sinais = SinaisDaLista::default();
+        let direta = Conversa {
+            avatar_url: url(&identificador),
+            ..conversa(42, 0)
+        };
+        assert_eq!(
+            item_da_conversa(&direta, &sinais, AGORA).foto,
+            Some(identificador.clone())
+        );
+        let grupo = Conversa {
+            tipo: TipoConversa::Grupo,
+            avatar_url: url(&identificador),
+            emoji: Some("🏠".into()),
+            ..conversa(44, 0)
+        };
+        let item = item_da_conversa(&grupo, &sinais, AGORA);
+        assert_eq!(item.foto, Some(identificador));
+        assert_eq!(
+            item.emoji.as_deref(),
+            Some("🏠"),
+            "o emoji fica para quando a foto não vier"
+        );
+        let maiusculo = "A".repeat(64);
+        for invalido in ["..", "nome%20estranho", "", maiusculo.as_str()] {
+            let sem = Conversa {
+                avatar_url: url(invalido),
+                ..conversa(43, 0)
+            };
+            assert_eq!(item_da_conversa(&sem, &sinais, AGORA).foto, None, "{invalido:?}");
+        }
+        assert_eq!(item_da_conversa(&conversa(45, 0), &sinais, AGORA).foto, None);
     }
 
     fn hora_no_fuso_local(instante: OffsetDateTime) -> String {

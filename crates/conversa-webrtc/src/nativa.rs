@@ -27,6 +27,7 @@
 //! O binário vem do cache conferido (o `LK_CUSTOM_WEBRTC` do `.cargo/config.toml` da raiz) e é
 //! ligado estático: não há DLL para carregar. Ligar pede o `+crt-static` no executável.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use libwebrtc::peer_connection::{IceCandidateError, TrackEvent};
@@ -136,7 +137,9 @@ impl Motor for MotorLiveKit {
             })?;
         let espera = Arc::new(EsperaColeta::new());
         let candidatos: Arc<Mutex<Vec<CandidatoColhido>>> = Arc::default();
-        observar(&pc, &pedido.rotulo, &pedido.avisos, &espera, &candidatos);
+        // O som recebido (CHA-23): ligado até o `som(false)`; a trilha que chegar depois segue.
+        let som = Arc::new(AtomicBool::new(true));
+        observar(&pc, &pedido.rotulo, &pedido.avisos, &espera, &candidatos, &som);
         let transceptores = match pedido.tipo {
             TipoDeConexao::Publicacao { .. } => self.trilhas_da_publicacao(&pc, fabrica),
             TipoDeConexao::Assinatura { video } => trilhas_da_assinatura(&pc, video),
@@ -151,6 +154,7 @@ impl Motor for MotorLiveKit {
             rotulo: pedido.rotulo,
             espera,
             candidatos,
+            som,
         }))
     }
 
@@ -245,6 +249,7 @@ fn observar(
     avisos: &AvisosDaConexao,
     espera: &Arc<EsperaColeta>,
     candidatos: &Arc<Mutex<Vec<CandidatoColhido>>>,
+    som: &Arc<AtomicBool>,
 ) {
     {
         let espera = Arc::clone(espera);
@@ -285,10 +290,17 @@ fn observar(
     }
     {
         let ao_video = Arc::clone(&avisos.ao_video);
+        let som = Arc::clone(som);
         pc.on_track(Some(Box::new(move |evento: TrackEvent| {
-            // O áudio de quem fala toca sozinho, pelo ADM; o vídeo vai para a tela (6.18).
-            if matches!(evento.track, MediaStreamTrack::Video(_)) {
-                ao_video();
+            // O áudio de quem fala toca sozinho, pelo ADM, no processo (sem janela nenhuma:
+            // CHA-23), com o som dos outros como está; o vídeo vai para a tela (6.18).
+            match &evento.track {
+                MediaStreamTrack::Video(_) => ao_video(),
+                MediaStreamTrack::Audio(audio) => {
+                    if !som.load(Ordering::Relaxed) {
+                        audio.set_enabled(false);
+                    }
+                }
             }
         })));
     }
@@ -311,6 +323,8 @@ struct ConexaoLiveKit {
     rotulo: String,
     espera: Arc<EsperaColeta>,
     candidatos: Arc<Mutex<Vec<CandidatoColhido>>>,
+    /// O som recebido ligado (CHA-23), também para a trilha que o `on_track` trouxer depois.
+    som: Arc<AtomicBool>,
 }
 
 impl ConexaoLiveKit {
@@ -409,6 +423,18 @@ impl Conexao for ConexaoLiveKit {
                     self.rotulo,
                     erro.error_type
                 );
+            }
+        }
+    }
+
+    /// O som recebido (CHA-23): o `set_enabled` das trilhas de áudio dos receptores (desligada, a
+    /// libwebrtc põe o volume da saída dela em zero, como o `track.enabled` do navegador). A
+    /// trilha que chegar depois pega o valor no `on_track`.
+    fn som(&self, ligado: bool) {
+        self.som.store(ligado, Ordering::Relaxed);
+        for receptor in self.pc.receivers() {
+            if let Some(MediaStreamTrack::Audio(audio)) = receptor.track() {
+                audio.set_enabled(ligado);
             }
         }
     }

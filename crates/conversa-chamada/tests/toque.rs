@@ -86,3 +86,24 @@ fn no_nao_perturbe_toca_por_padrao_e_com_so_piscar_nao_sai_som() {
     toque.tocar(Toque::Recebida);
     assert_eq!(laco.tocando(), Some(SomEmLaco::Toque));
 }
+
+/// O som de espera da conexão (TODO 6.23, CHA-27) é o `aguardando.mp3`, na saída dos sons, e toca
+/// também no "Não perturbe" com o "só piscar" (como o "chamando", é a resposta à chamada que eu
+/// mesmo atendi).
+#[test]
+fn o_aguardando_toca_o_som_de_espera_mesmo_no_so_piscar() {
+    let laco = LacoFalso::default();
+    let nao_perturbe = modo();
+    let toque = ToqueDoComputador::novo(Arc::new(laco.clone()), None, Some(nao_perturbe.clone()));
+    nao_perturbe.ligar(PrazoDoNaoPerturbe::UmaHora, offset!(-3));
+    nao_perturbe.definir_chamada_no_silencio(ChamadaNoSilencio::SoPiscar);
+
+    toque.tocar(Toque::Aguardando);
+    assert_eq!(laco.tocando(), Some(SomEmLaco::Aguardando));
+    toque.parar();
+
+    assert_eq!(
+        laco.acoes(),
+        [AcaoDoLaco::Tocou(SomEmLaco::Aguardando, None), AcaoDoLaco::Parou]
+    );
+}

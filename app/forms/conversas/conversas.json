@@ -92,6 +92,12 @@
             "name": "mniDadosDoGrupo",
             "text": "Dados do grupo",
             "on_click": "mniDadosDoGrupo_click"
+          },
+          {
+            "class": "MenuItem",
+            "name": "mniNovaJanela",
+            "text": "Abrir em nova janela",
+            "on_click": "mniNovaJanela_click"
           }
         ]
       },
@@ -280,6 +286,20 @@
                     "width": 24,
                     "align": "right",
                     "margins": [6, 7, 0, 7],
+                    "tab_stop": false,
+                    "visible": false
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnNovaJanela",
+                    "text": "",
+                    "icon": "material:open_in_new",
+                    "icon_size": 14,
+                    "hint": "Abrir em nova janela",
+                    "style": "mais_opcoes",
+                    "width": 24,
+                    "align": "right",
+                    "margins": [2, 7, 0, 7],
                     "tab_stop": false,
                     "visible": false
                   },

@@ -45,11 +45,11 @@ use tokio::sync::{broadcast, oneshot, watch};
 use tokio::task::AbortHandle;
 
 use crate::estado::{
-    AvisoChamada, EstadoChamada, EtapaVideo, Exibicao, FaseChamada, MidiaLocal, ModoExibicao, PedidoVideo,
-    PonteiroRemoto,
+    AvisoChamada, EscolhaDeTela, EstadoChamada, EtapaVideo, Exibicao, FaseChamada, FonteDeTela, MidiaLocal,
+    ModoExibicao, PedidoVideo, PonteiroRemoto,
 };
 use crate::pecas::{
-    AoEtapa, FalhaDaMidia, JanelasChamada, MidiaChamada, SinaisDaChamada, ToastsChamada, Toque, ToqueChamada,
+    AoEtapa, CapturaDeTela, FalhaDaMidia, JanelasChamada, MidiaChamada, SinaisDaChamada, ToastsChamada, Toque, ToqueChamada,
 };
 use crate::remoto::{ChamadasRemotas, ChamadasRepositorio};
 
@@ -68,6 +68,9 @@ pub const TEMPO_PEDIDO_VIDEO: Duration = Duration::from_secs(15);
 pub const ESPERA_ENCERRAR: Duration = Duration::from_secs(3);
 /// Ao atender, quanto o `entrar` espera a publicação (FC-729).
 pub const ESPERA_PUBLICAR_ANTES: Duration = Duration::from_secs(2);
+/// Entrei, ou alguém atendeu a minha, sem som de ninguém ainda: até quanto o `aguardando.mp3` toca
+/// (o `ESPERA_CONEXAO_MS` do web; quem entra sem microfone nunca manda áudio). TODO 6.23, CHA-27.
+pub const ESPERA_CONEXAO: Duration = Duration::from_secs(10);
 /// O ponteiro sem atualizar some (como o web).
 pub const PONTEIRO_SOME: time::Duration = time::Duration::seconds(5);
 const VERIFICAR_PONTEIROS: Duration = Duration::from_secs(1);
@@ -105,6 +108,8 @@ pub struct PecasDaChamada {
     /// ao nascer (o `replay = 1` do Kotlin). `None` (antes da primeira busca, ou o fim da sessão)
     /// não faz nada.
     pub pendentes: watch::Receiver<Option<Vec<ChamadaPendente>>>,
+    /// A captura da tela ou de uma janela (6.31): só depois da escolha da pessoa.
+    pub captura: Arc<dyn CapturaDeTela>,
 }
 
 /// As peças do computador, que o app passa (a mídia da 6.4, o toque e a janela da 6.7).
@@ -113,6 +118,8 @@ pub struct AparelhosDaChamada {
     pub toque: Arc<dyn ToqueChamada>,
     pub toasts: Arc<dyn ToastsChamada>,
     pub janelas: Arc<dyn JanelasChamada>,
+    /// A captura da tela (6.31): a `CapturaAusente` até a mídia ligar.
+    pub captura: Arc<dyn CapturaDeTela>,
 }
 
 /// O dono único da chamada. Clonar é barato (os clones são o mesmo); quando o último sai, as
@@ -159,6 +166,7 @@ struct Interno {
     usuario: watch::Receiver<Option<i64>>,
     chamada_ativa: AoMudarChamadaAtiva,
     pessoa_longe: watch::Receiver<Option<MotivoDoFechamento>>,
+    captura: Arc<dyn CapturaDeTela>,
     estado: Estado<EstadoChamada>,
     avisos: Eventos<AvisoChamada>,
     controle: Mutex<Controle>,
@@ -174,16 +182,57 @@ struct Controle {
     limpeza_dos_ponteiros: Option<AbortHandle>,
     sincronizando: bool,
     ativando_video: bool,
+    /// O preparo da recebida enquanto toca (CHA-27): a chamada e a etapa dele. O atender espera
+    /// por ele; o fim da chamada o solta (com o trabalho).
+    preparo: Option<(i64, watch::Sender<EtapaDoPreparo>)>,
     /// As chamadas que já acabaram aqui: o 51 atrasado e a pendente antiga não tocam de novo.
     encerradas: VecDeque<i64>,
     /// Das `encerradas`, as que o servidor encerrou (52): estas nem o "Chamar de novo" reabre.
     finalizadas: VecDeque<i64>,
     /// As telas dos outros que eu já avisei que estou vendo (uma vez por compartilhamento).
     telas_vistas: BTreeSet<i64>,
+    /// A minha tela (6.31): a vez da escolha (muda ao abrir, escolher e cancelar: as fontes que
+    /// chegam depois não reabrem a escolha fechada), quem ligar quando a escolha veio do chat
+    /// (CHA-02), o `Some(com_som)` enquanto essa chamada é criada já com a tela, e se a captura
+    /// está rodando (o fim da chamada a para).
+    vez_da_escolha: u64,
+    ligar_com_tela: Option<(Vec<i64>, Option<i64>)>,
+    tela_ao_ligar: Option<bool>,
+    capturando: bool,
     /// O que saiu do estado por último: o toque, a regra D14 e a linha do registro.
     toque: Option<Toque>,
     chamada_ativa: bool,
     resumo: String,
+    /// Em chamada (o [`EstadoChamada::em_chamada`]) no último estado, e quem avisar ao entrar
+    /// (TODO 6.14: o áudio de mensagem para; [`GerenciadorChamadas::ao_entrar_na_chamada`]).
+    em_chamada: bool,
+    ao_entrar: Option<AoEntrarNaChamada>,
+}
+
+/// Quem o gerenciador avisa quando entro numa chamada (liguei, ou atendi): o app para o áudio de
+/// mensagem que estiver tocando (TODO 6.14, 4.8). Chamado na thread do gerenciador.
+pub type AoEntrarNaChamada = Arc<dyn Fn() + Send + Sync>;
+
+/// Onde está o preparo da recebida enquanto toca (TODO 6.23, CHA-27; o `prepararRecebimento` do
+/// web, doc 03 §5.10).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum EtapaDoPreparo {
+    /// Pré-assinando quem já está e abrindo o microfone.
+    Abrindo,
+    /// O microfone abriu (desligado), e a publicação muda está a caminho.
+    Publicando(MidiaLocal),
+    /// Pronto: `publicou` diz se a publicação muda ficou no ar (senão, o atender publica de novo).
+    Pronto { local: MidiaLocal, publicou: bool },
+}
+
+impl EtapaDoPreparo {
+    /// A mídia que o preparo abriu (`None`: ainda abrindo).
+    fn local(self) -> Option<MidiaLocal> {
+        match self {
+            Self::Abrindo => None,
+            Self::Publicando(local) | Self::Pronto { local, .. } => Some(local),
+        }
+    }
 }
 
 /// O que o "Desligar" manda ao servidor.
@@ -237,6 +286,7 @@ impl GerenciadorChamadas {
                 .sincronizacao()
                 .map(|sincronizacao| sincronizacao.chamadas_pendentes().assinar())
                 .unwrap_or_else(|| watch::channel(None).1),
+            captura: aparelhos.captura,
         };
         let gerenciador = Self::no_proprio_runtime(pecas)?;
         nucleo.ligar_a_chamada(gerenciador.para_o_fim_da_sessao());
@@ -262,6 +312,7 @@ impl GerenciadorChamadas {
             chamada_ativa,
             pessoa_longe,
             mut pendentes,
+            captura,
         } = pecas;
         let interno = Arc::new_cyclic(|eu_mesmo| Interno {
             eu_mesmo: eu_mesmo.clone(),
@@ -276,6 +327,7 @@ impl GerenciadorChamadas {
             usuario,
             chamada_ativa,
             pessoa_longe,
+            captura,
             estado: Estado::new(EstadoChamada::default()),
             avisos: Eventos::new(),
             controle: Mutex::new(Controle {
@@ -285,12 +337,19 @@ impl GerenciadorChamadas {
                 limpeza_dos_ponteiros: None,
                 sincronizando: false,
                 ativando_video: false,
+                preparo: None,
                 encerradas: VecDeque::new(),
                 finalizadas: VecDeque::new(),
                 telas_vistas: BTreeSet::new(),
+                vez_da_escolha: 0,
+                ligar_com_tela: None,
+                tela_ao_ligar: None,
+                capturando: false,
                 toque: None,
                 chamada_ativa: false,
                 resumo: EstadoChamada::default().resumo_para_registro(),
+                em_chamada: false,
+                ao_entrar: None,
             }),
         });
         let ouvinte = Arc::clone(&interno);
@@ -345,6 +404,13 @@ impl GerenciadorChamadas {
     /// O estado de agora.
     pub fn atual(&self) -> EstadoChamada {
         self.interno.estado.atual()
+    }
+
+    /// Quem avisar quando entro numa chamada (liguei, ou atendi; uma vez por chamada): o app para
+    /// o áudio de mensagem que estiver tocando (TODO 6.14, 4.8; o `PlayerAudio::parar`). Tocando,
+    /// o áudio segue: só o "Atender" entra. Troca o de antes.
+    pub fn ao_entrar_na_chamada(&self, aviso: impl Fn() + Send + Sync + 'static) {
+        self.interno.controle().ao_entrar = Some(Arc::new(aviso));
     }
 
     /// Os avisos de uma vez para a tela.
@@ -510,6 +576,62 @@ impl GerenciadorChamadas {
         self.na_vez(move |interno| async move { interno.avisar_tela_vista(alvo) });
     }
 
+    // --- A minha tela (6.31, CHA-02, CHA-15): tudo só pelo clique ---
+
+    /// Há captura de tela neste app (sem ela, o "Compartilhar tela" fica travado).
+    pub fn pode_compartilhar_tela(&self) -> bool {
+        !self.interno.captura.ausente()
+    }
+
+    /// A captura leva também o som do computador (CHA-15): sem isso, a escolha não oferece.
+    pub fn pode_compartilhar_o_som(&self) -> bool {
+        self.pode_compartilhar_tela() && self.interno.captura.captura_o_som()
+    }
+
+    /// O "Compartilhar tela" do cabeçalho do chat (CHA-02; o `iniciarChamada(Video, …, comTela)`
+    /// do web): abre a escolha **antes** de ligar. Escolhida a tela, a chamada de vídeo começa já
+    /// com ela (o microfone abre, a câmera não); cancelada, nada é chamado nem enviado.
+    pub fn ligar_com_tela(&self, participantes: Vec<i64>, conversa_id: Option<i64>) {
+        tracing::info!(
+            participantes = participantes.len(),
+            conversa = conversa_id,
+            "ligar com a tela"
+        );
+        self.na_vez(move |interno| async move {
+            interno.abrir_escolha(Some((participantes, conversa_id))).await;
+        });
+    }
+
+    /// O "Compartilhar tela" da janela da chamada (CHA-15; o `compartilharTela` do web): na
+    /// chamada de vídeo ativa, abre a escolha e avisa os outros (WS 57 `{acao:"escolhendo",
+    /// ativa:true}`).
+    pub fn abrir_escolha_de_tela(&self) {
+        tracing::info!("abrir a escolha da tela");
+        self.na_vez(|interno| async move { interno.abrir_escolha(None).await });
+    }
+
+    /// A pessoa escolheu `fonte` (uma das oferecidas na escolha aberta; outra é recusada), com o
+    /// som do computador se `com_som`: a captura começa, a imagem vai no lugar da câmera, e os
+    /// outros sabem (WS 57 `{acao:"tela", ativa:true}`).
+    pub fn escolher_tela(&self, fonte: FonteDeTela, com_som: bool) {
+        tracing::info!(com_som, "tela escolhida");
+        self.na_vez(move |interno| async move { interno.escolher_tela(fonte, com_som).await });
+    }
+
+    /// A escolha fechou sem escolher: nada é capturado; na chamada, o `escolhendo` volta a
+    /// `false`.
+    pub fn cancelar_escolha_de_tela(&self) {
+        tracing::info!("escolha da tela cancelada");
+        self.na_vez(|interno| async move { interno.cancelar_escolha() });
+    }
+
+    /// "Parar de compartilhar": a captura para, a câmera volta e os outros sabem (WS 57
+    /// `{acao:"tela", ativa:false}`).
+    pub fn parar_tela(&self) {
+        tracing::info!("parar de compartilhar a tela");
+        self.na_vez(|interno| async move { interno.parar_minha_tela().await });
+    }
+
     /// As chamadas pendentes: a antiga (mais de 25 s) vira perdida sem recusar; a nova toca. As da
     /// sincronização chegam sozinhas, pela [`PecasDaChamada::pendentes`] (6.11).
     pub fn avaliar_pendentes(&self, lista: Vec<ChamadaPendente>) {
@@ -586,7 +708,10 @@ impl Interno {
             remetente_id: Some(eu),
             ..EstadoChamada::default()
         });
-        let local = self.midia.abrir_local(tipo == TipoChamada::Video).await;
+        // Ligando já com a tela (CHA-02): o vídeo é a tela, e a câmera não abre (como o web).
+        let tela_ao_ligar = self.controle().tela_ao_ligar;
+        let com_camera = tipo == TipoChamada::Video && tela_ao_ligar.is_none();
+        let local = self.midia.abrir_local(com_camera).await;
         if !self.vivo(g) {
             return;
         }
@@ -635,6 +760,15 @@ impl Interno {
             e.chamada_id = Some(id);
             e.dados = Some(chamada);
         });
+        // A tela escolhida antes de ligar (CHA-02) vai no lugar da câmera e é anunciada agora que
+        // há chamada (o `watch` do `chamada.id` do web). Se a mídia não a puser, a chamada segue
+        // só com o áudio, e a captura para.
+        if let Some(com_som) = tela_ao_ligar {
+            self.ligar_minha_tela(id, eu, com_som).await;
+            if !self.vivo(g) {
+                return;
+            }
+        }
         let interno = Arc::clone(self);
         self.no_trabalho(async move { interno.sem_resposta(id).await });
         self.garantir_monitor(id);
@@ -642,6 +776,12 @@ impl Interno {
         // que publicar (como no `atender`).
         if local != MidiaLocal::Nenhuma {
             registrar_midia(self.midia.publicar(id, eu).await, "publicar");
+        }
+        // Quem está na chamada assina também quem ainda toca (CHA-27, doc 03 §5.10): a
+        // transmissão muda dele já está de pé quando ele atender. O monitor tenta de novo até ela
+        // aparecer (a cada `INTERVALO_MONITOR`).
+        if self.midia.pre_conexao() && self.vivo(g) {
+            self.pre_assinar(id, eu).await;
         }
     }
 
@@ -658,15 +798,50 @@ impl Interno {
         };
         self.atualizar(|e| e.fase = FaseChamada::Conectando);
         let g = self.geracao();
-        // Vídeo e áudio → só o áudio → nada (só recebe).
-        let local = self.midia.abrir_local(atual.tipo == TipoChamada::Video).await;
+        let video = atual.tipo == TipoChamada::Video;
+        // O preparo de enquanto tocava (CHA-27): espera ele abrir o microfone (como o `await
+        // preparacao` do web); sem preparo, abre agora, como antes.
+        let preparo = self.preparo_de(id);
+        let preparada = match preparo.clone() {
+            Some(preparo) => midia_do_preparo(preparo).await,
+            None => None,
+        };
         if !self.vivo(g) {
             return;
         }
-        let com_camera = local == MidiaLocal::AudioVideo && !so_assistir;
-        if local == MidiaLocal::AudioVideo && so_assistir {
-            self.midia.camera(false);
-        }
+        let (local, com_camera) = match preparada {
+            // Preparada enquanto tocava: só liga as trilhas, sem renegociar. A voz sai no clique;
+            // o som dos outros volta; a câmera só abre agora (E3), e republica com ela.
+            Some(local) => {
+                if local != MidiaLocal::Nenhuma {
+                    self.midia.microfone(true);
+                }
+                self.midia.som(atual.som_ligado);
+                let mut com_camera = false;
+                if video && !so_assistir && local != MidiaLocal::Nenhuma {
+                    let sem_etapas: AoEtapa = Arc::new(|_| {});
+                    com_camera = ok_midia(self.midia.ativar_video(true, sem_etapas).await, "ligar a câmera ao atender")
+                        .unwrap_or(false);
+                    if !self.vivo(g) {
+                        return;
+                    }
+                }
+                let local = if com_camera { MidiaLocal::AudioVideo } else { local };
+                (local, com_camera)
+            }
+            // Vídeo e áudio → só o áudio → nada (só recebe).
+            None => {
+                let local = self.midia.abrir_local(video).await;
+                if !self.vivo(g) {
+                    return;
+                }
+                let com_camera = local == MidiaLocal::AudioVideo && !so_assistir;
+                if local == MidiaLocal::AudioVideo && so_assistir {
+                    self.midia.camera(false);
+                }
+                (local, com_camera)
+            }
+        };
         self.atualizar(|e| {
             e.midia_local = local;
             e.microfone_ligado = local != MidiaLocal::Nenhuma;
@@ -678,11 +853,20 @@ impl Interno {
         });
         // Publica antes do `entrar` (FC-729, web `d244fc8`): o web que ligou já recebe o áudio. O
         // `entrar` (o 54) continua sendo o sinal de que atendi e espera a publicação até
-        // `ESPERA_PUBLICAR_ANTES`; se ele falhar, o encerrar a desfaz. Só depois do clique (S48).
+        // `ESPERA_PUBLICAR_ANTES`; se ele falhar, o encerrar a desfaz. Sem o preparo, só depois do
+        // clique (S48). Com o preparo (CHA-27), a publicação é a muda do toque: espera por ela, e só
+        // publica de novo se ela não ficou no ar (o web, l. 1196–1210).
         let mut publicacao = (local != MidiaLocal::Nenhuma).then(|| {
             let interno = Arc::clone(self);
             self.rt.spawn(async move {
-                registrar_midia(interno.midia.publicar(id, eu).await, "publicar");
+                if let Some(preparo) = preparo
+                    && publicou_no_preparo(preparo).await
+                {
+                    return;
+                }
+                if interno.vivo(g) {
+                    registrar_midia(interno.midia.publicar(id, eu).await, "publicar");
+                }
             })
         });
         let mut publicou = false;
@@ -711,6 +895,7 @@ impl Interno {
         if !self.vivo(g) {
             return;
         }
+        self.esperar_a_conexao(id);
         self.ficar_ativa(id);
     }
 
@@ -835,6 +1020,209 @@ impl Interno {
         }
     }
 
+    // --- A minha tela (6.31, CHA-02, CHA-15) ---
+
+    /// Abre a escolha da tela: com `ligar` (o "Compartilhar tela" do chat, CHA-02), sem chamada e
+    /// sem sinal; sem ele (o da janela da chamada, CHA-15), na chamada de vídeo ativa, com o
+    /// `escolhendo` aos outros. Nada é capturado aqui: as fontes só são listadas.
+    async fn abrir_escolha(self: &Arc<Self>, ligar: Option<(Vec<i64>, Option<i64>)>) {
+        let Some(eu) = self.eu() else {
+            return;
+        };
+        if self.captura.ausente() {
+            self.avisos.enviar(AvisoChamada::TelaIndisponivel);
+            return;
+        }
+        let atual = self.estado.atual();
+        if atual.escolha_de_tela.is_some() {
+            return;
+        }
+        let ao_ligar = ligar.is_some();
+        if ao_ligar {
+            if atual.fase != FaseChamada::Inativo {
+                self.avisos.enviar(AvisoChamada::JaEmChamada);
+                return;
+            }
+        } else if atual.fase != FaseChamada::Ativa || atual.tipo != TipoChamada::Video || atual.telas.contains(&eu) {
+            // Como o web: só na chamada de vídeo, e uma tela por vez.
+            return;
+        }
+        let vez = {
+            let mut controle = self.controle();
+            controle.vez_da_escolha += 1;
+            controle.ligar_com_tela = ligar;
+            controle.vez_da_escolha
+        };
+        self.atualizar(|e| {
+            e.escolha_de_tela = Some(EscolhaDeTela {
+                fontes: Vec::new(),
+                procurando: true,
+                ao_ligar,
+            });
+        });
+        if !ao_ligar && let Some(id) = atual.chamada_id {
+            self.enviar_sinal_da_tela(id, "escolhendo", true);
+        }
+        let fontes = self.captura.fontes().await;
+        if !self.escolha_viva(vez) {
+            return;
+        }
+        tracing::info!(fontes = fontes.len(), "a escolha da tela está aberta");
+        self.atualizar(|e| {
+            if let Some(escolha) = e.escolha_de_tela.as_mut() {
+                escolha.fontes = fontes;
+                escolha.procurando = false;
+            }
+        });
+    }
+
+    /// A escolha aberta ainda é a da `vez` (não foi fechada, escolhida nem trocada).
+    fn escolha_viva(&self, vez: u64) -> bool {
+        let mesma_vez = self.controle().vez_da_escolha == vez;
+        mesma_vez && self.estado.atual().escolha_de_tela.is_some()
+    }
+
+    /// Fecha a escolha (a vez muda) e devolve quem ligar, se ela veio do chat.
+    fn fechar_escolha(&self) -> Option<(Vec<i64>, Option<i64>)> {
+        let ligar = {
+            let mut controle = self.controle();
+            controle.vez_da_escolha += 1;
+            controle.ligar_com_tela.take()
+        };
+        self.atualizar(|e| e.escolha_de_tela = None);
+        ligar
+    }
+
+    fn cancelar_escolha(&self) {
+        let atual = self.estado.atual();
+        let Some(escolha) = atual.escolha_de_tela else {
+            return;
+        };
+        let _ = self.fechar_escolha();
+        // Antes de ligar (CHA-02), nada vai a ninguém: não há chamada.
+        if !escolha.ao_ligar && let Some(id) = atual.chamada_id {
+            self.enviar_sinal_da_tela(id, "escolhendo", false);
+        }
+    }
+
+    async fn escolher_tela(self: &Arc<Self>, fonte: FonteDeTela, com_som: bool) {
+        let Some(eu) = self.eu() else {
+            return;
+        };
+        let atual = self.estado.atual();
+        let Some(escolha) = atual.escolha_de_tela else {
+            return;
+        };
+        // Só uma das fontes que a escolha mostrou.
+        if !escolha.fontes.contains(&fonte) {
+            tracing::warn!("a tela escolhida não estava na escolha: recusada");
+            return;
+        }
+        let ligar = self.fechar_escolha();
+        let g = self.geracao();
+        // O som só onde a captura o leva (a escolha nem oferece sem ele).
+        let com_som = com_som && self.captura.captura_o_som();
+        if let Err(falha) = self.captura.iniciar(fonte, com_som).await {
+            tracing::warn!("a captura da tela não começou: {falha}");
+            if !escolha.ao_ligar && self.vivo(g) && let Some(id) = atual.chamada_id {
+                self.enviar_sinal_da_tela(id, "escolhendo", false);
+            }
+            self.avisos.enviar(AvisoChamada::TelaIndisponivel);
+            return;
+        }
+        self.controle().capturando = true;
+        if escolha.ao_ligar {
+            // CHA-02: a chamada de vídeo nasce já com a tela (o `ligar` a anuncia, com o id).
+            let Some((participantes, conversa_id)) = ligar else {
+                self.parar_captura();
+                return;
+            };
+            if !self.vivo(g) || self.fase() != FaseChamada::Inativo {
+                // Tocou uma chamada enquanto a captura começava: a tela não vai a ninguém.
+                self.parar_captura();
+                return;
+            }
+            self.controle().tela_ao_ligar = Some(com_som);
+            self.ligar(TipoChamada::Video, participantes, conversa_id).await;
+            self.controle().tela_ao_ligar = None;
+            if !self.estado.atual().telas.contains(&eu) {
+                // Não ligou (a recusa do servidor, sem microfone, desligou antes): a captura para.
+                self.parar_captura();
+            }
+            return;
+        }
+        let atual = self.estado.atual();
+        let Some(id) = atual.chamada_id.filter(|_| self.vivo(g) && atual.fase == FaseChamada::Ativa) else {
+            self.parar_captura();
+            return;
+        };
+        if !self.ligar_minha_tela(id, eu, com_som).await && self.vivo(g) {
+            self.enviar_sinal_da_tela(id, "escolhendo", false);
+        }
+    }
+
+    /// A captura já começou: a imagem vai no lugar da câmera, a tela entra no estado e os outros
+    /// sabem. `false` se a mídia não conseguiu (a captura para, e nada é anunciado).
+    async fn ligar_minha_tela(self: &Arc<Self>, id: i64, eu: i64, com_som: bool) -> bool {
+        let g = self.geracao();
+        let posta = self.midia.tela(true).await;
+        if !self.vivo(g) {
+            return false;
+        }
+        if let Err(falha) = posta {
+            tracing::warn!("a mídia não pôs a tela no lugar da câmera: {falha}");
+            self.parar_captura();
+            self.avisos.enviar(AvisoChamada::TelaIndisponivel);
+            return false;
+        }
+        self.atualizar(|e| {
+            e.telas.insert(eu);
+            e.som_da_tela = com_som;
+            // Cada compartilhamento começa sem ninguém vendo.
+            e.vendo_minha_tela.clear();
+        });
+        self.enviar_sinal_da_tela(id, "tela", true);
+        true
+    }
+
+    async fn parar_minha_tela(self: &Arc<Self>) {
+        let Some(eu) = self.eu() else {
+            return;
+        };
+        let atual = self.estado.atual();
+        if !atual.telas.contains(&eu) {
+            return;
+        }
+        self.parar_captura();
+        self.atualizar(|e| {
+            e.telas.remove(&eu);
+            e.som_da_tela = false;
+            e.vendo_minha_tela.clear();
+        });
+        if let Some(id) = atual.chamada_id {
+            self.enviar_sinal_da_tela(id, "tela", false);
+        }
+        registrar_midia(self.midia.tela(false).await, "voltar a câmera");
+    }
+
+    /// Para a captura, se estiver rodando (idempotente).
+    fn parar_captura(&self) {
+        let capturando = std::mem::take(&mut self.controle().capturando);
+        if capturando {
+            self.captura.parar();
+        }
+    }
+
+    /// O WS 57 da minha tela: `{acao:"tela"|"escolhendo", ativa}` (doc 01 §9.11).
+    fn enviar_sinal_da_tela(&self, id: i64, acao: &str, ativa: bool) {
+        let mut dados = Map::new();
+        dados.insert("acao".into(), Value::from(acao));
+        dados.insert("ativa".into(), Value::from(ativa));
+        if !self.sinais.enviar_sinal(id, dados) {
+            tracing::warn!(chamada = id, acao, ativa, "o sinal da tela não foi: o socket está fechado");
+        }
+    }
+
     // --- Os eventos do socket ---
 
     async fn tratar(self: &Arc<Self>, evento: EventoSocket) {
@@ -951,6 +1339,58 @@ impl Interno {
         });
         let interno = Arc::clone(self);
         self.no_trabalho(async move { interno.tocar(id).await });
+        // Já tocando, prepara a chamada (CHA-27): o preparo nasce aqui, antes de qualquer clique
+        // poder chegar, e o atender espera por ele.
+        if self.midia.pre_conexao() {
+            self.controle().preparo = Some((id, watch::Sender::new(EtapaDoPreparo::Abrindo)));
+            let interno = Arc::clone(self);
+            self.no_trabalho(async move { interno.preparar_recebimento(id, eu).await });
+        }
+    }
+
+    /// Enquanto toca (TODO 6.23, CHA-27; o `prepararRecebimento` do web, doc 03 §5.10, com a
+    /// diferença E3 do desktop): pré-assina, com o som dos outros desligado, quem já está; abre
+    /// **só o microfone**, com a trilha desligada (a câmera nunca abre antes do clique); e publica
+    /// mudo. Nada vai ao servidor da chamada: ele continua me vendo pendente até o `entrar`. A
+    /// recusa, o fim do toque e o resto do `encerrar` desfazem tudo (o `DELETE` e o `encerrar` da
+    /// mídia).
+    async fn preparar_recebimento(self: &Arc<Self>, id: i64, eu: i64) {
+        let g = self.geracao();
+        self.midia.som(false);
+        let atual = self.estado.atual();
+        if let Some(dados) = atual.dados.as_ref() {
+            let ja_estao: BTreeSet<i64> = dados
+                .participantes
+                .iter()
+                .filter(|p| p.usuario_id != eu && p.status == StatusParticipante::Entrou)
+                .map(|p| p.usuario_id)
+                .collect();
+            if !ja_estao.is_empty() {
+                registrar_midia(
+                    self.midia
+                        .sincronizar(id, ja_estao, atual.tipo == TipoChamada::Video)
+                        .await,
+                    "pré-assinar",
+                );
+            }
+        }
+        if !self.vivo(g) {
+            return;
+        }
+        let local = self.midia.abrir_local(false).await;
+        if !self.vivo(g) {
+            return;
+        }
+        if local != MidiaLocal::Nenhuma {
+            self.midia.microfone(false);
+        }
+        self.avancar_o_preparo(id, EtapaDoPreparo::Publicando(local));
+        let publicou =
+            local != MidiaLocal::Nenhuma && ok_midia(self.midia.publicar(id, eu).await, "publicar enquanto toca").is_some();
+        if !self.vivo(g) {
+            return;
+        }
+        self.avancar_o_preparo(id, EtapaDoPreparo::Pronto { local, publicou });
     }
 
     /// "Chamar de novo" (FC-724, doc 01 §9.14): outro 51 de uma chamada que este computador já
@@ -1001,8 +1441,16 @@ impl Interno {
             }
             return;
         }
+        // Quem acabou de entrar precisa saber que a minha imagem é a tela (6.31, como o web).
+        if atual.telas.contains(&eu) {
+            self.enviar_sinal_da_tela(id, "tela", true);
+        }
         match atual.fase {
-            FaseChamada::Chamando => self.ficar_ativa(id),
+            // Atenderam a minha: o som de espera até o primeiro áudio (CHA-27, só no 54, como o web).
+            FaseChamada::Chamando => {
+                self.esperar_a_conexao(id);
+                self.ficar_ativa(id);
+            }
             FaseChamada::Conectando | FaseChamada::Ativa => {
                 let interno = Arc::clone(self);
                 self.no_trabalho(async move { interno.sincronizar_com_retentativas(id).await });
@@ -1026,6 +1474,7 @@ impl Interno {
         self.controle().telas_vistas.remove(&quem);
         self.atualizar(|e| {
             e.escolhendo_tela.remove(&quem);
+            e.vendo_minha_tela.remove(&quem);
         });
         self.midia.desconectar(quem);
         let Some(dados) = self.atualizar_dados(id).await else {
@@ -1103,6 +1552,15 @@ impl Interno {
                         }
                     }
                 });
+            }
+            // Alguém já vê a tela que eu compartilho (6.31): o ✓ no "Vendo sua tela:".
+            Some("vendo") => {
+                let a_minha = inteiro(dados.get("alvo")) == Some(eu);
+                if a_minha && self.estado.atual().telas.contains(&eu) {
+                    self.atualizar(|e| {
+                        e.vendo_minha_tela.insert(quem);
+                    });
+                }
             }
             // Abriu (ou fechou sem escolher) a escolha da tela.
             Some("escolhendo") => {
@@ -1261,9 +1719,12 @@ impl Interno {
         self.cancelar_trabalho();
         self.midia.apagar_os_recursos();
         self.midia.encerrar();
+        // A tela para junto com a mídia (6.31); o "Encerrando…" já não a mostra.
+        self.parar_captura();
         let mut encerrando = atual.clone();
         encerrando.fase = FaseChamada::Encerrando;
         encerrando.pedido_video = None;
+        encerrando.escolha_de_tela = None;
         self.definir(encerrando);
         if let Some(id) = atual.chamada_id {
             self.lembrar_encerrada(id);
@@ -1300,6 +1761,8 @@ impl Interno {
         self.cancelar_trabalho();
         self.midia.apagar_os_recursos();
         self.midia.encerrar();
+        // A captura da tela para com a mídia (6.31): nada segue capturando depois da chamada.
+        self.parar_captura();
         self.toque.parar();
         self.toasts.fechar();
         self.janelas.fechar();
@@ -1307,6 +1770,8 @@ impl Interno {
             let mut controle = self.controle();
             controle.toque = None;
             controle.telas_vistas.clear();
+            controle.vez_da_escolha += 1;
+            controle.ligar_com_tela = None;
         }
         self.definir(EstadoChamada::default());
     }
@@ -1361,6 +1826,11 @@ impl Interno {
         if self.vivo(g) {
             self.atualizar(|e| {
                 e.tipo = TipoChamada::Video;
+                // O servidor também passa a chamada a vídeo (o `POST /chamada/video` grava o
+                // `tipo = 2`, doc 01 §9.2): os dados daqui acompanham, sem esperar a releitura.
+                if let Some(dados) = e.dados.as_mut() {
+                    dados.tipo = TipoChamada::Video;
+                }
                 if com_camera {
                     e.midia_local = MidiaLocal::AudioVideo;
                 }
@@ -1453,6 +1923,8 @@ impl Interno {
                     return;
                 }
                 let dados = match atual.fase {
+                    // Com a pré-conexão (CHA-27), chamando também assina quem toca, até aparecer.
+                    FaseChamada::Chamando if interno.midia.pre_conexao() => interno.sincronizar(id).await,
                     FaseChamada::Chamando => interno.atualizar_dados(id).await,
                     FaseChamada::Ativa => interno.sincronizar(id).await,
                     _ => None,
@@ -1494,15 +1966,11 @@ impl Interno {
         let dados = self.atualizar_dados(id).await?;
         let eu = self.eu()?;
         let atual = self.estado.atual();
-        if atual.fase != FaseChamada::Conectando && atual.fase != FaseChamada::Ativa {
+        let chamando_com_pre_conexao = atual.fase == FaseChamada::Chamando && self.midia.pre_conexao();
+        if atual.fase != FaseChamada::Conectando && atual.fase != FaseChamada::Ativa && !chamando_com_pre_conexao {
             return Some(dados);
         }
-        let ativos: BTreeSet<i64> = dados
-            .participantes
-            .iter()
-            .filter(|p| p.usuario_id != eu && p.status == StatusParticipante::Entrou)
-            .map(|p| p.usuario_id)
-            .collect();
+        let ativos = self.quem_assinar(&dados, eu);
         registrar_midia(
             self.midia
                 .sincronizar(id, ativos, atual.tipo == TipoChamada::Video)
@@ -1510,6 +1978,77 @@ impl Interno {
             "sincronizar",
         );
         Some(dados)
+    }
+
+    /// Quem fica assinado: quem "entrou" e, com a pré-conexão (CHA-27; o `watch` dos usuários do
+    /// web, doc 03 §5.10), também quem ainda toca. Quem recusou ou saiu fica de fora (a
+    /// pré-assinatura dele fecha).
+    fn quem_assinar(&self, dados: &Chamada, eu: i64) -> BTreeSet<i64> {
+        let pre_conexao = self.midia.pre_conexao();
+        dados
+            .participantes
+            .iter()
+            .filter(|p| {
+                p.usuario_id != eu
+                    && (p.status == StatusParticipante::Entrou
+                        || (pre_conexao && p.status == StatusParticipante::Pendente))
+            })
+            .map(|p| p.usuario_id)
+            .collect()
+    }
+
+    /// A pré-assinatura de quem toca, com os dados de agora (logo depois do `iniciar`).
+    async fn pre_assinar(self: &Arc<Self>, id: i64, eu: i64) {
+        let atual = self.estado.atual();
+        let Some(dados) = atual.dados.as_ref().filter(|d| d.id == id) else {
+            return;
+        };
+        let alvos = self.quem_assinar(dados, eu);
+        if alvos.is_empty() {
+            return;
+        }
+        registrar_midia(
+            self.midia
+                .sincronizar(id, alvos, atual.tipo == TipoChamada::Video)
+                .await,
+            "pré-assinar",
+        );
+    }
+
+    /// Entrei, ou atenderam a minha (TODO 6.23, CHA-27; o `iniciarEsperaConexao` do web): sem som
+    /// de ninguém ainda, o `aguardando.mp3` toca (com a chamada ativa, pelo [`Self::definir`]) até
+    /// o primeiro áudio chegar ou [`ESPERA_CONEXAO`]. Só com a mídia que avisa o primeiro áudio:
+    /// as outras nunca avisariam, e o som tocaria os 10 s inteiros toda vez.
+    fn esperar_a_conexao(self: &Arc<Self>, id: i64) {
+        if !self.midia.pre_conexao() || self.midia.audio_remoto_chegou() {
+            return;
+        }
+        self.atualizar(|e| e.aguardando_conexao = true);
+        let interno = Arc::clone(self);
+        self.no_trabalho(async move {
+            let _ = tokio::time::timeout(ESPERA_CONEXAO, interno.midia.primeiro_audio_remoto()).await;
+            let atual = interno.estado.atual();
+            if atual.chamada_id == Some(id) && atual.aguardando_conexao {
+                interno.atualizar(|e| e.aguardando_conexao = false);
+            }
+        });
+    }
+
+    /// O preparo da `chamada` de agora, para esperar por ele (`None`: não há).
+    fn preparo_de(&self, chamada: i64) -> Option<watch::Receiver<EtapaDoPreparo>> {
+        self.controle()
+            .preparo
+            .as_ref()
+            .filter(|(id, _)| *id == chamada)
+            .map(|(_, etapa)| etapa.subscribe())
+    }
+
+    fn avancar_o_preparo(&self, chamada: i64, etapa: EtapaDoPreparo) {
+        if let Some((id, atual)) = self.controle().preparo.as_ref()
+            && *id == chamada
+        {
+            atual.send_replace(etapa);
+        }
     }
 
     async fn atualizar_dados(self: &Arc<Self>, id: i64) -> Option<Chamada> {
@@ -1561,14 +2100,18 @@ impl Interno {
             Some(Toque::Recebida)
         } else if novo.fase == FaseChamada::Chamando && novo.chamada_id.is_some() {
             Some(Toque::Chamando)
+        } else if novo.fase == FaseChamada::Ativa && novo.aguardando_conexao {
+            // O `useCallPopup` do web: `estado === 'ativa' && aguardandoConexao` (CHA-27).
+            Some(Toque::Aguardando)
         } else {
             None
         };
         let ativa = novo.fase != FaseChamada::Inativo;
+        let em_chamada = novo.em_chamada();
         if !self.estado.definir(novo) {
             return;
         }
-        let (mudou_o_resumo, mudou_o_toque, mudou_a_ativa) = {
+        let (mudou_o_resumo, mudou_o_toque, mudou_a_ativa, entrou) = {
             let mut controle = self.controle();
             let mudou_o_resumo = controle.resumo != resumo;
             controle.resumo.clone_from(&resumo);
@@ -1576,8 +2119,17 @@ impl Interno {
             controle.toque = toque;
             let mudou_a_ativa = controle.chamada_ativa != ativa;
             controle.chamada_ativa = ativa;
-            (mudou_o_resumo, mudou_o_toque, mudou_a_ativa)
+            // Entrei agora (liguei, ou atendi): quem avisar, uma vez (TODO 6.14).
+            let entrou = (em_chamada && !controle.em_chamada)
+                .then(|| controle.ao_entrar.clone())
+                .flatten();
+            controle.em_chamada = em_chamada;
+            (mudou_o_resumo, mudou_o_toque, mudou_a_ativa, entrou)
         };
+        // Fora da trava do controle: o aviso é do app.
+        if let Some(aviso) = entrou {
+            aviso();
+        }
         if mudou_o_resumo {
             tracing::info!(estado = %resumo, "chamada");
         }
@@ -1635,6 +2187,8 @@ impl Interno {
         controle.limpeza_dos_ponteiros = None;
         controle.sincronizando = false;
         controle.ativando_video = false;
+        // O preparo do toque (CHA-27) acaba junto: quem esperava por ele desiste.
+        controle.preparo = None;
     }
 
     fn lembrar_encerrada(&self, id: i64) {
@@ -1691,6 +2245,25 @@ fn ok_midia<T>(resultado: Result<T, FalhaDaMidia>, o_que: &str) -> Option<T> {
 
 fn registrar_midia(resultado: Result<(), FalhaDaMidia>, o_que: &str) {
     let _ = ok_midia(resultado, o_que);
+}
+
+/// A mídia que o preparo do toque abriu (CHA-27), esperando o microfone se ainda está abrindo.
+/// `None`: o preparo acabou sem abrir (a chamada acabou).
+async fn midia_do_preparo(mut preparo: watch::Receiver<EtapaDoPreparo>) -> Option<MidiaLocal> {
+    let etapa = preparo.wait_for(|etapa| etapa.local().is_some()).await.ok()?;
+    etapa.local()
+}
+
+/// A publicação muda do toque ficou no ar (CHA-27)? Espera ela terminar; `false` se falhou ou se
+/// o preparo acabou antes.
+async fn publicou_no_preparo(mut preparo: watch::Receiver<EtapaDoPreparo>) -> bool {
+    let Ok(etapa) = preparo
+        .wait_for(|etapa| matches!(etapa, EtapaDoPreparo::Pronto { .. }))
+        .await
+    else {
+        return false;
+    };
+    matches!(*etapa, EtapaDoPreparo::Pronto { publicou: true, .. })
 }
 
 /// Um inteiro do sinal: o número ou o texto com o número (o `longOrNull` do Kotlin).

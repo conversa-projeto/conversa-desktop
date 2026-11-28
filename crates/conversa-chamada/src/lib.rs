@@ -10,30 +10,35 @@ pub mod estado;
 pub mod falsos;
 mod gerenciador;
 pub mod pecas;
+// Quem aparece onde na janela da chamada: a grade, o destaque, a tela única e os convidados (6.18,
+// 6.28).
+pub mod quadros;
+// Quem está falando (6.25, CHA-19): a regra do anel verde, sem a mídia.
+pub mod fala;
 pub mod remoto;
 
 pub use estado::{
-    AvisoChamada, EstadoChamada, EtapaVideo, Exibicao, FaseChamada, MidiaLocal, ModoExibicao, PedidoVideo,
-    PonteiroRemoto, convidados_aguardando,
+    AvisoChamada, EscolhaDeTela, EstadoChamada, EtapaVideo, Exibicao, FaseChamada, FonteDeTela, MidiaLocal,
+    ModoExibicao, PedidoVideo, PonteiroRemoto, TipoDeFonte, convidados_aguardando,
 };
 pub use gerenciador::{
-    AoMudarChamadaAtiva, AparelhosDaChamada, ESPERA_ENCERRAR, ESPERA_PUBLICAR_ANTES, GerenciadorChamadas,
+    AoEntrarNaChamada, AoMudarChamadaAtiva, AparelhosDaChamada, ESPERA_CONEXAO, ESPERA_ENCERRAR, ESPERA_PUBLICAR_ANTES, GerenciadorChamadas,
     IDADE_MAXIMA_PENDENTE, INTERVALO_MONITOR, PONTEIRO_SOME, PecasDaChamada, TEMPO_PEDIDO_VIDEO, TEMPO_SEM_RESPOSTA,
     TEMPO_TOCANDO,
 };
 pub use pecas::{
-    AoEtapa, FalhaDaMidia, Futuro, JanelasChamada, MidiaChamada, SinaisDaChamada, ToastsChamada, Toque, ToqueChamada,
+    AoEtapa, CapturaDeTela, FalhaDaMidia, Futuro, JanelasChamada, MidiaChamada, SinaisDaChamada, ToastsChamada, Toque, ToqueChamada,
 };
 pub use remoto::{ChamadasRemotas, ChamadasRepositorio, requisicao_de_iniciar};
 
 // A chamada recebida (TODO 6.7): o toque no computador e a mídia de antes da 6.4.
 mod ausente;
 mod toque;
-pub use ausente::MidiaAusente;
+pub use ausente::{CapturaAusente, MidiaAusente};
 // A mídia de verdade (TODO 6.4): a `MidiaWebRtc` do `conversa-webrtc` atrás da `MidiaChamada`.
 mod webrtc;
 pub use toque::ToqueDoComputador;
-pub use webrtc::seguir_a_qualidade;
+pub use webrtc::{CapturaWebRtc, seguir_a_qualidade};
 
 // Ligar a partir das conversas, do histórico e do perfil (TODO 6.6).
 mod ligar;

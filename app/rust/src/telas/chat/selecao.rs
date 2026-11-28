@@ -6,8 +6,17 @@
 //!
 //! - **Selecionar:** o item "Selecionar" do menu da mensagem (o Kotlin; [`super::acoes`]), na que
 //!   ainda não está selecionada, e o Ctrl + clique na linha, que soma ou tira (o web). Só entram as
-//!   que já têm o id do servidor (id > 0), como no web e no Kotlin. O web também seleciona
-//!   arrastando ao lado das bolhas; aqui, isso fica para quando o chat tiver o arraste.
+//!   que já têm o id do servidor (id > 0), como no web e no Kotlin.
+//! - **O retângulo** (W `useSelecaoMensagens`): arrastar no vazio ao lado das bolhas (a linha fora
+//!   da bolha, ou o fundo da lista) desenha o retângulo e seleciona as que ele cruza; com o Ctrl,
+//!   soma às de antes; o clique no vazio sem arrastar limpa. Não começa na bolha, nos botões nem na
+//!   linha já selecionada (dali ela é arrastada até a pasta). A conta das linhas fica em
+//!   [`retangulo`]; os eventos do ponteiro chegam pelo interceptor do chat (o `itcMensagens`).
+//! - **Arrastar até a pasta** (W `iniciarArrasteMensagens`, o `aoSoltar` do `PainelPastas.vue`): as
+//!   linhas selecionadas e a barra são `draggable`; o arraste leva os ids com o prefixo próprio
+//!   [`ARRASTE_DE_MENSAGENS`] e o rótulo "N mensagens", e a pasta do painel que recebe põe as
+//!   mensagens nela pelo mesmo `PUT /pasta/mensagens` do "Pôr na pasta" ([`por_as_arrastadas`]).
+//!   A primeira seleção abre o painel das pastas, como o web (o `watch` do `App.vue`).
 //! - **A linha selecionada** fica com o fundo da cor principal (`Panel.mensagem_selecionada_no_chat`
 //!   do tema, o `bg-primary-500/25 ring-1` do web), por cima do estilo do destaque do "Ir para a
 //!   mensagem" ([`super::salto`], que pinta antes).
@@ -32,6 +41,8 @@
 //!
 //! [`PastasRepositorio::por`]: conversa_dados::PastasRepositorio::por
 
+pub(crate) mod retangulo;
+
 use aylis::controls::{Popover, VirtualList};
 use aylis::prelude::handles::ColorRef;
 use aylis::prelude::*;
@@ -45,6 +56,46 @@ use crate::generated::{
 };
 use crate::telas::login::nome_do_servidor;
 use crate::telas::pasta_aberta::texto_das_selecionadas;
+use retangulo::Retangulo;
+
+/// O começo dos dados do arraste das mensagens selecionadas, seguido dos ids separados por vírgula
+/// (W `TIPO_ARRASTE_MENSAGENS`: o tipo próprio, que ninguém confunde com outro arraste).
+pub const ARRASTE_DE_MENSAGENS: &str = "conversa-mensagens:";
+
+/// Os dados do arraste das mensagens `ids`.
+pub fn dados_do_arraste(ids: &[i64]) -> String {
+    let lista: Vec<String> = ids.iter().map(i64::to_string).collect();
+    format!("{ARRASTE_DE_MENSAGENS}{}", lista.join(","))
+}
+
+/// O arraste é o das mensagens do chat (W `ehArrasteDeMensagens`)?
+pub fn e_arraste_de_mensagens(dados: &str) -> bool {
+    dados.starts_with(ARRASTE_DE_MENSAGENS)
+}
+
+/// As mensagens do arraste: só os ids do servidor (> 0); outro arraste, nenhuma (W
+/// `mensagensDoArraste`).
+pub fn mensagens_do_arraste(dados: &str) -> Vec<i64> {
+    let Some(lista) = dados.strip_prefix(ARRASTE_DE_MENSAGENS) else {
+        return Vec::new();
+    };
+    let mut ids: Vec<i64> = Vec::new();
+    for id in lista.split(',').filter_map(|t| t.trim().parse::<i64>().ok()) {
+        if id > 0 && !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    ids
+}
+
+/// O que acompanha o mouse no arraste: só quantas vão (W, a etiqueta do `iniciarArrasteMensagens`).
+pub fn rotulo_do_arraste(quantas: usize) -> String {
+    if quantas == 1 {
+        aylis::tr("1 mensagem")
+    } else {
+        aylis::tr_with("{0} mensagens", &[&quantas])
+    }
+}
 
 /// O estilo da linha selecionada (`Panel.mensagem_selecionada_no_chat` do tema).
 pub const SELECIONADA: PanelStyle = PanelStyle::MensagemSelecionadaNoChat;
@@ -99,6 +150,22 @@ impl Selecao {
         true
     }
 
+    /// O retângulo (W `selecionar(ids)`): a seleção passa a ser `ids`, na ordem, sem repetir e só
+    /// as do servidor. Devolve se mudou.
+    pub fn definir(&mut self, ids: &[i64]) -> bool {
+        let mut novas: Vec<i64> = Vec::with_capacity(ids.len());
+        for &id in ids {
+            if id > 0 && !novas.contains(&id) {
+                novas.push(id);
+            }
+        }
+        if novas == self.ids {
+            return false;
+        }
+        self.ids = novas;
+        true
+    }
+
     /// O "×", o Esc, o "Pôr na pasta" que deu certo (W `limparSelecao`). Devolve se havia alguma.
     pub fn limpar(&mut self) -> bool {
         let havia = !self.ids.is_empty();
@@ -139,6 +206,8 @@ struct SelecaoNoChat {
     barra: Option<FrmSelecaoNoChatComponents>,
     /// As pastas da lista "Pôr na pasta" aberta, na ordem (o `on_bind` dela lê daqui).
     pastas: Vec<Pasta>,
+    /// O retângulo do botão apertado no vazio, até soltar.
+    retangulo: Option<Retangulo>,
 }
 
 /// A seleção do chat `form`: a de outro chat (ou de um que já saiu) começa de novo, vazia.
@@ -251,6 +320,11 @@ fn mostrar(ui: &mut Ui, form: ComponentId) {
         }
         let estava = b.form.visible(ui);
         b.form.set_visible(ui, quantas > 0);
+        // A primeira seleção abre o painel das pastas, para onde arrastar (W, o `watch` do
+        // `App.vue`); fechado depois, ele fica fechado até a próxima seleção começar.
+        if !estava && quantas > 0 {
+            abrir_o_painel_das_pastas(ui);
+        }
         // Escondida com o foco nela (o "×", o "Pôr na pasta"), o foco volta ao campo.
         if estava && quantas == 0 && ui.focused(ui.root_of(form)).is_none() {
             ligacao::focar_o_campo(ui);
@@ -260,6 +334,19 @@ fn mostrar(ui: &mut Ui, form: ComponentId) {
         VirtualList::refresh(ui, c.lstMensagens.id);
     }
     ui.invalidate();
+}
+
+/// O painel das pastas da direta aberta, se ainda não está aberto.
+fn abrir_o_painel_das_pastas(ui: &mut Ui) {
+    if crate::telas::pastas::ligacao::aberto(ui).is_some() {
+        return;
+    }
+    let (Some(nucleo), Some((_, conversa_id))) = (crate::telas::nucleo(ui), ligacao::aberto(ui)) else {
+        return;
+    };
+    if let Err(erro) = crate::telas::pastas::ligacao::abrir(ui, &nucleo, conversa_id) {
+        tracing::warn!("o painel das pastas não abriu com a seleção: {erro}");
+    }
 }
 
 /// Cria a barra no alto das mensagens do chat `c`, escondida, e liga a lista das pastas.
@@ -290,31 +377,213 @@ fn ligar(ui: &mut Ui, b: FrmSelecaoNoChatComponents) {
     ui.on(b.popPastasDaSelecao.id, "on_close", move |ui, _, _| {
         guardar_o_menu(ui, b)
     });
+    // A pílula arrasta as selecionadas até uma pasta (W, o `draggable` da barra; `draggable` no
+    // form). O chat dela é o pai do form da barra.
+    let pilula = b.pnlSelecaoNoChat.id;
+    ui.on(pilula, "on_drag_start", move |ui, _, _| {
+        if let Some(chat) = chat_da_barra(ui, b) {
+            comecar_o_arraste(ui, chat);
+        }
+    });
+    ui.on(pilula, "on_drag_end", move |ui, _, _| terminar_o_arraste(ui));
+}
+
+/// O form do chat em que a barra `b` foi criada.
+fn chat_da_barra(ui: &Ui, b: FrmSelecaoNoChatComponents) -> Option<ComponentId> {
+    ui.extension_ref::<SelecaoNoChat>()
+        .filter(|s| s.barra.is_some_and(|barra| barra.form.id == b.form.id))
+        .and_then(|s| s.chat)
+}
+
+// --- Arrastar até a pasta ---
+
+/// O `on_drag_start` de uma selecionada ou da barra do chat `form`: o arraste leva as
+/// selecionadas, e o painel das pastas mostra onde soltar (W `aoArrastarSelecao`).
+fn comecar_o_arraste(ui: &mut Ui, form: ComponentId) {
+    let ids = selecionadas(ui, form);
+    if ids.is_empty() || !na_direta(ui, form) {
+        return;
+    }
+    if let Some(b) = barra(ui, form) {
+        fechar_o_menu(ui, b);
+    }
+    ui.begin_drag(dados_do_arraste(&ids), rotulo_do_arraste(ids.len()));
+    crate::telas::pastas::ligacao::mostrar_o_arraste(ui, true);
+}
+
+/// O arraste acabou (solto numa pasta, fora dela ou com o Esc): o painel volta ao normal.
+fn terminar_o_arraste(ui: &mut Ui) {
+    crate::telas::pastas::ligacao::mostrar_o_arraste(ui, false);
+}
+
+/// As mensagens `ids` soltas na pasta `pasta_id` do painel (W, o `aoSoltar` do `PainelPastas`):
+/// vão para ela, como no "Pôr na pasta"; deu certo, a seleção do chat acaba. A pasta tem de ser da
+/// direta aberta.
+pub(crate) fn por_as_arrastadas(ui: &mut Ui, pasta_id: i64, ids: Vec<i64>) {
+    let Some((c, conversa_id)) = ligacao::aberto(ui) else {
+        return;
+    };
+    let nucleo = crate::telas::nucleo(ui);
+    let pasta = nucleo
+        .as_ref()
+        .and_then(|n| n.pastas())
+        .and_then(|p| p.da_conversa(conversa_id))
+        .and_then(|lista| lista.into_iter().find(|p| p.id == pasta_id));
+    if let Some(pasta) = pasta {
+        por(ui, c.form.id, pasta, ids);
+    }
 }
 
 /// A linha `indice` do chat `c` foi preenchida (o `on_bind`, depois do destaque do salto): a
-/// selecionada fica com o fundo da seleção.
+/// selecionada fica com o fundo da seleção e arrasta as selecionadas até a pasta (menos no meio de
+/// um retângulo: o botão apertado nela seria o começo de um arraste). A linha passa a outra
+/// mensagem: o `draggable` troca a cada preenchimento.
 pub(crate) fn preencher(ui: &mut Ui, c: &FrmChatComponents, indice: usize, frm: &FrmChat) {
     let Some(mensagem) = frm.data.mensagens.get(indice) else {
         return;
     };
-    let selecionada = ui
+    let form = c.form.id;
+    let (selecionada, no_retangulo) = ui
         .extension_ref::<SelecaoNoChat>()
-        .is_some_and(|s| s.chat == Some(c.form.id) && s.selecao.contem(mensagem.id));
-    if !selecionada {
+        .filter(|s| s.chat == Some(form))
+        .map_or((false, false), |s| {
+            (s.selecao.contem(mensagem.id), s.retangulo.is_some())
+        });
+    let Some(linha) = VirtualList::part(ui, c.lstMensagens.id, indice, c.pnlMensagem.id) else {
         return;
+    };
+    let linha = Panel { id: linha };
+    let arrasta = selecionada && !no_retangulo;
+    if linha.draggable(ui) != arrasta {
+        linha.set_draggable(ui, arrasta);
     }
-    if let Some(linha) = VirtualList::part(ui, c.lstMensagens.id, indice, c.pnlMensagem.id) {
-        let linha = Panel { id: linha };
-        if linha.style(ui) != SELECIONADA {
-            linha.set_style(ui, SELECIONADA);
-        }
+    if arrasta {
+        ui.on(linha.id, "on_drag_start", move |ui, _, _| comecar_o_arraste(ui, form));
+        ui.on(linha.id, "on_drag_end", move |ui, _, _| terminar_o_arraste(ui));
+    }
+    if selecionada && linha.style(ui) != SELECIONADA {
+        linha.set_style(ui, SELECIONADA);
     }
 }
 
-/// O botão do mouse que soltou sobre `peca` da lista (o interceptor do chat): o Ctrl + clique na
-/// linha soma ou tira a mensagem dela (W `aoClicar`). Os botões da linha seguem normais.
+// --- O retângulo ---
+
+/// O botão apertado sobre `peca` da lista (o interceptor do chat): no vazio ao lado das bolhas,
+/// começa o retângulo (W `aoPressionar`). Só o botão principal do mouse, sem o Alt e o Shift.
+pub(crate) fn apertou_o_botao(ui: &mut Ui, frm: &FrmChat, peca: ComponentId, evento: &PointerEvent) {
+    let form = frm.form.id;
+    // Um retângulo que ficou para trás (o soltar não chegou) acaba aqui.
+    if ui.extension::<SelecaoNoChat>().retangulo.take().is_some() {
+        mudou(ui, form);
+        if let Some(c) = FrmChat::components_of(ui, form) {
+            retangulo::mostrar(ui, c.pnlRetanguloSelecao, None);
+        }
+    }
+    let m = evento.modifiers;
+    if evento.button != PointerButton::Primary || m.alt || m.shift || evento.kind == PointerKind::Touch {
+        return;
+    }
+    if !na_direta(ui, form) {
+        return;
+    }
+    let Some(c) = FrmChat::components_of(ui, form) else {
+        return;
+    };
+    let lista = c.lstMensagens.id;
+    if !no_vazio(ui, frm, lista, peca) {
+        return;
+    }
+    let Some(ponto) = retangulo::ponto_no_form(ui, peca, evento.position) else {
+        return;
+    };
+    let somar = m.ctrl || m.meta;
+    let base = selecionadas(ui, form);
+    if let Some(novo) = Retangulo::comecar(ui, lista, ponto, base, somar) {
+        do_chat(ui, form).retangulo = Some(novo);
+    }
+}
+
+/// `peca` é o vazio da lista `lista` do chat `frm`: o fundo da lista ou a própria linha (fora da
+/// bolha e dos botões, que recebem o mouse), numa linha que não está selecionada (W
+/// `ALVOS_SEM_SELECAO`).
+fn no_vazio(ui: &Ui, frm: &FrmChat, lista: ComponentId, peca: ComponentId) -> bool {
+    if peca == lista {
+        return true;
+    }
+    let Some(indice) = VirtualList::index_of(ui, lista, peca) else {
+        return false;
+    };
+    if VirtualList::item(ui, lista, indice) != Some(peca) {
+        return false;
+    }
+    let selecionadas = selecionadas(ui, frm.form.id);
+    frm.data
+        .mensagens
+        .get(indice)
+        .is_none_or(|m| !selecionadas.contains(&m.id))
+}
+
+/// O mouse andou com o botão apertado (o `on_pointer_move` de `peca`, que tem o mouse preso): o
+/// retângulo cresce, e a seleção passa a ser a de antes (com o Ctrl) e as que ele cruza (W
+/// `aoMover`, `atualizar`).
+pub(crate) fn moveu_o_mouse(ui: &mut Ui, frm: &FrmChat, peca: ComponentId, evento: &PointerEvent) {
+    let form = frm.form.id;
+    let Some(mut atual) = ui
+        .extension_ref::<SelecaoNoChat>()
+        .filter(|s| s.chat == Some(form))
+        .and_then(|s| s.retangulo.clone())
+    else {
+        return;
+    };
+    let Some(ponto) = retangulo::ponto_no_form(ui, peca, evento.position) else {
+        return;
+    };
+    let valendo = atual.mover(ui, ponto);
+    let ids: Vec<i64> = frm.data.mensagens.iter().map(|m| m.id).collect();
+    let novas = valendo.then(|| atual.selecionadas(ui, &ids));
+    let caixa = atual.caixa(ui);
+    do_chat(ui, form).retangulo = Some(atual);
+    let Some(novas) = novas else {
+        return;
+    };
+    if do_chat(ui, form).selecao.definir(&novas) {
+        mudou(ui, form);
+    }
+    if let Some(c) = FrmChat::components_of(ui, form) {
+        retangulo::mostrar(ui, c.pnlRetanguloSelecao, caixa);
+    }
+}
+
+/// Soltou o botão principal com um retângulo: ele some; o clique no vazio sem arrastar (e sem o
+/// Ctrl) limpa a seleção (W `aoSoltar`). Devolve se houve arraste (o soltar não é um clique).
+fn soltou_o_retangulo(ui: &mut Ui, form: ComponentId) -> bool {
+    let Some(atual) = ui
+        .extension_ref::<SelecaoNoChat>()
+        .filter(|s| s.chat == Some(form))
+        .and_then(|s| s.retangulo.clone())
+    else {
+        return false;
+    };
+    do_chat(ui, form).retangulo = None;
+    if let Some(c) = FrmChat::components_of(ui, form) {
+        retangulo::mostrar(ui, c.pnlRetanguloSelecao, None);
+    }
+    if atual.limpa_ao_soltar() {
+        limpar(ui, form);
+    } else {
+        // As selecionadas voltam a arrastar até a pasta.
+        mudou(ui, form);
+    }
+    atual.arrastou()
+}
+
+/// O botão do mouse que soltou sobre `peca` da lista (o interceptor do chat): o fim do retângulo;
+/// sem arraste, o Ctrl + clique na linha soma ou tira a mensagem dela (W `aoClicar`). Os botões da
+/// linha seguem normais.
 pub(crate) fn soltou_o_botao(ui: &mut Ui, frm: &FrmChat, peca: ComponentId, evento: &PointerEvent) {
+    if evento.button == PointerButton::Primary && soltou_o_retangulo(ui, frm.form.id) {
+        return;
+    }
     let m = evento.modifiers;
     if evento.button != PointerButton::Primary || !(m.ctrl || m.meta) || m.alt {
         return;
@@ -430,10 +699,19 @@ fn escolheu(ui: &mut Ui, barra: ComponentId, pasta_id: i64) {
     let pasta = ui
         .extension_ref::<SelecaoNoChat>()
         .and_then(|s| s.pastas.iter().find(|p| p.id == pasta_id).cloned());
-    let (Some(pasta), Some(nucleo)) = (pasta, crate::telas::nucleo(ui)) else {
+    let Some(pasta) = pasta.filter(|p| p.conversa_id == conversa_id) else {
         return;
     };
-    if ids.is_empty() || pasta.conversa_id != conversa_id {
+    por(ui, form, pasta, ids);
+}
+
+/// As mensagens `ids` do chat `form` vão para a `pasta` (o `PUT /pasta/mensagens`, de 500 em 500,
+/// fora da tela); a volta é o [`depois_de_por`].
+fn por(ui: &mut Ui, form: ComponentId, pasta: Pasta, ids: Vec<i64>) {
+    let Some(nucleo) = crate::telas::nucleo(ui) else {
+        return;
+    };
+    if ids.is_empty() {
         return;
     }
     let poster = ui.poster();
@@ -540,6 +818,31 @@ mod testes {
         assert!(selecao.limpar());
         assert!(!selecao.limpar(), "vazia, nada a limpar");
         assert!(selecao.ids().is_empty());
+    }
+
+    #[test]
+    fn o_retangulo_define_a_selecao_sem_repetir_e_so_as_do_servidor() {
+        let mut selecao = Selecao::default();
+        assert!(selecao.definir(&[101, -2, 100, 101]));
+        assert_eq!(selecao.ids(), [101, 100]);
+        assert!(!selecao.definir(&[101, 100]), "a mesma, nada muda");
+        assert!(selecao.definir(&[]));
+        assert!(selecao.ids().is_empty());
+    }
+
+    #[test]
+    fn o_arraste_leva_os_ids_com_o_tipo_proprio_e_so_aceita_ids_validos() {
+        let dados = dados_do_arraste(&[100, 102]);
+        assert_eq!(dados, "conversa-mensagens:100,102");
+        assert!(e_arraste_de_mensagens(&dados));
+        assert_eq!(mensagens_do_arraste(&dados), [100, 102]);
+        // O caso do web (`mensagensDoArraste`): só os inteiros positivos.
+        assert_eq!(mensagens_do_arraste("conversa-mensagens:3,x,-1,8,3"), [3, 8]);
+        // Outro arraste (a fixada da lista, um arquivo): nada.
+        assert!(!e_arraste_de_mensagens("fixada:42"));
+        assert!(mensagens_do_arraste("fixada:42").is_empty());
+        assert_eq!(rotulo_do_arraste(1), "1 mensagem");
+        assert_eq!(rotulo_do_arraste(3), "3 mensagens");
     }
 
     #[test]

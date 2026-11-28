@@ -51,8 +51,13 @@ pub fn ao_carregar(ui: &mut Ui, carregada: bool) {
 }
 
 /// Abre a conversa do link, se ela está na lista da conta (pelo mesmo caminho do toast), e vai à
-/// mensagem do `?mensagem=` (7.8; o id ≤ 0 não salta).
+/// mensagem do `?mensagem=` (7.8; o id ≤ 0 não salta). O toast da conversa fecha antes, como no
+/// clique dele (o toast abre por este link: a ativação por protocolo, CON-12), mesmo quando a
+/// conversa já estava aberta ou não é da conta.
 fn abrir(ui: &mut Ui, nucleo: &Nucleo, link: LinkDoConversa) {
+    if let Some(toasts) = nucleo.toasts() {
+        toasts.fechar(link.conversa_id);
+    }
     match super::ligacao::abrir_a_conversa_da_conta(ui, nucleo, link.conversa_id) {
         Ok(true) => {
             let saltou = link

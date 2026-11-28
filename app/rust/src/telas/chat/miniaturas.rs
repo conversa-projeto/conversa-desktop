@@ -214,9 +214,14 @@ pub fn carregar(
 /// preenchidas de novo; a galeria do visualizador aberto também.
 pub fn miniatura_chegou(ui: &mut Ui, chave: &str) {
     visualizador::ligacao::miniatura_chegou(ui, chave);
-    let Some((c, _)) = ligacao::aberto(ui) else {
-        return;
-    };
+    // Em todos os chats abertos: o da principal e os das janelas separadas (9.6).
+    for (c, _) in ligacao::todos(ui) {
+        refazer_as_linhas(ui, &c, chave);
+    }
+}
+
+/// As linhas do chat `c` com a miniatura `chave` são medidas de novo e, as à vista, preenchidas.
+fn refazer_as_linhas(ui: &mut Ui, c: &FrmChatComponents, chave: &str) {
     let chave = chave.to_owned();
     let saida = Rc::new(std::cell::RefCell::new(None));
     let guarda = Rc::clone(&saida);
@@ -237,7 +242,7 @@ pub fn miniatura_chegou(ui: &mut Ui, chave: &str) {
     let lista = c.lstMensagens.id;
     for (indice, mensagem) in linhas {
         if VirtualList::item(ui, lista, indice).is_some() {
-            ligacao::preencher_a_bolha(ui, &c, indice, &mensagem, eu, reveladas.contains(&mensagem.id));
+            ligacao::preencher_a_bolha(ui, c, indice, &mensagem, eu, reveladas.contains(&mensagem.id));
         }
         VirtualList::invalidate_sizes(ui, lista, indice, 1);
     }

@@ -176,8 +176,9 @@ impl ConversaApi {
     }
 
     /// `DELETE /conversa/usuario?id=` (§11.4): tira o vínculo `id` (o `id` do
-    /// [`MembroDto`], **não** o `usuario_id`). Hoje o servidor só aceita o próprio vínculo, o
-    /// "Sair do grupo" (S15): o de outra pessoa volta 403. Nenhum evento sai.
+    /// [`MembroDto`], **não** o `usuario_id`). O próprio vínculo é o "Sair do grupo"; o de outra
+    /// pessoa, só quem criou o grupo ([`MembroDto::criador`]) tira, e o resto volta 403 (S15).
+    /// Os que ficam e quem foi removido recebem o WS 40.
     pub async fn remover_vinculo(&self, vinculo_id: i64) -> Result<VinculoConversaDto, ErroApi> {
         let requisicao = Requisicao::api(Method::DELETE, "conversa/usuario").consulta("id", vinculo_id);
         self.json(Rota::Autenticada, Ok(requisicao)).await

@@ -56,6 +56,8 @@ pub mod animacoes;
 pub mod perifericos;
 // A Privacidade do Windows: o microfone, a câmera e as notificações, só lidos (8.9).
 pub mod permissoes;
+// Os botões na miniatura da barra de tarefas da chamada (6.17, CHA-13; o contorno da IR-80).
+pub mod miniatura;
 
 #[cfg(test)]
 mod regras {

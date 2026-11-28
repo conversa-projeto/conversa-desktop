@@ -27,7 +27,9 @@ use aylis::prelude::{BorderStyle, FormPosition};
 use conversa::generated::{ButtonStyle, FrmChamadaRecebida, FrmChamandoComponents, FrmPrincipal, PanelStyle};
 use conversa::telas::chamada::chamando;
 use conversa::telas::chamada::ligacao;
+use conversa::telas::chamada::miniatura;
 use conversa::telas::chamada::usar_o_gerenciador;
+use conversa_sistema::miniatura::{BarraDaMiniatura, BotaoDaMiniatura};
 use conversa_banco::Banco;
 use conversa_chamada::falsos::{Diario, MidiaFalsa};
 use conversa_chamada::{EstadoChamada, FaseChamada, GerenciadorChamadas, MidiaLocal, ToqueDoComputador};
@@ -377,12 +379,15 @@ fn atendida_a_janela_mostra_o_cabecalho_a_duracao_e_as_pilulas() {
     assert_eq!(c.btnSom.accessible_name(ui), "Som ligado");
     for (pilula, nome) in [
         (c.btnTela, "Compartilhar tela"),
-        (c.btnChatDaChamada, "Chat da chamada"),
     ] {
         assert!(pilula.visible(ui) && !pilula.enabled(ui), "{nome}: à mostra e travada");
         assert_eq!(pilula.style(ui), ButtonStyle::Pilula);
         assert_eq!(pilula.accessible_name(ui), nome);
     }
+    // O chat (6.21): à mostra e ativa na ativa, neutro com o painel fechado.
+    assert!(c.btnChatDaChamada.visible(ui) && c.btnChatDaChamada.enabled(ui));
+    assert_eq!(c.btnChatDaChamada.style(ui), ButtonStyle::Pilula);
+    assert_eq!(c.btnChatDaChamada.accessible_name(ui), "Abrir o chat da chamada");
     assert!(!c.btnPonteiro.visible(ui), "sem tela de ninguém, sem ponteiro");
     assert_eq!(c.btnDesligar.accessible_name(ui), "Sair da chamada");
     assert_eq!(c.btnDesligar.style(ui), ButtonStyle::SairDaChamada);
@@ -524,7 +529,7 @@ fn atender_e_desligar_so_pelo_teclado() {
     let tabs = tab_ate(ui, janela, c.btnDesligar.id);
     assert!(
         tabs <= 3,
-        "microfone, som e o botão vermelho (as travadas ficam de fora): {tabs}"
+        "microfone, som, o chat (6.21) e o botão vermelho (as travadas ficam de fora): {tabs}"
     );
     apertar(ui, janela, Key::Enter, false, false);
     cena.esperar_as_chegadas(SAIR, 1);
@@ -736,7 +741,8 @@ fn os_botoes_da_miniatura_sao_o_microfone_a_camera_e_sair() {
     *travar(&cena.dados) = dados_da_chamada(2);
     let c = cena.atendida();
     let tsk = c.tskChamando;
-    // Sem o ícone (IR-80), nenhum botão à mostra; o evento já liga.
+    // Os botões são do app (o `telas::chamada::miniatura`, o contorno da IR-80): o `buttons` do
+    // Aylis fica vazio, para ele não pôr os dele; o evento liga do mesmo jeito.
     assert!(tsk.buttons(cena.ui()).is_empty());
 
     cena.ui().fire(
@@ -762,6 +768,164 @@ fn os_botoes_da_miniatura_sao_o_microfone_a_camera_e_sair() {
         &EventArgs::Value(PropValue::Int(chamando::MINIATURA_SAIR)),
     );
     cena.esperar_as_chegadas(SAIR, 1);
+}
+
+/// A barra da miniatura de mentira (6.17, CHA-13): guarda o que o app pediu, sem o Windows.
+#[derive(Default)]
+struct BarraFalsa {
+    pedidos: Mutex<Vec<String>>,
+    postos: Mutex<Vec<Vec<BotaoDaMiniatura>>>,
+}
+
+impl BarraFalsa {
+    fn pedidos(&self) -> Vec<String> {
+        travar(&self.pedidos).clone()
+    }
+
+    fn ultimos(&self) -> Option<Vec<BotaoDaMiniatura>> {
+        travar(&self.postos).last().cloned()
+    }
+}
+
+impl BarraDaMiniatura for BarraFalsa {
+    fn definir(&self, hwnd: isize, botoes: &[BotaoDaMiniatura]) -> bool {
+        travar(&self.pedidos).push(format!("definir {hwnd}"));
+        travar(&self.postos).push(botoes.to_vec());
+        true
+    }
+
+    fn botao_recriado(&self, hwnd: isize) {
+        travar(&self.pedidos).push(format!("recriado {hwnd}"));
+    }
+
+    fn esquecer(&self, hwnd: isize) {
+        travar(&self.pedidos).push(format!("esquecer {hwnd}"));
+    }
+}
+
+/// O `hwnd` de mentira: o número do form.
+fn hwnd_falso(form: ComponentId) -> Option<isize> {
+    isize::try_from(form.to_u64()).ok()
+}
+
+/// (número, aparece, aperta, a dica) de cada botão.
+fn resumo_da_miniatura(botoes: &[BotaoDaMiniatura]) -> Vec<(u32, bool, bool, String)> {
+    botoes
+        .iter()
+        .map(|b| (b.id, b.visivel, b.ativo, b.dica.clone()))
+        .collect()
+}
+
+#[test]
+fn a_miniatura_mostra_os_tres_botoes_com_os_icones_e_segue_o_mudo() {
+    let mut cena = Cena::montar();
+    let barra = Arc::new(BarraFalsa::default());
+    miniatura::usar_a_miniatura(cena.ui(), Arc::clone(&barra) as _, hwnd_falso, None);
+    *travar(&cena.dados) = dados_da_chamada(2);
+    let c = cena.atendida();
+    let janela = hwnd_falso(c.form.id).expect("o hwnd");
+    let primeiros = barra.ultimos().expect("os botões foram postos");
+    assert_eq!(
+        resumo_da_miniatura(&primeiros),
+        [
+            (0, true, true, "Microfone ligado".to_owned()),
+            (1, true, true, "Câmera ligada".to_owned()),
+            (2, true, true, "Sair da chamada".to_owned()),
+        ]
+    );
+    assert!(
+        primeiros.iter().all(|b| b.icone.as_ref().is_some_and(|i| {
+            i.largura == miniatura::LADO_DO_ICONE && i.pixels.iter().skip(3).step_by(4).any(|&a| a > 0)
+        })),
+        "cada botão com o ícone desenhado"
+    );
+    assert!(barra.pedidos().iter().all(|p| *p == format!("definir {janela}")));
+
+    // O mudo pelo próprio botão da miniatura: o ícone e a dica mudam.
+    let antes = barra.pedidos().len();
+    cena.ui().fire(
+        c.tskChamando.id,
+        "on_button",
+        &EventArgs::Value(PropValue::Int(chamando::MINIATURA_MICROFONE)),
+    );
+    let b = Arc::clone(&barra);
+    esperar(cena.ui(), "o microfone desligado na miniatura", move |_| {
+        b.ultimos()
+            .is_some_and(|botoes| botoes[0].dica == "Microfone desligado")
+    });
+    let mudo = barra.ultimos().expect("os botões");
+    assert_ne!(mudo[0].icone, primeiros[0].icone, "o mic_off no lugar do mic");
+    assert_eq!(mudo[2], primeiros[2], "o sair não mudou");
+    sossegar(cena.ui());
+    let depois = barra.pedidos().len();
+    assert!(depois > antes);
+
+    // O mesmo estado de novo não vai ao Windows.
+    let estado = cena.gerenciador.atual();
+    chamando::ao_mudar(cena.ui(), &estado);
+    assert_eq!(barra.pedidos().len(), depois, "nada mudou, nada vai");
+
+    // O botão da janela nasceu de novo (o Explorer reiniciou): tudo vai de novo.
+    miniatura::botao_criado(cena.ui(), c.form.id);
+    let pedidos = barra.pedidos();
+    assert_eq!(
+        pedidos[depois..],
+        [format!("recriado {janela}"), format!("definir {janela}")]
+    );
+
+    // O fim da chamada solta a janela.
+    assert!(cena.ui().click(c.btnDesligar.id));
+    let b = Arc::clone(&barra);
+    esperar(cena.ui(), "a janela esquecida", move |_| {
+        b.pedidos().contains(&format!("esquecer {janela}"))
+    });
+}
+
+#[test]
+fn na_chamada_de_audio_a_camera_da_miniatura_fica_escondida() {
+    let mut cena = Cena::montar();
+    let barra = Arc::new(BarraFalsa::default());
+    miniatura::usar_a_miniatura(cena.ui(), Arc::clone(&barra) as _, hwnd_falso, None);
+    cena.atendida();
+    let botoes = barra.ultimos().expect("os botões foram postos");
+    let ids: Vec<u32> = botoes.iter().map(|b| b.id).collect();
+    assert_eq!(ids, [0, 1, 2], "os três, sempre (o Windows não aceita mais depois)");
+    assert!(!botoes[1].visivel && !botoes[1].ativo, "a câmera escondida");
+    assert!(botoes[0].visivel && botoes[2].visivel);
+}
+
+/// CHA-23: o som dos outros toca na mídia, no núcleo, e não depende da janela da chamada:
+/// minimizar a janela, fechá-la (o Alt+F4 só minimiza: a faixa "Voltar para a chamada" a traz) e
+/// esconder a principal na bandeja não calam, não soltam e não encerram nada da mídia.
+#[test]
+fn minimizar_fechar_a_janela_e_a_principal_na_bandeja_nao_mexem_no_audio_dos_outros() {
+    let mut cena = Cena::montar();
+    let c = cena.atendida();
+    let janela = c.form.id;
+    let principal = cena.principal;
+    sossegar(cena.ui());
+    cena.diario.limpar();
+
+    let ui = cena.ui();
+    assert!(ui.click(c.btnMinimizarChamada.id));
+    ui.process_posted();
+    ui.window_command(janela, WindowCommand::Minimize);
+    // O "×" (o Alt+F4): o `on_close_query` recusa, e a janela só minimiza.
+    ui.close(janela);
+    ui.window_command(principal, WindowCommand::Hide);
+    sossegar(cena.ui());
+
+    for peca in ["som", "desconectar", "encerrar", "apagar_os_recursos"] {
+        assert!(
+            cena.midia_com(peca).is_empty(),
+            "a janela mexeu na mídia ({peca}): {:?}",
+            cena.diario.linhas()
+        );
+    }
+    let atual = cena.gerenciador.atual();
+    assert_eq!(atual.fase, FaseChamada::Ativa);
+    assert!(atual.som_ligado, "o som dos outros continua");
+    assert_eq!(chamando::aberta(cena.ui()), Some(janela), "a janela continua (minimizada)");
 }
 // --- As fotos ---
 

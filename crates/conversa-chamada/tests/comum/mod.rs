@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use conversa_chamada::falsos::{
-    Diario, JanelasFalsas, MidiaFalsa, RemotoFalso, SinaisFalsos, ToastsFalsos, ToqueFalso, participante,
+    CapturaFalsa, Diario, JanelasFalsas, MidiaFalsa, RemotoFalso, SinaisFalsos, ToastsFalsos, ToqueFalso, participante,
 };
 use conversa_chamada::{AvisoChamada, EstadoChamada, FaseChamada, GerenciadorChamadas, PecasDaChamada};
 use conversa_modelo::Relogio;
@@ -94,6 +94,8 @@ pub struct Cena {
     pub toque: Arc<ToqueFalso>,
     pub janelas: Arc<JanelasFalsas>,
     pub sinais: Arc<SinaisFalsos>,
+    /// A captura de tela falsa (6.31): um monitor e uma janela, e nada é capturado.
+    pub captura: Arc<CapturaFalsa>,
     pub eventos: broadcast::Sender<EventoSocket>,
     pub usuario: watch::Sender<Option<i64>>,
     /// Cada aviso da regra D14, na ordem.
@@ -120,6 +122,7 @@ impl Cena {
         let toque = Arc::new(ToqueFalso::new(diario.clone()));
         let janelas = Arc::new(JanelasFalsas::new(diario.clone()));
         let sinais = Arc::new(SinaisFalsos::new(diario.clone()));
+        let captura = Arc::new(CapturaFalsa::new(diario.clone()));
         let (eventos, recebidos) = broadcast::channel(64);
         let (usuario, eu) = watch::channel(Some(EU));
         let d14 = Arc::new(Mutex::new(Vec::new()));
@@ -145,6 +148,7 @@ impl Cena {
                 },
                 pessoa_longe,
                 pendentes: da_sincronizacao,
+                captura: Arc::clone(&captura) as _,
             },
         );
         janelas.olhar(g.estado());
@@ -157,6 +161,7 @@ impl Cena {
             toque,
             janelas,
             sinais,
+            captura,
             eventos,
             usuario,
             d14,

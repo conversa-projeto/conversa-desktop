@@ -37,7 +37,7 @@ use crate::generated::{
     ActivityIndicator, Badge, Button, FrmConversas, FrmConversasComponents, Icon, Label, Layout, Panel,
 };
 use crate::telas::principal::texto_do_contador;
-use crate::telas::{EstadoDaTela, Ponte};
+use crate::telas::{EstadoDaTela, Ponte, fotos};
 
 /// O nome do avatar no modelo da linha (e nas cópias): o `AvatarConversa` do app, que o form não
 /// cria (a IDE só conhece as classes do Aylis).
@@ -424,6 +424,8 @@ fn mudar_o_mouse(ui: &mut Ui, form: ComponentId, conversa: Option<i64>) {
             };
             if let Some(l) = ComponentesDaLinha::de(ui, linha) {
                 l.btn_mais_opcoes.set_visible(ui, conversa == Some(item.id));
+                // O "Abrir em nova janela" vai junto (9.6, CON-10).
+                l.btn_nova_janela.set_visible(ui, conversa == Some(item.id));
             }
         }
         ui.invalidate();
@@ -480,6 +482,7 @@ pub(crate) struct ComponentesDaLinha {
     pub(crate) lbl_contato: Label,
     pub(crate) pnl_item: Panel,
     pub(crate) btn_mais_opcoes: Button,
+    pub(crate) btn_nova_janela: Button,
     pub(crate) avatar: ComponentId,
     pub(crate) lbl_titulo: Label,
     pub(crate) lbl_hora: Label,
@@ -526,6 +529,9 @@ impl ComponentesDaLinha {
             pnl_item: Panel { id: achar("pnlItem")? },
             btn_mais_opcoes: Button {
                 id: achar("btnMaisOpcoes")?,
+            },
+            btn_nova_janela: Button {
+                id: achar("btnNovaJanela")?,
             },
             avatar: achar(AVATAR)?,
             lbl_titulo: Label {
@@ -633,9 +639,10 @@ fn ligar_o_menu_e_o_arraste(ui: &mut Ui, l: &ComponentesDaLinha, item: &ItemConv
     mostrar_o_arraste(ui, l, item, contexto.arraste);
     let (form, id, arrastavel) = (contexto.form, item.id, item.arrastavel);
     l.btn_mais_opcoes.set_visible(ui, contexto.sob_o_mouse == Some(id));
+    l.btn_nova_janela.set_visible(ui, contexto.sob_o_mouse == Some(id));
     // O Aylis dá o *hover* só ao controle sob o mouse: sair da linha para o botão é um
     // `on_pointer_leave` da linha seguido do `on_pointer_enter` do botão, no mesmo movimento.
-    for alvo in [l.pnl_item.id, l.btn_mais_opcoes.id] {
+    for alvo in [l.pnl_item.id, l.btn_mais_opcoes.id, l.btn_nova_janela.id] {
         ui.on(alvo, "on_pointer_enter", move |ui, _, _| {
             mudar_o_mouse(ui, form, Some(id))
         });
@@ -643,6 +650,11 @@ fn ligar_o_menu_e_o_arraste(ui: &mut Ui, l: &ComponentesDaLinha, item: &ItemConv
     }
     let botao = l.btn_mais_opcoes.id;
     ui.on(botao, "on_click", move |ui, _, _| abrir_o_menu_pelo_botao(ui, botao));
+    // "Abrir em nova janela" (9.6, CON-10; W `ChatSidebar.vue`, o `popout`): depois do clique.
+    ui.on(l.btn_nova_janela.id, "on_click", move |ui, _, _| {
+        ui.poster()
+            .post(move |ui| crate::telas::janela_conversa::ligacao::abrir_da_lista(ui, id));
+    });
     let linha = l.pnl_item.id;
     ui.on(linha, "on_click", move |ui, _, _| abrir_a_conversa(ui, id));
     ui.on(linha, "on_key_down", move |ui, _, args| {
@@ -670,11 +682,14 @@ fn ligar_o_menu_e_o_arraste(ui: &mut Ui, l: &ComponentesDaLinha, item: &ItemConv
 
 fn preencher_contato(ui: &mut Ui, l: &ComponentesDaLinha, contato: &ItemContato) {
     l.lbl_contato.set_text(ui, contato.nome.as_str());
-    // A inicial e a bolinha (como o web, PRE-01). A foto chega na Etapa 4.
+    // A foto (se o contato tiver), senão a inicial, e a bolinha (como o web, PRE-01). A linha
+    // reaproveitada troca a foto sempre: a da cópia é a do contato de antes.
+    let foto = contato.foto.as_deref().and_then(|id| fotos::foto(ui, id));
     if let Some(a) = ui.get_mut::<avatar::AvatarConversa>(l.avatar_do_contato) {
         a.display_name = contato.nome.clone();
         a.emoji = String::new();
         a.presence = presenca_do_avatar(contato.presenca);
+        a.set_foto(foto);
     }
     ui.invalidate();
 }
@@ -709,13 +724,50 @@ fn preencher_item(ui: &mut Ui, l: &ComponentesDaLinha, item: &ItemConversa) {
     l.act_gravando.set_active(ui, item.gravando);
     l.act_digitando.set_visible(ui, item.digitando);
     l.act_digitando.set_active(ui, item.digitando);
-    // O avatar: a inicial (ou o emoji do grupo) e a bolinha. A foto chega na Etapa 4.
+    // O avatar (CON-01, CON-15; W `avatarConversa`): a foto da pessoa ou a imagem do grupo, senão
+    // o emoji do grupo ou a inicial, e a bolinha. A foto é trocada sempre (também para nenhuma):
+    // a linha reaproveitada ao rolar ficaria com a da conversa de antes.
+    let foto = item.foto.as_deref().and_then(|id| fotos::foto(ui, id));
     if let Some(a) = ui.get_mut::<avatar::AvatarConversa>(l.avatar) {
         a.display_name = item.titulo.clone();
         a.emoji = item.emoji.clone().unwrap_or_default();
         a.presence = presenca_do_avatar(item.presenca);
+        a.set_foto(foto);
     }
     ui.invalidate();
+}
+
+/// A foto `identificador` chegou ([`fotos`]): as linhas à vista com ela (a conversa ou o contato)
+/// a recebem.
+pub(crate) fn foto_chegou(ui: &mut Ui, identificador: &str) {
+    let Some(form) = FrmConversas::components(ui).map(|c| c.form.id) else {
+        return;
+    };
+    let identificador = identificador.to_owned();
+    ui.with_form::<FrmConversas>(form, move |frm, ui| {
+        let lista = frm.lstConversas.id;
+        for indice in VirtualList::visible(ui, lista) {
+            let (Some(conteudo), Some(linha)) = (frm.data.linhas.get(indice), VirtualList::item(ui, lista, indice))
+            else {
+                continue;
+            };
+            let Some(l) = ComponentesDaLinha::de(ui, linha) else {
+                continue;
+            };
+            let avatar = match conteudo {
+                LinhaDaLista::Conversa(item) if item.foto.as_deref() == Some(identificador.as_str()) => l.avatar,
+                LinhaDaLista::Contato(contato) if contato.foto.as_deref() == Some(identificador.as_str()) => {
+                    l.avatar_do_contato
+                }
+                _ => continue,
+            };
+            let foto = fotos::foto(ui, &identificador);
+            if let Some(a) = ui.get_mut::<avatar::AvatarConversa>(avatar) {
+                a.set_foto(foto);
+            }
+        }
+        ui.invalidate();
+    });
 }
 
 /// "Chamadas (N)" ou "Arquivadas (N)" (o form põe em maiúsculas, como o web).

@@ -14,9 +14,9 @@
 //!   `recarregarAberta` do web.
 //! - **"Tirar da pasta"** (do menu da mensagem, ou das selecionadas pela pílula): o
 //!   `DELETE /pasta/mensagens` com o corpo JSON; a recusa vira o aviso do web.
-//! - **Selecionar**: o Ctrl + clique na mensagem (o web também seleciona arrastando ao lado delas,
-//!   que chega com o arraste do chat, 7.27), ou o "Selecionar" do menu (o Kotlin). O Esc primeiro
-//!   limpa a seleção; depois, volta ao chat.
+//! - **Selecionar**: o Ctrl + clique na mensagem, o retângulo arrastado ao lado delas (7.27, o
+//!   mesmo do chat: `chat::selecao::retangulo`), ou o "Selecionar" do menu (o Kotlin). O Esc
+//!   primeiro limpa a seleção; depois, volta ao chat.
 //!
 //! Aqui não se envia nada (sem campo), nem "Pedir confirmação" nem "Ocultar" (o web tira os dois do
 //! menu da pasta).
@@ -239,6 +239,22 @@ impl PastaAbertaViewModel {
                 e.selecionadas.remove(posicao);
             } else {
                 e.selecionadas.push(mensagem_id);
+            }
+        });
+    }
+
+    /// O retângulo (7.27; W `definir`): a seleção passa a ser `ids`, sem repetir. Só as que estão
+    /// na pasta à mostra entram.
+    pub fn definir_selecao(&self, ids: &[i64]) {
+        self.estado.alterar(|e| {
+            let mut novas: Vec<i64> = Vec::with_capacity(ids.len());
+            for &id in ids {
+                if !novas.contains(&id) && e.mensagens.iter().any(|m| m.id == id) {
+                    novas.push(id);
+                }
+            }
+            if novas != e.selecionadas {
+                e.selecionadas = novas;
             }
         });
     }

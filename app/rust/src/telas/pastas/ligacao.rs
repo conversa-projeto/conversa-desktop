@@ -46,6 +46,11 @@ struct Interacao {
     renomeando: Option<i64>,
     /// A pasta do menu aberto.
     opcoes_de: Option<i64>,
+    /// As mensagens do chat estão sendo arrastadas (W `pastas.arrastando`): as linhas mostram onde
+    /// soltar.
+    arrastando: bool,
+    /// A pasta sob o arraste, que recebe ao soltar (W `sobre`).
+    sob_o_arraste: Option<i64>,
 }
 
 /// O painel aberto agora, se houver: o form e a conversa dele.
@@ -155,6 +160,84 @@ pub(crate) fn marcar_o_botao(ui: &mut Ui) {
 
 fn interacao(ui: &Ui) -> Interacao {
     ui.extension_ref::<Interacao>().copied().unwrap_or_default()
+}
+
+/// As mensagens selecionadas no chat começaram (ou pararam) de ser arrastadas (7.27; W
+/// `pastas.arrastando`): com o arraste, "Solte numa pasta" no alto da lista e as linhas com a
+/// borda de onde soltar.
+pub(crate) fn mostrar_o_arraste(ui: &mut Ui, arrastando: bool) {
+    let estado = ui.extension::<Interacao>();
+    estado.arrastando = arrastando;
+    if !arrastando {
+        estado.sob_o_arraste = None;
+    }
+    let Some((c, _)) = aberto(ui) else {
+        return;
+    };
+    let com_pastas = ui
+        .form_instance::<FrmPastas>(c.form.id)
+        .is_some_and(|frm| !frm.data.pastas.is_empty());
+    c.lblSolteNumaPasta.set_visible(ui, arrastando && com_pastas);
+    VirtualList::refresh(ui, c.lstPastas.id);
+    ui.invalidate();
+}
+
+/// O estilo da linha da pasta `pasta_id`: sob o arraste, o destaque de onde solta; a aberta, o
+/// fundo dela; durante o arraste, a borda (W, as classes da linha no `PainelPastas.vue`).
+fn estilo_da_linha(ui: &Ui, pasta_id: i64) -> PanelStyle {
+    let estado = interacao(ui);
+    let aberta = aberto(ui)
+        .and_then(|(_, conversa_id)| crate::telas::pasta_aberta::ligacao::aberta_na_conversa(ui, conversa_id));
+    if estado.sob_o_arraste == Some(pasta_id) {
+        PanelStyle::LinhaPastaSobOArraste
+    } else if aberta == Some(pasta_id) {
+        PanelStyle::LinhaPastaAberta
+    } else if estado.arrastando {
+        PanelStyle::LinhaPastaNoArraste
+    } else {
+        PanelStyle::LinhaPasta
+    }
+}
+
+/// O arraste passou sobre a pasta `pasta_id` (o `on_drag_over`, que só vem quando o destino muda):
+/// só o das mensagens do chat cai aqui (W `ehArrasteDeMensagens`).
+fn sobre_a_pasta(ui: &mut Ui, linha: Panel, pasta_id: i64, args: &EventArgs) {
+    let EventArgs::Text(dados) = args else {
+        ui.reject_drop();
+        return;
+    };
+    if !crate::telas::chat::selecao::e_arraste_de_mensagens(dados) {
+        ui.reject_drop();
+        return;
+    }
+    ui.extension::<Interacao>().sob_o_arraste = Some(pasta_id);
+    let estilo = estilo_da_linha(ui, pasta_id);
+    linha.set_style(ui, estilo);
+}
+
+/// O arraste saiu da pasta `pasta_id` (W `aoSairArraste`).
+fn saiu_da_pasta(ui: &mut Ui, linha: Panel, pasta_id: i64) {
+    let estado = ui.extension::<Interacao>();
+    if estado.sob_o_arraste == Some(pasta_id) {
+        estado.sob_o_arraste = None;
+    }
+    let estilo = estilo_da_linha(ui, pasta_id);
+    linha.set_style(ui, estilo);
+}
+
+/// Soltou na pasta `pasta_id` (W `aoSoltar`): as mensagens do arraste vão para ela, pelo chat (a
+/// recusa vira o aviso "Não foi possível pôr na pasta"; deu certo, a seleção acaba).
+fn soltou_na_pasta(ui: &mut Ui, linha: Panel, pasta_id: i64, args: &EventArgs) {
+    ui.extension::<Interacao>().sob_o_arraste = None;
+    let estilo = estilo_da_linha(ui, pasta_id);
+    linha.set_style(ui, estilo);
+    let EventArgs::Text(dados) = args else {
+        return;
+    };
+    let ids = crate::telas::chat::selecao::mensagens_do_arraste(dados);
+    if !ids.is_empty() {
+        crate::telas::chat::selecao::por_as_arrastadas(ui, pasta_id, ids);
+    }
 }
 
 /// O estado do ViewModel na tela (a ponte chama, na thread da tela).
@@ -484,16 +567,8 @@ pub(crate) fn preencher_pasta(
     l.compartilhada.set_visible(ui, pasta.compartilhada);
     l.compartilhada.set_hint(ui, dica_da_compartilhada(pasta, outra_pessoa));
     l.quantidade.set_text(ui, pasta.mensagens.to_string());
-    let aberta = aberto(ui)
-        .and_then(|(_, conversa_id)| crate::telas::pasta_aberta::ligacao::aberta_na_conversa(ui, conversa_id));
-    l.pasta.set_style(
-        ui,
-        if aberta == Some(pasta.id) {
-            PanelStyle::LinhaPastaAberta
-        } else {
-            PanelStyle::LinhaPasta
-        },
-    );
+    let estilo = estilo_da_linha(ui, pasta.id);
+    l.pasta.set_style(ui, estilo);
     let renomeando = interacao(ui).renomeando == Some(pasta.id);
     l.campo.set_visible(ui, renomeando);
     l.nome.set_visible(ui, !renomeando);
@@ -548,6 +623,17 @@ pub(crate) fn preencher_pasta(
         }
     });
     ui.on(l.campo.id, "on_exit", move |ui, _, _| confirmar_o_nome(ui, form, id, l));
+    // As mensagens arrastadas do chat caem aqui (7.27; o `accepts_drops` da linha no form).
+    let linha_da_pasta = l.pasta;
+    ui.on(l.pasta.id, "on_drag_over", move |ui, _, args| {
+        sobre_a_pasta(ui, linha_da_pasta, id, args)
+    });
+    ui.on(l.pasta.id, "on_drag_leave", move |ui, _, _| {
+        saiu_da_pasta(ui, linha_da_pasta, id)
+    });
+    ui.on(l.pasta.id, "on_drag_drop", move |ui, _, args| {
+        soltou_na_pasta(ui, linha_da_pasta, id, args)
+    });
 }
 
 /// Abre a pasta `pasta_id` do painel `form` por cima do chat, depois do clique (a pasta nova

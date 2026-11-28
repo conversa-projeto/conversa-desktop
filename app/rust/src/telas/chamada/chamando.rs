@@ -10,8 +10,10 @@
 //!   chat e ponteiro **azuis quando ligados**; e o botão vermelho, "Cancelar" enquanto chama e
 //!   "Sair da chamada" depois (o [`super::desligar`]). Sem a mídia local (a `MidiaAusente` do app,
 //!   ou quem atendeu só assistindo), o microfone e a câmera ficam vermelhos e, na ativa, viram o
-//!   "Ativar microfone"/"Ativar câmera" do Kotlin. A tela (6.30), o chat (6.21) e o ponteiro
-//!   (6.27) ficam à mostra na ativa, mas travados, até os itens deles;
+//!   "Ativar microfone"/"Ativar câmera" do Kotlin. A tela (6.31) abre a escolha na chamada de
+//!   vídeo ativa e para quando compartilho (travada sem a captura no app; o "Vendo sua tela:" no
+//!   meio da janela); o chat (6.21) e o ponteiro (6.27) ficam à mostra na ativa, mas travados, até
+//!   os itens deles;
 //! - **o teclado:** o Tab passa pelas pílulas e pelo botão vermelho (o `tab_order` do form); o
 //!   Enter e o Espaço apertam. Os atalhos da janela ([`AtalhoDaChamada`]): Ctrl+Shift+O, a câmera,
 //!   e Ctrl+Shift+H, sair; o Ctrl+Shift+M do mudo vale de qualquer janela (8.10, o `appAtalhos`);
@@ -39,8 +41,8 @@
 //!   muda, e os dois saem com a janela. O clique é ligado aqui (`ui.on`): o handler do JSON
 //!   procuraria a instância pelo form de agora, a principal (como na IR-73);
 //! - **a miniatura:** o `tskChamando` da janela, com o `on_button` no [`na_miniatura`] (o
-//!   microfone, a câmera e sair). Sem o ícone do botão (IR-80: só de um arquivo no disco), nenhum
-//!   aparece.
+//!   microfone, a câmera e sair). Os botões, com os ícones do catálogo do app, são postos pelo
+//!   [`super::miniatura`] (o contorno da IR-80, que no Aylis só lê o ícone de um arquivo no disco).
 //!
 //! O `chamando.mp3` em laço é do gerenciador (o toque segue o estado, 6.7), não desta janela.
 
@@ -158,8 +160,29 @@ fn preencher(ui: &mut Ui, form: ComponentId, estado: &EstadoChamada) {
     c.lblParaQuem.set_hint(ui, para_quem.clone());
     c.lblParaQuem.set_text(ui, para_quem);
     c.lblTipoChamando.set_text(ui, texto_do_tipo(estado.tipo));
-    // As pílulas.
-    let p = pilulas(estado, eu);
+    // As pílulas. Sem a captura no app (a `CapturaAusente`, até a mídia ligar), a tela só para.
+    let mut p = pilulas(estado, eu);
+    let compartilhando = eu.is_some_and(|eu| estado.telas.contains(&eu));
+    if !compartilhando && !super::pode_compartilhar_tela(ui) {
+        p.tela.ativa = false;
+    }
+    // O "Ativar vídeo" da chamada de áudio (6.18, CHA-16) só para quem pode ligar o vídeo (o
+    // `auth.pode(ChamadaVideo)` do web; o servidor confere de novo: 403).
+    if estado.tipo == TipoChamada::Audio && !pode_ligar_o_video(ui) {
+        p.camera.visivel = false;
+    }
+    c.btnTela.set_hint(
+        ui,
+        if compartilhando {
+            aylis::tr("Parar de compartilhar a tela")
+        } else {
+            aylis::tr("Compartilhar tela")
+        },
+    );
+    // O indicador permanente e o "Vendo sua tela:" (6.31; o `espectadoresTela` do web).
+    let vendo = texto_de_vendo_sua_tela(estado, eu);
+    c.lblVendoSuaTela.set_visible(ui, vendo.is_some());
+    c.lblVendoSuaTela.set_text(ui, vendo.unwrap_or_default());
     for (botao, pilula) in [
         (c.btnMicrofone, &p.microfone),
         (c.btnCamera, &p.camera),
@@ -170,6 +193,8 @@ fn preencher(ui: &mut Ui, form: ComponentId, estado: &EstadoChamada) {
     ] {
         mostrar_a_pilula(ui, botao, pilula);
     }
+    // O chat (6.21): à mostra e ativa na ativa, azul com o painel aberto (o `super::chat`).
+    super::chat::acertar_a_pilula(ui, &c, estado.fase);
     // O botão vermelho e o mesmo comando no menu da bandeja (mesmo fora do form, o id é o mesmo).
     let pode = estado.fase != FaseChamada::Encerrando;
     let acao = texto_do_botao(estado.fase);
@@ -179,6 +204,22 @@ fn preencher(ui: &mut Ui, form: ComponentId, estado: &EstadoChamada) {
     c.btnDesligar.set_enabled(ui, pode);
     c.mniDesligarNaBandeja.set_text(ui, texto_na_bandeja(estado.fase));
     c.mniDesligarNaBandeja.set_enabled(ui, pode);
+    // Os botões da miniatura da barra de tarefas (6.17, CHA-13; o contorno da IR-80).
+    super::miniatura::aplicar(ui, form, estado);
+    // Os quadros, os modos, o pedido de vídeo e o "Adicionar usuário" (6.18, 6.19, 6.28).
+    super::quadros::preencher(ui, form, estado);
+}
+
+/// Posso ligar o vídeo numa chamada de áudio: a permissão `chamada_video` (tudo pode antes de as
+/// permissões chegarem, como o web; sem o núcleo, também).
+fn pode_ligar_o_video(ui: &Ui) -> bool {
+    crate::telas::nucleo(ui).is_none_or(|nucleo| {
+        nucleo
+            .permissoes()
+            .de_uso()
+            .atual()
+            .pode(conversa_modelo::permissoes::codigo::CHAMADA_VIDEO)
+    })
 }
 
 fn mostrar_a_pilula(ui: &mut Ui, botao: Button, pilula: &Pilula) {
@@ -271,7 +312,18 @@ pub fn pilulas(estado: &EstadoChamada, eu: Option<i64>) -> Pilulas {
     };
     let com_camera = estado.midia_local == MidiaLocal::AudioVideo;
     let camera_ligada = com_camera && estado.camera_ligada;
-    let camera = Pilula {
+    // Na de áudio, a câmera é o "Ativar vídeo" (6.18, CHA-16; o "Vídeo" da `CallBar` do web): só
+    // na ativa, travada enquanto liga (a chamada passa a vídeo, para mim e para o servidor).
+    let camera = if estado.tipo == TipoChamada::Audio && !com_camera {
+        Pilula {
+            visivel: ativa,
+            ativa: ativa && estado.etapa_video.is_none(),
+            cor: CorDaPilula::Neutra,
+            icone: "material:videocam",
+            nome: aylis::tr("Ativar vídeo"),
+        }
+    } else {
+        Pilula {
         visivel: estado.tipo == TipoChamada::Video || com_camera,
         ativa: em_curso && (com_camera || (sem_midia && ativa)),
         cor: de_midia(camera_ligada),
@@ -287,6 +339,7 @@ pub fn pilulas(estado: &EstadoChamada, eu: Option<i64>) -> Pilulas {
         } else {
             aylis::tr("Câmera desligada")
         },
+        }
     };
     let som = Pilula {
         visivel: true,
@@ -304,9 +357,12 @@ pub fn pilulas(estado: &EstadoChamada, eu: Option<i64>) -> Pilulas {
         },
     };
     let compartilhando = eu.is_some_and(|eu| estado.telas.contains(&eu));
+    // A tela (6.31): na chamada de vídeo ativa, abre a escolha (como o web, só no vídeo);
+    // compartilhando (também enquanto chama, a do "Compartilhar tela" do chat), para. Sem a
+    // captura no app, o `preencher` a trava.
     let tela = Pilula {
-        visivel: ativa,
-        ativa: false,
+        visivel: ativa || (em_curso && compartilhando),
+        ativa: em_curso && (compartilhando || (ativa && estado.tipo == TipoChamada::Video)),
         cor: de_destaque(compartilhando),
         icone: if compartilhando {
             "material:stop_screen_share"
@@ -342,6 +398,36 @@ pub fn pilulas(estado: &EstadoChamada, eu: Option<i64>) -> Pilulas {
         chat,
         ponteiro,
     }
+}
+
+/// O indicador de que compartilho a tela (6.31): sem ninguém conectado ainda, "Compartilhando a
+/// tela"; com gente na chamada, o "Vendo sua tela:" do web, com ✓ em quem já vê e "(conectando...)"
+/// em quem ainda não. `None` sem compartilhar.
+pub fn texto_de_vendo_sua_tela(estado: &EstadoChamada, eu: Option<i64>) -> Option<String> {
+    let eu = eu?;
+    if !estado.telas.contains(&eu) {
+        return None;
+    }
+    let espectadores: Vec<String> = estado
+        .dados
+        .as_ref()
+        .map(|d| d.participantes.as_slice())
+        .unwrap_or_default()
+        .iter()
+        .filter(|p| p.usuario_id != eu && p.status == StatusParticipante::Entrou)
+        .map(|p| {
+            if estado.vendo_minha_tela.contains(&p.usuario_id) {
+                // O ✓ do web, sem texto para traduzir.
+                format!("{} ✓", p.nome)
+            } else {
+                aylis::tr_with("{0} (conectando...)", &[&p.nome])
+            }
+        })
+        .collect();
+    if espectadores.is_empty() {
+        return Some(aylis::tr("Compartilhando a tela"));
+    }
+    Some(aylis::tr_with("Vendo sua tela: {0}", &[&espectadores.join(", ")]))
 }
 
 /// "Chamando...", "Em chamada" ou "Encerrando..." (os textos do web).
@@ -472,6 +558,14 @@ pub fn alternar_a_camera(ui: &mut Ui) {
         return;
     };
     let atual = g.atual();
+    // Na de áudio, o "Ativar vídeo" (6.18, CHA-16): a câmera abre (só por este clique), a chamada
+    // passa a vídeo (`POST /chamada/video`) e os outros recebem o pedido (WS 56).
+    if atual.tipo == TipoChamada::Audio && atual.midia_local != MidiaLocal::AudioVideo {
+        if atual.fase == FaseChamada::Ativa && pode_ligar_o_video(ui) {
+            g.ligar_video();
+        }
+        return;
+    }
     match atual.midia_local {
         MidiaLocal::AudioVideo => g.alternar_camera(),
         MidiaLocal::Nenhuma if atual.fase == FaseChamada::Ativa && atual.tipo == TipoChamada::Video => {
@@ -485,6 +579,20 @@ pub fn alternar_a_camera(ui: &mut Ui) {
 pub fn alternar_o_som(ui: &mut Ui) {
     if let Some(g) = gerenciador(ui) {
         g.alternar_som();
+    }
+}
+
+/// A pílula da tela (6.31, CHA-15): compartilhando, para; senão, abre a escolha (só pelo clique:
+/// nada é capturado antes de a pessoa escolher).
+pub fn alternar_a_tela(ui: &mut Ui) {
+    let (Some(g), eu) = (gerenciador(ui), eu(ui)) else {
+        return;
+    };
+    let compartilhando = eu.is_some_and(|eu| g.atual().telas.contains(&eu));
+    if compartilhando {
+        g.parar_tela();
+    } else {
+        g.abrir_escolha_de_tela();
     }
 }
 
@@ -548,6 +656,9 @@ pub fn ao_redimensionar(ui: &mut Ui, form: ComponentId) {
     c.btnExpandirChamada.set_icon(ui, icone);
     c.btnExpandirChamada.set_hint(ui, texto.clone());
     c.btnExpandirChamada.set_accessible_name(ui, texto);
+    // A grade acompanha a largura e a altura (as colunas e as linhas, 6.18) e os modos somem na
+    // janela estreita.
+    super::quadros::atualizar_a_janela(ui);
 }
 
 /// O alfinete do cabeçalho: a janela fica (ou deixa de ficar) por cima das outras. Começa por cima
@@ -575,8 +686,8 @@ pub const MINIATURA_CAMERA: i64 = 1;
 pub const MINIATURA_SAIR: i64 = 2;
 
 /// Um botão da miniatura (o `on_button` do `tskChamando`): os mesmos comandos das pílulas e do
-/// botão vermelho. Até a IR-80 (o ícone do botão vem só de um arquivo no disco), o `buttons` fica
-/// vazio e nenhum aparece.
+/// botão vermelho. Os botões são postos pelo app (o [`super::miniatura`], o contorno da IR-80), com
+/// estes números; o `buttons` do `tskChamando` fica vazio, e o clique chega por ele do mesmo jeito.
 pub fn na_miniatura(ui: &mut Ui, indice: i64) {
     match indice {
         MINIATURA_MICROFONE => alternar_o_microfone(ui),
@@ -597,6 +708,8 @@ fn fechar(ui: &mut Ui) {
     let Some(form) = aberta else {
         return;
     };
+    // Os botões da miniatura e o gancho da janela saem antes dela (6.17, CHA-13).
+    super::miniatura::esquecer(ui, form);
     let mut soltar = na_bandeja;
     soltar.push(form);
     ui.free_many(&soltar);
@@ -717,9 +830,17 @@ mod testes {
         assert!(ativa.microfone.ativa && ativa.camera.ativa);
         assert_eq!(ativa.microfone.nome, "Ativar microfone");
         assert_eq!(ativa.camera.nome, "Ativar câmera");
-        // Na de áudio só com o áudio, a câmera nem aparece.
-        let audio = pilulas(&em(FaseChamada::Ativa, TipoChamada::Audio, MidiaLocal::Audio), Some(7));
-        assert!(!audio.camera.visivel);
+        // Na de áudio só com o áudio, a câmera é o "Ativar vídeo" (6.18, CHA-16), só na ativa.
+        let mut audio = em(FaseChamada::Ativa, TipoChamada::Audio, MidiaLocal::Audio);
+        let p = pilulas(&audio, Some(7));
+        assert!(p.camera.visivel && p.camera.ativa);
+        assert_eq!(p.camera.nome, "Ativar vídeo");
+        assert_eq!(p.camera.cor, CorDaPilula::Neutra);
+        // Ligando o vídeo, travada (contra o clique duplo).
+        audio.etapa_video = Some(conversa_chamada::EtapaVideo::Camera);
+        assert!(!pilulas(&audio, Some(7)).camera.ativa);
+        let chamando = pilulas(&em(FaseChamada::Chamando, TipoChamada::Audio, MidiaLocal::Audio), Some(7));
+        assert!(!chamando.camera.visivel, "chamando, ainda não");
     }
 
     #[test]
@@ -740,5 +861,64 @@ mod testes {
         assert_eq!(texto_das_pessoas(3), "3 pessoas");
         assert_eq!(pessoas_na_chamada(&EstadoChamada::default()), 1, "ao menos eu");
         assert_eq!(texto_da_fase(FaseChamada::Conectando), "Em chamada");
+    }
+
+    #[test]
+    fn a_tela_abre_a_escolha_so_no_video_e_para_tambem_chamando() {
+        // Na de vídeo ativa, a pílula da tela aperta (a escolha; o `preencher` ainda a trava sem a
+        // captura no app).
+        let mut estado = em(FaseChamada::Ativa, TipoChamada::Video, MidiaLocal::AudioVideo);
+        let p = pilulas(&estado, Some(7));
+        assert!(p.tela.visivel && p.tela.ativa);
+        // Chamando já com a tela (CHA-02): a pílula aparece para parar.
+        estado.fase = FaseChamada::Chamando;
+        assert!(!pilulas(&estado, Some(7)).tela.visivel, "chamando sem a tela, não aparece");
+        estado.telas = BTreeSet::from([7]);
+        let p = pilulas(&estado, Some(7));
+        assert!(p.tela.visivel && p.tela.ativa);
+        assert_eq!(p.tela.cor, CorDaPilula::Azul);
+    }
+
+    #[test]
+    fn vendo_sua_tela_marca_quem_ja_ve() {
+        use conversa_modelo::chamada::{Chamada, ParticipanteChamada, StatusChamada};
+        let participante = |usuario_id: i64, nome: &str, status: StatusParticipante| ParticipanteChamada {
+            usuario_id,
+            nome: nome.into(),
+            status,
+            entrou_em: None,
+            saiu_em: None,
+            recusou_em: None,
+        };
+        let mut estado = em(FaseChamada::Ativa, TipoChamada::Video, MidiaLocal::Audio);
+        assert_eq!(texto_de_vendo_sua_tela(&estado, Some(7)), None, "sem compartilhar");
+        estado.telas = BTreeSet::from([7]);
+        assert_eq!(
+            texto_de_vendo_sua_tela(&estado, Some(7)).as_deref(),
+            Some("Compartilhando a tela"),
+            "sem ninguém na chamada ainda"
+        );
+        estado.dados = Some(Chamada {
+            id: 10,
+            tipo: TipoChamada::Video,
+            status: StatusChamada::Pendente,
+            criado_em: None,
+            criado_por: Some(7),
+            iniciada: None,
+            finalizada: None,
+            conversa_chat_id: None,
+            participantes: vec![
+                participante(7, "Ana Souza", StatusParticipante::Entrou),
+                participante(8, "Bruno Lima", StatusParticipante::Entrou),
+                participante(9, "Conceição Dias", StatusParticipante::Entrou),
+                participante(10, "Davi", StatusParticipante::Pendente),
+            ],
+        });
+        estado.vendo_minha_tela = BTreeSet::from([8]);
+        assert_eq!(
+            texto_de_vendo_sua_tela(&estado, Some(7)).as_deref(),
+            Some("Vendo sua tela: Bruno Lima ✓, Conceição Dias (conectando...)"),
+            "quem ainda toca não aparece"
+        );
     }
 }

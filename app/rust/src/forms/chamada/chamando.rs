@@ -53,6 +53,11 @@ impl FrmChamando {
         ui.poster().post(chamando::alternar_o_som);
     }
 
+    /// A tela (6.31): abre a escolha ou, compartilhando, para.
+    pub fn btnTela_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ui.poster().post(chamando::alternar_a_tela);
+    }
+
     /// A cada segundo, na ativa: a duração do cabeçalho.
     pub fn tmrDuracaoChamada_timer(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         let form = self.form.id;
@@ -95,5 +100,80 @@ impl FrmChamando {
     pub fn form_resize(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         let form = self.form.id;
         ui.poster().post(move |ui| chamando::ao_redimensionar(ui, form));
+    }
+
+    /// A janela ganhou o foco (6.24): o chat do painel vê o que está à mostra (3.10), e a mensagem
+    /// nova nele não dá toast.
+    pub fn form_activate(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        crate::telas::chamada::chat::ativou(ui, self.form.id, true);
+    }
+
+    pub fn form_deactivate(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        crate::telas::chamada::chat::ativou(ui, self.form.id, false);
+    }
+
+    /// A pílula do chat (6.21, CHA-18): abre ou fecha o painel do chat ao lado.
+    pub fn btnChatDaChamada_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        let form = self.form.id;
+        ui.poster()
+            .post(move |ui| crate::telas::chamada::chat::alternar(ui, form));
+    }
+
+    /// O "×" do painel do chat.
+    pub fn btnFecharChatDaChamada_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        let form = self.form.id;
+        ui.poster()
+            .post(move |ui| crate::telas::chamada::chat::fechar_o_painel(ui, form));
+    }
+
+    /// O Enter no campo do painel sem o grupo (6.21; o Shift+Enter quebra a linha): o primeiro
+    /// envio cria o grupo (`PUT /chamada/chat`) e a mensagem vai pelo chat completo (6.24).
+    pub fn memPrimeiraDaChamada_submit(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        if let EventArgs::Text(texto) = args {
+            let (form, texto) = (self.form.id, texto.clone());
+            ui.poster()
+                .post(move |ui| crate::telas::chamada::chat::primeiro_envio(ui, form, texto));
+        }
+    }
+
+    /// Os modos de exibição do cabeçalho (6.18, CHA-12): a grade, o destaque e a tela única.
+    pub fn btnModoGrade_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ui.poster()
+            .post(|ui| crate::telas::chamada::quadros::exibir(ui, conversa_chamada::ModoExibicao::Grade));
+    }
+
+    pub fn btnModoDestaque_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ui.poster()
+            .post(|ui| crate::telas::chamada::quadros::exibir(ui, conversa_chamada::ModoExibicao::Destaque));
+    }
+
+    pub fn btnModoUnica_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ui.poster()
+            .post(|ui| crate::telas::chamada::quadros::exibir(ui, conversa_chamada::ModoExibicao::Unica));
+    }
+
+    /// As setas da tela única: o participante anterior e o próximo.
+    pub fn btnAnteriorNaChamada_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ui.poster().post(|ui| crate::telas::chamada::quadros::passar(ui, -1));
+    }
+
+    pub fn btnProximoNaChamada_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ui.poster().post(|ui| crate::telas::chamada::quadros::passar(ui, 1));
+    }
+
+    /// O pedido de vídeo (WS 56, CHA-16): "Transmitir também" ou "Apenas assistir".
+    pub fn btnTransmitirTambem_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ui.poster()
+            .post(|ui| crate::telas::chamada::quadros::responder_video(ui, true));
+    }
+
+    pub fn btnApenasAssistir_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ui.poster()
+            .post(|ui| crate::telas::chamada::quadros::responder_video(ui, false));
+    }
+
+    /// "Adicionar usuário" (6.19, CHA-14): a janela com os contatos fora da chamada.
+    pub fn btnAdicionarAChamada_click(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
+        ui.poster().post(crate::telas::chamada::adicionar::abrir);
     }
 }
