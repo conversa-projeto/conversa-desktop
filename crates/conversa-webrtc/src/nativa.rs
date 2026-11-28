@@ -17,9 +17,14 @@
 //!   resposta.
 //! - **Codecs:** o vídeo com o H264 e o VP9 primeiro ([`ordenar_gravaveis`]); o Opus estéreo na
 //!   oferta da "Música" e na de toda assinatura (como o Kotlin); o teto do Opus no `RtpSender`.
-//! - **Câmera:** a libwebrtc 0.4.0 da LiveKit não captura a câmera (só a tela, pelo
-//!   `desktop_capturer`): até a 6.18, o [`Motor::abrir_camera`] diz que não há câmera, e a chamada
-//!   de vídeo sai só com o áudio (o `fallback` do gerenciador).
+//! - **Câmera (6.18):** a libwebrtc 0.4.0 da LiveKit não captura a câmera (só a tela, pelo
+//!   `desktop_capturer`): os quadros vêm do Media Foundation (o `CapturaDaCamera` do
+//!   `camera_nativa`, no Windows) para uma `NativeVideoSource` própria, com a trilha `video0`. A
+//!   câmera é a escolhida nas Configurações (o [`MotorLiveKit::com_camera_escolhida`]), no tamanho e
+//!   nos quadros da qualidade. Desligada na chamada ([`Motor::camera`] com `false`), a captura para e
+//!   a câmera é solta (a trilha fica, sem quadros); ligada de novo, volta a capturar. Sem câmera (ou
+//!   fora do Windows), o [`Motor::abrir_camera`] diz que não há, e a chamada de vídeo sai só com o
+//!   áudio (o `fallback` do gerenciador).
 //! - **Registro:** o estado das conexões, os tipos dos candidatos e o tempo da coleta; nunca o SDP,
 //!   a credencial do TURN nem os endereços dos candidatos. O erro da libwebrtc vai só pelo tipo (a
 //!   mensagem pode trazer uma linha do SDP).
@@ -33,6 +38,11 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use libwebrtc::peer_connection::{IceCandidateError, TrackEvent};
 use libwebrtc::peer_connection_factory::native::PeerConnectionFactoryExt;
 use libwebrtc::prelude::*;
+#[cfg(windows)]
+use libwebrtc::video_source::native::NativeVideoSource;
+
+#[cfg(windows)]
+use crate::camera_nativa::{CapturaDaCamera, PedidoDaCamera};
 
 use crate::coleta::{CandidatoColhido, EsperaColeta, resumo_dos_candidatos, sdp_com_candidatos};
 use crate::config::ConfigDaMidia;
@@ -69,22 +79,46 @@ fn trava<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// A câmera escolhida agora (o identificador das Configurações; `None`: a padrão do Windows).
+pub type CameraEscolhida = Arc<dyn Fn() -> Option<String> + Send + Sync>;
+
 /// O motor de verdade. Um por app (a fábrica é uma só de qualquer jeito).
 #[derive(Default)]
 pub struct MotorLiveKit {
     local: Mutex<Local>,
+    #[cfg_attr(not(windows), allow(dead_code))]
+    camera_escolhida: Option<CameraEscolhida>,
 }
 
 #[derive(Default)]
 struct Local {
     audio: Option<RtcAudioTrack>,
-    /// A câmera (6.18): a 0.4.0 não a captura; fica para a fonte de vídeo própria.
+    /// A trilha da câmera (6.18), sobre a fonte própria.
     video: Option<RtcVideoTrack>,
+    #[cfg(windows)]
+    camera: Option<CameraAberta>,
+}
+
+/// A câmera aberta: a fonte dos quadros, o pedido (para voltar a capturar depois de desligada) e a
+/// captura (`None` com a câmera desligada; solta, a câmera fecha).
+#[cfg(windows)]
+struct CameraAberta {
+    fonte: NativeVideoSource,
+    pedido: PedidoDaCamera,
+    captura: Option<CapturaDaCamera>,
 }
 
 impl MotorLiveKit {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Lê a câmera a abrir de `escolhida` a cada abertura (a escolha das Configurações, DSK-30).
+    /// Sem isto, a padrão do Windows.
+    #[must_use]
+    pub fn com_camera_escolhida(mut self, escolhida: CameraEscolhida) -> Self {
+        self.camera_escolhida = Some(escolhida);
+        self
     }
 }
 
@@ -108,8 +142,47 @@ impl Motor for MotorLiveKit {
         true
     }
 
+    /// Abre a câmera escolhida e espera o primeiro quadro (até alguns segundos); a trilha nasce só
+    /// com a câmera mandando quadros.
+    #[cfg(windows)]
+    fn abrir_camera(&self, config: &ConfigDaMidia) -> bool {
+        let mut local = trava(&self.local);
+        if local.video.is_some() {
+            return true;
+        }
+        let tamanho = config.resolucao.largura_altura();
+        let pedido = PedidoDaCamera {
+            escolhida: self.camera_escolhida.as_ref().and_then(|escolhida| escolhida()),
+            tamanho,
+            quadros: config.quadros,
+        };
+        let fonte = NativeVideoSource::new(
+            VideoResolution {
+                width: tamanho.0,
+                height: tamanho.1,
+            },
+            false,
+        );
+        match CapturaDaCamera::abrir(pedido.clone(), fonte.clone()) {
+            Ok(captura) => {
+                local.video = Some(fabrica().create_video_track("video0", fonte.clone()));
+                local.camera = Some(CameraAberta {
+                    fonte,
+                    pedido,
+                    captura: Some(captura),
+                });
+                true
+            }
+            Err(falha) => {
+                tracing::warn!("a câmera não abriu: {falha}");
+                false
+            }
+        }
+    }
+
+    #[cfg(not(windows))]
     fn abrir_camera(&self, _config: &ConfigDaMidia) -> bool {
-        tracing::debug!("a libwebrtc 0.4.0 não captura a câmera (TODO 6.18): só o áudio");
+        tracing::debug!("a câmera da chamada só é capturada no Windows (TODO 6.18): só o áudio");
         trava(&self.local).video.is_some()
     }
 
@@ -119,9 +192,26 @@ impl Motor for MotorLiveKit {
         }
     }
 
+    /// Desligada, a captura para e a câmera é solta (a luz apaga); ligada, volta a capturar na
+    /// mesma fonte (a trilha publicada não muda).
     fn camera(&self, ligada: bool) {
-        if let Some(video) = &trava(&self.local).video {
+        #[cfg_attr(not(windows), allow(unused_mut))]
+        let mut local = trava(&self.local);
+        if let Some(video) = &local.video {
             video.set_enabled(ligada);
+        }
+        #[cfg(windows)]
+        if let Some(camera) = local.camera.as_mut() {
+            if !ligada {
+                if let Some(mut captura) = camera.captura.take() {
+                    captura.parar();
+                }
+            } else if camera.captura.is_none() {
+                match CapturaDaCamera::abrir(camera.pedido.clone(), camera.fonte.clone()) {
+                    Ok(captura) => camera.captura = Some(captura),
+                    Err(falha) => tracing::warn!("a câmera não voltou: {falha}"),
+                }
+            }
         }
     }
 
@@ -166,6 +256,11 @@ impl Motor for MotorLiveKit {
         }
         if let Some(video) = local.video.take() {
             video.set_enabled(false);
+        }
+        // Solta a câmera: a thread da captura sai e desliga a fonte do Media Foundation.
+        #[cfg(windows)]
+        {
+            local.camera = None;
         }
     }
 }

@@ -293,7 +293,11 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
     // executável (decisão do responsável em 2026-11-28), com o WHIP/WHEP do MediaMTX em
     // `<servidor>/webrtc/` e o ICE pela API; a qualidade escolhida segue na hora (8.14).
     let midia = conversa_webrtc::MidiaWebRtc::new(
-        Arc::new(conversa_webrtc::nativa::MotorLiveKit::new()),
+        // A câmera da chamada (6.18) é a escolhida nas Configurações (DSK-30), lida a cada abertura.
+        Arc::new(conversa_webrtc::nativa::MotorLiveKit::new().com_camera_escolhida({
+            let perifericos = nucleo.perifericos().clone();
+            Arc::new(move || perifericos.escolhidos().camera)
+        })),
         Arc::new(conversa_webrtc::ClienteWhipWhep::new(nucleo.http().clone(), {
             let servidor = nucleo.servidor().clone();
             move || servidor.atual().map(|config| config.webrtc().clone())

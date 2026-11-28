@@ -19,12 +19,20 @@
 //!   refazer), TODO 6.4;
 //! - `nativa` (feature `nativa`): o `MotorLiveKit` sobre a libwebrtc da LiveKit, com o ADM do Windows
 //!   (WASAPI) e o eco, o ruído e o ganho tratados, TODO 6.5;
+//! - [`camera`]: a câmera a abrir (a escolhida, ou a padrão), o formato mais perto da qualidade e o
+//!   NV12/YUY2 → I420; a captura pelo Media Foundation, o `camera_nativa` (feature `nativa`,
+//!   Windows), TODO 6.18;
 //! - [`tela`]: a captura da tela ou de uma janela atrás da [`CapturaDaTela`] (TODO 6.31); a de
 //!   verdade, a `CapturaLiveKit` (feature `nativa`, `tela_nativa`), sobre o `desktop_capturer`.
 //!
 //! Nada de SDP, credencial do TURN nem token no registro: só o resumo (os tipos dos candidatos, o
 //! status do WHIP/WHEP, o estado das conexões).
 
+// A câmera da chamada (TODO 6.18): a escolha e a conversão para o I420 sempre; a captura pelo
+// Media Foundation só com a `nativa`, no Windows.
+pub mod camera;
+#[cfg(all(feature = "nativa", windows))]
+pub mod camera_nativa;
 pub mod coleta;
 pub mod config;
 pub mod falsos;

@@ -17,7 +17,7 @@ publish = false
 [features]
 default = []
 # A `MotorLiveKit` sobre a libwebrtc da LiveKit (o P3, `ferramentas/prototipo-midia`).
-nativa = ["dep:libwebrtc", "dep:webrtc-sys"]
+nativa = ["dep:libwebrtc", "dep:webrtc-sys", "dep:windows"]
 
 [dependencies]
 # Os servidores ICE (`ServidoresIce`) e a credencial do TURN como `Segredo`.
@@ -32,6 +32,12 @@ tracing.workspace = true
 # `versoes_fixas` confere o Cargo.lock.
 libwebrtc = { workspace = true, optional = true }
 webrtc-sys = { workspace = true, optional = true }
+
+# A câmera da chamada (TODO 6.18): a libwebrtc 0.4.0 não a captura, e os quadros vêm do
+# `IMFSourceReader` do Media Foundation (`src/camera_nativa.rs`). A mesma versão do `windows` que
+# o `conversa-midia` e o `aylis-media` já usam; só com a `nativa`.
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, optional = true, features = ["Win32_Media_MediaFoundation", "Win32_System_Com"] }
 
 [dev-dependencies]
 # O servidor HTTP falso (o MediaMTX e o `GET /api/ice` dos testes).
