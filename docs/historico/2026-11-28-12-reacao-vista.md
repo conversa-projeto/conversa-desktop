@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** TODO 8.4, ATV-05, FC-800 (o chat da 3.10)
 - **Branch:** `iron`
-- **Commits:** (preencher)
+- **Commits:** `c7c8072`
 
 ## Contexto
 A atividade de reação fica pendente até a pessoa ver a própria mensagem reagida na tela (W
