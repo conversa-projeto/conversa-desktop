@@ -480,10 +480,10 @@ fn o_texto_colado_com_cara_de_codigo_entra_cercado_e_o_resto_como_veio() {
     area.copiar(Colado::Texto(longo.clone()));
     ctrl_v(ui, janela);
     assert!(
-        esperar(ui, |ui| conversa::telas::chat::codigo::janela(ui).is_some()),
+        esperar(ui, |ui| conversa::telas::chat::codigo_no_campo::janela(ui).is_some()),
         "a janela de código"
     );
-    let v = conversa::telas::chat::codigo::janela(ui).expect("a janela");
+    let v = conversa::telas::chat::codigo_no_campo::janela(ui).expect("a janela");
     assert_eq!(campo(ui, &c).0, "", "nada no campo com a janela aberta");
     assert!(ui.click(v.btnCancelarCodigo.id), "o Cancelar");
     let longo = longo.trim_end_matches('\n').to_owned();

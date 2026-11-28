@@ -318,7 +318,7 @@ pub(crate) fn montar(
     // Os menus da mensagem (7.2).
     acoes::ligar(ui, &c);
     // O "+" › "Código", a faixa das peças de código e o "Emoji" do campo (7.29, 7.31, 7.28).
-    super::codigo::ligar(ui, &c);
+    super::codigo_no_campo::ligar(ui, &c);
     // O `tmrVirada` refaz os rótulos do dia na meia-noite (3.8).
     virada::ligar(ui, &c);
     // O `tmrDestaque` apaga o destaque do "Ir para a mensagem" (7.8).
@@ -481,7 +481,7 @@ pub(crate) fn soltar_o_chat(ui: &mut Ui, form: ComponentId, conversa_id: i64) {
     }
     super::privado::fechou(ui, form);
     // As peças de código, o seletor de emoji do campo e a janela de código dele (7.29, 7.31).
-    super::codigo::fechou(ui, form);
+    super::codigo_no_campo::fechou(ui, form);
     if let Some(c) = FrmChat::components_of(ui, form) {
         acoes::fechar_tudo(ui, &c);
     }
@@ -637,7 +637,7 @@ fn mandar(ui: &mut Ui, form: ComponentId, texto: String, quando: Option<time::Of
         // A encaminhada do "Responder no privado" (7.22) vai mesmo sem texto.
         let do_privado = super::privado::no_campo(ui, form);
         // As peças de código da faixa (7.31) também vão sem texto.
-        let com_codigo = super::codigo::no_campo(ui, form);
+        let com_codigo = super::codigo_no_campo::no_campo(ui, form);
         if c.memMensagem.text(ui) != texto || (texto.trim().is_empty() && !com_anexos && !do_privado && !com_codigo) {
             return;
         }
@@ -647,7 +647,7 @@ fn mandar(ui: &mut Ui, form: ComponentId, texto: String, quando: Option<time::Of
         let para_o_servidor =
             com_o_chat(ui, form, move |frm| mencoes::para_o_servidor(frm, &do_campo)).unwrap_or(texto);
         // Cada peça de código vira um bloco ``` próprio depois do texto, e a faixa delas esvazia.
-        let para_o_servidor = super::codigo::juntar_e_esvaziar(ui, form, &para_o_servidor);
+        let para_o_servidor = super::codigo_no_campo::juntar_e_esvaziar(ui, form, &para_o_servidor);
         com_o_vm(ui, form, move |vm| match quando {
             Some(quando) => vm.agendar(para_o_servidor, quando),
             None => vm.enviar(para_o_servidor),
@@ -666,7 +666,7 @@ pub(crate) fn campo_mudou(ui: &mut Ui, c: &FrmChatComponents, com_anexos: bool) 
     // As peças de código da faixa (7.31) também.
     let algo = com_anexos
         || super::privado::no_campo(ui, c.form.id)
-        || super::codigo::no_campo(ui, c.form.id)
+        || super::codigo_no_campo::no_campo(ui, c.form.id)
         || !c.memMensagem.text(ui).trim().is_empty();
     if c.btnEnviar.visible(ui) != algo {
         c.btnEnviar.set_visible(ui, algo);
@@ -2778,11 +2778,11 @@ fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
     super::privado::mostrar_a_faixa(ui, &c, estado.encaminhando.as_ref(), !estado.anexos.is_empty());
     let algo_no_campo = !estado.anexos.is_empty()
         || estado.encaminhando.is_some()
-        || super::codigo::no_campo(ui, c.form.id)
+        || super::codigo_no_campo::no_campo(ui, c.form.id)
         || !c.memMensagem.text(ui).trim().is_empty();
     mostrar_os_anexos(ui, &c, estado.anexos);
     // O "Emoji" do campo, com a permissão `emoji` (7.28).
-    super::codigo::mostrar_o_emoji(ui, &c);
+    super::codigo_no_campo::mostrar_o_emoji(ui, &c);
     // O "+" também serve à postagem (7.20): no grupo, aparece só com ela; e à confirmação de
     // leitura (7.19).
     mostrar_o_anexar(

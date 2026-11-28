@@ -441,7 +441,7 @@ pub fn confirmar_a_remocao(ui: &mut Ui, form: ComponentId, vinculo: i64, nome: &
     .perigosa();
     dialogos::confirmar(ui, confirmacao, move |ui, sim| {
         if sim {
-            ui.with_form::<FrmDadosDoGrupo>(form, |frm, _| {
+            ui.with_form::<FrmDadosDoGrupo>(form, move |frm, _| {
                 if let Some(tela) = &frm.data.tela {
                     tela.vm.remover(vinculo);
                 }

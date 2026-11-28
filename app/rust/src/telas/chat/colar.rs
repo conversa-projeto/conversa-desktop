@@ -150,7 +150,7 @@ fn inserir_o_texto(ui: &mut Ui, form: ComponentId, texto: &str) {
         // "Cancelar" dela o cola como estava ([`inserir_como_veio`]).
         Colagem::Longo { linguagem, codigo } => {
             tracing::debug!(linguagem, "o texto colado é longo: a janela de código");
-            super::codigo::colou_texto_longo(ui, form, linguagem, codigo);
+            super::codigo_no_campo::colou_texto_longo(ui, form, linguagem, codigo);
         }
     }
 }

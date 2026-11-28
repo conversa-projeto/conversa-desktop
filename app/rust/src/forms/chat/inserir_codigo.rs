@@ -10,7 +10,7 @@
 use aylis::prelude::*;
 
 use crate::generated::FrmInserirCodigo;
-use crate::telas::chat::codigo::{self, Escolha, Origem};
+use crate::telas::chat::codigo_no_campo::{self as codigo, Escolha, Origem};
 
 /// O estado do form: cada janela aberta dele tem o seu (`self.data`).
 #[derive(Default)]

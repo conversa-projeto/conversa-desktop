@@ -73,7 +73,7 @@ pub mod atalhos;
 pub mod audio;
 pub mod citacao;
 // A janela "Inserir código", a peça de código no campo e o botão "Emoji" do campo (7.29, 7.31).
-pub mod codigo;
+pub mod codigo_no_campo;
 pub mod colar;
 pub mod confirmacao;
 pub mod copiar;
