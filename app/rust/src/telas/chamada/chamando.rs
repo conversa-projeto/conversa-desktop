@@ -100,6 +100,10 @@ fn abrir_a_janela(ui: &mut Ui, estado: &EstadoChamada) {
     }
     ui.extension::<Chamando>().aberta = Some(form);
     por_na_bandeja(ui, form);
+    // A grade já enquanto toca (CHA-12): arrumada a janela, as linhas pela área de verdade (antes
+    // de aparecer, a área dos quadros ainda não tem medida).
+    ui.update_layout();
+    preencher(ui, form, estado);
     tracing::info!(chamada = estado.chamada_id, fase = ?estado.fase, "a janela da chamada abriu");
 }
 

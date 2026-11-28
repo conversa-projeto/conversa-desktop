@@ -3,6 +3,8 @@
 //! falsa (nada sai do computador), o toque sobre o `LacoFalso` (nada toca) e o servidor e o socket
 //! falsos (nenhuma chamada de verdade).
 //!
+//! - enquanto toca do outro lado (eu liguei), já a grade, com eu e cada convidado em "Chamando..."
+//!   (como o web); a janela de 420×350 cresce quando a grade não cabe;
 //! - atendida, a grade com eu ("(você)") e quem entrou, no lugar do meio de quem liga;
 //! - quem não atendeu aparece com o "Não atendeu" e o "Chamar de novo", que manda o `POST
 //!   /chamada/chamar-novamente` e o põe em "Chamando..." com os dados que o servidor devolve;
@@ -121,7 +123,9 @@ fn servidor(rt: &tokio::runtime::Runtime) -> Servidor {
     http.despachar({
         let (dados, depois_de_chamar) = (Arc::clone(&dados), Arc::clone(&depois_de_chamar));
         move |r: &RequisicaoRecebida| match (r.metodo.as_str(), r.caminho()) {
-            ("GET", "/api/chamada/dados") => Some(RespostaFalsa::json(200, &travar(&dados))),
+            ("GET", "/api/chamada/dados") | ("PUT", "/api/chamada/iniciar") => {
+                Some(RespostaFalsa::json(200, &travar(&dados)))
+            }
             ("GET", "/api/chamadas/pendentes") => Some(RespostaFalsa::json(200, "[]")),
             ("GET", "/api/usuario/contatos") => Some(RespostaFalsa::json(200, &contatos())),
             ("POST", "/api/chamada/chamar-novamente") => {
@@ -246,6 +250,26 @@ impl Cena {
         *travar(&self.servidor.dados) = dados_da_chamada(tipo, outros);
     }
 
+    /// Eu ligo (de áudio) para o Bruno e os `outros` (tocando): o `iniciar` devolve a chamada 10
+    /// da *fixture* (eu entrei, o Bruno tocando) com os `outros`. A janela aberta, chamando.
+    fn ligada(&mut self, outros: &[Value]) -> FrmChamandoComponents {
+        let mut dados = fixtures::ler_json("chamada-iniciada.json");
+        if let Some(usuarios) = dados["usuarios"].as_array_mut() {
+            usuarios.extend(outros.iter().cloned());
+        }
+        *travar(&self.servidor.dados) = dados.to_string();
+        let mut para = vec![8];
+        para.extend(outros.iter().filter_map(|o| o["usuario_id"].as_i64()));
+        self.gerenciador.ligar(TipoChamada::Audio, para, None);
+        let gerenciador = self.gerenciador.clone();
+        esperar(self.ui(), "a janela chamando", move |ui| {
+            gerenciador.atual().fase == FaseChamada::Chamando
+                && gerenciador.atual().dados.is_some()
+                && chamando::componentes(ui).is_some_and(|c| c.lblEstadoChamando.text(ui) == "Chamando...")
+        });
+        chamando::componentes(self.ui()).expect("a janela da chamada")
+    }
+
     /// O Bruno liga (com os dados de agora), e eu atendo pelo botão da recebida: a janela da
     /// chamada aberta, na ativa.
     fn atendida(&mut self) -> FrmChamandoComponents {
@@ -338,6 +362,69 @@ fn atendida_mostra_a_grade_com_eu_e_quem_entrou_no_lugar_do_meio() {
     assert!(c.btnAdicionarAChamada.visible(ui));
     // A janela de 420: as duas pessoas uma embaixo da outra (o `grid-cols-1` do web abaixo de 768).
     assert_eq!(c.grdQuadrosDaChamada.columns(ui), 1);
+}
+
+#[test]
+fn enquanto_toca_a_grade_ja_mostra_eu_e_o_convidado_chamando() {
+    let mut cena = Cena::montar();
+    let c = cena.ligada(&[]);
+
+    esperar(cena.ui(), "a grade chamando", |ui| nomes(ui).0.len() == 2);
+    let ui = cena.ui();
+    assert!(
+        c.lytQuadrosDaChamada.visible(ui),
+        "a grade já enquanto toca (como o web)"
+    );
+    assert!(
+        !c.lblParaQuem.visible(ui) && !c.lytIconeChamando.visible(ui),
+        "sem o meio antigo"
+    );
+    assert_eq!(nomes(ui), so_a_grade(&["Ana Souza (você)", "Bruno Lima"]));
+    let grade = quadros::copias_a_mostra(ui).0;
+    assert_eq!(
+        quadros::situacao_na_copia(ui, grade[0]),
+        None,
+        "eu, sem a linha de baixo"
+    );
+    assert_eq!(quadros::situacao_na_copia(ui, grade[1]).as_deref(), Some("Chamando..."));
+    let chamar = quadros::chamar_de_novo_na_copia(ui, grade[1]).expect("o botão");
+    assert!(!chamar.visible(ui), "tocando, sem o Chamar de novo");
+    // Os dois cabem um embaixo do outro: a janela fica nos 420×350.
+    assert_eq!(c.grdQuadrosDaChamada.columns(ui), 1);
+    assert!(
+        (c.form.height(ui) - 350.0).abs() < 0.5,
+        "a janela não cresce: {}",
+        c.form.height(ui)
+    );
+}
+
+#[test]
+fn enquanto_toca_para_muitos_a_janela_cresce_para_a_grade() {
+    let mut cena = Cena::montar();
+    let outros = [
+        usuario(9, "Carla Dias", 1, false),
+        usuario(10, "Duda Reis", 1, false),
+        usuario(12, "Eva Melo", 1, false),
+        usuario(13, "Fábio Lins", 1, false),
+    ];
+    let c = cena.ligada(&outros);
+
+    esperar(cena.ui(), "os seis na grade", |ui| nomes(ui).0.len() == 6);
+    let ui = cena.ui();
+    let grade = quadros::copias_a_mostra(ui).0;
+    assert!(
+        grade[1..]
+            .iter()
+            .all(|&q| quadros::situacao_na_copia(ui, q).as_deref() == Some("Chamando...")),
+        "todos tocando"
+    );
+    // Seis em duas colunas são três linhas: a janela cresce (sem passar do limite).
+    assert_eq!(c.grdQuadrosDaChamada.columns(ui), 2);
+    let altura = c.form.height(ui);
+    assert!(
+        altura > 350.0 && altura <= f64::from(quadros::ALTURA_MAIOR_DA_JANELA),
+        "a janela cresceu: {altura}"
+    );
 }
 
 #[test]

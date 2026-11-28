@@ -16,8 +16,11 @@
 //!   "Transmitir também"; sem resposta em 15 s, o gerenciador fica só assistindo;
 //! - **a pílula "Adicionar usuário"** só na ativa ([`super::adicionar`]).
 //!
-//! Enquanto chama (ninguém atendeu), fica o meio de antes (o ícone, para quem e o tipo); a partir
-//! de quando alguém entra (ou eu atendo), os quadros.
+//! Os quadros valem também enquanto chama (ninguém atendeu): eu e quem toca, com o "Chamando...",
+//! como o web (2026-11-28). O meio de antes (o ícone, para quem e o tipo) fica escondido. Quando a
+//! grade passa a ter mais quadros do que cabem, a janela cresce na altura (só para baixo, sem
+//! passar de [`ALTURA_MAIOR_DA_JANELA`], nunca maximizada e nunca de volta: quem a encolheu de
+//! propósito não a vê crescer de novo até a grade ganhar outro quadro).
 
 use std::collections::BTreeSet;
 
@@ -42,6 +45,9 @@ struct Quadros {
     avatar_do_modelo: Option<ComponentId>,
     /// Os convidados com o "Chamar de novo" esperando o servidor.
     chamando_de_novo: BTreeSet<i64>,
+    /// O maior número de quadros que a grade desta janela já teve (a janela só cresce quando ele
+    /// sobe).
+    maior_grade: usize,
 }
 
 /// A janela larga o bastante para os modos (a vista `estreita` do form vai até 399).
@@ -50,6 +56,23 @@ const LARGURA_DOS_MODOS: f32 = 400.0;
 const MENOR_LINHA: f32 = 72.0;
 /// O espaço entre os quadros da grade (o `gap` do `grdQuadrosDaChamada`).
 const ESPACO_DA_GRADE: f32 = 8.0;
+/// A linha da grade sem apertar: o avatar (48), a situação (16), o nome (18) e o padding (14),
+/// com folga. Dois quadros um embaixo do outro cabem na janela de 420×350.
+const LINHA_CONFORTAVEL: f32 = 104.0;
+/// A janela cresce para a grade até esta altura (o resto, o "Expandir").
+pub const ALTURA_MAIOR_DA_JANELA: f32 = 640.0;
+
+/// Quanto a janela precisa crescer na altura para a grade de `total` quadros em `colunas` caber
+/// com linhas de [`LINHA_CONFORTAVEL`] na `area` de altura de agora, sem passar de
+/// [`ALTURA_MAIOR_DA_JANELA`] (a janela tem `janela` de altura). Sem precisar, 0.
+pub fn crescimento_para_a_grade(total: usize, colunas: u32, area: f32, janela: f32) -> f32 {
+    let colunas = usize::try_from(colunas.max(1)).unwrap_or(1);
+    let linhas = total.max(1).div_ceil(colunas);
+    #[allow(clippy::cast_precision_loss, reason = "poucas linhas: o número cabe no f32")]
+    let linhas = linhas as f32;
+    let precisa = LINHA_CONFORTAVEL * linhas + ESPACO_DA_GRADE * (linhas - 1.0);
+    (precisa - area).min(ALTURA_MAIOR_DA_JANELA - janela).max(0.0)
+}
 
 /// Eu e o meu nome, pelo núcleo (sem o núcleo, ninguém).
 fn eu_e_o_meu_nome(ui: &Ui) -> (Option<i64>, String) {
@@ -65,13 +88,14 @@ fn eu_e_o_meu_nome(ui: &Ui) -> (Option<i64>, String) {
     (eu, nome)
 }
 
-/// Os quadros aparecem (no lugar do meio de quem liga): alguém entrou ou eu atendi.
+/// Os quadros aparecem (no lugar do meio de quem liga) em toda a janela aberta, já enquanto toca
+/// do outro lado, como o web (CHA-12, decisão do responsável em 2026-11-28): eu e cada convidado
+/// com o "Chamando...". Só a recebida (que tem a janela dela) e o fim ficam sem.
 pub fn com_quadros(estado: &EstadoChamada) -> bool {
-    match estado.fase {
-        FaseChamada::Conectando | FaseChamada::Ativa => true,
-        FaseChamada::Encerrando => estado.ativa_desde.is_some(),
-        _ => false,
-    }
+    matches!(
+        estado.fase,
+        FaseChamada::Chamando | FaseChamada::Conectando | FaseChamada::Ativa | FaseChamada::Encerrando
+    )
 }
 
 /// Os botões dos modos aparecem: chamada de vídeo, com os quadros e a janela larga (como o web).
@@ -220,6 +244,7 @@ fn por_o_avatar_no_modelo(ui: &mut Ui, c: &FrmChamandoComponents) {
     let quadros = ui.extension::<Quadros>();
     quadros.form = Some(c.form.id);
     quadros.avatar_do_modelo = Some(avatar);
+    quadros.maior_grade = 0;
 }
 
 /// Copia o modelo para cada quadro, no lugar do modo de agora, e preenche cada cópia.
@@ -232,10 +257,11 @@ fn mostrar_os_quadros(ui: &mut Ui, c: &FrmChamandoComponents, d: &Disposicao, es
     let na_grade: &[Quadro] = if grade { d.quadros.as_slice() } else { &[] };
     let copias = copias_das_respostas(ui, c.grdQuadrosDaChamada.id, modelo, na_grade.len());
     if grade {
-        let (largura, altura) = ui
+        let (largura, mut altura) = ui
             .bounds(c.lytQuadrosDaChamada.id)
             .map_or((0.0, 0.0), |area| (area.width, area.height));
         let colunas = colunas_da_grade(na_grade.len(), largura);
+        altura += crescer_para_a_grade(ui, c, na_grade.len(), colunas, altura);
         c.grdQuadrosDaChamada.set_columns(ui, i64::from(colunas));
         c.grdQuadrosDaChamada
             .set_row_height(ui, f64::from(altura_da_linha(na_grade.len(), colunas, altura)));
@@ -261,6 +287,32 @@ fn mostrar_os_quadros(ui: &mut Ui, c: &FrmChamandoComponents, d: &Disposicao, es
     c.btnAnteriorNaChamada.set_visible(ui, d.setas);
     c.btnProximoNaChamada.set_visible(ui, d.setas);
     ui.invalidate();
+}
+
+/// A grade ganhou quadros que não cabem: a janela cresce na altura (só quando o número de quadros
+/// sobe, e nunca maximizada). Devolve quanto cresceu.
+fn crescer_para_a_grade(ui: &mut Ui, c: &FrmChamandoComponents, total: usize, colunas: u32, area: f32) -> f32 {
+    // A área ainda sem medida (a janela não foi arrumada): fica para a próxima vez.
+    if area <= 0.0 || total <= ui.extension::<Quadros>().maior_grade {
+        return 0.0;
+    }
+    ui.extension::<Quadros>().maior_grade = total;
+    if ui.is_maximized(c.form.id) {
+        return 0.0;
+    }
+    #[allow(clippy::cast_possible_truncation, reason = "a altura da janela cabe no f32")]
+    let janela = c.form.height(ui) as f32;
+    let mais = crescimento_para_a_grade(total, colunas, area, janela);
+    if mais > 0.0 {
+        tracing::info!(
+            quadros = total,
+            de = janela,
+            para = janela + mais,
+            "a janela da chamada cresce para a grade"
+        );
+        c.form.set_height(ui, f64::from(janela + mais));
+    }
+    mais
 }
 
 /// Onde o quadro está (o clique faz uma coisa em cada lugar).
@@ -475,6 +527,15 @@ pub fn nome_na_copia(ui: &Ui, copia: ComponentId) -> Option<String> {
     Some(Label { id }.text(ui))
 }
 
+/// A linha de baixo mostrada na `copia` de um quadro ("Chamando...", "Não atendeu"...), quando à
+/// mostra (para os testes).
+pub fn situacao_na_copia(ui: &Ui, copia: ComponentId) -> Option<String> {
+    let c = chamando::componentes(ui)?;
+    let id = peca_da_copia(ui, c.pnlQuadroDaChamada.id, c.lblSituacaoDoQuadro.id, copia)?;
+    let situacao = Label { id };
+    situacao.visible(ui).then(|| situacao.text(ui))
+}
+
 /// O "Chamar de novo" da `copia` de um quadro (para os testes).
 pub fn chamar_de_novo_na_copia(ui: &Ui, copia: ComponentId) -> Option<Button> {
     let c = chamando::componentes(ui)?;
@@ -570,24 +631,38 @@ mod testes {
     }
 
     #[test]
-    fn os_quadros_so_depois_que_alguem_entra_e_os_modos_so_no_video_largo() {
+    fn os_quadros_ja_enquanto_toca_e_os_modos_so_no_video_largo() {
         let mut estado = EstadoChamada {
             fase: FaseChamada::Chamando,
             tipo: TipoChamada::Video,
             ..EstadoChamada::default()
         };
-        assert!(!com_quadros(&estado));
+        assert!(com_quadros(&estado), "enquanto toca, a grade (como o web)");
+        estado.fase = FaseChamada::Recebendo;
+        assert!(!com_quadros(&estado), "a recebida tem a janela dela");
         estado.fase = FaseChamada::Ativa;
         assert!(com_quadros(&estado));
         assert!(com_os_modos(&estado, 420.0));
         assert!(!com_os_modos(&estado, 380.0), "na janela estreita, sem os modos");
         estado.tipo = TipoChamada::Audio;
         assert!(!com_os_modos(&estado, 900.0), "na de áudio, só a grade (como o web)");
-        // Cancelando enquanto chama, o meio fica; saindo da ativa, os quadros ficam até fechar.
+        // Cancelando enquanto chama ou saindo da ativa, os quadros ficam até fechar.
         estado.fase = FaseChamada::Encerrando;
-        assert!(!com_quadros(&estado));
-        estado.ativa_desde = Some(time::OffsetDateTime::UNIX_EPOCH);
         assert!(com_quadros(&estado));
+        estado.fase = FaseChamada::Inativo;
+        assert!(!com_quadros(&estado));
+    }
+
+    #[test]
+    fn a_janela_cresce_so_quando_a_grade_nao_cabe_e_ate_o_limite() {
+        // A janela de 420×350: a área dos quadros tem 222. Dois um embaixo do outro cabem.
+        assert!(crescimento_para_a_grade(2, 1, 222.0, 350.0).abs() < f32::EPSILON);
+        assert!(crescimento_para_a_grade(4, 2, 222.0, 350.0).abs() < f32::EPSILON);
+        // Seis em duas colunas: três linhas de 104 com os dois espaços (328): cresce 106.
+        assert!((crescimento_para_a_grade(6, 2, 222.0, 350.0) - 106.0).abs() < f32::EPSILON);
+        // Nunca além do limite, e nunca encolhe.
+        assert!((crescimento_para_a_grade(8, 1, 222.0, 350.0) - (ALTURA_MAIOR_DA_JANELA - 350.0)).abs() < f32::EPSILON);
+        assert!(crescimento_para_a_grade(1, 1, 500.0, 628.0).abs() < f32::EPSILON);
     }
 
     #[test]
