@@ -38,7 +38,7 @@ use tokio::task::{AbortHandle, JoinHandle};
 
 use crate::config::ConfigDaMidia;
 use crate::ice::FonteDoIce;
-use crate::motor::{AvisosDaConexao, Conexao, EstadoDaConexao, Motor, PedidoDeConexao, TipoDeConexao};
+use crate::motor::{AudioEnviado, AvisosDaConexao, Conexao, EstadoDaConexao, Motor, PedidoDeConexao, TipoDeConexao};
 use crate::sdp::sdp_envia_video;
 use crate::whip::{Sinalizacao, caminho_stream};
 
@@ -280,10 +280,27 @@ impl MidiaWebRtc {
         // Sem microfone, a chamada não transmite (o gerenciador não publica a `Nenhuma`): a câmera
         // nem abre.
         let camera = ja_camera || (video && microfone && i.motor.abrir_camera(&i.config()));
-        let mut e = i.trava();
-        if e.sessao == s {
-            e.microfone = microfone;
-            e.camera = camera;
+        {
+            let mut e = i.trava();
+            if e.sessao == s {
+                e.microfone = microfone;
+                e.camera = camera;
+            }
+        }
+        if microfone {
+            tracing::info!(
+                "mídia local: microfone aberto{}, câmera {}",
+                if ja_microfone { " (já estava)" } else { "" },
+                if camera {
+                    "aberta"
+                } else if video {
+                    "não abriu"
+                } else {
+                    "não pedida"
+                }
+            );
+        } else {
+            tracing::warn!("mídia local: o microfone não abriu; a chamada fica só recebendo");
         }
         match (microfone, camera) {
             (false, _) => MidiaAberta::Nenhuma,
@@ -502,6 +519,20 @@ impl MidiaWebRtc {
     /// O som dos outros está ligado ([`Self::som`]).
     pub fn som_ligado(&self) -> bool {
         !self.interno.trava().som_desligado
+    }
+
+    /// O áudio que a publicação está mandando (as estatísticas dela; registro `2026-11-28-62`).
+    /// `None` sem publicação conectada ou sem as estatísticas: não dá para dizer.
+    pub async fn audio_enviado(&self) -> Option<AudioEnviado> {
+        let conexao = {
+            let e = self.interno.trava();
+            e.publicacao
+                .as_ref()
+                .filter(|p| p.estado == EstadoDaConexao::Conectada)
+                .map(|p| Arc::clone(&p.conexao))?
+        };
+        // Fora da trava: a libwebrtc responde numa thread dela.
+        conexao.audio_enviado().await
     }
 
     /// O `DELETE` das sessões WHIP e WHEP (pelo `Location` de cada uma). Dispara e não espera.

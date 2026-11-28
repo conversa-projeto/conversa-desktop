@@ -226,6 +226,42 @@
       },
       {
         "class": "Panel",
+        "name": "pnlAvisoDoMicrofone",
+        "align": "top",
+        "auto_size": true,
+        "padding": [10, 6, 10, 6],
+        "fill": "aviso_conexao",
+        "stroke_width": 0,
+        "radius": 0,
+        "visible": false,
+        "children": [
+          {
+            "class": "Label",
+            "name": "lblAvisoDoMicrofone",
+            "text": "Seu microfone não está captando som",
+            "align": "top",
+            "auto_size": true,
+            "wrap": true,
+            "bold": true,
+            "font_size": 12,
+            "text_color": "texto_aviso_conexao",
+            "hit_test": false
+          },
+          {
+            "class": "Label",
+            "name": "lblDicaDoMicrofone",
+            "text": "Confira o microfone escolhido em Configurações › Chamadas e dispositivos, ou se outro app está usando o microfone",
+            "align": "top",
+            "auto_size": true,
+            "wrap": true,
+            "font_size": 11,
+            "text_color": "texto_aviso_conexao",
+            "hit_test": false
+          }
+        ]
+      },
+      {
+        "class": "Panel",
         "name": "pnlControlesChamada",
         "height": 64,
         "align": "bottom",

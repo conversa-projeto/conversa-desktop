@@ -65,6 +65,44 @@ pub struct PedidoDeConexao {
     pub rotulo: String,
 }
 
+/// O áudio que a publicação está mandando, pelas estatísticas da conexão (o `getStats` do
+/// navegador; registro `2026-11-28-62`): só os números, nunca o som.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct AudioEnviado {
+    /// O `media-source` de áudio apareceu nas estatísticas (sem ele, o nível e a energia ficam em
+    /// zero e não dizem nada: vale o `outbound-rtp`).
+    pub com_fonte: bool,
+    /// O `audioLevel` do `media-source` (0 a 1).
+    pub nivel: f64,
+    /// O `totalAudioEnergy` do `media-source`: cresce enquanto o microfone capta som.
+    pub energia_total: f64,
+    /// O `packetsSent` e o `bytesSent` do `outbound-rtp` de áudio.
+    pub pacotes: u64,
+    pub bytes: u64,
+}
+
+/// Qual dos `nomes` (os dispositivos de gravação do ADM, na ordem dos índices) é o `escolhido` nas
+/// Configurações (o nome que o `aylis-media` lista; DSK-30): o mesmo nome; senão, o mesmo sem
+/// diferença de maiúsculas; senão, um que contenha o outro (os dois leem o nome amigável do
+/// Windows, mas um pode vir cortado). `None`: não está na lista.
+pub fn dispositivo_pelo_nome(nomes: &[String], escolhido: &str) -> Option<usize> {
+    let escolhido = escolhido.trim();
+    if escolhido.is_empty() {
+        return None;
+    }
+    let minusculo = escolhido.to_lowercase();
+    nomes
+        .iter()
+        .position(|n| n == escolhido)
+        .or_else(|| nomes.iter().position(|n| n.to_lowercase() == minusculo))
+        .or_else(|| {
+            nomes.iter().position(|n| {
+                let n = n.to_lowercase();
+                !n.is_empty() && (n.contains(&minusculo) || minusculo.contains(&n))
+            })
+        })
+}
+
 /// Uma conexão (`PeerConnection`) já com as trilhas e os transceptores.
 pub trait Conexao: Send + Sync {
     /// A oferta pronta para o WHIP/WHEP: cria, define como local, espera a coleta
@@ -82,6 +120,12 @@ pub trait Conexao: Send + Sync {
     /// continua. Vale também para a trilha que chegar depois. O padrão não faz nada (a publicação
     /// não recebe som).
     fn som(&self, _ligado: bool) {}
+
+    /// O áudio que esta conexão manda agora (as estatísticas da publicação). `None`: não manda
+    /// áudio (a assinatura) ou as estatísticas não vieram.
+    fn audio_enviado(&self) -> Futuro<'_, Option<AudioEnviado>> {
+        Box::pin(async { None })
+    }
 
     /// Fecha a conexão (o `close`/`dispose`). Idempotente.
     fn fechar(&self);
@@ -107,4 +151,22 @@ pub trait Motor: Send + Sync {
 
     /// Fecha o microfone e a câmera (depois das conexões).
     fn fechar_local(&self);
+}
+
+#[cfg(test)]
+mod testes {
+    use super::dispositivo_pelo_nome;
+
+    #[test]
+    fn o_microfone_escolhido_e_achado_pelo_nome_no_adm() {
+        let nomes = vec![
+            "Microfone (Realtek(R) Audio)".to_owned(),
+            "Headset (Fone USB)".to_owned(),
+        ];
+        assert_eq!(dispositivo_pelo_nome(&nomes, "Headset (Fone USB)"), Some(1));
+        assert_eq!(dispositivo_pelo_nome(&nomes, "microfone (realtek(r) audio)"), Some(0));
+        assert_eq!(dispositivo_pelo_nome(&nomes, "Fone USB"), Some(1), "um contém o outro");
+        assert_eq!(dispositivo_pelo_nome(&nomes, "Webcam C920"), None);
+        assert_eq!(dispositivo_pelo_nome(&nomes, "  "), None);
+    }
 }

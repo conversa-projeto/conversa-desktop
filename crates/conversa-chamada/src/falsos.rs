@@ -18,6 +18,7 @@ use serde_json::{Map, Value};
 use tokio::sync::watch;
 
 use crate::estado::{EstadoChamada, EtapaVideo, FonteDeTela, MidiaLocal, TipoDeFonte};
+use crate::microfone::AudioDoMicrofone;
 use crate::pecas::{
     AoEtapa, CapturaDeTela, FalhaDaMidia, Futuro, JanelasChamada, MidiaChamada, SinaisDaChamada, ToastsChamada, Toque,
     ToqueChamada,
@@ -103,6 +104,9 @@ pub struct ConfigDaMidiaFalsa {
     /// Faz o papel da mídia que prepara a chamada enquanto toca (CHA-27): o `pre_conexao` diz
     /// `true`. Desligado, como a mídia do app hoje (os testes de antes não mudam).
     pub pre_conexao: bool,
+    /// O que as estatísticas da publicação dizem ao `audio_enviado` (registro `2026-11-28-62`):
+    /// `None`, como a mídia que não sabe dizer (os testes de antes não mudam).
+    pub audio: Option<AudioDoMicrofone>,
 }
 
 impl Default for ConfigDaMidiaFalsa {
@@ -113,6 +117,7 @@ impl Default for ConfigDaMidiaFalsa {
             camera_no_video: true,
             ausente: false,
             pre_conexao: false,
+            audio: None,
         }
     }
 }
@@ -226,6 +231,12 @@ impl MidiaChamada for MidiaFalsa {
 
     fn som(&self, ligado: bool) {
         self.anotar(format!("som {ligado}"));
+    }
+
+    // Sem anotar: o gerenciador lê a cada segundo, e o diário dos testes ficaria cheio.
+    fn audio_enviado(&self) -> Futuro<'_, Option<AudioDoMicrofone>> {
+        let audio = travar(&self.config).audio;
+        Box::pin(async move { audio })
     }
 
     fn tela(&self, ligada: bool) -> Futuro<'_, Result<(), FalhaDaMidia>> {

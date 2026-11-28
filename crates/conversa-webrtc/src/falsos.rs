@@ -15,7 +15,9 @@ use conversa_rede::http::Url;
 use crate::config::ConfigDaMidia;
 use crate::ice::FonteDoIce;
 use crate::midia::FalhaWebRtc;
-use crate::motor::{AvisosDaConexao, Conexao, EstadoDaConexao, Futuro, Motor, PedidoDeConexao, TipoDeConexao};
+use crate::motor::{
+    AudioEnviado, AvisosDaConexao, Conexao, EstadoDaConexao, Futuro, Motor, PedidoDeConexao, TipoDeConexao,
+};
 use crate::whip::{FalhaWhip, SessaoWhip, Sinalizacao};
 
 fn trava<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -87,6 +89,8 @@ pub struct ConexaoFalsa {
     limites: Mutex<Option<ConfigDaMidia>>,
     /// O último `som(ligado)` pedido (CHA-23); `None`: nunca pediram.
     som: Mutex<Option<bool>>,
+    /// O áudio que a publicação "manda" (o do motor, que o teste muda).
+    audio: Arc<Mutex<Option<AudioEnviado>>>,
 }
 
 impl ConexaoFalsa {
@@ -154,6 +158,14 @@ impl Conexao for ConexaoFalsa {
         *trava(&self.som) = Some(ligado);
     }
 
+    fn audio_enviado(&self) -> Futuro<'_, Option<AudioEnviado>> {
+        let audio = match self.tipo {
+            TipoDeConexao::Publicacao { .. } if !self.fechada() => *trava(&self.audio),
+            _ => None,
+        };
+        Box::pin(async move { audio })
+    }
+
     fn fechar(&self) {
         let mut fechada = trava(&self.fechada);
         if !*fechada {
@@ -173,6 +185,8 @@ pub struct MotorFalso {
     demora_da_oferta: Mutex<std::time::Duration>,
     conexoes: Mutex<Vec<Arc<ConexaoFalsa>>>,
     mudo: Mutex<Option<bool>>,
+    /// O que as estatísticas da publicação dizem (`None`: não vieram).
+    audio: Arc<Mutex<Option<AudioEnviado>>>,
 }
 
 impl MotorFalso {
@@ -185,6 +199,7 @@ impl MotorFalso {
             demora_da_oferta: Mutex::default(),
             conexoes: Mutex::default(),
             mudo: Mutex::default(),
+            audio: Arc::default(),
         }
     }
 
@@ -210,6 +225,25 @@ impl MotorFalso {
     /// O último `microfone(ligado)` pedido.
     pub fn microfone_ligado(&self) -> Option<bool> {
         *trava(&self.mudo)
+    }
+
+    /// O que as estatísticas da publicação passam a dizer (o nível do microfone; registro
+    /// `2026-11-28-62`). `None`: não vêm.
+    pub fn definir_audio_enviado(&self, audio: Option<AudioEnviado>) {
+        *trava(&self.audio) = audio;
+    }
+
+    /// O microfone "capta" som: a energia cresce `energia`, com o `nivel` e mais 50 pacotes.
+    pub fn captar(&self, nivel: f64, energia: f64) {
+        let mut audio = trava(&self.audio);
+        let atual = audio.get_or_insert(AudioEnviado {
+            com_fonte: true,
+            ..AudioEnviado::default()
+        });
+        atual.nivel = nivel;
+        atual.energia_total += energia;
+        atual.pacotes += 50;
+        atual.bytes += 50 * 80;
     }
 }
 
@@ -246,6 +280,7 @@ impl Motor for MotorFalso {
             resposta: Mutex::default(),
             limites: Mutex::default(),
             som: Mutex::default(),
+            audio: Arc::clone(&self.audio),
         });
         trava(&self.conexoes).push(Arc::clone(&conexao));
         Ok(conexao)

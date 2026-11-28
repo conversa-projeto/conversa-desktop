@@ -213,6 +213,16 @@ pub struct EstadoChamada {
     /// toca com a chamada ativa, até o primeiro áudio ou 10 s (TODO 6.23, CHA-27; o
     /// `aguardandoConexao` do web). Só com a mídia que prepara a chamada enquanto toca.
     pub aguardando_conexao: bool,
+    /// O microfone está ligado (não mudo), a chamada ativa e publicando, e há [`SEM_SOM_POR`]
+    /// seguidos não sai som nenhum (registro `2026-11-28-62`; a regra é a
+    /// [`VigiaDoMicrofone`](crate::VigiaDoMicrofone)): a janela avisa "Seu microfone não está
+    /// captando som".
+    ///
+    /// [`SEM_SOM_POR`]: crate::SEM_SOM_POR
+    pub microfone_sem_som: bool,
+    /// O microfone não abriu nesta chamada (atendi sem ele, ou o "Ativar microfone" falhou): a
+    /// janela avisa "Não foi possível usar o microfone" até ele abrir.
+    pub microfone_falhou: bool,
 }
 
 impl Default for EstadoChamada {
@@ -239,6 +249,8 @@ impl Default for EstadoChamada {
             ponteiros: BTreeMap::new(),
             etapa_video: None,
             aguardando_conexao: false,
+            microfone_sem_som: false,
+            microfone_falhou: false,
         }
     }
 }
@@ -321,6 +333,12 @@ impl EstadoChamada {
         }
         if self.aguardando_conexao {
             resumo.push_str("; aguardando a conexão");
+        }
+        if self.microfone_falhou {
+            resumo.push_str("; o microfone não abriu");
+        }
+        if self.microfone_sem_som {
+            resumo.push_str("; o microfone sem som");
         }
         resumo
     }

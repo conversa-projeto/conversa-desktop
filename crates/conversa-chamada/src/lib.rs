@@ -15,6 +15,8 @@ pub mod pecas;
 pub mod quadros;
 // Quem está falando (6.25, CHA-19): a regra do anel verde, sem a mídia.
 pub mod fala;
+// O microfone sem som na chamada (registro `2026-11-28-62`): a regra do aviso, sem a mídia.
+pub mod microfone;
 pub mod remoto;
 
 pub use estado::{
@@ -26,6 +28,7 @@ pub use gerenciador::{
     GerenciadorChamadas, IDADE_MAXIMA_PENDENTE, INTERVALO_MONITOR, PONTEIRO_SOME, PecasDaChamada, TEMPO_PEDIDO_VIDEO,
     TEMPO_SEM_RESPOSTA, TEMPO_TOCANDO,
 };
+pub use microfone::{AudioDoMicrofone, INTERVALO_DO_MICROFONE, SEM_SOM_POR, VigiaDoMicrofone};
 pub use pecas::{
     AoEtapa, CapturaDeTela, FalhaDaMidia, Futuro, JanelasChamada, MidiaChamada, SinaisDaChamada, ToastsChamada, Toque,
     ToqueChamada,

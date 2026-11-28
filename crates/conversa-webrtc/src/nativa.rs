@@ -44,6 +44,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use libwebrtc::peer_connection::{IceCandidateError, TrackEvent};
 use libwebrtc::peer_connection_factory::native::PeerConnectionFactoryExt;
 use libwebrtc::prelude::*;
+use libwebrtc::stats::RtcStats;
 #[cfg(windows)]
 use libwebrtc::video_source::native::NativeVideoSource;
 
@@ -54,7 +55,9 @@ use crate::coleta::{CandidatoColhido, EsperaColeta, resumo_dos_candidatos, sdp_c
 use crate::config::ConfigDaMidia;
 use crate::ice::{self, PoliticaIce};
 use crate::midia::FalhaWebRtc;
-use crate::motor::{AvisosDaConexao, Conexao, EstadoDaConexao, Futuro, Motor, PedidoDeConexao, TipoDeConexao};
+use crate::motor::{
+    AudioEnviado, AvisosDaConexao, Conexao, EstadoDaConexao, Futuro, Motor, PedidoDeConexao, TipoDeConexao,
+};
 use crate::sdp::{com_opus_estereo, ordenar_gravaveis};
 
 /// O nome do *stream* das trilhas publicadas (o do Kotlin).
@@ -92,8 +95,59 @@ pub fn fabrica() -> &'static PeerConnectionFactory {
             fabrica.recording_devices().max(0),
             fabrica.playout_devices().max(0)
         );
+        registrar_os_dispositivos(&fabrica, "na criação da fábrica");
         fabrica
     })
+}
+
+/// Os nomes dos dispositivos de gravação do ADM, na ordem dos índices (vazio: nenhum, ou o ADM não
+/// iniciado).
+fn nomes_de_gravacao(fabrica: &PeerConnectionFactory) -> Vec<String> {
+    let quantos = u16::try_from(fabrica.recording_devices()).unwrap_or(0);
+    (0..quantos).map(|i| fabrica.recording_device_name(i)).collect()
+}
+
+fn nomes_de_reproducao(fabrica: &PeerConnectionFactory) -> Vec<String> {
+    let quantos = u16::try_from(fabrica.playout_devices()).unwrap_or(0);
+    (0..quantos).map(|i| fabrica.playout_device_name(i)).collect()
+}
+
+/// "0: Microfone (Realtek); 1: Headset" (ou "nenhum").
+fn lista_numerada(nomes: &[String]) -> String {
+    if nomes.is_empty() {
+        return "nenhum".into();
+    }
+    nomes
+        .iter()
+        .enumerate()
+        .map(|(i, nome)| format!("{i}: {nome}"))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// O que o ADM vê (registro `2026-11-28-62`, o diagnóstico do microfone): a contagem (negativa = o
+/// ADM não iniciado), os dispositivos de gravação e de reprodução com o índice e o nome (os nomes
+/// dos aparelhos, sem nada da pessoa) e se a gravação está ligada.
+fn registrar_os_dispositivos(fabrica: &PeerConnectionFactory, quando: &str) {
+    let gravacao = fabrica.recording_devices();
+    let reproducao = fabrica.playout_devices();
+    if gravacao < 0 || reproducao < 0 {
+        tracing::warn!(
+            "ADM {quando}: não iniciado (gravação {gravacao}, reprodução {reproducao}); ativo: {}, referências: {}",
+            fabrica.is_platform_adm_active(),
+            fabrica.platform_adm_ref_count()
+        );
+    }
+    tracing::info!(
+        "ADM {quando}: gravação ({gravacao}) [{}]; reprodução ({reproducao}) [{}]; gravação ligada: {}, \
+         iniciada: {}; reprodução ligada: {}, iniciada: {}",
+        lista_numerada(&nomes_de_gravacao(fabrica)),
+        lista_numerada(&nomes_de_reproducao(fabrica)),
+        fabrica.adm_recording_enabled(),
+        fabrica.recording_is_initialized(),
+        fabrica.adm_playout_enabled(),
+        fabrica.playout_is_initialized()
+    );
 }
 
 fn trava<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -103,12 +157,19 @@ fn trava<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 /// A câmera escolhida agora (o identificador das Configurações; `None`: a padrão do Windows).
 pub type CameraEscolhida = Arc<dyn Fn() -> Option<String> + Send + Sync>;
 
+/// O microfone escolhido agora (o nome das Configurações, DSK-30; `None`: o padrão).
+pub type MicrofoneEscolhido = Arc<dyn Fn() -> Option<String> + Send + Sync>;
+
 /// O motor de verdade. Um por app (a fábrica é uma só de qualquer jeito).
 #[derive(Default)]
 pub struct MotorLiveKit {
     local: Mutex<Local>,
     #[cfg_attr(not(windows), allow(dead_code))]
     camera_escolhida: Option<CameraEscolhida>,
+    microfone_escolhido: Option<MicrofoneEscolhido>,
+    /// O dispositivo de gravação posto no ADM (o índice e o nome); `None`: o da libwebrtc, o
+    /// padrão de comunicação do Windows.
+    gravacao_posta: Mutex<Option<(u16, String)>>,
 }
 
 #[derive(Default)]
@@ -141,6 +202,70 @@ impl MotorLiveKit {
         self.camera_escolhida = Some(escolhida);
         self
     }
+
+    /// Lê o microfone a abrir de `escolhido` a cada abertura (a escolha das Configurações, DSK-30)
+    /// e o põe no ADM. Sem isto (ou sem escolha), o da libwebrtc: o padrão de comunicação do
+    /// Windows.
+    #[must_use]
+    pub fn com_microfone_escolhido(mut self, escolhido: MicrofoneEscolhido) -> Self {
+        self.microfone_escolhido = Some(escolhido);
+        self
+    }
+
+    /// Põe no ADM o microfone escolhido, antes de ligar a gravação (com a gravação iniciada, o ADM
+    /// do Windows recusa a troca). Registra a escolha e o resultado.
+    fn aplicar_o_microfone_escolhido(&self, fabrica: &PeerConnectionFactory) {
+        let escolhido = self.microfone_escolhido.as_ref().and_then(|escolhido| escolhido());
+        let mut posta = trava(&self.gravacao_posta);
+        let Some(escolhido) = escolhido.filter(|e| !e.trim().is_empty()) else {
+            match posta.as_ref() {
+                None => tracing::info!(
+                    "microfone: sem escolha nas Configurações; em uso o padrão de comunicação do Windows"
+                ),
+                // A ponte da 0.4.0 só troca por índice ou GUID: não há como voltar ao padrão.
+                Some((indice, nome)) => tracing::info!(
+                    "microfone: sem escolha nas Configurações; segue o posto antes ({indice}: {nome}) até o app \
+                     reabrir"
+                ),
+            }
+            return;
+        };
+        let nomes = nomes_de_gravacao(fabrica);
+        let Some(indice) = crate::motor::dispositivo_pelo_nome(&nomes, &escolhido) else {
+            tracing::warn!(
+                "microfone: o escolhido nas Configurações ({escolhido}) não está na lista do ADM [{}]; em uso {}",
+                lista_numerada(&nomes),
+                posta.as_ref().map_or_else(
+                    || "o padrão de comunicação do Windows".to_owned(),
+                    |(i, n)| format!("{i}: {n}")
+                )
+            );
+            return;
+        };
+        let Ok(indice) = u16::try_from(indice) else {
+            return;
+        };
+        let nome = nomes.get(usize::from(indice)).cloned().unwrap_or_default();
+        if fabrica.recording_is_initialized() {
+            let parou = fabrica.stop_recording();
+            tracing::info!("microfone: a gravação do ADM estava iniciada; parar antes da troca: {parou}");
+        }
+        let aplicado = fabrica.set_recording_device(indice);
+        if aplicado {
+            tracing::info!(
+                "microfone: o escolhido nas Configurações ({escolhido}) foi aplicado ao ADM: {indice}: {nome}"
+            );
+            *posta = Some((indice, nome));
+        } else {
+            tracing::warn!(
+                "microfone: o ADM recusou o escolhido nas Configurações ({escolhido}, {indice}: {nome}); em uso {}",
+                posta.as_ref().map_or_else(
+                    || "o padrão de comunicação do Windows".to_owned(),
+                    |(i, n)| format!("{i}: {n}")
+                )
+            );
+        }
+    }
 }
 
 impl Motor for MotorLiveKit {
@@ -150,6 +275,7 @@ impl Motor for MotorLiveKit {
             return true;
         }
         let fabrica = fabrica();
+        registrar_os_dispositivos(fabrica, "ao abrir o microfone");
         let dispositivos = fabrica.recording_devices();
         if dispositivos < 0 {
             // O ADM terminado (a falta da âncora; registro `2026-11-28-61`).
@@ -164,8 +290,21 @@ impl Motor for MotorLiveKit {
             // A trilha do ADM da 0.4.0 sempre liga os três (não há como escolher na ponte).
             tracing::debug!("o eco, o ruído e o ganho ficam ligados: a trilha do ADM não os separa");
         }
+        self.aplicar_o_microfone_escolhido(fabrica);
         fabrica.set_adm_recording_enabled(true);
-        local.audio = Some(fabrica.create_device_audio_track("audio0"));
+        tracing::info!(
+            "microfone: set_adm_recording_enabled(true) → gravação ligada: {}, iniciada: {}",
+            fabrica.adm_recording_enabled(),
+            fabrica.recording_is_initialized()
+        );
+        let audio = fabrica.create_device_audio_track("audio0");
+        tracing::info!(
+            "microfone: trilha {} criada ({:?}, ligada: {})",
+            audio.id(),
+            audio.state(),
+            audio.enabled()
+        );
+        local.audio = Some(audio);
         true
     }
 
@@ -215,7 +354,11 @@ impl Motor for MotorLiveKit {
 
     fn microfone(&self, ligado: bool) {
         if let Some(audio) = &trava(&self.local).audio {
-            audio.set_enabled(ligado);
+            let aceitou = audio.set_enabled(ligado);
+            tracing::info!(
+                "microfone: trilha {} (o mudo), aceito: {aceitou}",
+                if ligado { "ligada" } else { "desligada" }
+            );
         }
     }
 
@@ -280,6 +423,7 @@ impl Motor for MotorLiveKit {
         if let Some(audio) = local.audio.take() {
             audio.set_enabled(false);
             fabrica().set_adm_recording_enabled(false);
+            tracing::info!("microfone: fechado (a gravação do ADM desligada)");
         }
         if let Some(video) = local.video.take() {
             video.set_enabled(false);
@@ -559,6 +703,42 @@ impl Conexao for ConexaoLiveKit {
                 audio.set_enabled(ligado);
             }
         }
+    }
+
+    /// O `media-source` de áudio (o `audioLevel` e o `totalAudioEnergy`) e o `outbound-rtp` de
+    /// áudio (os pacotes e os bytes) das estatísticas da publicação. Só números.
+    fn audio_enviado(&self) -> Futuro<'_, Option<AudioEnviado>> {
+        Box::pin(async move {
+            if !matches!(self.tipo, TipoDeConexao::Publicacao { .. }) {
+                return None;
+            }
+            let estatisticas = match self.pc.get_stats().await {
+                Ok(estatisticas) => estatisticas,
+                Err(erro) => {
+                    tracing::debug!("{}: as estatísticas não vieram ({:?})", self.rotulo, erro.error_type);
+                    return None;
+                }
+            };
+            let mut audio = AudioEnviado::default();
+            let mut achou = false;
+            for item in estatisticas {
+                match item {
+                    RtcStats::MediaSource(fonte) if fonte.source.kind == "audio" => {
+                        audio.com_fonte = true;
+                        audio.nivel = fonte.audio.audio_level;
+                        audio.energia_total = fonte.audio.total_audio_energy;
+                        achou = true;
+                    }
+                    RtcStats::OutboundRtp(saida) if saida.stream.kind == "audio" => {
+                        audio.pacotes = saida.sent.packets_sent;
+                        audio.bytes = saida.sent.bytes_sent;
+                        achou = true;
+                    }
+                    _ => {}
+                }
+            }
+            achou.then_some(audio)
+        })
     }
 
     fn fechar(&self) {

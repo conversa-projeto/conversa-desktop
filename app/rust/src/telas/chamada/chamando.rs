@@ -197,6 +197,12 @@ fn preencher(ui: &mut Ui, form: ComponentId, estado: &EstadoChamada) {
     ] {
         mostrar_a_pilula(ui, botao, pilula);
     }
+    // O aviso do microfone (registro `2026-11-28-62`): a regra é do gerenciador; aqui, só o texto.
+    let aviso = aviso_do_microfone(estado);
+    c.pnlAvisoDoMicrofone.set_visible(ui, aviso.is_some());
+    if let Some(aviso) = aviso {
+        c.lblAvisoDoMicrofone.set_text(ui, aviso);
+    }
     // O chat (6.21): à mostra e ativa na ativa, azul com o painel aberto (o `super::chat`).
     super::chat::acertar_a_pilula(ui, &c, estado.fase);
     // O botão vermelho e o mesmo comando no menu da bandeja (mesmo fora do form, o id é o mesmo).
@@ -212,6 +218,24 @@ fn preencher(ui: &mut Ui, form: ComponentId, estado: &EstadoChamada) {
     super::miniatura::aplicar(ui, form, estado);
     // Os quadros, os modos, o pedido de vídeo e o "Adicionar usuário" (6.18, 6.19, 6.28).
     super::quadros::preencher(ui, form, estado);
+}
+
+/// O título do aviso do microfone na janela (registro `2026-11-28-62`), pelo estado que o
+/// gerenciador decide: "Não foi possível usar o microfone" quando ele não abriu; "Seu microfone
+/// não está captando som" com ele ligado e sem som há 5 s (o mudo de propósito nunca avisa). A
+/// dica embaixo é a mesma nos dois. `None`: sem aviso.
+pub fn aviso_do_microfone(estado: &EstadoChamada) -> Option<String> {
+    if !matches!(estado.fase, FaseChamada::Conectando | FaseChamada::Ativa) {
+        return None;
+    }
+    if estado.microfone_falhou && estado.midia_local == MidiaLocal::Nenhuma {
+        return Some(aylis::tr("Não foi possível usar o microfone"));
+    }
+    (estado.fase == FaseChamada::Ativa
+        && estado.microfone_sem_som
+        && estado.microfone_ligado
+        && estado.midia_local != MidiaLocal::Nenhuma)
+        .then(|| aylis::tr("Seu microfone não está captando som"))
 }
 
 /// Posso ligar o vídeo numa chamada de áudio: a permissão `chamada_video` (tudo pode antes de as
@@ -722,6 +746,38 @@ mod testes {
     use std::collections::BTreeSet;
 
     use super::*;
+
+    #[test]
+    fn o_aviso_do_microfone_segue_o_estado_e_o_mudo_nao_avisa() {
+        let ativa = em(FaseChamada::Ativa, TipoChamada::Audio, MidiaLocal::Audio);
+        assert_eq!(aviso_do_microfone(&ativa), None);
+        let sem_som = EstadoChamada {
+            microfone_sem_som: true,
+            ..ativa.clone()
+        };
+        assert_eq!(
+            aviso_do_microfone(&sem_som).as_deref(),
+            Some("Seu microfone não está captando som")
+        );
+        let mudo = EstadoChamada {
+            microfone_ligado: false,
+            ..sem_som.clone()
+        };
+        assert_eq!(aviso_do_microfone(&mudo), None, "mudo de propósito");
+        let falhou = EstadoChamada {
+            microfone_falhou: true,
+            ..em(FaseChamada::Ativa, TipoChamada::Audio, MidiaLocal::Nenhuma)
+        };
+        assert_eq!(
+            aviso_do_microfone(&falhou).as_deref(),
+            Some("Não foi possível usar o microfone")
+        );
+        let encerrando = EstadoChamada {
+            fase: FaseChamada::Encerrando,
+            ..sem_som
+        };
+        assert_eq!(aviso_do_microfone(&encerrando), None);
+    }
 
     fn em(fase: FaseChamada, tipo: TipoChamada, midia_local: MidiaLocal) -> EstadoChamada {
         EstadoChamada {

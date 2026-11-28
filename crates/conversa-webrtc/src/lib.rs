@@ -55,7 +55,10 @@ pub use midia::{
     ESPERA_RECONEXAO, ESPERA_VIDEO, EtapaDoVideo, FalhaWebRtc, INTERVALO_AUDIO, INTERVALO_VIDEO, MidiaAberta,
     MidiaWebRtc, TENTATIVAS_AUDIO, TENTATIVAS_VIDEO, TrilhaRemota, TrilhasDaChamada, prazo_para_conectar,
 };
-pub use motor::{AvisosDaConexao, Conexao, EstadoDaConexao, Futuro, Motor, PedidoDeConexao, TipoDeConexao};
+pub use motor::{
+    AudioEnviado, AvisosDaConexao, Conexao, EstadoDaConexao, Futuro, Motor, PedidoDeConexao, TipoDeConexao,
+    dispositivo_pelo_nome,
+};
 pub use tela::{CapturaDaTela, FonteDaCaptura, TipoDaFonte};
 pub use whip::{BaseDaMidia, ClienteWhipWhep, FalhaWhip, SessaoWhip, caminho_stream, recurso_da_sessao};
 

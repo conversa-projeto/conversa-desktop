@@ -48,6 +48,7 @@ use crate::estado::{
     AvisoChamada, EscolhaDeTela, EstadoChamada, EtapaVideo, Exibicao, FaseChamada, FonteDeTela, MidiaLocal,
     ModoExibicao, PedidoVideo, PonteiroRemoto,
 };
+use crate::microfone::{INTERVALO_DO_MICROFONE, VigiaDoMicrofone};
 use crate::pecas::{
     AoEtapa, CapturaDeTela, FalhaDaMidia, JanelasChamada, MidiaChamada, SinaisDaChamada, ToastsChamada, Toque,
     ToqueChamada,
@@ -75,6 +76,8 @@ pub const ESPERA_CONEXAO: Duration = Duration::from_secs(10);
 /// O ponteiro sem atualizar some (como o web).
 pub const PONTEIRO_SOME: time::Duration = time::Duration::seconds(5);
 const VERIFICAR_PONTEIROS: Duration = Duration::from_secs(1);
+/// A cada quantas leituras do áudio enviado (uma por segundo) sai uma linha no registro.
+const AMOSTRAS_POR_REGISTRO: u32 = 5;
 const TENTATIVAS_SINCRONIZAR: u32 = 3;
 /// Quantas chamadas acabadas ficam lembradas (o 51 atrasado e a pendente antiga não tocam).
 const MAX_ENCERRADAS: usize = 32;
@@ -180,6 +183,8 @@ struct Controle {
     /// As tarefas da chamada de agora; `None` sem chamada aberta (nada novo entra).
     trabalho: Option<Vec<AbortHandle>>,
     monitor: Option<AbortHandle>,
+    /// A leitura do áudio enviado durante a chamada (o registro e o aviso do microfone sem som).
+    vigia_do_microfone: Option<AbortHandle>,
     limpeza_dos_ponteiros: Option<AbortHandle>,
     sincronizando: bool,
     ativando_video: bool,
@@ -335,6 +340,7 @@ impl GerenciadorChamadas {
                 geracao: 0,
                 trabalho: None,
                 monitor: None,
+                vigia_do_microfone: None,
                 limpeza_dos_ponteiros: None,
                 sincronizando: false,
                 ativando_video: false,
@@ -474,7 +480,12 @@ impl GerenciadorChamadas {
             }
             let ligado = !atual.microfone_ligado;
             interno.midia.microfone(ligado);
-            interno.atualizar(|e| e.microfone_ligado = ligado);
+            tracing::info!(ligado, "microfone da chamada");
+            // Mudo de propósito: o aviso do microfone sem som sai na hora (registro `2026-11-28-62`).
+            interno.atualizar(|e| {
+                e.microfone_ligado = ligado;
+                e.microfone_sem_som &= ligado;
+            });
         });
     }
 
@@ -846,9 +857,15 @@ impl Interno {
                 (local, com_camera)
             }
         };
+        let microfone_falhou = local == MidiaLocal::Nenhuma && !self.midia.ausente();
+        if microfone_falhou {
+            tracing::warn!("atendida sem o microfone: ele não abriu, e a chamada fica só recebendo");
+        }
         self.atualizar(|e| {
             e.midia_local = local;
             e.microfone_ligado = local != MidiaLocal::Nenhuma;
+            // Atendi sem o microfone (não abriu): a janela avisa (registro `2026-11-28-62`).
+            e.microfone_falhou = microfone_falhou;
             e.camera_ligada = com_camera;
             // Vídeo sem mandar vídeo (só assistindo ou sem câmera): tela única em quem ligou.
             if atual.tipo == TipoChamada::Video && !com_camera {
@@ -996,12 +1013,15 @@ impl Interno {
             return;
         }
         if local == MidiaLocal::Nenhuma {
+            tracing::warn!(chamada = id, "o ativar microfone falhou: o microfone não abriu");
+            self.atualizar(|e| e.microfone_falhou = true);
             self.avisos.enviar(AvisoChamada::MicrofoneIndisponivel);
             return;
         }
         self.atualizar(|e| {
             e.midia_local = local;
             e.microfone_ligado = true;
+            e.microfone_falhou = false;
             e.camera_ligada = local == MidiaLocal::AudioVideo;
         });
         registrar_midia(self.midia.publicar(id, eu).await, "publicar");
@@ -1954,6 +1974,84 @@ impl Interno {
             }
         });
         self.controle().monitor = monitor;
+        self.garantir_vigia_do_microfone(id);
+    }
+
+    /// A cada [`INTERVALO_DO_MICROFONE`], chamando ou ativa (registro `2026-11-28-62`): o áudio que
+    /// a publicação manda (as estatísticas) vai para a [`VigiaDoMicrofone`], que liga e desliga o
+    /// [`EstadoChamada::microfone_sem_som`]; e, a cada [`AMOSTRAS_POR_REGISTRO`] leituras, uma
+    /// linha no registro com os números (o nível, a energia, os pacotes e os bytes; nunca o som).
+    fn garantir_vigia_do_microfone(self: &Arc<Self>, id: i64) {
+        if self
+            .controle()
+            .vigia_do_microfone
+            .as_ref()
+            .is_some_and(|tarefa| !tarefa.is_finished())
+        {
+            return;
+        }
+        let interno = Arc::clone(self);
+        let vigia = self.no_trabalho(async move {
+            let mut vigia = VigiaDoMicrofone::default();
+            let mut leituras: u32 = 0;
+            loop {
+                tokio::time::sleep(INTERVALO_DO_MICROFONE).await;
+                let atual = interno.estado.atual();
+                if atual.chamada_id != Some(id) {
+                    return;
+                }
+                if !matches!(atual.fase, FaseChamada::Ativa | FaseChamada::Chamando) {
+                    continue;
+                }
+                let audio = interno.midia.audio_enviado().await;
+                let atual = interno.estado.atual();
+                if atual.chamada_id != Some(id) {
+                    return;
+                }
+                let ligado = atual.midia_local != MidiaLocal::Nenhuma && atual.microfone_ligado;
+                let vigiar = atual.fase == FaseChamada::Ativa && ligado;
+                let antes = vigia.avisando();
+                let sem_som = vigia.amostra(tokio::time::Instant::now(), vigiar, audio);
+                leituras += 1;
+                if leituras.is_multiple_of(AMOSTRAS_POR_REGISTRO) {
+                    match audio {
+                        Some(a) => tracing::info!(
+                            chamada = id,
+                            "microfone {}: nível {:.4}, energia {:.6}, pacotes {}, bytes {}{}",
+                            if ligado { "ligado" } else { "mudo" },
+                            a.nivel,
+                            a.energia_total,
+                            a.pacotes,
+                            a.bytes,
+                            if a.com_fonte { "" } else { " (sem o media-source)" }
+                        ),
+                        None => tracing::info!(
+                            chamada = id,
+                            "microfone {}: sem as estatísticas do áudio enviado (publicação não conectada)",
+                            if ligado { "ligado" } else { "mudo" }
+                        ),
+                    }
+                }
+                if sem_som != antes {
+                    if sem_som {
+                        tracing::warn!(
+                            chamada = id,
+                            "o microfone está ligado e não capta som há {} s (nível {:.4}, energia {:.6}, pacotes {})",
+                            crate::microfone::SEM_SOM_POR.as_secs(),
+                            audio.map_or(0.0, |a| a.nivel),
+                            audio.map_or(0.0, |a| a.energia_total),
+                            audio.map_or(0, |a| a.pacotes)
+                        );
+                    } else {
+                        tracing::info!(chamada = id, "o aviso do microfone sem som saiu");
+                    }
+                }
+                if atual.microfone_sem_som != sem_som {
+                    interno.atualizar(|e| e.microfone_sem_som = sem_som);
+                }
+            }
+        });
+        self.controle().vigia_do_microfone = vigia;
     }
 
     async fn sincronizar_com_retentativas(self: &Arc<Self>, id: i64) {
@@ -2201,6 +2299,7 @@ impl Interno {
             tarefa.abort();
         }
         controle.monitor = None;
+        controle.vigia_do_microfone = None;
         controle.limpeza_dos_ponteiros = None;
         controle.sincronizando = false;
         controle.ativando_video = false;

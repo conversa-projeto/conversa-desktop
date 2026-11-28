@@ -294,10 +294,18 @@ fn rodar(registro: Option<Registro>, instancia: Option<&InstanciaUnica>) -> Exit
     // `<servidor>/webrtc/` e o ICE pela API; a qualidade escolhida segue na hora (8.14).
     let midia = conversa_webrtc::MidiaWebRtc::new(
         // A câmera da chamada (6.18) é a escolhida nas Configurações (DSK-30), lida a cada abertura.
-        Arc::new(conversa_webrtc::nativa::MotorLiveKit::new().com_camera_escolhida({
-            let perifericos = nucleo.perifericos().clone();
-            Arc::new(move || perifericos.escolhidos().camera)
-        })),
+        // O microfone também (registro `2026-11-28-62`): posto no ADM a cada abertura.
+        Arc::new(
+            conversa_webrtc::nativa::MotorLiveKit::new()
+                .com_camera_escolhida({
+                    let perifericos = nucleo.perifericos().clone();
+                    Arc::new(move || perifericos.escolhidos().camera)
+                })
+                .com_microfone_escolhido({
+                    let perifericos = nucleo.perifericos().clone();
+                    Arc::new(move || perifericos.escolhidos().microfone)
+                }),
+        ),
         Arc::new(conversa_webrtc::ClienteWhipWhep::new(nucleo.http().clone(), {
             let servidor = nucleo.servidor().clone();
             move || servidor.atual().map(|config| config.webrtc().clone())

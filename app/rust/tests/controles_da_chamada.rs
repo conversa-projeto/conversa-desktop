@@ -157,6 +157,8 @@ struct Cena {
     principal: ComponentId,
     gerenciador: GerenciadorChamadas,
     diario: Diario,
+    /// A mídia falsa do gerenciador (o teste muda o áudio enviado).
+    midia: Arc<MidiaFalsa>,
     conexao: ConexaoFalsa,
     _nucleo: Nucleo,
     http: ServidorHttpFalso,
@@ -178,13 +180,9 @@ impl Cena {
         let laco = LacoFalso::default();
         let toque = ToqueDoComputador::novo(Arc::new(laco), None, Some(nucleo.nao_perturbe().clone()));
         let diario = Diario::default();
-        let gerenciador = usar_o_gerenciador(
-            ui,
-            Arc::new(toque),
-            Arc::new(MidiaFalsa::new(diario.clone())),
-            Arc::new(RelogioDoSistema),
-        )
-        .expect("o gerenciador liga");
+        let midia = Arc::new(MidiaFalsa::new(diario.clone()));
+        let gerenciador = usar_o_gerenciador(ui, Arc::new(toque), Arc::clone(&midia) as _, Arc::new(RelogioDoSistema))
+            .expect("o gerenciador liga");
         let principal = ui.find_path("frmPrincipal").expect("form principal");
         ui.show(principal).expect("abre");
         ui.process_posted();
@@ -193,6 +191,7 @@ impl Cena {
             principal,
             gerenciador,
             diario,
+            midia,
             conexao,
             _nucleo: nucleo,
             http,
@@ -429,6 +428,94 @@ fn o_microfone_e_o_som_ficam_vermelhos_desligados_e_voltam() {
     });
     assert_eq!(cena.midia_com("microfone"), ["microfone false", "microfone true"]);
     assert_eq!(cena.midia_com("som"), ["som false", "som true"]);
+}
+
+/// O microfone ligado sem som por 5 s (registro `2026-11-28-62`): a mídia falsa diz o nível zero,
+/// o gerenciador liga o aviso e a janela o mostra, com a dica; o mudo o tira, e o som que volta
+/// também. Leva uns 6 s de relógio de verdade (a regra espera os 5 s).
+#[test]
+fn o_microfone_sem_som_mostra_o_aviso_na_janela_e_o_mudo_ou_o_som_o_tiram() {
+    let mut cena = Cena::montar();
+    let silencio = |energia_total: f64, nivel: f64| {
+        Some(conversa_chamada::AudioDoMicrofone {
+            com_fonte: true,
+            nivel,
+            energia_total,
+            pacotes: 100,
+            bytes: 8_000,
+        })
+    };
+    cena.midia.configurar(|m| m.audio = silencio(0.0, 0.0));
+    let c = cena.atendida();
+    assert!(!c.pnlAvisoDoMicrofone.visible(cena.ui()), "ainda não: menos de 5 s");
+
+    esperar(cena.ui(), "o aviso do microfone sem som", move |ui| {
+        c.pnlAvisoDoMicrofone.visible(ui)
+    });
+    let ui = cena.ui();
+    assert_eq!(c.lblAvisoDoMicrofone.text(ui), "Seu microfone não está captando som");
+    assert_eq!(
+        c.lblDicaDoMicrofone.text(ui),
+        "Confira o microfone escolhido em Configurações › Chamadas e dispositivos, ou se outro app está usando o microfone"
+    );
+
+    // Mudo de propósito: o aviso sai na hora.
+    assert!(cena.ui().click(c.btnMicrofone.id));
+    esperar(cena.ui(), "o aviso fora com o mudo", move |ui| {
+        !c.pnlAvisoDoMicrofone.visible(ui)
+    });
+
+    // Ligado de novo e com som: o aviso não volta.
+    cena.midia.configurar(|m| m.audio = silencio(0.4, 0.05));
+    assert!(cena.ui().click(c.btnMicrofone.id));
+    let gerenciador = cena.gerenciador.clone();
+    esperar(cena.ui(), "o microfone ligado", move |_| {
+        gerenciador.atual().microfone_ligado
+    });
+    let fim = Instant::now() + Duration::from_secs(6);
+    while Instant::now() < fim {
+        cena.ui().process_posted();
+        assert!(!c.pnlAvisoDoMicrofone.visible(cena.ui()), "com som, sem aviso");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// O aviso pelo estado, sem esperar o tempo: o microfone que não abriu ("Não foi possível usar o
+/// microfone") e o sem som; o mudo nunca avisa.
+#[test]
+fn o_aviso_do_microfone_pelo_estado_na_janela() {
+    let mut cena = Cena::montar();
+    let ui = cena.ui();
+    let sem_som = EstadoChamada {
+        microfone_sem_som: true,
+        ..ativa_de_video(&[])
+    };
+    chamando::ao_mudar(ui, &sem_som);
+    let c = chamando::componentes(ui).expect("a janela");
+    assert!(c.pnlAvisoDoMicrofone.visible(ui));
+    assert_eq!(c.lblAvisoDoMicrofone.text(ui), "Seu microfone não está captando som");
+
+    let mudo = EstadoChamada {
+        microfone_ligado: false,
+        ..sem_som.clone()
+    };
+    chamando::ao_mudar(ui, &mudo);
+    assert!(!c.pnlAvisoDoMicrofone.visible(ui), "mudo de propósito");
+
+    let falhou = EstadoChamada {
+        midia_local: MidiaLocal::Nenhuma,
+        microfone_ligado: false,
+        microfone_falhou: true,
+        ..ativa_de_video(&[])
+    };
+    chamando::ao_mudar(ui, &falhou);
+    assert!(c.pnlAvisoDoMicrofone.visible(ui));
+    assert_eq!(c.lblAvisoDoMicrofone.text(ui), "Não foi possível usar o microfone");
+    assert!(c.lblDicaDoMicrofone.visible(ui));
+
+    chamando::ao_mudar(ui, &ativa_de_video(&[]));
+    assert!(!c.pnlAvisoDoMicrofone.visible(ui));
+    chamando::ao_mudar(ui, &EstadoChamada::default());
 }
 
 /// A chamada de vídeo no estado de `quem_compartilha` (eu sou a 7), para a janela sem o servidor.
@@ -1012,6 +1099,24 @@ fn fotos_dos_controles() {
             },
         ),
         ("chamada-encerrando", encerrando),
+        // Os avisos do microfone (registro `2026-11-28-62`).
+        (
+            "chamada-microfone-sem-som",
+            EstadoChamada {
+                microfone_sem_som: true,
+                ..ativa_de_video(&[])
+            },
+        ),
+        (
+            "chamada-microfone-nao-abriu",
+            EstadoChamada {
+                midia_local: MidiaLocal::Nenhuma,
+                microfone_ligado: false,
+                camera_ligada: false,
+                microfone_falhou: true,
+                ..ativa_de_video(&[])
+            },
+        ),
     ] {
         let png = foto_da_janela(&mut h, &estado);
         std::fs::write(fotos.join(format!("{nome}.png")), png).expect("a foto");

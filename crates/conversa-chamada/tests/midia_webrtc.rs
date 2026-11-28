@@ -122,3 +122,37 @@ async fn a_midia_segue_a_qualidade_escolhida_tambem_durante_a_chamada() {
     seguindo.abort();
     midia.encerrar();
 }
+
+/// O áudio enviado (registro `2026-11-28-62`): o motor falso diz o nível, e a `MidiaWebRtc` o passa
+/// pela trait só com a publicação conectada; o encerrar o tira.
+#[tokio::test(start_paused = true)]
+async fn o_audio_enviado_vem_do_motor_so_com_a_publicacao_conectada() {
+    let diario = Diario::default();
+    let ice = ServidoresIce {
+        servidores: Vec::new(),
+        somente_relay: false,
+    };
+    let motor = Arc::new(MotorFalso::new(diario.clone(), true, false));
+    let midia: Arc<dyn MidiaChamada> = Arc::new(MidiaWebRtc::new(
+        Arc::clone(&motor) as _,
+        Arc::new(MediaMtxFalso::new(diario.clone())),
+        Arc::new(IceFixo::new(ice, diario.clone())),
+        tokio::runtime::Handle::current(),
+        ConfigDaMidia::default(),
+    ));
+    motor.captar(0.0, 0.0);
+    assert_eq!(midia.audio_enviado().await, None, "sem publicação");
+
+    assert_eq!(midia.abrir_local(false).await, MidiaLocal::Audio);
+    midia.publicar(10, 7).await.expect("publicou");
+    let silencio = midia.audio_enviado().await.expect("as estatísticas");
+    assert!(silencio.com_fonte);
+    assert_eq!((silencio.nivel, silencio.energia_total), (0.0, 0.0));
+
+    motor.captar(0.08, 0.25);
+    let fala = midia.audio_enviado().await.expect("as estatísticas");
+    assert_eq!((fala.nivel, fala.energia_total, fala.pacotes), (0.08, 0.25, 100));
+
+    midia.encerrar();
+    assert_eq!(midia.audio_enviado().await, None, "encerrada");
+}

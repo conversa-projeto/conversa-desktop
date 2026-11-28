@@ -19,6 +19,7 @@ use tokio::runtime::Handle;
 use tokio::task::JoinHandle;
 
 use crate::estado::{EtapaVideo, FonteDeTela, MidiaLocal, TipoDeFonte};
+use crate::microfone::AudioDoMicrofone;
 use crate::pecas::{AoEtapa, CapturaDeTela, FalhaDaMidia, Futuro, MidiaChamada};
 
 fn falha(falha: FalhaWebRtc) -> FalhaDaMidia {
@@ -92,6 +93,19 @@ impl MidiaChamada for MidiaWebRtc {
     // de quem entrar depois; o `encerrar` da `MidiaWebRtc` volta ao ligado.
     fn som(&self, ligado: bool) {
         MidiaWebRtc::som(self, ligado);
+    }
+
+    // As estatísticas da publicação (registro `2026-11-28-62`), só com ela conectada.
+    fn audio_enviado(&self) -> Futuro<'_, Option<AudioDoMicrofone>> {
+        Box::pin(async move {
+            MidiaWebRtc::audio_enviado(self).await.map(|a| AudioDoMicrofone {
+                com_fonte: a.com_fonte,
+                nivel: a.nivel,
+                energia_total: a.energia_total,
+                pacotes: a.pacotes,
+                bytes: a.bytes,
+            })
+        })
     }
 
     fn apagar_os_recursos(&self) {

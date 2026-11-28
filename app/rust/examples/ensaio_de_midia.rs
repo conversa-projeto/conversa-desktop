@@ -20,7 +20,10 @@
 //!   de verdade antes da próxima (registro `2026-11-28-61`: a segunda não abria o microfone). Com
 //!   mais de uma, o código de saída é só o do microfone (4) e o da câmera (5) de cada uma: o outro
 //!   lado não precisa atender;
-//! - `ENSAIO_ECOAR=1`: as linhas do registro do app também no terminal.
+//! - `ENSAIO_ECOAR=1`: as linhas do registro do app também no terminal;
+//! - `ENSAIO_MICROFONE`: o nome do microfone a usar (o das Configurações › Chamadas e dispositivos);
+//!   sem ele, o padrão de comunicação do Windows. A linha de 5 s mostra o áudio enviado (o nível, a
+//!   energia e os pacotes da publicação) e o "sem som" do aviso (registro `2026-11-28-62`).
 //!
 //! As preferências e o registro do app ficam numa pasta temporária nova (o caminho sai na primeira
 //! linha); a sessão fica só na memória. A cada 5 s, uma linha com a fase, quem está, o microfone e
@@ -38,8 +41,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use conversa_chamada::{
-    AoEtapa, AparelhosDaChamada, AvisoChamada, CapturaAusente, EstadoChamada, FalhaDaMidia, FaseChamada, Futuro,
-    GerenciadorChamadas, JanelasChamada, MidiaChamada, MidiaLocal, ToastsChamada, Toque, ToqueChamada,
+    AoEtapa, AparelhosDaChamada, AudioDoMicrofone, AvisoChamada, CapturaAusente, EstadoChamada, FalhaDaMidia,
+    FaseChamada, Futuro, GerenciadorChamadas, JanelasChamada, MidiaChamada, MidiaLocal, ToastsChamada, Toque,
+    ToqueChamada,
 };
 use conversa_dados::{ConfigDoNucleo, ErroDaDireta, Nucleo};
 use conversa_modelo::RelogioDoSistema;
@@ -102,6 +106,8 @@ struct Entrada {
     /// Quantas chamadas seguidas no mesmo processo (`ENSAIO_CHAMADAS`, padrão 1).
     chamadas: u32,
     ecoar: bool,
+    /// O microfone a pôr no ADM, pelo nome (`ENSAIO_MICROFONE`; sem ele, o padrão de comunicação).
+    microfone: Option<String>,
 }
 
 fn variavel(nome: &str) -> Result<String, Parada> {
@@ -141,6 +147,7 @@ fn ler_a_entrada() -> Result<Entrada, Parada> {
         duracao: Duration::from_secs(duracao),
         chamadas,
         ecoar: std::env::var("ENSAIO_ECOAR").is_ok_and(|v| v == "1"),
+        microfone: std::env::var("ENSAIO_MICROFONE").ok().filter(|n| !n.trim().is_empty()),
     })
 }
 
@@ -234,7 +241,10 @@ async fn na_chamada(entrada: Entrada, pasta: &std::path::Path, registro: Registr
     let placar = Arc::new(Mutex::new(Placar::default()));
     let midia = MidiaWebRtc::new(
         Arc::new(MotorDoEnsaio {
-            motor: MotorLiveKit::new(),
+            motor: {
+                let microfone = entrada.microfone.clone();
+                MotorLiveKit::new().com_microfone_escolhido(Arc::new(move || microfone.clone()))
+            },
             placar: Arc::clone(&placar),
         }),
         Arc::new(ClienteWhipWhep::new(nucleo.http().clone(), {
@@ -426,6 +436,14 @@ struct Placar {
     /// A última falha da sincronização das assinaturas.
     falha_das_assinaturas: Option<String>,
     toque: Option<Toque>,
+    /// O último áudio enviado que o gerenciador leu (registro `2026-11-28-62`).
+    audio: Option<AudioDoMicrofone>,
+    /// As leituras do áudio enviado, as sem som (a energia parada e o nível no mínimo) e a maior
+    /// sequência delas: o aviso aparece com 5 seguidas, na ativa.
+    leituras: u32,
+    leituras_sem_som: u32,
+    sequencia_sem_som: u32,
+    maior_sequencia_sem_som: u32,
 }
 
 fn trava<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -518,6 +536,20 @@ fn imprimir_a_linha(
         (None, None) => "não começou".to_owned(),
     };
     linha.push_str(&format!(" | publicação: {publicacao}"));
+    // O áudio enviado e o aviso do microfone sem som (registro `2026-11-28-62`): só os números.
+    match p.audio {
+        Some(a) => linha.push_str(&format!(
+            " | áudio enviado: nível {:.4}, energia {:.6}, pacotes {}; sem som em {} de {} leituras (no máximo {} seguidas)",
+            a.nivel, a.energia_total, a.pacotes, p.leituras_sem_som, p.leituras, p.maior_sequencia_sem_som
+        )),
+        None => linha.push_str(" | áudio enviado: —"),
+    }
+    if estado.microfone_sem_som {
+        linha.push_str(" (SEM SOM: o aviso à mostra)");
+    }
+    if estado.microfone_falhou {
+        linha.push_str(" | o microfone não abriu (aviso)");
+    }
     let recebidos = if trilhas.remotos.is_empty() {
         "nada assinado".to_owned()
     } else {
@@ -736,6 +768,31 @@ impl MidiaChamada for MidiaDoEnsaio {
 
     fn som(&self, ligado: bool) {
         <MidiaWebRtc as MidiaChamada>::som(&self.midia, ligado);
+    }
+
+    fn audio_enviado(&self) -> Futuro<'_, Option<AudioDoMicrofone>> {
+        Box::pin(async move {
+            let audio = <MidiaWebRtc as MidiaChamada>::audio_enviado(&self.midia).await;
+            if audio.is_some() {
+                let mut p = trava(&self.placar);
+                // As leituras (uma por segundo) em que a energia não cresceu e o nível ficou no
+                // mínimo: o que a regra do aviso conta como "sem som".
+                if let (Some(antes), Some(agora)) = (p.audio, audio) {
+                    p.leituras += 1;
+                    let sem_som = agora.energia_total <= antes.energia_total
+                        && agora.nivel <= conversa_chamada::microfone::NIVEL_MINIMO;
+                    if sem_som {
+                        p.leituras_sem_som += 1;
+                        p.sequencia_sem_som += 1;
+                        p.maior_sequencia_sem_som = p.maior_sequencia_sem_som.max(p.sequencia_sem_som);
+                    } else {
+                        p.sequencia_sem_som = 0;
+                    }
+                }
+                p.audio = audio;
+            }
+            audio
+        })
     }
 
     fn tela(&self, ligada: bool) -> Futuro<'_, Result<(), FalhaDaMidia>> {

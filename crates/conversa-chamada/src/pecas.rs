@@ -13,6 +13,7 @@ use conversa_rede::RealtimeClient;
 use serde_json::{Map, Value};
 
 use crate::estado::{EtapaVideo, FonteDeTela, MidiaLocal};
+use crate::microfone::AudioDoMicrofone;
 
 /// O futuro das *traits* do gerenciador (sem `async fn` em *trait object*).
 pub type Futuro<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -79,6 +80,14 @@ pub trait MidiaChamada: Send + Sync {
     /// gerenciador o liga ou desliga. A `MidiaWebRtc` cala as trilhas (o `set_enabled` das recebidas);
     /// o padrão não faz nada (a [`MidiaAusente`](crate::MidiaAusente) não tem o que calar).
     fn som(&self, _ligado: bool) {}
+
+    /// O áudio que a minha publicação está mandando (as estatísticas da conexão; registro
+    /// `2026-11-28-62`): o gerenciador o lê durante a chamada para o registro e para o aviso do
+    /// microfone sem som ([`VigiaDoMicrofone`](crate::VigiaDoMicrofone)). `None`: sem publicação
+    /// conectada, ou a mídia não sabe dizer (o padrão).
+    fn audio_enviado(&self) -> Futuro<'_, Option<AudioDoMicrofone>> {
+        Box::pin(async { None })
+    }
 
     /// Põe a imagem da [`CapturaDeTela`] no lugar da câmera, na mesma publicação (`ligada`), ou
     /// volta a câmera (6.31; o `replaceTrack` do web, doc 01 §9.9). Sem vídeo na publicação, a
