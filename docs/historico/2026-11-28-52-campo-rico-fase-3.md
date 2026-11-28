@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** ENV-21, ENV-28; FC-415; IR-30
 - **Branch:** `iron` (o arrasto em si está na `aylis-conversa`, no `3a4af4bf`)
-- **Commits:** (preencher)
+- **Commits:** `af4144a`
 
 ## Contexto
 No web, cada peça do campo é `draggable`: arrastá-la muda a ordem dela no documento (e o arrasto de dentro do campo não vira "enviar arquivo"). O pedido deixava a fase 3 condicionada ao custo no editor.
