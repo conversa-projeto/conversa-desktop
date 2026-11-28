@@ -3840,7 +3840,7 @@
                             "height": 14,
                             "align": "bottom",
                             "margins": [0, 0, 0, 4],
-                            "color": "status_entregue_propria",
+                            "color": "status_entregue",
                             "accessible_name": "Enviando",
                             "visible": false,
                             "hit_test": false
@@ -3852,7 +3852,7 @@
                             "height": 14,
                             "align": "bottom",
                             "margins": [0, 0, 0, 4],
-                            "color": "status_entregue_propria",
+                            "color": "status_entregue",
                             "accessible_name": "Enviada",
                             "visible": false,
                             "hit_test": false
@@ -3864,7 +3864,7 @@
                             "height": 14,
                             "align": "bottom",
                             "margins": [0, 0, 0, 4],
-                            "color": "status_entregue_propria",
+                            "color": "status_entregue",
                             "accessible_name": "Entregue",
                             "visible": false,
                             "hit_test": false
@@ -3876,7 +3876,7 @@
                             "height": 14,
                             "align": "bottom",
                             "margins": [0, 0, 0, 4],
-                            "color": "status_lida_propria",
+                            "color": "status_lida",
                             "accessible_name": "Lida",
                             "visible": false,
                             "hit_test": false
