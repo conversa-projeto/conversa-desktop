@@ -28,7 +28,7 @@ use std::time::Duration;
 use conversa_banco::Banco;
 use conversa_dados::{
     AnexoLocal, ConfigDoAudio, ConfigDoEnvio, ConfigDoNucleo, DadosDoAudio, ErroEnvio, ListaDeMensagens,
-    MedidorDeAudio, Nucleo, TAMANHO_MAXIMO_PARA_MEDIR, resumir,
+    MedidorDeAudio, Nucleo, ParteDoEnvio, TAMANHO_MAXIMO_PARA_MEDIR, resumir,
 };
 use conversa_modelo::Segredo;
 use conversa_modelo::mensagem::{Conteudo, Mensagem, StatusTranscricao, TipoConteudo, TipoReferencia};
@@ -342,6 +342,63 @@ async fn a_legenda_da_camera_vai_depois_da_foto() {
         (so_a_foto.conteudos[0].ordem, so_a_foto.conteudos[0].tipo),
         (1, TipoConteudo::Imagem)
     );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn as_partes_do_campo_rico_vao_na_ordem_do_campo() {
+    let servidor = Servidor::subir().await;
+    let banco = Arc::new(Banco::em_memoria().expect("banco"));
+    let nucleo = montar(&servidor, Arc::clone(&banco)).await;
+    let observacao = nucleo.mensagens().expect("com banco").observar(CONVERSA);
+    let mut lista = observacao.assinar();
+    let envio = nucleo.envio().expect("com banco");
+    let pasta = tempfile::tempdir().expect("pasta temporária");
+    let (foto, anexo_foto) = arquivo(pasta.path(), "foto-1.jpg", PNG);
+
+    // O campo rico (ENV-21, ENV-28): o texto, a foto no meio, o resto do texto, a figurinha e o
+    // código, cada um um conteúdo, na ordem do campo; o texto vazio entre as peças sai.
+    let partes = vec![
+        ParteDoEnvio::Texto(" antes ".into()),
+        ParteDoEnvio::Arquivo(anexo_foto),
+        ParteDoEnvio::Texto("  ".into()),
+        ParteDoEnvio::Texto("depois".into()),
+        ParteDoEnvio::Figurinha("noto/fogo".into()),
+        ParteDoEnvio::Figurinha("noto/nao-existe".into()),
+        ParteDoEnvio::Texto("```rust\nfn main() {}\n```".into()),
+    ];
+    let id_local = envio
+        .enviar_em_partes(CONVERSA, partes, None, None, None, None)
+        .await
+        .expect("na fila");
+    let antes = esperar(&mut lista, |l| l.iter().any(|m| m.id == id_local)).await;
+    let otimista = antes.iter().find(|m| m.id == id_local).expect("a otimista");
+    assert_eq!(
+        conteudos(otimista),
+        vec![
+            (1, TipoConteudo::Texto, "antes".into()),
+            (2, TipoConteudo::Imagem, format!("local:{}", foto.display())),
+            (3, TipoConteudo::Texto, "depois".into()),
+            (4, TipoConteudo::Figurinha, "noto/fogo".into()),
+            (5, TipoConteudo::Texto, "```rust\nfn main() {}\n```".into()),
+        ]
+    );
+    let id_foto = resumir(&foto).expect("resumo").0;
+    esperar(&mut lista, |l| l.iter().any(|m| m.id == PRIMEIRO_ID)).await;
+    assert_eq!(
+        servidor.mensagens(),
+        vec![json!({"conversa_id": CONVERSA, "conteudos": [
+            {"ordem": 1, "tipo": 1, "conteudo": "antes"},
+            {"ordem": 2, "tipo": 2, "conteudo": id_foto},
+            {"ordem": 3, "tipo": 1, "conteudo": "depois"},
+            {"ordem": 4, "tipo": 7, "conteudo": "noto/fogo"},
+            {"ordem": 5, "tipo": 1, "conteudo": "```rust\nfn main() {}\n```"},
+        ]})]
+    );
+    // Só partes vazias: nada vai.
+    let vazia = envio
+        .enviar_em_partes(CONVERSA, vec![ParteDoEnvio::Texto(" ".into())], None, None, None, None)
+        .await;
+    assert_eq!(vazia, Err(ErroEnvio::Vazia));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

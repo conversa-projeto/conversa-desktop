@@ -773,10 +773,6 @@ pub fn register(ui: &mut Ui) {
         aylis::prelude::instances::form_handler(FrmChat::btnEscolherConfirmacao_click),
     );
     ui.register_handler(
-        "frmChat.lstAnexosDoCampo_bind",
-        aylis::prelude::instances::form_handler(FrmChat::lstAnexosDoCampo_bind),
-    );
-    ui.register_handler(
         "frmChat.pnlSugestaoIa_click",
         aylis::prelude::instances::form_handler(FrmChat::pnlSugestaoIa_click),
     );

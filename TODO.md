@@ -859,9 +859,9 @@
 - [ ] **Teste:** ADR registrado
 
 ### 4.17 Campo de mensagem rico (FC-415, ENV-21)
-- [ ] Com o simplificado: o contorno do doc 09 IR-30 (`Memo` + faixa de anexos acima do campo; código e localização enviados sozinhos)
-- [ ] Com o completo: texto e peças (imagem, vídeo, áudio, arquivo, figurinha, código) intercalados, enviados na ordem do campo; Backspace no início de um bloco tira a peça anterior ⛔ depende da decisão do FC-416 e da IR-30 (Etapa 7): o `RichEditor` do Iron não tem peças, código em linha nem menção (doc 04 §3.4)
-- [ ] **Teste:** enviar [texto, imagem, texto, figurinha] e conferir a mesma ordem no web ⛔ só com o campo completo
+- [x] Com o simplificado: o contorno do doc 09 IR-30 (`Memo` + faixa de anexos acima do campo; código e localização enviados sozinhos) ✔ 83a3f2b (a faixa de anexos, 4.3) e 2026-11-27-90 (a do código); trocado pelo completo em 2026-11-28 (registro `2026-11-28-51`)
+- [x] Com o completo: texto e peças (imagem, vídeo, áudio, arquivo, figurinha, código) intercalados, enviados na ordem do campo; Backspace no início de um bloco tira a peça anterior ⛔ depende da decisão do FC-416 e da IR-30 (Etapa 7): o `RichEditor` do Iron não tem peças, código em linha nem menção (doc 04 §3.4) ✔ (registro `2026-11-28-51`): as peças no cursor do `Memo` com os objetos da IR-30, cópias dos modelos do form; o envio em partes na ordem (`enviar_em_partes`); o rascunho com as peças marcadas; a localização ainda não existe no desktop
+- [ ] **Teste:** enviar [texto, imagem, texto, figurinha] e conferir a mesma ordem no web — sem janela ✔ (registro `2026-11-28-51`: `o_campo_rico_manda_os_conteudos_na_ordem_do_campo`, com o `PUT /mensagem` na ordem, e o rascunho com as peças); 👤 falta ver no web
 
 ### 4.18 PDF (FC-411, ANX-06)
 - [x] `DocViewer` do Iron com o PDF do cache, com "Abrir" (programa do sistema), "Baixar" e Esc; erros com os textos do web (doc 04 §3.3; K `feature/chat` `VisualizadorPdf.kt`; W `components/VisualizadorPdf.vue`) ✔ 65a9838 (o `frmVisualizadorPdf` por cima da janela inteira, com a entrada `telas::visualizador_pdf::ligacao::abrir` para a bolha do arquivo; a cópia do anexo com o nome em `cache\abertos\<identificador>`, sempre `.pdf`, que sai com o anexo e no fim da sessão; "X / Y" e o zoom do web, de 50% a 300%, com 100% = a página na largura até 900 px; o "Baixar" de quem abre, à espera da 4.10; "Abrir no programa do sistema"; "Carregando PDF..." e "Não foi possível abrir o PDF. Tente baixar o arquivo."; a *feature* `docview`, 42 pacotes, `cargo deny` ok; registro `2026-11-15-09`)
@@ -1215,7 +1215,7 @@
 - [ ] IR-13 no Iron (worktree `iron-conversa`, `emoji.rs`/`textcore.rs`): lista e grupos do `EmojiPicker` iguais aos do web ("todos os emojis", `d202c06`) e emoji colorido garantido no modo de texto `core`; bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ⛔ commit no Iron com a autorização do responsável
 - [x] Tom de pele fora da IR-13, como no web e no FC-418 (a reação não se divide da do web); o `EmojiPicker` já não tem tom de pele ✔ alinhado na auditoria em 2026-11-09 (doc 09 §3 IR-13)
 - [x] IR-30 no Iron (worktree `iron-conversa`, `RichEditor`/`memo.rs`): "peças" com um modelo de documento (texto + peças com id e tipo), desenho da peça pelo app (componente filho), `on_piece_click`/`on_piece_removed`, apagar como um caractere, arrastar, desfazer, e a lista de sugestões ancorada no cursor (a da IR-06); bateria do Iron; registrar no `AJUSTES-PENDENTES.md` e no histórico; ✔ `3a4af4bf` na `aylis-conversa` (2026-11-28, registro `2026-11-28-50`): os objetos no meio do texto do `Memo` (não o `RichEditor`), sem o `on_piece_click`/`on_piece_removed` (o clique é do componente da peça; o app lê o `document()`); o FC-416 escolheu o campo completo; o commit pela decisão de 2026-11-15
-- [ ] Com a IR-30 pronta, voltar à 4.17 (FC-415) e fazer a parte do campo completo
+- [x] Com a IR-30 pronta, voltar à 4.17 (FC-415) e fazer a parte do campo completo ✔ (registro `2026-11-28-51`)
 - [ ] Para cada IR sem commit autorizado, usar o contorno do doc 09 §2 (IR-13: Segoe UI Emoji pelo Direct2D; IR-14: só as 55 do Iron; IR-30: `Memo` + faixa de anexos) e anotar no histórico
 - [ ] **Teste:** a bateria do Iron passa, sem falha nova em relação à linha de base
 

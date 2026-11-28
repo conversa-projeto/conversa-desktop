@@ -305,9 +305,9 @@ fn o_texto_das_mensagens_o_nome_do_arquivo_a_senha_e_o_token_ficam_fora_do_regis
     dialogo.escolher(&arquivo);
     assert!(anexar(ui, &c));
     assert!(
-        esperar(ui, |ui| c.lytAnexosDoCampo.visible(ui)
-            && c.lstAnexosDoCampo.item_count(ui) == 1),
-        "o arquivo na faixa"
+        esperar(ui, |ui| conversa::telas::chat::pecas::no_campo(ui, c.form.id).len()
+            == 1),
+        "o arquivo no campo"
     );
     digitar_e_enviar(ui, principal, &c, ENVIADO);
     assert!(

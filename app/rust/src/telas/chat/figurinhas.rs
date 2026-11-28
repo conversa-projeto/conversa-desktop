@@ -60,7 +60,7 @@ pub fn a_mostrar(id: &str, reduzidas: bool) -> Option<FigurinhaAMostra> {
 
 /// Põe a figurinha no `lottie`: a animação, o nome e o tocar ou parar. Devolve se ela é conhecida
 /// (a desconhecida fica sem animação, e quem chama mostra o quadro "Figurinha").
-fn mostrar_no_lottie(ui: &mut Ui, lottie: Lottie, id: &str) -> bool {
+pub(crate) fn mostrar_no_lottie(ui: &mut Ui, lottie: Lottie, id: &str) -> bool {
     match a_mostrar(id, conversa_sistema::animacoes::animacoes_reduzidas()) {
         Some(a) => {
             lottie.set_source(ui, a.source);
@@ -143,6 +143,12 @@ pub(crate) fn preencher_a_bolha(ui: &mut Ui, p: &PecasDaFigurinha, mensagem: &Me
 // O seletor
 // ---------------------------------------------------------------------------------------------
 
+/// O campo do chat `chat` tem texto ou alguma peça.
+fn algo_no_campo(ui: &Ui, chat: ComponentId) -> bool {
+    crate::generated::FrmChat::components_of(ui, chat)
+        .is_some_and(|c| super::pecas::tem_pecas(ui, chat) || !ligacao::texto_sem_pecas(ui, &c).trim().is_empty())
+}
+
 /// Se o "+" mostra o "Figurinha": com a permissão de uso `figurinha` (W `podeFigurinha`).
 pub fn pode_mandar(ui: &Ui) -> bool {
     telas::nucleo(ui).is_some_and(|nucleo| nucleo.permissoes().de_uso().atual().pode(codigo::FIGURINHA))
@@ -193,6 +199,9 @@ pub fn abrir(ui: &mut Ui, chat: ComponentId, foco: Option<ComponentId>) -> Resul
             .and_then(|frm| Some((frm.data.chat?, frm.data.escolhida.take()?)));
         ui.free(form);
         match escolha {
+            // Com algo no campo, a figurinha entra nele, no cursor (o campo rico); com o campo
+            // vazio, vai na hora, sozinha (W `escolherFigurinha`).
+            Some((chat, id)) if algo_no_campo(ui, chat) => super::pecas::inserir_figurinha(ui, chat, id),
             Some((chat, id)) => ligacao::com_o_vm(ui, chat, move |vm| vm.enviar_figurinha(id)),
             None => {
                 if let Some(foco) = foco.filter(|&f| ui.contains(f) && ui.control(f).is_some_and(|cb| cb.visible())) {

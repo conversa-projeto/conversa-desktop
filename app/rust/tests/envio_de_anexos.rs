@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 
 use aylis::controls::{ImageView, VirtualList};
 use aylis::core::platform::{FileDialogOptions, FileDialogService};
-use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, RectF, Ui, WindowCommand};
+use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, Modifiers, RectF, Ui, WindowCommand};
 use conversa::componentes::dialogos;
 use conversa::generated::ButtonStyle;
 use conversa::generated::MemoStyle;
@@ -38,6 +38,7 @@ use conversa::telas::chat::ligacao as chat;
 use conversa::telas::principal::ligacao::MENU_SAIR;
 use conversa_banco::Banco;
 use conversa_dados::{AnexoLocal, ConfigDoEnvio, ConfigDoNucleo, Nucleo, resumir};
+use conversa_modelo::codigo_no_campo::CodigoNoCampo;
 use conversa_modelo::permissoes::codigo;
 use conversa_modelo::tipo_de_anexo::formatar_tamanho;
 use conversa_rede::ServerConfig;
@@ -726,16 +727,19 @@ impl Cartao {
     }
 }
 
-/// Os cartões da faixa de anexos do campo (vazia se escondida).
+/// Os cartões dos arquivos no campo (o campo rico: as peças, na ordem do texto).
 fn faixa(ui: &Ui, c: &FrmChatComponents) -> Vec<Cartao> {
-    if !c.lytAnexosDoCampo.visible(ui) {
-        return Vec::new();
-    }
-    let lista = c.lstAnexosDoCampo.id;
-    let quantos = usize::try_from(c.lstAnexosDoCampo.item_count(ui)).unwrap_or(0);
-    (0..quantos)
-        .filter_map(|i| {
-            let parte = |modelo: ComponentId| VirtualList::part(ui, lista, i, modelo);
+    let pecas: Vec<ComponentId> = conversa::telas::chat::pecas::no_campo(ui, c.form.id)
+        .into_iter()
+        .filter(|p| matches!(p.tipo, conversa::telas::chat::pecas::TipoDaPeca::Arquivo(_)))
+        .map(|p| p.componente)
+        .collect();
+    pecas
+        .into_iter()
+        .filter_map(|copia| {
+            let parte = |modelo: ComponentId| {
+                conversa::telas::chat::pecas::parte_da_copia(ui, c.pnlAnexoDoCampo.id, copia, modelo)
+            };
             let imagem = parte(c.imgMiniaturaAnexo.id)?;
             let miniatura =
                 Image { id: imagem }.visible(ui) && ui.get::<ImageView>(imagem).is_some_and(|i| i.picture().is_some());
@@ -801,7 +805,7 @@ fn os_arquivos_escolhidos_entram_na_faixa_na_ordem_e_vao_com_o_texto() {
         botao.y >= campo.y && botao.y + botao.height <= campo.y + campo.height,
         "dentro do campo: {botao:?} em {campo:?}"
     );
-    assert!(!c.lytAnexosDoCampo.visible(ui));
+    assert!(faixa(ui, &c).is_empty());
     assert!(!c.btnEnviar.visible(ui));
 
     // O diálogo do sistema, com vários de uma vez e qualquer arquivo: os três entram na ordem,
@@ -827,16 +831,19 @@ fn os_arquivos_escolhidos_entram_na_faixa_na_ordem_e_vao_com_o_texto() {
             Cartao::com_icone("filme.mp4", "2.0 MB", "material:play_circle"),
         ]
     );
-    // A faixa fica acima do campo, e o enviar aparece sem texto (só arquivos também vão).
-    let (na_tela, campo) = (lugar(ui, c.lytAnexosDoCampo.id), lugar(ui, c.memMensagem.id));
+    // Os arquivos ficam dentro do campo (o campo rico: cada um numa linha só dele), e o enviar
+    // aparece sem texto (só arquivos também vão).
+    let primeira = conversa::telas::chat::pecas::no_campo(ui, c.form.id)[0].componente;
+    assert_eq!(ui.parent(primeira), Some(c.memMensagem.id), "a peça é do campo");
+    let (na_tela, campo) = (lugar(ui, primeira), lugar(ui, c.memMensagem.id));
     assert!(
-        na_tela.y + na_tela.height <= campo.y + 0.5,
-        "a faixa acima do campo: {na_tela:?} {campo:?}"
+        na_tela.y >= campo.y - 0.5 && na_tela.x >= campo.x - 0.5,
+        "a peça dentro do campo: {na_tela:?} {campo:?}"
     );
     assert!(c.btnEnviar.visible(ui), "só arquivos: o enviar aparece");
 
     // O "Remover" tira o PDF; escolher de novo o PDF e a foto põe só o PDF, no fim.
-    let remover = VirtualList::part(ui, c.lstAnexosDoCampo.id, 1, c.btnRemoverAnexo.id).expect("o remover do PDF");
+    let remover = conversa::telas::chat::pecas::partes_dos_arquivos(ui, c.form.id, c.btnRemoverAnexo.id)[1];
     assert!(ui.click(remover));
     assert!(
         esperar(ui, |ui| nomes_na_faixa(ui, &c) == ["foto da equipe.png", "filme.mp4"]),
@@ -858,16 +865,27 @@ fn os_arquivos_escolhidos_entram_na_faixa_na_ordem_e_vao_com_o_texto() {
     assert_eq!(nomes_na_faixa(ui, &c).len(), 3);
     assert!(!c.bnrErroCampo.visible(ui), "nada ficou de fora");
 
-    // O texto e os três numa mensagem só: o texto primeiro, os arquivos na ordem da faixa. O
-    // campo e a faixa esvaziam.
+    // O texto e os três numa mensagem só, na ordem do campo: o texto no começo dele e os
+    // arquivos na ordem em que entraram. O campo esvazia.
     ui.set_focus(c.memMensagem.id);
+    ui.key_down(
+        principal,
+        KeyEvent {
+            key: Key::Home,
+            modifiers: Modifiers {
+                ctrl: true,
+                ..Modifiers::default()
+            },
+            ..KeyEvent::default()
+        },
+    );
+    ui.process_posted();
     ui.text_input(principal, "Os três");
     ui.process_posted();
     assert!(ui.click(c.btnEnviar.id));
     assert!(
-        esperar(ui, |ui| !c.lytAnexosDoCampo.visible(ui)
-            && c.memMensagem.text(ui).is_empty()),
-        "o campo e a faixa esvaziam"
+        esperar(ui, |ui| faixa(ui, &c).is_empty() && c.memMensagem.text(ui).is_empty()),
+        "o campo esvazia"
     );
     assert!(!c.btnEnviar.visible(ui));
     assert!(
@@ -919,7 +937,7 @@ fn so_arquivos_vao_pelo_enter_com_o_campo_vazio_e_o_enter_vazio_nao_manda_nada()
 
     // Com o arquivo, o Enter manda só ele, na ordem 1.
     enter(ui);
-    assert!(esperar(ui, |ui| !c.lytAnexosDoCampo.visible(ui)), "a faixa esvazia");
+    assert!(esperar(ui, |ui| faixa(ui, &c).is_empty()), "o campo esvazia");
     assert!(
         esperar(ui, |_| servidor.http.recebidas_em("PUT", "/api/mensagem").len() == 1),
         "a mensagem foi"
@@ -1005,6 +1023,117 @@ fn sem_a_permissao_o_tipo_fica_de_fora_com_o_aviso_e_sem_nenhuma_o_mais_fica_com
     );
 }
 
+/// O campo rico (ENV-21, ENV-28; W `blocosDoDocumento`): o texto, a foto no cursor, mais texto, o
+/// código e a figurinha no meio, e o PDF no fim; o Backspace tira a peça antes do cursor como um
+/// caractere, e o Ctrl+Z a devolve; o `PUT /mensagem` leva cada parte como um conteúdo, na ordem
+/// do campo.
+#[test]
+fn o_campo_rico_manda_os_conteudos_na_ordem_do_campo() {
+    let rt = runtime();
+    let servidor = rt.block_on(Servidor::subir());
+    let socket = SocketFalso::novo();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let dialogo = DialogoFalso::instalar(ui);
+    let (principal, c) = abrir_o_chat(ui, &nucleo);
+    let [foto, pdf, _] = tres_arquivos(pasta.path());
+    let form = c.form.id;
+    let tecla = |ui: &mut Ui, key: Key, ctrl: bool| {
+        ui.set_focus(c.memMensagem.id);
+        let modifiers = Modifiers {
+            ctrl,
+            ..Modifiers::default()
+        };
+        ui.key_down(
+            principal,
+            KeyEvent {
+                key,
+                modifiers,
+                ..KeyEvent::default()
+            },
+        );
+        ui.key_up(
+            principal,
+            KeyEvent {
+                key,
+                modifiers,
+                ..KeyEvent::default()
+            },
+        );
+        ui.process_posted();
+    };
+    let escrever = |ui: &mut Ui, texto: &str| {
+        ui.set_focus(c.memMensagem.id);
+        ui.text_input(principal, texto);
+        ui.process_posted();
+    };
+
+    escrever(ui, "Olha a foto:");
+    dialogo.escolher(&[&foto]);
+    assert!(anexar(ui, &c));
+    assert!(
+        esperar(ui, |ui| nomes_na_faixa(ui, &c) == ["foto da equipe.png"]),
+        "a foto no campo"
+    );
+    escrever(ui, "e o código:");
+    conversa::telas::chat::pecas::inserir_codigo(ui, form, CodigoNoCampo::new("rust", "fn main() {}"));
+    conversa::telas::chat::pecas::inserir_figurinha(ui, form, "noto/fogo");
+    ui.process_posted();
+    dialogo.escolher(&[&pdf]);
+    assert!(anexar(ui, &c));
+    assert!(
+        esperar(ui, |ui| nomes_na_faixa(ui, &c)
+            == ["foto da equipe.png", "contrato.pdf"]),
+        "o PDF no cursor, no fim: {:?}",
+        nomes_na_faixa(ui, &c)
+    );
+    assert_eq!(
+        conversa::telas::chat::pecas::no_campo(ui, form).len(),
+        4,
+        "a foto, o código, a figurinha e o PDF"
+    );
+    assert!(c.btnEnviar.visible(ui));
+
+    // O Backspace tira o PDF (a peça antes do cursor), e o Ctrl+Z o devolve no lugar.
+    tecla(ui, Key::Backspace, false);
+    assert!(
+        esperar(ui, |ui| nomes_na_faixa(ui, &c) == ["foto da equipe.png"]),
+        "o Backspace tirou o PDF"
+    );
+    tecla(ui, Key::Char('z'), true);
+    assert!(
+        esperar(ui, |ui| nomes_na_faixa(ui, &c)
+            == ["foto da equipe.png", "contrato.pdf"]),
+        "o Ctrl+Z o devolveu"
+    );
+
+    // O Enter: cada parte um conteúdo, na ordem do campo; o campo esvazia.
+    tecla(ui, Key::Enter, false);
+    assert!(
+        esperar(ui, |_| servidor.http.recebidas_em("PUT", "/api/mensagem").len() == 1),
+        "a mensagem foi"
+    );
+    assert_eq!(
+        mensagem_enviada(&servidor, 0)["conteudos"],
+        serde_json::json!([
+            {"ordem": 1, "tipo": 1, "conteudo": "Olha a foto:"},
+            {"ordem": 2, "tipo": 2, "conteudo": identificador(&foto)},
+            {"ordem": 3, "tipo": 1, "conteudo": "e o código:"},
+            {"ordem": 4, "tipo": 1, "conteudo": "```rust\nfn main() {}\n```"},
+            {"ordem": 5, "tipo": 7, "conteudo": "noto/fogo"},
+            {"ordem": 6, "tipo": 3, "conteudo": identificador(&pdf)},
+        ])
+    );
+    assert!(
+        esperar(ui, |ui| conversa::telas::chat::pecas::no_campo(ui, form).is_empty()
+            && c.memMensagem.text(ui).is_empty()),
+        "o campo esvazia"
+    );
+    assert!(!c.btnEnviar.visible(ui));
+}
+
 /// A foto da faixa de anexos no campo (a foto, o PDF e o vídeo, com texto no campo), desenhada
 /// pelo renderizador da janela, fora da tela, com os servidores falsos (para a comparação visual,
 /// 👤). Não roda com os outros testes: `cargo test -p conversa --test envio_de_anexos foto_dos
@@ -1020,12 +1149,22 @@ fn foto_dos_anexos_no_campo() {
     let mut h = conversa::app_com(nucleo.clone()).expect("o app abre").headless();
     let dialogo = DialogoFalso::instalar(&mut h.ui);
     let (principal, c) = abrir_o_chat(&mut h.ui, &nucleo);
-    let [foto, pdf, filme] = tres_arquivos(pasta.path());
-    dialogo.escolher(&[&foto, &pdf, &filme]);
-    assert!(anexar(&mut h.ui, &c));
-    assert!(esperar(&mut h.ui, |ui| faixa(ui, &c).len() == 3 && faixa(ui, &c)[0].miniatura));
+    let [foto, pdf, _] = tres_arquivos(pasta.path());
+    // O campo rico: o texto, a foto e o PDF no meio, mais texto e o código.
     h.ui.set_focus(c.memMensagem.id);
-    h.ui.text_input(principal, "Os três arquivos da reunião");
+    h.ui.text_input(principal, "Os arquivos da reunião:");
+    h.ui.process_posted();
+    dialogo.escolher(&[&foto, &pdf]);
+    assert!(anexar(&mut h.ui, &c));
+    assert!(esperar(&mut h.ui, |ui| faixa(ui, &c).len() == 2 && faixa(ui, &c)[0].miniatura));
+    h.ui.set_focus(c.memMensagem.id);
+    h.ui.text_input(principal, "e o script:");
+    h.ui.process_posted();
+    conversa::telas::chat::pecas::inserir_codigo(
+        &mut h.ui,
+        c.form.id,
+        CodigoNoCampo::new("bash", "ls -la\necho pronto"),
+    );
     let fotos = pasta_das_fotos();
     std::fs::create_dir_all(&fotos).expect("a pasta das fotos");
     for _ in 0..20 {

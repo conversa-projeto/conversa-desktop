@@ -74,13 +74,8 @@ pub(crate) fn abrir_a_direta(ui: &mut Ui, form: ComponentId, conversa_id: i64, m
 /// A faixa da encaminhada acima do campo (W `MessageInput.vue`, "Encaminhando de …" com o resumo):
 /// com `encaminhando`, o mesmo painel da citação (7.4) com o título dela; sem, nada muda aqui (a
 /// faixa da citação já decidiu). O botão de enviar acompanha: com a encaminhada, ele aparece com o
-/// campo vazio (`com_anexos`: a faixa dos arquivos tem algum).
-pub(crate) fn mostrar_a_faixa(
-    ui: &mut Ui,
-    c: &FrmChatComponents,
-    encaminhando: Option<&RespostaAMensagem>,
-    com_anexos: bool,
-) {
+/// campo vazio.
+pub(crate) fn mostrar_a_faixa(ui: &mut Ui, c: &FrmChatComponents, encaminhando: Option<&RespostaAMensagem>) {
     let form = c.form.id;
     let antes = no_campo(ui, form);
     {
@@ -97,7 +92,7 @@ pub(crate) fn mostrar_a_faixa(
             .set_text(ui, ligacao::texto_do_resumo(&r.resumo));
     }
     if antes != encaminhando.is_some() {
-        ligacao::campo_mudou(ui, c, com_anexos);
+        ligacao::campo_mudou(ui, c);
     }
 }
 

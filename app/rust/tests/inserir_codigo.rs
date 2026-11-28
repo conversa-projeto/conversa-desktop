@@ -7,10 +7,10 @@
 //!   código, o realce da linguagem escolhida; o Esc fecha sem nada;
 //! - "Enviar" manda o bloco ``` sozinho (o `PUT /mensagem` com um conteúdo de texto só com o
 //!   bloco), e o que estava no campo fica;
-//! - "Inserir na mensagem" põe a peça na faixa acima do campo (a linguagem, as linhas e a
-//!   prévia), o enviar aparece com o campo vazio; "Editar código" abre a janela com "Salvar" e
-//!   troca a peça; "Remover código" a tira; no envio, o texto e cada peça como um bloco próprio
-//!   depois dele, e a faixa esvazia;
+//! - "Inserir na mensagem" põe a peça no cursor do campo (o campo rico, ENV-28: a linguagem, as
+//!   linhas e a prévia), o enviar aparece com o campo vazio; "Editar código" abre a janela com
+//!   "Salvar" e troca a peça no lugar dela; "Remover código" a tira; no envio, o texto e cada peça
+//!   como um conteúdo próprio, na ordem do campo, e o campo esvazia;
 //! - o texto colado com mais de 10 linhas abre a janela já preenchida, com a linguagem provável; o
 //!   "Cancelar" cola o texto como veio;
 //! - "Emoji" abre o seletor acima do botão, e o escolhido entra no cursor do campo; a bandeira não
@@ -20,11 +20,11 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use aylis::controls::{Memo, Popover, VirtualList};
+use aylis::controls::{Memo, Popover};
 use aylis::core::{ComponentId, EventArgs, Key, KeyEvent, Modifiers, Ui};
 use conversa::generated::{FrmChatComponents, Label};
 use conversa::telas::chat::ligacao as chat;
-use conversa::telas::chat::{codigo_no_campo as codigo, colar};
+use conversa::telas::chat::{codigo_no_campo as codigo, colar, pecas};
 use conversa_banco::Banco;
 use conversa_dados::{ConfigDoEnvio, ConfigDoNucleo, Nucleo};
 use conversa_modelo::codigo_no_campo::CodigoNoCampo;
@@ -254,7 +254,8 @@ fn escolher_a_linguagem(ui: &mut Ui, linguagem: &str) {
 /// O texto e o cursor do campo.
 fn campo(ui: &Ui, c: &FrmChatComponents) -> (String, usize) {
     let memo = ui.get::<Memo>(c.memMensagem.id).expect("o campo");
-    (memo.text.clone(), memo.sel_start())
+    // O texto sem as peças do campo rico (o cursor conta cada peça como um caractere).
+    (memo.document().into_iter().map(|p| p.text).collect(), memo.sel_start())
 }
 
 /// Os corpos dos `PUT /mensagem` que chegaram, na ordem.
@@ -276,11 +277,17 @@ fn textos(corpo: &serde_json::Value) -> Vec<String> {
         .collect()
 }
 
-/// O rótulo e a prévia do cartão `indice` da faixa das peças.
+/// Na peça `indice` do campo (na ordem do texto), a cópia de `modelo` (uma parte do cartão do
+/// código).
+fn parte(ui: &Ui, c: &FrmChatComponents, indice: usize, modelo: ComponentId) -> ComponentId {
+    let copia = pecas::no_campo(ui, c.form.id).get(indice).expect("a peça").componente;
+    pecas::parte_da_copia(ui, c.pnlCodigoDoCampo.id, copia, modelo).expect("a parte")
+}
+
+/// O rótulo e a prévia do cartão da peça `indice` do campo.
 fn cartao(ui: &Ui, c: &FrmChatComponents, indice: usize) -> (String, String) {
-    let lista = c.lstCodigosDoCampo.id;
-    let rotulo = VirtualList::part(ui, lista, indice, c.lblLinguagemCodigo.id).expect("o rótulo");
-    let previa = VirtualList::part(ui, lista, indice, c.lblPreviaCodigo.id).expect("a prévia");
+    let rotulo = parte(ui, c, indice, c.lblLinguagemCodigo.id);
+    let previa = parte(ui, c, indice, c.lblPreviaCodigo.id);
     (Label { id: rotulo }.text(ui), Label { id: previa }.text(ui))
 }
 
@@ -332,7 +339,7 @@ fn o_enviar_da_janela_manda_o_bloco_sozinho_e_o_campo_fica() {
     assert_eq!(textos(corpo), ["```python\n   print('oi')\n```"], "o bloco sozinho");
     assert_eq!(corpo["conteudos"][0]["tipo"], 1);
     assert_eq!(campo(ui, &c).0, "Rascunho", "o campo fica");
-    assert!(!c.lytCodigosDoCampo.visible(ui), "nenhuma peça");
+    assert!(codigo::pecas(ui, c.form.id).is_empty(), "nenhuma peça");
 }
 
 #[test]
@@ -380,14 +387,17 @@ fn a_peca_no_campo_edita_remove_e_vai_como_bloco_proprio_depois_do_texto() {
     let (principal, c) = abrir_o_chat(ui, &nucleo);
     assert!(!c.btnEnviar.visible(ui), "o campo vazio, sem o enviar");
 
-    // "Inserir na mensagem": a peça na faixa, com a linguagem, as linhas e a prévia (quatro e o …).
+    // "Inserir na mensagem": a peça no campo, com a linguagem, as linhas e a prévia (quatro e o …).
     abrir_a_janela(ui, principal, &c);
     escrever_na_janela(ui, "a = 1\nb = 2\nc = 3\nd = 4\ne = 5");
     escolher_a_linguagem(ui, "python");
     let v = codigo::janela(ui).expect("a janela");
     clicar(ui, v.btnInserirCodigo.id);
     assert!(esperar(ui, |ui| codigo::janela(ui).is_none()), "a janela fecha");
-    assert!(esperar(ui, |ui| c.lytCodigosDoCampo.visible(ui)), "a faixa das peças");
+    assert!(
+        esperar(ui, |ui| !codigo::pecas(ui, c.form.id).is_empty()),
+        "a peça no campo"
+    );
     assert_eq!(
         codigo::pecas(ui, c.form.id),
         [CodigoNoCampo::new("python", "a = 1\nb = 2\nc = 3\nd = 4\ne = 5")]
@@ -412,11 +422,10 @@ fn a_peca_no_campo_edita_remove_e_vai_como_bloco_proprio_depois_do_texto() {
         esperar(ui, |ui| codigo::pecas(ui, c.form.id).len() == 2),
         "a segunda peça"
     );
-    assert!(esperar(ui, |ui| c.lstCodigosDoCampo.item_count(ui) == 2));
     assert_eq!(cartao(ui, &c, 1).0, "bash · 1 linha");
 
     // "Editar código": a mesma janela, com o código e a linguagem dela e só o "Salvar".
-    let editar = VirtualList::part(ui, c.lstCodigosDoCampo.id, 1, c.btnEditarCodigo.id).expect("o editar");
+    let editar = parte(ui, &c, 1, c.btnEditarCodigo.id);
     ui.fire(editar, "on_click", &EventArgs::None);
     assert!(esperar(ui, |ui| codigo::janela(ui).is_some()), "a janela de editar");
     let v = codigo::janela(ui).expect("a janela");
@@ -443,23 +452,39 @@ fn a_peca_no_campo_edita_remove_e_vai_como_bloco_proprio_depois_do_texto() {
     assert!(enviados(&servidor).is_empty(), "o Salvar não envia");
 
     // "Remover código" da primeira.
-    let remover = VirtualList::part(ui, c.lstCodigosDoCampo.id, 0, c.btnRemoverCodigo.id).expect("o remover");
+    let remover = parte(ui, &c, 0, c.btnRemoverCodigo.id);
     assert_eq!(dica(ui, remover), "Remover código");
     ui.fire(remover, "on_click", &EventArgs::None);
     assert!(esperar(ui, |ui| codigo::pecas(ui, c.form.id)
         == [CodigoNoCampo::new("bash", "ls -la /tmp")]));
 
-    // O envio: o texto e a peça como um bloco próprio depois dele; a faixa esvazia.
+    // O envio: o texto antes da peça (no começo do campo) e a peça, cada um um conteúdo, na ordem
+    // do campo; o campo esvazia.
     ui.set_focus(c.memMensagem.id);
+    ui.key_down(
+        principal,
+        KeyEvent {
+            key: Key::Home,
+            modifiers: Modifiers {
+                ctrl: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    );
+    ui.process_posted();
     ui.text_input(principal, "Rode isto:");
     ui.process_posted();
     clicar(ui, c.btnEnviar.id);
     assert!(esperar(ui, |_| enviados(&servidor).len() == 1), "o PUT /mensagem");
     assert_eq!(
         textos(&enviados(&servidor)[0]),
-        ["Rode isto:\n```bash\nls -la /tmp\n```"]
+        ["Rode isto:", "```bash\nls -la /tmp\n```"]
     );
-    assert!(esperar(ui, |ui| !c.lytCodigosDoCampo.visible(ui)), "a faixa esvazia");
+    assert!(
+        esperar(ui, |ui| pecas::no_campo(ui, c.form.id).is_empty()),
+        "o campo esvazia"
+    );
     assert!(codigo::pecas(ui, c.form.id).is_empty());
     assert_eq!(campo(ui, &c).0, "");
 

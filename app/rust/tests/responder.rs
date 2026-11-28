@@ -753,20 +753,21 @@ fn a_gravacao_e_os_arquivos_vao_citando() {
         "a faixa sai com a gravação"
     );
 
-    // O arquivo: a faixa da citação acima da dos arquivos, e o Enter com o campo vazio manda.
+    // O arquivo: a faixa da citação acima do campo, com o arquivo nele (o campo rico), e o Enter
+    // com o texto vazio manda.
     responder(ui, principal, &c, MINHA);
     let nota = cenario.pasta.path().join("nota.txt");
     std::fs::write(&nota, b"os numeros do trimestre").expect("o arquivo");
     dialogo.escolher(&[&nota]);
     assert!(anexar(ui, &c));
     assert!(
-        esperar(ui, |ui| c.lytAnexosDoCampo.visible(ui)),
-        "o arquivo na faixa do campo"
+        esperar(ui, |ui| conversa::telas::chat::pecas::tem_pecas(ui, c.form.id)),
+        "o arquivo no campo"
     );
-    let (citando, arquivos) = (lugar(ui, c.pnlRespondendoMensagem.id), lugar(ui, c.lytAnexosDoCampo.id));
+    let (citando, arquivos) = (lugar(ui, c.pnlRespondendoMensagem.id), lugar(ui, c.memMensagem.id));
     assert!(
         citando.bottom() <= arquivos.y + 0.5,
-        "a citação acima dos arquivos: {citando:?} {arquivos:?}"
+        "a citação acima do campo com o arquivo: {citando:?} {arquivos:?}"
     );
     ui.set_focus(c.memMensagem.id);
     tecla(ui, principal, Key::Enter);
@@ -779,7 +780,7 @@ fn a_gravacao_e_os_arquivos_vao_citando() {
     );
     assert_eq!(arquivo["conteudos"][0]["tipo"], 3, "{arquivo}");
     assert_eq!(cenario.servidor.anexos.envios(), 2, "a gravação e o arquivo subiram");
-    assert!(!c.pnlRespondendoMensagem.visible(ui) && !c.lytAnexosDoCampo.visible(ui));
+    assert!(!c.pnlRespondendoMensagem.visible(ui) && !conversa::telas::chat::pecas::tem_pecas(ui, c.form.id));
 }
 
 /// As fotos do responder (as citações nas bolhas, a faixa com a citação, a faixa com o menu do

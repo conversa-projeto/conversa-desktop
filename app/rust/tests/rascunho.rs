@@ -242,7 +242,31 @@ impl Cenario {
             .filter_map(|c| Path::new(c).file_name()?.to_str().map(str::to_owned))
             .collect();
         let citacao = salvo.referencia_tipo.zip(salvo.referencia_mensagem_id);
-        Some((salvo.texto, nomes, citacao))
+        // O campo rico: cada peça marcada no texto aparece aqui como ⟦nome⟧ (o arquivo) ou ⟦tipo⟧.
+        let texto = conversa_modelo::campo_rico::partes_do_rascunho(&salvo.texto)
+            .into_iter()
+            .map(|parte| match parte {
+                conversa_modelo::campo_rico::ParteDoCampo::Texto(t) => t,
+                conversa_modelo::campo_rico::ParteDoCampo::Peca(conversa_modelo::campo_rico::PecaSalva::Arquivo(c)) => {
+                    format!(
+                        "⟦{}⟧",
+                        Path::new(&c).file_name().and_then(|n| n.to_str()).unwrap_or_default()
+                    )
+                }
+                conversa_modelo::campo_rico::ParteDoCampo::Peca(conversa_modelo::campo_rico::PecaSalva::Codigo {
+                    linguagem,
+                    ..
+                }) => {
+                    format!("⟦código {linguagem}⟧")
+                }
+                conversa_modelo::campo_rico::ParteDoCampo::Peca(conversa_modelo::campo_rico::PecaSalva::Figurinha(
+                    f,
+                )) => {
+                    format!("⟦{f}⟧")
+                }
+            })
+            .collect();
+        Some((texto, nomes, citacao))
     }
 
     /// Um PDF de 2 KB na pasta do teste.
@@ -362,14 +386,10 @@ fn cursor_no_fim(ui: &Ui, c: &FrmChatComponents) -> bool {
         .is_some_and(|m| m.selection() == (m.text.chars().count(), m.text.chars().count()))
 }
 
-/// Os nomes dos arquivos na faixa do campo (vazia se escondida).
+/// Os nomes dos arquivos no campo (o campo rico: as peças, na ordem do texto).
 fn faixa(ui: &Ui, c: &FrmChatComponents) -> Vec<String> {
-    if !c.lytAnexosDoCampo.visible(ui) {
-        return Vec::new();
-    }
-    let quantos = usize::try_from(c.lstAnexosDoCampo.item_count(ui)).unwrap_or(0);
-    (0..quantos)
-        .filter_map(|i| VirtualList::part(ui, c.lstAnexosDoCampo.id, i, c.lblNomeAnexo.id))
+    conversa::telas::chat::pecas::partes_dos_arquivos(ui, c.form.id, c.lblNomeAnexo.id)
+        .into_iter()
         .map(|id| Label { id }.text(ui))
         .collect()
 }
@@ -442,10 +462,79 @@ fn escrever_o_rascunho(ui: &mut Ui, janela: ComponentId, c: &FrmChatComponents, 
 /// O rascunho completo da direta, como fica no banco.
 fn rascunho_completo() -> NoBanco {
     (
-        "Oi @[Carla Dias](9) tudo bem?".to_owned(),
+        // O arquivo no fim do texto, onde estava o cursor (o campo rico).
+        "Oi @[Carla Dias](9) tudo bem?⟦pauta da reunião.pdf⟧".to_owned(),
         vec!["pauta da reunião.pdf".to_owned()],
         Some((1, DO_BRUNO)),
     )
+}
+
+/// O documento do campo em texto curto: os trechos e as peças pela chave (o tipo dela).
+fn documento(ui: &Ui, c: &FrmChatComponents) -> String {
+    let Some(memo) = ui.get::<aylis::controls::Memo>(c.memMensagem.id) else {
+        return String::new();
+    };
+    memo.document()
+        .into_iter()
+        .map(|p| {
+            if p.object.is_empty() {
+                p.text
+            } else {
+                format!("[{}]", p.object.split(':').next().unwrap_or_default())
+            }
+        })
+        .collect()
+}
+
+/// O campo rico no rascunho (7.18 com o ENV-21 e o ENV-28): o código e a figurinha no meio do
+/// texto ficam no banco marcados no lugar deles e voltam ali, sem avisar que estou digitando.
+#[test]
+fn as_pecas_do_campo_ficam_no_rascunho_e_voltam_no_lugar_delas() {
+    let cenario = Cenario::novo();
+    let mut app = conversa::app_com(cenario.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_a_janela(ui, &cenario.nucleo, DIRETA);
+    let janela = principal(ui);
+    digitar(ui, janela, &c, "antes ");
+    conversa::telas::chat::pecas::inserir_codigo(
+        ui,
+        c.form.id,
+        conversa_modelo::codigo_no_campo::CodigoNoCampo::new("rust", "fn main() {}"),
+    );
+    digitar(ui, janela, &c, "meio");
+    conversa::telas::chat::pecas::inserir_figurinha(ui, c.form.id, "noto/fogo");
+    digitar(ui, janela, &c, "fim");
+    assert_eq!(documento(ui, &c), "antes [codigo]meio[figurinha]fim");
+    let esperado = "antes ⟦código rust⟧meio⟦noto/fogo⟧fim".to_owned();
+    assert!(
+        esperar(ui, |_| cenario.no_banco(DIRETA).is_some_and(|(t, _, _)| t == esperado)),
+        "as peças marcadas no rascunho: {:?}",
+        cenario.no_banco(DIRETA)
+    );
+
+    let c = abrir(ui, &cenario.nucleo, GRUPO);
+    assert_eq!(documento(ui, &c), "", "o grupo com o campo dele");
+    let avisos = cenario.servidor.avisos_de_digitando();
+    let c = abrir(ui, &cenario.nucleo, DIRETA);
+    assert!(
+        esperar(ui, |ui| documento(ui, &c) == "antes [codigo]meio[figurinha]fim"),
+        "as peças voltam no lugar delas: {:?}",
+        documento(ui, &c)
+    );
+    assert_eq!(
+        conversa::telas::chat::codigo_no_campo::pecas(ui, c.form.id),
+        [conversa_modelo::codigo_no_campo::CodigoNoCampo::new(
+            "rust",
+            "fn main() {}"
+        )]
+    );
+    assert!(c.btnEnviar.visible(ui));
+    sossegar_por(ui, DEPOIS_DA_ESPERA);
+    assert_eq!(
+        cenario.servidor.avisos_de_digitando(),
+        avisos,
+        "a volta não avisa que estou digitando"
+    );
 }
 
 #[test]
@@ -477,9 +566,9 @@ fn trocar_de_conversa_e_voltar_mantem_o_rascunho_e_o_envio_o_apaga() {
     let avisos = cenario.servidor.avisos_de_digitando();
     let c = abrir(ui, &cenario.nucleo, DIRETA);
     assert!(
-        esperar(ui, |ui| c.memMensagem.text(ui) == "Oi @Carla Dias tudo bem?"),
+        esperar(ui, |ui| chat::texto_sem_pecas(ui, &c) == "Oi @Carla Dias tudo bem?"),
         "o texto volta: {:?}",
-        c.memMensagem.text(ui)
+        chat::texto_sem_pecas(ui, &c)
     );
     assert_eq!(destaque(ui, &c), "@Carla Dias", "com a menção destacada");
     assert!(cursor_no_fim(ui, &c), "o cursor no fim do texto");
@@ -502,7 +591,7 @@ fn trocar_de_conversa_e_voltar_mantem_o_rascunho_e_o_envio_o_apaga() {
     assert_eq!(cenario.no_banco(DIRETA), Some(rascunho_completo()), "nada mudou");
 
     // O arquivo sai da faixa: o rascunho acompanha.
-    let remover = VirtualList::part(ui, c.lstAnexosDoCampo.id, 0, c.btnRemoverAnexo.id).expect("o Remover");
+    let remover = conversa::telas::chat::pecas::partes_dos_arquivos(ui, c.form.id, c.btnRemoverAnexo.id)[0];
     assert!(ui.click(remover), "o clique no Remover");
     assert!(
         esperar(ui, |_| cenario

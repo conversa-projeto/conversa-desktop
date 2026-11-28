@@ -63,8 +63,11 @@ pub struct Data {
     pub(crate) postagens: EstadoDasPostagens,
     /// A fração enviada das minhas com anexos, pelo id local (4.2): a barra embaixo da bolha.
     pub(crate) progresso: ProgressoDosEnvios,
-    /// Os arquivos da faixa acima do campo, na ordem (4.3): o `on_bind` dela lê daqui.
+    /// Os arquivos do estado (4.3), na ordem em que chegaram: cada um é uma peça no campo rico.
     pub(crate) anexos: Vec<AnexoNoCampo>,
+    /// Os `on_change` que o rascunho que voltou ainda vai disparar (um por peça): não viram o
+    /// "digitando" (7.18).
+    pub(crate) avisos_do_rascunho: usize,
     /// Ir para a mensagem (7.8): a que espera a lista para ir ao meio dela e a destacada.
     pub(crate) salto: salto::Salto,
     /// As menções do campo (7.11): as escolhidas que estão no texto e a última lista do "@".
@@ -305,13 +308,15 @@ impl FrmChat {
     pub fn memMensagem_change(&mut self, ui: &mut Ui, _sender: ComponentId, _args: &EventArgs) {
         if let Some(c) = FrmChat::components_of(ui, self.form.id) {
             atalhos::trocar_no_campo(ui, &c);
-            ligacao::campo_mudou(ui, &c, !self.data.anexos.is_empty());
+            ligacao::campo_mudou(ui, &c);
             let texto = c.memMensagem.text(ui);
             mencoes::campo_mudou(ui, self, &texto);
             rascunho::acompanhar(ui, self);
             // A sugestão da IA (7.30): a de antes sai, e a espera recomeça.
             sugestao::campo_mudou(ui, self.form.id);
-            if let Some(tela) = &self.data.tela {
+            if self.data.avisos_do_rascunho > 0 {
+                self.data.avisos_do_rascunho -= 1;
+            } else if let Some(tela) = &self.data.tela {
                 tela.vm.ao_digitar(&texto);
             }
         }
@@ -397,20 +402,6 @@ impl FrmChat {
     pub fn dlgAnexos_select(&mut self, _ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
         if let (EventArgs::Text(juntos), Some(tela)) = (args, &self.data.tela) {
             tela.vm.anexar_do_dialogo(juntos.clone());
-        }
-    }
-
-    /// A faixa pôs o arquivo `i` à vista (4.3): a miniatura (ou o ícone), o nome, o tamanho e o
-    /// "Remover".
-    pub fn lstAnexosDoCampo_bind(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
-        let EventArgs::Value(PropValue::Int(indice)) = args else {
-            return;
-        };
-        let (Ok(indice), Some(c)) = (usize::try_from(*indice), FrmChat::components_of(ui, self.form.id)) else {
-            return;
-        };
-        if let Some(anexo) = self.data.anexos.get(indice) {
-            ligacao::preencher_o_anexo(ui, &c, indice, anexo);
         }
     }
 

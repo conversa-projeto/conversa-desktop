@@ -16,7 +16,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use aylis::controls::VirtualList;
 use aylis::core::{ComponentId, PointF, RectF, Ui};
 use conversa::generated::{FrmChatComponents, FrmPrincipal, FrmSoltarArquivos, Label};
 use conversa::telas::chat::ligacao as chat;
@@ -236,17 +235,11 @@ fn soltar_os(ui: &mut Ui, janela: ComponentId, ponto: PointF, caminhos: &[&Path]
         .count()
 }
 
+/// Os nomes dos arquivos que estão no campo (o campo rico: as peças, na ordem do texto).
 fn nomes_na_faixa(ui: &Ui, c: &FrmChatComponents) -> Vec<String> {
-    if !c.lytAnexosDoCampo.visible(ui) {
-        return Vec::new();
-    }
-    let lista = c.lstAnexosDoCampo.id;
-    let quantos = usize::try_from(c.lstAnexosDoCampo.item_count(ui)).unwrap_or(0);
-    (0..quantos)
-        .filter_map(|i| {
-            let id = VirtualList::part(ui, lista, i, c.lblNomeAnexo.id)?;
-            Some(Label { id }.text(ui))
-        })
+    conversa::telas::chat::pecas::partes_dos_arquivos(ui, c.form.id, c.lblNomeAnexo.id)
+        .into_iter()
+        .map(|id| Label { id }.text(ui))
         .collect()
 }
 
@@ -345,11 +338,11 @@ fn soltar_tres_arquivos_sobre_a_conversa_mostra_a_camada_e_os_poe_na_faixa_na_or
     um_tempo(ui);
     assert!(servidor.recebidas_em("PUT", "/api/mensagem").is_empty(), "nada enviado");
     assert!(servidor.recebidas_em("PUT", "/api/anexo").is_empty(), "nada subiu");
-    assert!(c.memMensagem.text(ui).is_empty());
+    assert!(conversa::telas::chat::ligacao::texto_sem_pecas(ui, &c).is_empty());
     assert!(c.btnEnviar.visible(ui));
 
     // O PDF tirado da faixa e solto de novo volta, no fim (a zona esvazia a cada vez).
-    let remover = VirtualList::part(ui, c.lstAnexosDoCampo.id, 1, c.btnRemoverAnexo.id).expect("o remover do PDF");
+    let remover = conversa::telas::chat::pecas::partes_dos_arquivos(ui, c.form.id, c.btnRemoverAnexo.id)[1];
     assert!(ui.click(remover));
     assert!(
         esperar(ui, |ui| nomes_na_faixa(ui, &c)

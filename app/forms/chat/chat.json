@@ -4833,226 +4833,202 @@
           },
           {
             "class": "Layout",
-            "name": "lytCodigosDoCampo",
-            "height": 104,
+            "name": "lytModelosDoCampo",
+            "height": 100,
             "align": "top",
-            "margins": [0, 0, 0, 6],
             "visible": false,
+            "hit_test": false,
             "children": [
               {
-                "class": "VirtualList",
-                "name": "lstCodigosDoCampo",
-                "align": "client",
-                "orientation": "horizontal",
-                "item_width": 296,
-                "accessible_name": "Código na mensagem",
+                "class": "Panel",
+                "name": "pnlCodigoDoCampo",
+                "width": 288,
+                "height": 96,
+                "hit_test": false,
+                "fill": "campo_entrada",
+                "stroke_width": 0,
+                "radius": 10,
+                "clip_children": true,
                 "children": [
                   {
                     "class": "Layout",
-                    "name": "lytCodigoDoCampo",
-                    "width": 296,
-                    "height": 104,
-                    "padding": [0, 0, 8, 0],
+                    "name": "lytCabecalhoCodigoDoCampo",
+                    "height": 30,
+                    "align": "top",
+                    "padding": [8, 0, 2, 0],
+                    "hit_test": false,
                     "children": [
                       {
-                        "class": "Panel",
-                        "name": "pnlCodigoDoCampo",
+                        "class": "Icon",
+                        "name": "icoCodigoDoCampo",
+                        "icon": "material:code",
+                        "width": 14,
+                        "align": "left",
+                        "margins": [0, 8, 6, 8],
+                        "color": "texto_secundario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Button",
+                        "name": "btnRemoverCodigo",
+                        "text": "",
+                        "hint": "Remover código",
+                        "accessible_name": "Remover código",
+                        "width": 28,
+                        "height": 28,
+                        "align": "right",
+                        "self_align": "center",
+                        "icon": "heroicons:fechar-grosso",
+                        "icon_size": 16,
+                        "style": "acao_do_chat"
+                      },
+                      {
+                        "class": "Button",
+                        "name": "btnEditarCodigo",
+                        "text": "",
+                        "hint": "Editar código",
+                        "accessible_name": "Editar código",
+                        "width": 28,
+                        "height": 28,
+                        "align": "right",
+                        "self_align": "center",
+                        "icon": "heroicons-mini:lapis",
+                        "icon_size": 16,
+                        "style": "acao_do_chat"
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblLinguagemCodigo",
+                        "text": "",
                         "align": "client",
-                        "fill": "campo_entrada",
-                        "stroke_width": 0,
-                        "radius": 10,
-                        "clip_children": true,
-                        "children": [
-                          {
-                            "class": "Layout",
-                            "name": "lytCabecalhoCodigoDoCampo",
-                            "height": 30,
-                            "align": "top",
-                            "padding": [8, 0, 2, 0],
-                            "children": [
-                              {
-                                "class": "Icon",
-                                "name": "icoCodigoDoCampo",
-                                "icon": "material:code",
-                                "width": 14,
-                                "align": "left",
-                                "margins": [0, 8, 6, 8],
-                                "color": "texto_secundario",
-                                "hit_test": false
-                              },
-                              {
-                                "class": "Button",
-                                "name": "btnRemoverCodigo",
-                                "text": "",
-                                "hint": "Remover código",
-                                "accessible_name": "Remover código",
-                                "width": 28,
-                                "height": 28,
-                                "align": "right",
-                                "self_align": "center",
-                                "icon": "heroicons:fechar-grosso",
-                                "icon_size": 16,
-                                "style": "acao_do_chat"
-                              },
-                              {
-                                "class": "Button",
-                                "name": "btnEditarCodigo",
-                                "text": "",
-                                "hint": "Editar código",
-                                "accessible_name": "Editar código",
-                                "width": 28,
-                                "height": 28,
-                                "align": "right",
-                                "self_align": "center",
-                                "icon": "heroicons-mini:lapis",
-                                "icon_size": 16,
-                                "style": "acao_do_chat"
-                              },
-                              {
-                                "class": "Label",
-                                "name": "lblLinguagemCodigo",
-                                "text": "",
-                                "align": "client",
-                                "v_align": "center",
-                                "font_size": 11,
-                                "font_weight": "medium",
-                                "trimming": "character",
-                                "text_color": "texto_secundario",
-                                "hit_test": false
-                              }
-                            ]
-                          },
-                          {
-                            "class": "Label",
-                            "name": "lblPreviaCodigo",
-                            "text": "",
-                            "align": "client",
-                            "margins": [8, 0, 8, 6],
-                            "v_align": "leading",
-                            "font_family": "Consolas",
-                            "font_size": 11,
-                            "trimming": "character",
-                            "text_color": "texto_primario",
-                            "hit_test": false
-                          }
-                        ]
+                        "v_align": "center",
+                        "font_size": 11,
+                        "font_weight": "medium",
+                        "trimming": "character",
+                        "text_color": "texto_secundario",
+                        "hit_test": false
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Label",
+                    "name": "lblPreviaCodigo",
+                    "text": "",
+                    "align": "client",
+                    "margins": [8, 0, 8, 6],
+                    "v_align": "leading",
+                    "font_family": "Consolas",
+                    "font_size": 11,
+                    "trimming": "character",
+                    "text_color": "texto_primario",
+                    "hit_test": false
+                  }
+                ]
+              },
+              {
+                "class": "Panel",
+                "name": "pnlAnexoDoCampo",
+                "width": 216,
+                "height": 52,
+                "padding": [8, 8, 4, 8],
+                "hit_test": false,
+                "fill": "campo_entrada",
+                "stroke_width": 0,
+                "radius": 10,
+                "clip_children": true,
+                "children": [
+                  {
+                    "class": "Layout",
+                    "name": "lytMiniaturaAnexo",
+                    "width": 44,
+                    "align": "left",
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Image",
+                        "name": "imgMiniaturaAnexo",
+                        "align": "client",
+                        "fit": "cover",
+                        "radius": 6,
+                        "visible": false,
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Icon",
+                        "name": "icoAnexoDoCampo",
+                        "icon": "material:draft",
+                        "width": 32,
+                        "height": 32,
+                        "align": "center",
+                        "color": "primaria",
+                        "hit_test": false
+                      }
+                    ]
+                  },
+                  {
+                    "class": "Button",
+                    "name": "btnRemoverAnexo",
+                    "text": "",
+                    "hint": "",
+                    "width": 32,
+                    "height": 32,
+                    "align": "right",
+                    "self_align": "center",
+                    "icon": "material:close",
+                    "icon_size": 18,
+                    "style": "acao_do_chat"
+                  },
+                  {
+                    "class": "Layout",
+                    "name": "lytTextosAnexo",
+                    "align": "client",
+                    "padding": [8, 3, 4, 3],
+                    "hit_test": false,
+                    "children": [
+                      {
+                        "class": "Label",
+                        "name": "lblNomeAnexo",
+                        "text": "",
+                        "height": 20,
+                        "align": "top",
+                        "v_align": "center",
+                        "font_size": 12,
+                        "font_weight": "medium",
+                        "trimming": "character",
+                        "text_color": "texto_primario",
+                        "hit_test": false
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblTamanhoAnexo",
+                        "text": "",
+                        "height": 18,
+                        "align": "top",
+                        "v_align": "center",
+                        "font_size": 11,
+                        "text_color": "texto_terciario",
+                        "hit_test": false
                       }
                     ]
                   }
                 ]
-              }
-            ]
-          },
-          {
-            "class": "Layout",
-            "name": "lytAnexosDoCampo",
-            "height": 60,
-            "align": "top",
-            "margins": [0, 0, 0, 6],
-            "visible": false,
-            "children": [
+              },
               {
-                "class": "VirtualList",
-                "name": "lstAnexosDoCampo",
-                "align": "client",
-                "orientation": "horizontal",
-                "item_width": 216,
-                "on_bind": "lstAnexosDoCampo_bind",
+                "class": "Panel",
+                "name": "pnlFigurinhaDoCampo",
+                "width": 72,
+                "height": 72,
+                "hit_test": false,
+                "fill": "campo_entrada",
+                "stroke_width": 0,
+                "radius": 10,
                 "children": [
                   {
-                    "class": "Layout",
-                    "name": "lytAnexoDoCampo",
-                    "width": 216,
-                    "height": 60,
-                    "padding": [0, 0, 8, 0],
-                    "children": [
-                      {
-                        "class": "Panel",
-                        "name": "pnlAnexoDoCampo",
-                        "align": "client",
-                        "padding": [8, 8, 4, 8],
-                        "fill": "campo_entrada",
-                        "stroke_width": 0,
-                        "radius": 10,
-                        "clip_children": true,
-                        "children": [
-                          {
-                            "class": "Layout",
-                            "name": "lytMiniaturaAnexo",
-                            "width": 44,
-                            "align": "left",
-                            "hit_test": false,
-                            "children": [
-                              {
-                                "class": "Image",
-                                "name": "imgMiniaturaAnexo",
-                                "align": "client",
-                                "fit": "cover",
-                                "radius": 6,
-                                "visible": false,
-                                "hit_test": false
-                              },
-                              {
-                                "class": "Icon",
-                                "name": "icoAnexoDoCampo",
-                                "icon": "material:draft",
-                                "width": 32,
-                                "height": 32,
-                                "align": "center",
-                                "color": "primaria",
-                                "hit_test": false
-                              }
-                            ]
-                          },
-                          {
-                            "class": "Button",
-                            "name": "btnRemoverAnexo",
-                            "text": "",
-                            "hint": "",
-                            "width": 32,
-                            "height": 32,
-                            "align": "right",
-                            "self_align": "center",
-                            "icon": "material:close",
-                            "icon_size": 18,
-                            "style": "acao_do_chat"
-                          },
-                          {
-                            "class": "Layout",
-                            "name": "lytTextosAnexo",
-                            "align": "client",
-                            "padding": [8, 3, 4, 3],
-                            "hit_test": false,
-                            "children": [
-                              {
-                                "class": "Label",
-                                "name": "lblNomeAnexo",
-                                "text": "",
-                                "height": 20,
-                                "align": "top",
-                                "v_align": "center",
-                                "font_size": 12,
-                                "font_weight": "medium",
-                                "trimming": "character",
-                                "text_color": "texto_primario",
-                                "hit_test": false
-                              },
-                              {
-                                "class": "Label",
-                                "name": "lblTamanhoAnexo",
-                                "text": "",
-                                "height": 18,
-                                "align": "top",
-                                "v_align": "center",
-                                "font_size": 11,
-                                "text_color": "texto_terciario",
-                                "hit_test": false
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
+                    "class": "Lottie",
+                    "name": "lotFigurinhaDoCampo",
+                    "align": "client",
+                    "margins": [4, 4, 4, 4],
+                    "hit_test": false
                   }
                 ]
               }

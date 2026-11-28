@@ -18,7 +18,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use aylis::controls::{AppLink, ImageView, ScrollAlign, VirtualList};
+use aylis::controls::{AppLink, ScrollAlign, VirtualList};
 use aylis::core::{FontSpec, FontWeight, TextStyle};
 use aylis::prelude::*;
 use conversa_dados::{AnexoLocal, ListaDeMensagens, Nucleo, PostagemAMostra, ProgressoDosEnvios};
@@ -34,7 +34,6 @@ use conversa_modelo::permissoes::codigo;
 use conversa_modelo::presenca::{SubtituloPresenca, VistoPorUltimo};
 use conversa_modelo::tabela_csv::{eh_linguagem_tabela, montar_tabela};
 use conversa_modelo::texto::abre_no_navegador;
-use conversa_modelo::tipo_de_anexo::formatar_tamanho;
 
 use super::{
     AnexoNoCampo, AoChegar, BolhaDeChamada, CabecalhoDoChat, ChatViewModel, ColunaDoStatus, DetalheDaChamada,
@@ -606,6 +605,8 @@ fn ao_evento(ui: &mut Ui, form: ComponentId, evento: EventoDoChat) {
         EventoDoChat::IrPara(mensagem_id) => salto::chegou(ui, form, mensagem_id),
         // O texto do rascunho voltou (7.18): ao campo, se ele ainda está vazio.
         EventoDoChat::Rascunho(texto) => super::rascunho::restaurar(ui, form, texto),
+        // Os arquivos do rascunho voltaram: a marca do que não voltou sai do campo.
+        EventoDoChat::ArquivosDoRascunhoVoltaram => super::pecas::sem_os_arquivos_que_nao_voltaram(ui, form),
     }
 }
 
@@ -635,9 +636,10 @@ pub fn texto_da_recusa(recusa: &RecusaDosAnexos) -> String {
     frases.join(" ")
 }
 
-/// O Enter do campo e o botão de enviar do chat `form` (3.9): o `texto` e os arquivos da faixa
-/// (4.3) vão para a fila, o campo fica vazio e a faixa de erro do campo sai (como o `erro` do
-/// web). Só espaços, sem arquivo, não vai, e o campo fica como está.
+/// O Enter do campo e o botão de enviar do chat `form` (3.9): o campo vai para a fila, na ordem
+/// dele (o campo rico, ENV-21 e ENV-28: os trechos de texto e as peças, os arquivos, o código e a
+/// figurinha; W `blocosDoDocumento`), o campo fica vazio e a faixa de erro do campo sai (como o
+/// `erro` do web). Só espaços, sem peça, não vai, e o campo fica como está.
 ///
 /// O envio e a limpeza vão juntos para depois do handler: o campo limpo dispara o `on_change`
 /// dele, que, com um handler do form rodando, o Aylis deixaria para depois (o aviso "adiado").
@@ -662,26 +664,19 @@ fn mandar(ui: &mut Ui, form: ComponentId, texto: String, quando: Option<time::Of
         let Some(c) = FrmChat::components_of(ui, form) else {
             return;
         };
-        let com_anexos = com_o_chat(ui, form, |frm| !frm.data.anexos.is_empty()).unwrap_or(false);
+        // As peças do campo rico (os arquivos, o código, a figurinha) vão sem texto.
+        let com_pecas = super::pecas::tem_pecas(ui, form);
         // A encaminhada do "Responder no privado" (7.22) vai mesmo sem texto.
         let do_privado = super::privado::no_campo(ui, form);
-        // As peças de código da faixa (7.31) também vão sem texto.
-        let com_codigo = super::codigo_no_campo::no_campo(ui, form);
-        if c.memMensagem.text(ui) != texto || (texto.trim().is_empty() && !com_anexos && !do_privado && !com_codigo) {
+        if c.memMensagem.text(ui) != texto || (texto.trim().is_empty() && !com_pecas && !do_privado) {
             return;
         }
-        // O atalho que ficou no fim vira emoji (7.29, ENV-02), e as menções escolhidas vão como
-        // `@[Nome](id)` (7.11).
-        let do_campo = conversa_modelo::atalhos_de_emoji::substituir_atalho_no_fim(&texto);
-        let para_o_servidor =
-            com_o_chat(ui, form, move |frm| mencoes::para_o_servidor(frm, &do_campo)).unwrap_or(texto);
-        // Cada peça de código vira um bloco ``` próprio depois do texto, e a faixa delas esvazia.
-        let para_o_servidor = super::codigo_no_campo::juntar_e_esvaziar(ui, form, &para_o_servidor);
-        com_o_vm(ui, form, move |vm| match quando {
-            Some(quando) => vm.agendar(para_o_servidor, quando),
-            None => vm.enviar(para_o_servidor),
-        });
+        // Na ordem do campo: o atalho que ficou no fim vira emoji (7.29, ENV-02), e as menções
+        // escolhidas vão como `@[Nome](id)` (7.11).
+        let partes = super::pecas::partes_do_chat(ui, form);
+        com_o_vm(ui, form, move |vm| vm.enviar_o_campo(partes, quando));
         c.memMensagem.set_text(ui, "");
+        super::pecas::esvaziar(ui, form);
         ui.with_form::<FrmChat>(form, |frm, ui| mencoes::esvaziar(ui, frm));
         c.btnEnviar.set_visible(ui, false);
         faixa::esconder(ui, c.bnrErroCampo);
@@ -689,14 +684,12 @@ fn mandar(ui: &mut Ui, form: ComponentId, texto: String, quando: Option<time::Of
 }
 
 /// O texto do campo mudou: o botão de enviar aparece só com algo para enviar (W `temConteudo`):
-/// texto ou arquivo na faixa (`com_anexos`, 4.3).
-pub(crate) fn campo_mudou(ui: &mut Ui, c: &FrmChatComponents, com_anexos: bool) {
+/// texto ou alguma peça no campo (o campo rico).
+pub(crate) fn campo_mudou(ui: &mut Ui, c: &FrmChatComponents) {
     // A encaminhada do "Responder no privado" (7.22) também é algo para enviar.
-    // As peças de código da faixa (7.31) também.
-    let algo = com_anexos
+    let algo = super::pecas::tem_pecas(ui, c.form.id)
         || super::privado::no_campo(ui, c.form.id)
-        || super::codigo_no_campo::no_campo(ui, c.form.id)
-        || !c.memMensagem.text(ui).trim().is_empty();
+        || !texto_sem_pecas(ui, c).trim().is_empty();
     if c.btnEnviar.visible(ui) != algo {
         c.btnEnviar.set_visible(ui, algo);
     }
@@ -706,13 +699,20 @@ pub(crate) fn campo_mudou(ui: &mut Ui, c: &FrmChatComponents, com_anexos: bool) 
     super::agendadas::mostrar_os_botoes(ui, c, algo);
 }
 
-/// A faixa de anexos acima do campo (4.3, FC-401, ANX-01; K `FilaAnexos`): um cartão por arquivo,
-/// na ordem, que rola de lado; vazia, escondida. Os arquivos ficam no `Data` do form antes de a
-/// lista refazer os cartões (o `on_bind` lê de lá); a mesma lista não refaz nada. O botão de
-/// enviar acompanha (só arquivos também vão).
+/// O texto do campo do chat `c` sem os caracteres das peças (o que a pessoa escreveu).
+pub fn texto_sem_pecas(ui: &Ui, c: &FrmChatComponents) -> String {
+    ui.get::<aylis::controls::Memo>(c.memMensagem.id)
+        .map(|m| m.document().into_iter().map(|p| p.text).collect())
+        .unwrap_or_default()
+}
+
+/// Os arquivos do estado no campo (4.3, FC-401, ANX-01; o campo rico, ENV-21): cada um que chega é
+/// uma peça no cursor (a miniatura ou o ícone, o nome, o tamanho e o "Remover"), e o que sai do
+/// estado sai do campo ([`super::pecas::acompanhar_os_arquivos`]); a mesma lista não refaz nada.
+/// O botão de enviar acompanha (só arquivos também vão).
 fn mostrar_os_anexos(ui: &mut Ui, c: &FrmChatComponents, anexos: Vec<AnexoNoCampo>) {
     let form = c.form.id;
-    let quantos = anexos.len();
+    let lista = anexos.clone();
     let mudou = com_o_chat(ui, form, move |frm| {
         if frm.data.anexos == anexos {
             return false;
@@ -723,50 +723,8 @@ fn mostrar_os_anexos(ui: &mut Ui, c: &FrmChatComponents, anexos: Vec<AnexoNoCamp
     if mudou != Some(true) {
         return;
     }
-    c.lytAnexosDoCampo.set_visible(ui, quantos > 0);
-    c.lstAnexosDoCampo
-        .set_item_count(ui, i64::try_from(quantos).unwrap_or(i64::MAX));
-    VirtualList::refresh(ui, c.lstAnexosDoCampo.id);
-    campo_mudou(ui, c, quantos > 0);
-}
-
-/// Preenche o cartão do arquivo `anexo`, o item `indice` da faixa do campo (o `on_bind` dela): a
-/// miniatura da imagem (ou o ícone do tipo, como o Kotlin), o nome, o tamanho legível e o
-/// "Remover <nome>". O clique troca a cada preenchimento (o cartão passa a outro arquivo).
-pub(crate) fn preencher_o_anexo(ui: &mut Ui, c: &FrmChatComponents, indice: usize, anexo: &AnexoNoCampo) {
-    let lista = c.lstAnexosDoCampo.id;
-    let parte = |modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
-    let (Some(miniatura), Some(icone), Some(nome), Some(tamanho), Some(remover)) = (
-        parte(c.imgMiniaturaAnexo.id),
-        parte(c.icoAnexoDoCampo.id),
-        parte(c.lblNomeAnexo.id),
-        parte(c.lblTamanhoAnexo.id),
-        parte(c.btnRemoverAnexo.id),
-    ) else {
-        return;
-    };
-    let com_miniatura = anexo.miniatura.is_some();
-    if let Some(imagem) = ui.get_mut::<ImageView>(miniatura) {
-        imagem.set_picture(
-            anexo
-                .miniatura
-                .as_ref()
-                .map(|jpeg| aylis::core::Image::encoded(jpeg.to_vec())),
-        );
-    }
-    crate::generated::Image { id: miniatura }.set_visible(ui, com_miniatura);
-    let icone = Icon { id: icone };
-    icone.set_visible(ui, !com_miniatura);
-    icone.set_icon(ui, icone_do_anexo(&anexo.anexo));
-    Label { id: nome }.set_text(ui, anexo.anexo.nome.as_str());
-    Label { id: tamanho }.set_text(ui, formatar_tamanho(anexo.anexo.tamanho));
-    let remover = Button { id: remover };
-    remover.set_hint(ui, aylis::tr_with("Remover {0}", &[&anexo.anexo.nome]));
-    let (form, caminho) = (c.form.id, anexo.anexo.caminho.clone());
-    ui.on(remover.id, "on_click", move |ui, _, _| {
-        let caminho = caminho.clone();
-        com_o_vm(ui, form, move |vm| vm.remover_anexo(&caminho));
-    });
+    super::pecas::acompanhar_os_arquivos(ui, c, &lista);
+    campo_mudou(ui, c);
 }
 
 /// O ícone do arquivo sem miniatura na faixa do campo (K `iconeDoArquivo`): imagem, áudio, vídeo,
@@ -2916,12 +2874,12 @@ fn mostrar(ui: &mut Ui, c: FrmChatComponents, estado: EstadoDoChat) {
     mostrar_a_faixa_da_resposta(ui, &c, estado.citando.as_ref());
     postagem::mostrar_a_faixa(ui, &c, estado.postando);
     super::confirmacao::mostrar_a_faixa(ui, &c, estado.confirmando.as_ref());
-    super::privado::mostrar_a_faixa(ui, &c, estado.encaminhando.as_ref(), !estado.anexos.is_empty());
-    let algo_no_campo = !estado.anexos.is_empty()
-        || estado.encaminhando.is_some()
-        || super::codigo_no_campo::no_campo(ui, c.form.id)
-        || !c.memMensagem.text(ui).trim().is_empty();
+    super::privado::mostrar_a_faixa(ui, &c, estado.encaminhando.as_ref());
+    // Os arquivos entram no campo antes de saber se há algo nele.
     mostrar_os_anexos(ui, &c, estado.anexos);
+    let algo_no_campo = estado.encaminhando.is_some()
+        || super::pecas::tem_pecas(ui, c.form.id)
+        || !texto_sem_pecas(ui, &c).trim().is_empty();
     // O "Emoji" do campo, com a permissão `emoji` (7.28).
     super::codigo_no_campo::mostrar_o_emoji(ui, &c);
     // O "+" fica sempre, como no web (GER-09, decisão de 2026-11-28): o "Código" não tem

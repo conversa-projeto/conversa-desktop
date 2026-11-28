@@ -8,32 +8,29 @@
 //!   números das linhas; o CodeMirror do web). "Enviar" manda o bloco ``` sozinho, na hora
 //!   ([`ChatViewModel::enviar_codigo`](super::ChatViewModel::enviar_codigo)); "Inserir na
 //!   mensagem" (e o Ctrl+Enter) põe a peça no campo; o Esc, o × e o "Cancelar" fecham sem nada;
-//! - **a peça no campo:** o campo do desktop é o simplificado (FC-416, IR-30): as peças ficam numa
-//!   faixa acima do campo, como os anexos (o web as põe no meio do texto, no cursor). Cada uma
-//!   mostra a linguagem, o total de linhas e as quatro primeiras, com "Editar código" (a mesma
-//!   janela, com "Salvar") e "Remover código". No envio, cada peça vai como um bloco ``` próprio,
-//!   numa linha só dela, depois do texto, no mesmo conteúdo de texto ([`juntar_ao_texto`]; o web
-//!   manda um conteúdo por bloco). O botão de enviar aparece com uma peça, mesmo com o campo vazio;
+//! - **a peça no campo:** o campo rico (ENV-28, a IR-30; [`super::pecas`]): a peça entra no cursor,
+//!   no meio do texto, como no web. Ela mostra a linguagem, o total de linhas e as quatro
+//!   primeiras, com "Editar código" (a mesma janela, com "Salvar") e "Remover código"; o Backspace
+//!   também a tira, e o Ctrl+Z a devolve. No envio, cada peça vai como um texto ``` só dela, na
+//!   ordem do campo (W `blocosDoDocumento`). O botão de enviar aparece com uma peça, mesmo com o
+//!   campo vazio;
 //! - **o texto colado com mais de 10 linhas** abre a janela já preenchida, com a linguagem provável
 //!   ([`colou_texto_longo`]); o "Cancelar" cola o texto como estava (a janela é só uma sugestão);
 //! - **"Emoji"** abre o seletor do Aylis (o mesmo das reações, com os "Recentes" da conta) acima do
 //!   botão; o escolhido entra no cursor do campo, como digitado. A bandeira não entra (IR-13: o
 //!   grupo ainda aparece; pedido 11 ao Aylis). Sem a permissão `emoji`, o botão some.
 
-use std::collections::HashMap;
-
-use aylis::controls::{Popover, VirtualList};
+use aylis::controls::Popover;
 use aylis::prelude::*;
 use conversa_modelo::codigo_no_campo::{
-    CodigoNoCampo, bloco_de_codigo, juntar_ao_texto, linguagem_inicial, linguagens_da_janela, realce_do_editor,
-    tem_codigo,
+    CodigoNoCampo, bloco_de_codigo, linguagem_inicial, linguagens_da_janela, realce_do_editor, tem_codigo,
 };
 use conversa_modelo::permissoes::codigo as permissao;
 
-use super::{colar, ligacao};
+use super::{colar, ligacao, pecas};
 use crate::componentes::seletor_de_emojis;
 use crate::generated::chat_inserir_codigo::Data;
-use crate::generated::{FrmChat, FrmChatComponents, FrmInserirCodigo, FrmInserirCodigoComponents, Label};
+use crate::generated::{FrmChat, FrmChatComponents, FrmInserirCodigo, FrmInserirCodigoComponents};
 use crate::telas;
 
 /// De onde veio o código da janela.
@@ -44,8 +41,8 @@ pub enum Origem {
     Novo,
     /// O texto longo colado (4.15, W `codigoColado`): o "Cancelar" cola o `texto` como estava.
     Colado(String),
-    /// O "Editar código" da peça `indice` da faixa (W `codigoEditando`): só o "Salvar".
-    Editando(usize),
+    /// O "Editar código" da peça `chave` do campo (W `codigoEditando`): só o "Salvar".
+    Editando(String),
 }
 
 /// O botão que fechou a janela.
@@ -63,48 +60,28 @@ pub enum Escolha {
 #[derive(Default)]
 struct JanelaAberta(Option<ComponentId>);
 
-/// As peças de código de cada chat aberto (a principal e as janelas separadas), pelo form do chat,
-/// na ordem da faixa.
-#[derive(Default)]
-struct PecasDosChats(HashMap<ComponentId, Vec<CodigoNoCampo>>);
-
 /// A janela "Inserir código" aberta (para os testes e para não abrir duas).
 pub fn janela(ui: &Ui) -> Option<FrmInserirCodigoComponents> {
     let form = ui.extension_ref::<JanelaAberta>()?.0?;
     FrmInserirCodigo::components_of(ui, form)
 }
 
-/// As peças de código na faixa do chat `form`, na ordem.
+/// As peças de código no campo do chat `form`, na ordem do texto.
 pub fn pecas(ui: &Ui, form: ComponentId) -> Vec<CodigoNoCampo> {
-    ui.extension_ref::<PecasDosChats>()
-        .and_then(|p| p.0.get(&form).cloned())
-        .unwrap_or_default()
+    pecas::no_campo(ui, form)
+        .into_iter()
+        .filter_map(|p| match p.tipo {
+            pecas::TipoDaPeca::Codigo(codigo) => Some(codigo),
+            _ => None,
+        })
+        .collect()
 }
 
-/// O chat `form` tem alguma peça de código: o envio vai mesmo com o campo vazio, e o botão de
-/// enviar aparece.
-pub(crate) fn no_campo(ui: &Ui, form: ComponentId) -> bool {
-    ui.extension_ref::<PecasDosChats>()
-        .and_then(|p| p.0.get(&form))
-        .is_some_and(|lista| !lista.is_empty())
-}
-
-/// O texto do envio do chat `form` com as peças de código (cada uma um bloco ``` depois do
-/// texto), e a faixa esvazia. Sem peça, o texto como está.
-pub(crate) fn juntar_e_esvaziar(ui: &mut Ui, form: ComponentId, texto: &str) -> String {
-    let tiradas = ui.extension::<PecasDosChats>().0.remove(&form).unwrap_or_default();
-    if tiradas.is_empty() {
-        return texto.to_owned();
-    }
-    mostrar_as_pecas(ui, form);
-    juntar_ao_texto(texto, &tiradas)
-}
-
-/// Liga o que o form do chat `c` não liga sozinho: o "+" › "Código", a faixa das peças, o botão
-/// "Emoji" e o seletor dele (os eventos dos popovers vão pelo código: IR-73).
+/// Liga o que o form do chat `c` não liga sozinho: o "+" › "Código", o botão "Emoji" e o seletor
+/// dele (os eventos dos popovers vão pelo código: IR-73).
 pub(crate) fn ligar(ui: &mut Ui, c: &FrmChatComponents) {
     let form = c.form.id;
-    ui.extension::<PecasDosChats>().0.remove(&form);
+    pecas::esvaziar(ui, form);
     ui.on(c.mniCodigo.id, "on_click", move |ui, _, _| {
         // Depois do clique: o menu fecha, e a janela modal abre fora do evento dele.
         ui.poster().post(move |ui| {
@@ -114,13 +91,6 @@ pub(crate) fn ligar(ui: &mut Ui, c: &FrmChatComponents) {
                 tracing::warn!(%erro, "a janela de código não abriu");
             }
         });
-    });
-    ui.on(c.lstCodigosDoCampo.id, "on_bind", move |ui, _, args| {
-        if let EventArgs::Value(PropValue::Int(indice)) = args
-            && let Ok(indice) = usize::try_from(*indice)
-        {
-            preencher_a_peca(ui, form, indice);
-        }
     });
     ui.on(c.btnEmojiDoCampo.id, "on_click", move |ui, _, _| {
         abrir_os_emojis(ui, form)
@@ -149,7 +119,7 @@ pub(crate) fn ligar(ui: &mut Ui, c: &FrmChatComponents) {
 /// O chat `form` fechou: as peças saem, o seletor de emoji fecha (fica na raiz da janela, IR-73),
 /// e a janela de código aberta por ele fecha sem nada.
 pub(crate) fn fechou(ui: &mut Ui, form: ComponentId) {
-    ui.extension::<PecasDosChats>().0.remove(&form);
+    pecas::fechou(ui, form);
     if let Some(c) = FrmChat::components_of(ui, form)
         && Popover::is_open(ui, c.popEmojiDoCampo.id)
     {
@@ -267,19 +237,11 @@ fn depois_de_fechar(
         }
         (Some(Escolha::Inserir | Escolha::Salvar), Some((linguagem, codigo))) => {
             let peca = CodigoNoCampo::new(linguagem, codigo);
-            {
-                let lista = ui.extension::<PecasDosChats>().0.entry(chat).or_default();
-                // Editando, a peça troca no lugar dela; a que saiu no meio tempo volta no fim.
-                let no_lugar = match origem {
-                    Origem::Editando(indice) => lista.get_mut(indice),
-                    Origem::Novo | Origem::Colado(_) => None,
-                };
-                match no_lugar {
-                    Some(atual) => *atual = peca,
-                    None => lista.push(peca),
-                }
+            // Editando, a peça troca no lugar dela; a nova entra no cursor.
+            match origem {
+                Origem::Editando(chave) => pecas::trocar_codigo(ui, chat, &chave, peca),
+                Origem::Novo | Origem::Colado(_) => pecas::inserir_codigo(ui, chat, peca),
             }
-            mostrar_as_pecas(ui, chat);
             focar_o_campo(ui, chat);
         }
         // O "Cancelar" do texto colado: ele entra como estava (W `fecharCodigo`).
@@ -320,21 +282,6 @@ pub(crate) fn trocou_a_linguagem(ui: &mut Ui, v: &FrmInserirCodigoComponents) {
     v.memCodigo.set_syntax(ui, realce_do_editor(&linguagem));
 }
 
-/// A faixa das peças do chat `form` (W `PecaCodigo.vue`): um cartão por peça, na ordem, que rola
-/// de lado; vazia, escondida. O botão de enviar acompanha.
-fn mostrar_as_pecas(ui: &mut Ui, form: ComponentId) {
-    let Some(c) = FrmChat::components_of(ui, form) else {
-        return;
-    };
-    let quantas = pecas(ui, form).len();
-    c.lytCodigosDoCampo.set_visible(ui, quantas > 0);
-    c.lstCodigosDoCampo
-        .set_item_count(ui, i64::try_from(quantas).unwrap_or(i64::MAX));
-    VirtualList::refresh(ui, c.lstCodigosDoCampo.id);
-    let com_anexos = ligacao::com_o_chat(ui, form, |frm| !frm.data.anexos.is_empty()).unwrap_or(false);
-    ligacao::campo_mudou(ui, &c, com_anexos);
-}
-
 /// O texto do cabeçalho da peça (W `{{ linguagem }} · {{ totalLinhas }} linhas`).
 pub fn rotulo_da_peca(peca: &CodigoNoCampo) -> String {
     let linhas = peca.total_de_linhas();
@@ -345,58 +292,21 @@ pub fn rotulo_da_peca(peca: &CodigoNoCampo) -> String {
     }
 }
 
-/// Preenche o cartão da peça `indice` da faixa do chat `form` (o `on_bind` dela): a linguagem, as
-/// linhas, a prévia, o "Editar código" e o "Remover código" (os cliques trocam a cada
-/// preenchimento: o cartão passa a outra peça).
-fn preencher_a_peca(ui: &mut Ui, form: ComponentId, indice: usize) {
-    let (Some(c), Some(peca)) = (FrmChat::components_of(ui, form), pecas(ui, form).get(indice).cloned()) else {
+/// "Editar código" da peça `chave` do campo do chat `form` (W `editarCodigoDoCampo`): a mesma janela,
+/// com a linguagem e o código dela e só o "Salvar".
+pub(crate) fn editar_a_peca(ui: &mut Ui, form: ComponentId, chave: &str) {
+    let Some(pecas::TipoDaPeca::Codigo(peca)) = pecas::peca(ui, form, chave).map(|p| p.tipo) else {
         return;
     };
-    let lista = c.lstCodigosDoCampo.id;
-    let parte = |modelo: ComponentId| VirtualList::part(ui, lista, indice, modelo);
-    let (Some(rotulo), Some(previa), Some(editar), Some(remover)) = (
-        parte(c.lblLinguagemCodigo.id),
-        parte(c.lblPreviaCodigo.id),
-        parte(c.btnEditarCodigo.id),
-        parte(c.btnRemoverCodigo.id),
-    ) else {
-        return;
-    };
-    Label { id: rotulo }.set_text(ui, rotulo_da_peca(&peca));
-    Label { id: previa }.set_text(ui, peca.previa());
-    ui.on(editar, "on_click", move |ui, _, _| {
-        ui.poster().post(move |ui| editar_a_peca(ui, form, indice));
-    });
-    ui.on(remover, "on_click", move |ui, _, _| {
-        // O clique é da peça que está no cartão agora: o índice já é o dela.
-        ui.poster().post(move |ui| remover_a_peca(ui, form, indice));
-    });
-}
-
-/// "Editar código" da peça `indice` do chat `form` (W `editarCodigoDoCampo`): a mesma janela, com a
-/// linguagem e o código dela e só o "Salvar".
-pub(crate) fn editar_a_peca(ui: &mut Ui, form: ComponentId, indice: usize) {
-    let Some(peca) = pecas(ui, form).get(indice).cloned() else {
-        return;
-    };
-    if let Err(erro) = abrir(ui, form, Origem::Editando(indice), &peca.linguagem, &peca.codigo) {
+    if let Err(erro) = abrir(
+        ui,
+        form,
+        Origem::Editando(chave.to_owned()),
+        &peca.linguagem,
+        &peca.codigo,
+    ) {
         tracing::warn!(%erro, "a janela de código não abriu");
     }
-}
-
-/// "Remover código" da peça `indice` do chat `form` (W `deleteNode`).
-pub(crate) fn remover_a_peca(ui: &mut Ui, form: ComponentId, indice: usize) {
-    {
-        let Some(lista) = ui.extension::<PecasDosChats>().0.get_mut(&form) else {
-            return;
-        };
-        if indice >= lista.len() {
-            return;
-        }
-        lista.remove(indice);
-    }
-    mostrar_as_pecas(ui, form);
-    focar_o_campo(ui, form);
 }
 
 /// O foco de volta no campo do chat `form`, se ele está à mostra.

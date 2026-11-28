@@ -20,6 +20,8 @@ pub mod cadastro;
 pub mod caminho_de_anexo;
 pub mod chamada;
 pub mod chat;
+// O campo de mensagem rico: as peças no meio do texto e o rascunho delas (ENV-21, ENV-28).
+pub mod campo_rico;
 // A janela "Inserir código" e a peça de código no campo (7.29, 7.31).
 pub mod codigo_no_campo;
 pub mod conexao;

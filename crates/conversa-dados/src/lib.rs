@@ -78,7 +78,7 @@ pub use downloads::{DownloadsRepositorio, ErroDownload};
 pub use emojis_recentes::EmojisRecentes;
 pub use enquetes::{EnquetesPorId, EnquetesRepositorio};
 pub use envio::{
-    AnexoPendente, ConfigDoEnvio, EnvioMensagens, ErroEnvio, MAX_TENTATIVAS, PREFIXO_LOCAL, PacoteEnvio,
+    AnexoPendente, ConfigDoEnvio, EnvioMensagens, ErroEnvio, MAX_TENTATIVAS, PREFIXO_LOCAL, PacoteEnvio, ParteDoEnvio,
     ProgressoDosEnvios, RecusaEnvio,
 };
 pub use fim::{ChamadaDaSessao, ConfigDoVencimento};

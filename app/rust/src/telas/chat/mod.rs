@@ -88,6 +88,8 @@ pub mod mencoes;
 pub mod midia;
 pub mod miniaturas;
 pub mod nova_votacao;
+// O campo de mensagem rico: as peças no meio do texto (ENV-21, ENV-28).
+pub mod pecas;
 // A postagem nova do grupo (7.20): o "+" › "Postagem", a faixa com o título e o envio.
 pub mod postagem;
 
@@ -123,8 +125,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use conversa_dados::{
     AnexoLocal, AvisoDeDigitando, EmDia, EnvioMensagens, ErroDaDireta, ErroEnvio, Estado, Eventos, ListaDeMensagens,
-    MensagensRepositorio, Nucleo, Observacao, Pagina, PorConversa, PostagemAMostra, ProgressoDosEnvios, RecusaEnvio,
-    RespostasLocais, miniatura_do_anexo,
+    MensagensRepositorio, Nucleo, Observacao, Pagina, ParteDoEnvio, PorConversa, PostagemAMostra, ProgressoDosEnvios,
+    RecusaEnvio, RespostasLocais, miniatura_do_anexo,
 };
 use conversa_modelo::caminho_de_anexo::TAMANHO_MAXIMO_DO_ANEXO;
 use conversa_modelo::chamada::TipoChamada;
@@ -582,6 +584,9 @@ struct ParaEnviar {
     visivel_em: Option<OffsetDateTime>,
     /// O pedido de confirmação de leitura (7.19), já com a lista que vai ao servidor.
     confirmacao: Option<PedidoDeConfirmacao>,
+    /// O campo rico (ENV-21, ENV-28): as partes do campo na ordem (os trechos e as peças), no lugar
+    /// do `texto` e dos `anexos`. `None`: o texto e os arquivos, como antes.
+    partes: Option<Vec<ParteDoEnvio>>,
 }
 
 /// O caminho de uma captura (a gravação de voz da 4.9, a foto da câmera da 4.24) até a fila de
@@ -649,6 +654,7 @@ impl EnviadorDeCapturas {
                 legenda_depois: true,
                 visivel_em: None,
                 confirmacao,
+                partes: None,
             });
         }
     }
@@ -695,6 +701,9 @@ pub enum EventoDoChat {
     /// O texto do rascunho voltou (7.18), com as menções no formato do servidor: a tela o põe no
     /// campo, se ele ainda estiver vazio.
     Rascunho(String),
+    /// Os arquivos do rascunho terminaram de voltar do disco (o campo rico): a marca do que não
+    /// voltou sai do campo.
+    ArquivosDoRascunhoVoltaram,
 }
 
 /// O erro do "Ir para a mensagem" (7.8) quando ela não está no contexto da conversa (o texto do
@@ -1849,7 +1858,27 @@ impl ChatViewModel {
     ///
     /// O rascunho da conversa sai do banco na hora (7.18; W `limparCampo`).
     pub fn enviar(&self, texto: String) {
-        self.mandar(texto, None);
+        self.mandar(texto, None, None);
+    }
+
+    /// O campo rico (ENV-21, ENV-28; W `enviarBlocos`): as `partes` do campo na ordem (os trechos e
+    /// as peças: os arquivos, o código e a figurinha), como o [`enviar`](Self::enviar) (as faixas da
+    /// postagem, da citação, da confirmação e do encaminhamento vão juntas, e o rascunho sai); com
+    /// `quando`, a agendada (7.24). Os arquivos do estado (`anexos`) saem dele sem ir: o que vai é o
+    /// que está no campo. Só um trecho de texto vai como o [`enviar`](Self::enviar).
+    pub fn enviar_o_campo(&self, partes: Vec<ParteDoEnvio>, quando: Option<OffsetDateTime>) {
+        if quando.is_some() && self.controle.atual().respondendo.is_some() {
+            return;
+        }
+        let texto = partes
+            .iter()
+            .filter_map(|p| match p {
+                ParteDoEnvio::Texto(t) => Some(t.as_str()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+            .join("\n\n");
+        self.mandar(texto, quando, Some(partes));
     }
 
     /// O "Agendar" da janela "Agendar mensagem" (7.24, FC-514, ENV-13; W `enviarAgendada`; K
@@ -1861,7 +1890,7 @@ impl ChatViewModel {
         if self.controle.atual().respondendo.is_some() {
             return;
         }
-        self.mandar(texto, Some(quando));
+        self.mandar(texto, Some(quando), None);
     }
 
     /// O "Cancelar" da lista "Mensagens agendadas", já confirmado (7.24, ENV-14; W
@@ -1907,12 +1936,22 @@ impl ChatViewModel {
     }
 
     /// O [`enviar`](Self::enviar) e o [`agendar`](Self::agendar): com `visivel_em`, a agendada.
-    fn mandar(&self, texto: String, visivel_em: Option<OffsetDateTime>) {
+    fn mandar(&self, texto: String, visivel_em: Option<OffsetDateTime>, partes: Option<Vec<ParteDoEnvio>>) {
         let atual = self.controle.atual();
         let com_texto = !texto.trim().is_empty();
+        // O campo rico: as peças contam (e os arquivos do estado ficam de fora).
+        // Mais de uma parte (o código é um texto só dele) também vai em partes.
+        let com_pecas = partes
+            .as_ref()
+            .is_some_and(|p| p.len() > 1 || p.iter().any(|p| !matches!(p, ParteDoEnvio::Texto(_))));
+        let com_arquivos = if partes.is_some() {
+            com_pecas
+        } else {
+            !atual.anexos.is_empty()
+        };
         // A do "Responder no privado" (7.22) pode ir sem texto: leva os conteúdos dela (K
         // `encaminhando`).
-        if !com_texto && atual.anexos.is_empty() && atual.encaminhando.is_none() {
+        if !com_texto && !com_arquivos && atual.encaminhando.is_none() {
             return;
         }
         self.digitando.reiniciar();
@@ -1941,6 +1980,12 @@ impl ChatViewModel {
                 anexos = std::mem::take(&mut c.anexos).into_iter().map(|a| a.anexo).collect();
             });
         }
+        if partes.is_some() {
+            // O que vai é o que está no campo (os do estado que saíram do texto não vão).
+            anexos.clear();
+        }
+        // Só um trecho de texto: o caminho de sempre.
+        let partes = partes.filter(|_| com_pecas);
         let confirmacao =
             confirmando.map(|pedido| confirmacao::pedido_ao_servidor(&self.nucleo, atual.membros.as_deref(), pedido));
         if let Some(envios) = &self.envios {
@@ -1955,6 +2000,7 @@ impl ChatViewModel {
                 legenda_depois: false,
                 visivel_em,
                 confirmacao,
+                partes,
             });
         }
     }
@@ -2759,10 +2805,55 @@ async fn por_na_fila(
         legenda_depois,
         visivel_em,
         confirmacao,
+        partes,
     }) = textos.recv().await
     {
         // O pedido de confirmação de leitura (7.19) vai nesta mensagem, seja qual for o caminho.
         let envio = envio_do_nucleo.com_confirmacao(confirmacao);
+        // O campo rico (ENV-21, ENV-28): as partes na ordem do campo.
+        if let Some(partes) = partes {
+            let posta = match encaminhada {
+                // "Responder no privado" (7.22): os conteúdos da do grupo e depois o comentário,
+                // com o texto e os arquivos do campo (a figurinha não vai nesse caminho).
+                Some(original) => {
+                    let mut arquivos = Vec::new();
+                    for parte in &partes {
+                        if let ParteDoEnvio::Arquivo(a) = parte {
+                            arquivos.push(a.clone());
+                        }
+                    }
+                    envio
+                        .responder_no_privado(conversa_id, &original, &texto, arquivos, false)
+                        .await
+                }
+                None => {
+                    // A resposta de postagem não leva a citação nem se agenda (o servidor recusa).
+                    let (citada, visivel_em) = if postagem_id.is_some() {
+                        (None, None)
+                    } else {
+                        (citada, visivel_em)
+                    };
+                    envio
+                        .enviar_em_partes(
+                            conversa_id,
+                            partes,
+                            postagem_id,
+                            citada.as_ref(),
+                            postagem.as_deref(),
+                            visivel_em,
+                        )
+                        .await
+                }
+            };
+            match posta {
+                Ok(_) | Err(ErroEnvio::Vazia) => {}
+                Err(erro) => {
+                    tracing::warn!(conversa_id, ?erro, "a mensagem do campo não entrou na fila de envio");
+                    eventos.enviar(EventoDoChat::NaoEnviada(None));
+                }
+            }
+            continue;
+        }
         // "Responder no privado" (7.22): os conteúdos da do grupo e depois o comentário.
         if let Some(original) = encaminhada {
             match envio

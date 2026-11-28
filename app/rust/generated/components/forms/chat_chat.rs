@@ -411,9 +411,7 @@ pub struct FrmChat {
     pub btnNaoConfirmar: Button,
     pub btnEscolherConfirmacao: Button,
     pub lblConfirmando: Label,
-    pub lytCodigosDoCampo: Layout,
-    pub lstCodigosDoCampo: VirtualList,
-    pub lytCodigoDoCampo: Layout,
+    pub lytModelosDoCampo: Layout,
     pub pnlCodigoDoCampo: Panel,
     pub lytCabecalhoCodigoDoCampo: Layout,
     pub icoCodigoDoCampo: Icon,
@@ -421,9 +419,6 @@ pub struct FrmChat {
     pub btnEditarCodigo: Button,
     pub lblLinguagemCodigo: Label,
     pub lblPreviaCodigo: Label,
-    pub lytAnexosDoCampo: Layout,
-    pub lstAnexosDoCampo: VirtualList,
-    pub lytAnexoDoCampo: Layout,
     pub pnlAnexoDoCampo: Panel,
     pub lytMiniaturaAnexo: Layout,
     pub imgMiniaturaAnexo: Image,
@@ -432,6 +427,8 @@ pub struct FrmChat {
     pub lytTextosAnexo: Layout,
     pub lblNomeAnexo: Label,
     pub lblTamanhoAnexo: Label,
+    pub pnlFigurinhaDoCampo: Panel,
+    pub lotFigurinhaDoCampo: Lottie,
     pub pnlSugestaoIa: Panel,
     pub icnSugestaoIa: Icon,
     pub lblTeclaSugestaoIa: Label,
@@ -932,9 +929,7 @@ pub struct FrmChatComponents {
     pub btnNaoConfirmar: Button,
     pub btnEscolherConfirmacao: Button,
     pub lblConfirmando: Label,
-    pub lytCodigosDoCampo: Layout,
-    pub lstCodigosDoCampo: VirtualList,
-    pub lytCodigoDoCampo: Layout,
+    pub lytModelosDoCampo: Layout,
     pub pnlCodigoDoCampo: Panel,
     pub lytCabecalhoCodigoDoCampo: Layout,
     pub icoCodigoDoCampo: Icon,
@@ -942,9 +937,6 @@ pub struct FrmChatComponents {
     pub btnEditarCodigo: Button,
     pub lblLinguagemCodigo: Label,
     pub lblPreviaCodigo: Label,
-    pub lytAnexosDoCampo: Layout,
-    pub lstAnexosDoCampo: VirtualList,
-    pub lytAnexoDoCampo: Layout,
     pub pnlAnexoDoCampo: Panel,
     pub lytMiniaturaAnexo: Layout,
     pub imgMiniaturaAnexo: Image,
@@ -953,6 +945,8 @@ pub struct FrmChatComponents {
     pub lytTextosAnexo: Layout,
     pub lblNomeAnexo: Label,
     pub lblTamanhoAnexo: Label,
+    pub pnlFigurinhaDoCampo: Panel,
+    pub lotFigurinhaDoCampo: Lottie,
     pub pnlSugestaoIa: Panel,
     pub icnSugestaoIa: Icon,
     pub lblTeclaSugestaoIa: Label,
@@ -1375,35 +1369,6 @@ pub struct FrmChatLstQuemReagiuRow {
     pub lblNomeQuemReagiu: Label,
 }
 
-/// Uma linha do `lstCodigosDoCampo` (as cópias das peças do modelo na linha do item `index`).
-#[derive(Clone, Copy, Debug)]
-pub struct FrmChatLstCodigosDoCampoRow {
-    pub index: usize,
-    pub lytCodigoDoCampo: Layout,
-    pub pnlCodigoDoCampo: Panel,
-    pub lytCabecalhoCodigoDoCampo: Layout,
-    pub icoCodigoDoCampo: Icon,
-    pub btnRemoverCodigo: Button,
-    pub btnEditarCodigo: Button,
-    pub lblLinguagemCodigo: Label,
-    pub lblPreviaCodigo: Label,
-}
-
-/// Uma linha do `lstAnexosDoCampo` (as cópias das peças do modelo na linha do item `index`).
-#[derive(Clone, Copy, Debug)]
-pub struct FrmChatLstAnexosDoCampoRow {
-    pub index: usize,
-    pub lytAnexoDoCampo: Layout,
-    pub pnlAnexoDoCampo: Panel,
-    pub lytMiniaturaAnexo: Layout,
-    pub imgMiniaturaAnexo: Image,
-    pub icoAnexoDoCampo: Icon,
-    pub btnRemoverAnexo: Button,
-    pub lytTextosAnexo: Layout,
-    pub lblNomeAnexo: Label,
-    pub lblTamanhoAnexo: Label,
-}
-
 /// Uma linha do `lstMaisReacoes` (as cópias das peças do modelo na linha do item `index`).
 #[derive(Clone, Copy, Debug)]
 pub struct FrmChatLstMaisReacoesRow {
@@ -1772,51 +1737,6 @@ impl FrmChatComponents {
     pub fn lstQuemReagiu_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmChatLstQuemReagiuRow> {
         let index = aylis::prelude::VirtualList::index_of(ui, self.lstQuemReagiu.id, component)?;
         self.lstQuemReagiu_row(ui, index)
-    }
-
-    /// A linha do item `index` do `lstCodigosDoCampo` (no `on_bind`, as peças daquele item); `None`
-    /// fora da tela.
-    pub fn lstCodigosDoCampo_row(&self, ui: &Ui, index: usize) -> Option<FrmChatLstCodigosDoCampoRow> {
-        Some(FrmChatLstCodigosDoCampoRow {
-            index,
-            lytCodigoDoCampo: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.lytCodigoDoCampo.id)? },
-            pnlCodigoDoCampo: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.pnlCodigoDoCampo.id)? },
-            lytCabecalhoCodigoDoCampo: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.lytCabecalhoCodigoDoCampo.id)? },
-            icoCodigoDoCampo: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.icoCodigoDoCampo.id)? },
-            btnRemoverCodigo: Button { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.btnRemoverCodigo.id)? },
-            btnEditarCodigo: Button { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.btnEditarCodigo.id)? },
-            lblLinguagemCodigo: Label { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.lblLinguagemCodigo.id)? },
-            lblPreviaCodigo: Label { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.lblPreviaCodigo.id)? },
-        })
-    }
-
-    /// A linha do `lstCodigosDoCampo` em que está `component` (quem disparou um clique dentro da linha).
-    pub fn lstCodigosDoCampo_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmChatLstCodigosDoCampoRow> {
-        let index = aylis::prelude::VirtualList::index_of(ui, self.lstCodigosDoCampo.id, component)?;
-        self.lstCodigosDoCampo_row(ui, index)
-    }
-
-    /// A linha do item `index` do `lstAnexosDoCampo` (no `on_bind`, as peças daquele item); `None`
-    /// fora da tela.
-    pub fn lstAnexosDoCampo_row(&self, ui: &Ui, index: usize) -> Option<FrmChatLstAnexosDoCampoRow> {
-        Some(FrmChatLstAnexosDoCampoRow {
-            index,
-            lytAnexoDoCampo: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.lytAnexoDoCampo.id)? },
-            pnlAnexoDoCampo: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.pnlAnexoDoCampo.id)? },
-            lytMiniaturaAnexo: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.lytMiniaturaAnexo.id)? },
-            imgMiniaturaAnexo: Image { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.imgMiniaturaAnexo.id)? },
-            icoAnexoDoCampo: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.icoAnexoDoCampo.id)? },
-            btnRemoverAnexo: Button { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.btnRemoverAnexo.id)? },
-            lytTextosAnexo: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.lytTextosAnexo.id)? },
-            lblNomeAnexo: Label { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.lblNomeAnexo.id)? },
-            lblTamanhoAnexo: Label { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.lblTamanhoAnexo.id)? },
-        })
-    }
-
-    /// A linha do `lstAnexosDoCampo` em que está `component` (quem disparou um clique dentro da linha).
-    pub fn lstAnexosDoCampo_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmChatLstAnexosDoCampoRow> {
-        let index = aylis::prelude::VirtualList::index_of(ui, self.lstAnexosDoCampo.id, component)?;
-        self.lstAnexosDoCampo_row(ui, index)
     }
 
     /// A linha do item `index` do `lstMaisReacoes` (no `on_bind`, as peças daquele item); `None`
@@ -2212,51 +2132,6 @@ impl FrmChat {
     pub fn lstQuemReagiu_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmChatLstQuemReagiuRow> {
         let index = aylis::prelude::VirtualList::index_of(ui, self.lstQuemReagiu.id, component)?;
         self.lstQuemReagiu_row(ui, index)
-    }
-
-    /// A linha do item `index` do `lstCodigosDoCampo` (no `on_bind`, as peças daquele item); `None`
-    /// fora da tela.
-    pub fn lstCodigosDoCampo_row(&self, ui: &Ui, index: usize) -> Option<FrmChatLstCodigosDoCampoRow> {
-        Some(FrmChatLstCodigosDoCampoRow {
-            index,
-            lytCodigoDoCampo: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.lytCodigoDoCampo.id)? },
-            pnlCodigoDoCampo: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.pnlCodigoDoCampo.id)? },
-            lytCabecalhoCodigoDoCampo: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.lytCabecalhoCodigoDoCampo.id)? },
-            icoCodigoDoCampo: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.icoCodigoDoCampo.id)? },
-            btnRemoverCodigo: Button { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.btnRemoverCodigo.id)? },
-            btnEditarCodigo: Button { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.btnEditarCodigo.id)? },
-            lblLinguagemCodigo: Label { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.lblLinguagemCodigo.id)? },
-            lblPreviaCodigo: Label { id: aylis::prelude::VirtualList::part(ui, self.lstCodigosDoCampo.id, index, self.lblPreviaCodigo.id)? },
-        })
-    }
-
-    /// A linha do `lstCodigosDoCampo` em que está `component` (quem disparou um clique dentro da linha).
-    pub fn lstCodigosDoCampo_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmChatLstCodigosDoCampoRow> {
-        let index = aylis::prelude::VirtualList::index_of(ui, self.lstCodigosDoCampo.id, component)?;
-        self.lstCodigosDoCampo_row(ui, index)
-    }
-
-    /// A linha do item `index` do `lstAnexosDoCampo` (no `on_bind`, as peças daquele item); `None`
-    /// fora da tela.
-    pub fn lstAnexosDoCampo_row(&self, ui: &Ui, index: usize) -> Option<FrmChatLstAnexosDoCampoRow> {
-        Some(FrmChatLstAnexosDoCampoRow {
-            index,
-            lytAnexoDoCampo: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.lytAnexoDoCampo.id)? },
-            pnlAnexoDoCampo: Panel { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.pnlAnexoDoCampo.id)? },
-            lytMiniaturaAnexo: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.lytMiniaturaAnexo.id)? },
-            imgMiniaturaAnexo: Image { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.imgMiniaturaAnexo.id)? },
-            icoAnexoDoCampo: Icon { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.icoAnexoDoCampo.id)? },
-            btnRemoverAnexo: Button { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.btnRemoverAnexo.id)? },
-            lytTextosAnexo: Layout { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.lytTextosAnexo.id)? },
-            lblNomeAnexo: Label { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.lblNomeAnexo.id)? },
-            lblTamanhoAnexo: Label { id: aylis::prelude::VirtualList::part(ui, self.lstAnexosDoCampo.id, index, self.lblTamanhoAnexo.id)? },
-        })
-    }
-
-    /// A linha do `lstAnexosDoCampo` em que está `component` (quem disparou um clique dentro da linha).
-    pub fn lstAnexosDoCampo_row_of(&self, ui: &Ui, component: ComponentId) -> Option<FrmChatLstAnexosDoCampoRow> {
-        let index = aylis::prelude::VirtualList::index_of(ui, self.lstAnexosDoCampo.id, component)?;
-        self.lstAnexosDoCampo_row(ui, index)
     }
 
     /// A linha do item `index` do `lstMaisReacoes` (no `on_bind`, as peças daquele item); `None`
@@ -2707,9 +2582,7 @@ impl FrmChat {
             btnNaoConfirmar: Button { id: handles::resolve(ui, root, "btnNaoConfirmar", "Button", &mut problems) },
             btnEscolherConfirmacao: Button { id: handles::resolve(ui, root, "btnEscolherConfirmacao", "Button", &mut problems) },
             lblConfirmando: Label { id: handles::resolve(ui, root, "lblConfirmando", "Label", &mut problems) },
-            lytCodigosDoCampo: Layout { id: handles::resolve(ui, root, "lytCodigosDoCampo", "Layout", &mut problems) },
-            lstCodigosDoCampo: VirtualList { id: handles::resolve(ui, root, "lstCodigosDoCampo", "VirtualList", &mut problems) },
-            lytCodigoDoCampo: Layout { id: handles::resolve(ui, root, "lytCodigoDoCampo", "Layout", &mut problems) },
+            lytModelosDoCampo: Layout { id: handles::resolve(ui, root, "lytModelosDoCampo", "Layout", &mut problems) },
             pnlCodigoDoCampo: Panel { id: handles::resolve(ui, root, "pnlCodigoDoCampo", "Panel", &mut problems) },
             lytCabecalhoCodigoDoCampo: Layout { id: handles::resolve(ui, root, "lytCabecalhoCodigoDoCampo", "Layout", &mut problems) },
             icoCodigoDoCampo: Icon { id: handles::resolve(ui, root, "icoCodigoDoCampo", "Icon", &mut problems) },
@@ -2717,9 +2590,6 @@ impl FrmChat {
             btnEditarCodigo: Button { id: handles::resolve(ui, root, "btnEditarCodigo", "Button", &mut problems) },
             lblLinguagemCodigo: Label { id: handles::resolve(ui, root, "lblLinguagemCodigo", "Label", &mut problems) },
             lblPreviaCodigo: Label { id: handles::resolve(ui, root, "lblPreviaCodigo", "Label", &mut problems) },
-            lytAnexosDoCampo: Layout { id: handles::resolve(ui, root, "lytAnexosDoCampo", "Layout", &mut problems) },
-            lstAnexosDoCampo: VirtualList { id: handles::resolve(ui, root, "lstAnexosDoCampo", "VirtualList", &mut problems) },
-            lytAnexoDoCampo: Layout { id: handles::resolve(ui, root, "lytAnexoDoCampo", "Layout", &mut problems) },
             pnlAnexoDoCampo: Panel { id: handles::resolve(ui, root, "pnlAnexoDoCampo", "Panel", &mut problems) },
             lytMiniaturaAnexo: Layout { id: handles::resolve(ui, root, "lytMiniaturaAnexo", "Layout", &mut problems) },
             imgMiniaturaAnexo: Image { id: handles::resolve(ui, root, "imgMiniaturaAnexo", "Image", &mut problems) },
@@ -2728,6 +2598,8 @@ impl FrmChat {
             lytTextosAnexo: Layout { id: handles::resolve(ui, root, "lytTextosAnexo", "Layout", &mut problems) },
             lblNomeAnexo: Label { id: handles::resolve(ui, root, "lblNomeAnexo", "Label", &mut problems) },
             lblTamanhoAnexo: Label { id: handles::resolve(ui, root, "lblTamanhoAnexo", "Label", &mut problems) },
+            pnlFigurinhaDoCampo: Panel { id: handles::resolve(ui, root, "pnlFigurinhaDoCampo", "Panel", &mut problems) },
+            lotFigurinhaDoCampo: Lottie { id: handles::resolve(ui, root, "lotFigurinhaDoCampo", "Lottie", &mut problems) },
             pnlSugestaoIa: Panel { id: handles::resolve(ui, root, "pnlSugestaoIa", "Panel", &mut problems) },
             icnSugestaoIa: Icon { id: handles::resolve(ui, root, "icnSugestaoIa", "Icon", &mut problems) },
             lblTeclaSugestaoIa: Label { id: handles::resolve(ui, root, "lblTeclaSugestaoIa", "Label", &mut problems) },
@@ -3227,9 +3099,7 @@ impl FrmChat {
             btnNaoConfirmar: instance.btnNaoConfirmar,
             btnEscolherConfirmacao: instance.btnEscolherConfirmacao,
             lblConfirmando: instance.lblConfirmando,
-            lytCodigosDoCampo: instance.lytCodigosDoCampo,
-            lstCodigosDoCampo: instance.lstCodigosDoCampo,
-            lytCodigoDoCampo: instance.lytCodigoDoCampo,
+            lytModelosDoCampo: instance.lytModelosDoCampo,
             pnlCodigoDoCampo: instance.pnlCodigoDoCampo,
             lytCabecalhoCodigoDoCampo: instance.lytCabecalhoCodigoDoCampo,
             icoCodigoDoCampo: instance.icoCodigoDoCampo,
@@ -3237,9 +3107,6 @@ impl FrmChat {
             btnEditarCodigo: instance.btnEditarCodigo,
             lblLinguagemCodigo: instance.lblLinguagemCodigo,
             lblPreviaCodigo: instance.lblPreviaCodigo,
-            lytAnexosDoCampo: instance.lytAnexosDoCampo,
-            lstAnexosDoCampo: instance.lstAnexosDoCampo,
-            lytAnexoDoCampo: instance.lytAnexoDoCampo,
             pnlAnexoDoCampo: instance.pnlAnexoDoCampo,
             lytMiniaturaAnexo: instance.lytMiniaturaAnexo,
             imgMiniaturaAnexo: instance.imgMiniaturaAnexo,
@@ -3248,6 +3115,8 @@ impl FrmChat {
             lytTextosAnexo: instance.lytTextosAnexo,
             lblNomeAnexo: instance.lblNomeAnexo,
             lblTamanhoAnexo: instance.lblTamanhoAnexo,
+            pnlFigurinhaDoCampo: instance.pnlFigurinhaDoCampo,
+            lotFigurinhaDoCampo: instance.lotFigurinhaDoCampo,
             pnlSugestaoIa: instance.pnlSugestaoIa,
             icnSugestaoIa: instance.icnSugestaoIa,
             lblTeclaSugestaoIa: instance.lblTeclaSugestaoIa,
@@ -3882,11 +3751,8 @@ impl FrmChat {
             "lytTextosRespondendoMensagem" => Some(self.lytTextosRespondendoMensagem),
             "lytTextosRespondendo" => Some(self.lytTextosRespondendo),
             "lytTextosPostando" => Some(self.lytTextosPostando),
-            "lytCodigosDoCampo" => Some(self.lytCodigosDoCampo),
-            "lytCodigoDoCampo" => Some(self.lytCodigoDoCampo),
+            "lytModelosDoCampo" => Some(self.lytModelosDoCampo),
             "lytCabecalhoCodigoDoCampo" => Some(self.lytCabecalhoCodigoDoCampo),
-            "lytAnexosDoCampo" => Some(self.lytAnexosDoCampo),
-            "lytAnexoDoCampo" => Some(self.lytAnexoDoCampo),
             "lytMiniaturaAnexo" => Some(self.lytMiniaturaAnexo),
             "lytTextosAnexo" => Some(self.lytTextosAnexo),
             "lytBarraCampo" => Some(self.lytBarraCampo),
@@ -3915,6 +3781,7 @@ impl FrmChat {
         match name {
             "lotFigurinhaOutro" => Some(self.lotFigurinhaOutro),
             "lotFigurinhaPropria" => Some(self.lotFigurinhaPropria),
+            "lotFigurinhaDoCampo" => Some(self.lotFigurinhaDoCampo),
             _ => None,
         }
     }
@@ -4078,6 +3945,7 @@ impl FrmChat {
             "pnlConfirmando" => Some(self.pnlConfirmando),
             "pnlCodigoDoCampo" => Some(self.pnlCodigoDoCampo),
             "pnlAnexoDoCampo" => Some(self.pnlAnexoDoCampo),
+            "pnlFigurinhaDoCampo" => Some(self.pnlFigurinhaDoCampo),
             "pnlSugestaoIa" => Some(self.pnlSugestaoIa),
             "pnlDivisorEmojisDoMenu" => Some(self.pnlDivisorEmojisDoMenu),
             "pnlDivisorOcultar" => Some(self.pnlDivisorOcultar),
@@ -4209,8 +4077,6 @@ impl FrmChat {
         match name {
             "lstMensagens" => Some(self.lstMensagens),
             "lstQuemReagiu" => Some(self.lstQuemReagiu),
-            "lstCodigosDoCampo" => Some(self.lstCodigosDoCampo),
-            "lstAnexosDoCampo" => Some(self.lstAnexosDoCampo),
             "lstMaisReacoes" => Some(self.lstMaisReacoes),
             "lstDetalheStatus" => Some(self.lstDetalheStatus),
             _ => None,

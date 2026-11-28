@@ -173,14 +173,14 @@ A rede, o SQLite, a DPAPI e a mídia da chamada (`libwebrtc`, ADR 0004) são **a
 | ENV-18 | Ocultar mensagem (com confirmação) | P0 | ✅ 7.4 · `52d6d03` | ✅ | `confirm` com o foco em Cancelar | F4 | ⬜ |
 | ENV-19 | Copiar (texto, imagem) | P1 | ✅ 7.6 · `52d6d03` | 🟡 | texto ✅ (`set_text`); trecho selecionado **IR-03**; imagem **IR-04** | F4 | ⬜ |
 | ENV-20 | Menu de ações da mensagem (clique direito, Ctrl + clique direito, botão no *hover*) | P0 | ✅ 7.1 · `feature/chat` (`AcoesMensagem`) · `52d6d03` | ✅ | `PopupMenu`; barra de reações num popup do app (doc 03 §7.4) | F4 | ⬜ |
-| ENV-21 | Campo de mensagem rico (anexo, figurinha e menção no meio do texto) | P1 | ⛔ 4.11 · decisão FC-416 | ⬜ | o `RichEditor` não tem peças nem menção: **IR-30** (P2); antes, `Memo` + fila de anexos (doc 04 §3.4) | F3 | ⬜ ⛔ 4.16 e 4.17: a decisão do FC-416 (campo completo × simplificado) espera o responsável, e o campo com peças no meio do texto é a IR-30 (Etapa 7); até lá, o campo simplificado: o `Memo` com a faixa de anexos acima dele (4.3, 4.14, 4.15; ANX-01) |
+| ENV-21 | Campo de mensagem rico (anexo, figurinha e menção no meio do texto) | P1 | ⛔ 4.11 · decisão FC-416 | ⬜ | 🆕 o `Memo` com os objetos no meio do texto: **IR-30** feita na `aylis-conversa` (`3a4af4bf`, 2026-11-28) | F3 | 🟡 4.17 🆕 (registros `2026-11-28-50` e `-51`): as peças (o arquivo, o código, a figurinha) no cursor, apagadas e selecionadas como um caractere, com o desfazer e o arrasto; o envio em partes na ordem do campo; o rascunho com as peças; testes sem janela com o `PUT /mensagem`; 👤 falta ver no web |
 | ENV-22 | Criar votação (só em grupo) | P1 | ✅ 7.12 · `feature/chat` (`NovaVotacao`) · `b6d8631` | ✅ | form | F4 | ⬜ |
 | ENV-23 | Rascunho por conversa | P1 ↑ | ✅ 7.11 · `core/data` (`RascunhosRepositorio`) · `217be62`, `d615b0b` | ✅ | **app** (SQLite) | F4 | ⬜ |
 | ENV-24 | Pedir confirmação de leitura no envio | P1 | ✅ 3.8 · `32de350` | ✅ | — | F2 | ⬜ o `TODO.md` pôs o pedido de confirmação de leitura na 7.19 (FC-521, Etapa 7), com o MSG-21 |
 | ENV-25 | Sugestão de texto da IA (Tab aceita, Esc descarta) | P3 | ✅ 8.8 · `feature/chat` (`SugestaoIa`) · `f392ce4` · falta conferir com um servidor de IA | 🟡 | texto-fantasma no cursor do `Memo`: a conferir (não avaliado no doc 04); contorno: chip acima do campo, como o Kotlin | F7 | ⬜ |
 | ENV-26 | Criar postagem em grupo | P1 | ✅ 7.13 · `2033b39` | ✅ | — | F4 | ⬜ |
 | ENV-27 | Pedir confirmação depois do envio (até 24 h) | P2 | ✅ 7.1 · `32de350` | ✅ | — | F4 | ⬜ |
-| ENV-28 | Código como peça no campo | P3 | ⛔ 4.11 · decisão FC-416 | ⬜ | depende do campo rico (ENV-21) | F4 | ⬜ |
+| ENV-28 | Código como peça no campo | P3 | ⛔ 4.11 · decisão FC-416 | ⬜ | depende do campo rico (ENV-21) | F4 | 🟡 7.31 🆕 (registro `2026-11-28-51`): a peça no cursor, um conteúdo de texto ``` só dela, na ordem do campo; 👤 falta ver no web |
 | ENV-29 | Selecionar mensagens e pôr na pasta (arrastar, Ctrl, Esc) | P2 | ✅ 7.14 · `2a58133` (toque longo › "Selecionar") | 🟡 | seleção de vários itens na `VirtualList` com arraste e Ctrl: a conferir (não avaliado no doc 04) | F4 | ⬜ |
 | ENV-30 | Enviar localização ou trajeto | P2 | ✅ 4.12 · `feature/chat` (`EnviarLocalizacao`) · `e0d3300` | 🟡 | `MapView` ✅; trajeto sem linha (IR-29); "minha posição": a API de localização do Windows, a conferir | F7 | ⬜ |
 

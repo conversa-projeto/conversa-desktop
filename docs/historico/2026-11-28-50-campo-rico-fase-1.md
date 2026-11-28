@@ -4,7 +4,7 @@
 - **Tipo:** código
 - **Itens:** IR-30, FC-416, FC-415, FC-526; ENV-21, ENV-28; TODO 4.16, 7.1; pedido 21 ao Aylis
 - **Branch:** `aylis-conversa` (no Aylis); `iron` (os documentos daqui)
-- **Commits:** `3a4af4bf` e `956cfcb4` (o teste do cursor na ponta do objeto; na `aylis-conversa`, sem push: o push é do autor do Aylis)
+- **Commits:** `641be08` (os documentos daqui); `3a4af4bf` e `956cfcb4` (o teste do cursor na ponta do objeto; na `aylis-conversa`, sem push: o push é do autor do Aylis)
 
 ## Contexto
 O responsável decidiu resolver o FC-416 com o campo completo, como o web (o Tiptap do `MessageInput.vue`): a imagem, o vídeo, o áudio, o arquivo, a figurinha e o código são peças no meio do texto, apagadas como um caractere, com a seleção, o desfazer e o refazer, e saem na ordem do campo. O campo do desktop era o `Memo` (com a IR-06) e a faixa de anexos e a do código acima dele. A fase 1 é o que falta no Aylis: o editor com objetos embutidos (a IR-30). A fase 2 troca o campo do app (registro `2026-11-28-51`).

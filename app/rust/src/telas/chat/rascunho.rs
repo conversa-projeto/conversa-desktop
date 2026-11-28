@@ -29,7 +29,9 @@ use conversa_modelo::mensagem::TipoReferencia;
 use tokio::sync::watch;
 use tokio::task::AbortHandle;
 
-use super::{Controle, EventoDoChat, acoes, ligacao, mencoes, por_os_arquivos_na_faixa};
+use conversa_modelo::campo_rico::{ParteDoCampo, arquivos_do_rascunho, partes_do_rascunho};
+
+use super::{Controle, EventoDoChat, acoes, ligacao, mencoes, pecas, por_os_arquivos_na_faixa};
 use crate::generated::FrmChat;
 
 /// A espera depois da última mudança do campo antes de gravar (W `MessageInput.vue`, 400 ms).
@@ -103,16 +105,18 @@ impl RascunhoDoChat {
         self.gravar_se_mudou();
     }
 
-    /// O rascunho do campo agora: o texto, os arquivos da faixa e a citação do "Responder".
+    /// O rascunho do campo agora: o texto com as peças marcadas (o campo rico), os arquivos que
+    /// estão nele, na ordem, e a citação do "Responder".
     fn atual(&self) -> Rascunho {
         let controle = self.controle.atual();
+        let texto = self.campo.atual();
+        let anexos = arquivos_do_rascunho(&partes_do_rascunho(&texto))
+            .into_iter()
+            .map(PathBuf::from)
+            .collect::<Vec<PathBuf>>();
         Rascunho {
-            texto: self.campo.atual(),
-            anexos: controle
-                .anexos
-                .iter()
-                .map(|a| a.anexo.caminho.clone())
-                .collect::<Vec<PathBuf>>(),
+            texto,
+            anexos,
             referencia: controle.citando.map(|m| (TipoReferencia::Resposta, m.id)),
         }
     }
@@ -191,6 +195,8 @@ impl RascunhoDoChat {
         }
         if !lido.anexos.is_empty() && self.controle.atual().anexos.is_empty() && !self.enviou_antes() {
             por_os_arquivos_na_faixa(&self.nucleo, lido.anexos.clone(), &self.controle, eventos).await;
+            // A marca do arquivo que não voltou (sumiu, o tipo sem a permissão) sai do campo.
+            eventos.enviar(EventoDoChat::ArquivosDoRascunhoVoltaram);
         }
     }
 
@@ -229,8 +235,8 @@ async fn mudou(campo: &mut watch::Receiver<String>, controle: &mut watch::Receiv
 /// texto como vai ao servidor, para o rascunho.
 pub(crate) fn acompanhar(ui: &Ui, frm: &FrmChat) {
     if let Some(tela) = &frm.data.tela {
-        let texto = frm.memMensagem.text(ui);
-        tela.vm.ao_mudar_o_campo(mencoes::para_o_servidor(frm, &texto));
+        // O campo rico: as peças marcadas no lugar delas (ENV-21, ENV-28).
+        tela.vm.ao_mudar_o_campo(pecas::texto_do_rascunho(ui, frm));
     }
 }
 
@@ -244,10 +250,18 @@ pub(crate) fn restaurar(ui: &mut Ui, form: ComponentId, texto: String) {
             return;
         }
         let (limpo, escolhidas) = extrair_mencoes_cruas(&texto);
-        ui.without_change_events(|ui| campo.set_text(ui, limpo.as_str()));
+        let partes = partes_do_rascunho(&limpo);
+        if partes.iter().all(|p| matches!(p, ParteDoCampo::Texto(_))) {
+            ui.without_change_events(|ui| campo.set_text(ui, limpo.as_str()));
+        } else if let Some(c) = FrmChat::components_of(ui, form) {
+            // As peças voltam no lugar delas; cada uma avisa o `on_change`, que não vira o
+            // "digitando" (o texto que volta não avisa, como o web).
+            let avisos = pecas::restaurar(ui, &c, partes);
+            frm.data.avisos_do_rascunho += avisos;
+        }
         mencoes::juntar(ui, frm, escolhidas);
         if let Some(c) = FrmChat::components_of(ui, form) {
-            ligacao::campo_mudou(ui, &c, !frm.data.anexos.is_empty());
+            ligacao::campo_mudou(ui, &c);
         }
         if let Some(memo) = ui.get_mut::<Memo>(campo.id) {
             memo.select(usize::MAX, usize::MAX);

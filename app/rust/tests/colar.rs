@@ -19,7 +19,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use aylis::controls::{Memo, VirtualList};
+use aylis::controls::Memo;
 use aylis::core::platform::ClipboardService;
 use aylis::core::{ComponentId, Key, KeyEvent, Modifiers, PointF, PointerButton, PointerEvent, Ui};
 use conversa::generated::{FrmChatComponents, Label};
@@ -248,17 +248,11 @@ fn captura() -> ImagemColada {
     }
 }
 
+/// Os nomes dos arquivos que estão no campo (o campo rico: as peças, na ordem do texto).
 fn nomes_na_faixa(ui: &Ui, c: &FrmChatComponents) -> Vec<String> {
-    if !c.lytAnexosDoCampo.visible(ui) {
-        return Vec::new();
-    }
-    let lista = c.lstAnexosDoCampo.id;
-    let quantos = usize::try_from(c.lstAnexosDoCampo.item_count(ui)).unwrap_or(0);
-    (0..quantos)
-        .filter_map(|i| {
-            let id = VirtualList::part(ui, lista, i, c.lblNomeAnexo.id)?;
-            Some(Label { id }.text(ui))
-        })
+    conversa::telas::chat::pecas::partes_dos_arquivos(ui, c.form.id, c.lblNomeAnexo.id)
+        .into_iter()
+        .map(|id| Label { id }.text(ui))
         .collect()
 }
 
@@ -289,7 +283,12 @@ fn shift_insert(ui: &mut Ui, janela: ComponentId) {
 /// O texto, a seleção (início, tamanho) do campo.
 fn campo(ui: &Ui, c: &FrmChatComponents) -> (String, usize, usize) {
     let memo = ui.get::<Memo>(c.memMensagem.id).expect("o campo");
-    (memo.text.clone(), memo.sel_start(), memo.sel_length())
+    // O texto sem as peças do campo rico (o cursor conta cada peça como um caractere).
+    (
+        memo.document().into_iter().map(|p| p.text).collect(),
+        memo.sel_start(),
+        memo.sel_length(),
+    )
 }
 
 fn mouse(posicao: PointF, botao: PointerButton) -> PointerEvent {

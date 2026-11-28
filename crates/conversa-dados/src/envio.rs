@@ -165,6 +165,15 @@ pub struct RecusaEnvio {
     pub motivo: String,
 }
 
+/// Uma parte da mensagem, na ordem do campo (o campo rico, ENV-21 e ENV-28; W `BlocoMensagem`):
+/// um texto, um arquivo do computador ou uma figurinha (`pacote/nome`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ParteDoEnvio {
+    Texto(String),
+    Arquivo(AnexoLocal),
+    Figurinha(String),
+}
+
 /// A mensagem não entrou na fila.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErroEnvio {
@@ -867,47 +876,101 @@ impl EnvioMensagens {
         postagem: Option<PostagemEnvioDto>,
         visivel_em: Option<OffsetDateTime>,
     ) -> Result<i64, ErroEnvio> {
-        let texto = texto.trim();
-        if texto.is_empty() && anexos.is_empty() {
+        // O texto antes dos arquivos, ou depois (a legenda), numa ordem só.
+        let texto = ParteDoEnvio::Texto(texto.to_owned());
+        let arquivos = anexos.into_iter().map(ParteDoEnvio::Arquivo);
+        let partes: Vec<ParteDoEnvio> = if texto_depois {
+            arquivos.chain(std::iter::once(texto)).collect()
+        } else {
+            std::iter::once(texto).chain(arquivos).collect()
+        };
+        self.por_as_partes_na_fila(conversa_id, partes, postagem_id, citada, postagem, visivel_em)
+            .await
+    }
+
+    /// A mensagem com as `partes` na ordem dada (o campo rico, ENV-21 e ENV-28; W `blocosDoDocumento`
+    /// e o `enviarMensagemComConteudos` com os blocos): cada texto (sem os espaços das pontas; o
+    /// vazio sai), cada arquivo e cada figurinha (só as do catálogo) é um conteúdo, com a `ordem` de
+    /// 1 a n. Com a `postagem_id`, a resposta da postagem; com a `citada`, a resposta a ela (7.4);
+    /// com o `titulo_da_postagem`, a postagem nova (7.20); com o `visivel_em`, a agendada (7.24).
+    /// Nada que vá: [`ErroEnvio::Vazia`].
+    pub async fn enviar_em_partes(
+        &self,
+        conversa_id: i64,
+        partes: Vec<ParteDoEnvio>,
+        postagem_id: Option<i64>,
+        citada: Option<&Mensagem>,
+        titulo_da_postagem_nova: Option<&str>,
+        visivel_em: Option<OffsetDateTime>,
+    ) -> Result<i64, ErroEnvio> {
+        let postagem = titulo_da_postagem_nova.map(|titulo| PostagemEnvioDto {
+            titulo: titulo_da_postagem(titulo),
+        });
+        self.por_as_partes_na_fila(conversa_id, partes, postagem_id, citada, postagem, visivel_em)
+            .await
+    }
+
+    /// O [`por_na_fila_agendada`](Self::por_na_fila_agendada) com as partes já na ordem.
+    async fn por_as_partes_na_fila(
+        &self,
+        conversa_id: i64,
+        partes: Vec<ParteDoEnvio>,
+        postagem_id: Option<i64>,
+        citada: Option<&Mensagem>,
+        postagem: Option<PostagemEnvioDto>,
+        visivel_em: Option<OffsetDateTime>,
+    ) -> Result<i64, ErroEnvio> {
+        let partes: Vec<ParteDoEnvio> = partes
+            .into_iter()
+            .filter_map(|parte| match parte {
+                ParteDoEnvio::Texto(texto) => {
+                    let texto = texto.trim();
+                    (!texto.is_empty()).then(|| ParteDoEnvio::Texto(texto.to_owned()))
+                }
+                ParteDoEnvio::Figurinha(id) => conversa_modelo::figurinhas::figurinha(&id)
+                    .is_some()
+                    .then_some(ParteDoEnvio::Figurinha(id)),
+                arquivo @ ParteDoEnvio::Arquivo(_) => Some(arquivo),
+            })
+            .collect();
+        if partes.is_empty() {
             return Err(ErroEnvio::Vazia);
         }
         let sessao = self.interno.sessao.atual().ok_or(ErroEnvio::SemSessao)?;
         let agora = self.interno.relogio.agora();
         let mut conteudos_do_corpo = Vec::new();
         let mut conteudos = Vec::new();
-        let quantos = i32::try_from(anexos.len()).unwrap_or(i32::MAX);
-        let (ordem_do_texto, primeira) = match (texto.is_empty(), texto_depois) {
-            (true, _) => (0, 1),
-            (false, false) => (1, 2),
-            (false, true) => (quantos.saturating_add(1), 1),
-        };
-        if !texto.is_empty() {
+        let mut anexos: Vec<AnexoPendente> = Vec::new();
+        for (parte, ordem) in partes.into_iter().zip(1..) {
+            let (tipo, conteudo) = match parte {
+                ParteDoEnvio::Texto(texto) => (TIPO_TEXTO, texto),
+                ParteDoEnvio::Figurinha(id) => (TipoConteudo::Figurinha.codigo(), id),
+                ParteDoEnvio::Arquivo(anexo) => {
+                    anexos.push(AnexoPendente {
+                        ordem,
+                        caminho: anexo.caminho,
+                        nome: anexo.nome,
+                        tamanho: anexo.tamanho,
+                        tipo: anexo.tipo.codigo(),
+                        extensao: anexo.extensao,
+                        identificador: None,
+                    });
+                    continue;
+                }
+            };
             conteudos_do_corpo.push(ConteudoEnvioDto {
-                ordem: ordem_do_texto,
-                tipo: TIPO_TEXTO,
-                conteudo: Some(texto.to_owned()),
+                ordem,
+                tipo,
+                conteudo: Some(conteudo.clone()),
             });
             conteudos.push(ConteudoEntidade {
                 mensagem_id: 0,
-                ordem: ordem_do_texto,
-                tipo: TIPO_TEXTO,
-                conteudo: texto.to_owned(),
+                ordem,
+                tipo,
+                conteudo,
                 ..ConteudoEntidade::default()
             });
         }
-        let anexos: Vec<AnexoPendente> = anexos
-            .into_iter()
-            .zip(primeira..)
-            .map(|(anexo, ordem)| AnexoPendente {
-                ordem,
-                caminho: anexo.caminho,
-                nome: anexo.nome,
-                tamanho: anexo.tamanho,
-                tipo: anexo.tipo.codigo(),
-                extensao: anexo.extensao,
-                identificador: None,
-            })
-            .collect();
         conteudos.extend(anexos.iter().map(|anexo| ConteudoEntidade {
             mensagem_id: 0,
             ordem: anexo.ordem,
