@@ -143,6 +143,14 @@ impl FrmConfiguracoes {
         }
     }
 
+    /// A chave "Baixar imagens e vídeos só ao clicar" do Servidor › Dados deste computador
+    /// (MSG-18, 4.22).
+    pub fn swtMidiaSoAoClicar_change(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
+        if let EventArgs::Value(PropValue::Bool(ligar)) = args {
+            ligacao::tocar_na_midia_so_ao_clicar(ui, *ligar);
+        }
+    }
+
     fn componentes(&self, ui: &Ui) -> Option<FrmConfiguracoesComponents> {
         FrmConfiguracoes::components_of(ui, self.form.id)
     }

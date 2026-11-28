@@ -170,6 +170,7 @@
     "frmConfiguracoes.segQualidade_change": 1,
     "frmConfiguracoes.segTema_change": 1,
     "frmConfiguracoes.swtIniciarComOWindows_change": 2,
+    "frmConfiguracoes.swtMidiaSoAoClicar_change": 1,
     "frmConfiguracoes.swtPrivacidade_change": 1,
     "frmConfiguracoes.swtQualidade_change": 1,
     "frmConfiguracoes.swtSugestoesIa_change": 1,
@@ -645,6 +646,7 @@
         "frmConfiguracoes/swtCancelamentoEco.on_change": "swtQualidade_change",
         "frmConfiguracoes/swtGanhoAutomatico.on_change": "swtQualidade_change",
         "frmConfiguracoes/swtIniciarComOWindows.on_change": "swtIniciarComOWindows_change",
+        "frmConfiguracoes/swtMidiaSoAoClicar.on_change": "swtMidiaSoAoClicar_change",
         "frmConfiguracoes/swtMostrarNaConversa.on_change": "swtPrivacidade_change",
         "frmConfiguracoes/swtMostrarVisto.on_change": "swtPrivacidade_change",
         "frmConfiguracoes/swtReducaoRuido.on_change": "swtQualidade_change",
@@ -1632,6 +1634,10 @@
         "frmConfiguracoes.swtIniciarComOWindows_change": {
           "hash": "v2:194ef9b9031bd6d1",
           "seen": 2
+        },
+        "frmConfiguracoes.swtMidiaSoAoClicar_change": {
+          "hash": "v2:a9f215cedfea2a5a",
+          "seen": 1
         },
         "frmConfiguracoes.swtPrivacidade_change": {
           "hash": "v2:c7f4bd6f0a410e80",
@@ -3370,6 +3376,7 @@
     "lblMensagem",
     "lblMensagemSelecionada",
     "lblMicrofone",
+    "lblMidiaSoAoClicar",
     "lblModeloDaSessao",
     "lblModeloEmbeddings",
     "lblModoAberto",
@@ -4538,6 +4545,7 @@
     "swtCancelamentoEco",
     "swtGanhoAutomatico",
     "swtIniciarComOWindows",
+    "swtMidiaSoAoClicar",
     "swtMostrarNaConversa",
     "swtMostrarVisto",
     "swtRamalAtivo",

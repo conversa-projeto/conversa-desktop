@@ -5,7 +5,9 @@
 //!
 //! O que esperava esta tela:
 //! - a aba Servidor recebe o assistente da 1.13 (`frmServidor`, o mesmo form e o mesmo ViewModel),
-//!   embutido na primeira vez que ela aparece (ele põe o foco no endereço);
+//!   embutido na primeira vez que ela aparece (ele põe o foco no endereço), e o quadro "Dados deste
+//!   computador" tem a chave "Baixar imagens e vídeos só ao clicar" (MSG-18, 4.22), a
+//!   `midia_so_ao_clicar` das preferências do núcleo;
 //! - o "Limpar cache" (4.6) chama o `Nucleo::limpar_cache`, fora da thread da tela;
 //! - a Inicialização (5.7) liga e desliga o valor do Conversa no `Run` do Windows pelas
 //!   `ChavesDoUsuario` que o app recebeu ([`usar_as_chaves`]; os testes passam um falso);
@@ -328,7 +330,10 @@ fn pintar_a_aba(ui: &mut Ui, c: FrmConfiguracoesComponents, aba: Aba, permissoes
         None => super::dispositivos::ligacao::tirar_de(ui, c.pnlDispositivosEmbutido.id),
     }
     match aba {
-        Aba::Servidor => embutir_o_servidor(ui, c),
+        Aba::Servidor => {
+            embutir_o_servidor(ui, c);
+            mostrar_a_midia_so_ao_clicar(ui, c);
+        }
         Aba::Inicializacao => conferir_o_iniciar(ui, c),
         // O registro entra na primeira vez e lê de novo a cada vez que a aba aparece (8.3).
         Aba::Registro => super::registro::ligacao::mostrar_em(ui, c.pnlRegistroEmbutido.id),
@@ -393,6 +398,27 @@ pub(crate) fn limpar_o_cache(ui: &mut Ui, c: FrmConfiguracoesComponents) {
             c.btnLimparCache.set_enabled(ui, true);
         });
     });
+}
+
+/// A chave "Baixar imagens e vídeos só ao clicar" (MSG-18, 4.22) mostra a preferência do núcleo
+/// (a guardada, que volta a cada abertura). O `on_change` deste `set_checked` volta com o mesmo
+/// valor, e o [`tocar_na_midia_so_ao_clicar`] o ignora.
+fn mostrar_a_midia_so_ao_clicar(ui: &mut Ui, c: FrmConfiguracoesComponents) {
+    let Some(nucleo) = crate::telas::nucleo(ui) else {
+        return;
+    };
+    c.swtMidiaSoAoClicar.set_checked(ui, nucleo.midia_so_ao_clicar());
+}
+
+/// A pessoa tocou a chave da mídia só ao clicar: vale na hora no chat, e o núcleo a grava nas
+/// preferências fora da thread da tela (só a troca do valor guardado chega ao núcleo).
+pub(crate) fn tocar_na_midia_so_ao_clicar(ui: &mut Ui, ligar: bool) {
+    let Some(nucleo) = crate::telas::nucleo(ui) else {
+        return;
+    };
+    if nucleo.midia_so_ao_clicar() != ligar {
+        nucleo.definir_midia_so_ao_clicar(ligar);
+    }
 }
 
 /// A Inicialização apareceu: a chave mostra o que está no Windows (lido fora da thread da tela).

@@ -8,16 +8,20 @@
 //!   carregar", sem o "play"; nenhum download até o clique;
 //! - o clique baixa e mostra (sem abrir o visualizador); o clique seguinte abre;
 //! - sem a opção, tudo baixa ao aparecer, como antes; a mídia que já está na memória não espera o
-//!   clique quando a opção liga.
+//!   clique quando a opção liga;
+//! - a chave "Baixar imagens e vídeos só ao clicar" das Configurações (Servidor › Dados deste
+//!   computador) liga e desliga a opção no núcleo, que vale na hora no chat e fica gravada nas
+//!   preferências para a próxima abertura.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use aylis::controls::{ImageView, ScrollAlign, VirtualList};
-use aylis::core::{ComponentId, Ui};
-use conversa::generated::{FrmChatComponents, Icon, Label, Layout, Panel};
+use aylis::core::{ComponentId, Key, KeyEvent, Modifiers, Ui};
+use conversa::generated::{FrmChatComponents, FrmConfiguracoesComponents, Icon, Label, Layout, Panel};
 use conversa::telas::chat::ligacao as chat;
+use conversa::telas::configuracoes::ligacao as configuracoes;
 use conversa::telas::visualizador::ligacao as visualizador;
 use conversa::telas::visualizador_video::ligacao as visualizador_video;
 use conversa_banco::Banco;
@@ -620,6 +624,113 @@ fn a_minha_otimista_nao_espera_o_clique() {
     );
     deixar_andar(ui);
     assert!(s.nada_baixado(), "nada baixa");
+}
+
+/// As Configurações pelo Ctrl+, na janela principal, na aba Servidor (o quadro "Dados deste
+/// computador").
+fn abrir_o_servidor_das_configuracoes(ui: &mut Ui) -> FrmConfiguracoesComponents {
+    let janela = ui.find_path("frmPrincipal").expect("form principal");
+    ui.show(janela).expect("abre");
+    if let Some(base) = ui.control_mut(janela) {
+        base.set_size(1100.0, 860.0);
+    }
+    ui.process_posted();
+    ui.update_layout();
+    ui.key_down(
+        janela,
+        KeyEvent {
+            key: Key::Char(','),
+            modifiers: Modifiers {
+                ctrl: true,
+                ..Modifiers::default()
+            },
+            ..KeyEvent::default()
+        },
+    );
+    assert!(
+        esperar(ui, |ui| configuracoes::aberto(ui).is_some()),
+        "as Configurações abrem"
+    );
+    let c = configuracoes::aberto(ui).expect("as Configurações");
+    clicar(ui, c.btnGrupoServidor.id);
+    assert!(c.lytAbaServidor.visible(ui), "a aba Servidor à mostra");
+    assert!(c.swtMidiaSoAoClicar.visible(ui), "a chave à mostra");
+    c
+}
+
+/// A preferência gravada no disco (o arquivo que a próxima abertura lê).
+fn gravada(pasta: &Path) -> bool {
+    PreferenciasStore::abrir(pasta.join("preferencias.json"))
+        .expect("preferências")
+        .ler()
+        .midia_so_ao_clicar
+}
+
+/// MSG-18: a chave das Configurações (Servidor › Dados deste computador) liga a mídia só ao
+/// clicar no núcleo, que vale na hora no chat (nada baixa até o clique) e fica gravada para a
+/// próxima abertura; a chave mostra o que está no núcleo a cada vez que a aba aparece.
+#[test]
+fn a_chave_das_configuracoes_liga_a_midia_so_ao_clicar_e_fica_gravada() {
+    let s = Cenario::montar(false);
+    let mut app = conversa::app_com(s.nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let c = abrir_o_servidor_das_configuracoes(ui);
+    assert_eq!(c.swtMidiaSoAoClicar.text(ui), "Baixar imagens e vídeos só ao clicar");
+    assert!(!c.swtMidiaSoAoClicar.checked(ui), "desligada, como o núcleo");
+    assert!(!s.nucleo.midia_so_ao_clicar());
+
+    // Ligar: vale na hora no núcleo e chega ao arquivo das preferências (fora da tela).
+    clicar(ui, c.swtMidiaSoAoClicar.id);
+    assert!(c.swtMidiaSoAoClicar.checked(ui));
+    assert!(s.nucleo.midia_so_ao_clicar(), "a chave liga no núcleo");
+    let inicio = Instant::now();
+    while !gravada(s.pasta.path()) {
+        assert!(inicio.elapsed() < PRAZO, "a escolha não chegou às preferências");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+
+    // O comportamento mudou: no chat, a imagem espera o clique e nada baixa.
+    let chat = abrir_o_chat(ui, &s.nucleo);
+    assert!(
+        esperar_na_linha(ui, &chat, 0, |ui| sozinha(ui, &chat)
+            .is_some_and(|s| visivel(ui, s.clique))),
+        "a imagem sozinha espera o clique"
+    );
+    assert_eq!(
+        Label {
+            id: sozinha(ui, &chat).expect("a imagem").clique
+        }
+        .text(ui),
+        "Clique para abrir"
+    );
+    deixar_andar(ui);
+    assert!(s.nada_baixado(), "nada baixa antes do clique");
+
+    // A próxima abertura: outro núcleo com o mesmo arquivo começa com a chave ligada.
+    let reaberto = Nucleo::montar(
+        s.rt.handle().clone(),
+        ConfigDoNucleo {
+            preferencias: Some(Arc::new(
+                PreferenciasStore::abrir(s.pasta.path().join("preferencias.json")).expect("preferências"),
+            )),
+            banco: Some(Arc::new(Banco::em_memoria().expect("banco"))),
+            ..ConfigDoNucleo::default()
+        },
+    )
+    .expect("o núcleo reaberto");
+    assert!(reaberto.midia_so_ao_clicar(), "volta ligada na próxima abertura");
+    drop(reaberto);
+
+    // A aba mostra o núcleo de novo a cada vez que aparece; desligar pela chave também grava.
+    let c = abrir_o_servidor_das_configuracoes(ui);
+    assert!(c.swtMidiaSoAoClicar.checked(ui), "ligada, como o núcleo");
+    clicar(ui, c.swtMidiaSoAoClicar.id);
+    assert!(!s.nucleo.midia_so_ao_clicar(), "a chave desliga no núcleo");
+    let inicio = Instant::now();
+    while gravada(s.pasta.path()) {
+        assert!(inicio.elapsed() < PRAZO, "o desligado não chegou às preferências");
+        std::thread::sleep(Duration::from_millis(10));
+    }
 }
 
 fn pasta_das_fotos() -> PathBuf {

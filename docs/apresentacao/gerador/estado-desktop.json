@@ -1,4 +1,5 @@
 {
+  "MSG-18": { "d": "s", "nota": "feito em 2026-11-28: a chave \"Baixar imagens e vídeos só ao clicar\" em Configurações › Servidor › Dados deste computador, ligada à preferência midia_so_ao_clicar do núcleo (vale na hora no chat e volta na próxima abertura); o web não tem a chave (detecta a rede lenta sozinho); teste sem janela com 2 provocações" },
   "ATV-05": { "d": "s", "nota": "feito em 2026-11-28: o chat avisa o POST /atividades/reacoes-vistas com as minhas mensagens com reação de outros que têm algum pedaço à mostra, só com a janela focada, uma vez por quantidade de reações (como o useScrollManager do web); teste sem janela conferindo o corpo do POST" },
   "CON-01": { "d": "t", "nota": "feito em 2026-11-27 (sem build): a foto da pessoa (direta) e a imagem do grupo na lista, pelo avatar_url da conversa, baixadas uma vez por identificador e trocadas na linha reaproveitada; falta compilar e testar" },
   "CON-15": { "d": "t", "nota": "feito em 2026-11-27 (sem build): a imagem do grupo na lista e no cabeçalho do chat, e o emoji quando não há imagem; falta compilar e testar" },

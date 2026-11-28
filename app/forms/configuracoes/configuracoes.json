@@ -830,6 +830,28 @@
                             "hit_test": false
                           }
                         ]
+                      },
+                      {
+                        "class": "Switch",
+                        "name": "swtMidiaSoAoClicar",
+                        "style": "chave",
+                        "text": "Baixar imagens e vídeos só ao clicar",
+                        "height": 28,
+                        "align": "top",
+                        "margins": [0, 16, 0, 0],
+                        "on_change": "swtMidiaSoAoClicar_change"
+                      },
+                      {
+                        "class": "Label",
+                        "name": "lblMidiaSoAoClicar",
+                        "text": "Modo conexão lenta: as imagens e os vídeos recebidos mostram \"Clique para abrir\" ou \"Clique para carregar\" e só baixam no clique.",
+                        "align": "top",
+                        "margins": [0, 4, 0, 0],
+                        "auto_size": true,
+                        "wrap": true,
+                        "font_size": 12,
+                        "text_color": "texto_secundario",
+                        "hit_test": false
                       }
                     ]
                   }
