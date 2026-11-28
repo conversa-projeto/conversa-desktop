@@ -8,7 +8,8 @@
 //!   visualizador usa a maior ([`LADO_NO_VISUALIZADOR`]). O tamanho original vem junto: a bolha
 //!   reserva o espaço pela proporção dele.
 //! - **Os formatos** que o `image` lê aqui: PNG, JPEG, GIF e BMP. Do GIF animado fica o primeiro
-//!   quadro (o contorno da IR-11, doc 09). A imagem com transparência sai em PNG; a outra, em JPEG.
+//!   quadro; os quadros do GIF animado saem à parte, para o visualizador ([`quadros_do_gif`],
+//!   IR-11). A imagem com transparência sai em PNG; a outra, em JPEG.
 //! - **O WebP** (o `image` daqui não o lê: a *feature* traria outra dependência) vai como está ao
 //!   canvas do Aylis, que o decodifica, e o tamanho sai do cabeçalho ([`tamanho_do_webp`]); sem
 //!   giro pelo EXIF e só até [`LIMITE_DO_WEBP`].
@@ -171,6 +172,100 @@ pub fn imagem_para_copiar(caminho: &Path) -> Result<ImagemParaCopiar, String> {
         original,
         mime,
     })
+}
+
+/// Quanto os quadros de um GIF animado podem ocupar na memória, em RGBA (o canvas do Aylis guarda
+/// 96 MB de pixels na placa: os quadros cabem, e cada um sobe uma vez só).
+pub const BYTES_DOS_QUADROS: u64 = 64 * 1024 * 1024;
+/// Os quadros de um GIF que contam (o resto da animação fica de fora).
+pub const QUADROS_NO_MAXIMO: usize = 1000;
+/// A espera de um quadro abaixo desta (o 0 e o 10 ms) vira [`ESPERA_PADRAO_MS`], como nos
+/// navegadores (o GIF "o mais rápido possível" anima a 10 quadros por segundo).
+pub const ESPERA_MINIMA_MS: u32 = 20;
+pub const ESPERA_PADRAO_MS: u32 = 100;
+
+/// Um quadro do GIF animado: a imagem inteira já composta (com o que ficou dos anteriores), em
+/// RGBA sem pré-multiplicar, e quanto ele fica à mostra.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QuadroDoGif {
+    pub rgba: Vec<u8>,
+    pub espera_ms: u32,
+}
+
+/// Os quadros de um GIF animado, todos do mesmo tamanho.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GifAnimado {
+    pub largura: u32,
+    pub altura: u32,
+    pub quadros: Vec<QuadroDoGif>,
+}
+
+/// Os quadros do GIF animado do `caminho` (IR-11, ANX-04; o web anima o GIF pelo `<img>`), com até
+/// `lado` pixels no maior lado e, juntos, até [`BYTES_DOS_QUADROS`] (o GIF comprido sai menor).
+/// `None`: não é GIF, ou tem um quadro só. Do GIF com mais de [`QUADROS_NO_MAXIMO`], os primeiros.
+/// A animação repete sem fim (o `image` não diz quantas voltas o GIF pede). É disco e CPU: fora
+/// do runtime.
+pub fn quadros_do_gif(caminho: &Path, lado: u32) -> Result<Option<GifAnimado>, String> {
+    use image::AnimationDecoder;
+    use image::codecs::gif::GifDecoder;
+
+    let bytes = fs::read(caminho).map_err(|erro| erro.to_string())?;
+    if !bytes.starts_with(b"GIF8") {
+        return Ok(None);
+    }
+    let decodificador = || GifDecoder::new(std::io::Cursor::new(bytes.as_slice())).map_err(|erro| erro.to_string());
+    let (largura, altura) = decodificador()?.dimensions();
+    conferir_o_tamanho(largura, altura)?;
+    // Primeiro, quantos quadros há (o tamanho deles depende disso).
+    let mut quantos = 0usize;
+    for quadro in decodificador()?.into_frames() {
+        quadro.map_err(|erro| erro.to_string())?;
+        quantos += 1;
+        if quantos >= QUADROS_NO_MAXIMO {
+            break;
+        }
+    }
+    if quantos < 2 {
+        return Ok(None);
+    }
+    let escala = escala_dos_quadros(largura, altura, quantos, lado);
+    let (nova_largura, nova_altura) = if escala < 1.0 {
+        (
+            ((largura as f64 * escala).round() as u32).max(1),
+            ((altura as f64 * escala).round() as u32).max(1),
+        )
+    } else {
+        (largura, altura)
+    };
+    let mut quadros = Vec::with_capacity(quantos);
+    for quadro in decodificador()?.into_frames().take(quantos) {
+        let quadro = quadro.map_err(|erro| erro.to_string())?;
+        let (numerador, denominador) = quadro.delay().numer_denom_ms();
+        let espera = numerador.checked_div(denominador).unwrap_or(0);
+        let espera_ms = if espera < ESPERA_MINIMA_MS { ESPERA_PADRAO_MS } else { espera };
+        let mut buffer = quadro.into_buffer();
+        if (buffer.width(), buffer.height()) != (nova_largura, nova_altura) {
+            buffer = image::imageops::resize(&buffer, nova_largura, nova_altura, FilterType::Triangle);
+        }
+        quadros.push(QuadroDoGif {
+            rgba: buffer.into_raw(),
+            espera_ms,
+        });
+    }
+    Ok(Some(GifAnimado {
+        largura: nova_largura,
+        altura: nova_altura,
+        quadros,
+    }))
+}
+
+/// A escala dos quadros (até 1): o maior lado até `lado`, e os `quantos` quadros em RGBA até
+/// [`BYTES_DOS_QUADROS`].
+fn escala_dos_quadros(largura: u32, altura: u32, quantos: usize, lado: u32) -> f64 {
+    let pelo_lado = f64::from(lado.max(1)) / f64::from(largura.max(altura).max(1));
+    let bytes = 4.0 * f64::from(largura) * f64::from(altura) * quantos as f64;
+    let pela_memoria = (BYTES_DOS_QUADROS as f64 / bytes.max(1.0)).sqrt();
+    pelo_lado.min(pela_memoria).min(1.0)
 }
 
 /// O WebP como veio (o canvas decodifica), se não passa do limite.
@@ -566,5 +661,70 @@ mod testes {
         assert_eq!(pronta.bytes, bytes, "o canvas decodifica o WebP");
         assert_eq!((pronta.largura, pronta.altura), (300, 200));
         assert_eq!((pronta.largura_original, pronta.altura_original), (300, 200));
+    }
+
+    /// Um GIF de `lado` × `lado` com um quadro de cada cor, cada um com a sua espera.
+    fn gif(pasta: &Path, nome: &str, lado: u32, quadros: &[([u8; 4], u32)]) -> std::path::PathBuf {
+        use image::codecs::gif::{GifEncoder, Repeat};
+        use image::{Delay, Frame};
+        let caminho = pasta.join(nome);
+        let arquivo = fs::File::create(&caminho).unwrap();
+        let mut codificador = GifEncoder::new(arquivo);
+        codificador.set_repeat(Repeat::Infinite).unwrap();
+        for &(cor, espera) in quadros {
+            let buffer = RgbaImage::from_pixel(lado, lado, Rgba(cor));
+            codificador
+                .encode_frame(Frame::from_parts(buffer, 0, 0, Delay::from_numer_denom_ms(espera, 1)))
+                .unwrap();
+        }
+        drop(codificador);
+        caminho
+    }
+
+    #[test]
+    fn o_gif_animado_da_os_quadros_com_as_esperas_e_o_parado_nao() {
+        let pasta = tempfile::tempdir().unwrap();
+        let animado = gif(
+            pasta.path(),
+            "pisca.gif",
+            40,
+            &[([255, 0, 0, 255], 200), ([0, 0, 255, 255], 0), ([0, 255, 0, 255], 500)],
+        );
+        let quadros = quadros_do_gif(&animado, 4096).unwrap().expect("animado");
+        assert_eq!((quadros.largura, quadros.altura), (40, 40));
+        let esperas: Vec<u32> = quadros.quadros.iter().map(|q| q.espera_ms).collect();
+        assert_eq!(esperas, vec![200, ESPERA_PADRAO_MS, 500], "o 0 vira 100 ms, como no navegador");
+        let cor = |q: &QuadroDoGif| [q.rgba[0], q.rgba[1], q.rgba[2]];
+        assert_eq!(cor(&quadros.quadros[0]), [255, 0, 0]);
+        assert_eq!(cor(&quadros.quadros[1]), [0, 0, 255]);
+        assert_eq!(quadros.quadros[1].rgba.len(), 40 * 40 * 4);
+        // O lado pedido reduz os quadros; a imagem parada continua a do primeiro quadro.
+        let menor = quadros_do_gif(&animado, 20).unwrap().expect("animado");
+        assert_eq!(
+            (menor.largura, menor.altura, menor.quadros[0].rgba.len()),
+            (20, 20, 20 * 20 * 4)
+        );
+        let pronta = preparar_a_imagem(&animado, 4096).unwrap();
+        assert_eq!((pronta.largura_original, pronta.altura_original), (40, 40));
+        // O GIF de um quadro e o que não é GIF ficam parados.
+        let parado = gif(pasta.path(), "parado.gif", 10, &[([9, 9, 9, 255], 100)]);
+        assert_eq!(quadros_do_gif(&parado, 4096).unwrap(), None);
+        let png = gravar(
+            pasta.path(),
+            "foto.png",
+            DynamicImage::ImageRgba8(RgbaImage::from_pixel(4, 4, Rgba([1, 2, 3, 255]))),
+            ImageFormat::Png,
+        );
+        assert_eq!(quadros_do_gif(&png, 4096).unwrap(), None);
+    }
+
+    #[test]
+    fn o_gif_comprido_sai_menor_para_caber_na_memoria() {
+        // 1000 × 1000 em 100 quadros: 400 MB em RGBA; cabe em 64 MB com 0,4 do lado.
+        let escala = escala_dos_quadros(1000, 1000, 100, 4096);
+        let bytes = 4.0 * (1000.0 * escala).powi(2) * 100.0;
+        assert!(bytes <= BYTES_DOS_QUADROS as f64 + 1.0 && escala > 0.39, "{escala}");
+        assert_eq!(escala_dos_quadros(100, 50, 10, 4096), 1.0, "o pequeno fica como é");
+        assert_eq!(escala_dos_quadros(2000, 1000, 2, 500), 0.25, "o lado pedido");
     }
 }

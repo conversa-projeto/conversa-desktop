@@ -182,6 +182,18 @@ pub fn carregar(
     lado: u32,
     ao_chegar: impl FnOnce(&mut Ui, Option<ImagemPronta>) + Send + 'static,
 ) {
+    preparar_fora_da_tela(ui, origem, move |caminho| preparar_a_imagem(caminho, lado), ao_chegar);
+}
+
+/// O miolo do [`carregar`]: o arquivo de `origem` (o download pelo cache, ou o do computador) passa
+/// pelo `preparar` no `spawn_blocking`, e `ao_chegar` recebe o que saiu (ou `None`) na thread da
+/// tela. O visualizador prepara assim a imagem com os quadros do GIF animado (IR-11).
+pub fn preparar_fora_da_tela<T: Send + 'static>(
+    ui: &mut Ui,
+    origem: OrigemDoAnexo,
+    preparar: impl FnOnce(&std::path::Path) -> Result<T, String> + Send + 'static,
+    ao_chegar: impl FnOnce(&mut Ui, Option<T>) + Send + 'static,
+) {
     let Some(nucleo) = telas::nucleo(ui) else {
         ao_chegar(ui, None);
         return;
@@ -194,7 +206,7 @@ pub fn carregar(
             OrigemDoAnexo::Local(caminho) => Some(caminho),
         };
         let pronta = match caminho {
-            Some(caminho) => tokio::task::spawn_blocking(move || preparar_a_imagem(&caminho, lado))
+            Some(caminho) => tokio::task::spawn_blocking(move || preparar(&caminho))
                 .await
                 .ok()
                 .and_then(|preparada| match preparada {

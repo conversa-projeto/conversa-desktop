@@ -15,6 +15,10 @@
 //!   800% e 1 daí em diante ([`passo_do_zoom`]), de 10% a 3000%, arredondado em duas casas. A
 //!   roda aproxima no ponto do ponteiro (o ponto sob ele fica parado); o + e o − e os botões, no
 //!   meio do que está à vista. Até 100%, a imagem volta ao meio. O duplo clique volta a 100%.
+//! - **A pinça** (IR-12): a da tela de toque e a do touchpad do macOS chegam como gesto (o
+//!   `on_gesture`, com o `delta_scale`); a do touchpad do Windows, como Ctrl+roda aos pedaços de
+//!   dente ([`fator_da_pinca`]). As duas multiplicam o zoom ([`Visualizador::escalar_o_zoom`]),
+//!   sem os passos da roda, com o ponto entre os dedos parado.
 //! - **Arrastar** só com o zoom fora de 100% (W `iniciarArrasto`).
 //! - **Trocar de imagem** volta o zoom a 100% (W `abrirImagemTelaCheia`, o `resetarZoom`).
 
@@ -47,6 +51,20 @@ pub fn zoom_seguinte(zoom: f32, aproximar: bool) -> f32 {
     let passo = passo_do_zoom(zoom);
     let novo = if aproximar { zoom + passo } else { zoom - passo };
     (novo.clamp(ZOOM_MINIMO, ZOOM_MAXIMO) * 100.0).round() / 100.0
+}
+
+/// Quanto um dente do Ctrl+roda aproxima (a pinça do touchpad no Windows chega assim, aos pedaços
+/// de dente): 20%, o passo do zoom a partir de 100%.
+pub const FATOR_POR_DENTE: f32 = 1.2;
+
+/// O fator de zoom de `dentes` do Ctrl+roda (positivo: aproxima): [`FATOR_POR_DENTE`] elevado a
+/// eles, então meio dente da pinça faz metade (em escala) de um dente da roda.
+pub fn fator_da_pinca(dentes: f32) -> f32 {
+    if dentes.is_finite() {
+        FATOR_POR_DENTE.powf(dentes.clamp(-10.0, 10.0))
+    } else {
+        1.0
+    }
 }
 
 /// O estado do visualizador aberto: a galeria, a imagem à mostra, o zoom e o deslocamento (do meio
@@ -123,8 +141,29 @@ impl Visualizador {
     /// Um passo de zoom para cima (`aproximar`) ou para baixo, com o `foco` parado: a distância do
     /// ponto ao meio da imagem sem zoom (W `ajustarZoomImagem`). Até 100%, a imagem volta ao meio.
     pub fn ajustar_o_zoom(&mut self, aproximar: bool, foco: (f32, f32)) {
+        let novo = zoom_seguinte(self.zoom, aproximar);
+        self.zoom_para(novo, foco);
+    }
+
+    /// O zoom vezes o `fator` (a pinça: o `delta_scale` do gesto, ou o Ctrl+roda do touchpad
+    /// convertido por [`fator_da_pinca`]), com o `foco` parado, dentro dos limites e sem o
+    /// arredondamento dos passos (a pinça anda aos pouquinhos). `false`: o zoom não mudou.
+    pub fn escalar_o_zoom(&mut self, fator: f32, foco: (f32, f32)) -> bool {
+        if !fator.is_finite() || fator <= 0.0 {
+            return false;
+        }
+        let novo = (self.zoom * fator).clamp(ZOOM_MINIMO, ZOOM_MAXIMO);
+        if (novo - self.zoom).abs() <= f32::EPSILON {
+            return false;
+        }
+        self.zoom_para(novo, foco);
+        true
+    }
+
+    /// O zoom `novo` com o `foco` parado; até 100%, a imagem volta ao meio.
+    fn zoom_para(&mut self, novo: f32, foco: (f32, f32)) {
         let antigo = self.zoom;
-        self.zoom = zoom_seguinte(antigo, aproximar);
+        self.zoom = novo;
         if self.zoom <= 1.0 {
             self.deslocamento = (0.0, 0.0);
         } else {
@@ -370,6 +409,30 @@ mod testes {
         v.ajustar_o_zoom(true, (500.0, 500.0));
         assert_eq!(v.zoom(), ZOOM_MAXIMO);
         assert!(perto(v.deslocamento(), parado), "no máximo, nada anda");
+    }
+
+    /// A pinça (IR-12): o zoom vezes o fator, com o ponto entre os dedos parado, sem os passos.
+    #[test]
+    fn a_pinca_escala_o_zoom_no_ponto_e_para_nos_limites() {
+        let mut v = Visualizador::novo(galeria(1), 0);
+        let foco = (120.0, -40.0);
+        let ponto = sob_o_foco(&v, foco);
+        assert!(v.escalar_o_zoom(1.05, foco));
+        assert!(v.escalar_o_zoom(1.05, foco));
+        assert!((v.zoom() - 1.1025).abs() < 0.0001, "sem o arredondamento: {}", v.zoom());
+        assert_eq!(v.por_cento(), 110);
+        assert!(perto(na_tela(&v, ponto), foco), "o ponto fica entre os dedos");
+        assert!(!v.escalar_o_zoom(0.0, foco) && !v.escalar_o_zoom(f32::NAN, foco));
+        assert!(v.escalar_o_zoom(1000.0, foco));
+        assert_eq!(v.zoom(), ZOOM_MAXIMO);
+        assert!(!v.escalar_o_zoom(2.0, foco), "no máximo, nada muda");
+        assert!(v.escalar_o_zoom(0.0001, foco));
+        assert_eq!((v.zoom(), v.deslocamento()), (ZOOM_MINIMO, (0.0, 0.0)));
+        // O Ctrl+roda: um dente é 20%, meio dente a raiz disso, e os dois sentidos se desfazem.
+        assert!((fator_da_pinca(1.0) - 1.2).abs() < 0.0001);
+        assert!((fator_da_pinca(0.5) * fator_da_pinca(0.5) - 1.2).abs() < 0.0001);
+        assert!((fator_da_pinca(1.0) * fator_da_pinca(-1.0) - 1.0).abs() < 0.0001);
+        assert_eq!(fator_da_pinca(f32::INFINITY), 1.0);
     }
 
     #[test]

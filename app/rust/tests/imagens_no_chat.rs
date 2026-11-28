@@ -947,6 +947,182 @@ fn fechar_pelo_botao_e_abrir_na_imagem_da_bolha_com_texto() {
     assert!(esperar(ui, |ui| visualizador::aberto(ui).is_none()), "o Fechar fecha");
 }
 
+/// Um GIF animado de `lado` × `lado`, com um quadro de cada cor e a espera dele (ms).
+fn gif_animado(lado: u32, quadros: &[([u8; 4], u32)]) -> Vec<u8> {
+    use image::codecs::gif::{GifEncoder, Repeat};
+    use image::{Delay, Frame, Rgba, RgbaImage};
+    let mut bytes = Vec::new();
+    {
+        let mut codificador = GifEncoder::new(&mut bytes);
+        codificador.set_repeat(Repeat::Infinite).expect("repete");
+        for &(cor, espera) in quadros {
+            let quadro = Frame::from_parts(
+                RgbaImage::from_pixel(lado, lado, Rgba(cor)),
+                0,
+                0,
+                Delay::from_numer_denom_ms(espera, 1),
+            );
+            codificador.encode_frame(quadro).expect("o quadro");
+        }
+    }
+    bytes
+}
+
+/// O id da imagem no palco (cada quadro do GIF é uma imagem).
+fn no_palco(ui: &Ui, v: &FrmVisualizadorComponents) -> Option<u64> {
+    ui.get::<ImageView>(v.imgFoto.id)
+        .and_then(|i| i.picture().map(aylis::core::Image::id))
+}
+
+/// O palco já mostra um quadro do GIF (os pixels prontos, e não o arquivo parado).
+fn com_os_quadros(ui: &Ui, v: &FrmVisualizadorComponents) -> bool {
+    ui.get::<ImageView>(v.imgFoto.id)
+        .and_then(|i| i.picture().cloned())
+        .is_some_and(|p| matches!(p.source(), aylis::core::ImageSource::Rgba { .. }))
+}
+
+/// IR-11 e IR-12 (ANX-04): o GIF animado troca de quadro com o tempo, com a espera de cada um, e
+/// volta ao primeiro; a pinça (o gesto e o Ctrl+roda do touchpad) muda o zoom da imagem, e não o do
+/// app, que volta a ter as teclas e a roda dele ao fechar.
+#[test]
+fn o_gif_anima_no_visualizador_e_a_pinca_muda_o_zoom_da_imagem() {
+    use aylis::core::{GestureEvent, GesturePhase};
+    use conversa::telas::chat::midia::{ImagemDaConversa, OrigemDoAnexo};
+
+    let rt = runtime();
+    let pasta = tempfile::tempdir().expect("pasta");
+    let servidor = rt.block_on(Servidor::subir(pasta.path()));
+    let socket = SocketFalso::novo();
+    let nucleo = nucleo_na_conta(&rt, pasta.path(), &servidor, &socket);
+    let mut app = conversa::app_com(nucleo.clone()).expect("o app abre");
+    let ui = &mut app.ui;
+    let (janela, _c) = abrir_o_chat(ui, &nucleo);
+    let teclas_antes = ui.zoom_keys();
+    let zoom_do_app = ui.zoom();
+    let caminho = pasta.path().join("pisca.gif");
+    let bytes = gif_animado(
+        120,
+        &[
+            ([220, 40, 40, 255], 200),
+            ([40, 40, 220, 255], 0),
+            ([40, 200, 40, 255], 500),
+        ],
+    );
+    std::fs::write(&caminho, bytes).expect("o GIF");
+    visualizador::abrir(
+        ui,
+        vec![ImagemDaConversa {
+            mensagem_id: 99,
+            ordem: 1,
+            origem: Some(OrigemDoAnexo::Local(caminho)),
+            nome: "pisca.gif".into(),
+            legenda: String::new(),
+        }],
+        0,
+    )
+    .expect("o visualizador abre");
+    let v = aberto(ui);
+    assert!(!ui.zoom_keys(), "o Ctrl+roda é do visualizador");
+
+    assert!(esperar(ui, |ui| com_os_quadros(ui, &v)), "os quadros do GIF chegam");
+    // O GIF: o primeiro quadro fica 200 ms, o segundo (0 ms) 100 ms, o terceiro 500 ms, e volta.
+    let primeiro = no_palco(ui, &v).expect("o primeiro quadro");
+    ui.advance(0.15);
+    assert_eq!(no_palco(ui, &v), Some(primeiro), "ainda o primeiro");
+    ui.advance(0.06);
+    let segundo = no_palco(ui, &v).expect("o segundo");
+    assert_ne!(segundo, primeiro, "trocou de quadro com o tempo");
+    ui.advance(0.11);
+    let terceiro = no_palco(ui, &v).expect("o terceiro");
+    assert!(terceiro != segundo && terceiro != primeiro);
+    ui.advance(0.3);
+    assert_eq!(no_palco(ui, &v), Some(terceiro), "o terceiro fica 500 ms");
+    ui.advance(0.21);
+    assert_eq!(
+        no_palco(ui, &v),
+        Some(primeiro),
+        "do último, o primeiro (a mesma imagem)"
+    );
+    let foto = lugar(ui, v.imgFoto.id);
+    assert!(
+        (foto.width - 120.0).abs() < 1.0 && (foto.height - 120.0).abs() < 1.0,
+        "no tamanho do GIF: {foto:?}"
+    );
+
+    // A pinça (a tela de toque, o touchpad do macOS): o gesto de 1,5× dá 150%, com o ponto
+    // entre os dedos parado.
+    let ponto = PointF::new(foto.x + foto.width * 0.25, foto.y + foto.height * 0.25);
+    for (phase, escala) in [
+        (GesturePhase::Begin, 1.0),
+        (GesturePhase::Update, 1.5),
+        (GesturePhase::End, 1.0),
+    ] {
+        ui.gesture(
+            janela,
+            GestureEvent {
+                phase,
+                center: ponto,
+                scale: if phase == GesturePhase::End { 1.5 } else { escala },
+                delta_scale: escala,
+                ..Default::default()
+            },
+        );
+        ui.process_posted();
+    }
+    ui.update_layout();
+    assert_eq!(zoom(ui, &v), "150%", "a pinça amplia a imagem");
+    let depois = lugar(ui, v.imgFoto.id);
+    let relativo = |r: RectF| ((ponto.x - r.x) / r.width, (ponto.y - r.y) / r.height);
+    let (antes_rel, depois_rel) = (relativo(foto), relativo(depois));
+    assert!(
+        (antes_rel.0 - depois_rel.0).abs() < 0.005 && (antes_rel.1 - depois_rel.1).abs() < 0.005,
+        "o ponto entre os dedos fica: {antes_rel:?} → {depois_rel:?}"
+    );
+
+    // O Ctrl+roda (a pinça do touchpad do Windows chega assim): meio dente, a raiz de 1,2.
+    let passo = ui.scroll_options().wheel_step;
+    ui.wheel(
+        janela,
+        WheelEvent {
+            position: ponto,
+            delta: PointF::new(0.0, passo / 2.0),
+            modifiers: ctrl(false),
+            lines: true,
+            ..Default::default()
+        },
+    );
+    ui.process_posted();
+    ui.update_layout();
+    assert_eq!(zoom(ui, &v), "164%", "150% × √1,2");
+    ui.wheel(
+        janela,
+        WheelEvent {
+            position: ponto,
+            delta: PointF::new(0.0, -passo / 2.0),
+            modifiers: ctrl(false),
+            lines: true,
+            ..Default::default()
+        },
+    );
+    ui.process_posted();
+    assert_eq!(zoom(ui, &v), "150%", "e de volta");
+    assert_eq!(ui.zoom(), zoom_do_app, "o zoom do app não mudou");
+
+    // O Ctrl+= e o Ctrl+0 continuam sendo do app.
+    tecla(ui, janela, Key::Char('='), ctrl(false));
+    assert!((ui.zoom() - (zoom_do_app + 0.1)).abs() < 0.001, "o Ctrl+= no app");
+    tecla(ui, janela, Key::Char('0'), ctrl(false));
+    assert_eq!(ui.zoom(), 1.0, "o Ctrl+0 volta a 100%");
+    assert_eq!(zoom(ui, &v), "150%", "a imagem não mudou");
+
+    // Fechado, o relógio para e as teclas do zoom do app voltam.
+    tecla(ui, janela, Key::Escape, nada());
+    assert!(esperar(ui, |ui| visualizador::aberto(ui).is_none()), "o Esc fecha");
+    assert_eq!(ui.zoom_keys(), teclas_antes);
+    ui.advance(1.0);
+    ui.process_posted();
+}
+
 fn pasta_das_fotos() -> PathBuf {
     std::env::var_os("CONVERSA_FOTOS")
         .map(PathBuf::from)

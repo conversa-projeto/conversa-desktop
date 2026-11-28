@@ -58,6 +58,10 @@ impl FrmVisualizador {
                 ui.reply("handled", true);
                 ligacao::depois(ui, form, |ui, c, estado| ligacao::zoom_no_meio(ui, c, estado, false));
             }
+            // O zoom do app (o Ctrl+roda é do palco: as teclas do zoom ficam desligadas aqui).
+            Key::Char(letra) if (m.ctrl || m.meta) && !m.alt && ligacao::zoom_do_app(ui, letra) => {
+                ui.reply("handled", true);
+            }
             Key::Char(_) | Key::Space | Key::Tab | Key::Enter | Key::Up | Key::Down => ui.reply("handled", true),
             _ => {}
         }
@@ -129,7 +133,8 @@ impl FrmVisualizador {
         ui.set_focus(self.lytPalco.id);
     }
 
-    /// A roda: o zoom no ponto do ponteiro (para cima, mais; para baixo, menos).
+    /// A roda: o zoom no ponto do ponteiro (para cima, mais; para baixo, menos). Com o Ctrl (a
+    /// pinça do touchpad do Windows), o zoom acompanha os dentes, aos pedaços (IR-12).
     pub fn lytPalco_wheel(&mut self, ui: &mut Ui, _sender: ComponentId, args: &EventArgs) {
         let EventArgs::Wheel(roda) = args else {
             return;
@@ -140,6 +145,10 @@ impl FrmVisualizador {
         let Some(c) = FrmVisualizador::components_of(ui, self.form.id) else {
             return;
         };
+        if roda.modifiers.ctrl {
+            ligacao::pinca_pela_roda(ui, &c, &mut self.data.estado, roda);
+            return;
+        }
         let foco = ligacao::relativo_ao_meio(ui, &c, roda.position);
         let aproximar = roda.delta.y > 0.0;
         ligacao::mudar(ui, &c, &mut self.data.estado, |v| {

@@ -16,13 +16,26 @@
 //!   menu e o Ctrl+C põem a imagem à mostra, inteira, na área de transferência, pelo
 //!   [`AreaDeTransferencia::copiar_imagem`](conversa_sistema::AreaDeTransferencia::copiar_imagem)
 //!   (a escrita do contorno da IR-04). Sem aviso, como no web.
+//! - **O GIF animado** (IR-11; o web anima pelo `<img>`): os quadros vêm junto com a imagem
+//!   ([`conversa_dados::quadros_do_gif`], fora da tela) e trocam no `ImageView` por um
+//!   `Ui::set_timeout` com a espera de cada quadro, enquanto aquela imagem está à mostra. Cada
+//!   quadro é uma `Image` feita uma vez: o canvas a sobe à placa na primeira volta e a reusa
+//!   depois (trocar a imagem do controle é só trocar o id). Fechar, trocar de imagem ou a que
+//!   não abre param o relógio.
+//! - **A pinça** (IR-12): o `on_gesture` do palco (a tela de toque e o touchpad do macOS) e o
+//!   Ctrl+roda (a pinça do touchpad do Windows chega assim). Com o visualizador aberto, o
+//!   Ctrl+roda é dele: as teclas e a roda do zoom do app (o `Ui::set_zoom_keys`, 8.21) ficam
+//!   desligadas e voltam ao fechar; o Ctrl+=, o Ctrl+− e o Ctrl+0 continuam mudando o zoom do
+//!   app, pelo próprio form ([`zoom_do_app`]).
 
 use aylis::controls::{ImageView, ScrollAlign, VirtualList};
 use aylis::core::{Image, PointF};
 use aylis::prelude::*;
-use conversa_dados::{ImagemPronta, LADO_NO_VISUALIZADOR, imagem_para_copiar};
+use conversa_dados::{
+    GifAnimado, ImagemPronta, LADO_NO_VISUALIZADOR, imagem_para_copiar, preparar_a_imagem, quadros_do_gif,
+};
 
-use super::{Visualizador, ZOOM_MAXIMO, ZOOM_MINIMO, retangulo_da_imagem};
+use super::{Visualizador, ZOOM_MAXIMO, ZOOM_MINIMO, fator_da_pinca, retangulo_da_imagem};
 use crate::generated::{FrmPrincipal, FrmVisualizador, FrmVisualizadorComponents, Icon, Panel, PanelStyle};
 use crate::telas;
 use crate::telas::chat::colar;
@@ -41,9 +54,10 @@ const OPACIDADE_DAS_OUTRAS: f64 = 0.6;
 /// O arrasto mais curto que isso ainda é um clique (o fundo fecha).
 const ARRASTO_MINIMO: f32 = 4.0;
 
-/// O visualizador aberto (no `Ui`): o form.
+/// O visualizador aberto (no `Ui`): o form, e se as teclas e a roda do zoom do app estavam
+/// ligadas antes dele (voltam assim ao fechar).
 #[derive(Default)]
-struct VisualizadorAberto(Option<ComponentId>);
+struct VisualizadorAberto(Option<ComponentId>, Option<bool>);
 
 /// A imagem à mostra, já carregada: a chave da origem, a imagem e o tamanho original.
 #[derive(Debug, Clone)]
@@ -51,6 +65,19 @@ pub(crate) struct ImagemCheia {
     chave: String,
     imagem: Image,
     tamanho: (u32, u32),
+    /// Os quadros do GIF animado, com a espera de cada um em milissegundos (vazio: parada).
+    quadros: Vec<(Image, u32)>,
+    /// O quadro à mostra.
+    quadro: usize,
+}
+
+impl ImagemCheia {
+    /// O que vai no palco agora: o quadro à mostra, ou a imagem parada.
+    fn a_mostra(&self) -> Image {
+        self.quadros
+            .get(self.quadro)
+            .map_or_else(|| self.imagem.clone(), |(quadro, _)| quadro.clone())
+    }
 }
 
 /// Como está a imagem à mostra.
@@ -80,6 +107,8 @@ pub(crate) struct EstadoDoForm {
     pub(crate) visualizador: Option<Visualizador>,
     pub(crate) carga: Carga,
     pub(crate) arrasto: Option<Arrasto>,
+    /// O `set_timeout` do próximo quadro do GIF animado.
+    relogio: Option<u64>,
 }
 
 /// O visualizador aberto agora, se houver.
@@ -101,7 +130,18 @@ pub fn abrir(ui: &mut Ui, galeria: Vec<ImagemDaConversa>, atual: usize) -> Resul
     let c = FrmVisualizador::create_in(ui, principal.form.id)?;
     c.form.set_align(ui, aylis::prelude::Align::Contents);
     let form = c.form.id;
-    ui.extension::<VisualizadorAberto>().0 = Some(form);
+    let teclas_do_zoom = ui.zoom_keys();
+    *ui.extension::<VisualizadorAberto>() = VisualizadorAberto(Some(form), Some(teclas_do_zoom));
+    // O Ctrl+roda (a pinça do touchpad do Windows) fica com o palco enquanto ele está aberto.
+    ui.set_zoom_keys(false);
+    // A pinça da tela de toque e do touchpad do macOS: ligada aqui, como o clique das miniaturas
+    // (o form não muda, e o `generated/` também não).
+    ui.on(c.lytPalco.id, "on_gesture", move |ui, _, args| {
+        if let EventArgs::Gesture(gesto) = args {
+            let gesto = *gesto;
+            depois(ui, form, move |ui, c, estado| pinca(ui, c, estado, gesto));
+        }
+    });
     ui.with_form::<FrmVisualizador>(form, move |frm, ui| {
         frm.data.estado.visualizador = Some(Visualizador::novo(galeria, atual));
         mostrar(ui, &c, &mut frm.data.estado);
@@ -113,11 +153,56 @@ pub fn abrir(ui: &mut Ui, galeria: Vec<ImagemDaConversa>, atual: usize) -> Resul
 /// Fecha o visualizador aberto. Fora de um handler do próprio form: quem está nele fecha pelo
 /// [`fechar_depois`].
 pub fn fechar(ui: &mut Ui) {
-    if let Some(form) = ui.extension::<VisualizadorAberto>().0.take()
+    let VisualizadorAberto(form, teclas_do_zoom) = std::mem::take(ui.extension::<VisualizadorAberto>());
+    if let Some(ligadas) = teclas_do_zoom {
+        ui.set_zoom_keys(ligadas);
+    }
+    if let Some(form) = form
         && ui.contains(form)
     {
         ui.free(form);
     }
+}
+
+/// A pinça do gesto (a tela de toque, o touchpad do macOS): o zoom vezes o `delta_scale`, com o
+/// ponto entre os dedos parado (o `center` vem no palco).
+pub(crate) fn pinca(ui: &mut Ui, c: &FrmVisualizadorComponents, estado: &mut EstadoDoForm, gesto: GestureEvent) {
+    if gesto.phase != GesturePhase::Update {
+        return;
+    }
+    let foco = relativo_ao_meio(ui, c, gesto.center);
+    mudar(ui, c, estado, |v| v.escalar_o_zoom(gesto.delta_scale, foco));
+}
+
+/// O Ctrl+roda (a pinça do touchpad do Windows, ou a roda do mouse com o Ctrl): o zoom pelo
+/// [`fator_da_pinca`] dos dentes, no ponto do ponteiro.
+pub(crate) fn pinca_pela_roda(
+    ui: &mut Ui,
+    c: &FrmVisualizadorComponents,
+    estado: &mut EstadoDoForm,
+    roda: &WheelEvent,
+) {
+    let passo = if roda.lines {
+        ui.scroll_options().wheel_step
+    } else {
+        aylis::core::WHEEL_LINE
+    };
+    let dentes = roda.delta.y / passo.max(1.0);
+    let foco = relativo_ao_meio(ui, c, roda.position);
+    mudar(ui, c, estado, |v| v.escalar_o_zoom(fator_da_pinca(dentes), foco));
+}
+
+/// O Ctrl+=, o Ctrl+− e o Ctrl+0 no visualizador: o zoom do app, como a plataforma faz com as
+/// teclas do zoom ligadas (de 10 em 10%; o Ctrl+0 volta a 100%). `false`: não era uma delas.
+pub(crate) fn zoom_do_app(ui: &mut Ui, letra: char) -> bool {
+    let zoom = ui.zoom();
+    match letra {
+        '+' | '=' => ui.set_zoom(zoom + 0.1),
+        '-' => ui.set_zoom(zoom - 0.1),
+        '0' => ui.set_zoom(1.0),
+        _ => return false,
+    }
+    true
 }
 
 /// O Esc, o "Fechar" e o clique no fundo: fecha depois do handler, e o foco volta ao campo do chat.
@@ -236,6 +321,7 @@ fn pedir_a_imagem(
         return;
     };
     let Some(origem) = imagem.origem.clone() else {
+        parar_o_relogio(ui, estado);
         estado.carga = Carga::Falhou(String::new());
         return;
     };
@@ -249,28 +335,97 @@ fn pedir_a_imagem(
         return;
     }
     // A anterior sai da memória já (só a à mostra fica).
+    parar_o_relogio(ui, estado);
     estado.carga = Carga::Carregando(chave.clone());
     let form = c.form.id;
-    miniaturas::carregar(ui, origem, LADO_NO_VISUALIZADOR, move |ui, pronta| {
+    let preparar = |caminho: &std::path::Path| {
+        let pronta = preparar_a_imagem(caminho, LADO_NO_VISUALIZADOR)?;
+        let quadros = quadros_do_gif(caminho, LADO_NO_VISUALIZADOR).unwrap_or_else(|erro| {
+            tracing::info!(%erro, "o GIF não anima: fica o primeiro quadro");
+            None
+        });
+        Ok((pronta, quadros))
+    };
+    miniaturas::preparar_fora_da_tela(ui, origem, preparar, move |ui, pronta| {
         chegou(ui, form, chave, pronta);
     });
 }
 
+/// Para o relógio do GIF animado (a imagem que sai do palco).
+fn parar_o_relogio(ui: &mut Ui, estado: &mut EstadoDoForm) {
+    if let Some(relogio) = estado.relogio.take() {
+        ui.clear_timeout(relogio);
+    }
+}
+
+/// Marca o próximo quadro do GIF à mostra, depois da espera do quadro de agora.
+fn agendar_o_quadro(ui: &mut Ui, form: ComponentId, estado: &mut EstadoDoForm) {
+    parar_o_relogio(ui, estado);
+    let Carga::Pronta(cheia) = &estado.carga else {
+        return;
+    };
+    if cheia.quadros.len() < 2 {
+        return;
+    }
+    let Some(&(_, espera)) = cheia.quadros.get(cheia.quadro) else {
+        return;
+    };
+    let chave = cheia.chave.clone();
+    let relogio = ui.set_timeout(u64::from(espera), move |ui| {
+        no_form(ui, form, move |ui, c, estado| proximo_quadro(ui, c, estado, &chave));
+    });
+    estado.relogio = Some(relogio);
+}
+
+/// O relógio do GIF venceu: o quadro seguinte (do último, o primeiro) vai ao palco, se a imagem
+/// `chave` ainda é a à mostra.
+fn proximo_quadro(ui: &mut Ui, c: &FrmVisualizadorComponents, estado: &mut EstadoDoForm, chave: &str) {
+    estado.relogio = None;
+    let Carga::Pronta(cheia) = &mut estado.carga else {
+        return;
+    };
+    if cheia.chave != chave || cheia.quadros.len() < 2 {
+        return;
+    }
+    cheia.quadro = (cheia.quadro + 1) % cheia.quadros.len();
+    let quadro = cheia.a_mostra();
+    if let Some(view) = ui.get_mut::<ImageView>(c.imgFoto.id) {
+        view.set_picture(Some(quadro));
+    }
+    ui.invalidate();
+    agendar_o_quadro(ui, c.form.id, estado);
+}
+
+/// Os quadros do GIF animado como imagens do Aylis (feitas uma vez; o canvas guarda cada uma).
+fn imagens_dos_quadros(gif: Option<GifAnimado>) -> Vec<(Image, u32)> {
+    let Some(gif) = gif else {
+        return Vec::new();
+    };
+    let (largura, altura) = (gif.largura, gif.altura);
+    gif.quadros
+        .into_iter()
+        .map(|q| (Image::rgba(largura, altura, q.rgba), q.espera_ms))
+        .collect()
+}
+
 /// A imagem `chave` chegou (ou não abriu): se ainda é a à mostra, ela entra no palco.
-fn chegou(ui: &mut Ui, form: ComponentId, chave: String, pronta: Option<ImagemPronta>) {
+fn chegou(ui: &mut Ui, form: ComponentId, chave: String, pronta: Option<(ImagemPronta, Option<GifAnimado>)>) {
     no_form(ui, form, move |ui, c, estado| {
         if !matches!(&estado.carga, Carga::Carregando(k) if *k == chave) {
             return;
         }
         estado.carga = match pronta {
-            Some(pronta) => Carga::Pronta(ImagemCheia {
+            Some((pronta, gif)) => Carga::Pronta(ImagemCheia {
                 chave,
                 imagem: Image::encoded(pronta.bytes),
                 tamanho: (pronta.largura_original, pronta.altura_original),
+                quadros: imagens_dos_quadros(gif),
+                quadro: 0,
             }),
             None => Carga::Falhou(chave),
         };
         posicionar(ui, c, estado);
+        agendar_o_quadro(ui, form, estado);
     });
 }
 
@@ -309,7 +464,7 @@ pub(crate) fn posicionar(ui: &mut Ui, c: &FrmVisualizadorComponents, estado: &Es
     };
     // O que desenhar: a imagem cheia ou, enquanto ela não vem, a miniatura da bolha.
     let (desenho, falhou) = match &estado.carga {
-        Carga::Pronta(cheia) => (Some((cheia.imagem.clone(), cheia.tamanho)), false),
+        Carga::Pronta(cheia) => (Some((cheia.a_mostra(), cheia.tamanho)), false),
         Carga::Falhou(_) => (None, true),
         Carga::Carregando(_) | Carga::Nenhuma => {
             let provisoria = v
@@ -559,6 +714,7 @@ mod testes {
             visualizador: Some(Visualizador::novo(vec![imagem], 0)),
             carga,
             arrasto: None,
+            relogio: None,
         }
     }
 
