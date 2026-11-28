@@ -30,14 +30,14 @@
             "height": 40,
             "align": "right",
             "margins": [12, 0, 0, 0],
-            "icon": "material:close",
+            "icon": "heroicons:fechar",
             "icon_size": 20,
             "style": "acao_do_chat"
           },
           {
             "class": "Icon",
             "name": "icnResumo",
-            "icon": "fluent:sparkle",
+            "icon": "heroicons:brilhos",
             "width": 20,
             "height": 20,
             "align": "left",

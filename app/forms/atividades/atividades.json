@@ -157,7 +157,7 @@
                         "class": "Button",
                         "name": "btnConcluirAtividade",
                         "text": "",
-                        "icon": "material:check",
+                        "icon": "heroicons:check",
                         "icon_size": 16,
                         "hint": "Marcar como concluída",
                         "height": 28,

@@ -172,7 +172,7 @@ fn mostrar(
             ui,
             &aylis::tr("Nenhuma mensagem nesta pasta."),
             &aylis::tr("No chat, arraste ao lado das mensagens para selecioná-las e solte-as aqui no painel."),
-            "fluent:folder",
+            "heroicons-solid:pasta",
         ),
         _ => painel.esconder(ui),
     }

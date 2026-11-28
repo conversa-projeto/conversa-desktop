@@ -407,7 +407,7 @@ fn chamada_de_voz_na_direta_manda_o_iniciar_com_o_outro_e_eu_e_abre_a_janela_de_
     assert_eq!(j.lblEstadoChamando.text(ui), "Chamando...");
     assert_eq!(j.lblParaQuem.text(ui), "Bruno Lima", "o outro, sem mim");
     assert_eq!(j.lblTipoChamando.text(ui), "Somente Áudio");
-    assert_eq!(j.icoTipoChamando.icon(ui), "material:call-fill");
+    assert_eq!(j.icoTipoChamando.icon(ui), "heroicons:telefone");
     assert_eq!(j.btnDesligar.accessible_name(ui), "Cancelar", "o nome para o Narrador");
     assert_eq!(j.btnDesligar.hint(ui), "Cancelar (Ctrl+Shift+H)");
     assert!(j.btnDesligar.enabled(ui));
@@ -432,7 +432,7 @@ fn chamada_de_video_vai_com_o_tipo_2_e_a_camera_nunca_abre() {
     let ui = cena.ui();
     let j = componentes(ui, form);
     assert_eq!(j.lblTipoChamando.text(ui), "Vídeo + Áudio");
-    assert_eq!(j.icoTipoChamando.icon(ui), "material:videocam-fill");
+    assert_eq!(j.icoTipoChamando.icon(ui), "heroicons:video");
 }
 
 #[test]

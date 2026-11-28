@@ -298,9 +298,9 @@ pub fn pilulas(estado: &EstadoChamada, eu: Option<i64>) -> Pilulas {
         ativa: em_curso && (!sem_midia || ativa),
         cor: de_midia(microfone_ligado),
         icone: if microfone_ligado {
-            "material:mic-fill"
+            "heroicons:microfone"
         } else {
-            "material:mic_off-fill"
+            "heroicons:microfone-desligado"
         },
         nome: if sem_midia && ativa {
             aylis::tr("Ativar microfone")
@@ -319,26 +319,26 @@ pub fn pilulas(estado: &EstadoChamada, eu: Option<i64>) -> Pilulas {
             visivel: ativa,
             ativa: ativa && estado.etapa_video.is_none(),
             cor: CorDaPilula::Neutra,
-            icone: "material:videocam",
+            icone: "heroicons:video",
             nome: aylis::tr("Ativar vídeo"),
         }
     } else {
         Pilula {
-        visivel: estado.tipo == TipoChamada::Video || com_camera,
-        ativa: em_curso && (com_camera || (sem_midia && ativa)),
-        cor: de_midia(camera_ligada),
-        icone: if camera_ligada {
-            "material:videocam-fill"
-        } else {
-            "material:videocam_off-fill"
-        },
-        nome: if sem_midia && ativa {
-            aylis::tr("Ativar câmera")
-        } else if camera_ligada {
-            aylis::tr("Câmera ligada")
-        } else {
-            aylis::tr("Câmera desligada")
-        },
+            visivel: estado.tipo == TipoChamada::Video || com_camera,
+            ativa: em_curso && (com_camera || (sem_midia && ativa)),
+            cor: de_midia(camera_ligada),
+            icone: if camera_ligada {
+                "heroicons:video"
+            } else {
+                "heroicons:video-desligado"
+            },
+            nome: if sem_midia && ativa {
+                aylis::tr("Ativar câmera")
+            } else if camera_ligada {
+                aylis::tr("Câmera ligada")
+            } else {
+                aylis::tr("Câmera desligada")
+            },
         }
     };
     let som = Pilula {
@@ -346,9 +346,9 @@ pub fn pilulas(estado: &EstadoChamada, eu: Option<i64>) -> Pilulas {
         ativa: em_curso,
         cor: de_midia(estado.som_ligado),
         icone: if estado.som_ligado {
-            "material:volume_up-fill"
+            "heroicons:alto-falante"
         } else {
-            "material:volume_off-fill"
+            "heroicons:alto-falante-mudo"
         },
         nome: if estado.som_ligado {
             aylis::tr("Som ligado")
@@ -364,11 +364,8 @@ pub fn pilulas(estado: &EstadoChamada, eu: Option<i64>) -> Pilulas {
         visivel: ativa || (em_curso && compartilhando),
         ativa: em_curso && (compartilhando || (ativa && estado.tipo == TipoChamada::Video)),
         cor: de_destaque(compartilhando),
-        icone: if compartilhando {
-            "material:stop_screen_share"
-        } else {
-            "material:screen_share"
-        },
+        // O web mostra o mesmo ícone compartilhando ou não; a pílula ativa diz o estado.
+        icone: "heroicons:tela",
         nome: if compartilhando {
             aylis::tr("Compartilhando a tela")
         } else {
@@ -379,7 +376,7 @@ pub fn pilulas(estado: &EstadoChamada, eu: Option<i64>) -> Pilulas {
         visivel: ativa,
         ativa: false,
         cor: de_destaque(false),
-        icone: "material:chat",
+        icone: "heroicons:balao",
         nome: aylis::tr("Chat da chamada"),
     };
     let tela_de_outro = estado.telas.iter().any(|&quem| Some(quem) != eu);
@@ -387,7 +384,7 @@ pub fn pilulas(estado: &EstadoChamada, eu: Option<i64>) -> Pilulas {
         visivel: ativa && tela_de_outro,
         ativa: false,
         cor: de_destaque(false),
-        icone: "material:ads_click",
+        icone: "heroicons:cursor",
         nome: aylis::tr("Apontar na tela compartilhada"),
     };
     Pilulas {
@@ -649,9 +646,9 @@ pub fn ao_redimensionar(ui: &mut Ui, form: ComponentId) {
         return;
     };
     let (icone, texto) = if ui.is_maximized(form) {
-        ("material:close_fullscreen", aylis::tr("Restaurar"))
+        ("heroicons:recolher", aylis::tr("Restaurar"))
     } else {
-        ("material:open_in_full", aylis::tr("Expandir"))
+        ("heroicons:expandir", aylis::tr("Expandir"))
     };
     c.btnExpandirChamada.set_icon(ui, icone);
     c.btnExpandirChamada.set_hint(ui, texto.clone());
@@ -771,9 +768,9 @@ mod testes {
             (p.microfone.cor, p.camera.cor, p.som.cor),
             (CorDaPilula::Vermelha, CorDaPilula::Vermelha, CorDaPilula::Vermelha)
         );
-        assert_eq!(p.microfone.icone, "material:mic_off-fill");
-        assert_eq!(p.camera.icone, "material:videocam_off-fill");
-        assert_eq!(p.som.icone, "material:volume_off-fill");
+        assert_eq!(p.microfone.icone, "heroicons:microfone-desligado");
+        assert_eq!(p.camera.icone, "heroicons:video-desligado");
+        assert_eq!(p.som.icone, "heroicons:alto-falante-mudo");
         assert_eq!(p.microfone.nome, "Microfone desligado");
         assert_eq!(p.camera.nome, "Câmera desligada");
         assert_eq!(p.som.nome, "Som desligado");
@@ -799,7 +796,7 @@ mod testes {
         let p = pilulas(&estado, Some(7));
         assert_eq!(p.tela.cor, CorDaPilula::Azul);
         assert_eq!(p.tela.nome, "Compartilhando a tela");
-        assert_eq!(p.tela.icone, "material:stop_screen_share");
+        assert_eq!(p.tela.icone, "heroicons:tela");
         assert!(!p.ponteiro.visivel, "a minha tela não tem ponteiro");
         estado.telas = BTreeSet::from([8]);
         let p = pilulas(&estado, Some(7));
@@ -839,7 +836,10 @@ mod testes {
         // Ligando o vídeo, travada (contra o clique duplo).
         audio.etapa_video = Some(conversa_chamada::EtapaVideo::Camera);
         assert!(!pilulas(&audio, Some(7)).camera.ativa);
-        let chamando = pilulas(&em(FaseChamada::Chamando, TipoChamada::Audio, MidiaLocal::Audio), Some(7));
+        let chamando = pilulas(
+            &em(FaseChamada::Chamando, TipoChamada::Audio, MidiaLocal::Audio),
+            Some(7),
+        );
         assert!(!chamando.camera.visivel, "chamando, ainda não");
     }
 
@@ -872,7 +872,10 @@ mod testes {
         assert!(p.tela.visivel && p.tela.ativa);
         // Chamando já com a tela (CHA-02): a pílula aparece para parar.
         estado.fase = FaseChamada::Chamando;
-        assert!(!pilulas(&estado, Some(7)).tela.visivel, "chamando sem a tela, não aparece");
+        assert!(
+            !pilulas(&estado, Some(7)).tela.visivel,
+            "chamando sem a tela, não aparece"
+        );
         estado.telas = BTreeSet::from([7]);
         let p = pilulas(&estado, Some(7));
         assert!(p.tela.visivel && p.tela.ativa);

@@ -270,12 +270,12 @@ pub fn texto_da_hora(criado_em: Option<OffsetDateTime>, fuso: impl Fn(OffsetDate
     criado_em.map_or_else(String::new, |momento| hora_no_fuso(momento, fuso(momento)))
 }
 
-/// O ícone da seta (os do Kotlin: `CallMissed`, `CallMade`, `CallReceived`).
+/// O ícone da seta, o do web (`ChamadaHistorico.vue`): para fora na efetuada, para dentro
+/// na recebida e na perdida (a perdida se distingue pela cor).
 pub fn icone_da_seta(seta: SetaDaChamada) -> &'static str {
     match seta {
-        SetaDaChamada::Perdida => "material:call_missed",
-        SetaDaChamada::Efetuada => "material:call_made",
-        SetaDaChamada::Recebida => "material:call_received",
+        SetaDaChamada::Efetuada => "heroicons-mini:seta-efetuada",
+        SetaDaChamada::Perdida | SetaDaChamada::Recebida => "heroicons-mini:seta-recebida",
     }
 }
 
@@ -421,7 +421,7 @@ mod testes {
         assert_eq!(texto_da_hora(None, sao_paulo), "");
         assert_eq!(texto_do_vazio(true), "Nenhuma chamada perdida");
         assert_eq!(texto_do_vazio(false), "Nenhuma chamada");
-        assert_eq!(icone_da_seta(SetaDaChamada::Recebida), "material:call_received");
+        assert_eq!(icone_da_seta(SetaDaChamada::Recebida), "heroicons-mini:seta-recebida");
         assert_eq!(cor_da_seta(CorDaSeta::Cancelada), "texto_terciario");
     }
 

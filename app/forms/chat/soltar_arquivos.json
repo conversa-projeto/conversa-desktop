@@ -37,7 +37,7 @@
                   {
                     "class": "Icon",
                     "name": "icoSoltar",
-                    "icon": "material:cloud_upload",
+                    "icon": "heroicons:nuvem-enviar",
                     "align": "client",
                     "color": "primaria",
                     "hit_test": false

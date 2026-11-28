@@ -46,10 +46,22 @@ pub struct BotaoDaChamada {
     pub ativo: bool,
 }
 
+/// O ícone da pílula na miniatura. As pílulas usam os ícones de traço do web (Heroicons), e o
+/// [`desenhar`] daqui só pinta o preenchimento: na miniatura vão os preenchidos equivalentes.
+fn icone_preenchido(icone: &'static str) -> &'static str {
+    match icone {
+        "heroicons:microfone" => "material:mic-fill",
+        "heroicons:microfone-desligado" => "material:mic_off-fill",
+        "heroicons:video" => "material:videocam-fill",
+        "heroicons:video-desligado" => "material:videocam_off-fill",
+        outro => outro,
+    }
+}
+
 fn de_pilula(id: i64, pilula: &Pilula) -> BotaoDaChamada {
     BotaoDaChamada {
         id,
-        icone: pilula.icone,
+        icone: icone_preenchido(pilula.icone),
         cor: match pilula.cor {
             CorDaPilula::Vermelha => COR_VERMELHA,
             CorDaPilula::Neutra | CorDaPilula::Azul => COR_NEUTRA,
@@ -223,10 +235,7 @@ fn nativos(ui: &mut Ui, estado: &EstadoChamada) -> Vec<BotaoDaMiniatura> {
 /// não perder a mensagem. Sem a janela na barra ainda, o Windows recusa, e os botões vão quando ela
 /// nascer ([`botao_criado`]).
 pub fn aplicar(ui: &mut Ui, form: ComponentId, estado: &EstadoChamada) {
-    let Some((barra, hwnd, gancho)) = ui
-        .extension_ref::<MiniaturaDoApp>()
-        .and_then(|m| m.ligada.clone())
-    else {
+    let Some((barra, hwnd, gancho)) = ui.extension_ref::<MiniaturaDoApp>().and_then(|m| m.ligada.clone()) else {
         return;
     };
     if let Some(gancho) = gancho
@@ -256,10 +265,7 @@ pub fn aplicar(ui: &mut Ui, form: ComponentId, estado: &EstadoChamada) {
 /// O botão da janela da chamada nasceu na barra (o `TaskbarButtonCreated`: a janela apareceu, ou o
 /// Explorer reiniciou): os botões vão de novo, com o estado de agora.
 pub fn botao_criado(ui: &mut Ui, form: ComponentId) {
-    let Some((barra, hwnd, _)) = ui
-        .extension_ref::<MiniaturaDoApp>()
-        .and_then(|m| m.ligada.clone())
-    else {
+    let Some((barra, hwnd, _)) = ui.extension_ref::<MiniaturaDoApp>().and_then(|m| m.ligada.clone()) else {
         return;
     };
     if chamando::aberta(ui) != Some(form) {
@@ -276,10 +282,7 @@ pub fn botao_criado(ui: &mut Ui, form: ComponentId) {
 
 /// A janela da chamada vai fechar: o gancho sai, e a barra solta os ícones dela.
 pub fn esquecer(ui: &mut Ui, form: ComponentId) {
-    let Some((barra, hwnd, gancho)) = ui
-        .extension_ref::<MiniaturaDoApp>()
-        .and_then(|m| m.ligada.clone())
-    else {
+    let Some((barra, hwnd, gancho)) = ui.extension_ref::<MiniaturaDoApp>().and_then(|m| m.ligada.clone()) else {
         return;
     };
     let guardado = ui.extension::<MiniaturaDoApp>();
@@ -347,7 +350,13 @@ mod testes {
             resumo(&b),
             [
                 (MINIATURA_MICROFONE, "material:mic-fill", COR_NEUTRA, true, true),
-                (MINIATURA_CAMERA, "material:videocam_off-fill", COR_VERMELHA, false, false),
+                (
+                    MINIATURA_CAMERA,
+                    "material:videocam_off-fill",
+                    COR_VERMELHA,
+                    false,
+                    false
+                ),
                 (MINIATURA_SAIR, "material:call_end-fill", COR_VERMELHA, true, true),
             ]
         );
@@ -410,7 +419,10 @@ mod testes {
                 (TipoChamada::Video, MidiaLocal::AudioVideo),
                 (TipoChamada::Video, MidiaLocal::Nenhuma),
             ] {
-                let ids: Vec<i64> = botoes(&estado(fase, tipo, midia), Some(7)).iter().map(|b| b.id).collect();
+                let ids: Vec<i64> = botoes(&estado(fase, tipo, midia), Some(7))
+                    .iter()
+                    .map(|b| b.id)
+                    .collect();
                 assert_eq!(ids, [MINIATURA_MICROFONE, MINIATURA_CAMERA, MINIATURA_SAIR]);
             }
         }
@@ -422,7 +434,10 @@ mod testes {
         let icone = Icon::from_svg("", "M25 25h50v50H25Z", 100.0).expect("o caminho");
         let cor = Color::rgba(0xD4, 0x42, 0x42, 0xFF);
         let desenho = desenhar(&icone, cor, 16);
-        assert_eq!((desenho.largura, desenho.altura, desenho.pixels.len()), (16, 16, 16 * 16 * 4));
+        assert_eq!(
+            (desenho.largura, desenho.altura, desenho.pixels.len()),
+            (16, 16, 16 * 16 * 4)
+        );
         let pixel = |x: usize, y: usize| desenho.pixels[(y * 16 + x) * 4..(y * 16 + x) * 4 + 4].to_vec();
         assert_eq!(pixel(8, 8), [0xD4, 0x42, 0x42, 0xFF], "o meio, cheio na cor");
         assert_eq!(pixel(0, 0), [0, 0, 0, 0], "o canto, transparente");

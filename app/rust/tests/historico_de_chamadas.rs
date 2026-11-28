@@ -384,15 +384,18 @@ fn a_secao_chamadas_mostra_o_historico_em_grupos_por_dia_e_le_de_novo_a_cada_vol
     };
     assert_eq!(
         seta(ui, 1),
-        ("material:call_made".to_owned(), "chamada_realizada".to_owned())
+        (
+            "heroicons-mini:seta-efetuada".to_owned(),
+            "chamada_realizada".to_owned()
+        )
     );
     assert_eq!(
         seta(ui, 2),
-        ("material:call_missed".to_owned(), "chamada_perdida".to_owned())
+        ("heroicons-mini:seta-recebida".to_owned(), "chamada_perdida".to_owned())
     );
     assert_eq!(
         seta(ui, 4),
-        ("material:call_received".to_owned(), "chamada_recebida".to_owned())
+        ("heroicons-mini:seta-recebida".to_owned(), "chamada_recebida".to_owned())
     );
     assert_eq!(
         ui.color_name(label(ui, linha(ui, &c, 2), "lblNomeHistorico").id, "text_color"),

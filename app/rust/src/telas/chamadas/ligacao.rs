@@ -150,7 +150,7 @@ fn mostrar_o_estado(ui: &mut Ui, c: FrmChamadasComponents, painel: PainelDeEstad
             painel.erro(ui, texto, Some(tentar));
         }
         CargaDoHistorico::Pronta if linhas.is_empty() => {
-            painel.vazio(ui, &texto_do_vazio(estado.so_perdidas), "", "phone");
+            painel.vazio(ui, &texto_do_vazio(estado.so_perdidas), "", "heroicons:telefone");
         }
         CargaDoHistorico::Pronta => painel.esconder(ui),
     }

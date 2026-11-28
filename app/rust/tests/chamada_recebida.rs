@@ -431,7 +431,7 @@ fn o_51_abre_a_janela_no_topo_sem_roubar_o_teclado_com_o_toast_o_toque_e_o_pisca
         "o nome comprido cortado aparece na dica"
     );
     assert_eq!(c.lblTipoRecebida.text(ui), "Somente Áudio");
-    assert_eq!(c.icoTipoRecebida.icon(ui), "material:call-fill");
+    assert_eq!(c.icoTipoRecebida.icon(ui), "heroicons:telefone");
     assert!(!c.lytSoAssistir.visible(ui), "o só assistir é da de vídeo");
     assert_eq!(c.form.height(ui), 300.0);
 
@@ -469,7 +469,7 @@ fn na_de_video_o_atender_so_assistindo_aparece() {
     let ui = cena.ui();
     let c = componentes(ui, form);
     assert_eq!(c.lblTipoRecebida.text(ui), "Vídeo + Áudio");
-    assert_eq!(c.icoTipoRecebida.icon(ui), "material:videocam-fill");
+    assert_eq!(c.icoTipoRecebida.icon(ui), "heroicons:video");
     assert!(c.lytSoAssistir.visible(ui));
     assert_eq!(c.btnSoAssistir.text(ui), "Atender só assistindo");
     assert_eq!(c.form.height(ui), 344.0);

@@ -149,7 +149,7 @@ fn mostrar_a_lista(ui: &mut Ui, c: FrmAtividadesComponents, painel: PainelDeEsta
     } else if lista.carregando || !lista.lida {
         painel.carregando(ui, &aylis::tr("Carregando..."));
     } else {
-        painel.vazio(ui, &titulo_do_vazio(), &texto_do_vazio(), "bell");
+        painel.vazio(ui, &titulo_do_vazio(), &texto_do_vazio(), "heroicons:sino");
     }
     c.pnlEstadoAtividades.set_visible(ui, !com_lista);
     c.lstAtividades.set_visible(ui, com_lista);

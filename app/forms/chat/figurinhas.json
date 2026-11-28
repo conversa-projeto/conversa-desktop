@@ -30,7 +30,7 @@
             "height": 40,
             "align": "right",
             "margins": [12, 0, 0, 0],
-            "icon": "material:close",
+            "icon": "heroicons:fechar",
             "icon_size": 20,
             "style": "acao_do_chat"
           },

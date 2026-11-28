@@ -139,7 +139,7 @@
                 "class": "Button",
                 "name": "btnCopiar",
                 "text": "",
-                "icon": "material:content_copy",
+                "icon": "heroicons-mini:copiar",
                 "icon_size": 16,
                 "hint": "Copiar imagem (Ctrl+C)",
                 "width": 32,

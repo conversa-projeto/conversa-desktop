@@ -28,7 +28,7 @@
             "width": 32,
             "height": 32,
             "align": "right",
-            "icon": "material:close",
+            "icon": "heroicons:fechar",
             "icon_size": 18,
             "style": "acao_do_chat"
           }
@@ -209,7 +209,7 @@
             "width": 124,
             "align": "right",
             "margins": [12, 0, 0, 0],
-            "icon": "attach",
+            "icon": "heroicons:clipe",
             "style": "accent",
             "visible": false
           },
@@ -219,7 +219,7 @@
             "text": "Ligar",
             "modal_result": "yes",
             "align": "client",
-            "icon": "phone"
+            "icon": "heroicons:telefone"
           }
         ]
       }

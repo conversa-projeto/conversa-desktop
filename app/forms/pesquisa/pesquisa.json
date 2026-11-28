@@ -18,7 +18,7 @@
             "class": "Button",
             "name": "btnCancelarPesquisa",
             "text": "",
-            "icon": "fluent:dismiss",
+            "icon": "heroicons:fechar",
             "icon_size": 16,
             "hint": "Cancelar",
             "style": "acao_da_busca",

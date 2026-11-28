@@ -317,8 +317,8 @@ pub fn texto_do_tipo(tipo: TipoChamada) -> String {
 /// O ícone do tipo, no círculo verde.
 pub fn icone_do_tipo(tipo: TipoChamada) -> &'static str {
     match tipo {
-        TipoChamada::Video => "material:videocam-fill",
-        TipoChamada::Audio => "material:call-fill",
+        TipoChamada::Video => "heroicons:video",
+        TipoChamada::Audio => "heroicons:telefone",
     }
 }
 
@@ -387,11 +387,11 @@ mod testes {
         assert_eq!(texto_de_quem_liga(&video), "Bruno Lima está ligando...");
         assert_eq!(texto_do_tipo(video.tipo), "Vídeo + Áudio");
         assert_eq!(corpo_do_toast(&video), "Bruno Lima está ligando (Vídeo)");
-        assert_eq!(icone_do_tipo(video.tipo), "material:videocam-fill");
+        assert_eq!(icone_do_tipo(video.tipo), "heroicons:video");
         let audio = tocando(TipoChamada::Audio, "Bruno Lima");
         assert_eq!(texto_do_tipo(audio.tipo), "Somente Áudio");
         assert_eq!(corpo_do_toast(&audio), "Bruno Lima está ligando (Áudio)");
-        assert_eq!(icone_do_tipo(audio.tipo), "material:call-fill");
+        assert_eq!(icone_do_tipo(audio.tipo), "heroicons:telefone");
         let acoes: Vec<(String, String)> = acoes_do_toast().into_iter().map(|a| (a.id, a.text)).collect();
         assert_eq!(
             acoes,

@@ -146,7 +146,7 @@ fn mostrar(ui: &mut Ui, c: FrmPesquisaComponents, painel: PainelDeEstado, estado
         let tentar: TentarDeNovo = Rc::new(move |ui: &mut Ui| com_o_vm(ui, form, PesquisaViewModel::tentar_de_novo));
         painel.erro(ui, erro, Some(tentar));
     } else if estado.resultados.is_some() && linhas.is_empty() {
-        painel.vazio(ui, &aylis::tr("Nenhum resultado encontrado."), "", "fluent:search");
+        painel.vazio(ui, &aylis::tr("Nenhum resultado encontrado."), "", "heroicons:lupa");
     } else {
         painel.esconder(ui);
     }

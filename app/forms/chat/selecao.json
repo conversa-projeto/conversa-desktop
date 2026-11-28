@@ -31,7 +31,7 @@
                 "class": "Button",
                 "name": "btnLimparSelecaoNoChat",
                 "text": "",
-                "icon": "close",
+                "icon": "heroicons:fechar",
                 "icon_size": 14,
                 "hint": "Limpar seleção (Esc)",
                 "width": 24,
@@ -114,7 +114,7 @@
                   {
                     "class": "Icon",
                     "name": "icnPastaDaSelecao",
-                    "icon": "fluent:folder-fill",
+                    "icon": "heroicons-solid:pasta",
                     "width": 14,
                     "align": "left",
                     "margins": [12, 9, 8, 9],

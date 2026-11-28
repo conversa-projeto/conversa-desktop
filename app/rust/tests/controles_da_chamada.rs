@@ -29,7 +29,6 @@ use conversa::telas::chamada::chamando;
 use conversa::telas::chamada::ligacao;
 use conversa::telas::chamada::miniatura;
 use conversa::telas::chamada::usar_o_gerenciador;
-use conversa_sistema::miniatura::{BarraDaMiniatura, BotaoDaMiniatura};
 use conversa_banco::Banco;
 use conversa_chamada::falsos::{Diario, MidiaFalsa};
 use conversa_chamada::{EstadoChamada, FaseChamada, GerenciadorChamadas, MidiaLocal, ToqueDoComputador};
@@ -41,6 +40,7 @@ use conversa_rede::ServerConfig;
 use conversa_rede::http::ConfigHttp;
 use conversa_rede::tempo_real::{AbrirSocket, EstadoConexao};
 use conversa_sessao::{Cifrador, ErroCifra, PreferenciasStore, SessaoStore};
+use conversa_sistema::miniatura::{BarraDaMiniatura, BotaoDaMiniatura};
 use conversa_testes::{
     ConexaoFalsa, RequisicaoRecebida, RespostaFalsa, ServidorHttpFalso, SocketFalso, fixtures, sincronizacao_vazia,
 };
@@ -377,9 +377,7 @@ fn atendida_a_janela_mostra_o_cabecalho_a_duracao_e_as_pilulas() {
     assert!(!c.btnCamera.visible(ui), "a de áudio não tem câmera");
     assert_eq!(c.btnSom.style(ui), ButtonStyle::Pilula);
     assert_eq!(c.btnSom.accessible_name(ui), "Som ligado");
-    for (pilula, nome) in [
-        (c.btnTela, "Compartilhar tela"),
-    ] {
+    for (pilula, nome) in [(c.btnTela, "Compartilhar tela")] {
         assert!(pilula.visible(ui) && !pilula.enabled(ui), "{nome}: à mostra e travada");
         assert_eq!(pilula.style(ui), ButtonStyle::Pilula);
         assert_eq!(pilula.accessible_name(ui), nome);
@@ -405,7 +403,7 @@ fn o_microfone_e_o_som_ficam_vermelhos_desligados_e_voltam() {
     });
     let ui = cena.ui();
     assert_eq!(c.btnMicrofone.accessible_name(ui), "Microfone desligado");
-    assert_eq!(c.btnMicrofone.icon(ui), "material:mic_off-fill");
+    assert_eq!(c.btnMicrofone.icon(ui), "heroicons:microfone-desligado");
 
     assert!(cena.ui().click(c.btnSom.id));
     let gerenciador = cena.gerenciador.clone();
@@ -414,7 +412,7 @@ fn o_microfone_e_o_som_ficam_vermelhos_desligados_e_voltam() {
     });
     let ui = cena.ui();
     assert_eq!(c.btnSom.accessible_name(ui), "Som desligado");
-    assert_eq!(c.btnSom.icon(ui), "material:volume_off-fill");
+    assert_eq!(c.btnSom.icon(ui), "heroicons:alto-falante-mudo");
 
     assert!(cena.ui().click(c.btnMicrofone.id));
     assert!(cena.ui().click(c.btnSom.id));
@@ -925,7 +923,11 @@ fn minimizar_fechar_a_janela_e_a_principal_na_bandeja_nao_mexem_no_audio_dos_out
     let atual = cena.gerenciador.atual();
     assert_eq!(atual.fase, FaseChamada::Ativa);
     assert!(atual.som_ligado, "o som dos outros continua");
-    assert_eq!(chamando::aberta(cena.ui()), Some(janela), "a janela continua (minimizada)");
+    assert_eq!(
+        chamando::aberta(cena.ui()),
+        Some(janela),
+        "a janela continua (minimizada)"
+    );
 }
 // --- As fotos ---
 

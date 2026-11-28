@@ -316,7 +316,7 @@ fn soltar_tres_arquivos_sobre_a_conversa_mostra_a_camada_e_os_poe_na_faixa_na_or
     let s = FrmSoltarArquivos::components_of(ui, camada_id).expect("os componentes da camada");
     assert_eq!(lugar(ui, camada_id), lugar(ui, c.form.id), "a camada cobre o chat");
     assert_eq!(s.lblSoltar.text(ui), SOLTE);
-    assert_eq!(s.icoSoltar.icon(ui), "material:cloud_upload");
+    assert_eq!(s.icoSoltar.icon(ui), "heroicons:nuvem-enviar");
     let (cartao, chat) = (lugar(ui, s.pnlCartaoSoltar.id), lugar(ui, c.form.id));
     assert!(
         (meio(cartao).x - meio(chat).x).abs() < 1.0 && (meio(cartao).y - meio(chat).y).abs() < 1.0,

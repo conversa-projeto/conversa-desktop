@@ -466,7 +466,7 @@
               {
                 "class": "EmptyState",
                 "name": "estAbaEmDesenvolvimento",
-                "icon": "settings",
+                "icon": "heroicons:ferramenta",
                 "title": "Em desenvolvimento",
                 "text": "",
                 "action": "",
