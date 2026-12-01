@@ -321,5 +321,6 @@ _(a `iron-conversa` foi criada em 2026-11-08 a partir do `db6f961`, sem mudança
 - 2026-11-27 · [IR-143: pacote de ícones de traço (`# stroke:`) e `# fill-rule: evenodd`](2026-11-27-J0-icones-do-web.md) — na `aylis-conversa`, sem commit: o `IconPack` traça os caminhos com a espessura do cabeçalho (ou da terceira coluna) e o `Icon.stroke_width`; para o Heroicons do web
 - 2026-11-28 · [Campo rico, fase 1: os objetos no meio do texto do `Memo` (IR-30)](2026-11-28-50-campo-rico-fase-1.md) — na `aylis-conversa` (`3a4af4bf`, `956cfcb4`): cada objeto é um caractere do texto ligado a uma chave e a um componente filho, numa linha só dele; o cursor, a seleção, o apagar, o desfazer, o arrastar e o `document()` na ordem; 7 testes, 2 provocações
 
+- 2026-11-30 · [As alterações da `aylis-conversa` para o desenvolvedor do Aylis](2026-11-30-01-alteracoes-da-aylis-conversa.md) — a lista em detalhe das 10 IRs (35 arquivos), os 8 patches com o `git am`, e a junção com a 0.13.0 (conflito em 6 arquivos, o `Memo` a portar)
 ## App legado (remendos opcionais)
 _(nada ainda)_

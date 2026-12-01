@@ -1,0 +1,1695 @@
+From 3a4af4bfb882c921cda6463962a35feeda341a76 Mon Sep 17 00:00:00 2001
+From: Daniel de Araujo Costa <danieldearaujocosta@gmail.com>
+Date: Sat, 28 Nov 2026 05:58:02 -0400
+Subject: [PATCH 6/8] Chat do Conversa: objetos no meio do texto do Memo
+ (IR-30)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+O campo de mensagem rico do cliente desktop do Conversa (ENV-21, ENV-28):
+a imagem, o arquivo, a figurinha e o código no meio do texto, como as
+peças do Tiptap no web. Um submódulo novo do Memo (memo_objects.rs), com
+os ganchos no memo.rs, no memo_code.rs e no memo_chat.rs:
+
+- cada objeto é um caractere do texto (U+F0000 a U+FFFFD) ligado à chave
+  do app, a um componente filho que o desenha e às medidas: o cursor, as
+  setas, a seleção, o Backspace e o Delete, o desfazer e o refazer o
+  tratam como uma letra;
+- na tela, uma linha só dele, com a altura dele (as linhas visuais passam
+  a ter alturas: Geometry, com a conta de sempre quando não há objeto); o
+  componente vai ao lugar pelo arrange, acertado nos eventos
+  (sync_objects), recortado pela caixa; o que saiu do texto fica sem
+  tamanho até o Ctrl+Z;
+- o clique seleciona o objeto (a seleção pinta por cima dele, no
+  paint_after) e o arrasto muda o lugar dele no texto, num passo do
+  desfazer;
+- o digitado e o colado não trazem objetos, o copiar os tira, o Ctrl+
+  Backspace para neles e o gatilho da menção vale logo depois de um;
+- os métodos insert_object, remove_object, set_object_size, object_keys e
+  document (o registro MemoPart), com os atalhos Memo::insert_object,
+  remove_object e set_object_size no Rust; o catálogo pelo
+  update-catalog; a seção no funcionamento.md.
+
+Testes: crates/aylis-controls/tests/memo_objects.rs (7) e o
+the_names_are_in_the_registry do memo_chat.rs; a bateria do
+aylis-controls-base, do aylis-controls e do aylis-remote; o giant_screen
+em release; o check para x86_64-linux-android com o clang do NDK 27. Não
+rodado: o wasm32 (o alvo não está instalado).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ crates/aylis-controls-base/src/lib.rs         |   2 +-
+ crates/aylis-controls-base/src/memo.rs        | 214 ++++--
+ crates/aylis-controls-base/src/memo_chat.rs   |   5 +-
+ crates/aylis-controls-base/src/memo_code.rs   |   9 +-
+ .../aylis-controls-base/src/memo_objects.rs   | 611 ++++++++++++++++++
+ crates/aylis-controls/tests/memo_chat.rs      |   4 +-
+ crates/aylis-controls/tests/memo_objects.rs   | 292 +++++++++
+ docs/ajustes-pendentes.md                     |  19 +
+ docs/funcionamento.md                         |  16 +
+ resources/components.json                     |   4 +-
+ 10 files changed, 1122 insertions(+), 54 deletions(-)
+ create mode 100644 crates/aylis-controls-base/src/memo_objects.rs
+ create mode 100644 crates/aylis-controls/tests/memo_objects.rs
+
+diff --git a/crates/aylis-controls-base/src/lib.rs b/crates/aylis-controls-base/src/lib.rs
+index d06d1c63..d282d924 100644
+--- a/crates/aylis-controls-base/src/lib.rs
++++ b/crates/aylis-controls-base/src/lib.rs
+@@ -93,7 +93,7 @@ pub use popover::{Popover, PopoverPlacement};
+ pub use lists::{LIST_VIEW_ITEM, ListBox, ListItem, ListView, RadioGroup, TREE_NODE, TreeLeafLayout, TreeNode, TreeNodeRects, TreeView};
+ pub use code_editor::CodeEditor;
+ pub use tab_strip::{Tab, TabDrop, TabMove, TabStrip};
+-pub use memo::{Bookmark, Diagnostic, Memo, MemoSuggestions, Suggestion, block_end};
++pub use memo::{Bookmark, Diagnostic, MEMO_PART, Memo, MemoPart, MemoSuggestions, Suggestion, block_end};
+ pub use navigation::{AvatarGroup, BottomNavigation, BottomSheet, Carousel, NavigationDrawer, SpeedDial};
+ pub use number::{NumberBox, TrackBar};
+ pub use platform::{
+diff --git a/crates/aylis-controls-base/src/memo.rs b/crates/aylis-controls-base/src/memo.rs
+index 99739462..5ce2213c 100644
+--- a/crates/aylis-controls-base/src/memo.rs
++++ b/crates/aylis-controls-base/src/memo.rs
+@@ -294,6 +294,8 @@ pub struct Memo {
+     /// As linhas visuais quando o `auto_size` mediu da última vez (com `wrap`, o layout só é
+     /// refeito quando o número de linhas muda, não a cada tecla).
+     grown_rows: Cell<usize>,
++    /// Os objetos embutidos no texto (veja `memo_objects.rs`).
++    objects: objects::ObjectsState,
+ }
+ 
+ impl Default for Memo {
+@@ -412,6 +414,7 @@ impl Default for Memo {
+             highlight_words: String::new(),
+             chat: chat::ChatState::default(),
+             grown_rows: Cell::new(usize::MAX),
++            objects: objects::ObjectsState::default(),
+         }
+     }
+ }
+@@ -446,6 +449,8 @@ struct Row {
+     line: usize,
+     /// Abre um bloco dobrado (o `⋯` no fim).
+     folded: bool,
++    /// A linha de um objeto embutido (o caractere dele; veja `memo_objects.rs`).
++    object: Option<char>,
+ }
+ 
+ /// As larguras das linhas para o `auto_size`, pela chave do texto e da fonte: cada edição
+@@ -610,6 +615,7 @@ impl Memo {
+             self.caret = end;
+             self.anchor = end;
+             self.clear_history();
++            self.forget_objects();
+             self.hide_suggestions();
+             self.diagnostics.clear();
+             self.folds.borrow_mut().clear();
+@@ -706,6 +712,10 @@ impl Memo {
+         let wraps = self.wrap && self.syntax.is_empty() && width > 0.0;
+         let mut h = std::collections::hash_map::DefaultHasher::new();
+         (self.folding, &*self.folds.borrow(), wraps).hash(&mut h);
++        // Os objetos (e as medidas deles) mudam as linhas.
++        for e in &self.objects.list {
++            (e.ch, e.width.to_bits(), e.height.to_bits()).hash(&mut h);
++        }
+         if wraps {
+             let style = self.text_style.borrow();
+             (width.to_bits(), style.font.size.to_bits(), &style.font.family, style.font.weight as u16).hash(&mut h);
+@@ -726,14 +736,18 @@ impl Memo {
+                 start += n + 1;
+                 continue;
+             }
+-            if self.wrap && self.syntax.is_empty() && width > 0.0 {
++            let wraps = self.wrap && self.syntax.is_empty() && width > 0.0;
++            if self.has_objects() && line.chars().any(|c| self.is_object(c)) {
++                // Cada objeto numa linha só dele (veja `memo_objects.rs`).
++                self.object_rows(line, start, number, if wraps { Some((width, &mut *measure)) } else { None }, &mut rows);
++            } else if wraps {
+                 let mut m = |s: &str| measure(&expand_tabs(s));
+                 for (a, b) in aylis_core::text::wrap_ranges(line, width, &mut m) {
+-                    rows.push(Row { start: start + a, end: start + b, line: number, folded: false });
++                    rows.push(Row { start: start + a, end: start + b, line: number, folded: false, object: None });
+                 }
+             } else {
+                 let folded = !hidden.is_empty() && folds.iter().any(|(l, _)| *l == number);
+-                rows.push(Row { start, end: start + n, line: number, folded });
++                rows.push(Row { start, end: start + n, line: number, folded, object: None });
+             }
+             start += n + 1;
+         }
+@@ -914,7 +928,16 @@ impl Memo {
+     /// automática, o cursor fica no começo da linha de baixo).
+     fn row_of(rows: &[Row], index: usize) -> usize {
+         // Em ordem pelo começo: busca binária (andar a lista toda pesava num fonte enorme).
+-        rows.partition_point(|r| r.start <= index).saturating_sub(1)
++        let r = rows.partition_point(|r| r.start <= index).saturating_sub(1);
++        // O começo de um objeto logo depois de um texto da mesma linha é o fim desse texto (o
++        // cursor fica depois da letra, não ao lado do objeto).
++        if r > 0 && rows[r].object.is_some() && rows[r].start == index {
++            let p = rows[r - 1];
++            if p.object.is_none() && p.line == rows[r].line && p.end == index {
++                return r - 1;
++            }
++        }
++        r
+     }
+ 
+     /// Deslocamento horizontal de uma linha pelo alinhamento.
+@@ -1006,13 +1029,13 @@ impl Memo {
+         // As linhas visuais (uma por linha do texto: sem quebra automática nem dobras).
+         {
+             let mut slot = self.rows_cache.borrow_mut();
+-            let plain = !(self.wrap && self.syntax.is_empty()) && self.folds.borrow().is_empty();
++            let plain = !(self.wrap && self.syntax.is_empty()) && self.folds.borrow().is_empty() && !self.has_objects();
+             if slot.0 == old_key && plain && slot.2.len() == old_lines {
+                 let rows = Rc::make_mut(&mut slot.2);
+                 let fresh = (la..=la + new_nl).map(|line| {
+                     let start = table[line].0;
+                     let end = table.get(line + 1).map_or(new_len, |next| next.0 - 1);
+-                    Row { start, end, line, folded: false }
++                    Row { start, end, line, folded: false, object: None }
+                 });
+                 rows.splice(la..=lb, fresh);
+                 for r in &mut rows[la + 1 + new_nl..] {
+@@ -1089,7 +1112,8 @@ impl Memo {
+         if self.read_only {
+             return false;
+         }
+-        let clean: String = text.replace("\r\n", "\n").chars().filter(|c| *c == '\n' || *c == '\t' || !c.is_control()).collect();
++        // Um objeto só entra pelo `insert_object` (veja `memo_objects.rs`).
++        let clean: String = text.replace("\r\n", "\n").chars().filter(|&c| (c == '\n' || c == '\t' || !c.is_control()) && !self.is_object(c)).collect();
+         let deleted = self.delete_selection();
+         let room = if self.max_length == 0 { usize::MAX } else { self.max_length.saturating_sub(self.len()) };
+         let piece: String = clean.chars().take(room).collect();
+@@ -1131,6 +1155,12 @@ impl Memo {
+     fn prev_word(&self, from: usize) -> usize {
+         let from = from.min(self.len());
+         let mut back = self.text[..self.byte_at(from)].chars().rev().peekable();
++        // Um objeto é uma palavra só dele.
++        if back.peek().is_some_and(|&c| self.is_object(c)) {
++            return from - 1;
++        }
++        let back = &mut back;
++        let mut back = std::iter::from_fn(|| back.next_if(|&c| !self.is_object(c))).peekable();
+         let mut n = 0;
+         while back.next_if(|c| c.is_whitespace()).is_some() {
+             n += 1;
+@@ -1144,6 +1174,11 @@ impl Memo {
+     fn next_word(&self, from: usize) -> usize {
+         let from = from.min(self.len());
+         let mut ahead = self.text[self.byte_at(from)..].chars().peekable();
++        if ahead.peek().is_some_and(|&c| self.is_object(c)) {
++            return from + 1;
++        }
++        let ahead = &mut ahead;
++        let mut ahead = std::iter::from_fn(|| ahead.next_if(|&c| !self.is_object(c))).peekable();
+         let mut n = 0;
+         while ahead.next_if(|c| !c.is_whitespace()).is_some() {
+             n += 1;
+@@ -1161,6 +1196,9 @@ impl Memo {
+ 
+     /// O caractere de `row` mais perto de `x` (pixels a partir do começo do texto da linha).
+     fn index_in_row(&self, ctx: &EventCtx<'_>, row: Row, x: f32) -> usize {
++        if row.object.is_some() {
++            return self.index_in_object_row(row, x);
++        }
+         let style = self.text_style.borrow().clone();
+         let line = self.slice(row.start, row.end).to_string();
+         let width = |n: usize| ctx.ui.measure_text(&expand_tabs(&line[..byte_index(&line, n)]), &style).width;
+@@ -1188,10 +1226,10 @@ impl Memo {
+         let scroll = self.scroll.get();
+         let lh = self.line_height.get().max(1.0);
+         let rows = self.rows_ui(ctx);
+-        let r = (((p.y - origin.y + scroll.y) / lh).max(0.0) as usize).min(rows.len().saturating_sub(1));
++        let r = self.geometry(&rows, lh).at(p.y - origin.y + scroll.y);
+         let Some(&row) = rows.get(r) else { return 0 };
+         let style = self.text_style.borrow().clone();
+-        let row_width = ctx.ui.measure_text(&expand_tabs(self.slice(row.start, row.end)), &style).width;
++        let row_width = self.slice_width(row.start, row.end, &mut |s: &str| ctx.ui.measure_text(s, &style).width);
+         let x = p.x - origin.x + scroll.x - self.shift(row_width);
+         self.index_in_row(ctx, row, x)
+     }
+@@ -1202,10 +1240,20 @@ impl Memo {
+         let current = Self::row_of(&rows, self.caret);
+         let style = self.text_style.borrow().clone();
+         let row = rows[current];
+-        let x = ctx.ui.measure_text(&expand_tabs(self.slice(row.start, self.caret)), &style).width;
++        let x = self.slice_width(row.start, self.caret.max(row.start), &mut |s: &str| ctx.ui.measure_text(s, &style).width);
+         let goal = *self.goal_x.get_or_insert(x);
+-        let target = (current as isize + lines).clamp(0, rows.len() as isize - 1) as usize;
+-        let index = self.index_in_row(ctx, rows[target], goal);
++        let mut target = (current as isize + lines).clamp(0, rows.len() as isize - 1) as usize;
++        let mut index = self.index_in_row(ctx, rows[target], goal);
++        // A linha de um objeto entre dois textos: as pontas dela são das linhas vizinhas, e o
++        // cursor passa para a seguinte (senão a seta não saía do lugar).
++        while rows[target].object.is_some() && Self::row_of(&rows, index) != target {
++            let next = target as isize + lines.signum();
++            if next < 0 || next >= rows.len() as isize {
++                break;
++            }
++            target = next as usize;
++            index = self.index_in_row(ctx, rows[target], goal);
++        }
+         self.caret = index;
+         if !extend {
+             self.anchor = index;
+@@ -1214,7 +1262,8 @@ impl Memo {
+ 
+     fn copy(&self, ctx: &mut EventCtx<'_>) {
+         if self.has_selection() {
+-            let text = self.selected_text().to_string();
++            // Os objetos não vão para a área de transferência (veja `memo_objects.rs`).
++            let text = self.without_objects(self.selected_text());
+             aylis_core::clipboard::set_text(ctx.ui, &text);
+         }
+     }
+@@ -1233,6 +1282,7 @@ impl Memo {
+             }
+         }
+         self.chat_changed(ctx);
++        self.sync_objects(ctx, true);
+         // O texto inteiro vai como valor: só se alguém recebe (com um texto grande, a cópia era
+         // o que mais custava por tecla).
+         if ctx.ui.listens(ctx.id, "on_change") {
+@@ -1442,7 +1492,8 @@ impl Memo {
+             let scroll = self.scroll.get();
+             let rows = self.rows_ui(ctx);
+             let r = Self::row_of(&rows, self.selection().1);
+-            let bottom = origin.y + (r + 1) as f32 * lh - scroll.y;
++            let geom = self.geometry(&rows, lh);
++            let bottom = origin.y + geom.top(r) + geom.height(r) - scroll.y;
+             PointF::new(at.x, bottom + crate::text_menu::BELOW_HANDLES)
+         } else {
+             at
+@@ -1469,6 +1520,7 @@ impl Memo {
+         self.reveal_cursors();
+         // Fora do trecho do gatilho, o pedido de sugestões fecha.
+         self.chat_follow(ctx);
++        self.sync_objects(ctx, true);
+         self.blink_start = ctx.ui.time();
+         ctx.fire("on_caret_move", EventArgs::None);
+         ctx.repaint();
+@@ -1875,8 +1927,9 @@ impl Component for Memo {
+         let gutter = self.gutter_width.get();
+         if gutter > 0.0 && event.position.x < self.origin.get().x {
+             let lh = self.line_height.get().max(1.0);
+-            let r = ((event.position.y - self.origin.get().y + self.scroll.get().y) / lh).floor().max(0.0) as usize;
+-            if let Some(row) = self.rows_ui(ctx).get(r).copied() {
++            let rows = self.rows_ui(ctx);
++            let r = self.geometry(&rows, lh).at(event.position.y - self.origin.get().y + self.scroll.get().y);
++            if let Some(row) = rows.get(r).copied() {
+                 let fold_column = self.folding && self.code_editing && event.position.x >= self.origin.get().x - editor::FOLD_WIDTH;
+                 if fold_column {
+                     if self.toggle_fold(row.line) {
+@@ -1889,6 +1942,10 @@ impl Component for Memo {
+             ctx.set_handled();
+             return;
+         }
++        // Um objeto: fica selecionado e pode ser arrastado (veja `memo_objects.rs`).
++        if event.click_count == 1 && self.press_object(ctx, event.position, event.modifiers.shift) {
++            return;
++        }
+         let index = self.index_at(ctx, event.position);
+         self.goal_x = None;
+         // Alt+clique: mais um cursor (como no VS Code); o clique comum volta a um só.
+@@ -1950,6 +2007,9 @@ impl Component for Memo {
+             self.drag_bar(ctx, event.position);
+             return;
+         }
++        if self.drag_object(ctx, event.position) {
++            return;
++        }
+         // Sobre uma barra: elas ficam mais fortes e o cursor vira a seta.
+         let over = self.bar_at(event.position).is_some();
+         if over != self.bar_hover.replace(over) {
+@@ -1976,12 +2036,14 @@ impl Component for Memo {
+ 
+     fn pointer_up(&mut self, ctx: &mut EventCtx<'_>, _event: &PointerEvent) {
+         self.dragging = false;
++        self.drop_object(ctx);
+         if let Some((_, pan)) = self.handle_drag.take() {
+             self.base.set_pan_on_touch(pan);
+         }
+         self.minimap_drag = false;
+         if self.bar_grab.take().is_some() {
+             ctx.repaint();
++            self.sync_objects(ctx, false);
+         }
+     }
+ 
+@@ -2016,8 +2078,8 @@ impl Component for Memo {
+             return;
+         }
+         let lh = self.line_height.get();
+-        let rows = self.rows_ui(ctx).len();
+-        let total = rows as f32 * lh;
++        let rows = self.rows_ui(ctx);
++        let total = self.geometry(&rows, lh).total();
+         let max = self.scroll_max(total, self.text_height.get(), lh);
+         let mut s = self.scroll.get();
+         // Ctrl + roda: uma página por dente (a altura à vista menos uma linha).
+@@ -2045,6 +2107,7 @@ impl Component for Memo {
+         s.y = next;
+         self.scroll.set(s);
+         self.scrolled_from(ctx, before);
++        self.sync_objects(ctx, false);
+         ctx.set_handled();
+     }
+ 
+@@ -2073,6 +2136,15 @@ impl Component for Memo {
+             self.assist(ctx.ui, false);
+             ctx.repaint();
+         }
++        self.sync_objects(ctx, false);
++    }
++
++    fn resized(&mut self, ctx: &mut EventCtx<'_>) {
++        self.sync_objects(ctx, false);
++    }
++
++    fn paint_after(&self, canvas: &mut dyn Canvas, ctx: &PaintCtx<'_>) {
++        self.paint_objects_after(canvas, ctx);
+     }
+ 
+     fn focus_exit(&mut self, ctx: &mut EventCtx<'_>) {
+@@ -2091,17 +2163,31 @@ impl Component for Memo {
+ 
+     fn notification(&mut self, freed: aylis_core::ComponentId) {
+         self.chat_freed(freed);
++        self.objects_freed(freed);
+     }
+ 
+     fn methods(&self) -> &'static [aylis_core::MethodInfo] {
+         use aylis_core::{MethodInfo, PropKind};
+-        const METHODS: &[MethodInfo] = &[MethodInfo::new("show_suggestions", &[PropKind::String, PropKind::String], None).params(&["items", "kind"])];
++        const METHODS: &[MethodInfo] = &[
++            MethodInfo::new("show_suggestions", &[PropKind::String, PropKind::String], None).params(&["items", "kind"]),
++            MethodInfo::new("insert_object", &[PropKind::String, PropKind::Component, PropKind::Float, PropKind::Float], None).params(&["key", "component", "width", "height"]),
++            MethodInfo::new("remove_object", &[PropKind::String], Some(PropKind::Bool)).params(&["key"]),
++            MethodInfo::new("set_object_size", &[PropKind::String, PropKind::Float, PropKind::Float], Some(PropKind::Bool)).params(&["key", "width", "height"]),
++            MethodInfo::new("object_keys", &[], Some(PropKind::List)),
++            MethodInfo::new("document", &[], Some(PropKind::RecordList(&objects::MEMO_PART))),
++        ];
+         METHODS
+     }
+ 
+     /// `show_suggestions(itens, tipo)`: a resposta ao `on_suggest` (os nomes separados por
+-    /// `;`, já filtrados, na ordem; `tipo` `person` mostra a inicial num círculo).
++    /// `;`, já filtrados, na ordem; `tipo` `person` mostra a inicial num círculo). Os dos
++    /// objetos embutidos: `insert_object(chave, componente, largura, altura)`,
++    /// `remove_object(chave)`, `set_object_size(chave, largura, altura)`, `object_keys()` e
++    /// `document()` (veja `memo_objects.rs`).
+     fn invoke(&mut self, ctx: &mut EventCtx<'_>, method: &str, args: &[aylis_core::PropValue]) -> Result<aylis_core::PropValue, String> {
++        if let Some(done) = self.invoke_objects(ctx, method, args) {
++            return done;
++        }
+         match method {
+             "show_suggestions" => self.invoke_show_suggestions(ctx, args),
+             _ => Err(format!("Memo não tem o método '{method}'")),
+@@ -2118,6 +2204,11 @@ impl Component for Memo {
+ }
+ 
+ impl aylis_core::LayoutHooks for Memo {
++    /// Os componentes dos objetos embutidos no lugar deles (veja `memo_objects.rs`).
++    fn arrange(&self, area: RectF, children: &[aylis_core::ArrangeItem]) -> Option<Vec<RectF>> {
++        self.arrange_objects(area, children)
++    }
++
+     /// `auto_size` (sem `wrap`): a linha mais larga, o lugar do cursor e o padding. Sem o
+     /// `auto_size`, a largura desenhada (o tamanho preferido não muda nos Memos de sempre).
+     fn auto_width(&self, ui: &aylis_core::Ui, id: aylis_core::ComponentId) -> Option<f32> {
+@@ -2139,16 +2230,20 @@ impl aylis_core::LayoutHooks for Memo {
+         }
+         let style = self.measure_style(ui, id);
+         let pad = self.chrome_padding(ui, id);
++        *self.objects.chrome.borrow_mut() = Some((pad, style.clone()));
+         let lines = self.lines_of(self.text_key()).len();
+-        let rows = if self.wrap && self.syntax.is_empty() {
++        let lh = Self::line_height_for(style.font.size);
++        let height = if (self.wrap && self.syntax.is_empty()) || self.has_objects() {
+             let mut measure = |s: &str| ui.measure_text(s, &style).width;
+             // A mesma largura em que a pintura quebra as linhas (sem a calha dos números).
+             let inner = (width - pad.horizontal() - self.gutter_for(lines, &mut measure)).max(1.0);
+-            self.build_rows(inner, &mut measure).len()
++            let rows = self.build_rows(inner, &mut measure);
++            // Com objetos, as linhas deles têm a altura deles.
++            self.geometry(&rows, lh).total().max(lh)
+         } else {
+-            lines
++            lines.max(1) as f32 * lh
+         };
+-        Some(rows.max(1) as f32 * Self::line_height_for(style.font.size) + pad.vertical())
++        Some(height + pad.vertical())
+     }
+ }
+ 
+@@ -2223,6 +2318,7 @@ impl Memo {
+             self.minimap_rect.set(None);
+         }
+         *self.text_style.borrow_mut() = style.clone();
++        *self.objects.chrome.borrow_mut() = Some((s.padding, style.clone()));
+         let lh = Self::line_height_for(style.font.size);
+         self.line_height.set(lh);
+         // Com quebra, a barrinha de rolagem tem lugar: o texto quebra antes dela.
+@@ -2237,15 +2333,19 @@ impl Memo {
+             let mut measure = |t: &str| canvas.measure_text(t, &style).width;
+             self.rows(inner.width, &mut measure)
+         };
+-        let width_of = |canvas: &mut dyn Canvas, a: usize, b: usize| canvas.measure_text(&expand_tabs(self.slice(a, b)), &style).width;
++        // Um objeto sozinho (a linha dele) tem a largura dele (veja `memo_objects.rs`).
++        let width_of = |canvas: &mut dyn Canvas, a: usize, b: usize| self.slice_width(a, b, &mut |t: &str| canvas.measure_text(t, &style).width);
++        let geom = self.geometry(&rows, lh);
+ 
+         // Rola para manter o cursor visível.
+         let crow = Self::row_of(&rows, self.caret);
+         let row = rows[crow];
+         let caret_row_width = width_of(canvas, row.start, row.end);
+-        let caret_x = width_of(canvas, row.start, self.caret) + self.shift(caret_row_width);
++        let caret_x = width_of(canvas, row.start, self.caret.max(row.start)) + self.shift(caret_row_width);
+         let mut scroll = self.scroll.get();
+-        let caret_y = crow as f32 * lh;
++        let caret_y = geom.top(crow);
++        // A altura da linha do cursor (a de um objeto é a dele).
++        let caret_h = geom.height(crow);
+         // Só quando o cursor andou ou o texto mudou; a roda do mouse e a barra de rolagem
+         // mexem na rolagem sem mexer no cursor (nem o clique na barra, que dá o foco).
+         let now = (self.caret, self.text.len());
+@@ -2256,12 +2356,12 @@ impl Memo {
+             self.glide.set(None);
+             // Ir para uma linha fora da vista (o depurador parou nela): fica no meio,
+             // e não colada na borda.
+-            if reveal && (caret_y < scroll.y || caret_y + lh > scroll.y + inner.height) {
+-                scroll.y = (caret_y - (inner.height - lh) / 2.0).max(0.0);
++            if reveal && (caret_y < scroll.y || caret_y + caret_h > scroll.y + inner.height) {
++                scroll.y = (caret_y - (inner.height - caret_h) / 2.0).max(0.0);
+             } else if caret_y < scroll.y {
+                 scroll.y = caret_y;
+-            } else if caret_y + lh > scroll.y + inner.height {
+-                scroll.y = caret_y + lh - inner.height;
++            } else if caret_y + caret_h > scroll.y + inner.height {
++                scroll.y = caret_y + caret_h - inner.height;
+             }
+             if self.wrap {
+                 scroll.x = 0.0;
+@@ -2314,7 +2414,7 @@ impl Memo {
+         // Fora da edição com "…" no fim das linhas longas, não há o que rolar de lado.
+         let trimmed = !focused && self.trimming != Trimming::None;
+         let hmax = if trimmed { 0.0 } else { (widest + 8.0 - inner.width).max(0.0) };
+-        scroll.y = scroll.y.clamp(0.0, self.scroll_max(rows.len() as f32 * lh, inner.height, lh));
++        scroll.y = scroll.y.clamp(0.0, self.scroll_max(geom.total(), inner.height, lh));
+         scroll.x = scroll.x.clamp(0.0, hmax);
+         self.scroll.set(scroll);
+ 
+@@ -2323,7 +2423,9 @@ impl Memo {
+         // sai dela não seria repintado (a pintura por parte deixaria resto).
+         let clip = inner.inflate(1.0);
+         canvas.clip_rect(if self.plain { clip.intersect(ctx.rect).unwrap_or(inner) } else { clip });
+-        let first = (scroll.y / lh) as usize;
++        let first = if geom.uniform() { (scroll.y / lh) as usize } else { geom.at(scroll.y) };
++        // As linhas à vista (com objetos, pelas alturas delas).
++        let shown = if geom.uniform() { visible + 1 } else { geom.at(scroll.y + inner.height) + 1 - first };
+         let (sel_a, sel_b) = self.selection();
+         let mut text_style = style.clone();
+         text_style.v_align = TextAlign::Center;
+@@ -2357,14 +2459,14 @@ impl Memo {
+         let row_of_line = |line: usize| rows.iter().position(|r| r.line == line);
+         if let Some(r) = self.exec_line.and_then(|line| row_of_line(line.saturating_sub(1))) {
+             // Onde o programa parou (amarelo, como nos depuradores).
+-            let y = inner.y + r as f32 * lh - scroll.y;
++            let y = inner.y + geom.top(r) - scroll.y;
+             canvas.fill_rect(RectF::new(inner.x, y, inner.width, lh), 0.0, &Brush::Solid(aylis_core::Color::rgb(0xFF, 0xD5, 0x4F).with_opacity(if ctx.theme.dark { 0.28 } else { 0.45 })));
+             // A nota do depurador, depois do texto da última linha visual dela.
+             let last = self.exec_line.and_then(|line| rows.iter().rposition(|row| row.line == line.saturating_sub(1)));
+             if let Some(last) = last.filter(|_| !self.exec_note.is_empty()) {
+                 let row = rows[last];
+                 let x = inner.x - scroll.x + width_of(canvas, row.start, row.end) + style.font.size * 2.0;
+-                let y = inner.y + last as f32 * lh - scroll.y;
++                let y = inner.y + geom.top(last) - scroll.y;
+                 let mut note = style.clone();
+                 note.font.italic = true;
+                 note.color = ctx.theme.color("text_muted");
+@@ -2381,8 +2483,19 @@ impl Memo {
+         // As palavras destacadas (`highlight_words`, veja `memo_chat.rs`).
+         let word_marks = (!self.highlight_words.is_empty()).then(|| self.word_marks()).filter(|m| !m.is_empty());
+         let (word_fill, word_text) = Self::word_colors(ctx);
+-        for (i, row) in rows.iter().enumerate().skip(first).take(visible + 1) {
+-            let y = inner.y + i as f32 * lh - scroll.y;
++        let drop_mark = self.drop_mark();
++        for (i, row) in rows.iter().enumerate().skip(first).take(shown) {
++            let y = inner.y + geom.top(i) - scroll.y;
++            // A linha de um objeto: o componente dele desenha (por cima); sem componente, o
++            // lugar fica marcado. A seleção vem por cima, no `paint_after`.
++            if let Some(e) = row.object.and_then(|c| self.object_entry(c)) {
++                if e.component.is_none() {
++                    let w = self.object_width(e);
++                    let r = RectF::new(inner.x - scroll.x + self.shift(w), y + objects::GAP, w, e.height.max(1.0));
++                    canvas.fill_rect(r, 6.0, &Brush::Solid(style.color.with_opacity(0.08)));
++                }
++                continue;
++            }
+             let row_width = width_of(canvas, row.start, row.end);
+             let x = inner.x - scroll.x + self.shift(row_width);
+             let mut selected_rect = None;
+@@ -2512,6 +2625,14 @@ impl Memo {
+                 crate::edit::draw_wave(canvas, x1, x2, y + lh - 3.0, &wave);
+             }
+         }
++        // Arrastando um objeto: onde ele cai (um traço na cor principal).
++        if let Some(at) = drop_mark {
++            let r = Self::row_of(&rows, at);
++            let row = rows[r];
++            let x = inner.x - scroll.x + width_of(canvas, row.start, at.clamp(row.start, row.end)) + self.shift(width_of(canvas, row.start, row.end));
++            let y = inner.y + geom.top(r) - scroll.y;
++            canvas.fill_rect(RectF::new(x - 1.0, y + 1.0, 2.0, geom.height(r) - 2.0), 1.0, &Brush::Solid(ctx.theme.color("primary")));
++        }
+         // A palavra sugerida, apagada, depois do cursor.
+         if focused && !self.completion.is_empty() {
+             let mut ghost = text_style.clone();
+@@ -2531,13 +2652,13 @@ impl Memo {
+                 let char_w = next_char.map_or(style.font.size * 0.55, |c| canvas.measure_text(&c, &text_style).width);
+                 let color = self.caret_color.or(ct.map(|t| t.cursor())).unwrap_or(style.color);
+                 let halo = see_through.then(|| crate::edit::caret_halo(ctx.theme, color));
+-                crate::edit::draw_caret(canvas, self.caret_style, x, y + 3.0, lh - 6.0, char_w, self.caret_width, color, halo);
++                crate::edit::draw_caret(canvas, self.caret_style, x, y + 3.0, caret_h - 6.0, char_w, self.caret_width, color, halo);
+                 // Os outros cursores.
+                 for &(_, ec) in &self.extra {
+                     let r = Self::row_of(&rows, ec);
+                     let row = rows[r];
+                     let ex = inner.x - scroll.x + width_of(canvas, row.start, ec.max(row.start).min(row.end)) + self.shift(width_of(canvas, row.start, row.end));
+-                    let ey = inner.y + r as f32 * lh - scroll.y;
++                    let ey = inner.y + geom.top(r) - scroll.y;
+                     crate::edit::draw_caret(canvas, self.caret_style, ex, ey + 3.0, lh - 6.0, char_w, self.caret_width, color, halo);
+                 }
+             }
+@@ -2554,7 +2675,7 @@ impl Memo {
+                     let r = Self::row_of(&rows, i);
+                     let row = rows[r];
+                     let x = inner.x - scroll.x + width_of(canvas, row.start, i.max(row.start).min(row.end)) + self.shift(width_of(canvas, row.start, row.end));
+-                    let bottom = inner.y + (r + 1) as f32 * lh - scroll.y;
++                    let bottom = inner.y + geom.top(r) + geom.height(r) - scroll.y;
+                     let shown = bottom > inner.y && bottom <= inner.bottom() + 1.0 && x >= inner.x - 1.0 && x <= inner.right() + 1.0;
+                     (x, bottom, shown)
+                 };
+@@ -2587,7 +2708,7 @@ impl Memo {
+         let tip_at = self.tip.as_ref().map(|&(_, at)| {
+             let r = Self::row_of(&rows, at);
+             let row = rows[r];
+-            PointF::new(inner.x - scroll.x + width_of(canvas, row.start, at.max(row.start).min(row.end)), inner.y + r as f32 * lh - scroll.y)
++            PointF::new(inner.x - scroll.x + width_of(canvas, row.start, at.max(row.start).min(row.end)), inner.y + geom.top(r) - scroll.y)
+         });
+         if mini > 0.0 {
+             let area = RectF::new(inner.right(), inner.y, mini - BAR_WIDTH - 2.0, inner.height);
+@@ -2618,8 +2739,8 @@ impl Memo {
+                 }
+                 _ => (0, Vec::new()),
+             };
+-            for i in first..(first + visible + 1).min(rows.len()) {
+-                let y = inner.y + i as f32 * lh - scroll.y;
++            for i in first..(first + shown).min(rows.len()) {
++                let y = inner.y + geom.top(i) - scroll.y;
+                 let row = rows[i];
+                 // A seta de dobrar: sempre na dobrada; nas que abrem bloco, de leve.
+                 if fold_w > 0.0 && (row.folded || row.line.checked_sub(window_start).is_some_and(|l| editor::fold_end(&window, l).is_some())) {
+@@ -2638,7 +2759,7 @@ impl Memo {
+             }
+             if let Some(r) = self.exec_line.and_then(|line| row_of_line(line.saturating_sub(1))) {
+                 // A seta da linha em execução, na beirada da calha.
+-                let y = inner.y + r as f32 * lh - scroll.y + lh / 2.0;
++                let y = inner.y + geom.top(r) - scroll.y + lh / 2.0;
+                 let x = gutter_rect.x + 1.0;
+                 let s = Stroke::new(aylis_core::Color::rgb(0xE0, 0x9A, 0x00), 2.0);
+                 canvas.draw_line(PointF::new(x, y - 4.0), PointF::new(x + 5.0, y), &s);
+@@ -2649,7 +2770,7 @@ impl Memo {
+         // A barra de rolagem vertical (como no VS Code): na borda direita, quando o texto não
+         // cabe. O polegar mostra a parte à vista; arrastar ou clicar no trilho rola.
+         // E a horizontal embaixo, quando há linha mais larga que o editor.
+-        let total = rows.len() as f32 * lh;
++        let total = geom.total();
+         let max = self.scroll_max(total, inner.height, lh);
+         // Só o texto (`plain`): sem as barras (a roda e o cursor ainda rolam).
+         let (has_v, has_h) = (max > 0.5 && !self.plain, hmax > 0.5 && !self.plain);
+@@ -2704,7 +2825,10 @@ mod highlight;
+ pub(crate) mod marks;
+ #[path = "memo_chat.rs"]
+ mod chat;
++#[path = "memo_objects.rs"]
++mod objects;
+ pub use chat::MemoSuggestions;
++pub use objects::{MEMO_PART, MemoPart};
+ pub use marks::Bookmark;
+ /// A última linha do bloco que a linha abre (pelo recuo), como no dobrar do `CodeEditor`.
+ pub use editor::fold_end as block_end;
+diff --git a/crates/aylis-controls-base/src/memo_chat.rs b/crates/aylis-controls-base/src/memo_chat.rs
+index 006f6f56..34f52101 100644
+--- a/crates/aylis-controls-base/src/memo_chat.rs
++++ b/crates/aylis-controls-base/src/memo_chat.rs
+@@ -79,13 +79,14 @@ impl Memo {
+         let before = &self.text[..self.byte_at(self.caret)];
+         let mut at = self.caret;
+         for c in before.chars().rev() {
+-            if c.is_whitespace() {
++            // Um objeto embutido separa as palavras como um espaço.
++            if c.is_whitespace() || self.is_object(c) {
+                 return None;
+             }
+             at -= 1;
+             if self.suggest_triggers.contains(c) {
+                 let prev = at.checked_sub(1).and_then(|i| self.char_at(i));
+-                return prev.is_none_or(|p| p.is_whitespace() || p == '(').then_some(at);
++                return prev.is_none_or(|p| p.is_whitespace() || p == '(' || self.is_object(p)).then_some(at);
+             }
+         }
+         None
+diff --git a/crates/aylis-controls-base/src/memo_code.rs b/crates/aylis-controls-base/src/memo_code.rs
+index 3a989a5e..419d203c 100644
+--- a/crates/aylis-controls-base/src/memo_code.rs
++++ b/crates/aylis-controls-base/src/memo_code.rs
+@@ -544,10 +544,13 @@ impl Memo {
+         let row = *rows.get(Self::row_of(&rows, index))?;
+         let r = Self::row_of(&rows, index);
+         let at = index.clamp(row.start, row.end);
+-        let row_width = ui.measure_text(&expand_tabs(self.slice(row.start, row.end)), &style).width;
+-        let x = ui.measure_text(&expand_tabs(self.slice(row.start, at)), &style).width + self.shift(row_width);
++        let mut measure = |s: &str| ui.measure_text(s, &style).width;
++        let row_width = self.slice_width(row.start, row.end, &mut measure);
++        let x = self.slice_width(row.start, at, &mut measure) + self.shift(row_width);
+         let (origin, scroll) = (self.origin.get(), self.scroll.get());
+-        Some(RectF::new(origin.x - scroll.x + x, origin.y + r as f32 * lh - scroll.y, 0.0, lh))
++        // Com objetos, a linha tem a altura dela (veja `memo_objects.rs`).
++        let geom = self.geometry(&rows, lh);
++        Some(RectF::new(origin.x - scroll.x + x, origin.y + geom.top(r) - scroll.y, 0.0, geom.height(r)))
+     }
+ 
+     /// A ajuda dos parâmetros (a assinatura da função, acima do cursor). Vazio esconde.
+diff --git a/crates/aylis-controls-base/src/memo_objects.rs b/crates/aylis-controls-base/src/memo_objects.rs
+new file mode 100644
+index 00000000..9b8c791d
+--- /dev/null
++++ b/crates/aylis-controls-base/src/memo_objects.rs
+@@ -0,0 +1,611 @@
++//! Os objetos embutidos no Memo (a IR-30 do Conversa: o campo de mensagem com a imagem, o
++//! arquivo, a figurinha e o código no meio do texto, como as peças do Tiptap no web).
++//!
++//! Cada objeto é um caractere do texto, da área de uso privado suplementar A (U+F0000 a
++//! U+FFFFD): o cursor, a seleção, o apagar, o desfazer e o refazer já tratam o objeto como um
++//! caractere, sem caminho próprio. O registro daqui liga o caractere à chave que o app deu, ao
++//! componente que o desenha (um filho do Memo, um *frame* do form) e às medidas dele.
++//!
++//! - Na tela, o objeto fica numa linha só dele (um bloco: o texto de antes e o de depois vão
++//!   para as linhas de cima e de baixo), com a altura medida e a largura até a do texto.
++//! - O componente é posto no lugar pelo `arrange` do Memo, recortado pela caixa
++//!   (`clip_children`); o que saiu do texto (apagado, à espera de um Ctrl+Z) fica com tamanho
++//!   zero. O app cria e libera os componentes: o Memo só os põe no lugar.
++//! - O que se digita e o que se cola não traz caracteres de objeto, e o copiar os tira: um
++//!   objeto só entra pelo [`Memo::insert_object`] (o método `insert_object`).
++//! - O clique num objeto o seleciona (o Backspace apaga); arrastá-lo muda o lugar dele no
++//!   texto (um passo do desfazer).
++//! - [`Memo::document`] (o método `document`) lê o texto em partes, na ordem: os trechos de
++//!   texto e as chaves dos objetos.
++//!
++//! Submódulo do `memo`: mexe nos campos dele direto.
++
++use aylis_core::{ArrangeItem, Brush, Canvas, ComponentId, EventCtx, PaintCtx, PointF, PropValue, RectF, Ui};
++use serde::{Deserialize, Serialize};
++
++use super::code::EditKind;
++use super::{Memo, Row};
++
++/// O primeiro caractere dos objetos e quantos cabem (U+F0000 a U+FFFFD).
++const FIRST: u32 = 0xF0000;
++const COUNT: u32 = 0xFFFE;
++
++/// A folga em cima e embaixo do objeto, na linha dele.
++pub(super) const GAP: f32 = 3.0;
++
++/// Quanto o mouse anda, com o botão apertado num objeto, para virar arrasto.
++const DRAG_START: f32 = 4.0;
++
++/// Um objeto registrado: o caractere no texto, a chave do app, quem desenha e as medidas.
++#[derive(Clone, Debug, PartialEq)]
++pub(super) struct Entry {
++    pub(super) ch: char,
++    pub(super) key: String,
++    pub(super) component: Option<ComponentId>,
++    pub(super) width: f32,
++    pub(super) height: f32,
++}
++
++/// O arrasto de um objeto: onde ele estava no texto, de onde o mouse saiu e, já arrastando,
++/// onde ele cai.
++#[derive(Clone, Copy, Debug)]
++pub(super) struct Drag {
++    index: usize,
++    from: PointF,
++    drop: Option<usize>,
++}
++
++/// Os objetos do Memo e onde cada componente ficou.
++#[derive(Default)]
++pub(super) struct ObjectsState {
++    pub(super) list: Vec<Entry>,
++    /// O próximo caractere a tentar (o deslocamento a partir de U+F0000).
++    next: u32,
++    /// O lugar de cada componente (local ao Memo), como o último acerto calculou: o `arrange`
++    /// só lê.
++    placed: Vec<(ComponentId, RectF)>,
++    pub(super) drag: Option<Drag>,
++    /// O padding e o estilo do texto da última pintura (ou do último `auto_size`): no evento do
++    /// próprio Memo, o `Ui` não acha o estilo dele (o componente está fora do `Ui`).
++    pub(super) chrome: std::cell::RefCell<Option<(aylis_core::Bounds, aylis_core::TextStyle)>>,
++}
++
++/// Uma parte do texto do Memo, na ordem: um trecho de texto (`text`) ou um objeto (`object`,
++/// a chave dele). O resultado do método `document`.
++#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(default)]
++pub struct MemoPart {
++    pub text: String,
++    pub object: String,
++}
++
++/// O registro do [`MemoPart`] no acesso tipado.
++pub const MEMO_PART: aylis_core::RecordInfo =
++    aylis_core::RecordInfo { name: "MemoPart", fields: &[("text", aylis_core::PropKind::String), ("object", aylis_core::PropKind::String)] };
++
++/// A quebra das linhas: a largura e a medida do texto.
++pub(super) type Wrap<'a> = Option<(f32, &'a mut dyn FnMut(&str) -> f32)>;
++
++/// As alturas das linhas visuais: todas da altura da linha sem objetos (a conta de sempre,
++/// sem lista); com objetos, o topo de cada uma (e o fim da última).
++pub(super) struct Geometry {
++    lh: f32,
++    count: usize,
++    tops: Option<Vec<f32>>,
++}
++
++impl Geometry {
++    /// Todas iguais (sem objeto no texto).
++    pub(super) fn uniform(&self) -> bool {
++        self.tops.is_none()
++    }
++
++    /// O topo da linha `i` (a partir do começo do texto).
++    pub(super) fn top(&self, i: usize) -> f32 {
++        match &self.tops {
++            Some(t) => t[i.min(t.len() - 1)],
++            None => i as f32 * self.lh,
++        }
++    }
++
++    /// A altura da linha `i`.
++    pub(super) fn height(&self, i: usize) -> f32 {
++        match &self.tops {
++            Some(t) if i + 1 < t.len() => t[i + 1] - t[i],
++            _ => self.lh,
++        }
++    }
++
++    /// A altura de todas.
++    pub(super) fn total(&self) -> f32 {
++        match &self.tops {
++            Some(t) => t[t.len() - 1],
++            None => self.count as f32 * self.lh,
++        }
++    }
++
++    /// A linha na altura `y` (a primeira ou a última fora delas).
++    pub(super) fn at(&self, y: f32) -> usize {
++        let last = self.count.saturating_sub(1);
++        match &self.tops {
++            Some(t) => t.partition_point(|&top| top <= y).saturating_sub(1).min(last),
++            None => ((y / self.lh.max(1.0)).max(0.0) as usize).min(last),
++        }
++    }
++}
++
++impl Memo {
++    // ---------------------------------------------------------------- o registro
++
++    /// O objeto do caractere `c` (só os registrados: um caractere da faixa colado por fora é
++    /// texto).
++    pub(super) fn object_entry(&self, c: char) -> Option<&Entry> {
++        if self.objects.list.is_empty() || !(FIRST..FIRST + COUNT).contains(&u32::from(c)) {
++            return None;
++        }
++        self.objects.list.iter().find(|e| e.ch == c)
++    }
++
++    /// `c` é o caractere de um objeto registrado.
++    pub(super) fn is_object(&self, c: char) -> bool {
++        self.object_entry(c).is_some()
++    }
++
++    /// Há algum objeto registrado (sem nenhum, o Memo faz as contas de sempre).
++    pub(super) fn has_objects(&self) -> bool {
++        !self.objects.list.is_empty()
++    }
++
++    /// O texto sem os caracteres dos objetos (o que se digita, o que se cola e o que se copia).
++    pub(super) fn without_objects(&self, text: &str) -> String {
++        if self.objects.list.is_empty() {
++            return text.to_string();
++        }
++        text.chars().filter(|&c| !self.is_object(c)).collect()
++    }
++
++    /// A largura do objeto na tela: a dele, até a da área do texto.
++    pub(super) fn object_width(&self, e: &Entry) -> f32 {
++        e.width.max(1.0).min(self.text_width.get().max(1.0))
++    }
++
++    /// A largura do trecho `a..b` (em caracteres) medido por `measure`; um objeto sozinho (a
++    /// linha dele) tem a largura dele.
++    pub(super) fn slice_width(&self, a: usize, b: usize, measure: &mut dyn FnMut(&str) -> f32) -> f32 {
++        if b == a + 1
++            && self.has_objects()
++            && let Some(e) = self.char_at(a).and_then(|c| self.object_entry(c))
++        {
++            return self.object_width(e);
++        }
++        measure(&super::expand_tabs(self.slice(a, b)))
++    }
++
++    /// As chaves dos objetos que estão no texto, na ordem.
++    pub fn object_keys(&self) -> Vec<String> {
++        if self.objects.list.is_empty() {
++            return Vec::new();
++        }
++        self.text.chars().filter_map(|c| self.object_entry(c)).map(|e| e.key.clone()).collect()
++    }
++
++    /// O texto em partes, na ordem: os trechos de texto (com as quebras de linha como estão)
++    /// e as chaves dos objetos.
++    pub fn document(&self) -> Vec<MemoPart> {
++        let mut parts = Vec::new();
++        let mut text = String::new();
++        for c in self.text.chars() {
++            match self.object_entry(c) {
++                Some(e) => {
++                    if !text.is_empty() {
++                        parts.push(MemoPart { text: std::mem::take(&mut text), object: String::new() });
++                    }
++                    parts.push(MemoPart { text: String::new(), object: e.key.clone() });
++                }
++                None => text.push(c),
++            }
++        }
++        if !text.is_empty() {
++            parts.push(MemoPart { text, object: String::new() });
++        }
++        parts
++    }
++
++    /// O componente que desenha o objeto `key` (`None`: a chave não está registrada, ou o
++    /// objeto não tem componente).
++    pub fn object_component(&self, key: &str) -> Option<ComponentId> {
++        self.objects.list.iter().find(|e| e.key == key).and_then(|e| e.component)
++    }
++
++    /// Insere o objeto `key` no cursor (no lugar da seleção), desenhado por `component` (um
++    /// filho do Memo) com `width` × `height`, como um passo do desfazer, e avisa o
++    /// `on_change`. Com a chave já no texto, só troca o componente e as medidas. Devolve se o
++    /// Memo existe. É o método `insert_object`.
++    pub fn insert_object(ui: &mut Ui, memo: ComponentId, key: &str, component: Option<ComponentId>, width: f32, height: f32) -> bool {
++        let args = [PropValue::String(key.to_string()), PropValue::Component(component), PropValue::Float(f64::from(width)), PropValue::Float(f64::from(height))];
++        ui.invoke(memo, "insert_object", &args).is_ok()
++    }
++
++    /// Tira o objeto `key` do texto (um passo do desfazer: o Ctrl+Z o devolve), com o
++    /// `on_change`. Devolve se ele estava no texto. É o método `remove_object`.
++    pub fn remove_object(ui: &mut Ui, memo: ComponentId, key: &str) -> bool {
++        matches!(ui.invoke(memo, "remove_object", &[PropValue::String(key.to_string())]), Ok(PropValue::Bool(true)))
++    }
++
++    /// Troca as medidas do objeto `key` (a prévia da imagem que chegou). É o método
++    /// `set_object_size`.
++    pub fn set_object_size(ui: &mut Ui, memo: ComponentId, key: &str, width: f32, height: f32) -> bool {
++        let args = [PropValue::String(key.to_string()), PropValue::Float(f64::from(width)), PropValue::Float(f64::from(height))];
++        ui.invoke(memo, "set_object_size", &args).is_ok()
++    }
++
++    /// Registra (ou acerta) o objeto `key` e devolve o caractere dele.
++    fn register_object(&mut self, key: &str, component: Option<ComponentId>, width: f32, height: f32) -> Option<char> {
++        if let Some(e) = self.objects.list.iter_mut().find(|e| e.key == key) {
++            e.component = component;
++            e.width = width;
++            e.height = height;
++            return Some(e.ch);
++        }
++        // Um caractere que nenhum objeto usa nem aparece no texto (colado por fora).
++        for _ in 0..COUNT {
++            let n = self.objects.next % COUNT;
++            self.objects.next = (n + 1) % COUNT;
++            let Some(ch) = char::from_u32(FIRST + n) else { continue };
++            if !self.objects.list.iter().any(|e| e.ch == ch) && !self.text.contains(ch) {
++                self.objects.list.push(Entry { ch, key: key.to_string(), component, width, height });
++                return Some(ch);
++            }
++        }
++        None
++    }
++
++    /// Esquece os objetos que não estão mais no texto (o texto foi trocado de fora: o desfazer
++    /// também foi esquecido, e eles não voltam).
++    pub(super) fn forget_objects(&mut self) {
++        if self.objects.list.is_empty() {
++            return;
++        }
++        let text = &self.text;
++        self.objects.list.retain(|e| text.contains(e.ch));
++        self.objects.drag = None;
++    }
++
++    /// O componente de um objeto foi liberado: o objeto fica sem desenho (o lugar continua).
++    pub(super) fn objects_freed(&mut self, freed: ComponentId) {
++        for e in &mut self.objects.list {
++            if e.component == Some(freed) {
++                e.component = None;
++            }
++        }
++        self.objects.placed.retain(|(id, _)| *id != freed);
++    }
++
++    // ---------------------------------------------------------------- as linhas e o lugar
++
++    /// As alturas das linhas visuais `rows` com a altura de linha `lh`.
++    pub(super) fn geometry(&self, rows: &[Row], lh: f32) -> Geometry {
++        let lh = lh.max(1.0);
++        let count = rows.len().max(1);
++        if self.objects.list.is_empty() || !rows.iter().any(|r| r.object.is_some()) {
++            return Geometry { lh, count, tops: None };
++        }
++        let mut tops = Vec::with_capacity(rows.len() + 1);
++        let mut y = 0.0;
++        for r in rows {
++            tops.push(y);
++            y += r.object.and_then(|c| self.object_entry(c)).map_or(lh, |e| (e.height + 2.0 * GAP).max(lh));
++        }
++        tops.push(y);
++        Geometry { lh, count, tops: Some(tops) }
++    }
++
++    /// As linhas visuais de uma linha do texto com objetos (`line`, que começa no caractere
++    /// `start`): cada objeto numa linha só dele, e os trechos de texto entre eles (quebrados na
++    /// largura por `wrap`, se vier).
++    pub(super) fn object_rows(&self, line: &str, start: usize, number: usize, wrap: Wrap<'_>, rows: &mut Vec<Row>) {
++        let chars: Vec<char> = line.chars().collect();
++        let mut wrap = wrap;
++        let text = |rows: &mut Vec<Row>, a: usize, b: usize, wrap: &mut Wrap<'_>| {
++            if a >= b {
++                return;
++            }
++            match wrap {
++                Some((width, measure)) => {
++                    let piece: String = chars[a..b].iter().collect();
++                    let mut m = |s: &str| measure(&super::expand_tabs(s));
++                    for (x, y) in aylis_core::text::wrap_ranges(&piece, *width, &mut m) {
++                        rows.push(Row { start: start + a + x, end: start + a + y, line: number, folded: false, object: None });
++                    }
++                }
++                None => rows.push(Row { start: start + a, end: start + b, line: number, folded: false, object: None }),
++            }
++        };
++        let mut from = 0;
++        for (i, &c) in chars.iter().enumerate() {
++            if self.is_object(c) {
++                text(rows, from, i, &mut wrap);
++                rows.push(Row { start: start + i, end: start + i + 1, line: number, folded: false, object: Some(c) });
++                from = i + 1;
++            }
++        }
++        text(rows, from, chars.len(), &mut wrap);
++    }
++
++    /// O índice mais perto de `x` numa linha de objeto: antes dele na metade de cá, depois na
++    /// de lá.
++    pub(super) fn index_in_object_row(&self, row: Row, x: f32) -> usize {
++        let w = row.object.and_then(|c| self.object_entry(c)).map_or(1.0, |e| self.object_width(e));
++        if x < w / 2.0 { row.start } else { row.end }
++    }
++
++    /// Acerta, num evento, a área do texto, a rolagem (atrás do cursor, com `follow` e o foco)
++    /// e o lugar de cada componente, pelas mesmas contas da pintura; mudou o lugar de algum, o
++    /// layout é refeito (o `arrange` põe cada um onde ficou).
++    pub(super) fn sync_objects(&mut self, ctx: &mut EventCtx<'_>, follow: bool) {
++        if self.objects.list.is_empty() {
++            if !self.objects.placed.is_empty() {
++                self.objects.placed.clear();
++                ctx.invalidate();
++            }
++            return;
++        }
++        let ui: &Ui = ctx.ui;
++        let id = ctx.id;
++        let cached = self.objects.chrome.borrow().clone();
++        let (pad, style) = cached.unwrap_or_else(|| (self.chrome_padding(ui, id), self.measure_style(ui, id)));
++        let size = self.base.bounds();
++        let mut measure = |s: &str| ui.measure_text(s, &style).width;
++        let lines = self.lines_of(self.text_key()).len();
++        let gutter = self.gutter_for(lines, &mut measure);
++        let inner = RectF::new(pad.left + gutter, pad.top, (size.width - pad.horizontal() - gutter).max(1.0), (size.height - pad.vertical()).max(0.0));
++        let lh = Self::line_height_for(style.font.size);
++        self.text_width.set(inner.width);
++        self.origin.set(PointF::new(inner.x, inner.y));
++        self.line_height.set(lh);
++        self.text_height.set(inner.height);
++        let rows = self.rows(inner.width, &mut measure);
++        let geom = self.geometry(&rows, lh);
++        let mut scroll = self.scroll.get();
++        let focused = ui.focused(ui.root_of(id)) == Some(id);
++        if follow && focused {
++            let r = Self::row_of(&rows, self.caret);
++            let (top, h) = (geom.top(r), geom.height(r));
++            if top < scroll.y {
++                scroll.y = top;
++            } else if top + h > scroll.y + inner.height {
++                scroll.y = top + h - inner.height;
++            }
++        }
++        scroll.y = scroll.y.clamp(0.0, self.scroll_max(geom.total(), inner.height, lh));
++        self.scroll.set(scroll);
++        let mut placed = Vec::new();
++        for (i, row) in rows.iter().enumerate() {
++            let Some(e) = row.object.and_then(|c| self.object_entry(c)) else { continue };
++            let Some(component) = e.component else { continue };
++            let w = self.object_width(e);
++            placed.push((component, RectF::new(inner.x - scroll.x + self.shift(w), inner.y + geom.top(i) + GAP - scroll.y, w, e.height.max(1.0))));
++        }
++        if placed != self.objects.placed {
++            self.objects.placed = placed;
++            ctx.invalidate();
++        }
++    }
++
++    /// O `arrange` do Memo com objetos: cada componente no lugar acertado; o de um objeto fora
++    /// do texto, sem tamanho; os outros filhos, no canto, com o tamanho deles. Sem objetos,
++    /// `None` (os filhos ficam onde estão, como sempre).
++    pub(super) fn arrange_objects(&self, area: RectF, children: &[ArrangeItem]) -> Option<Vec<RectF>> {
++        if self.objects.list.is_empty() {
++            return None;
++        }
++        Some(
++            children
++                .iter()
++                .map(|c| match self.objects.placed.iter().find(|(id, _)| *id == c.id) {
++                    Some((_, r)) => *r,
++                    None if self.objects.list.iter().any(|e| e.component == Some(c.id)) => RectF::new(area.x, area.y, 0.0, 0.0),
++                    None => RectF::new(area.x + c.margins.left, area.y + c.margins.top, c.size.width, c.size.height),
++                })
++                .collect(),
++        )
++    }
++
++    // ---------------------------------------------------------------- os métodos
++
++    /// O texto e o cursor mudaram por um método: o `on_change`, o cursor e o lugar.
++    fn object_edited(&mut self, ctx: &mut EventCtx<'_>) {
++        self.base.set_clip_children(true);
++        self.goal_x = None;
++        self.changed(ctx);
++        self.activity(ctx);
++        ctx.invalidate();
++    }
++
++    fn insert_object_now(&mut self, ctx: &mut EventCtx<'_>, key: &str, component: Option<ComponentId>, width: f32, height: f32) -> Result<PropValue, String> {
++        if key.is_empty() {
++            return Err("insert_object: a chave do objeto está vazia".into());
++        }
++        let Some(ch) = self.register_object(key, component, width, height) else {
++            return Err("insert_object: não há mais caracteres para objetos".into());
++        };
++        if self.text.contains(ch) {
++            // Já está no texto: só o componente e as medidas mudaram.
++            self.base.set_clip_children(true);
++            ctx.invalidate();
++            self.sync_objects(ctx, false);
++            return Ok(PropValue::Null);
++        }
++        self.extra.clear();
++        self.begin_edit(EditKind::Other, ctx.ui.time());
++        self.delete_selection();
++        let at = self.caret;
++        self.splice(at, at, &ch.to_string());
++        self.caret = at + 1;
++        self.anchor = self.caret;
++        self.end_edit();
++        self.object_edited(ctx);
++        Ok(PropValue::Null)
++    }
++
++    fn remove_object_now(&mut self, ctx: &mut EventCtx<'_>, key: &str) -> Result<PropValue, String> {
++        let Some(ch) = self.objects.list.iter().find(|e| e.key == key).map(|e| e.ch) else { return Ok(PropValue::Bool(false)) };
++        let Some(byte) = self.text.find(ch) else { return Ok(PropValue::Bool(false)) };
++        let at = self.text[..byte].chars().count();
++        self.begin_edit(EditKind::Other, ctx.ui.time());
++        self.splice(at, at + 1, "");
++        let fix = |i: usize| if i > at { i - 1 } else { i };
++        (self.caret, self.anchor) = (fix(self.caret), fix(self.anchor));
++        self.end_edit();
++        self.object_edited(ctx);
++        Ok(PropValue::Bool(true))
++    }
++
++    fn set_object_size_now(&mut self, ctx: &mut EventCtx<'_>, key: &str, width: f32, height: f32) -> Result<PropValue, String> {
++        let Some(e) = self.objects.list.iter_mut().find(|e| e.key == key) else { return Ok(PropValue::Bool(false)) };
++        e.width = width;
++        e.height = height;
++        ctx.invalidate();
++        self.sync_objects(ctx, false);
++        Ok(PropValue::Bool(true))
++    }
++
++    /// Os métodos dos objetos (`insert_object`, `remove_object`, `set_object_size`,
++    /// `object_keys`, `document`); `None`: não é um deles.
++    pub(super) fn invoke_objects(&mut self, ctx: &mut EventCtx<'_>, method: &str, args: &[PropValue]) -> Option<Result<PropValue, String>> {
++        let text = |i: usize| match args.get(i) {
++            Some(PropValue::String(s)) => Ok(s.clone()),
++            Some(other) => Err(format!("{method} esperava um texto, veio {}", other.kind_name())),
++            None => Err(format!("{method}: falta o argumento {}", i + 1)),
++        };
++        let number = |i: usize| match args.get(i) {
++            Some(PropValue::Float(f)) => Ok(*f as f32),
++            Some(PropValue::Int(n)) => Ok(*n as f32),
++            Some(other) => Err(format!("{method} esperava um número, veio {}", other.kind_name())),
++            None => Err(format!("{method}: falta o argumento {}", i + 1)),
++        };
++        Some(match method {
++            "insert_object" => (|| {
++                let component = match args.get(1) {
++                    Some(PropValue::Component(c)) => *c,
++                    None | Some(PropValue::Null) => None,
++                    Some(other) => return Err(format!("insert_object esperava um componente, veio {}", other.kind_name())),
++                };
++                let (key, w, h) = (text(0)?, number(2)?, number(3)?);
++                self.insert_object_now(ctx, &key, component, w, h)
++            })(),
++            "remove_object" => text(0).and_then(|key| self.remove_object_now(ctx, &key)),
++            "set_object_size" => (|| {
++                let (key, w, h) = (text(0)?, number(1)?, number(2)?);
++                self.set_object_size_now(ctx, &key, w, h)
++            })(),
++            "object_keys" => Ok(PropValue::String(self.object_keys().join(";"))),
++            "document" => Ok(PropValue::String(crate::records::to_json(&self.document()))),
++            _ => return None,
++        })
++    }
++
++    // ---------------------------------------------------------------- o mouse
++
++    /// O objeto sob o ponto local `p`: o índice dele no texto.
++    fn object_at(&self, ctx: &EventCtx<'_>, p: PointF) -> Option<usize> {
++        if self.objects.list.is_empty() {
++            return None;
++        }
++        let rows = self.rows_ui(ctx);
++        let geom = self.geometry(&rows, self.line_height.get());
++        let (origin, scroll) = (self.origin.get(), self.scroll.get());
++        let r = geom.at(p.y - origin.y + scroll.y);
++        let row = *rows.get(r)?;
++        let e = self.object_entry(row.object?)?;
++        let w = self.object_width(e);
++        let x = origin.x - scroll.x + self.shift(w);
++        let y = origin.y + geom.top(r) + GAP - scroll.y;
++        RectF::new(x, y, w, e.height.max(1.0)).contains(p).then_some(row.start)
++    }
++
++    /// O botão apertado num objeto: ele fica selecionado (o Backspace apaga) e pode ser
++    /// arrastado. `true`: era um objeto.
++    pub(super) fn press_object(&mut self, ctx: &mut EventCtx<'_>, p: PointF, shift: bool) -> bool {
++        if shift {
++            return false;
++        }
++        let Some(index) = self.object_at(ctx, p) else { return false };
++        self.extra.clear();
++        self.anchor = index;
++        self.caret = index + 1;
++        self.goal_x = None;
++        self.objects.drag = Some(Drag { index, from: p, drop: None });
++        ctx.set_handled();
++        self.activity(ctx);
++        true
++    }
++
++    /// O mouse andou com o objeto pego: passou do limiar, vira arrasto, e a marca de onde ele
++    /// cai acompanha. `true`: o movimento era do objeto.
++    pub(super) fn drag_object(&mut self, ctx: &mut EventCtx<'_>, p: PointF) -> bool {
++        let Some(mut drag) = self.objects.drag else { return false };
++        if drag.drop.is_none() && (p.x - drag.from.x).hypot(p.y - drag.from.y) < DRAG_START {
++            return true;
++        }
++        let at = self.index_at(ctx, p);
++        drag.drop = Some(at);
++        self.objects.drag = Some(drag);
++        ctx.repaint();
++        true
++    }
++
++    /// O botão soltou: com o objeto arrastado para outro lugar, ele muda de lugar no texto
++    /// (um passo do desfazer, com o `on_change`) e fica selecionado lá.
++    pub(super) fn drop_object(&mut self, ctx: &mut EventCtx<'_>) -> bool {
++        let Some(drag) = self.objects.drag.take() else { return false };
++        let Some(to) = drag.drop else { return true };
++        let from = drag.index;
++        ctx.repaint();
++        if to == from || to == from + 1 || self.read_only {
++            return true;
++        }
++        let Some(ch) = self.char_at(from).filter(|&c| self.is_object(c)) else { return true };
++        self.begin_edit(EditKind::Other, ctx.ui.time());
++        self.splice(from, from + 1, "");
++        let to = if to > from { to - 1 } else { to };
++        self.splice(to, to, &ch.to_string());
++        self.anchor = to;
++        self.caret = to + 1;
++        self.end_edit();
++        self.object_edited(ctx);
++        true
++    }
++
++    // ---------------------------------------------------------------- a pintura
++
++    /// Onde o objeto arrastado cai (o índice), para a pintura marcar.
++    pub(super) fn drop_mark(&self) -> Option<usize> {
++        self.objects.drag.and_then(|d| d.drop)
++    }
++
++    /// Por cima dos componentes: os objetos selecionados ficam com a cor da seleção (o
++    /// componente não sabe que está na seleção), e o lugar de um objeto sem componente.
++    pub(super) fn paint_objects_after(&self, canvas: &mut dyn Canvas, ctx: &PaintCtx<'_>) {
++        if self.objects.list.is_empty() {
++            return;
++        }
++        let (a, b) = self.selection();
++        let selected = (ctx.state.focused || self.menu_open) && a != b;
++        if !selected {
++            return;
++        }
++        let color = crate::edit::selection_color(ctx.theme.color("selection"), true).with_opacity(0.4);
++        for (index, c) in self.text.chars().enumerate() {
++            if index >= b {
++                break;
++            }
++            if index >= a
++                && let Some(e) = self.object_entry(c)
++                && let Some((_, r)) = e.component.and_then(|id| self.objects.placed.iter().find(|(p, _)| *p == id))
++            {
++                canvas.fill_rect(*r, 6.0, &Brush::Solid(color));
++            }
++        }
++    }
++}
+diff --git a/crates/aylis-controls/tests/memo_chat.rs b/crates/aylis-controls/tests/memo_chat.rs
+index ec77451d..4e7ca4ee 100644
+--- a/crates/aylis-controls/tests/memo_chat.rs
++++ b/crates/aylis-controls/tests/memo_chat.rs
+@@ -478,7 +478,9 @@ fn the_names_are_in_the_registry() {
+         assert!(props.contains(&name), "{name} no registro: {props:?}");
+     }
+     let methods: Vec<&str> = memo.methods().iter().map(|m| m.name).collect();
+-    assert_eq!(methods, ["show_suggestions"]);
++    assert_eq!(methods[0], "show_suggestions");
++    // Os dos objetos embutidos (IR-30) vêm depois (veja `memo_objects.rs`).
++    assert_eq!(&methods[1..], ["insert_object", "remove_object", "set_object_size", "object_keys", "document"]);
+     // Pelo nome, como no JSON e no protocolo.
+     let (mut ui, f) = setup(300.0, 200.0);
+     let m = ui.add(Memo::default(), f);
+diff --git a/crates/aylis-controls/tests/memo_objects.rs b/crates/aylis-controls/tests/memo_objects.rs
+new file mode 100644
+index 00000000..af692de0
+--- /dev/null
++++ b/crates/aylis-controls/tests/memo_objects.rs
+@@ -0,0 +1,292 @@
++//! Os objetos embutidos no Memo (a IR-30 do Conversa): a imagem, o arquivo e a figurinha no
++//! meio do texto do campo de mensagem, desenhados por um componente filho, apagados e
++//! selecionados como um caractere, com o desfazer, o colar, o arrastar e o documento em
++//! partes, na ordem.
++
++use std::cell::RefCell;
++use std::rc::Rc;
++
++use aylis_controls::{Form, Memo, MemoPart, Panel};
++use aylis_core::pages::RecordingCanvas;
++use aylis_core::*;
++
++fn setup() -> (Ui, ComponentId, ComponentId) {
++    let mut ui = Ui::new();
++    aylis_controls::register(&mut ui);
++    let f = ui.add_root(Form::new("frmChat", 400.0, 400.0));
++    let m = ui.add(Memo::default(), f);
++    ui.control_mut(m).unwrap().set_rect(10.0, 10.0, 300.0, 40.0);
++    ui.set_prop(m, "wrap", true).unwrap();
++    ui.set_prop(m, "submit_on_enter", true).unwrap();
++    ui.set_prop(m, "suggest_triggers", "@").unwrap();
++    ui.set_prop(m, "auto_size", true).unwrap();
++    ui.set_prop(m, "max_height", 380.0).unwrap();
++    ui.layout();
++    ui.set_focus(m);
++    paint(&mut ui, f);
++    (ui, f, m)
++}
++
++fn paint(ui: &mut Ui, f: ComponentId) {
++    let mut canvas = RecordingCanvas::new(None);
++    ui.update_layout();
++    ui.request_repaint();
++    ui.paint(f, &mut canvas);
++    ui.update_layout();
++}
++
++/// A peça do app: um painel filho do Memo, que deixa o mouse passar para ele.
++fn piece(ui: &mut Ui, m: ComponentId, w: f32, h: f32) -> ComponentId {
++    let p = ui.add(Panel::new(w, h), m);
++    ui.set_prop(p, "hit_test", false).unwrap();
++    p
++}
++
++fn key_with(ui: &mut Ui, f: ComponentId, key: Key, modifiers: Modifiers) {
++    ui.key_down(f, KeyEvent { key, modifiers, ..Default::default() });
++    ui.key_up(f, KeyEvent { key, modifiers, ..Default::default() });
++    ui.process_events();
++}
++
++fn key(ui: &mut Ui, f: ComponentId, k: Key) {
++    key_with(ui, f, k, Modifiers::default());
++}
++
++fn ctrl() -> Modifiers {
++    Modifiers { ctrl: true, ..Default::default() }
++}
++
++fn type_text(ui: &mut Ui, f: ComponentId, text: &str) {
++    for c in text.chars() {
++        ui.text_input(f, &c.to_string());
++        ui.process_events();
++    }
++}
++
++fn memo(ui: &Ui, m: ComponentId) -> &Memo {
++    ui.get::<Memo>(m).unwrap()
++}
++
++/// O documento como texto curto: os trechos entre aspas e os objetos pela chave.
++fn doc(ui: &Ui, m: ComponentId) -> String {
++    memo(ui, m).document().iter().map(|p| if p.object.is_empty() { format!("{:?}", p.text) } else { format!("[{}]", p.object) }).collect::<Vec<_>>().join(" ")
++}
++
++fn bounds(ui: &Ui, id: ComponentId) -> RectF {
++    ui.control(id).unwrap().bounds()
++}
++
++#[test]
++fn objects_go_in_at_the_caret_and_come_out_in_order() {
++    let (mut ui, f, m) = setup();
++    let changes = Rc::new(RefCell::new(0));
++    let c = changes.clone();
++    ui.on(m, "on_change", move |_, _, _| *c.borrow_mut() += 1);
++    type_text(&mut ui, f, "olá mundo");
++    for _ in 0..5 {
++        key(&mut ui, f, Key::Left);
++    }
++    let img = piece(&mut ui, m, 120.0, 80.0);
++    assert!(Memo::insert_object(&mut ui, m, "img-1", Some(img), 120.0, 80.0));
++    ui.process_events();
++    assert_eq!(doc(&ui, m), r#""olá " [img-1] "mundo""#);
++    assert_eq!(memo(&ui, m).object_keys(), vec!["img-1".to_string()]);
++    assert_eq!(memo(&ui, m).sel_start(), 5, "o cursor fica depois do objeto");
++    assert!(*changes.borrow() > 9, "o objeto avisa o on_change como o que se digita");
++    // No fim, outro objeto e mais texto.
++    key_with(&mut ui, f, Key::End, ctrl());
++    let fig = piece(&mut ui, m, 64.0, 64.0);
++    Memo::insert_object(&mut ui, m, "fig", Some(fig), 64.0, 64.0);
++    type_text(&mut ui, f, "fim");
++    assert_eq!(doc(&ui, m), r#""olá " [img-1] "mundo" [fig] "fim""#);
++    // Pelo nome (o protocolo): as chaves e o documento em JSON.
++    assert_eq!(ui.invoke(m, "object_keys", &[]).unwrap(), PropValue::String("img-1;fig".into()));
++    let PropValue::String(json) = ui.invoke(m, "document", &[]).unwrap() else { panic!("o documento é texto") };
++    let parts: Vec<MemoPart> = serde_json::from_str(&json).unwrap();
++    assert_eq!(parts.len(), 5);
++    assert_eq!(parts[1], MemoPart { text: String::new(), object: "img-1".into() });
++    // A mesma chave de novo: só troca as medidas (não entra duas vezes).
++    Memo::insert_object(&mut ui, m, "fig", Some(fig), 64.0, 70.0);
++    assert_eq!(memo(&ui, m).object_keys().len(), 2);
++}
++
++#[test]
++fn each_object_takes_its_own_line_and_the_component_is_placed_there() {
++    let (mut ui, f, m) = setup();
++    type_text(&mut ui, f, "antes");
++    let img = piece(&mut ui, m, 120.0, 80.0);
++    Memo::insert_object(&mut ui, m, "img", Some(img), 120.0, 80.0);
++    type_text(&mut ui, f, "depois");
++    paint(&mut ui, f);
++    let field = bounds(&ui, m);
++    let b = bounds(&ui, img);
++    assert_eq!((b.width, b.height), (120.0, 80.0), "o componente com as medidas do objeto");
++    let pad = ui.style_padding(m);
++    assert!(b.y > pad.top + 10.0, "embaixo da linha do texto de antes: {b:?}");
++    assert!(field.height > b.bottom(), "a caixa cresce com o objeto e a linha de depois: {field:?} {b:?}");
++    assert!(field.height > 80.0 + 2.0 * 14.0, "duas linhas de texto e o objeto: {field:?}");
++    // O objeto mais largo que o texto fica da largura do texto.
++    let wide = piece(&mut ui, m, 900.0, 40.0);
++    Memo::insert_object(&mut ui, m, "largo", Some(wide), 900.0, 40.0);
++    paint(&mut ui, f);
++    assert!(bounds(&ui, wide).width <= field.width - pad.horizontal() + 0.5, "{:?}", bounds(&ui, wide));
++}
++
++#[test]
++fn backspace_removes_the_object_like_a_character_and_undo_brings_it_back() {
++    let (mut ui, f, m) = setup();
++    type_text(&mut ui, f, "a");
++    let img = piece(&mut ui, m, 100.0, 60.0);
++    Memo::insert_object(&mut ui, m, "img", Some(img), 100.0, 60.0);
++    type_text(&mut ui, f, "b");
++    paint(&mut ui, f);
++    key(&mut ui, f, Key::Left);
++    key(&mut ui, f, Key::Backspace);
++    paint(&mut ui, f);
++    assert_eq!(doc(&ui, m), r#""ab""#, "o Backspace depois do objeto tira só ele");
++    assert_eq!(bounds(&ui, img).width, 0.0, "fora do texto, o componente fica sem tamanho");
++    key_with(&mut ui, f, Key::Char('z'), ctrl());
++    paint(&mut ui, f);
++    assert_eq!(doc(&ui, m), r#""a" [img] "b""#, "o Ctrl+Z devolve o objeto");
++    assert_eq!(bounds(&ui, img).width, 100.0, "e o componente volta ao lugar");
++    key_with(&mut ui, f, Key::Char('y'), ctrl());
++    assert_eq!(doc(&ui, m), r#""ab""#, "o Ctrl+Y tira de novo");
++    key_with(&mut ui, f, Key::Char('z'), ctrl());
++    // O Delete antes do objeto, e as setas que andam por ele como um caractere.
++    key_with(&mut ui, f, Key::Home, ctrl());
++    key(&mut ui, f, Key::Right);
++    assert_eq!(memo(&ui, m).sel_start(), 1);
++    key(&mut ui, f, Key::Right);
++    assert_eq!(memo(&ui, m).sel_start(), 2, "uma seta passa o objeto inteiro");
++    key(&mut ui, f, Key::Left);
++    key(&mut ui, f, Key::Delete);
++    assert_eq!(doc(&ui, m), r#""ab""#);
++    // Pelo método: tirar e o desfazer.
++    key_with(&mut ui, f, Key::Char('z'), ctrl());
++    assert!(Memo::remove_object(&mut ui, m, "img"));
++    assert_eq!(doc(&ui, m), r#""ab""#);
++    assert!(!Memo::remove_object(&mut ui, m, "img"), "fora do texto");
++}
++
++#[test]
++fn selection_typing_and_the_clipboard_treat_objects_as_characters() {
++    let (mut ui, f, m) = setup();
++    type_text(&mut ui, f, "um");
++    let img = piece(&mut ui, m, 100.0, 60.0);
++    Memo::insert_object(&mut ui, m, "img", Some(img), 100.0, 60.0);
++    type_text(&mut ui, f, "dois");
++    // Ctrl+A e Ctrl+C: o texto vai sem o objeto.
++    key_with(&mut ui, f, Key::Char('a'), ctrl());
++    key_with(&mut ui, f, Key::Char('c'), ctrl());
++    assert_eq!(aylis_core::clipboard::text(&mut ui).as_deref(), Some("umdois"));
++    // Colar um texto com o caractere de um objeto: ele não entra (não vira outro objeto).
++    let ch = memo(&ui, m).text.chars().nth(2).unwrap();
++    aylis_core::clipboard::set_text(&mut ui, &format!("x{ch}y"));
++    key_with(&mut ui, f, Key::End, ctrl());
++    key_with(&mut ui, f, Key::Char('v'), ctrl());
++    assert_eq!(doc(&ui, m), r#""um" [img] "doisxy""#);
++    // Digitar com o objeto na seleção troca tudo, e o desfazer volta.
++    key_with(&mut ui, f, Key::Char('a'), ctrl());
++    type_text(&mut ui, f, "z");
++    assert_eq!(doc(&ui, m), r#""z""#);
++    key_with(&mut ui, f, Key::Char('z'), ctrl());
++    assert_eq!(doc(&ui, m), r#""um" [img] "doisxy""#);
++    // O Ctrl+Backspace para no objeto (ele é uma palavra só dele).
++    ui.get_mut::<Memo>(m).unwrap().select(3, 3);
++    key_with(&mut ui, f, Key::Backspace, ctrl());
++    assert_eq!(doc(&ui, m), r#""umdoisxy""#);
++}
++
++#[test]
++fn clicking_selects_the_object_and_dragging_moves_it() {
++    let (mut ui, f, m) = setup();
++    type_text(&mut ui, f, "a");
++    let img = piece(&mut ui, m, 100.0, 50.0);
++    Memo::insert_object(&mut ui, m, "img", Some(img), 100.0, 50.0);
++    type_text(&mut ui, f, "b");
++    key(&mut ui, f, Key::Enter);
++    let doc_before = doc(&ui, m);
++    // O Enter com o `submit_on_enter` envia (não quebra a linha).
++    assert_eq!(doc_before, r#""a" [img] "b""#);
++    key_with(&mut ui, f, Key::Enter, Modifiers { shift: true, ..Default::default() });
++    type_text(&mut ui, f, "c");
++    paint(&mut ui, f);
++    let field = bounds(&ui, m);
++    let b = bounds(&ui, img);
++    let center = PointF::new(field.x + b.x + b.width / 2.0, field.y + b.y + b.height / 2.0);
++    let press = |p: PointF| PointerEvent { position: p, click_count: 1, ..Default::default() };
++    ui.pointer_down(f, press(center));
++    ui.pointer_up(f, press(center));
++    ui.process_events();
++    assert_eq!(memo(&ui, m).selection(), (1, 2), "o clique seleciona o objeto");
++    key(&mut ui, f, Key::Backspace);
++    assert_eq!(doc(&ui, m), "\"ab\\nc\"", "e o Backspace o apaga");
++    key_with(&mut ui, f, Key::Char('z'), ctrl());
++    paint(&mut ui, f);
++    // Arrastar o objeto para o fim do texto.
++    ui.advance(1.0); // senão o clique de agora seria o segundo de um duplo clique
++    let end = PointF::new(field.x + field.width - 20.0, field.y + bounds(&ui, m).height - 8.0);
++    ui.pointer_down(f, press(center));
++    ui.pointer_move(f, press(PointF::new(center.x, center.y + 10.0)));
++    ui.pointer_move(f, press(end));
++    ui.pointer_up(f, press(end));
++    ui.process_events();
++    assert_eq!(doc(&ui, m), "\"ab\\nc\" [img]", "o objeto foi para onde caiu");
++    key_with(&mut ui, f, Key::Char('z'), ctrl());
++    assert_eq!(doc(&ui, m), "\"a\" [img] \"b\\nc\"", "um Ctrl+Z desfaz o arrasto inteiro");
++}
++
++#[test]
++fn the_arrows_pass_the_object_line_and_the_mention_works_after_an_object() {
++    let (mut ui, f, m) = setup();
++    type_text(&mut ui, f, "cima");
++    let img = piece(&mut ui, m, 100.0, 50.0);
++    Memo::insert_object(&mut ui, m, "img", Some(img), 100.0, 50.0);
++    type_text(&mut ui, f, "baixo");
++    paint(&mut ui, f);
++    key(&mut ui, f, Key::Up);
++    assert!(memo(&ui, m).sel_start() <= 4, "a seta para cima passa a linha do objeto: {}", memo(&ui, m).sel_start());
++    key(&mut ui, f, Key::Down);
++    assert!(memo(&ui, m).sel_start() >= 5, "e a para baixo volta: {}", memo(&ui, m).sel_start());
++    // O gatilho logo depois de um objeto pede as sugestões.
++    let asked = Rc::new(RefCell::new(Vec::new()));
++    let a = asked.clone();
++    ui.on(m, "on_suggest", move |_, _, args| {
++        if let EventArgs::Text(t) = args {
++            a.borrow_mut().push(t.clone());
++        }
++    });
++    key_with(&mut ui, f, Key::End, ctrl());
++    let fig = piece(&mut ui, m, 40.0, 40.0);
++    Memo::insert_object(&mut ui, m, "fig", Some(fig), 40.0, 40.0);
++    type_text(&mut ui, f, "@an");
++    assert_eq!(asked.borrow().last().map(String::as_str), Some("@an"));
++}
++
++#[test]
++fn text_set_from_outside_forgets_the_objects_and_a_freed_component_leaves_the_place() {
++    let (mut ui, f, m) = setup();
++    let img = piece(&mut ui, m, 100.0, 50.0);
++    Memo::insert_object(&mut ui, m, "img", Some(img), 100.0, 50.0);
++    type_text(&mut ui, f, "x");
++    // O componente liberado pelo app: o objeto continua no texto, sem desenho.
++    ui.free(img);
++    paint(&mut ui, f);
++    assert_eq!(memo(&ui, m).object_component("img"), None);
++    assert_eq!(memo(&ui, m).object_keys(), vec!["img".to_string()]);
++    // O campo limpo depois do envio: o objeto é esquecido (e não volta no Ctrl+Z).
++    ui.set_prop(m, "text", "").unwrap();
++    paint(&mut ui, f);
++    assert!(memo(&ui, m).object_keys().is_empty());
++    key_with(&mut ui, f, Key::Char('z'), ctrl());
++    assert_eq!(memo(&ui, m).text, "");
++    // As medidas trocadas depois (a prévia que chegou) mudam a linha.
++    let img = piece(&mut ui, m, 100.0, 30.0);
++    Memo::insert_object(&mut ui, m, "img2", Some(img), 100.0, 30.0);
++    paint(&mut ui, f);
++    let h1 = bounds(&ui, m).height;
++    assert!(Memo::set_object_size(&mut ui, m, "img2", 100.0, 90.0));
++    paint(&mut ui, f);
++    assert_eq!(bounds(&ui, img).height, 90.0);
++    assert!(bounds(&ui, m).height >= h1 + 59.0, "a caixa cresce com o objeto: {h1} -> {}", bounds(&ui, m).height);
++}
+diff --git a/docs/ajustes-pendentes.md b/docs/ajustes-pendentes.md
+index 172acd76..f5062e41 100644
+--- a/docs/ajustes-pendentes.md
++++ b/docs/ajustes-pendentes.md
+@@ -45,6 +45,25 @@ se entram na `main`. As quatro já tinham sido feitas em 13/11 sobre a 0.2.0-bet
+   `RequestAttention` não para nem continua piscando com a janela ativa (o toque da chamada
+   precisa); o `start_with_login` não leva argumentos (o app grava `--minimizado`) e confere o
+   valor inteiro; o `UrlScheme` regrava o registro de outro executável que ainda existe.
++- **IR-30, os objetos no meio do texto do `Memo`** (28/11; o campo de mensagem rico do
++  Conversa, ENV-21 e ENV-28): um submódulo novo, `memo_objects.rs`, com os ganchos no
++  `memo.rs`, no `memo_code.rs` (o `index_rect`) e no `memo_chat.rs` (o gatilho depois de um
++  objeto). Cada objeto é um caractere do texto (U+F0000 a U+FFFFD) ligado a uma chave, a um
++  componente filho e às medidas: o cursor, a seleção, o apagar, o desfazer e o refazer já o
++  tratam como uma letra. Na tela, uma linha só dele, com a altura dele (as linhas do Memo
++  passam a ter alturas: `Geometry`, a conta de sempre sem objetos); o componente vai ao lugar
++  pelo `arrange`, acertado nos eventos (`sync_objects`; no evento do próprio Memo o `Ui` não
++  acha o estilo dele, então o padding e a fonte vêm da última pintura ou do `auto_size`). O
++  clique seleciona, o arrasto muda de lugar, o copiar e o colar não levam objetos. Métodos
++  `insert_object`, `remove_object`, `set_object_size`, `object_keys` e `document` (o registro
++  `MemoPart`), com os atalhos `Memo::insert_object`/`remove_object`/`set_object_size` no Rust.
++  Testes: `crates/aylis-controls/tests/memo_objects.rs` (7) e o `the_names_are_in_the_registry`
++  do `memo_chat.rs`; a bateria do `aylis-controls-base`, do `aylis-controls` e do `aylis-remote`, o
++  `giant_screen` em release e o `cargo check --target x86_64-linux-android` com o clang do NDK 27
++  (o `cargo-ndk` não está instalado). Não rodado: o `wasm32` (o alvo não está instalado, e baixar
++  não foi permitido). Fica de fora: o
++  objeto no meio da linha (sempre um bloco, como no web), a cópia do objeto pela área de
++  transferência e a rolagem de lado com objetos sem `wrap` (a rolagem de lado que segue o cursor só move o componente no evento seguinte).
+ 
+ **Ajustes de 25/11/2026: a bandeja e o sempre por cima com o shell**
+ 
+diff --git a/docs/funcionamento.md b/docs/funcionamento.md
+index 485f9dfe..7f465d9d 100644
+--- a/docs/funcionamento.md
++++ b/docs/funcionamento.md
+@@ -926,6 +926,22 @@ com um espaço depois. O Esc, a quebra de linha, o cursor fora do trecho, o foco
+ palavras inteiras (separadas por `;`, a mais comprida ganha) na cor do estilo
+ `Memo.highlight` do tema.
+ 
++**Objetos no meio do texto** (a imagem, o arquivo, a figurinha e o código do campo de
++mensagem, como as peças do Tiptap). O método `insert_object(chave, componente, largura,
++altura)` (no Rust, `Memo::insert_object`) põe no cursor, no lugar da seleção, um objeto
++desenhado por um componente filho do Memo (um *frame* do form; deixe o `hit_test` dele
++desligado, menos no botão de tirar). No texto, o objeto é um caractere só (da área de uso
++privada U+F0000–U+FFFFD): o cursor, as setas, a seleção, o Backspace e o Delete, o desfazer e
++o refazer o tratam como uma letra, sem caminho próprio. Na tela, cada objeto fica numa linha
++só dele, com a altura dele e a largura até a do texto, e o Memo põe o componente no lugar
++(recortado pela caixa); o que saiu do texto fica sem tamanho até um Ctrl+Z. O clique num
++objeto o seleciona (a seleção pinta por cima dele), e arrastá-lo muda o lugar dele no texto
++(um passo do desfazer). O que se digita e o que se cola não traz objetos, e o copiar os tira.
++`remove_object(chave)`, `set_object_size(chave, largura, altura)`, `object_keys()` (as chaves
++na ordem) e `document()` (as partes na ordem: os trechos de texto e os objetos, `MemoPart`)
++completam. O `text` trocado pelo código esquece os objetos que não estão nele; o app cria e
++libera os componentes.
++
+ ### BI e trader
+ 
+ Paleta "BI": `KpiCard` (o número grande, a variação contra `previous` em verde ou
+diff --git a/resources/components.json b/resources/components.json
+index 03d6bc3e..36ffbfb6 100644
+--- a/resources/components.json
++++ b/resources/components.json
+@@ -1,7 +1,7 @@
+ {
+   "$themes": ["Aylis Light","Aylis Dark","Material 3 Light","Material 3 Dark","Material 2 Light","Material 2 Dark","Android 7 Light","Android 7 Dark","iOS 26 Light","iOS 26 Dark","iOS 13 Light","iOS 13 Dark","iOS 7 Light","WinUI 3 Light","WinUI 3 Dark","Windows 11 Light","Windows 11 Dark","Windows 10 Light","Windows 10 Dark","Win32","Windows 7","Windows Phone Dark","Windows Phone Light","Vuetify 3 Light","Vuetify 3 Dark","Bootstrap 5 Light","Bootstrap 5 Dark","shadcn/ui Light","shadcn/ui Dark","Ant Design 5 Light","Ant Design 5 Dark","Chakra UI Light","Chakra UI Dark","Quasar 2 Light","Quasar 2 Dark"],
+   "$styles": {"ActivityIndicator":["audio","bars","dots","grid","hourglass","ios","orbit","puff","tail"],"AppBar":["center","large","medium"],"Avatar":["online","square"],"Badge":["counter","danger","info","live","outline","primary","success","warning"],"Banner":["danger","success","warning"],"BottomSheet":["detents"],"Button":["accent","danger","elevated","fab","fab_extended","flat","ghost","glass","glass_prominent","glossy","icon","icon_filled","icon_outlined","icon_tonal","info","link","negative","outline","pill","positive","push","reveal","round","rounded","secondary","success","text","tonal","unelevated","warning"],"ButtonGroup":["standard"],"Calendar":["flat","month","range"],"Card":["bordered","flat"],"Chart":["heatmap","sankey","sparkline","waffle"],"ChatBubble":["sent"],"CheckBox":["round"],"Chip":["danger","filter","input","outline","success","warning"],"ChipGroup":["slide"],"ComboBox":["outlined"],"Edit":["filled","flat","outlined","search"],"ElectricalSymbol":["capacitor","diode","ground","inductor","lamp","led","motor","relay","resistor","source","switch","transistor"],"EventCalendar":["day","week"],"Gauge":["plain"],"Icon":["muted"],"Knob":["percent"],"Label":["caption","error","heading","kbd","link","mono","muted","title"],"LevelMeter":["stereo","vertical"],"ListBox":["flat"],"ListView":["flat"],"LoadingIndicator":["contained"],"MarkupTable":["dense","striped"],"Memo":["flat"],"NavigationDrawer":["rail"],"OptionGroup":["checkbox","inline","toggle"],"Panel":["appbar","card","filled","flat","glass","outlined","overlay","reveal","sidebar"],"ProgressBar":["danger","success","thin"],"ProgressCircle":["spinner"],"ScrollBox":["horizontal","refresh"],"Stepper":["vertical"],"Switch":["success"],"ToolBar":["floating"],"TreeView":["flat"]},
+-  "$records": {"TopmostLost":{"process":"string","window_class":"string","title":"string","system":"bool"},"PushButton":{"text":"string","color":"color"},"ItemBinding":{"component":"string","property":"string","field":"string"},"SwipeAction":{"index":"int","action":"string"},"HeaderColumn":{"title":"string","part":"string","width":"float","min_width":"float","align":"string","sortable":"bool","resizable":"bool"},"ImageListItem":{"name":"string","icon":"string","image":"string"},"RegionValue":{"region":"string","value":"float"},"Candle":{"time":"string","open":"float","high":"float","low":"float","close":"float","volume":"float"},"PriceIndicator":{"kind":"enum(:sma|ema|bollinger)","period":"int"},"OrderLevel":{"price":"float","quantity":"float"},"TickerQuote":{"symbol":"string","price":"float","change":"float"},"SyntaxToken":{"name":"string","words":"list","prefix":"string","color":"color"},"ListViewItem":{"title":"string","detail":"string"},"TreeNode":{"text":"string","icon":"string","data":"string","expanded":"bool","children":"records(TreeNode)"},"ChartSeries":{"name":"string","values":"numbers","x":"numbers","radius":"numbers","kind":"enum(:line|bar|area|scatter)","right_axis":"bool","color":"color","width":"float","dash":"numbers","point":"enum(:circle|square|triangle|diamond|cross|none)","fill":"enum(:none|origin|start|end|series)","fill_series":"int","hidden":"bool"},"SyncEvent":{"kind":"enum(:cursor|range)","cursor":"string","from":"string","to":"string","source":"string"},"SyncRange":{"from":"string","to":"string"},"TabMove":{"from":"int","to":"int"},"TabStripItem":{"title":"string","icon":"string","hint":"string","modified":"bool"},"ExceptionEvent":{"message":"string","path":"string","event":"string"},"PermissionReason":{"permission":"enum(:camera|microphone|location|notifications|photos|contacts|calendar|bluetooth)","reason":"string"},"PermissionResult":{"answers":"records(PermissionAnswer)"},"PermissionAnswer":{"permission":"enum(:camera|microphone|location|notifications|photos|contacts|calendar|bluetooth)","state":"enum(:granted|denied|prompt|unavailable)"},"SharedContent":{"text":"string","files":"list"},"CursorPosition":{"x":"int","y":"int","monitor":"int","dp_x":"float","dp_y":"float"},"LockKeys":{"caps_lock":"bool","num_lock":"bool","scroll_lock":"bool"},"Monitor":{"index":"int","name":"string","device":"string","device_path":"string","primary":"bool","x":"int","y":"int","width":"int","height":"int","work_x":"int","work_y":"int","work_width":"int","work_height":"int","scale":"float","refresh_hz":"float","modes":"records(VideoMode)"},"VideoMode":{"width":"int","height":"int","bit_depth":"int","refresh_hz":"float"},"CallRecord":{"number":"string","kind":"enum(:incoming|outgoing|missed|other)","date":"datetime","duration":"int"},"NfcRecord":{"kind":"enum(:text|uri|mime|other)","value":"string","mime":"string","lang":"string"},"BluetoothDevice":{"id":"string","name":"string","rssi":"int"},"BluetoothValue":{"device":"string","characteristic":"string","hex":"string"},"GattCharacteristic":{"service":"string","characteristic":"string","properties":"list"},"PairedDevice":{"id":"string","name":"string"},"NotificationButton":{"id":"string","text":"string"},"TextEffect":{"effect":"enum(:fade|slide|scale|rotate|typewriter|color|tracking|wave|shake|blink)","by":"enum(:letter|word|line|all)","order":"enum(:normal|reverse|center|random)","easing":"enum(:auto|linear|in|out|in_out|back|bounce|elastic)","duration":"float","delay":"float","stagger":"float","speed":"float","out":"bool","after":"bool","cursor":"bool","dx":"float","dy":"float","from":"float","from_color":"color","amplitude":"float","period":"float"},"CropSelection":{"x":"float","y":"float","width":"float","height":"float"},"TimelineItem":{"title":"string","when":"string","text":"string"},"CalendarEvent":{"start":"datetime","end":"datetime","all_day":"bool","title":"string","color":"color"},"CalendarEventClick":{"index":"int","date":"date","title":"string"},"PaletteCommand":{"id":"string","name":"string","category":"string","description":"string","shortcut":"string","icon":"string"},"PaletteSelection":{"id":"string","name":"string"},"MapMarker":{"latitude":"float","longitude":"float","label":"string"},"MapPoint":{"latitude":"float","longitude":"float"},"TrayMenuItem":{"text":"string","separator":"bool","checked":"bool","disabled":"bool"},"NotificationAction":{"id":"string","text":"string"},"ThumbButton":{"icon":"string","hint":"string"},"JumpTask":{"name":"string","arguments":"string"},"ImageSize":{"width":"int","height":"int"},"MarkupTableRow":{"cells":"list"},"IndexDef":{"name":"string","fields":"string"},"FilterParam":{"name":"string","value":"string"},"MasterField":{"field":"string","master_field":"string"},"MasterChange":{"values":"records(FieldValue)"},"FieldValue":{"field":"string","value":"string"},"ServerQuery":{"kind":"enum(:filter|sort|locate)","index":"string","filter":"string","loaded":"int","field":"string","value":"string"},"GetTextRequest":{"field":"string","values":"list"},"SetTextRequest":{"field":"string","text":"string"},"ColumnSpec":{"field":"string","title":"string","hint":"string","width":"float","read_only":"bool","color":"color","text_color":"color","kind":"enum(:text|icon|image)"},"GridTotal":{"field":"string","function":"enum(:sum|avg|min|max|count)"},"HttpHeader":{"name":"string","value":"string"},"HttpResult":{"request":"int","method":"string","url":"string","status":"int","ok":"bool","body":"string","content_type":"string","headers":"records(HttpHeader)","error":"string","elapsed_ms":"int"},"WebSocketClose":{"code":"int","reason":"string","reconnecting":"bool","retry_ms":"int"},"OutputSpec":{"name":"string","volume":"float","delay_ms":"float"},"MixSource":{"name":"string","device":"bool","volume":"float","pan":"float","mute":"bool","pre_volume":"bool"},"MediaTagsInfo":{"file":"string","title":"string","artist":"string","album":"string","track":"int","year":"int","duration":"float","error":"string"},"McpResult":{"tool":"string","arguments":"string","result":"string","is_error":"bool","elapsed_ms":"int"}},
++  "$records": {"TopmostLost":{"process":"string","window_class":"string","title":"string","system":"bool"},"PushButton":{"text":"string","color":"color"},"ItemBinding":{"component":"string","property":"string","field":"string"},"SwipeAction":{"index":"int","action":"string"},"HeaderColumn":{"title":"string","part":"string","width":"float","min_width":"float","align":"string","sortable":"bool","resizable":"bool"},"ImageListItem":{"name":"string","icon":"string","image":"string"},"RegionValue":{"region":"string","value":"float"},"Candle":{"time":"string","open":"float","high":"float","low":"float","close":"float","volume":"float"},"PriceIndicator":{"kind":"enum(:sma|ema|bollinger)","period":"int"},"OrderLevel":{"price":"float","quantity":"float"},"TickerQuote":{"symbol":"string","price":"float","change":"float"},"SyntaxToken":{"name":"string","words":"list","prefix":"string","color":"color"},"MemoPart":{"text":"string","object":"string"},"ListViewItem":{"title":"string","detail":"string"},"TreeNode":{"text":"string","icon":"string","data":"string","expanded":"bool","children":"records(TreeNode)"},"ChartSeries":{"name":"string","values":"numbers","x":"numbers","radius":"numbers","kind":"enum(:line|bar|area|scatter)","right_axis":"bool","color":"color","width":"float","dash":"numbers","point":"enum(:circle|square|triangle|diamond|cross|none)","fill":"enum(:none|origin|start|end|series)","fill_series":"int","hidden":"bool"},"SyncEvent":{"kind":"enum(:cursor|range)","cursor":"string","from":"string","to":"string","source":"string"},"SyncRange":{"from":"string","to":"string"},"TabMove":{"from":"int","to":"int"},"TabStripItem":{"title":"string","icon":"string","hint":"string","modified":"bool"},"ExceptionEvent":{"message":"string","path":"string","event":"string"},"PermissionReason":{"permission":"enum(:camera|microphone|location|notifications|photos|contacts|calendar|bluetooth)","reason":"string"},"PermissionResult":{"answers":"records(PermissionAnswer)"},"PermissionAnswer":{"permission":"enum(:camera|microphone|location|notifications|photos|contacts|calendar|bluetooth)","state":"enum(:granted|denied|prompt|unavailable)"},"SharedContent":{"text":"string","files":"list"},"CursorPosition":{"x":"int","y":"int","monitor":"int","dp_x":"float","dp_y":"float"},"LockKeys":{"caps_lock":"bool","num_lock":"bool","scroll_lock":"bool"},"Monitor":{"index":"int","name":"string","device":"string","device_path":"string","primary":"bool","x":"int","y":"int","width":"int","height":"int","work_x":"int","work_y":"int","work_width":"int","work_height":"int","scale":"float","refresh_hz":"float","modes":"records(VideoMode)"},"VideoMode":{"width":"int","height":"int","bit_depth":"int","refresh_hz":"float"},"CallRecord":{"number":"string","kind":"enum(:incoming|outgoing|missed|other)","date":"datetime","duration":"int"},"NfcRecord":{"kind":"enum(:text|uri|mime|other)","value":"string","mime":"string","lang":"string"},"BluetoothDevice":{"id":"string","name":"string","rssi":"int"},"BluetoothValue":{"device":"string","characteristic":"string","hex":"string"},"GattCharacteristic":{"service":"string","characteristic":"string","properties":"list"},"PairedDevice":{"id":"string","name":"string"},"NotificationButton":{"id":"string","text":"string"},"TextEffect":{"effect":"enum(:fade|slide|scale|rotate|typewriter|color|tracking|wave|shake|blink)","by":"enum(:letter|word|line|all)","order":"enum(:normal|reverse|center|random)","easing":"enum(:auto|linear|in|out|in_out|back|bounce|elastic)","duration":"float","delay":"float","stagger":"float","speed":"float","out":"bool","after":"bool","cursor":"bool","dx":"float","dy":"float","from":"float","from_color":"color","amplitude":"float","period":"float"},"CropSelection":{"x":"float","y":"float","width":"float","height":"float"},"TimelineItem":{"title":"string","when":"string","text":"string"},"CalendarEvent":{"start":"datetime","end":"datetime","all_day":"bool","title":"string","color":"color"},"CalendarEventClick":{"index":"int","date":"date","title":"string"},"PaletteCommand":{"id":"string","name":"string","category":"string","description":"string","shortcut":"string","icon":"string"},"PaletteSelection":{"id":"string","name":"string"},"MapMarker":{"latitude":"float","longitude":"float","label":"string"},"MapPoint":{"latitude":"float","longitude":"float"},"TrayMenuItem":{"text":"string","separator":"bool","checked":"bool","disabled":"bool"},"NotificationAction":{"id":"string","text":"string"},"ThumbButton":{"icon":"string","hint":"string"},"JumpTask":{"name":"string","arguments":"string"},"ImageSize":{"width":"int","height":"int"},"MarkupTableRow":{"cells":"list"},"IndexDef":{"name":"string","fields":"string"},"FilterParam":{"name":"string","value":"string"},"MasterField":{"field":"string","master_field":"string"},"MasterChange":{"values":"records(FieldValue)"},"FieldValue":{"field":"string","value":"string"},"ServerQuery":{"kind":"enum(:filter|sort|locate)","index":"string","filter":"string","loaded":"int","field":"string","value":"string"},"GetTextRequest":{"field":"string","values":"list"},"SetTextRequest":{"field":"string","text":"string"},"ColumnSpec":{"field":"string","title":"string","hint":"string","width":"float","read_only":"bool","color":"color","text_color":"color","kind":"enum(:text|icon|image)"},"GridTotal":{"field":"string","function":"enum(:sum|avg|min|max|count)"},"HttpHeader":{"name":"string","value":"string"},"HttpResult":{"request":"int","method":"string","url":"string","status":"int","ok":"bool","body":"string","content_type":"string","headers":"records(HttpHeader)","error":"string","elapsed_ms":"int"},"WebSocketClose":{"code":"int","reason":"string","reconnecting":"bool","retry_ms":"int"},"OutputSpec":{"name":"string","volume":"float","delay_ms":"float"},"MixSource":{"name":"string","device":"bool","volume":"float","pan":"float","mute":"bool","pre_volume":"bool"},"MediaTagsInfo":{"file":"string","title":"string","artist":"string","album":"string","track":"int","year":"int","duration":"float","error":"string"},"McpResult":{"tool":"string","arguments":"string","result":"string","is_error":"bool","elapsed_ms":"int"}},
+   "ActivityIndicator": {"active":"bool","kind":"enum(SpinnerKind:ring|dots|bars|audio|ball|oval|puff|grid|ios|pie|tail|hourglass|rings|orbit)","left":"float","top":"float","width":"float","height":"float","align":"enum(Align:none|top|bottom|left|right|most_top|most_bottom|most_left|most_right|client|contents|center|vert_center|horz_center|horizontal|vertical|fit)","anchors":"set(Anchors:left|top|right|bottom)","margins":"bounds","padding":"bounds","visible":"bool","enabled":"bool","hit_test":"bool","clip_children":"bool","inherit_state":"bool","translate":"bool","captures_wheel":"bool","captures_gesture":"bool","can_focus":"bool","draggable":"bool","accepts_drops":"bool","drag_data":"string","drag_label":"string","drag_image":"component","drop_types":"string","tab_stop":"bool","cursor":"enum(CursorShape:default|pointer|text|wait|crosshair|move|not_allowed|resize_horizontal|resize_vertical|resize_ne_sw|resize_nw_se|grab|grabbing|none)","opacity":"float","blend_mode":"enum(BlendMode:normal|multiply|screen|overlay|darken|lighten|color_dodge|color_burn|hard_light|soft_light|difference|exclusion|hue|saturation|color|luminosity)","cache_layer":"bool","rotation":"float","scale":"float","translate_x":"float","translate_y":"float","aspect_ratio":"float","max_width":"float","min_width":"float","min_height":"float","max_height":"float","self_align":"enum(SelfAlign:stretch|start|center|end)","auto_size":"bool","column_span":"int","grid_row":"int","grid_column":"int","row_span":"int","grow":"float","shadow":"shadow","style":"style","theme":"theme","fill":"color","border_color":"color","text_color":"color","accent_color":"color","success_color":"color","warning_color":"color","danger_color":"color","font_family":"string","font_size":"float","font_weight":"enum(:default|thin|light|normal|medium|semibold|bold|black)","font_italic":"bool","font_underline":"bool","font_strikeout":"bool","hint":"string","tag":"int","tag_string":"string","accessible_name":"string","popup_menu":"component","on_click":"event:none","on_dbl_click":"event:pointer","on_long_press":"event:pointer","on_pointer_down":"event:pointer","on_pointer_up":"event:pointer","on_pointer_move":"event:pointer","on_pointer_enter":"event:none","on_pointer_leave":"event:none","on_wheel":"event:wheel","on_gesture":"event:gesture","on_swipe":"event:swipe","on_key_down":"question:key;event:key","on_key_press":"question:key","on_key_up":"event:key","on_enter":"event:none","on_exit":"event:none","on_resize":"event:none","on_drag_start":"question:data,label","on_drag_over":"question:accept","on_drag_move":"event:pointer","on_drag_leave":"event:string","on_drag_drop":"event:string","on_drag_end":"event:bool"},
+   "ActivityRings": {"values":"numbers","ring_colors":"colors","left":"float","top":"float","width":"float","height":"float","align":"enum(Align:none|top|bottom|left|right|most_top|most_bottom|most_left|most_right|client|contents|center|vert_center|horz_center|horizontal|vertical|fit)","anchors":"set(Anchors:left|top|right|bottom)","margins":"bounds","padding":"bounds","visible":"bool","enabled":"bool","hit_test":"bool","clip_children":"bool","inherit_state":"bool","translate":"bool","captures_wheel":"bool","captures_gesture":"bool","can_focus":"bool","draggable":"bool","accepts_drops":"bool","drag_data":"string","drag_label":"string","drag_image":"component","drop_types":"string","tab_stop":"bool","cursor":"enum(CursorShape:default|pointer|text|wait|crosshair|move|not_allowed|resize_horizontal|resize_vertical|resize_ne_sw|resize_nw_se|grab|grabbing|none)","opacity":"float","blend_mode":"enum(BlendMode:normal|multiply|screen|overlay|darken|lighten|color_dodge|color_burn|hard_light|soft_light|difference|exclusion|hue|saturation|color|luminosity)","cache_layer":"bool","rotation":"float","scale":"float","translate_x":"float","translate_y":"float","aspect_ratio":"float","max_width":"float","min_width":"float","min_height":"float","max_height":"float","self_align":"enum(SelfAlign:stretch|start|center|end)","auto_size":"bool","column_span":"int","grid_row":"int","grid_column":"int","row_span":"int","grow":"float","shadow":"shadow","style":"style","theme":"theme","fill":"color","border_color":"color","text_color":"color","accent_color":"color","success_color":"color","warning_color":"color","danger_color":"color","font_family":"string","font_size":"float","font_weight":"enum(:default|thin|light|normal|medium|semibold|bold|black)","font_italic":"bool","font_underline":"bool","font_strikeout":"bool","hint":"string","tag":"int","tag_string":"string","accessible_name":"string","popup_menu":"component","on_click":"event:none","on_dbl_click":"event:pointer","on_long_press":"event:pointer","on_pointer_down":"event:pointer","on_pointer_up":"event:pointer","on_pointer_move":"event:pointer","on_pointer_enter":"event:none","on_pointer_leave":"event:none","on_wheel":"event:wheel","on_gesture":"event:gesture","on_swipe":"event:swipe","on_key_down":"question:key;event:key","on_key_press":"question:key","on_key_up":"event:key","on_enter":"event:none","on_exit":"event:none","on_resize":"event:none","on_drag_start":"question:data,label","on_drag_over":"question:accept","on_drag_move":"event:pointer","on_drag_leave":"event:string","on_drag_drop":"event:string","on_drag_end":"event:bool"},
+   "AjaxBar": {"active":"bool","left":"float","top":"float","width":"float","height":"float","align":"enum(Align:none|top|bottom|left|right|most_top|most_bottom|most_left|most_right|client|contents|center|vert_center|horz_center|horizontal|vertical|fit)","anchors":"set(Anchors:left|top|right|bottom)","margins":"bounds","padding":"bounds","visible":"bool","enabled":"bool","hit_test":"bool","clip_children":"bool","inherit_state":"bool","translate":"bool","captures_wheel":"bool","captures_gesture":"bool","can_focus":"bool","draggable":"bool","accepts_drops":"bool","drag_data":"string","drag_label":"string","drag_image":"component","drop_types":"string","tab_stop":"bool","cursor":"enum(CursorShape:default|pointer|text|wait|crosshair|move|not_allowed|resize_horizontal|resize_vertical|resize_ne_sw|resize_nw_se|grab|grabbing|none)","opacity":"float","blend_mode":"enum(BlendMode:normal|multiply|screen|overlay|darken|lighten|color_dodge|color_burn|hard_light|soft_light|difference|exclusion|hue|saturation|color|luminosity)","cache_layer":"bool","rotation":"float","scale":"float","translate_x":"float","translate_y":"float","aspect_ratio":"float","max_width":"float","min_width":"float","min_height":"float","max_height":"float","self_align":"enum(SelfAlign:stretch|start|center|end)","auto_size":"bool","column_span":"int","grid_row":"int","grid_column":"int","row_span":"int","grow":"float","shadow":"shadow","style":"style","theme":"theme","fill":"color","border_color":"color","text_color":"color","accent_color":"color","success_color":"color","warning_color":"color","danger_color":"color","font_family":"string","font_size":"float","font_weight":"enum(:default|thin|light|normal|medium|semibold|bold|black)","font_italic":"bool","font_underline":"bool","font_strikeout":"bool","hint":"string","tag":"int","tag_string":"string","accessible_name":"string","popup_menu":"component","on_click":"event:none","on_dbl_click":"event:pointer","on_long_press":"event:pointer","on_pointer_down":"event:pointer","on_pointer_up":"event:pointer","on_pointer_move":"event:pointer","on_pointer_enter":"event:none","on_pointer_leave":"event:none","on_wheel":"event:wheel","on_gesture":"event:gesture","on_swipe":"event:swipe","on_key_down":"question:key;event:key","on_key_press":"question:key","on_key_up":"event:key","on_enter":"event:none","on_exit":"event:none","on_resize":"event:none","on_drag_start":"question:data,label","on_drag_over":"question:accept","on_drag_move":"event:pointer","on_drag_leave":"event:string","on_drag_drop":"event:string","on_drag_end":"event:bool"},
+@@ -140,7 +140,7 @@
+   "MediaInfo": {"file":"string","source":"component","provider":"component","title":"string","artist":"string","album":"string","track":"int","year":"int","duration":"float","on_loaded":"event:none","on_probe":"event:record(MediaTagsInfo)","on_error":"event:string","probe(path:string)":"invoke:void","cover()":"invoke:string"},
+   "MediaPlayer": {"file":"string","volume":"float","looping":"bool","autoplay":"bool","output":"records(OutputSpec)","on_ready":"event:none","on_end":"event:none","on_error":"event:string","play()":"media:void","pause()":"media:void","stop()":"media:void","seek(seconds:float)":"media:void","position()":"media:float","duration()":"media:float","playing()":"media:bool","ready()":"media:bool"},
+   "MediaSession": {"player":"component","playlist":"component","info":"component","active":"bool","forward":"bool","on_command":"event:string","on_seek":"event:float"},
+-  "Memo": {"overscroll":"enum(Overscroll:auto|glow|stretch|bounce|none)","text":"string","placeholder":"string","border":"bool","plain":"bool","read_only":"bool","sensitive":"bool","max_length":"int","allowed_chars":"string","blocked_chars":"string","only_allowed":"bool","char_map":"string","char_case":"enum(CharCase:normal|upper|lower)","h_align":"enum(TextAlign:leading|center|trailing|justify)","wrap":"bool","trimming":"enum(Trimming:none|character|word)","syntax":"string","keyword_color":"color","type_color":"color","string_color":"color","number_color":"color","comment_color":"color","function_color":"color","syntax_tokens":"records(SyntaxToken)","line_numbers":"bool","want_tabs":"bool","wheel_lines":"int","spellcheck":"bool","autocomplete":"bool","language":"string","keyboard_suggestions":"bool","text_menu":"bool","caret_color":"color","caret_width":"float","caret_style":"enum(CaretStyle:line|block|underline)","caret_blink":"float","submit_on_enter":"bool","suggest_triggers":"string","highlight_words":"list","on_change":"event:string","on_caret_move":"event:none","on_gutter_click":"event:int","on_bookmarks_change":"event:none","on_paste":"event:string","on_submit":"event:string","on_suggest":"event:string","on_suggestion_pick":"event:int","sel_start":"int","sel_length":"int","sel_text":"string","caret_line":"int","caret_column":"int","left":"float","top":"float","width":"float","height":"float","align":"enum(Align:none|top|bottom|left|right|most_top|most_bottom|most_left|most_right|client|contents|center|vert_center|horz_center|horizontal|vertical|fit)","anchors":"set(Anchors:left|top|right|bottom)","margins":"bounds","padding":"bounds","visible":"bool","enabled":"bool","hit_test":"bool","clip_children":"bool","inherit_state":"bool","translate":"bool","captures_wheel":"bool","captures_gesture":"bool","can_focus":"bool","draggable":"bool","accepts_drops":"bool","drag_data":"string","drag_label":"string","drag_image":"component","drop_types":"string","tab_stop":"bool","cursor":"enum(CursorShape:default|pointer|text|wait|crosshair|move|not_allowed|resize_horizontal|resize_vertical|resize_ne_sw|resize_nw_se|grab|grabbing|none)","opacity":"float","blend_mode":"enum(BlendMode:normal|multiply|screen|overlay|darken|lighten|color_dodge|color_burn|hard_light|soft_light|difference|exclusion|hue|saturation|color|luminosity)","cache_layer":"bool","rotation":"float","scale":"float","translate_x":"float","translate_y":"float","aspect_ratio":"float","max_width":"float","min_width":"float","min_height":"float","max_height":"float","self_align":"enum(SelfAlign:stretch|start|center|end)","auto_size":"bool","column_span":"int","grid_row":"int","grid_column":"int","row_span":"int","grow":"float","shadow":"shadow","style":"style","theme":"theme","fill":"color","border_color":"color","text_color":"color","accent_color":"color","success_color":"color","warning_color":"color","danger_color":"color","font_family":"string","font_size":"float","font_weight":"enum(:default|thin|light|normal|medium|semibold|bold|black)","font_italic":"bool","font_underline":"bool","font_strikeout":"bool","hint":"string","tag":"int","tag_string":"string","accessible_name":"string","popup_menu":"component","on_click":"event:none","on_dbl_click":"event:pointer","on_long_press":"event:pointer","on_pointer_down":"event:pointer","on_pointer_up":"event:pointer","on_pointer_move":"event:pointer","on_pointer_enter":"event:none","on_pointer_leave":"event:none","on_wheel":"event:wheel","on_gesture":"event:gesture","on_swipe":"event:swipe","on_key_down":"question:key;event:key","on_key_press":"question:key","on_key_up":"event:key","on_enter":"event:none","on_exit":"event:none","on_resize":"event:none","on_drag_start":"question:data,label","on_drag_over":"question:accept","on_drag_move":"event:pointer","on_drag_leave":"event:string","on_drag_drop":"event:string","on_drag_end":"event:bool","show_suggestions(items:string,kind:string)":"invoke:void","set_focus()":"focus:void"},
++  "Memo": {"overscroll":"enum(Overscroll:auto|glow|stretch|bounce|none)","text":"string","placeholder":"string","border":"bool","plain":"bool","read_only":"bool","sensitive":"bool","max_length":"int","allowed_chars":"string","blocked_chars":"string","only_allowed":"bool","char_map":"string","char_case":"enum(CharCase:normal|upper|lower)","h_align":"enum(TextAlign:leading|center|trailing|justify)","wrap":"bool","trimming":"enum(Trimming:none|character|word)","syntax":"string","keyword_color":"color","type_color":"color","string_color":"color","number_color":"color","comment_color":"color","function_color":"color","syntax_tokens":"records(SyntaxToken)","line_numbers":"bool","want_tabs":"bool","wheel_lines":"int","spellcheck":"bool","autocomplete":"bool","language":"string","keyboard_suggestions":"bool","text_menu":"bool","caret_color":"color","caret_width":"float","caret_style":"enum(CaretStyle:line|block|underline)","caret_blink":"float","submit_on_enter":"bool","suggest_triggers":"string","highlight_words":"list","on_change":"event:string","on_caret_move":"event:none","on_gutter_click":"event:int","on_bookmarks_change":"event:none","on_paste":"event:string","on_submit":"event:string","on_suggest":"event:string","on_suggestion_pick":"event:int","sel_start":"int","sel_length":"int","sel_text":"string","caret_line":"int","caret_column":"int","left":"float","top":"float","width":"float","height":"float","align":"enum(Align:none|top|bottom|left|right|most_top|most_bottom|most_left|most_right|client|contents|center|vert_center|horz_center|horizontal|vertical|fit)","anchors":"set(Anchors:left|top|right|bottom)","margins":"bounds","padding":"bounds","visible":"bool","enabled":"bool","hit_test":"bool","clip_children":"bool","inherit_state":"bool","translate":"bool","captures_wheel":"bool","captures_gesture":"bool","can_focus":"bool","draggable":"bool","accepts_drops":"bool","drag_data":"string","drag_label":"string","drag_image":"component","drop_types":"string","tab_stop":"bool","cursor":"enum(CursorShape:default|pointer|text|wait|crosshair|move|not_allowed|resize_horizontal|resize_vertical|resize_ne_sw|resize_nw_se|grab|grabbing|none)","opacity":"float","blend_mode":"enum(BlendMode:normal|multiply|screen|overlay|darken|lighten|color_dodge|color_burn|hard_light|soft_light|difference|exclusion|hue|saturation|color|luminosity)","cache_layer":"bool","rotation":"float","scale":"float","translate_x":"float","translate_y":"float","aspect_ratio":"float","max_width":"float","min_width":"float","min_height":"float","max_height":"float","self_align":"enum(SelfAlign:stretch|start|center|end)","auto_size":"bool","column_span":"int","grid_row":"int","grid_column":"int","row_span":"int","grow":"float","shadow":"shadow","style":"style","theme":"theme","fill":"color","border_color":"color","text_color":"color","accent_color":"color","success_color":"color","warning_color":"color","danger_color":"color","font_family":"string","font_size":"float","font_weight":"enum(:default|thin|light|normal|medium|semibold|bold|black)","font_italic":"bool","font_underline":"bool","font_strikeout":"bool","hint":"string","tag":"int","tag_string":"string","accessible_name":"string","popup_menu":"component","on_click":"event:none","on_dbl_click":"event:pointer","on_long_press":"event:pointer","on_pointer_down":"event:pointer","on_pointer_up":"event:pointer","on_pointer_move":"event:pointer","on_pointer_enter":"event:none","on_pointer_leave":"event:none","on_wheel":"event:wheel","on_gesture":"event:gesture","on_swipe":"event:swipe","on_key_down":"question:key;event:key","on_key_press":"question:key","on_key_up":"event:key","on_enter":"event:none","on_exit":"event:none","on_resize":"event:none","on_drag_start":"question:data,label","on_drag_over":"question:accept","on_drag_move":"event:pointer","on_drag_leave":"event:string","on_drag_drop":"event:string","on_drag_end":"event:bool","show_suggestions(items:string,kind:string)":"invoke:void","insert_object(key:string,component:component,width:float,height:float)":"invoke:void","remove_object(key:string)":"invoke:bool","set_object_size(key:string,width:float,height:float)":"invoke:bool","object_keys()":"invoke:list","document()":"invoke:records(MemoPart)","set_focus()":"focus:void"},
+   "MenuItem": {"text":"string","shortcut":"string","enabled":"bool","checked":"bool","auto_check":"bool","icon":"string","visible":"bool","danger":"bool","header":"bool","content":"component","on_click":"event:none"},
+   "MessageDialog": {"title":"string","text":"string","kind":"enum(DlgKind:information|warning|error|confirmation)","buttons":"string","icon":"string","icon_color":"color","input":"bool","value":"string","required":"bool","on_close":"event:enum(ModalResult:none|ok|cancel|abort|retry|ignore|yes|no|close)"},
+   "Microphone": {"device":"string","active":"bool","monitor":"records(OutputSpec)","on_error":"event:string","left":"float","top":"float","width":"float","height":"float","align":"enum(Align:none|top|bottom|left|right|most_top|most_bottom|most_left|most_right|client|contents|center|vert_center|horz_center|horizontal|vertical|fit)","anchors":"set(Anchors:left|top|right|bottom)","margins":"bounds","padding":"bounds","visible":"bool","enabled":"bool","hit_test":"bool","clip_children":"bool","inherit_state":"bool","translate":"bool","captures_wheel":"bool","captures_gesture":"bool","can_focus":"bool","draggable":"bool","accepts_drops":"bool","drag_data":"string","drag_label":"string","drag_image":"component","drop_types":"string","tab_stop":"bool","cursor":"enum(CursorShape:default|pointer|text|wait|crosshair|move|not_allowed|resize_horizontal|resize_vertical|resize_ne_sw|resize_nw_se|grab|grabbing|none)","opacity":"float","blend_mode":"enum(BlendMode:normal|multiply|screen|overlay|darken|lighten|color_dodge|color_burn|hard_light|soft_light|difference|exclusion|hue|saturation|color|luminosity)","cache_layer":"bool","rotation":"float","scale":"float","translate_x":"float","translate_y":"float","aspect_ratio":"float","max_width":"float","min_width":"float","min_height":"float","max_height":"float","self_align":"enum(SelfAlign:stretch|start|center|end)","auto_size":"bool","column_span":"int","grid_row":"int","grid_column":"int","row_span":"int","grow":"float","shadow":"shadow","style":"style","theme":"theme","fill":"color","border_color":"color","text_color":"color","accent_color":"color","success_color":"color","warning_color":"color","danger_color":"color","font_family":"string","font_size":"float","font_weight":"enum(:default|thin|light|normal|medium|semibold|bold|black)","font_italic":"bool","font_underline":"bool","font_strikeout":"bool","hint":"string","tag":"int","tag_string":"string","accessible_name":"string","popup_menu":"component","on_click":"event:none","on_dbl_click":"event:pointer","on_long_press":"event:pointer","on_pointer_down":"event:pointer","on_pointer_up":"event:pointer","on_pointer_move":"event:pointer","on_pointer_enter":"event:none","on_pointer_leave":"event:none","on_wheel":"event:wheel","on_gesture":"event:gesture","on_swipe":"event:swipe","on_key_down":"question:key;event:key","on_key_press":"question:key","on_key_up":"event:key","on_enter":"event:none","on_exit":"event:none","on_resize":"event:none","on_drag_start":"question:data,label","on_drag_over":"question:accept","on_drag_move":"event:pointer","on_drag_leave":"event:string","on_drag_drop":"event:string","on_drag_end":"event:bool"},
+-- 
+2.56.1.windows.1
+

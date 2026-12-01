@@ -1,0 +1,38 @@
+From 956cfcb4d3bc2df4073fc52dd087a567cac61ca0 Mon Sep 17 00:00:00 2001
+From: Daniel de Araujo Costa <danieldearaujocosta@gmail.com>
+Date: Sat, 28 Nov 2026 06:01:16 -0400
+Subject: [PATCH 7/8] Chat do Conversa: o teste do cursor na ponta do objeto
+ (IR-30)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+O cursor logo antes do objeto fica no fim do texto de antes (o row_of),
+e o de depois na linha de baixo dele; a provocação do row_of sem a regra
+é pega.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ crates/aylis-controls/tests/memo_objects.rs | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/crates/aylis-controls/tests/memo_objects.rs b/crates/aylis-controls/tests/memo_objects.rs
+index af692de0..96a9526a 100644
+--- a/crates/aylis-controls/tests/memo_objects.rs
++++ b/crates/aylis-controls/tests/memo_objects.rs
+@@ -125,6 +125,12 @@ fn each_object_takes_its_own_line_and_the_component_is_placed_there() {
+     assert!(b.y > pad.top + 10.0, "embaixo da linha do texto de antes: {b:?}");
+     assert!(field.height > b.bottom(), "a caixa cresce com o objeto e a linha de depois: {field:?} {b:?}");
+     assert!(field.height > 80.0 + 2.0 * 14.0, "duas linhas de texto e o objeto: {field:?}");
++    // O cursor logo antes do objeto fica no fim do texto de antes, não ao lado do objeto.
++    let (antes, junto) = (memo(&ui, m).index_rect(&ui, 0).unwrap(), memo(&ui, m).index_rect(&ui, 5).unwrap());
++    assert_eq!(antes.y, junto.y, "na linha do texto: {antes:?} {junto:?}");
++    assert!(junto.x > antes.x + 10.0, "depois das letras: {junto:?}");
++    let depois = memo(&ui, m).index_rect(&ui, 6).unwrap();
++    assert!(depois.y >= b.bottom(), "o de depois, na linha de baixo do objeto: {depois:?} {b:?}");
+     // O objeto mais largo que o texto fica da largura do texto.
+     let wide = piece(&mut ui, m, 900.0, 40.0);
+     Memo::insert_object(&mut ui, m, "largo", Some(wide), 900.0, 40.0);
+-- 
+2.56.1.windows.1
+

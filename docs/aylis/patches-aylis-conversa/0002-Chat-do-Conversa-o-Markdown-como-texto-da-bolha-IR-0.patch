@@ -1,0 +1,1200 @@
+From fb848272510c521127ad4a871d54396786e64c20 Mon Sep 17 00:00:00 2001
+From: Daniel de Araujo Costa <danieldearaujocosta@gmail.com>
+Date: Wed, 25 Nov 2026 23:18:46 -0400
+Subject: [PATCH 2/8] Chat do Conversa: o Markdown como texto da bolha (IR-03)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- auto_size: a altura do texto inteiro mais o padding pelo LayoutHooks::auto_height,
+  medida com a mesma paleta da pintura e o serviço de texto da plataforma, guardada por
+  texto, fontes e largura; com auto_size não rola por dentro.
+- selectable (ligada por padrão): desligada, sem seleção, Ctrl+A, Ctrl+C, menu Copiar
+  nem foco; os links continuam.
+- spans ("mention") e o evento on_span_click (o endereço inteiro, mention:42) no lugar
+  do on_link para os links com esse esquema, sem diferença de maiúsculas.
+- O foco saindo tira a seleção; a cor do texto vem do estilo resolvido (com a variante).
+- layout.rs: SpanLook e Palette::apply_parts com Markdown.mention, Markdown.link e
+  Markdown.highlight do tema, e a variante por cima (Markdown.own.mention).
+- Testes em tests/markdown.rs, tests/text_height.rs (Skia x DirectWrite, só no Windows)
+  e the_text_parts_come_from_the_theme; os avisos do clippy novo no crate corrigidos.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Cargo.lock                                 |   1 +
+ crates/aylis-markdown/Cargo.toml           |   4 +
+ crates/aylis-markdown/src/layout.rs        | 198 ++++++++++++++-
+ crates/aylis-markdown/src/lib.rs           | 275 +++++++++++++++------
+ crates/aylis-markdown/src/parse.rs         |  16 +-
+ crates/aylis-markdown/tests/markdown.rs    | 261 ++++++++++++++++++-
+ crates/aylis-markdown/tests/text_height.rs |  55 +++++
+ resources/test-inputs.json                 |   3 +
+ 8 files changed, 718 insertions(+), 95 deletions(-)
+ create mode 100644 crates/aylis-markdown/tests/text_height.rs
+
+diff --git a/Cargo.lock b/Cargo.lock
+index d333aed4..48362232 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -877,6 +877,7 @@ dependencies = [
+  "aylis-controls",
+  "aylis-controls-base",
+  "aylis-core",
++ "aylis-d2d",
+  "aylis-skia",
+  "pulldown-cmark",
+ ]
+diff --git a/crates/aylis-markdown/Cargo.toml b/crates/aylis-markdown/Cargo.toml
+index 0a2c1d03..475106e8 100644
+--- a/crates/aylis-markdown/Cargo.toml
++++ b/crates/aylis-markdown/Cargo.toml
+@@ -17,3 +17,7 @@ pulldown-cmark = { version = "0.13", default-features = false }
+ [dev-dependencies]
+ aylis-controls = { path = "../aylis-controls" }
+ aylis-skia = { path = "../aylis-skia" }
++
++# O teste da altura da bolha no Skia e no DirectWrite (tests/text_height.rs).
++[target.'cfg(windows)'.dev-dependencies]
++aylis-d2d = { path = "../aylis-d2d" }
+diff --git a/crates/aylis-markdown/src/layout.rs b/crates/aylis-markdown/src/layout.rs
+index 256d5442..b1a63905 100644
+--- a/crates/aylis-markdown/src/layout.rs
++++ b/crates/aylis-markdown/src/layout.rs
+@@ -2,7 +2,7 @@
+ //! de verdade do renderizador).
+ 
+ use aylis_core::text::Trimming;
+-use aylis_core::{Color, FontSpec, FontWeight, PointF, RectF, SizeF, TextAlign, TextStyle, Theme};
++use aylis_core::{Color, FontSpec, FontWeight, PointF, RectF, SizeF, StyleProps, TextAlign, TextStyle, Theme};
+ 
+ use crate::parse::{Block, Inline};
+ 
+@@ -21,6 +21,30 @@ pub struct Palette {
+     /// Os blocos de código como no editor de código ([`EditorCode`]); `None`: como numa página
+     /// de documentação (as cores do tema, o botão Copiar, as abas por linguagem).
+     pub editor: Option<EditorCode>,
++    /// O fundo de cada ocorrência do `highlight` (o achado de uma busca).
++    pub highlight: Color,
++    /// Os esquemas dos links que são trechos com estilo próprio (`mention`: o link
++    /// `[@Ana](mention:42)` vira uma menção), em minúsculas ([`span_schemes`]).
++    pub spans: Vec<String>,
++    /// A aparência dos trechos dos `spans`.
++    pub span: SpanLook,
++}
++
++/// A aparência de um trecho dos `spans` (a menção numa bolha de chat): sem sublinhado, com cor,
++/// fundo, peso e itálico próprios (o estilo `Markdown.mention` do tema).
++#[derive(Clone, Debug, PartialEq)]
++pub struct SpanLook {
++    pub color: Color,
++    /// O fundo atrás do trecho (`None`: sem fundo).
++    pub background: Option<Color>,
++    pub weight: FontWeight,
++    pub italic: bool,
++}
++
++/// Os esquemas da propriedade `spans` (`"mention, tag"`): separados por vírgula ou espaço, em
++/// minúsculas, sem o `:` do fim.
++pub fn span_schemes(spans: &str) -> Vec<String> {
++    spans.split([',', ' ', ';']).map(|s| s.trim().trim_end_matches(':').to_lowercase()).filter(|s| !s.is_empty()).collect()
+ }
+ 
+ /// Os blocos de código com a cara do editor de código (a dica do servidor de linguagem na
+@@ -54,18 +78,83 @@ impl Palette {
+         }
+         let mut mono = theme.fonts.get("mono").cloned().unwrap_or_else(|| FontSpec::new("monospace", 13.0));
+         mono.size = body.size * 0.92;
++        let link = theme.color("primary");
+         Palette {
+             body,
+             mono,
+             text: theme.color("text"),
+             muted: theme.color("text_muted"),
+-            link: theme.color("primary"),
++            link,
+             code_bg: theme.color("surface_2"),
+             border: theme.color("border"),
+             dark: theme.dark,
+             editor: None,
++            highlight: theme.color("warning").with_opacity(0.4),
++            spans: Vec::new(),
++            span: SpanLook::default_for(link),
++        }
++    }
++
++    /// As partes do `Markdown` no tema, por cima das cores de sempre: `Markdown.link` (o `text`
++    /// dá a cor dos links), `Markdown.mention` (o trecho dos `spans`: `text`, `fill`,
++    /// `font_weight` e `italic`) e `Markdown.highlight` (o `fill` é o fundo do achado). A
++    /// variante do controle vale por cima (`Markdown.own.mention`: a bolha da própria mensagem).
++    pub fn apply_parts(&mut self, theme: &Theme, variant: &str) {
++        let part = |name: &str| {
++            let mut props = StyleProps::default();
++            if let Some(style) = theme.style(&format!("Markdown.{name}")) {
++                props.merge(&style.base);
++            }
++            if !variant.is_empty()
++                && let Some(style) = theme.style(&format!("Markdown.{variant}.{name}"))
++            {
++                props.merge(&style.base);
++            }
++            props
++        };
++        if let Some(c) = &part("link").text {
++            self.link = theme.color_of(c);
++        }
++        // Sem o estilo, a menção fica na cor do link (a já trocada pelo tema).
++        let mention = part("mention");
++        let base = SpanLook::default_for(self.link);
++        self.span = SpanLook {
++            color: mention.text.as_ref().map_or(base.color, |c| theme.color_of(c)),
++            background: match &mention.fill {
++                Some(c) => Some(theme.color_of(c)).filter(|c| c.a > 0),
++                None => base.background,
++            },
++            weight: mention.font_weight.unwrap_or(base.weight),
++            italic: mention.italic.unwrap_or(base.italic),
++        };
++        if let Some(c) = &part("highlight").fill {
++            self.highlight = theme.color_of(c);
+         }
+     }
++
++    /// O link `url` é um trecho dos `spans` (o esquema dele, sem diferença de maiúsculas).
++    pub fn is_span(&self, url: &str) -> bool {
++        is_span(&self.spans, url)
++    }
++
++    /// O que muda o tamanho do texto (as fontes, o código como no editor, os trechos), sem as
++    /// cores: a chave da medida da altura.
++    pub fn shape_key(&self) -> String {
++        format!("{:?}{:?}{:?}{:?}{:?}{}", self.body, self.mono, self.editor, self.spans, self.span.weight, self.span.italic)
++    }
++}
++
++/// O link `url` tem um dos esquemas `schemes` (já em minúsculas, de [`span_schemes`]).
++pub fn is_span(schemes: &[String], url: &str) -> bool {
++    url.split_once(':').is_some_and(|(scheme, _)| schemes.iter().any(|s| s.eq_ignore_ascii_case(scheme.trim())))
++}
++
++impl SpanLook {
++    /// O padrão sem o estilo `Markdown.mention`: a cor do link, em seminegrito, com um fundo
++    /// leve dela.
++    pub fn default_for(link: Color) -> SpanLook {
++        SpanLook { color: link, background: Some(link.with_opacity(0.12)), weight: FontWeight::SemiBold, italic: false }
++    }
+ }
+ 
+ /// Uma coisa a desenhar (coordenadas do conteúdo: 0 é o topo do texto).
+@@ -328,7 +417,7 @@ impl Layout {
+             _ => None,
+         });
+         let (first, _) = texts.next()?;
+-        let (last, len) = texts.last().unwrap_or((first, match &self.items[first] {
++        let (last, len) = texts.next_back().unwrap_or((first, match &self.items[first] {
+             Item::Text { text, .. } => text.chars().count(),
+             _ => 0,
+         }));
+@@ -798,9 +887,23 @@ impl Builder<'_> {
+                     }
+                     // Itálico pelo texto (`*assim*`) ou pela fonte do controle.
+                     font.italic |= emphasis.italic;
+-                    let color = if link.is_some() { self.pal.link } else { ctx.color };
++                    // Um link dos `spans` (a menção): o peso e o itálico do tema, sem sublinhado.
++                    let span = link.as_deref().is_some_and(|l| self.pal.is_span(l));
++                    if span {
++                        if !(emphasis.bold || ctx.bold) {
++                            font.weight = self.pal.span.weight;
++                        }
++                        font.italic |= self.pal.span.italic;
++                    }
++                    let color = if span {
++                        self.pal.span.color
++                    } else if link.is_some() {
++                        self.pal.link
++                    } else {
++                        ctx.color
++                    };
+                     let style = TextStyle { font, color, trimming: Trimming::None, ..Default::default() };
+-                    let background = emphasis.code.then_some(self.pal.code_bg);
++                    let background = if emphasis.code { Some(self.pal.code_bg) } else if span { self.pal.span.background } else { None };
+                     // Uma palavra mais larga que a linha inteira (um caminho comprido numa coluna
+                     // estreita) quebra por caractere, em vez de passar por cima do vizinho.
+                     let mut tokens: Vec<std::borrow::Cow<'_, str>> = Vec::new();
+@@ -843,13 +946,19 @@ impl Builder<'_> {
+                         }
+                         used_line = true;
+                         // Junta com o pedaço anterior se for o mesmo estilo, na mesma linha.
+-                        if let Some(Item::Text { rect, text: prev, style: s, link: l, background: bg, strike, .. }) = self.items.last_mut() {
+-                            if *s == style && l == link && *bg == background && *strike == emphasis.strike && (rect.right() - cx).abs() < 0.5 && rect.y == cy && self.next_sep == Sep::None {
+-                                prev.push_str(token);
+-                                rect.width += w;
+-                                cx += w;
+-                                continue;
+-                            }
++                        if let Some(Item::Text { rect, text: prev, style: s, link: l, background: bg, strike, .. }) = self.items.last_mut()
++                            && *s == style
++                            && l == link
++                            && *bg == background
++                            && *strike == emphasis.strike
++                            && (rect.right() - cx).abs() < 0.5
++                            && rect.y == cy
++                            && self.next_sep == Sep::None
++                        {
++                            prev.push_str(token);
++                            rect.width += w;
++                            cx += w;
++                            continue;
+                         }
+                         let rect = RectF::new(cx, cy, w, line_h);
+                         let sep = self.take_sep();
+@@ -858,7 +967,7 @@ impl Builder<'_> {
+                             text: token.to_string(),
+                             style: style.clone(),
+                             strike: emphasis.strike,
+-                            underline: link.is_some(),
++                            underline: link.is_some() && !span,
+                             background,
+                             link: link.clone(),
+                             sep,
+@@ -995,6 +1104,69 @@ mod tests {
+         }
+     }
+ 
++    /// As partes do `Markdown` vêm do tema: sem estilo, a menção (o link dos `spans`) sai na cor
++    /// do link, em seminegrito, com fundo leve e sem sublinhado; com `Markdown.mention`,
++    /// `Markdown.link` e `Markdown.highlight`, as cores, o peso e o itálico deles; a variante do
++    /// controle (`Markdown.own.mention`) vale por cima; e o esquema não liga para maiúsculas.
++    #[test]
++    fn the_text_parts_come_from_the_theme() {
++        use aylis_core::{ColorRef, Style};
++        let measure_7 = |s: &str, _: &TextStyle| s.chars().count() as f32 * 7.0;
++        let lay = |pal: &Palette| {
++            let mut measure = measure_7;
++            let mut images = |_: &str| None;
++            Layout::build(&parse("Oi [@Ana](Mention:42), veja [isto](https://x.dev)."), 600.0, pal, &mut measure, &mut images)
++        };
++        let piece = |l: &Layout, text: &str| {
++            l.items.iter().find_map(|i| match i {
++                Item::Text { text: t, style, underline, background, link, .. } if t.contains(text) => Some((style.clone(), *underline, *background, link.clone())),
++                _ => None,
++            })
++        };
++        let theme = Theme::light();
++        let mut pal = Palette::from_theme(&theme, 0.0);
++        pal.spans = span_schemes("mention");
++        pal.apply_parts(&theme, "");
++        assert!(pal.is_span("MENTION:7") && !pal.is_span("https://x.dev") && !pal.is_span("mention"));
++        let l = lay(&pal);
++        let (style, underline, background, link) = piece(&l, "@Ana").unwrap();
++        assert_eq!(link.as_deref(), Some("Mention:42"), "o endereço inteiro, como veio");
++        assert_eq!((style.color, style.font.weight, underline), (pal.link, FontWeight::SemiBold, false));
++        assert_eq!(background, Some(pal.link.with_opacity(0.12)));
++        let (style, underline, background, _) = piece(&l, "isto").unwrap();
++        assert_eq!((style.color, underline, background), (pal.link, true, None), "o link de sempre");
++        // Sem o esquema nos `spans`, a menção é um link comum.
++        let mut plain = pal.clone();
++        plain.spans.clear();
++        assert!(piece(&lay(&plain), "@Ana").unwrap().1, "sublinhado, como link");
++
++        // As partes no tema, e a variante por cima.
++        let (red, green, blue, gold) = (Color::rgb(200, 0, 0), Color::rgb(0, 150, 0), Color::rgb(0, 0, 200), Color::rgb(220, 180, 0));
++        let mut theme = Theme::light();
++        let props = |text: Option<Color>, fill: Option<Color>| StyleProps { text: text.map(ColorRef::Value), fill: fill.map(ColorRef::Value), ..Default::default() };
++        let mention = StyleProps { font_weight: Some(FontWeight::Bold), italic: Some(true), ..props(Some(red), Some(gold)) };
++        theme.styles.insert("Markdown.mention".into(), Style::new(mention));
++        theme.styles.insert("Markdown.link".into(), Style::new(props(Some(green), None)));
++        theme.styles.insert("Markdown.highlight".into(), Style::new(props(None, Some(gold))));
++        theme.styles.insert("Markdown.own.mention".into(), Style::new(props(Some(blue), None)));
++        theme.styles.insert("Markdown.own.link".into(), Style::new(props(Some(blue), None)));
++        let mut pal = Palette::from_theme(&theme, 0.0);
++        pal.spans = span_schemes("mention");
++        pal.apply_parts(&theme, "");
++        assert_eq!((pal.link, pal.highlight), (green, gold));
++        let l = lay(&pal);
++        let (style, underline, background, _) = piece(&l, "@Ana").unwrap();
++        assert_eq!((style.color, style.font.weight, style.font.italic, underline, background), (red, FontWeight::Bold, true, false, Some(gold)));
++        assert_eq!(piece(&l, "isto").unwrap().0.color, green);
++        let mut own = Palette::from_theme(&theme, 0.0);
++        own.spans = span_schemes("mention");
++        own.apply_parts(&theme, "own");
++        let l = lay(&own);
++        let (style, _, background, _) = piece(&l, "@Ana").unwrap();
++        assert_eq!((style.color, style.font.weight, background), (blue, FontWeight::Bold, Some(gold)), "a variante troca só o que diz");
++        assert_eq!(piece(&l, "isto").unwrap().0.color, blue);
++    }
++
+     #[test]
+     fn words_wrap_at_the_width() {
+         let l = build("um dois tres quatro cinco seis", 100.0);
+diff --git a/crates/aylis-markdown/src/lib.rs b/crates/aylis-markdown/src/lib.rs
+index d3a7e94d..82266331 100644
+--- a/crates/aylis-markdown/src/lib.rs
++++ b/crates/aylis-markdown/src/lib.rs
+@@ -5,6 +5,11 @@
+ //! (igual no Skia, no Direct2D e no navegador). Rola com a roda do mouse e avisa o clique
+ //! num link pelo evento `on_link` (o endereço vem em `EventArgs::Text`).
+ //!
++//! Como texto de uma bolha de chat: `auto_size` (a altura do texto inteiro, sem rolar por
++//! dentro), `selectable` (desligada, sem seleção nem foco) e `spans` (os links com esse esquema,
++//! como `[@Ana](mention:42)`, ficam com o estilo `Markdown.mention` do tema e vão ao
++//! `on_span_click`).
++//!
+ //! O que lê: títulos, parágrafos, **negrito**, *itálico*, ~~riscado~~, `código`, blocos
+ //! de código, citações, listas (numeradas, com marcadores e de tarefas, aninhadas),
+ //! tabelas (com alinhamento), linhas horizontais, links e imagens (do projeto).
+@@ -15,18 +20,22 @@ pub mod parse;
+ use std::cell::{Cell, RefCell};
+ 
+ use aylis_core::{
+-    Brush, Canvas, Component, ControlBase, CursorShape, EventArgs, EventCtx, Image, Key, KeyEvent, PaintCtx, PointF, PointerButton,
+-    PointerEvent, PointerKind, RectF, Shadow, SizeF, Stroke, TextStyle, Ui, WheelEvent, properties,
++    Align, Brush, Canvas, Color, Component, ComponentId, ControlBase, CursorShape, EventArgs, EventCtx, FontSpec, Image, Key, KeyEvent, PaintCtx,
++    PointF, PointerButton, PointerEvent, PointerKind, RectF, Shadow, SizeF, Stroke, TextStyle, Theme, Ui, WheelEvent, properties,
+ };
+ 
+-pub use layout::{EditorCode, Heading, Item, Layout, Palette, Sep, TextPos, slug};
++pub use layout::{EditorCode, Heading, Item, Layout, Palette, Sep, SpanLook, TextPos, is_span, slug, span_schemes};
+ pub use parse::{Block, Inline, parse};
+ 
+ /// Texto em Markdown (um rótulo com texto rico).
+ ///
+ /// - `text`: o Markdown; ou `source`, um arquivo do projeto (`assets/docs/ajuda.md`);
+ /// - `on_link`: clique num link (o endereço em `EventArgs::Text`);
+-/// - rola sozinho quando o texto passa da altura (roda do mouse).
++/// - `spans` e `on_span_click`: os links com esses esquemas (`mention`) são trechos com estilo
++///   próprio, e o clique neles vai ao `on_span_click` (o endereço inteiro, `mention:42`);
++/// - `selectable`: arrastar seleciona, Ctrl+C copia (desligada: só os links respondem);
++/// - rola sozinho quando o texto passa da altura (roda do mouse); com `auto_size` (e `align`
++///   `top`, `bottom` ou `none`), fica da altura do texto e não rola.
+ pub struct Markdown {
+     pub base: ControlBase,
+     /// O texto em Markdown; vale quando `source` está vazio.
+@@ -57,6 +66,18 @@ pub struct Markdown {
+     /// O texto (o hash do layout) e o destaque até onde já rolou (rola uma vez, como o
+     /// `anchor`).
+     highlighted: RefCell<(u64, String)>,
++    /// O texto pode ser selecionado e copiado (o Ctrl+A, o Ctrl+C, o menu Copiar), e o controle
++    /// recebe o foco. Desligada (a bolha de um chat em que o Tab não para em cada mensagem), os
++    /// links continuam respondendo.
++    pub selectable: bool,
++    /// Os esquemas dos links que são trechos com estilo próprio, separados por vírgula
++    /// (`mention`: `[@Ana](mention:42)` sai com o estilo `Markdown.mention` do tema, sem
++    /// sublinhado, e o clique vai ao `on_span_click`, não ao `on_link`). Sem diferença de
++    /// maiúsculas.
++    pub spans: String,
++    /// A última medida do `auto_size`: a chave do texto e das fontes, a largura e a altura do
++    /// texto (o layout da tela pergunta várias vezes; numa lista de mensagens, uma por bolha).
++    measured: RefCell<Option<(u64, f32, f32)>>,
+     loaded: RefCell<Option<(String, String)>>,
+     cache: RefCell<Option<(u64, f32, Layout)>>,
+     scroll: Cell<f32>,
+@@ -110,6 +131,9 @@ impl Default for Markdown {
+             anchored: RefCell::default(),
+             highlight: String::new(),
+             highlighted: RefCell::default(),
++            selectable: true,
++            spans: String::new(),
++            measured: RefCell::new(None),
+             loaded: RefCell::new(None),
+             cache: RefCell::new(None),
+             scroll: Cell::new(0.0),
+@@ -160,15 +184,71 @@ impl Markdown {
+             self.highlighted.replace(Default::default());
+             return;
+         }
++        if name == "selectable" {
++            // Sem seleção, sem foco: o Tab não para em cada bolha.
++            self.base.set_can_focus(self.selectable);
++            self.selection.set(None);
++            self.selecting = false;
++            self.menu = None;
++            return;
++        }
+         if matches!(name, "editor_look" | "code_theme" | "code_language") {
+             self.editor_code = self.editor_look.then(|| EditorCode { color_theme: self.code_theme.clone(), language: self.code_language.clone() });
+         }
+         self.cache.replace(None);
++        self.measured.replace(None);
+         self.scroll.set(0.0);
+         self.selection.set(None);
+         self.menu = None;
+     }
+ 
++    /// Com o `auto_size` e um `align` que não estica a altura: o controle tem a altura do texto
++    /// e não rola por dentro (a roda passa para quem está por fora, a lista de mensagens).
++    fn auto_sized(&self) -> bool {
++        self.base.auto_size() && matches!(self.base.align(), Align::Top | Align::Bottom | Align::MostTop | Align::MostBottom | Align::None)
++    }
++
++    /// Quanto o texto pode rolar (0 com o `auto_size`).
++    fn max_scroll(&self) -> f32 {
++        if self.auto_sized() {
++            return 0.0;
++        }
++        (self.content_height.get() - self.inner().height).max(0.0)
++    }
++
++    /// A paleta da pintura e da medida (uma função só: a altura do `auto_size` é a da pintura):
++    /// as cores e fontes do tema, a fonte do controle (`font` é a do estilo resolvido dele), a
++    /// cor do texto (`text`, a do estilo, com a variante e o `text_color`), as partes
++    /// `Markdown.<parte>` do tema e os `spans`.
++    fn palette(&self, ui: &Ui, id: ComponentId, theme: &Theme, font: &FontSpec, text: Color) -> Palette {
++        let mut palette = Palette::from_theme(theme, self.font_size);
++        let cb = ui.control(id);
++        // A fonte do controle (`font_family`, `font_italic`...) no corpo, com o `font_size`
++        // próprio (que vale mais) e a escala da vista; no código também, se a família for
++        // escolhida no controle ou num pai (senão, a monoespaçada do tema). Com a cara do
++        // editor, a do editor (a monoespaçada do tema), mesmo com a família escolhida num pai.
++        let own = cb.and_then(|c| c.font().size);
++        let scale = cb.map_or(1.0, |c| c.text_scale());
++        palette.body = FontSpec { size: own.unwrap_or(palette.body.size) * scale, ..font.clone() };
++        let mut chosen = false;
++        let mut current = Some(id);
++        while let Some(c) = current {
++            if ui.control(c).is_some_and(|c| !c.font().family.is_empty()) {
++                chosen = true;
++                break;
++            }
++            current = ui.parent(c);
++        }
++        if chosen && self.editor_code.is_none() {
++            palette.mono = FontSpec { size: own.unwrap_or(palette.mono.size) * scale, ..font.clone() };
++        }
++        palette.editor = self.editor_code.clone();
++        palette.text = text;
++        palette.spans = span_schemes(&self.spans);
++        palette.apply_parts(theme, cb.map_or("", |c| c.style()));
++        palette
++    }
++
+     /// O texto selecionado (vazio sem seleção).
+     pub fn selected_text(&self) -> String {
+         let cache = self.cache.borrow();
+@@ -178,8 +258,11 @@ impl Markdown {
+         }
+     }
+ 
+-    /// Seleciona o texto todo (o Ctrl+A).
++    /// Seleciona o texto todo (o Ctrl+A). Sem o `selectable`, nada.
+     pub fn select_all(&mut self) {
++        if !self.selectable {
++            return;
++        }
+         let bounds = self.cache.borrow().as_ref().and_then(|(_, _, l)| l.text_bounds());
+         self.selection.set(bounds);
+     }
+@@ -216,13 +299,14 @@ impl Markdown {
+         Some(RectF::new(at.x.min(b.width - MENU.width).max(0.0), at.y.min(b.height - MENU.height).max(0.0), MENU.width, MENU.height))
+     }
+ 
+-    fn markdown(&self, ctx: &PaintCtx<'_>) -> String {
++    /// O Markdown: o `text` ou o arquivo `source` (lido por `read`, o serviço de recursos).
++    fn markdown(&self, read: &dyn Fn(&str) -> Option<Vec<u8>>) -> String {
+         if self.source.is_empty() {
+             return self.text.clone();
+         }
+         let mut loaded = self.loaded.borrow_mut();
+         if loaded.as_ref().is_none_or(|(s, _)| *s != self.source) {
+-            let text = ctx.resource(&self.source).map(|d| String::from_utf8_lossy(&d).to_string()).unwrap_or_default();
++            let text = read(&self.source).map(|d| String::from_utf8_lossy(&d).to_string()).unwrap_or_default();
+             *loaded = Some((self.source.clone(), text));
+         }
+         loaded.as_ref().map(|(_, t)| t.clone()).unwrap_or_default()
+@@ -239,7 +323,7 @@ impl Markdown {
+     fn bar(&self) -> Option<(f32, f32, f32)> {
+         let inner = self.inner();
+         let height = self.content_height.get();
+-        let max = (height - inner.height).max(0.0);
++        let max = self.max_scroll();
+         if max <= 0.0 || height <= 0.0 {
+             return None;
+         }
+@@ -284,12 +368,11 @@ impl Markdown {
+     }
+ }
+ 
+-fn hash(text: &str, size: f32, theme: &str) -> u64 {
++fn hash(text: &str, key: &str) -> u64 {
+     use std::hash::{Hash, Hasher};
+     let mut h = std::collections::hash_map::DefaultHasher::new();
+     text.hash(&mut h);
+-    size.to_bits().hash(&mut h);
+-    theme.hash(&mut h);
++    key.hash(&mut h);
+     h.finish()
+ }
+ 
+@@ -314,8 +397,10 @@ impl Component for Markdown {
+         font_size: f32 => "Appearance",
+         editor_look: bool => "Appearance",
+         code_theme: String => "Appearance",
+-        code_language: String => "Appearance";
+-        events: on_link: String;
++        code_language: String => "Appearance",
++        selectable: bool => "Behavior",
++        spans: String => "Behavior";
++        events: on_link: String, on_span_click: String;
+         on_set: sync
+     }
+ 
+@@ -324,19 +409,11 @@ impl Component for Markdown {
+         if inner.width <= 0.0 {
+             return;
+         }
+-        let mut palette = Palette::from_theme(ctx.theme, self.font_size);
+-        // A fonte do controle (`font_family`, `font_italic`...) no corpo; no código também,
+-        // se a família for escolhida (senão, a monoespaçada do tema). Com a cara do editor, a
+-        // do editor (a monoespaçada do tema), mesmo com a família escolhida num pai.
+-        palette.body = ctx.font(palette.body.size);
+-        let mono = ctx.monospace_font(palette.mono.size);
+-        if mono.family != "monospace" && self.editor_code.is_none() {
+-            palette.mono = mono;
+-        }
+-        palette.editor = self.editor_code.clone();
+-        let text = self.markdown(ctx);
+-        let font_key = format!("{}{}{:?}{:?}", palette.body.family, palette.body.italic, palette.body.weight, palette.editor);
+-        let key = hash(&text, palette.body.size, &format!("{}{font_key}{}", ctx.theme.name, self.lang)) ^ (palette.text.r as u64) << 1;
++        // A mesma paleta da medida do `auto_size`, com a cor do estilo resolvido (a variante, o
++        // `text_color`).
++        let palette = self.palette(ctx.ui, ctx.id, ctx.theme, &ctx.style.font, ctx.style.text);
++        let text = self.markdown(&|path| ctx.resource(path));
++        let key = hash(&text, &format!("{}{palette:?}{}", ctx.theme.name, self.lang));
+         let stale = self.cache.borrow().as_ref().is_none_or(|(k, w, _)| *k != key || (*w - inner.width).abs() > 0.5);
+         // Uma imagem que ainda carrega (no navegador, a decodificação é assíncrona): o layout
+         // desta vez sai com o texto alternativo e não fica guardado; o próximo quadro tenta de novo.
+@@ -364,7 +441,7 @@ impl Component for Markdown {
+         let cache = self.cache.borrow();
+         let Some((_, _, layout)) = cache.as_ref() else { return };
+         self.content_height.set(layout.height);
+-        let max = (layout.height - inner.height).max(0.0);
++        let max = self.max_scroll();
+         // O título pedido em `anchor` (pelo identificador ou pelo texto): rola até ele uma vez,
+         // quando a página e o título mudam (depois, a roda manda).
+         let wanted = (self.source.clone(), self.anchor.clone());
+@@ -400,7 +477,7 @@ impl Component for Markdown {
+         let visible = RectF::new(0.0, self.scroll.get(), inner.width, inner.height);
+         let selection = self.selection.get().filter(|(a, b)| a != b).map(|(a, b)| if a <= b { (a, b) } else { (b, a) });
+         let selected = Brush::Solid(ctx.theme.color("primary").with_opacity(0.28));
+-        let found = Brush::Solid(ctx.theme.color("warning").with_opacity(0.4));
++        let found = Brush::Solid(palette.highlight);
+         let needle = fold(self.highlight.trim());
+         for (n, item) in layout.items.iter().enumerate() {
+             // O trecho com fundo próprio (o `código` no meio do texto): o fundo vem antes, senão
+@@ -410,27 +487,31 @@ impl Component for Markdown {
+                 canvas.fill_rect(rect.inflate(1.0), 3.0, &Brush::Solid(*bg));
+             }
+             // A seleção, por baixo do texto: do caractere inicial ao final de cada trecho.
+-            if let (Some((from, to)), Item::Text { rect, text, style, .. }) = (selection, item) {
+-                if n >= from.item && n <= to.item && rect.bottom() >= visible.y && rect.y <= visible.bottom() {
+-                    let len = text.chars().count();
+-                    let (start, end) = (if n == from.item { from.ch } else { 0 }, if n == to.item { to.ch.min(len) } else { len });
+-                    let x_of = |canvas: &mut dyn Canvas, c: usize| if c == 0 { 0.0 } else { canvas.measure_text(&text.chars().take(c).collect::<String>(), style).width };
+-                    let (x0, x1) = (x_of(canvas, start), x_of(canvas, end));
+-                    // Um trecho inteiro no meio da seleção sem largura (fim de linha): uma marca.
+-                    let x1 = if x1 <= x0 && n != to.item { x0 + 4.0 } else { x1 };
+-                    if x1 > x0 {
+-                        canvas.fill_rect(RectF::new(rect.x + x0, rect.y, x1 - x0, rect.height), 2.0, &selected);
+-                    }
++            if let (Some((from, to)), Item::Text { rect, text, style, .. }) = (selection, item)
++                && n >= from.item
++                && n <= to.item
++                && rect.bottom() >= visible.y
++                && rect.y <= visible.bottom()
++            {
++                let len = text.chars().count();
++                let (start, end) = (if n == from.item { from.ch } else { 0 }, if n == to.item { to.ch.min(len) } else { len });
++                let x_of = |canvas: &mut dyn Canvas, c: usize| if c == 0 { 0.0 } else { canvas.measure_text(&text.chars().take(c).collect::<String>(), style).width };
++                let (x0, x1) = (x_of(canvas, start), x_of(canvas, end));
++                // Um trecho inteiro no meio da seleção sem largura (fim de linha): uma marca.
++                let x1 = if x1 <= x0 && n != to.item { x0 + 4.0 } else { x1 };
++                if x1 > x0 {
++                    canvas.fill_rect(RectF::new(rect.x + x0, rect.y, x1 - x0, rect.height), 2.0, &selected);
+                 }
+             }
+             // O `highlight`: cada ocorrência no trecho, também por baixo do texto.
+-            if let (false, Item::Text { rect, text, style, .. }) = (needle.is_empty(), item) {
+-                if rect.bottom() >= visible.y && rect.y <= visible.bottom() {
+-                    for (start, end) in occurrences(text, &needle) {
+-                        let x_of = |canvas: &mut dyn Canvas, c: usize| if c == 0 { 0.0 } else { canvas.measure_text(&text.chars().take(c).collect::<String>(), style).width };
+-                        let (x0, x1) = (x_of(canvas, start), x_of(canvas, end));
+-                        canvas.fill_rect(RectF::new(rect.x + x0 - 1.0, rect.y, x1 - x0 + 2.0, rect.height), 2.0, &found);
+-                    }
++            if let (false, Item::Text { rect, text, style, .. }) = (needle.is_empty(), item)
++                && rect.bottom() >= visible.y
++                && rect.y <= visible.bottom()
++            {
++                for (start, end) in occurrences(text, &needle) {
++                    let x_of = |canvas: &mut dyn Canvas, c: usize| if c == 0 { 0.0 } else { canvas.measure_text(&text.chars().take(c).collect::<String>(), style).width };
++                    let (x0, x1) = (x_of(canvas, start), x_of(canvas, end));
++                    canvas.fill_rect(RectF::new(rect.x + x0 - 1.0, rect.y, x1 - x0 + 2.0, rect.height), 2.0, &found);
+                 }
+             }
+             if let Item::Copy { rect, .. } = item {
+@@ -477,7 +558,7 @@ impl Component for Markdown {
+     }
+ 
+     fn wheel(&mut self, ctx: &mut EventCtx<'_>, event: &WheelEvent) {
+-        let max = (self.content_height.get() - self.inner().height).max(0.0);
++        let max = self.max_scroll();
+         let next = (self.scroll.get() - event.delta.y).clamp(0.0, max);
+         if next != self.scroll.get() {
+             self.scroll.set(next);
+@@ -501,18 +582,18 @@ impl Component for Markdown {
+             }
+             return;
+         }
+-        if let Some((top, h, _)) = self.bar() {
+-            if event.position.x >= self.base.bounds().width - BAR_HIT {
+-                let grab = if event.position.y >= top && event.position.y <= top + h { event.position.y - top } else { h / 2.0 };
+-                self.bar_drag = Some(grab);
+-                self.drag_bar(event.position.y);
+-                ctx.repaint();
+-                ctx.set_handled();
+-                return;
+-            }
++        if let Some((top, h, _)) = self.bar()
++            && event.position.x >= self.base.bounds().width - BAR_HIT
++        {
++            let grab = if event.position.y >= top && event.position.y <= top + h { event.position.y - top } else { h / 2.0 };
++            self.bar_drag = Some(grab);
++            self.drag_bar(event.position.y);
++            ctx.repaint();
++            ctx.set_handled();
++            return;
+         }
+         if event.button == PointerButton::Secondary {
+-            if !self.selected_text().is_empty() {
++            if self.selectable && !self.selected_text().is_empty() {
+                 self.menu = Some(event.position);
+                 ctx.repaint();
+                 ctx.set_handled();
+@@ -527,6 +608,10 @@ impl Component for Markdown {
+         if self.cache.borrow().as_ref().is_some_and(|(_, _, l)| l.copy_at(at).is_some()) {
+             return;
+         }
++        // Sem o `selectable`, o clique só vale para os links (no soltar).
++        if !self.selectable {
++            return;
++        }
+         let Some(pos) = self.text_pos(ctx.ui, event.position) else { return };
+         self.pressed_at = event.position;
+         self.dragged = false;
+@@ -555,15 +640,15 @@ impl Component for Markdown {
+             self.dragged |= moved;
+             // Passou da borda: rola junto (e continua selecionando o que aparece).
+             let inner = self.inner();
+-            let max = (self.content_height.get() - inner.height).max(0.0);
++            let max = self.max_scroll();
+             let over = if event.position.y < inner.y { event.position.y - inner.y } else if event.position.y > inner.bottom() { event.position.y - inner.bottom() } else { 0.0 };
+             if over != 0.0 {
+                 self.scroll.set((self.scroll.get() + over * 0.5).clamp(0.0, max));
+             }
+-            if self.dragged {
+-                if let (Some(pos), Some((anchor, _))) = (self.text_pos(ctx.ui, event.position), self.selection.get()) {
+-                    self.selection.set(Some((anchor, pos)));
+-                }
++            if self.dragged
++                && let (Some(pos), Some((anchor, _))) = (self.text_pos(ctx.ui, event.position), self.selection.get())
++            {
++                self.selection.set(Some((anchor, pos)));
+             }
+             ctx.repaint();
+             return;
+@@ -580,7 +665,7 @@ impl Component for Markdown {
+         let over_text = self.cache.borrow().as_ref().is_some_and(|(_, _, l)| l.items.iter().any(|i| matches!(i, Item::Text { rect, .. } if rect.contains(at))));
+         let cursor = if copy.is_some() || self.link_at(event.position).is_some() || self.tab_at(event.position).is_some() {
+             CursorShape::Pointer
+-        } else if over_text {
++        } else if over_text && self.selectable {
+             CursorShape::Text
+         } else {
+             CursorShape::Default
+@@ -600,14 +685,14 @@ impl Component for Markdown {
+     fn key_down(&mut self, ctx: &mut EventCtx<'_>, event: &KeyEvent) {
+         let ctrl = event.modifiers.ctrl || event.modifiers.meta;
+         match event.key {
+-            Key::Char('c') | Key::Char('C') if ctrl => {
++            Key::Char('c') | Key::Char('C') if ctrl && self.selectable => {
+                 let text = self.selected_text();
+                 if !text.is_empty() {
+                     Self::copy_text(ctx, &text);
+                     ctx.set_handled();
+                 }
+             }
+-            Key::Char('a') | Key::Char('A') if ctrl => {
++            Key::Char('a') | Key::Char('A') if ctrl && self.selectable => {
+                 self.select_all();
+                 ctx.repaint();
+                 ctx.set_handled();
+@@ -653,9 +738,56 @@ impl Component for Markdown {
+             ctx.repaint();
+             return;
+         }
++        // Um trecho dos `spans` (a menção) vai ao `on_span_click`, com o endereço inteiro.
+         if let Some(url) = self.link_at(event.position) {
+-            ctx.fire("on_link", EventArgs::Text(url));
++            let event = if is_span(&span_schemes(&self.spans), &url) { "on_span_click" } else { "on_link" };
++            ctx.fire(event, EventArgs::Text(url));
++        }
++    }
++
++    /// O foco saindo tira a seleção (como no navegador: selecionar noutra bolha não deixa duas).
++    fn focus_exit(&mut self, ctx: &mut EventCtx<'_>) {
++        self.selecting = false;
++        if self.selection.take().is_some() | self.menu.take().is_some() {
++            ctx.repaint();
++        }
++    }
++
++    fn layout_hooks(&self) -> Option<&dyn aylis_core::LayoutHooks> {
++        Some(self)
++    }
++}
++
++impl aylis_core::LayoutHooks for Markdown {
++    /// `auto_size`: a altura do texto inteiro na largura (menos o `padding`), mais o `padding`.
++    /// O layout é montado como na pintura (a mesma paleta, e o serviço de texto da plataforma, o
++    /// mesmo do canvas) e a medida fica guardada pelo texto, pelas fontes e pela largura. As
++    /// imagens entram pelo texto alternativo (o tamanho delas só se sabe ao decodificar).
++    fn auto_height(&self, ui: &Ui, id: ComponentId, width: f32) -> Option<f32> {
++        if !self.base.auto_size() {
++            return None;
+         }
++        let pad = self.base.padding();
++        let inner = (width - pad.left - pad.right).max(0.0);
++        if inner <= 0.0 {
++            return Some(pad.top + pad.bottom);
++        }
++        let theme = ui.theme_of(id);
++        let palette = self.palette(ui, id, theme, &ui.font_of(id), theme.color("text"));
++        let text = self.markdown(&|path| ui.services().resources.as_deref().and_then(|r| r.read(path)));
++        let key = hash(&text, &format!("{}{}", palette.shape_key(), self.lang));
++        if let Some((k, w, h)) = *self.measured.borrow()
++            && k == key
++            && w == inner
++        {
++            return Some(h + pad.top + pad.bottom);
++        }
++        let blocks = parse(&text);
++        let mut measure = |s: &str, style: &TextStyle| ui.measure_text(s, style).width;
++        let mut images = |_: &str| None;
++        let layout = Layout::build_in(&blocks, inner, &palette, &self.lang, &mut measure, &mut images);
++        self.measured.replace(Some((key, inner, layout.height)));
++        Some(layout.height + pad.top + pad.bottom)
+     }
+ }
+ 
+@@ -760,10 +892,10 @@ fn draw_item(canvas: &mut dyn Canvas, ctx: &PaintCtx<'_>, item: &Item, visible:
+         // Desenhado à parte (`draw_copy`), com o estado do mouse.
+         Item::Copy { .. } => {}
+         Item::Image { rect, url } => {
+-            if let Some(image) = image_of(url) {
+-                if let Some(size) = canvas.image_size(&image) {
+-                    canvas.draw_image(&image, RectF::new(0.0, 0.0, size.width, size.height), *rect, 1.0);
+-                }
++            if let Some(image) = image_of(url)
++                && let Some(size) = canvas.image_size(&image)
++            {
++                canvas.draw_image(&image, RectF::new(0.0, 0.0, size.width, size.height), *rect, 1.0);
+             }
+         }
+     }
+@@ -813,8 +945,7 @@ mod editor_look_tests {
+     /// As propriedades `editor_look`, `code_theme` e `code_language` montam o `editor_code`.
+     #[test]
+     fn the_editor_look_comes_from_the_properties() {
+-        let mut m = Markdown::default();
+-        m.code_language = "rust".into();
++        let mut m = Markdown { code_language: "rust".into(), ..Default::default() };
+         m.sync("code_language");
+         assert!(m.editor_code.is_none(), "sem o editor_look, como numa página");
+         m.editor_look = true;
+diff --git a/crates/aylis-markdown/src/parse.rs b/crates/aylis-markdown/src/parse.rs
+index ea8d65d3..e4ec1df9 100644
+--- a/crates/aylis-markdown/src/parse.rs
++++ b/crates/aylis-markdown/src/parse.rs
+@@ -174,17 +174,17 @@ pub fn parse(text: &str) -> Vec<Block> {
+                     }
+                 }
+                 TagEnd::TableHead | TagEnd::TableRow => {
+-                    if let Some(Frame::Row(cells)) = stack.pop() {
+-                        if let Some(Frame::Table(_, rows)) = stack.last_mut() {
+-                            rows.push(cells);
+-                        }
++                    if let Some(Frame::Row(cells)) = stack.pop()
++                        && let Some(Frame::Table(_, rows)) = stack.last_mut()
++                    {
++                        rows.push(cells);
+                     }
+                 }
+                 TagEnd::TableCell => {
+-                    if let Some(Frame::Cell(v)) = stack.pop() {
+-                        if let Some(Frame::Row(cells)) = stack.last_mut() {
+-                            cells.push(v);
+-                        }
++                    if let Some(Frame::Cell(v)) = stack.pop()
++                        && let Some(Frame::Row(cells)) = stack.last_mut()
++                    {
++                        cells.push(v);
+                     }
+                 }
+                 TagEnd::Emphasis => emphasis.italic = false,
+diff --git a/crates/aylis-markdown/tests/markdown.rs b/crates/aylis-markdown/tests/markdown.rs
+index 2013202e..48cd7c0e 100644
+--- a/crates/aylis-markdown/tests/markdown.rs
++++ b/crates/aylis-markdown/tests/markdown.rs
+@@ -1,10 +1,11 @@
+-//! O componente num form: desenha, rola, e o clique num link chega ao `on_link`.
++//! O componente num form: desenha, rola, e o clique num link chega ao `on_link`; como texto de
++//! uma bolha de chat, a altura pelo texto, a menção e o `selectable`.
+ 
+ use std::cell::RefCell;
+ use std::rc::Rc;
+ 
+ use aylis_controls::Form;
+-use aylis_core::{Align, EventArgs, PointF, PointerEvent, Ui, WheelEvent};
++use aylis_core::{Align, Color, ColorRef, ComponentId, EventArgs, PointF, PointerEvent, Style, StyleProps, Ui, WheelEvent};
+ use aylis_markdown::{Item, Markdown};
+ 
+ const SAMPLE: &str = r##"# Manual do aylis
+@@ -135,6 +136,262 @@ fn the_highlight_marks_the_found_text_and_scrolls_to_it() {
+     assert_ne!(paint(&mut ui), found, "a marca saiu");
+ }
+ 
++/// O `highlight` pinta o achado no fundo do estilo `Markdown.highlight` do tema (sem ele, a cor
++/// de aviso de sempre).
++#[test]
++fn the_highlight_has_the_color_of_the_theme() {
++    let (mut ui, form, md) = setup();
++    let renderer = aylis_skia::SkiaRenderer::new();
++    ui.services_mut().text = Some(Box::new(renderer.text_service()));
++    ui.layout();
++    let magenta = Color::rgb(255, 0, 255);
++    let found = |ui: &mut Ui| count(&renderer.render_rgba(560, 520, 1.0, ui.theme().color("background"), |c| ui.paint(form, c)).unwrap(), |p| p == magenta);
++    ui.set_prop(md, "highlight", "aylis").unwrap();
++    assert_eq!(found(&mut ui), 0, "sem o estilo, a cor de sempre");
++    ui.theme_mut().styles.insert("Markdown.highlight".into(), Style::new(StyleProps { fill: Some(ColorRef::Value(magenta)), ..Default::default() }));
++    assert!(found(&mut ui) > 50, "o achado no fundo do tema");
++}
++
++/// Uma bolha de chat: o `Markdown` em cima no form (`align: top`, `auto_size`), com padding.
++fn bubble(text: &str, width: f32, config: impl Fn(&mut Ui, ComponentId)) -> (Ui, ComponentId, ComponentId, aylis_skia::SkiaRenderer) {
++    let mut ui = Ui::new();
++    aylis_controls::register(&mut ui);
++    aylis_markdown::register(&mut ui);
++    let renderer = aylis_skia::SkiaRenderer::new();
++    ui.services_mut().text = Some(Box::new(renderer.text_service()));
++    let form = ui.add_root(Form::new("chat", width, 900.0));
++    let md = ui.add(Markdown::new(text), form);
++    ui.control_mut(md).unwrap().set_align(Align::Top).set_auto_size(true).set_padding([6.0, 4.0, 6.0, 4.0]);
++    config(&mut ui, md);
++    ui.layout();
++    (ui, form, md, renderer)
++}
++
++/// Os arquivos do app: qualquer caminho é a mesma imagem.
++struct Files(Vec<u8>);
++
++impl aylis_core::platform::ResourceService for Files {
++    fn read(&self, _: &str) -> Option<Vec<u8>> {
++        Some(self.0.clone())
++    }
++}
++
++/// Os pixels de `rgba` que passam em `test`.
++fn count(rgba: &[u8], test: impl Fn(Color) -> bool) -> usize {
++    rgba.chunks(4).filter(|p| test(Color::rgba(p[0], p[1], p[2], p[3]))).count()
++}
++
++const BUBBLE: &str = "Olá **Ana**, a bolha mede o texto inteiro: `aylis_markdown::Markdown::auto_height(ui, id, largura)` com [o link](https://aylis.dev), *itálico* e ~~riscado~~.\n\nUm segundo parágrafo, comprido o bastante para quebrar em várias linhas nas larguras de uma bolha de chat.";
++
++/// Com o `auto_size`, a altura é a do texto inteiro mais o padding: cresce com mais texto,
++/// diminui com mais largura, e em cinco larguras é a mesma da pintura (com a fonte do tema e o
++/// `font_size`, e com a família escolhida no controle); a roda não rola por dentro.
++#[test]
++fn auto_size_takes_the_height_of_the_text() {
++    type Config = fn(&mut Ui, ComponentId);
++    let configs: [(&str, Config); 2] = [
++        ("a fonte do tema, com font_size", |ui, md| ui.set_prop(md, "font_size", 15.0f32).unwrap()),
++        ("a família do controle", |ui, md| ui.set_prop(md, "font_family", "Courier New").unwrap()),
++    ];
++    for (name, config) in configs {
++        // O mesmo controle em cada largura (a janela redimensionada): a medida guardada de uma
++        // largura não serve para a outra.
++        let (mut ui, form, md, renderer) = bubble(BUBBLE, 180.0, config);
++        let mut heights = Vec::new();
++        for width in [180.0, 240.0, 300.0, 380.0, 520.0] {
++            ui.control_mut(form).unwrap().set_width(width);
++            ui.layout();
++            let height = ui.control(md).unwrap().bounds().height;
++            renderer.render_png(width as u32, 900, 1.0, ui.theme().color("background"), |c| ui.paint(form, c)).unwrap();
++            let painted = ui.get::<Markdown>(md).unwrap().content_height();
++            assert!(painted > 0.0);
++            assert_eq!(height, (painted + 8.0).ceil(), "{name}, largura {width}: a altura do layout é a da pintura");
++            // Sem rolar por dentro: a roda passa adiante.
++            ui.wheel(form, WheelEvent { position: PointF::new(20.0, 10.0), delta: PointF::new(0.0, -120.0), ..Default::default() });
++            assert_eq!(ui.get::<Markdown>(md).unwrap().scroll_offset(), 0.0, "{name}: não rola");
++            heights.push(height);
++        }
++        assert!(heights.windows(2).all(|w| w[0] >= w[1]) && heights[0] > heights[4], "{name}: mais largura, menos altura: {heights:?}");
++        // Mais texto, mais alta (a medida guardada não serve para outro texto).
++        ui.set_prop(md, "text", format!("{BUBBLE}\n\nE mais uma linha.").as_str()).unwrap();
++        ui.layout();
++        assert!(ui.control(md).unwrap().bounds().height > heights[4], "{name}: cresceu com o texto");
++    }
++    // Uma imagem entra na medida pelo texto alternativo (o tamanho só se sabe ao decodificar, na
++    // pintura): o desenho passa da altura, e mesmo assim a bolha não rola por dentro.
++    let (mut ui, form, md, renderer) = bubble("Antes.\n\n![foto](foto.png)\n\nDepois.", 300.0, |_, _| {});
++    let png = renderer.render_png(200, 300, 1.0, Color::rgb(0, 120, 200), |_| {}).unwrap();
++    ui.services_mut().resources = Some(Box::new(Files(png)));
++    renderer.render_png(300, 900, 1.0, ui.theme().color("background"), |c| ui.paint(form, c)).unwrap();
++    let painted = ui.get::<Markdown>(md).unwrap().content_height();
++    assert!(painted > ui.control(md).unwrap().bounds().height + 100.0, "a imagem passa da altura medida: {painted}");
++    ui.wheel(form, WheelEvent { position: PointF::new(20.0, 10.0), delta: PointF::new(0.0, -120.0), ..Default::default() });
++    assert_eq!(ui.get::<Markdown>(md).unwrap().scroll_offset(), 0.0, "com o auto_size, não rola por dentro");
++    // Sem o `auto_size`, a altura declarada (e o texto rola).
++    let (ui, _, md, _) = bubble(BUBBLE, 240.0, |ui, md| {
++        ui.control_mut(md).unwrap().set_auto_size(false).set_height(40.0);
++    });
++    assert_eq!(ui.control(md).unwrap().bounds().height, 40.0);
++}
++
++/// O layout do controle como a pintura o monta (para achar onde clicar): a paleta com os
++/// `spans` e as partes do tema na variante `variant`.
++fn layout_of(ui: &Ui, md: ComponentId, renderer: &aylis_skia::SkiaRenderer, width: f32, variant: &str) -> aylis_markdown::Layout {
++    let m = ui.get::<Markdown>(md).unwrap();
++    let mut pal = aylis_markdown::Palette::from_theme(ui.theme(), 0.0);
++    pal.spans = aylis_markdown::span_schemes(&m.spans);
++    pal.apply_parts(ui.theme(), variant);
++    let mut measure = |s: &str, st: &aylis_core::TextStyle| aylis_core::Canvas::measure_text(&mut Measure(renderer.text_service()), s, st).width;
++    let mut images = |_: &str| None;
++    aylis_markdown::Layout::build(&aylis_markdown::parse(&m.text), width, &pal, &mut measure, &mut images)
++}
++
++/// O centro do trecho com o link `url`, em coordenadas do form (o padding é 6, 4).
++fn link_point(layout: &aylis_markdown::Layout, url: &str) -> PointF {
++    let at = layout.items.iter().find_map(|i| if let Item::Text { rect, link: Some(l), .. } = i { (l == url).then_some(rect.center()) } else { None }).unwrap();
++    PointF::new(at.x + 6.0, at.y + 4.0)
++}
++
++/// Os eventos de link que chegam: (o nome do evento, o endereço).
++fn listen(ui: &mut Ui, md: ComponentId) -> Rc<RefCell<Vec<(String, String)>>> {
++    let seen: Rc<RefCell<Vec<(String, String)>>> = Rc::default();
++    for event in ["on_link", "on_span_click"] {
++        let seen = seen.clone();
++        ui.on(md, event, move |_, _, args| {
++            if let EventArgs::Text(url) = args {
++                seen.borrow_mut().push((event.to_string(), url.clone()));
++            }
++        });
++    }
++    seen
++}
++
++fn click(ui: &mut Ui, form: ComponentId, p: PointF) {
++    let e = PointerEvent { position: p, ..Default::default() };
++    ui.pointer_move(form, e);
++    ui.pointer_down(form, e);
++    ui.pointer_up(form, e);
++}
++
++/// A menção (`spans: mention`): o trecho sai com o estilo `Markdown.mention` do tema (a cor do
++/// texto e o fundo), e o clique vai ao `on_span_click` com o endereço inteiro; o link comum
++/// continua no `on_link`. Com a variante do controle (`style: own`), `Markdown.own.mention` e o
++/// texto do `Markdown.own` valem por cima.
++#[test]
++fn mentions_have_the_theme_look_and_their_own_event() {
++    let text = "Oi [@Ana Souza](MENTION:42), veja [o site](https://aylis.dev) agora.";
++    let (red, gold, blue, green) = (Color::rgb(230, 0, 0), Color::rgb(255, 200, 0), Color::rgb(0, 0, 230), Color::rgb(0, 170, 0));
++    let props = |text: Option<Color>, fill: Option<Color>| StyleProps { text: text.map(ColorRef::Value), fill: fill.map(ColorRef::Value), ..Default::default() };
++    let (mut ui, form, md, renderer) = bubble(text, 420.0, |ui, md| {
++        ui.set_prop(md, "spans", "mention").unwrap();
++        let styles = &mut ui.theme_mut().styles;
++        styles.insert("Markdown.mention".into(), Style::new(props(Some(red), Some(gold))));
++        styles.insert("Markdown.own.mention".into(), Style::new(props(Some(blue), None)));
++        styles.insert("Markdown.own".into(), Style::new(props(Some(green), None)));
++    });
++    let pixels = |ui: &mut Ui| renderer.render_rgba(420, 120, 1.0, ui.theme().color("background"), |c| ui.paint(form, c)).unwrap();
++    let near = |c: Color| move |p: Color| (p.r as i32 - c.r as i32).abs() < 60 && (p.g as i32 - c.g as i32).abs() < 60 && (p.b as i32 - c.b as i32).abs() < 60;
++    let px = pixels(&mut ui);
++    assert!(count(&px, |p| p == gold) > 50, "o fundo da menção");
++    assert!(count(&px, near(red)) > 10, "o texto da menção");
++    assert_eq!(count(&px, near(green)), 0);
++
++    let seen = listen(&mut ui, md);
++    let layout = layout_of(&ui, md, &renderer, 420.0 - 12.0, "");
++    click(&mut ui, form, link_point(&layout, "MENTION:42"));
++    click(&mut ui, form, link_point(&layout, "https://aylis.dev"));
++    assert_eq!(*seen.borrow(), [("on_span_click".to_string(), "MENTION:42".to_string()), ("on_link".to_string(), "https://aylis.dev".to_string())]);
++
++    // A bolha da própria mensagem: a variante por cima (o fundo continua o do `Markdown.mention`).
++    ui.set_prop(md, "style", "own").unwrap();
++    let px = pixels(&mut ui);
++    assert!(count(&px, |p| p == gold) > 50, "o fundo de baixo continua");
++    assert!(count(&px, near(blue)) > 10, "a menção na cor da variante");
++    assert!(count(&px, near(green)) > 10, "o texto na cor do estilo Markdown.own");
++    assert_eq!(count(&px, near(red)), 0);
++
++    // Sem o esquema nos `spans`, a menção é um link comum.
++    ui.set_prop(md, "spans", "").unwrap();
++    pixels(&mut ui);
++    seen.borrow_mut().clear();
++    let layout = layout_of(&ui, md, &renderer, 420.0 - 12.0, "own");
++    click(&mut ui, form, link_point(&layout, "MENTION:42"));
++    assert_eq!(*seen.borrow(), [("on_link".to_string(), "MENTION:42".to_string())]);
++}
++
++/// Sem o `selectable`: arrastar não seleciona, o Ctrl+A e o Ctrl+C não fazem nada (nem com o
++/// foco religado pelo app), o botão direito não abre o menu Copiar e o controle não recebe o
++/// foco; o clique no link continua chegando.
++#[test]
++fn without_selectable_nothing_is_selected_but_links_still_work() {
++    let text = "Um texto para selecionar, com [um link](https://aylis.dev) no meio.";
++    let (mut ui, form, md, renderer) = bubble(text, 420.0, |ui, md| ui.set_prop(md, "selectable", false).unwrap());
++    let copied: Rc<RefCell<String>> = Rc::new(RefCell::new("antes".into()));
++    ui.services_mut().clipboard = Some(Box::new(FakeClipboard(copied.clone())));
++    let paint = |ui: &mut Ui| renderer.render_png(420, 120, 1.0, ui.theme().color("background"), |c| ui.paint(form, c)).unwrap();
++    let before = paint(&mut ui);
++    assert!(!ui.control(md).unwrap().can_focus(), "sem foco: o Tab não para na bolha");
++    let at = |x: f32, y: f32| PointerEvent { position: PointF::new(x, y), ..Default::default() };
++    let ctrl = |c: char| aylis_core::KeyEvent { key: aylis_core::Key::Char(c), modifiers: aylis_core::Modifiers { ctrl: true, ..Default::default() }, ..Default::default() };
++    // Arrastando por cima do texto.
++    ui.pointer_move(form, at(10.0, 12.0));
++    ui.pointer_down(form, at(10.0, 12.0));
++    ui.pointer_move(form, at(200.0, 12.0));
++    ui.pointer_up(form, at(200.0, 12.0));
++    assert_eq!(ui.get::<Markdown>(md).unwrap().selected_text(), "");
++    // Duplo clique numa palavra.
++    for _ in 0..2 {
++        ui.pointer_down(form, at(30.0, 12.0));
++        ui.pointer_up(form, at(30.0, 12.0));
++    }
++    assert_eq!(ui.get::<Markdown>(md).unwrap().selected_text(), "");
++    // O app religa o foco: o Ctrl+A e o Ctrl+C continuam sem efeito.
++    ui.control_mut(md).unwrap().set_can_focus(true);
++    assert!(ui.set_focus(md));
++    ui.key_down(form, ctrl('a'));
++    assert_eq!(ui.get::<Markdown>(md).unwrap().selected_text(), "");
++    ui.key_down(form, ctrl('c'));
++    assert_eq!(copied.borrow().as_str(), "antes");
++    // O botão direito: sem o menu Copiar.
++    let right = PointerEvent { button: aylis_core::PointerButton::Secondary, ..at(30.0, 12.0) };
++    ui.pointer_down(form, right);
++    ui.pointer_up(form, right);
++    ui.pointer_move(form, at(300.0, 100.0));
++    assert_eq!(paint(&mut ui), before, "nada selecionado, nenhum menu");
++    // O link continua.
++    let seen = listen(&mut ui, md);
++    let layout = layout_of(&ui, md, &renderer, 420.0 - 12.0, "");
++    click(&mut ui, form, link_point(&layout, "https://aylis.dev"));
++    assert_eq!(*seen.borrow(), [("on_link".to_string(), "https://aylis.dev".to_string())]);
++    // Ligada de novo, o foco volta e arrastar seleciona.
++    ui.set_prop(md, "selectable", true).unwrap();
++    assert!(ui.control(md).unwrap().can_focus());
++    ui.key_down(form, ctrl('a'));
++    assert!(ui.get::<Markdown>(md).unwrap().selected_text().starts_with("Um texto"));
++}
++
++/// O foco saindo do controle tira a seleção (como no navegador): selecionar noutra bolha não
++/// deixa duas seleções.
++#[test]
++fn the_selection_goes_away_when_the_focus_leaves() {
++    let (mut ui, form, md, renderer) = bubble("Um texto selecionado na primeira bolha.", 420.0, |_, _| {});
++    let other = ui.add(Markdown::new("A segunda bolha."), form);
++    ui.control_mut(other).unwrap().set_align(Align::Top).set_auto_size(true);
++    ui.layout();
++    let paint = |ui: &mut Ui| renderer.render_png(420, 120, 1.0, ui.theme().color("background"), |c| ui.paint(form, c)).unwrap();
++    let before = paint(&mut ui);
++    let at = |x: f32, y: f32| PointerEvent { position: PointF::new(x, y), ..Default::default() };
++    ui.pointer_move(form, at(8.0, 12.0));
++    ui.pointer_down(form, at(8.0, 12.0));
++    ui.pointer_move(form, at(120.0, 12.0));
++    ui.pointer_up(form, at(120.0, 12.0));
++    assert!(!ui.get::<Markdown>(md).unwrap().selected_text().is_empty(), "selecionou");
++    assert!(ui.set_focus(other));
++    assert_eq!(ui.get::<Markdown>(md).unwrap().selected_text(), "", "o foco saiu, a seleção foi junto");
++    ui.pointer_move(form, at(300.0, 100.0));
++    assert_eq!(paint(&mut ui), before, "e não aparece mais");
++}
++
+ /// Mede como o renderizador (para achar a posição do link igual à pintura).
+ struct Measure(aylis_skia::SkiaTextService);
+ 
+diff --git a/crates/aylis-markdown/tests/text_height.rs b/crates/aylis-markdown/tests/text_height.rs
+new file mode 100644
+index 00000000..9e24798e
+--- /dev/null
++++ b/crates/aylis-markdown/tests/text_height.rs
+@@ -0,0 +1,55 @@
++//! A altura da bolha de chat (o `Markdown` com `auto_size`) nos dois renderizadores do Windows:
++//! com a mesma fonte (a Inter embutida), a altura do layout é a da pintura e é a mesma no Skia e
++//! no DirectWrite. Num binário só dele: registrar a fonte vale para o processo inteiro.
++#![cfg(windows)]
++
++use aylis_controls::Form;
++use aylis_core::{Align, Canvas, ComponentId, TextService, Ui};
++use aylis_markdown::Markdown;
++
++const TEXT: &str = "Oi **Ana**, a bolha mede o texto inteiro como a pintura: `aylis_markdown::Markdown::auto_height(ui, id, largura)`, com [o link](https://aylis.dev), uma [@menção](mention:42) e *itálico*.\n\nUm segundo parágrafo, comprido o bastante para quebrar em várias linhas nas larguras de uma bolha de chat.";
++
++fn register_inter() -> bool {
++    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../resources/fonts/inter/Inter[opsz,wght].ttf");
++    std::fs::read(path).ok().and_then(aylis_core::fonts::register).is_some()
++}
++
++/// A bolha na largura `width`, medida com `text` (o serviço de texto do renderizador): a altura
++/// do layout e a do texto na pintura (feita por `paint`) mais o padding.
++fn bubble(width: f32, text: Box<dyn TextService>, paint: impl FnOnce(&mut dyn FnMut(&mut dyn Canvas))) -> (f32, f32) {
++    let mut ui = Ui::new();
++    aylis_controls::register(&mut ui);
++    aylis_markdown::register(&mut ui);
++    ui.services_mut().text = Some(text);
++    let form = ui.add_root(Form::new("chat", width, 900.0));
++    let md: ComponentId = ui.add(Markdown::new(TEXT), form);
++    ui.control_mut(md).unwrap().set_align(Align::Top).set_auto_size(true).set_padding([10.0, 6.0, 10.0, 6.0]);
++    ui.set_prop(md, "font_family", "Inter").unwrap();
++    ui.set_prop(md, "spans", "mention").unwrap();
++    ui.layout();
++    let height = ui.control(md).unwrap().bounds().height;
++    paint(&mut |c| ui.paint(form, c));
++    (height, (ui.get::<Markdown>(md).unwrap().content_height() + 12.0).ceil())
++}
++
++#[test]
++fn the_bubble_height_is_the_same_in_skia_and_directwrite() {
++    if !register_inter() {
++        eprintln!("sem resources/fonts (rode aylis-tool resources): teste pulado");
++        return;
++    }
++    let skia = aylis_skia::SkiaRenderer::new();
++    let d2d = aylis_d2d::D2dRenderer::new().expect("Direct2D");
++    for width in [200.0f32, 260.0, 320.0, 400.0, 520.0] {
++        let a = bubble(width, Box::new(skia.text_service()), |paint| {
++            skia.render_rgba(width as u32, 900, 1.0, aylis_core::Color::WHITE, |c| paint(c)).unwrap();
++        });
++        let b = bubble(width, Box::new(d2d.text_service()), |paint| {
++            d2d.render_rgba(width as u32, 900, 1.0, aylis_core::Color::WHITE, |c| paint(c)).unwrap();
++        });
++        eprintln!("largura {width}: Skia {a:?}, DirectWrite {b:?}");
++        assert_eq!(a.0, a.1, "Skia, largura {width}: a altura do layout é a da pintura");
++        assert_eq!(b.0, b.1, "DirectWrite, largura {width}: a altura do layout é a da pintura");
++        assert_eq!(a.0, b.0, "largura {width}: a mesma altura nos dois");
++    }
++}
+diff --git a/resources/test-inputs.json b/resources/test-inputs.json
+index 7fd65164..6b522994 100644
+--- a/resources/test-inputs.json
++++ b/resources/test-inputs.json
+@@ -366,6 +366,9 @@
+   "aylis-json/views": "pure",
+   "aylis-markdown/lib": "pure",
+   "aylis-markdown/markdown": "pure",
++  "aylis-markdown/text_height": [
++    "resources/fonts/inter/Inter[opsz,wght].ttf"
++  ],
+   "aylis-media/audio_outputs": {
+     "always": "saídas de áudio reais, loopback e mixer; mede tempo"
+   },
+-- 
+2.56.1.windows.1
+

@@ -1,0 +1,1445 @@
+From 4efcc32bcf44a2e15f8ced1119aed8a80fa4ed9b Mon Sep 17 00:00:00 2001
+From: Daniel de Araujo Costa <danieldearaujocosta@gmail.com>
+Date: Wed, 25 Nov 2026 23:54:01 -0400
+Subject: [PATCH 4/8] Chat do Conversa: o Memo como campo de mensagem (IR-06)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Refeito sobre a 0.12.0 (o f71de57, sobre a 0.2.0-beta.5, se perdeu), num
+submódulo novo do Memo (memo_chat.rs), com os ganchos no memo.rs e no
+memo_code.rs:
+
+- auto_size: a altura das linhas quebradas na largura sem a calha dos
+  números (gutter_for, a mesma conta da pintura), mais o padding; a
+  max_height limita e o texto rola com o cursor à vista; com wrap, o
+  layout só é refeito quando o número de linhas muda.
+- submit_on_enter e on_submit (com o texto): Enter e Ctrl+Enter enviam,
+  Shift+Enter quebra, a repetição não envia, o Enter não chega ao
+  default_button (captures_key); com a lista aberta, o Enter aceita.
+- suggest_triggers, on_suggest e on_suggestion_pick: o gatilho só no
+  começo de uma palavra; a resposta pelo método show_suggestions(itens,
+  tipo) ou por Memo::suggest; a lista MemoSuggestions por cima do form,
+  ancorada no gatilho (embaixo, em cima ou encolhida), recuando na borda,
+  com follow e dies_with; um espaço só depois do nome; fecham o pedido o
+  Esc, a quebra de linha, o cursor fora do trecho, o foco saindo, o text
+  trocado e o clique fora. A lista do editor de código fica como era.
+- highlight_words: as palavras inteiras (a mais comprida ganha), na cor
+  do estilo Memo.highlight (e Memo.<variante>.highlight) do tema.
+
+Testes: crates/aylis-controls/tests/memo_chat.rs (8) e o
+find_words do submódulo; 44 provocações, todas pegas.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ crates/aylis-controls-base/src/lib.rs       |   2 +-
+ crates/aylis-controls-base/src/memo.rs      | 131 ++++-
+ crates/aylis-controls-base/src/memo_chat.rs | 582 ++++++++++++++++++++
+ crates/aylis-controls-base/src/memo_code.rs |   7 +-
+ crates/aylis-controls/tests/memo_chat.rs    | 493 +++++++++++++++++
+ 5 files changed, 1188 insertions(+), 27 deletions(-)
+ create mode 100644 crates/aylis-controls-base/src/memo_chat.rs
+ create mode 100644 crates/aylis-controls/tests/memo_chat.rs
+
+diff --git a/crates/aylis-controls-base/src/lib.rs b/crates/aylis-controls-base/src/lib.rs
+index 0d12d400..71cca5f6 100644
+--- a/crates/aylis-controls-base/src/lib.rs
++++ b/crates/aylis-controls-base/src/lib.rs
+@@ -93,7 +93,7 @@ pub use popover::{Popover, PopoverPlacement};
+ pub use lists::{LIST_VIEW_ITEM, ListBox, ListItem, ListView, RadioGroup, TREE_NODE, TreeLeafLayout, TreeNode, TreeNodeRects, TreeView};
+ pub use code_editor::CodeEditor;
+ pub use tab_strip::{Tab, TabDrop, TabMove, TabStrip};
+-pub use memo::{Bookmark, Diagnostic, Memo, Suggestion, block_end};
++pub use memo::{Bookmark, Diagnostic, Memo, MemoSuggestions, Suggestion, block_end};
+ pub use navigation::{AvatarGroup, BottomNavigation, BottomSheet, Carousel, NavigationDrawer, SpeedDial};
+ pub use number::{NumberBox, TrackBar};
+ pub use platform::{
+diff --git a/crates/aylis-controls-base/src/memo.rs b/crates/aylis-controls-base/src/memo.rs
+index c9d17a5f..99739462 100644
+--- a/crates/aylis-controls-base/src/memo.rs
++++ b/crates/aylis-controls-base/src/memo.rs
+@@ -279,6 +279,21 @@ pub struct Memo {
+     pointer_at: Option<PointF>,
+     /// O efeito de fim da rolagem no toque (`auto`: o do sistema; veja `aylis_core::overscroll`).
+     pub overscroll: aylis_core::Overscroll,
++    /// Campo de mensagem (veja `memo_chat.rs`): o Enter e o Ctrl+Enter enviam (`on_submit`,
++    /// com o texto) e o Shift+Enter quebra a linha.
++    pub submit_on_enter: bool,
++    /// Os caracteres que pedem sugestões no começo de uma palavra (`@`: a menção). O
++    /// `on_suggest` leva o trecho do gatilho até o cursor; o app responde pelo método
++    /// `show_suggestions` ou por [`Memo::suggest`].
++    pub suggest_triggers: String,
++    /// As palavras destacadas onde aparecem inteiras (separadas por `;`: as menções
++    /// escolhidas), na cor do estilo `Memo.highlight` do tema.
++    pub highlight_words: String,
++    /// O pedido do gatilho aberto, a lista dele e as marcas das palavras destacadas.
++    chat: chat::ChatState,
++    /// As linhas visuais quando o `auto_size` mediu da última vez (com `wrap`, o layout só é
++    /// refeito quando o número de linhas muda, não a cada tecla).
++    grown_rows: Cell<usize>,
+ }
+ 
+ impl Default for Memo {
+@@ -392,6 +407,11 @@ impl Default for Memo {
+             hover_word: None,
+             link: None,
+             pointer_at: None,
++            submit_on_enter: false,
++            suggest_triggers: String::new(),
++            highlight_words: String::new(),
++            chat: chat::ChatState::default(),
++            grown_rows: Cell::new(usize::MAX),
+         }
+     }
+ }
+@@ -810,6 +830,20 @@ impl Memo {
+         (size * 1.45).round().max(10.0)
+     }
+ 
++    /// A largura da calha dos números com `lines` linhas (zero sem `line_numbers`): a mesma
++    /// conta da pintura e do `auto_size` (o texto quebra depois dela). Com dobras, a coluna das
++    /// setas (à direita dos números); no editor de código, a dos marcadores (Ctrl+B) à
++    /// esquerda, senão o marcador cobria o número (relatado pelo autor em 07/11).
++    fn gutter_for(&self, lines: usize, measure: &mut dyn FnMut(&str) -> f32) -> f32 {
++        if !self.line_numbers {
++            return 0.0;
++        }
++        let fold_w = if self.folding && self.code_editing { editor::FOLD_WIDTH } else { 0.0 };
++        let mark_w = if self.code_editing { 16.0 } else { 0.0 };
++        let digits = lines.to_string().len().max(2);
++        measure(&"0".repeat(digits)) + 18.0 + fold_w + mark_w
++    }
++
+     /// O padding da caixa: o do estilo, ou nenhum com o `plain`.
+     fn chrome_padding(&self, ui: &aylis_core::Ui, id: aylis_core::ComponentId) -> aylis_core::Bounds {
+         if self.plain { aylis_core::Bounds::default() } else { ui.style_padding(id) }
+@@ -1190,10 +1224,15 @@ impl Memo {
+         self.tip = None;
+         self.shift_bookmarks();
+         self.assist(ctx.ui, true);
+-        // Crescendo com o texto: o layout mede de novo antes da próxima pintura.
++        // Crescendo com o texto: o layout mede de novo antes da próxima pintura. Com `wrap`, só
++        // a altura acompanha, e só quando o número de linhas muda (não a cada tecla).
+         if self.base.auto_size() {
+-            ctx.invalidate();
++            let rows = if self.wrap { self.rows_ui(ctx).len() } else { usize::MAX };
++            if !self.wrap || self.grown_rows.replace(rows) != rows {
++                ctx.invalidate();
++            }
+         }
++        self.chat_changed(ctx);
+         // O texto inteiro vai como valor: só se alguém recebe (com um texto grande, a cópia era
+         // o que mais custava por tecla).
+         if ctx.ui.listens(ctx.id, "on_change") {
+@@ -1428,6 +1467,8 @@ impl Memo {
+     fn activity(&mut self, ctx: &mut EventCtx<'_>) {
+         // O cursor foi parar dentro de um bloco dobrado: ele abre.
+         self.reveal_cursors();
++        // Fora do trecho do gatilho, o pedido de sugestões fecha.
++        self.chat_follow(ctx);
+         self.blink_start = ctx.ui.time();
+         ctx.fire("on_caret_move", EventArgs::None);
+         ctx.repaint();
+@@ -1507,10 +1548,12 @@ impl Component for Memo {
+     }
+ 
+     // O Enter (nova linha) e as setas ficam no Memo: não viram o Tab do form (`tab_keys`).
++    // Com o `submit_on_enter`, também o Ctrl+Enter (envia).
+     fn captures_key(&self, event: &KeyEvent) -> bool {
+-        !event.modifiers.ctrl
+-            && (matches!(event.key, Key::Enter | Key::Up | Key::Down | Key::Left | Key::Right | Key::Home | Key::End | Key::PageUp | Key::PageDown | Key::Backspace | Key::Delete)
+-                || (event.key == Key::Tab && self.want_tabs))
++        (self.submit_on_enter && event.key == Key::Enter)
++            || (!event.modifiers.ctrl
++                && (matches!(event.key, Key::Enter | Key::Up | Key::Down | Key::Left | Key::Right | Key::Home | Key::End | Key::PageUp | Key::PageDown | Key::Backspace | Key::Delete)
++                    || (event.key == Key::Tab && self.want_tabs)))
+     }
+ 
+     fn context_menu(&mut self, ctx: &mut EventCtx<'_>, at: PointF, touch: bool) -> bool {
+@@ -1563,8 +1606,12 @@ impl Component for Memo {
+         caret_color: Option<aylis_core::Color> => "Caret",
+         caret_width: f32 => "Caret",
+         caret_style: crate::CaretStyle => "Caret",
+-        caret_blink: u32 as Duration => "Caret";
+-        events: on_change: String, on_caret_move: (), on_gutter_click: i64, on_bookmarks_change: (), on_paste: String;
++        caret_blink: u32 as Duration => "Caret",
++        submit_on_enter: bool => "Behavior",
++        suggest_triggers: String => "Behavior",
++        highlight_words: String as List => "Text";
++        events: on_change: String, on_caret_move: (), on_gutter_click: i64, on_bookmarks_change: (), on_paste: String,
++            on_submit: String, on_suggest: String, on_suggestion_pick: i64;
+         computed: sel_start: usize => sel_start / set_sel_start,
+             sel_length: usize => sel_length / set_sel_length,
+             sel_text: String => sel_text / set_sel_text,
+@@ -1595,6 +1642,9 @@ impl Component for Memo {
+         if self.code_editing && self.multi_key(ctx, event) {
+             return;
+         }
++        if self.chat_key(ctx, event) {
++            return;
++        }
+         if self.code_key(ctx, event) {
+             return;
+         }
+@@ -1732,8 +1782,9 @@ impl Component for Memo {
+         ctx.set_handled();
+         if changed {
+             self.changed(ctx);
+-            // Apagando, a lista de sugestões acompanha (ou some antes da palavra).
+-            if self.suggestions_visible() {
++            // Apagando, a lista de sugestões acompanha (ou some antes da palavra); a do
++            // gatilho é o app que filtra (o `on_suggest` já foi com o trecho novo).
++            if self.suggestions_visible() && !self.trigger_mode() {
+                 if self.caret < self.suggest_start { self.hide_suggestions() } else { self.filter_suggestions_now() }
+             }
+         } else if matches!(event.key, Key::Left | Key::Right | Key::Up | Key::Down | Key::Home | Key::End | Key::PageUp | Key::PageDown) {
+@@ -2013,6 +2064,10 @@ impl Component for Memo {
+         if name == "sel_text" {
+             self.changed(ctx);
+         }
++        // O texto trocado pelo código (o campo limpo depois de enviar): o pedido fecha.
++        if name == "text" {
++            self.close_request(ctx);
++        }
+         // Texto vindo do form, do banco ou do código: sublinha já (sem sugerir).
+         if matches!(name, "text" | "spellcheck" | "language") {
+             self.assist(ctx.ui, false);
+@@ -2023,12 +2078,36 @@ impl Component for Memo {
+     fn focus_exit(&mut self, ctx: &mut EventCtx<'_>) {
+         self.dragging = false;
+         self.completion.clear();
++        self.close_request(ctx);
+         if !self.menu_open {
+             self.touch_select = false;
+         }
+         ctx.repaint();
+     }
+ 
++    fn message(&mut self, ctx: &mut EventCtx<'_>, message: &dyn std::any::Any) {
++        self.chat_message(ctx, message);
++    }
++
++    fn notification(&mut self, freed: aylis_core::ComponentId) {
++        self.chat_freed(freed);
++    }
++
++    fn methods(&self) -> &'static [aylis_core::MethodInfo] {
++        use aylis_core::{MethodInfo, PropKind};
++        const METHODS: &[MethodInfo] = &[MethodInfo::new("show_suggestions", &[PropKind::String, PropKind::String], None).params(&["items", "kind"])];
++        METHODS
++    }
++
++    /// `show_suggestions(itens, tipo)`: a resposta ao `on_suggest` (os nomes separados por
++    /// `;`, já filtrados, na ordem; `tipo` `person` mostra a inicial num círculo).
++    fn invoke(&mut self, ctx: &mut EventCtx<'_>, method: &str, args: &[aylis_core::PropValue]) -> Result<aylis_core::PropValue, String> {
++        match method {
++            "show_suggestions" => self.invoke_show_suggestions(ctx, args),
++            _ => Err(format!("Memo não tem o método '{method}'")),
++        }
++    }
++
+     fn paint(&self, canvas: &mut dyn Canvas, ctx: &PaintCtx<'_>) {
+         // O texto não muda durante a pintura: a chave e a tabela das linhas valem até o fim.
+         let key = self.text_key();
+@@ -2052,20 +2131,22 @@ impl aylis_core::LayoutHooks for Memo {
+     }
+ 
+     /// `auto_size`: as linhas (as quebradas na largura, com `wrap`) vezes a altura da linha,
+-    /// mais o padding.
++    /// mais o padding. A `max_height` limita, e daí o texto rola por dentro (com o cursor à
++    /// vista).
+     fn auto_height(&self, ui: &aylis_core::Ui, id: aylis_core::ComponentId, width: f32) -> Option<f32> {
+         if !self.base.auto_size() {
+             return None;
+         }
+         let style = self.measure_style(ui, id);
+         let pad = self.chrome_padding(ui, id);
++        let lines = self.lines_of(self.text_key()).len();
+         let rows = if self.wrap && self.syntax.is_empty() {
+             let mut measure = |s: &str| ui.measure_text(s, &style).width;
+-            // A mesma largura em que a pintura quebra as linhas.
+-            let inner = (width - pad.horizontal()).max(1.0);
++            // A mesma largura em que a pintura quebra as linhas (sem a calha dos números).
++            let inner = (width - pad.horizontal() - self.gutter_for(lines, &mut measure)).max(1.0);
+             self.build_rows(inner, &mut measure).len()
+         } else {
+-            self.lines_of(self.text_key()).len()
++            lines
+         };
+         Some(rows.max(1) as f32 * Self::line_height_for(style.font.size) + pad.vertical())
+     }
+@@ -2128,17 +2209,9 @@ impl Memo {
+             }
+         }
+         // Os números das linhas ficam numa calha à esquerda; o texto começa depois dela.
+-        // Com dobras, a calha ganha a coluna das setas (à direita dos números).
+         let fold_w = if self.folding && self.code_editing { editor::FOLD_WIDTH } else { 0.0 };
+-        // No editor de código, a coluna dos marcadores (Ctrl+B) à esquerda dos números: sem ela
+-        // o marcador cobria o número (relatado pelo autor em 07/11).
+-        let mark_w = if self.code_editing { 16.0 } else { 0.0 };
+-        let gutter = if self.line_numbers {
+-            let digits = self.painting.borrow().as_ref().map_or(1, |t| t.len()).to_string().len().max(2);
+-            canvas.measure_text(&"0".repeat(digits), &style).width + 18.0 + fold_w + mark_w
+-        } else {
+-            0.0
+-        };
++        let lines = self.painting.borrow().as_ref().map_or(1, |t| t.len());
++        let gutter = self.gutter_for(lines, &mut |t: &str| canvas.measure_text(t, &style).width);
+         let gutter_rect = RectF::new(inner.x, inner.y, gutter, inner.height);
+         self.gutter_width.set(gutter);
+         inner.x += gutter;
+@@ -2305,6 +2378,9 @@ impl Memo {
+             let y = inner.y + caret_y - scroll.y;
+             canvas.fill_rect(RectF::new(inner.x, y, inner.width, lh), 0.0, &Brush::Solid(ct.map_or(style.color.with_opacity(0.05), |t| t.line_highlight())));
+         }
++        // As palavras destacadas (`highlight_words`, veja `memo_chat.rs`).
++        let word_marks = (!self.highlight_words.is_empty()).then(|| self.word_marks()).filter(|m| !m.is_empty());
++        let (word_fill, word_text) = Self::word_colors(ctx);
+         for (i, row) in rows.iter().enumerate().skip(first).take(visible + 1) {
+             let y = inner.y + i as f32 * lh - scroll.y;
+             let row_width = width_of(canvas, row.start, row.end);
+@@ -2346,6 +2422,9 @@ impl Memo {
+                 canvas.fill_rect(b, 3.0, &Brush::Solid(ctx.theme.color("text").with_opacity(0.08)));
+                 canvas.draw_text("⋯", b, &ts);
+             }
++            if let Some(marks) = &word_marks {
++                self.paint_word_marks(canvas, marks, (row.start, row.end), x, y, lh, &text_style, word_fill, None);
++            }
+             self.paint_row_marks(canvas, ctx, &text_style, (row.start, row.end), x, y, lh, &occurrences, brackets);
+             let line = expand_tabs(self.slice(row.start, row.end)).into_owned();
+             if line.is_empty() {
+@@ -2408,6 +2487,9 @@ impl Memo {
+             } else {
+                 canvas.draw_text(&line, RectF::new(x, y, row_width + 8.0, lh), &text_style);
+             }
++            if let Some(marks) = &word_marks {
++                self.paint_word_marks(canvas, marks, (row.start, row.end), x, y, lh, &text_style, word_text, Some(&line));
++            }
+             // Tema com a cor do texto selecionado (o branco sobre o azul do Win32): o trecho
+             // selecionado da linha de novo, nessa cor. Sem fundo, a seleção é translúcida e o
+             // texto fica na cor dele (o branco sumiria numa imagem clara).
+@@ -2620,6 +2702,9 @@ mod editor;
+ mod highlight;
+ #[path = "memo_marks.rs"]
+ pub(crate) mod marks;
++#[path = "memo_chat.rs"]
++mod chat;
++pub use chat::MemoSuggestions;
+ pub use marks::Bookmark;
+ /// A última linha do bloco que a linha abre (pelo recuo), como no dobrar do `CodeEditor`.
+ pub use editor::fold_end as block_end;
+diff --git a/crates/aylis-controls-base/src/memo_chat.rs b/crates/aylis-controls-base/src/memo_chat.rs
+new file mode 100644
+index 00000000..006f6f56
+--- /dev/null
++++ b/crates/aylis-controls-base/src/memo_chat.rs
+@@ -0,0 +1,582 @@
++//! O Memo como campo de mensagem de um chat: o Enter que envia (`submit_on_enter`, evento
++//! `on_submit`), as sugestões pedidas por um gatilho (`suggest_triggers`, como o `@` da
++//! menção: eventos `on_suggest` e `on_suggestion_pick`, resposta pelo método
++//! `show_suggestions` ou por [`Memo::suggest`]) e as palavras destacadas (`highlight_words`,
++//! as menções escolhidas).
++//!
++//! Submódulo do `memo`: mexe nos campos dele direto. A lista do gatilho é um componente
++//! próprio ([`MemoSuggestions`]), posto no form por cima de tudo (o campo do chat tem duas
++//! ou três linhas, e a lista dentro dele não caberia); a do editor de código (sem gatilho)
++//! continua desenhada dentro do editor.
++
++use std::any::Any;
++use std::cell::RefCell;
++use std::rc::Rc;
++
++use aylis_core::{
++    Brush, Canvas, Color, Component, ComponentId, ControlBase, EventArgs, EventCtx, FontWeight, Key, KeyEvent, PaintCtx, PointerEvent,
++    PropValue, RectF, Stroke, TextAlign, TextStyle, Trimming, Ui,
++};
++
++use super::code::{EditKind, Suggestion};
++use super::{Memo, expand_tabs};
++
++/// A altura de cada linha da lista do gatilho.
++const ROW: f32 = 32.0;
++/// Quantas linhas a lista mostra de uma vez (as outras rolam com as setas).
++const MAX_ROWS: usize = 6;
++/// A largura da lista (menos, num form mais estreito).
++const LIST_WIDTH: f32 = 260.0;
++/// A folga entre a linha do texto e a lista, e a borda de dentro da lista.
++const GAP: f32 = 2.0;
++const INSET: f32 = 3.0;
++
++/// O pedido de sugestões aberto pelo gatilho e as marcas das palavras destacadas.
++#[derive(Default)]
++pub(super) struct ChatState {
++    /// Onde está o gatilho do pedido aberto (em caracteres); `None`: nenhum pedido.
++    request: Option<usize>,
++    /// O trecho já mandado no `on_suggest` (só um trecho novo pede de novo).
++    query: String,
++    /// A lista no form, quando à vista.
++    popup: Option<ComponentId>,
++    /// O tipo das sugestões mostradas (`person`: a inicial num círculo).
++    kind: String,
++    /// As marcas do `highlight_words` (em caracteres), pela chave do texto e das palavras.
++    marks: RefCell<(u64, Marks)>,
++}
++
++/// Os trechos destacados (em caracteres), compartilhados entre a pintura e o cache.
++type Marks = Rc<Vec<(usize, usize)>>;
++
++/// As sugestões que o app manda pelo Rust ([`Memo::suggest`]).
++struct SuggestItems(Vec<Suggestion>);
++/// O mouse marcou a linha da lista (mensagem da lista para o campo).
++struct ListHover(usize);
++/// O clique escolheu a linha da lista.
++struct ListPick(usize);
++
++impl Memo {
++    /// Responde ao `on_suggest` pelo Rust: as sugestões já filtradas, na ordem (cada uma com o
++    /// detalhe à direita e o texto que entra, como o `@[Nome](id)` de uma menção; vazio: o
++    /// gatilho e o nome). A lista vazia esconde a lista. Sem pedido aberto, não faz nada.
++    /// Devolve `false` se o componente não existe.
++    pub fn suggest(ui: &mut Ui, memo: ComponentId, items: Vec<Suggestion>) -> bool {
++        ui.send_message(memo, &SuggestItems(items))
++    }
++
++    /// Há um pedido do gatilho aberto (a lista de sugestões é a do form, não a do editor).
++    pub(super) fn trigger_mode(&self) -> bool {
++        self.chat.request.is_some()
++    }
++
++    /// O trecho do gatilho até o cursor: onde está o gatilho. Só no começo de uma palavra (o
++    /// começo do texto, depois de espaço ou de parêntese: o `@` de um e-mail não pede).
++    fn trigger_start(&self) -> Option<usize> {
++        if self.suggest_triggers.is_empty() || self.has_selection() {
++            return None;
++        }
++        let before = &self.text[..self.byte_at(self.caret)];
++        let mut at = self.caret;
++        for c in before.chars().rev() {
++            if c.is_whitespace() {
++                return None;
++            }
++            at -= 1;
++            if self.suggest_triggers.contains(c) {
++                let prev = at.checked_sub(1).and_then(|i| self.char_at(i));
++                return prev.is_none_or(|p| p.is_whitespace() || p == '(').then_some(at);
++            }
++        }
++        None
++    }
++
++    /// O texto mudou: abre o pedido (o gatilho no começo de uma palavra) ou manda o trecho
++    /// novo do pedido aberto; fora do trecho (uma quebra de linha, apagou o gatilho), fecha.
++    pub(super) fn chat_changed(&mut self, ctx: &mut EventCtx<'_>) {
++        if self.suggest_triggers.is_empty() {
++            return;
++        }
++        let Some(start) = self.trigger_start() else {
++            self.close_request(ctx);
++            return;
++        };
++        if self.chat.request.is_some_and(|open| open != start) {
++            self.close_request(ctx);
++        }
++        let query = self.slice(start, self.caret).to_string();
++        if self.chat.request.is_none() || query != self.chat.query {
++            self.chat.request = Some(start);
++            self.chat.query = query.clone();
++            ctx.fire("on_suggest", EventArgs::Text(query));
++        }
++        self.place_list(ctx);
++    }
++
++    /// O cursor andou (sem mudar o texto): com ele fora do trecho do pedido, o pedido fecha.
++    /// A lista acompanha o que o editor ainda mostra (as setas de lado a escondem).
++    pub(super) fn chat_follow(&mut self, ctx: &mut EventCtx<'_>) {
++        let Some(open) = self.chat.request else { return };
++        if self.trigger_start() != Some(open) {
++            self.close_request(ctx);
++        } else if self.chat.popup.is_some() && !self.suggestions_visible() {
++            self.free_list(ctx);
++        }
++    }
++
++    /// Fecha o pedido do gatilho: some a lista, e o próximo gatilho pede de novo.
++    pub(super) fn close_request(&mut self, ctx: &mut EventCtx<'_>) {
++        if self.chat.request.take().is_some() {
++            self.hide_suggestions();
++        }
++        self.chat.query.clear();
++        self.free_list(ctx);
++    }
++
++    fn free_list(&mut self, ctx: &mut EventCtx<'_>) {
++        if let Some(p) = self.chat.popup.take() {
++            ctx.ui.free(p);
++            ctx.ui.request_repaint();
++        }
++    }
++
++    /// As sugestões do app para o pedido aberto: todas, na ordem dada (o app já filtrou).
++    fn take_suggestions(&mut self, ctx: &mut EventCtx<'_>, items: Vec<Suggestion>) {
++        let Some(start) = self.chat.request else { return };
++        self.chat.kind = items.first().map(|s| s.kind.clone()).unwrap_or_default();
++        self.suggest_shown = (0..items.len()).collect();
++        self.suggestions = items;
++        self.suggest_start = start;
++        self.suggest_index = 0;
++        self.suggest_first.set(0);
++        self.place_list(ctx);
++    }
++
++    /// Põe (ou tira) a lista no form, ancorada no gatilho: embaixo da linha do cursor, ou em
++    /// cima quando não cabe (o campo do chat fica no pé da janela); sem lugar inteiro de
++    /// nenhum lado, encolhe encostada na linha, do lado com mais lugar. Recua na borda
++    /// direita do form. Segue o campo (`follow`) e some com ele (`dies_with`).
++    fn place_list(&mut self, ctx: &mut EventCtx<'_>) {
++        let Some(start) = self.chat.request.filter(|_| self.suggestions_visible()) else {
++            self.free_list(ctx);
++            return;
++        };
++        let (Some(anchor), Some(line)) = (self.index_rect(ctx.ui, start), self.index_rect(ctx.ui, self.caret)) else { return };
++        // Do controle para o form: pelo pai (o `absolute_rect` não acha o controle fora do
++        // `Ui`, durante o evento dele).
++        let origin = self.base.bounds();
++        let to_form = |ui: &Ui, r: RectF| ui.to_form(ctx.id, r.offset(origin.x, origin.y));
++        let (anchor, line) = (to_form(ctx.ui, anchor), to_form(ctx.ui, line));
++        let root = ctx.ui.root_of(ctx.id);
++        let form = ctx.ui.control(root).map_or(RectF::new(0.0, 0.0, 800.0, 600.0), |cb| RectF::new(0.0, 0.0, cb.width(), cb.height()));
++        let rows = self.suggest_shown.len().min(MAX_ROWS);
++        let height_of = |rows: usize| rows as f32 * ROW + 2.0 * INSET;
++        let below = form.bottom() - line.bottom() - GAP;
++        let above = line.y - GAP;
++        let (rows, on_top) = if height_of(rows) <= below {
++            (rows, false)
++        } else if height_of(rows) <= above {
++            (rows, true)
++        } else {
++            let room = below.max(above);
++            (((room - 2.0 * INSET) / ROW).floor().max(1.0) as usize, above > below)
++        };
++        let height = height_of(rows);
++        let width = LIST_WIDTH.min(form.width);
++        let x = anchor.x.min(form.right() - width).max(0.0);
++        let y = if on_top { line.y - GAP - height } else { line.bottom() + GAP };
++        let items: Vec<Suggestion> = self.suggest_shown.iter().filter_map(|&i| self.suggestions.get(i).cloned()).collect();
++        let (active, kind) = (self.suggest_index, self.chat.kind.clone());
++        let id = match self.chat.popup.filter(|&p| ctx.ui.contains(p)) {
++            Some(p) => {
++                if let Some(list) = ctx.ui.get_mut::<MemoSuggestions>(p) {
++                    list.items = items;
++                    list.kind = kind;
++                    list.set_active(active, rows);
++                }
++                p
++            }
++            None => {
++                let mut list = MemoSuggestions { base: ControlBase::new(width, height), owner: ctx.id, items, kind, active: 0, first: 0 };
++                list.set_active(active, rows);
++                let p = ctx.ui.add(list, root);
++                self.chat.popup = Some(p);
++                p
++            }
++        };
++        if let Some(cb) = ctx.ui.control_mut(id) {
++            cb.set_rect(x, y, width, height);
++        }
++        // Mudou de lugar: a distância até o campo é a de agora.
++        ctx.ui.follow(id, ctx.id);
++        ctx.ui.request_repaint();
++    }
++
++    /// A linha marcada mudou (as setas, o mouse): a lista acompanha.
++    fn mark_suggestion(&mut self, ctx: &mut EventCtx<'_>, index: usize) {
++        self.suggest_index = index.min(self.suggest_shown.len().saturating_sub(1));
++        if let Some(p) = self.chat.popup {
++            let rows = ctx.ui.control(p).map_or(MAX_ROWS, |cb| ((cb.height() - 2.0 * INSET) / ROW).round().max(1.0) as usize);
++            if let Some(list) = ctx.ui.get_mut::<MemoSuggestions>(p) {
++                list.set_active(self.suggest_index, rows);
++            }
++            ctx.ui.damage(p);
++        }
++    }
++
++    /// Aceita a sugestão `index` da lista do gatilho: o trecho (do gatilho ao fim da palavra)
++    /// vira o gatilho e o nome (ou o `insert`), com um espaço depois (se já vem um, o cursor
++    /// passa por ele). O app fica sabendo qual pelo `on_suggestion_pick`.
++    fn accept_trigger(&mut self, ctx: &mut EventCtx<'_>, index: usize) {
++        let Some(start) = self.chat.request else { return };
++        let Some(&i) = self.suggest_shown.get(index) else { return };
++        let s = self.suggestions[i].clone();
++        let trigger = self.char_at(start).unwrap_or_default();
++        let text = if s.insert.is_empty() { format!("{trigger}{}", s.label) } else { s.insert };
++        let mut end = self.caret.max(start);
++        while self.char_at(end).is_some_and(|c| !c.is_whitespace()) {
++            end += 1;
++        }
++        let spaced = self.char_at(end) == Some(' ');
++        self.close_request(ctx);
++        self.begin_edit(EditKind::Other, ctx.ui.time());
++        self.anchor = start;
++        self.caret = end;
++        self.insert(&if spaced { text } else { format!("{text} ") });
++        if spaced {
++            self.caret += 1;
++            self.anchor = self.caret;
++        }
++        self.end_edit();
++        self.goal_x = None;
++        ctx.fire("on_suggestion_pick", EventArgs::Value(PropValue::Int(i as i64)));
++        self.changed(ctx);
++    }
++
++    /// As teclas do campo de chat. `true`: tratada (o resto do `key_down` não roda).
++    ///
++    /// - com a lista do gatilho à vista: as setas marcam, Enter ou Tab aceitam, Esc fecha;
++    /// - o Esc sem a lista fecha o pedido sem ficar com a tecla (vai ao `cancel_button`);
++    /// - `submit_on_enter`: o Enter e o Ctrl+Enter enviam (`on_submit`, com o texto), o
++    ///   Shift+Enter quebra a linha; segurar o Enter não envia de novo.
++    pub(super) fn chat_key(&mut self, ctx: &mut EventCtx<'_>, event: &KeyEvent) -> bool {
++        let m = event.modifiers;
++        let ctrl = m.ctrl || m.meta;
++        if self.trigger_mode() && self.suggestions_visible() && !ctrl && !m.alt {
++            let n = self.suggest_shown.len();
++            let i = self.suggest_index;
++            match event.key {
++                Key::Down => self.mark_suggestion(ctx, (i + 1) % n),
++                Key::Up => self.mark_suggestion(ctx, (i + n - 1) % n),
++                Key::PageDown => self.mark_suggestion(ctx, (i + MAX_ROWS).min(n - 1)),
++                Key::PageUp => self.mark_suggestion(ctx, i.saturating_sub(MAX_ROWS)),
++                Key::Enter | Key::Tab if !m.shift => self.accept_trigger(ctx, i),
++                Key::Escape => self.close_request(ctx),
++                _ => return false,
++            }
++            ctx.set_handled();
++            self.activity(ctx);
++            return true;
++        }
++        if event.key == Key::Escape && self.trigger_mode() {
++            self.close_request(ctx);
++            return false;
++        }
++        if self.submit_on_enter && event.key == Key::Enter && !m.shift && !m.alt {
++            // Segurando o Enter: a repetição não envia de novo (nem chega ao botão padrão).
++            if !event.repeat {
++                ctx.fire("on_submit", EventArgs::Text(self.text.clone()));
++            }
++            ctx.set_handled();
++            return true;
++        }
++        false
++    }
++
++    /// As mensagens da lista do gatilho e do [`Memo::suggest`].
++    pub(super) fn chat_message(&mut self, ctx: &mut EventCtx<'_>, message: &dyn Any) {
++        if let Some(SuggestItems(items)) = message.downcast_ref::<SuggestItems>() {
++            self.take_suggestions(ctx, items.clone());
++        } else if let Some(ListHover(i)) = message.downcast_ref::<ListHover>() {
++            self.mark_suggestion(ctx, *i);
++        } else if let Some(ListPick(i)) = message.downcast_ref::<ListPick>() {
++            self.accept_trigger(ctx, *i);
++            self.activity(ctx);
++        }
++    }
++
++    /// O método `show_suggestions(itens, tipo)`: os nomes separados por `;`, já filtrados, na
++    /// ordem; o tipo vale para todos (`person`: a inicial num círculo).
++    pub(super) fn invoke_show_suggestions(&mut self, ctx: &mut EventCtx<'_>, args: &[PropValue]) -> Result<PropValue, String> {
++        let text = |i: usize| match args.get(i) {
++            Some(PropValue::String(s)) => Ok(s.clone()),
++            None | Some(PropValue::Null) => Ok(String::new()),
++            Some(other) => Err(format!("show_suggestions esperava um texto, veio {}", other.kind_name())),
++        };
++        let (names, kind) = (text(0)?, text(1)?);
++        let items = names.split(';').filter(|n| !n.trim().is_empty()).map(|n| Suggestion { label: n.trim().to_string(), kind: kind.clone(), ..Default::default() }).collect();
++        self.take_suggestions(ctx, items);
++        Ok(PropValue::Null)
++    }
++
++    /// A lista foi liberada por fora (o clique fora dela): o pedido fecha junto.
++    pub(super) fn chat_freed(&mut self, freed: ComponentId) {
++        if self.chat.popup == Some(freed) {
++            self.chat.popup = None;
++            self.chat.request = None;
++            self.chat.query.clear();
++            self.hide_suggestions();
++        }
++    }
++
++    // ---------------------------------------------------------------- palavras destacadas
++
++    /// Onde aparecem as palavras do `highlight_words` (separadas por `;`), em caracteres: só
++    /// inteiras (`@Ana` não marca o começo de `@Anabela`), e a mais comprida ganha. Guardadas
++    /// pela chave do texto e das palavras.
++    pub(super) fn word_marks(&self) -> Marks {
++        use std::hash::{Hash, Hasher};
++        let mut h = std::collections::hash_map::DefaultHasher::new();
++        (self.text_key(), &self.highlight_words).hash(&mut h);
++        let key = h.finish();
++        {
++            let (k, marks) = &*self.chat.marks.borrow();
++            if *k == key {
++                return marks.clone();
++            }
++        }
++        let marks = Rc::new(find_words(&self.text, &self.highlight_words));
++        *self.chat.marks.borrow_mut() = (key, marks.clone());
++        marks
++    }
++
++    /// As cores das palavras destacadas: o estilo `Memo.highlight` do tema (e o
++    /// `Memo.<variante>.highlight`); sem ele, a `primary` num fundo dela bem claro.
++    pub(super) fn word_colors(ctx: &PaintCtx<'_>) -> (Color, Color) {
++        let theme = ctx.theme;
++        let primary = theme.color("primary");
++        let (mut fill, mut text) = (primary.with_opacity(0.14), primary);
++        let variant = ctx.variant();
++        let keys = ["Memo.highlight".to_string(), format!("Memo.{variant}.highlight")];
++        for style in keys.iter().take(if variant.is_empty() { 1 } else { 2 }).filter_map(|k| theme.style(k)) {
++            if let Some(f) = &style.base.fill {
++                fill = theme.color_of(f);
++            }
++            if let Some(t) = &style.base.text {
++                text = theme.color_of(t);
++            }
++        }
++        (fill, text)
++    }
++
++    /// As palavras destacadas de uma linha visual: o fundo (antes do texto, `text` vazio) ou
++    /// o texto de novo na cor do destaque, recortado em cada uma (depois do texto).
++    #[allow(clippy::too_many_arguments)]
++    pub(super) fn paint_word_marks(
++        &self,
++        canvas: &mut dyn Canvas,
++        marks: &[(usize, usize)],
++        row: (usize, usize),
++        x: f32,
++        y: f32,
++        lh: f32,
++        style: &TextStyle,
++        color: Color,
++        line: Option<&str>,
++    ) {
++        let (rs, re) = row;
++        let width_of = |canvas: &mut dyn Canvas, a: usize, b: usize| canvas.measure_text(&expand_tabs(self.slice(a, b)), style).width;
++        for &(a, b) in marks.iter().filter(|&&(a, b)| b > rs && a < re) {
++            let x1 = x + width_of(canvas, rs, a.max(rs));
++            let x2 = x + width_of(canvas, rs, b.min(re));
++            let r = RectF::new(x1 - 1.0, y + 1.0, x2 - x1 + 2.0, lh - 2.0);
++            match line {
++                None => canvas.fill_rect(r, 3.0, &Brush::Solid(color)),
++                Some(line) => {
++                    let w = width_of(canvas, rs, re);
++                    canvas.save();
++                    canvas.clip_rect(r);
++                    let mut ts = style.clone();
++                    ts.color = color;
++                    canvas.draw_text(line, RectF::new(x, y, w + 8.0, lh), &ts);
++                    canvas.restore();
++                }
++            }
++        }
++    }
++}
++
++/// As ocorrências inteiras das palavras de `words` (separadas por `;`) em `text`, em
++/// caracteres e em ordem; a mais comprida primeiro, e a que se sobrepõe a uma já marcada sai.
++fn find_words(text: &str, words: &str) -> Vec<(usize, usize)> {
++    let mut list: Vec<Vec<char>> = words.split(';').map(str::trim).filter(|w| !w.is_empty()).map(|w| w.chars().collect()).collect();
++    if list.is_empty() {
++        return Vec::new();
++    }
++    list.sort_by_key(|w| std::cmp::Reverse(w.len()));
++    list.dedup();
++    let chars: Vec<char> = text.chars().collect();
++    let is_word = |c: char| c.is_alphanumeric() || c == '_';
++    let mut marks: Vec<(usize, usize)> = Vec::new();
++    for word in &list {
++        let n = word.len();
++        for at in 0..chars.len().saturating_sub(n - 1) {
++            if chars[at..at + n] != word[..] {
++                continue;
++            }
++            let starts = at == 0 || !is_word(chars[at - 1]);
++            let ends = at + n == chars.len() || !is_word(chars[at + n]);
++            if starts && ends && !marks.iter().any(|&(a, b)| at < b && a < at + n) {
++                marks.push((at, at + n));
++            }
++        }
++    }
++    marks.sort_unstable();
++    marks
++}
++
++/// A lista de sugestões do gatilho (filha do form, por cima de tudo, ancorada no gatilho).
++/// O mouse marca, o clique escolhe; a escolha vai ao campo, que troca o trecho.
++pub struct MemoSuggestions {
++    base: ControlBase,
++    owner: ComponentId,
++    items: Vec<Suggestion>,
++    kind: String,
++    active: usize,
++    /// A primeira linha à vista (a lista rola com a marcada).
++    first: usize,
++}
++
++impl MemoSuggestions {
++    /// As sugestões mostradas, na ordem.
++    pub fn items(&self) -> &[Suggestion] {
++        &self.items
++    }
++
++    /// A linha marcada (a que o Enter aceita).
++    pub fn active(&self) -> usize {
++        self.active
++    }
++
++    /// Marca `index`, rolando para ela ficar entre as `rows` à vista.
++    fn set_active(&mut self, index: usize, rows: usize) {
++        self.active = index.min(self.items.len().saturating_sub(1));
++        if self.active < self.first {
++            self.first = self.active;
++        } else if self.active >= self.first + rows {
++            self.first = self.active + 1 - rows;
++        }
++        self.first = self.first.min(self.items.len().saturating_sub(rows));
++    }
++
++    /// A linha (o índice nas sugestões) sob o ponto `y` (local).
++    fn row_at(&self, y: f32) -> Option<usize> {
++        let r = ((y - INSET) / ROW).floor();
++        (r >= 0.0).then(|| self.first + r as usize).filter(|&i| i < self.items.len())
++    }
++}
++
++impl Component for MemoSuggestions {
++    fn popup(&self) -> Option<&dyn aylis_core::Popup> {
++        Some(self)
++    }
++
++    fn popup_mut(&mut self) -> Option<&mut dyn aylis_core::Popup> {
++        Some(self)
++    }
++
++    aylis_core::leaf_control!("MemoSuggestions");
++
++    fn pointer_move(&mut self, ctx: &mut EventCtx<'_>, event: &PointerEvent) {
++        if let Some(i) = self.row_at(event.position.y).filter(|&i| i != self.active) {
++            self.active = i;
++            ctx.ui.send_message(self.owner, &ListHover(i));
++            ctx.repaint();
++        }
++    }
++
++    fn pointer_down(&mut self, ctx: &mut EventCtx<'_>, _event: &PointerEvent) {
++        ctx.set_handled();
++    }
++
++    fn pointer_up(&mut self, ctx: &mut EventCtx<'_>, event: &PointerEvent) {
++        if let Some(i) = self.row_at(event.position.y) {
++            ctx.ui.send_message(self.owner, &ListPick(i));
++        }
++    }
++
++    fn paint(&self, canvas: &mut dyn Canvas, ctx: &PaintCtx<'_>) {
++        let theme = ctx.theme;
++        let r = ctx.rect;
++        canvas.fill_rect(r.offset(0.0, 3.0).inflate(1.0), 7.0, &Brush::Solid(Color::BLACK.with_opacity(0.12)));
++        canvas.fill_rect(r, 6.0, &Brush::Solid(theme.color("surface")));
++        canvas.stroke_rect(r, 6.0, &Stroke::new(theme.color("border"), 1.0));
++        let rows = ((r.height - 2.0 * INSET) / ROW).floor().max(0.0) as usize;
++        let mut text = ctx.text_style();
++        text.v_align = TextAlign::Center;
++        text.trimming = Trimming::Character;
++        let person = self.kind.eq_ignore_ascii_case("person");
++        for (k, s) in self.items.iter().enumerate().skip(self.first).take(rows) {
++            let line = RectF::new(r.x + INSET, r.y + INSET + (k - self.first) as f32 * ROW, r.width - 2.0 * INSET, ROW);
++            if k == self.active {
++                canvas.fill_rect(line, 4.0, &Brush::Solid(theme.color("primary").with_opacity(0.15)));
++            }
++            let mut left = line.x + 10.0;
++            if person {
++                // A inicial num círculo (a foto do contato é do app).
++                let d = ROW - 10.0;
++                let circle = RectF::new(left, line.y + 5.0, d, d);
++                canvas.fill_ellipse(circle, &Brush::Solid(theme.color("primary")));
++                let mut initial = text.clone();
++                initial.color = theme.color("on_primary");
++                initial.h_align = TextAlign::Center;
++                initial.font.weight = FontWeight::Bold;
++                let letter: String = s.label.chars().find(|c| c.is_alphanumeric()).map_or_else(String::new, |c| c.to_uppercase().collect());
++                canvas.draw_text(&letter, circle, &initial);
++                left += d + 8.0;
++            } else if !self.kind.is_empty() {
++                let (letter, color) = super::code::kind_badge(&self.kind, ctx);
++                let mut badge = text.clone();
++                badge.color = color;
++                badge.h_align = TextAlign::Center;
++                badge.font.weight = FontWeight::Bold;
++                canvas.draw_text(letter, RectF::new(left, line.y, 18.0, ROW), &badge);
++                left += 24.0;
++            }
++            let detail_w = if s.detail.is_empty() { 0.0 } else { (line.width * 0.4).min(canvas.measure_text(&s.detail, &text).width + 8.0) };
++            canvas.draw_text(&s.label, RectF::new(left, line.y, (line.right() - 8.0 - detail_w - left).max(0.0), ROW), &text);
++            if detail_w > 0.0 {
++                let mut d = text.clone();
++                d.color = theme.color("text_muted");
++                d.h_align = TextAlign::Trailing;
++                canvas.draw_text(&s.detail, RectF::new(line.right() - detail_w - 8.0, line.y, detail_w, ROW), &d);
++            }
++        }
++    }
++}
++
++impl aylis_core::Popup for MemoSuggestions {
++    // Some junto com o campo (a tela refeita não deixa a lista órfã).
++    fn dies_with(&self) -> Option<ComponentId> {
++        Some(self.owner)
++    }
++
++    // O clique fora (mesmo onde não recebe foco) fecha a lista.
++    fn closes_on_outside_press(&self) -> bool {
++        true
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::find_words;
++
++    #[test]
++    fn whole_words_and_the_longest_first() {
++        assert_eq!(find_words("oi @Ana e @Anabela", "@Ana"), vec![(3, 7)]);
++        assert_eq!(find_words("TiLu, Lulu e Lu", "Lu"), vec![(13, 15)]);
++        assert_eq!(find_words("@Ana Maria e @Ana", "@Ana;@Ana Maria"), vec![(0, 10), (13, 17)]);
++        assert_eq!(find_words("a@Ana", "@Ana"), Vec::<(usize, usize)>::new());
++        assert!(find_words("texto", "").is_empty());
++    }
++}
+diff --git a/crates/aylis-controls-base/src/memo_code.rs b/crates/aylis-controls-base/src/memo_code.rs
+index fdbea6fb..3a989a5e 100644
+--- a/crates/aylis-controls-base/src/memo_code.rs
++++ b/crates/aylis-controls-base/src/memo_code.rs
+@@ -1225,8 +1225,9 @@ impl Memo {
+             canvas.fill_rect(r, 6.0, &Brush::Solid(fill));
+             canvas.stroke_rect(r, 6.0, &Stroke::new(border, 1.0));
+         };
+-        // A lista de sugestões, embaixo do cursor (ou em cima, sem lugar).
+-        if self.suggestions_visible() {
++        // A lista de sugestões, embaixo do cursor (ou em cima, sem lugar). A do gatilho (o
++        // campo de chat) é a do form, não esta (veja `memo_chat.rs`).
++        if self.suggestions_visible() && !self.trigger_mode() {
+             let row_h = (ui_style.font.size * 1.7).round();
+             let rows = self.suggest_shown.len().min(LIST_ROWS);
+             let width = 420.0f32.min(area.width.max(200.0));
+@@ -1310,7 +1311,7 @@ impl Memo {
+ }
+ 
+ /// A letra e a cor do tipo de uma sugestão.
+-fn kind_badge(kind: &str, ctx: &PaintCtx<'_>) -> (&'static str, aylis_core::Color) {
++pub(super) fn kind_badge(kind: &str, ctx: &PaintCtx<'_>) -> (&'static str, aylis_core::Color) {
+     let k = kind.to_lowercase();
+     if k.contains("method") || k.contains("function") || k.contains("constructor") {
+         ("ƒ", ctx.theme.color("primary"))
+diff --git a/crates/aylis-controls/tests/memo_chat.rs b/crates/aylis-controls/tests/memo_chat.rs
+new file mode 100644
+index 00000000..ec77451d
+--- /dev/null
++++ b/crates/aylis-controls/tests/memo_chat.rs
+@@ -0,0 +1,493 @@
++//! O Memo como campo de mensagem de um chat (IR-06 do Conversa): a altura que acompanha o
++//! texto até a `max_height`, o Enter que envia, as sugestões pedidas pelo gatilho (`@`) numa
++//! lista por cima do form e as palavras destacadas.
++
++use std::cell::RefCell;
++use std::rc::Rc;
++
++use aylis_controls::{Button, Form, Memo, MemoSuggestions, Suggestion};
++use aylis_core::pages::{Op, RecordingCanvas};
++use aylis_core::*;
++
++fn setup(w: f32, h: f32) -> (Ui, ComponentId) {
++    let mut ui = Ui::new();
++    aylis_controls::register(&mut ui);
++    let f = ui.add_root(Form::new("frmChat", w, h));
++    (ui, f)
++}
++
++/// Um Memo de chat no form, com o foco.
++fn chat_memo(ui: &mut Ui, f: ComponentId, rect: (f32, f32, f32, f32)) -> ComponentId {
++    let m = ui.add(Memo::default(), f);
++    ui.control_mut(m).unwrap().set_rect(rect.0, rect.1, rect.2, rect.3);
++    ui.set_prop(m, "submit_on_enter", true).unwrap();
++    ui.set_prop(m, "suggest_triggers", "@").unwrap();
++    ui.set_prop(m, "wrap", true).unwrap();
++    ui.layout();
++    ui.set_focus(m);
++    paint(ui, f);
++    m
++}
++
++struct Painted {
++    ops: Vec<Op>,
++}
++
++fn paint(ui: &mut Ui, f: ComponentId) -> Painted {
++    let mut canvas = RecordingCanvas::new(None);
++    // Só o layout pedido (como a plataforma): o que não invalidou não muda de tamanho.
++    ui.update_layout();
++    ui.request_repaint();
++    ui.paint(f, &mut canvas);
++    Painted { ops: canvas.ops }
++}
++
++fn log(ui: &mut Ui, id: ComponentId, event: &str) -> Rc<RefCell<Vec<String>>> {
++    let l = Rc::new(RefCell::new(Vec::new()));
++    let c = l.clone();
++    ui.on(id, event, move |_, _, args| {
++        c.borrow_mut().push(match args {
++            EventArgs::Text(t) => t.clone(),
++            EventArgs::Value(PropValue::Int(i)) => i.to_string(),
++            other => format!("{other:?}"),
++        })
++    });
++    l
++}
++
++fn key_with(ui: &mut Ui, f: ComponentId, key: Key, modifiers: Modifiers) {
++    ui.key_down(f, KeyEvent { key, modifiers, ..Default::default() });
++    ui.key_up(f, KeyEvent { key, modifiers, ..Default::default() });
++    ui.process_events();
++}
++
++fn key(ui: &mut Ui, f: ComponentId, k: Key) {
++    key_with(ui, f, k, Modifiers::default());
++}
++
++fn shift() -> Modifiers {
++    Modifiers { shift: true, ..Default::default() }
++}
++
++/// Digita um caractere por vez (cada um passa pelo gatilho, como no teclado).
++fn type_text(ui: &mut Ui, f: ComponentId, text: &str) {
++    for c in text.chars() {
++        ui.text_input(f, &c.to_string());
++        ui.process_events();
++    }
++}
++
++fn text(ui: &Ui, m: ComponentId) -> String {
++    ui.get::<Memo>(m).unwrap().text.clone()
++}
++
++/// A lista do gatilho no form (a última filha da classe).
++fn list(ui: &Ui, f: ComponentId) -> Option<ComponentId> {
++    ui.children(f).iter().copied().find(|&c| ui.class_name(c) == Some("MemoSuggestions"))
++}
++
++fn at(x: f32, y: f32) -> PointerEvent {
++    PointerEvent { position: PointF::new(x, y), ..Default::default() }
++}
++
++#[test]
++fn the_height_follows_the_lines_up_to_max_height() {
++    let (mut ui, f) = setup(400.0, 300.0);
++    let m = chat_memo(&mut ui, f, (10.0, 10.0, 200.0, 30.0));
++    ui.set_prop(m, "auto_size", true).unwrap();
++    ui.set_prop(m, "max_height", 120.0).unwrap();
++    ui.layout();
++    paint(&mut ui, f);
++    let one = ui.bounds(m).unwrap().height;
++    type_text(&mut ui, f, "o");
++    paint(&mut ui, f);
++    // Digitar sem mudar o número de linhas não refaz o layout.
++    type_text(&mut ui, f, "i");
++    assert!(!ui.needs_layout(), "uma tecla na mesma linha não pede layout");
++    paint(&mut ui, f);
++    assert_eq!(ui.bounds(m).unwrap().height, one, "uma linha ainda");
++    key_with(&mut ui, f, Key::Enter, shift());
++    paint(&mut ui, f);
++    let two = ui.bounds(m).unwrap().height;
++    let lh = two - one;
++    assert!(lh > 10.0, "a segunda linha aumenta a altura de uma linha: {one} -> {two}");
++    let pad = ui.style_padding(m).vertical();
++    assert!(pad > 0.0, "o tema tem padding no Memo");
++    assert_eq!(one, (lh + pad).ceil(), "uma linha mais o padding do estilo");
++    // A linha longa quebra na largura e também conta.
++    type_text(&mut ui, f, &"palavra ".repeat(8));
++    paint(&mut ui, f);
++    assert!(ui.bounds(m).unwrap().height > two, "a linha quebrada cresce a caixa");
++    // Muitas linhas: para na max_height, e a última (a do cursor) fica à vista.
++    for i in 0..10 {
++        key_with(&mut ui, f, Key::Enter, shift());
++        type_text(&mut ui, f, &format!("l{i}"));
++    }
++    let canvas = paint(&mut ui, f);
++    assert_eq!(ui.bounds(m).unwrap().height, 120.0, "limitada pela max_height");
++    let texts: Vec<String> = canvas.ops.iter().filter_map(|op| if let Op::Text { text, .. } = op { Some(text.clone()) } else { None }).collect();
++    assert!(texts.iter().any(|t| t == "l9"), "rolou até o cursor: {texts:?}");
++    assert!(!texts.iter().any(|t| t == "oi"), "o começo saiu de vista: {texts:?}");
++
++    // Com a calha dos números, o texto quebra na largura sem ela (mais linhas).
++    let (mut ui, f) = setup(400.0, 300.0);
++    let line = "abc ".repeat(12);
++    let heights: Vec<f32> = [false, true]
++        .into_iter()
++        .map(|numbers| {
++            let m = ui.add(Memo::new(line.clone()), f);
++            ui.control_mut(m).unwrap().set_rect(0.0, 0.0, 200.0, 30.0);
++            ui.set_prop(m, "wrap", true).unwrap();
++            ui.set_prop(m, "auto_size", true).unwrap();
++            ui.set_prop(m, "line_numbers", numbers).unwrap();
++            ui.layout();
++            ui.bounds(m).unwrap().height
++        })
++        .collect();
++    assert!(heights[1] > heights[0], "a calha tira largura: {heights:?}");
++}
++
++#[test]
++fn enter_submits_and_shift_enter_breaks_the_line() {
++    let (mut ui, f) = setup(400.0, 300.0);
++    let ok = ui.add(Button::new("OK"), f);
++    let cancel = ui.add(Button::new("Cancelar"), f);
++    ui.set_prop(ok, "default_button", true).unwrap();
++    ui.set_prop(cancel, "cancel_button", true).unwrap();
++    let (oks, cancels) = (log(&mut ui, ok, "on_click"), log(&mut ui, cancel, "on_click"));
++    let m = chat_memo(&mut ui, f, (10.0, 200.0, 300.0, 40.0));
++    let sent = log(&mut ui, m, "on_submit");
++    type_text(&mut ui, f, "oi");
++    key(&mut ui, f, Key::Enter);
++    assert_eq!(sent.borrow().as_slice(), ["oi"]);
++    assert_eq!(text(&ui, m), "oi", "o Enter não quebra a linha");
++    assert!(oks.borrow().is_empty(), "o Enter não chega ao botão padrão");
++    key_with(&mut ui, f, Key::Enter, Modifiers { ctrl: true, ..Default::default() });
++    assert_eq!(sent.borrow().len(), 2, "o Ctrl+Enter também envia");
++    key_with(&mut ui, f, Key::Enter, shift());
++    assert_eq!(text(&ui, m), "oi\n", "o Shift+Enter quebra a linha");
++    assert_eq!(sent.borrow().len(), 2);
++    // Segurando o Enter: a repetição não envia de novo.
++    ui.key_down(f, KeyEvent { key: Key::Enter, repeat: true, ..Default::default() });
++    ui.process_events();
++    assert_eq!(sent.borrow().len(), 2, "a repetição não envia");
++    assert!(oks.borrow().is_empty());
++    // O Ctrl+Enter fica no campo (não vira o Tab do form).
++    let memo = ui.get::<Memo>(m).unwrap();
++    assert!(memo.captures_key(&KeyEvent { key: Key::Enter, modifiers: Modifiers { ctrl: true, ..Default::default() }, ..Default::default() }));
++    // O Esc, sem lista, vai ao botão de cancelar.
++    key(&mut ui, f, Key::Escape);
++    assert_eq!(cancels.borrow().len(), 1);
++    // Sem o submit_on_enter, o Enter é a quebra de sempre.
++    ui.set_prop(m, "submit_on_enter", false).unwrap();
++    ui.set_prop(m, "text", "a").unwrap();
++    key(&mut ui, f, Key::Enter);
++    assert_eq!(text(&ui, m), "a\n");
++    assert_eq!(sent.borrow().len(), 2);
++}
++
++#[test]
++fn the_trigger_asks_and_the_pick_replaces_the_segment() {
++    let (mut ui, f) = setup(500.0, 400.0);
++    let m = chat_memo(&mut ui, f, (10.0, 10.0, 300.0, 60.0));
++    let asked = log(&mut ui, m, "on_suggest");
++    let picked = log(&mut ui, m, "on_suggestion_pick");
++    let sent = log(&mut ui, m, "on_submit");
++    // O @ de um e-mail (depois de letra) não pede.
++    type_text(&mut ui, f, "a@b ");
++    assert!(asked.borrow().is_empty(), "o e-mail não pede: {:?}", asked.borrow());
++    type_text(&mut ui, f, "oi @a");
++    assert_eq!(asked.borrow().as_slice(), ["@", "@a"]);
++    ui.invoke(m, "show_suggestions", &["Ana;Anabela".into(), "person".into()]).unwrap();
++    paint(&mut ui, f);
++    let l = list(&ui, f).expect("a lista no form");
++    assert_eq!(ui.get::<MemoSuggestions>(l).unwrap().items().len(), 2);
++    // A lista de dentro do editor não é pintada no modo gatilho (a inicial no círculo, sim).
++    let canvas = paint(&mut ui, f);
++    let labels = canvas.ops.iter().filter(|op| matches!(op, Op::Text { text, .. } if text == "Ana")).count();
++    assert_eq!(labels, 1, "só a lista do form mostra o nome");
++    assert!(canvas.ops.iter().any(|op| matches!(op, Op::FillEllipse { .. })), "a inicial num círculo");
++    // Apagando, o Memo não filtra de novo (o app filtra pelo trecho novo do on_suggest).
++    type_text(&mut ui, f, "n");
++    key(&mut ui, f, Key::Backspace);
++    assert_eq!(asked.borrow().as_slice(), ["@", "@a", "@an", "@a"]);
++    assert_eq!(ui.get::<MemoSuggestions>(l).map(|s| s.items().len()), Some(2), "a lista do app continua");
++    asked.borrow_mut().truncate(2);
++    // A seta marca (sem pedir de novo); o Enter aceita e não envia.
++    key(&mut ui, f, Key::Down);
++    assert_eq!(ui.get::<MemoSuggestions>(l).unwrap().active(), 1);
++    assert_eq!(asked.borrow().len(), 2, "a seta não pede de novo");
++    key(&mut ui, f, Key::Enter);
++    assert_eq!(text(&ui, m), "a@b oi @Anabela ");
++    assert_eq!(picked.borrow().as_slice(), ["1"]);
++    assert!(sent.borrow().is_empty(), "o Enter da lista não envia");
++    assert!(!ui.contains(l), "a lista fechou");
++    // Depois de aceitar, o Enter volta a enviar.
++    key(&mut ui, f, Key::Enter);
++    assert_eq!(sent.borrow().len(), 1);
++    // Depois de parêntese, também pede.
++    ui.set_prop(m, "text", "").unwrap();
++    type_text(&mut ui, f, "(@");
++    assert_eq!(asked.borrow().last().map(String::as_str), Some("@"));
++    // O editor de código (sem gatilho) continua com a lista de dentro.
++    let code = ui.add(Memo::default(), f);
++    ui.control_mut(code).unwrap().set_rect(10.0, 200.0, 300.0, 100.0);
++    ui.set_focus(code);
++    paint(&mut ui, f);
++    let items = vec![Suggestion { label: "println".into(), ..Default::default() }, Suggestion { label: "print".into(), ..Default::default() }];
++    ui.get_mut::<Memo>(code).unwrap().show_suggestions(items, 0);
++    let canvas = paint(&mut ui, f);
++    assert!(canvas.ops.iter().any(|op| matches!(op, Op::Text { text, .. } if text == "println")), "a lista do editor");
++    key(&mut ui, f, Key::Enter);
++    assert_eq!(text(&ui, code), "println");
++}
++
++#[test]
++fn what_closes_the_request() {
++    let (mut ui, f) = setup(500.0, 400.0);
++    let cancel = ui.add(Button::new("Cancelar"), f);
++    ui.set_prop(cancel, "cancel_button", true).unwrap();
++    let cancels = log(&mut ui, cancel, "on_click");
++    let m = chat_memo(&mut ui, f, (10.0, 10.0, 300.0, 60.0));
++    let asked = log(&mut ui, m, "on_suggest");
++    let open = |ui: &mut Ui, f: ComponentId| {
++        type_text(ui, f, " @a");
++        ui.invoke(m, "show_suggestions", &["Ana".into(), "".into()]).unwrap();
++        paint(ui, f);
++        assert!(list(ui, f).is_some(), "a lista abriu");
++    };
++    // Esc com a lista: fecha e fica com a tecla.
++    open(&mut ui, f);
++    key(&mut ui, f, Key::Escape);
++    assert!(list(&ui, f).is_none());
++    assert!(cancels.borrow().is_empty(), "o Esc fechou a lista, não o form");
++    // Fechado, o próximo caractere no mesmo trecho pede de novo.
++    let before = asked.borrow().len();
++    type_text(&mut ui, f, "n");
++    assert_eq!(asked.borrow().len(), before + 1, "pede de novo");
++    // Esc sem a lista: fecha o pedido e vai ao cancelar.
++    key(&mut ui, f, Key::Escape);
++    assert_eq!(cancels.borrow().len(), 1);
++    // A quebra de linha.
++    open(&mut ui, f);
++    key_with(&mut ui, f, Key::Enter, shift());
++    assert!(list(&ui, f).is_none(), "a quebra de linha fecha");
++    // O cursor fora do trecho.
++    open(&mut ui, f);
++    key(&mut ui, f, Key::Home);
++    assert!(list(&ui, f).is_none(), "o cursor saiu do trecho");
++    ui.invoke(m, "show_suggestions", &["Ana".into(), "".into()]).unwrap();
++    assert!(list(&ui, f).is_none(), "o pedido fechou junto (a resposta atrasada não abre)");
++    // O cursor andando dentro do trecho não pede de novo, e o Delete que não muda o trecho
++    // até o cursor também não.
++    key_with(&mut ui, f, Key::End, Modifiers { ctrl: true, ..Default::default() });
++    type_text(&mut ui, f, " @anab");
++    let before = asked.borrow().len();
++    key(&mut ui, f, Key::Left);
++    key(&mut ui, f, Key::Left);
++    assert_eq!(asked.borrow().len(), before, "a seta não pede");
++    key(&mut ui, f, Key::Delete);
++    assert_eq!(asked.borrow().last().map(String::as_str), Some("@an"));
++    key(&mut ui, f, Key::Delete);
++    assert_eq!(asked.borrow().len(), before + 1, "o mesmo trecho não pede de novo");
++    // O foco saindo.
++    key_with(&mut ui, f, Key::End, Modifiers { ctrl: true, ..Default::default() });
++    open(&mut ui, f);
++    let other = ui.add(Memo::default(), f);
++    ui.set_focus(other);
++    ui.process_events();
++    assert!(list(&ui, f).is_none(), "o foco saiu");
++    // O texto trocado pelo código (o campo limpo depois de enviar).
++    ui.set_focus(m);
++    open(&mut ui, f);
++    ui.set_prop(m, "text", "").unwrap();
++    ui.process_events();
++    assert!(list(&ui, f).is_none(), "o text trocado fecha");
++    type_text(&mut ui, f, "x");
++    assert_ne!(asked.borrow().last().map(String::as_str), Some("x"), "sem gatilho, não pede");
++    // O clique fora fecha a lista.
++    open(&mut ui, f);
++    ui.pointer_down(f, at(450.0, 380.0));
++    ui.pointer_up(f, at(450.0, 380.0));
++    ui.process_events();
++    assert!(list(&ui, f).is_none(), "o clique fora fecha");
++}
++
++#[test]
++fn the_list_is_anchored_at_the_trigger() {
++    // O campo no pé da janela: a lista fica em cima.
++    let (mut ui, f) = setup(500.0, 400.0);
++    let m = chat_memo(&mut ui, f, (10.0, 340.0, 480.0, 50.0));
++    type_text(&mut ui, f, "oi @a");
++    // Uma só primeiro; com três, a lista muda de lugar (mais alta) e o follow acompanha.
++    ui.invoke(m, "show_suggestions", &["Ana".into(), "person".into()]).unwrap();
++    ui.layout();
++    ui.invoke(m, "show_suggestions", &["Ana;Bia;Caio".into(), "person".into()]).unwrap();
++    ui.layout();
++    let l = list(&ui, f).unwrap();
++    let r = ui.bounds(l).unwrap();
++    assert!(r.height > 3.0 * 32.0, "as três: {r:?}");
++    let trigger = ui.get::<Memo>(m).unwrap().index_rect(&ui, 3).unwrap();
++    let field = ui.bounds(m).unwrap();
++    assert!(r.bottom() <= field.y + trigger.y + 0.5, "em cima da linha: {r:?}");
++    assert!((r.x - (field.x + trigger.x)).abs() < 0.5, "ancorada no gatilho: {r:?} {trigger:?}");
++    // O mouse marca, o clique escolhe.
++    let row = |i: usize| PointF::new(r.x + 40.0, r.y + 3.0 + 32.0 * i as f32 + 16.0);
++    ui.pointer_move(f, at(row(2).x, row(2).y));
++    ui.process_events();
++    assert_eq!(ui.get::<MemoSuggestions>(l).unwrap().active(), 2);
++    // O marcado pelo mouse é o que o Enter aceita.
++    key(&mut ui, f, Key::Enter);
++    assert_eq!(text(&ui, m), "oi @Caio ");
++    type_text(&mut ui, f, "@b");
++    ui.invoke(m, "show_suggestions", &["Ana;Bia;Caio".into(), "person".into()]).unwrap();
++    ui.layout();
++    let l = list(&ui, f).unwrap();
++    let r = ui.bounds(l).unwrap();
++    let row = |i: usize| PointF::new(r.x + 40.0, r.y + 3.0 + 32.0 * i as f32 + 16.0);
++    ui.pointer_move(f, at(row(2).x, row(2).y));
++    ui.process_events();
++    ui.pointer_move(f, at(row(1).x, row(1).y));
++    ui.process_events();
++    assert_eq!(ui.get::<MemoSuggestions>(l).unwrap().active(), 1, "o mouse marca");
++    ui.pointer_down(f, at(row(1).x, row(1).y));
++    ui.pointer_up(f, at(row(1).x, row(1).y));
++    ui.process_events();
++    assert_eq!(text(&ui, m), "oi @Caio @Bia ", "o clique escolhe");
++    assert!(ui.get::<Memo>(m).is_some_and(|_| list(&ui, f).is_none()));
++
++    // No alto: embaixo da linha do cursor.
++    let (mut ui, f) = setup(500.0, 400.0);
++    let m = chat_memo(&mut ui, f, (10.0, 10.0, 300.0, 50.0));
++    type_text(&mut ui, f, "@a");
++    ui.invoke(m, "show_suggestions", &["Ana".into(), "".into()]).unwrap();
++    ui.layout();
++    let r = ui.bounds(list(&ui, f).unwrap()).unwrap();
++    let line = ui.get::<Memo>(m).unwrap().index_rect(&ui, 2).unwrap();
++    assert!(r.y >= 10.0 + line.bottom() - 0.5, "embaixo: {r:?}");
++
++    // Perto da borda direita: recua para caber.
++    let (mut ui, f) = setup(400.0, 400.0);
++    let m = chat_memo(&mut ui, f, (10.0, 10.0, 380.0, 50.0));
++    type_text(&mut ui, f, &format!("{} @a", "x".repeat(30)));
++    ui.invoke(m, "show_suggestions", &["Ana".into(), "".into()]).unwrap();
++    ui.layout();
++    let r = ui.bounds(list(&ui, f).unwrap()).unwrap();
++    assert!(r.right() <= 400.0 + 0.5, "recuou na borda: {r:?}");
++    let trigger = ui.get::<Memo>(m).unwrap().index_rect(&ui, 31).unwrap();
++    assert!(r.x < 10.0 + trigger.x, "recuou (o gatilho está mais à direita): {r:?} {trigger:?}");
++
++    // Sem lugar inteiro de nenhum lado: encolhe encostada na linha.
++    let (mut ui, f) = setup(500.0, 160.0);
++    let m = chat_memo(&mut ui, f, (10.0, 60.0, 300.0, 40.0));
++    type_text(&mut ui, f, "@a");
++    ui.invoke(m, "show_suggestions", &["A;B;C;D;E;F".into(), "".into()]).unwrap();
++    ui.layout();
++    let r = ui.bounds(list(&ui, f).unwrap()).unwrap();
++    assert!(r.height < 6.0 * 32.0, "encolheu: {r:?}");
++    assert!(r.y >= 0.0 && r.bottom() <= 160.0 + 0.5, "dentro do form: {r:?}");
++    // Segue o campo e some com ele.
++    let l = list(&ui, f).unwrap();
++    ui.control_mut(m).unwrap().set_rect(10.0, 70.0, 300.0, 40.0);
++    ui.invalidate();
++    ui.layout();
++    let moved = ui.bounds(l).unwrap();
++    assert!((moved.y - r.y - 10.0).abs() < 0.5, "seguiu o campo: {r:?} -> {moved:?}");
++    ui.free(m);
++    assert!(!ui.contains(l), "some com o campo");
++}
++
++#[test]
++fn one_space_after_the_name_and_the_rust_api() {
++    let (mut ui, f) = setup(500.0, 400.0);
++    let m = chat_memo(&mut ui, f, (10.0, 10.0, 400.0, 60.0));
++    let picked = log(&mut ui, m, "on_suggestion_pick");
++    // Já vem um espaço depois do trecho: não dobra, o cursor passa por ele.
++    type_text(&mut ui, f, "oi @an mais");
++    for _ in 0..5 {
++        key(&mut ui, f, Key::Left);
++    }
++    type_text(&mut ui, f, "a");
++    ui.invoke(m, "show_suggestions", &["Ana".into(), "person".into()]).unwrap();
++    key(&mut ui, f, Key::Tab);
++    assert_eq!(text(&ui, m), "oi @Ana mais");
++    assert_eq!(ui.get::<Memo>(m).unwrap().caret_index(), 8, "o cursor depois do espaço");
++    // Pelo Rust: o texto que entra e o detalhe.
++    ui.set_prop(m, "text", "").unwrap();
++    type_text(&mut ui, f, "@a");
++    let items = vec![
++        Suggestion { label: "Ana".into(), detail: "ana@x.com".into(), insert: "@[Ana](42)".into(), kind: "person".into() },
++        Suggestion { label: "Abel".into(), detail: String::new(), insert: "@[Abel](7)".into(), kind: "person".into() },
++    ];
++    assert!(Memo::suggest(&mut ui, m, items));
++    let canvas = paint(&mut ui, f);
++    assert!(canvas.ops.iter().any(|op| matches!(op, Op::Text { text, .. } if text == "ana@x.com")), "o detalhe à direita");
++    key(&mut ui, f, Key::Enter);
++    assert_eq!(text(&ui, m), "@[Ana](42) ");
++    assert_eq!(picked.borrow().last().map(String::as_str), Some("0"));
++    // Sem pedido aberto, a resposta não abre nada.
++    Memo::suggest(&mut ui, m, vec![Suggestion { label: "X".into(), ..Default::default() }]);
++    assert!(list(&ui, f).is_none());
++}
++
++#[test]
++fn the_highlighted_words_use_the_theme_style() {
++    let (mut ui, f) = setup(500.0, 300.0);
++    let fill = Color::rgb(0x12, 0x34, 0x56);
++    let ink = Color::rgb(0xAB, 0x01, 0x02);
++    let mut theme = ui.theme().clone();
++    theme.set_style("Memo.highlight", Style::new(StyleProps::new().fill(fill).text(ink)));
++    theme.set_style("Memo.chat.highlight", Style::new(StyleProps::new().fill(Color::rgb(1, 2, 3))));
++    ui.set_theme(theme);
++    let m = chat_memo(&mut ui, f, (10.0, 10.0, 450.0, 60.0));
++    ui.set_prop(m, "text", "TiLu, Lulu e Lu com @Ana Maria e @Anabela").unwrap();
++    ui.set_prop(m, "highlight_words", "Lu;@Ana").unwrap();
++    let canvas = paint(&mut ui, f);
++    let fills: Vec<RectF> = canvas.ops.iter().filter_map(|op| if let Op::FillRect { rect, color, .. } = op { (*color == fill).then_some(*rect) } else { None }).collect();
++    assert_eq!(fills.len(), 2, "só as inteiras: o Lu e o @Ana ({fills:?})");
++    assert!(fills[0].x < fills[1].x);
++    assert!(canvas.ops.iter().any(|op| matches!(op, Op::Text { style, .. } if style.color == ink)), "o texto na cor do destaque");
++    let short = fills[1].width;
++    // Outras palavras no mesmo texto: as marcas são refeitas (a chave tem as palavras), e a
++    // mais comprida ganha (o @Ana não marca de novo o começo do @Ana Maria).
++    ui.set_prop(m, "highlight_words", "@Ana;@Ana Maria").unwrap();
++    let canvas = paint(&mut ui, f);
++    let widths: Vec<f32> = canvas.ops.iter().filter_map(|op| if let Op::FillRect { rect, color, .. } = op { (*color == fill).then_some(rect.width) } else { None }).collect();
++    assert_eq!(widths.len(), 1, "só o @Ana Maria: {widths:?}");
++    assert!(widths[0] > short * 1.5, "a mais comprida ganha: {widths:?} (o @Ana: {short})");
++    // A variante tem o próprio destaque.
++    ui.set_prop(m, "style", "chat").unwrap();
++    let canvas = paint(&mut ui, f);
++    assert!(canvas.ops.iter().any(|op| matches!(op, Op::FillRect { color, .. } if *color == Color::rgb(1, 2, 3))), "Memo.chat.highlight");
++    // Sem estilo no tema: a primary num fundo dela bem claro.
++    let (mut ui, f) = setup(500.0, 300.0);
++    let primary = ui.theme().color("primary");
++    let m = chat_memo(&mut ui, f, (10.0, 10.0, 450.0, 60.0));
++    ui.set_prop(m, "text", "oi @Ana").unwrap();
++    ui.set_prop(m, "highlight_words", "@Ana").unwrap();
++    let canvas = paint(&mut ui, f);
++    assert!(canvas.ops.iter().any(|op| matches!(op, Op::Text { style, text, .. } if style.color == primary && text.contains("@Ana"))));
++    assert!(canvas.ops.iter().any(|op| matches!(op, Op::FillRect { color, .. } if *color != primary && color.r == primary.r && color.a < 128)));
++}
++
++#[test]
++fn the_names_are_in_the_registry() {
++    let memo = Memo::default();
++    let props: Vec<&str> = memo.props().iter().map(|p| p.name).collect();
++    for name in ["submit_on_enter", "suggest_triggers", "highlight_words", "on_submit", "on_suggest", "on_suggestion_pick"] {
++        assert!(props.contains(&name), "{name} no registro: {props:?}");
++    }
++    let methods: Vec<&str> = memo.methods().iter().map(|m| m.name).collect();
++    assert_eq!(methods, ["show_suggestions"]);
++    // Pelo nome, como no JSON e no protocolo.
++    let (mut ui, f) = setup(300.0, 200.0);
++    let m = ui.add(Memo::default(), f);
++    ui.set_prop(m, "submit_on_enter", true).unwrap();
++    ui.set_prop(m, "suggest_triggers", "@#").unwrap();
++    ui.set_prop(m, "highlight_words", "@Ana;#geral").unwrap();
++    assert_eq!(ui.get_prop(m, "submit_on_enter").unwrap(), PropValue::Bool(true));
++    assert_eq!(ui.get_prop(m, "suggest_triggers").unwrap(), PropValue::String("@#".into()));
++    assert_eq!(ui.get_prop(m, "highlight_words").unwrap(), PropValue::String("@Ana;#geral".into()));
++    assert!(ui.invoke(m, "nao_existe", &[]).is_err());
++    assert!(ui.invoke(m, "show_suggestions", &[PropValue::Int(1)]).is_err(), "os nomes vão como texto");
++}
+-- 
+2.56.1.windows.1
+

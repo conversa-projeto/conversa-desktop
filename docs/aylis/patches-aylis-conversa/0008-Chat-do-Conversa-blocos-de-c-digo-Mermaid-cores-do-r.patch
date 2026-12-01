@@ -1,0 +1,3566 @@
+From c11f025368760d0c2c239f5de8bf8be680168693 Mon Sep 17 00:00:00 2001
+From: Daniel de Araujo Costa <danieldearaujocosta@gmail.com>
+Date: Sat, 28 Nov 2026 06:54:33 -0400
+Subject: [PATCH 8/8] =?UTF-8?q?Chat=20do=20Conversa:=20blocos=20de=20c?=
+ =?UTF-8?q?=C3=B3digo,=20Mermaid,=20cores=20do=20realce=20e=20=C3=ADcones?=
+ =?UTF-8?q?=20de=20tra=C3=A7o=20(IR-86,=20IR-87,=20IR-10,=20IR-142,=20IR-1?=
+ =?UTF-8?q?43)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- aylis-markdown: o cabeçalho do bloco de código (linguagem, Copiar, Recolher), a prévia de md, CSV/TSV e Mermaid (fluxograma e sequência, mermaid.rs), e o realce pelas cores code_* do tema;
+- syntax.rs: html, css e bash; os operadores do SQL;
+- aylis-core/icons.rs: os pacotes de ícones de traço (# stroke) e o evenodd;
+- o catálogo, as traduções e a documentação.
+Testes: aylis-markdown (49), aylis-core icons, aylis-remote catalog e every_language_has_the_same_keys passam (registro 2026-11-28-40 do conversa-desktop).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ crates/aylis-controls-base/src/syntax.rs      |  253 ++-
+ crates/aylis-controls/tests/editing_extras.rs |   47 +
+ crates/aylis-core/src/icons.rs                |   89 +-
+ crates/aylis-core/src/messages.rs             |   10 +
+ .../resources/locales/properties.tsv          |    5 +
+ crates/aylis-markdown/src/layout.rs           |  935 ++++++++++-
+ crates/aylis-markdown/src/lib.rs              |  172 +-
+ crates/aylis-markdown/src/mermaid.rs          | 1401 +++++++++++++++++
+ docs/ajustes-pendentes.md                     |   34 +
+ docs/lottie-svg-markdown-webview.md           |   24 +
+ resources/components.json                     |    2 +-
+ 11 files changed, 2881 insertions(+), 91 deletions(-)
+ create mode 100644 crates/aylis-markdown/src/mermaid.rs
+
+diff --git a/crates/aylis-controls-base/src/syntax.rs b/crates/aylis-controls-base/src/syntax.rs
+index 4f4bdab8..09509e1b 100644
+--- a/crates/aylis-controls-base/src/syntax.rs
++++ b/crates/aylis-controls-base/src/syntax.rs
+@@ -1,7 +1,7 @@
+ //! Realce de código para o [`Memo`](crate::Memo) (`syntax`): Rust, Python, JSON, Pascal
+-//! (Free Pascal e Object Pascal), TypeScript e JavaScript, C#, Java, Go, C/C++ e SQL (o comum
++//! (Free Pascal e Object Pascal), TypeScript e JavaScript, C#, Java, Go, C/C++, SQL (o comum
+ //! aos dialetos; o que é de um só, como as variáveis `@x` do T-SQL, entra pelos tokens do
+-//! controle, [`SyntaxToken`]).
++//! controle, [`SyntaxToken`]), HTML/XML/SVG, CSS e Bash/sh.
+ //!
+ //! Lê o texto todo de uma vez e devolve, para cada linha, os trechos com o tipo de cada um.
+ //! Comentários de bloco e textos de várias linhas continuam na linha de baixo. Não é um
+@@ -96,6 +96,24 @@ struct Def {
+     json_keys: bool,
+     /// `TNome`, `INome` e `ENome` são tipos (a convenção do Pascal).
+     pascal_types: bool,
++    /// O que a linguagem tem de diferente do código comum ([`Mode`]).
++    mode: Mode,
++}
++
++/// As linguagens que não são código comum.
++#[derive(Clone, Copy, PartialEq, Eq)]
++enum Mode {
++    /// O código comum (palavras-chave, textos, números, comentários).
++    Code,
++    /// HTML, XML e SVG: a tag (`Keyword`), os atributos (`Type`), os valores (`String`), as
++    /// entidades (`&amp;`, `Number`) e o `<!-- -->`; o texto fora das tags fica sem cor.
++    Markup,
++    /// CSS: o seletor antes do `{` (`Keyword`), a propriedade antes do `:` (`Type`), as cores
++    /// `#fff` e os números com unidade (`Number`), o `@media` (`Function`).
++    Css,
++    /// Bash e sh: o `#` só abre comentário no começo de uma palavra (o `$#` não), e as
++    /// variáveis `$x`, `${x}` e `$1` saem como `Function`.
++    Shell,
+ }
+ 
+ const C_BLOCK: &[(&str, &str, bool)] = &[("/*", "*/", false)];
+@@ -118,6 +136,7 @@ static RUST: Def = Def {
+     rust_chars: true,
+     json_keys: false,
+     pascal_types: false,
++    mode: Mode::Code,
+ };
+ 
+ static PYTHON: Def = Def {
+@@ -143,6 +162,7 @@ static PYTHON: Def = Def {
+     rust_chars: false,
+     json_keys: false,
+     pascal_types: false,
++    mode: Mode::Code,
+ };
+ 
+ static JSON: Def = Def {
+@@ -159,6 +179,7 @@ static JSON: Def = Def {
+     rust_chars: false,
+     json_keys: true,
+     pascal_types: false,
++    mode: Mode::Code,
+ };
+ 
+ static PASCAL: Def = Def {
+@@ -185,6 +206,7 @@ static PASCAL: Def = Def {
+     rust_chars: false,
+     json_keys: false,
+     pascal_types: true,
++    mode: Mode::Code,
+ };
+ 
+ static TYPESCRIPT: Def = Def {
+@@ -206,6 +228,7 @@ static TYPESCRIPT: Def = Def {
+     rust_chars: false,
+     json_keys: false,
+     pascal_types: false,
++    mode: Mode::Code,
+ };
+ 
+ static CSHARP: Def = Def {
+@@ -233,6 +256,7 @@ static CSHARP: Def = Def {
+     rust_chars: false,
+     json_keys: false,
+     pascal_types: false,
++    mode: Mode::Code,
+ };
+ 
+ static JAVA: Def = Def {
+@@ -254,6 +278,7 @@ static JAVA: Def = Def {
+     rust_chars: false,
+     json_keys: false,
+     pascal_types: false,
++    mode: Mode::Code,
+ };
+ 
+ static GO: Def = Def {
+@@ -276,6 +301,7 @@ static GO: Def = Def {
+     rust_chars: false,
+     json_keys: false,
+     pascal_types: false,
++    mode: Mode::Code,
+ };
+ 
+ static CPP: Def = Def {
+@@ -298,6 +324,7 @@ static CPP: Def = Def {
+     rust_chars: false,
+     json_keys: false,
+     pascal_types: false,
++    mode: Mode::Code,
+ };
+ 
+ /// SQL: o comum aos dialetos (ANSI, com o que SQL Server, PostgreSQL, MySQL, SQLite e Oracle
+@@ -328,6 +355,67 @@ static SQL: Def = Def {
+     rust_chars: false,
+     json_keys: false,
+     pascal_types: false,
++    mode: Mode::Code,
++};
++
++/// HTML, XML e SVG (o realce próprio fica em [`markup_spans`]; a tabela só dá o comentário).
++static MARKUP: Def = Def {
++    line_comments: &[],
++    blocks: &[("<!--", "-->", false)],
++    quotes: &[],
++    keywords: &[],
++    primitives: &[],
++    case_insensitive: false,
++    upper_is_type: false,
++    attr: Attr::None,
++    preprocessor: false,
++    pascal_numbers: false,
++    rust_chars: false,
++    json_keys: false,
++    pascal_types: false,
++    mode: Mode::Markup,
++};
++
++/// CSS: `/* */`, os textos entre aspas, o `@media` e o `!important`.
++static CSS: Def = Def {
++    line_comments: &[],
++    blocks: C_BLOCK,
++    quotes: &[q("\"", "\"", Escape::Backslash, false, ""), q("'", "'", Escape::Backslash, false, "")],
++    keywords: &["important"],
++    primitives: &[],
++    case_insensitive: true,
++    upper_is_type: false,
++    attr: Attr::At,
++    preprocessor: false,
++    pascal_numbers: false,
++    rust_chars: false,
++    json_keys: false,
++    pascal_types: false,
++    mode: Mode::Css,
++};
++
++/// Bash e sh: as palavras do shell, os comandos embutidos (`Type`) e as variáveis.
++static BASH: Def = Def {
++    line_comments: &["#"],
++    blocks: &[],
++    quotes: &[q("\"", "\"", Escape::Backslash, true, ""), q("'", "'", Escape::None, true, "")],
++    keywords: &[
++        "if", "then", "else", "elif", "fi", "case", "esac", "for", "while", "until", "do", "done", "in", "function", "select", "return", "break", "continue",
++        "local", "export", "readonly", "declare", "time",
++    ],
++    primitives: &[
++        "echo", "printf", "cd", "pwd", "read", "exit", "source", "alias", "unalias", "unset", "set", "shift", "test", "eval", "exec", "trap", "wait", "kill",
++        "true", "false", "sudo",
++    ],
++    case_insensitive: false,
++    upper_is_type: false,
++    attr: Attr::None,
++    preprocessor: false,
++    pascal_numbers: false,
++    rust_chars: false,
++    json_keys: false,
++    pascal_types: false,
++    mode: Mode::Shell,
+ };
+ 
+ /// A tabela de uma linguagem pelo nome (ou pela extensão do arquivo).
+@@ -343,12 +431,15 @@ fn def_of(name: &str) -> Option<&'static Def> {
+         "go" | "golang" => &GO,
+         "cpp" | "c++" | "cc" | "cxx" | "hpp" | "hh" | "c" | "h" => &CPP,
+         "sql" => &SQL,
++        "html" | "htm" | "xhtml" | "xml" | "svg" | "xaml" => &MARKUP,
++        "css" => &CSS,
++        "bash" | "sh" | "shell" | "zsh" | "shellscript" => &BASH,
+         _ => return None,
+     })
+ }
+ 
+ /// As linguagens que o realce conhece (o primeiro nome de cada uma).
+-pub const LANGUAGES: [&str; 10] = ["rust", "python", "json", "pascal", "typescript", "csharp", "java", "go", "cpp", "sql"];
++pub const LANGUAGES: [&str; 13] = ["rust", "python", "json", "pascal", "typescript", "csharp", "java", "go", "cpp", "sql", "html", "css", "bash"];
+ 
+ /// A linguagem não diferencia maiúsculas nas palavras (Pascal, SQL): os tokens do controle
+ /// também não.
+@@ -365,6 +456,8 @@ pub(crate) enum Carry {
+     Block(usize, u32),
+     /// Texto de várias linhas (qual).
+     Str(usize),
++    /// Dentro de uma tag que continua na linha de baixo (os atributos do HTML em várias linhas).
++    Tag,
+ }
+ 
+ /// Os trechos de cada linha (`text.split('\n')`) na linguagem `language`. Linguagem
+@@ -511,6 +604,9 @@ fn scan_quote(c: &[char], mut i: usize, quote: &Quote) -> (usize, bool) {
+ }
+ 
+ fn line_spans(def: &Def, line: &str, carry: &mut Carry) -> Vec<Span> {
++    if def.mode == Mode::Markup {
++        return markup_spans(def, line, carry);
++    }
+     let c: Vec<char> = line.chars().collect();
+     let n = c.len();
+     let mut out: Vec<Span> = Vec::new();
+@@ -537,13 +633,15 @@ fn line_spans(def: &Def, line: &str, carry: &mut Carry) -> Vec<Span> {
+             i = end;
+             *carry = if closed { Carry::None } else { Carry::Str(k) };
+         }
+-        Carry::None => {}
++        // (a tag que continua é só do HTML)
++        Carry::None | Carry::Tag => *carry = Carry::None,
+     }
+     'scan: while i < n {
+         let ch = c[i];
+         let word_start = i == 0 || !is_ident(c[i - 1]);
+-        // Comentário de linha.
+-        if def.line_comments.iter().any(|lc| starts(&c, i, lc)) {
++        // Comentário de linha (no shell, só no começo de uma palavra: o `$#` e o `a#b` não são).
++        let comment_here = def.mode != Mode::Shell || i == 0 || c[i - 1].is_whitespace() || matches!(c[i - 1], ';' | '|' | '&' | '(' | ')');
++        if comment_here && def.line_comments.iter().any(|lc| starts(&c, i, lc)) {
+             push(i, n, TokenKind::Comment);
+             break;
+         }
+@@ -622,6 +720,27 @@ fn line_spans(def: &Def, line: &str, carry: &mut Carry) -> Vec<Span> {
+                 }
+             }
+         }
++        // As variáveis do shell: `$nome`, `${...}` e as especiais (`$1`, `$?`, `$#`, `$@`).
++        if def.mode == Mode::Shell && ch == '$' {
++            let end = match c.get(i + 1) {
++                Some('{') => c[i..].iter().position(|&x| x == '}').map_or(n, |p| i + p + 1),
++                Some(x) if is_ident(*x) => i + 1 + c[i + 1..].iter().take_while(|&&x| is_ident(x)).count(),
++                Some('?' | '#' | '@' | '*' | '!' | '$' | '-') => i + 2,
++                _ => i + 1,
++            };
++            push(i, end, if end > i + 1 { TokenKind::Function } else { TokenKind::Plain });
++            i = end;
++            continue;
++        }
++        // A cor do CSS (`#fff`, `#1e90ff`), fora de um seletor (`#id {`).
++        if def.mode == Mode::Css && ch == '#' && !c[i..].contains(&'{') {
++            let end = i + 1 + c[i + 1..].iter().take_while(|x| x.is_ascii_hexdigit()).count();
++            if end > i + 1 {
++                push(i, end, TokenKind::Number);
++                i = end;
++                continue;
++            }
++        }
+         // Números (`42`, `0xFF`, `1.5e3`; no Pascal, `$FF` e o caractere `#13`).
+         let pascal_number = def.pascal_numbers && (ch == '$' || ch == '#') && c.get(i + 1).is_some_and(|x| x.is_ascii_hexdigit());
+         if (ch.is_ascii_digit() && word_start) || pascal_number {
+@@ -636,14 +755,23 @@ fn line_spans(def: &Def, line: &str, carry: &mut Carry) -> Vec<Span> {
+         // Palavras.
+         if is_ident(ch) && !ch.is_ascii_digit() {
+             let start = i;
+-            while i < n && is_ident(c[i]) {
++            // No CSS, o `-` faz parte do nome (`background-color`, `max-width`).
++            while i < n && (is_ident(c[i]) || (def.mode == Mode::Css && c[i] == '-')) {
+                 i += 1;
+             }
+             let word: String = c[start..i].iter().collect();
+             let lower = word.to_lowercase();
+             let key = if def.case_insensitive { lower.as_str() } else { word.as_str() };
+             let next = c[i..].iter().find(|x| !x.is_whitespace()).copied();
+-            let kind = if def.keywords.contains(&key) {
++            // No CSS: com um `{` adiante na linha, é o seletor (`a:hover {`); sem ele, o nome
++            // antes do `:` é a propriedade (`color: red`).
++            let css_selector = def.mode == Mode::Css && c[i..].contains(&'{') && !(start > 0 && c[start - 1] == '@');
++            let css_property = def.mode == Mode::Css && !css_selector && next == Some(':');
++            let kind = if css_selector {
++                TokenKind::Keyword
++            } else if css_property {
++                TokenKind::Type
++            } else if def.keywords.contains(&key) {
+                 TokenKind::Keyword
+             } else if def.attr == Attr::Hash && next == Some('!') {
+                 TokenKind::Function
+@@ -663,12 +791,119 @@ fn line_spans(def: &Def, line: &str, carry: &mut Carry) -> Vec<Span> {
+             push(start, i, kind);
+             continue;
+         }
+-        push(i, i + 1, TokenKind::Plain);
++        // Os operadores do SQL (`*`, `=`, `<>`, `||`...) saem como `Number`, como no highlight.js
++        // (o `hljs-operator` do SQL tem a cor dos números nos temas do GitHub).
++        let operator = std::ptr::eq(def, &SQL) && "*=<>!+-/%|".contains(ch);
++        push(i, i + 1, if operator { TokenKind::Number } else { TokenKind::Plain });
+         i += 1;
+     }
+     out
+ }
+ 
++/// Uma linha de HTML, XML ou SVG ([`Mode::Markup`]): `<a href="x">` dá a tag (`Keyword`), o
++/// atributo (`Type`) e o valor (`String`); `&amp;` é `Number`; o `<!-- -->` e a tag aberta
++/// continuam na linha de baixo. O texto entre as tags fica sem cor (o `'` de "don't" não abre
++/// texto).
++fn markup_spans(def: &Def, line: &str, carry: &mut Carry) -> Vec<Span> {
++    let c: Vec<char> = line.chars().collect();
++    let n = c.len();
++    let mut out: Vec<Span> = Vec::new();
++    let mut push = |start: usize, end: usize, kind: TokenKind| {
++        if end > start {
++            match out.last_mut() {
++                Some(last) if last.kind == kind && last.end == start => last.end = end,
++                _ => out.push(Span { start, end, kind, scope: 0 }),
++            }
++        }
++    };
++    let name_char = |x: char| is_ident(x) || matches!(x, '-' | ':' | '.');
++    let comment = def.blocks[0];
++    let mut i = 0;
++    let mut in_tag = false;
++    match *carry {
++        Carry::Block(_, depth) => {
++            let (end, left) = scan_block(&c, 0, comment, depth);
++            push(0, end, TokenKind::Comment);
++            i = end;
++            *carry = if left > 0 { Carry::Block(0, left) } else { Carry::None };
++        }
++        Carry::Tag => {
++            in_tag = true;
++            *carry = Carry::None;
++        }
++        Carry::Str(_) | Carry::None => *carry = Carry::None,
++    }
++    while i < n {
++        if !in_tag {
++            if starts(&c, i, comment.0) {
++                let (end, left) = scan_block(&c, i + comment.0.chars().count(), comment, 1);
++                push(i, end, TokenKind::Comment);
++                if left > 0 {
++                    *carry = Carry::Block(0, left);
++                }
++                i = end;
++                continue;
++            }
++            if c[i] == '<' && c.get(i + 1).is_some_and(|&x| x.is_alphabetic() || matches!(x, '/' | '!' | '?')) {
++                let start = i;
++                i += 1;
++                while i < n && matches!(c[i], '/' | '!' | '?') {
++                    i += 1;
++                }
++                push(start, i, TokenKind::Plain);
++                let name = i;
++                while i < n && name_char(c[i]) {
++                    i += 1;
++                }
++                push(name, i, TokenKind::Keyword);
++                in_tag = true;
++                continue;
++            }
++            if c[i] == '&' {
++                let end = c[i + 1..].iter().take(12).position(|&x| x == ';').map(|p| i + 1 + p);
++                if let Some(end) = end
++                    && end > i + 1
++                    && c[i + 1..end].iter().all(|x| x.is_alphanumeric() || *x == '#')
++                {
++                    push(i, end + 1, TokenKind::Number);
++                    i = end + 1;
++                    continue;
++                }
++            }
++            push(i, i + 1, TokenKind::Plain);
++            i += 1;
++            continue;
++        }
++        match c[i] {
++            '>' => {
++                push(i, i + 1, TokenKind::Plain);
++                i += 1;
++                in_tag = false;
++            }
++            q @ ('"' | '\'') => {
++                let end = c[i + 1..].iter().position(|&x| x == q).map_or(n, |p| i + 1 + p + 1);
++                push(i, end, TokenKind::String);
++                i = end;
++            }
++            x if is_ident(x) => {
++                let start = i;
++                while i < n && name_char(c[i]) {
++                    i += 1;
++                }
++                push(start, i, TokenKind::Type);
++            }
++            _ => {
++                push(i, i + 1, TokenKind::Plain);
++                i += 1;
++            }
++        }
++    }
++    if in_tag && *carry == Carry::None {
++        *carry = Carry::Tag;
++    }
++    out
++}
++
+ /// Os tipos do Pascal pela convenção: `TNome`, `INome`, `ENome` (classe, interface, exceção).
+ fn is_pascal_type(word: &str) -> bool {
+     let mut chars = word.chars();
+diff --git a/crates/aylis-controls/tests/editing_extras.rs b/crates/aylis-controls/tests/editing_extras.rs
+index d8a92d9a..528631d7 100644
+--- a/crates/aylis-controls/tests/editing_extras.rs
++++ b/crates/aylis-controls/tests/editing_extras.rs
+@@ -309,6 +309,53 @@ fn sql_is_built_in_and_case_insensitive() {
+     assert_eq!(kinds(1, "WHERE"), Some(Keyword));
+     assert_eq!(kinds(1, "it''s"), Some(aylis_controls::syntax::TokenKind::String), "a aspa dobrada continua o texto");
+     assert_eq!(kinds(1, "10"), Some(Number));
++    // Os operadores na cor dos números, como o `hljs-operator` do highlight.js.
++    assert_eq!(kinds(0, "*"), Some(Number));
++    assert_eq!(kinds(1, "="), Some(Number));
++}
++
++/// O tipo do trecho de `text` (na linha `line` de `src`) que contém `piece`.
++fn kind_of(language: &str, src: &str, line: usize, piece: &str) -> Option<aylis_controls::syntax::TokenKind> {
++    let lines = aylis_controls::syntax::highlight(language, src);
++    let chars: Vec<char> = src.split('\n').nth(line)?.chars().collect();
++    lines[line].iter().find(|s| chars[s.start..s.end].iter().collect::<String>().contains(piece)).map(|s| s.kind)
++}
++
++/// IR-87 (o Conversa): o realce do HTML, do CSS e do Bash, os que o chat do web tem além do SQL.
++#[test]
++fn html_css_and_bash_are_built_in() {
++    use aylis_controls::syntax::TokenKind::{Comment, Function, Keyword, Number, Plain, String as Str, Type};
++    for language in ["html", "css", "bash"] {
++        assert!(aylis_controls::syntax::LANGUAGES.contains(&language), "{language}");
++    }
++    // HTML: a tag, o atributo, o valor, a entidade e o comentário; o texto fica sem cor.
++    let html = "<a href=\"x\">don't &amp; <!-- c -->\n<img\n  src='y'>";
++    assert_eq!(kind_of("html", html, 0, "a"), Some(Keyword));
++    assert_eq!(kind_of("html", html, 0, "href"), Some(Type));
++    assert_eq!(kind_of("html", html, 0, "\"x\""), Some(Str));
++    assert_eq!(kind_of("html", html, 0, "don"), Some(Plain), "o ' do texto não abre texto");
++    assert_eq!(kind_of("html", html, 0, "&amp;"), Some(Number));
++    assert_eq!(kind_of("html", html, 0, "c --"), Some(Comment));
++    assert_eq!(kind_of("html", html, 2, "src"), Some(Type), "a tag aberta continua na linha de baixo");
++    assert_eq!(kind_of("xml", "<?xml version=\"1.0\"?>", 0, "version"), Some(Type));
++    // CSS: o seletor, a propriedade (com o `-`), a cor, o `@media` e o comentário.
++    let css = "a { color: red; } /* c */\n  background-color: #1e90ff;\n@media screen {";
++    assert_eq!(kind_of("css", css, 0, "a"), Some(Keyword));
++    assert_eq!(kind_of("css", css, 0, "color"), Some(Type));
++    assert_eq!(kind_of("css", css, 0, "red"), Some(Plain));
++    assert_eq!(kind_of("css", css, 0, "c *"), Some(Comment));
++    assert_eq!(kind_of("css", css, 1, "background-color"), Some(Type));
++    assert_eq!(kind_of("css", css, 1, "#1e90ff"), Some(Number));
++    assert_eq!(kind_of("css", css, 2, "media"), Some(Function));
++    // Bash: o comando embutido, o texto, a variável e o comentário (o `$#` não é comentário).
++    let sh = "echo \"x\" # y\nif [ $# -gt 0 ]; then echo ${HOME}; fi";
++    assert_eq!(kind_of("bash", sh, 0, "echo"), Some(Type));
++    assert_eq!(kind_of("bash", sh, 0, "\"x\""), Some(Str));
++    assert_eq!(kind_of("bash", sh, 0, "y"), Some(Comment));
++    assert_eq!(kind_of("sh", sh, 1, "if"), Some(Keyword));
++    assert_eq!(kind_of("sh", sh, 1, "$#"), Some(Function));
++    assert_eq!(kind_of("sh", sh, 1, "${HOME}"), Some(Function));
++    assert_eq!(kind_of("sh", sh, 1, "fi"), Some(Keyword), "o resto da linha depois do $# continua código");
+ }
+ 
+ #[test]
+diff --git a/crates/aylis-core/src/icons.rs b/crates/aylis-core/src/icons.rs
+index 313bd984..a2536c7f 100644
+--- a/crates/aylis-core/src/icons.rs
++++ b/crates/aylis-core/src/icons.rs
+@@ -17,13 +17,16 @@ pub struct Icon {
+     pub fill: Path,
+     /// Lado da grade em que o ícone foi desenhado (24 nos ícones do aylis).
+     pub size: f32,
++    /// Espessura do traço na grade; 0 é o padrão (`size / 12`: 2 na grade de 24). Os
++    /// pacotes de contorno (`# stroke:`) dizem a deles.
++    pub stroke_width: f32,
+ }
+ 
+ impl Icon {
+     /// Ícone a partir de caminhos SVG (`d`): um contornado e um preenchido (qualquer um
+     /// pode ser vazio). `None` se algum estiver mal formado.
+     pub fn from_svg(stroke: &str, fill: &str, size: f32) -> Option<Icon> {
+-        Some(Icon { stroke: Path::from_svg(stroke)?, fill: Path::from_svg(fill)?, size })
++        Some(Icon { stroke: Path::from_svg(stroke)?, fill: Path::from_svg(fill)?, size, stroke_width: 0.0 })
+     }
+ 
+     /// Desenha centralizado em `rect`, do tamanho do menor lado, na cor `color`.
+@@ -38,8 +41,9 @@ impl Icon {
+             canvas.fill_path(&self.fill.transformed(scale, offset), &Brush::Solid(color));
+         }
+         if !self.stroke.is_empty() {
+-            // Traço de 2 na grade de 24, nunca mais fino que 1 pixel.
+-            let width = (self.size / 12.0 * scale).max(1.0);
++            // Traço de 2 na grade de 24 (ou o do pacote), nunca mais fino que 1 pixel.
++            let grid = if self.stroke_width > 0.0 { self.stroke_width } else { self.size / 12.0 };
++            let width = (grid * scale).max(1.0);
+             canvas.stroke_path(&self.stroke.transformed(scale, offset), &Stroke::new(color, width).round());
+         }
+     }
+@@ -168,7 +172,7 @@ fn gear() -> Icon {
+     }
+     outline.close();
+     outline.ellipse(RectF::new(9.0, 9.0, 6.0, 6.0));
+-    Icon { stroke: outline, fill: Path::new(), size: 24.0 }
++    Icon { stroke: outline, fill: Path::new(), size: 24.0, stroke_width: 0.0 }
+ }
+ 
+ fn builtins() -> &'static HashMap<&'static str, Icon> {
+@@ -197,6 +201,12 @@ pub struct IconPack {
+     pub icons: Vec<(String, String)>,
+     /// `viewBox` dos caminhos (x, y, largura, altura).
+     pub view: (f32, f32, f32, f32),
++    /// Pacote de contorno (`# stroke: 1.5`): os caminhos são traçados com essa espessura
++    /// (no `viewBox`), com pontas e junções redondas, em vez de preenchidos. `None`: preenchidos.
++    pub stroke: Option<f32>,
++    /// `# fill-rule: evenodd`: os caminhos preenchidos usam a regra par-ímpar do SVG (os
++    /// furos do Heroicons mini e solid); sem a linha, "não zero".
++    pub even_odd: bool,
+ }
+ 
+ impl IconPack {
+@@ -206,12 +216,21 @@ impl IconPack {
+         self.build(d)
+     }
+ 
+-    /// Monta um ícone de um caminho no `viewBox` do pacote.
++    /// Monta um ícone de um caminho no `viewBox` do pacote. Num pacote de contorno, a linha
++    /// pode trazer depois do caminho, separada por tabulação, a espessura daquele ícone.
+     pub fn build(&self, d: &str) -> Option<Icon> {
+         let (x, y, w, h) = self.view;
+         let size = w.max(h);
+-        let fill = Path::from_svg(d)?.transformed(1.0, PointF::new(-x, -y));
+-        Some(Icon { stroke: Path::new(), fill, size })
++        let (d, own_width) = match d.split_once('\t') {
++            Some((d, width)) => (d, width.trim().parse::<f32>().ok()),
++            None => (d, None),
++        };
++        let mut path = Path::from_svg(d)?.transformed(1.0, PointF::new(-x, -y));
++        path.even_odd = self.even_odd && self.stroke.is_none();
++        Some(match self.stroke {
++            Some(width) => Icon { stroke: path, fill: Path::new(), size, stroke_width: own_width.unwrap_or(width) },
++            None => Icon { stroke: Path::new(), fill: path, size, stroke_width: 0.0 },
++        })
+     }
+ 
+     pub fn names(&self) -> impl Iterator<Item = &str> {
+@@ -224,6 +243,12 @@ impl IconPack {
+             "# aylis-icons 1\n# title: {}\n# license: {}\n# view: {} {} {} {}\n",
+             self.title, self.license, self.view.0, self.view.1, self.view.2, self.view.3
+         );
++        if let Some(width) = self.stroke {
++            out.push_str(&format!("# stroke: {width}\n"));
++        }
++        if self.even_odd {
++            out.push_str("# fill-rule: evenodd\n");
++        }
+         for line in self.license_text.lines() {
+             out.push_str(&format!("#| {line}\n"));
+         }
+@@ -248,7 +273,10 @@ impl IconPack {
+ /// home-fill<TAB>M160-120v-480l320-240...
+ /// ```
+ ///
+-/// (`<TAB>` é uma tabulação.) Os caminhos são preenchidos (não contornados).
++/// (`<TAB>` é uma tabulação.) Os caminhos são preenchidos, a não ser que o cabeçalho diga
++/// `# stroke: <espessura>` (um pacote de contorno, como o Heroicons outline): aí são traçados,
++/// e a linha pode ter uma terceira coluna com a espessura daquele ícone (`nome<TAB>d<TAB>2`).
++/// `# fill-rule: evenodd` preenche com a regra par-ímpar.
+ pub fn parse_pack(text: &str) -> Result<IconPack, String> {
+     let mut lines = text.lines();
+     if lines.next().map(str::trim) != Some("# aylis-icons 1") {
+@@ -270,6 +298,17 @@ pub fn parse_pack(text: &str) -> Result<IconPack, String> {
+             } else {
+                 return Err(format!("view inválido: {rest}"));
+             }
++        } else if let Some(rest) = line.strip_prefix("# stroke:") {
++            match rest.trim().parse::<f32>() {
++                Ok(w) if w > 0.0 => pack.stroke = Some(w),
++                _ => return Err(format!("stroke inválido: {rest}")),
++            }
++        } else if let Some(rest) = line.strip_prefix("# fill-rule:") {
++            match rest.trim() {
++                "evenodd" => pack.even_odd = true,
++                "nonzero" => pack.even_odd = false,
++                _ => return Err(format!("fill-rule inválido: {rest}")),
++            }
+         } else if line.starts_with('#') || line.trim().is_empty() {
+             continue;
+         } else if let Some((name, d)) = line.split_once('\t') {
+@@ -291,3 +330,37 @@ pub fn builtin_names() -> Vec<&'static str> {
+     names.sort_unstable();
+     names
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn pacote_de_contorno_traca_com_a_espessura_do_cabecalho() {
++        let text = "# aylis-icons 1\n# title: Contorno\n# license: MIT\n# view: 0 0 24 24\n# stroke: 1.5\nx\tM6 18 18 6M6 6l12 12\ngrosso\tM12 4.5v15\t2.5\n";
++        let pack = parse_pack(text).unwrap();
++        assert_eq!(pack.stroke, Some(1.5));
++        let x = pack.icon("x").unwrap();
++        assert!(x.fill.is_empty() && !x.stroke.is_empty());
++        assert_eq!(x.stroke_width, 1.5);
++        assert_eq!(pack.icon("grosso").unwrap().stroke_width, 2.5);
++        // O subconjunto continua de contorno e guarda a espessura própria.
++        let sub = parse_pack(&pack.subset(&["grosso"])).unwrap();
++        assert_eq!(sub.stroke, Some(1.5));
++        assert_eq!(sub.icon("grosso").unwrap().stroke_width, 2.5);
++        assert!(sub.icon("x").is_none());
++    }
++
++    #[test]
++    fn pacote_sem_stroke_continua_preenchido() {
++        let pack = parse_pack("# aylis-icons 1\n# view: 0 0 20 20\nm\tM0 0h20v20H0Z\n").unwrap();
++        let m = pack.icon("m").unwrap();
++        assert!(m.stroke.is_empty() && !m.fill.is_empty());
++        assert_eq!(m.size, 20.0);
++        assert!(!m.fill.even_odd);
++        assert!(parse_pack("# aylis-icons 1\n# stroke: zero\n").is_err());
++        let furado = parse_pack("# aylis-icons 1\n# view: 0 0 20 20\n# fill-rule: evenodd\nm\tM0 0h20v20H0Z\n").unwrap();
++        assert!(furado.icon("m").unwrap().fill.even_odd);
++        assert!(parse_pack(&furado.subset(&["m"])).unwrap().even_odd);
++    }
++}
+diff --git a/crates/aylis-core/src/messages.rs b/crates/aylis-core/src/messages.rs
+index ca7474ab..d9193da5 100644
+--- a/crates/aylis-core/src/messages.rs
++++ b/crates/aylis-core/src/messages.rs
+@@ -168,6 +168,11 @@ const EN: &[(&str, &str)] = &[
+     ("Avisos", "Alerts"),
+     ("Copiar", "Copy"),
+     ("Copiado", "Copied"),
++    ("Copiado!", "Copied!"),
++    ("Expandir código", "Expand code"),
++    ("Recolher código", "Collapse code"),
++    ("Visualizar", "Preview"),
++    ("Código", "Code"),
+     ("Recortar", "Cut"),
+     ("Colar", "Paste"),
+     ("Selecionar tudo", "Select all"),
+@@ -340,6 +345,11 @@ const ES: &[(&str, &str)] = &[
+     ("Avisos", "Avisos"),
+     ("Copiar", "Copiar"),
+     ("Copiado", "Copiado"),
++    ("Copiado!", "¡Copiado!"),
++    ("Expandir código", "Expandir código"),
++    ("Recolher código", "Contraer código"),
++    ("Visualizar", "Vista previa"),
++    ("Código", "Código"),
+     ("Recortar", "Cortar"),
+     ("Colar", "Pegar"),
+     ("Selecionar tudo", "Seleccionar todo"),
+diff --git a/crates/aylis-ide/resources/locales/properties.tsv b/crates/aylis-ide/resources/locales/properties.tsv
+index 28b26637..9024fd05 100644
+--- a/crates/aylis-ide/resources/locales/properties.tsv
++++ b/crates/aylis-ide/resources/locales/properties.tsv
+@@ -88,6 +88,11 @@ clip_children	Recorta o conteúdo	Clip children	Recortar el contenido	Rogner le
+ closable	Pode fechar	Closable	Se puede cerrar	Fermable	Schließbar	Можно закрыть	可关闭	閉じられる	قابل للإغلاق	বন্ধ করা যায়	बंद किया जा सकता है	Dapat ditutup
+ close_empty	Fecha a janela vazia	Close empty window	Cerrar ventana vacía	Fermer la fenêtre vide	Leeres Fenster schließen	Закрывать пустое окно	关闭空窗口	空のウィンドウを閉じる	إغلاق النافذة الفارغة	খালি উইন্ডো বন্ধ	खाली विंडो बंद करें	Tutup jendela kosong
+ code_language	Linguagem do código	Code language	Lenguaje del código	Langage du code	Codesprache	Язык кода	代码语言	コードの言語	لغة الشيفرة	কোডের ভাষা	कोड की भाषा	Bahasa kode
++code_header	Cabeçalho do código	Code header	Encabezado del código	En-tête du code	Code-Kopfzeile	Заголовок кода	代码标题栏	コードのヘッダー	ترويسة الشيفرة	কোডের শিরোনাম	कोड हेडर	Kepala kode
++code_max_height	Altura máxima do código	Code max height	Altura máxima del código	Hauteur max. du code	Maximale Codehöhe	Макс. высота кода	代码最大高度	コードの最大の高さ	أقصى ارتفاع للشيفرة	কোডের সর্বোচ্চ উচ্চতা	कोड की अधिकतम ऊँचाई	Tinggi maks. kode
++code_open	Blocos de código abertos	Open code blocks	Bloques de código abiertos	Blocs de code ouverts	Geöffnete Codeblöcke	Открытые блоки кода	展开的代码块	開いたコードブロック	كتل الشيفرة المفتوحة	খোলা কোড ব্লক	खुले कोड ब्लॉक	Blok kode terbuka
++code_previews	Prévias do código	Code previews	Vistas previas del código	Aperçus du code	Code-Vorschauen	Предпросмотр кода	代码预览	コードのプレビュー	معاينات الشيفرة	কোডের প্রিভিউ	कोड पूर्वावलोकन	Pratinjau kode
++code_raw	Blocos como código	Blocks shown as code	Bloques como código	Blocs en code	Blöcke als Code	Блоки как код	以代码显示的块	コード表示のブロック	كتل تظهر كشيفرة	কোড হিসেবে ব্লক	कोड के रूप में ब्लॉक	Blok sebagai kode
+ code_theme	Tema do código	Code theme	Tema del código	Thème du code	Code-Design	Тема кода	代码主题	コードのテーマ	سمة الشيفرة	কোডের থিম	कोड थीम	Tema kode
+ color	Cor	Color	Color	Couleur	Farbe	Цвет	颜色	色	اللون	রং	रंग	Warna
+ color_theme	Tema de cores	Color theme	Tema de colores	Thème de couleurs	Farbschema	Цветовая тема	配色主题	配色テーマ	سمة الألوان	রঙের থিম	रंग थीम	Tema warna
+diff --git a/crates/aylis-markdown/src/layout.rs b/crates/aylis-markdown/src/layout.rs
+index b1a63905..9936c2ea 100644
+--- a/crates/aylis-markdown/src/layout.rs
++++ b/crates/aylis-markdown/src/layout.rs
+@@ -14,10 +14,14 @@ pub struct Palette {
+     pub text: Color,
+     pub muted: Color,
+     pub link: Color,
++    /// O fundo dos blocos de código: a cor `code_background` do tema (a paleta do projeto pode
++    /// dá-la) ou, sem ela, a `surface_2`.
+     pub code_bg: Color,
+     pub border: Color,
+     /// Tema escuro (as cores do realce do código).
+     pub dark: bool,
++    /// As cores do realce dos blocos de código vindas do tema ([`CodeColors`]).
++    pub code_colors: CodeColors,
+     /// Os blocos de código como no editor de código ([`EditorCode`]); `None`: como numa página
+     /// de documentação (as cores do tema, o botão Copiar, as abas por linguagem).
+     pub editor: Option<EditorCode>,
+@@ -28,6 +32,171 @@ pub struct Palette {
+     pub spans: Vec<String>,
+     /// A aparência dos trechos dos `spans`.
+     pub span: SpanLook,
++    /// Os blocos de código de um chat ([`CodeBlocks`]: a faixa com a linguagem e o "Copiar", a
++    /// altura máxima e a prévia); `None`, como numa página (o "Copiar" no canto, as abas).
++    pub code_blocks: Option<CodeBlocks>,
++}
++
++/// As cores do realce dos blocos de código (os de página e os de chat; o [`EditorCode`] usa as do
++/// tema de cores dele), tiradas das cores do tema: `code_text` (o texto sem realce),
++/// `code_keyword`, `code_type`, `code_string`, `code_number`, `code_comment` e `code_function`.
++/// A paleta do projeto pode dá-las, uma por modo (`"code_keyword": {"light": "#D73A49", "dark":
++/// "#FF7B72"}`, ou apontando para um nome dela). A que o tema não tem fica a do Light+/Dark+
++/// ([`syntax::color`](aylis_controls_base::syntax::color)) e, no texto sem realce, a cor do texto
++/// em volta.
++#[derive(Clone, Copy, Debug, Default, PartialEq)]
++pub struct CodeColors {
++    pub text: Option<Color>,
++    pub keyword: Option<Color>,
++    pub type_: Option<Color>,
++    pub string: Option<Color>,
++    pub number: Option<Color>,
++    pub comment: Option<Color>,
++    pub function: Option<Color>,
++}
++
++impl CodeColors {
++    /// As do tema (só as que ele tem).
++    pub fn from_theme(theme: &Theme) -> CodeColors {
++        let get = |name: &str| theme.colors.get(name).copied();
++        CodeColors {
++            text: get("code_text"),
++            keyword: get("code_keyword"),
++            type_: get("code_type"),
++            string: get("code_string"),
++            number: get("code_number"),
++            comment: get("code_comment"),
++            function: get("code_function"),
++        }
++    }
++
++    /// O texto sem realce (`around`: a cor do texto em volta).
++    pub fn plain(&self, around: Color) -> Color {
++        self.text.unwrap_or(around)
++    }
++
++    /// A cor de um trecho (`around`: a cor do texto em volta).
++    pub fn color(&self, kind: aylis_controls_base::syntax::TokenKind, dark: bool, around: Color) -> Color {
++        use aylis_controls_base::syntax::TokenKind;
++        let plain = self.plain(around);
++        let own = match kind {
++            TokenKind::Plain => Some(plain),
++            TokenKind::Keyword => self.keyword,
++            TokenKind::Type => self.type_,
++            TokenKind::String => self.string,
++            TokenKind::Number => self.number,
++            TokenKind::Comment => self.comment,
++            TokenKind::Function => self.function,
++        };
++        own.unwrap_or_else(|| aylis_controls_base::syntax::color(kind, dark, plain))
++    }
++}
++
++/// Os blocos de código como no chat (o `code_header` do [`Markdown`](crate::Markdown)):
++/// - a faixa de cima com a linguagem (ou "code") e o "Copiar" ("Copiado!" por 2 s);
++/// - o bloco mais alto que `max_height` fica recolhido, com o fim num degradê e a faixa
++///   "Expandir código" embaixo ("Recolher código", aberto);
++/// - as linguagens de `previews` aparecem formatadas (`md`/`markdown`: o Markdown dele, sem os
++///   `spans`; `csv`/`tsv`: uma tabela), com o "Visualizar"/"Código" na faixa; o "Copiar" copia
++///   o texto original.
++///
++/// Cada bloco tem o número da ordem no texto (0, 1...; os de dentro de uma prévia não contam):
++/// é o número de `open`, de `raw` e do [`CodeAction`] do clique.
++#[derive(Clone, Debug, PartialEq)]
++pub struct CodeBlocks {
++    /// A altura do conteúdo além da qual o bloco fica recolhido (0: sem limite).
++    pub max_height: f32,
++    /// As linguagens com prévia, em minúsculas (`md`, `markdown`, `csv`, `tsv`).
++    pub previews: Vec<String>,
++    /// Os blocos abertos (o "Expandir código" clicado).
++    pub open: Vec<usize>,
++    /// Os blocos com prévia mostrando o código (o "Código" clicado).
++    pub raw: Vec<usize>,
++    /// O fundo das faixas de cima e de baixo.
++    pub header_bg: Color,
++    pub labels: CodeLabels,
++}
++
++/// Os textos das faixas do bloco de código (os do app pelo `tr`, senão os do Aylis).
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct CodeLabels {
++    /// O nome do bloco sem linguagem ("code", como o web).
++    pub no_language: String,
++    pub copy: String,
++    pub copied: String,
++    pub expand: String,
++    pub collapse: String,
++    pub view: String,
++    pub code: String,
++}
++
++impl Default for CodeLabels {
++    fn default() -> Self {
++        Self {
++            no_language: "code".into(),
++            copy: "Copiar".into(),
++            copied: "Copiado!".into(),
++            expand: "Expandir código".into(),
++            collapse: "Recolher código".into(),
++            view: "Visualizar".into(),
++            code: "Código".into(),
++        }
++    }
++}
++
++impl CodeLabels {
++    /// Os textos pelo dicionário do app (`aylis_core::tr`), com os do Aylis por baixo.
++    pub fn translated() -> Self {
++        let d = Self::default();
++        Self {
++            no_language: aylis_core::tr(&d.no_language),
++            copy: aylis_core::tr(&d.copy),
++            copied: aylis_core::tr(&d.copied),
++            expand: aylis_core::tr(&d.expand),
++            collapse: aylis_core::tr(&d.collapse),
++            view: aylis_core::tr(&d.view),
++            code: aylis_core::tr(&d.code),
++        }
++    }
++}
++
++/// O clique numa faixa do bloco de código número `n` ([`CodeBlocks`]).
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum CodeAction {
++    /// "Expandir código".
++    Expand,
++    /// "Recolher código".
++    Collapse,
++    /// "Visualizar": a prévia.
++    View,
++    /// "Código": o texto do bloco.
++    Code,
++}
++
++impl CodeAction {
++    /// O nome no evento `on_code_toggle` (`open:2`, `close:2`, `view:2`, `raw:2`).
++    pub fn name(self) -> &'static str {
++        match self {
++            CodeAction::Expand => "open",
++            CodeAction::Collapse => "close",
++            CodeAction::View => "view",
++            CodeAction::Code => "raw",
++        }
++    }
++}
++
++/// Os números de uma lista `"0, 2"` (a `code_open` e a `code_raw` do `Markdown`), sem os que não
++/// são número, em ordem e sem repetir.
++pub fn block_numbers(list: &str) -> Vec<usize> {
++    let mut out: Vec<usize> = list.split([',', ';', ' ']).filter_map(|s| s.trim().parse().ok()).collect();
++    out.sort_unstable();
++    out.dedup();
++    out
++}
++
++/// A lista de números como texto (`"0,2"`), o inverso de [`block_numbers`].
++pub fn block_list(numbers: &[usize]) -> String {
++    numbers.iter().map(usize::to_string).collect::<Vec<_>>().join(",")
+ }
+ 
+ /// A aparência de um trecho dos `spans` (a menção numa bolha de chat): sem sublinhado, com cor,
+@@ -85,13 +254,15 @@ impl Palette {
+             text: theme.color("text"),
+             muted: theme.color("text_muted"),
+             link,
+-            code_bg: theme.color("surface_2"),
++            code_bg: theme.colors.get("code_background").copied().unwrap_or_else(|| theme.color("surface_2")),
+             border: theme.color("border"),
+             dark: theme.dark,
++            code_colors: CodeColors::from_theme(theme),
+             editor: None,
+             highlight: theme.color("warning").with_opacity(0.4),
+             spans: Vec::new(),
+             span: SpanLook::default_for(link),
++            code_blocks: None,
+         }
+     }
+ 
+@@ -130,6 +301,11 @@ impl Palette {
+         if let Some(c) = &part("highlight").fill {
+             self.highlight = theme.color_of(c);
+         }
++        // `Markdown.code_header`: o `fill` é o fundo das faixas do bloco de código (o
++        // `code_header`; sem o estilo, a cor `border`).
++        if let (Some(c), Some(blocks)) = (&part("code_header").fill, self.code_blocks.as_mut()) {
++            blocks.header_bg = theme.color_of(c);
++        }
+     }
+ 
+     /// O link `url` é um trecho dos `spans` (o esquema dele, sem diferença de maiúsculas).
+@@ -140,7 +316,8 @@ impl Palette {
+     /// O que muda o tamanho do texto (as fontes, o código como no editor, os trechos), sem as
+     /// cores: a chave da medida da altura.
+     pub fn shape_key(&self) -> String {
+-        format!("{:?}{:?}{:?}{:?}{:?}{}", self.body, self.mono, self.editor, self.spans, self.span.weight, self.span.italic)
++        let blocks = self.code_blocks.as_ref().map(|b| (b.max_height, &b.previews, &b.open, &b.raw, &b.labels));
++        format!("{:?}{:?}{:?}{:?}{:?}{}{blocks:?}", self.body, self.mono, self.editor, self.spans, self.span.weight, self.span.italic)
+     }
+ }
+ 
+@@ -169,8 +346,20 @@ pub enum Item {
+     Image { rect: RectF, url: String },
+     /// Uma aba de um grupo de blocos de código (`lang`: a linguagem, a do clique).
+     Tab { rect: RectF, label: String, lang: String, active: bool },
+-    /// O botão Copiar de um bloco de código (`text`: o código inteiro).
+-    Copy { rect: RectF, text: String },
++    /// O botão Copiar de um bloco de código (`text`: o código inteiro). `header`: na faixa de
++    /// cima do bloco ([`CodeBlocks`]), só o texto, como um link discreto.
++    Copy { rect: RectF, text: String, header: bool },
++    /// O fim do bloco recolhido: da cor `color` transparente (em cima) à cheia (embaixo).
++    Fade { rect: RectF, color: Color },
++    /// Um botão das faixas do bloco de código `block` ([`CodeBlocks`]): o "Visualizar" e o
++    /// "Código" na faixa de cima (`active`: o que está à mostra) ou, com `bar`, a faixa
++    /// "Expandir código"/"Recolher código" embaixo.
++    CodeButton { rect: RectF, label: String, block: usize, action: CodeAction, active: bool, bar: bool },
++    /// A borda de um retângulo (um nó de um diagrama Mermaid; [`crate::mermaid`]).
++    Outline { rect: RectF, radius: f32, color: Color, width: f32 },
++    /// Um polígono (`closed`) ou uma linha de vários trechos de um diagrama Mermaid: o losango, a
++    /// ponta da seta, a ligação, a linha da vida (`dashed`: tracejada).
++    Path { points: Vec<PointF>, closed: bool, fill: Option<Color>, stroke: Option<Color>, width: f32, dashed: bool },
+ }
+ 
+ /// O que vem antes de um trecho de texto quando a cópia começa antes dele (em ordem: o mais
+@@ -211,7 +400,20 @@ pub struct TextPos {
+ impl Item {
+     pub fn rect(&self) -> RectF {
+         match self {
+-            Item::Text { rect, .. } | Item::Fill { rect, .. } | Item::Check { rect, .. } | Item::Image { rect, .. } | Item::Tab { rect, .. } | Item::Copy { rect, .. } => *rect,
++            Item::Text { rect, .. }
++            | Item::Fill { rect, .. }
++            | Item::Check { rect, .. }
++            | Item::Image { rect, .. }
++            | Item::Tab { rect, .. }
++            | Item::Copy { rect, .. }
++            | Item::Fade { rect, .. }
++            | Item::CodeButton { rect, .. }
++            | Item::Outline { rect, .. } => *rect,
++            Item::Path { points, .. } => {
++                let (x0, y0) = points.iter().fold((f32::MAX, f32::MAX), |(x, y), p| (x.min(p.x), y.min(p.y)));
++                let (x1, y1) = points.iter().fold((f32::MIN, f32::MIN), |(x, y), p| (x.max(p.x), y.max(p.y)));
++                if x0 > x1 { RectF::new(0.0, 0.0, 0.0, 0.0) } else { RectF::new(x0, y0, (x1 - x0).max(1.0), (y1 - y0).max(1.0)) }
++            }
+             Item::Line { from, to, .. } => RectF::new(from.x.min(to.x), from.y.min(to.y), (to.x - from.x).abs().max(1.0), (to.y - from.y).abs().max(1.0)),
+         }
+     }
+@@ -293,7 +495,7 @@ impl Layout {
+         measure: &mut dyn FnMut(&str, &TextStyle) -> f32,
+         images: &mut dyn FnMut(&str) -> Option<SizeF>,
+     ) -> Layout {
+-        let mut b = Builder { items: Vec::new(), next_sep: Sep::None, lang, headings: Vec::new(), pal: palette, measure, images };
++        let mut b = Builder { items: Vec::new(), next_sep: Sep::None, lang, headings: Vec::new(), pal: palette, measure, images, code_index: 0, in_preview: false };
+         let ctx = Ctx { color: palette.text, scale: 1.0, align: TextAlign::Leading, bold: false };
+         let y = b.blocks(blocks, 0.0, width, 0.0, ctx);
+         Layout { items: b.items, height: y.max(0.0), headings: b.headings }
+@@ -318,7 +520,15 @@ impl Layout {
+     /// O botão Copiar no ponto: o índice dele e o código.
+     pub fn copy_at(&self, p: PointF) -> Option<(usize, &str)> {
+         self.items.iter().enumerate().find_map(|(n, i)| match i {
+-            Item::Copy { rect, text } if rect.contains(p) => Some((n, text.as_str())),
++            Item::Copy { rect, text, .. } if rect.contains(p) => Some((n, text.as_str())),
++            _ => None,
++        })
++    }
++
++    /// O botão de uma faixa de bloco de código no ponto: o número do bloco e o que ele faz.
++    pub fn code_button_at(&self, p: PointF) -> Option<(usize, CodeAction)> {
++        self.items.iter().find_map(|i| match i {
++            Item::CodeButton { rect, block, action, .. } if rect.contains(p) => Some((*block, *action)),
+             _ => None,
+         })
+     }
+@@ -443,6 +653,11 @@ struct Builder<'a> {
+     pal: &'a Palette,
+     measure: &'a mut dyn FnMut(&str, &TextStyle) -> f32,
+     images: &'a mut dyn FnMut(&str) -> Option<SizeF>,
++    /// O número do próximo bloco de código ([`CodeBlocks`]).
++    code_index: usize,
++    /// Montando a prévia de um bloco ([`CodeBlocks`]): os blocos de código de dentro ficam como
++    /// numa página (sem faixa e sem número), e os links não viram `spans`.
++    in_preview: bool,
+ }
+ 
+ const HEADINGS: [f32; 6] = [1.8, 1.5, 1.25, 1.1, 1.0, 0.9];
+@@ -479,7 +694,8 @@ impl Builder<'_> {
+                 }
+             }
+             // (como no editor, cada bloco aparece: a dica junta o caminho e a assinatura)
+-            if run.len() >= 2 && self.pal.editor.is_none() {
++            // (no chat, cada bloco é uma mensagem à parte, com a faixa dele: sem abas)
++            if run.len() >= 2 && self.pal.editor.is_none() && self.pal.code_blocks.is_none() {
+                 y = self.code_tabs(&run, x, width, y, ctx);
+                 i += run.len();
+                 continue;
+@@ -610,6 +826,227 @@ impl Builder<'_> {
+         y + h
+     }
+ 
++    /// Um bloco de código como numa página: o fundo (com o canto `radius`), o realce do `Memo`
++    /// (linguagem desconhecida: tudo na cor do texto), a linha longa terminando em "…" e, com
++    /// `copy`, o botão Copiar no canto de cima. Devolve o fim (y).
++    #[allow(clippy::too_many_arguments)]
++    fn page_code(&mut self, code: &str, lang: &str, x: f32, width: f32, y: f32, ctx: Ctx, copy: bool, radius: f32) -> f32 {
++        let pad = 10.0;
++        let line_h = self.pal.mono.size * 1.5;
++        // O realce do `Memo` (linguagem desconhecida: tudo na cor do texto).
++        let expanded = code.replace('\t', "    ");
++        let spans = aylis_controls_base::syntax::highlight(lang, &expanded);
++        let lines: Vec<&str> = expanded.split('\n').collect();
++        let h = lines.len() as f32 * line_h + 2.0 * pad;
++        self.items.push(Item::Fill { rect: RectF::new(x, y, width, h), color: self.pal.code_bg, radius });
++        // As linhas vazias não viram trecho: a quebra conta todas até a próxima.
++        let mut previous: Option<usize> = None;
++        for (i, line) in lines.iter().enumerate() {
++            if line.is_empty() {
++                continue;
++            }
++            if let Some(p) = previous {
++                self.sep(Sep::Lines((i - p).min(3) as u8));
++            }
++            previous = Some(i);
++            let mut sep = self.take_sep();
++            // Um trecho por cor, lado a lado; o que passa da largura termina em "…".
++            let chars: Vec<char> = line.chars().collect();
++            let right = x + width - pad;
++            let line_y = y + pad + i as f32 * line_h;
++            let mut cx = x + pad;
++            let mut runs: Vec<(usize, usize, Color)> = Vec::new();
++            for s in spans.get(i).map(Vec::as_slice).unwrap_or(&[]) {
++                let color = self.pal.code_colors.color(s.kind, self.pal.dark, ctx.color);
++                let (start, end) = (s.start.min(chars.len()), s.end.min(chars.len()));
++                match runs.last_mut() {
++                    Some(last) if last.2 == color && last.1 == start => last.1 = end,
++                    _ if start < end => runs.push((start, end, color)),
++                    _ => {}
++                }
++            }
++            if runs.first().is_none_or(|r| r.0 > 0) || runs.last().is_none_or(|r| r.1 < chars.len()) {
++                // Trechos sem cobertura (não deveria acontecer): a linha inteira, sem cor.
++                runs = vec![(0, chars.len(), self.pal.code_colors.plain(ctx.color))];
++            }
++            for (start, end, color) in runs {
++                if cx >= right {
++                    break;
++                }
++                let text: String = chars[start..end].iter().collect();
++                let style = TextStyle { font: self.pal.mono.clone(), color, trimming: Trimming::Character, ..Default::default() };
++                let w = (self.measure)(&text, &style).min(right - cx);
++                let rect = RectF::new(cx, line_y, w, line_h);
++                self.items.push(Item::Text { rect, text, style, strike: false, underline: false, background: None, link: None, sep: std::mem::take(&mut sep) });
++                cx += w;
++            }
++        }
++        // O botão Copiar, no canto de cima.
++        if copy {
++            let label = aylis_core::messages::t("Copiar");
++            let mut font = self.pal.body.clone();
++            font.size *= 0.8;
++            let bw = (self.measure)(&label, &TextStyle { font, ..Default::default() }) + 16.0;
++            let bh = self.pal.body.size * 1.5;
++            self.items.push(Item::Copy { rect: RectF::new(x + width - bw - 6.0, y + 6.0, bw, bh), text: code.to_string(), header: false });
++        }
++        y + h
++    }
++
++    /// Um bloco de código como no chat ([`CodeBlocks`]): a faixa de cima (a linguagem, o
++    /// "Visualizar"/"Código" de quem tem prévia e o "Copiar"), o conteúdo (o código ou a prévia)
++    /// e, mais alto que o `max_height`, o recolhido com o degradê e a faixa de baixo.
++    fn chat_code(&mut self, code: &str, lang: &str, x: f32, width: f32, y: f32, ctx: Ctx) -> f32 {
++        let Some(blocks) = self.pal.code_blocks.clone() else { return y };
++        let n = self.code_index;
++        self.code_index += 1;
++        let lower = lang.to_ascii_lowercase();
++        let preview = if blocks.previews.contains(&lower) { preview_blocks(code, &lower) } else { None };
++        // O ```mermaid (IR-10 do Conversa): o desenho, quando o texto é um diagrama entendido;
++        // senão, só o código, sem o "Visualizar".
++        let diagram = if lower == "mermaid" && blocks.previews.contains(&lower) { crate::mermaid::parse(code) } else { None };
++        let has_preview = preview.is_some() || diagram.is_some();
++        let showing_preview = has_preview && !blocks.raw.contains(&n);
++        let labels = &blocks.labels;
++        // A faixa de cima (o `text-[10px]` e o `py-1` do web).
++        let mut small = self.pal.body.clone();
++        small.size *= 0.75;
++        let strip = (small.size * 2.3).round();
++        let pad = 12.0;
++        self.items.push(Item::Fill { rect: RectF::new(x, y, width, strip), color: blocks.header_bg, radius: 0.0 });
++        let small_style = TextStyle { font: small.clone(), color: self.pal.muted, v_align: TextAlign::Center, trimming: Trimming::Character, ..Default::default() };
++        // O "Copiar" na direita, na largura do texto mais largo dos dois.
++        let copy_w = (self.measure)(&labels.copy, &small_style).max((self.measure)(&labels.copied, &small_style)) + 4.0;
++        let copy_x = x + width - pad - copy_w;
++        // O "Visualizar"/"Código" à esquerda dele, numa pílula.
++        let mut left_end = copy_x - 8.0;
++        if has_preview {
++            let seg = |b: &mut Self, label: &str| (b.measure)(label, &small_style) + 12.0;
++            let (vw, cw) = (seg(self, &labels.view), seg(self, &labels.code));
++            let pill = RectF::new(copy_x - 8.0 - vw - cw - 4.0, y + 3.0, vw + cw + 4.0, strip - 6.0);
++            self.items.push(Item::Fill { rect: pill, color: self.pal.border, radius: 4.0 });
++            let view = RectF::new(pill.x + 2.0, pill.y + 2.0, vw, pill.height - 4.0);
++            let raw = RectF::new(view.right(), view.y, cw, view.height);
++            let active = if showing_preview { view } else { raw };
++            self.items.push(Item::Fill { rect: active, color: self.pal.code_bg, radius: 3.0 });
++            self.items.push(Item::CodeButton { rect: view, label: labels.view.clone(), block: n, action: CodeAction::View, active: showing_preview, bar: false });
++            self.items.push(Item::CodeButton { rect: raw, label: labels.code.clone(), block: n, action: CodeAction::Code, active: !showing_preview, bar: false });
++            left_end = pill.x - 8.0;
++        }
++        let name = if lang.is_empty() { labels.no_language.clone() } else { lang.to_string() };
++        let name_w = (self.measure)(&name, &small_style).min((left_end - x - pad).max(0.0));
++        let sep = self.take_sep();
++        self.items.push(Item::Text { rect: RectF::new(x + pad, y, name_w, strip), text: name, style: small_style, strike: false, underline: false, background: None, link: None, sep });
++        self.items.push(Item::Copy { rect: RectF::new(copy_x, y, copy_w, strip), text: code.to_string(), header: true });
++        // O conteúdo, logo embaixo.
++        let top = y + strip;
++        let start = self.items.len();
++        self.sep(Sep::Lines(1));
++        let bottom = match preview.filter(|_| showing_preview) {
++            Some(inner) => {
++                let fill = self.items.len();
++                self.items.push(Item::Fill { rect: RectF::new(x, top, width, 0.0), color: self.pal.code_bg, radius: 0.0 });
++                let inner_pad = 12.0;
++                self.in_preview = true;
++                let end = self.blocks(&inner, x + inner_pad, (width - 2.0 * inner_pad).max(0.0), top + inner_pad, ctx);
++                self.in_preview = false;
++                let end = end + inner_pad;
++                if let Some(Item::Fill { rect, .. }) = self.items.get_mut(fill) {
++                    rect.height = end - top;
++                }
++                end
++            }
++            None => match diagram.as_ref().filter(|_| showing_preview) {
++                Some(d) => self.diagram(d, x, width, top, ctx, 0.0),
++                // (o csv e o tsv saem sem cor, como o `plaintext` do web: o realce não os conhece)
++                None => self.page_code(code, lang, x, width, top, ctx, false, 0.0),
++            },
++        };
++        // Mais alto que o limite: recolhido (o degradê no fim) ou aberto, com a faixa embaixo.
++        if blocks.max_height <= 0.0 || bottom - top <= blocks.max_height + 1.0 {
++            return bottom;
++        }
++        let open = blocks.open.contains(&n);
++        let mut end = bottom;
++        if !open {
++            let limit = top + blocks.max_height;
++            clip_items(&mut self.items, start, limit);
++            let fade = 48.0f32.min(blocks.max_height);
++            self.items.push(Item::Fade { rect: RectF::new(x, limit - fade, width, fade), color: self.pal.code_bg });
++            end = limit;
++        }
++        let mut bar_font = self.pal.body.clone();
++        bar_font.size *= 0.8;
++        let bar_h = (bar_font.size * 2.2).round();
++        self.items.push(Item::Fill { rect: RectF::new(x, end, width, bar_h), color: blocks.header_bg, radius: 0.0 });
++        let (label, action) = if open { (labels.collapse.clone(), CodeAction::Collapse) } else { (labels.expand.clone(), CodeAction::Expand) };
++        self.items.push(Item::CodeButton { rect: RectF::new(x, end, width, bar_h), label, block: n, action, active: false, bar: true });
++        end + bar_h
++    }
++
++    /// O desenho de um diagrama Mermaid ([`crate::mermaid`]) num fundo de bloco de código (com o
++    /// canto `radius`), centrado na largura e, mais largo que ela, numa fonte menor (até a
++    /// metade). As cores vêm da paleta: o nó no tom do link, as ligações na cor apagada, a nota
++    /// no fundo do achado. Devolve o fim (y).
++    fn diagram(&mut self, diagram: &crate::mermaid::Diagram, x: f32, width: f32, y: f32, ctx: Ctx, radius: f32) -> f32 {
++        use crate::mermaid::{Shape, Tone};
++        let pad = 12.0;
++        let body = self.pal.body.clone();
++        let size = body.size * 0.9 * ctx.scale;
++        let drawing = {
++            let measure = &mut *self.measure;
++            let mut by_size = |s: &str, size: f32| measure(s, &TextStyle { font: FontSpec { size, ..body.clone() }, ..Default::default() });
++            crate::mermaid::draw_fit(diagram, size, (width - 2.0 * pad).max(0.0), &mut by_size)
++        };
++        let h = drawing.height + 2.0 * pad;
++        self.items.push(Item::Fill { rect: RectF::new(x, y, width, h), color: self.pal.code_bg, radius });
++        let pal = self.pal;
++        let tone = |t: Tone| -> Color {
++            match t {
++                Tone::Node => pal.link.with_opacity(0.12),
++                Tone::NodeBorder => pal.link.with_opacity(0.8),
++                Tone::Line => pal.muted,
++                Tone::Text => ctx.color,
++                Tone::Note => pal.highlight,
++                Tone::NoteBorder => pal.border,
++                Tone::Background => pal.code_bg,
++            }
++        };
++        let (ox, oy) = (x + ((width - drawing.width) / 2.0).max(pad), y + pad);
++        let at = |p: PointF| PointF::new(p.x + ox, p.y + oy);
++        let mut first = true;
++        for shape in drawing.shapes {
++            match shape {
++                Shape::Rect { rect, radius, fill, stroke } => {
++                    let rect = RectF::new(rect.x + ox, rect.y + oy, rect.width, rect.height);
++                    if let Some(f) = fill {
++                        self.items.push(Item::Fill { rect, color: tone(f), radius });
++                    }
++                    if let Some(s) = stroke {
++                        self.items.push(Item::Outline { rect, radius, color: tone(s), width: 1.0 });
++                    }
++                }
++                Shape::Polygon { points, fill, stroke } => {
++                    let points = points.into_iter().map(at).collect();
++                    self.items.push(Item::Path { points, closed: true, fill: fill.map(tone), stroke: stroke.map(tone), width: 1.0, dashed: false });
++                }
++                Shape::Polyline { points, tone: t, width, dashed } => {
++                    let points = points.into_iter().map(at).collect();
++                    self.items.push(Item::Path { points, closed: false, fill: None, stroke: Some(tone(t)), width, dashed });
++                }
++                Shape::Text { rect, text, size, tone: t } => {
++                    let rect = RectF::new(rect.x + ox, rect.y + oy, rect.width, rect.height);
++                    let style = TextStyle { font: FontSpec { size, ..body.clone() }, color: tone(t), v_align: TextAlign::Center, ..Default::default() };
++                    // O primeiro texto leva a separação de antes; os outros, um espaço (a cópia).
++                    let sep = if first { self.take_sep() } else { Sep::Space };
++                    first = false;
++                    self.items.push(Item::Text { rect, text, style, strike: false, underline: false, background: None, link: None, sep });
++                }
++            }
++        }
++        y + h
++    }
++
+     fn block(&mut self, block: &Block, x: f32, width: f32, y: f32, ctx: Ctx) -> f32 {
+         let body = self.pal.body.size;
+         match block {
+@@ -628,66 +1065,21 @@ impl Builder<'_> {
+                 bottom
+             }
+             Block::Code { text: code, lang } if self.pal.editor.is_some() => self.editor_code(code, lang, x, width, y, ctx),
+-            Block::Code { text: code, lang } => {
+-                let pad = 10.0;
+-                let line_h = self.pal.mono.size * 1.5;
+-                // O realce do `Memo` (linguagem desconhecida: tudo na cor do texto).
+-                let expanded = code.replace('\t', "    ");
+-                let spans = aylis_controls_base::syntax::highlight(lang, &expanded);
+-                let lines: Vec<&str> = expanded.split('\n').collect();
+-                let h = lines.len() as f32 * line_h + 2.0 * pad;
+-                self.items.push(Item::Fill { rect: RectF::new(x, y, width, h), color: self.pal.code_bg, radius: 6.0 });
+-                // As linhas vazias não viram trecho: a quebra conta todas até a próxima.
+-                let mut previous: Option<usize> = None;
+-                for (i, line) in lines.iter().enumerate() {
+-                    if line.is_empty() {
+-                        continue;
+-                    }
+-                    if let Some(p) = previous {
+-                        self.sep(Sep::Lines((i - p).min(3) as u8));
+-                    }
+-                    previous = Some(i);
+-                    let mut sep = self.take_sep();
+-                    // Um trecho por cor, lado a lado; o que passa da largura termina em "…".
+-                    let chars: Vec<char> = line.chars().collect();
+-                    let right = x + width - pad;
+-                    let line_y = y + pad + i as f32 * line_h;
+-                    let mut cx = x + pad;
+-                    let mut runs: Vec<(usize, usize, Color)> = Vec::new();
+-                    for s in spans.get(i).map(Vec::as_slice).unwrap_or(&[]) {
+-                        let color = aylis_controls_base::syntax::color(s.kind, self.pal.dark, ctx.color);
+-                        let (start, end) = (s.start.min(chars.len()), s.end.min(chars.len()));
+-                        match runs.last_mut() {
+-                            Some(last) if last.2 == color && last.1 == start => last.1 = end,
+-                            _ if start < end => runs.push((start, end, color)),
+-                            _ => {}
+-                        }
+-                    }
+-                    if runs.first().is_none_or(|r| r.0 > 0) || runs.last().is_none_or(|r| r.1 < chars.len()) {
+-                        // Trechos sem cobertura (não deveria acontecer): a linha inteira, sem cor.
+-                        runs = vec![(0, chars.len(), ctx.color)];
+-                    }
+-                    for (start, end, color) in runs {
+-                        if cx >= right {
+-                            break;
+-                        }
+-                        let text: String = chars[start..end].iter().collect();
+-                        let style = TextStyle { font: self.pal.mono.clone(), color, trimming: Trimming::Character, ..Default::default() };
+-                        let w = (self.measure)(&text, &style).min(right - cx);
+-                        let rect = RectF::new(cx, line_y, w, line_h);
+-                        self.items.push(Item::Text { rect, text, style, strike: false, underline: false, background: None, link: None, sep: std::mem::take(&mut sep) });
+-                        cx += w;
+-                    }
++            Block::Code { text: code, lang } if self.pal.code_blocks.is_some() && !self.in_preview => self.chat_code(code, lang, x, width, y, ctx),
++            // O ```mermaid de dentro da prévia de um ```md (o `substituirMermaidNoHtml` do web), com
++            // o `mermaid` nas prévias: o desenho; o que não se entende fica como código.
++            Block::Code { text: code, lang }
++                if self.in_preview
++                    && lang.eq_ignore_ascii_case("mermaid")
++                    && self.pal.code_blocks.as_ref().is_some_and(|b| b.previews.iter().any(|p| p == "mermaid"))
++                    && crate::mermaid::parse(code).is_some() =>
++            {
++                match crate::mermaid::parse(code) {
++                    Some(d) => self.diagram(&d, x, width, y, ctx, 6.0),
++                    None => self.page_code(code, lang, x, width, y, ctx, true, 6.0),
+                 }
+-                // O botão Copiar, no canto de cima.
+-                let label = aylis_core::messages::t("Copiar");
+-                let mut font = self.pal.body.clone();
+-                font.size *= 0.8;
+-                let bw = (self.measure)(&label, &TextStyle { font, ..Default::default() }) + 16.0;
+-                let bh = self.pal.body.size * 1.5;
+-                self.items.push(Item::Copy { rect: RectF::new(x + width - bw - 6.0, y + 6.0, bw, bh), text: code.clone() });
+-                y + h
+             }
++            Block::Code { text: code, lang } => self.page_code(code, lang, x, width, y, ctx, true, 6.0),
+             Block::Quote(inner) => {
+                 let bottom = self.blocks(inner, x + 16.0, width - 16.0, y, Ctx { color: self.pal.muted, ..ctx });
+                 self.items.push(Item::Fill { rect: RectF::new(x + 2.0, y, 3.0, (bottom - y).max(body)), color: self.pal.border, radius: 1.5 });
+@@ -880,6 +1272,11 @@ impl Builder<'_> {
+                     used_line = false;
+                 }
+                 Inline::Text { text, emphasis, link } => {
++                    // Na prévia de um bloco de código ([`CodeBlocks`]), o link dos `spans`
++                    // (`[@Ana](mention:7)` escrito no bloco) é só texto: não imita a menção da
++                    // bolha nem vai ao `on_span_click`.
++                    let unlinked = None;
++                    let link = if self.in_preview && link.as_deref().is_some_and(|l| self.pal.is_span(l)) { &unlinked } else { link };
+                     let mut font = if emphasis.code { self.pal.mono.clone() } else { self.pal.body.clone() };
+                     font.size *= ctx.scale;
+                     if emphasis.bold || ctx.bold {
+@@ -982,6 +1379,155 @@ impl Builder<'_> {
+     }
+ }
+ 
++/// Corta o que foi montado de `start` em diante na altura `limit` (o bloco de código
++/// recolhido): o texto e as peças que passam dela saem; o fundo e as linhas encurtam.
++fn clip_items(items: &mut Vec<Item>, start: usize, limit: f32) {
++    let tail: Vec<Item> = items.drain(start.min(items.len())..).collect();
++    for mut item in tail {
++        let keep = match &mut item {
++            Item::Fill { rect, .. } | Item::Fade { rect, .. } => {
++                rect.height = rect.height.min(limit - rect.y);
++                rect.y < limit
++            }
++            Item::Line { from, to, .. } => {
++                from.y = from.y.min(limit);
++                to.y = to.y.min(limit);
++                from.y < limit || to.y < limit
++            }
++            other => other.rect().bottom() <= limit + 0.5,
++        };
++        if keep {
++            items.push(item);
++        }
++    }
++}
++
++/// A prévia de um bloco ([`CodeBlocks`]): o `md`/`markdown` lido como Markdown; o `csv`/`tsv`
++/// como tabela ([`csv_table`]). Outra linguagem, ou sem nada para mostrar: `None`.
++fn preview_blocks(code: &str, lang: &str) -> Option<Vec<Block>> {
++    match lang {
++        "md" | "markdown" => Some(crate::parse::parse(code)).filter(|b| !b.is_empty()),
++        "csv" | "tsv" => csv_table(code, if lang == "tsv" { '\t' } else { csv_separator(code) }),
++        _ => None,
++    }
++}
++
++/// As linhas e as células de um CSV/TSV: as aspas (`"a;b"`, `"com ""aspas"""` e a quebra de
++/// linha dentro delas, como o Excel copia a célula com Enter); `\r\n` e `\r` também terminam a
++/// linha; as linhas vazias (só espaços) ficam de fora.
++pub fn csv_rows(text: &str, separator: char) -> Vec<Vec<String>> {
++    let mut rows: Vec<Vec<String>> = Vec::new();
++    let mut row: Vec<String> = Vec::new();
++    let mut cell = String::new();
++    let mut quoted = false;
++    let mut cell_start = true;
++    let mut chars = text.chars().peekable();
++    let close_row = |rows: &mut Vec<Vec<String>>, row: &mut Vec<String>, cell: &mut String| {
++        row.push(std::mem::take(cell));
++        let row = std::mem::take(row);
++        if row.iter().any(|c| !c.trim().is_empty()) {
++            rows.push(row);
++        }
++    };
++    while let Some(c) = chars.next() {
++        if quoted {
++            match c {
++                '"' if chars.peek() == Some(&'"') => {
++                    cell.push('"');
++                    chars.next();
++                }
++                '"' => quoted = false,
++                _ => cell.push(c),
++            }
++            continue;
++        }
++        match c {
++            '"' if cell_start => {
++                quoted = true;
++                cell_start = false;
++            }
++            '\n' | '\r' => {
++                if c == '\r' && chars.peek() == Some(&'\n') {
++                    chars.next();
++                }
++                close_row(&mut rows, &mut row, &mut cell);
++                cell_start = true;
++            }
++            _ if c == separator => {
++                row.push(std::mem::take(&mut cell));
++                cell_start = true;
++            }
++            _ => {
++                cell.push(c);
++                cell_start = false;
++            }
++        }
++    }
++    if !cell.is_empty() || !row.is_empty() {
++        close_row(&mut rows, &mut row, &mut cell);
++    }
++    rows
++}
++
++/// O separador de um CSV: o `;` (o Excel em português) ou a vírgula, o que der o mesmo número
++/// de colunas (pelo menos duas) em todas as linhas; no empate, o que der mais colunas.
++pub fn csv_separator(text: &str) -> char {
++    let even = |rows: &[Vec<String>]| rows.first().is_some_and(|r| r.len() >= 2 && rows.iter().all(|x| x.len() == r.len()));
++    let (semicolon, comma) = (csv_rows(text, ';'), csv_rows(text, ','));
++    match (even(&semicolon), even(&comma)) {
++        (true, false) => ';',
++        (false, true) => ',',
++        _ if semicolon.first().map_or(0, Vec::len) >= comma.first().map_or(0, Vec::len) => ';',
++        _ => ',',
++    }
++}
++
++/// Número, valor em reais ou porcentagem (`-1.234,5`, `R$ 10`, `12%`): a coluna só com eles
++/// fica à direita.
++fn table_number(value: &str) -> bool {
++    let space = |c: char| matches!(c, ' ' | '\t' | '\u{A0}' | '\u{202F}');
++    let mut rest = value.strip_prefix(['-', '+']).unwrap_or(value);
++    if let Some(after) = rest.strip_prefix("R$") {
++        rest = after.trim_start_matches(space);
++    }
++    let rest = rest.strip_suffix('%').unwrap_or(rest);
++    let mut chars = rest.chars();
++    chars.next().is_some_and(|c| c.is_ascii_digit()) && chars.all(|c| c.is_ascii_digit() || c == '.' || c == ',' || space(c))
++}
++
++/// A tabela de um CSV/TSV (a do chat do web): a primeira linha é o cabeçalho, as linhas curtas
++/// ganham células vazias, as células perdem os espaços das pontas (a quebra de dentro fica), e
++/// a coluna em que todo valor do corpo é número fica à direita. Sem nada: `None`.
++pub fn csv_table(text: &str, separator: char) -> Option<Vec<Block>> {
++    let rows = csv_rows(text, separator);
++    let cols = rows.iter().map(Vec::len).max().filter(|c| *c > 0)?;
++    let rows: Vec<Vec<String>> = rows
++        .into_iter()
++        .map(|mut r| {
++            r.resize(cols, String::new());
++            r.into_iter().map(|c| c.trim().to_string()).collect()
++        })
++        .collect();
++    let aligns = (0..cols)
++        .map(|c| {
++            let mut values = rows.iter().skip(1).map(|r| r[c].as_str()).filter(|v| !v.is_empty()).peekable();
++            if values.peek().is_some() && values.all(table_number) { TextAlign::Trailing } else { TextAlign::Leading }
++        })
++        .collect();
++    let cell = |text: &str| -> Vec<Inline> {
++        let mut out = Vec::new();
++        for (i, line) in text.split('\n').enumerate() {
++            if i > 0 {
++                out.push(Inline::Break);
++            }
++            out.push(Inline::Text { text: line.trim_end_matches('\r').to_string(), emphasis: Default::default(), link: None });
++        }
++        out
++    };
++    let rows = rows.iter().map(|r| r.iter().map(|c| cell(c)).collect()).collect();
++    Some(vec![Block::Table { aligns, rows }])
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+@@ -1052,6 +1598,30 @@ mod tests {
+         assert_eq!(t, ["let nome = \"aylis\";"]);
+     }
+ 
++    /// As cores `code_*` do tema (a paleta do projeto) trocam as do realce, o texto sem realce e
++    /// o fundo do bloco; a que o tema não tem fica a de sempre.
++    #[test]
++    fn code_colors_come_from_the_theme_when_it_has_them() {
++        let mut theme = Theme::light();
++        let (keyword, text, bg) = (Color::rgb(0xD7, 0x3A, 0x49), Color::rgb(0x24, 0x29, 0x2E), Color::rgb(0xFC, 0xFC, 0xFD));
++        theme.colors.insert("code_keyword".into(), keyword);
++        theme.colors.insert("code_text".into(), text);
++        theme.colors.insert("code_background".into(), bg);
++        let pal = Palette::from_theme(&theme, 0.0);
++        assert_eq!(pal.code_bg, bg);
++        let mut measure = |s: &str, _: &TextStyle| s.chars().count() as f32 * 7.0;
++        let mut images = |_: &str| None;
++        let l = Layout::build(&parse("```rust\nlet nome = \"aylis\";\n```"), 500.0, &pal, &mut measure, &mut images);
++        let color_of = |word: &str| l.items.iter().find_map(|i| if let Item::Text { text, style, .. } = i { (text.trim() == word).then_some(style.color) } else { None });
++        assert_eq!(color_of("let"), Some(keyword));
++        assert_eq!(color_of("nome ="), Some(text), "o texto sem realce na cor do código, não na do texto em volta");
++        let string = aylis_controls_base::syntax::color(aylis_controls_base::syntax::TokenKind::String, false, text);
++        assert_eq!(color_of("\"aylis\""), Some(string), "sem o code_string, a do Light+");
++        assert!(l.items.iter().any(|i| matches!(i, Item::Fill { color, .. } if *color == bg)), "o fundo do bloco");
++        // Sem as cores no tema, nada muda.
++        assert_eq!(Palette::from_theme(&Theme::light(), 0.0).code_colors, CodeColors::default());
++    }
++
+     /// Com a cara do editor (a dica do código da IDE): a assinatura comprida quebra depois de
+     /// uma vírgula e continua embaixo (antes terminava em "…"), dentro da largura; o bloco sem
+     /// linguagem fica com a do editor (colorido); não há botão Copiar nem abas; e copiar a
+@@ -1189,4 +1759,237 @@ mod tests {
+         assert!(l.height > 150.0, "{}", l.height);
+         assert!(l.items.iter().any(|i| matches!(i, Item::Fill { radius, .. } if *radius == 6.0)), "bloco de código");
+     }
++
++    // ----- os blocos de código como no chat (o `code_header`; IR-86 do Conversa) -----
++
++    fn chat_blocks(max_height: f32, open: &[usize], raw: &[usize]) -> CodeBlocks {
++        CodeBlocks {
++            max_height,
++            previews: span_schemes("md, markdown, csv, tsv"),
++            open: open.to_vec(),
++            raw: raw.to_vec(),
++            header_bg: Color::BLACK,
++            labels: CodeLabels::default(),
++        }
++    }
++
++    fn build_chat(md: &str, width: f32, blocks: CodeBlocks) -> (Layout, Palette) {
++        let mut pal = Palette::from_theme(&Theme::light(), 0.0);
++        pal.spans = span_schemes("mention");
++        pal.code_blocks = Some(blocks);
++        let mut measure = |s: &str, _: &TextStyle| s.chars().count() as f32 * 7.0;
++        let mut images = |_: &str| None;
++        (Layout::build(&parse(md), width, &pal, &mut measure, &mut images), pal)
++    }
++
++    fn texts(l: &Layout) -> Vec<&str> {
++        l.items.iter().filter_map(|i| if let Item::Text { text, .. } = i { Some(text.as_str()) } else { None }).collect()
++    }
++
++    fn buttons(l: &Layout) -> Vec<(usize, CodeAction, bool, bool)> {
++        l.items.iter().filter_map(|i| if let Item::CodeButton { block, action, active, bar, .. } = i { Some((*block, *action, *active, *bar)) } else { None }).collect()
++    }
++
++    /// A faixa de cima: a linguagem (ou "code") e o "Copiar" com o código inteiro; sem as abas,
++    /// mesmo com dois blocos seguidos em linguagens diferentes.
++    #[test]
++    fn the_chat_code_block_has_a_header_with_the_language_and_copy() {
++        let (l, _) = build_chat("```rust\nfn a() {}\n```\n\n```python\nx = 1\n```\n\n```\nsem\n```", 400.0, chat_blocks(0.0, &[], &[]));
++        assert!(!l.items.iter().any(|i| matches!(i, Item::Tab { .. })), "sem abas no chat");
++        let t = texts(&l);
++        for name in ["rust", "python", "code"] {
++            assert!(t.contains(&name), "a faixa com {name}: {t:?}");
++        }
++        let copies: Vec<(&str, bool)> = l.items.iter().filter_map(|i| if let Item::Copy { text, header, .. } = i { Some((text.as_str(), *header)) } else { None }).collect();
++        assert_eq!(copies, vec![("fn a() {}", true), ("x = 1", true), ("sem", true)]);
++        assert!(buttons(&l).is_empty(), "curto e sem prévia: sem botões");
++        // O "Copiar" fica dentro da faixa, à direita, e o clique nele acha o código.
++        let rect = l.items.iter().find_map(|i| if let Item::Copy { rect, .. } = i { Some(*rect) } else { None }).unwrap();
++        assert!(rect.right() <= 400.0 && rect.x > 200.0 && rect.y == 0.0, "{rect:?}");
++        assert_eq!(l.copy_at(rect.center()).map(|(_, c)| c), Some("fn a() {}"));
++    }
++
++    /// O bloco mais alto que o `max_height`: recolhido na altura, com o degradê e o "Expandir
++    /// código"; aberto (`open`), inteiro, com o "Recolher código". O número é o da ordem.
++    #[test]
++    fn a_tall_chat_code_block_collapses_and_expands() {
++        let code: String = (0..40).map(|i| format!("linha {i}")).collect::<Vec<_>>().join("\n");
++        // (sem linguagem: cada linha é um trecho só, sem as cores)
++        let md = format!("```\ncurto\n```\n\n```\n{code}\n```");
++        let (closed, pal) = build_chat(&md, 400.0, chat_blocks(240.0, &[], &[]));
++        let (open, _) = build_chat(&md, 400.0, chat_blocks(240.0, &[1], &[]));
++        let strip = (pal.body.size * 0.75 * 2.3).round();
++        let bar = (pal.body.size * 0.8 * 2.2).round();
++        let line_h = pal.mono.size * 1.5;
++        let short = strip + line_h + 20.0;
++        let gap = pal.body.size * 0.75;
++        let second = short + gap;
++        assert!((closed.height - (second + strip + 240.0 + bar)).abs() < 0.5, "240 mais a faixa de baixo: {}", closed.height);
++        assert_eq!(buttons(&closed), vec![(1, CodeAction::Expand, false, true)]);
++        assert!(closed.items.iter().any(|i| matches!(i, Item::Fade { .. })), "o degradê no fim");
++        assert!(texts(&closed).iter().all(|t| *t != "linha 39"), "a linha de baixo some");
++        let limit = second + strip + 240.0;
++        assert!(closed.items.iter().all(|i| !matches!(i, Item::Text { .. }) || i.rect().bottom() <= limit + 0.5));
++        let full = strip + 40.0 * line_h + 20.0;
++        assert!((open.height - (second + full + bar)).abs() < 0.5, "aberto, inteiro: {}", open.height);
++        assert_eq!(buttons(&open), vec![(1, CodeAction::Collapse, false, true)]);
++        assert!(texts(&open).contains(&"linha 39"));
++        assert!(!open.items.iter().any(|i| matches!(i, Item::Fade { .. })));
++        // O clique na faixa acha o bloco e o que fazer.
++        let rect = closed.items.iter().find_map(|i| if let Item::CodeButton { rect, .. } = i { Some(*rect) } else { None }).unwrap();
++        assert_eq!(closed.code_button_at(rect.center()), Some((1, CodeAction::Expand)));
++        // Sem limite: inteiro, sem a faixa.
++        let (free, _) = build_chat(&md, 400.0, chat_blocks(0.0, &[], &[]));
++        assert!(buttons(&free).is_empty());
++    }
++
++    /// O ```` ```csv ```` aparece como tabela (os números à direita), com o "Visualizar"/"Código"
++    /// na faixa; o "Copiar" copia o original; com o `raw`, o código.
++    #[test]
++    fn csv_and_tsv_blocks_show_as_tables_with_view_and_code() {
++        let csv = "nome;valor\nAna;10\n\"Bia; Silva\";2,5";
++        let md = format!("```csv\n{csv}\n```");
++        let (table, _) = build_chat(&md, 400.0, chat_blocks(0.0, &[], &[]));
++        let t = texts(&table);
++        for cell in ["nome", "valor", "Ana", "10", "2,5"] {
++            assert!(t.contains(&cell), "{cell}: {t:?}");
++        }
++        assert!(t.iter().any(|x| x.contains("Bia;")), "a célula entre aspas fica inteira: {t:?}");
++        assert!(!t.iter().any(|x| x.contains("nome;valor")), "sem o texto cru");
++        assert_eq!(buttons(&table), vec![(0, CodeAction::View, true, false), (0, CodeAction::Code, false, false)]);
++        let copy = table.items.iter().find_map(|i| if let Item::Copy { text, .. } = i { Some(text.as_str()) } else { None });
++        assert_eq!(copy, Some(csv), "o Copiar leva o original");
++        let (raw, _) = build_chat(&md, 400.0, chat_blocks(0.0, &[], &[0]));
++        assert!(texts(&raw).iter().any(|x| x.contains("nome;valor")), "o código: {:?}", texts(&raw));
++        assert_eq!(buttons(&raw), vec![(0, CodeAction::View, false, false), (0, CodeAction::Code, true, false)]);
++        // A coluna de números à direita; o TSV pelo tab.
++        let blocks = csv_table(csv, ';').expect("a tabela");
++        let [Block::Table { aligns, rows }] = blocks.as_slice() else { panic!("uma tabela: {blocks:?}") };
++        assert_eq!(aligns, &vec![TextAlign::Leading, TextAlign::Trailing]);
++        assert_eq!(rows.len(), 3);
++        assert_eq!(csv_rows("a\tb\n\n1\t2", '\t'), vec![vec!["a".to_string(), "b".into()], vec!["1".into(), "2".into()]]);
++        assert_eq!(csv_rows("\"com \"\"aspas\"\"\",\"x\ny\"\r\n3,4", ','), vec![vec!["com \"aspas\"".to_string(), "x\ny".into()], vec!["3".into(), "4".into()]]);
++        assert_eq!(csv_separator("a;b\n1;2"), ';');
++        assert_eq!(csv_separator("a,b\n1,2"), ',');
++        assert!(table_number("R$ 1.234,56") && table_number("-12%") && !table_number("abc") && !table_number(""));
++        // Sem o `csv` na lista das prévias: só o código.
++        let mut no_preview = chat_blocks(0.0, &[], &[]);
++        no_preview.previews.clear();
++        let (plain, _) = build_chat(&md, 400.0, no_preview);
++        assert!(buttons(&plain).is_empty());
++    }
++
++    /// O ```` ```md ```` aparece formatado; o link dos `spans` escrito nele é só texto (não imita a
++    /// menção nem vai ao `on_span_click`), e o bloco de código de dentro fica como numa página.
++    #[test]
++    fn md_blocks_preview_without_spans() {
++        let md = "````md\n# Título\n[@Ana](mention:7) e [site](https://x.dev)\n\n```rust\nfn x() {}\n```\n````";
++        let (l, _) = build_chat(md, 400.0, chat_blocks(0.0, &[], &[]));
++        let t = texts(&l);
++        assert!(t.contains(&"Título") && t.iter().any(|x| x.contains("@Ana")), "{t:?}");
++        assert!(!t.iter().any(|x| x.contains("# Título")), "formatado, não cru");
++        let links: Vec<&str> = l.items.iter().filter_map(|i| if let Item::Text { link: Some(k), .. } = i { Some(k.as_str()) } else { None }).collect();
++        assert_eq!(links, vec!["https://x.dev"], "a menção de mentira não é link");
++        // O bloco de dentro: o Copiar de página, sem número (só o de fora tem os botões).
++        let copies: Vec<bool> = l.items.iter().filter_map(|i| if let Item::Copy { header, .. } = i { Some(*header) } else { None }).collect();
++        assert_eq!(copies, vec![true, false]);
++        assert!(buttons(&l).iter().all(|b| b.0 == 0));
++    }
++
++    #[test]
++    fn block_numbers_read_and_write_the_lists() {
++        assert_eq!(block_numbers(" 2, 0;x,2 "), vec![0, 2]);
++        assert_eq!(block_list(&[0, 2]), "0,2");
++        assert!(block_numbers("").is_empty());
++        assert_eq!(CodeAction::Expand.name(), "open");
++    }
++
++    // ----- o ```mermaid (IR-10 do Conversa) -----
++
++    fn mermaid_blocks(raw: &[usize]) -> CodeBlocks {
++        let mut b = chat_blocks(0.0, &[], raw);
++        b.previews.push("mermaid".into());
++        b
++    }
++
++    fn paths(l: &Layout) -> usize {
++        l.items.iter().filter(|i| matches!(i, Item::Path { .. })).count()
++    }
++
++    /// O fluxograma entendido ganha o "Visualizar" (o desenho: os nós com a borda, as ligações e
++    /// as pontas, os textos dos nós, sem o código cru) e o "Código" (o texto como veio); o
++    /// "Copiar" copia o original nos dois.
++    #[test]
++    fn a_mermaid_block_previews_the_drawing() {
++        let code = "graph TD\n  A[Início] --> B{Ok?}\n  B -->|Sim| C(Fim)";
++        let md = format!("```mermaid\n{code}\n```");
++        let (l, _) = build_chat(&md, 400.0, mermaid_blocks(&[]));
++        assert_eq!(buttons(&l), vec![(0, CodeAction::View, true, false), (0, CodeAction::Code, false, false)]);
++        let t = texts(&l);
++        for word in ["Início", "Ok?", "Sim", "Fim"] {
++            assert!(t.contains(&word), "{word}: {t:?}");
++        }
++        assert!(!t.iter().any(|x| x.contains("-->")), "o desenho, não o código: {t:?}");
++        assert!(paths(&l) >= 5, "duas ligações, duas pontas e o losango: {}", paths(&l));
++        assert_eq!(l.items.iter().filter(|i| matches!(i, Item::Outline { .. })).count(), 2, "a borda dos dois retângulos");
++        assert_eq!(l.copy_at(l.items.iter().find_map(|i| if let Item::Copy { rect, .. } = i { Some(rect.center()) } else { None }).unwrap()).map(|(_, c)| c), Some(code));
++        // Tudo dentro da largura.
++        for i in &l.items {
++            assert!(i.rect().right() <= 400.5, "{i:?}");
++        }
++        // O "Código": o texto, sem o desenho.
++        let (raw, _) = build_chat(&md, 400.0, mermaid_blocks(&[0]));
++        assert_eq!(buttons(&raw), vec![(0, CodeAction::View, false, false), (0, CodeAction::Code, true, false)]);
++        assert!(texts(&raw).iter().any(|x| x.contains("-->")), "o código");
++        assert_eq!(paths(&raw), 0);
++    }
++
++    /// O diagrama de sequência também desenha.
++    #[test]
++    fn a_mermaid_sequence_previews_the_drawing() {
++        let md = "```mermaid\nsequenceDiagram\n  Ana->>Bruno: Oi\n  Bruno-->>Ana: Olá\n```";
++        let (l, _) = build_chat(md, 400.0, mermaid_blocks(&[]));
++        assert!(!buttons(&l).is_empty());
++        let t = texts(&l);
++        assert!(t.contains(&"Ana") && t.contains(&"Bruno") && t.contains(&"Oi") && t.contains(&"Olá"), "{t:?}");
++        let dashed = l.items.iter().filter(|i| matches!(i, Item::Path { dashed: true, .. })).count();
++        assert_eq!(dashed, 3, "as duas linhas da vida e a resposta");
++    }
++
++    /// O que não se entende fica só com o código, sem o "Visualizar"; sem o `mermaid` nas
++    /// prévias, também.
++    #[test]
++    fn a_mermaid_block_not_understood_keeps_the_code() {
++        let (l, _) = build_chat("```mermaid\npie title Pets\n\"Cães\" : 3\n```", 400.0, mermaid_blocks(&[]));
++        assert!(buttons(&l).is_empty());
++        assert!(texts(&l).iter().any(|x| x.contains("pie")));
++        assert_eq!(paths(&l), 0);
++        let (off, _) = build_chat("```mermaid\ngraph TD\nA-->B\n```", 400.0, chat_blocks(0.0, &[], &[]));
++        assert!(buttons(&off).is_empty());
++        assert_eq!(paths(&off), 0);
++    }
++
++    /// O ```` ```mermaid ```` dentro da prévia de um ```` ```md ```` vira desenho (o web troca o
++    /// bloco pelo diagrama); o inválido fica como código de página.
++    #[test]
++    fn a_mermaid_inside_an_md_preview_draws() {
++        let md = "````md\n# Fluxo\n\n```mermaid\ngraph LR\nX --> Y\n```\n\n```mermaid\nnão é diagrama\n```\n````";
++        let (l, _) = build_chat(md, 400.0, mermaid_blocks(&[]));
++        let t = texts(&l);
++        assert!(t.contains(&"X") && t.contains(&"Y"), "{t:?}");
++        assert!(!t.iter().any(|x| x.contains("X --> Y")), "o desenho: {t:?}");
++        assert!(t.iter().any(|x| x.contains("não é diagrama")), "o inválido como código");
++        assert!(paths(&l) >= 2);
++    }
++
++    /// O desenho mais largo que o bloco fica numa fonte menor e cabe (até a metade da fonte).
++    #[test]
++    fn a_wide_mermaid_drawing_fits_the_block() {
++        let md = "```mermaid\ngraph LR\nA[um texto comprido] --> B[outro texto comprido] --> C[mais um texto comprido]\n```";
++        let (l, _) = build_chat(md, 300.0, mermaid_blocks(&[]));
++        assert!(paths(&l) > 0);
++        let fonts: Vec<f32> = l.items.iter().filter_map(|i| if let Item::Text { text, style, .. } = i { (text == "um texto comprido").then_some(style.font.size) } else { None }).collect();
++        assert_eq!(fonts.len(), 1);
++        assert!(fonts[0] < Palette::from_theme(&Theme::light(), 0.0).body.size * 0.9, "a fonte menor: {}", fonts[0]);
++    }
+ }
+diff --git a/crates/aylis-markdown/src/lib.rs b/crates/aylis-markdown/src/lib.rs
+index 82266331..e4538813 100644
+--- a/crates/aylis-markdown/src/lib.rs
++++ b/crates/aylis-markdown/src/lib.rs
+@@ -15,6 +15,7 @@
+ //! tabelas (com alinhamento), linhas horizontais, links e imagens (do projeto).
+ 
+ pub mod layout;
++pub mod mermaid;
+ pub mod parse;
+ 
+ use std::cell::{Cell, RefCell};
+@@ -24,7 +25,10 @@ use aylis_core::{
+     PointF, PointerButton, PointerEvent, PointerKind, RectF, Shadow, SizeF, Stroke, TextStyle, Theme, Ui, WheelEvent, properties,
+ };
+ 
+-pub use layout::{EditorCode, Heading, Item, Layout, Palette, Sep, SpanLook, TextPos, is_span, slug, span_schemes};
++pub use layout::{
++    CodeAction, CodeBlocks, CodeLabels, EditorCode, Heading, Item, Layout, Palette, Sep, SpanLook, TextPos, block_list, block_numbers, csv_rows, csv_separator, csv_table, is_span,
++    slug, span_schemes,
++};
+ pub use parse::{Block, Inline, parse};
+ 
+ /// Texto em Markdown (um rótulo com texto rico).
+@@ -55,6 +59,27 @@ pub struct Markdown {
+     pub code_theme: String,
+     /// A linguagem dos blocos sem linguagem na cerca (`rust`, `python`...).
+     pub code_language: String,
++    /// Os blocos de código como no chat ([`CodeBlocks`]): a faixa de cima com a linguagem e o
++    /// "Copiar" ("Copiado!" por 2 s), sem as abas por linguagem. Vale fora do `editor_look`.
++    pub code_header: bool,
++    /// Com o `code_header`: o bloco mais alto que isto fica recolhido, com o degradê e o
++    /// "Expandir código" embaixo (0: sem limite).
++    pub code_max_height: f32,
++    /// Com o `code_header`: as linguagens que aparecem formatadas, com o "Visualizar"/"Código"
++    /// na faixa (`md, markdown, csv, tsv`: o Markdown do bloco, sem os `spans`; o CSV e o TSV
++    /// como tabela, com a coluna de números à direita; `mermaid`: o desenho do fluxograma e do
++    /// diagrama de sequência, [`mermaid`], também dentro da prévia de um `md`; o diagrama que não
++    /// se entende fica só com o código). O "Copiar" copia o texto original.
++    pub code_previews: String,
++    /// Os blocos abertos (o "Expandir código"), pelo número da ordem no texto (`0,2`). O clique
++    /// muda a lista e avisa o `on_code_toggle` (`open:2`, `close:2`, `view:2`, `raw:2`); numa
++    /// lista virtual, quem preenche a linha guarda e devolve a lista (a medida da altura usa
++    /// outra cópia da linha).
++    pub code_open: String,
++    /// Os blocos com prévia mostrando o código (o "Código"), como o `code_open`.
++    pub code_raw: String,
++    /// Quando o "Copiado!" da faixa apareceu (o tempo da pintura): some depois de 2 s.
++    copied_at: Cell<Option<f64>>,
+     /// O título para onde rolar: o identificador (`gravar-no-banco`, com ou sem `#`) ou o texto
+     /// dele (o "Nesta página" de uma documentação, um link `pagina.md#secao`).
+     pub anchor: String,
+@@ -127,6 +152,12 @@ impl Default for Markdown {
+             editor_look: false,
+             code_theme: String::new(),
+             code_language: String::new(),
++            code_header: false,
++            code_max_height: 0.0,
++            code_previews: String::new(),
++            code_open: String::new(),
++            code_raw: String::new(),
++            copied_at: Cell::new(None),
+             anchor: String::new(),
+             anchored: RefCell::default(),
+             highlight: String::new(),
+@@ -173,6 +204,25 @@ impl Markdown {
+         self.scroll.set(0.0);
+     }
+ 
++    /// O clique numa faixa do bloco de código `n` ([`CodeAction`]): o `code_open` (abrir,
++    /// recolher) ou o `code_raw` (o "Código", o "Visualizar") muda, e o layout é refeito.
++    pub fn toggle_code(&mut self, n: usize, action: CodeAction) {
++        let (list, add) = match action {
++            CodeAction::Expand => (&mut self.code_open, true),
++            CodeAction::Collapse => (&mut self.code_open, false),
++            CodeAction::Code => (&mut self.code_raw, true),
++            CodeAction::View => (&mut self.code_raw, false),
++        };
++        let mut numbers = block_numbers(list);
++        numbers.retain(|&x| x != n);
++        if add {
++            numbers.push(n);
++            numbers.sort_unstable();
++        }
++        *list = block_list(&numbers);
++        self.sync("code_open");
++    }
++
+     fn sync(&mut self, name: &str) {
+         // O título pedido de novo (o mesmo do "Nesta página", depois de rolar) rola de novo; o
+         // texto continua o mesmo, sem refazer o layout.
+@@ -245,6 +295,14 @@ impl Markdown {
+         palette.editor = self.editor_code.clone();
+         palette.text = text;
+         palette.spans = span_schemes(&self.spans);
++        palette.code_blocks = self.code_header.then(|| CodeBlocks {
++            max_height: self.code_max_height.max(0.0),
++            previews: span_schemes(&self.code_previews),
++            open: block_numbers(&self.code_open),
++            raw: block_numbers(&self.code_raw),
++            header_bg: theme.color("border"),
++            labels: CodeLabels::translated(),
++        });
+         palette.apply_parts(theme, cb.map_or("", |c| c.style()));
+         palette
+     }
+@@ -398,9 +456,14 @@ impl Component for Markdown {
+         editor_look: bool => "Appearance",
+         code_theme: String => "Appearance",
+         code_language: String => "Appearance",
++        code_header: bool => "Appearance",
++        code_max_height: f32 => "Appearance",
++        code_previews: String => "Behavior",
++        code_open: String => "Data",
++        code_raw: String => "Data",
+         selectable: bool => "Behavior",
+         spans: String => "Behavior";
+-        events: on_link: String, on_span_click: String;
++        events: on_link: String, on_span_click: String, on_code_toggle: String;
+         on_set: sync
+     }
+ 
+@@ -514,8 +577,20 @@ impl Component for Markdown {
+                     canvas.fill_rect(RectF::new(rect.x + x0 - 1.0, rect.y, x1 - x0 + 2.0, rect.height), 2.0, &found);
+                 }
+             }
+-            if let Item::Copy { rect, .. } = item {
+-                draw_copy(canvas, ctx, *rect, self.copy_hover == Some(n), self.copied == Some(n));
++            if let Item::Copy { rect, header, .. } = item {
++                let mut copied = self.copied == Some(n);
++                if copied && *header {
++                    // O "Copiado!" da faixa fica 2 s (o web), contados da primeira pintura depois
++                    // do clique.
++                    let since = self.copied_at.get().unwrap_or(ctx.time);
++                    self.copied_at.set(Some(since));
++                    copied = ctx.time - since < 2.0;
++                    if copied {
++                        ctx.request_frame_at(since + 2.0);
++                    }
++                }
++                let labels = palette.code_blocks.as_ref().map(|b| &b.labels).filter(|_| *header);
++                draw_copy(canvas, ctx, *rect, self.copy_hover == Some(n), copied, labels);
+                 continue;
+             }
+             if own_background {
+@@ -605,7 +680,7 @@ impl Component for Markdown {
+             return;
+         }
+         let at = self.content_point(event.position);
+-        if self.cache.borrow().as_ref().is_some_and(|(_, _, l)| l.copy_at(at).is_some()) {
++        if self.cache.borrow().as_ref().is_some_and(|(_, _, l)| l.copy_at(at).is_some() || l.code_button_at(at).is_some()) {
+             return;
+         }
+         // Sem o `selectable`, o clique só vale para os links (no soltar).
+@@ -663,7 +738,8 @@ impl Component for Markdown {
+             ctx.repaint();
+         }
+         let over_text = self.cache.borrow().as_ref().is_some_and(|(_, _, l)| l.items.iter().any(|i| matches!(i, Item::Text { rect, .. } if rect.contains(at))));
+-        let cursor = if copy.is_some() || self.link_at(event.position).is_some() || self.tab_at(event.position).is_some() {
++        let button = self.cache.borrow().as_ref().is_some_and(|(_, _, l)| l.code_button_at(at).is_some());
++        let cursor = if copy.is_some() || button || self.link_at(event.position).is_some() || self.tab_at(event.position).is_some() {
+             CursorShape::Pointer
+         } else if over_text && self.selectable {
+             CursorShape::Text
+@@ -724,6 +800,7 @@ impl Component for Markdown {
+             if event.button == PointerButton::Primary {
+                 Self::copy_text(ctx, &code);
+                 self.copied = Some(n);
++                self.copied_at.set(None);
+                 ctx.repaint();
+             }
+             return;
+@@ -731,6 +808,15 @@ impl Component for Markdown {
+         if event.button != PointerButton::Primary {
+             return;
+         }
++        // Uma faixa do bloco de código (o `code_header`): abre, recolhe, mostra a prévia ou o
++        // código, e avisa (numa lista virtual, quem preenche a linha guarda e mede de novo).
++        let button = self.cache.borrow().as_ref().and_then(|(_, _, l)| l.code_button_at(at));
++        if let Some((n, action)) = button {
++            self.toggle_code(n, action);
++            ctx.fire("on_code_toggle", EventArgs::Text(format!("{}:{n}", action.name())));
++            ctx.invalidate();
++            return;
++        }
+         // Uma aba de código: a linguagem dela passa a valer para todos os grupos.
+         if let Some(lang) = self.tab_at(event.position) {
+             self.lang = lang;
+@@ -838,8 +924,16 @@ fn char_at(ui: &Ui, text: &str, style: &TextStyle, x: f32) -> usize {
+ }
+ 
+ /// O botão Copiar de um bloco de código (no canto de cima, discreto; "Copiado" depois do clique).
+-fn draw_copy(canvas: &mut dyn Canvas, ctx: &PaintCtx<'_>, rect: RectF, hover: bool, copied: bool) {
++/// Com `header` (os textos da faixa do [`CodeBlocks`]): só o texto, pequeno, à direita da faixa
++/// ("Copiado!" em verde).
++fn draw_copy(canvas: &mut dyn Canvas, ctx: &PaintCtx<'_>, rect: RectF, hover: bool, copied: bool, header: Option<&CodeLabels>) {
+     let theme = ctx.theme;
++    if let Some(labels) = header {
++        let color = if copied { theme.color("success") } else if hover { theme.color("text") } else { theme.color("text_muted") };
++        let style = TextStyle { font: ctx.font(ctx.style.font.size * 0.75), color, h_align: aylis_core::TextAlign::Trailing, v_align: aylis_core::TextAlign::Center, ..Default::default() };
++        canvas.draw_text(if copied { &labels.copied } else { &labels.copy }, rect, &style);
++        return;
++    }
+     canvas.fill_rect(rect, 4.0, &Brush::Solid(theme.color("surface").with_opacity(if hover { 1.0 } else { 0.85 })));
+     canvas.stroke_rect(rect, 4.0, &Stroke::new(theme.color(if hover { "primary" } else { "border" }), 1.0));
+     let mut font = ctx.font(ctx.style.font.size * 0.8);
+@@ -871,6 +965,31 @@ fn draw_item(canvas: &mut dyn Canvas, ctx: &PaintCtx<'_>, item: &Item, visible:
+         }
+         Item::Fill { rect, color, radius } => canvas.fill_rect(*rect, *radius, &Brush::Solid(*color)),
+         Item::Line { from, to, color, width } => canvas.draw_line(*from, *to, &Stroke::new(*color, *width)),
++        Item::Outline { rect, radius, color, width } => canvas.stroke_rect(*rect, *radius, &Stroke::new(*color, *width)),
++        // As peças de um diagrama Mermaid (o losango, a seta, a ligação).
++        Item::Path { points, closed, fill, stroke, width, dashed } => {
++            let mut path = aylis_core::Path::new();
++            for (i, p) in points.iter().enumerate() {
++                if i == 0 {
++                    path.move_to(p.x, p.y);
++                } else {
++                    path.line_to(p.x, p.y);
++                }
++            }
++            if *closed {
++                path.close();
++            }
++            if let Some(color) = fill {
++                canvas.fill_path(&path, &Brush::Solid(*color));
++            }
++            if let Some(color) = stroke {
++                let mut line = Stroke::new(*color, *width);
++                if *dashed {
++                    line = line.dashed(vec![4.0 * width.max(1.0), 3.0 * width.max(1.0)]);
++                }
++                canvas.stroke_path(&path, &line);
++            }
++        }
+         Item::Check { rect, checked, color } => {
+             canvas.stroke_rect(*rect, 3.0, &Stroke::new(*color, 1.5));
+             if *checked {
+@@ -891,6 +1010,29 @@ fn draw_item(canvas: &mut dyn Canvas, ctx: &PaintCtx<'_>, item: &Item, visible:
+         }
+         // Desenhado à parte (`draw_copy`), com o estado do mouse.
+         Item::Copy { .. } => {}
++        Item::Fade { rect, color } => {
++            let brush = Brush::Linear {
++                start: PointF::new(0.0, rect.y),
++                end: PointF::new(0.0, rect.bottom()),
++                stops: vec![aylis_core::GradientStop::new(0.0, color.with_opacity(0.0)), aylis_core::GradientStop::new(1.0, *color)],
++            };
++            canvas.fill_rect(*rect, 0.0, &brush);
++        }
++        // O "Visualizar"/"Código" da faixa de cima (o fundo do escolhido é um `Fill`) e a faixa
++        // "Expandir código"/"Recolher código" (na cor do link, em seminegrito).
++        Item::CodeButton { rect, label, active, bar, .. } => {
++            let mut font = ctx.font(ctx.style.font.size * if *bar { 0.8 } else { 0.75 });
++            let color = if *bar {
++                font.weight = aylis_core::FontWeight::SemiBold;
++                ctx.theme.color("primary")
++            } else if *active {
++                ctx.theme.color("text")
++            } else {
++                ctx.theme.color("text_muted")
++            };
++            let style = TextStyle { font, color, h_align: aylis_core::TextAlign::Center, v_align: aylis_core::TextAlign::Center, ..Default::default() };
++            canvas.draw_text(label, *rect, &style);
++        }
+         Item::Image { rect, url } => {
+             if let Some(image) = image_of(url)
+                 && let Some(size) = canvas.image_size(&image)
+@@ -955,4 +1097,20 @@ mod editor_look_tests {
+         m.sync("editor_look");
+         assert!(m.editor_code.is_none());
+     }
++
++    /// O clique nas faixas do bloco de código muda o `code_open` e o `code_raw` (IR-86).
++    #[test]
++    fn the_code_toggles_change_the_lists() {
++        let mut m = Markdown::default();
++        m.toggle_code(2, CodeAction::Expand);
++        assert_eq!(m.code_open, "2");
++        m.toggle_code(0, CodeAction::Expand);
++        assert_eq!(m.code_open, "0,2");
++        m.toggle_code(2, CodeAction::Collapse);
++        assert_eq!(m.code_open, "0");
++        m.toggle_code(1, CodeAction::Code);
++        assert_eq!(m.code_raw, "1");
++        m.toggle_code(1, CodeAction::View);
++        assert_eq!(m.code_raw, "");
++    }
+ }
+diff --git a/crates/aylis-markdown/src/mermaid.rs b/crates/aylis-markdown/src/mermaid.rs
+new file mode 100644
+index 00000000..dae2e645
+--- /dev/null
++++ b/crates/aylis-markdown/src/mermaid.rs
+@@ -0,0 +1,1401 @@
++//! Diagramas Mermaid desenhados pelo próprio `Markdown`, sem a biblioteca do Mermaid nem
++//! navegador (a prévia "Visualizar" do bloco ```` ```mermaid ````; IR-10 do Conversa).
++//!
++//! Entende o subconjunto mais usado:
++//! - **fluxograma** (`graph`/`flowchart`, com `TD`/`TB`, `BT`, `LR` e `RL`): os nós (`A`,
++//!   `A[texto]`, `A(texto)`, `A([texto])`, `A((texto))`, `A{texto}` e as outras formas como
++//!   retângulo), as ligações (`-->`, `---`, `-.->`, `==>`, `<-->`, `--o`, `--x`), os rótulos
++//!   (`-->|texto|` e `-- texto -->`), o `&` (`A --> B & C`), o `;` e as linhas de estilo
++//!   (`classDef`, `class`, `style`, `linkStyle`, `click`) e de grupo (`subgraph`/`end`), que são
++//!   puladas (o grupo não é desenhado, os nós dele sim);
++//! - **sequência** (`sequenceDiagram`): `participant`/`actor` (com `as`), as mensagens (`->>`,
++//!   `-->>`, `->`, `-->`, `-x`, `--x`, `-)`, `--)`, com o `+`/`-` da ativação), as notas
++//!   (`Note left of`/`right of`/`over A[,B]`) e as linhas de bloco (`loop`, `alt`, `else`, `opt`,
++//!   `par`, `and`, `rect`, `critical`, `break`, `end`), `autonumber`, `activate` e `deactivate`,
++//!   que são puladas (a moldura do bloco não é desenhada, as mensagens dele sim).
++//!
++//! O que não for entendido (outro tipo de diagrama, uma linha que não se lê) dá `None`: o bloco
++//! continua só com o código, sem erro, como o web faz com o diagrama inválido.
++//!
++//! O desenho ([`draw`]) é um layout simples em camadas (o de Sugiyama, curto): a camada de cada
++//! nó pelo caminho mais longo (os ciclos se quebram pela busca em profundidade), um ponto de
++//! passagem em cada camada que uma ligação longa atravessa, a ordem pelo baricentro dos vizinhos
++//! e a posição puxada para o meio deles, sem sobrepor. As cores são de papéis ([`Tone`]): quem
++//! desenha (o `layout`) as tira da paleta do tema.
++
++use aylis_core::{PointF, RectF};
++
++/// Acima disto o diagrama não é desenhado (fica o código): o layout é quadrático na pior hora.
++const MAX_NODES: usize = 150;
++const MAX_EDGES: usize = 300;
++const MAX_PARTICIPANTS: usize = 30;
++const MAX_STEPS: usize = 300;
++
++/// Um diagrama entendido.
++#[derive(Clone, Debug, PartialEq)]
++pub enum Diagram {
++    Flowchart(Flowchart),
++    Sequence(Sequence),
++}
++
++/// O sentido do fluxograma (`TD`/`TB`: de cima para baixo; `BT`; `LR`: da esquerda para a
++/// direita; `RL`).
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Direction {
++    Down,
++    Up,
++    Right,
++    Left,
++}
++
++/// A forma de um nó. As que o desenho não tem (hexágono, cilindro, trapézio...) são retângulos.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum NodeShape {
++    /// `A[texto]` (e o nó sem texto, `A`).
++    Rect,
++    /// `A(texto)`: cantos arredondados.
++    Round,
++    /// `A([texto])`: a pílula.
++    Stadium,
++    /// `A{texto}`: a decisão.
++    Diamond,
++    /// `A((texto))`.
++    Circle,
++}
++
++#[derive(Clone, Debug, PartialEq)]
++pub struct Node {
++    pub id: String,
++    /// O texto (`\n` nas quebras `<br>`); sem texto, o `id`.
++    pub label: String,
++    pub shape: NodeShape,
++}
++
++/// Uma ligação de `from` a `to` (os índices em [`Flowchart::nodes`]).
++#[derive(Clone, Debug, PartialEq)]
++pub struct Edge {
++    pub from: usize,
++    pub to: usize,
++    pub label: String,
++    /// A ponta no `to` (`-->`; `---` não tem).
++    pub arrow: bool,
++    /// A ponta também no `from` (`<-->`).
++    pub both: bool,
++    /// Tracejada (`-.->`).
++    pub dashed: bool,
++    /// Grossa (`==>`).
++    pub thick: bool,
++}
++
++#[derive(Clone, Debug, PartialEq)]
++pub struct Flowchart {
++    pub direction: Direction,
++    pub nodes: Vec<Node>,
++    pub edges: Vec<Edge>,
++}
++
++#[derive(Clone, Debug, PartialEq)]
++pub struct Participant {
++    pub id: String,
++    pub label: String,
++}
++
++/// Onde fica uma nota do diagrama de sequência.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum NotePlace {
++    Over,
++    Left,
++    Right,
++}
++
++/// Um passo do diagrama de sequência, de cima para baixo.
++#[derive(Clone, Debug, PartialEq)]
++pub enum Step {
++    /// Uma mensagem de `from` a `to` (os índices em [`Sequence::participants`]; os dois iguais:
++    /// a mensagem para si mesmo).
++    Message { from: usize, to: usize, text: String, dashed: bool, arrow: bool },
++    /// Uma nota sobre `from` (até `to`, no `over A,B`), à esquerda ou à direita dele.
++    Note { from: usize, to: usize, place: NotePlace, text: String },
++}
++
++#[derive(Clone, Debug, PartialEq)]
++pub struct Sequence {
++    pub participants: Vec<Participant>,
++    pub steps: Vec<Step>,
++}
++
++/// O papel de uma cor do desenho (o `layout` tira a cor da paleta).
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Tone {
++    /// O fundo de um nó e de um participante.
++    Node,
++    /// A borda de um nó e de um participante.
++    NodeBorder,
++    /// As ligações, as setas e as linhas da vida.
++    Line,
++    /// O texto.
++    Text,
++    /// O fundo de uma nota.
++    Note,
++    /// A borda de uma nota.
++    NoteBorder,
++    /// O fundo do bloco (atrás do rótulo de uma ligação).
++    Background,
++}
++
++/// Uma peça do desenho.
++#[derive(Clone, Debug, PartialEq)]
++pub enum Shape {
++    /// Um retângulo (com o canto `radius`), com fundo, borda ou os dois.
++    Rect { rect: RectF, radius: f32, fill: Option<Tone>, stroke: Option<Tone> },
++    /// Um polígono fechado (a decisão, a ponta da seta).
++    Polygon { points: Vec<PointF>, fill: Option<Tone>, stroke: Option<Tone> },
++    /// Uma linha de vários trechos (uma ligação, a linha da vida).
++    Polyline { points: Vec<PointF>, tone: Tone, width: f32, dashed: bool },
++    /// Uma linha de texto, a partir de `rect.x` (já centrada por quem montou), no tamanho `size`.
++    Text { rect: RectF, text: String, size: f32, tone: Tone },
++}
++
++impl Shape {
++    /// A caixa que contém a peça.
++    pub fn bounds(&self) -> RectF {
++        match self {
++            Shape::Rect { rect, .. } | Shape::Text { rect, .. } => *rect,
++            Shape::Polygon { points, .. } | Shape::Polyline { points, .. } => points_bounds(points),
++        }
++    }
++
++    fn translate(&mut self, dx: f32, dy: f32) {
++        match self {
++            Shape::Rect { rect, .. } | Shape::Text { rect, .. } => {
++                rect.x += dx;
++                rect.y += dy;
++            }
++            Shape::Polygon { points, .. } | Shape::Polyline { points, .. } => {
++                for p in points {
++                    p.x += dx;
++                    p.y += dy;
++                }
++            }
++        }
++    }
++}
++
++fn points_bounds(points: &[PointF]) -> RectF {
++    let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
++    for p in points {
++        x0 = x0.min(p.x);
++        y0 = y0.min(p.y);
++        x1 = x1.max(p.x);
++        y1 = y1.max(p.y);
++    }
++    if x0 > x1 {
++        return RectF::new(0.0, 0.0, 0.0, 0.0);
++    }
++    RectF::new(x0, y0, x1 - x0, y1 - y0)
++}
++
++/// O desenho de um diagrama: as peças, de (0, 0) a (`width`, `height`), na ordem de pintura.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Drawing {
++    pub width: f32,
++    pub height: f32,
++    pub shapes: Vec<Shape>,
++}
++
++impl Drawing {
++    /// Leva as peças para começar em (`margin`, `margin`) e acerta a largura e a altura.
++    fn normalized(mut shapes: Vec<Shape>, margin: f32) -> Drawing {
++        let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
++        for s in &shapes {
++            let b = s.bounds();
++            x0 = x0.min(b.x);
++            y0 = y0.min(b.y);
++            x1 = x1.max(b.x + b.width);
++            y1 = y1.max(b.y + b.height);
++        }
++        if shapes.is_empty() {
++            return Drawing { width: 0.0, height: 0.0, shapes };
++        }
++        for s in &mut shapes {
++            s.translate(margin - x0, margin - y0);
++        }
++        Drawing { width: x1 - x0 + 2.0 * margin, height: y1 - y0 + 2.0 * margin, shapes }
++    }
++}
++
++// ----- a leitura -----
++
++/// O diagrama do texto de um bloco ```` ```mermaid ````; `None` se não for um diagrama
++/// entendido (o bloco fica só com o código).
++pub fn parse(code: &str) -> Option<Diagram> {
++    let mut lines: Vec<&str> = code.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("%%")).collect();
++    // O cabeçalho YAML (`---` ... `---`, com o `title:`) fica de fora.
++    if lines.first() == Some(&"---") {
++        let end = lines.iter().skip(1).position(|l| *l == "---")? + 1;
++        lines.drain(..=end);
++    }
++    let (first, rest) = lines.split_first()?;
++    let keyword: String = first.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
++    match keyword.as_str() {
++        "graph" | "flowchart" => flowchart(&first[keyword.len()..], rest).map(Diagram::Flowchart),
++        "sequenceDiagram" if first[keyword.len()..].trim().is_empty() => sequence(rest).map(Diagram::Sequence),
++        _ => None,
++    }
++}
++
++/// Tira as marcas de texto do Mermaid de um rótulo: as aspas e as crases das pontas, o `<br>`
++/// (vira `\n`) e as entidades mais comuns.
++fn clean(label: &str) -> String {
++    let mut s = label.trim();
++    if s.len() >= 2 && s.starts_with('"') && s.ends_with('"') {
++        s = &s[1..s.len() - 1];
++    }
++    if s.len() >= 2 && s.starts_with('`') && s.ends_with('`') {
++        s = &s[1..s.len() - 1];
++    }
++    let mut out = s.to_string();
++    for br in ["<br/>", "<br />", "<br>", "<BR/>", "<BR />", "<BR>"] {
++        out = out.replace(br, "\n");
++    }
++    for (from, to) in [("#quot;", "\""), ("&quot;", "\""), ("#amp;", "&"), ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("#lt;", "<"), ("#gt;", ">")] {
++        out = out.replace(from, to);
++    }
++    out.split('\n').map(str::trim).collect::<Vec<_>>().join("\n")
++}
++
++/// As linhas do fluxograma que não desenham nada (os estilos, o grupo).
++const FLOW_SKIP: [&str; 9] = ["classDef", "class", "style", "linkStyle", "click", "subgraph", "end", "direction", "accTitle"];
++
++fn flowchart(header: &str, lines: &[&str]) -> Option<Flowchart> {
++    // `graph TD;A-->B` também: o resto da linha do cabeçalho são comandos.
++    let header = header.trim_start();
++    let dir_word: String = header.chars().take_while(char::is_ascii_alphabetic).collect();
++    let direction = match dir_word.as_str() {
++        "" | "TD" | "TB" => Direction::Down,
++        "BT" => Direction::Up,
++        "LR" => Direction::Right,
++        "RL" => Direction::Left,
++        _ => return None,
++    };
++    let after = header[dir_word.len()..].trim_start();
++    if !after.is_empty() && !after.starts_with(';') {
++        return None;
++    }
++    let mut fc = Flowchart { direction, nodes: Vec::new(), edges: Vec::new() };
++    let mut all: Vec<&str> = statements(after.trim_start_matches(';'));
++    for line in lines {
++        all.extend(statements(line));
++    }
++    for s in all {
++        let word = s.split(|c: char| c.is_whitespace() || c == ':').next().unwrap_or("");
++        if FLOW_SKIP.contains(&word) || word.starts_with("accDescr") {
++            continue;
++        }
++        flow_statement(&mut fc, s)?;
++        if fc.nodes.len() > MAX_NODES || fc.edges.len() > MAX_EDGES {
++            return None;
++        }
++    }
++    (!fc.nodes.is_empty()).then_some(fc)
++}
++
++/// Os comandos de uma linha, separados pelo `;` que não está num texto (entre aspas, colchetes,
++/// parênteses, chaves ou barras `|`).
++fn statements(line: &str) -> Vec<&str> {
++    let mut out = Vec::new();
++    let (mut depth, mut quoted, mut piped, mut start) = (0i32, false, false, 0);
++    for (i, c) in line.char_indices() {
++        match c {
++            '"' => quoted = !quoted,
++            '|' if !quoted => piped = !piped,
++            '[' | '(' | '{' if !quoted && !piped => depth += 1,
++            ']' | ')' | '}' if !quoted && !piped => depth -= 1,
++            ';' if !quoted && !piped && depth <= 0 => {
++                out.push(line[start..i].trim());
++                start = i + 1;
++            }
++            _ => {}
++        }
++    }
++    out.push(line[start..].trim());
++    out.retain(|s| !s.is_empty());
++    out
++}
++
++/// Um ponto da leitura de um comando.
++struct Cursor<'a> {
++    s: &'a str,
++    i: usize,
++}
++
++impl<'a> Cursor<'a> {
++    fn rest(&self) -> &'a str {
++        &self.s[self.i..]
++    }
++
++    fn skip_ws(&mut self) {
++        let rest = self.rest();
++        self.i += rest.len() - rest.trim_start().len();
++    }
++
++    fn done(&self) -> bool {
++        self.i >= self.s.len()
++    }
++}
++
++fn is_id_char(c: char) -> bool {
++    c.is_alphanumeric() || c == '_'
++}
++
++/// Um comando do fluxograma: nós ligados (`A --> B & C -- texto --> D`), ou um nó só.
++fn flow_statement(fc: &mut Flowchart, s: &str) -> Option<()> {
++    let mut p = Cursor { s, i: 0 };
++    let mut left = node_group(fc, &mut p)?;
++    loop {
++        p.skip_ws();
++        if p.done() {
++            return Some(());
++        }
++        let link = parse_link(p.rest())?;
++        p.i += link.len;
++        p.skip_ws();
++        let right = node_group(fc, &mut p)?;
++        for &a in &left {
++            for &b in &right {
++                fc.edges.push(Edge { from: a, to: b, label: link.label.clone(), arrow: link.arrow, both: link.both, dashed: link.dashed, thick: link.thick });
++            }
++        }
++        left = right;
++    }
++}
++
++/// Nós separados por `&`.
++fn node_group(fc: &mut Flowchart, p: &mut Cursor<'_>) -> Option<Vec<usize>> {
++    let mut out = vec![node(fc, p)?];
++    loop {
++        let save = p.i;
++        p.skip_ws();
++        if p.rest().starts_with('&') {
++            p.i += 1;
++            p.skip_ws();
++            out.push(node(fc, p)?);
++        } else {
++            p.i = save;
++            return Some(out);
++        }
++    }
++}
++
++/// As formas: a abertura, o fechamento e a forma desenhada (a mais longa primeiro).
++const SHAPES: [(&str, &str, NodeShape); 12] = [
++    ("(((", ")))", NodeShape::Circle),
++    ("((", "))", NodeShape::Circle),
++    ("([", "])", NodeShape::Stadium),
++    ("[[", "]]", NodeShape::Rect),
++    ("[(", ")]", NodeShape::Round),
++    ("{{", "}}", NodeShape::Rect),
++    ("[/", "]", NodeShape::Rect),
++    ("[\\", "]", NodeShape::Rect),
++    ("[", "]", NodeShape::Rect),
++    ("(", ")", NodeShape::Round),
++    ("{", "}", NodeShape::Diamond),
++    (">", "]", NodeShape::Rect),
++];
++
++/// Um nó: o id, a forma com o texto (se houver) e a classe (`:::nome`, pulada). Devolve o índice.
++fn node(fc: &mut Flowchart, p: &mut Cursor<'_>) -> Option<usize> {
++    let id: String = p.rest().chars().take_while(|c| is_id_char(*c)).collect();
++    if id.is_empty() {
++        return None;
++    }
++    p.i += id.len();
++    let mut shaped: Option<(String, NodeShape)> = None;
++    for (open, close, shape) in SHAPES {
++        let Some(after) = p.rest().strip_prefix(open) else { continue };
++        // O texto entre aspas pode ter o fechamento dentro dele.
++        let (label, used) = if let Some(quoted) = after.strip_prefix('"') {
++            let q = quoted.find('"')?;
++            let tail = &quoted[q + 1..];
++            let gap = tail.len() - tail.trim_start().len();
++            if !tail[gap..].starts_with(close) {
++                return None;
++            }
++            (quoted[..q].to_string(), 1 + q + 1 + gap + close.len())
++        } else {
++            let end = after.find(close)?;
++            (after[..end].to_string(), end + close.len())
++        };
++        p.i += open.len() + used;
++        // O trapézio (`[/texto/]`, `[\texto\]`): a barra do fim é da forma.
++        let label = if open.len() == 2 && (open.ends_with('/') || open.ends_with('\\')) { label.trim_end_matches(['/', '\\']).to_string() } else { label };
++        shaped = Some((clean(&label), shape));
++        break;
++    }
++    if let Some(class) = p.rest().strip_prefix(":::") {
++        p.i += 3 + class.chars().take_while(|c| is_id_char(*c) || *c == '-').map(char::len_utf8).sum::<usize>();
++    }
++    let index = match fc.nodes.iter().position(|n| n.id == id) {
++        Some(i) => i,
++        None => {
++            fc.nodes.push(Node { id: id.clone(), label: id, shape: NodeShape::Rect });
++            fc.nodes.len() - 1
++        }
++    };
++    if let Some((label, shape)) = shaped {
++        fc.nodes[index].label = label;
++        fc.nodes[index].shape = shape;
++    }
++    Some(index)
++}
++
++/// Uma ligação lida ([`parse_link`]).
++#[derive(Clone, Debug, PartialEq)]
++struct Link {
++    /// Quantos bytes ela ocupa.
++    len: usize,
++    label: String,
++    arrow: bool,
++    both: bool,
++    dashed: bool,
++    thick: bool,
++}
++
++/// A ponta de uma ligação na posição `i`: o `>` ou, com espaço (ou o fim) depois, o `o`/`x`.
++fn link_head(b: &[u8], i: &mut usize) -> bool {
++    match b.get(*i) {
++        Some(b'>') => {
++            *i += 1;
++            true
++        }
++        Some(b'x' | b'o') if b.get(*i + 1).is_none_or(u8::is_ascii_whitespace) => {
++            *i += 1;
++            true
++        }
++        _ => false,
++    }
++}
++
++/// A ligação no começo de `s` (`-->`, `---`, `-.->`, `==>`, `<-->`, `--o`, `-->|texto|`,
++/// `-- texto -->`...).
++fn parse_link(s: &str) -> Option<Link> {
++    let b = s.as_bytes();
++    let both = b.first() == Some(&b'<');
++    let mut i = usize::from(both);
++    let start = i;
++    while i < b.len() && matches!(b[i], b'-' | b'=' | b'.') {
++        i += 1;
++    }
++    let run = &s[start..i];
++    if run.len() < 2 || !run.starts_with(['-', '=']) {
++        return None;
++    }
++    let mut arrow = link_head(b, &mut i);
++    let dashed = run.contains('.');
++    let thick = run.contains('=');
++    let mut label = String::new();
++    if !arrow && matches!(run, "--" | "-." | "==") && b.get(i).is_some_and(u8::is_ascii_whitespace) {
++        // `A -- texto --> B`: o texto vai até o fechamento do mesmo tipo.
++        let closers: &[&str] = match run {
++            "--" => &["-->", "---"],
++            "-." => &[".->", ".-"],
++            _ => &["==>", "==="],
++        };
++        let tail = &s[i..];
++        let at = closers.iter().filter_map(|c| tail.find(c)).min()?;
++        label = tail[..at].trim().to_string();
++        i += at;
++        while i < b.len() && matches!(b[i], b'-' | b'=' | b'.') {
++            i += 1;
++        }
++        arrow = link_head(b, &mut i);
++    } else if !arrow && run.len() < 3 {
++        return None;
++    }
++    // `-->|texto|`
++    let mut j = i;
++    while j < b.len() && b[j] == b' ' {
++        j += 1;
++    }
++    if b.get(j) == Some(&b'|') {
++        let end = s[j + 1..].find('|')? + j + 1;
++        label = s[j + 1..end].to_string();
++        i = end + 1;
++    }
++    Some(Link { len: i, label: clean(&label), arrow, both: both && arrow, dashed, thick })
++}
++
++/// As linhas do diagrama de sequência que não desenham nada (os blocos, a ativação).
++const SEQ_SKIP: [&str; 17] =
++    ["autonumber", "activate", "deactivate", "title", "loop", "alt", "else", "opt", "par", "and", "rect", "critical", "break", "end", "box", "option", "accTitle"];
++
++/// As setas das mensagens, a mais longa primeiro: o texto, tracejada, com ponta.
++const SEQ_ARROWS: [(&str, bool, bool); 8] =
++    [("-->>", true, true), ("->>", false, true), ("--x", true, true), ("-x", false, true), ("--)", true, true), ("-)", false, true), ("-->", true, false), ("->", false, false)];
++
++fn sequence(lines: &[&str]) -> Option<Sequence> {
++    let mut sq = Sequence { participants: Vec::new(), steps: Vec::new() };
++    for line in lines {
++        let word = line.split(|c: char| c.is_whitespace() || c == ':').next().unwrap_or("");
++        let rest = line[word.len()..].trim();
++        match word {
++            "participant" | "actor" => {
++                let (id, label) = match rest.split_once(" as ") {
++                    Some((id, label)) => (id.trim(), clean(label)),
++                    None => (rest, clean(rest)),
++                };
++                if id.is_empty() {
++                    return None;
++                }
++                let i = participant(&mut sq, id);
++                sq.participants[i].label = label;
++            }
++            w if SEQ_SKIP.contains(&w) || w.starts_with("accDescr") => {}
++            w if w.eq_ignore_ascii_case("note") => {
++                let (place_and_who, text) = rest.split_once(':')?;
++                let lower = place_and_who.trim().to_ascii_lowercase();
++                let (place, who) = if let Some(w) = lower.strip_prefix("right of ") {
++                    (NotePlace::Right, w.len())
++                } else if let Some(w) = lower.strip_prefix("left of ") {
++                    (NotePlace::Left, w.len())
++                } else if let Some(w) = lower.strip_prefix("over ") {
++                    (NotePlace::Over, w.len())
++                } else {
++                    return None;
++                };
++                let trimmed = place_and_who.trim();
++                let names = &trimmed[trimmed.len() - who..];
++                let mut ids = names.split(',').map(str::trim).filter(|s| !s.is_empty());
++                let first = ids.next()?;
++                let from = participant(&mut sq, first);
++                let to = ids.next().map_or(from, |id| participant(&mut sq, id));
++                sq.steps.push(Step::Note { from, to, place, text: clean(text) });
++            }
++            _ => {
++                let (head, text) = line.split_once(':').unwrap_or((line, ""));
++                let at = head.find('-')?;
++                let (op, dashed, arrow) = SEQ_ARROWS.iter().find(|(op, ..)| head[at..].starts_with(op)).copied()?;
++                let from = head[..at].trim();
++                let to = head[at + op.len()..].trim().trim_start_matches(['+', '-']).trim();
++                if from.is_empty() || to.is_empty() || from.contains(char::is_whitespace) || to.contains(char::is_whitespace) {
++                    return None;
++                }
++                let from = participant(&mut sq, from);
++                let to = participant(&mut sq, to);
++                sq.steps.push(Step::Message { from, to, text: clean(text), dashed, arrow });
++            }
++        }
++        if sq.participants.len() > MAX_PARTICIPANTS || sq.steps.len() > MAX_STEPS {
++            return None;
++        }
++    }
++    (!sq.participants.is_empty()).then_some(sq)
++}
++
++fn participant(sq: &mut Sequence, id: &str) -> usize {
++    match sq.participants.iter().position(|p| p.id == id) {
++        Some(i) => i,
++        None => {
++            sq.participants.push(Participant { id: id.to_string(), label: id.to_string() });
++            sq.participants.len() - 1
++        }
++    }
++}
++
++// ----- o desenho -----
++
++/// A medida do texto: a largura de `text` no tamanho de fonte `size`.
++pub type Measure<'m> = dyn FnMut(&str, f32) -> f32 + 'm;
++
++/// O desenho do diagrama no tamanho de fonte `font_size`.
++pub fn draw(diagram: &Diagram, font_size: f32, measure: &mut Measure<'_>) -> Drawing {
++    match diagram {
++        Diagram::Flowchart(fc) => draw_flowchart(fc, font_size, measure),
++        Diagram::Sequence(sq) => draw_sequence(sq, font_size, measure),
++    }
++}
++
++/// O desenho que cabe em `max_width`: mais largo, de novo numa fonte menor (até a metade; o que
++/// ainda passar fica cortado por quem pinta).
++pub fn draw_fit(diagram: &Diagram, font_size: f32, max_width: f32, measure: &mut Measure<'_>) -> Drawing {
++    let d = draw(diagram, font_size, measure);
++    if max_width <= 0.0 || d.width <= max_width {
++        return d;
++    }
++    let scale = (max_width / d.width).max(0.5);
++    draw(diagram, font_size * scale, measure)
++}
++
++/// A largura natural do desenho de `code` (sem caber em nada), se for um diagrama entendido: a
++/// bolha de um chat pede essa largura.
++pub fn natural_width(code: &str, font_size: f32, measure: &mut Measure<'_>) -> Option<f32> {
++    parse(code).map(|d| draw(&d, font_size, measure).width)
++}
++
++/// As linhas de um texto medidas: (linha, largura), a largura e a altura do conjunto.
++fn text_block(text: &str, size: f32, line_h: f32, measure: &mut Measure<'_>) -> (Vec<(String, f32)>, f32, f32) {
++    let lines: Vec<(String, f32)> = text.split('\n').map(|l| (l.to_string(), measure(l, size))).collect();
++    let w = lines.iter().map(|l| l.1).fold(0.0, f32::max);
++    let h = lines.len() as f32 * line_h;
++    (lines, w, h)
++}
++
++/// As linhas do texto centradas em `center`.
++fn push_text(out: &mut Vec<Shape>, lines: &[(String, f32)], center: PointF, size: f32, line_h: f32, tone: Tone) {
++    let top = center.y - lines.len() as f32 * line_h / 2.0;
++    for (i, (text, w)) in lines.iter().enumerate() {
++        if text.is_empty() {
++            continue;
++        }
++        let rect = RectF::new(center.x - w / 2.0, top + i as f32 * line_h, *w, line_h);
++        out.push(Shape::Text { rect, text: text.clone(), size, tone });
++    }
++}
++
++/// A ponta da seta em `tip`, vinda de `from`.
++fn arrow_head(tip: PointF, from: PointF, len: f32) -> Shape {
++    let (dx, dy) = (tip.x - from.x, tip.y - from.y);
++    let d = (dx * dx + dy * dy).sqrt().max(1e-3);
++    let (ux, uy) = (dx / d, dy / d);
++    let (bx, by) = (tip.x - ux * len, tip.y - uy * len);
++    let half = len * 0.5;
++    Shape::Polygon {
++        points: vec![tip, PointF::new(bx - uy * half, by + ux * half), PointF::new(bx + uy * half, by - ux * half)],
++        fill: Some(Tone::Line),
++        stroke: None,
++    }
++}
++
++/// O ponto `p` recuado `by` na direção de `from` (a linha termina na base da ponta da seta).
++fn pull_back(p: PointF, from: PointF, by: f32) -> PointF {
++    let (dx, dy) = (p.x - from.x, p.y - from.y);
++    let d = (dx * dx + dy * dy).sqrt();
++    if d <= by {
++        return p;
++    }
++    PointF::new(p.x - dx / d * by, p.y - dy / d * by)
++}
++
++/// Onde a reta do centro do nó até `toward` sai da forma dele.
++pub fn clip_to_shape(shape: NodeShape, rect: RectF, toward: PointF) -> PointF {
++    let c = PointF::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
++    let (dx, dy) = (toward.x - c.x, toward.y - c.y);
++    if dx.abs() < 1e-3 && dy.abs() < 1e-3 {
++        return c;
++    }
++    let (a, b) = (rect.width / 2.0, rect.height / 2.0);
++    let t = match shape {
++        NodeShape::Diamond => 1.0 / (dx.abs() / a.max(1e-3) + dy.abs() / b.max(1e-3)),
++        NodeShape::Circle => a / (dx * dx + dy * dy).sqrt(),
++        _ => (a / dx.abs().max(1e-6)).min(b / dy.abs().max(1e-6)),
++    };
++    let t = t.min(1.0);
++    PointF::new(c.x + dx * t, c.y + dy * t)
++}
++
++/// O tamanho de um nó para o texto de `tw` × `th`.
++fn node_size(shape: NodeShape, tw: f32, th: f32, f: f32) -> (f32, f32) {
++    let (px, py) = (f, f * 0.6);
++    match shape {
++        NodeShape::Diamond => {
++            // O losango que contém o retângulo do texto: x/a + y/b ≤ 1.
++            let (p, q) = (tw / 2.0 + f * 0.4, th / 2.0 + f * 0.4);
++            let a = 1.5 * p + q;
++            let b = q * a / (0.5 * p + q);
++            (2.0 * a, 2.0 * b)
++        }
++        NodeShape::Circle => {
++            let d = (tw * tw + th * th).sqrt() + f * 0.8;
++            (d, d)
++        }
++        NodeShape::Stadium => {
++            let h = th + 2.0 * py;
++            (tw + 2.0 * px + h / 2.0, h)
++        }
++        NodeShape::Rect | NodeShape::Round => (tw + 2.0 * px, th + 2.0 * py),
++    }
++}
++
++/// Os pontos de um vértice do layout em camadas: um nó, ou a passagem de uma ligação longa.
++struct Vertex {
++    rank: usize,
++    /// O tamanho atravessado à camada (a largura, de cima para baixo; a altura, de lado).
++    cross: f32,
++    /// O tamanho ao longo do sentido.
++    along: f32,
++}
++
++/// As posições na camada (`desired`), na ordem, sem sobrepor: a média do empurrão para a direita
++/// e do empurrão para a esquerda (as duas respeitam a distância mínima, a média também).
++fn place(desired: &[f32], sizes: &[f32], gap: f32) -> Vec<f32> {
++    let n = desired.len();
++    let mut l = desired.to_vec();
++    for i in 1..n {
++        l[i] = l[i].max(l[i - 1] + (sizes[i - 1] + sizes[i]) / 2.0 + gap);
++    }
++    let mut r = desired.to_vec();
++    for i in (0..n.saturating_sub(1)).rev() {
++        r[i] = r[i].min(r[i + 1] - (sizes[i] + sizes[i + 1]) / 2.0 - gap);
++    }
++    (0..n).map(|i| (l[i] + r[i]) / 2.0).collect()
++}
++
++fn mark_back_edges(v: usize, adj: &[Vec<usize>], edges: &[Edge], state: &mut [u8], back: &mut [bool]) {
++    state[v] = 1;
++    for &k in &adj[v] {
++        let w = edges[k].to;
++        match state[w] {
++            1 => back[k] = true,
++            0 => mark_back_edges(w, adj, edges, state, back),
++            _ => {}
++        }
++    }
++    state[v] = 2;
++}
++
++/// A camada de cada nó: a ligação de volta (o ciclo) conta ao contrário, e cada nó fica uma camada
++/// depois do mais fundo dos que ligam a ele. Devolve as camadas e as ligações de volta.
++pub fn flowchart_ranks(fc: &Flowchart) -> (Vec<usize>, Vec<bool>) {
++    let n = fc.nodes.len();
++    let mut adj = vec![Vec::new(); n];
++    for (k, e) in fc.edges.iter().enumerate() {
++        if e.from != e.to {
++            adj[e.from].push(k);
++        }
++    }
++    let mut state = vec![0u8; n];
++    let mut back = vec![false; fc.edges.len()];
++    for v in 0..n {
++        if state[v] == 0 {
++            mark_back_edges(v, &adj, &fc.edges, &mut state, &mut back);
++        }
++    }
++    // Kahn sobre as ligações orientadas (sem ciclo).
++    let oriented: Vec<(usize, usize)> =
++        fc.edges.iter().zip(&back).filter(|(e, _)| e.from != e.to).map(|(e, b)| if *b { (e.to, e.from) } else { (e.from, e.to) }).collect();
++    let mut indeg = vec![0usize; n];
++    let mut out = vec![Vec::new(); n];
++    for &(u, v) in &oriented {
++        indeg[v] += 1;
++        out[u].push(v);
++    }
++    let mut rank = vec![0usize; n];
++    let mut queue: std::collections::VecDeque<usize> = (0..n).filter(|v| indeg[*v] == 0).collect();
++    while let Some(u) = queue.pop_front() {
++        for &v in &out[u] {
++            rank[v] = rank[v].max(rank[u] + 1);
++            indeg[v] -= 1;
++            if indeg[v] == 0 {
++                queue.push_back(v);
++            }
++        }
++    }
++    (rank, back)
++}
++
++fn draw_flowchart(fc: &Flowchart, f: f32, measure: &mut Measure<'_>) -> Drawing {
++    let line_h = f * 1.3;
++    let gap = f * 1.6;
++    let rank_gap = f * 2.4;
++    let horizontal = matches!(fc.direction, Direction::Right | Direction::Left);
++    let n = fc.nodes.len();
++    // Os textos e os tamanhos.
++    let texts: Vec<(Vec<(String, f32)>, f32, f32)> = fc.nodes.iter().map(|nd| text_block(&nd.label, f, line_h, &mut *measure)).collect();
++    let sizes: Vec<(f32, f32)> = fc.nodes.iter().zip(&texts).map(|(nd, t)| node_size(nd.shape, t.1, t.2, f)).collect();
++    let (rank, back) = flowchart_ranks(fc);
++    // Os vértices: os nós e as passagens das ligações longas.
++    let mut vs: Vec<Vertex> =
++        (0..n).map(|i| Vertex { rank: rank[i], cross: if horizontal { sizes[i].1 } else { sizes[i].0 }, along: if horizontal { sizes[i].0 } else { sizes[i].1 } }).collect();
++    let mut chains: Vec<Vec<usize>> = Vec::with_capacity(fc.edges.len());
++    for (k, e) in fc.edges.iter().enumerate() {
++        if e.from == e.to {
++            chains.push(Vec::new());
++            continue;
++        }
++        let (u, v) = if back[k] { (e.to, e.from) } else { (e.from, e.to) };
++        let mut chain = vec![u];
++        for r in rank[u] + 1..rank[v] {
++            vs.push(Vertex { rank: r, cross: f * 0.4, along: 0.0 });
++            chain.push(vs.len() - 1);
++        }
++        chain.push(v);
++        chains.push(chain);
++    }
++    let layers_n = vs.iter().map(|v| v.rank).max().map_or(0, |m| m + 1);
++    let mut up: Vec<Vec<usize>> = vec![Vec::new(); vs.len()];
++    let mut down: Vec<Vec<usize>> = vec![Vec::new(); vs.len()];
++    for chain in &chains {
++        for w in chain.windows(2) {
++            down[w[0]].push(w[1]);
++            up[w[1]].push(w[0]);
++        }
++    }
++    let mut layers: Vec<Vec<usize>> = vec![Vec::new(); layers_n];
++    for (i, v) in vs.iter().enumerate() {
++        layers[v.rank].push(i);
++    }
++    // A ordem: o baricentro dos vizinhos, descendo e subindo.
++    let mut pos = vec![0.0f32; vs.len()];
++    let renumber = |layers: &[Vec<usize>], pos: &mut [f32]| {
++        for layer in layers {
++            for (i, &v) in layer.iter().enumerate() {
++                pos[v] = i as f32;
++            }
++        }
++    };
++    renumber(&layers, &mut pos);
++    for _ in 0..6 {
++        for r in 1..layers_n {
++            sort_by_barycenter(&mut layers[r], &up, &pos);
++            renumber(&layers, &mut pos);
++        }
++        for r in (0..layers_n.saturating_sub(1)).rev() {
++            sort_by_barycenter(&mut layers[r], &down, &pos);
++            renumber(&layers, &mut pos);
++        }
++    }
++    // A posição atravessada: juntas e centradas, depois puxadas para o meio dos vizinhos.
++    let mut cross = vec![0.0f32; vs.len()];
++    for layer in &layers {
++        let total: f32 = layer.iter().map(|&v| vs[v].cross).sum::<f32>() + gap * layer.len().saturating_sub(1) as f32;
++        let mut x = -total / 2.0;
++        for &v in layer {
++            cross[v] = x + vs[v].cross / 2.0;
++            x += vs[v].cross + gap;
++        }
++    }
++    for _ in 0..4 {
++        for (pass, neighbors) in [(0, &up), (1, &down)] {
++            let order: Vec<usize> = if pass == 0 { (1..layers_n).collect() } else { (0..layers_n.saturating_sub(1)).rev().collect() };
++            for r in order {
++                let layer = &layers[r];
++                let desired: Vec<f32> = layer
++                    .iter()
++                    .map(|&v| {
++                        let ns = &neighbors[v];
++                        if ns.is_empty() { cross[v] } else { ns.iter().map(|&w| cross[w]).sum::<f32>() / ns.len() as f32 }
++                    })
++                    .collect();
++                let sizes: Vec<f32> = layer.iter().map(|&v| vs[v].cross).collect();
++                for (&v, c) in layer.iter().zip(place(&desired, &sizes, gap)) {
++                    cross[v] = c;
++                }
++            }
++        }
++    }
++    // O rótulo de cada ligação: no trecho do meio dela; o vão das camadas cabe os rótulos.
++    let labels: Vec<Option<(Vec<(String, f32)>, f32, f32)>> =
++        fc.edges.iter().map(|e| (!e.label.is_empty()).then(|| text_block(&e.label, f * 0.9, line_h * 0.9, &mut *measure))).collect();
++    let mut layer_len = vec![0.0f32; layers_n];
++    for v in &vs {
++        layer_len[v.rank] = layer_len[v.rank].max(v.along);
++    }
++    let mut gaps = vec![rank_gap; layers_n.saturating_sub(1)];
++    for (k, chain) in chains.iter().enumerate() {
++        if let (Some((_, w, h)), true) = (&labels[k], chain.len() >= 2) {
++            let mid = (chain.len() - 2) / 2;
++            let g = vs[chain[mid]].rank;
++            let need = if horizontal { w + f * 1.6 } else { h + f * 1.4 };
++            if let Some(gap) = gaps.get_mut(g) {
++                *gap = gap.max(need);
++            }
++        }
++    }
++    let mut along_at = vec![0.0f32; layers_n];
++    for r in 0..layers_n {
++        along_at[r] = if r == 0 { layer_len[0] / 2.0 } else { along_at[r - 1] + layer_len[r - 1] / 2.0 + gaps[r - 1] + layer_len[r] / 2.0 };
++    }
++    let total = layers_n.checked_sub(1).map_or(0.0, |last| along_at[last] + layer_len[last] / 2.0);
++    let mirrored = matches!(fc.direction, Direction::Up | Direction::Left);
++    let center = |v: usize| -> PointF {
++        let a = along_at[vs[v].rank];
++        let a = if mirrored { total - a } else { a };
++        if horizontal { PointF::new(a, cross[v]) } else { PointF::new(cross[v], a) }
++    };
++    let rect_of = |i: usize| -> RectF {
++        let c = center(i);
++        RectF::new(c.x - sizes[i].0 / 2.0, c.y - sizes[i].1 / 2.0, sizes[i].0, sizes[i].1)
++    };
++    let mut shapes = Vec::new();
++    let mut label_shapes = Vec::new();
++    let head = f * 0.65;
++    for (k, e) in fc.edges.iter().enumerate() {
++        let width = if e.thick { 2.5 } else { 1.2 };
++        let (mut pts, label_at) = if e.from == e.to {
++            // A volta para o mesmo nó, à direita (embaixo, de lado).
++            let r = rect_of(e.from);
++            let s = f * 0.45;
++            let pts = if horizontal {
++                let (x, y) = (r.x + r.width / 2.0, r.y + r.height);
++                vec![PointF::new(x - s, y), PointF::new(x - s, y + f), PointF::new(x + s, y + f), PointF::new(x + s, y)]
++            } else {
++                let (x, y) = (r.x + r.width, r.y + r.height / 2.0);
++                vec![PointF::new(x, y - s), PointF::new(x + f, y - s), PointF::new(x + f, y + s), PointF::new(x, y + s)]
++            };
++            let at = if horizontal { PointF::new(pts[1].x, pts[1].y + f) } else { PointF::new(pts[1].x + f * 2.0, r.y + r.height / 2.0) };
++            (pts, at)
++        } else {
++            let chain = &chains[k];
++            let mut pts: Vec<PointF> = chain.iter().map(|&v| center(v)).collect();
++            let mid = (pts.len() - 2) / 2;
++            let at = PointF::new((pts[mid].x + pts[mid + 1].x) / 2.0, (pts[mid].y + pts[mid + 1].y) / 2.0);
++            if back[k] {
++                pts.reverse();
++            }
++            let last = pts.len() - 1;
++            pts[0] = clip_to_shape(fc.nodes[e.from].shape, rect_of(e.from), pts[1]);
++            pts[last] = clip_to_shape(fc.nodes[e.to].shape, rect_of(e.to), pts[last - 1]);
++            (pts, at)
++        };
++        let last = pts.len() - 1;
++        let (tip, before) = (pts[last], pts[last - 1]);
++        let (start, after) = (pts[0], pts[1]);
++        if e.arrow {
++            pts[last] = pull_back(tip, before, head * 0.8);
++        }
++        if e.both {
++            pts[0] = pull_back(start, after, head * 0.8);
++        }
++        shapes.push(Shape::Polyline { points: pts, tone: Tone::Line, width, dashed: e.dashed });
++        if e.arrow {
++            shapes.push(arrow_head(tip, before, head));
++        }
++        if e.both {
++            shapes.push(arrow_head(start, after, head));
++        }
++        if let Some((lines, w, h)) = &labels[k] {
++            let pad = f * 0.25;
++            let rect = RectF::new(label_at.x - w / 2.0 - pad, label_at.y - h / 2.0 - pad, w + 2.0 * pad, h + 2.0 * pad);
++            label_shapes.push(Shape::Rect { rect, radius: 2.0, fill: Some(Tone::Background), stroke: None });
++            push_text(&mut label_shapes, lines, label_at, f * 0.9, line_h * 0.9, Tone::Text);
++        }
++    }
++    shapes.extend(label_shapes);
++    for (i, nd) in fc.nodes.iter().enumerate() {
++        let r = rect_of(i);
++        let c = PointF::new(r.x + r.width / 2.0, r.y + r.height / 2.0);
++        match nd.shape {
++            NodeShape::Diamond => shapes.push(Shape::Polygon {
++                points: vec![PointF::new(c.x, r.y), PointF::new(r.x + r.width, c.y), PointF::new(c.x, r.y + r.height), PointF::new(r.x, c.y)],
++                fill: Some(Tone::Node),
++                stroke: Some(Tone::NodeBorder),
++            }),
++            shape => {
++                let radius = match shape {
++                    NodeShape::Round => f * 0.5,
++                    NodeShape::Stadium => r.height / 2.0,
++                    NodeShape::Circle => r.width / 2.0,
++                    _ => f * 0.15,
++                };
++                shapes.push(Shape::Rect { rect: r, radius, fill: Some(Tone::Node), stroke: Some(Tone::NodeBorder) });
++            }
++        }
++        push_text(&mut shapes, &texts[i].0, c, f, line_h, Tone::Text);
++    }
++    Drawing::normalized(shapes, 2.0)
++}
++
++fn sort_by_barycenter(layer: &mut [usize], neighbors: &[Vec<usize>], pos: &[f32]) {
++    let key = |v: usize| -> f32 {
++        let ns = &neighbors[v];
++        if ns.is_empty() { pos[v] } else { ns.iter().map(|&w| pos[w]).sum::<f32>() / ns.len() as f32 }
++    };
++    let mut keyed: Vec<(f32, usize)> = layer.iter().map(|&v| (key(v), v)).collect();
++    keyed.sort_by(|a, b| a.0.total_cmp(&b.0));
++    for (slot, (_, v)) in layer.iter_mut().zip(keyed) {
++        *slot = v;
++    }
++}
++
++fn draw_sequence(sq: &Sequence, f: f32, measure: &mut Measure<'_>) -> Drawing {
++    let line_h = f * 1.3;
++    let (px, py) = (f, f * 0.6);
++    let n = sq.participants.len();
++    let boxes: Vec<(Vec<(String, f32)>, f32, f32)> = sq
++        .participants
++        .iter()
++        .map(|p| {
++            let (lines, tw, th) = text_block(&p.label, f, line_h, &mut *measure);
++            (lines, (tw + 2.0 * px).max(f * 5.0), th + 2.0 * py)
++        })
++        .collect();
++    let bh = boxes.iter().map(|b| b.2).fold(0.0, f32::max);
++    let step_texts: Vec<(Vec<(String, f32)>, f32, f32)> = sq
++        .steps
++        .iter()
++        .map(|s| match s {
++            Step::Message { text, .. } | Step::Note { text, .. } => text_block(text, f * 0.9, line_h * 0.9, &mut *measure),
++        })
++        .collect();
++    // A distância entre os centros: as caixas, os textos das mensagens e as notas de lado cabem.
++    let mut gaps: Vec<f32> = (1..n).map(|i| boxes[i - 1].1 / 2.0 + boxes[i].1 / 2.0 + f * 2.0).collect();
++    let loop_w = f * 2.0;
++    for (s, (_, tw, _)) in sq.steps.iter().zip(&step_texts) {
++        let (lo, hi, need) = match *s {
++            Step::Message { from, to, .. } if from == to => (from, from + 1, loop_w + tw + f * 1.5),
++            Step::Message { from, to, .. } => (from.min(to), from.max(to), tw + f * 2.0),
++            Step::Note { from, place: NotePlace::Right, .. } => (from, from + 1, tw + 2.0 * px + f * 2.0),
++            Step::Note { from, place: NotePlace::Left, .. } if from > 0 => (from - 1, from, tw + 2.0 * px + f * 2.0),
++            Step::Note { .. } => continue,
++        };
++        if hi > lo && hi < n {
++            let have: f32 = gaps[lo..hi].iter().sum();
++            if need > have {
++                let extra = (need - have) / (hi - lo) as f32;
++                for g in &mut gaps[lo..hi] {
++                    *g += extra;
++                }
++            }
++        }
++    }
++    let mut cx = vec![boxes.first().map_or(0.0, |b| b.1 / 2.0); n];
++    for i in 1..n {
++        cx[i] = cx[i - 1] + gaps[i - 1];
++    }
++    let mut body = Vec::new();
++    let mut y = bh + f * 1.2;
++    let head = f * 0.65;
++    for (s, (lines, tw, th)) in sq.steps.iter().zip(&step_texts) {
++        match *s {
++            Step::Message { from, to, dashed, arrow, .. } => {
++                if from == to {
++                    let x = cx[from];
++                    let top = y + th;
++                    let h = f * 1.2;
++                    push_text(&mut body, lines, PointF::new(x + loop_w + f * 0.4 + tw / 2.0, top - th / 2.0 + h / 2.0), f * 0.9, line_h * 0.9, Tone::Text);
++                    let tip = PointF::new(x, top + h);
++                    let before = PointF::new(x + loop_w, top + h);
++                    let end = if arrow { pull_back(tip, before, head * 0.8) } else { tip };
++                    body.push(Shape::Polyline { points: vec![PointF::new(x, top), PointF::new(x + loop_w, top), before, end], tone: Tone::Line, width: 1.2, dashed });
++                    if arrow {
++                        body.push(arrow_head(tip, before, head));
++                    }
++                    y = top + h + f * 1.2;
++                } else {
++                    let (x1, x2) = (cx[from], cx[to]);
++                    push_text(&mut body, lines, PointF::new((x1 + x2) / 2.0, y + th / 2.0), f * 0.9, line_h * 0.9, Tone::Text);
++                    let line_y = y + th + f * 0.3;
++                    let tip = PointF::new(x2, line_y);
++                    let start = PointF::new(x1, line_y);
++                    let end = if arrow { pull_back(tip, start, head * 0.8) } else { tip };
++                    body.push(Shape::Polyline { points: vec![start, end], tone: Tone::Line, width: 1.2, dashed });
++                    if arrow {
++                        body.push(arrow_head(tip, start, head));
++                    }
++                    y = line_y + f * 1.2;
++                }
++            }
++            Step::Note { from, to, place, .. } => {
++                let w = tw + 2.0 * px;
++                let h = th + 2.0 * py;
++                let (x0, width) = match place {
++                    NotePlace::Over => {
++                        let (a, b) = (cx[from].min(cx[to]), cx[from].max(cx[to]));
++                        let span = b - a + f * 3.0;
++                        let width = w.max(span);
++                        ((a + b) / 2.0 - width / 2.0, width)
++                    }
++                    NotePlace::Right => (cx[from] + f * 0.8, w),
++                    NotePlace::Left => (cx[from] - f * 0.8 - w, w),
++                };
++                let rect = RectF::new(x0, y, width, h);
++                body.push(Shape::Rect { rect, radius: 0.0, fill: Some(Tone::Note), stroke: Some(Tone::NoteBorder) });
++                push_text(&mut body, lines, PointF::new(x0 + width / 2.0, y + h / 2.0), f * 0.9, line_h * 0.9, Tone::Text);
++                y += h + f * 1.0;
++            }
++        }
++    }
++    let bottom = y;
++    let mut shapes = Vec::new();
++    // As linhas da vida, atrás de tudo; as caixas em cima e embaixo, como o Mermaid.
++    for &x in &cx {
++        shapes.push(Shape::Polyline { points: vec![PointF::new(x, bh), PointF::new(x, bottom)], tone: Tone::Line, width: 1.0, dashed: true });
++    }
++    for (i, (lines, w, _)) in boxes.iter().enumerate() {
++        for top in [0.0, bottom] {
++            let rect = RectF::new(cx[i] - w / 2.0, top, *w, bh);
++            shapes.push(Shape::Rect { rect, radius: f * 0.2, fill: Some(Tone::Node), stroke: Some(Tone::NodeBorder) });
++            push_text(&mut shapes, lines, PointF::new(cx[i], top + bh / 2.0), f, line_h, Tone::Text);
++        }
++    }
++    shapes.extend(body);
++    Drawing::normalized(shapes, 2.0)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn flow(code: &str) -> Flowchart {
++        match parse(code) {
++            Some(Diagram::Flowchart(fc)) => fc,
++            other => panic!("não é fluxograma: {other:?}"),
++        }
++    }
++
++    fn seq(code: &str) -> Sequence {
++        match parse(code) {
++            Some(Diagram::Sequence(sq)) => sq,
++            other => panic!("não é sequência: {other:?}"),
++        }
++    }
++
++    fn ids(fc: &Flowchart) -> Vec<&str> {
++        fc.nodes.iter().map(|n| n.id.as_str()).collect()
++    }
++
++    fn pairs(fc: &Flowchart) -> Vec<(&str, &str)> {
++        fc.edges.iter().map(|e| (fc.nodes[e.from].id.as_str(), fc.nodes[e.to].id.as_str())).collect()
++    }
++
++    /// 7 por letra, como os testes do `layout`.
++    fn measure(s: &str, size: f32) -> f32 {
++        s.chars().count() as f32 * size * 0.5
++    }
++
++    fn drawing(code: &str) -> Drawing {
++        draw(&parse(code).unwrap(), 14.0, &mut measure)
++    }
++
++    fn texts(d: &Drawing) -> Vec<(&str, RectF)> {
++        d.shapes.iter().filter_map(|s| if let Shape::Text { text, rect, .. } = s { Some((text.as_str(), *rect)) } else { None }).collect()
++    }
++
++    fn text_at(d: &Drawing, t: &str) -> RectF {
++        texts(d).into_iter().find(|(x, _)| *x == t).map(|(_, r)| r).unwrap_or_else(|| panic!("sem o texto {t}"))
++    }
++
++    fn center(r: RectF) -> PointF {
++        PointF::new(r.x + r.width / 2.0, r.y + r.height / 2.0)
++    }
++
++    // ----- a leitura do fluxograma -----
++
++    /// O exemplo do web: o sentido, as formas, os textos e as ligações com rótulo.
++    #[test]
++    fn reads_a_flowchart_with_shapes_and_labels() {
++        let fc = flow("graph TD\n  A[Início] --> B{Tem login?}\n  B -->|Sim| C(Chat)\n  B -- Não --> D([Entrar])\n  D --> E((Fim))");
++        assert_eq!(fc.direction, Direction::Down);
++        assert_eq!(ids(&fc), ["A", "B", "C", "D", "E"]);
++        let shapes: Vec<NodeShape> = fc.nodes.iter().map(|n| n.shape).collect();
++        assert_eq!(shapes, [NodeShape::Rect, NodeShape::Diamond, NodeShape::Round, NodeShape::Stadium, NodeShape::Circle]);
++        assert_eq!(fc.nodes[1].label, "Tem login?");
++        assert_eq!(pairs(&fc), [("A", "B"), ("B", "C"), ("B", "D"), ("D", "E")]);
++        let labels: Vec<&str> = fc.edges.iter().map(|e| e.label.as_str()).collect();
++        assert_eq!(labels, ["", "Sim", "Não", ""]);
++        assert!(fc.edges.iter().all(|e| e.arrow && !e.dashed && !e.thick));
++    }
++
++    /// Os tipos de ligação: sem ponta, tracejada, grossa, as duas pontas, o `o`/`x` e o texto
++    /// pontilhado.
++    #[test]
++    fn reads_the_link_kinds() {
++        let fc = flow("flowchart LR\nA --- B\nB -.-> C\nC ==> D\nD <--> E\nE --o F\nF --x G\nG -. talvez .-> H\nH ---> I");
++        assert_eq!(fc.direction, Direction::Right);
++        let kinds: Vec<(bool, bool, bool, bool)> = fc.edges.iter().map(|e| (e.arrow, e.both, e.dashed, e.thick)).collect();
++        assert_eq!(
++            kinds,
++            [
++                (false, false, false, false),
++                (true, false, true, false),
++                (true, false, false, true),
++                (true, true, false, false),
++                (true, false, false, false),
++                (true, false, false, false),
++                (true, false, true, false),
++                (true, false, false, false),
++            ]
++        );
++        assert_eq!(fc.edges[6].label, "talvez");
++    }
++
++    /// O `&`, o `;`, a cadeia na mesma linha, o nó definido depois, a classe e as linhas de
++    /// estilo e de grupo (puladas, com os nós de dentro).
++    #[test]
++    fn reads_groups_chains_and_skips_styles() {
++        let fc = flow(
++            "graph TD;\nA --> B & C --> D;\n%% um comentário\nsubgraph g [Grupo]\n  E:::verde --> A\nend\nclassDef verde fill:#0f0\nstyle A fill:#f00\nB[Bê]\nclick A callback",
++        );
++        assert_eq!(ids(&fc), ["A", "B", "C", "D", "E"]);
++        assert_eq!(pairs(&fc), [("A", "B"), ("A", "C"), ("B", "D"), ("C", "D"), ("E", "A")]);
++        assert_eq!(fc.nodes[1].label, "Bê", "o texto definido depois vale");
++        assert_eq!(fc.nodes[0].label, "A", "sem texto: o id");
++    }
++
++    /// As aspas (com o fechamento dentro), o `<br>`, as entidades, o sentido do cabeçalho com
++    /// comandos e o cabeçalho YAML.
++    #[test]
++    fn reads_quoted_labels_and_the_header() {
++        let fc = flow("---\ntitle: Fluxo\n---\ngraph BT; A[\"um ] dois\"] --> B[linha<br>outra #quot;x#quot;]");
++        assert_eq!(fc.direction, Direction::Up);
++        assert_eq!(fc.nodes[0].label, "um ] dois");
++        assert_eq!(fc.nodes[1].label, "linha\noutra \"x\"");
++        assert_eq!(flow("graph\nA-->B").direction, Direction::Down);
++        assert_eq!(flow("flowchart RL\nA-->B").direction, Direction::Left);
++    }
++
++    /// O que não se entende não vira diagrama (o bloco fica com o código).
++    #[test]
++    fn what_is_not_understood_is_none() {
++        for code in [
++            "",
++            "pie title Pets\n\"Cães\" : 3",
++            "classDiagram\nA <|-- B",
++            "graph XY\nA-->B",
++            "graph TD\nA -->",
++            "graph TD\nA -- sem fim B",
++            "graph TD\n-->B",
++            "graph TD\nA[sem fechar --> B",
++            "sequenceDiagram\nisto não é mensagem",
++            "sequenceDiagram\nNote perto de A: x",
++            "graph TD",
++            "texto qualquer",
++        ] {
++            assert_eq!(parse(code), None, "{code:?}");
++        }
++        // Grande demais: o código.
++        let big: String = (0..=MAX_NODES).map(|i| format!("N{i} --> N{}\n", i + 1)).collect();
++        assert_eq!(parse(&format!("graph TD\n{big}")), None);
++    }
++
++    // ----- a leitura da sequência -----
++
++    #[test]
++    fn reads_a_sequence_diagram() {
++        let sq = seq(
++            "sequenceDiagram\n  participant A as Ana\n  actor B\n  autonumber\n  A->>B: Oi\n  B-->>A: Olá!\n  loop Todo dia\n    A->>+C: pergunta\n    C-->>-A: resposta\n  end\n  A->A: pensa\n  Note right of B: nota\n  Note over A,C: as duas<br>linhas\n  A-xC: perdeu\n  A-)B: async",
++        );
++        let names: Vec<(&str, &str)> = sq.participants.iter().map(|p| (p.id.as_str(), p.label.as_str())).collect();
++        assert_eq!(names, [("A", "Ana"), ("B", "B"), ("C", "C")]);
++        assert_eq!(sq.steps.len(), 9);
++        assert_eq!(sq.steps[0], Step::Message { from: 0, to: 1, text: "Oi".into(), dashed: false, arrow: true });
++        assert_eq!(sq.steps[1], Step::Message { from: 1, to: 0, text: "Olá!".into(), dashed: true, arrow: true });
++        assert_eq!(sq.steps[2], Step::Message { from: 0, to: 2, text: "pergunta".into(), dashed: false, arrow: true }, "o + da ativação sai");
++        assert_eq!(sq.steps[4], Step::Message { from: 0, to: 0, text: "pensa".into(), dashed: false, arrow: false });
++        assert_eq!(sq.steps[5], Step::Note { from: 1, to: 1, place: NotePlace::Right, text: "nota".into() });
++        assert_eq!(sq.steps[6], Step::Note { from: 0, to: 2, place: NotePlace::Over, text: "as duas\nlinhas".into() });
++        assert!(matches!(sq.steps[7], Step::Message { arrow: true, dashed: false, .. }));
++        assert!(matches!(sq.steps[8], Step::Message { arrow: true, dashed: false, .. }));
++    }
++
++    // ----- o layout -----
++
++    /// A camada de cada nó: o caminho mais longo, e o ciclo não trava (a volta conta ao contrário).
++    #[test]
++    fn ranks_follow_the_longest_path_and_break_cycles() {
++        let fc = flow("graph TD\nA-->B\nB-->C\nA-->C\nC-->A\nD");
++        let (rank, back) = flowchart_ranks(&fc);
++        assert_eq!(rank, [0, 1, 2, 0]);
++        assert_eq!(back, [false, false, false, true]);
++    }
++
++    /// De cima para baixo: cada camada abaixo da anterior, os nós da mesma camada lado a lado sem
++    /// sobrepor, e o texto dentro do nó.
++    #[test]
++    fn top_down_layers_go_down_without_overlap() {
++        let d = drawing("graph TD\nA[Início] --> B[Um]\nA --> C[Dois]\nB --> D[Fim]\nC --> D");
++        let (a, b, c, fim) = (text_at(&d, "Início"), text_at(&d, "Um"), text_at(&d, "Dois"), text_at(&d, "Fim"));
++        assert!(a.y < b.y && b.y < fim.y, "as camadas descem");
++        assert!((b.y - c.y).abs() < 0.5, "B e C na mesma camada");
++        assert!(b.x + b.width < c.x || c.x + c.width < b.x, "lado a lado");
++        // O D fica entre o B e o C (puxado para o meio dos vizinhos).
++        let (bx, cx, dx) = (center(b).x, center(c).x, center(fim).x);
++        assert!(dx > bx.min(cx) && dx < bx.max(cx), "{bx} {cx} {dx}");
++        // Os nós são retângulos com fundo e borda que contêm o texto.
++        let rects: Vec<RectF> = d.shapes.iter().filter_map(|s| if let Shape::Rect { rect, stroke: Some(Tone::NodeBorder), .. } = s { Some(*rect) } else { None }).collect();
++        assert_eq!(rects.len(), 4);
++        assert!(rects.iter().any(|r| r.x <= a.x && r.x + r.width >= a.x + a.width && r.y <= a.y && r.y + r.height >= a.y + a.height));
++        // Tudo dentro do desenho.
++        for s in &d.shapes {
++            let r = s.bounds();
++            assert!(r.x >= -0.01 && r.y >= -0.01 && r.x + r.width <= d.width + 0.01 && r.y + r.height <= d.height + 0.01, "{s:?}");
++        }
++    }
++
++    /// Da esquerda para a direita e ao contrário (o `RL` e o `BT` espelham).
++    #[test]
++    fn the_direction_turns_the_drawing() {
++        let lr = drawing("graph LR\nA --> B");
++        assert!(text_at(&lr, "A").x < text_at(&lr, "B").x);
++        assert!((text_at(&lr, "A").y - text_at(&lr, "B").y).abs() < 0.5);
++        let rl = drawing("graph RL\nA --> B");
++        assert!(text_at(&rl, "A").x > text_at(&rl, "B").x);
++        let bt = drawing("graph BT\nA --> B");
++        assert!(text_at(&bt, "A").y > text_at(&bt, "B").y);
++    }
++
++    /// A ligação: sai da borda de um nó e a ponta chega na borda do outro; a ligação longa passa
++    /// pelas camadas do meio (um ponto em cada); o rótulo fica no meio, com o fundo.
++    #[test]
++    fn edges_start_and_end_on_the_borders() {
++        let d = drawing("graph TD\nA --> B\nB --> C\nA -->|longa| C");
++        let lines: Vec<&Vec<PointF>> = d.shapes.iter().filter_map(|s| if let Shape::Polyline { points, .. } = s { Some(points) } else { None }).collect();
++        assert_eq!(lines.len(), 3);
++        let heads = d.shapes.iter().filter(|s| matches!(s, Shape::Polygon { fill: Some(Tone::Line), .. })).count();
++        assert_eq!(heads, 3, "uma ponta por ligação");
++        // A longa (A → C) tem um ponto na camada do B.
++        assert_eq!(lines[2].len(), 3, "{:?}", lines[2]);
++        let a = text_at(&d, "A");
++        let first = lines[0][0];
++        assert!(first.y > a.y + a.height - 0.5, "sai abaixo do texto do A (da borda): {first:?} {a:?}");
++        let label = text_at(&d, "longa");
++        assert!(d.shapes.iter().any(|s| matches!(s, Shape::Rect { fill: Some(Tone::Background), rect, .. } if rect.x <= label.x && rect.y <= label.y)));
++    }
++
++    /// O ciclo e a volta para o mesmo nó desenham sem travar.
++    #[test]
++    fn cycles_and_self_loops_draw() {
++        let d = drawing("graph TD\nA --> B\nB --> A\nB --> B");
++        assert_eq!(d.shapes.iter().filter(|s| matches!(s, Shape::Polyline { .. })).count(), 3);
++        assert!(d.width > 0.0 && d.height > 0.0);
++    }
++
++    /// O losango contém o texto da decisão.
++    #[test]
++    fn the_diamond_contains_its_text() {
++        let d = drawing("graph TD\nA{Uma pergunta longa?}");
++        let t = text_at(&d, "Uma pergunta longa?");
++        let Some(Shape::Polygon { points, .. }) = d.shapes.iter().find(|s| matches!(s, Shape::Polygon { stroke: Some(Tone::NodeBorder), .. })) else { panic!("sem losango") };
++        let (cx, cy) = ((points[1].x + points[3].x) / 2.0, (points[0].y + points[2].y) / 2.0);
++        let (a, b) = ((points[1].x - points[3].x) / 2.0, (points[2].y - points[0].y) / 2.0);
++        for (x, y) in [(t.x, t.y), (t.x + t.width, t.y + t.height)] {
++            assert!((x - cx).abs() / a + (y - cy).abs() / b <= 1.0 + 1e-3, "o canto ({x}, {y}) fora do losango");
++        }
++    }
++
++    /// Mais largo que o espaço: de novo numa fonte menor (até a metade).
++    #[test]
++    fn a_wide_drawing_shrinks_to_fit() {
++        let diagram = parse("graph LR\nA[um texto bem comprido] --> B[outro texto bem comprido] --> C[mais um texto comprido]").unwrap();
++        let natural = draw(&diagram, 14.0, &mut measure);
++        let fit = draw_fit(&diagram, 14.0, natural.width * 0.7, &mut measure);
++        assert!(fit.width <= natural.width * 0.75, "{} de {}", fit.width, natural.width);
++        let tiny = draw_fit(&diagram, 14.0, 10.0, &mut measure);
++        assert!(tiny.width > 10.0, "não passa da metade da fonte");
++        assert_eq!(natural_width("graph LR\nA[um texto bem comprido] --> B[outro texto bem comprido] --> C[mais um texto comprido]", 14.0, &mut measure), Some(natural.width));
++        assert_eq!(natural_width("não é diagrama", 14.0, &mut measure), None);
++    }
++
++    /// A sequência: as caixas em cima e embaixo, as linhas da vida tracejadas, as mensagens de
++    /// cima para baixo, na direção certa, e a nota.
++    #[test]
++    fn draws_a_sequence_diagram() {
++        let d = drawing("sequenceDiagram\nparticipant A as Ana\nparticipant B as Bruno\nA->>B: Oi\nB-->>A: Olá de volta\nNote over A,B: fim");
++        let anas: Vec<RectF> = texts(&d).into_iter().filter(|(t, _)| *t == "Ana").map(|(_, r)| r).collect();
++        assert_eq!(anas.len(), 2, "a caixa em cima e embaixo");
++        let (ana, bruno) = (text_at(&d, "Ana"), text_at(&d, "Bruno"));
++        assert!(ana.x < bruno.x);
++        let (oi, ola, fim) = (text_at(&d, "Oi"), text_at(&d, "Olá de volta"), text_at(&d, "fim"));
++        assert!(ana.y < oi.y && oi.y < ola.y && ola.y < fim.y && fim.y < anas[1].y, "de cima para baixo");
++        let lifelines = d.shapes.iter().filter(|s| matches!(s, Shape::Polyline { dashed: true, width, .. } if *width == 1.0)).count();
++        assert_eq!(lifelines, 2);
++        // A resposta é tracejada e vai do Bruno à Ana (a ponta à esquerda).
++        let heads: Vec<&Vec<PointF>> = d.shapes.iter().filter_map(|s| if let Shape::Polygon { points, fill: Some(Tone::Line), .. } = s { Some(points) } else { None }).collect();
++        assert_eq!(heads.len(), 2);
++        assert!(heads[0][0].x > heads[1][0].x, "a primeira ponta no Bruno, a segunda na Ana");
++        assert!(d.shapes.iter().any(|s| matches!(s, Shape::Rect { fill: Some(Tone::Note), .. })));
++        // O texto da mensagem cabe entre os dois.
++        let ola_r = text_at(&d, "Olá de volta");
++        assert!(ola_r.x >= center(ana).x - 0.5 && ola_r.x + ola_r.width <= center(bruno).x + 0.5);
++    }
++}
+diff --git a/docs/ajustes-pendentes.md b/docs/ajustes-pendentes.md
+index f5062e41..3927d459 100644
+--- a/docs/ajustes-pendentes.md
++++ b/docs/ajustes-pendentes.md
+@@ -45,6 +45,40 @@ se entram na `main`. As quatro já tinham sido feitas em 13/11 sobre a 0.2.0-bet
+   `RequestAttention` não para nem continua piscando com a janela ativa (o toque da chamada
+   precisa); o `start_with_login` não leva argumentos (o app grava `--minimizado`) e confere o
+   valor inteiro; o `UrlScheme` regrava o registro de outro executável que ainda existe.
++- **IR-86, o bloco de código do `Markdown` como no chat** (27/11, **sem commit e sem build**:
++  escrito sem compilar, a sessão do app compila e testa): `code_header` (a faixa com a
++  linguagem ou "code" e o "Copiar", "Copiado!" por 2 s; sem as abas por linguagem),
++  `code_max_height` (o recolhido com o degradê e o "Expandir código"/"Recolher código"),
++  `code_previews` (`md`/`markdown` formatado, sem os `spans`; `csv`/`tsv` como tabela, com o
++  "Visualizar"/"Código"), `code_open` e `code_raw` (os números dos blocos) e o evento
++  `on_code_toggle` (`open:2`, `close:2`, `view:2`, `raw:2`); o estilo `Markdown.code_header`
++  dá o fundo das faixas. Os textos novos passam pelo `tr` (o dicionário do app) e estão no
++  `messages.rs`. Testes: os `the_chat_code_block_*`, `a_tall_chat_code_block_*`,
++  `csv_and_tsv_blocks_*`, `md_blocks_preview_without_spans` e `block_numbers_*` do
++  `layout.rs` e o `the_code_toggles_change_the_lists` do `lib.rs`. Fica de fora: a rolagem
++  horizontal da linha longa (continua o "…").
++- **IR-87, o realce de HTML/XML/SVG, CSS e Bash/sh** (27/11, sem commit e sem build) no
++  `syntax.rs` (o `Mode` da tabela: `Markup`, `Css` e `Shell`; o SQL já estava): a tag, o
++  atributo, o valor, a entidade e o `<!-- -->` (a tag aberta continua na linha de baixo); o
++  seletor, a propriedade, a cor `#fff` e o `@media`; os comandos embutidos, as variáveis e o `#`
++  só no começo da palavra. Teste: `html_css_and_bash_are_built_in` (`editing_extras.rs`).
++- **IR-10, o diagrama Mermaid no bloco de código do `Markdown`** (27/11, **sem commit e sem
++  build**): com o `mermaid` no `code_previews`, o bloco ```` ```mermaid ```` ganha o
++  "Visualizar" com o desenho (e o "Código" com o texto), também dentro da prévia de um `md`.
++  O desenho é do próprio Markdown, sem a biblioteca do Mermaid nem navegador
++  (`crates/aylis-markdown/src/mermaid.rs`): o fluxograma (`graph`/`flowchart`, os cinco
++  sentidos, as formas `[ ]`, `( )`, `([ ])`, `(( ))`, `{ }` e as outras como retângulo, as
++  ligações com e sem ponta, tracejada, grossa, as duas pontas e o rótulo, o `&` e o `;`) num
++  layout em camadas (o caminho mais longo, os ciclos quebrados, um ponto em cada camada que a
++  ligação longa atravessa, o baricentro e a posição puxada para o meio dos vizinhos) e o
++  diagrama de sequência simples (participantes, mensagens, a mensagem para si mesmo e as
++  notas). As linhas de estilo, de grupo (`subgraph`) e de bloco (`loop`, `alt`...) são puladas
++  (a moldura não é desenhada). O que não se entende fica só com o código. O desenho mais largo
++  que o bloco é refeito numa fonte menor (até a metade). Duas peças novas no `Item`: `Outline`
++  (a borda) e `Path` (o polígono e a linha tracejada). Testes: os 14 do `mermaid.rs` (a leitura,
++  as camadas, o sentido, as bordas, o losango, o caber) e os `a_mermaid_*` do `layout.rs`. Fica
++  de fora: a moldura dos `subgraph` e dos blocos `loop`/`alt`, as curvas das ligações, os
++  outros tipos (classe, estado, Gantt, pizza, ER) e o tema `%%{init}%%`.
+ - **IR-30, os objetos no meio do texto do `Memo`** (28/11; o campo de mensagem rico do
+   Conversa, ENV-21 e ENV-28): um submódulo novo, `memo_objects.rs`, com os ganchos no
+   `memo.rs`, no `memo_code.rs` (o `index_rect`) e no `memo_chat.rs` (o gatilho depois de um
+diff --git a/docs/lottie-svg-markdown-webview.md b/docs/lottie-svg-markdown-webview.md
+index d74d5274..4a3ddeac 100644
+--- a/docs/lottie-svg-markdown-webview.md
++++ b/docs/lottie-svg-markdown-webview.md
+@@ -151,6 +151,30 @@ fundo do achado do `highlight`; a variante do controle vale por cima (`Markdown.
+ controle (`Markdown.own`, `text_color`). O foco saindo tira a seleção. As imagens entram na
+ altura pelo texto alternativo (o tamanho só se sabe ao decodificar).
+ 
++Os blocos de código como num chat (`code_header`, fora do `editor_look`): cada bloco ganha a
++faixa de cima com a linguagem (ou "code") e o "Copiar" ("Copiado!" por 2 s), sem as abas por
++linguagem. `code_max_height` (0: sem limite) recolhe o bloco mais alto que ela, com o fim num
++degradê e a faixa "Expandir código" embaixo ("Recolher código", aberto). `code_previews`
++(`md, markdown, csv, tsv`) mostra esses blocos formatados, com o "Visualizar"/"Código" na faixa:
++o `md` pelo próprio Markdown (o link dos `spans` escrito dentro é só texto), o `csv` e o `tsv`
++como tabela (as aspas do CSV, o `;` do Excel ou a vírgula, a coluna de números à direita); o
++"Copiar" copia o texto original. Com o `mermaid` na lista, o bloco ```` ```mermaid ```` mostra o
++desenho, feito pelo próprio Markdown, sem a biblioteca do Mermaid (`aylis_markdown::mermaid`): o
++fluxograma (`graph`/`flowchart`, `TD`/`TB`/`BT`/`LR`/`RL`, os nós `[ ]`, `( )`, `([ ])`, `(( ))`
++e `{ }`, as ligações `-->`, `---`, `-.->`, `==>`, `<-->` com o rótulo `|texto|` ou
++`-- texto -->`, o `&`), num layout em camadas, e o diagrama de sequência simples
++(`participant`/`actor`, as mensagens `->>`, `-->>`, `->`, `-->`, `-x`, `-)` e as notas); as
++linhas de estilo e de bloco são puladas. O que não se entende (outro tipo, uma linha estranha)
++fica só com o código, sem o "Visualizar"; o desenho mais largo que o bloco usa uma fonte menor
++(até a metade). Dentro da prévia de um `md`, o ```` ```mermaid ```` também vira desenho. Cada
++bloco tem o número da ordem no texto (0, 1...): o
++`code_open` e o `code_raw` (`"0,2"`) dizem os abertos e os que mostram o código, o clique muda
++a lista e avisa o `on_code_toggle` (`open:2`, `close:2`, `view:2`, `raw:2`). Numa lista
++virtual, quem preenche a linha guarda as listas e as devolve no `on_bind` (a medida da altura
++usa outra cópia da linha) e pede a medida de novo (`invalidate_sizes`). O fundo das faixas é
++o `fill` do estilo `Markdown.code_header` (sem ele, a cor `border`). O realce conhece também o
++HTML/XML/SVG, o CSS e o Bash/sh.
++
+ ## WebView
+ 
+ O `WebView` mostra uma página da web dentro do form.
+diff --git a/resources/components.json b/resources/components.json
+index 36ffbfb6..35b3d2f0 100644
+--- a/resources/components.json
++++ b/resources/components.json
+@@ -130,7 +130,7 @@
+   "MainMenu": {"left":"float","top":"float","width":"float","height":"float","align":"enum(Align:none|top|bottom|left|right|most_top|most_bottom|most_left|most_right|client|contents|center|vert_center|horz_center|horizontal|vertical|fit)","anchors":"set(Anchors:left|top|right|bottom)","margins":"bounds","padding":"bounds","visible":"bool","enabled":"bool","hit_test":"bool","clip_children":"bool","inherit_state":"bool","translate":"bool","captures_wheel":"bool","captures_gesture":"bool","can_focus":"bool","draggable":"bool","accepts_drops":"bool","drag_data":"string","drag_label":"string","drag_image":"component","drop_types":"string","tab_stop":"bool","cursor":"enum(CursorShape:default|pointer|text|wait|crosshair|move|not_allowed|resize_horizontal|resize_vertical|resize_ne_sw|resize_nw_se|grab|grabbing|none)","opacity":"float","blend_mode":"enum(BlendMode:normal|multiply|screen|overlay|darken|lighten|color_dodge|color_burn|hard_light|soft_light|difference|exclusion|hue|saturation|color|luminosity)","cache_layer":"bool","rotation":"float","scale":"float","translate_x":"float","translate_y":"float","aspect_ratio":"float","max_width":"float","min_width":"float","min_height":"float","max_height":"float","self_align":"enum(SelfAlign:stretch|start|center|end)","auto_size":"bool","column_span":"int","grid_row":"int","grid_column":"int","row_span":"int","grow":"float","shadow":"shadow","style":"style","theme":"theme","fill":"color","border_color":"color","text_color":"color","accent_color":"color","success_color":"color","warning_color":"color","danger_color":"color","font_family":"string","font_size":"float","font_weight":"enum(:default|thin|light|normal|medium|semibold|bold|black)","font_italic":"bool","font_underline":"bool","font_strikeout":"bool","hint":"string","tag":"int","tag_string":"string","accessible_name":"string","popup_menu":"component","on_click":"event:none","on_dbl_click":"event:pointer","on_long_press":"event:pointer","on_pointer_down":"event:pointer","on_pointer_up":"event:pointer","on_pointer_move":"event:pointer","on_pointer_enter":"event:none","on_pointer_leave":"event:none","on_wheel":"event:wheel","on_gesture":"event:gesture","on_swipe":"event:swipe","on_key_down":"question:key;event:key","on_key_press":"question:key","on_key_up":"event:key","on_enter":"event:none","on_exit":"event:none","on_resize":"event:none","on_drag_start":"question:data,label","on_drag_over":"question:accept","on_drag_move":"event:pointer","on_drag_leave":"event:string","on_drag_drop":"event:string","on_drag_end":"event:bool","close()":"invoke:void"},
+   "Manometer": {"value":"float","min":"float","max":"float","unit":"string","alarm_above":"float","alarm":"bool","decimals":"int","left":"float","top":"float","width":"float","height":"float","align":"enum(Align:none|top|bottom|left|right|most_top|most_bottom|most_left|most_right|client|contents|center|vert_center|horz_center|horizontal|vertical|fit)","anchors":"set(Anchors:left|top|right|bottom)","margins":"bounds","padding":"bounds","visible":"bool","enabled":"bool","hit_test":"bool","clip_children":"bool","inherit_state":"bool","translate":"bool","captures_wheel":"bool","captures_gesture":"bool","can_focus":"bool","draggable":"bool","accepts_drops":"bool","drag_data":"string","drag_label":"string","drag_image":"component","drop_types":"string","tab_stop":"bool","cursor":"enum(CursorShape:default|pointer|text|wait|crosshair|move|not_allowed|resize_horizontal|resize_vertical|resize_ne_sw|resize_nw_se|grab|grabbing|none)","opacity":"float","blend_mode":"enum(BlendMode:normal|multiply|screen|overlay|darken|lighten|color_dodge|color_burn|hard_light|soft_light|difference|exclusion|hue|saturation|color|luminosity)","cache_layer":"bool","rotation":"float","scale":"float","translate_x":"float","translate_y":"float","aspect_ratio":"float","max_width":"float","min_width":"float","min_height":"float","max_height":"float","self_align":"enum(SelfAlign:stretch|start|center|end)","auto_size":"bool","column_span":"int","grid_row":"int","grid_column":"int","row_span":"int","grow":"float","shadow":"shadow","style":"style","theme":"theme","fill":"color","border_color":"color","text_color":"color","accent_color":"color","success_color":"color","warning_color":"color","danger_color":"color","font_family":"string","font_size":"float","font_weight":"enum(:default|thin|light|normal|medium|semibold|bold|black)","font_italic":"bool","font_underline":"bool","font_strikeout":"bool","hint":"string","tag":"int","tag_string":"string","accessible_name":"string","popup_menu":"component","on_click":"event:none","on_dbl_click":"event:pointer","on_long_press":"event:pointer","on_pointer_down":"event:pointer","on_pointer_up":"event:pointer","on_pointer_move":"event:pointer","on_pointer_enter":"event:none","on_pointer_leave":"event:none","on_wheel":"event:wheel","on_gesture":"event:gesture","on_swipe":"event:swipe","on_key_down":"question:key;event:key","on_key_press":"question:key","on_key_up":"event:key","on_enter":"event:none","on_exit":"event:none","on_resize":"event:none","on_drag_start":"question:data,label","on_drag_over":"question:accept","on_drag_move":"event:pointer","on_drag_leave":"event:string","on_drag_drop":"event:string","on_drag_end":"event:bool"},
+   "MapView": {"latitude":"float","longitude":"float","zoom":"float","markers":"records(MapMarker)","provider":"component","on_move":"event:none","on_map_click":"event:record(MapPoint)","left":"float","top":"float","width":"float","height":"float","align":"enum(Align:none|top|bottom|left|right|most_top|most_bottom|most_left|most_right|client|contents|center|vert_center|horz_center|horizontal|vertical|fit)","anchors":"set(Anchors:left|top|right|bottom)","margins":"bounds","padding":"bounds","visible":"bool","enabled":"bool","hit_test":"bool","clip_children":"bool","inherit_state":"bool","translate":"bool","captures_wheel":"bool","captures_gesture":"bool","can_focus":"bool","draggable":"bool","accepts_drops":"bool","drag_data":"string","drag_label":"string","drag_image":"component","drop_types":"string","tab_stop":"bool","cursor":"enum(CursorShape:default|pointer|text|wait|crosshair|move|not_allowed|resize_horizontal|resize_vertical|resize_ne_sw|resize_nw_se|grab|grabbing|none)","opacity":"float","blend_mode":"enum(BlendMode:normal|multiply|screen|overlay|darken|lighten|color_dodge|color_burn|hard_light|soft_light|difference|exclusion|hue|saturation|color|luminosity)","cache_layer":"bool","rotation":"float","scale":"float","translate_x":"float","translate_y":"float","aspect_ratio":"float","max_width":"float","min_width":"float","min_height":"float","max_height":"float","self_align":"enum(SelfAlign:stretch|start|center|end)","auto_size":"bool","column_span":"int","grid_row":"int","grid_column":"int","row_span":"int","grow":"float","shadow":"shadow","style":"style","theme":"theme","fill":"color","border_color":"color","text_color":"color","accent_color":"color","success_color":"color","warning_color":"color","danger_color":"color","font_family":"string","font_size":"float","font_weight":"enum(:default|thin|light|normal|medium|semibold|bold|black)","font_italic":"bool","font_underline":"bool","font_strikeout":"bool","hint":"string","tag":"int","tag_string":"string","accessible_name":"string","popup_menu":"component","on_click":"event:none","on_dbl_click":"event:pointer","on_long_press":"event:pointer","on_pointer_down":"event:pointer","on_pointer_up":"event:pointer","on_pointer_move":"event:pointer","on_pointer_enter":"event:none","on_pointer_leave":"event:none","on_wheel":"event:wheel","on_gesture":"event:gesture","on_swipe":"event:swipe","on_key_down":"question:key;event:key","on_key_press":"question:key","on_key_up":"event:key","on_enter":"event:none","on_exit":"event:none","on_resize":"event:none","on_drag_start":"question:data,label","on_drag_over":"question:accept","on_drag_move":"event:pointer","on_drag_leave":"event:string","on_drag_drop":"event:string","on_drag_end":"event:bool"},
+-  "Markdown": {"text":"string","source":"string","anchor":"string","highlight":"string","font_size":"float","editor_look":"bool","code_theme":"string","code_language":"string","selectable":"bool","spans":"string","on_link":"event:string","on_span_click":"event:string","left":"float","top":"float","width":"float","height":"float","align":"enum(Align:none|top|bottom|left|right|most_top|most_bottom|most_left|most_right|client|contents|center|vert_center|horz_center|horizontal|vertical|fit)","anchors":"set(Anchors:left|top|right|bottom)","margins":"bounds","padding":"bounds","visible":"bool","enabled":"bool","hit_test":"bool","clip_children":"bool","inherit_state":"bool","translate":"bool","captures_wheel":"bool","captures_gesture":"bool","can_focus":"bool","draggable":"bool","accepts_drops":"bool","drag_data":"string","drag_label":"string","drag_image":"component","drop_types":"string","tab_stop":"bool","cursor":"enum(CursorShape:default|pointer|text|wait|crosshair|move|not_allowed|resize_horizontal|resize_vertical|resize_ne_sw|resize_nw_se|grab|grabbing|none)","opacity":"float","blend_mode":"enum(BlendMode:normal|multiply|screen|overlay|darken|lighten|color_dodge|color_burn|hard_light|soft_light|difference|exclusion|hue|saturation|color|luminosity)","cache_layer":"bool","rotation":"float","scale":"float","translate_x":"float","translate_y":"float","aspect_ratio":"float","max_width":"float","min_width":"float","min_height":"float","max_height":"float","self_align":"enum(SelfAlign:stretch|start|center|end)","auto_size":"bool","column_span":"int","grid_row":"int","grid_column":"int","row_span":"int","grow":"float","shadow":"shadow","style":"style","theme":"theme","fill":"color","border_color":"color","text_color":"color","accent_color":"color","success_color":"color","warning_color":"color","danger_color":"color","font_family":"string","font_weight":"enum(:default|thin|light|normal|medium|semibold|bold|black)","font_italic":"bool","font_underline":"bool","font_strikeout":"bool","hint":"string","tag":"int","tag_string":"string","accessible_name":"string","popup_menu":"component","on_click":"event:none","on_dbl_click":"event:pointer","on_long_press":"event:pointer","on_pointer_down":"event:pointer","on_pointer_up":"event:pointer","on_pointer_move":"event:pointer","on_pointer_enter":"event:none","on_pointer_leave":"event:none","on_wheel":"event:wheel","on_gesture":"event:gesture","on_swipe":"event:swipe","on_key_down":"question:key;event:key","on_key_press":"question:key","on_key_up":"event:key","on_enter":"event:none","on_exit":"event:none","on_resize":"event:none","on_drag_start":"question:data,label","on_drag_over":"question:accept","on_drag_move":"event:pointer","on_drag_leave":"event:string","on_drag_drop":"event:string","on_drag_end":"event:bool","set_focus()":"focus:void"},
++  "Markdown": {"text":"string","source":"string","anchor":"string","highlight":"string","font_size":"float","editor_look":"bool","code_theme":"string","code_language":"string","code_header":"bool","code_max_height":"float","code_previews":"string","code_open":"string","code_raw":"string","selectable":"bool","spans":"string","on_link":"event:string","on_span_click":"event:string","on_code_toggle":"event:string","left":"float","top":"float","width":"float","height":"float","align":"enum(Align:none|top|bottom|left|right|most_top|most_bottom|most_left|most_right|client|contents|center|vert_center|horz_center|horizontal|vertical|fit)","anchors":"set(Anchors:left|top|right|bottom)","margins":"bounds","padding":"bounds","visible":"bool","enabled":"bool","hit_test":"bool","clip_children":"bool","inherit_state":"bool","translate":"bool","captures_wheel":"bool","captures_gesture":"bool","can_focus":"bool","draggable":"bool","accepts_drops":"bool","drag_data":"string","drag_label":"string","drag_image":"component","drop_types":"string","tab_stop":"bool","cursor":"enum(CursorShape:default|pointer|text|wait|crosshair|move|not_allowed|resize_horizontal|resize_vertical|resize_ne_sw|resize_nw_se|grab|grabbing|none)","opacity":"float","blend_mode":"enum(BlendMode:normal|multiply|screen|overlay|darken|lighten|color_dodge|color_burn|hard_light|soft_light|difference|exclusion|hue|saturation|color|luminosity)","cache_layer":"bool","rotation":"float","scale":"float","translate_x":"float","translate_y":"float","aspect_ratio":"float","max_width":"float","min_width":"float","min_height":"float","max_height":"float","self_align":"enum(SelfAlign:stretch|start|center|end)","auto_size":"bool","column_span":"int","grid_row":"int","grid_column":"int","row_span":"int","grow":"float","shadow":"shadow","style":"style","theme":"theme","fill":"color","border_color":"color","text_color":"color","accent_color":"color","success_color":"color","warning_color":"color","danger_color":"color","font_family":"string","font_weight":"enum(:default|thin|light|normal|medium|semibold|bold|black)","font_italic":"bool","font_underline":"bool","font_strikeout":"bool","hint":"string","tag":"int","tag_string":"string","accessible_name":"string","popup_menu":"component","on_click":"event:none","on_dbl_click":"event:pointer","on_long_press":"event:pointer","on_pointer_down":"event:pointer","on_pointer_up":"event:pointer","on_pointer_move":"event:pointer","on_pointer_enter":"event:none","on_pointer_leave":"event:none","on_wheel":"event:wheel","on_gesture":"event:gesture","on_swipe":"event:swipe","on_key_down":"question:key;event:key","on_key_press":"question:key","on_key_up":"event:key","on_enter":"event:none","on_exit":"event:none","on_resize":"event:none","on_drag_start":"question:data,label","on_drag_over":"question:accept","on_drag_move":"event:pointer","on_drag_leave":"event:string","on_drag_drop":"event:string","on_drag_end":"event:bool","set_focus()":"focus:void"},
+   "MarkupTable": {"columns":"list","rows":"records(MarkupTableRow)","dense":"bool","striped":"bool","separator":"enum(TableSeparator:horizontal|vertical|cell|none)","left":"float","top":"float","width":"float","height":"float","align":"enum(Align:none|top|bottom|left|right|most_top|most_bottom|most_left|most_right|client|contents|center|vert_center|horz_center|horizontal|vertical|fit)","anchors":"set(Anchors:left|top|right|bottom)","margins":"bounds","padding":"bounds","visible":"bool","enabled":"bool","hit_test":"bool","clip_children":"bool","inherit_state":"bool","translate":"bool","captures_wheel":"bool","captures_gesture":"bool","can_focus":"bool","draggable":"bool","accepts_drops":"bool","drag_data":"string","drag_label":"string","drag_image":"component","drop_types":"string","tab_stop":"bool","cursor":"enum(CursorShape:default|pointer|text|wait|crosshair|move|not_allowed|resize_horizontal|resize_vertical|resize_ne_sw|resize_nw_se|grab|grabbing|none)","opacity":"float","blend_mode":"enum(BlendMode:normal|multiply|screen|overlay|darken|lighten|color_dodge|color_burn|hard_light|soft_light|difference|exclusion|hue|saturation|color|luminosity)","cache_layer":"bool","rotation":"float","scale":"float","translate_x":"float","translate_y":"float","aspect_ratio":"float","max_width":"float","min_width":"float","min_height":"float","max_height":"float","self_align":"enum(SelfAlign:stretch|start|center|end)","auto_size":"bool","column_span":"int","grid_row":"int","grid_column":"int","row_span":"int","grow":"float","shadow":"shadow","style":"style","theme":"theme","fill":"color","border_color":"color","text_color":"color","accent_color":"color","success_color":"color","warning_color":"color","danger_color":"color","font_family":"string","font_size":"float","font_weight":"enum(:default|thin|light|normal|medium|semibold|bold|black)","font_italic":"bool","font_underline":"bool","font_strikeout":"bool","hint":"string","tag":"int","tag_string":"string","accessible_name":"string","popup_menu":"component","on_click":"event:none","on_dbl_click":"event:pointer","on_long_press":"event:pointer","on_pointer_down":"event:pointer","on_pointer_up":"event:pointer","on_pointer_move":"event:pointer","on_pointer_enter":"event:none","on_pointer_leave":"event:none","on_wheel":"event:wheel","on_gesture":"event:gesture","on_swipe":"event:swipe","on_key_down":"question:key;event:key","on_key_press":"question:key","on_key_up":"event:key","on_enter":"event:none","on_exit":"event:none","on_resize":"event:none","on_drag_start":"question:data,label","on_drag_over":"question:accept","on_drag_move":"event:pointer","on_drag_leave":"event:string","on_drag_drop":"event:string","on_drag_end":"event:bool"},
+   "McpPrompt": {"prompt_name":"string","title":"string","description":"string","arguments":"string","text":"string","enabled":"bool"},
+   "McpResource": {"uri":"string","resource_name":"string","title":"string","description":"string","mime_type":"string","text":"string","enabled":"bool"},
+-- 
+2.56.1.windows.1
+

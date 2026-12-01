@@ -1,0 +1,107 @@
+From ca383efbf13460202cadb7386bb4ef077b9a5af3 Mon Sep 17 00:00:00 2001
+From: Daniel de Araujo Costa <danieldearaujocosta@gmail.com>
+Date: Wed, 25 Nov 2026 23:33:12 -0400
+Subject: [PATCH 3/8] A lista do chat medindo cada bolha pelo texto (o teste da
+ IR-02 com a IR-03)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+O teste que esperava o Markdown da IR-03: a VirtualList com measure_items, anchor end e a
+barra de rolagem, e a bolha com o Markdown (auto_size, spans: mention, selectable desligada)
+preenchida pelo part no on_bind. Cada linha tem a altura do texto pintado mais o padding, na
+largura do item sem a calha, as linhas encostadas e a última no fim da lista.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ crates/aylis-markdown/tests/markdown.rs | 70 ++++++++++++++++++++++++-
+ 1 file changed, 68 insertions(+), 2 deletions(-)
+
+diff --git a/crates/aylis-markdown/tests/markdown.rs b/crates/aylis-markdown/tests/markdown.rs
+index 48cd7c0e..e1fbca82 100644
+--- a/crates/aylis-markdown/tests/markdown.rs
++++ b/crates/aylis-markdown/tests/markdown.rs
+@@ -4,8 +4,8 @@
+ use std::cell::RefCell;
+ use std::rc::Rc;
+ 
+-use aylis_controls::Form;
+-use aylis_core::{Align, Color, ColorRef, ComponentId, EventArgs, PointF, PointerEvent, Style, StyleProps, Ui, WheelEvent};
++use aylis_controls::{Form, Panel, VirtualList};
++use aylis_core::{Align, Color, ColorRef, ComponentId, EventArgs, PointF, PointerEvent, PropValue, Style, StyleProps, Ui, WheelEvent};
+ use aylis_markdown::{Item, Markdown};
+ 
+ const SAMPLE: &str = r##"# Manual do aylis
+@@ -496,3 +496,69 @@ fn the_text_is_selectable_and_copyable() {
+     ui.pointer_up(form, p);
+     assert!(copied.borrow().starts_with("let md = ui.add(Markdown::new(\"# Olá\"), form);\nui.on("), "{}", copied.borrow());
+ }
++
++/// A lista do chat (IR-02): a `VirtualList` com `measure_items`, `anchor: end` e a barra de
++/// rolagem, e o modelo da bolha com o `Markdown` (`auto_size`, `spans: mention`, `selectable`
++/// desligada) que o `on_bind` preenche pelo `part`. Cada linha tem a altura do texto pintado
++/// (mais o padding), as linhas ficam encostadas, e a última fica no fim da lista.
++#[test]
++fn a_chat_list_measures_each_bubble_by_its_text() {
++    let mut ui = Ui::new();
++    aylis_controls::register(&mut ui);
++    aylis_markdown::register(&mut ui);
++    let renderer = aylis_skia::SkiaRenderer::new();
++    ui.services_mut().text = Some(Box::new(renderer.text_service()));
++    let form = ui.add_root(Form::new("chat", 400.0, 300.0));
++    let list = ui.add(VirtualList::default(), form);
++    ui.control_mut(list).unwrap().set_align(Align::Client);
++    let row = ui.add(Panel::new(400.0, 40.0), list);
++    ui.control_mut(row).unwrap().set_auto_size(true).set_padding(0.0);
++    let md = ui.add(Markdown::new(""), row);
++    ui.control_mut(md).unwrap().set_align(Align::Top).set_auto_size(true).set_padding([6.0, 4.0, 6.0, 4.0]);
++    ui.set_prop(md, "spans", "mention").unwrap();
++    ui.set_prop(md, "selectable", false).unwrap();
++    ui.set_prop(list, "item_height", 40.0).unwrap(); // a estimativa, antes da medida
++    ui.set_prop(list, "anchor", "end").unwrap();
++    ui.set_prop(list, "measure_items", true).unwrap();
++    ui.set_prop(list, "scroll_bar", "always").unwrap();
++    // Mensagens curtas e compridas (uma, duas, várias linhas), algumas com menção.
++    let message = |i: usize| match i % 4 {
++        0 => format!("Oi [@Ana](MENTION:{i}), tudo bem?"),
++        1 => format!("Mensagem {i}."),
++        2 => format!("A mensagem {i} é comprida o bastante para quebrar em mais de uma linha na largura da bolha, com **negrito** e `código`."),
++        _ => format!("Lista da {i}:\n\n- um item\n- outro item, [com link](https://aylis.dev)"),
++    };
++    ui.on(list, "on_bind", move |ui, list, args| {
++        let EventArgs::Value(PropValue::Int(i)) = args else { return };
++        let text = VirtualList::part(ui, list, *i as usize, md).expect("o texto da bolha na linha");
++        ui.set_prop(text, "text", message(*i as usize).as_str()).unwrap();
++    });
++    ui.set_prop(list, "item_count", 40i64).unwrap();
++    for _ in 0..6 {
++        ui.layout();
++    }
++    // A pintura (que monta o texto com o mesmo serviço) diz a altura de cada texto.
++    renderer.render_png(400, 300, 1.0, ui.theme().color("background"), |c| ui.paint(form, c)).unwrap();
++    let visible: Vec<usize> = VirtualList::visible(&ui, list).into_iter().filter(|&i| {
++        let r = ui.control(VirtualList::item(&ui, list, i).unwrap()).unwrap().bounds();
++        r.bottom() > 0.0 && r.y < 300.0
++    }).collect();
++    assert!(visible.len() >= 4 && visible.last() == Some(&39), "o fim à vista: {visible:?}");
++    let extent = VirtualList::item_extent(&ui, list);
++    assert!(extent < 400.0, "a calha da barra fora da largura das bolhas");
++    let mut bottom = None;
++    for &i in &visible {
++        let line = VirtualList::item(&ui, list, i).unwrap();
++        let r = ui.control(line).unwrap().bounds();
++        let text = VirtualList::part(&ui, list, i, md).unwrap();
++        let painted = ui.get::<Markdown>(text).unwrap().content_height();
++        assert!(painted > 0.0, "a bolha {i} foi pintada");
++        assert_eq!(r.height, (painted + 8.0).ceil(), "a bolha {i}: a altura do texto pintado");
++        assert_eq!(r.width, extent, "a bolha {i}: na largura do item");
++        if let Some(b) = bottom {
++            assert_eq!(r.y, b, "a bolha {i} encostada na anterior");
++        }
++        bottom = Some(r.bottom());
++    }
++    assert_eq!(bottom, Some(300.0), "a última no fim da lista");
++}
+-- 
+2.56.1.windows.1
+

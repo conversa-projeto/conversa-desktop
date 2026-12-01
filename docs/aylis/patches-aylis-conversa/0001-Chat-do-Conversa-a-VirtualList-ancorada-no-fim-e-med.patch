@@ -1,0 +1,1957 @@
+From f64ccc9fe68e7a829560a8376e5dcdd04ea9abf6 Mon Sep 17 00:00:00 2001
+From: Daniel de Araujo Costa <danieldearaujocosta@gmail.com>
+Date: Wed, 25 Nov 2026 21:45:53 -0400
+Subject: [PATCH 1/8] Chat do Conversa: a VirtualList ancorada no fim e medida
+ pelo modelo (IR-01, IR-02)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Refeito sobre a 0.12.0 o que se perdeu com o f71de57 (feito sobre a 0.2.0-beta.5).
+
+VirtualList (IR-01):
+- anchor (start/end, ListAnchor): com end, abre no fim, poucos itens ficam encostados no
+  fim, e a lista no fim segue o fim quando chegam itens ou a área cresce;
+- load_more_at (end/start/both, LoadMoreAt) e o evento on_load_previous, perto do começo,
+  uma vez por quantidade;
+- os métodos do registro scroll_to(index, align, offset) (ScrollAlign), insert_items(at,
+  count) e invalidate_sizes(from, count), e no Rust scroll_to_item, insert_items,
+  invalidate_sizes, item_extent e scroll_offset. O insert_items anda as linhas e as medidas
+  com os itens e deixa o primeiro à vista no mesmo pixel; o invalidate_sizes refaz só as
+  somas do trecho. A quantidade que cresce no fim só soma os novos;
+- a barra (scroll_bar, já da 0.12.0) continua na calha; item_extent é a largura sem ela;
+- a lista que começava vazia não criava as linhas quando item_count crescia.
+
+Medir o item pelo modelo (IR-02):
+- measure_items: cada linha à vista é medida depois do on_bind (o auto_size do modelo, com
+  as margens), guardada por item e largura; a medida não move o primeiro item à vista, e o
+  scroll_to e o anchor end usam a altura medida;
+- measure_item(index, width): uma cópia escondida do modelo recebe os item_bindings e o
+  on_bind (o item e o part devolvem a cópia) e é medida, com a lista livre;
+- os item_bindings de todas as linhas vão antes dos on_bind.
+
+Núcleo: Ui::queue_message (a mensagem na fila dos eventos, atrás deles, esperando o
+componente ocupado), Component::free_method / FreeMethod (o método do registro que roda com
+o componente livre; o padrão passa ao inner), Ui::content_height e a mensagem de não haver
+como medir o item.
+
+Testes: aylis-controls virtual_list (14 novos), aylis-core busy (3) e aylis-dbcontrols
+virtual_list (1). Os rótulos, o catálogo e as docs ficam para a junção dos ramos.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ crates/aylis-controls-base/src/lib.rs         |   2 +-
+ crates/aylis-controls-base/src/recycler.rs    | 746 ++++++++++++++++--
+ crates/aylis-controls/tests/virtual_list.rs   | 466 ++++++++++-
+ crates/aylis-core/src/component.rs            |  14 +
+ crates/aylis-core/src/layout.rs               |   8 +
+ crates/aylis-core/src/lib.rs                  |   2 +-
+ crates/aylis-core/src/messages.rs             |   2 +
+ crates/aylis-core/src/ui.rs                   |  50 +-
+ crates/aylis-core/tests/busy.rs               | 102 +++
+ crates/aylis-dbcontrols/tests/virtual_list.rs |  56 ++
+ crates/aylis/src/lib.rs                       |   6 +-
+ 11 files changed, 1397 insertions(+), 57 deletions(-)
+
+diff --git a/crates/aylis-controls-base/src/lib.rs b/crates/aylis-controls-base/src/lib.rs
+index 0d12d400..5a8df0cd 100644
+--- a/crates/aylis-controls-base/src/lib.rs
++++ b/crates/aylis-controls-base/src/lib.rs
+@@ -109,7 +109,7 @@ pub use render_settings::RenderSettings;
+ pub use window_settings::{WindowSettings, WindowSettingsScope};
+ pub use image_list::{IMAGE_LIST_ITEM, ImageList, ImageListItem, Picture};
+ pub use list_header::{HEADER_COLUMN, HeaderColumn, ListHeader};
+-pub use recycler::{Kinder, ListOrientation, RowSource, ScrollBarMode, SelectionMode, Sizer, SwipeAction, VirtualList};
++pub use recycler::{Kinder, ListAnchor, ListOrientation, LoadMoreAt, RowSource, ScrollAlign, ScrollBarMode, SelectionMode, Sizer, SwipeAction, VirtualList};
+ pub use recorder::{Analytics, EventRecorder, Recording, RECORDING_EXTENSION};
+ pub use system::{ApplicationEvents, ExceptionEvent, BusyAction, BusyWatcher, DataModule, DialogKind, FrameTimer, DlgKind, EventInterceptor, InterceptScope, MessageDialog, Notification, OpenDialog, SaveDialog, Timer, confirm, message_dlg, parse_filter, prompt, set_dialog_icon, set_prompt_required, show_message, toast};
+ pub use tabs::{Expander, GroupBox, StatusBar, TabControl, TabItem, TabPosition, ToolBar};
+diff --git a/crates/aylis-controls-base/src/recycler.rs b/crates/aylis-controls-base/src/recycler.rs
+index 6f23144b..86f51a0d 100644
+--- a/crates/aylis-controls-base/src/recycler.rs
++++ b/crates/aylis-controls-base/src/recycler.rs
+@@ -110,6 +110,77 @@ impl PropEnum for ScrollBarMode {
+     }
+ }
+ 
++/// De que lado a lista se prende (o chat: `end`).
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub enum ListAnchor {
++    /// No começo (como antes): abre no primeiro item.
++    #[default]
++    Start,
++    /// No fim: abre no último, poucos itens ficam encostados no fim, e a lista no fim continua
++    /// no fim quando chegam itens ou a área cresce (com a pessoa lendo mais atrás, nada pula).
++    End,
++}
++
++impl PropEnum for ListAnchor {
++    const NAMES: &'static [&'static str] = &["start", "end"];
++    fn from_index(index: usize) -> Option<Self> {
++        [Self::Start, Self::End].get(index).copied()
++    }
++    fn index(self) -> usize {
++        self as usize
++    }
++}
++
++/// Onde a lista avisa que precisa de mais itens.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub enum LoadMoreAt {
++    /// Perto do fim, o `on_load_more` (como antes).
++    #[default]
++    End,
++    /// Perto do começo, o `on_load_previous` (as mensagens antigas do chat).
++    Start,
++    Both,
++}
++
++impl PropEnum for LoadMoreAt {
++    const NAMES: &'static [&'static str] = &["end", "start", "both"];
++    fn from_index(index: usize) -> Option<Self> {
++        [Self::End, Self::Start, Self::Both].get(index).copied()
++    }
++    fn index(self) -> usize {
++        self as usize
++    }
++}
++
++/// Onde o `scroll_to` põe o item: no começo, no meio ou no fim da área.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub enum ScrollAlign {
++    #[default]
++    Start,
++    Center,
++    End,
++}
++
++impl PropEnum for ScrollAlign {
++    const NAMES: &'static [&'static str] = &["start", "center", "end"];
++    fn from_index(index: usize) -> Option<Self> {
++        [Self::Start, Self::Center, Self::End].get(index).copied()
++    }
++    fn index(self) -> usize {
++        self as usize
++    }
++}
++
++/// A medida de um item pelo modelo (`measure_items`, `measure_item`): a largura em que foi
++/// medido, o tamanho (com as margens do modelo) e se ainda vale (o `invalidate_sizes`, o
++/// `refresh` e os dados novos pedem outra; até lá, ela fica como estimativa).
++#[derive(Clone, Copy, Debug, PartialEq)]
++struct Measure {
++    width: f32,
++    size: f32,
++    fresh: bool,
++}
++
+ /// A largura da barra de rolagem.
+ const BAR: f32 = 10.0;
+ 
+@@ -165,7 +236,34 @@ pub struct VirtualList {
+     pool: RefCell<Vec<(ComponentId, Option<usize>)>>,
+     source: Option<Box<dyn RowSource>>,
+     /// `on_load_more` já avisou com esta quantidade.
+-    load_more_at: Option<usize>,
++    load_more_fired: Option<usize>,
++    /// `on_load_previous` já avisou com esta quantidade.
++    load_previous_fired: Option<usize>,
++    /// De que lado a lista se prende: `start` (como antes) ou `end` (o chat).
++    pub anchor: ListAnchor,
++    /// Onde a lista pede mais: `end` (`on_load_more`), `start` (`on_load_previous`) ou `both`.
++    pub load_more_at: LoadMoreAt,
++    /// Na lista vertical de uma coluna, o tamanho de cada item é o do modelo preenchido pelo
++    /// `on_bind` (com o `auto_size` do modelo, a altura do conteúdo); o item ainda não medido
++    /// vale a estimativa (`item_height`, `sizes` ou o `set_sizer`).
++    pub measure_items: bool,
++    /// As medidas pelo modelo, por item.
++    measured: RefCell<Vec<Option<Measure>>>,
++    /// A medida das linhas à vista já está na fila (atrás dos `on_bind`).
++    measure_queued: bool,
++    /// O `measure_item` no meio: o item e a cópia escondida do modelo que o `on_bind` preenche
++    /// (o `item` e o `part` devolvem ela).
++    measuring: Option<(usize, ComponentId)>,
++    /// As cópias escondidas do `measure_item`, uma por modelo.
++    measure_copies: HashMap<usize, ComponentId>,
++    /// A lista já arrumou as linhas uma vez (depois da primeira medida da área): a quantidade
++    /// que muda depois disso cria as linhas, mesmo começando vazia.
++    synced: bool,
++    /// Com `anchor: end`, a lista está no fim e segue o fim.
++    at_end: bool,
++    /// O último `scroll_to` (item, onde, deslocamento): volta ao lugar pedido enquanto as
++    /// medidas chegam.
++    target: Option<(usize, ScrollAlign, f32)>,
+     /// O efeito de fim da rolagem no toque (`auto`: o do sistema; veja `aylis_core::overscroll`).
+     pub overscroll: aylis_core::Overscroll,
+     /// As ações que aparecem ao deslizar uma linha para a esquerda com o dedo
+@@ -194,7 +292,7 @@ pub struct VirtualList {
+     /// O modelo de cada linha (a posição em `templates`).
+     row_kind: RefCell<HashMap<ComponentId, usize>>,
+     /// Onde começou a escolha com Shift.
+-    anchor: Option<usize>,
++    shift_from: Option<usize>,
+     /// Arrastando a barra: a distância do mouse ao começo do cursor dela.
+     bar_drag: Option<f32>,
+     /// A largura da barra: a do tema (`ScrollBar`, ou o `scroll_bar` do estilo) ou [`BAR`].
+@@ -242,7 +340,18 @@ impl Default for VirtualList {
+             template: None,
+             pool: RefCell::default(),
+             source: None,
+-            load_more_at: None,
++            load_more_fired: None,
++            load_previous_fired: None,
++            anchor: ListAnchor::Start,
++            load_more_at: LoadMoreAt::End,
++            measure_items: false,
++            measured: RefCell::default(),
++            measure_queued: false,
++            measuring: None,
++            measure_copies: HashMap::new(),
++            synced: false,
++            at_end: false,
++            target: None,
+             selection: SelectionMode::None,
+             item_index: -1,
+             selected: String::new(),
+@@ -252,7 +361,7 @@ impl Default for VirtualList {
+             kinder: None,
+             templates: Vec::new(),
+             row_kind: RefCell::default(),
+-            anchor: None,
++            shift_from: None,
+             bar_drag: None,
+             bar: BAR,
+             bar_hover: false,
+@@ -265,8 +374,19 @@ impl Default for VirtualList {
+ 
+ impl VirtualList {
+     /// A linha que mostra o item `index` agora (`None` se ele não está à vista).
++    /// No `on_bind` do [`measure_item`](Self::measure_item), a cópia escondida que ele mede.
+     pub fn item(ui: &Ui, list: ComponentId, index: usize) -> Option<ComponentId> {
+-        ui.get::<VirtualList>(list)?.pool.borrow().iter().find(|(_, i)| *i == Some(index)).map(|(id, _)| *id)
++        ui.get::<VirtualList>(list)?.row_of(index)
++    }
++
++    /// A linha do item (a cópia do `measure_item` no meio dele).
++    fn row_of(&self, index: usize) -> Option<ComponentId> {
++        if let Some((i, copy)) = self.measuring
++            && i == index
++        {
++            return Some(copy);
++        }
++        self.pool.borrow().iter().find(|(_, i)| *i == Some(index)).map(|(id, _)| *id)
+     }
+ 
+     /// O item da linha onde está `component` (um botão dentro do cartão): num clique dentro
+@@ -290,6 +410,9 @@ impl VirtualList {
+             if let Some((_, index)) = pool.iter().find(|(row, _)| *row == id) {
+                 return *index;
+             }
++            if let Some((index, _)) = self.measuring.filter(|(_, copy)| *copy == id) {
++                return Some(index);
++            }
+             if id == list {
+                 return None;
+             }
+@@ -301,7 +424,7 @@ impl VirtualList {
+     /// O caminho (os índices dos filhos) do modelo até `part`, refeito na linha: a cópia
+     /// guarda a ordem dos filhos.
+     fn row_part(&self, ui: &Ui, index: usize, part: ComponentId) -> Option<ComponentId> {
+-        let row = self.pool.borrow().iter().find(|(_, i)| *i == Some(index)).map(|(id, _)| *id)?;
++        let row = self.row_of(index)?;
+         // O modelo de `part` (com vários, o da linha tem de ser o mesmo).
+         let mut path = Vec::new();
+         let mut current = part;
+@@ -325,7 +448,7 @@ impl VirtualList {
+     /// Na linha do item `index`, o componente do modelo com o nome `name` (o `ListHeader` acha
+     /// as colunas assim).
+     pub fn part_named(ui: &Ui, list: ComponentId, index: usize, name: &str) -> Option<ComponentId> {
+-        let row = ui.get::<VirtualList>(list)?.pool.borrow().iter().find(|(_, i)| *i == Some(index)).map(|(id, _)| *id)?;
++        let row = ui.get::<VirtualList>(list)?.row_of(index)?;
+         ui.find_in(row, name)
+     }
+ 
+@@ -411,7 +534,7 @@ impl VirtualList {
+         if self.selection == SelectionMode::Multiple {
+             let mut items = self.selected_items();
+             if shift {
+-                let from = self.anchor.unwrap_or(index);
++                let from = self.shift_from.unwrap_or(index);
+                 items = (from.min(index)..=from.max(index)).collect();
+             } else if ctrl {
+                 match items.iter().position(|&i| i == index) {
+@@ -420,14 +543,14 @@ impl VirtualList {
+                     }
+                     None => items.push(index),
+                 }
+-                self.anchor = Some(index);
++                self.shift_from = Some(index);
+             } else {
+                 items = vec![index];
+-                self.anchor = Some(index);
++                self.shift_from = Some(index);
+             }
+             self.set_selected_items(&items);
+         } else {
+-            self.anchor = Some(index);
++            self.shift_from = Some(index);
+         }
+         self.item_index = index as i64;
+         self.mark_rows(ctx);
+@@ -447,6 +570,8 @@ impl VirtualList {
+         } else if start + size > self.offset + view {
+             self.offset = start + size - view;
+         }
++        self.target = None;
++        self.note_end(count);
+         self.sync(ctx);
+     }
+ 
+@@ -518,6 +643,8 @@ impl VirtualList {
+         let (length, thumb_len) = if self.horizontal() { (track.width, thumb.width) } else { (track.height, thumb.height) };
+         let free = (length - thumb_len).max(1.0);
+         self.offset = ((pos - grab) / free * self.max_offset(count)).clamp(0.0, self.max_offset(count));
++        self.target = None;
++        self.note_end(count);
+         self.sync(ctx);
+         ctx.repaint();
+     }
+@@ -549,7 +676,69 @@ impl VirtualList {
+ 
+     /// Rola até o item `index` ficar no topo.
+     pub fn scroll_to(ui: &mut Ui, list: ComponentId, index: usize) {
+-        ui.send_message(list, &ScrollTo(index));
++        Self::scroll_to_item(ui, list, index, ScrollAlign::Start, 0.0);
++    }
++
++    /// Rola até o item `index` ficar no começo, no meio ou no fim da área (`align`), a `offset`
++    /// pontos dessa borda para dentro (no começo, abaixo do topo; no fim, acima do fim; no meio,
++    /// abaixo do meio). Com `measure_items`, o item volta ao lugar pedido enquanto as medidas
++    /// chegam (o registro: `scroll_to(index, align, offset)`).
++    pub fn scroll_to_item(ui: &mut Ui, list: ComponentId, index: usize, align: ScrollAlign, offset: f32) {
++        ui.send_message(list, &ScrollTo(index, align, offset));
++    }
++
++    /// Avisa que entraram `count` itens na posição `at` (as mensagens antigas no começo do
++    /// chat): a quantidade cresce, as linhas andam com os itens (sem `on_bind` de novo), as
++    /// medidas também, e o primeiro item à vista fica no mesmo pixel (no fim, com `anchor:
++    /// end`, a lista continua no fim). O registro: `insert_items(at, count)`.
++    pub fn insert_items(ui: &mut Ui, list: ComponentId, at: usize, count: usize) {
++        ui.send_message(list, &InsertItems(at, count));
++    }
++
++    /// O tamanho dos itens `from..from + count` mudou (a imagem que carregou, a reação nova):
++    /// refaz as somas só do trecho, desloca o resto pela diferença e mantém o primeiro item à
++    /// vista no lugar; com `measure_items`, os à vista são medidos de novo. O registro:
++    /// `invalidate_sizes(from, count)`.
++    pub fn invalidate_sizes(ui: &mut Ui, list: ComponentId, from: usize, count: usize) {
++        ui.send_message(list, &InvalidateSizes(from, count));
++    }
++
++    /// Mede o item `index` pelo modelo, fora da tela: uma cópia escondida do modelo recebe os
++    /// `item_bindings` e o `on_bind` (no handler, o [`item`](Self::item) e o
++    /// [`part`](Self::part) devolvem a cópia), e devolve o tamanho dela com as margens. A medida
++    /// fica guardada por item e largura (a segunda vez não chama o `on_bind`). `width` é a
++    /// largura do item (0: a de um item da lista, [`item_extent`](Self::item_extent)); nela, com
++    /// `measure_items`, a medida já entra nas posições. `None`: fora da lista ou sem modelo. O
++    /// registro: `measure_item(index, width)`, que roda com a lista livre.
++    pub fn measure_item(ui: &mut Ui, list: ComponentId, index: usize, width: f32) -> Option<f32> {
++        let begin = MeasureItem { index, width, step: MeasureStep::Begin, reply: std::cell::Cell::new(None) };
++        if !ui.send_message(list, &begin) {
++            return None;
++        }
++        match begin.reply.get()? {
++            MeasureReply::Done(size) => Some(size),
++            MeasureReply::Bound(width) => {
++                // Com a lista livre: o handler acha a cópia pelo `item`, pelo `part` e pelo `invoke`.
++                ui.fire(list, "on_bind", &EventArgs::Value(PropValue::Int(index as i64)));
++                let end = MeasureItem { index, width, step: MeasureStep::End, reply: std::cell::Cell::new(None) };
++                ui.send_message(list, &end);
++                match end.reply.get()? {
++                    MeasureReply::Done(size) => Some(size),
++                    MeasureReply::Bound(_) => None,
++                }
++            }
++        }
++    }
++
++    /// A largura de cada item (na horizontal, a altura), sem a calha da barra de rolagem: a
++    /// medida para a altura de um texto que quebra.
++    pub fn item_extent(ui: &Ui, list: ComponentId) -> f32 {
++        ui.get::<VirtualList>(list).map_or(0.0, |l| l.extent(l.count(ui)))
++    }
++
++    /// Quanto a lista está rolada, no sentido dela (o começo da área à vista).
++    pub fn scroll_offset(ui: &Ui, list: ComponentId) -> f32 {
++        ui.get::<VirtualList>(list).map_or(0.0, |l| l.offset)
+     }
+ 
+     /// Troca a fonte (para componentes que embrulham a lista, como a `DataRepeater`):
+@@ -584,12 +773,13 @@ impl VirtualList {
+     fn actions_band(&self, index: usize, count: usize, width: f32) -> RectF {
+         let total = SWIPE_ACTION_WIDTH * self.actions().len() as f32;
+         let line = index / self.lanes();
+-        RectF::new(width - total, self.line_start(line, count) - self.offset, total, self.line_size(line))
++        RectF::new(width - total, self.lead(count) + self.line_start(line, count) - self.offset, total, self.line_size(line))
+     }
+ 
+     pub fn set_row_source(&mut self, source: Option<Box<dyn RowSource>>) {
+         self.source = source;
+-        self.load_more_at = None;
++        self.load_more_fired = None;
++        self.load_previous_fired = None;
+         for (_, index) in self.pool.borrow_mut().iter_mut() {
+             *index = None;
+         }
+@@ -607,6 +797,8 @@ impl VirtualList {
+     fn forget_items(&self) {
+         self.bound.borrow_mut().clear();
+         self.appeared_items.borrow_mut().clear();
++        // As medidas ficam como estimativa até as linhas à vista serem medidas de novo.
++        self.stale_measures(0..usize::MAX);
+     }
+ 
+     /// Tamanho variável por código: `size(i)` é a altura (na horizontal, a largura) do item
+@@ -620,12 +812,123 @@ impl VirtualList {
+     }
+ 
+     /// Onde começa o item `index` e o tamanho dele, no sentido da lista (para rolar até ele,
+-    /// para testes).
++    /// para testes). Com `anchor: end` e poucos itens, o começo conta o vão antes deles: o
++    /// começo menos o [`scroll_offset`](Self::scroll_offset) é sempre o pixel na área.
+     pub fn item_span(ui: &Ui, list: ComponentId, index: usize) -> Option<(f32, f32)> {
+         let l = ui.get::<VirtualList>(list)?;
+         let count = l.count(ui);
+         let line = index / l.lanes();
+-        Some((l.line_start(line, count), l.line_size(line)))
++        Some((l.lead(count) + l.line_start(line, count), l.line_size(line)))
++    }
++
++    /// Com `anchor: end`, o vão antes do primeiro item quando todos cabem (ficam encostados
++    /// no fim, como a conversa que começa).
++    fn lead(&self, count: usize) -> f32 {
++        if self.anchor != ListAnchor::End {
++            return 0.0;
++        }
++        (self.viewport() - self.line_start(self.lines(count), count)).max(0.0)
++    }
++
++    /// A largura de cada item (na horizontal, a altura): a área sem o padding e sem a calha da
++    /// barra, dividida pelas colunas.
++    fn extent(&self, count: usize) -> f32 {
++        let (size, p) = (self.base.inner_size(), self.base.padding());
++        let cross = if self.horizontal() { size.height - p.vertical() } else { size.width - p.horizontal() };
++        let bar = if self.shows_bar(count) { self.bar } else { 0.0 };
++        ((cross - bar) / self.lanes() as f32).max(0.0)
++    }
++
++    /// Os itens são medidos pelo modelo (`measure_items`, só na vertical de uma coluna).
++    fn measures(&self) -> bool {
++        self.measure_items && self.lanes() == 1 && !self.horizontal()
++    }
++
++    /// A medida guardada do item (vale como estimativa mesmo velha ou de outra largura).
++    fn measure_of(&self, index: usize) -> Option<Measure> {
++        self.measured.borrow().get(index).copied().flatten()
++    }
++
++    /// O item precisa ser medido (de novo) na largura `width`.
++    fn needs_measure(&self, index: usize, width: f32) -> bool {
++        self.measure_of(index).is_none_or(|m| !m.fresh || (m.width - width).abs() > 0.01)
++    }
++
++    /// Guarda a medida do item.
++    fn store_measure(&self, index: usize, measure: Measure) {
++        let mut measured = self.measured.borrow_mut();
++        if measured.len() <= index {
++            measured.resize(index + 1, None);
++        }
++        measured[index] = Some(measure);
++    }
++
++    /// As medidas guardadas passam a estimativa: os itens à vista são medidos de novo.
++    fn stale_measures(&self, range: std::ops::Range<usize>) {
++        let mut measured = self.measured.borrow_mut();
++        let end = range.end.min(measured.len());
++        for m in measured[range.start.min(end)..end].iter_mut().flatten() {
++            m.fresh = false;
++        }
++    }
++
++    /// O primeiro item à vista e quanto do começo dele já passou do começo da área: o que o
++    /// [`settle`](Self::settle) põe de volta no mesmo pixel.
++    fn pin(&self, count: usize) -> (usize, f32) {
++        let line = self.line_at(self.offset, count);
++        (line, self.offset - self.line_start(line, count))
++    }
++
++    /// Depois de os tamanhos mudarem: com `anchor: end` no fim, ou com um `scroll_to` no meio,
++    /// o `sync` cuida; senão, o item de `pin` volta ao mesmo pixel.
++    fn settle(&mut self, count: usize, pin: (usize, f32)) {
++        if self.target.is_some() || (self.anchor == ListAnchor::End && self.at_end) {
++            return;
++        }
++        self.offset = self.line_start(pin.0, count) + pin.1;
++    }
++
++    /// O deslocamento que põe o item no lugar pedido pelo `scroll_to`.
++    fn target_offset(&self, (index, align, offset): (usize, ScrollAlign, f32), count: usize) -> f32 {
++        let line = index.min(count.saturating_sub(1)) / self.lanes();
++        let (start, size, view) = (self.line_start(line, count), self.line_size(line), self.viewport());
++        match align {
++            ScrollAlign::Start => start - offset,
++            ScrollAlign::Center => start + size / 2.0 - view / 2.0 - offset,
++            ScrollAlign::End => start + size - view + offset,
++        }
++    }
++
++    /// A pessoa (ou o código) rolou: com `anchor: end`, segue o fim só se parou no fim.
++    fn note_end(&mut self, count: usize) {
++        self.at_end = self.offset >= self.max_offset(count) - 0.5;
++    }
++
++    /// Os tamanhos das linhas `from..to` foram refeitos: as somas do trecho são refeitas e o
++    /// resto anda pela diferença (sem refazer as somas da lista inteira).
++    fn resize_lines(&self, from: usize, to: usize, count: usize) {
++        if !self.variable() {
++            return;
++        }
++        self.ensure_starts(count);
++        let mut starts = self.starts.borrow_mut();
++        let lines = starts.0;
++        let (from, to) = (from.min(lines), to.min(lines));
++        if from >= to {
++            return;
++        }
++        let old_end = starts.1[to];
++        let mut at = starts.1[from];
++        for (line, start) in starts.1[from..to].iter_mut().enumerate() {
++            *start = at;
++            at += self.line_size(from + line);
++        }
++        let delta = at - old_end;
++        if delta != 0.0 {
++            for s in &mut starts.1[to..] {
++                *s += delta;
++            }
++        }
+     }
+ 
+     /// Os itens lado a lado (as colunas da grade).
+@@ -645,7 +948,7 @@ impl VirtualList {
+     /// Os tamanhos variam (lista com `sizes`, com o tamanho pelo código ou com modelos de
+     /// alturas diferentes).
+     fn variable(&self) -> bool {
+-        self.lanes() == 1 && (self.sizer.is_some() || !self.sizes.trim().is_empty() || self.kind_without_ui(0).is_some())
++        self.lanes() == 1 && (self.measures() || self.sizer.is_some() || !self.sizes.trim().is_empty() || self.kind_without_ui(0).is_some())
+     }
+ 
+     /// O tamanho da linha `line` (na grade, todas iguais).
+@@ -653,6 +956,11 @@ impl VirtualList {
+         if !self.variable() {
+             return self.uniform();
+         }
++        if self.measures()
++            && let Some(m) = self.measure_of(line)
++        {
++            return m.size.max(1.0);
++        }
+         if let Some(s) = &self.sizer {
+             return s(line).max(1.0);
+         }
+@@ -672,6 +980,23 @@ impl VirtualList {
+         if starts.0 == lines {
+             return;
+         }
++        // Mais itens no fim (a lista infinita, a mensagem que chegou): só os novos são somados;
++        // menos, o fim sai. Os tamanhos dos que ficam não mudaram (quem os muda marca `MAX`).
++        if starts.0 != usize::MAX && starts.1.len() == starts.0 + 1 {
++            if lines < starts.0 {
++                starts.1.truncate(lines + 1);
++            } else {
++                let mut at = starts.1[starts.0];
++                starts.1.pop();
++                for line in starts.0..lines {
++                    starts.1.push(at);
++                    at += self.line_size(line);
++                }
++                starts.1.push(at);
++            }
++            starts.0 = lines;
++            return;
++        }
+         let mut v = Vec::with_capacity(lines + 1);
+         let mut at = 0.0;
+         for line in 0..lines {
+@@ -727,7 +1052,8 @@ impl VirtualList {
+         if self.template.is_some_and(|t| ctx.ui.contains(t)) && self.templates.iter().all(|(_, t, _)| ctx.ui.contains(*t)) {
+             return self.template;
+         }
+-        let pool: Vec<ComponentId> = self.pool.borrow().iter().map(|(id, _)| *id).collect();
++        let mut pool: Vec<ComponentId> = self.pool.borrow().iter().map(|(id, _)| *id).collect();
++        pool.extend(self.measure_copies.values().copied());
+         let list: Vec<ComponentId> = if self.item_form.is_empty() {
+             ctx.ui.children(ctx.id).iter().copied().filter(|c| !pool.contains(c)).collect()
+         } else {
+@@ -755,8 +1081,22 @@ impl VirtualList {
+             return; // no designer, o modelo aparece como foi desenhado
+         }
+         let Some(template) = self.ensure_template(ctx) else { return };
++        if !self.synced && self.anchor == ListAnchor::End {
++            self.at_end = true; // a lista ancorada no fim abre no fim
++        }
++        self.synced = true;
+         let count = self.count(ctx.ui);
++        // O `scroll_to` no meio volta ao lugar pedido (com as medidas novas); com `anchor: end`
++        // no fim, a lista segue o fim (chegou item, a área cresceu, a medida chegou).
++        if let Some(target) = self.target {
++            self.offset = self.target_offset(target, count);
++        } else if self.anchor == ListAnchor::End && self.at_end {
++            self.offset = self.max_offset(count);
++        }
+         self.offset = self.offset.clamp(0.0, self.max_offset(count));
++        if self.target.is_some() && self.anchor == ListAnchor::End {
++            self.note_end(count);
++        }
+         self.known_count.set(count);
+         // As linhas à vista (e mais algumas), e os itens delas.
+         let first = self.line_at(self.offset, count);
+@@ -818,15 +1158,41 @@ impl VirtualList {
+         }
+         let instant = self.restart_animations(ctx, &fresh);
+         self.mark_rows_with(ctx, &instant);
+-        for (id, index) in fresh {
++        // Os valores de todas primeiro e os `on_bind` depois: os `item_bindings` de uma linha
++        // mudam propriedades, o que faz a fila andar, e o `on_bind` da linha anterior chegava
++        // com a lista ainda ocupada (o handler não achava a linha).
++        for &(id, index) in &fresh {
+             self.bind(ctx, id, index);
++        }
++        for &(_, index) in &fresh {
+             ctx.fire("on_bind", EventArgs::Value(PropValue::Int(index as i64)));
+         }
+         // Lista infinita: perto do fim, pede mais (uma vez por quantidade).
+-        if count > 0 && wanted.last().is_some_and(|&last| last + LOAD_MORE_AHEAD >= count) && self.load_more_at != Some(count) {
+-            self.load_more_at = Some(count);
++        let at_end_side = matches!(self.load_more_at, LoadMoreAt::End | LoadMoreAt::Both);
++        if at_end_side && count > 0 && wanted.last().is_some_and(|&last| last + LOAD_MORE_AHEAD >= count) && self.load_more_fired != Some(count) {
++            self.load_more_fired = Some(count);
+             ctx.fire("on_load_more", EventArgs::Value(PropValue::Int(count as i64)));
+         }
++        // E perto do começo, os anteriores (as mensagens antigas do chat).
++        let at_start_side = matches!(self.load_more_at, LoadMoreAt::Start | LoadMoreAt::Both);
++        if at_start_side && count > 0 && wanted.first().is_some_and(|&first| first <= LOAD_MORE_AHEAD) && self.load_previous_fired != Some(count) {
++            self.load_previous_fired = Some(count);
++            ctx.fire("on_load_previous", EventArgs::Value(PropValue::Int(count as i64)));
++        }
++        // A medida pelo modelo: depois dos `on_bind` (na fila, atrás deles), com a lista livre.
++        if self.measures() {
++            let width = self.extent(count);
++            let waiting = self.pool.borrow().iter().any(|(_, i)| i.is_some_and(|i| self.needs_measure(i, width)));
++            if waiting && !self.measure_queued {
++                self.measure_queued = true;
++                ctx.ui.queue_message(ctx.id, MeasureRows);
++            }
++            if !waiting {
++                self.target = None; // tudo medido: o item do `scroll_to` está no lugar
++            }
++        } else {
++            self.target = None;
++        }
+         // A linha deslizada segue o item quando as linhas são recicladas.
+         self.apply_swipe(ctx);
+         ctx.ui.invalidate();
+@@ -894,10 +1260,237 @@ impl VirtualList {
+     }
+ }
+ 
++impl VirtualList {
++    /// O tamanho da linha (ou da cópia) preenchida, na largura `width` do item: com o
++    /// `auto_size` do modelo, a altura do conteúdo; sem ele, a desenhada. Mais as margens.
++    fn measure_row(ui: &Ui, row: ComponentId, width: f32) -> f32 {
++        let Some(cb) = ui.control(row) else { return 0.0 };
++        let m = cb.margins();
++        let inner = (width - m.horizontal()).max(0.0);
++        let height = if cb.auto_size() { ui.content_height(row, inner).unwrap_or(cb.height()) } else { cb.height() };
++        height + m.vertical()
++    }
++
++    /// A medida que estava na fila (`measure_items`): as linhas à vista ainda não medidas nesta
++    /// largura são medidas, as posições somadas andam e o primeiro item à vista fica no mesmo
++    /// pixel (o `scroll_to` e o `anchor: end` ficam com o `sync`). As linhas que passaram a
++    /// caber são preenchidas agora e medidas na volta seguinte.
++    fn measure_rows(&mut self, ctx: &mut EventCtx<'_>) {
++        self.measure_queued = false;
++        if !self.measures() {
++            return;
++        }
++        let count = self.count(ctx.ui);
++        let width = self.extent(count);
++        let pin = self.pin(count);
++        let rows: Vec<(ComponentId, usize)> = self.pool.borrow().iter().filter_map(|&(id, i)| Some((id, i?))).filter(|&(_, i)| i < count && self.needs_measure(i, width)).collect();
++        let mut changed: Option<(usize, usize)> = None;
++        for (row, index) in rows {
++            let size = Self::measure_row(ctx.ui, row, width);
++            if (self.line_size(index) - size.max(1.0)).abs() > 0.01 {
++                changed = Some(changed.map_or((index, index), |(a, b)| (a.min(index), b.max(index))));
++            }
++            self.store_measure(index, Measure { width, size, fresh: true });
++        }
++        if let Some((from, to)) = changed {
++            self.resize_lines(from, to + 1, count);
++            self.settle(count, pin);
++        }
++        self.sync(ctx);
++        ctx.repaint();
++    }
++
++    /// Os passos do `measure_item`: preparar a cópia (os valores; o `on_bind` vem depois, com a
++    /// lista livre) e medir.
++    fn measure_item_step(&mut self, ctx: &mut EventCtx<'_>, request: &MeasureItem) {
++        let count = self.count(ctx.ui);
++        let extent = self.extent(count);
++        let width = if request.width > 0.0 { request.width } else { extent };
++        let index = request.index;
++        match request.step {
++            MeasureStep::Begin => {
++                if index >= count || ctx.ui.design_mode() {
++                    return;
++                }
++                if !self.needs_measure(index, width) {
++                    request.reply.set(self.measure_of(index).map(|m| MeasureReply::Done(m.size)));
++                    return;
++                }
++                let Some(_) = self.ensure_template(ctx) else { return };
++                let kind = self.kind_index(ctx.ui, index);
++                let copy = match self.measure_copies.get(&kind).copied().filter(|c| ctx.ui.contains(*c)) {
++                    Some(c) => c,
++                    None => {
++                        let Some(model) = self.templates.get(kind).map(|(_, t, _)| *t).or(self.template) else { return };
++                        let Ok(copy) = ctx.ui.clone_component(model, Some(ctx.id)) else { return };
++                        if let Some(cb) = ctx.ui.control_mut(copy) {
++                            cb.set_visible(false).set_align(aylis_core::Align::None);
++                        }
++                        self.measure_copies.insert(kind, copy);
++                        self.row_kind.borrow_mut().insert(copy, kind);
++                        copy
++                    }
++                };
++                self.measuring = Some((index, copy));
++                self.bind(ctx, copy, index);
++                request.reply.set(Some(MeasureReply::Bound(width)));
++            }
++            MeasureStep::End => {
++                let Some((_, copy)) = self.measuring.take().filter(|(i, _)| *i == index) else { return };
++                let size = Self::measure_row(ctx.ui, copy, width);
++                // Na largura dos itens, com `measure_items`, a medida já entra nas posições.
++                let into_positions = self.measures() && (width - extent).abs() <= 0.01 && index < count;
++                let pin = self.pin(count);
++                let changed = into_positions && (self.line_size(index) - size.max(1.0)).abs() > 0.01;
++                self.store_measure(index, Measure { width, size, fresh: true });
++                if changed {
++                    self.resize_lines(index, index + 1, count);
++                    self.settle(count, pin);
++                    self.sync(ctx);
++                }
++                request.reply.set(Some(MeasureReply::Done(size)));
++            }
++        }
++    }
++
++    /// O `insert_items`: as linhas, as medidas e as posições andam com os itens.
++    fn insert(&mut self, ctx: &mut EventCtx<'_>, at: usize, added: usize) {
++        if added == 0 {
++            return;
++        }
++        let before = self.count(ctx.ui);
++        let at = at.min(before);
++        let pin = self.pin(before);
++        if self.source.is_none() {
++            self.item_count = (before + added) as i64;
++        }
++        let count = self.count(ctx.ui);
++        let shift = |i: usize| if i >= at { i + added } else { i };
++        for (_, index) in self.pool.borrow_mut().iter_mut() {
++            *index = index.map(shift);
++        }
++        let bound: HashMap<ComponentId, usize> = self.bound.borrow().iter().map(|(&r, &i)| (r, shift(i))).collect();
++        *self.bound.borrow_mut() = bound;
++        let appeared: std::collections::HashSet<usize> = self.appeared_items.borrow().iter().map(|&i| shift(i)).collect();
++        *self.appeared_items.borrow_mut() = appeared;
++        if let Some((i, x)) = self.swiped.get() {
++            self.swiped.set(Some((shift(i), x)));
++        }
++        if self.item_index >= at as i64 {
++            self.item_index += added as i64;
++        }
++        if self.selection == SelectionMode::Multiple {
++            let items: Vec<usize> = self.selected_items().into_iter().map(shift).collect();
++            self.set_selected_items(&items);
++        }
++        {
++            let mut measured = self.measured.borrow_mut();
++            if measured.len() > at {
++                measured.splice(at..at, std::iter::repeat_n(None, added));
++            }
++        }
++        if let Some((i, align, offset)) = self.target {
++            self.target = Some((shift(i), align, offset));
++        }
++        // As somas: as dos itens novos entram no lugar, e as de depois andam pelo tamanho deles.
++        let lanes = self.lanes();
++        let starts_ok = {
++            let s = self.starts.borrow();
++            s.0 != usize::MAX && s.0 == self.lines(before) && s.1.len() == s.0 + 1
++        };
++        if self.variable() && lanes == 1 && starts_ok {
++            let sizes: Vec<f32> = (at..at + added).map(|line| self.line_size(line)).collect();
++            let mut starts = self.starts.borrow_mut();
++            let base = starts.1[at];
++            let total: f32 = sizes.iter().sum();
++            for s in &mut starts.1[at..] {
++                *s += total;
++            }
++            let mut new = Vec::with_capacity(added);
++            let mut pos = base;
++            for size in sizes {
++                new.push(pos);
++                pos += size;
++            }
++            starts.1.splice(at..at, new);
++            starts.0 = self.lines(count);
++        } else {
++            self.starts.borrow_mut().0 = usize::MAX;
++        }
++        let pin_item = pin.0 * lanes;
++        let pinned = (shift(pin_item) / lanes, pin.1);
++        self.settle(count, pinned);
++        self.sync(ctx);
++        ctx.repaint();
++    }
++
++    /// O `invalidate_sizes`: as somas do trecho são refeitas e o primeiro à vista fica no lugar.
++    fn invalidate(&mut self, ctx: &mut EventCtx<'_>, from: usize, n: usize) {
++        let count = self.count(ctx.ui);
++        let pin = self.pin(count);
++        let to = from.saturating_add(n).min(count);
++        self.stale_measures(from..to);
++        let lanes = self.lanes();
++        self.resize_lines(from / lanes, to.div_ceil(lanes), count);
++        self.settle(count, pin);
++        self.sync(ctx);
++        ctx.repaint();
++    }
++
++    /// O `scroll_to`: o item no lugar pedido (com `measure_items`, ele volta ao lugar enquanto
++    /// as medidas chegam).
++    fn scroll_to_target(&mut self, ctx: &mut EventCtx<'_>, index: usize, align: ScrollAlign, offset: f32) {
++        self.target = Some((index, align, offset));
++        self.sync(ctx);
++        let count = self.count(ctx.ui);
++        self.note_end(count);
++        ctx.repaint();
++    }
++}
++
++/// O `measure_item` que roda com a lista livre (o `Component::free_method`).
++fn measure_item_method(ui: &mut Ui, list: ComponentId, args: &[PropValue]) -> Result<PropValue, String> {
++    let index = match args.first() {
++        Some(PropValue::Int(i)) if *i >= 0 => *i as usize,
++        _ => return Err(aylis_core::messages::t("informe o índice do item")),
++    };
++    let width = match args.get(1) {
++        Some(PropValue::Float(w)) => *w as f32,
++        Some(PropValue::Int(w)) => *w as f32,
++        _ => 0.0,
++    };
++    VirtualList::measure_item(ui, list, index, width).map(|s| PropValue::Float(s as f64)).ok_or_else(|| aylis_core::messages::t("não há como medir o item (fora da lista ou sem modelo)"))
++}
++
+ /// Mensagem interna: refazer as linhas (dados novos).
+ struct Refresh;
+-/// Mensagem interna: rolar até um item.
+-struct ScrollTo(usize);
++/// Mensagem interna: rolar até um item (onde e a quantos pontos da borda).
++struct ScrollTo(usize, ScrollAlign, f32);
++/// Mensagem interna: entraram itens (onde, quantos).
++struct InsertItems(usize, usize);
++/// Mensagem interna: o tamanho de um trecho mudou (de onde, quantos).
++struct InvalidateSizes(usize, usize);
++/// Mensagem interna, na fila atrás dos `on_bind`: medir as linhas à vista.
++struct MeasureRows;
++/// Mensagem interna: um passo do `measure_item`, com a resposta.
++struct MeasureItem {
++    index: usize,
++    width: f32,
++    step: MeasureStep,
++    reply: std::cell::Cell<Option<MeasureReply>>,
++}
++#[derive(Clone, Copy)]
++enum MeasureStep {
++    Begin,
++    End,
++}
++#[derive(Clone, Copy)]
++enum MeasureReply {
++    /// A cópia recebeu os valores, na largura dada: falta o `on_bind`.
++    Bound(f32),
++    /// O tamanho (guardado ou medido agora).
++    Done(f32),
++}
+ /// Mensagem interna: escolher um item.
+ struct Select(usize);
+ 
+@@ -924,8 +1517,11 @@ impl Component for VirtualList {
+         selected: String as NumberList => "Data",
+         scroll_bar: ScrollBarMode => "Appearance",
+         kinds: String as List => "Behavior",
+-        kind_field: String => "Behavior";
+-        events: on_bind: i64, on_load_more: i64, on_swipe_action: SwipeAction, on_change: i64, on_item_click: i64, on_item_dbl_click: i64, on_item_activate: i64
++        kind_field: String => "Behavior",
++        anchor: ListAnchor => "Behavior",
++        load_more_at: LoadMoreAt => "Behavior",
++        measure_items: bool => "Behavior";
++        events: on_bind: i64, on_load_more: i64, on_load_previous: i64, on_swipe_action: SwipeAction, on_change: i64, on_item_click: i64, on_item_dbl_click: i64, on_item_activate: i64
+     }
+ 
+     fn child_pointer_mut(&mut self) -> Option<&mut dyn ChildPointer> {
+@@ -976,13 +1572,24 @@ impl Component for VirtualList {
+             MethodInfo::new("index_of", &[PropKind::Component], Some(PropKind::Int)).params(&["component"]),
+             MethodInfo::new("part", &[PropKind::Int, PropKind::Component], Some(PropKind::Component)).params(&["index", "component"]),
+             MethodInfo::new("select", &[PropKind::Int], None).params(&["index"]),
+-            MethodInfo::new("scroll_to", &[PropKind::Int], None).params(&["index"]),
++            MethodInfo::new("scroll_to", &[PropKind::Int, PropKind::Enum(<ScrollAlign as PropEnum>::NAMES), PropKind::Float], None)
++                .params(&["index", "align", "offset"])
++                .types(&["", "ScrollAlign", ""], ""),
++            MethodInfo::new("insert_items", &[PropKind::Int, PropKind::Int], None).params(&["at", "count"]),
++            MethodInfo::new("invalidate_sizes", &[PropKind::Int, PropKind::Int], None).params(&["from", "count"]),
++            MethodInfo::new("measure_item", &[PropKind::Int, PropKind::Float], Some(PropKind::Float)).params(&["index", "width"]),
+             MethodInfo::new("refresh_item", &[PropKind::Int], None).params(&["index"]),
+             MethodInfo::new("refresh", &[], None),
+         ];
+         METHODS
+     }
+ 
++    /// O `measure_item` roda com a lista livre: o `on_bind` da cópia é entregue no meio dele,
++    /// e o handler acha a cópia (pelo `item`, pelo `part` e pelo `invoke` da lista).
++    fn free_method(&self, name: &str) -> Option<aylis_core::FreeMethod> {
++        (name == "measure_item").then_some(measure_item_method as aylis_core::FreeMethod)
++    }
++
+     /// `index_of(componente)`: o item da linha onde ele está (-1: fora das linhas);
+     /// `part(índice, componente do modelo)`: a cópia dele na linha do item (veja
+     /// [`VirtualList::index_of`] e [`VirtualList::part`]).
+@@ -1011,9 +1618,17 @@ impl Component for VirtualList {
+                         self.ensure_visible(ctx, index);
+                     }
+                     "scroll_to" => {
+-                        let count = self.count(ctx.ui);
+-                        self.offset = self.line_start(index / self.lanes(), count);
+-                        self.sync(ctx);
++                        // `scroll_to(index, align, offset)`: sem os dois últimos, no começo.
++                        let align = match args.get(1) {
++                            None | Some(PropValue::Null) => ScrollAlign::Start,
++                            Some(v) => v.to_enum::<ScrollAlign>().map_err(|e| e.to_string())?,
++                        };
++                        let offset = match args.get(2) {
++                            Some(PropValue::Float(f)) => *f as f32,
++                            Some(PropValue::Int(i)) => *i as f32,
++                            _ => 0.0,
++                        };
++                        self.scroll_to_target(ctx, index, align, offset);
+                     }
+                     _ => {
+                         for (_, i) in self.pool.borrow_mut().iter_mut() {
+@@ -1030,6 +1645,19 @@ impl Component for VirtualList {
+                 self.resync(ctx);
+                 Ok(PropValue::Null)
+             }
++            "insert_items" | "invalidate_sizes" => {
++                let number = |i: usize| match args.get(i) {
++                    Some(PropValue::Int(n)) if *n >= 0 => Ok(*n as usize),
++                    _ => Err(aylis_core::messages::t("informe o índice do item")),
++                };
++                let (from, n) = (number(0)?, number(1)?);
++                if method == "insert_items" {
++                    self.insert(ctx, from, n);
++                } else {
++                    self.invalidate(ctx, from, n);
++                }
++                Ok(PropValue::Null)
++            }
+             _ => Err(format!("VirtualList não tem o método '{method}'")),
+         }
+     }
+@@ -1053,23 +1681,43 @@ impl Component for VirtualList {
+                 self.mark_rows(ctx);
+             }
+             "item_index" | "selected" => self.mark_rows(ctx),
+-            "scroll_bar" => ctx.ui.invalidate(),
++            "scroll_bar" => {
++                ctx.ui.invalidate();
++                if self.synced {
++                    self.sync(ctx); // outra largura dos itens: com `measure_items`, medidos de novo
++                }
++            }
+             // Outro estilo ou tema: a barra pode ter outra largura.
+             "style" | "theme" => self.refresh_bar(ctx),
+-            "item_count" | "item_height" | "item_width" | "orientation" | "columns" | "sizes" | "kinds" | "kind_field" => {
+-                // As posições somadas são refeitas.
+-                self.starts.borrow_mut().0 = usize::MAX;
+-                if name == "item_count" && self.count(ctx.ui) < self.load_more_at.unwrap_or(0) {
+-                    self.load_more_at = None; // a lista diminuiu (filtro, recarga)
++            "anchor" => {
++                // `end`: vai para o fim e segue o fim.
++                self.at_end = self.anchor == ListAnchor::End;
++                if self.synced {
++                    self.sync(ctx);
++                }
++            }
++            "item_count" | "item_height" | "item_width" | "orientation" | "columns" | "sizes" | "kinds" | "kind_field" | "measure_items" => {
++                let count = self.count(ctx.ui);
++                // As posições somadas são refeitas; a quantidade que cresce só soma os novos.
++                if name != "item_count" || count < self.known_count.get() {
++                    self.starts.borrow_mut().0 = usize::MAX;
++                }
++                if name == "item_count" && count < self.load_more_fired.unwrap_or(0) {
++                    self.load_more_fired = None; // a lista diminuiu (filtro, recarga)
++                }
++                if name == "item_count" && count < self.load_previous_fired.unwrap_or(0) {
++                    self.load_previous_fired = None;
+                 }
+                 // Menos itens (filtro, recarga): os itens já não são os mesmos. Mais (a lista
+                 // infinita carregando): os que já apareceram continuam.
+-                if name == "item_count" && self.count(ctx.ui) < self.known_count.get() {
++                if name == "item_count" && count < self.known_count.get() {
+                     self.forget_items();
++                    self.measured.borrow_mut().truncate(count);
+                 }
+                 // Antes da primeira medida (carregando o layout) as linhas esperam: os
+-                // handlers ainda estão sendo ligados.
+-                if !self.pool.borrow().is_empty() {
++                // handlers ainda estão sendo ligados. Depois dela, valem mesmo com a lista
++                // vazia (a que começava vazia não criava as linhas quando a quantidade crescia).
++                if self.synced {
+                     self.sync(ctx);
+                 }
+             }
+@@ -1096,7 +1744,7 @@ impl Component for VirtualList {
+                 let count = self.count(ctx.ui);
+                 let index = match (self.row_drag.get(), self.swiped.get()) {
+                     (true, Some((i, _))) => i,
+-                    _ => self.line_at(event.position.y + self.offset, count),
++                    _ => self.line_at(event.position.y + self.offset - self.lead(count), count),
+                 };
+                 if index < count {
+                     let total = SWIPE_ACTION_WIDTH * actions as f32;
+@@ -1124,6 +1772,8 @@ impl Component for VirtualList {
+             return; // no limite: a rolagem passa para os pais
+         }
+         self.offset = target;
++        self.target = None;
++        self.note_end(self.count(ctx.ui));
+         self.sync(ctx);
+         ctx.set_handled();
+     }
+@@ -1242,10 +1892,16 @@ impl Component for VirtualList {
+     fn message(&mut self, ctx: &mut EventCtx<'_>, message: &dyn std::any::Any) {
+         if message.is::<Refresh>() {
+             self.sync(ctx);
+-        } else if let Some(ScrollTo(index)) = message.downcast_ref::<ScrollTo>() {
+-            let count = self.count(ctx.ui);
+-            self.offset = self.line_start(*index / self.lanes(), count);
+-            self.sync(ctx);
++        } else if let Some(&ScrollTo(index, align, offset)) = message.downcast_ref::<ScrollTo>() {
++            self.scroll_to_target(ctx, index, align, offset);
++        } else if let Some(&InsertItems(at, n)) = message.downcast_ref::<InsertItems>() {
++            self.insert(ctx, at, n);
++        } else if let Some(&InvalidateSizes(from, n)) = message.downcast_ref::<InvalidateSizes>() {
++            self.invalidate(ctx, from, n);
++        } else if message.is::<MeasureRows>() {
++            self.measure_rows(ctx);
++        } else if let Some(request) = message.downcast_ref::<MeasureItem>() {
++            self.measure_item_step(ctx, request);
+         } else if let Some(Select(index)) = message.downcast_ref::<Select>() {
+             self.choose(ctx, *index, false, false);
+             self.ensure_visible(ctx, *index);
+@@ -1292,13 +1948,15 @@ impl aylis_core::LayoutHooks for VirtualList {
+         let bar = if self.shows_bar(count) { self.bar } else { 0.0 };
+         let cross_total = if self.horizontal() { area.height - bar } else { area.width - bar };
+         let lane_size = cross_total / lanes as f32;
++        let lead = self.lead(count);
+         Some(
+             children
+                 .iter()
+                 .map(|c| match pool.iter().find(|(id, _)| *id == c.id).and_then(|(_, i)| *i) {
+                     Some(i) => {
+                         let (line, lane) = (i / lanes, i % lanes);
+-                        let main = self.line_start(line, count) - self.offset;
++                        // Com `anchor: end` e poucos itens, encostados no fim.
++                        let main = lead + self.line_start(line, count) - self.offset;
+                         let size = self.line_size(line);
+                         let cross = lane as f32 * lane_size;
+                         let m = c.margins;
+diff --git a/crates/aylis-controls/tests/virtual_list.rs b/crates/aylis-controls/tests/virtual_list.rs
+index a2dfdcfa..833264f1 100644
+--- a/crates/aylis-controls/tests/virtual_list.rs
++++ b/crates/aylis-controls/tests/virtual_list.rs
+@@ -4,8 +4,8 @@
+ use std::cell::RefCell;
+ use std::rc::Rc;
+ 
+-use aylis_controls::{Form, Label, Panel, RowSource, VirtualList};
+-use aylis_core::{ComponentId, EventArgs, PointF, PropValue, Ui, WheelEvent};
++use aylis_controls::{Form, Label, Panel, RowSource, ScrollAlign, VirtualList};
++use aylis_core::{Bounds, ComponentId, EventArgs, PointF, PropValue, Ui, WheelEvent};
+ 
+ fn text(ui: &Ui, id: ComponentId) -> String {
+     match ui.get_prop(id, "text") {
+@@ -205,3 +205,465 @@ fn an_aligned_list_uses_the_real_height_and_ignores_the_template_align() {
+     assert_eq!(tops, [(0.0, 50.0), (50.0, 120.0), (170.0, 80.0)], "as posições da lista, não as do align");
+     assert_eq!(ui.control(template).unwrap().align(), aylis_core::Align::Top, "o modelo fica como foi desenhado");
+ }
++
++// --- O chat (IR-01): ancorar no fim, carregar no começo, inserir sem pular, rolar até um
++// item, refazer os tamanhos de um trecho e a barra numa calha própria.
++
++/// Arruma algumas vezes: as medidas e as linhas que passam a caber chegam em voltas seguidas.
++fn settle(ui: &mut Ui) {
++    for _ in 0..6 {
++        ui.layout();
++    }
++}
++
++/// Alturas variáveis, guardadas fora da lista (o app guarda as mensagens): o `set_sizer` lê daqui.
++fn sized(ui: &mut Ui, list: ComponentId, heights: Vec<f32>) -> Rc<RefCell<Vec<f32>>> {
++    let heights = Rc::new(RefCell::new(heights));
++    let h = heights.clone();
++    ui.set_prop(list, "item_count", heights.borrow().len() as i64).unwrap();
++    VirtualList::set_sizer(ui, list, move |i| h.borrow().get(i).copied().unwrap_or(50.0));
++    heights
++}
++
++#[test]
++fn inserting_60_at_the_top_keeps_the_same_item_on_the_same_pixel() {
++    let mut ui = Ui::new();
++    let (_, list) = scene(&mut ui, 0);
++    let heights = sized(&mut ui, list, (0..100_000).map(|i| 30.0 + (i * 7 % 50) as f32).collect());
++    // O item 50.000 com 13 pontos já passados do topo (a fração rolada).
++    VirtualList::scroll_to_item(&mut ui, list, 50_000, ScrollAlign::Start, -13.0);
++    ui.layout();
++    assert_eq!(rect_of(&ui, list, 50_000).y, -13.0);
++    let row = VirtualList::item(&ui, list, 50_000).unwrap();
++
++    // Chegaram 60 mensagens antigas, de alturas variadas.
++    heights.borrow_mut().splice(0..0, (0..60).map(|i| 20.0 + (i * 13 % 70) as f32));
++    VirtualList::insert_items(&mut ui, list, 0, 60);
++    ui.layout();
++    assert_eq!(ui.get_prop(list, "item_count").unwrap(), PropValue::Int(100_060));
++    assert_eq!(VirtualList::item(&ui, list, 50_060), Some(row), "a linha anda com o item");
++    assert_eq!(rect_of(&ui, list, 50_060).y, -13.0, "o mesmo item no mesmo pixel");
++    assert_eq!(text(&ui, ui.find_in(row, "lblTexto").unwrap()), "Item 50000", "sem `on_bind` de novo");
++    let expected: f32 = heights.borrow()[..50_060].iter().sum();
++    assert_eq!(VirtualList::item_span(&ui, list, 50_060).unwrap().0, expected, "as somas andaram");
++    assert_eq!(VirtualList::scroll_offset(&ui, list), expected + 13.0);
++}
++
++#[test]
++fn the_end_anchor_opens_at_the_end_and_follows_only_when_at_the_end() {
++    let mut ui = Ui::new();
++    // A lista começa vazia (a conversa ainda carregando) e as mensagens chegam depois.
++    let (form, list) = scene(&mut ui, 0);
++    ui.set_prop(list, "anchor", "end").unwrap();
++    ui.layout();
++    ui.set_prop(list, "item_count", 100i64).unwrap();
++    ui.layout();
++    assert!(VirtualList::visible(&ui, list).contains(&99), "abre no fim: {:?}", VirtualList::visible(&ui, list));
++    assert_eq!(rect_of(&ui, list, 99).bottom(), 300.0);
++    // Chegou mensagem, com a lista no fim: continua no fim.
++    ui.set_prop(list, "item_count", 101i64).unwrap();
++    ui.layout();
++    assert_eq!(rect_of(&ui, list, 100).bottom(), 300.0);
++    // Lendo mais acima: chegar mensagem não mexe.
++    let wheel = |ui: &mut Ui, dy: f32| {
++        ui.wheel(form, WheelEvent { position: PointF::new(100.0, 100.0), delta: PointF::new(0.0, dy), ..Default::default() });
++        ui.layout();
++    };
++    wheel(&mut ui, 200.0);
++    let reading = VirtualList::scroll_offset(&ui, list);
++    ui.set_prop(list, "item_count", 102i64).unwrap();
++    ui.layout();
++    assert_eq!(VirtualList::scroll_offset(&ui, list), reading, "nada pula");
++    // De volta ao fim: segue de novo.
++    wheel(&mut ui, -10_000.0);
++    ui.set_prop(list, "item_count", 103i64).unwrap();
++    ui.layout();
++    assert_eq!(rect_of(&ui, list, 102).bottom(), 300.0);
++
++    // A lista que ocupa o form (`align: client`): a janela que cresce continua mostrando o fim.
++    let mut ui = Ui::new();
++    aylis_controls::register(&mut ui);
++    let form = ui.add_root(Form::new("chat", 400.0, 400.0));
++    let list = ui.add(VirtualList::default(), form);
++    ui.control_mut(list).unwrap().set_align(aylis_core::Align::Client);
++    let template = ui.add(Panel::new(400.0, 50.0), list);
++    ui.add(Label::new("modelo"), template);
++    ui.set_prop(list, "item_height", 50.0).unwrap();
++    ui.set_prop(list, "anchor", "end").unwrap();
++    ui.set_prop(list, "item_count", 100i64).unwrap();
++    settle(&mut ui);
++    assert_eq!(rect_of(&ui, list, 99).bottom(), 400.0);
++    ui.control_mut(form).unwrap().set_size(400.0, 900.0);
++    settle(&mut ui);
++    assert_eq!(rect_of(&ui, list, 99).bottom(), 900.0, "a janela cresceu: o fim continua embaixo");
++}
++
++#[test]
++fn with_the_end_anchor_few_items_rest_at_the_end() {
++    let mut ui = Ui::new();
++    let (_, list) = scene(&mut ui, 0);
++    ui.set_prop(list, "anchor", "end").unwrap();
++    ui.set_prop(list, "item_count", 3i64).unwrap();
++    ui.layout();
++    let tops: Vec<f32> = (0..3).map(|i| rect_of(&ui, list, i).y).collect();
++    assert_eq!(tops, [150.0, 200.0, 250.0], "encostados embaixo, como a conversa que começa");
++    assert_eq!(VirtualList::item_span(&ui, list, 0), Some((150.0, 50.0)));
++    assert_eq!(VirtualList::scroll_offset(&ui, list), 0.0);
++    // Chegou a sétima: passa da área, e a lista fica no fim.
++    ui.set_prop(list, "item_count", 7i64).unwrap();
++    ui.layout();
++    assert_eq!(rect_of(&ui, list, 6).bottom(), 300.0);
++    assert_eq!(rect_of(&ui, list, 1).y, 0.0);
++}
++
++#[test]
++fn near_the_start_it_asks_for_the_previous_once() {
++    let mut ui = Ui::new();
++    let (form, list) = scene(&mut ui, 0);
++    ui.set_prop(list, "anchor", "end").unwrap();
++    ui.set_prop(list, "load_more_at", "start").unwrap();
++    let asked = Rc::new(RefCell::new(Vec::new()));
++    let seen = asked.clone();
++    ui.on(list, "on_load_previous", move |ui, list, args| {
++        if let EventArgs::Value(PropValue::Int(n)) = args {
++            seen.borrow_mut().push(*n);
++            // As 20 anteriores entram no começo.
++            VirtualList::insert_items(ui, list, 0, 20);
++        }
++    });
++    let more = Rc::new(RefCell::new(0));
++    let m = more.clone();
++    ui.on(list, "on_load_more", move |_, _, _| *m.borrow_mut() += 1);
++    ui.set_prop(list, "item_count", 100i64).unwrap();
++    ui.layout();
++    assert!(asked.borrow().is_empty(), "abre no fim, longe do começo");
++    assert_eq!(*more.borrow(), 0, "com `load_more_at: start`, o fim não pede");
++    let wheel = |ui: &mut Ui, dy: f32| {
++        ui.wheel(form, WheelEvent { position: PointF::new(100.0, 100.0), delta: PointF::new(0.0, dy), ..Default::default() });
++        ui.layout();
++    };
++    wheel(&mut ui, 4600.0); // itens 2 a 9: perto do começo
++    assert_eq!(*asked.borrow(), [100]);
++    let first = VirtualList::visible(&ui, list)[0];
++    assert!(first >= 20, "os anteriores entraram antes, e a tela não pulou: {first}");
++    wheel(&mut ui, 10.0);
++    assert_eq!(*asked.borrow(), [100], "uma vez por quantidade");
++    wheel(&mut ui, 10_000.0); // o começo dos 120
++    assert_eq!(*asked.borrow(), [100, 120]);
++}
++
++#[test]
++fn scroll_to_puts_the_item_at_the_start_the_center_or_the_end() {
++    let mut ui = Ui::new();
++    let (_, list) = scene(&mut ui, 100);
++    let scroll = |ui: &mut Ui, args: &[PropValue]| {
++        ui.invoke(list, "scroll_to", args).unwrap();
++        ui.layout();
++    };
++    scroll(&mut ui, &[40.into(), PropValue::Enum("start".into()), 10.0.into()]);
++    assert_eq!(rect_of(&ui, list, 40).y, 10.0, "no começo, 10 abaixo do topo");
++    scroll(&mut ui, &[40.into(), PropValue::Enum("center".into()), 0.0.into()]);
++    assert_eq!(rect_of(&ui, list, 40).y, 125.0, "no meio dos 300");
++    scroll(&mut ui, &[40.into(), PropValue::Enum("end".into()), 5.0.into()]);
++    assert_eq!(rect_of(&ui, list, 40).bottom(), 295.0, "no fim, 5 acima do fim");
++    scroll(&mut ui, &[10.into()]);
++    assert_eq!(rect_of(&ui, list, 10).y, 0.0, "só o índice: no começo, como antes");
++    assert!(ui.invoke(list, "scroll_to", &[1.into(), PropValue::Enum("meio".into())]).is_err());
++}
++
++#[test]
++fn invalidate_sizes_redoes_the_sums_and_keeps_the_first_visible_item() {
++    let mut ui = Ui::new();
++    let (_, list) = scene(&mut ui, 0);
++    let heights = sized(&mut ui, list, vec![50.0; 1000]);
++    VirtualList::scroll_to_item(&mut ui, list, 300, ScrollAlign::Start, -7.0);
++    ui.layout();
++    assert_eq!(rect_of(&ui, list, 300).y, -7.0);
++    // Os itens 100 a 109 (acima) cresceram: as somas mudam, o item à vista não sai do lugar.
++    heights.borrow_mut()[100..110].fill(120.0);
++    VirtualList::invalidate_sizes(&mut ui, list, 100, 10);
++    ui.layout();
++    assert_eq!(rect_of(&ui, list, 300).y, -7.0);
++    assert_eq!(VirtualList::item_span(&ui, list, 300).unwrap().0, 300.0 * 50.0 + 700.0);
++    assert_eq!(VirtualList::item_span(&ui, list, 999).unwrap().0, 999.0 * 50.0 + 700.0, "o resto andou pela diferença");
++    // Um à vista cresceu (a imagem carregou): os de baixo descem.
++    heights.borrow_mut()[301] = 90.0;
++    VirtualList::invalidate_sizes(&mut ui, list, 301, 1);
++    ui.layout();
++    assert_eq!(rect_of(&ui, list, 300).y, -7.0);
++    assert_eq!((rect_of(&ui, list, 301).height, rect_of(&ui, list, 302).y), (90.0, 133.0));
++}
++
++#[test]
++fn the_scroll_bar_has_its_gutter_and_drags_the_list() {
++    let mut ui = Ui::new();
++    let (form, list) = scene(&mut ui, 100);
++    ui.set_prop(list, "scroll_bar", "always").unwrap();
++    ui.layout();
++    ui.layout();
++    let extent = VirtualList::item_extent(&ui, list);
++    assert!(extent > 0.0 && extent < 400.0, "a calha sai da largura dos itens: {extent}");
++    assert_eq!(rect_of(&ui, list, 0).width, extent, "as linhas não ficam por baixo da barra");
++    // Arrastar o cursor da barra (no alto da calha) até o meio rola a lista.
++    let x = (400.0 + extent) / 2.0;
++    let at = |x: f32, y: f32| aylis_core::PointerEvent { position: PointF::new(x, y), ..Default::default() };
++    ui.pointer_down(form, at(x, 5.0));
++    ui.pointer_move(form, at(x, 150.0));
++    ui.pointer_up(form, at(x, 150.0));
++    ui.layout();
++    let offset = VirtualList::scroll_offset(&ui, list);
++    assert!(offset > 1000.0, "a lista andou com o arrasto: {offset}");
++    assert!(VirtualList::visible(&ui, list)[0] > 20);
++}
++
++// --- Medir o item pelo modelo (IR-02).
++
++/// O chat medido: o modelo `pnlBolha` (com `auto_size` e margens de 2 em cima e embaixo) tem o
++/// corpo `pnlCorpo` encaixado em cima, da altura que o `on_bind` dá (o texto da mensagem). O
++/// handler acha o corpo pelo `part` da lista, pelo `invoke` (como o acesso gerado).
++struct Chat {
++    list: ComponentId,
++    heights: Rc<RefCell<Vec<f32>>>,
++    binds: Rc<RefCell<usize>>,
++}
++
++fn chat(ui: &mut Ui, heights: Vec<f32>) -> Chat {
++    aylis_controls::register(ui);
++    let form = ui.add_root(Form::new("chat", 400.0, 400.0));
++    let list = ui.add(VirtualList::default(), form);
++    ui.control_mut(list).unwrap().set_rect(0.0, 0.0, 400.0, 300.0);
++    let bubble = ui.add(Panel::new(400.0, 50.0), list);
++    ui.set_name(bubble, "pnlBolha").unwrap();
++    ui.control_mut(bubble).unwrap().set_auto_size(true).set_padding(0.0).set_margins(Bounds { left: 0.0, top: 2.0, right: 0.0, bottom: 2.0 });
++    let body = ui.add(Panel::new(400.0, 10.0), bubble);
++    ui.set_name(body, "pnlCorpo").unwrap();
++    ui.control_mut(body).unwrap().set_align(aylis_core::Align::Top);
++    let label = ui.add(Label::new(""), body);
++    ui.set_name(label, "lblTexto").unwrap();
++    ui.set_prop(list, "item_height", 40.0).unwrap(); // a estimativa
++    ui.set_prop(list, "measure_items", true).unwrap();
++    let heights = Rc::new(RefCell::new(heights));
++    let binds = Rc::new(RefCell::new(0));
++    let (h, b) = (heights.clone(), binds.clone());
++    ui.on(list, "on_bind", move |ui, list, args| {
++        let EventArgs::Value(PropValue::Int(i)) = args else { return };
++        *b.borrow_mut() += 1;
++        let Ok(PropValue::Component(Some(part))) = ui.invoke(list, "part", &[PropValue::Int(*i), PropValue::Component(Some(body))]) else {
++            panic!("o corpo do item {i} não foi achado");
++        };
++        let height = h.borrow().get(*i as usize).copied().unwrap_or(10.0);
++        ui.set_prop(part, "height", height).unwrap();
++        let text = ui.find_in(part, "lblTexto").unwrap();
++        ui.set_prop(text, "text", format!("Mensagem {i}")).unwrap();
++    });
++    let count = heights.borrow().len() as i64;
++    ui.set_prop(list, "item_count", count).unwrap();
++    settle(ui);
++    Chat { list, heights, binds }
++}
++
++/// A altura de cada mensagem do teste: de 20 a 65.
++fn message_height(i: usize) -> f32 {
++    20.0 + (i % 4) as f32 * 15.0
++}
++
++/// As linhas que aparecem (as visíveis; a cópia do `measure_item` fica escondida).
++fn shown_rows(ui: &Ui, list: ComponentId) -> usize {
++    ui.children(list).iter().filter(|&&r| ui.control(r).unwrap().visible()).count()
++}
++
++#[test]
++fn bindings_and_on_bind_fill_the_same_rows() {
++    let mut ui = Ui::new();
++    let (_, list) = scene_with(&mut ui, 0, false);
++    let template = ui.children(list)[0];
++    let index = ui.add(Label::new(""), template);
++    ui.set_name(index, "lblIndice").unwrap();
++    ui.set_prop(list, "item_bindings", r#"[{"component": "lblTexto", "field": "nome"}]"#).unwrap();
++    // O `on_bind` acha a linha (a lista livre) e completa com o índice.
++    ui.on(list, "on_bind", |ui, list, args| {
++        let EventArgs::Value(PropValue::Int(i)) = args else { return };
++        let row = VirtualList::item(ui, list, *i as usize).expect("a linha do item no `on_bind`");
++        let label = ui.find_in(row, "lblIndice").unwrap();
++        let _ = ui.set_prop(label, "text", format!("#{i}"));
++    });
++    let names = vec!["Ana", "Bruno", "Carla", "Davi", "Eva", "Fábio", "Gil", "Hugo"];
++    VirtualList::set_source(&mut ui, list, Box::new(Names(names.clone())));
++    ui.layout();
++    for (i, name) in names.iter().enumerate() {
++        let row = VirtualList::item(&ui, list, i).unwrap();
++        let got = (text(&ui, ui.find_in(row, "lblTexto").unwrap()), text(&ui, ui.find_in(row, "lblIndice").unwrap()));
++        assert_eq!(got, (name.to_string(), format!("#{i}")), "a linha {i}");
++    }
++}
++
++#[test]
++fn measure_items_takes_the_height_of_the_filled_template() {
++    let mut ui = Ui::new();
++    let c = chat(&mut ui, (0..50).map(message_height).collect());
++    let visible = VirtualList::visible(&ui, c.list);
++    assert!(visible.len() >= 6, "{visible:?}");
++    let mut y = 0.0;
++    for &i in &visible {
++        let r = rect_of(&ui, c.list, i);
++        assert_eq!((r.y, r.height), (y + 2.0, message_height(i)), "o item {i}: a altura do conteúdo, encostado ao anterior");
++        assert_eq!(VirtualList::item_span(&ui, c.list, i).unwrap().1, message_height(i) + 4.0, "com as margens");
++        y += message_height(i) + 4.0;
++    }
++}
++
++#[test]
++fn measured_lists_open_at_the_end_and_scroll_to_the_measured_item() {
++    let mut ui = Ui::new();
++    let c = chat(&mut ui, Vec::new());
++    ui.set_prop(c.list, "anchor", "end").unwrap();
++    *c.heights.borrow_mut() = (0..200).map(message_height).collect();
++    ui.set_prop(c.list, "item_count", 200i64).unwrap();
++    settle(&mut ui);
++    assert_eq!(rect_of(&ui, c.list, 199).bottom(), 298.0, "no fim, com a altura medida (menos a margem)");
++    assert_eq!(rect_of(&ui, c.list, 199).height, message_height(199));
++    // Ir para a mensagem 100 (a citação): ela fica no topo com as alturas medidas.
++    VirtualList::scroll_to_item(&mut ui, c.list, 100, ScrollAlign::Start, 0.0);
++    settle(&mut ui);
++    assert_eq!(rect_of(&ui, c.list, 100).y, 2.0);
++    VirtualList::scroll_to_item(&mut ui, c.list, 150, ScrollAlign::Center, 0.0);
++    settle(&mut ui);
++    let r = rect_of(&ui, c.list, 150);
++    assert_eq!(r.y - 2.0 + (r.height + 4.0) / 2.0, 150.0, "no meio, com a altura medida");
++    // De volta ao fim pelo `scroll_to`: a mensagem que chega depois é seguida (o lugar pedido
++    // não fica preso depois de medido).
++    VirtualList::scroll_to_item(&mut ui, c.list, 199, ScrollAlign::End, 0.0);
++    settle(&mut ui);
++    c.heights.borrow_mut().push(message_height(200));
++    ui.set_prop(c.list, "item_count", 201i64).unwrap();
++    settle(&mut ui);
++    assert_eq!(rect_of(&ui, c.list, 200).bottom(), 298.0, "a nova, no fim");
++}
++
++#[test]
++fn inserting_at_the_top_keeps_the_measures_and_the_pixel() {
++    let mut ui = Ui::new();
++    let c = chat(&mut ui, (0..200).map(message_height).collect());
++    VirtualList::scroll_to_item(&mut ui, c.list, 150, ScrollAlign::Start, -5.0);
++    settle(&mut ui);
++    let before = rect_of(&ui, c.list, 150).y;
++    let size = VirtualList::item_span(&ui, c.list, 151).unwrap().1;
++    // 30 antigas no começo, de alturas que a lista ainda não sabe.
++    c.heights.borrow_mut().splice(0..0, (0..30).map(|i| 100.0 + i as f32));
++    VirtualList::insert_items(&mut ui, c.list, 0, 30);
++    settle(&mut ui);
++    assert_eq!(rect_of(&ui, c.list, 180).y, before, "o mesmo item no mesmo pixel");
++    assert_eq!(VirtualList::item_span(&ui, c.list, 181).unwrap().1, size, "a medida andou com o item");
++    // As novas não herdam as medidas guardadas dos que estavam no lugar delas (os primeiros,
++    // medidos ao abrir): no começo, cada uma com a altura dela.
++    VirtualList::scroll_to_item(&mut ui, c.list, 0, ScrollAlign::Start, 0.0);
++    settle(&mut ui);
++    assert_eq!((rect_of(&ui, c.list, 0).height, rect_of(&ui, c.list, 1).height), (100.0, 101.0));
++    assert_eq!(VirtualList::item_span(&ui, c.list, 30).unwrap().1, message_height(0) + 4.0, "a antiga primeira, com a medida dela");
++}
++
++#[test]
++fn measure_item_fills_a_hidden_copy_and_keeps_the_measure_by_index_and_width() {
++    let mut ui = Ui::new();
++    let c = chat(&mut ui, (0..1000).map(message_height).collect());
++    let binds = *c.binds.borrow();
++    let shown = shown_rows(&ui, c.list);
++    assert_eq!(VirtualList::measure_item(&mut ui, c.list, 701, 0.0), Some(message_height(701) + 4.0));
++    assert_eq!(*c.binds.borrow(), binds + 1, "o `on_bind` preencheu a cópia");
++    assert_eq!(VirtualList::measure_item(&mut ui, c.list, 701, 0.0), Some(message_height(701) + 4.0));
++    assert_eq!(*c.binds.borrow(), binds + 1, "guardada: a segunda vez não chama o `on_bind`");
++    // Em outra largura, outra medida (e o `on_bind` de novo).
++    assert_eq!(VirtualList::measure_item(&mut ui, c.list, 701, 200.0), Some(message_height(701) + 4.0));
++    assert_eq!(*c.binds.borrow(), binds + 2);
++    // Pelo registro (o JSON, o protocolo), com a lista livre para o handler.
++    assert_eq!(ui.invoke(c.list, "measure_item", &[702.into(), 0.0.into()]), Ok(PropValue::Float((message_height(702) + 4.0) as f64)));
++    assert!(ui.invoke(c.list, "measure_item", &[5000.into(), 0.0.into()]).is_err(), "fora da lista");
++    assert_eq!(shown_rows(&ui, c.list), shown, "a cópia fica escondida");
++    // Na largura da lista, a medida já entra nas posições.
++    assert_eq!(VirtualList::item_span(&ui, c.list, 702).unwrap().1, message_height(702) + 4.0);
++    let start = VirtualList::item_span(&ui, c.list, 701).unwrap().0 + message_height(701) + 4.0;
++    assert_eq!(VirtualList::item_span(&ui, c.list, 702).unwrap().0, start);
++    // Medir um item acima dos à vista muda as posições, mas o primeiro à vista fica no lugar.
++    VirtualList::scroll_to_item(&mut ui, c.list, 500, ScrollAlign::Start, 0.0);
++    settle(&mut ui);
++    let y = rect_of(&ui, c.list, 500).y;
++    c.heights.borrow_mut()[300] = 200.0;
++    assert_eq!(VirtualList::measure_item(&mut ui, c.list, 300, 0.0), Some(204.0));
++    ui.layout();
++    assert_eq!(VirtualList::item_span(&ui, c.list, 300).unwrap().1, 204.0);
++    assert_eq!(rect_of(&ui, c.list, 500).y, y, "o primeiro à vista no mesmo pixel");
++}
++
++/// O modelo é um `FlowLayout` (com `auto_size`, sem espaço e com margens de 4 dos lados) de
++/// quatro peças de 90: o `on_bind` mostra `n` delas. A altura depende da largura: as peças
++/// quebram em linhas de 30.
++fn flow_chat(ui: &mut Ui, pieces: Rc<RefCell<Vec<usize>>>) -> ComponentId {
++    aylis_controls::register(ui);
++    let form = ui.add_root(Form::new("chat", 400.0, 400.0));
++    let list = ui.add(VirtualList::default(), form);
++    ui.control_mut(list).unwrap().set_rect(0.0, 0.0, 400.0, 300.0);
++    let flow = ui.add(aylis_controls::FlowLayout::default(), list);
++    ui.control_mut(flow).unwrap().set_auto_size(true).set_padding(0.0).set_margins(Bounds { left: 4.0, top: 0.0, right: 4.0, bottom: 0.0 });
++    ui.set_prop(flow, "gap", 0.0).unwrap();
++    ui.set_prop(flow, "line_gap", 0.0).unwrap();
++    let parts: Vec<ComponentId> = (0..4).map(|_| ui.add(Panel::new(90.0, 30.0), flow)).collect();
++    ui.set_prop(list, "measure_items", true).unwrap();
++    ui.on(list, "on_bind", move |ui, list, args| {
++        let EventArgs::Value(PropValue::Int(i)) = args else { return };
++        let n = pieces.borrow()[*i as usize];
++        for (k, &part) in parts.iter().enumerate() {
++            let piece = VirtualList::part(ui, list, *i as usize, part).unwrap();
++            ui.control_mut(piece).unwrap().set_visible(k < n);
++        }
++    });
++    list
++}
++
++#[test]
++fn changed_sizes_and_widths_are_measured_again() {
++    let mut ui = Ui::new();
++    let pieces = Rc::new(RefCell::new(vec![1, 2, 3, 4, 1, 2, 3, 4, 1, 2]));
++    let list = flow_chat(&mut ui, pieces.clone());
++    ui.set_prop(list, "item_count", 10i64).unwrap();
++    settle(&mut ui);
++    // 392 de largura: as quatro cabem numa linha.
++    assert_eq!(rect_of(&ui, list, 3).height, 30.0);
++    // Mais estreita (250 - 8): duas por linha, e as à vista são medidas de novo.
++    ui.control_mut(list).unwrap().set_rect(0.0, 0.0, 250.0, 300.0);
++    settle(&mut ui);
++    assert_eq!(rect_of(&ui, list, 3).height, 60.0, "na largura nova");
++    assert_eq!(rect_of(&ui, list, 2).height, 60.0);
++    assert_eq!(rect_of(&ui, list, 1).height, 30.0);
++    // A mensagem 0 ganhou peças (o app mexeu na linha): `invalidate_sizes` mede de novo.
++    pieces.borrow_mut()[0] = 4;
++    VirtualList::refresh_item(&mut ui, list, 0);
++    VirtualList::invalidate_sizes(&mut ui, list, 0, 1);
++    settle(&mut ui);
++    assert_eq!(rect_of(&ui, list, 0).height, 60.0);
++    assert_eq!(rect_of(&ui, list, 1).y, 60.0, "os de baixo desceram");
++    // Dados novos (`refresh`): medidos de novo.
++    pieces.borrow_mut()[1] = 4;
++    VirtualList::refresh(&mut ui, list);
++    settle(&mut ui);
++    assert_eq!(rect_of(&ui, list, 1).height, 60.0);
++}
++
++#[test]
++fn the_measure_takes_the_width_without_the_scroll_bar_gutter() {
++    let mut ui = Ui::new();
++    let pieces = Rc::new(RefCell::new(vec![3; 40]));
++    let list = flow_chat(&mut ui, pieces);
++    ui.set_prop(list, "scroll_bar", "always").unwrap();
++    // Três peças de 128: na largura do item sem a calha (400 - 10 - 8 = 382) quebram em duas
++    // linhas; em 392 (sem descontar a calha) caberiam numa só.
++    let flow = ui.children(list)[0];
++    for p in ui.children(flow).to_vec() {
++        ui.control_mut(p).unwrap().set_width(128.0);
++    }
++    ui.set_prop(list, "item_count", 40i64).unwrap();
++    settle(&mut ui);
++    assert_eq!(VirtualList::item_extent(&ui, list), 390.0);
++    let r = rect_of(&ui, list, 0);
++    assert_eq!((r.width, r.height), (382.0, 60.0), "medida na largura certa");
++    assert_eq!(VirtualList::measure_item(&mut ui, list, 30, 0.0), Some(60.0));
++}
+diff --git a/crates/aylis-core/src/component.rs b/crates/aylis-core/src/component.rs
+index 76817a4b..f874b2db 100644
+--- a/crates/aylis-core/src/component.rs
++++ b/crates/aylis-core/src/component.rs
+@@ -606,6 +606,16 @@ pub trait Component: Any {
+         }
+     }
+ 
++    /// Um método do registro (declarado em [`methods`](Component::methods)) que roda com o
++    /// componente livre, dentro do `Ui`: o [`Ui::invoke`](crate::Ui::invoke) chama a função no
++    /// lugar do [`invoke`](Component::invoke), e ela fala com o componente por
++    /// [`Ui::send_message`](crate::Ui::send_message). É o caso do método que dispara um
++    /// evento e espera o handler, que precisa achar o componente (o `measure_item` da
++    /// `VirtualList`). O padrão: o do componente de dentro.
++    fn free_method(&self, name: &str) -> Option<FreeMethod> {
++        self.inner().and_then(|i| i.free_method(name))
++    }
++
+ }
+ 
+ /// Os itens que o componente mostra para a acessibilidade e a automação (as linhas de uma
+@@ -971,6 +981,10 @@ impl MethodInfo {
+     }
+ }
+ 
++/// Um método que roda com o componente livre ([`Component::free_method`]): recebe o `Ui`, o
++/// componente e os argumentos, como o [`Ui::invoke`](crate::Ui::invoke).
++pub type FreeMethod = fn(&mut crate::Ui, ComponentId, &[PropValue]) -> std::result::Result<PropValue, String>;
++
+ /// Comando para uma vista nativa.
+ #[derive(Clone, Debug, PartialEq)]
+ pub enum NativeCommand {
+diff --git a/crates/aylis-core/src/layout.rs b/crates/aylis-core/src/layout.rs
+index b54cc3d7..fc7e74ca 100644
+--- a/crates/aylis-core/src/layout.rs
++++ b/crates/aylis-core/src/layout.rs
+@@ -434,6 +434,14 @@ impl Ui {
+         SizeF::new(width, height)
+     }
+ 
++    /// A altura do conteúdo de `id` na largura `width` (a que o `auto_size` daria), dentro dos
++    /// limites dele: medir o controle numa largura que não é a dele agora (a `VirtualList`
++    /// medindo o modelo preenchido na largura do item).
++    pub fn content_height(&self, id: ComponentId, width: f32) -> Option<f32> {
++        let cb = self.cb(id)?;
++        self.auto_height_of(id, width).map(|h| cb.clamp_height(h))
++    }
++
+     /// A altura que o form pede com o `auto_size` ligado (a soma dos encaixados em cima e
+     /// embaixo, o que a grade ou o fluxo montam, o padding), na largura dele; `None` sem o
+     /// `auto_size`. A plataforma ajusta a janela a ela.
+diff --git a/crates/aylis-core/src/lib.rs b/crates/aylis-core/src/lib.rs
+index e4411f0c..d996d512 100644
+--- a/crates/aylis-core/src/lib.rs
++++ b/crates/aylis-core/src/lib.rs
+@@ -117,7 +117,7 @@ pub use canvas::{
+ };
+ pub use color::Color;
+ pub use component::{
+-    ArrangeItem, ChildPointer, ClipShape, ColorOverride, Component, ComponentId, Connection, ControlBase, ControlState, DesignHooks, DragDrop, LayoutHooks, Popup, Timed, AccessibleItems, FONT_WEIGHTS, FontOverride, MethodInfo, NativeCommand, NativeView, NativeViewSlot, PlatformHooks, WebMessage, navigation_allowed, url_origin,
++    ArrangeItem, ChildPointer, ClipShape, ColorOverride, Component, ComponentId, Connection, ControlBase, ControlState, DesignHooks, DragDrop, FreeMethod, LayoutHooks, Popup, Timed, AccessibleItems, FONT_WEIGHTS, FontOverride, MethodInfo, NativeCommand, NativeView, NativeViewSlot, PlatformHooks, WebMessage, navigation_allowed, url_origin,
+     prop_infos_of, read_prop,
+ };
+ pub use error::{Error, Result};
+diff --git a/crates/aylis-core/src/messages.rs b/crates/aylis-core/src/messages.rs
+index bbd9defe..ca7474ab 100644
+--- a/crates/aylis-core/src/messages.rs
++++ b/crates/aylis-core/src/messages.rs
+@@ -152,6 +152,7 @@ const EN: &[(&str, &str)] = &[
+     ("nada para gravar", "nothing to write"),
+     ("informe o componente", "specify the component"),
+     ("informe o índice do item", "specify the item index"),
++    ("não há como medir o item (fora da lista ou sem modelo)", "the item cannot be measured (outside the list or without a template)"),
+     ("Espaço", "Space"),
+     ("este aparelho não tem Bluetooth", "this device has no Bluetooth"),
+     ("o Bluetooth clássico não está disponível aqui", "classic Bluetooth is not available here"),
+@@ -323,6 +324,7 @@ const ES: &[(&str, &str)] = &[
+     ("nada para gravar", "nada para grabar"),
+     ("informe o componente", "indique el componente"),
+     ("informe o índice do item", "indique el índice del elemento"),
++    ("não há como medir o item (fora da lista ou sem modelo)", "no se puede medir el elemento (fuera de la lista o sin modelo)"),
+     ("Espaço", "Espacio"),
+     ("este aparelho não tem Bluetooth", "este dispositivo no tiene Bluetooth"),
+     ("o Bluetooth clássico não está disponível aqui", "el Bluetooth clásico no está disponible aquí"),
+diff --git a/crates/aylis-core/src/ui.rs b/crates/aylis-core/src/ui.rs
+index 1105fd64..8437517e 100644
+--- a/crates/aylis-core/src/ui.rs
++++ b/crates/aylis-core/src/ui.rs
+@@ -27,6 +27,21 @@ const PAINT_ONLY: [&str; 9] = ["opacity", "rotation", "translate_x", "translate_
+ 
+ /// Eventos entregues por chamada de [`Ui::process_events`]; o resto espera a próxima volta.
+ pub const EVENTS_PER_ROUND: usize = 10_000;
++
++/// O que espera na fila dos eventos: um evento (o `on_click` do mouse leva o ponteiro) ou
++/// uma mensagem para o componente ([`Ui::queue_message`]), entregues na ordem em que entraram.
++enum Pending {
++    Event(ComponentId, String, EventArgs, Option<(ComponentId, crate::ClickPointer)>),
++    Message(ComponentId, Box<dyn Any>),
++}
++
++impl Pending {
++    fn target(&self) -> ComponentId {
++        match self {
++            Pending::Event(id, ..) | Pending::Message(id, _) => *id,
++        }
++    }
++}
+ /// Repetições seguidas do mesmo evento do mesmo componente que viram aviso de possível laço.
+ pub const LOOP_WARNING: usize = 1_000;
+ /// Profundidade máxima da árvore de componentes (o padrão; o projeto muda com
+@@ -155,7 +170,7 @@ pub struct Ui {
+     pub(crate) views: HashMap<ComponentId, crate::views::ViewState>,
+     /// Os eventos agendados; o `on_click` que saiu de um mouse ou toque leva o ponteiro (o
+     /// controle onde o botão foi solto e o ponteiro nele), que vale quando o handler roda.
+-    pending: Vec<(ComponentId, String, EventArgs, Option<(ComponentId, crate::ClickPointer)>)>,
++    pending: Vec<Pending>,
+     /// O ponteiro que está virando clique (do `pointer_up` do controle até o `click` dele): o
+     /// `on_click` agendado nesse meio o leva (veja [`Ui::click_pointer`]).
+     pub(crate) click_source: Option<(ComponentId, crate::ClickPointer)>,
+@@ -810,7 +825,7 @@ impl Ui {
+             slot.generation = slot.generation.wrapping_add(1);
+             self.free_slots.push(d.index);
+         }
+-        self.pending.retain(|(sender, _, _, _)| !gone(sender));
++        self.pending.retain(|p| !gone(&p.target()));
+         self.color_names.retain(|(c, _), _| !gone(c));
+         self.drop_tasks_of(&doomed);
+         self.forget_instances(&doomed);
+@@ -2467,7 +2482,15 @@ impl Ui {
+     pub fn queue_event(&mut self, id: ComponentId, event: &str, args: EventArgs) {
+         // O clique do mouse ou do toque leva o ponteiro junto: o handler roda depois.
+         let pointer = if event == "on_click" { self.click_source } else { None };
+-        self.pending.push((id, event.to_string(), args, pointer));
++        self.pending.push(Pending::Event(id, event.to_string(), args, pointer));
++    }
++
++    /// Agenda uma mensagem para o componente ([`Component::message`]) na fila dos eventos: ela
++    /// chega depois dos handlers dos eventos agendados antes (a `VirtualList` mede a linha
++    /// depois que o `on_bind` a preencheu). Se a fila andar com ele ocupado (um método dele no
++    /// meio), a mensagem espera ele voltar, como os eventos.
++    pub fn queue_message(&mut self, id: ComponentId, message: impl Any) {
++        self.pending.push(Pending::Message(id, Box::new(message)));
+     }
+ 
+     /// O ponteiro do clique cujo `on_click` está sendo tratado: onde (no controle e no form),
+@@ -2509,11 +2532,22 @@ impl Ui {
+         let mut busy = Vec::new();
+         while !self.pending.is_empty() {
+             let mut batch = std::mem::take(&mut self.pending).into_iter();
+-            for (id, event, args, source) in batch.by_ref() {
+-                if self.entry(id).is_some_and(|e| e.component.is_none()) {
+-                    busy.push((id, event, args, source));
++            for pending in batch.by_ref() {
++                if self.entry(pending.target()).is_some_and(|e| e.component.is_none()) {
++                    busy.push(pending);
+                     continue;
+                 }
++                let (id, event, args, source) = match pending {
++                    Pending::Event(id, event, args, source) => (id, event, args, source),
++                    Pending::Message(id, message) => {
++                        self.with_component(id, |c, ctx| c.message(ctx, message.as_ref()));
++                        delivered += 1;
++                        if delivered >= EVENTS_PER_ROUND {
++                            break;
++                        }
++                        continue;
++                    }
++                };
+                 self.count_repeat(id, &event);
+                 // O ponteiro do clique vale só durante o handler deste evento (e o que ele
+                 // chamar); um clique agendado pelo handler não herda o ponteiro de fora.
+@@ -2632,6 +2666,10 @@ impl Ui {
+             return self.invoke_render_rgba(id, args);
+         }
+         let args = self.component_args(id, method, args);
++        // O método que roda com o componente livre (veja `Component::free_method`).
++        if let Some(free) = self.component(id).and_then(|c| c.free_method(method)) {
++            return free(self, id, &args);
++        }
+         self.with_component(id, |c, ctx| c.invoke(ctx, method, &args)).unwrap_or_else(|| Err(Error::InvalidId.to_string()))
+     }
+ 
+diff --git a/crates/aylis-core/tests/busy.rs b/crates/aylis-core/tests/busy.rs
+index 9674fb8c..44e7a307 100644
+--- a/crates/aylis-core/tests/busy.rs
++++ b/crates/aylis-core/tests/busy.rs
+@@ -65,3 +65,105 @@ fn an_unknown_property_is_still_unknown() {
+     let form = ui.add_root(boxy(400.0, 300.0));
+     assert_eq!(ui.get_prop(form, "nada"), Err(Error::UnknownProperty("nada".into())));
+ }
++
++/// Ao clicar, agenda o `on_ask` e, atrás dele, uma mensagem para si mesmo; no meio do clique
++/// (ocupado), mexe noutro componente, o que faz a fila andar. Guarda a ordem do que chegou.
++/// `bump` soma um; `bump_twice`, um método livre, dispara o `on_ask` e soma um.
++struct Queuer {
++    base: ControlBase,
++    other: Option<ComponentId>,
++    seen: Rc<RefCell<Vec<String>>>,
++    count: i64,
++}
++
++impl Component for Queuer {
++    fn class_name(&self) -> &'static str {
++        "Queuer"
++    }
++
++    fn control(&self) -> Option<&ControlBase> {
++        Some(&self.base)
++    }
++
++    fn control_mut(&mut self) -> Option<&mut ControlBase> {
++        Some(&mut self.base)
++    }
++
++    properties! {
++        count: i64 => "Data";
++        events: on_ask: ()
++    }
++
++    fn click(&mut self, ctx: &mut EventCtx<'_>) {
++        ctx.fire("on_ask", EventArgs::None);
++        ctx.ui.queue_message(ctx.id, "medir");
++        if let Some(other) = self.other {
++            // A fila anda aqui, com este componente ainda ocupado.
++            ctx.ui.set_prop(other, "width", 80.0).unwrap();
++        }
++    }
++
++    fn message(&mut self, _ctx: &mut EventCtx<'_>, message: &dyn std::any::Any) {
++        if let Some(text) = message.downcast_ref::<&str>() {
++            self.seen.borrow_mut().push(format!("mensagem {text}"));
++        }
++    }
++
++    fn invoke(&mut self, _ctx: &mut EventCtx<'_>, method: &str, _args: &[PropValue]) -> std::result::Result<PropValue, String> {
++        match method {
++            "bump" => {
++                self.count += 1;
++                Ok(PropValue::Int(self.count))
++            }
++            _ => Err(format!("sem o método {method}")),
++        }
++    }
++
++    fn free_method(&self, name: &str) -> Option<FreeMethod> {
++        fn bump_twice(ui: &mut Ui, id: ComponentId, _args: &[PropValue]) -> std::result::Result<PropValue, String> {
++            ui.fire(id, "on_ask", &EventArgs::None);
++            ui.invoke(id, "bump", &[])
++        }
++        (name == "bump_twice").then_some(bump_twice as FreeMethod)
++    }
++}
++
++fn queuer(ui: &mut Ui, other: bool) -> (ComponentId, Rc<RefCell<Vec<String>>>) {
++    let form = ui.add_root(boxy(400.0, 300.0));
++    let other = other.then(|| ui.add(boxy(50.0, 20.0), form));
++    let seen = Rc::new(RefCell::new(Vec::new()));
++    let id = ui.add(Queuer { base: ControlBase::new(100.0, 30.0), other, seen: seen.clone(), count: 0 }, form);
++    let log = seen.clone();
++    ui.on(id, "on_ask", move |_, _, _| log.borrow_mut().push("handler".to_string()));
++    (id, seen)
++}
++
++#[test]
++fn a_queued_message_arrives_after_the_handlers() {
++    let mut ui = Ui::new();
++    let (id, seen) = queuer(&mut ui, false);
++    ui.click(id);
++    assert_eq!(*seen.borrow(), ["handler", "mensagem medir"], "o handler do evento agendado antes vem primeiro");
++}
++
++#[test]
++fn a_message_to_a_busy_component_waits_for_it() {
++    let mut ui = Ui::new();
++    let (id, seen) = queuer(&mut ui, true);
++    ui.click(id);
++    assert_eq!(*seen.borrow(), ["handler", "mensagem medir"], "esperou o clique acabar, sem se perder nem chegar duas vezes");
++    assert!(!ui.has_pending_events());
++}
++
++#[test]
++fn a_free_method_returns_what_the_handler_did() {
++    let mut ui = Ui::new();
++    let (id, seen) = queuer(&mut ui, false);
++    // O handler chama um método do próprio componente pelo `invoke`: com ele livre, responde.
++    let ids = Rc::new(RefCell::new(Vec::new()));
++    let got = ids.clone();
++    ui.on(id, "on_ask", move |ui, id, _| got.borrow_mut().push(ui.invoke(id, "bump", &[])));
++    assert_eq!(ui.invoke(id, "bump_twice", &[]), Ok(PropValue::Int(2)));
++    assert_eq!(*ids.borrow(), [Ok(PropValue::Int(1))]);
++    let _ = seen;
++}
+diff --git a/crates/aylis-dbcontrols/tests/virtual_list.rs b/crates/aylis-dbcontrols/tests/virtual_list.rs
+index a86badfd..de8b1047 100644
+--- a/crates/aylis-dbcontrols/tests/virtual_list.rs
++++ b/crates/aylis-dbcontrols/tests/virtual_list.rs
+@@ -162,3 +162,59 @@ fn the_list_functions_work_on_a_data_repeater() {
+     let row = VirtualList::item(&ui, list, 1).unwrap();
+     assert_eq!(ui.control(row).unwrap().bounds().y, 200.0, "a linha no lugar do tamanho pelo código");
+ }
++
++/// A `DataRepeater` com `measure_items`: a altura de cada registro vem de um campo, pelos
++/// `item_bindings` (o corpo encaixado em cima, no modelo com `auto_size`); o `measure_item`
++/// chega à lista de dentro (pelo `invoke` também), e o registro alterado é medido de novo.
++#[test]
++fn a_data_repeater_measures_each_record_by_its_template() {
++    let mut ui = Ui::new();
++    aylis_controls::register(&mut ui);
++    aylis_dbcontrols::register(&mut ui);
++    let form = ui.add_root(Form::new("lista", 400.0, 400.0));
++    let cds = ui.add(ClientDataSet::new().with_key("id"), form);
++    ui.add(Field::new("id", FieldType::Integer), cds);
++    ui.add(Field::new("altura", FieldType::Integer), cds);
++    let ds = ui.add(DataSource::new(cds), form);
++    let height = |i: i64| 20 + (i % 3) * 10;
++    let data = (0..100).map(|i| vec![(i as i64).into(), height(i).into()]).collect();
++    data_set(&mut ui, cds).load_rows(data).unwrap();
++    let list = ui.add(DataRepeater::default(), form);
++    ui.control_mut(list).unwrap().set_rect(0.0, 0.0, 400.0, 300.0);
++    let bubble = ui.add(Panel::new(400.0, 60.0), list);
++    ui.control_mut(bubble).unwrap().set_auto_size(true).set_padding(0.0);
++    let body = ui.add(Panel::new(400.0, 10.0), bubble);
++    ui.set_name(body, "pnlCorpo").unwrap();
++    ui.control_mut(body).unwrap().set_align(Align::Top);
++    ui.set_prop(list, "item_height", 60.0).unwrap();
++    ui.set_prop(list, "measure_items", true).unwrap();
++    ui.set_prop(list, "item_bindings", r#"[{"component": "pnlCorpo", "property": "height", "field": "altura"}]"#).unwrap();
++    ui.set_prop(list, "data_source", ds).unwrap();
++    for _ in 0..6 {
++        ui.layout();
++    }
++    let span = |ui: &Ui, i: usize| VirtualList::item_span(ui, list, i).unwrap();
++    for i in 0..6 {
++        assert_eq!(span(&ui, i).1, height(i as i64) as f32, "o registro {i}: a altura do campo");
++    }
++    assert_eq!(span(&ui, 3).0, 20.0 + 30.0 + 40.0);
++
++    // Fora da tela, pelo Rust e pelo `invoke` da `DataRepeater`.
++    assert_eq!(VirtualList::measure_item(&mut ui, list, 80, 0.0), Some(height(80) as f32));
++    assert_eq!(ui.invoke(list, "measure_item", &[PropValue::Int(82), PropValue::Float(0.0)]), Ok(PropValue::Float(height(82) as f64)));
++
++    // O registro 1 mudou de altura: a lista mede de novo, e os de baixo descem.
++    {
++        let mut d = data_set(&mut ui, cds);
++        d.first().unwrap();
++        d.next().unwrap();
++        d.edit().unwrap();
++        d.set_value("altura", 90i64).unwrap();
++        d.post().unwrap();
++    }
++    for _ in 0..6 {
++        ui.layout();
++    }
++    assert_eq!(span(&ui, 1).1, 90.0);
++    assert_eq!(span(&ui, 2).0, 20.0 + 90.0);
++}
+diff --git a/crates/aylis/src/lib.rs b/crates/aylis/src/lib.rs
+index 859708ff..28a735b6 100644
+--- a/crates/aylis/src/lib.rs
++++ b/crates/aylis/src/lib.rs
+@@ -134,8 +134,8 @@ pub mod prelude {
+         Gauge, GraphCable, GraphNode, GraphSelection, GridLayout, GroupBox, HEADER_COLUMN, hotkey_text,
+         HotkeyEdit, IconPosition, IconView, image_list, IMAGE_LIST_ITEM, IMAGE_SIZE, ImageList, ImageView,
+         industrial, InnerLoading, InterceptScope, Joystick, KeepAwake, KeyboardCapture, Kinder, Knob, Label, Layout,
+-        LegendPosition, LevelMeter, LightSensor, LineDirection, list_header, LIST_VIEW_ITEM, ListBox,
+-        ListHeader, ListItem, ListOrientation, ListView, LoadingIndicator, Location, LockScreen, looks,
++        LegendPosition, LevelMeter, LightSensor, LineDirection, list_header, LIST_VIEW_ITEM, ListAnchor, ListBox,
++        ListHeader, ListItem, ListOrientation, ListView, LoadingIndicator, LoadMoreAt, Location, LockScreen, looks,
+         LowerPanel, MainMenu, Manometer, MAP_MARKER, MAP_POINT, MapPoint, MapView, markup_plain, markup_runs,
+         markup_spans, MarkupSpan, MarkupTable, MediaCard, Memo, MenuItem, message_dlg, MessageDialog,
+         MessageStatus, MotionSensor, Motor, name_color, NavigationDrawer, NavigationRail, Network, Nfc,
+@@ -149,7 +149,7 @@ pub mod prelude {
+         RadioButton, RadioGroup, RangeSlider, Rating, RecordButton, recorder, Recording, RECORDING_EXTENSION,
+         Rectangle, recycler, register, RenderSettings, RICH_EDITOR_TOOLBAR, RichBlock, RichBlockKind,
+         RichEditor, RichFormat, Ringtone, RowSource, SaveDialog, Screen, ScreenItem, ScreenLayout, scroll_bar,
+-        ScrollBarMode, ScrollBox, search, SeekBar, SegmentedControl, SelectionMode, SelectorSwitch, Series,
++        ScrollAlign, ScrollBarMode, ScrollBox, search, SeekBar, SegmentedControl, SelectionMode, SelectorSwitch, Series,
+         SeriesFill, SeriesKind, set_dialog_icon, set_prompt_required, SevenSegment, ShadowEditor, shapes,
+         SHARED_CONTENT, SharedContent, show_message, SideSheet, SignalLight, SignalState, Silo, Sizer,
+         SkeletonLoader, SlideItem, SmoothScroll, SnackAction, Snackbar, snackbar, SpeedDial, SpinnerKind,
+-- 
+2.56.1.windows.1
+
